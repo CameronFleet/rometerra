@@ -96,7 +96,7 @@ export function groundOf(dir) {
   const at = (x, z) => cell(Math.round(x), Math.round(z))
   return {
     high,
-    quests: existsSync(dir + '/quest-places.json') ? J('quest-places').places : [],
+    quests: existsSync(dir + '/quest-places.json') ? J('quest-places').places.map((q) => (moves['quest:' + q.id] ? { ...q, at: moves['quest:' + q.id].slice(0, 2) } : q)) : [],
     plots,
     landmarks: Object.fromEntries(landmarks.map((o) => [o.id, o])),
     inside: (x, z) => at(x, z) >= 0,
@@ -272,7 +272,7 @@ export function check(g) {
     const say = questRoom(g, q)
     if (say) bad.push({ key: 'quest:' + q.id, x: q.at[0], z: q.at[1], say })
   }
-  for (const key of Object.keys(moves)) if (!P[key] && key !== 'lot:aquila-domus') bad.push({ key, x: moves[key][0], z: moves[key][1], say: 'in places-2.js, but there is no such place' })
+  for (const key of Object.keys(moves)) if (!P[key] && !g.quests.some((q) => 'quest:' + q.id === key) && key !== 'lot:aquila-domus') bad.push({ key, x: moves[key][0], z: moves[key][1], say: 'in places-2.js, but there is no such place' })
   for (const [key, m] of Object.entries(moves)) if (!(typeof m[2] === 'string' && m[2].length > 8)) bad.push({ key, x: m[0], z: m[1], say: 'in places-2.js without a reason' })
   return { list, bad }
 }

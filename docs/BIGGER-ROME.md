@@ -135,21 +135,22 @@ new plan: `ROME_MAP=2 node tools/check-places.mjs <plan folder> --suggest`, then
 that they stand on open ground, outside buildings, on foot from the Forum, and of some that they are by the water, before a
 temple's steps, near each other, or (workplaces and buildings the plan does not list) clear of houses and paving. `tests/places.test.js` asks the same.
 
-Settled last (22 Dec, afternoon) against plan v3 (6,167 houses), its terrace walls, rock faces and closed planting included, and on
+Settled last (22 Dec, afternoon) against plan v3.1 (6,167 houses), its terrace walls, rock faces and closed planting included, and on
 the street builder's own ground. The six new quest places in the plan (`quest-places.json`) are asked for their room too: a clear,
 level circle or box, standing room for six before Castor's steps, and a plot with a door for Prima.
 
 The Aventine has no mound on map 2: the hill is real there, and the name belongs to open ground near the top of its main stair.
 
-Moved out of their own words, more than 20 m from the scaled spot (still to be written for map 2): the Campus course says "round the
-Saepta pens", and its nearest gate is now 124 m from them; the Aventine stair says "up the Aventine cliff", and until its rock face
-is built both ends stand on level ground.
+Moved out of their own words, more than 20 m from the scaled spot: the Campus course, whose nearest gate is now 124 m from the
+Saepta, says "round the amphitheatre" on map 2 (courses.js, quests/text-ink2.js; map 1 keeps "round the Saepta"). To check before the
+release: the Aventine stair says "up the Aventine cliff", and until its rock face is built both ends stand on level ground. If the
+face is not in the release, those words must change.
 
 Races: both laps keep their shape and length (Circus 529 m, unchanged; Campus 873 m, now 878 m), so pars and best times stand. The
 Circus lap turns 128 m out from the middle and runs 13 m either side of it: the new Circus needs a spina no longer than about
 210 m and no wider than about 16 m. The Campus course has moved beside its new bathing place in one piece, with six gates two to seven
 metres aside from houses.
 
-Shortcuts, metres of walking saved, map 1 then map 2 (on plan v3): Velabrum gap 19, 100 (a new place, between two rows of houses that
+Shortcuts, metres of walking saved, map 1 then map 2 (on plan v3.1): Velabrum gap 19, 100 (a new place, between two rows of houses that
 end too close to walk through); Subura west 62, 120; Basilica scaffold 21, 30; Tiber swim 203, 244; Aventine stair 271, 46 (its rock
 face is asked for, not built); Tarpeian descent 66, 141; Subura east 23, 68.
