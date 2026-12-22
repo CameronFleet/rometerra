@@ -2973,26 +2973,27 @@ function build(scene) {
     }
   }
   batch(scene)
-  // (Set down by hand for map 1. The bigger city's plan says what is planted and where the quays are.)
-  if (!PLAN) {
-  cyl(-456, 0.008, -151, 12, 0.07, 0xdbb67d, 36)
-  for (let i = 0; i < 22; i++) box(-445, 0.013, -172 + i * 2, 6, 0.07, 1.98, stone)
+  // (Set down by hand for map 1. In the bigger city each goes with its place, wherever there is room for it.)
+  const by = (name, x, z) => { const o = zones.find((q) => q.name === name); return PLAN && o ? [o.x - x, o.z - z] : [0, 0] },
+    lies = (x, z, w, d) => !PLAN || (even(x, z, w, d) && freeLot(x, z, w, d, 0.3) && !nearStreet(x, z, Math.max(w, d) / 2 + 0.6) && walkable(Math.round(x), Math.round(z))),
+    [gx, gz] = by('Market gardens', -6, 50), [ax, az] = by('Amphora yard', -152, 72), stage = venues.theatre
+  cyl(stage.x, 0.008, stage.z, 12, 0.07, 0xdbb67d, 36)
+  for (let i = 0; i < 22; i++) box(stage.x + 11, 0.013, stage.z - 21 + i * 2, 6, 0.07, 1.98, stone)
   batch(scene)
-  }
   // Garden beds with a central irrigation channel, and amphorae by the mooring posts.
-  if (!PLAN) for (let j = 0; j < 18; j++) {
-    const z = 39 + j * 2.28
-    for (let x of [-36, -24, 12, 34]) {
-      if (nearStreet(x, z, 3.2)) continue // M2-W11: no bed under a street
+  for (let j = 0; j < 18; j++) {
+    const z = 39 + j * 2.28 + gz
+    for (let x of [-36, -24, 12, 34].map((x) => x + gx)) {
+      if (nearStreet(x, z, 3.2) || !lies(x, z, 5, 1.65)) continue // M2-W11: no bed under a street
       box(x, 0.082, z, 5, 0.11, 1.65, 0x8b5534)
       for (let i = -3; i <= 3; i++) {
         rock(x + 0.66 * i, 0.31, z + Math.sin(i) * 0.25, 0.4, 0.32, 0.45, pick(leaf))
         rock(x + 0.66 * i, 0.57, z + Math.sin(i) * 0.25, 0.13, 0.14, 0.12, pick([gold, ivory, red]))
       }
     }
-    if (!nearStreet(-31, z, 1.5)) box(-31, 0.11, z, 1.2, 0.07, 2.3, 0x5eaaa7)
+    if (!PLAN && !nearStreet(-31, z, 1.5)) box(-31, 0.11, z, 1.2, 0.07, 2.3, 0x5eaaa7)
   }
-  if (!PLAN) batch(scene)
+  batch(scene)
   // Keep mooring ropes and noticeboards independent of the ground batch
   // so an occluder can fade without taking the whole quay with it.
   function prop(g, k, x, z, w, d, h) {
@@ -3007,12 +3008,12 @@ function build(scene) {
     box(-149, 1.15, z, 4.45, 0.094, 0.094, trim, 0.18)
     prop(new T.Group(), 'bollard', -149, z, 4.75, 0.7, 2)
   }
-  if (!PLAN) for (let i = 0; i < 14; i++) {
-    const z = i * 4 + 66
+  for (let i = 0; i < 14; i++) {
+    const z = i * 4 + 66 + az
     for (let j = 0; j < 6; j++)
-      vase(-146 + (j % 3) * 1.07, 0, z + Math.floor(j / 3) * 1.03, 0.46, j % 2 ? brick : trim)
+      if (lies(-146 + ax + (j % 3) * 1.07, z + Math.floor(j / 3) * 1.03, 1, 1)) vase(-146 + ax + (j % 3) * 1.07, 0, z + Math.floor(j / 3) * 1.03, 0.46, j % 2 ? brick : trim)
   }
-  if (!PLAN) batch(scene)
+  batch(scene)
   const watch = landscape(scene, cut, {
     vertexCount: () => placed() / 3,
     share: (x, z, r) => bench.share(sunless(x, z, r)),

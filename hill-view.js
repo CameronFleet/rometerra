@@ -15,7 +15,7 @@ let town = null,
 export function buildTerraces(scene, cut) {
   town = waiting = null
   if (!PLAN) return
-  const { things: walls, banks } = wallThings(), things = [...stairThings(), ...walls, ...plantThings()]
+  const { things: walls, banks, rims } = wallThings(), things = [...stairThings(), ...walls, ...plantThings(), ...rims]
   if (!things.length) return
   const kit = room(plan), first = take()
   kit.fill('far', first.far)

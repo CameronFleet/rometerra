@@ -79,7 +79,7 @@ export function depthAt(q, t, most) {
   return most
 }
 export function wallThings() {
-  const out = [], banks = []
+  const out = [], banks = [], rims = []
   for (const w of walls) w.segs.forEach((q, i) => {
     const top = (t) => q.t0 + ((q.t1 - q.t0) * t) / q.l, foot = (t) => q.f0 + ((q.f1 - q.f0) * t) / q.l
     const yaw = Math.atan2(-q.dz, q.dx), lean = (q.t1 - q.t0) / q.l, bend = (a, b) => a && b && a.dx * b.dx + a.dz * b.dz < 0.985
@@ -115,13 +115,18 @@ export function wallThings() {
         // The strip behind the cap, over the bank (the ground's own jump lies under it).
         for (let u = 0; u < l; u += 2) {
           const u1 = Math.min(l, u + 2), d0 = Math.min(depthAt(q, t + u, 3.5), depthAt(q, t + (u + u1) / 2, 3.5)), d1 = Math.min(depthAt(q, t + u1, 3.5), depthAt(q, t + (u + u1) / 2, 3.5)), near = w.rock ? 0.9 : 1.7
+          // Where the ground falls away again behind it, nobody should look at a bare edge: rocks and bushes stand along it.
+          if (d0 > near && d1 > near) {
+            const v = u + (u1 - u) / 2, d = Math.min(d0, d1), [rx, rz] = P(t + v, d - 0.35), [fx, fz] = P(t + v, d + 1.6)
+            if (top(t + v) - elevation(fx, fz) > 0.6) { const k = pick([['shrub', 4], ['myrtle', 3], ['rockLow', 3], ['boulders', 2]], roll(rx, rz, 7)), size = 0.7 + roll(rx, rz, 8) * 0.3; rims.push({ x: rx, y: top(t + v) + 0.5, z: rz, r: 2.4, tint: PLAIN, parts: [{ k, x: rx, y: top(t + v) - 0.08, z: rz, yaw: roll(rx, rz, 9) * 6.283, sx: size, sy: size, sz: size }] }) }
+          }
           if (d0 > near && d1 > near) banks.push([[...P(t + u, near), top(t + u)], [...P(t + u1, near), top(t + u1)], [...P(t + u1, d1), top(t + u1)], [...P(t + u, d0), top(t + u)]])
         }
         t += l
       })
     }
   })
-  return { things: out, banks }
+  return { things: out, banks, rims }
 }
 
 // ---- What grows there. The plan gives patches and a kind for each; the pieces are thrown here.
