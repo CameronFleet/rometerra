@@ -256,7 +256,7 @@ export function updateHouses(camera, now, dt, lamp, inside, still, haze = 400) {
       })
       .catch(() => setTimeout(() => (waiting = null), 20000)), 250)
   near.length = 0
-  town.out = Math.min(haze, 400)
+  town.out = Math.min(haze, 440)
   const round = PLAN ? town.squares.near(camera.position.x, camera.position.z, 120, 'close') : town.things
   for (const h of round) {
     if (!h.entry) continue

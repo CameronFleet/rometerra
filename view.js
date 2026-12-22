@@ -13,7 +13,7 @@ import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
 import { slopeAt, nearStair } from './stairs.js'
-import { great as greats, within, within as onLot } from './great.js'
+import { great as greats, within, within as onLot, clearAt } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
@@ -961,6 +961,7 @@ export function createView(canvas, state) {
     const [u, v] = within(o, eye.x, eye.z)
     eye.y = Math.min(Math.max(eye.y, feetAt(eye.x, eye.z) + 0.4), o.base + o.ceiling(u, v) - 0.4)
   }
+  let airing = 0 // how far the haze is drawn back (0 to 1)
   let climb = 0 // how far the eye is lifted over the ground between it and him, on the bigger map
   const FIGHT_PITCH = 0.82 // a quest fight's camera, in radians above the ground
   let fightLens = false, // a quest fight (arena-view.js): look down on the ground he can step to
@@ -1101,6 +1102,16 @@ export function createView(canvas, state) {
     let dist = (range + landing * 1.36) * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     scene.fog.near = dist + 26
     scene.fog.far = dist + 265
+    // On a lookout (Cicero's terrace) the haze draws back, gently, so that the Forum below stands clear.
+    const drawn = region ? 0 : clearAt(p.x, p.z)
+    airing = still || initial ? drawn : airing + (drawn - airing) * (1 - Math.exp(-dt * 1.4))
+    if (airing < 0.002) airing = 0
+    if (airing) {
+      scene.fog.near += Math.max(0, 170 - scene.fog.near) * airing
+      scene.fog.far += Math.max(0, 440 - scene.fog.far) * airing
+    }
+    const depth = Math.max(382, scene.fog.far + 20)
+    if (Math.abs(camera.far - (airing ? depth : 382)) > 0.5) (camera.far = airing ? depth : 382), camera.updateProjectionMatrix()
     if (!region) for (const [i, b] of fleet.entries()) {
       b.visible = i !== 2 || !!state.choice
       b.position.y = 0.025 + 0.055 * Math.cos(t * 1.6 + i)
@@ -1346,7 +1357,7 @@ export function createView(canvas, state) {
       const dx = o.x - p.x,
         dz = o.z - p.z,
         along = dx * sx + dz * sz
-      const far = Math.abs(dx) > dist + REACH || Math.abs(dz) > dist + REACH
+      const far = Math.abs(dx) > dist + REACH + 200 * airing || Math.abs(dz) > dist + REACH + 200 * airing
       if (far) {
         o.g.visible = o.shade.visible = false
         o.far = true
@@ -1642,7 +1653,7 @@ export function createView(canvas, state) {
     bake()
     warm.step(scene, camera)
     renderer.render(scene, camera)
-    if (!region) keep.update(p, camera, dist + REACH) // what is far behind him leaves the GPU (thrift.js)
+    if (!region) keep.update(p, camera, dist + REACH + 200 * airing) // what is far behind him leaves the GPU (thrift.js)
   }
   const keep = keeper(rome, cut)
   // ---- M3: regions outside the walls (regions.js, docs/BUILD-PLAN-M3.md) ----
