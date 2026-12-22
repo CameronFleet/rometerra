@@ -577,11 +577,11 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       b.you.max = Number(m.max) || 1
       hud()
     },
-    bossDown() {
+    bossDown(tip = 'Train or change equipment') {
       if (!battle?.e?.boss && !held) return
       battle = held = null
       const dented = dent(s.kit) // M2 hook: a lost fight dents tier 2-3 body armour
-      notify('Driven back · ' + (dented ? equipment[dented].name + ' dented · mend it at the forge' : 'Train or change equipment'))
+      notify('Driven back · ' + (dented ? equipment[dented].name + ' dented · mend it at the forge' : tip))
     },
     endBoss(e) {
       if (battle?.e === e) battle = null

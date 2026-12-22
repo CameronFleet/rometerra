@@ -3327,7 +3327,7 @@ function loop(t) {
   shopSync()
   bath.sync()
   boss.frame()
-  try { questArena.frame(dt) } catch (e) { console.warn(e) } // quest arena hook (never stops the city loop)
+  try { questArena.frame(blocking() ? 0 : dt) } catch (e) { console.warn(e) } // quest arena hook (never stops the city loop)
   mp.frame(t / 1000, dt, duel.active())
   view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.fighting?.e)
   vitals()

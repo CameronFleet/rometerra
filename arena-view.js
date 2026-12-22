@@ -15,7 +15,7 @@ import { walkable } from './world.js'
 import { fighter, strike, hitSkill } from './brawl.js'
 import { inShape } from './foes.js'
 import { fightMarks, foeLabel, shake, tellOpening } from './fight-marks.js'
-import { createQuestFight, questTick, questSend, standing, isOpen, safeBack, safeSpot, calm, FIGHTS } from './arena.js'
+import { createQuestFight, questTick, questSend, standing, isOpen, safeBack, safeSpot, shapesOf, gap, CLEAR, calm, FIGHTS } from './arena.js'
 
 const { min, max, abs, hypot, sin, cos, PI } = Math
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -166,7 +166,7 @@ function makeStage() {
       card.innerHTML =
         '<h2>' + (q.fled ? 'You backed off' : 'Driven back') + '</h2>' + lines(F.opts.lose) +
         '<p><small>The red on the ground is a blow on its way: tap away to step out of it.' + (q.stats.boomHits ? ' ' + q.stats.boomHits + ' caught you.' : '') + '</small></p>' +
-        '<div class="row"><button class="primary" data-qf="again">Try again</button>' + (n >= 2 ? '<button data-qf="steady">Try again, steadier</button>' : '') + '<button data-qf="lost">Later</button></div>'
+        '<div class="row">' + (n >= 2 ? '<button class="primary" data-qf="steady">Try again, steadier</button><button data-qf="again">Try again</button>' : '<button class="primary" data-qf="again">Try again</button>') + '<button data-qf="lost">Later</button></div>'
     }
     card.hidden = false
   }
@@ -220,7 +220,10 @@ function makeStage() {
     if (!F || F.q.status !== 'play') return false
     let best = null,
       bd = 34
-    for (const f of standing(F.q)) {
+    // Standing in red, any tap means "walk there", even right beside a man (22 Dec review: a dodge near a foe was
+    // taken for an attack, and he stood where he was).
+    const dodge = shapesOf(F.q).some((q) => gap(q, p.x, p.z) < CLEAR)
+    if (!dodge) for (const f of standing(F.q)) {
       const el = F.labels[f.i]
       const r = el && !el.hidden ? el.getBoundingClientRect() : null
       if (r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
@@ -232,7 +235,13 @@ function makeStage() {
       const d = hypot(x - u, (y - v) * 0.8)
       if (d < bd) (bd = d), (best = f)
     }
-    if (!best || patrol.target === best) return false
+    if (!best || patrol.target === best) {
+      // The ground he tapped, never the hall or the bystander drawn over it.
+      const to = view.paving(x, y)
+      if (!to) return false
+      C.travel(to)
+      return true
+    }
     engage(best)
     return true
   }
@@ -299,7 +308,7 @@ function makeStage() {
         if (e.say) C.notify?.(e.say, 3600)
       } else if (e.type === 'won' || e.type === 'lost') {
         marks.clear()
-        if (e.type === 'lost' && q.foes.some((f) => patrol.fighting?.e === f)) patrol.bossDown?.()
+        if (e.type === 'lost' && q.foes.some((f) => patrol.fighting?.e === f)) patrol.bossDown?.('Step out of the red next time')
         for (const f of q.foes) patrol.endBoss(f)
         const at = q
         setTimeout(() => F && F.q === at && result(e.type), 900)
