@@ -24,6 +24,7 @@ import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
 import { paving as pave } from './paving.js'
 import { packScene } from './pack.js'
+import { keeper } from './thrift.js'
 import { artOf, regionOf } from './regions.js' // M3
 import { trafficView } from './traffic-view.js'
 import { castSpot, castAt, speakerKey, standInsAt } from './quest-cast.js' // who stands where in a quest scene
@@ -59,6 +60,7 @@ function shutterGeometry() {
   return g
 }
 
+const REACH = 221 // metres past the lens's distance at which buildings are no longer drawn
 // Where someone's feet are: the hill, and a landmark's steps or floor on it.
 const feetAt = (x, z) => elevation(x, z) + deck(x, z)
 // The highest paving under a ring of this radius (kerbs stand 3 cm above the footway).
@@ -1068,7 +1070,7 @@ export function createView(canvas, state) {
       const dx = o.x - p.x,
         dz = o.z - p.z,
         along = dx * sx + dz * sz
-      const far = Math.abs(dx) > dist + 221 || Math.abs(dz) > dist + 221
+      const far = Math.abs(dx) > dist + REACH || Math.abs(dz) > dist + REACH
       if (far) {
         o.g.visible = o.shade.visible = false
         o.far = true
@@ -1332,7 +1334,9 @@ export function createView(canvas, state) {
     }
     bake()
     renderer.render(scene, camera)
+    if (!region) keep.update(p, camera, dist + REACH) // what is far behind him leaves the GPU (thrift.js)
   }
+  const keep = keeper(rome, cut)
   // ---- M3: regions outside the walls (regions.js, docs/BUILD-PLAN-M3.md) ----
   // One renderer, one scene, and one root group for each world: `rome`, and the region he is in. Leaving Rome takes
   // its root out of the scene and frees everything it holds on the GPU; the arrays stay, so coming back only uploads
@@ -1401,6 +1405,7 @@ export function createView(canvas, state) {
     renderer.render(scene, skyward)
     if (!region) castLandmarks(false)
     for (const o of hidden) o.g.visible = false
+    if (!region) keep.again()
   }
   // The stand-ins are few and kept: each goes where its position says, or waits outside the scene.
   function rehome() {

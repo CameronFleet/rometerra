@@ -16,7 +16,7 @@ const words = (a) => (a.byteLength % 4 || a.byteOffset % 4 ? new Uint8Array(a.bu
 // Everything but the numbers themselves, and a few of those.
 function label(g) {
   let mix = 17,
-    out = g.constructor.name
+    out = g.constructor.name + JSON.stringify(g.groups)
   for (const [name, a] of parts(g)) {
     const list = arrayOf(a),
       w = words(list),
@@ -41,7 +41,7 @@ const alike = (a, b) => {
   return true
 }
 const still = (g) =>
-  g.attributes.position && !Object.keys(g.morphAttributes).length && !g.groups.length && !Object.keys(g.userData).length &&
+  g.attributes.position && !Object.keys(g.morphAttributes).length && !Object.keys(g.userData).length &&
   g.drawRange.start === 0 && g.drawRange.count === Infinity && !g.isInstancedBufferGeometry &&
   parts(g).every(([, a]) => (a.data || a).usage === T.StaticDrawUsage)
 const whole = (list) => list.byteLength === list.buffer.byteLength
@@ -98,4 +98,66 @@ export function shareShapes(root) {
     o.geometry = stand.get(g)
   })
   return saved / 1048576
+}
+
+// ---- The phone's GPU copies of what he has left behind.
+// Each mesh is copied to the GPU when it is first drawn, and used to stay there: six runs across the city left 150 MB
+// of buffers, ten thousand of them, each with its own upkeep in both of the browser's processes. Now a copy goes once
+// he is well past the distance at which its mesh can be drawn; the arrays stay, so coming back (or a lost WebGL
+// context) copies it again, as the first visit did. GAP is what keeps things from going back and forth.
+export const GAP = 90
+const A_FRAME = { looked: 60, freed: 8 } // geometries looked at, and let go, in one frame at most
+// cut: what view.js hides beyond `reach` metres, along x or z, of Lucius. All else is drawn as far as the lens sees.
+export function keeper(root, cut) {
+  const hidden = new Set(cut.map((o) => o.g)),
+    all = new Map()
+  const see = (o, inCut) => {
+    inCut ||= hidden.has(o)
+    if (o.geometry) {
+      const q = all.get(o.geometry) || { g: o.geometry, users: [], gone: false, fixed: false }
+      all.set(o.geometry, q)
+      // (Crowds, traffic and the houses' batch are placed by other means: theirs stay.)
+      if (!o.isMesh || o.isInstancedMesh || o.isBatchedMesh || !o.frustumCulled) q.fixed = true
+      else q.users.push(o, inCut)
+    }
+    for (const c of o.children) see(c, inCut)
+  }
+  see(root, false)
+  const list = [...all.values()].filter((q) => !q.fixed)
+  for (const { g } of list) if (!g.boundingSphere) g.computeBoundingSphere()
+  let at = 0
+  const far = (q, p, eye, reach, sight) => {
+    const s = q.g.boundingSphere
+    for (let i = 0; i < q.users.length; i += 2) {
+      const e = q.users[i].matrixWorld.elements,
+        { x, y, z } = s.center
+      const X = e[0] * x + e[4] * y + e[8] * z + e[12],
+        Z = e[2] * x + e[6] * y + e[10] * z + e[14]
+      const r = s.radius * Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]))
+      if (q.users[i + 1] ? Math.max(Math.abs(X - p.x), Math.abs(Z - p.z)) - r < reach : Math.hypot(X - eye.x, Z - eye.z) - r < sight) return false
+    }
+    return true
+  }
+  return {
+    list,
+    // Once a frame, after it is drawn.
+    update(p, camera, reach) {
+      const t = Math.tan((camera.fov * Math.PI) / 360),
+        sight = camera.far * Math.sqrt(1 + t * t * (1 + camera.aspect * camera.aspect)) + GAP // to the far corners of the view
+      let freed = 0
+      for (let n = 0; n < A_FRAME.looked && freed < A_FRAME.freed; n++) {
+        const q = list[(at = (at + 1) % list.length)]
+        if (!far(q, p, camera.position, reach + GAP, sight)) q.gone = false
+        else if (!q.gone) {
+          q.gone = true
+          q.g.dispose()
+          freed++
+        }
+      }
+    },
+    // Something was drawn far from him (the city's shadows, all at once): look at everything again.
+    again() {
+      for (const q of list) q.gone = false
+    },
+  }
 }
