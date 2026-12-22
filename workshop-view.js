@@ -72,10 +72,12 @@ function mendHtml(s, { row, btn }) {
 }
 
 // Titus's imports (metals, dyes, garum), a unit at a time.
-export function importsHtml(s, { row, btn }) {
-  let html = '<h2>Imports from Ostia</h2><small>Rome has no mines. Metal for the forge comes in by ship.</small>'
+// only, title, note: the metal seller's stall in Ostia (abroad.js) sells some of them at the same price.
+export function importsHtml(s, { row, btn }, { only = null, title = 'Imports from Ostia', note = 'Rome has no mines. Metal for the forge comes in by ship.' } = {}) {
+  let html = '<h2>' + title + '</h2><small>' + note + '</small>'
   const forFor = { wool: 'the loom', garum: 'the oven', honey: 'the oven', cheese: 'the oven' }
   for (const [id, n] of Object.entries(imports)) {
+    if (only && !only.includes(id)) continue
     const cost = n * importPrice(id)
     html += row(
       id,

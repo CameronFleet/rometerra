@@ -127,6 +127,17 @@ export function score(s) {
       note(740, 4.4, 0.175, 'air', 0, 2100, 0.88)
       note(235, 4, 0.18, 'air', 0, 110, 0.69)
       if (r < 0.38) for (let i = 0; i < 2; i++) note(1120, 0.56, 0.035, 'triangle', i * 0.37, 530, 0.12)
+    } else if (zone === 'port') {
+      // M3: water against the quay, a rope taking the strain, a gull.
+      note(235, 4, 0.15, 'air', 0, 110, 0.69)
+      if (r < 0.45) note(118, 0.8, 0.04, 'triangle', 0.3, 84, 0.22)
+      else if (r < 0.7) for (let i = 0; i < 2; i++) note(345, 0.22, 0.05, 'triangle', i * 0.29, 97)
+      else for (let i = 0; i < 3; i++) note(1180 + r * 220, 0.34, 0.022, 'sine', i * 0.41, 760, 0.05)
+    } else if (zone === 'beach') {
+      // Waves coming in and drawing back, wind, gulls.
+      note(420, 3.6, 0.21, 'air', 0, 1500, 1.5)
+      note(1900, 3, 0.055, 'air', 1.5, 520, 0.5)
+      if (r < 0.4) for (let i = 0; i < 3; i++) note(1240 + r * 300, 0.36, 0.024, 'sine', i * 0.44, 780, 0.05)
     } else if (zone === 'garden') {
       note(1670, 4, 0.09, 'air', 0, 430, 0.68)
       for (let i = 0; i < 3; i++) note(1500 + r * 640, 0.19, 0.024, 'sine', i * 0.16, 2600)

@@ -407,6 +407,43 @@ export const facts = {
     'Traitors were thrown from the Tarpeian rock on the Capitol.',
     'Livy 6.20.12. Dionysius of Halicarnassus 7.35. Platner and Ashby, A Topographical Dictionary of Ancient Rome (1929), Tarpeius Mons.',
   ],
+  // M3: Ostia and the river (quests/text-ostia.js speaks from these).
+  ostiaSalt: [
+    'Livy says King Ancus founded Ostia at the river’s mouth and had salt works laid out round it.',
+    'Livy 1.33.9.',
+  ],
+  ostiaBar: [
+    'The Tiber dropped so much sand at its mouth that big merchant ships lay offshore. Small boats took off their cargo and carried it up the river.',
+    'Strabo 5.3.5. Dionysius of Halicarnassus 3.44.',
+  ],
+  ostiaTow: [
+    'Ships that could cross the bar were rowed and hauled up to Rome. Oxen on the river bank are described by a much later writer.',
+    'Dionysius of Halicarnassus 3.44. Procopius, Wars 5.26 (AD 537).',
+  ],
+  ostiaLot: [
+    'Quaestors drew lots for their duties. Cicero called the Ostia post busy and troublesome rather than popular.',
+    'Cicero, For Murena 18.',
+  ],
+  ostiaPirates: [
+    'In the early 60s BC pirates sailed into Ostia and destroyed a Roman fleet in the harbour.',
+    'Cicero, On Pompey’s Command 33. Cassius Dio 36.22.',
+  ],
+  ostiaWall: [
+    'Cicero began Ostia’s town wall in his consulship, 63 BC. Clodius completed it as tribune in 58.',
+    'The rebuilt inscription of Porta Romana, CIL XIV 4707.',
+  ],
+  ostiaTemples: [
+    'Publius Lucilius Gamala paid for four small temples at Ostia: Venus, Fortune, Ceres and Hope.',
+    'CIL XIV 375. His dates are debated.',
+  ],
+  ostiaBank: [
+    'Money could cross the sea as a letter. Cicero paid his son’s allowance in Athens by exchange.',
+    'Cicero, Atticus 12.24 and 12.27 (45 BC).',
+  ],
+  ostiaMetal: [
+    'An old decree of the Senate kept miners out of Italy. Copper and tin came by sea.',
+    'Pliny, Natural History 3.138 and 33.78. Strabo 3.2.8–9.',
+  ],
 }
 export const sources = () =>
   '<details><summary>Historical notes · sources</summary>' +

@@ -6,6 +6,8 @@ import { available, jobs } from './jobs.js'
 import { nodes, sites, objects, zones, shops } from './world.js'
 import { shrines } from './monuments.js'
 import { legionDone, questName, contact } from './legion.js'
+import { charts, bargePin } from './region-map.js' // M3: Ostia's map, and the barge on the city's
+import { regionOf } from './regions.js'
 import { viae, named as namedStreets, along as alongStreet } from './viae.js'
 import {
   regions,
@@ -543,7 +545,8 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
   canvas.mapView = m
   const { x, z, scale: s } = m
   c.clearRect(0, 0, hw * 2, hh * 2)
-  base(c, m, !large)
+  const abroad = chartOf(p) // M3: in a region its own ground and marks
+  abroad.ground(c, m, !large)
   if (canvas.dataset.survey) return
   const project = (q) => [hw + (q.x - x) * s, hh + (q.z - z) * s]
   if (path.length) line(c, [project(p), ...path.map(project)], '#ffefae', 6)
@@ -564,6 +567,8 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
       // Zoomed out to the district, stalls would bury the story and job marks.
       ...((canvas.zoom || 1) < 0.7 ? [] : shops.filter((o) => o.item)),
     ]
+  if (abroad !== rome) candidates = marksOf(abroad)
+  else if (!large) candidates.unshift(bargeMark)
   if (layer === 'Rivals') candidates.unshift(...zones)
   if (canvas.ownerDocument?.body.classList.contains('mp-on') && ['Rivals', 'Places'].includes(layer))
     candidates.unshift(...mapExtras.filter((o) => o.type !== 'quest')) // M1: quest-place pins stay on the big map
@@ -761,6 +766,17 @@ export const cityBox = (() => {
   return [Math.min(...xs) - 40, Math.max(...xs) + 40, Math.min(...zs) - 40, Math.max(...zs) + 40]
 })()
 export const fitScale = (w, h, box = cityBox) => Math.min(w / (box[1] - box[0]), h / (box[3] - box[2]))
+// M3: each world has its own chart: Rome's here, a region's in region-map.js.
+export const rome = { id: 'rome', box: cityBox, bounds, ground: base, list: null, paper: '#a6c48d' }
+export const chartOf = (p) => charts[regionOf(p || { x: 0, z: 0 })?.id] || rome
+const bargeMark = bargePin('rome').n
+Object.assign(bargeMark, { type: 'land' })
+// A region's marks for the minimap: what he can use or talk to (the names of streets are for the big page).
+const marked = new Map()
+function marksOf(chart) {
+  if (!marked.has(chart)) marked.set(chart, chart.list().filter((e) => e.f !== 'road' && e.f !== 'gate').map((e) => ({ ...e.n, type: e.kind })))
+  return marked.get(chart)
+}
 // Keep the centre where at least part of the city stays on screen; when the
 // view is bigger than the city on an axis, centre it on that axis.
 export function clampView(m, w, h, { min, max, box = cityBox } = {}) {
@@ -825,12 +841,23 @@ export const matches = (e, q) => !q || fold(e.name + ' ' + (e.sub || '')).includ
 export const shown = (list, on, tier, selected) =>
   list.filter((e) => e === selected || (on.has(e.f) && e.tier <= tier))
 
+// M3: a region's own list, the goal, and whatever a quest has put on the map there.
+function abroadList(chart, goal, extras) {
+  const list = chart.list()
+  const here = (q) => q && Number.isFinite(q.x) && chartOf(q) === chart
+  if (here(goal)) list.unshift({ key: 'goal', f: 'quest', kind: 'goal', name: goal.name || 'Objective', sub: goal.via ? 'The way to ' + (goal.via.name || 'your goal') : 'Current objective', x: goal.x, z: goal.z, tier: 0, pri: 0, n: { ...goal, objective: true }, act: 'waypoint' })
+  extras.forEach((o, i) => {
+    if (here(o)) list.push({ key: 'extra:' + (o.id ?? i), f: filters.some((q) => q.key === o.type) ? o.type : 'event', kind: o.type, name: o.name, sub: o.sub || '', x: o.x, z: o.z, tier: o.tier ?? 0, pri: 2, n: o, act: o.act || 'waypoint' })
+  })
+  return list
+}
 const sideIds = ['vendor', 'runner', 'praetor']
 // Everything the chart can show, with its filter, tier, label priority and the
 // action that walks there (the same actions the old tabs used).
-export function catalogue({ state, goal, others = [], extras = mapExtras } = {}) {
+export function catalogue({ state, goal, others = [], extras = mapExtras, chart = rome } = {}) {
   const out = [],
     seen = new Set()
+  if (chart !== rome) return abroadList(chart, goal, extras)
   const add = (e) => Number.isFinite(e.x) && Number.isFinite(e.z) && out.push(e)
   const target = typeof goal === 'string' ? sites[goal] : goal
   if (target && Number.isFinite(target.x)) {
@@ -865,10 +892,11 @@ export function catalogue({ state, goal, others = [], extras = mapExtras } = {})
   // pins (o.sites); people off duty (city-mood extras while the city is calm) are not listed.
   for (const o of extras) for (const id of o.sites || []) seen.add(id)
   extras.forEach((o, i) => {
-    if (o.sites?.some((id) => hiddenNodes.has(id))) return
+    if (o.sites?.some((id) => hiddenNodes.has(id)) || chartOf(o) !== rome) return
     const f = filters.some((q) => q.key === o.type) ? o.type : 'event'
     add({ key: 'extra:' + (o.id ?? i), f, kind: f, name: o.name || (f === 'boss' ? 'Boss arena' : 'Street event'), sub: o.sub || (f === 'boss' ? 'Boss' : 'Happening now'), x: o.x, z: o.z, tier: o.tier ?? 0, pri: o.pri ?? 1, n: { x: o.x, z: o.z, name: o.name }, act: o.act || 'waypoint', locked: o.locked, link: o.link }) // M2: tier, pri, locked, link
   })
+  add(bargePin('rome'))
   for (const n of nodes) {
     if (seen.has(n.id) || hiddenNodes.has(n.id)) continue
     const bank = n.id === 'argent' || n.id === 'titus' || n.type === 'trade'
@@ -919,16 +947,18 @@ export function streetLabels() {
   }))
 }
 // ---- Drawing ---------------------------------------------------------------
-let cache
-function baseCache() {
-  if (cache) return cache
-  const r = 0.9,
-    [x0, x1, z0, z1] = bounds
+const caches = new Map()
+function baseCache(chart) {
+  if (caches.has(chart)) return caches.get(chart)
+  const r = chart === rome ? 0.9 : 1.6,
+    [x0, x1, z0, z1] = chart.bounds
   const cv = document.createElement('canvas')
   cv.width = Math.round((x1 - x0) * r)
   cv.height = Math.round((z1 - z0) * r)
-  base(cv.getContext('2d'), { x: (x0 + x1) / 2, z: (z0 + z1) / 2, scale: r, hw: cv.width / 2, hh: cv.height / 2 }, false, true)
-  return (cache = { cv, r })
+  chart.ground(cv.getContext('2d'), { x: (x0 + x1) / 2, z: (z0 + z1) / 2, scale: r, hw: cv.width / 2, hh: cv.height / 2 }, false, true)
+  const made = { cv, r }
+  caches.set(chart, made)
+  return made
 }
 const pinType = { landmark: 'land', people: 'talk', supplies: 'gather', gate: 'mark', minor: 'mark' }
 function marker(c, e, x, y, d, selected) {
@@ -1048,7 +1078,7 @@ function goalRing(c, x, y, d) {
 }
 // Draws the chart into canvas el for view m ({ x, z, scale, hw, hh }) and
 // returns what was drawn (pins and labels) for hit testing.
-export function drawCity(el, m, { list, on, selected, ground, p, angle = 0, path = [], dpr = 1, ratio = 1 }) {
+export function drawCity(el, m, { list, on, selected, ground, p, angle = 0, path = [], dpr = 1, ratio = 1, chart = rome }) {
   const c = el.getContext('2d'),
     { x, z, scale: s, hw, hh } = m,
     d = dpr,
@@ -1056,13 +1086,13 @@ export function drawCity(el, m, { list, on, selected, ground, p, angle = 0, path
     H = hh * 2
   const project = (q) => [hw + (q.x - x) * s, hh + (q.z - z) * s]
   c.setTransform(1, 0, 0, 1, 0, 0)
-  c.fillStyle = '#a6c48d'
+  c.fillStyle = chart.paper
   c.fillRect(0, 0, W, H)
-  const b = baseCache()
+  const b = baseCache(chart)
   if (s <= b.r * 1.3) {
     c.imageSmoothingEnabled = true
-    c.drawImage(b.cv, hw + (bounds[0] - x) * s, hh + (bounds[2] - z) * s, (b.cv.width * s) / b.r, (b.cv.height * s) / b.r)
-  } else base(c, m, false, true)
+    c.drawImage(b.cv, hw + (chart.bounds[0] - x) * s, hh + (chart.bounds[2] - z) * s, (b.cv.width * s) / b.r, (b.cv.height * s) / b.r)
+  } else chart.ground(c, m, false, true)
   const tier = lodTier(ratio)
   const visible = shown(list, on, tier, selected)
   // Rival turf: a soft red disc; aggressive ones get a hard rim.
@@ -1211,6 +1241,8 @@ export function cityPick(drawn, m, x, y, reach) {
 const still = () => globalThis.document?.body.classList.contains('still')
 // data().only (optional): a test an entry must pass to be on the chart at all (the First Day's short list).
 export function cityChart(el, { data, pick, filtersOn }) {
+  const chart = chartOf(data().p), // M3: the page is closed before he leaves for another world
+    { box: frame0 } = chart
   const dpr = Math.min(2, globalThis.devicePixelRatio || 1)
   // Round 14: "you are here" is a DOM marker over the canvas, so it sits above every pin and label and can pulse
   // with CSS (no redraws): a big pulsing ring, a dark-and-white rimmed disc and a heading arrow.
@@ -1241,8 +1273,8 @@ export function cityChart(el, { data, pick, filtersOn }) {
     liveHash = ''
   const W = () => el.width,
     H = () => el.height
-  const fit = () => fitScale(W(), H())
-  const limits = () => ({ min: fit() * 0.8, max: Math.max(fit() * 16, 7 * dpr) })
+  const fit = () => fitScale(W(), H(), frame0)
+  const limits = () => ({ min: fit() * 0.8, max: Math.max(fit() * 16, 7 * dpr), box: frame0 })
   const settle = () => (m = clampView(m, W(), H(), limits()))
   function size() {
     const w = Math.max(1, Math.round(el.clientWidth * dpr)),
@@ -1263,12 +1295,12 @@ export function cityChart(el, { data, pick, filtersOn }) {
     const me0 = data().p
     opened = el.clientWidth > 40 && el.clientHeight > 40
     if (me0 && Number.isFinite(me0.x)) {
-      m = { ...m, ...openView(W(), H(), me0) }
+      m = { ...m, ...openView(W(), H(), me0, frame0) }
       settle()
     } else frameCity()
   }
   function frameCity() {
-    const [x0, x1, z0, z1] = cityBox
+    const [x0, x1, z0, z1] = frame0
     m = { ...m, x: (x0 + x1) / 2, z: (z0 + z1) / 2, scale: fit() }
     settle()
   }
@@ -1285,6 +1317,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
       path: d.path,
       dpr,
       ratio: m.scale / fit(),
+      chart,
     })
     placeYou(d.p, d.angle || 0)
     el.pins = drawn.pins
@@ -1297,7 +1330,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
   }
   function refresh() {
     const d = data()
-    list = catalogue({ state: d.state, goal: d.goal, others: d.others || [] }).filter(d.only || (() => true))
+    list = catalogue({ state: d.state, goal: d.goal, others: d.others || [], chart }).filter(d.only || (() => true))
     if (selected) selected = list.find((e) => e.key === selected.key) || null
     redraw()
   }
@@ -1501,7 +1534,7 @@ export function cityChart(el, { data, pick, filtersOn }) {
     // Old buttons: zoom f (0 frames the whole city).
     zoom(f) {
       if (!f) {
-        const [x0, x1, z0, z1] = cityBox
+        const [x0, x1, z0, z1] = frame0
         return fly({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, scale: fit() })
       }
       zoomAt(f, m.hw, m.hh, true)

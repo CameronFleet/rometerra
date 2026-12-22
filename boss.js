@@ -8,6 +8,7 @@ import { fighter, strike, hitSkill } from './brawl.js'
 import { elevation } from './geography.js'
 import { watch as watchVow, vows } from './vows.js' // M2: vows against Cacus
 import { TUNE } from './tuning.js'
+import { regionOf } from './regions.js'
 
 // A telegraph painted on the ground (Cacus's, shared with the quest fights, arena-view.js): a red shape that
 // fills as the blow comes (teleProgress), with bright edges. parent sits at origin (o.x, o.z).
@@ -251,7 +252,7 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
     if (foe && m.l.includes(foe.id)) reset()
   })
   on('fsay', (m) => {
-    if (now() > victoryUntil && (foe?.id === m.k || m.m.startsWith('Cacus'))) notify(m.m)
+    if (now() > victoryUntil && !regionOf(p) && (foe?.id === m.k || m.m.startsWith('Cacus'))) notify(m.m) // M3: news for those in Rome
   })
   on('tele', (m) => {
     if (m.k !== foe?.id) return
