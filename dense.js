@@ -137,7 +137,7 @@ export function bay(below, above, c, flat) {
   used += idx.length
 }
 // Three's own bounds and scale read every corner through a getter; these read the array. The answers are the same.
-class Mesh extends T.BufferGeometry {
+class Shared extends T.BufferGeometry {
   computeBoundingBox() {
     const p = this.attributes.position.array,
       { min, max } = (this.boundingBox ??= new T.Box3())
@@ -187,7 +187,7 @@ class Mesh extends T.BufferGeometry {
 }
 // The mesh's geometry, and an empty bench for the next one.
 export function finish() {
-  const g = new Mesh(),
+  const g = new Shared(),
     p = pos.slice(0, count * 3),
     normal = new Int8Array(count * 4)
   // (Never none at all: a shader that makes one unit long would divide by nothing.)

@@ -343,6 +343,7 @@ async function audit() {
             }
             const g = new T.BufferGeometry()
             g.setAttribute('position', v)
+            g.setIndex(o.mesh.geometry.index) // (the city's meshes share corners)
             meshes.set(o, new T.Mesh(g, mat))
           }
           const mesh = meshes.get(o)
