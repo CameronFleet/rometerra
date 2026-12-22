@@ -18,6 +18,7 @@ export const names = {
   trajan: ['Forum of Trajan', 'column, basilica and libraries', 'Monuments'], palace: ["Domitian's palace", 'on the Palatine', 'Monuments'],
 }
 export const news = [ // [id, date, one line]
+  ['workshop', '22 Dec', 'Four workshops: a smith at his forge, carpenters sawing, a potter with a domed kiln, and a coppersmith.'],
   ['fullonica', '22 Dec', 'Four laundries: men treading cloth in tubs, stepped rinsing pools, and washing drying on every roof.'],
   ['domus', '22 Dec', 'Four courtyard houses with a pool under the open roof, from an old stone one to a great house with a garden of columns.'],
   ['insula', '22 Dec', 'Three low houses: a poulterer with a pigeon tower, a greengrocer, and a basket-maker with a ladder to his loft.'],

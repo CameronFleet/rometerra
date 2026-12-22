@@ -180,7 +180,7 @@ export function ridge(b, p, q, r = 0.2) {
   b.flag(2, () => { for (let i = 0; i < n; i++) b.at(p[0] + ((q[0] - p[0]) * i) / n, p[1], p[2] + ((q[2] - p[2]) * i) / n, () => b.both(() => b.lathe([[r, 0], [r * 1.18, l / n]], b.fine ? 4 : 2, b.jit(0xf08a52, 0.07), pi / 2, (3 * pi) / 2)), yaw, 1, pi / 2) })
 }
 // A two-pitched roof over w by d, ridge along `along`; gable walls closed; eaves carried on rafters.
-// boards: the ends that get bargeboards, -1 and 1 along the ridge (left and right; for along 'z', back is 1, front is -1). Leave off an end that joins a neighbour.
+// boards: the ends that get bargeboards, -1 and 1 along the ridge (left and right; for along 'z', back is 1, front is -1). Leave out an end that joins a neighbour: it gets a lower board that stays under the tiles.
 export function pitched(b, x, z, w, d, y, { rise = 0.36, along = 'x', out = 0.7, end = 0.45, color = P.plaster, pitch, row, tag = 1, bargeboard = P.wood, vent = true, boards = [-1, 1] } = {}) {
   b.at(x, 0, z, () => {
     const L = along === 'x' ? w : d, D = along === 'x' ? d : w, half = D / 2 + out, top = (D / 2) * rise, e = L / 2 + end
@@ -191,9 +191,9 @@ export function pitched(b, x, z, w, d, y, { rise = 0.36, along = 'x', out = 0.7,
     for (const s of [-1, 1]) {
       b.flag(tag, () => { const f = (q) => (s > 0 ? q : [q[1], q[0], q[2]]); b.tri(...f([[(s * L) / 2, y, D / 2], [(s * L) / 2, y, -D / 2], [(s * L) / 2, y + top, 0]]), color) })
       if (!b.fine) continue
-      if (boards.includes(s)) for (const t of [-1, 1]) { // bargeboards under the tiles' edge
-        const A = [s * (e - 0.05), Y(half) - 0.12, t * half], B = [s * (e - 0.05), Y(0) - 0.12, 0]
-        b.both(() => b.quad(A, B, [B[0], B[1] + 0.24, 0], [A[0], A[1] + 0.24, A[2]], bargeboard))
+      for (const t of [-1, 1]) { // bargeboards under the tiles' edge; at a joining end lower and just inside, so they close the slit but never show through the tiles
+        const on = boards.includes(s), X = s * (e - (on ? 0.05 : 0.01)), up = on ? 0.24 : 0.19, A = [X, Y(half) - 0.12, t * half], B = [X, Y(0) - 0.12, 0]
+        b.both(() => b.quad(A, B, [B[0], B[1] + up, 0], [A[0], A[1] + up, A[2]], bargeboard))
       }
       if (vent) b.at((s * L) / 2 + s * 0.02, y + top * 0.42, 0, () => b.relief(Array.from({ length: 8 }, (_, i) => [Math.cos((i * pi) / 4) * 0.32, Math.sin((i * pi) / 4) * 0.32]), 0.06, 0x3a211a, 0.8), (s * pi) / 2)
     }
