@@ -2,7 +2,7 @@
 // Axes: +z the Forum square (roughly north-east), -z the street behind, -x the Vicus Tuscus and the Temple of Castor, +x the Vicus Iugarius and the Temple of Saturn.
 // The plan's lot has its open side at -z, so the model stands turned by half a circle in it: model (x, z) = lot (-x, -z). See `place`.
 // One grid of pillars for everything: 18 along the square, 8 deep, as Platner and Ashby count them. Ring 0 is the outside, ring 1 parts the two aisles, ring 2 stands round the hall.
-const { abs, max, ceil, hypot, sign, PI: pi } = Math
+const { abs, max, min, ceil, hypot, sign, PI: pi } = Math
 const range = (n) => Array.from({ length: n }, (_, i) => i), SIDES = [1, -1]
 const R = 0.1625, T = 0.4, B = 3.42, W = 0.96, NX = 17, NZ = 7
 export const D = {
@@ -32,8 +32,9 @@ export const C = { stand: [2.62, 4.72, -2.45, 2.35], rows: [[3.1, 0.45], [4.1, 0
 // Front steps: the parts where people sit; between them the ways up.
 export const sitting = [[2.1, 7.9], [12.7, 18.2], [23.0, 28.4], [-7.9, -2.1], [-18.3, -15.7], [-28.4, -23.0]], SIT = [Zf + 0.62, Zf + 2.55]
 export const boards = [ // gaming boards: [x, z, kind, turn], on the outer aisle's floor and the ledge; `step` ones lie on the steps
-  [4.6, 11.0, 'spokes', 0], [-6.2, 10.9, 'grid', 0.1], [9.4, 11.1, 'mill', 0.2], [-24.6, 11.0, 'spokes', 0.4], [16.6, 10.95, 'pits', 0], [21.6, 11.0, 'grid', -0.15], [-27.9, 3.5, 'mill', 0], [27.9, -2.6, 'spokes', 0.3],
+  [B, 12.22, 'spokes', 0], [-2 * B, 12.22, 'grid', 0], [5 * B, 12.22, 'mill', 0], [-7 * B, 12.22, 'pits', 0], [2 * B, 12.22, 'mill', 0], [-5 * B, 12.22, 'spokes', 0.2], [-27.9, 3.5, 'grid', 0], [27.9, -2.6, 'spokes', 0.3], [21.9, 11.0, 'pits', 0],
 ]
+export const players = [1, -2, 5, -7, 2, -5], PLAY = 12.22 // arches, by bay, where two people sit over a board; the steps before them are taken anyway
 export const stepBoards = [[5.0, 2], [14.6, 3], [25.6, 2], [-4.6, 3], [-17.0, 2], [-25.4, 3]] // [x, which step down from the ledge]
 export const lampStands = courts.flatMap((c) => [[c.x - 2.75, HALL.z0 + 0.75], [c.x + 2.75, HALL.z0 + 0.75]])
 // Trades of the shops at the back, by bay.
@@ -57,14 +58,16 @@ export function height(x, z) {
   }
   const o = max(ax - X, z - Zf)
   if (o > 0) { // the steps on three sides
+    if (z > Zf && z < Zf + 0.75 && players.some((k) => abs(x - k * B) < B / 2)) return null
     if (z < Zb + 0.75) return ax > X + 3.5 || z < Zb - 0.75 ? 0 : null
     if (o > D.landing + 6 * T) return 0
     if (z > SIT[0] - 0.3 && z < SIT[1] + 0.2 && ax < X && sitting.some(([a, c]) => x > a - 0.1 && x < c + 0.1)) return null
-    if (abs(x - D.works * B) < 2.2 && z > Zf + 0.2 && z < Zf + 2.4 && abs(x - D.works * B) > 1.05) return null // the scaffold's poles
+    if (abs(x - D.works * B) < 2.2 && z > Zf + 0.2 && z < Zf + 2.4) return null // the scaffold
     if (o < 0.75) { const u = ax - X > z - Zf ? z - zc + (NZ * B) / 2 : x + (NX * B) / 2; if (near(u) < 0.62) return null } // the half columns
     return o <= D.landing ? P : P - R * ceil((o - D.landing) / T - 1e-6)
   }
   if (pillar(x, z)) return null
+  if (z > PLAY - 0.75 && players.some((k) => abs(x - k * B) < B / 2)) return null
   const t = max(ax - inX, abs(z - zc) - inZ)
   if (t > 0) return t > 2 * T ? P : t > T ? F - 2 * R : F - R
   for (const c of courts) { // what stands in the courts
@@ -74,6 +77,8 @@ export function height(x, z) {
     if (box(u, v, C.table) || box(u, v, C.clock, 0.25)) return null
   }
   if (z > HALL.z0 - 0.3 && z < HALL.z1 + 0.3) for (const e of [0.5, 3.5]) if (abs(ax - e * B) < 0.35) return null // the curtains between the courts
+  if (z > HALL.z0 - 0.1 && z < HALL.z1 + 0.1 && ax < HALL.x + 0.1 && ((min(z - HALL.z0, HALL.z1 - z) < 0.5 && near(x + B / 2) < 0.45) || (HALL.x - ax < 0.5 && near(z - zc + B / 2) < 0.45))) return null // the half columns of the hall
+  if (box(x, z, [courts[0].x - 1.1, -0.9, 0.74, 0.5])) return null // the will on its chest
   if (lampStands.some(([a, c]) => hypot(x - a, z - c) < 0.6)) return null
   return F
 }
@@ -101,16 +106,17 @@ const boxes = { steps: [], front: [], upper: [], roof: [], shops: [], scaffold: 
 const inArch = (x) => near(x) < 0.85
 const rows = () => [
   ...courts.flatMap((c) => SIDES.flatMap((s) => C.rows.map(([u, h], t) => ({ line: s > 0 ? [[c.x + u, 2.25], [c.x + u, -2.35]] : [[c.x - u, -2.35], [c.x - u, 2.25]], y: +(F + h).toFixed(3), rank: t ? 'citizen' : 'knight', mix: 0.1, some: 0.12, first: 0.1, full: c.full, keep: true, glow: 0.4 })))),
-  ...[0, 1].flatMap((i) => courts.map((c) => { const a = c.x - 4.6, e = c.x + 4.6, z = i ? HALL.z0 - W - 0.32 : HALL.z1 + W + 0.32; return { line: i ? [[e, z], [a, z]] : [[a, z], [e, z]], y: D.U, rank: i ? 'woman' : 'citizen', mix: 0.6, stand: true, full: c.full * 0.95, first: 0.3, free: inArch, glow: 0.25 } })),
-  { line: [[X - 1, Zf - W - 0.3], [1 - X, Zf - W - 0.3]], y: D.U, rank: 'citizen', mix: 0.8, stand: true, full: 0.75, first: 0.4, free: (x) => inArch(x) && !courtOf(Math.round(x / B)) },
+  ...[0, 1].flatMap((i) => courts.map((c) => { const a = c.x - 4.6, e = c.x + 4.6, z = i ? HALL.z0 - 0.8 : HALL.z1 + 0.8; return { line: i ? [[e, z], [a, z]] : [[a, z], [e, z]], y: D.U + 0.22, rank: i ? 'woman' : 'citizen', mix: 0.6, stand: true, full: c.full * 0.95, first: 0.3, free: inArch, glow: 0.25 } })),
+  { line: [[X - 1, Zf - 0.82], [1 - X, Zf - 0.82]], y: D.U + 0.2, rank: 'citizen', mix: 0.8, stand: true, full: 0.75, first: 0.4, free: (x) => inArch(x) && !courtOf(Math.round(x / B)) },
   ...sitting.flatMap(([a, c], i) => [1, 3, 5].map((n) => ({ line: [[c - 0.2, Zf + D.landing + n * T - 0.22], [a + 0.2, Zf + D.landing + n * T - 0.22]], y: +(P - R * (n - 1) + 0.04).toFixed(3), rank: ['citizen', 'poor', 'citizen'][(i + n) % 3], mix: 0.9, some: 0.45, first: n / 6, full: 0.82, free: (x) => !stepBoards.some(([q, s]) => abs(s - n) < 2 && abs(x - q) < 1.15) }))),
 ]
 const up = (x, z, yaw, y = F, rank = 'citizen') => ({ x, y, z, yaw, rank, stand: true, when: 0.3 }), down = (x, z, yaw, y, rank = 'citizen') => ({ x, y, z, yaw, rank, when: 0.25 })
 const extra = [
   ...courts.flatMap((c, i) => [...[-1.15, 0, 1.15].map((u) => down(c.x + u, HALL.z0 + 0.62, 0, F + C.dais[2] + 0.5, u ? 'citizen' : 'senator')), up(c.x + [0.3, -0.2, 0.5, 0][i], [0.7, 0.5, 1.4, 0.4][i], [pi, 2.6, 0.6, -2.7][i], F, 'senator'), up(c.x - 1.5, 2.9, pi, F, 'woman'), up(c.x + 1.45, 3.1, pi + 0.2)]),
-  ...[-19.4, -18.6, -8.9, -4.7, 4.6, 15.0, 19.2].map((x, i) => up(x, 4.5 + 0.25 * (i % 3), pi + 0.3 * ((i % 3) - 1), F, ['citizen', 'woman', 'poor'][i % 3])),
+  ...[-20.2, -13.6, -9.0, -4.6, 4.2, 14.4, 19.6].map((x, i) => up(x, 4.5 + 0.25 * (i % 3), pi + 0.3 * ((i % 3) - 1), F, ['citizen', 'woman', 'poor'][i % 3])),
   ...stepBoards.flatMap(([x, n]) => { const z = Zf + D.landing + n * T - 0.2, y = P - R * (n - 1) + 0.04; return [down(x - 0.72, z, 0.75, y), down(x + 0.72, z, -0.75, y, 'poor'), up(x + 0.15, z + 0.95, pi, P - R * (n + 1), 'citizen')] }),
-  up(0.7, 14.2, 0.2, P - 2 * R, 'senator'), up(-0.6, 14.7, 0.9, P - 3 * R), up(10.9, 15.0, pi, P - 4 * R, 'woman'), up(-9.6, 13.9, 0.1, P - R, 'senator'), up(-22.6, 11.0, 2.4, P), up(24.0, 10.9, -1.2, P), up(6.4, 11.1, 1.8, P, 'poor'), up(-3.4, 11.0, -2.2, P), up(-30.9, 6.2, -1.5, P - 3 * R), up(31.0, 2.8, 1.3, P - 3 * R, 'woman'),
+  ...players.flatMap((k) => [down(k * B - 0.86, PLAY, pi / 2, P + 0.46), down(k * B + 0.86, PLAY, -pi / 2, P + 0.46, 'poor')]),
+  up(0.7, 14.2, 0.2, P - 2 * R, 'senator'), up(-0.6, 14.7, 0.9, P - 3 * R), up(10.9, 15.0, pi, P - 4 * R, 'woman'), up(-9.6, 13.9, 0.1, P - R, 'senator'), up(-20.9, 11.2, 2.4, P), up(26.6, 11.2, -1.2, P), up(5.13, 11.2, -0.8, P, 'poor'), up(-4.9, 11.35, -2.0, P), up(-30.9, 6.2, -1.5, P - 3 * R), up(31.0, 2.8, 1.3, P - 3 * R, 'woman'),
   up(-6.9, 7.2, 0.4), up(8.9, 7.0, -1.1, F, 'senator'), up(17.6, 7.1, 2.0), up(-24.0, -1.0, 1.4, F, 'woman'), up(24.1, 0.6, -1.5),
 ]
 export const crowd = { empty: 0, ordinary: 1, full: 1, far: 500, none: 300, rows, options: { seed: 54, room: 0.98, packed: 0.75, triangles: 16000, extra, views: [{ at: [[0, 18], [10.3, 14], [-10.3, 14], [0, 7], [0, 0], ...courts.map((c) => [c.x, 3])], close: 7, middle: 30, side: 26 }] } }
@@ -139,19 +145,19 @@ export default {
     r: 46, ground: true, put: [...outside, ...within], floor: height, people,
     sun: { patch: 'sunlight', shaft: 'shafts', at: [0, 2.5], radius: 24, when: ['day'] },
     views: [
-      { name: 'Four courts at once', at: [-13.4, 3.7], look: [2, 6.2, -1.6], fov: 84 },
-      { name: 'Under the listeners', at: [-6.6, 3.2], look: [-8.6, 7.2, -4.4], fov: 86 },
+      { name: 'Four courts at once', at: [-21.2, 1.9], look: [6, 5.6, -0.6], floor: D.U, y: 2.2, fov: 86, free: true },
+      { name: 'The second court', at: [-6.84, 6.6], look: [-6.84, 4.6, -4.4], fov: 84 },
+      { name: 'Under the listeners', at: [-17.1, 4.2], look: [-19.2, 7.6, -4.4], fov: 86 },
       { name: 'The middle way', at: [0, 10.6], look: [0, 6.0, -6], fov: 78 },
-      { name: 'Waiting for the judges', at: [5.2, 3.6], look: [9.2, 3.0, -3.2], fov: 82 },
-      { name: 'The players’ aisle', at: [11.2, 11.0], look: [-8, 2.0, 11.6], fov: 80 },
-      { name: 'Over the hall', at: [0, 7.1], look: [-13, 5.0, -2], floor: D.U, y: 2.0, fov: 84, free: true },
+      { name: 'Waiting for the judges', at: [6.9, 4.4], look: [6.0, 3.2, -3.4], fov: 84 },
+      { name: 'The players’ aisle', at: [9.3, 10.5], look: [3.6, 2.2, 12.6], fov: 80 },
       { name: 'The back street', at: [4.5, -18.4], look: [-7, 3.6, -14.6], fov: 82 },
     ],
     entrances: [{ name: 'The middle arch', at: [0, 16.4] }, { name: 'Three arches towards Saturn', at: [3 * B, 16.4] }, { name: 'Three arches towards Castor', at: [-3 * B, 16.4] }, { name: 'From the Vicus Iugarius', at: [33.4, zc] }, { name: 'From the Vicus Tuscus', at: [-33.4, zc] }, ...D.passages.map((k) => ({ name: k ? `Through the shops, ${k > 0 ? 'Saturn' : 'Castor'}’s end` : 'Through the shops, middle', at: [k * B, -16.8] }))],
     quests: [
       { name: 'Heard in all four', at: [-6.4, 1.9], why: 'Trachalus pleaded in one court of this hall and was understood, and clapped, in all four. Stand here and try to follow only one case.' },
       { name: 'The daughter’s share', at: [-16.4, 2.2], why: 'An old father married again and cut his daughter out within eleven days. All four courts heard her case, and two of them said no.' },
-      { name: 'Who scratched this?', at: [4.6, 10.3], why: 'More than eighty gaming boards were cut into this floor. Somebody waited here a very long time. Whose turn is it?' },
+      { name: 'Who scratched this?', at: [3.42, 10.9], why: 'More than eighty gaming boards were cut into this floor. Somebody waited here a very long time. Whose turn is it?' },
       { name: 'Which court wants you?', at: [0, 0.4], why: 'Four curtains, four colours, one way between them. Ask here which court wants you, and never the clerk who says all four.' },
       { name: 'Sealed by seven', at: [-B, -16.4], why: 'A ring cutter behind the law courts. He knows whose seal is on the will, and who asked him for a second one.' },
       { name: 'Caesar’s builders', at: [-13.9, 16.6], why: 'One bay is still in its poles. In January 49 BC the whole hall was. Up the scaffold, along the planks, down the far side.' },
