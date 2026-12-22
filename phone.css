@@ -778,6 +778,7 @@ nav button {
 .satchel b,
 .satchel em {
   font-size: 13px;
+  white-space: nowrap;
   position: absolute;
   right: 3px;
   bottom: 1px;
