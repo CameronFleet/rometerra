@@ -45,3 +45,10 @@ test('a copy goes only past the drawing distance and the gap, and only when nobo
   k.again()
   assert.equal(stand(0), 'own,tile')
 })
+test('a very big shape stays on the GPU: sending it again would take one long frame', () => {
+  const root = new T.Group(), camera = new T.PerspectiveCamera(34, 0.6, 0.1, 382), big = new T.BufferGeometry()
+  big.setAttribute('position', new T.BufferAttribute(new Float32Array(3 << 20), 3)) // 12 MB
+  root.add(new T.Mesh(big), new T.Mesh(box()))
+  root.updateMatrixWorld(true)
+  assert.deepEqual(keeper(root, []).list.map((q) => q.g), [root.children[1].geometry])
+})
