@@ -348,7 +348,7 @@ function spans(i, d, rank, row) {
 }
 const inQuad = (b, i, [l, r], d, y, e, Y, c, k = 1, K = 1) => b.quad(at(i, r(d), y, d), at(i, l(d), y, d), at(i, l(e), Y, e), at(i, r(e), Y, e), c, k, k, K, K)
 const RANK = [ // riser and tread of each rank
-  [MARBLE, [1.02, 0.96, 0.86]], [0xf7d9b4, 0xffe9cc], [0xe8b062, 0xf4c87e], [0xcc7e52, 0xdc986a], [0x8a5130, 0xa66a3e],
+  [MARBLE, [1.02, 0.96, 0.86]], [0xdfb488, 0xecc79a], [0xe8b062, 0xf4c87e], [0xcc7e52, 0xdc986a], [0x8a5130, 0xa66a3e],
 ]
 function inside(b) {
   if (!b.level) return insideFar(b)
@@ -679,7 +679,7 @@ function light(b) { // braziers on the podium's corners and lamps in the gallery
 function insideFar(b) {
   const o = { inward: true, step: 2 }
   run(b, [[D, S], [D, 2.8]], 0xb06a50, o); run(b, [[D, 2.8], [31.4, 4.2]], MARBLE, o); run(b, [[31.4, 4, 0.7], [30.5, 5]], 0x8d3328, o)
-  run(b, [[30.5, 5], [20.6, 10.5]], 0xe2c6a0, o); run(b, [[20.6, 10.5], [19.4, 11.8, 0.9]], 0x3f7a72, o); run(b, [[19.4, 11.6], [11.3, 16.5]], 0xc49e6c, o)
+  run(b, [[30.5, 5], [20.6, 10.5]], 0xd1a979, o); run(b, [[20.6, 10.5], [19.4, 11.8, 0.9]], 0x3f7a72, o); run(b, [[19.4, 11.6], [11.3, 16.5]], 0xc49e6c, o)
   run(b, [[10.8, 16.55, 0.8], [10.2, 20.2]], 0xb9694a, o); run(b, [[10.2, 20.2], [6.6, 22.6]], 0xcf8a60, o); run(b, [[6.4, 22.6, 0.8], [6.4, 31]], 0x8a5a44, o)
   run(b, [[7, 31], [7, 32.2], [porch.wall, 32.2]], [PALE, 0xd79a6a], o); run(b, [[porch.wall, 32.2], [porch.wall, TOP]], STONE, o)
   for (let i = 0; i < N; i += 2) stand(b, edge[i], 6.6, porch.y, () => b.quad([0.36, 0, 0], [-0.36, 0, 0], [-0.36, 7.8, 0], [0.36, 7.8, 0], i % 4 ? 0x9fb796 : 0xe0b3a2))
@@ -688,30 +688,29 @@ function insideFar(b) {
   b.box(0, S, -(BOX.front + BOX.front + 5) / 2, 8.6, 3.9, 5, MARBLE); b.box(0, 7.7, -BOX.front - 2.3, 8, 0.8, 4.6, 0x6d2a4f, 'fblrtd'); b.box(0, 5, BOX.front + 2.5, 8.6, 1.4, 5, MARBLE); b.box(0, 9.9, BOX.front + 2.3, 7.6, 0.8, 4.2, 0xa8301f, 'fblrtd')
 }
 // ---------------------------------------------------------------------------------------------- the awning
-// Ropes from the mast heads to an oval cable high over the sand. Sails hang between them: drawn on the sun's side, half drawn next to it, furled elsewhere.
-const RING = 31, HEAD = size.mastTop - 0.4, SUN = 73 // the bay under the sun, as the building stands in the city
-const sag = (t) => HEAD - 9 * t - 5.6 * t * (1 - t)
-export const drawn = (i) => { const k = min(abs(i - SUN), N - abs(i - SUN)); return k <= 15 ? 1 : k <= 23 ? 1 - (k - 15) * 0.1 : 0 }
-const HUES = [0xf6e3b8, 0xc23a24, 0xf6e3b8, 0xeaa23a, 0xf6e3b8, 0x47648c] // cream, with the saffron, red and dusky blue that Lucretius saw
+// Ropes from the mast heads to an oval cable high over the edge of the sand, and striped sails hung between them. All the way out round the ring,
+// but shorter on the sun's side, so that the sand stays bright (by day about a fifth of it lies in their shade, and never the middle).
+const RING = 34, HEAD = size.mastTop - 0.4, SUN = 73 // the bay under the sun, as the building stands in the city
+const sag = (t) => HEAD - 6 * t - 4 * t * (1 - t)
+export const drawn = (i) => { const k = min(abs(i - SUN), N - abs(i - SUN)); return k <= 14 ? 0.62 : k < 24 ? 0.62 + (k - 14) * 0.038 : 1 }
+const HUES = [0xbf2f1c, 0xf6e3b8, 0xe8962a, 0xf6e3b8] // red, cream, saffron, cream: a stripe is two bays wide. Dusky blue is on the hem
 function awning(b) {
-  const near = b.level === 2, step = 1, m = (i) => mid(wrap(i)), at3 = (i, t, drop = 0) => { const [x, z] = on(m(i), -0.55 + (RING + 0.55) * t); return [x, sag(t) - drop, z] }
-  const lerp = (p, q, t) => p.map((v, k) => v + (q[k] - v) * t)
-  for (let i = 0; i < N; i += step) {
-    const j = i + step, full = drawn(i), hue = HUES[i % 6]
+  const near = b.level === 2, step = near ? 1 : 2, m = (i) => mid(wrap(i)), at3 = (i, t, drop = 0) => { const [x, z] = on(m(i), -0.55 + (RING + 0.55) * t); return [x, sag(t) - drop, z] }
+  const lerp = (p, q, t) => p.map((v, k) => v + (q[k] - v) * t), n = near ? 4 : 2, end = (i) => 0.05 + (drawn(wrap(i)) - 0.05) * 0.95, rope = (i) => drawn(wrap(i)) // the cable keeps just past the sails, so no bare ropes draw lines of shadow on the sand
+  for (let i = 1; i <= N; i += step) {
+    const j = i + step, stripe = ((i + 1) >> 1) % 4, hue = HUES[stripe], hem = stripe % 2 ? 0x35588c : 0x8d1f1c
     if (near) {
-      for (let k = 0; k < 4; k++) b.limb(at3(i, k / 4), at3(i, (k + 1) / 4), 0.055, 0.055, 0xb98b56, 3, false)
-      b.limb(at3(i, 1), at3(j, 1), 0.11, 0.11, 0x8a5a34, 4, false)
-    } else if (i % 2 === 0) b.quad(at3(i, 1, 0.12), at3(i + 2, 1, 0.12), at3(i + 2, 1, -0.12), at3(i, 1, -0.12), 0x8a5a34)
-    if (full) {
-      const n = near ? 5 : 2, from = 0.05, to = 0.05 + (full - 0.05) * 0.94
-      const p = (k, s) => { const t = from + ((to - from) * k) / n, v = near ? 0.55 * sin((pi * (k + 0.35)) / (n + 0.7)) : 0; return s === 1 ? (() => { const q = lerp(at3(i, t), at3(j, t), 0.5); q[1] -= 0.12 + v; return q })() : at3(s ? j : i, t, 0.1) }
-      b.flag(3, () => b.both(() => { for (let k = 0; k < n; k++) { if (near) { b.quad(p(k, 0), p(k, 1), p(k + 1, 1), p(k + 1, 0), hue, 0.97, 1, 1, 0.97); b.quad(p(k, 1), p(k, 2), p(k + 1, 2), p(k + 1, 1), hue, 1, 0.94, 0.94, 1) } else b.quad(p(k, 0), p(k, 2), p(k + 1, 2), p(k + 1, 0), hue) }
-        if (near) { const e = (s, d) => { const q = p(n, s); return [q[0], q[1] - d, q[2]] }; b.quad(e(0, 0.5), e(1, 0.6), e(1, 0), e(0, 0), dim(hue, 0.9)); b.quad(e(1, 0.6), e(2, 0.5), e(2, 0), e(1, 0), dim(hue, 0.9)) } }))
-    } else { // furled along its rope, up by the masts
-      const P = at3(i, 0.09, 0.3), Q = at3(j, 0.09, 0.3)
-      if (near) { b.flag(3, () => { b.limb(at3(i, 0.05, 0.3), at3(i, 0.3, 0.32), 0.26, 0.17, hue, 5) }); for (const t of [0.11, 0.2]) b.limb(at3(i, t, 0.31), at3(i, t + 0.012, 0.31), 0.29, 0.29, 0x8a5a34, 5, false) }
-      else if (i % 2 === 0) b.quad(at3(i, 0.05, 0.5), at3(i, 0.3, 0.5), at3(i, 0.3), at3(i, 0.05), hue)
+      for (let k = 0; k < 4; k++) b.limb(at3(i, (rope(i) * k) / 4), at3(i, (rope(i) * (k + 1)) / 4), 0.055, 0.055, 0xb98b56, 3, false)
+      b.limb(at3(i, rope(i)), at3(j, rope(j)), 0.11, 0.11, 0x8a5a34, 4, false)
     }
+    // the edge of the sail runs smoothly from rope to rope, however far each side is out
+    const p = (k, s) => { const at = (i) => at3(i, 0.05 + ((end(i) - 0.05) * k) / n, 0.1); if (s !== 1) return at(s ? j : i); const q = lerp(at(i), at(j), 0.5); q[1] -= 0.1 + 0.5 * sin((pi * (k + 0.35)) / (n + 0.7)); return q }
+    const e = (s, d) => { const q = p(n, s); return [q[0], q[1] - d, q[2]] }
+    b.flag(3, () => b.both(() => {
+      for (let k = 0; k < n; k++) if (near) { b.quad(p(k, 0), p(k, 1), p(k + 1, 1), p(k + 1, 0), hue, 0.97, 1, 1, 0.97); b.quad(p(k, 1), p(k, 2), p(k + 1, 2), p(k + 1, 1), hue, 1, 0.94, 0.94, 1) } else b.quad(p(k, 0), p(k, 2), p(k + 1, 2), p(k + 1, 0), hue)
+      if (near) { b.quad(e(0, 0.75), e(1, 0.95), e(1, 0), e(0, 0), hem); b.quad(e(1, 0.95), e(2, 0.75), e(2, 0), e(1, 0), hem) } else b.quad(e(0, 0.8), e(2, 0.8), e(2, 0), e(0, 0), hem)
+    }))
+    if (near && i % 2) { const [x, y, z] = e(0, 0.7); b.limb([x, y, z], [x, y - 0.55, z], 0.05, 0.2, 0xe0a53c, 4) } // gilt weights along the hem
   }
 }
 
@@ -740,7 +739,8 @@ export default {
     { kind: 'likely', text: 'Two boxes faced each other across the short axis. We put the emperor on the north; others say south. Who sat opposite is not certain.' },
     { kind: 'known', text: 'Marines spread the awning in the reign of Commodus, a century later. A poet describes theatre awnings in saffron, red and dusky blue.' },
     { kind: 'guessed', text: 'The crowd is imagined: this building did not exist in 49 BC. It sits by rank, as Augustus ordered a generation later. Cloak colours, and the Vestals in the south box, are ours.' },
-    { kind: 'guessed', text: 'How the awning was rigged, how far it reached, the net round the sand, the patterns on the walls and which gods stood in the arches.' },
+    { kind: 'guessed', text: 'Nobody knows how the awning was rigged or how far it reached. We stretched it and made its stripes bold for the show, and kept it short on the sun’s side to leave the sand bright.' },
+    { kind: 'guessed', text: 'The net round the sand, the patterns on the walls and which gods stood in the arches.' },
     { kind: 'guessed', text: 'The south gate opens straight on to the sand for the game. The passages on the long axis really did; those on the short axis led to the boxes.' },
     { kind: 'guessed', text: 'To fit people: the box over the south gate is raised, one outer corridor stands for two, and rows are fewer and larger. The stair behind arch LXXI and its screened seats are ours.' },
   ],

@@ -143,11 +143,16 @@ const row = (d, y, more) => {
   }
   return { y, free, line: Array.from({ length: 161 }, (_, k) => on(edge[0] + (k / 160) * tau, d)), ...more }
 }
-const WHO = { podium: ['senator', 0, 0], primum: ['knight', 0.12, 0.05], imum: ['citizen', 0.42, 0.1], summum: ['poor', 0.7, 0.2], ligneis: ['woman', 0.8, 0] } // rank, when the rows fill, how mixed
+// The rule gave white to the best seats and dark cloaks to the poor. Between them we put strong colours, for the show: more than the writers describe.
+const BOLD = [0xb3281c, 0xc23b26, 0x94222a, 0x23539a, 0x2f66ad, 0x17807a, 0x239088, 0xdd8a22]
+const WHO = { // rank, when the rows fill, how mixed, and what differs from the kit's own dress
+  podium: ['senator', 0, 0, { grey: 0.14 }], primum: ['knight', 0.12, 0.05, { cloaks: BOLD, some: 0.7, grey: 0.1 }], imum: ['citizen', 0.34, 0.1, { cloaks: BOLD, some: 0.78, grey: 0.1 }],
+  summum: ['poor', 0.4, 0.2, { keep: true }], ligneis: ['woman', 0.4, 0, { keep: true }],
+}
 const rows = () => [
-  ...ranks.flatMap((r) => { const [rank, first, mix] = WHO[r.id]; return seats.filter((s) => s.rank === r.id).map((s, k) => { const tight = !k && (r.id === 'primum' || r.id === 'imum'); return row(tight ? s.d - 0.13 : s.d, s.y, { knee: tight ? 0.28 : 1, glow: { summum: 0.12, ligneis: 0.5 }[r.id] || 0,  rank, first: first + 0.022 * k, mix: mix + (r.id === 'imum' ? 0.07 * k : 0) }) }) }),
+  ...ranks.flatMap((r) => { const [rank, first, mix, own] = WHO[r.id]; return seats.filter((s) => s.rank === r.id).map((s, k) => { const tight = !k && (r.id === 'primum' || r.id === 'imum'); return row(tight ? s.d - 0.13 : s.d, s.y, { ...own, knee: tight ? 0.28 : 1, glow: { summum: 0.12, ligneis: 0.5 }[r.id] || 0, rank, first: first + 0.022 * k, mix: mix + (r.id === 'imum' ? 0.03 * k : 0) }) }) }),
   // on their feet: a few on the walks between the ranks, and the poor on the gallery's roof
-  ...walks.map((w, k) => row((w.d0 + w.d1) / 2, w.y, { rank: ['knight', 'citizen', 'poor'][k], stand: true, full: 0.14, first: 0.2 + 0.25 * k, mix: 0.4 })), row(5.6, porch.roof, { rank: 'poor', stand: true, full: 0.25, first: 0.95, mix: 0.3 }),
+  ...walks.map((w, k) => row((w.d0 + w.d1) / 2, w.y, { ...(k < 2 && { cloaks: BOLD, some: 0.6, grey: 0.1 }), rank: ['knight', 'citizen', 'poor'][k], stand: true, full: 0.1, first: 0.2 + 0.25 * k, mix: 0.4 })), row(5.6, porch.roof, { rank: 'poor', stand: true, full: 0.25, first: 0.95, mix: 0.3 }),
 ]
 const extra = [ // the emperor's seat stays free for the game: two attendants behind it. Opposite, over the south gate: the giver of the games, two friends, and the six Vestals (a guess)
   ...[-0.55, 0.55].map((u) => ({ x: -2.55 + u, y: box.y + 0.22, z: 32.7 - B + 0.72, yaw: 0, rank: 'attendant', stand: true, when: 0.05 })),
@@ -162,12 +167,12 @@ const high = () => {
 }
 // Shares for the dial: `ordinary` looks as full as the arena in the game before this one. Far crowd from `far` metres off the middle, none past `none`.
 export const crowd = {
-  empty: 0, tenth: 0.1, ordinary: 0.6, full: 1, far: 170, none: 270, rows,
-  options: { seed: 80, turn: 1, triangles: 40000, extra,
+  empty: 0, tenth: 0.1, ordinary: 0.88, full: 1, far: 170, none: 270, rows,
+  options: { seed: 80, turn: 1, clusters: 0.4, triangles: 40000, extra,
     favour: (x, y, z) => 0.15 - 0.15 * (z / B),
     views: [
-      { at: Array.from({ length: 90 }, (_, k) => on((k / 90) * tau, 36.6)), close: 2.2, middle: 5.5, side: 13 }, // along the edge of the sand
-      { at: high(), close: 4.5, middle: 12, side: 31 }, // up in the emperor's box, the block and its landing
+      { at: Array.from({ length: 90 }, (_, k) => on((k / 90) * tau, 36.6)), close: 0, middle: 5.5, side: 13 }, // along the edge of the sand
+      { at: high(), close: 4, middle: 10, side: 30 }, // up in the emperor's box, the block and its landing
     ] },
 }
 // Solid parts as turned boxes: [u, v, width, depth, from, to, turn]. The wall's piers, the corridor's inner wall, the podium, the passages' walls.
