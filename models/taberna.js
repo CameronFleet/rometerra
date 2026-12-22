@@ -21,8 +21,8 @@ function wall(b, map, a, c, v0, v1, holes = [], o = {}) {
   if (o.dado) dado(b, F, v0, o.sh ?? 1.05, o.dado, H, o.line)
 }
 // The shop's room seen from the street: painted walls, floor, ceiling, a little light of its own.
-function room(b, x0, x1, z0, z1, y1, { upper, foot, floor = 0xb98058, y0 = F0, sides = 'lr', glow = 0.7 }) {
-  const up = (c) => dim(c, 1).map((v) => v * 1.3)
+function room(b, x0, x1, z0, z1, y1, { upper, foot, floor = 0xb98058, y0 = F0, sides = 'lr', glow = 0.6 }) {
+  const up = (c) => dim(c, 1).map((v) => v * 1.6)
   b.lit(glow, () => {
     const walls = [[front(z0), x0, x1]]
     if (sides.includes('l')) walls.push([right(x0), -z1, -z0]); if (sides.includes('r')) walls.push([left(x1), z0, z1])
@@ -30,6 +30,8 @@ function room(b, x0, x1, z0, z1, y1, { upper, foot, floor = 0xb98058, y0 = F0, s
     b.quad([x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0], floor); b.quad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], 0x6d3c24)
   })
 }
+// Goods and back walls are painted brighter than out of doors, since the overhang keeps the sun off them all day; `glow` is their share of lamplight.
+const bright = (b, glow, fn, k = 1.38) => { const i = b.col.length; b.lit(glow, fn); for (let j = i; j < b.col.length; j++) b.col[j] *= k }
 const beam = (b, x0, x1, y, z, t = 0.3) => b.box((x0 + x1) / 2, y, z - 0.1, x1 - x0, t, 0.34, P.wood, b.level ? 'fblrtd' : 'f')
 // The grooved threshold: a long slot for the boards, and on the right (seen from the street) the socket of the small door.
 function threshold(b, x0, x1, z, door = true) {
@@ -164,7 +166,7 @@ function tank(b, w, d, h = 1.02) {
   b.lit(0.4, () => b.quad([-w / 2 + t, y, -t], [w / 2 - t, y, -t], [w / 2 - t, y, -d + t], [-w / 2 + t, y, -d + t], 0x3f97a3))
   if (!b.level) return
   if (b.fine) { // fish just under the surface, rings where one has turned, a lip of bronze that drips
-    b.box(0, h - 0.13, 0.09, 0.22, 0.06, 0.2, C.bronze, 'flrtd')
+    b.box(0, h - 0.13, 0.005, 0.22, 0.06, 0.1, C.bronze, 'flrtd')
     for (const [x, z, l, a, c] of [[-0.22, -0.4, 0.62, 0.5, TUNNY], [0.2, -0.62, 0.56, 2.7, MULLET], [-0.1, -0.86, 0.5, 0.1, SILVER], [0.27, -0.27, 0.36, 3.4, SILVER]]) b.at(0, 0, 0, () => fish(b, x * w, y - 0.012, z * d, l, c, a, 0.9))
     for (const r of [0.13, 0.21]) b.at(-0.16 * w, y + 0.004, -0.66 * d, () => b.lathe([[r, 0], [r - 0.02, 0.003]], 9, 0xd8f0ec))
   }
@@ -207,21 +209,24 @@ function net(b, x0, x1, y0, y1, z) {
 // ------------------------------------------------------------ 1. the fishmonger
 function fishShop(b) {
   shell(b, Y2, { foot: DEEP, line: FOAM, up: [win(-3.2, 4.85, 0.75, 1.1, 'open', SEA), door(-0.3, 0.95, 4.12, 1.95), win(1.6, 4.85, 0.75, 1.1, 'half', SEA), win(3.5, 4.85, 0.75, 1.1, 'open', SEA)] })
-  room(b, A, E, RZ, FZ - 0.3, T, { upper: 0xc9d8cc, foot: 0x3a8594, floor: 0xcfc6b2 })
-  const z = FZ - 0.17
-  b.lit(0.55, () => { b.at(-2.2, 0, z, () => tank(b, 1.36, 1.35)); b.at(0.09, 0, z, () => fishCounter(b, 3.1)) })
+  room(b, A, E, RZ, FZ - 0.32, T, { upper: 0xc9d8cc, foot: 0x3a8594, floor: 0xcfc6b2 })
+  const z = FZ - 0.22
+  bright(b, 0.45, () => { b.at(-2.2, 0, z, () => tank(b, 1.36, 1.35)); b.at(0.09, 0, z, () => fishCounter(b, 3.1)) })
   // the floor of the way in: black on white
   b.quad([W + 0.1, F0 + 0.012, z - 0.35], [E - 0.05, F0 + 0.012, z - 0.35], [E - 0.05, F0 + 0.012, z - 1.75], [W + 0.1, F0 + 0.012, z - 1.75], 0xf4ecd8); dolphin(b, (u, v, h) => [u, F0 + 0.016 + h, -v], 2.58, -(z - 1.1), 0.78)
   // hung from a pole: an octopus, a tunny, strings of small fish
-  pole(b, [A, 2.8, 3.72], [E, 2.8, 3.72]); octopus(b, -2.35, 2.78, 3.72, 0.98); hungFish(b, -1.35, 2.76, 3.72, 0.95, SILVER, 0.3); hungFish(b, 0.85, 2.76, 3.72, 1.15, TUNNY, -0.2, 1.1)
-  if (b.level) for (const i of range(b.fine ? 5 : 2)) hungFish(b, -0.62 + i * (b.fine ? 0.13 : 0.35), 2.74 - 0.05 * (i % 2), 3.72, 0.5, i % 2 ? MULLET : SILVER, 0.5 * i, 0.9)
-  steelyard(b, 1.42, 2.8, 3.72)
+  // all of it left of the fishmonger's face, his scales to the right
+  bright(b, 0.35, () => {
+  pole(b, [A, 2.8, 3.72], [E, 2.8, 3.72]); octopus(b, -2.4, 2.78, 3.72, 0.98); hungFish(b, -0.98, 2.76, 3.72, 1.1, TUNNY, -0.2, 1.1); hungFish(b, -0.44, 2.76, 3.72, 0.8, SILVER, 0.3)
+  if (b.level) for (const i of range(b.fine ? 5 : 2)) hungFish(b, -1.93 + i * (b.fine ? 0.13 : 0.35), 2.74 - 0.05 * (i % 2), 3.72, 0.5, i % 2 ? MULLET : SILVER, 0.5 * i, 0.9)
+  steelyard(b, 1.7, 2.8, 3.72)
   // behind: jugs of fish sauce on two shelves, big jars on the floor
-  if (b.level) for (const y of [1.45, 2.1]) { b.box(-0.6, y, RZ + 0.2, 3.9, 0.07, 0.4, P.pale, 'fbd'); for (const i of range(b.fine ? 7 : 4)) jar(b, -2.3 + i * (b.fine ? 0.56 : 1.1), y + 0.07, RZ + 0.2, 0.68, [P.clayPale, P.clay, 0xe6c39a][i % 3]) }
+  if (b.level) for (const y of [1.45, 2.1]) { b.box(-0.6, y, RZ + 0.2, 3.9, 0.07, 0.4, P.pale, 'fbtd'); for (const i of range(b.fine ? 7 : 4)) jar(b, -2.3 + i * (b.fine ? 0.56 : 1.1), y + 0.07, RZ + 0.2, 0.68, [P.clayPale, P.clay, 0xe6c39a][i % 3]) }
   for (const [x, s] of [[3.2, 1.25], [2.72, 1.05]]) jar(b, x, F0, RZ + 0.4, s, P.clay)
+  }, 1.25)
   // it all drips, and the cat knows
-  if (b.level) { const Z = FZ + 0.42; b.at(-2.15, 0.016, Z, () => b.lathe([[0.5, 0], [0, 0.004]], b.fine ? 9 : 5, 0x7f9a9c), 0, [1.25, 1, 0.75]); if (b.fine) { b.quad([-2.3, 0.014, Z], [-2.02, 0.014, Z], [-2.1, F0 + 0.03, FZ - 0.1], [-2.28, F0 + 0.03, FZ - 0.1], 0x7f9a9c); for (const y of [0.72, 0.5, 0.24]) b.at(-2.2, y, FZ + 0.01, () => b.lathe([[0, 0], [0.026, 0.03], [0, 0.1]], 4, 0xd8f0ec)) } }
-  cat(b, -1.12, FZ + 0.66, 2.7)
+  if (b.level) { const Z = FZ + 0.42; b.at(-2.15, 0.016, Z, () => b.lathe([[0.5, 0], [0, 0.004]], b.fine ? 9 : 5, 0x7f9a9c), 0, [1.25, 1, 0.75]); if (b.fine) { b.quad([-2.3, F0 + 0.03, FZ + 0.12], [-2.06, F0 + 0.03, FZ + 0.12], [-2.1, F0 + 0.03, z + 0.01], [-2.28, F0 + 0.03, z + 0.01], 0x7f9a9c); for (const y of [0.72, 0.5, 0.24]) b.at(-2.2, y, z + 0.03, () => b.lathe([[0, 0], [0.026, 0.03], [0, 0.1]], 4, 0xd8f0ec)) } }
+  cat(b, -0.25, FZ + 0.45, 2.7)
   // the gallery upstairs: a painted parapet, a net and split fish drying
   const G0 = -4.3, G1 = 4.3, gy = Y1 + 0.12, R = FZ + 0.98, gh = 0.86
   b.box(0, gy - 0.1, (FZ + R) / 2, G1 - G0, 0.1, R - FZ, P.wood, b.level ? 'flrtd' : 'fd')
@@ -246,18 +251,19 @@ const cabbage = (b, x, y, z, r, c = 0x7f9f48) => { ball(b, x, y + 0.02, z, r * 0
 // A long thing lying from the back to the front of its crate: root or leaf end towards the street.
 const stick = (b, x, y, z, l, r, c, end = c, up = 0.12) => b.at(x, y, z, () => b.lathe([[r, 0], [r * 0.8, l * 0.42], [r * 1.5, l * 0.98]], 3, [c, end]), 0, 1, -pi / 2 + up)
 const GOODS = {
-  cabbage: [0x86a64c, (b, w, d) => { for (const [x, z] of [[-0.25, 0.04], [0.25, 0.08]]) cabbage(b, x * w, 0.05, z * d, 0.3) }],
-  redcabbage: [0x6b3a5e, (b, w, d) => { for (const [x, z] of [[-0.23, 0], [0.23, 0]]) cabbage(b, x * w, 0.06, z * d, 0.25, 0x5f7f5a) }],
+  cabbage: [0x86a64c, (b, w, d) => { for (const [x, z] of [[-0.25, -0.06], [0.25, -0.02]]) cabbage(b, x * w, 0.05, z * d, 0.28) }],
   leek: [0xe9efc8, (b, w, d) => { for (const i of range(6)) stick(b, (-0.38 + i * 0.152) * w, 0.12 + 0.06 * (i % 2), d * 0.48, 0.78, 0.055, 0xf6f2dc, i % 2 ? 0x4f7a3a : 0x6b9448) }],
   beans: [0x7fae3e, (b, w, d) => { for (const i of range(10)) { const a = i * 2.4, x = (fleck(i, 3) - 0.5) * w * 0.72, z = (fleck(i, 7) - 0.5) * d * 0.6; b.at(x, 0.12 + 0.09 * fleck(i, 1), z, () => b.lathe([[0, -0.2], [0.055, 0], [0, 0.2]], 3, i % 3 ? 0x86b440 : 0x6a9a36), a, 1, pi / 2) } }],
   onion: [0xc27a3c, (b, w, d) => { for (const i of range(7)) bulb(b, (-0.33 + 0.22 * (i % 4) + (i > 3 ? 0.11 : 0)) * w, 0.06 + (i > 3 ? 0.07 : 0), (i > 3 ? -0.14 : 0.2) * d, 0.135, 0.27, b.jit(i % 3 ? 0xc27a3c : 0xe6c690, 0.08)) }],
   garlic: [0xf6ead2, (b, w, d) => { for (const i of range(7)) bulb(b, (-0.33 + 0.22 * (i % 4) + (i > 3 ? 0.11 : 0)) * w, 0.08 + (i > 3 ? 0.06 : 0), (i > 3 ? -0.14 : 0.2) * d, 0.125, 0.27, i % 2 ? 0xf6ead2 : 0xead2d0) }],
   turnip: [0xe9d8e0, (b, w, d) => { for (const i of range(4)) { const x = (-0.3 + 0.2 * i) * w, z = (i % 2 ? -0.14 : 0.16) * d; b.at(x, 0.08, z, () => b.lathe([[0.03, 0], [0.165, 0.14], [0.03, 0.28]], 6, [0xf6eee0, 0xb0608a])); b.at(x, 0.28, z, () => b.lathe([[0.02, 0], [0.09, 0.16], [0, 0.22]], 4, 0x6f9a3c)) } }],
-  beet: [0x7a2342, (b, w, d) => { for (const i of range(4)) { const x = (-0.3 + 0.2 * i) * w, z = (i % 2 ? -0.14 : 0.16) * d; bulb(b, x, 0.07, z, 0.165, 0.25, 0x7a2342, 6); b.at(x, 0.24, z, () => b.lathe([[0.02, 0], [0.1, 0.17], [0, 0.26]], 4, i % 2 ? 0x5a8a3c : 0x8f3a4a)) } }],
+  // beet was grown for its leaves: bunches with pale stalks
+  beet: [0x3f7034, (b, w, d) => { for (const i of range(4)) b.at((-0.33 + 0.22 * i) * w, 0.07, (i % 2 ? -0.1 : 0.16) * d, () => { b.lathe([[0.05, 0], [0.085, 0.2]], 5, 0xf0e2c0); b.both(() => { for (const k of range(5)) { const a = (k * tau) / 5, q = (o, f, v) => [Math.sin(a + o) * f, v, Math.cos(a + o) * f]; b.quad(q(0, 0.05, 0.16), q(0.55, 0.17, 0.3), q(0, 0.2, 0.46), q(-0.55, 0.17, 0.3), k % 2 ? 0x3f7034 : 0x57893f) } }) }, i * 1.3) }],
   gourd: [0xb9b84c, (b, w, d) => { for (const i of range(3)) b.at((-0.27 + 0.27 * i) * w, 0.14, 0.24 * d, () => b.lathe([[0, 0], [0.15, 0.1], [0.13, 0.26], [0.06, 0.4], [0.05, 0.6]], 6, i % 2 ? 0xc9c45a : 0x9aae48), 0.2 * (i - 1), 1, -pi / 2 + 0.16) }],
-  cucumber: [0x5f8f3a, (b, w, d) => { for (const i of range(7)) b.at((-0.36 + 0.12 * i) * w, 0.13 + 0.05 * (i % 2), 0.34 * d, () => b.lathe([[0, 0], [0.065, 0.08], [0.065, 0.36], [0, 0.46]], 5, b.jit(0x5f8f3a, 0.12)), 0.1 * (i % 3) - 0.1, 1, -pi / 2) }],
+  // the Roman cucumis: long, pale, bent snake melons
+  melon: [0xaab862, (b, w, d) => { for (const i of range(3)) { const y = 0.12 + 0.05 * (i % 2), c = [0xa3b45a, 0xb8bd6c, 0x92a850][i], p = [0, 1, 2, 3, 4].map((k) => [(-0.32 + 0.25 * i + 0.26 * Math.sin((k * pi) / 4)) * w, y + 0.015 * k, (0.44 - 0.22 * k) * d]), q = [0.05, 0.075, 0.08, 0.07, 0.03]; for (const k of range(4)) b.limb(p[k], p[k + 1], q[k], q[k + 1], c, 5, k === 0 || k === 3) } }],
   asparagus: [0x6f9a4a, (b, w, d) => { for (const i of range(3)) b.at((-0.29 + 0.29 * i) * w, 0.04, 0, () => { b.lathe([[0.1, 0], [0.085, 0.2], [0.11, 0.42]], 6, [0xdfe3b0, 0x7f9a5a]); for (const k of range(4)) b.at(Math.sin(k * 1.57) * 0.06, 0.38, Math.cos(k * 1.57) * 0.06, () => b.lathe([[0.05, 0], [0, 0.17]], 3, k % 2 ? 0x6b4f7a : 0x5f8a4a)); b.lathe([[0.105, 0.17], [0.105, 0.24]], 6, P.rope) }) }],
-  artichoke: [0x6b8a5a, (b, w, d) => { for (const [x, z] of [[-0.29, 0.12], [0, 0.18], [0.29, 0.1], [-0.13, -0.2], [0.16, -0.2]]) b.at(x * w, 0.08, z * d, () => { b.lathe([[0.06, 0], [0.14, 0.08], [0.09, 0.2], [0, 0.29]], 5, [0x6b8a5a, 0x7f9c62, 0x8a5a8a]) }) }],
+  apple: [0xd9b24a, (b, w, d) => { for (const i of range(7)) b.at((-0.33 + 0.22 * (i % 4) + (i > 3 ? 0.11 : 0)) * w, 0.07 + (i > 3 ? 0.07 : 0), (i > 3 ? -0.14 : 0.2) * d, () => { b.lathe([[0.06, 0, 0.8], [0.125, 0.1], [0.075, 0.2], [0, 0.18]], 5, [0xb9bf52, i % 3 ? 0xe0b444 : 0xd9843c, 0x8a7a3a]) }, i) }],
   lettuce: [0x9cc04a, (b, w, d) => { for (const [x, z] of [[-0.25, 0.08], [0.02, 0.14], [0.28, 0.06], [0.1, -0.24], [-0.18, -0.24]]) b.at(x * w, 0.05, z * d, () => { b.lathe([[0.06, 0], [0.2, 0.18], [0.14, 0.34], [0, 0.24]], 6, [0xcfe08a, 0x9cc04a, 0x7fa83e]) }, x * 9) }],
   chick: [0xe2b860, (b, w, d) => { b.at(0, 0.06, 0, () => b.lathe([[0.36, 0], [0.24, 0.14], [0, 0.2]], 6, [0xe2b860, 0xecc878]), 0.3, [w * 1.15, 1, d]) }],
 }
@@ -277,7 +283,7 @@ function greens(b, w, rows, { face = GREEN, H = [0.4, 0.78, 1.16], D = 0.52 } = 
     b.box(0, j ? H[j - 1] : F0, z - 0.02, w, y - (j ? H[j - 1] : F0), 0.04, j ? P.pale : face, 'f'); b.quad([-w / 2, y, z], [w / 2, y, z], [w / 2, y, z - D], [-w / 2, y, z - D], P.plank)
     if (b.level) for (const s of both) b.box(s * (w / 2 - 0.02), F0, z - D / 2, 0.04, y - F0, D, P.plank, 'lr')
     const n = row.length, s = w / n
-    row.forEach((k, i) => { const x = -w / 2 + s * (i + 0.5); if (b.level) crate(b, x, y + 0.07, z - D / 2, s, D, k); else if (j !== 1 || i % 2) b.box(x, y, z - 0.25, s, 0.28, 0.3, GOODS[k][0], 'f') })
+    row.forEach((k, i) => { const x = -w / 2 + s * (i + 0.5); if (b.level) crate(b, x, y + 0.07, z - D / 2, s, D, k); else b.box(x, y, z - 0.25, s * 0.94, 0.3, 0.4, GOODS[k][0], rows[0].length > 3 || rows.length < 3 ? 'ft' : 'f') })
   })
   b.box(0, F0, -D * rows.length, w, H[rows.length - 1] - F0, 0.04, P.wood, b.level ? 'b' : '')
   if (b.fine) { const m = front(0.001), n = Math.round(w / 0.75); for (const i of range(n)) { const u = -w / 2 + (w * (i + 0.5)) / n; fan(b, m, [[u - 0.3, 0.23], [u, 0.15], [u + 0.3, 0.23], [u, 0.31]], 0xcfd98a, 0.008); fan(b, m, [[u - 0.05, 0.23], [u, 0.18], [u + 0.05, 0.23], [u, 0.28]], RED, 0.012) } }
@@ -285,12 +291,13 @@ function greens(b, w, rows, { face = GREEN, H = [0.4, 0.78, 1.16], D = 0.52 } = 
 // Bunches hung upside down from (x, y, z). kind: herb, bay, thyme, garlic, onion, rue.
 function bunch(b, x, y, z, kind, s = 1) {
   if (!b.level) return
-  const col = { herb: 0x6f9a3c, bay: 0x3f6b34, thyme: 0x8a78a8, garlic: 0xf6ead0, onion: 0xb8643a, rue: 0x9aa84a }[kind]
+  const col = { herb: 0x6f9a3c, bay: 0x4a7a3a, thyme: 0xa9b48c, garlic: 0xf6ead0, onion: 0xb8643a, rue: 0xb5b04e }[kind]
   b.at(x, y, z, () => {
-    if (!b.fine) return b.at(0, -0.82, 0, () => b.lathe([[0, 0], [0.19, 0.22], [0.03, 0.82]], 4, col))
+    if (!b.fine) return b.at(0, -0.82, 0, () => b.lathe([[0, 0.12], [0.22, 0], [0.03, 0.82]], 4, col))
     if (kind === 'garlic' || kind === 'onion') { b.box(0, -0.8, 0, 0.035, 0.8, 0.035, P.rope, 'fr'); for (const i of range(7)) b.at((i % 2 ? 1 : -1) * 0.085 * (i < 6 ? 1 : 0), -0.16 - i * 0.11, (i % 3 - 1) * 0.05, () => b.lathe([[0, -0.1], [0.115, -0.01], [0, 0.11]], 5, b.jit(col, 0.06))); return }
     b.box(0, -0.14, 0, 0.03, 0.14, 0.03, P.rope, 'fr')
-    for (const k of range(4)) { const a = (k * tau) / 4, t = 0.17; b.at(0, -0.14, 0, () => b.at(0, 0, 0, () => b.lathe([[0, -0.72 + 0.06 * (k % 3)], [0.13, -0.5], [0.035, -0.08]], 4, b.jit(k % 2 ? dim(col, 0.84) : col, 0.08)), 0, 1, t), a) }
+    b.lathe([[0.05, -0.27], [0.05, -0.17]], 5, P.rope)
+    b.both(() => { for (const k of range(10)) { const a = k * 2.4, f = k < 6 ? 0.24 : 0.1, l = -0.74 + 0.05 * (k % 3), w = kind === 'bay' ? 0.095 : 0.065, x = Math.sin(a), z = Math.cos(a), c = b.jit(k % 2 ? dim(col, 0.8) : col, 0.08); b.tri([x * 0.03, -0.17, z * 0.03], [x * f * 0.7 + z * w, l * 0.72, z * f * 0.7 - x * w], [x * f * 0.7 - z * w, l * 0.72, z * f * 0.7 + x * w], c); b.tri([x * f * 0.7 - z * w, l * 0.72, z * f * 0.7 + x * w], [x * f * 0.7 + z * w, l * 0.72, z * f * 0.7 - x * w], [x * f, l, z * f], c) } })
   }, x * 4, s)
 }
 // A pair of scales with two pans, hung from (x, y, z).
@@ -303,20 +310,24 @@ function scales(b, x, y, z, s = 1) {
 }
 const potted = (b, x, y, z, s = 1, leaf = P.leaf, flower) => b.level && b.at(x, y, z, () => { b.lathe([[0.13, 0], [0.21, 0.27], [0.12, 0.27]], b.fine ? 5 : 4, P.clay); b.lathe([[0.1, 0.22], [0.27, 0.5], [0, 0.8]], b.fine ? 5 : 4, [b.fine ? b.jit(leaf, 0.08) : leaf, flower || leaf]) }, x * 3, s)
 const clump = (b, x, y, z, r, tall, c) => b.at(x, y, z, () => b.lathe(b.fine ? [[r * 0.5, -tall * 0.4], [r, 0], [r * 0.6, tall * 0.7], [0, tall * 0.85]] : [[r, 0], [0, tall]], b.fine ? 5 : 4, c), x * 7 + z)
-const ROWS = [['cabbage', 'turnip', 'cucumber', 'beet', 'cabbage'], ['onion', 'leek', 'beans', 'garlic', 'gourd'], ['asparagus', 'artichoke', 'chick', 'lettuce', 'leek']]
+const ROWS = [['cabbage', 'turnip', 'melon', 'beet', 'cabbage'], ['onion', 'leek', 'beans', 'garlic', 'gourd'], ['asparagus', 'apple', 'chick', 'lettuce', 'leek']]
 
 // ------------------------------------------------------------ 2. herbs and greens
 function herbShop(b) {
   const LEAF = 0x5d7a34
   shell(b, Y2, { foot: 0x4f6b32, line: OCHRE, up: [win(-3.3, 4.75, 0.8, 1.15, 'open', LEAF), win(-1.1, 4.75, 0.8, 1.15, 'open', LEAF), win(1.1, 4.75, 0.8, 1.15, 'half', LEAF), win(3.3, 4.75, 0.8, 1.15, 'open', LEAF)], gate: 1.4 })
-  room(b, A, E, RZ, FZ - 0.3, T, { upper: 0xf0d088, foot: 0x7f8f45 })
-  const z = FZ - 0.17
-  b.lit(0.55, () => b.at((A + W) / 2 + 0.02, 0, z, () => greens(b, W - A - 0.1, ROWS)))
-  pole(b, [A, 2.8, 3.8], [E, 2.8, 3.8]); ['herb', 'garlic', 'thyme', 'bay', 'onion', 'rue'].forEach((k, i) => bunch(b, -2.5 + i * 0.7, 2.78, 3.8, k, i === 3 ? 1.1 : 1))
-  scales(b, 1.15, 2.8, 3.3, 0.9)
+  room(b, A, E, RZ, FZ - 0.32, T, { upper: 0xf0d088, foot: 0x7f8f45 })
+  const z = FZ - 0.3
+  bright(b, 0.45, () => b.at((A + W) / 2 + 0.02, 0, z, () => greens(b, W - A - 0.1, ROWS)))
+  // hung left of the seller's face, the scales to the right
+  bright(b, 0.35, () => {
+  pole(b, [A, 2.8, 3.8], [E, 2.8, 3.8]); ['herb', 'garlic', 'bay', 'onion', 'rue'].forEach((k, i) => bunch(b, -2.62 + i * 0.44, 2.78, 3.8, k))
+  scales(b, 1.2, 2.8, 3.8, 0.8)
   // behind: pots of growing herbs on shelves, sacks of seed
-  if (b.level) for (const [j, y] of [1.35, 2.0].entries()) { b.box(-0.6, y, RZ + 0.22, 3.9, 0.07, 0.42, P.pale, 'fbd'); for (const i of range(3)) potted(b, -2.0 + i * 1.35, y + 0.07, RZ + 0.24, 0.8, [P.leaf, 0x8c9950, P.leafDark][(i + j) % 3], [0, 0x8a78a8, 0xf2ecd8][(i + 2 * j) % 3]) }
-  if (b.fine) { sack(b, 3.0, F0, RZ + 0.55, pi / 2 + 0.2, 1.05) } else if (b.level) b.box(3.0, F0, RZ + 0.5, 0.6, 0.75, 0.8, P.sack, 'flt')
+  if (b.level) for (const [j, y] of [1.35, 2.0].entries()) { b.box(-0.6, y, RZ + 0.22, 3.9, 0.07, 0.42, P.pale, 'fbtd'); for (const i of range(3)) potted(b, -2.0 + i * 1.35, y + 0.07, RZ + 0.24, 0.8, [P.leaf, 0x8c9950, P.leafDark][(i + j) % 3], [0, 0xe9c85a, 0xf2ecd8][(i + 2 * j) % 3]) }
+  const stood = (x, z, s, c) => b.at(x + 0.23 * s, F0 + 0.46 * s, z, () => sack(b, 0, 0, 0, 0, s, c), 0, 1, 0, pi / 2) // a sack on its end, tied at the neck
+  if (b.fine) stood(2.95, RZ + 0.5, 1.2, 0xd9bd88); else if (b.level) b.box(3.0, F0, RZ + 0.5, 0.6, 0.75, 0.8, P.sack, 'flt')
+  }, 1.25)
   // a frame of poles over the walk, with a trailing gourd grown across it
   const G0 = -2.15, G1 = 4.2, py = 3.42, R = FZ + 1.12
   if (b.level) { b.box((G0 + G1) / 2, py - 0.05, R - 0.08, G1 - G0, 0.12, 0.12, P.wood, b.fine ? 'fblrtd' : 'ft'); for (const i of range(b.fine ? 5 : 3)) { const x = G0 + 0.1 + ((G1 - G0 - 0.2) * i) / (b.fine ? 4 : 2); b.box(x, py + 0.06, (FZ + R) / 2 + 0.05, 0.1, 0.09, R - FZ + 0.12, P.pale, 'flrd'); if (b.fine && i % 2 === 0) b.limb([x, py - 0.75, FZ], [x, py - 0.03, R - 0.15], 0.055, 0.055, P.wood, 4, false) } }
@@ -334,7 +345,7 @@ function herbShop(b) {
   b.lit(1.1, () => plate(b, front(dz - 1.1), -L, L, base, top + 0.1, 0x8a5a38)); for (const s of both) { const m = [[s * L, base - 0.1, dz], [s * L, roofY(Y2, 0) + 0.05, rz], [s * L, ry - 0.05, rz], [s * L, top, dz]]; b.flag(1, () => b.both(() => b.quad(...m, P.plaster))) }
   b.quad([-L, base, dz], [L, base, dz], [L, base, dz - 1.1], [-L, base, dz - 1.1], P.plank)
   slope(b, (u, s, h) => [(L + 0.25) * (2 * u - 1), top + 0.02 + (ry - top) * s + h - 0.03 * (1 - s), dz + 0.32 - (dz + 0.32 - rz) * s], 2 * L + 0.5, 3.4, TILES)
-  if (b.level) { for (const x of [-L, 0, L]) b.box(x, base - 0.06, dz + 0.02, 0.14, top - base + 0.08, 0.14, P.wood, 'flr'); b.box(0, base - 0.14, dz + 0.05, 2 * L + 0.2, 0.13, 0.2, P.wood, 'flrt'); b.box(0, top - 0.08, dz + 0.04, 2 * L + 0.3, 0.14, 0.18, P.wood, 'flrd'); b.both(() => { for (const s of both) b.quad([s * (L + 0.24), top - 0.06, dz + 0.31], [s * (L + 0.24), top + 0.06, dz + 0.31], [s * (L + 0.24), ry + 0.03, rz], [s * (L + 0.24), ry - 0.12, rz], P.wood) }); for (const i of range(4)) bunch(b, b.fine ? -1.3 + i * 0.87 : -1.3 + i * 0.87, top - 0.08, dz - 0.18, ['thyme', 'rue', 'herb', 'thyme', 'bay', 'rue'][i], b.fine ? 0.78 : 0.85) }
+  if (b.level) { for (const x of [-L, 0, L]) b.box(x, base - 0.06, dz + 0.02, 0.14, top - base + 0.08, 0.14, P.wood, 'flr'); b.box(0, base - 0.14, dz + 0.05, 2 * L + 0.2, 0.13, 0.2, P.wood, 'flrt'); b.box(0, top - 0.08, dz + 0.04, 2 * L + 0.3, 0.14, 0.18, P.wood, 'flrd'); b.both(() => { for (const s of both) b.quad([s * (L + 0.24), top - 0.06, dz + 0.31], [s * (L + 0.24), top + 0.06, dz + 0.31], [s * (L + 0.24), ry + 0.03, rz], [s * (L + 0.24), ry - 0.12, rz], P.wood) }); for (const i of range(4)) bunch(b, b.fine ? -1.3 + i * 0.87 : -1.3 + i * 0.87, top - 0.08, dz - 0.18, ['thyme', 'rue', 'herb', 'thyme'][i], b.fine ? 0.78 : 0.85) }
   if (b.fine) b.limb([L * -1, top - 0.1, dz - 0.18], [L, top - 0.1, dz - 0.18], 0.03, 0.03, P.pale, 4, false)
   if (b.level) plate(b, front(FZ), -4.36, -3.02, 2.98, 3.4, 0xf6ead0, 0.02)
   wallLamp(b, -3.05, 2.3, FZ); lamp(b, 0.2, 2.45, 2.3, 4.6, 1); lamp(b, -0.9, 2.2, FZ + 0.6, 2.8, 0); lamp(b, 2.6, 2.2, 3.2, 2, 0); lamp(b, 0, 7.4, dz - 0.4, 1.4, 0, 0)
@@ -380,10 +391,11 @@ function bookShop(b) {
   const O0 = -2.25, O1 = 3.95, V0 = 4.72, V1 = 6.72 // the open upper room
   shell(b, Y3, { foot: PLUM, line: OCHRE, stairs: null, topFrom: Y3, gate: -1.2 })
   wall(b, front(FZ), -X, O0, Y1, Y3); wall(b, front(FZ), O1, X, Y1, Y3); wall(b, front(FZ), O0, O1, Y1, V0); wall(b, front(FZ), O0, O1, V1, Y3)
-  room(b, A, E, RZ, FZ - 0.3, T, { upper: 0xd9a868, foot: 0x8a3a42 })
-  const z = FZ - 0.17
+  room(b, A, E, RZ, FZ - 0.32, T, { upper: 0xd9a868, foot: 0x8a3a42 })
+  const z = FZ - 0.2
   // a wall of pigeonholes
-  b.box(-0.55, F0, RZ + 0.36, 4.7, 2.72, 0.06, P.oak, b.level ? 'lrt' : ''); pigeonholes(b, front(RZ + 0.4), -2.88, 1.78, 0.3, 2.72, 13, 7); if (b.level) for (const s of [-2.9, 1.8]) b.box(s, F0, RZ + 0.42, 0.08, 2.7, 0.7, P.wood, 'flr')
+  bright(b, 0.4, () => { b.box(-0.55, F0, RZ + 0.36, 4.7, 2.72, 0.06, P.oak, b.level ? 'lrt' : ''); pigeonholes(b, front(RZ + 0.4), -2.88, 1.78, 0.3, 2.72, 13, 7); if (b.level) for (const s of [-2.9, 1.8]) b.box(s, F0, RZ + 0.42, 0.08, 2.7, 0.7, P.wood, 'flr') }, 1.25)
+  bright(b, 0.4, () => {
   // the table: cases of scrolls, a book lying open, piles
   const w = W - A - 0.1, cx = (A + W) / 2 + 0.02, H = 0.98
   b.box(cx, F0, z - 0.4, w - 0.1, H - F0 - 0.1, 0.72, PLUM, b.level ? 'fblr' : 'f'); b.box(cx, H - 0.1, z - 0.4, w, 0.1, 0.86, 0xb98248, b.level ? 'fblrtd' : 'ft')
@@ -395,11 +407,12 @@ function bookShop(b) {
     for (const [x, y, zz, t] of [[0.25, 0.075, 0.2, 0], [0.25, 0.075, 0.36, 1], [0.25, 0.075, 0.52, 0], [0.25, 0.205, 0.28, 1], [0.25, 0.205, 0.44, 0], [0.25, 0.335, 0.36, 1]]) scroll(b, x, H + y, z - zz, 0.72, 0.075, t ? PAPER : 0xecd49c, 0, t)
     if (b.fine) { b.at(-0.24 + 0.02, H, z - 0.62, () => b.lathe([[0.07, 0], [0.08, 0.1], [0.04, 0.12], [0, 0.1]], 6, [C.bronze, C.bronze, INK])); b.limb([-0.22, H + 0.06, z - 0.62], [-0.08, H + 0.4, z - 0.66], 0.014, 0.018, 0xe6cf98, 4, false) }
   }
+  }, 1.2)
   // the stairs a man once saved his life on
   const s0 = [3.05, F0, 2.75], n = b.fine ? 10 : 5, sw = 0.85, top = T
   if (b.level) { for (const i of range(n)) { const t = (i + 1) / (n + 0.6); b.box(s0[0], F0 + (top - F0) * t - 0.07, s0[2] - 1.55 * t, sw, 0.07, 0.3, P.pale, 'frlt') } for (const s of both) bar(b, right(s0[0] + s * sw / 2), -s0[2] - 0.05, F0, -s0[2] + 1.55, top - 0.05, 0.2, 0.03, P.wood, -0.03); b.quad([s0[0] - sw / 2, T - 0.01, RZ + 0.02], [s0[0] + sw / 2, T - 0.01, RZ + 0.02], [s0[0] + sw / 2, T - 0.01, RZ + 1.1], [s0[0] - sw / 2, T - 0.01, RZ + 1.1], 0x2f1a14) }
   // written doorposts, both sides
-  for (const [a, c] of [[-4.12, -3.04], [3.68, 4.42]]) { plate(b, front(FZ), a, c, 1.12, 3.0, 0xf6ead0, 0.05); if (b.level) for (const v of [1.12, 3.0]) bar(b, front(FZ), a - 0.03, v, c + 0.03, v, 0.07, 0.07, RED) }
+  for (const [a, c] of [[-4.12, -3.04], [3.68, 4.42]]) { plate(b, front(FZ), a, c, 1.12, 2.86, 0xf6ead0, 0.05); if (b.level) for (const v of [1.12, 2.86]) bar(b, front(FZ), a - 0.03, v, c + 0.03, v, 0.07, 0.07, RED) }
   // upstairs: an open room where the copies are made
   room(b, O0, O1, FZ - 2.1, FZ - 0.05, V1, { upper: 0xe0b878, foot: 0x9a4a42, y0: Y1 + 0.1, glow: 0.6 })
   if (b.level) { b.box((O0 + O1) / 2, V0 - 0.02, FZ - 0.02, O1 - O0 + 0.2, 0.12, 0.3, P.wood, 'fbt'); b.box((O0 + O1) / 2, V1 - 0.06, FZ - 0.04, O1 - O0 + 0.3, 0.22, 0.3, P.wood, 'fbd') } else b.box((O0 + O1) / 2, V0, FZ, O1 - O0, 0.1, 0.1, P.wood, 'f')
@@ -435,14 +448,16 @@ function corner(b) {
   for (const i of range([1, 3, 6][b.level])) { const n = [1, 3, 6][b.level], h = T / n, a = b.fine ? (i % 2 ? 0.85 : 0.62) : 0.8, d = b.fine ? (i % 2 ? 0.62 : 0.85) : 0.8; b.box(FZ + 0.05 - a / 2, i * h, FZ + 0.05 - d / 2, a, h - (b.fine ? 0.04 : 0), d, b.fine ? b.jit([P.tufa, 0xc4a67c][i % 2], 0.06) : P.tufa, 'fr') }
   plate(b, left(O1), O1, FZ, 0, T, dim(P.tufa, 0.85)); plate(b, back(O1), -FZ, -O1, 0, T, dim(P.tufa, 0.75)); plate(b, right(O0), -FZ, -FZ + 0.32, 0, T, dim(P.tufa, 0.85)); plate(b, front(O0), FZ - 0.32, FZ, 0, T, dim(P.tufa, 0.85))
   beam(b, O0 - 0.2, FZ + 0.06, T - 0.02, FZ, 0.28); threshold(b, O0, O1, FZ, false); b.at(0, 0, 0, () => { beam(b, -FZ - 0.05, -O0 + 0.2, T - 0.021, FZ, 0.28); threshold(b, -O1, -O0, FZ) }, pi / 2)
-  room(b, O0 - 0.02, FZ - 0.3, O0 - 0.02, FZ - 0.3, T, { upper: 0xe9d3a0, foot: 0x5a8a86, floor: 0xc9b48e, sides: 'l' })
-  const z = FZ - 0.17, w = O1 - K - 0.12, m = (K + O1) / 2 - 0.02
-  b.lit(0.55, () => b.at(m, 0, z, () => fishCounter(b, w, { baskets: ['crabs', 'mussels', 'oysters', 'urchins'], plan: [[0.07, SILVER, 1], [0.21, SILVER, 1], [0.35, MULLET, 0.8], [0.47, MULLET, 0.8], [0.63, BREAM, 0.95, 1.35], [0.84, TUNNY, 1.2, 1.15]] })))
+  room(b, O0, FZ - 0.32, O0, FZ - 0.32, T, { upper: 0xe9d3a0, foot: 0x5a8a86, floor: 0xc9b48e, sides: 'l' })
+  const z = FZ - 0.22, w = O1 - K - 0.12, m = (K + O1) / 2 - 0.02
+  bright(b, 0.45, () => b.at(m, 0, z, () => fishCounter(b, w, { baskets: ['crabs', 'mussels', 'oysters', 'urchins'], plan: [[0.07, SILVER, 1], [0.21, SILVER, 1], [0.35, MULLET, 0.8], [0.47, MULLET, 0.8], [0.63, BREAM, 0.95, 1.35], [0.84, TUNNY, 1.2, 1.15]] })))
   // on the side street the counter runs from behind the pier; its way in is at the far end
-  b.lit(0.55, () => b.at(0, 0, 0, () => b.at(-(2.24 + K) / 2, 0, z, () => greens(b, 2.24 - K, [['cabbage', 'turnip', 'cabbage'], ['leek', 'onion', 'lettuce'], ['asparagus', 'artichoke', 'garlic']])), pi / 2))
-  pole(b, [O0, 2.8, 3.72], [FZ - 0.3, 2.8, 3.72]); octopus(b, 0.0, 2.78, 3.72, 0.95); hungFish(b, 0.8, 2.76, 3.72, 1.0, SILVER, 0.2); hungFish(b, 2.7, 2.76, 3.72, 1.1, TUNNY, -0.3, 1.1); steelyard(b, 1.75, 2.8, 3.72)
-  if (b.level) { b.limb([3.78, 2.82, O0], [3.78, 2.82, FZ - 0.3], 0.045, 0.045, P.wood, b.fine ? 5 : 3, false); ['garlic', 'herb', 'thyme', 'bay'].forEach((k, i) => bunch(b, 3.78, 2.8, 2.3 - i * 0.7, k)) }
-  if (b.level) for (const y of [1.45, 2.1]) { b.box(0.6, y, O0 + 0.2, 4.2, 0.07, 0.4, P.pale, 'fbd'); b.box(O0 + 0.2, y, 0.8, 0.4, 0.07, 3.6, P.pale, 'rbd'); for (const i of range(b.fine ? 4 : 3)) { jar(b, -1.0 + i * (b.fine ? 1.05 : 1.6), y + 0.07, O0 + 0.2, 0.68, [P.clayPale, P.clay][i % 2]); if (i < 2) jar(b, O0 + 0.2, y + 0.07, -0.4 + i * (b.fine ? 1.4 : 1.6), 0.66, [P.clay, 0xe6c39a][i % 2]) } }
+  bright(b, 0.45, () => b.at(0, 0, 0, () => b.at(-(2.24 + K) / 2, 0, z - 0.08, () => greens(b, 2.24 - K, [['cabbage', 'turnip', 'cabbage'], ['leek', 'onion', 'lettuce'], ['asparagus', 'apple', 'garlic']])), pi / 2))
+  bright(b, 0.35, () => {
+  pole(b, [O0, 2.8, 3.72], [FZ - 0.3, 2.8, 3.72]); octopus(b, 0.0, 2.78, 3.72, 0.95); hungFish(b, 0.66, 2.76, 3.72, 1.0, SILVER, 0.2); hungFish(b, 2.85, 2.76, 3.72, 1.1, TUNNY, -0.3, 1.1); steelyard(b, 1.6, 2.8, 3.72)
+  if (b.level) { b.limb([3.78, 2.82, O0], [3.78, 2.82, FZ - 0.3], 0.045, 0.045, P.wood, b.fine ? 5 : 3, false); ['garlic', 'herb', 'onion', 'bay'].forEach((k, i) => bunch(b, 3.78, 2.8, [2.75, 2.3, -0.1, -0.5][i], k)) }
+  if (b.level) for (const y of [1.45, 2.1]) { b.box(0.6, y, O0 + 0.2, 4.2, 0.07, 0.4, P.pale, 'fbtd'); b.box(O0 + 0.2, y, 0.8, 0.4, 0.07, 3.6, P.pale, 'rbtd'); for (const i of range(b.fine ? 4 : 3)) { jar(b, -1.0 + i * (b.fine ? 1.05 : 1.6), y + 0.07, O0 + 0.2, 0.68, [P.clayPale, P.clay][i % 2]); if (i < 2) jar(b, O0 + 0.2, y + 0.07, -0.4 + i * (b.fine ? 1.4 : 1.6), 0.66, [P.clay, 0xe6c39a][i % 2]) } }
+  }, 1.25)
   // the court behind, walls and doors
   const il = S + BZ, mid = (BZ - S) / 2
   wall(b, (u, v, h) => [mid - u, v, BZ - h], -il / 2, il / 2, 0, Y2, [door(0.3, 1.05, 0.1, 2.2), win(0.2, 4.7, 0.7, 1, 'open', RAW)], { foot: 0.76 }); wall(b, (u, v, h) => [BZ - h, v, mid + u], -il / 2, il / 2, 0, Y2, [win(-0.2, 4.7, 0.7, 1, 'shut', RAW)], { foot: 0.76 })
@@ -453,11 +468,11 @@ function corner(b) {
   const wide = { pitch: 1.2, row: 1.8 } // a third fewer tiles than next door: this roof is the largest
   for (const g of [outer, turn(outer)]) slope(b, g, L, LONG, wide); for (const g of [inner, turn(inner)]) slope(b, g, M, LONG, wide)
   if (b.level) { ridge(b, [-S, y(1) - 0.02, ZC], [ZC, y(1) - 0.02, ZC]); ridge(b, [ZC, y(1) - 0.02, -S], [ZC, y(1) - 0.02, ZC]) }
-  b.flag(2, () => { const n = b.fine ? 4 : 1, p = (t) => [ZC + RUN * t, y(1 - t) + 0.06, ZC + RUN * t]; for (const i of range(n)) b.limb(p(i / n), p((i + 1) / n), 0.17, 0.2, b.jit(0xf08a52, 0.07), b.fine ? 5 : 3, false) })
+  if (b.level) b.flag(2, () => { const n = b.fine ? 4 : 1, p = (t) => [ZC + RUN * t, y(1 - t) + 0.06, ZC + RUN * t]; for (const i of range(n)) b.limb(p(i / n), p((i + 1) / n), ...(b.fine ? [0.17, 0.2] : [0.1, 0.1]), b.jit(0xf08a52, 0.07), b.fine ? 5 : 3, false) })
   for (const t of both) for (const i of [0, 1]) { const q = (a, h) => (i ? [a, h, -S + 0.01] : [-S + 0.01, h, a]); b.both(() => b.quad(q(ZC + t * RUN, y(0) - 0.17), q(ZC, y(1) - 0.17), q(ZC, y(1)), q(ZC + t * RUN, y(0)), P.wood)) }
   // cloths over both fronts
   cloth(b, (O0 + O1) / 2 + 0.1, 6.2); b.at(0, 0, 0, () => cloth(b, -(O0 + O1) / 2 - 0.1, 6.2), pi / 2)
-  cat(b, 1.5, FZ + 0.7, 2.6, 0x5a4a44)
+  cat(b, 1.25, FZ + 0.6, 2.6, 0x5a4a44)
   // the sign on the corner: a carved fish on an iron bracket, over the pier
   if (b.level) b.at(FZ, 5.0, FZ, () => {
     b.box(0, 0.78, 0.35, 0.09, 0.09, 1.0, P.iron, 'flrtd'); b.box(0, 0.72, 0.72, 1.3, 0.07, 0.07, P.iron, b.fine ? 'fblrtd' : 'f'); if (b.fine) for (const s of both) b.box(s * 0.5, 0.2, 0.72, 0.035, 0.54, 0.035, P.iron, 'fblr')
@@ -478,7 +493,7 @@ function cloth(b, x, w, y0 = 3.86, y1 = 3.34, reach = 1.1) {
 function trestles(b, w, y, d) { for (const x of [-w / 2 + 0.35, w / 2 - 0.35]) for (const s of both) b.limb([x, 0, s * d * 0.44], [x, y, s * d * 0.1], 0.05, 0.05, P.wood, b.level ? 4 : 3, false) }
 // A cloth on four poles, higher at the back.
 function shade(b, w, z0, z1, y0, y1) {
-  if (b.level) for (const x of both) for (const [z, y] of [[z0, y0], [z1, y1]]) b.limb([x * w / 2, 0, z], [x * w / 2, y + 0.06, z], 0.05, 0.045, P.pale, b.fine ? 4 : 3, false)
+  for (const x of both) for (const [z, y] of [[z0, y0], [z1, y1]]) b.limb([x * w / 2, 0, z], [x * w / 2, y + 0.06, z], 0.05, 0.045, P.pale, b.fine ? 4 : 3, false)
   const n = b.level ? 5 : 1
   b.sway(0.04, () => { for (const i of range(n)) { const a = -w / 2 - 0.12 + ((w + 0.24) * i) / n, c = a + (w + 0.24) / n, q = () => b.both(() => { const k = b.fine ? 2 : 1, f = (x, t) => [x, y0 + (y1 - y0) * t - 0.12 * Math.sin(t * pi), z0 - 0.1 + (z1 - z0 + 0.25) * t]; for (const j of range(k)) b.quad(f(a, (j + 1) / k), f(c, (j + 1) / k), f(c, j / k), f(a, j / k), i % 2 ? P.linen : 0xffffff); if (b.fine) b.quad([a, y1 - 0.26, z1 + 0.15], [c, y1 - 0.26, z1 + 0.15], f(c, 1), f(a, 1), i % 2 ? P.linen : 0xffffff) }); i % 2 ? q() : b.flag(3, q) } })
 }
@@ -505,7 +520,7 @@ function cartOf(b) {
   b.box(0, 0.78, 0, 2.1, 0.1, 1.15, P.plank, b.level ? 'fblrtd' : 'ft'); for (const s of both) { b.box(0, 0.88, s * 0.55, 2.1, 0.24, 0.06, RED, b.level ? 'fbt' : 'f'); b.box(s * 1.02, 0.88, 0, 0.06, 0.24, 1.1, RED, 'lrt') }
   for (const s of both) b.at(-0.3, R, s * 0.72, () => { // a wheel, its face to the side
     const q = (a, r, h) => [Math.sin(a) * r, Math.cos(a) * r, h * s]
-    if (!b.level) return b.both(() => { for (const i of [0, 2]) b.quad(q(i * pi / 2, R, 0), q((i + 1) * pi / 2, R, 0), q((i + 2) * pi / 2, R, 0), q(0, 0, 0), P.wood) })
+    if (!b.level) { const v = (i) => q((i + 0.5) * pi / 4, R / Math.cos(pi / 8), 0); return b.both(() => { for (const i of [0, 2, 4]) b.quad(v(0), v(i + 1), v(i + 2), v(i + 3), P.wood) }) }
     b.both(() => { for (const i of range(n)) { const a = (i * tau) / n, c = ((i + 1) * tau) / n; b.quad(q(a, R, 0.04), q(c, R, 0.04), q(c, R - 0.11, 0.04), q(a, R - 0.11, 0.04), P.wood); if (b.fine) b.quad(q(a, R, 0.04), q(c, R, 0.04), q(c, R, -0.05), q(a, R, -0.05), P.iron) } for (const i of range(b.fine ? 5 : 3)) { const a = (i * pi) / (b.fine ? 5 : 3), t = 0.035; b.quad([Math.sin(a) * (R - 0.1) - Math.cos(a) * t, Math.cos(a) * (R - 0.1) + Math.sin(a) * t, 0.02 * s], [Math.sin(a) * (R - 0.1) + Math.cos(a) * t, Math.cos(a) * (R - 0.1) - Math.sin(a) * t, 0.02 * s], [-Math.sin(a) * (R - 0.1) + Math.cos(a) * t, -Math.cos(a) * (R - 0.1) - Math.sin(a) * t, 0.02 * s], [-Math.sin(a) * (R - 0.1) - Math.cos(a) * t, -Math.cos(a) * (R - 0.1) + Math.sin(a) * t, 0.02 * s], P.pale) } })
     if (b.fine) b.at(0, 0, 0, () => b.lathe([[0.09, 0], [0.08, 0.1], [0, 0.1]], 6, P.iron), 0, 1, (s * pi) / 2)
   })
@@ -522,12 +537,14 @@ export default {
   notes: [
     { kind: 'known', text: 'Cicero says Clodius once ran up the stairs of a bookshop, blocked them, and so escaped Mark Antony’s sword. That was in Rome, a few years before our story.' },
     { kind: 'known', text: 'At night shops were shut with overlapping boards, set upright in a groove in the threshold, with a small door at the side. Pompeii and Ostia still show the grooves.' },
-    { kind: 'known', text: 'A bookseller’s doorposts were written all over with poets’ names, and books came out of pigeonholes. The poet Martial tells us so, but 135 years after our date.' },
+    { kind: 'known', text: 'A bookseller’s doorposts were covered in poets’ names, says Martial, 135 years after our date. The names here are our choice, and Cato and Varro weren’t mainly poets.' },
     { kind: 'known', text: 'Roman comedy already complained of stinking fish about 200 BC. In Pompeii’s food market the fish counter sloped, and diggers found heaps of scales.' },
     { kind: 'likely', text: 'Marble basin, little columns, and the dolphin with an octopus on the floor: from fishmongers’ shops at Ostia, over 200 years later. Whether the basin held live fish is debated.' },
-    { kind: 'known', text: '“Liquamen optimum”, the best fish sauce, and “the fruit sellers ask for him”, an election notice, are real words from Pompeii, before AD 79.' },
-    { kind: 'known', text: 'You won’t find tomatoes, peppers, maize or potatoes: they came from America 1,500 years later. We left lemons out too, as they were only just arriving.' },
-    { kind: 'guessed', text: 'The buildings, colours, gallery with its net, drying loft, giant book roll and copyists upstairs. No shop of 50 BC stands in Rome, so most of this is borrowed from later towns.' },
+    { kind: 'known', text: '“Best fish sauce” and “the fruit sellers ask for him”, an election notice, are real words. But they, like marble shop counters, come from Pompeii, up to 130 years later.' },
+    { kind: 'known', text: 'No tomatoes, peppers or potatoes: they came from America. No cucumbers either: the Roman “cucumis” was a long, bent melon. And beet was grown for its leaves.' },
+    { kind: 'likely', text: 'Scales with two pans, and the steelyard with its sliding weight. Pompeii had both, but we can’t show that a small shop in Rome used a steelyard this early.' },
+    { kind: 'guessed', text: 'The copyists upstairs, and above all their desks: Roman scribes usually wrote on the knee. The giant book roll is our invention too.' },
+    { kind: 'guessed', text: 'The buildings, colours, gallery with its net, and drying loft. No shop of 50 BC stands in Rome, so most of this is borrowed from later towns.' },
   ],
   pieces: {
     fish: { w: 9, d: 12, draw: fishShop }, herbs: { w: 9, d: 12, draw: herbShop }, books: { w: 9, d: 12, draw: bookShop }, corner: { w: 12, d: 12, draw: corner },
