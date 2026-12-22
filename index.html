@@ -42,7 +42,8 @@
         },
       }
       // A script of ours that doesn't fit the others. (Not an add-on's, nor one an app's own browser puts in the page.)
-      addEventListener('error', (e) => e.error instanceof SyntaxError && e.filename?.startsWith(new URL('b/', location.href).href) && rome.again())
+      // Safari names no file when a script lacks something another one imports.
+      addEventListener('error', (e) => e.error instanceof SyntaxError && (e.filename ? e.filename.startsWith(new URL('b/', location.href).href) : /import/i.test(e.message)) && rome.again())
     </script>
     <script type="importmap">
       { "imports": { "three": "./node_modules/three/build/three.module.js" } }
