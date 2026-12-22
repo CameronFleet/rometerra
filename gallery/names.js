@@ -20,6 +20,7 @@ export const names = {
   trajan: ['Forum of Trajan', 'the great square', 'Monuments'], ulpia: ['Basilica Ulpia', 'with Trajan’s Column and libraries', 'Monuments'], palace: ["Domitian's palace", 'on the Palatine', 'Monuments'],
 }
 export const news = [ // [id, date, one line]
+  ['peace', '22 Dec', 'The Temple of Peace, a garden among the forums: long pools, roses, Greek statues, and a map of all Rome carved on a wall.'],
   ['titus', '22 Dec', 'The Arch of Titus at full size. Walk through and look left and right: the golden lampstand from Jerusalem, and Titus in his chariot.'],
   ['caesar', '22 Dec', 'The temple of Venus, Caesar’s horse with human toes, and a bankers’ hall with Virgil on the walls. Three imperial forums now join up.'],
   ['vicus', '22 Dec', 'Vines, election notices, windows and lean-tos for blank side walls, and washing lines across the lanes.'],
