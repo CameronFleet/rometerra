@@ -88,6 +88,7 @@ Shown as they really were when built (or at the best-attested phase: say which a
 - Cart roads 8%, at most 12%; foot streets 12%, up to 20% for short stretches; open ground at most 25%. Anything steeper is stairs, a wall or ground nobody can enter. Roads are level from side to side. Every quarter on a hill has a cart road.
 - All rises are multiples of 0.65 m. Steps 16.25 x 40 cm, a landing about every 12, stairs at least 3 m wide. People walk on a smooth slope; the steps are drawn.
 - Terrace walls 2 to 4 m, in pieces of 5, 10 and 20 m (never longer: they fade one by one), face 0.5 m into the ground, a level cap 1.8 m deep behind it that nobody walks on. Higher slopes are two terraces at least 4 m apart; at least 6 m between two high walls.
+- **How the game walks:** on 1 m cells, open or closed, with 0.4 m clearance and no step height. Anything open can be walked on, whatever the drop; ways narrower than about 2 m can vanish at an angle. Every drop needs closed cells along it. Behind a terrace wall about 3.2 m from its face is closed.
 - Near at most 60 triangles per metre of wall or stair, far a few boxes. Agreed exceptions, as they are rare or short: `niche` walls (88) and the short landings (66).
 
 ## Steps
