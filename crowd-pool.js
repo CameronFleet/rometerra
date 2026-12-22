@@ -4,7 +4,8 @@
 // to no size, and as many are out as that kind of street has on the first map. ?pool=0 leaves them out.
 export const POOL = 96
 export const START = [70, 82], GONE = 92 // metres from the player
-const PER_METRE = { artery: 0.27, street: 0.12, via: 0.05, lane: 0.03 } // people to a metre of street
+const PER_METRE = { artery: 0.27, street: 0.12, via: 0.05, lane: 0.03, stair: 0.07 } // people to a metre of street
+const BUSIER = { argiletum: 0.17, 'alta-semita': 0.15, 'via-flaminia-urbs': 0.16 } // these by name
 const FORUM = { x: 0, z: 8, r: 46, people: 14 } // the open square is no street
 const STEP = 2, CELL = 48
 export function wantsPool(search = globalThis.location?.search || '') {
@@ -17,13 +18,12 @@ export function crowdPool({ viae, open, random = Math.random }) {
   const lines = [], squares = new Map()
   const file = (q) => { const k = Math.floor(q.x / CELL) + ',' + Math.floor(q.z / CELL); if (!squares.has(k)) squares.set(k, []); squares.get(k).push(q) }
   for (const v of viae) {
-    if (v.stairs) continue
-    const off = Math.max(0.5, v.half - Math.min(0.9, v.half * 0.35))
+    const off = v.stairs ? v.half * 0.5 : Math.max(0.5, v.half - Math.min(0.9, v.half * 0.35))
     for (const side of [-1, 1]) {
       const line = []
       for (const s of v.segs) for (let t = line.length ? STEP / 2 : 0; t < s.l; t += STEP) line.push({ x: s.x + s.dx * t - s.dz * off * side, z: s.z + s.dz * t + s.dx * off * side })
       line.forEach((q, i) => {
-        Object.assign(q, { line, i, weight: (PER_METRE[v.cls] ?? 0.03) * STEP * 0.5, on: open(Math.round(q.x), Math.round(q.z)) })
+        Object.assign(q, { line, i, weight: (BUSIER[v.key] ?? PER_METRE[v.stairs ? 'stair' : v.cls] ?? 0.03) * STEP * 0.5, on: open(Math.round(q.x), Math.round(q.z)) })
         if (q.on) file(q)
       })
       // Where much of a footway is taken, those who are out keep to the rest of it.

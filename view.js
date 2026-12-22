@@ -1,5 +1,4 @@
 import {streetFov} from './roads.js'
-import { nearStair } from './stairs.js'
 import { architectureCamera, arrival, roomAt, roomName, sightline } from './camera.js'
 import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
@@ -74,8 +73,6 @@ function ringLift(x, z, r = 0.8) {
   }
   return h
 }
-// The camera on the hills' stairs, once it is chosen (tests/stair-walk.js tries { pitch: 0.2, zoom: 17 }); null: as in any street.
-const STAIR_LENS = null
 // Behind a great building (PLAN only).
 const GREAT_LENS = { pitch: 0.52, zoom: 27 }
 export function createView(canvas, state) {
@@ -422,25 +419,17 @@ export function createView(canvas, state) {
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const focus = new T.Vector3(state.x, 1.92, state.z)
-  let steps = 0, // how far the stairs' camera is in (0 to 1)
-    stepsOff = false,
-    behind = 0, // how far the higher, closer camera behind a great building is in (0 to 1)
+  let behind = 0, // how far the higher, closer camera behind a great building is in (0 to 1)
     behindOff = false,
     hidden = false,
     since = 0 // seconds he has been behind one (more than nought) or clear of it (less)
   const usual = { x: 0, y: 0, z: 0 }, great = new Set()
   // His own hand on the camera: it goes on from what he sees.
   const byHand = () => {
-    stepsOff = behindOff = true
-    if (steps) {
-      pitch += Math.min(0, STAIR_LENS.pitch - pitch) * steps
-      zoom += Math.min(0, STAIR_LENS.zoom - zoom) * steps
-    }
-    if (behind) {
-      pitch += Math.max(0, GREAT_LENS.pitch - pitch) * behind
-      zoom += Math.min(0, GREAT_LENS.zoom - zoom) * behind
-    }
-    steps = behind = 0
+    behindOff = true
+    pitch += Math.max(0, GREAT_LENS.pitch - pitch) * behind
+    zoom += Math.min(0, GREAT_LENS.zoom - zoom) * behind
+    behind = 0
   }
   let [yaw, pitch, zoom] = room ? arrival(room) : [0.14, 0.275, 25],
     bearing = yaw,
@@ -863,20 +852,13 @@ export function createView(canvas, state) {
     const fighting = fightLens && !inside
     down += (Number(fighting) - down) * (still || initial ? 1 : 1 - Math.exp(-dt * 5))
     if (down < 0.002) down = 0
-    // On the hills' stairs the street camera comes a little lower and closer, so that the houses' fronts are seen and not
-    // their roofs. It eases in and out, never from a wide view he chose himself, and a turn or a zoom of his ends it till
-    // he has left the stairs.
-    const onSteps = STAIR_LENS && !inside && !fight && !enemy && !fighting && !vista && nearStair(p.x, p.z, 4)
-    if (!onSteps) stepsOff = false
-    steps += (Number(onSteps && !stepsOff && zoom < 34) - steps) * (still || initial ? 1 : 1 - Math.exp(-dt * 2))
-    if (steps < 0.002) steps = 0
     // Behind a great building of the bigger city it goes a little higher and closer, slowly, till he is clear of it: a faded
     // front covers less of the picture from there. Never in a fight, and a turn or a zoom of his ends it.
     if (since < -1.2) behindOff = false
     const veiled = PLAN && GREAT_LENS && !inside && !fight && !enemy && !fighting && !vista && !duo && !talkShot && !behindOff && hidden
     behind = still || initial ? Number(veiled) : behind + T.MathUtils.clamp(Number(veiled) - behind, -dt / 1.8, dt / 1.8)
     const veil = behind * behind * (3 - 2 * behind)
-    const pitched = Math.max(0, GREAT_LENS.pitch - pitch) * veil + (inside ? pitch : Math.max(pitch, pitch + (FIGHT_PITCH - pitch) * down)) + (STAIR_LENS ? Math.min(0, STAIR_LENS.pitch - pitch) * steps : 0)
+    const pitched = Math.max(0, GREAT_LENS.pitch - pitch) * veil + (inside ? pitch : Math.max(pitch, pitch + (FIGHT_PITCH - pitch) * down))
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
     tilt +=
@@ -899,7 +881,7 @@ export function createView(canvas, state) {
       : fight || enemy
         ? 21
         : 144
-    const wanted = inside ? Math.max(2.4, cap * T.MathUtils.clamp(zoom / 25, 0.18, 1.6)) : fighting ? innerHeight < 500 ? 27 : T.MathUtils.clamp(zoom, 18, 24) : Math.min(zoom, cap) + Math.min(0, GREAT_LENS.zoom - zoom) * veil + (STAIR_LENS ? Math.min(0, STAIR_LENS.zoom - zoom) * steps : 0)
+    const wanted = inside ? Math.max(2.4, cap * T.MathUtils.clamp(zoom / 25, 0.18, 1.6)) : fighting ? innerHeight < 500 ? 27 : T.MathUtils.clamp(zoom, 18, 24) : Math.min(zoom, cap) + Math.min(0, GREAT_LENS.zoom - zoom) * veil
     range += (wanted - range) * ease
     // During the fall the head travels another body length past the tile.
     const landing = finishFrame ? T.MathUtils.smoothstep(1.2 - finishFrame.left, 0.16, 0.51) : 0
