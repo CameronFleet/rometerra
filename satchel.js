@@ -82,7 +82,7 @@ export function grid(s, btn) {
         (extra ? ' spare' : '') +
         '">' +
         glyph(k) +
-        (n > 1 ? '<b>' + n + (k === 'coin' ? ' as' : '') + '</b>' : '') +
+        (n > 1 ? '<b>' + brief(n) + (k === 'coin' ? ' as' : '') + '</b>' : '') +
         (worn ? '<em>✓</em>' : '') +
         '</button>'
       )
@@ -164,6 +164,13 @@ export function doll(s, f, btn) {
 
 export function expire(s) {
   while (s.ground.length > 40 || s.played - s.ground[0]?.at >= 1800) s.ground.shift()
+}
+// A number that fits a slot: 9999, 12.3k, 158k, 1.58m. Cut, never rounded up: it must not say he has more than he has.
+export function brief(n) {
+  if (n < 10000) return String(n)
+  const [size, unit] = n < 1e6 ? [1e3, 'k'] : n < 1e9 ? [1e6, 'm'] : [1e9, 'bn']
+  const q = n / size, places = q < 10 ? 100 : q < 100 ? 10 : 1
+  return String(Math.floor(q * places + 1e-9) / places) + unit
 }
 export const quantity = (s, k) => (k === 'coin' ? money(s) : stackable(k) ? s.bag[k] : 1)
 export function discard(s, p, k, all = false, extra = false) {
