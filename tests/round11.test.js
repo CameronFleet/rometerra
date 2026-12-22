@@ -23,8 +23,9 @@ import {
   resizeGesture,
   unproject,
 } from '../roads.js'
+import { saveText } from './save-text.js'
 const read = (k) => readFileSync(new URL(k, import.meta.url), 'utf8')
-const round = (s) => restore(JSON.stringify(s), null)
+const round = (s) => restore(saveText(s), null)
 test('Round 9 and 10 records survive with obsolete travel intentions discarded', () => {
   for (const sha of ['a30406d', '1af1a41']) {
     const old = JSON.parse(read('./fixtures/' + sha + '.json'))

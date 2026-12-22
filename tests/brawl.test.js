@@ -5,6 +5,7 @@ import { fresh, restore } from '../game.js'
 import { won, settle, retreat } from '../streets.js'
 import { mission } from '../chronicle.js'
 import { sites, route } from '../world.js'
+import { saveText } from './save-text.js'
 test('defender wins ties, hit includes the ceiling, misses are zero', () => {
   const a = { accuracy: 8, defence: 8, hit: 6 }
   assert.equal(
@@ -32,9 +33,9 @@ test('only in reach, timed hits, spare food and mid-fight save', () => {
   s.bag.bread = 1
   assert.ok(eat(s))
   assert.equal(b.hp, b.max - 1)
-  assert.deepEqual(restore(JSON.stringify(s)), s)
+  assert.deepEqual(restore(saveText(s)), s)
   b.foes[0].x = 3000
-  assert.equal(restore(JSON.stringify(s), null), null)
+  assert.equal(restore(saveText(s), null), null)
 })
 test('two reachable rivals at every combat stop, either approach, one reward', () => {
   for (let index = 0; index < 96; index++)
@@ -66,16 +67,16 @@ test('v2 moves a save under a new neighbour, and preserves a bath clue and outst
   delete old.cityScale
   delete old.bath
   Object.assign(old, { x: 7, z: 6, gold: 84 })
-  const s = restore(JSON.stringify(old))
+  const s = restore(saveText(old))
   assert.equal(s.gold, 84)
   assert.ok(s.x !== 7 || s.z !== 6)
   assert.ok(challenge(s, s, 0.39))
   s.watch.board.foes.forEach((e) => (e.hp = 0))
   s.bath = { step: 2, inside: true, x: 0, z: -7 }
   s.heard = ['praetor', 'vestal']
-  assert.deepEqual(restore(JSON.stringify(s)), s)
+  assert.deepEqual(restore(saveText(s)), s)
   s.bath.z = 100
-  assert.equal(restore(JSON.stringify(s), null), null)
+  assert.equal(restore(saveText(s), null), null)
 })
 
 test('street withdrawal resumes safely after a knockout', () => {

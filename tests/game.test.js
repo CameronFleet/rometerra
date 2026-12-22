@@ -41,7 +41,7 @@ for (const ending of ['flavia', 'rufus'])
     assert.equal(s.step, story.length)
     assert.equal(s.choice, ending)
     assert.equal(finish(s, ending, 'main'), false)
-    assert.deepEqual(restore(JSON.stringify(s)), s)
+    assert.deepEqual(restore(saveText(s)), s)
   })
 test('side quests, rotating orders, upgrades and invalid saves', () => {
   const s = fresh()
@@ -58,7 +58,7 @@ test('side quests, rotating orders, upgrades and invalid saves', () => {
   assert.deepEqual(task(s)[5], { tablet: 2 })
   assert.deepEqual(restore('{'), fresh())
   s.gold = -1
-  assert.deepEqual(restore(JSON.stringify(s)), fresh())
+  assert.deepEqual(restore(saveText(s)), fresh())
 })
 test('speakers can be approached at all orbit angles', () => {
   for (const a of nodes.filter((n) => ['talk', 'trade'].includes(n.type)))
@@ -85,7 +85,7 @@ test('a working citizen can learn all recipes, complete both errands and cycle t
   for (let i = 0; i < 5; i++) assert.ok(finish(s, 'board', 'orders'))
   assert.deepEqual(task(s)[5], first)
   for (const k of ['basket', 'sandals', 'cloak']) assert.ok(trade(s, k))
-  assert.deepEqual(restore(JSON.stringify(s)), s)
+  assert.deepEqual(restore(saveText(s)), s)
 })
 test('insufficient supplies never spend money, items or XP', () => {
   const s = fresh()
@@ -106,10 +106,11 @@ test('corrupt locations and finished quest trackers recover on load', () => {
     { side: { nia: 2, rufus: 1 }, track: 'nia' },
     { bag: '' },
   ])
-    assert.deepEqual(restore(JSON.stringify({ ...fresh(), gold: 100, ...patch })), fresh())
+    assert.deepEqual(restore(saveText({ ...fresh(), gold: 100, ...patch })), fresh())
 })
 import { turn, start, retreat, won, settle, connected } from '../streets.js'
 import { mission } from '../chronicle.js'
+import { saveText } from './save-text.js'
 test('v1 migration retains the ledger, gear, coins and experience', () => {
   const old = {
     ...fresh(),
@@ -122,7 +123,7 @@ test('v1 migration retains the ledger, gear, coins and experience', () => {
     xp: { Harvest: 90, Cooking: 60, Oratory: 20, Pottery: 0 },
   }
   delete old.watch
-  const next = restore(JSON.stringify(old))
+  const next = restore(saveText(old))
   assert.equal(next.gold, 162)
   assert.equal(next.step, 3)
   assert.equal(next.xp.Harvest, 90)

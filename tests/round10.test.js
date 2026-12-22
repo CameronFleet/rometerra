@@ -20,7 +20,8 @@ import { discard, pickup, expire, contents, stackable } from '../satchel.js'
 import { dotColor } from '../map.js'
 import { strike } from '../brawl.js'
 import { equip } from '../kit.js'
-const reload = (s) => restore(JSON.stringify(s), null)
+import { saveText } from './save-text.js'
+const reload = (s) => restore(saveText(s), null)
 test('a30406d fresh save gains empty ground and errand records, keeping the kit and progress', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/a30406d.json', import.meta.url)))
   assert.deepEqual(reload(old), fresh())

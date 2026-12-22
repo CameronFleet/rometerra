@@ -19,8 +19,9 @@ import * as V from '../vows.js'
 import { tick as brawlTick } from '../brawl.js'
 import { localCacus, moveKinds, arena as cacusArena, cacus } from '../boss-data.js'
 import { localLemures } from '../lemures-data.js'
+import { saveText } from './save-text.js'
 
-const load = (s) => restore(JSON.stringify(s), null)
+const load = (s) => restore(saveText(s), null)
 const len = (a, pts) => pts.reduce((d, q, i) => d + Math.hypot(q.x - (i ? pts[i - 1] : a).x, q.z - (i ? pts[i - 1] : a).z), 0)
 const at = (lv) => xpFor(lv)
 function player({ athletics = 1, pietas = 1, quests = {} } = {}) {
@@ -429,7 +430,7 @@ test('save: M2 keys survive a round trip, malformed ones are dropped, M1 v3 save
   }
   // An M1-era v3 save (made from tests/fixtures/v2-veteran.json with M1 quests, vows and papers).
   const m1 = JSON.parse(readFileSync(new URL('./fixtures/v3-m1-veteran.json', import.meta.url), 'utf8'))
-  const r = restore(JSON.stringify(m1), null)
+  const r = restore(saveText(m1), null)
   assert.equal(r.version, 3)
   for (const k of ['quests', 'vows', 'papers', 'xp', 'gold', 'kit', 'calendar']) assert.deepEqual(r[k], m1[k], k)
   // M2-W12: the veteran won the Round 13 drill, so the Vow to Mars opens (legion.js, game.js restore).

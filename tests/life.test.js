@@ -3,6 +3,7 @@ import test from 'node:test'
 import { fresh, restore, consume, visitHome, gather, items, trade, source } from '../game.js'
 import { fighter, challenge } from '../brawl.js'
 import { shops, objects, sites } from '../world.js'
+import { saveText } from './save-text.js'
 test('homes, temple and inn exchanges consume stock only on success', () => {
   const s = fresh()
   assert.ok(shops.length > objects.filter((q) => q.kind === 'house').length * 0.8)
@@ -25,7 +26,7 @@ test('homes, temple and inn exchanges consume stock only on success', () => {
   assert.ok(visitHome(s, 'Temple'))
   assert.ok(!visitHome(s, 'Temple'))
   assert.deepEqual(s.bag, { lamp: 1 })
-  const next = restore(JSON.stringify(s), null)
+  const next = restore(saveText(s), null)
   for (let i = 0; i < 9; i++) gather(next, 'water')
   assert.equal(next.bag.water, 26)
   assert.equal(next.laurel, 0)
@@ -47,9 +48,9 @@ test('every item can be obtained and traded, food heals up to the cap', () => {
 test('round four saves migrate and quick slot ids are checked', () => {
   const s = fresh()
   for (const k of ['pin', 'meal', 'laurel', 'running']) delete s[k]
-  assert.deepEqual(restore(JSON.stringify(s), null), fresh())
+  assert.deepEqual(restore(saveText(s), null), fresh())
   s.pin = 'unknown'
-  assert.equal(restore(JSON.stringify(s), null), null)
+  assert.equal(restore(saveText(s), null), null)
 })
 test('the mantle earns a premium on crafted goods only', () => {
   const s = fresh()

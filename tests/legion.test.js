@@ -35,6 +35,7 @@ import { equipment, validKit } from '../kit.js'
 import { strike } from '../brawl.js'
 import { teachers, teach } from '../vows.js'
 import { xpFor } from '../xp.js'
+import { saveText } from './save-text.js'
 
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps
 
@@ -339,7 +340,7 @@ test('Round 13 saves: a run in progress maps onto the new orders; a past win kee
   assert.equal(migrateAt({ beat: 2, ordo: 0, marks: [3, 2] }), undefined)
   // The M1 veteran fixture: won once before M2, mid-drill again at the old testudo.
   const vetSave = JSON.parse(readFileSync(new URL('./fixtures/v3-m1-veteran.json', import.meta.url), 'utf8'))
-  const r = restore(JSON.stringify(vetSave))
+  const r = restore(saveText(vetSave))
   assert.deepEqual(r.legion, { runs: 1, wins: 1, best: 0, at: { v: 2, beat: 2, marks: [3, 2] } })
   assert.ok(r.unlocks.includes('vow-mars'))
   assert.match(nextStep(r), /order 3 of 5, Pila at the posts/)
@@ -349,13 +350,13 @@ test('Round 13 saves: a run in progress maps onto the new orders; a past win kee
 
 test('Save compatibility: old saves load untouched, the legion key round-trips and bad data is dropped', () => {
   const old = fresh()
-  const loaded = restore(JSON.stringify(old))
+  const loaded = restore(saveText(old))
   assert.deepEqual(loaded, old)
   assert.equal('legion' in loaded, false)
   const s = fresh()
   s.legion = { runs: 2, wins: 1, best: 14, paid: true, seen: ['form', 'march'], at: { v: 2, beat: 2, marks: [3, 2] } }
   s.focus = 'legion'
-  const back = restore(JSON.stringify(s))
+  const back = restore(saveText(s))
   assert.deepEqual(back.legion, s.legion)
   assert.equal(back.focus, 'legion')
   const live = fresh()
@@ -366,12 +367,12 @@ test('Save compatibility: old saves load untouched, the legion key round-trips a
     { at: { beat: 2, ordo: 50, marks: [3] } },
     { at: { v: 2, beat: 7, marks: [3, 3, 3, 3, 3, 3, 3] } },
   ]) {
-    const r = restore(JSON.stringify({ ...fresh(), legion: bad }))
+    const r = restore(saveText({ ...fresh(), legion: bad }))
     assert.notEqual(r.gold, undefined)
     assert.deepEqual(r.legion, { runs: 0, wins: 0, best: 0 })
   }
   assert.deepEqual(cleanLegion({ seen: ['form', 'nope', 'form'] }).seen, ['form'])
-  const r = restore(JSON.stringify({ ...fresh(), legion: [1, 2] }))
+  const r = restore(saveText({ ...fresh(), legion: [1, 2] }))
   assert.equal('legion' in r, false)
   assert.equal(cleanLegion(null), undefined)
   // The first-time card shows once per order.
@@ -406,14 +407,14 @@ test('Rewards: the M2 quest award once (Brawling 1,500, Missile 500, Athletics 5
   assert.deepEqual([again.xp, again.gold, again.item, again.quest], [46, 4, '', false])
   assert.equal(s.kit.owned.filter((k) => k === 'phalerae').length, 1)
   assert.deepEqual([s.legion.runs, s.legion.wins, s.legion.best, s.legion.paid], [3, 2, 15, true])
-  assert.deepEqual(restore(JSON.stringify(s)).legion, s.legion)
+  assert.deepEqual(restore(saveText(s)).legion, s.legion)
   // The Ara Martis now teaches the Vow to Mars (Pietas 10).
   const ara = teachers.find((t) => t.id === 'ara-martis')
   s.unlocks.push('pietas')
   s.xp.Pietas = xpFor(10)
   assert.match(teach(s, ara), /Vow to Mars learned/)
   // A pre-M2 winner is paid the quest award on his next win.
-  const old = restore(JSON.stringify({ ...fresh(), legion: { runs: 1, wins: 1, best: 12 } }))
+  const old = restore(saveText({ ...fresh(), legion: { runs: 1, wins: 1, best: 12 } }))
   const next = reward(old, { win: true, total: 9 })
   assert.equal(next.quest, true)
   assert.equal(next.first, false)
