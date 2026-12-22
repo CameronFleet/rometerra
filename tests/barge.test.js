@@ -33,7 +33,7 @@ test('a ride leaves only a flag in the save, and the save goes round', () => {
   assert.ok(!firstRide(s, 'down') && firstRide(s, 'up'))
   Object.assign(s, { x: QUAYS.ostia.x, z: QUAYS.ostia.z })
   const out = JSON.parse(JSON.stringify(savable(packSave(s))))
-  assert.deepEqual([out.x, out.z, out.region.id], [-150, 90, 'ostia'])
+  assert.deepEqual([out.x, out.z, out.abroad.id], [-150, 90, 'ostia'])
   const back = restore(JSON.stringify(out), null)
   assert.equal(back.flags[SEEN.down], true)
   assert.equal(back.x, QUAYS.ostia.x)

@@ -107,7 +107,7 @@ try {
       await page.evaluate(() => __t.travel({ x: 2350, z: 0 }))
       await page.waitForFunction(() => !__t.path.length, null, { timeout: 40000 })
       const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)
-      assert.deepEqual([saved.x, saved.z, saved.region?.id], [-150, 90, 'ostia'])
+      assert.deepEqual([saved.x, saved.z, saved.abroad?.id], [-150, 90, 'ostia'])
       if (process.env.SHOTS) {
         for (const [n, x, z, yaw, pitch, zoom] of [
           ['decumanus', 2350, 0, 0.6, 0.3, 30], ['quay', 2330, -104, 0.4, 0.34, 34], ['above', 2350, -20, 0.2, 0.9, 140], ['beach', 2160, 2, -0.9, 0.3, 40],

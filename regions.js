@@ -120,19 +120,21 @@ export function artOf(def, ms = PATIENCE) {
 }
 
 // ---- Saves ----
-// In a region the save keeps the city quay in x, z and says where he really is in `region`. A build that has never
-// heard of regions, or one whose region fails to load, opens the same save at the quay with everything intact:
+// In a region the save keeps the city quay in x, z and says where he really is in `abroad`. A build that has never
+// heard of the barge, or one whose region fails to load, opens the same save at the quay with everything intact:
 // restore() refuses a whole save for one unwalkable position, so region coordinates must never sit in x, z or in
-// `ground`. Used on the way out (file or storage) and at the very end of restore(). Goods that build does not know
-// are put aside too (stow.js). kept: his place in a region that would not load, still true while he waits at its quay.
+// `ground`. (Not `region`: 8dad558 went live with a bare Ostia that has no way home, and reads that key. It is still
+// read here, for saves made while testing, and never written.) Used on the way out (file or storage) and at the very
+// end of restore(). Goods that build does not know are put aside too (stow.js). kept: his place in a region that would
+// not load, still true while he waits at its quay.
 export function packSave(s, kept = null) {
-  const { region: _, ...out } = stow(s)
+  const { region: _, abroad: __, ...out } = stow(s)
   const r = regionOf(s)
   const ground = (out.ground || []).filter((q) => regionOf(q))
   if (ground.length) out.ground = out.ground.filter((q) => !regionOf(q))
   if (r) Object.assign(out, { x: r.city.x, z: r.city.z })
   const at = r ? { id: r.id, x: s.x, z: s.z } : kept && atQuay(s, kept.id) ? { id: kept.id, x: kept.x, z: kept.z } : null
-  if (at || ground.length) out.region = { ...at, ...(ground.length && { ground }) }
+  if (at || ground.length) out.abroad = { ...at, ...(ground.length && { ground }) }
   return out
 }
 const atQuay = (s, id) => Object.hasOwn(regions, id) && s.x === regions[id].city.x && s.z === regions[id].city.z
@@ -153,11 +155,15 @@ export function layDown(s, list, ok) {
 }
 // `known(q)` says whether a dropped item is still a real one. Anything malformed is dropped, never the save.
 export function unpackSave(s, known = () => true) {
-  const k = s.region
+  const { abroad, region } = s
+  delete s.abroad
   delete s.region
-  if (!k || typeof k !== 'object') return s
-  if (Array.isArray(k.ground))
-    layDown(s, k.ground.map((q) => {
+  const object = (k) => (k && typeof k === 'object' ? k : null)
+  const k = object(abroad) || object(region)
+  if (!k) return s
+  const lying = [k, object(region)].flatMap((q, i, all) => (q && all.indexOf(q) === i && Array.isArray(q.ground) ? q.ground : []))
+  if (lying.length)
+    layDown(s, lying.map((q) => {
       // Ground that has since been built on: the nearest open spot.
       const r = q && regionAt(q.x, q.z)
       return r && Number.isInteger(q.x) && Number.isInteger(q.z) ? { ...q, ...regionNearest(r, q) } : null

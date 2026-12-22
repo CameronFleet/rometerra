@@ -15,7 +15,7 @@ const url = 'http://127.0.0.1:' + server.address().port
 const browser = await webkit.launch()
 process.on('unhandledRejection', () => {}) // what a failed case left running
 const ART = '**/ostia-view.js*'
-const inOstia = { x: -150, z: 90, region: { id: 'ostia', x: 2350, z: 0 } } // as packSave writes it
+const inOstia = { x: -150, z: 90, abroad: { id: 'ostia', x: 2350, z: 0 } } // as packSave writes it
 
 async function open(save = {}, { desk = false, routes, begin = true } = {}) {
   const ctx = await browser.newContext(desk ? { viewport: { width: 1280, height: 800 } } : { ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
@@ -75,7 +75,7 @@ const cases = {
       assert.deepEqual([q.region, q.steps], ['ostia', 0])
       assert.ok(Math.hypot(q.x - landed.x, q.z - landed.z) < 2, 'he stays where he landed')
     }
-    assert.equal((await saved(page)).region.id, 'ostia')
+    assert.equal((await saved(page)).abroad.id, 'ostia')
     await page.keyboard.up('d')
     return page
   },
@@ -109,7 +109,7 @@ const cases = {
   },
   async items() {
     const item = (id, x, z) => ({ id, k: 'bread', n: 1, x, z, at: 1 })
-    const page = await open({ serial: 9, played: 50, ground: [item(1, -148, 92)], region: { ground: [item(2, 2350, 2)] } })
+    const page = await open({ serial: 9, played: 50, ground: [item(1, -148, 92)], abroad: { ground: [item(2, 2350, 2)] } })
     const drawn = () => run(page, 'return __t.s.ground.filter(q=>inScene(__t.view.finds.get(q))).map(q=>q.id).join()')
     assert.equal(await drawn(), '1')
     await go(page, 'ostia')
@@ -182,7 +182,7 @@ const cases = {
     assert.deepEqual(await where(page), { x: -150, z: 90, region: 'rome', steps: 0, card: false })
     await start(page)
     assert.match(await page.evaluate(() => document.querySelector('#veil').textContent), /Ostia/, 'he is told')
-    assert.deepEqual((await saved(page)).region, inOstia.region, 'and his place there is kept')
+    assert.deepEqual((await saved(page)).abroad, inOstia.abroad, 'and his place there is kept')
     // The first download turns up after all: nothing happens until he asks.
     hold = false
     for (const r of waiting) await r.continue().catch(() => {})
@@ -265,7 +265,7 @@ const cases = {
   async failedboot() {
     let fail = true
     const page = await open(inOstia, { routes: (p) => p.route(ART, (r) => (fail ? r.abort() : r.continue())) })
-    assert.deepEqual((await saved(page)).region, inOstia.region, 'Begin keeps his place')
+    assert.deepEqual((await saved(page)).abroad, inOstia.abroad, 'Begin keeps his place')
     fail = false
     await page.reload()
     await page.waitForFunction(() => window.__t?.view?.region?.id === 'ostia' && !__t.crossing, null, { timeout: 60000 })
@@ -277,7 +277,7 @@ const cases = {
     await start(page)
     await page.evaluate(() => (document.querySelector('#veil').hidden || __t.act('close'), __t.travel({ x: -140, z: 95 })))
     await page.waitForFunction(() => !__t.path.length, null, { timeout: 20000 })
-    assert.equal((await saved(page)).region, undefined)
+    assert.equal((await saved(page)).abroad, undefined)
     return page
   },
   async flyovers() {
