@@ -41,3 +41,8 @@ Clearances on map 1.1, measured along the whole outline (lanes and houses get re
 **v3.4:** turned Roman Forum, ground for the 37 small monuments, Jupiter's lot, plots for finished pieces without one; villas in it or as v3.5. The landing check becomes tools/check-landing.mjs and runs on every plan export.
 **Clash list decided (22 Dec, plan/clashes.json).** Go: Golden House, Arch of Gallienus (is Porta Esquilina), the small Temple of Flora, the "Pietas" statue. Stays: Septizodium. Rostra: one platform, one label. To look up when the temples' turn comes: the small Temple of Neptune (perhaps the Temple of Hadrian), the Temple of Romulus. Moved a few metres: arches of Fabius and Augustus, the Esquiline water tower.
 **Basilica Aemilia:** 15 arches with a wider middle one (Platner and Ashby); the Italian article counts 16.
+**v3.4 is tagged and clean (7a5de0e).** Villas and Cicero's view come as v3.5.
+**Curia Julia: passed, handed over.** Stands for about 27 BC; neither Curia stood in January 49.
+**Basilica Aemilia: passed, handed over (521d03e).** Open terrace where many draw a second row of arches (Cameron). Look-only at first; the stairs inside are only partly built and must be finished before he may go up. `shafts` hold the window panes: by day only, and gone with the roof. Unchecked at the source: that Tarpeia and the "wedding" share one slab.
+**Cicero's house:** Tiro is away, ill at Patrae (Cameron's yes). The study waits for him, no figure of him, free pegs for later letters that the PM's quest adds one by one.
+**Preview message:** Curia, Basilica Aemilia and Cicero's house go to the coordinator together.
