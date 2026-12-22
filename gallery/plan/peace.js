@@ -152,7 +152,7 @@ export default {
       { name: 'In the shade of the walk', at: [33.8, 18.6], look: [31.2, 2.8, -12], fov: 78 },
       { name: 'Before Peace', at: [0.4, -27.0], look: [0, 5.2, -36], fov: 84 },
       { name: 'All Rome on one wall', at: [12.6, -28.2], look: [23.3, 5.4, -31.4], fov: 86 },
-      { name: 'From the temple, over the garden', at: [3.3, -18.9], look: [-1.5, 1.6, 22], fov: 80 },
+      { name: 'From the temple, over the garden', at: [3.4, -16.5], look: [-1.8, 1.9, 22], fov: 80 },
     ],
     entrances: [{ name: 'Forum of Nerva', at: [3.6, 38.4] }, { name: 'Sacred Way', at: [37.4, -22.5] }, { name: 'Subura', at: [-37.4, -22.5] }],
     quests: [

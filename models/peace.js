@@ -9,7 +9,7 @@ const pi = Math.PI, tau = 2 * pi, { sin, cos, sqrt, abs, hypot, max, min, round,
 const { STONE: S, range, faceTo, under, on, pane, skin, lamp, bar, column, orderOf, slab } = K
 const F = D.rise, SIDES = [1, -1], near = (b) => b.level === 2, both = (b, fn) => { for (const s of SIDES) b.at(0, 0, 0, () => fn(s), 0, [s, 1, 1]) }
 const fleck = (a, c = 0) => { const v = sin(a * 12.9898 + c * 78.233) * 43758.5453; return v - floor(v) }
-const WHITE = S.luna, PINK = 0xf0b8a2, ROSE = 0xe6a392, GREEN = 0xa9cbb4, LEAFY = 0x86b39a, BLUSH = 0xe9b79f, AFRICAN = 0x6b3540, SAND = 0xe2c494, SOIL = 0x8a6242, STUCCO = [1.1, 1.0, 0.76], BRICK = 0xb8694a, STONEY = 0x9d9484
+const WHITE = S.luna, PINK = 0xf8cfbd, ROSE = 0xefb9a8, GREEN = 0xd3ead8, LEAFY = 0x86b39a, BLUSH = 0xe9b79f, AFRICAN = 0x6b3540, SAND = 0xe2c494, SOIL = 0x8a6242, STUCCO = [1.1, 1.0, 0.76], BRICK = 0xbd7c5a, STONEY = 0x9d9484
 const WATER = 0x2f9aa6, DEEP = 0x23808f, SHINE = 0x8fd6d2, BRONZE = 0x7a5a36, PATINA = 0x5f8270, GILT = S.gilt, BASANITE = 0x3f4a48
 const TILE = [0xe37c47, 0xc55230, 0xcf5935, 0xd9683c], MARBLE = [[1.1, 1.05, 0.84], [1.0, 0.95, 0.76], [0.94, 0.9, 0.74], [1.06, 1.0, 0.78]]
 const LEAF = [0x4a7a3c, 0x669a48, 0x8ab558], BLOOM = [0xd8345c, 0xe8587a, 0xc02850, 0xf08aa0], OLIVE = [0x64754c, 0x8a9c6a, 0xb4c08c]
@@ -69,7 +69,7 @@ function reclining(b, c, robe, o = {}) { // about 2.6 long, head towards -x, pro
   if (o.beard) b.at(-0.66, 1.2, 0.17, () => b.lathe([[0, -0.24], [0.1, -0.04], [0.09, 0.06]], 5, dim(c, 0.8)))
   b.limb([-0.68, 0.94, -0.22], [-0.98, 0.5, -0.12], 0.1, 0.08, c, 5, false); b.limb([-0.98, 0.5, -0.12], [-0.92, 0.08, 0.22], 0.08, 0.06, c, 5); b.limb([-0.4, 0.96, 0.28], [0.02, 0.62, 0.42], 0.1, 0.08, c, 5, false); b.limb([0.02, 0.62, 0.42], [0.5, 0.6, 0.36], 0.075, 0.055, c, 5)
 }
-const kid = (b, x, y, z, a, h, c, lean = 0) => b.at(x, y, z, () => { b.lathe([[0.1, 0, 0.7], [0.15, 0.32], [0.13, 0.6], [0.06, 0.68]], 5, c); b.at(0, 0.83, 0.01, () => b.lathe([[0, -0.16], [0.15, 0], [0, 0.16]], 5, c)); for (const e of SIDES) b.limb([e * 0.11, 0.6, 0], [e * 0.27, 0.62 + (e > 0 ? 0.24 : -0.16), 0.12], 0.05, 0.04, c, 3, false) }, a, h, 0, lean)
+const kid = (b, x, y, z, a, h, c, lean = 0) => b.at(x, y, z, () => { b.lathe([[0.1, 0, 0.7], [0.15, 0.32], [0.13, 0.6], [0.06, 0.68]], 5, c); b.at(0, 0.83, 0.01, () => b.lathe([[0, -0.16], [0.14, -0.06], [0.14, 0.07], [0, 0.17]], 5, c)); for (const e of SIDES) b.limb([e * 0.11, 0.6, 0], [e * 0.27, 0.62 + (e > 0 ? 0.24 : -0.16), 0.12], 0.05, 0.04, c, 3, false) }, a, h, 0, lean)
 function nile(b) { // the river as an old man, with sixteen children for the sixteen cubits of a good flood
   const N = D.nile, h = N.h, c = BASANITE, pale = mix(BASANITE, 0x8aa39a, 0.35)
   b.at(N.x, 0, N.z, () => {
@@ -112,9 +112,9 @@ const GROUP_FAR = (b, k, h) => { if (k === 0 || k === 5) return b.at(0, h, 0, ()
 function garden(b) {
   const N = near(b), X = foot.x, Z = foot.z
   // raked earth, a little darker where nobody walks
-  { const n = N ? 13 : 1, m = N ? 12 : 1; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const x0 = -X + (2 * X * i) / n, x1 = -X + (2 * X * (i + 1)) / n, z0 = Z + ((D.paved - Z) * j) / m, z1 = Z + ((D.paved - Z) * (j + 1)) / m; slab(b, x0, x1, z0, z1, 0.02, b.jit(SAND, N ? 0.025 : 0)) } }
+  { const n = N ? 13 : 1, m = N ? 12 : 1; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const x0 = -X + (2 * X * i) / n, x1 = -X + (2 * X * (i + 1)) / n, z0 = Z + ((D.paved - Z) * j) / m, z1 = Z + ((D.paved - Z) * (j + 1)) / m; slab(b, x0, x1, z0, z1, 0.02, b.jit(SAND, N ? 0.045 : 0)) } }
   // a lawn under the olive trees on each side of the middle
-  for (const s of SIDES) { const [a, c, z0, z1] = D.lawn, n = N ? 3 : 1, m = N ? 8 : 1; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const u = a + ((c - a) * i) / n, v = u + (c - a) / n, p = z0 + ((z1 - z0) * j) / m, q = p + (z1 - z0) / m; slab(b, min(s * u, s * v), max(s * u, s * v), p, q, 0.06, b.jit(0x9bb268, N ? 0.05 : 0)) } if (N) b.frame([[0, 0.02], [0.12, 0.02], [0.12, 0.09], [0, 0.09]].reverse().map(([o, y]) => [o, y]), min(s * a, s * c), max(s * a, s * c), z0, z1, S.shade, 99) }
+  for (const s of SIDES) { const [a, c, z0, z1] = D.lawn, n = N ? 3 : 1, m = N ? 8 : 1; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const u = a + ((c - a) * i) / n, v = u + (c - a) / n, p = z0 + ((z1 - z0) * j) / m, q = p + (z1 - z0) / m; slab(b, min(s * u, s * v), max(s * u, s * v), p, q, 0.06, b.jit(0x9bb268, N ? 0.05 : 0)) } if (N) b.frame([[0, 0.09], [0.12, 0.09], [0.12, 0.02]], min(s * a, s * c), max(s * a, s * c), z0, z1, S.shade, 99) }
   for (const s of SIDES) for (const [r, c] of D.rows.entries()) {
     
     for (const [i, [a, q]] of D.pools.entries()) {
@@ -178,7 +178,7 @@ function entranceWall(b) { // our side of Nerva's wall: dark African columns wit
     const x = (xs[i] + xs[i + 1]) / 2; if (abs(x - d.x) < 1) continue
     if (!N) { pane(b, m, -x - 1, -x + 1, 0.3, 4.6, 0.1, mix(LEAF[1], BLOOM[1], 0.2)); continue }
     for (const e of [-1.05, 0, 1.05]) bar(b, m, -x + e, 0, -x + e, 5.0, 0.06, 0.08, C.wood); for (const v of [1.2, 2.6, 4.0]) bar(b, m, -x - 1.2, v, -x + 1.2, v, 0.06, 0.1, C.wood)
-    const n = 8; for (let j = 0; j < n; j++) { const t = j / (n - 1), u = -x + sin(j * 2.1 + i) * (0.35 + 0.62 * t), v = 0.5 + 4.4 * t, q = m(u, v, 0.14), r = 0.6 - 0.2 * t; clump(b, q[0], q[1], q[2], r, r * 0.9, 0.17, LEAF, j + i, 5); for (const e of [0, 1]) { const o = m(u + (fleck(j, i + e) - 0.5) * 0.7, v + (fleck(i, j + e * 5) - 0.5) * 0.6, 0.3); b.at(o[0], o[1], o[2], () => b.lathe([[0.12, 0, 0.8], [0, 0.08]], 4, BLOOM[(i + j + e) % 4]), pi, 1, pi / 2) } }
+    const n = 8; for (let j = 0; j < n; j++) { const t = j / (n - 1), u = -x + sin(j * 2.1 + i) * (0.28 + 0.42 * t), v = 0.5 + 4.3 * t, q = m(u, v, 0.14), r = 0.74 - 0.22 * t; clump(b, q[0], q[1], q[2], r, r * 0.8, 0.15, LEAF, j + i, 5); for (const e of [0, 1]) { const o = m(u + (fleck(j, i + e) - 0.5) * 0.7, v + (fleck(i, j + e * 5) - 0.5) * 0.6, 0.3); b.at(o[0], o[1], o[2], () => b.lathe([[0.12, 0, 0.8], [0, 0.08]], 4, BLOOM[(i + j + e) % 4]), pi, 1, pi / 2) } }
   }
   if (N) for (const k of ['benchA', 'benchB', 'benchC', 'benchD']) { const [x, z, l, q, h] = things[k]; b.box(x, h - 0.12, z, l, 0.12, q, WHITE, 'fblrtd'); for (const e of SIDES) b.box(x + e * (l / 2 - 0.3), 0, z, 0.22, h - 0.12, q - 0.1, S.shade, 'fblr') }
 }
@@ -198,10 +198,10 @@ function standing(b, x, z, k, turn) {
   }, turn)
 }
 const rail = (b, m, u0, u1) => { if (!near(b)) { pane(b, m, u0, u1, F, F + D.rail, 0.08, S.cipollino); return } for (const h of [0, 1]) { const q = h ? (u, v, o) => m(-u, v, -o) : m, a = h ? -u1 : u0, c = h ? -u0 : u1; pane(b, q, a, c, F, F + D.rail - 0.1, 0.07, b.jit(S.cipollino, 0.04)); K.run(b, q, a, c, [[0.07, F + D.rail - 0.1], [0.12, F + D.rail - 0.06], [0.12, F + D.rail], [0, F + D.rail]], WHITE, { step: 9 }) } for (const u of [u0, u1]) on(b, m, u, F, 0, () => { b.box(0, 0, 0, 0.24, D.rail + 0.06, 0.24, WHITE) }) }
-function picture(b, m, u, v, w, h, which) { // painted panels: 0 Ialysus and his dog, 1 Scylla
+function picture(b, m, u, v, w, h, which) {
+  if (!near(b)) return // painted panels: 0 Ialysus and his dog, 1 Scylla
   const Q = (x, y) => [u + x * w, v + y * h], poly = (pts, c, o = 0.09) => { const p = pts.map(([x, y]) => m(...Q(x, y), o)); for (let i = 1; i < p.length - 1; i++) b.tri(p[0], p[i], p[i + 1], c) }
   K.framed(b, m, u - w / 2 - 0.14, u + w / 2 + 0.14, v - 0.14, v + h + 0.14, C.wine, which ? 0x5c8fa0 : 0xe6c78a, { t: 0.14 })
-  if (!near(b)) return
   if (!which) {
     poly([[-0.5, 0], [0.5, 0], [0.5, 0.24], [0, 0.32], [-0.5, 0.26]], 0xa9853f); poly([[0.2, 0.28], [0.5, 0.24], [0.5, 0.75], [0.34, 0.8]], 0x7c8a55, 0.095)
     poly([[-0.16, 0.1], [-0.08, 0.1], [-0.02, 0.45], [-0.13, 0.45]], 0xb9764a, 0.1); poly([[0.0, 0.1], [0.08, 0.1], [0.03, 0.47], [-0.08, 0.45]], 0xc98556, 0.105); poly([[-0.15, 0.42], [0.06, 0.42], [0.08, 0.72], [-0.02, 0.77], [-0.14, 0.7]], 0xc98556, 0.11); poly([[-0.17, 0.38], [0.02, 0.36], [0.1, 0.62], [0.02, 0.72], [-0.14, 0.56]], 0x9c3032, 0.115)
@@ -248,7 +248,7 @@ function walks(b) {
     b.box(D.out - 0.42, 9.1, (z1 - 25) / 2, 1.0, 0.3, z1 + 25, S.travertine, 'lrtd'); pane(b, faceTo(D.out - 0.9, 0, -pi / 2), -25, z1, 8.4, 9.1, 0, STUCCO)
     // the end door, four steps down to the street
     K.doorway(b, faceTo(D.wall, S0.z, -pi / 2, F), S0.half, S0.high, D.out - D.wall, { stone: WHITE, sill: S.bardiglio })
-    for (let i = 0; i < 3; i++) b.box(D.out + (i + 0.5) * D.tread, 0, S0.z, D.tread, F - D.step * (i + 1), 2 * S0.half + 0.3, S.travertine, 'fbrt')
+    for (let i = 0; i < 3; i++) b.box(D.out + (i + 0.5) * D.tread, 0, S0.z, D.tread, F - D.step * (i + 1), 2 * S0.half + 1.0, S.travertine, 'fbrt')
     // recesses: a deep seat behind two columns
     for (const c of R.zs) {
       const y1 = F + R.high, a = c - R.half, e1 = c + R.half
