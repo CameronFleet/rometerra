@@ -23,7 +23,7 @@ export const names = {
 // Kinds that are only scenes put together for the explorer (counted from 1): they have no badge of their own.
 export const scenes = { street: [1], insula: [8, 9], domus: [5, 6], thermopolium: [5, 6], bakery: [5], fullonica: [5], baths: [5], workshop: [5], horreum: [5, 6], aedes: [7, 8], taberna: [8], forica: [2, 5], vicus: [10, 11], scalae: [6], horti: [7, 8, 9] }
 export const news = [ // [id, date, one line]
-  ['castor', '22 Dec', 'The temple of the twin riders, with a platform where politicians shouted at the crowd. In its foundations sit a money changer, the keeper of the weights and a dentist. The dentist is no joke of ours: one of these rooms really was a dentist’s.'],
+  ['castor', '22 Dec', 'The temple of the twin riders, with a platform where politicians shouted at the crowd. In its foundations sit a money changer, the keeper of the weights and a dentist. The dentist is a guess with teeth: 86 rotten ones were found in that room’s drain, pulled about a century later.'],
   ['juturna', '22 Dec', 'Two young men on white horses stopped at this spring, brought news of a victory and vanished. Castor and Pollux still stand in the water, and Rome still fetches it.'],
   ['julia', '22 Dec', 'Four law courts at once in one marble hall, each with its own colour. People lean over the gallery to listen, lawyers’ friends play board games on the steps, and one bay is still in the builders’ hands.'],
   ['rostra', '22 Dec', 'The platform every speaker in Rome wants to stand on, with the beaks of captured ships on its front. Climb the stair at the back and look at the crowd from up there.'],
