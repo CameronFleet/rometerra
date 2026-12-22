@@ -38,6 +38,9 @@ export const terraced = [{
     { id: 'steps-holitorium-3', half: 2.5, pts: [J(27, 21.6), J(27, 7.2)], foot: 7.8, top: 11.7 },
     { id: 'steps-holitorium-4', half: 1.5, pts: [J(34.4, 4.9), J(86.4, 4.9)], foot: 11.7, top: 26, land: false },
     { id: 'steps-arx', name: 'Steps to the Arx', half: 1.5, pts: [[-156.4, -86.7], [-136.3, -107.3]], foot: 19.5, top: 27.3 },
+    // Between the end of the Tabularium and the rock under Jupiter's terrace. No ancient name is certain: the Gemonian steps and the "steps of Moneta" climbed near here.
+    { id: 'steps-asylum', name: 'Steps from the Forum to the Asylum', half: 1.5, pts: [[-124.4, -43.86], [-135.85, -62.18]], foot: 3.9, top: 11.7, steps: 48, flights: 4, at: [[0, 3.9], [4.8, 5.85], [9.6, 7.8], [12, 7.8], [16.8, 9.75], [21.6, 11.7]] },
+    { id: 'steps-asylum-2', half: 1.5, pts: [[-137.2, -67], [-137.2, -88.6]], foot: 11.7, top: 19.5, steps: 48, flights: 4, at: [[0, 11.7], [4.8, 13.65], [9.6, 15.6], [12, 15.6], [16.8, 17.55], [21.6, 19.5]] },
   ],
   lanes: [
     { id: 'river-lane-1', half: 1.4, pts: [J(-1.5, 43.6), J(65, 43.6)], up: 3.9 }, { id: 'river-lane-2', half: 1.4, pts: [J(5, 24.3), J(74, 24.3)], up: 7.8 },
@@ -45,6 +48,8 @@ export const terraced = [{
     { id: 'river-foot', half: 2.2, pts: [J(27, 68), J(27, 60.2)], up: 0 },
     { id: 'iugarius-head', half: 2.2, pts: [[-28, 5], [-66, 5], [-73.2, 10], [-75.4, 17]], up: 0 },
     { id: 'asylum-lane', half: 2.2, pts: [[-250, -104], [-229, -100], [-205, -94], [-180, -92], [-156.4, -86.7]], up: 19.5 },
+    { id: 'asylum-steps-foot', half: 1.6, pts: [[-107, -48], [-115, -45.5], [-121.5, -40.5], [-124.4, -43.86]], up: 3.9 }, { id: 'asylum-steps-turn', half: 1.6, pts: [[-135.85, -62.18], [-137.2, -64.6], [-137.2, -67]], up: 11.7 }, { id: 'asylum-steps-head', half: 1.6, pts: [[-137.2, -88.6], [-138.4, -91], [-144, -90], [-156.4, -86.7]], up: 19.5 },
+    { id: 'jupiter-ridge', half: 1.3, pts: [[-159.5, 40.9], [-157, 42], [-153.8, 39.8], [-152.8, 36], [-149, 30.5], [-144, 27], [-138, 27]], up: 26 }, // from the long stair along the ridge to the temple
   ],
   rows: [ // groups of joined houses; every other group stands 0.8 m further back
     { from: J(-4.5, 42), to: J(23.4, 42), up: 3.9 }, { from: J(30.6, 42), to: J(66, 42), up: 3.9 },
@@ -97,12 +102,15 @@ export const terraced = [{
 }, {
   hill: 'Viminal', character: 'the smallest: low and soft, basket-makers among pollard willows', basis: 'willows sourced (the name), the rest our choice', first: 'the willows in the hollow',
   box: [290, -622, 600, -310], levels: [], rock: [], roads: [],
-  stairs: [{ id: 'steps-viminal', name: 'Steps to the Viminal', half: 1.5, pts: [[333, -493.6], [364.5, -479.8]], foot: 4.2, top: 13.3 },
+  stairs: [{ id: 'steps-viminal', name: 'Steps to the Viminal', half: 1.5, pts: [[334.83, -492.80], [341.43, -489.91]], foot: 4.2, top: 6.15 },
+    { id: 'steps-viminal-2', name: 'Steps to the Viminal', half: 1.5, pts: [[347.66, -487.18], [354.25, -484.29]], foot: 6.15, top: 8.1 },
+    { id: 'steps-viminal-3', name: 'Steps to the Viminal', half: 1.5, pts: [[360.48, -481.56], [367.07, -478.67]], foot: 8.1, top: 10.05 },
     // The steep back lane (once 17%): steps between the doors, level ground before each door.
     { id: 'steps-patricius', name: 'Steps in the lane', half: 1.5, pts: [[365.26, -370.95], [373.33, -380.89]], foot: 7.15, top: 10.4 },
     { id: 'steps-patricius-2', name: 'Steps in the lane', half: 1.5, pts: [[376.36, -384.61], [383.42, -393.31]], foot: 10.4, top: 13.0 },
     { id: 'steps-patricius-3', name: 'Steps in the lane', half: 1.5, pts: [[387.07, -397.81], [391.61, -403.40]], foot: 13.0, top: 14.95 }],
-  lanes: [{ id: 'viminal-foot', half: 2.2, pts: [[330, -495], [322, -499], [314, -503]], up: [4.2, 4.9] },
+  lanes: [{ id: 'viminal-walk-1', half: 2.2, pts: [[341.43, -489.91], [347.66, -487.18]], up: [6.15, 6.15] }, { id: 'viminal-walk-2', half: 2.2, pts: [[354.25, -484.29], [360.48, -481.56]], up: [8.1, 8.1] }, { id: 'viminal-walk-3', half: 2.2, pts: [[367.07, -478.67], [371.01, -476.95]], up: [10.05, 10.05] },
+    { id: 'viminal-foot', half: 2.2, pts: [[334.83, -492.80], [330, -495], [322, -499], [314, -503]], up: [4.2, 4.9] },
     { id: 'patricius-walk-1', half: 2.2, pts: [[361.23, -365.98], [362.87, -368.00]], up: [6.8, 7.15] },
     { id: 'patricius-walk-2', half: 2.2, pts: [[362.87, -368.00], [365.26, -370.95]], up: [7.15, 7.15] },
     { id: 'patricius-walk-3', half: 2.2, pts: [[373.33, -380.89], [376.36, -384.61]], up: [10.4, 10.4] },

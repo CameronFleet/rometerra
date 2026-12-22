@@ -9,6 +9,7 @@ import * as T from './slopes.mjs'
 import { arches, rises } from './arches.js'
 import { approaches } from './approaches.js'
 import { sights } from './arches.js'
+import { temples, TEMPLE } from './temples.js'
 import { forica } from './forica.js'
 import { wanted } from './quest-places.js'
 const root = resolve(process.env.ROOT || '/Users/cameronfleet/rome-game')
@@ -315,23 +316,30 @@ if (base) { // the houses of the version before, each in its place with its numb
 }
 settling = false
 // New houses since v3, by the main stairs of the plainer hills: shops round the foot first, then a few at the top. Free ground only; they take numbers after the last one.
-export const added = []
+export const added = [], shrines = [], given = []
+const homeOf = new Map((base?.plots || []).map((p) => [p.id, p]))
 if (frozen && process.env.EXTRA) {
+  settling = true
   const taken = [...readFileSync(new URL('../../rome-game-bigger/places-2.js', import.meta.url), 'utf8').matchAll(/\[\s*(-?[\d.]+),\s*(-?[\d.]+),\s*'/g)].map((m) => [+m[1], +m[2]])
   const views = sights.map((q) => [q.from, q.to, (q.wide || 6) / 2])
-  const byFoot = ['taberna', 'bakery', 'taberna', 'old', 'insula', 'cottage'], byTop = ['old', 'taberna', 'insula', 'modest', 'cottage']
-  for (const [id, atFoot, atTop] of [['steps-esquiline', 5, 4], ['steps-viminal', 4, 3], ['steps-quirinal', 5, 3], ['steps-caelian', 3, 2]]) { const q = T.stairs.find((c) => c.id === id), [A, B] = [q.pts[0], q.pts.at(-1)], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L]
-    const clearing = (e) => ({ x: e[0] - u[0] * 2, z: e[1] - u[1] * 2, w: 23, d: 7, yaw: Math.atan2(u[0], u[1]) }), room = [clearing(A), { x: B[0] + u[0] * 3, z: B[1] + u[1] * 3, w: 7, d: 7, yaw: Math.atan2(u[0], u[1]) }, { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, w: q.half * 2 + 1.6, d: L, yaw: Math.atan2(u[0], u[1]) }]
-    const ways = [...lines.filter((l) => !l.foot).map((l) => ({ half: l.half, pts: l.pts, key: l.key })), ...T.lanes.map((l) => ({ half: l.half, pts: l.pts, key: l.id })), ...base.lanes.map((l) => ({ half: l.half, pts: l.pts, key: l.id }))].flatMap((l) => l.pts.slice(1).map((b, i) => ({ a: l.pts[i], b, half: l.half, key: l.key }))).filter((s) => Math.min(near(...A, s.a, s.b)[0], near(...B, s.a, s.b)[0]) < 60)
-    for (const [e, most, far, kinds] of [[A, atFoot, 34, byFoot], [B, atTop, 28, byTop]]) { const spots = []
-      for (let i = -far; i <= far; i++) for (let j = -far; j <= far; j++) { const p = [e[0] + i, e[1] + j], d = Math.hypot(i, j); if (d < far && d > 7) spots.push({ p, d }) }
-      let n = 0; for (const c of spots.sort((a, b) => a.d - b.d)) { if (n >= most) break
-        let done = false; for (let k = 0; k < kinds.length && !done; k++) { const type = kinds[(n + k) % kinds.length], [w, d] = SIZE[type]
-          const s = ways.reduce((m, s) => { const v = near(...c.p, s.a, s.b)[0] - s.half; return v < m[0] ? [v, s] : m }, [99])[1]; if (!s) continue; const along = Math.atan2(s.b[0] - s.a[0], s.b[1] - s.a[1])
-          for (const turned of [0, 1, 2, 3]) { const yaw = along + (turned * PI) / 2, f = [c.p[0] + (Math.sin(yaw) * d) / 2, c.p[1] + (Math.cos(yaw) * d) / 2], gap = near(...f, s.a, s.b)[0] - s.half; if (gap < 0.7 || gap > 4 || near(c.p[0] + Math.sin(yaw) * (d / 2 + 1), c.p[1] + Math.cos(yaw) * (d / 2 + 1), s.a, s.b)[0] - s.half > gap - 0.6) continue
-          const o = { x: c.p[0], z: c.p[1], w, d, yaw, type, q: regionOf(...c.p), rank: 0, street: s.key, row: `new/${id}/${s.key}`, extra: id }
-          if (room.some((r) => clash(r, o, 0.2)) || taken.some(([x, z]) => clash(o, { x, z, w: 9, d: 9, yaw: 0 }, 0)) || views.some(([a, b, r]) => near(o.x, o.z, a, b)[0] < r + 8) || T.pads.some((p) => clash(p, o, 0)) || !fits(o, true) || drop(o) > 2.6) continue
-          if (type === 'taberna') o.shop = n % 2 ? ['taberna', 'fish', 'PISCES'] : ['taberna', 'herbs', 'HERBAE']; build(o); added.push(o); n++; done = true; break } } } } }
+  const byFoot = ['taberna', 'insula', 'bakery', 'old', 'taberna', 'cottage'], byTop = ['old', 'taberna', 'insula', 'cottage'], most = { taberna: 0.65, bakery: 1.3 }
+  const allWays = [...lines.filter((l) => !l.foot).map((l) => ({ half: l.half, pts: l.pts, key: l.key })), ...T.lanes.map((l) => ({ half: l.half, pts: l.pts, key: l.id })), ...base.lanes.map((l) => ({ half: l.half, pts: l.pts, key: l.id }))].flatMap((l) => l.pts.slice(1).map((b, i) => ({ a: l.pts[i], b, half: l.half, key: l.key })))
+  const rooms = []; for (const q of T.stairs) { const [A, B] = [q.pts[0], q.pts.at(-1)], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], yaw = Math.atan2(u[0], u[1]); rooms.push({ x: A[0] - u[0] * 2, z: A[1] - u[1] * 2, w: q.half > 2 ? 23 : 8, d: 7, yaw }, { x: B[0] + u[0] * 3, z: B[1] + u[1] * 3, w: 7, d: 7, yaw }, { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, w: q.half * 2 + 1.6, d: L, yaw }) }
+  // The nearest free, level place to a point, its front square to a street and 0.7 to 4 m from it.
+  const seek = (e, far, [w, d], fall, more = {}, nearest = 7, gaps = [0.7, 4]) => { const ways = allWays.filter((s) => near(...e, s.a, s.b)[0] < far + 25), spots = []; for (let i = -far; i <= far; i++) for (let j = -far; j <= far; j++) { const v = Math.hypot(i, j); if (v < far && v >= nearest) spots.push([v, e[0] + i, e[1] + j]) }
+    for (const [, x, z] of spots.sort((a, b) => a[0] - b[0])) { const s = ways.reduce((m, s) => { const v = near(x, z, s.a, s.b)[0] - s.half; return v < m[0] ? [v, s] : m }, [99])[1]; if (!s) continue; const along = Math.atan2(s.b[0] - s.a[0], s.b[1] - s.a[1])
+      for (const turned of [0, 1, 2, 3]) { const yaw = along + (turned * PI) / 2, to = (v) => near(x + Math.sin(yaw) * v, z + Math.cos(yaw) * v, s.a, s.b)[0] - s.half, gap = to(d / 2); if (gap < gaps[0] || gap > gaps[1] || to(d / 2 + 1) > gap - 0.6) continue
+        const o = { x, z, w, d, yaw, q: regionOf(x, z), rank: 0, street: s.key, ...more }; if (!o.shrine && rooms.some((r) => clash(r, o, 0.2)) || (o.shrine && rooms.some((r) => clash({ ...r, w: Math.min(r.w, 10) }, o, 0.2)))) continue
+        if (taken.some(([x, z]) => clash(o, { x, z, w: 9, d: 9, yaw: 0 }, 0)) || views.some(([a, b, r]) => near(o.x, o.z, a, b)[0] < r + 8) || T.pads.some((p) => clash(p, o, 0)) || drop(o) > fall || !fits(o, true)) continue; return o } } return null }
+  // Shrines first: they are few, and each has its own corner.
+  for (const s of temples) { const size = TEMPLE[s.piece]; let o = null
+    if (s.instead) { const p = plots.find((p) => p.was === s.instead), h = p && homeOf.get(s.instead); if (!p) { console.error('no house', s.instead); continue } const f = [Math.sin(p.yaw), Math.cos(p.yaw)], back = (p.d - size[1]) / 2; o = { x: p.x + f[0] * back, z: p.z + f[1] * back, w: size[0], d: size[1], yaw: p.yaw, street: h.street }; p.gone = true; plots.splice(plots.indexOf(p), 1); o.y = height(o.x, o.z); o.drop = drop(o); given.push(s.instead) }
+    else o = seek(s.near, s.far || 24, size, s.piece === 'compitum' ? 0.5 : 0.9, { shrine: s.id, q: 'I' }, 0, s.piece === 'compitum' ? [0.3, 3] : [0.5, 4])
+    if (!o) { console.error('no place for', s.id); continue } o.gap = 0.3; put(o); shrines.push({ ...s, ...o, y: height(o.x, o.z) }) }
+  for (const [id, atFoot, atTop] of [['steps-esquiline', 5, 4], ['steps-viminal', 4, 3], ['steps-quirinal', 4, 3], ['steps-caelian', 4, 1]]) { const q = T.stairs.find((c) => c.id === id)
+    for (const [e, many, far, kinds] of [[q.pts[0], atFoot, 38, byFoot], [q.pts.at(-1), atTop, 30, byTop]]) for (let n = 0; n < many; n++) for (let k = 0; k < kinds.length; k++) { const type = kinds[(n + k) % kinds.length], o = seek(e, far, SIZE[type], most[type] || 1.9, { type, row: `new/${id}/${n}`, extra: id }); if (!o) continue
+      if (type === 'taberna' && k + n > 0) o.shop = n % 2 ? ['taberna', 'fish', 'PISCES'] : ['taberna', 'herbs', 'HERBAE']; build(o); added.push(o); break } }
+  settling = false
 }
 for (let r = 0; r < 12; r++) for (const l of lines) {
   if (l.foot) continue
