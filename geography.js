@@ -1125,9 +1125,11 @@ function beds(sweep, locked, rings) {
   // Last, nothing lies over a stair: the ground is cut back to just outside its side walls.
   for (const o of stairs) for (const q of o.segs) {
     const x = q.x + (q.dx * q.l) / 2, z = q.z + (q.dz * q.l) / 2, more = o.half + 1.6
-    sweep(x, z, (Math.abs(q.dx) * q.l) / 2 + more, (Math.abs(q.dz) * q.l) / 2 + more, (i, a, b) => {
+    // (where it turns on a landing, past the corner as well: the landing's outer corner lies beside neither length)
+    const turns = (at) => (o.runs.some((r) => r.bend && Math.abs(r.bend - at) < 0.01) ? 1.2 : 0), first = turns(q.s), last = turns(q.s + q.l)
+    sweep(x, z, (Math.abs(q.dx) * q.l) / 2 + more + first + last, (Math.abs(q.dz) * q.l) / 2 + more + first + last, (i, a, b) => {
       const s = a * q.dx + b * q.dz + q.l / 2
-      if (s < 0 || s > q.l || Math.abs(b * q.dx - a * q.dz) > more || (near[i] < 0 && !past[i])) return
+      if (s < -first || s > q.l + last || Math.abs(b * q.dx - a * q.dz) > more || (near[i] < 0 && !past[i])) return
       contour[i] = Math.min(contour[i], Math.max(0, Math.round((rampAt(o, q.s + s) - UNDER) * up)))
       locked[i] = 1
       held[i] = 1

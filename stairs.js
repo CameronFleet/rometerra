@@ -30,6 +30,8 @@ export function stairOf({ key, pts, y, half, own }) {
   const runs = [], steps = []
   // kit: what the kit has for a run (hill-kit.js): a flight of 12 or 8 steps, or a straight landing. The rest paving.js draws.
   const straight = (s0, s1) => !segs.some((q) => q.s > s0 + 0.05 && q.s < s1 - 0.05)
+  // bend: a landing on which the stair turns is one piece, its corners cut on the slant (paving.js).
+  const bends = segs.slice(1).filter((b, i) => { const a = segs[i]; return own && Math.acos(Math.min(1, a.dx * b.dx + a.dz * b.dz)) > 0.12 && Math.abs(a.y1 - a.y0) + Math.abs(b.y1 - b.y0) < 0.05 }).map((b) => b.s)
   const level = (s0, s1, h) => s1 - s0 > 0.01 && (runs.push({ s0, s1, y0: h, y1: h, ...(s1 - s0 > 0.9 && straight(s0, s1) && { kit: 'land' }) }), steps.push({ s0, s1, y: h }))
   flat.forEach(([a, b, h], i) => {
     level(a, b, h)
@@ -55,12 +57,24 @@ export function stairOf({ key, pts, y, half, own }) {
       if (f < flights - 1) level(s, s + LANDING, at), (s += LANDING)
     }
   })
+  for (const s of bends) {
+    const k = runs.findIndex((r) => Math.abs(r.s1 - s) < 0.01 && r.y0 === r.y1), j = steps.findIndex((r) => Math.abs(r.s1 - s) < 0.01)
+    if (k < 0 || runs[k + 1]?.y0 !== runs[k].y0 || runs[k + 1].y1 !== runs[k].y0) continue
+    const { s0, y0 } = runs[k], { s1 } = runs[k + 1]
+    runs.splice(k, 2, { s0, s1, y0, y1: y0, bend: s })
+    steps.splice(j, 2, { s0, s1, y: y0, bend: s })
+  }
   return { key, half, len, segs, runs, steps }
 }
 export const stairs = PLAN ? PLAN.roads.filter((r) => r.stairs).map(stairOf) : []
 export const rampAt = (o, s) => {
   const r = o.runs.find((q) => s <= q.s1) || o.runs.at(-1)
   return r.y0 + (r.y1 - r.y0) * Math.max(0, Math.min(1, (s - r.s0) / (r.s1 - r.s0 || 1)))
+}
+// The point off metres to the side of a stair's bend, where the two sides meet.
+export function cornerOn(o, s, off) {
+  const b = o.segs.find((q) => Math.abs(q.s - s) < 0.01), a = o.segs[o.segs.indexOf(b) - 1], nx = -a.dz - b.dz, nz = a.dx + b.dx, k = (2 * off) / (nx * nx + nz * nz)
+  return { x: b.x + nx * k, z: b.z + nz * k }
 }
 // The point s metres along, and the way across.
 export function pointOn(o, s) {
