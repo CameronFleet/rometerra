@@ -29,3 +29,5 @@ Clearances on map 1.1, measured along the whole outline (lanes and houses get re
 - Basilica of Neptune (id neptune), the hall behind the Pantheon: about 38 x 18 m on a plot of 45 x 20.6 m at (-425, -378.3). A paved court until then. End of the list; the city doesn't wait for it.
 
 **Palace of Domitian: set aside (e6e336c), not used.** For the villas, copy from `models/palatine.js`: `portico`, `lean`, `gable`, `water`, `kerb`, `spout`, `hedge`, `tree`, `planter`, `couch`, `table`, `mural` and `eight`. Recolour for 49 BC (stucco or tufa walls, white or stone columns; no gilt coffers, wall-to-wall marble or brick outer walls). Anything below ground: `ground: 0.2` on the piece and a `pit` in the plan.
+
+**Joining the city is part of finished (Cameron, 22 Dec).** A model passes only when, in the city plan, a street or paving reaches every gate, houses or shops stand against its outer walls (no bare ring), and the paving meets at the same height. Cicero's house goes to the north-east of the Palatine's northern edge, its terrace looking down on the Forum with nothing in the way.
