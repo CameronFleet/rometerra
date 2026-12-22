@@ -173,7 +173,7 @@ export default {
     { kind: 'known', text: 'One night somebody added a line under the inscription, says Plutarch. In one translation: “Folly and Discord Concord’s temple built.”' },
     { kind: 'known', text: 'What you see is the later temple of Tiberius, dedicated on 16 January AD 10 in his own name and that of his dead brother Drusus.' },
     { kind: 'known', text: 'Roman temples are usually deep and narrow. This one is broad: a room 45 metres wide and 24 deep, behind a narrower porch. The Capitol left no space behind it.' },
-    { kind: 'known', text: 'The senate often met in the older temple. In December 63 BC Cicero brought Catiline’s men here under guard, and in this room, he said later, the votes that saved Rome were cast.' },
+    { kind: 'known', text: 'The senate often met in the older temple. In December 63 BC Cicero had Catiline’s men led there under guard, and there, he said later, the votes that saved Rome were cast.' },
     { kind: 'known', text: 'So many knights came to guard the senate that day, Cicero claimed, that there weren’t enough clerks or tablets to take down their names. Our clerk is still at it.' },
     { kind: 'known', text: 'Tiberius’ temple was also a museum. Pliny lists Greek statues and paintings here, and four elephants of obsidian, black volcanic glass, given by Augustus.' },
     { kind: 'known', text: 'Tiberius made the people of Paros sell him their statue of Vesta for this temple. You didn’t say no to Tiberius.' },

@@ -1,11 +1,12 @@
 # Temple of Concord: sources
 
-**Phase shown: the broad marble temple of Tiberius, dedicated 16 January AD 10**, because the lot has its shape. In 49 BC the temple of Lucius Opimius stood here (121 BC). How that one looked is open: [PA] thinks its ground plan was like Tiberius', [it] gives it about 15 x 25 m. The stories (the verse, Catiline's men, Cicero) belong to **Opimius' temple**, and the notes say so.
+**Phase shown: the broad marble temple of Tiberius, dedicated 16 January AD 10**, because the lot has its shape. In 49 BC the temple of Lucius Opimius stood here (121 BC). How that one looked is disputed. **[HU] rebuilds it as a long temple with eight columns in front and columns down both sides, none at the back; the crosswise room and the narrower six-column porch come only with Tiberius.** That differs from [PA], who thought ("seems") that its ground plan was like Tiberius'. [it] gives it about 15 x 25 m. [HU] is the newer study, but says itself that what stood above ground is worked out by comparison with other temples of the time. The stories (the verse, Catiline's men, Cicero) belong to **Opimius' temple**, and the notes say so.
 
 K known, L likely, G guessed. Lot 28.5 x 21 m, yaw 0.576; the real one about 45 m wide, so about 0.6. Axes: +z the square and the steps, -z the Tabularium.
 
 ## Pages opened
 - **[PA]** Platner and Ashby, *Concordia, aedes, templum* (1929), http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Concordia.html
+- **[HU]** Digitales Forum Romanum, Humboldt University Berlin, *Concordiatempel* (German), https://www.projekte.hu-berlin.de/de/digitales-forum-romanum/phasen/spaete-republik-i/concordiatempel
 - **[it]** https://it.wikipedia.org/wiki/Tempio_della_Concordia_(Roma) (through a reader that sums up)
 - **[Plu]** Plutarch, *Gaius Gracchus* 17, old English translation, http://classics.mit.edu/Plutarch/gracchus.html
 - **[Cat]** Cicero, *Against Catiline* 3.21 and 4.14 (Latin), http://www.thelatinlibrary.com/cicero/cat3.shtml, .../cat4.shtml · **[Phi]** *Philippics* 2.16 and 2.19 (Latin), .../phil2.shtml
@@ -18,6 +19,7 @@ K known, L likely, G guessed. Lot 28.5 x 21 m, yaw 0.576; the real one about 45 
 | What | Source | Grade, and what is built |
 |---|---|---|
 | Plan | "unique among Roman temples": room 45 wide, 24 deep; porch only 34 wide, 14 deep; the back against the Tabularium; a very wide flight of steps [PA] | K. Room 26.2 x 9.3 m, porch 17.6 wide. **Our room is flatter than the real one (2.8 to 1, not 1.9 to 1)**: the lot is 21 deep and the steps need five of it |
+| Steps | "a very wide flight" [PA]; **[HU] has the lower part climbed by stairs at the sides, not one flight in front** | disputed. We built one front flight between two blocks: G |
 | Columns | six across, Corinthian [Coin], [it] | K for six. 7.4 m high, 0.9 thick, one more behind each corner: G |
 | Marble outside | "entirely covered with marble" [PA] | K. Which marbles: G. Rose-white shafts, green and pale green fields |
 | Two roofs at right angles, the room's the higher | follows from the plan and the coin's wings | L |
