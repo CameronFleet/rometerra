@@ -13,3 +13,10 @@ Next, in order:
 Each: source sheet, two rounds or more, fresh reviewer; landmarks also a history check. Landmarks are walk-in at their own scale where one floor height per (x, z) allows.
 
 forica: grand (bench on three sides, mosaic floor, channel, basin, about 14 x 12), small plain one (10 x 9 or less), a cheaper street one if there is evidence for 49 BC. Seats empty in the pieces; in the plan next to `doors`: every seat as [x, z, facing, seat height], one `free` (clear floor in front, seen from the door side, nothing overhead), one `talker`. The game seats its own people; for the explorer make the sitters a separate piece (togas arranged for modesty, sponge sticks in a bucket, a man with a scroll; no nudity). Check how common they were then and what the sponge stick was for.
+
+Clearances on map 1.1, measured along the whole outline (lanes and houses get redrawn in version 2; landmarks and main streets stay):
+- Colosseum: Via Sacra 9 m, Via Labicana 10 m east, house 10 m north. Pantheon, centre (-425, -422): Baths of Agrippa 2.6 m, lanes 3.4 and 4.7 m at the sides, houses from 9 m
+- Jupiter: Tabularium 14.1 m, house behind 9.2 m, house south-west 16.7 m; south-west stairs end at the terrace edge from version 2
+- Caesar: Via Flaminia 1.6 m, Curia 3.6 m. Augustus: lane 5 m, house 5.6 m. Nerva: Basilica Aemilia 1.9 m, Argiletum foot street enters at its north-east end. Peace: Basilica Aemilia 1.5 m, Argiletum 1.7 m, houses from 2.7 m. Trajan: lane 1.6 m, house 6 m
+- Theatre of Pompey: streets 1.1 and 1.5 m, house 2.7 m. Portico: houses 4.5 m, street 7.8 m
+- Forums and Pompey's theatre: nothing more than 1 m past the footprint
