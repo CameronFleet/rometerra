@@ -18,7 +18,7 @@ export const gaps = {
 }
 // What stands about: [x, z, width, depth, height above the floor]
 export const things = {
-  mirror: [0, 3.05, 1.7, 0.6, 2.7], toga: [-2.05, 3.4, 0.8, 0.8, 2.0], stoolA: [-3.1, 4.6, 0.7, 0.7, 0.6], stoolB: [-4.0, 4.9, 0.7, 0.7, 0.6], stoolC: [2.75, 4.3, 0.7, 0.7, 0.6], books: [-5.35, 8.7, 0.6, 3.5, 2.7], booksB: [4.35, 2.85, 2.4, 0.6, 2.7], desk: [5.0, 5.55, 1.0, 2.0, 1.0], benchL: [-5.2, 11.7, 0.5, 1.5, 0.5], chest: [-5.1, 13.6, 0.8, 1.3, 0.8], masks: [-4.7, 3.0, 1.4, 0.6, 2.2], lampH: [2.0, 3.2, 0.5, 0.5, 2.2], jarsH: [5.1, 13.8, 0.8, 1.6, 1.1],
+  mirror: [0, 3.05, 1.7, 0.6, 2.7], toga: [-2.05, 3.4, 0.8, 0.8, 2.0], stoolA: [-3.1, 4.6, 0.7, 0.7, 0.6], stoolB: [-4.0, 4.9, 0.7, 0.7, 0.6], stoolC: [4.05, 6.25, 0.7, 0.7, 0.6], books: [-5.35, 8.7, 0.6, 3.5, 2.7], booksB: [4.35, 2.85, 2.4, 0.6, 2.7], desk: [5.0, 5.55, 1.0, 2.0, 1.0], benchL: [-5.2, 11.7, 0.5, 1.5, 0.5], chest: [-5.1, 13.6, 0.8, 1.3, 0.8], masks: [-4.7, 3.0, 1.4, 0.6, 2.2], lampH: [2.0, 3.2, 0.5, 0.5, 2.2], jarsH: [5.1, 13.8, 0.8, 1.6, 1.1],
   tree: [G.tree[0], G.tree[1], 2.0, 2.0, 5], jars: [9.95, 14.3, 1.6, 1.6, 1.0], seat: [16.3, 12.2, 0.6, 2.8, 0.5], bucket: [10.5, 4.2, 0.6, 0.6, 0.5], stand: [13.6, 3.1, 0.8, 0.5, 1.3], laurelA: [16.5, 17.9, 0.8, 0.8, 1.6], laurelB: [16.5, 14.9, 0.8, 0.8, 1.6],
 }
 const solid = Object.values(things), free = (x, z) => !solid.some(([a, c, w, d]) => abs(x - a) < w / 2 + 0.24 && abs(z - c) < d / 2 + 0.24)
@@ -52,7 +52,7 @@ export default {
   outside: [...shell, { piece: 'shut' }], people: street, boxes, doors: { house: [[0, 23]] }, floor: (x, z) => height(x, z) ?? 0,
   inside: {
     r: 30, ground: false, floor: height, put: [...shell, { piece: 'hall' }, { piece: 'court' }, { piece: 'yard', gallery: true }],
-    people: [street[0], [3.85, 5.5, 1.5, F], [14.6, 9.2, 2.9, F]],
+    people: [street[0], [3.8, 5.2, 1.5, F], [14.6, 9.2, 2.9, F]],
     views: [
       { name: 'The orator\'s hall', at: [-1.0, 14.2], look: [0.55, 1.7, 3], fov: 82 },
       { name: 'Before the mirror', at: [1.3, 6.2], look: [-0.4, 1.65, 2.6], fov: 84 },
@@ -62,7 +62,7 @@ export default {
     entrances: [{ name: 'The street door', at: [0, 24.6] }],
     quests: [
       { name: 'The worn place', at: [0, 5.4], why: 'One place in the floor is worn hollow: where he stood to dress and rehearse. Stand in it. Three of his gestures win three kinds of case, and the old doorkeeper saw them all.' },
-      { name: 'Feeding time', at: [13.4, 8.8], why: 'He fed his mullets with his own hand and nursed them when they were ill. He died last summer. They still come up when a shadow falls on the water. Somebody must take over.' },
+      { name: 'Feeding time', at: [13.4, 8.8], why: 'He fed his mullets with his own hand and nursed them when they were ill. He died last summer. They still come up when a shadow falls on the water. His son cannot tell one from another. Somebody must take over.' },
       { name: 'Wine for the tree', at: [10.2, 11.4], why: 'He watered a plane tree at his country house with wine. The doorkeeper keeps the custom here, a jar a month. This is the last jar. Pour it, drink it or sell it?' },
     ],
     light: { day: { hemiI: 1.4, lamp: 0.2 }, dusk: { hemiI: 1.0, lamp: 1.15 }, night: { hemiI: 0.85, lamp: 1.2 } },
