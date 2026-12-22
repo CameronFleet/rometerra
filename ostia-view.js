@@ -2,7 +2,15 @@
 // leaving: view.js removes everything added to the scene here and frees whatever the city does not share.
 // The spike's stand-in art (docs/BUILD-PLAN-M3.md W0): honest footprints and heights, plain walls and tiled roofs.
 // W2 replaces the drawing, not the contract:
-//   build({ scene }) -> { cut, actors, picks, update(p, t, dt, clearView), sun: { x, z } }
+//   build({ scene, renderer }) -> { cut, actors, picks, update(p, t, dt, clearView), sun: { x, z } }
+// scene: Ostia's own root group (not the whole scene). Add everything to it. Anything added later goes through
+//   view.add(object, { x, z }), and is thrown away with the rest.
+// cut: buildings and props that can fade, { g, mesh, x, z, w, d, h, k, shade, shell? }, as in art.js.
+// actors: people to talk to, { id: { g, shade, ... } } as art.js person() makes them, g placed where they stand and
+//   shade from spot(). An id with a place in this region in world.js `sites` stands there; any other stays where
+//   build() put it.
+// picks: tap boxes. sun: the middle of the area that gets shadows (186 m each way in x, 240 m in z).
+// It is loaded once per visit to the game (regions.js artOf), so build() must not keep anything between trips.
 import * as T from 'three'
 import { kit, spot } from './art.js'
 import { animate } from './animation.js'

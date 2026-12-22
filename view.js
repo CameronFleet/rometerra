@@ -17,6 +17,7 @@ import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
 import { paving as pave } from './paving.js'
 import { packScene } from './pack.js'
+import { artOf, regionOf } from './regions.js' // M3
 import { trafficView } from './traffic-view.js'
 import { castSpot, castAt, speakerKey, standInsAt } from './quest-cast.js' // who stands where in a quest scene
 import { standIn } from './cutscene-set.js'
@@ -88,6 +89,16 @@ export function createView(canvas, state) {
   heaven.frustumCulled = false
   heaven.renderOrder = 5
   scene.add(heaven)
+  // M3: everything of Rome's hangs from one group (see `enter` below).
+  const worldRoot = (name) => {
+    const g = new T.Group()
+    g.name = name
+    g.userData.world = true
+    g.matrixAutoUpdate = false
+    return g
+  }
+  const rome = worldRoot('rome')
+  scene.add(rome)
   const camera = new T.PerspectiveCamera(34, 1, 0.085, 382)
   const sun = new T.DirectionalLight(0xffedce, 2.47)
   sun.position.set(-172, 285, 130)
@@ -101,10 +112,10 @@ export function createView(canvas, state) {
   const hemi = new T.HemisphereLight(0xe1ebff, 0xffccd6, 1.58)
   scene.add(sun, hemi)
   const lights = lighting({ scene, sun, hemi }) // M1 (F4): dusk and night looks for quest steps (lighting.js)
-  let { cut, actors, picks, life, watch } = city(scene) // M3: cut, actors and picks are swapped in a region
+  let { cut, actors, picks, life, watch } = city(rome) // M3: cut, actors and picks are swapped in a region
   // Round 14: paved, named Roman streets and the traffic on them.
-  const roadway = pave(scene, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
-  const flow = trafficView(scene, { phone })
+  const roadway = pave(rome, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
+  const flow = trafficView(rome, { phone })
   globalThis.__traffic = flow
   const otto = ottoView(scene, camera) // M1 hook: Otto the Bernedoodle
   // One instance per closed shop. The terrain shader lifts it with the facade.
@@ -112,7 +123,7 @@ export function createView(canvas, state) {
   shutters.count = 0
   shutters.visible = false
   shutters.frustumCulled = false
-  scene.add(shutters)
+  rome.add(shutters)
   const shutterMatrix = new T.Matrix4()
   let moodId = 'normal'
   function mood(m) {
@@ -134,15 +145,15 @@ export function createView(canvas, state) {
   }
   // Show or hide a person drawn at a site (mood extras), with their tap box.
   function showActor(id, on) {
-    const a = actors[id]
+    const a = cityWorld.actors[id] // M3: Rome's people, also while he is away
     if (!a || a.hidden === !on) return
     a.hidden = !on
     a.g.visible = on
     if (a.shade) a.shade.visible = on
-    for (const m of picks) if (m.name === id) m.visible = on
+    for (const m of cityWorld.picks) if (m.name === id) m.visible = on
   }
-  const street = tableaux(scene)
-  const fleet = boats(scene)
+  const street = tableaux(rome)
+  const fleet = boats(rome)
   let hero
   function dress() {
     const yaw = hero?.g.rotation.y ?? 0.83
@@ -160,9 +171,9 @@ export function createView(canvas, state) {
   const rooms = new T.Group()
   rooms.position.set(85, 0.07, 35)
   rooms.scale.set(2.9, 1.55, 1)
-  scene.add(rooms)
+  rome.add(rooms)
   const steam = balneum(rooms),
-    vault = vaults(scene)
+    vault = vaults(rome)
   const bathRooms = { mesh: rooms.children[0], x: 85, z: 25, w: 26, d: 30, bay: true }
   const rig = architectureCamera([...cut, ...vault.bays, bathRooms])
   // Round 13: buildings as boxes for the street camera. The eye never sits
@@ -270,8 +281,8 @@ export function createView(canvas, state) {
     interior = 0
   const collector = person('porter')
   collector.g.position.set(86.8, 0.14, 12)
-  scene.add(collector.g)
-  collector.shade = spot(scene, 86.8, 12, 2, 0.9)
+  rome.add(collector.g)
+  collector.shade = spot(rome, 86.8, 12, 2, 0.9)
   collector.shade.position.y = 0.18
   function mist(t, dt) {
     animate(collector, t, dt, false)
@@ -284,35 +295,40 @@ export function createView(canvas, state) {
   }
   const rivals = ['clodian', 'milonian'].map((id) => {
     const a = fighter(id)
-    scene.add(a.g)
-    a.shade = spot(scene, 0, 0, 1.9, 1.4)
+    rome.add(a.g)
+    a.shade = spot(rome, 0, 0, 1.9, 1.4)
     return a
   })
   const shadow = spot(scene, 0, 0, 2.4, 1.7)
   shadow.material = shadow.material.clone()
   Object.assign(shadow.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -10 })
-  function ring(r, c, thick) {
+  function ring(r, c, thick, root = scene) {
     const m = new T.Mesh(
       new T.RingGeometry(r - thick, r, 64),
       // Ahead of the paving, which is itself pulled forward (paving.js `ahead`): on a slope a road could still hide half of it.
       new T.MeshBasicMaterial({ color: c, side: T.DoubleSide, transparent: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -16 }),
     )
     m.rotation.x = -Math.PI / 2
-    scene.add(m)
+    root.add(m)
     return m
   }
+  const marks = new T.Group()
+  marks.userData.travels = true
+  scene.add(marks)
   const finds = new Map()
   let previous = []
+  const inWorld = (q) => regionOf(q) === (region?.def || null)
   function ground() {
-    if (previous.length === state.ground.length && previous.every((q, i) => q === state.ground[i])) return
-    previous = state.ground.slice()
+    const list = state.ground.filter(inWorld) // M3: what lies in the other world is drawn there
+    if (previous.length === list.length && previous.every((q, i) => q === list[i])) return
+    previous = list
     for (const [q, g] of finds) {
-      if (state.ground.includes(q)) continue
+      if (list.includes(q)) continue
       g.removeFromParent()
       g.traverse((m) => m.geometry?.dispose())
       finds.delete(q)
     }
-    for (const q of state.ground) {
+    for (const q of list) {
       if (finds.has(q)) continue
       const g = foundObject(q.k)
       // Start to either side of the courier. Keep each mesh anchored when
@@ -346,7 +362,7 @@ export function createView(canvas, state) {
       if (best === -Infinity) g.position.set(q.x, 0.14, q.z)
       g.rotation.y = bearing
       g.traverse((m) => (m.frustumCulled = false))
-      scene.add(g)
+      add(g)
       finds.set(q, g)
     }
   }
@@ -355,12 +371,12 @@ export function createView(canvas, state) {
     const a = fighter(e.model || (e.side ? 'milonian' : 'clodian'), e.level >= 8 ? 'prize' : '')
     a.g.scale.setScalar(0.91 + e.level * 0.017)
     a.g.position.set(e.x, 0.07, e.z)
-    a.shade = spot(scene, e.x, e.z, 2, 1.5)
-    a.purse = purse(scene)
+    a.shade = spot(rome, e.x, e.z, 2, 1.5)
+    a.purse = purse(rome)
     a.purse.position.set(e.x, 0.4, e.z)
-    a.ring = ring(0.86, 0xffd361, 0.073)
+    a.ring = ring(0.86, 0xffd361, 0.073, rome)
     a.ring.position.set(e.x, 0.095, e.z)
-    scene.add(a.g)
+    rome.add(a.g)
     return a
   })
   const halo = ring(0.863, 0xffe278, 0.052),
@@ -379,11 +395,11 @@ export function createView(canvas, state) {
     dust,
     new T.PointsMaterial({ size: 0.052, color: 0xffec93, transparent: true, opacity: 0.78 }),
   )
-  scene.add(motes)
+  rome.add(motes)
   const drops = []
   for (let i = 0; i < 48; i++) {
     const m = new T.Mesh(new T.OctahedronGeometry(0.048), new T.MeshBasicMaterial({ color: 0xe7fffb }))
-    scene.add(m)
+    rome.add(m)
     drops.push(m)
   }
   const ray = new T.Raycaster(),
@@ -432,7 +448,7 @@ export function createView(canvas, state) {
     const hit = picks
       .flatMap((o) => {
         if (!o.visible || !o.parent.visible || o.material.opacity < 0.15) return []
-        const { x, z } = o.parent === scene ? o.position : o.parent.position
+        const { x, z } = o.parent.userData.world ? o.position : o.parent.position
         if (Math.abs(x - hero.g.position.x) > 330 || Math.abs(z - hero.g.position.z) > 330) return []
         const h = elevation(x, z)
         ray.ray.origin.y -= h
@@ -481,10 +497,12 @@ export function createView(canvas, state) {
   // The person who offered a street mission may be standing between the crews.
   // Step aside along clear paving, then return to the same conversation spot.
   let currentBout = null
+  // Where someone belongs: their place in world.js, or (M3) someone of a region with none there, where they were put.
+  const home = (id, a) => (sites[id] && inWorld(sites[id]) ? sites[id] : (a.home ??= { x: a.g.position.x, z: a.g.position.z }))
   function clearStreet(fight, p) {
     currentBout = fight
     for (const [id, a] of Object.entries(actors)) {
-      const s = sites[id]
+      const s = home(id, a)
       a.stand = s
       if (!fight) continue
       const clearance = (q) => Math.min(...[p, ...fight.foes].map((e) => Math.hypot(q.x - e.x, q.z - e.z)))
@@ -532,8 +550,8 @@ export function createView(canvas, state) {
   function stand(look, x, z, at) {
     let a = standing.get(look)
     if (!a) standing.set(look, (a = { mesh: standIn(look), look }))
-    if (!a.mesh.parent) scene.add(a.mesh)
     Object.assign(a, { x, z, at })
+    add(a.mesh, a)
     a.mesh.position.set(x, 0, z)
     const o = sites[at] || places[at]
     a.mesh.rotation.y = o && Math.hypot(o.x - x, o.z - z) < 8 ? Math.atan2(o.x - x, o.z - z) : 0
@@ -1242,7 +1260,7 @@ export function createView(canvas, state) {
     if (fight !== currentBout) clearStreet(fight, p)
     for (const [id, a] of Object.entries(actors)) {
       if (a.hidden) continue // M1 hook: mood extras off duty
-      const s = a.stand || sites[id]
+      const s = a.stand || home(id, a)
       const pos = a.g.position
       const walking = Math.hypot(pos.x - s.x, pos.z - s.z) > 0.12
       const step = initial ? 1 : 1 - Math.exp(-dt * 5)
@@ -1278,34 +1296,50 @@ export function createView(canvas, state) {
     }
     initial = false
     tilt = ownTilt
+    bake()
     renderer.render(scene, camera)
   }
   // ---- M3: regions outside the walls (regions.js, docs/BUILD-PLAN-M3.md) ----
-  // One renderer, one scene, one set of contents at a time. Leaving Rome moves the city's objects to the attic (out
-  // of the scene) and frees everything they hold on the GPU; their arrays stay, so coming back only uploads what is
-  // in view again. A region is built on arrival and thrown away. Lucius, the lights, the markers and anything with
-  // userData.travels go with him.
-  const attic = new T.Group()
+  // One renderer, one scene, and one root group for each world: `rome`, and the region he is in. Leaving Rome takes
+  // its root out of the scene and frees everything it holds on the GPU; the arrays stay, so coming back only uploads
+  // what is in view again. A region's root is made on arrival, and thrown away with everything in it, whenever it was
+  // added. Lucius, the lights, the markers and anything with userData.travels sit in the scene itself and go with him.
   const cityWorld = { cut, actors, picks, blockers, blockerRefs, sun: sun.position.clone() }
-  for (const o of [sun, hemi, shadow, halo, border, goal, hover, ...dots]) o.userData.travels = true
-  let region = null // { def, roots, update }
-  // Code that removes something of the city while he is away must find it in the attic too.
+  for (const o of [heaven, sun, hemi, shadow, halo, border, goal, hover, ...dots]) o.userData.travels = true
+  let region = null // { def, root, update }
+  const roots = () => (region ? [rome, region.root] : [rome])
+  // The root of the world at a position (the present one without), or null: that region is not built now.
+  function rootAt(at) {
+    const def = at ? regionOf(at) : region?.def || null
+    return def ? (region?.def === def ? region.root : null) : rome
+  }
+  // Puts something into the world its position belongs to, or the present one.
+  function add(o, at) {
+    const root = rootAt(at)
+    if (root) root.add(o)
+    else o.removeFromParent()
+    return o
+  }
+  // scene.remove() still finds what lives in a world's root.
   const detach = scene.remove
   scene.remove = function (...list) {
-    for (const o of list) if (o?.parent === attic) attic.remove(o)
+    for (const o of list) if (roots().includes(o?.parent)) o.removeFromParent()
     return detach.apply(scene, list)
   }
+  // Something added straight to the scene belongs to the world it was added in.
+  function gather() {
+    for (const o of scene.children.slice()) if (o !== hero.g && !o.userData.travels && !roots().includes(o)) rootAt().add(o)
+  }
   const mapsOf = (m) => Object.values(m).filter((v) => v?.isTexture)
-  // Frees GPU memory held by these trees. `keep` holds materials and textures still wanted elsewhere; null keeps
+  // Frees GPU memory held by a tree. `keep` holds materials and textures still wanted elsewhere; null keeps
   // every material (the city's shaders are small, and slow to rebuild on a phone) but still frees its textures.
-  function freeTrees(roots, keep) {
+  function freeTree(root, keep) {
     const materials = new Set()
-    for (const root of roots)
-      root.traverse((o) => {
-        o.geometry?.dispose()
-        if (o.isInstancedMesh) o.dispose()
-        for (const m of [o.material].flat()) if (m) materials.add(m)
-      })
+    root.traverse((o) => {
+      o.geometry?.dispose()
+      if (o.isInstancedMesh) o.dispose()
+      for (const m of [o.material].flat()) if (m) materials.add(m)
+    })
     for (const m of materials) {
       if (keep?.has(m)) continue
       for (const tx of mapsOf(m)) if (!keep?.has(tx)) tx.dispose()
@@ -1320,6 +1354,26 @@ export function createView(canvas, state) {
     sun.shadow.map = null
     renderer.shadowMap.needsUpdate = true
   }
+  // The shadows are drawn once for a world, with every building in them, not only those near where he stands. This
+  // lens sees nothing but sky, so the extra buildings are uploaded only where the sun's own box needs them.
+  const skyward = new T.PerspectiveCamera(1, 1, 0.1, 0.2)
+  skyward.position.y = 4000
+  skyward.lookAt(0, 5000, 0)
+  function bake() {
+    if (!renderer.shadowMap.needsUpdate) return
+    const hidden = cut.filter((o) => !o.g.visible)
+    for (const o of hidden) o.g.visible = true
+    renderer.render(scene, skyward)
+    for (const o of hidden) o.g.visible = false
+  }
+  // The stand-ins are few and kept: each goes where its position says, or waits outside the scene.
+  function rehome() {
+    for (const a of standing.values()) {
+      a.mesh.removeFromParent()
+      a.mesh.geometry.dispose()
+      if (a.mesh.visible) add(a.mesh, a)
+    }
+  }
   function swap(w) {
     ;({ cut, actors, picks, blockers, blockerRefs } = w)
     ghosts.clear()
@@ -1327,43 +1381,43 @@ export function createView(canvas, state) {
     talkShot = vista = finishFrame = null
     room = null
     initial = true
+    rehome()
   }
   function leaveRegion() {
     if (!region) return
+    gather()
+    const { root } = region
+    scene.remove(root)
+    region = null
+    scene.add(rome)
+    swap(cityWorld) // takes the stand-ins out of the old root
     const keep = new Set()
-    attic.traverse((o) => {
+    scene.traverse((o) => {
       for (const m of [o.material].flat()) if (m) keep.add(m), mapsOf(m).forEach((tx) => keep.add(tx))
     })
-    for (const o of region.roots) scene.remove(o)
-    freeTrees(region.roots, keep)
-    region = null
-    for (const o of attic.children.slice()) scene.add(o)
-    swap(cityWorld)
+    for (const a of standing.values()) keep.add(a.mesh.material)
+    freeTree(root, keep)
     sunOver(0, 0)
   }
   // Go to a region (its def from regions.js), or home with null. The art is fetched before anything changes, so a
-  // failed download leaves him where he was. Resolves once the new place is in the scene; nothing is drawn here.
+  // failed or endless download leaves him where he was. Resolves once the new place is in the scene; nothing is drawn here.
   async function enter(def, heading) {
     if ((region?.def || null) === def) return
-    const art = def && (await def.art())
+    const art = def && (await artOf(def))
     leaveRegion()
     if (!def) return
-    const away = scene.children.filter((o) => o !== hero.g && !o.userData.travels)
-    for (const o of away) attic.add(o)
-    freeTrees(away, null)
-    const had = new Set(scene.children)
-    const next = { def, roots: [], update() {} }
+    gather()
+    scene.remove(rome)
+    freeTree(rome, null)
+    region = { def, root: worldRoot(def.id), update() {} }
+    scene.add(region.root)
     try {
-      const built = art.build({ scene, renderer })
-      next.roots = scene.children.filter((o) => !had.has(o))
+      const built = art.build({ scene: region.root, renderer })
       const boxes = blockersOf(built.cut)
       swap({ cut: built.cut, actors: built.actors, picks: built.picks, blockers: boxes, blockerRefs: new Set(boxes.boxes.map((b) => b.ref)) })
-      next.update = built.update
-      region = next
+      region.update = built.update
       sunOver(built.sun.x, built.sun.z)
     } catch (e) {
-      next.roots = scene.children.filter((o) => !had.has(o))
-      region = next
       leaveRegion() // clears away the half-built place and brings Rome back
       throw e
     }
@@ -1390,6 +1444,7 @@ export function createView(canvas, state) {
      o.g.visible=o.shade.visible=Math.hypot(o.x-aim[0],o.z-aim[2])<260
      o.far=true
     }
+    bake()
     renderer.render(scene,lens)
   }
   // M2-W10: cutscene cameras. Is the line eye→aim through a building (boom.js boxes)? And a tiny
@@ -1411,6 +1466,7 @@ export function createView(canvas, state) {
     scene.fog.far = 320
     for (const o of cut) o.g.visible = o.shade.visible = Math.hypot(o.x - pose.aim[0], o.z - pose.aim[2]) < 260
     const out = new Uint8Array(PROBE * PROBE * 4)
+    bake()
     renderer.setRenderTarget(probeTarget)
     renderer.render(scene, lens)
     renderer.readRenderTargetPixels(probeTarget, 0, 0, PROBE, PROBE, out)
@@ -1422,6 +1478,9 @@ export function createView(canvas, state) {
   globalThis.__cam = (y, pi, z) => ((yaw = y), (pitch = pi), (zoom = z), (vista = null))
   return {
     enter, // M3
+    add, // M3: (object, position?) into the world there, or the present one; never view.scene.add
+    rootAt, // M3: (position?) -> that world's root group, or null while it is not built
+    marks, // M3: a group that goes with him, for the marks of a fight
     get region() {
       return region?.def || null
     },

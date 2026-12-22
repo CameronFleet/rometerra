@@ -452,6 +452,7 @@ const esquiline = () => {
   ]
 }
 
+const ROME = { x: 0, z: 0 } // M3: these all stand in Rome
 export function hearthStage(s, view, { p, m1 }) {
   const material = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide })
   const meshes = [castle(), treasury(), esquiline(), college('auguraculum'), college('coops'), caged, looseHens()].map((parts) => {
@@ -462,7 +463,7 @@ export function hearthStage(s, view, { p, m1 }) {
     b.radius += 4
     m.name = 'hearth'
     m.matrixAutoUpdate = false
-    view.scene.add(m)
+    view.add(m, ROME)
     return m
   })
   // Walk-up: standing still at the place of the followed Hearth quest's step opens it (Go

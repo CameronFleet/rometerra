@@ -709,7 +709,7 @@ export function aerariumStage({ s, p, view, m1, save, hud, notify, sound, audio,
     fight = null, // the fight in the third bay while it runs
     cam = { eye: new T.Vector3(), at: new T.Vector3(), fov: 58, set: false }
   const stats = { frames: [], js: [] }
-  const picketMesh = pickets(view.scene)
+  const picketMesh = pickets(view.rootAt({ x: 0, z: 0 }))
   // The arrival film (Cameron, 20:59): once, as the arrival mood starts; it walks Caesar to where he then stands.
   const film = arrivalFilm({ s, view, save, audio, sound, onEnd: () => (picketMesh.userData.escort.visible = true) })
   window.__arrivalFilm = film

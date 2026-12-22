@@ -166,7 +166,7 @@ const look = (page, at, fallback) =>
         const a = snap()
         them.visible = false
         const b = snap()
-        const rest = view.scene.children.filter((o) => o !== them && !o.isLight && o.visible)
+        const rest = [...view.scene.children, ...them.parent.children].filter((o) => o !== them.parent && o !== them && !o.isLight && o.visible)
         for (const o of rest) o.visible = false
         const d = snap()
         them.visible = true

@@ -242,7 +242,7 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
   on('fs', (m) => {
     for (const [id, hp, max, x, z, target, flags, level] of m.l) {
       if (!(flags & 4) || info?.id !== id) continue
-      art ??= stage(view.scene)
+      art ??= stage(view.rootAt(arena))
       foe ??= { x, z, id, boss: true, level }
       Object.assign(foe, { hp, max, target })
     }
@@ -361,7 +361,7 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
     }
     card.hidden = d > 36
     document.body.classList.toggle('inPit', d < 16)
-    if (!art && d < 100) art = stage(view.scene)
+    if (!art && d < 100) art = stage(view.rootAt(arena))
     if (art) {
       art.root.visible = d < 100
       art.giant.g.visible = art.sparks.visible = !!foe

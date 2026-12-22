@@ -146,7 +146,7 @@ export function skillsStage(s, view, deps) {
   // The shrines and altars themselves are drawn with the city (compita.js, art.js).
   for (const m of [postMesh]) {
     m.frustumCulled = false // the terrain shader lifts them; they are tiny
-    view.scene.add(m)
+    view.add(m, { x: 0, z: 0 }) // M3: Rome's
   }
   // The course's next gate: a ground ring and two poles, moved from gate to gate.
   const gate = new T.Group()
@@ -161,7 +161,7 @@ export function skillsStage(s, view, deps) {
   }
   gate.visible = false
   gate.traverse((o) => (o.frustumCulled = false))
-  view.scene.add(gate)
+  view.add(gate, { x: 0, z: 0 })
 
   // ---- Map pins.
   const pins = new Map()

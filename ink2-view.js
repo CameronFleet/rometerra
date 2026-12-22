@@ -158,7 +158,7 @@ export function ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, di
     mesh.frustumCulled = false
     mesh.name = 'ink2'
     mesh.matrixAutoUpdate = false
-    view?.scene?.add(mesh)
+    view?.add?.(mesh, { x: 0, z: 0 }) // M3: Rome's
   } catch {}
   // ---- map pins (Quests filter)
   const pin = (id, name, sub, where, act) => ({ id: 'm2:' + id, type: 'quest', name, sub, x: where.x, z: where.z, ...(act ? { act } : {}) })

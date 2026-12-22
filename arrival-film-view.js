@@ -128,7 +128,7 @@ body.flying > #arrivalFilm:not([hidden]){display:block!important}
     add('caesar', figure('caesar'), 1)
     add('lictor', lictor(), 12)
     add('guard', legionary(), 3)
-    view.scene.add(group)
+    view.add(group, { x: 0, z: 0 }) // M3: Rome's
     return { group, kinds }
   }
   const blend = { morphTargetInfluences: [0] }

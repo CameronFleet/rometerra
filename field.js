@@ -27,7 +27,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   // blow until one of them falls or Lucius walks off; `battle` is null while he steps out, as against Cacus.
   let street = null // { e, q, b (its battle), idle, x, z }
   let held = null // a quest fight's battle while Lucius steps out of a telegraph (arena-view.js)
-  const marks = view.scene ? fightMarks(view.scene) : null
+  const marks = view.scene ? fightMarks(view.marks || view.scene) : null
   // Online the server owns every rival (below), except the First Day's lesson: that one man is always Lucius's own.
   const lesson = (e) => s.intro === 3 && e.level <= 2 && !hostile(e)
   const local = (e) => !online() || lesson(e)

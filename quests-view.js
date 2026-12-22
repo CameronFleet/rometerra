@@ -287,7 +287,7 @@ export function questsStage(s, view, deps) {
         // Not through a wall, nor through Lucius: he stands wherever he stopped, often right before the scene.
         blocked: (eye, aim) => !!view?.lineBlocked?.(eye, aim) || (!step.shots?.some((sh) => sh.pov) && inTheWay(p, eye, aim)),
         probe: view?.probe,
-        stage: step.stage && view?.scene ? () => stageSet(view.scene, step.stage) : null,
+        stage: step.stage && view?.scene ? () => stageSet(view.rootAt(step.stage.at), step.stage) : null,
       })
       return true
     }
