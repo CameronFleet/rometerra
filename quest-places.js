@@ -15,7 +15,7 @@ const at = (id, dx = 0, dz = 0) => {
 // Areas with their own name: centre, radius (m), label.
 export const localities = [
   // The walk-in domus by the Porta Fontinalis (world.js): its door and atrium.
-  { id: 'aquila-house', name: 'Domus of Q. Fabius Aquila · Quirinal', ...at('hilarus', -2, -4), r: 8 },
+  { id: 'aquila-house', name: 'Domus of Q. Fabius Aquila · Porta Fontinalis', ...at('hilarus', -2, -4), r: 8 },
   { id: 'aquila-saturn', name: 'Temple of Saturn · Aerarium', ...at('aquila-saturn'), r: 8 },
   { id: 'murrius', name: 'Insula of Murrius · Subura', ...at('murrius'), r: 7 },
   { id: 'septimus', name: 'Porta Fontinalis', ...at('septimus'), r: 9 },
@@ -44,7 +44,7 @@ export function placeLabel(pos) {
 
 const pin = (key, name, sub, where, extra = {}) => ({ id: 'm1:' + key, type: 'quest', name, sub, ...where, ...extra })
 export const questPins = [
-  pin('aquila-house', 'Domus of Q. Fabius Aquila', 'Quest · Hilarus, Rex and Aquila · Quirinal', at('hilarus'), { sites: ['hilarus', 'rex', 'aquila'], act: 'go hilarus' }),
+  pin('aquila-house', 'Domus of Q. Fabius Aquila', 'Quest · Hilarus, Rex and Aquila', at('hilarus'), { sites: ['hilarus', 'rex', 'aquila'], act: 'go hilarus' }),
   pin('aquila-saturn', 'Aquila at the treasury', 'Quest · Temple of Saturn', at('aquila-saturn'), { sites: ['aquila-saturn'], act: 'go aquila-saturn' }),
   pin('treasury-steps', places['treasury-steps'].name, 'Quest · Aquila before dawn', at('treasury-steps')),
   pin('murrius', 'Insula of Murrius', 'Quest · Lucius’s landlord · Subura', at('murrius'), { sites: ['murrius'], act: 'go murrius' }),

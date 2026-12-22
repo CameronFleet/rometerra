@@ -5,6 +5,46 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
     <title>Rometerra • Rome of Legend</title>
     <link rel="icon" href="seal.png"><link rel="apple-touch-icon" href="seal.png"><link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#201a18">
+    <script>
+      // The page and its scripts are one build (whole.js). If they aren't, or a script won't load: fetch them afresh and
+      // reload once, then say so. This never touches the save.
+      window.rome = {
+        build: 'dev',
+        started() {
+          rome.on = true
+          document.querySelector('#sorry')?.remove()
+          try { sessionStorage.removeItem('rometerra.reload') } catch {}
+        },
+        async again() {
+          if (rome.on || rome.asked) return
+          rome.asked = true
+          let first = false
+          try {
+            first = !sessionStorage.getItem('rometerra.reload')
+            sessionStorage.setItem('rometerra.reload', rome.build)
+            first &&= !!sessionStorage.getItem('rometerra.reload')
+          } catch { first = false }
+          if (!first) return rome.sorry()
+          const mine = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(location.origin + '/') && u.includes('/b/'))
+          await Promise.race([Promise.allSettled(mine.map((u) => fetch(u, { cache: 'reload' }))), new Promise((r) => setTimeout(r, 8000))])
+          if (!rome.on) location.reload() // (it may have started meanwhile)
+        },
+        sorry() {
+          if (rome.on || document.querySelector('#sorry')) return
+          if (!document.body) return addEventListener('DOMContentLoaded', rome.sorry)
+          const box = document.createElement('div')
+          box.id = 'sorry'
+          box.role = 'alert'
+          box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:#201a18;color:#f3e6c8;font:18px/1.5 Georgia,serif;text-align:center'
+          box.innerHTML = '<div>Rometerra didn’t load properly.<br>Your journey is safe. Try again in a minute.</div><button style="font:inherit;padding:12px 24px;border:1px solid #c9a35a;background:#7a2a1e;color:inherit">Try again</button>'
+          box.querySelector('button').onclick = () => location.reload()
+          document.body.append(box)
+        },
+      }
+      // A script of ours that doesn't fit the others. (Not an add-on's, nor one an app's own browser puts in the page.)
+      // Safari names no file when a script lacks something another one imports.
+      addEventListener('error', (e) => e.error instanceof SyntaxError && (e.filename ? e.filename.startsWith(new URL('b/', location.href).href) : /import/i.test(e.message)) && rome.again())
+    </script>
     <script type="importmap">
       { "imports": { "three": "./node_modules/three/build/three.module.js" } }
     </script>
@@ -45,6 +85,6 @@
     <div id="log"></div>
     <div id="veil" hidden><section role="dialog" aria-modal="true"></section></div>
     <script src="voice-index.js"></script>
-    <script type="module" src="main.js"></script>
+    <script type="module" src="main.js" onerror="rome.again()"></script>
   </body>
 </html>
