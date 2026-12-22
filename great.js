@@ -477,6 +477,7 @@ const define = {
     doors: {},
     draw: { podium: 110, temple: 110, roof: 110, tablets: 110, things: 110, people: 110, shut: 110, cella: 60 },
     court: true, // people stand about in the open
+    airy: true, // an open porch, no hall to be shut in
     sooner: 50,
     people: [[4.2, -3.4, 2.7, 'citizen'], [10.6, 11.9, -1.7, 'scribe'], [10.6, 10, -1.45, 'eques'], [10.5, -3.6, -1.6, 'citizen']],
   },
