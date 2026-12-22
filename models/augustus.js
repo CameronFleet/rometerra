@@ -262,13 +262,18 @@ function court(b) {
   const L = b.level, e = D.edge - 2 * D.tread
   // white marble slabs; a grey line follows every second column across
   const z0 = -34, z1 = D.end, slab = mix(dim(S.luna, 0.82), S.travertine, 0.25)
-  if (near(b)) K.paving(b, { x0: -e, x1: e, z0, z1, y: 0.03, nx: 11, nz: 28, joint: 0.022, bed: 0xb09a78, keep: (x, z) => (z > D.front || abs(x) > D.side - 1) && z > -31.5, color: (i, j) => b.jit(i === 0 || i === 10 ? mix(S.luna, S.bardiglio, 0.55) : slab, 0.07) })
+  if (near(b)) K.paving(b, { x0: -e, x1: e, z0, z1, y: 0.03, nx: 11, nz: 25, joint: 0.022, bed: 0xb09a78, keep: (x, z) => (z > D.front || abs(x) > D.side - 1) && z > -31.5, color: (i, j) => b.jit(i === 0 || i === 10 ? mix(S.luna, S.bardiglio, 0.55) : slab, 0.07) })
   else K.slab(b, -e, e, -31, z1, 0.02, slab)
   for (const s of SIDES) {
     mirror(b, s, () => portico(b, s)); princeArch(b, s)
     if (L) for (const [i, z] of plinths.entries()) b.at(s * 17.75, 0, z, () => { b.box(0, 0, 0, 1.16, 0.2, 1.16, S.ivory); b.box(0, 0.2, 0, 0.92, 1.1, 0.92, i % 2 ? S.luna : S.ivory); b.box(0, 1.3, 0, 1.1, 0.16, 1.1, S.luna, 'fblrtd'); if (near(b)) pane(b, faceTo(0, 0.46), -0.32, 0.32, 0.55, 1.05, 0.02, 0xc9a06c); b.at(0, 1.46, 0, () => K.figure(b, i % 3 === 1 ? 'toga' : 'general', { stone: S.gilt, robe: S.gilt, cloak: dim(S.gilt, 0.8), fine: 0 }), 0, 2.35) }, (-s * pi) / 2)
   }
   chariot(b); endWall(b)
+  { // the south-east walk ends in a marble wall
+    const m = faceTo(24.35, D.headR + 0.02), w = 5.2
+    K.veneer(b, m, -w, w, [[F, F + 1.1, L ? 'pavonazzetto' : S.ivory], [F + 1.1, TOP, S.luna], [TOP, BEAM, S.ivory]], { du: 3.5 }); pane(b, faceTo(19.15, D.headR - 0.3, -pi / 2), -0.32, 0.32, 0, BEAM, 0, S.ivory)
+    if (near(b)) for (const u of [-2.6, 0.2, 3]) K.framed(b, m, u - 1.15, u + 1.15, F + 1.6, TOP - 1, S.giallo, u === 0.2 ? S.porphyry : S.serpentine)
+  }
   if (!L) for (const s of SIDES) mirror(b, s, () => { const m = faceTo(D.back, 0, -pi / 2); pane(b, m, D.headR, D.end, F, BEAM, 0, 0xc9a56c); pane(b, m, colZ(1), colZ(12), F, TOP, 0.05, 0x7b5a44); pane(b, m, colZ(19), colZ(28), F, TOP, 0.05, 0x7b5a44); K.slab(b, D.edge, D.back, D.headR, D.end, F + 0.01, 0xd9a866) })
   for (const s of SIDES) for (const z of [0.4, 24, 38]) lamp(b, s * 21.4, F + 3.1, z, 5.5, 0)
 }
@@ -298,9 +303,9 @@ function cliff(b) {
   const [a0, a1] = D.wedgeL, [c0, c1] = D.wedgeR
   // north-west to south-east: round the hall, the slanting wall with the triple arch, round the back of the temple, the long slant with the single arch
   stretch(b, [-29.9, -40.6], [-18.2, -40.6], { from: [15, 0] })
-  stretch(b, [-18.8, -41.2], [-18.8, -31.9], { from: [0, 15] }) // looks south-east... its forum side is the passage
+  stretch(b, [-18.8, -41.2], [-18.8, -31.9], { from: [15, 0] })
   stretch(b, a0, a1, { arches: [-1, 0, 1].map((k) => ({ at: 4.44 + k * T.gap, half: T.half, spring: T.spring })), skirt: 0.35 })
-  stretch(b, [-11, -43.1], [-11, -36.7], { from: [9, 0] }) 
+  stretch(b, [-11, -43.1], [-11, -36.7], { from: [0, 12] })
   stretch(b, [-11.6, -42.5], [2.5, -42.5], { from: [12, 0] })
   const l = hypot(c1[0] - c0[0], c1[1] - c0[1]), g = (G.x - c0[0]) / ((c1[0] - c0[0]) / l)
   stretch(b, c0, c1, { arches: [{ at: g, half: G.half, spring: G.spring }], skirt: 0.2 })
@@ -341,7 +346,7 @@ function house(b) { // the neighbour who would not sell: two floors and a shop, 
     const e = h.w / 2 + 0.25, zf = -h.d / 2 - 0.55, zb = h.d / 2 + 0.1
     slope(b, (u, t, k) => [e - 2 * e * u, y2 + 0.05 + 2.3 * t + k, zf + (zb - zf) * t], 2 * e, 10, { pitch: 1.35, row: 2.6 })
     b.both(() => { b.tri([-h.w / 2, y2, -h.d / 2], [-h.w / 2, y2, h.d / 2], [-h.w / 2, y2 + 2.3, h.d / 2], hue2); b.tri([h.w / 2, y2, -h.d / 2], [h.w / 2, y2, h.d / 2], [h.w / 2, y2 + 2.3, h.d / 2], hue2) })
-    if (near(b)) b.at(0, 0, 0, () => { awning(b, 5.9, h.d / 2, 3.6, 3.1, 0.95, 0.45, false); awning(b, -2.1, h.d / 2, 3.6, 3.1, 0.95, 0.45, false) }, pi)
+    if (near(b)) b.at(0, 0, 0, () => { awning(b, -5.9, h.d / 2, 3.6, 3.1, 0.95, 0.45, false); awning(b, 2, h.d / 2, 3.6, 3.1, 0.95, 0.45, false) }, pi)
   })
   if (near(b)) { washing(b, [x0 + 0.1, 5.7, -36.5], [18.9, 5.9, -33.9], [[0.25, 0.7, 0.9, 0xb0301f], [0.5, 0.8, 1.0, P.linen], [0.75, 0.6, 0.8, P.teal]]); lamp(b, 25.2, 2.4, -42.9, 4, 0.7); lamp(b, 33.2, 2.4, -42.9, 4, 0.7) }
 }
@@ -511,7 +516,7 @@ function colossus(b) {
   // base and statue: a man in a toga drawn over his head, 8 m tall
   b.box(x, F, -38.45, 3.7, 0.3, 2.5, S.luna); b.box(x, F + 0.3, -38.45, 3.3, 1.0, 2.1, S.pavonazzetto); b.box(x, F + 1.3, -38.45, 3.6, 0.22, 2.4, S.luna, 'fblrtd')
   b.at(x, F + 1.52, -38.5, () => genius(b), 0, 8.1)
-  for (const s of SIDES) { b.at(x + s * 3.1, F, -37.3, () => K.lampStand(b, 2.7)); lamp(b, x + s * 3.1, F + 3.1, -37.3, 9, 1) }
+  for (const s of SIDES) { b.at(x + s * 3.1, F, -37.3, () => K.lampStand(b, 2.7)); lamp(b, x + s * 3.1, F + 3.1, -37.3, 6, 1) }
 }
 function picture(b, m, s) { // Alexander on his chariot with War in chains, or with Victory and the Twins; painted flat, in a few strokes
   const o = 0.12, y = F + 2.35, man = (u, v, h, c, skinC = 0xd99a6a) => { b.quad(m(u - h * 0.13, v, o), m(u + h * 0.13, v, o), m(u + h * 0.1, v + h * 0.8, o), m(u - h * 0.1, v + h * 0.8, o), c); b.quad(m(u - h * 0.07, v + h * 0.82, o), m(u + h * 0.07, v + h * 0.82, o), m(u + h * 0.06, v + h, o), m(u - h * 0.06, v + h, o), skinC) }
@@ -592,6 +597,7 @@ function standard(b, k) { // a legion's standard: an eagle, or a row of silver d
 // Stands in for `halls`, `colossus` and `cella` while they are not loaded: rear walls closed, temple doors shut.
 const shut = (b) => {
   for (const s of SIDES) mirror(b, s, () => { const m = faceTo(D.back + 0.03, 0, -pi / 2); K.veneer(b, m, D.headL, D.end, [[F, F + 1.1, S.ivory], [F + 1.1, TOP, 0xd8bd8c], [TOP, BEAM, S.ivory]], { du: 9 }); for (const [p, q] of [[colZ(1), colZ(12)], [colZ(19), colZ(28)]]) pane(b, m, p, q, F, TOP, 0.03, 0x8a6a50); K.slab(b, D.edge, D.back, D.headR, D.end, F - 0.01, S.bardiglio); pane(b, under(0, BEAM, 0), D.col + 0.3, D.back, D.headR, D.end, 0, S.shade) })
+  pane(b, faceTo(-24.2, D.headL - 0.1), -5.3, 5.3, F, BEAM, 0, 0x4a5f73) // the giant's hall
   for (const s of SIDES) b.at(s * (D.door - 0.03), POD, D.cellaFront - 0.5, () => leaf(b, D.door - 0.05), 0, [-s, 1, 1])
 }
 const wallPiece = (w) => ({ w: w.long, d: 1.3, h: D.shared, versions: ['near', 'far'], cell: 0.35, draw: (b) => K.sharedWall(b, { long: w.long, doors: w.doors, high: D.shared }) })

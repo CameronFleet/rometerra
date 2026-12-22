@@ -114,7 +114,7 @@ const T = boxes.temple, C = boxes.court, K = boxes.cliff, H = boxes.halls
 for (const [x, z] of templeCols) T.push([x, z, 1.5, 1.5, D.pod, D.pod + D.height])
 for (const e of [-1, 1]) {
   T.push([e * (D.cella + D.cellaIn) / 2, (D.cellaFront - 40.5) / 2, 0.85, 40.5 + D.cellaFront, D.pod, 16.2], [e * (D.door + D.cella) / 2, (D.cellaFront + D.cellaDoor) / 2, D.cella - D.door, 1, D.pod, 16.2])
-  T.push([e * (D.stair + D.side) / 2, (D.front + D.cheek) / 2, D.side - D.stair, D.cheek - D.front, 0, D.pod], [e * D.fountain[0], D.fountain[1], 2, 1.9, 0, 0.9])
+  T.push([e * (D.stair + D.side) / 2, (D.front + D.cheek) / 2, D.side - D.stair, D.cheek - D.front, 0, D.pod], [e * D.fountain[0], D.fountain[1], 2.1, 2, 0, 0.9], [e * D.fountain[0], D.cheek - 0.95, 1.4, 1.4, D.pod, D.pod + 2.2])
   for (const i of range(D.bays)) C.push([e * D.col, colZ(i), 0.9, 0.9, D.floor, D.floor + D.order])
   for (const c of plinths) C.push([e * 17.75, c, 1.1, 1.1, 0, 4])
   for (const k of [-1, 1]) C.push([e * D.arch.x + k * (D.arch.half + D.arch.pier / 2), D.arch.z, D.arch.pier, D.arch.deep, 0, D.arch.high])
