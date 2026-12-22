@@ -23,6 +23,7 @@ export const names = {
 // Kinds that are only scenes put together for the explorer (counted from 1): they have no badge of their own.
 export const scenes = { street: [1], insula: [8, 9], domus: [5, 6], thermopolium: [5, 6], bakery: [5], fullonica: [5], baths: [5], workshop: [5], horreum: [5, 6], aedes: [7, 8], taberna: [8], forica: [2, 5], vicus: [10, 11], scalae: [6], horti: [7, 8, 9] }
 export const news = [ // [id, date, one line]
+  ['caracalla', '22 Dec', 'The great baths, now with a tired Hercules over the gate, a blue and gold dome, and the fire that heated it all. Walk from the open pool through the cold hall into the round hot room.'],
   ['consentes', '22 Dec', 'Twelve gilded gods, six men and six women, looking out over the Forum from between their columns. The statues were known in Cicero’s time; this portico is later.'],
   ['quintus', '22 Dec', 'The house of Cicero’s brother, with an ivy-covered front and two pale statues at the door. Inside, a wall is being painted and a room has just been mended.'],
   ['caelius', '22 Dec', 'The rented house where young Caelius lived, now to let. The last party was never cleared away: look for the wine stain, the masks and the forgotten trunk.'],
