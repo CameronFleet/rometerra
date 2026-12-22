@@ -853,3 +853,49 @@ export function paintNow(c, m, how) {
 export function forget() {
   grain = null
 }
+
+// ---- Himself: a coin with his head on it, laurel round its edge, and a spearhead that points the way he faces ----
+// One drawing for both maps. r: half the coin's width; turn: 0 is up the map.
+const HEAD = 'M-13 42C-9 32-12 27-17 19C-27 5-26-15-15-25C-3-35 17-33 23-19L25-10L33 5L25 8L27 14L23 17L24 24C22 30 13 30 7 29L13 42Z', HAIR = 'M-17 20C-28 10-31-8-24-19C-25-28-14-37-6-35C1-41 15-39 18-32C27-31 29-21 25-16C19-18 16-14 10-15C8-9 2-10 1-3C-3-3-4 3-3 8C-8 8-10 14-11 20Z'
+let faces = null
+export function medal(c, x, y, r, turn) {
+  faces ??= [new Path2D(HEAD), new Path2D(HAIR)]
+  const u = r / 40
+  c.save()
+  c.translate(x, y)
+  c.lineJoin = c.lineCap = 'round'
+  // The spearhead, clear of the coin.
+  c.save()
+  c.rotate(turn)
+  for (const [w, stroke, fill] of [[17, '#fffaf0', null], [9, INK, '#c2261a']]) {
+    c.beginPath()
+    c.moveTo(0, -100 * u), c.quadraticCurveTo(21 * u, -76 * u, 9 * u, -58 * u), c.lineTo(9 * u, -44 * u), c.lineTo(-9 * u, -44 * u), c.lineTo(-9 * u, -58 * u), c.quadraticCurveTo(-21 * u, -76 * u, 0, -100 * u)
+    c.closePath()
+    c.lineWidth = w * u, (c.strokeStyle = stroke), c.stroke()
+    if (fill) (c.fillStyle = fill), c.fill(), c.beginPath(), c.moveTo(0, -90 * u), c.lineTo(0, -60 * u), (c.lineWidth = 4 * u), (c.strokeStyle = '#ffd9a0'), c.stroke()
+  }
+  c.restore()
+  const ring = (n, color) => (c.beginPath(), c.arc(0, 0, n * u, 0, 7), (c.fillStyle = color), c.fill())
+  ring(58, '#fffaf0'), ring(52.5, INK), ring(49, '#2f5130')
+  // Laurel: two branches that meet at the top.
+  c.fillStyle = '#d3e58c'
+  for (const side of [-1, 1]) for (let i = 0; i < 7; i++) {
+    const a = Math.PI / 2 - side * (0.3 + i * 0.41)
+    c.save()
+    c.translate(Math.cos(a) * 43.5 * u, Math.sin(a) * 43.5 * u)
+    c.rotate(a + (side * Math.PI) / 2 + side * 0.35)
+    c.beginPath(), c.ellipse(0, 0, 4.2 * u, 9.6 * u, 0, 0, 7), c.fill()
+    c.restore()
+  }
+  const bronze = c.createLinearGradient(-26 * u, -30 * u, 26 * u, 32 * u)
+  for (const [t, color] of [[0, '#fff0c0'], [0.55, '#f3c873'], [1, '#d08f42']]) bronze.addColorStop(t, color)
+  ring(37, bronze)
+  c.beginPath(), c.arc(0, 0, 37 * u, 0, 7), c.clip()
+  c.scale(u, u)
+  c.translate(-1, 1)
+  c.fillStyle = '#a4572f', c.fill(faces[0])
+  c.strokeStyle = '#4a2415', c.lineWidth = 2.4, c.stroke(faces[0])
+  c.fillStyle = '#2b1710', c.fill(faces[1])
+  c.strokeStyle = '#ffdf7e', c.lineWidth = 4.2, c.beginPath(), c.moveTo(-17, 6), c.quadraticCurveTo(-13, -16, 14, -19), c.stroke() // his wreath
+  c.restore()
+}

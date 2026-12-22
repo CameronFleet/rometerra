@@ -25,7 +25,7 @@ import {
   bounds,
   district,
 } from './geography.js'
-import { atlas, cornerMap } from './atlas-view.js' // the bigger city's own map (map 2 only)
+import { atlas, cornerMap, medal } from './atlas-view.js' // the bigger city's own map (map 2 only)
 export const layers = {
   Places: ['land'],
   People: ['talk', 'orders', 'trade'],
@@ -661,6 +661,7 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
     c.strokeStyle = '#f4f8ff'
     c.stroke()
   }
+  if (PLAN && !large && abroad === rome) return medal(c, px, py, 20, -angle), c.restore()
   c.translate(px, py)
   c.rotate(-angle)
   const r = large ? 19 : 15
@@ -1270,6 +1271,7 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
     you.id = 'mapMe'
     you.setAttribute('aria-hidden', 'true')
     you.innerHTML = '<i class="pulse"></i><i class="pulse two"></i><b class="arrow"><svg viewBox="-20 -24 40 44"><path d="M0-20 15 15 0 7-15 15Z"/></svg></b><span>You</span>'
+    if (skin) you.innerHTML = '<i class="pulse"></i><canvas width="' + 76 * dpr + '" height="' + 76 * dpr + '"></canvas>'
     el.parentElement.append(you)
   }
   function placeYou(p, angle) {
@@ -1281,6 +1283,13 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
     you.hidden = a < -40 || b < -40 || a > el.clientWidth + 40 || b > el.clientHeight + 40
     you.style.transform = 'translate(' + a.toFixed(1) + 'px,' + b.toFixed(1) + 'px)'
     you.style.setProperty('--turn', (-angle).toFixed(3) + 'rad')
+    const coin = skin && you.querySelector('canvas'), turn = angle.toFixed(2)
+    if (coin && coin.dataset.turn !== turn) {
+      coin.dataset.turn = turn
+      const c = coin.getContext('2d')
+      c.clearRect(0, 0, coin.width, coin.height)
+      medal(c, coin.width / 2, coin.height / 2, 13.5 * dpr, -angle)
+    }
   }
   let m = { x: 0, z: 0, scale: 1, hw: 1, hh: 1 },
     list = [],
@@ -1345,10 +1354,6 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
     el.mapView = m
     el.dataset.tier = lodTier(m.scale / fit())
     el.dataset.ratio = (m.scale / fit()).toFixed(2)
-    if (skin && you && you.classList.contains('here') !== drawn.here) {
-      you.classList.toggle('here', drawn.here)
-      you.lastElementChild.textContent = drawn.here ? 'You’re here' : 'You'
-    }
     if (skin) el.dataset.far = m.scale < fit() * 1.25 ? '1' : ''
   }
   function redraw() {

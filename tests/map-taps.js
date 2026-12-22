@@ -22,7 +22,7 @@ try {
     await r.fulfill({ response: res, body: (await res.text()).replace('function currentGoal() {', 'function currentGoal() {\n  if (window.__goal) return leg(p, window.__goal) || window.__goal') + '\n;window.__t={p,s,cross,travel,view,get path(){return path},get pending(){return pending},get map(){return cityMap}}' })
   })
   await page.addInitScript(([k, s]) => { localStorage.setItem(k, JSON.stringify(s)); localStorage.setItem('rometerra.guide', JSON.stringify({ off: true })) }, [saveKey, s])
-  await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11&map=2')
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11')
   await page.waitForFunction(() => window.__t?.view, null, { timeout: 120000 })
   await page.locator('#begin').tap()
   await page.waitForTimeout(5000)
@@ -84,16 +84,13 @@ try {
   await check('the quest’s flag stands on the spot', async () => {
     for (const [name, x, z] of [['3-here', 0, 12], ['3-near', 90, 60], ['3-far', 330, -190]]) {
       await place(x, z)
-      const far = Math.hypot(x - 3, z + 1)
       for (const k of [0.1385, 0.9]) {
         const goal = await page.evaluate(() => { const g = __t.map.list.find((e) => e.key === 'goal'); return { x: g.x, z: g.z } })
         await look(k, k < 0.2 ? 0 : (x + goal.x) / 2, k < 0.2 ? 0 : (z + goal.z) / 2)
         if (k < 0.2) await page.evaluate(() => __t.map.zoom(0)), await page.waitForTimeout(500), await settled()
         const flag = await page.evaluate(() => { const c = document.querySelector('#city'), d = c.width / c.clientWidth, q = __t.map.skin.last().flag; return q && { x: q.x / d, y: q.y / d } }), at = await on(goal.x, goal.z)
-        const label = await page.evaluate(() => document.querySelector('#mapMe span').textContent)
         if (k < 0.2) await shot(name)
-        if (far < 30) assert.ok(!flag && /here/i.test(label), 'she is beside him: ' + label)
-        else assert.ok(flag && Math.hypot(flag.x - at.x, flag.y - at.y) < 1.5 && label === 'You', name + ' ' + JSON.stringify([k, flag, at, label]))
+        assert.ok(flag && Math.hypot(flag.x - at.x, flag.y - at.y) < 1.5, name + ' ' + JSON.stringify([k, flag, at]))
       }
     }
   })
@@ -120,7 +117,7 @@ try {
     }
     assert.deepEqual(wrong, [])
     // ... and the Basilica in front of it still has its own.
-    await look(1, column.x, column.z)
+    await look(1.6, column.x, column.z)
     const hall = await page.evaluate(() => { const c = document.querySelector('#city'), d = c.width / c.clientWidth, q = __t.map.skin.items().find((q) => q.id === 'ulpia'); return { x: q.x, z: q.z } }), h = await on(hall.x + 14, hall.z + 14)
     await page.touchscreen.tap(h.x, h.y)
     await page.waitForTimeout(420)
@@ -146,7 +143,6 @@ try {
           await new Promise((r) => setTimeout(r, 160))
           if (world !== 'rome') return ''
           const c = document.querySelector('#city'), v = c.mapView, d = c.width / c.clientWidth, last = m.skin.last(), flag = last.flag
-          if (last.here) return ''
           return flag && Math.hypot(flag.x - v.hw - (goal.x - v.x) * v.scale, flag.y - v.hh - (goal.z - v.z) * v.scale) < 3 && flag.x > 0 && flag.y > 0 && flag.x < c.width && flag.y < c.height ? '' : 'no flag ' + JSON.stringify([flag, goal.x, goal.z, d])
         }, [g, world])
         if (r) lost.push(world + ' ' + g.step + ': ' + r)
