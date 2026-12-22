@@ -11,7 +11,7 @@ export const D = {
   porch: { x: 1.9, z: 12.8, top: 4.1 },
   hall: { x: 5.4, z0: 1.6, z1: 12.4, top: 4.6, open: [-1.4, 1.4, 5.7, 8.5], pool: [-1.05, 1.05, 6.05, 8.15], ridge: 7.3 },
   kitchen: { x0: -11.1, x1: -5.8, z0: 1.6, z1: 7.4, top: 3.6 },
-  head: { x0: 7.4, x1: 11.1, z0: 9.3, z1: 12.4, top: 3.7 }, // the head of the stair
+  head: { x0: 7.4, x1: 11.1, z0: 9.3, z1: 12.4, top: 3.5 }, // the head of the stair
   stair: { x0: 7.4, x1: 11.1, z: 9.3, way: -1, n: 18, tread: 0.4, land: 1.0 }, // from the hall floor down to the lower rooms
   back: { x0: 7.6, x1: 11.1, z: -11.4, way: 1, n: 16, tread: 0.4, land: 1.0 }, // and up again to the garden path; both are given from their top end
   // the lower rooms. The letters are those of the plan drawn in 1965; sizes about one and a half times the real ones. h: wall up to the vault; rise: the vault
@@ -60,8 +60,8 @@ function ground(x, z) {
   for (const q of Object.values(gaps)) { const a = q.on === 'x' ? x - q.at : z - q.at, u = q.on === 'x' ? z - q.c : x - q.c; if (abs(a) < q.half + 0.4 && abs(u) < q.w / 2 - 0.24 && !(q.out && abs(a) > q.half + 0.01 && (q.on === 'x' ? abs(x) > abs(q.at) : abs(z) > abs(q.at)))) return q.y }
   if (x > 5.3 && x < 7.5 && abs(z - gaps.down.c) < gaps.down.w / 2 - 0.24) return F // through the thick wall to the stair
   const m = D.in
-  for (const s of [S, B]) if (x > s.x0 + m && x < s.x1 - m) { const t = (z - s.z) * s.way; if (t >= 0 && t <= run(s)) return along(s, t, s === S ? F : 0) }
-  if (z > porch.z && z < D.Z + 0.35) return abs(x) > porch.x - m ? null : z > D.Z ? step : F
+  for (const s of [S, B]) if (x > s.x0 + m && x < s.x1 - m) { const t = (z - s.z) * s.way; if (t >= 0 && t <= run(s)) return s === B && t > run(s) - 0.5 && abs(x - gaps.footB.c) > 1.05 ? null : along(s, t, s === S ? F : 0) }
+  if (z > porch.z && z < D.Z + 0.35) return abs(x) > (z < 13.2 ? 1.05 : porch.x - m) ? null : z > D.Z ? step : F
   if (z >= D.Z + 0.35) return z < 21.5 && abs(x) < 13.5 && (abs(x) < 1.8 || z > D.Z + 0.9) ? 0 : null
   if (x < -D.X) return x > -17.5 && abs(z - gaps.side.c) < (x > -D.X - 0.8 ? 1.15 : 4) ? (x > -D.X - 0.45 ? step : 0) : null
   if (z < -D.Z) return z > -20.5 && x > (z > -D.Z - 0.8 ? 8.3 : -9) && x < (z > -D.Z - 0.8 ? 10.4 : 13.5) ? 0 : null
@@ -98,20 +98,20 @@ export default {
     { name: 'The garden stair', at: [gaps.garden.c, -D.Z], wide: 2.6, high: 2.7, sill: 0, facing: 'ese', basis: 'guessed', why: 'a second stair, straight down to the painted rooms from the garden path' },
     { name: 'The kitchen door', at: [-D.X, gaps.side.c], wide: 2.5, high: 2.6, sill: 0, facing: 'nne', basis: 'guessed', why: 'on the narrow side towards Catulus\' house' },
   ],
-  views: [{ from: [0.6, 0.55, 1], aim: [0, 1.5, 0.5], fit: 34, wide: 62 }, { from: [0.12, 0.16, 1], aim: [0, 3.2, 12], fit: 21, wide: 40 }, { from: [-0.75, 0.6, -0.8], aim: [0, 1, -1], fit: 34, wide: 62 }, { from: [0.1, 1.5, 0.6], aim: [0, 0, 0], fit: 34, wide: 62 }],
+  views: [{ from: [0.6, 0.55, 1], aim: [0, 1.5, 0.5], fit: 34, wide: 62 }, { from: [0.12, 0.16, 1], aim: [0, 3.9, 12], fit: 24, wide: 44 }, { from: [-0.75, 0.6, -0.8], aim: [0, 1, -1], fit: 34, wide: 62 }, { from: [0.1, 1.5, 0.6], aim: [0, 0, 0], fit: 34, wide: 62 }],
   outside: [...shell, { piece: 'shut' }], people: street, boxes,
   doors: { house: [[0, D.Z], [gaps.garden.c, -D.Z], [-D.X, gaps.side.c]] },
   floor: (x, z) => (abs(x) < D.X && abs(z) < D.Z && !(abs(x) < porch.x && z > porch.z) ? 0 : height(x, z) ?? 0),
   inside: {
     r: 24, ground: false, floor: height, put: [...shell, ...inner, { piece: 'yard', gallery: true }], // `yard` is a stand-in for the ground and the neighbours, for the gallery only
-    people: [street[0], street[1], [2.75, 4.75, -0.9, F], [-3.4, 10.6, 0.2, F], [6.1, -2.7, -0.7, L], [-3.2, -2.75, -1.2, L], [0.3, -4.9, -2.0, L], [3.0, -9.3, 2.4, L], [-6.4, -10.5, 0.1, L], [-7.4, 5.3, 0.2, F]],
+    people: [street[0], street[1], [2.75, 4.75, -0.9, F], [3.4, 10.4, -2.4, F], [6.1, -2.7, -0.7, L], [-3.2, -2.75, -1.2, L], [-9.4, -5.0, 1.2, L], [6.1, -8.7, -1.6, L], [-1.3, -12.9, 2.2, L], [-9.6, 5.6, 0.6, F]],
     views: [
       { name: 'The griffins', at: [-5.7, -1.45], look: [-11.1, 0.75, -1.35], fov: 74 },
       { name: 'The painted columns', at: [-7.5, -6.1], look: [1.4, -0.75, -6.1], fov: 84 },
       { name: 'The room of cubes', at: [5.5, -4.6], look: [3.2, -0.75, -10.2], fov: 86 },
       { name: 'Down to the old rooms', at: [9.25, 9.2], look: [9.2, -1.8, 0], fov: 80 },
-      { name: 'The hall as it used to be', at: [-4.7, 2.6], look: [1.6, 1.9, 10.4], fov: 92 },
-      { name: 'The last room, by daylight', at: [0.4, -11.7], look: [-7.0, -0.7, -12.6], fov: 88 },
+      { name: 'The hall as it used to be', at: [-4.7, 2.6], look: [-0.5, 1.8, 10.4], fov: 92 },
+      { name: 'The last room, by daylight', at: [-9.3, -9.9], look: [-3.6, -0.7, -13.4], fov: 90 },
     ],
     entrances: [{ name: 'The street door', at: [0, 16.6] }, { name: 'The garden stair', at: [gaps.garden.c, -16.6] }, { name: 'The kitchen door', at: [-13.6, gaps.side.c] }],
     quests: [
@@ -121,6 +121,6 @@ export default {
       { name: 'The man with the saw', at: [5.2, -7.0], why: 'A dealer has left his saw, a frame and a purse. Paintings have been cut out of walls before, for a show in the Forum. She will not sell. Who gave him the key?' },
       { name: 'Grandfather\'s colours', at: [-5.6, -10.7], why: 'She still mends the walls herself, from his own pots. The red has run out, and red like that comes from Spain. Find a pinch before the damp gets further.' },
     ],
-    light: { day: { hemiI: 1.2, lamp: 0.75, fogNear: 90, fogFar: 420 }, dusk: { hemiI: 0.95, lamp: 1.0, fogNear: 90, fogFar: 420 }, night: { hemiI: 0.85, lamp: 1.05, fogNear: 90, fogFar: 420 } },
+    light: { day: { hemiI: 1.2, lamp: 0.62, fogNear: 90, fogFar: 420 }, dusk: { hemiI: 0.95, lamp: 1.0, fogNear: 90, fogFar: 420 }, night: { hemiI: 0.85, lamp: 1.05, fogNear: 90, fogFar: 420 } },
   },
 }

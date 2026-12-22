@@ -2,14 +2,14 @@
 // Rooms, loaded with the way in: `hall`, `kitchen`, `ways` (both stairs, the lamp room, the back passage), and the four painted rooms under the ground: `griffins` (room III), `columns` (II), `cubes` (IV), `yellow`.
 // `shut` closes the shell while the rooms are away. `yard` is a stand-in for the ground and the neighbours, for the gallery only. All measures come from D in gallery/plan/griffins.js.
 // What is copied from the real walls and what is guessed: sources/griffins.md.
-import { P, C, dim, rgb, pi, lamp, casement as win, oldFace, dado, patch, pier, slope, amphora, sack, bar, wallLamp, fleck } from '../kit/parts.js'
+import { P, C, dim, rgb, pi, lamp, casement as win, oldFace, dado, patch, pier, slope, ridge, amphora, sack, bar, wallLamp, fleck } from '../kit/parts.js'
 import * as K from '../kit/forum.js'
 import * as M from '../kit/villa.js'
 import { D, gaps, things, wells, run } from '../gallery/plan/griffins.js'
 const { V, side, span } = M, { pane, slab } = K, both = [-1, 1], { sin, cos, max, min, round, floor, abs, hypot, sqrt } = Math, tau = 2 * pi
 const { F, L, X, Z, step, hall: H, kitchen: KI, head: HD, stair: ST, back: BK, porch: O } = D
 const lerp = (a, c, t) => a + (c - a) * t, range = (n) => Array.from({ length: n }, (_, i) => i), up = (c, k = 1.12) => rgb(c).map((v) => v * k)
-const LIME = 0xe9dcb6, OLD = 0xdcc797, MOSS = 0x6b7a4e, OX = 0x7a3a30, TUFA = 0xac9168
+const LIME = 0xe9dcb6, OLD = 0xdcc797, MOSS = 0x6b7a4e, OX = 0x7a3a30, TUFA = 0x9c8360, FIELD = 0x7c2a20
 const UP = Object.values(gaps).filter((q) => q.y >= 0), LOW = Object.values(gaps).filter((q) => q.y < 0)
 const put = (b, k, fn, yaw = 0, y = F) => b.at(things[k][0], y, things[k][1], fn, yaw)
 const holes = (list, s, at, a, c, y) => M.holesIn(list, s, at, a, c, y)
@@ -29,6 +29,20 @@ function outer(b, s, at, a, c, y0, y1, color, wins = [], { foot = true, stone = 
   let p = u0; for (const h of hs) { part(p, h[0], y0, y1, list.filter((w) => w.u0 > p && w.u1 < h[0])); part(h[0], h[1], h[3], y1); p = h[1] } part(p, u1, y0, y1, list.filter((w) => w.u0 > p))
 }
 const eWing = 3.75, eRear = 5.5, eHall = 5.05, CX = 5.9, RZ = 1.2 // eaves of the low wings, of the storey over the old rooms, of the hall; half the hall's width outside; where the rear part begins
+// THE SIGN OF THE HOUSE, to be known from the street: a steep old gable with painted clay plaques along its slopes, and in it the two griffins, tall and pale on red. A guess, after the ones below.
+function gable(b, R) {
+  const y0 = eHall - 0.06, tip = H.ridge + ((H.ridge - y0) / (6.3 - R[1])) * R[1], z0 = R[3] - 0.12, z1 = Z + 0.4, at = (x) => lerp(tip, y0, abs(x) / 6.3), m = K.faceTo(0, Z)
+  for (const e of both) slope(b, (u, s, h) => [e * lerp(6.3, 0, s), lerp(y0, tip, s) + 0.08 + h, e < 0 ? lerp(z0, z1, u) : lerp(z1, z0, u)], z1 - z0, hypot(6.3, tip - y0), { pitch: 1.2, row: 1.55 })
+  if (b.level) ridge(b, [0, tip + 0.05, z0], [0, tip + 0.05, z1]); b.tri([1.5, H.ridge - 0.05, z0], [-1.5, H.ridge - 0.05, z0], [0, tip, z0], LIME)
+  b.quad(m(-CX, eHall - 0.02, 0), m(CX, eHall - 0.02, 0), m(CX, at(CX) - 0.02, 0), m(-CX, at(CX) - 0.02, 0), FIELD); for (const [a, c] of [[-CX, -2.9], [-2.9, 0], [0, 2.9], [2.9, CX]]) b.quad(m(a, at(CX) - 0.03, 0), m(c, at(CX) - 0.03, 0), m(c, at(c) + 0.02, 0), m(a, at(a) + 0.02, 0), FIELD)
+  b.box(0, eHall - 0.12, Z + 0.09, 2 * CX + 0.3, 0.24, 0.26, V.white, b.level ? 'fltrd' : 'ft')
+  for (const e of both) { // the plaques: cream clay with dark and red squares, a pale edge under the tiles
+    const p = (x, d, o = 0) => [e * x, at(x) + 0.1 - d, z1 + o], q = (x0, x1, d0, d1, c, o) => { const k = [p(x0, d1, o), p(x1, d1, o), p(x1, d0, o), p(x0, d0, o)]; b.quad(...(e > 0 ? k : k.reverse()), c) }, n = b.level ? 13 : 7
+    q(0, 6.3, 0, 0.46, V.white, 0); b.both(() => b.quad([0, tip - 0.36, z1], [e * 6.3, y0 - 0.36, z1], [e * 6.3, y0 - 0.2, Z], [0, tip - 0.2, Z], 0x7a4a34))
+    for (let i = 0; i < n; i++) { const a = (6.3 * (i + 0.14)) / n, c = (6.3 * (i + 0.86)) / n; q(a, c, 0.09, 0.38, i % 2 ? 0x3a2a2a : 0xb8402a, 0.012); if (b.level) { const u = (a + c) / 2, k = [[u, 0.32], [u + 0.1, 0.235], [u, 0.15], [u - 0.1, 0.235]].map(([x, d]) => p(x, d, 0.02)); b.quad(...(e > 0 ? k : k.reverse()), V.white) } }
+  }
+  const g = (u, v, h) => m(u, v + eHall + 0.12, h); griffinPair(b, g, 1.86, 1.02, 0.36); if (b.level) for (const e of both) lamp(b, e * 2.6, eHall + 0.5, Z + 1.7, 2.6, 0)
+}
 function house(b) {
   const w = (u, v, x = 0.55, y = 0.65, leaf = 'lattice', hue = MOSS) => win(u, v, x, y, leaf, hue), low = { foot: false }, sh = (u, leaf = 'open', y = 3.95) => w(u, y, 0.75, 1.05, leaf)
   // the street front: old tufa blocks round a tall door, and two low plastered wings
@@ -43,8 +57,8 @@ function house(b) {
   if (b.level) for (const [x, z, sx, sz, t] of [[-X, -Z, -1, -1, eRear], [X, -Z, 1, -1, eRear], [-X, Z, -1, 1, eWing], [X, Z, 1, 1, eWing]]) for (const [s, at, a, c] of [[sz > 0 ? 'f' : 'b', z, sx > 0 ? x - 0.6 : x, sx > 0 ? x : x + 0.6], [sx > 0 ? 'r' : 'l', x, sz > 0 ? z - 0.6 : z, sz > 0 ? z : z + 0.6]]) pier(b, side(s, at), ...span(s, a, c), 0, t, TUFA, 0.06)
   // roofs. Over the hall an old kind that sheds the rain outwards from a high opening (Vitruvius' displuviate); a ring over the rear storey, round its little court; two sheds
   const R = [H.open[0], H.open[1], H.open[2], H.open[3]]
-  M.ringRoof(b, [-6.3, 6.3, 0.9, 14.8], R, R, eHall - 0.06, H.ridge, 0, { inner: '', pitch: 1.2, row: 1.55 })
-  M.ringRoof(b, [-11.88, 11.88, -14.8, 1.55], [-8.5, 8.5, -11.5, -1.9], COURT.open, eRear - 0.08, 6.75, 5.5, { pitch: 1.35, row: 1.8 })
+  M.ringRoof(b, [-6.3, 6.3, 0.9, R[3]], R, R, eHall - 0.06, H.ridge, 0, { inner: '', outer: 'blr', ridges: 'blr', pitch: 1.2, row: 1.55 }); gable(b, R)
+  M.ringRoof(b, [-11.85, 11.85, -14.8, 1.55], [-8.5, 8.5, -11.5, -1.9], COURT.open, eRear - 0.08, 6.75, 5.5, { pitch: 1.35, row: 1.8 })
   for (const e of both) { slope(b, (u, s, h) => [e * lerp(11.88, CX, s), lerp(eWing - 0.1, eHall - 0.22, s) + 0.06 + h, e < 0 ? lerp(RZ + 0.02, Z + 0.32, u) : lerp(Z + 0.32, RZ + 0.02, u)], 13.5, 6.1, { pitch: 1.35, row: 2 })
     if (b.level) b.both(() => b.quad([e * 11.86, eWing - 0.2, Z + 0.3], [e * CX, eHall - 0.32, Z + 0.3], [e * CX, eHall - 0.1, Z + 0.3], [e * 11.86, eWing + 0.02, Z + 0.3], V.wood)) }
   { const [x0, x1, z0, z1] = R, y = H.ridge // the opening: a timber rim, and inside it plaster down to the ceiling
@@ -55,25 +69,24 @@ function house(b) {
       b.at(e * 5.6, 0, Z + 0.24, () => { b.lathe([[0.16, 0, 0.7], [0.32, 0.28], [0.3, 0.5], [0.22, 0.6], [0.27, 0.66], [0.2, 0.62]], 8, 0xb8683c); b.lit(0.3, () => b.lathe([[0.22, 0.56], [0, 0.56]], 8, V.water)) }) }
     patch(b, side('f', Z), -7.2, 1.7, 1.3, 1.5, 'rubble', 0x9a8058); patch(b, side('f', Z), 7.1, 2.0, 0.6, 2.4, 'crack'); patch(b, side('r', X), -5.0, 2.0, 2.0, 1.4, 'rubble', 0x9a8058); patch(b, side('r', X), 4.6, 2.2, 1.5, 1.0, 'mend', 0xf0e2b8); patch(b, side('b', -Z), 5.2, 2.2, 1.7, 1.1, 'mend', 0xf0e2b8); patch(b, side('l', -X), -6.2, 2.0, 1.8, 1.3, 'rubble', 0x9a8058)
   }
-  if (b.level) { // two old clay griffins over the door, a prop against the leaning side, a kitchen vent, mended and mossy tiles
-    for (const e of both) { const m = (u, v, h) => [e * (2.05 - u), O.top + 0.6 + v, Z + 0.2 + h], q = (l) => l.map(([x, y]) => [x / 100 + 0.7, (y - 33) / 100]); for (const [p, h, c, h0] of [[BODY, 0.07, V.terra, -0.07], [WING1, 0.12, 0xe8925a, 0.05], [WING2, -0.1, 0xc9663a, -0.06]]) b.both(() => { const l = q(p); raised(b, m, l, h, c, h0); for (const t of ears(l)) b.tri(...t.map((a) => m(a[0], a[1], h0)), c) }); b.box(e * 1.95, O.top + 0.56, Z + 0.2, 1.3, 0.1, 0.3, V.terra) }
-    for (const z of [5.4, 8.2]) { b.limb([X + 0.42, 0, z], [X + 0.02, 2.9, z], 0.1, 0.09, V.wood, 5); b.box(X + 0.05, 2.7, z, 0.1, 0.5, 0.5, V.wood) }
+  if (b.level) { // a prop against the leaning side, a kitchen vent, mended and mossy tiles
+    for (const z of [5.4, 8.2]) { b.limb([X + 0.38, 0, z], [X + 0.02, 2.9, z], 0.1, 0.09, V.wood, 5); b.box(X + 0.05, 2.7, z, 0.1, 0.5, 0.5, V.wood) }
     b.at(-8.3, 4.35, 3.2, () => { b.box(0, 0, 0, 1.1, 0.95, 0.9, 0x4a2a1e, 'fblr'); for (const x of both) for (const z of both) b.box(x * 0.5, 0, z * 0.4, 0.13, 0.95, 0.13, V.wood, 'fblr'); for (const e of both) b.at(0, 1.18, 0, () => b.box(0, 0, e * 0.36, 1.5, 0.09, 0.86, e > 0 ? 0xcf5935 : 0xe37c47, 'fblrtd'), 0, 1, e * 0.5) })
-    b.both(() => { for (let i = 0; i < 26; i++) { const e = i % 2 ? 1 : -1, t = 0.08 + 0.8 * fleck(i, 3), x = lerp(11.6, 6.2, t), z = lerp(2.2, 13.8, fleck(i, 1)), y = lerp(eWing - 0.1, eHall - 0.22, t) + 0.3, w = 0.24 + 0.2 * fleck(i, 5), k = (eHall - 0.12 - eWing) / 5.98 * w; b.quad([e * (x + w), y - k, z - 0.3], [e * (x + w), y - k, z + 0.3], [e * (x - w), y + k, z + 0.3], [e * (x - w), y + k, z - 0.3], b.jit(i % 3 ? 0x8a8a4c : 0xf0b080, 0.1)) } })
+    b.both(() => { for (let i = 0; i < 26; i++) { const e = i % 2 ? 1 : -1, t = 0.08 + 0.8 * fleck(i, 3), x = lerp(11.6, 6.2, t), z = lerp(2.2, 13.8, fleck(i, 1)), y = lerp(eWing - 0.1, eHall - 0.22, t) + 0.215, w = 0.24 + 0.2 * fleck(i, 5), k = (eHall - 0.12 - eWing) / 5.98 * w; b.quad([e * (x + w), y - k, z - 0.3], [e * (x + w), y - k, z + 0.3], [e * (x - w), y + k, z + 0.3], [e * (x - w), y + k, z - 0.3], b.jit(i % 3 ? 0x8a8a4c : 0xf0b080, 0.1)) } })
   }
   // light wells for the last room, in the foot of the back wall
   for (const x of wells.at) { const m = side('b', -Z), [u0, u1] = span('b', x - wells.w / 2, x + wells.w / 2), [v0, v1] = wells.out; b.lit(0, () => pane(b, m, u0, u1, v0, v1, 0.055, 0x3a2620)); if (!b.level) continue
     for (const [p, q, r, s] of [[u0 - 0.16, u1 + 0.16, v1, v1 + 0.2], [u0 - 0.16, u1 + 0.16, v0 - 0.14, v0], [u0 - 0.16, u0, v0, v1], [u1, u1 + 0.16, v0, v1]]) { pane(b, m, p, q, r, s, 0.12, V.stone); b.quad(m(p, s, 0.12), m(q, s, 0.12), m(q, s, 0), m(p, s, 0), V.stone) } for (let i = 1; i < 5; i++) bar(b, m, lerp(u0, u1, i / 5), v0, lerp(u0, u1, i / 5), v1, 0.035, 0.1, P.iron, 0.06) }
-  // the door: a step, tufa jambs with plain block capitals, a red panel over it with one old clay griffin
+  // the door: a step, tufa jambs with plain block capitals, a plain lintel
   b.box(0, 0, Z + 0.16, 4.4, step, 0.42, V.stone, 'flrt'); b.box(0, 0, Z - 0.05, 2 * O.x, F, 0.3, V.stone, 'ft')
   for (const e of both) { b.box(e * (O.x + 0.24), 0, Z + 0.05, 0.62, O.top - 0.3, 0.22, 0xc3a878, b.level ? 'flr' : 'f'); if (b.level) { b.box(e * (O.x + 0.24), O.top - 0.3, Z + 0.08, 0.8, 0.36, 0.3, V.stone, 'flrtd'); b.box(e * (O.x + 0.24), O.top - 0.42, Z + 0.06, 0.7, 0.1, 0.26, V.wine, 'flrtd') } }
   b.box(0, O.top + 0.06, Z + 0.06, 5.2, 0.42, 0.26, V.stone, b.level ? 'flrtd' : 'f'); if (b.level) { b.box(0, O.top + 0.48, Z + 0.1, 5.5, 0.12, 0.4, V.white, 'flrtd') }
   if (!b.level) { b.quad([-O.x, 0.1, Z - 0.2], [O.x, 0.1, Z - 0.2], [O.x, O.top, Z - 0.7], [-O.x, O.top, Z - 0.7], 0x6a3826); for (const [q, s] of [[gaps.garden, 'b'], [gaps.side, 'l']]) pane(b, side(s, -(s === 'l' ? X : Z)), ...span(s, q.c - q.w / 2, q.c + q.w / 2), q.y, q.y + q.top, 0.0, 0x5a3022); return }
-  slab(b, -O.x, O.x, O.z, Z, F, 0xc87f5a); for (const e of both) { const s = e > 0 ? 'l' : 'r'; M.painted(b, side(s, e * O.x), ...span(s, O.z, Z - 0.02), F, O.top - F, { style: 'first', seed: e }); put(b, e < 0 ? 'seatP' : 'seatP2', () => { b.box(0, 0, 0, 0.42, 0.42, 1.2, TUFA, 'fblr'); b.box(0, 0.42, 0, 0.48, 0.08, 1.26, V.stone, 'fblrt') }) }
+  slab(b, -O.x, O.x, O.z, Z - 0.2, F, 0xc87f5a); for (const e of both) { const s = e > 0 ? 'l' : 'r'; M.painted(b, side(s, e * O.x), ...span(s, O.z, Z - 0.02), F, O.top - F, { style: 'first', seed: e }); put(b, e < 0 ? 'seatP' : 'seatP2', () => { b.box(0, 0, 0, 0.42, 0.42, 1.2, TUFA, 'fblr'); b.box(0, 0.42, 0, 0.48, 0.08, 1.26, V.stone, 'fblrt') }) }
   M.painted(b, side('f', O.z), -O.x, O.x, F, O.top - F, { style: 'first', holes: holes(UP, 'f', O.z, -O.x, O.x, F) }); M.wayFrame(b, gaps.front, F, { faces: 'f', wide: 0.26, trim: V.stone, thick: 0.4 }); K.joists(b, (u, v, h) => [u, O.top - 0.2 - h, v], -O.x, O.x, O.z, Z, { n: 5, deep: 0.2, wide: 0.22, color: V.wood, back: 0x9a6238 })
-  for (const e of both) wallLamp(b, e * 2.75, 2.7, Z)
+  for (const e of both) wallLamp(b, e * 2.75, 2.7, Z - 0.12, 0.76)
   M.wayFrame(b, gaps.side, F, { faces: 'b', trim: TUFA, cornice: false, wide: 0.16 }); M.wayFrame(b, gaps.garden, 0, { faces: 'b', trim: TUFA, cornice: false, wide: 0.2, thick: 0.6 }); b.box(-X - 0.22, 0, gaps.side.c, 0.44, step, 2.9, V.stone, 'fblt')
-  K.torch(b, 7.6, 2.4, -Z, pi); K.torch(b, -X, 2.5, gaps.side.c + 1.95, -pi / 2)
+  K.torch(b, 7.6, 2.4, -Z, pi); K.torch(b, -X + 0.1, 2.5, gaps.side.c + 1.95, -pi / 2)
   // ivy on the back wall, from the ground to the eaves
   { const leaf = { n: 5, tones: [0x3f5f34, 0x4d7a3c, 0x6f9448] }; let at = [11.0, 0, -Z - 0.16]; for (const q of [[10.95, 1.6, -Z - 0.12], [11.1, 3.1, -Z - 0.12], [10.8, 4.8, -Z - 0.12]]) { b.limb(at, q, 0.08, 0.06, 0x7a5a42, 4, false); at = q } for (const [x, y, r] of [[11.0, 5.0, 0.4], [10.5, 5.15, 0.5], [11.1, 4.2, 0.36], [10.9, 3.3, 0.36], [11.15, 2.4, 0.3], [11.0, 0.3, 0.34], [10.0, 5.2, 0.4]]) M.clump(b, x, y, -Z - 0.06, r, r * 0.95, { ...leaf, seed: x * 3 + y }) }
 }
@@ -213,7 +226,7 @@ function yellowWall(b, m, u0, u1, y, hs, h, well = []) {
 function barrel(b, r, { rise, h, z0, z1, x0, x1 }, { color = 0xf0e4c6, coffer = false, ends = 'lr', field = 0xf0e0b8 } = {}) {
   const R = (z1 - z0) / 2, k = rise / R, zc = (z0 + z1) / 2, y = L + h
   b.at(x0, y, zc, () => { const map = K.barrel(R, 0), len = x1 - x0, U = pi * R
-    if (coffer) K.coffers(b, map, -U / 2, U / 2, 0, len, { nu: 5, nv: round(len / 1.4), deep: 0.13, rim: 0.12, stone: 0xf4e8cc, back: 0xcfae7a, boss: 0xb8462e }); else { const nu = 10, nv = round(len / 1.5); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) pane(b, map, -U / 2 + (U * i) / nu, -U / 2 + (U * (i + 1)) / nu, (len * j) / nv, (len * (j + 1)) / nv, 0, b.jit(color, 0.012)) ; for (const u of [-U * 0.36, U * 0.36]) for (let j = 0; j < nv; j++) pane(b, map, u - 0.035, u + 0.035, (len * j) / nv, (len * (j + 1)) / nv, 0.02, 0xb8462e) } }, pi / 2, [1, k, 1])
+    if (coffer) K.coffers(b, map, -U / 2, U / 2, 0, len, { nu: 5, nv: round(len / 1.4), deep: 0.13, rim: 0.12, stone: 0xf4e8cc, back: 0xcfae7a, boss: 0xb8462e }); else { const nu = 10, nv = round(len / 1.5); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) pane(b, map, -U / 2 + (U * i) / nu, -U / 2 + (U * (i + 1)) / nu, (len * j) / nv, (len * (j + 1)) / nv, 0, b.jit(color, 0.012)); const e = U * 0.33, w = 0.045, W = 0xfffaea; for (let j = 0; j < nv; j++) { const a = (len * j) / nv + 0.16, c = (len * (j + 1)) / nv - 0.16; for (const [p, q] of [[-e, -e * 0.36], [-e * 0.28, e * 0.28], [e * 0.36, e]]) for (const [r0, r1, t0, t1] of [[p, p + w, a, c], [q - w, q, a, c], [p + w, q - w, a, a + w], [p + w, q - w, c - w, c]]) pane(b, map, r0, r1, t0, t1, 0.03, W) } for (const u of [-U * 0.36, U * 0.36]) for (let j = 0; j < nv; j++) pane(b, map, u - 0.035, u + 0.035, (len * j) / nv, (len * (j + 1)) / nv, 0.02, 0xb8462e) } }, pi / 2, [1, k, 1])
   for (const s of ends) { const m = side(s === 'l' ? 'r' : 'l', s === 'l' ? x0 : x1), n = 10, u = (s === 'l' ? -1 : 1) * zc; for (let i = 0; i < n; i++) { const a = (i * pi) / n, c = ((i + 1) * pi) / n, p = (q, e, o) => m(u + cos(q) * R * e, y + sin(q) * rise * e, o); b.tri(m(u, y, 0), p(a, 1, 0), p(c, 1, 0), field); b.quad(p(a, 0.93, 0.03), p(a, 1, 0.03), p(c, 1, 0.03), p(c, 0.93, 0.03), 0xfaf0d6) } }
 }
 
@@ -246,27 +259,30 @@ function raised(b, m, pts, h, color, h0 = 0) { // a flat shape standing out from
   const area = pts.reduce((s, q, i) => { const r = pts[(i + 1) % pts.length]; return s + q[0] * r[1] - r[0] * q[1] }, 0), p = area < 0 ? [...pts].reverse() : pts
   for (const t of ears(p)) b.tri(...t.map((q) => m(q[0], q[1], h)), color); p.forEach((a, i) => { const c = p[(i + 1) % p.length]; b.quad(m(a[0], a[1], h0), m(c[0], c[1], h0), m(c[0], c[1], h), m(a[0], a[1], h), c[0] > a[0] ? dim(color, 0.5) : color) })
 }
+// Is this map a mirror image? Then its faces are drawn the other way round.
+const mirrored = (m) => { const o = m(0, 0, 0), [a, c, d] = [m(1, 0, 0), m(0, 1, 0), m(0, 0, 1)].map((p) => p.map((v, i) => v - o[i])); return a[0] * (c[1] * d[2] - c[2] * d[1]) - a[1] * (c[0] * d[2] - c[2] * d[0]) + a[2] * (c[0] * d[1] - c[1] * d[0]) < 0 }
 function strand(b, m, pts, w, h, color) { // a stalk along points, thick w, its lower half in shade
-  const n = pts.length, N = pts.map((p, i) => { const a = pts[max(0, i - 1)], c = pts[min(n - 1, i + 1)], l = hypot(c[0] - a[0], c[1] - a[1]) || 1; return [-(c[1] - a[1]) / l, (c[0] - a[0]) / l] })
-  for (let i = 0; i < n - 1; i++) { const W = (j) => w * (1 - 0.55 * (j / (n - 1))), P0 = (j, k) => m(pts[j][0] + N[j][0] * W(j) * k, pts[j][1] + N[j][1] * W(j) * k, h * (1 - abs(k) * 0.75)); b.both(() => { b.quad(P0(i, -1), P0(i + 1, -1), P0(i + 1, 0), P0(i, 0), N[i][1] > 0 ? dim(color, 0.62) : color); b.quad(P0(i, 0), P0(i + 1, 0), P0(i + 1, 1), P0(i, 1), N[i][1] > 0 ? color : dim(color, 0.62)) }) }
+  const flip = mirrored(m), n = pts.length, N = pts.map((p, i) => { const a = pts[max(0, i - 1)], c = pts[min(n - 1, i + 1)], l = hypot(c[0] - a[0], c[1] - a[1]) || 1; return [-(c[1] - a[1]) / l, (c[0] - a[0]) / l] })
+  for (let i = 0; i < n - 1; i++) { const W = (j) => w * (1 - 0.55 * (j / (n - 1))), P0 = (j, k) => m(pts[j][0] + N[j][0] * W(j) * k, pts[j][1] + N[j][1] * W(j) * k, h * (1 - abs(k) * 0.75)), Q = (k, c) => b.quad(...(flip ? k.reverse() : k), c); Q([P0(i, -1), P0(i + 1, -1), P0(i + 1, 0), P0(i, 0)], N[i][1] > 0 ? dim(color, 0.72) : color); Q([P0(i, 0), P0(i + 1, 0), P0(i + 1, 1), P0(i, 1)], N[i][1] > 0 ? color : dim(color, 0.72)) }
 }
 const spiral = (x, y, r, a0, turns, n = 9) => range(n).map((i) => { const t = i / (n - 1), a = a0 + turns * tau * t, q = r * (1 - 0.82 * t); return [x + cos(a) * q, y + sin(a) * q] })
-function lunette(b, m, k = 1) { // middle of the half round at (0, 0) of the map, foot on v = 0
-  const W = 0xfff6e2, G = 1.16
+// Both griffins on a wall map, the plant's foot at (0, 0). size: how large; from: how far the paws keep from the middle; plant: how large the acanthus between them
+function griffinPair(b, m, size, plant, from, W = 0xfff6e2) {
+  for (const e of both) for (const [p, h, c, h0] of [[BODY, 0.07, W, 0], [WING2, 0.095, dim(W, 0.9), 0.05], [WING1, 0.12, W, 0.05]]) {
+    const q = p.map(([x, y]) => [e * ((-x / 100) * size + from), (y / 100 - 0.3) * size + 0.08]); if (b.level) raised(b, m, q, h, c, h0); else for (const t of ears(q)) b.tri(...t.map((a) => m(a[0], a[1], h)), c) }
+  const leaf = (a, l, w, h, c) => { const d = [sin(a), cos(a)], n = [d[1], -d[0]], q = (t, s) => m((d[0] * l * t + n[0] * w * s) * plant, (0.04 + d[1] * l * t + n[1] * w * s) * plant, h * (0.5 + t * (1 - t) * 2)); for (const s of both) { const f = (k, c) => (k.length > 3 ? b.quad : b.tri)(...(s < 0 ? k.reverse() : k), c), t = s < 0 ? c : dim(c, 0.78); f([q(0, 0), q(0.25, s * 0.8), q(0.6, s), q(0.6, 0)], t); f([q(0.6, 0), q(0.6, s), q(1, s * 0.25)], t) } }
+  for (const [a, l] of [[-1.3, 0.36], [1.3, 0.36], [-0.8, 0.5], [0.8, 0.5]]) if (b.level) leaf(a, l, 0.13, 0.08, 0xf4e6c6); for (const a of [-0.32, 0.32]) leaf(a, 0.66, 0.14, 0.1, W); leaf(0, 0.8, 0.13, 0.12, W)
+}
+function lunette(b, m) { // the half round in room III: middle at (0, 0) of the map, foot on v = 0
+  const W = 0xfff6e2; griffinPair(b, m, 1.16, 1, 0.2)
   for (const e of both) {
-    const f = (u, v, h) => m(e * u * k, v * k, h), draw = (fn) => (e < 0 ? b.at(0, 0, 0, fn) : fn()), S = (l) => l.map(([x, y]) => [e < 0 ? x / 100 : x / 100, y / 100]), g = e > 0 ? (u, v, h) => m(-u * k, v * k, h) : (u, v, h) => m(u * k, v * k, h)
-    const shape = (pts, h, c, h0) => { const q = S(pts).map(([x, y]) => [x * G - 0.2, (y - 0.3) * G + 0.08]); raised(b, (u, v, o) => m((e < 0 ? u : -u) * k, v * k, o), q, h, c, h0) }
-    if (e < 0) { shape(BODY, 0.07, W); shape(WING2, 0.095, dim(W, 0.93), 0.05); shape(WING1, 0.12, W, 0.05) } else { const mir = (p) => p.map(([x, y]) => [(-x / 100) * G + 0.2, (y / 100 - 0.3) * G + 0.08]); for (const [p, h, c, h0] of [[BODY, 0.07, W, 0], [WING2, 0.095, dim(W, 0.93), 0.05], [WING1, 0.12, W, 0.05]]) raised(b, (u, v, o) => m(u * k, v * k, o), mir(p), h, c, h0) }
-    const T = (l, w, h = 0.045, c = W) => strand(b, (u, v, o) => m(e * u * k, v * k, o), l, w, h, c)
+    const f = (u, v, h) => m(e * u, v, h), T = (l, w, h = 0.045, c = W) => strand(b, f, l, w, h, c), dir = mirrored(f)
     for (const [x0, y0, x1, y1] of [[1.18, 0.77, 0.96, 0.71], [1.27, 0.94, 1.07, 0.83], [1.2, 1.07, 1.07, 0.93]]) T([[x0, y0], [x1, y1]], 0.012, 0.135, 0xd8bf94) // feathers
     T([[1.66, 0.4], [1.76, 0.36], [1.83, 0.44], [1.83, 0.56], [1.76, 0.63], [1.69, 0.58], [1.72, 0.5]], 0.034) // the tail
-    // stalks from the plant: one up along the arch with curls, one low
-    T([[0.06, 0.62], [0.1, 1.1], [0.26, 1.5], [0.54, 1.7], [0.86, 1.64], [1.14, 1.46], [1.38, 1.22]], 0.045); T(spiral(0.36, 1.16, 0.19, 1.9, 1.15), 0.026); T(spiral(1.52, 1.04, 0.14, 2.4, 1.1), 0.026); T(spiral(0.17, 1.72, 0.12, -1.2, 1.1), 0.024); T(spiral(0.82, 1.46, 0.11, 1.4, 1.0, 7), 0.02)
+    T([[0.06, 0.62], [0.1, 1.1], [0.26, 1.5], [0.54, 1.7], [0.86, 1.64], [1.14, 1.46], [1.38, 1.22]], 0.045); T(spiral(0.36, 1.16, 0.19, 1.9, 1.15), 0.026); T(spiral(1.52, 1.04, 0.14, 2.4, 1.1), 0.026); T(spiral(0.17, 1.72, 0.12, -1.2, 1.1), 0.024); T(spiral(0.82, 1.46, 0.11, 1.4, 1.0, 7), 0.02) // stalks from the plant, with curls
     T([[0.08, 0.2], [0.22, 0.12], [0.42, 0.14], [0.6, 0.08]], 0.028); T(spiral(0.42, 0.26, 0.09, -1.8, 1.0, 7), 0.016)
-    const p = [e * 1.52 * k, 1.04 * k]; for (let i = 0; i < 5; i++) { const a = (i * tau) / 5; b.both(() => b.tri(m(p[0], p[1], 0.05), m(p[0] + cos(a - 0.4) * 0.06, p[1] + sin(a - 0.4) * 0.06, 0.04), m(p[0] + cos(a + 0.4) * 0.06, p[1] + sin(a + 0.4) * 0.06, 0.04), W)) }
+    for (let i = 0; i < 5; i++) { const a = (i * tau) / 5, k = [f(1.52, 1.04, 0.05), f(1.52 + cos(a - 0.4) * 0.07, 1.04 + sin(a - 0.4) * 0.07, 0.04), f(1.52 + cos(a + 0.4) * 0.07, 1.04 + sin(a + 0.4) * 0.07, 0.04)]; b.tri(...(dir ? k.reverse() : k), W) }
   }
-  const leaf = (a, l, w, h, c) => { const d = [sin(a), cos(a)], n = [d[1], -d[0]], q = (t, s) => m((d[0] * l * t + n[0] * w * s) * k, (0.04 + d[1] * l * t + n[1] * w * s) * k, h * (0.5 + t * (1 - t) * 2)); b.both(() => { for (const s of both) { b.quad(q(0, 0), q(0.25, s * 0.8), q(0.6, s), q(0.6, 0), s < 0 ? c : dim(c, 0.72)); b.tri(q(0.6, 0), q(0.6, s), q(1, s * 0.25), s < 0 ? c : dim(c, 0.72)) } }) }
-  for (const [a, l] of [[-1.3, 0.36], [1.3, 0.36], [-0.8, 0.5], [0.8, 0.5]]) leaf(a, l, 0.13, 0.08, 0xf4e6c6); for (const a of [-0.32, 0.32]) leaf(a, 0.66, 0.14, 0.1, W); leaf(0, 0.8, 0.13, 0.12, W)
 }
 function griffins(b) {
   const r = D.griffins, zc = (r.z0 + r.z1) / 2, y = L + r.h, R = (r.z1 - r.z0) / 2; ground(b, r)
@@ -297,9 +313,11 @@ function cubesRoom(b) {
 function yellow(b) {
   const r = D.yellow; ground(b, r); const hw = wells.at.map((x) => [x - wells.w / 2, x + wells.w / 2, ...wells.in])
   four(r, (m, u0, u1, hs, s) => yellowWall(b, m, u0, u1, L, hs, r.h, s === 'f' ? hw : [])); barrel(b, null, r, { field: 0xf4e6c4 })
-  for (const x of wells.at) { const a = x - wells.w / 2, c = x + wells.w / 2, z = r.z0, Z0 = -Z, [i0, i1] = wells.in, [o0, o1] = wells.out, P0 = 0xfaf2de // the slanting wells: day falls in
-    b.lit(0.5, () => { b.quad([a, i0, z], [c, i0, z], [c, o0, Z0], [a, o0, Z0], P0); b.quad([a, o1, Z0], [c, o1, Z0], [c, i1, z], [a, i1, z], dim(P0, 0.9)); b.quad([a, i0, z], [a, o0, Z0], [a, o1, Z0], [a, i1, z], dim(P0, 0.94)); b.quad([c, o0, Z0], [c, i0, z], [c, i1, z], [c, o1, Z0], dim(P0, 0.94)) })
-    b.lit(0.95, () => b.quad([a, o0, Z0 + 0.02], [c, o0, Z0 + 0.02], [c, o1, Z0 + 0.02], [a, o1, Z0 + 0.02], 0xdcecf0)); for (let i = 1; i < 5; i++) b.box(lerp(a, c, i / 5), o0, Z0 + 0.05, 0.035, o1 - o0, 0.03, P.iron, 'flr')
+  for (const x of wells.at) { const a = x - wells.w / 2, c = x + wells.w / 2, z = r.z0, Z0 = -Z, [i0, i1] = wells.in, [o0, o1] = wells.out, P0 = 0xe6ebe6 // the slanting wells: day falls in
+    const D0 = 1.25, D1 = 0.8 // bright where the day comes in, dimmer towards the room
+    b.lit(0.05, () => { b.quad([a, i0, z], [c, i0, z], [c, o0, Z0], [a, o0, Z0], P0, D1, D1, D0, D0); b.quad([a, o1, Z0], [c, o1, Z0], [c, i1, z], [a, i1, z], P0, D0, D0, D1, D1); b.quad([a, i0, z], [a, o0, Z0], [a, o1, Z0], [a, i1, z], P0, D1, D0, D0, D1); b.quad([c, o0, Z0], [c, i0, z], [c, i1, z], [c, o1, Z0], P0, D0, D1, D1, D0) })
+    for (let i = 1; i < 4; i++) b.box(lerp(a, c, i / 4), i0, z + 0.02, 0.04, i1 - i0, 0.04, P.iron, 'flr'); b.box(x, (i0 + i1) / 2, z + 0.03, wells.w, 0.04, 0.04, P.iron, 'ftd'); b.box(x, i0 - 0.12, z + 0.09, wells.w + 0.34, 0.1, 0.18, V.white, 'flrtd')
+    for (let i = 1; i < 5; i++) b.box(lerp(a, c, i / 5), o0, Z0 + 0.05, 0.035, o1 - o0, 0.03, P.iron, 'flr')
     const m = side('f', z); for (const [p, q, s, t] of [[a - 0.08, c + 0.08, i1, i1 + 0.07], [a - 0.08, c + 0.08, i0 - 0.07, i0], [a - 0.08, a, i0, i1], [c, c + 0.08, i0, i1]]) pane(b, m, p, q, s, t, 0.03, 0xfaf0d6)
     lamp(b, x, 0.0, z + 0.7, 2.0, 0) }
   frame(b, r.x0 + 0.35, r.x1 - 0.35, r.z0 + 0.35, r.z1 - 0.35, 0.16, INK, 0.008); trimmed(b, gaps.columnsC, { faces: 'b' }); trimmed(b, gaps.yellowP, { faces: 'b' })
@@ -316,13 +334,13 @@ function yellow(b) {
 // ------------------------------------------------------------ the stairs, the lamp room, the back passage
 function flightDown(b, s, top, low) { // steps between two walls, from the top end down along z
   const half = s.n / 2, zAt = (t) => s.z + s.way * t; let y = top, t = 0
-  for (let i = 0; i < s.n; i++) { y -= step; const d = s.tread + (i === half - 1 ? s.land : 0), a = zAt(t), c = zAt(t + d), q = [[s.x0, y + step, a], [s.x1, y + step, a], [s.x1, y, a], [s.x0, y, a]], col = b.jit(0xb89c74, 0.06); b.quad(...(s.way < 0 ? [q[3], q[2], q[1], q[0]].map((p) => p) : q), dim(col, 0.72)); b.quad(...(s.way < 0 ? [q[0], q[1], q[2], q[3]] : [q[3], q[2], q[1], q[0]]), dim(col, 0.72)); slab(b, s.x0, s.x1, min(a, c), max(a, c), y, col); { const g = s.way < 0 ? [c, c + 0.09] : [c - 0.09, c]; slab(b, s.x0, s.x1, ...g, y + 0.006, 0xf6e8c8) } t += d }
+  for (let i = 0; i < s.n; i++) { y -= step; const d = s.tread + (i === half - 1 ? s.land : 0), a = zAt(t), c = zAt(t + d), q = [[s.x0, y + step, a], [s.x1, y + step, a], [s.x1, y, a], [s.x0, y, a]], col = b.jit(0xc4aa82, 0.06); b.quad(...(s.way < 0 ? [q[2], q[3], q[0], q[1]] : [q[3], q[2], q[1], q[0]]), dim(col, 0.72)); slab(b, s.x0, s.x1, min(a, c), max(a, c), y, col); { const g = s.way < 0 ? [c, c + 0.09] : [c - 0.09, c]; slab(b, s.x0, s.x1, ...g, y + 0.006, 0xf6e8c8) } t += d }
   if (abs(y - low) > 0.01) throw new Error('stair ends at ' + y)
 }
 function shaft(b, s, top, { wall = 0xf0e0b8, h0 = 3.4, h1 = 3.3, low = 1.0 } = {}) { // side walls that follow the stair, a red foot, a slanting ceiling
   const l = run(s), n = 8, y = (t) => { const half = (s.n / 2) * s.tread, h = (s.n / 2) * step; return top - (t <= 0 ? 0 : t < half ? (h * t) / half : t < half + s.land ? h : min(2 * h, h + (h * (t - half - s.land)) / half)) }, stops = [0, (s.n / 4) * s.tread, (s.n / 2) * s.tread, (s.n / 2) * s.tread + s.land, (s.n * 3 * s.tread) / 4 + s.land, l], c = (t) => lerp(top + h0, L + h1, t / l)
   for (const [x, f] of [[s.x0, 1], [s.x1, -1]]) for (let i = 0; i < stops.length - 1; i++) { const p = stops[i], q = stops[i + 1], a = s.z + s.way * p, e = s.z + s.way * q, w = (v0, v1, V0, V1, col, o) => { const k = [[x + f * o, v0, a], [x + f * o, V0, e], [x + f * o, V1, e], [x + f * o, v1, a]]; b.quad(...((f > 0) === (s.way < 0) ? k : k.reverse()), col) }; w(y(p) - 0.35, y(p) + low, y(q) - 0.35, y(q) + low, OX, 0.014); w(y(p) + low, y(p) + low + 0.09, y(q) + low, y(q) + low + 0.09, 0xf4e2b0, 0.03); w(y(p) - 0.4, c(p) + 0.05, y(q) - 0.4, c(q) + 0.05, wall, 0); w(y(p) + 2.3, y(p) + 2.36, y(q) + 2.3, y(q) + 2.36, RED, 0.014) }
-  for (let i = 0; i < n; i++) { const p = (l * i) / n, q = (l * (i + 1)) / n, a = s.z + s.way * p, e = s.z + s.way * q, k = [[s.x0, c(p), a], [s.x1, c(p), a], [s.x1, c(q), e], [s.x0, c(q), e]]; b.quad(...(s.way < 0 ? k.reverse() : k), b.jit(0xeadbb6, 0.02)); b.quad(...k.reverse(), 0xeadbb6) }
+  for (let i = 0; i < n; i++) { const p = (l * i) / n, q = (l * (i + 1)) / n, a = s.z + s.way * p, e = s.z + s.way * q, k = [[s.x0, c(p), a], [s.x1, c(p), a], [s.x1, c(q), e], [s.x0, c(q), e]]; b.quad(...(s.way < 0 ? k.reverse() : k), b.jit(0xeadbb6, 0.02)) }
 }
 const plainRoom = (b, r, h, { hs = () => [], skip = '', foot = OX, field = 0xf2e4be, ceil = 0xeee0bc } = {}) => {
   four({ ...r }, (m, u0, u1, H0, s) => { plaster(b, m, u0, u1, L, h, field, H0); bands(b, m, u0, u1, H0, L, [[0, 0.85, foot], [0.85, 0.93, 0xf4e2b0, 0.03], [2.6, 2.65, RED, 0.014], [2.72, 2.74, RED, 0.014]]); for (const [p, q] of clip(u0, u1, H0, L + 1, L + 2.4, 0.2)) { const n = max(1, round((q - p) / 1.5)), W = (q - p) / n; for (let i = 0; i < n; i++) for (const [a, c, v, t] of [[p + W * i + 0.12, p + W * (i + 1) - 0.12, 1.1, 1.13], [p + W * i + 0.12, p + W * (i + 1) - 0.12, 2.37, 2.4], [p + W * i + 0.12, p + W * i + 0.15, 1.1, 2.4], [p + W * (i + 1) - 0.15, p + W * (i + 1) - 0.12, 1.1, 2.4]]) if (W > 0.5) pane(b, m, a, c, L + v, L + t, 0.014, RED) } }, skip)
@@ -348,10 +366,10 @@ function ways(b) {
   amphora(b, things.jarF[0], L, things.jarF[1], 1.0); lamp(b, 9.3, L + 2.5, -1.4, 4, 0)
   const e = D.lamps; four(e, (m, u0, u1, hs, s) => blocksWall(b, m, u0, u1, L, hs, 3.5, { tones: [0x5c3350, 0xf0dcae, 0xdf9d2c], strip: 0xc05a34, bay: 0.95, foot: 0x8c4a3a })); ground(b, e, 0xf2ead4)
   { const m = K.under(0, L + 3.5, 0); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) pane(b, m, lerp(e.x0, e.x1, i / 3), lerp(e.x0, e.x1, (i + 1) / 3), lerp(e.z0, e.z1, j / 3), lerp(e.z0, e.z1, (j + 1) / 3), 0, 0xf0e4c6) }
-  for (let i = 0; i < 90; i++) { const x = lerp(e.x0 + 0.3, e.x1 - 0.3, fleck(i, 1)), z = lerp(e.z0 + 0.3, e.z1 - 0.3, fleck(i, 2)), r = 0.05 + 0.05 * fleck(i, 3), a = fleck(i, 4) * 6; b.quad(...[0, 1, 2, 3].map((k) => [x + cos(a - (k * pi) / 2) * r * (k % 2 ? 0.6 : 1), L + 0.008, z + sin(a - (k * pi) / 2) * r * (k % 2 ? 0.6 : 1)]).reverse(), [0xa8321f, 0x5f8a6a, 0xe0a63c, 0x4e3047, 0x8a8a90][i % 5]) } // odd chips of coloured marble set in white
+  for (let i = 0; i < 90; i++) { const x = lerp(e.x0 + 0.3, e.x1 - 0.3, fleck(i, 1)), z = lerp(e.z0 + 0.3, e.z1 - 0.3, fleck(i, 2)), r = 0.05 + 0.05 * fleck(i, 3), a = fleck(i, 4) * 6; b.quad(...[0, 1, 2, 3].map((k) => [x + cos(a - (k * pi) / 2) * r * (k % 2 ? 0.6 : 1), L + 0.008, z + sin(a - (k * pi) / 2) * r * (k % 2 ? 0.6 : 1)]), [0xa8321f, 0x5f8a6a, 0xe0a63c, 0x4e3047, 0x8a8a90][i % 5]) } // odd chips of coloured marble set in white
   put(b, 'benchE', () => { b.box(0, 0.4, 0, 2.4, 0.1, 0.46, V.white, 'fblrtd'); for (const s of both) b.box(s * 0.9, 0, 0, 0.2, 0.4, 0.4, V.stone, 'fblr') }, 0, L); put(b, 'lampE', () => K.lampStand(b, 1.65), 0, L); lamp(b, 2.6, L + 2.0, 0.1, 4.2, 0.8); lamp(b, 4.6, L + 2.6, -1.5, 4.5, 0)
   trimmed(b, gaps.footE); trimmed(b, gaps.lampsA, { faces: 'f' }); trimmed(b, gaps.lampsD, { faces: 'f' }); trimmed(b, gaps.footB)
-  const p = D.pass; plainRoom(b, p, p.h); ground(b, p, 0xd9a07c); trimmed(b, gaps.yellowP, { faces: 'f' }); trimmed(b, gaps.cubesP, { faces: 'b' }); for (let i = 0; i < 3; i++) amphora(b, things.jarsP[0] + (i % 2) * 0.08, L, things.jarsP[1] - 0.48 + i * 0.48, 0.95, i % 2 ? P.clayPale : P.clay); K.torch(b, 4.8, L + 2.3, p.z0, 0, { power: 3.6 }); lamp(b, 3.2, L + 2.3, -12.4, 3.4, 0)
+  const p = D.pass; plainRoom(b, p, p.h); ground(b, p, 0xc9a486); trimmed(b, gaps.yellowP, { faces: 'f' }); trimmed(b, gaps.cubesP, { faces: 'b' }); for (let i = 0; i < 3; i++) amphora(b, things.jarsP[0] + (i % 2) * 0.08, L, things.jarsP[1] - 0.48 + i * 0.48, 0.95, i % 2 ? P.clayPale : P.clay); K.torch(b, 4.8, L + 2.3, p.z0, 0, { power: 3.6 }); lamp(b, 3.2, L + 2.3, -12.4, 3.4, 0)
 }
 
 // ------------------------------------------------------------ the hall, kept as it was in grandfather's time: a loom, the couch that faces the door, a roof that sheds the rain outwards
@@ -373,7 +391,7 @@ function hall(b) {
   K.torch(b, -H.x, F + 2.4, 5.4, pi / 2); K.torch(b, H.x, F + 2.4, 8.6, -pi / 2); lamp(b, 3.2, F + 2.6, 11, 3, 0); lamp(b, -3.4, F + 2.6, 10.6, 3, 0); lamp(b, 0, F + 2.6, 3, 3, 0)
 }
 function kitchen(b) {
-  const r = [KI.x0, KI.x1, KI.z0, KI.z1]; M.room(b, r, F, KI.top - F, { gaps: UP, walls: { style: 'work', foot: 0x7a4a34, field: 0xecd9a8 }, floor: 0xc58e64, beams: 'x', back: 0x8a5a38, beam: 0x6d3c24 }); M.wayFrame(b, gaps.side, F, { faces: 'f', trim: V.wood, cornice: false, wide: 0.16, lining: null })
+  const r = [KI.x0, KI.x1, KI.z0, KI.z1]; M.room(b, r, F, KI.top - F, { gaps: UP, walls: { style: 'work', foot: 0x7a4a34, field: 0xecd9a8 }, floor: 0xa9835f, beams: 'x', back: 0x8a5a38, beam: 0x6d3c24 }); M.wayFrame(b, gaps.side, F, { faces: 'f', trim: V.wood, cornice: false, wide: 0.16, lining: null })
   put(b, 'hearth', () => { b.box(0, 0, 0, 3.2, 0.86, 1.1, 0xd8b98a, 'flr'); slab(b, -1.6, 1.6, -0.55, 0.55, 0.86, 0xb0603c); for (const x of [-0.8, 0.5]) b.lit(0.4, () => pane(b, K.faceTo(0, 0.55), x - 0.4, x + 0.4, 0.06, 0.55, 0.012, 0x3a2018)); b.lit(1.5, () => { for (let i = 0; i < 7; i++) b.blob(-0.9 + 0.22 * i, 0.9, -0.1 + 0.16 * (i % 3), 0.12, 0.07, 0.1, i % 3 ? C.ember : 0x8a2a18, 4) }); for (const [x, c] of [[-0.6, 0x4a3a34], [0.2, 0xb8643c]]) b.at(x, 0.94, 0.05, () => b.lathe([[0.1, 0.12], [0.24, 0.22], [0.22, 0.4], [0.26, 0.44], [0, 0.38]], 8, c)); b.at(1.1, 0.86, 0, () => { for (let i = 0; i < 4; i++) b.limb([-0.4, 0.1 + 0.16 * (i >> 1), -0.2 + 0.3 * (i % 2)], [0.35, 0.1 + 0.16 * (i >> 1), -0.2 + 0.3 * (i % 2)], 0.08, 0.07, 0x8a6242, 5) }) }); lamp(b, things.hearth[0], F + 1.5, things.hearth[1] + 0.3, 4.5, 0.6)
   put(b, 'tableK', () => { M.table(b, 2.0, 0.85, 0.86, { top: V.pale, legs: V.oak }); for (const [x, z, c, q] of [[-0.6, 0, 0xd99145, 0.17], [0.1, 0.1, 0x86a13a, 0.13], [0.32, -0.05, 0x86a13a, 0.12]]) b.blob(x, 0.86 + q * 0.5, z, q, q * 0.6, q, c, 6) }); for (let i = 0; i < 2; i++) amphora(b, things.jarsK[0], F, things.jarsK[1] - 0.25 + i * 0.5, 0.95, i ? P.clay : P.clayPale)
   { const m = side('f', KI.z0); bar(b, m, -10.6, F + 2.2, -6.2, F + 2.2, 0.07, 0.06, V.wood); for (let i = 0; i < 5; i++) b.at(-10.1 + i * 0.85, F + 1.75, KI.z0 + 0.08, () => b.lathe([[0.05 + 0.03 * (i % 3), 0], [0.16 + 0.03 * (i % 3), 0], [0.15, 0.05], [0, 0.07]], 8, i % 2 ? V.bronze : V.terra), 0, 1, pi / 2) } K.torch(b, -8.6, F + 2.1, KI.z1, pi)
@@ -401,7 +419,7 @@ export default {
     { kind: 'known', text: 'The square in the floor is made of white, green and black stone, cut so that you see cubes. Red marble frames it. The same cubes are painted on the walls.' },
     { kind: 'likely', text: 'A loom in the hall was already old-fashioned: a writer mentions one, “by ancient custom”, in Lepidus’ house in 52 BC. This hall is furnished after his words.' },
     { kind: 'likely', text: 'Vitruvius describes a roof that throws the rain outwards. It lets in good light, he says, but the pipes overflow and spoil the walls. Look at the corners.' },
-    { kind: 'guessed', text: 'Nobody knows who lived here. The old lady, her grandfather and the dealer with the saw are our inventions. The upper storey, the front and the second stair are guesses too.' },
+    { kind: 'guessed', text: 'Nobody knows who lived here. The old lady, her grandfather and the dealer are our inventions. So are the upper floor, the second stair and the front, with its griffins in the gable.' },
     { kind: 'guessed', text: 'The painted rooms are placed as they were found, but turned to fit our street and made half as large again, so that you can walk about in them.' },
   ],
   pieces: {
