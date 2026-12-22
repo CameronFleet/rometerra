@@ -20,9 +20,15 @@ export const tidyName = (raw) => String(raw ?? '').trim().replace(/\s+/g, ' ')
 // Each map of the city has a room of its own (extent.js): players on an old page stay on /mp and never meet anyone who
 // sees other walls. Map 2 is on /mp2, a second process of the same service (tools/rome-mp2).
 export const ROOM = '/mp' + (MAP.version === 1 ? '' : MAP.version)
+// THE SWITCH for playing together on the bigger map. false: it never opens a connection, neither to /mp2 nor to /mp, and
+// says SOON where a player would look. true only once https://rometerra.tirothepa.com/mp2/up answers ok.
+export const TOGETHER = false
+export const SOON = 'Playing together is back soon.'
+export const alone = MAP.version !== 1 && !TOGETHER
 // Where the server is: this host's room over https. Plain http (npm start, the phone server) stays single-player,
 // unless a test passes ?mp=ws://127.0.0.1:PORT/mp (loopback only).
-export function serverUrl(loc = location) {
+export function serverUrl(loc = location, by = alone) {
+  if (by) return null
   const q = new URLSearchParams(loc.search).get('mp')
   if (q && /^ws:\/\/(127\.0\.0\.1|localhost):\d+\/mp\d*$/.test(q) && q.endsWith(ROOM)) return q
   if (loc.protocol === 'https:') return 'wss://' + loc.host + ROOM

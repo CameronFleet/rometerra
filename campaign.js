@@ -13,7 +13,7 @@ const bulletins = [
   'A cart has lost a wheel on the Sacred Way. Two rival gangs are collecting tolls to pass it. Get the families through.',
   'Rufus has room for one more passenger. The people still waiting have nowhere to sleep.',
   'A porter has smashed a wax tablet underfoot. Restore the directions to the meeting place.',
-  'You reach the cart road south of the Circus. The consuls are long gone. Only one place remains.',
+  'You reach the last cart, on the Aventine. The consuls are long gone. Only one place remains.',
 ]
 const detail = [
   'The red crew claims Clodius would have shared the spoils. The indigo crew still shouts Milo’s name. Get the seals out before either side can keep them.',

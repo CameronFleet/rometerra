@@ -26,7 +26,7 @@ export const jobs = {
   porter: [
     'The unmarked jar',
     'nia',
-    'Stow this amphora with Nysa at the landing. Keep it upright.',
+    'Stow this amphora with Nysa at the Salt Quay. Keep it upright.',
     'Streetwise',
     2,
   ],

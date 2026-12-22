@@ -25,7 +25,8 @@ relief()
 import * as T from 'three'
 import { readiness } from './ready.js'
 import { figureKinds, tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
-import { bathOrigin, sites, turf, walkable, shops } from './world.js'
+import { bathOrigin, sites, turf, walkable, shops, landmarkCells } from './world.js'
+import { yardCells } from './yards.js'
 import { shrines } from './monuments.js'
 import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
@@ -34,6 +35,7 @@ import { packScene } from './pack.js'
 import { kit } from './art.js'
 import { createStream } from './stream.js'
 import { option } from './stream-plan.js'
+import { keeper } from './thrift.js'
 import { artOf, regionOf } from './regions.js' // M3
 import { trafficView } from './traffic-view.js'
 import { castSpot, castAt, speakerKey, standInsAt } from './quest-cast.js' // who stands where in a quest scene
@@ -69,6 +71,7 @@ function shutterGeometry() {
   return g
 }
 
+const REACH = 221 // metres past the lens's distance at which buildings are no longer drawn
 // Where someone's feet are: the hill, and a landmark's steps or floor on it.
 // On a stair: the slope through its treads (the ground can lie well below them).
 const feetAt = (x, z) => {
@@ -158,6 +161,7 @@ export function createView(canvas, state) {
   scene.add(sun, hemi)
   const lights = lighting({ scene, sun, hemi, heaven }) // M1 (F4): dusk and night looks for quest steps (lighting.js)
   let { cut, actors, picks, life, watch } = city(rome) // M3: cut, actors and picks are swapped in a region
+  for (const list of [yardCells, landmarkCells]) list.clear() // the trees are planted: nothing asks again
   // Round 14: paved, named Roman streets and the traffic on them.
   // (On the bigger map the footway is carried to the house fronts.)
   const fronts = PLAN ? frontsOf(homes) : []
@@ -567,8 +571,8 @@ export function createView(canvas, state) {
       .flatMap((o) => {
         if (hall && o.userData.landmark) return []
         if ((!o.visible && !o.userData.landmark) || o.parent?.visible === false || o.material.opacity < 0.15) return []
-        if (PLAN && o.fades === undefined) o.fades = cut.find((e) => e.mesh === o || (e.g && (e.g === o.parent || (o.parent?.userData.world && !e.g.userData.world && e.g.position.x === o.position.x && e.g.position.z === o.position.z)))) || null
-        if (PLAN && (o.fades?.ghost ?? 1) < 0.6) return [] // (a building he sees through: the tap is for what is behind it)
+        if (o.fades === undefined) o.fades = cut.find((e) => e.mesh === o || (e.g && (e.g === o.parent || (o.parent?.userData.world && !e.g.userData.world && e.g.position.x === o.position.x && e.g.position.z === o.position.z)))) || null
+        if ((o.fades?.ghost ?? 1) < 0.6) return [] // (a building he sees through: the tap is for what is behind it)
         // (The bigger map's shops are boxes in no group, already at their own height: houses-view.js.)
         const { x, z } = !o.parent || o.parent.userData.world ? o.position : o.parent.position
         if (Math.abs(x - hero.g.position.x) > 330 || Math.abs(z - hero.g.position.z) > 330) return []
@@ -1334,7 +1338,7 @@ export function createView(canvas, state) {
       const dx = o.x - p.x,
         dz = o.z - p.z,
         along = dx * sx + dz * sz
-      const far = Math.abs(dx) > dist + 221 || Math.abs(dz) > dist + 221
+      const far = Math.abs(dx) > dist + REACH || Math.abs(dz) > dist + REACH
       if (far) {
         o.g.visible = o.shade.visible = false
         o.far = true
@@ -1630,7 +1634,9 @@ export function createView(canvas, state) {
     bake()
     warm.step(scene, camera)
     renderer.render(scene, camera)
+    if (!region) keep.update(p, camera, dist + REACH) // what is far behind him leaves the GPU (thrift.js)
   }
+  const keep = keeper(rome, cut)
   // ---- M3: regions outside the walls (regions.js, docs/BUILD-PLAN-M3.md) ----
   // One renderer, one scene, and one root group for each world: `rome`, and the region he is in. Leaving Rome takes
   // its root out of the scene and frees everything it holds on the GPU; the arrays stay, so coming back only uploads
@@ -1713,6 +1719,7 @@ export function createView(canvas, state) {
     renderer.render(scene, skyward)
     if (!region) castLandmarks(false), castGreats(false)
     for (const o of hidden) o.g.visible = false
+    if (!region) keep.again()
   }
   // The stand-ins are few and kept: each goes where its position says, or waits outside the scene.
   function rehome() {
@@ -1810,6 +1817,7 @@ export function createView(canvas, state) {
     bake()
     warm.step(scene, lens)
     renderer.render(scene,lens)
+    if (!region) keep.again() // drawn far from him: to be let go of afterwards
   }
   // M2-W10: cutscene cameras. Is the line eye→aim through a building (boom.js boxes)? And a tiny
   // offscreen render of a pose, to catch a shot that is one flat colour (inside something the boxes
@@ -1839,6 +1847,7 @@ export function createView(canvas, state) {
     renderer.render(scene, lens)
     renderer.readRenderTargetPixels(probeTarget, 0, 0, PROBE, PROBE, out)
     renderer.setRenderTarget(null)
+    if (!region) keep.again()
     ;[scene.fog.near, scene.fog.far] = fog
     return out
   }

@@ -1,5 +1,6 @@
 // Streaming spike: opens the game as it is, and writes every big building's mesh to stream-baked/ (for the bigger map, after any change of plan: ROME_MAP=2 heavy.sh node tools/stream-bake.js).
 // Its distant version leaves out parts that are small in the world (SMALL metres) or thin.
+import { bakedFor } from './baked-for.js'
 import { mkdir, writeFile, rm } from 'node:fs/promises'
 import { open, done } from '../tests/stream/lib.js'
 const MIN = Number(process.env.MIN || 48) * 1024, SMALL = Number(process.env.SMALL || 2.6)
@@ -58,6 +59,6 @@ for (const p of list) {
   delete p.near, delete p.farData
 }
 await writeFile('stream-baked/far.bin', Buffer.concat(fars))
-await writeFile('stream-baked/index.json', JSON.stringify({ sign, pieces: list }))
+await writeFile('stream-baked/index.json', JSON.stringify({ sign, for: bakedFor(), pieces: list }))
 console.log(list.length, 'pieces', 'full', (near / 1048576).toFixed(1), 'MB  distant', (at / 1048576).toFixed(1), 'MB  largest', (Math.max(...list.map((p) => p.bytes)) / 1048576).toFixed(2))
 done()

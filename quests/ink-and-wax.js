@@ -426,7 +426,7 @@ export const ink2Places = {
   'litter-rank': { name: 'The litters on the Palatine slope', x: 40, z: 110 },
   'auction-spear': { name: 'The spear by the Rostra', x: 6, z: -25 },
   'praetor-table': { name: 'The praetor’s table', x: -14, z: -28 },
-  'sublician-bank': { name: 'The Tiber, below the Sublician bridge', x: -205, z: 230 },
+  'sublician-bank': { name: 'The Tiber, below the Aemilian bridge', x: -205, z: 230 },
   'clerks-table': { name: 'The clerks’ table · Aerarium', x: -44, z: -4 },
 }
 for (const [id, spec] of Object.entries(ink2Places)) registerPlace(id, { radius: 1.5, ...lay(spec) })

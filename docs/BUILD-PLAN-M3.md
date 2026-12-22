@@ -277,3 +277,66 @@ Cameron picked design A, blind ("For sure prefer design A"): Claude Opus 5.6. Fi
   where its note says 66 or 67. Simpler distant versions; inside the city's 450 MB. Quest places, collisions, doors and parked saves keep working.
 - Its house style (stonework, tiles, painted friezes, gilding, dusk lamps) is the reference for Ostia and later landmarks.
 - Order: combat, memory, then W10c alongside Ostia's region.
+
+## After the first release of the bigger Rome: Tiro's desk (small quest)
+
+Decided by Cameron on 22 December 2026.
+
+- **Where:** Tiro's study in Cicero's house on the Palatine. Both are away. Tiro lies ill at Patrae in Greece; Cicero waits
+  outside Rome, because crossing the sacred boundary would cost him his command. The household keeps the house.
+- **What the player does:** keeps Tiro's desk in order until he is back, and reads Cicero's letters to him.
+- **Letters:** Cicero's real ones of 12 and 27 January 49 BC (Letters to Friends, book 16), in our own words, warm and
+  short. Sources go in FACTS.md. Check letter numbers and dates against an edition before writing.
+- **Pompey's inscription (COS TERT; Gellius 10.1, quoting a letter of Tiro's):** told by someone in the study, or by a
+  letter of Tiro's own. Only the TERT story is attested; the full line on the model and any scholars are ours.
+- **Before it goes in:** the coordinator reads the whole text.
+- Mind the name: "Tiro" is also the lowest quest rank in the game.
+- **From the models lead:** free pegs in the study, listed in the villa's plan file, and each letter a small piece of its
+  own to show when it arrives. The letters are Friends 16.11 (12 January) and 16.12 (27 January). A history check is
+  running on them and on who of the household was in Rome; no text before its result.
+- Tell COS TERT as somebody's memory from three years before. Tiro's own letter stays out unless its date is known; the
+  fact card may say that the story comes from a letter of his.
+- **Sources so far** (opened by the maker of the villa; an independent check is still running, so no final text yet):
+  - Friends 16.11, 12 January 49 BC, "outside Rome", to Tiro ill with a fever at Patrae; Cicero reached the city walls on
+    4 January. Friends 16.12, 27 January. https://pages.pomona.edu/~cmc24747/sources/cic_web/cic_fam_16.htm
+  - Friends 14.18, 22 January 49 BC, from Formiae to Terentia and Tullia in Rome: Philotimus is to secure the house with
+    barricades and a watch, and they are to arrange regular letter-carriers. Same site, cic_fam_14.htm
+  - Friends 5.6, 62 BC: the house bought from Crassus for 3.5 million sesterces (Shuckburgh). Same site, cic_fam_5.htm
+  - Not of this January: Friends 16.20 (the books and their catalogue; year not given, at Tusculum).
+  - Check the translator's name on the pages for books 14 and 16 before quoting. A COS TERT letter shown as arriving in
+    January 49 must be marked as our invention.
+- So Terentia and Tullia are in Rome on 22 January, and the house has a watch: the household to write for.
+- **History check done (22 December):**
+  - Tiro at Patrae confirmed; on 12 January (outside Rome) and 27 January (Capua) Cicero tells him not to risk the winter
+    crossing. Friends 16.11, 16.12.
+  - Terentia and Tullia were in Rome: Cicero wrote to them on 22 and 23 January, and on 27 January says they are in Rome
+    and his son at Formiae. They reached Formiae on 2 February; the day they left isn't known. Friends 14.14, 14.18, 16.12;
+    Atticus 7.10-18 (https://www.attalus.org/cicero/atticus7.html). So they can be met in the house until 27 January.
+  - Cicero came to the edge of the city on 4 January and left before dawn on about 17 or 18 January.
+  - The barricades: ordered on 22 January, so never shown before that date (a piece of the model that can be switched on).
+  - The house: Platner and Ashby favour the north-east Palatine over the Forum; the exact spot and the view are a guess.
+- **Idea:** Tullia or Terentia looks after the desk with the player, and each letter comes to them. After they leave for
+  Formiae the house is the servants' alone: the quest must work on both sides of that date.
+
+## After the first release: the Roman Forum's true placement
+Agreed with the coordinator on 22 December 2026. The table of differences and the accepted exceptions belong in `~/rome-models/sources/forum-plan.md` (being written with plan v3.4.2).
+
+- **Temple of Saturn:** ours faces south-south-west. The plan designer believes the real front faces roughly north-east; to be confirmed from a source. It also stands about 42 m off its true place at our scale. Turning or moving it means placing the treasury door, two fights, Caesar's soldiers and the film's last shot again, with "The Doors of Saturn" played through and parked saves checked.
+- **House of the Vestals:** right place, but less than half its true length and width.
+
+## When plan v3.5.4 is converted (villas, Circus, filled gaps)
+Its own step, after the turned Forum (v3.4.2) is through. Per the models lead, from the plan data only: the Circus lot is unchanged, so the old model can stay until the new one is in. With the old model, check in the game:
+- the new street runs along a plain wall, because its shops belong to the new arcade;
+- the plan's entrances belong to the new model, so check the old one's doors.
+
+### The villas for that step (from the models lead, 22 December 2026)
+Not seen in the game yet. Both need `kit/villa.js`. In every villa leave out `valley` and any other painted city: those pieces are for the explorer only.
+
+| | Place, yaw, floor | Triangles near / far / inside |
+|---|---|---|
+| Clodia (`models` 5248ff2) | (163, 169), -2.094, 24.06 | 29,661 / 583 / 67,382 |
+| Scaurus (`models`, commit "Street types: scaurus") | (37, 232), 1.047, 25 | 25,113 / 921 / 56,575 |
+
+- **Clodia:** load the piece `plants` with the rooms, or the beds stand almost empty. `guests` is its own piece; leave it out if living characters lie at the table (one of the nine places is free for the player). Quest ideas: a dinner to overhear, boats that carry dishes, the sign CAVE PAVONEM.
+- **Scaurus:** the hall is 14.6 m above the lot, not 9.5 as in the plan; use the model's height. Quest ideas: the house is for sale; Clodius' body in the hall in 52 BC (likely); a gallery with name tags and gaps to match; a sea monster's bones to walk through.
+- **Cicero:** use 83cb3fc, which closes a gap under the hall's ceiling.

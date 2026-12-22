@@ -79,7 +79,7 @@ import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned 
 import { workshopHtml, importsHtml, outfitterHtml } from './workshop-view.js' // M2 hook: ladders, imports, tiered outfitter
 import { named } from './game.js' // M2 hook
 import { gatherTime, craftTime, NODES, mend, undent, smithFee } from './ladders.js' // M2 hook: times and node levels (M2-W1)
-import { saveFile } from './mapsave.js'
+import { saveFile, keepBefore } from './mapsave.js'
 import { onSale } from './gear.js' // M2 hook: Titus's tier rule
 import { whole } from './whole.js'
 // Before anything reads or writes the save: the page and every script must be of one build.
@@ -96,9 +96,11 @@ const canvas = $('#world'),
 let s,
   returning = false,
   storage = true,
-  unread = false // a save this build can't read is still in its place, and no copy could be made: never write over it
+  unread = false, // a save this build can't read is still in its place, and no copy could be made: never write over it
+  uncopied = null // a save of the smaller city that no copy could be made of (mapsave.js): the same
 try {
   const raw = localStorage.getItem(saveKey)
+  if (!keepBefore(localStorage, saveKey, raw)) uncopied = raw
   s = restore(raw, null)
   returning = !!s
   // A save this build can't read is put aside before a new journey is written over it, never lost.
@@ -208,6 +210,9 @@ let path = [],
   page = '',
   person = null,
   noticeTimer
+// A readout for a test on a real phone (stats-panel.js). Without ?stats=1 nothing of it is even fetched.
+const stats = /[?&]stats=1(&|$)/.test(location.search) && (await import('./stats-panel.js').catch(() => null))
+if (stats) stats.meter()
 if (streaming) await loadBaked()
 let wakeIn = null
 let view
@@ -242,6 +247,9 @@ function save() {
   try {
     Object.assign(s, wakeIn && distance(p, wakeIn.out) < 0.5 ? wakeIn.from : nearest(p))
     if (unread) throw Error('An unreadable save is still in place')
+    // No room for the copy: he plays on, warned that nothing is kept, and it is tried again with every save.
+    if (uncopied != null && !keepBefore(localStorage, saveKey, uncopied)) throw Error('The save of the smaller city has no copy yet')
+    uncopied = null
     localStorage.setItem(saveKey, JSON.stringify(saveFile(s, stranded)))
     storage = true
   } catch {
@@ -2621,6 +2629,7 @@ function act(value) {
       if (!incoming) return
       stop()
       unread = false // he has chosen what goes in its place
+      uncopied = null
       replaceSave(s, incoming)
       incoming = null
       p.x = s.x
@@ -2693,6 +2702,7 @@ function act(value) {
       if (!next) return
       stop()
       unread = false
+      uncopied = null
       replaceSave(s, next)
       p.x = s.x
       p.z = s.z
@@ -3639,5 +3649,6 @@ log(s.step ? 'Welcome back, Lucius.' : 'Welcome to Rome, Lucius.')
 log('Click to move or interact. Drag to orbit.')
 // M3: a save made in Ostia opens in Ostia (or at the city quay if its art cannot be fetched).
 if (regionOf(p)) cross(regionOf(p).id, { x: p.x, z: p.z })
+if (stats) stats.panel({ view, p })
 // Set the camera and hit regions before accepting the first pointer event.
 loop(performance.now())

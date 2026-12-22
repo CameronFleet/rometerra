@@ -377,13 +377,13 @@ export function landscape(
       shader.uniforms.courier = { value: watch }
       shader.uniforms.groves = { value: table }
       shader.vertexShader =
-        'attribute float treeLow; attribute float treeHigh; uniform highp sampler2D groves; uniform vec3 courier; varying float leafCover;\n' +
+        'attribute vec4 treeLow; attribute vec4 treeHigh; uniform highp sampler2D groves; uniform vec3 courier; varying float leafCover;\n' +
         shader.vertexShader.replace(
           '#include <project_vertex>',
           `
         #include <project_vertex>
         leafCover=1.;
-        int tree=int(treeLow+treeHigh*256.+.5);
+        int tree=int(treeLow.w*255.+.5)+256*int(treeHigh.w*127.+.5);
         if(tree>0){
           vec4 crown=texelFetch(groves,ivec2(tree%${WIDE},tree/${WIDE}),0);
           vec3 arm=cameraPosition-courier;

@@ -538,8 +538,11 @@ test('a new journey and an import start clean', () => {
   assert.ok(apart(live, { x, z }) < 3)
 })
 test('online, the bigger city has a room of its own', async () => {
-  const { serverUrl } = await import('../presence.js')
-  assert.equal(serverUrl(new URL('https://rometerra.tirothepa.com/')), 'wss://rometerra.tirothepa.com/mp2')
-  assert.equal(serverUrl(new URL('http://127.0.0.1:1/?mp=ws://127.0.0.1:5/mp')), null)
-  assert.equal(serverUrl(new URL('http://127.0.0.1:1/?mp=ws://127.0.0.1:5/mp2')), 'ws://127.0.0.1:5/mp2')
+  const { serverUrl, alone, TOGETHER } = await import('../presence.js')
+  // Until TOGETHER says so, the bigger map opens no connection whatever the address: never /mp2, and never /mp.
+  assert.equal(alone, !TOGETHER)
+  for (const at of ['https://rometerra.tirothepa.com/', 'https://rometerra.tirothepa.com/?mp=ws://127.0.0.1:5/mp', 'http://127.0.0.1:1/?mp=ws://127.0.0.1:5/mp2']) assert.equal(serverUrl(new URL(at)), TOGETHER ? serverUrl(new URL(at), false) : null)
+  assert.equal(serverUrl(new URL('https://rometerra.tirothepa.com/'), false), 'wss://rometerra.tirothepa.com/mp2')
+  assert.equal(serverUrl(new URL('http://127.0.0.1:1/?mp=ws://127.0.0.1:5/mp'), false), null)
+  assert.equal(serverUrl(new URL('http://127.0.0.1:1/?mp=ws://127.0.0.1:5/mp2'), false), 'ws://127.0.0.1:5/mp2')
 })

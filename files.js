@@ -91,3 +91,6 @@ for (const k of ['tools/street/plan/pompey.js', ...['theatre', 'portico', 'seats
 for (const k of ['tools/street/plan/ulpia.js', ...['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'].map((q) => 'great-ulpia-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/constantine.js', ...['outside', 'panels'].map((q) => 'great-arch-constantine-' + q + '.js')]) publicFiles.add(k)
 publicFiles.add('ready.js') // shaders made ready before they are wanted
+publicFiles.add('corners.js') // 22 Dec: the bigger map's paving with shared corners
+publicFiles.add('thrift.js') // 22 Dec: what the city holds in memory, and for how long
+publicFiles.add('stats-panel.js') // ?stats=1: a readout for a test on a real phone; fetched only then
