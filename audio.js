@@ -165,7 +165,7 @@ export function score(s) {
         node?.stop()
       },
     }
-    fetch(src, { signal: controller.signal })
+    fetch(new URL(src, import.meta.url), { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw Error()
         const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
