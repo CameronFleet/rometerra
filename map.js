@@ -1,4 +1,5 @@
 import { city, SCALE } from './extent.js'
+import { PLAN } from './city-plan.js'
 import { unproject } from './roads.js'
 import { turf } from './world.js'
 import { EARTH, WORN, parks } from './ground.js'
@@ -54,6 +55,10 @@ const major = [
   'westvilla',
   'eastpress',
 ]
+// The great places of the bigger city: they show at every zoom, and the nearest few on the First Day's short list too.
+const GREAT = PLAN ? ['caesarforum', 'forumaugustus', 'nerva', 'peace', 'forumtrajan', 'colosseum', 'pantheon', 'circus'].filter((id) => sites[id]) : []
+major.push(...GREAT.slice(0, 5).filter((id) => !major.includes(id)))
+export const greatNearby = (p, n) => GREAT.map((id) => [id, Math.hypot(sites[id].x - p.x, sites[id].z - p.z)]).filter(([, d]) => d < 600).sort((a, b) => a[1] - b[1]).slice(0, n).map(([id]) => id)
 export const directory = [
   ...regions.map(({ point: [x, z], num, name }) => ({ x, z, name: num + ' · ' + name })),
   ...gates.map(([x, z], i) => ({ x, z, name: gateLabels[i] })),
