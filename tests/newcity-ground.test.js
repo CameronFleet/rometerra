@@ -38,9 +38,8 @@ test('every street, lane and stair can be walked from end to end', () => {
       if (!by(r.pts.at(-1)).some((k) => seen.has(k))) shut.push(r.key)
     }
     console.log(JSON.stringify(shut))`)
-  // Known on plan v3.1, each to be taken out of this list once it is open: the first goes through the Forum of Nerva, which
-  // has no way through until the forum itself is built; a house stands on each of the others, or the ground is too steep.
-  const known = ['argiletum-foot', 'lane-via-praenestina-2-2a1-159', 'lane-via-campana-2b4-238', 'lane-via-aurelia-nova-5b2-277', 'lane-via-flaminia-urbs-4b3-467']
+  // Known on plan v3.1, each to be taken out of this list once it is open: something stands on each.
+  const known = ['lane-via-praenestina-2-2a1-159', 'lane-via-campana-2b4-238', 'lane-via-aurelia-nova-5b2-277', 'lane-via-flaminia-urbs-4b3-467']
   assert.deepEqual(JSON.parse(said.trim().split('\n').at(-1)), known)
 })
 test('every house door is within a step of the ground before it', () => {

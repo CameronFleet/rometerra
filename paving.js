@@ -16,6 +16,7 @@ import { PLAN } from './city-plan.js'
 import { strays, drape } from './drape.js'
 import { Laying, drain } from './laying.js'
 import { walls as terraceWalls, byWall } from './retaining.js'
+import { greatNear } from './great.js'
 import { SPAN, isleAt } from './landscape.js'
 // Over the river (or on a bridge deck, which draws its own planks) no paving is laid; on the bank it is, right up
 // to the deck (round 3: approaches stopped short of their bridge).
@@ -448,6 +449,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
           mz = q.z + q.dz * (t0 + t1) / 2
         if (skip(mx, mz) || wet(mx, mz)) continue
         // Running along a higher street (a doubled line or the mouth of a fork): that street is the surface.
+        if (PLAN && greatNear(mx, mz, 0)) continue // (a great building has its own floor)
         const T0 = tile(mx, mz), under = hidden(v, mx, mz, q)
         // (but where it begins, a metre or two are laid flat under that street, so that no earth shows between)
         if (under && !(PLAN && [t0 - 1.3, t1 + 1.3].some((t) => t > -0.01 && t < q.l + 0.01 && !hidden(v, q.x + q.dx * t, q.z + q.dz * t, q)))) continue
@@ -553,7 +555,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
       if (!q) continue
       const ex = q.x + q.dx * t,
         ez = q.z + q.dz * t
-      if (skip(ex, ez)) continue
+      if (skip(ex, ez) || (PLAN && greatNear(ex, ez, 0))) continue
       const fx = q.dx * sgn,
         fz = q.dz * sgn
       // No cap where the end meets another street's roadway, ahead or to either side (it is a junction).
@@ -606,7 +608,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
   // Junction pads (junctions.js): one paved surface where streets meet, its corner edges kerbed with a
   // footway, so the kerb turns the corner; the streets' own roadway, kerbs and footways stop at the pad.
   for (const j of junctions) {
-    if (skip(j.x, j.z)) continue
+    if (skip(j.x, j.z) || (PLAN && greatNear(j.x, j.z, 0))) continue
     yield
     const T0 = tile(j.x, j.z)
     const y = 0.05 + j.top.carriage * 0.0015 + 0.004 + HEIGHT.crown * 0.8
