@@ -46,3 +46,5 @@ Clearances on map 1.1, measured along the whole outline (lanes and houses get re
 **Basilica Aemilia: passed, handed over (521d03e).** Open terrace where many draw a second row of arches (Cameron). Look-only at first; the stairs inside are only partly built and must be finished before he may go up. `shafts` hold the window panes: by day only, and gone with the roof. Unchecked at the source: that Tarpeia and the "wedding" share one slab.
 **Cicero's house:** Tiro is away, ill at Patrae (Cameron's yes). The study waits for him, no figure of him, free pegs for later letters that the PM's quest adds one by one.
 **Preview message:** Curia, Basilica Aemilia and Cicero's house go to the coordinator together.
+**Heights kept low for Cicero's view of the square:** Regia at most 6 m, the high priest's house (`publica`) at most 7 m, one storey round a court. Sight lines are calculated, not yet seen in the game.
+**v3.5 = the eight villas; v3.5.1 = the ground round the Circus** (street all round, shops at the arcade, paving).
