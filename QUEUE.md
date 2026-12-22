@@ -94,3 +94,5 @@ Tonight: one review per whole set, one contact sheet per round, no second look a
 
 FOR PLAN v3.6: a house stands very close to the Domus Publica (68.89, 50.45) and hides its flower shop from some angles; find it and give the front room to breathe.
 **Baths of Diocletian: outside passed (22 Dec, e33bc4e; kit parts 76b378b).** Rooms (pool, cold hall, round room) running. In the plan: lot to yaw 2.217, landmark marker from the middle to the gate, about (0, 101) in his axes.
+
+**NIGHT ORDER DONE AS MODELS (22 Dec 23:50).** All Forum buildings in the plan, eight Palatine houses, Caracalla and Diocletian (with pool, cold hall, round room; a0e46cc). Started after that: Temple of Venus and Roma (a10ef3a97a4e5a6f0), Basilica of Constantine (afd42a368206faccd), Theatre of Marcellus (affc96ec15239987c), Mausoleum of Hadrian (a52144314bede04ff); each maker installs his own, last time for the train 06:00.
