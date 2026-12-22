@@ -15,7 +15,7 @@ import { walkable } from './world.js'
 import { fighter, strike, hitSkill } from './brawl.js'
 import { inShape } from './foes.js'
 import { fightMarks, foeLabel, shake, tellOpening } from './fight-marks.js'
-import { createQuestFight, questTick, questSend, standing, isOpen, safeBack, safeSpot, shapesOf, gap, CLEAR, calm, FIGHTS } from './arena.js'
+import { createQuestFight, questTick, questSend, standing, isOpen, safeBack, safeSpot, shapesOf, gap, CLEAR, FLEE, calm, FIGHTS } from './arena.js'
 
 const { min, max, abs, hypot, sin, cos, PI } = Math
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -239,7 +239,11 @@ function makeStage() {
       // The ground he tapped, never the hall or the bystander drawn over it.
       const to = view.paving(x, y)
       if (!to) return false
-      C.travel(to)
+      // A tap high on the screen lands far down the street: he goes that way, but not so far that he has fled.
+      const c = F.q.centre,
+        d = hypot(to.x - c.x, to.z - c.z),
+        far = (F.q.def.flee || FLEE) - 8
+      C.travel(d > far ? { ...to, x: c.x + ((to.x - c.x) * far) / d, z: c.z + ((to.z - c.z) * far) / d } : to)
       return true
     }
     engage(best)

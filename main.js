@@ -2049,6 +2049,10 @@ function arrive() {
   if (!pending) return
   const n = pending
   pending = null
+  if (n.landmark && n.type === 'mark') {
+    view.face(n, p)
+    return notify(n.landmark.name + ' · ' + n.job, 5200)
+  }
   if (n.type === 'mark') return notify(n.name)
   if (n.inspect) return bath.show()
   if (n.arrival) return n.arrival()

@@ -1572,9 +1572,9 @@ export function createView(canvas, state) {
       }
       facing = Math.atan2(n.x - p.x, n.z - p.z)
       if (n.landmark) {
-        yaw = n.yaw + 0.3
+        yaw = (n.yaw ?? n.landmark.yaw) + 0.3
         pitch = 0.2
-        zoom = 44
+        zoom = innerWidth < innerHeight ? 32 : 44 // upright, 44 m put the Temple of Saturn's roof in the way
         vista = { height: 7 }
         return
       }

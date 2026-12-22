@@ -2479,7 +2479,7 @@ function oldWall(scene, cut, gate) {
 function votives(scene, picks, cut) {
   for (const mark of shrines) {
     const { x, z, name, id } = mark
-    if (mark.landmark) continue // its building stands there (landmark-view.js)
+    if (mark.landmark && ++statues) continue // (its statue's turn still counts, so the others keep their poses) its building stands there (landmark-view.js)
     const g = new T.Group()
     g.position.set(x, 0, z)
     const arch = /Arcus|Porta |Septizodium/.test(name)
@@ -3015,6 +3015,7 @@ function build(scene) {
     const { kind: k, x, z, w, d } = o,
       s = sites[k]
     if (o.landmark) continue
+    if (o.kind === 'concord') statues += 4 // the old records court before it had four, and the rest keep their poses
     if (o.style) {
       monument(scene, o, cut, picks)
       bench.share(false)
