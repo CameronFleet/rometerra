@@ -21,6 +21,7 @@ import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor }
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
+import rostra, { D as G, height as rostraFloor } from './tools/street/plan/rostra.js'
 import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
@@ -480,6 +481,35 @@ const define = {
     airy: true, // an open porch, no hall to be shut in
     sooner: 50,
     people: [[4.2, -3.4, 2.7, 'citizen'], [10.6, 11.9, -1.7, 'scribe'], [10.6, 10, -1.45, 'eques'], [10.5, -3.6, -1.6, 'citizen']],
+  },
+  // The speakers' platform: up the stair along its back, and over the crowd from the gap in the balustrade.
+  rostra: {
+    name: 'Rostra',
+    plan: rostra,
+    plot: [8, 3.35],
+    height: rostraFloor,
+    slope: (u, v) => {
+      const S = G.stair, h = G.rise * ((u - S.from) / G.tread + 0.5)
+      return v < -1.1 && v > -2.65 && h > 0 && u < S.to + 0.2 ? Math.min(h, G.high) : null
+    },
+    room: (u, v) => { const h = rostraFloor(u, v); return h !== null && h > G.high - 0.5 },
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 1.2],
+    heart: [0, 1.2], // the speaker's place
+    arrive: [0, 9],
+    front: [3, 10],
+    ceiling: () => 99,
+    low: 0,
+    outer: 'platform',
+    inner: ['things'],
+    doors: {},
+    draw: { platform: 110, bronzes: 110, things: 60 },
+    court: true,
+    airy: true,
+    sooner: 50,
+    people: [[3.9, 0.8, 0.5, 'eques', G.high], [-2.2, 7.6, 2.95, 'citizen'], [0.9, 7.9, 3.25, 'vendor'], [2.4, 6.6, 3.5, 'citizen']],
   },
   // An arch: no room and no doors. The road goes through it, on ground of its own that is level this far.
   'arch-severus': {
