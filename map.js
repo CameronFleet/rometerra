@@ -1333,7 +1333,11 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
     m = { ...m, x: (x0 + x1) / 2, z: (z0 + z1) / 2, scale: fit() }
     settle()
   }
+  let dead = false // (closed: nothing of it may draw again)
   function render() {
+    if (dead) return
+    // (A flight draws by itself: the frame already asked for must go, or two loops would run and closing would stop only one.)
+    cancelAnimationFrame(frame)
     frame = 0
     const d = data()
     if (skin) drawn = skin.draw(m, { p: d.p, path: d.path, plan: d.way, selected, ground })
@@ -1357,9 +1361,10 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
     if (skin) el.dataset.far = m.scale < fit() * 1.25 ? '1' : ''
   }
   function redraw() {
-    if (!frame) frame = requestAnimationFrame(render)
+    if (!frame && !dead) frame = requestAnimationFrame(render)
   }
   function refresh() {
+    if (dead) return
     boardsAt = 0 // (a button may have come or gone)
     const d = data()
     list = catalogue({ state: d.state, goal: d.goal, others: d.others || [], chart })
@@ -1376,6 +1381,7 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
   // Animate the view to target (x, z, scale) with an ease-out.
   function fly(t, ms = 280) {
     stopAnim()
+    if (dead) return
     const from = { ...m },
       to = clampView({ ...m, ...t }, W(), H(), limits())
     if (still()) {
@@ -1596,6 +1602,7 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
     },
     // Refresh when other players, events or Lucius move (called a few times a second).
     live() {
+      if (dead) return
       const d = data()
       const h = [Math.round(d.p.x), Math.round(d.p.z), Math.round((d.angle || 0) * 8), (d.others || []).map((o) => Math.round(o.x) + ',' + Math.round(o.z)).join(';'), mapExtras.map((o) => o.type + o.x + ',' + o.z).join(';')].join('|')
       if (h !== liveHash) {
@@ -1604,6 +1611,7 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
       }
     },
     destroy() {
+      dead = true
       stopAnim()
       cancelAnimationFrame(frame)
       ro?.disconnect()

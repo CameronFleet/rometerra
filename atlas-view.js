@@ -67,7 +67,7 @@ const PINS = { goal: 0, story: 0.7, job: 0.7, quest: 0.7, drill: 0.7, player: 0,
 export { medal }
 // map.js asks for this once per opening. art: { marker } (its own pins). redraw(): one more frame, please.
 export function atlas(el, { dpr, redraw, art, controls }) {
-  let front = null, back = null, job = null, under = null, spare = null // the painted sheets
+  let gone = false, front = null, back = null, job = null, under = null, spare = null // the painted sheets
   let shown = null, items = [], key = '', shopsIn = false, way = { key: '', path: [] }, last = null, stirred = 0, timer = 0, faded = 0
   const fade = new Map(), sprites = new Map()
   const picture = (q, how) => {
@@ -113,6 +113,8 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     back = null
     if (cv.width !== w || cv.height !== h) (cv.width = w), (cv.height = h)
     const at = { x: m.x, z: m.z, scale: m.scale, hw: w / 2, hh: h / 2, dpr }
+    // (A new one is due when less than this is to spare. It has to be well under what a fresh sheet has, or each one calls for the next, for ever.)
+    at.least = Math.min(40 * dpr, Math.min(w / 2 - m.hw, h / 2 - m.hh) / 2)
     job = { cv, m: at, steps: paint(cv.getContext('2d'), at, { seen }) }
   }
   function work(ms) {
@@ -258,13 +260,14 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       last = st
     },
     draw(m, st) {
+      if (gone) return shown || { pins: [], labels: [], count: 0 }
       const now = performance.now(), c = el.getContext('2d'), W = m.hw * 2, H = m.hh * 2, k = m.scale / dpr
       const v = [m.x, m.z, m.scale, W, H].join()
       if (v !== stirred.v) stirred = { v, at: now }
       const resting = now - stirred.at > 90 || !front, off = front && Math.abs(front.m.scale / m.scale - 1) > 1e-4, room = front ? covers(front, m) : -1
       const wrong = (a) => Math.max(a.m.scale / m.scale, m.scale / a.m.scale)
       if (job && (wrong(job) > 1.4 || covers(job, m) < -60) && front) (back = job.cv), (job = null)
-      if (!job && (!front || (resting && (off || room < 40 * dpr)) || wrong(front) > 1.8 || room < -20 * dpr)) start(m)
+      if (!job && (!front || (resting && (off || room < front.m.least)) || wrong(front) > 1.8 || room < -20 * dpr)) start(m)
       const busy = !!job
       if (job) work(front ? (resting ? 11 : 5) : 45)
       if (!resting) (clearTimeout(timer), (timer = setTimeout(redraw, 100)))
@@ -415,6 +418,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     items: () => items,
     last: () => shown,
     release() {
+      gone = true
       clearTimeout(timer)
       for (const q of [front, spare, under, job]) clear(q?.cv)
       clear(back)
