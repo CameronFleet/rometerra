@@ -263,3 +263,10 @@ test('each has its height, and a file for every piece the game may ask for', asy
     for (const k of [...Object.keys(o.draw), ...(o.arch ? [] : Object.keys(o.doors || { shut: 1 })), ...[o.inner].flat(), ...(o.plan.crowd ? ['crowd'] : []), ...(sun ? [sun.patch, sun.shaft] : [])]) assert.ok(existsSync(new URL(`../great-${o.id}-${k}.js`, import.meta.url)), `${o.id}: no file for ${k}`)
   }
 })
+test('those who always stand in a great building stand on its floor, on the hills too', async () => {
+  const { execFileSync } = await import('node:child_process')
+  const out = execFileSync(process.execPath, ['tests/people-feet.js'], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, ROME_MAP: '2' }, encoding: 'utf8', maxBuffer: 1e8 })
+  const feet = JSON.parse(out.match(/FEET (.*)/)[1])
+  assert.ok(feet.length > 100, feet.length + ' looked at')
+  assert.deepEqual(feet.filter((q) => q[4] < -0.02 || q[4] > 0.25), [])
+})
