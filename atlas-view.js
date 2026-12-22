@@ -4,7 +4,6 @@
 // way to the goal are laid over it each frame, at places settled beforehand (atlas-names.js).
 import { PLAN } from './city-plan.js'
 import { sites } from './world.js'
-import { journey } from './roads.js'
 import { paint, paintNow, forget, shopSign, behind, INK, PAPER } from './atlas-paint.js'
 import { ground, buildings, rest, layout, shows, FAR, NEAR, CLOSEST, PICTURE, growth, pictureUntil, cardLine, nameOf, reachOf, namesAlong } from './atlas-names.js'
 
@@ -137,21 +136,21 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     else c.drawImage(sheet.cv, x, y, sheet.cv.width * r, sheet.cv.height * r)
     c.globalAlpha = 1
   }
-  // The very way "Take me there" would walk him (roads.js), in short pieces that know what stands in front of them.
+  // The very way "Take me there" would walk him (with a crossing, if one is open to him), in short pieces that know what stands in front of them.
   let walked = {}
-  const pieces = (way) => {
-    const out = []
-    for (let i = 1; i < (way || []).length; i++) {
+  const pieces = (steps) => {
+    const out = [], way = (steps || []).flatMap((q) => (q.line ? q.line.map(({ x, z }) => ({ x, z })) : [q])) // (a crossing, from end to end)
+    for (let i = 1; i < way.length; i++) {
       const p = way[i - 1], q = way[i], n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / 2))
       for (let j = i > 1 ? 1 : 0; j <= n; j++) { const x = p.x + ((q.x - p.x) * j) / n, z = p.z + ((q.z - p.z) * j) / n; out.push({ x, z, hid: behind(x, z) }) }
     }
     return out
   }
-  function trail(p, goal, path) {
+  function trail(p, goal, path, plan) {
     if (path.length) return walked.of === path && walked.n === path.length ? walked.path : (walked = { of: path, n: path.length, path: pieces([p, ...path]) }).path
     if (!goal || !p) return []
     const k = [Math.round(p.x), Math.round(p.z), goal.x, goal.z].join()
-    if (way.key !== k && front) way = { key: k, path: Math.hypot(goal.x - p.x, goal.z - p.z) > 6 ? pieces([p, ...(journey(p, goal.id && sites[goal.id] ? sites[goal.id] : { x: goal.x, z: goal.z }) || [])]) : [] }
+    if (way.key !== k && front && plan) way = { key: k, path: Math.hypot(goal.x - p.x, goal.z - p.z) > 6 ? pieces([p, ...(plan(goal.id && sites[goal.id] ? sites[goal.id] : { x: goal.x, z: goal.z }) || [])]) : [] }
     return way.key === k ? way.path : []
   }
   function ink(c, pts, m) {
@@ -276,7 +275,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       else if (under?.steps && resting && !job) { const from = performance.now(); while (under.steps && performance.now() - from < 7) if (under.steps.next().done) under.steps = null }
       if (front && !shopsIn && resting && !job && under && !under.steps && last) (shopsIn = true), names(last.list, true), settle(last)
       const goal = items.find((q) => q.goal)
-      ink(c, trail(st.p, goal?.e, st.path), m)
+      ink(c, trail(st.p, goal?.e, st.path, st.plan), m)
       // ---- The pins and the names ----
       const at = (q) => [m.hw + (q.x - m.x) * m.scale, m.hh + (q.z - m.z) * m.scale]
       const boards = controls()

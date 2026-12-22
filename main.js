@@ -1286,7 +1286,7 @@ function mountMap() {
   document.body.classList.add('mapOpen')
   const el = $('#city')
   cityMap = cityChart(el, {
-    data: () => ({ state: s, goal: lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null }),
+    data: () => ({ state: s, goal: lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
     filtersOn: () => (grand() ? grandOn() : mapOn),
     solo: () => mapSolo,
     pick: (n) => {

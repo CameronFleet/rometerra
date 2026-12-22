@@ -1327,7 +1327,7 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
   function render() {
     frame = 0
     const d = data()
-    if (skin) drawn = skin.draw(m, { p: d.p, path: d.path, selected, ground })
+    if (skin) drawn = skin.draw(m, { p: d.p, path: d.path, plan: d.way, selected, ground })
     else drawn = drawCity(el, m, {
       list,
       on: filtersOn(),
