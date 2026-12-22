@@ -121,15 +121,17 @@ export function cliffAt(x, z) {
 }
 // The land grid's colours as bytes, linear like every other vertex colour.
 export const paintGround = (geometry, dx = 0, dz = 0) => drain(paintWork(geometry, dx, dz))
+// The same for level ground on a cliff's top: it is what grows there, not the rock beneath.
+export const paintTop = (geometry) => drain(paintWork(geometry, 0, 0, 1200, false))
 // The same in steps, so many corners at a time.
-export function* paintWork(geometry, dx = 0, dz = 0, step = 1200) {
+export function* paintWork(geometry, dx = 0, dz = 0, step = 1200, bare = true) {
   const p = geometry.attributes.position,
     out = new Uint8Array(p.count * 4),
     c = new T.Color()
   for (let i = 0; i < p.count; i++) {
     if (i % step === step - 1) yield
     const x = p.getX(i) + dx, z = p.getZ(i) + dz
-    if (cliffAt(x, z)) c.copy(ROCK[Math.floor(hash(Math.round(x * 2), Math.round(z * 2)) * 3)])
+    if (bare && cliffAt(x, z)) c.copy(ROCK[Math.floor(hash(Math.round(x * 2), Math.round(z * 2)) * 3)])
     else groundColour(x, z, c)
     out[i * 4] = Math.max(0, Math.min(255, c.r * 255 + 0.5))
     out[i * 4 + 1] = Math.max(0, Math.min(255, c.g * 255 + 0.5))

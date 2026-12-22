@@ -7,7 +7,7 @@ import { plan, take } from './hills-far.js'
 import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
-import { paintGround, TILE } from './ground.js'
+import { paintTop, TILE } from './ground.js'
 import { grain } from './look.js'
 import { elevation } from './geography.js'
 import { stairThings, wallThings, plantThings, cityPlants } from './hill-kit.js'
@@ -80,7 +80,7 @@ function strips(scene, banks) {
     const uv = new Float32Array((pos.length / 3) * 2)
     for (let i = 0; i < pos.length / 3; i++) (uv[i * 2] = pos[i * 3] / TILE), (uv[i * 2 + 1] = pos[i * 3 + 2] / TILE)
     g.setAttribute('uv', new T.BufferAttribute(uv, 2))
-    paintGround(g)
+    paintTop(g)
     g.computeVertexNormals()
     const m = new T.Mesh(g, material)
     m.name = 'terrace'
