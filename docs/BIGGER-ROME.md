@@ -29,10 +29,11 @@ Things lying in Ostia south of z 215 (its new docks, from m3 on) are lost if the
 puts nothing down on ground it doesn't have. Accepted: a dropped thing is gone after half an hour anyway. Everything else he owns
 stays.
 
-Inside a great building he keeps his place in it: metres from its middle along its own turn, whatever the plan did to the building,
-and the same for things dropped there. Only if nobody can stand there on the new floor is he put where "walk here" ends
-(`sites[id].arrive`, else `venues[id]`). A plot whose middle is no longer the old building's (the Pantheon with its porch: the round
-room stands 9.7 m behind it) must say so in the list `both()` reads: `heart: [0, -9.7]`. `tests/mapsave.test.js` tries every spot.
+Inside a great building he keeps his place in it: the same part of it along its own turn, however the plan moved, turned or enlarged
+it, and the same for things dropped there. Walls don't grow with a building, so he may land a step or two (2.5 m) aside. Only if
+nobody can stand there on the new floor is he put where "walk here" ends (`sites[id].arrive`, else `venues[id]`). A plot whose
+middle is no longer the old building's (the Pantheon with its porch: the round room stands 9.7 m behind it), or that only leaves room
+round a building of the old size, must say so in the list `both()` reads: `heart: [0, -9.7]`, or `[0, 0]`. Then metres count. `tests/mapsave.test.js` tries every spot.
 
 `packSave` is called `packRegions` here on purpose: a `main.js` from before the bigger map, among this build's files, then can't start,
 instead of writing a wrong save. (`docs/ONE-BUILD.md` keeps it from ever happening.)

@@ -121,21 +121,30 @@ function settle(p, side, map, ok = () => true, far = 90) {
 }
 
 // ---- One position, from one map to the other ----
-// In a great building: the same place in it, metres from its centre along and across its own turn, wherever the plan has
-// moved it and whatever it is called. If nobody can stand there any more (its inside was laid out again), where "walk here"
-// ends. For every building that is on both maps; `site` and `twin` are its two plots.
+// In a great building: the same part of it, along and across its own turn, wherever the plan has moved it, however much
+// larger or smaller it stands there, and whatever it is called. (Of the same size: the same metres from its centre.) If
+// nobody can stand there any more (its inside was laid out again), where "walk here" ends. For every building that is on both maps; `site` and `twin` are its two plots.
 export function indoors(p, site, twin, open, arrival) {
   let [u, v] = toLocal(site, p.x, p.z)
-  // A plot whose middle is no longer the building's says where the old middle is now, in its own metres: `heart: [u, v]`.
+  // A plot whose middle is no longer the building's, or that leaves room round a building of the old size, says where the
+  // old middle is now, in its own metres: `heart: [u, v]`. Then metres count, not parts.
   u += (twin.heart?.[0] || 0) - (site.heart?.[0] || 0)
   v += (twin.heart?.[1] || 0) - (site.heart?.[1] || 0)
-  // A smaller plot than it was: the same part of it.
-  if (Math.abs(u) > twin.w / 2 || Math.abs(v) > twin.d / 2) (u *= Math.min(1, twin.w / site.w)), (v *= Math.min(1, twin.d / site.d))
+  if (!twin.heart && !site.heart) (u *= twin.w / site.w), (v *= twin.d / site.d)
+  else if (Math.abs(u) > twin.w / 2 || Math.abs(v) > twin.d / 2) (u *= Math.min(1, twin.w / site.w)), (v *= Math.min(1, twin.d / site.d))
   const [x, z] = toWorld(twin, u, v)
   // (Its new place may be off by part of a cell, so the cells round the point count as the point.)
   const cells = [Math.floor(x), Math.ceil(x)].flatMap((a) => [Math.floor(z), Math.ceil(z)].map((b) => ({ x: a, z: b })))
   const at = cells.filter((q) => open(q.x, q.z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]
-  return at || arrival(twin.kind)
+  if (at) return at
+  // Walls don't grow with a building: a step or two aside, as long as that is still in it.
+  let best = null
+  for (let a = Math.round(x) - 2; a <= Math.round(x) + 2; a++)
+    for (let b = Math.round(z) - 2; b <= Math.round(z) + 2; b++) {
+      const far = Math.hypot(a - x, b - z)
+      if (far <= 2.5 && (!best || far < best.far) && holds(twin, { x: a, z: b }) && open(a, b)) best = { far, x: a, z: b }
+    }
+  return best ? { x: best.x, z: best.z } : arrival(twin.kind)
 }
 const arrival = (kind) => {
   const o = landmark[kind],
