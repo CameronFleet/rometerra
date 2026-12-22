@@ -1,3 +1,18 @@
+# Via Sacra · 22 December 2026
+
+## A better-looking Rome (after the graphics test)
+
+- The ground inside the walls is packed earth, a colour for each quarter, worn along the streets; parks and hills stay green.
+- Crossroads shrines with their Lares, altars with a fire, old tufa gates on a broken city wall, a jetty on the Tiber, a smooth Tiber Island, bridges from bank to bank.
+- Triangular gables, windows on every side of a house, stone walls instead of planks, open porticoes, a proper Rostra, a face for each forum.
+- No more dark sheets over the circuses, paving through roads, half-buried ring or flickering walls. Every item: `docs/GRAPHICS-FIXES.md`.
+- A save is never lost to something new built where you stood (`savespot.js`).
+
+## Clearer first hour (after the blind test)
+
+- Dialogue fits a phone on its side, the date keeps off the buttons, one big notice at a time, puzzles show the first move, and a beginner's Journal and map show only the First Day.
+- The camera keeps the speaker in view and no longer dives into walls or heads.
+
 # Via Sacra · 21 December 2026
 
 ## A fight you take part in (after the blind test)
