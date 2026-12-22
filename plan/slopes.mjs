@@ -16,9 +16,10 @@ for (const h of terraced) for (const q of h.streets || []) { const n = Math.roun
   for (let i = 0; i < n; i++) for (const side of [-1, 1]) { if (q.skip?.includes(`${i}${side < 0 ? 'a' : 'b'}`)) continue; const s = (i + 0.5) * STREET + 2.4, y = q.foot + (i + 1) * 1.95, c = P(s, side * (2.9 + 6)); pads.push({ hill: h.hill, street: q.id, i, side, x: c[0], z: c[1], w: STREET, d: 13.4, up: +y.toFixed(2), yaw: Math.atan2(e[1] * side, -e[0] * side) }) }
 }
 export const stairs = terraced.flatMap((h) => h.stairs.map((q) => { if (q.at) return { ...q, hill: h.hill, L: q.at.at(-1)[0] }; const f = flights(q.top - q.foot, q.land !== false), L = len(q.pts).at(-1), k = L / f.length; if (k < 0.97) console.error(`${q.id} is ${L.toFixed(1)} m long but needs ${f.length.toFixed(1)}`); return { ...q, hill: h.hill, steps: f.steps, flights: f.count, at: f.at.map(([s, y]) => [s * k, q.foot + y]), L } }))
+const along = (q, x, z) => { const [a, b] = q.pts, dx = (b[0] - a[0]) / q.L, dz = (b[1] - a[1]) / q.L; return [(x - a[0]) * dx + (z - a[1]) * dz, (x - a[0]) * dz - (z - a[1]) * dx] }
 const onPad = (x, z) => pads.find((p) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw), a = x - p.x, b = z - p.z; return Math.abs(a * c - b * s) <= p.w / 2 && Math.abs(a * s + b * c) <= p.d / 2 })
 export const roads = terraced.flatMap((h) => h.roads.map((r) => { const s = len(r.pts), K = Object.keys(r.at).map(Number).sort((a, b) => a - b), y = r.pts.map((_, i) => { const j = K.findIndex((q) => q >= i), b = K[j], a = K[Math.max(0, j - 1)]; return b === i ? r.at[b] : r.at[a] + ((r.at[b] - r.at[a]) * (s[i] - s[a])) / (s[b] - s[a]) }); return { ...r, hill: h.hill, s, y, grade: Math.max(...y.slice(1).map((v, i) => (v - y[i]) / (s[i + 1] - s[i]))) } }))
-export const lanes = terraced.flatMap((h) => h.lanes.map((l) => ({ ...l, hill: h.hill })))
+export const lanes = terraced.flatMap((h) => h.lanes.map((l) => { const s = len(l.pts); return { ...l, hill: h.hill, ...(Array.isArray(l.up) ? { y: s.map((v) => l.up[0] + ((l.up[1] - l.up[0]) * v) / s.at(-1)) } : {}) } }))
 const stairY = (q, s) => { for (let i = 1; i < q.at.length; i++) if (s <= q.at[i][0]) { const [a, b] = [q.at[i - 1], q.at[i]]; return a[1] + ((b[1] - a[1]) * (s - a[0])) / (b[0] - a[0] || 1) } return q.top }
 export const natural = { at: null, taken: () => false, street: () => false } // the hill as it lay, and what a bank may not cover; set by city.mjs
 const edgeOf = (P, x, z) => { let d = Infinity; for (let i = 0; i < P.length; i++) d = Math.min(d, near(x, z, P[i], P[(i + 1) % P.length])[0]); return d }
@@ -33,10 +34,11 @@ export function made(x, z) {
     for (const r of h.rock) if (inPoly(r.poly, x, z)) { const n = r.n[0] ** 2 + r.n[1] ** 2, t = ((x - r.a[0]) * r.n[0] + (z - r.a[1]) * r.n[1]) / n; y = r.from + (r.to - r.from) * Math.max(0, Math.min(1, t)) }
   }
   { const p = onPad(x, z); if (p) y = p.up }
+  for (const q of stairs) { const s = along(q, x, z); if (s && Math.abs(s[1]) < q.half + 0.6) { if (s[0] < 0 && s[0] > -2 * q.half - 0.8) y = q.foot; else if (s[0] > q.L && s[0] < q.L + 2 * q.half + 0.8) y = q.top } } // level ground before and after every stair, as deep as the stair is wide
   let best = Infinity, bank = null
   for (const r of roads) for (let i = 1; i < r.pts.length; i++) { const [d, t] = near(x, z, r.pts[i - 1], r.pts[i]); if (d < r.half + 3.4 && d < best) (best = d), (y = r.y[i - 1] + (r.y[i] - r.y[i - 1]) * t), (bank = null)
     else if (y === null && natural.at && d < r.half + 30 && (!bank || d < bank[0])) bank = [d, r.y[i - 1] + (r.y[i] - r.y[i - 1]) * t, r] }
-  if (y === null) for (const l of lanes) if (l.up !== undefined && l.pts.some((p, i) => i && near(x, z, l.pts[i - 1], p)[0] < l.half + 0.8)) y = l.up
+  if (y === null) for (const l of lanes) if (l.up !== undefined) { let b = l.half + 1.2; for (let i = 1; i < l.pts.length; i++) { const [d, t] = near(x, z, l.pts[i - 1], l.pts[i]); if (d < b) (b = d), (y = l.y ? l.y[i - 1] + (l.y[i] - l.y[i - 1]) * t : l.up) } }
   if (y === null && bank && !natural.taken(x, z) && !natural.street(x, z)) { const [d, v, r] = bank, n = natural.at(x, z), run = 0.7 * (d - r.half - 3.4), lo = v - (r.edge || 1.3) - run, hi = v + run; y = n < lo ? lo : n > hi ? hi : null } // a planted bank down from the road's wall, or up from its edge
   for (const q of stairs) for (let i = 1; i < q.pts.length; i++) { const [d, t] = near(x, z, q.pts[i - 1], q.pts[i]); if (d < q.half + 0.4 && (t > 0 || d < 0.5) && (t < 1 || d < 0.5)) y = stairY(q, t * q.L) }
   return y

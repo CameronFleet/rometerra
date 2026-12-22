@@ -46,14 +46,15 @@ export const water = { river: G.river.map(big), island: big(G.island), walls: G.
 // ---- Heights: hills, then level ground under the landmarks, then streets cut to a grade a cart can climb
 const E = { x0: -1734, z0: -1420, step: 2, nx: 1730, nz: 1375 }
 export const field = new Float32Array(E.nx * E.nz)
-const rings = C.hills.map((h) => ({ ...h, pts: h.ring.map(([u, v]) => [(u - 924) * 1.5 * S, (v - 756) * 1.5 * S]), runs: h.ring.map((p) => p[2]) }))
+// gentle: [how far the rim draws in towards the middle, how much longer the slope gets]: hills that mostly slope away softly
+const rings = C.hills.map((h) => { const [draw, long] = h.gentle || [0, 1], P = h.ring.map(([u, v]) => [(u - 924) * 1.5 * S, (v - 756) * 1.5 * S]), c = [0, 1].map((i) => P.reduce((s, p) => s + p[i], 0) / P.length); return { ...h, pts: P.map((p) => p.map((v, i) => v + (c[i] - v) * draw)), runs: h.ring.map((p) => p[2] * long) } })
 const kept = G.hills.filter(([n]) => ['Pincius', 'Janiculum', 'Vatican'].includes(n))
 const hill = (h, x, z) => {
   const p = h.pts
   let best = Infinity, run = 0, d0 = Infinity
   for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length, [d, t] = near(x, z, p[i], p[j]), r = h.runs[i] + (h.runs[j] - h.runs[i]) * t; d0 = Math.min(d0, d); if (d / r < best) (best = d / r), (run = r) }
   if (inPoly(p, x, z)) return h.rim + (h.top - h.rim) * smooth(d0 / h.crest)
-  return best < 1 ? h.rim * (run > 30 ? smooth(1 - best) : Math.min(1, 1.12 * (1 - best))) : 0
+  return best < 1 ? h.rim * (run > 30 && !h.gentle ? smooth(1 - best) : Math.min(1, 1.12 * (1 - best))) : 0
 }
 const sweep = (x0, z0, x1, z1, fn) => {
   for (let j = Math.max(0, Math.floor((z0 - E.z0) / 2)); j <= Math.min(E.nz - 1, Math.ceil((z1 - E.z0) / 2)); j++)
@@ -67,7 +68,7 @@ export const height = (x, z) => {
 }
 for (const h of rings) { const X = h.pts.map((p) => p[0]), Z = h.pts.map((p) => p[1]), r = Math.max(...h.runs); sweep(Math.min(...X) - r, Math.min(...Z) - r, Math.max(...X) + r, Math.max(...Z) + r, (k, x, z) => (field[k] = Math.max(field[k], hill(h, x, z)))) }
 for (const [, hx, hz, w, d, h] of kept) sweep((hx - w) * S, (hz - d) * S, (hx + w) * S, (hz + d) * S, (k, x, z) => (field[k] = Math.max(field[k], h * S * smooth(1 - ((x - hx * S) / (w * S)) ** 2 - ((z - hz * S) / (d * S)) ** 2))))
-const stamp = (target, held) => { for (const h of T.hills) { const P = [...h.levels.flatMap((l) => l.poly), ...h.roads.flatMap((q) => q.pts), ...h.stairs.flatMap((q) => q.pts)]; if (!P.length) continue; const X = P.map((p) => p[0]), Z = P.map((p) => p[1]); sweep(Math.min(...X) - 30, Math.min(...Z) - 30, Math.max(...X) + 30, Math.max(...Z) + 30, (k, x, z) => { const y = T.made(x, z); if (y !== null) { target[k] = y; if (held) held[k] = 1 } }) } }
+const stamp = (target, held) => { for (const h of T.hills) { const P = [...h.levels.flatMap((l) => l.poly), ...h.roads.flatMap((q) => q.pts), ...h.stairs.flatMap((q) => q.pts), ...h.lanes.flatMap((q) => q.pts)]; if (!P.length) continue; const X = P.map((p) => p[0]), Z = P.map((p) => p[1]); sweep(Math.min(...X) - 30, Math.min(...Z) - 30, Math.max(...X) + 30, Math.max(...Z) + 30, (k, x, z) => { const y = T.made(x, z); if (y !== null) { target[k] = y; if (held) held[k] = 1 } }) } }
 { const was = field.slice(); T.natural.at = (x, z) => { const i = Math.max(0, Math.min(E.nx - 1, Math.round((x - E.x0) / 2))), j = Math.max(0, Math.min(E.nz - 1, Math.round((z - E.z0) / 2))); return was[j * E.nx + i] }; T.natural.taken = (x, z) => nextLands.some((o) => { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), u = x - o.x, v = z - o.z; return Math.abs(u * c - v * s) < o.w / 2 + 1.5 && Math.abs(u * s + v * c) < o.d / 2 + 1.5 }); T.natural.street = (x, z) => nextStreets.some((l) => !l.made && !l.foot && l.pts.some((p, i) => i && near(x, z, l.pts[i - 1], p)[0] < l.half + 2.5)) }
 stamp(field)
 export const bare = field.slice()
@@ -81,25 +82,47 @@ for (const [o, h] of pads) {
 }
 stamp(field, weight)
 // A street never climbs faster than its grade: cut it down into the hill, with level house plots each side and banks behind.
-export const GRADE = { artery: 0.1, street: 0.12, via: 0.1, lane: 0.15 }, SHELF = 15, BANK = 0.7
+export const GRADE = { artery: 0.1, street: 0.095, via: 0.1, lane: 0.12 }, SHELF = 15, BANK = 0.7
 const dense = (pts, st = 4) => { const o = []; for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / st)); for (let t = i > 1 ? 1 : 0; t <= n; t++) o.push([a[0] + ((b[0] - a[0]) * t) / n, a[1] + ((b[1] - a[1]) * t) / n]) } return o }
 export const lines = nextStreets.map((s) => ({ ...s, at: dense(s.pts), g: s.foot ? 0.16 : GRADE[s.cls] }))
+// Beside a street low down at the foot the bank is steep; up on a hill the ground rises softly from it, so no street runs in a trench.
+const bankOf = (h) => BANK + (0.17 - BANK) * smooth(Math.max(0, Math.min(1, (h - 2) / 4)))
+const steep = new Uint8Array(field.length) // the Palatine keeps its cliffs right down to the street
+for (const h of rings) if (h.name === 'Palatine') { const X = h.pts.map((p) => p[0]), Z = h.pts.map((p) => p[1]); sweep(Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z), (k, x, z) => { if (inPoly(h.pts, x, z)) steep[k] = 1 }) }
 function cut(l, y, target, held) {
   // Each piece of ground belongs to the nearest point of the street, so a low stretch never pulls down a high one.
-  const flat = l.half + SHELF, R = flat + 45, mine = new Map()
+  const flat = l.half + (l.shelf ?? SHELF), R = flat + (l.reach || 95), mine = new Map()
   for (let i = 1; i < y.length; i++) {
     const a = l.at[i - 1], b = l.at[i]
     sweep(Math.min(a[0], b[0]) - R, Math.min(a[1], b[1]) - R, Math.max(a[0], b[0]) + R, Math.max(a[1], b[1]) + R, (k, x, z) => { const [d, t] = near(x, z, a, b); if (d < R && d < (mine.get(k)?.[0] ?? Infinity)) mine.set(k, [d, y[i - 1] + (y[i] - y[i - 1]) * t]) })
   }
-  for (const [k, [d, h]] of mine) { const top = h + Math.max(0, d - flat) * BANK; if ((held?.[k] ?? 0) < 0.99 && target[k] > top) target[k] = top }
+  for (const [k, [d, h]] of mine) { const top = h + Math.max(0, d - flat) * (l.bank || (steep[k] ? BANK : bankOf(h))); if ((held?.[k] ?? 0) < 0.99 && target[k] > top) target[k] = top }
 }
-for (let round = 0; round < 5; round++) for (const l of lines) {
+const wayCuts = [...T.roads.filter((r) => r.hill !== 'Capitoline'), ...T.stairs.filter((q) => q.hill !== 'Capitoline'), ...T.lanes.filter((q) => q.hill !== 'Capitoline' && q.y).map((q) => ({ ...q, at: null }))].map((r) => { const at = [], y = []; if (r.at && r.L) for (const [s, v] of r.at) at.push([r.pts[0][0] + ((r.pts[1][0] - r.pts[0][0]) * s) / r.L, r.pts[0][1] + ((r.pts[1][1] - r.pts[0][1]) * s) / r.L]), y.push(v); else at.push(...r.pts), y.push(...r.y); return [{ at, half: r.half, shelf: r.street ? 14 : 5, reach: 60 }, y] })
+const cutAll = (rounds) => { for (const [l, y] of wayCuts) cut(l, y, field, null); for (let round = 0; round < rounds; round++) for (const l of lines) {
   const y = l.at.map(([x, z]) => height(x, z)), st = l.at.map((p, i) => (i ? Math.hypot(p[0] - l.at[i - 1][0], p[1] - l.at[i - 1][1]) : 0))
   if (Math.max(...y) < 0.3) continue
   for (let i = 1; i < y.length; i++) y[i] = Math.min(y[i], y[i - 1] + st[i] * l.g)
   for (let i = y.length - 2; i >= 0; i--) y[i] = Math.min(y[i], y[i + 1] + st[i + 1] * l.g)
   cut(l, y, field, weight)
-}
+} }
+cutAll(5)
+// On the hilltops no open ground is steeper than 1 in 5: it comes down from its neighbours until it isn't. The flanks keep their own slope
+// (they are closed and planted, or rock), and the Capitoline is shaped by hand.
+{ const top = new Uint8Array(field.length), hand = new Uint8Array(field.length), soft = new Uint8Array(field.length)
+  for (const h of rings) if (h.name !== 'Capitoline' && h.name !== 'Palatine') { const X = h.pts.map((p) => p[0]), Z = h.pts.map((p) => p[1]); const far = h.gentle ? Math.max(...h.runs) : 0; sweep(Math.min(...X) - far, Math.min(...Z) - far, Math.max(...X) + far, Math.max(...Z) + far, (k, x, z) => { if (h.gentle ? hill(h, x, z) > 1 : inPoly(h.pts, x, z)) top[k] = Math.max(top[k], h.gentle ? 1 : Math.round(h.rim * 0.45)) }) }
+  for (let k = 0; k < field.length; k++) { const z = E.z0 + Math.floor(k / E.nx) * 2, x = E.x0 + (k % E.nx) * 2; if (x < -90 && x > -270 && z > -270 && z < 80 && T.made(x, z) !== null) hand[k] = 1 }
+  const cap = new Float32Array(field.length), N = E.nx, A = 0.32, B = 0.32 * Math.SQRT2
+  for (let round = 0; round < 3; round++) {
+    for (let k = 0; k < cap.length; k++) cap[k] = top[k] && !hand[k] && weight[k] < 0.99 && field[k] >= top[k] ? field[k] : 1e3
+    for (let pass = 0; pass < 2; pass++) {
+      for (let k = N + 1; k < cap.length - N - 1; k++) cap[k] = Math.min(cap[k], cap[k - 1] + A, cap[k - N] + A, cap[k - N - 1] + B, cap[k - N + 1] + B)
+      for (let k = cap.length - N - 2; k > N; k--) cap[k] = Math.min(cap[k], cap[k + 1] + A, cap[k + N] + A, cap[k + N + 1] + B, cap[k + N - 1] + B) }
+    for (let k = 0; k < cap.length; k++) if (!hand[k] && (weight[k] < 0.99 || soft[k]) && field[k] > cap[k]) field[k] = cap[k]
+    for (const p of pads) { const [o, h] = p; if (h === null || o.ground !== undefined || o.terrace || o.apron || o.w * o.d > 2600 || !rings.some((r) => r.name !== 'Capitoline' && r.name !== 'Palatine' && inPoly(r.pts, o.x, o.z))) continue // a landmark comes down with its ground, and stays level
+      const R = Math.hypot(o.w, o.d) / 2, c = Math.cos(o.yaw), s = Math.sin(o.yaw), K = []; let low = Infinity; sweep(o.x - R - 2, o.z - R - 2, o.x + R + 2, o.z + R + 2, (k, x, z) => { const a = x - o.x, b = z - o.z; if (Math.abs(a * c - b * s) <= o.w / 2 + 2 && Math.abs(a * s + b * c) <= o.d / 2 + 2) { K.push(k); low = Math.min(low, field[k]) } }); const mean = K.reduce((q, k) => q + field[k], 0) / K.length, y = Math.min(h, mean); p[1] = y; for (const k of K) (field[k] = y), (weight[k] = 1), (soft[k] = 1) }
+    cutAll(1) }
+  stamp(field, weight) }
 // The ways up: an even climb from the street to the top, cut or banked as it needs.
 const paved = new Uint8Array(field.length)
 for (const l of lines) for (let i = 1; i < l.at.length; i++) { const a = l.at[i - 1], b = l.at[i], R = l.half + 1; sweep(Math.min(a[0], b[0]) - R, Math.min(a[1], b[1]) - R, Math.max(a[0], b[0]) + R, Math.max(a[1], b[1]) + R, (k, x, z) => { if (near(x, z, a, b)[0] < R) paved[k] = 1 }) }
@@ -114,8 +137,7 @@ const ramp = (l, target) => {
 }
 for (const l of climbs) if (!l.made) ramp(l, field)
 // The ground as it lies before anything is levelled under buildings: hills with the streets cut in.
-export const ground = bare.slice()
-for (const l of lines) cut(l, l.at.map(([x, z]) => height(x, z)), ground)
+export const ground = field.slice()
 for (const [o, h] of pads) if (o.terrace && o.ring === 1) { const R = Math.hypot(o.w, o.d) / 2, c = Math.cos(o.yaw), s = Math.sin(o.yaw); sweep(o.x - R, o.z - R, o.x + R, o.z + R, (k, x, z) => { const a = x - o.x, b = z - o.z; if (Math.abs(a * c - b * s) < o.w / 2 + 1 && Math.abs(a * s + b * c) < o.d / 2 + 1) ground[k] = h }) }
 for (const l of climbs) if (!l.made) ramp(l, ground)
 stamp(ground)
@@ -181,7 +203,7 @@ export const lost = []
 const lostAt = new Map(), cellOf = (x, z) => Math.floor(x / 20) * 4096 + Math.floor(z / 20)
 const lose = (p) => { lost.push(p); const k = cellOf(p.x, p.z); lostAt.get(k)?.push(p) || lostAt.set(k, [p]) }
 const madeNear = T.hills.flatMap((h) => [...h.levels.map((l) => [l.poly, 14]), ...[...h.roads, ...h.stairs, ...h.lanes].map((l) => [l.pts, 26])]).map(([P, r]) => [Math.min(...P.map((p) => p[0])) - r, Math.min(...P.map((p) => p[1])) - r, Math.max(...P.map((p) => p[0])) + r, Math.max(...P.map((p) => p[1])) + r])
-const open = (x, z) => { if (!base || madeNear.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3])) return true; for (const u of [-20, 0, 20]) for (const v of [-20, 0, 20]) if (lostAt.get(cellOf(x + u, z + v))?.some((p) => Math.hypot(p.x - x, p.z - z) < 14)) return true; return false }
+const open = (x, z) => { if (!base || madeNear.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3])) return true; for (const u of [-20, 0, 20]) for (const v of [-20, 0, 20]) if (lostAt.get(cellOf(x + u, z + v))?.some((p) => Math.hypot(p.x - x, p.z - z) < 22)) return true; return false }
 let settling = false
 const baseSegs = new Map(); for (const l of base?.lanes || []) for (let i = 1; i < l.pts.length; i++) { const [a, b] = [l.pts[i - 1], l.pts[i]]; for (let x = Math.min(a[0], b[0]) - 34; x < Math.max(a[0], b[0]) + 34; x += 20) for (let z = Math.min(a[1], b[1]) - 34; z < Math.max(a[1], b[1]) + 34; z += 20) { const k = cellOf(x, z); baseSegs.get(k)?.push([a, b, l.half]) || baseSegs.set(k, [[a, b, l.half]]) } }
 const onBaseLane = (o) => (baseSegs.get(cellOf(o.x, o.z)) || []).some(([a, b, half]) => { for (let u = -2; u <= 2; u++) for (const v of [-1, 0, 1]) if (near(...turn(o, [(u * o.w) / 4, (v * o.d) / 2]), a, b)[0] < half) return true; return false })

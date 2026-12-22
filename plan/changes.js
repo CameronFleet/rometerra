@@ -52,12 +52,12 @@ export const landmarks = {
 export const added = [
   { kind: 'columncourt', name: 'Trajan’s Column and libraries', ...block(98, 148, -230, -200), real: null, basis: 'rough', shape: 'column', why: 'the column in its narrow court' },
   { kind: 'spes', name: 'Temple of Hope', x: -205, z: 62, w: 6.5, d: 13, yaw: -1.2, real: [11, 25], basis: 'measured', shape: 'temple' },
-  { kind: 'regina', name: 'Temple of Juno Regina', x: -222, z: 430, w: 16, d: 24, yaw: 0.95, real: null, basis: 'rough', shape: 'temple' },
+  { kind: 'regina', ground: 15.6, name: 'Temple of Juno Regina', x: -222, z: 430, w: 16, d: 24, yaw: 0.95, real: null, basis: 'rough', shape: 'temple' },
   { kind: 'minerva', name: 'Temple of Minerva', x: -118, z: 482, w: 14, d: 20, yaw: 0.42, real: null, basis: 'rough', shape: 'temple' },
   { kind: 'juno', name: 'Temple of Juno Sospita', x: -199, z: 73, w: 8.5, d: 16, yaw: -1.2, real: [15, 30], basis: 'measured', shape: 'temple' },
   { kind: 'janus', name: 'Temple of Janus', x: -193, z: 85, w: 8, d: 14, yaw: -1.2, real: [15, 26], basis: 'measured', shape: 'temple' },
   { kind: 'house-cicero', name: 'Cicero’s house', x: 48.80, z: 154.40, w: 28.80, d: 36.80, yaw: 1.047, real: null, basis: 'rough', shape: 'house', why: 'one of the grand houses on the Palatine you can walk into' },
-  { kind: 'house-quintus', name: 'Quintus Cicero’s house', x: 10.40, z: 144.80, w: 22.40, d: 27.20, yaw: 2.618, real: null, basis: 'rough', shape: 'house', why: 'one of the grand houses on the Palatine you can walk into' },
+  { kind: 'house-quintus', ground: 23.4, name: 'Quintus Cicero’s house', x: 10.40, z: 144.80, w: 22.40, d: 27.20, yaw: 2.618, real: null, basis: 'rough', shape: 'house', why: 'one of the grand houses on the Palatine you can walk into' },
   { kind: 'house-scaurus', name: 'House of Scaurus', x: 29.60, z: 185.60, w: 36.80, d: 44.80, yaw: 1.047, real: null, basis: 'rough', shape: 'house', why: 'one of the grand houses on the Palatine you can walk into' },
   { kind: 'house-hortensius', name: 'House of Hortensius', x: 96.80, z: 123.20, w: 22.40, d: 28.80, yaw: 1.047, real: null, basis: 'rough', shape: 'house', why: 'one of the grand houses on the Palatine you can walk into' },
   { kind: 'house-clodia', name: 'House of Clodia', x: 130.40, z: 135.20, w: 25.60, d: 33.60, yaw: 1.047, real: null, basis: 'rough', shape: 'house', why: 'one of the grand houses on the Palatine you can walk into' },
@@ -148,21 +148,18 @@ export const hills = [
   { name: 'Capitoline', part: 'Capitolium', rim: 24, top: 26, crest: 30, real: [44.7, 13], basis: 'measured', sides: 'sourced', ring: [[796, 744, 14], [836, 716, 14], [866, 746, 10], [874, 765, 9], [842, 786, 7], [816, 778, 8]] },
   { name: 'Capitoline', part: 'Arx', rim: 25, top: 28, crest: 18, real: [48, 13], basis: 'measured', sides: 'sourced', ring: [[834, 700, 16], [850, 676, 12], [869, 677, 9], [874, 694, 8], [868, 706, 8], [852, 715, 14], [836, 716, 16]] },
   { name: 'Capitoline', part: 'saddle', rim: 18, top: 18, crest: 10, real: [35.9, 13], basis: 'measured', sides: 'rough', ring: [[832, 712, 34], [858, 706, 10], [874, 716, 8], [866, 732, 8], [846, 730, 14]] },
-  { name: 'Palatine', rim: 24, top: 30, crest: 62, real: [51, 13], basis: 'measured', sides: 'rough', ring: [[950, 818, 24], [985, 828, 30], [1040, 858, 70], [1034, 910, 40], [1026, 960, 26], [986, 950, 16], [940, 904, 15], [908, 856, 16], [918, 832, 20]] },
+  { name: 'Palatine', rim: 24, top: 26, crest: 62, real: [51, 13], basis: 'measured', sides: 'rough', ring: [[950, 818, 24], [985, 828, 30], [1040, 858, 70], [1034, 910, 40], [1026, 960, 26], [986, 950, 16], [940, 904, 15], [908, 856, 16], [918, 832, 20]] },
   { name: 'Aventine', rim: 22, top: 30, crest: 90, real: [46.6, 9], basis: 'measured', sides: 'sourced', ring: [[742, 1022, 14], [790, 1000, 22], [830, 1010, 40], [890, 1050, 60], [886, 1100, 60], [844, 1156, 80], [778, 1156, 60], [730, 1090, 16]] },
   { name: 'Aventine', part: 'the lesser', rim: 14, top: 22, crest: 50, real: null, basis: 'rough', sides: 'rough', ring: [[918, 1200, 60], [972, 1176, 50], [1020, 1152, 45], [1032, 1118, 45], [1016, 1092, 60], [980, 1118, 50], [930, 1160, 50]] },
-  { name: 'Caelian', rim: 18, top: 28, crest: 80, real: [50, 13], basis: 'measured', sides: 'rough', ring: [[1104, 880, 40], [1140, 866, 40], [1168, 926, 60], [1236, 914, 70], [1330, 930, 160], [1330, 980, 160], [1270, 1020, 70], [1160, 1012, 45], [1094, 1002, 35], [1084, 960, 35]] },
+  { name: 'Caelian', gentle: [0.14, 1.8], rim: 15, top: 22, crest: 80, real: [50, 13], basis: 'measured', sides: 'rough', ring: [[1104, 880, 40], [1140, 866, 40], [1168, 926, 60], [1236, 914, 70], [1330, 930, 160], [1330, 980, 160], [1270, 1020, 70], [1160, 1012, 45], [1094, 1002, 35], [1084, 960, 35]] },
   { name: 'Quirinal', rim: 20, top: 30, crest: 60, real: [50.9, 13], basis: 'measured', sides: 'rough', ring: [[934, 454, 30], [974, 410, 34], [1080, 372, 60], [1156, 306, 60], [1212, 226, 150], [1248, 218, 180], [1254, 290, 150], [1170, 340, 50], [1090, 470, 40], [1044, 530, 40], [1008, 612, 26], [990, 616, 22], [940, 560, 26]] },
-  { name: 'Viminal', rim: 16, top: 25, crest: 45, real: null, basis: 'rough', sides: 'rough', ring: [[1112, 504, 40], [1226, 436, 60], [1282, 424, 170], [1256, 480, 120], [1168, 562, 45], [1128, 568, 40], [1104, 536, 40]] },
-  { name: 'Esquiline', part: 'Oppian', rim: 20, top: 30, crest: 70, real: [58.3, 13], basis: 'measured', sides: 'rough', ring: [[1112, 696, 40], [1140, 680, 45], [1214, 660, 60], [1300, 664, 160], [1330, 712, 170], [1320, 766, 120], [1250, 772, 50], [1140, 762, 36], [1110, 734, 40]] },
-  { name: 'Esquiline', part: 'Cispian', rim: 18, top: 26, crest: 34, real: null, basis: 'rough', sides: 'rough', ring: [[1190, 602, 45], [1258, 578, 50], [1312, 558, 150], [1300, 606, 150], [1200, 616, 45]] },
+  { name: 'Viminal', gentle: [0.2, 2], rim: 16, top: 25, crest: 45, real: null, basis: 'rough', sides: 'rough', ring: [[1112, 504, 40], [1226, 436, 60], [1282, 424, 170], [1256, 480, 120], [1168, 562, 45], [1128, 568, 40], [1104, 536, 40]] },
+  { name: 'Esquiline', part: 'Oppian', gentle: [0.1, 1.9], rim: 20, top: 30, crest: 70, real: [58.3, 13], basis: 'measured', sides: 'rough', ring: [[1112, 696, 40], [1140, 680, 45], [1214, 660, 60], [1300, 664, 160], [1330, 712, 170], [1320, 766, 120], [1250, 772, 50], [1140, 762, 36], [1110, 734, 40]] },
+  { name: 'Esquiline', part: 'Cispian', gentle: [0.15, 2], rim: 18, top: 26, crest: 34, real: null, basis: 'rough', sides: 'rough', ring: [[1190, 602, 45], [1258, 578, 50], [1312, 558, 150], [1300, 606, 150], [1200, 616, 45]] },
   { name: 'Esquiline', part: 'the plateau', rim: 20, top: 25, crest: 120, real: null, basis: 'rough', sides: 'rough', ring: [[1366, 540, 120], [1470, 570, 150], [1530, 640, 170], [1480, 700, 150], [1390, 700, 130], [1350, 640, 120]] },
 ]
 // The ways up on foot or by cart that are not streets already, in today's metres.
-export const climbs = [
-  { name: 'Clivus Palatinus', kind: 'ramp', from: 'the Sacred Way', to: 'the palace', pts: [[104, 28], [112, 54], [118, 78], [102, 97], [80, 92], [64, 108], [74, 126]] },
-  { name: 'Steps from the Circus', kind: 'steps', from: 'the cattle market', to: 'the huts', pts: [[-54, 126], [-32, 136], [-6, 142]] },
-]
+export const climbs = [] // all the ways up are in terraces.js now
 
 // ---- The five forums with walls. Each is one landmark; parts are in its own frame as shares of its width and depth:
 // u runs north-east, v runs south-east, both from -0.5 to 0.5. facing is the way a front or a door looks: ne, sw, se, nw.
