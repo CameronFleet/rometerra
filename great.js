@@ -14,6 +14,7 @@ import caesar, { D as V, height as caesarFloor, walls as caesarWalls } from './t
 import trajan, { D as J, height as trajanFloor, before } from './tools/street/plan/trajan.js'
 import peace, { D as Q, height as peaceFloor } from './tools/street/plan/peace.js'
 import constantine, { height as constantineFloor } from './tools/street/plan/constantine.js'
+import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
@@ -293,6 +294,27 @@ const define = {
     outer: 'outside',
     inner: ['panels'],
     draw: { outside: 90, panels: 45 },
+    sooner: 40,
+    people: [],
+  },
+  'arch-severus': {
+    name: 'Arch of Septimius Severus',
+    arch: true,
+    plan: severus,
+    plot: [12.2, 6.2],
+    height: severusFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 9],
+    arrive: [0, 13],
+    front: [4, 16],
+    ceiling: () => 99,
+    outer: 'outside',
+    inner: ['reliefs'],
+    draw: { outside: 90, reliefs: 45 },
     sooner: 40,
     people: [],
   },

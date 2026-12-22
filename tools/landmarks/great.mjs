@@ -21,6 +21,7 @@ const wanted = {
   peace: { far: ['garden', 'walks', 'front'], near: ['garden', 'walks', 'front', 'hall', 'plan', 'shut'] },
   forumtrajan: { model: 'trajan', far: ['square', 'walks', 'front', 'edge'], near: ['square', 'walks', 'front', 'edge', 'courts', 'vestibule', 'shut'] },
   'arch-constantine': { model: 'constantine', far: ['outside'], near: ['outside', 'panels'] },
+  'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
 }
 const PART = 14000 // triangles
