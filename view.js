@@ -900,20 +900,24 @@ export function createView(canvas, state) {
   // the street instead, and what stands between fades: he never fills the picture.
   const NEAR = 5, ROOMY = 7.5, // metres
     SLIDE = 60 // metres a second
-  // Under a roof it always does; and it comes back in only once he has walked out into the open, never because the view was swung round.
-  let through = false, waited = 0
+  // Under a roof it always does; and it comes back in once he has walked out into the open, also if he stops there, but never
+  // because the view was swung round.
+  const ASIDE = LEANS.filter((q) => Math.abs(q.turn) < 1.1 && q.up < 0.5)
+  let through = false, waited = 0, came = false
   const trod = { x: 0, z: 0 }, forums = Object.values(greats).filter((o) => o.set)
   let lastCourt
   function closeIn(o, p, dt, now) {
     const origin = { x: p.x, y: feetAt(p.x, p.z) + 1.55, z: p.z }, { room } = roomBehind(o, origin, yaw, Math.max(0.17, pitch), ROOMY + 1)
-    const best = Math.max(...(through ? [0] : [0, 0.35, -0.35]).map((turn) => room({ turn, up: 0 })))
-    const [u, v] = within(o, p.x, p.z), roof = o.ceiling(u, v) < 14, walks = Math.hypot(p.x - trod.x, p.z - trod.z) > 0.005
+    const best = Math.max(...ASIDE.map(room)) // (a column right behind him: it looks past it, from one side or a little higher up)
+    const [u, v] = within(o, p.x, p.z), roof = o.ceiling(u, v) < 14
+    came = !roof && (came || Math.hypot(p.x - trod.x, p.z - trod.z) > 0.005)
     Object.assign(trod, { x: p.x, z: p.z })
-    const out = !roof && best >= ROOMY - 0.5, close = roof || best < NEAR
-    waited = through ? (out ? waited + (walks ? dt : 0) : 0) : close ? waited + dt : 0
-    if (now ? close !== through : waited > (through ? 0.7 : 0.05)) {
+    const out = came && best >= NEAR + 0.6, close = roof || best < NEAR
+    waited = through ? (out ? waited + dt : 0) : close ? waited + dt : 0
+    if (now ? close !== through : waited > (through ? 0.3 : 0.05)) {
       through = !through
       waited = 0
+      came = false
     }
   }
   // On the paving before the Curia (the Comitium) Concord and the Arch of Severus stand close behind him: there the lens comes to

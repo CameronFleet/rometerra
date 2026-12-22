@@ -43,6 +43,8 @@ publicFiles.add('legion-models.js')
 // M3 trim: the city's meshes with shared corners.
 publicFiles.add('dense.js')
 publicFiles.add('senate.js')
+// The bigger city's map (map 2): its words, where the names go, the painted city, and the view.
+for (const k of ['atlas-text.js', 'atlas-names.js', 'atlas-paint.js', 'atlas-view.js']) publicFiles.add(k)
 // M2 W6: the Aerarium vaults and The Doors of Saturn (and the M2 text they read).
 for (const k of ['aerarium.js', 'aerarium-view.js', 'doors-games.js', 'doors-games-ui.js', 'quests/text-ink2.js', 'arrival-film.js', 'arrival-film-view.js', 'horse-model.js']) publicFiles.add(k)
 // The arrival film's voiceover (Gemini TTS, Charon, recorded 19 Dec 2026 from text-ink2 arrival.film).

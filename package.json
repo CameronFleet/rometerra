@@ -6,7 +6,7 @@
     "boss": "node tests/boss.js",
     "boss-solo": "node tests/boss-solo.js",
     "start": "node server.js",
-    "test": "node --test tests/*.test.js",
+    "test": "ROME_MAP=1 node --test tests/*.test.js",
     "playtest": "node tests/play.js",
     "controls": "node tests/controls.js",
     "phone": "node server.js --phone",
