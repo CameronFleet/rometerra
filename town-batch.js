@@ -132,8 +132,8 @@ const glowMap = () => {
   return glowing
 }
 export class Town {
-  constructor({ root, kit, things, near = { most: 16, reach: 78 }, mid = { reach: 130 }, triangles = 200000, name = 'town', rigid = false }) {
-    Object.assign(this, { root, kit, things, rigid, squares: new Squares(things), list: [], out: 400, near, mid, budget: triangles, ready: MID, slices: new Map(), lamp: -1, drawn: { triangles: 0, near: 0, mid: 0, far: 0, changing: 0 } })
+  constructor({ root, kit, things, near = { most: 16, reach: 78 }, mid = { reach: 130 }, triangles = 200000, name = 'town', rigid = false, sights = false, dots = 30 }) {
+    Object.assign(this, { root, kit, things, rigid, sights, squares: new Squares(things), list: [], out: 400, near, mid, budget: triangles, ready: MID, slices: new Map(), lamp: -1, drawn: { triangles: 0, near: 0, mid: 0, far: 0, changing: 0 } })
     const { models } = kit
     this.shared = { now: { value: 0 }, lamplight: { value: new T.Color(0, 0, 0) }, looks: { value: null } }
     this.attributes = { position: new T.BufferAttribute(kit.pos, 4, false), normal: new T.BufferAttribute(kit.normal, 4, true), paint: new T.BufferAttribute(kit.tint, 4, true) }
@@ -176,7 +176,7 @@ export class Town {
     batch.name = name
     root.add(batch)
     // Meshes for what is changing over, one for each version of each part.
-    this.dots = Array.from({ length: 30 }, () => {
+    this.dots = Array.from({ length: dots }, () => {
       const m = new T.Mesh(whole, this.stone())
       m.material.defines.DOTS = 1
       m.matrixAutoUpdate = false
@@ -266,8 +266,10 @@ export class Town {
       o.away = Math.max(0, d - o.r * 0.7)
       o.seen = this.frustum.intersectsSphere(o.ball)
       if (o.away < this.mid.reach * 1.2) {
-        o.key = o.away * (o.want === NEAR ? 0.88 : 1) + (o.seen ? 0 : 25)
-        sight.push(o)
+        o.key = o.away * (o.want === NEAR ? 0.88 : 1)
+        // On the bigger map what is out of the picture takes no place from what is in it: it has its version the moment it comes in.
+        if (o.seen || !this.sights) (o.key += o.seen ? 0 : 25), sight.push(o)
+        else o.want = MID
       } else o.want = FAR
     }
     sight.sort((a, b) => a.key - b.key)
