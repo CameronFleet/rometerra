@@ -6,11 +6,11 @@ import * as K from '../kit/forum.js'
 import * as H from '../kit/hall.js'
 import * as V from '../kit/villa.js'
 import { hanging } from '../kit/kit.js'
-import { D, HALL, C, courts, courtOf, faceX, faceZ, boards, players, PLAY, stepBoards, lampStands, trades } from '../gallery/plan/julia.js'
+import { D, HALL, C, courts, courtOf, faceX, faceZ, boards, players, PLAY, stalls, stepBoards, lampStands, trades } from '../gallery/plan/julia.js'
 const pi = Math.PI, tau = 2 * pi, { sin, cos, abs, max, min, round, sqrt } = Math
 const { STONE: S, range, faceTo, under, on, pane, skin, lamp, bar, slab } = K
 const { X, Zf, Zb, zc, bay: B, pier: W, half: A, T1, U, T2, U2, walk: P, floor: F } = D, SIDES = [1, -1]
-const LUNA = [1.17, 1.13, 0.92], PALE = [1.06, 1.0, 0.8], COOL = 0xc9cdd0, GREEN = 0x47796a, GIALLO = S.giallo, PURPLE = S.porphyry, GOLD = S.gilt, WOOD = 0x8e4d2e, STUCCO = 0xf4e8cf, TUFA = 0xbd9b72, BRICK = 0xc27a50, RAW = 0xb58a5c
+const LUNA = [1.17, 1.13, 0.92], PALE = [1.06, 1.0, 0.8], COOL = 0xc9cdd0, GREEN = 0x47796a, GIALLO = S.giallo, PURPLE = S.porphyry, GOLD = S.gilt, WOOD = 0x8e4d2e, STUCCO = 0xf1efe8, TUFA = 0xbd9b72, BRICK = 0xc27a50, RAW = 0xb58a5c
 const spring = (y) => D.crown - A - y // where the lower arches begin to curve, above y
 const spring2 = D.crown2 - A
 const mid = (nx) => range(nx).map((i) => i - (nx - 1) / 2)
@@ -120,23 +120,32 @@ function front(b) {
     const rear = side === 'b', door = (k) => D.passages.includes(k), open = rear ? (k) => door(-k) : undefined
     if (!near) { // far: a plain wall with the arches dark on it
       pane(b, m, -L, L, rear ? T1 : P, U, 0, LUNA); if (rear) continue
-      for (const k of ks) { const u = k * B, s = P + spring(P); pane(b, m, u - A, u + A, P, s, 0.05, 0x8d7460); const n = 3; for (let i = 0; i < n; i++) { const a = (pi * i) / n, c = (pi * (i + 1)) / n; b.tri(m(u, s, 0.05), m(u + cos(a) * A, s + sin(a) * A, 0.05), m(u + cos(c) * A, s + sin(c) * A, 0.05), 0x6b5546) } }
+      for (const k of ks) { const u = k * B, s = P + spring(P), dark = () => pane(b, m, u - A, u + A, P, s, 0.05, 0x8d7460); side === 'f' && abs(k) % 3 === 0 && k ? b.lit(0.25, dark) : dark(); const n = 3; for (let i = 0; i < n; i++) { const a = (pi * i) / n, c = (pi * (i + 1)) / n; b.tri(m(u, s, 0.05), m(u + cos(a) * A, s + sin(a) * A, 0.05), m(u + cos(c) * A, s + sin(c) * A, 0.05), 0x6b5546) } }
     } else arches(b, m, ks, L, { y: P, high: D.low, sp: spring(P), out: rear ? RAW : LUNA, faces: rear ? 'i' : 'oi', band: ['o', PALE], open, n: 6, imp: F + 3.35, skip: 'o' })
     if (rear) { if (near) for (const k of ks) if (!door(-k)) { const q = (u, v, h) => back(m)(u - k * B, v, h); pane(b, q, -A, A, P, P + 0.9, 0.03, 0x9aa79a); K.framed(b, q, -A + 0.1, A - 0.1, P + 1.2, P + 4.2, 0xd9c9a6, (k & 1) ? 0xd9b46a : 0x93a99a, { t: 0.1, h: 0.03 }) } continue }
     for (const k of [ks[0] - 0.5, ...ks.map((q) => q + 0.5)]) side === 'f' || !near ? half(b, m, k * B, P, D.low, 0.27) : lean(b, m, k * B, P, D.low, 0.27)
     if (near) for (const k of ks) if (side !== 'f' || !isRaw(k)) on(b, m, k * B, D.crown + 0.2, 0.0, () => b.at(0, 0, 0, () => lion(b), 0, 0.72))
   }
   beamRing(b, T1, D.beam, true)
-  if (!near) return
+  if (!near) { for (const [m, ks, L, side] of ring(0)) { if (side !== 'b') pane(b, m, -L, L, T1 + D.beam * 0.37, T1 + D.beam * 0.69, 0.04, 0x6f8c9c); if (side === 'f') for (const k of ks) if (!isRaw(k)) b.tri(m(k * B - 0.42, D.crown + 0.5, 0.2), m(k * B, D.crown - 0.25, 0.2), m(k * B + 0.42, D.crown + 0.5, 0.2), 0xc98a44) } return }
+  for (const k of stalls) b.at(k * B, P, PLAY, () => stall(b, k), pi)
   for (const [m, ks, L] of ring(1)) arches(b, m, ks, L, { y: F, high: D.low + P - F, sp: spring(F), out: STUCCO, inn: STUCCO, reveal: LUNA, n: 4, imp: F + 3.35 })
   for (const [m, ks, L] of ring(1)) for (const k of [ks[0] - 0.5, ...ks.map((q) => q + 0.5)]) if (abs(round(k * 2)) % 4 === 1 || abs(k * B) > L - 1) { const c = min(L - 0.42, max(-L + 0.42, k * B)); K.framed(b, m, c - 0.36, c + 0.36, F + 0.5, F + 3.2, 0xdcdcd4, abs(round(k * 2)) % 4 === 1 ? 0xa9bd97 : 0xc9b7bd, { t: 0.09, h: 0.02 }) }
   vaults(b, 0)
   for (const k of [-6, -3, 3, 6]) { b.at(k * B, 6.7, zc + faceZ(0) - W - A, () => hanging(b, 1.9, 0.9)); lamp(b, k * B, 4.9, zc + faceZ(0) - W - A, 5, 0.7) }
 }
+// A small wooden shop between two pillars, open to the aisle: thin walls that stood in grooves in the marble, a counter, a striped cloth over it. Origin: the middle of the arch, +z the aisle.
+function stall(b, k) {
+  const c = [0xb8472f, 0x3f7a72, 0xd99a3a][abs(k) % 3], w = 1.12
+  for (const s of SIDES) b.box(s * w, 0, 0, 0.07, 2.3, 0.8, WOOD, s > 0 ? 'fbl' : 'fbr')
+  b.box(0, 0, 0.12, 2 * w - 0.07, 0.92, 0.46, 0xa8683c, 'fbt'); pane(b, faceTo(0, 0.35, 0), -0.95, 0.95, 0.16, 0.74, 0.015, c); b.box(0, 1.55, -0.24, 2 * w - 0.07, 0.05, 0.24, WOOD, 'fbtd')
+  b.both(() => { for (let i = 0; i < 6; i++) { const a = -w + (i * w) / 3; b.quad([a, 2.12, 0.62], [a + w / 3, 2.12, 0.62], [a + w / 3, 2.42, -0.4], [a, 2.42, -0.4], i % 2 ? c : PALE) } })
+  for (let i = 0; i < 4; i++) { const x = -0.75 + i * 0.5; b.at(x, 0.92, 0.12, () => (k === 4 ? b.lathe([[0.1, 0], [0.15, 0.14], [0.06, 0.3]], 6, i % 2 ? 0xb5562f : S.bronze) : b.box(0, 0, 0, 0.36, 0.1 + 0.08 * (i % 3), 0.26, [0x8a5230, 0xe0c08a, 0x4d6fa3, 0xb8432f][(i + abs(k)) % 4], 'flrt'))); b.box(x, 1.6, -0.24, 0.26, 0.16 + 0.07 * ((i + 1) % 3), 0.18, [0xe0a53c, 0x86608f, 0xf0e4c6][i % 3], 'fr') }
+}
 // The vaults over the aisle inside ring r: one to a bay, crossing at the corners.
 function vaults(b, r) {
-  const zs = faceZ(r) - W - A, xs = faceX(r) - W - A, n = (D.nx - 1) / 2 - r, tint = r ? [0xf3e3c2, 0xefdcc6] : [0xf4ecd8, 0xe9e6d6], y = F + 3.35, rise = 1.72
-  const one = (x0, x1, z0, z1, i) => { H.groin(b, x0, x1, z0, z1, y, rise, tint[abs(i) % 2], { n: r ? 3 : 4 }); if (i % 2 || !r) return; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, v = y + rise - 0.05, g = 0.3; b.quad([cx - g, v, cz], [cx, v, cz - g], [cx + g, v, cz], [cx, v, cz + g], i % 4 ? GOLD : PURPLE) }
+  const zs = faceZ(r) - W - A, xs = faceX(r) - W - A, n = (D.nx - 1) / 2 - r, tint = r ? [0xf4f0e6, 0xeae8e2] : [0xf4f0e6, 0xe6e6e0], y = F + 3.35, rise = 1.72
+  const one = (x0, x1, z0, z1, i) => { H.groin(b, x0, x1, z0, z1, y, rise, tint[abs(i) % 2], { n: 4 }); if (i % 2 || !r) return; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, v = y + rise - 0.13, g = 0.3; b.quad([cx - g, v, cz], [cx, v, cz - g], [cx + g, v, cz], [cx, v, cz + g], i % 4 ? GOLD : PURPLE) }
   for (const s of SIDES) for (let k = -n; k <= n; k++) { const c = k * B, z = zc + s * zs, l = k === -n ? c - A : c - B / 2, e = k === n ? c + A : c + B / 2; one(l, e, z - A, z + A, k) }
   const q = (D.nz - 1) / 2 - r; for (const s of SIDES) for (let k = -q + 1; k < q; k++) one(s * xs - A, s * xs + A, zc + k * B - B / 2, zc + k * B + B / 2, k)
 }
@@ -164,11 +173,12 @@ function upper(b) {
   const near = b.level === 2
   for (const [m, ks, L, side] of ring(0)) {
     const raw = (k) => (side === 'f' && isRaw(k) ? RAW : null)
-    if (near) arches(b, m, ks, L, { y: U, high: D.high, sp: spring2, n: 6, raw, band: side === 'b' ? null : ['o', PALE], out: side === 'b' ? 0xe9d3a8 : LUNA })
-    else { pane(b, m, -L, L, U, T2, 0, LUNA); for (const k of ks) { const u = k * B, s = U + spring2; pane(b, m, u - A, u + A, U, s, 0.05, 0x8d7460); for (let i = 0; i < 3; i++) { const a = (pi * i) / 3, c = (pi * (i + 1)) / 3; b.tri(m(u, s, 0.05), m(u + cos(a) * A, s + sin(a) * A, 0.05), m(u + cos(c) * A, s + sin(c) * A, 0.05), 0x6b5546) } } }
+    if (near) arches(b, m, ks, L, { y: U, high: D.high, sp: spring2, n: side === 'b' ? 4 : 6, raw, band: side === 'b' ? null : ['o', PALE], out: side === 'b' ? 0xe9d3a8 : LUNA })
+    else { pane(b, m, -L, L, U, T2, 0, LUNA); for (const k of ks) { const u = k * B, s = U + spring2; pane(b, m, u - A, u + A, U, s, 0.05, 0x8d7460); const n = side === 'b' ? 1 : 3; for (let i = 0; i < n; i++) { const a = n > 1 ? (pi * i) / 3 : 0.5, c = n > 1 ? (pi * (i + 1)) / 3 : pi - 0.5; b.tri(m(u, s, 0.05), m(u + cos(a) * A, s + sin(a) * A, 0.05), m(u + cos(c) * A, s + sin(c) * A, 0.05), 0x6b5546) } } }
     if (near || side === 'f') for (const k of ks) screen(b, near ? m : (u, v, h) => m(u, v, h + 0.22), k * B, U, { plain: side === 'b' })
     for (const k of [ks[0] - 0.5, ...ks.map((q) => q + 0.5)]) if (side === 'b') thinPost(b, m, k * B, U, D.high, 0.54, LUNA, PALE); else if (side === 'f' && abs(k - D.works) < 1 && k < D.works) { if (near) H.blocks(b, (u, v, h) => m(u, v, h + 0.07), k * B - 0.49, k * B + 0.49, U, U + 3.3, { course: 0.55, block: 0.9 }) } else if (side === 'f' || !near) half(b, m, k * B, U, D.high, 0.23, { style: 'ionic' }); else lean(b, m, k * B, U, D.high, 0.23)
     if (side === 'f') for (const k of ks) { const c = courtOf(k); if (!c || isRaw(k)) continue; if (abs(k) === 2 || abs(k) === 5) { banner(b, m, k * B, T1 - 0.12, 2 * A - 0.14, U + D.crown2 - 0.5 - T1, c, 0.46); continue } drape(b, near ? m : (u, v, h) => m(u, v, h + 0.12), k * B, U + 0.08, 2 * A, D.crown2 - 0.45, c.color, HOW[k], { o: near ? -W * 0.72 : 0 }); if (near) bar(b, m, k * B - A, U + D.crown2 - 0.36, k * B + A, U + D.crown2 - 0.36, 0.07, -W * 0.68, S.bronze, -W * 0.76) }
+    if (side === 'l' || side === 'r') for (const [k, how] of [[-2, 'left'], [1, 'right']]) { drape(b, near ? m : (u, v, h) => m(u, v, h + 0.12), k * B, U + 0.08, 2 * A, D.crown2 - 0.45, courts[side === 'l' ? 0 : 3].color, how, { o: near ? -W * 0.72 : 0 }); if (near) bar(b, m, k * B - A, U + D.crown2 - 0.36, k * B + A, U + D.crown2 - 0.36, 0.07, -W * 0.68, S.bronze, -W * 0.76) }
   }
   beamRing(b, T2, D.beam2, false)
   if (!near) return
@@ -198,7 +208,7 @@ function roof(b) {
     H.flatWindows(b, m, hs, { grid: 0xd9c39a }); if (near) for (const k of [ks[0] - 0.5, ...ks.map((q) => q + 0.5)]) thinPost(b, m, k * B, U2 + 0.5, D.eave - U2 - 0.55, 0.46, LUNA, PALE)
     if (side === 'l' || side === 'r') { b.tri(m(-L, D.eave, 0), m(L, D.eave, 0), m(0, D.ridge, 0), LUNA); if (near) on(b, m, 0, D.eave + 0.75, 0.05, () => b.at(0, 0, 0, () => b.lathe([[0.55, 0], [0.42, 0.08], [0, 0.1]], 10, [GOLD, 0x7a2a30]), 0, 1, pi / 2)) }
   }
-  H.saddle(b, -x2, x2, zc - z2, zc + z2, D.eave, D.ridge, { out: 0.55, end: 0.35, wood: WOOD, rows: 2, pitch: 1.55 })
+  H.saddle(b, -x2, x2, zc - z2, zc + z2, D.eave, D.ridge, { out: 0.55, end: 0.35, wood: WOOD, rows: 2, pitch: 1.7 })
 }
 
 // ------------------------------------------------------------------------------------------------------------ the shops on the street behind: big tufa blocks, a loft over each shop, a lean-to roof
@@ -206,9 +216,9 @@ const EAVE = 6.35
 function shops(b) {
   const near = b.level === 2, m = faceTo(0, D.back, pi), ks = mid(D.nx), through = (k) => D.passages.includes(k), stair = (k) => D.stairBays.includes(k), w = (k) => (through(k) ? A : stair(k) ? 0.65 : 1.12), h = (k) => (through(k) ? 3.9 : stair(k) ? 2.6 : 2.75), y0 = (k) => (through(k) ? 0 : 0.16)
   const door = ks.map((q) => { const k = -q; return [q * B - w(k), q * B + w(k), y0(k), y0(k) + h(k), k] }), light = ks.filter((q) => !through(-q)).map((q) => [q * B - 0.5, q * B + 0.5, 4.35, 5.3])
-  if (near) H.blocks(b, m, -X, X, 0, EAVE, { holes: [...door, ...light], course: 1.05, block: 3.1, tones: [TUFA, 0xb08e64, 0xccaa7c] }); else { pane(b, m, -X, X, 0, EAVE, 0, TUFA); for (const [a, c, v0, v1] of [...door, ...light]) pane(b, m, a, c, v0, v1, 0.05, 0x4e3022) }
+  if (near) H.blocks(b, m, -X, X, 0, EAVE, { holes: [...door, ...light], course: 1.05, block: 3.6, tones: [TUFA, 0xb08e64, 0xccaa7c] }); else { pane(b, m, -X, X, 0, EAVE, 0, TUFA); for (const [a, c, v0, v1] of [...door, ...light]) pane(b, m, a, c, v0, v1, 0.05, 0x4e3022) }
   for (const s of SIDES) { const e = faceTo(s * X, 0, (s * pi) / 2), a = s > 0 ? -Zb : D.back, c = s > 0 ? -D.back : Zb; near ? H.blocks(b, e, a, c, 0, EAVE, { course: 1.05, block: 2.0, tones: [TUFA, 0xb08e64, 0xccaa7c] }) : pane(b, e, a, c, 0, EAVE, 0, TUFA); const t = s > 0 ? [e(a, EAVE, 0), e(c, EAVE, 0), e(a, T1 + 0.35, 0)] : [e(a, EAVE, 0), e(c, EAVE, 0), e(c, T1 + 0.35, 0)]; b.tri(...t, TUFA) }
-  H.shed(b, -X - 0.2, X + 0.2, D.back - 0.36, Zb + 0.02, EAVE - 0.1, T1 + 0.42, { rows: 2, pitch: 1.5 }); pane(b, faceTo(0, D.back - 0.36, pi), -X - 0.2, X + 0.2, EAVE - 0.26, EAVE + 0.02, 0, WOOD)
+  H.shed(b, -X - 0.2, X + 0.2, D.back - 0.36, Zb + 0.02, EAVE - 0.1, T1 + 0.42, { rows: 2, pitch: 1.7 }); pane(b, faceTo(0, D.back - 0.36, pi), -X - 0.2, X + 0.2, EAVE - 0.26, EAVE + 0.02, 0, WOOD)
   if (!near) return
   const under1 = [[-X - 0.2, EAVE - 0.22, D.back - 0.36], [X + 0.2, EAVE - 0.22, D.back - 0.36], [X + 0.2, EAVE - 0.02, D.back], [-X - 0.2, EAVE - 0.02, D.back]]; b.quad(...under1, WOOD)
   for (const [a, c, v0, v1, k] of door) {
@@ -249,6 +259,8 @@ function scaffold(b) {
   V.scaffold(b, m, c - 1.72, c + 1.72, [6.95, 9.4, 11.6], { near: 0.62, reach: 1.95, bay: 3.44, over: 1.9, y, ladder: [c + 0.6, 1] })
   V.scaffold(b, r, -c - 1.6, -c + 1.6, [9.0, 11.9], { near: 0.4, reach: 1.5, bay: 3.2, over: 1.6, y: 6.8 }) // stands on the shops' roof
   if (!b.level) return
+  // at the back: a ladder from the street, clear of the counters and just clear of the eaves, stayed to the pier
+  b.at(-15.4, 0, -15.592, () => V.ladder(b, 7.3, 0, { w: 0.5 })); for (const v of [2.4, 5.2]) for (const s of SIDES) b.limb([-15.4 + s * 0.25, v, -15.59], [-15.4 + s * 0.25, v, D.back], 0.03, 0.03, 0xa9713f, 3, false)
   // a drum of a column on its way up, blocks and a tub of lime on the planks
   b.limb(m(c - 1.2, 13.4, 0.9), m(c + 0.4, 14.9, 2.35), 0.09, 0.08, 0xa9713f, 5); b.limb(m(c + 0.4, 14.8, 2.3), m(c + 0.4, 5.0, 2.3), 0.025, 0.025, 0xe3cfa0, 3, false)
   on(b, m, c + 0.4, 4.1, 2.3, () => { b.lathe([[0.3, 0], [0.3, 0.9], [0, 0.9]], 10, LUNA); b.lathe([[0, 0], [0.3, 0]], 10, PALE); b.lathe([[0.315, 0.3], [0.315, 0.42]], 8, 0xc9a86a) })
@@ -258,12 +270,20 @@ function scaffold(b) {
 
 // ------------------------------------------------------------------------------------------------------------ within
 const hallSides = ring(2).map(([m, ks, L, s]) => [back(m), ks, L - W, s]) // the walls of the hall as you see them standing in it
+// The hall's floor after the excavators' plan of 2016 (fig. 4): a grey-green border, yellow ground, three great framed panels (yellow hearts at the ends, purple-veined in the middle), rose bands between them.
+function hallFloor(b) {
+  const ROSE = 0xdd9a80, NIGHT = 0x5b5258, grain = { giallo: 0.35, pavonazzetto: 1, cipollino: 0.7 }
+  const tile = (x0, x1, z0, z1, c, big = 3.6) => { const n = max(1, round((x1 - x0) / big)), m = max(1, round((z1 - z0) / big)), w = (x1 - x0) / n, d = (z1 - z0) / m; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) slab(b, x0 + i * w, x0 + (i + 1) * w, zc + z0 + j * d, zc + z0 + (j + 1) * d, F, typeof c === 'string' ? K.marbled(b, c, grain[c], 0.04) : b.jit(c, 0.07)) }
+  const rim = (cx, a, d, a2, d2, c) => { for (const s of SIDES) { tile(cx - a, cx + a, s > 0 ? d2 : -d, s > 0 ? d : -d2, c); tile(s > 0 ? cx + a2 : cx - a, s > 0 ? cx + a : cx - a2, -d2, d2, c) } } // a frame between two half sizes
+  const HX = faceX(2) - W / 2, HZ = faceZ(2) - W / 2, G = 21.2, V = 3.65, at = [-13.5, 0, 13.5], N = [[4.7, V], [4.2, 3.2], [3.7, 2.75], [3.25, 2.3]]
+  rim(0, HX, HZ, G, 4.1, 'cipollino'); for (const s of SIDES) tile(-G, G, s > 0 ? V : -4.1, s > 0 ? 4.1 : -V, 'giallo')
+  let x = -G; for (const [a, c] of [[-20.6, -18.8], [-8.15, -5.35], [5.35, 8.15], [18.8, 20.6]].flatMap((q, i) => (i < 3 ? [q, [at[i] - N[0][0], at[i] + N[0][0]]] : [q]))) { tile(x, a, -V, V, 'giallo'); if (c - a < 5) tile(a, c, -V, V, ROSE); x = c } tile(x, G, -V, V, 'giallo')
+  at.forEach((cx, i) => { const tones = i === 1 ? [NIGHT, 'giallo', ROSE] : [ROSE, 'giallo', NIGHT]; tones.forEach((c, j) => rim(cx, ...N[j], ...N[j + 1], c)); tile(cx - N[3][0], cx + N[3][0], -N[3][1], N[3][1], i === 1 ? 'pavonazzetto' : 'giallo', i === 1 ? 1.1 : 2.3) })
+}
 function hall(b) {
-  // the floor: yellow squares and green ones by turns, purple and white rounds, one to a bay; white slabs in the aisle round it
-  const tones = [GIALLO, 'cipollino', 'pavonazzetto', GIALLO], hearts = [PURPLE, GIALLO, 0x3d6b56, 'cipollino']
-  H.slabs(b, { x0: -faceX(2) + W / 2, x1: faceX(2) - W / 2, z0: zc - faceZ(2) + W / 2, z1: zc + faceZ(2) - W / 2, y: F, nx: 13, nz: 3, band: LUNA, wide: 0.5, fields: (i, j) => { const k = (i + j) % 2; return [tones[k + (j === 1 ? 2 : 0)], hearts[k + (j === 1 ? 2 : 0)], (i + j) % 3 === 1 ? 'lozenge' : 'round'] } })
+  hallFloor(b)
   const x1 = faceX(1) + 0.1, z1 = faceZ(1) + 0.1, x2 = faceX(2) - W / 2, z2 = faceZ(2) - W / 2, color = (i, j) => b.jit((i + j) % 2 ? 0xd3d4cd : LUNA, 0.04)
-  for (const s of SIDES) { K.paving(b, { x0: -x1, x1, z0: s > 0 ? zc + z2 : zc - z1, z1: s > 0 ? zc + z1 : zc - z2, y: F, nx: 22, nz: 2, joint: 0, color }); K.paving(b, { x0: s > 0 ? x2 : -x1, x1: s > 0 ? x1 : -x2, z0: zc - z2, z1: zc + z2, y: F, nx: 2, nz: 6, joint: 0, color }) }
+  for (const s of SIDES) { K.paving(b, { x0: -x1, x1, z0: s > 0 ? zc + z2 : zc - z1, z1: s > 0 ? zc + z1 : zc - z2, y: F, nx: 17, nz: 2, joint: 0, color }); K.paving(b, { x0: s > 0 ? x2 : -x1, x1: s > 0 ? x1 : -x2, z0: zc - z2, z1: zc + z2, y: F, nx: 2, nz: 6, joint: 0, color }) }
   // the great pillars: white, with yellow half columns, a green band with garlands over them
   for (const [m, ks, L] of ring(2)) arches(b, m, ks, L, { y: F, high: D.low + P - F, sp: spring(F), out: STUCCO, inn: LUNA, reveal: PALE, band: ['i', 0xd9a441], n: 6, imp: F + 3.35, skip: 'i' })
   for (const [m, ks, L] of hallSides) {
@@ -336,16 +356,19 @@ export default {
   id: 'julia', kind: 'grand', name: 'Basilica Julia', sub: 'The law courts on the Forum, as Augustus finished them', notes: [
     { kind: 'known', text: 'In January 49 BC this was a building site: Caesar began it about 54 BC. It burned, and Augustus rebuilt it larger. We show his hall, with one bay still in scaffolding.' },
     { kind: 'known', text: 'A forest of pillars: eighteen along the Forum, eight deep, two aisles all round a central hall. Ours has every one of them, at about six tenths of the real length.' },
-    { kind: 'known', text: 'The Court of the Hundred sat here over wills and property. In one great case 180 judges sat in four panels, and men and women leaned over from the gallery.' },
-    { kind: 'known', text: 'Quintilian heard Trachalus plead in one court here and be understood, and applauded, in all four at once. We seat about seventy judges, not a hundred and eighty.' },
-    { kind: 'guessed', text: 'Something light must have parted the four courts, perhaps curtains or wooden screens. Giving each court a colour, and hanging that colour in the arches outside, is our idea.' },
+    { kind: 'likely', text: 'Marble pillars with plain half columns carried open arches. A second row of arches is disputed: the excavators draw a terrace there, with a storey set back behind it. We keep two rows.' },
+    { kind: 'known', text: 'In later times the Court of the Hundred sat here over wills and property. About AD 100, 180 judges heard one case in four panels, and men and women leaned over from the gallery.' },
+    { kind: 'known', text: 'At other times four cases ran at once: Quintilian heard Trachalus plead in one court and be applauded in all four. We seat about seventy judges.' },
+    { kind: 'guessed', text: 'Curtains or wooden screens may have parted the four courts. Their colours, banners and numbers, in here and in the arches outside, are our invention.' },
     { kind: 'known', text: 'More than eighty gaming boards are scratched into the marble. Some people waited a long time for the law. Which board lay where is our choice.' },
-    { kind: 'likely', text: 'Lions’ heads look down from the arches. A carved panel of Trajan’s time shows them on this building; the paint on ours is guessed.' },
-    { kind: 'known', text: 'Seven steps led up at the Castor end, but only one at the Saturn end, because the street climbs. Our Forum is level, so ours has seven all along.' },
+    { kind: 'likely', text: 'Lions’ heads among acanthus leaves top the arches of a building carved in Trajan’s time, taken to be this one. We leave out the leaves; the paint is guessed.' },
+    { kind: 'likely', text: 'Seven steps led up at the Castor end, but only one at the Saturn end, because the street climbs. Seven along both short sides is our guess.' },
     { kind: 'known', text: 'Caligula threw money to the crowd from this roof, several days running. The flat roof walk with its low wall is our guess at where he stood.' },
-    { kind: 'likely', text: 'Shops with thick tufa walls stood on the street behind, with rooms above. Their trades, signs and the three passages between them are guessed.' },
-    { kind: 'guessed', text: 'No page we could read gives the height. Two storeys of arches and a higher hall are known; about nineteen metres to the ridge is our choice.' },
-    { kind: 'guessed', text: 'White marble outside and coloured slabs in the hall are known. The floor’s pattern, yellow half columns, painted beams, box ceiling, roof statues and furniture are guessed.' },
+    { kind: 'likely', text: 'Shops with tufa walls opened on the street behind, with stairs and probably rooms above. They may be older than Caesar’s hall. Trades, signs and the three passages are guessed.' },
+    { kind: 'likely', text: 'Grooves in the marble of the front aisle held the thin walls of small shops. We show three of them; where they stood and what they sold is guessed.' },
+    { kind: 'likely', text: 'The hall’s floor follows the excavators’ plan: three great framed panels, yellow at the ends and purple-veined in the middle, with rose bands between.' },
+    { kind: 'guessed', text: 'The excavators’ drawings suggest 27 to 30 metres to the ridge, as we measure them. Ours has about nineteen, because the whole building is made smaller to fit its place.' },
+    { kind: 'guessed', text: 'Yellow half columns in the hall, painted beams, the box ceiling, the roof statues and the furniture are guessed.' },
   ],
   pieces: {
     steps: { versions: ['near', 'far'], cell: 0.36, reach: 9, draw: steps }, front: { versions: ['near', 'far'], cell: 0.42, reach: 10, draw: front }, upper: { versions: ['near', 'far'], cell: 0.42, reach: 10, draw: upper },

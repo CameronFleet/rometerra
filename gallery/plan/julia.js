@@ -35,6 +35,7 @@ export const boards = [ // gaming boards: [x, z, kind, turn], on the outer aisle
   [B, 12.22, 'spokes', 0], [-2 * B, 12.22, 'grid', 0], [5 * B, 12.22, 'mill', 0], [-7 * B, 12.22, 'pits', 0], [2 * B, 12.22, 'mill', 0], [-5 * B, 12.22, 'spokes', 0.2], [-27.9, 3.5, 'grid', 0], [27.9, -2.6, 'spokes', 0.3], [21.9, 11.0, 'pits', 0],
 ]
 export const players = [1, -2, 5, -7, 2, -5], PLAY = 12.22 // arches, by bay, where two people sit over a board; the steps before them are taken anyway
+export const stalls = [4, 7, -1] // arches with a small wooden shop in them, open to the aisle
 export const stepBoards = [[5.0, 2], [14.6, 3], [25.6, 2], [-4.6, 3], [-17.0, 2], [-25.4, 3]] // [x, which step down from the ledge]
 export const lampStands = courts.flatMap((c) => [[c.x - 2.75, HALL.z0 + 0.75], [c.x + 2.75, HALL.z0 + 0.75]])
 // Trades of the shops at the back, by bay.
@@ -58,7 +59,7 @@ export function height(x, z) {
   }
   const o = max(ax - X, z - Zf)
   if (o > 0) { // the steps on three sides
-    if (z > Zf && z < Zf + 0.75 && players.some((k) => abs(x - k * B) < B / 2)) return null
+    if (z > Zf && z < Zf + 0.75 && [...players, ...stalls].some((k) => abs(x - k * B) < B / 2)) return null
     if (z < Zb + 0.75) return ax > X + 3.5 || z < Zb - 0.75 ? 0 : null
     if (o > D.landing + 6 * T) return 0
     if (z > SIT[0] - 0.3 && z < SIT[1] + 0.2 && ax < X && sitting.some(([a, c]) => x > a - 0.1 && x < c + 0.1)) return null
@@ -67,7 +68,7 @@ export function height(x, z) {
     return o <= D.landing ? P : P - R * ceil((o - D.landing) / T - 1e-6)
   }
   if (pillar(x, z)) return null
-  if (z > PLAY - 0.75 && players.some((k) => abs(x - k * B) < B / 2)) return null
+  if (z > PLAY - 0.75 && (players.some((k) => abs(x - k * B) < B / 2) || stalls.some((k) => abs(x - k * B) < B / 2))) return null
   const t = max(ax - inX, abs(z - zc) - inZ)
   if (t > 0) return t > 2 * T ? P : t > T ? F - 2 * R : F - R
   for (const c of courts) { // what stands in the courts
@@ -93,6 +94,7 @@ const boxes = { steps: [], front: [], upper: [], roof: [], shops: [], scaffold: 
   const zs = zc + (NZ * B) / 2, xs = (NX * B) / 2
   boxes.front.push([0, zs, 2 * X, W, D.crown, D.U]); for (const s of SIDES) boxes.front.push([s * xs, zc, W, 2 * faceZ(0), D.crown, D.U])
   boxes.upper.push([0, zs, 2 * X, W, D.U, D.U + D.rail], [0, zs, 2 * X, W, D.U + D.crown2, D.U2], [0, zc - (NZ * B) / 2, 2 * X, W, D.U + D.crown2, D.U2]); for (const s of SIDES) boxes.upper.push([s * xs, zc, W, 2 * faceZ(0), D.U, D.U + D.rail], [s * xs, zc, W, 2 * faceZ(0), D.U + D.crown2, D.U2])
+  for (const k of stalls) boxes.front.push([k * B, PLAY, 2.4, 0.8, P, P + 2.4])
   const inner = faceZ(2), outer = faceZ(0)
   for (const s of SIDES) boxes.upper.push([0, zc + (s * (inner + outer)) / 2, 2 * X, outer - inner, D.T1 + 0.3, D.U], [s * (faceX(2) + X) / 2, zc, X - faceX(2), 2 * inner, D.T1 + 0.3, D.U]), boxes.roof.push([0, zc + (s * (inner + outer)) / 2, 2 * X, outer - inner, D.T2, D.U2], [s * (faceX(2) + X) / 2, zc, X - faceX(2), 2 * inner, D.T2, D.U2])
   boxes.roof.push([0, zc, 2 * faceX(2), 2 * inner, D.eave - 0.2, D.ridge])
@@ -108,15 +110,15 @@ const rows = () => [
   ...courts.flatMap((c) => SIDES.flatMap((s) => C.rows.map(([u, h], t) => ({ line: s > 0 ? [[c.x + u, 2.25], [c.x + u, -2.35]] : [[c.x - u, -2.35], [c.x - u, 2.25]], y: +(F + h).toFixed(3), rank: t ? 'citizen' : 'knight', mix: 0.1, some: 0.12, first: 0.1, full: c.full, keep: true, glow: 0.4 })))),
   ...[0, 1].flatMap((i) => courts.map((c) => { const a = c.x - 4.6, e = c.x + 4.6, z = i ? HALL.z0 - 0.8 : HALL.z1 + 0.8; return { line: i ? [[e, z], [a, z]] : [[a, z], [e, z]], y: D.U + 0.22, rank: i ? 'woman' : 'citizen', mix: 0.6, stand: true, full: c.full * 0.95, first: 0.3, free: inArch, glow: 0.25 } })),
   { line: [[X - 1, Zf - 0.82], [1 - X, Zf - 0.82]], y: D.U + 0.2, rank: 'citizen', mix: 0.8, stand: true, full: 0.75, first: 0.4, free: (x) => inArch(x) && !courtOf(Math.round(x / B)) },
-  ...sitting.flatMap(([a, c], i) => [1, 3, 5].map((n) => ({ line: [[c - 0.2, Zf + D.landing + n * T - 0.22], [a + 0.2, Zf + D.landing + n * T - 0.22]], y: +(P - R * (n - 1) + 0.04).toFixed(3), rank: ['citizen', 'poor', 'citizen'][(i + n) % 3], mix: 0.9, some: 0.45, first: n / 6, full: 0.82, free: (x) => !stepBoards.some(([q, s]) => abs(s - n) < 2 && abs(x - q) < 1.15) }))),
+  ...sitting.flatMap(([a, c], i) => [1, 3, 5].map((n) => ({ line: [[c - 0.2, Zf + D.landing + n * T - 0.22], [a + 0.2, Zf + D.landing + n * T - 0.22]], y: +(P - R * (n - 1) + 0.04).toFixed(3), rank: ['citizen', 'poor', 'citizen'][(i + n) % 3], mix: 0.9, some: 0.45, first: n / 6, full: 0.82, free: (x) => !stepBoards.some(([q, s]) => (abs(s - n) < 2 && abs(x - q) < 1.6) || (n > s + 1 && abs(x - q - 1.3) < 0.6)) }))),
 ]
 const up = (x, z, yaw, y = F, rank = 'citizen') => ({ x, y, z, yaw, rank, stand: true, when: 0.3 }), down = (x, z, yaw, y, rank = 'citizen') => ({ x, y, z, yaw, rank, when: 0.25 })
 const extra = [
   ...courts.flatMap((c, i) => [...[-1.15, 0, 1.15].map((u) => down(c.x + u, HALL.z0 + 0.62, 0, F + C.dais[2] + 0.5, u ? 'citizen' : 'senator')), up(c.x + [0.3, -0.2, 0.5, 0][i], [0.7, 0.5, 1.4, 0.4][i], [pi, 2.6, 0.6, -2.7][i], F, 'senator'), up(c.x - 1.5, 2.9, pi, F, 'woman'), up(c.x + 1.45, 3.1, pi + 0.2)]),
   ...[-20.2, -13.6, -9.0, -4.6, 4.2, 14.4, 19.6].map((x, i) => up(x, 4.5 + 0.25 * (i % 3), pi + 0.3 * ((i % 3) - 1), F, ['citizen', 'woman', 'poor'][i % 3])),
-  ...stepBoards.flatMap(([x, n]) => { const z = Zf + D.landing + n * T - 0.2, y = P - R * (n - 1) + 0.04; return [down(x - 0.72, z, 0.75, y), down(x + 0.72, z, -0.75, y, 'poor'), up(x + 0.15, z + 0.95, pi, P - R * (n + 1), 'citizen')] }),
+  ...stepBoards.flatMap(([x, n]) => { const z = Zf + D.landing + n * T - 0.2, y = P - R * (n - 1) + 0.04; return [down(x - 0.72, z, 0.75, y), down(x + 0.72, z, -0.75, y, 'poor'), up(x + 1.3, z + 0.95, pi + 0.5, P - R * (n + 1), 'citizen')] }),
   ...players.flatMap((k) => [down(k * B - 0.86, PLAY, pi / 2, P + 0.46), down(k * B + 0.86, PLAY, -pi / 2, P + 0.46, 'poor')]),
-  up(0.7, 14.2, 0.2, P - 2 * R, 'senator'), up(-0.6, 14.7, 0.9, P - 3 * R), up(10.9, 15.0, pi, P - 4 * R, 'woman'), up(-9.6, 13.9, 0.1, P - R, 'senator'), up(-20.9, 11.2, 2.4, P), up(26.6, 11.2, -1.2, P), up(5.13, 11.2, -0.8, P, 'poor'), up(-4.9, 11.35, -2.0, P), up(-30.9, 6.2, -1.5, P - 3 * R), up(31.0, 2.8, 1.3, P - 3 * R, 'woman'),
+  up(1.7, 14.2, 0.2, P - 2 * R, 'senator'), up(-1.7, 14.7, 0.9, P - 3 * R), up(12.2, 15.0, pi, P - 4 * R, 'woman'), up(-9.6, 13.9, 0.1, P - R, 'senator'), up(-20.9, 11.2, 2.4, P), up(26.6, 11.2, -1.2, P), up(5.13, 11.2, -0.8, P, 'poor'), up(-4.9, 11.35, -2.0, P), up(-30.9, 6.2, -1.5, P - 3 * R), up(31.0, 2.8, 1.3, P - 3 * R, 'woman'),
   up(-6.9, 7.2, 0.4), up(8.9, 7.0, -1.1, F, 'senator'), up(17.6, 7.1, 2.0), up(-24.0, -1.0, 1.4, F, 'woman'), up(24.1, 0.6, -1.5),
 ]
 export const crowd = { empty: 0, ordinary: 1, full: 1, far: 500, none: 300, rows, options: { seed: 54, room: 0.98, packed: 0.75, triangles: 16000, extra, views: [{ at: [[0, 18], [10.3, 14], [-10.3, 14], [0, 7], [0, 0], ...courts.map((c) => [c.x, 3])], close: 7, middle: 30, side: 26 }] } }
@@ -139,7 +141,7 @@ export default {
   floor: (u, v) => height(u, v) ?? 0,
   signs: {
     roof: [{ text: 'C · ET · L · CAESARVM', x: 0, y: D.U2 + 0.62, z: Zf + 0.1, w: 5.4, h: 0.62, ink: '#7a2430' }],
-    shops: [[-3, 'TABVLAE'], [-1, 'ANVLI'], [2, 'CALDA'], [3, 'NVMMI'], [4, 'LIBRI'], [-5, 'CALDA']].map(([k, text]) => ({ text, x: k * B, y: 3.62, z: D.back - 0.16, yaw: pi, w: 1.7, h: 0.36, ink: '#8a2f24' })),
+    shops: [[-3, 'TABVLAE'], [-1, 'ANVLI'], [2, 'CALDA'], [3, 'NVMMI'], [4, 'LIBRI'], [-5, 'CALDA'], [-4, 'NVMMI'], [1, 'TABVLAE'], [-2, 'VESTES'], [5, 'VESTES'], [7, 'CORONAE'], [-7, 'CORONAE']].map(([k, text]) => ({ text, x: k * B, y: 3.62, z: D.back - 0.16, yaw: pi, w: 1.7, h: 0.36, ink: '#8a2f24' })),
   },
   inside: {
     r: 46, ground: true, put: [...outside, ...within], floor: height, people,
@@ -163,7 +165,7 @@ export default {
       { name: 'Caesar’s builders', at: [-13.9, 16.6], why: 'One bay is still in its poles. In January 49 BC the whole hall was. Up the scaffold, along the planks, down the far side.' },
     ],
     light: {
-      day: { sunFrom: [57, 142, -91.5], sunAt: [0, 4, 0], sunReach: 46, hemiSky: 0xe6eeff, hemiGround: 0xf4d4ac, hemiI: 1.62, lamp: 0.25, fogNear: 110 },
+      day: { sunFrom: [57, 142, -91.5], sunAt: [0, 4, 0], sunReach: 46, hemiSky: 0xe6eeff, hemiGround: 0xe9e2d8, hemiI: 1.62, lamp: 0.25, fogNear: 110 },
       dusk: { sunFrom: [128, 40, -113], sunAt: [0, 4, 0], sunReach: 46, hemiI: 1.08, lamp: 1.1, fogNear: 110 },
       night: { sunFrom: [-109, 130, -33], sunAt: [0, 4, 0], sunReach: 46, lamp: 1.2, fogNear: 110 },
     },
