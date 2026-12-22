@@ -11,7 +11,7 @@ import { hills, river, decks, bridgeNames, district } from './geography.js'
 import { named, FACTS } from './viae.js'
 import { shrines } from './monuments.js'
 import { things } from './marks.js'
-import { PLACES, HILLS, SEVEN, FORUMS, ROMANUM, TIBER, BARGE, WALLS, ROADGATE, BRIDGE, TRADES } from './atlas-text.js'
+import { PLACES, HILLS, SEVEN, FORUMS, ROMANUM, TIBER, BARGE, WALLS, ROADGATE, BRIDGE, BRIDGES, TRADES } from './atlas-text.js'
 
 // Zoom, everywhere here: CSS pixels to a metre. The whole city on a phone is about 0.14; the closest view is 6.
 export const FAR = 0.36, // below this: the seven hills, the forums as one name and the greatest landmarks
@@ -117,7 +117,7 @@ export function ground() {
     for (const [i, q] of [outer, ...reaches.filter((q) => q !== outer)].entries()) out.push({ id: 'river:' + i, kind: 'river', text: TIBER[0], short: TIBER[0], ...q, long: q.long * 1.75, min: 0, pri: i ? 60 + i / 100 : 2.2, size: 15, e: entry('river', TIBER[0], TIBER[1], q.x, q.z, { f: 'water', sub: 'River' }) })
     for (const [i, q] of decks.entries()) {
       const text = 'Pons ' + bridgeNames[i]
-      out.push({ id: 'bridge:' + i, kind: 'bridge', text, short: text, x: q.x, z: q.z, min: 0.75, pri: 55, size: 13, e: entry('bridge:' + i, text, BRIDGE, q.x, q.z, { f: 'road', sub: 'Bridge' }) })
+      out.push({ id: 'bridge:' + i, kind: 'bridge', text, short: text, x: q.x, z: q.z, min: 0.75, pri: 55, size: 13, e: entry('bridge:' + i, text, BRIDGES[bridgeNames[i]] || BRIDGE, q.x, q.z, { f: 'road', sub: 'Bridge' }) })
     }
     const first = new Map()
     for (const v of named) if (!first.has(v.name) || first.get(v.name).len < v.len) first.set(v.name, v)
