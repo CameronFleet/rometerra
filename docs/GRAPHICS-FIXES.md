@@ -18,7 +18,7 @@ New files: `drape.js` (floors follow the hills), `ground.js` (the ground's colou
 | A6 fishing pier | fixed | On the Tiber bank at (-237, 115), a jetty on posts over the water; the map pin moves with it. Nysa stays at the quay. |
 | A7 Tiber Island | fixed | One pointed oval, stone edge, bank to the water. |
 | A8 bridges | fixed | Decks run bank to bank, one material each, abutments, parapets and cutwaters; the wooden one stands on piles. The street carries on over the land. No hump: the walking height stays flat. |
-| A9 camera | see the camera branch | Raises the view over a wall instead of diving at his head. |
+| A9 camera | fixed | Reproduced by walking in and dragging at all four spots (iPhone 25 faulty views of 432, now 0). The view stays at least 7.5 m off and rises when blocked; turned halls use their real outline. A roof in the way fades to 30%, not fully: the code keeps Cameron's rule that buildings fade and never disappear. |
 | A10 gates in fields | fixed | They were gates of the old Servian wall, on a red stripe. Now plain tufa gates on the wall's line with broken wall each side and its lowest course in the ground. |
 
 ## B: noticeable
