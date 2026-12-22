@@ -57,6 +57,8 @@ export function unpack(m) {
 }
 // The game's flat, matt stone, with the lamplight worked into the model showing as the light falls, and the dot pattern
 // of the change-over (`share`: 1 all of it, 0 none; below 0, the other half of the dots).
+// knobs.foot: its own ground. What stands high above that is in clearer air, so that a tall thing can be steered by.
+const GROUNDLESS = { value: 1e5 }
 export class Stone extends T.MeshStandardMaterial {
   constructor(knobs) {
     super({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide })
@@ -72,13 +74,16 @@ export class Stone extends T.MeshStandardMaterial {
     T.Material.prototype.onBeforeCompile.call(this, shader, renderer) // the hills (landscape.js)
     shader.uniforms.lamplight = this.knobs.lamplight
     shader.uniforms.share = this.knobs.share
+    shader.uniforms.foot = this.knobs.foot || GROUNDLESS
     // Colours are read inside the triangle, or thin slivers leave dark specks along edges.
     const within = (k) => T.ShaderChunk[k].replaceAll('varying ', 'centroid varying ')
     shader.vertexShader = shader.vertexShader
-      .replace('#include <color_pars_vertex>', within('color_pars_vertex') + '\nattribute float glow;\ncentroid varying float vGlow;')
+      .replace('#include <color_pars_vertex>', within('color_pars_vertex') + '\nattribute float glow;\ncentroid varying float vGlow;\nuniform float foot;\nvarying float vAbove;')
       .replace('#include <color_vertex>', `#include <color_vertex>\nvColor.rgb*=vColor.rgb*${SHADE.toFixed(3)};\nvGlow=glow*glow*${GLOW.toFixed(3)};`)
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\nvAbove=survey.y-foot;')
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <color_pars_fragment>', within('color_pars_fragment') + '\nuniform vec3 lamplight;\nuniform float share;\ncentroid varying float vGlow;')
+      .replace('#include <color_pars_fragment>', within('color_pars_fragment') + '\nuniform vec3 lamplight;\nuniform float share;\ncentroid varying float vGlow;\nvarying float vAbove;')
+      .replace('#include <fog_fragment>', T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix(', 'fogFactor*=1.-.6*smoothstep(9.,21.,vAbove);\n\tgl_FragColor.rgb = mix('))
       .replace(
         '#include <clipping_planes_fragment>',
         `#include <clipping_planes_fragment>
