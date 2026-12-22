@@ -20,6 +20,7 @@ export const names = {
   trajan: ['Forum of Trajan', 'the great square', 'Monuments'], ulpia: ['Basilica Ulpia', 'with Trajan’s Column and libraries', 'Monuments'], palace: ["Domitian's palace", 'on the Palatine', 'Monuments'],
 }
 export const news = [ // [id, date, one line]
+  ['circus', '22 Dec', 'Race day at the Circus Maximus: come out of the dark passage on to the sand, with four teams at the gates. Under the seats are shops, stairs and a lid that somebody has moved.'],
   ['ulpia', '22 Dec', 'The greatest hall in Rome, and behind it Trajan’s Column with its whole story winding up in the right order. Look for the river god at the foot and Victory half-way up.'],
   ['pompey', '22 Dec', 'Rome’s first stone theatre, on a show day. Climb past the senators to the temple of Venus and find the four letters that ended an argument, as told by Tiro himself.'],
   ['severus', '22 Dec', 'The Arch of Severus, seven steps up from the Forum. One line of its text has been cut away and written over. Can you find it, and the empty base on the roof?'],
