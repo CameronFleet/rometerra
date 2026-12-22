@@ -8,8 +8,8 @@ import { arenaPlay } from './arena-bot.js'
 // Doors of Saturn (W6's set piece: the film, the hiding, the count, the thief, the choice) and 1.8 Under Lepidus (petitions, the river, the ring, the
 // Knot paper). Then a desktop spot-check (1280x800): 1.4 start to finish.
 // Screenshots: OUT (default ~/tiro/assets/rome-game/m2/series). SIZE=iphone|desktop runs one.
-// The iPhone run in two halves, for a busy Mac: PART=1 stops after The Bearers' Strike and keeps its save in OUT,
-// PART=2 goes on from that save.
+// The iPhone run in four parts, for a busy Mac: PART=1 (to Formiae), 2 (to the Bearers), 3 (to the Auction), 4 (the
+// rest). Each keeps its save in OUT and the next goes on from it.
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -69,8 +69,8 @@ function regionsFor(st, [cmd, a, b]) {
 
 async function run(size) {
   const phone = size === 'iphone'
-  const part = phone ? process.env.PART : undefined
-  const half = part === '2' ? JSON.parse(await readFile(out + '/half.json', 'utf8')) : null
+  const part = phone ? Number(process.env.PART || 0) : 0
+  const from = part > 1 ? JSON.parse(await readFile(out + '/part-' + (part - 1) + '.json', 'utf8')) : null
   const ctx = await env.browser.newContext(phone ? { ...env.devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } })
   const page = await ctx.newPage()
   // Test hook: the live save, for reading state between steps.
@@ -86,7 +86,7 @@ async function run(size) {
       }
       globalThis.__inkFast = true
     },
-    [saveKey, half ? half.save : JSON.stringify(await endOfM1(phone ? 'brawling' : 'oratory'))],
+    [saveKey, from ? from.save : JSON.stringify(await endOfM1(phone ? 'brawling' : 'oratory'))],
   )
   const h = await harness(env, size, { out, prefix: size, page })
   await page.goto(env.url)
@@ -114,7 +114,7 @@ async function run(size) {
       }
     }
   const live = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__t.s)))
-  const seen = half?.seen || { cutscenes: 0, fights: 0, vault: 0 }
+  const seen = from?.seen || { cutscenes: 0, fights: 0, vault: 0 }
   const shotsFor = {
     formiae: { brief: 'formiae-numerius', depart: 'formiae-cutscene-road', road: 'formiae-road-game', tombs: 'formiae-cutscene-tombs', ambush: 'formiae-ambush-fight', cipher: 'formiae-cipher', intro: 'formiae-introduction' },
     vesta: { grille: 'vesta-cornelia', spring: 'vesta-cutscene-spring', carry: 'vesta-carry', home: 'vesta-home' },
@@ -207,84 +207,94 @@ async function run(size) {
   }
 
   try {
+    // Run a part of the series; with PART set, only that one, and leave its save for the next.
+    const leg = async (n, f) => {
+      if (part && part !== n) return
+      await f()
+      if (!part || n === 4) return
+      await writeFile(out + '/part-' + n + '.json', JSON.stringify({ seen, save: await page.evaluate((k) => localStorage.getItem(k), saveKey) }))
+      console.log('part', n, 'done', JSON.stringify(seen))
+    }
     if (phone) {
       let s
-      if (!half) {
+      await leg(1, async () => {
         s = await quest('muster')
         assert.ok(s.vows.known.includes('mars'), 'the Vow to Mars at the altar')
         s = await quest('formiae', { intro: 'scribing' })
         assert.ok(s.papers.includes('dolphin-page') && s.unlocks.includes('clerks'))
         assert.ok(!s.bag.ration, 'the ration went on the road')
+      })
+      await leg(2, async () => {
         s = await quest('vesta')
         assert.ok(s.unlocks.includes('athletics-laps'))
         s = await quest('bearers', { intro: 'oratory' })
         assert.ok(s.unlocks.includes('litters'))
-      }
-      if (part === '1') {
-        assert.deepEqual([h.errors, h.consoleErrors], [[], []], size + ' errors')
-        await writeFile(out + '/half.json', JSON.stringify({ seen, save: await page.evaluate((k) => localStorage.getItem(k), saveKey) }))
-        console.log(size, 'first half ok', JSON.stringify(seen))
-        return
-      }
-      s = await quest('mola')
-      assert.ok(s.vows.known.includes('apollo'))
-      s = await quest('auction', { intro: 'streetwise' })
-      assert.ok(s.papers.includes('company-receipt') && s.unlocks.includes('auctions'))
-      // 1.7 The Doors of Saturn (W6's set piece), open now by its gates: hide the ledger somewhere safe,
-      // the count, the thief, and cover for Aquila.
-      // The 1.7 skill gates (Brawling 20, Scribing 28, Streetwise 25) come from the repeatable training
-      // (the clerks' table, the auctions, the Feud) between quests, as in tests/m2-wiring.test.js: topped up here.
-      await page.evaluate((g) => {
-        const x = window.__t.s.xp
-        for (const [k, v] of Object.entries(g)) x[k] = Math.max(x[k] || 0, v)
-      }, { Brawling: xpFor(20), Scribing: xpFor(28), Streetwise: xpFor(25) })
-      s = await quest('doors', { aquila: 'cover' })
-      assert.equal(s.flags.aquila, 'covered')
-      assert.ok(s.quests.doors.flags?.hide, 'the hiding place kept')
-      s = await quest('lepidus')
-      assert.equal(s.flags.title, 'scriba')
-      assert.ok(s.kit.owned.includes('scribaring'))
-      assert.ok(s.papers.includes('margin-notes'))
-      assert.ok(['routine', 'urgent', 'false', 'bribe'].includes(s.quests.lepidus.flags?.sort), 'the plea’s pile recorded: ' + JSON.stringify(s.quests.lepidus.flags))
-      // The Knot paper reads with its mark.
-      await h.act('m1 paper margin-notes')
-      await wait(600)
-      assert.ok(await h.visible('.paper.knot'))
-      await h.shot('knot-paper-margin-notes')
-      await h.act('close')
-      // The Journal lists the series with the quests done.
-      await h.act('m1 tab quests')
-      await wait(800)
-      await h.shot('journal-after-series')
-      await h.act('close')
-      // The clerks' table is open now: walk there, the job is offered.
-      await page.evaluate(() => Object.assign(window.__t.p, { x: -44, z: -4 }))
-      await wait(1500)
-      await page.waitForSelector('[data-act="m1 job clerks"]', { timeout: 10000 })
-      await h.shot('job-clerks-offer')
-      // Take the job: a cipher with a new shift, then a basket of petitions; it pays Scribing and coin.
-      const before = await live()
-      await h.press('[data-act="m1 job clerks"]')
-      for (let k = 0; k < 40; k++) {
-        await wait(700)
-        const g = await h.snap()
-        if (g?.st?.status === 'play') {
-          if (k < 3) await h.shot('job-clerks-' + g.st.id)
-          await h.games[g.st.id]()
-          continue
+      })
+      await leg(3, async () => {
+        s = await quest('mola')
+        assert.ok(s.vows.known.includes('apollo'))
+        s = await quest('auction', { intro: 'streetwise' })
+        assert.ok(s.papers.includes('company-receipt') && s.unlocks.includes('auctions'))
+      })
+      await leg(4, async () => {
+        // 1.7 The Doors of Saturn (W6's set piece), open now by its gates: hide the ledger somewhere safe,
+        // the count, the thief, and cover for Aquila.
+        // The 1.7 skill gates (Brawling 20, Scribing 28, Streetwise 25) come from the repeatable training
+        // (the clerks' table, the auctions, the Feud) between quests, as in tests/m2-wiring.test.js: topped up here.
+        await page.evaluate((g) => {
+          const x = window.__t.s.xp
+          for (const [k, v] of Object.entries(g)) x[k] = Math.max(x[k] || 0, v)
+        }, { Brawling: xpFor(20), Scribing: xpFor(28), Streetwise: xpFor(25) })
+        s = await quest('doors', { aquila: 'cover' })
+        assert.equal(s.flags.aquila, 'covered')
+        assert.ok(s.quests.doors.flags?.hide, 'the hiding place kept')
+        s = await quest('lepidus')
+        assert.equal(s.flags.title, 'scriba')
+        assert.ok(s.kit.owned.includes('scribaring'))
+        assert.ok(s.papers.includes('margin-notes'))
+        assert.ok(['routine', 'urgent', 'false', 'bribe'].includes(s.quests.lepidus.flags?.sort), 'the plea’s pile recorded: ' + JSON.stringify(s.quests.lepidus.flags))
+        // The Knot paper reads with its mark.
+        await h.act('m1 paper margin-notes')
+        await wait(600)
+        assert.ok(await h.visible('.paper.knot'))
+        await h.shot('knot-paper-margin-notes')
+        await h.act('close')
+        // The Journal lists the series with the quests done.
+        await h.act('m1 tab quests')
+        await wait(800)
+        await h.shot('journal-after-series')
+        await h.act('close')
+        // The clerks' table is open now: walk there, the job is offered.
+        await page.evaluate(() => Object.assign(window.__t.p, { x: -44, z: -4 }))
+        await wait(1500)
+        await page.waitForSelector('[data-act="m1 job clerks"]', { timeout: 10000 })
+        await h.shot('job-clerks-offer')
+        // Take the job: a cipher with a new shift, then a basket of petitions; it pays Scribing and coin.
+        const before = await live()
+        await h.press('[data-act="m1 job clerks"]')
+        for (let k = 0; k < 40; k++) {
+          await wait(700)
+          const g = await h.snap()
+          if (g?.st?.status === 'play') {
+            if (k < 3) await h.shot('job-clerks-' + g.st.id)
+            await h.games[g.st.id]()
+            continue
+          }
+          if ((await live()).xp.Scribing > before.xp.Scribing) break
         }
-        if ((await live()).xp.Scribing > before.xp.Scribing) break
-      }
-      const after = await live()
-      assert.ok(after.xp.Scribing > before.xp.Scribing && after.gold > before.gold, 'the clerks’ table pays')
+        const after = await live()
+        assert.ok(after.xp.Scribing > before.xp.Scribing && after.gold > before.gold, 'the clerks’ table pays')
+      })
     } else {
       // Desktop spot-check: Letters for Formiae end to end.
       const s = await quest('muster')
       assert.ok(s.vows.known.includes('mars'))
       await quest('formiae', { intro: 'oratory' })
     }
-    assert.ok(seen.cutscenes >= (phone ? 8 : 2), 'cutscenes seen: ' + seen.cutscenes)
-    assert.ok(seen.fights >= (phone ? 2 : 1), 'fights seen: ' + seen.fights)
+    if (!part || part === 4) {
+      assert.ok(seen.cutscenes >= (phone ? 8 : 2), 'cutscenes seen: ' + seen.cutscenes)
+      assert.ok(seen.fights >= (phone ? 2 : 1), 'fights seen: ' + seen.fights)
+    }
     assert.deepEqual(h.errors, [], size + ' page errors')
     assert.deepEqual(h.consoleErrors, [], size + ' console errors')
   } catch (e) {
