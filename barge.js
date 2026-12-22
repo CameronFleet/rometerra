@@ -89,8 +89,10 @@ const TOW = 330, // where the towed barge is met, metres down the reach
   LINE = 560,
   LAST = 760,
   HOME = 238 // between the two bridges
-// Everything that moves in a shot, `local` seconds in: barges {x, z, yaw, load, men}, teams of oxen on the tow-path, and
-// a rope between the two. Then the camera.
+// Everything that moves in a shot, `local` seconds in: barges {x, z, yaw, load, men}, gangs of men on the tow-path, and
+// the rope between the two. Then the camera. (Dionysius 3.44 says that ships were towed up to Rome, not by whom.)
+export const GANG = 5, // men on a rope, one behind another
+  APART = 1.5
 export function staging(id, local) {
   const out = { barges: [], teams: [], ropes: [] }
   const drift = (d, side = -3) => onRiver(d, side)
@@ -101,7 +103,9 @@ export function staging(id, local) {
     const barge = { x: at.x, z: at.z, yaw: at.yaw + Math.PI, towed: true }
     out.barges.push(barge)
     out.teams.push({ x: team.x, z: team.z, yaw: team.yaw + Math.PI, walked: local * 1.1 })
-    out.ropes.push({ from: by(barge, 5.4, 0, 3), to: by(out.teams.at(-1), -2.6, 0, 1.2) })
+    const gang = out.teams.at(-1),
+      last = by(gang, -(GANG - 1) * APART - 0.5, 0.2, 1.38)
+    out.ropes.push({ from: by(barge, 5.4, 0, 3), to: last }, { from: last, to: by(gang, 0.45, 0.2, 1.38) })
     return barge
   }
   if (id === 'cast') {
@@ -123,15 +127,15 @@ export function camera(id, k, local = 0) {
     b = st.barges[0]
   // From the end of the bridge: the quay, the barge coming away from it, and Tiber Island up the river.
   if (id === 'cast') return { eye: mix([-206, 5.2, 152], [-207, 7, 156], e), aim: mix([-220, 1.6, 139], [-222, 1.2, 141], e) }
-  // On the tow-path in front of the oxen, his own barge coming down beyond them.
+  // On the tow-path in front of the men, his own barge coming down beyond them.
   if (id === 'tow' || id === 'hitch') {
-    // (The oxen and the barge behind them lie on one line from here, so a narrow phone shows both.)
+    // (The men and the barge behind them lie on one line from here, so a narrow phone shows both.)
     const start = TOW + (id === 'tow' ? 26 : 10) - 30
-    const from = onRiver(start - 23, 28),
-      to = onRiver(start - 25, 29.5),
+    const from = onRiver(start - 12, 25.6),
+      to = onRiver(start - 16.5, 26.2),
       at = st.teams[0],
       far = st.barges.at(-1)
-    return { eye: mix([from.x, 2.5, from.z], [to.x, 4.4, to.z], e), aim: [at.x * 0.7 + far.x * 0.3, 1.1, at.z * 0.7 + far.z * 0.3] }
+    return { eye: mix([from.x, 1.5, from.z], [to.x, 2.4, to.z], e), aim: [at.x * 0.72 + far.x * 0.28, 0.75, at.z * 0.72 + far.z * 0.28] }
   }
   if (id === 'line') return { eye: mix(by(b, -10.5, 4.2, 4.3), by(b, -9, 5.4, 3.5), e), aim: by(b, 1.5, 0.4, 1.5) }
   if (id === 'reach') return { eye: mix(by(b, -30, 13, 9), by(b, -38, 18, 17), e), aim: by(b, 8, 0, 0.4) }

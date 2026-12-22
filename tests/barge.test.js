@@ -73,7 +73,7 @@ test('the film: about 40 seconds, a caption and a finite camera in every shot', 
         assert.ok([...eye, ...aim].every(Number.isFinite), q.id)
         assert.ok(eye[1] > 1 && Math.hypot(...eye.map((v, i) => v - aim[i])) > 2, q.id)
         for (const o of staging(q.id, k * q.dur).barges) assert.ok(!walkable(Math.round(o.x), Math.round(o.z)), q.id + ': the barge is on the water')
-        for (const o of staging(q.id, k * q.dur).teams) assert.ok(walkable(Math.round(o.x), Math.round(o.z)), q.id + ': the oxen are on land')
+        for (const o of staging(q.id, k * q.dur).teams) assert.ok(walkable(Math.round(o.x), Math.round(o.z)), q.id + ': the men on the rope are on land')
       }
     }
   }
