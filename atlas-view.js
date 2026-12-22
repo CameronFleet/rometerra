@@ -79,9 +79,12 @@ export function atlas(el, { dpr, redraw, art, controls }) {
   // Everything there is to name or keep clear of, and from which zoom each shows.
   function settle({ list, on, p, solo, whole }, far = false) {
     const extra = []
+    // Of the shops, the nearest of each trade comes first, from the start.
+    const first = new Map()
+    if (on.has('shops') && p) for (const e of list) if (e.kind === 'shop') { const d = Math.hypot(e.x - p.x, e.z - p.z), was = first.get(e.n.sign); if (!was || d < was.d) first.set(e.n.sign, { d, e }) }
     for (const e of list) if (pinned(e, on)) {
-      const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], away = goal && p ? Math.hypot(e.x - p.x, e.z - p.z) : 999, beside = away < BESIDE, pin = { beside, id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? (beside ? { x: 0, y: 4, w: 96, h: 64 } : away < 250 ? { x: 0, y: -34, w: 34, h: 74 } : { x: 0, y: -20, w: 34, h: 46 }) : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : -14, w: 28, h: 30 }, min, fixed: goal, pri: goal ? 0.5 : 17 + e.pri / 20, e, goal }
-      if (e.kind === 'shop') { extra.push(Object.assign(pin, { block: { x: 0, y: 0, w: 22, h: 22 }, pri: 90 })); continue }
+      const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], away = goal && p ? Math.hypot(e.x - p.x, e.z - p.z) : 999, beside = away < BESIDE, pin = { beside, id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? (beside ? { x: 0, y: 4, w: 96, h: 64 } : away < 250 ? { x: 0, y: -34, w: 34, h: 74 } : { x: 0, y: -20, w: 34, h: 46 }) : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : e.kind === 'rival' ? -9 : -14, w: 28, h: e.kind === 'rival' ? 42 : 30 }, min, fixed: goal, pri: goal ? 0.5 : 17 + e.pri / 20, e, goal }
+      if (e.kind === 'shop') { extra.push(Object.assign(pin, { block: { x: 0, y: 0, w: 22, h: 22 }, ...(first.get(e.n.sign)?.e === e ? { fixed: true, pri: 1.5 } : { pri: 90 }) })); continue }
       if (!goal && base.some((q) => q.o && q.text === e.name && Math.hypot(q.x - e.x, q.z - e.z) < 40)) { extra.push(pin); continue } // (the building says it already)
       extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0.2 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
     }
@@ -328,6 +331,17 @@ export function atlas(el, { dpr, redraw, art, controls }) {
         if (q.e.kind === 'shop') { shopSign(c, x, y, 10.5 * dpr, q.e.n.sign); drawn.push({ x, y, r: 10 * dpr, tip: y, n: q.e.n, e: q.e }); continue }
         const hit = art.marker(c, q.e, x, y, dpr * 0.92, q.e.key === st.selected?.key)
         drawn.push({ ...hit, tip: hit.tip ?? y, n: q.e.n, e: q.e })
+        if (q.e.kind === 'rival') { // what its number is
+          c.font = `700 ${10 * dpr}px system-ui, sans-serif`
+          c.textAlign = 'center'
+          c.lineJoin = 'round'
+          c.lineWidth = 3 * dpr
+          c.strokeStyle = '#fbf1d6'
+          c.strokeText('level', x, y + 11 * dpr)
+          c.fillStyle = INK
+          c.fillText('level', x, y + 11 * dpr)
+          c.textAlign = 'left'
+        }
       }
       // Where he is walking to, unless that is the quest's own flag.
       const end = st.path.at(-1)

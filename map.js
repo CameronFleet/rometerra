@@ -1355,6 +1355,7 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
     if (!frame) frame = requestAnimationFrame(render)
   }
   function refresh() {
+    boardsAt = 0 // (a button may have come or gone)
     const d = data()
     list = catalogue({ state: d.state, goal: d.goal, others: d.others || [], chart })
     if (skin) list = skin.entries(list).filter((e) => !d.only || ['landmark', 'hill', 'water', 'road', 'gate'].includes(e.f) || d.only(e))

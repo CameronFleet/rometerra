@@ -1171,5 +1171,7 @@ section.grandMap .zoomSet:has(~#destination:not([hidden])){display:none}
 .grand #mapMe .arrow svg{left:9px;top:-15px;width:30px;height:32px}
 .grand #mapMe .arrow path{fill:#1257e6;stroke:#fff;stroke-width:5;filter:drop-shadow(0 0 1.5px #10204a) drop-shadow(0 0 1px #10204a)}
 .grand #mapMe span{top:15px;left:-22px;width:44px;font:600 13px/18px Cinzel,Georgia,serif;background:#10204a;letter-spacing:.04em}
+.grand #mapMe{z-index:2}
+#veil section.grandMap #destination{z-index:4}
 .grand #mapMe.here span{left:-48px;width:96px;background:#a3200f}
 body.still .grand #mapSide{transition:none}
