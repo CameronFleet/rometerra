@@ -361,3 +361,57 @@ export function maskFace(b, map, u, v, r, kind = 0) {
   if (k === 1) fan(b, map, u, v - r * 0.62, r * 0.36, 0x4a1c16, o + 0.014, { n: 6, a0: 0, a1: pi }); else fan(b, map, u, v - r * 0.24, r * 0.46, 0x4a1c16, o + 0.014, { n: 6, a0: pi, a1: tau })
   if (k === 2) fan(b, map, u, v - r * 0.62, r * 0.42, hair, o + 0.012, { n: 6, a0: pi, a1: tau, flat: 1.4 })
 }
+
+// ------------------------------------------------------------ the smaller houses of the hill: outer walls, the top of a hall, soot, scaffolds, a plane tree
+import { oldFace, dado, pier } from './parts.js'
+// An outer wall that looks along s (see side), from a to c in model coordinates and y0 to y1, with the real openings of `gaps` left out, small windows (casement() at model coordinates) and a painted foot.
+// foot: the foot's colour, or null; high: its height; line: the line over it; base: the floor's height. Far away one plain wall with dark openings.
+export function outerWall(b, gaps, s, at, a, c, y0, y1, color, wins = [], { foot = 0x9c5a44, high = 1.05, line = V.stone, base = 0.325, dark = 0x5a3022 } = {}) {
+  const map = side(s, at), hs = holesIn(gaps, s, at, a, c, base).sort((p, q) => p[0] - q[0]), [u0, u1] = span(s, a, c), list = wins.map((w) => { const [p] = span(s, w.u0, w.u1); return { ...w, u0: p, u1: p + w.u1 - w.u0 } }), low = foot !== null && y0 < 0.1
+  const part = (p, q, v0, v1, own = []) => { if (q - p < 0.03 || v1 - v0 < 0.03) return; const m = (p + q) / 2, F = [(u, v, h) => map(u + m, v, h), q - p]; oldFace(b, F, v0, v1, color, own.map((w) => ({ ...w, u0: w.u0 - m, u1: w.u1 - m })), { flag: 0, foot: v0 < 0.1 ? 0.8 : 1, step: 4 }); if (low && v0 < 0.1) b.level ? dado(b, F, 0, high, foot, [], line) : pane(b, map, p, q, 0, high, 0.05, foot) }
+  if (!b.level) { part(u0, u1, y0, y1, list); for (const [p, q, v0, v1] of hs) pane(b, map, p, q, max(0, v0), v1, 0.07, dark); return }
+  let p = u0; for (const h of hs) { part(p, h[0], y0, y1, list.filter((w) => w.u0 > p && w.u1 < h[0])); part(h[0], h[1], max(y0, h[3]), y1, list.filter((w) => w.v0 > h[3] && w.u0 > h[0] && w.u1 < h[1])); if (h[2] > 0) part(h[0], h[1], y0, h[2]); p = h[1] } part(p, u1, y0, y1, list.filter((w) => w.u0 > p))
+}
+// Dressed stone round the outer corner at (x, z); sx, sz: the ways its two faces look.
+export const cornerStones = (b, x, z, top, sx, sz, { w = 0.62, color = V.tufa } = {}) => { if (b.level) for (const [s, at, a, c] of [[sz > 0 ? 'f' : 'b', z, sx > 0 ? x - w : x, sx > 0 ? x : x + w], [sx > 0 ? 'r' : 'l', x, sz > 0 ? z - w : z, sz > 0 ? z : z + w]]) pier(b, side(s, at), ...span(s, a, c), 0, top, color, 0.06) }
+// The top of a hall [x0, x1, z0, z1] with an opening in its roof: the ceiling on beams, the wall behind the beam ends up to the boards, and the lining of the opening up to yi, the foot of the roof's inner slopes.
+export function hallTop(b, [x0, x1, z0, z1], open, top, yi, { crown = 0xd9bd8c, lining = V.cream, ...o } = {}) {
+  for (const [d, at, a, c] of [['f', z0, x0, x1], ['b', z1, x0, x1], ['r', x0, z0, z1], ['l', x1, z0, z1]]) pane(b, side(d, at), ...span(d, a, c), top - 0.02, top + 0.24, 0.01, crown)
+  hallCeiling(b, [x0, x1, z0, z1], open, top, o)
+  for (const [s, at, a, c] of [['f', open[2], open[0], open[1]], ['b', open[3], open[0], open[1]], ['r', open[0], open[2], open[3]], ['l', open[1], open[2], open[3]]]) pane(b, side(s, at), ...span(s, a, c), top - 0.02, yi + 0.1, 0, lining)
+}
+// What the open roof shows of a hall while its rooms are away: floor, pool, walls, ceiling. For `shut` pieces.
+export function hallGhost(b, r, open, water, y, top, yi, { floor: ground = 0xf1e2bd, wall = 0xc98a5a, foot = 0x5a2f2c, rim } = {}) {
+  if (!b.level) { slab(b, r[0], r[1], r[2], r[3], y, ground); if (water) slab(b, ...water, y + 0.12, V.water); return }
+  b.lit(0.25, () => slab(b, r[0], r[1], r[2], r[3], y - 0.01, ground)); if (water) pool(b, water, y, rim || {})
+  for (const [s, at, a, c] of [['f', r[2], r[0], r[1]], ['b', r[3], r[0], r[1]], ['r', r[0], r[2], r[3]], ['l', r[1], r[2], r[3]]]) { const m = side(s, at), q = span(s, a, c); b.lit(0.25, () => pane(b, m, ...q, y, top, 0, wall)); pane(b, m, ...q, y, y + 0.9, 0.01, foot) }
+  hallTop(b, r, open, top, yi)
+}
+// Soot on a wall map: black from v0 up to a ragged line [[u, v], ...], with a brown edge that runs `halo` higher.
+export function soot(b, map, v0, pts, { color = 0x2a2422, edge = 0x7d6250, halo = 0.3, h = 0.03 } = {}) {
+  for (const [c, k, o] of b.level ? [[edge, halo, h], [color, 0, h + 0.015]] : [[color, 0, 0.07]]) for (let i = 0; i < pts.length - 1; i++) { const [p, q] = [pts[i], pts[i + 1]]; b.quad(map(p[0], v0, o), map(q[0], v0, o), map(q[0], q[1] + k, o), map(p[0], p[1] + k, o), c) }
+}
+// The same line worked out: from u0 to u1, about `low` high, with a tongue `high` over the middle of each opening [u, width].
+export const sootLine = (u0, u1, low, high, openings = [], { n = 9, seed = 1 } = {}) => [...range(n + 1).map((i) => [lerp(u0, u1, i / n), low + 0.7 * (fleck(i, seed) - 0.5)]).filter(([u]) => !openings.some(([c, w]) => abs(u - c) < w * 0.62)), ...openings.flatMap(([c, w], i) => [[c - w * 0.62, low + 0.1], [c - w * 0.42, lerp(low, high, 0.62)], [c - w * 0.1, high - 0.25], [c + w * 0.12, high + 0.3 * fleck(i, seed)], [c + w * 0.4, lerp(low, high, 0.5)], [c + w * 0.62, low]])].sort((p, q) => p[0] - q[0])
+// A builders' scaffold on a wall map from u0 to u1: two rows of poles, cross ties and plank floors at the heights `lifts`, rising `over` above the last. near, reach: how far its two rows stand off the wall. ladder: [u, lift it climbs to]
+export function scaffold(b, map, u0, u1, lifts, { near = 0.16, reach = 1.0, bay = 2.2, over = 1.05, wood = V.pale, ladder: climb, y = 0 } = {}) {
+  const n = max(1, round((u1 - u0) / bay)), top = lifts.at(-1) + over, thick = b.level ? 0.075 : 0.11
+  for (let i = 0; i <= n; i++) { const u = lerp(u0, u1, i / n), lean = 0.05 * (fleck(i, u0) - 0.5); for (const h of b.level ? [near, reach] : [reach]) b.limb(map(u, y, h), map(u + lean, top + 0.35 * fleck(i, h), h), thick, thick * 0.85, b.level ? b.jit(wood, 0.08) : wood, b.level ? 5 : 3, false); if (b.level) for (const v of lifts) b.limb(map(u, v - 0.1, near - 0.12), map(u, v - 0.1, reach + 0.25), 0.055, 0.05, V.wood, 4) }
+  for (const v of lifts) {
+    const rail = (h, w) => b.limb(map(u0 - 0.25, v + w, h), map(u1 + 0.25, v + w, h), 0.05, 0.045, V.wood, b.level ? 4 : 3, b.level > 0); rail(reach, -0.02); if (b.level) { rail(near, -0.02); rail(reach, 0.92) }
+    const m = b.level ? 3 : 1, P0 = (u, h, o) => map(u, v + o, h); for (let j = 0; j < m; j++) { const p = lerp(near, reach, j / m) + (b.level ? 0.02 : 0), q = lerp(near, reach, (j + 1) / m) - (b.level ? 0.02 : 0), c = b.level ? b.jit(0xd0a068, 0.08) : 0xd0a068; b.quad(P0(u0 - 0.15, q, 0.07), P0(u1 + 0.15, q, 0.07), P0(u1 + 0.15, p, 0.07), P0(u0 - 0.15, p, 0.07), c); b.quad(P0(u0 - 0.15, p, 0.02), P0(u1 + 0.15, p, 0.02), P0(u1 + 0.15, q, 0.02), P0(u0 - 0.15, q, 0.02), dim(c, 0.6)); if (j === m - 1) b.quad(P0(u0 - 0.15, q, 0.02), P0(u1 + 0.15, q, 0.02), P0(u1 + 0.15, q, 0.07), P0(u0 - 0.15, q, 0.07), dim(c, 0.8)) }
+  }
+  if (b.level) for (let i = 0; i < n; i++) { const p = lerp(u0, u1, i / n), q = lerp(u0, u1, (i + 1) / n), v0 = i % 2 ? lifts[0] : y + 0.1, v1 = i % 2 ? top - 0.2 : lifts[0]; b.limb(map(p, v0, reach + 0.07), map(q, v1, reach + 0.07), 0.045, 0.045, V.wood, 4, false) }
+  if (climb && b.level) { const [u, k] = climb, v = lifts[k] + 0.8, foot = k ? lifts[k - 1] + 0.07 : y; for (const e of both) b.limb(map(u + e * 0.22, foot, reach * 0.95 + (k ? 0 : 0.25)), map(u + e * 0.22, v, reach * 0.55), 0.035, 0.03, V.pale, 4, false); const r = round((v - foot) / 0.38); for (let i = 1; i < r; i++) { const t = i / r, h = lerp(reach * 0.95 + (k ? 0 : 0.25), reach * 0.55, t); bar(b, map, u - 0.22, lerp(foot, v, t), u + 0.22, lerp(foot, v, t), 0.045, h + 0.03, V.wood, h - 0.02) } }
+}
+// A great plane tree in winter: pale trunk with bark falling off in flakes, heavy limbs, the last dry leaves in russet clouds. h: its height; r: half its width.
+export function planeTree(b, x, y, z, h, r, { tones = [0x9a5228, 0xc4742e, 0xe0a050], seed = 1, girth = 0.72 } = {}) {
+  const bark = 0xd9c9a0, fork = h * 0.34, far = !b.level
+  b.at(x, y, z, () => {
+    b.lathe([[girth * 1.5, 0, 0.75], [girth * 1.05, 0.5], [girth * 0.9, fork * 0.6], [girth, fork]], far ? 4 : 9, bark)
+    if (!far) for (let i = 0; i < 16; i++) { const a = i * 2.4, v = 0.5 + (fork - 1) * fleck(i, seed), w = 0.16 + 0.12 * fleck(i, 3), t = 0.2 + 0.28 * fleck(i, 5), m = K.arcOut(0, 0, girth * 1.06, a); b.quad(m(-w, v - t * 0.6, 0.01), m(w * 0.8, v - t, 0.01), m(w, v + t * 0.7, 0), m(-w * 0.7, v + t, 0), [0x9c8a62, 0xb7a676, 0x8a7a58][i % 3]) }
+    const tip = [], arms = 7; for (let i = 0; i < arms; i++) { const a = (i * tau) / arms + seed, k = 0.62 + 0.2 * fleck(i, seed), p = [sin(a) * girth * 0.4, fork - 0.3, cos(a) * girth * 0.4], q = [sin(a) * r * 0.4, h * (0.5 + 0.07 * fleck(i, 2)), cos(a) * r * 0.4], e = [sin(a + 0.2) * r * k, h * (0.62 + 0.16 * fleck(i, 4)), cos(a + 0.2) * r * k]; if (!far) { b.limb(p, q, girth * 0.42, girth * 0.27, bark, 6, false); b.limb(q, e, girth * 0.27, girth * 0.1, 0xc9b88c, 5, false); b.limb(q, [e[0] * 0.55, h * 0.84, e[2] * 0.55], girth * 0.2, girth * 0.07, 0xc9b88c, 4, false); b.limb(e, [e[0] * 1.3, e[1] + 0.9, e[2] * 1.3], girth * 0.09, 0.02, 0xb7a676, 3, false) } tip.push([e[0] * 1.08, e[1] + 0.15, e[2] * 1.08, r * (0.27 + 0.07 * fleck(i, 6))]); if (i % 2 === 0) tip.push([e[0] * 0.5, h * 0.84, e[2] * 0.5, r * 0.32]) }
+    tip.push([0, h * 0.9, 0, r * 0.34]); b.sway(0.03, () => { for (const [i, [a, v, c, w]] of tip.entries()) far ? b.at(a, v, c, () => b.lathe([[0, -w * 0.6], [w * 1.12, 0], [0, w * 0.75]], 4, tones[1 + (i % 2)], 0, tau, i)) : clump(b, a, v, c, w * 1.05, w * 0.72, { tones, seed: i + seed, n: 7 }) })
+    if (!far) b.sway(0.05, () => { for (const [i, [a, v, c, w]] of tip.entries()) for (let j = 0; j < 2; j++) { const t = i * 2.1 + j * 3, p = [a + sin(t) * w * 0.7, v - w * 0.45, c + cos(t) * w * 0.7], l = 0.35 + 0.4 * fleck(i, j); b.box(p[0], p[1] - l, p[2], 0.025, l, 0.025, 0x7a5a42, 'fblr'); b.blob(p[0], p[1] - l, p[2], 0.1, 0.1, 0.1, 0x8a5a34, 4) } }) // seed balls
+  })
+}
