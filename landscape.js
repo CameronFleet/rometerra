@@ -163,6 +163,39 @@ function isle({ box, solid, trim, stone, ivory }) {
     solid([[...o1, h], [...w2, 0.0], [...o2, h]], c)
   }
 }
+// T.PlaneGeometry, number for number, but straight into its arrays: three.js makes lists first, five times their size.
+function sheet(w, d, nx, nz) {
+  const count = (nx + 1) * (nz + 1),
+    pos = new Float32Array(count * 3),
+    normal = new Float32Array(count * 3),
+    uv = new Float32Array(count * 2),
+    index = new (count > 65535 ? Uint32Array : Uint16Array)(nx * nz * 6)
+  for (let j = 0, n = 0; j <= nz; j++)
+    for (let i = 0; i <= nx; i++, n++) {
+      pos[3 * n] = i * (w / nx) - w / 2
+      pos[3 * n + 1] = -(j * (d / nz) - d / 2)
+      normal[3 * n + 2] = 1
+      uv[2 * n] = i / nx
+      uv[2 * n + 1] = 1 - j / nz
+    }
+  for (let j = 0, k = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const a = i + (nx + 1) * j,
+        b = a + nx + 1
+      index[k++] = a
+      index[k++] = b
+      index[k++] = a + 1
+      index[k++] = b
+      index[k++] = b + 1
+      index[k++] = a + 1
+    }
+  const g = new T.BufferGeometry()
+  g.setIndex(new T.BufferAttribute(index, 1))
+  g.setAttribute('position', new T.BufferAttribute(pos, 3))
+  g.setAttribute('normal', new T.BufferAttribute(normal, 3))
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2))
+  return g
+}
 // The hills are added in the shader, so a culling sphere must allow for them: 26 m, or the highest there is.
 let peak = 0
 function tall(g) {
@@ -228,7 +261,7 @@ export function landscape(
         i1 = Math.round(((a + 1) * NX) / 8),
         j0 = Math.round((b * NZ) / 6),
         j1 = Math.round(((b + 1) * NZ) / 6)
-      const g = new T.PlaneGeometry((i1 - i0) * STEP, (j1 - j0) * STEP, i1 - i0, j1 - j0)
+      const g = sheet((i1 - i0) * STEP, (j1 - j0) * STEP, i1 - i0, j1 - j0)
       g.rotateX(-Math.PI / 2)
       g.translate(((i0 + i1 - NX) / 2) * STEP, 0, ((j0 + j1 - NZ) / 2) * STEP)
       const p = g.attributes.position,

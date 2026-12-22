@@ -4,6 +4,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { shareShapes, keeper, GAP } from '../thrift.js'
+import { free, resized } from '../memory.js'
+import * as bench from '../dense.js'
 
 const box = (w = 1, tint = 1) => {
   const g = new T.BoxGeometry(w, 1, 1)
@@ -51,4 +53,23 @@ test('a very big shape stays on the GPU: sending it again would take one long fr
   root.add(new T.Mesh(big), new T.Mesh(box()))
   root.updateMatrixWorld(true)
   assert.deepEqual(keeper(root, []).list.map((q) => q.g), [root.children[1].geometry])
+})
+test('a big array can be let go at once, or made longer with its numbers kept', () => {
+  const a = new Float32Array([1, 2, 3])
+  assert.deepEqual([...resized(a, 5)], [1, 2, 3, 0, 0])
+  assert.deepEqual([...resized(new Uint16Array([7, 8, 9]), 2)], [7, 8])
+  const part = new Uint8Array(new ArrayBuffer(8), 2, 4)
+  free(part, null)
+  assert.equal(part.length, 4, 'not one that is only a part of something')
+})
+test("of two alike, only the bench's own arrays are let go; a shape made elsewhere may still be held", () => {
+  const made = () => { bench.part(bench.weld(new Float32Array([0, 0, 0, 0, 0, 1, 1, 0, 0])), 0, 0, 0, 1, 1, 1, { r: 1, g: 1, b: 1 }); const g = bench.finish(); g.userData = {}; return g }
+  const root = new T.Group(), list = [made(), made(), box(), box()]
+  for (const g of list) root.add(new T.Mesh(g))
+  const numbers = [...list[0].attributes.position.array]
+  shareShapes(root)
+  assert.equal(root.children[1].geometry, list[0])
+  assert.deepEqual([...list[0].attributes.position.array], numbers)
+  assert.equal(list[3].attributes.position.array.length, 72)
+  if (ArrayBuffer.prototype.transfer) assert.equal(list[1].attributes.position.array.length, 0)
 })

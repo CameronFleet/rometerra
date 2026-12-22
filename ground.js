@@ -82,7 +82,7 @@ const c1 = new T.Color(),
 const cache = new Map()
 const colour = (hex) => cache.get(hex) || (cache.set(hex, new T.Color(hex)), cache.get(hex))
 export function town(x, z, region = regionAt(x, z)?.name, n = 0.5) {
-  return within(x, z) || (region === 'Trans Tiberim' && (streetLines.nearestPoint(x, z, 30)?.d ?? 99) < 14 + n * 14)
+  return within(x, z) || (region === 'Trans Tiberim' && streetLines.nearestDistance(x, z, 30, 99) < 14 + n * 14)
 }
 export function groundColour(x, z, out = new T.Color()) {
   const n = noise(x, z, 38) * 0.6 + noise(x + 900, z, 13) * 0.4
@@ -92,8 +92,7 @@ export function groundColour(x, z, out = new T.Color()) {
   if (!town(x, z, region, n)) return out
   c1.copy(colour(EARTH[region] ?? 0xc6a67c)).offsetHSL(0, 0, (noise(x, z + 700, 9) - 0.5) * 0.07)
   // (Further than 17 m only matters where scrub may grow.)
-  const p = streetLines.nearestPoint(x, z, n > 0.42 ? 44 : 17),
-    d = p ? p.d : 44
+  const d = streetLines.nearestDistance(x, z, n > 0.42 ? 44 : 17, 44)
   // Worn along the streets; scrub creeping in beyond about 26 m from any of them.
   c1.lerp(colour(WORN), 0.55 * clamp(1 - (d - 4) / 13))
   const wild = clamp((d - 20) / 22) * clamp((n - 0.42) * 5)
