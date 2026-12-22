@@ -9,7 +9,7 @@ const BUSIER = { argiletum: 0.17, 'alta-semita': 0.15, 'via-flaminia-urbs': 0.16
 const FORUM = { x: 0, z: 8, r: 46, people: 14 } // the open square is no street
 const STEP = 2, CELL = 48
 export function poolSize(search = globalThis.location?.search || '') {
-  const n = new URLSearchParams(search).get('pool')
+  const asked = new URLSearchParams(search), n = asked.get('pool') ?? (asked.get('light') === '1' ? '48' : null) // (?light=1: for a phone that finds it hard; view.js too)
   return /^\d+$/.test(n || '') ? Math.min(POOL, +n) : POOL
 }
 // viae: the paved streets (viae.js). open(x, z): may somebody walk there? Nobody here is the same for two players: nor is the

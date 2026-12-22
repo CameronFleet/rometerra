@@ -64,7 +64,82 @@ const walkTo = (stops, pace, most) => page.evaluate(async ([stops, pace, most]) 
   return { s: Math.round(s), missing: worst, reached }
 }, [stops, pace, most])
 let walk = 0
-if (process.env.LONG) {
+// TOUCH=1: a new journey by touch alone: the story card, the street, a fight, a stair up and down, the joystick, a person
+// and a shop's door. Only the camera is turned by the test.
+if (process.env.TOUCH) {
+  const { stairs } = await import('../../stairs.js'), { turf, nodes, sites } = await import('../../world.js'), { homes } = await import('../../houses.js')
+  const at = () => page.evaluate(() => [romeTest.p.x, romeTest.p.z]), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), shot = (n) => process.env.OUT && page.screenshot({ path: `${process.env.OUT}/touch-${n}.jpg`, type: 'jpeg', quality: 80 })
+  const shutCards = async () => { let n = 0; for (; n < 12; n++) { const b = page.locator('#questCard:not([hidden]) button, #nextLine').first(); if (!(await b.isVisible().catch(() => false))) break; await b.tap(); await wait(500) } return n }
+  await shot('fresh')
+  check('the story card closes by touch', (await shutCards()) > 0 && !(await page.locator('#questCard').isVisible()))
+  // The screen place of something, if a finger there would reach the street.
+  const spot = (q, up = 0) => page.evaluate(([q, up]) => { const [x, y, z] = romeTest.view.screen(q, up), e = document.elementFromPoint(x, y); return z < 1 && e?.id === 'world' ? [x, y] : null }, [q, up])
+  const look = (yaw, pitch = 0.6, zoom = 24) => page.evaluate((a) => __cam(...a), [yaw, pitch, zoom]).then(() => wait(500))
+  let taps = 0, dead = 0
+  // Walks there as a player would, one tap on the street after another.
+  const go = async (goal, most) => {
+    const t0 = Date.now()
+    while (Date.now() - t0 < most) {
+      const here = await at()
+      if (far(here, [goal.x, goal.z]) < 2.5) return true
+      await shutCards()
+      const line = await page.evaluate(async ([goal]) => { const { route, nearest } = await import(document.querySelector('script[src*="main.js"]').src.replace('main.js', 'world.js')); return route({ x: romeTest.p.x, z: romeTest.p.z }, nearest(goal)).map((q) => ({ x: q.x, z: q.z })) }, [goal])
+      if (!line.length) return true
+      const ahead = line.filter((q) => far(here, [q.x, q.z]) < 13)
+      const a = ahead.at(-1) || line[0]
+      await look(Math.atan2(here[0] - a.x, here[1] - a.z))
+      let done = false
+      for (const q of [...ahead].reverse().filter((_, i) => i % 3 === 0)) {
+        const xy = await spot(q)
+        if (!xy) continue
+        await page.touchscreen.tap(...xy)
+        taps++
+        await wait(250)
+        for (let i = 0; i < 24 && (await page.evaluate(() => romeTest.path.length)); i++) await wait(150)
+        if (far(await at(), here) > 0.8) { done = true; break }
+        dead++
+      }
+      if (!done) await look(Math.random() * 6, 0.9, 28)
+    }
+    return false
+  }
+  const first = await at()
+  // A fight.
+  const foe = [...turf].sort((a, b) => far(first, [a.x, a.z]) - far(first, [b.x, b.z]))[0]
+  await go({ x: foe.x + 5, z: foe.z + 4 }, 30000)
+  let fought = false
+  for (let i = 0; i < 8 && !fought; i++) {
+    const h = await at()
+    await look(Math.atan2(h[0] - foe.x, h[1] - foe.z) + i * 0.3, 0.45, 16)
+    const xy = await spot(foe, 1)
+    if (xy) await page.touchscreen.tap(...xy)
+    for (let k = 0; k < 12 && !fought; k++) (await wait(300)), (fought = await page.evaluate(() => !!romeTest.patrol.fighting))
+    await shutCards()
+  }
+  check('a tap on an opponent starts a fight', fought)
+  await shot('fight')
+  const t0 = Date.now()
+  while (Date.now() - t0 < 60000 && (await page.evaluate(() => !!romeTest.patrol.fighting))) await wait(400)
+  check('the fight runs to its end', fought && !(await page.evaluate(() => !!romeTest.patrol.fighting)), Math.round((Date.now() - t0) / 1000) + ' s, his health now ' + (await page.evaluate(() => document.querySelector('#health')?.textContent)))
+  await shot('after-fight')
+  // A stair, up and down.
+  const o = stairs.find((o) => o.key === 'steps-asylum'), low = o.segs[0], end = o.segs.at(-1), top = { x: end.x + end.dx * end.l, z: end.z + end.dz * end.l }
+  const start = await at()
+  await go({ x: low.x, z: low.z }, 90000)
+  await shot('stair-foot')
+  const up = await go(top, 40000), high = await page.evaluate(() => romeTest.view.screen && romeTest.p)
+  await shot('stair-top')
+  const down = await go({ x: low.x, z: low.z }, 40000)
+  await shot('stair-down')
+  check('up and down a stair by taps', up && down, `${taps} taps, ${dead} did nothing`)
+  // The joystick.
+  const was = await at(), box = await page.evaluate(() => { const e = document.querySelector('#stick'), r = e?.getBoundingClientRect(); return e && !e.hidden && r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null })
+  if (box) {
+    await page.evaluate(async ([x, y]) => { const e = document.querySelector('#stick'), send = (t, dy) => e.dispatchEvent(new PointerEvent(t, { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: x, clientY: y - dy })); send('pointerdown', 0); for (let i = 1; i <= 10; i++) send('pointermove', i * 4), await new Promise((r) => setTimeout(r, 30)); await new Promise((r) => setTimeout(r, 1500)); send('pointerup', 40) }, box)
+    check('the joystick moves him', far(await at(), was) > 2, far(await at(), was).toFixed(1) + ' m')
+  } else console.log('---- no joystick on the screen (it is a setting)')
+  walk = far(start, [low.x, low.z])
+} else if (process.env.LONG) {
   const { stairs } = await import('../../stairs.js'), up = stairs.find((o) => o.key === 'steps-arx').segs, top = up.at(-1), ends = [[up[0].x, up[0].z], [top.x + top.dx * top.l, top.z + top.dz * top.l]]
   await page.locator('#questCard button').first().tap().catch(() => {})
   const a = await walkTo([ends[0], ends[1], [-425, -400], [-425, -429]], 12, 100000)
@@ -88,7 +163,7 @@ await wait(5000)
 const walked = Date.now()
 const state = await page.evaluate(() => ({ slow: romePanel.slow, s: globalThis.__stream?.state(), csp: __csp, panel: romePanel.text(), keys: [...Array(localStorage.length)].map((_, i) => localStorage.key(i)) }))
 if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/trial-walked.png' })
-check('walked between areas', walk > 300, walk + ' m; ' + state.s?.areas.in + ' squares in, ' + state.s?.made + ' made, ' + state.s?.fetched + ' building files, failed ' + state.s?.fetchFailed)
+check('walked between areas', walk > (process.env.TOUCH ? 100 : 300), walk + ' m; ' + state.s?.areas.in + ' squares in, ' + state.s?.made + ' made, ' + state.s?.fetched + ' building files, failed ' + state.s?.fetchFailed)
 check('loading by area is on, on the bigger map', state.s?.stage === 'ready' && state.s.fetchFailed === 0)
 check('nothing refused by the security policy', state.csp.length === 0, state.csp.slice(0, 5).join(' | '))
 check('no errors or warnings', said.length === 0, said.slice(0, 5).join(' | '))

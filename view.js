@@ -1516,7 +1516,7 @@ export function createView(canvas, state) {
   // what is in view again. A region's root is made on arrival, and thrown away with everything in it, whenever it was
   // added. Lucius, the lights, the markers and anything with userData.travels sit in the scene itself and go with him.
   const layings = [[groundLaying, 330], [roadway.laying, 150]].filter(([l]) => l)
-  if (roadway.laying) roadway.laying.load = option('pave', roadway.laying.load) // [what, metres in sight]
+  if (roadway.laying) roadway.laying.load = option('pave', option('light', 0) ? 250 : roadway.laying.load) // [what, metres in sight]
   const stream = watch.stream ? createStream({ root: rome, renderer, camera, scene, watch, material: kit.material, cut, layings }) : null
   stream?.compile()
   let bringing = null

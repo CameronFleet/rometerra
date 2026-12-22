@@ -33,7 +33,7 @@ await change(join(dir, 'game.js'), [["export const saveKey = 'via-sacra-1'", "ex
 await change(join(dir, 'presence.js'), [["  const q = new URLSearchParams(loc.search).get('mp')\n", "  return null // (the test build meets nobody)\n  const q = new URLSearchParams(loc.search).get('mp')\n"]])
 await change(join(dir, 'stream-plan.js'), [["export const streaming = asked.get('stream') === '1'", "export const streaming = asked.get('stream') !== '0'"]])
 await change(join(dir, 'stream-worker.js'), [["at.get('map') === '2' ? import('./city-data.js') : Promise.resolve()", "import('./city-data.js')"]])
-await change(join(dir, 'main.js'), [["let view\ntry {\n", "let view\nglobalThis.romeTest = { p, get view() { return view } }\ntry {\n"]])
+await change(join(dir, 'main.js'), [["let view\ntry {\n", "let view\nglobalThis.romeTest = { p, s, get view() { return view }, get path() { return path }, get patrol() { return patrol } }\ntry {\n"]])
 await writeFile(join(dir, 'test-panel.js'), `(globalThis.romeFiles??=new Set()).add("${build}");` + (await readFile('test-panel.js', 'utf8')))
 for (const f of await readdir(dir, { recursive: true }))
   if (f.endsWith('.js') && !f.startsWith('vendor')) { const s = await readFile(join(dir, f), 'utf8'); if (s.includes(`add("${first}")`)) await writeFile(join(dir, f), s.replace(`add("${first}")`, `add("${build}")`)) }
