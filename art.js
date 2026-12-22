@@ -148,6 +148,19 @@ const material = new T.MeshStandardMaterial({
 // Sample the ground once at the root, before cloning limbs into instance buffers.
 const rigid=material.clone()
 rigid.defines={...material.defines,RIGID_BODY:1}
+// People keep a little light of their own at night in Ostia (M3), where the lamps stand far apart: 0 everywhere else.
+export const peopleLift={value:0}
+export function lifted(m){
+ m.onBeforeCompile=function(shader,renderer){
+ T.Material.prototype.onBeforeCompile.call(this,shader,renderer)
+ shader.uniforms.lift=peopleLift
+ shader.fragmentShader=shader.fragmentShader
+ .replace('#include <common>','#include <common>\nuniform float lift;')
+ .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vec3(.8,.92,1.3)*lift;')
+ }
+ return m
+}
+lifted(rigid)
 const anchor=new T.Vector3()
 function stand(g){
  g.traverse(m=>{if(m.material===material)m.material=rigid})
@@ -1246,7 +1259,7 @@ function shield(type, hand) {
 export function fadeFigure(group, show, dt) {
   if (show && !group.fadeMaterial) return
   if (!group.fadeMaterial) {
-    group.fadeMaterial = rigid.clone()
+    group.fadeMaterial = lifted(rigid.clone())
     group.fadeMaterial.defines = { ...rigid.defines } // (three's copy drops them: on a hill he then stood in the air)
     group.fadeMaterial.forceSinglePass = true
     group.traverse((m) => {

@@ -22,7 +22,7 @@ const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294
 
 // Polygonal paving: jittered-grid Voronoi cells, each a basalt block with its
 // own tone, light earth in the joints and a normal map from the same field.
-function basalt(size = 512, cells = 7) {
+export function basalt(size = 512, cells = 7) {
   const pts = []
   for (let j = 0; j < cells; j++)
     for (let i = 0; i < cells; i++)
