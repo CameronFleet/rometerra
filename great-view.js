@@ -227,7 +227,8 @@ function* arrive(q, name, parts, wanted) {
 // Words carved or painted on a piece (plan.signs).
 function board(s) {
   const el = document.createElement('canvas')
-  el.width = Math.min(1024, Math.max(128, Math.round(s.w * 180))) // (dots to a metre: four letters need no more than that)
+  // 180 dots to a metre, and never less than 72 to a line, however small it is written: he can stand close to some.
+  el.width = Math.min(1024, Math.max(128, Math.round(s.w * 180), Math.round((72 * s.text.split('\n').length * s.w) / s.h)))
   el.height = Math.max(16, Math.round((el.width * s.h) / s.w))
   const c = el.getContext('2d'), map = new T.CanvasTexture(el)
   map.colorSpace = T.SRGBColorSpace

@@ -104,6 +104,8 @@ const VIEWS = {
     away: [0, 320],
   },
 }[id]
+// VIEW='name:u,v,yaw,pitch,zoom;...' adds views of one's own.
+for (const q of process.env.VIEW?.split(';') || []) { const [name, v] = q.split(':'); VIEWS.inside[name] = v.split(',').map(Number) }
 await mkdir(out, { recursive: true })
 const browser = await webkit.launch()
 const report = {}
