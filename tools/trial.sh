@@ -10,6 +10,7 @@ export CADDY=${CADDY:-$S/bigger/caddy2119/x/caddy} ROME_MAP=2 PLAYWRIGHT_BROWSER
 no() { echo "NOT READY: $*"; exit 1; }
 [ $# -ge 1 ] || no "say what is new, in one to three lines"
 [ -z "$(git status --porcelain)" ] || no "there are changes that aren't committed"
+C=$(git rev-parse --short HEAD)
 mkdir -p "$PHONE/saves"; T=$(mktemp -d "$PHONE/.new-XXXX"); trap '/bin/rm -rf "$T"' EXIT
 if [ -n "${BAKE:-}" ]; then "$S/heavy.sh" timeout 280 node tools/stream-bake.js > "$PHONE/saves/bake.log" 2>&1 || no "the bake failed: $PHONE/saves/bake.log"; fi
 NEWS=$(printf '%s\n' "$@" | head -3) BUILT=$T/name OUT=$T/f node build-test.js > "$T/log" 2>&1 || no "the build failed: $(grep -m1 Error "$T/log")"
@@ -26,6 +27,6 @@ DIR=$F OLD=$OLD KEEP=$PHONE/saves/$B.json SHOT=$PHONE/saves/$B.jpg "$S/heavy.sh"
 grep -E '^(ok|FAIL|GATE)|Error' "$PHONE/saves/$B.log" | cut -c1-200
 [ $r = 0 ] && grep -q '^GATE PASSED' "$PHONE/saves/$B.log" || no "$F failed the gate: $PHONE/saves/$B.log"
 [ -n "${DRY:-}" ] && { echo "DRY: LATEST is left alone; $F"; exit 0; }
-{ echo "$F"; git rev-parse --short HEAD; printf '%s\n' "$@" | head -3; } > "$PHONE/.LATEST" && mv "$PHONE/.LATEST" "$PHONE/LATEST"
+{ echo "$F"; echo "$C"; printf '%s\n' "$@" | head -3; } > "$PHONE/.LATEST" && mv "$PHONE/.LATEST" "$PHONE/LATEST"
 echo "$B" > "$PHONE/saves/last"
-echo "READY: $F, $(git rev-parse --short HEAD), $(du -sh "$F" | cut -f1)"
+echo "READY: $F, $C, $(du -sh "$F" | cut -f1)"
