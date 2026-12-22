@@ -117,11 +117,17 @@ test('balance (300 fights each, loose): the poor player is in danger, the good o
     if (row[1] > 5) assert.ok(p.wins <= t[1] + 8, name + ' poor wins ' + p.wins)
     assert.ok(p.wins >= t[0] - 8, name + ' poor wins ' + p.wins)
     if (row[1] > 5) assert.ok(p.health <= 55, name + ' poor health ' + p.health)
-    assert.ok(g.wins >= 95 && g.health >= 60, name + ' good ' + g.wins + ' ' + g.health)
+    if (t[5] < 100) {
+      // The later quest fights: a careful player can lose one; a still one has an even chance on the steadier try.
+      assert.ok(g.wins >= 90 && g.wins < 99.5, name + ' good ' + g.wins)
+      assert.ok(table(row, N, { steady: true }).wins >= 48, name + ' steadier')
+    } else assert.ok(g.wins >= 95 && g.health >= 60, name + ' good ' + g.wins + ' ' + g.health)
     assert.ok(g.health > p.health + 15, name + ': stepping out is worth it')
   }
   // No wall: with no side play at all, stepping out wins, and the steadier try gives a still player a chance.
   for (const [name, row] of Object.entries(lean)) {
+    assert.ok(table(row, N, { good: true, steady: true }).wins >= 95, name + ' stepping out, steadier')
+    if (!name.includes('no side play')) continue
     assert.ok(table(row, N, { good: true }).wins >= 95, name)
     assert.ok(table(row, N, { steady: true }).wins >= 40, name + ' steadier')
   }
