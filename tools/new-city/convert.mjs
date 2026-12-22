@@ -83,7 +83,7 @@ const partsOf = (q) => (outlines[q.kit][q.piece] || (SOLID[q.piece] ? [[0, 0, ..
 // A shrine at a crossing, turned to its street, and the public latrines, seen from outside only: wherever there is room, off
 // the streets and clear of every house, stair and single thing. The plan names the crossings; which way they face is worked out here.
 const UP = 50 // counts to a metre, as extent.js has them on map 2
-const tally = { on: 0, off: [] }
+const corners = { on: 0, off: [] }
 {
   const near = (r, x, z) => { let best = null; for (let i = 1; i < r.pts.length; i++) { const [a, b] = [r.pts[i - 1], r.pts[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), p = [a[0] + dx * t, a[1] + dz * t], d = Math.hypot(x - p[0], z - p[1]); if (!best || d < best.d) best = { p, d } } return best }
   const inside = (poly, x, z) => poly.reduce((c, [a, b], i) => { const [d, f] = poly[(i + 1) % poly.length]; return (b > z) !== (f > z) && x < ((d - a) * (z - b)) / (f - b) + a ? !c : c }, false)
@@ -108,15 +108,15 @@ const tally = { on: 0, off: [] }
       const c = Math.cos(q.yaw), s = Math.sin(q.yaw), o = { ...q, x: +(q.x + a * c + b * s).toFixed(2), z: +(q.z - a * s + b * c).toFixed(2) }
       if (why(o, clear)) continue
       shrines.push({ ...o, y: 0, put: [{ piece: o.piece, x: o.x, y: 0, z: o.z, yaw: o.yaw, tints: o.tints }] })
-      return tally.on++
+      return corners.on++
     }
-    tally.off.push(q.id + ' ' + why(q, clear))
+    corners.off.push(q.id + ' ' + why(q, clear))
   }
   const TINTS = shrines.filter((q) => q.piece === 'compitum').map((q) => q.put[0].tints)
   let n = 0
   for (const q of await load('crossroads', [])) if (q.thing === 'shrine') {
     const own = roads.find((r) => r.id === q.street), to = own && near(own, q.x, q.z)
-    if (!to || to.d < 0.5 || shrines.some((p) => Math.hypot(p.x - q.x, p.z - q.z) < 30)) { tally.off.push(q.id + ' one is there'); continue }
+    if (!to || to.d < 0.5 || shrines.some((p) => Math.hypot(p.x - q.x, p.z - q.z) < 30)) { corners.off.push(q.id + ' one is there'); continue }
     put({ id: q.id, piece: 'compitum', x: q.x, z: q.z, yaw: +Math.atan2(to.p[0] - q.x, to.p[1] - q.z).toFixed(4), w: 3.9, d: 3.8, tints: TINTS[n++ % TINTS.length] }, 1.2, 13)
   }
   const PLASTER = [[0xf0dcb4, 0xf6e6dc, 0x2f6f80], [0xe2ab8c, 0xf2ddd0, 0x35607a], [0xe9cfa6, 0xffffff, 0x8a2f28], [0xe6c08c, 0xffffff, 0x2f7f8c]]
@@ -146,7 +146,7 @@ const tally = { on: 0, off: [] }
       if (done) break
     }
   }
-  console.log('small shrines and latrines set up:', tally.on, '; left out:', tally.off.join(', '))
+  console.log('small shrines and latrines set up:', corners.on, '; left out:', corners.off.join(', '))
 }
 const solidOf = (p, o) => (p.piece.startsWith('forica-') ? [[0, 0, o.w - 0.3, o.d - 0.3, 0, p.piece === 'forica-jar' ? 1.9 : 3.1]] : aedes.boxes[p.piece] || [])
 // --looks <a later plan>: a house that stands on the very same lot there takes that plan's model. Nothing else changes: not
@@ -195,7 +195,7 @@ if (process.argv.includes('--variety')) {
   const LARGE = [['baths/great', 26, 24, 'INSVLA'], ['domus/grand', 27, 24, 'DOMVS']], put = []
   const beside = (r, x, z) => { let d = 1e9; for (let i = 1; i < r.pts.length; i++) { const [a, b] = [r.pts[i - 1], r.pts[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)) } return d - r.half }
   const square = (q, m = 0) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const c = Math.cos(q.yaw || 0), s = Math.sin(q.yaw || 0), u = i * (q.w / 2 + m), v = j * (q.d / 2 + m); return [q.x + u * c + v * s, q.z - u * s + v * c] })
-  const over = (a, b, m = 0) => { const A = corners(a, m), B = corners(b); return [a, b].every((q) => [[Math.cos(q.yaw || 0), -Math.sin(q.yaw || 0)], [Math.sin(q.yaw || 0), Math.cos(q.yaw || 0)]].every(([x, z]) => { const P = A.map((p) => p[0] * x + p[1] * z), Q = B.map((p) => p[0] * x + p[1] * z); return Math.max(...P) > Math.min(...Q) + 0.05 && Math.max(...Q) > Math.min(...P) + 0.05 })) }
+  const over = (a, b, m = 0) => { const A = square(a, m), B = square(b); return [a, b].every((q) => [[Math.cos(q.yaw || 0), -Math.sin(q.yaw || 0)], [Math.sin(q.yaw || 0), Math.cos(q.yaw || 0)]].every(([x, z]) => { const P = A.map((p) => p[0] * x + p[1] * z), Q = B.map((p) => p[0] * x + p[1] * z); return Math.max(...P) > Math.min(...Q) + 0.05 && Math.max(...Q) > Math.min(...P) + 0.05 })) }
   const bed = { ...hills, up: UP, data: hills.heights.map((h) => Math.round(h * UP)) }, free = (q) => !q.keep && q.front !== 'street'
   const gone = new Set()
   for (const [model, w, d, trade] of LARGE) {
