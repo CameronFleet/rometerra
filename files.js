@@ -25,7 +25,7 @@ for (const k of narration) publicFiles.add(k)
 // M1 W6b: The Hearth quests (and the slice text they read).
 for (const k of ['hearth-view.js', 'quests/hearth.js', 'quests/text-slice.js']) publicFiles.add(k)
 // M1 fix round (F4): speaker roles, the purse label, dusk and night looks.
-for (const k of ['presentation.js', 'lighting.js']) publicFiles.add(k)
+for (const k of ['presentation.js', 'lighting.js', 'look.js']) publicFiles.add(k)
 // M2-W4: crafting ladders, Metalwork and the workshop/outfitter views.
 for (const k of ['ladders.js', 'workshop-view.js']) publicFiles.add(k)
 // M2 (W3): Athletics and Pietas (stamina, courses, shortcuts, crossroads shrines, the skills stage).
