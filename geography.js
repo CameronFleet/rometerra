@@ -894,11 +894,13 @@ export function district(x, z) {
 // metres (extent.js); the only definition of the grid's width, height, pitch and top is GRID.
 // Terrace foundations before grading the approaches, so a long slab stays level.
 export const contour = new Uint16Array(GRID.width * GRID.height)
+// Asked millions of times while the city is built: Safari reads a plain number much faster than a frozen object's.
+const { pitch: PITCH, col: COL, row: ROW, width: ACROSS_ALL, height: DOWN_ALL, step: STEP } = GRID
 // A place on the grid, in columns and rows (and parts of them), and a grid point's place in metres.
-export const colAt = (x) => x / GRID.pitch + GRID.col
-export const rowAt = (z) => z / GRID.pitch + GRID.row
-export const xOf = (col) => (col - GRID.col) * GRID.pitch
-export const zOf = (row) => (row - GRID.row) * GRID.pitch
+export const colAt = (x) => x / PITCH + COL
+export const rowAt = (z) => z / PITCH + ROW
+export const xOf = (col) => (col - COL) * PITCH
+export const zOf = (row) => (row - ROW) * PITCH
 export function terraces(objects) {
   const pitch = GRID.width,
     right = GRID.width - 1,
@@ -906,10 +908,10 @@ export function terraces(objects) {
     up = GRID.up
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
   function sweep(x, z, w, d, fn) {
-    const l = clamp(Math.floor((x - w) / GRID.pitch) + GRID.col, 0, right),
-      r = clamp(Math.ceil((x + w) / GRID.pitch) + GRID.col, 0, right)
-    const t = clamp(Math.floor((z - d) / GRID.pitch) + GRID.row, 0, foot),
-      b = clamp(Math.ceil((z + d) / GRID.pitch) + GRID.row, 0, foot)
+    const l = clamp(Math.floor((x - w) / PITCH) + COL, 0, right),
+      r = clamp(Math.ceil((x + w) / PITCH) + COL, 0, right)
+    const t = clamp(Math.floor((z - d) / PITCH) + ROW, 0, foot),
+      b = clamp(Math.ceil((z + d) / PITCH) + ROW, 0, foot)
     for (let j = t; j <= b; j++)
       for (let i = l; i <= r; i++) fn(j * pitch + i, xOf(i) - x, zOf(j) - z)
   }
@@ -999,14 +1001,14 @@ export function level(x0, z0, x1, z1) {
 export function elevation(x, z) {
   const a = colAt(x),
     b = rowAt(z)
-  if (a < 0 || a >= GRID.width - 1 || b < 0 || b >= GRID.height - 1) return 0
-  const i = Math.floor(b) * GRID.width + Math.floor(a),
+  if (a < 0 || a >= ACROSS_ALL - 1 || b < 0 || b >= DOWN_ALL - 1) return 0
+  const i = Math.floor(b) * ACROSS_ALL + Math.floor(a),
     u = a % 1,
     v = b % 1
   return (
     ((contour[i] * (1 - u) + contour[i + 1] * u) * (1 - v) +
-      (contour[i + GRID.width] * (1 - u) + contour[i + GRID.width + 1] * u) * v) *
-    GRID.step
+      (contour[i + ACROSS_ALL] * (1 - u) + contour[i + ACROSS_ALL + 1] * u) * v) *
+    STEP
   )
 }
 // Surviving inner line printed on the plate. A pavement trace, with the

@@ -29,7 +29,7 @@ import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
 import { mission } from './chronicle.js'
 import { nextSupply, source, jobFor, visitHome, healing, spare } from './game.js'
-import { packSave, regionOf, regionNearest, regions, artOf, EDGE } from './regions.js' // M3: Ostia
+import { packRegions, regionOf, regionNearest, regions, artOf, EDGE } from './regions.js' // M3: Ostia
 import { abroad as gettingAbout } from './abroad.js' // M3: the barge, Ostia's neighbours, its stall and bank
 import { leg, QUAYS } from './barge.js'
 import { text as ostiaText } from './quests/text-ostia.js'

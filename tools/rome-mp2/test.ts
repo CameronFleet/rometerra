@@ -4,9 +4,10 @@
 // Nothing here touches the live server or its folder.
 import assert from 'node:assert/strict'
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { patched } from './patched.mjs'
 const here = import.meta.dir,
   repo = process.argv[2] || homedir() + '/little-stalling-server'
 const dir = mkdtempSync(join(tmpdir(), 'rome-mp2-')),
@@ -15,7 +16,7 @@ const dir = mkdtempSync(join(tmpdir(), 'rome-mp2-')),
 for (const d of [old, now]) {
   mkdirSync(join(d, 'server'), { recursive: true })
   mkdirSync(join(d, 'test'))
-  for (const f of ['server/rome-mp', 'server/rome', 'site', 'test/rome-mp.test.ts', 'test/rome-foes.test.ts', 'test/rome-boss.test.ts']) cpSync(join(repo, f), join(d, f), { recursive: true })
+  for (const f of ['server/rome-mp', 'server/rome', 'site', 'test/all.sh', 'test/rome-mp.test.ts', 'test/rome-foes.test.ts', 'test/rome-boss.test.ts']) cpSync(join(repo, f), join(d, f), { recursive: true })
 }
 const kids: ChildProcess[] = []
 const ORIGIN = 'https://rometerra.tirothepa.com'
@@ -61,9 +62,9 @@ const names = (b: Bot) => {
 const said = (b: Bot) => b.got.filter((m) => m.t === 'say').map((m) => m.m)
 const ok = (s: string) => console.log('ok  ' + s)
 try {
-  execFileSync('git', ['init', '-q', now])
-  execFileSync('git', ['apply', '--check', join(here, 'server.patch')], { cwd: now })
-  execFileSync('git', ['apply', join(here, 'server.patch')], { cwd: now })
+  if (existsSync(join(repo, 'test/rome.test.sh'))) cpSync(join(repo, 'test/rome.test.sh'), join(now, 'test/rome.test.sh'))
+  console.log(patched(now).join(', '))
+  assert.deepEqual(patched(now), ['both parts are on already'], 'and again: nothing to do')
   assert.equal(readFileSync(join(now, 'server/rome-mp/map2.json'), 'utf8'), readFileSync(join(here, 'map2.json'), 'utf8'))
   assert.equal(readFileSync(join(now, 'server/rome-mp/cacus.json'), 'utf8'), readFileSync(join(old, 'server/rome-mp/cacus.json'), 'utf8'))
   ok('the patch goes on cleanly, and leaves Cacus’s numbers alone')
@@ -73,6 +74,39 @@ try {
   delete env.MP_MAP
   execFileSync('bun', ['test', './rome-mp.test.ts', './rome-foes.test.ts', './rome-boss.test.ts'], { cwd: join(now, 'test'), env, stdio: 'pipe' })
   ok('the server’s own tests pass with the patch')
+
+  console.log(String(execFileSync('bash', ['rome.test.sh'], { cwd: join(now, 'test') })).replace(/^/gm, '    '))
+  ok('releases: the pretend deploys pass, and one without its second service stops')
+
+  // ./site rome with a pretend game: refused unless the places match and /mp2 answers. Nothing is sent but to this folder.
+  const game = join(dir, 'game'), sent = join(dir, 'sent'), conf = join(dir, 'conf')
+  let up = 200
+  const web = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response('', { status: up }) })
+  mkdirSync(join(game, 'tools'), { recursive: true })
+  const put = (f: string, t: string) => writeFileSync(join(game, f), t)
+  put('package.json', '{"scripts":{"build":"mkdir -p dist && echo page > dist/index.html"},"type":"module"}'); put('build.js', '')
+  put('tools/export-map.js', `process.stdout.write(${JSON.stringify(readFileSync(join(now, 'server/rome-mp/map2.json'), 'utf8'))})`)
+  writeFileSync(join(dir, 'ssh'), '#!/bin/bash\ntar -tz > "' + sent + '"\n'); chmodSync(join(dir, 'ssh'), 0o755)
+  writeFileSync(conf, `HOST=nowhere.invalid\nKEY=/dev/null\nROME_REPO=${game}\nROME_URL=http://127.0.0.1:${web.port}\n`)
+  execFileSync('git', ['init', '-q', game])
+  const deploy = async () => {
+    rmSync(sent, { force: true })
+    const p = Bun.spawn(['bash', join(now, 'site'), 'rome'], { env: { ...process.env, CONF: conf, SSH_COMMAND: join(dir, 'ssh') }, stdout: 'pipe', stderr: 'pipe' })
+    const text = (await new Response(p.stdout).text()) + (await new Response(p.stderr).text())
+    return { ok: (await p.exited) === 0, text, sent: existsSync(sent) ? readFileSync(sent, 'utf8') : null }
+  }
+  let r = await deploy()
+  assert.ok(r.ok && r.sent && !r.sent.includes('needs-mp2'), 'a game from before extent.js: as ever. ' + r.text)
+  put('extent.js', 'export const LIVE = 1\n'); up = 502; r = await deploy()
+  assert.ok(r.ok && !r.sent!.includes('needs-mp2'), 'map 1 needs neither. ' + r.text)
+  put('extent.js', 'export const LIVE = 2\n'); r = await deploy()
+  assert.ok(!r.ok && !r.sent && /mp2\/up doesn't answer/.test(r.text), r.text)
+  up = 200; r = await deploy()
+  assert.ok(r.ok && r.sent!.includes('needs-mp2'), r.text)
+  put('tools/export-map.js', 'process.stdout.write("{}")'); r = await deploy()
+  assert.ok(!r.ok && !r.sent && /isn't this game's/.test(r.text), r.text)
+  web.stop(true)
+  ok('./site rome refuses a map 2 game whose places differ, or while /mp2 is down')
 
   const [A, B, C] = [5681, 5682, 5683]
   await serve(old, A)

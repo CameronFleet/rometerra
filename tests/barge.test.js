@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { fresh, restore } from '../game.js'
 import { newJourney } from '../tutorial.js'
 import { walkable, route, distance, sites } from '../world.js'
-import { regions, regionWalkable, packSave, unpackSave } from '../regions.js'
+import { regions, regionWalkable, packRegions, unpackSave } from '../regions.js'
 import { savable } from '../savespot.js'
 import { PLACES, blocked } from '../ostia.js'
 import { QUAYS, SHOTS, SEEN, canRide, firstRide, markRide, leg, length, shotAt, staging, camera, caption, worldOf } from '../barge.js'
@@ -32,7 +32,7 @@ test('a ride leaves only a flag in the save, and the save goes round', () => {
   markRide(s, 'down')
   assert.ok(!firstRide(s, 'down') && firstRide(s, 'up'))
   Object.assign(s, { x: QUAYS.ostia.x, z: QUAYS.ostia.z })
-  const out = JSON.parse(JSON.stringify(savable(packSave(s))))
+  const out = JSON.parse(JSON.stringify(savable(packRegions(s))))
   assert.deepEqual([out.x, out.z, out.region.id], [-150, 90, 'ostia'])
   const back = restore(JSON.stringify(out), null)
   assert.equal(back.flags[SEEN.down], true)

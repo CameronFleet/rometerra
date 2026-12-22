@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { regions, regionAt, regionOf, regionWalkable, regionNearest, packSave, unpackSave, closeCells, reopen, artOf } from '../regions.js'
+import { regions, regionAt, regionOf, regionWalkable, regionNearest, packRegions, unpackSave, closeCells, reopen, artOf } from '../regions.js'
 import { BUILDINGS, CX } from '../ostia.js'
 import { walkable, nearest, route, sites } from '../world.js'
 import { bounds, elevation, district } from '../geography.js'
@@ -43,7 +43,7 @@ test('nearest finds open ground from the river and from inside a house', () => {
 test('a save made in Ostia comes back there, and an older build opens it at the quay', () => {
   const s = { ...fresh(), x: CX, z: 0, serial: 3, played: 9 }
   s.ground = [{ id: 1, k: 'bread', n: 1, x: 0, z: 3, at: 1 }, { id: 2, k: 'coin', n: 5, x: CX + 1, z: 0, at: 2 }]
-  const out = JSON.parse(JSON.stringify(packSave(s)))
+  const out = JSON.parse(JSON.stringify(packRegions(s)))
   // What an older restore() checks: city ground only.
   assert.ok(Math.abs(out.x) < 1386 && walkable(out.x, out.z) && !regionOf(out))
   assert.ok(out.ground.every((q) => !regionOf(q)))
@@ -51,8 +51,8 @@ test('a save made in Ostia comes back there, and an older build opens it at the 
   assert.deepEqual(restore(JSON.stringify(out), null), s)
   assert.equal(s.x, CX, 'the live save is not changed')
   // A city save says nothing about regions, but remembers what he dropped in one.
-  assert.equal('region' in packSave(fresh()), false)
-  const home = packSave({ ...s, x: 0, z: 3 })
+  assert.equal('region' in packRegions(fresh()), false)
+  const home = packRegions({ ...s, x: 0, z: 3 })
   assert.deepEqual([home.x, home.region.id, home.region.ground.length], [0, undefined, 1])
 })
 test('a damaged region key costs the player nothing', () => {
@@ -68,7 +68,7 @@ test('a damaged region key costs the player nothing', () => {
 test('a place in a region left behind by an older build does not undo what was played since', () => {
   const s = { ...fresh(), x: CX, z: 0, serial: 3, played: 9 }
   s.ground = [{ id: 2, k: 'coin', n: 5, x: CX + 1, z: 0, at: 2 }]
-  const old = { ...JSON.parse(JSON.stringify(packSave(s))), x: 0, z: 3, gold: 90, played: 60 } // that build walked on and saved
+  const old = { ...JSON.parse(JSON.stringify(packRegions(s))), x: 0, z: 3, gold: 90, played: 60 } // that build walked on and saved
   const got = restore(JSON.stringify(old), null)
   assert.deepEqual([got.x, got.z, got.gold], [0, 3, 90])
   assert.equal(got.ground.length, 1, 'what he dropped in Ostia still lies there')
@@ -89,9 +89,9 @@ test('dropped things come back oldest first, without those that lay there half a
 test('a region that would not load is remembered until he walks on', () => {
   const kept = { id: 'ostia', x: CX, z: 0 }
   const s = { ...fresh(), ...ostia.city }
-  assert.deepEqual(packSave(s, kept).region, kept)
-  assert.equal(packSave({ ...s, x: 0, z: 3 }, kept).region, undefined)
-  assert.equal(packSave(s).region, undefined)
+  assert.deepEqual(packRegions(s, kept).region, kept)
+  assert.equal(packRegions({ ...s, x: 0, z: 3 }, kept).region, undefined)
+  assert.equal(packRegions(s).region, undefined)
 })
 test('the art: one download, a time limit, another try under a new address, the first answer wins', async () => {
   const asked = [],

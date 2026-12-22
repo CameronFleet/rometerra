@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 process.env.ROME_MAP = '2'
 const { fresh, restore, replaceSave, saveKey } = await import('../game.js')
-const { saveFile, forward, sideOf } = await import('../mapsave.js')
+const { saveFile, forward, sideOf, indoors } = await import('../mapsave.js')
 const world = await import('../world.js')
 const { regions } = await import('../regions.js')
 const { toLocal } = await import('../streetplan.js')
@@ -30,7 +30,7 @@ for (const id of ['069587c', '8dad558', 'eb2b76f', 'de612cb', '5c060b5']) {
     regions,
     open: (text) => game.restore(text, null),
     // Exactly what that build's main.js writes.
-    write: (s) => JSON.stringify(spot.savable(regions ? regions.packSave(s) : s)),
+    write: (s) => JSON.stringify(spot.savable(regions ? (regions.packRegions || regions.packSave)(s) : s)),
   }
 }
 test.after(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })))
@@ -204,6 +204,72 @@ test('indoors: the same spot on the floor while the house stands, or else outsid
   assert.deepEqual(b, { x: world.bathOrigin.x, z: world.bathOrigin.z + 5 })
   assert.deepEqual(open({ ...fresh(), x: 85, z: 35, bath: { step: 2, inside: true, x: 0.5, z: -7 } }).bath, { step: 2, inside: true, x: 0.5, z: -7 })
 })
+test('in a great building: every spot he can stand on keeps its place in the building, and so do things dropped there', async () => {
+  const { landmarkPlots } = await import('../landmarks.js'),
+    was = builds['de612cb'].world
+  const now = [...world.landmarkLots.filter((o) => !landmarkPlots.some((l) => l.kind === o.kind)), ...landmarkPlots]
+  const count = {}
+  const plots = was.landmarkLots.filter((o) => o.kind !== 'records')
+  for (const a of plots) {
+    const b = now.find((o) => o.kind === a.kind),
+      end = world.nearest(world.sites[a.kind]?.arrive || world.venues[a.kind] || world.sites[a.kind] || b)
+    const r = Math.hypot(a.w, a.d) / 2 + 1,
+      n = (count[a.kind] = { spots: 0, same: 0, arrival: 0 })
+    for (let x = Math.ceil(a.x - r); x <= a.x + r; x++)
+      for (let z = Math.ceil(a.z - r); z <= a.z + r; z++) {
+        const [u, v] = toLocal(a, x, z)
+        if (Math.abs(u) > a.w / 2 || Math.abs(v) > a.d / 2 || !was.walkable(x, z)) continue
+        if ((x + z) % 5 && !['colosseum', 'pantheon'].includes(a.kind)) continue // (every spot in the two; one in five elsewhere)
+        // (A smaller plot inside it, a shop or the quay goes by its own.)
+        if (was.shopAt({ x, z }) || plots.some((o) => o.w * o.d < a.w * a.d && Math.max(...toLocal(o, x, z).map((d, i) => Math.abs(d) - [o.w, o.d][i] / 2)) <= 0.2) || Math.hypot(x + 150, z - 90) <= 8) continue
+        const q = forward({ x, z }),
+          [i, j] = toLocal(b, q.x, q.z)
+        assert.ok(walkable(q.x, q.z), a.kind)
+        n.spots++
+        if (Math.abs(i - u) <= 1.42 && Math.abs(j - v) <= 1.42) n.same++
+        else if (q.x === end.x && q.z === end.z) n.arrival++
+        else if (!was.landmarkLots.some((o) => o !== a && Math.max(...toLocal(o, x, z).map((d, k) => Math.abs(d) - [o.w, o.d][k] / 2)) <= 0.2)) assert.fail(a.kind + JSON.stringify([x, z, u, v, q]))
+      }
+  }
+  assert.ok(count.colosseum.spots > 3300 && count.pantheon.spots > 800, JSON.stringify(count.colosseum))
+  console.log('great buildings:', JSON.stringify({ colosseum: count.colosseum, pantheon: count.pantheon, all: Object.values(count).reduce((s, n) => [s[0] + n.spots, s[1] + n.same, s[2] + n.arrival], [0, 0, 0]) }))
+  // A whole save on the arena floor, with purses lying about: opened, written, opened again.
+  const arena = was.landmarkLots.find((o) => o.kind === 'colosseum'),
+    twin = now.find((o) => o.kind === 'colosseum')
+  for (const [du, dv] of [[0, 3], [20, 0], [-18, 9], [6, -12]]) {
+    const p = was.nearest({ x: arena.x + du, z: arena.z + dv }),
+      s = full(p, was),
+      b = open(s)
+    for (const [k, e] of [[b, s], ...b.ground.map((q, i) => [q, s.ground[i]])]) {
+      const [u, v] = toLocal(arena, e.x, e.z), [i, j] = toLocal(twin, k.x, k.z)
+      assert.ok(Math.abs(u - i) <= 1.42 && Math.abs(v - j) <= 1.42, JSON.stringify([e, k]))
+    }
+    const c = open(write(b))
+    assert.deepEqual([c.x, c.z, c.ground.map((q) => [q.x, q.z])], [b.x, b.z, b.ground.map((q) => [q.x, q.z])])
+  }
+})
+test('a great building laid out again: his place in it if the new floor has it, or where "walk here" ends', () => {
+  const site = { kind: 'arena', x: 276, z: 99, w: 108, d: 84, yaw: -0.2793 },
+    twin = { kind: 'arena', x: 345, z: 123.75, w: 108, d: 84, yaw: 0.6 } // moved and turned
+  const end = { x: 1, z: 2 }
+  // The new floor: only a ring of it, from 10 to 30 metres out.
+  const floor = (x, z) => { const [u, v] = toLocal(twin, x, z); return Math.hypot(u, v) > 10 && Math.hypot(u, v) < 30 }
+  let kept = 0, sent = 0
+  for (let x = 240; x <= 312; x++) for (let z = 62; z <= 136; z++) {
+    const [u, v] = toLocal(site, x, z), r = Math.hypot(u, v), q = indoors({ x, z }, site, twin, floor, () => end)
+    if (q === end) { sent++; assert.ok(r < 11.5 || r > 28.5) } else { kept++; const [i, j] = toLocal(twin, q.x, q.z); assert.ok(Math.hypot(i - u, j - v) < 1.42 && floor(q.x, q.z)) }
+  }
+  assert.ok(kept > 2000 && sent > 1000)
+  // Its middle moved within its plot (the Pantheon's porch counts now): there and back.
+  const porch = { ...twin, w: 200, d: 200, heart: [0, -11] },
+    there = indoors({ x: 290, z: 110 }, site, porch, () => true, () => end),
+    home = indoors(there, porch, site, () => true, () => end)
+  assert.ok(Math.hypot(home.x - 290, home.z - 110) <= 1.5)
+  assert.ok(Math.abs(toLocal(porch, there.x, there.z)[1] - (toLocal(site, 290, 110)[1] - 11)) < 1)
+  // A smaller plot: still inside it.
+  const small = { ...twin, w: 60, d: 50 }
+  for (const [x, z] of [[225, 85], [325, 112], [276, 99], [290, 135]]) { const [i, j] = toLocal(small, ...Object.values(indoors({ x, z }, site, small, () => true, () => end))); assert.ok(Math.abs(i) <= 31 && Math.abs(j) <= 26, JSON.stringify([x, z, i, j])) }
+})
 test('things put aside for a later build are converted with the rest', () => {
   const at = world.nearest({ x: 250, z: 300 })
   const s = { ...full(at), later: { ground: [{ id: 7, k: 'unheardof', n: 1, ...at, at: 95 }], bag: { unheardof: 2 } } }
@@ -218,6 +284,21 @@ test('a fight keeps its shape', () => {
       b = open(s)
     for (const [i, e] of b.watch.board.foes.entries()) assert.ok(Math.abs(apart(e, b) - apart(s.watch.board.foes[i], s)) < 14, JSON.stringify([p, b.x, b.z]))
   }
+})
+test('a fight at the very edge of the map: the file stays one that every build opens', () => {
+  const { nearest } = world
+  for (const [x, z] of [[1717, 0], [1700, 300], [-1732, 0], [-1712, 0], [-1705, -200], [0, 1325], [0, -1417], [0, -1398], [200, -1390], [1717, 1325]]) {
+    const s = full(nearest({ x, z }))
+    s.watch.board.foes.forEach((e, i) => Object.assign(e, nearest({ x: s.x + Math.sign(s.x) * 25 * (1 - i), z: s.z + Math.sign(s.z) * 25 * i })))
+    const file = saveFile(s)
+    for (const e of file.watch.board.foes) assert.ok(e.x >= -1386 && e.x <= 1374 && e.z >= -1134 && e.z <= 1060, x + ', ' + z)
+    const text = JSON.stringify(file)
+    assert.ok(open(text), 'this build')
+    for (const id in builds) assert.ok(builds[id].open(text), id)
+  }
+})
+test('a main.js from before the bigger map cannot start with this build (it asks for packSave)', async () => {
+  assert.ok(!('packSave' in (await import('../regions.js'))))
 })
 test('very old saves: the first small city, and before the great walls', () => {
   const first = { ...fresh(), x: 3, z: 4 }

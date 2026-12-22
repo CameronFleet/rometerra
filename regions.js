@@ -130,7 +130,9 @@ export const AWAY = ['abroad', 'region']
 // restore() refuses a whole save for one unwalkable position, so region coordinates must never sit in x, z or in
 // `ground`. Used on the way out (file or storage) and at the very end of restore(). Goods that build does not know
 // are put aside too (stow.js). kept: his place in a region that would not load, still true while he waits at its quay.
-export function packSave(s, kept = null) {
+// (Called packSave until the bigger map: under a new name, a main.js from before it cannot start among this build's files
+// and write a place on the bigger map where the file must hold the first map's.)
+export function packRegions(s, kept = null) {
   const { region: _, ...out } = stow(s)
   const r = regionOf(s)
   const ground = (out.ground || []).filter((q) => regionOf(q))

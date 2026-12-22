@@ -26,9 +26,11 @@ import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
 export { bounds, district }
 export const objects = []
 // The city's ground, a cell a metre.
-const WIDE = bounds[1] - bounds[0] + 1,
-  DEEP = bounds[3] - bounds[2] + 1
-const key = (x, z) => x - bounds[0] + WIDE * (z - bounds[2])
+// (Plain numbers: these are asked millions of times while the city is built, and a frozen list is slow in Safari.)
+const [X0, X1, Z0, Z1] = bounds
+const WIDE = X1 - X0 + 1,
+  DEEP = Z1 - Z0 + 1
+const key = (x, z) => x - X0 + WIDE * (z - Z0)
 export const solids = []
 export function place(kind, x, z, w, d, variant = 0) {
   objects.push({ kind, x, z, w, d, variant })
@@ -1144,10 +1146,10 @@ for (const o of buildings)
 const cityWalkable = (x, z) =>
   Number.isInteger(x) &&
   Number.isInteger(z) &&
-  x >= bounds[0] &&
-  x <= bounds[1] &&
-  z >= bounds[2] &&
-  z <= bounds[3] &&
+  x >= X0 &&
+  x <= X1 &&
+  z >= Z0 &&
+  z <= Z1 &&
   !!cells[key(x, z)]
 export const walkable = (x, z) => {
   const r = regionAt(x, z)
@@ -1165,7 +1167,7 @@ export function blockProp(x, z, w, d, yaw = 0) {
     for (let v = -d / 2; v <= d / 2 + 1e-9; v += Math.min(0.25, d / 2)) {
       const i = Math.round(x + u * c + v * s),
         j = Math.round(z - u * s + v * c)
-      if (i < bounds[0] || i > bounds[1] || j < bounds[2] || j > bounds[3] || !cells[key(i, j)]) continue
+      if (i < X0 || i > X1 || j < Z0 || j > Z1 || !cells[key(i, j)]) continue
       cells[key(i, j)] = 0
       out.push([i, j])
     }

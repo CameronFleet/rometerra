@@ -15,7 +15,7 @@ const url = 'http://127.0.0.1:' + server.address().port
 const browser = await webkit.launch()
 process.on('unhandledRejection', () => {}) // what a failed case left running
 const ART = '**/ostia-view.js*'
-const inOstia = { x: -150, z: 90, region: { id: 'ostia', x: 2350, z: 0 } } // as packSave writes it
+const inOstia = { x: -150, z: 90, region: { id: 'ostia', x: 2350, z: 0 } } // as packRegions writes it
 
 async function open(save = {}, { desk = false, routes, begin = true } = {}) {
   const ctx = await browser.newContext(desk ? { viewport: { width: 1280, height: 800 } } : { ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
