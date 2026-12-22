@@ -1,6 +1,7 @@
 // ROME_MAP=2 node tests/map-taps.js [picture prefix]: the bigger city's map under a finger, on a phone in WebKit.
 // 1 a tapped pin leaves the page where it is, 2 a walk goes on through the map, 3 the quest's flag stands on the spot,
-// 4 Trajan's Column can be tapped wherever it is drawn.
+// 4 Trajan's Column can be tapped wherever it is drawn, 5 every quest's goal is on the map, in Ostia too, 6 an older
+// player's saved settings.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { webkit, devices } from 'playwright'
@@ -18,7 +19,7 @@ try {
   delete s.intro
   await page.route(/\/main\.js(\?.*)?$/, async (r) => {
     const res = await r.fetch()
-    await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,travel,view,get path(){return path},get pending(){return pending},get map(){return cityMap}}' })
+    await r.fulfill({ response: res, body: (await res.text()).replace('function currentGoal() {', 'function currentGoal() {\n  if (window.__goal) return leg(p, window.__goal) || window.__goal') + '\n;window.__t={p,s,cross,travel,view,get path(){return path},get pending(){return pending},get map(){return cityMap}}' })
   })
   await page.addInitScript(([k, s]) => { localStorage.setItem(k, JSON.stringify(s)); localStorage.setItem('rometerra.guide', JSON.stringify({ off: true })) }, [saveKey, s])
   await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11&map=2')
@@ -120,15 +121,72 @@ try {
     assert.deepEqual(wrong, [])
     // ... and the Basilica in front of it still has its own.
     await look(1, column.x, column.z)
-    const hall = await page.evaluate(() => { const c = document.querySelector('#city'), d = c.width / c.clientWidth, q = __t.map.skin.items().find((q) => q.id === 'ulpia'); return { x: q.x, z: q.z } }), h = await on(hall.x, hall.z)
+    const hall = await page.evaluate(() => { const c = document.querySelector('#city'), d = c.width / c.clientWidth, q = __t.map.skin.items().find((q) => q.id === 'ulpia'); return { x: q.x, z: q.z } }), h = await on(hall.x + 14, hall.z + 14)
     await page.touchscreen.tap(h.x, h.y)
     await page.waitForTimeout(420)
     assert.match(await card(), /Basilica/)
+  })
+  await check('every quest’s goal is on the map, from Rome and from Ostia', async () => {
+    const goals = await page.evaluate(async () => {
+      const { placeOf } = await import('./quests-view.js'), { quests } = await import('./quests/index.js'), out = new Map()
+      for (const q of Object.values(quests)) for (const step of q.steps || []) { const at = step.type !== 'card' && placeOf(step); if (at) out.set([at.id, at.x, at.z].join(), { ...at, step: q.id + '/' + step.id }) }
+      return [...out.values()].map((q) => JSON.parse(JSON.stringify(q)))
+    })
+    assert.ok(goals.length > 30, goals.length + ' goals')
+    const lost = [], round = async (world) => {
+      for (const g of goals) {
+        const r = await page.evaluate(async ([g, world]) => {
+          window.__goal = g
+          const m = __t.map
+          m.refresh()
+          const goal = m.list.find((e) => e.key === 'goal')
+          if (!goal) return 'not in the list'
+          if (world === 'rome') m.zoomTo(0.8, goal)
+          else m.focus('goal')
+          await new Promise((r) => setTimeout(r, 160))
+          if (world !== 'rome') return ''
+          const c = document.querySelector('#city'), v = c.mapView, d = c.width / c.clientWidth, last = m.skin.last(), flag = last.flag
+          if (last.here) return ''
+          return flag && Math.hypot(flag.x - v.hw - (goal.x - v.x) * v.scale, flag.y - v.hh - (goal.z - v.z) * v.scale) < 3 && flag.x > 0 && flag.y > 0 && flag.x < c.width && flag.y < c.height ? '' : 'no flag ' + JSON.stringify([flag, goal.x, goal.z, d])
+        }, [g, world])
+        if (r) lost.push(world + ' ' + g.step + ': ' + r)
+      }
+    }
+    await place(0, 12)
+    await round('rome')
+    await page.evaluate(() => { __goal = { x: 344, z: 127 }; __t.map.refresh() })
+    await page.locator('.seal[data-kind=trade]').tap()
+    await page.waitForTimeout(300)
+    if (!(await page.evaluate(() => __t.map.list.some((e) => e.key === 'goal') && __t.map.skin.items().some((q) => q.goal)))) lost.push('with only the shops shown')
+    await shut()
+    await page.evaluate(() => __t.cross('ostia'))
+    await page.waitForFunction(() => __t.view.region && !document.querySelector('#crossing:not([hidden])'), null, { timeout: 60000 })
+    await page.waitForTimeout(1500)
+    await page.locator('#expand').tap()
+    await page.waitForTimeout(800)
+    await round('ostia')
+    await shot('5-ostia')
+    await shut()
+    await page.evaluate(() => { delete window.__goal; return __t.cross('rome') })
+    await page.waitForFunction(() => !__t.view.region && !document.querySelector('#crossing:not([hidden])'), null, { timeout: 60000 })
+    console.log('     ' + goals.length + ' goals')
+    assert.deepEqual(lost, [])
+  })
+  await check('an older player’s saved settings', async () => {
+    for (const zoom of [0.32, 2.6, 1, undefined]) {
+      await page.evaluate((zoom) => { const { s, p } = __t; if (zoom) s.mapZoom = zoom; else delete s.mapZoom; Object.assign(p, { x: 0, z: 12 }) }, zoom)
+      await page.waitForTimeout(1500)
+      const ink = await page.evaluate(() => { const c = document.querySelector('#mini') || [...document.querySelectorAll('canvas')].find((c) => c.closest('#radar')), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set(); for (let i = 0; i < d.length; i += 404) seen.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); return seen.size })
+      assert.ok(ink > 15, 'the corner map at ' + zoom + ': ' + ink + ' colours')
+      await open()
+      assert.ok(await page.evaluate(() => __t.map.skin.last().count) > 5)
+      await shut()
+    }
   })
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
   server.close()
 }
-console.log(failed.length ? failed.length + ' failed' : 'all four hold')
+console.log(failed.length ? failed.length + ' failed' : 'all of it holds')
 process.exit(failed.length ? 1 : 0)

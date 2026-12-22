@@ -339,7 +339,7 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
         if (c.x - c.w / 2 < 9 || c.x + c.w / 2 > whole.w - 9 || c.y - c.h / 2 < 9 || c.y + c.h / 2 > whole.h - 9 || still.some((b) => !b.mark && over(c, b, 3)) || [...blocks, ...flows].some((b) => { const hit = b !== q.own && touching(spot.x - b.x, spot.z - b.z, p, b.block); return hit && hit[1] > K * 0.95 && Math.max(hit[0], b.min ?? 0) < Math.min(TURN, hit[1], b.max ?? 9) })) continue
         const long = Math.hypot(Math.max(0, Math.abs(c.x - px) - c.w / 2), Math.max(0, Math.abs(c.y - py) - c.h / 2))
         c.cost = (c.line ? 6 : 0) + (long * long) / 25
-        if (q.kind === 'hill') for (const h of hills) if (h !== q && Math.hypot(X(h.x) - c.x, Y(h.z) - c.y) < Math.hypot(px - c.x, py - c.y)) c.cost += 40
+        if (q.kind === 'hill') for (const h of hills) if (h !== q && Math.hypot(X(h.x) - c.x, Y(h.z) - c.y) < Math.hypot(px - c.x, py - c.y)) c.cost += 90
         for (const b of still) if (b.mark && b.mark.kind !== 'picture' && b.mark.kind !== 'me' && b.mark.kind !== 'pin' && cut(c, b)) c.cost += 25
         out.push(c)
       }
