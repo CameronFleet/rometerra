@@ -139,7 +139,7 @@ const browser = await webkit.launch()
 const report = {}
 let bad = 0
 try {
-  const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
+  const context = await browser.newContext(process.env.SIZE === 'laptop' ? { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 } : { ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 }) // SIZE=laptop: 1440 x 900 at twice the points
   const page = await context.newPage()
   page.on('pageerror', (e) => (bad++, console.log('PAGE ERROR', e.message, (e.stack || '').split('\n').slice(0, 6).join(' < '))))
   page.on('response', (r) => r.status() >= 400 && console.log('NOT FOUND', r.status(), r.url().replace(/^https?:\/\/[^/]+/, '')))
