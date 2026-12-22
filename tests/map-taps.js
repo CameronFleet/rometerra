@@ -118,7 +118,7 @@ try {
     assert.deepEqual(wrong, [])
     // ... and the Basilica in front of it still has its own.
     await look(1.6, column.x, column.z)
-    const hall = await page.evaluate(() => { const c = document.querySelector('#city'), d = c.width / c.clientWidth, q = __t.map.skin.items().find((q) => q.id === 'ulpia'); return { x: q.x, z: q.z } }), h = await on(hall.x + 14, hall.z + 14)
+    const hall = await page.evaluate(() => { const c = document.querySelector('#city'), d = c.width / c.clientWidth, q = __t.map.skin.items().find((q) => q.id === 'ulpia'); return { x: q.x, z: q.z } }), h = await on(hall.x + 25, hall.z - 25)
     await page.touchscreen.tap(h.x, h.y)
     await page.waitForTimeout(420)
     assert.match(await card(), /Basilica/)
