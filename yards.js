@@ -5,7 +5,8 @@
 // tile already has, so it costs no extra draw calls. Solid pieces block their cells, always leaving the street,
 // every door, quest place, shrine and fighting ground clear, and never closing a way through (see `open` below).
 import { SCALE, spots, plain } from './extent.js'
-import { regionAt, near, water, elevation } from './geography.js'
+import { regionAt, near, water, elevation, even } from './geography.js'
+import { PLAN } from './city-plan.js'
 import { objects, walkable, blockProp, freeLot, nearStreet, streetLines, zones, turf, nodes, gateSites, sites, seal } from './world.js'
 import { arena } from './boss-data.js'
 import { clearings } from './clearings.js'
@@ -108,7 +109,7 @@ function clearWay(a, b) {
   for (let t = 1; t <= l - 1; t += 0.8) {
     const x = a[0] + ((b[0] - a[0]) * t) / l,
       z = a[1] + ((b[1] - a[1]) * t) / l
-    if (!walkable(Math.round(x), Math.round(z)) || near(water, x, z, 19)) return false
+    if (!walkable(Math.round(x), Math.round(z)) || near(water, x, z, 19) || (PLAN && !even(x, z, 2, 2, 0.6))) return false
   }
   return true
 }

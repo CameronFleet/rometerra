@@ -1115,6 +1115,16 @@ export function level(x0, z0, x1, z1) {
   for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) if (levels[b * ACROSS + a] !== h) return false
   return true
 }
+// Does the ground rise and fall by less than `most` metres over a box w by d about a place? What is flat may lie there.
+export function even(x, z, w, d, most = 0.15) {
+  let lo = Infinity, hi = -Infinity
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const h = elevation(x + (i * w) / 2, z + (j * d) / 2)
+    if (h < lo) lo = h
+    if (h > hi) hi = h
+  }
+  return hi - lo < most
+}
 export function elevation(x, z) {
   const a = colAt(x),
     b = rowAt(z)

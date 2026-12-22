@@ -2,7 +2,7 @@ import { city as metre, plain, SCALE } from './extent.js'
 import { horse } from './horse-model.js'
 import { obelisk } from './campus.js'
 import {groundMatrix} from './roads.js'
-import { bounds, elevation, level, bridgehead, ramparts, segments, servian } from './geography.js'
+import { bounds, elevation, even, level, bridgehead, ramparts, segments, servian } from './geography.js'
 import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
@@ -2503,8 +2503,8 @@ function votives(scene, picks, cut) {
   for (const mark of shrines) {
     // On the bigger map a statue steps aside for the streets and stairs that the plan has put there.
     if (PLAN && !mark.landmark && !/Arcus|Porta |Septizodium/.test(mark.name)) {
-      const fits = (x, z) => !nearStreet(x, z, 1.8) && [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => walkable(Math.round(x + a), Math.round(z + b)))
-      for (let k = 0; k < 260 && !fits(mark.x, mark.z); k++) {
+      const fits = (x, z) => !nearStreet(x, z, 1.8) && even(x, z, 6, 6, 0.3) && [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => walkable(Math.round(x + a), Math.round(z + b)))
+      for (let k = 0; k < 700 && !fits(mark.x, mark.z); k++) {
         const r = Math.sqrt(k) * 1.1, x = mark.x0 ?? (mark.x0 = mark.x), z = mark.z0 ?? (mark.z0 = mark.z)
         if (fits(x + r * Math.cos(k * 2.4), z + r * Math.sin(k * 2.4))) Object.assign(mark, { x: Math.round(x + r * Math.cos(k * 2.4)), z: Math.round(z + r * Math.sin(k * 2.4)) })
       }
@@ -2877,7 +2877,7 @@ function build(scene) {
     const z = j * 1.05
     for (let i = -13; i <= 13; i++) {
       const x = i * 1.94 + (j % 2) * 0.97
-      if (x < -24.23) continue
+      if (x < -24.23 || (PLAN && !even(x * 5, z * 5, 9.6, 5.2))) continue // (drawn five times this size, below; on a hill the ground itself is seen)
       const grass =
         z > 6.6 && x > -10 && x < 7 && z < 18.6 && Math.abs(x - 1) > 1.45 && Math.abs(z - 10.5) > 0.67
       const path = Math.abs(x - 7) < 2 || Math.abs(z + 1) < 1.6 || x < -16
@@ -2967,16 +2967,20 @@ function build(scene) {
   ground.material.map = joints
   for (let side of [-1, 1]) {
     for (let j = 0; j < 36; j++) {
+      if (PLAN && !even(side * 10, j - 26, 1, 1)) continue
       box(side * 10, 0.057, j - 26, 0.56, 0.012, 0.99, brick)
       box(side * 10, 0.066, j - 26, 0.27, 0.01, 0.27, ivory, 0, pi / 4)
     }
   }
   batch(scene)
+  // (Set down by hand for map 1. The bigger city's plan says what is planted and where the quays are.)
+  if (!PLAN) {
   cyl(-456, 0.008, -151, 12, 0.07, 0xdbb67d, 36)
   for (let i = 0; i < 22; i++) box(-445, 0.013, -172 + i * 2, 6, 0.07, 1.98, stone)
   batch(scene)
+  }
   // Garden beds with a central irrigation channel, and amphorae by the mooring posts.
-  for (let j = 0; j < 18; j++) {
+  if (!PLAN) for (let j = 0; j < 18; j++) {
     const z = 39 + j * 2.28
     for (let x of [-36, -24, 12, 34]) {
       if (nearStreet(x, z, 3.2)) continue // M2-W11: no bed under a street
@@ -2988,7 +2992,7 @@ function build(scene) {
     }
     if (!nearStreet(-31, z, 1.5)) box(-31, 0.11, z, 1.2, 0.07, 2.3, 0x5eaaa7)
   }
-  batch(scene)
+  if (!PLAN) batch(scene)
   // Keep mooring ropes and noticeboards independent of the ground batch
   // so an occluder can fade without taking the whole quay with it.
   function prop(g, k, x, z, w, d, h) {
@@ -2996,19 +3000,19 @@ function build(scene) {
     scene.add(g)
     cut.push({ g, k, x, z, w, d, h, mesh, shade: spot(scene, x, z, w, 0.6) })
   }
-  for (let i = 0; i < 14; i++) {
+  if (!PLAN) for (let i = 0; i < 14; i++) {
     const z = i * 4 + 66
     cyl(-151, 1, z, 0.26, 2, wood)
     for (let n = 0; n < 4; n++) cyl(-151, 1.4 + n * 0.09, z, 0.33, 0.07, trim)
     box(-149, 1.15, z, 4.45, 0.094, 0.094, trim, 0.18)
     prop(new T.Group(), 'bollard', -149, z, 4.75, 0.7, 2)
   }
-  for (let i = 0; i < 14; i++) {
+  if (!PLAN) for (let i = 0; i < 14; i++) {
     const z = i * 4 + 66
     for (let j = 0; j < 6; j++)
       vase(-146 + (j % 3) * 1.07, 0, z + Math.floor(j / 3) * 1.03, 0.46, j % 2 ? brick : trim)
   }
-  batch(scene)
+  if (!PLAN) batch(scene)
   const watch = landscape(scene, cut, {
     vertexCount: () => placed() / 3,
     share: (x, z, r) => bench.share(sunless(x, z, r)),
