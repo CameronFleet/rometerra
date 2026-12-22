@@ -150,6 +150,7 @@ export function buildGreats(scene, cut, picks, spot) {
     const across = Math.abs(o.c), along = Math.abs(o.s)
     q.entry = { g, mesh: q.low[o.outer][0], k: o.id, landmark: o, x: o.x, z: o.z, w: o.w * across + o.d * along, d: o.d * across + o.w * along, h: o.h, shade: spot(scene, o.x, o.z, 99, 99) }
     cut.push(q.entry)
+    for (const m of Object.values(q.low).flat()) m.fades = q.entry
     // The few who are always in there (art.js puts them in): seen only while the room is.
     q.people = new T.Group()
     q.people.visible = false

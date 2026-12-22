@@ -2,7 +2,7 @@
 // boards, the shopkeepers behind the nearest counters. The near versions are fetched once the game is running.
 // Inside a shop the room is the one it always was (art.js taberna); from the street only the new house is seen.
 import * as T from 'three'
-import { homes, bridges, words } from './houses.js'
+import { homes, bridges, words, models } from './houses.js'
 import { plan, take } from './houses-far.js'
 import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
@@ -155,11 +155,13 @@ export function buildHouses(scene, cut, picks, rooms) {
     if (h.boxes.length && !many) cut.push(h.entry)
     if (h.shop) {
       const m = new T.Mesh(cube, solid)
-      m.scale.set(h.w * 0.9, h.height, h.d * 0.8)
-      m.position.set(h.x, h.height / 2 + (many ? lift : 0), h.z)
+      // (On the bigger map as high as its eaves: above them a box has corners where the roof slopes away, and they took taps.)
+      const high = many ? Math.min(h.height, Math.max(...models[h.k].eaves)) : h.height
+      m.scale.set(h.w * 0.9, high, h.d * 0.8)
+      m.position.set(h.x, high / 2 + (many ? lift : 0), h.z)
       m.rotation.y = h.yaw
       m.userData.shop = h.shop
-      m.userData.house = h
+      m.fades = h.entry
       // (Something tapped need not be drawn: it only has to know where it is.)
       if (many) m.updateMatrixWorld(), (m.matrixAutoUpdate = false)
       else scene.add(m)

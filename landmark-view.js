@@ -177,6 +177,7 @@ export function buildLandmarks(scene, cut, picks, spot) {
       shade: spot(scene, o.x, o.z, 99, 99),
     }
     cut.push(entry)
+    low.fades = entry
     all.push({ o, entry, g, low, high: null, part, lamplight, mix: 0, asked: false, halo: null, sign: null })
   }
 }

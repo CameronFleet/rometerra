@@ -24,6 +24,13 @@ const before = (q, far) => {
     if ([0.2, 0.4, 0.6, 0.8, 1].every((f) => walkable(Math.round(q.x + (x - q.x) * f), Math.round(q.z + (z - q.z) * f)) || f < 0.5)) return { x, z, yaw: Math.atan2(x - q.x, z - q.z) }
   }
 }
+// Open ground outside a big building.
+const outside = (q, far) => {
+  for (let r = far; r < far + 40; r++) for (let k = 0; k < 24; k++) {
+    const a = (k * Math.PI) / 12, x = Math.round(q.x + r * Math.sin(a)), z = Math.round(q.z + r * Math.cos(a))
+    if ([0, 3, 6].every((e) => walkable(Math.round(x + e * Math.sin(a)), Math.round(z + e * Math.cos(a))))) return { x, z, yaw: a }
+  }
+}
 try {
   const page = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
   page.on('pageerror', (e) => (errors.push(e.message), console.log('PAGE ERROR', e.message)))
@@ -45,6 +52,8 @@ try {
   }
   // Touches a place in the city (up: metres above the ground), and tells what came of it.
   const touch = async (name, q, up, good) => {
+    // A street's card may lie over what he aims at: a player closes it first.
+    for (let i = 0; i < 4 && (await page.evaluate(() => !!window.__t.card)); i++) (await page.keyboard.press('Escape'), await page.waitForTimeout(500))
     const [x, y, over] = await page.evaluate(([q, up]) => { const [x, y] = window.__t.view.screen(q, up), e = document.elementFromPoint(x, y); return [x, y, e ? e.tagName + (e.id ? '#' + e.id : '') : 'outside'] }, [{ x: q.x, z: q.z }, up])
     const was = errors.length
     if (over !== 'outside') await page.touchscreen.tap(x, y)
@@ -68,7 +77,6 @@ try {
     const at = before(n, 7)
     if (!at) continue
     await stand(at)
-    if (!(await page.evaluate(([x, z]) => window.__t.view.castAt?.({ x, z }) !== null, [n.x, n.z]))) continue
     met++
     await touch('a person ' + n.id, n, 1, (r) => r.pending === n.id || !!r.card)
   }
@@ -90,6 +98,43 @@ try {
     await stand(at)
     await touch('a shop door ' + doors, front, 1.4, (r) => !!r.card || (r.end && near(r, h, h.d)))
   }
+  // A house between the eye and him: what he sees through it he can touch, and at a shop's own door its button is there.
+  let through = 0
+  for (const h of homes.filter((h) => h.shop?.item && Math.hypot(h.x, h.z) < 700)) {
+    if (through === 2) break
+    const s = Math.sin(h.yaw), c = Math.cos(h.yaw), spot = (u, v) => ({ x: Math.round(h.x + c * u + s * (h.d / 2 + v)), z: Math.round(h.z - s * u + c * (h.d / 2 + v)) })
+    const at = spot(0, 3), beside = spot(2.5, 3.5)
+    if (![at, beside].every((q) => walkable(q.x, q.z))) continue
+    await stand({ ...at, yaw: h.yaw + Math.PI }, 0.4, 20)
+    const seen = await page.evaluate(([x, z]) => window.__t.view.faded().some((o) => Math.hypot(o.x - x, o.z - z) < 2 && o.ghost < 0.6), [h.x, h.z])
+    if (!seen) continue
+    through++
+    await page.evaluate(([x, z]) => { const { s } = window.__t; s.ground = [{ x, z, k: 'bread', n: 1, id: ++s.serial, at: s.played }] }, [beside.x, beside.z])
+    await page.waitForTimeout(800)
+    const lies = await page.evaluate(() => { const g = [...window.__t.view.finds.values()].at(-1); return g && { x: g.position.x, z: g.position.z } })
+    if (!lies) (bad++, console.log('BAD  nothing lies behind the house'))
+    else await touch('a loaf behind a house ' + through, lies, 0.26, (r) => r.ground === 0 || (r.end && near(r, beside, 2)))
+    const inn = spot(0, -2)
+    await page.evaluate(([x, z]) => Object.assign(window.__t.p, { x, z }), [h.shop.x + s * (h.d / 2 - 1.4), h.shop.z + c * (h.d / 2 - 1.4)])
+    await page.waitForTimeout(1200)
+    const button = await page.evaluate(() => { const b = document.querySelector('[data-act=buy]'); return b && !b.hidden && b.offsetParent ? b.textContent : null })
+    console.log(button ? 'good' : 'note', 'at the counter of', h.shop.name, 'the button says', button, 'walkable there', walkable(inn.x, inn.z))
+  }
+  // Somebody to talk to behind a house he sees through.
+  let folk = 0
+  for (const n of nodes.filter((n) => n.id && n.type === 'talk' && sites[n.id])) {
+    if (folk) break
+    for (const h of homes.filter((h) => Math.hypot(h.x - n.x, h.z - n.z) < 24)) {
+      const a = Math.atan2(h.x - n.x, h.z - n.z), at = { x: Math.round(n.x + 2.5 * Math.sin(a)), z: Math.round(n.z + 2.5 * Math.cos(a)), yaw: a }
+      if (!walkable(at.x, at.z)) continue
+      await stand(at, 0.4, 24)
+      if (!(await page.evaluate(([x, z]) => window.__t.view.faded().some((o) => Math.hypot(o.x - x, o.z - z) < 2 && o.ghost < 0.6), [h.x, h.z]))) continue
+      folk++
+      await touch('a person behind a house ' + n.id, n, 1.5, (r) => r.pending === n.id || !!r.card)
+      break
+    }
+  }
+  if (!folk) console.log('---- nobody stands behind a house that fades')
   // An opponent.
   const foe = await page.evaluate(async () => { const { turf } = await import('./world.js'); const e = turf?.[0]; return e ? { x: e.x, z: e.z, key: e.key } : null })
   if (!foe) console.log('---- no opponents are listed')
@@ -100,14 +145,11 @@ try {
     await page.evaluate(() => window.__t.travel(null))
   }
   // Great buildings, on their walls well above the ground.
-  for (const [id, up, far] of [['pantheon', 7, 34], ['colosseum', 9, 50]]) {
-    const o = sites[id]
-    if (!o) { console.log('---- no', id); continue }
-    const door = o.arrive || o, at = before(door, 8)
+  for (const [id, up] of [['pantheon', 12], ['colosseum', 14]]) {
+    const o = sites[id], at = o && outside(o, o.radius + 6)
     if (!at) { console.log('---- nowhere to stand before', id); continue }
-    const yaw = Math.atan2(at.x - o.x, at.z - o.z)
-    await stand({ ...at, yaw }, 0.12, 26)
-    const wall = { x: o.x + (door.x - o.x) * 0.6, z: o.z + (door.z - o.z) * 0.6 }
+    await stand(at, 0.12, 20)
+    const wall = { x: o.x + (at.x - o.x) * 0.55, z: o.z + (at.z - o.z) * 0.55 }
     await touch('a great building ' + id, wall, up, (r) => r.pending === id || !!r.card || !!r.end)
   }
   // The joystick: a finger that rests on it and pushes up.
