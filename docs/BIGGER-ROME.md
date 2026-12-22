@@ -153,6 +153,9 @@ Moved so that the words stay true: Eros's desk goes with Aquila's house, Aquila 
 his coops are on the Arx (the scaled spot is in the hollow below it), and the Riverward Benches are by the river, not at the Circus
 Flaminius.
 
+The spring of the Camenae is on the open ground between the Porta Capena and the Appian Way, so that the walk home with the jar, which
+allows no stopping, stays under 700 m (480 m on map 1). It needs a few trees round it: the words call it a grove.
+
 Races: both laps keep their shape and length (Circus 529 m, unchanged; Campus 873 m, now 878 m), so pars and best times stand. The
 Circus lap turns 128 m out from the middle and runs 13 m either side of it: the new Circus needs a spina no longer than about
 210 m and no wider than about 16 m. The Campus course has moved beside its new bathing place in one piece, with six gates two to seven
