@@ -18,6 +18,7 @@ export const D = {
   platform: { x: 3.0, front: -9.8, rise: 0.51 },
   statue: { z: -13.05, w: 1.7, d: 1.6, high: 2.5 }, altar: { z: -11.75, w: 0.95, d: 0.62, high: 1.05 }, chairs: [[-1.25, -11.0], [1.25, -11.0]],
   spoils: [[-2.25, -13.2], [2.25, -13.2]], stands: [[-3.7, -10.2], [3.7, -10.2], [-7.9, 8.75], [7.9, 8.75]],
+  lictors: [[-3.5, 11.75], [3.5, 11.75]],
   cornice: 9.0, // half the height of the walls, as Vitruvius asks
 }
 D.stepFoot = D.porch.edge + D.tread * (D.steps - 1)
@@ -27,21 +28,22 @@ export const benchAt = (k) => (k < 2 ? D.tiers[k + 1] : R.x) - D.bench.deep / 2 
 export const platformTop = F + T.rise
 // Places on the benches, 16 to a bench, 96 in all: [x, z, yaw, height of the seat, step 0..2]. A standing speaker takes the same spot 0.6 m nearer the aisle, on the step.
 export const seats = SIDES.flatMap((s) => range(3).flatMap((k) => D.bench.runs.flatMap(([a, c]) => range(8).map((i) => [s * benchAt(k), +(a + ((i + 0.5) * (c - a)) / 8).toFixed(2), (-s * pi) / 2, +(tierTop(k) + D.bench.high).toFixed(2), k]))))
-const near = (x, z, a, c, r) => abs(x - a) < r && abs(z - c) < r
+const near = (x, z, a, c, r, q = r) => abs(x - a) < r && abs(z - c) < q
 // The floor's height at (x, z), or null where nobody can stand.
 export function height(x, z) {
   const ax = abs(x)
   if (z > B.front) { // porch, steps, the ground before them
     if (z > 26 || ax > 19) return null
-    if (z > D.stepFoot || ax > P.x + P.cheek + 0.3) return ax < D.X + 0.3 && z < B.front + 0.3 ? null : 0
-    if (ax > P.x - 0.3) return null
-    if (z < B.front + 0.3 && ax > D.door.half - 0.25) return null
+    if (z > D.stepFoot || ax > P.x + P.cheek + 0.4) return ax < D.X + 0.4 && z < B.front + 0.4 ? null : 0
+    if (ax > P.x - 0.4) return null
+    if (z < B.front + 0.4 && ax > D.door.half - 0.4) return null
     if (z > P.edge) return F - D.step * (floor((z - P.edge) / D.tread) + 1)
+    if (D.lictors.some(([a, c]) => near(x, z, a, c, 0.7))) return null
     return P.cols.some((c) => near(x, z, c, P.z, P.r + 0.4)) ? null : F
   }
-  if (ax > D.X + 0.3) return ax < 19 && z > -14 ? 0 : null
-  if (z > R.front - 0.35) return ax < D.door.half - 0.25 ? F : null
-  if (z < R.back + 0.35 || ax > R.x - 0.12) return null
+  if (ax > D.X + 0.4) return ax < 19 && z > -14 ? 0 : null
+  if (z > R.front - 0.65) return ax < D.door.half - 0.4 ? F : null
+  if (z < R.back + 0.4 || ax > R.x - 0.4) return null
   if (D.stands.some(([a, c]) => near(x, z, a, c, 0.5))) return null
   if (z > D.from && z < D.to && ax > D.aisle) {
     const k = ax > D.tiers[2] ? 2 : ax > D.tiers[1] ? 1 : 0, y = tierTop(k)
@@ -51,7 +53,7 @@ export function height(x, z) {
     const top = platformTop
     if (z < T.front) {
       if (z < -12.05) return null
-      if (near(x, z, 0, D.altar.z, 0.62) || D.chairs.some(([a, c]) => near(x, z, a, c, 0.5))) return null
+      if (near(x, z, 0, D.altar.z, 0.95, 0.75) || D.chairs.some(([a, c]) => near(x, z, a, c, 0.78, 0.71))) return null
       return top
     }
     if (z < T.front + 2 * D.tread) return top - D.step * (floor((z - T.front) / D.tread) + 1)
@@ -59,7 +61,7 @@ export function height(x, z) {
   return F
 }
 // Solid parts: [u, v, width, depth, from, to].
-const boxes = { body: [], front: [], roof: [], shut: [], hall: [] }
+const boxes = { body: [], front: [], roof: [], lictors: [], shut: [], hall: [] }
 {
   const t = D.buttress, w = D.X - B.x, side = B.x - R.x
   for (const s of SIDES) {
@@ -74,20 +76,26 @@ const boxes = { body: [], front: [], roof: [], shut: [], hall: [] }
   boxes.body.push([0, (B.back + R.back) / 2, 2 * (D.rear.x - D.rear.half), 1, 0, B.eave])
   boxes.front.push([0, (R.front + B.front) / 2, 2 * D.door.half, B.front - R.front, F + D.door.high, B.eave], [0, (B.front + P.edge) / 2, 2 * P.x, P.edge - B.front, F + P.high, P.top - 0.4])
   boxes.roof.push([0, (B.back + B.front) / 2, 2 * B.x, B.front - B.back, F + R.high, B.eave + 1.6])
+  for (const [x, z] of D.lictors) boxes.lictors.push([x, z, 0.95, 0.95, F, F + 2.4])
   boxes.shut.push([0, (R.front + B.front) / 2, 2 * D.door.half, 0.5, 0, F + D.door.high])
   boxes.hall.push([0, D.statue.z, D.statue.w, D.statue.d, F, 7.4], [0, D.altar.z, D.altar.w, D.altar.d, F, platformTop + D.altar.high])
   for (const [x, z] of D.chairs) boxes.hall.push([x, z, 0.75, 0.6, F, platformTop + 0.62])
   for (const [x, z] of D.spoils) boxes.hall.push([x, z, 1.2, 1.1, F, 4])
   for (const [x, z] of D.stands) boxes.hall.push([x, z, 0.55, 0.55, F, F + 2.8])
 }
-const outside = ['body', 'front', 'roof', 'shut'].map((piece) => ({ piece }))
-const within = ['body', 'front', 'roof', 'hall', 'hallfront', 'ceiling'].map((piece) => ({ piece }))
-const stand = (s, k, z, t = 0) => [s * (benchAt(k) - 0.75), z, (-s * pi) / 2 + t, tierTop(k)]
-const people = [
-  [1.9, -2.6, 2.9, F], [-0.7, 1.6, 0.25, F], stand(1, 0, -3.4), stand(1, 1, -5.3), stand(1, 1, -2.9), stand(1, 2, -6.6), stand(1, 1, 3.2), stand(1, 0, 4.6, 0.4),
-  stand(-1, 0, -2.6), stand(-1, 1, -6.4), stand(-1, 1, -3.6), stand(-1, 2, -4.6), stand(-1, 0, 2.6), stand(-1, 2, 4.2), [-4.3, 8.4, 2.5, F],
-  [-1.3, 16.8, 2.8], [5.6, 17.6, -2.4], [6.5, 16.9, -1.0], [-8.4, 18.4, 1.2], [-4.9, 12.2, 1.5, F],
+const outside = ['body', 'front', 'roof', 'lictors', 'shut'].map((piece) => ({ piece }))
+const within = ['body', 'front', 'roof', 'lictors', 'hall', 'hallfront', 'ceiling'].map((piece) => ({ piece }))
+// Who is about: senators in togas with the broad purple stripe (the people of kit/crowd.js, as in the Circus), the two consuls on their chairs, and callers before the house. The room works without them.
+// Along the benches: walk with the aisle on your left. `glow` lets the lamps fall on them at dusk.
+const benchRows = () => SIDES.flatMap((s) => range(3).flatMap((k) => D.bench.runs.map(([a, c]) => ({ line: s > 0 ? [[benchAt(k), c - 0.2], [benchAt(k), a + 0.2]] : [[-benchAt(k), a + 0.2], [-benchAt(k), c - 0.2]], y: +(tierTop(k) + D.bench.high).toFixed(2), rank: 'senator', mix: 0, first: 0.2, full: 0.7, glow: 0.5, free: (x, z) => !(x > 4 && z > 3.6) }))))
+const up = (x, z, yaw, y = 0, rank = 'senator', indoors = false) => ({ x, y, z, yaw, rank, stand: true, when: 0.3, indoors })
+const extra = [
+  ...D.chairs.map(([x, z]) => ({ x, y: +(platformTop + 0.67).toFixed(2), z: z + 0.05, yaw: 0, rank: 'senator', when: 0.2, indoors: true })),
+  up(-1.7, -2.4, 2.9, F, 'senator', true), up(-3.35, 4.9, pi / 2, tierTop(0), 'senator', true),
+  up(-5.6, 12.15, pi - 0.2, F, 'citizen'), up(1.35, 14.1, -0.7, 0.51), up(0.45, 14.95, 2.5), up(-1.9, 17.3, 0.3), up(5.9, 16.6, -2.4), up(6.9, 16.0, -1.0), up(-8.6, 18.6, 1.3, 0, 'citizen'), up(-6.1, 15.6, 2.4, 0, 'woman'),
 ]
+export const crowd = { empty: 0, ordinary: 1, full: 1, far: 220, none: 300, rows: benchRows, options: { seed: 29, room: 1.0, packed: 0.7, extra, views: [{ at: [[0, 6], [0, -2], [0, -10], [0, 16]], close: 14, middle: 30, side: 30 }] } }
+const people = []
 export default {
   r: 26,
   // How it stands in the city: the back against the Forum of Caesar's south-west wall. at: the middle of this lot on that model's own axes. Then each rear door has one of his shops behind it.
@@ -99,12 +107,13 @@ export default {
   ],
   narrow: [{ name: 'the great door', at: [0, 10.2], wide: 3.1 }, { name: 'between the middle columns of the porch', at: [0, P.z], wide: 3.5 }],
   views: [{ from: [0.34, 0.26, 1], aim: [0, 10.4, 6], fit: 30, wide: 62 }, { from: [0.05, 0.16, 1], aim: [0, 11, 6], fit: 27, wide: 56 }, { from: [-1, 0.55, 0.75], aim: [0, 9, 0], fit: 42, wide: 80 }, { from: [0.8, 0.5, -1], aim: [0, 9, 0], fit: 44, wide: 84 }],
-  outside, people, boxes, seats,
+  outside, people, crowd, boxes, seats,
   // Fade these together while the player is inside, so that the camera can look in. `sunlight` is the bright glass of the front windows: it must go with the wall.
-  fade: { front: ['front', 'hallfront', 'sunlight'], roof: ['roof', 'ceiling'] },
+  fade: { front: ['front', 'hallfront', 'sunlight', 'lictors'], roof: ['roof', 'ceiling'] },
   doors: { front: [[0, B.front]] },
   floor: (u, v) => height(u, v) ?? 0,
-  signs: { front: [{ text: 'IMP · CAESAR', x: 0, y: F + P.high + 0.5, z: 13.375, w: 7.4, h: 0.56, ink: '#8a5320' }] },
+  signs: { front: [{ text: 'IMP · CAESAR', x: 0, y: F + P.high + 0.5, z: 13.375, w: 7.4, h: 0.56, ink: '#8a5320' }, { text: 'HODIE SENATVS', x: -5.35, y: F + 2.55, z: 10.975, w: 1.9, h: 0.24, ink: '#a5281c' }],
+    hall: [{ text: 'VIRTVTI\nCLEMENTIAE\nIVSTITIAE\nPIETATI', x: 0, y: F + D.cornice + 4.1, z: R.back + 0.2, w: 1.9, h: 1.7, ink: '#7a3f14' }] },
   inside: {
     r: 27, ground: true, put: within, floor: height, people, seats,
     sun: { patch: 'sunlight', shaft: 'shafts', at: [-R.x, 1.2], radius: 7, when: ['day'] },
@@ -121,7 +130,7 @@ export default {
       { name: 'Before the two chairs', at: [0, -8.3], why: 'The consuls sit above, half the Senate on each side. Whoever has to explain himself in Rome explains himself here.' },
       { name: 'The listener’s place', at: [2.6, 8.6], why: 'Out of the light and beside the door: close enough to hear a debate, and two steps from being gone.' },
       { name: 'The eagle and the snake', at: [-4.9, -12.0], why: 'Pliny admired this picture of an old father and his grown son, so alike despite their years. An eagle passes overhead with a snake. Somebody wants to know who painted it.' },
-      { name: 'Behind Victory’s altar', at: [2.0, -10.6], why: 'She came from Tarentum as booty and stands among the spoils of Egypt. One of those pieces is not on the list.' },
+      { name: 'Beside Victory’s altar', at: [2.5, -10.7], why: 'She came from Tarentum as booty and stands among the spoils of Egypt. One of those pieces is not on the list.' },
       { name: 'The highest bench', at: [7.6, 6.0], why: 'The back row, far from the chairs, where nobody asks your opinion. A good place to count votes, or to find what a senator left under his cushion.' },
     ],
     light: {

@@ -54,13 +54,14 @@ function body(b) {
   for (const s of SIDES) mirror(b, s, () => {
     const m = faceTo(B.x, mid, pi / 2), rear = [l - G.deep, l + 1, -1, G.high], front = [-l - 1, -l + G.deep - (B.front - G.set - R.front), -1, G.high]
     blocks(b, m, -l, l, 0.9, H, { course: 1.2, long: 2.6, holes: b.level === 2 ? [rear, front] : [] })
+    if (near(b)) skin(b, m, -l, -l + G.deep - (B.front - G.set - R.front), 0.9, G.high, STUCCO, { du: 9, dv: 4 }) // behind the front pier: seen only while the front is faded
     if (b.level) skin(b, m, -l, l, 0, 0.9, TRAV, { h: 0.06, du: 3 }); else pane(b, m, -l, l, 0, 0.9, 0, TRAV)
     pier(b, B.back, B.back + G.deep, false)
     if (b.level) { K.slab(b, R.x, B.x, B.back, R.front, H, dim(TRAV, 0.75)); pane(b, faceTo(R.x, mid, -pi / 2), -l + 1, l, CEIL, H, 0, dim(STUCCO, 0.8)); pane(b, faceTo((R.x + B.x) / 2, R.front), (R.x - B.x) / 2, (B.x - R.x) / 2, 0, H, 0, dim(STUCCO, 0.85)) } // the last one shows only while the front is faded
   })
   const m = faceTo(0, B.back, pi), q = D.rear, holes = SIDES.map((s) => [s * q.x - q.half, s * q.x + q.half, F, F + q.high])
   blocks(b, m, -B.x, B.x, 0.9, H, { course: 1.2, long: 2.6 }); pane(b, m, -B.x, B.x, 0, 0.9, b.level ? 0.06 : 0, TRAV)
-  if (b.level) for (const [a, c, p, t] of holes) backDoor(b, m, a, c, p, t)
+  if (b.level) for (const [a, c, p, t] of holes) { backDoor(b, (u, v, h) => m(u, v, h + 0.06), a, c, p, t); bar(b, m, a - 0.36, p - 0.1, c + 0.36, p - 0.1, 0.2, 0.34, TRAV) }
   if (b.level) K.slab(b, -R.x, R.x, B.back, R.back, H, dim(TRAV, 0.75))
 }
 function backDoor(b, m, a, c, p, t) { // two shut leaves of bronze-studded wood in a stone frame
@@ -128,7 +129,14 @@ function porch(b) {
   const y0 = top + k + 0.1, y1 = P.top + 0.2, z0 = zf + 0.42, z1 = B.front, x = X + 0.42, map = (u, s, h) => [-x + 2 * x * u, y0 + (y1 - y0) * s + h, z0 + (z1 - z0) * s]
   if (N) b.tiles(map, 22, 3, TILE, { cover: 0.4, high: 0.11 }); else b.quad(map(0, 0, 0), map(1, 0, 0), map(1, 1, 0), map(0, 1, 0), TILE[2])
   for (const s of SIDES) mirror(b, s, () => b.both(() => b.tri([x - 0.03, y0 - 0.12, z0], [x - 0.03, y0 - 0.12, z1], [x - 0.03, y1 - 0.02, z1], IVORY)))
-  if (N) for (const s of SIDES) K.torch(b, s * 3.42, F + 3.3, B.front + 0.02, 0, { power: 5, halo: 0.8 })
+  if (N) for (const s of SIDES) { // lamps on long bronze arms
+    const x = s * 3.42, y = F + 3.35, z = B.front; K.torch(b, x, y, z + 0.32, 0, { power: 5, halo: 0.8 })
+    b.box(x, y - 0.95, z + 0.05, 0.2, 0.7, 0.1, BRASS, 'flrtd'); b.limb([x, y - 0.8, z + 0.1], [x, y - 0.62, z + 0.52], 0.045, 0.04, BRASS, 5); b.limb([x, y - 0.62, z + 0.52], [x, y - 0.1, z + 0.72], 0.04, 0.05, BRASS, 5); b.limb([x, y - 0.3, z + 0.1], [x, y - 0.1, z + 0.7], 0.03, 0.03, BRASS, 4)
+  }
+  if (b.level) { // the whitened notice board
+    const m = faceTo(-5.35, B.front), y = F + 1.25; bar(b, m, -1.2, y + 0.8, 1.2, y + 0.8, 1.75, 0.13, WOOD); pane(b, m, -1.06, 1.06, y + 0.07, y + 1.53, 0.15, [1.12, 1.08, 0.94]); bar(b, m, -1.35, y + 1.74, 1.35, y + 1.74, 0.16, 0.26, dim(WOOD, 0.8))
+    if (N) for (const [c, w] of [[-0.53, 0.8], [0.53, 0.8]]) for (let i = 0; i < 5; i++) pane(b, m, c - w / 2, c + w / 2 - (i === 4 ? 0.35 : (i % 2) * 0.09), y + 0.2 + i * 0.16, y + 0.26 + i * 0.16, 0.17, 0x6b4a3c)
+  }
 }
 function roof(b) {
   const y = B.eave, X = B.x, sl = B.slope, zb = B.back, zf = B.front, o = 1.02
@@ -140,7 +148,7 @@ function roof(b) {
   if (near(b)) gable(b, { X, Z0: zb, Z1: zf, slope: sl, rake, colors: [IVORY, IVORY, TRAV, MARBLE, MARBLE, GILT, MARBLE], ledge: y, field: FIELD, fieldOut: 0.02, fieldTop: y - 0.5, eave: { y: y - 0.02, inset: 0.96 }, roofY: y + 0.14, cols: 20, rows: 7, back: 7, ridge: 14, shades: TILE, dentil: { out: 0.32, y: y - 0.44, pitch: 0.86, size: 0.28, h: 0.24, color: TRAV }, steps: 4, cover: 0.42 })
   else {
     const Y = (q) => y + 0.24 + sl * (X + o - q), a = zb - o, c = zf + o
-    for (const [z, s] of [[zf + 0.05, 1], [zb - 0.05, -1]]) b.at(0, 0, z, () => b.tri([-X - 0.6, y, 0], [X + 0.6, y, 0], [0, Y(0) - 0.4, 0], s > 0 ? FIELD : dim(STUCCO, 0.95)), s > 0 ? 0 : pi)
+    for (const [z, s] of [[zf + 0.05, 1], [zb - 0.05, -1]]) b.at(0, 0, z, () => b.tri([-X - 0.6, y, 0], [X + 0.6, y, 0], [0, Y(0) - 0.4, 0], FIELD), s > 0 ? 0 : pi)
     for (const s of SIDES) mirror(b, s, () => {
       const n = b.level ? 13 : 4; for (let i = 0; i < n; i++) { const p = c + ((a - c) * i) / n, q = c + ((a - c) * (i + 1)) / n; b.quad([X + o, Y(X + o), p], [X + o, Y(X + o), q], [0, Y(0), q], [0, Y(0), p], b.level ? dim(TILE[2], i % 2 ? 0.92 : 1.05) : TILE[i % 2 ? 2 : 3]) }
       for (const [z, f] of [[c, 1], [a, -1]]) { const q = [[0, Y(0) - 0.62, z], [X + o, y, z], [X + o, Y(X + o), z], [0, Y(0), z]]; b.quad(...(f > 0 ? q : q.reverse()), MARBLE) }
@@ -152,7 +160,7 @@ function roof(b) {
   if (b.level) b.at(0, y + 0.06, zf + 0.1, () => gablePicture(b)); else { const m = faceTo(0, zf + 0.12); const c = dim(IVORY, 0.92); poly(b, m, [[-0.75, y], [0.75, y], [0.6, y + 1.9], [0, y + 2.9], [-0.6, y + 1.9]], 0, c); for (const s of SIDES) poly(b, m, [[s * 3 - 1.1, y], [s * 3 + 1.1, y], [s * 3 + 1.2, y + 0.9], [s * 3 - s * 0.9, y + 1.6], [s * 3 - 1.2, y + 0.9]].slice(0, 5), 0, c) }
   // on the roof, from the same coin: Victory on her globe, an armed figure at each end
   const ridge = y + 0.3 + sl * (X + 0.96)
-  b.at(0, ridge, zf + 0.35, () => { b.box(0, -0.35, 0, 1.0, 0.6, 1.0, MARBLE, 'fblrt'); if (b.level) b.blob(0, 0.72, 0, 0.5, 0.5, 0.5, SKYBLUE, near(b) ? 10 : 6); b.at(0, b.level ? 1.2 : 0.4, 0, () => victory(b, near(b) ? 1 : 0), 0, b.level ? 2.7 : 3.4) })
+  b.at(0, ridge, zf + 0.35, () => { b.box(0, -0.35, 0, 1.0, 0.6, 1.0, MARBLE, 'fblrt'); b.blob(0, 0.72, 0, 0.5, 0.5, 0.5, SKYBLUE, near(b) ? 10 : b.level ? 6 : 4); b.at(0, 1.2, 0, () => victory(b, near(b) ? 1 : 0), 0, 2.7) })
   for (const s of SIDES) b.at(s * (X + 0.35), y + 0.3, zf + 0.35, () => { b.box(0, -0.2, 0, 0.9, 0.7, 0.9, MARBLE, 'fblrt'); b.at(0, 0.5, 0, () => K.figure(b, 'general', { stone: BRASS, robe: BRASS, cloak: dim(BRASS, 0.85), metal: GILT, leather: BRONZE, fine: 0.5 }), 0, [-s * 2.3, 2.3, 2.3]) })
 }
 function gablePicture(b) {
@@ -178,22 +186,24 @@ function wing(b, fine) {
   })
   if (fine) for (let i = 0; i < 3; i++) b.limb([...lead[i], 0.012], [...lead[i + 1], 0.012], 0.034 - i * 0.007, 0.028 - i * 0.008, GILT, 4, i === 2)
 }
-// Victory, 1 tall, gilded, wings up, a wreath held out, a palm branch on her shoulder.
+// Victory, 1 tall, gilded, wings up, a wreath held out and a standard in the other hand, as on the coin.
 function victory(b, fine = 1) {
   K.figure(b, 'lady', { stone: GILT, robe: GILT, cloak: dim(GILT, 0.84), metal: GILT, fine: fine > 1 ? 2 : fine ? 1 : 0.5 })
   for (const s of SIDES) b.at(s * 0.05, 0.72, -0.07, () => wing(b, fine), s * 0.42, [s, 1, 1])
   if (!b.level || !fine) return
   b.at(0.235, 0.7, 0.19, () => b.both(() => { const n = fine > 1 ? 12 : 8; for (let i = 0; i < n; i++) { const p = (i * tau) / n, q = ((i + 1.25) * tau) / n; b.quad([cos(p) * 0.07, sin(p) * 0.07, 0], [cos(p) * 0.12, sin(p) * 0.12, 0.01], [cos(q) * 0.125, sin(q) * 0.125, 0.02], [cos(q) * 0.08, sin(q) * 0.08, 0.01], i % 2 ? 0x8f9a3a : 0x6f8a3c) } }))
-  b.limb([-0.25, 0.62, 0.18], [-0.36, 1.1, 0.05], 0.012, 0.008, 0x8f9a3a, 4)
-  b.both(() => { for (let i = 0; i < 6; i++) for (const s of SIDES) { const t = 0.3 + i * 0.13, x = -0.25 - 0.11 * t, y = 0.62 + 0.48 * t, z = 0.18 - 0.13 * t; b.tri([x, y, z], [x + s * 0.09, y + 0.09, z + 0.01], [x, y + 0.045, z], 0x8f9a3a) } })
+  // a cavalry standard: a red cloth with a gilt fringe hanging from a crossbar
+  b.limb([-0.25, 0.3, 0.17], [-0.31, 1.3, 0.12], 0.013, 0.012, GILT, 4); b.box(-0.303, 1.17, 0.12, 0.33, 0.022, 0.022, GILT, 'fblrtd'); b.at(-0.312, 1.3, 0.12, () => b.lathe([[0.028, 0], [0, 0.09]], 4, GILT))
+  b.both(() => { for (const [x, X, z, Z, k] of [[-0.455, -0.355, 0.135, 0.15, 1], [-0.355, -0.25, 0.15, 0.135, 0.86], [-0.25, -0.15, 0.135, 0.15, 1]]) { b.quad([x, 0.94, z], [X, 0.94, Z], [X, 1.17, 0.135], [x, 1.17, 0.135], dim(C.red, k)); b.quad([x, 0.9, z], [X, 0.9, Z], [X, 0.94, Z], [x, 0.94, z], GILT) } })
 }
 // ------------------------------------------------------------------------------------------------------------ inside
 // One wall in two storeys: a dark foot, coloured slabs between flat columns, a frieze, Vitruvius's cornice at half height, plain panels with gilt shields above, and the crown under the ceiling.
-function wall(b, m, u0, u1, cuts, { holes = [], skipLow = () => false, skipHigh = () => false } = {}) {
+function wall(b, m, u0, u1, cuts, { holes = [], doors = holes, high = cuts, skipLow = () => false, skipHigh = () => false } = {}) {
   const foot = 1.58, cap = MID - 0.95, top = MID + 0.42, crown = CEIL - 0.95, HUE = [['giallo', 'porphyry'], ['pavonazzetto', 'serpentine']]
   skin(b, m, u0, u1, F, foot, () => K.marbled(b, 'africano', 0.4, 0.03), { holes, du: 1.7, dv: 9 })
   skin(b, m, u0, u1, foot, cap, MARBLE, { holes, du: 3.5, dv: 3.5 }); skin(b, m, u0, u1, cap, MID, S.porphyry, { du: 3.5, h: 0.0 }); skin(b, m, u0, u1, top, crown, IVORY, { holes, du: 3.5, dv: 2.6, vary: 0.025 })
-  run(b, m, u0, u1, [[0, foot - 0.06, 0.8], [0.09, foot], [0.09, foot + 0.1], [0, foot + 0.16]], [IVORY, MARBLE, IVORY], { step: 9 })
+  let spans = [[u0, u1]]; for (const o of doors) if (o[2] < foot) spans = spans.flatMap(([a, c]) => (o[1] <= a || o[0] >= c ? [[a, c]] : [[a, o[0] - 0.36], [o[1] + 0.36, c]])) // the foot's moulding stops at the doors
+  for (const [a, c] of spans) run(b, m, a, c, [[0, foot - 0.06, 0.8], [0.09, foot], [0.09, foot + 0.1], [0, foot + 0.16]], [IVORY, MARBLE, IVORY], { step: 9, ends: 'lr' })
   for (let i = 0; i < cuts.length - 1; i++) {
     const a = cuts[i] + 0.52, c = cuts[i + 1] - 0.52, [p, q] = HUE[i % 2], u = (a + c) / 2
     if (c - a < 0.7) continue
@@ -201,13 +211,17 @@ function wall(b, m, u0, u1, cuts, { holes = [], skipLow = () => false, skipHigh 
       K.framed(b, m, a, c, 2.0, 6.2, dim(q === 'porphyry' ? S.serpentine : S.porphyry, 1), K.marbled(b, p, 0.25, 0.03), { t: 0.13 })
       K.framed(b, m, a, c, 6.5, cap - 0.22, dim(IVORY, 0.86), S[q], { t: 0.1 }); if (c - a > 1.6) { const y = (6.5 + cap - 0.22) / 2; poly(b, (x, v, h) => m(x + u, v + y, h), round(0.72, 14), 0.085, K.marbled(b, p, 0.3, 0.02)) }
     }
-    if (!skipHigh(u)) {
+  }
+  for (let i = 0; i < high.length - 1; i++) {
+    const a = high[i] + 0.52, c = high[i + 1] - 0.52, u = (a + c) / 2
+    if (c - a >= 0.7 && !skipHigh(u)) {
       const y0 = top + 0.75, y1 = crown - 0.7
       for (const [x, v, x2, v2] of [[a, y0, c, y0], [a, y1, c, y1], [a, y0, a, y1], [c, y0, c, y1]]) bar(b, m, x - (v === v2 ? 0.07 : 0), v, x2 + (v === v2 ? 0.07 : 0), v2, 0.14, 0.05, 0xd9a55a)
       if (c - a > 1.6) disc(b, m, u, (y0 + y1) / 2, 0.86, i % 2 ? [BRASS, GILT, ROSE, GILT, GILT] : [BRASS, GILT, SKYBLUE, GILT, GILT], 0.16, 14)
     }
   }
-  for (const c of cuts) { on(b, m, c, foot + 0.1, 0, () => K.pilaster(b, { w: 0.62, h: cap - foot - 0.1, out: 0.16, shaft: S.cipollino, white: MARBLE, base: 0.34, cap: 0.72 })); on(b, m, c, top, 0, () => K.pilaster(b, { w: 0.5, h: crown - top, out: 0.1, shaft: MARBLE, white: IVORY, base: 0.25, cap: 0.5, flutes: 2 })) }
+  for (const c of cuts) on(b, m, c, foot + 0.1, 0, () => K.pilaster(b, { w: 0.62, h: cap - foot - 0.1, out: 0.16, shaft: S.cipollino, white: MARBLE, base: 0.34, cap: 0.72 }))
+  for (const c of high) on(b, m, c, top, 0, () => K.pilaster(b, { w: 0.5, h: crown - top, out: 0.1, shaft: MARBLE, white: IVORY, base: 0.25, cap: 0.5, flutes: 2 }))
   K.swags(b, m, u0 + 0.1, u1 - 0.1, cap + 0.08, MID - cap - 0.16, { wide: 1.7, color: GILT, disc: GILT, h: 0.04 })
   run(b, m, u0, u1, [[0.04, MID - 0.06, 0.7], [0.12, MID], [0.12, MID + 0.1, 0.65], [0.5, MID + 0.18, 0.7], [0.5, MID + 0.32], [0.56, MID + 0.4], [0, MID + 0.43]], [MARBLE, IVORY, IVORY, MARBLE, GILT, MARBLE], { step: 4 })
   K.teeth(b, m, u0, u1, MID - 0.62, 0.95, { teeth: 0.5, out: 0.42 })
@@ -220,16 +234,15 @@ function hall(b) {
   for (const s of SIDES) wall(b, faceTo(s * R.x, MZ, (-s * pi) / 2), -LZ, LZ, bays)
   // the far wall: a door and a famous picture on each side, Victory in the middle, the golden shield over her
   const m = faceTo(0, Z0), q = D.rear
-  wall(b, m, -R.x, R.x, [-8.4, -7.05, -2.45, 2.45, 7.05, 8.4], { skipLow: (u) => abs(u) < 7, skipHigh: (u) => abs(u) < 2 })
+  wall(b, m, -R.x, R.x, [-8.4, -7.05, -2.45, 2.45, 7.05, 8.4], { doors: SIDES.map((s) => [s * q.x - q.half, s * q.x + q.half, F, F + q.high]), skipLow: (u) => abs(u) < 7, skipHigh: (u) => abs(u) < 2 })
   for (const s of SIDES) { backDoor(b, (u, v, h) => m(u, v, h + 0.03), s * q.x - q.half, s * q.x + q.half, F, F + q.high); pane(b, m, s * q.x - 1.95, s * q.x + 1.95, 5.05, 8.5, 0.05, GILT); on(b, m, s * q.x, 6.77, 0.05, () => (s < 0 ? eaglePicture(b) : nemea(b))) }
   K.framed(b, m, -1.95, 1.95, 2.0, 8.5, S.giallo, 0x8c2f35, { t: 0.2 })
   shield(b, m)
   for (const [x, z] of D.stands) { b.at(x, F, z, () => K.lampStand(b, 2.5)); lamp(b, x, F + 2.9, z, 7, 1) }
 }
-function shield(b, m) { // the golden shield of 27 BC in an oak wreath
-  const y = MID + 4.1; disc(b, m, 0, y, 1.35, [GILT, GILT, dim(GILT, 0.8), GILT, GILT], 0.26, 20)
-  on(b, m, 0, y, 0.06, () => b.both(() => { for (let i = 0; i < 22; i++) { const a = (i * tau) / 22, r = 1.68; b.at(cos(a) * r, sin(a) * r, 0.05, () => b.relief([[0.16, -0.26], [0.2, 0.1], [0, 0.34], [-0.2, 0.1], [-0.16, -0.26]], 0.1, i % 2 ? 0x6f8a3c : 0x88983f, 0.6, 0.7), 0, 1, 0, a) } }))
-  for (const s of SIDES) { bar(b, m, s * 0.3, y - 1.75, s * 1.0, y - 2.7, 0.3, 0.1, C.red); bar(b, m, s * 0.15, y - 1.75, s * 0.45, y - 2.9, 0.26, 0.08, dim(C.red, 0.8)) }
+function shield(b, m) { // the golden shield the Senate gave Augustus in 27 BC, its four virtues written on it (the words are a sign in the plan)
+  const y = MID + 4.1; on(b, m, 0, y, 0, () => b.at(0, 0, 0, () => b.lathe([[1.62, 0, 0.7], [1.6, 0.16], [1.4, 0.24], [1.34, 0.12, 0.7], [0, 0.15]], 28, [dim(GILT, 0.8), GILT, dim(GILT, 0.7), GILT]), 0, 1, pi / 2))
+  for (let i = 0; i < 16; i++) { const a = (i * tau) / 16; on(b, m, cos(a) * 1.5, y + sin(a) * 1.5, 0.2, () => b.relief(round(0.07, 6), 0.07, MARBLE)) }
 }
 function floorOf(b) {
   const A = D.aisle, bed = 0x8d7a66, w = 0.36
@@ -277,7 +290,6 @@ function platform(b) {
   for (const [cx, cz] of D.chairs) b.at(cx, y, cz, () => {
     for (const z of [-0.24, 0.24]) for (const s of SIDES) { b.limb([s * 0.36, 0, z], [-s * 0.02, 0.27, z], 0.045, 0.04, IVORY, 6, false); b.limb([-s * 0.02, 0.27, z], [-s * 0.36, 0.52, z], 0.04, 0.05, IVORY, 6, false); b.blob(s * 0.38, 0.04, z, 0.08, 0.045, 0.06, GILT, 6) }
     b.box(0, 0.5, 0, 0.86, 0.07, 0.62, IVORY, 'fblrtd'); b.box(0, 0.57, 0, 0.74, 0.1, 0.54, 0x8a2436, 'fblrt'); for (const s of SIDES) b.at(s * 0.43, 0.535, 0.32, () => b.blob(0, 0, 0, 0.06, 0.06, 0.03, GILT, 6))
-    b.box(0, 0, 0.62, 0.7, 0.16, 0.34, WOOD, 'fblrt') // a footstool
   })
   // the altar, a small fire on it
   { const { z, w, d, high } = D.altar; b.at(0, y, z, () => { b.box(0, 0, 0, w + 0.18, 0.16, d + 0.18, MARBLE); b.box(0, 0.16, 0, w, high - 0.34, d, IVORY); b.box(0, high - 0.18, 0, w + 0.16, 0.18, d + 0.16, MARBLE, 'fblrtd'); b.at(0, high - 0.24, d / 2 + 0.02, () => garland(b, w * 0.86, 0.26, 0.055, [0x6f8a3c, 0x88983f, 0xb0503a], 8)); for (const s of SIDES) b.at(s * (w / 2 - 0.02), high, 0, () => b.limb([0, 0.05, -d / 2], [0, 0.05, d / 2], 0.07, 0.07, MARBLE, 6)); b.lit(1.6, () => b.lathe([[0.16, high], [0.2, high + 0.12], [0.1, high + 0.3], [0, high + 0.5]], 6, [C.ember, C.ember, C.flame])) }); lamp(b, 0, y + high + 0.5, z + 0.1, 5, 0.9) }
@@ -334,7 +346,7 @@ function nemea(b) { // Nicias: Nemea with a palm branch on her lion, an old man 
 }
 function hallfront(b) {
   const m = faceTo(0, Z1, pi), r = W.half, e = r + 0.3, door = [-DR.half, DR.half, 0, F + DR.high], top = W.spring + r + 0.35
-  wall(b, m, -R.x, R.x, [-8.4, -4.35, 4.35, 8.4], { holes: [door, ...W.at.map((c) => [-c - e, -c + e, W.sill, top])], skipLow: (u) => abs(u) < 4, skipHigh: () => true })
+  wall(b, m, -R.x, R.x, [-8.4, -4.35, 4.35, 8.4], { high: [-8.4, -7.05, -2.35, 2.35, 7.05, 8.4], doors: [door], holes: [door, ...W.at.map((c) => [-c - e, -c + e, W.sill, top])], skipLow: (u) => abs(u) < 4, skipHigh: () => true })
   K.doorway(b, (u, v, h) => m(u, v + F, h), DR.half, DR.high, 0.02, { faces: 'f', t: 0.4, lintel: 0.6 })
   for (const c of W.at) {
     const q = (u, v, h) => m(u - c, v, h)
@@ -344,7 +356,8 @@ function hallfront(b) {
     pane(b, q, -r, r, W.sill, W.spring, -0.56, 0x5d7893); poly(b, q, [[-r, W.spring], [r, W.spring], ...range(9).slice(1).map((i) => [cos((i * pi) / 9) * r, W.spring + sin((i * pi) / 9) * r])], -0.56, 0x5d7893)
     grille(b, (u, v, h) => q(u, v, h - 0.44), -1)
   }
-  for (const s of SIDES) on(b, m, s * 2.35, MID + 0.42, 0, () => K.pilaster(b, { w: 0.5, h: CEIL - MID - 1.37, out: 0.1, shaft: MARBLE, white: IVORY, base: 0.25, cap: 0.5, flutes: 2 }))
+  // the light of the two lamp stands by the door, whose halos belong to `hall`
+  for (const [x, z] of D.stands.slice(2)) { lamp(b, x, F + 2.9, z - 0.35, 5, 0); lamp(b, x * 0.55, F + 8.5, z - 5, 2.6, 0) }
   // the bronze leaves, folded back flat against the wall
   for (const s of SIDES) b.at(s * (DR.half + 0.06), F, Z1 - 0.24, () => b.at(0, 0, 0, () => leaf(b), 0, [s, 1, 1]))
 }
@@ -362,6 +375,22 @@ function ceiling(b) {
   const o = 0.7; K.coffers(b, under(0, CEIL, 0), -R.x + o, R.x - o, Z0 + o, Z1 - o, { nu: 6, nv: 8, deep: 0.62, rim: 0.34, steps: 2, stone: 0xb9733a, back: S.night, boss: null })
   for (const [x0, x1, z0, z1] of [[-R.x, R.x, Z0, Z0 + o], [-R.x, R.x, Z1 - o, Z1], [-R.x, -R.x + o, Z0 + o, Z1 - o], [R.x - o, R.x, Z0 + o, Z1 - o]]) pane(b, under(0, CEIL, 0), x0, x1, z0, z1, 0, 0xa8632f)
   const U = (2 * (R.x - o)) / 6, V = (2 * (LZ - o)) / 8; for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) { const x = -R.x + o + (i + 0.5) * U, z = Z0 + o + (j + 0.5) * V; b.at(x, CEIL + 0.6, z, () => { for (let k = 0; k < 8; k++) { const a = (k * tau) / 8; b.tri([0, -0.16, 0], [sin(a) * 0.62, 0, cos(a) * 0.62], [sin(a + 0.4) * 0.22, -0.02, cos(a + 0.4) * 0.22], GILT); b.tri([0, -0.16, 0], [sin(a - 0.4) * 0.22, -0.02, cos(a - 0.4) * 0.22], [sin(a) * 0.62, 0, cos(a) * 0.62], dim(GILT, 0.82)) } }) }
+}
+// The two lictors beside the door: citizens in togas with their rods, tied with red straps. No axe: inside the city they carried none.
+function lictors(b) {
+  const cloth = [1.04, 0.95, 0.76], fold = dim(cloth, 0.74), skin = 0xbc754f, hair = 0x2a1610
+  for (const [i, [x, z]] of D.lictors.entries()) b.at(x, F, z, () => {
+    if (!b.level) { b.box(0, 0, 0, 0.78, 1.5, 0.45, cloth, 'flrt'); b.box(0, 1.5, 0, 0.5, 0.46, 0.42, i ? skin : 0x8d4832, 'flrt'); return }
+    b.lathe([[0.45, 0.06, 0.65], [0.41, 0.75], [0.44, 1.2], [0.3, 1.5], [0, 1.55]], 8, [fold, cloth, cloth, cloth], 0, tau, pi / 8)
+    for (const s of SIDES) b.box(s * 0.16, 0, 0.12, 0.18, 0.1, 0.42, 0x5a3322, 'fblrt')
+    b.limb([0.3, 1.42, 0.18], [-0.26, 0.62, 0.4], 0.1, 0.13, dim(cloth, 0.88), 5, false); b.limb([-0.2, 0.42, 0.38], [0.34, 0.8, 0.26], 0.05, 0.07, fold, 4, false) // the folds across the chest
+    const f = i ? skin : 0x8d4832; b.box(0, 1.52, 0.01, 0.5, 0.45, 0.43, f, 'fblr'); b.box(0, 1.79, 0, 0.54, 0.2, 0.48, hair, 'fblrt'); b.box(0, 1.55, -0.12, 0.54, 0.3, 0.24, hair, 'blr'); for (const s of SIDES) b.box(s * 0.11, 1.68, 0.225, 0.06, 0.08, 0.01, hair, 'f')
+    b.limb([-0.4, 1.36, 0.05], [-0.42, 0.98, 0.38], 0.1, 0.075, f, 5)
+    b.at(-0.44, 0.86, 0.42, () => { // held upright against the left shoulder
+      for (let k = 0; k < 7; k++) { const a = (k * tau) / 6, r = k < 6 ? 0.085 : 0; b.limb([sin(a) * r, 0, cos(a) * r], [sin(a) * r, 1.55 + (k % 3) * 0.05, cos(a) * r], 0.045, 0.045, k % 2 ? 0xc49a5a : 0xa97c42, 4) }
+      for (const y of [0.18, 0.5, 0.82, 1.14, 1.42]) b.lathe([[0.137, y], [0.145, y + 0.035], [0.137, y + 0.075]], 8, C.red)
+    }, 0, 1, -0.16)
+  })
 }
 function shut(b) { // the great door closed; the windows are dark in `front` already
   if (!near(b)) return pane(b, faceTo(0, B.front), -DR.half, DR.half, F, F + DR.high, 0.05, BRONZE)
@@ -383,26 +412,31 @@ function shafts(b) { // light added to the wall, and faint beams in the air
   }
 }
 export default {
-  id: 'curia', kind: 'grand', name: 'Curia, the Senate House', sub: 'Roman Forum, as Augustus opened it in 29 BC',
+  id: 'curia', kind: 'grand', name: 'Curia, the Senate House', sub: 'Roman Forum, about 27 BC, two years after it opened',
   notes: [
-    { kind: 'known', text: 'In January 49 BC neither this house nor the one you can visit today stood. Caesar began it in 44 BC and Augustus opened it in 29 BC. The old senate house had burned in 52 BC.' },
-    { kind: 'known', text: 'The brick building in the Forum today is Diocletian’s, from about AD 300, on the same plan: one hall of 25.20 by 17.61 metres. Ours is as wide and a little less deep.' },
-    { kind: 'known', text: 'The great door of the later building was 5.90 metres high, with three large windows above it. The bronze doors went to the Lateran church in the 1600s.' },
-    { kind: 'known', text: 'Augustus’s coin shows the porch with four columns and IMP CAESAR above them, Victory on a globe on the roof, and a standing figure at each end.' },
-    { kind: 'known', text: 'Augustus set up a statue of Victory here, brought from Tarentum, and hung it about with the spoils of Egypt.' },
+    { kind: 'known', text: 'In January 49 BC this house did not exist. The old one had burned in 52 BC, and the job of rebuilding it went to Faustus, son of the dictator Sulla. How far he had come is not certain.' },
+    { kind: 'known', text: 'Caesar tells how the Senate met in the city in the first days of January 49 BC and passed its emergency decree against him. After that it met outside the city line, where Pompey could come.' },
+    { kind: 'likely', text: 'The first session of a year belonged to Jupiter’s temple on the Capitol, where the new consuls made their sacrifice. So the debate of 1 January was probably held up there.' },
+    { kind: 'known', text: 'Caesar was given the task of a new house in 44 BC and perhaps began it. Augustus opened it in 29 BC. We show it about 27 BC, with the golden shield just hung.' },
+    { kind: 'known', text: 'The brick hall in the Forum today is Diocletian’s, from about AD 300: 25.20 by 17.61 metres inside. Ours is as wide and a little less deep.' },
+    { kind: 'likely', text: 'That Augustus’s house had the same plan, the three windows and a door 5.90 metres high. All three are measured on the later building.' },
+    { kind: 'likely', text: 'The porch with four columns, Victory on the roof and IMP CAESAR on the beam come from a coin of Augustus. Not everybody agrees that the coin shows this building.' },
+    { kind: 'likely', text: 'Augustus lists a Chalcidicum beside his Curia. It may be this porch, or a colonnade towards Caesar’s forum. Scholars disagree.' },
+    { kind: 'known', text: 'Inside stood a Victory from Tarentum among spoils of Egypt, and a golden shield for the courage, mercy, justice and piety of Augustus.' },
     { kind: 'known', text: 'Pliny describes two pictures on the walls: Nemea seated on a lion, and an old father with his grown son under an eagle that carries a snake.' },
-    { kind: 'likely', text: 'Low steps along both long sides carried about 300 seats, facing each other across the middle. At the far end a platform between two doors held the presiding magistrates.' },
+    { kind: 'likely', text: 'Low steps on both long sides and a platform between two doors, as in the later hall. That one held about 300 seats; ours has 96, so that you can walk about.' },
     { kind: 'likely', text: 'The ledge half way up the walls. Vitruvius advises it for senate houses: without it, he says, voices rise and are lost.' },
-    { kind: 'likely', text: 'The patches of sun belong to noon in January, when the sun stands low in the south. In late spring it is too high to reach the wall like this.' },
+    { kind: 'likely', text: 'The lictors’ rods have no axes. Inside the city the axes were left out, a promise that no magistrate could put a citizen to death without appeal.' },
     { kind: 'guessed', text: 'The floor. The famous one of coloured marble is some 300 years younger, so we laid a simpler pattern in stones that Augustus used in his own forum.' },
-    { kind: 'guessed', text: 'The marble on the walls, the painted ceiling, the benches, cushions and gilt shields. The old marble was torn off in 1562 and nobody drew the first ceiling.' },
-    { kind: 'guessed', text: 'The obelisk, the crocodile and the captured armour. Spoils of Egypt hung here, but nobody lists them. Where the pictures hung is also our choice.' },
+    { kind: 'guessed', text: 'The marble on the walls, the painted ceiling, the benches and small gilt shields, and the notice board. The later hall’s marble was torn off in 1562.' },
+    { kind: 'guessed', text: 'The obelisk, the crocodile and the captured armour. Spoils of Egypt hung here, but nobody lists them. Where the pictures and the shield hung is also our choice.' },
     { kind: 'guessed', text: 'The height: 18 metres inside. The later hall is about 21, half its length and width together, as Vitruvius asks.' },
   ],
   pieces: {
     body: { w: 24, d: 30, h: 20, versions: ['near', 'mid', 'far'], cell: 0.4, draw: body },
     front: { w: 24, d: 10, h: 20, versions: ['near', 'mid', 'far'], cell: 0.3, reach: 7, draw: front },
     roof: { w: 24, d: 30, h: 28, versions: ['near', 'mid', 'far'], cell: 0.4, draw: roof },
+    lictors: { versions: ['near', 'mid', 'far'], cell: 0.16, reach: 5, draw: lictors },
     shut: { versions: ['near', 'mid', 'far'], cell: 0.3, draw: shut },
     hall: { versions: ['near'], cell: 0.34, reach: 12, strength: 0.75, draw: hall },
     hallfront: { versions: ['near'], cell: 0.34, reach: 12, strength: 0.75, draw: hallfront },
