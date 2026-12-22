@@ -53,6 +53,8 @@ const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294
 
 // Polygonal paving: jittered-grid Voronoi cells, each a basalt block with its
 // own tone, light earth in the joints and a normal map from the same field.
+// The height at which one street's paving goes on under another's: well below it, or the two flicker as the camera moves.
+const UNDER = 0.012
 export function basalt(size = 512, cells = 7) {
   const pts = []
   for (let j = 0; j < cells; j++)
@@ -337,7 +339,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
   for (const [i, { x, z, yaw, w, from, to }] of fronts.entries()) {
     if (skip(x, z)) continue
     yield
-    const c = Math.cos(yaw), s = Math.sin(yaw), y = 0.045 + (i % 4) * 0.002
+    const c = Math.cos(yaw), s = Math.sin(yaw), y = 0.045 + (i % 4) * (PLAN ? 0.012 : 0.002) // (far enough apart not to flicker where two overlap)
     const P = (u, v) => [x + u * c + v * s, y, z - u * s + v * c]
     const T1 = tile(x, z).slab
     // Laid in one sheet where the ground is even, in squares of the height map's own step where it is not.
@@ -425,7 +427,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
         // Under a higher-ranked street's roadway this one is not laid at all (one surface at the junction).
         const pieceMx = (o) => [mx + nx * o, mz + nz * o]
         if (under) {
-          quad(T0.lava, P(t0, -c, 0.003), P(t0, c, 0.003), P(t1, c, 0.003), P(t1, -c, 0.003), [[-c / SCALE, s0], [c / SCALE, s0], [c / SCALE, s1], [-c / SCALE, s1]])
+          quad(T0.lava, P(t0, -c, UNDER - bias), P(t0, c, UNDER - bias), P(t1, c, UNDER - bias), P(t1, -c, UNDER - bias), [[-c / SCALE, s0], [c / SCALE, s0], [c / SCALE, s1], [-c / SCALE, s1]])
           continue
         }
         for (let j = 0; j < 4; j++) {
@@ -433,7 +435,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
             o1 = across[j + 1]
           if (above(...pieceMx((o0 + o1) / 2), v, -0.05) || padAt(...pieceMx((o0 + o1) / 2), -0.05)) {
             // (its first metre there is laid all the same, flat and just under that surface, so that no earth shows between)
-            if (PLAN && !above(...pieceMx((o0 + o1) / 2), v, -1.2) && !padAt(...pieceMx((o0 + o1) / 2), -1.2)) quad(T0.lava, P(t0, o0, 0.004), P(t0, o1, 0.004), P(t1, o1, 0.004), P(t1, o0, 0.004), [[o0 / SCALE, s0], [o1 / SCALE, s0], [o1 / SCALE, s1], [o0 / SCALE, s1]])
+            if (PLAN && !above(...pieceMx((o0 + o1) / 2), v, -1.2) && !padAt(...pieceMx((o0 + o1) / 2), -1.2)) quad(T0.lava, P(t0, o0, UNDER - bias), P(t0, o1, UNDER - bias), P(t1, o1, UNDER - bias), P(t1, o0, UNDER - bias), [[o0 / SCALE, s0], [o1 / SCALE, s0], [o1 / SCALE, s1], [o0 / SCALE, s1]])
             continue
           }
           quad(T0.lava, P(t0, o0, lift[j]), P(t0, o1, lift[j + 1]), P(t1, o1, lift[j + 1]), P(t1, o0, lift[j]), [
@@ -529,7 +531,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
           const o0 = -c + (c * j) / 2, o1 = o0 + c / 2
           let l = 0
           while (l < 4 && !(into(o0 * 0.98, l) && into(o1 * 0.98, l))) l += 0.4
-          if (l > 0 && l < 4) { const P = (o, m) => [ex + fx * m - fz * o, 0.003 + bias, ez + fz * m + fx * o]; quad(T0.lava, P(o0, -0.6), P(o0, l + 0.3), P(o1, l + 0.3), P(o1, -0.6), [[o0 / SCALE, 0], [o0 / SCALE, l / SCALE], [o1 / SCALE, l / SCALE], [o1 / SCALE, 0]]) }
+          if (l > 0 && l < 4) { const P = (o, m) => [ex + fx * m - fz * o, UNDER, ez + fz * m + fx * o]; quad(T0.lava, P(o0, -0.6), P(o0, l + 0.3), P(o1, l + 0.3), P(o1, -0.6), [[o0 / SCALE, 0], [o0 / SCALE, l / SCALE], [o1 / SCALE, l / SCALE], [o1 / SCALE, 0]]) }
         }
         continue
       }
@@ -595,7 +597,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
     j.edges.forEach(({ a, b, mouth }, i) => {
       // Where a street comes in, its last piece may stop up to a metre short: roadway and kerb go on a little under it.
       if (mouth && PLAN) {
-        const [ox, oz] = normals[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, low = 0.05 + 0.004
+        const [ox, oz] = normals[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, low = UNDER
         const P = (along, out, y) => [a[0] + ux * along + ox * out, y, a[1] + uz * along + oz * out]
         quad(T0.lava, P(0, -0.1, low), P(l, -0.1, low), P(l, 1.3, low), P(0, 1.3, low), [[-0.1, 0], [-0.1, l], [1.3, l], [1.3, 0]].map(([o, t]) => uv(P(t, o, 0)[0], P(t, o, 0)[2])))
         for (const [t0, t1] of [[-k, 0], [l, l + k]]) quad(T0.plain, P(t0, -0.1, low + 0.02), P(t1, -0.1, low + 0.02), P(t1, 1.3, low + 0.02), P(t0, 1.3, low + 0.02), null, 0xbdb3a2)
@@ -662,7 +664,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], whole = !PLAN } = {
   if (PLAN) for (const [x, z] of PLAN.gaps) {
     if (skip(x, z)) continue
     const Q = [[x - 0.45, z - 0.45], [x - 0.45, z + 0.45], [x + 0.45, z + 0.45], [x + 0.45, z - 0.45]]
-    quad(tile(x, z).lava, ...Q.map(([a, b]) => [a, 0.052, b]), Q.map(([a, b]) => [a / SCALE, b / SCALE]))
+    quad(tile(x, z).lava, ...Q.map(([a, b]) => [a, UNDER, b]), Q.map(([a, b]) => [a / SCALE, b / SCALE]))
   }
   // Simple solids into the plain buffers.
   function block(buf, x, y, z, w, h, d, yaw, colour) {

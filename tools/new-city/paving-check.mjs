@@ -16,6 +16,7 @@ const { stairs } = await import('../../stairs.js'), { viae } = await import('../
 const { walls, byWall } = await import('../../retaining.js')
 const STEP = 0.5, W = Math.round((bounds[1] - bounds[0]) / STEP) + 1, D = Math.round((bounds[3] - bounds[2]) / STEP) + 1
 const street = new Float32Array(W * D).fill(-1e3), over = new Float32Array(W * D).fill(-1e3), wall = new Float32Array(W * D).fill(-1e3), from = new Uint8Array(W * D)
+const next = new Float32Array(W * D).fill(-1e3) // the paving just under the topmost
 function lay(a, b, c, into, mark) {
   const x0 = Math.max(0, Math.ceil((Math.min(a[0], b[0], c[0]) - bounds[0]) / STEP)), x1 = Math.min(W - 1, Math.floor((Math.max(a[0], b[0], c[0]) - bounds[0]) / STEP))
   const z0 = Math.max(0, Math.ceil((Math.min(a[2], b[2], c[2]) - bounds[2]) / STEP)), z1 = Math.min(D - 1, Math.floor((Math.max(a[2], b[2], c[2]) - bounds[2]) / STEP))
@@ -26,6 +27,7 @@ function lay(a, b, c, into, mark) {
     const u = (x * (c[2] - a[2]) - (c[0] - a[0]) * z) / det, v = ((b[0] - a[0]) * z - x * (b[2] - a[2])) / det
     if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue
     const y = a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * v, k = j * W + i
+    if (into === street && Math.abs(y - into[k]) > 2e-4) next[k] = Math.max(next[k], Math.min(y, into[k]))
     if (y > into[k]) { into[k] = y; if (mark) from[k] = mark }
   }
 }
@@ -46,6 +48,18 @@ for (let j = 2; j < D - 2; j++) for (let i = 2; i < W - 2; i++) {
   if ([[1, 0], [0, 1], [1, 1], [1, -1]].some(([a, b]) => [1, 2].some((n) => from[k + n * (b * W + a)] === 1) && [1, 2].some((n) => from[k - n * (b * W + a)] === 1))) cracks.push([bounds[0] + i * STEP, bounds[2] + j * STEP])
 }
 if (process.argv.includes('--cracks')) { await new Promise((done) => process.stdout.write(JSON.stringify(cracks) + '\n', done)); process.exit(0) }
+// Two layers of paving too close together flicker as the camera moves.
+{
+  const thin = [], by = [0, 0, 0, 0, 0]
+  for (let k = 0; k < street.length; k++) {
+    const h = street[k] - next[k]
+    if (next[k] < -900) continue
+    by[h < 0.003 ? 0 : h < 0.006 ? 1 : h < 0.01 ? 2 : h < 0.02 ? 3 : 4]++
+    if (h < 0.01) thin.push([h, bounds[0] + (k % W) * STEP, bounds[2] + Math.floor(k / W) * STEP])
+  }
+  console.log('two layers of paving, by the height between them: under 3 mm', by[0], ', 3-6 mm', by[1], ', 6-10 mm', by[2], ', 1-2 cm', by[3], ', more', by[4], 'spots')
+  if (process.argv.includes('--list')) for (const [h, x, z] of thin.sort((a, b) => a[0] - b[0]).filter((_, i) => i % Math.ceil(thin.length / 12) === 0)) console.log('   ', (h * 1000).toFixed(1), 'mm at', x, z, streetLines.nearestPoint(x, z, 9)?.q.via.key)
+}
 const cut = splitter((x, z) => (streetLines.nearestPoint(x, z, 18)?.d ?? 99) < 12)
 // Walls, cliffs, stairs and plants: the kit's middle versions, where they stand. (A stair over a street is where the one
 // begins on the end of the other.)
