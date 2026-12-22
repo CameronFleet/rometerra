@@ -272,9 +272,12 @@ export class Town {
       const d = Math.hypot(o.x - x, o.y + o.lift - y, o.z - z)
       o.away = Math.max(0, d - o.r * 0.7)
       o.seen = this.frustum.intersectsSphere(o.ball)
-      // Wholly behind the walls of the forum he is in: its plainest version will do. (A sixth of them are looked at each frame.)
-      if (!this.behind) o.behind = false
-      else if (++turn % 6 === 0) { const was = o.behind; o.behind = o.away > 25 && this.behind(o.x, o.z, o.ball.center.y + (o.height ? o.height / 2 : o.r) + 1, o.r); if (was && !o.behind) o.fresh = true }
+      // Wholly behind the walls of the forum the lens is in: its plainest version will do. What is held to be hidden, and in the
+      // picture, is asked again every frame, so that it has its own version back while the wall still covers it; a sixth of the rest.
+      const was = o.behind
+      if (!this.behind || o.away >= this.mid.reach * 1.2) o.behind = false
+      else if ((was && o.seen) || ++turn % 6 === 0) o.behind = o.away > 25 && this.behind(o.x, o.z, o.ball.center.y + (o.height ? o.height / 2 : o.r) + 1, o.r)
+      if (was && !o.behind) o.fresh = true
       if (o.behind) { o.want = FAR; continue }
       if (o.away < this.mid.reach * 1.2) {
         o.key = o.away * (o.want === NEAR ? 0.88 : 1)
