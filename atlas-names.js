@@ -137,7 +137,7 @@ export function buildings(list) {
     out.push({
       id, kind: forum ? 'forum' : 'landmark', o, great: great >= 0, open: great < 0 && (forum || OPEN.test(o.style || '')), // (a court or a garden carries its name inside)
       text: nameOf(id, site.name), short: shortOf(id, site.name), x: o.x, z: o.z, w, d,
-      min: great >= 0 ? 0 : forum ? FAR * 1.06 : FAR * 1.06, pri: great >= 0 ? (great < 1 ? 3.9 + great / 100 : 4.8 + great / 100) : forum ? 30 : modelled.has(id) ? 31 : 32 + 16 / (1 + area / 900), size: great >= 0 || forum ? 14 : 13, e,
+      min: great >= 0 ? 0 : forum ? FAR * 1.06 : FAR * 1.06, pri: great >= 0 ? (great < 1 ? 3.9 + great / 100 : 4.8 + great / 100) : forum ? 16.5 : modelled.has(id) ? 31 : 32 + 16 / (1 + area / 900), size: great >= 0 || forum ? 14 : 13, e,
     })
   }
   if (forums.length) {
@@ -181,6 +181,7 @@ export function cardLine(e, id) {
 // ---- Where each name goes, and from which zoom ----
 const PAD = 4 // clear pixels between two names
 // Where a name may stand about its place: below it, above, right, left; or along a street; or right on it.
+export const namesAlong = (q, width, tall) => spotsFor(q, width, tall) // (along a line: one spot)
 function spotsFor(q, width, tall) {
   const box = (x, y, w = width, h = tall) => ({ x, y, w, h })
   if (q.angle != null) {

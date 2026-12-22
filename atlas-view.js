@@ -5,7 +5,7 @@
 import { PLAN } from './city-plan.js'
 import { route, sites } from './world.js'
 import { paint, paintNow, forget, INK, PAPER } from './atlas-paint.js'
-import { ground, buildings, rest, layout, shows, FAR, NEAR, CLOSEST, PICTURE, pictureSize, pictureUntil, cardLine, nameOf, reachOf } from './atlas-names.js'
+import { ground, buildings, rest, layout, shows, FAR, NEAR, CLOSEST, PICTURE, pictureSize, pictureUntil, cardLine, nameOf, reachOf, namesAlong } from './atlas-names.js'
 
 export const FONT = '600 ', FACE = 'px Cinzel, Georgia, serif'
 const INKS = { hill: '#6d3b17', river: '#17525a', forum: '#96220f', forums: '#96220f', landmark: '#2b180d', street: '#5a3a20', bridge: '#5a3a20', gate: '#5a3a20', barge: '#17525a', shop: '#4a3322', shrine: '#4a3322', pin: '#2b180d', goal: '#96220f' }
@@ -185,7 +185,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
   }
   return {
     limits: (fit) => ({ min: fit * 0.94, max: CLOSEST * dpr }),
-    open: (W, H) => (Math.min(W, H) / dpr / 430) * dpr,
+    open: (W, H) => (Math.min(W, H) / dpr / 390) * dpr,
     scaleFor: (e, scale) => (e.f === 'hill' || e.f === 'water' || e.key === 'forums' ? 0.62 : e.f === 'landmark' || e.f === 'gate' || e.f === 'road' ? Math.max(1, Math.min(2, scale / dpr)) : Math.max(2.4, Math.min(4, scale / dpr))) * dpr,
     // What the list and the cards call things here, and the hills, bridges and such that the older map had no entry for.
     entries(list) {
@@ -353,43 +353,57 @@ export function cornerMap(c, canvas, m) {
   }
   const r = m.scale / corner.m.scale
   c.drawImage(corner.cv, m.hw + (corner.m.x - m.x) * m.scale - corner.m.hw * r, m.hh + (corner.m.z - m.z) * m.scale - corner.m.hh * r, corner.cv.width * r, corner.cv.height * r)
-  if (!corner.names || corner.names.letters !== letters) {
-    const list = Object.values(sites).filter((n) => n.type === 'land').map((n) => ({ key: 'go:' + n.id, f: 'landmark' }))
-    const all = [...ground().filter((q) => q.kind !== 'bridge'), ...buildings(list)].filter((q) => q.short).flatMap((q) => {
-      // A building is often larger than this little map: its name has a place in its middle and one along each edge.
-      const one = { ...q, of: q.id.split(':').slice(0, 2).join(':'), corner: q.angle == null && q.kind !== 'hill', text: q.short, size: 11.5, min: q.kind === 'forums' ? 0 : q.kind === 'landmark' || q.kind === 'street' ? 0.5 : q.min }
-      if (!q.o) return [one]
-      const [, d] = reachOf(q.o), [w] = reachOf(q.o)
-      return [one, ...[[0, d - 5], [0, 5 - d], [w * 0.6, 0], [-w * 0.6, 0]].map(([a, b], i) => ({ ...one, id: q.id + '#' + i, x: q.x + a, z: q.z + b, min: 1.1, pri: q.pri + 20 + i }))]
+  if (!corner.names || corner.names.letters !== letters) corner.names = { groups: groups(), sprites: new Map(), letters, at: new Map(), last: 0 }
+  // One name for each thing, at a spot of its own in the city that is in view: it keeps that spot while it can, and the more
+  // important things choose first. Clear of the edge, of him in the middle, and of the pins there were a moment ago.
+  const { groups: all, sprites, at } = corner.names, W = canvas.width / d, H = canvas.height / d, now = performance.now(), step = Math.min(1, (now - corner.names.last) / 200)
+  corner.names.last = now
+  const taken = [{ x: W / 2, y: H / 2, w: 20, h: 22 }, { x: W - 14, y: 14, w: 30, h: 32 }, ...(canvas.pins || []).map((q) => ({ x: q.x / d, y: q.y / d, w: 18, h: 18 }))]
+  const fits = (g, q) => {
+    const x = W / 2 + (q.x - m.x) * k, y = H / 2 + (q.z - m.z) * k
+    if (q.long && g.wide > q.long * k * 1.1) return false
+    return q.parts.every((p) => {
+      const u = x + p.x, v = y + p.y
+      return u - p.w / 2 > 6 && u + p.w / 2 < W - 6 && v - p.h / 2 > 5 && v + p.h / 2 < H - 5 && taken.every((o) => Math.abs(o.x - u) >= (o.w + p.w) / 2 || Math.abs(o.y - v) >= (o.h + p.h) / 2)
     })
-    corner.names = { items: layout(all, measure, { most: 9 }).filter((q) => q.lo < q.hi), sprites: new Map(), letters }
   }
-  const W = canvas.width / d, H = canvas.height / d, now = performance.now(), best = new Map(), fade = (corner.names.fade ??= new Map()), step = Math.min(1, (now - (corner.names.at || 0)) / 200)
-  corner.names.at = now
-  for (const q of corner.names.items) {
-    if (!shows(q, k)) continue
-    const x = W / 2 + (q.spot.x - m.x) * k, y = H / 2 + (q.spot.z - m.z) * k
-    if (x < -90 || y < -40 || x > W + 90 || y > H + 40) continue
-    let gap = 99
-    for (const p of q.spot.parts) {
-      const l = x + p.x - p.w / 2, t = y + p.y - p.h / 2
-      gap = Math.min(gap, l - 5, t - 5, W - 5 - l - p.w, H - 5 - t - p.h, Math.max(Math.abs(x + p.x - W / 2) - p.w / 2, Math.abs(y + p.y - H / 2) - p.h / 2) - 8) // (clear of him, in the middle)
-    }
-    const was = best.get(q.of)
-    if (gap > 0 && (!was || (fade.has(q.id) && !fade.has(was.q.id)))) best.set(q.of, { q, x, y, gap })
-  }
-  for (const id of [...fade.keys()]) if (![...best.values()].some((o) => o.q.id === id)) fade.delete(id)
-  for (const { q, x, y, gap } of best.values()) {
-    fade.set(q.id, Math.min(1, (fade.get(q.id) || 0) + step))
-    const a = Math.min(fade.get(q.id), clamp(gap / 5))
-    if (!corner.names.sprites.has(q.id)) corner.names.sprites.set(q.id, sprite(q, d))
-    const cv = corner.names.sprites.get(q.id)
+  for (const g of all) {
+    const near = Math.abs(g.x - m.x) * k < W / 2 + g.w * k && Math.abs(g.z - m.z) * k < H / 2 + g.d * k && k >= g.min
+    const old = near && at.get(g.id), spot = near && (old && fits(g, old.q) ? old.q : g.spots.find((q) => fits(g, q)))
+    if (!spot) { at.delete(g.id); continue }
+    const a = old && old.q === spot ? Math.min(1, old.a + step) : step, x = W / 2 + (spot.x - m.x) * k, y = H / 2 + (spot.z - m.z) * k
+    at.set(g.id, { q: spot, a })
+    for (const p of spot.parts) taken.push({ x: x + p.x, y: y + p.y, w: p.w + 5, h: p.h + 2 })
+    if (!sprites.has(g.id)) sprites.set(g.id, sprite(g, d))
+    const cv = sprites.get(g.id)
     c.save()
     c.globalAlpha = a
-    c.translate((x + (q.spot.turn != null ? 0 : q.spot.parts[0].x)) * d, (y + (q.spot.turn != null ? 0 : q.spot.parts[0].y)) * d)
-    if (q.spot.turn != null) c.rotate(q.spot.turn)
+    c.translate(x * d, y * d)
+    if (spot.turn != null) c.rotate(spot.turn)
     c.drawImage(cv, -cv.width / 2, -cv.height / 2)
     c.restore()
   }
+}
+// What the corner map can name, the most important first, each with the spots in the city where its name may stand: here and
+// there over a building's own ground, or along a street or the river.
+function groups() {
+  const list = Object.values(sites).filter((n) => n.type === 'land').map((n) => ({ key: 'go:' + n.id, f: 'landmark' })), by = new Map()
+  for (const q of [...ground(), ...buildings(list)].sort((a, b) => a.pri - b.pri)) {
+    if (!q.short || q.kind === 'bridge' || q.kind === 'forums') continue
+    const id = q.kind === 'river' ? 'river' : q.kind === 'street' ? 'street:' + q.text : q.id, line = q.angle != null
+    if (!by.has(id)) {
+      const size = q.kind === 'hill' ? 12 : 11.5, g = { id, kind: q.kind, text: q.short, rows: [q.short], size, pri: q.kind === 'hill' ? 70 : q.kind === 'street' ? 45 : q.pri, min: q.kind === 'hill' ? 0 : 0.45, x: q.x, z: q.z, w: line ? 9e3 : q.w, d: line ? 9e3 : q.d, spots: [], tall: size * 1.12 }
+      g.wide = measure(q.short, size, q)
+      by.set(id, g)
+    }
+    const g = by.get(id)
+    if (line) for (const [spot] of [namesAlong(q, g.wide, g.tall)]) g.spots.push({ ...spot, long: q.long })
+    else {
+      const w = (q.w || 0) * 0.8, dd = (q.d || 0) * 0.8, spots = []
+      for (let a = -Math.floor(w / 9); a <= Math.floor(w / 9); a++) for (let b = -Math.floor(dd / 7); b <= Math.floor(dd / 7); b++) spots.push([a * 9, b * 7])
+      for (const [a, b] of spots.sort((i, j) => Math.hypot(...i) - Math.hypot(...j))) g.spots.push({ x: q.x + a, z: q.z + b, parts: [{ x: 0, y: 0, w: g.wide, h: g.tall }] })
+    }
+  }
+  return [...by.values()].sort((a, b) => a.pri - b.pri)
 }
 export { cardLine }
