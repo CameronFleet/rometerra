@@ -1064,8 +1064,8 @@ export const text = {
     aventine: {
       name: 'Aventine stair',
       req: { Athletics: 22 },
-      line: 'Up the old steps cut in the rock, two at a time, from the Circus to the fire pit. Mind the goats.',
-      locked: 'Old steps up the Aventine cliff from the Circus. Steep, broken, goats. Athletics 22.',
+      line: bigger ? 'Up the old steps in the hillside, two at a time, from the river to the top of the Aventine. Mind the goats.' : 'Up the old steps cut in the rock, two at a time, from the Circus to the fire pit. Mind the goats.',
+      locked: bigger ? 'Old steps up the Aventine from the riverside. Steep, broken, goats. Athletics 22.' : 'Old steps up the Aventine cliff from the Circus. Steep, broken, goats. Athletics 22.',
     },
     tarpeian: {
       name: 'Tarpeian descent',

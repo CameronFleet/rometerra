@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 process.env.ROME_MAP = '2'
-const plan = process.env.PLAN || homedir() + '/rome-models/plan/v3.1'
+const plan = process.env.PLAN || homedir() + '/rome-models/plan/v3.1.1'
 const { check, groundOf, listPlaces, questRoom, RULES } = await import('../tools/check-places.mjs')
 const { moves } = await import('../places-2.js')
 const { courses, lap } = await import('../courses.js')
