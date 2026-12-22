@@ -150,7 +150,7 @@ function tall(g) {
 export function landscape(
   scene,
   cut,
-  { box, rock: kitRock, cyl: kitCyl, prism, ashlar, solid, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick, vertexCount },
+  { box, rock: kitRock, cyl: kitCyl, prism, ashlar, solid, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick, vertexCount, share },
 ) {
   const rock = kitRock,
     cyl = kitCyl
@@ -346,6 +346,7 @@ export function landscape(
   for (let a = -1410; a < 1375; a += 120)
     for (let b = -1140; b < 1060; b += 120) {
       const trees = []
+      share(a + 60, b + 60, 100)
       const lots = objects.filter((o) => o.x >= a && o.x < a + 120 && o.z >= b && o.z < b + 120)
       for (const o of lots)
         if (o.shop || o.draw) {
@@ -428,6 +429,7 @@ export function landscape(
         m.material = orchard
       }
     }
+  share(0, 0, 0)
   const rows = Math.ceil(groves.length / 4 / WIDE)
   table.image = { data: new Float32Array(4 * WIDE * rows), width: WIDE, height: rows }
   table.image.data.set(groves)

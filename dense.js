@@ -1,0 +1,143 @@
+// M3 trim (22 Dec 2026): the city's geometry with shared corners. Three arrays grow as pieces are added (no number
+// lists: those took twice the memory while loading), and each mesh leaves with an index, so a box keeps 24 corners
+// (one per face it belongs to) instead of 36, and a rock 60 instead of 108. The triangles, their order and their
+// colours are exactly what they were.
+//   Where the sun's shadow box never reaches, a corner's normal is never used (the light takes each face's own slope
+// from the screen), so there the faces share corners too: 8 for a box, 20 for a rock. `share(true)` says so.
+import * as T from 'three'
+
+let pos = new Float32Array(3 << 16),
+  colour = new Uint8Array(4 << 16),
+  index = new Uint32Array(3 << 17),
+  count = 0, // corners
+  used = 0, // index entries
+  ground = [], // [first, end) index entries of parts that may need draping (drape.js)
+  shared = false
+export const share = (on) => (shared = on)
+export const corners = () => count
+export const positions = () => pos
+const grow = (a, n) => {
+  if (n <= a.length) return a
+  const b = new a.constructor(Math.max(n, a.length * 2))
+  b.set(a)
+  return b
+}
+function room(c, i) {
+  pos = grow(pos, (count + c) * 3)
+  colour = grow(colour, (count + c) * 4)
+  index = grow(index, used + i)
+}
+const byte = (v) => Math.min(255, v * 255 + 0.5) | 0
+// A shape's plain triangles (xyz floats) as corners and an index: one corner for each face it is on, or one for all.
+export function weld(p) {
+  const key = (...v) => v.map((n) => Math.round(n * 1e4) || 0).join()
+  const make = (faces) => {
+    const seen = new Map(),
+      at = [],
+      idx = []
+    for (let i = 0; i < p.length; i += 9) {
+      const [a, b, c] = [0, 3, 6].map((k) => new T.Vector3(p[i + k], p[i + k + 1], p[i + k + 2]))
+      const n = b.clone().sub(a).cross(c.clone().sub(a)).normalize()
+      for (const v of [a, b, c]) {
+        const k = key(v.x, v.y, v.z, ...(faces ? [n.x / 10, n.y / 10, n.z / 10] : []))
+        if (!seen.has(k)) seen.set(k, at.length / 3), at.push(v.x, v.y, v.z)
+        idx.push(seen.get(k))
+      }
+    }
+    return { at: new Float32Array(at), idx: new Uint32Array(idx) }
+  }
+  const size = [0, 1, 2].map((k) => {
+    let a = Infinity, b = -Infinity
+    for (let i = k; i < p.length; i += 3) (a = Math.min(a, p[i])), (b = Math.max(b, p[i]))
+    return b - a
+  })
+  return { apart: make(true), shared: make(false), size }
+}
+// Only parts near the ground and over 60 cm across can need splitting; a mesh is never scaled up more than five times.
+const LOW = 2,
+  WIDE = 0.6
+function low(from, to) {
+  if (ground.length && ground[ground.length - 1] === from) ground[ground.length - 1] = to
+  else ground.push(from, to)
+}
+export function part(w8, x, y, z, w, h, d, c, q) {
+  const { at, idx } = shared ? w8.shared : w8.apart,
+    n = at.length / 3
+  room(n, idx.length)
+  const r = byte(c.r), g = byte(c.g), b = byte(c.b)
+  let o = count * 3, k = count * 4, foot = Infinity
+  for (let i = 0; i < at.length; i += 3) {
+    let u = at[i] * w, v = at[i + 1] * h, t = at[i + 2] * d
+    if (q) {
+      const ax = 2 * (q.y * t - q.z * v), ay = 2 * (q.z * u - q.x * t), az = 2 * (q.x * v - q.y * u)
+      const e = u + q.w * ax + q.y * az - q.z * ay, f = v + q.w * ay + q.z * ax - q.x * az
+      t += q.w * az + q.x * ay - q.y * ax
+      u = e
+      v = f
+    }
+    v += y
+    if (v < foot) foot = v
+    pos[o++] = x + u
+    pos[o++] = v
+    pos[o++] = z + t
+    colour[k++] = r
+    colour[k++] = g
+    colour[k++] = b
+    colour[k++] = 0
+  }
+  for (let i = 0; i < idx.length; i++) index[used + i] = count + idx[i]
+  if (foot < LOW && Math.abs(w) * w8.size[0] + Math.abs(h) * w8.size[1] + Math.abs(d) * w8.size[2] > WIDE) low(used, used + idx.length)
+  count += n
+  used += idx.length
+}
+// Loose triangles, nine floats each (a list, or one more set of corners each time), all of one colour.
+export function loose(list, c, wide = true) {
+  const n = list.length / 3
+  room(n, n)
+  pos.set(list, count * 3)
+  for (let i = 0; i < n; i++) {
+    const k = (count + i) * 4
+    colour[k] = byte(c.r)
+    colour[k + 1] = byte(c.g)
+    colour[k + 2] = byte(c.b)
+    colour[k + 3] = 0
+    index[used + i] = count + i
+  }
+  if (wide) low(used, used + n)
+  count += n
+  used += n
+}
+// A one-off shape from its plain triangles.
+export const block = (list, c) => part(weld(list), 0, 0, 0, 1, 1, 1, c, null)
+// The mesh's geometry, and an empty bench for the next one.
+export function finish() {
+  const g = new T.BufferGeometry(),
+    p = pos.slice(0, count * 3),
+    normal = new Int8Array(count * 4)
+  for (let i = 0; i < used; i += 3) {
+    const a = index[i] * 3, b = index[i + 1] * 3, c = index[i + 2] * 3
+    const ux = p[c] - p[b], uy = p[c + 1] - p[b + 1], uz = p[c + 2] - p[b + 2]
+    const vx = p[a] - p[b], vy = p[a + 1] - p[b + 1], vz = p[a + 2] - p[b + 2]
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx
+    const l = Math.sqrt(nx * nx + ny * ny + nz * nz)
+    if (!l) continue
+    const x = ((nx / l) * 127 + 127.5 | 0) - 127, y = ((ny / l) * 127 + 127.5 | 0) - 127, z = ((nz / l) * 127 + 127.5 | 0) - 127
+    for (let j = i; j < i + 3; j++) {
+      const k = index[j] * 4
+      normal[k] = x
+      normal[k + 1] = y
+      normal[k + 2] = z
+    }
+  }
+  const four = (array) => new T.InterleavedBufferAttribute(new T.InterleavedBuffer(array, 4), 3, 0, true)
+  g.setAttribute('position', new T.BufferAttribute(p, 3))
+  g.setAttribute('color', four(colour.slice(0, count * 4)))
+  g.setAttribute('normal', four(normal))
+  g.setIndex(indexOf(index.subarray(0, used), count))
+  g.userData.ground = ground
+  count = used = 0
+  ground = []
+  return g
+}
+// Two bytes an entry where the corners allow it (65535 itself is reserved by the GPU).
+export const indexOf = (list, corners) => new T.BufferAttribute(corners < 65535 ? Uint16Array.from(list) : Uint32Array.from(list), 1)

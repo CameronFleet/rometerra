@@ -36,6 +36,8 @@ for (const k of ['ink2-games.js', 'ink2-games-ui.js', 'ink2-jobs.js', 'quests/te
 for (const k of ['berners.js', 'berner-model.js']) publicFiles.add(k)
 // M2-W12: the Muster Line's legionaries, officers and drill kit.
 publicFiles.add('legion-models.js')
+// M3 trim: the city's meshes with shared corners.
+publicFiles.add('dense.js')
 // M2 W6: the Aerarium vaults and The Doors of Saturn (and the M2 text they read).
 for (const k of ['aerarium.js', 'aerarium-view.js', 'doors-games.js', 'doors-games-ui.js', 'quests/text-ink2.js', 'arrival-film.js', 'arrival-film-view.js', 'horse-model.js']) publicFiles.add(k)
 // The arrival film's voiceover (Gemini TTS, Charon, recorded 19 Dec 2026 from text-ink2 arrival.film).

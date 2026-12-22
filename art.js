@@ -8,6 +8,7 @@ import { landscape } from './landscape.js'
 import * as T from 'three'
 import { packGeometry } from './pack.js'
 import { drapeScene } from './drape.js'
+import * as bench from './dense.js'
 import { shrines as compita, draw as drawShrine } from './compita.js'
 import { objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateWalls, blockProp, freeLot } from './world.js'
 import { roomAt } from './camera.js'
@@ -155,7 +156,16 @@ function stand(g){
 }
 let pos = [],
   colors = []
-const shapes = new Map()
+// M3 trim: while the city itself is built its pieces go to dense.js (shared corners, typed arrays); people, animals
+// and whatever is made later still use the two lists above.
+let dense = false
+const placed = () => (dense ? bench.corners() * 3 : pos.length) // floats so far
+const floats = () => (dense ? bench.positions() : pos)
+const shapes = new Map(),
+  welded = new Map()
+// The sun's shadow box (view.js: 372 by 480 m about the Forum, seen from (-172, 285, 130)), with room for the hills and
+// the tallest roofs: is a round plot wholly outside it?
+export const sunless = (x, z, r) => Math.abs(0.603 * x + 0.798 * z) - r > 190 || Math.abs(0.636 * x - 0.48 * z) - r > 300
 const corner = new T.Vector3(),
   turn = new T.Quaternion(),
   euler = new T.Euler(),
@@ -175,6 +185,10 @@ function shape(id, make, x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
     v = corner,
     turned = rx || ry || rz
   if (turned) turn.setFromEuler(euler.set(rx, ry, rz, 'YXZ')) // once, not at every corner
+  if (dense) {
+    if (!welded.has(id)) welded.set(id, bench.weld(p))
+    return bench.part(welded.get(id), x, y, z, w, h, d, c, turned ? turn : null)
+  }
   for (let i = 0; i < p.length; i += 3) {
     v.set(p[i] * w, p[i + 1] * h, p[i + 2] * d)
     if (turned) v.applyQuaternion(turn)
@@ -189,6 +203,15 @@ function wedge(points, y, height, color) {
   const [[x, , z], [u, , v], [a, , b]] = corners
   if ((u - x) * (b - z) > (v - z) * (a - x)) corners.reverse()
   const top = corners.map(([x, y, z]) => [x, y + height, z])
+  if (dense) {
+    // The same six faces, as one shape (its corners are its own, so it is not kept).
+    const flat = []
+    const quad = (a, b, c1, d) => flat.push(...a, ...b, ...c1, ...a, ...c1, ...d)
+    quad(...top)
+    quad(...corners.slice().reverse())
+    for (let i = 0; i < 4; i++) quad(corners[i], corners[(i + 1) % 4], top[(i + 1) % 4], top[i])
+    return bench.block(flat, c)
+  }
   function face(a, b, c1, d) {
     pos.push(...a, ...b, ...c1, ...a, ...c1, ...d)
     for (let i = 0; i < 6; i++) colors.push(c.r, c.g, c.b)
@@ -284,6 +307,11 @@ function yardHorse(x, y, z, coat, team = 0) {
   const [[g]] = horse(coat, { cart: !!team, frame: team ? 2 : -1, trot: !!team })
   const { position: p, color: c } = g.attributes
   const facing = team || 1
+  if (dense) {
+    for (let i = 0; i < p.count; i += 3)
+      bench.loose([0, 1, 2].flatMap((k) => [x + facing * p.getZ(i + k), y + p.getY(i + k), z - facing * p.getX(i + k)]), { r: c.getX(i), g: c.getY(i), b: c.getZ(i) }, false)
+    return
+  }
   for (let i = 0; i < p.count; i++) {
     pos.push(x + facing * p.getZ(i), y + p.getY(i), z - facing * p.getX(i))
     colors.push(c.getX(i), c.getY(i), c.getZ(i))
@@ -292,6 +320,7 @@ function yardHorse(x, y, z, coat, team = 0) {
 // One flat triangle of points [x, z, y] facing up or out (landscape.js).
 function solid(points, color) {
   const c = new T.Color(color)
+  if (dense) return bench.loose([points[0], points[2], points[1]].flatMap(([x, z, y]) => [x, y, z]), c)
   for (const [x, z, y] of [points[0], points[2], points[1]]) pos.push(x, y, z), colors.push(c.r, c.g, c.b)
 }
 // City walls and old gates: squared tufa blocks with staggered joints, from one small texture instead of geometry.
@@ -332,15 +361,18 @@ function ashlar(m) {
   return m
 }
 function batch(parent, x = 0, y = 0, z = 0, mat = material) {
-  const geom = new T.BufferGeometry()
-  geom.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-  geom.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  geom.computeVertexNormals()
-  packGeometry(geom) // M3: bytes for normals and colours, before the next batch is built
+  const geom = dense ? bench.finish() : new T.BufferGeometry()
+  if (!dense) {
+    geom.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+    geom.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+    geom.computeVertexNormals()
+    packGeometry(geom) // M3: bytes for normals and colours, before the next batch is built
+  }
   const m = new T.Mesh(geom, mat)
   m.position.set(x, y, z)
   m.castShadow = m.receiveShadow = true
   parent.add(m)
+  if (dense) return m
   pos = []
   colors = []
   return m
@@ -805,7 +837,7 @@ function feature(g, o) {
       box(0, 0.07, 0, 29, 0.12, 8, 0xedbc70)
       box(0, 0.3, 0, 20, 0.44, 0.76, trim)
       for (let team of [-1, 1]) {
-        const start = pos.length
+        const start = placed()
         const x = team * 4,
           z = team * 1.81
         for (let lane of [-0.38, 0.38]) {
@@ -817,10 +849,11 @@ function feature(g, o) {
         rock(bx, 1.27, z, 0.28, 0.57, 0.29, ivory)
         rock(bx, 1.87, z, 0.24, 0.24, 0.24, wood)
         // Preserve the size of people and teams on a much longer track.
-        for (let i = start; i < pos.length; i += 3) {
-          pos[i] = team * 1.5 + (pos[i] - x) * 0.29
-          pos[i + 1] = 0.13 + pos[i + 1] * 0.29
-          pos[i + 2] = z + (pos[i + 2] - z) * 0.29
+        const p = floats()
+        for (let i = start; i < placed(); i += 3) {
+          p[i] = team * 1.5 + (p[i] - x) * 0.29
+          p[i + 1] = 0.13 + p[i + 1] * 0.29
+          p[i + 2] = z + (p[i + 2] - z) * 0.29
         }
       }
       for (let side of [-1, 1]) {
@@ -1250,7 +1283,16 @@ function hamata(steps = 20) {
   box(0, 1.29, 0.415, 0.296, 0.038, 0.033, gold)
 }
 
-export function person(
+export function person(...args) {
+  const was = dense
+  dense = false // his limbs are cloned, merged and repainted: plain lists
+  try {
+    return figure(...args)
+  } finally {
+    dense = was
+  }
+}
+function figure(
   id,
   cloak = false,
   kit = {},
@@ -2329,6 +2371,7 @@ function monument(scene, o, cut, picks) {
     leaf,
     block: () => {},
   }
+  bench.share(sunless(x, z, Math.hypot(w, d)))
   apart()
   for (const door of [false, true]) {
     const g = new T.Group()
@@ -2337,7 +2380,7 @@ function monument(scene, o, cut, picks) {
     scene.add(g)
     draw(kit, style, W, D, door)
     if (door) together()
-    if (!pos.length) continue
+    if (!placed()) continue
     const mesh = batch(g)
     if (door) mesh.castShadow = false
     mesh.geometry.scale(w / W, stretch, d / D)
@@ -2596,12 +2639,13 @@ function basilica(w, d) {
     box(side * 16.7, 0.44, 0, 3, 0.8, 5.6, trim)
     box(side * 16.7, 0.91, 0, 2.85, 0.18, 5.24, ivory)
     // Turn the cult image inward from the short end of the hall.
-    const first = pos.length
+    const first = placed()
     statue(0, 1, 0, 5.78, 0x43887d)
-    for (let j = first; j < pos.length; j += 3) {
-      const u = pos[j]
-      pos[j] = side * (16.9 - pos[j + 2])
-      pos[j + 2] = side * u
+    const p = floats()
+    for (let j = first; j < placed(); j += 3) {
+      const u = p[j]
+      p[j] = side * (16.9 - p[j + 2])
+      p[j + 2] = side * u
     }
   }
 }
@@ -2774,6 +2818,15 @@ function publicHall(g, o, scene, cut, picks) {
 const workers = [],
   chalk = []
 export function city(scene) {
+  dense = true
+  try {
+    return build(scene)
+  } finally {
+    dense = false
+    bench.share(false)
+  }
+}
+function build(scene) {
   workers.length = chalk.length = 0
   seed = 912
   const cut = [],
@@ -2924,7 +2977,8 @@ export function city(scene) {
   }
   batch(scene)
   const watch = landscape(scene, cut, {
-    vertexCount: () => pos.length / 3,
+    vertexCount: () => placed() / 3,
+    share: (x, z, r) => bench.share(sunless(x, z, r)),
     box: slab,
     rock,
     cyl,
@@ -2960,6 +3014,7 @@ export function city(scene) {
       s = sites[k]
     if (o.style) {
       monument(scene, o, cut, picks)
+      bench.share(false)
       continue
     }
     if (k === 'pier') continue
@@ -3038,11 +3093,13 @@ export function city(scene) {
     if (k === 'porticus') g.scale.set(0.89, 1, 0.94)
     if (k === 'circus') g.scale.z = 3.42
     apart()
+    if (o.draw) bench.share(sunless(x, z, Math.hypot(o.width, o.depth) + 10))
     if (o.draw)
       o.draw({ box, cyl, rock, prism, yardHorse, stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf })
     else feature(g, o)
     together()
     const mesh = batch(g)
+    bench.share(false)
     mesh.geometry.computeBoundingBox()
     const h = mesh.geometry.boundingBox.max.y * g.scale.y
     if (s?.type === 'land') {
@@ -3110,6 +3167,7 @@ export function city(scene) {
     [5, -12, 12, -12],
     [-7, -21, 3, -21],
   ]
+  dense = false
   drapeScene(scene, elevation) // before the crowd is added: floors, plazas and beds follow the hills
   watch.plant() // M3
   return { cut, actors, picks, watch, life: streetLife(scene, lanes) }
