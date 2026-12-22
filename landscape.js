@@ -437,15 +437,18 @@ export function landscape(
           // In the lot's own frame (M2-W11: houses are turned to their street), the yard deeper at the door.
           const c = Math.cos(o.yaw || 0),
             s = Math.sin(o.yaw || 0)
+          let all = true // (every slab kept: from afar one big one will do)
+          const kept = []
           for (let i = -o.width / 2 - 4; i < o.width / 2 + 4; i += 4)
             for (let j = -o.depth / 2 - 4; j < o.depth / 2 + 6; j += 4) {
               const x = o.x + (i + 2) * c + (j + 2) * s,
                 z = o.z - (i + 2) * s + (j + 2) * c
-              if (near(water, x, z, 18) || (PLAN && !even(x, z, 5, 5))) continue
+              if (near(water, x, z, 18) || (PLAN && !even(x, z, 5, 5))) { all = false; continue }
+              kept.push([x, z])
               box(x, -0.073, z, 4, 0.15, 4, pick([0xdebc8f, 0xe4c094, 0xe2bf8f]), 0, o.yaw || 0)
             }
+          if (plan) all ? plan.lot(o) : kept.forEach(([x, z]) => plan.slab(x, z, o.yaw || 0))
         }
-      if (plan) for (const o of lots) if (o.shop || o.draw) plan.lot(o)
       if (plan) ways.forEach(plan.way), plots.forEach(plan.yard)
       else {
         for (const q of ways) drawPath(q, { box })

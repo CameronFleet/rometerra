@@ -42,6 +42,7 @@ export function recorder() {
       cyl: (x, y, z, r, h, c, n = 12, ratio = 1, rot = 0, a = 0, tilt = 0) => put(4, x, y, z, r, h, r, c, rot, a, tilt, n + Math.min(0.999, ratio / 4)),
     },
     lot: (o) => area(o.x, o.z).lots.push(o.x, o.z, o.width + 8, o.depth + 10, o.yaw || 0),
+    slab: (x, z, yaw) => area(x, z).lots.push(x, z, 4, 4, yaw),
     way: ([a, b, w]) => area((a[0] + b[0]) / 2, (a[1] + b[1]) / 2).ways.push(a[0], a[1], b[0], b[1], w),
     yard: (y) => area(y.x, y.z).yards.push(KIND.indexOf(y.kind), y.x, y.z, y.yaw, y.w, y.d, y.r),
     // The tree just drawn: a trunk and one crown, or a trunk and three.
