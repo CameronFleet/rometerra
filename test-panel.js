@@ -33,7 +33,9 @@ let last = 0
 // over 50 ms it is kept: the last twenty go with Copy.
 const slow = [], bell = new MessageChannel()
 let was = null, from = 0, script = 0
-bell.port1.onmessage = () => (script = performance.now() - from)
+const scripts = [] // the last 600 frames' script times
+bell.port1.onmessage = () => { script = performance.now() - from; scripts.push(script); if (scripts.length > 600) scripts.shift() }
+const middle = (l) => (l.length ? [...l].sort((a, b) => a - b)[l.length >> 1] : 0)
 const now = () => {
   const q = globalThis.__stream, s = q?.stats, i = game()?.view?.renderer?.info
   return { squares: s?.made || 0, 'building files': s?.fetched || 0, 'KB sent by the loader': Math.round((s?.bytes || 0) / 1024), 'ground or paving squares': q?.laid?.made || 0, 'MB of them': +((q?.laid?.bytes || 0) / 1048576).toFixed(1), shaders: i?.programs?.length || 0, meshes: i?.memory.geometries || 0, textures: i?.memory.textures || 0 }
@@ -102,6 +104,9 @@ function text() {
   return [
     `${span ? (n / span).toFixed(0) : '-'} frames a second`,
     `worst in 10 s: ${worst.toFixed(0)} ms, ${over} over 50`,
+    `the empty title screen: ${globalThis.romeRate ? globalThis.romeRate + ' frames a second' + (globalThis.romeRate < 40 ? ' (Low Power Mode, or the phone itself)' : '') : 'not measured'}`,
+    `script in a frame: middle ${middle(scripts).toFixed(1)} ms, one in twenty over ${(scripts.length ? [...scripts].sort((a, b) => a - b)[Math.floor(scripts.length * 0.95)] : 0).toFixed(0)}`,
+    g?.view ? `drawn at ${g.view.renderer.getPixelRatio().toFixed(2)} of ${devicePixelRatio}: ${g.view.renderer.domElement.width}x${g.view.renderer.domElement.height}, ${g.view.renderer.info.render.calls} draws, ${(g.view.renderer.info.render.triangles / 1e6).toFixed(2)} million triangles` : '',
     `at ${at(g?.p)}`,
     s ? `areas: ${s.areas.in || 0} in, ${s.made} made\nbuildings: ${s.halls.in || 0} in, ${s.fetched} files${s.fetchFailed ? ', ' + s.fetchFailed + ' FAILED' : ''}\nground+paving near him ${s.laidMB} MB, most ${s.laidPeakMB}` : 'loading by area: OFF',
     `scene ${arrays.toFixed(0)} MB, textures ${textures.toFixed(0)} MB`,

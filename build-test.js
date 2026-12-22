@@ -58,12 +58,26 @@ const guard = `<script>
 const note = `<div id="testNote" style="position:fixed;inset:auto 0 0;z-index:9000;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:#201a18e6;color:#f3e6c8;font:12px/1.4 system-ui;text-align:center;pointer-events:none">TEST BUILD, for iOS 16.4 or later. It has a save of its own; your journey in the real game is not touched. If something goes wrong, tell Tiro what happened, and the position shown.</div>
     <script>addEventListener('click', (e) => e.target.closest?.('#begin') && document.querySelector('#testNote')?.remove(), true); if (!window.DecompressionStream) document.querySelector('#testNote').textContent = 'This test needs iOS 16.4 or later.'</script>
     `
+// How often the phone asks for a frame while nothing is drawn: the game's own script waits for it (under two seconds).
+const rate = `<link rel="modulepreload" href="b/${first}/main.js">
+    <script>
+      addEventListener('DOMContentLoaded', () => {
+        const start = () => { const was = document.querySelector('script[data-src]'), now = document.createElement('script'); now.type = 'module'; now.src = was.dataset.src; now.onerror = () => rome.again(); was.replaceWith(now) }
+        const gaps = []
+        let last = 0, done = false
+        const end = () => { if (done) return; done = true; if (gaps.length > 9) window.romeRate = Math.round(1000 / gaps.sort((a, b) => a - b)[gaps.length >> 1]); start() }
+        const f = (t) => { if (last) gaps.push(t - last); last = t; gaps.length < 40 && !done ? requestAnimationFrame(f) : end() }
+        requestAnimationFrame(f)
+        setTimeout(end, 2000) // (a page in the background gets no frames)
+      })
+    </script>
+    `
 await change(join(out, 'index.html'), [
   ['    <script>\n      // The page and its scripts are one build', '    ' + guard + '<script>\n      // The page and its scripts are one build'],
   ['<link rel="manifest" href="app.webmanifest">', ''],
   ['<title>Rometerra • Rome of Legend</title>', '<title>TEST • Rometerra</title>\n    <meta name="robots" content="noindex,nofollow" />'],
   ["if (/^(127\\.0\\.0\\.1|localhost|\\[::1\\])$/.test(location.hostname) && new URLSearchParams(location.search).get('map') === '2') document.write", 'document.write'],
-  [`<script type="module" src="b/${first}/main.js"`, `${note}<script type="module" src="b/${first}/test-panel.js"></script>\n    <script type="module" src="b/${first}/main.js"`],
+  [`<script type="module" src="b/${first}/main.js"`, `${note}<script type="module" src="b/${first}/test-panel.js"></script>\n    ${rate}<script type="module-later" data-src="b/${first}/main.js"`],
 ])
 const page = join(out, 'index.html')
 await writeFile(page, (await readFile(page, 'utf8')).replaceAll(first, build))

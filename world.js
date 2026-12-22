@@ -1408,16 +1408,32 @@ const { degree, adj } = linkStreets()
 const cell = (x, z) => piece[key(x, z)]
 const flows = new Map(),
   queue = new Int32Array(pieces + 1)
+// How many street pieces away from the goal each piece is, counted outwards from it only as far as a route asks (the
+// whole of the bigger city took 8 ms on a Mac, on every tap). Going on later gives the same numbers as going all the way.
+let mine = null // whose count is in the queue
 function flow(goal) {
   const g = nearest(goal),
     i = cell(g.x, g.z)
   if (flows.has(i)) return flows.get(i)
-  const costs = new Uint16Array(pieces + 1)
-  queue[0] = i
-  costs[i] = 1
-  let end = 1
-  for (let a = 0; a < end; a++) {
-    const v = queue[a]
+  const f = { i, costs: new Uint16Array(pieces + 1), at: 0, end: 0 }
+  if (flows.size >= (typeof window === 'undefined' ? 180 : 12)) flows.delete(flows.keys().next().value)
+  flows.set(i, f)
+  return f
+}
+function piecesTo(f, to) {
+  const { costs } = f
+  if (costs[to] || f.all) return costs[to]
+  if (mine !== f) { // another count has used the queue since: from the start again
+    mine = f
+    costs.fill(0)
+    queue[0] = f.i
+    costs[f.i] = 1
+    f.at = 0
+    f.end = 1
+  }
+  let { at, end } = f
+  for (; at < end && !costs[to]; at++) {
+    const v = queue[at]
     for (let j = 0; j < degree[v]; j++) {
       const q = adj[v * 24 + j]
       if (!costs[q]) {
@@ -1426,11 +1442,14 @@ function flow(goal) {
       }
     }
   }
-  if (flows.size >= (typeof window === 'undefined' ? 180 : 12)) flows.delete(flows.keys().next().value)
-  flows.set(i, costs)
-  return costs
+  f.at = at
+  f.end = end
+  if (at >= end) f.all = true
+  return costs[to]
 }
-const connected = flow({ x: 0, z: 3 })
+const street = flow({ x: 0, z: 3 })
+piecesTo(street, 0) // (no piece is number 0: this counts them all)
+const connected = street.costs
 for (let i = 0; i < cells.length; i++) if (!connected[piece[i]]) cells[i] = 0
 // The open ground that line just closed, because nobody could walk there: each patch's size and one of its cells, largest
 // first. A big one is a fault in the plan: a yard or a terrace with no way in. (For tests; the game never asks.
@@ -1526,12 +1545,13 @@ export function route(start, dest, yaw = 0.39) {
           k = key(x, z)
         if (g >= (cost.get(k) ?? Infinity)) continue
         cost.set(k, g)
-        const h = distance({ x, z }, goal)
+        const h = distance({ x, z }, goal), at = costs && cell(x, z),
+          away = at && piecesTo(costs, at)
         const node = {
           x,
           z,
           g,
-          f: g + (costs ? (costs[cell(x, z)] ? 14 * costs[cell(x, z)] + 0.28 * h : 1.86 * h) : 1.15 * h),
+          f: g + (costs ? (away ? 14 * away + 0.28 * h : 1.86 * h) : 1.15 * h),
           parent: cur,
         }
         let i = open.length

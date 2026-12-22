@@ -121,7 +121,7 @@ if (process.env.TOUCH) {
   delete past.intro
   await page.goto(site + '/blank')
   await page.evaluate((t) => localStorage.setItem('rometerra-test/rometerra-test-build', t), JSON.stringify(past))
-  await page.goto(site + BASE)
+  await page.goto(site + BASE + '?at=' + (turf[0].x + 5) + ',' + (turf[0].z + 4)) // (beside the opponent: he stands far from the Forum)
   await page.waitForFunction(() => globalThis.romeTest?.view, null, { timeout: 60000 })
   await wait(1000)
   await page.locator('#begin').tap()
@@ -174,6 +174,7 @@ if (process.env.TOUCH) {
 await wait(5000)
 const walked = Date.now()
 // Copy, with a finger: the words are on the clipboard, or in a box to copy by hand.
+for (let i = 0; i < 12; i++) { const c = page.locator('#questCard:not([hidden]) button:visible, section button.primary:visible, #nextLine:visible').first(); if (!(await c.isVisible().catch(() => false))) break; await c.tap(); await wait(500) }
 if (await page.locator('#testPanel .open-it').isVisible()) await page.locator('#testPanel .open-it').tap()
 await page.locator('#testPanel .copy').tap()
 await wait(300)
