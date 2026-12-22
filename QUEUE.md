@@ -65,3 +65,11 @@ Clearances on map 1.1, measured along the whole outline (lanes and houses get re
 **The house Catulus built: in its fix round.** Hortensius, Quintus and the rented house are being built as one lighter set (outside, front hall and one more place each).
 **Change of order (PM's wish, 22 Dec evening): the Temple of Saturn comes before the Forum halls,** because its long side is the first thing a new player sees on the turned Forum. It starts the shared kit/temple.js. Then Basilica Julia, then the other halls and temples. The Griffins house is in review.
 **Saturn, 22 Dec 20:30:** written (2b4e680), never baked, drawn or checked; waits for the Mac. Kit temple.js is just as untested: no other temple starts from it before Saturn has passed. Open with the game's Forum builder: treasury door in front (as now) or on the long side towards the square (attested); vaults as a scene of their own.
+**Paused 22 Dec 20:30 until the PM says the Mac is free.** All code is committed; nothing below has been baked since its last change.
+Wake in this order, one looking round each at a time:
+1. Griffins (ff57248): all 13 fixes written, unseen. Bake, look, three checks, then my check from the pictures. Watch check-bodies at the new wall lamps.
+2. Saturn (2b4e680): first bake and two looking rounds, then review and history check.
+3. Quintus, Hortensius, rented house `caelius` (a3994f6): second looking round with these notes from the first pictures, then one review and history check for all three:
+   - Quintus: the soot reads as a black painted base with one triangle; it should be tongues above the windows, fading, with clean plaster between. The burnt room is too dark to see what burnt. A figure cuts into two inside views.
+   - Hortensius: best of the three from the street (dark columns, russet tree). A figure fills the fish pond view; bark patches stand off the trunk; the far tree has no trunk; the purple square under the tree should read as spilt wine; the hall is sparse even for a plain man: add his scrolls or speeches.
+   - Rented house: known at once, but the magenta is a modern paint; go to a strong madder rose, less blue. Confetti on the floor is modern too: petals and nutshells. The dining room needs couches, garlands and cups from the party. The O in the far board is square and stands apart. Dusk light on the front is blood red: warm it.
