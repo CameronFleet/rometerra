@@ -6,7 +6,7 @@ import { once } from 'node:events'
 import { resolve } from 'node:path'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
-const out = resolve(process.argv[2]), map = process.env.ROME_MAP || '2'
+const out = resolve(process.argv[2]), map = (process.env.ROME_MAP ||= '2')
 const { fresh, saveKey } = await import('../game.js')
 const { sites, nodes, walkable } = await import('../world.js')
 const { homes } = await import('../houses.js')
@@ -60,7 +60,13 @@ try {
     for (let i = 0; i < 4 && (await page.evaluate(() => !!window.__t.card)); i++) (await page.evaluate(() => window.__t.close()), await page.waitForTimeout(500))
     await page.evaluate(() => { const c = document.querySelector('#viaCard'); if (c && !c.hidden && c.className === 'fact') c.click() })
     await page.waitForTimeout(200)
-    const [x, y, over] = await page.evaluate(([q, up]) => { const [x, y] = window.__t.view.screen(q, up), e = document.elementFromPoint(x, y); return [x, y, e ? e.tagName + (e.id ? '#' + e.id : '') : 'outside'] }, [{ x: q.x, z: q.z }, up])
+    const aim = () => page.evaluate(([q, up]) => { const [x, y] = window.__t.view.screen(q, up), e = document.elementFromPoint(x, y); return [x, y, e ? e.tagName + (e.id ? '#' + e.id : '') : 'outside'] }, [{ x: q.x, z: q.z }, up])
+    let [x, y, over] = await aim()
+    if (over !== 'CANVAS#world') { // (the street's card came just now)
+      await page.evaluate(() => { const c = document.querySelector('#viaCard'); if (c && !c.hidden && c.className === 'fact') c.click() })
+      await page.waitForTimeout(400)
+      ;[x, y, over] = await aim()
+    }
     const was = errors.length
     const what = await page.evaluate(([x, y]) => { const { view, p } = window.__t, h = view.pick(x, y); return { picks: h && (h.id || h.name || [Math.round(h.x), Math.round(h.z)].join()), faded: view.faded().map((o) => o.k + ' ' + o.ghost).slice(0, 6) } }, [x, y])
     if (over !== 'outside') await page.touchscreen.tap(x, y)

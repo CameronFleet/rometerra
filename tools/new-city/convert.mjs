@@ -19,6 +19,15 @@ const [meta, hills, landmarks, places, plots, roads, forums, retaining, rock, pl
 const [shrines, dressing] = await Promise.all([load('shrines', []), load('dressing', {})])
 // Every single thing put somewhere by hand: trees in a court, a fountain at the foot of a stair, a cart. With its solid parts.
 const loose = Object.entries(dressing).flatMap(([k, list]) => (Array.isArray(list) && !['flanks', 'washing', 'findPlaces'].includes(k) ? list : []))
+// A fountain where streets meet: beside the footway of the street it belongs to, its basin towards it, where nothing else is.
+for (const q of await load('crossroads', [])) if (q.thing === 'fountain') {
+  const near = (r, x, z) => { let best = null; for (let i = 1; i < r.pts.length; i++) { const [a, b] = [r.pts[i - 1], r.pts[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), p = [a[0] + dx * t, a[1] + dz * t], d = Math.hypot(x - p[0], z - p[1]); if (!best || d < best.d) best = { d, p } } return best }
+  const own = roads.find((r) => r.id === q.street), at = own && near(own, q.x, q.z)
+  if (!at || at.d < 0.5) continue
+  const out = own.half + 1.3, x = +(at.p[0] + ((q.x - at.p[0]) / at.d) * out).toFixed(2), z = +(at.p[1] + ((q.z - at.p[1]) / at.d) * out).toFixed(2)
+  const free = !roads.some((r) => r !== own && near(r, x, z).d < r.half + (r.steps?.length ? 4 : 1.2)) && !plots.some((p) => { const dx = x - p.x, dz = z - p.z, c = Math.cos(p.yaw), s = Math.sin(p.yaw); return Math.abs(dx * c - dz * s) < p.w / 2 + 1.3 && Math.abs(dx * s + dz * c) < p.d / 2 + 1.3 }) && !loose.some((l) => Math.hypot(l.x - x, l.z - z) < 4) && ![...landmarks, ...arches, ...shrines].some((l) => Math.hypot(l.x - x, l.z - z) < Math.hypot(l.w, l.d) / 2 + 2)
+  if (free) loose.push({ kit: 'scalae', piece: 'fountain', x, z, yaw: +Math.atan2(at.p[0] - x, at.p[1] - z).toFixed(3), scale: [1, 1, 1] })
+}
 const outlines = Object.fromEntries(await Promise.all([...new Set(loose.map((q) => q.kit))].map(async (k) => [k, (await import(`../street/plan/${k}.js`)).default.boxes || {}])))
 const SOLID = { statue: [1.4, 1.4], handcart: [2.2, 1.4], altar: [1.2, 1], oxcart: [2.4, 4.4], dolia: [2.4, 1.4], sacks: [1.8, 1.2], timber: [3.4, 1.2], bench: [1.8, 0.6] } // the street's props have no outline of their own
 const partsOf = (q) => (outlines[q.kit][q.piece] || (SOLID[q.piece] ? [[0, 0, ...SOLID[q.piece], 0, 1]] : [[0, 0, 0.5, 0.5, 0, 2]])).filter((b) => b[4] < 1.2).map((b) => b.slice(0, 4))

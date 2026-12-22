@@ -12,7 +12,7 @@ import { bring } from './laying.js'
 import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
-import { slopeAt } from './stairs.js'
+import { slopeAt, nearStair } from './stairs.js'
 import { within } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
@@ -872,10 +872,10 @@ export function createView(canvas, state) {
   let boomIn = 0
   const lean = { turn: 0, up: 0 }
   const LEANS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.9, -1.9, 2.5, -2.5].flatMap((turn) => [0, 0.3, 0.6].map((up) => ({ turn, up })))
-  function indoorEye(o, origin, eye, ease) {
+  // How far the lens can stand back from him in there, turned and raised so much from where it would like to be.
+  function roomBehind(o, origin, turn, up, length, at = new T.Vector3()) {
     if (!roomWalls.has(o)) roomWalls.set(o, solids(cameraBoxes(o, o), () => 0))
-    const walls = roomWalls.get(o), length = eye.distanceTo(origin), at = new T.Vector3()
-    const turn = Math.atan2(eye.x - origin.x, eye.z - origin.z), up = Math.asin((eye.y - origin.y) / length)
+    const walls = roomWalls.get(o)
     const stand = (q) => at.set(Math.sin(turn + q.turn) * Math.cos(up + q.up), Math.sin(up + q.up), Math.cos(turn + q.turn) * Math.cos(up + q.up)).multiplyScalar(length).add(origin)
     const room = (q) => {
       let far = firstWall(walls, origin, stand(q)) * length
@@ -887,8 +887,33 @@ export function createView(canvas, state) {
       }
       return far - 0.35
     }
+    return { stand, room }
+  }
+  // A forum lies open to the sky. Where its lens would have to come close (under a colonnade, in a gate), it stays where it is in
+  // the street instead, and what stands between fades: he never fills the picture.
+  const NEAR = 5, ROOMY = 7.5, // metres
+    SLIDE = 60 // metres a second
+  // Under a roof it always does; and it comes back in only once he has walked out into the open, never because the view was swung round.
+  let through = false, waited = 0
+  const trod = { x: 0, z: 0 }
+  function closeIn(o, p, dt, now) {
+    const origin = { x: p.x, y: feetAt(p.x, p.z) + 1.55, z: p.z }, { room } = roomBehind(o, origin, yaw, Math.max(0.17, pitch), ROOMY + 1)
+    const best = Math.max(...(through ? [0] : [0, 0.35, -0.35]).map((turn) => room({ turn, up: 0 })))
+    const [u, v] = within(o, p.x, p.z), roof = o.ceiling(u, v) < 14, walks = Math.hypot(p.x - trod.x, p.z - trod.z) > 0.005
+    Object.assign(trod, { x: p.x, z: p.z })
+    const out = !roof && best >= ROOMY - 0.5, close = roof || best < NEAR
+    waited = through ? (out ? waited + (walks ? dt : 0) : 0) : close ? waited + dt : 0
+    if (now ? close !== through : waited > (through ? 0.7 : 0.05)) {
+      through = !through
+      waited = 0
+    }
+  }
+  function indoorEye(o, origin, eye, ease) {
+    const length = eye.distanceTo(origin), at = new T.Vector3()
+    const turn = Math.atan2(eye.x - origin.x, eye.z - origin.z), up = Math.asin((eye.y - origin.y) / length)
+    const { stand, room } = roomBehind(o, origin, turn, up, length, at)
     // His back to a wall: look past his shoulder, or from higher up, where there is room to stand back.
-    const enough = Math.min(length, 3)
+    const enough = Math.min(length, o.set ? NEAR : 3)
     let to = LEANS[0], best = room(to)
     if (best < enough) {
       best = Math.min(best, enough) + (lean.at === to ? 0.2 : 0)
@@ -901,10 +926,11 @@ export function createView(canvas, state) {
     lean.at = to
     lean.turn += (to.turn - lean.turn) * ease
     lean.up += (to.up - lean.up) * ease
-    const reach = Math.max(1.15, Math.min(length, room(lean)))
-    boomIn = !boomIn || ease === 1 ? reach : boomIn + (reach - boomIn) * (reach < boomIn ? Math.min(1, ease * 3) : ease)
-    // Easing in never leaves it behind a wall.
-    eye.copy(stand(lean)).sub(origin).multiplyScalar(Math.min(boomIn, reach + 0.3) / length).add(origin)
+    // (In a forum a column may pass between them as the lens swings round: that is a moment, his head filling the picture is worse.)
+    const reach = Math.max(o.set ? Math.min(length, NEAR) : 1.15, Math.min(length, room(lean)))
+    boomIn = !boomIn || ease === 1 ? reach : boomIn + (reach - boomIn) * (reach < boomIn && !o.set ? Math.min(1, ease * 3) : ease)
+    // Easing in never leaves it behind a wall. (In a forum a column that passes as the view swings round must not make it jump.)
+    eye.copy(stand(lean)).sub(origin).multiplyScalar((o.set ? Math.min(boomIn, length) : Math.min(boomIn, reach + 0.3)) / length).add(origin)
     const [u, v] = within(o, eye.x, eye.z)
     eye.y = Math.min(Math.max(eye.y, feetAt(eye.x, eye.z) + 0.4), o.base + o.ceiling(u, v) - 0.4)
   }
@@ -959,7 +985,9 @@ export function createView(canvas, state) {
     if (room && previousRoom !== room && !fight && !opponent && !initial) {
       ;[yaw, pitch, zoom] = arrival(room)
     }
-    const inside = !!room || indoor
+    if (room?.landmark?.set && !fight) closeIn(room.landmark, p, dt, still || initial || previousRoom !== room)
+    else through = false
+    const inside = (!!room && !through) || indoor
     const arena = room?.style === 'colosseum'
     const bath = indoor && pitch >= 0.2
     interior += (Number(inside) - interior) * ease
@@ -1183,6 +1211,11 @@ export function createView(canvas, state) {
         tilt = Math.max(0.05, Math.atan2(eye.y - origin.y, flat))
       }
     }
+    // In a forum the lens slides in and out, whatever the reason: it never cuts.
+    if (room?.landmark?.set && previousRoom === room && !still && !initial && !fight) {
+      const far = camera.position.distanceTo(origin), was = lastPose.pos.distanceTo(origin), most = SLIDE * dt
+      if (far > 1 && Math.abs(far - was) > most) camera.position.sub(origin).multiplyScalar((was + Math.sign(far - was) * most) / far).add(origin)
+    }
     lastPose.pos.copy(camera.position)
     lastPose.quat.copy(camera.quaternion)
     // Round 14 fix (road shimmer): depth precision falls with the square of
@@ -1234,6 +1267,9 @@ export function createView(canvas, state) {
     for (let i = 0; i < 3; i++) Object.assign(chest[i], { x: p.x, y: floorY + 0.95 + 0.45 * i, z: p.z })
     sightTargets.length = 0
     sightTargets.push(...chest)
+    // On a stair the steps on both sides of him too: the lens looks over the roofs of the houses below, and one close under it
+    // would cover half the way up.
+    if (PLAN && !inside && nearStair(p.x, p.z, 0)) for (const u of [-2.2, 2.2]) sightTargets.push({ x: p.x + Math.cos(bearing) * u, y: floorY + 0.7, z: p.z - Math.sin(bearing) * u })
     // A rival he is fighting must stay in view too.
     for (const q of combatants || []) {
       const e = stances.get(q)
