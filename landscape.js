@@ -140,22 +140,44 @@ function isle({ box, solid, trim, stone, ivory }) {
     solid([[...o1, h], [...w2, 0.0], [...o2, h]], c)
   }
 }
+// The hills are added in the shader (up to 26 m), so a culling sphere must allow for them.
+function tall(g) {
+  g.computeBoundingSphere()
+  g.boundingSphere.center.y += 12
+  g.boundingSphere.radius += 14
+  return g
+}
 export function landscape(
   scene,
   cut,
   { box, rock, cyl, prism, ashlar, solid, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick, vertexCount },
 ) {
-  const plane = new T.PlaneGeometry(2890, 2300, 578, 460)
-  plane.rotateX(-Math.PI / 2)
   // R1: packed earth inside the walls, varied by quarter; green outside and in the parks (ground.js).
-  paintGround(plane)
-  const map = soil()
-  map.repeat.set(2890 / TILE, 2300 / TILE)
-  const mat = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, map, roughness: 1 })
-  const land = new T.Mesh(plane, mat)
-  land.position.y = -0.078
-  land.receiveShadow = true
-  scene.add(land)
+  const mat = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, map: soil(), roughness: 1 })
+  // The same 5 m grid as one sheet had, in 8 x 6 pieces, so the camera only draws the few it sees (the whole sheet,
+  // half a million triangles, used to be drawn every frame).
+  const NX = 578,
+    NZ = 460,
+    STEP = 5
+  for (let a = 0; a < 8; a++)
+    for (let b = 0; b < 6; b++) {
+      const i0 = Math.round((a * NX) / 8),
+        i1 = Math.round(((a + 1) * NX) / 8),
+        j0 = Math.round((b * NZ) / 6),
+        j1 = Math.round(((b + 1) * NZ) / 6)
+      const g = new T.PlaneGeometry((i1 - i0) * STEP, (j1 - j0) * STEP, i1 - i0, j1 - j0)
+      g.rotateX(-Math.PI / 2)
+      g.translate(((i0 + i1 - NX) / 2) * STEP, 0, ((j0 + j1 - NZ) / 2) * STEP)
+      const p = g.attributes.position,
+        uv = g.attributes.uv
+      for (let n = 0; n < p.count; n++) uv.setXY(n, p.getX(n) / TILE, p.getZ(n) / TILE)
+      paintGround(g)
+      tall(g)
+      const land = new T.Mesh(g, mat)
+      land.position.y = -0.078
+      land.receiveShadow = true
+      scene.add(land)
+    }
   // Break strips up so that the paving follows the slopes.
   function strip(q, width, y, c) {
     const n = Math.ceil(q.l / 5)
@@ -168,9 +190,15 @@ export function landscape(
     }
   }
   // Round 14: the roads are paved by paving.js (named sections in viae.js), not plain strips.
+  const piece = () => {
+    const m = batch(scene)
+    m.castShadow = false
+    tall(m.geometry)
+  }
   // The old Servian wall, long since robbed for its stone: one course of tufa left in the ground, and a broken stretch
   // still standing on each side of every old gate (A10: the gates stood alone in fields, on a red stripe).
-  for (const q of segments([servian]))
+  segments([servian]).forEach((q, part) => {
+    if (part && part % 6 === 0) piece()
     for (let i = 0, n = Math.ceil(q.l / 1.6); i < n; i++) {
       const u = (q.l * (i + 0.5)) / n,
         x = q.x + u * q.dx,
@@ -179,7 +207,10 @@ export function landscape(
       if (k === 3 || roadwayAt(x, z) || near(water, x, z, 18)) continue
       box(x, -0.03, z, q.l / n - 0.1, 0.18 + (k % 3) * 0.05, 1.7 + (k % 2) * 0.5, [0xb8a580, 0xad9973, 0xc2b08b][k % 3], 0, Math.atan2(-q.dz, q.dx) + (k - 2) * 0.02)
     }
-  for (const q of water) {
+  })
+  piece()
+  water.forEach((q, n) => {
+    if (n && n % 4 === 0) piece() // in stretches, so the far river is not drawn
     const yaw = Math.atan2(-q.dz, q.dx)
     box((q.x + q.X) / 2, -0.14, (q.z + q.Z) / 2, q.l + 0.2, 0.38, 32, 0x278e91, 0, yaw)
     cyl(q.x, -0.15, q.z, 16, 0.39, 0x278e91, 24)
@@ -205,10 +236,11 @@ export function landscape(
           if (j > 4) rock(bx + Math.sin(j * 5) * 1.6 + r, 0.08, bz + Math.cos(j * 5) * 1.6 + 0.5, r * 0.55, 0.22, r * 0.5, 0xbfae8b)
         }
     }
-  }
+  })
+  piece()
   bridges({ box, rock, cyl, solid, wood, trim, ivory, stone })
   isle({ box, solid, trim, stone, ivory })
-  batch(scene).castShadow = false
+  piece()
   // The elevated Claudia and its southern branch stand on high brick arcades.
   for (const q of segments(aqueducts.slice(3, 5))) {
     const yaw = Math.atan2(-q.dz, q.dx)

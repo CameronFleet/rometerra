@@ -100,7 +100,8 @@ export function drape(mesh, ground, { top = 0.6, tol = TOL } = {}) {
         : new T.BufferAttribute(next, old.itemSize, old.normalized),
     )
   })
-  g.boundingSphere = g.boundingBox = null
+  if (!g.boundingSphere || g.boundingSphere.center.y < 5) g.boundingSphere = null // (landscape.js sets its own, with room for the hills)
+  g.boundingBox = null
   return (total - count) / 3
 }
 // Every static mesh of the city that has its own geometry (houses share theirs, and stand on levelled lots).
