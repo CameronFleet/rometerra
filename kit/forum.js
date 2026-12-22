@@ -7,6 +7,11 @@
 //   on(b, m, u, v, h, () => ...)              draw something at that spot, its own +z looking out of the wall
 // BUILD A PORTICO. columns:  for each bay  b.at(x, floor, z, () => column(b, { ...ORDER, shaft: STONE.giallo }))
 //   beam: beam(b, m, u0, u1, y, 1.35, { stone }); ceiling: coffers(b, under(x, y, z), u0, u1, v0, v1, { nu, nv, ... }); floor: paving(b, { ... }); wall: veneer(b, m, u0, u1, bands, { holes }).
+// KEEP CLEAR. Marble hung on a wall stands 3 to 4 cm in front of it (anything under 2 cm flickers from across a square), so on a shared wall at |h| = 0.54 or more, and 0.09 where it passes the plinth. The same
+//   goes for floors: never two at one height. Two pieces must not share a face: leave the hidden one out.
+// ROOM TO DIFFER. Augustus has taken: yellow (giallo) shafts, maidens with round shields over the columns, sunk red coffers with gilt bosses, yellow and purple panels on the floor, green engaged columns round half-round
+//   courts, a dark striped wall. Do something else with: column({ style: 'composite' | 'ionic' | 'palm' }), other shafts (cipollino, greyGranite, pinkGranite, pavonazzetto, white); joists() or lozenges() overhead;
+//   vine() or swags() along a frieze; columns that stand out from a wall under a broken beam; figure and trophy in your own colours (leather, cloak, cloth, shield).
 import { corinthian } from './kit.js'
 import { C, P, dim, mix, lamp, bar } from './parts.js'
 const pi = Math.PI, tau = 2 * pi, { sin, cos, sqrt, abs, max, min, round, hypot } = Math
@@ -60,7 +65,7 @@ export function framed(b, map, u0, u1, v0, v1, edge, heart, { t = 0.14, h = 0.04
 export function ashlar(b, map, u0, u1, v0, v1, stone, { holes = [], course = 0.8, block = 1.9, vary = 0.07, bands = [], band = STONE.travertine } = {}) {
   const n = b.level === 2 ? max(1, round((v1 - v0) / course)) : 1, rows = range(n + 1).map((i) => v0 + ((v1 - v0) * i) / n), strip = (i) => bands.some((y) => y >= rows[i] && y < rows[i + 1])
   if (b.level === 2) { skin(b, map, u0, u1, v0, v1, dim(stone, 0.62), { holes, du: 99, dv: 99, h: -0.03, vary: 0 }); b.courses(map, u0, u1, rows, (i) => (i % 2 ? block : block * 0.62), { color: (i) => (strip(i) ? band : stone), plain: true, vary, holes }) }
-  else { skin(b, map, u0, u1, v0, v1, stone, { holes, du: 99, dv: 99, vary: 0 }); for (const y of bands) skin(b, map, u0, u1, y, y + course, band, { holes, du: 99, h: 0.03, vary: 0 }) }
+  else { const n = max(1, round((v1 - v0) / course)), q = (v1 - v0) / n, foot = (y) => v0 + Math.floor((y - v0) / q) * q; skin(b, map, u0, u1, v0, v1, stone, { holes, du: 99, dv: 99, vary: 0 }); for (const y of bands) skin(b, map, u0, u1, foot(y), foot(y) + q, band, { holes, du: 99, h: 0.03, vary: 0 }) }
 }
 // A moulding: profile [[out, v, shade?], ...] from bottom to top, drawn along u. ends: close it left and right.
 export function run(b, map, u0, u1, profile, colors, { step = 2.5, ends = '' } = {}) {
@@ -89,8 +94,9 @@ export function teeth(b, map, u0, u1, y, high, { teeth: gap = 0.6, out = 0.42, p
   const n = max(1, round((u1 - u0) / gap)), w = gap * 0.27, a = 0.1 * high, z = out * 0.8 * high, t = y + high * 0.73, e = y + high * 0.815
   for (let i = 0; i < n; i++) { const u = u0 + ((i + 0.5) * (u1 - u0)) / n; b.quad(map(u - w, t, z), map(u + w, t, z), map(u + w, e, z), map(u - w, e, z), pale); b.quad(map(u - w, t, a), map(u + w, t, a), map(u + w, t, z), map(u - w, t, z), dim(pale, 0.6)) }
 }
-// ---- columns. o: { h, r, base, cap (from orderOf), shaft, white, fluted, half (engaged, looking +z), rich (carved capital, for the few you stand next to), slim (for long rows: about 140 triangles, 70 engaged) }
-export function column(b, { h, r, base = r * 1.05, cap = r * 2.3, shaft = STONE.luna, white = STONE.luna, fluted = true, half = false, rich = false, slim = false, sides = 8, plinth = true, acanthus = white } = {}) {
+// ---- columns. o: { h, r, base, cap (from orderOf), shaft, white, fluted, half (engaged, looking +z), rich (carved capital, for the few you stand next to), slim (for long rows: about 140 triangles, 70 engaged),
+// style: 'corinthian' (default), 'composite' (leaves under an egg band and big scrolls), 'ionic' (scrolls only; give it cap: r * 1.1), 'palm' (one row of tall plain leaves) }
+export function column(b, { h, r, base = r * 1.05, cap = r * 2.3, shaft = STONE.luna, white = STONE.luna, fluted = true, half = false, rich = false, slim = false, sides = 8, plinth = true, acanthus = white, style = 'corinthian' } = {}) {
   const t = r * SIZE.proportion.top, H = h - base - cap, a0 = half ? -pi / 2 : 0, a1 = half ? pi / 2 : tau, seg = half ? 0.5 : 1
   if (!b.level) { b.lathe([[r * 1.12, 0], [r, base], [t, h - cap], [t * 1.75, h]], half ? 2 : 4, [white, shaft, white], a0, a1, half ? 0 : pi / 4); return }
   if (b.level === 1) { b.box(0, 0, half ? r * 0.6 : 0, r * 2.6, base, half ? r * 1.4 : r * 2.6, white, half ? 'flrt' : 'fblrt'); b.lathe([[r, base], [t, h - cap], [t * 1.15, h - cap * 0.9, 0.7], [t * 1.75, h]], half ? 4 : 7, [shaft, white, white], a0, a1); return }
@@ -101,7 +107,7 @@ export function column(b, { h, r, base = r * 1.05, cap = r * 2.3, shaft = STONE.
   // flutes: every other edge drawn in and dark
   const N = fluted ? round((slim ? 14 : 20) * seg) : round(max(8, sides * 1.25) * seg), ring = (i, q, yy) => { const a = a0 + ((a1 - a0) * i) / N, k = fluted && i % 2 ? q * 0.9 : q; return [sin(a) * k, yy, cos(a) * k] }, tone = b.jit(shaft, 0.05), k = (i) => (fluted && i % 2 ? 0.62 : 1)
   for (let i = 0; i < N; i++) b.quad(ring(i, r, base), ring(i + 1, r, base), ring(i + 1, t, h - cap), ring(i, t, h - cap), tone, k(i), k(i + 1), k(i + 1), k(i))
-  b.at(0, h - cap, 0, () => (rich ? corinthian(b, t, cap, white, acanthus) : capital(b, t, cap, white, acanthus, half, slim)))
+  b.at(0, h - cap, 0, () => (rich ? corinthian(b, t, cap, white, acanthus) : style !== 'corinthian' ? otherCapital(b, t, cap, white, acanthus, half, style) : capital(b, t, cap, white, acanthus, half, slim)))
 }
 // Corinthian capital: two rows of leaves, corner scrolls, slab. About 140 triangles, 75 when slim; kit.js has the carved one (about 700).
 export function capital(b, r, h, color, leafy = color, half = false, slim = false) {
@@ -118,6 +124,18 @@ export function capital(b, r, h, color, leafy = color, half = false, slim = fals
   }
   for (const a of half ? [-pi / 4, pi / 4] : [pi / 4, (3 * pi) / 4, (5 * pi) / 4, (7 * pi) / 4]) b.at(0, 0, 0, () => (slim ? b.both(() => b.quad([-r * 0.14, h * 0.45, r * 1.15], [r * 0.14, h * 0.45, r * 1.15], [r * 0.22, h * 0.87, r * 1.85], [-r * 0.22, h * 0.87, r * 1.85], color, 0.7, 0.7, 1, 1)) : b.box(0, h * 0.64, r * 1.5, r * 0.36, h * 0.23, r * 0.5, color, 'flrd')), a)
   const e = r * 1.46
+  b.box(0, h * 0.87, half ? e / 2 : 0, 2 * e, h * 0.13, half ? e : 2 * e, color, half ? 'flrd' : 'fblrd')
+}
+// The other capitals, 60 to 110 triangles.
+export function otherCapital(b, r, h, color, leafy = color, half = false, style = 'composite') {
+  const a0 = half ? -pi / 2 : 0, a1 = half ? pi / 2 : tau, e = r * 1.42, ionic = style === 'ionic', palm = style === 'palm', n = palm ? 10 : 8, low = ionic ? 0 : palm ? 0.84 : 0.55
+  if (ionic) b.lathe([[r * 1.02, 0, 0.7], [r * 1.22, h * 0.3], [r * 1.12, h * 0.42], [r * 1.18, h * 0.88]], half ? 4 : 8, color, a0, a1)
+  else {
+    b.lathe([[r * 1.02, 0, 0.6], [r * (palm ? 1.3 : 1.12), h * 0.86, 0.85]], half ? 4 : 8, color, a0, a1)
+    for (let i = 0; i < n; i++) { let a = ((i + 0.5) * tau) / n; if (a > pi) a -= tau; if (half && abs(a) > 1.7) continue; b.at(0, 0, 0, () => b.both(() => { const w = r * (palm ? 0.3 : 0.38), z = r * 1.07, y = h * low; b.quad([-w, h * 0.02, z], [w, h * 0.02, z], [w, y, z + r * 0.16], [-w, y, z + r * 0.16], leafy, 0.62, 0.62, 1, 1); b.tri([-w, y, z + r * 0.16], [w, y, z + r * 0.16], [0, y - h * 0.1, z + r * (palm ? 0.55 : 0.42)], leafy) }), a) }
+    if (!palm) b.lathe([[r * 1.16, h * 0.56, 0.7], [r * 1.34, h * 0.66], [r * 1.2, h * 0.72, 0.8]], half ? 4 : 8, color, a0, a1)
+  }
+  if (!palm) for (const a of half ? [-pi / 4, pi / 4] : [pi / 4, (3 * pi) / 4, (5 * pi) / 4, (7 * pi) / 4]) b.at(0, 0, 0, () => { const y = h * (ionic ? 0.5 : 0.7), z = r * 1.5, q = r * 0.4; for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const p = (k) => [s * r * 0.16, y + sin((k * tau) / 5) * q, z + cos((k * tau) / 5) * q], t = [p(i), p(i + 1), [s * r * 0.2, y, z]]; b.tri(...(s < 0 ? t : t.reverse()), i % 2 ? color : dim(color, 0.85)) } for (let i = 0; i < 5; i++) { const p = (s, k) => [s * r * 0.16, y + sin((k * tau) / 5) * q, z + cos((k * tau) / 5) * q]; b.quad(p(-1, i + 1), p(-1, i), p(1, i), p(1, i + 1), color) } }, a)
   b.box(0, h * 0.87, half ? e / 2 : 0, 2 * e, h * 0.13, half ? e : 2 * e, color, half ? 'flrd' : 'fblrd')
 }
 // A flat pilaster looking +z, w wide, standing `out`.
@@ -155,6 +173,33 @@ export function coffers(b, map, u0, u1, v0, v1, { nu, nv, deep = 0.3, rim = 0.2,
     const g = min(U, V) * 0.13, d = -deep + 0.09, o = map(m, n, d), pt = [[g, 0], [0, g], [-g, 0], [0, -g]].map(([p, q]) => map(m + p, n + q, -deep + 0.02))
     if (boss) for (let k = 0; k < 4; k++) b.tri(o, pt[k], pt[(k + 1) % 4], k % 2 ? boss : dim(boss, 0.8))
   }
+}
+// A flat ceiling on beams that run along v, n of them, `deep` high; boards between. 6 triangles a beam.
+export function joists(b, map, u0, u1, v0, v1, { n, deep = 0.35, wide = 0.3, color = C.wood, back = dim(C.wood, 0.7) } = {}) {
+  pane(b, map, u0, u1, v0, v1, -deep, back)
+  if (!b.level) return
+  for (let i = 0; i < n; i++) { const u = u0 + ((i + 0.5) * (u1 - u0)) / n, a = u - wide / 2, c = u + wide / 2, k = b.jit(color, 0.05); pane(b, map, a, c, v0, v1, 0, k); b.quad(map(a, v0, -deep), map(a, v0, 0), map(a, v1, 0), map(a, v1, -deep), dim(k, 0.8)); b.quad(map(c, v0, 0), map(c, v0, -deep), map(c, v1, -deep), map(c, v1, 0), dim(k, 0.8)) }
+}
+// A ceiling of slanting squares in two colours with raised hearts: flatter and livelier than coffers. 10 triangles each.
+export function lozenges(b, map, u0, u1, v0, v1, { nu, nv, stone = STONE.luna, heart = STONE.serpentine, other = STONE.porphyry, boss = STONE.gilt } = {}) {
+  pane(b, map, u0, u1, v0, v1, 0, dim(stone, 0.9))
+  if (b.level < 2) return
+  const U = (u1 - u0) / nu, V = (v1 - v0) / nv
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const m = u0 + (i + 0.5) * U, n = v0 + (j + 0.5) * V, q = (k, h) => [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([x, y]) => map(m + (x * U * k) / 2, n + (y * V * k) / 2, h)); b.quad(...q(0.94, 0.03), (i + j) % 2 ? heart : other); const o = q(0.3, 0.05), t = map(m, n, 0.12); for (let k = 0; k < 4; k++) b.tri(t, o[k], o[(k + 1) % 4], k % 2 ? boss : dim(boss, 0.8)) }
+}
+// ---- friezes, drawn on a wall map 2 to 3 cm clear of the beam: v the foot, `high` their height.
+// A winding vine with a flower in each bend, about 14 triangles a metre at 1 m bends.
+export function vine(b, map, u0, u1, v, high, { bend = high * 1.5, color = STONE.luna, flower = STONE.gilt, h = 0.03 } = {}) {
+  if (b.level < 2) return
+  const n = max(2, round((u1 - u0) / bend)), w = (u1 - u0) / n, S = 5, y = (t) => v + high * (0.5 - 0.36 * cos(t * pi)), k = high * 0.07
+  for (let i = 0; i < n * S; i++) { const a = i / S, c = (i + 1) / S; b.quad(map(u0 + a * w, y(a) - k, h), map(u0 + c * w, y(c) - k, h), map(u0 + c * w, y(c) + k, h), map(u0 + a * w, y(a) + k, h), color) }
+  for (let i = 0; i < n; i++) { const u = u0 + (i + 0.5) * w, z = v + high * (i % 2 ? 0.28 : 0.72), r = high * 0.17; b.quad(map(u + r, z, h + 0.02), map(u, z + r, h + 0.02), map(u - r, z, h + 0.02), map(u, z - r, h + 0.02), flower) }
+}
+// Hanging garlands with a disc over each, about 14 triangles each.
+export function swags(b, map, u0, u1, v, high, { wide = high * 2.2, color = 0x7f8c3a, disc = STONE.gilt, h = 0.03 } = {}) {
+  if (b.level < 2) return
+  const n = max(1, round((u1 - u0) / wide)), w = (u1 - u0) / n, S = 6
+  for (let i = 0; i < n; i++) { const X = (t) => u0 + (i + 0.06 + 0.88 * t) * w, y = (t) => v + high * (0.9 - 0.62 * 4 * t * (1 - t)), k = (t) => high * (0.05 + 0.4 * t * (1 - t)); for (let j = 0; j < S; j++) { const a = j / S, c = (j + 1) / S; b.quad(map(X(a), y(a) - k(a), h), map(X(c), y(c) - k(c), h), map(X(c), y(c) + k(c), h), map(X(a), y(a) + k(a), h), b.jit(color, 0.12)) } const u = u0 + (i + 0.5) * w, z = v + high * 0.72, r = high * 0.16; b.quad(map(u + r, z, h), map(u, z + r, h), map(u - r, z, h), map(u, z - r, h), disc) }
 }
 // ---- openings
 // A niche cut `deep` into a wall (leave a hole for it): back, sides, head, sill and a marble frame. name: a blank slab below it for the deeds.
@@ -203,12 +248,12 @@ export function doorway(b, m, half, high, thick, { stone = STONE.luna, trim = ST
   b.quad(m(-half, high, -thick), m(half, high, -thick), m(half, high, 0), m(-half, high, 0), trim, 0.65, 0.65, 0.65, 0.65); b.quad(m(-half, 0.012, 0), m(half, 0.012, 0), m(half, 0.012, -thick), m(-half, 0.012, -thick), sill)
 }
 // ---- the wall two forums share: 1 m thick, centred on z = 0 along x, `long` in all. doors: [[along, half width, height], ...], thresholds on the ground.
-// Plain dressed stone on both faces with a stone plinth, two string courses and a coping; each forum hangs its own veneer or columns on its side (stand them 1 cm clear of |z| = 0.5).
+// Plain dressed stone on both faces with a stone plinth, two string courses and a coping; each forum hangs its own veneer or columns on its side (3 to 4 cm clear of |z| = 0.5).
 export function sharedWall(b, { long, doors = [], high = SIZE.shared.high, thick = SIZE.shared.thick, stone = STONE.peperino, band = STONE.travertine, ends = 'lr', lamps = true } = {}) {
   const S = SIZE.shared, holes = doors.map(([u, w, h]) => [u - w, u + w, 0, h]), other = holes.map(([a, c, d, e]) => [-c, -a, d, e])
   for (const [yaw, hs] of [[0, holes], [pi, other]]) {
     const m = faceTo(yaw ? 0 : 0, yaw ? -thick / 2 : thick / 2, yaw)
-    ashlar(b, m, -long / 2, long / 2, 0, high - 0.35, stone, { holes: hs, course: S.course, block: S.block, bands: b.level ? [high * 0.36, high * 0.7] : [] })
+    ashlar(b, m, -long / 2, long / 2, 0, high - 0.35, stone, { holes: hs, course: S.course, block: S.block, bands: [high * 0.36, high * 0.7] })
     if (b.level) skin(b, m, -long / 2, long / 2, 0, S.plinth, band, { holes: hs, h: 0.05, du: 6 })
     if (b.level) skin(b, (u, v, h) => m(u, S.plinth, v), -long / 2, long / 2, 0, 0.05, band, { holes: hs.map((q) => [q[0], q[1], -1, 9]), du: 99 })
   }
@@ -230,12 +275,12 @@ export function lampStand(b, h = 2.4) {
   b.lit(1.6, () => b.at(0, h + 0.05, 0, () => b.lathe([[0.1, 0], [0.16, 0.14], [0.08, 0.36], [0, 0.56]], 4, [C.ember, C.ember, C.flame])))
 }
 // ---- people in stone. 1 tall, feet on y = 0, looking +z; scale with b.at. what: toga, priest (veiled), general, king, lady, hero (bare chest).
-export function figure(b, what = 'toga', { stone = STONE.luna, robe = STONE.ivory, cloak = robe, metal = STONE.gilt, fine = 1, pose = 1 } = {}) {
+export function figure(b, what = 'toga', { stone = STONE.luna, robe = STONE.ivory, cloak = robe, metal = STONE.gilt, leather = C.wine, fine = 1, pose = 1 } = {}) { // leather: a soldier's boots
   const war = what === 'general', long = !war && what !== 'hero', n = fine > 1 ? 12 : fine < 1 ? 6 : 8, hair = dim(stone, 0.6)
   if (!b.level) { b.lathe([[0.15, 0], [0.13, 0.5], [0.15, 0.78], [0, 0.86]], 4, robe); b.box(0, 0.86, 0, 0.11, 0.14, 0.12, stone, 'fblrt'); return }
   if (long) for (let i = 0; i < n; i++) b.at(0, 0, 0, () => b.lathe((fine < 1 ? [[0.165, 0, 0.6], [0.12, 0.45], [0.155, 0.71], [0.045, 0.845]] : [[0.165, 0, 0.6], [0.125, 0.32], [0.118, 0.54], [0.155, 0.71], [0.13, 0.79], [0.045, 0.845]]), 1, i % 2 ? robe : dim(robe, 0.78), (i * tau) / n, ((i + 1) * tau) / n), 0, [1, 1, 0.74])
   else {
-    for (const s of [-1, 1]) { b.limb([s * 0.07, 0.4, 0], [s * 0.085, 0.02, s * 0.04 * pose], 0.062, 0.042, stone, 5, false); b.box(s * 0.09, 0, 0.03 + s * 0.04 * pose, 0.075, 0.04, 0.16, war ? C.wine : stone, 'flrt') }
+    for (const s of [-1, 1]) { b.limb([s * 0.07, 0.4, 0], [s * 0.085, 0.02, s * 0.04 * pose], 0.062, 0.042, stone, 5, false); b.box(s * 0.09, 0, 0.03 + s * 0.04 * pose, 0.075, 0.04, 0.16, war ? leather : stone, 'flrt') }
     b.at(0, 0, 0, () => { b.lathe([[0.17, 0.32, 0.65], [0.115, 0.52]], n, [war ? cloak : robe]); b.lathe([[0.12, 0.5, 0.8], [0.15, 0.72], [0.13, 0.79], [0.04, 0.845]], n, war ? metal : stone) }, 0, [1, 1, 0.72])
     if (war) { b.at(0, 0.02, -0.03, () => b.both(() => b.quad([-0.17, 0.08, -0.1], [0.17, 0.08, -0.1], [0.13, 0.8, -0.07], [-0.13, 0.8, -0.07], cloak, 0.7, 0.7, 1, 1))); b.limb([-0.13, 0.79, 0.03], [0.1, 0.8, 0.07], 0.035, 0.035, cloak, 4, false) }
   }
@@ -251,12 +296,12 @@ export function figure(b, what = 'toga', { stone = STONE.luna, robe = STONE.ivor
   if (what === 'toga' || what === 'priest') b.limb([0.19, 0.6, 0.16], [0.26, 0.63, 0.19], 0.022, 0.022, 0xe8d3a0, 5)
 }
 // A captured suit of arms on a stake, 1 tall.
-export function trophy(b, { metal = STONE.bronze, gold = STONE.gilt, cloth = C.wine, wood = C.wood, fine = 1 } = {}) {
+export function trophy(b, { metal = STONE.bronze, gold = STONE.gilt, cloth = C.wine, wood = C.wood, shield = STONE.serpentine, fine = 1 } = {}) { // cloth: kilt, crest and one shield; shield: the other
   if (fine < 1) { b.at(0, 0, 0, () => b.lathe([[0.16, 0.24, 0.6], [0.12, 0.5], [0.16, 0.7], [0.04, 0.78]], 5, [cloth, metal, metal], -1.7, 1.7), 0, [1, 1, 0.7]); b.at(0, 0.8, 0, () => b.lathe([[0.085, 0], [0, 0.17]], 5, gold)); b.box(0, 0.68, 0, 0.6, 0.04, 0.03, wood, 'ft'); for (const s of [-1, 1]) b.at(s * 0.24, 0.44, 0.06, () => b.lathe([[0.17, 0], [0, 0.06]], 7, s > 0 ? cloth : gold), s * 0.3, 1, pi / 2); return }
   b.box(0, 0, 0, 0.035, 0.98, 0.035, wood, 'flr'); b.box(0, 0.7, 0, 0.56, 0.035, 0.035, wood, 'flrtd')
   b.at(0, 0, 0, () => b.lathe([[0.15, 0.34, 0.6], [0.115, 0.5], [0.15, 0.68], [0.05, 0.76]], 6, [cloth, metal, metal]), 0, [1, 1, 0.7])
   b.at(0, 0.8, 0, () => b.lathe([[0.075, 0], [0.07, 0.09], [0, 0.16]], 6, gold)); b.box(0, 0.94, -0.01, 0.02, 0.08, 0.14, cloth, 'flrt')
-  for (const s of [-1, 1]) b.at(s * 0.23, 0.56, 0.05, () => b.lathe([[0.13, 0], [0.09, 0.03], [0, 0.06]], 8, [gold, s > 0 ? cloth : STONE.serpentine]), s * 0.35, [1, 1, 1], pi / 2)
+  for (const s of [-1, 1]) b.at(s * 0.23, 0.56, 0.05, () => b.lathe([[0.13, 0], [0.09, 0.03], [0, 0.06]], 8, [gold, s > 0 ? cloth : shield]), s * 0.35, [1, 1, 1], pi / 2)
   for (const s of [-1, 1]) b.limb([s * 0.24, 0, 0.02], [-s * 0.2, 0.42, 0.04], 0.012, 0.012, wood, 3, false)
 }
 // Keep a floor or ceiling inside a round court: moves a point (x, z) that lies outside the circle back onto it.
