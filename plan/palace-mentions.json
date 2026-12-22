@@ -1,0 +1,372 @@
+{
+ "main": "4f6de2d",
+ "testBuild": "c5cac52",
+ "note": "The id palatine stays. Line numbers are for these two versions.",
+ "mentions": [
+  {
+   "kind": "map name and pin",
+   "what": "\"Palatium · Imperial residences\", the name on the map pin, in the list of places, and in the Feud’s next-stop line",
+   "needs": "rename",
+   "how": "to Palatine (or the new street’s name)",
+   "main": [
+    "monuments.js:184"
+   ],
+   "testBuild": [
+    "monuments.js:185"
+   ]
+  },
+  {
+   "kind": "notice",
+   "what": "The line there: \"I bring a cup of cool water to each door. Some of those doors are taller than my house.\"",
+   "needs": "keep, or rewrite",
+   "how": "it fits great villas too",
+   "main": [
+    "monuments.js:191"
+   ],
+   "testBuild": [
+    "monuments.js:192"
+   ]
+  },
+  {
+   "kind": "building",
+   "what": "The entry that draws the old palace",
+   "needs": "change",
+   "how": "no palace shape; keep the id as the hilltop street or viewpoint",
+   "main": [
+    "monuments.js:183",
+    "monuments.js:190"
+   ],
+   "testBuild": [
+    "monuments.js:184",
+    "monuments.js:191"
+   ]
+  },
+  {
+   "kind": "older entry with the same id",
+   "what": "site palatine: \"Houses of Rome’s wealthy look down on the Circus valley.\" It is overridden by the entry above, and would be the right text again",
+   "needs": "keep",
+   "how": "use this name and text",
+   "main": [
+    "world.js:168"
+   ],
+   "testBuild": [
+    "world.js:181"
+   ]
+  },
+  {
+   "kind": "story: the Feud, chapter 1",
+   "what": "stop 7 of 8, Copy the addresses",
+   "needs": "move to the villas’ street",
+   "how": "by the id, nothing to edit",
+   "main": [
+    "chronicle.js:7"
+   ],
+   "testBuild": [
+    "chronicle.js:7"
+   ]
+  },
+  {
+   "kind": "story: the Feud, The missing lap",
+   "what": "stop 3, A patron’s box",
+   "needs": "move to the villas’ street",
+   "how": "by the id",
+   "main": [
+    "chronicle.js:67"
+   ],
+   "testBuild": [
+    "chronicle.js:67"
+   ]
+  },
+  {
+   "kind": "story: the Feud, The clients of Venus",
+   "what": "stop 7, Through the gardens",
+   "needs": "move to the villas’ street",
+   "how": "by the id; suits the open garden as it is",
+   "main": [
+    "chronicle.js:91"
+   ],
+   "testBuild": [
+    "chronicle.js:91"
+   ]
+  },
+  {
+   "kind": "story: the Feud, Who owns the street?",
+   "what": "stop 5, The patron flees",
+   "needs": "move to the villas’ street",
+   "how": "by the id",
+   "main": [
+    "chronicle.js:139"
+   ],
+   "testBuild": [
+    "chronicle.js:139"
+   ]
+  },
+  {
+   "kind": "courier post",
+   "what": "\"Palatine\", post 7 of 12, sends him to the id",
+   "needs": "move to the villas’ street",
+   "how": "by the id",
+   "main": [
+    "civic.js:21"
+   ],
+   "testBuild": [
+    "civic.js:23"
+   ]
+  },
+  {
+   "kind": "camera",
+   "what": "the lens on arrival looks up at a tall building",
+   "needs": "check",
+   "how": "lower it for a garden or a street",
+   "main": [
+    "view.js:1658"
+   ],
+   "testBuild": [
+    "view.js:1808"
+   ]
+  },
+  {
+   "kind": "old drawing",
+   "what": "a small stepped hill once drawn for the id; not reached now",
+   "needs": "leave",
+   "how": "tidy up later",
+   "main": [
+    "art.js:819",
+    "art.js:844",
+    "art.js:3136"
+   ],
+   "testBuild": [
+    "art.js:831",
+    "art.js:856",
+    "art.js:3170"
+   ]
+  },
+  {
+   "kind": "map labels (statues)",
+   "what": "Domus Flavia, Domus Augustana, Stadium Palatinum, Domus Septimii Severi: four statues with pins named after the palace’s parts",
+   "needs": "drop the statues",
+   "how": "keep the list’s length: other markers count by it. Apollo Palatinus, in the same line, was a temple and may stay",
+   "main": [
+    "monuments.js:744"
+   ],
+   "testBuild": [
+    "monuments.js:757"
+   ]
+  },
+  {
+   "kind": "quest: Eight Addresses",
+   "what": "steps to-palatine, palatine and vettia: Vettia, the senator’s wife, at \"House on the Palatine\"",
+   "needs": "move to a villa",
+   "how": "stands at (30, 120) x 1.25, north of the old palace; text fits as it is",
+   "main": [
+    "quests/ink-and-wax.js:37",
+    "quests/ink-and-wax.js:231",
+    "quests/ink-and-wax.js:232",
+    "quests/ink-and-wax.js:236",
+    "quests/text-slice.js:169",
+    "quests/text-slice.js:1017",
+    "quests/text-slice.js:1035",
+    "quests/text-slice.js:1040"
+   ],
+   "testBuild": [
+    "quests/ink-and-wax.js:38",
+    "quests/ink-and-wax.js:232",
+    "quests/ink-and-wax.js:233",
+    "quests/ink-and-wax.js:237",
+    "quests/text-slice.js:169",
+    "quests/text-slice.js:1017",
+    "quests/text-slice.js:1035",
+    "quests/text-slice.js:1040"
+   ]
+  },
+  {
+   "kind": "quest: the bearers’ strike",
+   "what": "\"The litters on the Palatine slope\": eight steps, a fight and a pin",
+   "needs": "keep, or move to the villas’ street",
+   "how": "text says \"three shut houses on the Palatine slope\"",
+   "main": [
+    "quests/ink-and-wax.js:424",
+    "quests/ink-and-wax.js:514",
+    "quests/ink-and-wax.js:516",
+    "quests/ink-and-wax.js:568",
+    "quests/ink-and-wax.js:569",
+    "quests/ink-and-wax.js:570",
+    "quests/ink-and-wax.js:571",
+    "quests/ink-and-wax.js:572",
+    "quests/ink-and-wax.js:573",
+    "quests/ink-and-wax.js:574",
+    "quests/ink-and-wax.js:575",
+    "quests/ink-and-wax.js:576",
+    "quests/text-ink2.js:475",
+    "quests/text-ink2.js:944",
+    "quests/text-ink2.js:1245",
+    "quests/text-ink2.js:1346",
+    "ink2-view.js:84",
+    "ink2-view.js:85",
+    "ink2-view.js:86",
+    "ink2-view.js:88",
+    "ink2-view.js:168",
+    "quest-places.js:29"
+   ],
+   "testBuild": [
+    "quests/ink-and-wax.js:425",
+    "quests/ink-and-wax.js:515",
+    "quests/ink-and-wax.js:517",
+    "quests/ink-and-wax.js:569",
+    "quests/ink-and-wax.js:570",
+    "quests/ink-and-wax.js:571",
+    "quests/ink-and-wax.js:572",
+    "quests/ink-and-wax.js:573",
+    "quests/ink-and-wax.js:574",
+    "quests/ink-and-wax.js:575",
+    "quests/ink-and-wax.js:576",
+    "quests/ink-and-wax.js:577",
+    "quests/text-ink2.js:479",
+    "quests/text-ink2.js:948",
+    "quests/text-ink2.js:1249",
+    "quests/text-ink2.js:1350",
+    "ink2-view.js:84",
+    "ink2-view.js:85",
+    "ink2-view.js:86",
+    "ink2-view.js:88",
+    "ink2-view.js:168",
+    "quest-places.js:30"
+   ]
+  },
+  {
+   "kind": "people",
+   "what": "Vettia stands at house-palatine; Bithus, Hermippus, Vettia and three litters stand at the litter rank",
+   "needs": "move with their places",
+   "how": "nobody stands at the id palatine itself, apart from the game’s own visitors in the old palace room, who go with the building",
+   "main": [
+    "quest-cast.js:31",
+    "presentation.js:45",
+    "cutscene-set.js:110",
+    "ink2-view.js:81",
+    "ink2-view.js:84",
+    "ink2-view.js:85",
+    "ink2-view.js:86",
+    "ink2-view.js:110",
+    "ink2-view.js:111",
+    "ink2-view.js:132",
+    "ink2-view.js:134",
+    "ink2-view.js:147"
+   ],
+   "testBuild": [
+    "quest-cast.js:31",
+    "presentation.js:45",
+    "cutscene-set.js:110",
+    "ink2-view.js:81",
+    "ink2-view.js:84",
+    "ink2-view.js:85",
+    "ink2-view.js:86",
+    "ink2-view.js:110",
+    "ink2-view.js:111",
+    "ink2-view.js:132",
+    "ink2-view.js:134",
+    "ink2-view.js:147"
+   ]
+  },
+  {
+   "kind": "clear ground for quests",
+   "what": "open spots kept for both places",
+   "needs": "move with their places",
+   "how": "",
+   "main": [
+    "clearings.js:8",
+    "clearings.js:71"
+   ],
+   "testBuild": [
+    "clearings.js:10",
+    "clearings.js:73"
+   ]
+  },
+  {
+   "kind": "saves",
+   "what": "Finished posts are saved by number (7th in the list), Feud stops by a running count: no save holds the word palatine. Position: a save made inside the old palace is moved by the building of the same id",
+   "needs": "keep",
+   "how": "keep the order of both lists and keep the lot in landmarkLots",
+   "main": [
+    "civic.js:51"
+   ],
+   "testBuild": [
+    "civic.js:54",
+    "mapsave.js:209"
+   ]
+  },
+  {
+   "kind": "saves: map 1 lots",
+   "what": "the old palace’s ground on map 1, used to move old saves",
+   "needs": "keep",
+   "how": "",
+   "main": [],
+   "testBuild": [
+    "map-1.js:8"
+   ]
+  },
+  {
+   "kind": "quarter name",
+   "what": "\"Palatium\", the tenth region, and its ground colour",
+   "needs": "keep",
+   "how": "the hill’s real Latin name, not the palace",
+   "main": [
+    "geography.js:749",
+    "geography.js:94",
+    "ground.js:22"
+   ],
+   "testBuild": [
+    "geography.js:768",
+    "geography.js:113",
+    "ground.js:24"
+   ]
+  },
+  {
+   "kind": "streets and springs",
+   "what": "texts that name the hill only",
+   "needs": "keep",
+   "how": "",
+   "main": [
+    "streetplan.js:70",
+    "streetplan.js:89",
+    "viae.js:28",
+    "viae.js:51",
+    "world.js:168",
+    "world.js:185",
+    "world.js:540"
+   ],
+   "testBuild": [
+    "streetplan.js:71",
+    "streetplan.js:90",
+    "viae.js:29",
+    "viae.js:52",
+    "world.js:181",
+    "world.js:198",
+    "world.js:569"
+   ]
+  },
+  {
+   "kind": "tour and tests",
+   "what": "camera tour and tests visit the id or expect the old names",
+   "needs": "update with the rename",
+   "how": "",
+   "main": [
+    "tests/tour.js:16",
+    "tests/atlas.js:137",
+    "tests/m1-existing.js:97",
+    "tests/round10.test.js:227",
+    "tests/fidelity.js:193",
+    "tests/crowd-ground.test.js:9",
+    "tests/m1-slice.js:447"
+   ],
+   "testBuild": [
+    "tests/tour.js:16",
+    "tests/atlas.js:137",
+    "tests/m1-existing.js:97",
+    "tests/round10.test.js:227",
+    "tests/fidelity.js:195",
+    "tests/crowd-ground.test.js:9",
+    "tests/m1-slice.js:447"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,3632 @@
+{
+ "plan": "v3.3.3",
+ "games": {
+  "test build": "c5cac52, plan v3.1.1",
+  "great-pompey": "526798f, plan v3.3",
+  "great-phone": "2dfa835"
+ },
+ "how": "Every baked model was laid on the plan as a 0.5 m grid taken from its own triangles: walls (0.35 to 2.3 m up), overhead parts, and floor. Compared with house lots, streets, walls, shrines, latrines, roadside tombs, other lots and the ground heights. A door counts as reached when open ground leads from it to a street. Worked out, not looked at in the game. In \"touches\": [half-metre cells, how deep in metres, where].",
+ "problems": [
+  {
+   "what": "The Palatine still shows the old palace",
+   "detail": "Plan v3.3.3 has an open garden there with no building, but every branch still draws the old palace model: monuments.js gives the id a palace shape.",
+   "fix": "Stop drawing the building; keep the id, its pin, its arrival spot and its place in the list of lots (mapsave.js uses that list to move old saves).",
+   "who": "game",
+   "place": 1
+  },
+  {
+   "what": "37 arches, gates, small temples and fountains stand in houses",
+   "detail": "They are drawn from monuments.js; the plan has no row for them, so houses took their ground. See inHouses for place, footprint and share covered. Porta Fontinalis overlaps Aquila’s own house (p6320).",
+   "fix": "Give the ones we keep a lot (the gates on their street, the arches with both piers clear); drop the rest with the clash list.",
+   "who": "plan, then game",
+   "place": 2
+  },
+  {
+   "what": "Two of the same: Titus, Constantine, Trajan’s Column",
+   "detail": "The old arches and column are still drawn beside the new ones on great-pompey and great-phone. The old column stands inside the new Forum of Trajan.",
+   "fix": "Skip mark39, mark82 and mark137 when the new one is drawn.",
+   "who": "game",
+   "place": 3
+  },
+  {
+   "what": "Place-name statues inside finished buildings",
+   "detail": "Jupiter (mark7), Venus Genetrix (mark22), Minerva (mark23), Mars Ultor (mark24) and Trajan’s horse (mark25) are 5 m statues inside the new temple and forums.",
+   "fix": "Skip them where a finished building stands; keep their ids for the pins.",
+   "who": "game",
+   "place": 4
+  },
+  {
+   "what": "The game reads older plans",
+   "detail": "The test build has v3.1.1, great-pompey v3.3. The paved ways to the doors of the Circus, Ulpia, Pompey and Caracalla and the garden on the Palatine come with v3.3.1 to v3.3.3.",
+   "fix": "Convert v3.3.3 before the next test build.",
+   "who": "game",
+   "place": 5
+  },
+  {
+   "what": "Six passed buildings are held back",
+   "detail": "great-phone (15:58) lists Trajan, Constantine, Severus, Jupiter, Pompey and Ulpia as waiting, so that build still shows the old ones. Meant, but easy to forget.",
+   "fix": "Take each off the list once looked at.",
+   "who": "game",
+   "place": 6
+  },
+  {
+   "what": "Circus Maximus has no place in the game yet",
+   "detail": "Its model files are on great-pompey (526798f), but great.js has no entry for it, so the old one is drawn. It fits its ground.",
+   "fix": "Add the entry.",
+   "who": "game",
+   "place": 7
+  },
+  {
+   "what": "The Capitol terrace is bigger than its lot",
+   "detail": "The model’s terrace is 65 x 90 m, the plan’s lot 53 x 62: the terrace reaches 24 m past it. No house is touched, but four plan walls (wall-capitoline-38 to 41) run along the same edge as the model’s own, and jupiter-ridge cuts 1.2 m into it near (-148, 30).",
+   "fix": "Give the lot the terrace’s size, drop or shorten those four walls, move the lane out by 1.5 m.",
+   "who": "plan",
+   "place": 8
+  },
+  {
+   "what": "The street house types are not in the game",
+   "detail": "The plan names 19 types and all fit their lots, but the game has seven earlier house shapes and uses the nearest one (STAND_INS in houses.js). The 24 latrines, 18 street shrines, wall dressing, crossroads things and roadside tombs of the plan are not read by the game at all.",
+   "fix": "Bring the types in; then read latrines.json, shrines.json, dressing.json, crossroads.json and ring.json.",
+   "who": "game",
+   "place": 9
+  },
+  {
+   "what": "719 plots wait for the plain row house",
+   "detail": "They are marked \"plain row, no shop\" and carry insula/row. The passed vicus/plain, plainb, stair and plain3 are 12.1 x 12, exactly these lots.",
+   "fix": "Name them in plots.json.",
+   "who": "plan",
+   "place": 10
+  },
+  {
+   "what": "Finished pieces with no plot",
+   "detail": "workshop (smithy, carpenter, potter, row); bakery yard, corner, works; fullonica hall, narrow, court; horreum grain, row, court; domus/grand; the bath house (all four kinds); thermopolium and taberna corners; vicus corner, end, bases, gate and alley arch.",
+   "fix": "Put a few of each on plots of their size (14 x 12, 10 x 12, 9 x 12). The large bath house (27 x 24) fits the Balneum lot (32.5 x 37.5), but the bath game’s rooms must be kept.",
+   "who": "plan",
+   "place": 11
+  },
+  {
+   "what": "The Tabularium’s height and door",
+   "detail": "The plan says 45 m high, the model is 31.2. Its marked way in is a guess: the model’s door there is shut.",
+   "fix": "Correct the height; settle the door when it gets its inside.",
+   "who": "plan",
+   "place": 12
+  },
+  {
+   "what": "Arches narrower than the paving",
+   "detail": "Titus has a 5.36 m opening on a street with a 6.4 m carriageway, so the kerb line runs into the piers. Constantine’s middle bay (6.5) just clears it.",
+   "fix": "Narrow the paving through the arch.",
+   "who": "game",
+   "place": 13
+  },
+  {
+   "what": "Forum of Nerva: a low thing on the foot street",
+   "detail": "Something about 0.5 m high lies in the middle of argiletum-foot near (108.5, -120).",
+   "fix": "Look whether it is a step or in the way.",
+   "who": "model",
+   "place": 14
+  },
+  {
+   "what": "Agrippa and Neptune",
+   "detail": "Their lots overlap by 1.5 sq m. Neptune and the Pantheon’s forecourt have no model; both are bare ground now.",
+   "fix": "Move the edge; put paving or planting there until they are built.",
+   "who": "plan",
+   "place": 15
+  }
+ ],
+ "inHouses": [
+  {
+   "id": "mark72",
+   "name": "Temple of Sancus",
+   "shape": "little temple",
+   "at": [
+    12,
+    -563
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 1,
+   "plots": [
+    "p0090"
+   ]
+  },
+  {
+   "id": "mark117",
+   "name": "Small temple of Queen Juno",
+   "shape": "little temple",
+   "at": [
+    -161,
+    478
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 0.97,
+   "plots": [
+    "p2328",
+    "p2327"
+   ]
+  },
+  {
+   "id": "mark102",
+   "name": "Bona Dea",
+   "shape": "little temple",
+   "at": [
+    145,
+    630
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 0.96,
+   "plots": [
+    "p2026",
+    "p2027"
+   ]
+  },
+  {
+   "id": "mark112",
+   "name": "Thermae Surae",
+   "shape": "fountain",
+   "at": [
+    -18,
+    541
+   ],
+   "yaw": 0,
+   "footprint": [
+    8,
+    8
+   ],
+   "onRoad": false,
+   "covered": 0.95,
+   "plots": [
+    "p2470",
+    "p2471"
+   ]
+  },
+  {
+   "id": "mark116",
+   "name": "Porta Minucia",
+   "shape": "old gate",
+   "at": [
+    -368.3,
+    677.7
+   ],
+   "yaw": -0.26,
+   "footprint": [
+    12.9,
+    4.3
+   ],
+   "onRoad": true,
+   "covered": 0.94,
+   "plots": [
+    "p3820",
+    "p4586"
+   ]
+  },
+  {
+   "id": "mark111",
+   "name": "Thermae Decii",
+   "shape": "fountain",
+   "at": [
+    -116,
+    520
+   ],
+   "yaw": 0,
+   "footprint": [
+    8,
+    8
+   ],
+   "onRoad": false,
+   "covered": 0.93,
+   "plots": [
+    "p1983"
+   ]
+  },
+  {
+   "id": "mark100",
+   "name": "Shrine of Egeria",
+   "shape": "little temple",
+   "at": [
+    432,
+    687
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 0.89,
+   "plots": [
+    "p0851"
+   ]
+  },
+  {
+   "id": "mark98",
+   "name": "Fons Camenarum",
+   "shape": "fountain",
+   "at": [
+    603,
+    545
+   ],
+   "yaw": 0,
+   "footprint": [
+    8,
+    8
+   ],
+   "onRoad": false,
+   "covered": 0.84,
+   "plots": [
+    "p1704"
+   ]
+  },
+  {
+   "id": "mark71",
+   "name": "Temple of Health",
+   "shape": "little temple",
+   "at": [
+    300,
+    -734
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 0.8,
+   "plots": [
+    "p0159",
+    "p0158"
+   ]
+  },
+  {
+   "id": "mark86",
+   "name": "Temple of Mephitis",
+   "shape": "little temple",
+   "at": [
+    665,
+    -538
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 0.8,
+   "plots": [
+    "p0084",
+    "p0085"
+   ]
+  },
+  {
+   "id": "mark118",
+   "name": "Temple of Fortune",
+   "shape": "little temple",
+   "at": [
+    -622,
+    641
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 0.77,
+   "plots": [
+    "p1242",
+    "p1241"
+   ]
+  },
+  {
+   "id": "mark90",
+   "name": "Nymphaeum Alexandri",
+   "shape": "fountain",
+   "at": [
+    936,
+    -221
+   ],
+   "yaw": 0,
+   "footprint": [
+    8,
+    8
+   ],
+   "onRoad": false,
+   "covered": 0.71,
+   "plots": [
+    "p6604"
+   ]
+  },
+  {
+   "id": "mark55",
+   "name": "Arch of Marcus Aurelius",
+   "shape": "gilded arch",
+   "at": [
+    -301.1,
+    -734.1
+   ],
+   "yaw": 0.358,
+   "footprint": [
+    27.3,
+    9.5
+   ],
+   "onRoad": true,
+   "covered": 0.69,
+   "plots": [
+    "p2215",
+    "p2188"
+   ]
+  },
+  {
+   "id": "mark103",
+   "name": "Arch of Drusus",
+   "shape": "gilded arch",
+   "at": [
+    784.4,
+    1187.8
+   ],
+   "yaw": 0.469,
+   "footprint": [
+    25.6,
+    8.9
+   ],
+   "onRoad": true,
+   "covered": 0.67,
+   "plots": [
+    "p0908",
+    "p0901"
+   ]
+  },
+  {
+   "id": "mark1",
+   "name": "Temple of Antoninus and Faustina",
+   "shape": "little temple",
+   "at": [
+    72,
+    -18
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 0.61,
+   "plots": [
+    "p6751"
+   ]
+  },
+  {
+   "id": "mark19",
+   "name": "Porta Carmentalis",
+   "shape": "gilded arch",
+   "at": [
+    -159.1,
+    80.1
+   ],
+   "yaw": 1.323,
+   "footprint": [
+    20.2,
+    7
+   ],
+   "onRoad": true,
+   "covered": 0.61,
+   "plots": [
+    "p2314",
+    "p6466",
+    "p6467"
+   ]
+  },
+  {
+   "id": "mark124",
+   "name": "Porta Sanqualis",
+   "shape": "old gate",
+   "at": [
+    -58,
+    -545.6
+   ],
+   "yaw": 1.464,
+   "footprint": [
+    21.1,
+    7
+   ],
+   "onRoad": true,
+   "covered": 0.53,
+   "plots": [
+    "p0221",
+    "p0219",
+    "p0086"
+   ]
+  },
+  {
+   "id": "mark125",
+   "name": "Porta Ratumena",
+   "shape": "old gate",
+   "at": [
+    -125.8,
+    -215.9
+   ],
+   "yaw": 0.202,
+   "footprint": [
+    28.4,
+    9.5
+   ],
+   "onRoad": true,
+   "covered": 0.5,
+   "plots": [
+    "p2247"
+   ]
+  },
+  {
+   "id": "mark131",
+   "name": "Porta Lavernalis",
+   "shape": "old gate",
+   "at": [
+    -72.1,
+    800.5
+   ],
+   "yaw": -0.431,
+   "footprint": [
+    26.7,
+    8.9
+   ],
+   "onRoad": true,
+   "covered": 0.5,
+   "plots": [
+    "p1002",
+    "p0992"
+   ]
+  },
+  {
+   "id": "mark132",
+   "name": "Porta Navalis",
+   "shape": "old gate",
+   "at": [
+    -333,
+    771.7
+   ],
+   "yaw": 0.237,
+   "footprint": [
+    12.9,
+    4.3
+   ],
+   "onRoad": true,
+   "covered": 0.5,
+   "plots": [
+    "p5165"
+   ]
+  },
+  {
+   "id": "mark133",
+   "name": "Porta Trigemina",
+   "shape": "old gate",
+   "at": [
+    -261.7,
+    341.2
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.9,
+    3.3
+   ],
+   "onRoad": false,
+   "covered": 0.47,
+   "plots": [
+    "p2090"
+   ]
+  },
+  {
+   "id": "mark82",
+   "name": "Old Arch of Constantine",
+   "shape": "gilded arch",
+   "at": [
+    249,
+    151.8
+   ],
+   "yaw": 3.12,
+   "footprint": [
+    27.3,
+    9.5
+   ],
+   "onRoad": true,
+   "covered": 0.46,
+   "plots": [
+    "p2270",
+    "p2271"
+   ]
+  },
+  {
+   "id": "mark129",
+   "name": "Porta Capena",
+   "shape": "old gate",
+   "at": [
+    265.7,
+    566.5
+   ],
+   "yaw": 1.149,
+   "footprint": [
+    26.7,
+    8.9
+   ],
+   "onRoad": true,
+   "covered": 0.44,
+   "plots": [
+    "p0836"
+   ]
+  },
+  {
+   "id": "mark48",
+   "name": "Four-way arch of Janus",
+   "shape": "gilded arch",
+   "at": [
+    -123.6,
+    203.6
+   ],
+   "yaw": 0.113,
+   "footprint": [
+    12.4,
+    4.3
+   ],
+   "onRoad": true,
+   "covered": 0.42,
+   "plots": [
+    "p2540",
+    "p2541"
+   ]
+  },
+  {
+   "id": "mark126",
+   "name": "Porta Esquilina",
+   "shape": "old gate",
+   "at": [
+    759.1,
+    -275.4
+   ],
+   "yaw": 1.103,
+   "footprint": [
+    26.7,
+    8.9
+   ],
+   "onRoad": true,
+   "covered": 0.42,
+   "plots": [
+    "p0629",
+    "p0499"
+   ]
+  },
+  {
+   "id": "mark138",
+   "name": "Porta Fontinalis",
+   "shape": "old gate",
+   "at": [
+    -97,
+    -171.1
+   ],
+   "yaw": 0.724,
+   "footprint": [
+    28.4,
+    9.5
+   ],
+   "onRoad": true,
+   "covered": 0.42,
+   "plots": [
+    "p6320"
+   ]
+  },
+  {
+   "id": "mark64",
+   "name": "Temple of Venus",
+   "shape": "little temple",
+   "at": [
+    -420,
+    -177
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 0.41,
+   "plots": [
+    "p5902",
+    "p5903"
+   ]
+  },
+  {
+   "id": "mark127",
+   "name": "Porta Querquetulana",
+   "shape": "old gate",
+   "at": [
+    880.6,
+    148.3
+   ],
+   "yaw": 1.822,
+   "footprint": [
+    21.1,
+    7
+   ],
+   "onRoad": true,
+   "covered": 0.39,
+   "plots": [
+    "p0786",
+    "p0760"
+   ]
+  },
+  {
+   "id": "mark113",
+   "name": "Temple of Flora on the Aventine",
+   "shape": "little temple",
+   "at": [
+    -130,
+    399
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 0.33,
+   "plots": [
+    "p3609",
+    "p3610"
+   ]
+  },
+  {
+   "id": "mark2",
+   "name": "Temple of Romulus",
+   "shape": "little temple",
+   "at": [
+    104,
+    0
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 0.24,
+   "plots": [
+    "p6748"
+   ]
+  },
+  {
+   "id": "mark110",
+   "name": "Temple of Youth",
+   "shape": "little temple",
+   "at": [
+    -21,
+    460
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 0.22,
+   "plots": [
+    "p4593"
+   ]
+  },
+  {
+   "id": "mark59",
+   "name": "Arch of Claudius",
+   "shape": "gilded arch",
+   "at": [
+    -236.3,
+    -522.9
+   ],
+   "yaw": 1.743,
+   "footprint": [
+    25.6,
+    8.9
+   ],
+   "onRoad": true,
+   "covered": 0.2,
+   "plots": [
+    "p2226"
+   ]
+  },
+  {
+   "id": "mark61",
+   "name": "Temple of Neptune",
+   "shape": "little temple",
+   "at": [
+    -359,
+    -426
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 0.2,
+   "plots": [
+    "p5859",
+    "p5464"
+   ]
+  },
+  {
+   "id": "mark121",
+   "name": "Porta Collina",
+   "shape": "old gate",
+   "at": [
+    631.7,
+    -971
+   ],
+   "yaw": 2.171,
+   "footprint": [
+    21.1,
+    7
+   ],
+   "onRoad": true,
+   "covered": 0.19,
+   "plots": [
+    "p0184",
+    "p0153"
+   ]
+  },
+  {
+   "id": "mark88",
+   "name": "Temple of Juno Lucina",
+   "shape": "little temple",
+   "at": [
+    579,
+    -303
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 0.17,
+   "plots": [
+    "p7224"
+   ]
+  },
+  {
+   "id": "mark58",
+   "name": "Temple of Hadrian",
+   "shape": "little temple",
+   "at": [
+    -284,
+    -494
+   ],
+   "yaw": 0,
+   "footprint": [
+    9.7,
+    9
+   ],
+   "onRoad": false,
+   "covered": 0.12,
+   "plots": [
+    "p1563"
+   ]
+  },
+  {
+   "id": "mark77",
+   "name": "Cloaca Maxima",
+   "shape": "fountain",
+   "at": [
+    -254,
+    275
+   ],
+   "yaw": 0,
+   "footprint": [
+    8,
+    8
+   ],
+   "onRoad": false,
+   "covered": 0.05,
+   "plots": [
+    "p5402"
+   ]
+  }
+ ],
+ "models": [
+  {
+   "model": "colosseum",
+   "id": "colosseum",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "colosseum",
+     "x": 345,
+     "z": 123.75,
+     "yaw": -0.2793,
+     "floor": 0,
+     "w": 135,
+     "d": 111,
+     "h": 34.6
+    }
+   ],
+   "game": "test build c5cac52 and great-pompey",
+   "outline": {
+    "wallsPastLot": 7.1,
+    "overheadPastLot": 2.4,
+    "touches": {},
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": [
+    {
+     "id": "door 1",
+     "at": [
+      329.7,
+      177.1
+     ],
+     "openInModel": true,
+     "nearestStreet": "via-sacra",
+     "walkToAStreet": 9
+    }
+   ]
+  },
+  {
+   "model": "pantheon",
+   "id": "pantheon",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "pantheon",
+     "x": -425,
+     "z": -422,
+     "yaw": 3.1416000000000004,
+     "floor": 0,
+     "w": 45,
+     "d": 66,
+     "h": 35.8
+    }
+   ],
+   "game": "test build c5cac52 and great-pompey",
+   "outline": {
+    "wallsPastLot": 0,
+    "overheadPastLot": 0,
+    "touches": {},
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": [
+    {
+     "id": "door 1",
+     "at": [
+      -425,
+      -455
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-via-aurelia-nova-7a2-291",
+     "walkToAStreet": 50
+    }
+   ]
+  },
+  {
+   "model": "augustus",
+   "id": "forumaugustus",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "forumaugustus",
+     "x": 43.31,
+     "z": -153.8,
+     "yaw": 0.7854000000000001,
+     "floor": 0,
+     "w": 86.25,
+     "d": 81.25,
+     "h": 22.8
+    }
+   ],
+   "game": "test build c5cac52 and great-pompey",
+   "outline": {
+    "wallsPastLot": 1.1,
+    "overheadPastLot": 1.1,
+    "touches": {
+     "lot caesarforum": [
+      116,
+      0.8,
+      [
+       16.5,
+       -118.5
+      ]
+     ],
+     "lot nerva": [
+      104,
+      0.7,
+      [
+       103,
+       -155
+      ]
+     ]
+    },
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": [
+    {
+     "id": "door 1",
+     "at": [
+      12.9,
+      -123.39
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-via-sacra-13a2-495",
+     "walkToAStreet": 44
+    },
+    {
+     "id": "door 2",
+     "at": [
+      22.66,
+      -113.63
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-via-sacra-13a2-495",
+     "walkToAStreet": 29
+    },
+    {
+     "id": "door 3",
+     "at": [
+      6.89,
+      -174.66
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-via-flaminia-urbs-6b1-475",
+     "walkToAStreet": 105
+    },
+    {
+     "id": "door 4",
+     "at": [
+      64.17,
+      -117.38
+     ],
+     "openInModel": true,
+     "nearestStreet": "argiletum-foot",
+     "walkToAStreet": 21
+    },
+    {
+     "id": "door 5",
+     "at": [
+      63.11,
+      -194.81
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-vicus-longus-1b4-70",
+     "walkToAStreet": 28
+    },
+    {
+     "id": "door 6",
+     "at": [
+      83.97,
+      -173.95
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-vicus-longus-1b4-70",
+     "walkToAStreet": 8
+    }
+   ]
+  },
+  {
+   "model": "nerva",
+   "id": "nerva",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "nerva",
+     "x": 91.48,
+     "z": -120.65,
+     "yaw": 0.7854000000000001,
+     "floor": 0,
+     "w": 90,
+     "d": 33.75,
+     "h": 14
+    }
+   ],
+   "game": "test build c5cac52 and great-pompey",
+   "outline": {
+    "wallsPastLot": 0.7,
+    "overheadPastLot": 0.9,
+    "touches": {
+     "road argiletum-foot": [
+      37,
+      1.7,
+      [
+       108,
+       -120
+      ]
+     ],
+     "lot forumaugustus": [
+      4,
+      0.7,
+      [
+       47.5,
+       -101.5
+      ]
+     ],
+     "lot peace": [
+      104,
+      0.6,
+      [
+       128,
+       -132.5
+      ]
+     ]
+    },
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": [
+    {
+     "id": "door 1",
+     "at": [
+      60.37,
+      -89.54
+     ],
+     "openInModel": true,
+     "nearestStreet": "argiletum-foot",
+     "walkToAStreet": 0
+    },
+    {
+     "id": "door 2",
+     "at": [
+      53.86,
+      -96.89
+     ],
+     "openInModel": true,
+     "nearestStreet": "argiletum-foot",
+     "walkToAStreet": 11
+    },
+    {
+     "id": "door 3",
+     "at": [
+      67.73,
+      -83.03
+     ],
+     "openInModel": true,
+     "nearestStreet": "argiletum-foot",
+     "walkToAStreet": 12
+    },
+    {
+     "id": "door 4",
+     "at": [
+      127.05,
+      -148.72
+     ],
+     "openInModel": true,
+     "nearestStreet": "argiletum-foot",
+     "walkToAStreet": 0
+    },
+    {
+     "id": "door 5",
+     "at": [
+      64.26,
+      -117.19
+     ],
+     "openInModel": true,
+     "nearestStreet": "argiletum-foot",
+     "walkToAStreet": 25
+    },
+    {
+     "id": "door 6",
+     "at": [
+      98.13,
+      -103.54
+     ],
+     "openInModel": true,
+     "nearestStreet": "argiletum-foot",
+     "walkToAStreet": 16
+    }
+   ]
+  },
+  {
+   "model": "caesar",
+   "id": "caesarforum",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "caesarforum",
+     "x": -28.28,
+     "z": -131.7,
+     "yaw": 0.7854000000000001,
+     "floor": 0,
+     "w": 46.25,
+     "d": 83.75,
+     "h": 14
+    }
+   ],
+   "game": "test build c5cac52 and great-pompey",
+   "outline": {
+    "wallsPastLot": 0.6,
+    "overheadPastLot": 1,
+    "touches": {},
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": [
+    {
+     "id": "door 1",
+     "at": [
+      -9.35,
+      -91.41
+     ],
+     "openInModel": true,
+     "nearestStreet": "via-flaminia-urbs",
+     "walkToAStreet": 32
+    },
+    {
+     "id": "door 2",
+     "at": [
+      -7.09,
+      -93.67
+     ],
+     "openInModel": true,
+     "nearestStreet": "argiletum-foot",
+     "walkToAStreet": 32
+    },
+    {
+     "id": "door 3",
+     "at": [
+      13.84,
+      -114.6
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-via-sacra-13a2-495",
+     "walkToAStreet": 32
+    },
+    {
+     "id": "door 4",
+     "at": [
+      16.1,
+      -116.87
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-via-sacra-13a2-495",
+     "walkToAStreet": 34
+    },
+    {
+     "id": "door 5",
+     "at": [
+      -42.48,
+      -113.19
+     ],
+     "openInModel": true,
+     "nearestStreet": "via-flaminia-urbs",
+     "walkToAStreet": 11
+    },
+    {
+     "id": "door 6",
+     "at": [
+      -69.81,
+      -140.52
+     ],
+     "openInModel": true,
+     "nearestStreet": "via-flaminia-urbs",
+     "walkToAStreet": 2
+    },
+    {
+     "id": "door 7",
+     "at": [
+      12.8,
+      -123.29
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-via-sacra-13a2-495",
+     "walkToAStreet": 45
+    },
+    {
+     "id": "door 8",
+     "at": [
+      -33.87,
+      -169.95
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-via-flaminia-urbs-6b1-475",
+     "walkToAStreet": 87
+    }
+   ]
+  },
+  {
+   "model": "peace",
+   "id": "peace",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "peace",
+     "x": 128.16,
+     "z": -78.67,
+     "yaw": 0.7854000000000001,
+     "floor": 0,
+     "w": 77.5,
+     "d": 77.5,
+     "h": 16
+    }
+   ],
+   "game": "test build c5cac52 and great-pompey",
+   "outline": {
+    "wallsPastLot": 0.3,
+    "overheadPastLot": 0.5,
+    "touches": {},
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": [
+    {
+     "id": "door 1",
+     "at": [
+      98.46,
+      -103.27
+     ],
+     "openInModel": true,
+     "nearestStreet": "argiletum-foot",
+     "walkToAStreet": 15
+    },
+    {
+     "id": "door 2",
+     "at": [
+      117.62,
+      -36.31
+     ],
+     "openInModel": true,
+     "nearestStreet": "via-sacra",
+     "walkToAStreet": 17
+    },
+    {
+     "id": "door 3",
+     "at": [
+      170.52,
+      -89.2
+     ],
+     "openInModel": true,
+     "nearestStreet": "subura",
+     "walkToAStreet": 8
+    }
+   ]
+  },
+  {
+   "model": "trajan",
+   "id": "forumtrajan",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "forumtrajan",
+     "x": -7.95,
+     "z": -226.27,
+     "yaw": 0.7854000000000001,
+     "floor": 0,
+     "w": 116.25,
+     "d": 93.75,
+     "h": 12
+    }
+   ],
+   "game": "great-pompey (held back on great-phone)",
+   "outline": {
+    "wallsPastLot": 0,
+    "overheadPastLot": 0.7,
+    "touches": {
+     "lot ulpia": [
+      3,
+      0.7,
+      [
+       -68.5,
+       -233
+      ]
+     ]
+    },
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": [
+    {
+     "id": "door 1",
+     "at": [
+      6.78,
+      -174.72
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-via-flaminia-urbs-6b1-475",
+     "walkToAStreet": 101
+    },
+    {
+     "id": "door 2",
+     "at": [
+      -33.87,
+      -169.99
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-via-flaminia-urbs-6b1-475",
+     "walkToAStreet": 86
+    },
+    {
+     "id": "door 3",
+     "at": [
+      1.47,
+      -299.06
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-new-0-608",
+     "walkToAStreet": 3
+    },
+    {
+     "id": "door 4",
+     "at": [
+      -80.74,
+      -216.85
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-via-flaminia-urbs-6b1-475",
+     "walkToAStreet": 33
+    },
+    {
+     "id": "door 5",
+     "at": [
+      -41.1,
+      -259.42
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-ulpia-north-east-back-door",
+     "walkToAStreet": 53
+    }
+   ]
+  },
+  {
+   "model": "ulpia",
+   "id": "ulpia",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "ulpia",
+     "x": -54.8,
+     "z": -272.24,
+     "yaw": 0.7854000000000001,
+     "floor": 0,
+     "w": 107.5,
+     "d": 37.5,
+     "h": 18.9
+    },
+    {
+     "id": "columncourt",
+     "x": -81.32,
+     "z": -298.75,
+     "yaw": 0.7854000000000001,
+     "floor": 0,
+     "w": 62.5,
+     "d": 37.5,
+     "h": 25.1
+    }
+   ],
+   "game": "great-pompey (held back on great-phone)",
+   "outline": {
+    "wallsPastLot": 0.3,
+    "overheadPastLot": 0.7,
+    "touches": {},
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": [
+    {
+     "id": "square",
+     "at": [
+      -41.1,
+      -259.42
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-ulpia-north-east-back-door",
+     "walkToAStreet": 57
+    },
+    {
+     "id": "south-west-walk",
+     "at": [
+      -63.82,
+      -236.71
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-via-flaminia-urbs-6b1-475",
+     "walkToAStreet": 42
+    },
+    {
+     "id": "north-east-walk",
+     "at": [
+      -18.35,
+      -282.17
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-new-0-608",
+     "walkToAStreet": 42
+    },
+    {
+     "id": "south-west-back-door",
+     "at": [
+      -93.58,
+      -261.03
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-ulpia-south-west-back-door",
+     "walkToAStreet": 0
+    },
+    {
+     "id": "north-east-back-door",
+     "at": [
+      -43.59,
+      -311.02
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-ulpia-north-east-back-door",
+     "walkToAStreet": 0
+    },
+    {
+     "id": "northern-porch",
+     "at": [
+      -94.57,
+      -312.01
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-ulpia-north-east-back-door",
+     "walkToAStreet": 41
+    }
+   ]
+  },
+  {
+   "model": "jupiter",
+   "id": "capitol",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "capitol",
+     "x": -155,
+     "z": -22.5,
+     "yaw": 0.5585,
+     "floor": 26,
+     "w": 53,
+     "d": 62,
+     "h": 30.5
+    }
+   ],
+   "game": "great-pompey (held back on great-phone)",
+   "outline": {
+    "wallsPastLot": 24.4,
+    "overheadPastLot": 22.7,
+    "touches": {
+     "road clivus-asyli": [
+      3,
+      0.5,
+      [
+       -188,
+       -39
+      ]
+     ],
+     "road jupiter-ridge": [
+      21,
+      1.2,
+      [
+       -148.5,
+       30
+      ]
+     ],
+     "wall wall-capitoline-40": [
+      27,
+      0.8,
+      [
+       -124,
+       23
+      ]
+     ],
+     "wall wall-capitoline-293": [
+      4,
+      0.7,
+      [
+       -198,
+       -36.5
+      ]
+     ],
+     "wall wall-capitoline-38": [
+      134,
+      0.8,
+      [
+       -179.5,
+       -48.5
+      ]
+     ],
+     "wall wall-capitoline-39": [
+      31,
+      0.8,
+      [
+       -114.5,
+       -19
+      ]
+     ],
+     "wall wall-capitoline-41": [
+      5,
+      0.7,
+      [
+       -156,
+       36.5
+      ]
+     ]
+    },
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 26,
+    "groundMinusFloor": [
+     -7.74,
+     0,
+     0
+    ]
+   },
+   "doors": [
+    {
+     "id": "door 1",
+     "at": [
+      -138.57,
+      3.79
+     ],
+     "openInModel": true,
+     "nearestStreet": "jupiter-ridge",
+     "walkToAStreet": 17
+    }
+   ]
+  },
+  {
+   "model": "pompey",
+   "id": "theatre",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "theatre",
+     "x": -587.5,
+     "z": -188.75,
+     "yaw": 1.5708000000000002,
+     "floor": 0,
+     "w": 97.5,
+     "d": 65,
+     "h": 22.5
+    },
+    {
+     "id": "porticus",
+     "x": -498.75,
+     "z": -188.75,
+     "yaw": 0,
+     "floor": 0,
+     "w": 112.5,
+     "d": 83.75,
+     "h": 8
+    }
+   ],
+   "game": "great-pompey (held back on great-phone)",
+   "outline": {
+    "wallsPastLot": 0,
+    "overheadPastLot": 0.5,
+    "touches": {
+     "road way-porticus-four-temples": [
+      10,
+      0.7,
+      [
+       -442.5,
+       -219
+      ]
+     ]
+    },
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": [
+    {
+     "id": "north-side-passage",
+     "at": [
+      -569.25,
+      -237.5
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-theatre-north-side-passage",
+     "walkToAStreet": 0
+    },
+    {
+     "id": "south-side-passage",
+     "at": [
+      -569.25,
+      -140
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-theatre-south-side-passage",
+     "walkToAStreet": 0
+    },
+    {
+     "id": "hundred-columns",
+     "at": [
+      -503.22,
+      -230.63
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-porticus-hundred-columns",
+     "walkToAStreet": 0
+    },
+    {
+     "id": "four-temples",
+     "at": [
+      -442.5,
+      -220.2
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-porticus-four-temples",
+     "walkToAStreet": 0
+    }
+   ]
+  },
+  {
+   "model": "titus",
+   "id": "arch-titus",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "arch-titus",
+     "x": 225.7,
+     "z": 30.1,
+     "yaw": 0.77,
+     "floor": 1.3,
+     "w": 13.5,
+     "d": 4.75,
+     "h": 15.4
+    }
+   ],
+   "game": "test build c5cac52 and great-pompey",
+   "outline": {
+    "wallsPastLot": 0.9,
+    "overheadPastLot": 0.7,
+    "touches": {
+     "road via-sacra": [
+      263,
+      3.8,
+      [
+       226,
+       27.5
+      ]
+     ]
+    },
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 1.3,
+    "groundMinusFloor": [
+     -0.04,
+     -0.02,
+     -0.02
+    ]
+   },
+   "doors": []
+  },
+  {
+   "model": "constantine",
+   "id": "arch-constantine",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "arch-constantine",
+     "x": 250,
+     "z": 117,
+     "yaw": 0,
+     "floor": 0,
+     "w": 25.7,
+     "d": 10.74,
+     "h": 21
+    }
+   ],
+   "game": "great-pompey (held back on great-phone)",
+   "outline": {
+    "wallsPastLot": 0.2,
+    "overheadPastLot": 0.7,
+    "touches": {
+     "road via-sacra": [
+      312,
+      3.2,
+      [
+       247,
+       120.5
+      ]
+     ]
+    },
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": []
+  },
+  {
+   "model": "severus",
+   "id": "arch-severus",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "arch-severus",
+     "x": -20.3,
+     "z": -41.8,
+     "yaw": 1.57,
+     "floor": 0,
+     "w": 23.27,
+     "d": 11.2,
+     "h": 20.88
+    }
+   ],
+   "game": "great-pompey (held back on great-phone)",
+   "outline": {
+    "wallsPastLot": 0.7,
+    "overheadPastLot": 1.2,
+    "touches": {},
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": []
+  },
+  {
+   "model": "circus",
+   "id": "circus",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "circus",
+     "x": 22.5,
+     "z": 422.5,
+     "yaw": -0.6109,
+     "floor": 0,
+     "w": 362.5,
+     "d": 84.5,
+     "h": 13
+    }
+   ],
+   "game": "files only, on great-pompey",
+   "outline": {
+    "wallsPastLot": 0.3,
+    "overheadPastLot": 0.3,
+    "touches": {},
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": [
+    {
+     "id": "aventine-passage",
+     "at": [
+      -0.87,
+      457.71
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-circus-aventine-passage",
+     "walkToAStreet": 0
+    },
+    {
+     "id": "palatine-passage",
+     "at": [
+      95.79,
+      422.24
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-circus-palatine-passage",
+     "walkToAStreet": 0
+    },
+    {
+     "id": "arch-of-titus",
+     "at": [
+      170.97,
+      526.47
+     ],
+     "openInModel": true,
+     "nearestStreet": "alley-26",
+     "walkToAStreet": 3
+    },
+    {
+     "id": "starting-gate",
+     "at": [
+      -121.15,
+      313.8
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-circus-starting-gate",
+     "walkToAStreet": 0
+    },
+    {
+     "id": "aventine-stair",
+     "at": [
+      13.95,
+      468.09
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-circus-aventine-stair",
+     "walkToAStreet": 0
+    },
+    {
+     "id": "palatine-stair",
+     "at": [
+      110.6,
+      432.61
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-circus-palatine-stair",
+     "walkToAStreet": 0
+    }
+   ]
+  },
+  {
+   "model": "caracalla",
+   "id": "caracalla",
+   "status": "modelled, parked",
+   "plan": [
+    {
+     "id": "caracalla",
+     "x": 360,
+     "z": 862.5,
+     "yaw": -0.733,
+     "floor": 0,
+     "w": 241,
+     "d": 234,
+     "h": 31.4
+    }
+   ],
+   "game": "none",
+   "outline": {
+    "wallsPastLot": 0.2,
+    "overheadPastLot": 0.3,
+    "touches": {},
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": [
+    {
+     "id": "front",
+     "at": [
+      438.28,
+      775.55
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-caracalla-front",
+     "walkToAStreet": 0
+    },
+    {
+     "id": "north-west-side",
+     "at": [
+      289.18,
+      761.06
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-caracalla-north-west-side",
+     "walkToAStreet": 0
+    },
+    {
+     "id": "south-east-side",
+     "at": [
+      468.29,
+      922.32
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-caracalla-south-east-side",
+     "walkToAStreet": 0
+    },
+    {
+     "id": "back",
+     "at": [
+      233.41,
+      905.96
+     ],
+     "openInModel": true,
+     "nearestStreet": "way-caracalla-north-west-side",
+     "walkToAStreet": 217
+    }
+   ]
+  },
+  {
+   "model": "portunus",
+   "id": "portunus",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "portunus",
+     "x": -221.25,
+     "z": 215.38,
+     "yaw": -3.0904000000000003,
+     "floor": 0,
+     "w": 13.8,
+     "d": 27.8,
+     "h": 16
+    }
+   ],
+   "game": "test build c5cac52 and great-pompey",
+   "outline": {
+    "wallsPastLot": 0,
+    "overheadPastLot": 0,
+    "touches": {},
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": [
+    {
+     "id": "door 1",
+     "at": [
+      -221.96,
+      201.49
+     ],
+     "openInModel": true,
+     "nearestStreet": "via-aurelia",
+     "walkToAStreet": 25
+    }
+   ]
+  },
+  {
+   "model": "round",
+   "id": "hercules",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "hercules",
+     "x": -230,
+     "z": 250,
+     "yaw": 1.5708000000000002,
+     "floor": 0,
+     "w": 20.9,
+     "d": 20.9,
+     "h": 17.8
+    }
+   ],
+   "game": "test build c5cac52 and great-pompey",
+   "outline": {
+    "wallsPastLot": 0,
+    "overheadPastLot": 0,
+    "touches": {},
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 0,
+    "groundMinusFloor": [
+     0,
+     0,
+     0
+    ]
+   },
+   "doors": [
+    {
+     "id": "door 1",
+     "at": [
+      -219.55,
+      250
+     ],
+     "openInModel": true,
+     "nearestStreet": "lane-via-aurelia-5a2-228",
+     "walkToAStreet": 16
+    }
+   ]
+  },
+  {
+   "model": "tabularium",
+   "id": "records",
+   "status": "passed",
+   "plan": [
+    {
+     "id": "records",
+     "x": -97,
+     "z": -76,
+     "yaw": 0.5760000000000001,
+     "floor": 4,
+     "w": 73.6,
+     "d": 18.7,
+     "h": 45
+    }
+   ],
+   "game": "test build c5cac52 and great-pompey",
+   "outline": {
+    "wallsPastLot": 0.7,
+    "overheadPastLot": 1.6,
+    "touches": {
+     "wall wall-capitoline-36": [
+      54,
+      0.8,
+      [
+       -64,
+       -95
+      ]
+     ]
+    },
+    "housesTouched": []
+   },
+   "level": {
+    "floor": 4,
+    "groundMinusFloor": [
+     -0.1,
+     -0.1,
+     0.88
+    ]
+   },
+   "doors": [
+    {
+     "id": "door 1",
+     "at": [
+      -91.91,
+      -68.16
+     ],
+     "openInModel": false,
+     "nearestStreet": "alley-7",
+     "walkToAStreet": 23
+    }
+   ]
+  }
+ ],
+ "streetTypes": [
+  {
+   "model": "domus/atrium",
+   "plots": 368,
+   "lot": [
+    14,
+    12
+   ],
+   "wallsOver": {
+    "left": -0.65,
+    "right": -0.65,
+    "front": -1.04,
+    "back": -0.6
+   },
+   "allOver": {
+    "left": -0.14,
+    "right": -0.14,
+    "front": -0.45,
+    "back": -0.08
+   },
+   "fits": true
+  },
+  {
+   "model": "taberna/fish",
+   "plots": 37,
+   "lot": [
+    9.1,
+    11.5
+   ],
+   "wallsOver": {
+    "left": -0.05,
+    "right": -0.05,
+    "front": -0.85,
+    "back": 0.2
+   },
+   "allOver": {
+    "left": -0.02,
+    "right": -0.02,
+    "front": -0.29,
+    "back": 0.2
+   },
+   "fits": true
+  },
+  {
+   "model": "bakery/row",
+   "plots": 165,
+   "lot": [
+    9.1,
+    12
+   ],
+   "wallsOver": {
+    "left": -0.02,
+    "right": -0.02,
+    "front": -0.68,
+    "back": -0.06
+   },
+   "allOver": {
+    "left": 0.01,
+    "right": 0.01,
+    "front": -0.68,
+    "back": -0.05
+   },
+   "fits": true
+  },
+  {
+   "model": "fullonica/row",
+   "plots": 67,
+   "lot": [
+    9.2,
+    11.5
+   ],
+   "wallsOver": {
+    "left": -0.07,
+    "right": -0.07,
+    "front": -0.46,
+    "back": 0.2
+   },
+   "allOver": {
+    "left": -0.04,
+    "right": -0.04,
+    "front": -0.45,
+    "back": 0.2
+   },
+   "fits": true
+  },
+  {
+   "model": "thermopolium/row",
+   "plots": 247,
+   "lot": [
+    9.1,
+    11.5
+   ],
+   "wallsOver": {
+    "left": -0.05,
+    "right": -0.05,
+    "front": -0.52,
+    "back": -0.3
+   },
+   "allOver": {
+    "left": 0.02,
+    "right": 0.02,
+    "front": -0.51,
+    "back": 0.02
+   },
+   "fits": true
+  },
+  {
+   "model": "horreum/oil",
+   "plots": 275,
+   "lot": [
+    9.4,
+    12
+   ],
+   "wallsOver": {
+    "left": -0.2,
+    "right": -0.2,
+    "front": -0.72,
+    "back": -0.42
+   },
+   "allOver": {
+    "left": -0.09,
+    "right": -0.09,
+    "front": -0.72,
+    "back": -0.05
+   },
+   "fits": true
+  },
+  {
+   "model": "taberna/herbs",
+   "plots": 110,
+   "lot": [
+    9.1,
+    11.5
+   ],
+   "wallsOver": {
+    "left": -0.05,
+    "right": -0.05,
+    "front": -0.85,
+    "back": 0.2
+   },
+   "allOver": {
+    "left": -0.02,
+    "right": -0.02,
+    "front": -0.12,
+    "back": 0.2
+   },
+   "fits": true
+  },
+  {
+   "model": "insula/row",
+   "plots": 1119,
+   "lot": [
+    12.1,
+    12
+   ],
+   "wallsOver": {
+    "left": 0,
+    "right": 0,
+    "front": -0.2,
+    "back": -0.35
+   },
+   "allOver": {
+    "left": 0.02,
+    "right": 0.02,
+    "front": -0.16,
+    "back": 0.01
+   },
+   "fits": true
+  },
+  {
+   "model": "insula/balcony",
+   "plots": 412,
+   "lot": [
+    14,
+    12
+   ],
+   "wallsOver": {
+    "left": -0.55,
+    "right": -0.55,
+    "front": -0.3,
+    "back": -0.35
+   },
+   "allOver": {
+    "left": -0.08,
+    "right": -0.2,
+    "front": -0.2,
+    "back": -0.04
+   },
+   "fits": true
+  },
+  {
+   "model": "insula/cottage",
+   "plots": 629,
+   "lot": [
+    10,
+    9
+   ],
+   "wallsOver": {
+    "left": -0.71,
+    "right": -0.88,
+    "front": -0.14,
+    "back": -0.11
+   },
+   "allOver": {
+    "left": -0.48,
+    "right": -0.46,
+    "front": -0.14,
+    "back": -0.11
+   },
+   "fits": true
+  },
+  {
+   "model": "domus/old",
+   "plots": 607,
+   "lot": [
+    10,
+    12
+   ],
+   "wallsOver": {
+    "left": -0.5,
+    "right": -0.5,
+    "front": -1.24,
+    "back": -0.35
+   },
+   "allOver": {
+    "left": -0.14,
+    "right": -0.14,
+    "front": -1.03,
+    "back": -0.11
+   },
+   "fits": true
+  },
+  {
+   "model": "thermopolium/rooms",
+   "plots": 135,
+   "lot": [
+    10,
+    11.5
+   ],
+   "wallsOver": {
+    "left": -0.75,
+    "right": 0.08,
+    "front": -0.04,
+    "back": -0.7
+   },
+   "allOver": {
+    "left": -0.47,
+    "right": 0.08,
+    "front": -0.04,
+    "back": -0.43
+   },
+   "fits": true
+  },
+  {
+   "model": "insula/low",
+   "plots": 577,
+   "lot": [
+    14,
+    12
+   ],
+   "wallsOver": {
+    "left": -0.43,
+    "right": -0.25,
+    "front": -0.18,
+    "back": -0.2
+   },
+   "allOver": {
+    "left": -0.25,
+    "right": -0.02,
+    "front": -0.18,
+    "back": -0.18
+   },
+   "fits": true
+  },
+  {
+   "model": "taberna/books",
+   "plots": 5,
+   "lot": [
+    9.1,
+    11.5
+   ],
+   "wallsOver": {
+    "left": -0.05,
+    "right": -0.05,
+    "front": -1.38,
+    "back": 0.2
+   },
+   "allOver": {
+    "left": -0.02,
+    "right": -0.02,
+    "front": -0.69,
+    "back": 0.2
+   },
+   "fits": true
+  },
+  {
+   "model": "insula/leaning",
+   "plots": 336,
+   "lot": [
+    10,
+    12
+   ],
+   "wallsOver": {
+    "left": -0.35,
+    "right": -1.55,
+    "front": -0.95,
+    "back": -0.46
+   },
+   "allOver": {
+    "left": -0.08,
+    "right": -0.03,
+    "front": -0.07,
+    "back": 0
+   },
+   "fits": true
+  },
+  {
+   "model": "domus/garden",
+   "plots": 251,
+   "lot": [
+    14,
+    12
+   ],
+   "wallsOver": {
+    "left": -0.45,
+    "right": -0.37,
+    "front": -1.04,
+    "back": -0.3
+   },
+   "allOver": {
+    "left": -0.07,
+    "right": -0.28,
+    "front": -0.45,
+    "back": -0.06
+   },
+   "fits": true
+  },
+  {
+   "model": "insula/tower",
+   "plots": 159,
+   "lot": [
+    14,
+    12
+   ],
+   "wallsOver": {
+    "left": -0.65,
+    "right": -0.45,
+    "front": -0.3,
+    "back": -0.55
+   },
+   "allOver": {
+    "left": -0.1,
+    "right": -0.45,
+    "front": -0.26,
+    "back": 0
+   },
+   "fits": true
+  },
+  {
+   "model": "insula/modest",
+   "plots": 528,
+   "lot": [
+    14,
+    12
+   ],
+   "wallsOver": {
+    "left": -0.43,
+    "right": -0.62,
+    "front": -0.3,
+    "back": -0.2
+   },
+   "allOver": {
+    "left": -0.25,
+    "right": -0.25,
+    "front": -0.14,
+    "back": -0.18
+   },
+   "fits": true
+  },
+  {
+   "model": "thermopolium/vine",
+   "plots": 150,
+   "lot": [
+    14,
+    11.6
+   ],
+   "wallsOver": {
+    "left": -0.4,
+    "right": -0.17,
+    "front": -0.27,
+    "back": -0.07
+   },
+   "allOver": {
+    "left": -0.22,
+    "right": -0.17,
+    "front": -0.27,
+    "back": -0.07
+   },
+   "fits": true
+  },
+  {
+   "model": "forica/grand",
+   "plots": 4,
+   "lot": [
+    14,
+    12
+   ],
+   "wallsOver": {
+    "left": -0.2,
+    "right": -0.2,
+    "front": -1.63,
+    "back": -0.01
+   },
+   "allOver": {
+    "left": -0.2,
+    "right": -0.2,
+    "front": -1.43,
+    "back": -0.01
+   },
+   "fits": true
+  },
+  {
+   "model": "forica/plain",
+   "plots": 8,
+   "lot": [
+    10,
+    9
+   ],
+   "wallsOver": {
+    "left": -0.6,
+    "right": -0.6,
+    "front": -1.7,
+    "back": -0.24
+   },
+   "allOver": {
+    "left": -0.6,
+    "right": -0.6,
+    "front": -1.43,
+    "back": -0.24
+   },
+   "fits": true
+  },
+  {
+   "model": "forica/jar",
+   "plots": 12,
+   "lot": [
+    3.6,
+    2.4
+   ],
+   "wallsOver": {
+    "left": -0.03,
+    "right": -0.1,
+    "front": -0.3,
+    "back": -0.03
+   },
+   "allOver": {
+    "left": -0.03,
+    "right": -0.1,
+    "front": -0.3,
+    "back": -0.03
+   },
+   "fits": true
+  },
+  {
+   "model": "aedes/compitum",
+   "plots": 13,
+   "lot": [
+    3.9,
+    3.8
+   ],
+   "wallsOver": {
+    "left": 0,
+    "right": 0,
+    "front": -0.06,
+    "back": -0.08
+   },
+   "allOver": {
+    "left": 0,
+    "right": 0,
+    "front": -0.05,
+    "back": -0.06
+   },
+   "fits": true
+  },
+  {
+   "model": "aedes/row",
+   "plots": 3,
+   "lot": [
+    9,
+    12
+   ],
+   "wallsOver": {
+    "left": 0.04,
+    "right": 0.04,
+    "front": -0.62,
+    "back": -0.01
+   },
+   "allOver": {
+    "left": 0.04,
+    "right": 0.04,
+    "front": -0.62,
+    "back": -0.01
+   },
+   "fits": true
+  },
+  {
+   "model": "aedes/sacellum",
+   "plots": 1,
+   "lot": [
+    10,
+    11.5
+   ],
+   "wallsOver": {
+    "left": -0.04,
+    "right": 0.03,
+    "front": 0.01,
+    "back": 0.18
+   },
+   "allOver": {
+    "left": -0.04,
+    "right": 0.03,
+    "front": 0.06,
+    "back": 0.25
+   },
+   "fits": true
+  },
+  {
+   "model": "aedes/tuscan",
+   "plots": 1,
+   "lot": [
+    8.8,
+    13.3
+   ],
+   "wallsOver": {
+    "left": -0.7,
+    "right": -0.7,
+    "front": -0.07,
+    "back": 0.34
+   },
+   "allOver": {
+    "left": -0.04,
+    "right": -0.04,
+    "front": 0.11,
+    "back": 0.39
+   },
+   "fits": true
+  }
+ ],
+ "monuments": [
+  {
+   "id": "curia",
+   "name": "Curia",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "basilicas"
+  },
+  {
+   "id": "rostra",
+   "name": "Rostra",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "forumpieces"
+  },
+  {
+   "id": "aemilia",
+   "name": "Basilica Aemilia",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "basilicas"
+  },
+  {
+   "id": "theatre",
+   "name": "Theatre of Pompey",
+   "model": "pompey",
+   "now": "our model",
+   "kit": "has its own model"
+  },
+  {
+   "id": "island",
+   "name": "Tiber Island",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "round"
+  },
+  {
+   "id": "baths",
+   "name": "Balneum",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "baths"
+  },
+  {
+   "id": "moneta",
+   "name": "Temple of Juno Moneta",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "saturn",
+   "name": "Temple of Saturn",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "concord",
+   "name": "Temple of Concord",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "castor",
+   "name": "Temple of Castor and Pollux",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "atrium",
+   "name": "Atrium Vestae",
+   "model": null,
+   "now": "old model (court)",
+   "kit": "forumpieces"
+  },
+  {
+   "id": "vesta",
+   "name": "Shrine of Vesta",
+   "model": null,
+   "now": "old model (hearth)",
+   "kit": "round"
+  },
+  {
+   "id": "works",
+   "name": "Basilica Julia",
+   "model": null,
+   "now": "old model (court)",
+   "kit": "basilicas"
+  },
+  {
+   "id": "colosseum",
+   "name": "Amphitheatrum Flavium · Colosseum",
+   "model": "colosseum",
+   "now": "our model",
+   "kit": null
+  },
+  {
+   "id": "diocletian",
+   "name": "Baths of Diocletian",
+   "model": null,
+   "now": "old model (diocletian)",
+   "kit": "baths"
+  },
+  {
+   "id": "caracalla",
+   "name": "Baths of Caracalla",
+   "model": "caracalla",
+   "now": "our model",
+   "kit": "has its own model"
+  },
+  {
+   "id": "constantine",
+   "name": "Baths of Constantine",
+   "model": null,
+   "now": "old model (constantine)",
+   "kit": "baths"
+  },
+  {
+   "id": "trajan",
+   "name": "Baths of Trajan",
+   "model": null,
+   "now": "old model (trajan)",
+   "kit": "baths"
+  },
+  {
+   "id": "tituspool",
+   "name": "Baths of Titus",
+   "model": null,
+   "now": "old model (titus)",
+   "kit": "baths"
+  },
+  {
+   "id": "aurea",
+   "name": "Domus Aurea · Golden House",
+   "model": null,
+   "now": "old model (aurea)",
+   "kit": "baths"
+  },
+  {
+   "id": "ludus",
+   "name": "Ludus Magnus",
+   "model": null,
+   "now": "old model (ludus)",
+   "kit": "arenas"
+  },
+  {
+   "id": "palatine",
+   "name": "Palatium",
+   "model": null,
+   "now": "garden, no building",
+   "kit": null
+  },
+  {
+   "id": "castrense",
+   "name": "Amphitheatrum Castrense",
+   "model": null,
+   "now": "old model (castrense)",
+   "kit": "arenas"
+  },
+  {
+   "id": "fortress",
+   "name": "Castra Praetoria",
+   "model": null,
+   "now": "old model (fortress)",
+   "kit": "working"
+  },
+  {
+   "id": "circus",
+   "name": "Circus Maximus",
+   "model": "circus",
+   "now": "our model",
+   "kit": "has its own model"
+  },
+  {
+   "id": "emporium",
+   "name": "Emporium · Porticus Aemilia",
+   "model": null,
+   "now": "old model (warehouses)",
+   "kit": "working"
+  },
+  {
+   "id": "pantheon",
+   "name": "Pantheon",
+   "model": "pantheon",
+   "now": "our model",
+   "kit": null
+  },
+  {
+   "id": "hadrian",
+   "name": "Mausoleum of Hadrian",
+   "model": null,
+   "now": "old model (hadrian)",
+   "kit": "tombs"
+  },
+  {
+   "id": "augustus",
+   "name": "Mausoleum of Augustus",
+   "model": null,
+   "now": "old model (mausoleum)",
+   "kit": "tombs"
+  },
+  {
+   "id": "stadium",
+   "name": "Stadium of Domitian",
+   "model": null,
+   "now": "old model (stadium)",
+   "kit": "circuses"
+  },
+  {
+   "id": "marcellus",
+   "name": "Theatre of Marcellus",
+   "model": null,
+   "now": "old model (theatre)",
+   "kit": "theatres"
+  },
+  {
+   "id": "balbus",
+   "name": "Theatre of Balbus",
+   "model": null,
+   "now": "old model (theatre)",
+   "kit": "theatres"
+  },
+  {
+   "id": "odeum",
+   "name": "Odeum of Domitian",
+   "model": null,
+   "now": "old model (theatre)",
+   "kit": "theatres"
+  },
+  {
+   "id": "neronis",
+   "name": "Baths of Nero",
+   "model": null,
+   "now": "old model (bath)",
+   "kit": "baths"
+  },
+  {
+   "id": "agrippa",
+   "name": "Baths of Agrippa",
+   "model": null,
+   "now": "old model (bath)",
+   "kit": "baths"
+  },
+  {
+   "id": "philip",
+   "name": "Baths of Philip",
+   "model": null,
+   "now": "old model (bath)",
+   "kit": "baths"
+  },
+  {
+   "id": "nerocircus",
+   "name": "Circus of Nero",
+   "model": null,
+   "now": "old model (smallcircus)",
+   "kit": "circuses"
+  },
+  {
+   "id": "hadriancircus",
+   "name": "Circus of Hadrian",
+   "model": null,
+   "now": "old model (smallcircus)",
+   "kit": "circuses"
+  },
+  {
+   "id": "northcircus",
+   "name": "Circus Flaminius",
+   "model": null,
+   "now": "old model (smallcircus)",
+   "kit": "circuses"
+  },
+  {
+   "id": "naumachia",
+   "name": "Naumachia of Augustus",
+   "model": null,
+   "now": "old model (naumachia)",
+   "kit": "gardens"
+  },
+  {
+   "id": "sallust",
+   "name": "Horti Sallustiani",
+   "model": null,
+   "now": "old model (horti)",
+   "kit": "gardens"
+  },
+  {
+   "id": "hortipompey",
+   "name": "Horti Pompeiani",
+   "model": null,
+   "now": "old model (horti)",
+   "kit": "gardens"
+  },
+  {
+   "id": "lucullus",
+   "name": "Horti Luculliani",
+   "model": null,
+   "now": "old model (horti)",
+   "kit": "gardens"
+  },
+  {
+   "id": "agrippina",
+   "name": "Horti Agrippinae",
+   "model": null,
+   "now": "old model (horti)",
+   "kit": "gardens"
+  },
+  {
+   "id": "domitia",
+   "name": "Horti Domitiae",
+   "model": null,
+   "now": "old model (horti)",
+   "kit": "gardens"
+  },
+  {
+   "id": "maecenas",
+   "name": "Horti Maecenatis",
+   "model": null,
+   "now": "old model (horti)",
+   "kit": "gardens"
+  },
+  {
+   "id": "pallas",
+   "name": "Horti Pallantiani",
+   "model": null,
+   "now": "old model (horti)",
+   "kit": "gardens"
+  },
+  {
+   "id": "forumtrajan",
+   "name": "Forum of Trajan",
+   "model": "trajan",
+   "now": "our model",
+   "kit": "has its own model"
+  },
+  {
+   "id": "forumaugustus",
+   "name": "Forum of Augustus",
+   "model": "augustus",
+   "now": "our model",
+   "kit": null
+  },
+  {
+   "id": "caesarforum",
+   "name": "Forum of Caesar",
+   "model": "caesar",
+   "now": "our model",
+   "kit": null
+  },
+  {
+   "id": "nerva",
+   "name": "Forum of Nerva",
+   "model": "nerva",
+   "now": "our model",
+   "kit": null
+  },
+  {
+   "id": "peace",
+   "name": "Templum Pacis",
+   "model": "peace",
+   "now": "our model",
+   "kit": null
+  },
+  {
+   "id": "ulpia",
+   "name": "Basilica Ulpia",
+   "model": "ulpia",
+   "now": "our model",
+   "kit": "has its own model"
+  },
+  {
+   "id": "porticus",
+   "name": "Portico of Pompey",
+   "model": "pompey",
+   "now": "our model",
+   "kit": "has its own model"
+  },
+  {
+   "id": "northvote",
+   "name": "Saepta Julia",
+   "model": null,
+   "now": "old model (court)",
+   "kit": "porticoes"
+  },
+  {
+   "id": "diribitorium",
+   "name": "Diribitorium",
+   "model": null,
+   "now": "old model (court)",
+   "kit": "porticoes"
+  },
+  {
+   "id": "villa",
+   "name": "Villa Publica",
+   "model": null,
+   "now": "old model (court)",
+   "kit": "porticoes"
+  },
+  {
+   "id": "navalia",
+   "name": "Navalia",
+   "model": null,
+   "now": "old model (court)",
+   "kit": "porticoes"
+  },
+  {
+   "id": "divi",
+   "name": "Temple of Divus Traianus",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "divusclaudius",
+   "name": "Temple of Claudius",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "medica",
+   "name": "Minerva Medica",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "round"
+  },
+  {
+   "id": "sessorium",
+   "name": "Sessorium",
+   "model": null,
+   "now": "old model (court)",
+   "kit": "basilicas"
+  },
+  {
+   "id": "basilicaconstantine",
+   "name": "Basilica of Constantine",
+   "model": null,
+   "now": "old model (court)",
+   "kit": "basilicas"
+  },
+  {
+   "id": "roma",
+   "name": "Temple of Venus and Roma",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "octavia",
+   "name": "Porticus Octaviae",
+   "model": null,
+   "now": "old model (court)",
+   "kit": "porticoes"
+  },
+  {
+   "id": "minucia",
+   "name": "Porticus Minucia",
+   "model": null,
+   "now": "old model (court)",
+   "kit": "porticoes"
+  },
+  {
+   "id": "philippus",
+   "name": "Porticus Philippi",
+   "model": null,
+   "now": "old model (court)",
+   "kit": "porticoes"
+  },
+  {
+   "id": "octavius",
+   "name": "Porticus Octavia",
+   "model": null,
+   "now": "old model (court)",
+   "kit": "porticoes"
+  },
+  {
+   "id": "diana",
+   "name": "Temple of Diana",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "taurus",
+   "name": "Amphitheatre of Statilius Taurus",
+   "model": null,
+   "now": "old model (castrense)",
+   "kit": "arenas"
+  },
+  {
+   "id": "capitol",
+   "name": "Jupiter Capitolinus",
+   "model": "jupiter",
+   "now": "our model",
+   "kit": "has its own model"
+  },
+  {
+   "id": "carina",
+   "name": "Temple of Quirinus",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "sol",
+   "name": "Temple of Sol",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "liviawalk",
+   "name": "Porticus Liviae",
+   "model": null,
+   "now": "old model (court)",
+   "kit": "porticoes"
+  },
+  {
+   "id": "northquirinal",
+   "name": "Temple of Flora",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "temples"
+  },
+  {
+   "id": "northviminal",
+   "name": "Viminal Fullery",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "northorchards",
+   "name": "Northern Orchards",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "southmarket",
+   "name": "River Cattle Market",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "southceres",
+   "name": "Temple of Ceres",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "temples"
+  },
+  {
+   "id": "southdiana",
+   "name": "Aventine hunters’ shrine",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "southporticus",
+   "name": "Salt merchants’ portico",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "porticoes"
+  },
+  {
+   "id": "southwarehouses",
+   "name": "Southern Warehouses",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "southappia",
+   "name": "Stables on the Appian Way",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "southfarms",
+   "name": "Southern Olive Farm",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "westjaniculum",
+   "name": "Janiculum Watch",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "westdyers",
+   "name": "Trans-Tiber Dye Works",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "westkiln",
+   "name": "Potters’ Kiln",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "westferry",
+   "name": "Ferryman’s Shed",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "westvilla",
+   "name": "Caesar’s Garden Villa",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "westgardens",
+   "name": "Gardens of Caesar",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "gardens"
+  },
+  {
+   "id": "westplain",
+   "name": "Vatican Plain Sheepfold",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "westtumulus",
+   "name": "Via Aurelia Family Tomb",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "tombs"
+  },
+  {
+   "id": "westportraits",
+   "name": "Tomb of the Freed Couple",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "tombs"
+  },
+  {
+   "id": "westolives",
+   "name": "Aurelian Olive Farm",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "westgrain",
+   "name": "Western Grain Farm",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "eastweavers",
+   "name": "Oppian Weaving House",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "eastlions",
+   "name": "Three Lions Fountain",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "columns"
+  },
+  {
+   "id": "eastkilns",
+   "name": "Esquiline Pottery",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "eastlamps",
+   "name": "Lamp Maker’s Stall",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "eastrelay",
+   "name": "Tiburtine Mule Station",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "eastcartwright",
+   "name": "Cartwright’s Shed",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "eastminerva",
+   "name": "Caelian Shrine of Minerva",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "eastshields",
+   "name": "Shield Painter’s House",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "eastpress",
+   "name": "Eastern Olive Press",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "eastgranary",
+   "name": "Raised Grain Store",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "working"
+  },
+  {
+   "id": "easttumulus",
+   "name": "Twin Cypress Tomb",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "tombs"
+  },
+  {
+   "id": "eastportraits",
+   "name": "Roadside Family Memorial",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "tombs"
+  },
+  {
+   "id": "consentes",
+   "name": "Dei Consentes",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "forumpieces"
+  },
+  {
+   "id": "juturna",
+   "name": "Lacus Juturnae",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "forumpieces"
+  },
+  {
+   "id": "publica",
+   "name": "Domus Publica",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "forumpieces"
+  },
+  {
+   "id": "maxima",
+   "name": "Ara Maxima",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "forumpieces"
+  },
+  {
+   "id": "regia",
+   "name": "Regia",
+   "model": null,
+   "now": "old model (own drawing)",
+   "kit": "forumpieces"
+  },
+  {
+   "id": "portunus",
+   "name": "Temple of Portunus",
+   "model": "portunus",
+   "now": "our model",
+   "kit": null
+  },
+  {
+   "id": "hercules",
+   "name": "Round temple by the Tiber",
+   "model": "round",
+   "now": "our model",
+   "kit": null
+  },
+  {
+   "id": "records",
+   "name": "Tabularium",
+   "model": "tabularium",
+   "now": "our model",
+   "kit": null
+  },
+  {
+   "id": "columncourt",
+   "name": "Trajan’s Column and libraries",
+   "model": "ulpia",
+   "now": "our model",
+   "kit": "has its own model"
+  },
+  {
+   "id": "spes",
+   "name": "Temple of Hope",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "regina",
+   "name": "Temple of Juno Regina",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "minerva",
+   "name": "Temple of Minerva",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "juno",
+   "name": "Temple of Juno Sospita",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "janus",
+   "name": "Temple of Janus",
+   "model": null,
+   "now": "old model (temple)",
+   "kit": "temples"
+  },
+  {
+   "id": "house-cicero",
+   "name": "Cicero’s house",
+   "model": null,
+   "now": "plain stand-in (precinct)",
+   "kit": "palatinehouses"
+  },
+  {
+   "id": "house-quintus",
+   "name": "Quintus Cicero’s house",
+   "model": null,
+   "now": "plain stand-in (precinct)",
+   "kit": "palatinehouses"
+  },
+  {
+   "id": "house-scaurus",
+   "name": "House of Scaurus",
+   "model": null,
+   "now": "plain stand-in (precinct)",
+   "kit": "palatinehouses"
+  },
+  {
+   "id": "house-hortensius",
+   "name": "House of Hortensius",
+   "model": null,
+   "now": "plain stand-in (precinct)",
+   "kit": "palatinehouses"
+  },
+  {
+   "id": "house-clodia",
+   "name": "House of Clodia",
+   "model": null,
+   "now": "plain stand-in (precinct)",
+   "kit": "palatinehouses"
+  },
+  {
+   "id": "house-caelius",
+   "name": "House of Caelius",
+   "model": null,
+   "now": "plain stand-in (precinct)",
+   "kit": "palatinehouses"
+  },
+  {
+   "id": "pantheoncourt",
+   "name": "Colonnaded forecourt of the Pantheon",
+   "model": null,
+   "now": "nothing drawn",
+   "kit": null
+  },
+  {
+   "id": "neptune",
+   "name": "Basilica of Neptune",
+   "model": null,
+   "now": "nothing drawn",
+   "kit": null
+  },
+  {
+   "id": "arch-titus",
+   "name": "Arch of Titus",
+   "model": "titus",
+   "now": "our model",
+   "kit": null
+  },
+  {
+   "id": "arch-severus",
+   "name": "Arch of Septimius Severus",
+   "model": "severus",
+   "now": "our model",
+   "kit": null
+  },
+  {
+   "id": "arch-constantine",
+   "name": "Arch of Constantine",
+   "model": "constantine",
+   "now": "our model",
+   "kit": null
+  }
+ ]
+}

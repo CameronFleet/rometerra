@@ -8,7 +8,7 @@
   "old": 206,
   "standIn": 82,
   "standInStatues": 73,
-  "houses": "all 6,167 street houses and shops use the new street models and are not in the list",
+  "houses": "not in the list: the 6,167 street houses and shops are drawn with seven newer house shapes of 22 December; the 19 planned street types are not in the game yet",
   "alsoDrawn": "8 crossroads shrines and 8 altars (compita.js): small old drawings, not in the list"
  },
  "ownFaceSources": "Where schedule.js has the building, its notes there (with links). For the arches, gates, small temples, columns and tombs that it lacks, from general knowledge: look them up before modelling.",
