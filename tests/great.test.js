@@ -96,6 +96,11 @@ test('the forums open on their neighbours and on the streets', () => {
 })
 // The plan's entrances (v3.1): the middle of each, and the way it faces.
 const GATES = [
+  ['forumtrajan', 6.78, -174.72, 0.79],
+  ['forumtrajan', -33.87, -169.99, -0.79],
+  ['forumtrajan', 1.47, -299.06, 2.36],
+  ['forumtrajan', -80.74, -216.85, -0.79],
+  ['forumtrajan', -41.1, -259.42, -2.36],
   ['colosseum', 329.7, 177.1, -0.28],
   ['pantheon', -425, -455, 3.14],
   ['forumaugustus', 12.9, -123.39, -0.79],

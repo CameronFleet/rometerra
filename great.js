@@ -11,6 +11,7 @@ import colosseum, { A, B, D as DEEP, size as C, box as BOX, where, floor as aren
 import augustus, { D as F, height as forumFloor, walls as party } from './tools/street/plan/augustus.js'
 import nerva, { D as N, height as nervaFloor, walls as nervaWalls, endZ, wingZ } from './tools/street/plan/nerva.js'
 import caesar, { D as V, height as caesarFloor, walls as caesarWalls } from './tools/street/plan/caesar.js'
+import trajan, { D as J, height as trajanFloor, before } from './tools/street/plan/trajan.js'
 import peace, { D as Q, height as peaceFloor } from './tools/street/plan/peace.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -210,6 +211,46 @@ const define = {
     set: {}, // (the wall towards the Forum of Nerva is Nerva's)
     people: [[7, 32.6, 2.6, 'citizen'], [-3, 25.6, 2.6, 'eques'], [6.4, 13.8, -0.9, 'scribe'], [-6.2, 3.4, -1.9, 'vestal'], [15.9, 7.2, 0, 'citizen'], [-20.6, 31.6, 2.9, 'vendor']],
   },
+  // Open to the north-west until the Basilica Ulpia closes it.
+  forumtrajan: {
+    name: 'Forum of Trajan',
+    plan: trajan,
+    yaw: trajan.place.yaw,
+    size: [J.w, J.d],
+    plot: [58, 46.8],
+    height: trajanFloor,
+    slope: () => null,
+    // The square, the walks, the round courts, all that lies behind the bent wall, and the masons' yard. The flanks are street.
+    room: (u, v) => Math.abs(v) < 46.2 && (Math.abs(u) < J.back + 0.5 || (u < 0 && u > -57.4 && v > J.yard + 0.6) || inCourt(u, v)),
+    into: () => 0,
+    // Shut until they are there to see: the walks, the courts, the hall behind the bent wall and the way to Augustus.
+    gate: (u, v) => {
+      const a = Math.abs(u)
+      return (a > J.edge - 0.2 && a < J.back + 1.6 && v < J.end + 1.2) || inCourt(u, v) || (u > J.way.x0 - 0.4 && u < J.col && v > 20 && before(u, v) < -0.4)
+    },
+    steps: [[25.6, -30], [-25.6, -30], [41.4, J.side.z], [-41.4, J.side.z], [0, 23], [J.augustus.x, 48.6], [-32, 26.6], [-30.6, J.way.at]],
+    venue: [4.6, -5],
+    arrive: [44, J.side.z],
+    front: [0, 0],
+    ceiling: (u, v) => {
+      const a = Math.abs(u), d = before(u, v), C = J.court
+      if (inCourt(u, v)) return J.eave - 2
+      if (v < J.end && a > J.col) return J.floor + J.order + 0.5
+      if (v > 20 && a < J.col && d < 0) {
+        if (d > -J.hall - 2 * J.thick) return J.high - 0.3
+        if (u < J.way.x1) return J.way.high - 0.4
+        return a > C.cx || v < C.cz ? J.floor + C.order : 99
+      }
+      return 99
+    },
+    low: 3,
+    outer: 'square',
+    inner: ['courts', 'vestibule'],
+    draw: { square: 110, walks: 110, front: 110, edge: 110, courts: 45, vestibule: 45 },
+    sooner: 50,
+    set: {}, // (the walls towards Augustus and Caesar are theirs)
+    people: [[7.5, 7, -1.9, 'citizen'], [-9, -4, 1.4, 'eques'], [-8, -5.2, -0.7, 'scribe'], [19.6, 6, -1.2, 'vestal'], [30.5, 7.4, 1.4, 'citizen'], [-39.4, -10.2, -1.6, 'eques'], [-49.6, 34.4, 1.2, 'vendor']],
+  },
   // An arch: no room and no doors. The road goes through it, on ground of its own that is level this far.
   'arch-titus': {
     name: 'Arch of Titus',
@@ -233,6 +274,7 @@ const define = {
     people: [],
   },
 }
+const inCourt = (u, v) => Math.abs(u) > J.back - 0.4 && Math.abs(v - J.round.z) < J.round.half && (Math.hypot(Math.abs(u) - J.round.x, v - J.round.z) < J.round.r || (Math.abs(u) < 54 && Math.abs(v - J.round.z) < J.niche.half))
 function passage(u, v) {
   return (Math.abs(u) < C.way && Math.abs(v) > B - DEEP - 0.6) || (Math.abs(v) < C.way && Math.abs(u) > A - DEEP - 0.6)
 }
