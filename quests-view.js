@@ -32,6 +32,7 @@ import { playCutscene, stopCutscene } from './cutscene.js' // M2 (W7): in-engine
 import { stepCast } from './quest-cast.js'
 import { stageSet } from './cutscene-set.js' // M2-W10: each cutscene's set and cast
 import { elevation } from './geography.js'
+import { regionOf } from './regions.js' // M3
 import { isOpen } from './gates.js'
 import { text as ink2Text, cast as ink2Cast } from './quests/text-ink2.js'
 import { questList, questStatus, requirements, questLog, currentQuest, tally, look, startStep } from './quest-status.js'
@@ -226,6 +227,7 @@ export function questsStage(s, view, deps) {
     text = Array.isArray(text) ? text.join('\n') : text
     const d = date ? dateLabel(date) : null
     card.className = kind + (recollection ? ' recollection' : '')
+    delete card.dataset.quest
     card.innerHTML =
       '<article>' +
       (d ? '<header><b>' + d.roman + '</b><small>' + d.english + ' · 49 BC' + (recollection ? ' · ' + esc(W.veteran.page) : '') + '</small></header>' : '') +
@@ -261,6 +263,7 @@ export function questsStage(s, view, deps) {
       // A veteran's Morning Call opens with the recollection frame (W3 voice).
       const lead = rec && veteran(s) && id === 'morning-call' && Q.state(s, id).at === 0 ? W.veteran.frame + '\n\n' : ''
       showCard({ title: step.title, text: lead + step.text, date: step.date || q.date, kind: step.kind, recollection: rec }, 'Continue', () => next(id))
+      card.dataset.quest = id // aerarium-view.js
       return true
     }
     const at = Q.stepPlace(step)
@@ -596,7 +599,8 @@ export function questsStage(s, view, deps) {
     const dest = placeOf(step)
     if (!dest) return run(q.id)
     // A long walk inside the walls: offer a litter (walking stays the default).
-    if (distance(dest, p) > LITTER_FROM && !step.walkIn && !step.carry) return offerLitter(q, dest, distance(dest, p)) // M2: no litter with the Vestals' jar
+    // M3: a goal in the other place is reached by barge, so no litter from here.
+    if (regionOf(dest) === regionOf(p) && distance(dest, p) > LITTER_FROM && !step.walkIn && !step.carry) return offerLitter(q, dest, distance(dest, p)) // M2: no litter with the Vestals' jar
     goTo(q.id)
     return true
   }

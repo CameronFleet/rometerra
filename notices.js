@@ -33,13 +33,15 @@ export function noticeQueue({ blocked = () => false } = {}) {
     get waiting() {
       return list.map((n) => n.id)
     },
-    // { id, secs, show, hide, valid?, wait? }. While wait() is true it lets the others go first, and one that is up
-    // steps aside until it is not. A newer notice with the same id takes the older one's place.
+    // { id, secs, show, hide, valid?, cover?, wait? }. cover: puts it away while the queue is held, until show again.
+    // While wait() is true it lets the others go first, and one that is up steps aside until it is not. A newer
+    // notice with the same id takes the older one's place.
     push(n) {
       if (cur?.id === n.id) {
         cur.hide()
         cur = { ...n, left: n.secs }
-        cur.show()
+        if (blocked()) held = true // comes up when the panel closes
+        else cur.show()
         return
       }
       const i = list.findIndex((q) => q.id === n.id)
@@ -56,7 +58,10 @@ export function noticeQueue({ blocked = () => false } = {}) {
       if (cur?.id === id) end()
     },
     tick(dt) {
-      if (blocked()) return void (held = true)
+      if (blocked()) {
+        if (!held) cur?.cover?.()
+        return void (held = true)
+      }
       if (cur?.wait?.()) {
         cur.hide()
         list.unshift({ ...cur, secs: Math.max(cur.left, SHORT) })

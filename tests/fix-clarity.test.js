@@ -121,3 +121,18 @@ test('a card that must wait for the end of a fight steps aside, lets others pass
   run(1)
   assert.deepEqual([[...up], q.waiting], [[], []], 'the story has moved on')
 })
+test('a newer notice with the same id waits behind an open panel', () => {
+  let panel = false
+  const seen = [],
+    q = noticeQueue({ blocked: () => panel }),
+    place = (name) => ({ id: 'place', secs: 3, show: () => seen.push(name), hide: () => {}, cover: () => {} })
+  q.push(place('Ostia'))
+  q.tick(0.1)
+  panel = true
+  q.push(place('The forum'))
+  q.tick(0.1)
+  assert.deepEqual(seen, ['Ostia'])
+  panel = false
+  q.tick(0.1)
+  assert.deepEqual(seen, ['Ostia', 'The forum'])
+})
