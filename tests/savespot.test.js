@@ -28,6 +28,15 @@ test('a thing dropped there loads too', () => {
   assert.equal(got.ground.length, 1)
   assert.ok(walkable(got.ground[0].x, got.ground[0].z))
 })
+test('older saves (before the last map changes) keep their dropped things too', () => {
+  const [x, z] = shrines[0].cells[0]
+  for (const age of [{ masonry: 1 }, { masonry: undefined }, { atlas: 7, masonry: 1 }]) {
+    const got = restore(JSON.stringify(save(0, 12, { serial: 1, played: 5, ground: [{ id: 1, k: 'coin', n: 3, x, z, at: 4 }], ...age })), null)
+    assert.ok(got, JSON.stringify(age))
+    assert.equal(got.ground.length, 1)
+    assert.equal(got.gold, 1800)
+  }
+})
 test('nonsense places are still refused', () => {
   for (const [x, z] of [[1.5, 2], [99999, 0], ['a', 0]]) assert.equal(restore(JSON.stringify(save(x, z)), null), null)
 })
@@ -52,4 +61,5 @@ test('what is written keeps off ground the build before this one could not stand
 test('someone who skipped the lessons and has done work is not treated as a beginner', () => {
   assert.equal(beginner({ ...fresh(), opening: true, intro: 0 }), true)
   assert.equal(beginner({ ...fresh(), opening: true, intro: undefined, xp: { ...fresh().xp, Baking: 900 } }), false)
+  for (const did of [{ orders: 5 }, { parked: 'bread' }, { rests: { bread: 9 } }]) assert.equal(beginner({ ...fresh(), opening: true, intro: undefined, ...did }), false)
 })

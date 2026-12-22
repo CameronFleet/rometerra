@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { CROWN, crowns } from './pack.js' // M3: 16-bit tree crowns
 import { paintGround, soil, TILE } from './ground.js'
+import { yards, yardCells, paths, drawYard, drawPath } from './yards.js'
 import { roadwayAt } from './viae.js'
 import {
   elevation,
@@ -149,8 +150,10 @@ function tall(g) {
 export function landscape(
   scene,
   cut,
-  { box, rock, cyl, prism, ashlar, solid, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick, vertexCount },
+  { box, rock: kitRock, cyl: kitCyl, prism, ashlar, solid, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick, vertexCount },
 ) {
+  const rock = kitRock,
+    cyl = kitCyl
   // R1: packed earth inside the walls, varied by quarter; green outside and in the parks (ground.js).
   const mat = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, map: soil(), roughness: 1 })
   // The same 5 m grid as one sheet had, in 8 x 6 pieces, so the camera only draws the few it sees (the whole sheet,
@@ -348,17 +351,26 @@ export function landscape(
               box(x, -0.073, z, 4, 0.15, 4, pick([0xdebc8f, 0xe4c094, 0xe2bf8f]), 0, o.yaw || 0)
             }
         }
+      const inTile = (x, z) => x >= a && x < a + 120 && z >= b && z < b + 120
+      for (const q of paths) if (inTile((q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2)) drawPath(q, { box })
+      for (const y of yards) if (inTile(y.x, y.z)) drawYard(y, { box, cyl, rock, prism })
+      const here = yards.filter((y) => y.x > a - 8 && y.x < a + 128 && y.z > b - 8 && y.z < b + 128)
       for (let i = 0; i < 34; i++) {
         const x = Math.floor(a + rand() * 120),
           z = Math.floor(b + rand() * 120)
         if (
           (Math.abs(x) < 121 && z > -164 && z < 209) ||
-          !walkable(x, z) ||
+          !(walkable(x, z) || yardCells.has(x + ',' + z)) ||
           !freeLot(x, z, 3, 3) ||
           nearStreet(x, z, 3) ||
           near(water, x, z, 19)
         )
           continue
+        // Trees keep their old places; one that would stand on a yard's shed or cart is left out (its random numbers
+        // are still drawn, so no other tree moves).
+        const off = here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
+        const cyl = off ? () => {} : kitCyl,
+          rock = off ? () => {} : kitRock
         if (i < 15) {
           const start = vertexCount(),
             h = 3 + rand() * 4
@@ -375,7 +387,7 @@ export function landscape(
                 pick(leaf),
               )
           else rock(x, h, z, 1.3, 4.2, 1.3, leaf[3])
-          trees.push([start, vertexCount(), x, h + elevation(x, z), z, i % 3 ? 4.15 : 4.4])
+          if (!off) trees.push([start, vertexCount(), x, h + elevation(x, z), z, i % 3 ? 4.15 : 4.4])
         } else {
           for (let j = 0; j < 4; j++)
             rock(x + rand() * 2, 0.16, z + rand() * 1.6, 0.4, 0.22 + rand() * 0.42, 0.55, pick(leaf))

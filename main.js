@@ -80,13 +80,21 @@ const canvas = $('#world'),
   mini = $('#radar canvas')
 let s,
   returning = false,
-  storage = true
+  storage = true,
+  unread = false // a save this build can't read is still in its place, and no copy could be made: never write over it
 try {
   const raw = localStorage.getItem(saveKey)
   s = restore(raw, null)
   returning = !!s
   // A save this build can't read is put aside before a new journey is written over it, never lost.
-  if (raw && !s) localStorage.setItem(saveKey + ':refused', raw)
+  if (raw && !s) {
+    unread = true
+    // Earlier copies are kept too.
+    let k = saveKey + ':refused'
+    for (let n = 2; localStorage.getItem(k) && localStorage.getItem(k) !== raw; n++) k = saveKey + ':refused' + n
+    localStorage.setItem(k, raw)
+    unread = false
+  }
   s ??= fresh()
 } catch {
   s = fresh()
@@ -204,6 +212,7 @@ function save() {
   if (pack(s) && playing) notify('Inventory full · Excess sent to the Forum bank', 4600)
   try {
     Object.assign(s, nearest(p))
+    if (unread) throw Error('An unreadable save is still in place')
     localStorage.setItem(saveKey, JSON.stringify(savable(s)))
     storage = true
   } catch {

@@ -87,7 +87,7 @@ export const FIELD_REACH = 70 // px: how near the ring a tap in an open field mu
 // for a spot in a field; `from` is the thing to pick up first.
 export function onFirstMove(first, id, { x = 0, y = 0, at = null } = {}) {
   if (!first || id == null) return false
-  if (id === first.from) return true
+  if (id === first.from || first.any?.includes(id)) return true
   if (id !== first.id) return false
   return first.kind === 'drag' || !at || Math.hypot(x - at[0], y - at[1]) <= FIELD_REACH
 }

@@ -25,8 +25,8 @@ export const EARTH = {
   Aventinus: 0xc8985f, // warm ochre
   'Trans Tiberim': 0xab9b7c, // river clay
 }
-const WORN = 0xdcc197, // where feet go
-  SCRUB = 0x9fa866
+export const WORN = 0xdcc197 // where feet go
+const SCRUB = 0x9fa866
 const ring = segments([walls[0]])
 export function within(x, z) {
   let inside = false
@@ -50,12 +50,12 @@ export function noise(x, z, size) {
     t = b * b * (3 - 2 * b)
   return (hash(i, j) * (1 - s) + hash(i + 1, j) * s) * (1 - t) + (hash(i, j + 1) * (1 - s) + hash(i + 1, j + 1) * s) * t
 }
-const parks = [
+export const parks = [
   ...monuments.filter((m) => m.style === 'horti').map((m) => [m.x, m.z, Math.hypot(m.w, m.d) / 2 + 22]),
   [-224, -176, 70], // the Ara Martis and the drill ground
   [-240, -560, 130], // the Campus's north fields
 ]
-const park = (x, z) => {
+export const park = (x, z) => {
   let g = 0
   for (const [a, b, r] of parks) {
     const d = Math.hypot(x - a, z - b)
@@ -70,12 +70,15 @@ const c1 = new T.Color(),
   c2 = new T.Color()
 const cache = new Map()
 const colour = (hex) => cache.get(hex) || (cache.set(hex, new T.Color(hex)), cache.get(hex))
+export function town(x, z, region = regionAt(x, z)?.name, n = 0.5) {
+  return within(x, z) || (region === 'Trans Tiberim' && (streetLines.nearestPoint(x, z, 30)?.d ?? 99) < 14 + n * 14)
+}
 export function groundColour(x, z, out = new T.Color()) {
   const n = noise(x, z, 38) * 0.6 + noise(x + 900, z, 13) * 0.4
   out.copy(colour(GRASS)).offsetHSL(0, 0, (n - 0.5) * 0.05)
   const region = regionAt(x, z)?.name
   // Across the river the town is a strip along its streets.
-  if (!within(x, z) && !(region === 'Trans Tiberim' && (streetLines.nearestPoint(x, z, 30)?.d ?? 99) < 14 + n * 14)) return out
+  if (!town(x, z, region, n)) return out
   c1.copy(colour(EARTH[region] ?? 0xc6a67c)).offsetHSL(0, 0, (noise(x, z + 700, 9) - 0.5) * 0.07)
   const p = streetLines.nearestPoint(x, z, 44),
     d = p ? p.d : 44

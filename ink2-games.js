@@ -1277,16 +1277,20 @@ export function nextHint(st) {
   if (st.status !== 'play') return null
   return hints[st.id](st)
 }
+// firstHint(st) -> the guided first move. Where the game has one answer (hide), it shows how a move is made without
+// giving it away: every place is ringed (`any`), and reading any of them is a right first move.
+export function firstHint(st) {
+  if (st.id !== 'hide' || st.status !== 'play') return nextHint(st)
+  const any = st.places.map((p, i) => 'place ' + i)
+  return { id: any[0], kind: 'tap', any }
+}
 // firstWhy(st) -> one plain line for the guided first move (docs/QUESTS.md "Mini-game guidance").
 const whys = {
   road: () => 'Tap Ride on. Nothing has gone wrong yet.',
   greek: (st, h) => (h.id.startsWith('slide') ? 'Tap ' + (h.id === 'slide -1' ? 'Back one' : 'On one') + ' to slide the key one letter. Keep going until the words turn into Latin.' : 'Tap the yellow word. It is one you already know.'),
   bearers: () => 'Tap the yellow party and hear them out. Offers come after.',
   auction: () => 'Tap to open the lot. Then watch who bids when the crier looks at them first.',
-  hide(st, h) {
-    const p = st.places[+h.id.split(' ')[1]]
-    return p ? 'Tap the yellow place: ' + p.name[0].toLowerCase() + p.name.slice(1) + '. ' + (p.why || '') : ''
-  },
+  hide: () => 'Tap any yellow place to read it. Reading is free. When one sounds safe, tap Hide it here.',
   inventory: (st) => 'Count the groups, in fives. This pile comes to ' + st.lines[st.cur].count.toLocaleString('en-GB') + ': tap it.',
   petitions(st) {
     const p = st.items[st.cur]
