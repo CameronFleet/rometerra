@@ -20,7 +20,7 @@ export const gaps = {
 // What stands about: [x, z, width, depth, height above the floor]
 export const things = {
   trestle: [2.9, 1.3, 3.4, 0.8, 1.2], ladder: [4.75, 3.9, 0.7, 0.7, 3.4], sheet: [-4.45, 1.35, 0.9, 0.9, 2.3], tiles: [-4.7, 10.45, 0.9, 1.2, 0.8], cubes: [4.35, 10.2, 1.3, 1.3, 0.5], lampH: [-4.75, 6.3, 0.5, 0.5, 2.3], plans: [4.55, 5.9, 0.9, 1.7, 0.9],
-  beams: [-10.2, 13.3, 2.6, 2.2, 1.4], stones: [-6.75, 13.7, 1.9, 2.0, 1.0], strongbox: [-11.55, 7.2, 0.8, 1.2, 0.8], fig: [-6.05, 6.0, 0.6, 0.6, 1.8], lampU: [-11.6, 5.95, 0.5, 0.5, 1.6],
+  beams: [-10.4, 13.3, 2.6, 2.2, 1.4], stones: [-6.75, 13.7, 1.9, 2.0, 1.0], strongbox: [-11.55, 7.2, 0.8, 1.2, 0.8], fig: [-6.05, 6.0, 0.6, 0.6, 1.8], lampU: [-11.6, 5.95, 0.5, 0.5, 1.6],
 }
 const solid = Object.values(things), free = (x, z) => !solid.some(([a, c, w, d]) => abs(x - a) < w / 2 + 0.24 && abs(z - c) < d / 2 + 0.24)
 const rooms = [[-1.4, 1.4, way.z0 - 1.2, way.z1], H.r, U.r]
@@ -51,7 +51,7 @@ export default {
   outside: [...house, { piece: 'shut' }], people: street, boxes, doors: { house: [[0, D.Z + 0.6]] }, floor: (x, z) => height(x, z) ?? 0,
   inside: {
     r: 24, ground: false, floor: height, sun: { patch: 'sunlight', shaft: 'shafts', at: [-8.4, 10.7], radius: 2.2, when: ['day'] }, put: [...house, { piece: 'hall' }, { piece: 'burnt' }, { piece: 'yard', gallery: true }],
-    people: [street[0], [-2.6, 2.4, 0.6, F], [1.4, 2.35, 3.0, F], [-10.9, 11.3, 2.6, F]],
+    people: [street[0], [-2.6, 2.4, 0.6, F], [1.4, 2.35, 3.0, F], [-8.3, 13.5, 3.0, F]],
     views: [
       { name: 'The new hall', at: [2.6, 10.2], look: [-0.6, 1.8, 0], fov: 84 },
       { name: 'The room the fire left', at: [-6.7, 11.6], look: [-9.9, 1.7, 5.4], fov: 84 },

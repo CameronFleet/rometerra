@@ -11,8 +11,8 @@ const put = (b, k, fn, yaw = 0) => b.at(things[k][0], F, things[k][1], fn, yaw),
 // A plain column of dark grey Alban stone, the Tuscan way: a round foot, a smooth drum in three blocks, a flat cap.
 function alban(b, h, r) {
   if (!b.level) return b.lathe([[r * 1.15, 0], [r * 0.95, h]], 5, ALBAN)
-  const c = () => b.jit(ALBAN, 0.05); b.box(0, 0, 0, r * 2.7, 0.14, r * 2.7, c(), 'fblrt'); b.lathe([[r * 1.3, 0.14, 0.8], [r * 1.3, 0.3], [r, 0.38, 0.8]], 10, c()); for (let j = 0; j < 3; j++) { const p = 0.38 + ((h - 0.72) * j) / 3, q = 0.38 + ((h - 0.72) * (j + 1)) / 3, w = (v) => r * (1 - 0.14 * ((v - 0.38) / (h - 0.72)) ** 1.6); b.lathe([[w(p), p, 0.72], [w(p), p + 0.05], [w(q), q]], 10, c()) }
-  b.lathe([[r * 0.86, h - 0.34, 0.75], [r * 1.18, h - 0.17]], 10, c()); b.box(0, h - 0.17, 0, r * 2.6, 0.17, r * 2.6, c(), 'fblrtd')
+  const c = () => b.jit(ALBAN, 0.05); b.box(0, 0, 0, r * 2.7, 0.14, r * 2.7, c(), 'fblrt'); b.lathe([[r * 1.3, 0.14, 0.8], [r * 1.3, 0.3], [r, 0.38, 0.8]], 8, c()); for (let j = 0; j < 3; j++) { const p = 0.38 + ((h - 0.72) * j) / 3, q = 0.38 + ((h - 0.72) * (j + 1)) / 3, w = (v) => r * (1 - 0.14 * ((v - 0.38) / (h - 0.72)) ** 1.6); b.lathe([[w(p), p, 0.72], [w(p), p + 0.05], [w(q), q]], 8, c()) }
+  b.lathe([[r * 0.86, h - 0.34, 0.75], [r * 1.18, h - 0.17]], 8, c()); b.box(0, h - 0.17, 0, r * 2.6, 0.17, r * 2.6, c(), 'fblrtd')
 }
 
 // ------------------------------------------------------------ outside
@@ -40,7 +40,7 @@ function house(b) {
   { const [x0, x1, z0, z1] = [9.4, 17.1, -22.0, -15.4]; wall(b, 'f', z1, x0, x1, 0, 2.9, LIME, [w(15, 1.5)], bare); wall(b, 'l', x0, z0, z1, 0, 2.9, LIME, [], bare); if (b.level) { K.on(b, side('f', z1), 12, 0, 0, () => M.blindDoor(b, (u, v, h) => [u, v, h], 0, 0.02, 1.2, 2.2, {})) } hipped(b, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 2.9, { rise: 0.32, ...TILE, out: 0.35 }) }
   for (let i = 0; i < 5; i++) { const z = -20.8 + i * 2.3; b.box(-6, 0, z, 17, 0.14, 1.2, 0x8a6242, b.level ? 'flrt' : 't'); if (b.level) for (let j = 0; j < 9; j++) if (fleck(i, j) > 0.2) M.clump(b, -13.6 + j * 1.85, 0.2, z, 0.34, 0.26, { n: 5, seed: j + i, tones: i % 2 ? [0x4f7a4a, 0x6f9a54, 0x9ab86a] : [0x7a5a72, 0x6f8a5a, 0x9ab07a] }) } // winter cabbages
   if (!b.level) { pane(b, side('f', Z), -1.35, 1.35, F, F + 3.3, 0.03, 0x4a2a1e); return }
-  M.wayFrame(b, gaps.front, F, { faces: 'f', wide: 0.3, trim: ALBAN, lining: PLAIN, sill: PALE, cornice: false }); K.torch(b, -2.3, F + 2.5, Z, 0); K.torch(b, 2.3, F + 2.5, Z, 0)
+  M.wayFrame(b, gaps.front, F, { faces: 'f', wide: 0.3, trim: ALBAN, lining: PLAIN, sill: PALE, cornice: false }); K.torch(b, -2.3, F + 2.5, Z, 0); K.torch(b, 2.3, F + 2.5, Z, 0); for (const x of [-6, 0, 6]) lamp(b, x, F + 2.3, Z + 1.7, 4.5, 0)
   for (const s of both) { b.at(s * 5.1, F, Z + 0.32, () => { b.box(0, 0.4, 0, 2.8, 0.12, 0.5, PALE, 'fblrtd'); for (const e of both) b.box(e * 1.05, 0, 0, 0.3, 0.4, 0.4, ALBAN, 'fblr') }) } // where callers waited
   b.at(0, F + 3.68, Z + 0.1, () => K.swags(b, K.faceTo(0, 0), -1.7, 1.7, -0.15, 0.42, { wide: 1.13, color: 0x4a5a34, disc: 0x6a5a44, h: 0.03 })) // cypress for the dead man, gone dry
   patch(b, side('l', -X), 10.6, 1.7, 1.6, 0.9, 'mend', 0xe8d3a4); patch(b, side('f', Z), -13.1, 1.6, 0.3, 1.9, 'crack'); patch(b, side('b', B.z0), 11, 1.3, 1.5, 0.8, 'rubble', 0x9c8a72)
@@ -55,7 +55,7 @@ function garden(b) {
   if (!b.level) { slab(b, x0, x1, z0, z1, F, g); slab(b, ...G.pond, F + 0.3, V.water); pane(b, side('l', x1), z0, z1, F, G.wall, 0, LIME) }
   else {
     for (const [s, at, a, c, h] of [['b', z1, x0, x1, G.wall], ['l', x1, z0, z1, G.wall], ['f', z0, x0, x1, 3.75], ['r', x0, z0, z1, 3.8]]) M.painted(b, side(s, at), ...span(s, a, c), F, h - F, { style: 'work', field: LIME, foot: FOOT, holes: M.holesIn(L, s, at, a, c, F) })
-    slab(b, x0, G.col - 0.45, z0, z1, F, 0xcdb593); b.box(G.col, F - 0.1, (z0 + z1) / 2, 0.9, 0.13, z1 - z0, PALE, 'lrt'); K.paving(b, { x0: G.col + 0.45, x1, z0, z1, y: F, nx: 5, nz: 9, joint: 0, color: () => b.jit(g, 0.05) })
+    slab(b, x0, G.col - 0.45, z0, z1, F, 0xcdb593); b.box(G.col, F - 0.1, (z0 + z1) / 2, 0.9, 0.13, z1 - z0, PALE, 'lrt'); K.paving(b, { x0: G.col + 0.45, x1, z0, z1, y: F, nx: 4, nz: 6, joint: 0, color: () => b.jit(g, 0.05) })
   }
   for (const z of G.zs) b.at(G.col, F, z, () => alban(b, G.h, 0.32)); const e = F + G.h; b.box(G.col, e, (z0 + z1) / 2, 0.56, 0.34, z1 - z0, ALBAN, b.level ? 'lrd' : 'r')
   slope(b, (u, s, h) => [lerp(G.eave + 0.1, 6.2, s), lerp(e + 0.34, 4.55, s) + 0.06 + h, lerp(z1 + 0.05, z0, u)], z1 - z0, 3.1, { pitch: 1.3, row: 1.6 }); if (b.level) K.joists(b, (u, v, h) => [v, e + 0.34 - h, z0 + z1 - u], z0, z1, x0, G.col - 0.28, { n: 14, deep: 0.16, wide: 0.16, color: V.wood, back: 0xc99a62 })
@@ -64,7 +64,7 @@ function garden(b) {
   M.wayFrame(b, gaps.garden, F, { faces: 'f', trim: ALBAN, lining: null, cornice: false })
   // the pond, raised in grey stone, with bearded mullets
   const q = G.pond, y = F + 0.42; M.pool(b, q, F, { rim: 0.34, high: 0.42, color: PALE, line: null, water: 0x2a8a90 })
-  for (let i = 0; i < 14; i++) { const x = lerp(q[0] + 0.6, q[1] - 0.6, fleck(i, 1)), z = lerp(q[3] - 0.4, q[2] + 0.5, fleck(i, 2) ** 1.7), a = 2.6 + 1.4 * (fleck(i, 3) - 0.5), k = 1.15 + 0.5 * fleck(i, 4); b.at(x, y - 0.062, z, () => b.both(() => { const c = i % 3 ? 0xe06a3a : 0xf0a060; b.quad([0, 0, 0.34], [0.09, 0, 0.08], [0, 0, -0.24], [-0.09, 0, 0.08], c); b.tri([0, 0, -0.2], [0.1, 0, -0.38], [-0.1, 0, -0.38], c); for (const s of both) b.tri([s * 0.02, 0.002, 0.32], [s * 0.1, 0.002, 0.44], [s * 0.04, 0.002, 0.3], 0xf6d8b0) }), a, k) }
+  for (let i = 0; i < 14; i++) { const x = lerp(q[0] + 0.5, q[1] - 0.5, (((i * 5) % 14) + 0.5) / 14), z = lerp(q[3] - 0.4, q[2] + 0.5, fleck(i, 2) ** 1.7), a = 2.6 + 1.4 * (fleck(i, 3) - 0.5), k = 1.15 + 0.5 * fleck(i, 4); b.at(x, y - 0.062, z, () => b.both(() => { const c = i % 3 ? 0xe06a3a : 0xf0a060; b.quad([0, 0, 0.34], [0.09, 0, 0.08], [0, 0, -0.24], [-0.09, 0, 0.08], c); b.tri([0, 0, -0.2], [0.1, 0, -0.38], [-0.1, 0, -0.38], c); for (const s of both) b.tri([s * 0.02, 0.002, 0.32], [s * 0.1, 0.002, 0.44], [s * 0.04, 0.002, 0.3], 0xf6d8b0) }), a, k) }
   { const n = 13, at = (i) => { const a = (i * tau) / n, k = 0.95 + 0.85 * fleck(i % n, 4) + 0.35 * sin(a * 2 + 1); return [G.tree[0] + sin(a) * k, F + 0.012, G.tree[1] + cos(a) * k] }; for (let i = 0; i < n; i++) b.tri([G.tree[0], F + 0.012, G.tree[1]], at(i), at((i + 1) % n), 0x9a6a5a, 0.7, 1, 1) } for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 1.3 + 4.6 * fleck(i, 1), x = G.tree[0] + sin(a) * r, z = G.tree[1] + cos(a) * r; if (x < G.col + 0.6 || x > x1 - 0.2 || z > z1 - 0.2 || z < q[3] + 0.5) continue; b.at(x, F + 0.02, z, () => b.both(() => { const c = [0x9a5228, 0xc4742e, 0xe0a050][i % 3]; b.tri([-0.13, 0, 0], [0, 0.01, -0.15], [0.13, 0, 0], c); b.tri([-0.13, 0, 0], [0.13, 0, 0], [0, 0.03, 0.13], c) }), a) } // wine-dark earth, dry leaves
   for (const z of [5.8, 15.4]) K.torch(b, x0, F + 2.35, z, pi / 2)
 }

@@ -49,10 +49,10 @@ export default {
   outside: [{ piece: 'house' }, { piece: 'shut' }], people: street, boxes, doors: { house: [[0, 12.5]] }, floor: (x, z) => height(x, z) ?? 0,
   inside: {
     r: 19, ground: false, floor: height, put: [{ piece: 'house' }, { piece: 'hall' }, { piece: 'party' }, { piece: 'ground', gallery: true }],
-    people: [street[0], [2.9, 1.0, -0.6, F], [-0.1, -6.0, 0.4, F]],
+    people: [street[0], [2.9, 1.0, -0.6, F], [4.1, -3.9, 1.3, F]],
     views: [
       { name: 'The empty hall', at: [-1.7, 7.0], look: [1.2, 3.1, 0.6], fov: 90 },
-      { name: 'Two prices', at: [1.9, 5.4], look: [4.2, 1.55, 4.0], fov: 84 },
+      { name: 'Two prices', at: [1.75, 5.3], look: [4.2, 1.5, 4.35], fov: 84 },
       { name: 'After the last party', at: [1.6, -2.2], look: [-2.6, 1.5, -7.4], fov: 90 },
     ],
     entrances: [{ name: 'The street door', at: [0, 14.2] }],

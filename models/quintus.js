@@ -15,10 +15,10 @@ function house(b) {
   const w = (u, v, x = 0.8, y = 1.15, leaf = 'open', hue = SHUT) => win(u, v, x, y, leaf, hue), bare = { foot: null }
   // the wing that burnt: smoked stone at the foot, boarded windows, and over each a tongue of soot that fades into fresh plaster
   const boards = (m, u, w0, v0, v1, real) => { if (!real) { pane(b, m, u - w0 / 2, u + w0 / 2, v0, v1, b.level ? 0.02 : 0.08, 0x1f1a19); if (!b.level) return; for (const e of both) bar(b, m, u + e * (w0 / 2 + 0.08), v0, u + e * (w0 / 2 + 0.08), v1, 0.18, 0.07, 0x3a2f2a); bar(b, m, u - w0 / 2 - 0.2, v1 + 0.09, u + w0 / 2 + 0.2, v1 + 0.09, 0.2, 0.09, 0x2a2220); for (let i = 0; i < 3; i++) bar(b, m, u - w0 / 2 - 0.06, v0 + 0.25 + i * 0.5, u + w0 / 2 + 0.06, v0 + 0.25 + i * 0.5 + 0.12 * (fleck(i, u) - 0.5), 0.26, 0.08, b.jit(NEW, 0.08), 0.02) } else if (!b.level) { pane(b, m, u - w0 / 2, u + w0 / 2, v0, v1, 0.08, 0x6a4a34) } }
-  for (const [s, at, a, c, wins, burnt] of [['f', W.z1, W.x0, W.x1, [w(-11.4, 4.6, 0.6, 0.8, 'lattice'), w(-6.6, 4.6, 0.6, 0.8, 'lattice')], [[-9, 2.2, 1.625, 3.325, 2.5, 1], [-11.45, 1.1, 1.7, 3.2, 1.5], [-6.55, 1.1, 1.7, 3.2, 1.25]]], ['l', W.x0, 0.2, W.z1, [w(8.6, 4.6, 0.6, 0.8, 'lattice'), w(5.2, 4.6, 0.6, 0.8, 'lattice')], [[10.4, 2.2, 1.625, 3.325, 2.5, 1], [13.7, 1.1, 1.7, 3.2, 2.1], [6.9, 1.1, 1.7, 3.2, 1.8], [3.3, 1.1, 1.7, 3.2, 1.3]]]]) {
+  for (const [s, at, a, c, wins, burnt] of [['f', W.z1, W.x0, W.x1, [], [[-9, 2.2, 1.625, 3.325, 2.5, 1], [-11.45, 1.1, 1.7, 3.2, 2.2], [-6.55, 1.1, 1.7, 3.2, 1.9]]], ['l', W.x0, 0.2, W.z1, [w(8.6, 4.3, 0.6, 0.8, 'lattice'), w(5.1, 4.3, 0.6, 0.8, 'lattice')], [[10.4, 2.2, 1.625, 3.325, 2.5, 1], [13.7, 1.1, 1.7, 3.2, 2.1], [6.9, 1.1, 1.7, 3.2, 1.8], [3.3, 1.1, 1.7, 3.2, 1.3]]]]) {
     wall(b, s, at, a, c, 0, W.top, FRESH, wins, bare); const m = side(s, at), [p, q] = span(s, a, c), hs = M.holesIn(L, s, at, a, c, F)
     if (b.level) K.ashlar(b, (u, v, h) => m(u, v, h + 0.07), p, q, 0, 1.2, 0x8a7663, { holes: hs, course: 0.4, block: 1.05, vary: 0.13 }); else pane(b, m, p, q, 0, 1.2, 0.06, 0x7d6a59)
-    for (const [z, w0, v0, v1, h, real] of burnt) { const [u] = span(s, z, z); boards(m, u, w0, v0, v1, real); M.plume(b, m, u, v1 + (real ? 0.05 : 0.02), w0 * (real ? 1.75 : 2.2), Math.min(h, W.top - v1 - 0.1), FRESH, { seed: Math.abs(z), k: 0.08 }) }
+    for (const [z, w0, v0, v1, h, real] of burnt) { const [u] = span(s, z, z); boards(m, u, w0, v0, v1, real); M.plume(b, m, u, v1 + (real ? 0.05 : 0.02), w0 * (real ? 1.6 : 2.2), Math.min(h, W.top - v1 - 0.1), FRESH, { seed: Math.abs(z), k: 0.05 }) }
   }
   // the middle and the right wing, finished; the owner wanted few gables, so the roofs are hipped
   wall(b, 'l', -5.4, W.z1, Z, 0, 5, CREAM, [], { foot: RED }); wall(b, 'f', Z, -5.4, 5.4, 0, 5, CREAM, [w(-3.7, 2.5, 0.65, 0.8, 'lattice'), w(3.7, 2.5, 0.65, 0.8, 'lattice')], { foot: RED })
@@ -53,7 +53,7 @@ function house(b) {
   // what builders leave: buckets on a rope, a lime heap, blocks, new tiles
   b.at(-13.0, 0, 16.3, () => { b.limb([0, 7.3, 0], [0.0, 7.3, 0.6], 0.06, 0.05, V.wood, 5); b.box(0, 3.1, 0.5, 0.03, 4.2, 0.03, 0xb99a63, 'fblr'); b.at(0, 2.75, 0.5, () => b.lathe([[0.13, 0], [0.19, 0.34], [0.15, 0.32]], 7, V.wood)) }); b.at(-6.3, 0, 16.2, () => { b.lathe([[0.7, 0], [0.4, 0.3], [0, 0.42]], 7, 0xfaf0dc); b.limb([0.2, 0.2, 0.1], [0.75, 1.2, -0.3], 0.025, 0.025, V.wood, 4) }); for (const [i, l] of [6.2, 9.0, 8.2].entries()) b.box(-13.4 + (i % 2) * 0.1, i === 2 ? 0.4 : 0, l, 0.7, 0.4, 1.2, b.jit(V.tufa, 0.06), 'fblrt', i * 0.1)
   for (const [x, v] of [[-11.6, 2.42], [-8.0, 4.47]]) b.at(x, v, 16.0, () => { b.lathe([[0.2, 0], [0.26, 0.26], [0.22, 0.24], [0, 0.22]], 7, [V.wood, V.wood, 0xfaf0dc]); b.box(0.6, 0, 0, 0.5, 0.18, 0.34, 0xd97a4a, 'fblrt') }) ; patch(b, side('f', Z), 9.4, 1.55, 1.3, 0.7, 'mend', 0xf3dcae)
-  { const m = side('f', W.z1); b.both(() => { const u = -9.9, h = 1.32; b.quad(m(u, 4.65, h), m(u + 1.7, 4.55, h + 0.02), m(u + 1.7, 5.45, h - 0.02), m(u, 5.5, h), 0xe8d3a4) }) } // a mat on the rail against sun and dust
+  { const m = side('l', W.x0); b.both(() => { const u = 7.7, h = 1.27; b.quad(m(u, 4.65, h), m(u + 1.7, 4.55, h + 0.02), m(u + 1.7, 5.45, h - 0.02), m(u, 5.5, h), 0xe8d3a4) }) } // a mat on the rail against sun and dust
 }
 
 // ------------------------------------------------------------ the hall: new, bare, and half painted
@@ -102,11 +102,11 @@ function burnt(b) {
 
 // Morning sun through the side window, which looks east-south-east: a patch on the floor, and the light in the air. Two pieces of their own, for the day only.
 const SUN = [[-9.85, 9.48], [-9.85, 11.68], [-6.9, 11.92], [-6.9, 9.72]]
-function sunlight(b) { const at = (s, t, y) => { const p = [0, 1].map((k) => lerp(lerp(SUN[0][k], SUN[3][k], s), lerp(SUN[1][k], SUN[2][k], s), t)); return [p[0], F + y, p[1]] }; for (const [s0, s1] of [[0.03, 0.46], [0.54, 0.97]]) for (const [t0, t1] of [[0.03, 0.47], [0.53, 0.97]]) b.quad(at(s0, t1, 0.022), at(s1, t1, 0.022), at(s1, t0, 0.022), at(s0, t0, 0.022), [1.16, 0.96, 0.66], 0.94, 1.06, 1.06, 0.94) }
+function sunlight(b) { const at = (s, t, y) => { const p = [0, 1].map((k) => lerp(lerp(SUN[0][k], SUN[3][k], s), lerp(SUN[1][k], SUN[2][k], s), t)); return [p[0], F + y, p[1]] }; for (const [s0, s1] of [[0.03, 0.46], [0.54, 0.97]]) for (const [t0, t1] of [[0.03, 0.47], [0.53, 0.97]]) b.quad(at(s0, t1, 0.022), at(s1, t1, 0.022), at(s1, t0, 0.022), at(s0, t0, 0.022), [0.66, 0.5, 0.33], 0.94, 1.06, 1.06, 0.94) }
 function shafts(b) {
   const q = gaps.winL, x = U.r[0] + 0.1, W0 = (s, t) => [x, F + lerp(q.low, q.top, s), q.c + (t - 0.5) * q.w], G = (s, t) => [lerp(SUN[0][0], SUN[3][0], s), F + 0.03, lerp(lerp(SUN[0][1], SUN[3][1], s), lerp(SUN[1][1], SUN[2][1], s), t)], c = [1, 0.84, 0.58]
-  for (const t of [0.06, 0.28, 0.5, 0.72, 0.94]) b.quad(W0(0, t), W0(1, t), G(1, t), G(0, t), c, 0.075, 0.075, 0.02, 0.02); for (const s of [0.1, 0.5, 0.9]) b.quad(W0(s, 0), W0(s, 1), G(s, 1), G(s, 0), c, 0.05, 0.05, 0.014, 0.014)
-  const m = (s, t) => [-9 + (t - 0.5) * 2.2, F + lerp(1.3, 3, s), U.r[3] - 0.1], g = (s, t) => [-9.1 + (t - 0.5) * 2.5, F + 0.1, lerp(13.4, 11.2, s)]; for (const t of [0.1, 0.5, 0.9]) b.quad(m(0, t), m(1, t), g(1, t), g(0, t), [0.8, 0.92, 1], 0.045, 0.045, 0.006, 0.006) // cool light from the north window
+  for (const t of [0.06, 0.28, 0.5, 0.72, 0.94]) b.quad(W0(0, t), W0(1, t), G(1, t), G(0, t), c, 0.013, 0.013, 0.003, 0.003); for (const s of [0.1, 0.5, 0.9]) b.quad(W0(s, 0), W0(s, 1), G(s, 1), G(s, 0), c, 0.009, 0.009, 0.002, 0.002)
+  const m = (s, t) => [-9 + (t - 0.5) * 2.2, F + lerp(1.3, 3, s), U.r[3] - 0.1], g = (s, t) => [-9.1 + (t - 0.5) * 2.5, F + 0.1, lerp(13.4, 11.2, s)]; for (const t of [0.1, 0.5, 0.9]) b.quad(m(0, t), m(1, t), g(1, t), g(0, t), [0.8, 0.92, 1], 0.01, 0.01, 0.001, 0.001) // cool light from the north window
 }
 
 function shut(b) {
