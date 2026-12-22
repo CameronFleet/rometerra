@@ -36,6 +36,12 @@ const VIEWS = {
     inside: { arriving: [0, 36, 0.05, 0.2, 24], square: [4, 6, 0.3, 0.2, 24], porch: [0, -13, 3.1, 0.2, 22], portico: [-24, -3, 0.3, 0.2, 22], court: [-32, -12, 1.6, 0.2, 22], giant: [-24, -31, 0.1, 0.05, 22], cella: [0.6, -25, 0.05, 0.12, 22], triple: [-14, -30, 0.7, 0.2, 22] },
     away: [20, 330],
   },
+  nerva: {
+    start: [10, 200],
+    outside: { high: [10, 62, 0.3, 0.75, 90], gate: [1, 50, 0.1, 0.14, 18], subura: [6.6, -50, 3.2, 0.16, 18] },
+    inside: { arriving: [0, 38, 0.05, 0.16, 24], arachne: [9, -4.4, -1.2, 0.05, 20], back: [0, 0, 3.1, 0.2, 24], passage: [11.9, -22, 0.05, 0.14, 20], books: [12.4, -30.4, -0.9, 0.16, 20], shoe: [8, -38, 0.1, 0.2, 20], minerva: [0.5, -27.6, 0.05, 0.1, 20] },
+    away: [10, 340],
+  },
 }[id]
 await mkdir(out, { recursive: true })
 const browser = await webkit.launch()

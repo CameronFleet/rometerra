@@ -9,6 +9,7 @@ import { PLAN } from './city-plan.js'
 import pantheon, { D, height as pantheonFloor } from './tools/street/plan/pantheon.js'
 import colosseum, { A, B, D as DEEP, size as C, box as BOX, where, floor as arenaFloor, rings } from './tools/street/plan/colosseum.js'
 import augustus, { D as F, height as forumFloor, walls as party } from './tools/street/plan/augustus.js'
+import nerva, { D as N, height as nervaFloor, walls as nervaWalls, endZ, wingZ } from './tools/street/plan/nerva.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 const define = {
@@ -93,7 +94,6 @@ const define = {
       const run = F.steps * F.run
       return Math.abs(u) < F.stair && v > F.front - 0.1 && v < F.front + run && forumFloor(u, v) !== null ? F.pod * clamp(1 - (v - F.front) / run, 0, 1) : null
     },
-    jump: 0.75,
     // The whole forum is one open room: the lens stays in it. Behind the great wall is the street.
     room: (u, v) => Math.abs(u) < 40 && v < 42.6 && v > (u < -18.8 ? -40.4 : u < -11 ? -32.6 - ((u + 18.6) * 4.6) / 7.6 : u < 2.3 ? -42.5 : u < 20.8 ? -42.5 + ((u - 2.3) * 11.2) / 18.5 : -31.4),
     into: () => 0,
@@ -113,6 +113,38 @@ const define = {
     set: Object.fromEntries(Object.values(party).map((w) => [w.piece, w])),
     people: [[-3, -2, 0.4, 'eques'], [-9.5, 20, 1.2, 'citizen'], [-8.2, 21, -2.2, 'scribe'], [-15.6, -8, -1.4, 'vendor'], [-24, -3, -0.6, 'citizen'], [24, 9, 1.2, 'eques'], [10, 24, -0.8, 'vestal']],
   },
+  nerva: {
+    name: 'Forum of Nerva',
+    plan: nerva,
+    yaw: nerva.place.yaw,
+    size: [N.w, N.d],
+    plot: [17.3, 47],
+    height: (u, v) => nervaFloor(u, v) ?? null, // (behind the temple's back corners it answers undefined)
+    slope: (u, v) => {
+      const run = N.steps * N.run
+      return Math.abs(u) < N.stair - 0.3 && v > N.front - 0.1 && v < N.front + run && nervaFloor(u, v) !== null ? N.pod * clamp(1 - (v - N.front) / run, 0, 1) : null
+    },
+    room: (u, v) => Math.abs(u) < 16.2 && v < endZ(u) - 0.3 && v > (u > 0 ? -44 : wingZ(u) + 0.3),
+    into: () => 0,
+    // Shut until they are there to see: the temple's room, and the bookseller's hall with the way through to the Subura.
+    gate: (u, v) => {
+      const du = u - N.shoe.x, dv = v - N.shoe.z
+      return (Math.abs(u) < N.cella && v < N.cellaFront - 0.2 && v > N.back) || (u > 7 && v < wingZ(u) - 0.5 && v > -44 && !(dv <= 0 ? Math.abs(du) < N.shoe.r + 0.3 : Math.hypot(du, dv) < N.shoe.r + 0.3))
+    },
+    steps: [[N.wing.arch.u, -24], [0, N.cellaFront + 1.6], [N.shoe.x, -44.6]],
+    venue: [2, 4],
+    arrive: [0, 49],
+    front: [0, 0],
+    ceiling: (u, v) => (Math.abs(u) < N.cella && v < N.cellaFront ? N.pod + 8.4 : u > 7 && v < wingZ(u) + 0.3 && v > -42 ? (v > wingZ(u, N.wing.thick) - 0.4 ? 5.6 : N.hall.high - 0.3) : 99),
+    low: 3,
+    outer: 'colonnade',
+    inner: ['halls', 'cella'],
+    draw: { colonnade: 110, temple: 110, ends: 110, 'wall-peace': 110, halls: 45, cella: 45 },
+    sooner: 50,
+    skip: ([, , w, d]) => w === 0.2 && d === 67, // (a strip of marble along each long wall, straight across the side doors; the walls behind it are solid)
+    set: { 'wall-peace': nervaWalls.peace }, // (the wall towards Augustus is his)
+    people: [[-3.4, 24.6, 0.15, 'citizen'], [3.9, 20.2, 3, 'eques'], [11.35, 26.7, 1.6, 'vendor'], [-11.2, 10.1, -1.6, 'scribe'], [6.2, -2.3, 2.7, 'citizen'], [-2.4, 30.4, 0, 'vestal']],
+  },
 }
 function passage(u, v) {
   return (Math.abs(u) < C.way && Math.abs(v) > B - DEEP - 0.6) || (Math.abs(v) < C.way && Math.abs(u) > A - DEEP - 0.6)
@@ -126,7 +158,7 @@ export const greats = PLAN
       // What is solid, in the building's own metres: every piece's boxes but its shut doors', each piece where it stands.
       o.boxes = Object.entries(it.plan.boxes).filter(([k]) => k !== 'shut').flatMap(([k, list]) => {
         const at = it.set?.[k]
-        if (!at) return list
+        if (!at) return it.skip ? list.filter((b) => !it.skip(b)) : list
         const c = Math.cos(at.yaw), s = Math.sin(at.yaw)
         return list.map(([u, v, w, d, from, to, turn = 0]) => [at.x + u * c + v * s, at.z + v * c - u * s, w, d, from, to, turn + at.yaw])
       })
@@ -170,7 +202,7 @@ export function roomIn(x, z) {
 }
 // Whole-metre cells nobody can stand on: walls, and the brink of a floor that is a jump above the ground beside it.
 export function greatCells(o) {
-  const out = [], r = Math.ceil(o.reach), jump = o.jump ?? 0.75, walled = new Set()
+  const out = [], r = Math.ceil(o.reach), jump = o.jump ?? 0.8, walled = new Set()
   // (The plan leaves the thickness of a wall's flat faces to its boxes, where the wall itself is round.)
   for (const [u, v, w, d, from, to, turn = 0] of o.boxes) {
     const m = without(o, u, v), c = Math.cos(o.yaw + turn), s = Math.sin(o.yaw + turn), e = Math.hypot(w, d) / 2

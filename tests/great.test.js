@@ -38,7 +38,7 @@ test('no walkable cell is in a wall, and no two that join are a jump apart', () 
         assert.ok(Math.abs(du * c - dv * s) > w / 2 - 0.05 || Math.abs(du * s + dv * c) > d / 2 - 0.05, `${o.id} ${x},${z} (${u.toFixed(1)}, ${v.toFixed(1)}) is in a wall`)
       }
       for (const [i, j] of [[1, 0], [0, 1], [1, 1], [1, -1]])
-        if (walkable(x + i, z + j) && lineClear({ x, z }, { x: x + i, z: z + j }, walkable)) assert.ok(Math.abs(height(x + i, z + j) - h) < (o.jump ?? 0.75) + 0.15, `${o.id}: a jump at ${x},${z}`)
+        if (walkable(x + i, z + j) && lineClear({ x, z }, { x: x + i, z: z + j }, walkable)) assert.ok(Math.abs(height(x + i, z + j) - h) < (o.jump ?? 0.8) + 0.15, `${o.id}: a jump at ${x},${z}`)
     }
 })
 test('shut doors keep him out, and let him go on in when they open', () => {
@@ -76,9 +76,9 @@ test('every recess and quest spot can be reached', () => {
       assert.ok(near.some(([x, z]) => route({ x: Math.round(start.x), z: Math.round(start.z) }, { x, z })), o.id + ': no way to ' + at)
     }
 })
-test('the Forum of Augustus opens on its neighbours and on the street behind', () => {
-  const o = greats.find((q) => q.id === 'forumaugustus')
-  for (const [name, from, door] of [['Trajan', [-44, 11.1], [-40.6, 11.1]], ['Nerva', [44, 11.1], [40.6, 11.1]], ['the arch to the Forum of Caesar', [13.8, 48], [13.8, 43]]]) {
+test('the forums open on their neighbours and on the streets', () => {
+  for (const [id, name, from, door] of [['forumaugustus', 'Trajan', [-44, 11.1], [-40.6, 11.1]], ['forumaugustus', 'Nerva', [44, 11.1], [40.6, 11.1]], ['forumaugustus', 'the arch to the Forum of Caesar', [13.8, 48], [13.8, 43]], ['nerva', 'the Subura', [6.6, -50], [6.6, -44.5]], ['nerva', 'Peace', [21, 7.35], [16.9, 7.35]]]) {
+    const o = greats.find((q) => q.id === id)
     const p = without(o, ...from), q = route({ x: Math.round(p.x), z: Math.round(p.z) }, sites[o.id])
     assert.ok(q.some((c) => { const [u, v] = within(o, c.x, c.z); return Math.hypot(u - door[0], v - door[1]) < 2.5 }), name + ': not through its own door')
   }

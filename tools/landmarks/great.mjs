@@ -16,6 +16,7 @@ const wanted = {
   pantheon: { far: ['outside'], near: ['outside', 'within', 'shut', 'sunlight', 'shaft'] },
   colosseum: { far: ['outside', 'inside', 'awning'], near: ['outside', 'inside', 'awning', 'shut'] },
   forumaugustus: { model: 'augustus', far: ['temple', 'court', 'cliff', 'wall-caesar', 'wall-trajan', 'wall-nerva'], near: ['temple', 'court', 'cliff', 'wall-caesar', 'wall-trajan', 'wall-nerva', 'halls', 'colossus', 'cella', 'shut'] },
+  nerva: { far: ['colonnade', 'temple', 'ends', 'wall-peace'], near: ['colonnade', 'temple', 'ends', 'wall-peace', 'halls', 'cella', 'shut'] },
 }
 const PART = 14000 // triangles
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(wanted)

@@ -22,6 +22,7 @@ const files = {
   'colosseum-crowd': (q) => import('./great-colosseum-crowd.js' + q),
   'colosseum-shut': (q) => import('./great-colosseum-shut.js' + q),
   ...Object.fromEntries(['temple', 'court', 'cliff', 'wall-caesar', 'wall-trajan', 'wall-nerva', 'halls', 'colossus', 'cella', 'shut'].map((k) => ['forumaugustus-' + k, (q) => import('./great-forumaugustus-' + k + '.js' + q)])),
+  ...Object.fromEntries(['colonnade', 'temple', 'ends', 'wall-peace', 'halls', 'cella', 'shut'].map((k) => ['nerva-' + k, (q) => import('./great-nerva-' + k + '.js' + q)])),
 }
 const SLICE = 4 // milliseconds of unpacking a frame
 const HELD = 40 * 1048576
