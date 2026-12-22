@@ -83,7 +83,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     const first = new Map()
     if (on.has('shops') && p) for (const e of list) if (e.kind === 'shop') { const d = Math.hypot(e.x - p.x, e.z - p.z), was = first.get(e.n.sign); if (!was || d < was.d) first.set(e.n.sign, { d, e }) }
     for (const e of list) if (pinned(e, on)) {
-      const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], away = goal && p ? Math.hypot(e.x - p.x, e.z - p.z) : 999, pin = { id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? (away < 250 ? { x: 10, y: -46, w: 58, h: 100 } : { x: 0, y: -24, w: 40, h: 56 }) : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : e.kind === 'rival' ? -9 : -14, w: 28, h: e.kind === 'rival' ? 42 : 30 }, min, fixed: goal, pri: goal ? 0.5 : 17 + e.pri / 20, e, goal }
+      const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], away = goal && p ? Math.hypot(e.x - p.x, e.z - p.z) : 999, pin = { id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? (away < 250 ? { x: 10, y: -46, w: 58, h: 100 } : { x: 0, y: -24, w: 40, h: 56 }) : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : e.kind === 'rival' ? -9 : -14, w: 28, h: e.kind === 'rival' ? 42 : 30 }, min, fixed: goal, pri: goal ? 0.5 : solo && e.f !== 'rival' ? 1.6 + e.pri / 1e4 : 17 + e.pri / 20, e, goal } // (what he asked to see comes before the names)
       if (e.kind === 'shop') { extra.push(Object.assign(pin, { block: { x: 0, y: 0, w: 22, h: 22 }, ...(first.get(e.n.sign)?.e === e ? { fixed: true, pri: 1.5 } : { pri: 90 }) })); continue }
       if (!goal && base.some((q) => q.o && e.name.startsWith(q.text) && Math.hypot(q.x - e.x, q.z - e.z) < Math.max(40, q.w + q.d))) { extra.push(pin); continue } // (the building says it already)
       extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0.2 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
@@ -296,6 +296,10 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       const pins = [], labels = [], drawn = []
       let chosen = st.selected && items.find((q) => q.e && !q.block && q.e.key === st.selected.key && (shows(q, k) || !items.some((o) => o !== q && o.e?.key === q.e.key && !o.block && shows(o, k))))
       if (st.selected && !chosen) chosen = Object.assign(layout([{ id: 'chosen:' + st.selected.key, kind: 'landmark', text: st.selected.name, x: st.selected.x, z: st.selected.z, w: 0, d: 0, pin: 12, min: 0, pri: 0, size: 13, e: st.selected }], measure)[0])
+      if (chosen) { // the name he has tapped is never cut off by the edge
+        const p = chosen.spot.parts[0], x = m.hw / dpr + (chosen.spot.x - m.x) * k + p.x, y = m.hh / dpr + (chosen.spot.z - m.z) * k + p.y, u = Math.max(chosen.wide / 2 + 14, Math.min(W / dpr - chosen.wide / 2 - 14, x)) - x
+        if (u && Math.abs(u) < chosen.wide && y > 0 && y < H / dpr) chosen = { ...chosen, spot: { ...chosen.spot, parts: [{ ...p, x: p.x + u }, ...chosen.spot.parts.slice(1)] } }
+      }
       const board = chosen && { x: m.hw / dpr + (chosen.spot.x - m.x) * k + chosen.spot.parts[0].x, y: m.hh / dpr + (chosen.spot.z - m.z) * k + chosen.spot.parts[0].y, w: chosen.wide + 12, h: chosen.tall + 12 }
       for (const q of items) {
         if (q.block && !q.e) continue
@@ -306,7 +310,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
           if (want && x > -30 && y > -30 && x < W / dpr + 30 && y < H / dpr + 60) pins.push(q)
           continue
         }
-        if (q === chosen) { fade.set(q.id, 1); continue }
+        if (chosen && q.id === chosen.id) { fade.set(q.id, 1); continue }
         // A name is never cut off: near the edge of the screen, or by a button, it goes.
         let gap = 99
         for (const p of q.spot.parts) {
@@ -506,5 +510,5 @@ function groups() {
 export { cardLine }
 
 // ---- The kinds of places the page can show and list (main.js) ----
-export const mapKinds = [['quest', 'Quests'], ['landmark', 'Landmarks'], ['people', 'People'], ['trade', 'Shops'], ['hill', 'Hills and river'], ['road', 'Streets'], ['gate', 'Gates'], ['supplies', 'Supplies'], ['rival', 'Rivals'], ['training', 'Training'], ['shortcut', 'Shortcuts'], ['event', 'Street events'], ['boss', 'Boss arena'], ['player', 'Players'], ['minor', 'Shrines']]
+export const mapKinds = [['quest', 'Quests'], ['landmark', 'Sights'], ['people', 'People'], ['trade', 'Shops'], ['hill', 'Hills and river'], ['road', 'Streets'], ['gate', 'Gates'], ['supplies', 'Supplies'], ['rival', 'Rivals'], ['training', 'Training'], ['shortcut', 'Shortcuts'], ['event', 'Street events'], ['boss', 'Boss arena'], ['player', 'Players'], ['minor', 'Shrines']]
 export const mapShowing = (solo) => new Set(solo ? (solo === 'landmark' ? [] : [solo, ...(solo === 'trade' ? ['shops'] : solo === 'training' ? ['rival', 'shortcut'] : [])]) : ['quest', 'people', 'trade', 'supplies', 'rival', 'training', 'shortcut', 'event', 'boss', 'player'])
