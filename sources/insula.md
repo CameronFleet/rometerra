@@ -36,7 +36,7 @@ Only some of the 14 x 12 lots should be tall, and Ostia needs small houses too. 
 - **K** People in Rome kept pigeon houses on their roofs, "some of them represent an investment of more than one hundred thousand sesterces"; a good pair sold for 200. Tame birds were usually white. A plank two palms broad (about 0.15 m) ran under each rank of nests, and the edges of the openings were smeared with light stucco. Varro, *On Farming* 3.7 (37 BC), tr. Harrison, [Gutenberg 12140](https://www.gutenberg.org/ebooks/12140).
 - **K, later telling** A famous floor by Sosus at Pergamon showed a dove drinking and others preening on the bowl's rim: Pliny the Elder, quoted in [Brewer](https://www.fromoldbooks.org/Brewer-DictionaryOfPhraseAndFable/p/plinys-doves.html). It gave the painted panel by the poulterer's shop (**G**).
 - **L** Half-timbered gables, tiled roofs, a shop below and rooms above: as for the blocks (Vitruvius 2.8, Herculaneum III.13-15).
-- **G** Everything else: who lives there, sizes, the pigeon house as a tower over the stairs (Varro says only "on their roofs"), planks wider than his so they read on a phone, the kitchen, yard and fig tree, the loft door with its ladder, the osiers, the cat.
+- **G** Everything else: who lives there, sizes, the pigeon house as a tower over the stairs (Varro says only "on their roofs"), nest holes and ledges on the outside (his planks and nests are inside the pigeon house), the greengrocer next door, planks wider than his so they read on a phone, the kitchen, yard and fig tree, the loft door with its ladder, the osiers, the cat.
 
 | | Fits in | Body | Eaves / ridge | Outline |
 |---|---|---|---|---|

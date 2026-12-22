@@ -227,11 +227,14 @@ function pane(b, x0, x1, [y0, z0], [y1, z1], { ends = [], rafters = 0, ...o } = 
 const tiled = (b, x, z, w, d, h, tone = P.plaster) => { b.flag(1, () => b.box(x, 0, z, w, h, d, tone, b.level ? 'fblr' : w > d ? 'b' : 'r')); b.flag(2, () => b.box(x, h, z, w + 0.16, 0.13, d + 0.18, 0xcf6a40, b.level ? 'fblrtd' : 't')) }
 
 // ------------------------------------------------------------ 5. two storeys: the poulterer's house, with a pigeon tower
-function low(b) {
-  const FZ = 4.3, BZ = -1.9, RZ = 1.2, EY = 6.7, RY = 7.82, G = 3.75, cx = -1.45, w = 9.7, zc = 1.2, d = 6.2, WHITE = [1.16, 1.06, 0.86]
-  const main = { f: faces(cx, zc, w, d).f, l: faces(0, zc, 12.6, d).l, b: faces(0, zc, 12.6, d).b, r: faces(0, (BZ + RZ) / 2, 12.6, RZ - BZ).r }, X = (x) => x - cx
-  const g = { f: [shop(X(0), 3.3, 0.12, 2.6, 4)], b: [door(-0.9, 1.1, 0.12, 2.3), win(-4.2, 1.9, 0.7, 0.85, 'lattice', GREEN)], l: [win(1.2, 1.9, 0.7, 0.85, 'lattice', GREEN)], r: [] }
-  const u = { f: [win(X(-5.2), 4.6, 0.85, 1.2, 'open', GREEN), win(X(-3), 4.7, 0.85, 1.2, 'half', GREEN), win(X(-0.8), 4.6, 0.85, 1.2, 'open', GREEN, { pot: 1 }), win(X(1.55), 4.7, 0.85, 1.2, 'ajar', GREEN)],
+// plain: the same kind of house without the pigeon tower, for a greengrocer; the one to repeat along a street.
+const modest = (b) => low(b, true)
+function low(b, plain = false) {
+  const FZ = 4.3, BZ = -1.9, RZ = 1.2, EY = 6.7, RY = 7.82, G = 3.75, cx = plain ? 0 : -1.45, w = plain ? 12.6 : 9.7, zc = 1.2, d = 6.2, WHITE = [1.16, 1.06, 0.86]
+  const main = { f: faces(cx, zc, w, d).f, l: faces(0, zc, 12.6, d).l, b: faces(0, zc, 12.6, d).b, r: plain ? faces(0, zc, 12.6, d).r : faces(0, (BZ + RZ) / 2, 12.6, RZ - BZ).r }, X = (x) => x - cx
+  const hue = plain ? BLUE : GREEN
+  const g = { f: [shop(X(0), 3.3, 0.12, 2.6, 4), ...(plain ? [door(X(-4.3), 1.2, 0.12, 2.5), win(X(4.3), 1.7, 0.85, 1, 'lattice', hue)] : [])], b: [door(-0.9, 1.1, 0.12, 2.3), win(-4.2, 1.9, 0.7, 0.85, 'lattice', GREEN)], l: [win(1.2, 1.9, 0.7, 0.85, 'lattice', GREEN)], r: [] }
+  const u = { f: plain ? [win(-4.3, 4.6, 0.85, 1.2, 'half', hue), win(-1.4, 4.6, 0.85, 1.2, 'open', hue, { pot: 1 }), win(1.4, 4.6, 0.85, 1.2, 'ajar', hue), win(4.3, 4.6, 0.85, 1.2, 'open', hue, { pot: 1 })] : [win(X(-5.2), 4.6, 0.85, 1.2, 'open', GREEN), win(X(-3), 4.7, 0.85, 1.2, 'half', GREEN), win(X(-0.8), 4.6, 0.85, 1.2, 'open', GREEN, { pot: 1 }), win(X(1.55), 4.7, 0.85, 1.2, 'ajar', GREEN)],
     b: [win(3.9, 4.7, 0.75, 1.1, 'open', RAW), win(-1.6, 4.7, 0.75, 1.1, 'shut', RAW), win(-4.7, 4.8, 0.75, 1.1, 'open', RAW)], l: [win(-1.5, 4.7, 0.75, 1.1, 'open', GREEN), win(1.3, 4.8, 0.75, 1.1, 'half', GREEN)], r: [win(0, 4.7, 0.7, 1.05, 'open', GREEN)] }
   for (const k of 'fblr') {
     if (!b.level) b.flag(1, () => { const [m, l] = main[k]; b.quad(m(-l / 2, 0, 0), m(l / 2, 0, 0), m(l / 2, EY, 0), m(-l / 2, EY, 0), P.plaster, 0.86, 0.86, 1, 1) })
@@ -241,19 +244,21 @@ function low(b) {
   }
   if (b.level) for (const [a, c] of [[-6.3, -5.9], [-2.15, -1.7], [1.7, 2.15]]) pier(b, main.f[0], X(a), X(c), 0, 3.62)
   // gables, and a roof that stops where the tower stands
-  b.flag(1, () => { b.tri([-6.3, EY, BZ], [-6.3, EY, FZ], [-6.3, RY, RZ], P.plaster); b.tri([6.3, EY, RZ], [6.3, EY, BZ], [6.3, RY, RZ], P.plaster) })
+  b.flag(1, () => { b.tri([-6.3, EY, BZ], [-6.3, EY, FZ], [-6.3, RY, RZ], P.plaster); b.tri([6.3, EY, plain ? FZ : RZ], [6.3, EY, BZ], [6.3, RY, RZ], P.plaster) })
   const drop = 0.45 * 0.36
-  pane(b, -6.75, 3.42, [EY - drop, FZ + 0.45], [RY, RZ], { ends: [-6.71], rafters: 5, pitch: 0.98, row: 1.25 })
+  pane(b, -6.75, plain ? 6.75 : 3.42, [EY - drop, FZ + 0.45], [RY, RZ], { ends: plain ? [-6.71, 6.71] : [-6.71], rafters: 5, pitch: 0.98, row: 1.25 })
   pane(b, -6.75, 6.75, [EY - drop, BZ - 0.45], [RY, RZ], { ends: [-6.71, 6.71], rafters: 5, pitch: 1.05, row: 1.25 })
   if (b.level) ridge(b, [-6.75, RY + 0.05, RZ - 0.02], [6.75, RY + 0.05, RZ - 0.02])
   if (b.level) b.box(-6.31, 7.0, RZ, 0.06, 0.42, 0.3, 0x3a211a, 'l')
+  if (!plain) {
   // the tower: the street door and stairs below, the pigeons on top
   const tw = 3.05, tx = 4.925, tz = 2.825, td = 3.25, TY = 9.15, T = faces(tx, tz, tw, td)
   const t = { f: [door(0, 1.2, 0.12, 2.5), win(0, 4.7, 0.6, 1, 'lattice', GREEN)], r: [win(0.3, 4.7, 0.65, 1, 'shut', GREEN)] }
   for (const k of 'fr') { oldFace(b, T[k], 0, TY, P.plaster, t[k], { foot: 0.72, step: 4 }); if (b.level || k === 'r') dado(b, T[k], 0, 1.05, 0x9c3a26, t[k]) }
   oldFace(b, T.l, 6.3, TY, P.plaster); oldFace(b, T.b, 7.6, TY, P.plaster)
+  b.flag(1, () => { b.quad([6.45, 0, RZ], [6.3, 0, RZ], [6.3, 7.6, RZ], [6.45, 7.6, RZ], P.plaster); b.quad([3.4, 0, FZ], [3.4, 0, 4.45], [3.4, 6.3, 4.45], [3.4, 6.3, FZ], P.plaster) }) // it stands a little proud of the house
   if (b.level) for (const k of 'fr') bar(b, T[k][0], -T[k][1] / 2, G, T[k][1] / 2, G, 0.22, 0.07, P.wood)
-  for (const k of b.level ? 'frlb' : 'frl') {
+  for (const k of 'frlb') {
     const [m, l] = T[k], e = l / 2 - 0.12, rows = k === 'b' ? 1 : k === 'l' ? 2 : 3, y0 = TY - 0.3 - rows * 0.56
     b.quad(m(-e, y0, 0.04), m(e, y0, 0.04), m(e, TY - 0.14, 0.04), m(-e, TY - 0.14, 0.04), WHITE)
     for (let r = 0; r < rows; r++) {
@@ -267,16 +272,24 @@ function low(b) {
   if (b.level) { const p = [tx, TY + 1.0, tz]; b.at(...p, () => b.lathe([[0.16, 0], [0.24, 0.16], [0.08, 0.3], [0.13, 0.42], [0, 0.56]], b.fine ? 5 : 4, 0xf08a52)) }
   // pigeons
   for (const [x, y, z, r, c] of [[4.25, 7.34, 4.6, 1.2], [5.55, 7.9, 4.6, -0.5], [5.1, 8.46, 4.6, 1.8, 0xc9bcae], [6.6, 7.9, 2.35, 0.3], [6.6, 7.34, 3.4, 1.5, 0xc9bcae], [-3.5, RY + 0.22, RZ, 0.3], [-2.95, RY + 0.22, RZ, -0.6, 0xc9bcae]]) bird(b, x, y, z, r, c, 1.15)
-  // the shop: poultry and eggs
+  }
+  // the shop: poultry and eggs, or greens and roots
   shade(b, 0, FZ, 3.7, 3.12, 1.4, 0.5)
-  lamp(b, 0, 2.3, FZ - 0.8, 3.8, 0, 0); wallLamp(b, 3.72, 2.75, 4.45)
+  lamp(b, 0, 2.3, FZ - 0.8, 3.8, 0, 0); wallLamp(b, plain ? -3.3 : 3.72, 2.75, plain ? FZ : 4.45)
+  if (plain) {
+    for (const [x, z, r, h, load] of [[2.75, 0.55, 0.42, 0.5, P.leaf], [3.6, 0.5, 0.38, 0.42, 0xc9782f], [3.2, 1.2, 0.36, 0.34, 0x7a3a70], [-2.7, 0.55, 0.4, 0.45, 0xd8c79a]]) basket(b, x, 0, FZ + z, r, h, P.pale, load)
+    if (b.fine) { basket(b, 4.5, 0, FZ + 0.5, 0.36, 0.62, 0xc79a5c, P.leafDark); bench(b, 5.7, 4.75, 1.3) }
+    b.sway(0.04, () => { if (b.level) [[-5.7, 2.7, 0.42], [-5.35, 3.25, 0.55], [-5.85, 3.8, 0.6], [-5.4, 4.5, 0.62], [-5.75, 5.2, 0.66], [-5.0, 5.75, 0.62], [-4.15, 5.95, 0.52], [-3.4, 6.1, 0.4]].forEach(([x, y, s], i) => { if (b.fine || i % 2) b.at(x, y, FZ + 0.1 + 0.07 * (i % 3), () => b.blob(0, 0, 0, s * 1.15, s * (b.fine ? 0.72 : 1.1), 0.26, b.jit([P.leaf, P.leafDark, 0x6f8a3a][i % 3], 0.08), b.fine ? 5 : 4), 0.5 * (fleck(i, 2) - 0.5), 1, 0, fleck(i, 7) * 1.2 - 0.6) }) }) // a vine up the corner
+    if (b.level) b.limb([-5.6, 0, FZ + 0.18], [-5.6, 5, FZ + 0.1], 0.08, 0.05, 0x7a5a38, b.fine ? 5 : 3, false)
+  }
+  else {
   if (b.fine) for (let i = 0; i < 6; i++) lump(b, -1.4 + 0.39 * i, 1.385, FZ - 0.38, 0.12, 0.055, 0.09, 0xfff3dc)
   if (b.fine) basket(b, 2.75, 0, FZ + 0.55, 0.42, 0.5, P.pale, P.linen); if (b.fine) for (const [x, z] of [[-0.14, 0.05], [0.12, 0.1], [0, -0.14], [0.2, -0.12], [-0.2, -0.12]]) lump(b, 2.75 + x, 0.5, FZ + 0.55 + z, 0.09, 0.12, 0.09, 0xfff3dc)
   if (b.level) b.at(-5.55, 0, FZ + 0.6, () => { const R = b.fine ? [[0.5, 0], [0.55, 0.14], [0.55, 0.28], [0.54, 0.42], [0.5, 0.56], [0.42, 0.7], [0.3, 0.83], [0.1, 0.92], [0, 0.92]] : [[0.52, 0], [0.52, 0.5], [0.1, 0.92]]; b.lathe(R, b.fine ? 8 : 5, b.fine ? [P.pale, 0x5d3b22] : 0x96663c); if (b.fine) b.quad([-0.17, 0.02, 0.56], [0.17, 0.02, 0.56], [0.14, 0.46, 0.56], [-0.14, 0.46, 0.56], INKY) }) // a wicker hen-coop
   bird(b, -4.4, 0, FZ + 0.75, 0.9, 0xb8623a, 1.45, true); bird(b, -3.4, 0, FZ + 0.6, -1.2, 0xf0dfc0, 1.35, true); bird(b, -2.5, 0, FZ + 1.15, 2.4, 0x7a4630, 1.4, true)
-  // painted by the door: doves at a bowl
+  // painted by the door: doves at a bowl, on the colour of the house's cloths
   { const m = main.f[0], U = X(-4), q = (a, c, e, f, h, col) => b.quad(m(U + a, e, h), m(U + c, e, h), m(U + c, f, h), m(U + a, f, h), col)
-    if (b.level) q(-1.25, 1.25, 1.45, 2.95, 0.04, P.wine); q(-1.14, 1.14, 1.56, 2.84, 0.05, 0x2d7480)
+    if (b.level) q(-1.25, 1.25, 1.45, 2.95, 0.04, P.wine); b.flag(3, () => q(-1.14, 1.14, 1.56, 2.84, 0.05, 0xffffff))
     if (b.level) {
       const poly = (pts, col) => { for (let i = 1; i < pts.length - 1; i++) b.tri(...[pts[0], pts[i], pts[i + 1]].map(([a, v]) => m(U + a, v, 0.065)), col) }
       const dove = (du, dv, turn, k, col) => { const S = 0.72, f = ([a, v]) => [du + k * S * (a * Math.cos(turn) - v * Math.sin(turn)), dv + S * (a * Math.sin(turn) + v * Math.cos(turn))], P1 = (pts, c, h) => { for (let i = 1; i < pts.length - 1; i++) b.tri(...[pts[0], pts[i], pts[i + 1]].map(f).map(([a, v]) => m(U + a, v, h)), c) }
@@ -286,6 +299,7 @@ function low(b) {
         dove(-0.6, 2.32, 0.12, 1, 0xfff3dc); dove(0.62, 2.36, -0.5, -1, 0xe2cdb4) // one looks up, one drinks
       })
     } }
+  }
   // behind: a low kitchen, and a walled yard with a fig tree and hens
   const kz = -5.4, kw = 5.2, kx = -3.7, kd = BZ - kz, K = faces(kx, (kz + BZ) / 2, kw, kd), kh = { b: [win(0.9, 1.3, 0.7, 0.72, 'lattice', RAW)], l: [], r: [door(-0.2, 1, 0.1, 2.05)] }
   for (const k of 'blr') { oldFace(b, K[k], 0, 2.45, P.plaster, kh[k], { foot: 0.7 }); if (b.level) dado(b, K[k], 0, 0.8, 0x7d5338, kh[k]) }
@@ -300,8 +314,10 @@ function low(b) {
   bird(b, 1.4, 0, -3.9, 1, 0xf0dfc0, 1.4, true); bird(b, 1.2, 1.98, kz + 0.14, 0.4, 0xb8623a, 1.4, true)
   // wear
   patch(b, main.f[0], X(-1.9), 6.1, 0.9, 0.55, 'mend'); patch(b, main.f[0], X(2.75), 5.2, 0.8, 1.4); patch(b, main.l[0], -1.6, 2.7, 1.7, 1.2); patch(b, main.l[0], 0.1, 6.3, 1.2, 0.6, 'mend'); patch(b, main.b[0], -2.6, 2.9, 1.4, 1); patch(b, main.b[0], -5.8, 4, 0.35, 2.4, 'crack')
+  if (plain) return patch(b, main.r[0], 1.2, 2.9, 1.5, 1.1), patch(b, main.r[0], -1.4, 5.9, 1.1, 0.6, 'mend')
+  const T = faces(4.925, 2.825, 3.05, 3.25)
   patch(b, T.r[0], 0.6, 6.4, 1.2, 0.9); patch(b, T.f[0], -0.7, 3.45, 0.9, 0.5, 'mend'); patch(b, T.r[0], -1.2, 3.2, 0.4, 2.4, 'crack')
-  if (b.fine) bench(b, 6.0, 4.85, 1.1)
+  if (b.fine) bench(b, 6.35, 4.85, 0.8)
 }
 
 // ------------------------------------------------------------ 6. the basket-maker's cottage: one room and a loft, 10 x 9 m
@@ -314,6 +330,7 @@ function cottage(b) {
     const x = s > 0 ? x1 : x0, f = (...q) => (s > 0 ? q : [q[0], ...q.slice(1).reverse()])
     b.flag(1, () => { b.tri(...f([x, by, FZ], [x, by, BZ], [x, RY, RZ]), P.plaster); b.tri(...f([x, by, FZ], [x, RY, RZ], [x, fy, FZ]), P.plaster) })
     const m = F[s > 0 ? 'r' : 'l'][0], zm = (FZ + BZ) / 2, U = (z) => (s > 0 ? zm - z : z - zm), end = Math.max(U(FZ), U(BZ)), under = (z) => RY - k * Math.abs(z - RZ) - 0.1
+    if (!b.level) b.quad(m(-end, by, 0.05), m(end, by, 0.05), m(end, by + 0.24, 0.05), m(-end, by + 0.24, 0.05), P.wood)
     if (b.level) { bar(b, m, -end, by, end, by, 0.2, 0.08, P.wood); for (const z of b.fine ? [2.1, RZ, -1, -2.3] : [RZ]) bar(b, m, U(z), by + 0.1, U(z), under(z), 0.16, 0.07, P.wood); if (b.fine) for (const [p, q] of [[2.0, 0.6], [-0.9, 0.3]]) { const a = [U(p), by + 0.15], c = [U(q), by + 1.35]; bar(b, m, ...a, ...c, 0.13, 0.05, P.wood) } }
   }
   // the loft door stands up through the eave under its own little gable
@@ -337,13 +354,14 @@ function cottage(b) {
   for (const [a, c] of [[-1.9, -1.55], [1.55, 1.95]]) pier(b, F.f[0], X(a), X(c), 0, 3.2)
   // his trade: baskets on the pavement, on pegs and in the loft, osiers against the side wall
   shade(b, 0, FZ, 3.3, 3.02, 1.25, 0.45)
+  if (b.fine) for (const [x, r, h, c] of [[-1, 0.27, 0.34, P.pale], [-0.2, 0.24, 0.46, 0xc79a5c], [0.65, 0.29, 0.3, P.pale]]) basket(b, x, 1.33, FZ - 0.4, r, h, c)
   basket(b, 2.55, 0, FZ + 0.55, 0.4, 0.62); basket(b, 2.55, 0.5, FZ + 0.55, 0.38, 0.55, 0xc79a5c); basket(b, 3.4, 0, FZ + 0.5, 0.36, 0.95, 0xc79a5c); basket(b, 3.05, 0, FZ + 1.15, 0.36, 0.36, P.pale, P.leaf)
   if (b.level) for (const [x, y, r] of [[2.35, 2.35, 0.3], [3.1, 2.1, 0.36]]) b.at(x, y, FZ + 0.03, () => b.lathe([[r, 0], [r * 0.85, 0.12], [r * 0.4, 0.17], [0, 0.17]], b.fine ? 9 : 5, b.fine ? [0xc79a5c, P.pale, dim(P.pale, 0.7)] : P.pale), 0, 1, pi / 2) // trays hung up
   if (b.level) for (let i = 0, n = b.fine ? 9 : 3; i < n; i++) { const z = 1.5 - (i * 2.1) / n; b.limb([4.45 - 0.16 * (i % 2), 0, z], [x1 + 0.08, 2.5 + 0.35 * fleck(i, 5), z - 0.1 + 0.25 * fleck(i, 2)], b.fine ? 0.1 : 0.2, b.fine ? 0.05 : 0.12, [0xa8763f, 0x8f9a4c, 0xb98d52][i % 3], b.fine ? 5 : 3) }
   if (b.fine) { bar(b, F.r[0], -1.9, 1.95, 0.3, 1.95, 0.06, 0.42, P.rope, 0.36); b.at(3.4, 0.95, FZ + 0.5, () => { for (let i = 0; i < 5; i++) b.limb([0, -0.1, 0], [0.28 * Math.sin(i * 1.3), 0.95, 0.22 * Math.cos(i * 1.3)], 0.03, 0.02, [0xa8763f, 0x8f9a4c][i % 2], 3, false) }) }
   // behind: firewood under the long eave, a water jar
-  if (b.fine) for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++) b.limb([1.9 + (i + r / 2) * 0.27, 0.14 + r * 0.24, BZ - 0.03], [1.9 + (i + r / 2) * 0.27, 0.14 + r * 0.24, BZ - 0.62], 0.13, 0.13, b.jit(P.pale, 0.12), 5)
-  else if (b.level) b.box(2.55, 0, BZ - 0.32, 1.6, 0.72, 0.6, P.pale, 'blrt')
+  if (b.fine) for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++) b.limb([2.4 + (i + r / 2) * 0.27, 0.14 + r * 0.24, BZ - 0.03], [2.4 + (i + r / 2) * 0.27, 0.14 + r * 0.24, BZ - 0.62], 0.13, 0.13, b.jit(P.pale, 0.12), 5)
+  else if (b.level) b.box(3.05, 0, BZ - 0.32, 1.6, 0.72, 0.6, P.pale, 'blrt')
   if (b.level) { b.at(-3.3, 0, BZ - 0.42, () => b.lathe([[0.24, 0], [0.42, 0.45], [0.36, 0.85], [0.28, 0.92], [0, 0.84]], b.fine ? 8 : 5, [P.clay, P.clay, P.clay, 0x24505a])) }
   pot(b, x0 + 0.05, 0, FZ + 0.42, 0.85, 0x8c9950)
   if (b.fine) b.at(1.4, RY + 0.2, RZ, () => { for (const s of both) b.limb([s * 0.06, 0.3, 0.07], [s * 0.07, 0, 0.14], 0.045, 0.045, 0x4a3530, 3, false); critter(b, [[0.06, -0.28, 0, 0], [0.14, -0.14, 0.14, 0.15], [0.2, 0.0, 0.19, 0.14], [0.42, 0.1, 0.1, 0.09], [0.52, 0.14, 0.1, 0.11], [0.49, 0.27, 0, 0]], 0x4a3530); b.both(() => { for (const s of both) b.tri([s * 0.02, 0.6, 0.12], [s * 0.1, 0.54, 0.12], [s * 0.08, 0.74, 0.12], 0x4a3530) }); b.limb([0, 0.08, -0.2], [0.3, 0.04, -0.42], 0.035, 0.025, 0x4a3530, 3, false) }, 0.7) // the cat
@@ -359,9 +377,9 @@ export default {
     { kind: 'known', text: 'Vitruvius wished half-timbering had never been invented: it burns “like torches” and cracks the plaster. A house at Herculaneum still shows it.' },
     { kind: 'likely', text: 'Shops with a loft window over the door, and a separate street door to the stairs, follow Ostia, Herculaneum and the Ara Coeli block in Rome. All of those are later.' },
     { kind: 'likely', text: 'The props and patched cracks come from Juvenal, who joked about them 150 years later.' },
-    { kind: 'known', text: 'Varro, writing in 37 BC, says people in Rome kept pigeon houses on their roofs, some worth over 100,000 sesterces. White birds were the tame kind, and a good pair sold for 200.' },
+    { kind: 'known', text: 'Varro, writing in 37 BC, says people in Rome kept pigeon houses on their roofs, some worth over 100,000 sesterces. Tame ones were usually white, and a good pair sold for 200.' },
     { kind: 'guessed', text: 'The poulterer with the pigeon tower and the basket-maker in the cottage are our own invention, to give everyday houses somebody to live in them.' },
     { kind: 'guessed', text: 'Storey heights, colours, the terrace, the top gallery and the hipped roof: no block of this date survives. The tallest here is just under 18 metres; Augustus later set the limit at about 21.' },
   ],
-  pieces: { balcony: { w: 14, d: 12, draw: balcony }, leaning: { w: 10, d: 12, draw: leaning }, tower: { w: 14, d: 12, draw: tower }, row: { w: 12, d: 12, draw: row }, low: { w: 14, d: 12, draw: low }, cottage: { w: 10, d: 9, draw: cottage } },
+  pieces: { balcony: { w: 14, d: 12, draw: balcony }, leaning: { w: 10, d: 12, draw: leaning }, tower: { w: 14, d: 12, draw: tower }, row: { w: 12, d: 12, draw: row }, low: { w: 14, d: 12, draw: (b) => low(b) }, modest: { w: 14, d: 12, draw: modest }, cottage: { w: 10, d: 9, draw: cottage } },
 }

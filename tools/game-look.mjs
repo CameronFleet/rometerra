@@ -10,7 +10,10 @@ const { fresh, saveKey } = await import(root + '/game.js'), { webkit, devices } 
 const server = (await import(root + '/server.js')).default
 if (!server.listening) await once(server, 'listening')
 // [x, z, yaw, pitch, zoom, light]
-export const SPOTS = { subura: [99, -145, 1.2, 0.22, 26], road: [-42, 66, 0.87, 0.3, 34], low: [-105, 118, 0.48, 0.12, 16], forum: [-104, 13, 0.2, 0.3, 62], fields: [-337, -357, 2.64, 0.28, 52], air: [276, 99, 0.4, 0.75, 190], outside: [-430, 600, 0.8, 0.35, 90], 'subura-dusk': [99, -145, 1.2, 0.22, 26, 'dusk'], 'forum-dusk': [-104, 13, 0.2, 0.3, 62, 'dusk'], 'subura-night': [99, -145, 1.2, 0.22, 26, 'night'], 'forum-night': [-104, 13, 0.2, 0.3, 62, 'night'] }
+const at = (await import(process.env.HOME + '/rome-game-street/tests/street-spots.js')).SPOTS
+const P = { street: at['street-a'], long: at['street-c'], down: at['down-b'], wide: at['wide-a'], forum: [-20, 20, 0.6, 0.16, 34], fields: [-337, -357, 2.64, 0.14, 44], outside: [-200, 760, 0.3, 0.14, 40], over: at['dense-a'] }
+const late = (n, light) => [...P[n].slice(0, 5), light]
+export const SPOTS = { ...P, 'street-dusk': late('street', 'dusk'), 'forum-dusk': late('forum', 'dusk'), 'street-night': late('street', 'night'), 'fields-night': late('fields', 'night') }
 const names = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(SPOTS)
 await mkdir(out, { recursive: true })
 const browser = await webkit.launch(), rows = {}
@@ -21,14 +24,14 @@ try {
   const s = fresh(); Object.assign(s, { x: -150, z: 170, tips: 31, graduate: true }); delete s.intro
   await page.route('**/main.js*', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,travel,get view(){return view}}' }) })
   // Remember what the view last drew, so one frame can be drawn again and again.
-  await page.addInitScript(([k, s]) => { localStorage.setItem(k, JSON.stringify(s)) }, [saveKey, s])
+  await page.addInitScript(([k, s]) => { localStorage.setItem(k, JSON.stringify(s)); localStorage.setItem('rometerra.guide', JSON.stringify({ off: true })) }, [saveKey, s])
   await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11')
   await page.click('#begin'); await page.waitForTimeout(5000)
   for (const name of names) {
     const [x, z, yaw, pitch, zoom, light = 'day'] = SPOTS[name]
-    await page.evaluate(([x, z, light]) => { const { p, view, travel } = window.__t; travel(null); p.x = x; p.z = z; view.light(light); document.querySelectorAll('#viaCard,#questCard,#callout').forEach((e) => (e.style.display = 'none')) }, [x, z, light])
+    await page.evaluate(([x, z, light]) => { const { p, view, travel } = window.__t; travel(null); p.x = x; p.z = z; view.light(light); for (const e of document.body.children) if (!e.matches('canvas,script') && !e.querySelector('canvas#world,canvas#view')) e.style.visibility = 'hidden' }, [x, z, light])
     await page.waitForTimeout(700)
-    await page.evaluate((c) => globalThis.__cam(...c), [yaw, pitch, zoom]); await page.waitForTimeout(light === 'day' ? 2600 : 5000)
+    await page.evaluate((c) => globalThis.__cam(...c), [yaw, pitch, zoom]); await page.waitForTimeout(light === 'day' ? 2600 : 4000)
     rows[name] = await page.evaluate(async () => {
       const r = window.__t.view.renderer, gl = r.getContext(), draw = r.render, px = new Uint8Array(4)
       let scene, cam
