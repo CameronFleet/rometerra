@@ -889,12 +889,21 @@ export function createView(canvas, state) {
     const walls = roomWalls.get(o)
     const stand = (q) => at.set(Math.sin(turn + q.turn) * Math.cos(up + q.up), Math.sin(up + q.up), Math.cos(turn + q.turn) * Math.cos(up + q.up)).multiplyScalar(length).add(origin)
     const room = (q) => {
-      let far = firstWall(walls, origin, stand(q)) * length
+      // (And short of the houses round it: over the wall of a garden the lens would stand behind the neighbour's, which nothing fades.)
+      let far = Math.min(firstWall(walls, origin, stand(q)), firstWall(blockers, origin, at)) * length
       // Out over the rows of seats, above the wall of the sand: as far as the first row that is higher than the lens.
       // And short of statues and lamps, which are known only as ground where nobody can stand.
+      const house = o.id.startsWith('house-')
+      let under = -9 // how far along the line was last under a roof
       for (let d = 0.8; d < far; d += 0.4) {
         const [u, v] = within(o, origin.x + ((at.x - origin.x) * d) / length, origin.z + ((at.z - origin.z) * d) / length), y = origin.y + ((at.y - origin.y) * d) / length - o.base
         if (o.bowl ? y < o.bowl(u, v, origin.y - o.base - 1.55) + 0.6 : y < (typeof o.low === 'function' ? o.low(u, v) : o.low) + origin.y - o.base - 1.55 && o.height(u, v) === null) far = d
+        // In a house, short of its roofs and the beams under them as well, and of the outer wall of a covered room or walk, which goes up to its roof.
+        if (house) {
+          const roof = o.ceiling(u, v), indoors = o.room(u, v)
+          if (roof < 20 ? y > roof - 0.8 && y < roof + 1 : !indoors && d - under < 1.3) far = Math.min(d, under + 0.5)
+          if (indoors && roof < 20 && y < roof) under = d
+        }
       }
       return far - 0.35
     }
