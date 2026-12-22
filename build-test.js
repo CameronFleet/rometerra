@@ -56,7 +56,7 @@ const guard = `<script>
     `
 // On the title, in the page itself, so that a browser too old for the scripts shows it too.
 const note = `<div id="testNote" style="position:fixed;inset:auto 0 0;z-index:9000;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:#201a18e6;color:#f3e6c8;font:12px/1.4 system-ui;text-align:center;pointer-events:none">TEST BUILD, for iOS 16.4 or later. It has a save of its own; your journey in the real game is not touched. If something goes wrong, tell Tiro what happened, and the position shown.</div>
-    <script>addEventListener('click', (e) => e.target.closest?.('#begin') && document.querySelector('#testNote')?.remove(), true); if (!window.DecompressionStream) document.querySelector('#testNote').textContent = 'This test needs iOS 16.4 or later.'</script>
+    <script>addEventListener('click', (e) => e.target.closest?.('#begin') && document.querySelector('#testNote')?.remove(), true); if (romeNews.length) { const n = document.createElement('div'); n.style.cssText = 'color:#ffe1ab;margin-top:4px'; n.textContent = 'New: ' + romeNews.join(' · '); document.querySelector('#testNote').append(n) } if (!window.DecompressionStream) document.querySelector('#testNote').textContent = 'This test needs iOS 16.4 or later.'</script>
     `
 // How often the phone asks for a frame while nothing is drawn: the game's own script waits for it (under two seconds).
 const rate = `<link rel="modulepreload" href="b/${first}/main.js">
@@ -81,6 +81,9 @@ await change(join(out, 'index.html'), [
 ])
 const page = join(out, 'index.html')
 await writeFile(page, (await readFile(page, 'utf8')).replaceAll(first, build))
+// What's new, for the panel and the title (NEWS: up to three lines).
+const news = (process.env.NEWS || '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 3)
+await change(page, [['<div id="testNote"', `<script>window.romeNews = ${JSON.stringify(news).replaceAll('<', '\\u003c')}</script>\n    <div id="testNote"`]])
 // The two files that help pages kept from before 22 Dec are for the live address only.
 await rm(join(out, 'main.js'))
 await rm(join(out, 'voice-index.js'))
@@ -88,4 +91,5 @@ for (const f of await readdir(dir, { recursive: true })) if (f.endsWith('/LICENS
 // The server gives this one no type, and a test isn't for the home screen.
 for (const f of [join(out, 'app.webmanifest'), join(dir, 'app.webmanifest')]) await rm(f)
 for (const f of await readdir(out, { recursive: true })) if (f.split('/').some((k) => k.startsWith('.'))) throw Error('a dot-file: ' + f)
+if (process.env.BUILT) await writeFile(process.env.BUILT, build)
 console.log(`Test build ready in ${out}/, build ${build}, ${baked.length} baked files`)

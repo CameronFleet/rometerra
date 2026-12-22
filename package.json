@@ -17,6 +17,7 @@
     "tour": "node tests/tour.js",
     "build": "node build.js",
     "build:test": "node build-test.js",
+    "trial": "tools/trial.sh",
     "record": "npm run build && node tests/record.js",
     "walk": "node tests/walk.js",
     "city": "node tests/city.js",
