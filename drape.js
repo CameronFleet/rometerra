@@ -22,10 +22,11 @@ export function strays(ax, az, bx, bz, ground, tol = TOL) {
 }
 const step = (a) => (a.isInterleavedBufferAttribute ? a.data.stride : a.itemSize)
 // Splits the mesh's geometry in place. Returns the triangles added. Non-indexed triangles only.
-export function drape(mesh, ground, { top = 0.6, tol = TOL } = {}) {
+// `level(x0, z0, x1, z1)`, where given, says at once that the ground under a box is flat.
+export function drape(mesh, ground, { top = 0.6, tol = TOL, level } = {}) {
   const g = mesh.geometry,
     pos = g?.attributes.position
-  if (g?.index && g.userData.ground) return drapeShared(mesh, ground, top, tol)
+  if (g?.index && g.userData.ground) return drapeShared(mesh, ground, top, tol, level)
   if (!pos || g.index || pos.isInterleavedBufferAttribute) return 0
   const p = pos.array,
     e = mesh.matrixWorld.elements
@@ -60,12 +61,12 @@ export function drape(mesh, ground, { top = 0.6, tol = TOL } = {}) {
     else split(a, b, o, d), split(o, b, c, d)
   }
   // Quick tests first, on the heights alone: this runs over six million triangles as the city loads.
-  const level = Math.abs(e[1]) + Math.abs(e[9]) < 1e-6
+  const upright = Math.abs(e[1]) + Math.abs(e[9]) < 1e-6
   const height = (i) => e[1] * p[i] + e[5] * p[i + 1] + e[9] * p[i + 2] + e[13]
   const limit = (top - e[13]) / e[5]
   const long = ((SHORT * 2) / Math.max(Math.hypot(e[0], e[2]), Math.hypot(e[8], e[10]), 1e-6)) ** 2
   for (let i = 0; i < p.length; i += 9) {
-    if (level ? p[i + 1] > limit || p[i + 4] > limit || p[i + 7] > limit : height(i) > top || height(i + 3) > top || height(i + 6) > top) continue
+    if (upright ? p[i + 1] > limit || p[i + 4] > limit || p[i + 7] > limit : height(i) > top || height(i + 3) > top || height(i + 6) > top) continue
     const ux = p[i + 3] - p[i], uz = p[i + 5] - p[i + 2]
     const vx = p[i + 6] - p[i], vz = p[i + 8] - p[i + 2]
     const wx = vx - ux, wz = vz - uz
@@ -111,7 +112,7 @@ export function drape(mesh, ground, { top = 0.6, tol = TOL } = {}) {
 }
 // The same for a mesh with shared corners (dense.js), which has noted which of its parts lie near the ground: only
 // those are tested. A new corner is shared by the triangles on both sides of the edge it halves.
-function drapeShared(mesh, ground, top, tol) {
+function drapeShared(mesh, ground, top, tol, level) {
   const g = mesh.geometry,
     parts = g.userData.ground
   delete g.userData.ground
@@ -174,7 +175,9 @@ function drapeShared(mesh, ground, top, tol) {
       const uy = p[b * 3 + 1] - p[a * 3 + 1], vy = p[c * 3 + 1] - p[a * 3 + 1]
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx
       if (Math.abs(ny) < 0.8 * Math.hypot(nx, ny, nz)) continue
-      if (!cut(a, b) && !cut(b, c) && !cut(c, a)) continue
+      const ax = X(a), az = Z(a), bx = X(b), bz = Z(b), cx = X(c), cz = Z(c)
+      if (level?.(Math.min(ax, bx, cx), Math.min(az, bz, cz), Math.max(ax, bx, cx), Math.max(az, bz, cz))) continue
+      if (!strays(ax, az, bx, bz, ground, tol) && !strays(bx, bz, cx, cz, ground, tol) && !strays(cx, cz, ax, az, ground, tol)) continue
       split(a, b, c, 0)
       gone.push(i)
     }

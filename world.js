@@ -1138,12 +1138,13 @@ const touched = []
 const NOOK = 400 // cells; anything bigger is a real place
 export function seal() {
   const out = [],
-    joined = new Set()
+    met = new Uint8Array(cells.length) // 1: joined to a real place, 2: in the patch being filled
+  const walkable = cityWalkable // (only the city's own cells are ever touched)
   for (const [x, z] of touched)
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      if (!walkable(x + a, z + b) || joined.has(key(x + a, z + b))) continue
-      const seen = new Set([key(x + a, z + b)]),
-        list = [[x + a, z + b]]
+      if (!walkable(x + a, z + b) || met[key(x + a, z + b)]) continue
+      const list = [[x + a, z + b]]
+      met[key(x + a, z + b)] = 2
       let free = false
       for (let n = 0; n < list.length && !free; n++)
         for (const [c, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -1151,13 +1152,13 @@ export function seal() {
             j = list[n][1] + d
           if (!walkable(i, j)) continue
           const k = key(i, j)
-          if (joined.has(k) || list.length >= NOOK) {
+          if (met[k] === 1 || list.length >= NOOK) {
             free = true
             break
           }
-          if (!seen.has(k)) seen.add(k), list.push([i, j])
+          if (!met[k]) (met[k] = 2), list.push([i, j])
         }
-      if (free) for (const k of seen) joined.add(k)
+      if (free) for (const [i, j] of list) met[key(i, j)] = 1
       else for (const [i, j] of list) (cells[key(i, j)] = 0), out.push([i, j])
     }
   touched.length = 0

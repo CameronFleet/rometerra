@@ -58,7 +58,8 @@ const keep = [
 keep.push([569, 673, 7], [666, 192, 7]) // nooks a wall here would shut off (tests/yards.test.js)
 const CELL = 40,
   bins = new Map()
-const bin = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL)
+const at = (i, j) => (i + 2000) * 5000 + j + 2000 // two whole numbers as one key
+const bin = (x, z) => at(Math.floor(x / CELL), Math.floor(z / CELL))
 const put = (map, key, v) => (map.has(key) ? map.get(key).push(v) : map.set(key, [v]))
 for (const k of keep) {
   const n = Math.ceil((k[2] + 5) / CELL)
@@ -80,7 +81,7 @@ function open(x, z, w, d, yaw, margin = 1.5) {
     for (let v = -d / 2 - margin; v <= d / 2 + margin + 0.01; v += 0.9) {
       const i = Math.round(x + u * c + v * s),
         j = Math.round(z - u * s + v * c)
-      if (!walkable(i, j) || trodden.has(i + ',' + j)) return false
+      if (!walkable(i, j) || trodden.has(at(i, j))) return false
     }
   return true
 }
@@ -132,11 +133,12 @@ for (const o of houses) {
 const trodden = new Set()
 for (const [a, b] of paths) {
   const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))
-  for (let t = 0; t <= n; t++) trodden.add(Math.round(a[0] + ((b[0] - a[0]) * t) / n) + ',' + Math.round(a[1] + ((b[1] - a[1]) * t) / n))
+  for (let t = 0; t <= n; t++) trodden.add(at(Math.round(a[0] + ((b[0] - a[0]) * t) / n), Math.round(a[1] + ((b[1] - a[1]) * t) / n)))
 }
 export const yards = []
 const STEP = 8
-const placed = new Map()
+const placed = new Map(),
+  none = []
 for (let i = Math.ceil(-960 / STEP); i <= 1290 / STEP; i++)
   for (let j = Math.ceil(-1060 / STEP); j <= 960 / STEP; j++) {
     const x = Math.round((i + (hash(i, j, 1) - 0.5) * 0.7) * STEP * 10) / 10,
@@ -144,6 +146,7 @@ for (let i = Math.ceil(-960 / STEP); i <= 1290 / STEP; i++)
     if (Math.abs(x) < 121 && z > -164 && z < 209) continue // the paved centre
     const region = regionAt(x, z)?.name
     if (!region || !town(x, z, region)) continue
+    if (hash(i, j, 3) > 0.95) continue // (more than `thick` ever is, below)
     // Thick near the houses, thin where there are none.
     const by = around(x, z)
     let d = 99,
@@ -169,11 +172,11 @@ for (let i = Math.ceil(-960 / STEP); i <= 1290 / STEP; i++)
     if (nearStreet(x, z, r + 1.2) || kept(x, z, r) || !open(x, z, w, l, yaw, solid ? 1.5 : 0.2)) continue
     const key = [Math.floor(x / 12), Math.floor(z / 12)]
     let clash = false
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of placed.get(key[0] + a + ',' + (key[1] + b)) || []) if (Math.hypot(q.x - x, q.z - z) < q.r + r + (solid && q.solid ? 1.6 : 0.3)) clash = true
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of placed.get(at(key[0] + a, key[1] + b)) || none) if (Math.hypot(q.x - x, q.z - z) < q.r + r + (solid && q.solid ? 1.6 : 0.3)) clash = true
     if (clash || !freeLot(x, z, w, l, 1.5, yaw)) continue // the lot check last: it is the slow one
     const y = { kind, x, z, yaw, w, d: l, r, solid: !!solid, seed: hash(i, j, 6) }
     yards.push(y)
-    put(placed, key.join(), y)
+    put(placed, at(...key), y)
   }
 export const yardCells = new Set() // cells these pieces block
 const block = (...a) => blockProp(...a).forEach(([i, j]) => yardCells.add(i + ',' + j))

@@ -342,12 +342,26 @@ export function landscape(
     }
     return mat
   }
+  // What lies in each 120 m tile, sorted once.
+  const tiles = new Map()
+  const tileAt = (x, z) => {
+    const k = Math.floor((x + 1410) / 120) * 100 + Math.floor((z + 1140) / 120)
+    if (!tiles.has(k)) tiles.set(k, { lots: [], ways: [], plots: [], near: [] })
+    return tiles.get(k)
+  }
+  for (const o of objects) tileAt(o.x, o.z).lots.push(o)
+  for (const q of paths) tileAt((q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2).ways.push(q)
+  for (const y of yards) {
+    tileAt(y.x, y.z).plots.push(y)
+    // and in any tile it stands within 8 m of
+    new Set([-7.99, 7.99].flatMap((i) => [-7.99, 7.99].map((j) => tileAt(y.x + i, y.z + j)))).forEach((t) => t.near.push(y))
+  }
   // Small batches keep distant vineyards, orchards and paving off the GPU.
   for (let a = -1410; a < 1375; a += 120)
     for (let b = -1140; b < 1060; b += 120) {
       const trees = []
       share(a + 60, b + 60, 100)
-      const lots = objects.filter((o) => o.x >= a && o.x < a + 120 && o.z >= b && o.z < b + 120)
+      const { lots, ways, plots, near: here } = tileAt(a + 60, b + 60)
       for (const o of lots)
         if (o.shop || o.draw) {
           // In the lot's own frame (M2-W11: houses are turned to their street), the yard deeper at the door.
@@ -361,10 +375,8 @@ export function landscape(
               box(x, -0.073, z, 4, 0.15, 4, pick([0xdebc8f, 0xe4c094, 0xe2bf8f]), 0, o.yaw || 0)
             }
         }
-      const inTile = (x, z) => x >= a && x < a + 120 && z >= b && z < b + 120
-      for (const q of paths) if (inTile((q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2)) drawPath(q, { box })
-      for (const y of yards) if (inTile(y.x, y.z)) drawYard(y, { box, cyl, rock, prism })
-      const here = yards.filter((y) => y.x > a - 8 && y.x < a + 128 && y.z > b - 8 && y.z < b + 128)
+      for (const q of ways) drawPath(q, { box })
+      for (const y of plots) drawYard(y, { box, cyl, rock, prism })
       for (let i = 0; i < 34; i++) {
         const x = Math.floor(a + rand() * 120),
           z = Math.floor(b + rand() * 120)

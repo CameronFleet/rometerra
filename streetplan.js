@@ -481,15 +481,27 @@ export function streetIndex(sections, cell = 32) {
   }
   // The nearest point on any street centre line within r: { d, x, z, q } or null.
   function nearestPoint(x, z, r = 120) {
-    let best = null
-    for (const q of around(x, z, r)) {
-      const t = Math.max(0, Math.min(q.l, (x - q.x) * q.dx + (z - q.z) * q.dz))
-      const px = q.x + q.dx * t,
-        pz = q.z + q.dz * t
-      const d = Math.hypot(x - px, z - pz) - q.half
-      if (!best || d < best.d) best = { d, x: px, z: pz, q, t }
-    }
-    return best
+    // (Asked a hundred thousand times as the city loads: no lists made, and a strip met twice changes nothing.)
+    let best = null,
+      least = Infinity,
+      at = 0
+    const i1 = Math.floor((x + r) / cell),
+      j1 = Math.floor((z + r) / cell)
+    for (let i = Math.floor((x - r) / cell); i <= i1; i++)
+      for (let j = Math.floor((z - r) / cell); j <= j1; j++) {
+        const list = grid.get(key(i, j))
+        if (!list) continue
+        for (let n = 0; n < list.length; n++) {
+          const q = list[n],
+            t = Math.max(0, Math.min(q.l, (x - q.x) * q.dx + (z - q.z) * q.dz)),
+            a = x - (q.x + q.dx * t),
+            b = z - (q.z + q.dz * t)
+          if (Math.sqrt(a * a + b * b) - q.half > least + 1e-6) continue // (hypot is exact to the last digit, but slow)
+          const d = Math.hypot(a, b) - q.half
+          if (d < least) (least = d), (best = q), (at = t)
+        }
+      }
+    return best && { d: least, x: best.x + best.dx * at, z: best.z + best.dz * at, q: best, t: at }
   }
   // Does a lot keep `gap` metres clear of every paved strip (footways included)?
   function clear(lot, gap = 0.6) {

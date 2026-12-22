@@ -107,8 +107,33 @@ export function loose(list, c, wide = true) {
   count += n
   used += n
 }
-// A one-off shape from its plain triangles.
-export const block = (list, c) => part(weld(list), 0, 0, 0, 1, 1, 1, c, null)
+// A closed bay from its four lower and four upper corners [x, y, z] (art.js wedge). Where its top may be warped, the two
+// halves of a face have their own corners, as they lean differently.
+const FACES = [[4, 5, 6, 7], [3, 2, 1, 0], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]
+const HALVES = [0, 1, 2, 0, 2, 3]
+const bays = [true, false].map((flat) => ({
+  from: FACES.flatMap((f) => (flat ? f : HALVES.map((i) => f[i]))),
+  idx: Uint32Array.from(FACES.flatMap((_, n) => HALVES.map((i, k) => (flat ? n * 4 + i : n * 6 + k)))),
+}))
+const EIGHT = { from: [0, 1, 2, 3, 4, 5, 6, 7], idx: Uint32Array.from(FACES.flatMap((f) => HALVES.map((i) => f[i]))) }
+export function bay(below, above, c, flat) {
+  const { from, idx } = shared ? EIGHT : bays[flat ? 0 : 1],
+    n = from.length
+  room(n, idx.length)
+  const r = byte(c.r), g = byte(c.g), b = byte(c.b)
+  for (let i = 0; i < n; i++) {
+    pos.set(from[i] < 4 ? below[from[i]] : above[from[i] - 4], (count + i) * 3)
+    const k = (count + i) * 4
+    colour[k] = r
+    colour[k + 1] = g
+    colour[k + 2] = b
+    colour[k + 3] = 0
+  }
+  for (let i = 0; i < idx.length; i++) index[used + i] = count + idx[i]
+  low(used, used + idx.length)
+  count += n
+  used += idx.length
+}
 // The mesh's geometry, and an empty bench for the next one.
 export function finish() {
   const g = new T.BufferGeometry(),

@@ -1,7 +1,7 @@
 import { horse } from './horse-model.js'
 import { obelisk } from './campus.js'
 import {groundMatrix} from './roads.js'
-import { elevation, bridgehead, ramparts, segments, servian } from './geography.js'
+import { elevation, level, bridgehead, ramparts, segments, servian } from './geography.js'
 import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { landscape } from './landscape.js'
@@ -204,13 +204,8 @@ function wedge(points, y, height, color) {
   if ((u - x) * (b - z) > (v - z) * (a - x)) corners.reverse()
   const top = corners.map(([x, y, z]) => [x, y + height, z])
   if (dense) {
-    // The same six faces, as one shape (its corners are its own, so it is not kept).
-    const flat = []
-    const quad = (a, b, c1, d) => flat.push(...a, ...b, ...c1, ...a, ...c1, ...d)
-    quad(...top)
-    quad(...corners.slice().reverse())
-    for (let i = 0; i < 4; i++) quad(corners[i], corners[(i + 1) % 4], top[(i + 1) % 4], top[i])
-    return bench.block(flat, c)
+    bench.bay(corners, top, c, !Array.isArray(y))
+    return
   }
   function face(a, b, c1, d) {
     pos.push(...a, ...b, ...c1, ...a, ...c1, ...d)
@@ -3168,7 +3163,7 @@ function build(scene) {
     [-7, -21, 3, -21],
   ]
   dense = false
-  drapeScene(scene, elevation) // before the crowd is added: floors, plazas and beds follow the hills
+  drapeScene(scene, elevation, { level }) // before the crowd is added: floors, plazas and beds follow the hills
   watch.plant() // M3
   return { cut, actors, picks, watch, life: streetLife(scene, lanes) }
 }
