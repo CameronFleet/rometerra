@@ -25,7 +25,7 @@ import severus, { height as severusFloor } from './tools/street/plan/severus.js'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 // Built, but not to be seen yet: on this list a building stays the plain one it was. (To let one out, take it off.)
-const WAITING = ['capitol'] // (its pictures first)
+const WAITING = []
 const define = {
   pantheon: {
     name: 'Pantheon',
@@ -478,7 +478,7 @@ const define = {
     draw: { podium: 110, temple: 110, roof: 110, tablets: 110, things: 110, people: 110, shut: 110, cella: 60 },
     court: true, // people stand about in the open
     sooner: 50,
-    people: [[1.2, 0.9, 0.3, 'citizen'], [10.6, 11.9, -1.7, 'scribe'], [10.6, 10, -1.45, 'eques'], [10.5, -3.6, -1.6, 'citizen']],
+    people: [[4.2, -3.4, 2.7, 'citizen'], [10.6, 11.9, -1.7, 'scribe'], [10.6, 10, -1.45, 'eques'], [10.5, -3.6, -1.6, 'citizen']],
   },
   // An arch: no room and no doors. The road goes through it, on ground of its own that is level this far.
   'arch-severus': {
@@ -552,7 +552,7 @@ function passage(u, v) {
 }
 export const greats = PLAN
   ? Object.entries(define).filter(([id]) => !WAITING.includes(id)).map(([id, it]) => {
-      const to = it.at ? { ...PLAN.landmarks.find((q) => q.id === id), ...it.at } : PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id)
+      const to = it.at ? { ...PLAN.landmarks.find((q) => q.id === id), ...it.at } : PLAN.landmarks.find((q) => q.id === id) || PLAN.arches.find((q) => q.id === id) || PLAN.small.find((q) => q.id === id)
       const yaw = it.yaw ?? to.yaw, [w, d] = it.size ?? [to.w, to.d]
       const o = { id, great: true, scale: 1, ...it, x: to.x, z: to.z, yaw, base: to.floor ?? to.ground, w, d, h: to.h, c: Math.cos(yaw), s: Math.sin(yaw), inners: [it.inner].flat() }
       o.mid ??= 0

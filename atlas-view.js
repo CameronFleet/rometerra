@@ -252,7 +252,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     },
     refresh(st) {
       seen = seenOf(st.state)
-      const k = [letters, st.list.length, [...st.on].join(), st.solo, st.p && Math.round(st.p.x / 3) + ',' + Math.round(st.p.z / 3), st.list.filter((e) => pinned(e, st.on)).map((e) => e.key + e.x).join()].join('|')
+      const k = [letters, controls().map((b) => [b.x, b.y, b.w, b.h].map(Math.round)).join(), st.list.length, [...st.on].join(), st.solo, st.p && Math.round(st.p.x / 3) + ',' + Math.round(st.p.z / 3), st.list.filter((e) => pinned(e, st.on)).map((e) => e.key + e.x).join()].join('|')
       if (k === key) return
       key = k
       names(st.list, shopsIn)
@@ -470,7 +470,7 @@ export function cornerMap(c, canvas, m) {
   }
   for (const g of all) {
     const near = Math.abs(g.x - m.x) * k < W / 2 + g.w * k && Math.abs(g.z - m.z) * k < H / 2 + g.d * k && k >= g.min
-    const old = near && at.get(g.id), spot = near && (old && fits(g, old.q) ? old.q : g.spots.find((q) => fits(g, q)))
+    const old = near && at.get(g.id), spot = near && (old && fits(g, old.q) ? old.q : freeSpot(g, fits))
     if (!spot) { at.delete(g.id); continue }
     const a = old && old.q === spot ? Math.min(1, old.a + step) : step, x = W / 2 + (spot.x - m.x) * k, y = H / 2 + (spot.z - m.z) * k
     at.set(g.id, { q: spot, a })
@@ -485,9 +485,36 @@ export function cornerMap(c, canvas, m) {
     c.restore()
   }
 }
+// Steps of 7 m across and 4 m down over so much ground, the nearest to the middle first. Kept as numbers, one list for each
+// size: written out as a spot each, for the whole city, they took 17 MB.
+const abouts = new Map()
+function about(across, down) {
+  const key = across * 4096 + down
+  if (!abouts.has(key)) {
+    const spots = []
+    for (let a = -across; a <= across; a++) for (let b = -down; b <= down; b++) spots.push([a * 7, b * 4])
+    abouts.set(key, Int16Array.from(spots.sort((i, j) => Math.hypot(...i) - Math.hypot(...j)).flat()))
+  }
+  return abouts.get(key)
+}
+// The first spot where this name fits.
+export function freeSpot(g, fits) {
+  for (const s of g.spots) {
+    if (!s.about) {
+      if (fits(g, s)) return s
+      continue
+    }
+    const q = { x: 0, z: 0, parts: [{ x: 0, y: 0, w: g.wide, h: g.tall }] }
+    for (let n = 0; n < s.about.length; n += 2) {
+      q.x = s.x + s.about[n]
+      q.z = s.z + s.about[n + 1]
+      if (fits(g, q)) return q
+    }
+  }
+}
 // What the corner map can name, the most important first, each with the spots in the city where its name may stand: here and
 // there over a building's own ground, or along a street or the river.
-function groups() {
+export function groups() {
   const list = Object.values(sites).filter((n) => n.type === 'land').map((n) => ({ key: 'go:' + n.id, f: 'landmark' })), by = new Map()
   for (const q of [...ground(), ...buildings(list)].sort((a, b) => a.pri - b.pri)) {
     if (!q.short || q.kind === 'bridge' || q.kind === 'forums') continue
@@ -500,9 +527,7 @@ function groups() {
     const g = by.get(id)
     if (line) for (const [spot] of [namesAlong(q, g.wide, g.tall)]) g.spots.push({ ...spot, long: q.long })
     else {
-      const w = (q.w || 0) * 0.85, dd = (q.d || 0) * 0.85, spots = []
-      for (let a = -Math.floor(w / 7); a <= Math.floor(w / 7); a++) for (let b = -Math.floor(dd / 4); b <= Math.floor(dd / 4); b++) spots.push([a * 7, b * 4])
-      for (const [a, b] of spots.sort((i, j) => Math.hypot(...i) - Math.hypot(...j))) g.spots.push({ x: q.x + a, z: q.z + b, parts: [{ x: 0, y: 0, w: g.wide, h: g.tall }] })
+      g.spots.push({ x: q.x, z: q.z, about: about(Math.floor(((q.w || 0) * 0.85) / 7), Math.floor(((q.d || 0) * 0.85) / 4)) })
     }
   }
   return [...by.values()].sort((a, b) => a.pri - b.pri)

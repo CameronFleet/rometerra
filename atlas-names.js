@@ -350,7 +350,7 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
     }
     const home = whole.bare ? new Map() : usuals.at
     // (Set out once for where he and the quest are: he stands still while the map is open.)
-    const key = [whole.w, whole.h, K, ...names.map((q) => q.id), ...blocks.map((q) => [q.id, Math.round(q.x), Math.round(q.z), q.block.x])].join()
+    const key = [whole.w, whole.h, K, ...(whole.boards || []).map((b) => [b.x, b.y, b.w, b.h].map(Math.round)), ...names.map((q) => q.id), ...blocks.map((q) => [q.id, Math.round(q.x), Math.round(q.z), q.block.x])].join()
     if (kept.key === key) names.forEach((q, i) => (kept.spots[i] ? (q.spots = kept.spots[i]) : (q.nowhere = true)))
     else {
     const choice = names.map((q) => {

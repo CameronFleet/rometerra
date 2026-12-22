@@ -24,7 +24,7 @@ function piece(o, m) {
   if (o.isSprite) return ours(new T.Sprite(m), o)
   const g = o.geometry.isInstancedBufferGeometry ? new T.InstancedBufferGeometry() : new T.BufferGeometry()
   for (const [k, a] of Object.entries(o.geometry.attributes)) {
-    const own = a.isInterleavedBufferAttribute ? a.data.array.constructor : a.array.constructor
+    const own = (a.isInterleavedBufferAttribute ? a.data.array : a.array || new Float32Array(0)).constructor /* (a loaded building's numbers are on the graphics card only: floats) */
     const like = a.isInstancedBufferAttribute ? new T.InstancedBufferAttribute(new own(a.itemSize), a.itemSize, a.normalized) : new T.BufferAttribute(new own(a.itemSize * TINY), a.itemSize, a.normalized)
     if (a.gpuType) like.gpuType = a.gpuType
     g.setAttribute(k, like)

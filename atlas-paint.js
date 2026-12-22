@@ -814,7 +814,7 @@ function title(c, X, Y, s, dpr) {
   c.strokeStyle = '#8e2f1c'
   c.lineWidth = 1.4 * dpr
   for (const e of [-1, 1]) for (const h of [-0.012, 0.012]) (c.beginPath(), c.moveTo(mid + e * wide * 0.32, y + h * wide), c.lineTo(mid + e * wide * 0.47, y + h * wide), c.stroke())
-  const [u, v, r] = [X(x1) - wide * 0.1, Y(z1) + wide * 0.02, wide * 0.066]
+  const [u, v, r] = [X(x1) - wide * 0.1, Y(z1) - wide * 0.115, wide * 0.066]
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4 - Math.PI / 2, q = i % 2 ? 0.6 : 1
     for (const e of [-1, 1]) (c.beginPath(), c.moveTo(u, v), c.lineTo(u + r * 0.24 * Math.cos(a + e * 0.6), v + r * 0.24 * Math.sin(a + e * 0.6)), c.lineTo(u + r * q * Math.cos(a), v + r * q * Math.sin(a)), c.closePath(), (c.fillStyle = e < 0 ? '#8e2f1c' : '#f6e8c4'), c.fill(), (c.lineWidth = 0.7 * dpr), (c.strokeStyle = INK), c.stroke())

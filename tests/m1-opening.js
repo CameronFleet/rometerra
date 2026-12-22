@@ -18,10 +18,15 @@ const { default: server } = await import('../server.js')
 const out = '.playtest/m1-opening/'
 mkdirSync(out, { recursive: true })
 const browser = await webkit.launch()
+// (A page left or loaded again while it was still fetching a file says so; a file that is not there answers 404, and counts.)
+const errors = []
+const listen = (p) => {
+  p.on('pageerror', (e) => /Importing a module script failed/.test(e.message) || errors.push(e.message))
+  p.on('response', (r) => r.status() >= 400 && /\.js(\?|$)/.test(r.url()) && errors.push(r.status() + ' ' + r.url()))
+}
 try {
   const page = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
-  const errors = []
-  page.on('pageerror', (e) => errors.push(e.message))
+  listen(page)
   page.setDefaultTimeout(30000)
   const url = 'http://127.0.0.1:' + server.address().port + (process.env.ROME_MAP === '2' ? '/?map=2' : '')
   const state = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)
@@ -159,7 +164,7 @@ try {
   assert.equal(s.track, 'orders', 'no grain story tracked')
   // 4. Skip tutorial on a new game: the prologue is followed, its card waits for Go.
   const p2 = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
-  p2.on('pageerror', (e) => errors.push(e.message))
+  listen(p2)
   await p2.goto(url)
   await p2.tap('#seasoned')
   await p2.waitForTimeout(600)
@@ -170,7 +175,7 @@ try {
   // 5. A veteran (v2 save, level 26, 1800 d): no First Day and no rent; the resume card
   // names the new story; the Morning Call is a recollection with its date dimmed.
   const p3 = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
-  p3.on('pageerror', (e) => errors.push(e.message))
+  listen(p3)
   await p3.goto(url)
   await p3.evaluate(([k, v]) => localStorage.setItem(k, v), [saveKey, readFileSync(new URL('./fixtures/v2-veteran.json', import.meta.url), 'utf8')])
   await p3.reload()
@@ -206,7 +211,7 @@ try {
   await p3.screenshot({ path: out + '19-veteran-resume.png', scale: 'css' })
   // 6. The end of the opening: after Nine Black Beans, a card lists what is open now.
   const p4 = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
-  p4.on('pageerror', (e) => errors.push(e.message))
+  listen(p4)
   await p4.goto(url)
   await p4.tap('#begin')
   await p4.waitForTimeout(400)
@@ -258,7 +263,7 @@ try {
     ['desktop', { viewport: { width: 1280, height: 800 } }, false],
   ]) {
     const p5 = await browser.newPage(opts)
-    p5.on('pageerror', (e) => errors.push(e.message))
+    listen(p5)
     const press = (sel) => (touch ? p5.tap(sel) : p5.click(sel))
     await p5.goto(url)
     await press('#begin')
@@ -299,7 +304,7 @@ try {
   // wind-up, Strike while Ursus is open, until he gives up the steps.
   {
     const p6 = await browser.newPage({ viewport: { width: 1280, height: 800 } })
-    p6.on('pageerror', (e) => errors.push(e.message))
+    listen(p6)
     await p6.goto(url)
     await p6.click('#begin')
     await p6.waitForTimeout(400)

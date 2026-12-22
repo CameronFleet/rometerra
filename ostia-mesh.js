@@ -1,5 +1,5 @@
 // How Ostia's baked models are coded (tools/ostia/bake.mjs) and read back (ostia-view.js). No three.js here.
-export const BAKED = 'bc5327c2f8' // the version of ostia-town.json this build goes with, written by the bake
+export const BAKED = 'cdba0121b5' // the version of ostia-town.json this build goes with, written by the bake
 export const SHADE = 1.35 // the brightest colour a corner can have
 export const GLOW = 2.5 // ... and lamplight
 export const SWAY = 0.12 // metres of movement at full sway
