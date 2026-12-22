@@ -215,33 +215,32 @@ function spotsFor(q, width, tall) {
     return [{ x: q.x, z: q.z, turn: a, parts }]
   }
   // Off to one side, with a fine line back to its place.
-  const led = (from, to = from + 26) => { const out = []; for (const far of [from, (from + to) / 2, to]) for (const a of [0, 180, 25, 155, -25, 205, 50, 130, -50, 230, 90, -90]) { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); out.push({ x: q.x, z: q.z, lead: true, parts: [box(c * (far + width / 2), s * (far + tall / 2) + (Math.abs(s) < 0.1 ? 0 : 0))] }) } return out }
+  const led = (from, to = from + 26) => { const out = []; for (const far of to - from > 60 ? [from, from + 20, from + 40, from + 60, to] : [from, (from + to) / 2, to]) for (const a of [0, 180, 25, 155, -25, 205, 50, 130, -50, 230, 90, -90]) { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); out.push({ x: q.x, z: q.z, lead: true, parts: [box(c * (far + width / 2), s * (far + tall / 2) + (Math.abs(s) < 0.1 ? 0 : 0))] }) } return out }
   if (q.kind === 'hill') // on the hill itself
-    return [[0, 0], [0, 0.3], [0, -0.3], [0.3, 0], [-0.3, 0], [0.3, 0.3], [-0.3, 0.3], [0.3, -0.3], [-0.3, -0.3]].map(([a, b]) => ({ x: q.x + a * q.w, z: q.z + b * q.d, parts: [box(0, 0)] })).concat(q.far ? led(24, 52) : [])
+    return [[0, 0], [0, 0.3], [0, -0.3], [0.3, 0], [-0.3, 0], [0.3, 0.3], [-0.3, 0.3], [0.3, -0.3], [-0.3, -0.3]].map(([a, b]) => ({ x: q.x + a * q.w, z: q.z + b * q.d, parts: [box(0, 0)] })).concat(q.far ? led(24, 104) : [])
   if (q.corner) return [{ x: q.x, z: q.z, parts: [box(0, 0)] }]
   const w = q.w || 0, d = q.d || 0
   const below = { x: q.x, z: q.z + d, parts: [box(0, tall / 2 + 3)] }, above = { x: q.x, z: q.z - d, parts: [box(0, -tall / 2 - 5 - (q.pin || 0))] }, middle = { x: q.x, z: q.z, parts: [box(0, 0)] }
   const aslant = [0.22, -0.22].map((t) => ({ ...below, parts: [box(width * t, tall / 2 + 3)] })) // below, and a little to one side
   if (q.kind === 'pin' || q.kind === 'goal') return [{ x: q.x, z: q.z, parts: [box(width / 2 + 5 + q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(-width / 2 - 5 - q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 6)] }]
   if (q.kind === 'romanum') return q.far ? [middle, ...led(26, 74)] : [middle, { ...middle, parts: [box(0, 20)] }, { ...middle, parts: [box(0, -20)] }, ...led(26, 60)]
-  if (q.kind === 'forums') return [middle, ...led(20, 74)]
+  if (q.kind === 'forums') return [middle, ...led(20, 104)]
   if (q.kind === 'barge') return [{ x: q.x, z: q.z, parts: [box(-width / 2 - 18, 0)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 10)] }, { x: q.x, z: q.z, parts: [box(width / 2 + 18, 0)] }, ...led(26, 60)]
   if (q.open) return [middle, below, ...led(16)]
   if (q.great) return [below, ...aslant, ...(q.far ? led(24, 60) : [])]
   return [below, ...aslant, above, ...led(14)]
 }
 // Would the name stand on some other building, as if it were that one's?
+const ground0 = built.filter((o) => o.width * o.depth >= 500).map((o) => ({ o, x: o.x, z: o.z, c: Math.cos(o.yaw || 0), s: Math.sin(o.yaw || 0), a: o.width / 2, b: o.depth / 2, r: Math.hypot(o.width, o.depth) / 2 }))
 function astray(q, spot, k) {
-  if (!q.o) return false
-  const z = spot.z + spot.parts[0].y / k, mid = spot.x + spot.parts[0].x / k, wide = spot.parts[0].w / k
-  return [-0.36, 0, 0.36].some((t) => within(mid + t * wide, z, q.o))
-}
-function within(x, z, but) {
-  return built.some((o) => {
-    if (o === but || o.width * o.depth < 500 || Math.abs(x - o.x) + Math.abs(z - o.z) > o.width + o.depth) return false
-    const c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0), a = x - o.x, b = z - o.z
-    return Math.abs(a * c - b * s) < o.width / 2 && Math.abs(a * s + b * c) < o.depth / 2
-  })
+  if (!q.o || spot.lead) return false
+  const z = spot.z + spot.parts[0].y / k, mid = spot.x + spot.parts[0].x / k, wide = (spot.parts[0].w / k) * 0.36
+  for (const g of ground0) {
+    const dx = mid - g.x, dz = z - g.z
+    if (g.o === q.o || Math.abs(dz) > g.r || Math.abs(dx) > g.r + wide) continue
+    for (const t of [-wide, 0, wide]) if (Math.abs((dx + t) * g.c - dz * g.s) < g.a && Math.abs((dx + t) * g.s + dz * g.c) < g.b) return true
+  }
+  return false
 }
 // The zooms at which two boxes touch: [from, to], or null. (Boxes are { x, y, w, h } in pixels about a place in the city.)
 function touching(dx, dz, a, b) {

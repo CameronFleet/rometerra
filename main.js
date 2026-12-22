@@ -1155,12 +1155,12 @@ const grand = () => !!PLAN && !view.region
 let mapSolo = null
 const mapKinds = [['quest', 'Quests'], ['landmark', 'Landmarks'], ['people', 'People'], ['trade', 'Shops'], ['hill', 'Hills and river'], ['road', 'Streets'], ['gate', 'Gates'], ['supplies', 'Supplies'], ['rival', 'Rivals'], ['training', 'Training'], ['shortcut', 'Shortcuts'], ['event', 'Street events'], ['boss', 'Boss arena'], ['player', 'Players'], ['minor', 'Shrines']]
 const mapGroup = (e) => (e.f === 'water' ? 'hill' : e.f)
-const grandOn = () => new Set(mapSolo ? (mapSolo === 'landmark' ? [] : [mapSolo, ...(mapSolo === 'trade' ? ['shops'] : mapSolo === 'training' ? ['shortcut'] : [])]) : ['quest', 'people', 'trade', 'supplies', 'rival', 'training', 'shortcut', 'event', 'boss', 'player'])
+const grandOn = () => new Set(mapSolo ? (mapSolo === 'landmark' ? [] : [mapSolo, ...(mapSolo === 'trade' ? ['shops'] : mapSolo === 'training' ? ['rival', 'shortcut'] : [])]) : ['quest', 'people', 'trade', 'supplies', 'rival', 'training', 'shortcut', 'event', 'boss', 'player'])
 // Four seals on the map itself, for what he looks for most: one tap shows only that, another shows everything again.
 const seals = [
   ['quest', 'Quests', '<path d="M12 4v10M12 18.5v.5"/>'],
   ['trade', 'Shops', '<path d="M5 9h14l-1.5 10h-11zM8.5 9c0-6 7-6 7 0"/>'],
-  ['landmark', 'Sights', '<path d="M4 9l8-5 8 5zM6 10v8M12 10v8M18 10v8M4 19.500h16"/>'],
+  ['landmark', 'Sights', '<path d="M4 9l8-5 8 5zM6 10v8M12 10v8M18 10v8M4 19.5h16"/>'],
   ['training', 'Training', '<path d="M5 19L18 6M14 5l5 5M4 15l5 5"/>'],
 ]
 function grandFilters(el) {
@@ -1176,7 +1176,7 @@ function grandList(el) {
   const q = mapQuery.trim()
   let html = ''
   for (const [kind, label] of mapKinds) {
-    if (mapSolo && !q && mapSolo !== kind) continue
+    if (mapSolo && !q && mapSolo !== kind && !(mapSolo === 'training' && kind === 'rival')) continue
     if (!mapSolo && !q && kind === 'minor') continue
     const group = cityMap.list.filter((e) => mapGroup(e) === kind && matches(e, q))
     if (!group.length) continue

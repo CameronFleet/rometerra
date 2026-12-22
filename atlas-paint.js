@@ -704,14 +704,14 @@ export function* paint(c, m, { seen = () => true, corner = false } = {}) {
   for (const q of all) {
     if (q.o) {
       const g = grow(q.o)
-      if (g > 1.02) continue // (bigger than life: on top of everything, below)
+      if (g > 1.02 || q.o.style === 'column') continue // (bigger than life: on top of everything, below)
       drawPlace(c, m, q.o, { pale: !seen(q.o.kind) })
       n += 14
     } else if (q.home) (house(c, q.home, X, Y, s, dpr), (n += 1))
     else (blob(c, X(q.x), Y(q.z) - q.tree * s, q.tree * s, q.dark ? LEAF : GREEN, '#3a2215aa', px(0.8)), (n += 0.3))
     if (n > 60) (yield, (n = 0))
   }
-  for (const { o } of places) if (grow(o) > 1.02) drawPlace(c, m, o, { grow: grow(o), pale: !seen(o.kind) })
+  for (const { o } of places) if (grow(o) > 1.02 || o.style === 'column') drawPlace(c, m, o, { grow: grow(o), pale: !seen(o.kind) })
   yield
   // The gates, the small shrines, the shops' boards.
   if (k > 0.3) for (const q of shrines) if (/^Porta /.test(q.name) && !q.landmark && inside(q.x, q.z, 10)) arch(c, X(q.x), Y(q.z), Math.max(px(7), Math.min(px(20), 9 * s)), dpr)

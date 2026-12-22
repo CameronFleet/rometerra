@@ -4,7 +4,7 @@
 // way to the goal are laid over it each frame, at places settled beforehand (atlas-names.js).
 import { PLAN } from './city-plan.js'
 import { route, sites } from './world.js'
-import { paint, paintNow, forget, INK, PAPER } from './atlas-paint.js'
+import { paint, paintNow, forget, shopSign, INK, PAPER } from './atlas-paint.js'
 import { ground, buildings, rest, layout, shows, FAR, NEAR, CLOSEST, PICTURE, growth, pictureUntil, cardLine, nameOf, reachOf, namesAlong } from './atlas-names.js'
 
 export const FONT = '600 ', FACE = 'px Cinzel, Georgia, serif'
@@ -80,7 +80,8 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     const extra = []
     for (const e of list) if (pinned(e, on)) {
       const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], pin = { id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? { x: 0, y: -20, w: 34, h: 46 } : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : -14, w: 28, h: 30 }, min, fixed: goal, pri: goal ? 0.5 : 17 + e.pri / 20, e, goal }
-      extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0 : Math.max(solo ? 0.7 : min, solo ? 0.7 : NEAR), pri: goal ? 2.5 : 60, size: 13, e })
+      if (e.kind === 'shop') { extra.push(Object.assign(pin, { block: { x: 0, y: 0, w: 22, h: 22 }, pri: 90 })); continue }
+      extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
     }
     for (const q of base) if (q.great) {
       const [, d] = reachOf(q.o)
@@ -135,11 +136,14 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     else c.drawImage(sheet.cv, x, y, sheet.cv.width * r, sheet.cv.height * r)
     c.globalAlpha = 1
   }
+  // The way goes from square to square; the pen doesn't.
+  let walked = {}
+  const smooth = (way) => (way || []).map((q, i, all) => { const n = Math.min(4, i, all.length - 1 - i); let x = 0, z = 0; for (let j = i - n; j <= i + n; j++) (x += all[j].x), (z += all[j].z); return { x: x / (2 * n + 1), z: z / (2 * n + 1) } })
   function trail(p, goal, path) {
-    if (path.length) return path
+    if (path.length) return walked.of === path && walked.n === path.length ? walked.path : (walked = { of: path, n: path.length, path: smooth([p, ...path]) }).path
     if (!goal || !p) return []
     const k = [Math.round(p.x), Math.round(p.z), goal.x, goal.z].join()
-    if (way.key !== k && front) way = { key: k, path: (Math.hypot(goal.x - p.x, goal.z - p.z) > 6 && route(p, goal.id && sites[goal.id] ? sites[goal.id] : { x: goal.x, z: goal.z })) || [] }
+    if (way.key !== k && front) way = { key: k, path: smooth(Math.hypot(goal.x - p.x, goal.z - p.z) > 6 && route(p, goal.id && sites[goal.id] ? sites[goal.id] : { x: goal.x, z: goal.z })) }
     return way.key === k ? way.path : []
   }
   function ink(c, pts, m) {
@@ -301,7 +305,9 @@ export function atlas(el, { dpr, redraw, art, controls }) {
           for (const e of q.e.link) c.lineTo(...at(e))
           c.lineWidth = 3 * dpr, c.strokeStyle = q.e.locked ? '#5a4a3a' : '#8e1f14', c.stroke(), c.setLineDash([])
         }
-        const [x, y] = at(q), hit = art.marker(c, q.e, x, y, dpr * 0.92, q.e.key === st.selected?.key)
+        const [x, y] = at(q)
+        if (q.e.kind === 'shop') { shopSign(c, x, y, 10.5 * dpr, q.e.n.sign); drawn.push({ x, y, r: 10 * dpr, tip: y, n: q.e.n, e: q.e }); continue }
+        const hit = art.marker(c, q.e, x, y, dpr * 0.92, q.e.key === st.selected?.key)
         drawn.push({ ...hit, tip: hit.tip ?? y, n: q.e.n, e: q.e })
       }
       if (st.ground) {
@@ -360,6 +366,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       clear(back)
       for (const cv of sprites.values()) clear(cv)
       sprites.clear()
+      clear(el)
       front = spare = under = job = back = null
       forget()
     },
@@ -431,8 +438,8 @@ function groups() {
     const g = by.get(id)
     if (line) for (const [spot] of [namesAlong(q, g.wide, g.tall)]) g.spots.push({ ...spot, long: q.long })
     else {
-      const w = (q.w || 0) * 0.8, dd = (q.d || 0) * 0.8, spots = []
-      for (let a = -Math.floor(w / 9); a <= Math.floor(w / 9); a++) for (let b = -Math.floor(dd / 7); b <= Math.floor(dd / 7); b++) spots.push([a * 9, b * 7])
+      const w = (q.w || 0) * 0.85, dd = (q.d || 0) * 0.85, spots = []
+      for (let a = -Math.floor(w / 7); a <= Math.floor(w / 7); a++) for (let b = -Math.floor(dd / 4); b <= Math.floor(dd / 4); b++) spots.push([a * 7, b * 4])
       for (const [a, b] of spots.sort((i, j) => Math.hypot(...i) - Math.hypot(...j))) g.spots.push({ x: q.x + a, z: q.z + b, parts: [{ x: 0, y: 0, w: g.wide, h: g.tall }] })
     }
   }
