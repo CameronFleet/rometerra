@@ -20,7 +20,7 @@ export const gaps = {
 // What stands about: [x, z, width, depth, height above the floor]
 export const things = {
   table: [3.75, 4.6, 0.85, 1.9, 0.9], keys: [4.2, 1.9, 0.3, 1.2, 2.2], chair: [-3.7, 0.2, 0.7, 0.7, 1.1], sweep: [-3.75, 6.9, 0.8, 0.8, 1.6], rug: [-4.05, 4.2, 0.5, 2.4, 0.5], lampH: [4.0, -0.7, 0.5, 0.5, 2.2],
-  couchA: [-2.4, -7.8, 3.1, 1.2, 0.9], couchB: [-5.3, -5.7, 1.2, 2.8, 0.9], couchC: [2.4, -7.75, 2.6, 1.2, 0.9], meal: [-2.4, -5.7, 1.2, 1.2, 0.8], mixer: [3.75, -2.55, 0.8, 0.8, 0.9], jars: [5.2, -7.45, 1.9, 1.9, 1.2], dice: [2.6, -5.2, 1.2, 1.2, 0.8], panel: [5.9, -4.6, 0.6, 1.0, 2.0], trunk: [-5.65, -2.7, 0.8, 1.3, 0.9], lampP: [5.75, -2.2, 0.5, 0.5, 2.2],
+  couchA: [-2.4, -7.8, 3.1, 1.2, 0.9], couchB: [-5.3, -5.7, 1.2, 2.8, 0.9], couchC: [2.4, -7.75, 2.6, 1.2, 0.9], meal: [-2.4, -5.7, 1.2, 1.2, 0.8], mixer: [3.75, -2.55, 0.8, 0.8, 0.9], jars: [5.2, -7.45, 1.9, 1.9, 1.2], dice: [2.6, -5.2, 1.2, 1.2, 0.8], panel: [5.9, -4.6, 0.6, 1.0, 2.0], trunk: [-5.65, -2.7, 0.8, 1.3, 0.9], lampP: [5.75, -2.2, 0.5, 0.5, 2.2], torn: [6.0, -3.25, 0.3, 0.3, 3.2], // torn: the garland that hangs from its peg
 }
 const solid = Object.values(things), free = (x, z) => !solid.some(([a, c, w, d]) => abs(x - a) < w / 2 + 0.24 && abs(z - c) < d / 2 + 0.24)
 const rooms = [[-1.35, 1.35, way.z0 - 1.2, way.z1], H.r, R.r]
@@ -58,7 +58,7 @@ export default {
     entrances: [{ name: 'The street door', at: [0, 14.2] }],
     quests: [
       { name: 'Ten or thirty?', at: [2.3, 4.7], why: 'The agent has two tablets. One says 10,000, what Cicero told the court. One says 30,000, what the other side said. Which one he shows depends on how you look and what you know.' },
-      { name: 'What Caelius left', at: [-4.2, -3.8], why: 'He rode off to join Caesar with one bag. The trunk stayed. A buyer, a creditor and an old flame each want one thing from it, and they are on their way.' },
+      { name: 'The trunk nobody fetched', at: [-4.2, -3.8], why: 'Nobody will say whose party this was. The guests went, the trunk stayed. A buyer, a creditor and an old flame each want one thing from it, and they are on their way.' },
       { name: 'The small box', at: [4.6, -4.7], why: 'At his trial they talked of a small box of poison, handed over at the baths. Nobody ever showed it. Behind this loose panel is a small box. Do you open it?' },
     ],
     light: { day: { hemiI: 1.5, lamp: 0.2 }, dusk: { hemiI: 1.0, lamp: 1.15 }, night: { hemiI: 0.85, lamp: 1.2 } },
