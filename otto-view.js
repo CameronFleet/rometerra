@@ -72,6 +72,25 @@ export function ottoView(scene, camera, { doc = globalThis.document } = {}) {
     v.set(o.x, elevation(o.x, o.z) + lift(o.x, o.z) + h, o.z).project(camera)
     return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight, v.z]
   }
+  // His name must not hang over Lucius's head as if it were Lucius's: where the two would meet, it moves to the side Otto
+  // is on. x, y: the middle of its lower edge.
+  let half = 0, // half its width, px
+    side = 1
+  function beside(x, y) {
+    half ||= tag.offsetWidth / 2
+    const at = (h) => {
+      v.set(lucius.x, elevation(lucius.x, lucius.z) + lift(lucius.x, lucius.z) + h, lucius.z).project(camera)
+      return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight, v.z]
+    }
+    const [lx, feet, z] = at(0),
+      [, head] = at(2.5)
+    if (z > 1 || y < head - 4 || y - 22 > feet) return x
+    const clear = half + (feet - head) * 0.24 + 6 // he is about half as wide as he is tall
+    if (Math.abs(x - lx) >= clear) return x
+    if (Math.abs(x - lx) > 10) side = x < lx ? -1 : 1
+    if (lx + side * (clear + half) > innerWidth || lx + side * (clear + half) < 0) side = -side
+    return lx + side * clear
+  }
   let lucius = { x: 0, z: 0 },
     seen = false
   function hearts() {
@@ -131,7 +150,7 @@ export function ottoView(scene, camera, { doc = globalThis.document } = {}) {
       if (show) {
         const [x, y, z] = screen(1.35)
         tag.hidden = !(z > 0 && z < 1)
-        tag.style.left = x.toFixed(1) + 'px'
+        tag.style.left = beside(x, y).toFixed(1) + 'px'
         tag.style.top = y.toFixed(1) + 'px'
       } else tag.hidden = true
     }

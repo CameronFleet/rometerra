@@ -14,7 +14,7 @@ if (!server.listening) await once(server, 'listening')
 const url = 'http://127.0.0.1:' + server.address().port
 const browser = await webkit.launch()
 process.on('unhandledRejection', () => {}) // what a failed case left running
-const ART = '**/ostia-view.js*'
+const ART = '**/ostia-town.json*' // the models: all that is fetched for the trip
 const inOstia = { x: -150, z: 90, abroad: { id: 'ostia', x: 2350, z: 0 } } // as packSave writes it
 
 async function open(save = {}, { desk = false, routes, begin = true } = {}) {
@@ -211,6 +211,7 @@ const cases = {
     const page = await open()
     const frames = await run(page, `
       const {regions}=await import('/regions.js'),view=await import('/ostia-view.js'),{person,spot}=await import('/art.js')
+      await view.load()
       regions.ostia.art=async()=>({build(x){const w=view.build(x);
         for(const [id,at] of [['boatman',2330],['flavia',2340]]){const a=person('porter');a.g.position.set(at,0.07,-104);a.shade=spot(x.scene,at,-104,1.4,1.1);x.scene.add(a.g);w.actors[id]=a}
         window.__folk=w.actors;return w}})
@@ -293,7 +294,8 @@ const cases = {
   },
   async deploy() {
     let gone = false
-    const page = await open({}, { routes: (p) => p.route(ART, (r) => (gone ? r.fulfill({ contentType: 'text/javascript', body: 'throw Error("a newer build")' }) : r.continue())) })
+    // (He has been before, so they are fetched soon after Begin.)
+    const page = await open({ flags: { 'barge-down': true, 'barge-up': true } }, { routes: (p) => p.route(ART, (r) => (gone ? r.fulfill({ contentType: 'application/json', body: '{"v":"newer"}' }) : r.continue())) })
     await wait(6000)
     gone = true // a deploy, with this tab left open
     assert.equal(await go(page, 'ostia'), true)

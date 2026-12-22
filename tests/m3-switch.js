@@ -141,7 +141,7 @@ try {
   assert.ok(await page.evaluate(() => __t.p.x > 2000))
   // The art cannot be fetched: he stays in Rome, at the quay, with a message.
   await go('rome')
-  await page.route('**/ostia-view.js*', (r) => r.abort())
+  await page.route('**/ostia-town.json*', (r) => r.abort())
   await page.reload()
   await page.waitForFunction(() => window.__t?.view)
   await page.tap('#begin')

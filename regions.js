@@ -98,24 +98,23 @@ export function regionNearest(r, p) {
 }
 
 // ---- The art ----
-// Fetched once and kept. A download that fails or takes longer than `ms` rejects; the next call asks again, under a
-// new address (a browser hands back the same hung request for the same one), and takes whichever answers first.
+// def.art() fetches it and gives up by itself when nothing arrives (ostia-view.js load). Kept once here. Whoever asks
+// waits `ms` at most; the download goes on without him, and the next to ask joins it. After a failure the next call
+// starts another. def.stale: the last failure was that this page is older than what is on the server.
 export const PATIENCE = 12000
-const fetched = new WeakMap() // def.art -> { art, open: [promises], tries, late }
+const fetched = new WeakMap() // def.art -> { art, open: the promise of a download under way }
 export function artOf(def, ms = PATIENCE) {
   let a = fetched.get(def.art)
-  if (!a) fetched.set(def.art, (a = { art: null, open: [], tries: 0, late: false }))
+  if (!a) fetched.set(def.art, (a = { art: null, open: null }))
   if (a.art) return Promise.resolve(a.art)
-  if (!a.open.length || a.late) {
-    a.late = false
-    const one = def.art(a.tries++ ? '?try=' + a.tries : '')
-    a.open.push(one)
-    const over = () => a.open.splice(a.open.indexOf(one), 1)
-    one.then((m) => ((a.art ??= m), over()), over)
+  if (!a.open) {
+    const one = (a.open = Promise.resolve(def.art()))
+    one.then((m) => (a.art = m), () => {}).then(() => (a.open = null))
   }
   return new Promise((done, fail) => {
-    const timer = setTimeout(() => ((a.late = true), fail(Error('Failed to load ' + def.name + ': no answer in ' + ms / 1000 + ' s'))), ms)
-    Promise.any(a.open).then(done, (e) => fail(Error('Failed to load ' + def.name, { cause: e.errors?.[0] }))).finally(() => clearTimeout(timer))
+    const no = (cause) => ((def.stale = !!cause?.stale), fail(Object.assign(Error('Failed to load ' + def.name + (cause ? ': ' + cause.message : ''), { cause }), { stale: !!cause?.stale })))
+    const timer = setTimeout(() => no(Error('no answer in ' + ms / 1000 + ' s')), ms)
+    a.open.then(done, no).finally(() => clearTimeout(timer))
   })
 }
 

@@ -106,22 +106,19 @@ test('a region that would not load is remembered until he walks on', () => {
   assert.equal(packSave({ ...s, x: 0, z: 3 }, kept).abroad, undefined)
   assert.equal(packSave(s).abroad, undefined)
 })
-test('the art: one download, a time limit, another try under a new address, the first answer wins', async () => {
-  const asked = [],
-    answer = []
-  const def = { name: 'X', art: (q) => (asked.push(q), new Promise((r) => answer.push(r))) }
-  const hung = artOf(def, 20)
-  await assert.rejects(hung, /no answer/)
+test('the art: one download, a time limit for whoever waits, and a new try after a failure', async () => {
+  const answer = []
+  const def = { name: 'X', art: () => new Promise((yes, no) => answer.push([yes, no])) }
+  await assert.rejects(artOf(def, 20), /no answer/)
   const again = artOf(def, 1000)
-  assert.deepEqual(asked, ['', '?try=2'])
-  answer[0]('late but good')
+  assert.equal(answer.length, 1, 'still coming: joined, not asked for twice')
+  answer[0][0]('late but good')
   assert.equal(await again, 'late but good')
-  answer[1]('other')
   assert.equal(await artOf(def), 'late but good')
-  assert.equal(asked.length, 2)
+  assert.equal(answer.length, 1)
   let ok = false
-  const flaky = { name: 'Y', art: async () => { if (!ok) throw Error('offline'); return 'art' } }
-  await assert.rejects(artOf(flaky), /^Error: Failed to load Y$/)
+  const flaky = { name: 'Y', art: async () => { if (!ok) throw Object.assign(Error('offline'), { stale: true }); return 'art' } }
+  await assert.rejects(artOf(flaky), (e) => /^Failed to load Y/.test(e.message) && e.stale)
   ok = true
   assert.equal(await artOf(flaky), 'art')
 })

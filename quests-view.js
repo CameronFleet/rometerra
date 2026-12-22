@@ -227,6 +227,7 @@ export function questsStage(s, view, deps) {
     text = Array.isArray(text) ? text.join('\n') : text
     const d = date ? dateLabel(date) : null
     card.className = kind + (recollection ? ' recollection' : '')
+    delete card.dataset.quest
     card.innerHTML =
       '<article>' +
       (d ? '<header><b>' + d.roman + '</b><small>' + d.english + ' · 49 BC' + (recollection ? ' · ' + esc(W.veteran.page) : '') + '</small></header>' : '') +
@@ -262,6 +263,7 @@ export function questsStage(s, view, deps) {
       // A veteran's Morning Call opens with the recollection frame (W3 voice).
       const lead = rec && veteran(s) && id === 'morning-call' && Q.state(s, id).at === 0 ? W.veteran.frame + '\n\n' : ''
       showCard({ title: step.title, text: lead + step.text, date: step.date || q.date, kind: step.kind, recollection: rec }, 'Continue', () => next(id))
+      card.dataset.quest = id // aerarium-view.js
       return true
     }
     const at = Q.stepPlace(step)

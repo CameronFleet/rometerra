@@ -5,7 +5,7 @@ import * as T from 'three'
 import { soil, TILE, noise } from './ground.js'
 import { basalt } from './paving.js'
 import { DEPTH } from './ostia-mesh.js'
-import { CX, RIVER, LEVEL, SHORE, STREETS, SOLIDS, WALL, DUNES, POOLS, PANS, VINES, PROPS } from './ostia.js'
+import { CX, RIVER, LEVEL, SHORE, ROADS, SOLIDS, WALL, DUNES, POOLS, PANS, VINES, PROPS } from './ostia.js'
 
 // The picture of the ground: from (CX + X0, Z0), W by H metres.
 const X0 = -330, Z0 = -240, W = 780, H = 680, WIDTH = 1280
@@ -116,7 +116,7 @@ function paint() {
     c.restore()
   }
   // Ways: worn pale down the middle, darker where nobody walks beside the houses.
-  for (const q of STREETS) {
+  for (const q of ROADS) {
     const wide = q.w
     soft(q.at, [wide + 7, wide + 4, wide + 1.5], [226, 192, 140], 0.3)
     soft(q.at, [wide - 1, wide * 0.6], [236, 207, 158], 0.42)
@@ -309,7 +309,7 @@ export function ground(root, depth) {
   mesh(root, pos, index, earth, uv)
   // ---- Paved streets, one pattern over them all, so that crossings match.
   const p2 = [], i2 = [], u2 = [], a2 = []
-  const paved = STREETS.filter((q) => q.paved)
+  const paved = ROADS.filter((q) => q.paved)
   const crossing = (q, x, z) => paved.some((o) => o !== q && o.at.slice(1).some(([bx, bz], i) => {
     const [ax, az] = o.at[i], ux = bx - ax, uz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz)))
     return Math.hypot(x - ax - ux * t, z - az - uz * t) < o.w / 2 + 0.4
@@ -345,6 +345,22 @@ export function ground(root, depth) {
   const street = new Street({ map: stone, normalMap: bump, normalScale: new T.Vector2(0.9, 0.9), color: 0xfff1dc, roughness: 0.9, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 })
   street.userData.grit = { value: grit }
   mesh(root, p2, i2, street, u2, p2.map((_, i) => (i % 3 === 1 ? 1 : 0))).geometry.setAttribute('across', new T.BufferAttribute(Float32Array.from(a2), 2))
+  // Trodden earth, beyond the painted picture: the same pale way, soft at its sides.
+  for (const q of ROADS.filter((v) => !v.paved && v.at.at(-1)[1] > Z0 + H - 90)) {
+    const pt = [], it = [], ct = []
+    const line = fine(q.at.filter(([, z]) => z >= 282))
+    line.forEach(([x, z], i) => {
+      const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l
+      const on = Math.min(1, i / 40) // it takes over from the picture as that fades
+      for (const [o, s] of [[-0.85, 0], [-0.42, 0.8], [0.42, 0.8], [0.85, 0]]) {
+        pt.push(CX + x + nx * o * q.w, 0.03, z + nz * o * q.w)
+        ct.push(0.78, 0.6, 0.35, s * on)
+      }
+      if (i) for (let k = 0; k < 3; k++) { const j = i * 4 + k; it.push(j - 4, j - 3, j, j, j - 3, j + 1) }
+    })
+    const way = mesh(root, pt, it, new T.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 1, side: T.DoubleSide }))
+    way.geometry.setAttribute('color', new T.BufferAttribute(Float32Array.from(ct), 4))
+  }
   // ---- Marsh pools and salt pans.
   const p3 = [], i3 = [], c3 = []
   const point = (x, y, z, c) => (c3.push(...c), p3.push(CX + x, y, z) / 3 - 1)
