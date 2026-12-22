@@ -108,7 +108,7 @@ const flight = ({ w, n, h, d }) => (b) => {
     const slabs = !b.fine ? 1 : w > 4 ? 2 + (i % 2) : 2, cuts = range(slabs + 1).map((j) => -W + (w * j) / slabs + (j % slabs ? (fleck(i, j) - 0.5) * 0.7 : 0))
     const dip = (j) => (b.fine && j % slabs && i ? 0.035 + 0.02 * fleck(j, i) : 0)
     for (const j of range(slabs)) {
-      const a = cuts[j], c = cuts[j + 1], col = b.fine ? b.jit(i % 5 === 3 && j === 1 ? 0xcbb084 : TREAD, 0.055) : TREAD, worn = [dip(j) ? 1 : 1.07, dip(j + 1) ? 1 : 1.07]
+      const a = cuts[j], c = cuts[j + 1], col = b.fine ? b.jit(i % 5 === 3 && j === 1 ? 0xcbb084 : i % 2 ? 0xe3cda4 : 0xc6ab7e, 0.04) : TREAD, worn = [dip(j) ? 1 : 1.07, dip(j + 1) ? 1 : 1.07]
       flat(b, [[a, y - dip(j), za], [c, y - dip(j + 1), za], [c, y, zb], [a, y, zb]], UP, col, i < m ? [worn[0], worn[1], 0.76, 0.76] : [1.05, 1.05, 1, 1])
       if (i) flat(b, [[a, y - R * k, za], [c, y - R * k, za], [c, y - dip(j + 1), za], [a, y - dip(j), za]], [0, 0, 1], dim(col, 0.84), [0.8, 0.8, 1, 1])
     }
