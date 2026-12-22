@@ -172,7 +172,7 @@ function tall(g) {
   return g
 }
 export let groundLaying = null // the bigger map's ground, square by square (laying.js)
-export function landscape(
+export function* landscape(
   scene,
   cut,
   { box, rock: kitRock, cyl: kitCyl, prism, ashlar, solid, batch, spot, wood, brick, trim, ivory, stone, leaf, rand, pick, vertexCount, share, skip },
@@ -273,6 +273,7 @@ export function landscape(
     }
   })
   piece()
+  yield
   water.forEach((q, n) => {
     if (n && n % 4 === 0) piece() // in stretches, so the far river is not drawn
     const yaw = Math.atan2(-q.dz, q.dx)
@@ -305,6 +306,7 @@ export function landscape(
   bridges({ box, rock, cyl, solid, wood, trim, ivory, stone })
   isle({ box, solid, trim, stone, ivory })
   piece()
+  yield
   // The elevated Claudia and its southern branch stand on high brick arcades.
   for (const q of segments(aqueducts.slice(3, 5))) {
     const yaw = Math.atan2(-q.dz, q.dx)
@@ -324,6 +326,7 @@ export function landscape(
       box(x + (q.dx * step) / 2, 12.6, z + (q.dz * step) / 2, step + 0.1, 0.34, 2.8, stone, 0, yaw)
     }
     batch(scene).name = 'aqueduct'
+    yield
   }
   function wall(x, z, yaw, w, tower, gate = false, scale = 1) {
     const h = tower ? 10 : 6
@@ -357,9 +360,13 @@ export function landscape(
   // Where the wall stops (at a bridge, an arch or a gate's approach) it ends in a tower, not a cut-off stub.
   const shown = ramparts.filter((q) => wallBay(q) && !hiddenRamparts.has(q))
   const isEnd = (q) => shown.filter((o) => o !== q && Math.hypot(o.x - q.x, o.z - q.z) < q.width + 1.5).length < 2
-  for (const q of shown) wall(q.x, q.z, q.yaw, q.width, q.tower || isEnd(q))
+  for (const q of shown) {
+    wall(q.x, q.z, q.yaw, q.width, q.tower || isEnd(q))
+    yield
+  }
   for (const q of gateWalls) wall(q.x, q.z, q.yaw, q.width, false)
   for (const g of gateSites) wall(g.x, g.z, g.yaw, 22, true, true, g.scale)
+  yield
   // A whole grove shares one draw with its paving. Give each tree a centre
   // and crown radius so it can clear the line of sight independently.
   const watch = new T.Vector3()
@@ -427,6 +434,7 @@ export function landscape(
   // Small batches keep distant vineyards, orchards and paving off the GPU.
   for (let a = WEST; a < bounds[1] + 1; a += 120)
     for (let b = NORTH; b < bounds[3]; b += 120) {
+      yield
       const trees = []
       share(a + 60, b + 60, 100)
       const { lots, ways, plots, near: here } = tileAt(a + 60, b + 60)

@@ -3,6 +3,7 @@
 // tools/street/models. Pure: a list of things for town-batch.js, every height a true one.
 //   things: { x, y, z, r, parts: [{ k, x, y, z, yaw, sx, sy, sz, lean }], tint, box? (what fades: view.js) }
 // A piece's low side is its front (+z). lean: metres up for each metre along the piece, so that a wall's top follows a street.
+import { atOnce } from './turns.js'
 import { PLAN, onSquare } from './city-plan.js'
 import { elevation } from './geography.js'
 import { streetLines, freeLot, shops, walkable } from './world.js'
@@ -104,13 +105,15 @@ export function depthAt(q, t, most) {
   for (let b = 0.2; b < most; b += 0.2) if (taken(q.x + q.dx * t + q.dz * (b + 0.15), q.z + q.dz * t - q.dx * (b + 0.15))) return Math.max(0.05, b - 0.4)
   return most
 }
-export function wallThings() {
+export const wallThings = () => atOnce(wallSteps())
+export function* wallSteps() {
   const out = [], banks = [], rims = []
   const planned = walls.some((w) => w.features.length)
   // Where one line of rock ends and another begins close by, the face goes on: how far the gap is, or null at a true end.
   const ends = walls.filter((w) => w.rock).flatMap((w) => { const a = w.segs[0], b = w.segs.at(-1); return [[w, a.x, a.z], [w, b.x + b.dx * b.l, b.z + b.dz * b.l]] })
   const meets = (w, last) => { const [, x, z] = ends.find((e, i) => e[0] === w && (i % 2 === 1) === last), d = Math.min(9, ...ends.filter((e) => e[0] !== w).map((e) => Math.hypot(e[1] - x, e[2] - z))); return d < 2.6 ? d : null }
-  for (const w of walls) w.segs.forEach((q, i) => {
+  for (const w of walls) for (const [i, q] of w.segs.entries()) {
+    yield
     const here = w.features.map((f) => ({ ...f, at: f.at - q.s }))
     const top = (t) => q.t0 + ((q.t1 - q.t0) * t) / q.l, foot = (t) => q.f0 + ((q.f1 - q.f0) * t) / q.l
     const yaw = Math.atan2(-q.dz, q.dx), lean = (q.t1 - q.t0) / q.l, bend = (a, b) => a && b && a.dx * b.dx + a.dz * b.dz < 0.985
@@ -165,7 +168,7 @@ export function wallThings() {
         t += l
       })
     }
-  })
+  }
   // Along an edge in the open that the plan has neither wall nor rock for.
   const set = []
   for (const [x, z] of PLAN?.edges || []) {
@@ -241,9 +244,11 @@ const underWall = (x, z) => {
   }
   return !!wallsBy.get(Math.floor(x / 32) * 65536 + Math.floor(z / 32))?.some((q) => { const n = byWall(q, x, z); return n && n.back > -1.6 && n.back < 3.4 })
 }
-export function plantThings() {
+export const plantThings = () => atOnce(plantSteps())
+export function* plantSteps() {
   const lots = new Map()
   for (const { kind, poly, holes = [] } of PLAN?.planting || []) {
+    yield
     const [step, share, ...list] = KINDS[kind] || KINDS.scrub
     // In rows along the patch's longest side.
     let long = [1, 0], most = 0
@@ -278,7 +283,8 @@ export function plantThings() {
   for (const q of PLAN?.plots || []) for (let a = -20; a <= 20; a += 20) for (let b = -20; b <= 20; b += 20) { const k = cell(q.x + a, q.z + b); rows.has(k) ? rows.get(k).push(q) : rows.set(k, [q]) }
   const fronts = (x, z) => rows.get(cell(x, z)) || []
   const places = [...stairs.flatMap((o) => [pointOn(o, 0), pointOn(o, o.len)]).map((p) => [p.x, p.z, WEEDS]), ...(PLAN ? corners().map(([x, z]) => [x, z, CORNER]) : [])]
-  for (const [X, Z, R] of places)
+  for (const [X, Z, R] of places) {
+    yield
     for (let a = -R; a <= R; a += 2) for (let b = -R; b <= R; b += 2) {
       if (Math.hypot(a, b) > R) continue
       const i = Math.round((X + a) / 2) * 2, j = Math.round((Z + b) / 2) * 2, id0 = i + ',' + j
@@ -296,6 +302,8 @@ export function plantThings() {
       if (!lots.has(id)) lots.set(id, [])
       lots.get(id).push({ k: bush ? (roll(i, j, 15) < 0.5 ? 'shrub' : 'myrtle') : roll(i, j, 15) < 0.78 ? 'grass' : 'flowers', x, y: elevation(x, z) - 0.08, z, yaw: roll(i, j, 16) * 6.283, sx: size, sy: size, sz: size, low: bush })
     }
+  }
+  yield
   // Single things where the plan puts them: a tree in a court or by a wall, a fountain at the foot of a stair.
   for (const [kit, k, x, z, yaw, sx, sy] of PLAN?.loose || []) {
     if (!plan[k] || !/horti|scalae/.test(kit)) continue
@@ -303,6 +311,7 @@ export function plantThings() {
     if (!lots.has(id)) lots.set(id, [])
     lots.get(id).push({ k, x, y: elevation(x, z) - (kit === 'horti' ? 0.08 : 0), z, yaw, sx, sy, sz: Math.abs(sx), placed: true })
   }
+  yield
   strips.clear() // (nothing asks again)
   wallsBy.clear()
   return [...lots.values()].map((parts) => {

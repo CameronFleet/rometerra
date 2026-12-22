@@ -34,6 +34,7 @@ import { abroad as gettingAbout } from './abroad.js' // M3: the barge, Ostia's n
 import { leg, QUAYS } from './barge.js'
 import { text as ostiaText } from './quests/text-ostia.js'
 import { createView } from './view.js'
+import { inTurns } from './turns.js'
 import { streaming } from './stream-plan.js'
 import { loadBaked } from './stream-baked.js'
 import { bathOrigin, sites, route, distance, district, nearest, seal, nodes, residents } from './world.js'
@@ -217,7 +218,7 @@ if (streaming) await loadBaked()
 let wakeIn = null
 let view
 try {
-  view = createView(canvas, s)
+  view = await inTurns(createView(canvas, s))
   seal()
   if (!walkable(Math.round(p.x), Math.round(p.z))) Object.assign(p, nearest(p)) // the view adds a few walls of its own (old gates)
   // Saved in a great building's room, which has yet to be fetched: he waits on the step, and is back in as soon as it is there.
@@ -234,7 +235,7 @@ try {
     '<h1>Rome needs WebGL 2</h1><p>Enable graphics acceleration and reload in a modern browser.</p>'
   throw error
 }
-if (!regionOf(p)) view.approach(p, 1e9) // the ground in sight, as part of loading: the title has the city behind it
+if (!regionOf(p)) await inTurns(view.settle(p)) // the ground in sight, as part of loading: the title has the city behind it
 // Round 13: other players (presence and chat only; saves stay here). Offline, nothing changes.
 const mp = multiplayer({ s, p, view, notify: (m) => notify(m) })
 // The quest-complete line, level-ups, storyline cards and street names take turns; a story card or an
@@ -3653,3 +3654,4 @@ if (regionOf(p)) cross(regionOf(p).id, { x: p.x, z: p.z })
 if (stats) stats.panel({ view, p })
 // Set the camera and hit regions before accepting the first pointer event.
 loop(performance.now())
+canvas.style.visibility = ''
