@@ -31,6 +31,7 @@ const define = {
     arrive: [0, 37],
     front: [16, 64], // open ground before it: half its width, and how far out
     ceiling: (u, v) => { const t = v - D.z0; return t > D.room - 0.5 && Math.abs(u) < D.hall ? D.floor + (t > D.doorIn - 2 ? D.doorHigh : D.frameHigh) : 99 },
+    tight: (u, v) => { const r = Math.hypot(u, v - D.z0); return r > D.room - 0.5 && r < D.deep - 0.4 && v < D.z0 + D.room * 0.9 }, // the mouths of the recesses, between their columns
     low: 5, // the lens keeps out of statues and shrines (nobody can stand there) below this height
     outer: 'outside',
     inner: 'within',
@@ -140,7 +141,16 @@ export function greatCells(o) {
         if (from < h + 1.6 && to > h + 0.6) walled.add(x + ',' + z)
       }
   }
-  const at = (x, z) => { const [u, v] = within(o, x, z); return o.slope(u, v) ?? o.height(u, v) }
+  // In the narrow places (`tight`) a metre can fall just beside the way through: there a spot half a step off counts.
+  const at = (x, z) => {
+    const [u, v] = within(o, x, z), h = o.slope(u, v) ?? o.height(u, v)
+    if (h !== null || !o.tight?.(u, v)) return h
+    for (let i = 0; i < 8; i++) {
+      const n = o.height(u + RING[i][0], v + RING[i][1])
+      if (n !== null) return n
+    }
+    return null
+  }
   for (let x = Math.floor(o.x) - r; x <= o.x + r; x++)
     for (let z = Math.floor(o.z) - r; z <= o.z + r; z++) {
       const [u, v] = within(o, x, z)

@@ -65,6 +65,17 @@ test('a save made anywhere inside opens at the same spot', () => {
       assert.deepEqual([back?.x, back?.z], [x, z], o.id)
     }
 })
+test('every recess and quest spot can be reached', () => {
+  const spots = { pantheon: [1, 2, 3, 5, 6, 7].map((k) => [18.6 * Math.sin((k * Math.PI) / 4), -9.7 + 18.6 * Math.cos((k * Math.PI) / 4)]) }
+  for (const o of greats)
+    for (const at of [...(spots[o.id] || []), ...o.plan.inside.quests.map((q) => q.at)]) {
+      if (o.height(...at) === null) continue // (the seats, until they can be climbed)
+      const p = without(o, ...at), near = plot(o).filter(([x, z]) => Math.hypot(x - p.x, z - p.z) < 1.2)
+      assert.ok(near.length, `${o.id}: nothing to stand on near ${at.map((n) => n.toFixed(1))}`)
+      const start = without(o, ...o.arrive)
+      assert.ok(near.some(([x, z]) => route({ x: Math.round(start.x), z: Math.round(start.z) }, { x, z })), o.id + ': no way to ' + at)
+    }
+})
 test('every gate of the Colosseum leads to the sand on foot', () => {
   const o = greats.find((q) => q.id === 'colosseum')
   for (const { name, line: way } of o.plan.gates) {
