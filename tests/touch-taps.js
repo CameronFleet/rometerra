@@ -184,7 +184,7 @@ try {
     if (!at) { console.log('---- nowhere to stand before', id); continue }
     await stand(at, 0.12, 20)
     let up = high
-    while (up > 1 && (await page.evaluate(([q, up]) => window.__t.view.screen(q, up)[1], [{ x: o.x + (at.x - o.x) * 0.55, z: o.z + (at.z - o.z) * 0.55 }, up])) < 190) up--
+    while (up > 1 && (await page.evaluate(([q, up]) => window.__t.view.screen(q, up)[1], [{ x: o.x + (at.x - o.x) * 0.55, z: o.z + (at.z - o.z) * 0.55 }, up])) < 250) up--
     const wall = { x: o.x + (at.x - o.x) * 0.55, z: o.z + (at.z - o.z) * 0.55 }
     await touch('a great building ' + id, wall, up, (r) => r.pending === id || !!r.end)
   }
