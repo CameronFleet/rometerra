@@ -7,6 +7,7 @@ const courtV = [{ from: [0.42, 0.55, 1], aim: 2.5, fit: 42, wide: 66 }, { from: 
 const laneV = [{ from: [0.55, 0.42, 1], aim: 3, fit: 60, wide: 96 }, { from: [1, 0.16, 0.55], aim: [4, 3, 8], fit: 34, wide: 60 }]
 const F1 = 3.85, F2 = 1.55, F4 = 12.75
 export default {
+  before: 'horreum.jpg',
   r: 13, views: grainV,
   kinds: [
     { name: "Grain dealer's store, 14 x 12 m", r: 13, views: grainV, put: [{ piece: 'grain', tints: [OCHRE] }], people: [[0, 2.35, 0, 0.08], [-0.6, 5.7, 3.1], [4.9, 5.7, 2.6]] },
@@ -31,8 +32,12 @@ export default {
     court: [
       [-11.075, 9.1, 18.85, 6.4, 0, 7.6], [11.075, 9.1, 18.85, 6.4, 0, 7.6], [0, -9.1, 41, 6.4, 0, 7.6], [-17.4, 0, 6.2, 11.8, 0, 6], [17.4, 0, 6.2, 11.8, 0, 6],
       [-2.6, 9.275, 1.9, 6.95, 0, 9], [2.6, 9.275, 1.9, 6.95, 0, 9],
-      [0, -4.8, 28.6, 2.2, 0, 0.35], [-8.1, 4.8, 12.4, 2.2, 0, 0.35], [8.1, 4.8, 12.4, 2.2, 0, 0.35], [-13.2, 0, 2.2, 7.4, 0, 0.35], [13.2, 0, 2.2, 7.4, 0, 0.35], // the walk round the court
+...Array.from({ length: 9 }, (_, i) => -12.1 + i * 3.025).flatMap((u) => (Math.abs(u) < 0.1 ? [-1] : [-1, 1]).map((t) => [u, t * 3.92, 0.6, 0.6, 0, 3])), // the columns
+      ...[-1, 1].flatMap((t) => [-1, 1].map((q) => [t * 12.32, q * 1.233, 0.6, 0.6, 0, 3])),
+      [9.4, -0.6, 1.4, 1.4, 0, 1.2], [11, -0.4, 1.4, 1.4, 0, 1.2], [-9.4, -0.9, 1.6, 1.2, 0, 1], [-1.3, 6.9, 0.5, 1.5, 0, 0.5],
     ],
   },
+  // The courtyard's walk is a low step up (0.35 m) all round, broken at the gate.
+  floor: { court: (u, v) => { const U = Math.abs(u), V = Math.abs(v); return U < 14.3 && V < 5.9 && (U > 12.1 || V > 3.7) && !(v > 0 && U < 1.9) ? 0.35 : 0 } },
   doors: { grain: [[0, 5.4]], oil: [[0, 5.2]], row: [[0, 5.4]], court: [[0, 14]] },
 }

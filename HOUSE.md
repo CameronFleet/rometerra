@@ -21,7 +21,7 @@ export default { before: 'file.jpg'?, r /* radius of the yard and shadows */, vi
   outside: [{ piece, ... }],                                                                                  // grand ones
   people: [[x, z, yaw, y]],  signs: { piece: [{ text, x, y, z, w, h, yaw, ink, ground }] },
   boxes: { piece: [[u, v, width, depth, from, to, turn?]] },   // solid, for walls and the camera
-  doors: { piece: [[u, v]] }, floor?: (u, v) => height of steps and porches outside,
+  doors: { piece: [[u, v]] }, floor?: height of steps and porches outside: (u, v) => m, or for street types { piece: (u, v) => m },
   inside: { put?, r, views: [{ name, at: [x, z], look: [x,y,z], y?, fov?, floor? }], entrances: [{ name, at: [x, z] }], quests: [{ name, at: [x, z], why }], people,
             floor: (x, z) => height or null where nobody can stand, light: { day: { lamp, hemiI, sunI, sunFrom, ... }, dusk: {...} } } }
 ```

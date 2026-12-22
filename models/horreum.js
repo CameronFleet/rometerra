@@ -161,10 +161,14 @@ function buttress(b, [map], u, y, w = 0.75, out = 0.34, row = 0.62) {
 }
 // ---------------------------------------------------------------- roofs
 // A tiled slope. at(x, s, h): x metres along the eave, s 0 at the eave to 1 at the ridge. clip(x): where the slope starts there.
-function tiled(b, at, x0, x1, run, { pitch = 0.72, row = 1.15, clip, lean = false } = {}) {
+function tiled(b, at, x0, x1, run, { pitch = 0.72, row = 1.15, clip, lean = false, breaks } = {}) {
   const E = 1e-3, L = x1 - x0, from = (x) => (clip ? Math.min(1, Math.max(0, clip(x))) : 0)
   b.flag(2, () => b.both(() => {
     if (!b.fine) {
+      if (!b.level && breaks) { // far away: cut only where the outline turns
+        for (let i = 0; i < breaks.length - 1; i++) { const a = breaks[i], c = breaks[i + 1], p = from(a + E), q = from(c - E); if (p > 0.98 && q > 0.98) continue; b.quad(at(a, p, 0.08), at(c, q, 0.08), at(c, 1, 0.08), at(a, 1, 0.08), dim(0xcf6238, 0.8)) }
+        return
+      }
       const n = Math.max(1, Math.round(L / (b.level === 1 ? (lean ? 2.6 : 1.7) : clip ? 6 : 30)))
       for (let i = 0; i < n; i++) { const a = x0 + (L * i) / n, c = x0 + (L * (i + 1)) / n, p = from(a + E), q = from(c - E); if (p > 0.98 && q > 0.98) continue; b.quad(at(a, p, 0.08), at(c, q, 0.08), at(c, 1, 0.08), at(a, 1, 0.08), dim(0xcf6238, 0.86 - (i % 2) * 0.1)) }
       return
@@ -173,17 +177,17 @@ function tiled(b, at, x0, x1, run, { pitch = 0.72, row = 1.15, clip, lean = fals
     for (let i = 0; i <= n; i++) {
       const x = x0 + W * i, end = i === 0 ? w : i === n ? -w : 0, X = x + end * 0.9, cs = Math.max(i ? from(x - E) : 0, i < n ? from(x + E) : 0)
       for (let j = 0; j < m; j++) {
-        const s0 = j / m, s1 = (j + 1) / m
+        const s0 = j / m, s1 = (j + 1) / m, lift = lean && j ? 0.012 : 0.07 // a lean row starts where the one below it ends: no riser, no gap
         if (i < n) {
           const p = Math.max(s0, from(x + E)), q = Math.max(s0, from(x + W - E)), c = b.jit(TILE[Math.floor(b.rand() * 5)], 0.08)
           if (p < s1 - 0.01 || q < s1 - 0.01) {
-            b.quad(at(x, p, 0.07), at(x + W, q, 0.07), at(x + W, Math.max(q, s1), 0.01), at(x, Math.max(p, s1), 0.01), c, 1, 1, 0.84, 0.84)
+            b.quad(at(x, p, lift), at(x + W, q, lift), at(x + W, Math.max(q, s1), 0.01), at(x, Math.max(p, s1), 0.01), c, 1, 1, 0.84, 0.84)
             if (p === s0 && q === s0 && (j === 0 || !lean)) b.quad(at(x, s0, -0.02), at(x + W, s0, -0.02), at(x + W, s0, 0.07), at(x, s0, 0.07), c, 0.5, 0.5, 0.7, 0.7)
           }
         }
         const a = Math.max(s0, cs)
         if (a > s1 - 0.01) continue
-        const c = b.jit(TILE[Math.floor(b.rand() * 5)], 0.08), t0 = [X, a, 0.21], t1 = [X, s1, 0.15]
+        const c = b.jit(TILE[Math.floor(b.rand() * 5)], 0.08), t0 = [X, a, lean && j ? 0.152 : 0.21], t1 = [X, s1, 0.15]
         b.quad(at(X - w, a, 0.02), at(...t0), at(...t1), at(X - w, s1, 0), c, 0.72, 1.05, 1.05, 0.72)
         b.quad(at(...t0), at(X + w, a, 0.02), at(X + w, s1, 0), at(...t1), c, 1.05, 0.72, 0.72, 1.05)
         if (j === 0 || a > s0) b.tri(at(X - w, a, 0.02), at(X + w, a, 0.02), at(...t0), dim(c, 0.6))
@@ -521,6 +525,7 @@ function court(b) {
   // the long wings stand higher than the side wings: their ends show as gables
   for (const s of both) for (const t of both) {
     const X = (s * W) / 2, z0 = t > 0 ? F - wing : -F
+    b.flag(1, () => b.both(() => { const z = t * cz, a = s * cx, c = s * (W / 2); b.quad([a, low - 0.1, z], [c, low - 0.1, z], [c, eave, z], [a, eave, z], P.plaster) })) // the long wing's wall over the side wing's roof
     b.flag(1, () => { const p = [[X, low, z0 + wing], [X, low, z0], [X, eave, z0], [X, eave, z0 + wing]]; s > 0 ? b.quad(...p, P.plaster) : b.quad(p[1], p[0], p[3], p[2], P.plaster) })
   }
   quoins(b, O, 1.24, mid, { row: 0.65, sides: 'fblr' })
@@ -542,7 +547,7 @@ function court(b) {
     zone(b, g[k], mid, ge, 'stucco', [hole, ...win]); fit(b, g[k], win)
     if (b.level) { const z = k === 'f' ? gz : gi, s = k === 'f' ? 1 : -1; b.flag(1, () => spandrel(b, 0, half + ring, 0, half, spring, 5.2, z, s, P.plaster, ring)); if (b.fine) for (const t of both) zone(b, [g[k][0], 0], 0, spring, 'block', [], { u0: t < 0 ? -half - ring : half, u1: t < 0 ? -half : half + ring, row: 0.6 }); else for (const t of both) b.quad(...(t < 0 ? [[-half - ring, 0], [-half, 0], [-half, spring], [-half - ring, spring]] : [[half, 0], [half + ring, 0], [half + ring, spring], [half, spring]]).map(([u, v]) => g[k][0](u, v, 0)), TUFA) }
   }
-  for (const k of 'lr') zone(b, g[k], b.fine ? 0 : 4, ge, 'stucco', [])
+  for (const k of 'lr') zone(b, g[k], 0, ge, 'stucco', [])
   if (b.level) archway(b, 0, 0, half, spring, gi - 0.03, gz + 0.03, { ring, n: 9, color: TRAV, inner: 0xcfa978 })
   else b.quad([-half, spring + half * 0.7, gz], [half, spring + half * 0.7, gz], [half, spring + half * 0.7, gi], [-half, spring + half * 0.7, gi], dim(TUFA, 0.6))
   for (const s of both) {
@@ -571,15 +576,15 @@ function court(b) {
       b.at(x, 0.05, (z0 + z1) / 2, () => { const L = z0 - z1; for (let i = 0; i < 4; i++) b.box(-L / 2 + (L * (i + 0.5)) / 4, 0, 0, L / 4 - 0.02, spring + 0.1, 0.12, b.jit(DOORS[0], 0.07), 'fblrt'); for (const y of [0.3, 1.3, 2.4]) b.box(0, y, 0.06, L - 0.1, 0.16, 0.05, P.iron, 'ftd'); b.box(-L / 2 + 0.25, 1.62, 0.08, 0.2, 0.34, 0.09, C.gold, 'flrtd') }, (-s * pi) / 2)
     }
     b.box(-half + 0.34, 0.04, gi + 1.5, 0.5, 0.46, 1.5, P.pale, 'fblrt') // the doorkeepers' bench, and the bar of the gate leaning by it
-    b.limb([half - 0.25, 0.05, gi + 0.8], [half - 0.1, 2.9, gi + 0.8], 0.1, 0.1, P.pale, 4)
+    b.limb([half - 0.25, 0.05, gi + 0.8], [half - 0.1, 3.3, gi + 0.8], 0.1, 0.1, P.pale, 4)
   }
   wallLamp(b, -2.35, 3.75, gz + 0.02, 1.2); wallLamp(b, 2.35, 3.75, gz + 0.02, 1.2)
-  lamp(b, 0, 3.3, gm, 2.6, 1, 3); if (b.fine) { b.box(0, 3.45, gm, 0.03, 1.05, 0.03, P.iron, 'fblr'); b.at(0, 3.2, gm, () => b.lathe([[0, -0.1], [0.2, 0], [0.24, 0.1], [0.04, 0.34]], 6, [C.bronze, C.gold, C.bronze])) }
+  lamp(b, 0, 3.3, gm, 2.6, 1, 3); if (b.fine) { b.box(0, 3.45, gm, 0.03, 1.05, 0.03, P.iron, 'fblr'); b.at(0, 3.2, gm, () => b.lathe([[0, -0.1], [0.2, 0], [0.24, 0.1], [0.04, 0.34]], 6, [C.bronze, C.gold, C.bronze])); b.at(0.16, 3.2, gm, () => b.lit(1.6, () => b.lathe([[0.07, 0.08], [0, 0.34]], 3, C.flame))) }
   // ---- the court: stores on all four sides behind a walk on tufa columns
   b.quad([-cx, 0.02, cz], [cx, 0.02, cz], [cx, 0.02, -cz], [-cx, 0.02, -cz], 0xcaa270)
   const I = [ // wall, half length, height, doors
-    [0, cz, pi, cx, eave, [-11.3, -8.1, -4.9, 4.9, 8.1, 11.3]], [0, -cz, 0, cx, eave, [-12.6, -9, -5.4, -1.8, 1.8, 5.4, 9, 12.6]],
-    [-cx, 0, pi / 2, cz, low, [-3.4, 0, 3.4]], [cx, 0, -pi / 2, cz, low, [-3.4, 0, 3.4]],
+    [0, cz, pi, cx, eave, [-10.6, -7.6, -4.65, 4.65, 7.6, 10.6]], [0, -cz, 0, cx, eave, [-10.6, -7.56, -4.54, -1.51, 1.51, 4.54, 7.56, 10.6]],
+    [-cx, 0, pi / 2, cz, low, [-2.72, 0, 2.72]], [cx, 0, -pi / 2, cz, low, [-2.72, 0, 2.72]],
   ]
   const wy = 4.05, ey = 3.28, run = walk + 0.4
   I.forEach(([x, z, turn, L, h, doors], k) => b.at(x, 0, z, () => {
@@ -598,7 +603,7 @@ function court(b) {
       if (gate) { const u = a < -5 ? c : a, p = [[u, 0, walk], [u, 0, 0], [u, plat, 0], [u, plat, walk]]; a < -5 ? b.quad(...p, TRAV) : b.quad(p[1], p[0], p[3], p[2], TRAV) }
     }
     const c = L - walk, open = 3.0, clip = (u) => (gate && Math.abs(u) < open ? 1 : (Math.abs(u) - (L - run)) / run) // the walk stops short of the gate
-    tiled(b, (u, s, q) => [u, ey + (wy - ey) * s + 0.08 + q, run * (1 - s)], -L, L, run * 1.05, { pitch: gate ? 28.6 / 27 : 1.06, row: 2.7, clip, lean: true })
+    tiled(b, (u, s, q) => [u, ey + (wy - ey) * s + 0.08 + q, run * (1 - s)], -L, L, run * 1.05, { pitch: gate ? 28.6 / 27 : 1.06, row: 2.7, clip, lean: true, breaks: gate ? [-L, run - L, -open, open, L - run, L] : [-L, run - L, L - run, L] })
     for (const [p, q] of gate ? [[-L, -open], [open, L]] : [[-L, L]]) {
       const e = (u) => (Math.abs(u) > L - 0.01 ? Math.sign(u) * (L - run) : u), t = (u) => (Math.abs(u) > L - 0.01 ? Math.sign(u) * (c + 0.2) : u)
       if (b.fine) b.both(() => b.quad([e(p), ey + 0.02, run], [e(q), ey + 0.02, run], [q, wy + 0.02, 0], [p, wy + 0.02, 0], dim(P.wood, 0.8)))
@@ -615,7 +620,7 @@ function court(b) {
     }
   }, turn))
   for (const [x, z] of [[-9.5, -cz + 0.9], [9.5, -cz + 0.9], [-cx + 0.9, 0], [cx - 0.9, 0]]) lamp(b, x, 2.5, z, 3.6, 1, 3)
-  if (b.fine) for (const [x, z] of [[-9.5, -cz + 0.9], [9.5, -cz + 0.9], [-cx + 0.9, 0], [cx - 0.9, 0]]) { b.box(x, 2.6, z, 0.03, 1.3, 0.03, P.iron, 'fblr'); b.at(x, 2.42, z, () => b.lathe([[0, -0.1], [0.18, 0], [0.2, 0.1], [0.03, 0.3]], 6, [C.bronze, C.gold, C.bronze])) }
+  if (b.fine) for (const [x, z] of [[-9.5, -cz + 0.9], [9.5, -cz + 0.9], [-cx + 0.9, 0], [cx - 0.9, 0]]) { b.box(x, 2.6, z, 0.03, 1.3, 0.03, P.iron, 'fblr'); b.at(x, 2.42, z, () => b.lathe([[0, -0.1], [0.18, 0], [0.2, 0.1], [0.03, 0.3]], 6, [C.bronze, C.gold, C.bronze])); b.at(x, 2.42, z + (Math.abs(x) > 10 ? 0 : -Math.sign(z) * 0.16), () => b.lit(1.6, () => b.lathe([[0.07, 0.08], [0, 0.34]], 3, C.flame))) }
   // work going on in the court and at the gate
   if (b.fine) {
     b.at(-6, 0.02, 0.4, () => { for (const [x, z, y, r] of [[0, 0, 0, 0], [0.9, 0.05, 0, 0], [0.45, 0, 0.36, 0.1], [0, 0.65, 0, 0], [0.4, 0.65, 0.36, 0]]) bag(b, x, y, z, r) })
@@ -631,8 +636,8 @@ function court(b) {
 export default {
   id: 'horreum', kind: 'street', name: 'Horreum', sub: 'Warehouse, late Republic, c. 50 BC',
   notes: [
-    { kind: 'known', text: "Rome's oldest big warehouses, the Horrea Galbae (first Sulpicia), were up before the Republic ended: rooms round three colonnaded courts, mostly in opus reticulatum, a net of small tufa blocks." },
-    { kind: 'known', text: 'Ostian warehouses have thick buttressed walls, few entrances, slit windows high up, and stores opening on a court or a corridor.' },
+    { kind: 'likely', text: "The Horrea Galbae in Rome (first called Sulpicia) were probably begun before the Republic ended: rooms round three colonnaded courts, mostly in opus reticulatum, a net of small tufa blocks." },
+    { kind: 'known', text: 'Ostia\'s warehouses, nearly all imperial, have thick buttressed walls, few entrances, slit windows high up, and stores opening on a court or a corridor.' },
     { kind: 'known', text: "Barred doors: at Ostia's Horrea Epagathiana (about AD 145) wooden beams slid into holes in the travertine jambs and were bolted. We assume the same kind of lock two centuries earlier." },
     { kind: 'known', text: 'Guards mattered. Roman law says break-ins happen mostly in apartment blocks and warehouses, and that the watchmen are usually the ones punished.' },
     { kind: 'likely', text: 'A 1st-century BC courtyard with tufa columns and netted stonework: the Horrea of Hortensius at Ostia are perhaps that old. The courtyard here follows them and the Grandi Horrea, at under half size.' },

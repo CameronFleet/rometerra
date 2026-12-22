@@ -13,7 +13,7 @@ No Republican warehouse stands above its lower walls, and nearly all the detaile
 | Ostia, "Magazzini Repubblicani": opus quasi reticulatum, portico on tufa pillars | [6] | end of 1st c. BC | known (its use as a warehouse is debated) |
 | Ostia, Grandi Horrea: court with tufa columns and Doric travertine capitals; outer walls of big rough tufa blocks 0.53-0.66 m high; entered from the river side; no upper floor at first | [7], [8] | **imperial** (Claudius); a 1st c. BC start has been proposed [8] | known |
 | Size of a cella: about 47-55 m2 at the Grandi Horrea; about 21 x 8 m in the Porticus Aemilia | [9] | **imperial** | known |
-| Raised floors on low walls: 0.55-0.60 m high at the Grandi Horrea, 0.65 m in the Porticus Aemilia, channels 0.25-0.40 m wide | [9], [4] | **imperial** (2nd-3rd c. AD) | known |
+| Raised floors on low walls: 0.55-0.60 m high at the Grandi Horrea (the 0.65 m first noted for the Porticus Aemilia could not be found again in the source, so it isn't used), channels 0.25-0.40 m wide | [9], [4] | **imperial** (2nd-3rd c. AD) | known |
 | Granaries should be raised and face north or east, to keep cool | Vitruvius 6.6 [10] | c. 30-20 BC | known |
 | General look: buttresses, thick walls, few entrances, slit windows high up, special locks, cellae on a court or a corridor | [11] (after Rickman 1971, not read directly) | mostly **imperial** | known |
 | Barred doors: beam slid into a square and an L-shaped hole in travertine jambs, held by a bolt, probably padlocked. Gate with columns, architrave, pediment and name; double vestibule | Horrea Epagathiana [12] | **imperial**, c. AD 145-150 | known |
@@ -55,3 +55,5 @@ No Republican warehouse stands above its lower walls, and nearly all the detaile
 11. Ostian horrea, introduction: https://ostia-antica.org/dict/topics/horrea/intro.htm
 12. Horrea Epagathiana et Epaphroditiana: https://www.ostia-antica.org/regio1/8/8-3.htm
 13. Digest 1.15.3.2, quoted at https://ostia-antica.org/dict/topics/golden/golden-13.htm
+
+- **Disagreement:** Platner & Ashby put the Horrea Galbae before the end of the Republic; others say its founding date isn't clear. Shown to players as likely.
