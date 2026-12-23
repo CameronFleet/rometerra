@@ -36,11 +36,11 @@ test('The edge of it is soft', () => {
   for (let x = 0; x < 3; x += 0.05) { const now = goneAt([x, 0, -10], [0, 0, -20]); assert.ok(was - now >= 0 && was - now < 0.2); was = now }
 })
 test('No great building fades while he is on its ground; it opens instead', () => {
-  assert.match(view, /const his = o\.gives && isIn\(o\.landmark, p\)/)
+  assert.match(view, /const his = o\.opens && isIn\(o\.landmark, p\)/)
   assert.match(view, /ghost\(o, his \? 1 : want, dt, initial\)/)
   assert.match(view, /const want = seeing \|\| \(inside && !his\) \? 1 :/)
-  assert.match(read('great-view.js'), /q\.entry = \{ gives: q\.gives,/)
-  assert.match(stone, /const entry = \{\n\s+gives, g,/)
+  assert.match(read('great-view.js'), /q\.entry = \{ opens: q\.opens,/)
+  assert.match(stone, /const entry = \{\n\s+opens, g,/)
 })
 test('Columns are told from walls', () => {
   assert.deepEqual(posts([[0, 0, 1, 1, 0, 6], [4, 0, 1, 1, 0, 6], [4, 0, 1.4, 1.4, 6, 8.5], [10, 0, 8, 1, 0, 6], [20, 0, 1, 1, 0, 1]]), [true, true, true, false, false])
@@ -79,4 +79,7 @@ test('Walking into a great building does not turn his picture round, and the len
       assert.ok(most < 0.12, `${most.toFixed(3)} of the distance in one frame`)
     }
   })
+})
+test('Its opening has a name of its own (a great building has `gives` already: what it holds is let go)', () => {
+  assert.doesNotMatch(read('great-view.js'), /gives: \{ value/)
 })

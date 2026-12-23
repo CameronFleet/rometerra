@@ -62,7 +62,7 @@ export function unpack(m) {
 const GROUNDLESS = { value: 1e5 }
 // The building he is in stays standing: only what is between the lens and him opens, as wide as he needs and soft at the edge,
 // in the same dot pattern (so what lies behind it, its own floor and far walls, is there to see). at: his chest as the lens sees
-// it; up: which way is up for the lens. knobs.gives: 0 shut, 1 open; to 2, all that is close before the lens goes as well.
+// it; up: which way is up for the lens. knobs.opens: 0 shut, 1 open; to 2, all that is close before the lens goes as well.
 export const OPENING = { at: { value: new T.Vector3(0, 0, -1) }, up: { value: new T.Vector3(0, 1, 0) }, full: 1.7, edge: 3.1, feet: -1.15 }
 const SHUT = { value: 0 }
 export function openTo(lens, x, y, z) {
@@ -85,7 +85,7 @@ export class Stone extends T.MeshStandardMaterial {
     shader.uniforms.lamplight = this.knobs.lamplight
     shader.uniforms.share = this.knobs.share
     shader.uniforms.foot = this.knobs.foot || GROUNDLESS
-    shader.uniforms.gives = this.knobs.gives || SHUT
+    shader.uniforms.gives = this.knobs.opens || SHUT
     shader.uniforms.himAt = OPENING.at
     shader.uniforms.upward = OPENING.up
     // Colours are read inside the triangle, or thin slivers leave dark specks along edges.
@@ -179,10 +179,10 @@ export function buildLandmarks(scene, cut, picks, spot) {
     g.name = o.id
     scene.add(g)
     const lamplight = { value: new T.Color(0, 0, 0) }
-    const gives = { value: 0 }
+    const opens = { value: 0 }
     const part = (packed) => {
       const share = { value: 1 },
-        m = new T.Mesh(unpack(packed), new Stone({ lamplight, share, gives }))
+        m = new T.Mesh(unpack(packed), new Stone({ lamplight, share, opens }))
       if (o.base !== undefined) m.material.defines.RIGID_BODY = 1
       m.scale.setScalar(packed.unit * o.scale)
       m.position.fromArray(packed.mid).multiplyScalar(o.scale)
@@ -202,7 +202,7 @@ export function buildLandmarks(scene, cut, picks, spot) {
     picks.push(low)
     const across = Math.abs(o.c), along = Math.abs(o.s)
     const entry = {
-      gives, g, mesh: low, k: o.id, landmark: o, x: o.x, z: o.z,
+      opens, g, mesh: low, k: o.id, landmark: o, x: o.x, z: o.z,
       w: (o.w * across + o.d * along) * o.scale,
       d: (o.d * across + o.w * along) * o.scale,
       h: o.h * o.scale,
