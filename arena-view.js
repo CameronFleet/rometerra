@@ -14,7 +14,7 @@ import { elevation } from './geography.js'
 import { walkable } from './world.js'
 import { fighter, strike, hitSkill } from './brawl.js'
 import { inShape } from './foes.js'
-import { fightMarks, foeLabel, shake, tellOpening } from './fight-marks.js'
+import { fixedParts, keepClear, fightMarks, foeLabel, shake, tellOpening } from './fight-marks.js'
 import { createQuestFight, questTick, questSend, standing, isOpen, safeBack, safeSpot, shapesOf, gap, CLEAR, FLEE, calm, FIGHTS } from './arena.js'
 
 const { min, max, abs, hypot, sin, cos, PI } = Math
