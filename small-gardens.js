@@ -1,6 +1,6 @@
 // Small gardens on open grass where the bigger city looks bare: four tables (tools/street/plan/garden-small-*.js), laid out by the same function as the great ones
 // (gardens.js) and drawn with them (garden-view.js). Pure: no three.js. Each stands on level ground, clear of streets, doors, footpaths, yards, planted beds, the
-// river, the hills' stairs, every place a quest, course or shrine sends him to, and the ways there. He can walk into and round every one.
+// river, the aqueducts, the hills' stairs, every place a quest, course or shrine sends him to, and the ways there. He can walk into and round every one.
 import { PLAN } from './city-plan.js'
 import { elevation } from './geography.js'
 import { blockProp, seal } from './world.js'
@@ -14,8 +14,8 @@ const TABLES = { court, grove, walk, nook }
 const PLACES = {
   nook: [[-408, -770, 1.023], [1173, 58, 0.2509], [-322, -948, -1.274], [1094, 316, -0.2458], [1052, 410, 2.8966], [-270, -818, -1.212], [915, -1160, -2.5028], [1500, -479, -2.7331], [-210, 1159, -1.9322], [-765, 772, 0.6396]],
   walk: [[-192, -776, 0.0839], [837, -1100, -2.5028], [846, 1036, 2.6538]],
-  court: [[1254, 421, -0.7119], [-1257, -641, 1.9441], [-864, 1021, -1.667], [-1500, -521, 0.7857], [1461, -287, 0.0623], [987, 1111, 2.6538]],
-  grove: [[-1458, -1091, -0.962], [1473, -971, -2.6634], [1464, 667, 2.4297], [201, -1241, 0.7552]],
+  court: [[1428, 577, -0.7119], [-1257, -641, 1.9441], [-864, 1021, -1.667], [-1500, -521, 0.7857], [1461, -287, 0.0623], [987, 1111, 2.6538]],
+  grove: [[-1458, -1091, -0.962], [1473, -971, -2.6634], [1464, 667, 2.4297], [1014, -1235, -2.5028]],
 }
 // The off switch: the ids of plots that stay open grass ('court-2'), or a whole kind ('court'). Off, a plot has no walls, no plants, no picture on the map, and blocks nothing.
 const OFF = []
