@@ -41,11 +41,13 @@ export const theatres = {
     // How high the rows stand, for the lens behind him.
     bowl: (u, v, his) => {
       const [X, Z] = own(u, v), r = hypot(X, Z)
-      if (Z < 0) return floor(u, v) === null ? his + 2.4 : 0
+      // Before the seats only what is really high stops it (walls, halls, temples: the boxes; here the columns of the stage wall and
+      // the stage's ends). Not every strip where nobody can stand: a stair's edge, a player or a pier would pull it to his head.
+      if (Z < (abs(X) > 9 ? -0.4 : 0)) return Z < S.front && Z > H.back && (Z < S.back + 2 || abs(X) > S.half - 0.5) && floor(u, v) === null ? his + 2.4 : 0
       if (abs(X) < T.stair && r < W[0]) return stairY(r)
       if (r < L.r) return 0
       if (r < W[0]) return L.y + T.rise * down((r - L.r) / T.deep)
-      return r < W[1] ? W[2] : r < T.gallery.r ? U.y + T.rise * down((r - U.r) / T.deep) : r < T.gallery.wall ? T.gallery.y : 99
+      return r < W[1] ? W[2] : r < T.gallery.r ? U.y + T.rise * down((r - U.r) / T.deep) : r < T.gallery.wall ? T.gallery.y : r < T.R + 0.7 ? 99 : 0
     },
     outer: 'outer',
     inner: ['seats', 'show'],
