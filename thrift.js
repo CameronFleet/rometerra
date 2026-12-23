@@ -200,3 +200,33 @@ export function onlySeen(scene) {
     under(this, moved)
   }
 }
+
+// ---- Fading a building's own surfaces (not the people inside it) to `a`; 1 is solid.
+// Each mesh gets a surface of its own the first time: also one that came into the building after it had faded before (someone
+// far off, drawn in one piece), or the whole picture would stop at it. twin(m): its depth-only double.
+export function fadeGroup(g, a, twin) {
+  const solid = a >= 0.999
+  for (const m of [...g.children]) {
+    if (m.userData.person || m.userData.depthTwin) continue
+    if (m.material && !Array.isArray(m.material)) {
+      if (!m.userData.base) {
+        m.material = m.material.clone()
+        m.userData.base = [m.material.opacity, m.material.transparent, m.material.depthWrite]
+        // Only meshes that are solid to begin with get a depth twin (glass, awnings, haze stay as they are).
+        if ((m.isMesh || m.isInstancedMesh) && !m.material.transparent && m.material.depthWrite) m.userData.twin = twin(m)
+      }
+      const [opacity, transparent, depthWrite] = m.userData.base, mat = m.material
+      mat.opacity = opacity * a
+      if (mat.transparent !== (transparent || !solid)) {
+        mat.transparent = transparent || !solid
+        mat.needsUpdate = true
+      }
+      mat.depthWrite = depthWrite && solid
+      if (m.userData.twin) {
+        m.userData.twin.visible = !solid
+        if (m.isInstancedMesh) m.userData.twin.count = m.count
+      }
+    }
+    fadeGroup(m, a, twin)
+  }
+}
