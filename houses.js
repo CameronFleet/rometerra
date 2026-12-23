@@ -122,14 +122,15 @@ export const homeOf = (o) => byLot.get(o)
     if (m.own) {
       best.flip = turned(plot)
       const s = best.flip ? -1 : 1, shown = plan[best.k], turn = (u, v) => toWorld(q, u * s, v)
-      const solid = ([u, v, a, b, from, to]) => { const [bx, bz] = turn(u, v); return { x: bx, z: bz, w: a, d: b, h: to, yaw, ...(from > 0 && { up: from }) } }
+      const up = plot.up || 0 // (it stands on a base of steps: city-plan.js)
+      const solid = ([u, v, a, b, from, to]) => { const [bx, bz] = turn(u, v); return { x: bx, z: bz, w: a, d: b, h: to + up, yaw, ...(from > 0 && { up: from + up }) } }
       const home = {
         ...q, ...best, door: [m.door[0] * s, m.door[1]], trade: (plot.sign && TRADES[plot.sign] || TRADES.DOMVS).piece, front: shown.front, sx: 1, sz: 1, over: 0, own: null,
-        parts: [{ k: best.k, x, z, yaw, sx: s, sy: 1, sz: 1 }],
+        parts: [{ k: best.k, x, z, yaw, sx: s, sy: 1, sz: 1, ...(up && { y: up }) }, ...(plot.with || []).map(([k, y, over]) => ({ k, x, z, y: up + y, yaw, sx: over === undefined ? s : over ? -1 : 1, sy: 1, sz: 1 }))], up,
         tint: [WALLS[best.wall], ROOFS[best.roof], CLOTH[best.cloth]],
         boxes: m.solid.map(solid), above: roofOf(m, shown.box[4]).map(solid),
-        text: null, board: shown.seller ? 'high' : 'low', seller: shown.seller && [shown.seller[0] * s, shown.seller[1]], height: shown.box[4],
-        signs: (shown.signs || []).map((g) => ({ ...g, at: turn(g.x, g.z), yaw })),
+        text: null, board: shown.seller ? 'high' : 'low', seller: shown.seller && [shown.seller[0] * s, shown.seller[1]], height: shown.box[4] + up,
+        signs: (shown.signs || []).map((g) => ({ ...g, y: g.y + up, at: turn(g.x, g.z), yaw })),
       }
       // A shop whose model has no words of its own gets a painted board over the way in: what is sold there.
       if (WITH.words && q.shop && (q.shop.item || q.shop.name === 'Tavern') && !home.signs.length) {
@@ -175,8 +176,9 @@ export const homeOf = (o) => byLot.get(o)
 const HIGH = { flankvine: 5.6, flanknotice: 4.7, flankwindows: 6, flankstore: 4.2 } // the wall each needs
 // Its painted words go with it. They read the right way round on either side.
 function hang(h, part) {
+  if (h.up) part.y = h.up
   h.parts.push(part)
-  for (const g of plan[part.k].signs || []) (h.signs ??= []).push({ ...g, at: toWorld({ ...part }, g.x * part.sx, g.z), yaw: part.yaw + (g.yaw || 0) * part.sx })
+  for (const g of plan[part.k].signs || []) (h.signs ??= []).push({ ...g, y: g.y + (h.up || 0), at: toWorld({ ...part }, g.x * part.sx, g.z), yaw: part.yaw + (g.yaw || 0) * part.sx })
 }
 for (const f of PLAN?.hung || []) {
   const h = homes[f.of]?.of.plot?.n === f.of ? homes[f.of] : homes.find((q) => q.of.plot?.n === f.of), m = h && MODELS[h.k]
@@ -233,9 +235,11 @@ export const bridges = []
     }
 }
 // ---- Single things of the street put somewhere by the plan: a cart, an altar, sacks, a greengrocer's stall.
-export const props = (PLAN?.loose || []).filter(([kit, k]) => plan[kit + '-' + k]).map(([kit, k, x, z, yaw, sx, sy], i) => {
-  const { box } = plan[kit + '-' + k], w = (box[3] - box[0]) * Math.abs(sx), d = (box[5] - box[2]) * Math.abs(sx)
-  return { x, z, yaw, w, d, k: 'prop', height: box[4] * sy, tint: [WALLS[i % WALLS.length], ROOFS[0], CLOTH[i % CLOTH.length]], parts: [{ k: kit + '-' + k, x, z, yaw, sx, sy, sz: Math.abs(sx) }], boxes: box[4] * sy > 1.3 ? [{ x, z, w, d, h: box[4] * sy, yaw }] : [] }
+export const props = (PLAN?.loose || []).filter(([kit, k]) => plan[kit + '-' + k]).map(([kit, k, x, z, yaw, sx, sy, , y = 0], i) => {
+  const { box, walls } = plan[kit + '-' + k], w = (box[3] - box[0]) * Math.abs(sx), d = (box[5] - box[2]) * Math.abs(sx)
+  return { x, z, yaw, w, d, k: 'prop', height: box[4] * sy + y, tint: [WALLS[i % WALLS.length], ROOFS[0], CLOTH[i % CLOTH.length]], parts: [{ k: kit + '-' + k, x, z, ...(y && { y }), yaw, sx, sy, sz: Math.abs(sx) }],
+    // (a gate or an arch one walks through says itself where it is solid)
+    boxes: walls ? walls.map(([u, v, a, b, from, to]) => { const [px, pz] = toWorld({ x, z, yaw }, u * sx, v * Math.abs(sx)); return { x: px, z: pz, w: a * Math.abs(sx), d: b * Math.abs(sx), h: to * sy + y, yaw, ...(from > 0 && { up: from * sy + y }) } }) : box[4] * sy > 1.3 ? [{ x, z, w, d, h: box[4] * sy + y, yaw }] : [] }
 })
 // ---- Washing from wall to wall over the lanes of the bigger city. y: how far the highest ground under it is above the ground at its middle.
 export const washing = []

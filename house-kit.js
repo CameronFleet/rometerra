@@ -25,6 +25,6 @@ export function take() {
   return t
 }
 // A house of the plan that has a model of its own: is it turned over left to right, and how far from its middle does one walk in?
-export const turned = (plot) => !!plan[plot.model]?.solid && !plot.kept && Math.floor(plot.seed * 4096) % 2 === 1
+export const turned = (plot) => !!plan[plot.model]?.solid && !plot.kept && (plot.flip ?? Math.floor(plot.seed * 4096) % 2 === 1)
 export const bayOf = (plot) => { const m = !plot.kept && plan[plot.model]; return m?.solid && m.bay ? Math.max(2 - plot.w / 2, Math.min(plot.w / 2 - 2, m.bay * (turned(plot) ? -1 : 1))) : 0 }
 export const near = () => (own ? import('./city-houses-near.js') : import('./houses-near.js'))

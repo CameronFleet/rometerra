@@ -683,8 +683,7 @@ insula/cottage twice at -844,362 and -868,370
 insula/cottage twice at 287.02,351.44 and 285.75,321.85
 insula/modest twice at 647.17,422.44 and 666.67,417.26
 insula/modest twice at 653.13,370.37 and 641.46,343.65
-insula/low twice at 683.87,350.96 and 686.46,381.69
-insula/low twice at 704.13,376.51 and 706.38,400.04`,
+insula/low twice at 683.87,350.96 and 686.46,381.69`,
   },
   'carts-touch': {
     what: "Oncoming carts pass through each other.",
