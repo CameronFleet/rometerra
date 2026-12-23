@@ -5,9 +5,9 @@ import * as H from '../kit/theatre.js'
 import * as TK from '../kit/temple.js'
 import { STONE as S, faceTo, pane, on } from '../kit/forum.js'
 import { C, P, dim, mix, bar, lamp } from '../kit/parts.js'
-import { T, own, out, rim, TIGER, CHAIR } from '../plan/marcellus.js'
+import { T, own, out, rim, TIGER, CHAIR, PLAYERS } from '../plan/marcellus.js'
 const pi = Math.PI, tau = 2 * pi, { sin, cos, abs, max, min, round, hypot, atan2, sqrt } = Math, SIDES = [1, -1], near = (b) => b.level === 2
-const TRAV = [1.03, 0.9, 0.65], PALE = [1.16, 1.1, 0.88], WHITE = [1.22, 1.18, 1.0], WARM = [1.0, 0.86, 0.62], BLUE = 0x3f6f86, RED = 0xa8402c, OCHRE = 0xe0a545, STUCCO = [1.1, 0.98, 0.74], DARK = 0x3a211a, GILT = [1.25, 0.8, 0.2], AFRICAN = 0x6b3038, WOOD = 0x9a6238, TILES = [0xe37c47, 0xc55230, 0xcf5935, 0xd9683c]
+const TRAV = [1.06, 0.91, 0.63], PALE = [1.18, 1.07, 0.79], WHITE = [1.22, 1.18, 1.0], WARM = [1.0, 0.86, 0.62], BLUE = 0x3f6f86, RED = 0xa8402c, OCHRE = 0xe0a545, STUCCO = [1.1, 0.98, 0.74], DARK = 0x3a211a, GILT = [1.25, 0.8, 0.2], AFRICAN = 0x6b3038, WOOD = 0x9a6238, TILES = [0xe37c47, 0xc55230, 0xcf5935, 0xd9683c]
 const inT = (b, fn) => b.at(0, 0, T.cz, fn, pi), mir = (b, fn) => { for (const s of SIDES) b.at(0, 0, 0, () => fn(s), 0, [s, 1, 1]) }
 const light = (b, X, y, Z, power, halo = 0) => { const [x, z] = out(X, Z); lamp(b, x, y, z, power, halo) }
 const BAYS = H.baysOf(T.bays, -pi / 2, pi / 2), OUT = H.outer(BAYS, T.R), ANG = pi / T.bays
@@ -164,15 +164,15 @@ function stage(b) {
     for (const u of [4.0, 6.3]) b.at(s * u, Y, Q.back + 1.0, () => (N ? K.column(b, { h: 10.6, r: 0.5, shaft: AFRICAN, white: WHITE, fluted: false }) : H.post(b, 10.6, 0.5, { stone: AFRICAN, white: WHITE, n: 7 })))
     if (N) for (const u of [9.35, 16.9]) b.at(s * u, 8.3, Q.back + 0.45, () => { b.box(0, 0, 0, 0.8, 0.35, 0.6, WHITE, 'flrt'); b.at(0, 0.35, 0, () => K.figure(b, u < 10 ? 'lady' : 'toga', { fine: 0, stone: WHITE, robe: PALE, cloak: s > 0 ? 0xc77a55 : 0x7f9f92, spear: false }), 0, 2.7) }) }
   b.box(0, Y + 10.6, Q.back + 0.75, 14.6, 1.0, 1.5, WHITE, 'flrtd'); pane(b, f, -7.3, 7.3, Y + 10.9, Y + 11.3, 1.515, GILT); const g = Y + 11.6; b.quad([-7.6, g, Q.back + 1.5], [7.6, g, Q.back + 1.5], [0, g + 1.9, Q.back + 1.5], [0, g + 1.9, Q.back + 1.5], BLUE); if (L) for (const s of SIDES) bar(b, f, s * 7.7, g + 0.05, 0, g + 1.95, 0.3, 1.65, WHITE)
-  on(b, f, 0, 8.6, 0.15, () => { b.box(0, -1.5, 0.2, 1.4, 1.1, 0.9, WHITE, 'flrtd'); b.at(0, -0.4, 0.2, () => K.figure(b, 'toga', { stone: GILT, robe: GILT, cloak: dim(GILT, 0.8), spear: false, fine: N ? 1 : 0 }), 0, 3.1) }, 0) // the gilded statue of Marcellus
+  on(b, f, 0, 8.6, 0.15, () => { b.box(0, -1.5, 0.2, 1.4, 1.1, 0.9, WHITE, 'flrtd'); b.at(0, -0.4, 0.2, () => K.figure(b, 'toga', { stone: GILT, robe: GILT, cloak: dim(GILT, 0.8), spear: false, fine: N ? 1 : 0 }), 0, 3.1) }, 0) // a golden Marcellus: a guess, see sources/marcellus.md
   b.box(0, Y + T.house.high, Q.back + 0.12, 2 * D + 1.2, 0.5, 0.36, WHITE, 'flrtd'); for (const s of SIDES) b.box(s * (D + 0.24), Y, Q.back + 0.1, 0.46, T.house.high, 0.24, WHITE, 'flr')
   for (const s of SIDES) for (const u of [3, 15]) K.torch(b, s * u, 3.3, Q.back + 0.05, 0, { power: 4, halo: 0 })
 }
 // ------------------------------------------------------------------------------------------------ people and things
 function show(b) { const L = b.level; if (!L) return b.quad([0, 0, 0], [0.01, 0, 0], [0.01, 0.01, 0], [0, 0.01, 0], WHITE)
   inT(b, () => {
-    const Y = T.stage.y, z = -5.6
-    b.at(-4.4, Y, z, () => H.player(b, { robe: 0x7c2f5a, cloak: OCHRE, kind: 'tragic', pose: 0 }), 0.3); b.at(-1.6, Y, z - 1.2, () => H.player(b, { robe: 0x2f6a72, cloak: RED, kind: 'comic', pose: 2, hair: 0x9c4a2c }), -0.5); b.at(5.4, Y, z, () => H.performer(b, 'piper', { robe: 0xe0a545, cloak: 0x4d6fa3 }), -0.3)
+    const Y = T.stage.y, [p, q, u] = PLAYERS
+    b.at(p[0], Y, p[1], () => H.player(b, { robe: 0x7c2f5a, cloak: OCHRE, kind: 'tragic', pose: 0 }), 0.3); b.at(q[0], Y, q[1], () => H.player(b, { robe: 0x2f6a72, cloak: RED, kind: 'comic', pose: 2, hair: 0x9c4a2c }), -0.5); b.at(u[0], Y, u[1], () => H.performer(b, 'piper', { robe: 0xe0a545, cloak: 0x4d6fa3 }), -0.3)
     // the emperor's folding chair that gave way at the opening
     b.at(CHAIR[0], 0.03, CHAIR[1], () => { b.at(0, 0.25, 0, () => H.foldingChair(b), 0.5, 1.15, 1.25); b.box(0.75, 0, 0.35, 0.5, 0.05, 0.08, 0xe6d2a4, 'fblrt') }); b.at(CHAIR[0] + 1.6, 0.03, CHAIR[1] - 0.5, () => K.person(b, { tunic: 0xd9892f, hair: 0x2a1610, board: true }), -1.9)
     tiger(b)
@@ -193,15 +193,15 @@ function tiger(b) { // tame, in a cage on low wheels: the first one Rome had see
 export default {
   id: 'marcellus', kind: 'grand', name: 'Theatre of Marcellus', sub: 'By the Tiber, as Augustus opened it in 13 BC',
   notes: [
-    { kind: 'known', text: 'In 49 BC nothing of this stood. Caesar planned a theatre here and cleared the ground, temples and all. Augustus built it, and named it after his nephew Marcellus, who had died young.' },
+    { kind: 'known', text: 'In 49 BC nothing of this stood. A few years later Caesar tore down houses and temples here and laid the foundations. Augustus finished it, and named it after his dead nephew Marcellus.' },
     { kind: 'known', text: 'The curved front had 41 arches in each of two rows, with Doric half columns below and Ionic ones above. Part of it still stands in Rome.' },
-    { kind: 'known', text: 'Big theatre masks of white marble looked down from the tops of the arches. Some were dug up here. How many kinds there were is our guess.' },
-    { kind: 'likely', text: 'On top came a closed storey with flat Corinthian pillars, about 32 metres up in all. Almost nothing of it is left. Ours reaches 20 metres.' },
+    { kind: 'known', text: 'Big theatre masks of white marble looked down from the tops of the arches. Many have been found. Ours are larger than the real ones, and their three faces are our guess.' },
+    { kind: 'likely', text: 'On top came a closed storey with flat Corinthian pillars, about 32 metres up in all. It is lost, and some have thought it had open arches. Ours reaches 20 metres.' },
     { kind: 'known', text: 'At the opening the joints of Augustus’ folding chair gave way, and he fell on his back. Suetonius tells it.' },
     { kind: 'known', text: 'Pliny says that the first tame tiger ever seen in Rome was shown in a cage at the opening of this theatre.' },
-    { kind: 'known', text: 'Four marble columns from the house of Scaurus on the Palatine were moved to this theatre. We put them at the middle door of the stage: that is likely, not certain.' },
+    { kind: 'known', text: 'Four marble columns from the house of Scaurus on the Palatine were moved to this theatre. Where they stood there is not known. We put them at the middle door of the stage.' },
     { kind: 'likely', text: 'Two halls beside the stage, and a curved wall behind it with two small buildings. They are on the ancient marble plan. That they were temples is one opinion.' },
-    { kind: 'guessed', text: 'The colours, the painted stage front, the gates and the gallery on top. The real theatre is almost twice as wide.' },
+    { kind: 'guessed', text: 'The colours, the painted stage front, the gates, the gallery on top, the golden statue over the stage door. The real theatre was almost twice as wide, with more blocks of seats.' },
   ],
   pieces: { outer: { w: 81.25, d: 62.5, h: 20.4, cell: 0.4, reach: 9, draw: outer }, house: { cell: 0.35, reach: 8, draw: house }, seats: { cell: 0.33, reach: 9, draw: seats }, show: { cell: 0.12, draw: show } },
 }
