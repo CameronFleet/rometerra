@@ -106,3 +106,7 @@ QUESTS TO PROPOSE: Roma's door (-19.6, 0) and the wedding altar (30.4, 2.6), in 
 - PLAN v3.6: about 5 m of grass between the street and the gate of the Mausoleum of Hadrian; pave it.
 - 01:15: all six of batch 2 passed. Started: cattle market (maxima, mark48, southmarket: affc96ec15239987c) and Portico of Octavia (octavia: a812923add3716637). Installing: moneta (a2566a4932b03d806), janus + juno + spes after plan v3.5.11 (ad7d8d106c9ba671e), mark138 + mark129 (abb50a342efe5dfff). Quest spot porta-capena is 78 m from its gate: the PM decides.
 - Later, if wanted: the Arcus Argentariorum (AD 204) beside the Arch of Janus, a small gate that still stands; its mark (mark49) now leads to the arch of Janus.
+
+**BATCH 3 (coordinator, 23 Dec 04:30), outside only:** apollo, villa, divusclaudius modelled and passed; tituspool, divi waiting for pictures (renders pause while a train is tested). All go into the game later on 23 December. After these nothing new until Cameron has chosen.
+- **For plan v3.6:** note on the Claudius lot that the terrace walls may stand up to 2.5 m outside it (south-west and north-east corners cut off), so nothing is built against them; keep `rock-caelian-68` to `-71`, they shape the ground.
+- Apollo Medicus: lot in the game's city at 308ee1a; it's closed ground until the temple is in, so both go live together.
