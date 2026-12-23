@@ -28,6 +28,7 @@ import { grain } from './look.js'
 import { landmarkNear } from './landmarks.js'
 import { streaming, recorder } from './stream-plan.js'
 import { greatWay, pits } from './great.js'
+import { onTemple } from './kit-temples.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 // The heights go up as half floats, still in counts: whole numbers to 2,048 are exact, and every WebGL 2 phone can blend
 // between them (16-bit whole-number textures it cannot). The shader is written from the one grid (extent.js GRID).
@@ -483,7 +484,7 @@ export function* landscape(
           continue
         // Trees keep their old places; one that would stand on a yard's shed or cart is left out (its random numbers
         // are still drawn, so no other tree moves).
-        const off = landmarkNear(x, z, 3) || greatWay(x, z, 4) || here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
+        const off = landmarkNear(x, z, 3) || greatWay(x, z, 4) || onTemple(x, z, i < 15 ? 2.2 : 1) || here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
         const cyl = off || PLAN ? () => {} : K.cyl,
           rock = off || PLAN ? () => {} : K.rock
         if (i < 15) {
