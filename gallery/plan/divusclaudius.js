@@ -1,5 +1,5 @@
-// The Temple of the Deified Claudius on the Caelian: measures (the model reads them from here), floor, solid parts, viewpoints. Metres; the middle of the lot (117.5 x 130) is the
-// origin and y = 0 is the terrace; +z is the side with the ways up. The hill falls away on the other sides: the terrace walls go down there. The temple looks to -x.
+// The Temple of the Deified Claudius on the Caelian: measures (the model reads them from here), floor, solid parts, viewpoints. Metres; the middle of the lot is the
+// origin and y = 0 is the terrace; +z is the side with the ways up. The walls stand up to 2.5 m outside the lot (112.5 x 125), before the hill's edge; two corners are cut off for the streets. The hill falls away on the other sides: the terrace walls go down there. The temple looks to -x.
 const { abs, floor, hypot } = Math, SIDES = [1, -1]
 const RISE = 0.1625, TREAD = 0.4
 export const D = {
@@ -7,7 +7,9 @@ export const D = {
   foot: { w: -14.6, n: -16.6, e: -14.6, s: -10 }, // how far down each goes
   lift: 18.58, // the terrace above the river, by the city's plan
   east: 36.4, south: -23, // how far the east wall runs to +z, and the south wall to +x: past them the hill stands high enough
-  bay: 128.2 / 14, bays: 14, rail: { h: 1.05, d: 0.6 },
+  // the cut corners: both ends of a slanting wall, and which way it looks (outwards)
+  sw: { a: [-57.9, 61.49], b: [-54.73, 64.1], n: [-0.6357, 0.7719] }, ne: { a: [57.9, -62.04], b: [55.67, -64.1], n: [0.6783, -0.7348] },
+  bay: 124.8 / 14, bays: 14, rail: { h: 1.05, d: 0.6 },
   temple: { x: 1, z: -14, steps: 16, w: 10.4, front: 12.5, back: -17.5, cols: { xs: [-9.3, -5.58, -1.86, 1.86, 5.58, 9.3], zs: [11.2, 7.4, 3.6], h: 9.6, r: 0.53 }, room: { x: 9.1, front: 0, back: -16.9, door: { half: 1.35, high: 5.6 } }, beams: 1.8, slope: 0.36, out: 0.8 },
   altar: [-27, -14],
   // garden rows: frames open towards the temple's front and back, with a path through the middle of each
@@ -33,6 +35,7 @@ export const inTemple = (x, z) => [z - T.z, T.x - x] // a place on the terrace i
 export function height(x, z) {
   if (abs(x) > D.x - D.rail.d - 0.4 || z < -D.z + D.rail.d + 0.4) return null
   if (z > D.z - 1 && !(abs(x) < 5 || (x > 28.5 && x < 37.5))) return null
+  if ([D.sw, D.ne].some((q) => (x - q.a[0]) * q.n[0] + (z - q.a[1]) * q.n[1] > -D.rail.d - 0.4)) return null
   if ((x > D.x - 2.5 && z > 0 && z < D.east + 1.2) || (z > D.z - 2.5 && x < D.south + 1.2)) return null // the ends of the two walls that stop short
   if (hypot(x - D.altar[0], z - D.altar[1]) < 2.1 || D.people.some(([a, c]) => hypot(x - a, z - c) < 0.75) || trees.some(([a, c, , k]) => hypot(x - a, z - c) < (k ? 0.8 : 1.6))) return null
   if (hedges.some(([a, c, e, f]) => x > a - 0.4 && x < c + 0.4 && z > e - 0.4 && z < f + 0.4)) return null
@@ -44,12 +47,13 @@ export function height(x, z) {
 }
 const box = (u, v, w, d, y0, y1) => [T.x - v, T.z + u, d, w, y0, y1] // from the temple's measure
 const F = D.foot, h = D.rail.h
+const slant = ({ a, b, n }, foot) => [(a[0] + b[0]) / 2 - n[0] * 0.5, (a[1] + b[1]) / 2 - n[1] * 0.5, hypot(a[0] - b[0], a[1] - b[1]), 1, foot, h, Math.atan2(n[0], n[1])]
 // The gallery stands it on a stand-in for its hill (`around`) and lifts it all to its height. The game has its own hill and city: leave `around` out there.
 const all = ['terrace', 'temple', 'garden', 'around'], Y = D.lift
 export default {
   r: 88, outside: all.map((piece) => ({ piece, y: D.lift })), people: [], floor: (x, z) => height(x, z) ?? 0,
   boxes: {
-    terrace: [[-D.x + 1, 0, 2, 2 * D.z, F.w, h], [0, -D.z + 1, 2 * D.x, 2, F.n, h], [D.x - 1, (D.east - D.z) / 2, 2, D.east + D.z, F.e, h], [(D.south - D.x) / 2, D.z - 1, D.south + D.x, 2, F.s, h]],
+    terrace: [[-D.x + 1, (D.sw.a[1] - D.z) / 2, 2, D.sw.a[1] + D.z, F.w, h], [(D.ne.b[0] - D.x) / 2, -D.z + 1, D.ne.b[0] + D.x, 2, F.n, h], [D.x - 1, (D.east + D.ne.a[1]) / 2, 2, D.east - D.ne.a[1], F.e, h], [(D.south + D.sw.b[0]) / 2, D.z - 1, D.south - D.sw.b[0], 2, F.s, h], slant(D.sw, F.w), slant(D.ne, F.n)],
     temple: [box(0, (T.front + T.back) / 2, 2 * T.w, T.front - T.back, 0, T.high), ...stand.map((q) => box(q.x, q.z, 1.3, 1.3, T.high, T.top)), box(0, (T.room.front + T.room.back) / 2, 2 * T.room.x, T.room.front - T.room.back, T.high, T.top), box(0, (T.front + T.back) / 2, 2 * T.w, T.front - T.back, T.top, T.eave + 1.2), box(0, (T.front + T.back) / 2, T.w, T.front - T.back, T.eave + 1.2, T.ridge - 0.6), [...D.altar, 3, 3, 0, 1.6]],
     garden: [...hedges.map(([a, c, e, f]) => [(a + c) / 2, (e + f) / 2, c - a, f - e, 0, R.h]), ...trees.map(([x, z, t, k]) => (k ? [x, z, 0.6, 0.6, 0, 3] : [x, z, 1.6, 1.6, 0, t * 0.6]))],
   },
