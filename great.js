@@ -26,6 +26,7 @@ import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.j
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import { houses } from './great-houses.js'
 import { market } from './great-market.js'
+import { temples } from './great-apollo.js'
 import { venusRoma } from './great-roma.js'
 import { baths } from './great-baths.js'
 import { nova } from './great-constantine.js'
@@ -1038,6 +1039,7 @@ const define = {
   ...nova,
   ...theatres,
   ...market,
+  ...temples,
   ...cattle,
   ...mausoleum,
   ...venusRoma,
