@@ -90,7 +90,7 @@ export default {
     ],
     entrances: [{ name: ways[0].name, at: [-0.6, 18.4] }, { name: ways[1].name, at: [28.4, -2.2] }],
     quests: [
-      { name: 'The stone foot', at: [-18.9, 1.1], why: 'His foot is as long as you are tall. Every petitioner lays a wax tablet by it. One of them is not a petition.' },
+      { name: 'The stone foot', at: [-18.2, -1.2], why: 'His foot is as long as you are tall. Every petitioner lays a wax tablet by it. One of them is not a petition.' },
       { name: 'Court is sitting', at: [-0.6, -9.4], why: 'The city prefect judges here. The witness swears he saw nothing, and he swears it a little too early.' },
       { name: 'Pepper under the arch', at: [-12.3, 15.9], why: 'Before this hall, pepper stores stood here. Somebody still sells from the old stock, and nobody asks how he gets in.' },
     ],
