@@ -22,15 +22,17 @@ test('he comes to the front of each, and round it, and to everybody there', () =
   for (const o of all) for (const [name, [u, v], r] of [['front', o.arrive], ['venue', o.venue, 2.5], ['left', [-o.w / 2 - 1.5, 0], 2], ['right', [o.w / 2 + 1.5, 0], 2], ['back', [0, -o.d / 2 - 1.5], 2], ...o.people.map((q) => ['somebody', q])])
     assert.ok(steps(start, near(o, u, v, r)), `${o.id}: ${name}`)
 })
-test('wherever he can stand on the steps or in a porch he can get down again', () => {
+test('he climbs the steps of each and no farther, and can get down again', () => {
   for (const o of all) {
     let n = 0, up = 0
     for (let x = Math.floor(o.x - 13); x < o.x + 13; x++) for (let z = Math.floor(o.z - 13); z < o.z + 13; z++) {
       const u = (x - o.x) * o.c - (z - o.z) * o.s, v = (x - o.x) * o.s + (z - o.z) * o.c
       if (Math.abs(u) > o.w / 2 || Math.abs(v) > o.d / 2 || !walkable(x, z)) continue
       n++; const y = floorAt(o, u, v); if (y > 0.3) up++
+      assert.ok(v > o.plan.measures.podium.front || y < 0.3, `${o.id}: in the porch at ${u.toFixed(1)},${v.toFixed(1)}`)
       assert.ok(steps({ x, z }, start), `${o.id} ${u.toFixed(1)},${v.toFixed(1)} at ${y}`)
     }
+    assert.ok(up > 0, o.id + ': no way up the steps')
     if (process.env.SAY) console.log(o.id, 'open cells on the lot', n, 'of them up on the steps or porch', up)
   }
 })
