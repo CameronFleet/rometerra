@@ -97,7 +97,10 @@ function rooms(b) {
   const X0 = W.x, y = F, m = 9
   // the long passage: marble below, painted plaster above, a barrel over it
   for (const e of both) { const g = side(e > 0 ? 'l' : 'r', e * X0), l = [W.z0, W.z1], [u0, u1] = M.span(e > 0 ? 'l' : 'r', ...l); K.veneer(b, g, u0, u1, [[y, y + 0.35, NAVY, 0.05], [y + 0.35, y + 2.2, 'pavonazzetto'], [y + 2.2, y + 2.4, YEL, 0.05]], { du: 1.7 }); K.skin(b, g, u0, u1, y + 2.4, y + W.spring, 0xecd2a0, { du: 2.4, vary: 0.02 }) }
-  for (let i = 0; i < VAULT; i++) for (let j = 0; j < m; j++) { const [p, v] = arch(i / VAULT, -X0, X0, W.spring, W.rise), [q, w] = arch((i + 1) / VAULT, -X0, X0, W.spring, W.rise), z0 = lerp(W.z0 - 0.15, W.z1, j / m), z1 = lerp(W.z0 - 0.15, W.z1, (j + 1) / m); b.quad([p, y + v, z0], [q, y + w, z0], [q, y + w, z1], [p, y + v, z1], b.jit((i + j) % 2 ? 0xe9cf9c : 0xdcbb84, 0.03)) }
+  for (let i = 0; i < VAULT; i++) for (let j = 0; j < m; j++) { const [p, v] = arch(i / VAULT, -X0, X0, W.spring, W.rise), [q, w] = arch((i + 1) / VAULT, -X0, X0, W.spring, W.rise), z0 = lerp(W.z0 - 0.15, 24.5, j / m), z1 = lerp(W.z0 - 0.15, 24.5, (j + 1) / m); b.quad([p, y + v, z0], [q, y + w, z0], [q, y + w, z1], [p, y + v, z1], b.jit((i + j) % 2 ? 0xe9cf9c : 0xdcbb84, 0.03)) }
+  // (a flat bay just inside the door, high enough for its leaves)
+  for (let i = 0; i < VAULT; i++) { const [p, v] = arch(i / VAULT, -X0, X0, W.spring, W.rise), [q, w] = arch((i + 1) / VAULT, -X0, X0, W.spring, W.rise); b.quad([p, y + v, 24.5], [q, y + w, 24.5], [q, y + 4.7, 24.5], [p, y + 4.7, 24.5], 0xecd2a0) }
+  for (const e of both) { const [u0, u1] = M.span(e > 0 ? 'l' : 'r', 24.5, W.z1); pane(b, side(e > 0 ? 'l' : 'r', e * X0), u0, u1, y + W.spring, y + 4.7, 0, 0xecd2a0) } b.quad([-X0, y + 4.7, 24.5], [X0, y + 4.7, 24.5], [X0, y + 4.7, W.z1], [-X0, y + 4.7, W.z1], 0xdcbb84)
   K.paving(b, { x0: -X0, x1: X0, z0: 11.6, z1: X - 0.6, y, nx: 3, nz: 13, joint: 0.012, bed: NAVY, color: (i, j) => b.jit((i + j) % 2 ? TILEW : 0xc9a878, 0.03) })
   { const w = O.w / 2; for (const e of both) { const g = side(e > 0 ? 'l' : 'r', e * w); const [u0, u1] = M.span(e > 0 ? 'l' : 'r', X - 0.6, X + 0.05); pane(b, g, u0, u1, F, F + O.h, 0, EDGE); b.at(e * (w - 0.02), F, X - 0.35, () => { b.box(-e * 0.05, 0, -0.78, 0.09, O.h - 0.05, 1.42, BRONZE, 'fblrt'); for (const v of [0.3, 1.7, 3.0]) b.box(-e * 0.1, v, -0.78, 0.04, 0.9, 1.1, dim(BRONZE, 1.3), 'fblrtd') }) } pane(b, faceTo(0, X - 0.55, pi), -X0 - 0.1, X0 + 0.1, F + O.h, F + 4.7, 0, S.ivory); b.quad([-w, F + O.h, X - 0.6], [w, F + O.h, X - 0.6], [w, F + O.h, X + 0.05], [-w, F + O.h, X + 0.05], S.shade) }
   // the hall of the giant: a slice of ring, white and yellow stone
@@ -159,14 +162,15 @@ const near = ['near'], two = ['near', 'far']
 export default {
   id: 'hadrian', kind: 'landmark', name: 'Mausoleum of Hadrian', sub: 'An emperor’s tomb across the Tiber, finished AD 139',
   notes: [
-    { kind: 'known', text: 'This tomb wasn’t there in 49 BC. Hadrian began it for himself, and it was finished in AD 139, nearly two centuries later. Today it is Castel Sant’Angelo.' },
-    { kind: 'known', text: 'A square base about 84 metres wide carries a drum 64 metres across. Ours is two thirds of that. Emperors from Hadrian to Caracalla were laid to rest here.' },
-    { kind: 'known', text: 'In AD 537 the Goths attacked. The defenders broke the marble statues of men and horses and threw them down on them. We put those statues on the corners, where the walls are thickest.' },
-    { kind: 'known', text: 'Bronze railings and gilded peacocks stood round the tomb. Two of the peacocks are now in the Vatican.' },
+    { kind: 'known', text: 'This tomb wasn’t there in 49 BC. Hadrian began it for himself, and it was dedicated in AD 139, nearly two centuries later. Today it is Castel Sant’Angelo.' },
+    { kind: 'known', text: 'A square base about 84 metres wide carries a drum 64 metres across. Ours is two thirds of that. The total height isn’t known.' },
+    { kind: 'known', text: 'Hadrian and Sabina lie here. Caracalla, in 217, was the last emperor buried here; his mother Julia Domna and brother Geta were moved here later.' },
+    { kind: 'known', text: 'In AD 537 the Goths attacked. The defenders threw marble statues of men and horses down on them. How the statues stood isn’t known. We put them on the corners.' },
+    { kind: 'likely', text: 'Four gilded peacocks stood on the pillars at the gate. Two that are thought to be from here are now in the Vatican’s Braccio Nuovo.' },
     { kind: 'known', text: 'Behind the door a winding ramp climbs a full turn to the tomb room. It survives, air shafts and all. Ours is shorter and steeper, with the tomb room beside the hall, not above it.' },
-    { kind: 'likely', text: 'A garden grew on top: its earth was found. The mound and the cypresses follow the tomb of Augustus.' },
+    { kind: 'likely', text: 'A garden grew on top, and a giant statue of Hadrian stood in the hall. The mound and the cypresses follow the tomb of Augustus.' },
     { kind: 'guessed', text: 'The chariot on top. One late writer describes it. Whether it was there, and whether Hadrian drove it as the Sun, is disputed. So is what stood under it.' },
-    { kind: 'guessed', text: 'Colours, the statues round the drum, the urns, and the words over the door. The real inscription named Hadrian and Sabina too, but was longer.' },
+    { kind: 'guessed', text: 'Colours, the statues round the drum and the urns. The words over the door are shortened: the real ones also name Antoninus, who gave the tomb. In 139 most tablets were still blank.' },
   ],
   pieces: { tomb: { w: 56, d: 56, draw: tomb, versions: two, reach: 9 }, fence: { w: 56, d: 56, draw: fence, versions: two }, shut: { w: 4, d: 2, draw: shut, versions: two }, rooms: { w: 12, d: 20, draw: rooms, versions: near, reach: 6 }, ramp: { w: 24, d: 24, draw: ramp, versions: near, reach: 6 }, urns: { w: 10, d: 14, draw: urns, versions: near, reach: 6 }, sunlight: { w: 20, d: 20, draw: sunlight, versions: near, strength: 0.001 }, shafts: { w: 20, d: 20, draw: shafts, versions: near, strength: 0.001 }, ground: { w: 180, d: 220, draw: ground, versions: near, ground: 0 } },
 }
