@@ -6,7 +6,7 @@
     "boss": "node tests/boss.js",
     "boss-solo": "node tests/boss-solo.js",
     "start": "node server.js",
-    "test": "ROME_MAP=1 node --test tests/*.test.js",
+    "test": "node --test tests/*.test.js; a=$?; ROME_MAP=1 node --test $(grep -l old-map.js tests/*.test.js) && exit $a",
     "playtest": "node tests/play.js",
     "controls": "node tests/controls.js",
     "phone": "node server.js --phone",

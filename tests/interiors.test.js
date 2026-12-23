@@ -27,7 +27,8 @@ test('venues identify themselves and the sand connects to both arena entrances',
   assert.equal(roomName(roomAt(sites.colosseum)), 'Colosseum')
 })
 
-test('hall entrances follow their processional axes and old saves clear new columns', () => {
+// (the bigger city's halls are turned with the Forum, and arrival() turns with them: 0 and a quarter turn are map 1's)
+test('hall entrances follow their processional axes and old saves clear new columns', smaller, () => {
   const a = roomAt(venues.aemilia)
   assert.equal(arrival(a)[0], Math.PI / 2)
   assert.equal(arrival(roomAt(venues.curia))[0], 0)

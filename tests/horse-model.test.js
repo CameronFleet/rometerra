@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { horse, horseFrames, seatedRider } from '../arrival-film-view.js'
 import { merge } from '../aerarium-view.js'
 import { horseLeg, horsePhase, seat } from '../horse-model.js'
@@ -35,7 +36,8 @@ test('walk lifts LH LF RH RF in order with three grounded soles and a backward h
   })
 })
 
-test('a trot changes diagonals through suspension and supports track the staged distance', () => {
+// (to a millionth of a metre: the film's places are rounded to 0.1 m on the bigger map, which leaves 0.00003 m)
+test('a trot changes diagonals through suspension and supports track the staged distance', smaller, () => {
   const contacts = (i) => legs.filter((leg) => !horseLeg(i, leg, true).lift)
   assert.deepEqual(contacts(0), [0, 3])
   assert.deepEqual(contacts(4), [1, 2])

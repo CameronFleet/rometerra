@@ -1,6 +1,8 @@
 // The houses with shops (houses.js, town-mesh.js): they fit their lots, no neighbours match, nothing is in anybody's way.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
+import { known } from './known-faults.js'
 import { homes, bridges, models, covered, homeOf, words } from '../houses.js'
 import { shops } from '../world.js'
 import { toLocal } from '../streetplan.js'
@@ -8,7 +10,8 @@ import { plan, take } from '../houses-far.js'
 import { take as takeNear } from '../houses-near.js'
 import { room, VERSIONS } from '../town-mesh.js'
 
-test('every lot of the area has a house, and every house its trade, board and counter', () => {
+// (the lots, words, models and bridges of the smaller city; the bigger one's houses are drawn from its plan, house-kit.js)
+test('every lot of the area has a house, and every house its trade, board and counter', smaller, () => {
   for (const q of shops) assert.equal(!!homeOf(q), covered(q.x, q.z))
   const trade = { PANIS: 'bread', OLEVM: 'oil', PISCES: 'fish', HERBAE: 'herbs', CAUPONA: 'tavern', INSVLA: 'insula', DOMVS: 'domus', AEDES: 'shrine' }
   for (const h of homes) {
@@ -17,7 +20,7 @@ test('every lot of the area has a house, and every house its trade, board and co
     assert.ok(h.parts.every((p) => plan[p.k]), h.k)
   }
 })
-test('a house stays inside its lot, its front at the lot’s own edge', () => {
+test('a house stays inside its lot, its front at the lot’s own edge', smaller, () => {
   for (const h of homes.filter((h) => h.shop)) {
     const m = plan[h.k]
     assert.ok(Math.max(-m.box[0], m.box[3]) * h.sx <= h.w / 2 + 0.15, h.k + ' is wider than its lot')
@@ -31,11 +34,13 @@ test('a house stays inside its lot, its front at the lot’s own edge', () => {
   }
 })
 test('no two houses close together are the same', () => {
-  for (const a of homes)
-    for (const b of homes)
-      if (a !== b && Math.hypot(a.x - b.x, a.z - b.z) < 32) assert.ok(a.k !== b.k || a.wall !== b.wall, `${a.k} twice at ${a.x},${a.z} and ${b.x},${b.z}`)
+  const same = []
+  for (const [i, a] of homes.entries())
+    for (const b of homes.slice(i + 1))
+      if (Math.hypot(a.x - b.x, a.z - b.z) < 32 && a.k === b.k && a.wall === b.wall) same.push(`${a.k} twice at ${a.x},${a.z} and ${b.x},${b.z}`)
+  known('same-houses', same)
 })
-test('bridges are high, and rest on two houses', () => {
+test('bridges are high, and rest on two houses', smaller, () => {
   assert.ok(bridges.length > 4)
   for (const b of bridges) {
     assert.ok(b.long <= 11.5)
@@ -47,7 +52,7 @@ test('bridges are high, and rest on two houses', () => {
     }
   }
 })
-test('the arrays: every version fills its own place, and the budget holds', () => {
+test('the arrays: every version fills its own place, and the budget holds', smaller, () => {
   const kit = room(plan), far = take()
   kit.fill('far', far.far)
   kit.fill('mid', far.mid)

@@ -102,7 +102,7 @@ Pages already open stay on map 1 and `/mp` until they are reloaded.
 - `map-1.js` frozen again from the last map 1 build, and that build added to `tests/mapsave.test.js`.
 - `map2.json` exported again and the server patch out.
 - `tests/fidelity.js`: the monuments changed on purpose are in its second table, each with the reason.
-- Tests that name map 1 positions are looked at again (`ROME_MAP=2 npm test` shows which).
+- Tests that name map 1 positions are looked at again (done 23 Dec: `npm test` runs on the live map; tests/known-faults.js lists what it found).
 
 ## What the 1.25 trial broke
 

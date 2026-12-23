@@ -2,6 +2,7 @@
 // out of git. 8dad558 matters most: it already has a bare Ostia with no way home, and must not open there.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { smaller } from './old-map.js'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -35,7 +36,8 @@ function inOstia() {
   return s
 }
 for (const commit of ['f629f9c', '069587c', '8dad558'])
-  test('a save from Ostia goes through ' + commit + ' and back', async () => {
+  // (packed as those builds did it, without mapsave.js: what the bigger map writes for them is asked by mapsave.test.js)
+  test('a save from Ostia goes through ' + commit + ' and back', smaller, async () => {
     const old = await build(commit)
     const s = inOstia(),
       file = JSON.stringify(savable(packRegions(s)))

@@ -27,8 +27,8 @@ OLD=$PHONE/saves/$WAS.json; FIRST=$PHONE/saves/t716a2610f1d.json # the first he 
 DIR=$F OLD=$OLD KEEP=$PHONE/saves/$B.json SHOT=$PHONE/saves/$B.jpg "$S/heavy.sh" timeout 295 node tests/stream/gate.js > "$PHONE/saves/$B.log" 2>&1; r=$?
 grep -E '^(ok|FAIL|GATE)|Error' "$PHONE/saves/$B.log" | cut -c1-200
 [ $r = 0 ] && grep -q '^GATE PASSED' "$PHONE/saves/$B.log" || no "$F failed the gate: $PHONE/saves/$B.log"
-# Every unit test; one failure is enough. Without ROME_MAP: the suite is written for today's map, and the tests of the bigger
-# one ask for it themselves (with it set for all, 78 fail on places that are today's).
+# Every unit test; one failure is enough. Without ROME_MAP: npm test runs on the live map by itself, and the tests of the
+# smaller city a second time on that one.
 env -u ROME_MAP "$S/heavy.sh" timeout 1500 npm test > "$PHONE/saves/$B.units" 2>&1; r=$?
 grep -E '^ℹ (tests|pass|fail) ' "$PHONE/saves/$B.units" | tr '\n' ' '; echo
 [ $r = 0 ] || { grep '^✖' "$PHONE/saves/$B.units" | sort -u | grep -v 'failing tests' | cut -c1-160 | head -8; no "the units failed: $PHONE/saves/$B.units"; }
