@@ -6,6 +6,7 @@
 // Quests: bosses 'sand-spar' (three lessons in Bucco's yard) and 'sand-ferox'. Tests: window.__sand.
 import * as T from 'three'
 import { person } from './art.js'
+import { standIn } from './cutscene-set.js'
 import { animate, strikePose, turn } from './animation.js'
 import { elevation as hill } from './geography.js'
 import { deck } from './landmarks.js'
@@ -32,8 +33,9 @@ const MEN = ['segomar', 'rusticus', 'bis'] // on the bill now
 const BASE = 10 // denarii, before the crowd
 const QUEST = 'name-on-the-wall'
 // What they shout for after the turn, and what it asks of him.
-const CALL = { late: 'Wait for it!', round: 'Get behind him!', salute: 'Wave to us!', hit: 'Now hit him!' }
+const CALL = { late: 'Let it nearly hit you!', round: 'Get behind him!', salute: 'Wave to us!', hit: 'Now hit him!' }
 const ground = (x, z) => hill(x, z) + deck(x, z)
+const LIFT = () => (innerHeight > innerWidth ? 0.17 : 0)
 const calm = () => document.body.classList.contains('still')
 
 const css = `
@@ -48,8 +50,9 @@ body.onSand nav{width:auto!important;left:auto!important;translate:none!importan
 body.onSand nav button:not([data-open=Settings]){display:none!important}
 body.onSand nav button{width:50px!important;height:48px!important}
 body.onSand nav span{display:none!important}
+body.onSand #dock{width:auto!important;height:auto!important}body.onSand #dock .tabs{display:block;padding:2px 6px;border:0}body.onSand #dock :is(section,.tabs button:not([data-open=Settings])){display:none!important}body.onSand #dock .tabs button{width:46px}
 body.onSand #health{top:calc(var(--top) + 6px)!important;left:max(14px,env(safe-area-inset-left))!important;width:46px;height:46px;line-height:46px;font-size:16px}
-body.onSand.sandQuiet :is(nav,#health,#sandTop,#sandShout){opacity:0;pointer-events:none}
+body.onSand.sandQuiet :is(#sandTop,#sandShout),body.onSand.sandDone :is(nav,#health,#turf .self){opacity:0!important;pointer-events:none}
 body.onSand #notice{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px)!important;top:auto!important;left:50%!important;right:auto!important;translate:-50%!important;max-width:min(300px,80vw)!important;width:max-content!important;margin:0!important}
 #sandTop{position:fixed;z-index:4;top:calc(var(--top) + 8px);left:calc(max(14px,env(safe-area-inset-left)) + 58px);right:max(14px,env(safe-area-inset-right));max-width:420px;box-sizing:border-box;pointer-events:none;color:#fff3dc;font:600 13px/1 system-ui;text-shadow:0 1px 3px #000}
 #sandTop:before{content:'';position:absolute;inset:-7px -8px auto;height:41px;border-radius:12px;background:#22140dc4}
@@ -66,17 +69,17 @@ body.onSand #notice{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px)!im
 #sandTop.off .bar{box-shadow:0 0 0 2px #b3402f}
 #sandCall{display:inline-block;margin-top:9px;padding:7px 12px;border-radius:14px;background:#fff6dd;color:#4a1a0c;font:700 15px/1.1 system-ui;text-shadow:none;box-shadow:0 2px 8px #0006;animation:sandIn .25s}
 #sandCall:before{content:'“'}#sandCall:after{content:'”'}
-@keyframes sandIn{from{transform:scale(.7);opacity:0}}
+@keyframes sandIn{from{scale:.7;opacity:0}}
 #sandDo{position:fixed;z-index:4;top:calc(var(--top) + 8px);left:calc(max(14px,env(safe-area-inset-left)) + 58px);right:max(14px,env(safe-area-inset-right));max-width:420px;box-sizing:border-box;padding:10px 12px;border-radius:12px;background:#2b1a12e8;color:#fff3dc;font:600 14px/1.3 system-ui;pointer-events:none}
 #sandDo span{display:block;margin-top:7px;letter-spacing:3px;color:#ffd062;font-size:15px}
-#sandSalute{position:fixed;z-index:5;left:50%;top:27%;translate:-50%;min-height:48px;padding:8px 20px;border-radius:26px;border:2px solid #ffe7a6;background:#8f2a1cdd;color:#fff6dc;font:700 16px/1.15 system-ui;box-shadow:0 0 0 4px #ffcf3f55,0 3px 14px #0008;animation:sandPulse .7s infinite alternate}
+#sandSalute{position:fixed;z-index:4;left:50%;top:27%;translate:-50%;min-height:48px;padding:8px 20px;border-radius:26px;border:2px solid #ffe7a6;background:#8f2a1cdd;color:#fff6dc;font:700 16px/1.15 system-ui;box-shadow:0 0 0 4px #ffcf3f55,0 3px 14px #0008;animation:sandPulse .7s infinite alternate}
 #sandSalute kbd{font:600 11px system-ui;opacity:.8;margin-left:8px}
 @keyframes sandPulse{to{box-shadow:0 0 0 9px #ffcf3f33,0 3px 14px #0008}}
 #sandShout,#sandSay{position:fixed;left:0;top:0;z-index:4;pointer-events:none;max-width:210px;padding:6px 11px;border-radius:14px;background:#fffaf0;color:#33180f;font:600 13px/1.25 system-ui;text-align:center;box-shadow:0 2px 7px #0005;animation:sandIn .18s}
 #sandShout{translate:-50%;background:#fff1cc}
 #sandSay{translate:-50% -100%;font-size:14px;z-index:5}
 #sandSay:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:#fffaf0;border-bottom:0}
-#sandScene{position:fixed;z-index:45;left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50%;width:min(calc(100vw - 24px),440px);box-sizing:border-box;padding:15px 16px;border-radius:16px;border:1px solid #c9a15a;background:#241510f2;color:#fff3dc;font:500 15px/1.4 system-ui;animation:sandUp .25s}
+#sandScene{position:fixed;z-index:45;left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50%;width:min(calc(100vw - 24px),440px);box-sizing:border-box;padding:15px 16px;border-radius:18px;border:0;border-top:2px solid #d99a55;background:linear-gradient(115deg,#29232afa,#131c24fa 75%);color:#fff3dc;font:500 15px/1.4 system-ui;animation:sandUp .25s}
 @keyframes sandUp{from{transform:translateY(24px);opacity:0}}
 #sandScene h2{margin:0 0 6px;font:700 21px/1.15 Cinzel,serif;color:#f6d592}
 #sandScene p{margin:5px 0}
@@ -84,18 +87,18 @@ body.onSand #notice{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px)!im
 #sandScene .line{font-size:17px;min-height:48px}
 #sandScene .crowd{color:#ffd98a;font-style:italic}
 #sandScene dl{display:flex;gap:8px;margin:11px 0 2px}
-#sandScene dl div{flex:1;padding:8px 6px;border-radius:10px;background:#3b2718;text-align:center}
+#sandScene dl div{flex:1;padding:8px 6px;border-radius:10px;background:#ffffff12;text-align:center}
 #sandScene dt{font-size:11.5px;color:#e6c08a}#sandScene dd{margin:2px 0 0;font-weight:700;font-size:17px}
 #sandScene .two,#sandBill .two{display:flex;gap:9px;margin-top:13px}
-#sandScene button,#sandBill .two button{flex:1;min-height:50px;border-radius:12px;border:1px solid #c9a15a;background:#3b2718;color:#fff3dc;font:600 16px/1.15 system-ui;padding:8px}
+#sandScene button,#sandBill .two button{flex:1;min-height:50px;border-radius:12px;border:1px solid #d99a5588;background:#ffffff12;color:#fff3dc;font:600 16px/1.15 system-ui;padding:8px}
 #sandScene button small{display:block;margin-top:3px;font-weight:500;font-size:12px;opacity:.85}
-#sandScene button.primary,#sandBill button.primary{background:#9a2f1c;border-color:#f3d79a}
+#sandScene button.primary{background:#b8461b;border-color:#d99a55}
 #sandScene button.plain{flex:0 0 auto;padding:8px 16px}
 /* The bill: whitewash, red letters. */
 #sandBill{position:fixed;inset:0;z-index:46;display:grid;place-items:center;background:#120b07b8;overflow:auto;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));box-sizing:border-box}
 #sandBill .wall{width:min(100%,430px);box-sizing:border-box;padding:16px 15px 14px;border-radius:5px;color:#5b1a10;font:500 14px/1.32 system-ui;background:radial-gradient(circle at 18% 12%,#fff8e6 0,transparent 42%),radial-gradient(circle at 85% 78%,#d9c39a 0,transparent 46%),linear-gradient(170deg,#f3e6c8,#e4d0a6);box-shadow:0 0 0 5px #7a5230,0 0 0 7px #3a2416,0 14px 40px #000a;animation:sandUp .22s}
 #sandBill h2{margin:0;text-align:center;font:700 23px/1.08 Cinzel,serif;color:#a4200f;letter-spacing:.02em}
-#sandBill .foot{text-align:center;margin:4px 0 9px;color:#7c4a2c;font-size:13px}
+#sandBill .under{text-align:center;margin:4px 0 9px;color:#7c4a2c;font-size:13px}
 #sandBill .man{display:grid;grid-template-columns:40px 1fr auto;gap:2px 10px;align-items:center;width:100%;min-height:56px;padding:6px 9px;margin:5px 0;border:2px solid transparent;border-bottom-color:#a4200f44;border-radius:5px;background:none;color:inherit;font:inherit;text-align:left}
 #sandBill .man b{font:700 18px/1.1 Cinzel,serif;color:#a4200f;text-transform:uppercase}
 #sandBill .man em{font-style:normal;font-size:13px;color:#7c4a2c}
@@ -116,10 +119,11 @@ body.onSand #notice{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px)!im
 #sandBill .scratch{opacity:.55;font-size:13px;text-align:center;letter-spacing:.04em}
 @media (max-height:480px){
 #sandBill .wall{width:min(100%,760px);display:grid;grid-template-columns:1fr 1fr;gap:0 18px;padding:11px 14px}
-#sandBill h2,#sandBill .foot{grid-column:1/3}#sandBill h2{font-size:19px}#sandBill .foot{margin:2px 0 3px;font-size:12px}
+#sandBill h2,#sandBill .under{grid-column:1/3}#sandBill h2{font-size:19px}#sandBill .under{margin:2px 0 3px;font-size:12px}
 #sandBill .man{min-height:50px;margin:2px 0}#sandBill h3{margin:4px 0}#sandBill .kit{min-height:84px;padding:3px}#sandBill .odds{min-height:18px;margin:5px 0 0;font-size:12.5px}#sandBill .two{margin-top:6px}#sandBill .two button{min-height:44px}
 #sandScene{left:auto;translate:none;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:min(46vw,380px);padding:11px 13px}#sandScene .line{min-height:0;font-size:15px}#sandScene h2{font-size:18px}#sandScene dl{margin:7px 0 0}#sandScene .two{margin-top:8px}
-#sandSalute{top:16%}
+#sandSalute{top:86px;left:24%}
+body.onSand #notice{left:max(14px,env(safe-area-inset-left))!important;translate:none!important;bottom:max(10px,env(safe-area-inset-bottom))!important;max-width:38vw!important}
 }
 body.still :is(#sandSalute,#sandScene,#sandShout,#sandSay,#sandCall,#sandBill .wall){animation:none}
 `
@@ -311,7 +315,7 @@ export function sandStage(ctx) {
     '</div><p class="odds">' + (pick.style ? text.rack.styles[pick.style].feel + '<br>' + text.rack[match(pick.style, text.opponents[foe].style)] : text.rack.note) + '</p>'
   function drawBill() {
     const B = text.bill
-    bill.innerHTML = '<div class="wall"><h2>' + B.head + '</h2><p class="foot">' + esc(again(s, pick.foe) > 1 ? text.atGate.sameMan : greet) + '</p><div>' +
+    bill.innerHTML = '<div class="wall"><h2>' + B.head + '</h2><p class="under">' + esc(again(s, pick.foe) > 1 ? text.atGate.sameMan : greet) + '</p><div>' +
       MEN.map((id) => { const o = text.opponents[id]; return '<button class="man" data-man="' + id + '" aria-pressed="' + (pick.foe === id) + '">' + ICON[o.style] + '<span><b>' + o.name + '</b> <em>' + STYLES[o.style].name + '</em><br><small>' + o.manner + '</small></span><span class="rec">' + rec(id) + '</span></button>' }).join('') +
       '</div><div>' + rackHtml(pick.foe) + '<div class="two"><button data-b="leave">' + B.leave + '</button><button data-b="wall">' + text.atGate.wallButton + '</button><button class="primary" data-b="go">' + B.go + '</button></div></div></div>'
     bill.hidden = false
@@ -540,6 +544,16 @@ export function sandStage(ctx) {
     if (F) stop()
     const S = text.spars[k], who = text.opponents[S.partner], y = sites.ludus
     hold('spar', { id: S.partner, spar: k, onEnd })
+    F.ring = { x: y.x, z: y.z, r: 11.5 }
+    view.aimLens({ yaw: view.yaw, pitch: 0.5, zoom: 14, ring: F.ring })
+    // Thallus and Bucco look on from the edge.
+    F.watch = [['thallus', -5.6, -6.4], ['bucco', -3.4, -7.4]].map(([look, x, z]) => {
+      const m = standIn(look)
+      m.position.set(y.x + x, ground(y.x + x, y.z + z), y.z + z)
+      m.rotation.y = atan2(-x, -z)
+      root.add(m)
+      return m
+    })
     const start = (style) => {
       onBill = null
       Object.assign(p, round({ x: y.x, z: y.z + 6 }))
@@ -564,7 +578,7 @@ export function sandStage(ctx) {
       pick.style = ''
       const draw = () => {
         bill.innerHTML = '<div class="wall"><div><h2>' + S.names?.[k] + '</h2></div></div>'
-        bill.innerHTML = '<div class="wall"><h2>' + text.spars.names[k] + '</h2><p class="foot">' + S.do + '</p><div>' + rackHtml(S.partner) + '</div><div class="two"><button class="primary" data-b="go"' + (pick.style ? '' : ' disabled') + '>' + text.bill.go + '</button></div></div>'
+        bill.innerHTML = '<div class="wall"><h2>' + text.spars.names[k] + '</h2><p class="under">' + S.do + '</p><div>' + rackHtml(S.partner) + '</div><div class="two"><button class="primary" data-b="go"' + (pick.style ? '' : ' disabled') + '>' + text.bill.go + '</button></div></div>'
         bill.hidden = false
       }
       onBill = { draw, go: () => start(pick.style), leave: () => quit('lost') }
@@ -714,7 +728,7 @@ export function sandStage(ctx) {
     a.up -= dt
     const k = calm() ? 1 : ease(min(a.up / 0.25, 1)) * ease(1)
     if (a.up <= 0) return void (a.pose = null)
-    a.limbs[0].rotation.set(-2.75 * k, 0, -0.28 * k, 'YXZ')
+    a.limbs[0].rotation.set(-2.75 * k, 0, -0.5 * k, 'YXZ')
     if (a.joints[0]) a.joints[0].rotation.x = -0.12 * k
     a.body.rotation.y += 0.35 * k
     if (a.head) a.head.rotation.x = -0.35 * k
@@ -729,7 +743,8 @@ export function sandStage(ctx) {
     if (a.joints[1]) a.joints[1].rotation.x = 1.35 * k
     if (a.joints[3]) a.joints[3].rotation.x = 1.35 * k
     a.body.rotation.x += 0.16 * k
-    a.limbs[0].rotation.set(-2.9 * k + 0.05 * sin(clock * 3), 0, -0.1, 'YXZ') // the finger, and the whole arm with it
+    a.limbs[0].rotation.set(-2.9 * k + 0.05 * sin(clock * 3), 0, -0.62 * k, 'YXZ') // the finger, and the whole arm with it, clear of his helmet
+    if (a.joints[0]) a.joints[0].rotation.x = -0.05
     if (a.weapon) a.weapon.visible = false
   }
   function handle(events) {
@@ -844,18 +859,18 @@ export function sandStage(ctx) {
   // Both men in the picture, side by side, and the stands behind: the lens comes round only when one would hide the other.
   function lens() {
     const f = foeOf(F.b), wide = innerWidth > innerHeight
-    if (F.kind === 'spar') return
     const to = atan2(f.x - p.x, f.z - p.z) + PI, now = F.lensYaw ?? view.yaw, off = Math.atan2(sin(now - to), cos(now - to))
     if (Math.abs(off) < 0.75 || Math.abs(off) > 1.75) F.lensYaw = to + (off < 0 ? -1.2 : 1.2)
     F.lensYaw ??= now
-    view.aimLens({ yaw: F.lensYaw, pitch: wide ? 0.6 : 0.78, zoom: wide ? 30 : 27, fov: wide ? 62 : 74 })
+    if (F.kind === 'spar') return view.aimLens({ yaw: F.lensYaw, pitch: 0.62, zoom: 17, ring: F.ring })
+    view.aimLens({ yaw: F.lensYaw, pitch: wide ? 0.6 : 0.78, zoom: wide ? 30 : 27, fov: wide ? 62 : 74, lift: wide && innerHeight < 480 ? 0.1 : 0 })
   }
 
   // ---- The finger.
   function finger() {
     const { b } = F, f = foeOf(b), O = text.opponents[F.opts.id]
     F.mode = 'finger'
-    wave.hidden = callEl.hidden = shoutEl.hidden = true
+    wave.hidden = callEl.hidden = shoutEl.hidden = sayEl.hidden = true
     marks.clear()
     patrol.endBoss(f)
     ctx.halt()
@@ -865,9 +880,11 @@ export function sandStage(ctx) {
     if (F.kind === 'spar') return decide(b, false), handle(boutTick(b, 0, p))
     noise.gasp()
     const side = atan2(f.x - p.x, f.z - p.z) + PI + 1.35
-    view.aimLens({ yaw: side, pitch: 0.8, zoom: 15, fov: 62 })
-    const love = b.crowd >= CROWD.side
+    view.aimLens({ yaw: side, pitch: 0.62, zoom: 15, fov: 62, lift: LIFT() })
+    document.body.classList.add('sandDone')
     const ask = () => {
+      const love = b.crowd >= CROWD.side
+      bar()
       F.hush = 0.3
       shout(love ? text.finger.crowdStand : text.finger.crowdWin, true)
       noise.cheer(love ? 0.8 : 0.3)
@@ -898,7 +915,7 @@ export function sandStage(ctx) {
     }, { button: 'Continue', onLine(i, who, line) {
       if (/helmet off/.test(line)) {
         F.hush = 0.97
-        view.aimLens({ yaw: atan2(f.x - p.x, f.z - p.z) + 0.75, pitch: 0.72, zoom: 9.5, fov: 56 })
+        view.aimLens({ yaw: atan2(f.x - p.x, f.z - p.z) - 1.1, pitch: 0.36, zoom: 11.5, fov: 60, lift: LIFT() })
         later(500, () => { lend(F.b.style, false); F.bare = true; ctx.sound([196]) })
       } else if (/That’s Lucius/.test(line)) (F.hush = 0.7), noise.gasp()
       else if (/LUCIUS/.test(line)) {
@@ -908,7 +925,7 @@ export function sandStage(ctx) {
         noise.cheer(1)
         later(600, () => noise.cheer(1))
         raise(view.hero, 2)
-        view.aimLens({ yaw: C.yaw + 0.3, pitch: 0.7, zoom: 22, fov: 84 })
+        view.aimLens({ yaw: C.yaw + 0.3, pitch: 0.5, zoom: 20, fov: 80, lift: LIFT() })
       } else if (/bread/.test(line)) rain(16)
     } }))
   }
@@ -922,6 +939,7 @@ export function sandStage(ctx) {
     if (F.kind === 'spar') return sparOver(result)
     const { b } = F, f = foeOf(b), O = text.opponents[F.opts.id], o = F.opts, win = isWin(result)
     F.mode = 'end'
+    document.body.classList.add('sandDone')
     wave.hidden = callEl.hidden = true
     top.hidden = true
     marks.clear()
@@ -954,8 +972,8 @@ export function sandStage(ctx) {
       if (result === 'feet') noise.cheer(0.6), (view.hero.pose = kneelPose), later(1500, () => (view.hero.pose = null, raise(view.hero, 1.4)))
       else noise.laugh(), carry()
     }
-    view.aimLens({ yaw: view.yaw, pitch: 0.84, zoom: 17, fov: 68 })
-    later(win ? 1500 : 1900, () => card(result, pay))
+    view.aimLens({ yaw: view.yaw, pitch: 0.66, zoom: 17, fov: 66, lift: LIFT() })
+    later(win ? 1500 : result === 'door' ? 3000 : 1900, () => card(result, pay))
   }
   // Four men and a door.
   function carry() {
@@ -968,7 +986,7 @@ export function sandStage(ctx) {
     him.g.rotation.x = -PI / 2
     him.g.position.set(0, 1.42, 1.2)
     g.add(him.g)
-    const men = [[-0.8, -0.95], [0.8, -0.95], [-0.8, 0.95], [0.8, 0.95]].map(([x, z]) => { const r = person('porter', false, {}, true); r.g.position.set(x, 0, z); g.add(r.g); return r })
+    const men = [[-0.8, -0.95], [0.8, -0.95], [-0.8, 0.95], [0.8, 0.95]].map(([x, z]) => { const r = person('rufus', false, {}, true); r.g.position.set(x, 0, z); g.add(r.g); return r })
     for (const r of [him, ...men]) r.g.traverse((m) => (m.frustumCulled = false))
     g.position.set(p.x, ground(p.x, p.z), p.z)
     g.rotation.y = a
@@ -985,7 +1003,7 @@ export function sandStage(ctx) {
     scene.innerHTML = '<h2>' + E.title + '</h2>' + (o.quest && !win ? lines(text.questLose.slice(0, 1)).map(([w, l]) => '<p><b>' + w + ':</b> ' + esc(l) + '</p>').join('') : lead.map((l) => '<p>' + esc(l) + '</p>').join('')) +
       '<dl><div><dt>' + text.end.purse + '</dt><dd>' + pay.gold + ' d</dd></div><div><dt>Brawling</dt><dd>+' + pay.xp + ' XP</dd></div><div><dt>' + text.bout.crowdBar + '</dt><dd>' + MOODS[mood(F.b.crowd)] + '</dd></div></dl>' +
       (win && pay.run > 1 ? '<p class="who">' + pay.run + ' wins in a row</p>' : !win && seen(s).bouts > 1 && !o.quest ? '<p class="who">' + text.end.run + '</p>' : '') +
-      '<div class="two">' + (o.quest ? (win ? '<button class="primary" data-e="won">Continue</button>' : '<button data-e="lost">Later</button><button class="primary" data-e="' + (steady ? 'steady' : 'again') + '">' + (steady ? text.end.steadier : text.end.retry) + '</button>') : '<button data-e="out">' + text.end.out + '</button><button class="primary" data-e="bill">' + text.end.again + '</button>') + '</div>'
+      '<div class="two">' + (o.quest ? (win ? '<button class="primary" data-e="won">Continue</button>' : '<button data-e="lost">Later</button><button class="primary" data-e="' + (steady ? 'steady' : 'again') + '">' + (steady ? text.end.steadier : text.end.retry) + '</button>') : '<button data-e="out">' + text.end.out + '</button><button class="primary" data-e="' + (!win && steady ? 'steady">' + text.end.steadier : 'bill">' + text.end.again) + '</button>') + '</div>'
     scene.hidden = false
     scene.onclick = (e) => {
       const k = e.target.closest('[data-e]')?.dataset.e
@@ -1010,11 +1028,12 @@ export function sandStage(ctx) {
     marks.clear()
     f.label?.remove()
     for (const o of [f.rig, ...(f.door?.men || [])]) o && free(o.g)
+    for (const m of f.watch || []) m.geometry.dispose(), m.material.dispose(), m.removeFromParent()
     for (const g of [f.grille, f.door?.g, ...f.things.map((t) => t.m), ...f.bits.map((t) => t.m)]) g && free(g)
     f.puff?.dispose()
     for (const e of [wave, callEl, shoutEl, sayEl, scene, todo, top]) e.hidden = true
     scene.onclick = null
-    document.body.classList.remove('onSand', 'questFight', 'sandQuiet')
+    document.body.classList.remove('onSand', 'questFight', 'sandQuiet', 'sandDone')
     view.fightCamera?.(false)
     view.aimLens(null)
     view.lend(null)
@@ -1036,7 +1055,7 @@ export function sandStage(ctx) {
     ctx.halt()
     ctx.save()
     ctx.hud()
-    f.opts.onEnd?.(status)
+    if (status !== 'stop') f.opts.onEnd?.(status)
   }
 
   // ---- Each frame.
@@ -1107,7 +1126,7 @@ export function sandStage(ctx) {
         const [x, y, z] = view.screen(f, 2.72)
         sayEl.style.visibility = z > 0 && z < 1 ? '' : 'hidden'
         const lift = F.label && !F.label.hidden ? 52 : 8
-        sayEl.style.transform = 'translate(' + Math.round(max(90, min(innerWidth - 90, F.plate?.x ?? x))) + 'px,' + Math.round(max(innerHeight < 480 ? 74 : 112, (F.plate?.y ?? y) - lift)) + 'px)'
+        sayEl.style.transform = 'translate(' + Math.round(max(sayEl.offsetWidth / 2 + 8, min(innerWidth - sayEl.offsetWidth / 2 - 8, F.plate?.x ?? x))) + 'px,' + Math.round(max(innerHeight < 480 ? 74 : 112, (F.plate?.y ?? y) - lift)) + 'px)'
       }
     }
     if (F.shoutTill && F.t > F.shoutTill) shoutEl.hidden = true
@@ -1153,7 +1172,7 @@ export function sandStage(ctx) {
     name: text.title,
     start({ onEnd }) {
       const B = text.bill, side = ([n, st, w]) => '<p style="margin:7px 0;text-align:center"><b style="font:700 27px/1 Cinzel,serif;color:#a4200f">' + n + '</b><br>' + st + ' · ' + w + '</p>'
-      bill.innerHTML = '<div class="wall"><h2>' + B.head + '</h2><div>' + side(B.quest.a) + '<p class="foot">' + B.versus + '</p>' + side(B.quest.b) + '</div><div><p class="foot">' + B.foot + '<br><small>' + B.small + '</small></p><p class="odds">' + text.rack.styles.samnite.kit + '<br>' + text.rack.good + '</p><div class="two"><button data-b="leave">' + B.leave + '</button><button class="primary" data-b="go">' + B.go + '</button></div></div></div>'
+      bill.innerHTML = '<div class="wall"><h2>' + B.head + '</h2><div>' + side(B.quest.a) + '<p class="under">' + B.versus + '</p>' + side(B.quest.b) + '</div><div><p class="under">' + B.foot + '<br><small>' + B.small + '</small></p><p class="odds">' + text.rack.styles.samnite.kit + '<br>' + text.rack.good + '</p><div class="two"><button data-b="leave">' + B.leave + '</button><button class="primary" data-b="go">' + B.go + '</button></div></div></div>'
       bill.hidden = false
       onBill = { draw() {}, go: () => bout({ id: 'segomar', style: 'samnite', quest: true, onEnd }), leave: () => onEnd('later') }
       return () => ((bill.hidden = true), (onBill = null), F?.opts.quest && quit('stop'))
@@ -1204,6 +1223,7 @@ export function sandStage(ctx) {
     spar: (k) => spar(k, (st) => (globalThis.__sand.sparred = st)),
     get mode() { return F?.mode || (bill.hidden ? '' : 'bill') },
     get b() { return F?.b },
+    get rig() { return F?.rig },
     get state() {
       if (!F?.b) return null
       const { b } = F, q = b.q, f = foeOf(b), t = [f.tele, ...f.more].filter(Boolean)

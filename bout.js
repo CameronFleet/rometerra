@@ -79,10 +79,10 @@ export const TURN_SAY = {
 
 // ---- The crowd.
 export const CROWD = {
-  start: 24, brave: 18, known: 8, // brave: the bad match on purpose; known: he let this man stand the last time
-  drift: [0.2, 1.3], bored: 2.6, after: 6000, far: 9, away: 4, // points a second; ms with nothing to see; metres; points a second
+  start: 34, brave: 18, known: 8, // brave: the bad match on purpose; known: he let this man stand the last time
+  drift: [0.1, 1.45], bored: 2.6, after: 6000, far: 9, away: 4, // points a second; ms with nothing to see; metres; points a second
   late: 750, // ms before it lands: out of the red this late is nerve
-  gain: { late: 4, hit: 3, round: 2.5, salute: 9, comeback: 6, out: 0.5 },
+  gain: { late: 4.5, hit: 3.5, round: 2.5, salute: 9, comeback: 6, out: 0.5 },
   fresh: [1, 0.62, 0.2, -0.3], // the same thing again among the last three
   call: { first: 3000, gap: 8000, lasts: 13000, met: 5, missed: 4 },
   bread: [48, 68, 88], rearm: 20, loaves: 5, heal: 0.17, lies: 20000,
