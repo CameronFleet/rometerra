@@ -8,9 +8,12 @@ import { text, cast } from './text-races.js'
 const who = (k) => (k === 'lucius' ? 'Lucius' : k === 'narrator' ? cast.narrator.name : cast[k]?.name || k)
 export const lines = (list) => list.map(([k, line]) => [who(k), line])
 // Celsa stands outside the starting gates, by the way in.
-export const STABLES = [-185, -10.5] // in the Circus's own metres
+export const STABLES = [-192, -14] // in the Circus's own metres
 const o = great.circus, spot = o ? without(o, STABLES[0] - 3, STABLES[1]) : { x: 0, z: 0 }
 export const racePlaces = { 'race-stables': { name: 'The stables · Circus Maximus', x: Math.round(spot.x), z: Math.round(spot.z) } }
+// Where she and Sura stand, measured from where Lucius stops (quest-cast.js).
+const from = (u, v) => { if (!o) return [0, 0]; const q = without(o, STABLES[0] + u, STABLES[1] + v); return [q.x - racePlaces['race-stables'].x, q.z - racePlaces['race-stables'].z] }
+export const CELSA = from(0, 0), SURA = from(-0.6, 2.4)
 for (const [id, spec] of Object.entries(racePlaces)) registerPlace(id, { radius: 1.5, ...spec })
 
 const S = text.steps, H = text.hints, at = 'race-stables'

@@ -6,6 +6,7 @@
 import { sites } from './world.js'
 import { places } from './registry.js'
 import { castKey } from './presentation.js'
+import { CELSA, SURA } from './quests/races.js' // races
 
 const site = (id) => ({ site: id })
 const by = (dx, dz) => ({ dx, dz }) // baked in the set, measured from the place
@@ -35,7 +36,7 @@ export const spots = {
   capitol: { keeper: near('pudens') }, // the last three letters of the First Day
   baths: { bathkeeper: near('bathkeeper') },
   // races: Celsa is drawn by circus-race.js, always.
-  'race-stables': { celsa: by(0, 0), sura: stand(1.6, 1.6, 'sura') },
+  'race-stables': { celsa: by(...CELSA), sura: stand(...SURA, 'sura') },
   // The rent: Murrius catches Lucius in the street (the step has no place).
   rent: { landlord: near('murrius') },
 }
