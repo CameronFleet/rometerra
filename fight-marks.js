@@ -20,8 +20,8 @@ const css = `
 @media (max-width:720px){body:is(.fighting,.questFight) #notice{bottom:auto!important;top:calc(var(--top) + 124px)!important;left:10px!important;right:auto!important;translate:none!important;width:max-content!important;max-width:228px!important;margin:0!important;box-sizing:border-box;font-size:13px;line-height:1.25;padding:7px 11px;text-align:left}}
 /* A quest fight needs the ground: the story card (on a phone on its side it lay right over Lucius) and its arrow wait. */
 body.questFight :is(#trail,#bearing){display:none}
-/* A phone on its side: the menu buttons too (Eat stays); they cover the ground in front of him. */
-@media (max-height:480px){body.questFight nav{display:none}body.questFight #notice{bottom:auto!important;top:calc(var(--top) + 124px)!important;left:10px!important;right:auto!important;translate:none!important;width:max-content!important;max-width:228px!important;margin:0!important;box-sizing:border-box;font-size:13px;line-height:1.25;padding:7px 11px;text-align:left}}
+/* A phone on its side: the menu buttons too, but Settings, small in its corner (Eat stays); they cover the ground in front of him. */
+@media (max-height:480px){body.questFight nav{width:auto;left:auto;translate:none;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));grid-template-columns:none;padding:0;border-radius:15px}body.questFight nav button:not([data-open=Settings]){display:none}body.questFight nav button{width:50px;height:48px}body.questFight nav span{display:none}body.questFight #notice{bottom:auto!important;top:calc(var(--top) + 124px)!important;left:10px!important;right:auto!important;translate:none!important;width:max-content!important;max-width:228px!important;margin:0!important;box-sizing:border-box;font-size:13px;line-height:1.25;padding:7px 11px;text-align:left}}
 body.questHit #world{animation:qfShake .2s}
 @keyframes qfShake{25%{translate:-4px 3px}50%{translate:3px -2px}75%{translate:-2px 1px}}
 `

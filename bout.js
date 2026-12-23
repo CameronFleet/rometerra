@@ -113,8 +113,8 @@ export const isRound = (f, me) => Math.abs(angle(Math.atan2(me.x - f.x, me.z - f
 
 // opts: man (above), style (Lucius's), centre, open(x, z), spot (where his man starts), random, now, steady, known,
 // bite, slow, crowd: false for a spar (nobody watches), goal: { kind, n } for a spar that teaches one thing.
-export function createBout({ man: foe, style, centre, open = () => true, spot, random = Math.random, steady = false, known = false, bite = 0.105, slow = 1, crowd = true, goal = null, radius = 28 }) {
-  const S = STYLES[style], F = STYLES[foe.style], W = WAYS[foe.style], pocket = style === 'samnite'
+export function createBout({ man: foe, style, centre, open = () => true, spot, random = Math.random, steady = false, known = false, bite = 0.105, slow = 1, crowd = true, goal = null, radius = 28, plain = false }) {
+  const S = STYLES[style], F = STYLES[foe.style], W = WAYS[foe.style], pocket = style === 'samnite' && !plain
   const fit = (list) => list.map((k) => (pocket ? k.replace('greatsweep', 'sweepover') : k))
   const me = { x: centre.x, z: centre.z }
   const b = {

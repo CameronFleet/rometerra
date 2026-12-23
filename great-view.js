@@ -487,7 +487,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
       for (const m of low) (m.visible = mix < 1), (m.userData.share.value = mix > 0 ? -mix : 1)
       for (const m of high || []) (m.visible = mix > (m.userData.sign ? 0.5 : 0)), (m.userData.share.value = mix)
     }
-    q.people.visible = o.court ? q.mix[o.outer] > 0 : q.low[main] ? q.mix[main] > 0 : open || (q.mix[o.outer] > 0 && !!o.set)
+    q.people.visible = !q.cleared && (o.court ? q.mix[o.outer] > 0 : q.low[main] ? q.mix[main] > 0 : open || (q.mix[o.outer] > 0 && !!o.set))
     if (q.crowd) {
       // In full from inside or from above the walls; from outside a gate shows only a little of them.
       // (`callers`: some stand before the house; within so many metres they are whole people, not flat cards.)
@@ -535,11 +535,12 @@ export function roomLight(p) {
   return null
 }
 // How full the seats of a building are, and how loud, each from 0 to 1.
-export function setCrowd(id, { full, cheer }) {
+export function setCrowd(id, { full, cheer, cleared }) { // (cleared: the few on the floor leave it to a bout)
   const q = all.find((q) => q.o.id === id)
   if (!q) return
   q.full = full ?? q.full
   q.cheer = cheer ?? q.cheer
+  q.cleared = cleared ?? q.cleared
 }
 // What the forum round the lens hides (great.js), but for a building that is faded.
 export const hiddenFrom = (eye) => screened(eye, (o) => { const q = all.find((q) => q.o === o); return (q?.entry.ghost ?? 1) > 0.999 && !q?.opens.value })

@@ -36,6 +36,9 @@ export const spots = {
   baths: { bathkeeper: near('bathkeeper') },
   // The rent: Murrius catches Lucius in the street (the step has no place).
   rent: { landlord: near('murrius') },
+  // games: the fighting school and the arena gate (Pontia herself is drawn by bout-view.js, always).
+  'sand-school': { bucco: stand(1.9, -1.6, 'bucco'), trainer: stand(-1.9, -1.9, 'thallus') },
+  'sand-gate': { pontia: by(1.4, -1.6), bucco: stand(-1.5, -1.6, 'bucco') },
 }
 // The cast key speaking a line, or null for Lucius, the narrator and anyone unknown.
 export function speakerKey(name) {

@@ -140,6 +140,7 @@ export function replaceSave(s, incoming) {
     'unclePending',
     'legion', // Round 13: The Muster Line progress (optional)
     'later', // M3 (stow.js)
+    'games', // bouts and races: records only (bout-record.js; optional)
     'maps', // places on a later map (mapsave.js)
     ...v3Keys, // M1: save v3 keys, the opening gate and reserved keys
   ])
@@ -169,6 +170,7 @@ export function restore(raw, fallback = fresh()) {
     // Round 13: touch joystick on/off (absent = on for touch screens).
     if (s.stick != null && typeof s.stick !== 'boolean') delete s.stick
     if (s.untracked !== undefined && s.untracked !== true) delete s.untracked // (quest-pill.js)
+    if (s.games !== undefined && (!s.games || typeof s.games !== 'object' || Array.isArray(s.games))) delete s.games // (each game sees to its own part)
     // Round 14: streets walked, by key (absent in older saves).
     if (s.viae !== undefined) {
       const v = cleanViae(s.viae)

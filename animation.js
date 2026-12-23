@@ -381,6 +381,7 @@ export function animate(a, t, dt, walk, work = false, guard = false, marchPhase)
     if (j && buckler) grip(buckler, arm, forearm, 0, -1.21 - 0.17 * block - (bash ? 0.2 : -0.31) * strike)
   }
   if (a.missile) projectile(a)
+  a.pose?.(a, dt) // games: a pose laid over the rest (a salute, a man on one knee: bout-view.js)
 }
 
 // Metres per landing, in left hind, left fore, right hind, right fore order.

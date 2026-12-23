@@ -240,7 +240,7 @@ export function nextBest(s, reg = registry) {
     opens(b.id, reg) - opens(a.id, reg) ||
     a.id.localeCompare(b.id)
   const going = Object.values(reg).filter((q) => started(s, q.id)).sort(order)
-  return going[0] || available(s, reg).sort(order)[0] || null
+  return going[0] || available(s, reg).filter((q) => !q.side).sort(order)[0] || null // (side: begun by the player, never offered over the story)
 }
 // Finished quests as Commentarii pages, in story order (recollections by their own date).
 export const commentarii = (s, reg = registry) =>

@@ -7,10 +7,12 @@
 // - purse(n): the HUD's money label for n asses, short enough for a 375 px header
 //   (4-digit denarii and more are abbreviated; the full sum is the title).
 import { cast as castM1 } from './quests/text-slice.js'
+import { cast as castSand } from './quests/text-sand.js' // games
 import { cast as castM2 } from './quests/text-ink2.js' // M2 (W6): the new cast's names and roles
 // M1's cast first (and in M1's order), so a name or word both use keeps its M1 key.
 const cast = { ...castM1 }
 for (const [k, c] of Object.entries(castM2)) cast[k] ??= c
+for (const [k, c] of Object.entries(castSand)) cast[k] ??= c
 import { coins } from './game.js'
 
 // One short role per cast key, distilled from cast[k].who.
@@ -49,6 +51,13 @@ export const roles = {
   metellus: 'tribune of the plebs',
   centurion: 'centurion, for Caesar',
   smith: 'sent for with hammers',
+  // games: the arena.
+  bucco: 'owns the fighting school',
+  trainer: 'trainer at the school',
+  pontia: 'paints the bills at the arena',
+  segomar: 'gladiator · a Gaul',
+  rusticus: 'gladiator · a Samnite',
+  bis: 'gladiator · a Thracian',
 }
 // Lucius's own voice on the page, whatever a scene calls it.
 export const narrator = 'Lucius, later'
