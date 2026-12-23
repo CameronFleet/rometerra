@@ -111,7 +111,7 @@ if (!process.env.LONG) {
     const c = await world(), a = await start(c), b = await start(c)
     assert.ok(await told(a))
     await look(a, 'notice')
-    assert.equal(await a.textContent('#otherTabTitle'), 'Your journey went on in another tab')
+    assert.equal(await a.textContent('#otherTabTitle'), 'This game is open in another tab')
     await earn(b, 500)
     // Whatever the stopped tab tries, it writes nothing.
     await on(a, 's.gold = 1; save(); playing = true; s.played = 14')
@@ -154,6 +154,25 @@ if (!process.env.LONG) {
     await a.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
     assert.ok(await told(a, 500))
     assert.equal(await stored(a), 150)
+    return c
+  })
+  check('a page the browser had kept, shown again after the other played on: it loads the newest, without a word', async () => {
+    // (Headless WebKit keeps no pages, so the kept page is one that hears nothing, and is then told it is shown again.)
+    const c = await world(100, () => addEventListener('storage', (e) => window.asleep && e.stopImmediatePropagation(), true))
+    const a = await start(c)
+    await a.evaluate(() => { window.asleep = true })
+    const b = await start(c)
+    await earn(b, 70)
+    await b.close()
+    await a.evaluate(() => localStorage.removeItem('test:notice'))
+    await Promise.all([a.waitForNavigation(), a.evaluate(() => { dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })) })])
+    await ready(a)
+    assert.equal(await a.evaluate(() => window.__in('s.gold')), 170)
+    assert.equal(await stored(a), 170)
+    assert.equal(await a.evaluate(() => localStorage.getItem('test:notice')), null)
+    await a.tap('#begin')
+    await begun(a)
+    assert.ok(!(await told(a, 500)))
     return c
   })
   check('a tab the phone threw away loads afresh and begins with the newest', async () => {
