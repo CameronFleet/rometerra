@@ -183,6 +183,8 @@ class Chunks {
   }
   empty(p) { this.of(p)._geometryInfo[p % CHUNK].count = 0 }
 }
+// Out of the picture: pages whose buffers are gone, or about to go.
+const aside = (list) => list.forEach((m) => m.removeFromParent())
 export class Shelf {
   constructor(gl, most) {
     Object.assign(this, { gl, most, total: 0, held: 0, peak: 0, made: 0, idle: [], frame: 0 })
@@ -231,7 +233,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   const byId = new Map(areas.map((a) => [a.id, a]))
   const stats = { made: 0, makeMs: 0, makeWorst: 0, stale: 0, denied: 0, bytes: 0, frameBytes: 0, frameMs: 0, worstMs: 0, peakPages: 0, dropped: 0, fetched: 0, fetchFailed: 0, hole: 0, farMs: 0, farPages: 0, rebuilds: 0 }
   const queue = [] // { item, run() -> bytes, or 0 when it is finished }
-  let near = null, far = null, asked = 0, ready, live = true, gone = false, stage = 'plan'
+  let near = null, far = null, asked = 0, ready, live = true, gone = false, back = false, stage = 'plan'
   const done = new Promise((r) => (ready = r))
   const farShares = { value: null }
   const farMat = pageMaterial(canopy, material, farShares)
@@ -456,6 +458,13 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     for (const m of near.list) root.add(m)
   }
   pool()
+  // He leaves Rome, and view.js has freed what the GPU held: nothing of it may be drawn again. (The distant ground
+  // used to stay in the picture till the worker had made it anew.)
+  function park() {
+    live = false
+    aside(near.list)
+    if (far) aside([far]), (far = null)
+  }
   // Everything the GPU held is gone (a lost context, or a trip out of Rome): start again from the plan and the files.
   function rebuild() {
     stats.rebuilds++
@@ -464,11 +473,13 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     for (const h of halls) dropHall(h, true)
     shelf.clear()
     shelf = new Shelf(gl, knobs.shelf)
-    for (const m of near.list) m.removeFromParent(), m.geometry.dispose(), m.material.dispose()
+    aside(near.list)
+    for (const m of near.list) m.geometry.dispose(), m.material.dispose()
+    if (far) aside([far]), far.geometry.dispose(), (far = null)
     pool()
     live = true
     gone = false
-    if (stage === 'ready') (stage = 'far'), ask({ far: true })
+    if (stage === 'ready' || stage === 'far') (stage = 'far'), ask({ far: true })
   }
   const canvas = renderer.domElement
   canvas.addEventListener('webglcontextlost', () => ((gone = true), (live = false), (queue.length = 0)))
@@ -544,7 +555,8 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   // Behind a curtain (main.js), once a frame: true when the place is fit to be seen. The ground first, then what is near.
   let coming = null
   function approach(p, ms = 10) {
-    if (gone || !live) return true
+    if (gone) return true
+    if (!live) root.parent && rebuild(), (back = stage === 'far') // (Rome again: the card stays till its ground is there)
     const t = performance.now()
     if (coming?.x !== p.x || coming.z !== p.z) coming = { x: p.x, z: p.z, work: arriving({ x: p.x, z: p.z }), since: t }
     while (coming.work && performance.now() - t < ms) if (coming.work.next().done) coming.work = null
@@ -552,7 +564,8 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     Object.assign(last, { x: p.x, z: p.z, vx: 0, vz: 0 })
     tick = 0
     update(p, camera, 1 / 60, true)
-    if (stage === 'ready' && t - coming.since < 1200 && (queue.length || areas.some((a) => a.state !== 'in' && a.d < 60) || halls.some((h) => h.state !== 'in' && h.d < 60))) return false
+    if (stage === 'ready') back = false
+    if ((stage === 'ready' || back) && t - coming.since < 1200 && (back || queue.length || areas.some((a) => a.state !== 'in' && a.d < 60) || halls.some((h) => h.state !== 'in' && h.d < 60))) return false
     laid.behind = Math.max(laid.behind, t - coming.since)
     coming = null
     return true
@@ -667,6 +680,6 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     await wait
     box.dispose()
   }
-  const api = (globalThis.__stream = { worker, camera, laid, stats, approach, update, state, stats, knobs, areas, halls, done, setLow, rebuild, park: () => (live = false), compile, get near() { return near }, get far() { return far } })
+  const api = (globalThis.__stream = { worker, camera, laid, stats, approach, update, state, stats, knobs, areas, halls, done, setLow, rebuild, park, compile, get near() { return near }, get far() { return far } })
   return api
 }
