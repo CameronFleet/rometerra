@@ -13,12 +13,12 @@ import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
 import { slopeAt, nearStair } from './stairs.js'
-import { great as greats, within, within as onLot, clearAt, roofsBetween, ceilings } from './great.js'
+import { great as greats, within, within as onLot, clearAt, roofsBetween, ceilings, greatAt } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
-import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds } from './landmark-view.js'
+import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds, openTo } from './landmark-view.js'
 import { senators } from './senate.js'
 import { updateGreats, greatsReady, castGreats, roomLight, greatState, setCrowd, greatKinds } from './great-view.js'
 relief()
@@ -554,7 +554,7 @@ export function* createView(canvas, state) {
         if (hall && o.userData.landmark) return []
         if ((!o.visible && !o.userData.landmark) || o.parent?.visible === false || o.material.opacity < 0.15) return []
         if (o.fades === undefined) o.fades = cut.find((e) => e.mesh === o || (e.g && (e.g === o.parent || (o.parent?.userData.world && !e.g.userData.world && e.g.position.x === o.position.x && e.g.position.z === o.position.z)))) || null
-        if ((o.fades?.ghost ?? 1) < 0.6) return [] // (a building he sees through: the tap is for what is behind it)
+        if ((o.fades?.ghost ?? 1) < 0.6 || o.fades?.gives?.value > 0.6) return [] // (a building he sees through: the tap is for what is behind it)
         // (The bigger map's shops are boxes in no group, already at their own height: houses-view.js.)
         const { x, z } = !o.parent || o.parent.userData.world ? o.position : o.parent.position
         if (Math.abs(x - hero.g.position.x) > 330 || Math.abs(z - hero.g.position.z) > 330) return []
@@ -983,6 +983,8 @@ export function* createView(canvas, state) {
     camera.quaternion.setFromEuler(raisedTo.set(view, bearing, 0)).slerp(level, 1 - share)
     return true
   }
+  // Is he on this great building's own ground?
+  const isIn = (o, p) => (o.great ? greatAt(p.x, p.z) === o : (([u, v]) => Math.abs(u) < (o.w / 2) * o.scale && Math.abs(v) < (o.d / 2) * o.scale)(onLot(o, p.x, p.z)))
   let airing = 0 // how far the haze is drawn back (0 to 1)
   let climb = 0 // how far the eye is lifted over the ground between it and him, on the bigger map
   const FIGHT_PITCH = 0.82 // a quest fight's camera, in radians above the ground
@@ -1356,6 +1358,7 @@ export function* createView(canvas, state) {
     }
     // ... and so must whoever he is talking to.
     if (duo?.eye) for (const y of [1.2, 1.85]) sightTargets.push({ x: duo.spot.x, y: feetAt(duo.spot.x, duo.spot.z) + y, z: duo.spot.z })
+    openTo(camera, p.x, floorY + 1.4, p.z)
     if (inside) ghosts.clear(), nearSight.clear()
     else {
       sightBlockers(blockers, camera.position, sightTargets, SIGHT.hard, ghosts)
@@ -1476,7 +1479,14 @@ export function* createView(canvas, state) {
           // (On a hill the drawn walls stand higher than their mesh: the footprint box knows, so ask it too.)
           lens = (!o.landmark && !o.terrace && lensInside(o.bounds, camera.position)) || holding.has(o) // (a landmark's boxes are its own shape, and so are a terrace wall's)
         }
-        ghost(o, inside ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt), dt, initial)
+        const want = inside ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt)
+        // The one he is in (its hall, porch, court or steps) never fades: it opens before him, and no wider than that.
+        const own = o.gives && !inside && isIn(o.landmark, p)
+        ghost(o, own ? 1 : want, dt, initial)
+        if (o.gives) {
+          const open = own && want < 1 ? (holding.has(o) ? 2 : 1) : 0, was = o.gives.value
+          o.gives.value = initial ? open : was + Math.sign(open - was) * Math.min(Math.abs(open - was), dt * 4.5)
+        }
         continue
       }
       // Something low (the Rostra, the Mundus) stays as it is while the lens looks at him over it, or at him from the waist
@@ -2051,6 +2061,7 @@ export function* createView(canvas, state) {
       }
     },
     // Test probe: everything faded now, and why.
+    opened: () => cut.filter((o) => o.gives?.value).map((o) => [o.k, +o.gives.value.toFixed(2)]),
     hills: () => hillsState(),
     faded: () => [...cut, ...(cut.houses?.all || [])].filter((o) => (o.ghost ?? 1) < 0.999).map((o) => ({
       k: o.k, x: Math.round(o.x), z: Math.round(o.z), h: +(o.h || 0).toFixed(1), ghost: +o.ghost.toFixed(2),
