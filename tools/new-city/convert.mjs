@@ -105,6 +105,11 @@ for (const [id, last, u0, u1, v0, v1] of [['river-lane-1', true, -7, 1.5, -1.4, 
   ;(q.openEnd ??= []).push(last ? 'last' : 'first')
   approaches.push({ id: 'yard-' + id + (last ? '' : '-head'), paved: true, poly: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => [+(p[0] + x * u + z * v).toFixed(2), +(p[1] + z * u - x * v).toFixed(2)]) })
 }
+// Before the gate of Hadrian's Mausoleum lay five metres of grass: paved, from the gate to the street that passes.
+{
+  const q = buildings.find((q) => q.id === 'hadrian'), [x, z] = q.entrances[0].at, a = Math.sin(q.yaw), b = Math.cos(q.yaw)
+  approaches.push({ id: 'yard-hadrian-gate', paved: true, poly: [[-2.6, -0.3], [2.6, -0.3], [2.6, 5.6], [-2.6, 5.6]].map(([u, v]) => [+(x + b * u + a * v).toFixed(2), +(z - a * u + b * v).toFixed(2)]) })
+}
 // No street stops a few steps short of the next one: where level, free ground lies between, it goes on to the other's middle,
 // and the two get one surface where they meet (junctions.js). Two ends that face each other are joined once.
 {
