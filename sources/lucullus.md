@@ -1,42 +1,45 @@
 # Gardens of Lucullus (Horti Luculliani): sources
 
-**Shown:** the terraced garden of about 60 BC, the one great garden of the nine, besides Pompey's, that surely stood in January 49 BC. Lucullus himself was dead by then.
+**Shown:** the garden as it was after Valerius Asiaticus' great building works, before AD 47. A garden of Lucullus surely stood here in January 49 BC, but how it looked is known only in scraps.
 
 K known, L likely, G guessed. Every page listed was opened on 23 December 2026.
 
-**Its face:** terraces up the slope, joined by great stairs; at the top a stair of two opposite flights, a wide curved recess (exedra), and over it a small round building like a temple. L: from [WI], see below.
+**Its face:** the "nymphaeum-theatre": a very wide, gently curved front high on the slope, a covered walk with a portico on two levels or more, big niches, and water. K that the curved wall was dug up; L for the rest, the excavators' reconstruction. First half of the 1st century AD, so **later than 49 BC**.
 
 ## Pages opened
-- **[WI]** Italian Wikipedia, *Villa di Lucullo*, https://it.wikipedia.org/wiki/Villa_di_Lucullo
-- **[WE]** Wikipedia, *Gardens of Lucullus*, https://en.wikipedia.org/wiki/Gardens_of_Lucullus
-- **[Plu]** Plutarch, *Lucullus* 39 (Dryden and Clough), https://www.gutenberg.org/ebooks/674
+- **[BJ]** V. Jolivet on his and H. Broise's excavations, Bollettino di Archeologia on line VI, 2015/2-3-4, pp. 4-5 of the file, https://bollettinodiarcheologiaonline.cultura.gov.it/wp-content/uploads/2018/12/2015_2-3-4_Jolivet-28-DIC.pdf
+- **[EFR]** École française de Rome, https://www.efrome.it/projets-archeologiques/pincio-rome-italie/
+- **[Vir]** P. Virgili, *La villa di Lucullo a Palazzo Mediobanca*, same journal and issue, https://bollettinodiarcheologiaonline.cultura.gov.it/wp-content/uploads/2018/12/2015_2-3-4_VIRGILI_28dic16.pdf
+- **[Her]** Bibliotheca Hertziana, https://www.biblhertz.it/it/nymphaeum
 - **[Tac11]** Tacitus, *Annals* 11, Latin text, https://www.thelatinlibrary.com/tacitus/tac.ann11.shtml
 - **[Fro]** Frontinus, *On Aqueducts* 22, Latin text, https://www.thelatinlibrary.com/frontinus/aqua1.shtml
-- **[PA]** Platner and Ashby, *Horti*, http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Horti.html
+- **[Plu]** Plutarch, *Lucullus* 39 (Dryden and Clough), https://www.gutenberg.org/ebooks/674
+- **[WI]** Italian Wikipedia, *Villa di Lucullo*, https://it.wikipedia.org/wiki/Villa_di_Lucullo · **[WE]** Wikipedia, https://en.wikipedia.org/wiki/Gardens_of_Lucullus
 - **[Pl12]** Pliny, *Natural History* 12.13, https://www.attalus.org/pliny/hn12a.html
-
-**Not opened or not read:** P. Virgili's excavation report on Palazzo Mediobanca, cited by [WI] (the ministry's address gives no text). The entry *Horti Lucullani* in Platner and Ashby (moved, not found). Pirro Ligorio's 16th-century plan, which [WI] mentions, was not seen.
 
 ## Facts
 | What | Source | Grade, and what follows |
 |---|---|---|
-| Laid out | about 60 BC [WE]; paid for with the booty of the war against Mithridates [WI] | K for the man and the years around 60; the exact year isn't known |
-| Fame | "even now, with all the advance of luxury, the Lucullean gardens are counted the noblest the emperor has" [Plu] | K, said about 150 years later |
-| Place | the arches of the Aqua Virgo begin "sub hortis Lucullanis", below the gardens [Fro]; on the Pincian, left of today's Trinità dei Monti [WI] | K |
-| Terraces and stairs | terraces on the hillside joined by monumental stairs; the highest reached by a cross stair of two flights, with a great exedra and a round temple-like building above it, where the Villa Medici's belvedere stands [WI] | L. [WI] states it without naming its source and dates it to the Republic by its likeness to the sanctuary at Palestrina. It is a reconstruction, not a standing ruin |
-| Walls | Republican facing of small stones (opus reticulatum) with niches coated in stucco and pumice, perhaps behind a portico; retaining walls and a basin found under Palazzo Mediobanca, water possibly running down the slope [WI] | K that the remains exist; L that they are Lucullus'; G for the falling water |
+| Lucullus' garden | laid out about 60 BC [WE]; the arches of the Aqua Virgo later began "sub hortis Lucullanis", below it [Fro] | K that it was his and stood on the Pincian; the exact year isn't known |
+| Fame | the Lucullan gardens were still counted among the noblest the emperors had, about 150 years later [Plu] | K for the words |
+| The curved front | nearly 40 m of a curved wall found in 1986: not a villa's half-round front, but an *ambulatio*, a walk in a wide curve about 180 m long, open towards the Campus Martius, with a portico of at least two levels [BJ] | K for the wall found; L for the whole |
+| What it was | a "nymphée-théâtre", a monumental garden building with large niches, the size of Pompey's theatre, probably the end fountain of an aqueduct [BJ]; "un grand nymphée julio-claudien" [EFR] | L |
+| When and who | first half of the 1st century AD, linked with the works of Valerius Asiaticus [BJ]; "quos ille a Lucullo coeptos insigni magnificentia extollebat" [Tac11, 11.1; the page misprints cooptos], AD 47 | K for the finds' date, L for the builder |
+| Stair of two flights, half circle and round temple on top | the old picture, after Pirro Ligorio's drawing, still told in [WI]. The dig showed there was no matching half on the other side, and that Bufalini's plan, one long open curve, is nearer the truth [BJ] | **Rejected. Not shown** |
+| Terraces | the steep slope was evened out with terraces already in antiquity [Vir] | K; their number and stairs in our garden: G |
+| An early fountain house | in the 1st century BC part of Lucullus' garden, altered until the end of the 1st century AD: walls of small stones, a brick recess, niches along a lane, a great marble-lined fish basin, terracotta flower pots; mosaics with Nile scenes and gold glass [Her] | K. The nearest thing to what stood in 49 BC; which parts are the early ones isn't said for each |
+| Fountains at the foot | basins with marble tubs, over whose rims the water fell [Vir] | K that they were found; their first date: L, early Empire |
 | Statues | "his paintings and sculptures", collected at vast expense [Plu, on his buildings in general] | K that he collected; which stood here: not known |
-| Clipped hedges | Clipped arbours were invented by Gaius Matius, a friend of Augustus, "within the last 80 years" [Pl12], written in the 70s AD | K that they are too late for 49 BC. Hedges stay low and loose, no animals or balls |
+| Clipped hedges | Clipped arbours were invented by Gaius Matius, a friend of Augustus, "within the last 80 years" [Pl12], written in the 70s AD | K that they are too late for 49 BC. Hedges stay low and loose |
 
 ## Later than January 49 BC
-- Valerius Asiaticus owned and embellished it: "quos ille a Lucullo coeptos insigni magnificentia extollebat" [Tac11, 11.1; the page misprints cooptos], AD 47. Messalina took it and was killed there in AD 48 [Tac11, 11.37].
-- The Aqua Virgo (19 BC) and the glass mosaics of the second phase [WI, WE]. Not shown.
+The curved front (the garden's face), the Nile mosaics, the Aqua Virgo (19 BC). Messalina took the garden and was killed there in AD 48 [Tac11, 11.37].
 
 ## Unknown
-The plan as a whole, number and height of the terraces, the house, what was planted, and who owned it in January 49 BC (Lucullus died about 57/56 BC; his heir isn't named on the pages opened).
+The garden of 49 BC as a whole: number and height of its terraces, the house, the planting. Lucullus died about 57/56 BC; by [Vir] his son Lucius owned it after him and sold it to Asiaticus, which can't be right as it stands (a century lies between them).
 
 ## Guessed by us
-Every measure, the number of terraces, the pools, all plants and people, statues without names. The slope in the game is the lot's own and gentler than the Pincian.
+Every measure (our curve is far smaller than 180 m), the number of columns, the straight stairs between the terraces, the pools, all plants and people, statues without names.
 
-## Player's note (34 words)
-General Lucullus laid out this garden about 60 BC. Later writers called it the finest in Rome. Terraces and stairs are likely; the round pavilion follows a modern reconstruction. The planting is our guess.
+## Player's note (35 words)
+General Lucullus laid out a garden here about 60 BC. This wide curved fountain front came a century later, probably from another owner; part of its wall was found. Stairs and planting are our guess.
