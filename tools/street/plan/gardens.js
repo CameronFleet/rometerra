@@ -2,6 +2,7 @@
 // The garden's own frame, as every lot's: x to the right, +z to the front (the street), y = 0 the lot's floor. The table (one file each, gallery/plan/garden-<id>.js):
 //   { id, name, size: [w, d], note, floors, stairs, rows, ways, people }
 // floors: [[x0, x1, z0, z1, y], ...]  raised terraces; a later one lies over an earlier. y in steps of 1.3 (one flight). Their walls and the balustrades on top come by themselves.
+//   a ground row may end with its layer, 0 to 8: the higher lies on top (left out: in the order of the rows, nine deep)
 //   ['footing', x0, z0, x1, z1, depth]                                    masonry under a garden wall where the ground outside falls away, `depth` metres down from 0.5 below the lot
 // curve: { x, half, z0, z1, deep, y: 7.8 }  the curved fountain front: a floor 7.8 up from z0 forward, cut back in a bow. It is 2 * half wide about x, its ends at z1, its middle `deep` further back. Its walls come by themselves.
 // stairs: [[x, z, yaw, wide = 4], ...]  x, z: the middle of the top step, ON a terrace's edge; yaw 0 comes down towards +z, pi/2 towards +x. Leave 3.2 m of clear ground before it for each 1.3 m of height.
@@ -92,7 +93,7 @@ export function lay(G) {
   const rows = G.rows || [], later = []
   const tree = (k, x, z, { s = 1, yaw = hash(x, z) * 6.283, sx = 1, sy = 1, sz = 1, y = 0 } = {}) => { plants.push({ k, x, y: ground(x, z) + y - 0.04, z, yaw, sx: s * sx, sy: s * sy, sz: s * sz }); const q = crown[k]; if (q?.[3]) solid.push([x, z, q[3] * 2 * s, q[3] * 2 * s, ground(x, z) - 0.5, ground(x, z) + min(q[1], max(q[0], 1.6)), 0]) }
   for (const [k, ...a] of rows) {
-    if (GROUND.includes(k)) tiles(k, a[0], a[1], a[2], a[3], ground((a[0] + a[1]) / 2, (a[2] + a[3]) / 2), 0.06 + 0.012 * (layer++ % 9))
+    if (GROUND.includes(k)) tiles(k, a[0], a[1], a[2], a[3], ground((a[0] + a[1]) / 2, (a[2] + a[3]) / 2), 0.06 + 0.012 * (a[4] ?? layer++ % 9))
     else if (k === 'pool') { const [x0, x1, z0, z1] = a, turn = z1 - z0 > x1 - x0, l = turn ? z1 - z0 : x1 - x0, w = (turn ? x1 - x0 : z1 - z0) / 4, n = max(1, round((l - 2) / 5)), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, yaw = turn ? -pi / 2 : 0, at = (u) => (turn ? [cx, cz + u] : [cx + u, cz])
       for (let i = 0; i < n; i++) put('pool', ...at(((i + 0.5) / n - 0.5) * (l - 2)), yaw, (l - 2) / n / 5, 1, w); put('poolend', ...at(l / 2 - 0.5), yaw, 1, 1, w); put('poolend', ...at(0.5 - l / 2), yaw + pi, 1, 1, w) }
     else if (k === 'hedge') { const [x0, z0, x1, z1] = a, l = hypot(x1 - x0, z1 - z0), n = max(1, round(l / 4)), yaw = atan2(-(z1 - z0), x1 - x0); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; plants.push({ k, x, y: ground(x, z) - 0.02, z, yaw, sx: l / n / 4, sy: 1, sz: 1 }); solid.push([x, z, l / n, 1.5, ground(x, z), ground(x, z) + 2.2, yaw]) } }
