@@ -18,6 +18,7 @@ export default {
   mark3: [['Platner and Ashby, the Arch of Augustus', PA + 'Arcus_Augusti.html'], ['Digital Augustan Rome: the arch', 'https://www.digitalaugustanrome.org/records/arcus-augusti/']],
   mark1: [['Platner and Ashby, the temple of Antoninus and Faustina', PA + 'Templum_Antonini-Faustinae.html']],
   mark2: [['J. Grout, the Temple of Romulus', 'http://penelope.uchicago.edu/~grout/encyclopaedia_romana/romanforum/romulus.html'], ['Italian Wikipedia, Tempio del Divo Romolo', 'https://it.wikipedia.org/wiki/Tempio_del_Divo_Romolo']],
+  octavia: [['Platner and Ashby, the Portico of Octavia', PA + 'Porticus_Octaviae.html'], ['Turismo Roma, the Portico of Octavia', 'https://www.turismoroma.it/en/places/portico-octavia'], ['Pliny, Natural History 36 (volume 6)', 'https://www.gutenberg.org/ebooks/62704']],
   maxima: [['Platner and Ashby, the Great Altar of Hercules', PA + 'Ara_Maxima_Herculis.html'], ['Ovid, Fasti 1: Hercules and the cattle thief', 'https://www.theoi.com/Text/OvidFasti1.html']],
   southmarket: [['Platner and Ashby, the Forum Boarium', PA + 'Forum_Boarium.html'], ['Tacitus, Annals 12.24: the bronze bull', 'https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Tacitus/Annals/12A*.html']],
   mark48: [['Platner and Ashby, the four-way arch', PA + 'Janus_Quadrifrons.html'], ['Italian Wikipedia, the Arch of Janus', 'https://it.wikipedia.org/wiki/Arco_di_Giano']],
