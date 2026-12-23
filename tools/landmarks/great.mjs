@@ -42,6 +42,7 @@ const wanted = {
   mark4: { far: ['arch', 'statues', 'beside'], near: ['arch', 'statues', 'beside'] },
   mark138: { far: ['gate', 'spring', 'portico', 'people'], near: ['gate', 'spring', 'portico', 'people'] },
   mark129: { far: ['gate', 'water', 'people'], near: ['gate', 'water', 'people'] },
+  villa: { far: ['house', 'garden', 'people'], near: ['house', 'garden', 'people'] },
   mark3: { far: ['arch', 'bronzes'], near: ['arch', 'bronzes'] },
   mark1: { far: ['podium', 'temple', 'roof', 'things'], near: ['podium', 'temple', 'roof', 'things'] },
   mark2: { far: ['round', 'front', 'halls', 'things'], near: ['round', 'front', 'halls', 'things'] },
