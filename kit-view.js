@@ -14,6 +14,7 @@
 //     colours: [walls, roofs, cloth], multiplied with what is tagged so in the piece; a part may have its own three,
 //     boxes: [[x, z, w, d, from, to]], what stops the lens and a tap, and makes the place fade when it hides him,
 //     thin: he may stand against or under them and they still hide him (a gate's piers),
+//     wide: a gate so wide that the lens stays in it with him (view.js wideGate),
 //     name, mark: what a tap on it means (view.js pick), small: 2 takes its near version at half the distance }
 // or a thing in the batch's own form, true heights, as in hill-view.js: { x, y, z, r, small, parts, tint, box }.
 import { sight } from './detail.js'
@@ -79,7 +80,7 @@ export function boxesOf(o) {
   const [sx, sy, sz] = triple(o.scale), yaw = o.yaw || 0, c = Math.cos(yaw), n = Math.sin(yaw)
   return (o.boxes || []).map(([u, v, w, d, from, to]) => {
     const x = o.x + u * sx * c + v * sz * n, z = o.z - u * sx * n + v * sz * c, off = elevation(o.x, o.z) + (o.y || 0) - elevation(x, z)
-    return { x, z, w: w * sx, d: d * sz, yaw, up: from * sy + off, h: to * sy + off, ...(o.thin && { thin: true }) }
+    return { x, z, w: w * sx, d: d * sz, yaw, up: from * sy + off, h: to * sy + off, ...(o.thin && { thin: true }), ...(o.wide && { wide: true }) }
   })
 }
 // What a tap on it meets: its boxes, never drawn. It hangs in the city at the place itself, as the old drawings did, so whoever

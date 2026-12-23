@@ -1,10 +1,11 @@
 import {streetFov} from './roads.js'
 import { architectureCamera, slicedKinds, arrival, roomAt, roomName, sightline } from './camera.js'
+import { kitOf } from './kit-view.js'
 import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
 import { sight, reachOf } from './detail.js'
-import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults, LOOK, lookUp, lowBoom } from './boom.js'
+import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults, LOOK, lookUp, lowBoom, contains, slab } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
@@ -117,7 +118,14 @@ function ringLift(x, z, r = 0.8) {
 const GREAT_LENS = { pitch: 0.52, zoom: 27 }
 // Where high banks stand close on both sides the camera comes in between them: [x, z, metres round it].
 const NARROWS = PLAN ? [[-133.5, -58, 6], [-137, -67, 7], [-137.2, -78, 8], [-137.2, -86.5, 4]] : [] // the Steps to the Asylum
+const GATE_NEAR = 4.5 // how near the lens may come to him in the camp's gates (wideGate)
 const NARROW_LENS = { pitch: 0.36, zoom: 11 }
+// The room he stands in, for the camera. The guards' camp as a kit draws it (kit-farms.js) is none: a wall round open ground, 240 m
+// across, with houses, towers and gates that each stop the lens and fade as in any street. (The old drawing is one mesh: a hall.)
+export const hallAt = (p) => {
+  const o = roomAt(p)
+  return o?.style === 'fortress' && kitOf({ id: o.kind }) ? undefined : o
+}
 // In steps (turns.js), so that the title goes on moving while the city is built. Nothing is drawn until the last.
 export function* createView(canvas, state) {
   canvas.style.visibility = 'hidden' // (it would be black behind the title; main.js shows it with the first frame)
@@ -288,6 +296,13 @@ export function* createView(canvas, state) {
   // through one that nothing fades. (Indoors, where he stands under it, the ceiling has a rule of its own: indoorEye.)
   const vaultsOf = (cut) => solids(cut.filter(({ landmark: o }) => o?.ceiling && !o.bowl && o.w * o.d < 20000).flatMap((o) => cameraBoxes({ ...o.landmark, boxes: ceilings(o.landmark) }, o)), elevation)
   let vaultsOver = vaultsOf(cut)
+  // Is he under the span of a wide gate (the camp's), or within `pad` of it? There the lens keeps to his side of the towers and below
+  // the vault: from beyond them he would be seen through three faded walls, one behind the other.
+  let spans = null
+  const wideGate = (x, z, pad) => {
+    if (spans?.of !== blockers) spans = { of: blockers, list: blockers.boxes.filter((b) => b.wide) }
+    return spans.list.some((b) => contains(b, x, b.y0 + 0.1, z, pad))
+  }
   const ghosts = new Set(), // buildings the thin eye→Lucius capsule passes through
     nearSight = new Set() // ... or the wider one (keeps a faded building faded: no flicker at the edge)
   const chest = [{}, {}, {}]
@@ -355,7 +370,7 @@ export function* createView(canvas, state) {
   // A phone may take the graphics away for a while, often in the background. three.js puts back everything but the
   // city's shadows, which are only drawn when asked for. (Added after three's own listener, so it runs after it.)
   canvas.addEventListener('webglcontextrestored', () => ((renderer.shadowMap.needsUpdate = true), warm.lost()))
-  let room = roomAt(state),
+  let room = hallAt(state),
     interior = 0
   const collector = person('porter')
   collector.g.position.set(bathOrigin.x + 1.8, 0.14, bathOrigin.z - 23)
@@ -745,7 +760,7 @@ export function* createView(canvas, state) {
     for (const q of standInsAt(at)) if (q.near) standNear(q.look, p, at)
     const spot = castNow(at, key ?? undefined) || castNow(at)
     if (!spot) return !same && (duo = null), false
-    if (roomAt(p)) return (talkShot && talkShot.x === spot.x && talkShot.z === spot.z) || (frameRoom(spot, p) && ((talkShot.at = at), true))
+    if (hallAt(p)) return (talkShot && talkShot.x === spot.x && talkShot.z === spot.z) || (frameRoom(spot, p) && ((talkShot.at = at), true))
     const sep = Math.hypot(spot.x - p.x, spot.z - p.z)
     if (sep < 0.3 || sep > 24) return false
     facing = Math.atan2(spot.x - p.x, spot.z - p.z)
@@ -836,7 +851,7 @@ export function* createView(canvas, state) {
   function frameRoom(n, p) {
     duo = null
     talkShot = null
-    const r = n && roomAt(p)
+    const r = n && hallAt(p)
     const sep = n ? Math.hypot(n.x - p.x, n.z - p.z) : 0
     if (!r || r.style === 'colosseum' || sep < 0.3 || sep > 9) return false
     const mid = { x: (p.x + n.x) / 2, z: (p.z + n.z) / 2 }
@@ -846,7 +861,7 @@ export function* createView(canvas, state) {
     for (const off of [0.55, -0.55, 0.8, -0.8, 1.05, -1.05]) {
       const y = behind + off
       let d = 0.5
-      while (d < 7 && roomAt({ x: mid.x + Math.sin(y) * d, z: mid.z + Math.cos(y) * d }) === r) d += 0.25
+      while (d < 7 && hallAt({ x: mid.x + Math.sin(y) * d, z: mid.z + Math.cos(y) * d }) === r) d += 0.25
       const score = Math.min(d, 6) * (0.6 + Math.abs(Math.sin(off)))
       if (!best || score > best.score + 0.05) best = { y, d, score }
     }
@@ -1086,7 +1101,7 @@ export function* createView(canvas, state) {
     const ease = still || initial ? 1 : 1 - Math.exp(-dt * 11)
     const indoor = state.bath.inside
     const previousRoom = room
-    room = roomAt(p)
+    room = hallAt(p)
     if (room && previousRoom !== room && !fight && !opponent && !initial) {
       // (Into a great building on foot he goes on looking the way he looked: turning the picture round in the doorway made him lose his way.)
       if (!room.landmark?.great) [yaw, pitch, zoom] = arrival(room)
@@ -1266,7 +1281,7 @@ export function* createView(canvas, state) {
     const eye = camera.position
     // Orbit on a fixed-length boom instead of stretching it vertically.
     const length=eye.distanceTo(focus)
-    let clearance=0,closest=0
+    let clearance=0,closest=0,vaulted=false
     if(!inside){
       for(let i=1;i<=18;i++){
         const d=length*i/18
@@ -1279,8 +1294,9 @@ export function* createView(canvas, state) {
       // Blind playtest fix (21 Dec): a wall right behind him pulled the eye into his head. Tilt the boom up until
       // it clears the wall (or stands beyond it, and the wall fades); in the open nothing changes.
       const from={x:p.x,y:feetAt(p.x,p.z)+1.55,z:p.z}
-      closest=Math.min(FLOOR,length*0.9)
-      const up=raiseBoom(blockers,from,focus,sx,sz,angle,length,closest)
+      if(PLAN)vaulted=zoom<40&&wideGate(p.x,p.z,1.5) // (farther out it looks down on the gate from above)
+      closest=Math.min(vaulted?GATE_NEAR:FLOOR,length*0.9)
+      const up=vaulted?0:raiseBoom(blockers,from,focus,sx,sz,angle,length,closest)
       raised+=(up-raised)*(still||initial?1:1-Math.exp(-dt*7))
       if(raised<0.002)raised=0
       angle+=raised
@@ -1311,7 +1327,8 @@ export function* createView(canvas, state) {
       // Pull the eye in front of any building it would sit inside (a wall
       // right behind Lucius), quickly, and let it spring back out when clear.
       const short = Math.min(reach(blockers, origin, eye), beforeSenate(p, origin, eye))
-      const want = underVaults(blockers, vaultsOver, origin, eye, short)
+      let want = underVaults(blockers, vaultsOver, origin, eye, short)
+      if (vaulted) want = Math.min(want, Math.max(closest, firstWall(blockers, origin, eye) * eye.distanceTo(origin) - 0.3) / eye.distanceTo(origin))
       pull = still || initial ? want : settle(blockers, origin, eye, easeBoom(pull, want, dt, 20, 3.2), want)
       if (pull < 0.999) slideUp(origin, eye.sub(origin).multiplyScalar(pull).add(origin), closest)
       // M2-W10 (the blind review: the camera on the Aventine stair): never under the ground, and the
@@ -1369,8 +1386,9 @@ export function* createView(canvas, state) {
         tilt = Math.max(0.05, Math.atan2(eye.y - origin.y, flat))
       }
     }
+    // (And in the camp, all of it: hallAt.)
     // In a great building's courts and porches, and close against its walls outside, the lens slides in and out, whatever the reason: it never cuts.
-    const court = PLAN && greatNear(p.x, p.z, 9), stays = court && lastCourt && inside === indoors
+    const court = PLAN && (greatNear(p.x, p.z, 9) || wideGate(p.x, p.z, 9) || (!room && !!roomAt(p))), stays = court && lastCourt && inside === indoors
     lastCourt = court
     const off = A.copy(camera.position).sub(origin), length2 = off.length(), before = lastOff.length()
     if (stays && !still && !initial && !fight && !opponent && !vista && !duo && !talkShot && length2 > 0.3 && before > 0.3) {
@@ -1520,6 +1538,8 @@ export function* createView(canvas, state) {
       }
       steam.visible = false
     } else steam.visible = indoor
+    // (A wide gate's vault comes down lower at its sides than the box of its span: from outside and above it is in the way there too.)
+    if (PLAN && !inside && !seeing && wideGate(p.x, p.z, 1.5)) for (const b of spans.list) if (slab({ ...b, y0: b.y0 - 3.4 }, camera.position, chest[0], 0.12)) ghosts.add(b.ref), nearSight.add(b.ref)
     // Buildings whose box holds the lens (Lucius on a temple's steps: the boom isn't pushed out of the one he stands in).
     holding.clear()
     if (!seeing && (!inside || hallOver)) {
@@ -2116,6 +2136,9 @@ export function* createView(canvas, state) {
     get place() {
       return roomName(room)
     },
+    get grounds() { // the open place he is in, by name (the camp)
+      return room ? undefined : roomName(roomAt(hero.g.position))
+    },
     stage: street.stage,
     mood, // M1 hook: city mood (ink-view.js)
     light: (name) => lights.set(name), // M1 (F4): 'dusk' | 'night' | 'day'
@@ -2161,7 +2184,7 @@ export function* createView(canvas, state) {
     otto, // M1 hook: tap to pet (main.js)
     face(n, p) {
       vista = null
-      const destination = roomAt(p)
+      const destination = hallAt(p)
       if (destination && (n.type === 'shop' || n.id === destination.kind)) {
         ;[yaw, pitch, zoom] = arrival(destination)
         facing = yaw + Math.PI

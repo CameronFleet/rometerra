@@ -3722,7 +3722,7 @@ function loop(t) {
   if (duel.active()) duel.position()
   if (streetCard.update(p, s, dt, playing && !page && !view.region && !s.bath.inside && !view.place && !duel.active() && !patrol.target && !work && !quiet && s.intro == null && !beginner(s))) save()
   // M3: in Ostia without the town's name before it, or half of them would be cut off.
-  const title = m1.placeName() || nearby?.name || view.place || zoneAt(p)?.name || district(p.x, p.z).replace(view.region?.name + ' · ', '').replace(/^the /, 'The ') // M1 hook: a quest place's own name
+  const title = m1.placeName() || nearby?.name || view.place || view.grounds || zoneAt(p)?.name || district(p.x, p.z).replace(view.region?.name + ' · ', '').replace(/^the /, 'The ') // M1 hook: a quest place's own name
   if ($('#district').textContent !== title) $('#district').textContent = title
   const [heroX, heroY] = view.screen(p, 2.65)
   for (const el of $('#labels').children) {

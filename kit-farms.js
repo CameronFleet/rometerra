@@ -30,7 +30,7 @@ const SMALL = {
   northtargets: ['targets', [PALE, PALE, PALE], [[0, -1.7, 21.4, 2.2, 0, 2.2], [0, 0.6, 18.6, 1, 0, 3]]],
 }
 const ALL = { ...SMALL, emporium: 1, fortress: 1 }
-export const OFF = ['fortress'] // (the camp: in its front gate the wall can fill the whole picture) ids that keep their old drawing, e.g. ['fortress', 'emporium']
+export const OFF = [] // ids that keep their old drawing, e.g. ['fortress', 'emporium']
 export const takes = (mark) => mark.id in ALL && !OFF.includes(mark.id)
 // A part of a large place: its own spot, still a tap on the whole.
 const cut = (o) => (id, x, z, turn, parts, more) => { const c = Math.cos(o.yaw), n = Math.sin(o.yaw); return { id: `${o.id}-${id}`, name: o.id, x: o.x + x * c + z * n, z: o.z - x * n + z * c, yaw: o.yaw + turn, parts, ...more } }
@@ -48,7 +48,7 @@ function fortress(o) {
   const wall = (id, x, z, turn, len) => out.push(at('wall' + id, x, z, turn, S.map((s) => ({ k: 'farm-rampart', x: (s * len) / 4, sx: len / 38 })), { boxes: [[0, 0, len, 4.8, 0, 6]] }))
   const tower = (id, x, z) => out.push(at('tower' + id, x, z, 0, [{ k: 'farm-tower' }], { colours: WALLS, boxes: [[0, 0, 14.6, 14, 0, 9]] }))
   for (const e of S) {
-    out.push(at('gate' + e, 0, e * 104.3, e > 0 ? 0 : pi, [{ k: 'farm-campgate' }], { colours: WALLS, thin: true, boxes: [[0, 0, 15.2, 7, 6, 9.8]] }))
+    out.push(at('gate' + e, 0, e * 104.3, e > 0 ? 0 : pi, [{ k: 'farm-campgate' }], { colours: WALLS, thin: true, wide: true, boxes: [[0, 0, 15.2, 7, 6, 9.8]] }))
     for (const s of S) {
       wall(`${e}${s}a`, s * 37.75, e * 104.3, e > 0 ? 0 : pi, 31.7); wall(`${e}${s}b`, s * 87.1, e * 104.3, e > 0 ? 0 : pi, 37.8)
       wall(`${e}${s}c`, s * 113.3, e * 26.1, (s * pi) / 2, 38.2); wall(`${e}${s}d`, s * 113.3, e * 78.2, (s * pi) / 2, 38.2)
@@ -67,7 +67,7 @@ function fortress(o) {
     const at4 = [26.8, 42, 57.1, 72.3], m = 49.5
     out.push(at('drill' + s, s * 30.5, m, 0, at4.flatMap((z) => [{ k: 'farm-rack', x: s * 4.8, z: z - m, yaw: s > 0 ? pi : 0 }, { k: 'farm-dummy', x: -s * 4.9, z: z - m }]), { boxes: at4.flatMap((z) => [[s * 4.8, z - m, 1.8, 5.8, 0, 2.6], [-s * 4.9, z - m, 2, 1.2, 0, 3]]) }))
   }
-  out.push(at('shrine', 0, -71.7, 0, [{ k: 'farm-shrine' }], { colours: [PLASTER, 0xf2d2bc, RED], thin: true, boxes: [[0, -16.7, 40, 1.2, 0, 8], [-17.7, 0, 4, 34, 0, 8], [17.7, 0, 4, 34, 0, 8], [0, 0, 40.4, 35.4, 7.4, 13.4], [0, -14.4, 7, 3.6, 0, 6]] }))
+  out.push(at('shrine', 0, -71.7, 0, [{ k: 'farm-shrine' }], { colours: [PLASTER, 0xf2d2bc, RED], thin: true, boxes: [[0, -16.7, 40, 1.2, 0, 8], [-17.7, 0, 4, 34, 0, 8], [17.7, 0, 4, 34, 0, 8], [0, 0, 40.4, 35.4, 7.4, 13.4], [0, -14.4, 7, 3.6, 0, 6], [-4.75, 16.9, 2, 2, 0, 7.6], [4.75, 16.9, 2, 2, 0, 7.6]] }))
   return out
 }
 export const places = (asked) => asked.flatMap((o) => {

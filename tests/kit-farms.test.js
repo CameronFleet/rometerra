@@ -85,3 +85,12 @@ test('the whole kit is under 1 MB on the way to the phone', () => {
   const size = ['far', 'near'].reduce((a, q) => a + gzipSync(readFileSync(new URL(`../kit-farms-${q}.js`, import.meta.url))).length, 0)
   assert.ok(size < 1e6, `${size}`)
 })
+test('for the camera the camp is open ground, not a hall, and only its two gates keep the lens under their span', async () => {
+  const { hallAt } = await import('../view.js'), { roomAt } = await import('../camera.js'), { venues } = await import('../world.js'), { boxesOf } = await import('../kit-view.js')
+  assert.equal(roomAt(venues.fortress).kind, 'fortress') // (crowds and names go by this one)
+  assert.equal(hallAt(venues.fortress), undefined)
+  for (const [id, q] of Object.entries(venues)) if (id !== 'fortress') assert.equal(hallAt(q), roomAt(q), id)
+  const wide = out.picks.map((m) => m.userData.kit).filter((k) => k?.wide)
+  assert.deepEqual([...new Set(wide.map((k) => k.id))].sort(), ['fortress-gate-1', 'fortress-gate1'])
+  for (const k of wide) assert.ok(boxesOf(k).every((b) => b.wide && b.thin && b.up > 5), k.id)
+})

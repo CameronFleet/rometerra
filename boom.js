@@ -23,6 +23,7 @@ export function solids(list, ground = () => 0) {
       y0: base + (o.up ?? -1),
       y1: base + o.h,
       thin: !!o.thin, // a gate's pier: Lucius may stand against it, even in it, and it still hides him
+      wide: !!o.wide, // the span of a gate so wide that the lens has room in it beside him
       post: !!o.post, // a column standing by itself: the arm passes it by, and it opens before him instead (posts below)
       ref: o.ref ?? o,
       stamp: 0,
@@ -54,7 +55,7 @@ export function posts(boxes) {
 // A point in a box's own frame (turned boxes only).
 const localX = (b, x, z) => (b.c === undefined ? x : (x - b.cx) * b.c - (z - b.cz) * b.s)
 const localZ = (b, x, z) => (b.c === undefined ? z : (x - b.cx) * b.s + (z - b.cz) * b.c)
-function contains(b, x, y, z, pad) {
+export function contains(b, x, y, z, pad) {
   const u = localX(b, x, z),
     v = localZ(b, x, z)
   return u > b.x0 - pad && u < b.x1 + pad && v > b.z0 - pad && v < b.z1 + pad && y > b.y0 && y < b.y1 + pad
