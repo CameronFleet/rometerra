@@ -32,8 +32,11 @@ test('he walks in and along every way', () => {
   assert.ok(route(a, b).length && route(b, a).length)
 })
 test('a save parked anywhere on a plot loads whole, moved a few steps at most', () => {
-  for (const o of small) for (let u = -o.w / 2; u <= o.w / 2; u += 3) for (let v = -o.d / 2; v <= o.d / 2; v += 3) {
-    const p = whole(out(o, u, v)), got = restore(JSON.stringify({ ...fresh(), ...p, gold: 1800 }), null)
+  for (const o of small) for (let u = -o.w / 2; u <= o.w / 2; u += 1.5) for (let v = -o.d / 2; v <= o.d / 2; v += 1.5) {
+    const p = whole(out(o, u, v)), e = nearest(p)
+    assert.ok(after.has(e.x + ',' + e.z) && Math.hypot(e.x - p.x, e.z - p.z) < 8, `${o.id}: ${u}, ${v}`)
+    if (Math.abs(u) > 1 || Math.abs(v) > 1) continue // (one whole save for each plot: loading one is slow)
+    const got = restore(JSON.stringify({ ...fresh(), ...p, gold: 1800 }), null)
     assert.ok(got && got.gold === 1800 && after.has(got.x + ',' + got.z) && Math.hypot(got.x - p.x, got.z - p.z) < 8, `${o.id}: ${u}, ${v} -> ${got?.x}, ${got?.z}`)
   }
 })

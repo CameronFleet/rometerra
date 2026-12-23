@@ -522,6 +522,7 @@ export function* landscape(
             z = b + 55
           if (!freeLot(x, z, 6, 33) || near(water, x, z, 40) || nearStreet(x, z, 17)) continue
           for (let t = -14; t < 15; t += 4) {
+            if (inSmall(x, z + t, 3)) continue
             // B9: a soil ridge and separate tufts, their edge uneven (they read as stacks of planks).
             const k = (n) => ((Math.sin(x * 12.9 + (z + t) * 78.2 + n * 37.7) * 43758.5) % 1 + 1) % 1
             box(x, -0.08, z + t, 1.9 + k(1) * 0.5, 0.24, 4, 0x9d7046)
