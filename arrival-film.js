@@ -57,7 +57,7 @@ export const ROAD = { inward, across }
 // The courier's road into the Forum (the Via Sacra), the road out (the Via Flaminia), Caesar's walk.
 // (The rider and Caesar cover the same ground in the same seconds at any scale: the far end moves, the way there does not.)
 const way = ([x, z], back) => { const [a, b] = direction(back); return { from: [x + a, z + b], to: [x, z] } }
-export const COURIER = PLAN ? { from: [73, 22], to: [8, -9] } : way(placed(-2, -13), [72, 37]) // (the bigger city: down the street past the Regia, clear of the houses, the stalls and the crowd)
+export const COURIER = PLAN ? { from: [72, 28], to: [8, -9] } : way(placed(-2, -13), [72, 37]) // (the bigger city: down the street past the Regia, clear of the houses, the stalls and the crowd)
 export const EXODUS = { from: [city(-47.5), city(-70)], dir: [-66 / 131.7, -114 / 131.7] } // towards the Porta Fontinalis
 // The bigger city's Via Flaminia bends, and starts where the Clivus Argentarius ends: there they keep to the road itself.
 const outward = PLAN ? viae.find((v) => v.key === 'via-flaminia-urbs').segs.map((q) => ({ x: q.X, z: q.Z, dx: -q.dx, dz: -q.dz, l: q.l })).reverse() : null

@@ -178,7 +178,7 @@ export function buildHouses(scene, cut, picks, rooms) {
       g, k: 'house', house: h, shell: true, shade: flat, x: h.x, z: h.z,
       w: h.boxes[0]?.w || 1, d: h.boxes[0]?.d || 1, h: h.height, yaw: h.yaw,
       mesh: { material: { opacity: 1 } },
-      boxes: h.boxes,
+      boxes: h.above ? [...h.boxes, ...h.above] : h.boxes,
       bounds: new T.Box3(new T.Vector3(), new T.Vector3()).makeEmpty(),
       wake: () => {
         if (!g.parent) scene.add(g)

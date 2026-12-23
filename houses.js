@@ -33,6 +33,15 @@ for (const [k, m] of Object.entries(plan)) if (m.solid) {
   MODELS[k] = { own: true, lot: [m.w, m.d], door: m.door, like: k, solid: m.solid, sides: [-m.w / 2, m.w / 2], eaves: [high, high], tall: high > 11 ? 1 : 0 }
 }
 export const models = MODELS
+// These end at the eaves (`eaves`), so the camera asks for the roof apart: a low, wide part and a high, narrow one, over all the
+// house's tall parts together, or over each of them where a court lies open between.
+function roofOf(m, top) {
+  const tall = m.solid.filter((b) => b[5] > m.eaves[0] - 0.1), rise = top - m.eaves[0]
+  if (rise < 0.4) return []
+  const edge = (i, side) => Math[side < 0 ? 'min' : 'max'](...tall.map((b) => b[i] + (side * b[i + 2]) / 2))
+  const [u0, u1, v0, v1] = [edge(0, -1), edge(0, 1), edge(1, -1), edge(1, 1)], open = (u1 - u0) * (v1 - v0) > 1.8 * tall.reduce((n, b) => n + b[2] * b[3], 0)
+  return (open ? tall : [[(u0 + u1) / 2, (v0 + v1) / 2, u1 - u0, v1 - v0]]).flatMap(([u, v, w, d]) => [[u, v, w, d, m.eaves[0], m.eaves[0] + rise * 0.55], [u, v, w * 0.6, d * 0.6, m.eaves[0], top - 0.1]])
+}
 // Each sign on the lots (world.js) -> the piece that shows the trade, and what is painted on its board.
 const TRADES = {
   PANIS: { piece: 'bread', words: ['PANIS', 'PISTRINA', 'PANIS · CALENS'] },
@@ -113,11 +122,12 @@ export const homeOf = (o) => byLot.get(o)
     if (m.own) {
       best.flip = turned(plot)
       const s = best.flip ? -1 : 1, shown = plan[best.k], turn = (u, v) => toWorld(q, u * s, v)
+      const solid = ([u, v, a, b, from, to]) => { const [bx, bz] = turn(u, v); return { x: bx, z: bz, w: a, d: b, h: to, yaw, ...(from > 0 && { up: from }) } }
       const home = {
         ...q, ...best, door: [m.door[0] * s, m.door[1]], trade: (plot.sign && TRADES[plot.sign] || TRADES.DOMVS).piece, front: shown.front, sx: 1, sz: 1, over: 0, own: null,
         parts: [{ k: best.k, x, z, yaw, sx: s, sy: 1, sz: 1 }],
         tint: [WALLS[best.wall], ROOFS[best.roof], CLOTH[best.cloth]],
-        boxes: m.solid.map(([u, v, a, b, from, to]) => { const [bx, bz] = turn(u, v); return { x: bx, z: bz, w: a, d: b, h: to, yaw, ...(from > 0 && { up: from }) } }),
+        boxes: m.solid.map(solid), above: roofOf(m, shown.box[4]).map(solid),
         text: null, board: shown.seller ? 'high' : 'low', seller: shown.seller && [shown.seller[0] * s, shown.seller[1]], height: shown.box[4],
         signs: (shown.signs || []).map((g) => ({ ...g, at: turn(g.x, g.z), yaw })),
       }
