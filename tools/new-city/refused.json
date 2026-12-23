@@ -14,6 +14,10 @@
   },
   {
    "what": "landmark the game does not know",
+   "id": "apollo"
+  },
+  {
+   "what": "landmark the game does not know",
    "id": "vespasian"
   },
   {
@@ -31,7 +35,7 @@
    "say": "not clear: blocked on the real ground at (29.5, -19.5)"
   }
  ],
- "kept": 6186,
+ "kept": 6185,
  "ends": [
   {
    "id": "clivus-capitolinus-3",
@@ -479,7 +483,7 @@
    "end": "end",
    "x": 706,
    "z": -807,
-   "room": 6469
+   "room": 6487
   },
   {
    "id": "lane-vicus-longus-4a1-96",
@@ -1858,7 +1862,7 @@
    "end": "start",
    "x": -309,
    "z": -108,
-   "room": 2161
+   "room": 2227
   },
   {
    "id": "lane-vicus-pallacinae-10b2-352",
