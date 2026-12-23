@@ -17,10 +17,11 @@ export const sandPlaces = {
   'sand-school': { name: 'Bucco’s school · Ludus Magnus', x: yard.x, z: yard.z + 5 },
   'sand-gate': { name: 'The bills · Colosseum, south gate', ...spot(great.colosseum, GATE[0] - 1.4, GATE[1] + 1.6, sites.colosseum || yard) },
 }
-for (const [id, spec] of Object.entries(sandPlaces)) registerPlace(id, { radius: 1.5, ...spec })
+// The smaller map's arena has no passage to walk in by: no school, no gate and no quest there.
+if (great.colosseum) for (const [id, spec] of Object.entries(sandPlaces)) registerPlace(id, { radius: 1.5, ...spec })
 
 const T = text, H = T.hints, S = T.steps
-export const quests = [
+export const quests = !great.colosseum ? [] : [
   {
     id: 'name-on-the-wall',
     chapter: 9,
