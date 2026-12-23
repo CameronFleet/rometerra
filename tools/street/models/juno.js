@@ -30,11 +30,11 @@ function pedestal(b) {
 export default {
   id: 'juno', kind: 'grand', name: 'Temple of Juno Sospita', sub: 'Juno the Saviour, the largest of the three at the vegetable market',
   notes: [
-    { kind: 'known', text: 'The largest of three temples side by side: Ionic, six columns across. Three of them stand in the front of the church of San Nicola in Carcere.' },
-    { kind: 'known', text: 'Twelve or thirteen steps led up, with a long pedestal in their middle. We put her statue on it: that part is guessed.' },
-    { kind: 'likely', text: 'Which ruin was whose is disputed. Most now give this one to Juno, promised by the consul Cornelius Cethegus in 197 BC; others give it to Hope.' },
+    { kind: 'known', text: 'The largest of three ruined temples side by side: Ionic, six columns across. Three columns stand in the front of the church of San Nicola in Carcere.' },
+    { kind: 'known', text: 'At the ruin twelve or thirteen steps led up, with a long pedestal in their middle. That her statue stood on it is our guess.' },
+    { kind: 'likely', text: 'This one was probably Juno’s; others give it to Hope. A consul, Cornelius Cethegus, vowed her temple in battle in 197 BC and dedicated it in 194.' },
     { kind: 'known', text: 'Cicero describes this Juno: a goatskin, a spear, a small shield, and shoes turned up at the toes.' },
-    { kind: 'guessed', text: 'Shield and snakes in the gable, the wine red and the gold. Height and width are fitted to our city, about two thirds of the real size.' },
+    { kind: 'guessed', text: 'How it looked in 49 BC: we follow the later ruins. Shield and snakes in the gable, the wine red and the gold. The size is about two thirds of the real one.' },
   ],
   pieces: {
     temple: { w: D.w, d: D.d, h: 12.5, versions: ['near', 'far'], cell: 0.3, reach: 8, draw: (b) => { H.temple(b, D, { stone: WHITE, base: WHITE, trim: IVORY, wall: WHITE, dado: WINE, door: BRONZE, frame: GOLD, floor: S.travertine }); pedestal(b) } },

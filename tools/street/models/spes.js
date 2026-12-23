@@ -26,11 +26,11 @@ function picture(b) { // one big flower between two green shoots
 export default {
   id: 'spes', kind: 'grand', name: 'Temple of Hope', sub: 'Spes, the smallest of the three at the vegetable market',
   notes: [
-    { kind: 'known', text: 'Aulus Atilius Calatinus built a temple to Hope here in the first war with Carthage. Lightning struck it in 218 BC; it burned in 213 and was restored the next year.' },
+    { kind: 'known', text: 'Aulus Atilius vowed a temple to Hope here in the first war with Carthage. Lightning struck it in 218 BC and it burned in 213. The next year men were named to restore it.' },
     { kind: 'known', text: 'The smallest of the three temples is Doric. Six of its travertine columns stand in the side wall of the church of San Nicola in Carcere.' },
-    { kind: 'likely', text: 'Which ruin was whose is disputed. Most now give the small Doric one to Hope; older books give it to Juno.' },
+    { kind: 'likely', text: 'Which ruin was whose is disputed. The small Doric one was probably Hope’s; older books give it to Juno.' },
     { kind: 'likely', text: 'On Roman coins Hope steps forward, holds up a flower and lifts the hem of her dress. So does our statue.' },
-    { kind: 'guessed', text: 'The statue on the roof, the flower in the gable, the garlands, the green tiles and the cabbage stall.' },
+    { kind: 'guessed', text: 'How it looked in 49 BC: we follow the later ruins. The statue on the roof, the flower in the gable, the garlands, the green tiles and the cabbage stall.' },
   ],
   pieces: {
     temple: { w: D.w, d: D.d, h: 9, versions: ['near', 'far'], cell: 0.3, reach: 8, draw: (b) => {

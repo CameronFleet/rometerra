@@ -639,3 +639,22 @@ export function lyingLion(b, { stone = STONE.travertine, mane = dim(stone, 0.86)
   b.blob(0, 0.4, 0.2, 0.2, 0.22, 0.17, mane, n); b.box(0, 0.33, 0.33, 0.17, 0.17, 0.13, stone, 'fblrt'); b.box(0, 0.31, 0.41, 0.12, 0.09, 0.08, dim(stone, 1.04), 'flrt')
   for (const s of [-1, 1]) { b.box(s * 0.13, 0, 0.32, 0.09, 0.08, 0.36, stone, 'flrt'); b.blob(s * 0.17, 0.13, -0.3, 0.07, 0.13, 0.15, stone, 5); b.box(s * 0.2, 0, -0.2, 0.08, 0.07, 0.24, stone, 'flrt'); if (b.level === 2) { b.box(s * 0.05, 0.42, 0.39, 0.03, 0.03, 0.015, 0x3a2a22, 'f'); b.blob(s * 0.12, 0.54, 0.24, 0.04, 0.05, 0.03, stone, 4) } }
 }
+// An ox or a cow, 1.45 high at the shoulder and about 2.5 long, looking to +x: about 190 triangles near, 60 further off, 18 far. calf: no horns, short face. wreath: a garland round its neck.
+export function ox(b, { coat = 0xe6dcc8, horn = 0xe8d3a0, muzzle = 0x5a4035, dark = dim(coat, 0.72), calf = false, down = false, wreath = null, pillar = false } = {}) {
+  const L = b.level, S = [1, -1], y0 = down ? -0.52 : 0
+  b.at(0, y0, 0, () => {
+    if (!L) { b.box(-0.1, 0.6, 0, 1.7, 0.78, 0.62, coat, 'fblrt'); b.box(1.12, 0.95, 0, 0.62, 0.5, 0.36, coat, 'fblrt'); return }
+    if (L === 2) {
+      b.at(0, 1.04, 0, () => b.lathe([[0, -1.02], [0.3, -0.94], [0.38, -0.55], [0.4, 0], [0.43, 0.5], [0.3, 0.86], [0, 0.94]], 7, coat), 0, [1, 1, 0.8], 0, -pi / 2) // the barrel
+      b.limb([0.5, 1.28, 0], [1.02, 1.36, 0], 0.32, 0.2, coat, 6, false); b.limb([0.62, 0.98, 0], [1.02, 1.12, 0], 0.13, 0.09, dark, 4, false); b.limb([0.94, 1.44, 0], [calf ? 1.3 : 1.42, 1.08, 0], 0.2, 0.12, coat, 6); b.blob(calf ? 1.32 : 1.44, 1.07, 0, 0.11, 0.1, 0.13, muzzle, 6)
+      for (const e of S) { b.limb([1.02, 1.45, e * 0.14], [0.98, 1.4, e * 0.4], 0.07, 0.03, dark, 4, false); b.box(1.16, 1.33, e * 0.165, 0.06, 0.06, 0.03, 0x1d1210, 'fbr') }
+    } else { b.box(-0.05, 0.66, 0, 1.8, 0.78, 0.62, coat, 'fblrtd'); b.box(0.86, 1.05, 0, 0.5, 0.5, 0.4, coat, 'fbrt'); b.box(1.24, 0.98, 0, 0.42, 0.42, 0.3, coat, 'fbrtd'); b.box(1.43, 0.97, 0, 0.1, 0.2, 0.26, muzzle, 'fbrt') }
+    for (const e of S) {
+      if (!down) for (const x of [-0.72, 0.52]) if (L === 2) { b.limb([x, 0.92, e * 0.2], [x + 0.05, 0.45, e * 0.2], 0.17, 0.08, coat, 5, false); b.limb([x + 0.05, 0.45, e * 0.2], [x, 0.1, e * 0.2], 0.075, 0.065, coat, 4, false); b.box(x + 0.02, 0, e * 0.2, 0.18, 0.12, 0.15, muzzle, 'fblr') } else b.box(x, 0, e * 0.2, 0.18, 0.72, 0.16, coat, 'fblr')
+      if (!calf) { b.limb([1.0, 1.54, e * 0.1], [1.06, 1.62, e * 0.36], 0.055, 0.045, horn, L === 2 ? 5 : 3, false); b.limb([1.06, 1.62, e * 0.36], [1.24, 1.86, e * 0.4], 0.045, 0.006, horn, L === 2 ? 5 : 3, false) }
+    }
+    if (L === 2) { b.limb([-0.98, 1.22, 0], [-1.1, 0.62, 0.05], 0.045, 0.03, dark, 4, false); b.blob(-1.1, 0.52, 0.05, 0.06, 0.13, 0.06, muzzle, 5) }
+    if (pillar) b.box(-0.1, 0, 0, 0.5, 0.72, 0.3, coat, 'fblr') // for a cast one: what carries its belly
+    if (wreath && L === 2) for (let i = 0; i < 9; i++) { const a = (i * 2 * pi) / 9; b.blob(0.78 - cos(a) * 0.08, 1.24 + cos(a) * 0.33, sin(a) * 0.31, 0.09, 0.09, 0.09, i % 3 ? wreath : 0xe0564a, 4) }
+  })
+}

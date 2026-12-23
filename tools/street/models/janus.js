@@ -28,10 +28,10 @@ function picture(b) { // the bow of a warship breaking the waves: Duilius's vict
 export default {
   id: 'janus', kind: 'grand', name: 'Temple of Janus', sub: 'The god with two faces, at the vegetable market',
   notes: [
-    { kind: 'known', text: 'Gaius Duilius built a temple to Janus at the vegetable market after beating the Carthaginian fleet at Mylae in 260 BC.' },
-    { kind: 'known', text: 'Three small temples stood here side by side. Their columns are still built into the church of San Nicola in Carcere.' },
-    { kind: 'likely', text: 'Which ruin was whose is disputed. Most give Janus the Ionic one beside the theatre: six columns in front, none behind, rebuilt about 90 BC.' },
-    { kind: 'known', text: 'The stone was rough grey peperino. White stucco hid it, as on most temples of the time.' },
+    { kind: 'known', text: 'Gaius Duilius built a temple to Janus at the vegetable market in the first war with Carthage. He won Rome’s first victory at sea. Tiberius dedicated it anew in AD 17.' },
+    { kind: 'known', text: 'Three temples stood here side by side. Their columns are still built into the church of San Nicola in Carcere. Ours follow those later ruins: how they looked in 49 BC is not certain.' },
+    { kind: 'likely', text: 'Which ruin was whose is disputed. Janus probably had the Ionic one nearest the theatre: six columns in front, none behind.' },
+    { kind: 'likely', text: 'The columns are rough grey peperino. White stucco probably hid the stone.' },
     { kind: 'guessed', text: 'The golden head with two faces, the warship in the gable, all colours, and the stall with turnips and onions.' },
   ],
   pieces: {
