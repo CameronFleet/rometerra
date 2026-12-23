@@ -28,6 +28,6 @@
 | Trigemina | name best explained by three openings [PA] | L | two shut side doors beside the way |
 | Naevia | in the woods called Naevian [Varro] | K | pine boughs |
 
-**All:** squared tufa, courses really 0.58-0.61 m [W]; ours 0.94 to 1.03 m to save triangles. An early arch, perhaps of the wall, spans 3.30 m [W]; ours are as wide as the game's streets, 4.6 to 13.8 m. Battlements, watch rooms and copings: G. That the wall stood broken in places by the late republic: L.
+**All:** squared tufa, courses really 0.58-0.61 m [W]; ours 0.94 to 1.03 m to save triangles. An early arch, perhaps of the wall, spans 3.30 m [W]; ours are as wide as the game's streets, 4.6 to 13.8 m. Battlements, watch rooms and copings: G. That it stood broken just here: G.
 
 **Later than 49 BC:** nothing shown.
