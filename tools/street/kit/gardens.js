@@ -171,8 +171,8 @@ export function longwall(b) { // the plain garden wall for the largest lots, 10 
 function archIn(b, m, w, r, spring, top, depth, face, side, back) {
   const L = b.level, n = L === 2 ? 8 : 4
   if (!L) { pane(b, m, -w, w, 0, top, 0, face); return pane(b, m, -r, r, 0, spring + r * 0.75, 0.05, back) }
-  for (const s of both) pane(b, m, s > 0 ? r : -w, s > 0 ? w : -r, 0, spring, 0, face)
-  overArch(b, m, r, spring, w, top, face, { n }); archWay(b, m, r, spring, depth, side, side, n)
+  for (const s of both) pane(b, m, s > 0 ? r : -w, s > 0 ? w : -r, 0, top, 0, face)
+  overArch(b, m, r, spring, r, top, face, { n }); archWay(b, m, r, spring, depth, side, side, n)
   pane(b, m, -r, r, 0, spring, -depth, back); for (const i of range(n)) { const A = (q) => m(cos((pi * q) / n) * r, spring + sin((pi * q) / n) * r, -depth); b.tri(A(i), A(i + 1), m(0, spring, -depth), back) }
   b.quad(m(-r, 0.02, 0), m(r, 0.02, 0), m(r, 0.02, -depth), m(-r, 0.02, -depth), FLAG); wedges(b, m, r, 0.3, spring, 0xd98a4a, { n, h: 0.05, other: RED })
 }
