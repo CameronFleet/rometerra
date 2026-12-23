@@ -86,3 +86,20 @@ test('a hall beside a street does not empty the street', () => {
   const alone = count([]), beside = count([hall])
   assert.ok(alone > 5 && Math.abs(beside - alone) < 1.5, `${alone.toFixed(1)} in the street alone, ${beside.toFixed(1)} beside the hall`)
 })
+test('at a gate many are about, and they go through it, from the road without to the street within', () => {
+  const via = { key: 'out', cls: 'via', half: 5, segs: [{ x: 1000, z: 1000, dx: 1, dz: 0, l: 400 }] }, inner = { key: 'in', cls: 'via', half: 5, segs: [{ x: 600, z: 1000, dx: 1, dz: 0, l: 400 }] }
+  const p = { x: 1000, z: 1010 }, make = (gates) => crowdPool({ viae: [via, inner], open: () => true, gates, random }), quiet = make([]), busy = make([{ x: 1000, z: 1000 }])
+  quiet.update(p, 0.05), busy.update(p, 0.05)
+  assert.ok(busy.active > quiet.active * 2, `${busy.active} at a gate, ${quiet.active} on the open road`)
+  const from = new Map(busy.list.map((q) => [q, q.px]))
+  let out = 0, back = 0
+  for (let i = 0; i < 2400; i++) {
+    busy.update(p, 0.05)
+    for (const q of busy.list) {
+      const was = from.get(q)
+      if (q.active && Math.abs(q.px - was) < 1) was < 1000 && q.px >= 1000 ? out++ : was >= 1000 && q.px < 1000 && back++
+      from.set(q, q.px)
+    }
+  }
+  assert.ok(out > 5 && back > 5, `${out} went out, ${back} came in`)
+})

@@ -7,6 +7,7 @@ export const POOL = 96
 export const START = [70, 82], GONE = 92 // metres from the player
 const PER_METRE = { artery: 0.27, street: 0.12, via: 0.05, lane: 0.03, stair: 0.07 } // people to a metre of street
 const BUSIER = { argiletum: 0.17, 'alta-semita': 0.15, 'via-flaminia-urbs': 0.16 } // these by name
+const GATE = { reach: 90, people: 0.26 } // a road at a city gate, so far to either side: people coming in and going out
 const FORUM = { x: 0, z: 8, r: 46, people: 14 } // the open square is no street; other squares and halls are given (`squares`, great.js)
 const STEP = 2, CELL = 48
 export function poolSize(search = globalThis.location?.search || '') {
@@ -15,22 +16,27 @@ export function poolSize(search = globalThis.location?.search || '') {
 }
 // viae: the paved streets (viae.js). open(x, z): may somebody walk there? Nobody here is the same for two players: nor is the
 // rest of the crowd.
+// gates: [{ x, z }]: the city's gates, each on its road.
 // squares: [{ x, z, r, people, open(x, z), posts: [{ x, z, yaw }] }]: open(x, z) says where people stroll in it, whole metres (clear(x, z): to the
 // centimetre, among columns); a post is where
 // somebody stands and stays. They come out of the same number as those in the streets.
 export const crowdPool = (o) => atOnce(poolSteps(o))
-export function* poolSteps({ viae, open, squares: halls = [], size = POOL, random = Math.random }) {
+export function* poolSteps({ viae, open, squares: halls = [], gates = [], size = POOL, random = Math.random }) {
   // Every street as places two metres apart, on either footway; on: where one can stand.
   const lines = [], squares = new Map()
   const file = (q) => { const k = Math.floor(q.x / CELL) + ',' + Math.floor(q.z / CELL); if (!squares.has(k)) squares.set(k, []); squares.get(k).push(q) }
+  // (how busy a road is made by the gate it goes through: fully at the gate, no more than usual at the end of its reach)
+  const through = (v) => gates.filter((g) => v.cls !== 'lane' && v.segs.some((s) => { const t = Math.max(0, Math.min(s.l, (g.x - s.x) * s.dx + (g.z - s.z) * s.dz)); return Math.hypot(g.x - s.x - s.dx * t, g.z - s.z - s.dz * t) < 7 }))
   for (const v of viae) {
     yield
+    const ways = through(v)
     const off = v.stairs ? v.half * 0.5 : Math.max(0.5, v.half - Math.min(0.9, v.half * 0.35))
     for (const side of [-1, 1]) {
       const line = []
       for (const s of v.segs) for (let t = line.length ? STEP / 2 : 0; t < s.l; t += STEP) line.push({ x: s.x + s.dx * t - s.dz * off * side, z: s.z + s.dz * t + s.dx * off * side })
       line.forEach((q, i) => {
         Object.assign(q, { line, i, weight: (BUSIER[v.key] ?? PER_METRE[v.stairs ? 'stair' : v.cls] ?? 0.03) * STEP * 0.5, on: open(Math.round(q.x), Math.round(q.z)) })
+        for (const g of ways) q.weight = Math.max(q.weight, GATE.people * STEP * 0.5 * Math.min(1, 2 - (2 * Math.hypot(q.x - g.x, q.z - g.z)) / GATE.reach))
         if (q.on) file(q)
       })
       // Where much of a footway is taken, those who are out keep to the rest of it.
@@ -54,6 +60,19 @@ export function* poolSteps({ viae, open, squares: halls = [], size = POOL, rando
       for (const q of squares.get(i + ',' + j) || []) if (Math.hypot(q.x - p.x, q.z - p.z) < r) out.push(q)
     return out
   }
+  // Where a street ends and another goes on (at a gate, at a crossing): the nearest place on that one, and which way along it.
+  function onward(q) {
+    const at = q.at, l = at.line, before = l[at.i - q.dir]
+    if (l[at.i + q.dir] || !before) return null // (not at its end)
+    const l2 = Math.hypot(at.x - before.x, at.z - before.z) || 1, dx = (at.x - before.x) / l2, dz = (at.z - before.z) / l2
+    let best = null
+    for (const o of about(at, 9)) if (o.line && o.line !== l) for (const dir of [-1, 1]) {
+      const to = o.line[o.i + dir * 2], ahead = to?.on && (to.x - at.x) * dx + (to.z - at.z) * dz, far = Math.hypot(o.x - at.x, o.z - at.z)
+      if (!(ahead > 1.5) || (best && far >= best.far)) continue
+      if (Array.from({ length: 19 }, (_, i) => (i + 1) / 20).every((k) => open(Math.round(at.x + (o.x - at.x) * k), Math.round(at.z + (o.z - at.z) * k)))) best = { far, o, dir }
+    }
+    return best
+  }
   // The next stretch: on along the street, or back where it ends or something stands in the way; about the square, any way.
   function next(q) {
     q.x = q.X
@@ -63,7 +82,11 @@ export function* poolSteps({ viae, open, squares: halls = [], size = POOL, rando
     if (q.at.line) {
       const on = (dir) => { let n = 0; while (n < 6 && q.at.line[q.at.i + dir * (n + 1)]?.on) n++; return q.at.line[q.at.i + dir * n] }
       let to = on(q.dir)
-      if (to === q.at) (q.dir *= -1), (to = on(q.dir))
+      if (to === q.at) {
+        const way = onward(q)
+        if (way) (to = way.o), (q.dir = way.dir)
+        else (q.dir *= -1), (to = on(q.dir))
+      }
       q.at = to
     } else {
       const a = random() * 6.283, l = 5 + random() * 12, s = q.at.square

@@ -126,6 +126,9 @@ if (city) {
   for (const [id, m] of Object.entries(aedes.pieces)) if (!/^(altarRound|tree)/.test(id)) list['aedes-' + id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength, about: shrines.signs[id] && { signs: shrines.signs[id] } }
   const { default: forica } = await import('./models/forica.js')
   for (const id of ['grand', 'plain', 'jar']) list['forica-' + id] = { draw: forica.pieces[id].draw, level: forica.pieces[id].ground ?? 0.35, strength: forica.pieces[id].strength }
+  // The tombs along the roads outside the gates.
+  const [{ default: tomb }, { default: tombs }] = await Promise.all([import('./models/tomb.js'), import('./plan/tomb.js')])
+  for (const [id, m] of Object.entries(tomb.pieces)) list['tomb-' + id] = { draw: m.draw, level: 0.35, about: { signs: tombs.signs[id] } }
   // The street's single things (city-plan.js: loose).
   const [{ default: street }, { default: taberna }] = await Promise.all([import('./models/street.js'), import('./models/taberna.js')])
   for (const id of ['statue', 'handcart', 'altar', 'oxcart', 'dolia', 'sacks', 'timber', 'bench']) list['street-' + id] = { draw: street.pieces[id].draw, level: street.pieces[id].ground ?? 0.35 }
