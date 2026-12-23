@@ -101,12 +101,12 @@ export default {
   id: 'moneta', kind: 'grand', name: 'Temple of Juno Moneta', sub: 'On the Arx, the Capitol’s northern top, dedicated in 344 BC',
   notes: [
     { kind: 'known', text: 'Lucius Furius Camillus vowed this temple in the middle of a battle. A year later it stood on the Arx, says Livy, where the house of Marcus Manlius had been.' },
-    { kind: 'known', text: 'Rome’s mint was here. Livy speaks of “the temple and mint of Juno Moneta”. From her name come “mint”, “money” and “monetary”.' },
+    { kind: 'likely', text: 'Livy puts Rome’s mint here: he speaks of “the temple and mint of Juno Moneta”. Exactly where it stood isn’t known. From her name come “mint” and “money”.' },
     { kind: 'known', text: 'Soon after the dedication, Livy says, stones rained from the sky and day turned to night. The senate named a dictator just to arrange the prayers.' },
-    { kind: 'known', text: 'The gable shows an anvil, tongs and a hammer. They come from a silver coin of 46 BC, with the head of Moneta on its other side.' },
+    { kind: 'known', text: 'Anvil, tongs and hammer come from a silver coin of 46 BC, with Moneta’s head on its other side. The thing above the anvil is a die, or the smith god Vulcan’s cap.' },
     { kind: 'likely', text: 'Juno’s geese are said to have saved the Capitol from the Gauls about 390 BC. This temple is some fifty years younger than that story.' },
     { kind: 'guessed', text: 'Nobody knows for sure where the temple stood, or what it looked like. We built an old Italian temple: low, wide, with deep eaves and painted clay.' },
-    { kind: 'guessed', text: 'The Ionic columns follow a marble relief from Ostia. It shows geese before a temple, and that may be this one.' },
+    { kind: 'guessed', text: 'The Ionic columns follow a marble relief from Ostia. It shows geese before a temple with two columns in front, perhaps this one. Our four are a guess.' },
     { kind: 'guessed', text: 'The geese on the roof, the tools in the gable, the words and the colours. The open workshop too: nothing certain of the mint’s first home has been found.' },
   ],
   pieces: {
