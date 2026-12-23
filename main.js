@@ -1,4 +1,5 @@
 import { early as _early } from './stream-early.js' // (first: it asks for a file while the scripts below start)
+import { sight, change as setSight, NAMES as stepNames } from './detail.js'
 import { plain } from './extent.js'
 import { movieAfter, lessonFor, advanceLesson, newJourney, restart, confirmButtons, flaviaLesson, beginner, lessonNumber, lessonCount } from './tutorial.js'
 import { inkStage, onDuty } from './ink-view.js' // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
@@ -3635,6 +3636,9 @@ addEventListener('pagehide', () => {
   if (playing && !erasing) save()
 })
 let erasing = false
+// How far and how finely the city is drawn (detail.js): this device's own, not the journey's.
+const detail = (k, label) =>
+  `<label class="steps"><span>${label} <output id="${k}Out">${stepNames[k][sight[k]]}</output></span><input id="${k}" type="range" min="0" max="${stepNames[k].length - 1}" step="1" value="${sight[k]}" aria-valuetext="${stepNames[k][sight[k]]}"></label>`
 function settings() {
   return (
     '<div class="prefs"><label>Volume <input id="volume" type="range" min="0" max="100" value="' +
@@ -3650,6 +3654,8 @@ function settings() {
     '</select></label><label>Zoom <input type="range" id="zoom" min="3" max="144" value="' +
     view.distance +
     '"></label>' +
+    detail('draw', 'Draw distance') +
+    detail('quality', 'Quality') +
     (desk
       ? ''
       : '<label>Joystick <select id="stickPref">' +
@@ -3671,8 +3677,28 @@ function settings() {
     '</div>'
   )
 }
+// While a thumb is on one of these two, the page steps aside, so that he sees what it does.
+document.addEventListener('pointerdown', (e) => {
+  const row = e.target.closest?.('.steps')
+  if (!row || e.target.type !== 'range') return
+  row.classList.add('held')
+  document.body.classList.add('peek')
+  const back = () => {
+    row.classList.remove('held')
+    document.body.classList.remove('peek')
+    for (const k of ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur']) removeEventListener(k, back)
+  }
+  for (const k of ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur']) addEventListener(k, back)
+})
 document.addEventListener('input', (e) => {
   const el = e.target
+  if ((el.id === 'draw' || el.id === 'quality') && el.type === 'range') {
+    setSight({ [el.id]: Number(el.value) })
+    const name = stepNames[el.id][sight[el.id]]
+    $('#' + el.id + 'Out').textContent = name
+    el.setAttribute('aria-valuetext', name)
+    return
+  }
   if (el.id === 'volume') {
     s.volume = Number(el.value)
     audio.mix()

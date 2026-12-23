@@ -2,6 +2,7 @@
 // town-batch.js, in arrays of their own beside the houses'. Everything stands at its true height. A wall, a cliff, a stair or a plant that
 // comes before Lucius fades by itself, as a house does (view.js). The near versions are fetched once the game is running.
 import * as T from 'three'
+import { sight } from './detail.js'
 import { PLAN } from './city-plan.js'
 import { plan, take } from './hills-far.js'
 import { room } from './town-mesh.js'
@@ -102,7 +103,7 @@ export function updateHills(camera, now, dt, lamp, still, haze = 400) {
         if (packed) town.fill('near', packed)
       })
       .catch(() => setTimeout(() => (waiting = null), 20000)), 400)
-  town.out = Math.min(haze, 440)
+  town.out = Math.min(haze, sight.out)
   for (const o of town.squares.near(camera.position.x, camera.position.z, 120, 'close')) if (o.entry) o.faded = (o.entry.ghost ?? 1) < 0.999
   town.behind = PLAN && hiddenFrom(camera.position)
   town.update(camera, now, dt, lamp, still)
