@@ -5,7 +5,8 @@
 import { GRID } from './extent.js'
 import { PLAN } from './city-plan.js'
 import { drain } from './laying.js'
-import { contour, colAt, rowAt, xOf, zOf } from './geography.js'
+import { contour, colAt, rowAt, xOf, zOf, elevation } from './geography.js'
+import { stairs, WALL } from './stairs.js'
 export const SIDE = 192 // metres: a piece's side, on lines through 0,0 (two of the 96 m squares)
 const CELL = 4, // height points to a square
   N = SIDE / (CELL * GRID.pitch)
@@ -46,7 +47,45 @@ export function splitter(beside) {
 }
 // How far the drawn ground is sunk at a height point: only under paving, and only where its triangles and the paving's
 // would cut a bend differently and let it through (worked out by tools/new-city/paving-check.mjs).
-const sunk = (i, j) => PLAN.sunk.get(j * GRID.width + i) || 0
+const sunk = (i, j) => Math.max(PLAN.sunk.get(j * GRID.width + i) || 0, beside().get(j * GRID.width + i) || 0)
+// Where the ground falls away by several metres right at the side wall of a stair, the ground's squares would cut the wall's
+// foot into teeth. There it is drawn low and even beside the wall, as it lies 5 m out, and the wall goes down to it
+// (paving.js: footBeside). Nobody walks there. { stair, the side, from and to: metres along it }
+const FALLS = PLAN ? [{ key: 'clivus-capitolinus-2', side: -1, from: 0.5, to: 20.5 }] : []
+const OUT = 5.2, WAY = 5 // metres: where the ground is even; the length over which it comes back to what it was
+const smooth = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k) }
+const spot = (o, s, off) => { const q = o.segs.find((g) => s <= g.s + g.l) || o.segs.at(-1), t = s - q.s; return [q.x + q.dx * t - q.dz * off, q.z + q.dz * t + q.dx * off] }
+function footOf(f, o, s) { // how high the even ground is there
+  let sum = 0
+  for (let i = -2; i <= 2; i++) sum += elevation(...spot(o, Math.max(0, Math.min(o.len, s + i)), f.side * OUT))
+  return sum / 5
+}
+const share = (f, s) => Math.min(smooth((s - f.from) / WAY), smooth((f.to - s) / 2))
+// The height of the drawn ground at the foot of that wall, or null where it is the ground's own.
+export function footBeside(o, side, s) {
+  const f = FALLS.find((q) => q.key === o.key && q.side === side), k = f ? share(f, s) : 0
+  if (k <= 0) return null
+  const own = elevation(...spot(o, s, side * (o.half + WALL)))
+  return Math.min(own, own + (footOf(f, o, s) - own) * k)
+}
+let known = null
+function beside() { // (worked out when it is first asked for: the ground is graded only after this file has loaded)
+  if (known) return known
+  known = new Map()
+  for (const f of FALLS) {
+    const o = stairs.find((q) => q.key === f.key)
+    for (const q of o?.segs || []) {
+      const X = [q.x, q.x + q.dx * q.l], Z = [q.z, q.z + q.dz * q.l]
+      for (let j = Math.floor(rowAt(Math.min(...Z) - OUT)); j <= rowAt(Math.max(...Z) + OUT) + 1; j++) for (let i = Math.floor(colAt(Math.min(...X) - OUT)); i <= colAt(Math.max(...X) + OUT) + 1; i++) {
+        const a = xOf(i) - q.x, b = zOf(j) - q.z, t = a * q.dx + b * q.dz, off = (b * q.dx - a * q.dz) * f.side
+        if (t < 0 || t > q.l || off < 1 || off > OUT) continue
+        const more = at(i, j) - footOf(f, o, q.s + t)
+        if (more > 0) known.set(j * GRID.width + i, more * share(f, q.s + t))
+      }
+    }
+  }
+  return known
+}
 export const piece = (x0, z0, cut) => drain(pieceWork(x0, z0, cut))
 // The same in steps, a row of squares at a time.
 export function* pieceWork(x0, z0, cut) {
