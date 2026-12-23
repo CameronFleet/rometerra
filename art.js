@@ -251,10 +251,11 @@ const tint = (hex) => {
   return tints.get(hex)
 }
 // While this is on, nothing is drawn: the old plants still take their random numbers, so that nothing after them moves (plants.js draws the new ones).
-let mute = false
+let mute = false,
+  muted = 0 // shapes not drawn so far
 export const seen = { shape: null } // tests/plants.test.js looks on here at every shape as it is drawn
 function shape(id, make, x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
-  if (mute) return
+  if (mute) return void muted++
   seen.shape?.(id, x, y, z, w, h, d, color)
   if (!shapes.has(id)) {
     const g = make()
@@ -2548,15 +2549,24 @@ function monument(scene, o, cut, picks) {
   }
   bench.share(sunless(x, z, Math.hypot(w, d)))
   apart()
+  const kitted = kitOf({ id: kind }) // (as in votives: the old drawing takes its turns, a kit draws the building)
+  if (kitted) ask(kitted, { id: kind, plan: o, x, z, yaw, scale: 1, w, d, h: o.h })
   for (const door of [false, true]) {
     const g = new T.Group()
     g.position.set(x, 0.09, z)
     g.rotation.y = yaw
     scene.add(g)
+    const was = muted
+    if (kitted) mute = true
     draw(kit, style, W, D, door)
     if (door) together()
+    if (kitted) {
+      mute = false
+      if (muted > was) pieces++
+    }
     if (grow) rootIn({ x, y: 0.09, z, yaw }, [w / W, stretch, d / D], true)
-    if (!placed()) continue
+    if (kitted && !door) keepers(g)
+    if (kitted || !placed()) continue
     const mesh = batch(g, 0, 0, 0, PLAN ? levelled : material)
     if (PLAN) mesh.customDepthMaterial = levelShadow
     if (door) mesh.castShadow = false
@@ -2583,29 +2593,33 @@ function monument(scene, o, cut, picks) {
     })
     if (!door) {
       if (style === 'diocletian' || style === 'caracalla') sectile(g, style, d)
-      for (const side of [-1, 1])
-        for (let i = 0; i < (w > 55 ? 4 : 1); i++) {
-          const arena = style === 'colosseum'
-          const u = side * (arena ? 10 + i * 2 : 2.5 + (i % 2) * 1.75),
-            v = arena
-              ? [-13, -10, 6, 9][i]
-              : style === 'pantheon' || style === 'temple'
-                ? -d * (0.088 + i * 0.06)
-                : d * (0.18 - i * 0.1)
-          const q = globalPoint(o, u, v)
-          if (!walkable(q.x, q.z)) continue
-          const job = arena
-            ? i === 0
-              ? 'soldier'
-              : 'arena'
-            : ['scribe', 'citizen', 'eques', 'vendor', 'vestal'][Math.abs(x + side + i) % 5]
-          const a = local(job)
-          a.g.position.set(u, 0.23, v)
-          a.g.rotation.y = -side * (1.18 + 0.17 * i)
-          g.add(a.g)
-          workers.push({ a, x, z, job })
-        }
+      keepers(g)
     }
+  }
+  // Who works there.
+  function keepers(g) {
+    for (const side of [-1, 1])
+      for (let i = 0; i < (w > 55 ? 4 : 1); i++) {
+        const arena = style === 'colosseum'
+        const u = side * (arena ? 10 + i * 2 : 2.5 + (i % 2) * 1.75),
+          v = arena
+            ? [-13, -10, 6, 9][i]
+            : style === 'pantheon' || style === 'temple'
+              ? -d * (0.088 + i * 0.06)
+              : d * (0.18 - i * 0.1)
+        const q = globalPoint(o, u, v)
+        if (!walkable(q.x, q.z)) continue
+        const job = arena
+          ? i === 0
+            ? 'soldier'
+            : 'arena'
+          : ['scribe', 'citizen', 'eques', 'vendor', 'vestal'][Math.abs(x + side + i) % 5]
+        const a = local(job)
+        a.g.position.set(u, 0.23, v)
+        a.g.rotation.y = -side * (1.18 + 0.17 * i)
+        g.add(a.g)
+        workers.push({ a, x, z, job })
+      }
   }
 }
 // A gate of the old (Servian) circuit that no street runs through stands on the wall's own line.
@@ -3396,13 +3410,23 @@ function* build(scene) {
     if (k === 'southporticus') g.scale.set(108 / 78, 1, 25 / 28)
     if (k === 'porticus') g.scale.set(0.89, 1, 0.94)
     if (k === 'circus') g.scale.z = 3.42
+    const kitted = kitOf({ id: k }) // (as in votives: the old drawing takes its turns, a kit draws the place)
+    if (kitted) mute = true
     apart()
     if (o.draw) bench.share(sunless(x, z, Math.hypot(o.width, o.depth) + 10))
     if (o.draw)
-      o.draw({ box, cyl, rock, prism, yardHorse, stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf, grow })
+      o.draw({ box, cyl, rock, prism, yardHorse, stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf, grow: kitted ? () => {} : grow })
     else feature(g, o)
     if (grow) rootIn({ x, z, yaw: g.rotation.y }, g.scale.toArray())
     together()
+    if (kitted) { // what one taps is the kit's own (kit-view.js: name)
+      mute = false
+      pieces++
+      bench.share(false)
+      scene.remove(g)
+      ask(kitted, { id: k, place: o, x, z, yaw: g.rotation.y, scale: g.scale.x, w: o.width, d: o.depth, site: s })
+      continue
+    }
     const mesh = batch(g)
     bench.share(false)
     mesh.geometry.computeBoundingBox()
