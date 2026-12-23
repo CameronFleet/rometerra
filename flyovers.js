@@ -8,6 +8,9 @@ const over = (id, x, z, angle) => {
   const [X, Z] = placed(x, z), o = id === 'curia' && PLAN?.landmarks.find((q) => q.id === id)
   return o ? { x: Math.round(o.x), z: Math.round(o.z), angle: angle + o.yaw } : { x: X, z: Z, angle: turns(x, z) ? angle + YAW : angle }
 }
+// The baths he flies over are a private bath house, as the words say: in the bigger city the large one nearest the Forum, by the
+// Subura, from behind, where its domes smoke. (Its old place lies under the giant baths that are centuries away.)
+const bathHouse = PLAN?.plots.filter((q) => q.model === 'baths/great').sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0]
 export const flights = [
   [
     'forum',
@@ -102,6 +105,7 @@ export const flights = [
   source,
   // (The great buildings of the bigger city are larger than the ones these passes were made for.)
   ...(id === 'arena' && great.colosseum && { x: great.colosseum.x, z: great.colosseum.z, r: 112, h: 115 }),
+  ...(id === 'baths' && bathHouse && { x: bathHouse.x, z: bathHouse.z, angle: bathHouse.yaw - 2.3, r: 39, h: 33 }),
   captions: [
     [0, a],
     [(8 * a.length) / (a.length + b.length), b],
