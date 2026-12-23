@@ -382,6 +382,7 @@ function cyl(x, y, z, r, h, c, n = 12, ratio = 1, rot = 0, angle = 0, tilt = 0) 
 // Turn +Z onto the track or across a stall and keep the lot in one batch.
 function yardHorse(x, y, z, coat, team = 0) {
   const [[g]] = horse(coat, { cart: !!team, frame: team ? 2 : -1, trot: !!team })
+  if (mute) return void muted++
   const { position: p, color: c } = g.attributes
   const facing = team || 1
   if (dense) {

@@ -153,7 +153,7 @@ const kit = process.argv[2] === 'kit' && process.argv[3]
 if (kit) {
   for (const id in list) delete list[id]
   const { default: m } = await import(`./models/kit-${kit}.js`)
-  for (const [id, p] of Object.entries(m.pieces)) list[id] = { draw: p.draw, level: p.ground ?? 0.35, strength: p.strength, about: p.about }
+  for (const [id, p] of Object.entries(m.pieces)) list[id] = { draw: p.draw, level: p.ground ?? 0.35, strength: p.strength, about: p.about, step: p.step }
 }
 const byte = (v, top) => Math.max(0, Math.min(63, Math.round(Math.sqrt(Math.max(0, v) / top) * 63))) * 4 // the two low bits are spare: town-mesh.js puts the tag and the sway there
 function pack(m, tag, sway, unit) {
@@ -180,7 +180,7 @@ function pack(m, tag, sway, unit) {
 }
 const plan = {}, data = { far: {}, mid: {}, near: {} }
 let held = 0
-for (const [id, { draw, w, d, front, level, strength, about }] of Object.entries(list)) {
+for (const [id, { draw, w, d, front, level, strength, about, step = 0.0005 }] of Object.entries(list)) {
   if (only && !only.includes(id)) continue
   let seed = 7
   for (const ch of id.replace(/Low|Awning/, '')) seed = (seed * 31 + ch.charCodeAt(0)) % 9973
@@ -194,7 +194,8 @@ for (const [id, { draw, w, d, front, level, strength, about }] of Object.entries
   })
   const box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]
   for (const b of drawn) b.pos.forEach((q, i) => { box[i % 3] = Math.min(box[i % 3], q); box[3 + (i % 3)] = Math.max(box[3 + (i % 3)], q) })
-  const unit = +Math.max(0.0005, (Math.max(...box.map(Math.abs)) * 1.02) / 32000).toPrecision(7) // one for all versions, so that one place holds any
+  const unit = +Math.max(step, // (a coarser step, in metres, squeezes better)
+     (Math.max(...box.map(Math.abs)) * 1.02) / 32000).toPrecision(7) // one for all versions, so that one place holds any
   const r = (q) => +q.toFixed(2)
   plan[id] = { ...(w && { w, d, front }), ...about, box: box.map(r), u: unit, lamps: drawn[2].lamps.filter((l) => l[4] || l[5]).map((l) => l.map(r)) }
   VERSIONS.forEach((v, k) => {
