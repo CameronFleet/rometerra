@@ -136,3 +136,13 @@ test('a building that leaves the city takes its name and its line with it', () =
     built.splice(i, 0, o)
   }
 })
+
+test('the small things in the streets are named in the closest view, arches first, each with its card', () => {
+  const got = layout(all(), real).filter((q) => q.id.startsWith('shrine:')), shown = got.filter((q) => q.lo <= CLOSEST)
+  assert.ok(got.length > 60 && shown.length > got.length * 0.8, shown.length + ' of ' + got.length)
+  for (const q of got) {
+    assert.ok(q.lo >= 2.4 && cardLine(q.e).length > 8 && /^locate /.test(q.e.act), q.text)
+    assert.equal(q.pri === 79, /Arcus|Porta |Septizodium/.test(q.text), q.text)
+  }
+  assert.ok(shown.some((q) => q.text === 'Arcus Tiberii') && !got.some((q) => ['Subura', 'Forum Romanum', 'Velabrum'].includes(q.text)))
+})

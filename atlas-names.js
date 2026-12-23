@@ -165,9 +165,10 @@ export function buildings(list) {
   return out
 }
 // The small things in the streets that the map marks: shrines, fountains, stones and arches, where they really stand
-// (marks.js). Not a mark whose building has its own name here, nor one with nothing at it,
+// (marks.js; some statues step aside only when the city is drawn, art.js, so it is asked each time). Not a mark whose building has its own name here, nor one with nothing at it,
 // nor one that this city has not got (monuments.js GONE).
-export const small = shrines.filter((s) => !s.landmark && !s.gone && s.stands !== 'none' && !/^Porta |^Murus/.test(s.name)).map((s) => ({ mark: s, kind: s.stands || (/Arcus|Septizodium|· Porta /.test(s.name) ? 'arch' : 'shrine'), name: s.name.split(' · ').filter((t) => !/^[IVX]+ \d+$/.test(t))[0], x: things.get(s.id)?.x ?? s.x, z: things.get(s.id)?.z ?? s.z }))
+export const small = shrines.filter((s) => !s.landmark && !s.gone && s.stands !== 'none' && !/^Porta |^Murus/.test(s.name)).map((s) => ({ mark: s, kind: s.stands || (/Arcus|Septizodium|· Porta /.test(s.name) ? 'arch' : 'shrine'), name: s.name.split(' · ').filter((t) => !/^[IVX]+ \d+$/.test(t))[0], get x() { return (things.get(s.id) ?? s).x }, get z() { return (things.get(s.id) ?? s).z } }))
+const SMALL = { shrine: 'A small shrine by the street.', fountain: 'A street fountain.', stone: 'A boundary stone.', arch: 'An arch over the street.', other: 'A monument marks the place.' }
 export function rest(list) {
   const out = []
   const barge = list.find((e) => e.key.startsWith('go:barge'))
@@ -179,9 +180,13 @@ export function rest(list) {
       out.push({ id: e.key, kind: 'gate', text, short: road || name, x: e.x, z: e.z, w: 7, d: 7, min: road ? 0.5 : FAR * 1.1, pri: 52, size: 13, e })
     }
   }
+  // The small things in the streets have their names in the closest view only, arches first, and only where there is room.
+  // One that is called like a place that has its name already (the Subura's fountain) goes without.
+  const taken = new Set([ROMANUM[0], ...list.filter((e) => ['region', 'rival', 'landmark', 'hill', 'road'].includes(e.f)).map((e) => e.name.split(' · ').at(-1))])
   for (const o of small) {
-    const e = list.find((q) => q.n === o.mark || (q.f === 'minor' && q.n?.name === o.mark.name && q.n.id === o.mark.id))
-    if (e) out.push({ id: 'shrine:' + o.mark.id, kind: 'shrine', text: o.name, short: '', x: o.x, z: o.z, w: 3, d: 3, min: NEAR * 1.25, pri: 80, size: 13, e: { ...e, x: o.x, z: o.z, name: o.name } })
+    const away = (q) => Math.hypot(q.x - o.x, q.z - o.z) // (two temples share a name)
+    const e = !taken.has(o.name) && list.filter((q) => (q.f === 'minor' || q.f === 'gate') && q.n?.name === o.mark.name).sort((a, b) => away(a) - away(b))[0]
+    if (e) out.push({ id: 'shrine:' + o.mark.id, kind: 'shrine', text: o.name, short: '', x: o.x, z: o.z, w: 3, d: 3, min: o.kind === 'arch' ? 2.4 : 3.2, pri: o.kind === 'arch' ? 79 : 80, size: o.kind === 'arch' ? 13 : 12, e: { ...e, x: o.x, z: o.z, name: o.name, line: o.mark.name.includes('Porta ') ? WALLS : SMALL[o.mark.stands || (o.kind === 'arch' ? 'arch' : 'other')] } })
   }
   for (const e of list)
     if (e.f === 'trade' && e.kind === 'shop' && TRADES[e.n.sign]) out.push({ id: e.key, kind: 'shop', trade: e.n.sign, text: TRADES[e.n.sign][0], short: '', x: e.x, z: e.z, w: e.n.w / 2, d: e.n.d / 2, min: 2.3, pri: 90, size: 13, e })
