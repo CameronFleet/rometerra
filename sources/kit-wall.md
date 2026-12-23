@@ -9,7 +9,7 @@ Opened: Platner and Ashby, *A Topographical Dictionary of Ancient Rome* (1929), 
 - K Concrete faced with brick, mostly older brick used again (PA). So the stretches differ in tone, and some are mended with stone (G where).
 - K First height not more than 25 feet, about 7.4 m (PA); 8 m (W). Ours: 7.6 m to the top of the battlements. About 12 feet (PA) or 3.5 m (W) thick; ours 3.6 m.
 - L Open walk with battlements in Aurelian's time; the arcades and the covered passage came with the heightening (PA: heightened later, "and the arcades added"). Ours is open.
-- K Square towers every 100 Roman feet, 29.6 m (PA, W). Ours stand about 31 m apart, 410 on our circuit (383 counted in late antiquity, W). K They stood out about 10 feet; ours stand out only 1.2 m, because the ground the game closes beside the wall is not wider.
+- K Square towers every 100 Roman feet, 29.6 m (PA, W). Ours stand about 31 m apart, 370 on our circuit (383 counted in late antiquity, W). K They stood out about 10 feet; ours stand out only 1.2 m, because the ground the game closes beside the wall is not wider.
 - L A room over the walk and a flat top with battlements. G the low tiled roofs on some, the steps on the city's side, the spouts, the string courses.
 
 ## Gates
