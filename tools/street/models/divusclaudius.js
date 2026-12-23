@@ -48,7 +48,7 @@ function roughBay(b, m, G, last) {
   }
 }
 // The courses that run along above the bays.
-function bands(b, m, u0, u1, list) { for (const [y, h, out, c] of list) { pane(b, m, u0, u1, y, y + h, out, c); if (b.level) { b.quad(m(u0, y + h, out), m(u1, y + h, out), m(u1, y + h, -0.1), m(u0, y + h, -0.1), dim(c, 1.06)); b.quad(m(u0, y, -0.1), m(u1, y, -0.1), m(u1, y, out), m(u0, y, out), dim(c, 0.6)) } } }
+function bands(b, m, u0, u1, list) { for (const [y, h, out, c] of list) { pane(b, m, u0, u1, y, y + h, out, c); if (b.level) { b.quad(m(u0, y + h, out), m(u1, y + h, out), m(u1, y + h, -0.1), m(u0, y + h, -0.1), dim(c, 1.06)); b.quad(m(u0, y, -0.1), m(u1, y, -0.1), m(u1, y, out), m(u0, y, out), dim(c, 0.6)); b.quad(m(u0, y, -0.1), m(u0, y, out), m(u0, y + h, out), m(u0, y + h, -0.1), dim(c, 0.85)); b.quad(m(u1, y, out), m(u1, y, -0.1), m(u1, y + h, -0.1), m(u1, y + h, out), dim(c, 0.85)) } } }
 // A bay of the north front: a high plain arch in brick with a basin at its foot. what: 'prow' for the ship's bow.
 function fountain(b, m, G, w, what) {
   const L = b.level, r = 2.75, sp = G + 8.6, top = -0.9, q = shift(m, 0, G)
@@ -90,7 +90,7 @@ function rail(b, m, u0, u1) { // along the edge, seen from both sides
   const n = round((u1 - u0) / D.bay); for (let i = 0; i < n; i++) { const a = u0 + ((u1 - u0) * i) / n, c = a + (u1 - u0) / n; pane(b, m, a + 0.7, c - 0.7, 0.22, h - 0.32, 0.015, dim(TRAV, 0.8)) }
 }
 function terrace(b) {
-  const L = b.level, { x: X, z: Z, foot: F, bay } = D, SW = D.sw, NE = D.ne, west = [[-0.9, 0.35, 0.34, S.ivory], [-0.55, 0.3, 0.42, TRAV], [-0.25, 0.25, 0.58, S.ivory]], plain = [[-0.9, 0.45, 0.24, S.ivory], [-0.3, 0.28, 0.48, S.ivory]]
+  const L = b.level, { x: X, z: Z, foot: F, bay } = D, SW = D.sw, NE = D.ne, west = [[-0.9, 0.35, 0.34, S.ivory], [-0.55, 0.3, 0.42, TRAV], [-0.25, 0.37, 0.58, S.ivory]], plain = [[-0.9, 0.45, 0.24, S.ivory], [-0.3, 0.42, 0.5, S.ivory]]
   const m = WALL.w; for (let i = 0; i < D.bays; i++) roughBay(b, shift(m, -Z + bay * (i + 0.5)), F.w, i === D.bays - 1)
   pane(b, m, SW.a[1] - 0.79, SW.a[1], F.w, -0.1, L ? 0 : 0.02, ROUGH[1])
   bands(b, m, -Z, SW.a[1], L ? [[F.w + 6.5, 0.5, 0.52, TRAV], ...west] : [[-0.9, 0.9, 0.4, S.ivory]])
@@ -107,15 +107,15 @@ function terrace(b) {
   const e = WALL.e, a = -D.east, top = -NE.a[1], N = 13, v = (top - a) / N / 2; for (let i = 0; i < N; i++) niche(b, shift(e, a + v * (2 * i + 1)), F.e, v, i !== 6 && i % 2 === 0, i === 6)
   bands(b, e, a, top, L ? plain : [[-0.9, 0.9, 0.4, S.ivory]])
   // south: a plain wall with buttresses, as low as the hill lets it be
-  const s = WALL.s, s1 = D.south, s0 = SW.b[0]; K.ashlar(b, s, s0, s1, F.s, -0.3, TRAV, { course: 1.6, block: 4.6, vary: 0.05 }); if (L) for (let i = 0; i < 5; i++) on(b, s, s0 + 1.6 + i * 7.1, F.s, 0, () => b.box(0, 0, 0.2, 1.3, -F.s - 0.5, 0.4, ROUGH[2], 'flrt')); bands(b, s, s0, s1, [[-0.3, 0.28, 0.48, S.ivory]])
+  const s = WALL.s, s1 = D.south, s0 = SW.b[0]; K.ashlar(b, s, s0, s1, F.s, -0.3, TRAV, { course: 1.6, block: 4.6, vary: 0.05 }); if (L) for (let i = 0; i < 5; i++) on(b, s, s0 + 1.6 + i * 7.1, F.s, 0, () => b.box(0, 0, 0.2, 1.3, -F.s - 0.5, 0.4, ROUGH[2], 'flrt')); bands(b, s, s0, s1, [[-0.3, 0.42, 0.5, S.ivory]])
   // ends of the walls that stop short, where the hill takes over
   b.box(X - 1, F.e, D.east + 0.35, 2, D.rail.h - F.e, 0.7, TRAV, 'frt'); b.box(D.south - 0.0, F.s, Z - 1, 0.7, D.rail.h - F.s, 2, TRAV, 'frt')
   rail(b, m, -Z, SW.a[1]); rail(b, n, -NE.b[0], X); rail(b, e, a, top); rail(b, s, s0, s1)
   // the two corners cut off for the streets: a short slanting wall in plain stone
   for (const [q, foot] of [[SW, F.w], [NE, F.n]]) { const l = Math.hypot(q.a[0] - q.b[0], q.a[1] - q.b[1]) / 2, k = faceTo((q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2, Math.atan2(q.n[0], q.n[1])); K.ashlar(b, k, -l, l, foot, -0.3, TRAV, { course: 1.6, block: 2.4, vary: 0.05 }); bands(b, k, -l, l, L ? plain : [[-0.9, 0.9, 0.4, S.ivory]]); rail(b, k, -l, l) }
-  const flat = (pts) => b.both(() => { for (let i = 1; i < pts.length - 1; i++) b.tri(...[pts[0], pts[i], pts[i + 1]].map(([x, z]) => [x, 0.05, z]), GRAVEL) }); flat([[-52.5, 58.7], [-57.3, 58.7], [-57.3, 61.2], [-54.5, 63.5], [-52.5, 63.5]]); flat([[52.5, -58.7], [57.3, -58.7], [57.3, -61.8], [55.4, -63.5], [52.5, -63.5]])
+  const flat = (pts) => b.both(() => { for (let i = 1; i < pts.length - 1; i++) b.tri(...[pts[0], pts[i], pts[i + 1]].map(([x, z]) => [x, 0.05, z]), GRAVEL) }); flat([[-50.9, 57.1], [-57.3, 57.1], [-57.3, 61.2], [-54.5, 63.5], [-50.9, 63.5]]); flat([[50.9, -57.1], [57.3, -57.1], [57.3, -61.8], [55.4, -63.5], [50.9, -63.5]])
   // walks inside the rail: the hill's own edge lies under them
-  const p = 5.4, j = D.rail.d; K.slab(b, -X + j, -X + p, -Z + j, Z - p, 0.05, GRAVEL); K.slab(b, X - p, X - j, -Z + p, D.east, 0.05, GRAVEL); K.slab(b, -X + p, X - p, -Z + j, -Z + p, 0.05, GRAVEL); K.slab(b, -X + p, D.south, Z - p, Z - j, 0.05, GRAVEL)
+  const p = 7, j = D.rail.d; K.slab(b, -X + j, -X + p, -Z + j, Z - p, 0.05, GRAVEL); K.slab(b, X - p, X - j, -Z + p, D.east, 0.05, GRAVEL); K.slab(b, -X + p, X - p, -Z + j, -Z + p, 0.05, GRAVEL); K.slab(b, -X + p, D.south, Z - p, Z - j, 0.05, GRAVEL); K.slab(b, D.south, D.south + 5, Z - p, Z - 1.6, 0.05, GRAVEL); K.slab(b, X - p, X - 1.6, D.east, D.east + 5, 0.05, GRAVEL)
 }
 function temple(b) {
   const Q = D.temple, L = b.level, N = near(b), W = Q.w, R = Q.room, c = Q.cols, y = Q.high, d = R.door
@@ -137,23 +137,23 @@ function temple(b) {
     }
     H.roof(b, { beams: { x: W - 0.35, back: Q.back + 0.25, front: Q.front - 0.5, high: Q.beams }, room: R, top: Q.top, eave: Q.eave, slope: Q.slope, out: Q.out }, { stone: STUCCO, trim: S.ivory, frieze: 0x3f6f8a, field: 0x9c3a2c, tiles: T.TILE, teeth: 0.7, picture: (k) => { // a star in a wreath, for one who has gone to the gods
       if (!k.level) return
-      k.at(0, 1.35, 0.1, () => { T.star(k, 0, 0, 0, 0.85, S.gilt, { points: 8, faces: [1] }); const n = N ? 14 : 8; for (let i = 0; i < n; i++) { const a = (i * 2 * pi) / n; k.blob(sin(a) * 1.15, cos(a) * 1.15, 0.02, 0.24, 0.24, 0.12, i % 2 ? 0x7d9a40 : 0x5f7a34, 4) } })
+      k.at(0, 1.35, 0.1, () => { T.star(k, 0, 0, 0, 0.85, S.gilt, { points: 8, faces: [1] }); const n = N ? 11 : 8; for (let i = 0; i < n; i++) { const a = (i * 2 * pi) / n; k.blob(sin(a) * 1.15, cos(a) * 1.15, 0.02, 0.24, 0.24, 0.12, i % 2 ? 0x7d9a40 : 0x5f7a34, 4) } })
     } })
   }, -pi / 2)
   // the altar before the steps
   const [ax, az] = D.altar; if (!L) return b.box(ax, 0, az, 2.4, 1.6, 2.4, S.luna, 'fblrt')
   b.box(ax, 0, az, 3.2, 0.3, 3.2, TRAV, 'fblrt'); b.box(ax, 0.3, az, 2.0, 1.2, 2.0, S.luna, 'fblr'); b.box(ax, 1.5, az, 2.4, 0.22, 2.4, S.ivory, 'fblrtd')
   if (N) for (const [m] of [[faceTo(ax - 1, az, -pi / 2)], [faceTo(ax, az + 1)]]) K.swags(b, m, -0.9, 0.9, 1.0, 1, { wide: 0.9, color: 0x7d9a40, h: 0.06 })
-  b.lit(1.5, () => b.at(ax, 1.72, az, () => b.lathe([[0.3, 0], [0.22, 0.3], [0, 0.75]], 5, [0xffb24a, 0xff8a3a]))); lamp(b, ax, 2.1, az, 6, 0)
+  b.lit(1.5, () => b.at(ax, 1.72, az, () => b.lathe([[0.3, 0], [0.22, 0.3], [0, 0.75]], 5, [0xffb24a, 0xff8a3a]))); lamp(b, ax, 3.4, az, 2.5, 0)
   const look = [{ tunic: 0xf1e6cf, cloak: 0xf6ecd8 }, { tunic: 0xc9a070, staff: true }, { long: true, tunic: 0xe2c9a0, cloak: 0x3f6f8a, bun: true }]; for (const [i, [x, z, t]] of D.people.entries()) b.at(x, 0, z, () => K.person(b, look[i]), t)
 }
 function garden(b) {
   const L = b.level, h = D.rows.h, bed = 0.55
   for (const [a, c, e, f] of hedges) { if (near(b)) K.slab(b, a - bed, c + bed, e - bed, f + bed, 0.025, 0xb98f62); L ? hedge(b, a, c, e, f, 0, h, { bay: near(b) ? 7 : 12 }) : b.box((a + c) / 2, 0, (e + f) / 2, c - a, h, f - e, 0x4f7038, 'fbt') }
-  K.slab(b, -2.4, 2.4, 0.6, 64, 0.035, GRAVEL); K.slab(b, -2.4, 2.4, -58.6, -28.6, 0.035, GRAVEL); K.slab(b, -46, -2.4, 0.6, 5.2, 0.035, GRAVEL); K.slab(b, -46, -30, -28, 0.6, 0.035, GRAVEL)
+  K.slab(b, -2.4, 2.4, 0.6, 61.8, 0.035, GRAVEL); K.slab(b, -2.4, 2.4, -58.6, -28.6, 0.035, GRAVEL); K.slab(b, -46, -2.4, 0.6, 5.2, 0.035, GRAVEL); K.slab(b, -46, -30, -28, 0.6, 0.035, GRAVEL)
   const OAK = [0x3f5f34, 0x55773c, 0x6d8f48]
   for (const [i, [x, z, t, k]] of trees.entries()) {
-    if (!k) { cypress(b, x, 0, z, t, { r: 1.15, seed: i }); continue }
+    if (!k) { cypress(b, x, 0, z, t, { r: 0.95, seed: i }); continue }
     const y = t * 0.62; if (!L) { b.at(x, y, z, () => b.lathe([[0, -1.6], [2.8, 0], [0, 2.6]], 5, OAK[1], 0, 2 * pi, i)); continue }
     b.limb([x, 0, z], [x + 0.2, y - 0.6, z], 0.34, 0.22, 0x7e5a3e, 5, false); b.sway(0.03, () => { clump(b, x, y + 0.5, z, 2.5, 2.1, { tones: OAK, seed: i, n: 6 }); clump(b, x + (i % 3 ? 1.5 : -1.5), y - 0.3, z + 0.7, 1.8, 1.4, { tones: OAK, seed: i + 3, n: 5 }) })
   }
