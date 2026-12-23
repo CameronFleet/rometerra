@@ -24,6 +24,7 @@ export const names = {
 // Kinds that are only scenes put together for the explorer (counted from 1): they have no badge of their own.
 export const scenes = { street: [1], insula: [8, 9], domus: [5, 6], thermopolium: [5, 6], bakery: [5], fullonica: [5], baths: [5], workshop: [5], horreum: [5, 6], aedes: [7, 8], taberna: [8], forica: [2, 5], vicus: [10, 11], scalae: [6], horti: [7, 8, 9] }
 export const news = [ // [id, date, one line]
+  ['tituspool', '23 Dec', 'Opened in AD 80 with the Colosseum, and built in a hurry. Nobody knows quite how they looked; ours follow a 16th-century architect’s plan.'],
   ['divi', '23 Dec', 'Hadrian’s temple for the emperor before him, with columns of grey Egyptian granite. Scholars still argue about where it stood.'],
   ['apollo', '23 Dec', 'Greeks fight Amazons in the gable, and laurel runs all round. There are no steps in front: you went up by a small stair on each side.'],
   ['villa', '23 Dec', 'Here the censors counted the people and the consul’s new troops gathered. All we know of its look is one small coin.'],
