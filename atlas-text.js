@@ -111,6 +111,7 @@ export const PLACES = {
   mark2: ['Temple of Romulus', 'Romulus', 'Nobody is sure whose temple this was. The bronze doors are worth the walk.'],
   mark3: ['Arch of Augustus', 'Augustus', 'Every consul since the kings is listed on its ends, year by year.'],
   mark4: ['Arch of Fabius', 'Fabius', 'Cicero complains that people shove him against it.'],
+  mark48: ['Four-way Arch', 'Janus Arch', 'Open on every side. Cattle dealers like it when it rains.'],
   northbenches: ['Riverward Benches', 'Benches', 'Seats for the men who haul the timber boats.'],
   northturn: ['Turning Posts', 'Posts', 'Where a race is usually lost.'],
   northmuster: ['Muster Field', 'Muster', 'Soldiers line up here and get counted. Then they get counted again.'],

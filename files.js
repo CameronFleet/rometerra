@@ -127,3 +127,4 @@ for (const k of ['great-baths.js', 'tools/street/plan/caracalla.js', ...['block'
 for (const k of ['tools/street/plan/diocletian.js', ...['block', 'front', 'sides', 'back', 'garden', 'shut', 'pool', 'cold', 'round', 'sunlight', 'shafts'].map((q) => 'great-diocletian-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['great-marcellus.js', 'tools/street/plan/marcellus.js', ...['outer', 'house', 'seats', 'show'].map((q) => 'great-marcellus-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['great-market.js', 'tools/street/plan/holitorium.js', ...['janus', 'juno', 'spes'].flatMap((id) => ['tools/street/plan/' + id + '.js', ...['temple', 'roof', 'market'].map((q) => 'great-' + id + '-' + q + '.js')])]) publicFiles.add(k)
+for (const k of ['great-cattle.js', ...['mark48', 'maxima', 'southmarket'].map((id) => 'tools/street/plan/' + id + '.js'), 'great-mark48-arch.js', 'great-maxima-altar.js', 'great-southmarket-market.js']) publicFiles.add(k)

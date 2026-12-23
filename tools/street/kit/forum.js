@@ -639,3 +639,29 @@ export function lyingLion(b, { stone = STONE.travertine, mane = dim(stone, 0.86)
   b.blob(0, 0.4, 0.2, 0.2, 0.22, 0.17, mane, n); b.box(0, 0.33, 0.33, 0.17, 0.17, 0.13, stone, 'fblrt'); b.box(0, 0.31, 0.41, 0.12, 0.09, 0.08, dim(stone, 1.04), 'flrt')
   for (const s of [-1, 1]) { b.box(s * 0.13, 0, 0.32, 0.09, 0.08, 0.36, stone, 'flrt'); b.blob(s * 0.17, 0.13, -0.3, 0.07, 0.13, 0.15, stone, 5); b.box(s * 0.2, 0, -0.2, 0.08, 0.07, 0.24, stone, 'flrt'); if (b.level === 2) { b.box(s * 0.05, 0.42, 0.39, 0.03, 0.03, 0.015, 0x3a2a22, 'f'); b.blob(s * 0.12, 0.54, 0.24, 0.04, 0.05, 0.03, stone, 4) } }
 }
+// An ox, cow or bull, about 1.45 high at the shoulder and 2.4 long, looking to +x: about 230 triangles near, 70 further off, 25 far. calf: no horns, short face. bull: heavy in front, with hump, thick neck and dewlap. wreath: a garland round its neck. pillar: for a cast one, what carries its belly.
+export function ox(b, { coat = 0xe6dcc8, light = coat, horn = 0xe8d3a0, muzzle = 0x5a4035, dark = dim(coat, 0.72), calf = false, bull = false, wreath = null, pillar = false } = {}) {
+  const L = b.level, S = [1, -1], N = L === 2, f = bull ? 1 : 0, hx = bull ? 0.92 : 1.0, hy = bull ? 1.3 : 1.4 // the head hangs from here
+  if (pillar) b.box(-0.12, 0, 0, 0.42, 0.75, 0.26, dark, 'fblr')
+  if (!L) {
+    b.box(-0.4, 0.62, 0, 1.0, 0.72, 0.56, coat, 'fblt'); b.box(0.42, 0.55, 0, 0.75, bull ? 1.12 : 0.88, bull ? 0.8 : 0.62, coat, 'fblrt'); b.box(1.02, bull ? 0.88 : 0.98, 0, 0.5, 0.5, 0.42, light, 'fbrt'); b.box(-0.05, 0, 0, 1.4, 0.62, 0.36, dark, 'fb')
+    if (!calf) for (const e of S) b.both(() => b.tri([hx, hy + 0.02, e * 0.18], [hx + 0.02, hy + 0.2, e * 0.2], [hx + 0.16, hy + 0.5, e * 0.62], horn))
+    return
+  }
+  if (N) {
+    b.at(0, 1.03, 0, () => b.lathe(bull ? [[0, -0.94], [0.3, -0.86], [0.37, -0.5], [0.38, -0.1], [0.49, 0.42], [0.36, 0.78], [0, 0.88]] : [[0, -1.02], [0.3, -0.94], [0.38, -0.55], [0.4, 0], [0.43, 0.5], [0.3, 0.86], [0, 0.94]], 8, coat), 0, [1, 1, 0.8], 0, -pi / 2) // the barrel
+    if (bull) { b.blob(0.42, 1.42, 0, 0.44, 0.3, 0.27, light, 8); b.limb([0.4, 1.3, 0], [0.98, 1.24, 0], 0.43, 0.28, coat, 7, false); b.blob(0.6, 0.88, 0, 0.27, 0.36, 0.3, coat, 7); b.both(() => { b.quad([0.62, 0.55, 0], [0.84, 0.66, 0], [1.12, 1.02, 0], [0.7, 1.1, 0], dark) }) } // hump, neck, chest, dewlap
+    else { b.limb([0.5, 1.26, 0], [1.02, 1.34, 0], 0.34, 0.22, coat, 6, false); b.both(() => b.quad([0.6, 0.74, 0], [0.8, 0.8, 0], [1.12, 1.14, 0], [0.7, 1.1, 0], dark)) }
+    // a short head, broad in the forehead and in the muzzle
+    b.at(hx, hy, 0, () => { b.at(0, 0, 0, () => { b.lathe([[0, -0.16], [0.21, -0.1], [0.23, 0.06], [0.17, 0.26], [0.13, calf ? 0.32 : 0.4]], 6, [light, light, coat, coat], 0, tau, pi / 6) }, 0, [1.0, 1, 1.15], 0, -2.3); b.blob(calf ? 0.24 : 0.31, calf ? -0.23 : -0.29, 0, 0.12, 0.11, 0.17, muzzle, 7) })
+    for (const e of S) { b.limb([hx - 0.02, hy + 0.05, e * 0.2], [hx - 0.1, hy - 0.02, e * 0.46], 0.075, 0.03, dark, 4, false); b.box(hx + 0.14, hy - 0.08, e * 0.215, 0.07, 0.06, 0.035, 0x1d1210, 'fbr') }
+  } else {
+    b.box(-0.42, 0.66, 0, 1.05, 0.76, 0.6, coat, 'fblrtd'); b.box(0.42, 0.55, 0, 0.8, bull ? 1.12 : 0.92, bull ? 0.78 : 0.64, coat, 'fblrtd'); b.box(1.0, bull ? 0.96 : 1.04, 0, 0.42, 0.46, 0.42, light, 'fbrtd'); b.box(1.24, bull ? 0.9 : 0.98, 0, 0.14, 0.26, 0.34, muzzle, 'fbrtd')
+  }
+  for (const e of S) {
+    for (const x of bull ? [-0.66, 0.48] : [-0.72, 0.52]) if (N) { b.limb([x, 0.92, e * 0.2], [x + 0.05, 0.45, e * 0.21], bull ? 0.21 : 0.17, 0.09, coat, 5, false); b.limb([x + 0.05, 0.45, e * 0.21], [x, 0.1, e * 0.21], 0.085, 0.07, coat, 4, false); b.box(x + 0.02, 0, e * 0.21, 0.19, 0.12, 0.16, muzzle, 'fblr') } else b.box(x, 0, e * 0.2, 0.19, 0.7, 0.17, coat, 'fblr')
+    if (!calf) { const k = N ? 5 : 3, g = 1 + 0.25 * f, P = [[hx - 0.03, hy + 0.12, 0.17], [hx + 0.02, hy + 0.2, 0.44 * g], [hx + 0.14, hy + 0.38, 0.56 * g], [hx + 0.16, hy + 0.58, 0.5 * g]].map(([x, y, z]) => [x, y, e * z]); b.limb(P[0], P[1], 0.075, 0.062, horn, k, false); b.limb(P[1], P[2], 0.062, 0.04, horn, k, false); b.limb(P[2], P[3], 0.04, 0.005, horn, k, false) } // out from the sides of the head, then up
+  }
+  if (N) { const x = bull ? -0.9 : -0.98; b.limb([x, 1.22, 0], [x - 0.12, 0.62, 0.05], 0.045, 0.03, dark, 4, false); b.blob(x - 0.12, 0.52, 0.05, 0.06, 0.13, 0.06, muzzle, 5) }
+  if (wreath && N) for (let i = 0; i < 9; i++) { const a = (i * tau) / 9; b.blob(0.78 - cos(a) * 0.08, 1.24 + cos(a) * 0.35, sin(a) * 0.34, 0.09, 0.09, 0.09, i % 3 ? wreath : 0xe0564a, 4) }
+}

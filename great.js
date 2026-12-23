@@ -28,6 +28,7 @@ import { houses } from './great-houses.js'
 import { market } from './great-market.js'
 import { baths } from './great-baths.js'
 import { theatres } from './great-marcellus.js'
+import { cattle } from './great-cattle.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
 import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
 import augustusArch, { height as augustusArchFloor } from './tools/street/plan/mark3.js'
@@ -952,6 +953,7 @@ const define = {
   ...baths,
   ...theatres,
   ...market,
+  ...cattle,
 }
 const inCourt = (u, v) => Math.abs(u) > J.back - 0.4 && Math.abs(v - J.round.z) < J.round.half && (Math.hypot(Math.abs(u) - J.round.x, v - J.round.z) < J.round.r || (Math.abs(u) < 54 && Math.abs(v - J.round.z) < J.niche.half))
 function passage(u, v) {
