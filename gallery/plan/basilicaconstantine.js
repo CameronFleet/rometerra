@@ -36,6 +36,7 @@ export function height(x, z) {
     if (a < D.nave - 0.35) return x < -19.6 && a < 3.1 ? null : F
     if (abs(x - court.x) < court.half + 0.4 && z < court.z + court.deep + 0.35) return null
     if (D.bays.some((c) => abs(x - c) < D.arch[0] - 0.4)) return F
+    if (x > 18.6) return abs(a - D.door.side) < 1.2 ? F : null // the side rooms' own doors to the vestibule
     return abs(a - D.door.side) < 0.9 && x > -8.6 && x < 7.4 ? F : null
   }
   if (z > 12.9 && z < P.z + 5 * T + 0.35 && abs(u) < P.half + 0.75 && (z < P.z + 5 * T || abs(u) >= P.half - 0.35)) return null
