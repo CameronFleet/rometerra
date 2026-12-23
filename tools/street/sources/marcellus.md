@@ -1,0 +1,37 @@
+# Theatre of Marcellus: sources
+
+**Phase shown: the theatre as Augustus opened it (13 or 11 BC). In 49 BC nothing of it stood:** Caesar planned a theatre here a few years later, Augustus built it. K known, L likely, G guessed. Our plan is about 0.55 of the real one, the height 0.62, to fit the lot.
+
+## Pages opened (22 December)
+- **[PA]** Platner and Ashby, *Theatrum Marcelli*, http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Theatrum_Marcelli.html
+- **[it]** https://it.wikipedia.org/wiki/Teatro_di_Marcello · **[en]** https://en.wikipedia.org/wiki/Theatre_of_Marcellus
+- **[DAR]** Digital Augustan Rome, https://www.digitalaugustanrome.org/records/theatrum-marcelli/
+- **[Pliny]** *Natural History* 8.65 (Latin), http://penelope.uchicago.edu/Thayer/L/Roman/Texts/Pliny_the_Elder/8*.html
+- **[Suet]** *Augustus* 43, http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Suetonius/12Caesars/Augustus*.html
+
+## Facts used
+| What | Source | Grade, and what is built |
+|---|---|---|
+| Caesar cleared the ground, a temple of Pietas with it; Augustus built and named it for his dead nephew | [PA], [it] | K |
+| Curved front: 41 arches, 42 half columns | [it] | K. All 41 are built, in both rows |
+| Below Doric without a base, triglyphs on the beam; above Ionic, on projections of a low band | [PA], [it] | K |
+| Top storey: closed wall with Corinthian pilasters, lost | [PA], [it] | L. Its small windows: G |
+| White marble theatre masks on the keystones, some found | [it] | K. One on every arch of both rows, three kinds, their size (enlarged, to be read on a phone): G |
+| Height about 32.6 m | [it] | L. Ours 20.4 |
+| Width: 129.8 m [it], 111 m [en], about 150 m [PA] | | the sources differ; ours 71 m |
+| Stage to the river | [PA] | K, and so it stands here |
+| A hall at each end of the stage, about 25 x 15 m, with an apse | [PA], [DAR] | K for the plan, from the marble plan; roofs and windows G |
+| Curved wall behind the stage, two small square things in it | [DAR] | K for the plan. Small temples (Pietas, Diana): one opinion, G |
+| Four marble columns from the house of Scaurus in the "regia" of the theatre | [PA] | K that they came; at the royal door: L |
+| The folding chair that gave way at the opening | [Suet], [it] | K |
+| The first tame tiger seen in Rome, in a cage, at the dedication | [Pliny] "tigrim primus omnium Romae ostendit in cavea mansuefactam" | K. *Cavea* is taken as cage, as usual; it can also mean the seats |
+| Gilded bronze statue of Marcellus | [it] | K that there was one; its place over the middle door: G |
+| Rows of seats (13 and 8), stairs, gallery with columns, painted stage front, colours, river gate | | G |
+
+## The game's places (in this lot's own metres)
+| Place | at | |
+|---|---|---|
+| `marcellus` (site and pin) | (0, 0) | open floor before the seats |
+| `clay` | (42.9, -2.7) | outside the lot, untouched |
+
+**Front.** The curve looks to -z (street, Capitol). The plan's entrance (a guess) is at (0, 31), at the river gate behind the stage: right for the way in there. The other two ways in are beside the stage, at x 40 and -40, z 6.8.
