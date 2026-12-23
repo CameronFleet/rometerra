@@ -200,7 +200,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   }
   function start() { hold = 0; go(race); tell(text.starter.drop, false, '', 0.8); crowd.beat = 1; ears.horn(); ears.knock(140, 0.3, 0.5, 0.8) }
   function ended() {
-    const q = race.you, home = q.done !== null, best = Number.isFinite(act.best) ? act.best : null
+    const q = race.you, home = q.done !== null
     mode = 'done'
     $('.knife').hidden = $('.breath').hidden = $('.stop').hidden = $('.top').hidden = true
     if (ride) return
@@ -208,7 +208,8 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     const result = { home, place: q.place, time: home ? q.done - race.t0 : 0, shaved, laps: race.laps, share: q.s / race.end, state: q.state, spares: q.spares || 0 }, paid = pay?.(result), R1 = w.rows
     const title = tail ? w[tail].title.replace('{place}', text.race.places[q.place - 1]) : name
     const said = tail ? w[tail].text : one('end', w.lines[q.place === 1 ? 'first' : q.spares ? 'spare' : q.place === 4 ? 'last' : 'placed'])
-    const rows = [home && [R1.time, clock(result.time)], home && (paid?.best || best) && [R1.best, paid?.newBest ? w.newBest : clock(paid?.best || best)], shaved && [R1.shaved, shaved], paid?.gold && [R1.purse, paid.gold + ' denarii'], paid?.xp && ['Athletics', '+' + paid.xp + ' XP']].filter(Boolean)
+    const rows = [home && [R1.time, clock(result.time)], home && best > 0 && [R1.best, paid?.newBest ? w.newBest : clock(paid?.best || best)], shaved && [R1.shaved, shaved], paid?.gold && [R1.purse, paid.gold + ' denarii'], paid?.xp && ['Athletics', '+' + paid.xp + ' XP']].filter(Boolean)
+    best = paid?.best || best
     put(`<h2>${title}</h2><p>${said}</p>${rows.length ? '<dl class="rows">' + rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('') + '</dl>' : ''}`)
     if (kind === 'white') home ? buttons(['Go on', () => leave('won', result)]) : buttons([w.again, begin], ['Leave', () => leave('lost'), 1])
     else buttons([w.again, begin], [w.out, () => leave('done', result), 1])
@@ -455,7 +456,8 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     $('.breath b').style.transform = `scaleX(${max(0, drags ? q.grip : q.breath).toFixed(3)})`
     $('.breath').classList.toggle('blown', drags ? q.grip < 0.35 : q.blown)
     $('.breath').classList.toggle('low', !drags && !q.blown && q.breath < 0.25)
-    $('.breath').hidden = (ride && mood !== 'his') || !(drags || q.state === 'drive') || mode !== 'run' || q.done !== null
+    $('.top').hidden = ride || !race.going || mode === 'done'
+    $('.breath').hidden = !race.going || (ride && mood !== 'his') || !(drags || q.state === 'drive') || mode !== 'run' || q.done !== null
     const knife = $('.knife'), was = knife.hidden
     knife.hidden = !(drags && race.t - q.fell.t > 1.5) || mode !== 'run'
     if (was && !knife.hidden) knife.classList.toggle('right', !!thumb && thumb.x < innerWidth / 2) // (the corner his thumb is not in)

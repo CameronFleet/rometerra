@@ -4,12 +4,11 @@
 import { great, without } from './great.js'
 import { registerBoss } from './registry.js'
 import { standIn } from './cutscene-set.js'
-import { text, cast } from './quests/text-races.js'
+import { text } from './quests/text-races.js'
 import { STABLES, racePlaces } from './quests/races.js'
 import { seen, colourOf, paint, settle } from './chariot-record.js'
 import { busy } from './presence.js'
 const { hypot, atan2, round } = Math, QUEST = 'both-hands'
-const say = (list) => list.map(([k, line]) => [k === 'lucius' ? 'Lucius' : cast[k]?.name || k, line])
 
 export function circusStage(ctx) {
   const { s, p, view, m1 } = ctx, C = great.circus
@@ -33,7 +32,7 @@ export function circusStage(ctx) {
       first: !seen(s).races,
       pay(result) { if (how.kind === 'rough') return null; const paid = settle(s, result); ctx.save(); return paid },
       mute: () => ((s.sound = s.sound === false), ctx.save(), s.sound),
-      closed(status, result) { stage = null; busy.word = ''; ctx.hud(); how.end?.(status, result) },
+      closed(status, result) { stage = null; busy.word = ''; ctx.hud(); setTimeout(() => how.end?.(status, result), 700) }, // (the street has to be drawn again before anybody is framed in it)
     })
   }
   registerBoss('race-ride', { name: text.title, start: ({ onEnd }) => (open({ kind: 'ride', colour: 'white', end: onEnd }), () => stage?.quit()) })
@@ -55,7 +54,8 @@ export function circusStage(ctx) {
   label.addEventListener('click', (e) => (e.stopPropagation(), go()))
   function menu(line, buttons) {
     ctx.display('circus', text.atCircus.name, '')
-    ctx.speak(ctx.panel, say([['celsa', line]]), text.atCircus.name, text.atCircus.role, buttons, '')
+    view.frameTalk?.('race-stables', p, 'celsa')
+    ctx.speak(ctx.panel, [line], text.atCircus.name, text.atCircus.role, buttons, '')
   }
   function greet() {
     const G = text.atCircus, st = s.quests?.[QUEST]
