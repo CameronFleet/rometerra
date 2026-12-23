@@ -12,6 +12,7 @@ export function house(b) {
   outerWall(b, [], 'b', back, -X, X, 0, high, CREAM, [-8, -3, 3, 8].map((x) => win(x, 2)), { foot: RED })
   for (const s of ['l', 'r']) outerWall(b, [], s, s === 'l' ? -X : X, back, wall, 0, high, CREAM, [win(-3.6, 2), win(0, 2)], { foot: RED })
   blindDoor(b, side('f', wall), 0, 0.16, 1.7, 2.75, { cloth: V.wine })
+  if (L) for (const [a, c, e, g, y] of [[-X - 0.5, X + 0.5, back - 0.5, wall, 4.09], [t0 - 0.45, t1 + 0.45, tz0 - 0.45, tz1 + 0.45, top - 0.2]]) b.quad([a, y, e], [c, y, e], [c, y, g], [a, y, g], 0x7d4a2c) // boards under the eaves
   hipped(b, 0, (back + wall) / 2, 2 * X, wall - back, high, { rise: 0.4, out: 0.5, pitch: 1.1, row: 1.6 })
   // the upper room, its foot sunk in the roof
   const w = t1 - t0, d = tz1 - tz0, x = (t0 + t1) / 2, z = (tz0 + tz1) / 2
