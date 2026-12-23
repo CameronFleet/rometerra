@@ -989,7 +989,7 @@ export function* createView(canvas, state) {
   // First person: height of his eyes, field of view upright and lying, near plane (nearer than any wall can come: he is kept 0.3 m
   // off), how far up and down he looks, how much more zooming in takes him there.
   const EYES = { height: 1.62, tall: 78, wide: 62, near: 0.12, most: 1.45, press: 0.6 }, NEAREST = 3
-  let eyes = false, sawBefore = false, pressed = 0, gaze = 0, eyeLevel = 0
+  let eyes = false, sawBefore = false, pressed = 0, pushed = -1e4, reached = -1e4, gaze = 0, eyeLevel = 0
   // Between two places round him: the direction turns evenly, the distance changes by equal shares.
   const A = new T.Vector3(), B = new T.Vector3(), Z = new T.Quaternion()
   function glide(from, to, k, out) {
@@ -2214,7 +2214,14 @@ export function* createView(canvas, state) {
       vista = null
       byHand()
       // At the closest view a little further in goes through into his eyes, and as much out comes back to the closest view.
+      // (Not in the same sweep that brought him to the closest view: he stops there first, for a moment.)
+      const now = performance.now()
+      if (now - pushed > 250) reached = -1e4
+      const sweep = now - reached < 900
+      pushed = now
+      if (!eyes && zoom > NEAREST) reached = now
       if (eyes ? d < 0 : d > 0 || zoom > NEAREST) pressed = 0
+      else if (!eyes && sweep) pressed = 0
       else if ((pressed += Math.abs(d)) > EYES.press) return this.eyes(!eyes)
       if (!eyes) zoom = T.MathUtils.clamp(zoom + d, NEAREST, 144)
     },
