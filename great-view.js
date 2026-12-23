@@ -167,7 +167,7 @@ export function buildGreats(scene, cut, picks, spot) {
     g.rotation.y = o.yaw
     g.name = o.id
     scene.add(g)
-    const q = { o, g, near: {}, low: {}, mix: {}, asked: {}, halos: {}, away: Infinity, lamp: { value: new T.Color(0, 0, 0) }, roomLamp: { value: new T.Color(0, 0, 0) } }
+    const q = { o, g, near: {}, low: {}, mix: {}, stands: {}, asked: {}, halos: {}, away: Infinity, lamp: { value: new T.Color(0, 0, 0) }, roomLamp: { value: new T.Color(0, 0, 0) } }
     for (const [name, parts] of Object.entries(far[o.id].far))
       q.low[name] = parts.map((m) => {
         const mesh = put(q, name, m, whole(m))
@@ -354,6 +354,7 @@ const apart = (o, x, y, z) => {
 // there are (but `fine` pieces, close up only); only their rooms are kept to the two nearest. ?outside=110 for another distance (tests/crowd-cost.js).
 const OUTSIDE = +new URLSearchParams(globalThis.location?.search || '').get('outside') || 0, SLOWLY = 1.2
 const offing = (o) => OUTSIDE || Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))
+const deepIn = (o, p) => { const [u, v] = within(o, p.x, p.z); return Math.min(o.w / 2 - Math.abs(u), o.d / 2 - Math.abs(v - o.mid)) } // metres from the edge of its plot
 const outdoor = (o) => o.arch || o.airy // (nothing to be shut in: from its porch he sees the whole square, and it takes no other building's turn)
 const from = (o, k) => (o.inners.includes(k) || o.fine?.includes(k) ? o.draw[k] : Math.max(o.draw[k], offing(o)))
 const outsides = (q) => Object.keys(q.o.draw).filter((k) => !q.o.inners.includes(k))
@@ -395,9 +396,15 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
     q.ahead = shows(q.o, lens)
   }
   // Nearest first. The two nearest buildings, and whichever arches are near, may have their rooms too.
-  const order = [...all].sort((a, b) => a.rank - b.rank), rooms = new Set(order.filter((q) => !outdoor(q.o)).slice(0, 2).concat(order.filter((q) => outdoor(q.o) && q.rank < 200)))
+  // (Who is one of them stays it until another is 20 m nearer, or he stands before the other's door: or two would take turns where he walks to and fro between them.)
+  const order = [...all].sort((a, b) => a.rank - b.rank), turn = (q) => (q.room ? Math.max(Math.min(q.rank, 3), q.rank - 20) : q.rank)
+  const rooms = new Set(order.filter((q) => !outdoor(q.o)).sort((a, b) => turn(a) - turn(b)).slice(0, 2).concat(order.filter((q) => outdoor(q.o) && q.rank < (q.room ? 240 : 200))))
+  for (const q of all) q.room = rooms.has(q)
   // Behind the walls of one of them the others can hardly be seen: there it is the two nearest again.
-  const walled = order.some((q) => !outdoor(q.o) && q.away === 0)
+  // Only once he is well inside himself, and until he is well outside again; and what he has before his eyes stays as it is. (It was
+  // enough that the camera dipped over a wall: walking to and fro in a gateway he changed all the buildings around at every step.)
+  for (const q of order) if (!outdoor(q.o)) q.within = p ? (q.within ? q.his < 8 : q.away === 0 && deepIn(q.o, p) > Math.min(6, 0.3 * Math.min(q.o.w, q.o.d))) : q.away === 0
+  const walled = order.some((q) => q.within)
   // close: he may be about to enter (until he is 20 m farther off again). It gets all it asks for, whatever is left, and never gives way.
   for (const q of order) (q.close = q.o.arch ? q.his < 20 : q.rank < q.o.draw[q.o.inners[0]] + q.o.sooner + (q.close ? 20 : 0) && (q.close || rooms.has(q))), (q.lacks = outsides(q).filter((k) => !q.asked[k] && (q.away < from(q.o, k) + q.o.sooner || q.his < 20)))
   for (const q of order) if (q.gave) q.close || Math.hypot(eye.x - q.gave[0], eye.z - q.gave[1]) > YIELD ? (q.gave = null) : (q.lacks = [])
@@ -438,7 +445,10 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
       if (doors[name]) { for (const m of high || []) (m.visible = !(q.low[doors[name]] ? q.mix[doors[name]] > 0 : open && sees(doors[name])) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
       if (sun && (name === sun.patch || name === sun.shaft)) { for (const m of high) (m.visible = open && day > 0.01), (m.userData.share.value = name === sun.shaft ? 1 : day), (m.material.opacity = name === sun.shaft ? day : 1); continue }
       if (!low) { for (const m of high) (m.visible = open && sees(name)), (m.userData.share.value = 1); continue }
-      const want = high && !q.gives && sees(name) && (!walled || rooms.has(q)) && (q.away < from(o, name) * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
+      // (was it to stand in full until now? then it does for a while longer; once it fades it goes all the way.)
+      const stood = q.stands[name]
+      const want = high && !q.gives && sees(name) && (!walled || rooms.has(q) || (stood && q.ahead)) && (q.away < from(o, name) * (stood ? 1.25 : 1) || q.his < 3) ? 1 : 0
+      q.stands[name] = want
       const was = q.mix[name] || 0, slow = o.inners.includes(name) ? 0.35 : SLOWLY
       const mix = want === was ? was : still || !q.ahead || opening === 'unseen' || faded || q.away > 300 ? want : want ? Math.min(1, was + dt / slow) : Math.max(0, was - dt / slow)
       if (high) q.mix[name] = mix
@@ -508,5 +518,5 @@ export const greatState = () => ({
   gives: all.filter((q) => q.gives).length,
   jobs: jobs.length,
   step: doing,
-  buildings: all.map((q) => ({ id: q.o.id, shut: shut.has(q.o.id), near: Object.keys(q.near), mix: { ...q.mix }, crowd: q.crowd?.cost(), away: Math.round(q.away), triangles: q.g.children.filter((m) => m.isMesh && m.visible).reduce((n, m) => n + m.geometry.index.count / 3, 0) })),
+  buildings: all.map((q) => ({ id: q.o.id, shut: shut.has(q.o.id), near: Object.keys(q.near), mix: { ...q.mix }, crowd: q.crowd?.cost(), away: Math.round(q.away), ahead: q.ahead, triangles: q.g.children.filter((m) => m.isMesh && m.visible).reduce((n, m) => n + m.geometry.index.count / 3, 0) })),
 })
