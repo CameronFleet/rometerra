@@ -19,6 +19,7 @@ export const moves = {
   'compitum:compitum-argiletum': [150, -122, 'The Temple of Peace grew over the crossroads; back on the Argiletum.'],
   'site:arena': [96, 146, 'Cicero’s house and its terrace stand on the scaled spot; the level lawn before it, clear of the way to his door.'],
   'place:camenae-spring': [230, 526, 'The scaled spot made the walk home with the jar 743 m, round the Palatine. Here, on open ground between the Porta Capena and the Appian Way, it is under 700 m.'],
+  'place:porta-capena': [253, 573, 'The scaled spot was 90 m short of the gate. Here, by the trough just inside it, clear of the roadway, for the ambush too.'],
   'place:ara-martis': [-282, -221, 'The Villa Publica grew over the spot; three steps from the altar, which stays.'],
   'rite:rite-castor': [3, 62, 'The Temple of Castor grew over the spot; behind it.'],
   'rite:rite-vesta': [32, 66, 'The Temple of Vesta grew over the spot; before its door.'],
