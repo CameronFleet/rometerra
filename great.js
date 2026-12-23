@@ -28,6 +28,7 @@ import { houses } from './great-houses.js'
 import { market } from './great-market.js'
 import { venusRoma } from './great-roma.js'
 import { baths } from './great-baths.js'
+import { nova } from './great-constantine.js'
 import { theatres } from './great-marcellus.js'
 import { cattle } from './great-cattle.js'
 import { mausoleum } from './great-mausoleum.js'
@@ -1002,6 +1003,7 @@ const define = {
     people: [[-4.9, 1.9, -2.6, 'eques'], [2.9, 1.9, -2.5, 'citizen'], [0, -2, 1.5, 'vendor']],
   },
   ...baths,
+  ...nova,
   ...theatres,
   ...market,
   ...cattle,
