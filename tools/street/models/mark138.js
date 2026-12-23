@@ -67,13 +67,15 @@ function people(b) {
 export default {
   id: 'mark138', kind: 'grand', name: 'Porta Fontinalis', sub: 'A gate of the old city wall, below the Capitol',
   notes: [
-    { kind: 'known', text: 'A gate named after springs. Nobody has found it. Most place it here, between the Capitol and the Quirinal, where the road to the Field of Mars left the city.' },
+    { kind: 'known', text: 'A gate of the old city wall. Nobody has found it. Most place it here, between the Capitol and the Quirinal, where the road to the Field of Mars left the city.' },
     { kind: 'known', text: 'In 193 BC two aediles, Lepidus and Paullus, built a covered walk from this gate to the altar of Mars. Its first columns stand on the outer side.' },
-    { kind: 'known', text: 'On the feast of springs, the Fontanalia, Romans threw wreaths into springs and crowned the wells.' },
+    { kind: 'likely', text: 'Its name probably comes from springs, “fontes”.' },
+    { kind: 'known', text: 'On the feast of springs, 13 October, Romans threw wreaths into springs and crowned the wells.' },
+    { kind: 'known', text: 'Piso built over this gate to join his houses. After his trial in AD 20 the Senate had that part pulled down.' },
     { kind: 'known', text: 'A shoemaker by this gate is known from his gravestone. He worked here under the emperors, long after 49 BC.' },
     { kind: 'likely', text: 'The big blocks of squared tufa: pieces of the wall built that way still stand elsewhere in Rome.' },
     { kind: 'guessed', text: 'The gate’s shape, battlements and size. An early arch in Rome, perhaps from this wall, spans only 3.3 m; ours is as wide as the street.' },
-    { kind: 'guessed', text: 'The basin with its three spouts, the wreaths on the arch, and the look of the covered walk.' },
+    { kind: 'guessed', text: 'The basin with its three spouts, the look of the covered walk, and the wreaths: nothing says this gate had any, least of all in January.' },
   ],
   pieces: { gate: { w: 28.4, d: 5, h: 12.3, cell: 0.2, reach: 7, draw: gate }, spring: { cell: 0.12, draw: spring }, portico: { cell: 0.12, draw: portico }, people: { cell: 0.1, draw: people } },
 }

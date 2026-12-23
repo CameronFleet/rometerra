@@ -7,15 +7,16 @@
 - **[W]** Platner and Ashby, *Murus Servii Tullii*, http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Murus_Servii_Tullii.html
 - **[Livy]** 35.10.11-12, Latin text, thelatinlibrary.com · **[Varro]** *De lingua Latina* 6.22, http://www.thelatinlibrary.com/varro.ll6.html
 - **[en]** https://en.wikipedia.org/wiki/Porta_Fontinalis
-- **Not confirmed, so left out:** [en] says Piso built over the gate and that this was pulled down (Tacitus, *Annals* 3.9). A search of the Latin text used here did not find the gate's name.
+- **[Piso]** The Senate's decree on Cn. Piso the elder, lines 105-108, Latin text, https://ancientrome.ru/ius/library/sencons/piso.html · **[enF]** https://en.wikipedia.org/wiki/Fontus
 
 ## Facts used
 | What | Source | Grade, and what is built |
 |---|---|---|
 | The gate | known from two passages (Festus 85, Livy) and three inscriptions; assumed to be in the Servian wall; most place it north-east of the Capitol, towards the Quirinal [PA] | K that it existed, L where |
 | Remains | a small arch in Palazzo Antonelli, span 1.95 m, is rather a postern [PA] | not used as the gate |
-| Name | from springs [PA], [en] | K. The basin with three spouts is G |
-| Feast of springs | wreaths thrown into springs, wells crowned [Varro] | K. Wreaths in the basin and on the arch: G |
+| Name | connected with springs [PA], [en] | L. The basin with three spouts is G |
+| Feast of springs | wreaths thrown into springs, wells crowned [Varro]; 13 October [enF] | K. Wreaths on this gate, and in January: G |
+| Building above the gate | what Piso had built "supra portam Fontinalem" to join private houses is to be pulled down [Piso] | K, in the note only: after 49 BC |
 | Covered walk | the aediles M. Aemilius Lepidus and L. Aemilius Paullus, 193 BC, from the gate to the altar of Mars [Livy] | K. **Four columns, 3.5 m high**: look and side of the road G |
 | Shoemaker | gravestone of C. Julius Helius, CIL 6.33914, second century AD [en] | K, but later than 49 BC. A shoemaker sits by the left pier |
 | Stone | squared blocks of Grotta Oscura tufa, mostly 0.58-0.61 m high [W] | L. **Courses 0.95 m**, larger than the real ones, to save triangles |
