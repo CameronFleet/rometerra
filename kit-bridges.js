@@ -3,6 +3,8 @@
 import { aqueducts, bridgeNames, decks, elevation, island, near, segments, water } from './geography.js'
 import { freeLot } from './world.js'
 import { roadwayAt } from './viae.js'
+// The way back to the old drawing (landscape.js): false for the bridges or the aqueducts.
+export const on = { bridges: true, aqueducts: true }
 const LONG = 8, TIMBER = 4.8, STEP = 11, PIER = 2.3, TOP = 12.8 // the pieces' own measures
 const STONE = 0xe6d3ab, BRICK = [0xdda67d, 0xd49a72, 0xe2ae88], ROUGH = 0xc9b28a
 // arches: how many the sources give (sure or not: see the sheet); piece: its spans.
@@ -30,7 +32,7 @@ export const takes = () => false
 export function places() {
   const things = []
   const add = (o, r, up, tint, parts, more = {}) => things.push({ x: o[0], y: elevation(...o) + up, z: o[1], r, tint: [tint, 0xffffff, 0xffffff], parts, ...more })
-  decks.forEach((q, i) => {
+  if (on.bridges) decks.forEach((q, i) => {
     const how = about[bridgeNames[i]], yaw = -q.angle, P = (t) => [q.x + t * q.dx, q.z + t * q.dz]
     const part = (k, t, more) => { const p = P(t); return { k: 'bridges-' + k, x: p[0], y: elevation(...p), z: p[1], yaw, sx: 1, sy: 1, sz: 1, ...more } }
     for (const [a, b] of crossings(q)) {
@@ -47,7 +49,7 @@ export function places() {
   })
   // The Claudia with Nero's branch over the Caelian, and the Antoniniana: a pier wherever the ground is free for two, an arch between them.
   let n = 0
-  for (const q of segments(aqueducts.slice(3, 5))) {
+  if (on.aqueducts) for (const q of segments(aqueducts.slice(3, 5))) {
     const count = Math.ceil(q.l / STEP), step = q.l / count, line = Math.atan2(-q.dz, q.dx), P = (i) => [q.x + q.dx * i * step, q.z + q.dz * i * step]
     const stands = Array.from({ length: count + 1 }, (_, i) => { const p = P(i); return i < count && freeLot(...p, 8, 8) && !inRoad(...p) && !near(water, ...p, 17) })
     const stone = n === 0, colour = stone ? ROUGH : BRICK[n % 3]

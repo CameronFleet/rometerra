@@ -3,6 +3,9 @@
 //   -> [{ x, y, z, r, small, tint, parts: [{ k, x, y, z, yaw, sx, sy, sz, lean }], box: what fades and what the camera meets }]
 import { elevation, gateNames, ramparts, walls } from './geography.js'
 import { gateSites, gateWalls, hiddenRamparts, wallBay, walkable, GATE } from './world.js'
+// The way back to the old drawing (landscape.js): `on = false` for all of it, or a gate's name in `old`.
+export const on = true
+export const old = [] // ['Appia', ...]
 export const TALL = 7.6, DEEP = 3.6 // the wall: its battlements' top, its thickness
 const LONG = 8, APART = 31 // a piece's own length; about a hundred Roman feet from tower to tower
 const BRICKS = [0xe8ae80, 0xdfa172, 0xeeb98c, 0xd6986c, 0xe3a877], STONES = [0xfff0cc, 0xf8e4bc, 0xfff4da, 0xf0dcb2]
@@ -60,6 +63,7 @@ function addTower(o, x, z, yaw, tint) {
 }
 export const takes = () => false
 export function places() {
+  if (!on) return []
   const shown = ramparts.filter((q) => wallBay(q) && !hiddenRamparts.has(q)), at = new Map(shown.map((q, i) => [q, i]))
   // Runs: stretches that follow one another along the line, with no gap.
   const runs = []
@@ -109,7 +113,7 @@ export function places() {
     const l = g.width - 0.3, n = Math.max(1, Math.round(l / LONG)), c = Math.cos(g.yaw), s = -Math.sin(g.yaw), P = (t) => [g.x + c * l * (t - 0.5), g.z + s * l * (t - 0.5)]
     for (let i = 0; i < n; i++) things.push(stretch(P(i / n), P((i + 1) / n), [BRICKS[Math.floor(roll(g.x, g.z, 6) * 5)], STONES[1], 0xffffff], i))
   }
-  gateSites.forEach((g, i) => things.push(gate(g, forms[gateNames[i]], gateNames[i])))
+  gateSites.forEach((g, i) => old.includes(gateNames[i]) || things.push(gate(g, forms[gateNames[i]], gateNames[i])))
   return things.map((o, i) => {
     const xs = o.boxes.flatMap((b) => [b.x - b.w / 2, b.x + b.w / 2]), zs = o.boxes.flatMap((b) => [b.z - b.w / 2, b.z + b.w / 2]), [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
     return { x: o.x, y: o.y, z: o.z, r: o.r, small: o.small, tint: o.tint, parts: o.parts, gate: o.gate, height: Math.max(...o.boxes.map((b) => b.h)), box: { id: o.gate ? 'gate-' + o.gate : 'wall-' + i, x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, h: Math.max(...o.boxes.map((b) => b.h)), boxes: o.boxes } }
