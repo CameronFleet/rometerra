@@ -25,6 +25,7 @@ import pompey, { T as X, G as Y, W0, place as fromStage, height as pompeyFloor }
 import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.js'
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import { houses } from './great-houses.js'
+import { market } from './great-market.js'
 import { baths } from './great-baths.js'
 import { theatres } from './great-marcellus.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
@@ -950,6 +951,7 @@ const define = {
   },
   ...baths,
   ...theatres,
+  ...market,
 }
 const inCourt = (u, v) => Math.abs(u) > J.back - 0.4 && Math.abs(v - J.round.z) < J.round.half && (Math.hypot(Math.abs(u) - J.round.x, v - J.round.z) < J.round.r || (Math.abs(u) < 54 && Math.abs(v - J.round.z) < J.niche.half))
 function passage(u, v) {
