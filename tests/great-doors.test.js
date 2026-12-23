@@ -27,15 +27,15 @@ if (process.env.GREAT_DOORS) {
     }
     if (shut.has(o.id)) waits.push(o.id)
   }
-  console.log('DOORS ' + JSON.stringify({ doors: doors.length, waits: [...new Set(waits)], most: Math.round(most / 1048576) }))
+  console.log('DOORS ' + JSON.stringify({ doors: doors.length, waits: [...new Set(waits)], most: +(most / 1048576).toFixed(2), limit: view.greatState().limit / 1048576 }))
   process.exit(0)
 }
 test('the doors of every great building open for whoever stands before them', () => {
   const out = execFileSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, ROME_MAP: '2', GREAT_DOORS: '1', NODE_TEST_CONTEXT: '' }, maxBuffer: 1e8 }).toString()
-  const { doors, waits, most } = JSON.parse(out.match(/DOORS (.*)/)[1])
+  const { doors, waits, most, limit } = JSON.parse(out.match(/DOORS (.*)/)[1])
   assert.ok(doors > 25, doors + ' looked at')
   assert.deepEqual(waits, [], 'shut for good')
-  // (Their numbers, not the pictures. The game itself lets go at 56 MB, great-view.js HELD: with 45 buildings it holds 55.98, which
-  // reads 56 here. So the same bound as in great-room.test.js, which also looks that it never goes beyond.)
-  assert.ok(most < 60, most + ' MB held')
+  // (Their numbers, not the pictures. The allowance is great-view.js HELD, read from there. 4 MB more, because the building at whose
+  // door he stands gets all it asks for, whatever is left: the same bound as in great-room.test.js.)
+  assert.ok(most < limit + 4, most + ' MB held of ' + limit)
 })
