@@ -19,6 +19,7 @@ import { rockBefore } from './hill-kit.js'
 import { poolSteps, poolSize } from './crowd-pool.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
+import { kitOf, ask, buildKits } from './kit-view.js'
 import { grow, plant, rootIn, bed } from './plants.js'
 import { sprout } from './sprouts.js'
 import { homeOf } from './houses.js'
@@ -2631,6 +2632,7 @@ function oldWall(scene, cut, gate) {
   oldLine.forEach((q) => {
     for (let t = 0; t < q.l; t += 2.4) pts.push([q.x + q.dx * t, q.z + q.dz * t, Math.atan2(-q.dz, q.dx)])
   })
+  const spots = []
   for (const [x, z, yaw] of pts) {
     const d = Math.hypot(x - gate.x, z - gate.z)
     if (d < 5.6 * s || d > 22 * s + 4) continue
@@ -2639,6 +2641,12 @@ function oldWall(scene, cut, gate) {
       n = Math.abs(Math.round(x * 3 + z * 7)) % 4
     const h = Math.max(0.5, 5.6 * f * (0.72 + n * 0.12))
     if (f < 0.3 && n === 1) continue
+    if (!scene) { // (a kit draws them: where, how high, and closed ground as before)
+      pieces++
+      blockProp(x, z, 2.4, 1.8, yaw)
+      spots.push({ x, z, yaw, h, n, f })
+      continue
+    }
     const g = new T.Group()
     g.position.set(x, 0, z)
     g.rotation.y = yaw
@@ -2650,6 +2658,7 @@ function oldWall(scene, cut, gate) {
     blockProp(x, z, 2.4, 1.8, yaw)
     cut.push({ g, mesh, x, z, w: 2.6, d: 2.2, yaw, h, k: 'wall', shade: spot(scene, x, z, 3.2, 3, yaw) })
   }
+  return spots
 }
 // A boundary stone: a rough foot, a dressed slab with a round head, two lines cut in its face.
 function boundary() {
@@ -2691,6 +2700,9 @@ function votives(scene, picks, cut) {
     else if (mark.own) g.rotation.y = mark.own.yaw
     const col = name.includes('Colossus')
     const metal = name.length % 3 ? 0x3b8071 : gold
+    // A kit draws it (kit-view.js): the old drawing still takes its turns (statues' poses, numbered pieces), so nothing after it changes.
+    const kitted = !thing && kitOf(mark)
+    if (kitted) mute = true
     if (thing) {
       statues++ // (as above)
       g.rotation.y = thing.yaw
@@ -2761,6 +2773,12 @@ function votives(scene, picks, cut) {
       box(0, 0.91, 0, 2.28, 0.19, 1.91, trim)
       if (high) obelisk(cyl, 0, 1.005, 0, 18, 0xc06943, gold)
       else statue(0, 1, 0, col ? 16 : 3.8, metal)
+    }
+    if (kitted) {
+      mute = false
+      pieces++
+      ask(kitted, { mark, id, x: g.position.x, z: g.position.z, yaw: g.rotation.y, scale: g.scale.x, road, stubs: porta && road ? oldWall(null, null, road) : [] })
+      continue
     }
     const m = porta ? ashlar(batch(g)) : batch(g)
     m.name = id
@@ -3471,6 +3489,8 @@ function* build(scene) {
       workers.push({ a, x: o.x, z: o.z, job })
     }
   yield* buildTerraces(scene, cut)
+  yield
+  yield* buildKits(scene, cut, picks)
   yield
   if (PLAN) for (const o of objects) if (o.style && !o.landmark) {
     base(scene, o)

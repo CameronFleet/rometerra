@@ -7,6 +7,7 @@ import { plan, take } from './hills-far.js'
 import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
+import { updateKits } from './kit-view.js'
 import { paintTop, TILE } from './ground.js'
 import { grain } from './look.js'
 import { elevation } from './geography.js'
@@ -94,6 +95,7 @@ function strips(scene, banks) {
 }
 // Once a frame, just before the city is drawn.
 export function updateHills(camera, now, dt, lamp, still, haze = 400) {
+  updateKits(camera, now, dt, lamp, still, haze)
   if (!town) return
   waiting ??= setTimeout(() =>
     import('./hills-near.js')
