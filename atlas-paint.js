@@ -3,6 +3,7 @@
 // nothing here is a picture file. `paint` works in steps so that a big view can be painted over several frames.
 import { PLAN } from './city-plan.js'
 import { objects, walkable } from './world.js'
+import { small as plots, inSmall } from './small-gardens.js'
 import { contour, river, walls, servian, gates, decks, island, aqueducts } from './geography.js'
 import { GRID } from './extent.js'
 import { viae } from './viae.js'
@@ -403,7 +404,9 @@ export function pictureOf(o) {
 }
 const TALL = new Map((PLAN?.landmarks || []).map((q) => [q.id, q.h]))
 // (What does not stand yet is plain ground.)
-const sorted = built.filter(standing).map((o) => ({ ...o, south: o.z + reachOf(o)[1], side: Math.hypot(o.width, o.depth) / 2, tall: o.tall || Math.max(5, TALL.get(o.kind) || 9), picture: pictureOf(o) })).sort((a, b) => a.south - b.south)
+// (The small gardens have no names, only their pictures.)
+const greens = plots.map((o) => ({ kind: o.id, x: o.x, z: o.z, yaw: o.yaw, width: o.w, depth: o.d, landmark: o, small: true }))
+const sorted = [...built.filter(standing), ...greens].map((o) => ({ ...o, south: o.z + reachOf(o)[1], side: Math.hypot(o.width, o.depth) / 2, tall: o.tall || Math.max(5, TALL.get(o.kind) || 9), picture: pictureOf(o) })).sort((a, b) => a.south - b.south)
 export function drawPlace(c, m, o, { grow = 1, pale = false } = {}) {
   PICTURES[o.picture](pencil(c, m, o, grow, pale), o.width, o.depth, o)
 }
@@ -499,7 +502,7 @@ function field(i, j) {
     const px = x + u * Math.cos(yaw) - v * Math.sin(yaw), pz = z + u * Math.sin(yaw) + v * Math.cos(yaw)
     free = walkable(Math.round(px), Math.round(pz)) && !(fronts.get(Math.floor(px / 16) * 4096 + Math.floor(pz / 16)) || []).some(({ o }) => Math.hypot(o.x - px, o.z - pz) < Math.hypot(o.width, o.depth) / 2 + 3)
   }
-  if (free) free = !built.some((o) => Math.hypot(o.x - x, o.z - z) < Math.hypot(o.width, o.depth) / 2 + 16) && !(PLAN.paved || []).some((q) => inPoly(x, z, q.poly)) && !(PLAN.planting || []).some((q) => inPoly(x, z, q.poly))
+  if (free) free = !inSmall(x, z, 16) && !built.some((o) => Math.hypot(o.x - x, o.z - z) < Math.hypot(o.width, o.depth) / 2 + 16) && !(PLAN.paved || []).some((q) => inPoly(x, z, q.poly)) && !(PLAN.planting || []).some((q) => inPoly(x, z, q.poly))
   if (free) free = !roads.some((v) => { const e = boxes.get(v); if (x < e[0] - 22 || x > e[1] + 22 || z < e[2] - 22 || z > e[3] + 22) return false; for (let n = 1; n < v.pts.length; n++) { const [p, q] = v.pts[n - 1], [r, t] = v.pts[n], l = (r - p) ** 2 + (t - q) ** 2 || 1, w = Math.max(0, Math.min(1, ((x - p) * (r - p) + (z - q) * (t - q)) / l)); if (Math.hypot(x - p - w * (r - p), z - q - w * (t - q)) < 10 + v.half) return true } return false })
   const f = free ? { x, z, yaw, a, b, seed } : null
   fields.set(key, f)
@@ -790,7 +793,7 @@ export function* paint(c, m, { seen = () => true, corner = false } = {}) {
     if (q.o) {
       const g = grow(q.o)
       if (g > 1.02 || q.o.style === 'column') continue // (bigger than life: on top of everything, below)
-      drawPlace(c, m, q.o, { pale: !seen(q.o.kind) })
+      drawPlace(c, m, q.o, { pale: !q.o.small && !seen(q.o.kind) })
       n += 14
     } else if (q.home) (house(c, q.home, X, Y, s, dpr), (n += 1))
     else (blob(c, X(q.x), Y(q.z) - q.tree * s, q.tree * s, q.dark ? LEAF : GREEN, '#3a2215aa', px(0.8)), (n += 0.3))
