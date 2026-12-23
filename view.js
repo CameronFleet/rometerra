@@ -985,7 +985,7 @@ export function* createView(canvas, state) {
   }
   // From the one kind of lens to the other: where it was as he saw it last (from him), how far the change has come.
   const GLIDE = 0.95, shown = { off: new T.Vector3(), quat: new T.Quaternion(), fov: 34 }
-  let passage = null, indoors = false
+  let passage = null, indoors = false, aloof = 1
   // Between two places round him: the direction turns evenly, the distance changes by equal shares.
   const A = new T.Vector3(), B = new T.Vector3(), Z = new T.Quaternion()
   function glide(from, to, k, out) {
@@ -1233,7 +1233,15 @@ export function* createView(canvas, state) {
     watch.copy(origin)
     if (inside) {
       if (room?.landmark?.great) indoorEye(room.landmark, origin, eye, still || initial ? 1 : 1 - Math.exp(-dt * 6))
-      else rig.resolve(p, eye, ease)
+      else {
+        rig.resolve(p, eye, ease)
+        // (An open court of the simpler kind: not into the houses and walls next to it either.)
+        if (room?.style === 'court' || room?.style === 'precinct') {
+          const free = Math.max(reach(blockers, origin, eye), Math.min(1, 1.2 / eye.distanceTo(origin)))
+          aloof = still || initial || !indoors ? free : aloof + (free - aloof) * (1 - Math.exp(-dt * (free < aloof ? 20 : 4)))
+          eye.sub(origin).multiplyScalar(aloof).add(origin)
+        }
+      }
       const share = strip ? 1 : 0.5
       if (talkShot) camera.lookAt(p.x + (talkShot.x - p.x) * share, origin.y - 0.15, p.z + (talkShot.z - p.z) * share)
       else camera.lookAt(origin)
