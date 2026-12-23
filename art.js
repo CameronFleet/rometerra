@@ -90,12 +90,46 @@ function settle(site) {
 // Every arch on the plan, placed once (in plan order) so none stands on another.
 export const archSites = new Map()
 // (One with ground of its own in the bigger city's plan stands there, its opening as wide as the plan has it.)
-for (const m of shrines) if (m.own?.opening) {
+// (Where the plan's own spot, or the nearest on the street, puts a pier in a roadway, on a crossing or in a house, it stands a little further
+// along its street, as wide as that is there: [x, z, yaw, the street's half width]. tests/arch-piers.test.js holds them to it.)
+const BESIDE = PLAN ? {
+  mark19: [-196.5, 87, -0.88, 2.2], // Porta Carmentalis
+  mark43: [-237.8, 190.8, 1.62, 5.4], // Porta Flumentana
+  mark59: [-230.2, -545.2, 0.36, 5.8], // Arcus Claudii
+  mark65: [-589, -123.7, 1.25, 4.1], // Arcus Tiberii
+  mark81: [163.5, 404.9, 1.05, 2.2], // Septizodium
+  mark121: [633.8, -972.5, 2.17, 4.1], // Porta Collina
+  mark122: [734.1, -680.1, 2.43, 4.1], // Porta Viminalis
+  mark126: [793, -258.4, 1.1, 5.4], // Porta Esquilina
+  mark128: [821.6, 321.9, -2.97, 2.2], // Porta Caelimontana
+  mark131: [-70, 786.3, 0.1, 4.1], // Porta Lavernalis
+  mark133: [-253.7, 369, -0.35, 2.6], // Porta Trigemina
+} : {}
+for (const [id, [x, z, yaw, half]] of Object.entries(BESIDE)) {
+  const site = { x, z, yaw, road: 2 * half, scale: Math.max(1, (2 * half + 0.7) / ARCH_OPEN) }
+  archSites.set(id, site)
+  placedArches.push(site)
+}
+for (const m of shrines) if (m.own?.opening && !BESIDE[m.id]) {
   const site = { x: m.x, z: m.z, yaw: m.own.yaw, road: m.own.opening, scale: m.own.opening / ARCH_OPEN }
   archSites.set(m.id, site)
   placedArches.push(site)
 }
-for (const m of shrines) if (/Arcus|Porta |Septizodium/.test(m.name) && !m.landmark && !m.own && !m.gone) archSites.set(m.id, archSite(m.x, m.z))
+for (const m of shrines) if (/Arcus|Porta |Septizodium/.test(m.name) && !m.landmark && !m.own && !m.gone && !BESIDE[m.id]) archSites.set(m.id, archSite(m.x, m.z))
+// Nobody walks through the stone: the ground under both piers is closed, whole metres whose middle lies in them, and never
+// one of the roadway. (After this main.js seals what it cuts off and sets a save made there on free ground.)
+export const PIERS = { porta: [3.5, 2.6, 3.3], arch: [3.3, 2.4, 3] } // from the middle to a pier's middle, its width, its depth
+export const pierOf = (m) => (/(^|· )Porta /.test(m.name) ? PIERS.porta : PIERS.arch)
+export const inPier = (m, site, x, z) => {
+  const [out, w, d] = pierOf(m), s = site.scale, c = Math.cos(site.yaw), n = Math.sin(site.yaw), a = x - site.x, b = z - site.z
+  return Math.abs(Math.abs(a * c - b * n) - out * s) <= (w * s) / 2 && Math.abs(a * n + b * c) <= (d * s) / 2
+}
+function closeUnder(m, site) {
+  const r = Math.ceil(6 * site.scale)
+  for (let x = Math.round(site.x) - r; x <= site.x + r; x++) for (let z = Math.round(site.z) - r; z <= site.z + r; z++)
+    if (inPier(m, site, x, z) && !roadwayAt(x, z)) blockProp(x, z, 0.2, 0.2)
+}
+if (PLAN) for (const m of shrines) if (archSites.get(m.id)) closeUnder(m, archSites.get(m.id))
 // Wall pieces never crowd an arch: any rampart bay inside an arch's footprint (with a margin) is left out.
 for (const m of shrines)
   if (/Arcus|Porta |Septizodium/.test(m.name)) {
@@ -2662,6 +2696,7 @@ function votives(scene, picks, cut) {
     // the opening (4.6 m) is wider than the road with its footways.
     const porta = (PLAN ? /(^|· )Porta / : /^Porta /).test(name) // (two of them have their number on the plan first)
     const road = arch && (archSites.get(id) || (porta && oldGate(x, z)))
+    if (PLAN && arch && !road) closeUnder(mark, { x, z, yaw: mark.own?.yaw || 0, scale: 1 })
     if (road) {
       g.position.set(road.x, 0, road.z)
       g.rotation.y = road.yaw
