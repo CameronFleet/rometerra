@@ -69,6 +69,7 @@ test('a step taken in either build counts in the other', () => {
     assert.ok(b?.free, [walked[i].x, walked[i].z].join())
     const [x, z] = unturned(walked[i].x, walked[i].z)
     if (by.some((o) => toLocal(o, walked[i].x, walked[i].z).every((n, j) => Math.abs(n) <= [o.w, o.d][j] / 2 + 3))) return // (the building itself has moved; he with it)
+    if (walked[i].z < -560 && Math.hypot(walked[i].x - 574, walked[i].z + 765) < 200) return // (the lot of the Baths of Diocletian lay a quarter turn round in that build: he goes with it)
     if (apart(b, { x, z }) > 20) far.push([walked[i].x, walked[i].z, b.x, b.z])
   })
   // (By the hillside, or between two houses that stand otherwise in map 1.)
