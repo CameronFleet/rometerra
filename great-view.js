@@ -357,6 +357,7 @@ const offing = (o) => OUTSIDE || Math.min(300, Math.max(220, 140 + 1.2 * Math.ma
 const deepIn = (o, p) => { const [u, v] = within(o, p.x, p.z); return Math.min(o.w / 2 - Math.abs(u), o.d / 2 - Math.abs(v - o.mid)) } // metres from the edge of its plot
 const outdoor = (o) => o.arch || o.airy // (nothing to be shut in: from its porch he sees the whole square, and it takes no other building's turn)
 const from = (o, k) => (o.inners.includes(k) || o.fine?.includes(k) ? o.draw[k] : Math.max(o.draw[k], offing(o)))
+const stay = (o, k) => (o.inners.includes(k) ? 0.25 * from(o, k) : Math.max(22, 0.25 * from(o, k))) // so much farther off it still stands in full: more than his steps to and fro and the camera's swing
 const outsides = (q) => Object.keys(q.o.draw).filter((k) => !q.o.inners.includes(k))
 const lacking = (q) => q.lacks.reduce((n, k) => n + sizeOf(q, k), 0)
 // Lets the farthest go, one after another, while one that is nearer by YIELD waits for its outside, or more is held than may be.
@@ -447,7 +448,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
       if (!low) { for (const m of high) (m.visible = open && sees(name)), (m.userData.share.value = 1); continue }
       // (was it to stand in full until now? then it does for a while longer; once it fades it goes all the way.)
       const stood = q.stands[name]
-      const want = high && !q.gives && sees(name) && (!walled || rooms.has(q) || (stood && q.ahead)) && (q.away < from(o, name) * (stood ? 1.25 : 1) || q.his < 3) ? 1 : 0
+      const want = high && !q.gives && sees(name) && (!walled || rooms.has(q) || (stood && q.ahead)) && (q.away < from(o, name) + (stood ? stay(o, name) : 0) || q.his < 3) ? 1 : 0
       q.stands[name] = want
       const was = q.mix[name] || 0, slow = o.inners.includes(name) ? 0.35 : SLOWLY
       const mix = want === was ? was : still || !q.ahead || opening === 'unseen' || faded || q.away > 300 ? want : want ? Math.min(1, was + dt / slow) : Math.max(0, was - dt / slow)
