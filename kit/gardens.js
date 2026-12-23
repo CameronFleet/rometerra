@@ -11,7 +11,7 @@ const sheet = (tone, vary, n) => (b) => {
   const m = b.level === 2 ? n : b.level ? 2 : 1, w = 6 / m
   for (const i of range(m)) for (const j of range(m)) { const x = -3 + i * w, z = -3 + j * w; b.quad([x, 0, z + w], [x + w, 0, z + w], [x + w, 0, z], [x, 0, z], dim(tone, 1 + vary * (fleck(i + 3, j * 7) - 0.5) * (m > 1 ? 2 : 0))) }
 }
-export const gravel = sheet(GRAVEL, 0.035, 4), lawn = sheet(LAWN, 0.05, 4), flags = sheet(FLAG, 0.06, 5), earth = sheet(0x9a6e46, 0.06, 4)
+export const gravel = sheet(GRAVEL, 0.035, 4), lawn = sheet(LAWN, 0.05, 3), flags = sheet(FLAG, 0.06, 5), earth = sheet(0x9a6e46, 0.06, 4)
 // ---- walls, 5 long
 export function wall(b) { // 2.5 high, plastered, a red foot, a coping of tiles
   const L = b.level, x = 2.5
@@ -26,15 +26,15 @@ export function low(b) { // 0.75 high, to sit on
   const n = b.fine ? 5 : 2; for (const r of range(b.fine ? 2 : 1)) for (const i of range(n)) { const h = b.fine ? 0.3 : 0.62, w = 5 / n, a = -2.5 + w * i; b.box(a + w / 2, b.fine ? r * 0.31 : 0, 0, w - 0.03, h, 0.44 - 0.02 * fleck(i, r), TUFA[(i + r * 2) % 4], 'fblr') }
   b.box(0, -0.5, 0, 5, 0.52, 0.42, TUFA[1], 'fb'); b.box(0, 0.62, 0, 5, 0.13, 0.56, FLAG, 'fblrtd')
 }
-export function boxhedge(b) { // clipped box, 5 long, 0.8 high
+export function boxhedge(b) { // a low hedge, 5 long, 0.8 high
   const F = b.fine, n = F ? 5 : b.level ? 2 : 1, G = [0x47683a, 0x567c3e, 0x4d7239]
-  if (!b.level) return b.box(0, -0.3, 0, 5, 1.08, 0.72, G[1], 'fblrt')
+  if (!b.level) return b.box(0, -0.3, 0, 5, 1.08, 0.72, G[1], 'fbt')
   for (const i of range(n)) { const w = 5 / n, x = -2.5 + w * (i + 0.5), h = 0.76 + 0.07 * fleck(i, 2), t = 0.36, e = 0.07, c = G[i % 3], a = x - w / 2, q = x + w / 2
     for (const s of both) { const f = [[a, -0.3, s * t], [q, -0.3, s * t], [q, h - 0.1, s * (t + 0.03)], [a, h - 0.1, s * (t + 0.03)]], g = [f[3], f[2], [q, h, s * (t - e)], [a, h, s * (t - e)]]; for (const [k, col] of [[f, c], [g, 0x76a04c]]) s > 0 ? b.quad(...k, col, 0.75, 0.75, 1, 1) : b.quad(k[1], k[0], k[3], k[2], col, 0.75, 0.75, 1, 1) }
     b.quad([a, h, t - e], [q, h, t - e], [q, h, e - t], [a, h, e - t], mix(c, 0x9bc060, 0.55)); if (i === 0 || i === n - 1) b.box(i ? 2.5 - 0.02 : -2.5 + 0.02, -0.3, 0, 0.04, h + 0.2, 0.74, c, 'lr') }
 }
 export function rail(b) { // a balustrade of crossed bars between posts, 5 long, 0.95 high
-  if (!b.level) return b.box(0, 0, 0, 5, 0.92, 0.16, dim(MARBLE, 0.92), 'fbt')
+  if (!b.level) return b.box(0, 0, 0, 5, 0.92, 0.16, dim(MARBLE, 0.92), 'fb')
   b.box(0, 0.8, 0, 5, 0.13, 0.26, MARBLE, 'fbt' + (b.fine ? 'd' : '')); b.box(0, 0, 0, 5, 0.1, 0.24, MARBLE, 'fbt')
   for (const x of [-2.38, 0, 2.38]) b.box(x, 0, 0, 0.22, 0.95, 0.3, MARBLE, 'fblrt')
   const n = b.fine ? 2 : 1; for (const s of both) for (const i of range(n)) { const w = 2.16 / n, a = s * 1.19 - 1.08 + w * i, c = a + w; b.both(() => { b.quad([a, 0.1, 0], [a + 0.1, 0.1, 0], [c, 0.8, 0], [c - 0.1, 0.8, 0], S.ivory); b.quad([c - 0.1, 0.1, 0.01], [c, 0.1, 0.01], [a + 0.1, 0.8, 0.01], [a, 0.8, 0.01], S.ivory) }) }
@@ -63,7 +63,7 @@ export function flight(b) { // 8 steps of 0.1625 x 0.4, 4 wide between cheeks: u
     b.quad([a, up, D + 0.1], [c, up, D + 0.1], [c, H + up, 0], [a, H + up, 0], MARBLE); b.quad([a, -1.4, D + 0.1], [c, -1.4, D + 0.1], [c, up, D + 0.1], [a, up, D + 0.1], TUFA[2]) }
 }
 // ---- water: a long pool 4 wide (rim and all), its middle 5 long and its end 1 long, joined along x; and a round basin with a bowl
-const rimmed = (b, x0, x1) => { for (const s of both) b.box((x0 + x1) / 2, -0.3, s * 1.8, x1 - x0, 0.72, 0.4, MARBLE, b.level ? 'fbtlr' : 'fbt') }
+const rimmed = (b, x0, x1) => { for (const s of both) b.box((x0 + x1) / 2, -0.3, s * 1.8, x1 - x0, 0.72, 0.4, MARBLE, b.level ? 'fbtlr' : 'ft') }
 const ripple = (b, x0, x1) => { b.quad([x0, 0.26, 1.6], [x1, 0.26, 1.6], [x1, 0.26, -1.6], [x0, 0.26, -1.6], WATER); if (b.level) for (const i of range(b.fine ? 6 : 2)) { const l = (x1 - x0) * (0.08 + 0.1 * fleck(i, 3)), u = x0 + l + (x1 - x0 - 2 * l) * fleck(i, 7), v = -1.4 + 2.8 * fleck(i, 5); b.quad([u - l, 0.275, v + 0.05], [u + l, 0.275, v + 0.05], [u + l * 0.8, 0.275, v - 0.05], [u - l * 0.8, 0.275, v - 0.05], 0x9fdcd8) } }
 export const pool = (b) => { rimmed(b, -2.5, 2.5); ripple(b, -2.5, 2.5) }
 export const poolend = (b) => { rimmed(b, -0.5, 0.5); ripple(b, -0.5, 0.1); b.box(0.3, -0.3, 0, 0.4, 0.72, 3.2, MARBLE, 'lrt') } // its closed end at +x
@@ -105,8 +105,8 @@ export function pavilion(b) { // 7 x 7, open all round: a step, eight columns, a
 export function stoa(b) { // a covered walk, 5 long and 4.4 deep: columns in front, a painted wall behind. Pieces join end to end
   const L = b.level, back = faceTo(0, -1.9); b.box(0, -0.5, 0, 5, 0.62, 4.4, FLAG, 'fbt')
   b.box(0, 0, -2.1, 5, 4.9, 0.4, CREAM, 'fblr'); pane(b, back, -2.5, 2.5, 0.12, 1.3, 0.02, RED); if (L) { pane(b, back, -2.5, 2.5, 1.3, 1.42, 0.035, V.cream); for (const [u, c] of [[-1.25, 0xb8402c], [1.25, 0x2f6a72]]) { pane(b, back, u - 1.05, u + 1.05, 1.62, 3.4, 0.02, c); if (L === 2) pane(b, back, u - 0.4, u + 0.4, 2.1, 2.9, 0.035, V.cream), pane(b, back, u - 0.32, u + 0.32, 2.18, 2.82, 0.045, 0x8fcfd6) } }
-  for (const x of [-1.25, 1.25]) b.at(x, 0.12, 1.75, () => column(b, 3.3, 0.21, { sides: L === 2 ? 9 : 6 })); b.box(0, 3.42, 1.75, 5, 0.4, 0.46, V.cream, 'fbd'); if (L) pane(b, faceTo(0, 1.98), -2.5, 2.5, 3.54, 3.7, 0.02, RED)
-  slope(b, (u, s, h) => [-2.5 + 5 * u, 3.74 + 1.25 * s + h, 2.45 - 4.75 * s], 5, 4.9, { pitch: 0.95, row: 1.25 }); b.quad([-2.5, 3.82, 1.9], [-2.5, 4.8, -1.9], [2.5, 4.8, -1.9], [2.5, 3.82, 1.9], 0x8a5636); b.box(0, 4.9, -2.2, 5, 0.16, 0.6, 0xd86a3c, 'fbt'); b.box(0, 3.66, 2.42, 5, 0.12, 0.06, V.wood, 'f')
+  for (const x of [-1.25, 1.25]) b.at(x, 0.12, 1.75, () => column(b, 3.3, 0.21, { sides: L === 2 ? 7 : 5 })); b.box(0, 3.42, 1.75, 5, 0.4, 0.46, V.cream, 'fbd'); if (L) pane(b, faceTo(0, 1.98), -2.5, 2.5, 3.54, 3.7, 0.02, RED)
+  slope(b, (u, s, h) => [-2.5 + 5 * u, 3.74 + 1.25 * s + h, 2.45 - 4.75 * s], 5, 4.9, { pitch: 1.25, row: 1.7 }); b.quad([-2.5, 3.82, 1.9], [-2.5, 4.8, -1.9], [2.5, 4.8, -1.9], [2.5, 3.82, 1.9], 0x8a5636); b.box(0, 4.9, -2.2, 5, 0.16, 0.6, 0xd86a3c, 'fbt'); b.box(0, 3.66, 2.42, 5, 0.12, 0.06, V.wood, 'f')
   if (L) b.box(0, 3.82, 1.9, 5, 0.1, 0.12, V.wood, 'f')
 }
 export function stoaend(b) { b.box(0, -0.5, 0, 0.4, 4.3, 4.4, CREAM, 'fblr'); for (const s of both) { const q = [[s * 0.2, 3.8, 2.2], [s * 0.2, 3.8, -2.3], [s * 0.2, 5.0, -2.3]]; s > 0 ? b.tri(...q, CREAM) : b.tri(q[1], q[0], q[2], CREAM); pane(b, faceTo(s * 0.2, 0, (s * pi) / 2), -2.2, 2.2, 0, 1.3, 0.02, RED) } b.quad([-0.3, 3.86, 2.5], [0.3, 3.86, 2.5], [0.3, 5.1, -2.4], [-0.3, 5.1, -2.4], 0xd86a3c) }
@@ -178,7 +178,7 @@ function archIn(b, m, w, r, spring, top, depth, face, side, back) {
 }
 const cornice = (b, x, y, z, w, d, c = V.cream) => b.box(x, y, z, w, 0.34, d, c, 'fblrt' + (b.level ? 'd' : ''))
 export function dome(b) { // the pavilion of the valley garden: a round hall under a dome, a wide room before it with rooms on two floors at its sides and a terrace on top. 24 across, 24 deep, 15 high, its front to +z
-  const L = b.level, n = L === 2 ? 32 : L ? 20 : 10, brick = 0xc98a5a, R = 6.9
+  const L = b.level, n = L === 2 ? 32 : L ? 20 : 8, brick = 0xc98a5a, R = 6.9
   b.at(0, 0, -4.6, () => {
     b.lathe([[R, -0.6], [R, 9]], n, brick); b.lathe([[R, 9], [R + 0.3, 9.1], [R + 0.3, 9.5], [R - 0.2, 9.6]], n, V.cream)
     b.lathe([[R - 0.2, 9.6], [6.2, 11.2], [4.8, 12.9], [2.6, 14.1], [0, 14.5]], n, [dim(TUFA[2], 1), dim(TUFA[0], 1), TUFA[2], TUFA[0]])
