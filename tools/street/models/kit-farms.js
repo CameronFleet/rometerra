@@ -524,24 +524,14 @@ function shields(b) { // 22 x 16: five shields as tall as doors on the front of 
   man(b, 2, 3.4, 0.2, { c: 0xc8b08a, hands: [[-0.2, 1.2, 0.5], [0.4, 1.6, 0.6]] }); if (b.level) for (const i of range(4)) b.at(-1.7 + i * 0.5, 0.06, 5.8 + 0.2 * (i % 2), () => b.lathe([[0.16, 0], [0.2, 0.26], [0, 0.24]], b.fine ? 7 : 4, [CLAY, [C.red, C.gold, 0x2c5566, WHITE][i]]))
   low(b, -10.4, -7.4, -10.4, 7.4, 0.8); low(b, 10.4, 7.4, 10.4, -7.4, 0.8); lamp(b, 0, 2.7, 1.8, 3.6)
 }
-function screwPress(b, x, z) { // the "Greek" press: a great wooden screw, a cross-beam and a box of stones
-  if (!b.level) { b.box(x, 0, z, 2, 2, 2, WICKER, 'fblrt'); b.box(x, 4.2, z, 4.8, 0.8, 0.9, P.oak, 'fblrt'); return b.box(x, 2, z, 0.6, 4.9, 0.6, PINE, 'fblr') }
-  b.at(x, 0.06, z, () => {
-    for (const s of both) post(b, s * 1.8, 0, 0, 5, 0.5, P.oak); b.box(0, 4.2, 0, 4.8, 0.75, 0.9, P.oak, 'fblrtd'); b.box(0, 0, 0, 4.8, 0.45, 2.6, TUFA, 'fblrt')
-    b.lathe([[1.35, 0.45, 0.8], [1.35, 0.8], [1.2, 0.8], [0, 0.75]], b.fine ? 12 : 7, TRAV); for (const i of range(b.fine ? 4 : 1)) { const k = b.fine ? 4 : 1; b.at(0, 0.8 + (i * 1.2) / k, 0, () => b.lathe([[0.9, 0.02, 0.7], [0.95, 0.6 / k], [0.9, 1.15 / k]], b.fine ? 9 : 6, i % 2 ? WICKER : 0x8c6a34)) }
-    b.box(0, 2, 0, 3, 0.35, 1.4, P.wood, 'fblrtd')
-    b.lathe([[0.34, 2.35], [0.34, 6.9], [0, 6.95]], b.fine ? 8 : 5, PINE); if (b.level) { const m = b.fine ? 26 : 9, turn = b.fine ? 7 : 3, q = (i, r) => { const a = (i / m) * turn * tau; return [Math.sin(a) * r, 2.7 + (i / m) * 4, Math.cos(a) * r] }; b.both(() => { for (const i of range(m)) b.quad(q(i, 0.32), q(i + 1, 0.32), q(i + 1, 0.52), q(i, 0.52), P.wood) }) }
-    for (const i of range(b.level ? 2 : 1)) b.limb([Math.cos(i * 1.57 + 0.4) * -1.9, 3.1, Math.sin(i * 1.57 + 0.4) * -1.9], [Math.cos(i * 1.57 + 0.4) * 1.9, 3.1, Math.sin(i * 1.57 + 0.4) * 1.9], 0.08, 0.08, PINE, 4)
-  })
-}
-function screws(b) { // 28 x 20: two screw presses in the open and a press house behind them
+function presses(b) { // 28 x 20: two great lever presses side by side, their windlasses to the street, a press house behind them
   plot(b, 27.6, 19.6, 1.6, 0xc3a56c)
   yard(b, 27.6, 19.6, 1, [0, 4], { kind: 'stone' })
   house(b, 0, -5.6, 23, 7, 4, { open: { f: [door(0, 2.4, 0.12, 2.8), win(-8, 1.8, 1.1, 1.1, 0x7f8c3a), win(-4, 1.8, 1.1, 1.1, 0x7f8c3a), win(4, 1.8, 1.1, 1.1, 0x7f8c3a), win(8, 1.8, 1.1, 1.1, 0x7f8c3a)], b: [win(-6, 2), win(6, 2)], l: [win(0, 2)], r: [win(0, 2)] }, socle: 0x5b6a34 })
-  for (const x of [-6.6, 6.6]) screwPress(b, x, 1.6)
-  man(b, -4.4, 2.8, -2.2, { hands: [[-0.2, 1.7, 0.8], [0.3, 1.7, 0.8]] }); man(b, 8.9, 0.6, 2, { c: 0x6f7f4a, hands: [[-0.2, 1.7, 0.8], [0.3, 1.7, 0.8]] })
+  for (const x of [-6.6, 6.6]) { leverPress(b, x, 3, 9.6, { ry: -pi / 2, h: 3.7, stack: 0.3 }); if (b.level) for (const s of both) beam(b, [x + s * 1.9, 0, -1.4], [x + s * 0.7, 3.8, -1.4], 0.15, P.oak) }
+  man(b, -5, 7.4, -pi / 2, { hands: [[-0.2, 1.7, 0.8], [0.3, 1.7, 0.8]] }); man(b, 8.2, 7.4, -pi / 2, { c: 0x6f7f4a, hands: [[-0.2, 1.7, 0.8], [0.3, 1.7, 0.8]] })
   mill(b, 0, 3.4, 1.05, 0.5)
-  for (const [i, x] of [-11.6, -9.8, -8].entries()) basket(b, x, 6.6, 1.7, OLIVE[i]); jars(b, 9, 6.8, 6, 2, 0.95, 1.1, 0, P.clayPale); lamp(b, 0, 3, -1.6, 3.8)
+  for (const [i, x] of [-12, -10.6, -9.2].entries()) basket(b, x, 3.6 + 0.9 * (i % 2), 1.7, OLIVE[i]); jars(b, 10.9, 3.4, 3, 4, 0.95, 1.1, 0, P.clayPale); lamp(b, 0, 3, -1.6, 3.8)
 }
 function benches(b) { // 28 x 14: a wooden stand with a striped awning
   plot(b, 27.6, 13.6)
@@ -754,7 +744,7 @@ export default {
   pieces: named({
     fullery: place(26, 20, fullery), orchards: place(26, 20, orchards), stores: place(48, 32, stores), stables: place(36, 24, stables), dovecote: place(36, 24, dovecote), watch: place(30, 30, watch), dyers: place(28, 20, dyers), pottery: place(24, 18, pottery),
     ferry: place(20, 16, ferry), fold: place(28, 22, fold), olives: place(30, 18, olives), grain: place(24, 22, grain), weavers: place(28, 20, weavers), twins: place(28, 20, twins), lamps: place(18, 14, lamps), relay: place(34, 22, relay),
-    cartwright: place(20, 16, cartwright), shields: place(22, 16, shields), screws: place(28, 20, screws), granary: place(20, 20, granary), benches: place(28, 14, benches), posts: place(12, 6, posts), muster: place(28, 20, muster), targets: place(22, 6, targets),
+    cartwright: place(20, 16, cartwright), shields: place(22, 16, shields), presses: place(28, 20, presses), granary: place(20, 20, granary), benches: place(28, 14, benches), posts: place(12, 6, posts), muster: place(28, 20, muster), targets: place(22, 6, targets),
     bays: place(36, 28.46, bays), crates: place(24, 14, crates), jarstore: place(24, 14, jarstore), grainstore: place(24, 14, grainstore), marble: place(24, 14, marble), gateway: place(36, 3, gateway),
     rampart: place(19, 4.8, rampart), tower: place(14.6, 14, tower), campgate: place(14.6, 7, campgate), barrack: place(24, 36.15, barrack), centurion: place(20, 9, centurion), shrine: place(40, 34, shrine), trophy: place(4, 4, trophy), eagle: place(2, 2, (b) => { b.box(0, 0, 0, 1.4, 0.6, 1.4, TRAV, 'fblrt'); standard(b, 0, 0, 7.4, 0) }), mess: place(10, 7, mess), rack: place(2, 6, rack), dummy: place(3, 2, dummy), ground: place(222, 204, ground),
   }),
