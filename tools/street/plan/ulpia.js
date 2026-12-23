@@ -141,6 +141,7 @@ const B = { shell: [], porches: [], column: [], court: [], hall: [], ends: [], '
   for (const [x, z] of frontStatues) B.porches.push([x, z, 0.95, 0.75, F, F + 2.9])
   for (const [x, z] of courtCols) O.push([x, z, 0.72, 0.72, F, F + C.order])
   for (const [x, z] of gateCols) O.push([x, z, 1.1, 1.1, F, F + Q.order])
+  O.push([0, (Q.z1 + C.rear) / 2, 2 * Q.x, C.rear - Q.z1, F + Q.order, F + Q.order + Q.beam + 1.8]) // the porch's roof: fades when it hides him
   for (const e of SIDES) {
     O.push([e * (C.gate + 15.65) - 0, (C.back + C.rear) / 2, 0, 0, 0, 0].map((v, i) => (i === 0 ? (e * (C.gate + L.out)) / 2 : i === 2 ? L.out - C.gate : i === 3 ? 0.8 : i === 5 ? L.wall : v))) // the north wall
     for (const k of SIDES) O.push([e * 11.9, C.cz + k * (L.open + 1.55), 0.8, 3.1, 0, L.wall]); O.push([e * 11.9, C.cz, 0.8, 2 * L.open, F + L.high, L.wall], [e * 28.8, -26.93, 4.9, 16.35, 0, L.wall])

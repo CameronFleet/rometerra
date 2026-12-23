@@ -47,6 +47,7 @@ import concord, { D as CC, height as concordFloor } from './tools/street/plan/co
 import vespasian, { D as VE, height as vespasianFloor } from './tools/street/plan/vespasian.js'
 import consentes, { height as consentesFloor } from './tools/street/plan/consentes.js'
 import moneta, { D as MO, height as monetaFloor } from './tools/street/plan/moneta.js'
+import divi, { D as TD, height as diviFloor } from './tools/street/plan/divi.js'
 import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
 import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as JU, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
@@ -799,6 +800,35 @@ const define = {
     draw: { house: 110, columns: 90, gods: 90, court: 60 },
     sooner: 40,
     people: [[2.6, 4.9, -2.2, 'citizen']],
+  },
+  // The Temple of the Deified Trajan, behind his Column. Its broad steps and its porch can be walked, the room stays shut.
+  divi: {
+    name: 'Temple of the Deified Trajan',
+    airy: true,
+    looks: 'temple',
+    plan: { ...divi, inside: { quests: [], light: { day: {}, dusk: {} } } },
+    plot: [TD.w / 2, TD.d / 2],
+    height: diviFloor,
+    slope: (u, v) => {
+      const run = v - TD.podium.front
+      return run > 0 && run < TD.steps * TD.tread && Math.abs(u) < TD.stair.half && diviFloor(u, v) !== null ? clamp(TD.high - TD.rise * (run / TD.tread + 0.5), 0, TD.high) : null
+    },
+    room: (u, v) => (diviFloor(u, v) ?? 0) > TD.high - 0.3,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [2.2, 3], // the porch, beside the burner before the door
+    heart: [2.2, 3],
+    arrive: [0, 19],
+    front: [0, 20],
+    ceiling: (u, v) => (Math.abs(u) < TD.beams.x && v < TD.beams.front ? TD.top - 0.4 : 99),
+    low: 0,
+    outer: 'temple',
+    inner: [],
+    doors: {},
+    draw: { podium: 110, temple: 110, roof: 110, people: 70 },
+    sooner: 40,
+    people: [[1.6, 13.6, 2.9, 'citizen'], [-12.6, 14.2, 2.2, 'scribe']],
   },
   // The Temple of Juno Moneta on the Arx, a corner of the mint at its side and her geese before it. The temple stands left of the
   // middle of its lot (MO.x); its steps and its porch can be walked, the room stays shut.
