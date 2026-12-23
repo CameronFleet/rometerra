@@ -14,6 +14,7 @@ import { junctions, padAt } from './junctions.js'
 import { stairs, pointOn, rampAt, onStair, nearStair } from './stairs.js'
 import { walls, byWall, CAP, LONG } from './retaining.js'
 import { planted } from './plants.js'
+import { great } from './great.js'
 export const roll = (x, z, n = 0) => { const v = Math.sin(x * 127.1 + z * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v) }
 const PLAIN = [0xffffff, 0xffffff, 0xffffff]
 const COURSE = 1.3, CLIFF = 9.75, CLIFF_WIDE = 6, CLIFF_DEEP = 5.8, CLIFF_OUT = 2.8, LAP = 0.45 // the kit's own sizes, metres
@@ -102,6 +103,8 @@ function stretches(q, first, last, rock) {
   return out
 }
 // How far before a point of a level floor's edge (n: outwards) a cliff really stands, or null (level-base.js).
+// Cliffs that a building's own terrace walls stand before, once the game has that building: they shape the ground, but nobody sees them.
+const OWN = { 'rock-caelian-68': 'divusclaudius', 'rock-caelian-69': 'divusclaudius', 'rock-caelian-70': 'divusclaudius', 'rock-caelian-71': 'divusclaudius' }
 const cliffs = walls.filter((w) => w.rock)
 export function rockBefore(x, z, nx, nz) {
   for (const w of cliffs) for (const q of w.segs) {
@@ -123,7 +126,7 @@ export function* wallSteps() {
   // Where one line of rock ends and another begins close by, the face goes on: how far the gap is, or null at a true end.
   const ends = walls.filter((w) => w.rock).flatMap((w) => { const a = w.segs[0], b = w.segs.at(-1); return [[w, a.x, a.z], [w, b.x + b.dx * b.l, b.z + b.dz * b.l]] })
   const meets = (w, last) => { const [, x, z] = ends.find((e, i) => e[0] === w && (i % 2 === 1) === last), d = Math.min(9, ...ends.filter((e) => e[0] !== w).map((e) => Math.hypot(e[1] - x, e[2] - z))); return d < 2.6 ? d : null }
-  for (const w of walls) for (const [i, q] of w.segs.entries()) {
+  for (const w of walls) if (!great[OWN[w.id]]) for (const [i, q] of w.segs.entries()) {
     yield
     const here = w.features.map((f) => ({ ...f, at: f.at - q.s }))
     const top = (t) => q.t0 + ((q.t1 - q.t0) * t) / q.l, foot = (t) => q.f0 + ((q.f1 - q.f0) * t) / q.l
