@@ -52,12 +52,12 @@ function niches(b, m, f) { // forty-eight in all; sixteen, on two sides, were ne
 export default {
   id: 'mark48', kind: 'grand', name: 'Four-way Arch', sub: 'Called the Arch of Janus, about AD 350',
   notes: [
-    { kind: 'known', text: 'Not here in 49 BC. It is some four hundred years younger, one of the last arches Rome built, and it still stands.' },
-    { kind: 'known', text: 'Four piers, four openings, a cross vault. It is named after Janus because he looks more than one way. The Romans called it something else.' },
-    { kind: 'likely', text: 'It may be the Arch of the Divine Constantine in an old list of Rome’s buildings. Others say it only gave the cattle dealers shelter.' },
-    { kind: 'known', text: 'Much of its marble was taken from older buildings. It has 48 niches for statues. Sixteen were never finished.' },
-    { kind: 'known', text: 'Goddesses look down from the keystones. Rome and Minerva are certain. The other two may be Juno and Ceres.' },
-    { kind: 'guessed', text: 'The top. A storey above the arches was pulled down around 1830, because people took it for a later fort. The pointed roof is a guess.' },
+    { kind: 'known', text: 'A monument of honour from the 4th century AD, perhaps from 357. In 49 BC it was not here yet: it is four hundred years younger. It still stands.' },
+    { kind: 'likely', text: 'Its real name was probably the Arch of the Divine Constantine. Scholars of the 16th century named it after Janus, the god with two faces.' },
+    { kind: 'known', text: 'Four piers, four openings and a cross vault. Much of its marble was taken from older buildings.' },
+    { kind: 'likely', text: 'By one count it has 48 niches for statues, and sixteen were never finished. Others count differently.' },
+    { kind: 'likely', text: 'Goddesses look down from the keystones: Rome, Minerva, and perhaps Juno and Ceres. Which is which is not certain.' },
+    { kind: 'guessed', text: 'The top. A storey above the arches was pulled down in 1827, because people took it for medieval work. The pointed roof is a guess.' },
   ],
   pieces: { arch: { w: 11.6, d: 11.6, h: 16.2, cell: 0.24, reach: 8, draw: arch } },
 }
