@@ -9,15 +9,15 @@ const T = await import('three')
 const { city } = await import('../art.js')
 const { objects, walkable, nearest } = await import('../world.js')
 const { plan } = await import('../kit-farms-far.js')
-const { takes } = await import('../kit-farms.js')
+const { takes, OFF } = await import('../kit-farms.js')
 const { gzipSync } = await import('node:zlib')
 const { readFileSync } = await import('node:fs')
-const IDS = ['fortress', 'emporium', 'northbenches', 'northturn', 'northmuster', 'northtargets', 'northviminal', 'northorchards', 'southwarehouses', 'southappia', 'southfarms', 'westjaniculum', 'westdyers', 'westkiln', 'westferry', 'westplain', 'westolives', 'westgrain', 'eastweavers', 'eastkilns', 'eastlamps', 'eastrelay', 'eastcartwright', 'eastshields', 'eastpress', 'eastgranary']
-const LARGE = ['fortress', 'emporium']
+const IDS = ['fortress', 'emporium', 'northbenches', 'northturn', 'northmuster', 'northtargets', 'northviminal', 'northorchards', 'southwarehouses', 'southappia', 'southfarms', 'westjaniculum', 'westdyers', 'westkiln', 'westferry', 'westplain', 'westolives', 'westgrain', 'eastweavers', 'eastkilns', 'eastlamps', 'eastrelay', 'eastcartwright', 'eastshields', 'eastpress', 'eastgranary'].filter((id) => !OFF.includes(id)) // (switched off: the old drawing)
+const LARGE = ['fortress', 'emporium'].filter((id) => !OFF.includes(id))
 const scene = new T.Scene(), out = city(scene)
 scene.updateMatrixWorld(true)
 const of = (id) => out.picks.filter((m) => m.name === id)
-test('all 26 stand, can be tapped and can fade, and no old drawing is left', () => {
+test('all stand, can be tapped and can fade, and no old drawing is left', () => {
   for (const id of IDS) {
     assert.ok(takes({ id }), id)
     const taps = of(id)

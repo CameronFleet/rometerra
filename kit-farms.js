@@ -30,7 +30,7 @@ const SMALL = {
   northtargets: ['targets', [PALE, PALE, PALE], [[0, -1.7, 21.4, 2.2, 0, 2.2], [0, 0.6, 18.6, 1, 0, 3]]],
 }
 const ALL = { ...SMALL, emporium: 1, fortress: 1 }
-const OFF = [] // ids that keep their old drawing, e.g. ['fortress', 'emporium']
+export const OFF = [] // ids that keep their old drawing, e.g. ['fortress', 'emporium']
 export const takes = (mark) => mark.id in ALL && !OFF.includes(mark.id)
 // A part of a large place: its own spot, still a tap on the whole.
 const cut = (o) => (id, x, z, turn, parts, more) => { const c = Math.cos(o.yaw), n = Math.sin(o.yaw); return { id: `${o.id}-${id}`, name: o.id, x: o.x + x * c + z * n, z: o.z - x * n + z * c, yaw: o.yaw + turn, parts, ...more } }
