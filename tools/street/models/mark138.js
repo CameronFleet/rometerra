@@ -55,7 +55,7 @@ function portico(b) {
   else b.both(() => b.quad([mid + w / 2, y0, e], [mid - w / 2, y0, e], [mid - w / 2, y1, back], [mid + w / 2, y1, back], 0xcf5a34))
   if (L) { b.quad([mid - w / 2, y0 - 0.02, e], [mid + w / 2, y0 - 0.02, e], [mid + w / 2, y1 - 0.02, back], [mid - w / 2, y1 - 0.02, back], 0x7a4a30); for (const s of SIDES) { const X = mid + (s * w) / 2, t = [[X, y0, e], [X, y0, back], [X, y1, back]]; b.both(() => b.tri(...t, 0xe6cfa3)) } }
   // a gilded shield for the two brothers in office, over the way in from the gate
-  if (L) K.on(b, faceTo(0, D.z0, pi), -(q.x0 + 1.4), q.h + 3.1, 0.02, () => out(b, () => b.lathe([[0.78, 0], [0.78, 0.07], [0.62, 0.1], [0, 0.22]], near(b) ? 12 : 7, [0xc98a3e, 0xe0a552, 0xb5422f])))
+  if (L) K.on(b, faceTo(0, D.z0, pi), -(q.x1 - 1.4), q.h + 3.1, 0.02, () => out(b, () => b.lathe([[0.78, 0], [0.78, 0.07], [0.62, 0.1], [0, 0.22]], near(b) ? 12 : 7, [0xc98a3e, 0xe0a552, 0xb5422f])))
 }
 function people(b) {
   const L = b.level, c = D.cobbler

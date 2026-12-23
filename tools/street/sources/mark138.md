@@ -26,4 +26,5 @@
 
 ## The game's places (commit f00b59f, in the gate's own coordinates)
 - `septimus` (6.6, -7.6) and `levy-gate` (-7.5, -6.7), both outside the wall. `eros-desk` (19.0, -2.0), off the lot.
-- New spots offered: at the spring (9.4, 5.2), under the first columns (-10.6, -2.6).
+- New spots offered: at the spring (9.4, 5.2), under the first columns (10.6, -2.6).
+- In the game the Capitol's cliff covers the left end of the lot, from x = -9 outwards and 11 m high at the end of the wall. So the covered walk begins on the other side of the road.

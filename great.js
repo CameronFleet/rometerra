@@ -28,6 +28,8 @@ import { houses } from './great-houses.js'
 import { baths } from './great-baths.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
 import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
+import fontinalis, { height as fontinalisFloor } from './tools/street/plan/mark138.js'
+import capena, { height as capenaFloor } from './tools/street/plan/mark129.js'
 import augustusArch, { height as augustusArchFloor } from './tools/street/plan/mark3.js'
 import faustina, { height as faustinaFloor } from './tools/street/plan/mark1.js'
 import romulus, { height as romulusFloor } from './tools/street/plan/mark2.js'
@@ -553,6 +555,53 @@ const define = {
     draw: { arch: 80, statues: 80, beside: 80 },
     sooner: 40,
     people: [[0.8, 5.2, 2.9, 'citizen'], [-6.6, 2.7, 3, 'eques'], [1.1, -4.8, 0.2, 'vendor']],
+  },
+  // Two gates of the old wall, each over its road, with the whole street clear below. The Porta Fontinalis stands against the
+  // Capitol: its left end is in the cliff, where nobody walks.
+  mark138: {
+    name: 'Porta Fontinalis',
+    h: 11.4,
+    arch: true,
+    plan: fontinalis,
+    plot: [14.2, 4.73],
+    height: (u, v) => (u < -8.6 && Math.abs(v) < 5 ? null : fontinalisFloor(u, v)),
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 7],
+    arrive: [0, 10],
+    front: [3, 13],
+    ceiling: () => 99,
+    outer: 'gate',
+    inner: ['spring'],
+    draw: { gate: 110, spring: 80, portico: 80, people: 60 },
+    sooner: 40,
+    people: [[9.5, 5.3, 3.1, 'citizen'], [-5.4, 5.6, 0.7, 'eques']],
+  },
+  // The Porta Capena: the Appian Way goes out below the leaking aqueduct.
+  mark129: {
+    name: 'Porta Capena',
+    h: 13.2,
+    arch: true,
+    plan: capena,
+    plot: [13.35, 4.45],
+    height: capenaFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, -7],
+    arrive: [0, -10],
+    front: [3, -13],
+    ceiling: () => 99,
+    outer: 'gate',
+    inner: ['water'],
+    draw: { gate: 110, water: 110, people: 60 },
+    sooner: 40,
+    people: [[-6.2, -3.4, 0.5, 'vendor'], [6.2, 5.6, 3.5, 'citizen']],
   },
   // The Arch of Augustus between Castor and the round shrine: one goes through the middle way.
   mark3: {

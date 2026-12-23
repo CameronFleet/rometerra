@@ -917,6 +917,8 @@ const HOUSED = {
   'IV 3 · Templum Romuli': ['mark2', [0, 4.4], 'Nobody is sure whose temple this was. The bronze doors are worth the walk.'],
   'IV 4 · Arcus Augusti': ['mark3', [0, 5], 'Every consul since the kings is listed on its ends, year by year.'],
   'IV 5 · Arcus Fabianus': ['mark4', [0, 5], 'Fabius put it over the Sacred Way after he beat the Allobroges in Gaul.'],
+  'Porta Fontinalis': ['mark138', [0, 10], 'The gate of the springs. Drink before you leave; the next good water is a long walk off.'],
+  'Porta Capena': ['mark129', [0, -10], 'The Appian Way starts here, under a gate that drips on everybody alike.'],
   'Templum Veneris': ['theatre', [-73, 0], 'Venus the Victorious, at the top of Pompey’s seats: the rows are the steps to her temple.'],
   'Arcus Constantini': ['arch-constantine', [0, 13], 'Many of its reliefs were taken from older monuments.'],
   'Columna Traiani': ['ulpia', [5.5, -20.6], 'The story of the war in Dacia winds up it in one long band.'],
