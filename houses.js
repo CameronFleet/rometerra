@@ -183,7 +183,7 @@ for (const f of PLAN?.hung || []) {
   hang(h, { k: piece, x, z, yaw: h.yaw, sx: f.side, sy: 1, sz: 1 })
 }
 // ---- The small shrines: { id, x, z, yaw, w, d, height, parts, tint, boxes }, as the houses are.
-const kitOf = (k) => (k.startsWith('forica-') ? k : 'aedes-' + k) // (the public latrines are among them)
+const kitOf = (k) => (/^(forica|tomb)-/.test(k) ? k : 'aedes-' + k) // (the public latrines and the tombs are among them)
 export const shrineHouses = (PLAN?.shrines || []).map((q) => {
   const tint = q.put[0][5] || [0xffffff, 0xffffff, 0xffffff]
   return {
