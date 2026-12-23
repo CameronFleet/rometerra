@@ -67,8 +67,6 @@ export function partsOf(id) {
   }
   return out
 }
-// THE SWITCH: an id in here keeps its old drawing and its old ground.
-export const OFF = new Set([])
 export const takes = (mark) => !OFF.has(mark.id) && (mark.id in LARGE || (mark.id in TEMPLES && !mark.gone && !mark.landmark))
 export const boxesOf = (id) => FORMS[TEMPLES[id][0]].boxes
 export const shutOf = (id) => FORMS[TEMPLES[id][0]].shut || null
@@ -104,6 +102,9 @@ export const LARGE = {
   southceres: { scale: [1.1, 1.06, 1.08], colours: [0xf0c890, TILE, 0xb0492c], parts: [{ k: 'temple-ceres' }, ...many('tuscan', CERES, 1.3, 8.2, 1.05), set('sheaf', 0, 15.5, 13.6, 2.2), ...pair('clay', 7.6, 13, 13.8, 2.3), ...pair('clay', 14.4, 10.6, 13.8, 1.9), set('italy', 0, 11.7, 13.1, 1.2), set('vine', 9.5, 1.3, 13, 1.5), set('sheaf', -9.5, 1.3, 13, 1.5)], boxes: [[0, -2, 27, 31, 0, 1.3], [0, -8, 24.4, 18, 1.3, 9.5], [0, -1.9, 30, 32.4, 9.5, 12], [0, -1.9, 16, 32.4, 12, 15.4]] },
   southdiana: { scale: [1.05, 1, 1.05], colours: [TILE, TILE, 0x3f7a5c], parts: [{ k: 'temple-grove' }, set('pine', -4.6, 0.05, -5, 1.25), set('pine', 6.6, 0.05, -9.5, 1.05, { yaw: 2 }), ...pair('antlers', 3.6, 0.05, 11.5, 1.1), ...pair('hind', 6.4, 0.05, 4, 1), set('crescent', 0, 1.6, 6, 0.9)], boxes: [[0, -18.5, 28, 0.8, 0, 1.6], [-14, 0, 0.8, 37, 0, 1.6], [14, 0, 0.8, 37, 0, 1.6], [-4.6, -5, 9, 9, 9, 13]] },
 }
+// THE SWITCH: an id in here keeps its old drawing, its old ground, and the stalls and trees on it.
+// All off: new Set([...Object.keys(TEMPLES), ...Object.keys(LARGE)])
+export const OFF = new Set([])
 // Its base and steps are solid (as art.js closes the ground under the old gates while it builds), and whoever is sent there comes
 // to stand before the steps. OPEN: those whose ground stays as it was.
 export const OPEN = new Set(['mark26', 'mark109'])
