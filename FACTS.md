@@ -238,6 +238,25 @@ The plan of the town has its own notes at the top of [ostia.js](ostia.js).
 | ostiaBank | Money could cross the sea as a letter. Cicero paid his son’s allowance in Athens by exchange. | Cicero, Atticus 12.24 and 12.27 (45 BC). |
 | ostiaMetal | An old decree of the Senate kept miners out of Italy. | Pliny, Natural History 3.138 and 33.78. |
 
+## Sand and dust: the arena
+
+For the quest A Name on the Wall and the bouts after it ([quests/text-sand.js](quests/text-sand.js)). Marks: **H** sourced, and true of Lucius’s time or before it; **A** sourced, but from another century; **I** invented. Each source was opened for these rows on 23 December 2026, in Latin or in translation.
+
+| ID | Line | Mark | Source |
+| --- | --- | --- | --- |
+| bills | Sheets naming the gladiators were sold openly. Cicero scolds a friend for writing to him about gladiator matches. | H | Cicero, Philippics 2.97 (*gladiatorum libellos*, 44 BC); Letters to Friends 2.8.1 (51 BC). The painted bill, its wording and Pontia are invented. |
+| styles | The Samnite and the Thracian are known from the Republic. The Gaul is older than the fish-helmeted fighter who took his place. | H | Livy 9.40.17 (Samnite); Cicero, Pro Sestio 134 (Samnites), Philippics 6.13 (a Thracian). Paulus’s excerpt of Festus, under *Retiario*: *murmillones ante Galli appellabantur*. Their kit in the game is simplified; who beats whom is invented. |
+| net | People sang to the net man’s opponent: “It’s not you I want, it’s the fish. Why run from me, Gaul?” The fish was on the helmet. | A | Paulus’s excerpt of Festus, under *Retiario*. Five net men fight before Caligula in Suetonius, Caligula 30.3. No net man is sourced for 49 BC. |
+| finger | A bout could be fought “to the finger”, until one man raised it to give in. | A | Martial, Spectacles 29 (AD 80): *ad digitum*. Quintilian 8.5.20 has a fighter say *ad digitum pugnavi*. |
+| plea | A beaten man could lower his weapon and test the people’s pity. | A | Seneca, Letters 37.2. In Cicero’s day a man who was down might be ordered to take the sword (Pro Sestio 80; Tusculan Disputations 2.41). In the game nobody dies: invented. |
+| bothWin | Priscus and Verus fought so evenly that both gave in together. Titus sent each a wooden sword and a palm. | A | Martial, Spectacles 29. The source of “Both standing”. |
+| rudis | A wooden sword marked a gladiator’s release. Cicero joked about it: “So good a gladiator, and the wooden sword so soon?” | H | Cicero, Philippics 2.74 (44 BC). Martial, Spectacles 29. |
+| auctorati | A free man could bind himself to fight for hire. It cost him his standing: the law kept such men out of town councils. | H | Table of Heraclea, Johnson’s translation, among those barred from councils: “anyone who binds himself to fight as a gladiator” (usually dated about 45 BC). The bargain is also in Horace, Satires 2.7.58–59 and Seneca, Letters 37.1. |
+| posts | The best man of a class was its “first post”, after the wooden post they practised on. | A | Cassius Dio 73.22.3 (Loeb numbering) on Commodus, champion of the *secutores*; Historia Augusta, Commodus 15.8, *palus primus*, with the Loeb note. Only the first post was checked in an original. Second to Fourth, and Novice as a rank, are unsourced here. |
+| forumFights | In Italian towns it was an old custom to give gladiator shows in the forum. | H | Vitruvius 5.1.1. Not said in this quest; kept for a later chapter. |
+
+Invented: Bucco, Ferox, Thallus, Pontia, Segomar, Rusticus, Bis, Florus, the letter, the bargain over the rent, the crowd’s shouts and the bread, being carried out on a door, and the names on the wall. The arena itself is over a century early (see `arena` above). Marcus Attilius of Pompeii (CIL IV 10238) is not mentioned in the game: no edition of the inscription could be opened.
+
 ## Cacus and the stolen herd
 
 | ID | Line | Source |
