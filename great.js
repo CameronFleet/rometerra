@@ -34,6 +34,7 @@ import romulus, { height as romulusFloor } from './tools/street/plan/mark2.js'
 import concord, { D as CC, height as concordFloor } from './tools/street/plan/concord.js'
 import vespasian, { D as VE, height as vespasianFloor } from './tools/street/plan/vespasian.js'
 import consentes, { height as consentesFloor } from './tools/street/plan/consentes.js'
+import moneta, { D as MO, height as monetaFloor } from './tools/street/plan/moneta.js'
 import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
 import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as JU, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
@@ -711,6 +712,36 @@ const define = {
     draw: { house: 110, columns: 90, gods: 90, court: 60 },
     sooner: 40,
     people: [[2.6, 4.9, -2.2, 'citizen']],
+  },
+  // The Temple of Juno Moneta on the Arx, a corner of the mint at its side and her geese before it. The temple stands left of the
+  // middle of its lot (MO.x); its steps and its porch can be walked, the room stays shut.
+  moneta: {
+    name: 'Temple of Juno Moneta',
+    airy: true,
+    looks: 'temple',
+    plan: { ...moneta, inside: { quests: [], light: { day: {}, dusk: {} } } },
+    plot: [11.5, 10],
+    height: monetaFloor,
+    slope: (u, v) => {
+      const run = v - MO.podium.front
+      return run > 0 && run < MO.steps * MO.tread && Math.abs(u - MO.x) < MO.stair.half && monetaFloor(u, v) !== null ? clamp(MO.high - MO.rise * (run / MO.tread + 0.5), 0, MO.high) : null
+    },
+    room: (u, v) => (monetaFloor(u, v) ?? 0) > MO.high - 0.3,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [MO.x, 0.6], // the porch, before her door
+    heart: [MO.x, 0.6],
+    arrive: [MO.x, 11.4],
+    front: [0.5, 12.5],
+    ceiling: (u, v) => (Math.abs(u - MO.x) < MO.beams.x && v < MO.beams.front ? MO.top - 0.4 : 99),
+    low: 0,
+    outer: 'temple',
+    inner: [],
+    doors: {},
+    draw: { temple: 110, yard: 90 },
+    sooner: 40,
+    people: [[-3.2, 9.6, 3.0, 'citizen'], [-9.4, 8.9, 1.9, 'vendor']],
   },
   // The Temple of Castor and Pollux: a stair on either side of the speakers' platform, eleven steps more to the porch, and the
   // strongrooms of the bankers in the podium's long sides. Its front looks on the square, half a circle round in its lot.
