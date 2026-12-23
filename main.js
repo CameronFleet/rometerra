@@ -85,6 +85,7 @@ import { workshopHtml, importsHtml, outfitterHtml } from './workshop-view.js' //
 import { named } from './game.js' // M2 hook
 import { gatherTime, craftTime, NODES, mend, undent, smithFee } from './ladders.js' // M2 hook: times and node levels (M2-W1)
 import { saveFile, keepBefore } from './mapsave.js'
+import { oneTab, markKey, notice as tabNotice, goes, goAgain, arrived } from './one-tab.js'
 import { onSale } from './gear.js' // M2 hook: Titus's tier rule
 import { whole } from './whole.js'
 // Before anything reads or writes the save: the page and every script must be of one build.
@@ -103,8 +104,11 @@ let s,
   storage = true,
   unread = false, // a save this build can't read is still in its place, and no copy could be made: never write over it
   uncopied = null // a save of the smaller city that no copy could be made of (mapsave.js): the same
+const tab = oneTab(() => localStorage, saveKey), // this tab and any other with the same journey (one-tab.js)
+  visit = () => sessionStorage
 try {
   const raw = localStorage.getItem(saveKey)
+  tab.knows(raw)
   if (!keepBefore(localStorage, saveKey, raw)) uncopied = raw
   s = restore(raw, null)
   returning = !!s
@@ -249,21 +253,70 @@ const notices = noticeQueue({ blocked: () => !veil.hidden || $('#questCard')?.hi
 const streetCard = viaCard(notices)
 // M3: { id, x, z }, his place in a region that would not load. He waits at its quay; it is forgotten when he walks on.
 let stranded = null
-function save() {
+// `chosen`: he has chosen what goes in the save's place (a restored file). Before Begin nothing else writes: a title page
+// that is only looked at must not stop a journey going on in another tab.
+function save(chosen) {
+  if (tab.stopped || leaving) return
   if (pack(s) && playing) notify('Inventory full · Excess sent to the Forum bank', 4600)
   try {
     Object.assign(s, wakeIn && distance(p, wakeIn.out) < 0.5 ? wakeIn.from : nearest(p))
     if (unread) throw Error('An unreadable save is still in place')
+    if (chosen !== 'chosen') {
+      if (!playing) return
+      if (tab.stale()) return otherWrote()
+    }
     // No room for the copy: he plays on, warned that nothing is kept, and it is tried again with every save.
     if (uncopied != null && !keepBefore(localStorage, saveKey, uncopied)) throw Error('The save of the smaller city has no copy yet')
     uncopied = null
-    localStorage.setItem(saveKey, JSON.stringify(saveFile(s, stranded)))
+    const text = JSON.stringify(saveFile(s, stranded))
+    localStorage.setItem(saveKey, text)
+    tab.knows(text)
     storage = true
   } catch {
     storage = false
   }
   $('#warning').hidden = storage
 }
+// He goes on in this tab: the other hears of it at once and writes no more, and this one loads what it left.
+let leaving = false
+function goOnHere() {
+  leaving = true
+  tab.claim()
+  goAgain(visit, () => location.reload())
+}
+function otherWrote() {
+  if (leaving) return
+  if (tab.crossed && goes(visit) < 3) goOnHere()
+  else stepAside()
+}
+// Another tab has gone on with this journey: this one stops for good, and says so.
+function stepAside() {
+  if (tab.stopped) return
+  let text = null
+  try {
+    text = JSON.stringify(saveFile({ ...s, ...(wakeIn && distance(p, wakeIn.out) < 0.5 ? wakeIn.from : nearest(p)) }, stranded))
+  } catch {}
+  tab.stop(text)
+  playing = false
+  mp.stop()
+  s.sound = false // (only here: nothing of this tab is saved any more)
+  audio.mix()
+  tabNotice({ here: goOnHere })
+}
+const lookForOther = () => {
+  if (playing && !tab.stopped && tab.stale()) otherWrote()
+}
+addEventListener('storage', (e) => {
+  if (!playing || leaving || (e.key !== saveKey && e.key !== markKey(saveKey))) return
+  if (e.key === saveKey && e.newValue === null) stepAside() // (a new game begun in the other)
+  else lookForOther()
+})
+addEventListener('focus', lookForOther)
+addEventListener('pageshow', (e) => {
+  // A page the browser had kept and shows again: it simply loads afresh, with whatever is the newest.
+  if (e.persisted && (tab.stopped || (playing && tab.stale()))) location.reload()
+  else lookForOther()
+})
 const audio = score(s),
   sound = audio.play
 const film = cinema(s, audio)
@@ -2736,7 +2789,8 @@ function act(value) {
       p.x = s.x
       p.z = s.z
       view.dress()
-      save()
+      tab.claim()
+      save('chosen')
       hud()
       close()
       if (storage) location.reload()
@@ -2807,7 +2861,8 @@ function act(value) {
       replaceSave(s, next)
       p.x = s.x
       p.z = s.z
-      save()
+      tab.claim()
+      save('chosen')
       erasing = true
       if (storage) localStorage.removeItem(saveKey)
       location.reload()
@@ -3429,6 +3484,7 @@ document.body.append(curtain)
 let stood = null,
   drawn = false
 function loop(t) {
+  if (tab.stopped) return // (another tab has the journey now)
   if (crossing) return (stood = null), requestAnimationFrame(loop) // M3: between two places
   // M3: something put him in the other world (a lost fight, a quest jump, the testing tools): bring its scene too.
   // A step past the edge of a region's ground is a mistake, not a way home.
@@ -3629,7 +3685,10 @@ function loop(t) {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && playing && !erasing) save()
-  else last = performance.now()
+  else {
+    last = performance.now()
+    lookForOther()
+  }
 })
 addEventListener('pagehide', () => {
   if (playing && !erasing) save()
@@ -3736,7 +3795,11 @@ if (!returning)
     announce(true)
   }
 $('#begin').onclick = () => {
+  // It went on in another tab while the title stood here: load that first, then begin.
+  if (tab.stale()) return goes(visit) < 3 ? goOnHere() : stepAside()
+  setTimeout(() => arrived(visit), 3500) // (once nothing can cross any more: tab.crossed)
   playing = true
+  tab.claim()
   welcome.remove()
   document.body.classList.remove('opening')
   syncDock(true)
@@ -3762,3 +3825,4 @@ if (stats) stats.panel({ view, p })
 // Set the camera and hit regions before accepting the first pointer event.
 loop(performance.now())
 canvas.style.visibility = ''
+if (goes(visit)) $('#begin').click() // (he chose to go on here, one-tab.js)

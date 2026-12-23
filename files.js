@@ -68,6 +68,7 @@ for (const k of ['pack.js', 'drape.js', 'ground.js', 'compita.js', 'yards.js', '
 for (const k of ['landmarks.js', 'landmark-view.js', 'landmark-far.js', 'landmark-near-portunus.js', 'landmark-near-round.js', 'landmark-near-tabularium.js']) publicFiles.add(k)
 // The size of the city, and which map a save was made on.
 for (const k of ['extent.js', 'mapsave.js', 'map-1.js', 'places-2.js']) publicFiles.add(k)
+publicFiles.add('one-tab.js') // the same journey open in two tabs
 // Served by the local dev server only, never built or deployed.
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
