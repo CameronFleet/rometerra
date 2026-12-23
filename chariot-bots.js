@@ -10,10 +10,16 @@ function roundThem(r, q, want) {
   return want
 }
 // Knows the game. spare: how near he goes to a post on purpose; hand: metres he is off by.
+// Dragged: rolls to where nothing lies next.
+export function rolls(q, sees = 19) {
+  const him = q.s - 4.9, next = q.trail.filter((o) => !o.hit && o.s > him && o.s < him + sees), free = [0, -1.3, 1.3, -2.2, 2.2].filter((v) => next.every((o) => Math.abs(o.d - F.line - v) > 1.15)), want = free[0] ?? 0
+  return clamp((want - q.roll) * 1.4 - (part(q.s).arc ? 0.4 : 0))
+}
 export function good(roll, { spare = 0.4, hand = 0.16, into = 11.6 } = {}) {
   let turn = -1, aim = 0
   const seen = []
   return (r, q) => {
+    if (q.state === 'drag') return { lean: rolls(q), pull: 0 }
     const p = part(q.s), left = r.end - q.s
     if (turn !== q.turn) (turn = q.turn), (aim = F.touch + spare + (roll() + roll() + roll() - 1.5) * 2 * hand)
     let pull = 0, want = aim
@@ -39,7 +45,7 @@ export function bad(roll) {
     next = r.t + 0.28 + roll() * 0.3
     const p = part(q.s)
     if (turn !== q.turn) (turn = q.turn), (brakes = roll() < 0.6 ? 4 + roll() * 14 : -1) // (sometimes he forgets)
-    if (q.state === 'drag') return (out = { lean: 0, pull: 0, cut: roll() < 0.12 })
+    if (q.state === 'drag') return (out = { lean: 0, pull: 0, cut: roll() < 0.01 })
     const want = p.arc ? 8.6 : 11, off = want - q.d + (roll() - 0.5) * 3
     out = { lean: Math.abs(off) < 1.3 ? 0 : clamp(off * 0.45), pull: p.arc || p.to < brakes ? (brakes < 0 ? 0 : -0.8) : q.blown ? 0 : roll() < 0.6 ? 1 : 0 }
     return out
@@ -53,6 +59,7 @@ export function thumb(roll, { spare = 0.75, into = 11.8 } = {}) {
     seen.push({ d: q.d, v: q.v, out: q.out || 0, p: part(q.s), breath: q.breath, blown: q.blown, near: roundThem(r, q, 9.5), left: r.end - q.s })
     if (seen.length > 13) seen.shift()
     const e = seen[0]
+    if (q.state === 'drag') { const to = rolls(q, 14); at = { lean: at.lean + clamp(Math.round(to * 3) / 3 - at.lean, -0.14, 0.14), pull: 0 }; return { ...at } }
     if (turn !== q.turn) (turn = q.turn), (aim = F.touch + spare + (roll() + roll() - 1) * 0.55)
     if (r.t >= next) {
       next = r.t + 0.1 + roll() * 0.09
@@ -64,9 +71,9 @@ export function thumb(roll, { spare = 0.75, into = 11.8 } = {}) {
     }
     // (the thumb takes about a tenth of a second to get there)
     at = { lean: at.lean + clamp(goal.lean - at.lean, -0.16, 0.16), pull: at.pull + clamp(goal.pull - at.pull, -0.17, 0.17) }
-    return { ...at, cut: q.state === 'drag' && q.trust > 0.75 && r.t - q.fell.t > 1.5 }
+    return { ...at }
   }
 }
 // Leans on the post whatever happens; once he is down he holds on, and cuts himself loose late.
-export const reckless = () => (r, q) => ({ lean: part(q.s).arc || part(q.s).to < 30 ? -1 : 0, pull: part(q.s).arc ? -1 : part(q.s).to < 14 ? -1 : 0.6, cut: q.state === 'drag' && r.t - q.fell.t > 7 })
+export const reckless = () => (r, q) => ({ lean: q.state === 'drag' ? rolls(q) : part(q.s).arc || part(q.s).to < 30 ? -1 : 0, pull: part(q.s).arc ? -1 : part(q.s).to < 14 ? -1 : 0.6, cut: (q.spares || 0) > 0 && q.state === 'drag' && r.t - q.fell.t > 7 })
 export const still = () => () => ({ lean: 0, pull: 0 }) // never touches the glass
