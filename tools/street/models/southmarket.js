@@ -79,8 +79,8 @@ export default {
   notes: [
     { kind: 'known', text: 'Rome’s cattle market, the Forum Boarium, lay here between the river and the Circus Maximus. The port and the first stone bridge were close by.' },
     { kind: 'known', text: 'A bronze bull stood in it. Tacitus and Ovid both mention him, and Ovid says the market got its name from him.' },
-    { kind: 'likely', text: 'The bull is said to have come from the Greek island of Aegina, as booty. Some think he belonged to a group with Theseus and the Minotaur.' },
-    { kind: 'known', text: 'Rome’s first gladiators fought here in 264 BC, at a funeral: three pairs.' },
+    { kind: 'known', text: 'Pliny says the bull was looted from the Greek island of Aegina, which was famous for its bronze.' },
+    { kind: 'known', text: 'Rome’s first gladiators fought here in 264 BC: three pairs, at the funeral of Brutus Pera. His sons paid for it.' },
     { kind: 'guessed', text: 'The pens, the hall, the scales and the base of the bull. No plan of the market has come down to us.' },
   ],
   pieces: { market: { w: 45, d: 27.5, h: 7, cell: 0.42, reach: 8, draw: market } },
