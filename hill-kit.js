@@ -343,17 +343,26 @@ export function* plantSteps() {
 export function cityPlants() {
   const lots = new Map()
   for (const p of planted) {
-    const id = Math.floor(p.x / LOT) + ',' + Math.floor(p.z / LOT)
+    // (A big pine is a thing by itself: a row does not fade, nor change over, by the piece.)
+    const id = BIG[p.k] ? p : Math.floor(p.x / LOT) + ',' + Math.floor(p.z / LOT)
     lots.has(id) ? lots.get(id).push(p) : lots.set(id, [p])
   }
   return [...lots.values()].map(lot)
+}
+// The big pines are open below: he is seen between their trunks. What stands before him is a trunk or the crown, whose
+// underside is this high. And they are so large that their middle and far versions do from nearer by, at the head of the
+// list of what is near (town-batch.js), so that a stair or a wall never goes without its fine one for a pine.
+const BIG = { pineA: 9.8, pineB: 8.6 }, EARLY = 1.5
+const boxesOf = (p) => {
+  const [a, , b, c, h, d] = plan[p.k].box, low = BIG[p.k] * p.sy, whole = { x: p.x, z: p.z, w: (c - a) * p.sx * 0.8, d: (d - b) * p.sz * 0.8, h: h * p.sy, base: p.y, yaw: p.yaw }
+  return BIG[p.k] ? [{ ...whole, base: p.y + low, h: h * p.sy - low }, { ...whole, w: 0.8, d: 0.8, h: low }] : [whole]
 }
 // One thing for all that grows in a square.
 function lot(parts) {
   const mid = (f) => parts.reduce((a, p) => a + f(p), 0) / parts.length, x = mid((p) => p.x), z = mid((p) => p.z), lo = Math.min(...parts.map((p) => p.y)), hi = Math.max(...parts.map((p) => p.y + (CROWN[p.k]?.[0] || 2) * p.sy)), y = (lo + hi) / 2
   // Anything there as tall as his chest can stand before him, and fades.
   const tall = parts.filter((p) => TALL.test(p.k) && !p.low), wide = (p) => (CROWN[p.k]?.[1] || 1.1) * p.sx, all = Math.max(0, ...parts.map((p) => Math.hypot(p.x - x, p.z - z) + wide(p)))
-  const box = tall.length && { id: 'plants', x, z, w: all * 2, d: all * 2, h: hi - lo, boxes: tall.map((p) => { const [a, , b, c, h, d] = plan[p.k].box; return { x: p.x, z: p.z, w: (c - a) * p.sx * 0.8, d: (d - b) * p.sz * 0.8, h: h * p.sy, base: p.y, yaw: p.yaw } }) }
-  return { ...(box && { box }), x, y, z, r: Math.max(...parts.map((p) => Math.hypot(p.x - x, p.z - z))) + (hi - lo) / 2 + 2, parts, tint: PLAIN, ...(parts.every((p) => /^(grass|flowers)$/.test(p.k) || p.low) && { small: 2.4 }) }
+  const box = tall.length && { id: 'plants', x, z, w: all * 2, d: all * 2, h: hi - lo, boxes: tall.flatMap(boxesOf) }
+  return { ...(box && { box }), x, y, z, r: Math.max(...parts.map((p) => Math.hypot(p.x - x, p.z - z))) + (hi - lo) / 2 + 2, parts, tint: PLAIN, ...(parts.every((p) => /^(grass|flowers)$/.test(p.k) || p.low) && { small: 2.4 }), ...(parts.every((p) => BIG[p.k]) && { small: EARLY, big: { low: lo + BIG[parts[0].k] * parts[0].sy, top: hi, wide: wide(parts[0]) } }) }
 }
 export { LONG, CLIFF_DEEP }
