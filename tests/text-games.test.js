@@ -32,3 +32,7 @@ for (const name of ['sand', 'races']) {
     for (const f of text.facts) assert.ok(doc.includes('| ' + f + ' |'), f)
   })
 }
+test('races: what is said on the sand stays under 40 characters', async () => {
+  const { text } = await import('../quests/text-races.js')
+  for (const l of [...Object.values(text.moments).flat(), ...Object.values(text.race).flat()]) assert.ok(l.length < 40, l.length + ' ' + l)
+})
