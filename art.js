@@ -6,7 +6,7 @@ import { obelisk } from './campus.js'
 import {groundMatrix} from './roads.js'
 import { bounds, elevation, even, flagStone, FLAGGED, level, bridgehead, ramparts, segments, servian } from './geography.js'
 import { pattern, globalPoint } from './architecture.js'
-import { shrines } from './monuments.js'
+import { shrines, BESIDE } from './monuments.js'
 import { round, YAW } from './city-turn.js'
 import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
@@ -90,21 +90,7 @@ function settle(site) {
 // Every arch on the plan, placed once (in plan order) so none stands on another.
 export const archSites = new Map()
 // (One with ground of its own in the bigger city's plan stands there, its opening as wide as the plan has it.)
-// (Where the plan's own spot, or the nearest on the street, puts a pier in a roadway, on a crossing or in a house, it stands a little further
-// along its street, as wide as that is there: [x, z, yaw, the street's half width]. tests/arch-piers.test.js holds them to it.)
-const BESIDE = PLAN ? {
-  mark19: [-178.4, 94.6, 0.69, 2.2], // Porta Carmentalis
-  mark43: [-237.8, 190.8, 1.62, 5.4], // Porta Flumentana
-  mark59: [-230.2, -545.2, 0.36, 5.8], // Arcus Claudii
-  mark65: [-589, -123.7, 1.25, 4.1], // Arcus Tiberii
-  mark81: [163.5, 404.9, 1.05, 2.2], // Septizodium
-  mark121: [633.8, -972.5, 2.17, 4.1], // Porta Collina
-  mark122: [734.1, -680.1, 2.43, 4.1], // Porta Viminalis
-  mark126: [793, -258.4, 1.1, 5.4], // Porta Esquilina
-  mark128: [821.6, 321.9, -2.97, 2.2], // Porta Caelimontana
-  mark131: [-70, 786.3, 0.1, 4.1], // Porta Lavernalis
-  mark133: [-253.7, 369, -0.35, 2.6], // Porta Trigemina
-} : {}
+// (Where that puts a pier in a roadway, on a crossing or in a house, it stands a little further along its street: BESIDE, monuments.js.)
 for (const [id, [x, z, yaw, half]] of Object.entries(BESIDE)) {
   const site = { x, z, yaw, road: 2 * half, scale: Math.max(1, (2 * half + 0.7) / ARCH_OPEN) }
   archSites.set(id, site)

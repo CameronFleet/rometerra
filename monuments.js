@@ -966,6 +966,28 @@ const STANDS = Object.fromEntries(Object.entries({
 // on the Quirinal is a real building, and there is one speakers' platform. Each keeps its number in the list.
 const GONE = new Set(PLAN ? ['Arcus Gallieni', 'Templum Florae', 'VIII 7 · Rostra nova'] : [])
 const CALLED = PLAN ? { 'VIII 9 · Rostra vetera': 'Rostra' } : {}
+// Where the plan's own spot, or the nearest on the street, puts an arch's pier in a roadway, on a crossing or in a house, the arch
+// stands a little further along its street, as wide as that is there: [x, z, yaw, the street's half width]. The one place for all of it:
+// art.js builds the arch there, and its name, its marker and the way to it go by the same numbers (tests/arch-piers.test.js,
+// tests/arch-marks.test.js).
+export const BESIDE = PLAN ? {
+  mark19: [-178.4, 94.6, 0.69, 2.2, -1], // Porta Carmentalis (-1: one is sent to its outer side, a building stands close on the inner one)
+  mark43: [-237.8, 190.8, 1.62, 5.4], // Porta Flumentana
+  mark59: [-230.2, -545.2, 0.36, 5.8], // Arcus Claudii
+  mark65: [-589, -123.7, 1.25, 4.1], // Arcus Tiberii
+  mark81: [163.5, 404.9, 1.05, 2.2], // Septizodium
+  mark121: [633.8, -972.5, 2.17, 4.1], // Porta Collina
+  mark122: [734.1, -680.1, 2.43, 4.1], // Porta Viminalis
+  mark126: [793, -258.4, 1.1, 5.4], // Porta Esquilina
+  mark128: [821.6, 321.9, -2.97, 2.2], // Porta Caelimontana
+  mark131: [-70, 786.3, 0.1, 4.1], // Porta Lavernalis
+  mark133: [-253.7, 369, -0.35, 2.6], // Porta Trigemina
+} : {}
+// Before an arch, on the side towards the middle of the city, in the middle of the roadway: there one is sent.
+const before = (x, z, yaw, scale, side = 1) => {
+  const [a, b] = [Math.sin(yaw), Math.cos(yaw)], d = side * (1.65 * scale + 3) * (a * x + b * z > 0 ? -1 : 1)
+  return { x: Math.round(x + a * d), z: Math.round(z + b * d) }
+}
 export const shrines = marks.map(([name, u, v], i) => {
   const [x, z] = turned(...at(u, v))
   const mark = {
@@ -991,6 +1013,10 @@ export const shrines = marks.map(([name, u, v], i) => {
   // A small monument with ground of its own in the plan stands just there, turned as the plan says.
   const own = !great[mark.id] && PLAN?.small.find((q) => q.id === mark.id)
   if (own) Object.assign(mark, { x: own.x, z: own.z, own })
+  // (`plan` stays the old spot: what keeps clear of it still does, so no house, tree or rival moves.)
+  const by = !mark.landmark && BESIDE[mark.id]
+  if (by) Object.assign(mark, { plan: { x: mark.x, z: mark.z }, x: by[0], z: by[1], arrive: before(by[0], by[1], by[2], (2 * by[3] + 0.7) / 4.6, by[4]) })
+  else if (own?.opening && !mark.landmark) mark.arrive = before(own.x, own.z, own.yaw, own.opening / 4.6)
   if (GONE.has(name)) mark.gone = true
   if (CALLED[name]) mark.name = CALLED[name]
   return mark
