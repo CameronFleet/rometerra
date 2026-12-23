@@ -371,7 +371,7 @@ export function overHead(room, up, high, want = CLEAR) {
 
 // ---- Looking up out of doors. Down to `level` the usual lens has it all its own way; dragged past that, it looks up: it comes in, low
 // over his shoulder (`aside` metres to the left of him, `near` of the usual distance at most), so that he stays at the foot of the picture and the hill or the temple fills the rest.
-export const LOOK = { level: 0.17, top: -0.92, fov: 62, under: 0.43, clear: 0.45, least: 1.5, near: 0.3, aside: 0.5 }
+export const LOOK = { level: 0.17, top: -0.92, fov: 62, under: 0.43, clear: 0.45, least: 1.5, near: 0.3, aside: 0.5, dim: [0.8, 0.98] }
 const smooth = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k))
 // up: how far past `level` he has dragged it (radians, 0 or more). share: how much of this lens there is; view: how far it looks up
 // from level ground (less than 0: down); boom: the angle at which it stands above his eyes (less than 0: below them).

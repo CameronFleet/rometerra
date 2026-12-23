@@ -1640,6 +1640,16 @@ export function* createView(canvas, state) {
     // (Himself he sees no more once the lens is at his shoulder; his ring and his shadow go with him.)
     const gone = reveal || eye.distanceTo(origin) < (seeing ? 1.5 : eyes || passage ? 1 : 0)
     fadeFigure(hero.g, !gone, dt)
+    // Tilted up as far as it goes his head would take half the picture: over the last degrees he fades out of it.
+    const dim = 1 - T.MathUtils.smoothstep(upward, LOOK.dim[0], LOOK.dim[1])
+    if (dim < 1) {
+      if (!hero.g.fadeMaterial) fadeFigure(hero.g, false, 0)
+      const m = hero.g.fadeMaterial
+      m.opacity = Math.min(m.opacity, dim)
+      m.transparent = true
+      m.depthWrite = false
+      hero.g.visible = m.opacity > 0.04
+    }
     shadow.visible = halo.visible = border.visible = !gone
     // In the street he stands on the paving, and his ring lies on the highest stone it touches (a raised footway or
     // kerb used to swallow half of it).
