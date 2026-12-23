@@ -223,7 +223,7 @@ export function atlas({ list, names, go, pause }) {
   }
   $('game').href = GAME
   $('in').onclick = () => zoom(1.6); $('out').onclick = () => zoom(1 / 1.6); $('spot').onclick = home
-  $('map').addEventListener('close', () => { turn++; fingers.clear() })
+  $('map').addEventListener('close', () => { if (!$('map').open) { turn++; fingers.clear() } }) // this comes a moment later: by then the next map may be open already
   $('map').addEventListener('keydown', (e) => {
     e.stopPropagation()
     if (!sheet || e.metaKey || e.ctrlKey || e.altKey) return
