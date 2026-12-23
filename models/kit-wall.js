@@ -1,14 +1,14 @@
 // The outer wall, as Aurelian built it from AD 271 (tools/street/sources/kit-wall.md): brick wall with an open walk and battlements,
-// square towers, and the gates in eight forms. Drawn at full size; +x along the wall, +z outside, the ground at y = 0.
+// square towers, and the pieces of the gates. Drawn at full size; +x along the wall, +z outside, the ground at y = 0.
 // Brick takes the first tint (a stretch's own tone), dressed stone the second: both are drawn near white here.
 // The wall and its towers go down below the ground, so that they stand on a slope. Nothing is open from below.
-import { P, C, dim, lamp, wallLamp } from '../kit/parts.js'
+import { P, dim, wallLamp } from '../kit/parts.js'
 const { abs, max, min, round, sin, cos, sqrt, PI: pi } = Math
 export const WALL = { long: 8, deep: 3.6, walk: 5.9, breast: 6.75, top: 7.6, foot: -1.6 }
 export const TOWER = { w: 6.2, back: -1.9, front: 3, floor: 10, breast: 10.7, top: 11.6 }
 // The gates: half the opening, where the arch springs, and the piers' two edges are the game's own (world.js GATE), in its units.
 export const GATE = { half: 5.5, spring: 2.2, in: 5.5, out: 10.5, back: -2.5, front: 3 }
-const BRICK = [1, 1, 1], PALE = [1.1, 1.07, 1.02], DEEP = [0.8, 0.78, 0.76], STONE = [1, 1, 1], HOLE = 0x3b231b, CORE = 0xa38a68, PAVE = 0xb99a74
+const BRICK = [1, 1, 1], PALE = [1.1, 1.07, 1.02], DEEP = [0.8, 0.78, 0.76], STONE = [1, 1, 1], HOLE = 0x3b231b, PAVE = 0xb99a74
 const brick = (b, fn) => b.flag(1, fn), stone = (b, fn) => b.flag(2, fn)
 const front = (z) => (u, v, h = 0) => [u, v, z + h], back = (z) => (u, v, h = 0) => [-u, v, z - h]
 const left = (x) => (u, v, h = 0) => [x - h, v, u], right = (x) => (u, v, h = 0) => [x + h, v, -u]
@@ -102,20 +102,13 @@ function steps(b) {
   brick(b, () => b.quad([a + run, foot, z0], [a + run, walk, z0], [a + run, walk, z0 + w], [a + run, foot, z0 + w], BRICK))
   brick(b, () => b.quad([a, foot, z0], [a, foot, z0 + w], [a, 0, z0 + w], [a, 0, z0], BRICK))
 }
-// ---- A square tower: a room over the walk, a flat top with battlements, or a low tiled roof behind them.
-function tower(b, roof) {
+// ---- A square tower: a room over the walk, an open top with battlements.
+function tower(b) {
   const { w, back: z0, front: z1, floor, breast: br, top } = TOWER, foot = WALL.foot, L = b.level, x = w / 2, t = 0.5, d = z1 - z0, zm = (z0 + z1) / 2
   const F = front(z1), B = back(z0), l = left(-x), r = right(x), sides = [[F, -x, x], [B, -x, x], [l, z0, z1], [r, -z1, -z0]]
   brick(b, () => { for (const [m, a, c] of sides) courses(b, m, a, c, foot, br, {}) })
   b.quad([-x, floor, z1], [x, floor, z1], [x, floor, z0], [-x, floor, z0], PAVE)
   for (const [m, a, c] of sides) { if (L) breast(b, m, a, c, floor, br, t); merlons(b, m, a, c, br, top, c - a > 6 ? 4 : 3, t) }
-  if (roof) {
-    const y = br - 0.1, h = 1.9, e = 0.75, X = x - e, Z0 = z0 + e, Z1 = z1 - e, tip = 0.8, ridge = [[-tip, y + h, zm], [tip, y + h, zm]]
-    const row = (p, q, s, u, c) => { const n = b.fine ? 8 : 1; for (let i = 0; i < n; i++) { const f = (P, Q, k) => P.map((v, j) => v + (Q[j] - v) * k); b.quad(f(p, q, i / n), f(p, q, (i + 1) / n), f(u, s, (i + 1) / n), f(u, s, i / n), b.level ? b.jit(C.tiles[(i * 2) % 4], 0.06) : c) } }
-    row([-X, y, Z1], [X, y, Z1], ridge[1], ridge[0], C.tiles[0]); row([X, y, Z0], [-X, y, Z0], ridge[0], ridge[1], C.tiles[0])
-    row([X, y, Z1], [X, y, Z0], ridge[1], ridge[1], C.tiles[2]); row([-X, y, Z0], [-X, y, Z1], ridge[0], ridge[0], C.tiles[2])
-    if (L) b.quad([-X, y, Z0], [X, y, Z0], [X, y, Z1], [-X, y, Z1], P.oak)
-  }
   if (!L) return void window_(b, F, 0, 7.1, 1, 1.7)
   stone(b, () => { for (const [m, a, c] of sides) { bar(b, m, a, c, 6.25, 6.45, 0.12, STONE, false); if (L === 2) bar(b, m, a, c, floor - 0.1, floor + 0.1, 0.12, STONE, false) } bar(b, F, -x, x, foot, 0.55, 0.16, [0.84, 0.8, 0.74]) })
   for (const u of [-1.6, 1.6]) window_(b, F, u, 7.1, 0.8, 1.6, 0.9)
@@ -236,7 +229,7 @@ export default {
   pieces: {
     'wall-a': piece(8, 4, 8, (b) => stretch(b, 'a')), 'wall-b': piece(8, 4, 8, (b) => stretch(b, 'b')), 'wall-c': piece(8, 4, 8, (b) => stretch(b, 'c')),
     'wall-half': piece(4, 4, 8, (b) => stretch(b, 'c', 4)),
-    'wall-steps': piece(7, 2, 6, steps), 'wall-tower': piece(6.6, 5.2, 11.6, (b) => tower(b, false)), 'wall-roofed': piece(6.6, 5.2, 12.5, (b) => tower(b, true)),
+    'wall-steps': piece(7, 2, 6, steps), 'wall-tower': piece(6.6, 5.2, 11.6, tower),
     ...Object.fromEntries(Object.entries(middles).map(([k, o]) => ['wall-gate-' + k, piece(o.wide ? 21 : 11.6, 4.4, o.top, (b) => gate(b, o))])),
     ...Object.fromEntries(Object.entries(flanks).map(([k, [kind, o]]) => ['wall-flank-' + k, piece(5, 5.5, o.high, (b) => flank(b, kind, o))])),
   },
