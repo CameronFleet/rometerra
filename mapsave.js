@@ -385,11 +385,20 @@ export function openFile(s) {
     else if (what === 'foes' && whole(s) && Math.hypot(p.x - from.x, p.z - from.z) <= REACH && (r || sideOf(p, 1) === sideOf(from, 1))) Object.assign(p, step.near({ x: s.x + p.x - from.x, z: s.z + p.z - from.z }))
     else {
       const { x, z } = step.forward(p)
-      Object.assign(p, { x, z })
+      Object.assign(p, what === 'at' && step === rome && across(maps[step.key]?.at, was, { x, z }) || { x, z })
     }
     remember(step, what, i, p, was)
   }, firstOf)
   return s
+}
+// An older build may write the save a step beside where he stood (savespot.js), and that step can lie across a new wall here.
+// Then he comes back where he stood: mark is what this build wrote, was the file's place, at where that place lies now.
+function across(mark, was, at) {
+  if (!Array.isArray(mark) || !mark.every(Number.isInteger) || Math.max(Math.abs(mark[2] - was.x), Math.abs(mark[3] - was.z)) > 1) return null
+  const [x, z] = mark, n = 2 * Math.ceil(Math.hypot(at.x - x, at.z - z))
+  if (n > 40 || !walkable(x, z)) return null
+  for (let i = 1; i < n; i++) if (!walkable(Math.round(x + ((at.x - x) * i) / n), Math.round(z + ((at.z - z) * i) / n))) return { x, z }
+  return null
 }
 // Places that count as seen today but are not in the bigger city: put aside with the things of other builds (stow.js), where
 // today's build finds them again. restore() would refuse the whole save for one it doesn't know.
