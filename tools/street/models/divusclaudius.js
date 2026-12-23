@@ -144,7 +144,7 @@ function temple(b) {
   const [ax, az] = D.altar; if (!L) return b.box(ax, 0, az, 2.4, 1.6, 2.4, S.luna, 'fblrt')
   b.box(ax, 0, az, 3.2, 0.3, 3.2, TRAV, 'fblrt'); b.box(ax, 0.3, az, 2.0, 1.2, 2.0, S.luna, 'fblr'); b.box(ax, 1.5, az, 2.4, 0.22, 2.4, S.ivory, 'fblrtd')
   if (N) for (const [m] of [[faceTo(ax - 1, az, -pi / 2)], [faceTo(ax, az + 1)]]) K.swags(b, m, -0.9, 0.9, 1.0, 1, { wide: 0.9, color: 0x7d9a40, h: 0.06 })
-  b.lit(1.5, () => b.at(ax, 1.72, az, () => b.lathe([[0.3, 0], [0.22, 0.3], [0, 0.75]], 5, [0xffb24a, 0xff8a3a]))); lamp(b, ax, 2.1, az, 6, 0)
+  b.lit(1.5, () => b.at(ax, 1.72, az, () => b.lathe([[0.3, 0], [0.22, 0.3], [0, 0.75]], 5, [0xffb24a, 0xff8a3a]))); lamp(b, ax, 3.4, az, 2.5, 0)
   const look = [{ tunic: 0xf1e6cf, cloak: 0xf6ecd8 }, { tunic: 0xc9a070, staff: true }, { long: true, tunic: 0xe2c9a0, cloak: 0x3f6f8a, bun: true }]; for (const [i, [x, z, t]] of D.people.entries()) b.at(x, 0, z, () => K.person(b, look[i]), t)
 }
 function garden(b) {
@@ -153,7 +153,7 @@ function garden(b) {
   K.slab(b, -2.4, 2.4, 0.6, 61.8, 0.035, GRAVEL); K.slab(b, -2.4, 2.4, -58.6, -28.6, 0.035, GRAVEL); K.slab(b, -46, -2.4, 0.6, 5.2, 0.035, GRAVEL); K.slab(b, -46, -30, -28, 0.6, 0.035, GRAVEL)
   const OAK = [0x3f5f34, 0x55773c, 0x6d8f48]
   for (const [i, [x, z, t, k]] of trees.entries()) {
-    if (!k) { cypress(b, x, 0, z, t, { r: 1.15, seed: i }); continue }
+    if (!k) { cypress(b, x, 0, z, t, { r: 0.95, seed: i }); continue }
     const y = t * 0.62; if (!L) { b.at(x, y, z, () => b.lathe([[0, -1.6], [2.8, 0], [0, 2.6]], 5, OAK[1], 0, 2 * pi, i)); continue }
     b.limb([x, 0, z], [x + 0.2, y - 0.6, z], 0.34, 0.22, 0x7e5a3e, 5, false); b.sway(0.03, () => { clump(b, x, y + 0.5, z, 2.5, 2.1, { tones: OAK, seed: i, n: 6 }); clump(b, x + (i % 3 ? 1.5 : -1.5), y - 0.3, z + 0.7, 1.8, 1.4, { tones: OAK, seed: i + 3, n: 5 }) })
   }
