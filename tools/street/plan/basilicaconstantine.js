@@ -36,6 +36,7 @@ export function height(x, z) {
     if (a < D.nave - 0.35) return x < -19.6 && a < 3.1 ? null : F
     if (abs(x - court.x) < court.half + 0.4 && z < court.z + court.deep + 0.35) return null
     if (D.bays.some((c) => abs(x - c) < D.arch[0] - 0.4)) return F
+    if (x > 18.6) return abs(a - D.door.side) < 1.2 ? F : null // the side rooms' own doors to the vestibule
     return abs(a - D.door.side) < 0.9 && x > -8.6 && x < 7.4 ? F : null
   }
   if (z > 12.9 && z < P.z + 5 * T + 0.35 && abs(u) < P.half + 0.75 && (z < P.z + 5 * T || abs(u) >= P.half - 0.35)) return null
@@ -90,7 +91,7 @@ export default {
     ],
     entrances: [{ name: ways[0].name, at: [-0.6, 18.4] }, { name: ways[1].name, at: [28.4, -2.2] }],
     quests: [
-      { name: 'The stone foot', at: [-18.9, 1.1], why: 'His foot is as long as you are tall. Every petitioner lays a wax tablet by it. One of them is not a petition.' },
+      { name: 'The stone foot', at: [-18.2, -1.2], why: 'His foot is as long as you are tall. Every petitioner lays a wax tablet by it. One of them is not a petition.' },
       { name: 'Court is sitting', at: [-0.6, -9.4], why: 'The city prefect judges here. The witness swears he saw nothing, and he swears it a little too early.' },
       { name: 'Pepper under the arch', at: [-12.3, 15.9], why: 'Before this hall, pepper stores stood here. Somebody still sells from the old stock, and nobody asks how he gets in.' },
     ],
