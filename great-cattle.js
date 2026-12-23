@@ -54,7 +54,7 @@ export const cattle = {
     h: M.hall.ridge + 0.2,
     sight: true,
     airy: true,
-    plan: { ...bull, boxes: { market: bull.boxes.market.filter((q) => q[4] < 3) } }, // (one walks about under the roof of the hall; `ceiling` keeps the lens below it)
+    plan: bull,
     plot: [22.5, 13.75],
     height: marketFloor,
     room: () => false,
