@@ -63,7 +63,11 @@ const files = {
   ...Object.fromEntries(['block', 'front', 'sides', 'back', 'garden', 'shut', 'pool', 'cold', 'round', 'sunlight', 'shafts'].map((k) => ['diocletian-' + k, (q) => import('./great-diocletian-' + k + '.js' + q)])),
 }
 const SLICE = 4 // milliseconds of unpacking a frame
-const HELD = 40 * 1048576
+// What the full versions of all of them may hold together. When that is used up, the farthest go back to their distant version to
+// make room for one that is nearer by YIELD metres or more, and none comes back before he has gone as far: so nothing comes and
+// goes while he walks up and down on one spot.
+const HELD = (globalThis.process?.env?.GREAT_HELD || 56) * 1048576, YIELD = 40 // (GREAT_HELD: a smaller one, for tests/great-room.test.js)
+const sizes = new Map() // what each piece holds, once it has been read
 
 // landmark-view.js `unpack`, in steps: yields often, so it can be spread over frames.
 function* unpacking(m) {
@@ -219,7 +223,14 @@ function fetchPiece(q, name) {
   // A module is never let go once it is read, so only the small crowd is one (under a new name each time). The rest are
   // read as text, from the same address, which the browser may keep: what is parsed goes when its arrays are made.
   const got = name === 'crowd' ? files[q.o.id + '-crowd'](visits++ ? '?' + visits : '').then((m) => m.take) : partsOf(`great-${q.o.id}-${name}.js`)
-  got.then((m) => wanted() && jobs.push(name === 'crowd' ? seat(q, m) : arrive(q, name, m, wanted)))
+  got.then((m) => {
+    if (!wanted()) return
+    if (name === 'crowd') return jobs.push(seat(q, m))
+    sizes.set(q.o.id + '-' + name, m.reduce((n, a) => n + a.corners * 16 + a.count * 2, 0))
+    // Larger than what is left: it waits until there is room (updateGreats sees to that).
+    if (!q.close && spare() < 0) return void delete q.asked[name]
+    jobs.push(arrive(q, name, m, wanted))
+  })
     .catch(() => setTimeout(() => wanted() && delete q.asked[name], 8000)) // no connection: tried again while he is near
 }
 function* arrive(q, name, parts, wanted) {
@@ -252,6 +263,7 @@ function* arrive(q, name, parts, wanted) {
   for (const mesh of meshes) (mesh.frustumCulled = true), (mesh.visible = false)
   q.near[name] = meshes
   q.mix[name] = 0
+  sizes.set(q.o.id + '-' + name, meshes.reduce((n, m) => n + m.geometry.userData.held, 0)) // (with its painted words)
 }
 // Words carved or painted on a piece (plan.signs).
 function board(s) {
@@ -325,6 +337,9 @@ function release(q, which = null) {
   if (!q.near.crowd) q.crowd?.group.removeFromParent(), q.crowd?.dispose(), (q.crowd = null)
   shut.add(q.o.id)
 }
+const sizeOf = (q, k) => sizes.get(q.o.id + '-' + k) || 0
+// What is left of it, with all that is on its way counted as here.
+const spare = () => all.reduce((n, q) => n - heldBy(q) - Object.keys(q.asked).reduce((m, k) => m + (q.near[k] ? 0 : sizeOf(q, k)), 0), HELD)
 const heldBy = (q) => Object.values(q.near).flat().reduce((n, m) => n + m.geometry.userData.held, 0) + (q.crowd?.cost().bytes || 0)
 
 // ---- Once a frame ----
@@ -339,6 +354,21 @@ const OUTSIDE = +new URLSearchParams(globalThis.location?.search || '').get('out
 const offing = (o) => OUTSIDE || Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))
 const outdoor = (o) => o.arch || o.airy // (nothing to be shut in: from its porch he sees the whole square, and it takes no other building's turn)
 const from = (o, k) => (o.inners.includes(k) || o.fine?.includes(k) ? o.draw[k] : Math.max(o.draw[k], offing(o)))
+const outsides = (q) => Object.keys(q.o.draw).filter((k) => !q.o.inners.includes(k))
+const lacking = (q) => q.lacks.reduce((n, k) => n + sizeOf(q, k), 0)
+// Lets the farthest go, one after another, while one that is nearer by YIELD waits for its outside, or more is held than may be.
+// First its distant version comes back as slowly as always (`gives`), then what it held is dropped. It returns when all of it fits.
+function makeRoom(order, eye) {
+  for (const q of order) if (q.gives) {
+    if (q.close) q.gives = false
+    else if (Object.keys(q.asked).every((k) => q.near[k]) && outsides(q).every((k) => !q.mix[k])) release(q), (q.gives = false), (q.gave = [eye.x, eye.z])
+  }
+  const room = spare(), coming = order.reduce((n, q) => n + (q.gives ? heldBy(q) : 0), room)
+  const first = coming < 0 ? order[0] : order.find((q) => !q.close && !q.gives && q.lacks.length && (coming <= 0 || coming < lacking(q)))
+  const last = first && order.findLast((q) => !q.close && !q.gives && q.rank >= first.rank + YIELD && outsides(q).some((k) => q.near[k]))
+  if (last) last.gives = true
+  return room
+}
 // eye: the lens; p: Lucius (or what the lens looks at); lamp: 0 by day to 1 and more when the lamps are lit.
 // Is any of its plot between the left and right edges of the picture? lens: the camera; none: yes.
 const V = new T.Vector3()
@@ -366,10 +396,12 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
   const order = [...all].sort((a, b) => a.rank - b.rank), rooms = new Set(order.filter((q) => !outdoor(q.o)).slice(0, 2).concat(order.filter((q) => outdoor(q.o) && q.rank < 200)))
   // Behind the walls of one of them the others can hardly be seen: there it is the two nearest again.
   const walled = order.some((q) => !outdoor(q.o) && q.away === 0)
-  let room = HELD
-  for (const q of order) room -= heldBy(q)
+  // close: he may be about to enter (until he is 20 m farther off again). It gets all it asks for, whatever is left, and never gives way.
+  for (const q of order) (q.close = q.o.arch ? q.his < 20 : q.rank < q.o.draw[q.o.inners[0]] + q.o.sooner + (q.close ? 20 : 0) && (q.close || rooms.has(q))), (q.lacks = outsides(q).filter((k) => !q.asked[k] && (q.away < from(q.o, k) + q.o.sooner || q.his < 20)))
+  for (const q of order) if (q.gave) q.close || Math.hypot(eye.x - q.gave[0], eye.z - q.gave[1]) > YIELD ? (q.gave = null) : (q.lacks = [])
+  let room = makeRoom(order, eye)
   for (const q of order) {
-    if (opening && q.ahead) for (const k of Object.keys(q.o.draw)) if (!q.asked[k] && !q.o.inners.includes(k) && q.away < from(q.o, k)) fetchPiece(q, k)
+    if (opening && q.ahead) for (const k of Object.keys(q.o.draw)) if (q.lacks.includes(k) && !q.asked[k] && q.away < from(q.o, k) && (q.close || (!q.gives && room >= sizeOf(q, k)))) (room -= sizeOf(q, k)), fetchPiece(q, k)
     const { o } = q, sun = o.plan.inside.sun, reach = Math.max(...Object.keys(o.draw).map((k) => from(o, k)))
     if (q.rank > reach + o.sooner + 60 && Object.keys(q.asked).length) release(q)
     // (brief: a house's rooms go again as soon as he has left it well behind, not only when two others are nearer.)
@@ -378,7 +410,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
     const [hu, hv] = p ? within(o, p.x, p.z) : [0, 0], sees = (name) => !o.sees || !p || o.sees(name, hu, hv, q.his < 1 ? floorAt(o, hu, hv) : 0)
     // Outside and doors first, then the room and its sunlight; one piece at a time.
     // (Whichever he may be about to enter gets its rooms however much the others' outsides hold: its doors stay shut until they are here, and he would wait there for good.)
-    if ((!opening || (rooms.has(q) && greatsReady())) && !jobs.length && Object.keys(q.asked).every((k) => q.near[k]) && (room > 0 || (rooms.has(q) && q.rank < inner))) {
+    if ((!opening || (rooms.has(q) && greatsReady())) && !jobs.length && Object.keys(q.asked).every((k) => q.near[k]) && (q.close || (!q.gives && !q.gave && room > 0 && room >= lacking(q)))) {
       const next = [
         ...Object.keys(o.draw).filter((k) => !o.inners.includes(k)).map((k) => [k, q.away < from(o, k) + o.sooner || q.his < 20]),
         ...(o.arch ? [] : Object.keys(doors)).map((k) => [k, rooms.has(q) && q.rank < inner]),
@@ -386,8 +418,9 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
         ...(o.plan.crowd ? [['crowd', rooms.has(q) && q.rank < inner]] : []),
         ...(sun ? [[sun.patch, rooms.has(q) && q.rank < inner], [sun.shaft, rooms.has(q) && q.rank < inner]] : []),
       ].find(([k, want]) => want && !q.asked[k])
-      if (next) fetchPiece(q, next[0])
+      if (next) (room -= sizeOf(q, next[0])), fetchPiece(q, next[0])
     }
+    if (!q.close && !q.gives && q.lacks.length && room < lacking(q)) room = 0 // what is left is kept for this one: nobody farther off takes it, to give it back at once
     // The doors open once the room can be drawn.
     const ready = o.inners.every((k) => q.near[k]), main = o.inners[0]
     if (ready) shut.delete(o.id)
@@ -403,7 +436,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
       if (doors[name]) { for (const m of high || []) (m.visible = !(q.low[doors[name]] ? q.mix[doors[name]] > 0 : open && sees(doors[name])) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
       if (sun && (name === sun.patch || name === sun.shaft)) { for (const m of high) (m.visible = open && day > 0.01), (m.userData.share.value = name === sun.shaft ? 1 : day), (m.material.opacity = name === sun.shaft ? day : 1); continue }
       if (!low) { for (const m of high) (m.visible = open && sees(name)), (m.userData.share.value = 1); continue }
-      const want = high && sees(name) && (!walled || rooms.has(q)) && (q.away < from(o, name) * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
+      const want = high && !q.gives && sees(name) && (!walled || rooms.has(q)) && (q.away < from(o, name) * (q.mix[name] ? 1.12 : 1) || q.his < 3) ? 1 : 0
       const was = q.mix[name] || 0, slow = o.inners.includes(name) ? 0.35 : SLOWLY
       const mix = want === was ? was : still || !q.ahead || opening === 'unseen' || faded || q.away > 300 ? want : want ? Math.min(1, was + dt / slow) : Math.max(0, was - dt / slow)
       if (high) q.mix[name] = mix
@@ -440,7 +473,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
   }
 }
 // Is every outside in the picture here in full?
-export const greatsReady = () => all.every((q) => !q.ahead || Object.keys(q.o.draw).every((k) => q.o.inners.includes(k) || q.away >= from(q.o, k) || q.near[k]))
+export const greatsReady = () => all.every((q) => !q.ahead || outsides(q).every((k) => q.away >= from(q.o, k) || q.near[k] || (!q.asked[k] && sizes.has(q.o.id + '-' + k)))) // (or it waits for room)
 // While the city's shadows are drawn, the distant versions stand for all.
 export function castGreats(on) {
   for (const q of all)
@@ -468,6 +501,9 @@ export function setCrowd(id, { full, cheer }) {
 export const hiddenFrom = (eye) => screened(eye, (o) => (all.find((q) => q.o === o)?.entry.ghost ?? 1) > 0.999)
 export const greatState = () => ({
   held: all.reduce((n, q) => n + heldBy(q), 0),
+  close: all.reduce((n, q) => n + (q.close ? heldBy(q) : 0), 0), // of that, those he may be about to enter
+  limit: HELD,
+  gives: all.filter((q) => q.gives).length,
   jobs: jobs.length,
   step: doing,
   buildings: all.map((q) => ({ id: q.o.id, shut: shut.has(q.o.id), near: Object.keys(q.near), mix: { ...q.mix }, crowd: q.crowd?.cost(), away: Math.round(q.away), triangles: q.g.children.filter((m) => m.isMesh && m.visible).reduce((n, m) => n + m.geometry.index.count / 3, 0) })),
