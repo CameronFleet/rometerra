@@ -74,8 +74,8 @@ export function atlas({ list, names, go, pause }) {
   }
   function draw() {
     const all = list.reduce((n, q) => n + missing(q).length, 0), groups = new Map()
-    only &&= !!live
-    $('sift').hidden = !live
+    only &&= !!live && all > 0
+    $('sift').hidden = !live || !all // (all in the game: nothing to sift)
     $('all').setAttribute('aria-pressed', !only); $('soon').setAttribute('aria-pressed', only)
     $('soon').textContent = `Not in the game yet (${all})`
     for (const q of list) {
