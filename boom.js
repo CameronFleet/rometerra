@@ -23,6 +23,7 @@ export function solids(list, ground = () => 0) {
       y0: base + (o.up ?? -1),
       y1: base + o.h,
       thin: !!o.thin, // a gate's pier: Lucius may stand against it, even in it, and it still hides him
+      post: !!o.post, // a column standing by itself: the arm passes it by, and it opens before him instead (posts below)
       ref: o.ref ?? o,
       stamp: 0,
     }
@@ -41,6 +42,15 @@ export function solids(list, ground = () => 0) {
   return { grid, boxes, stamp: 0 }
 }
 
+// Which of a plan's boxes [u, v, w, d, from, to] are columns: slender, about square, tall, and none beside it so close that the
+// two are pieces of one wall. As he walks along a colonnade the arm must not go in and out at each of them.
+export const POST = { wide: 1.7, tall: 2, apart: 0.5 }
+export function posts(boxes) {
+  const slim = boxes.map(([, , w, d, from, to]) => Math.max(w, d) <= POST.wide && Math.min(w, d) > 0.55 * Math.max(w, d) && to - from > POST.tall)
+  const own = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.3 // (its base and its capital)
+  return boxes.map((a, i) => slim[i] && !boxes.some((b, j) => j !== i && slim[j] && !own(a, b) && Math.max(Math.abs(a[0] - b[0]) - (a[2] + b[2]) / 2, Math.abs(a[1] - b[1]) - (a[3] + b[3]) / 2) < POST.apart))
+}
+
 // A point in a box's own frame (turned boxes only).
 const localX = (b, x, z) => (b.c === undefined ? x : (x - b.cx) * b.c - (z - b.cz) * b.s)
 const localZ = (b, x, z) => (b.c === undefined ? z : (x - b.cx) * b.s + (z - b.cz) * b.c)
@@ -51,9 +61,9 @@ function contains(b, x, y, z, pad) {
 }
 
 // The box holding a point (padded), or null.
-export function solidAt(index, x, y, z, pad = 0.25, skip = null) {
+export function solidAt(index, x, y, z, pad = 0.25, skip = null, columns = false) { // columns: pass those by
   for (const b of index.grid.get(keyOf(cellOf(x), cellOf(z))) || [])
-    if (b !== skip && contains(b, x, y, z, pad)) return b
+    if (b !== skip && !(columns && b.post) && contains(b, x, y, z, pad)) return b
   return null
 }
 
@@ -110,7 +120,7 @@ export function reach(index, origin, eye, { pad = 0.25, margin = 0.3 } = {}) {
   const length = Math.hypot(eye.x - origin.x, eye.y - origin.y, eye.z - origin.z)
   if (length < 1e-6) return 1
   const list = candidates(index, origin, eye, pad, scratch).filter(
-    (b) => !contains(b, origin.x, origin.y, origin.z, pad),
+    (b) => !b.post && !contains(b, origin.x, origin.y, origin.z, pad),
   )
   let t = 1
   // Walk back from the eye: while it sits inside a box, move to that box's entry.
@@ -139,7 +149,7 @@ export function underVaults(walls, vaults, origin, eye, short) {
 export function firstWall(index, a, b, pad = 0.2) {
   let t = 1
   for (const box of candidates(index, a, b, pad, scratch)) {
-    if (contains(box, a.x, a.y, a.z, pad)) continue
+    if (box.post || contains(box, a.x, a.y, a.z, pad)) continue
     const span = slab(box, a, b, pad)
     if (span) t = Math.min(t, span[0])
   }
@@ -156,7 +166,7 @@ export function settle(index, origin, eye, t, want, { pad = 0.25, margin = 0.3 }
     const x = origin.x + (eye.x - origin.x) * t,
       y = origin.y + (eye.y - origin.y) * t,
       z = origin.z + (eye.z - origin.z) * t
-    const box = solidAt(index, x, y, z, pad)
+    const box = solidAt(index, x, y, z, pad, null, true)
     if (!box || contains(box, origin.x, origin.y, origin.z, pad)) return t
     const span = slab(box, origin, eye, pad)
     if (!span) return t

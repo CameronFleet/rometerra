@@ -5,6 +5,7 @@
 import * as T from 'three'
 import { landmarks, inside, boxes, SHADE, GLOW } from './landmarks.js'
 import { far } from './landmark-far.js'
+import { posts } from './boom.js'
 import { sight, brim } from './detail.js'
 const fetchers = {
   portunus: () => import('./landmark-near-portunus.js'),
@@ -60,6 +61,15 @@ export function unpack(m) {
 // of the change-over (`share`: 1 all of it, 0 none; below 0, the other half of the dots).
 // knobs.foot: its own ground. What stands high above that is in clearer air, so that a tall thing can be steered by.
 const GROUNDLESS = { value: 1e5 }
+// The building he is in stays standing: only what is between the lens and him opens, as wide as he needs and soft at the edge,
+// in the same dot pattern (so what lies behind it, its own floor and far walls, is there to see). at: his chest as the lens sees
+// it; up: which way is up for the lens. knobs.opens: 0 shut, 1 open; to 2, all that is close before the lens goes as well.
+export const OPENING = { at: { value: new T.Vector3(0, 0, -1) }, up: { value: new T.Vector3(0, 1, 0) }, full: 1.7, edge: 3.1, feet: -1.15 }
+const SHUT = { value: 0 }
+export function openTo(lens, x, y, z) {
+  OPENING.at.value.set(x, y, z).applyMatrix4(lens.matrixWorldInverse)
+  OPENING.up.value.set(0, 1, 0).transformDirection(lens.matrixWorldInverse)
+}
 export class Stone extends T.MeshStandardMaterial {
   constructor(knobs) {
     super({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide })
@@ -76,6 +86,9 @@ export class Stone extends T.MeshStandardMaterial {
     shader.uniforms.lamplight = this.knobs.lamplight
     shader.uniforms.share = this.knobs.share
     shader.uniforms.foot = this.knobs.foot || GROUNDLESS
+    shader.uniforms.gives = this.knobs.opens || SHUT
+    shader.uniforms.himAt = OPENING.at
+    shader.uniforms.upward = OPENING.up
     shader.uniforms.brim = brim
     // Colours are read inside the triangle, or thin slivers leave dark specks along edges.
     const within = (k) => T.ShaderChunk[k].replaceAll('varying ', 'centroid varying ')
@@ -84,7 +97,7 @@ export class Stone extends T.MeshStandardMaterial {
       .replace('#include <color_vertex>', `#include <color_vertex>\nvColor.rgb*=vColor.rgb*${SHADE.toFixed(3)};\nvGlow=glow*glow*${GLOW.toFixed(3)};`)
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvAbove=survey.y-foot;')
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <color_pars_fragment>', within('color_pars_fragment') + '\nuniform vec3 lamplight;\nuniform float share;\nuniform float brim;\ncentroid varying float vGlow;\nvarying float vAbove;')
+      .replace('#include <color_pars_fragment>', within('color_pars_fragment') + '\nuniform vec3 lamplight;\nuniform float share;\nuniform float gives;\nuniform vec3 himAt;\nuniform vec3 upward;\nuniform float brim;\ncentroid varying float vGlow;\nvarying float vAbove;')
       .replace('#include <fog_fragment>', T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix(', 'fogFactor*=1.-.6*smoothstep(9.,21.,vAbove);\n\tfogFactor=max(fogFactor,brim*smoothstep(.75*fogFar,fogFar,vFogDepth));\n\tgl_FragColor.rgb = mix('))
       .replace(
         '#include <clipping_planes_fragment>',
@@ -92,6 +105,16 @@ export class Stone extends T.MeshStandardMaterial {
         if(abs(share)<1.){
           float dots=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
           if(share>=0.?dots>=share:dots<-share)discard;
+        }
+        if(gives>0.){
+          float way=vViewPosition.z/-himAt.z;
+          vec3 seen=-vViewPosition;
+          if(way<1.&&dot(seen-himAt,upward)>${OPENING.feet.toFixed(2)}){
+            float off=length(seen.xy/max(way,.001)-himAt.xy),before=length(seen-himAt);
+            float gone=min(gives,1.)*(1.-smoothstep(${OPENING.full.toFixed(2)},${OPENING.edge.toFixed(2)},off))*smoothstep(.5,1.2,before);
+            gone=max(gone,clamp(gives-1.,0.,1.)*(1.-smoothstep(.3,.5,way)));
+            if(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))<gone)discard;
+          }
         }`,
       )
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*lamplight*vGlow;')
@@ -132,8 +155,11 @@ function lettering(c) {
   })
 }
 // Boxes for the street camera (boom.js solids).
+const columns = new WeakMap()
+const columnsOf = (list) => columns.get(list) || (columns.set(list, posts(list)), columns.get(list))
 export const cameraBoxes = (o, ref) =>
-  (o.boxes || boxes[o.id]).map(([u, v, w, d, from, to, turn = 0]) => ({
+  (o.boxes || boxes[o.id]).map(([u, v, w, d, from, to, turn = 0], i, list) => ({
+    post: columnsOf(list)[i],
     x: o.x + (u * o.c + v * o.s) * o.scale,
     z: o.z + (v * o.c - u * o.s) * o.scale,
     w: w * o.scale,
@@ -155,9 +181,10 @@ export function buildLandmarks(scene, cut, picks, spot) {
     g.name = o.id
     scene.add(g)
     const lamplight = { value: new T.Color(0, 0, 0) }
+    const opens = { value: 0 }
     const part = (packed) => {
       const share = { value: 1 },
-        m = new T.Mesh(unpack(packed), new Stone({ lamplight, share }))
+        m = new T.Mesh(unpack(packed), new Stone({ lamplight, share, opens }))
       if (o.base !== undefined) m.material.defines.RIGID_BODY = 1
       m.scale.setScalar(packed.unit * o.scale)
       m.position.fromArray(packed.mid).multiplyScalar(o.scale)
@@ -177,7 +204,7 @@ export function buildLandmarks(scene, cut, picks, spot) {
     picks.push(low)
     const across = Math.abs(o.c), along = Math.abs(o.s)
     const entry = {
-      g, mesh: low, k: o.id, landmark: o, x: o.x, z: o.z,
+      opens, g, mesh: low, k: o.id, landmark: o, x: o.x, z: o.z,
       w: (o.w * across + o.d * along) * o.scale,
       d: (o.d * across + o.w * along) * o.scale,
       h: o.h * o.scale,

@@ -198,7 +198,7 @@ export function buildGreats(scene, cut, picks, spot) {
     g.rotation.y = o.yaw
     g.name = o.id
     scene.add(g)
-    const q = { o, g, near: {}, low: {}, mix: {}, stands: {}, asked: {}, halos: {}, away: Infinity, lamp: { value: new T.Color(0, 0, 0) }, roomLamp: { value: new T.Color(0, 0, 0) } }
+    const q = { o, g, near: {}, low: {}, mix: {}, stands: {}, asked: {}, halos: {}, away: Infinity, opens: { value: 0 }, lamp: { value: new T.Color(0, 0, 0) }, roomLamp: { value: new T.Color(0, 0, 0) } }
     for (const [name, parts] of Object.entries(far[o.id].far))
       q.low[name] = parts.map((m) => {
         const mesh = put(q, name, m, whole(m))
@@ -210,7 +210,7 @@ export function buildGreats(scene, cut, picks, spot) {
         return mesh
       })
     const across = Math.abs(o.c), along = Math.abs(o.s)
-    q.entry = { g, mesh: q.low[o.outer][0], k: o.id, landmark: o, x: o.x, z: o.z, w: o.w * across + o.d * along, d: o.d * across + o.w * along, h: o.h, shade: spot(scene, o.x, o.z, 99, 99) }
+    q.entry = { opens: q.opens, g, mesh: q.low[o.outer][0], k: o.id, landmark: o, x: o.x, z: o.z, w: o.w * across + o.d * along, d: o.d * across + o.w * along, h: o.h, shade: spot(scene, o.x, o.z, 99, 99) }
     cut.push(q.entry)
     for (const m of Object.values(q.low).flat()) m.fades = q.entry
     // The few who are always in there (art.js puts them in): seen only while the room is.
@@ -227,7 +227,7 @@ export function buildGreats(scene, cut, picks, spot) {
 function put(q, name, m, geometry) {
   const { sun } = q.o.plan.inside, light = sun && (name === sun.patch || name === sun.shaft)
   const share = { value: 1 }
-  const material = light ? sunlight(name === sun.shaft, share) : new Stone({ lamplight: q.o.inners.includes(name) ? q.roomLamp : q.lamp, share, foot: { value: q.o.base } })
+  const material = light ? sunlight(name === sun.shaft, share) : new Stone({ lamplight: q.o.inners.includes(name) ? q.roomLamp : q.lamp, share, opens: q.opens, foot: { value: q.o.base } })
   material.defines.RIGID_BODY = 1
   const mesh = new T.Mesh(geometry, material)
   mesh.scale.setScalar(m.unit)
@@ -542,7 +542,7 @@ export function setCrowd(id, { full, cheer }) {
   q.cheer = cheer ?? q.cheer
 }
 // What the forum round the lens hides (great.js), but for a building that is faded.
-export const hiddenFrom = (eye) => screened(eye, (o) => (all.find((q) => q.o === o)?.entry.ghost ?? 1) > 0.999)
+export const hiddenFrom = (eye) => screened(eye, (o) => { const q = all.find((q) => q.o === o); return (q?.entry.ghost ?? 1) > 0.999 && !q?.opens.value })
 export const greatState = () => ({
   held: all.reduce((n, q) => n + heldBy(q), 0),
   close: all.reduce((n, q) => n + (q.close ? heldBy(q) : 0), 0), // of that, those he may be about to enter
