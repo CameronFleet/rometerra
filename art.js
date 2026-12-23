@@ -4,7 +4,7 @@ import { shareShapes } from './thrift.js'
 import { horse } from './horse-model.js'
 import { obelisk } from './campus.js'
 import {groundMatrix} from './roads.js'
-import { bounds, elevation, even, level, bridgehead, ramparts, segments, servian } from './geography.js'
+import { bounds, elevation, even, flagStone, FLAGGED, level, bridgehead, ramparts, segments, servian } from './geography.js'
 import { pattern, globalPoint } from './architecture.js'
 import { shrines } from './monuments.js'
 import { round, YAW } from './city-turn.js'
@@ -3036,14 +3036,12 @@ function* build(scene) {
     mesh.position.z = z
     mesh.rotation.y = YAW
   }
-  for (let j = -33; j <= 41; j++) {
+  for (let j = FLAGGED.j[0]; j <= FLAGGED.j[1]; j++) {
     yield
-    const z = j * 1.05
-    for (let i = -13; i <= 13; i++) {
-      const x = i * 1.94 + (j % 2) * 0.97
-      if (x < -24.23 || (PLAN && !even(...round(x * 5, z * 5), 9.6, 5.2))) continue // (drawn five times this size, below; on a hill the ground itself is seen)
-      const grass =
-        z > 6.6 && x > -10 && x < 7 && z < 18.6 && Math.abs(x - 1) > 1.45 && Math.abs(z - 10.5) > 0.67
+    for (let i = FLAGGED.i[0]; i <= FLAGGED.i[1]; i++) {
+      const stone = flagStone(i, j)
+      if (!stone) continue // (drawn five times this size, below; on a hill the ground itself is seen)
+      const { x, z, grass } = stone
       const path = Math.abs(x - 7) < 2 || Math.abs(z + 1) < 1.6 || x < -16
       const c = grass
         ? pick([0x94a94b, 0x9bad50, 0xa9b657])
@@ -3073,7 +3071,7 @@ function* build(scene) {
 
       if (grass && PLAN) {
         mute = true
-        const [X, Z] = [x * 5, z * 5]
+        const [X, Z] = round(x * 5, z * 5)
         if (freeLot(X, Z, 2, 2, 0.5) && !nearStreet(X, Z, 2) && !onSquare(X, Z, 1.5) && walkable(Math.round(X), Math.round(Z))) plant(j % 3 ? 'grass' : 'flowers', X, elevation(X, Z) - 0.05, Z, { s: 0.55, yaw: X + Z })
       }
       if (grass)

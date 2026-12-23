@@ -5,7 +5,7 @@
 // A piece's low side is its front (+z). lean: metres up for each metre along the piece, so that a wall's top follows a street.
 import { atOnce } from './turns.js'
 import { PLAN, onSquare } from './city-plan.js'
-import { elevation } from './geography.js'
+import { elevation, onFlags } from './geography.js'
 import { streetLines, freeLot, shops, walkable } from './world.js'
 import { toLocal } from './streetplan.js'
 import { noise } from './ground.js'
@@ -280,7 +280,7 @@ export function* plantSteps() {
       const j = kind === 'vines' ? 0 : step * 0.55, a = u + (roll(u + cx, v + cz) - 0.5) * j, b = v + (roll(u + cx, v + cz, 1) - 0.5) * j, x = cx + long[0] * a - long[1] * b, z = cz + long[1] * a + long[0] * b
       if (roll(x, z, 2) > share || !within(poly, x, z) || holes.some((h) => within(h, x, z))) continue
       const s = streetLines.nearestPoint(x, z, 8)
-      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || padAt(x, z, 4) || onSquare(x, z, 2.2) || PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || (nearStair(x, z, 3) && !onStair(x, z, 3)) || underWall(x, z)) continue
+      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || ((!KINDS[kind] || /scrub|rock/.test(kind)) && onFlags(x, z, 1)) || padAt(x, z, 4) || onSquare(x, z, 2.2) || PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || (nearStair(x, z, 3) && !onStair(x, z, 3)) || underWall(x, z)) continue
       const gx = (elevation(x + 1.5, z) - elevation(x - 1.5, z)) / 3, gz = (elevation(x, z + 1.5) - elevation(x, z - 1.5)) / 3, grade = Math.hypot(gx, gz)
       if (grade > 1.2) continue
       let k = pick(list, roll(x, z, 3))
@@ -294,8 +294,6 @@ export function* plantSteps() {
       lots.get(id).push({ k, x, y: y - 0.08, z, yaw, sx: size, sy: size, sz: size })
     }
   }
-  // (Never on the Forum's own flags, from the Sacred Way to the Curia. Its middle is an empty lot, whose edge is no wall.)
-  const onForum = (x, z) => Math.hypot(x + 8, z + 32) < 45
   // Open ground round both ends of a stair, and in the corners where streets bend or meet: low tufts in patches, thicker along the
   // foot of a wall and with a bush there now and then, off the ways and clear of doors, so that it is not bare sand.
   const been = new Set(), beds = (PLAN?.planting || []).map(({ poly }) => [poly, ...[0, 1].flatMap((k) => { const l = poly.map((p) => p[k]); return [Math.min(...l), Math.max(...l)] })])
@@ -317,7 +315,7 @@ export function* plantSteps() {
       if (d < 1.6 || !freeLot(x, z, 1.2, 1.2, foot ? 0.3 : 1.2)) continue
       const wall = foot && !freeLot(x, z, 1.2, 1.2, 1.9)
       if (!wall && chance > thick) continue
-      if (onForum(x, z)) continue
+      if (onFlags(x, z, 1.2)) continue // (never out of the Forum's flags, nor over their edge)
       if (padAt(x, z, 4) || onSquare(x, z, 1.5) || onStair(x, z, 1.5) || !walkable(Math.round(x), Math.round(z)) || planned(x, z)) continue
       if (PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || PLAN.loose.some(([, , a, b]) => Math.hypot(x - a, z - b) < 2.6) || shops.some((q) => Math.abs(q.x - x) < 14 && Math.abs(q.z - z) < 14 && atDoor(q, x, z, foot ? 1.2 : 0)) || (foot && fronts(x, z).some((q) => atDoor(q, x, z, 1.2)))) continue
       const bush = wall && d > 2.5 && roll(i, j, 17) < 0.22, size = (bush ? 0.45 : 0.55) + roll(i, j, 14) * 0.4, id = Math.floor(x / LOT) + ',' + Math.floor(z / LOT)
