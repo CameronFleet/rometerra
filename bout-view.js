@@ -44,6 +44,7 @@ const css = `
 #sandVeil{position:fixed;inset:0;z-index:44;background:#120b07;opacity:0;pointer-events:none;transition:opacity .28s}
 #sandVeil.down{opacity:1}
 #sandLabel[hidden],#sandBill[hidden],#sandTop[hidden],#sandSalute[hidden],#sandShout[hidden],#sandSay[hidden],#sandScene[hidden],#sandDo[hidden],#sandCall[hidden]{display:none!important}
+body.sandIn #walkFlag{display:none!important}
 /* On the sand the screen is the sand: his health, the crowd, Settings. */
 body.onSand :is(header,#radar,#expand,#resize,#trail,#bearing,#place,#placeCard,#viaCard,#labels,#fieldEat,#stick,#mp,#mpLog,#repeat,#counter,#skillAct,#stam,#stamp,#dispatch,#tip,#piles,#sandLabel){display:none!important}
 body.onSand nav{width:auto!important;left:auto!important;translate:none!important;right:max(10px,env(safe-area-inset-right))!important;bottom:max(10px,env(safe-area-inset-bottom))!important;grid-template-columns:none!important;padding:0!important;border-radius:15px!important}
@@ -493,6 +494,7 @@ export function sandStage(ctx) {
       if (!F?.b) return
       view.aimLens({ yaw: C.yaw, pitch: 0.3, zoom: 17, fov: 84, bare: true })
       F.mode = 'walk'
+      document.body.classList.add('sandIn')
       ctx.travel({ ...round(at(0, 5.5)), sand: 1 })
     })
   }
@@ -530,6 +532,7 @@ export function sandStage(ctx) {
   }
   function begin() {
     F.mode = 'fight'
+    document.body.classList.remove('sandIn')
     F.near = 1
     top.hidden = false
     bar()
@@ -917,8 +920,7 @@ export function sandStage(ctx) {
       if (/helmet off/.test(line)) {
         F.hush = 0.97
         // His face, with the other man at the edge of the picture.
-        const face = view.hero.g.rotation.y, him = atan2(f.x - p.x, f.z - p.z), away = sin(him - face) > 0 ? -1 : 1
-        view.aimLens({ yaw: face + away * (cos(him - face) > 0.3 ? 0.85 : 0.35), pitch: 0.36, zoom: 11.5, fov: 60, lift: LIFT() })
+        view.aimLens({ yaw: atan2(f.x - p.x, f.z - p.z) + 0.85, pitch: 0.36, zoom: 11.5, fov: 60, lift: LIFT() })
         later(500, () => { lend(F.b.style, false); F.bare = true; ctx.sound([196]) })
       } else if (/That’s Lucius/.test(line)) (F.hush = 0.7), noise.gasp()
       else if (/LUCIUS/.test(line)) {
@@ -1036,7 +1038,7 @@ export function sandStage(ctx) {
     f.puff?.dispose()
     for (const e of [wave, callEl, shoutEl, sayEl, scene, todo, top]) e.hidden = true
     scene.onclick = null
-    document.body.classList.remove('onSand', 'questFight', 'sandQuiet', 'sandDone')
+    document.body.classList.remove('onSand', 'questFight', 'sandQuiet', 'sandDone', 'sandIn')
     view.fightCamera?.(false)
     view.aimLens(null)
     view.lend(null)
@@ -1093,6 +1095,7 @@ export function sandStage(ctx) {
         }
       }
       F.rig.g.position.set(f.x, ground(f.x, f.z), f.z)
+      if (F.mode === 'finger') view.face = atan2(f.x - p.x, f.z - p.z) // they look at each other
       if (F.mode === 'finger' || F.mode === 'end') !F.leave && turn(F.rig, atan2(p.x - f.x, p.z - f.z), dt || 0.016)
       else turn(F.rig, f.yaw, dt || 0.016)
       F.rig.gaze = 0

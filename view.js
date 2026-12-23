@@ -2150,6 +2150,7 @@ export function* createView(canvas, state) {
     fightCamera,
     aimLens(o) { if (o?.quick) handled = 9; aimed = o || null }, // games
     lend(kit) { lentKit = kit || null; dress() }, // games
+    set face(yaw) { facing = yaw }, // games
     get hero() { return hero }, // games: a pose of its own after render (a salute)
     scene,
     get shadersLeft() { return warm.left }, // ready.js: how many kinds of surface are still to be made ready
