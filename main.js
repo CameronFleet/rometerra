@@ -72,7 +72,7 @@ import { multiplayer } from './multiplayer.js'
 import { barred, doorstep } from './great.js'
 import { stick as stickReading, stickHeading } from './movement.js'
 import { viaCard } from './viacard.js' // Round 14: street names and facts
-import { noticeQueue } from './notices.js' // one big notice at a time
+import { noticeQueue, readSecs } from './notices.js' // one big notice at a time
 import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
 import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
@@ -977,8 +977,10 @@ function log(msg) {
 function notify(msg, duration = 2900) {
   const el = $('#notice')
   // The long one (a quest's rewards) takes its turn at the top; a small one waits for it to finish.
+  // The long one stays for as long as its words take to read; after 5.2 seconds it goes when he walks on.
+  const { x, z } = p
   if (duration === 5200 || notices.current === 'account')
-    notices.push({ id: duration === 5200 ? 'account' : 'after', secs: duration === 5200 ? 5.2 : 0.01, show: () => showNotice(el, msg, duration), hide: () => duration === 5200 && (el.style.opacity = 0) })
+    notices.push({ id: duration === 5200 ? 'account' : 'after', secs: duration === 5200 ? readSecs(msg) : 0.01, away: () => Math.hypot(p.x - x, p.z - z) > 3, show: () => showNotice(el, msg, duration), hide: () => duration === 5200 && (el.style.opacity = 0) })
   else showNotice(el, msg, duration)
   log(msg)
 }
