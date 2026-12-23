@@ -998,6 +998,11 @@ export function* createView(canvas, state) {
     // (From far off it may stand beyond a wall, which fades, like the usual lens; near him it stays on his side of it.)
     const stop = at(free)
     free = Math.max(LOOK.least, free * (free > 9 ? underVaults(blockers, vaultsOver, origin, stop, reach(blockers, origin, stop)) : Math.min(firstWall(blockers, origin, stop), firstWall(vaultsOver, origin, stop))))
+    // (A low terrace he stands beside or on: the arm's rule leaves out what holds him, and the lens would stand in it.)
+    for (let d = free; free > 1 && d >= 1; d -= 0.25) {
+      const q = at(d)
+      if (!solidAt(blockers, q.x, q.y, q.z, 0.15) || solidAt(blockers, origin.x, origin.y, origin.z, 0)) { free = d; break }
+    }
     lowReach = still || !lowReach ? free : lowReach + (free - lowReach) * (1 - Math.exp(-dt * (free < lowReach ? 16 : 4)))
     const spot = at(lowReach), aside = LOOK.aside * share * T.MathUtils.smoothstep(6 - lowReach, 0, 4)
     if (aside) {
@@ -1489,7 +1494,8 @@ export function* createView(canvas, state) {
     // Buildings whose box holds the lens (Lucius on a temple's steps: the boom isn't pushed out of the one he stands in).
     holding.clear()
     if (!seeing && (!inside || hallOver)) {
-      for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z)) holding.add(b.ref)
+      const holdsHim = new Set(upward ? holders(blockers, p.x, floorY + 1.4, p.z) : []) // (he stands there himself: it is not solid there)
+      for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z)) if (!upward || !holdsHim.has(b)) holding.add(b.ref)
       // (A column of the building he is in a little sooner: the lens goes through it as he walks along.)
       for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z, 0.9)) if (b.post && b.ref.opens) holding.add(b.ref)
     }
