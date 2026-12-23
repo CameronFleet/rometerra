@@ -67,7 +67,7 @@ export const directory = [
   ...shrines,
 ].map((n, i) => {
   const q = { ...n, id: 'index' + i, type: 'mark' }, at = () => things.get(n.id) ?? n // (where the shrine, fountain or statue really stands: marks.js, art.js)
-  return n.id ? Object.defineProperties(q, { x: { get: () => at().x, enumerable: true }, z: { get: () => at().z, enumerable: true } }) : q
+  return n.id ? Object.defineProperties(q, { x: { get: () => at().x, enumerable: true }, z: { get: () => at().z, enumerable: true }, arrive: { get: () => n.arrive, enumerable: true } }) : q
 })
 // The ground as the city shows it (ground.js, 22 Dec 2026): each region's own earth, a little paler for the map.
 const hex = (n) => '#' + n.toString(16).padStart(6, '0')

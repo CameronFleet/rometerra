@@ -106,7 +106,7 @@ export const LARGE = {
 }
 // Its base and steps are solid (as art.js closes the ground under the old gates while it builds), and whoever is sent there comes
 // to stand before the steps. OPEN: those whose ground stays as it was.
-export const OPEN = new Set(Object.keys(TEMPLES))
+export const OPEN = new Set(['mark26', 'mark109'])
 function close({ id, mark, x, z, yaw }) {
   const q = !OPEN.has(id) && shutOf(id)
   if (!q) return
