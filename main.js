@@ -3795,7 +3795,7 @@ if (!returning)
     announce(true)
   }
 $('#begin').onclick = () => {
-  // It went on in another tab while the title stood here: load that first, then begin.
+  // It was played in another tab while the title stood here: load that first, then begin.
   if (tab.stale()) return goes(visit) < 3 ? goOnHere() : stepAside()
   setTimeout(() => arrived(visit), 3500) // (once nothing can cross any more: tab.crossed)
   playing = true

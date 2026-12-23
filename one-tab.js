@@ -6,8 +6,8 @@
 //  - An empty store (cleared by the browser) holds nothing newer: the tab writes.
 //  - A tab that stops puts its own state aside once (`:stopped`, one copy, the newest), in case it was ever wrong to.
 export const words = {
-  title: 'Your journey went on in another tab',
-  text: 'Your latest progress is there.',
+  title: 'This game is open in another tab',
+  text: 'Go on here?',
   here: 'Go on here',
   leave: 'Leave it',
   left: 'You can close this tab.',
