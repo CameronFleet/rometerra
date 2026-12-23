@@ -11,7 +11,9 @@ const { shrines } = await import('../monuments.js')
 const { roadwayAt } = await import('../viae.js')
 const { elevation } = await import('../geography.js')
 const { publicFiles } = await import('../files.js')
-const { statSync } = await import('node:fs')
+const { readFileSync } = await import('node:fs')
+const { gzipSync } = await import('node:zlib')
+const sent = (name) => gzipSync(readFileSync(new URL(`../${name}.js`, import.meta.url))).length // (as it goes over the line)
 const names = ['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges']
 const plans = {}
 for (const k of names) plans[k] = (await import(`../kit-${k}-far.js`)).plan
@@ -50,8 +52,9 @@ test('pieces of different kits have different names, and the files are light', (
   let start = 0
   for (const k of names) {
     for (const q of ['', '-far', '-near']) assert.ok(publicFiles.has(`kit-${k}${q}.js`), k + q)
-    start += statSync(new URL(`../kit-${k}-far.js`, import.meta.url)).size
-    assert.ok(statSync(new URL(`../kit-${k}-near.js`, import.meta.url)).size < 1048576, k)
+    const far = sent(`kit-${k}-far`), all = far + sent(`kit-${k}-near`)
+    start += far
+    assert.ok(all < 1048576, `${k}: ${(all / 1024).toFixed(0)} KB`)
   }
   assert.ok(start < 0.3 * 1048576, `${(start / 1024).toFixed(0)} KB at the start`)
 })
