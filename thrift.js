@@ -165,3 +165,68 @@ export function keeper(root, cut) {
     },
   }
 }
+
+// ---- Where things stand, worked out once a frame.
+// three.js does it for everything in the scene, put away or not: fifteen thousand things in the Forum, two in three of
+// them inside something that isn't shown (rooms, far houses, cut walls), and more than half the time of a picture. Now what is
+// put away waits until it is shown again; that its parent has moved meanwhile is noted on it.
+const plainWalk = T.Object3D.prototype.updateMatrixWorld
+export function onlySeen(scene) {
+  function walk(o, force) {
+    if (o.updateMatrixWorld !== plainWalk) return o.updateMatrixWorld(force) // (cameras, and whatever has its own way)
+    if (o.matrixAutoUpdate) o.updateMatrix()
+    if (o.matrixWorldNeedsUpdate || force) {
+      if (o.matrixWorldAutoUpdate) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix)
+      o.matrixWorldNeedsUpdate = false
+      force = true
+    }
+    under(o, force)
+  }
+  function under(o, force) {
+    const { children } = o
+    for (let i = 0; i < children.length; i++) {
+      const c = children[i]
+      if (c.visible) walk(c, force)
+      else if (force) c.matrixWorldNeedsUpdate = true
+    }
+  }
+  // updateMatrixWorld(true) still means everything.
+  scene.updateMatrixWorld = function (force) {
+    if (force) return plainWalk.call(this, true)
+    if (this.matrixAutoUpdate) this.updateMatrix()
+    const moved = this.matrixWorldNeedsUpdate && !this.matrixWorld.equals(this.matrix)
+    if (moved) this.matrixWorld.copy(this.matrix)
+    this.matrixWorldNeedsUpdate = false
+    under(this, moved)
+  }
+}
+
+// ---- Fading a building's own surfaces (not the people inside it) to `a`; 1 is solid.
+// Each mesh gets a surface of its own the first time: also one that came into the building after it had faded before (someone
+// far off, drawn in one piece), or the whole picture would stop at it. twin(m): its depth-only double.
+export function fadeGroup(g, a, twin) {
+  const solid = a >= 0.999
+  for (const m of [...g.children]) {
+    if (m.userData.person || m.userData.depthTwin) continue
+    if (m.material && !Array.isArray(m.material)) {
+      if (!m.userData.base) {
+        m.material = m.material.clone()
+        m.userData.base = [m.material.opacity, m.material.transparent, m.material.depthWrite]
+        // Only meshes that are solid to begin with get a depth twin (glass, awnings, haze stay as they are).
+        if ((m.isMesh || m.isInstancedMesh) && !m.material.transparent && m.material.depthWrite) m.userData.twin = twin(m)
+      }
+      const [opacity, transparent, depthWrite] = m.userData.base, mat = m.material
+      mat.opacity = opacity * a
+      if (mat.transparent !== (transparent || !solid)) {
+        mat.transparent = transparent || !solid
+        mat.needsUpdate = true
+      }
+      mat.depthWrite = depthWrite && solid
+      if (m.userData.twin) {
+        m.userData.twin.visible = !solid
+        if (m.isInstancedMesh) m.userData.twin.count = m.count
+      }
+    }
+    fadeGroup(m, a, twin)
+  }
+}

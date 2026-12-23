@@ -38,7 +38,35 @@ function read({ meta, heights, ground, roads, plots, landmarks, places, shared, 
   // Shrines: { id, x, z, yaw, w, d, put: [[piece, x, height above the shrine's ground, z, yaw, tints]], boxes: [[u, v, w, d, from, to]] }
   const h = hangings && columns(hangings.columns, hangings.count)
   const hung = Array.from({ length: hangings?.count || 0 }, (_, i) => ({ of: h.of[i], piece: hangings.pieces[h.piece[i]], side: h.side[i], v: h.v[i] / 100 })).filter((q) => !houses[q.of].gone)
-  return { hung: WITH.hangings ? hung : [], washing: WITH.washing ? washing : [], loose: WITH.finds ? loose : [], clearings: WITH.finds ? clearings : [], shrines: WITH.shrines ? shrines : [], openEnds, meta, small, turn, roads: ways, plots: houses, landmarks, places, shared, walls, planting, arches, paved: [...paved, ...walks(landmarks)], edges, gaps, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
+  return { hung: WITH.hangings ? hung : [], washing: WITH.washing ? washing : [], loose: WITH.finds ? loose : [], clearings: WITH.finds ? clearings : [], shrines: WITH.shrines ? shrines : [], openEnds, meta, small, turn, roads: squared(ways, landmarks), plots: houses, landmarks, places, shared, walls, planting, arches, paved: [...paved, ...walks(landmarks)], edges, gaps, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
+}
+// A stair that comes up askew onto a great building's terrace turns on its last landing and goes in square to the edge: no
+// step or side wall reaches in over the floor, and the edge does not run across the steps. (Each terrace: how far its front
+// lies before the building's middle, in metres.) A stair that is square to it already is left as the plan has it.
+const TERRACES = { capitol: 55 }
+const RISE = 1.95 / 12, TREAD = 0.4, LEVEL = 1.6 // (the stairs' own measures: stairs.js, which reads this file)
+function squared(roads, landmarks) {
+  for (const { id, x, z, yaw } of landmarks) if (TERRACES[id]) for (const r of roads) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), n = r.pts.length - 1, [ex, ez] = r.pts[n]
+    const before = ([a, b]) => (a - x) * s + (b - z) * c - TERRACES[id] // metres before the edge
+    if (!r.stairs || !r.own || n < 3 || Math.hypot(ex - x, ez - z) > 90 || Math.abs(before([ex, ez])) > 1.5) continue
+    const [px, pz] = r.pts[n - 1], l = Math.hypot(ex - px, ez - pz), turn = Math.acos(Math.min(1, -((ex - px) * s + (ez - pz) * c) / l))
+    if (turn < 0.05 || turn > 1.2 || Math.abs(r.y[n - 1] - r.y[n - 2]) > 0.05) continue
+    // Landings longer than they need be give up the rest, so that there is room for the turn.
+    const pts = [r.pts[0]], y = [r.y[0]]
+    for (let i = 1; i < n - 1; i++) {
+      const [a, b] = r.pts[i - 1], [d, e] = r.pts[i], long = Math.hypot(d - a, e - b), k = Math.abs(r.y[i] - r.y[i - 1]) < 0.05 ? Math.min(1, LEVEL / long) : 1, [f, g] = pts[i - 1]
+      pts.push([f + (d - a) * k, g + (e - b) * k]), y.push(r.y[i])
+    }
+    const round = r.half * Math.tan(turn / 2) + 0.3, [f, g] = pts.at(-1), corner = [f + ((ex - px) / l) * round, g + ((ez - pz) / l) * round], top = [corner[0] - s * round, corner[1] - c * round]
+    if (before(top) < Math.round(Math.abs(r.y[n] - r.y[n - 1]) / RISE) * TREAD * 0.8) continue // (no room: as it was)
+    const end = [top[0] - s * before(top), top[1] - c * before(top)]
+    // A way that met its old end meets the new one.
+    for (const q of roads) if (q !== r) for (const i of [0, q.pts.length - 1]) if (Math.hypot(q.pts[i][0] - ex, q.pts[i][1] - ez) < 0.3) q.pts[i] = end
+    r.y = [...y, r.y[n - 1], r.y[n - 1], r.y[n]]
+    r.pts = [...pts, corner, top, end]
+  }
+  return roads
 }
 // The great forums stand in the city, not on bare sand: a strip of slabs runs along their outer walls, from street to street and
 // into the ways between them. (Each: the sides that have it, in the forum's own frame: + or - across, + or - along. The sides

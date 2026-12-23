@@ -3,7 +3,7 @@ import { architectureCamera, slicedKinds, arrival, roomAt, roomName, sightline }
 import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
-import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR } from './boom.js'
+import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
@@ -35,7 +35,7 @@ import { packScene } from './pack.js'
 import { kit } from './art.js'
 import { createStream } from './stream.js'
 import { option } from './stream-plan.js'
-import { keeper } from './thrift.js'
+import { keeper, onlySeen, fadeGroup } from './thrift.js'
 import { artOf, regionOf } from './regions.js' // M3
 import { trafficView } from './traffic-view.js'
 import { castSpot, castAt, speakerKey, standInsAt } from './quest-cast.js' // who stands where in a quest scene
@@ -316,38 +316,7 @@ export function createView(canvas, state) {
     o.wake?.() // (a house's own meshes, made the first time it fades)
     const a = snap ? target : ghostStep(from, target, dt)
     o.ghost = a
-    const each = (g, fn) => {
-      for (const c of [...g.children]) {
-        if (c.userData.person || c.userData.depthTwin) continue
-        if (c.material && !Array.isArray(c.material)) fn(c)
-        each(c, fn)
-      }
-    }
-    if (!o.ghostOwn || o.landmark) {
-      o.ghostOwn = true
-      each(o.g, (m) => {
-        if (m.userData.base) return
-        m.material = m.material.clone()
-        m.userData.base = [m.material.opacity, m.material.transparent, m.material.depthWrite]
-        // Only meshes that are solid to begin with get a depth twin (glass, awnings, haze stay as they are).
-        if ((m.isMesh || m.isInstancedMesh) && !m.material.transparent && m.material.depthWrite) m.userData.twin = twin(m)
-      })
-    }
-    const solid = a >= 0.999
-    each(o.g, (m) => {
-      const [opacity, transparent, depthWrite] = m.userData.base
-      const mat = m.material
-      mat.opacity = opacity * a
-      if (mat.transparent !== (transparent || !solid)) {
-        mat.transparent = transparent || !solid
-        mat.needsUpdate = true
-      }
-      mat.depthWrite = depthWrite && solid
-      if (m.userData.twin) {
-        m.userData.twin.visible = !solid
-        if (m.isInstancedMesh) m.userData.twin.count = m.count
-      }
-    })
+    fadeGroup(o.g, a, twin)
   }
   // Every kind of surface made ready before it is wanted (ready.js), and as it is while its building fades: see ghost().
   const fading = (m) => [[m, m.material, true], [m, twinOf(m)]]
@@ -490,12 +459,11 @@ export function createView(canvas, state) {
     new T.PointsMaterial({ size: 0.052, color: 0xffec93, transparent: true, opacity: 0.78 }),
   )
   rome.add(motes)
-  const drops = []
-  for (let i = 0; i < 48; i++) {
-    const m = new T.Mesh(new T.OctahedronGeometry(0.048), new T.MeshBasicMaterial({ color: 0xe7fffb }))
-    rome.add(m)
-    drops.push(m)
-  }
+  // The splash of the fountain: 48 drops, drawn at once.
+  const drops = new T.InstancedMesh(new T.OctahedronGeometry(0.048), new T.MeshBasicMaterial({ color: 0xe7fffb }), 48), drop = new T.Matrix4()
+  drops.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  drops.boundingSphere = new T.Sphere(new T.Vector3(-5, 1, 1.15), 1.5) // (all of them, wherever each is)
+  rome.add(drops)
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const focus = new T.Vector3(state.x, 1.92, state.z)
@@ -881,7 +849,7 @@ export function createView(canvas, state) {
   // the model's many triangles), never under the floor or through a low vault.
   const roomWalls = new Map()
   let boomIn = 0
-  const lean = { turn: 0, up: 0 }
+  const lean = { turn: 0, up: 0, over: 0 }
   const LEANS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.9, -1.9, 2.5, -2.5].flatMap((turn) => [0, 0.3, 0.6].map((up) => ({ turn, up })))
   // How far the lens can stand back from him in there, turned and raised so much from where it would like to be.
   function roomBehind(o, origin, turn, up, length, at = new T.Vector3()) {
@@ -962,11 +930,21 @@ export function createView(canvas, state) {
     lean.at = to
     lean.turn += (to.turn - lean.turn) * ease
     lean.up += (to.up - lean.up) * ease
+    // Swinging round past a wall close behind him it goes over his head, where the roof is high enough, and not through the gap.
+    // (Where there is no room to stand back anywhere, in a narrow room, it stays close.)
+    let rise = 0
+    const rest = Math.min(length, room(to))
+    if (!o.set && rest >= CLEAR) {
+      const tops = o.ceiling(...within(o, origin.x, origin.z)) + o.base - 0.4
+      rise = overHead((more) => room({ turn: lean.turn, up: lean.up + more }), up + lean.up, tops - origin.y, Math.min(rest - 0.05, CLEAR + 0.7)) // (a little sooner than it must)
+    }
+    lean.over += (rise - lean.over) * (ease === 1 ? 1 : 1 - (1 - ease) ** (rise > lean.over ? 8 : 3))
+    const from = { turn: lean.turn, up: lean.up + lean.over }
     // (In a forum a column may pass between them as the lens swings round: that is a moment, his head filling the picture is worse.)
-    const reach = Math.max(o.set ? Math.min(length, NEAR) : 1.15, Math.min(length, room(lean)))
+    const reach = Math.max(o.set ? Math.min(length, NEAR) : 1.15, Math.min(length, room(from)))
     boomIn = !boomIn || ease === 1 ? reach : boomIn + (reach - boomIn) * (reach < boomIn && !o.set ? Math.min(1, ease * 3) : ease)
     // Easing in never leaves it behind a wall. (In a forum a column that passes as the view swings round must not make it jump.)
-    eye.copy(stand(lean)).sub(origin).multiplyScalar((o.set ? Math.min(boomIn, length) : Math.min(boomIn, reach + 0.3)) / length).add(origin)
+    eye.copy(stand(from)).sub(origin).multiplyScalar((o.set ? Math.min(boomIn, length) : Math.min(boomIn, reach + 0.3)) / length).add(origin)
     const [u, v] = within(o, eye.x, eye.z)
     eye.y = Math.min(Math.max(eye.y, feetAt(eye.x, eye.z) + 0.4), o.base + o.ceiling(u, v) - 0.4)
   }
@@ -1639,11 +1617,12 @@ export function createView(canvas, state) {
     if (!stream) groundLaying?.step(p, Math.max(330, scene.fog.far))
     flow.update(p, t, dt, !!(fight || enemy || collecting || calm), passers, !!(state.bath.inside || room))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
-    drops.forEach((m, i) => {
+    for (let i = 0; i < 48; i++) {
       const f = (i * 0.117 + t * 1.25) % 1,
         r = 0.05 + f * 0.52
-      m.position.set(-5 + r * Math.sin(i * 2.4), 0.69 + f * (1 - f) * 0.44, 1.15 + r * Math.cos(i * 2.4))
-    })
+      drops.setMatrixAt(i, drop.makeTranslation(-5 + r * Math.sin(i * 2.4), 0.69 + f * (1 - f) * 0.44, 1.15 + r * Math.cos(i * 2.4)))
+    }
+    drops.instanceMatrix.needsUpdate = true
     vault(t, indoor, intercept)
     collector.g.visible = collector.shade.visible = !intercept(86.8, 12)
     street.animate(t, intercept)
@@ -1670,6 +1649,7 @@ export function createView(canvas, state) {
     if (!region) keep.update(p, camera, dist + REACH + 200 * airing) // what is far behind him leaves the GPU (thrift.js)
   }
   const keep = keeper(rome, cut)
+  onlySeen(scene)
   // ---- M3: regions outside the walls (regions.js, docs/BUILD-PLAN-M3.md) ----
   // One renderer, one scene, and one root group for each world: `rome`, and the region he is in. Leaving Rome takes
   // its root out of the scene and frees everything it holds on the GPU; the arrays stay, so coming back only uploads
