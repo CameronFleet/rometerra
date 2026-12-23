@@ -183,7 +183,14 @@ export function buildGreats(scene, cut, picks, spot) {
   all.length = jobs.length = 0
   shut.clear()
   for (const o of greats) {
-    if (o.kit) continue // (a garden: garden-view.js)
+    if (o.kit) { // (a garden: garden-view.js draws it. The roof over each of its gates is what one taps; it is not drawn itself.)
+      for (const p of o.laid.pieces) {
+        if (p.k !== 'gate') continue
+        const m = new T.Mesh(new T.BoxGeometry(7.2, 1.9, 2.2), new T.MeshBasicMaterial()), at = without(o, p.x, p.z)
+        m.position.set(at.x, o.base + p.y + 3.5, at.z), (m.rotation.y = o.yaw + p.yaw), (m.userData.landmark = o), m.updateMatrixWorld(), (m.matrixAutoUpdate = false), (m.fades = null), picks.push(m)
+      }
+      continue
+    }
     const g = new T.Group()
     g.position.set(o.x, o.base, o.z)
     g.rotation.y = o.yaw

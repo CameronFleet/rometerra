@@ -25,7 +25,7 @@ function table(k) {
   const G = TABLES[k], o = lay(G)
   const grounds = G.rows.filter(([p]) => p === 'gravel').map(([, ...box]) => ({ box, y: 0, water: false }))
   const trees = o.plants.filter((p) => crown[p.k]?.[1] * p.sy > 4).map((p) => ({ x: p.x, z: p.z, r: crown[p.k][2] * p.sx }))
-  return (made[k] = { ...o, floors: [], grounds, trees, roofs: [] })
+  return (made[k] = { ...o, floors: [], grounds, trees, roofs: [], tops: [], paths: [], half: 0 })
 }
 export const small = PLAN
   ? Object.entries(PLACES).flatMap(([k, list]) => list.map(([x, z, yaw], i) => {

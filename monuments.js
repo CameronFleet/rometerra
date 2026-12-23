@@ -390,7 +390,7 @@ const commissions = [
     45,
     -19,
     'horti',
-    'The gardener knows which fountains to open when the wind changes.',
+    'Sallust, rich from Africa, laid out this valley garden after 49 BC, then wrote against greed. The domed pavilion is Hadrian’s. The obelisk came later too; its spot and the planting are our guess.',
   ],
   [
     'hortipompey',
@@ -401,7 +401,7 @@ const commissions = [
     34,
     -14,
     'horti',
-    'A wood pigeon nests over the fountain.',
+    'Pompey’s own garden. Plutarch says voters once came here to collect their bribes. In 52 BC Pompey hid in his upper gardens behind soldiers. Where they lay is disputed; the layout is our guess.',
   ],
   [
     'lucullus',
@@ -412,7 +412,7 @@ const commissions = [
     38,
     0,
     'horti',
-    'We share the fruit the guests leave on the trees.',
+    'General Lucullus laid out a garden here about 60 BC. This wide curved fountain front came a century later, probably from another owner; part of its wall was found. Stairs and planting are our guess.',
   ],
   [
     'agrippina',
@@ -423,9 +423,9 @@ const commissions = [
     37,
     -9,
     'horti',
-    'The gardener tends the roses for the houses on the Vatican plain.',
+    'In 2024 a river wall and a colonnade’s foundations were found, probably Agrippina’s garden; Seneca mentions such a colonnade. Later than 49 BC. Columns and planting are our guess; a street replaces the river.',
   ],
-  ['domitia', 'Horti Domitiae', 330, 651, 72, 48, 18, 'horti', 'A wall of laurel cuts the river wind.'],
+  ['domitia', 'Horti Domitiae', 330, 651, 72, 48, 18, 'horti', 'Domitia was either Nero’s aunt or the emperor Domitian’s wife; scholars disagree. Hadrian was buried here. All this is later than 49 BC, and nobody knows how it looked: the trees are our guess.'],
   [
     'maecenas',
     'Horti Maecenatis',
@@ -435,7 +435,7 @@ const commissions = [
     56,
     -8,
     'horti',
-    'The poets come for supper and stay until the lamps burn low.',
+    'Paupers were buried here before Maecenas, Augustus’ friend, made his garden. Nero is said to have watched Rome burn from its tower. How the tower looked, and whether Maecenas built it, isn’t known.',
   ],
   [
     'pallas',
@@ -446,7 +446,7 @@ const commissions = [
     31,
     20,
     'horti',
-    'Purple flowers grow in the shade of the aqueduct.',
+    'Probably the garden of Pallas, once a slave, who died one of Rome’s richest men, over a century after 49 BC. Great aqueducts ended behind it. The pools and everything else here are our guess.',
   ],
   [
     'forumtrajan',

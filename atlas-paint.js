@@ -371,12 +371,14 @@ function ship(q, u, v, l) {
 // A garden as it is laid out (gardens.js): its ways, water, terraces, roofs and tallest trees, from the back to the front.
 function laidOut(q, a, b, G) {
   const flat = ([x0, x1, z0, z1], y, color, line = 0) => q.poly([q.P(x0, z0, y), q.P(x1, z0, y), q.P(x1, z1, y), q.P(x0, z1, y)], color, line), green = mix(GREEN, PAPER, 0.12)
+  for (const l of G.paths) l.slice(1).forEach((p, i) => { const [x, z] = l[i], n = Math.hypot(p[0] - x, p[1] - z) || 1, nx = ((p[1] - z) / n) * G.half, nz = (-(p[0] - x) / n) * G.half; q.poly([q.P(x - nx, z - nz), q.P(x + nx, z + nz), q.P(p[0] + nx, p[1] + nz), q.P(p[0] - nx, p[1] - nz)], '#efdcae', 0) })
   flat([-a, a, -b, b], 0, green, 1)
   for (const f of [...G.floors].sort((m, n) => m[4] - n[4])) q.block(...f.slice(0, 4), 0, f[4], STONE, green)
-  for (const { box, y, water } of G.grounds) flat(box, y, water ? WATER : '#efdcae', water ? 0.8 : 0)
-  for (const t of [...G.roofs.map((r) => ({ ...r, roof: 1 })), ...G.trees].sort((m, n) => m.z - n.z)) {
+  for (const { box, y, water, green: grass } of G.grounds) flat(box, y, water ? WATER : grass ? green : '#efdcae', water ? 0.8 : 0)
+  if (G.curve) { const { x, half, z0, z1, deep, y } = G.curve, R = (half * half + deep * deep) / (2 * deep), n = 14; for (let i = 0; i < n; i++) { const u = -half + (2 * half * i) / n, w = (2 * half) / n, at = z1 - deep + R - Math.sqrt(R * R - (u + w / 2) ** 2); flat([x + u, x + u + w, z0, at + 3], 0, WATER); q.block(x + u, x + u + w, z0 - 0.5, at, 0, y, i % 2 ? STONE : WALL, green, 0) } }
+  for (const t of [...[...G.roofs, ...G.tops].map((r) => ({ ...r, roof: r.roof || 1 })), ...G.trees].sort((m, n) => m.z - n.z)) {
     if (!t.roof) q.tree(t.x, t.z, t.r, 0, t.r < 2 ? DARK_LEAF : LEAF)
-    else q.block(t.x - t.w, t.x + t.w, t.z - t.d, t.z + t.d, t.y, t.y + t.h, WALL, null), q.roof(t.x - t.w, t.x + t.w, t.z - t.d, t.z + t.d, t.y + t.h, 3, t.w > t.d ? 'u' : 'v')
+    else q.block(t.x - t.w, t.x + t.w, t.z - t.d, t.z + t.d, t.y, t.y + t.h, WALL, t.roof === 'flat' ? STONE : null), t.roof !== 'flat' && q.roof(t.x - t.w, t.x + t.w, t.z - t.d, t.z + t.d, t.y + t.h, 3, t.w > t.d ? 'u' : 'v')
   }
 }
 const KIND = { colosseum: 'arena', castrense: 'arena', ludus: 'arena', circus: 'circus', smallcircus: 'circus', stadium: 'circus', theatre: 'theatre', diocletian: 'baths', caracalla: 'baths', constantine: 'baths', trajan: 'baths', titus: 'baths', bath: 'baths', pantheon: 'pantheon', hadrian: 'tomb', mausoleum: 'tomb', fortress: 'camp', palace: 'palace', aurea: 'palace', warehouses: 'stores', horti: 'garden', naumachia: 'basin', temple: 'temple', hearth: 'round' }
