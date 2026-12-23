@@ -32,6 +32,7 @@ import { nova } from './great-constantine.js'
 import { theatres } from './great-marcellus.js'
 import { cattle } from './great-cattle.js'
 import { mausoleum } from './great-mausoleum.js'
+import { porticoes } from './great-octavia.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
 import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
 import fontinalis, { height as fontinalisFloor } from './tools/street/plan/mark138.js'
@@ -1040,6 +1041,7 @@ const define = {
   ...cattle,
   ...mausoleum,
   ...venusRoma,
+  ...porticoes,
 }
 const inCourt = (u, v) => Math.abs(u) > J.back - 0.4 && Math.abs(v - J.round.z) < J.round.half && (Math.hypot(Math.abs(u) - J.round.x, v - J.round.z) < J.round.r || (Math.abs(u) < 54 && Math.abs(v - J.round.z) < J.niche.half))
 function passage(u, v) {

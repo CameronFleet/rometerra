@@ -70,6 +70,7 @@ const wanted = {
   southmarket: { far: ['market'], near: ['market'] },
   hadrian: { far: ['tomb', 'fence'], near: ['tomb', 'fence', 'shut', 'rooms', 'ramp', 'urns', 'mass', 'sunlight', 'shafts'] },
   roma: { far: ['yard', 'walks', 'temple', 'roof', 'life'], near: ['yard', 'walks', 'temple', 'roof', 'life'] },
+  octavia: { far: ['gate', 'portico', 'temples', 'court'], near: ['gate', 'portico', 'temples', 'court'] },
 }
 const PART = 14000 // triangles
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(wanted)
