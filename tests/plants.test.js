@@ -50,15 +50,20 @@ if (process.env.PLANTS_CITY) {
     const q = (found[key] ??= { n: 0, big: 0 })
     q.n++, (q.big = Math.max(q.big, w, h, d))
   }
+  const { planted } = await import('../plants.js'), grown = [] // (hill-view.js empties the list once it has drawn it)
+  planted.push = (...a) => (grown.push(...a), Array.prototype.push.apply(planted, a))
   const { plan: open } = art.city(new T.Scene()).watch.stream
   let trees = 0, clumps = 0
   for (const a of open) { trees += a.trees.length; for (let i = 0; i < a.ops.length; i += 13) if ((a.ops[i] === 3 && !a.ops[i + 11] && a.ops[i + 4] === 0.4 && a.ops[i + 6] === 0.55) || a.ops[i] === 2) clumps++ }
-  console.log('FOUND ' + JSON.stringify({ shapes, trees, clumps, found }))
+  const { plantThings } = await import('../hill-kit.js'), { onFlags } = await import('../geography.js')
+  const flagged = [...grown, ...plantThings().flatMap((l) => l.parts)].filter((p) => /^(grass|flowers|shrub|myrtle|acanthus|broom|bramble)(_|$)/.test(p.k) && onFlags(p.x, p.z)).map((p) => p.k + ' ' + Math.round(p.x) + ',' + Math.round(p.z))
+  console.log('FOUND ' + JSON.stringify({ shapes, trees, clumps, found, flagged, grown: grown.length }))
   process.exit(0)
 }
 test('Rome: no old tree, bush, tuft, bed or quest plant is drawn', () => {
   const out = execFileSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, ROME_MAP: '2', PLANTS_CITY: '1', NODE_TEST_CONTEXT: '' }, maxBuffer: 1e8 }).toString()
-  const { shapes, trees, clumps, found } = JSON.parse(out.match(/FOUND (.*)/)[1])
+  const { shapes, trees, clumps, found, flagged, grown } = JSON.parse(out.match(/FOUND (.*)/)[1])
+  assert.ok(grown > 1000), assert.deepEqual(flagged, [], 'nothing wild grows out of the Forum’s flags')
   assert.ok(shapes > 10000, 'the city was built') // (or the look-out in art.js is gone)
   assert.equal(trees, 0), assert.equal(clumps, 0)
   for (const [file, { n, big }] of Object.entries(found)) {
