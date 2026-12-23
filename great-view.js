@@ -37,6 +37,7 @@ const files = {
   ...Object.fromEntries(['arch', 'statues', 'beside'].map((k) => ['mark4-' + k, (q) => import('./great-mark4-' + k + '.js' + q)])),
   ...Object.fromEntries(['gate', 'spring', 'portico', 'people'].map((k) => ['mark138-' + k, (q) => import('./great-mark138-' + k + '.js' + q)])),
   ...Object.fromEntries(['gate', 'water', 'people'].map((k) => ['mark129-' + k, (q) => import('./great-mark129-' + k + '.js' + q)])),
+  ...Object.fromEntries(['house', 'garden', 'people'].map((k) => ['villa-' + k, (q) => import('./great-villa-' + k + '.js' + q)])),
   ...Object.fromEntries(['arch', 'bronzes'].map((k) => ['mark3-' + k, (q) => import('./great-mark3-' + k + '.js' + q)])),
   ...Object.fromEntries(['podium', 'temple', 'roof', 'things'].map((k) => ['mark1-' + k, (q) => import('./great-mark1-' + k + '.js' + q)])),
   ...Object.fromEntries(['round', 'front', 'halls', 'things'].map((k) => ['mark2-' + k, (q) => import('./great-mark2-' + k + '.js' + q)])),

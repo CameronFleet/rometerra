@@ -37,6 +37,7 @@ import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn
 import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
 import fontinalis, { height as fontinalisFloor } from './tools/street/plan/mark138.js'
 import capena, { height as capenaFloor } from './tools/street/plan/mark129.js'
+import villa, { height as villaFloor } from './tools/street/plan/villa.js'
 import augustusArch, { height as augustusArchFloor } from './tools/street/plan/mark3.js'
 import faustina, { height as faustinaFloor } from './tools/street/plan/mark1.js'
 import romulus, { height as romulusFloor } from './tools/street/plan/mark2.js'
@@ -610,6 +611,30 @@ const define = {
     draw: { gate: 110, water: 110, people: 60 },
     sooner: 40,
     people: [[-6.2, -3.4, 0.5, 'vendor'], [6.2, 5.6, 3.5, 'citizen']],
+  },
+  // The Villa Publica on the Campus Martius: three houses in a garden, seen from outside. Between them two open ways lead through;
+  // the right one goes straight to the altar of Mars.
+  villa: {
+    name: 'Villa Publica',
+    h: 9.2,
+    arch: true,
+    plan: villa,
+    plot: [66.87, 15],
+    height: villaFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 7],
+    arrive: [0, 13],
+    front: [3, 17],
+    ceiling: () => 99,
+    outer: 'house',
+    inner: ['garden'],
+    draw: { house: 110, garden: 80, people: 60 },
+    sooner: 40,
+    people: [[3.4, 5.6, 2.6, 'citizen'], [21, 1.5, 3.3, 'eques'], [-22, 8.6, 0.4, 'scribe']],
   },
   // The Arch of Augustus between Castor and the round shrine: one goes through the middle way.
   mark3: {
