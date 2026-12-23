@@ -1,12 +1,12 @@
 // The two sliders of Settings (detail.js): the middle is the game as it was; every step holds together; what is remembered.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { at, change, remembered, reachOf, sight, brim, STEPS, MIDDLE, NAMES, KEY } from '../detail.js'
+import { at, change, remembered, reachOf, sight, brim, STEPS, MIDDLE, NAMES, KEY, net, TRYING, STEADY } from '../detail.js'
 import { CAPS, traffic } from '../traffic.js'
 import { Town } from '../town-batch.js'
 import { crowdPool, POOL } from '../crowd-pool.js'
 
-const shelf = (had) => { const m = new Map(had === undefined ? [] : [[KEY, had]]); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), m } }
+const shelf = (had) => { const m = new Map(had === undefined ? [] : [[KEY, had]]); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m } }
 const all = [...Array(STEPS).keys()], set = (draw, quality) => change({ draw, quality }, shelf())
 
 test('nobody has touched them: every number is the one the game had before there were sliders', () => {
@@ -117,4 +117,62 @@ test('houses and plants: in full as far as ever in the middle, nearer or farther
   set(MIDDLE, 4)
   assert.deepEqual(levels(), { full: 57, middle: 93, cost: 57000 })
   set(MIDDLE, MIDDLE)
+})
+
+// One start of the page: the same store as before, a page and a window of its own.
+const start = (store, above = () => { const q = remembered(store); return q.draw > MIDDLE || q.quality > MIDDLE }) => {
+  const page = Object.assign(new EventTarget(), { hidden: false }), frame = new EventTarget(), n = net(above, { store, page, frame })
+  n.arm()
+  return { ...n, away() { page.hidden = true; page.dispatchEvent(new Event('visibilitychange')) }, back() { page.hidden = false; page.dispatchEvent(new Event('visibilitychange')) }, leave: () => frame.dispatchEvent(new Event('pagehide')) }
+}
+const high = '{"draw":4,"quality":3}', kept = { draw: 4, quality: 3 }, middle = { draw: MIDDLE, quality: MIDDLE }
+
+test('the net: a page that died above the middle comes back in the middle, and says so once', () => {
+  const s = shelf(high)
+  assert.equal(start(s).fell, false)
+  assert.ok(s.m.has(TRYING), 'marked before anything heavy')
+  assert.equal(start(s).fell, true)
+  assert.deepEqual(remembered(s), middle)
+  assert.ok(!s.m.has(TRYING))
+  assert.equal(start(s).fell, false, 'only once')
+})
+test('the net: a normal leave, a minute of play, or being thrown away out of sight keeps the choice', () => {
+  for (const end of [(q) => q.leave(), (q) => { for (let i = 0; i < STEADY; i++) q.second() }, (q) => q.away()]) {
+    const s = shelf(high)
+    end(start(s))
+    assert.ok(!s.m.has(TRYING))
+    assert.equal(start(s).fell, false)
+    assert.deepEqual(remembered(s), kept)
+  }
+  const s = shelf(high), q = start(s)
+  for (let i = 0; i < STEADY - 1; i++) q.second()
+  assert.ok(s.m.has(TRYING), 'not a second too early')
+  q.away()
+  q.back()
+  assert.ok(s.m.has(TRYING), 'in sight again: another minute')
+  for (let i = 0; i < STEADY - 1; i++) q.second()
+  assert.ok(s.m.has(TRYING))
+  q.second()
+  assert.ok(!s.m.has(TRYING))
+})
+test('the net: at the middle or below there is never a mark, and the slider sets and clears it while he plays', () => {
+  for (const [draw, quality] of [[2, 2], [0, 0], [1, 2]]) {
+    const s = shelf(JSON.stringify({ draw, quality })), q = start(s)
+    q.away()
+    q.back()
+    assert.ok(!s.m.has(TRYING))
+  }
+  let up = false
+  const s = shelf(), q = start(s, () => up)
+  up = true
+  q.arm()
+  assert.ok(s.m.has(TRYING))
+  up = false
+  q.arm()
+  assert.ok(!s.m.has(TRYING))
+})
+test('the net: where nothing can be stored the game starts as ever', () => {
+  const no = () => { throw Error('blocked') }, q = start({ getItem: no, setItem: no, removeItem: no }, () => true)
+  assert.equal(q.fell, false)
+  assert.doesNotThrow(() => (q.second(), q.away(), q.back(), q.leave()))
 })

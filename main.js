@@ -1,5 +1,5 @@
 import { early as _early } from './stream-early.js' // (first: it asks for a file while the scripts below start)
-import { sight, change as setSight, NAMES as stepNames } from './detail.js'
+import { sight, change as setSight, NAMES as stepNames, trial } from './detail.js'
 import { plain } from './extent.js'
 import { movieAfter, lessonFor, advanceLesson, newJourney, restart, confirmButtons, flaviaLesson, beginner, lessonNumber, lessonCount } from './tutorial.js'
 import { inkStage, onDuty } from './ink-view.js' // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
@@ -3770,10 +3770,12 @@ $('#begin').onclick = () => {
   save()
   if (!returning && !ink.opening()) film.play(0) // M1 hook: a new journey opens on the First Day's card
   mp.start()
+  if (trial.fell) notify(`The highest quality was too much for this ${sight.small && Math.min(innerWidth, innerHeight) < 600 ? 'phone' : 'device'}, so it’s back to Standard.`, 7000)
   if (stranded) outOfReach()
 }
 setInterval(() => {
   if (playing && !document.hidden && !erasing) {
+    trial.second()
     s.played++
     expire(s)
     if (dockPage === 'Journal') syncDock()

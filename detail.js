@@ -59,6 +59,26 @@ export function remembered(store) {
 const handheld = () => { try { return !!globalThis.matchMedia?.('(pointer: coarse)').matches } catch { return false } }
 // ?draw=4&quality=0, for a test: not remembered.
 const asked = (k) => { const v = new URLSearchParams(globalThis.location?.search || '').get(k); return v === null || v === '' ? undefined : step(+v) }
+// The safety net. Above the middle the device carries a mark while it is being tried: from before anything heavy is loaded until
+// STEADY seconds of play, and never while the page is out of sight or gone. A mark still there at the next start means that
+// the phone threw the page away before his eyes, and might do so again before he reached Settings: back to the middle.
+// Where nothing can be stored there is no net, and nothing else changes.
+export const TRYING = 'rometerra.detail.trying', STEADY = 60
+export function net(above, { store, page = globalThis.document, frame = globalThis } = {}) {
+  const on = (f) => { try { return f(store || globalThis.localStorage) } catch { return null } }
+  let left = 0
+  const fell = on((s) => s.getItem(TRYING)) !== null
+  if (fell) on((s) => (s.setItem(KEY, JSON.stringify({ draw: MIDDLE, quality: MIDDLE })), s.removeItem(TRYING)))
+  const clear = () => { left = 0; on((s) => s.removeItem(TRYING)) }
+  const arm = () => { if (!above() || page?.hidden) return clear(); left = STEADY; on((s) => s.setItem(TRYING, '1')) }
+  // A second of play.
+  const second = () => { if (left > 0 && --left === 0) clear() }
+  page?.addEventListener?.('visibilitychange', () => (page.hidden ? clear() : arm()))
+  frame?.addEventListener?.('pagehide', clear)
+  frame?.addEventListener?.('pageshow', (e) => e.persisted && arm())
+  return { fell, arm, clear, second }
+}
+export const trial = net(() => sight.draw > MIDDLE || sight.quality > MIDDLE)
 const first = remembered()
 // The great buildings' tops stand clearer than the haze round their feet (landmark-view.js). 1: at the haze's own edge they go
 // into it all the same, or with a short view a gable would hang in the sky and then be cut off. A uniform; 0 in the middle, as ever.
@@ -66,11 +86,13 @@ export const brim = { value: 0 }
 const brimming = () => (brim.value = sight.draw === MIDDLE ? 0 : 1)
 export const sight = { ...at(asked('draw') ?? first.draw, asked('quality') ?? first.quality, handheld()), turn: 0 }
 brimming()
+trial.arm()
 // change({ draw: 3 }): from now on, and remembered. turn: goes up by one, for what must be made anew (view.js).
 export function change(q, store) {
   const draw = step(q.draw ?? sight.draw), quality = step(q.quality ?? sight.quality)
   if (draw !== sight.draw || quality !== sight.quality) Object.assign(sight, at(draw, quality, sight.small), { turn: sight.turn + 1 }), brimming()
   try { (store || globalThis.localStorage).setItem(KEY, JSON.stringify({ draw, quality })) } catch {} // (a private window: it holds until the page goes)
+  if (!store) trial.arm()
 }
 // How far off the middle of something this size may be and still be drawn. (With a short view a long building's middle is out
 // of reach while he stands at its end.)
