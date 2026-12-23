@@ -916,7 +916,9 @@ export function sandStage(ctx) {
     }, { button: 'Continue', onLine(i, who, line) {
       if (/helmet off/.test(line)) {
         F.hush = 0.97
-        view.aimLens({ yaw: atan2(f.x - p.x, f.z - p.z) + 1.1, pitch: 0.36, zoom: 11.5, fov: 60, lift: LIFT() })
+        // His face, with the other man at the edge of the picture.
+        const face = view.hero.g.rotation.y, him = atan2(f.x - p.x, f.z - p.z), away = sin(him - face) > 0 ? -1 : 1
+        view.aimLens({ yaw: face + away * (cos(him - face) > 0.3 ? 0.85 : 0.35), pitch: 0.36, zoom: 11.5, fov: 60, lift: LIFT() })
         later(500, () => { lend(F.b.style, false); F.bare = true; ctx.sound([196]) })
       } else if (/That’s Lucius/.test(line)) (F.hush = 0.7), noise.gasp()
       else if (/LUCIUS/.test(line)) {
