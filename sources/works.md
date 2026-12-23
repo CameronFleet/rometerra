@@ -11,6 +11,7 @@
 - **[Bur]** Burgers and others, "The Imperial horrea of the Porticus Aemilia" (2015): https://ancientportsantiques.com/wp-content/uploads/Documents/PLACES/ItalyWest/Portus/PorticusAemilia-Burgers2015.pdf . It cites Livy 35.10.11-12 and 41.27.7-8.
 - **[Rich]** L. Richardson, *A New Topographical Dictionary of Ancient Rome* (1992), "Castra Praetoria", p. 107 of the scan: https://romaarcheologiaerestauroarchitettura.wordpress.com/wp-content/uploads/2020/07/idoc.pub_l-richardson-jr-editor-a-new-topographical-dictionary-of-ancient-rome-johns-hopkins-university-press-1992pdf-1.pdf
 - **[BL]** Burton and Lewit, "Pliny's Presses", *Klio* 2019: https://openresearch-repository.anu.edu.au/bitstreams/ec4cda4d-dd3f-4e7c-a457-79bf2ea281e6/download
+- **[Pom]** Oil lamp workshop, Pompeii I.20.2-3: https://pompeiisites.org/en/excavations-plan-en/oil-lamp-workshop/
 - **[Tur]** https://www.turismoroma.it/en/places/porticus-aemilia
 - **[WE]** https://en.wikipedia.org/wiki/Porticus_Aemilia · **[WM]** https://en.wikipedia.org/wiki/Mansio · **[WT]** https://en.wikipedia.org/wiki/Treadwheel_crane · **[WL]** https://en.wikipedia.org/wiki/Warp-weighted_loom
 - **[Fu]** fullonica.md · **[Wo]** workshop.md · **[Ho]** horreum.md · **[Sch]** schedule.md: our own sheets, with their pages.
@@ -37,13 +38,13 @@
 | Farm with dovecote, `southfarms` | "like a great dome, with arched roof", white stucco, up to 5,000 birds; wild ones "frequent towers" [Var 3.7] | K; round tower G | no |
 | Watch on the Janiculum, `westjaniculum` | armed men and a signal there while Rome voted; pulled down, the vote ended; so in 63 BC [Dio] | K; that it was a red flag: L (Dio says "signal"); tower G | no |
 | Dyers, `westdyers` | lead kettles on furnaces at Pompeii (extract); a dyers' guild was put down to Numa [Wo] | K at Pompeii | finds up to AD 79 |
-| Potters, `westkiln` | kiln with a raised firing floor, potter seated at a low wheel, in a painting [Wo] | K at Pompeii; the dome L | finds up to AD 79 |
+| Potters, `westkiln` | round and square kilns with the pots on a floor above the fire, and a wheel [Pom]; potter at a low wheel, painted [Wo] | K at Pompeii; the dome L | finds up to AD 79 |
 | Ferry, `westferry` | boathouse | G | |
 | Sheepfold, `westplain` | wicker hurdles for folds in the pastures [Var 2.2]; thatched hut as shepherds near Rome still built, note in [Var] | hurdles K, hut L | no |
 | Olive mill, `westolives` | the *trapetus* with its hard stones [Var 1.55], [Cato 3, 12, 20-22]; big jars beside it | K | no |
 | Threshing floor, `westgrain` | round, middle raised, clay; oxen and sledge with a driver [Var 1.51-52] | K | written 12 years later |
 | Weavers, `eastweavers` | loom with hanging weights [WL] | K; gallery G | no |
-| Two kilns, `eastkilns` | black cups drying | G | |
+| Two kilns, `eastkilns` | two kilns in one pottery, as at Pompeii [Pom]; the black cups and bottle shape are ours | L; shape G | finds up to AD 79 |
 | Lamp maker, `eastlamps` | the giant lamp on the roof is a shop sign | G | |
 | Mule station, `eastrelay` | a place to change animals (*mutatio*), with yard and stables [WM] | L; building G | the state's service began under Augustus |
 | Cartwright, `eastcartwright` | iron tyre in one ring [Wo]; that it was fitted red hot is inferred | ring K, red hot L | finds up to AD 79 |
