@@ -16,6 +16,6 @@ export default {
     views: [{ name: 'From the Via Aurelia', at: [2.4, -13.5], look: [0, 6.6, 0], fov: 74 }, { name: 'Under the crossing', at: [0.6, 1.2], look: [-1.6, 8.2, -2.4], fov: 78 }],
     entrances: [{ name: 'Lane, south', at: [0, 7.4] }, { name: 'Lane, north', at: [0, -7.4] }, { name: 'East side', at: [7.4, 0] }, { name: 'West side', at: [-7.4, 0] }],
     quests: [{ name: 'Under the crossing', at: [0, 0], why: 'Out of the sun and the rain, with four ways to leave.' }],
-    people: [[0.8, 0.9, 2.4]], light: { day: { lamp: 0.06 }, dusk: { lamp: 1.2 }, night: { lamp: 1.3 } },
+    people: [[0.5, -1.9, 0.3]], light: { day: { lamp: 0.06 }, dusk: { lamp: 1.2 }, night: { lamp: 1.3 } },
   },
 }

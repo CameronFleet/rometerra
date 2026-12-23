@@ -12,9 +12,12 @@ function arch(b) {
   FACES.forEach((yaw, f) => {
     const m = faceTo(sin(yaw) * X, cos(yaw) * X, yaw)
     for (const s of SIDES) { const a = s > 0 ? r : -X, c = s > 0 ? X : -r; K.ashlar(b, m, a, c, L ? plinth : 0, spring, b.jit(MARBLE, 0.02), { course: 0.9, block: 1.5, vary: 0.075 }) }
-    K.overArch(b, m, r, spring, X, body, MARBLE, { n: 14, vary: 0.035 }); K.archWay(b, m, r, spring, X - r, WARM, WARM, 8)
+    K.overArch(b, m, r, spring, X, body, MARBLE, { n: 14, vary: 0.012 }); K.archWay(b, m, r, spring, X - r, WARM, WARM, 8)
     if (N) K.wedges(b, m, r, 0.36, spring, WHITE, { n: 11, other: WARM, h: 0.07 })
     if (N) for (const s of SIDES) for (let i = 0; i < 6; i++) { const v = plinth + ((spring - plinth) * i) / 6, q = v + (spring - plinth) / 6; b.quad(...((p) => (s > 0 ? p.reverse() : p))([m(s * (r - 0.012), v, -X + r), m(s * (r - 0.012), v, 0), m(s * (r - 0.012), q, 0), m(s * (r - 0.012), q, -X + r)].reverse()), b.jit(i % 2 ? MARBLE : WARM, 0.07), 0.8, 1, 1, 0.8) }
+    if (N) for (const s of SIDES) { // the springing, a band in the passages only, so that it does not cut the upper niches
+      const q = (y0, h0, y1, h1, c) => { const p = [m(s * (r - h0), y0, 0.02), m(s * (r - h0), y0, r - X), m(s * (r - h1), y1, r - X), m(s * (r - h1), y1, 0.02)]; b.quad(...(s > 0 ? p.reverse() : p), c) }; q(spring - 0.32, 0.01, spring - 0.26, 0.1, dim(WHITE, 0.7)); q(spring - 0.26, 0.1, spring - 0.04, 0.1, WHITE); q(spring - 0.04, 0.1, spring, 0.01, WHITE)
+    }
     niches(b, m, f)
     // the goddess on the keystone
     if (L) on(b, m, 0, spring + r - 0.12, 0, () => { b.box(0, 0, 0, 0.62, 1.5, 0.3, WHITE, 'flrd'); if (N) b.at(0, 0.1, 0.24, () => K.figure(b, 'lady', { stone: WHITE, robe: MARBLE, cloak: f % 2 ? 0xc77a55 : 0x7f9f92, fine: 0, spear: f < 2 }), 0, 1.3) })
@@ -28,7 +31,7 @@ function arch(b) {
   // plinth, string course, springing, cornices
   for (const s of SIDES) for (const e of SIDES) {
     const x0 = Math.min(s * r, s * X), x1 = Math.max(s * r, s * X), z0 = Math.min(e * r, e * X), z1 = Math.max(e * r, e * X), ring = (p, c) => b.frame(p, x0, x1, z0, z1, c, 9)
-    ring(L ? [[0.2, 0, 0.75], [0.2, plinth - 0.22], [0.1, plinth - 0.12], [0.1, plinth - 0.04], [0, plinth]] : [[0.2, 0], [0, plinth]], WARM); if (L) { ring([[0, string, 0.75], [0.16, string + 0.1], [0.16, string + 0.26], [0, string + 0.3]], WHITE); if (N) ring([[0, spring - 0.32, 0.75], [0.09, spring - 0.26], [0.09, spring - 0.06], [0, spring - 0.02]], WHITE) }
+    ring(L ? [[0.2, 0, 0.75], [0.2, plinth - 0.22], [0.1, plinth - 0.12], [0.1, plinth - 0.04], [0, plinth]] : [[0.2, 0], [0, plinth]], WARM); if (L) { ring([[0, string, 0.75], [0.16, string + 0.1], [0.16, string + 0.26], [0, string + 0.3]], WHITE) }
   }
   b.frame(L ? [[0, body, 0.7], [0.1, body + 0.1], [0.1, body + 0.28], [0.44, body + 0.42, 0.75], [0.5, body + 0.72], [0, cornice]] : [[0, body], [0.5, body + 0.7], [0, cornice]], -X, X, -X, X, L ? [WARM, WHITE, MARBLE, WHITE, WARM] : WHITE, 99); K.slab(b, -X, X, -X, X, cornice, WARM)
   const A = D.attic; b.frame([[0, A.top - 0.2, 0.75], [0.3, A.top], [0.32, A.top + 0.1]], -A.x, A.x, -A.x, A.x, [WHITE, WHITE], 99); if (L) b.at(0, D.peak - 0.15, 0, () => b.lathe([[0.2, 0], [0.26, 0.16], [0.1, 0.34], [0, 0.6]], N ? 7 : 4, WHITE))
