@@ -2,6 +2,7 @@ import { GRID, SCALE, plain } from './extent.js'
 import * as T from 'three'
 import { packGeometry, setTree, treeBytes } from './pack.js' // M3: each vertex's tree in two spare bytes
 import { paintGround, paintWork, soil, TILE } from './ground.js'
+import { smallCells } from './small-gardens.js'
 import { yards, yardCells, paths, drawYard, drawPath } from './yards.js'
 import { roadwayAt } from './viae.js'
 import { PLAN, onSquare } from './city-plan.js'
@@ -474,7 +475,7 @@ export function* landscape(
           z = Math.floor(b + rand() * 120)
         if (
           (Math.abs(plain(x)) < 121 && plain(z) > -164 && plain(z) < 209) ||
-          !(walkable(x, z) || yardCells.has(x + ',' + z) || landmarkCells.has(x + ',' + z)) ||
+          !(walkable(x, z) || yardCells.has(x + ',' + z) || smallCells.has(x + ',' + z) || landmarkCells.has(x + ',' + z)) ||
           !freeLot(x, z, 3, 3) ||
           nearStreet(x, z, 3) ||
           near(water, x, z, 19) ||

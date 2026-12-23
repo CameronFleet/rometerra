@@ -5,6 +5,7 @@
 //   node tools/street/bake.mjs city: the bigger city's own houses, to city-houses.js and city-houses-near.js (house-kit.js)
 //   node tools/street/bake.mjs hills: the bigger city's stairs, terrace walls, cliffs and greenery instead, to hills-far.js
 //   and hills-near.js (hill-view.js)
+//   node tools/street/bake.mjs gardens: the hard parts of the great and small gardens, to gardens-far.js and gardens-near.js
 // Per corner: position (3 x int16), colour and glow (4 x uint8, square-root coded), tag and sway. See town-mesh.js.
 import * as T from 'three'
 import { writeFileSync } from 'node:fs'
@@ -140,12 +141,17 @@ if (city) {
     list['vicus-' + id] = { draw: vicus.pieces[id].draw, level: vicus.pieces[id].ground ?? 0.35, strength: vicus.pieces[id].strength, ...(/^(gate|arch)$/.test(id) && { about: { walls: hung.boxes[id] } }) }
   list.flanknotice.about = { signs: hung.signs.flanknotice }
 }
-const hills = process.argv.includes('hills'), into = hills ? 'hills' : city ? 'city-houses' : 'houses'
+const hills = process.argv.includes('hills'), garden = process.argv.includes('gardens'), into = garden ? 'gardens' : hills ? 'hills' : city ? 'city-houses' : 'houses'
 if (hills) {
   for (const id in list) delete list[id]
   const [{ default: scalae }, { default: horti }, { default: plants }] = await Promise.all([import('./models/scalae.js'), import('./models/horti.js'), import('./models/plants.js')])
   const skip = /^(hill|hills|bank|sides|lawn|terraces|cart|ramp|turn|path)|^open/ // the gallery's own ground, and what the game lays itself
   for (const { pieces } of [scalae, horti, plants]) for (const [id, m] of Object.entries(pieces)) if (!skip.test(id)) list[id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength }
+}
+if (garden) { // the hard parts of the gardens, for all of them together: gardens-far.js and gardens-near.js (garden-view.js)
+  for (const id in list) delete list[id]
+  const { default: parts } = await import('./models/gardens.js')
+  for (const [id, m] of Object.entries(parts.pieces)) list[id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength }
 }
 const byte = (v, top) => Math.max(0, Math.min(63, Math.round(Math.sqrt(Math.max(0, v) / top) * 63))) * 4 // the two low bits are spare: town-mesh.js puts the tag and the sway there
 function pack(m, tag, sway, unit) {

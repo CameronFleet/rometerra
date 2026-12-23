@@ -44,7 +44,8 @@ export const built = [...blocks, ...over, ...held]
 function half(o) { return [Math.abs((o.width / 2) * Math.cos(o.yaw || 0)) + Math.abs((o.depth / 2) * Math.sin(o.yaw || 0)), Math.abs((o.width / 2) * Math.sin(o.yaw || 0)) + Math.abs((o.depth / 2) * Math.cos(o.yaw || 0))] }
 export const reachOf = half
 const plain = (name) => name.split(' · ')[0].replace(/ and libraries$/, '').replace(/^Quirinal Temple/, 'Temple')
-export const nameOf = (id, name) => PLACES[id]?.[0] || plain(name)
+const laid = new Set(greats.filter((o) => o.note).map((o) => o.id)) // (a garden that has its model goes by the name it has at its gate)
+export const nameOf = (id, name) => (!laid.has(id) && PLACES[id]?.[0]) || plain(name)
 export const shortOf = (id, name) => PLACES[id]?.[1] || nameOf(id, name).replace(/^(Temple|Baths|Theatre|Forum|Horti|House|Tomb|Porticus|Portico) (of (the )?)?/, '')
 export const lineOf = (id, name, job) => PLACES[id]?.[2] || (job && job !== name + '.' ? job : '')
 

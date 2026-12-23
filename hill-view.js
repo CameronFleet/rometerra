@@ -12,6 +12,7 @@ import { grain } from './look.js'
 import { elevation } from './geography.js'
 import { stairThings, wallSteps, plantSteps, cityPlants } from './hill-kit.js'
 import { clearPlants } from './plants.js'
+import { plantGardens, buildGardens, updateGardens } from './garden-view.js'
 import { bigTrees } from './big-trees.js'
 const flat = { visible: true }
 let town = null,
@@ -19,6 +20,7 @@ let town = null,
 export function* buildTerraces(scene, cut) {
   town = waiting = null
   if (!PLAN) return
+  plantGardens() // (first: the big trees keep clear of what stands already)
   const { things: walls, banks, rims } = yield* wallSteps(), flights = stairThings(), plants = [...(yield* plantSteps()), ...(yield* bigTrees(), cityPlants())], things = [...flights, ...walls, ...plants, ...rims]
   clearPlants()
   yield
@@ -45,6 +47,7 @@ export function* buildTerraces(scene, cut) {
   yield
   town = new Town({ root: scene, kit, things, near: { most: 240, reach: 110 }, mid: { reach: 300 }, triangles: 220000, name: 'hills', rigid: true, sights: true, dots: 60 })
   yield
+  yield* buildGardens(scene, cut)
   strips(scene, banks)
   yield
   raise(banks)
@@ -109,6 +112,7 @@ export function calm(o, { x, y, z }, dt) {
 }
 // Once a frame, just before the city is drawn.
 export function updateHills(camera, now, dt, lamp, still, haze = 400) {
+  updateGardens(camera, now, dt, lamp, still, haze)
   if (!town) return
   waiting ??= setTimeout(() =>
     import('./hills-near.js')

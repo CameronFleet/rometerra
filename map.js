@@ -26,6 +26,7 @@ import {
   bounds,
   district,
 } from './geography.js'
+import { small } from './small-gardens.js'
 import { atlas, cornerMap, medal } from './atlas-view.js' // the bigger city's own map (map 2 only)
 export const layers = {
   Places: ['land'],
@@ -72,6 +73,16 @@ export const directory = [
 // The ground as the city shows it (ground.js, 22 Dec 2026): each region's own earth, a little paler for the map.
 const hex = (n) => '#' + n.toString(16).padStart(6, '0')
 const washes = regions.map(({ name }) => hex(EARTH[name] ?? WORN))
+// A garden as it is laid out (gardens.js, small-gardens.js).
+function laidOut(c, { floors, grounds, roofs, trees, tops, paths, half }, w, d, rim, tile, sand) {
+  const flat = ([x0, x1, z0, z1], color) => box(c, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, color, 0), edge = Math.min(3, w / 12)
+  for (const l of paths) line(c, l, sand, half * 2)
+  box(c, 0, 0, w, d, rim, 1), box(c, 0, 0, w - edge, d - edge, '#7f9d5c', 0)
+  for (const f of floors) flat(f, '#8fab68')
+  for (const { box: q, water, green } of grounds) flat(q, water ? '#409594' : green ? '#7f9d5c' : sand)
+  for (const t of trees) oval(c, t.x, t.z, t.r * 0.8, t.r * 0.8, '#4f7544')
+  for (const r of [...roofs, ...tops]) box(c, r.x, r.z, r.w * 2, r.d * 2, tile, 0)
+}
 function trace(c, pts) {
   c.beginPath()
   for (const [u, v] of pts) c.lineTo(u, v)
@@ -168,6 +179,14 @@ function base(c, m, mini, bare = false) {
     c.restore()
   }
   oval(c, ...island, 35, 13, '#ded6a6', 0.45)
+  for (const o of small) {
+    if (Math.abs(o.x - x) > hw * u + 30 || Math.abs(o.z - z) > hh * u + 30) continue
+    c.save()
+    c.translate(o.x, o.z)
+    c.rotate(-o.yaw)
+    laidOut(c, o.laid, o.w, o.d, '#6d8a4e', '#c76241', '#ffde9b')
+    c.restore()
+  }
   for (const o of objects) {
     const { kind: k, x: a, z: b } = o
     if (Math.abs(a - x) > hw * u + 100 || Math.abs(b - z) > hh * u + 100) continue
@@ -181,7 +200,8 @@ function base(c, m, mini, bare = false) {
       const rim = '#783f36',
         tile = '#c76241',
         sand = '#ffde9b'
-      if (['colosseum', 'castrense', 'mausoleum', 'pantheon', 'hadrian', 'ludus'].includes(o.style)) {
+      if (o.landmark?.laid) laidOut(c, o.landmark.laid, w, d, rim, tile, sand)
+      else if (['colosseum', 'castrense', 'mausoleum', 'pantheon', 'hadrian', 'ludus'].includes(o.style)) {
         for (const [f, t] of [
           [1, rim],
           [0.87, sand],
