@@ -257,6 +257,26 @@ For the quest A Name on the Wall and the bouts after it ([quests/text-sand.js](q
 
 Invented: Bucco, Ferox, Thallus, Pontia, Segomar, Rusticus, Bis, Florus, the letter, the bargain over the rent, the crowd’s shouts and the bread, being carried out on a door, and the names on the wall. The arena itself is over a century early (see `arena` above). Marcus Attilius of Pompeii (CIL IV 10238) is not mentioned in the game: no edition of the inscription could be opened.
 
+## Sand and dust: the Circus
+
+For the quest Both Hands and the races after it ([quests/text-races.js](quests/text-races.js)). Marks as in the section above. Each source was opened for these rows on 23 December 2026, in Latin or in translation.
+
+| ID | Line | Mark | Source |
+| --- | --- | --- | --- |
+| colours | At first there were only two colours, White and Red. Green and Blue came later. | H | Tertullian, On the Spectacles 9.5. A Red driver, Felix, is in the old records Pliny quotes: Natural History 7.186. No date is given for Green and Blue; they are marked **A** here. |
+| corax | At Claudius’s games the White driver Corax was thrown at the start. His horses took the lead, kept the others off and finished first without him. | A | Pliny, Natural History 8.160 (AD 47). Nobody in the game mentions it. The horses that finish alone rest on it. |
+| ratumenna | Ratumenna’s horses threw him after a win at Veii and ran to Rome with the palm and the wreath. A gate was named after him. | H | Pliny, Natural History 8.161. Traditional account. In the sentence before, another driverless team runs from the Circus to the Capitol. |
+| seven | The usual number of laps in the Circus was seven. | H | Varro, in Aulus Gellius, Attic Nights 3.10.16. Our three-lap race is invented. |
+| eggs | The censors of 174 BC had eggs made for the Circus to count the laps. | H | Livy 41.27.6. The text is damaged there, but the eggs and the counting are clear. |
+| dolphins | Agrippa set up dolphins and eggs because people lost count of the laps. | A | Cassius Dio 49.43.2 (33 BC), sixteen years after Lucius’s January. |
+| post | A good driver grazed the turning post with his near wheel. The crowd groaned at a wide turn. | H | Ovid, Amores 3.2 (a generation later, in the Circus). The skill is far older: Homer, Iliad 23.334–341; Sophocles, Electra 720–722. |
+| nearHorse | At the post the driver held in the inside horse and gave the outside one its head. | H | Homer, Iliad 23.336–341; Sophocles, Electra 721–722. Both Greek. That he has a mind of his own is ours. |
+| reins | Roman drivers raced with the reins passed tightly round the waist. | A | A terracotta relief of a four-horse race, British Museum 1805,0703.337, seen through the museum’s own description. Drivers dragged in the reins: Suetonius, Nero 22.1; Pliny, Natural History book 28 (chapter 72 in Bostock’s translation), on treating them. |
+| knife | Drivers carried a knife to cut themselves free. | unsourced | Modern handbooks say so. No ancient text or object was opened for it. Kept because the game needs it. |
+| cloth | A race began when a cloth was dropped. | A | Suetonius, Nero 22.2; Tertullian, On the Spectacles 16. In Ovid, Amores 3.2, a praetor starts the race, with no word of a cloth. |
+
+Invented: Sura, his mother and the bread, Celsa, Volusius, Macer, Lydus, Celer, Tonsor, the letter, the rivals’ manners, and Titus’s book. Horses are never hurt. How the crowd felt about each colour is a joke.
+
 ## Cacus and the stolen herd
 
 | ID | Line | Source |
