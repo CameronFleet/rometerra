@@ -2,6 +2,7 @@
 // takes its buildings: he walks in at the gate, up the stairs and along the ways. What stands in them is drawn by garden-view.js, all gardens in one go; their plants
 // go in with the city's (plants.js). Pure: no three.js.
 import { PLAN } from './city-plan.js'
+import { paths, HALF } from './garden-paths.js'
 import { lay, crown, roofs } from './tools/street/plan/gardens.js'
 import lucullus from './tools/street/plan/garden-lucullus.js'
 import sallust from './tools/street/plan/garden-sallust.js'
@@ -13,8 +14,13 @@ import pallas from './tools/street/plan/garden-pallas.js'
 import westvilla from './tools/street/plan/garden-westvilla.js'
 import westgardens from './tools/street/plan/garden-westgardens.js'
 const TABLES = [lucullus, sallust, maecenas, hortipompey, agrippina, domitia, pallas, westvilla, westgardens]
+// Switched off here, by its id, a garden is not there at all: its lot has the old drawing again (`const OFF = ['sallust']`; every id in the list: all of them).
+const OFF = []
+// What else the map shows from above: half the width, half the depth, how high, and its roof (kind of the painter's: 'dome', 'flat' or a tiled one).
+const TOPS = { dome: [11.8, 4.3, 9, 'tiles', 4.7], tower: [3.9, 3.9, 21, 'tiles', 0], villa: [8.5, 4.2, 4.6, 'tiles', -0.8], auditorium: [5.3, 9.4, 4.6, 'tiles', -9.4], obelisk: [0.9, 0.9, 12, 'flat', 0] }
 const THICK = 1.15 // metres: whoever walks goes from one whole metre to the next, and would step through a thinner wall
 function garden(G) {
+  const lot = PLAN.landmarks.find((q) => q.id === G.id), cos = Math.cos(lot.yaw), sin = Math.sin(lot.yaw), local = ([x, z]) => [(x - lot.x) * cos - (z - lot.z) * sin, (x - lot.x) * sin + (z - lot.z) * cos]
   const o = lay(G), [w, d] = G.size, start = G.ways[0][0], next = G.ways[0][1], l = Math.hypot(next[0] - start[0], next[1] - start[1]), dir = [(next[0] - start[0]) / l, (next[1] - start[1]) / l]
   const inside = [start[0] + dir[0] * 5, start[1] + dir[1] * 5]
   // Solid things: a long one never thinner than a step.
@@ -26,7 +32,7 @@ function garden(G) {
     plot: [w / 2, d / 2], height: o.height, slope: o.slope, jump: 0.85, room: () => false, into: () => 0, gate: () => false, steps: [],
     venue: inside, heart: inside, arrive: [start[0] - dir[0] * 4, start[1] - dir[1] * 4], front: [2.4, d / 2 + 4], ceiling: o.ceiling, low: 0,
     outer: 'none', inner: [], doors: {}, draw: {}, sooner: 0, people: [],
-    laid: { ...o, floors: G.floors || [], grounds: flat, trees: o.plants.filter((p) => crown[p.k]?.[1] * p.sy > 4).map((p) => ({ x: p.x, z: p.z, r: crown[p.k][2] * p.sx })), roofs: o.over.filter((q) => roofs[q.k] && q.k !== 'pergola').map((q) => { const [a, b, , top] = roofs[q.k], c = Math.abs(q.c), s = Math.abs(q.s); return { x: q.x, z: q.z, y: q.y, w: a * q.sx * c + b * q.sz * s, d: a * q.sx * s + b * q.sz * c, h: top - 2 } }) },
+    laid: { ...o, floors: G.floors || [], curve: G.curve, half: HALF, paths: (paths[G.id] || []).map((l) => l.map(local)), tops: o.pieces.filter((p) => TOPS[p.k]).map((p) => { const [a, b, h, roof, back] = TOPS[p.k], c = Math.cos(p.yaw), s = Math.sin(p.yaw), turn = Math.abs(s) > 0.7; return { k: p.k, roof, x: p.x + back * s, z: p.z + back * c, y: p.y, w: turn ? b : a, d: turn ? a : b, h } }), grounds: flat, trees: o.plants.filter((p) => crown[p.k]?.[1] * p.sy > 4).map((p) => ({ x: p.x, z: p.z, r: crown[p.k][2] * p.sx })), roofs: o.over.filter((q) => roofs[q.k] && q.k !== 'pergola').map((q) => { const [a, b, , top] = roofs[q.k], c = Math.abs(q.c), s = Math.abs(q.s); return { x: q.x, z: q.z, y: q.y, w: a * q.sx * c + b * q.sz * s, d: a * q.sx * s + b * q.sz * c, h: top - 2 } }) },
   }
 }
-export const gardens = PLAN ? Object.fromEntries(TABLES.map((G) => [G.id, garden(G)])) : {}
+export const gardens = PLAN ? Object.fromEntries(TABLES.filter((G) => !OFF.includes(G.id)).map((G) => [G.id, garden(G)])) : {}

@@ -182,12 +182,13 @@ function base(c, m, mini, bare = false) {
         tile = '#c76241',
         sand = '#ffde9b'
       if (o.landmark?.laid) { // a garden as it is laid out (gardens.js)
-        const { floors, grounds, roofs, trees } = o.landmark.laid, flat = ([x0, x1, z0, z1], color) => box(c, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, color, 0)
+        const { floors, grounds, roofs, trees, tops, paths, half } = o.landmark.laid, flat = ([x0, x1, z0, z1], color) => box(c, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, color, 0)
+        for (const l of paths) line(c, l, sand, half * 2)
         box(c, 0, 0, w, d, rim, 1), box(c, 0, 0, w - 3, d - 3, '#7f9d5c', 0)
         for (const f of floors) flat(f, '#8fab68')
         for (const { box: q, water } of grounds) flat(q, water ? '#409594' : sand)
         for (const t of trees) oval(c, t.x, t.z, t.r * 0.8, t.r * 0.8, '#4f7544')
-        for (const r of roofs) box(c, r.x, r.z, r.w * 2, r.d * 2, tile, 0)
+        for (const r of [...roofs, ...tops]) box(c, r.x, r.z, r.w * 2, r.d * 2, tile, 0)
       } else if (['colosseum', 'castrense', 'mausoleum', 'pantheon', 'hadrian', 'ludus'].includes(o.style)) {
         for (const [f, t] of [
           [1, rim],
