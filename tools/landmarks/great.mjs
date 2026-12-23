@@ -58,6 +58,7 @@ const wanted = {
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
   caracalla: { far: ['block', 'range', 'garden', 'back', 'shut', 'shutlib'], near: ['block', 'range', 'garden', 'back', 'pool', 'cold', 'yards', 'hot', 'library', 'shut', 'shutlib', 'sunlight', 'shafts'] },
+  basilicaconstantine: { far: ['outside'], near: ['outside', 'shut', 'nave', 'sunlight', 'shafts'] },
   diocletian: { far: ['block', 'front', 'sides', 'back', 'garden', 'shut'], near: ['block', 'front', 'sides', 'back', 'garden', 'shut', 'pool', 'cold', 'round', 'sunlight', 'shafts'] },
   marcellus: { far: ['outer', 'house', 'seats'], near: ['outer', 'house', 'seats', 'show'] },
   hadrian: { far: ['tomb', 'fence'], near: ['tomb', 'fence', 'shut', 'rooms', 'ramp', 'urns', 'sunlight', 'shafts'] },
