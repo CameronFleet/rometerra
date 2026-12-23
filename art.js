@@ -1,3 +1,4 @@
+import { atOnce } from './turns.js'
 import { city as metre, plain, SCALE } from './extent.js'
 import { shareShapes } from './thrift.js'
 import { horse } from './horse-model.js'
@@ -15,7 +16,7 @@ import { buildHouses, chalkHouses } from './houses-view.js'
 import { PLAN, onSquare } from './city-plan.js'
 import { basesOf, drawBases } from './level-base.js'
 import { rockBefore } from './hill-kit.js'
-import { crowdPool, poolSize } from './crowd-pool.js'
+import { poolSteps, poolSize } from './crowd-pool.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
 import { grow, plant, rootIn, bed } from './plants.js'
@@ -24,7 +25,7 @@ import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
 import * as T from 'three'
 import { packGeometry } from './pack.js'
-import { drapeScene } from './drape.js'
+import { drapeSteps } from './drape.js'
 import * as bench from './dense.js'
 import { bakedPiece } from './stream-baked.js'
 import { things, STREET_FOUNTAIN } from './marks.js'
@@ -3002,10 +3003,12 @@ const workers = [],
   chalk = []
 // For each old plant that stands alone: the new one, how tall it was, how tall the new one is.
 const NEW = { pine: ['pineSmallA', 8.4, 8.6], cypress: ['cypressB', 7.2, 7.6], olives: ['oliveA', 4.2, 4.7], herbs: ['herbs', 1, 1], flax: ['flax', 1, 1], madder: ['madder', 0.6, 0.6], myrtle: ['myrtleBed', 1.9, 1.9], grain: ['wheat', 1.3, 1.3] }
-export function city(scene) {
+export const city = (scene) => atOnce(citySteps(scene))
+// The same in steps (turns.js).
+export function* citySteps(scene) {
   dense = true
   try {
-    return build(scene)
+    return yield* build(scene)
   } finally {
     dense = false
     bench.share(false)
@@ -3013,7 +3016,7 @@ export function city(scene) {
     welded.clear()
   }
 }
-function build(scene) {
+function* build(scene) {
   workers.length = chalk.length = pieces = 0
   seed = 912
   const cut = [],
@@ -3034,6 +3037,7 @@ function build(scene) {
     mesh.rotation.y = YAW
   }
   for (let j = -33; j <= 41; j++) {
+    yield
     const z = j * 1.05
     for (let i = -13; i <= 13; i++) {
       const x = i * 1.94 + (j % 2) * 0.97
@@ -3196,7 +3200,8 @@ function build(scene) {
       if (lies(-146 + ax + (j % 3) * 1.07, z + Math.floor(j / 3) * 1.03, 1, 1)) vase(-146 + ax + (j % 3) * 1.07, 0, z + Math.floor(j / 3) * 1.03, 0.46, j % 2 ? brick : trim)
   }
   batch(scene)
-  const watch = landscape(scene, cut, {
+  yield
+  const watch = yield* landscape(scene, cut, {
     vertexCount: () => placed() / 3,
     skip: () => pieces++, // (a streamed square keeps its number)
     share: (x, z, r) => bench.share(sunless(x, z, r)),
@@ -3218,7 +3223,9 @@ function build(scene) {
     pick,
     sprout: (...a) => sprout(...a, (p, q, r, c, ...shades) => bench.leaf(p, q, r, tint(c), ...shades)),
   })
+  yield
   votives(scene, picks, cut)
+  yield
   // A1: the compita and altars, solid and beside the road (compita.js).
   for (const q of compita) {
     const g = new T.Group()
@@ -3274,6 +3281,7 @@ function build(scene) {
     }
   }
   for (let o of objects) {
+    yield
     const { kind: k, x, z, w, d } = o,
       s = sites[k]
     if (o.landmark) continue
@@ -3388,6 +3396,7 @@ function build(scene) {
     'Aurelian frontier': 'FINES VRBIS',
   }
   for (const zone of zones) {
+    yield
     if (zone.street) continue
     const g = new T.Group()
     // (On a slope it stands at the first level place round the pitch, still facing the same way.)
@@ -3431,7 +3440,9 @@ function build(scene) {
     [-7, -21, 3, -21],
   ]
   for (const q of lanes) q.splice(0, 4, ...q.map(metre))
+  yield
   buildLandmarks(scene, cut, picks, spot)
+  yield
   for (const { o, people: g } of buildGreats(scene, cut, picks, spot))
     for (const [u, v, facing, job, up] of o.people) {
       const a = local(job)
@@ -3440,13 +3451,21 @@ function build(scene) {
       g.add(a.g)
       workers.push({ a, x: o.x, z: o.z, job })
     }
-  buildTerraces(scene, cut)
-  if (PLAN) for (const o of objects) if (o.style && !o.landmark) base(scene, o)
-  buildHouses(scene, cut, picks, { get: (shop) => rooms.get(shop) || (later.get(shop)?.(), later.delete(shop), inside(shop)) })
+  yield* buildTerraces(scene, cut)
+  yield
+  if (PLAN) for (const o of objects) if (o.style && !o.landmark) {
+    base(scene, o)
+    yield
+  }
+  yield* buildHouses(scene, cut, picks, { get: (shop) => rooms.get(shop) || (later.get(shop)?.(), later.delete(shop), inside(shop)) })
   dense = false
-  drapeScene(scene, elevation, { level }) // before the crowd is added: floors, plazas and beds follow the hills
+  yield
+  yield* drapeSteps(scene, elevation, { level }) // before the crowd is added: floors, plazas and beds follow the hills
+  yield
   watch.plant() // M3
-  const life = streetLife(scene, lanes)
+  yield
+  const life = yield* streetLife(scene, lanes)
+  yield
   shareShapes(scene) // thrift.js
   return { cut, actors, picks, watch, life }
 }
@@ -3462,7 +3481,7 @@ export function thinned(outer, over) {
   return Array.from({ length: n }, (_, i) => quiet[Math.floor((i * quiet.length) / n)])
 }
 const CULL_TODAY = false // on the first map, are walkers outside the picture left out as well?
-function streetLife(scene, lanes) {
+function* streetLife(scene, lanes) {
   const street = crowdGround
   const carts = [],
     dogs = [],
@@ -3472,13 +3491,16 @@ function streetLife(scene, lanes) {
   const outer = []
   for (let a = bounds[0] + 2; a < bounds[1] - 4; a += 31)
     for (let b = bounds[2] + 3; b < bounds[3] - 6; b += 31) {
+      if (b === bounds[2] + 3) yield
       if (Math.abs(plain(a)) < 130 && Math.abs(plain(b)) < 194) continue
       if (walkable(a, b) && Array.from({ length: 10 }, (_, i) => street(a + i, b)).every(Boolean))
         outer.push([a, b, a + 9, b])
     }
+  yield
   lanes.push(...outer)
   for (let a = metre(-116); a < metre(118); a += 12)
     for (let b = metre(-155); b < metre(204); b += 12) {
+      if (b === metre(-155)) yield
       for (let n = 0; n < 14; n++) {
         const x = a + Math.floor(rand() * 12),
           z = b + Math.floor(rand() * 12),
@@ -3516,6 +3538,7 @@ function streetLife(scene, lanes) {
     herbs: 'Mint for the road!',
     olives: 'Olives from the hills!',
   }
+  yield
   for (const q of objects) {
     const { x, z, shop } = q
     if (q.style || q.draw || q.kind === 'porticus') {
@@ -3559,6 +3582,7 @@ function streetLife(scene, lanes) {
     }
     if (['oven', 'kiln', 'still', 'forge'].includes(q.kind)) smoke.push([x, 3.1, z]) // M2: the forge smokes
   }
+  yield
   // Each walk ends with an independent decision, biased towards side streets and home.
   const routes = lanes.map(([x, z, X, Z]) => ({
     x,
@@ -3640,7 +3664,8 @@ function streetLife(scene, lanes) {
       return { a, pieces, batchList }
     },
   )
-  const pool = PLAN && poolSize() ? crowdPool({ viae: paved, open: street, squares: strolls(walkable), gates: [...gateSites, ...shrines.filter((m) => /^Porta /.test(m.name) && !m.gone)], size: poolSize() }) : null
+  yield
+  const pool = PLAN && poolSize() ? yield* poolSteps({ viae: paved, open: street, squares: strolls(walkable), gates: [...gateSites, ...shrines.filter((m) => /^Porta /.test(m.name) && !m.gone)], size: poolSize() }) : null
   let around = 0 // the crowd's own, near him, when last drawn
   if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
   const contact = spot(new T.Group(), 0, 0, 1, 1)
@@ -3653,6 +3678,7 @@ function streetLife(scene, lanes) {
     [1, carts],
   ]) {
     for (const [x, z, X, Z] of rows) {
+      yield
       const g = new T.Group(),
         coat = kind ? 0x956950 : pick([0xb36936, ivory, 0x59392d])
       const feet = [],
@@ -3732,6 +3758,7 @@ function streetLife(scene, lanes) {
     g.children.forEach((m, k) => (j ? m.geometry.dispose() : (flock[k] = instances(m, 45))))
     birds.push({ g, wings })
   }
+  yield
   const vapour = new T.SpriteMaterial({
     map: shade,
     transparent: true,

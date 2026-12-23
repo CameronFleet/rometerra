@@ -3,6 +3,7 @@
 // 20 m slab over a dip floats above it, or cuts through a road. This splits the near-ground, upward-facing
 // triangles whose edges leave the ground by more than TOL, halving those edges only. The choice is made edge by
 // edge from its two ends, so neighbours always agree and no crack opens. Flat ground gets no extra triangles.
+import { atOnce } from './turns.js'
 import * as T from './three-core.js'
 import { indexOf } from './dense.js'
 import { PLAN } from './city-plan.js'
@@ -214,14 +215,20 @@ function drapeShared(mesh, ground, top, tol, level) {
   return out.length / 3 - gone.length
 }
 // Every static mesh of the city that has its own geometry (houses share theirs, and stand on levelled lots).
-export function drapeScene(root, ground, opts) {
+export const drapeScene = (...a) => atOnce(drapeSteps(...a))
+export function* drapeSteps(root, ground, opts) {
   const uses = new Map()
   root.updateMatrixWorld(true)
   root.traverse((o) => {
     if (o.isMesh && !o.isInstancedMesh && o.geometry) uses.set(o.geometry, uses.has(o.geometry) ? null : o)
   })
   let added = 0
-  for (const [g, o] of uses) if (o && g.attributes.position?.count >= 6 && !o.userData.person && !o.material?.defines?.RIGID_BODY) added += drape(o, ground, opts)
+  yield
+  for (const [g, o] of uses)
+    if (o && g.attributes.position?.count >= 6 && !o.userData.person && !o.material?.defines?.RIGID_BODY) {
+      added += drape(o, ground, opts)
+      yield
+    }
   for (const g of uses.keys()) delete g.userData.ground
   return added
 }
