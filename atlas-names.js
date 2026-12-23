@@ -165,8 +165,9 @@ export function buildings(list) {
   return out
 }
 // The small things in the streets that the map marks: shrines, fountains, stones and arches, where they really stand
-// (marks.js). Not a mark whose building has its own name here, nor one with nothing at it.
-export const small = shrines.filter((s) => !s.landmark && s.stands !== 'none' && !/^Porta |^Murus/.test(s.name)).map((s) => ({ mark: s, kind: s.stands || (/Arcus|Septizodium/.test(s.name) ? 'arch' : 'shrine'), name: s.name.split(' · ').filter((t) => !/^[IVX]+ \d+$/.test(t))[0], x: things.get(s.id)?.x ?? s.x, z: things.get(s.id)?.z ?? s.z }))
+// (marks.js). Not a mark whose building has its own name here, nor one with nothing at it,
+// nor one that this city has not got (monuments.js GONE).
+export const small = shrines.filter((s) => !s.landmark && !s.gone && s.stands !== 'none' && !/^Porta |^Murus/.test(s.name)).map((s) => ({ mark: s, kind: s.stands || (/Arcus|Septizodium|· Porta /.test(s.name) ? 'arch' : 'shrine'), name: s.name.split(' · ').filter((t) => !/^[IVX]+ \d+$/.test(t))[0], x: things.get(s.id)?.x ?? s.x, z: things.get(s.id)?.z ?? s.z }))
 export function rest(list) {
   const out = []
   const barge = list.find((e) => e.key.startsWith('go:barge'))

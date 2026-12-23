@@ -30,6 +30,10 @@ test('names and markers are at the arches', () => {
     assert.deepEqual(directory[i].arrive, m.arrive, m.name)
   }
 })
+test('no symbol on the painted map for an arch or temple that is not there', () => {
+  assert.deepEqual(small.filter((q) => q.mark.gone).map((q) => q.name), [])
+  for (const q of small) if (drawn.has(q.mark.id)) assert.equal(q.kind, 'arch', q.name)
+})
 test('one is sent to open ground before the arch, and gets there', () => {
   for (const { m, ...at } of drawn.values()) {
     const o = archSites.get(m.id), to = nearest(m.arrive || m), start = nearest({ x: 0, z: 12 })
