@@ -1,0 +1,121 @@
+// Plays bouts (bout.js) by the hundred with players of several kinds, and prints what it says about the game:
+//   node tests/bout-sim.js [bouts for each line]      tests/bout.test.js holds the numbers that must stay true.
+import { createBout, boutTick, boutSend, decide, bothMay, foeOf, isRound, man, STYLES, match, mood, CROWD, onSand } from '../bout.js'
+import { shapesOf, safeSpot, safeBack, stepOut, stroll, isOpen, OPEN } from '../arena.js'
+import { inShape } from '../foes.js'
+import { purse } from '../bout-record.js'
+
+// react: ms before he sees the red. blind: how often he doesn't. nerve: he waits in the red if there is time. round: he
+// goes for the side of a shield. salute(b): what he does with an opening. calls: he does what they shout for.
+const last = (b, k) => b.recent.at(-1) === k
+export const BOTS = {
+  good: {
+    react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: true,
+    // Bread when he needs it and it is near; else a change from the last thing; a blow when his man is nearly done.
+    salute: (b) => {
+      const hurt = b.q.you.hp < b.q.you.max * 0.55, near = CROWD.bread.some((at, i) => b.armed[i] && at > b.crowd && at - b.crowd < 13)
+      if (b.recent.filter((k) => k === 'salute').length > 1) return false
+      if (hurt && near) return true
+      return !last(b, 'salute') && b.crowd < 80
+    },
+  },
+  hitter: { react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => false },
+  waver: { react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => true },
+  fair: { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.random() < 0.4 },
+  'fair, never salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => false },
+  'fair, always salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => true },
+  poor: { react: 1000, blind: 0.4, nerve: 0, round: 0, calls: false, salute: (b) => b.q.random() < 0.15 },
+  statue: { react: 1e9, blind: 1, nerve: 0, round: 0, calls: false, salute: () => false },
+}
+export function play(bot, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6, stand = true, ...opts } = {}) {
+  const B = typeof bot === 'string' ? BOTS[bot] : bot
+  let sd = (seed * 7919 + 13) % 2147483647
+  const random = () => (sd = (sd * 16807) % 2147483647) / 2147483647
+  for (let i = 0; i < 5; i++) random()
+  const me = { x: 0, z: 4 }
+  const b = createBout({ man: man('x', 'X', foe, { grade: opts.grade }), style, centre: { x: 0, z: 0 }, open: (x, z) => onSand(x, z), spot: { x: 0, z: -4 }, random, ...opts })
+  const { q } = b, f = foeOf(b), reach = STYLES[style].reach, dt = 50, seen = new Map()
+  let spot = null, asked = null, goRound = null, half = 0, crowdAt = []
+  for (let i = 0; i < 480000 / dt && !b.result; i++) {
+    let goal = null
+    for (const s of shapesOf(q)) if (!seen.has(s)) seen.set(s, { at: q.t + B.react * (0.8 + 0.5 * random()), blind: random() < B.blind, wait: random() < B.nerve || (B.calls && b.call?.kind === 'late') })
+    const red = shapesOf(q).filter((s) => !seen.get(s).blind && q.t >= seen.get(s).at)
+    if (spot && red.some((s) => inShape(s, spot.x, spot.z))) spot = null
+    const in_ = red.find((s) => inShape(s, me.x, me.z))
+    if (in_ && !spot) {
+      const to = safeSpot(q, me, { shapes: red, react: 0 }) || stepOut(in_, me, f)
+      const need = (Math.hypot(to.x - me.x, to.z - me.z) / speed) * 1000 + 330
+      if (!seen.get(in_).wait || in_.at - q.t <= need) spot = to
+    }
+    if (!in_) spot = null
+    goal = spot
+    if (isOpen(q, f) && asked !== f.open) {
+      if (f.open - q.t < OPEN - 350) {
+        asked = f.open
+        const want = B.calls && b.call ? b.call.kind === 'salute' || (!['hit', 'round'].includes(b.call.kind) && B.salute(b)) : B.salute(b)
+        if (want) boutSend(b, { t: 'salute' })
+      }
+    } else if (!isOpen(q, f) && !shapesOf(q).length && !goRound && (foe === 'samnite' || (B.calls && b.call?.kind === 'round')) && random() < (B.round * dt) / 1100 && !isRound(f, me)) {
+      const a = f.yaw + (random() < 0.5 ? 1 : -1) * 2.2
+      goRound = { x: f.x + Math.sin(a) * 1.4, z: f.z + Math.cos(a) * 1.4, till: q.t + 900 }
+    }
+    if (goRound && (q.t > goRound.till || red.length || Math.hypot(goRound.x - me.x, goRound.z - me.z) < 0.3)) goRound = null
+    if (q.you.fight !== 0) boutSend(b, { t: 'fight', k: f.id })
+    const loaf = b.bread.find((l) => q.t >= l.at)
+    if (!goal && loaf && q.you.hp < q.you.max * 0.85 && !red.length) goal = loaf
+    if (!goal) goal = goRound
+    if (!goal && !red.some((s) => inShape(s, me.x, me.z)) && Math.hypot(f.x - me.x, f.z - me.z) > reach && safeBack(q, me, f, reach)) goal = { x: f.x, z: f.z }
+    if (goal?.path) stroll(me, goal.path, (speed * dt) / 1000)
+    else if (goal) {
+      const d = Math.hypot(goal.x - me.x, goal.z - me.z), sp = Math.min(d, (speed * dt) / 1000)
+      if (d > 0.01) (me.x += ((goal.x - me.x) / d) * sp), (me.z += ((goal.z - me.z) / d) * sp)
+    }
+    for (const e of boutTick(b, dt, me)) if (e.type === 'phase') half = q.t / 1000
+    if (i % 200 === 0) crowdAt.push(b.crowd)
+    if (q.status === 'finger') (b.offered = bothMay(b)), decide(b, stand && b.crowd >= CROWD.side)
+  }
+  return { b, q, secs: q.t / 1000, half, crowd: b.crowd, crowdAt, pay: purse({ result: b.result, crowd: b.crowd, base: 10, match: match(style, foe), again: 0 }) }
+}
+export const won = (r) => ['won', 'stood', 'both'].includes(r.b.result)
+export function many(bot, opts, n = 200) {
+  const t = { n, won: 0, both: 0, feet: 0, secs: 0, half: 0, crowd: 0, pay: 0, hp: 0, loaves: 0, calls: 0, salute: 0 }
+  for (let seed = 1; seed <= n; seed++) {
+    const r = play(bot, { seed, ...opts })
+    t.won += won(r)
+    t.both += r.b.result === 'both'
+    t.feet += r.b.result === 'feet'
+    t.secs += r.secs
+    t.half += r.half
+    t.crowd += r.crowd
+    t.pay += r.pay
+    t.hp += r.q.you.hp
+    t.loaves += r.b.tally.loaves
+    t.calls += r.b.tally.calls
+    t.salute += r.b.tally.salute
+  }
+  for (const k of ['secs', 'half', 'crowd', 'pay', 'hp', 'loaves', 'calls', 'salute']) t[k] /= n
+  for (const k of ['won', 'both', 'feet']) t[k] = (100 * t[k]) / n
+  return t
+}
+const show = (name, t) => console.log(name.padEnd(30), 'won', t.won.toFixed(0).padStart(3) + '%', ' both', t.both.toFixed(0).padStart(2) + '%', ' feet', t.feet.toFixed(0).padStart(2) + '%', ' secs', t.secs.toFixed(0).padStart(3), ' turn at', t.half.toFixed(0).padStart(3), ' crowd', t.crowd.toFixed(0).padStart(3), ' purse', t.pay.toFixed(1).padStart(4), ' hp left', t.hp.toFixed(0).padStart(2), ' bread', t.loaves.toFixed(1), ' calls', t.calls.toFixed(1))
+if (import.meta.url === 'file://' + process.argv[1]) {
+  const n = Number(process.argv[2]) || 200, names = Object.keys(STYLES)
+  for (const bot of ['good', 'fair']) {
+    console.log('\n' + bot + ', each style against each')
+    const by = { good: [], even: [], bad: [] }
+    for (const style of names) for (const foe of names) {
+      const t = many(bot, { style, foe }, n)
+      by[match(style, foe)].push(t.won)
+      show('  ' + style + ' v ' + foe + ' (' + match(style, foe) + ')', t)
+    }
+    console.log('  won by match:', Object.entries(by).map(([k, l]) => k + ' ' + (l.reduce((a, b) => a + b, 0) / l.length).toFixed(0) + '%').join(', '))
+  }
+  console.log('\nwhat he does with an opening (gaul v gaul, and over all even matches)')
+  for (const bot of Object.keys(BOTS)) {
+    const l = names.map((style) => many(bot, { style, foe: style }, n)), t = {}
+    for (const k of Object.keys(l[0])) t[k] = l.reduce((a, x) => a + x[k], 0) / l.length
+    show('  ' + bot, t)
+  }
+  console.log('\nthe first quest bout')
+  for (const bot of ['good', 'fair', 'poor', 'statue']) for (const steady of [false, true]) show('  ' + bot + (steady ? ', steadier' : ''), many(bot, { style: 'samnite', foe: 'gaul', grade: 0.8, bite: 0.12, slow: 1.15, steady }, n))
+}
