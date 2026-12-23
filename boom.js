@@ -358,3 +358,23 @@ export function overHead(room, up, high, want = CLEAR) {
   for (let more = 0.05; up + more <= 1.52; more += 0.05) if (Math.sin(up + more) * want <= high && room(more) >= want) return more
   return 0
 }
+
+// ---- Looking up out of doors. Down to `level` the usual lens has it all its own way; dragged past that, it looks up: it comes in, low
+// over his shoulder (`aside` metres to the left of him, `near` of the usual distance at most), so that he stays at the foot of the picture and the hill or the temple fills the rest.
+export const LOOK = { level: 0.17, top: -0.92, fov: 62, under: 0.43, clear: 0.45, least: 1.5, near: 0.3, aside: 0.5 }
+const smooth = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k))
+// up: how far past `level` he has dragged it (radians, 0 or more). share: how much of this lens there is; view: how far it looks up
+// from level ground (less than 0: down); boom: the angle at which it stands above his eyes (less than 0: below them).
+export const lookUp = (up) => ({ share: smooth(up / 0.3), view: up - LOOK.level, boom: LOOK.level - up + LOOK.under * smooth(up / 0.75) })
+// How far back along that line it can stand, `length` at most, before the ground comes nearer than `clear`. ground(x, z): its height.
+export function lowBoom(ground, origin, sx, sz, angle, length, clear = LOOK.clear) {
+  const flat = Math.cos(angle), rise = Math.sin(angle), over = (d) => origin.y + rise * d - ground(origin.x + sx * flat * d, origin.z + sz * flat * d) - clear
+  let last = 0, was = over(0)
+  if (was <= 0) return 0
+  for (let d = 0.5; ; d = Math.min(length, d * 1.12 + 0.1)) {
+    const now = over(d)
+    if (now <= 0) return last + ((d - last) * was) / (was - now)
+    if (d >= length) return length
+    ;[last, was] = [d, now]
+  }
+}
