@@ -217,7 +217,7 @@ export const basesOf = (homes) => homes.filter((h) => h.of.plot).flatMap((h) => 
       if (Math.min(p[2], q[2], low((i + 0.5) / n)[2]) < floor - BASE) sides.push([p, q])
     }
   }
-  return sides.length ? [{ x: h.x, z: h.z, floor, sides }] : []
+  return sides.length ? [{ of: h, x: h.x, z: h.z, floor, sides }] : []
 })
 // On the bigger map the paving is laid a square of 256 m at a time (SQUARE): those in sight at once, the next ones a little
 // every frame, and far ones are taken up again (laying.js). A piece belongs to the square its middle is in. whole: all at once.
@@ -918,6 +918,28 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
     if (whole) laying.ready({ x: 0, z: 0 }, 1e6)
   }
   scene.add(group)
+  // A house that fades takes its base with it: else the base alone stays standing in front of him. It goes down into the
+  // ground by as much as the house has faded (part: 1 all there, 0 faded as far as it goes), and comes up again.
+  const baseOf = new Map(bases.map((b) => [b.of, b]))
+  function sinkBase(of, part) {
+    const b = baseOf.get(of), t = b && tiles.get(keyOf(b.x, b.z))
+    if (!t || t.step || !t.meshes.length) return // (not laid yet)
+    if (b.laid !== t) {
+      b.laid = t
+      b.tops = []
+      const tops = new Map(b.sides.flat().map(([x, z, y]) => [Math.fround(x) + ',' + Math.fround(z), Math.fround(b.floor + 0.04 - y)]))
+      for (const { geometry: { attributes: { position: g } }, userData } of t.meshes) if (userData.kind === 'step') for (let i = 0; i < g.count; i++) {
+        if (Math.abs(g.array[i * 3] - b.x) > 20 || Math.abs(g.array[i * 3 + 2] - b.z) > 20) continue
+        const y = tops.get(g.array[i * 3] + ',' + g.array[i * 3 + 2])
+        if (y === g.array[i * 3 + 1]) b.tops.push([g, i, y])
+      }
+    }
+    for (const [g, i, y] of b.tops) {
+      g.array[i * 3 + 1] = Math.min(y, -0.3 + (y + 0.3) * part)
+      g.addUpdateRange(i * 3, 3)
+      g.needsUpdate = true
+    }
+  }
   // Name boards and milestone inscriptions: textured planes, shown near Lucius.
   const labels = []
   for (const s of boards) {
@@ -979,5 +1001,5 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
       for (const m of l.meshes) m.visible = show
     }
   }
-  return { group, meshes, update, showAll, laying, get triangles() { return Math.round(triangles) }, labels: labels.length }
+  return { group, meshes, update, showAll, sinkBase, laying, get triangles() { return Math.round(triangles) }, labels: labels.length }
 }

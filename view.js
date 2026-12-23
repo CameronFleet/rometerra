@@ -3,7 +3,7 @@ import { architectureCamera, slicedKinds, arrival, roomAt, roomName, sightline }
 import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
-import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, underVaults } from './boom.js'
+import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
@@ -323,6 +323,7 @@ export function* createView(canvas, state) {
     const a = snap ? target : ghostStep(from, target, dt)
     o.ghost = a
     fadeGroup(o.g, a, twin)
+    if (o.house) roadway.sinkBase(o.house, (a - GHOST_MIN) / (1 - GHOST_MIN))
   }
   // Every kind of surface made ready before it is wanted (ready.js), and as it is while its building fades: see ghost().
   const fading = (m) => [[m, m.material, true], [m, twinOf(m)]]
