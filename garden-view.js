@@ -11,7 +11,7 @@ import { Town } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
 import { plant } from './plants.js'
 const flat = { visible: true }, PLAIN = [0xffffff, 0xffffff, 0xffffff], SQUARE = 12, REACH = 420, CLOSE = 150
-const FADES = /^(wall|longwall|footing|retainN?|stoa|stoaend|exedra|tholos|pavilion|gate|tower|auditorium|dome|house|villa|bay|bayFigure)$/ // what can hide him; the rest is lower than his chest, or thin
+const FADES = /^(wall|longwall|footing|retainN?|stoa|stoaend|exedra|tholos|pavilion|gate|tower|obelisk|auditorium|dome|house|villa|bay|bayFigure)$/ // what can hide him; the rest is lower than his chest, or thin
 const laid = greats.filter((o) => o.kit)
 let town = null, waiting = null
 export function plantGardens() {
