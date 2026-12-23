@@ -93,7 +93,7 @@ export const archSites = new Map()
 // (Where the plan's own spot, or the nearest on the street, puts a pier in a roadway, on a crossing or in a house, it stands a little further
 // along its street, as wide as that is there: [x, z, yaw, the street's half width]. tests/arch-piers.test.js holds them to it.)
 const BESIDE = PLAN ? {
-  mark19: [-196.5, 87, -0.88, 2.2], // Porta Carmentalis
+  mark19: [-178.4, 94.6, 0.69, 2.2], // Porta Carmentalis
   mark43: [-237.8, 190.8, 1.62, 5.4], // Porta Flumentana
   mark59: [-230.2, -545.2, 0.36, 5.8], // Arcus Claudii
   mark65: [-589, -123.7, 1.25, 4.1], // Arcus Tiberii

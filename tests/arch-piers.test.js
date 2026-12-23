@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { walkable, cityWalkable, route, nearest, seal } = await import('../world.js')
+const { walkable, route, nearest, seal, turf, shops, sites } = await import('../world.js')
 const { roadwayAt } = await import('../viae.js')
 const { padAt } = await import('../junctions.js')
 const { shrines } = await import('../monuments.js')
@@ -37,6 +37,12 @@ test('the ground under a pier is closed, the roadway stays open, and one can wal
     const a = at(o, 0, -4 * o.scale), b = at(o, 0, 4 * o.scale), from = nearest({ x: Math.round(a.x), z: Math.round(a.z) }), to = nearest({ x: Math.round(b.x), z: Math.round(b.z) }), way = route(from, to)
     assert.ok(way.length > 1 && way.length < 16 * o.scale, `${m.name}: ${way.length} steps through`)
   }
+})
+test('no opponent, shop door or place to go to is under a pier or beside it with no room', () => {
+  const bad = []
+  for (const { m, o } of arches) for (const [k, q] of [...turf.map((q) => [q.name, q]), ...shops.map((q) => [q.name, q]), ...Object.entries(sites).flatMap(([k, q]) => [[k, q], [k, q.arrive]])]) if (q)
+    for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (inPier(m, o, q.x + a, q.z + b)) { bad.push(`${k} at ${q.x}, ${q.z}: ${m.name}`); break }
+  assert.deepEqual(bad, [])
 })
 test('a save made anywhere round an arch comes out on free ground near by, joined to the Forum', () => {
   const key = (x, z) => x * 4096 + z, start = nearest({ x: 0, z: 12 }), joined = new Set([key(start.x, start.z)]), todo = [[start.x, start.z]]
