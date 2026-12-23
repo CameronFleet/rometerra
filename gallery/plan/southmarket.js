@@ -26,7 +26,7 @@ const put = [{ piece: 'market' }]
 export default {
   r: 28, outside: put, people: [[2.6, 9.6, 3.6], [13, 0.4, 2.8]], floor: () => 0,
   boxes: { market: [...hallBoxes, ...penBoxes, [B.x, B.z, B.w, B.d, 0, B.h], [B.x, B.z, 4, 1.2, B.h, B.h + 2.9], [...D.trough, 3.2, 1.2, 0, 0.8], [...D.cart, 3.4, 2, 0, 1.6], [...D.scale, 3.6, 0.8, 0, 2]] },
-  views: [{ from: [0.3, 0.22, 1], aim: [0, 1.6, -1], fit: 19, wide: 34 }, { from: [0.05, 0.1, 1], aim: [-3.6, 3, 5], fit: 7.5, wide: 14 }, { from: [1, 0.3, 0.45], aim: [0, 1.6, 0], fit: 19, wide: 34 }, { from: [-0.5, 0.3, -1], aim: [0, 1.6, 0], fit: 19, wide: 34 }, { from: [-0.55, 0.35, 1], aim: [-13, 1, -6], fit: 9, wide: 17 }],
+  views: [{ from: [0.3, 0.22, 1], aim: [0, 1.6, -1], fit: 19, wide: 34 }, { from: [0.05, 0.1, 1], aim: [-3.6, 3, 5], fit: 7.5, wide: 14 }, { from: [1, 0.12, 0.5], aim: [-3.6, 3.6, 6.2], fit: 6, wide: 11 }, { from: [1, 0.3, 0.45], aim: [0, 1.6, 0], fit: 19, wide: 34 }, { from: [-0.5, 0.3, -1], aim: [0, 1.6, 0], fit: 19, wide: 34 }, { from: [-0.55, 0.35, 1], aim: [-13, 1, -6], fit: 9, wide: 17 }],
   inside: {
     r: 28, put, ground: true, floor: height,
     views: [{ name: 'Under the bull', at: [2.2, 11.8], look: [-3.4, 3.6, 5.6], fov: 64 }, { name: 'The weighing place', at: [10.6, 8.2], look: [10.6, 2, 1], fov: 62 }, { name: 'The pens', at: [-10.4, 0.2], look: [-13, 1, -8], fov: 66 }],

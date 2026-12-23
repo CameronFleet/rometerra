@@ -5,7 +5,7 @@ import { oxSkull } from '../kit/kit.js'
 import { amphora, sack, dim, lamp, C, P } from '../kit/parts.js'
 import { D, penX, posts } from '../gallery/plan/southmarket.js'
 const pi = Math.PI, { max } = Math, SIDES = [1, -1], near = (b) => b.level === 2
-const TRAV = S.travertine, STUCCO = [1.1, 0.96, 0.7], RED = 0xa8402c, WOOD = 0x8a5535, PALEWOOD = 0xb98352, STRAW = 0xe3bf6b, BRONZE = [0.46, 0.27, 0.1], GILT = [1.2, 0.8, 0.25], TILES = [0xe37c47, 0xc55230, 0xcf5935, 0xd9683c]
+const TRAV = S.travertine, STUCCO = [1.1, 0.96, 0.7], RED = 0xa8402c, WOOD = 0x8a5535, PALEWOOD = 0xb98352, STRAW = 0xe3bf6b, BRONZE = [0.44, 0.22, 0.06], WORN = [0.6, 0.31, 0.08], GILT = [1.2, 0.8, 0.25], TILES = [0xe37c47, 0xc55230, 0xcf5935, 0xd9683c]
 const BEASTS = [{ coat: 0xe9dfcb }, { coat: 0xdccdb2 }, { coat: 0xa8683c }, { coat: 0xb9794a, calf: true }, { coat: 0x6b4a36 }, { coat: 0xe0d2b8 }]
 function market(b) { bull(b); hall(b); pens(b); weighing(b); rest(b) }
 function bull(b) {
@@ -16,7 +16,7 @@ function bull(b) {
       b.box(0, 0, 0, B.w + 0.5, 0.22, B.d + 0.5, S.peperino, 'fblrt'); b.box(0, 0.22, 0, B.w, 0.3, B.d, TRAV, 'fblrt'); b.box(0, 0.52, 0, B.w - 0.36, B.h - 0.8, B.d - 0.36, [1.12, 1.0, 0.76], 'fblr'); b.box(0, B.h - 0.28, 0, B.w, 0.28, B.d, TRAV, 'fblrtd')
       for (const m of [faceTo(0, B.d / 2 - 0.18), faceTo(0, 0.18 - B.d / 2, pi)]) { K.framed(b, m, -1.5, 1.5, 0.72, B.h - 0.48, S.luna, RED, { t: 0.09, h: 0.02 }); if (N) on(b, m, 0, 1.12, 0.05, () => oxSkull(b, 0.75, S.ivory)); if (N) for (const s of SIDES) K.swags(b, m, s > 0 ? 0.42 : -1.38, s > 0 ? 1.38 : -0.42, 1.12, 0.62, { wide: 1, color: 0x7d9a40, h: 0.06 }) }
     }
-    b.at(0, B.h, 0, () => K.ox(b, { coat: BRONZE, horn: GILT, muzzle: [0.34, 0.2, 0.08], dark: [0.34, 0.2, 0.08], pillar: L > 0 }), 0, B.scale); if (N) b.at(0, B.h, 0, () => { b.blob(0.52, 1.36, 0, 0.42, 0.27, 0.26, [0.58, 0.35, 0.13], 7); b.blob(0.7, 0.98, 0, 0.26, 0.3, 0.2, BRONZE, 6) }, 0, B.scale)
+    b.at(0, B.h, 0, () => K.ox(b, { coat: BRONZE, light: WORN, horn: GILT, muzzle: [0.26, 0.13, 0.04], dark: [0.3, 0.15, 0.045], bull: true, pillar: true }), 0, B.scale)
   })
   lamp(b, B.x, 1.6, B.z + 2.2, 4, 0)
 }
@@ -41,6 +41,7 @@ function hall(b) {
 }
 function pens(b) {
   const L = b.level, N = near(b), Q = D.pens, x1 = penX(Q.n)
+  if (!L) K.slab(b, Q.x0, x1, Q.z0, Q.z1, 0.03, 0xcfa65e)
   if (!L) for (const y of [0.55, 1.1]) { b.both(() => { for (const z of [Q.z1]) b.quad([Q.x0, y, z], [x1, y, z], [x1, y + 0.2, z], [Q.x0, y + 0.2, z], WOOD); if (y > 1) b.quad([Q.x0, y, Q.z0], [x1, y, Q.z0], [x1, y + 0.2, Q.z0], [Q.x0, y + 0.2, Q.z0], WOOD) }) }
   else {
     const line = (a, c, gate) => { const l = Math.hypot(c[0] - a[0], c[1] - a[1]), n = max(1, Math.round(l / 2.45)), at = (t) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t], yaw = Math.atan2(-(c[1] - a[1]), c[0] - a[0]); for (let i = 0; i <= n; i++) { const p = at(i / n); b.box(p[0], 0, p[1], 0.17, Q.h + 0.12, 0.17, b.jit(WOOD, 0.08), 'fblrt', yaw) } for (let i = 0; i < n; i++) { const p = at((i + 0.5) / n), g = i === gate; for (const y of N ? [0.35, 0.72, 1.12] : [0.4, 1.05]) b.box(p[0], y, p[1], l / n - 0.1, g ? 0.1 : 0.14, 0.07, b.jit(g ? PALEWOOD : WOOD, 0.08), N ? 'fbt' : 'fb', yaw); if (g && N) b.at(p[0], 0, p[1], () => b.limb([-l / n / 2 + 0.1, 0.4, 0.05], [l / n / 2 - 0.1, 1.2, 0.05], 0.045, 0.045, PALEWOOD, 4, false), yaw) } }
