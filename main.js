@@ -1,4 +1,5 @@
 import { early as _early } from './stream-early.js' // (first: it asks for a file while the scripts below start)
+import { sight, change as setSight, NAMES as stepNames, trial } from './detail.js'
 import { plain } from './extent.js'
 import { movieAfter, lessonFor, advanceLesson, newJourney, restart, confirmButtons, flaviaLesson, beginner, lessonNumber, lessonCount } from './tutorial.js'
 import { inkStage, onDuty } from './ink-view.js' // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
@@ -85,6 +86,7 @@ import { workshopHtml, importsHtml, outfitterHtml } from './workshop-view.js' //
 import { named } from './game.js' // M2 hook
 import { gatherTime, craftTime, NODES, mend, undent, smithFee } from './ladders.js' // M2 hook: times and node levels (M2-W1)
 import { saveFile, keepBefore } from './mapsave.js'
+import { oneTab, markKey, notice as tabNotice, words as tabWords, question, lift, goes, goAgain, arrived } from './one-tab.js'
 import { onSale } from './gear.js' // M2 hook: Titus's tier rule
 import { whole } from './whole.js'
 // Before anything reads or writes the save: the page and every script must be of one build.
@@ -103,8 +105,10 @@ let s,
   storage = true,
   unread = false, // a save this build can't read is still in its place, and no copy could be made: never write over it
   uncopied = null // a save of the smaller city that no copy could be made of (mapsave.js): the same
+const tab = oneTab(() => localStorage, saveKey, (text) => restore(text, null)), // this tab and any other with the same journey (one-tab.js)
+  visit = () => sessionStorage
 try {
-  const raw = localStorage.getItem(saveKey)
+  const raw = tab.open(localStorage.getItem(saveKey))
   if (!keepBefore(localStorage, saveKey, raw)) uncopied = raw
   s = restore(raw, null)
   returning = !!s
@@ -249,20 +253,146 @@ const notices = noticeQueue({ blocked: () => !veil.hidden || $('#questCard')?.hi
 const streetCard = viaCard(notices)
 // M3: { id, x, z }, his place in a region that would not load. He waits at its quay; it is forgotten when he walks on.
 let stranded = null
-function save() {
+// `chosen`: he has chosen what goes in the save's place (a restored file). Before Begin nothing else writes: a title page
+// that is only looked at must not stop a journey going on in another tab.
+function save(chosen) {
+  if (tab.stopped || leaving) return
   if (pack(s) && playing) notify('Inventory full · Excess sent to the Forum bank', 4600)
   try {
     Object.assign(s, wakeIn && distance(p, wakeIn.out) < 0.5 ? wakeIn.from : nearest(p))
     if (unread) throw Error('An unreadable save is still in place')
+    if (chosen !== 'chosen') {
+      if (!playing) return
+      const other = tab.other(asSaved)
+      if (other && other !== 'known') return otherWrote(other)
+    }
     // No room for the copy: he plays on, warned that nothing is kept, and it is tried again with every save.
     if (uncopied != null && !keepBefore(localStorage, saveKey, uncopied)) throw Error('The save of the smaller city has no copy yet')
     uncopied = null
-    localStorage.setItem(saveKey, JSON.stringify(saveFile(s, stranded)))
+    tab.write(JSON.stringify(saveFile(s, stranded)))
     storage = true
   } catch {
     storage = false
   }
   $('#warning').hidden = storage
+}
+// The journey as it would be saved now, changing nothing.
+const asSaved = () => JSON.stringify(saveFile({ ...s, ...(wakeIn && distance(p, wakeIn.out) < 0.5 ? wakeIn.from : nearest(p)) }, stranded))
+// This tab loads again with what is stored, and begins by itself.
+let leaving = false,
+  asking = false // which journey to go on with
+function again() {
+  leaving = true
+  goAgain(visit, () => location.reload())
+}
+// He goes on in this tab: the other hears of it at once, saves once more and stops, and this one loads what it left.
+function goOnHere() {
+  if (leaving) return
+  leaving = true
+  tab.request(again, (heard) => addEventListener('storage', heard))
+}
+function otherWrote(how) {
+  if (leaving || tab.stopped) return
+  if (how === 'begun') stepAside()
+  else if (how === 'late' && goes(visit) < 3) again()
+  else ask()
+}
+// Another tab has gone on with this journey: this one stops for good, and says so.
+function stepAside() {
+  if (tab.stopped) return
+  let text = null
+  try {
+    text = asSaved()
+  } catch {}
+  asking = false
+  tab.stop(text)
+  playing = false
+  mp.stop()
+  s.sound = false // (only here: nothing of this tab is saved any more)
+  audio.mix()
+  tabNotice({ here: goOnHere })
+}
+const shown = (o) => ({ level: rank(o), gold: o.gold, played: o.played })
+// A tab of an older build has gone on with this journey too, and which is the right one only he can tell. Until he has, his
+// journey here is kept beside the save, also if this tab is closed.
+function ask() {
+  const theirs = tab.stored(),
+    o = restore(theirs, null)
+  if (theirs === null) return // (being cleared for a new journey: a question that is up stands)
+  if (!asking) {
+    asking = true
+    playing = false
+    tab.keep(asSaved())
+  }
+  if (!o) return goOnWithThis() // (nothing this build could go on with)
+  question({
+    mine: shown(s),
+    theirs: shown(o),
+    choose(here) {
+      if (tab.changed(theirs)) return ask() // (it has just been played on)
+      if (here) return goOnWithThis()
+      tab.aside(asSaved())
+      tab.keep(theirs) // (with it goes what he has chosen against)
+      again()
+    },
+  })
+}
+function goOnWithThis() {
+  const theirs = tab.stored()
+  tab.aside(theirs)
+  if (theirs !== null) tab.accept(theirs)
+  asking = false
+  playing = true
+  lift()
+  save()
+}
+// The same at the title: an older tab wrote after this journey was last put to the background.
+function askFirst() {
+  const theirs = tab.stored(),
+    kept = tab.pending
+  question({
+    mine: shown(restore(kept, null)),
+    theirs: shown(s),
+    from: tabWords.lastTime,
+    choose(here) {
+      if (tab.changed(theirs)) return goOnHere() // (it has just been played on)
+      try {
+        if (here) tab.write(kept)
+      } catch {
+        // No room for it: nothing has changed, and it is still kept.
+        return void ($('#warning').hidden = false)
+      }
+      tab.aside(here ? theirs : kept)
+      tab.accept(here ? theirs : kept)
+      tab.keep(here ? kept : theirs) // (with it goes what he has chosen against)
+      again()
+    },
+  })
+}
+const lookForOther = () => {
+  if ((!playing && !asking) || leaving || tab.stopped) return
+  const other = tab.other(asSaved)
+  if (asking) return other === 'begun' ? stepAside() : other && ask()
+  if (other === 'known') document.hidden ? putAway() : save() // (an older tab wrote what the journey once was: put right at once)
+  else if (other) otherWrote(other)
+}
+addEventListener('storage', (e) => {
+  if (e.key === saveKey || e.key === markKey(saveKey)) lookForOther()
+})
+addEventListener('focus', lookForOther)
+addEventListener('pageshow', (e) => {
+  // A page the browser had kept and shows again: it simply loads afresh, with whatever is the newest.
+  if (e.persisted && (tab.stopped || (playing && tab.other(asSaved) === 'begun'))) {
+    leaving = true
+    location.reload()
+  }
+  else lookForOther()
+})
+// Going to the background: saved, and kept beside it, as an older tab may write over it while this one is asleep or gone.
+function putAway() {
+  if (!playing || erasing) return
+  save()
+  if (playing && !leaving && storage) tab.keep(tab.stored())
 }
 const audio = score(s),
   sound = audio.play
@@ -2738,7 +2868,9 @@ function act(value) {
       p.x = s.x
       p.z = s.z
       view.dress()
-      save()
+      tab.claim()
+      tab.forget()
+      save('chosen')
       hud()
       close()
       if (storage) location.reload()
@@ -2809,7 +2941,9 @@ function act(value) {
       replaceSave(s, next)
       p.x = s.x
       p.z = s.z
-      save()
+      tab.claim()
+      tab.forget()
+      save('chosen')
       erasing = true
       if (storage) localStorage.removeItem(saveKey)
       location.reload()
@@ -3442,6 +3576,8 @@ document.body.append(curtain)
 let stood = null,
   drawn = false
 function loop(t) {
+  if (tab.stopped) return // (another tab has the journey now)
+  if (asking) return requestAnimationFrame(loop)
   if (crossing) return (stood = null), requestAnimationFrame(loop) // M3: between two places
   // M3: something put him in the other world (a lost fight, a quest jump, the testing tools): bring its scene too.
   // A step past the edge of a region's ground is a mistake, not a way home.
@@ -3642,13 +3778,17 @@ function loop(t) {
   requestAnimationFrame(loop)
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && playing && !erasing) save()
-  else last = performance.now()
+  if (document.hidden) putAway()
+  else {
+    last = performance.now()
+    lookForOther()
+  }
 })
-addEventListener('pagehide', () => {
-  if (playing && !erasing) save()
-})
+addEventListener('pagehide', putAway)
 let erasing = false
+// How far and how finely the city is drawn (detail.js): this device's own, not the journey's.
+const detail = (k, label) =>
+  `<label class="steps"><span>${label} <output id="${k}Out">${stepNames[k][sight[k]]}</output></span><input id="${k}" type="range" min="0" max="${stepNames[k].length - 1}" step="1" value="${sight[k]}" aria-valuetext="${stepNames[k][sight[k]]}"></label>`
 function settings() {
   return (
     '<div class="prefs"><label>Volume <input id="volume" type="range" min="0" max="100" value="' +
@@ -3664,6 +3804,8 @@ function settings() {
     '</select></label><label>Zoom <input type="range" id="zoom" min="3" max="144" value="' +
     view.distance +
     '"></label>' +
+    detail('draw', 'Draw distance') +
+    detail('quality', 'Quality') +
     (desk
       ? ''
       : '<label>Joystick <select id="stickPref">' +
@@ -3685,8 +3827,28 @@ function settings() {
     '</div>'
   )
 }
+// While a thumb is on one of these two, the page steps aside, so that he sees what it does.
+document.addEventListener('pointerdown', (e) => {
+  const row = e.target.closest?.('.steps')
+  if (!row || e.target.type !== 'range') return
+  row.classList.add('held')
+  document.body.classList.add('peek')
+  const back = () => {
+    row.classList.remove('held')
+    document.body.classList.remove('peek')
+    for (const k of ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur']) removeEventListener(k, back)
+  }
+  for (const k of ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur']) addEventListener(k, back)
+})
 document.addEventListener('input', (e) => {
   const el = e.target
+  if ((el.id === 'draw' || el.id === 'quality') && el.type === 'range') {
+    setSight({ [el.id]: Number(el.value) })
+    const name = stepNames[el.id][sight[el.id]]
+    $('#' + el.id + 'Out').textContent = name
+    el.setAttribute('aria-valuetext', name)
+    return
+  }
   if (el.id === 'volume') {
     s.volume = Number(el.value)
     audio.mix()
@@ -3750,7 +3912,12 @@ if (!returning)
     announce(true)
   }
 $('#begin').onclick = () => {
+  // It was played in another tab while the title stood here: load that first, then begin.
+  if (tab.pending !== null && !tab.changed(JSON.stringify(saveFile(s)))) return askFirst()
+  if (tab.moved()) return goes(visit) < 3 ? goOnHere() : stepAside()
+  setTimeout(() => arrived(visit), 3500) // (once nothing can come in late any more)
   playing = true
+  tab.claim()
   welcome.remove()
   document.body.classList.remove('opening')
   syncDock(true)
@@ -3758,10 +3925,12 @@ $('#begin').onclick = () => {
   save()
   if (!returning && !ink.opening()) film.play(0) // M1 hook: a new journey opens on the First Day's card
   mp.start()
+  if (trial.fell) notify(`The highest quality was too much for this ${sight.small && Math.min(innerWidth, innerHeight) < 600 ? 'phone' : 'device'}, so it’s back to Standard.`, 7000)
   if (stranded) outOfReach()
 }
 setInterval(() => {
   if (playing && !document.hidden && !erasing) {
+    trial.second()
     s.played++
     expire(s)
     if (dockPage === 'Journal') syncDock()
@@ -3776,3 +3945,4 @@ if (stats) stats.panel({ view, p })
 // Set the camera and hit regions before accepting the first pointer event.
 loop(performance.now())
 canvas.style.visibility = ''
+if (goes(visit)) $('#begin').click() // (he chose to go on here, one-tab.js)

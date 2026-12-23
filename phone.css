@@ -591,6 +591,35 @@ h2,
   accent-color: #ef904b;
   width: 49%;
 }
+.prefs .steps output {
+  display: block;
+  font-size: 0.8em;
+  opacity: 0.75;
+}
+.prefs .steps input {
+  height: 44px;
+}
+/* A thumb on one of these: only its row stays, and the city shows behind it. */
+body.peek #veil,
+body.peek #veil section {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body.peek #veil section * {
+  visibility: hidden;
+}
+body.peek #veil .steps.held,
+body.peek #veil .steps.held * {
+  visibility: visible;
+}
+.prefs .steps.held {
+  background: #151f25e0;
+  border-radius: 12px;
+  box-shadow: 0 0 0 10px #151f25e0;
+}
 @media (pointer: coarse) {
   .keys {
     display: none;

@@ -9,6 +9,7 @@ import { elevation, contour } from './geography.js'
 import { planSign, option, SIZE, areaAt } from './stream-plan.js'
 import { CORNERS, ENTRIES } from './stream-make.js'
 import { reveal, drain, bring } from './laying.js'
+import { sight } from './detail.js'
 import { pieces, layout, settle, freeFar, nearOf } from './stream-baked.js'
 const PAGE = 16 * CORNERS + 4 * ENTRIES
 const KB = 1024
@@ -162,16 +163,34 @@ export const over = (h) => h.mix >= 1 || (h.of && (h.of.ghost ?? 1) < 0.999) || 
 // a building's buffers are taken from a shelf of ordinary sizes, whichever has not been drawn for a few frames.
 const CHUNK = 8
 class Chunks {
-  constructor(gl, n, material) {
-    this.list = Array.from({ length: Math.ceil(n / CHUNK) }, () => {
+  constructor(gl, n, material, root) {
+    this.make = () => {
       const shares = { value: null }, m = new Pages(gl, CHUNK, material(shares))
       shares.value = m.shares
       m.name = 'stream-near'
       m.shown = 0
+      root.add(m)
       return m
-    })
-    this.room = this.list.length * CHUNK
+    }
+    this.list = Array.from({ length: Math.ceil(n / CHUNK) }, this.make)
     this.free = Array.from({ length: this.room }, (_, i) => this.room - 1 - i)
+  }
+  get room() { return this.list.length * CHUNK }
+  // While the game runs. More: new sets at the end. Fewer: the last ones, each as soon as nothing is in it.
+  resize(n) {
+    while (this.room < n) {
+      const first = this.room
+      this.list.push(this.make())
+      this.free.unshift(...Array.from({ length: CHUNK }, (_, i) => first + CHUNK - 1 - i))
+    }
+    while (this.room > n) {
+      const first = this.room - CHUNK, idle = this.free.filter((p) => p >= first)
+      this.free = this.free.filter((p) => p < first) // (nothing new goes into it)
+      if (idle.length < CHUNK) return void this.free.unshift(...idle)
+      const m = this.list.pop()
+      m.removeFromParent()
+      m.geometry.dispose(), m.material.dispose(), m.shares.dispose(), m.dispose()
+    }
   }
   of(p) { return this.list[Math.floor(p / CHUNK)] }
   put(p, made) { this.of(p).put(p % CHUNK, made) }
@@ -413,7 +432,8 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     if (h.held) shelf.give(h.held)
     h.held = null
   }
-  let shelf = new Shelf(gl, knobs.shelf)
+  const plain = { ...knobs }
+  let shelf = new Shelf(gl, knobs.shelf), tuned = -1
   // A building changes over: both versions are drawn for a moment, in opposite halves of the dots.
   function begin(h, g) {
     const old = h.mesh.geometry
@@ -453,9 +473,10 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     Object.assign(h, { state: 'far', mix: 0 })
   }
 
+  const roomFor = () => Math.ceil((knobs.pool ? knobs.pages : CHUNK) / CHUNK) * CHUNK
   function pool() {
-    near = new Chunks(gl, knobs.pool ? knobs.pages : CHUNK, (shares) => pageMaterial(canopy, material, shares))
-    for (const m of near.list) root.add(m)
+    if (tuned !== sight.turn) tune()
+    near = new Chunks(gl, roomFor(), (shares) => pageMaterial(canopy, material, shares), root)
   }
   pool()
   // He leaves Rome, and view.js has freed what the GPU held: nothing of it may be drawn again. (The distant ground
@@ -491,10 +512,18 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   function setLow(on) {
     if (on === !!knobs.low) return
     knobs.low = on
-    const k = on ? 0.6 : 1 / 0.6
-    knobs.near *= k
-    knobs.away *= k
-    knobs.pages = Math.round(knobs.pages * (on ? 0.5 : 2))
+    tune()
+  }
+  // The quality slider (detail.js), and below it what the phone itself has asked for.
+  function tune() {
+    tuned = sight.turn
+    const k = sight.full * (knobs.low ? 0.6 : 1)
+    knobs.near = plain.near * k
+    knobs.away = plain.away * k
+    knobs.hallNear = plain.hallNear * sight.full
+    knobs.hallAway = plain.hallAway * sight.full
+    knobs.pages = Math.round(plain.pages * sight.pages * (knobs.low ? 0.5 : 1))
+    shelf.most = knobs.shelf = plain.shelf * sight.shelf
   }
 
   // ---- The ground itself and the paving, on the bigger map (laying.js: made in small steps, shown one mesh at a time)
@@ -578,6 +607,8 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   const gapBox = ({ box }, x, z) => Math.hypot(Math.max(0, box.min.x - x, x - box.max.x), Math.max(0, box.min.z - z, z - box.max.z))
   let tick = 0
   function choose(p) {
+    if (tuned !== sight.turn) tune()
+    if (near.room !== roomFor()) near.resize(roomFor())
     // The ring leans the way he is going; he himself is always well inside it.
     const speed = Math.hypot(last.vx, last.vz), k = speed > 1 ? (knobs.lead * Math.min(1, speed / 12)) / speed : 0
     const x = p.x + last.vx * k, z = p.z + last.vz * k, away = (o, f) => Math.min(f(o, p.x, p.z), f(o, x, z))

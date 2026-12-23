@@ -1,4 +1,5 @@
 import { atOnce } from './turns.js'
+import { sight } from './detail.js'
 import { city as metre, plain, SCALE } from './extent.js'
 import { shareShapes } from './thrift.js'
 import { horse } from './horse-model.js'
@@ -3905,10 +3906,10 @@ function* streetLife(scene, lanes) {
     for (const { a, pieces, batchList } of crowd) {
       let n = 0
       for (const q of batchList) {
-        if (q.pool ? !q.active : Math.abs(q.x - p.x) > 122 || Math.abs(q.z - p.z) > 122 || n >= 380 || q.out >= density) continue
+        if (q.pool ? !q.active : Math.abs(q.x - p.x) > 122 || Math.abs(q.z - p.z) > 122 || n >= 380 || q.out >= density * sight.crowd) continue
         if (!q.pool) wander(q, dt)
         const dist = Math.hypot(q.px - p.x, q.pz - p.z)
-        if (dist > 82) continue
+        if (dist > 82 * sight.folk) continue
         if (!q.pool) around++
         // Pass to one side of the courier.
         const nx = Math.cos(q.yaw),
@@ -3923,7 +3924,7 @@ function* streetLife(scene, lanes) {
         // Bystanders step back as a fight starts, leaving room for both crews.
         const side = Math.hypot(x - p.x, z - p.z)
         const step = (clearance * Math.max(0, 4.6 - side)) / Math.max(0.25, side)
-        const size = q.height * (1 - T.MathUtils.smoothstep(dist, 69, 82))
+        const size = q.height * (1 - T.MathUtils.smoothstep(dist, 69 * sight.folk, 82 * sight.folk))
         a.g.scale.setScalar(size)
         a.g.position.set(x + step * (x - p.x), 0.067, z + step * (z - p.z))
         dot(a.g.position.x, a.g.position.z)

@@ -16,6 +16,7 @@
 //     thin: he may stand against or under them and they still hide him (a gate's piers),
 //     name, mark: what a tap on it means (view.js pick), small: 2 takes its near version at half the distance }
 // or a thing in the batch's own form, true heights, as in hill-view.js: { x, y, z, r, small, parts, tint, box }.
+import { sight } from './detail.js'
 import * as T from 'three'
 import { PLAN } from './city-plan.js'
 import { elevation } from './geography.js'
@@ -160,7 +161,7 @@ async function fetchNear(mine) {
 export function updateKits(camera, now, dt, lamp, still, haze = 400) {
   if (!town) return
   waiting ??= setTimeout(() => fetchNear(town).catch(() => setTimeout(() => (waiting = null), 20000)), 200)
-  town.out = Math.min(haze, 440)
+  town.out = Math.min(haze, sight.out)
   for (const o of town.squares.near(camera.position.x, camera.position.z, 120, 'close')) if (o.entry) o.faded = (o.entry.ghost ?? 1) < 0.999
   town.behind = hiddenFrom(camera.position)
   town.update(camera, now, dt, lamp, still)

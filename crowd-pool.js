@@ -3,6 +3,7 @@
 // belong to nowhere: one who falls behind starts again on a street about eighty metres off, where people are drawn at next
 // to no size, and as many are out as that kind of street has on the first map. ?pool=48 has at most so many; ?pool=0 none.
 import { atOnce } from './turns.js'
+import { sight, CROWD_MOST } from './detail.js'
 export const POOL = 96
 export const START = [70, 82], GONE = 92 // metres from the player
 const PER_METRE = { artery: 0.27, street: 0.12, via: 0.05, lane: 0.03, stair: 0.07 } // people to a metre of street
@@ -52,7 +53,8 @@ export function* poolSteps({ viae, open, squares: halls = [], gates = [], size =
     for (const q of all) (q.weight = s.people / all.length), file(q)
     for (const q of s.posts || []) file({ ...q, on: true, line: null, square: s, post: true, taken: false, weight: 1 })
   }
-  const list = Array.from({ length: size }, () => ({ pool: true, active: false, x: 0, z: 0, X: 0, Z: 0, px: 0, pz: 0, yaw: 0, angle: 0, speed: 0, progress: 0, walk: 1, height: 0.78 + random() * 0.18, phase: random() * 6, pass: 0 }))
+  // (More than `size` only where the quality slider asks for them; they wait at the end of the list.)
+  const list = Array.from({ length: Math.ceil(size * CROWD_MOST) }, (_, i) => ({ pool: true, active: false, x: 0, z: 0, X: 0, Z: 0, px: 0, pz: 0, yaw: 0, angle: 0, speed: 0, progress: 0, walk: 1, height: 0.78 + (i < size ? random() : (i * 0.618) % 1) * 0.18, phase: i < size ? random() * 6 : i % 6, pass: 0 }))
   let last = null, settle = false, near = [], wanted = 0, counted = null
   const about = (p, r) => {
     const out = []
@@ -130,15 +132,15 @@ export function* poolSteps({ viae, open, squares: halls = [], gates = [], size =
     const anywhere = jumped || settle
     settle = jumped
     last = { x: p.x, z: p.z }
-    if (jumped || !counted || Math.hypot(p.x - counted.x, p.z - counted.z) > 6) {
-      counted = { x: p.x, z: p.z }
-      near = about(p, START[1])
+    if (jumped || !counted || counted.folk !== sight.folk || Math.hypot(p.x - counted.x, p.z - counted.z) > 6) {
+      counted = { x: p.x, z: p.z, folk: sight.folk }
+      near = about(p, START[1] * sight.folk)
       wanted = near.reduce((a, q) => a + q.weight, 0)
     }
     let active = 0
     for (const q of list) {
       if (!q.active) continue
-      if (jumped || Math.hypot(q.px - p.x, q.pz - p.z) > GONE) { q.active = false; if (q.at.post) q.at.taken = false; continue }
+      if (jumped || Math.hypot(q.px - p.x, q.pz - p.z) > GONE * sight.folk) { q.active = false; if (q.at.post) q.at.taken = false; continue }
       active++
       q.progress += dt / q.walk
       const f = Math.min(1, q.progress)
@@ -148,11 +150,14 @@ export function* poolSteps({ viae, open, squares: halls = [], gates = [], size =
       q.yaw += Math.atan2(Math.sin(q.angle - q.yaw), Math.cos(q.angle - q.yaw)) * Math.min(1, dt * 6)
       if (f >= 1) next(q)
     }
-    const room = Math.min(size, Math.round(Math.max(0, wanted * density - others))) - active
+    const most = Math.round(size * sight.crowd)
+    // The slider went down: the farthest go home at once.
+    if (active > most) for (const q of list.filter((q) => q.active).sort((a, b) => Math.hypot(b.px - p.x, b.pz - p.z) - Math.hypot(a.px - p.x, a.pz - p.z)).slice(0, active - most)) (q.active = false), active--, q.at.post && (q.at.taken = false)
+    const room = Math.min(most, Math.round(Math.max(0, wanted * density * sight.crowd - others))) - active
     if (room <= 0 || !near.length) return
     // In the picture only at the far edge, where they are too small to see; behind the lens from a little nearer.
     const seen = (q) => eye && (q.x - eye.x) * (p.x - eye.x) + (q.z - eye.z) * (p.z - eye.z) > 0
-    const from = anywhere ? near : near.filter((q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d > (seen(q) ? START[1] - 2.5 : START[0]) })
+    const from = anywhere ? near : near.filter((q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d > (seen(q) ? START[1] * sight.folk - 2.5 : START[0] * sight.folk) })
     if (!from.length) return
     // The halls and the streets each keep their own share: those in a hall stay, those in a street walk on, so by turns alone the
     // halls would fill and the streets beside them empty.
