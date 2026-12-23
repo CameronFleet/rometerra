@@ -68,7 +68,6 @@ const files = {
   'mark48-arch': (q) => import('./great-mark48-arch.js' + q),
   'maxima-altar': (q) => import('./great-maxima-altar.js' + q),
   'southmarket-market': (q) => import('./great-southmarket-market.js' + q),
-  ...Object.fromEntries(['tomb', 'fence', 'shut', 'rooms', 'ramp', 'urns', 'sunlight', 'shafts'].map((k) => ['hadrian-' + k, (q) => import('./great-hadrian-' + k + '.js' + q)])),
   ...Object.fromEntries(['tomb', 'fence', 'shut', 'rooms', 'ramp', 'urns', 'mass', 'sunlight', 'shafts'].map((k) => ['hadrian-' + k, (q) => import('./great-hadrian-' + k + '.js' + q)])),
 }
 const SLICE = 4 // milliseconds of unpacking a frame
