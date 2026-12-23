@@ -14,6 +14,7 @@ import { town, park } from './ground.js'
 import { shrines } from './compita.js'
 import { landmarkNear, approach } from './landmarks.js'
 import { greatWay } from './great.js'
+import { onTemple } from './kit-temples.js'
 import { DENS } from './berners.js'
 import { courses } from './courses.js'
 
@@ -187,7 +188,7 @@ for (let i = Math.ceil((-960 * SCALE) / STEP); i <= (1290 * SCALE) / STEP; i++)
     const y = { kind, x, z, yaw, w, d: l, r, solid: !!solid, seed: hash(i, j, 6) }
     put(placed, at(...key), y)
     // One on a landmark's plot, or in front of its door, is left out but keeps its place, so no other piece moves.
-    if (!landmarkNear(x, z, r + 1.5) && !approach(x, z, r) && !greatWay(x, z, r)) yards.push(y)
+    if (!landmarkNear(x, z, r + 1.5) && !approach(x, z, r) && !greatWay(x, z, r) && !onTemple(x, z, Math.min(w, l) / 2)) yards.push(y)
   }
 export const yardCells = new Set() // cells these pieces block
 const block = (...a) => blockProp(...a).forEach(([i, j]) => yardCells.add(i + ',' + j))
