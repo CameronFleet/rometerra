@@ -994,7 +994,7 @@ export function* createView(canvas, state) {
     return out.copy(A).applyQuaternion(Z.slerp(new T.Quaternion(), 1 - k)).multiplyScalar(a * (b / a) ** k)
   }
   // Is he on this great building's own ground?
-  const isIn = (o, p) => (o.great ? greatAt(p.x, p.z) === o : (([u, v]) => Math.abs(u) < (o.w / 2) * o.scale && Math.abs(v) < (o.d / 2) * o.scale)(onLot(o, p.x, p.z)))
+  const isIn = (o, p) => greatAt(p.x, p.z) === o || (([u, v]) => Math.abs(u) < (o.w / 2) * o.scale && Math.abs(v - (o.mid || 0)) < (o.d / 2) * o.scale)(onLot(o, p.x, p.z))
   let airing = 0 // how far the haze is drawn back (0 to 1)
   let climb = 0 // how far the eye is lifted over the ground between it and him, on the bigger map
   const FIGHT_PITCH = 0.82 // a quest fight's camera, in radians above the ground
