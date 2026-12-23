@@ -340,3 +340,13 @@ export function twoShot(index, a, b, { frame, ground = () => 0, others = [], pro
         }
   return best
 }
+
+// Indoors, as near as the lens comes to him while the view swings round, where there is room for it.
+export const CLEAR = 2.5
+// How much steeper it must look down on him to stand `want` metres off: 0 where it can already, or where it cannot at all.
+//   room(more): how far it can stand back when raised by so much; up: its angle now; high: metres from his eyes to the roof
+export function overHead(room, up, high, want = CLEAR) {
+  if (room(0) >= want) return 0
+  for (let more = 0.05; up + more <= 1.52; more += 0.05) if (Math.sin(up + more) * want <= high && room(more) >= want) return more
+  return 0
+}
