@@ -79,7 +79,11 @@ const SLICE = 4 // milliseconds of unpacking a frame
 // What the full versions of all of them may hold together. When that is used up, the farthest go back to their distant version to
 // make room for one that is nearer by YIELD metres or more, and none comes back before he has gone as far: so nothing comes and
 // goes while he walks up and down on one spot.
-const HELD = (globalThis.process?.env?.GREAT_HELD || 56) * 1048576, YIELD = 40 // (GREAT_HELD: a smaller one, for tests/great-room.test.js)
+// 80 MB (it was 56 until 23 December 2026): with 58 buildings he needs 54 on his walk through the Forum and 55.98 at the doors, so nobody gives way
+// yet, and the buildings still to come have some 24 MB before one must. It is a ceiling, not a need: what is held is only what stands around him.
+// To go back, if a phone runs short: this one number. tests/great-room.test.js and tests/great-doors.test.js read it from here (greatState().limit)
+// and go with it by themselves; where it is too small for all there are, the first test of great-room says so.
+const HELD = (globalThis.process?.env?.GREAT_HELD || 80) * 1048576, YIELD = 40 // (GREAT_HELD: a smaller one, for tests/great-room.test.js)
 const sizes = new Map() // what each piece holds, once it has been read
 
 // landmark-view.js `unpack`, in steps: yields often, so it can be spread over frames.
