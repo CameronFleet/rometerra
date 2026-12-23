@@ -67,3 +67,16 @@ test('it is sent to the page, and draws nothing new', async () => {
   const { plan } = await import('../hills-far.js')
   for (const [, k] of readFileSync(new URL('../big-trees.js', import.meta.url), 'utf8').matchAll(/\b((?:pine|cypress)(?:A|B|Slim))\b/g)) assert.ok(plan[k], k)
 })
+test('a crown close to the lens melts, comes back later than it went, and is whole again after a jump', async () => {
+  const { calm } = await import('../hill-view.js')
+  const pine = () => ({ x: 0, z: 0, faded: false, entry: {}, solo: [{ material: { opacity: 1 } }], big: { low: 10, top: 13, wide: 5 } }), at = (x, y = 11) => ({ x, y, z: 0 })
+  // As view.js does it: what is asked for fades in a sixth of a second to 0.3.
+  const run = (o, eye, n, dt = 1 / 60) => { const left = []; for (let i = 0; i < n; i++) { calm(o, eye, dt); const k = o.entry.sight?.on ? 0.3 : 1; if (o.entry.sight && !o.close) o.entry.sight.on = false; const g = o.entry.ghost ?? 1; o.entry.ghost = g + Math.sign(k - g) * Math.min(Math.abs(k - g), dt * 4.5); o.faded = o.entry.ghost < 0.999; left.push(o.left) } return left }
+  const o = pine(), left = run(o, at(10), 40)
+  assert.ok(left.every((v, i) => !i || v <= left[i - 1] + 1e-9), 'it only goes'), assert.ok(left[9] > 0.4 && left[27] < 0.05, 'in about a third of a second: ' + left[9] + ' ' + left[27]), assert.ok(o.hidden)
+  run(o, at(15), 30), assert.ok(o.faded && o.left < 0.03, 'two metres past the edge it is still gone')
+  run(o, at(18), 60), assert.ok(!o.faded && !o.hidden, 'farther off it is back')
+  for (const eye of [at(20), at(5, 1.8), at(5, 40)]) { const q = pine(); run(q, eye, 30); assert.ok(!q.faded && !q.hidden, 'left alone: ' + JSON.stringify(eye)) }
+  const far = pine(); run(far, at(10), 40), calm(far, at(100), 1 / 60)
+  assert.ok(!far.faded && !far.hidden && far.entry.ghost === 1, 'after a jump')
+})

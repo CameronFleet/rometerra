@@ -96,10 +96,12 @@ function strips(scene, banks) {
 // A big pine's crown close to the lens would lie across half the picture, faded or not. So it fades as what stands before him
 // does (view.js reads the same `sight`), and the nearer it is, the less is left of it: it melts in a third of a second, and
 // comes back 4 m later than it went. From below, at a man's height, it stays. Only big pines (o.big) are asked.
-function calm(o, { x, y, z }, dt) {
+export function calm(o, { x, y, z }, dt) {
   const away = Math.hypot(o.x - x, o.z - z), { low, top, wide } = o.big
   o.close = away < wide + (o.close ? 12 : 8) && y > low - (o.close ? 4.5 : 3.5) && y < top + (o.close ? 5 : 4)
   if (o.close) (o.entry.sight ??= { on: false, hold: 0 }), (o.entry.sight.on = true), (o.entry.sight.hold = 0.3)
+  // (Left behind at a jump, half gone: whole again.)
+  else if (away > 90 && o.faded) (o.entry.ghost = 1), (o.entry.sight.on = false), (o.faded = false)
   const ghost = o.entry.ghost ?? 1, left = 0.3 * Math.max(0, Math.min(1, (away - 14) / 13)), seen = left + ((ghost - 0.3) / 0.7) * (1 - left)
   o.left = o.faded ? Math.max(seen, (o.left ?? 1) - dt * 3) : 1
   o.hidden = o.faded && o.left < 0.02
