@@ -5,11 +5,16 @@ const { abs, min, max } = Math
 const Q = D.gate, T = D.temple, W = D.wall, E = D.edge, top = D.F + D.col.h, wx = W.x - W.thick
 const under = (u, v) => abs(u) < Q.x + 0.3 && v > Q.z0 - 0.4 && v < Q.z1 + 0.4 // the gate's roof
 const line = (d, y) => y + D.rise * max(0, 0.5 - d / D.tread) // straight through the middle of the treads; d: how far it is still to the foot, less than 0 on the steps
+// The boxes are what the lens stops at (the floor says where he can walk). Without the colonnade's thin columns: one that passes
+// behind him must not pull it to his head and let it go again.
+// And behind their porches the temples are solid as wide as they stand, or it would slip in between Jupiter's columns.
+const around = [-1, 1].map((s) => [s * T.x, (T.room.front + T.back) / 2, 2 * T.half + 0.3, T.room.front - T.back + 0.2, 0, T.eave])
+const boxes = { ...octavia.boxes, portico: octavia.boxes.portico.filter(([, , w, d]) => w !== 0.6 || d !== 0.6), temples: [...octavia.boxes.temples, ...around] }
 export const porticoes = {
   octavia: {
     name: 'Portico of Octavia',
     airy: true, // nothing to shut: open to the sky, and it takes no other building's turn
-    plan: octavia,
+    plan: { ...octavia, boxes },
     plot: [D.X, D.Z],
     h: 11.2,
     height: (u, v) => (abs(u) > D.X || abs(v) > D.Z ? 0 : floor(u, v)),
