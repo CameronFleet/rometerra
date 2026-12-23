@@ -9,7 +9,7 @@ const { walkable, route, sites } = await import('../world.js')
 const { far } = await import('../great-far.js')
 const { fresh, restore } = await import('../game.js')
 const { saveFile } = await import('../mapsave.js')
-const { D, HIGH, back, climb } = await import('../tools/street/plan/hadrian.js')
+const { D, HIGH, back } = await import('../tools/street/plan/hadrian.js')
 const o = great.hadrian
 const near = (u, v, r = 1.5) => { const p = without(o, u, v); let best = null; for (let x = Math.floor(p.x - r); x <= p.x + r; x++) for (let z = Math.floor(p.z - r); z <= p.z + r; z++) { const d = Math.hypot(x - p.x, z - p.z); if (walkable(x, z) && d <= r && (!best || d < best.d)) best = { x, z, d } } return best && { x: best.x, z: best.z } }
 const path = (a, b) => { const q = route(a, b); return q?.length && q.at(-1).x === b.x && q.at(-1).z === b.z ? q : null }
@@ -32,14 +32,20 @@ test('from the bridge through gate and door, up the ramp, to the tomb room: ever
     assert.ok(q.length > 50, q.length + ' steps')
   }
 })
-test('the lens has a ceiling over it wherever he can stand inside, and never less than two metres and a half', () => {
+test('the lens has a ceiling over it wherever he can stand inside, and is never let over or into a wall', () => {
+  const walls = Object.values(o.plan.boxes).flat().filter((b) => b[5] > 12)
+  const walled = (u, v) => walls.some(([x, z, w, d, , , turn = 0]) => { const a = u - x, b = v - z, c = Math.cos(turn), s = Math.sin(turn); return Math.abs(a * c - b * s) < w / 2 && Math.abs(a * s + b * c) < d / 2 })
+  let shut = 0
   for (let u = -26; u <= 26; u += 0.25) for (let v = -26; v <= 26; v += 0.25) {
-    const h = o.height(u, v)
-    if (h === null || !o.room(u, v)) continue
-    const up = o.ceiling(u, v) - h
-    assert.ok(up > 2.5 && up < 6.6, `${u},${v}: ${up}`)
+    if (!o.room(u, v)) continue
+    if (walled(u, v)) { assert.ok(o.low(u, v) > 20, `in the wall: ${u},${v}`); shut++ }
+    if (o.height(u, v) === null) continue
+    const up = o.ceiling(u, v) - o.height(u, v)
+    assert.ok(o.room(u, v) && up > 2.6 && up < 4.7, `${u},${v}: ${up}`)
   }
-  assert.ok(Math.abs(o.ceiling(0, 9.7 + 1) - 6.325) < 0.01 && Math.abs(climb(9) - HIGH) < 0.01)
+  assert.ok(shut > 100)
+  // Walls as high as the drum: beside a lower one the lens once rose over the ramp and lost him.
+  assert.ok([...o.plan.boxes.ramp].every((b) => b[5] > 12))
 })
 test('while its rooms are not here the door is shut, and the step outside is free', () => {
   shut.add('hadrian')
@@ -49,7 +55,7 @@ test('while its rooms are not here the door is shut, and the step outside is fre
 })
 test('all of it together is less than 25,000 triangles', async () => {
   const count = async (k) => { const t = await readFile(new URL(`../great-hadrian-${k}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12; return JSON.parse(t.slice(a, t.indexOf('\n', a))).reduce((n, p) => n + p.count / 3, 0) }
-  const all = (await Promise.all(['tomb', 'fence', 'shut', 'rooms', 'ramp', 'urns', 'sunlight', 'shafts'].map(count))).reduce((a, b) => a + b), low = Object.values(far.hadrian.far).flat().reduce((n, p) => n + p.count / 3, 0)
+  const all = (await Promise.all(['tomb', 'fence', 'shut', 'rooms', 'ramp', 'urns', 'mass', 'sunlight', 'shafts'].map(count))).reduce((a, b) => a + b), low = Object.values(far.hadrian.far).flat().reduce((n, p) => n + p.count / 3, 0)
   assert.ok(all < 25000 && low < 1400, `${all} and ${low}`)
 })
 test('a save made anywhere on the lot comes out on free ground, with a way to the bridge', () => {

@@ -1,5 +1,5 @@
 // The Mausoleum of Hadrian by the Tiber, finished AD 139. Outside: `tomb` (base, drum, mound with its trees, the chariot on top) and `fence` (bronze railing, gate pillars, peacocks).
-// Rooms, loaded with the way in: `rooms` (the long passage and the hall of the giant statue), `ramp`, `urns` (the tomb room). `shut` closes the door while they are away. `ground` is for the gallery only.
+// Rooms, loaded with the way in: `rooms` (the long passage and the hall of the giant statue), `ramp`, `urns` (the tomb room). `mass`, the stone behind their walls. `shut` closes the door while they are away. `ground` is for the gallery only.
 // All measures come from D in gallery/plan/hadrian.js. What is known and what is guessed: sources/hadrian.md.
 import { C, dim, mix, pi, lamp, fleck, bar } from '../kit/parts.js'
 import * as K from '../kit/forum.js'
@@ -89,7 +89,7 @@ function fence(b) { // low wall, bronze bars, pillars; at the gate four taller o
 }
 
 // ------------------------------------------------------------ inside
-const SHAFTS = [1.2, 2.4, 3.6, 4.7], BRICK = 0xb58a6c, TILEW = 0xeadfc2, NAVY = 0x3a3a48, YEL = 0xe0b060
+const BAY = 5.7, SHAFTS = [1.2, 2.4, 3.6, 4.7], BRICK = 0xb58a6c, TILEW = 0xeadfc2, NAVY = 0x3a3a48, YEL = 0xe0b060
 // A strip of ring between two angles: fn(a) gives the point.
 const strip = (b, n, a0, a1, p, q, color, k = [1, 1]) => { for (let i = 0; i < n; i++) { const a = lerp(a0, a1, i / n), c = lerp(a0, a1, (i + 1) / n); b.quad(p(a), p(c), q(c), q(a), typeof color === 'function' ? color(i) : color, k[0], k[0], k[1], k[1]) } }
 const VAULT = 7, arch = (t, r0, r1, spring, rise) => { const a = (t - 0.5) * pi; return [(r0 + r1) / 2 + ((r1 - r0) / 2) * sin(a), spring + rise * cos(a)] }
@@ -99,10 +99,10 @@ function rooms(b) {
   for (const e of both) { const g = side(e > 0 ? 'l' : 'r', e * X0), l = [W.z0, W.z1], [u0, u1] = M.span(e > 0 ? 'l' : 'r', ...l); K.veneer(b, g, u0, u1, [[y, y + 0.35, NAVY, 0.05], [y + 0.35, y + 2.2, 'pavonazzetto'], [y + 2.2, y + 2.4, YEL, 0.05]], { du: 1.7 }); K.skin(b, g, u0, u1, y + 2.4, y + W.spring, 0xecd2a0, { du: 2.4, vary: 0.02 }) }
   for (let i = 0; i < VAULT; i++) for (let j = 0; j < m; j++) { const [p, v] = arch(i / VAULT, -X0, X0, W.spring, W.rise), [q, w] = arch((i + 1) / VAULT, -X0, X0, W.spring, W.rise), z0 = lerp(W.z0 - 0.15, 24.5, j / m), z1 = lerp(W.z0 - 0.15, 24.5, (j + 1) / m); b.quad([p, y + v, z0], [q, y + w, z0], [q, y + w, z1], [p, y + v, z1], b.jit((i + j) % 2 ? 0xe9cf9c : 0xdcbb84, 0.03)) }
   // (a flat bay just inside the door, high enough for its leaves)
-  for (let i = 0; i < VAULT; i++) { const [p, v] = arch(i / VAULT, -X0, X0, W.spring, W.rise), [q, w] = arch((i + 1) / VAULT, -X0, X0, W.spring, W.rise); b.quad([p, y + v, 24.5], [q, y + w, 24.5], [q, y + 4.7, 24.5], [p, y + 4.7, 24.5], 0xecd2a0) }
-  for (const e of both) { const [u0, u1] = M.span(e > 0 ? 'l' : 'r', 24.5, W.z1); pane(b, side(e > 0 ? 'l' : 'r', e * X0), u0, u1, y + W.spring, y + 4.7, 0, 0xecd2a0) } b.quad([-X0, y + 4.7, 24.5], [X0, y + 4.7, 24.5], [X0, y + 4.7, W.z1], [-X0, y + 4.7, W.z1], 0xdcbb84)
+  for (let i = 0; i < VAULT; i++) { const [p, v] = arch(i / VAULT, -X0, X0, W.spring, W.rise), [q, w] = arch((i + 1) / VAULT, -X0, X0, W.spring, W.rise); b.quad([p, y + v, 24.5], [q, y + w, 24.5], [q, y + BAY, 24.5], [p, y + BAY, 24.5], 0xecd2a0) }
+  for (const e of both) { const [u0, u1] = M.span(e > 0 ? 'l' : 'r', 24.5, W.z1); pane(b, side(e > 0 ? 'l' : 'r', e * X0), u0, u1, y + W.spring, y + BAY, 0, 0xecd2a0) } b.quad([-X0, y + BAY, 24.5], [X0, y + BAY, 24.5], [X0, y + BAY, W.z1], [-X0, y + BAY, W.z1], 0xdcbb84)
   K.paving(b, { x0: -X0, x1: X0, z0: 11.6, z1: X - 0.6, y, nx: 3, nz: 13, joint: 0.012, bed: NAVY, color: (i, j) => b.jit((i + j) % 2 ? TILEW : 0xc9a878, 0.03) })
-  { const w = O.w / 2; for (const e of both) { const g = side(e > 0 ? 'l' : 'r', e * w); const [u0, u1] = M.span(e > 0 ? 'l' : 'r', X - 0.6, X + 0.05); pane(b, g, u0, u1, F, F + O.h, 0, EDGE); b.at(e * (w - 0.02), F, X - 0.35, () => { b.box(-e * 0.05, 0, -0.78, 0.09, O.h - 0.05, 1.42, BRONZE, 'fblrt'); for (const v of [0.3, 1.7, 3.0]) b.box(-e * 0.1, v, -0.78, 0.04, 0.9, 1.1, dim(BRONZE, 1.3), 'fblrtd') }) } pane(b, faceTo(0, X - 0.55, pi), -X0 - 0.1, X0 + 0.1, F + O.h, F + 4.7, 0, S.ivory); b.quad([-w, F + O.h, X - 0.6], [w, F + O.h, X - 0.6], [w, F + O.h, X + 0.05], [-w, F + O.h, X + 0.05], S.shade) }
+  { const w = O.w / 2; for (const e of both) { const g = side(e > 0 ? 'l' : 'r', e * w); const [u0, u1] = M.span(e > 0 ? 'l' : 'r', X - 0.6, X + 0.05); pane(b, g, u0, u1, F, F + O.h, 0, EDGE); b.at(e * (w - 0.02), F, X - 0.35, () => { b.box(-e * 0.05, 0, -0.78, 0.09, O.h - 0.05, 1.42, BRONZE, 'fblrt'); for (const v of [0.3, 1.7, 3.0]) b.box(-e * 0.1, v, -0.78, 0.04, 0.9, 1.1, dim(BRONZE, 1.3), 'fblrtd') }) } pane(b, faceTo(0, X - 0.55, pi), -X0 - 0.1, X0 + 0.1, F + O.h, F + BAY, 0, S.ivory); b.quad([-w, F + O.h, X - 0.6], [w, F + O.h, X - 0.6], [w, F + O.h, X + 0.05], [-w, F + O.h, X + 0.05], S.shade) }
   // the hall of the giant: a slice of ring, white and yellow stone
   const { a0, a1, r0, r1, h } = H, gap = asin(X0 / r1), T1 = y + h, sect = (r, v) => (a) => ringAt(r, a, v), n = 6
   for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const p = lerp(a0, a1, i / n), q = lerp(a0, a1, (i + 1) / n), s = lerp(r0, r1, j / 4), t = lerp(r0, r1, (j + 1) / 4); b.quad(ringAt(t, p, y), ringAt(t, q, y), ringAt(s, q, y), ringAt(s, p, y), b.jit((i + j) % 2 ? TILEW : 0xb9705a, 0.03)); b.quad(ringAt(s, p, T1), ringAt(s, q, T1), ringAt(t, q, T1), ringAt(t, p, T1), b.jit(0xd8b682, 0.03)) }
@@ -127,17 +127,17 @@ function ramp(b) {
     for (let j = 0; j < VAULT; j++) { const [s, v] = arch(j / VAULT, r0, r1, Q.spring, Q.vault), [t, w] = arch((j + 1) / VAULT, r0, r1, Q.spring, Q.vault), sky = light && j === 3; const go = () => cell(i, R1(s, v), R1(t, w), sky ? 0x4a5a70 : b.jit(i % 4 ? BRICK : 0xe0c8a0, 0.04), 0.9, 0.9); go() }
   }
   { const p = (r, v) => ringAt(r, end, HIGH + v); for (const [v, w, c] of [[0, 0.3, NAVY], [0.3, 1.75, 0xe2c79a], [1.75, 1.9, YEL], [1.9, Q.spring, BRICK]]) b.quad(p(r0, v), p(r1, v), p(r1, w), p(r0, w), c); for (let i = 0; i < VAULT; i++) { const [s, v] = arch(i / VAULT, r0, r1, Q.spring, Q.vault), [t, w] = arch((i + 1) / VAULT, r0, r1, Q.spring, Q.vault); b.quad(p(s, Q.spring), p(t, Q.spring), p(t, w), p(s, v), BRICK) } }
-  for (const s of SHAFTS) { const [x, , z] = ringAt(9.7, s, 0); lamp(b, x, Y(s) + 2.6, z, 3.4, 0) }
+  for (const s of SHAFTS) { const [x, , z] = ringAt(10, s, 0); lamp(b, x, Y(s) + 2.6, z, 3.4, 0) }
   for (const a of [0.72, 1.8, 3.0, 4.2, 5.2]) { const [x, , z] = ringAt(r1 - 0.02, a, 0); K.torch(b, x, Y(a) + 2.15, z, a + pi, { power: 2.7 }) }
 }
 // Daylight down the four air shafts: a patch on the floor and the light in the air, pieces of their own for the day only.
-function sunlight(b) { for (const s of SHAFTS) { const p = (r, e, h) => ringAt(r, s + e * 0.05, climb(s + e * 0.05) + h), h = Q.spring + Q.vault - 0.12; b.quad(p(10.15, -1, 0.05), p(10.15, 1, 0.05), p(9.25, 1, 0.05), p(9.25, -1, 0.05), [0.5, 0.42, 0.3]); b.quad(p(9.4, -1, h), p(9.4, 1, h), p(10.0, 1, h), p(10.0, -1, h), [0.9, 0.88, 0.76]) } }
-function shafts(b) { const n = 6, k = (i) => 0.014 * sin((i * pi) / n) ** 1.5; for (const s of SHAFTS) for (let q = 0; q < 3; q++) { const [x, , z] = ringAt(9.7, s, 0), y = climb(s); b.at(x, y, z, () => { for (let i = 0; i < n; i++) { const p = (i / n - 0.5) * 2, t = ((i + 1) / n - 0.5) * 2; b.quad([p * 0.55, 0.05, 0], [t * 0.55, 0.05, 0], [t * 0.36, 3.95, 0], [p * 0.36, 3.95, 0], [1, 0.95, 0.8], k(i) * 0.4, k(i + 1) * 0.4, k(i + 1), k(i)) } }, s + (q * pi) / 3) } }
+function sunlight(b) { for (const s of SHAFTS) { const p = (r, e, h) => ringAt(r, s + e * 0.05, climb(s + e * 0.05) + h), h = Q.spring + Q.vault - 0.12; b.quad(p(10.45, -1, 0.05), p(10.45, 1, 0.05), p(9.55, 1, 0.05), p(9.55, -1, 0.05), [0.5, 0.42, 0.3]); b.quad(p(9.7, -1, h), p(9.7, 1, h), p(10.3, 1, h), p(10.3, -1, h), [0.9, 0.88, 0.76]) } }
+function shafts(b) { const n = 6, k = (i) => 0.014 * sin((i * pi) / n) ** 1.5; for (const s of SHAFTS) for (let q = 0; q < 3; q++) { const [x, , z] = ringAt(10, s, 0), y = climb(s); b.at(x, y, z, () => { for (let i = 0; i < n; i++) { const p = (i / n - 0.5) * 2, t = ((i + 1) / n - 0.5) * 2; b.quad([p * 0.55, 0.05, 0], [t * 0.55, 0.05, 0], [t * 0.36, 3.95, 0], [p * 0.36, 3.95, 0], [1, 0.95, 0.8], k(i) * 0.4, k(i + 1) * 0.4, k(i + 1), k(i)) } }, s + (q * pi) / 3) } }
 function urns(b) { // drawn in its own axes, turned to meet the end of the ramp
   const y = HIGH, w = P.half, { x, z0, z1, spring, rise } = T
   b.at(0, 0, 0, () => {
     slab(b, -w, w, z1, P.z1 - 0.12, y, 0xb9705a); slab(b, -w, w, P.z1 - 0.2, P.z1 + 0.1, y - 0.015, NAVY); for (const e of both) { const g = side(e > 0 ? 'l' : 'r', e * w), [u0, u1] = M.span(e > 0 ? 'l' : 'r', z1, P.z1 + 0.12); K.veneer(b, g, u0, u1, [[y, y + 0.3, NAVY], [y + 0.3, y + 1.9, 0xe2c79a], [y + 1.9, y + P.h, 0xe9d3a6]], { du: 2 }) } b.quad([-w, y + P.h, z1], [w, y + P.h, z1], [w, y + P.h, P.z1 + 0.15], [-w, y + P.h, P.z1 + 0.15], 0xd8b682)
-    { const m = faceTo(0, P.z1 + 0.13); for (const e of both) pane(b, m, min(e * w, e * 1.62), max(e * w, e * 1.62), y, y + P.h + 0.26, 0.02, S.ivory); pane(b, m, -w, w, y + P.h, y + 4.1, 0.0, S.ivory) }
+    { const m = faceTo(0, P.z1 + 0.13); for (const e of both) pane(b, m, min(e * w, e * 1.62), max(e * w, e * 1.62), y, y + P.h + 0.2, 0.02, S.ivory); pane(b, m, -w, w, y + P.h, y + 4.6, 0.0, S.ivory) }
     K.paving(b, { x0: -x, x1: x, z0, z1, y, nx: 6, nz: 6, joint: 0.014, bed: NAVY, color: (i, j) => b.jit((i + j) % 2 ? S.porphyry : 0xe8c078, 0.04) })
     const bands = [[0, 0.4, NAVY], [0.4, 1.0, 0xd9a860], [1.0, 1.12, S.ivory], [1.12, 3.05, 'pavonazzetto'], [3.05, 3.25, YEL], [3.25, spring, S.ivory]].map(([a, c, k]) => [y + a, y + c, k]), nb = [-1.15, 1.15, y + 1.0, y + 3.05]
     for (const [s, at, a, c] of [['f', z0, -x, x], ['r', -x, z0, z1], ['l', x, z0, z1], ['b', z1, -x, x]]) { const m = side(s, at), [p, q] = M.span(s, a, c), mid = (p + q) / 2, holes = s === 'b' ? [[-w, w, y - 1, y + P.h]] : [[mid + nb[0], mid + nb[1], nb[2], nb[3]]]; K.veneer(b, m, p, q, bands, { holes, du: 2 })
@@ -151,6 +151,26 @@ function urns(b) { // drawn in its own axes, turned to meet the end of the ramp
     b.at(things.altar[0], y, things.altar[1], () => { b.box(0, 0, 0, 1.3, 0.14, 1.0, S.ivory, 'fblrt'); b.box(0, 0.14, 0, 1.05, 0.7, 0.75, MARBLE, 'fblr'); b.box(0, 0.84, 0, 1.25, 0.13, 0.95, S.ivory, 'fblrtd'); K.swags(b, faceTo(0, 0.38), -0.5, 0.5, 0.35, 0.4, { wide: 1, color: GILT, disc: GILT, h: 0.02 }); b.lit(1.4, () => b.at(0, 0.97, 0, () => b.lathe([[0.16, 0], [0.2, 0.12], [0, 0.42]], 6, [C.ember, C.flame]))) }); for (const k of ['lampA', 'lampB']) b.at(things[k][0], y, things[k][1], () => K.lampStand(b, 1.9))
   }, P.a)
   const c = cos(P.a), s = sin(P.a), go = (u, h, v, p, halo) => lamp(b, u * c + v * s, y + h, -u * s + v * c, p, halo); go(0, 1.6, 0.1, 4.4, 0.8); go(-3.2, 2.3, 3.0, 4, 0.8); go(3.2, 2.3, -2.6, 4, 0.8); go(0, 2.6, 6, 2.4, 0)
+}
+// The solid masonry round every room: a closed skin a good step behind the walls, so that a lens close to a wall sees stone and never the hollow of the drum.
+function mass(b) {
+  const g = 0.75, STONE1 = [1.2, 0.72, 0.48], WALL = [1.75, 1.12, 0.7], { a0, a1, r0, r1, h } = H, n = 30, Y = climb, sp = Q.spring + g * 0.6, up = Q.vault + g * 0.5, side2 = (r, v) => (a) => ringAt(r, a, Y(a) + v)
+  for (let i = 0; i < n; i++) { // round the ramp
+    const p = lerp(Q.a0 + 0.02, Q.end + 0.07, i / n), q = lerp(Q.a0 + 0.02, Q.end + 0.07, (i + 1) / n), cell = (s, t, v, w) => b.quad(side2(s, v)(p), side2(s, v)(q), side2(t, w)(q), side2(t, w)(p), STONE1)
+    cell(Q.r1 + g, Q.r1 + g, -0.3, sp); if (abs((p + q) / 2 - P.a) > 0.3) cell(Q.r0 - g, Q.r0 - g, -0.3, sp)
+    for (let j = 0; j < 5; j++) { const [s, v] = arch(j / 5, Q.r0 - g, Q.r1 + g, sp, up), [t, w] = arch((j + 1) / 5, Q.r0 - g, Q.r1 + g, sp, up); cell(s, t, v, w) }
+    cell(Q.r1 + g, Q.r1, -0.3, -0.02); cell(Q.r0, Q.r0 - g, -0.02, -0.3)
+  }
+  { const a = Q.end + 0.07, p = (r, v) => ringAt(r, a, HIGH + v); b.quad(p(Q.r0 - g, -0.3), p(Q.r1 + g, -0.3), p(Q.r1 + g, sp + up), p(Q.r0 - g, sp + up), STONE1) }
+  const y = F, top = y + h + 0.5, w0 = W.x + g, m = 7, gap = asin(w0 / (r1 + g)), at = (r, a, v) => ringAt(r, a, v), A0 = a0 - 0.07, A1 = a1 + 0.05 // round the hall
+  for (let i = 0; i < m; i++) { const p = lerp(A0, A1, i / m), q = lerp(A0, A1, (i + 1) / m); b.quad(at(r0 - g, p, y - 0.1), at(r0 - g, q, y - 0.1), at(r0 - g, q, top), at(r0 - g, p, top), STONE1); b.quad(at(r0 - g, p, top), at(r0 - g, q, top), at(r1 + g, q, top), at(r1 + g, p, top), STONE1); b.quad(at(r1 + g, p, y - 0.1), at(r1 + g, q, y - 0.1), at(r0 - g, q, y - 0.1), at(r0 - g, p, y - 0.1), STONE1); b.quad(at(r1 + g, p, y + 5.9), at(r1 + g, q, y + 5.9), at(r1 + g, q, top), at(r1 + g, p, top), STONE1) }
+  for (const [p, q] of [[A0, -gap], [gap, A1]]) for (let i = 0; i < 2; i++) { const s = lerp(p, q, i / 2), t = lerp(p, q, (i + 1) / 2); b.quad(at(r1 + g, s, y - 0.1), at(r1 + g, t, y - 0.1), at(r1 + g, t, y + 5.9), at(r1 + g, s, y + 5.9), STONE1) }
+  b.quad(at(r0 - g, A0, y - 0.1), at(r1 + g, A0, y - 0.1), at(r1 + g, A0, top), at(r0 - g, A0, top), STONE1)
+  { const p = (r, v) => at(r, A1, v), r2 = Q.r0 - g, r3 = Q.r1 + g; b.quad(p(r2, y + sp + up - 0.1), p(r3, y + sp + up - 0.1), p(r3, top), p(r2, top), STONE1); b.quad(p(r3 - 0.02, y - 0.1), p(r1 + g, y - 0.1), p(r1 + g, top), p(r3 - 0.02, top), STONE1); b.quad(p(r0 - g, y - 0.1), p(r2 + 0.02, y - 0.1), p(r2 + 0.02, top), p(r0 - g, top), STONE1); for (const [s, t] of [[r2, Q.r0 + 0.5], [Q.r1 - 0.5, r3]]) b.quad(p(s, y + sp), p(t, y + sp), p(t, y + sp + up), p(s, y + sp + up), STONE1) }
+  const box = (x0, x1, z0, z1, lo, hi, open = '', c = WALL) => { slab(b, x0, x1, z0, z1, lo, STONE1); const q = { l: [[x0, lo, z0], [x0, lo, z1], [x0, hi, z1], [x0, hi, z0]], r: [[x1, lo, z1], [x1, lo, z0], [x1, hi, z0], [x1, hi, z1]], b: [[x0, lo, z0], [x1, lo, z0], [x1, hi, z0], [x0, hi, z0]], f: [[x1, lo, z1], [x0, lo, z1], [x0, hi, z1], [x1, hi, z1]], t: [[x0, hi, z0], [x1, hi, z0], [x1, hi, z1], [x0, hi, z1]] }; for (const k in q) if (!open.includes(k)) b.quad(...q[k], c) }
+  box(-w0, w0, 12.95, 25.75, y - 0.1, 6.45, 'fb') // round the passage: the base's own wall closes it in front
+  for (const e of both) b.quad([e * w0, y - 0.1, 25.75], [e * O.w / 2, y - 0.1, 25.75], [e * O.w / 2, 6.45, 25.75], [e * w0, 6.45, 25.75], STONE1); b.quad([-O.w / 2, y + O.h + 0.02, 25.76], [O.w / 2, y + O.h + 0.02, 25.76], [O.w / 2, 6.45, 25.76], [-O.w / 2, 6.45, 25.76], STONE1)
+  b.at(0, 0, 0, () => { const x = T.x + 1, w = P.half + g, lo = HIGH - 0.1, hi = HIGH + T.spring + T.rise + 0.6; box(-x, x, T.z0 - 1, T.z1 + g, lo, hi, 'f'); for (const e of both) b.quad([e * w, lo, T.z1 + g], [e * x, lo, T.z1 + g], [e * x, hi, T.z1 + g], [e * w, hi, T.z1 + g], STONE1); b.quad([-w, HIGH + P.h + g, T.z1 + g], [w, HIGH + P.h + g, T.z1 + g], [w, hi, T.z1 + g], [-w, hi, T.z1 + g], STONE1); box(-w, w, T.z1 + g, P.z1 - g + 0.05, lo, HIGH + P.h + g, 'fb'); slab(b, -w - 0.3, w + 0.3, P.z1 - g, P.z1 + 0.3, lo, STONE1) }, P.a)
 }
 function shut(b) { // the bronze door, closed
   const w = O.w / 2, m = faceTo(0, X - 0.3); if (!b.level) return pane(b, m, -w, w, F, F + O.h, 0, BRONZE)
@@ -172,5 +192,5 @@ export default {
     { kind: 'guessed', text: 'The chariot on top. One late writer describes it. Whether it was there, and whether Hadrian drove it as the Sun, is disputed. So is what stood under it.' },
     { kind: 'guessed', text: 'Colours, the statues round the drum and the urns. The words over the door are shortened: the real ones also name Antoninus, who gave the tomb. In 139 most tablets were still blank.' },
   ],
-  pieces: { tomb: { w: 56, d: 56, draw: tomb, versions: two, reach: 9 }, fence: { w: 56, d: 56, draw: fence, versions: two }, shut: { w: 4, d: 2, draw: shut, versions: two }, rooms: { w: 12, d: 20, draw: rooms, versions: near, reach: 6 }, ramp: { w: 24, d: 24, draw: ramp, versions: near, reach: 6 }, urns: { w: 10, d: 14, draw: urns, versions: near, reach: 6 }, sunlight: { w: 20, d: 20, draw: sunlight, versions: near, strength: 0.001 }, shafts: { w: 20, d: 20, draw: shafts, versions: near, strength: 0.001 }, ground: { w: 180, d: 220, draw: ground, versions: near, ground: 0 } },
+  pieces: { tomb: { w: 56, d: 56, draw: tomb, versions: two, reach: 9 }, fence: { w: 56, d: 56, draw: fence, versions: two }, shut: { w: 4, d: 2, draw: shut, versions: two }, rooms: { w: 12, d: 20, draw: rooms, versions: near, reach: 6 }, ramp: { w: 24, d: 24, draw: ramp, versions: near, reach: 6 }, urns: { w: 10, d: 14, draw: urns, versions: near, reach: 6 }, mass: { w: 28, d: 40, draw: mass, versions: near, strength: 0.25 }, sunlight: { w: 20, d: 20, draw: sunlight, versions: near, strength: 0.001 }, shafts: { w: 20, d: 20, draw: shafts, versions: near, strength: 0.001 }, ground: { w: 180, d: 220, draw: ground, versions: near, ground: 0 } },
 }
