@@ -27,7 +27,7 @@ export const STYLES = {
   },
   gaul: {
     name: 'Gaul', gear: 'Long sword, long reach', beats: 'thracian', loses: 'samnite',
-    acc: 24, def: 18, hit: 12, speed: 4, reach: 2.6, guard: 0.05, toll: 1, max: 80,
+    acc: 24, def: 18, hit: 14, speed: 4, reach: 2.6, guard: 0.12, toll: 1, max: 86,
     kit: { weapon: 'gladius', head: 'coolus', hands: 'guards' }, long: 1.5,
   },
   thracian: {
@@ -67,9 +67,9 @@ Object.assign(WAVES, {
 })
 // How a man of each style fights: before the turn, after it, and what he says with his body when it comes.
 const WAYS = {
-  samnite: { turn: 1.5, walk: 2.3, max: 250, hit: 12, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shieldrush+', 'shortcut+', 'shieldrush'], pace: 0.8, every: [3000, 3900] },
-  gaul: { turn: 1.9, walk: 2.4, max: 262, hit: 15, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'longchop+', 'longchop'], pace: 0.85, every: [3200, 4200] },
-  thracian: { turn: 3.2, walk: 3.4, max: 262, hit: 10, speed: 3, moves: ['hook', 'leap'], later: ['hook+', 'leap+', 'leap'], pace: 0.75, every: [2700, 3500] },
+  samnite: { turn: 1.5, walk: 2.3, max: 250, hit: 15, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shieldrush+', 'shortcut+', 'shieldrush'], pace: 0.8, every: [3000, 3900] },
+  gaul: { turn: 1.9, walk: 2.4, max: 262, hit: 18, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'longchop+', 'longchop'], pace: 0.85, every: [3200, 4200] },
+  thracian: { turn: 3.2, walk: 3.4, max: 262, hit: 13, speed: 3, moves: ['hook', 'leap'], later: ['hook+', 'leap+', 'leap'], pace: 0.75, every: [2700, 3500] },
 }
 export const TURN_SAY = {
   samnite: 'He stops waiting for you. Watch the ground beside you too.',
@@ -80,11 +80,11 @@ export const TURN_SAY = {
 // ---- The crowd.
 export const CROWD = {
   start: 24, brave: 18, known: 8, // brave: the bad match on purpose; known: he let this man stand the last time
-  drift: [0.2, 0.75], bored: 2.6, after: 6000, far: 9, away: 4, // points a second; ms with nothing to see; metres; points a second
+  drift: [0.2, 1.3], bored: 2.6, after: 6000, far: 9, away: 4, // points a second; ms with nothing to see; metres; points a second
   late: 750, // ms before it lands: out of the red this late is nerve
   gain: { late: 4, hit: 3, round: 2.5, salute: 9, comeback: 6, out: 0.5 },
   fresh: [1, 0.62, 0.2, -0.3], // the same thing again among the last three
-  call: { first: 3000, gap: 8000, lasts: 13000, met: 7, missed: 4 },
+  call: { first: 3000, gap: 8000, lasts: 13000, met: 5, missed: 4 },
   bread: [48, 68, 88], rearm: 20, loaves: 5, heal: 0.17, lies: 20000,
   side: 50, roar: 85, // on his side (losing); roaring (both may stand)
 }
@@ -113,7 +113,7 @@ export const isRound = (f, me) => Math.abs(angle(Math.atan2(me.x - f.x, me.z - f
 
 // opts: man (above), style (Lucius's), centre, open(x, z), spot (where his man starts), random, now, steady, known,
 // bite, slow, crowd: false for a spar (nobody watches), goal: { kind, n } for a spar that teaches one thing.
-export function createBout({ man: foe, style, centre, open = () => true, spot, random = Math.random, steady = false, known = false, bite = 0.15, slow = 1, crowd = true, goal = null, radius = 28 }) {
+export function createBout({ man: foe, style, centre, open = () => true, spot, random = Math.random, steady = false, known = false, bite = 0.105, slow = 1, crowd = true, goal = null, radius = 28 }) {
   const S = STYLES[style], F = STYLES[foe.style], W = WAYS[foe.style], pocket = style === 'samnite'
   const fit = (list) => list.map((k) => (pocket ? k.replace('greatsweep', 'sweepover') : k))
   const me = { x: centre.x, z: centre.z }
@@ -144,7 +144,7 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
     }
     if (rnd() < S.guard * (beats(foe.style, style) && foe.style === 'thracian' ? 0.3 : 1)) return { dmg: 0, kind: 'block' }
     let dmg = strike({ accuracy: a.acc, hit: a.hit }, { defence: d.def }, rnd, r)
-    if (dmg && beats(style, foe.style) && style === 'samnite') dmg = Math.max(1, Math.round(dmg * 0.6)) // inside the long swing
+    if (dmg && beats(style, foe.style) && style === 'samnite') dmg = Math.max(1, Math.round(dmg * 0.8)) // inside the long swing
     if (dmg && foe.style === 'samnite' && style === 'gaul') dmg += 1 // and the other way about
     if (dmg && foe.style === 'gaul' && style === 'thracian') b.q.you.cool += 1 // the long sword keeps him off his beat
     return { dmg, kind: r.kind }

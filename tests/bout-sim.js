@@ -24,6 +24,7 @@ export const BOTS = {
   fair: { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.random() < 0.4 },
   'fair, never salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => false },
   'fair, always salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => true },
+  'fair, salutes for bread': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.you.hp < b.q.you.max * 0.75 && CROWD.bread.some((at, i) => b.armed[i] && at > b.crowd && at - b.crowd < 10) },
   poor: { react: 1000, blind: 0.4, nerve: 0, round: 0, calls: false, salute: (b) => b.q.random() < 0.15 },
   statue: { react: 1e9, blind: 1, nerve: 0, round: 0, calls: false, salute: () => false },
 }
@@ -110,12 +111,12 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     }
     console.log('  won by match:', Object.entries(by).map(([k, l]) => k + ' ' + (l.reduce((a, b) => a + b, 0) / l.length).toFixed(0) + '%').join(', '))
   }
-  console.log('\nwhat he does with an opening (gaul v gaul, and over all even matches)')
+  console.log('\nwhat he does with an opening (over the three even matches)')
   for (const bot of Object.keys(BOTS)) {
     const l = names.map((style) => many(bot, { style, foe: style }, n)), t = {}
     for (const k of Object.keys(l[0])) t[k] = l.reduce((a, x) => a + x[k], 0) / l.length
     show('  ' + bot, t)
   }
   console.log('\nthe first quest bout')
-  for (const bot of ['good', 'fair', 'poor', 'statue']) for (const steady of [false, true]) show('  ' + bot + (steady ? ', steadier' : ''), many(bot, { style: 'samnite', foe: 'gaul', grade: 0.8, bite: 0.12, slow: 1.15, steady }, n))
+  for (const bot of ['good', 'fair', 'poor', 'statue']) for (const steady of [false, true]) show('  ' + bot + (steady ? ', steadier' : ''), many(bot, { style: 'samnite', foe: 'gaul', grade: 0.76, bite: 0.1, slow: 1.15, steady }, n))
 }
