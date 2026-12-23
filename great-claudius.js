@@ -11,7 +11,10 @@ export const claudius = {
     looks: 'temple',
     sight: true,
     airy: true,
-    plan: { ...plan, boxes: { ...plan.boxes, temple: plan.boxes.temple.filter((q) => q[4] !== 0 || q[5] !== T.high) }, inside: { ...plan.inside, light: { day: {}, dusk: {} } } }, // (steps and porch are floor, not wall)
+    // Steps and porch are floor, not wall. What hides him from the lens is drawn as glass, and that is the whole building: so the terrace walls
+    // count only as high as the garden's ground, and trees and hedges not at all, or the garden would fade with every cypress he passes.
+    plan: { ...plan, boxes: { ...plan.boxes, terrace: plan.boxes.terrace.map((q) => [...q.slice(0, 5), -0.2, ...q.slice(6)]), temple: plan.boxes.temple.filter((q) => q[4] !== 0 || q[5] !== T.high) }, inside: { ...plan.inside, light: { day: {}, dusk: {} } } },
+    skip: ['garden'],
     plot: [D.x, D.z],
     // The garden and its walls. Where the hill has walls of its own (+z, and the far end of +x) it ends before they do, and the city's ground goes on.
     lot: (u, v, r) => u > -D.x - r && u < (v < D.east + 1 ? D.x : 56) + r && v > -D.z - r && v < (u < D.south + 1 ? D.z : 62) + r && past(D.sw, u, v) < r && past(D.ne, u, v) < r,
