@@ -35,7 +35,7 @@ function altar(b) {
   })
   if (!L) return
   for (const s of SIDES) for (const e of SIDES) if (!(s < 0 && e > 0)) b.at(s * 4.78, 0, D.cz + e * 3.4, () => b.box(0, 0, 0, 0.3, 0.95, 0.24, b.jit(TRAV, 0.06), 'fblrt')) // old boundary stones at the corners
-  // a priest, bareheaded as the rite here asked, and a dealer with a calf
+  // the man leading the rite, bareheaded as the rite here asked, and a dealer with a calf
   b.at(D.priest[0], top, D.priest[1], () => K.person(b, { long: true, tunic: S.ivory, cloak: 0xb8432f, hair: 0x5a4638, carry: () => b.at(0, 0, 0, () => b.lathe([[0.05, 0], [0.16, 0.1], [0.17, 0.16], [0, 0.1]], N ? 7 : 4, 0x9a6238)) }), pi)
   b.at(D.trader[0], 0, D.trader[1], () => K.person(b, { tunic: 0x6d8a4a, staff: true, hair: 0x3c231b }), -0.5); b.at(D.calf[0], 0, D.calf[1], () => K.ox(b, { coat: 0xc98a5a, calf: true, wreath: 0x7d9a40 }), 0, 0.78)
 }
@@ -43,8 +43,9 @@ export default {
   id: 'maxima', kind: 'grand', name: 'Great Altar of Hercules', sub: 'Ara Maxima, in the cattle market',
   notes: [
     { kind: 'known', text: 'The oldest place of Hercules in Rome. It was here in 49 BC, burned in Nero’s fire and was built again.' },
-    { kind: 'known', text: 'The story: the giant Cacus stole some of Hercules’ cattle and dragged them backwards into his cave. Hercules heard them, killed him, and got this altar.' },
-    { kind: 'known', text: 'Other gods in Rome were served with covered heads. At this altar the priest stood bareheaded, in the Greek way.' },
+    { kind: 'known', text: 'The story: the giant Cacus stole some of Hercules’ cattle and dragged them backwards into his cave. Hercules killed him. Ovid says Hercules set up the altar himself; others say King Evander.' },
+    { kind: 'known', text: 'Every year the city praetor offered a heifer to Hercules for the whole people. Men led the rite here bareheaded, in the Greek way. Women were kept out of it.' },
+    { kind: 'likely', text: 'One family, the Potitii, is said to have served the altar for centuries. In 312 BC they handed the work over to public slaves.' },
     { kind: 'likely', text: 'Big tufa blocks under the church of Santa Maria in Cosmedin may be what it stood on. Not everybody agrees.' },
     { kind: 'known', text: 'Pliny knew a very old statue of Hercules in this market. It was dressed as a general whenever there was a triumph.' },
     { kind: 'guessed', text: 'The altar’s shape, taken from old altars elsewhere in Latium, its size, the steps, and the look and place of the statue.' },
