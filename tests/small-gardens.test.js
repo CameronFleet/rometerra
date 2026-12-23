@@ -10,7 +10,7 @@ function flood() {
   return seen
 }
 const before = flood(), { small, inSmall, smallCells } = await import('../small-gardens.js'), after = flood()
-const { clearings } = await import('../clearings.js'), { shrines } = await import('../compita.js'), { plan } = await import('../gardens-far.js'), { fresh, restore } = await import('../game.js'), { publicFiles } = await import('../files.js')
+const { clearings } = await import('../clearings.js'), { shrines } = await import('../compita.js'), { plan } = await import('../gardens-far.js'), { fresh, restore } = await import('../game.js'), { saveFile } = await import('../mapsave.js'), { publicFiles } = await import('../files.js')
 const out = (o, u, v) => ({ x: o.x + u * o.c + v * o.s, z: o.z - u * o.s + v * o.c }), whole = (q) => ({ x: Math.round(q.x), z: Math.round(q.z) })
 test('a few dozen at most, each light', () => {
   assert.ok(small.length >= 20 && small.length <= 36, small.length + '')
@@ -33,10 +33,7 @@ test('he walks in and along every way', () => {
 })
 test('a save parked anywhere on a plot loads whole, moved a few steps at most', () => {
   for (const o of small) for (let u = -o.w / 2; u <= o.w / 2; u += 1.5) for (let v = -o.d / 2; v <= o.d / 2; v += 1.5) {
-    const p = whole(out(o, u, v)), e = nearest(p)
-    assert.ok(after.has(e.x + ',' + e.z) && Math.hypot(e.x - p.x, e.z - p.z) < 8, `${o.id}: ${u}, ${v}`)
-    if (Math.abs(u) > 1 || Math.abs(v) > 1) continue // (one whole save for each plot: loading one is slow)
-    const got = restore(JSON.stringify({ ...fresh(), ...p, gold: 1800 }), null)
+    const p = whole(out(o, u, v)), got = restore(JSON.stringify(saveFile({ ...fresh(), ...p, gold: 1800 })))
     assert.ok(got && got.gold === 1800 && after.has(got.x + ',' + got.z) && Math.hypot(got.x - p.x, got.z - p.z) < 8, `${o.id}: ${u}, ${v} -> ${got?.x}, ${got?.z}`)
   }
 })
