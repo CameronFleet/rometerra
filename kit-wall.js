@@ -40,7 +40,7 @@ export function outward(x, z, yaw) {
 function stretch(a, b, tint, n) {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, line = Math.atan2(a[1] - b[1], b[0] - a[0]), yaw = outward(x, z, line)
   const half = l < 5.2, sx = l / (half ? 4 : LONG), ya = elevation(...a), yb = elevation(...b), y = (ya + yb) / 2, up = ((yb - ya) / l) * (yaw === line ? 1 : -1)
-  return { x, y: y + 4, z, r: 6, small: 1.6, tint, yaw, line, l, a, b, ground: y, parts: [{ k: half ? 'wall-half' : 'wall-' + 'aabc'[Math.floor(roll(x, z, n) * 4)], x, y, z, yaw, sx, sy: 1, sz: 1, lean: up * (half ? 4 : LONG) }],
+  return { x, y: y + 4, z, r: 6, small: 1.6, tint, yaw, line, l, a, b, ground: y, parts: [{ k: half ? 'wall-half' : 'wall-' + 'aabc'[Math.floor(roll(x, z, n) * 4)], x, y, z, yaw, sx, sy: 1, sz: 1, lean: up }],
     boxes: [{ x, z, w: l, d: DEEP, h: TALL + Math.abs(yb - ya) / 2, base: Math.min(ya, yb), yaw }] }
 }
 // How many whole metres of open ground a box there would stand on: the closed ground is the game's own, and stays as it is.
@@ -66,7 +66,7 @@ export function places() {
   for (const q of ramparts) {
     if (!at.has(q)) { was = null; continue }
     const l = q.width - 0.4, c = Math.cos(q.yaw), s = -Math.sin(q.yaw), a = [q.x - (c * l) / 2, q.z - (s * l) / 2], b = [q.x + (c * l) / 2, q.z + (s * l) / 2]
-    if (was && Math.hypot(was.b[0] - a[0], was.b[1] - a[1]) < 0.5) (was.b = b), runs.at(-1).push({ a, b })
+    if (was && Math.hypot(was.b[0] - a[0], was.b[1] - a[1]) < 0.5) (was.b = a), runs.at(-1).push({ a, b })
     else runs.push([(was = { a, b })])
     was = runs.at(-1).at(-1)
   }
@@ -120,7 +120,7 @@ function gate(g, form, name) {
   const parts = [part('wall-gate-' + form.middle, 0, 1)], boxes = [{ x, z, w: 11.6 * s, d: 4.4 * s, up: 7 * s, h: TOPS[form.middle] * s, base: y, yaw, thin: true }]
   for (const side of [-1, 1]) {
     const kind = form.towers[side < 0 ? 0 : 1]
-    if (kind) parts.push(part('wall-flank-' + kind, side * 8, high))
+    if (kind) parts.push(part('wall-flank-' + kind, side * out, high))
     boxes.push({ ...at(side * out), w: (GATE.pier - GATE.open / 2) * s, d: (kind ? 5.5 : 4.4) * s, h: (kind ? TOPS[kind] * high : TOPS[form.middle]) * s, base: y, yaw, thin: true })
   }
   return { x, y: y + 6 * s, z, r: 13.5 * s, gate: name, tint: [form.brick ?? BRICKS[0], form.stone ?? STONES[0], 0xffffff], parts, boxes }
