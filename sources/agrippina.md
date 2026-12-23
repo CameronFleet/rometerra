@@ -4,7 +4,7 @@
 
 K known, L likely, G guessed. Every page listed was opened on 23 December 2026.
 
-**Its face:** a long colonnade with an open walk in front of it, on a terrace wall of big travertine blocks. K: named by Seneca and dug up in 2024.
+**Its face:** a long colonnade with an open walk in front of it, on a terrace wall of big travertine blocks. K that a terrace wall and a colonnade's foundations were dug up in 2024, and that Seneca names a colonnade and a walk; that they are the same ones is probable, L.
 
 ## Pages opened
 - **[Mic]** Italian ministry of culture, 4 July 2024, https://cultura.gov.it/comunicato/26552
@@ -21,7 +21,7 @@ K known, L likely, G guessed. Every page listed was opened on 23 December 2026.
 |---|---|---|
 | Owner | Agrippina the Elder, mother of Caligula, then Caligula [Sen, PA]; before them perhaps Livia and Germanicus, from names on lead pipes [Mic] | K for mother and son; L for the earlier ones |
 | Colonnade and walk | "in xysto maternorum hortorum (qui porticum a ripa separat)": the walk in his mother's gardens that separates the colonnade from the river bank [Sen] | K |
-| Found | under Piazza Pia: a terrace wall of squared travertine along the bank, behind it the foundations of a colonnade, and a wide open space laid out as a garden; three building phases between Augustus and Nero [Mic]; the foundations are of brick [Vat] | K. That it is this very garden: L, the diggers' reading, helped by a pipe with Caligula's name |
+| Found | under Piazza Pia: a terrace wall of squared travertine along the bank, behind it the foundations of a colonnade, and a wide open space laid out as a garden; three building phases between Augustus and Nero [Mic]; the foundations are of brick [Vat] | K for wall, foundations and open ground; no walk itself was found. That it lies in Agrippina's gardens: L, the excavators' reading. A pipe with Caligula's name marks one of the rebuildings [Arch]. That it is the very place Seneca means: probable |
 | Used for | Caligula met the envoys of the Jews of Alexandria on the level ground by the Tiber, while walking in his mother's garden [Phi] | K |
 | Roof | painted terracotta plaques with figures, found reused in drains, perhaps from the colonnade [Mic] | G for the colonnade; a tiled roof is L |
 | Clipped hedges | Clipped arbours were invented by Gaius Matius, a friend of Augustus, "within the last 80 years" [Pl12], written in the 70s AD | K that they are too late for 49 BC. Hedges stay low and loose, no animals or balls |
@@ -35,5 +35,5 @@ The garden behind the colonnade, its beds and trees; number, order and height of
 ## Guessed by us
 Column count and height, low beds, a long pool, trees. The lot does not touch the river, so the walk looks over the street instead.
 
-## Player's note (35 words)
-Seneca mentions this garden's colonnade and riverside walk; their foundations were probably found in 2024. All later than 49 BC. Columns and planting are our guess, and here a street stands in for the river.
+## Player's note (34 words)
+In 2024 a river wall and a colonnade's foundations were found, probably Agrippina's garden; Seneca mentions such a colonnade. Later than 49 BC. Columns and planting are our guess; a street replaces the river.

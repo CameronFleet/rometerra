@@ -20,7 +20,7 @@ K known, L likely, G guessed. Every page listed was opened on 23 December 2026.
 | What | Source | Grade, and what follows |
 |---|---|---|
 | Left to the people | "populo hortos circa Tiberim publice ... legavit" [SuC]; "as a place of recreation" [App]; also [Dio44, Bru] | K, in the will read in March 44 BC |
-| Statues and pictures | "signa, tabulas, quas populo Caesar una cum hortis legavit"; Antony had them carried off to Pompey's gardens and Scipio's villa [Phil] | K |
+| Statues and pictures | "signa, tabulas, quas populo Caesar una cum hortis legavit"; Cicero accuses Antony of having them carried off, some to Pompey's gardens, some to Scipio's villa [Phil] | K for the gift; the theft is an enemy's word |
 | Temple nearby | a temple of Fors Fortuna by the Tiber in these gardens, AD 16 [Tac2] | K, later, not shown |
 | Limits | from near the Porta Portuensis south along the road [PAcae] | L; far bigger than our lot, which is a corner of them |
 | Clipped hedges | Clipped arbours were invented by Gaius Matius, a friend of Augustus, "within the last 80 years" [Pl12], written in the 70s AD | K that they are too late for 49 BC. Hedges stay low and loose, no animals or balls |
@@ -35,4 +35,4 @@ Plan and planting; when Caesar got the land.
 Gate, gravel walk, two rows of statues without names, benches, hedges and pines. All measures.
 
 ## Player's note (33 words)
-Caesar's will left his gardens across the Tiber to the people, statues included, in 44 BC. Antony took the statues. How the place looked, and whether it was Caesar's in 49, is unknown.
+Caesar's will left his gardens across the Tiber to the people, statues included. Cicero accuses Antony of taking the statues. Whether they were Caesar's in 49 BC, and how they looked, is unknown.

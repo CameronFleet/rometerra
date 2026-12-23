@@ -17,7 +17,7 @@ K known, L likely, G guessed. Every page listed was opened on 23 December 2026.
 ## Facts
 | What | Source | Grade, and what follows |
 |---|---|---|
-| The queen across the Tiber | "superbiam autem ipsius reginae, cum esset trans Tiberim in hortis": the queen's pride, when she was in the gardens across the Tiber [Att], written in 44 BC, after Caesar's death | K |
+| The queen across the Tiber | "superbiam autem ipsius reginae, cum esset trans Tiberim in hortis": the queen's pride, when she was in the gardens across the Tiber [Att], written in 44 BC, after Caesar's death | K; Cicero names no house, and not whose gardens |
 | His house | she "settled in Caesar's own house" [Dio43] | K that Dio says so; that this was the house in the gardens: L, by putting both together |
 | Place | right bank, south along the Via Portuensis [PAcae]; "trans Tiberim longe", far across the Tiber [Hor] | K for the side of the river; limits unknown |
 | Clipped hedges | Clipped arbours were invented by Gaius Matius, a friend of Augustus, "within the last 80 years" [Pl12], written in the 70s AD | K that they are too late for 49 BC. Hedges stay low and loose, no animals or balls |
@@ -31,5 +31,5 @@ The house: no plan, no description, no remains named on the pages opened.
 ## Guessed by us
 House, porch, walled garden, all measures and planting. Built from the parts of the villa kit, outside only.
 
-## Player's note (31 words)
-Cleopatra stayed in Caesar's gardens across the Tiber a few years after 49 BC, and Cicero couldn't bear her pride. That is known. The house and its garden are our guess.
+## Player's note (35 words)
+Cicero couldn't bear Cleopatra's pride when she stayed in gardens across the Tiber, probably Caesar's, a few years after 49 BC. That Caesar had a house there is likely; how it looked is our guess.
