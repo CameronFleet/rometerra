@@ -50,7 +50,7 @@ function footpaths(scene) {
   const material = new T.MeshStandardMaterial({ color: 0xe3c48f, roughness: 1 })
   material.defines = { ...material.defines, RIGID_BODY: 1 } // (it has its height already: landscape.js relief)
   for (const o of laid) {
-    const pos = [], P = (x, z) => [x, elevation(x, z) + 0.07, z]
+    const pos = [], P = (x, z) => { const y = elevation(x, z), up = Math.hypot(elevation(x + 1, z) - elevation(x - 1, z), elevation(x, z + 1) - elevation(x, z - 1)) / 2; return [x, y + 0.07 + Math.min(0.45, 0.4 * up), z] } // (on a bank the drawn ground stands a little above its height points)
     for (const line of o.laid.paths) {
       const l = line.map((q) => without(o, ...q)), at = [], H = o.laid.half
       l.slice(1).forEach((b, i) => { const a = l[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 1.2)); for (let k = i ? 1 : 0; k <= n; k++) at.push([a.x + ((b.x - a.x) * k) / n, a.z + ((b.z - a.z) * k) / n]) })
