@@ -67,6 +67,7 @@ const wanted = {
   maxima: { far: ['altar'], near: ['altar'] },
   southmarket: { far: ['market'], near: ['market'] },
   hadrian: { far: ['tomb', 'fence'], near: ['tomb', 'fence', 'shut', 'rooms', 'ramp', 'urns', 'sunlight', 'shafts'] },
+  hadrian: { far: ['tomb', 'fence'], near: ['tomb', 'fence', 'shut', 'rooms', 'ramp', 'urns', 'mass', 'sunlight', 'shafts'] },
 }
 const PART = 14000 // triangles
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(wanted)
