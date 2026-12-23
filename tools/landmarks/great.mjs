@@ -58,6 +58,9 @@ const wanted = {
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
   caracalla: { far: ['block', 'range', 'garden', 'back', 'shut', 'shutlib'], near: ['block', 'range', 'garden', 'back', 'pool', 'cold', 'yards', 'hot', 'library', 'shut', 'shutlib', 'sunlight', 'shafts'] },
+  mark48: { far: ['arch'], near: ['arch'] },
+  maxima: { far: ['altar'], near: ['altar'] },
+  southmarket: { far: ['market'], near: ['market'] },
 }
 const PART = 14000 // triangles
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(wanted)
