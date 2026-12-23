@@ -218,7 +218,7 @@ function column(b, kind, x, y, z, h, r) {
   b.at(x, y, z, () => {
     if (!L) return b.lathe([[r * 1.12, 0], [t * 1.15, h]], 4, WHITE, 0, tau, pi / 4)
     const c = kind === 'corinthian' ? r * 2.3 : r
-    if (L < 2) { b.lathe([[r * 1.35, 0], [r, r * 0.8], [t, h - c], [t * (kind === 'corinthian' ? 1.6 : 1.3), h - c * 0.2]], 5, WHITE); b.box(0, h - c * 0.3, 0, t * 2.9, c * 0.3, t * (kind === 'ionic' ? 2.2 : 2.9), WHITE, 'fblrd'); if (kind === 'ionic') for (const s of SIDES) b.box(s * t * 1.35, h - c * 1.05, 0, t * 0.8, c * 0.75, t * 2.3, WHITE, 'flr'); return }
+    if (L < 2) { b.lathe([[r * 1.3, 0], [t, h - c], [t * (kind === 'corinthian' ? 1.6 : 1.3), h - c * 0.2]], 5, WHITE); b.box(0, h - c * 0.3, 0, t * 2.9, c * 0.3, t * (kind === 'ionic' ? 2.2 : 2.9), WHITE, 'fblrd'); if (kind === 'ionic') for (const s of SIDES) b.box(s * t * 1.35, h - c * 1.05, 0, t * 0.8, c * 0.75, t * 2.3, WHITE, 'flr'); return }
     if (kind === 'corinthian') return K.column(b, { ...K.orderOf(h, r), shaft: WHITE, white: WHITE, acanthus: CREAM, fluted: true })
     b.box(0, 0, 0, r * 2.7, r * 0.3, r * 2.7, WHITE); b.lathe([[r * 1.32, r * 0.3, 0.8], [r * 1.34, r * 0.6], [r * 1.05, r * 0.9, 0.8], [r, h * 0.35], [t, h - c]], 12, WHITE)
     if (kind === 'tuscan') { b.lathe([[t * 1.18, h - c, 0.8], [t * 1.18, h - c * 0.84], [t * 1.02, h - c * 0.8], [t * 1.02, h - c * 0.6], [t * 1.4, h - c * 0.32]], 12, [GILT, WHITE, WHITE, WHITE]); return b.box(0, h - c * 0.32, 0, t * 3, c * 0.32, t * 3, WHITE, 'fblrtd') }
