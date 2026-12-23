@@ -31,6 +31,37 @@ if (process.env.GREAT_ROOM) {
     if (count) for (const id of new Set([...now, ...had])) if (now.has(id) !== had.has(id)) comings.push(id)
     had = now
   }
+  if (process.env.GREAT_ROOM === 'edges') {
+    // Over the edge of every walled building's plot and back, five metres each way, the camera behind him and turning: whatever stands around, seen or not, changes once at most.
+    const lens = new T.PerspectiveCamera(50, 0.6, 0.1, 900), turns = [], full = new Map()
+    let places = 0, turn = 0
+    const go = async (p, mark) => {
+      const y = elevation(p.x, p.z)
+      lens.position.set(p.x + 12 * Math.sin(turn), y + 9, p.z + 12 * Math.cos(turn))
+      lens.lookAt(p.x, y + 1.5, p.z)
+      lens.updateMatrixWorld()
+      view.updateGreats(lens.position, p, 0.05, 0, false, lens)
+      await new Promise((r) => setImmediate(r))
+      for (const [i, b] of view.greatState().buildings.entries()) {
+        const m = b.mix[greats[i].outer] || 0, on = m > 0.95 ? 1 : m < 0.05 ? 0 : null
+        if (on === null) continue
+        if (mark && full.has(b.id) && full.get(b.id) !== on) mark.push(b.id)
+        full.set(b.id, on)
+      }
+    }
+    for (const o of greats.filter((o) => !o.arch && !o.airy)) for (const [u, v, du, dv] of [[0, o.mid + o.d / 2, 0, 1], [0, o.mid - o.d / 2, 0, 1], [o.w / 2, o.mid, 1, 0], [-o.w / 2, o.mid, 1, 0]]) {
+      places++
+      for (const from of [0, Math.PI / 2, Math.PI]) {
+        const at = (n) => without(o, u + du * n, v + dv * n), mark = []
+        for (let n = 0; n < 160; n++) (turn = o.yaw + from), await go(at(0))
+        for (let n = 0; n < 240; n++) (turn = o.yaw + from + 0.3 * Math.sin(n / 40)), await go(at(5 * Math.sin(n / 12)), mark)
+        const twice = [...new Set(mark.filter((id, i) => mark.indexOf(id) !== i))]
+        if (twice.length) turns.push([o.id, Math.round(at(0).x), Math.round(at(0).z), ...twice])
+      }
+    }
+    console.log('ROOM ' + JSON.stringify({ places, turns }))
+    process.exit(0)
+  }
   // Four seconds of 0.05 s at each stop, 12 m apart (he runs 5 or 6 m a second); then what still lacks its outside is noted.
   const by = [sites.curia, sites.saturn, sites.vesta, sites.palatine, sites.curia, nearest(without(great.colosseum, 0, great.colosseum.d / 2 + 6)), { x: 0, z: 3 }].map((q) => nearest(q.arrive || q))
   let p = nearest(without(great.circus, 0, great.circus.d / 2 + 6)), stops = 0
@@ -57,7 +88,7 @@ if (process.env.GREAT_ROOM) {
   console.log('ROOM ' + JSON.stringify({ stops, bare, ends, gave, over: +(over / 1048576).toFixed(1), most: +(most / 1048576).toFixed(1) }))
   process.exit(0)
 }
-const walk = (limit) => JSON.parse(execFileSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, ROME_MAP: '2', GREAT_ROOM: '1', NODE_TEST_CONTEXT: '', ...(limit && { GREAT_HELD: '' + limit }) }, maxBuffer: 1e8 }).toString().match(/ROOM (.*)/)[1])
+const walk = (limit, how = '1') => JSON.parse(execFileSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, ROME_MAP: '2', GREAT_ROOM: how, NODE_TEST_CONTEXT: '', ...(limit && { GREAT_HELD: '' + limit }) }, maxBuffer: 1e8 }).toString().match(/ROOM (.*)/)[1])
 const check = ({ stops, bare, ends, over }) => {
   assert.ok(stops > 80, stops + ' stops')
   assert.deepEqual(bare, [], 'in their distant version close by')
@@ -73,4 +104,9 @@ test('the same when there is far too little for all: the farthest give way', () 
   const q = walk(24)
   check(q)
   assert.ok(q.gave > 0, 'nobody had to')
+})
+test('walking to and fro over the edge of a great building’s plot changes nothing around him twice', () => {
+  const { places, turns } = walk(0, 'edges')
+  assert.ok(places > 60, places + ' edges')
+  assert.deepEqual(turns, [], 'coming and going')
 })

@@ -3,20 +3,34 @@
 // versions; stream.js fetches the full ones near Lucius. No three.js renderer here.
 import * as T from './three-core.js'
 import { planSign } from './stream-plan.js'
+import { early } from './stream-early.js'
+import { fromSteps } from './stream-steps.js'
 let list = null, far = null
 export const pieces = () => list || []
 // A build may keep the files squeezed (index.json says so): not every server compresses these.
-let squeezed = false
+// It may also have written the corner numbers as steps (stream-steps.js), which squeezes to half as much.
+let squeezed = false, steps = false
+const unpack = (r) => (squeezed ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))) : r).arrayBuffer()
 export async function bytesOf(file, options) {
   const r = await fetch(new URL(file, import.meta.url), options) // (beside this script, wherever the build keeps it)
   if (!r.ok) throw Error(r.status)
-  return (squeezed ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))) : r).arrayBuffer()
+  return unpack(r)
+}
+// A building's full mesh.
+export async function nearOf(p, options) {
+  const bytes = await bytesOf(p.url, options)
+  if (steps) fromSteps(new Uint8Array(bytes), layout(p.c, p.e, p.wide, p.uv).index, p.e, p.wide)
+  return bytes
 }
 export async function loadBaked() {
   try {
     const a = await fetch(new URL('stream-baked/index.json', import.meta.url)).then((r) => r.json())
     squeezed = !!a.gzip
-    const b = await bytesOf('stream-baked/far.bin')
+    steps = !!a.steps
+    const came = await early.far
+    early.far = null
+    const b = came ? await unpack(new Response(came)) : await bytesOf('stream-baked/far.bin')
+    if (steps) for (const p of a.pieces) { const [offset, c, e] = p.far, wide = c >= 65535; fromSteps(new Uint8Array(b), offset + layout(c, e, wide, p.uv).index, e, wide) }
     if (a.sign !== planSign()) throw console.error('stream: the big buildings were baked for plan "' + a.sign + '", this is "' + planSign() + '": run tools/stream-bake.js')
     list = a.pieces
     far = b

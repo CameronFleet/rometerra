@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { pack, bedIn } from '../../plan-code.js'
 import aedes from '../street/plan/aedes.js'
 import forica from '../street/plan/forica.js'
+import tomb from '../street/plan/tomb.js'
 // Decided for the game: people only, whatever the plan allows.
 const ON_FOOT = ['clivus-capitolinus', 'clivus-palatinus', 'steps-holitorium', 'steps-circus']
 const root = fileURLToPath(new URL('../../', import.meta.url)), dir = process.argv[2] && resolve(process.argv[2])
@@ -207,9 +208,35 @@ const corners = { on: 0, off: [] }
       if (done) break
     }
   }
+  // Tombs along the Via Appia, from the gate outwards: the plan's own, and between them others, close together near the gate
+  // and fewer further out, never two of a kind side by side. They face the road, a good step back from its edge.
+  {
+    const STONE = [[0xffffff, 0xffffff, 0xffffff], [0xf6e2c0, 0xffffff, 0x9c3024], [0xead2ac, 0xf2ddd0, 0x35607a], [0xf0dcc8, 0xf6e6dc, 0x2f6f80]], KEEP = 16
+    const road = roads.find((r) => r.id === 'via-appia'), spot = [[573, 868], [797, 1213]] // the gladiator’s ground (world.js: zones) and the gate far out
+    let k = 0
+    const lay = (id, look, x, z) => {
+      const [w, d] = tomb.size[look], to = near(road, x, z)
+      if (spot.some(([a, b]) => Math.hypot(a - x, b - z) < KEEP)) return corners.off.push(id + ' kept free')
+      return put({ id, piece: 'tomb-' + look, x, z, yaw: +Math.atan2(to.p[0] - x, to.p[1] - z).toFixed(4), w, d, tints: STONE[k++ % STONE.length] }, 1.6, 5)
+    }
+    for (const q of await load('ring', [])) if (q.kind === 'tomb' && q.road === 'via-appia') lay('tomb-' + q.id, q.look, q.x, q.z)
+    const LOOKS = ['altar', 'stone', 'house', 'stone', 'altar', 'round', 'stone', 'house', 'altar', 'stone']
+    let along = 0, i = 0
+    const next = [16, 24]
+    for (let j = 1; j < road.pts.length; j++) {
+      const [a, b] = [road.pts[j - 1], road.pts[j]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l
+      for (let t = 0; t < l; t++) for (const side of [0, 1]) if (along + t >= next[side]) {
+        const look = LOOKS[i++ % LOOKS.length], out = road.half + 2.6 + (i % 3) * 0.7 + tomb.size[look][1] / 2, s = side ? 1 : -1
+        lay('tomb-appia-' + i, look, +(a[0] + dx * t - dz * out * s).toFixed(2), +(a[1] + dz * t + dx * out * s).toFixed(2))
+        next[side] = along + t + 11 + ((i * 7) % 5) + (along + t) / 28
+      }
+      along += l
+    }
+    console.log('tombs along the Appia:', shrines.filter((q) => q.piece?.startsWith('tomb-')).length)
+  }
   console.log('small shrines and latrines set up:', corners.on, '; left out:', corners.off.join(', '))
 }
-const solidOf = (p, o) => (p.piece.startsWith('forica-') ? [[0, 0, o.w - 0.3, o.d - 0.3, 0, p.piece === 'forica-jar' ? 1.9 : 3.1]] : aedes.boxes[p.piece] || [])
+const solidOf = (p, o) => (p.piece.startsWith('tomb-') ? tomb.boxes[p.piece.slice(5)] : p.piece.startsWith('forica-') ? [[0, 0, o.w - 0.3, o.d - 0.3, 0, p.piece === 'forica-jar' ? 1.9 : 3.1]] : aedes.boxes[p.piece] || [])
 // --looks <a later plan>: a house that stands on the very same lot there takes that plan's model. Nothing else changes: not
 // where it is, nor whether its door is open (so what it sells only changes where nobody goes in).
 const looks = process.argv.indexOf('--looks')

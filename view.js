@@ -3,7 +3,7 @@ import { architectureCamera, slicedKinds, arrival, roomAt, roomName, sightline }
 import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
-import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR } from './boom.js'
+import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, underVaults } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
@@ -13,7 +13,7 @@ import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
 import { slopeAt, nearStair } from './stairs.js'
-import { great as greats, within, within as onLot, clearAt, roofsBetween } from './great.js'
+import { great as greats, within, within as onLot, clearAt, roofsBetween, ceilings } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
@@ -24,7 +24,7 @@ import { updateGreats, greatsReady, castGreats, roomLight, greatState, setCrowd,
 relief()
 import * as T from 'three'
 import { readiness } from './ready.js'
-import { figureKinds, tableaux, vaults, city, person, purse, spot, boats, balneum } from './art.js'
+import { figureKinds, tableaux, vaults, citySteps, person, purse, spot, boats, balneum } from './art.js'
 import { bathOrigin, sites, turf, walkable, shops, landmarkCells } from './world.js'
 import { yardCells } from './yards.js'
 import { shrines } from './monuments.js'
@@ -118,7 +118,11 @@ const GREAT_LENS = { pitch: 0.52, zoom: 27 }
 // Where high banks stand close on both sides the camera comes in between them: [x, z, metres round it].
 const NARROWS = PLAN ? [[-133.5, -58, 6], [-137, -67, 7], [-137.2, -78, 8], [-137.2, -86.5, 4]] : [] // the Steps to the Asylum
 const NARROW_LENS = { pitch: 0.36, zoom: 11 }
-export function createView(canvas, state) {
+// In steps (turns.js), so that the title goes on moving while the city is built. Nothing is drawn until the last.
+export function* createView(canvas, state) {
+  canvas.style.visibility = 'hidden' // (it would be black behind the title; main.js shows it with the first frame)
+  let unseen = PLAN ? 1e-6 : 0 // seconds the title page has waited for its picture (style.css)
+  if (unseen) document.body.classList.add('unseen')
   const phone = innerWidth < 720
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
   renderer.localClippingEnabled = true
@@ -126,9 +130,6 @@ export function createView(canvas, state) {
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
-  // A phone may take the graphics away for a while, often in the background. three.js puts back everything but the
-  // city's shadows, which are only drawn when asked for. (Added after three's own listener, so it runs after it.)
-  canvas.addEventListener('webglcontextrestored', () => ((renderer.shadowMap.needsUpdate = true), warm.lost()))
   const scene = new T.Scene()
   scene.background = new T.Color(times.day.sky)
   scene.fog = new T.Fog(times.day.fog, 28, 65)
@@ -160,15 +161,16 @@ export function createView(canvas, state) {
   const hemi = new T.HemisphereLight(times.day.hemiSky, times.day.hemiGround, times.day.hemiI)
   scene.add(sun, hemi)
   const lights = lighting({ scene, sun, hemi, heaven }) // M1 (F4): dusk and night looks for quest steps (lighting.js)
-  let { cut, actors, picks, life, watch } = city(rome) // M3: cut, actors and picks are swapped in a region
+  yield
+  let { cut, actors, picks, life, watch } = yield* citySteps(rome) // M3: cut, actors and picks are swapped in a region
   for (const list of [yardCells, landmarkCells]) list.clear() // the trees are planted: nothing asks again
   // Round 14: paved, named Roman streets and the traffic on them.
   // (On the bigger map the footway is carried to the house fronts.)
   const fronts = PLAN ? frontsOf(homes) : []
   const roadway = pave(rome, { fronts, bases: PLAN ? basesOf(homes) : [], anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
+  yield
   const flow = trafficView(rome, { phone })
-  let unseen = PLAN ? 1e-6 : 0 // seconds the title page has waited for its picture (style.css)
-  if (unseen) document.body.classList.add('unseen')
+  yield
   globalThis.__traffic = flow
   const otto = ottoView(scene, camera) // M1 hook: Otto the Bernedoodle
   // One instance per closed shop. The terrain shader lifts it with the facade.
@@ -276,6 +278,10 @@ export function createView(canvas, state) {
   // Everything the camera box test knows about fades the same way (round 14): by line of sight only.
   let blockers = blockersOf(cut),
     blockerRefs = new Set(blockers.boxes.map((b) => b.ref))
+  // The ceilings of the great buildings, as low boxes: seen from the street the lens may not stand in a vault, nor look at him
+  // through one that nothing fades. (Indoors, where he stands under it, the ceiling has a rule of its own: indoorEye.)
+  const vaultsOf = (cut) => solids(cut.filter(({ landmark: o }) => o?.ceiling && !o.bowl && o.w * o.d < 20000).flatMap((o) => cameraBoxes({ ...o.landmark, boxes: ceilings(o.landmark) }, o)), elevation)
+  let vaultsOver = vaultsOf(cut)
   const ghosts = new Set(), // buildings the thin eye→Lucius capsule passes through
     nearSight = new Set() // ... or the wider one (keeps a faded building faded: no flicker at the edge)
   const chest = [{}, {}, {}]
@@ -339,6 +345,9 @@ export function createView(canvas, state) {
       }
     },
   })
+  // A phone may take the graphics away for a while, often in the background. three.js puts back everything but the
+  // city's shadows, which are only drawn when asked for. (Added after three's own listener, so it runs after it.)
+  canvas.addEventListener('webglcontextrestored', () => ((renderer.shadowMap.needsUpdate = true), warm.lost()))
   let room = roomAt(state),
     interior = 0
   const collector = person('porter')
@@ -1184,7 +1193,8 @@ export function createView(canvas, state) {
       boomIn = 0
       // Pull the eye in front of any building it would sit inside (a wall
       // right behind Lucius), quickly, and let it spring back out when clear.
-      const want = Math.min(reach(blockers, origin, eye), beforeSenate(p, origin, eye))
+      const short = Math.min(reach(blockers, origin, eye), beforeSenate(p, origin, eye))
+      const want = underVaults(blockers, vaultsOver, origin, eye, short)
       pull = still || initial ? want : settle(blockers, origin, eye, easeBoom(pull, want, dt, 20, 3.2), want)
       if (pull < 0.999) slideUp(origin, eye.sub(origin).multiplyScalar(pull).add(origin), closest)
       // M2-W10 (the blind review: the camera on the Aventine stair): never under the ground, and the
@@ -1308,6 +1318,7 @@ export function createView(canvas, state) {
     else {
       sightBlockers(blockers, camera.position, sightTargets, SIGHT.hard, ghosts)
       sightBlockers(blockers, camera.position, sightTargets, SIGHT.soft, nearSight)
+      for (const o of sightBlockers(vaultsOver, camera.position, sightTargets, SIGHT.hard, roofed)) ghosts.add(o), nearSight.add(o)
       // A forum's roof over him, seen from above between two of its columns.
       for (const f of roofsBetween(camera.position, chest[1], roofed)) {
         const o = cut.find((q) => q.landmark === f)
@@ -1744,6 +1755,7 @@ export function createView(canvas, state) {
   }
   function swap(w) {
     ;({ cut, actors, picks, blockers, blockerRefs } = w)
+    vaultsOver = vaultsOf(cut)
     ghosts.clear()
     nearSight.clear()
     talkShot = vista = finishFrame = null
@@ -1872,6 +1884,12 @@ export function createView(canvas, state) {
     enter, // M3
     // After a jump: true once the place is fit to be seen (stream.js, or laying.js alone).
     approach: (at, ms = 10) => !!region || (stream ? stream.approach(at, ms) : plainly(at, ms)),
+    // The ground in sight, laid as part of loading: in steps, and without waiting for what is still being fetched.
+    *settle(at) {
+      if (region) return
+      if (!stream) return void plainly(at, 1e9)
+      while (!stream.approach(at, 10, true)) yield
+    },
     add, // M3: (object, position?) into the world there, or the present one; never view.scene.add
     rootAt, // M3: (position?) -> that world's root group, or null while it is not built
     marks, // M3: a group that goes with him, for the marks of a fight

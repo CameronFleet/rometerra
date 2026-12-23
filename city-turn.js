@@ -19,6 +19,8 @@ export function turns(x, z) {
 }
 // The same point turned, wherever it is: for things that belong to the Forum but start or end outside it (a road, a camera).
 export const round = (x, z) => (T ? [T.about[0] + (x - T.about[0]) * c + (z - T.about[1]) * s, T.about[1] - (x - T.about[0]) * s + (z - T.about[1]) * c] : [x, z])
+// (Back again, wherever it is.)
+export const unround = (x, z) => (T ? [T.about[0] + (x - T.about[0]) * c - (z - T.about[1]) * s, T.about[1] + (x - T.about[0]) * s + (z - T.about[1]) * c] : [x, z])
 // And back again, for a point that has been turned (an old build must find its save where that place used to be).
 export function unturned(x, z) {
   if (!T) return [x, z]

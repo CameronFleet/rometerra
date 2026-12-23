@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, writeFile, rm } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { gzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { manifest, publicFiles } from './files.js'
 import { LIVE } from './extent.js'
+import { fromSteps, toSteps } from './stream-steps.js'
 
 // dist/ holds the page and the few files with fixed names, and everything else in b/<build>/, so that a page can only
 // ever load the files it was built with. The build's name comes from what is in it: the same files, the same name.
@@ -33,8 +34,18 @@ if (live === 2) {
   const names = ['far.bin', ...new Set(index.pieces.map((p) => p.url.split('/').pop()))].sort(), there = new Set(await readdir('stream-baked'))
   for (const f of names) if (!there.has(f)) throw Error('stream-baked/' + f + ' is missing: bake again')
   // Squeezed here and unpacked by the page (stream-baked.js): the server sends .bin files as they are.
-  files.set('stream-baked/index.json', Buffer.from(JSON.stringify({ ...index, gzip: true })))
-  for (const f of names) files.set('stream-baked/' + f, gzipSync(await readFile('stream-baked/' + f), { level: 9 }))
+  files.set('stream-baked/index.json', Buffer.from(JSON.stringify({ ...index, gzip: true, steps: true })))
+  // The corner numbers go as steps, which makes about half the size. Undone here again: every byte must be as it was baked.
+  const spot = (at, c, e, wide, uv) => [at + (uv ? 28 : 20) * c, e, wide]
+  for (const f of names) {
+    const baked = new Uint8Array(await readFile('stream-baked/' + f)), sent = baked.slice()
+    const spots = f === 'far.bin' ? index.pieces.map((p) => spot(p.far[0], p.far[1], p.far[2], p.far[1] >= 65535, p.uv)) : index.pieces.filter((p) => p.url === 'stream-baked/' + f).map((p) => spot(0, p.c, p.e, p.wide, p.uv))
+    for (const s of spots) toSteps(sent, ...s)
+    const packed = gzipSync(sent, { level: 9 }), back = new Uint8Array(gunzipSync(packed))
+    for (const s of spots) fromSteps(back, ...s)
+    if (Buffer.compare(back, baked)) throw Error('stream-baked/' + f + ' does not unpack to what was baked')
+    files.set('stream-baked/' + f, packed)
+  }
 }
 const hash = createHash('sha256').update(await readFile('build.js')) // (it changes what is written, too)
 for (const file of [...files.keys()].sort()) hash.update(file + '\0' + files.get(file).length + '\0').update(files.get(file))

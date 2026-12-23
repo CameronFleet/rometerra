@@ -127,6 +127,14 @@ export function reach(index, origin, eye, { pad = 0.25, margin = 0.3 } = {}) {
   return t
 }
 
+// Where the lens stops when vaults and ceilings count as well: `short` is how far the walls let it go. A vault it stands in
+// brings it in to the near side, and from there the walls count once more.
+const nearer = (origin, eye, t) => ({ x: origin.x + (eye.x - origin.x) * t, y: origin.y + (eye.y - origin.y) * t, z: origin.z + (eye.z - origin.z) * t })
+export function underVaults(walls, vaults, origin, eye, short) {
+  const under = short * reach(vaults, origin, nearer(origin, eye, short))
+  return under < short ? under * reach(walls, origin, nearer(origin, eye, under)) : short
+}
+
 // How far along a→b (0..1) the first box is entered: indoors, where walls do not fade. Boxes that hold a don't count.
 export function firstWall(index, a, b, pad = 0.2) {
   let t = 1

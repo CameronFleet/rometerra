@@ -3,6 +3,7 @@ import { MAP, SCALE, GRID, city, plain } from './extent.js'
 import { PLAN, planHeight, bedHeight } from './city-plan.js'
 import { unpack } from './plan-code.js'
 import { quarter } from './quarters.js'
+import { round, unround } from './city-turn.js'
 import { stairs, rampAt, onStair, UNDER } from './stairs.js'
 import { walls as terraceWalls, byWall, groundBy } from './retaining.js'
 // H. Jordan, ROMA. One coordinate system for walks, rendering and the atlas.
@@ -1174,6 +1175,28 @@ export function even(x, z, w, d, most = 0.15) {
     if (h > hi) hi = h
   }
   return hi - lo < most
+}
+// The big flags the Forum and the ground round it are laid with (art.js draws them, 9.7 by 5.25 m, in rows, wherever the ground is
+// level). Row j, stone i: its middle in fifths of a metre, before the Forum's turn, and whether it is one of the lawn's.
+export function flagStone(i, j) {
+  const z = j * 1.05, x = i * 1.94 + (j % 2) * 0.97
+  if (x < -24.23 || (PLAN && !even(...round(x * 5, z * 5), 9.6, 5.2))) return null
+  return { x, z, grass: z > 6.6 && x > -10 && x < 7 && z < 18.6 && Math.abs(x - 1) > 1.45 && Math.abs(z - 10.5) > 0.67 }
+}
+export const FLAGGED = { i: [-13, 13], j: [-33, 41] }
+// Does a stone flag (not the lawn) lie within `more` metres of a place? What grows wild keeps off it.
+export function onFlags(x, z, more = 0) {
+  const [u, v] = unround(x, z), a = u / 5, b = v / 5, m = more / 5, J = Math.round(b / 1.05)
+  for (let j = Math.max(FLAGGED.j[0], J - 1); j <= Math.min(FLAGGED.j[1], J + 1); j++) {
+    if (Math.abs(j * 1.05 - b) > 0.525 + m) continue
+    const I = Math.round((a - (j % 2) * 0.97) / 1.94)
+    for (let i = Math.max(FLAGGED.i[0], I - 1); i <= Math.min(FLAGGED.i[1], I + 1); i++) {
+      if (Math.abs(i * 1.94 + (j % 2) * 0.97 - a) > 0.97 + m) continue
+      const q = flagStone(i, j)
+      if (q && !q.grass) return true
+    }
+  }
+  return false
 }
 export function elevation(x, z) {
   const a = colAt(x),

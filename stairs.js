@@ -81,24 +81,35 @@ export function pointOn(o, s) {
   const q = o.segs.findLast((k) => k.s <= s) || o.segs[0], t = s - q.s
   return { x: q.x + q.dx * t, z: q.z + q.dz * t, dx: q.dx, dz: q.dz }
 }
+// The stretches that could count for a place, in their usual order: by 32 m squares, each with every stretch that comes within
+// HAND metres of it beyond the stair's own sides. (Asked hundreds of thousands of times as the city loads.) Further off: all.
+const HAND = 5, SIDE = 32, squares = new Map(), none = [], every = stairs.flatMap((o) => o.segs.map((q) => [o, q]))
+for (const it of every) {
+  const [o, q] = it, r = o.half + HAND, X = q.x + q.dx * q.l, Z = q.z + q.dz * q.l
+  for (let i = Math.floor((Math.min(q.x, X) - r) / SIDE); i <= Math.floor((Math.max(q.x, X) + r) / SIDE); i++)
+    for (let j = Math.floor((Math.min(q.z, Z) - r) / SIDE); j <= Math.floor((Math.max(q.z, Z) + r) / SIDE); j++) {
+      const k = i * 65536 + j
+      squares.has(k) ? squares.get(k).push(it) : squares.set(k, [it])
+    }
+}
+export const flightsBy = (x, z, more) => (more > HAND ? every : squares.get(Math.floor(x / SIDE) * 65536 + Math.floor(z / SIDE)) || none)
 // Where a place is on a stair: { o, s, off } or null. more: metres beyond its sides that still count.
 export function onStair(x, z, more = 0) {
   let best = null
-  for (const o of stairs)
-    for (const q of o.segs) {
-      const t = (x - q.x) * q.dx + (z - q.z) * q.dz
-      if (t < -o.half || t > q.l + o.half) continue
-      const at = Math.max(0, Math.min(q.l, t)), off = Math.hypot(x - q.x - at * q.dx, z - q.z - at * q.dz)
-      if ((q.s === 0 && t < 0) || (q === o.segs.at(-1) && t > q.l)) continue
-      if (off <= o.half + more && (!best || off < best.off)) best = { o, s: q.s + at, off }
-    }
+  for (const [o, q] of flightsBy(x, z, more)) {
+    const t = (x - q.x) * q.dx + (z - q.z) * q.dz
+    if (t < -o.half || t > q.l + o.half) continue
+    const at = Math.max(0, Math.min(q.l, t)), off = Math.hypot(x - q.x - at * q.dx, z - q.z - at * q.dz)
+    if ((q.s === 0 && t < 0) || (q === o.segs.at(-1) && t > q.l)) continue
+    if (off <= o.half + more && (!best || off < best.off)) best = { o, s: q.s + at, off }
+  }
   return best
 }
 // On a stair, or within so many metres of one, its ends included: nothing is stood there.
-export const nearStair = (x, z, more = 3) => stairs.some((o) => o.segs.some((q) => {
+export const nearStair = (x, z, more = 3) => flightsBy(x, z, more).some(([o, q]) => {
   const t = Math.max(0, Math.min(q.l, (x - q.x) * q.dx + (z - q.z) * q.dz))
   return Math.hypot(x - q.x - t * q.dx, z - q.z - t * q.dz) < o.half + more
-}))
+})
 // The slope through a stair's treads at a place: { y, dx, dz, rise } (rise: metres up for each metre along dx, dz), or null.
 export function slopeAt(x, z) {
   const on = stairs.length ? onStair(x, z) : null

@@ -131,7 +131,7 @@ await page.route('**/view.js', async (r) => {
 await page.route('**/main.js', async (r) => {
   const response = await r.fetch()
   const body = (await response.text())
-    .replace('view = createView(canvas, s)', 'view = window.viewer = createView(canvas, s)')
+    .replace('view = await inTurns(createView(canvas, s))', 'view = window.viewer = await inTurns(createView(canvas, s))')
     .replace('function loop(t) {', 'function loop(t){ if(window.frozen){requestAnimationFrame(loop);return}')
   await r.fulfill({ response, body })
 })

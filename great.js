@@ -27,6 +27,8 @@ import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.j
 import { houses } from './great-houses.js'
 import { baths } from './great-baths.js'
 import { nova } from './great-constantine.js'
+import { theatres } from './great-marcellus.js'
+import { mausoleum } from './great-mausoleum.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
 import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
 import augustusArch, { height as augustusArchFloor } from './tools/street/plan/mark3.js'
@@ -950,6 +952,8 @@ const define = {
   },
   ...baths,
   ...nova,
+  ...theatres,
+  ...mausoleum,
 }
 const inCourt = (u, v) => Math.abs(u) > J.back - 0.4 && Math.abs(v - J.round.z) < J.round.half && (Math.hypot(Math.abs(u) - J.round.x, v - J.round.z) < J.round.r || (Math.abs(u) < 54 && Math.abs(v - J.round.z) < J.niche.half))
 function passage(u, v) {
@@ -1133,6 +1137,29 @@ export function roofsBetween(eye, him, out = new Set()) {
       if (roof < 20 ? (over && up <= 0) || (up > 0 && up < 0.6) : over && over < 3.5) { out.add(o); break }
       over = roof < 20 && up > 0 ? up : 0
     }
+  }
+  return out
+}
+
+// What lies over a building's rooms and covered walks, in low boxes as its plan's are: from its ceiling 1.2 m up.
+export function ceilings(o) {
+  const out = [], last = new Map(), W = Math.ceil(o.w / 2), D = Math.ceil(o.d / 2)
+  for (let v = -D + 0.5; v < D; v++) {
+    let run = null
+    const row = []
+    for (let u = -W + 0.5; u <= W + 0.5; u++) {
+      const roof = u < W && o.room(u, v) ? o.ceiling(u, v) : 99, high = roof < 20 ? Math.round(roof * 4) / 4 : 0
+      if (run && run.high !== high) row.push(run), (run = null)
+      if (high) run ? (run.to = u + 0.5) : (run = { from: u - 0.5, to: u + 0.5, high })
+    }
+    const now = new Map()
+    for (const q of row) {
+      const key = q.from + ',' + q.to + ',' + q.high, was = last.get(key)
+      if (was) was[3]++, (was[1] += 0.5), now.set(key, was)
+      else { const b = [(q.from + q.to) / 2, v, q.to - q.from, 1, q.high, q.high + 1.2]; out.push(b), now.set(key, b) }
+    }
+    last.clear()
+    for (const [k, b] of now) last.set(k, b)
   }
   return out
 }
