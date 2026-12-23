@@ -257,7 +257,7 @@ const commissions = [
     26,
     -5,
     'hadrian',
-    'I count the gilded peacocks at the gate every evening. Four. So far.',
+    'I polish the bronze on the day of the procession across the bridge.',
   ],
   [
     'augustus',
