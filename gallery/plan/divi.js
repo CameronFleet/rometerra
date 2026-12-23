@@ -5,7 +5,7 @@ const SIDES = [1, -1]
 export const D = {
   w: 32.5, d: 35, rise: 0.1625, tread: 0.4, steps: 18,
   podium: { x: 11.2, back: -17.0, front: 10.0 }, stair: { half: 9.5, front: 17.1 },
-  cols: { xs: [-10, -6.1, -2.15, 2.15, 6.1, 10], z: 8.95, second: 5.0, sides: [5.0, 1.05, -2.9, -6.85, -10.8, -14.75], h: 12.2, r: 0.64 }, // 17.9 m with foot and capital, 1.9 thick: here 12.2 and 1.28
+  cols: { xs: [-10, -6.1, -2.15, 2.15, 6.1, 10], z: 8.95, second: 5.0, sides: [5.0, 1.05, -2.9, -6.85, -10.8, -14.75], h: 12.2, r: 0.7 }, // 17.7 m with foot and capital, 2 m thick at the foot: here 12.2 and 1.4
   room: { x: 7.1, front: 1.2, back: -16.6, thick: 0.8, door: { half: 1.9, high: 7.2 } },
   beams: { x: 10.62, front: 9.57, back: -16.7, high: 2.35 }, slope: 0.36, out: 0.9, lean: 0.36,
 }

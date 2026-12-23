@@ -7,7 +7,7 @@ import * as T from '../kit/temple.js'
 import { D, men, incense } from '../gallery/plan/divi.js'
 const pi = Math.PI, { min, max, abs } = Math, { STONE: S, faceTo, under, pane } = K, SIDES = [1, -1]
 const P = D.podium, ST = D.stair, R = D.room, B = D.beams, DR = R.door, c = D.cols
-const MARBLE = [1.2, 1.17, 0.98], IVORY = S.ivory, GRANITE = 0x868b95, DARK = 0x6f7480, GILT = S.gilt, GOLD = 0xe9ae4a, BRONZE = 0x8a5a2c, GREEN = 0x2f6656, WHITE = [1.14, 1.1, 0.94]
+const MARBLE = [1.2, 1.17, 0.98], IVORY = S.ivory, GRANITE = 0xb2b5ba, DARK = 0x7d828d, INNER = 0x979ba4, GILT = S.gilt, GOLD = 0xe9ae4a, BRONZE = 0x8a5a2c, GREEN = 0x2f6656, WHITE = [1.14, 1.1, 0.94]
 const near = (b) => b.level === 2
 function podium(b) {
   const h = D.high, o = { h, stone: MARBLE, trim: IVORY, foot: 1, footStone: DARK, course: 0.8, block: 4, base: { high: 0.5, out: 0.28 }, cap: { high: 0.36, out: 0.2 }, top: null }
@@ -24,19 +24,21 @@ function podium(b) {
   if (b.level) { floor(-P.x - e, P.x + e, R.front - 0.3, P.front, 9, 4); for (const s of SIDES) K.slab(b, s > 0 ? R.x - 0.1 : -P.x - e, s > 0 ? P.x + e : 0.1 - R.x, P.back - e, R.front - 0.3, h, IVORY) } else K.slab(b, -P.x - e, P.x + e, P.back - e, P.front, h, IVORY)
 }
 function temple(b) {
-  const giant = (x, z, front) => b.at(x, D.high, z, () => (near(b) && front ? K.column(b, { ...K.orderOf(c.h, c.r), shaft: GRANITE, white: MARBLE, fluted: false, sides: 9 }) : near(b) ? K.column(b, { ...K.orderOf(c.h, c.r), shaft: z === c.second && abs(x) < 9 ? DARK : GRANITE, white: MARBLE, fluted: false, slim: true }) : T.rowColumn(b, c.h, c.r, GRANITE, MARBLE, front ? 4 : 3)))
+  const giant = (x, z, front) => b.at(x, D.high, z, () => (near(b) && front ? K.column(b, { ...K.orderOf(c.h, c.r), shaft: GRANITE, white: MARBLE, fluted: false, sides: 9 }) : near(b) ? K.column(b, { ...K.orderOf(c.h, c.r), shaft: z === c.second && abs(x) < 9 ? INNER : GRANITE, white: MARBLE, fluted: false, slim: true }) : T.rowColumn(b, c.h, c.r, GRANITE, MARBLE, front ? 4 : 3)))
   for (const x of c.xs) { giant(x, c.z, true); if (abs(x) < 9 && b.level) giant(x, c.second, false) }
   for (const s of SIDES) for (const z of c.sides) giant(s * 10, z, false)
   // the room: white blocks, flat pillars of the same grey granite
   T.room(b, { x: R.x, z0: R.back, z1: R.front, y: D.high, h: c.h, door: DR, thick: R.thick, stone: MARBLE, trim: IVORY, course: 1.75, block: 5, pillar: 0.9, vary: 0.02 })
   for (const s of SIDES) { const m = faceTo(s * R.x, 0, (s * pi) / 2, D.high); for (const z of [-13.0, -9.2, -5.4, -1.6]) { const u = -s * z; bar(b, m, u, 0.7, u, c.h - 1.2, 0.9, 0.14, GRANITE); pane(b, m, u - 0.55, u + 0.55, c.h - 1.2, c.h, 0.2, MARBLE) } }
+  { const m = faceTo(0, R.back, pi, D.high); for (const u of [-9.6, -5.9, -2, 2, 5.9, 9.6]) { bar(b, m, u, 0.1, u, c.h - 1.2, 0.95, 0.16, GRANITE); pane(b, m, u - 0.6, u + 0.6, c.h - 1.2, c.h, 0.2, MARBLE) } } // six flat pillars on the back wall
   for (const s of SIDES) { // the straight wall that closes the colonnades at the back
     const [a, e] = s > 0 ? [R.x, B.x - 0.12] : [0.12 - B.x, -R.x]; b.box((a + e) / 2, D.high, R.back + 0.35, e - a, c.h, 0.7, MARBLE, s > 0 ? 'fbr' : 'fbl')
-    const w = faceTo(s * 4.4, R.front, 0, D.high); pane(b, w, -1.5, 1.5, 1.0, 8.4, 0.03, GREEN); if (b.level) { pane(b, w, -1.25, 1.25, 1.25, 8.15, 0.05, MARBLE); pane(b, w, -0.95, 0.95, 1.6, 7.8, 0.07, GRANITE) }
+    const w = faceTo(s * 4.4, R.front, 0, D.high); pane(b, w, -1.5, 1.5, 1.0, 8.4, 0.03, b.level ? GREEN : mix(GRANITE, GREEN, 0.35)); if (b.level) { pane(b, w, -1.25, 1.25, 1.25, 8.15, 0.05, MARBLE); pane(b, w, -0.95, 0.95, 1.6, 7.8, 0.07, GRANITE) }
     if (near(b)) K.torch(b, s * 2.75, D.high + 3.3, R.front, 0, { power: 6, halo: 0.9 }); else lamp(b, s * 2.75, D.high + 3.6, R.front + 0.5, 6, 0.9)
     b.at(s * DR.half, D.high, R.front - 0.45, () => T.leaf(b, DR.half - 0.02, DR.high, { rows: 4, studs: false, ring: b.level === 2, thick: 0.1 }), 0, [-s, 1, 1])
   }
   T.entablature(b, { x0: -B.x, x1: B.x, z0: B.back, z1: B.front, y: D.top, high: B.high, stone: MARBLE, pale: IVORY, trim: S.shade, frieze: GREEN, out: D.lean, teeth: 0.8, porch: { z: R.front + 0.02, thick: 1.15, nu: 6, nv: 2, back: GREEN, room: { x: R.x, back: R.back } } })
+  if (!b.level) for (const s of 'fblr') { const [m, w] = T.sideOf({ x0: -B.x, x1: B.x, z0: B.back, z1: B.front }, s); pane(b, m, -w, w, D.top + B.high * 0.35, D.top + B.high * 0.68, 0.024, GREEN) } // the frieze keeps its colour from afar
   K.letters(b, faceTo(0, B.front), 'DIVO·TRAIANO·ET·DIVAE·PLOTINAE', 0, D.top + B.high * 0.39, 0.62, 16.5, { color: GILT, h: 0.04, out: 0.03 })
 }
 // ------------------------------------------------------------------------------------------------------------ the gable: two griffins at a tall lamp
@@ -57,10 +59,9 @@ function griffin(b, map, k, s, u0) { // s: 1 looks to the right
   if (near(b)) { const t = [[-0.44, 0.08], [-0.66, 0.12], [-0.72, 0.32], [-0.6, 0.44]]; for (let i = 0; i < 3; i++) { const [p, q] = [m(...t[i], 0.12), m(...t[i + 1], 0.12)]; b.limb(p, q, 0.05, 0.045, GILT, 4, false) } } // tail
 }
 function gable(b, side) {
-  const m = faceTo(0, 0); if (side === 'b') return pane(b, m, -1.1, 1.1, 0.7, 2.1, 0.04, GILT)
+  const m = faceTo(0, 0); if (side === 'b') return shape(b, m, [[0, 0.5], [1.5, 1.5], [0, 2.5], [-1.5, 1.5]], 0.08, GILT, 1)
   for (const s of SIDES) griffin(b, m, 2.3, -s, s * 2.35)
   b.at(0, 0.02, 0.22, () => { b.lathe([[0.4, 0], [0.13, 0.3], [0.12, 1.5], [0.42, 1.95], [0.48, 2.1], [0, 2.05]], near(b) ? 8 : 4, [GILT, GOLD, GILT, GOLD, GILT]); b.lathe([[0.3, 2.08], [0.34, 2.3], [0.14, 2.7], [0, 3.05]], near(b) ? 6 : 4, [0xd8662f, 0xe88a3c, 0xf2b45a]) })
-  for (const s of SIDES) if (b.level) pane(b, m, s * 6.6 - 1.4, s * 6.6 + 1.4, 0.35, 0.95, 0.05, GILT)
 }
 function roof(b) {
   const o = { X: B.x, z0: B.back, z1: B.front, y: D.eave, slope: D.slope, out: D.out }
@@ -75,7 +76,7 @@ function people(b) {
   at(men.priest, () => T.person(b, { toga: WHITE, tunic: 0x8f3440, pose: 'speak', hair: 0x9a9086 }))
   at(men.rope, () => T.person(b, { tunic: 0xc9744a, pose: 'hold' }))
   at(men.clerk, () => { T.person(b, { tunic: GREEN, pose: 'hold', hair: 0x6b3a22 }); if (b.level) b.at(0, 1.0, 0.46, () => b.box(0, 0, 0, 0.44, 0.05, 0.34, 0xe8c07a, 'fblrtd'), 0, 1, 0.4) })
-  if (b.level) b.at(6.1, y, c.z, () => { b.lathe([[0.665, 1.06], [0.71, 1.1], [0.665, 1.14]], near(b) ? 14 : 8, 0xe8c07a); b.limb([-0.67, 1.1, 0], [-1.05, 1.05, 0], 0.035, 0.035, 0xe8c07a, 4) }) // the rope, once round the shaft
+  if (b.level) b.at(6.1, y, c.z, () => { b.lathe([[0.72, 1.06], [0.77, 1.1], [0.72, 1.14]], near(b) ? 14 : 8, 0xe8c07a); b.limb([-0.73, 1.1, 0], [-1.05, 1.05, 0], 0.035, 0.035, 0xe8c07a, 4) }) // the rope, once round the shaft
 }
 export default {
   id: 'divi', kind: 'grand', name: 'Temple of the Deified Trajan', sub: 'Behind Trajan’s Column, Hadrian’s work, about AD 125',
