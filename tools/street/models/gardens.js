@@ -15,7 +15,7 @@ export default {
     pool: T(5, 4, G.pool, 0.3), poolend: T(1, 4, G.poolend, 0.3), basin: T(4.4, 4.4, G.basin), statue: T(1, 1, G.statue('toga')), lady: T(1, 1, G.statue('lady')), hero: T(1, 1, G.statue('hero')),
     urn: T(1, 1, G.urn), bench: T(2.2, 0.6, G.bench), seat: T(6, 3, G.seat), table: T(1.4, 1.4, G.table), gate: T(6, 1.2, G.gate), pavilion: T(7, 7, G.pavilion), stoa: T(5, 4.8, G.stoa), stoaend: T(0.4, 4.4, G.stoaend),
     bay: T(4.4, 6, G.bay('water')), bayFigure: T(4.4, 6, G.bay('figure')),
-    tholos: T(7.6, 7.6, G.tholos), exedra: T(23.4, 12, G.exedra),
+   
     longwall: T(10, 0.9, G.longwall), dome: T(24, 21, G.dome), tower: T(8.6, 8.6, G.tower), obelisk: T(3, 3, G.obelisk), auditorium: T(11, 24.4, G.auditorium), villa: T(18, 11, G.villa), guard: T(1, 1, G.guard), house: T(22.8, 12.6, house), footing: T(5, 0.6, G.footing),
     gardener: T(1, 1, G.gardener), waterer: T(1, 1, G.waterer), reader: T(1, 1, G.reader),
   },
