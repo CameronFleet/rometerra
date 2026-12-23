@@ -35,6 +35,7 @@ const wanted = {
   saturn: { far: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'], near: ['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'] },
   aerarium: { far: [], near: ['vault', 'vaulting', 'fittings', 'treasure', 'leaf'] }, // (the treasury's vaults: a scene of their own, aerarium-view.js)
   works: { model: 'julia', far: ['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut'], near: ['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut', 'hall', 'galleries', 'courts', 'sunlight', 'shafts'] },
+  divi: { far: ['podium', 'temple', 'roof'], near: ['podium', 'temple', 'roof', 'people'] },
   moneta: { far: ['temple', 'yard'], near: ['temple', 'yard'] },
   consentes: { far: ['house', 'columns', 'gods', 'court'], near: ['house', 'columns', 'gods', 'court'] },
   juturna: { far: ['basin', 'twins', 'shrine', 'people'], near: ['basin', 'twins', 'shrine', 'people'] },
@@ -42,6 +43,7 @@ const wanted = {
   mark4: { far: ['arch', 'statues', 'beside'], near: ['arch', 'statues', 'beside'] },
   mark138: { far: ['gate', 'spring', 'portico', 'people'], near: ['gate', 'spring', 'portico', 'people'] },
   mark129: { far: ['gate', 'water', 'people'], near: ['gate', 'water', 'people'] },
+  villa: { far: ['house', 'garden', 'people'], near: ['house', 'garden', 'people'] },
   mark3: { far: ['arch', 'bronzes'], near: ['arch', 'bronzes'] },
   mark1: { far: ['podium', 'temple', 'roof', 'things'], near: ['podium', 'temple', 'roof', 'things'] },
   mark2: { far: ['round', 'front', 'halls', 'things'], near: ['round', 'front', 'halls', 'things'] },
@@ -65,12 +67,15 @@ const wanted = {
   diocletian: { far: ['block', 'front', 'sides', 'back', 'garden', 'shut'], near: ['block', 'front', 'sides', 'back', 'garden', 'shut', 'pool', 'cold', 'round', 'sunlight', 'shafts'] },
   marcellus: { far: ['outer', 'house', 'seats'], near: ['outer', 'house', 'seats', 'show'] },
   ...Object.fromEntries(['janus', 'juno', 'spes'].map((k) => [k, { far: ['temple', 'roof', 'market'], near: ['temple', 'roof', 'market'] }])),
+  apollo: { far: ['temple', 'roof', 'relief', 'people'], near: ['temple', 'roof', 'relief', 'people'] },
   mark48: { far: ['arch'], near: ['arch'] },
   maxima: { far: ['altar'], near: ['altar'] },
   southmarket: { far: ['market'], near: ['market'] },
+  divusclaudius: { far: ['terrace', 'temple', 'garden'], near: ['terrace', 'temple', 'garden'] }, // (not `around`: the gallery's own hill)
   hadrian: { far: ['tomb', 'fence'], near: ['tomb', 'fence', 'shut', 'rooms', 'ramp', 'urns', 'mass', 'sunlight', 'shafts'] },
   roma: { far: ['yard', 'walks', 'temple', 'roof', 'life'], near: ['yard', 'walks', 'temple', 'roof', 'life'] },
   octavia: { far: ['gate', 'portico', 'temples', 'court'], near: ['gate', 'portico', 'temples', 'court'] },
+  tituspool: { far: ['front', 'terrace', 'block'], near: ['front', 'terrace', 'block'] },
 }
 const PART = 14000 // triangles
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(wanted)

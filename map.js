@@ -7,6 +7,7 @@ import { mission } from './chronicle.js'
 import { available, jobs } from './jobs.js'
 import { nodes, sites, objects, zones, shops } from './world.js'
 import { shrines } from './monuments.js'
+import { things } from './marks.js'
 import { legionDone, questName, contact } from './legion.js'
 import { charts, bargePin } from './region-map.js' // M3: Ostia's map, and the barge on the city's
 import { regionOf } from './regions.js'
@@ -64,7 +65,10 @@ export const directory = [
   ...regions.map(({ point: [x, z], num, name }) => ({ x, z, name: num + ' · ' + name })),
   ...gates.map(([x, z], i) => ({ x, z, name: gateLabels[i] })),
   ...shrines,
-].map((n, i) => ({ ...n, id: 'index' + i, type: 'mark' }))
+].map((n, i) => {
+  const q = { ...n, id: 'index' + i, type: 'mark' }, at = () => things.get(n.id) ?? n // (where the shrine, fountain or statue really stands: marks.js, art.js)
+  return n.id ? Object.defineProperties(q, { x: { get: () => at().x, enumerable: true }, z: { get: () => at().z, enumerable: true } }) : q
+})
 // The ground as the city shows it (ground.js, 22 Dec 2026): each region's own earth, a little paler for the map.
 const hex = (n) => '#' + n.toString(16).padStart(6, '0')
 const washes = regions.map(({ name }) => hex(EARTH[name] ?? WORN))

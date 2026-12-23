@@ -718,7 +718,7 @@ if (PLAN) for (const [id, job] of [
   const to = PLAN.landmarks.find((q) => q.id === id)
   monuments.push({ id, name: to.name, x: Math.round(to.x), z: Math.round(to.z), w: to.w, d: to.d, yaw: to.yaw, style: id, job })
 }
-export const added = PLAN ? PLAN.landmarks.filter((q) => /^(spes|regina|minerva|juno|janus|columncourt|house-.*)$/.test(q.id)) : []
+export const added = PLAN ? PLAN.landmarks.filter((q) => /^(spes|regina|minerva|juno|janus|apollo|columncourt|house-.*)$/.test(q.id)) : []
 for (const q of added)
   monuments.push({ id: q.id, name: q.name, x: Math.round(q.x), z: Math.round(q.z), w: q.w, d: q.d, yaw: q.yaw, style: /^Temple/.test(q.name) ? 'temple' : 'precinct', job: q.name + '.' })
 // Small sites in the printed key. Nested monuments are represented as votive
@@ -940,6 +940,7 @@ VIII 11 · Castor|castor|The twin horsemen watered their horses beside it.
 VIII 12 · Vesta|vesta|The fire in here is never let out.
 VIII 14 · Curia Julia|curia|The Senate’s own house.
 VIII 19 · Equus Traiani|forumtrajan|The emperor on horseback, in the middle of his square.
+IX 3 · Apollo|apollo|Apollo the healer, beside the theatre.
 X 3 · Domus Flavia|palatine|The great families live up here. One day an emperor will want the whole hill.
 X 5 · Domus Augustana|palatine|A senator’s house costs millions up here. The view is free.
 X 6 · Stadium Palatinum|palatine|A long garden, for now. Someone always wants to build on it.
@@ -960,7 +961,7 @@ const STANDS = Object.fromEntries(Object.entries({
   shrine: 'VIII 5 · Vespasianus|VIII 10 · Divus Iulius|IX 2 · Bellona|IX 4 · Iuppiter|IX 5 · Iuno|X 1 · Mater Deum|X 2 · Iuppiter Victor|X 4 · Apollo Palatinus|X 8 · Iuppiter Stator|XI 8 · Hercules|Isis et Serapis · Campus|Isidis Patricia|Spes Vetus|Isis et Serapis · Oppius|Honos et Virtus|Saxum Sacrum',
   fountain: 'Nova Via|Forum Holitorium|Forum Suarium|Velabrum|Subura|Macellum Magnum|Castra Peregrina|Domus Lateranorum|Vallis Camenarum|Armilustrium|Porticus Argonautarum',
   stone: 'Forum Romanum|Campus Vaticanus|Campus Martius|Campus Tiberinus|Campus Agrippae|Ustrina|Rupes Tarpeia|Roma Quadrata|Agger|Sepulcrum Scipionum|Remuria|Arx|Murus Servii Tullii|Campus Esquilinus|Collis Hortorum',
-  none: 'IX 3 · Apollo|XI 2 · Pietas',
+  none: 'XI 2 · Pietas',
 }).flatMap(([kind, names]) => names.split('|').map((name) => [name, kind])))
 // Not in the bigger city, where something else stands for the same thing: the arch is the Esquiline gate, the Temple of Flora
 // on the Quirinal is a real building, and there is one speakers' platform. Each keeps its number in the list.

@@ -26,17 +26,21 @@ import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.j
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import { houses } from './great-houses.js'
 import { market } from './great-market.js'
+import { temples } from './great-apollo.js'
 import { venusRoma } from './great-roma.js'
 import { baths } from './great-baths.js'
 import { nova } from './great-constantine.js'
 import { theatres } from './great-marcellus.js'
 import { cattle } from './great-cattle.js'
+import { claudius } from './great-claudius.js'
 import { mausoleum } from './great-mausoleum.js'
 import { porticoes } from './great-octavia.js'
+import { hillBaths } from './great-titus.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
 import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
 import fontinalis, { height as fontinalisFloor } from './tools/street/plan/mark138.js'
 import capena, { height as capenaFloor } from './tools/street/plan/mark129.js'
+import villa, { height as villaFloor } from './tools/street/plan/villa.js'
 import augustusArch, { height as augustusArchFloor } from './tools/street/plan/mark3.js'
 import faustina, { height as faustinaFloor } from './tools/street/plan/mark1.js'
 import romulus, { height as romulusFloor } from './tools/street/plan/mark2.js'
@@ -44,6 +48,7 @@ import concord, { D as CC, height as concordFloor } from './tools/street/plan/co
 import vespasian, { D as VE, height as vespasianFloor } from './tools/street/plan/vespasian.js'
 import consentes, { height as consentesFloor } from './tools/street/plan/consentes.js'
 import moneta, { D as MO, height as monetaFloor } from './tools/street/plan/moneta.js'
+import divi, { D as TD, height as diviFloor } from './tools/street/plan/divi.js'
 import castor, { D as KP, height as castorFloor } from './tools/street/plan/castor.js'
 import juturna, { height as juturnaFloor } from './tools/street/plan/juturna.js'
 import julia, { D as JU, HALL as KH, faceX, faceZ, height as juliaFloor } from './tools/street/plan/julia.js'
@@ -611,6 +616,34 @@ const define = {
     sooner: 40,
     people: [[-6.2, -3.4, 0.5, 'vendor'], [6.2, 5.6, 3.5, 'citizen']],
   },
+  // The Villa Publica on the Campus Martius: three houses in a garden, seen from outside. Between them two open ways lead through;
+  // the right one goes straight to the altar of Mars.
+  villa: {
+    name: 'Villa Publica',
+    h: 9.2,
+    sight: true, // only looked at: nobody goes in
+    airy: true, // nothing to shut
+    plan: villa,
+    plot: [66.87, 15],
+    height: villaFloor,
+    slope: () => null,
+    room: () => false,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [0, 7],
+    heart: [0, 7],
+    arrive: [0, 13],
+    front: [3, 17],
+    ceiling: () => 99,
+    outer: 'house',
+    inner: ['garden'],
+    doors: {},
+    court: true, // people stand about in the open
+    draw: { house: 110, garden: 80, people: 60 },
+    sooner: 40,
+    people: [[3.4, 5.6, 2.6, 'citizen'], [21, 1.5, 3.3, 'eques'], [-22, 8.6, 0.4, 'scribe']],
+  },
   // The Arch of Augustus between Castor and the round shrine: one goes through the middle way.
   mark3: {
     name: 'Arch of Augustus',
@@ -768,6 +801,35 @@ const define = {
     draw: { house: 110, columns: 90, gods: 90, court: 60 },
     sooner: 40,
     people: [[2.6, 4.9, -2.2, 'citizen']],
+  },
+  // The Temple of the Deified Trajan, behind his Column. Its broad steps and its porch can be walked, the room stays shut.
+  divi: {
+    name: 'Temple of the Deified Trajan',
+    airy: true,
+    looks: 'temple',
+    plan: { ...divi, inside: { quests: [], light: { day: {}, dusk: {} } } },
+    plot: [TD.w / 2, TD.d / 2],
+    height: diviFloor,
+    slope: (u, v) => {
+      const run = v - TD.podium.front
+      return run > 0 && run < TD.steps * TD.tread && Math.abs(u) < TD.stair.half && diviFloor(u, v) !== null ? clamp(TD.high - TD.rise * (run / TD.tread + 0.5), 0, TD.high) : null
+    },
+    room: (u, v) => (diviFloor(u, v) ?? 0) > TD.high - 0.3,
+    into: () => 0,
+    gate: () => false,
+    steps: [],
+    venue: [2.2, 3], // the porch, beside the burner before the door
+    heart: [2.2, 3],
+    arrive: [0, 19],
+    front: [0, 20],
+    ceiling: (u, v) => (Math.abs(u) < TD.beams.x && v < TD.beams.front ? TD.top - 0.4 : 99),
+    low: 0,
+    outer: 'temple',
+    inner: [],
+    doors: {},
+    draw: { podium: 110, temple: 110, roof: 110, people: 70 },
+    sooner: 40,
+    people: [[1.6, 13.6, 2.9, 'citizen'], [-12.6, 14.2, 2.2, 'scribe']],
   },
   // The Temple of Juno Moneta on the Arx, a corner of the mint at its side and her geese before it. The temple stands left of the
   // middle of its lot (MO.x); its steps and its porch can be walked, the room stays shut.
@@ -1038,10 +1100,13 @@ const define = {
   ...nova,
   ...theatres,
   ...market,
+  ...temples,
   ...cattle,
+  ...claudius,
   ...mausoleum,
   ...venusRoma,
   ...porticoes,
+  ...hillBaths,
 }
 const inCourt = (u, v) => Math.abs(u) > J.back - 0.4 && Math.abs(v - J.round.z) < J.round.half && (Math.hypot(Math.abs(u) - J.round.x, v - J.round.z) < J.round.r || (Math.abs(u) < 54 && Math.abs(v - J.round.z) < J.niche.half))
 function passage(u, v) {

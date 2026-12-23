@@ -30,6 +30,7 @@ const files = {
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-titus-' + k, (q) => import('./great-arch-titus-' + k + '.js' + q)])),
   ...Object.fromEntries(['podium', 'temple', 'roof', 'tablets', 'things', 'people', 'shut', 'cella'].map((k) => ['saturn-' + k, (q) => import('./great-saturn-' + k + '.js' + q)])),
   ...Object.fromEntries(['steps', 'front', 'upper', 'roof', 'shops', 'scaffold', 'shut', 'hall', 'galleries', 'courts', 'sunlight', 'shafts', 'crowd'].map((k) => ['works-' + k, (q) => import('./great-works-' + k + '.js' + q)])),
+  ...Object.fromEntries(['podium', 'temple', 'roof', 'people'].map((k) => ['divi-' + k, (q) => import('./great-divi-' + k + '.js' + q)])),
   ...Object.fromEntries(['temple', 'yard'].map((k) => ['moneta-' + k, (q) => import('./great-moneta-' + k + '.js' + q)])),
   ...Object.fromEntries(['house', 'columns', 'gods', 'court'].map((k) => ['consentes-' + k, (q) => import('./great-consentes-' + k + '.js' + q)])),
   ...Object.fromEntries(['basin', 'twins', 'shrine', 'people'].map((k) => ['juturna-' + k, (q) => import('./great-juturna-' + k + '.js' + q)])),
@@ -37,6 +38,7 @@ const files = {
   ...Object.fromEntries(['arch', 'statues', 'beside'].map((k) => ['mark4-' + k, (q) => import('./great-mark4-' + k + '.js' + q)])),
   ...Object.fromEntries(['gate', 'spring', 'portico', 'people'].map((k) => ['mark138-' + k, (q) => import('./great-mark138-' + k + '.js' + q)])),
   ...Object.fromEntries(['gate', 'water', 'people'].map((k) => ['mark129-' + k, (q) => import('./great-mark129-' + k + '.js' + q)])),
+  ...Object.fromEntries(['house', 'garden', 'people'].map((k) => ['villa-' + k, (q) => import('./great-villa-' + k + '.js' + q)])),
   ...Object.fromEntries(['arch', 'bronzes'].map((k) => ['mark3-' + k, (q) => import('./great-mark3-' + k + '.js' + q)])),
   ...Object.fromEntries(['podium', 'temple', 'roof', 'things'].map((k) => ['mark1-' + k, (q) => import('./great-mark1-' + k + '.js' + q)])),
   ...Object.fromEntries(['round', 'front', 'halls', 'things'].map((k) => ['mark2-' + k, (q) => import('./great-mark2-' + k + '.js' + q)])),
@@ -67,12 +69,17 @@ const files = {
   ...Object.fromEntries(['block', 'front', 'sides', 'back', 'garden', 'shut', 'pool', 'cold', 'round', 'sunlight', 'shafts'].map((k) => ['diocletian-' + k, (q) => import('./great-diocletian-' + k + '.js' + q)])),
   ...Object.fromEntries(['outer', 'house', 'seats', 'show'].map((k) => ['marcellus-' + k, (q) => import('./great-marcellus-' + k + '.js' + q)])),
   ...Object.fromEntries(['janus', 'juno', 'spes'].flatMap((id) => ['temple', 'roof', 'market'].map((k) => [id + '-' + k, (q) => import('./great-' + id + '-' + k + '.js' + q)]))),
+  ...Object.fromEntries(['temple', 'roof', 'relief', 'people'].map((k) => ['apollo-' + k, (q) => import('./great-apollo-' + k + '.js' + q)])),
   'mark48-arch': (q) => import('./great-mark48-arch.js' + q),
   'maxima-altar': (q) => import('./great-maxima-altar.js' + q),
   'southmarket-market': (q) => import('./great-southmarket-market.js' + q),
+  'divusclaudius-terrace': (q) => import('./great-divusclaudius-terrace.js' + q),
+  'divusclaudius-temple': (q) => import('./great-divusclaudius-temple.js' + q),
+  'divusclaudius-garden': (q) => import('./great-divusclaudius-garden.js' + q),
   ...Object.fromEntries(['tomb', 'fence', 'shut', 'rooms', 'ramp', 'urns', 'mass', 'sunlight', 'shafts'].map((k) => ['hadrian-' + k, (q) => import('./great-hadrian-' + k + '.js' + q)])),
   ...Object.fromEntries(['yard', 'walks', 'temple', 'roof', 'life'].map((k) => ['roma-' + k, (q) => import('./great-roma-' + k + '.js' + q)])),
   ...Object.fromEntries(['gate', 'portico', 'temples', 'court'].map((k) => ['octavia-' + k, (q) => import('./great-octavia-' + k + '.js' + q)])),
+  ...Object.fromEntries(['front', 'terrace', 'block'].map((k) => ['tituspool-' + k, (q) => import('./great-tituspool-' + k + '.js' + q)])),
 }
 const SLICE = 4 // milliseconds of unpacking a frame
 // What the full versions of all of them may hold together. When that is used up, the farthest go back to their distant version to
