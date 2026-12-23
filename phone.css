@@ -657,26 +657,30 @@ body[data-size]:not([data-size='M']) section :is(p, small, b, button.action) {
   transition: none !important;
   animation-duration: 1ms !important;
 }
+/* A round orb where the bar was: the number, and red that falls with his health. The ring round it is his stamina
+   (skills-view.js). While he fights he has a bar over his head too (field.js). */
 #health {
   position: fixed;
-  top: calc(var(--top) + 67px);
-  left: 19px;
-  border-radius: 10px;
+  top: calc(var(--top) + 72px);
+  left: 22px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
   overflow: hidden;
-  background: #291f1e;
-  min-width: 114px;
+  background: #291f1ee0;
   color: white;
   text-align: center;
-  font-weight: 660;
-  font-size: 11px;
-  line-height: 19px;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 42px;
+  text-shadow: 0 1px 2px #1d0d08;
   pointer-events: none;
 }
 #health i {
   position: absolute;
-  inset: 0;
-  background: #91412d;
-  transition: width 0.2s;
+  inset: auto 0 0;
+  background: linear-gradient(#cf4a31, #8c2a1b);
+  transition: height 0.2s;
 }
 #health span {
   position: relative;
@@ -764,7 +768,7 @@ body[data-size]:not([data-size='M']) section :is(p, small, b, button.action) {
   opacity: 0.6;
 }
 nav {
-  max-width: 366px;
+  max-width: 400px;
 }
 nav button {
   font-size: 12px;
@@ -1106,19 +1110,7 @@ section a {
 .still :is(#street, #turf) em.splat {
   animation: none !important;
 }
-#cog {
-  position: fixed;
-  left: 12px;
-  top: calc(var(--top) + 89px);
-  width: 44px;
-  height: 44px;
-  padding: 9px;
-  border-radius: 50%;
-  background: #251916e8;
-  border: 1px solid var(--line);
-}
-.duel :is(#cog, #dispatch),
-.inside #cog {
+.duel #dispatch {
   display: none;
 }
 .totals,
@@ -1662,7 +1654,6 @@ body #radar {
   height: var(--mapH);
   padding: 0;
 }
-body #cog,
 #expand,
 #resize {
   position: fixed;
@@ -1703,53 +1694,10 @@ body #cog,
   cursor: nesw-resize;
   -webkit-tap-highlight-color: transparent;
 }
-#mapZoom {
-  position: fixed;
-  z-index: 2;
-  /* A small pill under the frame, left of the cog: clear of the expand
-     button at every resize and of goal rings clipped to the map rim. */
-  right: 60px;
-  top: calc(var(--top) + var(--mapH) + 9px);
-  display: flex;
-  gap: 4px;
-  padding: 1px 3px;
-  border-radius: 18px;
-  background: #261a13b8;
-  border: 1px solid #e9b67766;
-}
-#mapZoom button {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  place-items: center;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-#mapZoom span {
-  background: #261a13e8;
-  color: #ffe7a9;
-  border: 1px solid #e9b677;
-  border-radius: 50%;
-  width: 25px;
-  height: 25px;
-  line-height: 23px;
-  font-size: 18px;
-  font-weight: 600;
-  text-align: center;
-}
-#mapZoom button:disabled span {
-  color: #7d6a52;
-  border-color: #7d6a52;
-}
 #radar {
   touch-action: none;
 }
-.duel :is(#expand, #resize, #mapZoom) {
+.duel :is(#expand, #resize) {
   display: none;
 }
 body #bearing,
@@ -1762,8 +1710,7 @@ body #bearing.beam span {
 }
 #expand,
 #resize,
-#radar,
-#cog {
+#radar {
   z-index: 2;
 }
 body #bearing:not(.edge):before {
@@ -1868,7 +1815,7 @@ summary {
   margin: auto;
 }
 nav {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
 }
 nav button {
   font-size: 11px;
@@ -2330,16 +2277,6 @@ body.desk #stick {
     bottom: calc(var(--safe) + 12px);
   }
   /* One line beside the health bar: below it there is only the badge, the chat and the joystick. */
-  body:not(.desk) #fasti:not([hidden]) {
-    left: 141px;
-    top: calc(var(--top) + 67px);
-    max-width: none;
-    white-space: nowrap;
-  }
-  body:not(.desk) #fasti > * {
-    display: inline;
-    margin-right: 6px;
-  }
 }
 /* The laptop has room for the longest names too. */
 body.desk #profile {

@@ -34,7 +34,7 @@ async function start(page) {
 const view = (page) => page.evaluate(() => ({ ...document.querySelector('#city').mapView, ratio: +document.querySelector('#city').dataset.ratio, tier: +document.querySelector('#city').dataset.tier }))
 const hudHidden = (page) =>
   page.evaluate(() =>
-    ['#profile', '#health', '#radar', '#cog', '#mapZoom', '#expand', '#trail', 'nav', '#bearing'].every((q) => {
+    ['#profile', '#health', '#radar', '#mp', '#expand', '#trail', 'nav', '#bearing'].every((q) => {
       const el = document.querySelector(q)
       return !el || getComputedStyle(el).visibility === 'hidden' || el.offsetParent === null
     }),
@@ -235,7 +235,7 @@ async function checks(page, phone, tag) {
   }
   // Walk from the map: open, tap open ground near Lucius, confirm Walk here.
   if (phone) {
-    await tap('#cog')
+    await tap('[data-open="Settings"]:visible')
     await page.waitForTimeout(400)
     await tap('#veil [data-open="Map"]')
   } else await page.keyboard.press('m')

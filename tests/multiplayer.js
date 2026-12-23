@@ -46,7 +46,7 @@ async function join(browser, name, x, z, opts = {}) {
   await page.waitForFunction(() => !document.querySelector('#welcome'))
   return page
 }
-const badge = (page) => page.locator('#mpBadge').textContent()
+const badge = (page) => page.locator('#mpBadge').getAttribute('aria-label')
 const tagNames = (page) => page.$$eval('.mp-tag b', (els) => els.map((e) => e.textContent).sort())
 const visibleTags = (page) => page.$$eval('.mp-tag', (els) => els.filter((e) => e.style.visibility === 'visible' && e.querySelector('b')).length)
 const until = async (f, what, ms = 10000) => {

@@ -13,7 +13,7 @@ import { places } from '../registry.js'
 import { quests as registry } from '../quests/index.js'
 import { text } from '../quests/text-ink2.js'
 import { day } from '../calendar.js'
-import { boot, harness, wait, frameTimer, measure } from './m1-helpers.js'
+import { boot, harness, wait, frameTimer, measure, storyDate } from './m1-helpers.js'
 import { doorsSave } from './m2-doors-fixture.js'
 import { arenaPlay } from './arena-bot.js'
 import { at } from '../city-turn.js' // (a place in the first map's metres, on whichever map this is)
@@ -69,7 +69,7 @@ async function play(size, picks) {
   await h.click('#arrivalFilm button')
   await page.waitForSelector('#questCard:not([hidden])')
   assert.match(await page.locator('#questCard').textContent(), /The Doors of Saturn/)
-  assert.match(await page.locator('#fasti').textContent(), /Apr/)
+  assert.match(await storyDate(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)), /Apr/)
   let wrongTried = false,
     fights = 0,
     won = null,

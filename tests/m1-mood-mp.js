@@ -78,7 +78,7 @@ const browser = await webkit.launch()
 try {
   const calm = await join(browser, 'Cassia', normalSave)
   const flee = await join(browser, 'Brutus', flightSave)
-  for (const page of [calm, flee]) await until(() => page.locator('#mpBadge').textContent().then((t) => t === '2 citizens online'), '2 online')
+  for (const page of [calm, flee]) await until(() => page.locator('#mpBadge').getAttribute('aria-label').then((t) => t === '2 citizens online'), '2 online')
   // Each sees the other's figure and name tag.
   for (const page of [calm, flee]) await until(() => page.$$eval('.mp-tag b', (els) => els.length >= 1), 'the other player drawn')
   assert.deepEqual(await calm.$$eval('.mp-tag b', (els) => els.map((e) => e.textContent)), ['Brutus'])
@@ -138,7 +138,7 @@ try {
   assert.ok(c.foot > b.foot || (c.want.foot > 0 && c.foot >= c.want.foot * 0.6), 'the street refills: ' + JSON.stringify({ c, b }))
   assert.equal(await calm.evaluate(() => __traffic.sim.density), 1)
   await flee.screenshot({ path: out + 'restored-desktop.png' })
-  assert.equal(await flee.locator('#mpBadge').textContent(), '2 citizens online')
+  assert.equal(await flee.locator('#mpBadge').getAttribute('aria-label'), '2 citizens online')
   assert.deepEqual(errors, [])
   console.log('M1 mood multiplayer test passed')
 } catch (e) {

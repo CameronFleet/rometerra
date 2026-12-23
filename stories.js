@@ -1,5 +1,6 @@
 import { facts } from './facts.js'
 import { jobs } from './jobs.js'
+import { isTracked } from './quest-pill.js'
 import { story, task, isOpen } from './game.js'
 import { current, stepPlace } from './quests.js' // M1
 import { quests } from './quests/index.js' // M1
@@ -739,7 +740,7 @@ export function listQuests(s, button, jobsHTML = '', tutorialHTML = '') {
       '<small>◆ ' +
       next +
       '</small><div>' +
-      button(current === key ? 'Tracked' : 'Track', 'follow ' + key) +
+      (current === key && isTracked(s) ? button('Untrack', 'untrack') : button('Track', 'follow ' + key)) +
       button('Walk there', 'walk ' + key, true) +
       (key === 'legion' ? button('On the map', 'questmap ' + key) : '') + // Round 14: find the drill ground
       '</div></article>',

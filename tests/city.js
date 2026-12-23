@@ -69,7 +69,7 @@ try {
         await page.tap('nav [data-open=Equipment]')
         await act('best')
         await act('close')
-        await page.tap('#cog')
+        await page.tap('[data-open="Settings"]:visible')
         await act('pace')
         await act('close')
         await page.tap('nav [data-open=Inventory]')
@@ -89,7 +89,7 @@ try {
         await page.tap('nav [data-open=Inventory]')
         await act('use')
         assert.equal((await get()).meal, 7)
-        await page.tap('#cog')
+        await page.tap('[data-open="Settings"]:visible')
         await act('pace')
         await act('close')
         // Pinch from the edges towards the centre using simultaneous touch pointers.

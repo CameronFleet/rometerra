@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { saveKey, fresh } from '../game.js'
+import { storyDate } from './m1-helpers.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
@@ -44,7 +45,7 @@ try {
   assert.equal(s.version, 3)
   assert.equal(s.opening, true)
   assert.equal(s.calendar, 5)
-  assert.match(await page.locator('#fasti').textContent(), /Non\. Ian\..*5 January/)
+  assert.match(await storyDate(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)), /Non\. Ian\..*5 January/)
   await shot('street')
   // 2. Skills: 13, Pietas greyed.
   await page.tap('#profile')
@@ -128,7 +129,7 @@ try {
   await seed(JSON.stringify(done))
   await page.tap('#begin')
   await registerExample()
-  await page.tap('#quest')
+  await page.tap('[data-open="Journal"]:visible')
   await page.waitForSelector('.jTabs')
   await shot('journal')
   await act('m1 tab commentarii')

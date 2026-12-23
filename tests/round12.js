@@ -228,11 +228,11 @@ try {
   await shot(page, 'tooltip', { clip: { x: dock.x - 40, y: dock.y - 10, width: dock.width + 50, height: 190 } })
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#dock [data-dock="Inventory"]'), '::after').content), '"Inventory (I)"')
   void tip
-  await page.hover('#cog')
+  await page.hover('[data-open="Settings"]:visible')
   await page.waitForTimeout(600)
-  const cog = await box(page, '#cog')
+  const cog = await box(page, '[data-open="Settings"]:visible')
   await shot(page, 'tooltip-cog', { clip: { x: cog.x - 160, y: cog.y - 10, width: 220, height: 120 } })
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#cog')).cursor), 'pointer', 'pointer cursor')
+  assert.equal(await page.evaluate(() => getComputedStyle([...document.querySelectorAll('[data-open="Settings"]')].find((b) => b.offsetWidth)).cursor), 'pointer', 'pointer cursor')
 
   // Item actions straight from the docked panel: right-click, Eat, Drop.
   await page.mouse.move(700, 450)
@@ -344,7 +344,7 @@ try {
 // iPhone: no desktop layout, same HUD boxes as the previous build.
 const phone = await webkit.launch()
 try {
-  const ids = ['#profile', '#health', '#radar', '#cog', '#mapZoom', '#trail', 'nav', '#expand']
+  const ids = ['#profile', '#health', '#radar', '#mp', '#trail', 'nav', '#expand']
   const measure = async (base) => {
     const page = await phone.newPage({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
     page.on('pageerror', (e) => errors.push(e.message))

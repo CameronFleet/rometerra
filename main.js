@@ -75,6 +75,7 @@ import { stick as stickReading, stickHeading } from './movement.js'
 import { viaCard } from './viacard.js' // Round 14: street names and facts
 import { noticeQueue, readSecs } from './notices.js' // one big notice at a time
 import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
+import { isTracked, untrack, retrack, choosesQuest, pillState, pillClock, plainHint } from './quest-pill.js'
 import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
 import { arenaStage } from './arena-view.js' // quest arena hook: quest fights in the world (arena.js)
@@ -133,7 +134,7 @@ function teach(key) {
   hud()
   const movie = movieAfter(key)
   if (movie != null) film.play(movie)
-  if (s.intro == null) notify('First Day complete · Follow your gold marker')
+  if (s.intro == null) notify('First Day complete' + (isTracked(s) ? ' · Follow your gold marker' : ''))
   ink.lesson(key) // M1 hook: the lesson's line; then back to Flavia for the letter
 }
 function guideLesson() {
@@ -498,7 +499,8 @@ function showStamp(up) {
     )
 }
 const health = document.createElement('div')
-health.id = 'health'
+health.id = 'health' // a round orb: the red in it falls with his health, the ring round it is his stamina (skills-view.js)
+health.setAttribute('role', 'img')
 document.body.append(health)
 let inMelee = false
 function meleeAction() {
@@ -511,13 +513,14 @@ function meleeAction() {
 }
 function vitals() {
   if (inMelee !== !!patrol.fighting) meleeAction()
-  const b = duel.active() ? s.watch.board : patrol.fighting || patrol.wounds
+  const b = duel.active() ? s.watch.board : patrol.fighting || patrol.wounds || patrol.after
   const max = b?.max || b?.you?.max || fighter(s).max,
     hp = b?.hp ?? max
   const text = hp + ' / ' + max + ' HP'
   if (health.title !== text) {
     health.title = text
-    health.innerHTML = '<i style="width:' + (100 * hp) / max + '%"></i><span>' + text + '</span>'
+    health.setAttribute('aria-label', 'Health ' + text)
+    health.innerHTML = '<i style="height:' + (100 * hp) / max + '%"></i><span>' + hp + '</span>'
   }
 }
 const menus = ['Inventory', 'Skills', 'Journal', 'Map', 'Settings']
@@ -541,16 +544,15 @@ $('nav').innerHTML =
   quick('bag', 'Inventory', 'Inventory', true) +
   quick('equip', 'Equipment', 'Equipment', true) +
   quick('skills', 'Skills', 'Skills', true) +
-  quick('quests', 'Quests', 'Journal', true)
+  quick('quests', 'Quests', 'Journal', true) +
+  quick('cog', 'Settings', 'Settings', true)
 document.body.insertAdjacentHTML(
   'beforeend',
-  '<button id="cog" aria-label="Settings" data-open="Settings">' +
-    die('cog') +
-    '</button><div id="piles"></div><div id="bearing"><span></span></div><div id="dispatch" hidden></div>',
+  '<div id="piles"></div><div id="bearing"><span></span></div><div id="dispatch" hidden></div>',
 )
 document.body.insertAdjacentHTML(
   'beforeend',
-  '<button id="expand" aria-label="Open city map" data-open="Map"><span>⤢</span></button><button id="resize" aria-label="Resize minimap"></button><div id="mapZoom"><button data-z="in" aria-label="Zoom minimap in"><span>+</span></button><button data-z="out" aria-label="Zoom minimap out"><span>−</span></button></div>',
+  '<button id="expand" aria-label="Open city map" data-open="Map"><span>⤢</span></button><button id="resize" aria-label="Resize minimap"></button>',
 )
 // Desktop side panel: Inventory, Equipment, Skills and Quests stay open beside
 // the street (RuneScape style). The same pages render here instead of the veil.
@@ -579,6 +581,8 @@ dock.innerHTML =
         '</button>',
     )
     .join('') +
+  // (Settings opens over the street, as from the bottom bar, which the panel stands in for.)
+  '<button data-open="Settings" aria-label="Settings" data-tip="Settings (' + hints.Settings + ')">' + die('cog') + '</button>' +
   '<button class="fold" data-dock="fold" aria-label="Fold panel" data-tip="Fold panel"><span>▾</span></button></div><section class="body"></section>'
 document.body.append(dock)
 const dockBody = dock.querySelector('section')
@@ -593,7 +597,7 @@ const dockState = () =>
       Equipment: () => [s.kit, s.gear, s.xp.Brawling, s.bag.glandes, s.meal, s.intro],
       Skills: () => [s.xp, s.intro],
       Journal: () => [
-        s.step, s.track, s.errand, s.focus, s.parked, s.orders, s.helped, s.posts, s.survey, s.heard,
+        s.step, s.track, s.errand, s.focus, s.untracked, s.calendar, s.parked, s.orders, s.helped, s.posts, s.survey, s.heard,
         s.tales, s.watch, s.side, s.bath.step, s.intro, s.bag, s.choice, oddJobs(),
       ],
     }[dockPage](),
@@ -645,12 +649,8 @@ function dockTab(name, show = false) {
   sound([392], 0.16)
 }
 for (const [sel, text] of [
-  ['#cog', 'Settings (Esc)'],
   ['#expand', 'City map (M)'],
   ['#profile', 'Skills (K)'],
-  ['#quest', 'Quest journal (J)'],
-  ['#mapZoom [data-z="in"]', 'Zoom minimap in'],
-  ['#mapZoom [data-z="out"]', 'Zoom minimap out'],
   ['#fieldEat', 'Eat (1)'],
 ])
   $(sel).dataset.tip = text
@@ -689,30 +689,17 @@ function relayout() {
 }
 window.addEventListener('resize', relayout)
 deskMedia.addEventListener?.('change', relayout)
-// Minimap scale, separate from the corner resize: buttons, pinch and wheel set
+// Minimap scale, separate from the corner resize: pinch and wheel set
 // a remembered target, and the loop eases the drawn scale towards it.
 let miniZoom = clampZoom(s.mapZoom ?? 1),
   zoomSaved
-function zoomLimits(z = clampZoom(s.mapZoom ?? 1)) {
-  for (const b of document.querySelectorAll('#mapZoom button'))
-    b.disabled = b.dataset.z === 'in' ? z >= radarZoom.max - 1e-6 : z <= radarZoom.min + 1e-6
-}
 mini.zoom = miniZoom
-zoomLimits()
 function zoomMap(f) {
   const z = clampZoom((s.mapZoom ?? 1) * f)
   if (z === (s.mapZoom ?? 1)) return
   s.mapZoom = z
-  zoomLimits()
   clearTimeout(zoomSaved)
   zoomSaved = setTimeout(save, 400)
-}
-for (const b of document.querySelectorAll('#mapZoom button')) {
-  b.onclick = (e) => {
-    e.stopPropagation()
-    zoomMap(b.dataset.z === 'in' ? radarZoom.step : 1 / radarZoom.step)
-  }
-  b.onpointerdown = (e) => e.stopPropagation()
 }
 const radarTouches = new Map()
 let radarGap = 0,
@@ -862,11 +849,15 @@ function guide(id) {
         ].join('/')
   if (!lessonFor(s) && playing && !s.bath.inside && stageKey !== key)
     announce(!stageKey || key.split('/')[0] !== stageKey.split('/')[0])
-  if (stageKey !== key) pulseBearing = true
+  if (stageKey !== key) {
+    pulseBearing = true
+    pill.step()
+  }
   stageKey = key
 }
 function announce(start) {
   const el = $('#dispatch')
+  if (!isTracked(s)) return
   if ($('#questCard')?.hidden === false) return // M1 hook: no toast under a story card
   const quest = followedQuest(s) // M1 hook: a followed quest names itself and its step's place
   if (quest) {
@@ -906,9 +897,11 @@ const provisionUse = { glandes: 'Sling shot', beans: 'For the Lemuria rite', rat
 // M3: a goal in the other world is reached from this one's quay, so the arrow, the range and the maps point there.
 function currentGoal() {
   const goal = realGoal()
-  return leg(p, goal) || goal
+  return goal && (leg(p, goal) || goal)
 }
+// (null: nothing is tracked.)
 function realGoal() {
+  if (!isTracked(s)) return courseGate() || (s.bath.inside && clues[s.bath.step]) || null
   if (lessonFor(s)?.[3]) return sites[lessonFor(s)[3]]
   return courseGate() || (s.bath.inside && clues[s.bath.step]) || questGoal(s) || tracked // M1 hook: the followed quest's step; M2-W10 hook: a course's next gate first
 }
@@ -919,12 +912,27 @@ function dockLeft() {
   return r.width ? Math.min(innerWidth, r.left) : innerWidth
 }
 // The place picked on the map, while he walks there. The First Day's card keeps its lesson, a course its next gate.
-const pickedWay = () => (lessonFor(s) || courseGate() ? null : mapWalk.now(path))
+const pickedWay = () => ((lessonFor(s) && isTracked(s)) || courseGate() ? null : mapWalk.now(path))
 let headed = null // what the card shows now
+// The quest's line over the bottom bar (quest-pill.js).
+const pill = pillClock()
+document.addEventListener('pointerdown', (e) => e.target.closest?.('#trail') || pill.away(), true)
+function pillSync() {
+  const el = $('#trail')
+  const busy = !playing || !!page || inFight() || $('#questCard')?.hidden === false
+  const state = pillState({ tracked: isTracked(s), walk: !!headed, open: pill.open(performance.now(), busy) })
+  if (el.dataset.state !== state) {
+    el.dataset.state = state
+    el.hidden = !state
+    $('#quest').setAttribute('aria-expanded', String(state === 'open'))
+  }
+  if ($('#untrack').hidden === isTracked(s)) $('#untrack').hidden = !isTracked(s)
+}
 function guidance() {
   const to = pickedWay()
   if (to !== headed) hud()
-  if (!to && !lessonFor(s) && questIdle(s)) return ($('#bearing').hidden = true), $('#range') && ($('#range').textContent = '') // M1 hook: a page step has no place
+  pillSync()
+  if (!to && (!currentGoal() || (isTracked(s) && !lessonFor(s) && questIdle(s)))) return ($('#bearing').hidden = true), $('#range') && ($('#range').textContent = '') // M1 hook: a page step has no place
   const goal = to || currentGoal(),
     clue = $('#clueRange')
   if (clue) {
@@ -938,7 +946,7 @@ function guidance() {
     const text = to ? walkRange(d) : goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z)) + ' · ' + Math.round(d) + ' m'
     if (range.textContent !== text) range.textContent = text
   }
-  marker.hidden = !!((lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6)
+  marker.hidden = !!((!to && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6)
   if (marker.hidden) return
   const [x, y, z] = view.screen(goal, goal.inspect ? 1.2 : 3.6)
   const cx = innerWidth / 2,
@@ -954,7 +962,7 @@ function guidance() {
       dy = behind ? Math.max(cy / 2, Math.abs(y - cy)) : y - cy
     const top =
       Math.max(
-        ...['#radar', '#cog', '#health', '#stamp', '#dispatch', '#viaCard', '#placeCard'].map(
+        ...['#radar', '#mp', '#health', '#stamp', '#dispatch', '#viaCard', '#placeCard'].map(
           (sel) => $(sel).getBoundingClientRect().bottom,
         ),
       ) + 37
@@ -965,10 +973,11 @@ function guidance() {
       const rect = el.getBoundingClientRect()
       if (rect.height) bottom = Math.min(bottom, rect.top - 38)
     }
-    // A phone on its side has no room between the settings buttons and the quest card: the arrow keeps to
-    // the strip above the card, between the date and the zoom buttons.
+    // A phone on its side has no room between what stands under the map and the quest card: the arrow keeps to
+    // the strip above the card, left of the people online.
     const tight = top > bottom && innerHeight < 480
-    const side = Math.max(35, $('#mapZoom').getBoundingClientRect().left - 70 - cx)
+    const online = $('#mp').getBoundingClientRect()
+    const side = Math.max(35, (online.width ? online.left - 70 : right - 105) - cx)
     const mx = cx,
       my = tight ? bottom : Math.max(top, Math.min(cy, bottom))
     const scale = Math.min(
@@ -1077,7 +1086,7 @@ function hud() {
   headed = pickedWay()
   if (headed) $('#quest').innerHTML = walkHtml(headed)
   guide(active)
-  const lesson = lessonFor(s)
+  const lesson = isTracked(s) && lessonFor(s)
   if (lesson) {
     const hint =
       s.intro === 5 && !s.kit.owned.includes('parma')
@@ -1086,10 +1095,18 @@ function hud() {
           ? 'Inventory · Eat a practice ration'
           : lesson[1]
     $('#quest').innerHTML =
-      '<strong>First Day in Rome · ' + lessonNumber(s) + '/' + lessonCount + '</strong><span>' + clicks(hint) + '</span>'
+      '<strong><em>First Day in Rome · </em>' + lessonNumber(s) + '/' + lessonCount + '</strong><span>' + clicks(hint) + '</span>'
     $('#advance').textContent = lesson[0] === 'fight' ? 'Train' : lesson[3] ? 'Go' : 'Help'
   }
-  const ids = !s.focus && !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
+  $('#trail').classList.toggle('lesson', !!lesson)
+  pillSync()
+  // Nothing tracked, and the First Day not over: a dot on Quests, where it can be tracked again.
+  const waiting = !isTracked(s) && !!lessonFor(s)
+  for (const b of document.querySelectorAll('nav [data-open="Journal"], #dock [data-dock="Journal"]')) {
+    b.classList.toggle('waiting', waiting)
+    b.setAttribute('aria-label', waiting ? 'Quests, the First Day is not finished' : 'Quests')
+  }
+  const ids = !isTracked(s) ? [] : !s.focus && !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
     .map(
       (id) => '<button data-go="' + id + '">' + (id === 'board' ? 'Notices' : sites[id].name) + '</button>',
@@ -1444,7 +1461,7 @@ function mountMap() {
   document.body.classList.add('mapOpen')
   const el = $('#city')
   cityMap = cityChart(el, {
-    data: () => ({ state: s, goal: lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: PLAN ? view.faces : view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
+    data: () => ({ state: s, goal: isTracked(s) && lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: PLAN ? view.faces : view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
     filtersOn: () => (grand() ? grandOn() : mapOn),
     solo: () => mapSolo,
     pick: (n) => {
@@ -1826,7 +1843,7 @@ function menu(name, auto = false) {
         '<button id="mapShowing" data-over data-act="mapkind " hidden></button>' +
         '<div class="seals">' + seals.map(([kind, label, path]) => '<button class="seal" data-over data-kind="' + kind + '" data-act="mapkind ' + kind + '" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg><span>' + label + '</span></button>').join('') + '</div>' +
         // (The top one: the whole city while he is in view, and back to him when he isn't, or from the whole city. map.js says which.)
-        '<div class="zoomSet" data-over><button id="mapWhole" data-act="mapwhole" aria-label="Show the whole city"><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg><svg class="back" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle class="dot" cx="12" cy="12" r="2.4"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg></button><button data-act="zoom 1.7" aria-label="Zoom in">+</button><button data-act="zoom 0.6" aria-label="Zoom out">−</button></div>' +
+        '<div class="zoomSet" data-over><button id="mapWhole" data-act="mapwhole" aria-label="Show the whole city"><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg><svg class="back" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle class="dot" cx="12" cy="12" r="2.4"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg></button></div>' +
         '<div id="destination" data-over hidden></div></div>' +
         '<button class="mapScrim" data-act="drawer" aria-label="Back to the map" tabindex="-1"></button><aside id="mapSide" aria-label="Find a place"><div class="top"><input id="mapSearch" type="search" placeholder="Find a place or a person" autocomplete="off" enterkeyhint="search" aria-label="Search the map"><button data-act="drawer" aria-label="Back to the map">×</button></div><div id="mapFilters"></div><div id="mapList"></div></aside></div>',
       'wide cityMap grandMap',
@@ -1839,7 +1856,7 @@ function menu(name, auto = false) {
       '<div class="cmap"><aside id="mapSide" aria-label="Map filters and places"><input id="mapSearch" type="search" placeholder="Search places, people, rivals…" autocomplete="off" enterkeyhint="search" aria-label="Search the map"><div id="mapFilters"></div><div id="mapList"></div></aside>' +
         '<div class="mapStage"><canvas id="city" width="10" height="10" aria-label="' + (view.region ? 'Map of ' + view.region.name : 'City of Rome') + '"></canvas>' +
         '<button class="mapScrim" data-act="drawer" aria-label="Hide the list" tabindex="-1"></button><button id="mapHandle" data-act="drawer" aria-controls="mapSide" aria-expanded="false"><span>☰</span> Filters · List</button>' +
-        '<div class="zoomSet"><button data-act="zoom 1.7" aria-label="Zoom in">+</button><button data-act="zoom 0.6" aria-label="Zoom out">−</button><button data-act="zoom 0" aria-label="Show all of ' + (view.region?.name || 'Rome') + '">⌂</button><button data-act="mapme" aria-label="Centre on Lucius">◎</button></div>' +
+        '<div class="zoomSet"><button data-act="zoom 0" aria-label="Show all of ' + (view.region?.name || 'Rome') + '">⌂</button><button data-act="mapme" aria-label="Centre on Lucius">◎</button></div>' +
         '<button id="mapAll" class="action primary" data-act="mapall" hidden></button><button id="mapOther" class="action" data-act="abroad ' + QUAYS[view.region?.id || 'rome'].id + '"' + (beginner(s) ? ' hidden' : '') + '>' + ostiaText.other[view.region?.id || 'rome'] + '</button><div id="destination" hidden></div><small class="mapHint">' + (desk ? 'Drag · scroll or pinch to zoom · double-click to zoom in · M or Esc to close' : 'Drag · pinch to zoom · double-tap to zoom in') + '</small></div></div>',
       'wide cityMap',
     )
@@ -1890,6 +1907,7 @@ function menu(name, auto = false) {
       ' neighbours heard. Seek out their stories to train Oratory.</p>' +
       actions(btn('Meet the neighbours', 'voices')) +
       '<hr>'
+    const old = isTracked(s) && !s.focus && !s.errand && !lessonFor(s) ? s.track : '' // the storyline tracked now
     for (const id of ['main', 'nia', 'rufus', 'orders']) {
       const t = task(s, id)
       if (!t) {
@@ -1919,7 +1937,7 @@ function menu(name, auto = false) {
       }
       html +=
         '<h2>' +
-        (id === s.track ? '◆ ' : '') +
+        (old === id ? '◆ ' : '') +
         t[1] +
         '</h2><small>' +
         {
@@ -1936,7 +1954,7 @@ function menu(name, auto = false) {
         actions(
           btn('Visit ' + sites[t[0]].name, 'visit ' + id, true) +
             (id === 'main' && s.step === 6 ? go('rufus') : '') +
-            (s.track !== id ? btn('Track', 'track ' + id) : ''),
+            (old === id ? btn('Untrack', 'untrack') : btn('Track', 'track ' + id)),
         ) +
         '<hr>'
     }
@@ -1958,7 +1976,7 @@ function menu(name, auto = false) {
         '</div></details>' +
         m1.devPanel() + // M1 hook: Testing · quests (only with ?dev=1)
         actions(btn(s.running ? 'Running · Walk instead' : 'Walking · Run instead', 'pace')) +
-        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap the gold arrow or Go for your next stop. Tap the minimap to walk. Pinch it, scroll over it or use its + and − to zoom. Drag its lower left corner to resize it or tap the upper right to expand. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. The map’s Minor sites filter lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Or drag the ring at the lower left to walk and push it to the rim to run (Settings → Joystick). Online, rivals are shared with other citizens, those outside the walls (and the Subura after dark) attack on sight, and Cacus, a fire-breathing giant, rises in his pit below the Aventine every 30 minutes. Don’t wait: tap his card at the altar to offer flame and he wakes in a few seconds, alone or with friends (a second offering wakes him at once, and he grows stronger for each fighter). Offline you can still fight him alone (Map → Boss arena). Step out of the red rings he paints on the ground. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera in Settings (cog). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">WASD Walk · Shift Run · Arrows Turn and tilt · Scroll Zoom · R Centre view<br>E or Space Talk · I Inventory · C Equipment · K Skills · J Quests · M Map · Esc Close · H All keys</small><hr><small>' +
+        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap the gold arrow for your next stop, or the line with your quest above the bottom bar: it opens with Go, the quest log and Untrack. Track any quest again under Quests. The orb at the top left is your health, the ring round it your stamina. Tap the minimap to walk. Pinch it or scroll over it to zoom. Drag its lower left corner to resize it or tap the upper right to expand. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. The map’s Minor sites filter lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Or drag the ring at the lower left to walk and push it to the rim to run (Settings → Joystick). Online, rivals are shared with other citizens, those outside the walls (and the Subura after dark) attack on sight, and Cacus, a fire-breathing giant, rises in his pit below the Aventine every 30 minutes. Don’t wait: tap his card at the altar to offer flame and he wakes in a few seconds, alone or with friends (a second offering wakes him at once, and he grows stronger for each fighter). Offline you can still fight him alone (Map → Boss arena). Step out of the red rings he paints on the ground. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera here in Settings (the cog in the bottom bar). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">WASD Walk · Shift Run · Arrows Turn and tilt · Scroll Zoom · R Centre view<br>E or Space Talk · I Inventory · C Equipment · K Skills · J Quests · M Map · Esc Close · H All keys</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -1999,7 +2017,7 @@ function oddJobs() {
       desc +
       '</p>' +
       actions(
-        btn('Track', 'resumeJob') +
+        (isTracked(s) && !s.focus ? btn('Untrack', 'untrack') : btn('Track', 'resumeJob')) +
           btn('Walk there · ' + destination(s).name, 'resumeJob walk', true) +
           btn('Leave job', 'cancelJob'),
       ) +
@@ -2027,7 +2045,7 @@ function oddJobs() {
           ' d · ' +
           skill +
           '</small></div>' +
-          btn('Track', 'follow job' + id, false, !(left > 0)) +
+          (isTracked(s) && s.focus === 'job' + id ? btn('Untrack', 'untrack') : btn('Track', 'follow job' + id, false, !(left > 0))) +
           btn(left > 0 ? left + ' s' : 'Walk there', 'go ' + id, false, !(left > 0)) +
           '</div>'
         )
@@ -2195,7 +2213,7 @@ function talk(n) {
         actions(needs(t[5] || {})) +
         actions(
           btn(t[4], 'finish ' + key, true, has(s, t[5] || {})) +
-            (s.track === key ? '' : btn('Track', 'track ' + key)),
+            (s.track === key && isTracked(s) ? '' : btn('Track', 'track ' + key)),
         )
       if (s.step === 6 && key === 'main')
         html +=
@@ -2493,6 +2511,7 @@ function act(value) {
       announce(true)
     } else {
       s.intro = 0
+      retrack(s)
       close()
       save()
       hud()
@@ -2507,6 +2526,17 @@ function act(value) {
     close()
     return film.play(+k)
   }
+  if (a === 'untrack') {
+    untrack(s)
+    pill.shut()
+    save()
+    hud()
+    if (page === 'Journal') menu('Journal', true)
+    return notify('Untracked · Track it again under Quests')
+  }
+  if (a === 'pill') return pill.tap(performance.now()), pillSync()
+  if (choosesQuest(a, k) && retrack(s)) pill.step()
+  if (a === 'm1' && k === 'golog' && extra === 'prologue' && lessonFor(s) && lessonFor(s)[0] !== 'track') return close(), save(), hud(), guideLesson()
   if (a === 'train') {
     close()
     return teach('talk')
@@ -2735,6 +2765,7 @@ function act(value) {
   if (a === 'accept' && s.parked) return notify('Resume or leave your current job first')
   if (a === 'accept' && person?.id === k && accept(s, k)) {
     delete s.focus
+    retrack(s)
     close()
     save()
     hud()
@@ -3023,6 +3054,7 @@ document.addEventListener('click', (e) => {
   }
 
   if (!b || crossing) return
+  if (b.closest('#trail') && b.id !== 'quest') pill.shut()
   if (b.id === 'advance' && (path.length || work)) {
     stop()
     save()
@@ -3471,15 +3503,18 @@ function stickSync() {
     pad.el.hidden = !show
     if (!show) stickEnd({ pointerId: pad.id })
   }
-  // Sit just above the quest card (or the tab bar), clear of the HUD.
+  // Sit just above the quest's line (or the tab bar), clear of the HUD. The open card stands beside it: it never moves the ring.
   if (show && stickFrame++ % 20 === 0) {
-    const tops = ['#trail', 'nav', '#fieldEat', '#cacus']
+    const line = $('#trail')
+    if (line.dataset.state !== 'open') pad.line = line.hidden ? 0 : line.offsetHeight
+    const lineTop = line.hidden ? Infinity : line.getBoundingClientRect().bottom - pad.line
+    const tops = ['nav', '#fieldEat', '#cacus']
       .map((q) => $(q))
       .filter((el) => el && !el.hidden)
       .map((el) => el.getBoundingClientRect())
       .filter((r) => r.height && r.left < 180 && r.top > innerHeight / 2)
       .map((r) => r.top)
-    const top = Math.min(innerHeight - 20, ...tops)
+    const top = Math.min(innerHeight - 20, line.offsetHeight ? lineTop : Infinity, ...tops)
     const bottom = innerHeight - top + 14 + 'px'
     if (pad.el.style.bottom !== bottom) pad.el.style.bottom = bottom
   }
@@ -3565,7 +3600,7 @@ function questQuiet() {
   if (patrol.fighting) return true // F3: no street cards or encounters over a fight, even while stepping out
   if (cutsceneActive() || document.querySelector('#inkFight, .mgCanvas, #cutscene, .dg, #lemures')) return true
   if (sk.traversing()) return true // over a wall or across the river: one toast (the crossing's) at a time
-  const goal = path.length && questGoal(s)
+  const goal = path.length && isTracked(s) && questGoal(s)
   return !!goal && distance(path.at(-1), goal) < 10
 }
 // Whatever moves him far at once (a lost fight, a quest's own place, a loaded save), a curtain covers it while the place he
@@ -3753,6 +3788,8 @@ function loop(t) {
     const marker = $('#bearing')
     if (
       n === tracked &&
+      isTracked(s) &&
+      !headed &&
       !s.bath.inside &&
       el.style.visibility === 'visible' &&
       !marker.classList.contains('edge')

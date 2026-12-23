@@ -7,8 +7,7 @@
 //  2. A mid-M1 save: done quests green, the current one yellow; the HUD's log button opens the
 //     current quest's log (done steps struck through, the current step highlighted with Next:);
 //     Show on map opens the map on the step's place.
-//  3. The Fasti date strip never overlaps the multiplayer badge, the chat, the minimap, the
-//     quest strip or the tab bar (also checked in landscape on the phone).
+//  3. (Until 23 Dec: the date strip in the street. The date is at the head of the Quests page now.)
 //  4. Without ?dev=1 Settings has no Testing · quests; with it, Skip to The Open Door finishes
 //     its prerequisites (green) and leaves it in progress, and the save is flagged dev.
 // Screenshots: OUT (default ~/tiro/assets/rome-game/questlog/).
@@ -25,36 +24,6 @@ mkdirSync(OUT, { recursive: true })
 const env = await boot()
 const total = Object.keys(reg).length
 const results = {}
-// Boxes of the visible HUD pieces the date strip must stay clear of.
-const overlaps = (page) =>
-  page.evaluate(() => {
-    const f = document.querySelector('#fasti')
-    if (!f || getComputedStyle(f).display === 'none') return { hidden: true, hits: [] }
-    const a = f.getBoundingClientRect()
-    const hits = []
-    for (const sel of ['#mp', '#mpBadge', '#mpLog', '#mpSay', '#radar', '#cog', '#mapZoom', '#trail', 'nav', 'header', '#profile', '#health', '#dock', '#stick', '#joystick', '#expand', '#resize', '#stamina']) {
-      for (const el of document.querySelectorAll(sel)) {
-        const cs = getComputedStyle(el)
-        if (cs.display === 'none' || cs.visibility === 'hidden' || el.hidden) continue
-        const b = el.getBoundingClientRect()
-        if (!b.width || !b.height) continue
-        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) hits.push(sel)
-      }
-    }
-    return { hidden: false, box: [a.left, a.top, a.width, a.height].map(Math.round), hits }
-  })
-// Show the multiplayer HUD (badge, chat button, a chat line) as if online, to check the strip.
-const fakeOnline = (page) =>
-  page.evaluate(() => {
-    document.body.classList.add('mp-on')
-    const b = document.querySelector('#mpBadge')
-    if (b) (b.className = 'online'), (b.textContent = '14 citizens online')
-    const c = document.querySelector('#mpChat')
-    if (c) c.hidden = false
-    const log = document.querySelector('#mpLog')
-    if (log) log.innerHTML = '<div><b>Marcus</b> Ave, Lucius! Meet at the Forum?</div><div><b>Julia</b> The baths are open.</div>'
-  })
-
 async function run(size) {
   const h = await harness(env, size, { out: OUT, prefix: size })
   const { page, act, press, state } = h
@@ -72,7 +41,7 @@ async function run(size) {
     )
   const openJournal = async () => {
     await act('close')
-    await press('#quest')
+    await press('[data-open="Journal"]:visible')
     await page.waitForSelector('.jTabs')
   }
   const seed = async (fn) => {
@@ -96,7 +65,7 @@ async function run(size) {
   await h.click('#seasoned')
   await wait(1500)
   // Skip tutorial leaves The First Day to do, and until it is done the Journal shows only that.
-  await press('#quest')
+  await press('[data-open="Journal"]:visible')
   await page.waitForSelector('.nextBest')
   assert.equal(await page.locator('.qRow.ql').count(), 0, 'a beginner sees his one quest')
   await act('close')
@@ -163,7 +132,8 @@ async function run(size) {
   await shot('04-list-mid')
   // The HUD's current-quest button opens the Birds' log.
   await act('close')
-  await page.waitForSelector('#questNow:not([hidden])')
+  await page.waitForSelector('#trail:not([hidden])')
+  if (!(await page.locator('#questNow').isVisible())) await press('#quest') // the line opens into the card
   const nb = await page.locator('#questNow').boundingBox()
   assert.ok(nb.width >= 44 && nb.height >= 44, 'the HUD button is at least 44 px (' + nb.width + 'x' + nb.height + ')')
   await shot('05-hud-button')
@@ -188,28 +158,14 @@ async function run(size) {
   await shot('07-show-on-map')
   await act('close')
 
-  // 3. The date strip: clear of the online badge, chat and the rest of the HUD.
-  await fakeOnline(page)
-  await wait(300)
-  const ov = await overlaps(page)
-  r.fasti = ov
-  assert.ok(!ov.hidden, 'the date strip shows')
-  assert.deepEqual(ov.hits, [], 'the date strip overlaps ' + ov.hits.join(', '))
-  await shot('08-date-strip')
-  if (size === 'iphone') {
-    await page.setViewportSize({ width: 659, height: 393 })
-    await wait(800)
-    await fakeOnline(page)
-    const ov2 = await overlaps(page)
-    r.fastiLandscape = ov2
-    assert.deepEqual(ov2.hits, [], 'landscape: the date strip overlaps ' + ov2.hits.join(', '))
-    await shot('08-date-strip-landscape')
-    await page.setViewportSize(sizes.iphone.viewport)
-    await wait(800)
-  }
+  // 3. The story date: at the head of the Quests page, and nowhere in the street.
+  assert.equal(await page.locator('#fasti').count(), 0)
+  await openJournal()
+  assert.match(await page.locator('.today').first().textContent(), /January · 49 BC/)
+  await act('close')
 
   // 4. Settings: no Testing · quests without ?dev=1.
-  await press('#cog')
+  await press('[data-open="Settings"]:visible')
   await page.waitForSelector('#testing')
   assert.equal(await page.locator('#devQuests').count(), 0, 'no dev section without ?dev=1')
   await act('close')
@@ -218,7 +174,7 @@ async function run(size) {
   await page.waitForSelector('#begin')
   await h.click('#begin')
   await wait(1500)
-  await press('#cog')
+  await press('[data-open="Settings"]:visible')
   await page.waitForSelector('#devQuests')
   await page.locator('#devQuests').scrollIntoViewIfNeeded()
   await shot('09-dev-section')

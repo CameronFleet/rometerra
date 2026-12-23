@@ -65,17 +65,16 @@ try {
   assert.equal(await page.locator('#resize span').count(), 0, 'corner glyph removed')
   const base = await scale()
   await shot('minimap-default')
-  await page.locator('#mapZoom [data-z="in"]').tap()
-  await page.locator('#mapZoom [data-z="in"]').tap()
+  assert.equal(await page.locator('#mapZoom, #cog').count(), 0, 'no buttons under the map')
+  await pinch(20, 45)
   await page.waitForTimeout(900)
-  assert.ok((await scale()) > base * 1.9, 'buttons zoom in')
-  assert.equal(await page.locator('body.moving').count(), 0, 'zoom tap does not walk')
+  assert.ok((await scale()) > base * 1.9, 'a pinch zooms in')
+  assert.equal(await page.locator('body.moving').count(), 0, 'the pinch does not walk')
   await shot('minimap-zoomed-in')
-  for (let i = 0; i < 8 && !(await page.locator('#mapZoom [data-z="out"]').isDisabled()); i++)
-    await page.locator('#mapZoom [data-z="out"]').tap()
+  for (let i = 0; i < 4; i++) await pinch(70, 20)
   await page.waitForTimeout(1000)
-  assert.ok((await scale()) < base * 0.5, 'buttons zoom out to the district')
-  assert.ok(await page.locator('#mapZoom [data-z="out"]').isDisabled(), 'out button clamps')
+  assert.ok((await scale()) < base * 0.5, 'and out to the district')
+  assert.equal((await state()).mapZoom, 0.32, 'and no further')
   await shot('minimap-zoomed-out')
   // Pinch out on the minimap zooms in and does not count as a tap to walk.
   const before = (await state()).mapZoom
@@ -99,10 +98,6 @@ try {
   const s = await state()
   assert.ok(s.radar > 194, 'corner resize still works')
   assert.equal(s.mapZoom, z, 'resize leaves zoom alone')
-  const zb = await rect('#mapZoom'),
-    rb = await rect('#radar'),
-    cog = await rect('#cog')
-  assert.ok(zb.y >= rb.y + rb.height && zb.x + zb.width <= cog.x + 1, 'buttons sit under the frame, left of the cog')
   // Remembered across reloads.
   await page.waitForTimeout(600)
   await start(await state())

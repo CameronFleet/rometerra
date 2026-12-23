@@ -44,7 +44,7 @@ async function run(browser, name, context, phone) {
   const open = async (i) => {
     await page.keyboard.press('Escape').catch(() => {})
     await page.evaluate(() => document.querySelector('[data-act="close"]')?.click())
-    await hit('#cog')
+    await hit('[data-open="Settings"]:visible')
     await page.click('#testing summary')
     await act('eventTest')
     await act('eventPlay ' + i)

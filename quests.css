@@ -1,50 +1,13 @@
-/* M1: quests, Commentarii, Papers, the Fasti strip and locked skills. */
-#fasti {
-  /* Under the health bar and the multiplayer badge, where nothing is ever tapped. (It sat bottom-right,
-     over Eat in fights, a shop's job button and, in landscape, the zoom and settings buttons: blind
-     test, 21 Dec 2026.) Desktop bottom-left (body.desk below). */
-  position: fixed;
-  left: 19px;
-  top: calc(var(--top) + 128px);
-  z-index: 3;
-  padding: 2px 9px 3px;
-  border-radius: 9px;
-  background: #1e1918c4;
-  border: 1px solid #ffd39633;
-  font: 10.5px/13px var(--title);
-  color: #ffe9c9;
-  pointer-events: none;
-  max-width: 176px;
+/* M1: quests, Commentarii, Papers, the story date and locked skills. */
+/* The story date: small, at the head of the Quests page. */
+.today {
+  margin: 2px 0 8px;
+  font: 12px/16px var(--title);
+  color: #ffe9c9cc;
 }
-#fasti b {
-  display: block;
-  font: 600 11px/14px Cinzel, Georgia, serif;
+.today b {
+  font: 600 12px/16px Cinzel, Georgia, serif;
   color: var(--gold);
-  letter-spacing: 0.2px;
-}
-#fasti span {
-  opacity: 0.8;
-}
-#fasti.recollection {
-  opacity: 0.55;
-}
-#fasti.recollection span::after {
-  content: ' · recollection';
-}
-#fasti[hidden],
-body.opening #fasti,
-body.flying #fasti,
-.inside #fasti {
-  display: none;
-}
-.duel #fasti {
-  display: none;
-}
-body.desk #fasti {
-  zoom: var(--ui);
-  top: auto;
-  left: 16px;
-  bottom: 16px;
 }
 #questCard {
   position: fixed;
@@ -285,7 +248,7 @@ body.desk :is(#questCard, .diary) header {
 #inkFight .actions button {
   flex: 1;
 }
-/* W7 polish: the top-centre notices sit below the map's zoom and cog buttons (iPhone 393x659, iPhone
+/* W7 polish: the top-centre notices sit below the map and what stands under it (iPhone 393x659, iPhone
    SE 375x667, desktop). They take turns in this one place (notices.js), so nothing is stacked. */
 #notice.account,
 #dispatch,
@@ -432,24 +395,128 @@ body.flying > #cutscene {
   --q-yellow: #f2cc55;
   --q-red: #f0705f;
 }
-#questNow {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 46px;
-  margin-right: 2px;
-  border-radius: 15px;
-  display: grid;
-  place-items: center;
-  color: var(--q-yellow);
-  background: #f2cc5514;
-  border: 1px solid #f2cc5555;
-}
-#questNow[hidden] {
+/* The followed quest over the bottom bar (quest-pill.js): one slim line; the whole card for a moment when the step
+   changes, or when it is tapped; nothing when no quest is tracked. */
+#trail[hidden],
+#trail [hidden] {
   display: none;
 }
-#questNow svg {
-  width: 24px;
-  height: 24px;
+#trail[data-state='slim'] {
+  width: max-content;
+  max-width: min(368px, 100vw - 24px);
+  height: 34px;
+  padding: 0 4px;
+  border-radius: 17px;
+}
+#trail[data-state='slim'] #quest {
+  position: relative;
+  height: 34px;
+  padding: 0 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow: clip visible; /* (the tap area below reaches past the line) */
+}
+#trail[data-state='slim'] #quest::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0 -4px;
+}
+#trail[data-state='slim'] {
+  overflow: visible;
+}
+#trail[data-state='slim'] :is(#quest strong, #quest span) {
+  display: inline;
+  font-size: 12.5px;
+  line-height: 34px;
+}
+#trail[data-state='slim'] #quest strong::after {
+  content: ' · ';
+}
+#trail[data-state='slim'] :is(#questNow, #untrack, #range, #quest em) {
+  display: none;
+}
+#trail[data-state='slim'] #advance {
+  display: none;
+  flex: none;
+  width: 48px;
+  height: 44px;
+  border-radius: 15px;
+}
+/* While he walks the line has Stop on it; in the First Day Go, Train or Help, and the hint in full. */
+.moving #trail[data-state='slim'] #advance,
+#trail[data-state='slim'].lesson #advance {
+  display: block;
+}
+#trail[data-state='slim'].lesson {
+  height: auto;
+  min-height: 50px;
+  padding: 3px 3px 3px 5px;
+}
+#trail[data-state='slim'].lesson #quest {
+  height: auto;
+  white-space: normal;
+}
+#trail[data-state='slim'].lesson :is(#quest strong, #quest span) {
+  white-space: normal;
+  font-size: 13.5px;
+  line-height: 19px;
+}
+#trail[data-state='open'] {
+  flex-wrap: wrap;
+  gap: 6px;
+  height: auto;
+  padding: 9px;
+}
+#trail[data-state='open'] #quest {
+  flex: 1 0 100%;
+  padding: 0 5px;
+}
+#trail[data-state='open'] #quest span {
+  white-space: normal;
+}
+#trail[data-state='open'] :is(#advance, #questNow, #untrack) {
+  flex: 1 1 0;
+  width: auto;
+  height: 44px;
+  padding: 0 4px;
+  border-radius: 14px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.moving #trail[data-state='open'] #advance {
+  font-size: 0;
+}
+#trail[data-state='open'] :is(#questNow, #untrack) {
+  background: #ffffff14;
+  border: 1px solid #ffffff2e;
+}
+/* On a phone it opens beside the joystick, which stays where it is; and what stands just above it moves up. */
+@media (max-width: 720px) {
+  body:not(.desk):has(#stick:not([hidden])) #trail[data-state='open'] {
+    left: calc(max(10px, env(safe-area-inset-left)) + 122px);
+    right: 10px;
+    width: auto;
+    transform: none;
+  }
+}
+body:has(#trail[data-state='open']) :is(#repeat, #progress, #counter, #skillAct, #fieldEat) {
+  bottom: calc(var(--safe) + 214px);
+}
+/* Nothing tracked and the First Day not over (main.js). */
+:is(nav, #dock .tabs) button.waiting {
+  position: relative;
+}
+:is(nav, #dock .tabs) button.waiting::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 11px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffc233;
+  border: 2px solid #2a1a12;
 }
 .qOpen {
   display: flex;
@@ -767,9 +834,9 @@ body.flying > #cutscene {
   text-align: center;
 }
 /* M2-W10 (the blind review): one toast at a time on the phone. While a craft or gather bar shows, the
-   date chip and the other toasts step aside (the bar sat over "A.D. VII ID. MAI"); an encounter
+   other toasts step aside; an encounter
    prompt waits while a toast or a street card is up. */
-body:has(#progress[style*='block']) :is(#fasti, #notice) {
+body:has(#progress[style*='block']) #notice {
   visibility: hidden;
 }
 body:has(#notice[style*='opacity: 1']) #encounter,

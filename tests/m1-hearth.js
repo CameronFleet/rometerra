@@ -13,7 +13,7 @@
 //  3. The loss path (iPhone): the advised combat line in the Journal, a lost fight wakes
 //     Lucius at the Esquiline gate, and Go starts the fight again from the quest step.
 // Screenshots: .playtest/m1-hearth/<size>-<nn>-<beat>.png. SIZE=iphone|desktop, PART=birds|beans|loss.
-import { onMap } from './m1-helpers.js'
+import { onMap, storyDate } from './m1-helpers.js'
 import assert from 'node:assert/strict'
 import { guideOff } from './guide-off.js'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -155,7 +155,7 @@ async function play(size) {
   }
   const act = (k) => press('[data-act="' + k + '"]')
   const strip = () => page.locator('#quest').textContent()
-  const fasti = () => page.locator('#fasti').textContent()
+  const fasti = async () => storyDate(await state())
   // Write a save and reload (the page can't save over it before the reload).
   const seed = async (edit) => {
     await page.evaluate(
@@ -217,7 +217,7 @@ async function play(size) {
         delete s.focus
         return s`)
       assert.match(await fasti(), /a\.d\. VIII Id\. Ian\..*6 January/)
-      await press('#quest')
+      await press('[data-open="Journal"]:visible')
       await page.waitForSelector('.jTabs')
       assert.ok(await page.locator('h2', { hasText: 'The Hearth' }).count(), 'the Journal lists The Hearth series')
       await shot('birds-journal')
@@ -327,7 +327,7 @@ async function play(size) {
         s.bag.bread = 1
         delete s.focus
         return s`)
-      await press('#quest')
+      await press('[data-open="Journal"]:visible')
       await page.waitForSelector('.jTabs')
       const row = page.locator('.qRow', { hasText: 'Nine Black Beans' })
       assert.match(await row.textContent(), /Recollection · 9 May.*Advised combat 8/)
@@ -339,7 +339,7 @@ async function play(size) {
       await shot('beans-card')
       await press('#questCard button')
       assert.match(await fasti(), /a\.d\. VII Id\. Mai\..*9 May/)
-      assert.ok(await page.locator('#fasti.recollection').count(), 'the Fasti strip shows the recollection dimmed')
+      assert.match(await fasti(), /recollection/, 'the story date says it is a recollection')
       assert.match(await strip(), /Nine Black Beans.*Publius Minucius/)
       // Minucius at his door, the rite explained, the rite played.
       await goUntil('beans', async () => (await page.locator('#skipLine:visible').count()) > 0, 'the fuller')
@@ -462,7 +462,7 @@ async function play(size) {
       assert.ok(!s.vows.active, 'the vow is used up')
       report[size + ' beans'] = { fightSeconds: Math.round(fight.ms / 1000), budget, bot: fight.bot, favour: s.vows.favour, owed: s.vows.owed || [], bread: s.bag.bread }
       // The Journal: the page written out of order, and the chief's ledger in Papers.
-      await press('#quest')
+      await press('[data-open="Journal"]:visible')
       await page.waitForSelector('.jTabs')
       await act('m1 tab commentarii')
       await page.waitForSelector('article.diary.recollection')
@@ -489,7 +489,7 @@ async function play(size) {
         Object.assign(s.xp, { Pietas: 1300, Brawling: 180 })
         s.bag.bread = 2
         return s`)
-      await press('#quest')
+      await press('[data-open="Journal"]:visible')
       await page.waitForSelector('.jTabs')
       const row = page.locator('.qRow', { hasText: 'Nine Black Beans' })
       assert.match(await row.textContent(), /Advised combat 8.*Your combat is \d\. Spar with the rivals at the Salt quay or the Cattle market/)

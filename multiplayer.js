@@ -46,7 +46,7 @@ export function multiplayer({ s, p, view, notify }) {
   const bar = document.createElement('div')
   bar.id = 'mp'
   bar.innerHTML =
-    '<button id="mpBadge" type="button" title="Who is online"></button><button id="mpChat" type="button" title="Chat (Enter)" aria-label="Chat">Chat</button>'
+    '<button id="mpChat" type="button" title="Chat (Enter)" aria-label="Chat"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-5 4v-4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span></button><button id="mpBadge" type="button"><span></span></button>'
   const logEl = document.createElement('div')
   logEl.id = 'mpLog'
   logEl.setAttribute('aria-live', 'polite')
@@ -70,7 +70,9 @@ export function multiplayer({ s, p, view, notify }) {
     document.body.classList.toggle('mp-on', (state !== 'disabled' || alone) && !!name())
     const b = bar.querySelector('#mpBadge')
     b.className = alone ? 'offline' : state
-    b.textContent = alone ? 'Playing alone' :
+    // Small under the map: a dot, and a number or one short word. The whole of it is in the label.
+    const short = alone ? 'Solo' : { online: String(count), connecting: '…', full: 'Full', busy: 'Name', refused: 'Name' }[state] || 'Off'
+    const words = alone ? 'Playing alone' :
       state === 'online'
         ? count + (count === 1 ? ' citizen online' : ' citizens online')
         : state === 'connecting'
@@ -81,7 +83,10 @@ export function multiplayer({ s, p, view, notify }) {
               ? 'Name in use · offline'
             : state === 'refused'
               ? 'Name refused · offline'
-              : 'offline'
+              : 'Offline'
+    b.firstChild.textContent = short
+    b.title = words
+    b.setAttribute('aria-label', words)
     bar.querySelector('#mpChat').hidden = state !== 'online'
     if (state !== 'online') closeChat()
   }

@@ -74,7 +74,7 @@ async function resize(dx) {
   await idle()
   assert.equal(await page.locator('body.moving').count(), 0)
   const m = await rect('#radar'),
-    c = await rect('#cog')
+    c = await rect('[data-open="Settings"]:visible')
   assert.ok(c.y >= m.y + m.height - 1 && c.width >= 44)
 }
 try {
@@ -136,7 +136,7 @@ try {
   await act('follow main')
   assert.ok((await state()).graduate)
   await start(slotSave())
-  await tap('#cog')
+  await tap('[data-open="Settings"]:visible')
   await act('new')
   await shot('restart-confirm')
   assert.equal((await state()).intro, undefined)
@@ -220,7 +220,7 @@ try {
   await page.locator('#done').evaluate((e) => e.scrollIntoView())
   await shot('quests-done')
   await act('close')
-  await tap('#cog')
+  await tap('[data-open="Settings"]:visible')
   await tap('#testing summary')
   await shot('settings-testing')
   await act('browser')
@@ -231,7 +231,7 @@ try {
   await act('give bread')
   await shot('item-given')
   await act('close')
-  await tap('#cog')
+  await tap('[data-open="Settings"]:visible')
   await shot('test-badge')
   await tap('#testing summary')
   await act('levels')

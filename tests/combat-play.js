@@ -56,7 +56,7 @@ const look = (page) =>
     const r = el && !el.hidden && el.querySelector('span').getBoundingClientRect()
     let covered = null
     if (r) {
-      covered = [...document.querySelectorAll('header, #health, #place, #trail, nav, #camera, #notice, #fieldEat, #streetCard, #fasti, #questCard')]
+      covered = [...document.querySelectorAll('header, #health, #place, #trail, nav, #camera, #notice, #fieldEat, #streetCard, #questCard')]
         .filter((h) => !h.hidden && getComputedStyle(h).visibility !== 'hidden' && getComputedStyle(h).opacity !== '0')
         .filter((h) => ((b) => b.width && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top)(h.getBoundingClientRect()))
         .map((h) => h.id || h.tagName)

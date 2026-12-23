@@ -1,6 +1,6 @@
 // M2 (W3): Athletics and Pietas in the world. One stage main.js mounts with a few lines marked
 // `// M2 hook`:
-//   - stamina (stamina.js): a slim bar under the health bar; running pace and dodges;
+//   - stamina (stamina.js): a thin ring round the health orb; running pace and dodges;
 //   - shortcuts (shortcuts.js): map pins with a lock and the requirement, a prompt at either end,
 //     the planner for walks and Go, and the traversal (climb, rope, swim, roofs) as a cheap
 //     animation of Lucius along the shortcut's line (p.lift raises or sinks him);
@@ -35,11 +35,12 @@ const godName = (id) => vows[id].name.replace('Vow to ', '').replace(' (minor)',
 const css = `
 #skillsHud{position:fixed;left:19px;top:120px;display:flex;flex-direction:column;gap:4px;pointer-events:none;z-index:4;min-width:114px}
 #skillsHud[hidden]{display:none}
-#stam{position:relative;height:7px;border-radius:5px;background:#291f1ecc;overflow:hidden;box-shadow:0 0 0 1px #00000030}
-#stam i{position:absolute;inset:0;width:100%;background:linear-gradient(90deg,#c9a23a,#e7cf6a);transform-origin:left;transition:transform .15s linear}
-#stam.tired i{background:#b5523a}
-#stam.full{opacity:.55}
-#skillsHud .chip{align-self:flex-start;max-width:58vw;background:#271914e6;color:#ffe7b5;border-radius:9px;padding:3px 8px;font:650 11px/15px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stam{position:fixed;z-index:4;pointer-events:none;border-radius:50%;--full:1;--ring:#e7cf6a;background:conic-gradient(var(--ring) calc(var(--full)*1turn),#1a1210b0 0);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3.5px));mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3.5px))}
+#stam[hidden]{display:none}
+#stam.tired{--ring:#ff6a45;animation:tired .7s ease-in-out infinite alternate}
+@keyframes tired{to{opacity:.45}}
+.still #stam.tired{animation:none}
+#skillsHud .chip{align-self:flex-start;max-width:min(58vw,230px);background:#271914e6;color:#ffe7b5;border-radius:9px;padding:3px 8px;font:650 11px/15px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #skillsHud .chip b{color:#fff}
 #skillsHud .chip.broken{background:#6d2318e6}
 #skillsHud .chip.warn{background:#7a4a12e6}
@@ -64,11 +65,12 @@ export function skillsStage(s, view, deps) {
   document.head.append(style)
   const box = document.createElement('div')
   box.id = 'skillsHud'
-  box.innerHTML = '<div id="stam" class="full"><i></i></div><div class="chip" data-k="vow" hidden></div><div class="chip" data-k="course" hidden></div>'
-  document.body.append(box)
-  const bar = box.querySelector('#stam'),
-    fill = bar.firstChild,
-    vowChip = box.querySelector('[data-k=vow]'),
+  box.innerHTML = '<div class="chip" data-k="vow" hidden></div><div class="chip" data-k="course" hidden></div>'
+  const bar = document.createElement('div') // stamina: a ring round the health orb
+  bar.id = 'stam'
+  bar.className = 'full'
+  document.body.append(bar, box)
+  const vowChip = box.querySelector('[data-k=vow]'),
     courseChip = box.querySelector('[data-k=course]')
   const act = document.createElement('div')
   act.id = 'skillAct'
@@ -464,20 +466,22 @@ export function skillsStage(s, view, deps) {
     const h = document.querySelector('#health')
     const r = h?.getBoundingClientRect()
     const show = !!r && r.height > 0 && !document.body.classList.contains('flying')
-    if (box.hidden === show) box.hidden = !show
+    if (box.hidden === show) box.hidden = bar.hidden = !show
     if (!show) return
-    // Under the health bar, or under the Fasti date strip when it sits there too.
-    const f = document.querySelector('#fasti')?.getBoundingClientRect()
-    const below = f && f.height > 0 && f.top < r.bottom + 40 && Math.abs(f.left - r.left) < 60 ? Math.max(r.bottom, f.bottom) : r.bottom
-    const top = Math.round(below + 4) + 'px',
-      left = Math.round(r.left) + 'px'
-    if (box.style.top !== top) box.style.top = top
-    if (box.style.left !== left) box.style.left = left
-    bar.style.width = Math.round(r.width) + 'px' // the stamina bar matches the health bar
+    const put = (el, k, v) => el.style[k] !== v && (el.style[k] = v)
+    // The ring goes round the orb; the chips stand beside it, the first level with its middle.
+    const rim = 5
+    put(bar, 'left', r.left - rim + 'px')
+    put(bar, 'top', r.top - rim + 'px')
+    put(bar, 'width', r.width + 2 * rim + 'px')
+    put(bar, 'height', r.height + 2 * rim + 'px')
+    put(box, 'left', Math.round(r.right + rim + 6) + 'px')
+    put(box, 'top', Math.round(r.top + r.height / 2 - 11) + 'px')
   }
   function chips() {
     const k = stamina.value / stamina.max
-    fill.style.transform = 'scaleX(' + k.toFixed(3) + ')'
+    const full = k.toFixed(2)
+    if (bar.full !== full) bar.style.setProperty('--full', (bar.full = full))
     bar.classList.toggle('tired', stamina.tired)
     bar.classList.toggle('full', k > 0.999)
     bar.title = 'Stamina ' + Math.round(stamina.value) + ' / ' + Math.round(stamina.max) + (stamina.tired ? ' · tired' : '')

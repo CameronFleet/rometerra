@@ -8,6 +8,7 @@ import { arenaPlay } from './arena-bot.js'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { saveKey } from '../game.js'
+import { storyDate } from './m1-helpers.js'
 import { readFileSync } from 'node:fs'
 import { places } from '../registry.js'
 import '../quests/index.js'
@@ -135,11 +136,12 @@ try {
   // 3. The last lesson: follow The First Day in the Journal; then back to Flavia.
   await act('close')
   await seed('s.intro = 12; return s')
-  await page.tap('#quest')
+  await page.tap('[data-open="Journal"]:visible')
   await page.waitForSelector('.nextBest')
   assert.match(await page.locator('.nextBest').textContent(), /The First Day/)
   await shot('06-journal-follow')
-  await page.tap('.nextBest [data-act="m1 follow prologue"]')
+  await page.tap('.nextBest .actions [data-act="m1 log prologue"]') // the lesson: open its quest log
+  await act('close')
   await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).intro === undefined, saveKey).catch(() => {})
   await page.waitForTimeout(400)
   assert.match(await page.locator('#quest').textContent(), /The First Day.*thirteenth letter/)
@@ -188,7 +190,7 @@ try {
   await p3.waitForTimeout(600)
   const vs = await p3.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)
   assert.ok(vs.quests.prologue.done, 'the First Day is skipped')
-  await p3.tap('#quest')
+  await p3.tap('[data-open="Journal"]:visible')
   await p3.waitForSelector('.nextBest')
   assert.match(await p3.locator('.nextBest').textContent(), /New story · Ink and Wax.*The Morning Call/)
   await p3.screenshot({ path: out + '17-veteran-journal.png', scale: 'css' })
@@ -197,8 +199,7 @@ try {
   const vcard = await p3.locator('#questCard').textContent()
   assert.match(vcard, /6 January.*Set down later/s)
   assert.match(vcard, /I set down here how I came to the treasury/)
-  assert.match(await p3.locator('#fasti').textContent(), /6 January/)
-  assert.ok(await p3.locator('#fasti.recollection').count(), 'the Fasti date is dimmed')
+  assert.match(await storyDate(await p3.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)), /6 January.*recollection/)
   await p3.screenshot({ path: out + '18-veteran-card.png', scale: 'css' })
   await p3.tap('#questCard button')
   await p3.waitForTimeout(400)

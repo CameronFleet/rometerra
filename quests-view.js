@@ -35,6 +35,7 @@ import { elevation } from './geography.js'
 import { regionOf } from './regions.js' // M3
 import { isOpen } from './gates.js'
 import { text as ink2Text, cast as ink2Cast } from './quests/text-ink2.js'
+import { isTracked, plainHint } from './quest-pill.js'
 import { questList, questStatus, requirements, questLog, currentQuest, tally, look, startStep } from './quest-status.js'
 import { devComplete, devJump, devSkipTo, devReset } from './dev-tools.js'
 
@@ -155,7 +156,6 @@ export const devMode = () => {
     return false
   }
 }
-const LOG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h10l3 3v15H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 9h7M9 13h7M9 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
 export const LITTER_FROM = 400
 export const litterFare = (d) => (d > 800 ? 2 : 1)
 export function questsStage(s, view, deps) {
@@ -163,10 +163,6 @@ export function questsStage(s, view, deps) {
   const W = sliceText.wiring
   const handlers = {} // other stages' m1 actions (ink-view.js: deliveries)
   let chained = null
-  const strip = document.createElement('div')
-  strip.id = 'fasti'
-  strip.setAttribute('aria-label', 'Story date')
-  document.body.append(strip)
   const card = document.createElement('div')
   card.id = 'questCard'
   card.hidden = true
@@ -174,12 +170,10 @@ export function questsStage(s, view, deps) {
   document.body.append(card)
   const now = document.createElement('button')
   now.id = 'questNow'
-  now.hidden = true
   now.dataset.act = 'm1 now'
-  now.setAttribute('aria-label', 'Current quest log')
-  now.dataset.tip = 'Current quest log'
-  now.innerHTML = LOG_ICON
-  document.querySelector('#trail')?.prepend(now)
+  now.setAttribute('aria-label', 'Quest log')
+  now.innerHTML = '<span>Quest log</span>'
+  document.querySelector('#untrack')?.before(now)
   // Opening the Journal from its buttons shows the list, not the last quest log.
   document.addEventListener('click', (e) => e.target.closest?.('[data-open="Journal"], [data-dock="Journal"]') && (logId = null), true)
   document.addEventListener('change', (e) => {
@@ -202,21 +196,16 @@ export function questsStage(s, view, deps) {
   const reg = registry
   // The slice's places on the map (Quests filter), once.
   for (const pin of questPins) if (!mapExtras.some((e) => e.id === pin.id)) mapExtras.push(pin)
-  // Fasti strip: the story date, Roman form + English. A recollection shows its own date dimmed.
+  // The story date, small at the head of the Quests page: Roman form + English. A recollection shows its own.
   function fasti() {
     const q = followed(s, reg)
     const rec = recalled(s, q)
     // A followed story quest set later than the calendar shows its own day (the calendar catches up on completion).
     const d = rec ? q.date : Math.max(s.calendar || 5, q?.date || 0)
     const { roman, english } = dateLabel(d)
-    const html = '<b>' + roman + '</b><span>' + english + ' · 49 BC</span>'
-    if (strip.innerHTML !== html) strip.innerHTML = html
-    strip.classList.toggle('recollection', rec)
-    strip.hidden = s.intro != null
+    return '<p class="today"><b>' + roman + '</b> ' + english + ' · 49 BC' + (rec ? ' · recollection' : '') + '</p>'
   }
   function questStrip(el) {
-    fasti()
-    now.hidden = !currentQuest(s, reg) || s.intro != null
     const q = followed(s, reg)
     if (!q || !el) return
     const step = Q.current(s, q.id, reg)
@@ -646,6 +635,7 @@ export function questsStage(s, view, deps) {
       menu('Journal', true)
     } else if (k === 'log' || k === 'now') {
       const id = k === 'now' ? currentQuest(s, reg)?.id : extra
+      if (!id && k === 'now') return (logId = null), menu('Journal'), true // a contract or an errand: the list
       if (!id || !reg[id]) return true
       logId = id
       tab = 'quests'
@@ -737,7 +727,8 @@ export function questsStage(s, view, deps) {
   function hintOf(q, step) {
     const lesson = q.id === 'prologue' && lessonFor(s)
     if (!lesson) return stepHint(step)
-    return document.body.classList.contains('desk') ? lesson[1].replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click') : lesson[1]
+    const hint = plainHint(lesson, s)
+    return document.body.classList.contains('desk') ? hint.replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click') : hint
   }
   // The First Day: his one quest and nothing else (blind test, 21 Dec 2026: seven screens of quests he couldn't start).
   function firstDaySection() {
@@ -776,18 +767,17 @@ export function questsStage(s, view, deps) {
   }
   function bestCard(best) {
     const going = Q.started(s, best.id)
-    // The First Day's last lesson is "Tap Follow": keep the button while it is the lesson, even if the
-    // quest is already followed (W8: an already-followed First Day left the lesson with no button).
-    const followedNow = s.focus === 'q:' + best.id && lessonFor(s)?.[0] !== 'track'
     const label = veteran(s) && best.series === 'ink' && !Q.done(s, 'morning-call') ? esc(W.veteran.news) : going ? 'Current quest' : 'Next best quest'
     return (
       '<div class="nextBest"><button class="qOpen" data-act="m1 log ' + best.id + '"><small>' + label + '</small><b>' + esc(best.name) + '</b>' +
       (going ? '<span class="qNextLine"><b>Next:</b> ' + esc(hintOf(best, Q.current(s, best.id, reg))) + '</span>' : '') +
       '</button>' +
-      actions(going ? (followedNow ? btn('Open quest log', 'm1 log ' + best.id, true) : btn('Follow', 'm1 follow ' + best.id, true)) : btn('Begin', 'm1 begin ' + best.id, true)) +
+      actions(going ? btn('Open quest log', 'm1 log ' + best.id, true) + trackButton(best) : btn('Begin', 'm1 begin ' + best.id, true)) +
       '</div>'
     )
   }
+  const trackedNow = (q) => isTracked(s) && s.focus === 'q:' + q.id
+  const trackButton = (q, first) => (trackedNow(q) ? btn('Untrack', 'untrack') : btn('Track', 'm1 follow ' + q.id, first))
   function placeLine(step) {
     const at = placeOf(step)
     return at ? esc(at.name) + ' · ' + Math.round(distance(at, p)) + ' m' : ''
@@ -820,7 +810,8 @@ export function questsStage(s, view, deps) {
         out +=
           '<div class="qNext"><b>Next:</b> ' + esc(hintOf(q, step)) + (where ? '<small>' + where + '</small>' : '') + '</div>' +
           actions(
-            (s.focus === 'q:' + q.id ? btn('Go', 'm1 golog ' + q.id, true) : btn('Follow', 'm1 follow ' + q.id, true)) +
+            (trackedNow(q) ? btn('Go', 'm1 golog ' + q.id, true) : '') +
+              trackButton(q, true) +
               (!lesson && placeOf(step) && step.type !== 'card' ? btn('Show on map', 'm1 map ' + q.id) : ''),
           )
       } else out += '<p class="qVerdict">Completed.' + (Q.closeText(s, q) ? ' <i>' + esc(Q.closeText(s, q)) + '</i>' : '') + '</p>'
@@ -948,10 +939,10 @@ export function questsStage(s, view, deps) {
   }
   // The Journal: tabs over the existing quest journal.
   function journal(existing) {
-    if (beginner(s) && reg.prologue) return firstDaySection()
+    if (beginner(s) && reg.prologue) return fasti() + firstDaySection()
     const body =
       tab === 'commentarii' ? commentarii() : tab === 'papers' ? papersSection() : tab === 'standing' ? standing() : questsSection(existing)
-    return tabs() + body
+    return tabs() + fasti() + body
   }
   return {
     hud: questStrip,

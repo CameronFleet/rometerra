@@ -21,21 +21,11 @@ body.desk #veil section.wide {
   max-height: calc(var(--vh) - 40px);
 }
 /* The minimap itself is sized in JS (radar width x --ui) so its pointer maths
-   stays in plain pixels. Its buttons zoom and undo the zoom on their insets. */
-body.desk #cog {
-  zoom: var(--ui);
-  right: calc(12px / var(--ui));
-  top: calc((var(--top) + var(--mapH)) / var(--ui) + 4px);
-}
+   stays in plain pixels. Its button zooms and undoes the zoom on its insets. */
 body.desk #expand {
   zoom: var(--ui);
   right: calc(6px / var(--ui));
   top: calc(var(--top) / var(--ui));
-}
-body.desk #mapZoom {
-  zoom: var(--ui);
-  right: calc(12px / var(--ui) + 48px);
-  top: calc((var(--top) + var(--mapH)) / var(--ui) + 9px);
 }
 
 /* Pointer affordances */
@@ -58,7 +48,7 @@ body.desk button:focus-visible {
 }
 
 /* Tooltips with key hints (HUD icons). Native title tooltips are too slow. */
-body.desk :is(nav button, #dock .tabs button, #mapZoom button, #profile, #quest) {
+body.desk :is(nav button, #dock .tabs button, #profile) {
   position: relative;
 }
 body.desk [data-tip]::after {
@@ -85,11 +75,10 @@ body.desk [data-tip]:hover::after {
   opacity: 1;
   transition-delay: 0.25s;
 }
-body.desk :is(#cog, #expand, #profile, #mapZoom button)::after {
+body.desk :is(#expand, #profile)::after {
   bottom: auto;
   top: calc(100% + 7px);
 }
-body.desk #cog::after,
 body.desk #expand::after {
   left: auto;
   right: 0;
@@ -172,7 +161,7 @@ body:is(.opening, .flying, .duel).docked #dock {
 }
 #dock .tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr) 36px;
+  grid-template-columns: repeat(5, 1fr) 32px;
   gap: 2px;
   padding: 5px 6px 0;
   border-bottom: 1px solid var(--line);
@@ -247,7 +236,7 @@ body.docked #fieldEat {
   right: 328px;
 }
 /* Lift hovered minimap buttons above the dock so their tooltips show. */
-body.desk :is(#cog, #expand, #mapZoom):hover {
+body.desk #expand:hover {
   z-index: 10;
 }
 /* Modals centre in the street area, beside the docked panel. */

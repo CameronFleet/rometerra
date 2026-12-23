@@ -134,6 +134,7 @@ export function replaceSave(s, incoming) {
     'stick',
     'viae', // Round 14: named streets walked (optional)
     'intro',
+    'untracked', // no quest followed in the street (quest-pill.js; optional)
     'issued',
     'graduate',
     'unclePending',
@@ -167,6 +168,7 @@ export function restore(raw, fallback = fresh()) {
     if (s.dockTab != null && !['Inventory', 'Equipment', 'Skills', 'Journal'].includes(s.dockTab)) delete s.dockTab
     // Round 13: touch joystick on/off (absent = on for touch screens).
     if (s.stick != null && typeof s.stick !== 'boolean') delete s.stick
+    if (s.untracked !== undefined && s.untracked !== true) delete s.untracked // (quest-pill.js)
     // Round 14: streets walked, by key (absent in older saves).
     if (s.viae !== undefined) {
       const v = cleanViae(s.viae)

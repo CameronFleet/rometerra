@@ -9,7 +9,7 @@ import { arenaPlay } from './arena-bot.js'
 // after The Open Door), the city mood (flight: traffic 35%, shutters, extras;
 // restored after), the Journal (series, Commentarii, Papers) and no page errors.
 // Screenshots of every beat: .playtest/m1-ink/. SIZE=iphone|desktop runs one.
-import { onMap } from './m1-helpers.js'
+import { onMap, storyDate } from './m1-helpers.js'
 import assert from 'node:assert/strict'
 import { guideOff } from './guide-off.js'
 import { mkdirSync } from 'node:fs'
@@ -86,7 +86,7 @@ async function size(name, opts, phone) {
     await page.waitForSelector('#begin')
     await click('#begin')
   }
-  const fasti = () => page.locator('#fasti').textContent()
+  const fasti = async () => storyDate(await state())
   const litters = []
   const visible = (sel) => page.locator(sel).first().isVisible().catch(() => false)
   // ---- mini-game players (the way tests/m1-games.js plays them) --------------------------
@@ -346,7 +346,7 @@ async function size(name, opts, phone) {
     's.quests.birds = { at: 1, done: true }; s.xp.Pietas += 1300; s.xp.Streetwise += 400; s.xp.Oratory += 300; s.unlocks = [...(s.unlocks || []), "pietas"]; s.vows = { known: ["jupiter"] }; s.calendar = 7; return s',
   )
   // 2. Seven Copies, begun from the Journal's next best quest.
-  await click('#quest')
+  await click('[data-open="Journal"]:visible')
   await page.waitForSelector('.nextBest')
   assert.match(await page.locator('.nextBest').textContent(), /Seven Copies/)
   await shot('seven-copies-journal')
@@ -370,7 +370,7 @@ async function size(name, opts, phone) {
   assert.equal(flight.density, 0.35)
   await shot('rubicon-flight-street', true)
   // The Feud's first chapter is in the Journal now.
-  await click('#quest')
+  await click('[data-open="Journal"]:visible')
   await page.waitForSelector('.jTabs')
   assert.ok(await page.locator('[data-act="follow watch"]').count(), 'The Feud chapter 1 is in the Journal')
   assert.equal(await page.locator('[data-act="follow main"]').count(), 0, 'no grain story yet')
@@ -404,7 +404,7 @@ async function size(name, opts, phone) {
   assert.equal(after.density, 1, 'the city restored')
   await shot('open-door-restored', true)
   // The Journal: the grain story open, the series, Commentarii pages and Papers.
-  await click('#quest')
+  await click('[data-open="Journal"]:visible')
   await page.waitForSelector('.jTabs')
   assert.ok(await page.locator('[data-act="follow main"]').count(), 'the grain story is in the Journal')
   await shot('journal-quests', true)

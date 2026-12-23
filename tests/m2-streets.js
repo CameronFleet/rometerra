@@ -86,7 +86,7 @@ async function tour(browser, tag, opts, phone) {
       await page.waitForTimeout(700)
       // The phone's map opens closer in than the desktop's; zoom it in to the street.
       for (let i = 0; i < (phone ? 2 : 0); i++) {
-        await page.locator('[data-act="zoom 1.7"]').first().click()
+        await page.evaluate(() => document.querySelector('#city').dispatchEvent(new WheelEvent('wheel', { deltaY: -160, bubbles: true, cancelable: true, clientX: 190, clientY: 300 })))
         await page.waitForTimeout(450)
       }
       await page.screenshot({ path: `${out}/${label}-${tag}-map-${name}.png` })

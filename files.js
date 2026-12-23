@@ -130,6 +130,7 @@ publicFiles.add('corners.js') // 22 Dec: the bigger map's paving with shared cor
 publicFiles.add('thrift.js') // 22 Dec: what the city holds in memory, and for how long
 publicFiles.add('stats-panel.js') // ?stats=1: a readout for a test on a real phone; fetched only then
 publicFiles.add('turns.js') // the city built in steps, so that the title goes on moving
+publicFiles.add('quest-pill.js') // the followed quest's line over the bottom bar
 publicFiles.add('walk-card.js') // the quest card on a walk to a place picked on the map
 for (const k of ['great-baths.js', 'tools/street/plan/caracalla.js', ...['block', 'range', 'garden', 'back', 'pool', 'cold', 'yards', 'hot', 'library', 'shut', 'shutlib', 'sunlight', 'shafts'].map((q) => 'great-caracalla-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['great-constantine.js', 'tools/street/plan/basilicaconstantine.js', ...['outside', 'shut', 'nave', 'sunlight', 'shafts'].map((q) => 'great-basilicaconstantine-' + q + '.js')]) publicFiles.add(k)

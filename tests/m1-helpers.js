@@ -54,6 +54,13 @@ export async function boot() {
   return { webkit, devices, server, browser, url, close }
 }
 
+// The story date as the Quests page writes it (quests-view.js, .today), worked out from the save: nothing is opened for it.
+export async function storyDate(s) {
+  const { followed, recalled } = await import('../quests-view.js'), { dateLabel } = await import('../calendar.js')
+  const q = followed(s), rec = recalled(s, q)
+  const { roman, english } = dateLabel(rec ? q.date : Math.max(s.calendar || 5, q?.date || 0))
+  return roman + ' ' + english + ' · 49 BC' + (rec ? ' · recollection' : '')
+}
 // Expected fixed XP of a quest, as the registry pays it: rewards.xp + every step's xp/grant.xp
 // (+ the chosen options' xp). Combat-paid XP (rival blows, the crew fight, the Lemures) is not in it.
 export function questXp(id, picks = {}) {
@@ -127,7 +134,7 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
       .isVisible()
       .catch(() => false)
   const strip = () => page.locator('#quest').textContent()
-  const fasti = () => page.locator('#fasti').textContent()
+  const fasti = async () => storyDate(await state())
   const snap = () =>
     page.evaluate(() => {
       const c = document.querySelector('.mgCanvas')

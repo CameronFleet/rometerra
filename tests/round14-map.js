@@ -67,7 +67,7 @@ async function checks(page, phone, tag) {
   await shot('1-open-street-level')
   // 2. Natural zoom out to the whole city, the marker stays (smaller view, same marker), quest pins still drawn.
   if (phone) {
-    await tap('[data-act="zoom 0.6"]')
+    await page.evaluate(() => document.querySelector('#city').dispatchEvent(new WheelEvent('wheel', { deltaY: 160, bubbles: true, cancelable: true, clientX: 190, clientY: 300 })))
     await page.waitForTimeout(400)
   } else for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 120), await page.waitForTimeout(60)
   await tap('[data-act="zoom 0"]')
@@ -109,7 +109,7 @@ async function checks(page, phone, tag) {
   await shot('5-walking-to-decimus')
   // 6. Quests tab → On the map.
   if (phone) {
-    await tap('#cog')
+    await tap('[data-open="Settings"]:visible')
     await page.waitForTimeout(300)
     await tap('#veil [data-open="Journal"]')
   } else await page.keyboard.press('j')

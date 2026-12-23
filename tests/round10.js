@@ -185,8 +185,8 @@ try {
       'Skills',
       'Quests',
     ])
-    assert.ok((await page.locator('#cog').boundingBox()).width >= 44)
-    await tap('#cog')
+    assert.ok((await page.locator('[data-open="Settings"]:visible').boundingBox()).width >= 44)
+    await tap('[data-open="Settings"]:visible')
     await page.waitForSelector('[data-act="reset"]')
     await page.keyboard.press('o')
     await tap('#expand')
@@ -250,7 +250,7 @@ try {
     await shot('pickup-bag')
     assert.equal((await state()).z, 3)
     await act('close')
-    await tap('#quest')
+    await tap('[data-open="Journal"]:visible')
     await page.locator('#odd').evaluate((el) => el.scrollIntoView())
     await shot('oddjobs')
     assert.ok(

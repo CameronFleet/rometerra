@@ -49,8 +49,8 @@ try {
   await shot('forum')
   await tap('#expand')
   await shot('map')
-  await act('zoom 1.7')
-  await act('zoom 1.7')
+  await p.evaluate(() => document.querySelector('#city').dispatchEvent(new WheelEvent('wheel', { deltaY: -160, bubbles: true, cancelable: true, clientX: 190, clientY: 300 })))
+  await p.evaluate(() => document.querySelector('#city').dispatchEvent(new WheelEvent('wheel', { deltaY: -160, bubbles: true, cancelable: true, clientX: 190, clientY: 300 })))
   await shot('zoom')
   // Round 13: filters and the list live in the drawer on phones.
   await tap('#mapHandle')

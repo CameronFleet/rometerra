@@ -59,7 +59,7 @@ try {
     for (let t = 0; t < 110; t++) {
       if (await page.locator(rival + '.purse').isVisible()) break
       if (
-        (await page.locator('#health span').innerText()).split(' / ')[0] * 1 < 29 &&
+        (await page.locator('#health').getAttribute('title')).split(' / ')[0] * 1 < 29 &&
         (await page.locator('#fieldEat[data-act=snack]').isVisible())
       )
         await tap('#fieldEat')

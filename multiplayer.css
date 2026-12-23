@@ -1,4 +1,4 @@
-/* Round 13: other players. Badge and chat button under the health bar, chat log bottom left,
+/* Round 13: other players. Badge and chat button small under the map, chat log bottom left,
    name tags and speech bubbles over heads. Nothing shows unless a name is set and the server is in reach. */
 #mp,
 #mpLog,
@@ -16,41 +16,58 @@ body.mp-on:not(.opening):not(.flying) #mpSay:not([hidden]) {
 }
 #mp {
   position: fixed;
-  top: calc(var(--top) + 92px);
-  left: 19px;
-  gap: 6px;
+  top: calc(var(--top) + var(--mapH) + 1px);
+  right: 8px;
   z-index: 2;
 }
+/* Small to look at, 44 px to tap. */
 #mp button {
-  font: 650 11px/19px system-ui;
-  border-radius: 10px;
-  padding: 0 9px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 3px;
+  display: grid;
+  place-items: center;
   border: 0;
+  background: none;
+  box-shadow: none;
   color: white;
-  background: #291f1ee6;
-  white-space: nowrap;
 }
-#mpBadge::before {
+#mp span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: #291f1ed9;
+  font: 650 12px/24px system-ui;
+}
+#mpChat span {
+  padding: 0;
+  width: 28px;
+}
+#mpChat svg {
+  width: 15px;
+  height: 15px;
+}
+#mpBadge span::before {
   content: '';
-  display: inline-block;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  margin-right: 6px;
-  vertical-align: 0.5px;
   background: #9a8f88;
 }
-#mpBadge.online::before {
+#mpBadge.online span::before {
   background: #5fd06b;
 }
-#mpBadge.connecting::before {
+#mpBadge.connecting span::before {
   background: #f0b74a;
 }
-#mpBadge.refused::before {
+#mpBadge:is(.refused, .busy) span::before {
   background: #e0563f;
-}
-#mp #mpChat {
-  background: #2f7fe0;
 }
 #mp #mpChat[hidden] {
   display: none;
@@ -241,6 +258,8 @@ ul.mp-who li.mine {
 /* Desktop: scaled like the rest of the HUD; the log sits bottom left, clear of the quest card. */
 body.desk #mp {
   zoom: var(--ui);
+  right: calc(8px / var(--ui));
+  top: calc((var(--top) + var(--mapH)) / var(--ui) + 1px);
 }
 body.desk #mpLog {
   zoom: var(--ui);

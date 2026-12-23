@@ -152,7 +152,7 @@ try {
     const stick = page.locator('#stick')
     assert.ok(await stick.isVisible(), label + ': joystick shown on touch')
     const ring = await stick.boundingBox()
-    for (const q of ['#trail', 'nav', '#radar', '#profile', '#cog', '#mapZoom', '#fieldEat', '#mp', '#mpLog']) {
+    for (const q of ['#trail', 'nav', '#radar', '#profile', '#fieldEat', '#mp', '#mpLog']) {
       const el = page.locator(q).first()
       if (!(await el.count()) || !(await el.isVisible())) continue
       assert.ok(!overlap(ring, await el.boundingBox()), `${label}: joystick clear of ${q}`)
@@ -233,7 +233,7 @@ try {
     }
     await orbitWalls(page, label, drag)
     // Settings → Joystick off hides it and survives a reload.
-    await page.locator('#cog').tap()
+    await page.locator('[data-open="Settings"]:visible').tap()
     await page.waitForSelector('#stickPref')
     await page.selectOption('#stickPref', 'off')
     await page.locator('#veil .close').first().tap()

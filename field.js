@@ -11,6 +11,7 @@ import { fightMarks, foeLabel, shake, tellOpening } from './fight-marks.js'
 import { watch as watchVow, vows } from './vows.js' // M2: vows in local rival fights
 import { TUNE } from './tuning.js'
 
+const AFTER = 3000
 export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn, row, menu, display, won, net, idle }) {
   const layer = document.createElement('div')
   layer.id = 'turf'
@@ -67,6 +68,7 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   const shared = new Map() // turf key -> { hp, max, target, flags }
   let health = null, // { hp, max } from the server
     hurtAt = 0,
+    after = null, // { hp, max, at }: his health as a fight left it, over his head a little longer (AFTER ms)
     ateAt = 0,
     sentStats = '',
     statsAt = 0
@@ -416,13 +418,16 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     const compact = view.overhead && !battle
     const collecting = !battle && s.ground.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 5)
     // Online, a rival can hurt you while you walk: show your health until it has healed.
-    const sore = !fighting() && online() && health && health.hp < health.max && now - hurtAt < 9000
+    const sore = !fighting() && online() && health && health.hp < health.max && now - hurtAt < AFTER
     const mine = fighting()
     document.body.classList.toggle('fighting', !!(street || held))
-    hero.hidden = !mine && !sore
-    if (mine || sore) {
+    if (mine) after = { hp: mine.hp, max: mine.you.max, at: now }
+    else if (after && (now - after.at > AFTER || !(after.hp > 0))) after = null
+    // (Through his own eyes there is no head to hang it over: the orb says it.)
+    hero.hidden = (!mine && !sore && !after) || !!view.seeing
+    if (!hero.hidden) {
       const [x, y] = view.screen(p, s.kit.weapon === 'sling' ? 3.88 : s.kit.weapon === 'pilum' ? 3.52 : 2.7)
-      const h = mine || { hp: health.hp, you: { max: health.max } }
+      const h = mine || (sore ? { hp: health.hp, you: { max: health.max } } : { hp: after.hp, you: { max: after.max } })
       place(hero, x, y, h.hp + ' HP', h.hp / h.you.max, 'mark self')
       occupied.push([x, y])
     }
@@ -556,6 +561,9 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     out: () => street?.q.foes[0].tele && stepOut(street.q.foes[0].tele, p, street.q.foes[0]),
   }
   return {
+    get after() {
+      return fighting() ? null : after
+    },
     get wounds() {
       return online() && health && health.hp < health.max ? health : null
     },

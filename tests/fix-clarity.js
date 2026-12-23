@@ -108,7 +108,7 @@ async function start(size, save, { begin = true } = {}) {
   }
   return h
 }
-const controls = ['#cog', '#mapZoom', '#expand', '#radar', '#profile', '#health', '#trail', 'nav', '#stick', '#fieldEat', '#counter', '#repeat', '#mp', '#dock', '#skillsHud']
+const controls = ['#expand', '#radar', '#profile', '#health', '#trail', 'nav', '#stick', '#fieldEat', '#counter', '#repeat', '#mp', '#dock', '#skillsHud']
 // The conversation: the whole line and its button are on the screen, and the button takes the tap.
 const speech = (page) =>
   page.evaluate(() => {
@@ -170,11 +170,9 @@ const sections = {
       }
       await h.close()
     }
-    // The street on its side: the date clear of everything, every place name inside its box.
+    // The street on its side: every place name inside its box.
     for (const size of ['landscape', 'portrait', 'desktop']) {
       const h = await start(size, past({ ...nearest({ x: 27, z: 22 }) }))
-      const hits = await h.hits('#fasti', controls)
-      check(!hits.length, size + ': the date covers ' + hits.join(', '))
       const names = [...new Set([...Object.values(sites).map((n) => n.name), 'Temple of Castor and Pollux', 'Steps of the Temple of Saturn', 'Domus of Q. Fabius Aquila'])]
       const spill = await h.page.evaluate((names) => {
         const d = document.querySelector('#district'),
@@ -183,7 +181,7 @@ const sections = {
       }, names)
       check(!spill.length, size + ': place names spill out of their box', spill.slice(0, 4))
       await h.page.evaluate(() => (document.querySelector('#district').textContent = 'Temple of Castor and Pollux'))
-      const arrow = await h.hits('#bearing', ['#trail', '#cog', '#mapZoom'])
+      const arrow = await h.hits('#bearing', ['#trail'])
       check(!arrow.length || arrow[0] === '(not shown)', size + ': the arrow covers ' + arrow.join(', '))
       await h.shot('1-street')
       await h.close()
@@ -195,18 +193,13 @@ const sections = {
       await h.act('target 0')
       await h.page.waitForSelector('#fieldEat:not([hidden])')
       await wait(500)
-      let hits = await h.hits('#fasti', controls)
-      // On a phone the date steps aside for the fight (fight-marks.js), so nothing is covered.
-      check(!hits.length || hits[0] === '(not shown)', size + ': in a fight the date covers ' + hits.join(', '))
-      hits = await h.hits('#fieldEat', ['#cog', '#mapZoom', '#trail', 'nav', '#fasti'])
+      let hits = await h.hits('#fieldEat', ['#trail', 'nav'])
       check(!hits.length, size + ': Eat overlaps ' + hits.join(', '))
       await h.shot('2-fight')
       await h.close()
       const domus = shops.find((q) => q.name === 'Domus')
       const g = await start(size, past({ x: domus.x, z: domus.z }))
       await g.page.waitForSelector('#counter:not([hidden])')
-      hits = await g.hits('#fasti', controls)
-      check(!hits.length, size + ': at a shop the date covers ' + hits.join(', '))
       hits = await g.hits('#counter', ['#bearing'])
       check(!hits.length, size + ': the arrow covers the job button')
       await g.shot('2-job-button')
@@ -276,7 +269,7 @@ const sections = {
       await h.shot('5-street-name')
       check(c.height <= 46, size + ': the street name is one line', c)
       check(c.bottom < c.vh * 0.42, size + ': the street name is at the top, clear of Lucius', c)
-      const hits = await h.hits('#viaCard', controls.concat('#fasti'))
+      const hits = await h.hits('#viaCard', controls)
       check(!hits.length, size + ': the street name covers ' + hits.join(', '))
       await h.press('#viaCard')
       await wait(200)

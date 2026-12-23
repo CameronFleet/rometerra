@@ -74,7 +74,7 @@ try {
     }
     if (process.env.PANEL !== '0' && step === steps.at(-1)) {
       await hide.evaluate((e) => e.remove())
-      await page.click('#cog')
+      await page.click('[data-open="Settings"]:visible')
       await page.waitForTimeout(700)
       await page.evaluate(() => document.querySelector('#draw')?.scrollIntoView({ block: 'center' }))
       await page.screenshot({ path: `${out}/${size}-settings.jpg`, type: 'jpeg', quality: 90 })
@@ -91,7 +91,7 @@ try {
       console.log(size, 'after a reload', await page.evaluate(() => localStorage.getItem('rometerra.detail')), 'dots', await page.evaluate(() => document.querySelector('canvas').width))
       await page.click('#begin')
       await page.waitForTimeout(4000)
-      await page.click('#cog')
+      await page.click('[data-open="Settings"]:visible')
       await page.waitForTimeout(700)
       // Every step in turn, while it runs: the longest frame, and what is remembered.
       for (const [id, n] of [['draw', 0], ['quality', 0], ['quality', 4], ['draw', 4], ['draw', 1], ['quality', 1], ['draw', 3], ['quality', 3], ['draw', 2], ['quality', 2]]) {

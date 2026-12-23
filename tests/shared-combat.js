@@ -80,7 +80,7 @@ try {
   phoneBrowser = await webkit.launch()
   const ctx = await phoneBrowser.newContext({ ...devices['iPhone 15'] })
   const c = await join(null, 'Sarah', -122, 132, ctx)
-  for (const page of [a, b, c]) await until(() => page.locator('#mpBadge').textContent().then((t) => t === '3 citizens online'), '3 online')
+  for (const page of [a, b, c]) await until(() => page.locator('#mpBadge').getAttribute('aria-label').then((t) => t === '3 citizens online'), '3 online')
   await a.screenshot({ path: out + '/before-fight-desktop.png' })
   await attack(a, 'Lv 3')
   await new Promise((r) => setTimeout(r, 700))
@@ -114,7 +114,7 @@ try {
   // F3: online, the First Day's lesson is still Lucius's own fight (telegraphs and all); a shared rival is not.
   assert.equal(await a.evaluate(() => window.__street.state), null, 'an online street fight is the server\'s')
   const f = await join(chrome, 'Novus', 0, 14, null, { intro: 3 })
-  await until(() => f.locator('#mpBadge').textContent().then((t) => /online/.test(t)), 'the new player online')
+  await until(() => f.locator('#mpBadge').getAttribute('aria-label').then((t) => /online/.test(t)), 'the new player online')
   await f.click('#advance')
   await until(() => f.evaluate(() => window.__street.state?.tele), 'the lesson\'s wind-up, online')
   await until(() => f.evaluate((k) => JSON.parse(localStorage.getItem(k)).intro === 4, saveKey), 'the lesson done, online', 40000)
