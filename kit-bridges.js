@@ -45,7 +45,7 @@ export function places() {
       for (const [t, s] of [[a, -1], [b, 1]]) add(P(t + s * 0.5), 7.5, 0.5, how.timber ? 0xb3a583 : how.stone, [part('bank', t + s * 0.5)], { small: 2 })
     }
   })
-  // The Claudia with Nero's branch over the Caelian, and the Antoniniana: a pier wherever the ground is free, an arch between two.
+  // The Claudia with Nero's branch over the Caelian, and the Antoniniana: a pier wherever the ground is free for two, an arch between them.
   let n = 0
   for (const q of segments(aqueducts.slice(3, 5))) {
     const count = Math.ceil(q.l / STEP), step = q.l / count, line = Math.atan2(-q.dz, q.dx), P = (i) => [q.x + q.dx * i * step, q.z + q.dz * i * step]
@@ -53,7 +53,7 @@ export function places() {
     const stone = n === 0, colour = stone ? ROUGH : BRICK[n % 3]
     n++
     for (let i = 0; i < count; i++) {
-      if (!stands[i]) continue
+      if (!stands[i] || !(stands[i - 1] || stands[i + 1])) continue // (a pier alone looks like a chimney)
       const p = P(i), y = elevation(...p), parts = [{ k: 'bridges-aqpier', x: p[0], y, z: p[1], yaw: line, sx: 1, sy: 1, sz: 1 }], boxes = [{ x: p[0], z: p[1], w: PIER, d: 2.1, h: TOP, yaw: line, base: y, thin: true }]
       if (stands[i + 1]) {
         const e = P(i + 1), h = elevation(...e), m = P(i + 0.5), gap = step - PIER
