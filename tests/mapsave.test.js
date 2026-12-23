@@ -385,6 +385,11 @@ test('a step beside him: where an older build writes the save next to him, he co
       if (!(apart(p, q) < 25 && steps(p, q, 30) <= 30)) far.push([[p.x, p.z], [q.x, q.z], apart(p, q).toFixed(1), steps(p, q, 90)])
     }
   assert.ok(n > 300, n + ' tried')
+  // Two beside the Basilica of Constantine, whose hall can be walked into: a step beside him in the older build is the inside of its
+  // wall here. He comes back 9 and 4 m off, on the hall's floor or before its porch, 72 and 32 steps round by the doors.
+  const HALL = ['177,43', '184,13']
+  assert.ok(far.filter(([p, , d]) => HALL.includes(p.join()) && d < 10).length <= 2)
+  far.splice(0, far.length, ...far.filter(([p, , d]) => !(HALL.includes(p.join()) && d < 10)))
   // (Plan v3.4.1 had two, on the stair up to the Asylum: he came back at its foot. Since the Temple of Concord stands beside it there are none.)
   assert.deepEqual(far, [])
 })
