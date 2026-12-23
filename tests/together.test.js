@@ -54,3 +54,23 @@ test('what is put away is placed again when it is shown, wherever its parents ha
   assert.deepEqual([c.matrixWorld.elements[12], c.matrixWorld.elements[13], fixed.matrixWorld.elements[12]], [5, 2, 5])
   assert.equal(c.getWorldPosition(new T.Vector3()).x, 5)
 })
+
+test('something that comes into a building after it has faded once fades with it, and the picture goes on', async () => {
+  const { fadeGroup } = await import('../thrift.js')
+  const T = await import('three'), house = new T.Group(), mesh = () => new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial()), twin = (m) => { const t = new T.Mesh(m.geometry, new T.MeshBasicMaterial()); t.userData.depthTwin = true; m.add(t); return t }
+  const wall = mesh(), late = mesh(), keeper = mesh(), shared = late.material
+  keeper.userData.person = true
+  house.add(wall, keeper)
+  fadeGroup(house, 0.5, twin)
+  fadeGroup(house, 1, twin)
+  wall.add(late)
+  fadeGroup(house, 0.2, twin)
+  assert.equal(late.material.opacity, 0.2)
+  assert.equal(late.userData.twin.visible, true)
+  assert.notEqual(late.material, shared) // (others wear it too)
+  assert.equal(shared.opacity, 1)
+  fadeGroup(house, 1, twin)
+  for (const m of [wall, late]) assert.deepEqual([m.material.opacity, m.material.transparent, m.material.depthWrite, m.userData.twin.visible], [1, false, true, false])
+  assert.equal(keeper.material.opacity, 1)
+  assert.equal(wall.children.length, 2) // (one twin, and only one)
+})
