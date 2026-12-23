@@ -9,7 +9,7 @@
 //   cloud(b, x, y, z, s, ...)                              a puff of steam, 20 to 40 triangles, matt and solid (no see-through), so keep it at the walls and over water
 //   bather(b, x, y, z, yaw, { pose, dress, c, ... })       somebody 2.2 m tall, always clothed. About 150 triangles; 90 in water
 import { C, P, dim, mix, bar } from './parts.js'
-import { STONE, pane, onto, marbled } from './forum.js'
+import { STONE, pane, onto, marbled, faceTo } from './forum.js'
 const pi = Math.PI, tau = 2 * pi, { sin, cos, sqrt, abs, max, min, round, hypot } = Math
 const range = (n) => Array.from({ length: n }, (_, i) => i), SIDES = [-1, 1]
 export const fleck = (a, c = 0) => { const s = Math.sin(a * 127.1 + c * 311.7) * 43758.5453; return s - Math.floor(s) }
@@ -205,4 +205,65 @@ export function bather(b, x, y, z, yaw, { pose = 'stand', dress = 'cloth', c = T
     }, 0, 1, lean)
   }, yaw)
   if (pose === 'wade') ripple(b, x, y, z, 0.6, tone)
+}
+// ---------------------------------------------------------------- parts every great bath house needs, taken over from the Baths of Caracalla. y: the height of the floor they stand on.
+const NEAR = (b) => b.level === 2
+// The wall over the spring of a vault, closed up to the vault's arch. Give it the same n as the vault, or slits open between them.
+export function endWall(b, m, r, spring, rise, color, n = 10, h = 0) { if (!NEAR(b)) n = 4; for (let i = 0; i < n; i++) { const a = (i * pi) / n, c = ((i + 1) * pi) / n; b.tri(m(0, spring, h), m(-cos(c) * r, spring + sin(c) * rise, h), m(-cos(a) * r, spring + sin(a) * rise, h), color) } }
+// A round or flattened vault over [x0, x1, z0, z1], running along 'z' or 'x', with both end walls closed by endWall. holes: ends to leave open, '0' the low one, '1' the high one. panel(i, j): a colour for each sunk panel. Returns the vault's points, (0..1 across, 0..1 along, how far below the skin).
+export function barrel(b, [x0, x1, z0, z1], along, spring, rise, { y = 0, n = 10, m = 6, field = STONE.ivory, panel = null, ends = STONE.ivory, gem = null, holes = '' } = {}) {
+  const z = along === 'z', R = z ? (x1 - x0) / 2 : (z1 - z0) / 2, c = z ? (x0 + x1) / 2 : (z0 + z1) / 2, a0 = z ? z0 : x0, a1 = z ? z1 : x1
+  if (!NEAR(b)) { n = 4; m = 1 }
+  const P1 = (t, s, o = 0) => { const a = (t - 0.5) * pi, q = c + (R - o) * sin(a), v = y + spring + (rise - o) * cos(a), l = a0 + (a1 - a0) * s; return z ? [q, v, l] : [l, v, 2 * c - q] }
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+    const k = 0.66 + 0.34 * abs(sin(((i + 0.5) / n - 0.5) * pi)), q = (g, o) => [P1((i + g) / n, (j + g) / m, o), P1((i + 1 - g) / n, (j + g) / m, o), P1((i + 1 - g) / n, (j + 1 - g) / m, o), P1((i + g) / n, (j + 1 - g) / m, o)]
+    b.quad(...q(0, 0), b.jit(field, 0.02), k, k, k, k); const col = NEAR(b) && panel && panel(i, j); if (col) { b.quad(...q(0.13, 0.04), col, k + 0.1, k + 0.1, k + 0.1, k + 0.1); if (gem) b.quad(...q(0.4, 0.08), gem) }
+  }
+  if (ends) for (const s of [0, 1]) if (!holes.includes(String(s))) endWall(b, z ? (s ? faceTo(c, a1, pi, y) : faceTo(c, a0, 0, y)) : s ? faceTo(a1, c, -pi / 2, y) : faceTo(a0, c, pi / 2, y), R, spring, rise, ends, n)
+  return P1
+}
+// A plain column for long rows: 45 triangles near, 8 far.
+export function post(b, h, r, shaft = STONE.luna, white = STONE.luna) { const n = NEAR(b) ? 5 : 3; if (NEAR(b)) { b.lathe([[r * 1.35, 0, 0.8], [r, r * 0.95], [r * 0.87, h - r * 2], [r * 1.35, h - r * 0.55]], n, [white, shaft, white]); b.box(0, h - r * 0.55, 0, r * 2.9, r * 0.55, r * 2.9, white, 'fblrd') } else b.lathe([[r * 1.1, 0], [r, h]], n, shaft) }
+// A column of 60 triangles: square foot, round base, smooth shaft, a flared capital with four leaves, slab. half: only its front half.
+export function slimCol(b, { h, r, shaft = STONE.luna, white = STONE.luna, half = false }) {
+  const n = half ? 3 : 5, a0 = half ? -pi / 2 : 0, a1 = half ? pi / 2 : tau, c = h - r * 2.2; if (!NEAR(b)) return b.lathe([[r * 1.12, 0], [r, h - r], [r * 1.5, h]], half ? 2 : 4, [shaft, white], a0, a1)
+  b.box(0, 0, half ? r * 0.68 : 0, r * 2.6, r * 0.4, half ? r * 1.3 : r * 2.6, white, half ? 'flrt' : 'fblrt'); b.lathe([[r * 1.28, r * 0.4, 0.85], [r, r * 1.05, 0.8], [r * 0.87, c]], n, [white, shaft], a0, a1); b.lathe([[r * 0.9, c, 0.6], [r * 1.42, h - r * 0.3]], half ? 3 : 5, white, a0, a1)
+  for (let i = 0; i < 4; i++) { const a = pi / 4 + (i * pi) / 2; if (half && i % 3) continue; b.at(0, 0, 0, () => b.quad([-r * 0.3, c + r * 0.2, r * 1.08], [r * 0.3, c + r * 0.2, r * 1.08], [r * 0.22, h - r * 0.4, r * 1.75], [-r * 0.22, h - r * 0.4, r * 1.75], white, 0.75, 0.75, 1.05, 1.05), a) }
+  b.box(0, h - r * 0.3, half ? r * 0.7 : 0, r * 2.9, r * 0.3, half ? r * 1.5 : r * 2.9, white, half ? 'flrd' : 'fblrd')
+}
+// A shallow recess, painted dark towards its back, with a flat marble frame; the wall behind needs a hole. 18 triangles, or 25 with a gable.
+export function nook(b, m, u, v, w, h, deep, { back = STONE.porphyry, side = STONE.ivory, frame = STONE.luna, t = 0.16, gable = false } = {}) {
+  const l = u - w / 2, r = u + w / 2; pane(b, m, l, r, v, v + h, -deep, back, 0.95, 0.95, 0.7, 0.7); if (!NEAR(b)) return
+  b.quad(m(l, v, 0), m(l, v, -deep), m(l, v + h, -deep), m(l, v + h, 0), side, 0.95, 0.7, 0.7, 0.95); b.quad(m(r, v, -deep), m(r, v, 0), m(r, v + h, 0), m(r, v + h, -deep), side, 0.7, 0.95, 0.95, 0.7); b.quad(m(l, v, 0), m(r, v, 0), m(r, v, -deep), m(l, v, -deep), side); b.quad(m(l, v + h, -deep), m(r, v + h, -deep), m(r, v + h, 0), m(l, v + h, 0), side, 0.6, 0.6, 0.6, 0.6)
+  pane(b, m, l - t, l, v, v + h, 0.05, frame); pane(b, m, r, r + t, v, v + h, 0.05, frame); pane(b, m, l - t * 1.5, r + t * 1.5, v + h, v + h + t * 1.3, 0.1, frame); pane(b, m, l - t * 1.4, r + t * 1.4, v - t * 1.2, v, 0.1, frame)
+  if (gable) { const y = v + h + t * 1.3, e = w / 2 + t * 1.9; b.tri(m(u - e, y, 0.09), m(u + e, y, 0.09), m(u, y + w * 0.34, 0.09), frame); b.tri(m(u - e * 0.66, y + 0.06, 0.12), m(u + e * 0.66, y + 0.06, 0.12), m(u, y + w * 0.25, 0.12), back) }
+}
+// Big marble slabs, about s wide, with a stone of another colour let into every one: inset(i, j) gives it, or null.
+export function slabs(b, [x0, x1, z0, z1], s, colors, { inset = null, y = 0, bed = 0xb89a7a, keep } = {}) {
+  const lay = (a, c, f, g, v, col) => b.quad([a, v, g], [c, v, g], [c, v, f], [a, v, f], col); lay(x0, x1, z0, z1, y, bed); if (!NEAR(b)) return
+  const nx = max(1, round((x1 - x0) / s)), nz = max(1, round((z1 - z0) / s)), w = (x1 - x0) / nx, d = (z1 - z0) / nz
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = x0 + (i + 0.5) * w, z = z0 + (j + 0.5) * d; if (keep && !keep(x, z)) continue; lay(x - w / 2 + 0.03, x + w / 2 - 0.03, z - d / 2 + 0.03, z + d / 2 - 0.03, y + 0.014, b.jit(colors[(i + j) % colors.length], 0.04)); const c = inset && inset(i, j); if (c) { const q = min(w, d) * 0.3; b.quad([x, y + 0.03, z + q], [x + q, y + 0.03, z], [x, y + 0.03, z - q], [x - q, y + 0.03, z], b.jit(c, 0.04)) } }
+}
+// A standing bronze lamp on three feet. Returns [x, y, z, power, halo] for b.lamps, because lamps ignore b.at (mirror x yourself).
+export const lampOn = (b, x, z, y = 0, h = 2.4, power = 6.5, halo = 0.8) => { b.at(x, y, z, () => { if (!NEAR(b)) return; for (let i = 0; i < 3; i++) { const a = (i * tau) / 3; b.limb([0, 0.36, 0], [sin(a) * 0.34, 0, cos(a) * 0.34], 0.05, 0.05, STONE.bronze, 3, false) } b.limb([0, 0.3, 0], [0, h, 0], 0.05, 0.045, STONE.bronze, 4, false); b.lathe([[0.06, h - 0.08, 0.8], [0.27, h + 0.08], [0, h + 0.1]], 6, STONE.bronze); b.lit(1.6, () => b.lathe([[0.12, h + 0.1], [0.14, h + 0.24], [0, h + 0.55]], 4, [C.ember, C.flame])) }); return [x, y + h + 0.35, z, power, halo] }
+// A bronze lamp on a chain, its foot `drop` below, three flames. 46 triangles.
+export function hangLamp(b, drop, s = 1.6) { const B = STONE.bronze; b.box(0, -drop + 0.3 * s, 0, 0.05, drop - 0.3 * s, 0.05, B, 'fblr'); b.at(0, -drop, 0, () => { b.lathe([[0, 0], [0.3 * s, 0.12 * s], [0.36 * s, 0.24 * s], [0, 0.3 * s]], 6, [B, STONE.gilt, B]); b.lit(1.7, () => { for (let i = 0; i < 3; i++) { const a = (i * tau) / 3; b.at(sin(a) * 0.3 * s, 0.26 * s, cos(a) * 0.3 * s, () => b.lathe([[0.06 * s, 0], [0, 0.26 * s]], 3, C.flame)) } }) }) }
+// A beam across a wide opening, on its columns: both faces and the underside. way: the way you walk through under it.
+export function lintel(b, [x0, x1, z0, z1, way], y, high, stone = STONE.luna, frieze = STONE.ivory) { const w = x1 - x0, d = z1 - z0; b.box((x0 + x1) / 2, y, (z0 + z1) / 2, w, high * 0.36, d, stone, 'fblrd'); b.box((x0 + x1) / 2, y + high * 0.36, (z0 + z1) / 2, w, high * 0.64, d, frieze, way === 'x' ? 'lr' : 'fb') }
+// A bathing pool with a stone rim round it: [x0, x1, z0, z1] outside, the rim's top `up` over the floor y, the water `down` below that. sides: where the rim shows ('f' is +z); the water runs up to the walls on the others.
+export function sunkPool(b, [x0, x1, z0, z1], { y = 0, up = 0.55, down = 0.18, t = 0.4, color = STONE.luna, inner = STONE.cipollino, band = null, sides = 'fblr', tone = WATER, waves: n = 6, seed = 1, edge = 0.5 } = {}) {
+  rim(b, x0, x1, z0, z1, y, y + up, { t, color, inner, down: down + 0.12, band, sides }); const g = (k) => (sides.includes(k) ? t - 0.02 : 0)
+  water(b, x0 + g('l'), x1 - g('r'), z0 + g('b'), z1 - g('f'), y + up - down, { tone, waves: n, edge, seed })
+}
+// Closed bronze doors on a wall map: two leaves, four sunk panels, two rings. half1: half the opening.
+export const leaves = (b, m, half1, high, { color = STONE.bronze, far = 0x5a3420 } = {}) => { if (!NEAR(b)) return pane(b, m, -half1, half1, 0, high, 0, far); for (const s of SIDES) { const a = min(0, s * half1), c = max(0, s * half1); pane(b, m, a, c, 0, high, 0, color); for (const [v0, v1] of [[0.3, high * 0.46], [high * 0.52, high - 0.3]]) { pane(b, m, a + 0.16, c - 0.16, v0, v1, 0.03, dim(color, 0.72)); pane(b, m, a + 0.26, c - 0.26, v0 + 0.1, v1 - 0.1, 0.055, dim(color, 1.15)) } bar(b, m, s * 0.2, high * 0.49, s * 0.42, high * 0.49, 0.22, 0.14, STONE.gilt) } }
+// A round-headed ring of wedge stones laid flat on a wall, r its inner radius.
+export function ringStones(b, m, r, thick, spring, color, { n = 11, h = 0.08, other = color } = {}) { if (!NEAR(b)) return; const Q = (a, q) => m(-cos(a) * q, spring + sin(a) * q, h); for (let i = 0; i < n; i++) { const a = (pi * i) / n, c = (pi * (i + 1)) / n; b.quad(Q(a, r), Q(c, r), Q(c, r + thick), Q(a, r + thick), i % 2 ? other : color) } }
+// A statue for a niche or a roof, 1 tall, about 60 triangles: feet, long dress or cloak, both arms, a head with hair.
+export function doll(b, what, { stone = STONE.luna, robe = STONE.ivory, cloak = robe } = {}) {
+  const long = what !== 'hero' && what !== 'general'; if (!NEAR(b)) return b.lathe([[0.17, 0], [0.18, 0.7], [0, 1]], 3, robe)
+  if (!long) for (const s of SIDES) b.limb([s * 0.06, 0.5, 0], [s * 0.09, 0, s * 0.05], 0.07, 0.045, stone, 4, false)
+  b.at(0, 0, 0, () => b.lathe(long ? [[0.17, 0, 0.75], [0.125, 0.52], [0.165, 0.74], [0.05, 0.86]] : [[0.17, 0.36, 0.7], [0.125, 0.54], [0.165, 0.74], [0.05, 0.86]], 5, [robe, long ? robe : stone, long ? robe : stone]), 0, [1, 1, 0.72])
+  b.quad([-0.03, 0.2, 0.15], [0.16, 0.3, 0.14], [0.02, 0.84, 0.115], [-0.17, 0.8, 0.07], cloak, 0.8, 0.8, 1.05, 1.05)
+  b.limb([-0.16, 0.77, 0], [-0.24, 0.52, 0.1], 0.045, 0.032, stone, 3, false); b.limb([0.16, 0.77, 0], [0.26, 0.66, 0.16], 0.045, 0.032, stone, 3, false); b.lathe([[0.04, 0.84, 0.75], [0.062, 0.92], [0.055, 0.96]], 5, stone); b.lathe([[0.066, 0.94, 0.85], [0.06, 0.99], [0, 1.02]], 5, dim(stone, 0.72))
 }
