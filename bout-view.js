@@ -920,7 +920,8 @@ export function sandStage(ctx) {
       if (/helmet off/.test(line)) {
         F.hush = 0.97
         // His face, with the other man at the edge of the picture.
-        view.aimLens({ yaw: atan2(f.x - p.x, f.z - p.z) + 0.85, pitch: 0.36, zoom: 11.5, fov: 60, lift: LIFT() })
+        const him = atan2(f.x - p.x, f.z - p.z)
+        view.aimLens({ yaw: him - 1.2, face: him - 0.85, pitch: 0.36, zoom: 11.5, fov: 60, lift: LIFT() })
         later(500, () => { lend(F.b.style, false); F.bare = true; ctx.sound([196]) })
       } else if (/That’s Lucius/.test(line)) (F.hush = 0.7), noise.gasp()
       else if (/LUCIUS/.test(line)) {
@@ -930,7 +931,7 @@ export function sandStage(ctx) {
         noise.cheer(1)
         later(600, () => noise.cheer(1))
         raise(view.hero, 2)
-        view.aimLens({ yaw: C.yaw + 0.3, pitch: 0.5, zoom: 20, fov: 80, lift: LIFT() })
+        view.aimLens({ yaw: C.yaw + 0.3, face: C.yaw + 0.75, pitch: 0.5, zoom: 20, fov: 80, lift: LIFT() })
       } else if (/bread/.test(line)) rain(16)
     } }))
   }
@@ -1095,7 +1096,6 @@ export function sandStage(ctx) {
         }
       }
       F.rig.g.position.set(f.x, ground(f.x, f.z), f.z)
-      if (F.mode === 'finger') view.face = atan2(f.x - p.x, f.z - p.z) // they look at each other
       if (F.mode === 'finger' || F.mode === 'end') !F.leave && turn(F.rig, atan2(p.x - f.x, p.z - f.z), dt || 0.016)
       else turn(F.rig, f.yaw, dt || 0.016)
       F.rig.gaze = 0

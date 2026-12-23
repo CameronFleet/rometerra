@@ -1736,6 +1736,7 @@ export function* createView(canvas, state) {
     const aim = (path.length && lookAhead(p, path)) || work || stances.get(opponent || fight?.foes[target])
     if (aim && Math.abs(aim.x - p.x) + Math.abs(aim.z - p.z) > 0.02) facing = Math.atan2(aim.x - p.x, aim.z - p.z)
     if (seeing && !path.length && !work) facing = bearing - Math.PI
+    if (aimed?.face !== undefined) facing = aimed.face // games: he shows the stands his face
     turn(hero, facing, dt)
     animate(hero, t, dt, path.length, work, !!fight || !!enemy)
     if (!region) locals.forEach((a, i) => {
@@ -2150,7 +2151,6 @@ export function* createView(canvas, state) {
     fightCamera,
     aimLens(o) { if (o?.quick) handled = 9; aimed = o || null }, // games
     lend(kit) { lentKit = kit || null; dress() }, // games
-    set face(yaw) { facing = yaw }, // games
     get hero() { return hero }, // games: a pose of its own after render (a salute)
     scene,
     get shadersLeft() { return warm.left }, // ready.js: how many kinds of surface are still to be made ready
