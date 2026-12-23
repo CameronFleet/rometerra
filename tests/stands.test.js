@@ -38,7 +38,7 @@ test('The edge of it is soft', () => {
 test('No great building fades while he is on its ground; it opens instead', () => {
   assert.match(view, /const his = o\.gives && isIn\(o\.landmark, p\)/)
   assert.match(view, /ghost\(o, his \? 1 : want, dt, initial\)/)
-  assert.match(view, /const want = inside && !his \? 1 :/)
+  assert.match(view, /const want = seeing \|\| \(inside && !his\) \? 1 :/)
   assert.match(read('great-view.js'), /q\.entry = \{ gives: q\.gives,/)
   assert.match(stone, /const entry = \{\n\s+gives, g,/)
 })
