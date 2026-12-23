@@ -35,7 +35,7 @@ import { packScene } from './pack.js'
 import { kit } from './art.js'
 import { createStream } from './stream.js'
 import { option } from './stream-plan.js'
-import { keeper, onlySeen } from './thrift.js'
+import { keeper, onlySeen, fadeGroup } from './thrift.js'
 import { artOf, regionOf } from './regions.js' // M3
 import { trafficView } from './traffic-view.js'
 import { castSpot, castAt, speakerKey, standInsAt } from './quest-cast.js' // who stands where in a quest scene
@@ -318,38 +318,7 @@ export function* createView(canvas, state) {
     o.wake?.() // (a house's own meshes, made the first time it fades)
     const a = snap ? target : ghostStep(from, target, dt)
     o.ghost = a
-    const each = (g, fn) => {
-      for (const c of [...g.children]) {
-        if (c.userData.person || c.userData.depthTwin) continue
-        if (c.material && !Array.isArray(c.material)) fn(c)
-        each(c, fn)
-      }
-    }
-    if (!o.ghostOwn || o.landmark) {
-      o.ghostOwn = true
-      each(o.g, (m) => {
-        if (m.userData.base) return
-        m.material = m.material.clone()
-        m.userData.base = [m.material.opacity, m.material.transparent, m.material.depthWrite]
-        // Only meshes that are solid to begin with get a depth twin (glass, awnings, haze stay as they are).
-        if ((m.isMesh || m.isInstancedMesh) && !m.material.transparent && m.material.depthWrite) m.userData.twin = twin(m)
-      })
-    }
-    const solid = a >= 0.999
-    each(o.g, (m) => {
-      const [opacity, transparent, depthWrite] = m.userData.base
-      const mat = m.material
-      mat.opacity = opacity * a
-      if (mat.transparent !== (transparent || !solid)) {
-        mat.transparent = transparent || !solid
-        mat.needsUpdate = true
-      }
-      mat.depthWrite = depthWrite && solid
-      if (m.userData.twin) {
-        m.userData.twin.visible = !solid
-        if (m.isInstancedMesh) m.userData.twin.count = m.count
-      }
-    })
+    fadeGroup(o.g, a, twin)
   }
   // Every kind of surface made ready before it is wanted (ready.js), and as it is while its building fades: see ghost().
   const fading = (m) => [[m, m.material, true], [m, twinOf(m)]]
