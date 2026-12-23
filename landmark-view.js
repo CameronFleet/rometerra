@@ -5,6 +5,7 @@
 import * as T from 'three'
 import { landmarks, inside, boxes, SHADE, GLOW } from './landmarks.js'
 import { far } from './landmark-far.js'
+import { posts } from './boom.js'
 const fetchers = {
   portunus: () => import('./landmark-near-portunus.js'),
   hercules: () => import('./landmark-near-round.js'),
@@ -152,8 +153,11 @@ function lettering(c) {
   })
 }
 // Boxes for the street camera (boom.js solids).
+const columns = new WeakMap()
+const columnsOf = (list) => columns.get(list) || (columns.set(list, posts(list)), columns.get(list))
 export const cameraBoxes = (o, ref) =>
-  (o.boxes || boxes[o.id]).map(([u, v, w, d, from, to, turn = 0]) => ({
+  (o.boxes || boxes[o.id]).map(([u, v, w, d, from, to, turn = 0], i, list) => ({
+    post: columnsOf(list)[i],
     x: o.x + (u * o.c + v * o.s) * o.scale,
     z: o.z + (v * o.c - u * o.s) * o.scale,
     w: w * o.scale,

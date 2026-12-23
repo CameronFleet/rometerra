@@ -983,6 +983,16 @@ export function* createView(canvas, state) {
     camera.quaternion.setFromEuler(raisedTo.set(view, bearing, 0)).slerp(level, 1 - share)
     return true
   }
+  // From the one kind of lens to the other: where it was as he saw it last (from him), how far the change has come.
+  const GLIDE = 0.95, shown = { off: new T.Vector3(), quat: new T.Quaternion(), fov: 34 }
+  let passage = null, indoors = false
+  // Between two places round him: the direction turns evenly, the distance changes by equal shares.
+  const A = new T.Vector3(), B = new T.Vector3(), Z = new T.Quaternion()
+  function glide(from, to, k, out) {
+    const a = Math.max(0.3, from.length()), b = Math.max(0.3, to.length())
+    Z.setFromUnitVectors(A.copy(from).normalize(), B.copy(to).normalize())
+    return out.copy(A).applyQuaternion(Z.slerp(new T.Quaternion(), 1 - k)).multiplyScalar(a * (b / a) ** k)
+  }
   // Is he on this great building's own ground?
   const isIn = (o, p) => (o.great ? greatAt(p.x, p.z) === o : (([u, v]) => Math.abs(u) < (o.w / 2) * o.scale && Math.abs(v) < (o.d / 2) * o.scale)(onLot(o, p.x, p.z)))
   let airing = 0 // how far the haze is drawn back (0 to 1)
@@ -1035,7 +1045,8 @@ export function* createView(canvas, state) {
     const previousRoom = room
     room = roomAt(p)
     if (room && previousRoom !== room && !fight && !opponent && !initial) {
-      ;[yaw, pitch, zoom] = arrival(room)
+      // (Into a great building on foot he goes on looking the way he looked: turning the picture round in the doorway made him lose his way.)
+      if (!room.landmark?.great) [yaw, pitch, zoom] = arrival(room)
     }
     if (room?.landmark?.set && !fight) closeIn(room.landmark, p, dt, still || initial || previousRoom !== room)
     else through = false
@@ -1084,6 +1095,7 @@ export function* createView(canvas, state) {
     // Trim the very nearest baked details, even when just outside a shoulder ray.
     // Outdoors the eye is kept clear of buildings, so a slightly deeper near
     // plane buys depth precision on a long boom without slicing anything.
+    if (passage) camera.fov = passage.own
     if (camera.fov !== fov) {
       camera.fov += (fov - camera.fov) * ease
       if (Math.abs(camera.fov - fov) < 0.02) camera.fov = fov
@@ -1329,6 +1341,30 @@ export function* createView(canvas, state) {
           (offset + boom - tilt + Math.max(0, armTilt - boom) * T.MathUtils.smoothstep(-tilt, 0.1, 0.6)),
       )
     }
+    // Through a doorway, or from a court in under its roof, the indoor lens takes over from the other: it glides from one place to
+    // the next, round him and with him, and never jumps.
+    const plain = !still && !initial && !fight && !opponent && !vista && !duo && !talkShot && !back && !region
+    if (!plain) passage = null
+    else if (inside !== indoors && shown.off.lengthSq()) passage = { gone: 0, off: shown.off.clone(), quat: shown.quat.clone(), fov: shown.fov, own: camera.fov }
+    indoors = inside
+    if (passage) {
+      passage.gone += dt / GLIDE
+      passage.own = camera.fov
+      const k = T.MathUtils.smoothstep(passage.gone, 0, 1)
+      glide(passage.off, eye.clone().sub(origin), k, eye).add(origin)
+      eye.y = Math.max(eye.y, feetAt(eye.x, eye.z) + 0.4)
+      camera.quaternion.slerpQuaternions(passage.quat, camera.quaternion.clone(), k)
+      if (passage.gone >= 1) passage = null
+      else {
+        camera.fov = passage.fov + (camera.fov - passage.fov) * k
+        camera.near = Math.min(camera.near, 0.2)
+        if (!inside) (dist = Math.max(1, eye.distanceTo(origin))), (tilt = Math.max(0.05, Math.asin(T.MathUtils.clamp((eye.y - origin.y) / dist, -1, 1))))
+      }
+      camera.updateProjectionMatrix()
+    }
+    shown.off.copy(eye).sub(origin)
+    shown.quat.copy(camera.quaternion)
+    shown.fov = camera.fov
     const direction = eye.clone().sub(origin).normalize()
     camera.updateMatrixWorld()
     // Monument views aim above the player. Test visibility down to the courier's feet.
@@ -1359,7 +1395,9 @@ export function* createView(canvas, state) {
     // ... and so must whoever he is talking to.
     if (duo?.eye) for (const y of [1.2, 1.85]) sightTargets.push({ x: duo.spot.x, y: feetAt(duo.spot.x, duo.spot.z) + y, z: duo.spot.z })
     openTo(camera, p.x, floorY + 1.4, p.z)
-    if (inside) ghosts.clear(), nearSight.clear()
+    const hallOver = room?.landmark?.great ? room.landmark : null
+    // (Indoors the lens never stands behind a wall, but for a moment in a doorway, or with a column between: then that opens.)
+    if (inside && !hallOver) ghosts.clear(), nearSight.clear()
     else {
       sightBlockers(blockers, camera.position, sightTargets, SIGHT.hard, ghosts)
       sightBlockers(blockers, camera.position, sightTargets, SIGHT.soft, nearSight)
@@ -1392,7 +1430,11 @@ export function* createView(canvas, state) {
     } else steam.visible = indoor
     // Buildings whose box holds the lens (Lucius on a temple's steps: the boom isn't pushed out of the one he stands in).
     holding.clear()
-    if (!inside) for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z)) holding.add(b.ref)
+    if (!inside || hallOver) {
+      for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z)) holding.add(b.ref)
+      // (A column of the building he is in a little sooner: the lens goes through it as he walks along.)
+      for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z, 0.9)) if (b.post && b.ref.gives) holding.add(b.ref)
+    }
     const indoorRoom = room?.landmark?.great ? null : room // (a great building's floor is ground like any other: deck)
     const onDais = !!indoorRoom?.style
     // The bigger map's houses: only those near the lens or in its way, and those still fading back, need a look.
@@ -1472,19 +1514,19 @@ export function* createView(canvas, state) {
         // rival he fights), never just for being near him, and never below GHOST_MIN (it stays readable).
         // A lens inside its drawn bounds (eaves, portico, steps) also counts: then it covers the whole view.
         o.sight ??= { on: false, hold: 0 }
-        if (inside) o.sight.on = false
+        if (inside && !(o.gives && isIn(o.landmark, p))) o.sight.on = false
         let lens = false
-        if (!inside && Math.abs(camera.position.x - o.x) < o.w / 2 + 8 && Math.abs(camera.position.z - o.z) < o.d / 2 + 8) {
+        if ((!inside || o.gives) && Math.abs(camera.position.x - o.x) < o.w / 2 + 8 && Math.abs(camera.position.z - o.z) < o.d / 2 + 8) {
           o.bounds ??= new T.Box3().setFromObject(o.g) // buildings don't move: measure once
           // (On a hill the drawn walls stand higher than their mesh: the footprint box knows, so ask it too.)
           lens = (!o.landmark && !o.terrace && lensInside(o.bounds, camera.position)) || holding.has(o) // (a landmark's boxes are its own shape, and so are a terrace wall's)
         }
-        const want = inside ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt)
         // The one he is in (its hall, porch, court or steps) never fades: it opens before him, and no wider than that.
-        const own = o.gives && !inside && isIn(o.landmark, p)
-        ghost(o, own ? 1 : want, dt, initial)
+        const his = o.gives && isIn(o.landmark, p)
+        const want = inside && !his ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt)
+        ghost(o, his ? 1 : want, dt, initial)
         if (o.gives) {
-          const open = own && want < 1 ? (holding.has(o) ? 2 : 1) : 0, was = o.gives.value
+          const open = his && want < 1 ? (holding.has(o) ? 2 : 1) : 0, was = o.gives.value
           o.gives.value = initial ? open : was + Math.sign(open - was) * Math.min(Math.abs(open - was), dt * 4.5)
         }
         continue
