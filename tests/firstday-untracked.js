@@ -106,7 +106,8 @@ try {
   await act('close'); await bare('and it did not turn tracking on again')
   assert.ok(reloaded)
   // Back to Flavia for the letter: her quest goes on untracked, and hands over to the next without the line coming back.
-  await tapPlace(sites.flavia); await clear()
+  if (!(await tapPlace(sites.flavia))) await byMap('Flavia') // (in a crowd the tap can miss her)
+  await clear()
   for (let i = 0; i < 10 && !(await state()).quests.prologue.done; i++) { await wait(700); await clear() }
   assert.ok((await state()).quests.prologue.done, 'The First Day is done')
   await clear(); await act('close'); await bare('and its end hands over quietly'); await shot('end')
