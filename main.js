@@ -3074,6 +3074,17 @@ canvas.onpointerleave = () => {
   selected = null
   $('#tip').style.display = 'none'
 }
+// The first time he goes into Lucius's eyes, and never again: how to get out.
+let eyesTold = false
+function tellEyes() {
+  if (eyesTold) return
+  eyesTold = true
+  try {
+    if (localStorage.getItem('rometerra-eyes')) return
+    localStorage.setItem('rometerra-eyes', '1')
+  } catch {}
+  notify('Through Lucius’s eyes · zoom out to go back')
+}
 canvas.onwheel = (e) => {
   e.preventDefault()
   view.zoom(e.deltaY * 0.018)
@@ -3541,6 +3552,7 @@ function loop(t) {
   try { questArena.frame(blocking() ? 0 : dt) } catch (e) { console.warn(e) } // quest arena hook (never stops the city loop)
   mp.frame(t / 1000, dt, duel.active())
   view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.fighting?.e)
+  if (view.seeing) tellEyes()
   vitals()
   if (playing)
     audio.update(

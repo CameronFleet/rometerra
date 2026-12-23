@@ -989,7 +989,10 @@ export function* createView(canvas, state) {
   // First person: height of his eyes, field of view upright and lying, near plane (nearer than any wall can come: he is kept 0.3 m
   // off), how far up and down he looks, how much more zooming in takes him there.
   const EYES = { height: 1.62, tall: 78, wide: 62, near: 0.12, most: 1.45, press: 0.6 }, NEAREST = 3
-  let eyes = false, sawBefore = false, pressed = 0, pushed = -1e4, reached = -1e4, gaze = 0, eyeLevel = 0
+  let eyes = false, sawBefore = false, pressed = 0, pushed = -1e4, reached = -1e4, gaze = 0, eyeLevel = 0, turning = 0
+  const held = new Set() // fingers on the picture
+  canvas.addEventListener('pointerdown', (e) => held.add(e.pointerId))
+  for (const k of ['pointerup', 'pointercancel']) addEventListener(k, (e) => held.delete(e.pointerId))
   // Between two places round him: the direction turns evenly, the distance changes by equal shares.
   const A = new T.Vector3(), B = new T.Vector3(), Z = new T.Quaternion()
   function glide(from, to, k, out) {
@@ -1067,11 +1070,14 @@ export function* createView(canvas, state) {
     const seeing = eyes && !(fight || opponent || vista || duo || talkShot || fightLens || absent)
     if (seeing) {
       // Walking a way of its own he looks where he goes, unless a hand is on the picture.
-      const to = handled > 1.2 && path.length > 3 && lookAhead(p, path)
+      const to = !held.size && handled > 1.2 && path.length > 3 && lookAhead(p, path)
       if (to && Math.hypot(to.x - p.x, to.z - p.z) > 0.3) {
         const off = Math.atan2(p.x - to.x, p.z - to.z) - yaw
-        yaw += Math.atan2(Math.sin(off), Math.cos(off)) * (1 - Math.exp(-dt * 2))
-      }
+        // (Slowly, and starting and ending softly.)
+        const rest = Math.atan2(Math.sin(off), Math.cos(off))
+        turning += (T.MathUtils.clamp(rest * 1.2, -0.8, 0.8) - turning) * (1 - Math.exp(-dt * 5))
+        yaw += turning * dt
+      } else turning = 0
     }
     const steady = seeing || inside || fight || opponent || vista || duo || talkShot || fightLens
     if (!eyes && !inside && pitch < LOOK.level && ((strode && handled > 0.35) || fight || opponent || fightLens)) pitch = Math.min(LOOK.level, pitch + (LOOK.level + 0.05 - pitch) * (1 - Math.exp(-dt * 1.3)))
@@ -1358,7 +1364,7 @@ export function* createView(canvas, state) {
     }
     // Through a doorway, or from a court in under its roof, the indoor lens takes over from the other: it glides from one place to
     // the next, round him and with him, and never jumps.
-    const plain = !still && !initial && !fight && !opponent && !vista && !duo && !talkShot && !back && !region
+    const plain = !still && !initial && !fight && !opponent && !vista && !duo && !talkShot && !back
     if (seeing) {
       // At the height of his eyes; a step he goes up or down comes a little softer.
       const height = feetAt(p.x, p.z) + EYES.height
