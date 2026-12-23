@@ -365,14 +365,18 @@ export function* landscape(
   }
   // 20 Dec: gates sit square on their road, scaled to clear it, and the wall runs into both piers (world.js).
   // Where the wall stops (at a bridge, an arch or a gate's approach) it ends in a tower, not a cut-off stub.
+  // On the bigger map kit-wall.js draws all of it; here its pieces only keep their numbers, so that nothing after them changes.
   const shown = ramparts.filter((q) => wallBay(q) && !hiddenRamparts.has(q))
-  const isEnd = (q) => shown.filter((o) => o !== q && Math.hypot(o.x - q.x, o.z - q.z) < q.width + 1.5).length < 2
-  for (const q of shown) {
-    wall(q.x, q.z, q.yaw, q.width, q.tower || isEnd(q))
-    yield
+  if (PLAN) for (let n = shown.length + gateWalls.length + gateSites.length; n > 0; n--) skip()
+  else {
+    const isEnd = (q) => shown.filter((o) => o !== q && Math.hypot(o.x - q.x, o.z - q.z) < q.width + 1.5).length < 2
+    for (const q of shown) {
+      wall(q.x, q.z, q.yaw, q.width, q.tower || isEnd(q))
+      yield
+    }
+    for (const q of gateWalls) wall(q.x, q.z, q.yaw, q.width, false)
+    for (const g of gateSites) wall(g.x, g.z, g.yaw, 22, true, true, g.scale)
   }
-  for (const q of gateWalls) wall(q.x, q.z, q.yaw, q.width, false)
-  for (const g of gateSites) wall(g.x, g.z, g.yaw, 22, true, true, g.scale)
   yield
   // A whole grove shares one draw with its paving. Give each tree a centre
   // and crown radius so it can clear the line of sight independently.
