@@ -5,7 +5,7 @@
 import { regionOf } from './regions.js'
 import { person, spot } from './art.js'
 import { animate, turn } from './animation.js'
-import { NAME_KEY, EMOTES, CHAT_MAX, nameProblem, tidyName, serverUrl, alone, SOON, lookOf, kitOf, packPos, readSnapshot, sample } from './presence.js'
+import { NAME_KEY, EMOTES, CHAT_MAX, nameProblem, tidyName, serverUrl, alone, SOON, lookOf, kitOf, busy, busyWith, packPos, readSnapshot, sample } from './presence.js'
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
 
@@ -274,11 +274,12 @@ export function multiplayer({ s, p, view, notify }) {
     const shade = spot(scene, x, z, 1.1, 0.9)
     const tag = document.createElement('div')
     tag.className = 'mp-tag'
-    tag.innerHTML = '<span class="mp-bubble" hidden></span><b>' + esc(n) + '</b>'
+    tag.innerHTML = '<span class="mp-bubble" hidden></span><b>' + esc(n) + '</b><i class="mp-busy">' + busyWith(look) + '</i>'
     tags.append(tag)
     others.set(id, { id, name: n, look, cloak, fig, shade, tag, track: [{ t: performance.now(), x, z, yaw }] })
   }
   function dress(o, look, cloak) {
+    o.tag.querySelector('.mp-busy').textContent = busyWith(look) // games
     const { x, z } = o.fig.g.position,
       yaw = o.fig.g.rotation.y
     scene.remove(o.fig.g)
@@ -383,6 +384,7 @@ export function multiplayer({ s, p, view, notify }) {
       const q = sample(o.track, now)
       if (!q) continue
       const g = o.fig.g
+      g.visible = o.shade.visible = !(busy.word && Math.hypot(q.x - p.x, q.z - p.z) < 60) // games: his bout is his alone
       const moving = Math.hypot(q.x - g.position.x, q.z - g.position.z) > 0.002
       if (moving) o.face = Math.atan2(q.x - g.position.x, q.z - g.position.z)
       g.position.set(q.x, 0.092, q.z)
@@ -398,7 +400,7 @@ export function multiplayer({ s, p, view, notify }) {
       // The name tag, above the head, only when close and on screen.
       const [x, y, z] = view.screen({ x: q.x, z: q.z }, 2.75)
       const far = Math.hypot(q.x - p.x, q.z - p.z) > 42
-      o.tag.style.visibility = hidden || far || z > 1 || z < 0 || x < 0 || x > innerWidth || y < 40 || y > innerHeight - 60 ? 'hidden' : 'visible'
+      o.tag.style.visibility = hidden || far || !g.visible || z > 1 || z < 0 || x < 0 || x > innerWidth || y < 40 || y > innerHeight - 60 ? 'hidden' : 'visible'
       o.tag.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)'
     }
     if (myBubble) {

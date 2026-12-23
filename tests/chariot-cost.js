@@ -29,7 +29,7 @@ if (how === 'race') {
   await page.click('#race .card button'); const seen = []
   for (let i = 0; i < 5; i++) { await page.waitForTimeout(18000); seen.push((await gather()).triangles) }
   await page.waitForFunction(() => window.__race.mode === 'done', null, { timeout: 60000 })
-  console.log('race', JSON.stringify(spread(await page.evaluate(() => window.__race.times))), 'triangles', seen.join(' '))
+  console.log('race', JSON.stringify(spread(await page.evaluate(() => window.__race.times))), 'slow [ms, race second, before the start]', JSON.stringify(await page.evaluate(() => window.__race.slow)), 'triangles', seen.join(' '))
   }
 } else {
   const { lane } = await import(at('tools/street/plan/circus.js')), { without, great } = await import(at('great.js')), { saveFile } = await import(at('mapsave.js')), { fresh, saveKey } = await import(at('game.js'))

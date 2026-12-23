@@ -93,7 +93,7 @@ export function raceStage({ s, p, view }) {
   const you = new URLSearchParams(location.search).get('colour'), mine = COLOURS.includes(you) ? you : 'white'
   let round = 0, seedFrom = +(new URLSearchParams(location.search).get('seed') || (Date.now() % 100000))
   const calm = () => document.body.classList.contains('still')
-  const stats = (globalThis.__race = { get mode() { return mode }, get race() { return race }, times: [], hand: () => hand, begin: () => begin(), start: () => start(), set auto(f) { auto = f }, lens })
+  const stats = (globalThis.__race = { get mode() { return mode }, get race() { return race }, times: [], slow: [], hand: () => hand, begin: () => begin(), start: () => start(), set auto(f) { auto = f }, lens })
   let auto = null
 
   // ---- His hands: a thumb anywhere, or keys.
@@ -152,7 +152,7 @@ export function raceStage({ s, p, view }) {
     if (on && mode === 'run') { mode = 'pause'; thumb = null; stick.hidden = true; put('<h2>Paused</h2>'); buttons(['Go on', () => pause(false)], ['Start again', begin, 1], ['Leave', leave, 1]) }
     else if (!on && mode === 'pause') (mode = 'run'), put(''), (last = 0)
   }
-  function tell(text, gold = false, small = '', secs = 1.5) { word.textContent = text; if (small) { const el = document.createElement('small'); el.textContent = small; word.append(el) } word.className = 'word on' + (gold ? ' gold' : ''); wait = secs }
+  function tell(text, gold = false, small = '', secs = 1.5) { word.textContent = text; if (small) { const el = document.createElement('small'); el.textContent = small; word.append(el) } word.className = 'word on' + (gold ? ' gold' : '') + (text.length > 22 ? ' long' : ''); wait = secs }
 
   // ---- A race
   function line() {
@@ -265,7 +265,7 @@ export function raceStage({ s, p, view }) {
     pose(M, x, 0, z, yaw); put1('starter', 0xffffff)
     if (race.going) drop += dt
     const f = race.going ? drop : 0, fall = min(5.2, 2.6 * f * f)
-    pose(M, x + 0.1 + 0.5 * f * sin(f * 6), 5.5 - fall, z + 0.7, yaw + f * 2 + 0.2 * sin(clockT * 3), f ? 0.7 * sin(f * 7) : 0.08 * sin(clockT * 4), 0, 1.15); if (f < 5) put1('cloth', 0xffffff)
+    A.copy(M); pose(M, 0.72 + 0.6 * f * sin(f * 6), 5.45 - fall, 0.2 + f, f * 1.5 + 0.15 * sin(clockT * 3), f ? 0.7 * sin(f * 7) : 0.08 * sin(clockT * 4), 0, 1.25); M.premultiply(A); if (f < 5) put1('cloth', 0xffffff)
   }
   const put1 = (id, hue) => { const m = sc.kinds[id]; m.setMatrixAt(m.count, M); m.setColorAt(m.count, HUE.set(hue)); m.count++ }
   function draw(dt) {
@@ -363,6 +363,7 @@ export function raceStage({ s, p, view }) {
     // Close to the stone: grit and gold off the hub.
     if (q.state === 'drive' && q.near < 1 && part(q.s).arc && Math.random() < dt * 60 * (1 - max(0, q.near)) ) { const ix = cx - cos(yaw) * 0.75, iz = cz + sin(yaw) * 0.75; sc.puff(ix, 0.5, iz, -sin(yaw) * 2 + Math.random() * 2, 1.4 + Math.random() * 2, -cos(yaw) * 2 + Math.random() * 2, 0.13, 0.45, 1, true) }
   }
+  const WALK = place(START, 0)[0]
   function camera(dt) {
     const q = race.you, a = act[q.colour], still = calm(), wide = innerWidth > innerHeight
     let S = q.s, D = q.d
@@ -381,8 +382,11 @@ export function raceStage({ s, p, view }) {
     const shake = still ? 0 : a.jolt * 0.16 + (q.near < 1 && part(q.s).arc ? 0.015 : 0), jx = shake * sin(clockT * 57), jy = shake * sin(clockT * 71)
     CLEAR.value = seen.back - 4.6 // (short of his own wheels)
     const sn = sin(seen.yaw), cs = cos(seen.yaw), bx = seen.x - sn * seen.back + cs * jx, bz = seen.z - cs * seen.back - sn * jx, by = FLOOR + seen.high + jy
-    const world = (x, z) => without(o, x, z), e = world(bx, bz), t = world(seen.x + sn * 5, seen.z + cs * 5)
-    lens.up.set(0, 1, 0); lens.position.set(e.x, o.base + by, e.z); lens.lookAt(t.x, o.base + (wide ? 1.7 : 1.35), t.z); lens.rotateZ(seen.roll)
+    const world = (x, z) => without(o, x, z), parade = mode === 'run' && hold > 1.7, k = parade ? hold / 4.6 : 0
+    // The teams walk out of the gates towards the lens; then it stands behind his own.
+    const e = parade ? world(WALK + 15 - 3 * k, 7 - 5 * k) : world(bx, bz), t = parade ? world(WALK - 10, 4.9) : world(seen.x + sn * 5, seen.z + cs * 5)
+    lens.up.set(0, 1, 0); lens.position.set(e.x, o.base + (parade ? 2.6 : by), e.z); lens.lookAt(t.x, o.base + (parade ? 1.9 : wide ? 1.7 : 1.35), t.z); if (!parade) lens.rotateZ(seen.roll)
+    if (parade) CLEAR.value = 1
     if (lens.fov !== seen.fov || lens.aspect !== innerWidth / innerHeight) (lens.fov = seen.fov), (lens.aspect = innerWidth / innerHeight), lens.updateProjectionMatrix()
     lens.updateMatrixWorld()
     sc.tall.value = R.renderer.domElement.height
@@ -439,7 +443,7 @@ export function raceStage({ s, p, view }) {
         line(); mode = 'load'
     }
     const dt = last ? min(0.1, (t - last) / 1000) : 1 / 60
-    if (last && mode === 'run') stats.times.push(t - last)
+    if (last && mode === 'run') { stats.times.push(t - last); if (t - last > 25) stats.slow.push([Math.round(t - last), +race.t.toFixed(2), +hold.toFixed(2)]) }
     last = t; clockT += dt
     if (mode === 'load') {
       const k = R.load(10)

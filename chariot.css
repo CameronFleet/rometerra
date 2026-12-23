@@ -12,6 +12,7 @@ body.racing main > *:not(canvas) { display: none !important; }
 #race .breath.blown b { background: #d8563a; }
 #race .word { position: absolute; left: 0; right: 0; top: 19%; text-align: center; font: 700 24px/1.2 Cinzel, Georgia, serif; text-shadow: 0 2px 5px #2a1206, 0 0 18px #2a1206aa; opacity: 0; transition: opacity 0.18s; pointer-events: none; padding: 0 20px; }
 #race .word.on { opacity: 1; }
+#race .word.long { font-size: 19px; }
 #race .word.gold { color: #ffd56b; }
 #race .word small { display: block; font: 500 17px/1.3 Georgia, serif; color: #fff6df; }
 #race .stick { position: absolute; width: 112px; height: 112px; margin: -56px; border-radius: 50%; border: 2px solid #fff6df66; pointer-events: none; }

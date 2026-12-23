@@ -37,11 +37,17 @@ export function serverUrl(loc = location, by = alone) {
 
 // What you're wearing, as the item ids the other side can dress a figure in.
 // M2: the under-armour is hidden under the body armour, so it is not sent.
+// games: what he is busy with goes along as one more word in that list, which the server passes on and older games skip
+// (kitOf). `busy.kit`: the lent kit he is seen in meanwhile. bout-view.js and the races set it.
+export const BUSY = { inabout: 'in a bout', racing: 'racing' }
+export const busy = { word: '', kit: null }
+export const busyWith = (list) => BUSY[(list || []).find((k) => Object.hasOwn(BUSY, k))] || ''
 export const lookOf = (s) =>
   Object.keys(slots)
     .filter((k) => k !== 'under')
-    .map((k) => s.kit?.[k])
+    .map((k) => (busy.kit || s.kit)?.[k])
     .filter((k) => k && equipment[k])
+    .concat(busy.word || [])
 export function kitOf(list) {
   const kit = {}
   for (const k of list || []) if (equipment[k]) kit[equipment[k].slot] = k

@@ -106,7 +106,7 @@ for (const [id, [draw]] of Object.entries(list)) {
   const b = bench(T, 11, true)
   b.level = 2
   draw(b)
-  const m = bake(T, b, { cell: 0.12, ground: id === 'wheel' ? 1 : 0.5, strength: 0.8 }), parts = { own: [], dyed: [] }
+  const m = bake(T, b, { cell: 0.12, ground: id === 'wheel' ? 1 : 0.5, strength: id === 'cloth' ? 0 : 0.8 }), parts = { own: [], dyed: [] }
   for (let t = 0; t < b.pos.length / 9; t++) {
     const dyed = b.col[t * 9] > 2.5, to = parts[dyed ? 'dyed' : 'own']
     for (let c = 0; c < 3; c++) { const o = t * 9 + c * 3; to.push([0, 1, 2].map((k) => Math.round(m.pos[o + k] / UNIT)).concat([0, 1, 2].map((k) => Math.round(255 * Math.sqrt(min(1, m.col[o + k] / (dyed ? 8 : 1))))))) }

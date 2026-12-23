@@ -330,3 +330,6 @@ body.inPit #notice {
     width: calc(100vw - 108px);
   }
 }
+/* games: what someone is busy with, under his name */
+.mp-tag .mp-busy { font: 600 11px/14px system-ui; color: #ffe3a1; background: #2b1a12d9; border-radius: 7px; padding: 0 6px; white-space: nowrap; margin-top: -2px }
+.mp-tag .mp-busy:empty { display: none }
