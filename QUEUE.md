@@ -101,3 +101,4 @@ FOR PLAN v3.6: Basilica of Constantine stands turned by half in its lot (yaw 2.7
 QUESTS TO PROPOSE: Roma's door (-19.6, 0) and the wedding altar (30.4, 2.6), in the temple's own axes (Venus and Roma, 7108826).
 
 **BATCH 2 (coordinator, 23 Dec 00:22):** moneta (a2566a4932b03d806), janus + juno + spes (ad7d8d106c9ba671e), mark138 + mark129 (abb50a342efe5dfff). One round, light, outside only, game only after trains 6 and 7; rules in batch2.txt, renders through later.sh. Then cattle market (maxima, mark48, southmarket) and Portico of Octavia only if before 04:00 and the installers aren't behind. Apollo Medicus needs a lot (PLAN v3.6, asked through the PM). Everything else waits for Cameron's list.
+- Apollo Medicus has its lot: `apollo` in plan v3.5.10 (11f94b0), 14 x 24, yaw -0.4189, steps in front as in 49 BC, quest spot at the foot of the steps. Not to be modelled before Cameron's list. See the `apollo` block in plan/v3.5.10/changes.json.
