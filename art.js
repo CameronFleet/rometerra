@@ -29,7 +29,7 @@ import * as bench from './dense.js'
 import { bakedPiece } from './stream-baked.js'
 import { things, STREET_FOUNTAIN } from './marks.js'
 import { shrines as compita, draw as drawShrine } from './compita.js'
-import { bathOrigin, objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateWalls, blockProp, freeLot } from './world.js'
+import { bathOrigin, objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateSites, gateWalls, blockProp, freeLot } from './world.js'
 import { roomAt } from './camera.js'
 import { viae, roadwayAt } from './viae.js'
 import { padAt } from './junctions.js'
@@ -3583,7 +3583,7 @@ function streetLife(scene, lanes) {
       return { a, pieces, batchList }
     },
   )
-  const pool = PLAN && poolSize() ? crowdPool({ viae: paved, open: street, squares: strolls(walkable), size: poolSize() }) : null
+  const pool = PLAN && poolSize() ? crowdPool({ viae: paved, open: street, squares: strolls(walkable), gates: [...gateSites, ...shrines.filter((m) => /^Porta /.test(m.name) && !m.gone)], size: poolSize() }) : null
   let around = 0 // the crowd's own, near him, when last drawn
   if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
   const contact = spot(new T.Group(), 0, 0, 1, 1)
