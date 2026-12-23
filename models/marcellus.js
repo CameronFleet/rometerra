@@ -7,7 +7,7 @@ import { STONE as S, faceTo, pane, on } from '../kit/forum.js'
 import { C, P, dim, mix, bar, lamp } from '../kit/parts.js'
 import { T, own, out, rim, TIGER, CHAIR, PLAYERS } from '../gallery/plan/marcellus.js'
 const pi = Math.PI, tau = 2 * pi, { sin, cos, abs, max, min, round, hypot, atan2, sqrt } = Math, SIDES = [1, -1], near = (b) => b.level === 2
-const TRAV = [1.03, 0.9, 0.65], PALE = [1.16, 1.1, 0.88], WHITE = [1.22, 1.18, 1.0], WARM = [1.0, 0.86, 0.62], BLUE = 0x3f6f86, RED = 0xa8402c, OCHRE = 0xe0a545, STUCCO = [1.1, 0.98, 0.74], DARK = 0x3a211a, GILT = [1.25, 0.8, 0.2], AFRICAN = 0x6b3038, WOOD = 0x9a6238, TILES = [0xe37c47, 0xc55230, 0xcf5935, 0xd9683c]
+const TRAV = [1.06, 0.91, 0.63], PALE = [1.18, 1.07, 0.79], WHITE = [1.22, 1.18, 1.0], WARM = [1.0, 0.86, 0.62], BLUE = 0x3f6f86, RED = 0xa8402c, OCHRE = 0xe0a545, STUCCO = [1.1, 0.98, 0.74], DARK = 0x3a211a, GILT = [1.25, 0.8, 0.2], AFRICAN = 0x6b3038, WOOD = 0x9a6238, TILES = [0xe37c47, 0xc55230, 0xcf5935, 0xd9683c]
 const inT = (b, fn) => b.at(0, 0, T.cz, fn, pi), mir = (b, fn) => { for (const s of SIDES) b.at(0, 0, 0, () => fn(s), 0, [s, 1, 1]) }
 const light = (b, X, y, Z, power, halo = 0) => { const [x, z] = out(X, Z); lamp(b, x, y, z, power, halo) }
 const BAYS = H.baysOf(T.bays, -pi / 2, pi / 2), OUT = H.outer(BAYS, T.R), ANG = pi / T.bays
