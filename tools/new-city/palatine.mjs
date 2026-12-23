@@ -1,4 +1,5 @@
-// The Palatine of 49 BC by itself: a plan with only the hill's eight villas and their streets taken over from plan v3.5.
+// The Palatine of 49 BC by itself: a plan with only the hill's eight villas and their streets taken over from plan v3.5
+// (and, at the end, the turned Baths of Diocletian out of v3.5.9).
 //   node tools/new-city/palatine.mjs <plans' folder> <base, e.g. v3.4.2> <new folder>       then convert.mjs <new folder>
 // v3.5 is v3.4.1 plus the villas and nothing else, so what differs between those two is the patch. It is laid on the base only
 // where the base is still what v3.4.1 was: anything else stops here. Two lane ends come from v3.5.6, which joined them.
@@ -106,8 +107,80 @@ for (const f of ['hills', 'hills-fine']) {
     save(f, all)
   }
 }
+// The Baths of Diocletian turned to their real front, north-east: that one lot out of plan v3.5.9, with its five ways, the paving
+// round it, the two streets that give way to it and the ground (level round the lot, even ramps under the ways).
+{
+  const part = read('v3.5.9', 'changes').diocletian, get = (f) => JSON.parse(readFileSync(join(out, f + '.json'), 'utf8')), { x, z } = part.lot
+  const lots = get('landmarks'), lot = lots.find((q) => q.id === 'diocletian'), late = by(read('v3.5.9', 'landmarks')).get('diocletian')
+  if (lot.x !== x || lot.z !== z || Math.abs(lot.yaw - part.was.yaw) > 0.001) throw new Error('the Baths of Diocletian lie elsewhere in the base')
+  for (const k of ['yaw', 'w', 'd', 'h', 'floor', 'entrances']) lot[k] = late[k]
+  save('landmarks', lots)
+  const roads = get('roads')
+  for (const { id, half, pts, y, was } of part.streets_changed) {
+    const r = roads.find((q) => q.id === id)
+    if (!same(r?.pts, was)) throw new Error(id + ' runs otherwise in the base')
+    Object.assign(r, { half, pts, y })
+  }
+  roads.push(...part.ways_new)
+  save('roads', roads)
+  save('approaches', [...get('approaches').filter((q) => !/^diocletian/.test(q.id)), ...part.paving])
+  let n = 0
+  for (const f of ['hills', 'hills-fine']) {
+    const mine = get(f), was = [read('v3.5.8', f)].flat(), now = [read('v3.5.9', f)].flat()
+    for (const [k, g] of [mine].flat().entries()) now[k].heights.forEach((h, i) => {
+      if (h === was[k].heights[i] || Math.max(Math.abs(g.origin[0] + (i % g.columns) * g.step - x), Math.abs(g.origin[1] + Math.floor(i / g.columns) * g.step - z)) > 175) return
+      if (Math.abs(g.heights[i] - was[k].heights[i]) > 0.3) throw new Error('the ground by the Baths of Diocletian is another in the base, ' + f + ' ' + i)
+      g.heights[i] = h
+      n++
+    })
+    // The Vicus Longus passes the south-east wall with its footway against it, and the hill it lay on was 1.2 m higher than the
+    // floor: a bank he could walk on to, but not down. The hill comes down to the wall there, 1 in 10.
+    const c = Math.cos(part.lot.yaw), s = Math.sin(part.lot.yaw)
+    for (const g of [mine].flat()) g.heights.forEach((h, i) => {
+      const a = g.origin[0] + (i % g.columns) * g.step - x, b = g.origin[1] + Math.floor(i / g.columns) * g.step - z, u = -(a * c - b * s) - part.lot.w / 2, v = a * s + b * c
+      if (u < 0 || u > 30 || v < -140 || v > 10) return
+      const top = part.lot.floor + 0.1 * Math.hypot(u, Math.max(0, v + 20, -110 - v))
+      if (h > top) g.heights[i] = +top.toFixed(2)
+    })
+    save(f, mine)
+  }
+  done.roads.new.push(...part.ways_new.map((q) => q.id))
+  done.roads.changed.push(...part.streets_changed.map((q) => q.id))
+  done.landmarks.changed.push('diocletian')
+  done.diocletian = n
+}
+// The three temples at the vegetable market face the market, and Janus and Hope have changed places: plan v3.5.11, those lots only.
+{
+  const part = read('v3.5.11', 'changes').holitorium, lots = JSON.parse(readFileSync(join(out, 'landmarks.json'), 'utf8')), late = by(read('v3.5.11', 'landmarks'))
+  for (const { id } of part.lots) {
+    const lot = lots.find((q) => q.id === id), was = part.was[id]
+    if (lot.x !== was.x || lot.z !== was.z || Math.abs(lot.yaw - was.yaw) > 0.001) throw new Error(id + ' lies elsewhere in the base')
+    for (const k of ['x', 'z', 'yaw', 'w', 'd', 'h', 'floor', 'entrances']) lot[k] = late.get(id)[k]
+    done.landmarks.changed.push(id)
+  }
+  save('landmarks', lots)
+}
+// The four-way arch of Janus on a square lot, its lane straight through the middle; the house behind it goes (plan v3.5.12). Only
+// when asked for (--janus): the old arch does not fit that lot.
+if (process.argv.includes('--janus')) {
+  const part = read('v3.5.12', 'changes').arch_of_janus, get = (f) => JSON.parse(readFileSync(join(out, f + '.json'), 'utf8'))
+  const lots = get('landmarks'), lot = lots.find((q) => q.id === 'mark48'), roads = get('roads'), plots = get('plots')
+  if (lot.x !== part.was.x || lot.z !== part.was.z) throw new Error('the arch of Janus stands elsewhere in the base')
+  for (const k of ['x', 'z', 'yaw', 'w', 'd', 'h', 'floor', 'opening', 'over']) lot[k] = part.lot[k]
+  save('landmarks', lots)
+  for (const { id, half, pts, y, was } of part.streets_changed) {
+    const r = roads.find((q) => q.id === id)
+    if (!same(r?.pts, was)) throw new Error(id + ' runs otherwise in the base')
+    Object.assign(r, { half, pts, y })
+  }
+  save('roads', roads)
+  for (const { id, touches } of part.houses.changed) plots.find((q) => q.id === id).touches = touches
+  for (const id of part.houses.removed) if (!plots.some((q) => q.id === id)) throw new Error(id + ' is not in the base')
+  save('plots', plots.filter((q) => !part.houses.removed.includes(q.id)))
+  done.landmarks.changed.push('mark48')
+}
 const meta = read(base, 'meta')
 save('meta', { ...meta, version: meta.version + '-palatine' })
-save('changes', { version: meta.version + '-palatine', since: base, what: ['The Palatine of v3.5: eight villas along a hilltop street; the palace is gone'], ...done })
+save('changes', { version: meta.version + '-palatine', since: base, what: ['The Palatine of v3.5: eight villas along a hilltop street; the palace is gone', 'The Baths of Diocletian of v3.5.9, turned to the north-east', 'The three temples at the vegetable market of v3.5.11'], ...done })
 for (const [f, n] of Object.entries(done)) console.log(f, typeof n === 'number' ? n + ' heights' : Object.entries(n).filter(([, l]) => l.length).map(([k, l]) => k + ' ' + l.join(' ')).join(' | '))
 console.log('written to', basename(out))
