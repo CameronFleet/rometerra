@@ -201,6 +201,14 @@ export function onlySeen(scene) {
   }
 }
 
+// A copy of a material for one thing alone. (three's own copy forgets that something stands on its hill already: people
+// then hung in the air, as high again as the hill.)
+export function ownCopy(material) {
+  const copy = material.clone()
+  if (material.defines?.RIGID_BODY) copy.defines = { ...copy.defines, RIGID_BODY: 1 }
+  return copy
+}
+
 // ---- Fading a building's own surfaces (not the people inside it) to `a`; 1 is solid.
 // Each mesh gets a surface of its own the first time: also one that came into the building after it had faded before (someone
 // far off, drawn in one piece), or the whole picture would stop at it. twin(m): its depth-only double.
@@ -210,7 +218,7 @@ export function fadeGroup(g, a, twin) {
     if (m.userData.person || m.userData.depthTwin) continue
     if (m.material && !Array.isArray(m.material)) {
       if (!m.userData.base) {
-        m.material = m.material.clone()
+        m.material = ownCopy(m.material)
         m.userData.base = [m.material.opacity, m.material.transparent, m.material.depthWrite]
         // Only meshes that are solid to begin with get a depth twin (glass, awnings, haze stay as they are).
         if ((m.isMesh || m.isInstancedMesh) && !m.material.transparent && m.material.depthWrite) m.userData.twin = twin(m)

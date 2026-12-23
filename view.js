@@ -35,7 +35,7 @@ import { packScene } from './pack.js'
 import { kit } from './art.js'
 import { createStream } from './stream.js'
 import { option } from './stream-plan.js'
-import { keeper, onlySeen, fadeGroup } from './thrift.js'
+import { keeper, onlySeen, fadeGroup, ownCopy } from './thrift.js'
 import { artOf, regionOf } from './regions.js' // M3
 import { trafficView } from './traffic-view.js'
 import { castSpot, castAt, speakerKey, standInsAt } from './quest-cast.js' // who stands where in a quest scene
@@ -1454,7 +1454,7 @@ export function* createView(canvas, state) {
         if (!o.own) {
           o.g.traverse((m) => {
             if (m.material) {
-              m.material = m.material.clone()
+              m.material = ownCopy(m.material)
               m.material.transparent = true
               m.material.forceSinglePass = true
             }
@@ -1513,7 +1513,7 @@ export function* createView(canvas, state) {
       if (a.fall && !a.fading) {
         a.g.traverse((m) => {
           if (m.material) {
-            m.material = m.material.clone()
+            m.material = ownCopy(m.material)
             m.material.transparent = true
           }
         })

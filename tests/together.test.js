@@ -74,3 +74,14 @@ test('something that comes into a building after it has faded once fades with it
   assert.equal(keeper.material.opacity, 1)
   assert.equal(wall.children.length, 2) // (one twin, and only one)
 })
+
+test('someone in a building on a hill stays on its floor when the building has faded: the hill is not added twice', async () => {
+  const { fadeGroup } = await import('../thrift.js'), { rigid } = (await import('../art.js')).kit
+  const house = new T.Group(), him = new T.Mesh(new T.BoxGeometry(), rigid)
+  assert.ok(rigid.defines.RIGID_BODY)
+  house.add(him)
+  for (const a of [0.5, 1]) fadeGroup(house, a, () => ({ visible: false }))
+  assert.notEqual(him.material, rigid)
+  assert.ok(him.material.defines.RIGID_BODY)
+  assert.ok('STANDARD' in him.material.defines)
+})
