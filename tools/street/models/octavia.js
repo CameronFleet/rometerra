@@ -161,13 +161,13 @@ function court(b) {
 }
 export default {
   id: 'octavia', kind: 'grand', name: 'Portico of Octavia', sub: 'As Septimius Severus rebuilt it in AD 203', notes: [
-    { kind: 'known', text: 'In 49 BC the Portico of Metellus stood here, a century old. Augustus replaced it in his sister Octavia’s name. We show it as rebuilt after a fire in AD 203: that gate still stands.' },
-    { kind: 'known', text: 'Alexander’s riders, bronzes by Lysippus, came here from Macedonia as war booty. It’s said there were more than twenty. Three stand for them here; their place is a guess.' },
+    { kind: 'known', text: 'In 49 BC the Portico of Metellus stood here, a century old. Augustus or his sister Octavia replaced it: ancient writers differ. We show it as restored in AD 203 after fire. That gate stands.' },
+    { kind: 'known', text: 'Alexander’s riders, bronzes by Lysippus, came here from Macedonia as war booty: more than twenty, it’s said. We show three. Whether they still stood here in AD 203 isn’t known.' },
     { kind: 'known', text: 'Pliny heard that porters set Jupiter’s statue in Juno’s temple, and hers in his. The priests took it for the gods’ own wish and left it so.' },
     { kind: 'guessed', text: 'So we put Juno’s peacock on Jupiter’s gable and his eagle on hers. Pliny says only that the decoration was swapped, not what it showed.' },
-    { kind: 'likely', text: 'A lizard and a frog were carved on the temples’ columns. People said they stood for two builders, Saurus and Batrachus: “Lizard” and “Frog” in Greek.' },
-    { kind: 'known', text: 'Cornelia, mother of the Gracchi, sat here in bronze. Pliny noticed that her shoes had no straps. Where she sat in the court isn’t known.' },
-    { kind: 'known', text: 'Octavia founded a library here in memory of her son Marcellus, who died young. Exactly where its rooms lay isn’t known: the three doors are our guess.' },
+    { kind: 'likely', text: 'Pliny saw a lizard and a frog carved at the feet of columns here. Legend made them two builders, Saurus and Batrachus: “Lizard” and “Frog” in Greek.' },
+    { kind: 'known', text: 'Cornelia, mother of the Gracchi, sat here in bronze. Pliny noticed that her shoes had no straps. Where she sat, and whether she still did in AD 203, isn’t known.' },
+    { kind: 'known', text: 'Octavia founded a library here in memory of her son Marcellus, who died young. A senate hall and school are recorded too. Where they lay isn’t known: the three doors are our guess.' },
     { kind: 'guessed', text: 'The real court was about three times as long and wide. We kept the gate large and left out columns. Colours, paintings and the wooden ceilings are ours.' },
   ],
   pieces: {
