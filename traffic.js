@@ -5,6 +5,7 @@
 import { viae } from './viae.js'
 import { walkable } from './world.js'
 import { bernerQuota } from './berners.js'
+import { sight } from './detail.js'
 
 export const KINDS = {
   citizen: { foot: 1, speed: [1.05, 1.5], len: 0.7, w: 0.7 },
@@ -212,6 +213,7 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
     // street refills from the edge of the fog as usual.
     mood = 1,
     thin = false,
+    share = sight.crowd,
     calm = false // a new journey's first moments: no cart is sent out
   const nudge = { x: 0, z: 0 }
   const groups = new Map()
@@ -229,7 +231,7 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
   // Lane-metres near a point, split into town and country, foot and wheeled.
   function nearby(p) {
     const out = { foot: [0, 0], wheeled: [0, 0], spots: [] }
-    const R = radius,
+    const R = radius * sight.folk,
       cx = Math.floor(p.x / 24),
       cz = Math.floor(p.z / 24),
       n = Math.ceil(R / 24)
@@ -318,15 +320,17 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
   function plan(p, hour) {
     const near = nearby(p)
     const scale = gov.scale
+    if (sight.crowd < share) thin = true // (the slider went down: fewer at once)
+    share = sight.crowd
     const cap = {
-      foot: Math.round(caps.foot * scale * mood),
-      wheeled: Math.max(mood < 1 ? 0 : 1, Math.round(caps.wheeled * scale * mood)),
+      foot: Math.round(caps.foot * scale * mood * sight.crowd),
+      wheeled: Math.max(mood < 1 ? 0 : 1, Math.round(caps.wheeled * scale * mood * sight.crowd)),
     }
     const town = density(hour, true),
       country = density(hour, false)
     want = {
-      foot: Math.min(cap.foot, Math.round((near.foot[0] * town.foot + near.foot[1] * country.foot) * mood)),
-      wheeled: calm ? 0 : Math.min(cap.wheeled, Math.round((near.wheeled[0] * town.wheeled + near.wheeled[1] * country.wheeled) * mood)),
+      foot: Math.min(cap.foot, Math.round((near.foot[0] * town.foot + near.foot[1] * country.foot) * mood * sight.crowd)),
+      wheeled: calm ? 0 : Math.min(cap.wheeled, Math.round((near.wheeled[0] * town.wheeled + near.wheeled[1] * country.wheeled) * mood * sight.crowd)),
     }
     return near
   }
@@ -348,7 +352,7 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
           d = spots[n + 2]
         if ((use === 'foot') !== (r.type === 'foot')) continue
         // After the first fill, new arrivals appear out at the edge of the fog.
-        if (filled && d < radius * 0.62) continue
+        if (filled && d < radius * sight.folk * 0.62) continue
         if (d < 5) continue
         const m = mix(hour, r.urban)
         let kind = use === 'foot' ? pickWeighted(m.foot, rand) : pickWeighted(m.wheeled, rand)
@@ -372,18 +376,18 @@ export function traffic({ net = network(), caps = CAPS.desktop, rand = Math.rand
       const near = plan(p, hour)
       // Thin out: anyone well beyond the fog, then the surplus furthest away.
       for (let i = agents.length - 1; i >= 0; i--)
-        if (Math.hypot(agents[i].x - p.x, agents[i].z - p.z) > radius + 14) remove(i)
+        if (Math.hypot(agents[i].x - p.x, agents[i].z - p.z) > radius * sight.folk + 14) remove(i)
       // Milk carts over the quota (the city went quiet) go home first.
       const carts = agents.filter((a) => a.kind === 'bernercart')
       for (let i = bernerQuota(mood, want.wheeled); i < carts.length; i++)
-        if (thin || Math.hypot(carts[i].x - p.x, carts[i].z - p.z) > radius * 0.55) remove(agents.indexOf(carts[i]))
+        if (thin || Math.hypot(carts[i].x - p.x, carts[i].z - p.z) > radius * sight.folk * 0.55) remove(agents.indexOf(carts[i]))
       for (const use of ['foot', 'wheeled']) {
         const mine = agents.filter((a) => a.foot === (use === 'foot'))
         let extra = mine.length - want[use]
         if (extra > 0) {
           mine.sort((a, b) => Math.hypot(b.x - p.x, b.z - p.z) - Math.hypot(a.x - p.x, a.z - p.z))
           for (const a of mine) {
-            if (extra <= 0 || (!thin && Math.hypot(a.x - p.x, a.z - p.z) < radius * 0.55)) break
+            if (extra <= 0 || (!thin && Math.hypot(a.x - p.x, a.z - p.z) < radius * sight.folk * 0.55)) break
             remove(agents.indexOf(a))
             extra--
           }

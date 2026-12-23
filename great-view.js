@@ -10,6 +10,7 @@ import { greats, shut, within, without, sunlit, floorAt, screened } from './grea
 import { far } from './great-far.js'
 import { Stone, four, haloMap, LAMP } from './landmark-view.js'
 import { crowd } from './tools/street/kit/crowd.js'
+import { sight } from './detail.js'
 const files = {
   'pantheon-outside': (q) => import('./great-pantheon-outside.js' + q),
   'pantheon-within': (q) => import('./great-pantheon-within.js' + q),
@@ -89,7 +90,8 @@ const SLICE = 4 // milliseconds of unpacking a frame
 // yet, and the buildings still to come have some 24 MB before one must. It is a ceiling, not a need: what is held is only what stands around him.
 // To go back, if a phone runs short: this one number. tests/great-room.test.js and tests/great-doors.test.js read it from here (greatState().limit)
 // and go with it by themselves; where it is too small for all there are, the first test of great-room says so.
-const HELD = (globalThis.process?.env?.GREAT_HELD || 80) * 1048576, YIELD = 40 // (GREAT_HELD: a smaller one, for tests/great-room.test.js)
+// (The quality slider goes with it: detail.js `greats`, 80 in the middle.)
+const HELD = () => (globalThis.process?.env?.GREAT_HELD || sight.greats) * 1048576, YIELD = 40 // (GREAT_HELD: a smaller one, for tests/great-room.test.js)
 const sizes = new Map() // what each piece holds, once it has been read
 
 // landmark-view.js `unpack`, in steps: yields often, so it can be spread over frames.
@@ -370,7 +372,7 @@ function release(q, which = null) {
 }
 const sizeOf = (q, k) => sizes.get(q.o.id + '-' + k) || 0
 // What is left of it, with all that is on its way counted as here.
-const spare = () => all.reduce((n, q) => n - heldBy(q) - Object.keys(q.asked).reduce((m, k) => m + (q.near[k] ? 0 : sizeOf(q, k)), 0), HELD)
+const spare = () => all.reduce((n, q) => n - heldBy(q) - Object.keys(q.asked).reduce((m, k) => m + (q.near[k] ? 0 : sizeOf(q, k)), 0), HELD())
 const heldBy = (q) => Object.values(q.near).flat().reduce((n, m) => n + m.geometry.userData.held, 0) + (q.crowd?.cost().bytes || 0)
 
 // ---- Once a frame ----
@@ -382,7 +384,7 @@ const apart = (o, x, y, z) => {
 // nearly all of them), and slowly: a building must not change under his eyes. Every one in reach is drawn in full, however many
 // there are (but `fine` pieces, close up only); only their rooms are kept to the two nearest. ?outside=110 for another distance (tests/crowd-cost.js).
 const OUTSIDE = +new URLSearchParams(globalThis.location?.search || '').get('outside') || 0, SLOWLY = 1.2
-const offing = (o) => OUTSIDE || Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))
+const offing = (o) => OUTSIDE || sight.full * Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))
 const deepIn = (o, p) => { const [u, v] = within(o, p.x, p.z); return Math.min(o.w / 2 - Math.abs(u), o.d / 2 - Math.abs(v - o.mid)) } // metres from the edge of its plot
 const outdoor = (o) => o.arch || o.airy // (nothing to be shut in: from its porch he sees the whole square, and it takes no other building's turn)
 const from = (o, k) => (o.inners.includes(k) || o.fine?.includes(k) ? o.draw[k] : Math.max(o.draw[k], offing(o)))
@@ -544,7 +546,7 @@ export const hiddenFrom = (eye) => screened(eye, (o) => (all.find((q) => q.o ===
 export const greatState = () => ({
   held: all.reduce((n, q) => n + heldBy(q), 0),
   close: all.reduce((n, q) => n + (q.close ? heldBy(q) : 0), 0), // of that, those he may be about to enter
-  limit: HELD,
+  limit: HELD(),
   gives: all.filter((q) => q.gives).length,
   jobs: jobs.length,
   step: doing,

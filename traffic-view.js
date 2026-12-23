@@ -9,6 +9,7 @@ import { beastPose, hoofPose, soleHeight, walkPose, wheelAngle, wheelHeight, dog
 import { kit } from './art.js'
 import { elevation } from './geography.js'
 import { lift } from './viae.js'
+import { sight, CROWD_MOST } from './detail.js'
 import { traffic, network, CAPS, trafficHour } from './traffic.js'
 import { bathOrigin, walkable } from './world.js'
 import { arena } from './boss-data.js'
@@ -172,7 +173,7 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
   const quiet = (x, z) => Math.hypot(x - arena.x, z - arena.z) < 34 || (Math.abs(x - bathOrigin.x) < 15 && z > bathOrigin.z - 28 && z < bathOrigin.z + 8)
   const net = network({ check: (x, z) => walkable(Math.round(x), Math.round(z)) && !quiet(x, z) })
   const sim = traffic({ net, caps: phone ? CAPS.phone : CAPS.desktop })
-  const max = (phone ? CAPS.phone : CAPS.desktop)
+  const max = Object.fromEntries(Object.entries(phone ? CAPS.phone : CAPS.desktop).map(([k, n]) => [k, Math.ceil(n * CROWD_MOST)])) // (room for the slider's most)
   const pools = new Map()
   function pool(key, geo, n, mat = rigid) {
     const m = new T.InstancedMesh(geo, mat, n)
@@ -380,8 +381,8 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
       const dx = a.x - p.x,
         dz = a.z - p.z
       const d = Math.hypot(dx, dz)
-      if (d > 72) continue
-      const near = d < 40
+      if (d > 72 * sight.folk) continue
+      const near = d < 40 * sight.full
       const scale = 0.86 + (a.variant % 3) * 0.05
       if (a.foot) {
         if (intercept(a.x, a.z)) continue

@@ -11,6 +11,7 @@ import { toWorld, toLocal } from './streetplan.js'
 import { elevation } from './geography.js'
 import { PLAN } from './city-plan.js'
 import { Squares } from './squares.js'
+import { sight } from './detail.js'
 const flat = { visible: true } // these stand on their own shading: no soft spot under them
 const [KEEPERS, KEPT] = PLAN ? [10, 95] : [4, 34] // shopkeepers seen from the street at a time, and how far off (metres)
 let town = null,
@@ -260,7 +261,7 @@ export function updateHouses(camera, now, dt, lamp, inside, still, haze = 400) {
       })
       .catch(() => setTimeout(() => (waiting = null), 20000)), 250)
   near.length = 0
-  town.out = Math.min(haze, 440)
+  town.out = Math.min(haze, sight.out)
   const round = PLAN ? town.squares.near(camera.position.x, camera.position.z, 120, 'close') : town.things
   for (const h of round) {
     if (!h.entry) continue

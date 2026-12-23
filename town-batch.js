@@ -12,6 +12,7 @@ import * as T from 'three'
 import { SHADE, GLOW, SWAY } from './town-mesh.js'
 import { elevation } from './geography.js'
 import { Squares } from './squares.js'
+import { sight as slider } from './detail.js' // (`sight` is something else here)
 const LAMP = [1.75, 0.78, 0.27] // lamplight at dusk
 const CHANGE = 0.35 // seconds
 const ROW = 256 // instances to a line of the colours' picture (one line each ran past the tallest picture a phone can hold)
@@ -272,6 +273,7 @@ export class Town {
     const { x, y, z } = camera.position, { sight } = this
     sight.length = 0
     let turn = (this.turn = ((this.turn || 0) + 1) % 6)
+    const mid = this.mid.reach * slider.full, close = this.near.reach * slider.full, most = this.near.most * slider.most // (detail.js: the sliders)
     for (const o of this.list) {
       const d = Math.hypot(o.x - x, o.y + o.lift - y, o.z - z)
       o.away = Math.max(0, d - o.r * 0.7) * (o.small || 1) // (what is low is as small on the screen as a house much further off)
@@ -279,11 +281,11 @@ export class Town {
       // Wholly behind the walls of the forum the lens is in: its plainest version will do. What is held to be hidden, and in the
       // picture, is asked again every frame, so that it has its own version back while the wall still covers it; a sixth of the rest.
       const was = o.behind
-      if (!this.behind || o.away >= this.mid.reach * 1.2) o.behind = false
+      if (!this.behind || o.away >= mid * 1.2) o.behind = false
       else if ((was && o.seen) || ++turn % 6 === 0) o.behind = o.away > 25 && this.behind(o.x, o.z, o.ball.center.y + (o.height ? o.height / 2 : o.r) + 1, o.r)
       if (was && !o.behind) o.fresh = true
       if (o.behind) { o.want = FAR; continue }
-      if (o.away < this.mid.reach * 1.2) {
+      if (o.away < mid * 1.2) {
         o.key = o.away * (o.want === NEAR ? 0.88 : 1)
         // On the bigger map what is out of the picture takes no place from what is in it: it has its version the moment it comes in.
         if (o.seen || !this.sights) (o.key += o.seen ? 0 : 25), sight.push(o)
@@ -291,11 +293,11 @@ export class Town {
       } else o.want = FAR
     }
     sight.sort((a, b) => a.key - b.key)
-    let left = this.budget, fine = 0
+    let left = this.budget * slider.most, fine = 0
     for (const o of sight) {
       const twice = o.faded ? 2 : 1 // (a faded thing is drawn twice)
-      let v = o.away < this.mid.reach * (o.want ? 1.12 : 1) ? MID : FAR
-      if (this.ready === NEAR && fine < this.near.most && o.key < this.near.reach && o.cost[NEAR] * twice < left) (v = NEAR), fine++
+      let v = o.away < mid * (o.want ? 1.12 : 1) ? MID : FAR
+      if (this.ready === NEAR && fine < most && o.key < close && o.cost[NEAR] * twice < left) (v = NEAR), fine++
       o.want = v
       if (o.seen) left -= o.cost[v] * twice
     }

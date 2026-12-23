@@ -18,6 +18,7 @@ import { PLAN, onSquare } from './city-plan.js'
 import { unturned } from './city-turn.js'
 import { strays, drape } from './drape.js'
 import { Laying, drain } from './laying.js'
+import { sight } from './detail.js'
 import { streaming } from './stream-plan.js'
 import { walls as terraceWalls, byWall } from './retaining.js'
 import { greats, within } from './great.js'
@@ -222,7 +223,7 @@ export const basesOf = (homes) => homes.filter((h) => h.of.plot).flatMap((h) => 
 })
 // On the bigger map the paving is laid a square of 256 m at a time (SQUARE): those in sight at once, the next ones a little
 // every frame, and far ones are taken up again (laying.js). A piece belongs to the square its middle is in. whole: all at once.
-const SQUARE = 256, SIGHT = 150 // metres: a square's side, and how far off its edge is still seen
+const SQUARE = 256 // metres: a square's side (how far off its edge is still seen: detail.js `paving`)
 const keyOf = (x, z) => Math.floor(x / SQUARE) * 65536 + Math.floor(z / SQUARE)
 // fronts: houses that stand a little back from the footway: [{ x, z, yaw, w, from, to }], the strip before each from its
 // wall to the footway's edge, in metres from its middle.
@@ -987,14 +988,14 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
   }
   function update(p, dt, boom = 0) {
     distance(boom)
-    if (!streaming) laying?.step(p, SIGHT) // (else stream.js does it)
+    if (!streaming) laying?.step(p, sight.paving) // (else stream.js does it)
     tick -= dt
     if (tick > 0) return
     tick = 0.25
     for (const t of tiles.values()) {
       const dx = Math.max(0, Math.abs(t.cx - p.x) - 128),
         dz = Math.max(0, Math.abs(t.cz - p.z) - 128)
-      const show = Math.hypot(dx, dz) < SIGHT
+      const show = Math.hypot(dx, dz) < sight.paving
       for (const m of t.meshes) if (!laying || m.userData.out) m.visible = show && !(farNow && m.material === rutMat)
     }
     for (const l of labels) {
