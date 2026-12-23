@@ -19,7 +19,7 @@ export const TABLE = {
   mark81: [['seven'], null, WARM, [[-3.9, 0, 2.7, 3.3, 0, 5], [3.9, 0, 2.7, 3.3, 0, 5], [0, 0, 10.6, 3.2, 4.7, 14]]], // Septizodium, over its street
   eastlions: [['lions'], null, WARM, [[0, -2.6, 13, 2, 0, 6], [0, 0.1, 10.4, 3.4, 0, 1.2]]], // the Three Lions
 }
-const READY = [] // (ids whose new drawing is in the game; the others keep their old one)
+const READY = Object.keys(TABLE) // (ids whose new drawing is in the game; the others keep their old one)
 export const takes = (o) => READY.includes(o.id)
 export const places = (asked) => asked.map((o) => {
   const [parts, yaw, colours, boxes] = TABLE[o.id]

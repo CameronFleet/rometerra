@@ -57,7 +57,6 @@ function castle(b) {
   trough(b, 3.8, z1, z1 + 1.35, 0.85)
   for (const x of L ? [-0.8, 0, 0.8] : [0]) { mask(b, x, 1.75, z1 + 0.05, 0.8, 0.42, 0.2); ripple(b, x, 0.74, z1 + 0.7, 0.28) }
   if (L) for (const [i, z] of [-0.7, -1.4, -2.1].entries()) { const x = w / 2 + 0.16, y = 2.6 + i * 0.35; b.limb([x, -0.2, z], [x, y, z], 0.12, 0.12, LEAD, n3(b, 6, 4, 3), false); b.limb([x, y, z], [w / 2 - 0.1, y + 0.1, z], 0.12, 0.12, LEAD, n3(b, 6, 4, 3), false); if (near(b)) b.box(x, 1.2, z, 0.34, 0.16, 0.32, dim(LEAD, 0.75)) }
-  if (near(b)) for (const [u, v0, v1, q, c] of [[-1.9, 0.7, 2.6, 0.3, MOSS], [1.95, 0.3, 1.8, 0.24, WET], [-1.5, 0.1, 1.2, 0.22, WET]]) b.quad(m(u - q * 0.5, v0, 0.05), m(u + q * 0.5, v0, 0.05), m(u + q, v1, 0.05), m(u - q, v1, 0.05), c)
 }
 // Its three tops, y = 0 at 4.5.
 const tops = {
@@ -112,11 +111,11 @@ function drain(b) {
 function spring(b) {
   const L = b.level, R = 0x9a8b6f, q = n3(b, 7, 5, 4), rocks = [[-2.2, 0.7, -1.9, 1.5, 1.5, 1.3], [-0.9, 1.7, -2.6, 1.7, 1.9, 1.2], [0.9, 1.5, -2.6, 1.5, 1.7, 1.2], [2.1, 0.5, -2.1, 1.3, 1.2, 1.2], [-3.1, 0.2, -0.4, 0.9, 0.7, 0.9]]
   stone(b, () => rocks.slice(0, L ? 5 : 3).forEach(([x, y, z, a, c, d], i) => b.at(x, y, z, () => b.lathe([[0, -1], [0.75, -0.65], [1, 0], [0.7, 0.6], [0, 1]].slice(1), q, [dim(R, 0.8), R, b.jit(0xb3a283, 0.05)]), i * 1.3, [a, c, d])))
-  if (L) { b.quad([-0.62, 0.3, -1.12], [0.6, 0.3, -1.12], [0.36, 1.75, -1.3], [-0.42, 1.95, -1.3], 0x241d1c); fall(b, 0, 1.1, -1.05, 0.35, 0.5, 0.24); fall(b, 0.3, 0.9, -1.05, 0.35, 0.35, 0.12) }
-  b.at(-0.1, 0, 0.9, () => { stone(b, () => b.lathe([[2.35, -0.6], [2.3, 0.34], [1.95, 0.4], [1.95, 0.2]].slice(0, L ? 4 : 3), n3(b, 13, 8, 6), [R, 0xc7b793, dim(R, 0.7)])); b.lathe([[L ? 1.95 : 2.1, L ? 0.28 : 0.41], [0, L ? 0.29 : 0.42]], n3(b, 13, 8, 6), WATER) }, 0.2)
-  if (L) for (let i = 0, k = near(b) ? 16 : 6; i < k; i++) { const a = 2.2 + i * 0.27, x = -0.1 + sin(a) * 2.1, z = 0.9 + cos(a) * 2.1, h = 0.8 + 0.5 * abs(sin(i * 7.3)); b.both(() => b.sway(0.03, () => b.tri([x - 0.06, 0.2, z], [x + 0.06, 0.2, z], [x + 0.14 * sin(i), 0.3 + h, z + 0.1], b.jit(i % 3 ? 0x7d9a42 : 0x9aa04e, 0.08)))) }
+  if (L) { b.quad([0.42, 0.25, -1.3], [1.38, 0.25, -1.3], [1.12, 1.25, -1.42], [0.62, 1.35, -1.42], 0x4a3c33); fall(b, 0.85, 1.05, -1.25, 0.35, 0.5, 0.22); fall(b, 1.12, 0.85, -1.25, 0.35, 0.35, 0.11) }
+  b.at(0.9, 0, -0.05, () => { stone(b, () => b.lathe([[1.8, -0.6], [1.76, 0.34], [1.45, 0.4], [1.45, 0.2]].slice(0, L ? 4 : 3), n3(b, 13, 8, 6), [R, 0xc7b793, dim(R, 0.7)])); b.lathe([[L ? 1.45 : 1.6, L ? 0.28 : 0.41], [0, L ? 0.29 : 0.42]], n3(b, 13, 8, 6), WATER) }, 0.2)
+  if (L) for (let i = 0, k = near(b) ? 16 : 6; i < k; i++) { const a = 2.2 + i * 0.27, x = 0.9 + sin(a) * 1.6, z = -0.05 + cos(a) * 1.6, h = 0.8 + 0.5 * abs(sin(i * 7.3)); b.both(() => b.sway(0.03, () => b.tri([x - 0.06, 0.2, z], [x + 0.06, 0.2, z], [x + 0.14 * sin(i), 0.3 + h, z + 0.1], b.jit(i % 3 ? 0x7d9a42 : 0x9aa04e, 0.08)))) }
   if (near(b)) for (const [x, y, z, s] of [[-1.7, 2, -1.6, 0.5], [1.6, 1.9, -1.8, 0.45], [0.2, 3.2, -2.3, 0.6]]) b.blob(x, y, z, s * 1.3, s * 0.7, s, MOSS, 6)
-  b.at(2.75, 0, 0.1, () => { // the shrine
+  b.at(3.05, 0, 1.7, () => { // the shrine
     stone(b, () => b.box(0, -0.8, 0, 1.3, 1.75, 1.1, TRAV)); const B = BRONZE
     if (!L) return b.box(0, 0.95, 0, 1, 1.4, 0.8, B)
     for (const s of SIDES) for (const z of [0.34, -0.34]) b.limb([s * 0.45, 0.95, z], [s * 0.45, 2, z], 0.07, 0.06, B, n3(b, 6, 4, 3), false)
@@ -192,7 +191,7 @@ function marcus(b) {
   if (!near(b)) { stone(b, () => b.at(0, y, 0, () => b.lathe([[r(0), 0], [r(1), h]], n, MARBLE))); if (L) for (let i = 0; i < 7 * 9; i++) { const a = (tau * i) / 9, e = a + tau / 9, t = 0.03 + i / 9 / 7.6, u = t + 1 / 9 / 7.6; b.quad(P(a, t, 0.05), P(e, u, 0.05), P(e, u + 0.028, 0.05), P(a, t + 0.028, 0.05), 0xc9a072) } } else {
     const step = 1 / (turns + 1), T = (i) => (i / n) * step
     stone(b, () => { b.at(0, y, 0, () => b.lathe([[r(0), 0], [r(1), h]], n, dim(MARBLE, 0.9))) })
-    for (let i = 0; i < N; i++) { const a = (tau * i) / n, e = (tau * (i + 1)) / n, t = T(i), u = T(i + 1), lip = 0.014; b.quad(P(a, t, 0.1), P(e, u, 0.1), P(e, u + lip, 0.1), P(a, t + lip, 0.1), 0xc9a072); if (i % 2) { const v = t + lip + 0.006, w = (a + e) / 2, g = step * 0.62, c = b.jit(i % 3 ? 0xf0dfc0 : 0xd9a86a, 0.06), H = 0.1; b.quad(P(w - H, v, 0.07), P(w + H, v, 0.07), P(w + H * 0.8, v + g, 0.09), P(w - H * 0.8, v + g, 0.09), c) } }
+    for (let i = 0; i < N; i++) { const a = (tau * i) / n, e = (tau * (i + 1)) / n, t = T(i), u = T(i + 1), lip = 0.014; b.quad(P(a, t, 0.1), P(e, u, 0.1), P(e, u + lip, 0.1), P(a, t + lip, 0.1), 0xa87848); if (i % 2) { const v = t + lip + 0.006, w = (a + e) / 2, g = step * 0.62, c = b.jit(i % 3 ? 0xd9b284 : 0xb07a48, 0.06), H = 0.1; b.quad(P(w - H, v, 0.07), P(w + H, v, 0.07), P(w + H * 0.8, v + g, 0.09), P(w - H * 0.8, v + g, 0.09), c) } }
   }
   stone(b, () => { b.at(0, y + h, 0, () => b.lathe(L ? [[1.02, 0], [1.3, 0.35], [1.42, 0.5]] : [[1.02, 0], [1.42, 0.5]], n, [TRAV, MARBLE])); b.box(0, y + h + 0.5, 0, 2.9, 0.4, 2.9, TRAV, 'fblrtd'); b.at(0, y + h + 0.9, 0, () => b.lathe([[0.95, 0], [0.95, 0.9], [0.5, 1.1]], n3(b, 9, 6, 4), MARBLE)) })
   b.at(0, y + h + 1.9, 0, () => { if (!L) return b.box(0, 0, 0, 0.9, 3, 0.6, BRONZE); b.at(0, 0, 0, () => K.figure(b, 'general', { stone: GILT, robe: BRONZE, cloak: 0x8a5a2c, metal: GILT, spear: near(b), fine: near(b) ? 1 : 0 }), 0, 1.5) })
