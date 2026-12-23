@@ -38,7 +38,7 @@ test('one walks through every gate, from one side to the other', () => {
 test('towers and steps stand on closed ground, but for a metre at some corners', () => {
   const open = new Set()
   for (const o of things) for (const p of o.parts) {
-    if (!/tower|roofed|steps/.test(p.k)) continue
+    if (!/tower|steps/.test(p.k)) continue
     const b = plan[p.k].box, c = Math.cos(p.yaw), s = Math.sin(p.yaw)
     for (let u = b[0] + 0.4; u <= b[3] - 0.3; u += 0.5) for (let v = b[2] + 0.4; v <= b[5] - 0.4; v += 0.5) { const x = Math.round(p.x + u * c + v * s), z = Math.round(p.z - u * s + v * c); if (walkable(x, z)) open.add(x + ',' + z); assert.ok(!roadwayAt(x, z), p.k + ' in a road at ' + x + ',' + z) }
   }
@@ -50,7 +50,7 @@ test('stretches keep their own length', () => {
 test('the wall runs on without gaps: every end meets a stretch, a gate, a tower, water or a road', () => {
   const ends = things.filter((o) => !o.gate).flatMap((o) => { const p = o.parts[0], l = (plan[p.k].box[3] * p.sx), c = Math.cos(p.yaw), s = -Math.sin(p.yaw); return [-1, 1].map((k) => ({ o, x: p.x + c * l * k, z: p.z + s * l * k, y: p.y + (p.lean || 0) * l * k })) })
   const loose = ends.filter((e) => !ends.some((f) => f.o !== e.o && Math.hypot(f.x - e.x, f.z - e.z) < 2.6) && !gateSites.some((g) => Math.abs(Math.hypot(g.x - e.x, g.z - e.z) - GATE.pier * g.scale) < 2.5))
-  const bare = loose.filter((e) => !things.some((o) => o.parts.some((p) => /tower|roofed/.test(p.k) && Math.hypot(p.x - e.x, p.z - e.z) < 5)))
+  const bare = loose.filter((e) => !things.some((o) => o.parts.some((p) => /tower/.test(p.k) && Math.hypot(p.x - e.x, p.z - e.z) < 5)))
   assert.ok(bare.length <= 8, bare.map((e) => `${e.x.toFixed(0)},${e.z.toFixed(0)}`).join(' '))
   for (const e of ends) assert.ok(Math.abs(e.y - elevation(e.x, e.z)) < 0.25, `floats at ${e.x.toFixed(0)}, ${e.z.toFixed(0)}: ${(e.y - elevation(e.x, e.z)).toFixed(2)}`)
 })

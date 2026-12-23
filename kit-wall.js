@@ -7,22 +7,23 @@ export const TALL = 7.6, DEEP = 3.6 // the wall: its battlements' top, its thick
 const LONG = 8, APART = 31 // a piece's own length; about a hundred Roman feet from tower to tower
 const BRICKS = [0xe8ae80, 0xdfa172, 0xeeb98c, 0xd6986c, 0xe3a877], STONES = [0xfff0cc, 0xf8e4bc, 0xfff4da, 0xf0dcb2]
 const roll = (x, z, n) => { const v = Math.sin(x * 12.9898 + z * 78.233 + n * 37.719) * 43758.5453; return v - Math.floor(v) }
-// Each gate: its middle, its towers (on the left and the right pier, seen from outside), how high they are drawn, and its colours.
+// Each gate as Aurelian left it, before Honorius raised them all: its middle, its towers (on the left and the right pier, seen from
+// outside: a piece, or [piece, height, depth] where the two differ), how high they are drawn, and its colours.
 const GREAT = { middle: 'five', towers: ['dressed', 'dressed'] }
 export const forms = {
   Flaminia: { ...GREAT, stone: 0xfff4da },
   Appia: { ...GREAT, stone: 0xfbe6b8, high: 1.05 },
   Ostiensis: { middle: 'three', towers: ['dressed', 'dressed'], high: 0.97, brick: 0xeeb98c },
   Portuensis: { middle: 'three', towers: ['dressed', 'dressed'], brick: 0xd6986c, stone: 0xf0dcb2 },
-  Salaria: { middle: 'three', towers: ['round', 'round'] },
-  Nomentana: { middle: 'three', towers: ['round', 'round'], high: 0.96, brick: 0xdfa172, stone: 0xf0dcb2 },
+  Salaria: { middle: 'three', towers: [['round', 0.97, 0.94], ['round', 1.07, 1.04]] },
+  Nomentana: { middle: 'five', towers: ['square', ['round', 1.02]], high: 0.98, brick: 0xdfa172, stone: 0xf0dcb2 },
   Latina: { middle: 'five', towers: ['round', 'round'], high: 0.97, stone: 0xf0d8a8 },
   Asinaria: { middle: 'plain', towers: ['square', 'square'] },
   Aurelia: { middle: 'plain', towers: ['square', 'square'], high: 0.94, brick: 0xd6986c },
-  Ardeatina: { middle: 'postern', towers: ['square', null], high: 0.86, brick: 0xeeb98c, stone: 0xfff0cc },
+  Ardeatina: { middle: 'postern', towers: [['square', 0.86], null], brick: 0xeeb98c, stone: 0xfff0cc },
   Tiburtina: { middle: 'aqueduct', towers: ['square', 'square'], high: 1.04, stone: 0xf8e4bc },
   Praenestina: { middle: 'claudian', towers: [], stone: 0xfff0cc },
-  Pinciana: { middle: 'postern', towers: [null, 'square'] },
+  Pinciana: { middle: 'postern', towers: [null, ['square', 0.9, 0.86]] },
   Metrovia: { middle: 'postern', towers: [] },
   Septimiana: { middle: 'postern', towers: [], brick: 0xf6dca6, stone: 0xfff4da },
   'Aurelia nova': { middle: 'plain', towers: ['round', 'round'], brick: 0xe3a877 },
@@ -51,8 +52,8 @@ function onOpen(x, z, yaw, u0, u1, v0, v1) {
 }
 const towerOpen = (x, z, yaw) => onOpen(x, z, yaw, -3.1, 3.1, -1.9, 3)
 function addTower(o, x, z, yaw, tint) {
-  const y = elevation(x, z), k = roll(x, z, 5) < 0.18 ? 'wall-roofed' : 'wall-tower'
-  o.parts.push({ k, x, y, z, yaw, sx: 1, sy: 1, sz: 1 })
+  const y = elevation(x, z)
+  o.parts.push({ k: 'wall-tower', x, y, z, yaw, sx: 1, sy: 1, sz: 1 })
   o.boxes.push({ x: x + Math.sin(yaw) * 0.55, z: z + Math.cos(yaw) * 0.55, w: 6.2, d: 4.9, h: 11.6, base: y, yaw })
   Object.assign(o, { r: 9.5, y: y + 5, small: 1.25, tower: true })
   o.tint = tint
@@ -116,12 +117,12 @@ export function places() {
 }
 function gate(g, form, name) {
   const { x, z, scale: s } = g, yaw = outward(x, z, g.yaw), c = Math.cos(yaw), n = Math.sin(yaw), y = elevation(x, z), high = form.high ?? 1, out = 8 * s
-  const at = (u) => ({ x: x + u * c, z: z - u * n }), part = (k, u, sy) => ({ k, ...at(u), y, yaw, sx: s, sy: s * sy, sz: s })
+  const at = (u) => ({ x: x + u * c, z: z - u * n }), part = (k, u, tall, deep = 1) => ({ k, ...at(u), y, yaw, sx: s, sy: s * tall, sz: s * deep })
   const parts = [part('wall-gate-' + form.middle, 0, 1)], boxes = [{ x, z, w: 11.6 * s, d: 4.4 * s, up: 7 * s, h: TOPS[form.middle] * s, base: y, yaw, thin: true }]
   for (const side of [-1, 1]) {
-    const kind = form.towers[side < 0 ? 0 : 1]
-    if (kind) parts.push(part('wall-flank-' + kind, side * out, high))
-    boxes.push({ ...at(side * out), w: (GATE.pier - GATE.open / 2) * s, d: (kind ? 5.5 : 4.4) * s, h: (kind ? TOPS[kind] * high : TOPS[form.middle]) * s, base: y, yaw, thin: true })
+    const [kind, own = 1, deep] = [form.towers[side < 0 ? 0 : 1]].flat(), tall = high * own
+    if (kind) parts.push(part('wall-flank-' + kind, side * out, tall, deep))
+    boxes.push({ ...at(side * out), w: (GATE.pier - GATE.open / 2) * s, d: (kind ? 5.5 : 4.4) * s, h: (kind ? TOPS[kind] * tall : TOPS[form.middle]) * s, base: y, yaw, thin: true })
   }
   return { x, y: y + 6 * s, z, r: 13.5 * s, gate: name, tint: [form.brick ?? BRICKS[0], form.stone ?? STONES[0], 0xffffff], parts, boxes }
 }
