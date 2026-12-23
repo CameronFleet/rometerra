@@ -125,6 +125,7 @@ body.onSand #notice{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px)!im
 #sandSalute{top:86px;left:24%}
 body.onSand #notice{left:max(14px,env(safe-area-inset-left))!important;translate:none!important;bottom:max(10px,env(safe-area-inset-bottom))!important;max-width:38vw!important}
 }
+@media (min-width:900px) and (min-height:481px){#sandScene{left:auto;translate:none;right:5vw;bottom:14vh}}
 body.still :is(#sandSalute,#sandScene,#sandShout,#sandSay,#sandCall,#sandBill .wall){animation:none}
 `
 // The kits, as Pontia paints them: a shield and a blade each.
@@ -879,7 +880,7 @@ export function sandStage(ctx) {
     F.hush = 0.55
     if (F.kind === 'spar') return decide(b, false), handle(boutTick(b, 0, p))
     noise.gasp()
-    const side = atan2(f.x - p.x, f.z - p.z) + PI + 1.35
+    const side = atan2(f.x - p.x, f.z - p.z) + PI - 1.35
     view.aimLens({ yaw: side, pitch: 0.62, zoom: 15, fov: 62, lift: LIFT() })
     document.body.classList.add('sandDone')
     const ask = () => {
@@ -915,7 +916,7 @@ export function sandStage(ctx) {
     }, { button: 'Continue', onLine(i, who, line) {
       if (/helmet off/.test(line)) {
         F.hush = 0.97
-        view.aimLens({ yaw: atan2(f.x - p.x, f.z - p.z) - 1.1, pitch: 0.36, zoom: 11.5, fov: 60, lift: LIFT() })
+        view.aimLens({ yaw: atan2(f.x - p.x, f.z - p.z) + 1.1, pitch: 0.36, zoom: 11.5, fov: 60, lift: LIFT() })
         later(500, () => { lend(F.b.style, false); F.bare = true; ctx.sound([196]) })
       } else if (/That’s Lucius/.test(line)) (F.hush = 0.7), noise.gasp()
       else if (/LUCIUS/.test(line)) {
@@ -947,7 +948,7 @@ export function sandStage(ctx) {
     ctx.halt()
     noise.drums(0)
     F.hush = 0
-    const pay = settle(s, { id: o.id, result, crowd: b.crowd, base: BASE, match: match(b.style, f.style) })
+    const pay = settle(s, { id: o.id, result, crowd: b.crowd, base: BASE, match: match(b.style, f.style), share: 1 - (f.hp - f.yields) / (f.max - f.yields) })
     ctx.save()
     ctx.hud()
     F.result = { result, crowd: b.crowd, ...pay }
@@ -1178,7 +1179,7 @@ export function sandStage(ctx) {
       return () => ((bill.hidden = true), (onBill = null), F?.opts.quest && quit('stop'))
     },
   })
-  if (!C) return { frame() {}, pick: () => false, key: () => false, active: () => false, loud: () => false, holds: () => false, snack() {}, settings: () => '', act() {} }
+  if (!C) return { frame() {}, pick: () => false, key: () => false, active: () => false, loud: () => false, leads: () => false, holds: () => false, snack() {}, settings: () => '', act() {} }
   const api = {
     frame,
     pick(x, y) {
@@ -1203,6 +1204,7 @@ export function sandStage(ctx) {
       return false
     },
     active: () => !!F || !bill.hidden,
+    leads: () => !!F && F.mode !== 'fight',
     loud: () => F?.kind === 'bout',
     // Nobody walks out of a bout: the map, Go and the rest wait.
     holds: (dest) => !!F && !!dest && !dest.sand,

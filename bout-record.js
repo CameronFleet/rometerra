@@ -37,14 +37,15 @@ export function purse({ result, crowd, base, match, again: n = 0 }) {
 }
 // Brawling. A bout with its walk and its bill is about three and a half minutes: 17 an hour, inside docs/PROGRESSION.md's rates
 // (2,500 an hour to level 10, 4,500 to 25, 7,000 to 40).
-export function xpFor(lv, { result, crowd, again: n = 0 }) {
+// Beaten: a part of it, by how much of the other man's strength he had taken (share), so walking in and out again earns nothing.
+export function xpFor(lv, { result, crowd, again: n = 0, share = 1 }) {
   const full = lv < 10 ? 130 : lv < 25 ? 150 + 5 * (lv - 10) : 230 + 9 * Math.min(25, lv - 25)
-  return Math.round(full * (0.8 + (0.4 * crowd) / 100) * (isWin(result) ? 1 : 0.4) * [1, 0.85, 0.7, 0.55, 0.45][Math.min(4, n)])
+  return Math.round(full * (0.8 + (0.4 * crowd) / 100) * (isWin(result) ? 1 : 0.6 * Math.max(0, Math.min(1, share))) * [1, 0.85, 0.7, 0.55, 0.45][Math.min(4, n)])
 }
 // Pay and write it down. Returns { gold, xp, first, run, best }.
-export function settle(s, { id, result, crowd, base, match }) {
+export function settle(s, { id, result, crowd, base, match, share }) {
   const r = sand(s), n = again(s, id)
-  const gold = purse({ result, crowd, base, match, again: n }), xp = xpFor(level(s.xp.Brawling), { result, crowd, again: n })
+  const gold = purse({ result, crowd, base, match, again: n }), xp = xpFor(level(s.xp.Brawling), { result, crowd, again: n, share })
   const row = (r.men[id] ??= [0, 0, 0, 0])
   const first = !row.some(Boolean)
   row[{ won: 0, stood: 2, both: 3 }[result] ?? 1]++

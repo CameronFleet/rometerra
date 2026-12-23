@@ -3421,7 +3421,7 @@ addEventListener('keydown', (e) => {
 let steerRun = false,
   walkedBySteer = 0
 function steer(dt) {
-  const free = !blocking() && !duel.active()
+  const free = !blocking() && !duel.active() && !sand.leads() // games: nor on his way in, or at the finger
   const yaw = view.bearing ?? view.yaw
   const keys = free ? heading(held, yaw) : null
   const reading = free && !keys ? pad.reading : null

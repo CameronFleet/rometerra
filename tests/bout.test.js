@@ -82,6 +82,8 @@ test('purse and record: a new man pays more than the same one again', () => {
   assert.equal(palms(s), 1)
   assert.ok(purse({ result: 'door', crowd: 10, base: 10, match: 'even' }) <= 3)
   assert.ok(xpFor(5, { result: 'won', crowd: 60 }) > 0)
+  assert.equal(xpFor(5, { result: 'door', crowd: 24, share: 0 }), 0)
+  assert.ok(xpFor(5, { result: 'feet', crowd: 60, share: 0.8 }) < xpFor(5, { result: 'won', crowd: 60 }))
   // Kept by a save, and rubbish in it is put right rather than refused.
   const back = restore(JSON.stringify(s), null)
   assert.deepEqual(back.games, s.games)
