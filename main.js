@@ -85,7 +85,7 @@ import { workshopHtml, importsHtml, outfitterHtml } from './workshop-view.js' //
 import { named } from './game.js' // M2 hook
 import { gatherTime, craftTime, NODES, mend, undent, smithFee } from './ladders.js' // M2 hook: times and node levels (M2-W1)
 import { saveFile, keepBefore } from './mapsave.js'
-import { oneTab, markKey, notice as tabNotice, goes, goAgain, arrived } from './one-tab.js'
+import { oneTab, markKey, notice as tabNotice, words as tabWords, question, lift, goes, goAgain, arrived } from './one-tab.js'
 import { onSale } from './gear.js' // M2 hook: Titus's tier rule
 import { whole } from './whole.js'
 // Before anything reads or writes the save: the page and every script must be of one build.
@@ -104,11 +104,10 @@ let s,
   storage = true,
   unread = false, // a save this build can't read is still in its place, and no copy could be made: never write over it
   uncopied = null // a save of the smaller city that no copy could be made of (mapsave.js): the same
-const tab = oneTab(() => localStorage, saveKey), // this tab and any other with the same journey (one-tab.js)
+const tab = oneTab(() => localStorage, saveKey, (text) => restore(text, null)), // this tab and any other with the same journey (one-tab.js)
   visit = () => sessionStorage
 try {
-  const raw = localStorage.getItem(saveKey)
-  tab.knows(raw)
+  const raw = tab.open(localStorage.getItem(saveKey))
   if (!keepBefore(localStorage, saveKey, raw)) uncopied = raw
   s = restore(raw, null)
   returning = !!s
@@ -263,39 +262,48 @@ function save(chosen) {
     if (unread) throw Error('An unreadable save is still in place')
     if (chosen !== 'chosen') {
       if (!playing) return
-      if (tab.stale()) return otherWrote()
+      const other = tab.other(asSaved)
+      if (other && other !== 'known') return otherWrote(other)
     }
     // No room for the copy: he plays on, warned that nothing is kept, and it is tried again with every save.
     if (uncopied != null && !keepBefore(localStorage, saveKey, uncopied)) throw Error('The save of the smaller city has no copy yet')
     uncopied = null
-    const text = JSON.stringify(saveFile(s, stranded))
-    localStorage.setItem(saveKey, text)
-    tab.knows(text)
+    tab.write(JSON.stringify(saveFile(s, stranded)))
     storage = true
   } catch {
     storage = false
   }
   $('#warning').hidden = storage
 }
-// He goes on in this tab: the other hears of it at once and writes no more, and this one loads what it left.
-let leaving = false
-function goOnHere() {
+// The journey as it would be saved now, changing nothing.
+const asSaved = () => JSON.stringify(saveFile({ ...s, ...(wakeIn && distance(p, wakeIn.out) < 0.5 ? wakeIn.from : nearest(p)) }, stranded))
+// This tab loads again with what is stored, and begins by itself.
+let leaving = false,
+  asking = false // which journey to go on with
+function again() {
   leaving = true
-  tab.claim()
   goAgain(visit, () => location.reload())
 }
-function otherWrote() {
+// He goes on in this tab: the other hears of it at once, saves once more and stops, and this one loads what it left.
+function goOnHere() {
   if (leaving) return
-  if (tab.crossed && goes(visit) < 3) goOnHere()
-  else stepAside()
+  leaving = true
+  tab.request(again, (heard) => addEventListener('storage', heard))
+}
+function otherWrote(how) {
+  if (leaving || tab.stopped) return
+  if (how === 'begun') stepAside()
+  else if (how === 'late' && goes(visit) < 3) again()
+  else ask()
 }
 // Another tab has gone on with this journey: this one stops for good, and says so.
 function stepAside() {
   if (tab.stopped) return
   let text = null
   try {
-    text = JSON.stringify(saveFile({ ...s, ...(wakeIn && distance(p, wakeIn.out) < 0.5 ? wakeIn.from : nearest(p)) }, stranded))
+    text = asSaved()
   } catch {}
+  asking = false
   tab.stop(text)
   playing = false
   mp.stop()
@@ -303,20 +311,88 @@ function stepAside() {
   audio.mix()
   tabNotice({ here: goOnHere })
 }
+const shown = (o) => ({ level: rank(o), gold: o.gold, played: o.played })
+// A tab of an older build has gone on with this journey too, and which is the right one only he can tell. Until he has, his
+// journey here is kept beside the save, also if this tab is closed.
+function ask() {
+  const theirs = tab.stored(),
+    o = restore(theirs, null)
+  if (theirs === null) return // (being cleared for a new journey: a question that is up stands)
+  if (!asking) {
+    asking = true
+    playing = false
+    tab.keep(asSaved())
+  }
+  if (!o) return goOnWithThis() // (nothing this build could go on with)
+  question({
+    mine: shown(s),
+    theirs: shown(o),
+    choose(here) {
+      if (tab.changed(theirs)) return ask() // (it has just been played on)
+      if (here) return goOnWithThis()
+      tab.aside(asSaved())
+      tab.keep(theirs) // (with it goes what he has chosen against)
+      again()
+    },
+  })
+}
+function goOnWithThis() {
+  const theirs = tab.stored()
+  tab.aside(theirs)
+  if (theirs !== null) tab.accept(theirs)
+  asking = false
+  playing = true
+  lift()
+  save()
+}
+// The same at the title: an older tab wrote after this journey was last put to the background.
+function askFirst() {
+  const theirs = tab.stored(),
+    kept = tab.pending
+  question({
+    mine: shown(restore(kept, null)),
+    theirs: shown(s),
+    from: tabWords.lastTime,
+    choose(here) {
+      if (tab.changed(theirs)) return goOnHere() // (it has just been played on)
+      try {
+        if (here) tab.write(kept)
+      } catch {
+        // No room for it: nothing has changed, and it is still kept.
+        return void ($('#warning').hidden = false)
+      }
+      tab.aside(here ? theirs : kept)
+      tab.accept(here ? theirs : kept)
+      tab.keep(here ? kept : theirs) // (with it goes what he has chosen against)
+      again()
+    },
+  })
+}
 const lookForOther = () => {
-  if (playing && !tab.stopped && tab.stale()) otherWrote()
+  if ((!playing && !asking) || leaving || tab.stopped) return
+  const other = tab.other(asSaved)
+  if (asking) return other === 'begun' ? stepAside() : other && ask()
+  if (other === 'known') document.hidden ? putAway() : save() // (an older tab wrote what the journey once was: put right at once)
+  else if (other) otherWrote(other)
 }
 addEventListener('storage', (e) => {
-  if (!playing || leaving || (e.key !== saveKey && e.key !== markKey(saveKey))) return
-  if (e.key === saveKey && e.newValue === null) stepAside() // (a new game begun in the other)
-  else lookForOther()
+  if (e.key === saveKey || e.key === markKey(saveKey)) lookForOther()
 })
 addEventListener('focus', lookForOther)
 addEventListener('pageshow', (e) => {
   // A page the browser had kept and shows again: it simply loads afresh, with whatever is the newest.
-  if (e.persisted && (tab.stopped || (playing && tab.stale()))) location.reload()
+  if (e.persisted && (tab.stopped || (playing && tab.other(asSaved) === 'begun'))) {
+    leaving = true
+    location.reload()
+  }
   else lookForOther()
 })
+// Going to the background: saved, and kept beside it, as an older tab may write over it while this one is asleep or gone.
+function putAway() {
+  if (!playing || erasing) return
+  save()
+  if (playing && !leaving && storage) tab.keep(tab.stored())
+}
 const audio = score(s),
   sound = audio.play
 const film = cinema(s, audio)
@@ -2790,6 +2866,7 @@ function act(value) {
       p.z = s.z
       view.dress()
       tab.claim()
+      tab.forget()
       save('chosen')
       hud()
       close()
@@ -2862,6 +2939,7 @@ function act(value) {
       p.x = s.x
       p.z = s.z
       tab.claim()
+      tab.forget()
       save('chosen')
       erasing = true
       if (storage) localStorage.removeItem(saveKey)
@@ -3485,6 +3563,7 @@ let stood = null,
   drawn = false
 function loop(t) {
   if (tab.stopped) return // (another tab has the journey now)
+  if (asking) return requestAnimationFrame(loop)
   if (crossing) return (stood = null), requestAnimationFrame(loop) // M3: between two places
   // M3: something put him in the other world (a lost fight, a quest jump, the testing tools): bring its scene too.
   // A step past the edge of a region's ground is a mistake, not a way home.
@@ -3684,15 +3763,13 @@ function loop(t) {
   requestAnimationFrame(loop)
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && playing && !erasing) save()
+  if (document.hidden) putAway()
   else {
     last = performance.now()
     lookForOther()
   }
 })
-addEventListener('pagehide', () => {
-  if (playing && !erasing) save()
-})
+addEventListener('pagehide', putAway)
 let erasing = false
 function settings() {
   return (
@@ -3796,8 +3873,9 @@ if (!returning)
   }
 $('#begin').onclick = () => {
   // It was played in another tab while the title stood here: load that first, then begin.
-  if (tab.stale()) return goes(visit) < 3 ? goOnHere() : stepAside()
-  setTimeout(() => arrived(visit), 3500) // (once nothing can cross any more: tab.crossed)
+  if (tab.pending !== null && !tab.changed(JSON.stringify(saveFile(s)))) return askFirst()
+  if (tab.moved()) return goes(visit) < 3 ? goOnHere() : stepAside()
+  setTimeout(() => arrived(visit), 3500) // (once nothing can come in late any more)
   playing = true
   tab.claim()
   welcome.remove()
