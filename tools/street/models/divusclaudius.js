@@ -90,28 +90,32 @@ function rail(b, m, u0, u1) { // along the edge, seen from both sides
   const n = round((u1 - u0) / D.bay); for (let i = 0; i < n; i++) { const a = u0 + ((u1 - u0) * i) / n, c = a + (u1 - u0) / n; pane(b, m, a + 0.7, c - 0.7, 0.22, h - 0.32, 0.015, dim(TRAV, 0.8)) }
 }
 function terrace(b) {
-  const L = b.level, { x: X, z: Z, foot: F, bay } = D, west = [[-0.9, 0.35, 0.34, S.ivory], [-0.55, 0.3, 0.42, TRAV], [-0.25, 0.25, 0.58, S.ivory]], plain = [[-0.9, 0.45, 0.24, S.ivory], [-0.3, 0.28, 0.48, S.ivory]]
+  const L = b.level, { x: X, z: Z, foot: F, bay } = D, SW = D.sw, NE = D.ne, west = [[-0.9, 0.35, 0.34, S.ivory], [-0.55, 0.3, 0.42, TRAV], [-0.25, 0.25, 0.58, S.ivory]], plain = [[-0.9, 0.45, 0.24, S.ivory], [-0.3, 0.28, 0.48, S.ivory]]
   const m = WALL.w; for (let i = 0; i < D.bays; i++) roughBay(b, shift(m, -Z + bay * (i + 0.5)), F.w, i === D.bays - 1)
-  bands(b, m, -Z, Z, L ? [[F.w + 6.5, 0.5, 0.52, TRAV], ...west] : [[-0.9, 0.9, 0.4, S.ivory]])
+  pane(b, m, SW.a[1] - 0.79, SW.a[1], F.w, -0.1, L ? 0 : 0.02, ROUGH[1])
+  bands(b, m, -Z, SW.a[1], L ? [[F.w + 6.5, 0.5, 0.52, TRAV], ...west] : [[-0.9, 0.9, 0.4, S.ivory]])
   if (L) for (const u of [-3.5, 0.5, 4.5].map((k) => k * bay)) K.torch(b, -X + 1.38, F.w + 3.7, u, -pi / 2, { power: 7, halo: 0.9 })
   // north: u runs to -x; the rough stone turns the corner for two bays, then plain arches
   const n = WALL.n, u1 = X, cut = u1 - 2 * bay
   for (let i = 0; i < 2; i++) roughBay(b, shift(n, cut + bay * (i + 0.5)), F.n + 1.6, false)
   if (L) { pane(b, n, cut, u1, F.n, F.n + 1.6, 0.3, ROUGH[1]); b.quad(n(cut, F.n + 1.6, 0.3), n(u1, F.n + 1.6, 0.3), n(u1, F.n + 1.6, 0), n(cut, F.n + 1.6, 0), ROUGH[2]) } else pane(b, n, cut, u1, F.n, F.n + 1.6, 0, ROUGH[1])
   if (L) bands(b, n, cut, u1, [[F.n + 8.1, 0.5, 0.52, TRAV]])
-  const count = 11, w = (cut + X) / count / 2; for (let i = 0; i < count; i++) fountain(b, shift(n, -X + w * (2 * i + 1)), F.n, w, i % 5 === 3 ? 'prow' : '')
-  bands(b, n, -X, X, L ? plain : [[-0.9, 0.9, 0.4, S.ivory]])
-  if (L) for (const i of [1, 5, 9]) K.torch(b, X - w * 2 * i, F.n + 4.2, -Z - 0.22, pi, { power: 7, halo: 0.9 })
+  const x0 = 0.4 - NE.b[0], count = 11, w = (cut - x0) / count / 2; pane(b, n, x0 - 0.4, x0, F.n, -0.1, 0, BRICK); for (let i = 0; i < count; i++) fountain(b, shift(n, x0 + w * (2 * i + 1)), F.n, w, i % 5 === 3 ? 'prow' : '')
+  bands(b, n, -NE.b[0], X, L ? plain : [[-0.9, 0.9, 0.4, S.ivory]])
+  if (L) for (const i of [1, 5, 9]) K.torch(b, -x0 - w * 2 * i, F.n + 4.2, -Z - 0.22, pi, { power: 7, halo: 0.9 })
   // east: u runs to -z
-  const e = WALL.e, a = -D.east, N = 13, v = (Z - a) / N / 2; for (let i = 0; i < N; i++) niche(b, shift(e, a + v * (2 * i + 1)), F.e, v, i !== 6 && i % 2 === 0, i === 6)
-  bands(b, e, a, Z, L ? plain : [[-0.9, 0.9, 0.4, S.ivory]])
+  const e = WALL.e, a = -D.east, top = -NE.a[1], N = 13, v = (top - a) / N / 2; for (let i = 0; i < N; i++) niche(b, shift(e, a + v * (2 * i + 1)), F.e, v, i !== 6 && i % 2 === 0, i === 6)
+  bands(b, e, a, top, L ? plain : [[-0.9, 0.9, 0.4, S.ivory]])
   // south: a plain wall with buttresses, as low as the hill lets it be
-  const s = WALL.s, s1 = D.south; K.ashlar(b, s, -X, s1, F.s, -0.3, TRAV, { course: 1.6, block: 4.6, vary: 0.05 }); if (L) for (let i = 0; i < 5; i++) on(b, s, -X + 2 + i * 7.6, F.s, 0, () => b.box(0, 0, 0.2, 1.3, -F.s - 0.5, 0.4, ROUGH[2], 'flrt')); bands(b, s, -X, s1, [[-0.3, 0.28, 0.48, S.ivory]])
+  const s = WALL.s, s1 = D.south, s0 = SW.b[0]; K.ashlar(b, s, s0, s1, F.s, -0.3, TRAV, { course: 1.6, block: 4.6, vary: 0.05 }); if (L) for (let i = 0; i < 5; i++) on(b, s, s0 + 1.6 + i * 7.1, F.s, 0, () => b.box(0, 0, 0.2, 1.3, -F.s - 0.5, 0.4, ROUGH[2], 'flrt')); bands(b, s, s0, s1, [[-0.3, 0.28, 0.48, S.ivory]])
   // ends of the walls that stop short, where the hill takes over
   b.box(X - 1, F.e, D.east + 0.35, 2, D.rail.h - F.e, 0.7, TRAV, 'frt'); b.box(D.south - 0.0, F.s, Z - 1, 0.7, D.rail.h - F.s, 2, TRAV, 'frt')
-  rail(b, m, -Z, Z); rail(b, n, -X, X); rail(b, e, a, Z); rail(b, s, -X, s1)
+  rail(b, m, -Z, SW.a[1]); rail(b, n, -NE.b[0], X); rail(b, e, a, top); rail(b, s, s0, s1)
+  // the two corners cut off for the streets: a short slanting wall in plain stone
+  for (const [q, foot] of [[SW, F.w], [NE, F.n]]) { const l = Math.hypot(q.a[0] - q.b[0], q.a[1] - q.b[1]) / 2, k = faceTo((q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2, Math.atan2(q.n[0], q.n[1])); K.ashlar(b, k, -l, l, foot, -0.3, TRAV, { course: 1.6, block: 2.4, vary: 0.05 }); bands(b, k, -l, l, L ? plain : [[-0.9, 0.9, 0.4, S.ivory]]); rail(b, k, -l, l) }
+  const flat = (pts) => b.both(() => { for (let i = 1; i < pts.length - 1; i++) b.tri(...[pts[0], pts[i], pts[i + 1]].map(([x, z]) => [x, 0.05, z]), GRAVEL) }); flat([[-52.5, 58.7], [-57.3, 58.7], [-57.3, 61.2], [-54.5, 63.5], [-52.5, 63.5]]); flat([[52.5, -58.7], [57.3, -58.7], [57.3, -61.8], [55.4, -63.5], [52.5, -63.5]])
   // walks inside the rail: the hill's own edge lies under them
-  const p = 5.4, j = D.rail.d; K.slab(b, -X + j, -X + p, -Z + j, Z - j, 0.05, GRAVEL); K.slab(b, X - p, X - j, -Z + j, D.east, 0.05, GRAVEL); K.slab(b, -X + p, X - p, -Z + j, -Z + p, 0.05, GRAVEL); K.slab(b, -X + p, D.south, Z - p, Z - j, 0.05, GRAVEL)
+  const p = 5.4, j = D.rail.d; K.slab(b, -X + j, -X + p, -Z + j, Z - p, 0.05, GRAVEL); K.slab(b, X - p, X - j, -Z + p, D.east, 0.05, GRAVEL); K.slab(b, -X + p, X - p, -Z + j, -Z + p, 0.05, GRAVEL); K.slab(b, -X + p, D.south, Z - p, Z - j, 0.05, GRAVEL)
 }
 function temple(b) {
   const Q = D.temple, L = b.level, N = near(b), W = Q.w, R = Q.room, c = Q.cols, y = Q.high, d = R.door
@@ -164,7 +168,8 @@ function around(b) {
   // at the walls the ground is read a little outside them, on the terrace it is level
   const P = (u, v, du, dv) => { const e = 1.6; return [u, high(abs(abs(u) - X) < 0.1 ? u + du * e : u, abs(abs(v) - Z) < 0.1 ? v + dv * e : v), v] }
   for (let i = 0; i < us.length - 1; i++) for (let j = 0; j < vs.length - 1; j++) {
-    const mu = (us[i] + us[i + 1]) / 2, mv = (vs[j] + vs[j + 1]) / 2; if (on(mu, mv)) { b.quad([us[i], 0, vs[j + 1]], [us[i + 1], 0, vs[j + 1]], [us[i + 1], 0, vs[j]], [us[i], 0, vs[j]], b.jit(0xa9ad68, 0.03)); continue }
+    const mu = (us[i] + us[i + 1]) / 2, mv = (vs[j] + vs[j + 1]) / 2; if (on(mu, mv) && mu * mv < 0 && abs(mu) > X - 4.9 && abs(mv) > Z - 4.7) { const y = high(Math.sign(mu) * (X + 3), Math.sign(mv) * (Z + 3)); b.quad([us[i], y, vs[j + 1]], [us[i + 1], y, vs[j + 1]], [us[i + 1], y, vs[j]], [us[i], y, vs[j]], 0xb5ad70); continue }
+    if (on(mu, mv)) { b.quad([us[i], 0, vs[j + 1]], [us[i + 1], 0, vs[j + 1]], [us[i + 1], 0, vs[j]], [us[i], 0, vs[j]], b.jit(0xa9ad68, 0.03)); continue }
     const du = Math.sign(mu), dv = Math.sign(mv), q = [P(us[i], vs[j + 1], du, dv), P(us[i + 1], vs[j + 1], du, dv), P(us[i + 1], vs[j], du, dv), P(us[i], vs[j], du, dv)], y = q.map((e) => e[1]); b.quad(...q, b.jit(max(...y) - Math.min(...y) > 4 ? 0xb79a72 : 0xb5ad70, 0.05))
   }
   const roads = read('roads'); for (const r of Array.isArray(roads) ? roads : roads.roads) for (let i = 0; i < r.pts.length - 1; i++) {

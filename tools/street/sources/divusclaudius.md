@@ -27,4 +27,6 @@
 | A colonnade round the terrace | [FUR]: porticoes were excavated round the outer wall; Martial names a Porticus Claudia. The Marble Plan does not draw it | L that one stood there. **We leave it out by choice**, so that the temple and the garden can be seen |
 | Height, order of the columns, star and wreath in the gable, altar, trees, rails, all colours | none | G |
 
+**Ours, for the streets.** The walls stand up to 2.5 m outside the lot, before the edge of the game's hill, and the south-west and north-east corners are cut off so that the footways stay free (G; the real terrace was a plain rectangle). The north-west corner is whole.
+
 **Moved.** The temple stands 14 m north of the terrace's middle, so that the game's place (0, 0) and the end of the road from the Forum (0.6, 18.9) stay on open ground.
