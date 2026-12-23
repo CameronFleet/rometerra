@@ -972,6 +972,12 @@ export function* createView(canvas, state) {
     // (From far off it may stand beyond a wall, which fades, like the usual lens; near him it stays on his side of it.)
     const stop = at(free)
     free = Math.max(LOOK.least, free * (free > 9 ? underVaults(blockers, vaultsOver, origin, stop, reach(blockers, origin, stop)) : Math.min(firstWall(blockers, origin, stop), firstWall(vaultsOver, origin, stop))))
+    // (A low terrace he stands beside or on: the arm's rule leaves out what holds him, and the lens would stand in it.)
+    for (let d = free; d >= 0.7; d -= 0.25) {
+      const q = at(d)
+      q.y = Math.max(q.y, underfoot(q.x, q.z) + LOOK.clear * 0.8)
+      if (!solidAt(blockers, q.x, q.y, q.z, 0.15) || solidAt(blockers, origin.x, origin.y, origin.z, 0)) { free = d; break }
+    }
     lowReach = still || !lowReach ? free : lowReach + (free - lowReach) * (1 - Math.exp(-dt * (free < lowReach ? 16 : 4)))
     const spot = at(lowReach), aside = LOOK.aside * share * T.MathUtils.smoothstep(6 - lowReach, 0, 4)
     if (aside) {
@@ -1389,7 +1395,10 @@ export function* createView(canvas, state) {
     } else steam.visible = indoor
     // Buildings whose box holds the lens (Lucius on a temple's steps: the boom isn't pushed out of the one he stands in).
     holding.clear()
-    if (!inside) for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z)) holding.add(b.ref)
+    if (!inside) {
+      const holdsHim = new Set(upward ? holders(blockers, p.x, floorY + 1.4, p.z) : []) // (he stands there himself: it is not solid there)
+      for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z)) if (!upward || !holdsHim.has(b)) holding.add(b.ref)
+    }
     const indoorRoom = room?.landmark?.great ? null : room // (a great building's floor is ground like any other: deck)
     const onDais = !!indoorRoom?.style
     // The bigger map's houses: only those near the lens or in its way, and those still fading back, need a look.
@@ -1521,6 +1530,16 @@ export function* createView(canvas, state) {
     // The near helmet occupies most of the bottom edge on a steep tilt.
     const reveal = arena && tilt < -0.36
     fadeFigure(hero.g, !reveal, dt)
+    // Tilted up as far as it goes his head would take half the picture: over the last degrees he fades out of it.
+    const dim = 1 - T.MathUtils.smoothstep(upward, LOOK.dim[0], LOOK.dim[1])
+    if (dim < 1) {
+      if (!hero.g.fadeMaterial) fadeFigure(hero.g, false, 0)
+      const m = hero.g.fadeMaterial
+      m.opacity = Math.min(m.opacity, dim)
+      m.transparent = true
+      m.depthWrite = false
+      hero.g.visible = m.opacity > 0.04
+    }
     shadow.visible = halo.visible = border.visible = !reveal
     // In the street he stands on the paving, and his ring lies on the highest stone it touches (a raised footway or
     // kerb used to swallow half of it).
