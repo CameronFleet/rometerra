@@ -19,6 +19,7 @@ import { rockBefore } from './hill-kit.js'
 import { poolSteps, poolSize } from './crowd-pool.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
+import { kitOf, ask, buildKits } from './kit-view.js'
 import { grow, plant, rootIn, bed } from './plants.js'
 import { sprout } from './sprouts.js'
 import { homeOf } from './houses.js'
@@ -250,10 +251,11 @@ const tint = (hex) => {
   return tints.get(hex)
 }
 // While this is on, nothing is drawn: the old plants still take their random numbers, so that nothing after them moves (plants.js draws the new ones).
-let mute = false
+let mute = false,
+  muted = 0 // shapes not drawn so far
 export const seen = { shape: null } // tests/plants.test.js looks on here at every shape as it is drawn
 function shape(id, make, x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
-  if (mute) return
+  if (mute) return void muted++
   seen.shape?.(id, x, y, z, w, h, d, color)
   if (!shapes.has(id)) {
     const g = make()
@@ -277,6 +279,7 @@ function shape(id, make, x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
 }
 // Closed radial bay. Adjacent bays share the exact rim points even on an ellipse.
 function wedge(points, y, height, color) {
+  if (mute) return void muted++
   const c = new T.Color(color)
   const corners = points.map(([x, z], i) => [x, Array.isArray(y) ? y[i] : y, z])
   const [[x, , z], [u, , v], [a, , b]] = corners
@@ -393,6 +396,7 @@ function yardHorse(x, y, z, coat, team = 0) {
 }
 // One flat triangle of points [x, z, y] facing up or out (landscape.js).
 function solid(points, color) {
+  if (mute) return void muted++
   const c = new T.Color(color)
   if (dense) return bench.loose([points[0], points[2], points[1]].flatMap(([x, z, y]) => [x, y, z]), c)
   for (const [x, z, y] of [points[0], points[2], points[1]]) pos.push(x, y, z), colors.push(c.r, c.g, c.b)
@@ -2547,15 +2551,24 @@ function monument(scene, o, cut, picks) {
   }
   bench.share(sunless(x, z, Math.hypot(w, d)))
   apart()
+  const kitted = kitOf({ id: kind }) // (as in votives: the old drawing takes its turns, a kit draws the building)
+  if (kitted) ask(kitted, { id: kind, plan: o, x, z, yaw, scale: 1, w, d, h: o.h })
   for (const door of [false, true]) {
     const g = new T.Group()
     g.position.set(x, 0.09, z)
     g.rotation.y = yaw
     scene.add(g)
+    const was = muted
+    if (kitted) mute = true
     draw(kit, style, W, D, door)
     if (door) together()
+    if (kitted) {
+      mute = false
+      if (muted > was) pieces++
+    }
     if (grow) rootIn({ x, y: 0.09, z, yaw }, [w / W, stretch, d / D], true)
-    if (!placed()) continue
+    if (kitted && !door) keepers(g)
+    if (kitted || !placed()) continue
     const mesh = batch(g, 0, 0, 0, PLAN ? levelled : material)
     if (PLAN) mesh.customDepthMaterial = levelShadow
     if (door) mesh.castShadow = false
@@ -2582,29 +2595,33 @@ function monument(scene, o, cut, picks) {
     })
     if (!door) {
       if (style === 'diocletian' || style === 'caracalla') sectile(g, style, d)
-      for (const side of [-1, 1])
-        for (let i = 0; i < (w > 55 ? 4 : 1); i++) {
-          const arena = style === 'colosseum'
-          const u = side * (arena ? 10 + i * 2 : 2.5 + (i % 2) * 1.75),
-            v = arena
-              ? [-13, -10, 6, 9][i]
-              : style === 'pantheon' || style === 'temple'
-                ? -d * (0.088 + i * 0.06)
-                : d * (0.18 - i * 0.1)
-          const q = globalPoint(o, u, v)
-          if (!walkable(q.x, q.z)) continue
-          const job = arena
-            ? i === 0
-              ? 'soldier'
-              : 'arena'
-            : ['scribe', 'citizen', 'eques', 'vendor', 'vestal'][Math.abs(x + side + i) % 5]
-          const a = local(job)
-          a.g.position.set(u, 0.23, v)
-          a.g.rotation.y = -side * (1.18 + 0.17 * i)
-          g.add(a.g)
-          workers.push({ a, x, z, job })
-        }
+      keepers(g)
     }
+  }
+  // Who works there.
+  function keepers(g) {
+    for (const side of [-1, 1])
+      for (let i = 0; i < (w > 55 ? 4 : 1); i++) {
+        const arena = style === 'colosseum'
+        const u = side * (arena ? 10 + i * 2 : 2.5 + (i % 2) * 1.75),
+          v = arena
+            ? [-13, -10, 6, 9][i]
+            : style === 'pantheon' || style === 'temple'
+              ? -d * (0.088 + i * 0.06)
+              : d * (0.18 - i * 0.1)
+        const q = globalPoint(o, u, v)
+        if (!walkable(q.x, q.z)) continue
+        const job = arena
+          ? i === 0
+            ? 'soldier'
+            : 'arena'
+          : ['scribe', 'citizen', 'eques', 'vendor', 'vestal'][Math.abs(x + side + i) % 5]
+        const a = local(job)
+        a.g.position.set(u, 0.23, v)
+        a.g.rotation.y = -side * (1.18 + 0.17 * i)
+        g.add(a.g)
+        workers.push({ a, x, z, job })
+      }
   }
 }
 // A gate of the old (Servian) circuit that no street runs through stands on the wall's own line.
@@ -2631,6 +2648,7 @@ function oldWall(scene, cut, gate) {
   oldLine.forEach((q) => {
     for (let t = 0; t < q.l; t += 2.4) pts.push([q.x + q.dx * t, q.z + q.dz * t, Math.atan2(-q.dz, q.dx)])
   })
+  const spots = []
   for (const [x, z, yaw] of pts) {
     const d = Math.hypot(x - gate.x, z - gate.z)
     if (d < 5.6 * s || d > 22 * s + 4) continue
@@ -2639,6 +2657,12 @@ function oldWall(scene, cut, gate) {
       n = Math.abs(Math.round(x * 3 + z * 7)) % 4
     const h = Math.max(0.5, 5.6 * f * (0.72 + n * 0.12))
     if (f < 0.3 && n === 1) continue
+    if (!scene) { // (a kit draws them: where, how high, and closed ground as before)
+      pieces++
+      blockProp(x, z, 2.4, 1.8, yaw)
+      spots.push({ x, z, yaw, h, n, f })
+      continue
+    }
     const g = new T.Group()
     g.position.set(x, 0, z)
     g.rotation.y = yaw
@@ -2650,6 +2674,7 @@ function oldWall(scene, cut, gate) {
     blockProp(x, z, 2.4, 1.8, yaw)
     cut.push({ g, mesh, x, z, w: 2.6, d: 2.2, yaw, h, k: 'wall', shade: spot(scene, x, z, 3.2, 3, yaw) })
   }
+  return spots
 }
 // A boundary stone: a rough foot, a dressed slab with a round head, two lines cut in its face.
 function boundary() {
@@ -2691,6 +2716,9 @@ function votives(scene, picks, cut) {
     else if (mark.own) g.rotation.y = mark.own.yaw
     const col = name.includes('Colossus')
     const metal = name.length % 3 ? 0x3b8071 : gold
+    // A kit draws it (kit-view.js): the old drawing still takes its turns (statues' poses, numbered pieces), so nothing after it changes.
+    const kitted = !thing && kitOf(mark)
+    if (kitted) mute = true
     if (thing) {
       statues++ // (as above)
       g.rotation.y = thing.yaw
@@ -2761,6 +2789,12 @@ function votives(scene, picks, cut) {
       box(0, 0.91, 0, 2.28, 0.19, 1.91, trim)
       if (high) obelisk(cyl, 0, 1.005, 0, 18, 0xc06943, gold)
       else statue(0, 1, 0, col ? 16 : 3.8, metal)
+    }
+    if (kitted) {
+      mute = false
+      pieces++
+      ask(kitted, { mark, id, x: g.position.x, z: g.position.z, yaw: g.rotation.y, scale: g.scale.x, road, stubs: porta && road ? oldWall(null, null, road) : [] })
+      continue
     }
     const m = porta ? ashlar(batch(g)) : batch(g)
     m.name = id
@@ -3378,13 +3412,23 @@ function* build(scene) {
     if (k === 'southporticus') g.scale.set(108 / 78, 1, 25 / 28)
     if (k === 'porticus') g.scale.set(0.89, 1, 0.94)
     if (k === 'circus') g.scale.z = 3.42
+    const kitted = kitOf({ id: k }) // (as in votives: the old drawing takes its turns, a kit draws the place)
+    if (kitted) mute = true
     apart()
     if (o.draw) bench.share(sunless(x, z, Math.hypot(o.width, o.depth) + 10))
     if (o.draw)
-      o.draw({ box, cyl, rock, prism, yardHorse, stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf, grow })
+      o.draw({ box, cyl, rock, prism, yardHorse, stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf, grow: kitted ? () => {} : grow })
     else feature(g, o)
     if (grow) rootIn({ x, z, yaw: g.rotation.y }, g.scale.toArray())
     together()
+    if (kitted) { // what one taps is the kit's own (kit-view.js: name)
+      mute = false
+      pieces++
+      bench.share(false)
+      scene.remove(g)
+      ask(kitted, { id: k, place: o, x, z, yaw: g.rotation.y, scale: g.scale.x, w: o.width, d: o.depth, site: s })
+      continue
+    }
     const mesh = batch(g)
     bench.share(false)
     mesh.geometry.computeBoundingBox()
@@ -3471,6 +3515,8 @@ function* build(scene) {
       workers.push({ a, x: o.x, z: o.z, job })
     }
   yield* buildTerraces(scene, cut)
+  yield
+  yield* buildKits(scene, cut, picks)
   yield
   if (PLAN) for (const o of objects) if (o.style && !o.landmark) {
     base(scene, o)
