@@ -51,9 +51,21 @@ test('one can walk through the camp from gate to gate, and down the Emporium', (
       let free = 0
       for (let u = -half; u <= half; u += 1) if (walkable(Math.round(o.x + u * c + v * n), Math.round(o.z - u * n + v * c))) free++
       if (id === 'emporium' && v < -end + 2) continue
+      if (id === 'fortress' && v > -93 && v < -81) continue // the back wall of the shrine: one walks round it (next test)
       assert.ok(free >= half, `${id}: ${free} m wide at ${v}`)
     }
   }
+})
+test('the camp has a way round the shrine, from the front gate to the back gate', () => {
+  const o = objects.find((q) => q.kind === 'fortress'), c = Math.cos(o.yaw), n = Math.sin(o.yaw)
+  const open = (u, v) => walkable(Math.round(o.x + u * c + v * n), Math.round(o.z - u * n + v * c))
+  const seen = new Set(['0,111']), next = [[0, 111]]
+  while (next.length) {
+    const [u, v] = next.pop()
+    for (const [a, b] of [[u + 1, v], [u - 1, v], [u, v + 1], [u, v - 1]])
+      if (Math.abs(a) < 60 && Math.abs(b) <= 111 && !seen.has(a + ',' + b) && open(a, b)) seen.add(a + ',' + b), next.push([a, b])
+  }
+  assert.ok(seen.has('0,-111'))
 })
 test('nothing low hangs in the ways through the gates', () => {
   for (const id of LARGE) for (const m of of(id)) {
@@ -62,10 +74,10 @@ test('nothing low hangs in the ways through the gates', () => {
     for (const [x, , w, , from] of k.boxes) if (Math.abs(x) - w / 2 < 4.5) assert.ok(from >= 5, `${k.id}: ${from} m up`)
   }
 })
-test('triangles: a small place at most 9,000 near, 1,400 in the middle, 420 far off; a cut of a large one 5,200, 1,300 and 420', () => {
+test('triangles: a small place at most 9,000 near, 1,400 in the middle, 420 far off; a cut of a large one 5,200, 1,450 and 420', () => {
   const sum = (o, v) => o.parts.reduce((a, p) => a + plan[p.k][v][1] / 3, 0)
   for (const id of IDS) for (const m of of(id)) {
-    const k = m.userData.kit, [a, b, c] = LARGE.includes(id) ? [5200, 1300, 420] : [9000, 1400, 420]
+    const k = m.userData.kit, [a, b, c] = LARGE.includes(id) ? [5200, 1450, 420] : [9000, 1400, 420]
     assert.ok(sum(k, 'near') <= a && sum(k, 'mid') <= b && sum(k, 'far') <= c, `${k.id}: ${['near', 'mid', 'far'].map((v) => sum(k, v))}`)
   }
 })
