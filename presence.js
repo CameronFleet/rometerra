@@ -22,7 +22,7 @@ export const tidyName = (raw) => String(raw ?? '').trim().replace(/\s+/g, ' ')
 export const ROOM = '/mp' + (MAP.version === 1 ? '' : MAP.version)
 // THE SWITCH for playing together on the bigger map. false: it never opens a connection, neither to /mp2 nor to /mp, and
 // says SOON where a player would look. true only once https://rometerra.tirothepa.com/mp2/up answers ok.
-export const TOGETHER = false
+export const TOGETHER = true
 export const SOON = 'Playing together is back soon.'
 export const alone = MAP.version !== 1 && !TOGETHER
 // Where the server is: this host's room over https. Plain http (npm start, the phone server) stays single-player,
