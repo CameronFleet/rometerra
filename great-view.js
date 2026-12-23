@@ -518,7 +518,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
 }
 // ---- Chariot race hook (chariot-view.js): one building kept whole for as long as a race lasts, whatever the lens's distance, and
 // nothing else of them: a lap crosses it from end to end every half a minute, and nothing may be fetched or let go meanwhile.
-let held = null
+let held = null, toFetch = []
 export function holdGreat(id, skip = () => false) {
   held = id ? all.find((q) => q.o.id === id) : null
   if (!held) return
@@ -527,7 +527,7 @@ export function holdGreat(id, skip = () => false) {
     if (q !== held) { release(q); for (const m of Object.values(q.low).flat()) (m.visible = true), (m.userData.share.value = 1); continue }
     for (const k of Object.keys(q.asked)) if (!q.near[k] || skip(k)) { const all = q.near[k]; all?.forEach(drop); for (const part of [q.near, q.mix, q.asked]) delete part[k] } // (what was on its way is asked for again)
     q.close = true
-    for (const k of [...Object.keys(q.o.draw), ...Object.keys(q.o.doors || {}), 'crowd']) if (!skip(k) && !q.asked[k]) fetchPiece(q, k)
+    toFetch = [...Object.keys(q.o.draw), ...Object.keys(q.o.doors || {}), 'crowd'].filter((k) => !skip(k) && !q.asked[k])
   }
 }
 // A few milliseconds of unpacking a frame; the share that is here, 1 when all of it is, and then it is shown.
@@ -535,7 +535,8 @@ export function heldGreat(ms = 8) {
   if (!held) return 0
   pump(ms)
   const want = Object.keys(held.asked), here = want.filter((k) => held.near[k]).length
-  if (here < want.length || jobs.length) return Math.min(0.99, here / want.length)
+  while (toFetch.length && Object.keys(held.asked).length - here < 2) fetchPiece(held, toFetch.shift()) // (two at a time: each is text first, and all of them at once would lie in memory together)
+  if (here < want.length || toFetch.length || jobs.length) return Math.min(0.99, here / (want.length + toFetch.length))
   for (const k of want) for (const m of held.near[k]) (m.visible = true), (m.userData.share.value = 1)
   for (const [k, low] of Object.entries(held.low)) { const on = !held.near[k]; for (const m of low) (m.visible = on), (m.userData.share.value = 1); if (!on) held.mix[k] = 1 }
   held.crowd.version('near')
