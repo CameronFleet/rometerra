@@ -4,7 +4,7 @@ export default {
   id: 'pallas', name: 'Gardens of Pallas', size: [116.25, 58.75],
   rows: [
     ['gravel', -54, 54, 5, 8.6], ['gravel', -54, 54, -9.6, -6], ['gravel', -54, -50.4, -6, 5], ['gravel', 50.4, 54, -6, 5], ['gravel', -5, 5, -6, 5], ['gravel', 13, 17, 8.6, 29], ['gravel', 13, 17, -29, -9.6], ['gravel', -44, -10, 19.4, 22.6], ['gravel', -44, -40.8, 8.6, 19.4], ['gravel', -10, 13, 19.4, 22.6],
-    ['wall', -X, Z, 12, Z], ['wall', 18, Z, X, Z], ['wall', 12, -Z, -X, -Z], ['wall', X, -Z, 18, -Z], ['wall', -X, -Z, -X, Z], ['wall', X, Z, X, -Z], ['gate', 15, Z], ['gate', 15, -Z, pi],
+    ['longwall', -X, Z, 12, Z], ['longwall', 18, Z, X, Z], ['longwall', 12, -Z, -X, -Z], ['longwall', X, -Z, 18, -Z], ['longwall', -X, -Z, -X, Z], ['longwall', X, Z, X, -Z], ['gate', 15, Z], ['gate', 15, -Z, pi],
     ['basin', 0, -0.5], ['basin', 45.4, -0.5], ['basin', -45.4, -0.5], ['pool', 8, 40, -2.5, 1.5], ['pool', -40, -8, -2.5, 1.5],
     ['pergola', -39, 21, -12, 21], ['row', 'roses', -36, 13.6, 8, 13.6, 5.5, { yaw: 0 }],
     ...both.flatMap((s) => [
