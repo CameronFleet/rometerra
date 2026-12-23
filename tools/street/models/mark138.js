@@ -55,7 +55,7 @@ function portico(b) {
   else b.both(() => b.quad([mid + w / 2, y0, e], [mid - w / 2, y0, e], [mid - w / 2, y1, back], [mid + w / 2, y1, back], 0xcf5a34))
   if (L) { b.quad([mid - w / 2, y0 - 0.02, e], [mid + w / 2, y0 - 0.02, e], [mid + w / 2, y1 - 0.02, back], [mid - w / 2, y1 - 0.02, back], 0x7a4a30); for (const s of SIDES) { const X = mid + (s * w) / 2, t = [[X, y0, e], [X, y0, back], [X, y1, back]]; b.both(() => b.tri(...t, 0xe6cfa3)) } }
   // a gilded shield for the two brothers in office, over the way in from the gate
-  if (L) K.on(b, faceTo(0, D.z0, pi), -(q.x0 + 1.4), q.h + 3.1, 0.02, () => out(b, () => b.lathe([[0.78, 0], [0.78, 0.07], [0.62, 0.1], [0, 0.22]], near(b) ? 12 : 7, [0xc98a3e, 0xe0a552, 0xb5422f])))
+  if (L) K.on(b, faceTo(0, D.z0, pi), -(q.x1 - 1.4), q.h + 3.1, 0.02, () => out(b, () => b.lathe([[0.78, 0], [0.78, 0.07], [0.62, 0.1], [0, 0.22]], near(b) ? 12 : 7, [0xc98a3e, 0xe0a552, 0xb5422f])))
 }
 function people(b) {
   const L = b.level, c = D.cobbler
@@ -67,13 +67,15 @@ function people(b) {
 export default {
   id: 'mark138', kind: 'grand', name: 'Porta Fontinalis', sub: 'A gate of the old city wall, below the Capitol',
   notes: [
-    { kind: 'known', text: 'A gate named after springs. Nobody has found it. Most place it here, between the Capitol and the Quirinal, where the road to the Field of Mars left the city.' },
+    { kind: 'known', text: 'A gate of the old city wall. Nobody has found it. Most place it here, between the Capitol and the Quirinal, where the road to the Field of Mars left the city.' },
     { kind: 'known', text: 'In 193 BC two aediles, Lepidus and Paullus, built a covered walk from this gate to the altar of Mars. Its first columns stand on the outer side.' },
-    { kind: 'known', text: 'On the feast of springs, the Fontanalia, Romans threw wreaths into springs and crowned the wells.' },
+    { kind: 'likely', text: 'Its name probably comes from springs, “fontes”.' },
+    { kind: 'known', text: 'On the feast of springs, 13 October, Romans threw wreaths into springs and crowned the wells.' },
+    { kind: 'known', text: 'Piso built over this gate to join his houses. After his trial in AD 20 the Senate had that part pulled down.' },
     { kind: 'known', text: 'A shoemaker by this gate is known from his gravestone. He worked here under the emperors, long after 49 BC.' },
     { kind: 'likely', text: 'The big blocks of squared tufa: pieces of the wall built that way still stand elsewhere in Rome.' },
     { kind: 'guessed', text: 'The gate’s shape, battlements and size. An early arch in Rome, perhaps from this wall, spans only 3.3 m; ours is as wide as the street.' },
-    { kind: 'guessed', text: 'The basin with its three spouts, the wreaths on the arch, and the look of the covered walk.' },
+    { kind: 'guessed', text: 'The basin with its three spouts, the look of the covered walk, and the wreaths: nothing says this gate had any, least of all in January.' },
   ],
   pieces: { gate: { w: 28.4, d: 5, h: 12.3, cell: 0.2, reach: 7, draw: gate }, spring: { cell: 0.12, draw: spring }, portico: { cell: 0.12, draw: portico }, people: { cell: 0.1, draw: people } },
 }
