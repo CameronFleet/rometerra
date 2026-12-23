@@ -11,13 +11,15 @@ import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
 import { plant, planted } from './plants.js'
+import { small, inSmall } from './small-gardens.js'
 const flat = { visible: true }, PLAIN = [0xffffff, 0xffffff, 0xffffff], SQUARE = 12, REACH = 420, CLOSE = 150
 const FADES = /^(wall|longwall|footing|retainN?|stoa|stoaend|exedra|tholos|pavilion|gate|tower|obelisk|auditorium|dome|house|villa|bay|bayFigure)$/ // what can hide him; the rest is lower than his chest, or thin
-const laid = greats.filter((o) => o.kit)
+const laid = [...greats.filter((o) => o.kit), ...small]
 let town = null, waiting = null
 const segments = laid.flatMap((o) => o.laid.paths.flatMap((l) => l.slice(1).map((q, i) => [without(o, ...l[i]), without(o, ...q)])))
 const onPath = (x, z, r) => segments.some(([a, b]) => { const X = b.x - a.x, Z = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * X + (z - a.z) * Z) / (X * X + Z * Z || 1))); return Math.hypot(x - a.x - X * t, z - a.z - Z * t) < r })
 export function plantGardens() {
+  if (small.length) planted.splice(0, planted.length, ...planted.filter((p) => !inSmall(p.x, p.z, 1))) // (what the city would grow there)
   if (segments.length) planted.splice(0, planted.length, ...planted.filter((p) => !onPath(p.x, p.z, 1.9))) // (nothing grows on the footpaths)
   for (const o of laid) for (const { k, x, y, z, yaw, sx, sy, sz } of o.laid.plants) { const p = without(o, x, z); plant(k, p.x, o.base + y, p.z, { sx, sy, sz, yaw: yaw + o.yaw }) }
 }
