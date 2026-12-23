@@ -26,7 +26,8 @@ export const GATES = {
   mark133: ['double', 'walk', YELLOW, [['leaves', -1, 0], ['leaves', 1, 0]]], // Porta Trigemina, of the three ways
   mark139: ['small', 'worn', YELLOW, [['pines', -1], ['pines', 1]]], // Porta Naevia, by the wood
 }
-export const takes = (mark) => mark.id in GATES
+const OFF = [] // ids that keep their old drawing, e.g. ['mark121']; all of them: Object.keys(GATES)
+export const takes = (mark) => mark.id in GATES && !OFF.includes(mark.id)
 function gate(o) {
   const [body, top, tint, signs] = GATES[o.id], big = body === 'wide' || body === 'ringed', D = big ? WIDE : SMALL
   const k = o.scale / D.s, h = big ? 0.85 + 0.15 * k : Math.max(1, 0.7 + 0.3 * k) // (a wider way is not that much higher: the arch lies flatter)
