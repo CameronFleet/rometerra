@@ -12,6 +12,7 @@ import { greats } from './great.js'
 import { small, built, standing, reachOf, GREATEST, growth, FAR, NEAR } from './atlas-names.js'
 
 export const INK = '#3a2215', PAPER = '#eadbb2', TEAL = '#2f7a80'
+const DARK_LEAF = '#4a6436'
 const WALL = '#f7ecd3', SHADE = '#d8c096', ROOF = '#bd4f2f', DARK = '#8f3522', OCHRE = '#dda545', STONE = '#fbf5e6', GREEN = '#7f9455', LEAF = '#5f7a43', WATER = '#69adab'
 export const RISE = 0.62, K = RISE // how much a metre of height shows beside a metre of ground
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
@@ -313,8 +314,9 @@ const PICTURES = {
     const long = w > d, n = Math.max(2, Math.min(6, Math.round(Math.min(w, d) / 11))), a = w / 2, b = d / 2
     for (let i = 0; i < n; i++) { const t = i / n, r = long ? [-a, a, -b + t * d, -b + (t + 1 / n) * d] : [-a + t * w, -a + (t + 1 / n) * w, -b, b]; q.block(...r, 0, 9, WALL, null), q.roof(...r, 9, (long ? d : w) / n / 3, long ? 'u' : 'v') }
   },
-  garden(q, w, d) {
+  garden(q, w, d, o) {
     const a = w / 2, b = d / 2
+    if (o.landmark?.laid) return laidOut(q, a, b, o.landmark.laid)
     q.poly([q.P(-a, -b), q.P(a, -b), q.P(a, b), q.P(-a, b)], mix(GREEN, PAPER, 0.25))
     for (const i of [-1, 1]) for (const j of [-1, 1]) q.poly([q.P((i * 0.5 - 0.34) * a, (j * 0.5 - 0.32) * b), q.P((i * 0.5 + 0.34) * a, (j * 0.5 - 0.32) * b), q.P((i * 0.5 + 0.34) * a, (j * 0.5 + 0.32) * b), q.P((i * 0.5 - 0.34) * a, (j * 0.5 + 0.32) * b)], GREEN, 0.7)
     const list = [[-0.8, -0.75], [-0.3, -0.8], [0.35, -0.72], [0.85, -0.7], [-0.85, 0.05], [0.82, 0.1], [-0.6, 0.72], [0.6, 0.75], [0.1, 0.8]]
@@ -365,6 +367,17 @@ function ship(q, u, v, l) {
   const pts = [[-1, 0], [-0.7, 0.28], [0.6, 0.28], [1, 0], [0.6, -0.28], [-0.7, -0.28]].map(([a, b]) => q.P(u + (a * l) / 2, v + (b * l) / 2, 6))
   q.poly(pts, '#9a5a34')
 }
+// A garden as it is laid out (gardens.js): its ways, water, terraces, roofs and tallest trees, from the back to the front.
+function laidOut(q, a, b, G) {
+  const flat = ([x0, x1, z0, z1], y, color, line = 0) => q.poly([q.P(x0, z0, y), q.P(x1, z0, y), q.P(x1, z1, y), q.P(x0, z1, y)], color, line), green = mix(GREEN, PAPER, 0.12)
+  flat([-a, a, -b, b], 0, green, 1)
+  for (const f of [...G.floors].sort((m, n) => m[4] - n[4])) q.block(...f.slice(0, 4), 0, f[4], STONE, green)
+  for (const { box, y, water } of G.grounds) flat(box, y, water ? WATER : '#efdcae', water ? 0.8 : 0)
+  for (const t of [...G.roofs.map((r) => ({ ...r, roof: 1 })), ...G.trees].sort((m, n) => m.z - n.z)) {
+    if (!t.roof) q.tree(t.x, t.z, t.r, 0, t.r < 2 ? DARK_LEAF : LEAF)
+    else q.block(t.x - t.w, t.x + t.w, t.z - t.d, t.z + t.d, t.y, t.y + t.h, WALL, null), q.roof(t.x - t.w, t.x + t.w, t.z - t.d, t.z + t.d, t.y + t.h, 3, t.w > t.d ? 'u' : 'v')
+  }
+}
 const KIND = { colosseum: 'arena', castrense: 'arena', ludus: 'arena', circus: 'circus', smallcircus: 'circus', stadium: 'circus', theatre: 'theatre', diocletian: 'baths', caracalla: 'baths', constantine: 'baths', trajan: 'baths', titus: 'baths', bath: 'baths', pantheon: 'pantheon', hadrian: 'tomb', mausoleum: 'tomb', fortress: 'camp', palace: 'palace', aurea: 'palace', warehouses: 'stores', horti: 'garden', naumachia: 'basin', temple: 'temple', hearth: 'round' }
 export function pictureOf(o) {
   const id = o.kind, name = o.job || ''
@@ -372,6 +385,7 @@ export function pictureOf(o) {
   if (o.style === 'arch') return 'arch'
   if (id === 'ulpia') return 'ulpia'
   if (o.style === 'precinct') return /basilica/.test(id) ? 'basilica' : 'forum'
+  if (o.landmark?.laid) return 'garden'
   if (KIND[o.style]) return KIND[o.style]
   if (o.landmark?.id === 'records' || id === 'records') return 'arcade'
   if (id === 'hercules') return 'round'

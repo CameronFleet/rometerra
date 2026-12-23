@@ -183,6 +183,7 @@ export function buildGreats(scene, cut, picks, spot) {
   all.length = jobs.length = 0
   shut.clear()
   for (const o of greats) {
+    if (o.kit) continue // (a garden: garden-view.js)
     const g = new T.Group()
     g.position.set(o.x, o.base, o.z)
     g.rotation.y = o.yaw
