@@ -47,6 +47,6 @@ test('on level ground it stands as far off as the ground allows', () => {
 })
 test('it stays up while he stands, comes down as he walks on, and never in a fight, a talk or a room', () => {
   const src = readFileSync(new URL('../view.js', import.meta.url), 'utf8')
-  assert.match(src, /const steady = inside \|\| fight \|\| opponent \|\| vista \|\| duo \|\| talkShot \|\| fightLens/)
+  assert.match(src, /const steady = seeing \|\| inside \|\| fight \|\| opponent \|\| vista \|\| duo \|\| talkShot \|\| fightLens/)
   assert.match(src, /strode && handled > 0\.35/)
 })
