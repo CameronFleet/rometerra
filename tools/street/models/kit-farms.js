@@ -5,7 +5,7 @@ const tau = 2 * pi, both = [-1, 1], range = (n) => Array.from({ length: n }, (_,
 const EARTH = 0xcfa877, TUFA = 0xb9925f, TUFA2 = 0xa67c4e, TRAV = [0.98, 0.84, 0.56], LIME = 0xefdcb8, BRICK = 0xc4683f, WICKER = 0xc08b46, STRAW = 0xe6b84f, STRAW2 = 0xcf9a3c, SKIN = 0xc9814f, HAIR = 0x3a1f1c, INK = 0x33211c
 const IRON = 0x5b5a5e, SOOT = 0x3b2a26, PINE = 0xb07a4a, WATER = 0x3f93a0, WHITE = [1.08, 1.03, 0.88], BLACK = 0x2e2728, CLAY = 0xcf7a4a, LEAD = 0x7f8488, OLIVE = [0x66602f, 0x3d3a3a, 0x7c7436], BRONZE = 0xa8702f, GREEN = 0x4b7d6c, WINE = 0x7c2320, RED = 0xb62a1e
 // Roofs are laid in larger tiles than a house's: there are many of them and they are seen from farther off.
-const COARSE = { pitch: 1.55, row: 2.8 }
+const COARSE = { pitch: 1.7, row: 3.3 }
 // One slope: tiles near, broad stripes in the middle version, one sheet far away. map(u along the eave, s up, h off it)
 function sheet(b, map, len, run, size = COARSE) {
   if (b.fine) return slope(b, map, len, run, size)
@@ -49,15 +49,23 @@ function plot(b, w, d, deep = 1.6, top = EARTH) {
 }
 const flat = (b, x, z, w, d, y, c) => b.quad([x - w / 2, y, z + d / 2], [x + w / 2, y, z + d / 2], [x + w / 2, y, z - d / 2], [x - w / 2, y, z - d / 2], c)
 const patch = (b, x, z, rx, rz, c, y = 0.075, n = 9) => { if (!b.level) return; const q = (i) => { const a = (i * tau) / n, k = 0.8 + 0.35 * fleck(i, x); return [x + Math.sin(a) * rx * k, y, z + Math.cos(a) * rz * k] }; for (const i of range(n)) b.tri([x, y, z], q(i), q(i + 1), c) }
-// A low rubble wall with a tiled coping, from one point to another.
-function low(b, x0, z0, x1, z1, h = 1.2, { t = 0.42, c = TUFA, cap = 0xc9653a } = {}) {
+// What closes a yard, besides the wall: loose stones, woven rods, planks, or a clipped hedge.
+const FENCE = {
+  stone: [0xa9977a, (b, l, h) => { const n = Math.max(1, Math.round(l / (b.fine ? 1.3 : 4))); for (const i of range(n)) { const k = 0.82 + 0.3 * fleck(i, l); b.box(-l / 2 + (l * (i + 0.5)) / n, 0, 0, l / n + 0.02, h * k, 0.7 * (0.9 + 0.25 * fleck(i, h)), b.fine ? b.jit(i % 3 ? 0xb3a07e : 0x94866c, 0.08) : 0xa9977a, 'fblrt') } }],
+  wattle: [WICKER, (b, l, h) => { const n = Math.max(1, Math.round(l / (b.fine ? 2.2 : 4.4))); for (const i of range(n + 1)) b.box(-l / 2 + (l * i) / n, 0, 0, 0.13, h + 0.15 + 0.2 * fleck(i, l), 0.13, P.wood, 'fblr'); const m = b.fine ? 4 : 2; for (const j of range(m)) b.both(() => { for (const i of range(b.fine ? n : 1)) { const k = b.fine ? n : 1, a = -l / 2 + (l * i) / k, c = a + l / k, z = 0.09 * ((i + j) % 2 ? 1 : -1), y = 0.08 + (j * (h - 0.1)) / m; b.quad([a, y, z], [c, y, -z], [c, y + (h - 0.1) / m - 0.02, -z], [a, y + (h - 0.1) / m - 0.02, z], j % 2 ? WICKER : dim(WICKER, 0.84)) } }) }],
+  plank: [PINE, (b, l, h) => { const n = Math.max(1, Math.round(l / (b.fine ? 0.62 : 2))); b.both(() => { for (const i of range(n)) { const a = -l / 2 + (l * i) / n, c = a + l / n - (b.fine ? 0.05 : 0.1), k = h * (0.92 + 0.2 * fleck(i, l)); b.quad([a, 0, 0], [c, 0, 0], [c, k, 0], [a, k, 0], b.fine ? b.jit(PINE, 0.12) : dim(PINE, 0.9 + 0.12 * (i % 2))) } }); b.box(0, h * 0.66, 0, l, 0.12, 0.14, P.wood, 'fbt') }],
+  hedge: [0x5f7a3c, (b, l, h) => { const n = Math.max(1, Math.round(l / (b.fine ? 1.7 : 4))); for (const i of range(n)) { const k = h * (0.92 + 0.18 * fleck(i, l)); b.box(-l / 2 + (l * (i + 0.5)) / n, 0, 0, l / n + 0.02, k, 0.85 + 0.2 * fleck(i, h), b.fine ? b.jit(i % 2 ? 0x5f7a3c : 0x6f8a45, 0.08) : 0x66803f, 'fblrt') } }],
+}
+// A low rubble wall with a tiled coping, from one point to another; or `kind`, one of the above.
+function low(b, x0, z0, x1, z1, h = 1.2, { t = 0.42, c = TUFA, cap = 0xc9653a, kind } = {}) {
+  if (kind) return b.at((x0 + x1) / 2, 0.05, (z0 + z1) / 2, () => { const l = Math.hypot(x1 - x0, z1 - z0); b.level ? FENCE[kind][1](b, l, h) : b.box(0, 0, 0, l, h, 0.5, FENCE[kind][0], 'fbt') }, Math.atan2(-(z1 - z0), x1 - x0))
   const l = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(z1 - z0), x1 - x0)
   if (!b.level) return b.at((x0 + x1) / 2, 0, (z0 + z1) / 2, () => b.box(0, 0, 0, l, h + 0.1, Math.max(t, 0.55), mix(c, cap, 0.3), 'fbt'), yaw)
   b.at((x0 + x1) / 2, 0, (z0 + z1) / 2, () => {
     const n = b.fine ? Math.max(1, Math.round(l / 3.5)) : 1
     for (const i of range(n)) b.box(-l / 2 + (l * (i + 0.5)) / n, 0, 0, l / n, h, t, b.fine ? b.jit(c, 0.07) : c, 'fb' + (i ? '' : 'l') + (i < n - 1 ? '' : 'r'))
     b.box(0, h, 0, l + 0.1, 0.12, t + 0.22, cap, b.level ? 'fblrtd' : 'fbt')
-    if (b.fine) for (const i of range(Math.round(l / 1.5))) { const u = -l / 2 + 0.6 + i * 1.5, v = 0.15 + (h - 0.5) * fleck(i, l); for (const s of both) b.box(u + 0.4 * fleck(i, h), v, (s * t) / 2, 0.5, 0.24, 0.05, dim(c, 0.78), s > 0 ? 'f' : 'b') }
+    if (b.fine) for (const i of range(Math.round(l / 2.4))) { const u = -l / 2 + 0.8 + i * 2.4, v = 0.15 + (h - 0.5) * fleck(i, l); for (const s of both) b.box(u + 0.4 * fleck(i, h), v, (s * t) / 2, 0.5, 0.24, 0.05, dim(c, 0.78), s > 0 ? 'f' : 'b') }
   }, yaw)
 }
 // A yard wall along the lot's edge. gate: [middle, width] in the front wall, or null for no front wall at all.
@@ -67,7 +75,7 @@ function yard(b, w, d, h = 1.2, gate = [0, 4], o = {}) {
   if (!gate) return
   const [m, g] = gate
   low(b, -X, Z, m - g / 2, Z, h, o); low(b, m + g / 2, Z, X, Z, h, o)
-  for (const s of both) b.box(m + s * (g / 2 + 0.1), 0, Z, 0.7, h + 0.7, 0.7, TRAV, 'fblrt')
+  if (o.kind !== 'hedge') for (const s of both) o.kind ? post(b, m + s * (g / 2 + 0.05), Z, 0, h + 0.6, 0.28) : b.box(m + s * (g / 2 + 0.1), 0, Z, 0.7, h + 0.7, 0.7, TRAV, 'fblrt')
 }
 const post = (b, x, z, y0, y1, t = 0.24, c = P.wood) => b.level && b.box(x, y0, z, t, y1 - y0, t, c, 'fblr')
 const beam = (b, p, q, t = 0.14, c = P.wood, n = 4) => b.limb(p, q, t, t, c, b.fine ? n : 3, b.level > 0)
@@ -78,10 +86,11 @@ function shed(b, x, z, w, d, y, rise = 0.28, { bays = Math.max(1, Math.round(w /
   b.box(x, y - 0.22, z + d / 2 - 0.15, w, 0.26, 0.26, c, 'fbtdlr')
 }
 // A plain house: four walls, their openings and a tiled roof.
-function house(b, x, z, w, d, h, { open = {}, rise = 0.36, along = 'x', out = 0.5, end = 0.3, socle = WINE, line = TRAV, y = 0, color = P.plaster, vent = true } = {}) {
+function house(b, x, z, w, d, h, { open = {}, rise = 0.36, along = 'x', out = 0.5, end = 0.3, socle = WINE, line = TRAV, y = 0, color = P.plaster, vent = true, size = COARSE } = {}) {
+  if (!b.level) { walls(b, x, z, w, d, y, y + h, color, { f: (open.f || []).filter((q) => q.kind !== 'slit') }, { socle, sides: 'f' }); walls(b, x, z, w, d, y, y + h, color, {}, { socle: 0, sides: 'brl' }); return pitched(b, x, z, w, d, y + h, { rise, along, out, end }) }
   // (Only the front has its doors and windows cut in.)
   walls(b, x, z, w, d, y, y + h, color, open, { socle, line, step: 7, sides: 'f' }); simply(b, () => walls(b, x, z, w, d, y, y + h, color, open, { socle, line, sides: 'brl' }))
-  pitched(b, x, z, w, d, y + h, { rise, along, out, end, vent, ...COARSE })
+  pitched(b, x, z, w, d, y + h, { rise, along, out, end, vent, size })
 }
 // Straw or reed: a cone, or a gable along x.
 function cone(b, x, z, r, y, h, c = STRAW, n = 12, k = 1) { const N = b.fine ? n : b.level ? 8 : 6; b.both(() => b.at(x, y, z, () => b.lathe(b.fine ? [[r, 0, 0.62], [r * 1.02, 0.16, 0.85], [r * 0.6, h * 0.45 * k], [r * 0.16, h * 0.92], [0, h]] : [[r, 0, 0.7], [r * 0.6, h * 0.45 * k], [0, h]], N, b.fine ? [STRAW2, c, mix(c, STRAW2, 0.35), STRAW2] : c))) }
@@ -98,7 +107,7 @@ function man(b, x, z, ry = 0, { c = 0xb5623a, y = 0.06, hands = [[-0.3, 1.2, 0.4
   b.at(x, y, z, () => {
     if (!b.fine) { b.box(0, 0.5 + o, 0, 0.6, 1, 0.42, c, 'fblr'); b.box(0, 1.5 + o, 0, 0.5, 0.62, 0.5, HAIR, 'fblrt'); return }
     if (!sit) for (const t of both) b.box(t * 0.16, 0, 0, 0.2, 0.7, 0.24, SKIN, 'fblr')
-    b.at(0, o, 0, () => { b.lathe([[0.4, 0.58, 0.8], [0.32, 1], [0.37, 1.34], [0.15, 1.5]], 6, c); b.lathe([[0.14, 1.46, 0.7], [0.27, 1.6], [0.27, 1.84]], 6, SKIN); b.lathe([[0.29, 1.8, 0.8], [0.33, 1.98], [0, 2.18]], 6, HAIR); b.box(0, 1.58, -0.18, 0.44, 0.34, 0.2, HAIR, 'blr'); for (const t of both) b.box(t * 0.1, 1.7, 0.25, 0.06, 0.08, 0.02, INK, 'f') })
+    b.at(0, o, 0, () => { b.lathe([[0.4, 0.58, 0.8], [0.32, 1], [0.37, 1.34], [0.15, 1.5]], 5, c); b.lathe([[0.17, 1.46, 0.7], [0.28, 1.84]], 5, SKIN); b.lathe([[0.31, 1.8, 0.8], [0, 2.18]], 5, HAIR); b.box(0, 1.58, -0.18, 0.44, 0.34, 0.2, HAIR, 'blr'); for (const t of both) b.box(t * 0.1, 1.7, 0.25, 0.06, 0.08, 0.02, INK, 'f') })
     for (const [i, h] of hands.entries()) b.limb([(i ? 1 : -1) * 0.32, 1.32 + o, 0], [h[0], h[1] + o, h[2]], 0.12, 0.085, SKIN, 4)
     if (hat) b.lathe([[0.62, 1.94, 0.8], [0.3, 2.06], [0.2, 2.26], [0, 2.3]], 7, hat)
   }, ry)
@@ -109,9 +118,9 @@ function beast(b, x, z, ry, kind, { c = COAT[kind], s = 1, y = 0.06, graze = fal
   if (!b.level) return
   const sheep = kind === 'sheep', H = sheep ? 0.5 : kind === 'ox' ? 1.05 : 1.2, L = sheep ? 0.55 : 0.95, R = sheep ? 0.4 : kind === 'ox' ? 0.5 : 0.42, dark = sheep ? 0x5a4334 : dim(c, 0.6)
   b.at(x, y, z, () => {
-    const n = b.fine ? 7 : 4
+    const n = b.fine ? 6 : 4
     b.at(0, H + R * 0.75, 0, () => b.lathe(b.fine ? [[0, -1.1], [0.8, -0.95], [1, -0.3], [0.95, 0.5], [0.6, 1], [0, 1.1]] : [[0.7, -1], [1, 0], [0.7, 1], [0, 1.05]], n, c), 0, [R, L, R * 1.05], pi / 2)
-    for (const u of both) for (const v of both) b.box(u * R * 0.55, 0, v * L * 0.72, sheep ? 0.12 : 0.18, H + R * 0.4, sheep ? 0.12 : 0.2, dark, b.fine ? 'fblr' : v * u > 0 ? 'fb' : 'lr')
+    for (const u of both) for (const v of both) b.box(u * R * 0.55, 0, v * L * 0.72, sheep ? 0.12 : 0.18, H + R * 0.4, sheep ? 0.12 : 0.2, dark, b.fine ? 'fblr' : 'fr')
     const hy = graze ? 0.55 : H + R + (sheep ? 0.3 : kind === 'ox' ? 0.35 : 0.85), hz = L + (sheep ? 0.32 : 0.55), head = sheep ? 0.17 : 0.2
     b.limb([0, H + R, L * 0.7], [0, hy, hz], R * 0.5, head * 0.95, sheep ? c : c, n - 1, false)
     b.limb([0, hy + 0.08, hz - 0.12], [0, hy - (sheep ? 0.12 : 0.22), hz + (sheep ? 0.3 : 0.55)], head * 1.1, head * 0.7, sheep ? dark : c, n - 1)
@@ -129,7 +138,7 @@ function wheel(b, x, y, z, R, { tyre = IRON, wood = PINE, spokes = 8, ry = 0, rz
     lit ? b.lit(1.2, ring) : ring()
     if (!spokes) return
     if (!b.level) return b.both(() => { for (const i of [0, 2, 4]) b.tri(Q(0, 0, 0), Q((i * tau) / 6, r, 0), Q(((i + 1) * tau) / 6, r, 0), wood) })
-    for (const i of range(b.fine ? spokes : 4)) { const a = (i * tau) / (b.fine ? spokes : 4); b.limb(Q(a, 0, 0), Q(a, r, 0), R * 0.07, R * 0.06, dim(wood, 0.9), b.fine ? 4 : 3, false) }
+    for (const i of range(b.fine ? spokes : 4)) { const a = (i * tau) / (b.fine ? spokes : 4); const u = R * 0.07, C = Math.cos(a) * u, S = Math.sin(a) * u; b.both(() => b.quad([0, -S, C], [0, S, -C], [0, Math.cos(a) * r + S, Math.sin(a) * r - C], [0, Math.cos(a) * r - S, Math.sin(a) * r + C], dim(wood, 0.9))) }
     b.limb([-t * 2.4, 0, 0], [t * 2.4, 0, 0], R * 0.16, R * 0.16, dim(wood, 0.75), b.fine ? 6 : 4)
   }, ry, 1, 0, rz)
 }
@@ -147,17 +156,17 @@ function cart(b, x, z, ry, { w = 1.7, l = 3, R = 0.75, load = 'none', wheels = [
 }
 
 // ---------------------------------------------------------------- goods
-function sack(b, x, y, z, ry = 0, s = 1, c = P.sack) { if (!b.level) return; b.at(x, y, z, () => (b.fine ? b.at(0, 0.24, 0, () => b.lathe([[0.1, -0.46], [0.3, -0.3], [0.31, 0.2], [0.08, 0.46], [0.13, 0.58]], 6, b.jit(c, 0.07)), 0, [1, 1, 0.82], 0, -pi / 2) : b.box(0, 0, 0, 0.95, 0.45, 0.6, c, 'fblrt')), ry, s) }
+function sack(b, x, y, z, ry = 0, s = 1, c = P.sack) { if (!b.level) return; b.at(x, y, z, () => (b.fine ? b.at(0, 0.24, 0, () => b.lathe([[0.1, -0.46], [0.3, -0.28], [0.31, 0.2], [0.06, 0.52]], 5, b.jit(c, 0.07)), 0, [1, 1, 0.82], 0, -pi / 2) : b.box(0, 0, 0, 0.95, 0.45, 0.6, c, 'fblrt')), ry, s) }
 function sacks(b, x, z, n, w = 4, c) { if (!b.level) return b.box(x, 0, z, w * 0.9, 0.8, 1.4, P.sack, 'fblrt'); for (const i of range(b.fine ? n : Math.ceil(n / 3))) { const row = Math.floor(w), l = Math.floor(i / row); sack(b, x - w / 2 + 0.5 + (i % row) + (l % 2) * 0.4, 0.06 + l * 0.4, z + (fleck(i, x) - 0.5) * 0.3, 0.2 * (fleck(i, z) - 0.5), 1.1, c) } }
 // Jars. kind 0: a round storage jar; 1: a tall wine or oil jar with a pointed foot.
 function jar(b, x, y, z, s = 1, kind = 0, c = CLAY) {
   const p = kind ? [[0.04, 0, 0.8], [0.24, 0.62], [0.09, 0.92], [0.12, 1.2]] : [[0.24, 0, 0.8], [0.52, 0.58], [0.27, 1.06], [0.33, 1.14]]
-  b.at(x, y, z, () => { b.lathe(b.fine ? p : [p[0], p[1], p[3]], b.fine ? 6 : 4, b.fine ? b.jit(c, 0.07) : c); if (b.fine) flat(b, 0, 0, 0.18 + 0.2 * (1 - kind), 0.18 + 0.2 * (1 - kind), 1.1 + 0.06 * kind, INK) }, fleck(x, z) * 6, s)
+  b.at(x, y, z, () => { b.lathe(b.fine ? p : [p[0], p[1], p[3]], b.fine ? 5 : 4, b.fine ? b.jit(c, 0.07) : c); if (b.fine) flat(b, 0, 0, 0.18 + 0.2 * (1 - kind), 0.18 + 0.2 * (1 - kind), 1.1 + 0.06 * kind, INK) }, fleck(x, z) * 6, s)
 }
 function jars(b, x, z, nx, nz, step = 0.62, s = 1, kind = 1, c = CLAY) { if (!b.level) return b.box(x, 0, z, nx * step, 1.1 * s, nz * step, dim(c, 0.85), 'fblrt'); const k = b.fine ? 1 : 2; for (let i = 0; i < nx; i += k) for (let j = 0; j < nz; j += k) jar(b, x + (i - (nx - 1) / 2) * step + (j % 2) * 0.1, 0.06, z + (j - (nz - 1) / 2) * step, s * (0.94 + 0.12 * fleck(i, j)) * (b.fine ? 1 : 1.35), kind, fleck(i, j + 3) < 0.3 ? P.clayPale : c) }
 function tub(b, x, z, r, h, fill, { wood = P.wood, y = 0, n = 9 } = {}) { b.at(x, y, z, () => { const N = b.fine ? n : 6; b.lathe([[r * 0.88, 0, 0.75], [r, h], [r * 0.86, h], [r * 0.85, h - 0.14, 0.7]], N, wood); if (b.fine) for (const t of [0.22, 0.72]) b.lathe([[r * (0.9 + 0.12 * t), h * t], [r * (0.92 + 0.12 * t), h * t + 0.09]], N, IRON); b.lathe([[r * 0.86, h - 0.12], [0, h - 0.1]], N, fill) }) }
 function basket(b, x, z, s, fill, y = 0.06) { if (b.level) b.at(x, y, z, () => b.lathe(b.fine ? [[0.34, 0, 0.75], [0.5, 0.5], [0.3, 0.6], [0, 0.76]] : [[0.36, 0], [0.5, 0.5], [0, 0.76]], b.fine ? 8 : 5, b.fine ? [WICKER, fill, fill] : [WICKER, fill]), 0, s) }
-const logs = (b, x, z, l, n, ry = 0) => b.level && b.at(x, 0.06, z, () => { if (!b.fine) return b.box(0, 0, 0, l, 0.9, 1.4, P.wood, 'fblrt'); let k = 0; for (let r = 0; k < n; r++) for (let i = 0; i < 4 - r && k < n; i++, k++) b.limb([-l / 2, 0.17 + r * 0.3, (i - (3 - r) / 2) * 0.36], [l / 2, 0.17 + r * 0.3, (i - (3 - r) / 2) * 0.36], 0.17, 0.17, b.jit(0x9a6a44, 0.1), 5) }, ry)
+const logs = (b, x, z, l, n, ry = 0) => b.level && b.at(x, 0.06, z, () => { if (!b.fine) return b.box(0, 0, 0, l, 0.9, 1.4, P.wood, 'fblrt'); let k = 0; for (let r = 0; k < n; r++) for (let i = 0; i < 4 - r && k < n; i++, k++) b.limb([-l / 2, 0.17 + r * 0.3, (i - (3 - r) / 2) * 0.36], [l / 2, 0.17 + r * 0.3, (i - (3 - r) / 2) * 0.36], 0.17, 0.17, b.jit(0x9a6a44, 0.1), 4) }, ry)
 const glow = (b, x, y, z, r, h = 0.7) => b.lit(1.8, () => b.at(x, y, z, () => { b.lathe([[r, 0], [0, r * 0.35]], b.fine ? 7 : 4, 0xe2561c); if (b.level) for (const i of range(b.fine ? 3 : 1)) b.at(Math.cos(i * 2.1) * r * 0.4 * (i ? 1 : 0), 0.05, Math.sin(i * 2.1) * r * 0.4, () => b.lathe([[0.13, 0], [0.15, h * 0.35], [0, h * (1 - i * 0.2)]], 4, [C.ember, C.flame])) }))
 // Cloth over a rail from p to q: how far it hangs, its colour, a stripe at its foot.
 function cloth(b, p, q, drop, c, stripe = 0, sway = 0.07) {
@@ -170,6 +179,7 @@ function steps(b, x, z, w, y, n, run = 0.36, c = TRAV) { for (const i of range(b
 const ring = (b, x, y, z, R, r, c, ry = 0) => b.at(x, y, z, () => { const n = b.fine ? 12 : 7, Q = (i, q, h) => [Math.sin((i * tau) / n) * q, Math.cos((i * tau) / n) * q, h]; for (const i of range(n)) { b.quad(Q(i + 1, r, 0.05), Q(i, r, 0.05), Q(i, R, 0.05), Q(i + 1, R, 0.05), c); if (b.fine) b.quad(Q(i + 1, R, 0.05), Q(i, R, 0.05), Q(i, R, -0.05), Q(i + 1, R, -0.05), dim(c, 0.8)) } }, ry)
 // A lever press as Cato has it: two posts at the root, the long beam, mats of olives, and a drum or a weight at its end.
 function leverPress(b, x, z, L, { end = 'drum', ry = 0, h = 2.7, stack = 0.26 } = {}) {
+  if (!b.level) return b.at(x, 0, z, () => { b.box(-L / 2 + L * stack, 0, 0, 2.2, 1.9, 2.2, WICKER, 'fblrt'); b.limb([-L / 2, h, 0], [L / 2, h - 0.75, 0], 0.4, 0.3, P.wood, 3, false) }, ry)
   b.at(x, 0.06, z, () => {
     for (const s of both) post(b, -L / 2 + 0.3, s * 0.62, 0, h + 0.7, 0.42, P.oak)
     b.box(-L / 2 + 0.3, h + 0.35, 0, 0.6, 0.35, 1.9, P.oak, 'fblrt')
@@ -184,7 +194,7 @@ function leverPress(b, x, z, L, { end = 'drum', ry = 0, h = 2.7, stack = 0.26 } 
   }, ry)
 }
 // The olive mill (trapetum): a stone basin and two half-round stones on a bar.
-function mill(b, x, z, s = 1, ry = 0) { b.at(x, 0.06, z, () => { const n = b.fine ? 12 : 7; b.lathe([[1.1, 0, 0.8], [1.5, 0.45], [1.6, 0.95], [1.38, 0.95], [1.05, 0.55, 0.7], [0.4, 0.5, 0.7]], n, [TUFA2, TUFA, TRAV, TUFA, 0x5b4a34]); b.lathe([[0.42, 0.45], [0.36, 1.25], [0, 1.3]], b.fine ? 8 : 5, TRAV); for (const t of both) b.at(t * 0.82, 1.1, 0, () => b.at(0, 0, 0, () => b.lathe([[0.02, -0.28], [0.5, -0.2], [0.62, 0], [0.62, 0.14], [0, 0.16]], b.fine ? 9 : 5, TRAV), 0, 1, 0, t * pi / 2)); b.limb([-2.5, 1.22, 0], [2.5, 1.22, 0], 0.09, 0.09, P.wood, b.fine ? 5 : 3) }, ry, s) }
+function mill(b, x, z, s = 1, ry = 0) { if (!b.level) return b.box(x, 0, z, 2.6 * s, 0.95 * s, 2.6 * s, TUFA, 'fblrt'); b.at(x, 0.06, z, () => { const n = b.fine ? 12 : 7; b.lathe([[1.1, 0, 0.8], [1.5, 0.45], [1.6, 0.95], [1.38, 0.95], [1.05, 0.55, 0.7], [0.4, 0.5, 0.7]], n, [TUFA2, TUFA, TRAV, TUFA, 0x5b4a34]); b.lathe([[0.42, 0.45], [0.36, 1.25], [0, 1.3]], b.fine ? 8 : 5, TRAV); for (const t of both) b.at(t * 0.82, 1.1, 0, () => b.at(0, 0, 0, () => b.lathe([[0.02, -0.28], [0.5, -0.2], [0.62, 0], [0.62, 0.14], [0, 0.16]], b.fine ? 9 : 5, TRAV), 0, 1, 0, t * pi / 2)); b.limb([-2.5, 1.22, 0], [2.5, 1.22, 0], 0.09, 0.09, P.wood, b.fine ? 5 : 3) }, ry, s) }
 
 // ================================================================ the places: front +z, middle of the lot at 0, 0
 function fullery(b) { // 26 x 20: white cloths over the yard, a row of treading tubs, three basins, wicker bleaching cages
@@ -210,7 +220,7 @@ function olive(b, x, z, k) {
 }
 function orchards(b) { // 26 x 20: an open roof over a long press; the olive trees stand behind it (the game plants them)
   plot(b, 25.6, 19.6, 1.6, 0xc3a56c)
-  yard(b, 25.6, 19.6, 0.95, [0, 5])
+  yard(b, 25.6, 19.6, 1.05, [0, 5], { kind: 'wattle' })
   pitched(b, 0, 3.6, 14, 6.4, 3.9, { rise: 0.4, out: 0.5, vent: false, ...COARSE })
   for (const x of [-6.7, 0, 6.7]) for (const s of both) post(b, x, 3.6 + s * 3, 0, 3.95, 0.34)
   for (const s of both) b.box(0, 3.66, 3.6 + s * 3, 14, 0.3, 0.3, P.wood, 'fblrtd')
@@ -225,9 +235,9 @@ function stores(b) { // 48 x 32: two long halls with buttresses and raised floor
   plot(b, 47.6, 31.6)
   for (const s of both) {
     const x = s * 11.8
-    house(b, x, -5, 20, 20, 6.4, { y: 0, along: 'z', rise: 0.3, out: 0.55, open: { f: [door(0, 3.4, 0.9, 3.6, TRAV), slit(-6.6, 4.4, 1.2, 0.7), slit(6.6, 4.4, 1.2, 0.7)], b: [slit(-6, 4.4, 1.2, 0.7), slit(0, 4.4, 1.2, 0.7), slit(6, 4.4, 1.2, 0.7)], [s > 0 ? 'r' : 'l']: [-6, 0, 6].map((u) => slit(u, 4.6, 1.2, 0.7)) }, socle: 0x8b6644 })
-    for (const u of [-9.4, -4, 4, 9.4]) b.box(x + u, 0, 5.2, 0.9, 4.2, 0.7, TUFA, 'flrt')
-    for (const z of range(4)) b.box(x + s * 10.3, 0, -13 + z * 5.4, 0.8, 4.4, 1, TUFA, s > 0 ? 'fbrt' : 'fblt')
+    house(b, x, -5, 20, 20, 6.4, { y: 0, along: 'z', rise: 0.3, out: 0.55, size: { pitch: 2.1, row: 3.8 }, open: { f: [door(0, 3.4, 0.9, 3.6, TRAV), slit(-6.6, 4.4, 1.2, 0.7), slit(6.6, 4.4, 1.2, 0.7)], b: [slit(-6, 4.4, 1.2, 0.7), slit(0, 4.4, 1.2, 0.7), slit(6, 4.4, 1.2, 0.7)], [s > 0 ? 'r' : 'l']: [-6, 0, 6].map((u) => slit(u, 4.6, 1.2, 0.7)) }, socle: 0x8b6644 })
+    if (b.level) for (const u of [-9.4, -4, 4, 9.4]) b.box(x + u, 0, 5.2, 0.9, 4.2, 0.7, TUFA, 'flrt')
+    if (b.level) for (const z of range(4)) b.box(x + s * 10.3, 0, -13 + z * 5.4, 0.8, 4.4, 1, TUFA, s > 0 ? 'fbrt' : 'fblt')
     b.box(x, 0, 6.4, 6.4, 0.9, 2.8, TUFA2, 'flrt'); steps(b, x, 7.8, 4.6, 0.9, 5)
     // Their numbers, painted large on the gables: I and II.
     for (const u of s < 0 ? [0] : [-0.55, 0.55]) b.box(x + u, 6.75, 5.03, 0.42, 1.7, 0.06, RED, 'f')
@@ -235,10 +245,11 @@ function stores(b) { // 48 x 32: two long halls with buttresses and raised floor
   // The crane: a leaning mast, two stays and a wheel with a man walking in it.
   const M = [0, 11.2, 11.4]
   for (const s of both) b.limb([s * 1.7, 0, 8.4], [M[0] + s * 0.12, M[1], M[2]], 0.26, 0.18, P.wood, b.fine ? 6 : 4)
-  wheel(b, 0, 2.5, 8.6, 2.3, { tyre: PINE, wood: P.wood, spokes: 6 }); if (b.level) { wheel(b, 0.9, 2.5, 8.6, 2.3, { tyre: PINE, wood: P.wood, spokes: 6 }); man(b, 0.45, 8.6, 0, { y: 0.4 }) }
-  if (b.level) { b.limb([0, 11, 11.3], [0, 4.6, 12.6], 0.06, 0.06, P.rope, 3, false); b.limb([0, 11, 11.3], [0, 2.9, 8.6], 0.05, 0.05, P.rope, 3, false); b.limb([0, 11, 11.3], [0, 0.2, -4.6], 0.05, 0.05, P.rope, 3, false) }
+  // (the wheel turned to the street, on its own two posts beside the mast)
+  for (const z of b.level ? [8.1, 9.1] : [8.6]) wheel(b, -3.4, 2.5, z, 2.3, { tyre: PINE, wood: P.wood, spokes: 6, ry: pi / 2 }); for (const z of [7.6, 9.6]) post(b, -3.4, z, 0, 2.7, 0.3); b.limb([-3.4, 2.5, 7.4], [-3.4, 2.5, 9.8], 0.18, 0.18, PINE, 5); if (b.level) man(b, -3.4, 8.6, pi / 2, { y: 0.4 })
+  if (b.level) { b.limb([0, 11, 11.3], [0, 4.6, 12.6], 0.06, 0.06, P.rope, 3, false); b.limb([0, 11, 11.3], [-3.2, 2.7, 9.7], 0.05, 0.05, P.rope, 3, false); b.limb([0, 11, 11.3], [0, 0.2, -4.6], 0.05, 0.05, P.rope, 3, false) }
   jar(b, 0, 2.9, 12.6, 1.7, 0)
-  jars(b, -16.4, 12.2, 9, 4, 0.98, 1.4, 1, P.clayPale); jars(b, -8.2, 13, 4, 2, 0.98, 1.4)
+  jars(b, -16.4, 12.2, 7, 3, 1.25, 1.75, 1, P.clayPale); jars(b, -8.2, 12.8, 3, 2, 1.25, 1.75)
   sacks(b, 8.4, 12.6, 11, 5); cart(b, 16.6, 12, pi / 2 + 0.1, { load: 'jars' }); beast(b, 20.8, 11.6, pi / 2, 'ox')
   low(b, -23.4, 15.4, -7, 15.4, 0.9); low(b, 7, 15.4, 23.4, 15.4, 0.9); lamp(b, -11.8, 4.9, 6, 4); lamp(b, 11.8, 4.9, 6, 4)
 }
@@ -253,10 +264,10 @@ function stables(b) { // 36 x 24: a two-storeyed inn with a balcony, and four ho
   b.box(X, 3.1, -6, W, 0.2, 7.2, P.wood, 'fblrtd')
   b.box(X, 3.3, -6.2, W - 0.8, 1.5, 6.2, STRAW, 'flrt'); if (b.fine) for (const i of range(9)) b.blob(X - 9 + i * 2.25, 4.4 + 0.4 * fleck(i, 2), -3 + 0.3 * fleck(i, 4), 1.4, 0.8, 0.5, b.jit(i % 2 ? STRAW : STRAW2, 0.06), 4)
   pitched(b, X, -6, W, 7.4, 5.3, { rise: 0.32, out: 0.5, vent: false, ...COARSE })
-  for (const i of range(5)) { const x = X - W / 2 + 0.2 + (i * (W - 0.4)) / 4; post(b, x, -2.5, 0, 5.3, 0.4); b.box(x, 0, -6, 0.2, 1.7, 7, PINE, 'fblrt') }
+  for (const i of b.level ? range(5) : [0, 4]) { const x = X - W / 2 + 0.2 + (i * (W - 0.4)) / 4; post(b, x, -2.5, 0, 5.3, 0.4); b.box(x, 0, -6, 0.2, 1.7, 7, PINE, 'fblrt') }
   const coat = [0x8a4a2c, 0xcfc6b8, 0x5a3524, 0xa8683a]
   for (const i of range(4)) { const x = X - 7.5 + i * 5; if (b.level) beast(b, x, -4.4, 0, 'horse', { c: coat[i], s: 1.15 }); else b.box(x, 0.9, -2.9, 0.7, 1.6, 0.9, coat[i], 'fblrt'); b.box(x, 0, -1.4, 4, 0.95, 1, TUFA, 'fblrt'); flat(b, x, -1.4, 3.5, 0.6, 0.96, i % 2 ? WATER : STRAW) }
-  low(b, -17.4, 11.4, -4, 11.4, 1); low(b, 6, 11.4, 17.4, 11.4, 1); low(b, 17.4, 11.4, 17.4, -9.8, 1); low(b, -17.4, -10.2, -17.4, 11.4, 1)
+  low(b, -17.4, 11.4, -4, 11.4, 1.1, { kind: 'plank' }); low(b, 6, 11.4, 17.4, 11.4, 1.1, { kind: 'plank' }); low(b, 17.4, 11.4, 17.4, -9.8, 1.1, { kind: 'plank' }); low(b, -17.4, -10.2, -17.4, 11.4, 1.1, { kind: 'plank' })
   cart(b, 11.6, 5.6, -0.5, { load: 'hay' }); man(b, 1.6, 2.2, pi, { hat: STRAW })
   b.at(-2.4, 0, 9.4, () => { b.box(0, 0, 0, 1, 0.4, 1, TRAV); b.lathe([[0.38, 0.4], [0.34, 2.2], [0, 2.3]], b.fine ? 9 : 5, LIME) })
   if (b.fine) for (const i of range(3)) wheel(b, -15.6 + i * 0.35, 0.75, 6.6, 0.7, { rz: 0.2 })
@@ -264,7 +275,7 @@ function stables(b) { // 36 x 24: a two-storeyed inn with a balcony, and four ho
 }
 function dovecote(b) { // 36 x 24: a tall white pigeon tower over a farmhouse and its press
   plot(b, 35.6, 23.6, 1.6, 0xc6a970)
-  yard(b, 35.6, 23.6, 1.1, [-2, 4.4])
+  yard(b, 35.6, 23.6, 1.05, [-2, 4.4], { kind: 'hedge' })
   house(b, -8, -4.8, 17, 10.6, 3.9, { open: { f: [door(-2, 2.2, 0.12, 2.7), win(-6, 1.7, 1, 1.1, GREEN), win(3.6, 1.7, 1, 1.1, GREEN)], l: [win(0, 1.8)], b: [win(-4, 1.9), win(4, 1.9)] }, socle: 0x9c5b41 })
   const x = 7.6, z = -5, r = 3.9, H = 9.6
   b.at(x, 0, z, () => {
@@ -308,7 +319,7 @@ function watch(b) { // 30 x 30: a stone tower on the hill, and the red flag that
 }
 function dyers(b) { // 28 x 20: four lead vats on their furnaces and a wall of coloured cloth on the roof
   plot(b, 27.6, 19.6, 1.6, 0xbf9a74)
-  yard(b, 27.6, 19.6, 1.1, [0, 3.6])
+  yard(b, 27.6, 19.6, 1.25, [0, 3.6], { kind: 'plank' })
   const DYE = [0x7a2440, 0xd98f2a, 0x2c6f86, 0xb8342a, 0x6f8a3c, 0x5a3a78, 0xe2b23e, 0x9a3a5a]
   walls(b, 0, -4.6, 25, 8.6, 0, 4.3, P.plaster, { f: [door(0, 2.2, 0.12, 2.8), win(-9.6, 1.9, 1.1, 1.2, P.teal), win(-4.8, 1.9, 1.1, 1.2, P.ochre), win(4.8, 1.9, 1.1, 1.2, P.red), win(9.6, 1.9, 1.1, 1.2, P.teal)], b: [win(-6, 2), win(6, 2)] }, { socle: 0x347378, line: TRAV, step: 7 })
   flat(b, 0, -4.6, 25, 8.6, 4.3, 0xd2b189); for (const [x, z, l, d] of [[0, -0.5, 25.4, 0.4], [0, -8.7, 25.4, 0.4], [-12.4, -4.6, 0.4, 8.6], [12.4, -4.6, 0.4, 8.6]]) b.box(x, 4.3, z, l, 0.55, d, TRAV, 'fblrt')
@@ -333,7 +344,7 @@ function kiln(b, x, z, r, h, { c = 0xd0825a, hot = true } = {}) {
 const potShelf = (b, x, z, w, rows, c, ry = 0) => { if (!b.level) return b.box(x, 0, z, ry ? 0.6 : w, rows * 0.8, ry ? w : 0.6, c[0], 'fblrt'); b.at(x, 0.06, z, () => { for (const s of both) post(b, s * (w / 2 - 0.1), 0, 0, rows * 0.8 + 0.5, 0.14); for (const j of range(rows)) { b.box(0, 0.35 + j * 0.8, 0, w, 0.09, 0.62, PINE, 'fblrtd'); const n = Math.round(w / (b.fine ? 0.78 : 1.3)); for (const i of range(n)) { const u = -w / 2 + (w * (i + 0.5)) / n, s = 0.5 + 0.14 * fleck(i, j); if (b.fine) b.at(u, 0.44 + j * 0.8, 0, () => b.lathe([[0.3, 0, 0.8], [0.6, 0.6], [0.36, 1.15]], 5, c[(i + j) % c.length]), 0, s); else b.box(u, 0.44 + j * 0.8, 0, 0.7, 0.45, 0.4, c[(i + j) % c.length], 'fblr') } } }, ry) }
 function pottery(b) { // 24 x 18: one great kiln, a potter at his wheel under a lean-to, rows of jugs
   plot(b, 23.6, 17.6, 1.6, 0xbd9168)
-  yard(b, 23.6, 17.6, 1, [-1.6, 3.6])
+  yard(b, 23.6, 17.6, 1.1, null, { kind: 'wattle' })
   kiln(b, 6.2, -1.6, 3.4, 6.4)
   house(b, -6, -4.9, 10.4, 6.6, 3.7, { open: { f: [door(-2.4, 1.6), win(2.4, 1.7, 1.2, 1.1, P.red)], l: [win(0, 1.8)], b: [win(0, 1.8)] }, socle: 0x9c5b41 })
   shed(b, -6, 0.6, 10.4, 4, 2.5, 0.22, { bays: 3 })
@@ -344,7 +355,7 @@ function pottery(b) { // 24 x 18: one great kiln, a potter at his wheel under a 
 function twins(b) { // 28 x 20 on a slope: two tall bottle kilns side by side, and shelves of black cups
   plot(b, 27.6, 19.6, 4.2, 0xbd9168)
   if (b.fine) for (const i of range(7)) for (const s of both) b.box(s * 13.9, -4.2, -8.8 + i * 2.95, 0.5, 4.1, 0.9, TUFA, s > 0 ? 'fbrt' : 'fblt')
-  yard(b, 27.6, 19.6, 1, [-3, 3.6])
+  yard(b, 27.6, 19.6, 1.15, [-3, 3.6], { kind: 'plank' })
   for (const x of [4.2, 10.1]) kiln(b, x, -2.6, 2.6, 8.2, { c: 0xc9764c })
   b.box(7.15, 0, -2.2, 3.4, 2.6, 3, BRICK, 'fbt')
   house(b, -7.4, -4.6, 11.6, 8.4, 3.8, { open: { f: [door(2.6, 1.7), win(-2.6, 1.7, 1.2, 1.1, GREEN)], l: [win(0, 1.8)], b: [win(-3, 1.8), win(3, 1.8)] }, socle: INK, line: BRICK })
@@ -359,9 +370,9 @@ function ferry(b) { // 20 x 16: an open boathouse, the ferry's prow sticking out
   pitched(b, x, -1.6, 7.4, 11.4, 4.1, { along: 'z', rise: 0.55, out: 0.5, end: 0.4, vent: false, ...COARSE })
   for (const s of both) { for (const z of [-7.1, -3.4, 0.2, 3.8]) post(b, x + s * 3.6, z, 0, 4.15, 0.34); b.box(x + s * 3.6, 0, -4.6, 0.16, 2.3, 5.6, PINE, 'fblrt'); b.box(x + s * 3.6, 3.9, -1.6, 0.3, 0.3, 11.4, P.wood, 'fblrtd') }
   b.box(x, 0, -7.2, 7.2, 3.6, 0.16, PINE, 'fbt')
-  b.at(x, 0.95, 0.4, () => hull(b, { L: 12.6, B: 3.5, H: 1.2, rise: 1.3, stern: 0.7, keel: -0.35, color: P.wood, wale: 0x2b7f9a, deckAt: 0.5 }), -pi / 2)
+  b.at(x, 0.95, 1.4, () => hull(b, { L: 12.6, B: 3.5, H: 1.2, rise: 1.3, stern: 0.7, keel: -0.35, color: P.wood, wale: 0x2b7f9a, deckAt: 0.5 }), -pi / 2)
   for (const z of [-3.4, 0.6, 4]) b.limb([x - 2.2, 0.3, z], [x + 2.2, 0.3, z], 0.26, 0.26, PINE, b.fine ? 7 : 4)
-  if (b.level) for (const s of both) { const e = [x + s * 0.42, 2.25, 5.75]; b.blob(...e, 0.05, 0.2, 0.26, WHITE, 5); b.blob(e[0] + s * 0.04, e[1], e[2] + 0.04, 0.04, 0.1, 0.12, INK, 4) }
+  if (b.level) for (const s of both) { const e = [x + s * 0.42, 2.25, 6.75]; b.blob(...e, 0.05, 0.2, 0.26, WHITE, 5); b.blob(e[0] + s * 0.04, e[1], e[2] + 0.04, 0.04, 0.1, 0.12, INK, 4) }
   house(b, 5.4, -4.4, 7, 5.8, 3.2, { open: { f: [door(-1.4, 1.5), win(1.6, 1.6, 1.1, 1, P.teal)], r: [win(0, 1.7)], b: [win(0, 1.7)] }, socle: 0x2b6f86 })
   // Upside down on trestles.
   for (const u of both) for (const s of both) if (b.level) beam(b, [5.4 + u * 2, 0, 2.6 + s * 1], [5.4 + u * 2, 1.3, 2.6 + s * 0.3], 0.09)
@@ -385,13 +396,13 @@ function fold(b) { // 28 x 22: a shepherd's round straw hut, hurdles, and a floc
 }
 function olives(b) { // 30 x 18: a mule turns the olive mill beside a row of great jars sunk in the ground
   plot(b, 29.6, 17.6, 1.6, 0xc3a56c)
-  yard(b, 29.6, 17.6, 0.95, [-4.4, 4])
+  yard(b, 29.6, 17.6, 0.95, [-4.4, 4], { kind: 'stone' })
   house(b, -9, -4.9, 10, 6.8, 3.6, { open: { f: [door(1.6, 1.8, 0.12, 2.5), win(-2.4, 1.6, 1, 1, P.ochre)], l: [win(0, 1.8)], b: [win(0, 1.8)] }, socle: 0x7a5a34 })
   shed(b, 5.4, -4.4, 16.6, 6.4, 3.4, 0.24, { bays: 4 }); b.box(5.4, 0, -7.7, 16.6, 4.3, 0.36, P.stucco, 'fblrt')
   leverPress(b, 5.6, -3.9, 13.4, { end: 'stone' })
   patch(b, -8.4, 3.6, 4, 3.6, 0x9c7a50); mill(b, -8.4, 3.6, 1.35, 0.35); beast(b, -5.1, 1.6, 2.6, 'mule', { c: 0x6f665e, s: 1.05 }); man(b, -12.4, 5.4, 1.4, { hat: STRAW })
   // The oil store: jars up to their necks in the ground, with their lids.
-  for (const j of range(2)) for (const i of range(5)) { const x = 1.6 + i * 2.75, z = 2.6 + j * 2.9; if (!b.level && (j || i % 2)) continue; b.at(x, 0.06, z, () => { b.lathe([[1.15, 0, 0.75], [1.02, 0.42], [0.72, 0.6], [0.86, 0.72], [0.62, 0.74]], b.fine ? 11 : 6, [CLAY, CLAY, P.clayPale, dim(CLAY, 0.8)]); b.lathe([[0.64, 0.7], [0, (i + j) % 3 ? 0.8 : 0.66]], b.fine ? 9 : 5, (i + j) % 3 ? TRAV : 0x8a7a2a) }) }
+  for (const j of range(2)) for (const i of range(5)) { const x = 1.6 + i * 2.75, z = 2.6 + j * 2.9; if (!b.level && (j || i % 2)) continue; b.at(x, 0.06, z, () => { b.lathe(b.fine ? [[1.15, 0, 0.75], [1.02, 0.42], [0.72, 0.6], [0.86, 0.72], [0.62, 0.74]] : [[1.15, 0], [0.86, 0.72], [0.62, 0.74]], b.fine ? 11 : 6, b.fine ? [CLAY, CLAY, P.clayPale, dim(CLAY, 0.8)] : CLAY); b.lathe([[0.64, 0.7], [0, (i + j) % 3 ? 0.8 : 0.66]], b.fine ? 9 : 5, (i + j) % 3 ? TRAV : 0x8a7a2a) }) }
   basket(b, -11.6, 1.2, 1.5, OLIVE[1]); basket(b, -10, 7, 1.5, OLIVE[0]); jars(b, 13.2, 6.8, 2, 2, 0.75, 1, 1); lamp(b, 3, 3, -3, 3.4); lamp(b, -7.4, 2.7, -1, 3)
 }
 function grain(b) { // 24 x 22: a round threshing floor, oxen and sledge, golden stacks, a small store on legs
@@ -405,7 +416,7 @@ function grain(b) { // 24 x 22: a round threshing floor, oxen and sledge, golden
   for (const u of [-3.4, 0, 3.4]) for (const s of both) { post(b, X + u, Z + s * 1.9, 0, 1.6, 0.4, PINE); if (b.level) b.box(X + u, 1.5, Z + s * 1.9, 0.95, 0.14, 0.95, TRAV, 'fblrtd') }
   b.box(X, 1.64, Z, 8.2, 0.24, 5.2, P.wood, 'fblrtd'); planks(b, X, Z, 7.8, 4.8, 1.88, 2.5, 0xa8693c); pitched(b, X, Z, 7.8, 4.8, 4.38, { rise: 0.5, out: 0.45, color: 0xa8693c, tag: 0, vent: true, ...COARSE })
   b.box(X, 1.9, Z + 2.42, 1.3, 2, 0.08, P.oak, 'flrt'); b.at(X, 0, 0, () => steps(b, 0, Z + 2.6, 1.8, 1.8, 6))
-  sacks(b, 2.4, -7, 8, 4); man(b, 3.6, -4, 0.4, { hands: [[-0.3, 1.5, 0.6], [0.3, 1.4, 0.6]] }); low(b, 11.4, -10.4, -11.4, -10.4, 0.8); low(b, -11.4, -10.4, -11.4, 10.4, 0.8); low(b, 11.4, 10.4, 11.4, -10.4, 0.8); lamp(b, X, 3.4, Z + 3.4, 3.4)
+  sacks(b, 2.4, -7, 8, 4); man(b, 3.6, -4, 0.4, { hands: [[-0.3, 1.5, 0.6], [0.3, 1.4, 0.6]] }); low(b, 11.4, -10.4, -11.4, -10.4, 0.85, { kind: 'stone' }); low(b, -11.4, -10.4, -11.4, 10.4, 0.85, { kind: 'stone' }); low(b, 11.4, 10.4, 11.4, -10.4, 0.85, { kind: 'stone' }); lamp(b, X, 3.4, Z + 3.4, 3.4)
 }
 // A box of upright boards with a row of slatted air holes under the eaves and more below.
 function planks(b, x, z, w, d, y, h, c, { vents = 3 } = {}) {
@@ -444,20 +455,20 @@ function weavers(b) { // 28 x 20: an open upper floor full of tall looms, bright
   for (const i of range(6)) { const x = -10.1 + i * 4.05, Z = z + 1.3; if (b.level) for (const s of both) b.limb([x + s * 1.45, H + 0.2, Z + 0.7], [x + s * 1.45, T - 0.5, Z], 0.09, 0.08, PINE, 4, false); b.limb([x - 1.6, T - 0.7, Z], [x + 1.6, T - 0.7, Z], 0.12, 0.12, P.wood, b.fine ? 6 : 3); b.quad([x - 1.25, H + 2, Z + 0.32], [x + 1.25, H + 2, Z + 0.32], [x + 1.25, T - 0.75, Z + 0.06], [x - 1.25, T - 0.75, Z + 0.06], DYE[i]); if (b.level) { b.quad([x - 1.25, H + 0.7, Z + 0.6], [x + 1.25, H + 0.7, Z + 0.6], [x + 1.25, H + 2, Z + 0.33], [x - 1.25, H + 2, Z + 0.33], P.linen); b.box(x, H + 0.5, Z + 0.62, 2.5, 0.22, 0.12, CLAY, 'flrt') } }
   for (const i of range(b.level ? 11 : 6)) { const x = b.level ? -11.6 + i * 2.15 : -11 + i * 4, zz = z + D / 2 + 0.86; if (i % 5 === 2 && b.level) continue; cloth(b, [x, H + 1.35, zz], [x + (b.level ? 1.55 : 3), H + 1.35, zz], 1.5 + 0.7 * fleck(i, 3), DYE[(i * 5 + 1) % 6], i % 2 ? P.linen : 0) }
   man(b, -7.4, z + 3.2, pi, { y: H + 0.2, c: 0x2c6f86 }); man(b, 3.4, z + 3.2, pi, { y: H + 0.2, c: 0xb8443a })
-  yard(b, 27.6, 19.6, 0.9, [0, 4]); for (const i of range(4)) basket(b, -9.6 + i * 1.6, 5.4, 1.4, [WHITE, DYE[0], DYE[2], WHITE][i]); beast(b, 9.2, 6, -1.2, 'sheep', { s: 1.2 }); beast(b, 6.8, 5.4, 0.6, 'sheep', { s: 1.2, graze: true }); lamp(b, 0, 3, 3, 3.6); lamp(b, 5, 6.2, 0, 3)
+  yard(b, 27.6, 19.6, 1, null); for (const i of range(4)) basket(b, -9.6 + i * 1.6, 5.4, 1.4, [WHITE, DYE[0], DYE[2], WHITE][i]); beast(b, 9.2, 6, -1.2, 'sheep', { s: 1.2 }); beast(b, 6.8, 5.4, 0.6, 'sheep', { s: 1.2, graze: true }); lamp(b, 0, 3, 3, 3.6); lamp(b, 5, 6.2, 0, 3)
 }
 function lamps(b) { // 18 x 14 on a slope: a small stall with one enormous lamp on the roof
   plot(b, 17.6, 13.6, 2.6)
   house(b, 0, -2.4, 13.6, 6.8, 3.7, { open: { f: [door(0, 1.7, 0.12, 2.6)], l: [win(0, 1.8)], b: [win(-3, 1.8), win(3, 1.8)] }, rise: 0.3, socle: 0x2c5566, line: C.gold })
-  const n = b.fine ? 12 : 8, X = 0, Y = 5.6, Z = 0.3 // the lamp: a round flat body, a long nose, a ring handle
-  b.box(X, 4.6, Z - 0.4, 1.5, 1.1, 1.5, TRAV, 'fblrt')
+  const n = b.fine ? 12 : 8, X = 0, Y = 6.1, Z = 0.5 // the lamp: a round flat body, a long nose, a ring handle
+  b.box(X, 4, Z, 1.5, 2.2, 1.3, TRAV, 'fblrt')
   b.at(X, Y, Z, () => {
     b.lathe([[0.75, 0, 0.8], [1.55, 0.45], [1.62, 0.8], [1.35, 1.05], [1.2, 0.94], [0.3, 0.86], [0, 0.8]], n, [CLAY, CLAY, P.clayPale, dim(CLAY, 0.85), CLAY, INK])
     b.limb([1.2, 0.62, 0], [2.95, 0.72, 0], 0.62, 0.46, CLAY, b.fine ? 7 : 4)
     if (b.level) b.both(() => ring(b, -1.95, 0.85, 0, 0.62, 0.36, CLAY))
     b.lit(2.2, () => b.at(2.75, 1.1, 0, () => b.lathe([[0.18, 0], [0.4, 0.45], [0, 1.6]], b.fine ? 7 : 4, [C.ember, C.flame])))
     if (b.fine) b.at(0, 0.97, 0.72, () => { b.blob(0, 0, 0, 0.34, 0.12, 0.2, P.clayPale, 5); b.blob(0.32, 0.04, 0, 0.16, 0.1, 0.12, P.clayPale, 5); for (const s of [0.05, -0.07]) b.limb([0.3, 0.1, s], [0.02, 0.24, s * 1.6], 0.05, 0.02, P.clayPale, 3, false) })
-  })
+  }, 0.25, 1.35)
   // Two counters with awnings, rows of small lamps.
   for (const s of both) { const x = s * 4.4; b.box(x, 0, 2.6, 5.2, 1.05, 1.3, s > 0 ? P.red : P.teal, 'fblr'); b.box(x, 1.05, 2.6, 5.5, 0.12, 1.5, TRAV, 'fblrt'); if (b.level) for (const j of range(2)) for (const i of range(b.fine ? 8 : 4)) { const u = x - 2.3 + (i * 4.6) / (b.fine ? 7 : 3); b.at(u, 1.17, 2.3 + j * 0.55, () => { b.lathe([[0.12, 0], [0.21, 0.09], [0, 0.16]], b.fine ? 6 : 4, [CLAY, P.clayPale]); if ((i + j) % 3 === 0) b.lit(1.7, () => b.at(0.2, 0.12, 0, () => b.lathe([[0.05, 0], [0, 0.2]], 3, C.flame))) }) }
     b.sway(0.05, () => b.both(() => { const m = b.fine ? 8 : 4; for (const i of range(m)) { const a = x - 2.8 + (5.6 * i) / m, c = a + 5.6 / m; const q = () => b.quad([a, 2.5, 4.1], [c, 2.5, 4.1], [c, 3.3, 1.1], [a, 3.3, 1.1], i % 2 ? P.linen : 0xffffff); i % 2 ? q() : b.flag(3, q) } })); for (const t of both) post(b, x + t * 2.7, 4, 0, 2.55, 0.12) }
@@ -466,7 +477,7 @@ function lamps(b) { // 18 x 14 on a slope: a small stall with one enormous lamp 
 function relay(b) { // 34 x 22: a walled yard with an arched wagon gate, a covered carriage and grey mules
   plot(b, 33.6, 21.6)
   shed(b, 0, -7.4, 32.4, 5.6, 3.1, 0.26, { bays: 8 }); b.box(0, 0, -10.3, 32.8, 4.6, 0.4, P.stucco, 'fbt')
-  for (const i of range(6)) { const x = -14 + i * 3.9; b.box(x + 1.95, 0, -7.4, 0.18, 1.5, 5, PINE, 'fblrt'); b.box(x, 0, -9.6, 3, 0.9, 0.8, TUFA, 'ft'); if (i === 1 || i === 2 || i === 4) beast(b, x, -7, i === 2 ? 0.3 : 0, 'mule', { s: 1.1, c: [0, 0x9a958f, 0xb7b2aa, 0, 0x6f665e][i] }) }
+  for (const i of b.level ? range(6) : []) { const x = -14 + i * 3.9; b.box(x + 1.95, 0, -7.4, 0.18, 1.5, 5, PINE, 'fblrt'); b.box(x, 0, -9.6, 3, 0.9, 0.8, TUFA, 'ft'); if (i === 1 || i === 2 || i === 4) beast(b, x, -7, i === 2 ? 0.3 : 0, 'mule', { s: 1.1, c: [0, 0x9a958f, 0xb7b2aa, 0, 0x6f665e][i] }) }
   house(b, 12.2, -1.2, 8.4, 7.4, 5.6, { open: { f: [door(-1.6, 1.6), win(1.8, 1.6, 1, 1.1, P.teal), win(-1.8, 4, 1, 1, P.teal), win(1.8, 4, 1, 1, P.teal)], l: [win(0, 4)], r: [win(0, 1.8), win(0, 4)] }, rise: 0.36 })
   const Z = 9.8, G = 2.7 // the gate
   for (const s of both) { b.box(s * 9.9, 0, Z, 13.4, 2.9, 0.6, P.stucco, 'fbt'); b.box(s * 9.9, 2.9, Z, 13.6, 0.16, 1, 0xc9653a, 'fbtd'); b.box(s * 16.4, 0, -0.2, 0.5, 2.9, 20, P.stucco, 'lrt'); b.box(s * (G + 0.8), 0, Z, 1.7, 5.4, 2.2, b.fine ? b.jit(TUFA, 0.04) : TUFA, 'fblr') }
@@ -492,15 +503,16 @@ function cartwright(b) { // 20 x 16: a wheel three metres high on the gable, a w
   // The iron tyre, red from the fire, being let down over its wheel.
   b.at(5.4, 0.12, 2.6, () => { b.at(0, 0.35, 0, () => wheel(b, 0, 0, 0, 1.1, { tyre: PINE }), 0, 1, 0, pi / 2); b.at(0, 0.85, 0, () => wheel(b, 0, 0, 0, 1.26, { tyre: 0xff7a24, wood: 0xff7a24, spokes: 0, lit: true }), 0, 1, 0, pi / 2) })
   if (b.level) glow(b, 7.8, 0.1, 5.2, 0.9, 0.8); man(b, 5.4, 4.7, pi, { c: 0x9c4a34, hands: [[-0.4, 1, 0.8], [0.4, 1, 0.8]] }); logs(b, 7, -2.2, 3.6, 9); logs(b, -7.6, 5.4, 3, 7)
-  yard(b, 19.6, 15.6, 0.95, [0.4, 4]); lamp(b, 6.6, 1.2, 4, 5, 1, 4); lamp(b, x, 3.6, z + 4.8, 3)
+  yard(b, 19.6, 15.6, 1.1, null, { kind: 'plank' }); lamp(b, 6.6, 1.2, 4, 5, 1, 4); lamp(b, x, 3.6, z + 4.8, 3)
 }
 // An oval shield standing on its tip, facing +z: a thunderbolt between two wings.
 function shield(b, x, y, z, s, c, { ry = 0, rx = 0, plain = false } = {}) {
-  b.at(x, y, z, () => { const n = b.fine ? 14 : b.level ? 9 : 6, Q = (i, k, h) => [Math.sin((i * tau) / n) * 0.62 * k, 1.05 + Math.cos((i * tau) / n) * 1.05 * k, h]
+  if (!b.level) return b.at(x, y, z, () => b.quad([-0.45 * s, 0.4 * s, 0.1], [0.45 * s, 0.4 * s, 0.1], [0.45 * s, 1.7 * s, 0.1], [-0.45 * s, 1.7 * s, 0.1], c), ry)
+  b.at(x, y, z, () => { const n = b.fine ? 11 : b.level ? 8 : 6, Q = (i, k, h) => [Math.sin((i * tau) / n) * 0.62 * k, 1.05 + Math.cos((i * tau) / n) * 1.05 * k, h]
     for (const i of range(n)) { b.quad(Q(i + 1, 1, 0), Q(i, 1, 0), Q(i, 0.88, 0.1), Q(i + 1, 0.88, 0.1), C.gold); b.tri([0, 1.05, 0.2], Q(i + 1, 0.88, 0.1), Q(i, 0.88, 0.1), c); if (b.level) b.tri([0, 1.05, -0.03], Q(i, 1, 0), Q(i + 1, 1, 0), P.wood) }
     if (plain || !b.level) return
     const w = (p, q, t) => { const [a, e] = p, [f, g] = q, l = Math.hypot(f - a, g - e), u = (-(g - e) / l) * t, v = ((f - a) / l) * t; b.quad([a - u, e - v, 0.215], [f - u * 0.3, g - v * 0.3, 0.17], [f + u * 0.3, g + v * 0.3, 0.17], [a + u, e + v, 0.215], C.gold) }
-    w([0, 1.05], [0, 1.8], 0.06); w([0, 1.05], [0, 0.3], 0.06); for (const s of both) { w([s * 0.06, 1.12], [s * 0.42, 1.45], 0.08); w([s * 0.06, 0.98], [s * 0.42, 0.65], 0.08); if (b.fine) w([s * 0.08, 1.05], [s * 0.5, 1.05], 0.05) } if (b.fine) b.blob(0, 1.05, 0.2, 0.14, 0.14, 0.1, 0xe9b040, 6)
+    w([0, 1.05], [0, 1.8], 0.06); w([0, 1.05], [0, 0.3], 0.06); for (const s of both) { w([s * 0.06, 1.12], [s * 0.42, 1.45], 0.08); w([s * 0.06, 0.98], [s * 0.42, 0.65], 0.08); if (b.fine) w([s * 0.08, 1.05], [s * 0.5, 1.05], 0.05) } if (b.fine) b.blob(0, 1.05, 0.2, 0.15, 0.15, 0.1, 0xe9b040, 4)
   }, ry, s, rx)
 }
 function shields(b) { // 22 x 16: five shields as tall as doors on the front of the house, others drying in the yard
@@ -510,9 +522,10 @@ function shields(b) { // 22 x 16: five shields as tall as doors on the front of 
   for (const i of range(5)) shield(b, -7.4 + i * 3.7, 3, 0.95, 1.2, [C.red, 0x2c5566, C.red, 0x2c5566, C.red][i], { rx: 0.05 })
   for (const s of both) { b.box(s * 6.4, 1.1, 4.6, 6, 0.12, 0.12, P.wood, 'fblrtd'); for (const t of both) post(b, s * 6.4 + t * 2.9, 4.6, 0, 1.2, 0.16); for (const i of range(4)) shield(b, s * 6.4 - 2.2 + i * 1.48, 0.1, 4.95, 0.86, [C.red, P.linen, 0x2c5566, C.red][(i + (s > 0 ? 2 : 0)) % 4], { rx: -0.16, plain: i === 1 }) }
   man(b, 2, 3.4, 0.2, { c: 0xc8b08a, hands: [[-0.2, 1.2, 0.5], [0.4, 1.6, 0.6]] }); if (b.level) for (const i of range(4)) b.at(-1.7 + i * 0.5, 0.06, 5.8 + 0.2 * (i % 2), () => b.lathe([[0.16, 0], [0.2, 0.26], [0, 0.24]], b.fine ? 7 : 4, [CLAY, [C.red, C.gold, 0x2c5566, WHITE][i]]))
-  low(b, -10.4, 7.4, -2, 7.4, 0.8); low(b, 2, 7.4, 10.4, 7.4, 0.8); low(b, -10.4, -7.4, -10.4, 7.4, 0.8); low(b, 10.4, 7.4, 10.4, -7.4, 0.8); lamp(b, 0, 2.7, 1.8, 3.6)
+  low(b, -10.4, -7.4, -10.4, 7.4, 0.8); low(b, 10.4, 7.4, 10.4, -7.4, 0.8); lamp(b, 0, 2.7, 1.8, 3.6)
 }
 function screwPress(b, x, z) { // the "Greek" press: a great wooden screw, a cross-beam and a box of stones
+  if (!b.level) { b.box(x, 0, z, 2, 2, 2, WICKER, 'fblrt'); b.box(x, 4.2, z, 4.8, 0.8, 0.9, P.oak, 'fblrt'); return b.box(x, 2, z, 0.6, 4.9, 0.6, PINE, 'fblr') }
   b.at(x, 0.06, z, () => {
     for (const s of both) post(b, s * 1.8, 0, 0, 5, 0.5, P.oak); b.box(0, 4.2, 0, 4.8, 0.75, 0.9, P.oak, 'fblrtd'); b.box(0, 0, 0, 4.8, 0.45, 2.6, TUFA, 'fblrt')
     b.lathe([[1.35, 0.45, 0.8], [1.35, 0.8], [1.2, 0.8], [0, 0.75]], b.fine ? 12 : 7, TRAV); for (const i of range(b.fine ? 4 : 1)) { const k = b.fine ? 4 : 1; b.at(0, 0.8 + (i * 1.2) / k, 0, () => b.lathe([[0.9, 0.02, 0.7], [0.95, 0.6 / k], [0.9, 1.15 / k]], b.fine ? 9 : 6, i % 2 ? WICKER : 0x8c6a34)) }
@@ -523,7 +536,7 @@ function screwPress(b, x, z) { // the "Greek" press: a great wooden screw, a cro
 }
 function screws(b) { // 28 x 20: two screw presses in the open and a press house behind them
   plot(b, 27.6, 19.6, 1.6, 0xc3a56c)
-  yard(b, 27.6, 19.6, 1, [0, 4])
+  yard(b, 27.6, 19.6, 1, [0, 4], { kind: 'stone' })
   house(b, 0, -5.6, 23, 7, 4, { open: { f: [door(0, 2.4, 0.12, 2.8), win(-8, 1.8, 1.1, 1.1, 0x7f8c3a), win(-4, 1.8, 1.1, 1.1, 0x7f8c3a), win(4, 1.8, 1.1, 1.1, 0x7f8c3a), win(8, 1.8, 1.1, 1.1, 0x7f8c3a)], b: [win(-6, 2), win(6, 2)], l: [win(0, 2)], r: [win(0, 2)] }, socle: 0x5b6a34 })
   for (const x of [-6.6, 6.6]) screwPress(b, x, 1.6)
   man(b, -4.4, 2.8, -2.2, { hands: [[-0.2, 1.7, 0.8], [0.3, 1.7, 0.8]] }); man(b, 8.9, 0.6, 2, { c: 0x6f7f4a, hands: [[-0.2, 1.7, 0.8], [0.3, 1.7, 0.8]] })
@@ -549,7 +562,7 @@ function standard(b, x, z, h, kind = 0) { // kind 0: a red banner; 1: the eagle
   b.limb([x, 0, z], [x, h, z], 0.08, 0.06, P.wood, b.fine ? 5 : 3)
   if (kind) b.at(x, h, z, () => { b.box(0, -0.2, 0, 0.8, 0.2, 0.3, C.gold, 'fblrtd'); b.blob(0, 0.45, 0, 0.26, 0.5, 0.28, C.gold, b.fine ? 7 : 4); for (const s of both) b.both(() => { b.quad([s * 0.15, 0.4, 0], [s * 0.5, 0.75, 0], [s * 0.62, 1.7, 0], [s * 0.12, 0.85, 0], C.gold); b.tri([s * 0.5, 0.75, 0], [s * 1.1, 1.5, 0], [s * 0.62, 1.7, 0], C.gold) }); b.blob(0, 1.05, 0.12, 0.16, 0.18, 0.24, C.gold, b.fine ? 6 : 4) })
   else { b.box(x, h - 0.35, z + 0.08, 1.7, 0.1, 0.1, C.gold, 'fblrtd'); cloth(b, [x - 0.75, h - 0.35, z + 0.12], [x + 0.75, h - 0.35, z + 0.12], 1.7, C.red, C.gold, 0.05); b.at(x, h, z, () => b.lathe([[0.05, 0], [0.16, 0.2], [0, 0.6]], 4, C.gold)) }
-  if (b.fine) for (const i of range(3)) b.at(x, h * 0.45 - i * 0.42 + 0.2, z + 0.08, () => b.lathe([[0.2, 0], [0.24, 0.06], [0, 0.1]], 7, i % 2 ? C.gold : 0xc8ccd0), 0, 1, pi / 2)
+  if (b.fine) for (const i of range(3)) b.at(x, h * 0.45 - i * 0.42 + 0.2, z + 0.08, () => b.lathe([[0.2, 0], [0.24, 0.06], [0, 0.1]], 6, i % 2 ? C.gold : 0xc8ccd0), 0, 1, pi / 2)
 }
 function tent(b, x, z, w, d, h, ry = 0) { const c = 0xb58a5c; b.at(x, 0.06, z, () => { const e = 1.1, n = b.fine ? 4 : 1; b.both(() => { for (const s of both) for (const i of range(n)) { const a = -d / 2 + (d * i) / n, q = a + d / n, f = b.fine ? b.jit(i % 2 ? c : dim(c, 0.9), 0.04) : c; b.quad([s * w * 0.56, e, a], [s * w * 0.56, e, q], [0, h, q], [0, h, a], f, 0.9, 0.9, 1.05, 1.05); b.quad([s * w / 2, 0, a], [s * w / 2, 0, q], [s * w / 2, e, q], [s * w / 2, e, a], dim(c, 0.82)) } b.quad([-w / 2, 0, -d / 2], [w / 2, 0, -d / 2], [w / 2, e, -d / 2], [-w / 2, e, -d / 2], dim(c, 0.85)); b.tri([-w / 2, e, -d / 2], [w / 2, e, -d / 2], [0, h, -d / 2], dim(c, 0.92)); for (const s of both) { b.quad([s * w / 2, 0, d / 2], [s * w * 0.2, 0, d / 2 + 0.2], [s * w * 0.12, h * 0.62, d / 2], [s * w / 2, e, d / 2], dim(c, 0.95)); b.tri([s * w / 2, e, d / 2], [s * w * 0.12, h * 0.62, d / 2], [0, h, d / 2], c) } b.quad([-w * 0.42, 0.02, d / 2 - 1.4], [w * 0.42, 0.02, d / 2 - 1.4], [w * 0.2, h * 0.75, d / 2 - 1.4], [-w * 0.2, h * 0.75, d / 2 - 1.4], 0x4a3020) }); if (b.fine) for (const s of both) for (const v of both) b.limb([s * w * 0.56, e, v * d * 0.45], [s * (w * 0.56 + 0.9), 0, v * d * 0.5], 0.025, 0.025, P.rope, 3, false) }, ry) }
 function muster(b) { // 28 x 20: the general's platform with the eagle, leather tents, stacked shields
@@ -574,17 +587,17 @@ const LEN = 28.46, CUT = [-LEN / 2, -4.7, 5.4, LEN / 2]
 // One bay's vault, running across from the haulway to the outer wall. s: side; z0, z1; y: where the arch springs.
 function vault(b, s, z0, z1, y, x0 = 7.1, x1 = 17.5) {
   const n = b.fine ? 8 : b.level ? 5 : 3, r = (z1 - z0) / 2, m = (z0 + z1) / 2, H = r * 0.72, q = (i, k, x) => { const a = pi - (i * pi) / n; return [s * x, y + Math.sin(a) * (H + k), m + Math.cos(a) * (r - 0.35 + k)] }
-  const wind = (...p) => b.quad(...(s > 0 ? p : [p[3], p[2], p[1], p[0]]))
+  const wind = (p, q, r, t, c) => (s > 0 ? b.quad(p, q, r, t, c) : b.quad(t, r, q, p, c))
   for (const i of range(n)) {
     const c = b.fine ? b.jit(0xdcae84, 0.05) : 0xdcae84
-    b.flag(2, () => wind(q(i, 0.55, x1), q(i + 1, 0.55, x1), q(i + 1, 0.55, x0), q(i, 0.55, x0), c)) // the round back, plastered and pinkish
+    b.flag(2, () => wind(q(i, 0.55, x0), q(i + 1, 0.55, x0), q(i + 1, 0.55, x1), q(i, 0.55, x1), c)) // the round back, plastered and pinkish
     if (!b.level) { wind(q(i, 0, x0), q(i, 0.55, x0), q(i + 1, 0.55, x0), q(i + 1, 0, x0), LIME); continue }
-    wind(q(i, 0, x0 + 0.05), q(i + 1, 0, x0 + 0.05), q(i + 1, 0, x1), q(i, 0, x1), dim(LIME, 0.86)) // inside
+    wind(q(i, 0, x1), q(i + 1, 0, x1), q(i + 1, 0, x0 + 0.05), q(i, 0, x0 + 0.05), dim(LIME, 0.86)) // inside
     wind(q(i, 0, x0), q(i, 0.62, x0), q(i + 1, 0.62, x0), q(i + 1, 0, x0), i % 2 && b.fine ? 0xd8a877 : TUFA)
     if (b.fine) wind(q(i, 0.62, x0), q(i, 0.62, x0 + 0.6), q(i + 1, 0.62, x0 + 0.6), q(i + 1, 0.62, x0), TRAV)
   }
   const e = (i) => q(i, 0.5, x1), o = [s * x1, y, m]
-  for (const i of range(n)) s > 0 ? b.tri(o, e(i + 1), e(i), P.stucco) : b.tri(o, e(i), e(i + 1), P.stucco)
+  for (const i of range(n)) s > 0 ? b.tri(o, e(i), e(i + 1), P.stucco) : b.tri(o, e(i + 1), e(i), P.stucco)
 }
 function bays(b) {
   const W = 5.2
@@ -729,10 +742,10 @@ function distant(b, draw) {
   const { box, limb, lathe } = b
   b.box = (x, y, z, w, h, d, c, f = 'fblrt', ry) => { const s = [w, h, d].sort((p, q) => q - p); if (s[0] < 1.8 || s[1] < 0.5) return; box(x, y, z, w, h, d, c, f.replace('d', ''), ry) }
   b.limb = (p, q, r, r1, c) => { if (Math.max(r, r1) > 0.15 && Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) > 4) limb(p, q, r, r1, c, 3, false) }
-  b.lathe = (p, n, c, a, e) => { if (Math.max(...p.map((q) => q[0])) < 0.9) return; const k = p.length > 4 ? [0, Math.floor(p.length / 2), p.length - 1] : p.map((_, i) => i); lathe(k.map((i) => p[i]), Math.min(n, a === undefined ? 5 : 3), Array.isArray(c) ? k.slice(0, -1).map((i) => c[Math.min(i, c.length - 1)]) : c, a, e) }
+  b.lathe = (p, n, c, a, e) => { if (Math.max(...p.map((q) => q[0])) < 1.24) return; const k = p.length > 4 ? [0, Math.floor(p.length / 2), p.length - 1] : p.map((_, i) => i); lathe(k.map((i) => p[i]), Math.min(n, a === undefined ? 5 : 3), Array.isArray(c) && (Array.isArray(c[0]) || c[0] > 9) ? k.slice(0, -1).map((i) => c[Math.min(i, c.length - 1)]) : c, a, e) }
   try { draw(b) } finally { Object.assign(b, { box, limb, lathe }) }
 }
-const place = (w, d, draw) => ({ w, d, draw: (b) => (b.level ? draw(b) : distant(b, draw)) })
+const place = (w, d, draw) => ({ w, d, step: 0.006, draw: (b) => (b.level ? draw(b) : distant(b, draw)) })
 // (The game's kits share one name space: every piece here begins with farm-.)
 const named = (list) => Object.fromEntries(Object.entries(list).map(([k, p]) => ['farm-' + k, p]))
 export default {
