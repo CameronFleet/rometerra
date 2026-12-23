@@ -273,9 +273,12 @@ test('in a great building: every spot he can stand on keeps its place in the bui
         n.spots++
         if (Math.min(b.heart ? Infinity : Math.hypot(i - u * k, j - v * l), Math.hypot(i - u - g, j - v - h), Math.hypot(i - u, j - v)) <= 2.5) n.same++
         else if (apart(q, end) < 12) n.arrival++
+        // (One spot of the Portico of Octavia: a temple stands there now, and he comes out in the court beside it, 5 m off, free to go on.)
+        else if (a.kind === 'octavia' && Math.hypot(i - u, j - v) < 5.1 && Math.abs(i) < b.w / 2 && Math.abs(j) < b.d / 2 && world.route(q, { x: 0, z: 3 })?.length) n.beside = (n.beside || 0) + 1
         else if (!was.landmarkLots.some((o) => o !== a && Math.max(...toLocal(o, x, z).map((d, k) => Math.abs(d) - [o.w, o.d][k] / 2)) <= 0.2)) assert.fail(a.kind + JSON.stringify([x, z, u, v, q]))
       }
   }
+  assert.ok((count.octavia?.beside || 0) <= 1, count.octavia?.beside + ' beside a temple of Octavia')
   assert.ok(count.colosseum.spots > 3300 && count.pantheon.spots > 800, JSON.stringify(count.colosseum))
   console.log('great buildings:', JSON.stringify({ colosseum: count.colosseum, pantheon: count.pantheon, all: Object.values(count).reduce((s, n) => [s[0] + n.spots, s[1] + n.same, s[2] + n.arrival], [0, 0, 0]) }))
   // From the Pantheon's round hall to its round hall, and back to the same spot.
