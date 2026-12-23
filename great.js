@@ -26,6 +26,7 @@ import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.j
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import { houses } from './great-houses.js'
 import { baths } from './great-baths.js'
+import { theatres } from './great-marcellus.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
 import fabius, { height as fabiusFloor } from './tools/street/plan/mark4.js'
 import augustusArch, { height as augustusArchFloor } from './tools/street/plan/mark3.js'
@@ -948,6 +949,7 @@ const define = {
     people: [[-4.9, 1.9, -2.6, 'eques'], [2.9, 1.9, -2.5, 'citizen'], [0, -2, 1.5, 'vendor']],
   },
   ...baths,
+  ...theatres,
 }
 const inCourt = (u, v) => Math.abs(u) > J.back - 0.4 && Math.abs(v - J.round.z) < J.round.half && (Math.hypot(Math.abs(u) - J.round.x, v - J.round.z) < J.round.r || (Math.abs(u) < 54 && Math.abs(v - J.round.z) < J.niche.half))
 function passage(u, v) {

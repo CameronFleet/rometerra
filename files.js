@@ -125,3 +125,4 @@ publicFiles.add('turns.js') // the city built in steps, so that the title goes o
 publicFiles.add('walk-card.js') // the quest card on a walk to a place picked on the map
 for (const k of ['great-baths.js', 'tools/street/plan/caracalla.js', ...['block', 'range', 'garden', 'back', 'pool', 'cold', 'yards', 'hot', 'library', 'shut', 'shutlib', 'sunlight', 'shafts'].map((q) => 'great-caracalla-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/diocletian.js', ...['block', 'front', 'sides', 'back', 'garden', 'shut', 'pool', 'cold', 'round', 'sunlight', 'shafts'].map((q) => 'great-diocletian-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['great-marcellus.js', 'tools/street/plan/marcellus.js', ...['outer', 'house', 'seats', 'show'].map((q) => 'great-marcellus-' + q + '.js')]) publicFiles.add(k)

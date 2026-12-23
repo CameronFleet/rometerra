@@ -61,6 +61,7 @@ const files = {
   ...Object.fromEntries(['outside', 'panels'].map((k) => ['arch-constantine-' + k, (q) => import('./great-arch-constantine-' + k + '.js' + q)])),
   ...Object.fromEntries(['block', 'range', 'garden', 'back', 'pool', 'cold', 'yards', 'hot', 'library', 'shut', 'shutlib', 'sunlight', 'shafts'].map((k) => ['caracalla-' + k, (q) => import('./great-caracalla-' + k + '.js' + q)])),
   ...Object.fromEntries(['block', 'front', 'sides', 'back', 'garden', 'shut', 'pool', 'cold', 'round', 'sunlight', 'shafts'].map((k) => ['diocletian-' + k, (q) => import('./great-diocletian-' + k + '.js' + q)])),
+  ...Object.fromEntries(['outer', 'house', 'seats', 'show'].map((k) => ['marcellus-' + k, (q) => import('./great-marcellus-' + k + '.js' + q)])),
 }
 const SLICE = 4 // milliseconds of unpacking a frame
 // What the full versions of all of them may hold together. When that is used up, the farthest go back to their distant version to
