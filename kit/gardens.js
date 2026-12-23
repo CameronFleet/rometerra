@@ -215,3 +215,8 @@ export function villa(b) { // a small country house, 17 wide and 10 deep: white 
 }
 export const guard = (b) => person(b, { tunic: 0x9a3026, cloak: 0x5a3a26, staff: true, hair: 0xb98a3c })
 export function footing(b) { b.box(0, -1, 0, 5, 1, 0.6, TUFA[1], 'fblr') } // under a garden wall where the ground falls away, 5 long; stretched to its depth
+export function obelisk(b) { // of red granite, 17 high with its base. That one stood in the gardens of Sallust is known, not where
+  const r = 0.66, t = 0.44, y = 2.7, Y = 15.6, stone = 0xc27a5c, q = [[-1, 1], [1, 1], [1, -1], [-1, -1]]
+  const far = !b.level; b.box(0, -0.5, 0, 3, 0.9, 3, FLAG, far ? 'fbt' : 'fblrt'); b.box(0, 0.4, 0, 1.9, 2.3, 1.9, MARBLE, far ? 'fblr' : 'fblrt')
+  for (const i of range(4)) { const [a, c] = q[i], [d, e] = q[(i + 1) % 4], tone = dim(stone, i % 2 ? 0.94 : 1); b.quad([a * r, y, c * r], [d * r, y, e * r], [d * t, Y, e * t], [a * t, Y, c * t], tone); b.tri([a * t, Y, c * t], [d * t, Y, e * t], [0, Y + 1.2, 0], S.gilt) }
+}
