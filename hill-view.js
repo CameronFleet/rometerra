@@ -12,13 +12,14 @@ import { grain } from './look.js'
 import { elevation } from './geography.js'
 import { stairThings, wallSteps, plantSteps, cityPlants } from './hill-kit.js'
 import { clearPlants } from './plants.js'
+import { bigTrees } from './big-trees.js'
 const flat = { visible: true }
 let town = null,
   waiting = null
 export function* buildTerraces(scene, cut) {
   town = waiting = null
   if (!PLAN) return
-  const { things: walls, banks, rims } = yield* wallSteps(), flights = stairThings(), plants = [...(yield* plantSteps()), ...cityPlants()], things = [...flights, ...walls, ...plants, ...rims]
+  const { things: walls, banks, rims } = yield* wallSteps(), flights = stairThings(), plants = [...(yield* plantSteps()), ...(yield* bigTrees(), cityPlants())], things = [...flights, ...walls, ...plants, ...rims]
   clearPlants()
   yield
   if (!things.length) return
@@ -92,6 +93,18 @@ function strips(scene, banks) {
     scene.add(m)
   }
 }
+// A big pine's crown close to the lens would lie across half the picture, faded or not. So it fades as what stands before him
+// does (view.js reads the same `sight`), and the nearer it is, the less is left of it: it melts in a third of a second, and
+// comes back 4 m later than it went. From below, at a man's height, it stays. Only big pines (o.big) are asked.
+function calm(o, { x, y, z }, dt) {
+  const away = Math.hypot(o.x - x, o.z - z), { low, top, wide } = o.big
+  o.close = away < wide + (o.close ? 12 : 8) && y > low - (o.close ? 4.5 : 3.5) && y < top + (o.close ? 5 : 4)
+  if (o.close) (o.entry.sight ??= { on: false, hold: 0 }), (o.entry.sight.on = true), (o.entry.sight.hold = 0.3)
+  const ghost = o.entry.ghost ?? 1, left = 0.3 * Math.max(0, Math.min(1, (away - 14) / 13)), seen = left + ((ghost - 0.3) / 0.7) * (1 - left)
+  o.left = o.faded ? Math.max(seen, (o.left ?? 1) - dt * 3) : 1
+  o.hidden = o.faded && o.left < 0.02
+  if (o.faded && o.solo) for (const m of o.solo) m.material.opacity = o.left
+}
 // Once a frame, just before the city is drawn.
 export function updateHills(camera, now, dt, lamp, still, haze = 400) {
   if (!town) return
@@ -103,7 +116,7 @@ export function updateHills(camera, now, dt, lamp, still, haze = 400) {
       })
       .catch(() => setTimeout(() => (waiting = null), 20000)), 400)
   town.out = Math.min(haze, 440)
-  for (const o of town.squares.near(camera.position.x, camera.position.z, 120, 'close')) if (o.entry) o.faded = (o.entry.ghost ?? 1) < 0.999
+  for (const o of town.squares.near(camera.position.x, camera.position.z, 120, 'close')) if (o.entry) (o.faded = (o.entry.ghost ?? 1) < 0.999), o.big && calm(o, camera.position, dt)
   town.behind = PLAN && hiddenFrom(camera.position)
   town.update(camera, now, dt, lamp, still)
 }
