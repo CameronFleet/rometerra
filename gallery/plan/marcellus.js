@@ -13,7 +13,7 @@ export const T = {
   terrace: { half: 22, z: -15.4, deep: 10.4, gate: 2.3, wall: 1.5 }, shrine: { x: 8.6, z: -18.5, w: 5.0, d: 5.6 }, porch: { z: -14.3, xs: [2.4, 5.2, 8.0], high: 5.6 },
 }
 export const own = (x, z) => [-x, T.cz - z], out = (X, Z) => [-X, T.cz - Z]
-export const PLAYERS = [[-4.4, -5.6], [-1.6, -6.8], [5.4, -5.6]]
+export const PLAYERS = [[10.4, -6.2], [12.8, -6.8], [15.6, -5.9]] // to one side: the way from the royal door to the stairs is free
 const S = T.stage, H = T.house, Y = T.terrace, L = T.seats1
 export const rim = (n = 24) => range(n + 1).map((i) => { const a = (pi * i) / n; return [Y.half * cos(a), Y.z - Y.deep * sin(a)] }) // the curved wall behind the stage
 export const stairY = (r) => max(0, min(T.walk[2], ((r - (L.r - 1.2)) / T.deep) * T.rise))

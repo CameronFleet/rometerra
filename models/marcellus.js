@@ -5,7 +5,7 @@ import * as H from '../kit/theatre.js'
 import * as TK from '../kit/temple.js'
 import { STONE as S, faceTo, pane, on } from '../kit/forum.js'
 import { C, P, dim, mix, bar, lamp } from '../kit/parts.js'
-import { T, own, out, rim, TIGER, CHAIR } from '../gallery/plan/marcellus.js'
+import { T, own, out, rim, TIGER, CHAIR, PLAYERS } from '../gallery/plan/marcellus.js'
 const pi = Math.PI, tau = 2 * pi, { sin, cos, abs, max, min, round, hypot, atan2, sqrt } = Math, SIDES = [1, -1], near = (b) => b.level === 2
 const TRAV = [1.03, 0.9, 0.65], PALE = [1.16, 1.1, 0.88], WHITE = [1.22, 1.18, 1.0], WARM = [1.0, 0.86, 0.62], BLUE = 0x3f6f86, RED = 0xa8402c, OCHRE = 0xe0a545, STUCCO = [1.1, 0.98, 0.74], DARK = 0x3a211a, GILT = [1.25, 0.8, 0.2], AFRICAN = 0x6b3038, WOOD = 0x9a6238, TILES = [0xe37c47, 0xc55230, 0xcf5935, 0xd9683c]
 const inT = (b, fn) => b.at(0, 0, T.cz, fn, pi), mir = (b, fn) => { for (const s of SIDES) b.at(0, 0, 0, () => fn(s), 0, [s, 1, 1]) }
@@ -171,8 +171,8 @@ function stage(b) {
 // ------------------------------------------------------------------------------------------------ people and things
 function show(b) { const L = b.level; if (!L) return b.quad([0, 0, 0], [0.01, 0, 0], [0.01, 0.01, 0], [0, 0.01, 0], WHITE)
   inT(b, () => {
-    const Y = T.stage.y, z = -5.6
-    b.at(-4.4, Y, z, () => H.player(b, { robe: 0x7c2f5a, cloak: OCHRE, kind: 'tragic', pose: 0 }), 0.3); b.at(-1.6, Y, z - 1.2, () => H.player(b, { robe: 0x2f6a72, cloak: RED, kind: 'comic', pose: 2, hair: 0x9c4a2c }), -0.5); b.at(5.4, Y, z, () => H.performer(b, 'piper', { robe: 0xe0a545, cloak: 0x4d6fa3 }), -0.3)
+    const Y = T.stage.y, [p, q, u] = PLAYERS
+    b.at(p[0], Y, p[1], () => H.player(b, { robe: 0x7c2f5a, cloak: OCHRE, kind: 'tragic', pose: 0 }), 0.3); b.at(q[0], Y, q[1], () => H.player(b, { robe: 0x2f6a72, cloak: RED, kind: 'comic', pose: 2, hair: 0x9c4a2c }), -0.5); b.at(u[0], Y, u[1], () => H.performer(b, 'piper', { robe: 0xe0a545, cloak: 0x4d6fa3 }), -0.3)
     // the emperor's folding chair that gave way at the opening
     b.at(CHAIR[0], 0.03, CHAIR[1], () => { b.at(0, 0.25, 0, () => H.foldingChair(b), 0.5, 1.15, 1.25); b.box(0.75, 0, 0.35, 0.5, 0.05, 0.08, 0xe6d2a4, 'fblrt') }); b.at(CHAIR[0] + 1.6, 0.03, CHAIR[1] - 0.5, () => K.person(b, { tunic: 0xd9892f, hair: 0x2a1610, board: true }), -1.9)
     tiger(b)
