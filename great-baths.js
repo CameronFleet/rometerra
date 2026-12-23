@@ -116,7 +116,7 @@ export const baths = {
     slope: () => null,
     room: precinct,
     into: () => 0,
-    gate: (u, v) => inHouse(u, v),
+    gate: (u, v) => inHouse(u, v) || (v > 50 && inHouse(u, v - 0.9)) || (v < -20 && inHouse(u, v + 0.9)), // (a step before the leaves)
     steps: [[0, 66], [25.4, -29.6]], // its two open doors
     venue: [0, 80],
     heart: [0, 101], // its name on the map stands at the great gate
