@@ -1,0 +1,116 @@
+// The races, seen from the street: Celsa and Tonsor outside the starting gates, and the way in. The race itself
+// (chariot-view.js and its models) is fetched when somebody first climbs in.
+// One main.js stage: circus = circusStage({...}); circus.frame(t) in the loop, .pick on a tap, .key on a key, .act for its buttons.
+import { great, without } from './great.js'
+import { registerBoss } from './registry.js'
+import { standIn } from './cutscene-set.js'
+import { text, cast } from './quests/text-races.js'
+import { STABLES, racePlaces } from './quests/races.js'
+import { seen, colourOf, paint, settle } from './chariot-record.js'
+import { busy } from './presence.js'
+const { hypot, atan2, round } = Math, QUEST = 'both-hands'
+const say = (list) => list.map(([k, line]) => [k === 'lucius' ? 'Lucius' : cast[k]?.name || k, line])
+
+export function circusStage(ctx) {
+  const { s, p, view, m1 } = ctx, C = great.circus
+  if (!C) return { frame: () => false, pick: () => false, key: () => false, act() {}, active: () => false }
+  const at = without(C, ...STABLES), door = racePlaces['race-stables'], label = document.createElement('button')
+  let stage = null, loading = false, folk = null, greeted = 0, quiet = 0, last = 0
+
+  // ---- Into the sand and out again. how: { kind: 'free' | 'white' | 'ride' | 'rough', colour, end(status, result) }
+  async function open(how) {
+    if (stage || loading) return
+    loading = true
+    ctx.halt()
+    ctx.close()
+    const m = await import('./chariot-view.js').catch(() => null)
+    loading = false
+    if (!m) return ctx.notify('The gates are stuck. Try again in a moment'), how.end?.('later')
+    if (how.kind !== 'ride') busy.word = 'racing'
+    stage = m.raceStage({
+      s, p, view, ...how,
+      best: seen(s).best / 100,
+      first: !seen(s).races,
+      pay(result) { if (how.kind === 'rough') return null; const paid = settle(s, result); ctx.save(); return paid },
+      mute: () => ((s.sound = s.sound === false), ctx.save(), s.sound),
+      closed(status, result) { stage = null; busy.word = ''; ctx.hud(); how.end?.(status, result) },
+    })
+  }
+  registerBoss('race-ride', { name: text.title, start: ({ onEnd }) => (open({ kind: 'ride', colour: 'white', end: onEnd }), () => stage?.quit()) })
+  registerBoss('race-white', { name: text.title, start: ({ onEnd }) => (open({ kind: 'white', colour: 'white', end(status, r) {
+    if (r) s.flags = { ...s.flags, 'race-end': r.state === 'loose' ? 'alone' : r.state === 'drag' ? 'dragged' : r.place === 1 ? 'first' : r.spares ? 'spare' : r.place < 4 ? 'placed' : 'last' }
+    onEnd(status)
+  } }), () => stage?.quit()) })
+
+  // ---- Celsa
+  label.id = 'circusLabel'
+  label.hidden = true
+  label.innerHTML = '<b>' + text.atCircus.name + '</b><small>' + text.atCircus.button + '</small>'
+  document.body.append(label)
+  const style = document.createElement('style')
+  style.textContent = '#circusLabel{position:fixed;left:0;top:0;z-index:20;margin:-24px 0 0 -44px;min-width:88px;min-height:48px;padding:5px 12px;border:1px solid #ffe3a1;border-radius:10px;background:#7b1f16e8;color:#fff6df;font:600 14px/1.2 Georgia,serif;text-align:center}#circusLabel b{display:block;font:700 15px/1.2 Cinzel,serif}#circusLabel small{font-size:13px}'
+  document.head.append(style)
+  const done = () => !!s.quests?.[QUEST]?.done, may = () => done() || !!seen(s).colour
+  const go = () => (hypot(p.x - door.x, p.z - door.z) < 4 ? greet() : ctx.travel({ x: door.x, z: door.z, arrival: greet }))
+  label.addEventListener('click', (e) => (e.stopPropagation(), go()))
+  function menu(line, buttons) {
+    ctx.display('circus', text.atCircus.name, '')
+    ctx.speak(ctx.panel, say([['celsa', line]]), text.atCircus.name, text.atCircus.role, buttons, '')
+  }
+  function greet() {
+    const G = text.atCircus, st = s.quests?.[QUEST]
+    if (st && !st.done && m1.act('m1', 'golog', QUEST)) return
+    if (!may()) return s.quests?.prologue?.done && s.intro == null ? menu(G.greet[0], ctx.btn('Begin · ' + text.title, 'circus begin', true) + ctx.btn(G.leave, 'close')) : menu(G.locked, ctx.btn(G.leave, 'close', true))
+    menu(G.greet[greeted++ % G.greet.length], ctx.btn(G.button + ' · ' + G.three, 'circus race', true) + ctx.btn(G.colourButton, 'circus colour') + ctx.btn(G.leave, 'close'))
+  }
+  function act(k) {
+    if (k === 'begin') return m1.begin(QUEST), ctx.close(), ctx.notify(text.hints.titus, 5000)
+    if (k === 'race') return open({ kind: 'free', colour: colourOf(s) })
+    if (k === 'colour') return menu(text.colour.note, text.colour.options.map((c) => ctx.btn(c.name, 'circus paint:' + c.id, c.id === colourOf(s))).join(''))
+    if (k?.startsWith('paint:')) return paint(s, k.slice(6)), ctx.save(), menu(text.colour.changed[1], ctx.btn(text.atCircus.button + ' · ' + text.atCircus.three, 'circus race', true) + ctx.btn(text.atCircus.leave, 'close'))
+  }
+  function street(t) {
+    const dt = Math.min(0.1, (t - last) / 1000)
+    last = t
+    // The colour he chose in the quest is his from then on.
+    if (s.flags?.['race-colour'] && !seen(s).colour) paint(s, s.flags['race-colour'])
+    const d = hypot(p.x - at.x, p.z - at.z), near = d < 110 && !view.region
+    if (near && !folk) {
+      folk = standIn('celsa')
+      folk.position.set(at.x, 0, at.z)
+      view.scene.add(folk)
+    }
+    label.hidden = true
+    if (folk) folk.visible = near
+    if (near && d < 26 && !ctx.busy() && !document.body.classList.contains('opening')) {
+      folk.rotation.y = atan2(door.x - at.x, door.z - at.z)
+      const [x, y, z] = view.screen({ x: at.x, z: at.z }, 2.7)
+      if (z > 0 && z < 1 && x > 50 && x < innerWidth - 50 && y > 130 && y < innerHeight - 130) (label.hidden = false), (label.style.transform = `translate(${round(x)}px,${round(y)}px)`)
+    }
+    // Once, in a quiet moment, that there is something at the Circus.
+    if (s.flags?.['race-told'] || s.quests?.[QUEST]) return
+    if (!s.quests?.prologue?.done || s.intro != null || ctx.busy() || ctx.moving() || view.region) return void (quiet = 0)
+    if ((quiet += dt) < 12) return
+    s.flags = { ...s.flags, 'race-told': true }
+    ctx.save()
+    ctx.notify('New quest · ' + text.title + '. ' + text.hints.titus, 7000)
+  }
+  if (new URLSearchParams(location.search).has('race')) open({ kind: 'rough', colour: new URLSearchParams(location.search).get('colour') || 'white' }) // hidden: for tests only
+  return (globalThis.__circus = {
+    frame: (t) => (stage ? stage.frame(t) : (street(t), false)),
+    active: () => !!stage?.active() || loading,
+    act,
+    open,
+    greet,
+    pick(x, y) {
+      if (!folk?.visible || ctx.busy()) return false
+      const [u, v, z] = view.screen({ x: at.x, z: at.z }, 1.1)
+      if (z < 0 || z > 1 || hypot(x - u, (y - v) * 0.7) > 36 || hypot(p.x - at.x, p.z - at.z) > 30) return false
+      return go(), true
+    },
+    key(k) {
+      if ((k !== 'e' && k !== ' ') || !folk?.visible || ctx.busy() || hypot(p.x - at.x, p.z - at.z) > 6) return false
+      return greet(), true
+    },
+  })
+}

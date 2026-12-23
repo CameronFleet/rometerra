@@ -34,6 +34,8 @@ export const spots = {
   'house-quirinal': { oldporter: stand(1.6, -1.7, 'dama') },
   capitol: { keeper: near('pudens') }, // the last three letters of the First Day
   baths: { bathkeeper: near('bathkeeper') },
+  // races: Celsa is drawn by circus-race.js, always.
+  'race-stables': { celsa: by(0, 0), sura: stand(1.6, 1.6, 'sura') },
   // The rent: Murrius catches Lucius in the street (the step has no place).
   rent: { landlord: near('murrius') },
 }

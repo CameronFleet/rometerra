@@ -118,6 +118,10 @@ const looks = {
   crowd: () => figure('rufus', 0, 0, 0),
   corax: () => figure('runner', 0, 0, 0, [[0x387b87, 0x5b4a8a], [0xe5c38a, 0xd9b04a]]),
   ursus: () => figure('clodian', 0, 0, 0),
+  // races: Celsa with Tonsor beside her, Sura and the man with the cloth.
+  celsa: () => [...figure('livia', 0, 0, 0, [[0xf9d192, 0x8f9a5c], [0x99394d, 0x6b4a2e]]), ...horse('bay').map(([g, tint, m]) => [g, tint, M(-1.5, 0, -0.5, 1, 1, 1, 0, 0.35, 0).multiply(m)])],
+  sura: () => figure('veteran', 0, 0, 0, [[0xf5dfbc, 0xfaf3e2], [0x92826a, 0xd9cbb0], [0xfff1ce, 0xb3261f]]),
+  volusius: () => figure('titus', 0, 0, 0, [[0xdaa031, 0xf6ecd8]]),
   carter: () => [...figure('porter', 0, 0, 0, [[0xb1976d, 0x8a5a3a], [0x7f573c, 0x3d5a4a]]), ...carriage(-2.6, -1.2, Math.PI)],
 }
 // The hired carriage (a raeda): two mules, four wheels, a leather hood. Local +z is the way it goes.

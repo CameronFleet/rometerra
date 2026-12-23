@@ -11,6 +11,8 @@ import { cast as castM2 } from './quests/text-ink2.js' // M2 (W6): the new cast'
 // M1's cast first (and in M1's order), so a name or word both use keeps its M1 key.
 const cast = { ...castM1 }
 for (const [k, c] of Object.entries(castM2)) cast[k] ??= c
+import { cast as castRaces } from './quests/text-races.js' // races
+for (const [k, c] of Object.entries(castRaces)) cast[k] ??= c
 import { coins } from './game.js'
 
 // One short role per cast key, distilled from cast[k].who.
@@ -49,6 +51,10 @@ export const roles = {
   metellus: 'tribune of the plebs',
   centurion: 'centurion, for Caesar',
   smith: 'sent for with hammers',
+  // races: the Circus.
+  sura: 'drives for the Whites',
+  celsa: 'keeps the stables at the Circus',
+  starter: 'drops the cloth',
 }
 // Lucius's own voice on the page, whatever a scene calls it.
 export const narrator = 'Lucius, later'

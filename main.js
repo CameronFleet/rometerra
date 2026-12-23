@@ -79,6 +79,7 @@ import { isTracked, untrack, retrack, choosesQuest, pillState, pillClock, plainH
 import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
 import { arenaStage } from './arena-view.js' // quest arena hook: quest fights in the world (arena.js)
+import { circusStage } from './circus-race.js' // races: the Circus Maximus
 import { ink2Stage } from './ink2-view.js' // M2 hook: Ink and Wax 1.4-1.8, Hearth 3.1-3.2, the Muster Line in the world (W7)
 import { cutSample, cutsceneActive } from './cutscene.js' // M2 hook: in-engine cutscene steps
 import { skillsStage } from './skills-view.js' // M2 hook: Athletics (stamina, courses, climbs and swims), Pietas training, vows at arena shrines
@@ -1248,9 +1249,7 @@ const ink = inkStage(s, view, { m1, save, hud, notify, sound, teach, display, sp
 const hearth = hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Capitol and Esquiline people, the Lemures wiring
 const ink2 = ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, display, btn, actions, close }) // M2 hook: fights, the jar, the oven, the drill, jobs
 import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, hud, notify, sound, audio, close, display, btn, actions })) // M2 hook (W6): the Aerarium vaults, The Doors of Saturn, the arrival film, pickets and Caesar
-// Chariot race hook: for now only by a hidden address (?race=rough).
-let race = null
-if (new URLSearchParams(location.search).has('race')) import('./chariot-view.js').then((m) => (race = m.raceStage({ s, p, view })))
+const race = circusStage({ s, p, view, m1, travel, save, hud, notify, display, speak, panel, btn, close, busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active(), halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // races: the Circus Maximus
 // M3: getting about between Rome and Ostia. busy(): a fight he cannot leave by barge.
 const about = gettingAbout({
   s, p, view, notices, save, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank,
@@ -2548,6 +2547,7 @@ function act(value) {
   }
   if (a === 'advance' && lessonFor(s)) return guideLesson()
   if (a === 'legion' && legion.handle(k)) return // Round 13 legion hook
+  if (a === 'circus') return race.act(k) // races
   if (a === 'm1' && (k === 'follow' || k === 'log' || k === 'golog')) teach('track') // hotfix 20 Dec: the quest log has no Follow for a quest already followed // M1 hook: the First Day's last lesson is following it
   if (m1.act(a, k, extra)) return // M1 hook: quest steps, Journal tabs, papers, vows
   if (tools(a, k, extra)) return
@@ -3196,6 +3196,7 @@ canvas.onpointerup = (e) => {
       }
     if (view.otto.tap(e.clientX, e.clientY)) return sound('bark') // M1 hook: pet Otto
     if (questArena.pick(e.clientX, e.clientY)) return // quest arena hook: tap a foe to choose him
+    if (race.pick(e.clientX, e.clientY)) return // races
     const folk = about.pick(e.clientX, e.clientY) // M3
     if (folk) return travel(folk)
     if (boss.pick(e.clientX, e.clientY)) return
@@ -3331,7 +3332,7 @@ addEventListener('keydown', (e) => {
       return b.click()
     }
   }
-  if (!playing || crossing || typing(e.target) || race?.active()) return
+  if (!playing || crossing || typing(e.target) || race.active()) return
   if (legion.active()) return // Round 13 legion hook: the drill has its own keys
   if (e.metaKey || e.ctrlKey || e.altKey) return
   // Flyovers handle their own Escape (skip).
@@ -3369,6 +3370,7 @@ addEventListener('keydown', (e) => {
     }
   }
   // Enter (or /) opens the chat bar when other players are connected.
+  if (race.key(k)) return e.preventDefault() // races
   if ((k === 'enter' || k === '/') && !blocking() && mp.openChat()) {
     e.preventDefault()
     held.clear()
@@ -3645,7 +3647,7 @@ function loop(t) {
     drawn = false
     curtain.className = ''
   }
-  if (race?.frame(t)) return (last = t), requestAnimationFrame(loop) // chariot race hook: its own lens, the city at rest
+  if (race.frame(t)) return (last = t), requestAnimationFrame(loop) // chariot race hook: its own lens, the city at rest
   hearth.cast() // the augur, Corax and the white hens stand where the Birds' step has them
   const shot = film.sample() || cutSample() || about.film.sample() // M2 hook: a quest cutscene borrows the flyover camera
   if (shot) {
