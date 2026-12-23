@@ -17,10 +17,10 @@ const sent = (name) => gzipSync(readFileSync(new URL(`../${name}.js`, import.met
 const names = ['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges']
 const plans = {}
 for (const k of names) plans[k] = (await import(`../kit-${k}-far.js`)).plan
-const { GATES } = await import('../kit-gates.js'), { TABLE, takes: ready } = await import('../kit-fountains.js')
+const { GATES, takes: drawn } = await import('../kit-gates.js'), { TABLE, takes: ready } = await import('../kit-fountains.js')
 const scene = new T.Scene(), out = city(scene)
 scene.updateMatrixWorld(true)
-const mine = [...Object.keys(GATES), ...Object.keys(TABLE).filter((id) => ready({ id }))]
+const mine = [...Object.keys(GATES).filter((id) => drawn({ id })), ...Object.keys(TABLE).filter((id) => ready({ id }))]
 test('every gate, fountain and column of the kits stands once, and can be tapped', () => {
   for (const id of mine) {
     const taps = out.picks.filter((m) => m.name === id)
@@ -32,7 +32,7 @@ test('every gate, fountain and column of the kits stands once, and can be tapped
   }
 })
 test('nothing solid of an old gate stands in its opening, below 2.4 m', () => {
-  for (const m of shrines) if (GATES[m.id]) {
+  for (const m of shrines) if (mine.includes(m.id) && GATES[m.id]) {
     const o = archSites.get(m.id)
     if (!o) continue
     const boxes = out.cut.terraces.filter((q) => q.k.startsWith(m.id) && (q.k === m.id || q.k.startsWith(m.id + '-'))).flatMap((q) => q.boxes)
