@@ -68,6 +68,7 @@ const wanted = {
   mark48: { far: ['arch'], near: ['arch'] },
   maxima: { far: ['altar'], near: ['altar'] },
   southmarket: { far: ['market'], near: ['market'] },
+  divusclaudius: { far: ['terrace', 'temple', 'garden'], near: ['terrace', 'temple', 'garden'] }, // (not `around`: the gallery's own hill)
   hadrian: { far: ['tomb', 'fence'], near: ['tomb', 'fence', 'shut', 'rooms', 'ramp', 'urns', 'mass', 'sunlight', 'shafts'] },
   roma: { far: ['yard', 'walks', 'temple', 'roof', 'life'], near: ['yard', 'walks', 'temple', 'roof', 'life'] },
   octavia: { far: ['gate', 'portico', 'temples', 'court'], near: ['gate', 'portico', 'temples', 'court'] },

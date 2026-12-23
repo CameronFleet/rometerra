@@ -31,6 +31,7 @@ import { baths } from './great-baths.js'
 import { nova } from './great-constantine.js'
 import { theatres } from './great-marcellus.js'
 import { cattle } from './great-cattle.js'
+import { claudius } from './great-claudius.js'
 import { mausoleum } from './great-mausoleum.js'
 import { porticoes } from './great-octavia.js'
 import saturn, { D as O, steps as saturnFloor } from './tools/street/plan/saturn.js'
@@ -1039,6 +1040,7 @@ const define = {
   ...theatres,
   ...market,
   ...cattle,
+  ...claudius,
   ...mausoleum,
   ...venusRoma,
   ...porticoes,
