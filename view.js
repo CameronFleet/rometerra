@@ -3,7 +3,7 @@ import { architectureCamera, slicedKinds, arrival, roomAt, roomName, sightline }
 import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
-import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR } from './boom.js'
+import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, underVaults } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
@@ -13,7 +13,7 @@ import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
 import { slopeAt, nearStair } from './stairs.js'
-import { great as greats, within, within as onLot, clearAt, roofsBetween } from './great.js'
+import { great as greats, within, within as onLot, clearAt, roofsBetween, ceilings } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
@@ -276,6 +276,10 @@ export function createView(canvas, state) {
   // Everything the camera box test knows about fades the same way (round 14): by line of sight only.
   let blockers = blockersOf(cut),
     blockerRefs = new Set(blockers.boxes.map((b) => b.ref))
+  // The ceilings of the great buildings, as low boxes: seen from the street the lens may not stand in a vault, nor look at him
+  // through one that nothing fades. (Indoors, where he stands under it, the ceiling has a rule of its own: indoorEye.)
+  const vaultsOf = (cut) => solids(cut.filter(({ landmark: o }) => o?.ceiling && !o.bowl && o.w * o.d < 20000).flatMap((o) => cameraBoxes({ ...o.landmark, boxes: ceilings(o.landmark) }, o)), elevation)
+  let vaultsOver = vaultsOf(cut)
   const ghosts = new Set(), // buildings the thin eye→Lucius capsule passes through
     nearSight = new Set() // ... or the wider one (keeps a faded building faded: no flicker at the edge)
   const chest = [{}, {}, {}]
@@ -1216,7 +1220,8 @@ export function createView(canvas, state) {
       boomIn = 0
       // Pull the eye in front of any building it would sit inside (a wall
       // right behind Lucius), quickly, and let it spring back out when clear.
-      const want = Math.min(reach(blockers, origin, eye), beforeSenate(p, origin, eye))
+      const short = Math.min(reach(blockers, origin, eye), beforeSenate(p, origin, eye))
+      const want = underVaults(blockers, vaultsOver, origin, eye, short)
       pull = still || initial ? want : settle(blockers, origin, eye, easeBoom(pull, want, dt, 20, 3.2), want)
       if (pull < 0.999) slideUp(origin, eye.sub(origin).multiplyScalar(pull).add(origin), closest)
       // M2-W10 (the blind review: the camera on the Aventine stair): never under the ground, and the
@@ -1340,6 +1345,7 @@ export function createView(canvas, state) {
     else {
       sightBlockers(blockers, camera.position, sightTargets, SIGHT.hard, ghosts)
       sightBlockers(blockers, camera.position, sightTargets, SIGHT.soft, nearSight)
+      for (const o of sightBlockers(vaultsOver, camera.position, sightTargets, SIGHT.hard, roofed)) ghosts.add(o), nearSight.add(o)
       // A forum's roof over him, seen from above between two of its columns.
       for (const f of roofsBetween(camera.position, chest[1], roofed)) {
         const o = cut.find((q) => q.landmark === f)
@@ -1774,6 +1780,7 @@ export function createView(canvas, state) {
   }
   function swap(w) {
     ;({ cut, actors, picks, blockers, blockerRefs } = w)
+    vaultsOver = vaultsOf(cut)
     ghosts.clear()
     nearSight.clear()
     talkShot = vista = finishFrame = null
