@@ -133,6 +133,15 @@ for (const f of ['hills', 'hills-fine']) {
       g.heights[i] = h
       n++
     })
+    // The Vicus Longus passes the south-east wall with its footway against it, and the hill it lay on was 1.2 m higher than the
+    // floor: a bank he could walk on to, but not down. The hill comes down to the wall there, 1 in 10.
+    const c = Math.cos(part.lot.yaw), s = Math.sin(part.lot.yaw)
+    for (const g of [mine].flat()) g.heights.forEach((h, i) => {
+      const a = g.origin[0] + (i % g.columns) * g.step - x, b = g.origin[1] + Math.floor(i / g.columns) * g.step - z, u = -(a * c - b * s) - part.lot.w / 2, v = a * s + b * c
+      if (u < 0 || u > 30 || v < -140 || v > 10) return
+      const top = part.lot.floor + 0.1 * Math.hypot(u, Math.max(0, v + 20, -110 - v))
+      if (h > top) g.heights[i] = +top.toFixed(2)
+    })
     save(f, mine)
   }
   done.roads.new.push(...part.ways_new.map((q) => q.id))
