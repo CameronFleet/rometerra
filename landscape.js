@@ -2,7 +2,7 @@ import { GRID, SCALE, plain } from './extent.js'
 import * as T from 'three'
 import { packGeometry, setTree, treeBytes } from './pack.js' // M3: each vertex's tree in two spare bytes
 import { paintGround, paintWork, soil, TILE } from './ground.js'
-import { inSmall, smallCells } from './small-gardens.js'
+import { smallCells } from './small-gardens.js'
 import { yards, yardCells, paths, drawYard, drawPath } from './yards.js'
 import { roadwayAt } from './viae.js'
 import { PLAN, onSquare } from './city-plan.js'
@@ -484,7 +484,7 @@ export function* landscape(
           continue
         // Trees keep their old places; one that would stand on a yard's shed or cart is left out (its random numbers
         // are still drawn, so no other tree moves).
-        const off = landmarkNear(x, z, 3) || inSmall(x, z, 3) || greatWay(x, z, 4) || here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
+        const off = landmarkNear(x, z, 3) || greatWay(x, z, 4) || here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
         const cyl = off || PLAN ? () => {} : K.cyl,
           rock = off || PLAN ? () => {} : K.rock
         if (i < 15) {
@@ -522,7 +522,6 @@ export function* landscape(
             z = b + 55
           if (!freeLot(x, z, 6, 33) || near(water, x, z, 40) || nearStreet(x, z, 17)) continue
           for (let t = -14; t < 15; t += 4) {
-            if (inSmall(x, z + t, 3)) continue
             // B9: a soil ridge and separate tufts, their edge uneven (they read as stacks of planks).
             const k = (n) => ((Math.sin(x * 12.9 + (z + t) * 78.2 + n * 37.7) * 43758.5) % 1 + 1) % 1
             box(x, -0.08, z + t, 1.9 + k(1) * 0.5, 0.24, 4, 0x9d7046)
