@@ -16,6 +16,7 @@ import {
   gates,
   district,
   island,
+  elevation,
 } from './geography.js'
 import { lots as north } from './north.js'
 import { lots as west } from './west.js'
@@ -28,7 +29,7 @@ import { clearings } from './clearings.js'
 import { moved } from './places-2.js'
 import { placed, turned, YAW } from './city-turn.js'
 import { greats, great, without, greatCells, greatAt, within } from './great.js'
-import { landmarks as buildings, landmark, outside, solidCells, grade } from './landmarks.js'
+import { landmarks as buildings, landmark, outside, solidCells, grade, deck } from './landmarks.js'
 import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
 export { bounds, district }
 export const objects = []
@@ -1303,6 +1304,15 @@ for (const o of [...buildings, ...greats])
       cells[key(x, z)] = 0
       landmarkCells.add(x + ',' + z)
     }
+// The bank below the Tabularium's terrace falls away at once: where its top is more than a stride under the terrace's edge
+// nobody steps down onto it.
+if (PLAN) {
+  const o = landmark.records, r = Math.ceil(o.reach), high = (x, z) => elevation(x, z) + deck(x, z), under = []
+  for (let x = Math.round(o.x) - r; x <= o.x + r; x++)
+    for (let z = Math.round(o.z) - r; z <= o.z + r; z++)
+      if (cells[key(x, z)] && !deck(x, z) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => cells[key(x + a, z + b)] && deck(x + a, z + b) && high(x + a, z + b) - high(x, z) >= 0.9)) under.push([x, z])
+  for (const [x, z] of under) (cells[key(x, z)] = 0), landmarkCells.add(x + ',' + z)
+}
 // M3: ground outside the walls (regions.js) has its own grid; the city's is unchanged.
 const cityWalkable = (x, z) =>
   Number.isInteger(x) &&

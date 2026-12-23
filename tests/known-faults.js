@@ -6,12 +6,6 @@ import assert from 'node:assert/strict'
 import { MAP, LIVE } from '../extent.js'
 
 const FAULTS = {
-  'high-steps': {
-    what: "He goes up more than 0.9 m in one stride.",
-    at: `
-records: a step of 0.98 m at -88,-69
-records: a step of 0.96 m at -79,-75`,
-  },
   'street-in-river': {
     what: "The street over the Tiber Island counts as in the river, because the test goes by the river's middle line. It is dry, open ground: no fault in the game.",
     at: `
