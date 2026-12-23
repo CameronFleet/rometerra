@@ -30,7 +30,7 @@ function garden(G) {
     name: G.name, kit: true, sight: true, airy: true, court: true, h: 12, // (kit: garden-view.js draws it, not great-view.js)
     plan: { boxes: { all: solid }, inside: { views: [], quests: (G.quests || []).map((at) => ({ name: G.name, at, why: '' })), light: { day: {}, dusk: {} } } },
     plot: [w / 2, d / 2], height: o.height, slope: o.slope, jump: 0.85, room: () => false, into: () => 0, gate: () => false, steps: [],
-    venue: inside, heart: inside, arrive: [start[0] - dir[0] * 4, start[1] - dir[1] * 4], front: [2.4, d / 2 + 4], ceiling: o.ceiling, low: 0,
+    venue: inside, heart: inside, arrive: [start[0] - dir[0] * 2.5, start[1] - dir[1] * 2.5], front: [2.4, d / 2 + 4], ceiling: o.ceiling, low: 0,
     outer: 'none', inner: [], doors: {}, draw: {}, sooner: 0, people: [],
     laid: { ...o, floors: G.floors || [], curve: G.curve, half: HALF, paths: (paths[G.id] || []).map((l) => l.map(local)), tops: o.pieces.filter((p) => TOPS[p.k]).map((p) => { const [a, b, h, roof, back] = TOPS[p.k], c = Math.cos(p.yaw), s = Math.sin(p.yaw), turn = Math.abs(s) > 0.7; return { k: p.k, roof, x: p.x + back * s, z: p.z + back * c, y: p.y, w: turn ? b : a, d: turn ? a : b, h } }), grounds: flat, trees: o.plants.filter((p) => crown[p.k]?.[1] * p.sy > 4).map((p) => ({ x: p.x, z: p.z, r: crown[p.k][2] * p.sx })), roofs: o.over.filter((q) => roofs[q.k] && q.k !== 'pergola').map((q) => { const [a, b, , top] = roofs[q.k], c = Math.abs(q.c), s = Math.abs(q.s); return { x: q.x, z: q.z, y: q.y, w: a * q.sx * c + b * q.sz * s, d: a * q.sx * s + b * q.sz * c, h: top - 2 } }) },
   }

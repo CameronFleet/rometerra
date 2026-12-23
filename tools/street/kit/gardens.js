@@ -12,12 +12,14 @@ const sheet = (tone, vary, n) => (b) => {
   for (const i of range(m)) for (const j of range(m)) { const x = -3 + i * w, z = -3 + j * w; b.quad([x, 0, z + w], [x + w, 0, z + w], [x + w, 0, z], [x, 0, z], dim(tone, 1 + vary * (fleck(i + 3, j * 7) - 0.5) * (m > 1 ? 2 : 0))) }
 }
 export const gravel = sheet(GRAVEL, 0.035, 4), lawn = sheet(LAWN, 0.05, 3), flags = sheet(FLAG, 0.06, 5), earth = sheet(0x9a6e46, 0.06, 4)
+// The closed underside of eaves, seen by whoever looks up: a flat board from (x0, z0) to (x1, z1) at height y, facing down
+const soffit = (b, x0, x1, z0, z1, y, color = 0x7d4a2c) => { if (b.level) b.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], color) }
 // ---- walls, 5 long
 export function wall(b) { // 2.5 high, plastered, a red foot, a coping of tiles
   const L = b.level, x = 2.5
   b.box(0, -0.6, 0, 5, 2.95, 0.46, CREAM, L ? 'fblr' : 'fb')
   for (const m of [faceTo(0, 0.23), faceTo(0, -0.23, pi)]) { pane(b, m, -x, x, -0.6, 0.75, 0.02, RED); if (L) pane(b, m, -x, x, 0.75, 0.84, 0.035, V.cream); if (L === 2) for (const u of [-1.25, 1.25]) pane(b, m, u - 1.05, u + 1.05, 1.02, 2.08, 0.015, 0xe6c78c) }
-  const cap = [[0.42, 2.34], [0, 2.6]]
+  const cap = [[0.42, 2.34], [0, 2.6]]; soffit(b, -x, x, -0.42, 0.42, 2.335)
   for (const s of both) { const n = L === 2 ? 8 : 1; for (const i of range(n)) { const a = -x + (5 * i) / n, c = a + 5 / n, q = [[a, cap[0][1], s * 0.42], [c, cap[0][1], s * 0.42], [c, 2.6, 0], [a, 2.6, 0]], t = b.jit([0xe37c47, 0xc55230, 0xcf5935][i % 3], L === 2 ? 0.05 : 0.01); s > 0 ? b.quad(...q, t) : b.quad(q[1], q[0], q[3], q[2], t) } }
   if (L === 2) for (const i of range(6)) { const X = -x + (5 * (i + 0.5)) / 6; for (const s of both) b.limb([X, 2.38, s * 0.42], [X, 2.63, 0], 0.08, 0.07, 0xd86a3c, 3, false) }
 }
@@ -91,7 +93,7 @@ export function table(b) { roundTable(b, 0.7, 0.8); if (b.level === 2) { b.at(0.
 export function gate(b) { // 6 long in a wall's line: two piers, a tiled roof over an open way 3.4 wide and 3.3 high
   const L = b.level; for (const s of both) { b.box(s * 2.35, -0.6, 0, 1.3, 4.2, 1.1, CREAM, 'fblr'); for (const [m, w] of [[faceTo(s * 2.35, 0.55), 0.65], [faceTo(s * 2.35, -0.55, pi), 0.65], [faceTo(s * 2.35 - s * 0.65, 0, (-s * pi) / 2), 0.55]]) { pane(b, m, -w, w, -0.6, 1.1, 0.025, RED); if (L) pane(b, m, -w, w, 1.1, 1.2, 0.04, V.cream) } }
   b.box(0, 3.3, 0, 6, 0.42, 1.14, V.wood, 'fblrd'); if (L) for (const m of [faceTo(0, 0.57), faceTo(0, -0.57, pi)]) pane(b, m, -3, 3, 3.6, 3.7, 0.02, V.ochre)
-  hipped(b, 0, 0, 6, 1.14, 3.72, { rise: 0.5, out: 0.42, pitch: 0.75, row: 0.6 })
+  hipped(b, 0, 0, 6, 1.14, 3.72, { rise: 0.5, out: 0.42, pitch: 0.75, row: 0.6 }); soffit(b, -3.42, 3.42, -0.99, 0.99, 3.57)
   if (L) for (const s of both) { b.at(s * 1.6, 0, 0.62, () => { b.box(0, 2.35, 0, 0.05, 0.05, 0.3, S.bronze, 'flrt'); b.lit(1.6, () => b.at(0, 2.02, 0.12, () => b.lathe([[0.06, 0], [0.12, 0.1], [0, 0.26]], 5, C.flame))) }) } lamp(b, 0, 2.2, 0.9, 3.4, 1, 3)
 }
 // ---- roofs to sit under
@@ -99,17 +101,17 @@ export function pavilion(b) { // 7 x 7, open all round: a step, eight columns, a
   const L = b.level, W = 3.1; b.box(0, -0.5, 0, 7, 0.66, 7, FLAG, 'fblrt'); if (L === 2) for (const i of range(3)) for (const j of range(3)) b.quad([-2.7 + i * 1.8, 0.175, -0.95 + j * 1.8], [-0.95 + i * 1.8, 0.175, -0.95 + j * 1.8], [-0.95 + i * 1.8, 0.175, -2.7 + j * 1.8], [-2.7 + i * 1.8, 0.175, -2.7 + j * 1.8], [(i + j) % 2 ? S.giallo ?? 0xe0a850 : 0x9c4a3a, MARBLE][(i + j) % 2])
   for (const x of [-W, -1.35, 1.35, W]) for (const z of [-W, W]) if (L || Math.abs(x) > 2) b.at(x, 0.16, z, () => column(b, 3.5, 0.2, { sides: L === 2 ? 9 : 6 })); if (L) for (const s of both) b.at(s * W, 0.16, 0, () => column(b, 3.5, 0.2, { sides: L === 2 ? 9 : 6 }))
   for (const s of both) { b.box(0, 3.66, s * W, 6.7, 0.42, 0.46, V.cream, 'fbd' + (L ? 'lr' : '')); b.box(s * W, 3.66, 0, 0.46, 0.42, 5.7, V.cream, 'lrd'); if (L) for (const [m] of [[faceTo(0, s * (W + 0.23), s > 0 ? 0 : pi)], [faceTo(s * (W + 0.23), 0, (s * pi) / 2)]]) pane(b, m, -3.3, 3.3, 3.8, 3.96, 0.02, RED) }
-  b.quad([-W, 3.96, -W], [W, 3.96, -W], [W, 3.96, W], [-W, 3.96, W], 0x9a6238); hipped(b, 0, 0, 6.66, 6.66, 4.08, { rise: 0.5, out: 0.5, pitch: 0.95, row: 1.2 }); b.at(0, 5.95, 0, () => b.lathe([[0.2, 0], [0.12, 0.2], [0.24, 0.45], [0, 0.95]], L ? 6 : 4, S.gilt))
+  b.quad([-W, 3.96, -W], [W, 3.96, -W], [W, 3.96, W], [-W, 3.96, W], 0x9a6238); hipped(b, 0, 0, 6.66, 6.66, 4.08, { rise: 0.5, out: 0.5, pitch: 0.95, row: 1.2 }); soffit(b, -3.83, 3.83, -3.83, 3.83, 3.89); b.at(0, 5.95, 0, () => b.lathe([[0.2, 0], [0.12, 0.2], [0.24, 0.45], [0, 0.95]], L ? 6 : 4, S.gilt))
   if (L) { for (const s of both) b.at(s * 2.0, 0.16, -0.6, () => couch(b, 2, { cloth: s > 0 ? V.wine : 0x2f6a72 }), pi / 2); lamp(b, 0, 3, 0, 4, 1, 3.4) }
 }
 export function stoa(b) { // a covered walk, 5 long and 4.4 deep: columns in front, a painted wall behind. Pieces join end to end
   const L = b.level, back = faceTo(0, -1.9); b.box(0, -0.5, 0, 5, 0.62, 4.4, FLAG, 'fbt')
   b.box(0, 0, -2.1, 5, 4.9, 0.4, CREAM, 'fblr'); pane(b, back, -2.5, 2.5, 0.12, 1.3, 0.02, RED); if (L) { pane(b, back, -2.5, 2.5, 1.3, 1.42, 0.035, V.cream); for (const [u, c] of [[-1.25, 0xb8402c], [1.25, 0x2f6a72]]) { pane(b, back, u - 1.05, u + 1.05, 1.62, 3.4, 0.02, c); if (L === 2) pane(b, back, u - 0.4, u + 0.4, 2.1, 2.9, 0.035, V.cream), pane(b, back, u - 0.32, u + 0.32, 2.18, 2.82, 0.045, 0x8fcfd6) } }
   for (const x of [-1.25, 1.25]) b.at(x, 0.12, 1.75, () => column(b, 3.3, 0.21, { sides: L === 2 ? 7 : 5 })); b.box(0, 3.42, 1.75, 5, 0.4, 0.46, V.cream, 'fbd'); if (L) pane(b, faceTo(0, 1.98), -2.5, 2.5, 3.54, 3.7, 0.02, RED)
-  slope(b, (u, s, h) => [-2.5 + 5 * u, 3.74 + 1.25 * s + h, 2.45 - 4.75 * s], 5, 4.9, { pitch: 1.25, row: 1.7 }); b.quad([-2.5, 3.82, 1.9], [-2.5, 4.8, -1.9], [2.5, 4.8, -1.9], [2.5, 3.82, 1.9], 0x8a5636); b.box(0, 4.9, -2.2, 5, 0.16, 0.6, 0xd86a3c, 'fbt'); b.box(0, 3.66, 2.42, 5, 0.12, 0.06, V.wood, 'f')
+  slope(b, (u, s, h) => [-2.5 + 5 * u, 3.74 + 1.25 * s + h, 2.45 - 4.75 * s], 5, 4.9, { pitch: 1.25, row: 1.7 }); b.quad([-2.5, 3.82, 1.9], [-2.5, 4.8, -1.9], [2.5, 4.8, -1.9], [2.5, 3.82, 1.9], 0x8a5636); b.box(0, 4.9, -2.2, 5, 0.16, 0.6, 0xd86a3c, 'fbt'); b.box(0, 3.66, 2.42, 5, 0.12, 0.06, V.wood, 'f'); soffit(b, -2.5, 2.5, 1.5, 2.45, 3.72)
   if (L) b.box(0, 3.82, 1.9, 5, 0.1, 0.12, V.wood, 'f')
 }
-export function stoaend(b) { b.box(0, -0.5, 0, 0.4, 4.3, 4.4, CREAM, 'fblr'); for (const s of both) { const q = [[s * 0.2, 3.8, 2.2], [s * 0.2, 3.8, -2.3], [s * 0.2, 5.0, -2.3]]; s > 0 ? b.tri(...q, CREAM) : b.tri(q[1], q[0], q[2], CREAM); pane(b, faceTo(s * 0.2, 0, (s * pi) / 2), -2.2, 2.2, 0, 1.3, 0.02, RED) } b.quad([-0.3, 3.86, 2.5], [0.3, 3.86, 2.5], [0.3, 5.1, -2.4], [-0.3, 5.1, -2.4], 0xd86a3c) }
+export function stoaend(b) { b.box(0, -0.5, 0, 0.4, 4.3, 4.4, CREAM, 'fblr'); for (const s of both) { const q = [[s * 0.2, 3.8, 2.2], [s * 0.2, 3.8, -2.3], [s * 0.2, 5.0, -2.3]]; s > 0 ? b.tri(...q, CREAM) : b.tri(q[1], q[0], q[2], CREAM); pane(b, faceTo(s * 0.2, 0, (s * pi) / 2), -2.2, 2.2, 0, 1.3, 0.02, RED) } b.quad([-0.3, 3.86, 2.5], [0.3, 3.86, 2.5], [0.3, 5.1, -2.4], [-0.3, 5.1, -2.4], 0xd86a3c); if (b.level) b.quad([-0.3, 3.85, 2.5], [-0.3, 5.09, -2.4], [0.3, 5.09, -2.4], [0.3, 3.85, 2.5], 0x8a5636) }
 // ---- two of the people who keep a garden, and one who enjoys it
 export const gardener = (b) => person(b, { tunic: 0xb98a4e, staff: true }), waterer = (b) => person(b, { tunic: 0x7d8f58, carry: () => { b.lathe([[0.1, -0.2], [0.24, 0.05], [0.12, 0.3], [0.16, 0.36]], b.fine ? 8 : 5, C.brick) } }), reader = (b) => person(b, { long: true, tunic: 0xeedfb8, cloak: 0x8a3a2c, board: true })
 // ---- set pieces: each belongs to one or two gardens
@@ -164,7 +166,7 @@ export const bay = (kind) => (b) => {
   else if (L) b.at(0, 0.38, -0.4, () => { b.box(0, 0, 0, 1, 0.5, 0.7, MARBLE, 'fblrt'); b.at(0, 0.5, 0, () => figure(b, 'lady', { stone: S.luna, robe: S.ivory, cloak: S.luna, spear: false, fine: 0.5 }), 0, 1.95) })
 }
 export function longwall(b) { // the plain garden wall for the largest lots, 10 long, 2.9 high: high enough to fight from
-  const L = b.level, c = [[0.42, 2.72], [0, 3]]; b.box(0, -0.6, 0, 10, 3.36, 0.5, TUFA[2], L ? 'fblr' : 'fb')
+  const L = b.level, c = [[0.42, 2.72], [0, 3]]; b.box(0, -0.6, 0, 10, 3.36, 0.5, TUFA[2], L ? 'fblr' : 'fb'); soffit(b, -5, 5, -0.42, 0.42, 2.715)
   for (const s of both) { b.quad(...(s > 0 ? [[-5, 2.72, 0.42], [5, 2.72, 0.42], [5, 3, 0], [-5, 3, 0]] : [[5, 2.72, -0.42], [-5, 2.72, -0.42], [-5, 3, 0], [5, 3, 0]]), 0xcf5d36); if (L) { const m = s > 0 ? faceTo(0, 0.25) : faceTo(0, -0.25, pi); pane(b, m, -5, 5, -0.6, 0.5, 0.03, TUFA[1]); for (const x of [-5, 0]) b.box(x + 0.35, -0.6, s * 0.32, 0.7, 3.3, 0.16, TUFA[0], 'fblr'); if (L === 2) for (const x of [-2.5, 2.5]) pane(b, m, x - 1.7, x + 1.7, 0.95, 2.3, 0.02, CREAM) } }
 }
 // An arch in a face m, half width w, with what lies behind it closed `depth` back
@@ -197,7 +199,7 @@ export function tower(b) { // a plain square tower with an open top storey, 8 ac
   for (const i of range(4)) { const m = faceTo(sin((i * pi) / 2) * W, cos((i * pi) / 2) * W, (i * pi) / 2); if (L) { for (const y of [3.6, 8.6, 14]) for (const u of y > 13 ? [-1.8, 0, 1.8] : [0]) pane(b, m, u - 0.32, u + 0.32, y, y + 1.6, 0.03, 0x4c3026); for (const s of both) pane(b, m, s > 0 ? W - 0.6 : -W, s > 0 ? W : 0.6 - W, 1.8, H, 0.05, dim(CREAM, 0.94)) } if (!i) pane(b, faceTo(0, 4.2), -0.8, 0.8, 0, 1.8, 0.03, 0x5a3322) }
   b.at(0, H + 0.34, 0, () => { b.quad([-4, 0.01, 4], [4, 0.01, 4], [4, 0.01, -4], [-4, 0.01, -4], FLAG); const c = [-3.2, 3.2]; for (const x of c) for (const z of c) b.box(x, 0, z, 1, 3.9, 1, CREAM, 'fblr'); if (L) for (const u of [-1.1, 1.1]) for (const s of both) { b.at(u, 0, s * 3.3, () => column(b, 3.9, 0.24, { sides: L === 2 ? 8 : 5 })); b.at(s * 3.3, 0, u, () => column(b, 3.9, 0.24, { sides: L === 2 ? 8 : 5 })) }
     if (L) for (const s of both) { b.box(0, 0, s * 3.4, 5.4, 0.85, 0.16, MARBLE, 'fbt'); b.box(s * 3.4, 0, 0, 0.16, 0.85, 5.4, MARBLE, 'lrt') }
-    b.box(0, 3.9, 0, 7.6, 0.5, 7.6, V.cream, 'fblrd'); hipped(b, 0, 0, 7.6, 7.6, 4.5, { rise: 0.5, out: 0.6, pitch: 0.95, row: 1.2 }) })
+    b.box(0, 3.9, 0, 7.6, 0.5, 7.6, V.cream, 'fblrd'); hipped(b, 0, 0, 7.6, 7.6, 4.5, { rise: 0.5, out: 0.6, pitch: 0.95, row: 1.2 }); soffit(b, -4.4, 4.4, -4.4, 4.4, 4.24) })
 }
 export function auditorium(b) { // the half-sunken hall, 24.1 long and 10.6 wide, its round end to -z; its front, at z = 0, looks to +z. Within the great arch the seven steps with water, brought forward so that one sees them
   const L = b.level, w = 5.3, Z = -18.8, top = 5, n = L === 2 ? 10 : 6, brick = 0xb98a58, f = faceTo(0, 0)
@@ -209,7 +211,7 @@ export function auditorium(b) { // the half-sunken hall, 24.1 long and 10.6 wide
 }
 export function villa(b) { // a small country house, 17 wide and 10 deep: white walls, a porch of four columns, a roof of tiles
   const L = b.level, f = faceTo(0, 3.4), W = 8.5; b.box(0, -0.5, -0.8, 2 * W, 5.1, 8.4, CREAM, 'fblr'); for (const [m, w] of [[f, W], [faceTo(0, -5, pi), W], [faceTo(W, -0.8, pi / 2), 4.2], [faceTo(-W, -0.8, -pi / 2), 4.2]]) { pane(b, m, -w, w, -0.5, 1.1, 0.03, RED); if (L) for (const u of w > 5 ? [-6.6, -4.2, 4.2, 6.6] : [-1.8, 1.8]) pane(b, m, u - 0.4, u + 0.4, 2, 3.3, 0.04, 0x4c3026) }
-  hipped(b, 0, -0.8, 2 * W, 8.4, 4.6, { rise: 0.45, out: 0.6, pitch: 0.95, row: 1.25 }); pane(b, f, -0.8, 0.8, 0.1, 2.7, 0.05, 0x6a3a24)
+  hipped(b, 0, -0.8, 2 * W, 8.4, 4.6, { rise: 0.45, out: 0.6, pitch: 0.95, row: 1.25 }); soffit(b, -9.1, 9.1, -5.6, 4, 4.39); pane(b, f, -0.8, 0.8, 0.1, 2.7, 0.05, 0x6a3a24)
   b.box(0, -0.5, 4.6, 7, 0.66, 2.6, FLAG, 'flrt'); for (const x of [-3, -1.1, 1.1, 3]) b.at(x, 0.16, 5.5, () => column(b, 3.1, 0.22, { sides: L === 2 ? 9 : 6 })); b.box(0, 3.26, 4.5, 6.9, 0.4, 2.4, V.cream, 'flrd')
   const q = [[-3.7, 3.64, 5.95], [3.7, 3.64, 5.95], [3.7, 4.5, 3.3], [-3.7, 4.5, 3.3]]; b.quad(...q, 0xcf5d36); for (const s of both) { const t = [[s * 3.45, 3.62, 5.7], [s * 3.45, 3.62, 3.4], [s * 3.45, 4.4, 3.4]]; s > 0 ? b.tri(...t, CREAM) : b.tri(t[1], t[0], t[2], CREAM) }
 }
