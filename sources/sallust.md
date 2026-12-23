@@ -28,7 +28,7 @@ K known, L likely, G guessed. Every page listed was opened on 23 December 2026.
 | Valley garden | a "hippodromus in the valley between the Pincian and Quirinal with walls and terraces extending up the slope"; the word is also used of a garden, and Renaissance scholars called it a circus of Flora [PAsal] | K for the long valley and its retaining walls. The valley's shape and the obelisk made older scholars think of a circus [Uni]; a garden shaped like one: L |
 | Pavilion | round hall 11.21 m wide and 13.28 m high, dome of alternating curved and flat segments; a wide room in front, side rooms on two floors, a terrace on top; brick stamps show it was built after AD 126 [WI] | K, the exact year isn't known. Probably a summer dining room: L |
 | Garden wall | in AD 69 soldiers stood on the garden walls, "superstantes maceriis hortorum", and threw stones at men in "angusta et lubrica viarum", narrow slippery lanes [TacH] | K: walls high enough to fight from, lanes outside |
-| Obelisk | set up "in the gardens of Sallust" by later generations [Amm]; after Augustus [PAsal]; now above the Spanish Steps [WE] | K that it stood in the gardens; its spot there: not on the pages opened |
+| Obelisk | set up "in the gardens of Sallust" by later generations [Amm]; after Augustus [PAsal]; now above the Spanish Steps [WE] | K that it stood in the gardens; its spot there: not on the pages opened. Ours, in line with the gate: G. It came after Augustus, so long after 49 BC |
 | Water | three basins and a nymphaeum found [PAsal] | K; the long pool in the valley: G |
 | Clipped hedges | Clipped arbours were invented by Gaius Matius, a friend of Augustus, "within the last 80 years" [Pl12], written in the 70s AD | K that they are too late for 49 BC. Hedges stay low and loose, no animals or balls |
 
@@ -39,7 +39,7 @@ Sallust's garden itself (after 46 BC), the pavilion (after AD 126), the obelisk 
 How the valley was planted; Sallust's own first layout ("poco chiare le notizie sul più antico impianto" [WI]); where most of the famous statues stood.
 
 ## Guessed by us
-All plants, the pool, the seats, the measures except those of the pavilion. No statue here is meant as a copy of the Dying Gaul: that it comes from this garden is likely, its place is not known.
+All plants, the pool, the seats, the obelisk's spot, the measures except those of the pavilion. No statue here is meant as a copy of the Dying Gaul: that it comes from this garden is likely, its place is not known.
 
 ## Player's note (34 words)
-Sallust came back from Africa a rich man, laid out this valley garden, after 49 BC, and then wrote against greed. The domed pavilion is Hadrian's and still stands. The planting is our guess.
+Sallust, rich from Africa, laid out this valley garden after 49 BC, then wrote against greed. The domed pavilion is Hadrian's. The obelisk came later too; its spot and the planting are our guess.
