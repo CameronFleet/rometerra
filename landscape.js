@@ -25,10 +25,14 @@ import {
   bounds,
 } from './geography.js'
 import { freeLot, objects, walkable, wallBay, nearStreet, gateSites, gateWalls, hiddenRamparts, blockProp, landmarkCells, streetLines } from './world.js'
+import * as wallKit from './kit-wall.js'
+import { on as bridgeKit } from './kit-bridges.js'
+import { gateNames } from './geography.js'
 import { grain } from './look.js'
 import { landmarkNear } from './landmarks.js'
 import { streaming, recorder } from './stream-plan.js'
 import { greatWay, pits } from './great.js'
+import { onTemple } from './kit-temples.js'
 // The same displacement is applied after instancing to buildings, crowds and ground.
 // The heights go up as half floats, still in counts: whole numbers to 2,048 are exact, and every WebGL 2 phone can blend
 // between them (16-bit whole-number textures it cannot). The shader is written from the one grid (extent.js GRID).
@@ -311,13 +315,14 @@ export function* landscape(
     }
   })
   piece()
-  bridges({ box, rock, cyl, solid, wood, trim, ivory, stone })
+  if (!PLAN || !bridgeKit.bridges) bridges({ box, rock, cyl, solid, wood, trim, ivory, stone }) // (on the bigger map: kit-bridges.js)
   isle({ box, solid, trim, stone, ivory })
   piece()
   yield
   // The elevated Claudia and its southern branch stand on high brick arcades.
   for (const q of segments(aqueducts.slice(3, 5))) {
     const yaw = Math.atan2(-q.dz, q.dx)
+    if (PLAN && bridgeKit.aqueducts) { skip(); continue } // (kit-bridges.js draws them; the piece keeps its number)
     const count = Math.ceil(q.l / 11),
       step = q.l / count
     for (let i = 0; i < count; i++) {
@@ -366,14 +371,19 @@ export function* landscape(
   }
   // 20 Dec: gates sit square on their road, scaled to clear it, and the wall runs into both piers (world.js).
   // Where the wall stops (at a bridge, an arch or a gate's approach) it ends in a tower, not a cut-off stub.
+  // On the bigger map kit-wall.js draws all of it; here its pieces only keep their numbers, so that nothing after them changes.
   const shown = ramparts.filter((q) => wallBay(q) && !hiddenRamparts.has(q))
-  const isEnd = (q) => shown.filter((o) => o !== q && Math.hypot(o.x - q.x, o.z - q.z) < q.width + 1.5).length < 2
-  for (const q of shown) {
-    wall(q.x, q.z, q.yaw, q.width, q.tower || isEnd(q))
-    yield
+  const kitted = PLAN && wallKit.on
+  if (kitted) for (let n = shown.length + gateWalls.length; n > 0; n--) skip()
+  else {
+    const isEnd = (q) => shown.filter((o) => o !== q && Math.hypot(o.x - q.x, o.z - q.z) < q.width + 1.5).length < 2
+    for (const q of shown) {
+      wall(q.x, q.z, q.yaw, q.width, q.tower || isEnd(q))
+      yield
+    }
+    for (const q of gateWalls) wall(q.x, q.z, q.yaw, q.width, false)
   }
-  for (const q of gateWalls) wall(q.x, q.z, q.yaw, q.width, false)
-  for (const g of gateSites) wall(g.x, g.z, g.yaw, 22, true, true, g.scale)
+  gateSites.forEach((g, i) => (kitted && !wallKit.old.includes(gateNames[i]) ? skip() : wall(g.x, g.z, g.yaw, 22, true, true, g.scale)))
   yield
   // A whole grove shares one draw with its paving. Give each tree a centre
   // and crown radius so it can clear the line of sight independently.
@@ -484,7 +494,7 @@ export function* landscape(
           continue
         // Trees keep their old places; one that would stand on a yard's shed or cart is left out (its random numbers
         // are still drawn, so no other tree moves).
-        const off = landmarkNear(x, z, 3) || greatWay(x, z, 4) || here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
+        const off = landmarkNear(x, z, 3) || greatWay(x, z, 4) || onTemple(x, z, i < 15 ? 2.2 : 1) || here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
         const cyl = off || PLAN ? () => {} : K.cyl,
           rock = off || PLAN ? () => {} : K.rock
         if (i < 15) {
