@@ -86,7 +86,7 @@ function letters(h, chalk = false) {
   const at = [], uv = []
   for (const [u, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
     const [a, b] = toWorld(h, side + (u * w) / 2, z)
-    at.push(a, y + (t * tall) / 2 + (PLAN ? elevation(h.x, h.z) - elevation(a, b) : 0), b) // (the hills lift a board, not its house)
+    at.push(a, y + (h.up || 0) + (t * tall) / 2 + (PLAN ? elevation(h.x, h.z) - elevation(a, b) : 0), b) // (the hills lift a board, not its house)
     uv.push(((i % COLS) + 0.5 + u * 0.49) / COLS, 1 - ((Math.floor(i / COLS) + 0.5 - t * 0.46) * ROW) / H)
   }
   return { at, uv }
