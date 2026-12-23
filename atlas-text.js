@@ -67,6 +67,7 @@ export const PLACES = {
   augustus: ['Mausoleum of Augustus', 'Augustus', 'Augustus built his tomb early, and then lived another forty years.'],
   stadium: ['Stadium of Domitian', 'Stadium', 'For foot races in the Greek fashion. Chariots are elsewhere.'],
   marcellus: ['Theatre of Marcellus', 'Marcellus', 'Caesar cleared the ground. Augustus finished it, and named it after his nephew.'],
+  apollo: ['Temple of Apollo Medicus', 'Apollo', 'Apollo the healer. Rome vowed him a temple in the middle of a plague.'],
   balbus: ['Theatre of Balbus', 'Balbus', 'On its opening day the Tiber flooded, and Balbus came by boat.'],
   odeum: ['Odeum of Domitian', 'Odeum', 'For music and poetry, under a roof.'],
   neronis: ['Baths of Nero', 'Nero', 'The poet Martial asked: what’s worse than Nero, and what’s better than his baths?'],

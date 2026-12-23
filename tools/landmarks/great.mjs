@@ -65,6 +65,7 @@ const wanted = {
   diocletian: { far: ['block', 'front', 'sides', 'back', 'garden', 'shut'], near: ['block', 'front', 'sides', 'back', 'garden', 'shut', 'pool', 'cold', 'round', 'sunlight', 'shafts'] },
   marcellus: { far: ['outer', 'house', 'seats'], near: ['outer', 'house', 'seats', 'show'] },
   ...Object.fromEntries(['janus', 'juno', 'spes'].map((k) => [k, { far: ['temple', 'roof', 'market'], near: ['temple', 'roof', 'market'] }])),
+  apollo: { far: ['temple', 'roof', 'relief', 'people'], near: ['temple', 'roof', 'relief', 'people'] },
   mark48: { far: ['arch'], near: ['arch'] },
   maxima: { far: ['altar'], near: ['altar'] },
   southmarket: { far: ['market'], near: ['market'] },

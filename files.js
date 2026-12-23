@@ -134,3 +134,4 @@ for (const k of ['great-cattle.js', ...['mark48', 'maxima', 'southmarket'].map((
 for (const k of ['great-mausoleum.js', 'tools/street/plan/hadrian.js', ...['tomb', 'fence', 'shut', 'rooms', 'ramp', 'urns', 'mass', 'sunlight', 'shafts'].map((q) => 'great-hadrian-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['great-roma.js', 'tools/street/plan/roma.js', ...['yard', 'walks', 'temple', 'roof', 'life'].map((q) => 'great-roma-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['great-octavia.js', 'tools/street/plan/octavia.js', ...['gate', 'portico', 'temples', 'court'].map((q) => 'great-octavia-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['great-apollo.js', 'tools/street/plan/apollo.js', ...['temple', 'roof', 'relief', 'people'].map((q) => 'great-apollo-' + q + '.js')]) publicFiles.add(k)

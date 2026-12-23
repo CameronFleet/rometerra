@@ -80,6 +80,8 @@ export const moves = {
   'site:praetor': [-13, -39, 'Before the Rostra, at its new place (plan v3.4.2).'],
   'site:mundus': [-17, -46, 'Beside the Rostra, where it was (plan v3.4.2).'],
   'place:auction-spear': [-12, -29, 'Before the Rostra (plan v3.4.2).'],
+  'place:apollo-medicus': [-259, -11, 'The Temple of Apollo Medicus has its real place beside the Theatre of Marcellus: at the foot of its steps (plan v3.5.10).'],
+  'teacher:apollo-medicus': [-256, -10, 'In the same forecourt, beside the steps (plan v3.5.10).'],
   'quest:grain-table': [28, -16, 'Turned with the Forum; plan v3.4 says the same.'],
 }
 export const moved = (key) => {

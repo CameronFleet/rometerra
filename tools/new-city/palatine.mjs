@@ -160,6 +160,36 @@ for (const f of ['hills', 'hills-fine']) {
   }
   save('landmarks', lots)
 }
+// The Temple of Apollo Medicus beside the Theatre of Marcellus: plan v3.5.10, that lot only, with its forecourt, the walls that hold
+// the Capitol's slope behind it, level ground under both, and the house that stood there gone.
+{
+  const part = read('v3.5.10', 'changes').apollo, get = (f) => JSON.parse(readFileSync(join(out, f + '.json'), 'utf8')), late = (f) => by(read('v3.5.10', f)), { x, z } = part.lot
+  const lots = get('landmarks')
+  if (lots.some((q) => q.id === 'apollo')) throw new Error('apollo is in the base already')
+  save('landmarks', [...lots, late('landmarks').get('apollo')])
+  save('approaches', [...get('approaches'), ...part.paving])
+  save('retaining', [...get('retaining'), ...part.walls_new])
+  const plots = get('plots')
+  for (const id of part.houses.removed) if (!plots.some((q) => q.id === id)) throw new Error(id + ' is not in the base')
+  // (The last house of the list takes its number: a house's looks go by it, and so all the others keep theirs.)
+  for (const id of part.houses.removed) { const i = plots.findIndex((q) => q.id === id), last = plots.pop(); if (i < plots.length) plots[i] = last }
+  save('plots', plots)
+  const steep = by(read('v3.5.9', 'planting')).get('steep-1')
+  save('planting', get('planting').map((q) => { if (q.id !== 'steep-1') return q; if (!same(q.poly, steep.poly) || !same(q.holes, steep.holes)) throw new Error('steep-1 is another in the base'); return late('planting').get('steep-1') }))
+  let n = 0
+  for (const f of ['hills', 'hills-fine']) {
+    const mine = get(f), was = [read('v3.5.9', f)].flat(), now = [read('v3.5.10', f)].flat()
+    for (const [k, g] of [mine].flat().entries()) now[k].heights.forEach((h, i) => {
+      if (h === was[k].heights[i] || Math.hypot(g.origin[0] + (i % g.columns) * g.step - x, g.origin[1] + Math.floor(i / g.columns) * g.step - z) > 24) return
+      if (Math.abs(g.heights[i] - was[k].heights[i]) > 0.3) throw new Error('the ground by Apollo is another in the base, ' + f + ' ' + i)
+      g.heights[i] = h
+      n++
+    })
+    save(f, mine)
+  }
+  done.landmarks.new.push('apollo')
+  done.apollo = n
+}
 // The four-way arch of Janus on a square lot, its lane straight through the middle; the house behind it goes (plan v3.5.12). Only
 // when asked for (--janus): the old arch does not fit that lot.
 if (process.argv.includes('--janus')) {
