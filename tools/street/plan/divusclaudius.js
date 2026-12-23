@@ -47,13 +47,13 @@ export function height(x, z) {
 }
 const box = (u, v, w, d, y0, y1) => [T.x - v, T.z + u, d, w, y0, y1] // from the temple's measure
 const F = D.foot, h = D.rail.h
-const slant = ({ a, b, n }, foot) => [(a[0] + b[0]) / 2 - n[0] * 0.5, (a[1] + b[1]) / 2 - n[1] * 0.5, hypot(a[0] - b[0], a[1] - b[1]), 1, foot, h, Math.atan2(n[0], n[1])]
+const slant = ({ a, b, n }, foot) => [(a[0] + b[0]) / 2 - n[0] * 0.4, (a[1] + b[1]) / 2 - n[1] * 0.4, hypot(a[0] - b[0], a[1] - b[1]), 0.8, foot, h, Math.atan2(n[0], n[1])]
 // The gallery stands it on a stand-in for its hill (`around`) and lifts it all to its height. The game has its own hill and city: leave `around` out there.
 const all = ['terrace', 'temple', 'garden', 'around'], Y = D.lift
 export default {
   r: 88, outside: all.map((piece) => ({ piece, y: D.lift })), people: [], floor: (x, z) => height(x, z) ?? 0,
   boxes: {
-    terrace: [[-D.x + 1, (D.sw.a[1] - D.z) / 2, 2, D.sw.a[1] + D.z, F.w, h], [(D.ne.b[0] - D.x) / 2, -D.z + 1, D.ne.b[0] + D.x, 2, F.n, h], [D.x - 1, (D.east + D.ne.a[1]) / 2, 2, D.east - D.ne.a[1], F.e, h], [(D.south + D.sw.b[0]) / 2, D.z - 1, D.south - D.sw.b[0], 2, F.s, h], slant(D.sw, F.w), slant(D.ne, F.n)],
+    terrace: [[-D.x + 0.4, (D.sw.a[1] - D.z) / 2, 0.8, D.sw.a[1] + D.z, F.w, h], [(D.ne.b[0] - D.x) / 2, -D.z + 0.4, D.ne.b[0] + D.x, 0.8, F.n, h], [D.x - 0.4, (D.east + D.ne.a[1]) / 2, 0.8, D.east - D.ne.a[1], F.e, h], [(D.south + D.sw.b[0]) / 2, D.z - 0.4, D.south - D.sw.b[0], 0.8, F.s, h], slant(D.sw, F.w), slant(D.ne, F.n)],
     temple: [box(0, (T.front + T.back) / 2, 2 * T.w, T.front - T.back, 0, T.high), ...stand.map((q) => box(q.x, q.z, 1.3, 1.3, T.high, T.top)), box(0, (T.room.front + T.room.back) / 2, 2 * T.room.x, T.room.front - T.room.back, T.high, T.top), box(0, (T.front + T.back) / 2, 2 * T.w, T.front - T.back, T.top, T.eave + 1.2), box(0, (T.front + T.back) / 2, T.w, T.front - T.back, T.eave + 1.2, T.ridge - 0.6), [...D.altar, 3, 3, 0, 1.6]],
     garden: [...hedges.map(([a, c, e, f]) => [(a + c) / 2, (e + f) / 2, c - a, f - e, 0, R.h]), ...trees.map(([x, z, t, k]) => (k ? [x, z, 0.6, 0.6, 0, 3] : [x, z, 1.6, 1.6, 0, t * 0.6]))],
   },
