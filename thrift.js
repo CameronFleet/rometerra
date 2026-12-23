@@ -165,3 +165,38 @@ export function keeper(root, cut) {
     },
   }
 }
+
+// ---- Where things stand, worked out once a frame.
+// three.js does it for everything in the scene, put away or not: fifteen thousand things in the Forum, two in three of
+// them inside something that isn't shown (rooms, far houses, cut walls), and more than half the time of a picture. Now what is
+// put away waits until it is shown again; that its parent has moved meanwhile is noted on it.
+const plainWalk = T.Object3D.prototype.updateMatrixWorld
+export function onlySeen(scene) {
+  function walk(o, force) {
+    if (o.updateMatrixWorld !== plainWalk) return o.updateMatrixWorld(force) // (cameras, and whatever has its own way)
+    if (o.matrixAutoUpdate) o.updateMatrix()
+    if (o.matrixWorldNeedsUpdate || force) {
+      if (o.matrixWorldAutoUpdate) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix)
+      o.matrixWorldNeedsUpdate = false
+      force = true
+    }
+    under(o, force)
+  }
+  function under(o, force) {
+    const { children } = o
+    for (let i = 0; i < children.length; i++) {
+      const c = children[i]
+      if (c.visible) walk(c, force)
+      else if (force) c.matrixWorldNeedsUpdate = true
+    }
+  }
+  // updateMatrixWorld(true) still means everything.
+  scene.updateMatrixWorld = function (force) {
+    if (force) return plainWalk.call(this, true)
+    if (this.matrixAutoUpdate) this.updateMatrix()
+    const moved = this.matrixWorldNeedsUpdate && !this.matrixWorld.equals(this.matrix)
+    if (moved) this.matrixWorld.copy(this.matrix)
+    this.matrixWorldNeedsUpdate = false
+    under(this, moved)
+  }
+}

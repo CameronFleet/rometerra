@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { onlySeen } from '../thrift.js'
 import { person, inOne, still } from '../art.js'
 import { readFileSync } from 'node:fs'
 
@@ -37,4 +38,19 @@ test('someone far off is one piece, looks the same, and comes apart again when h
 test('dogs, birds and the drops of the fountain are not each put in the scene', () => {
   const art = readFileSync(new URL('../art.js', import.meta.url), 'utf8'), beasts = art.slice(art.indexOf('beasts = new Map()'), art.indexOf('const vapour'))
   assert.ok(beasts.length > 1000 && !/scene\.add\(g\)/.test(beasts))
+})
+test('what is put away is placed again when it is shown, wherever its parents have gone meanwhile', () => {
+  const scene = new T.Scene(), a = new T.Group(), b = new T.Group(), c = new T.Mesh(), fixed = new T.Mesh()
+  scene.add(a), a.add(b), b.add(c, fixed)
+  fixed.matrixAutoUpdate = b.matrixAutoUpdate = false
+  scene.updateMatrixWorld(true)
+  onlySeen(scene)
+  b.visible = false
+  a.position.x = 5, c.position.y = 2
+  scene.updateMatrixWorld()
+  assert.equal(c.matrixWorld.elements[12], 0)
+  b.visible = true
+  scene.updateMatrixWorld()
+  assert.deepEqual([c.matrixWorld.elements[12], c.matrixWorld.elements[13], fixed.matrixWorld.elements[12]], [5, 2, 5])
+  assert.equal(c.getWorldPosition(new T.Vector3()).x, 5)
 })
