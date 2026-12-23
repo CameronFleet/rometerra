@@ -149,8 +149,38 @@ for (const f of ['hills', 'hills-fine']) {
   done.landmarks.changed.push('diocletian')
   done.diocletian = n
 }
+// The three temples at the vegetable market face the market, and Janus and Hope have changed places: plan v3.5.11, those lots only.
+{
+  const part = read('v3.5.11', 'changes').holitorium, lots = JSON.parse(readFileSync(join(out, 'landmarks.json'), 'utf8')), late = by(read('v3.5.11', 'landmarks'))
+  for (const { id } of part.lots) {
+    const lot = lots.find((q) => q.id === id), was = part.was[id]
+    if (lot.x !== was.x || lot.z !== was.z || Math.abs(lot.yaw - was.yaw) > 0.001) throw new Error(id + ' lies elsewhere in the base')
+    for (const k of ['x', 'z', 'yaw', 'w', 'd', 'h', 'floor', 'entrances']) lot[k] = late.get(id)[k]
+    done.landmarks.changed.push(id)
+  }
+  save('landmarks', lots)
+}
+// The four-way arch of Janus on a square lot, its lane straight through the middle; the house behind it goes (plan v3.5.12). Only
+// when asked for (--janus): the old arch does not fit that lot.
+if (process.argv.includes('--janus')) {
+  const part = read('v3.5.12', 'changes').arch_of_janus, get = (f) => JSON.parse(readFileSync(join(out, f + '.json'), 'utf8'))
+  const lots = get('landmarks'), lot = lots.find((q) => q.id === 'mark48'), roads = get('roads'), plots = get('plots')
+  if (lot.x !== part.was.x || lot.z !== part.was.z) throw new Error('the arch of Janus stands elsewhere in the base')
+  for (const k of ['x', 'z', 'yaw', 'w', 'd', 'h', 'floor', 'opening', 'over']) lot[k] = part.lot[k]
+  save('landmarks', lots)
+  for (const { id, half, pts, y, was } of part.streets_changed) {
+    const r = roads.find((q) => q.id === id)
+    if (!same(r?.pts, was)) throw new Error(id + ' runs otherwise in the base')
+    Object.assign(r, { half, pts, y })
+  }
+  save('roads', roads)
+  for (const { id, touches } of part.houses.changed) plots.find((q) => q.id === id).touches = touches
+  for (const id of part.houses.removed) if (!plots.some((q) => q.id === id)) throw new Error(id + ' is not in the base')
+  save('plots', plots.filter((q) => !part.houses.removed.includes(q.id)))
+  done.landmarks.changed.push('mark48')
+}
 const meta = read(base, 'meta')
 save('meta', { ...meta, version: meta.version + '-palatine' })
-save('changes', { version: meta.version + '-palatine', since: base, what: ['The Palatine of v3.5: eight villas along a hilltop street; the palace is gone', 'The Baths of Diocletian of v3.5.9, turned to the north-east'], ...done })
+save('changes', { version: meta.version + '-palatine', since: base, what: ['The Palatine of v3.5: eight villas along a hilltop street; the palace is gone', 'The Baths of Diocletian of v3.5.9, turned to the north-east', 'The three temples at the vegetable market of v3.5.11'], ...done })
 for (const [f, n] of Object.entries(done)) console.log(f, typeof n === 'number' ? n + ' heights' : Object.entries(n).filter(([, l]) => l.length).map(([k, l]) => k + ' ' + l.join(' ')).join(' | '))
 console.log('written to', basename(out))
