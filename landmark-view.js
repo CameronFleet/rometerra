@@ -6,6 +6,7 @@ import * as T from 'three'
 import { landmarks, inside, boxes, SHADE, GLOW } from './landmarks.js'
 import { far } from './landmark-far.js'
 import { posts } from './boom.js'
+import { sight, brim } from './detail.js'
 const fetchers = {
   portunus: () => import('./landmark-near-portunus.js'),
   hercules: () => import('./landmark-near-round.js'),
@@ -88,6 +89,7 @@ export class Stone extends T.MeshStandardMaterial {
     shader.uniforms.gives = this.knobs.opens || SHUT
     shader.uniforms.himAt = OPENING.at
     shader.uniforms.upward = OPENING.up
+    shader.uniforms.brim = brim
     // Colours are read inside the triangle, or thin slivers leave dark specks along edges.
     const within = (k) => T.ShaderChunk[k].replaceAll('varying ', 'centroid varying ')
     shader.vertexShader = shader.vertexShader
@@ -95,8 +97,8 @@ export class Stone extends T.MeshStandardMaterial {
       .replace('#include <color_vertex>', `#include <color_vertex>\nvColor.rgb*=vColor.rgb*${SHADE.toFixed(3)};\nvGlow=glow*glow*${GLOW.toFixed(3)};`)
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvAbove=survey.y-foot;')
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <color_pars_fragment>', within('color_pars_fragment') + '\nuniform vec3 lamplight;\nuniform float share;\nuniform float gives;\nuniform vec3 himAt;\nuniform vec3 upward;\ncentroid varying float vGlow;\nvarying float vAbove;')
-      .replace('#include <fog_fragment>', T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix(', 'fogFactor*=1.-.6*smoothstep(9.,21.,vAbove);\n\tgl_FragColor.rgb = mix('))
+      .replace('#include <color_pars_fragment>', within('color_pars_fragment') + '\nuniform vec3 lamplight;\nuniform float share;\nuniform float gives;\nuniform vec3 himAt;\nuniform vec3 upward;\nuniform float brim;\ncentroid varying float vGlow;\nvarying float vAbove;')
+      .replace('#include <fog_fragment>', T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix(', 'fogFactor*=1.-.6*smoothstep(9.,21.,vAbove);\n\tfogFactor=max(fogFactor,brim*smoothstep(.75*fogFar,fogFar,vFogDepth));\n\tgl_FragColor.rgb = mix('))
       .replace(
         '#include <clipping_planes_fragment>',
         `#include <clipping_planes_fragment>
@@ -275,10 +277,11 @@ export function landmarkKinds() {
 export function updateLandmarks(eye, dt, lamp = 0, still = false) {
   for (const q of all) {
     const { o } = q
+    const near = o.near * sight.full, gone = Math.max(420, near * 1.12 + 40)
     const [u, v] = inside(o, eye.x, eye.z)
     const away = Math.hypot(Math.max(0, Math.abs(u) - o.w / 2) * o.scale, Math.max(0, Math.abs(v) - o.d / 2) * o.scale, Math.max(0, eye.y - (o.base ?? 0) - o.h * o.scale))
     // Sent for well before it is wanted, one at a time, never before the game's first frames (this runs in them).
-    if (!q.asked && !busy && away < o.near + 70) {
+    if (!q.asked && !busy && away < near + 70) {
       q.asked = busy = true
       setTimeout(() =>
         fetchers[o.id]()
@@ -293,7 +296,7 @@ export function updateLandmarks(eye, dt, lamp = 0, still = false) {
             q.lamp = undefined
           }), 400)
     }
-    const want = q.high && away < o.near * (q.want ? 1.12 : 1) ? 1 : 0
+    const want = q.high && away < near * (q.want ? 1.12 : 1) ? 1 : 0
     q.want = want
     const faded = (q.entry.ghost ?? 1) < 0.999
     if (q.mix !== want) q.mix = still || faded || away > 250 ? want : want ? Math.min(1, q.mix + dt / 0.35) : Math.max(0, q.mix - dt / 0.35)
@@ -303,8 +306,8 @@ export function updateLandmarks(eye, dt, lamp = 0, still = false) {
       q.high.visible = q.mix > 0
       q.high.userData.share.value = q.mix
       if (q.sign) q.sign.visible = q.mix > 0.5
-      if (away > 420 && !q.freed) q.high.geometry.dispose() // the phone's copy; the arrays stay
-      q.freed = away > 420
+      if (away > gone && !q.freed) q.high.geometry.dispose() // the phone's copy; the arrays stay
+      q.freed = away > gone
     }
     light(q, lamp)
     if (q.halo && lamp) q.halo.material.opacity = q.glow * (q.entry.ghost ?? 1)

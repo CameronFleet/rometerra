@@ -68,6 +68,7 @@ for (const k of ['pack.js', 'drape.js', 'ground.js', 'compita.js', 'yards.js', '
 for (const k of ['landmarks.js', 'landmark-view.js', 'landmark-far.js', 'landmark-near-portunus.js', 'landmark-near-round.js', 'landmark-near-tabularium.js']) publicFiles.add(k)
 // The size of the city, and which map a save was made on.
 for (const k of ['extent.js', 'mapsave.js', 'map-1.js', 'places-2.js']) publicFiles.add(k)
+publicFiles.add('one-tab.js') // the same journey open in two tabs
 // Served by the local dev server only, never built or deployed.
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
@@ -75,6 +76,7 @@ export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
 for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'house-kit.js', 'plants.js', 'big-trees.js', 'sprouts.js', 'city-houses.js', 'city-houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'laying.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'retaining.js', 'hill-view.js', 'hill-kit.js', 'level-base.js', 'hills-far.js', 'hills-near.js', 'city-data.js']) publicFiles.add(k)
 // The kits: whole groups of buildings from a few baked pieces (kit-view.js).
 for (const k of ['kit-view.js', ...['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges'].flatMap((q) => ['kit-' + q + '.js', 'kit-' + q + '-far.js', 'kit-' + q + '-near.js'])]) publicFiles.add(k)
+publicFiles.add('detail.js') // the sliders for how far and how finely the city is drawn
 publicFiles.add('whole.js') // 22 Dec: one build's files only
 
 // Streaming spike (?stream=1).

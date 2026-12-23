@@ -275,6 +275,8 @@ test('in a great building: every spot he can stand on keeps its place in the bui
         else if (apart(q, end) < 12) n.arrival++
         // (One spot of the Portico of Octavia: a temple stands there now, and he comes out in the court beside it, 5 m off, free to go on.)
         else if (a.kind === 'octavia' && Math.hypot(i - u, j - v) < 5.1 && Math.abs(i) < b.w / 2 && Math.abs(j) < b.d / 2 && world.route(q, { x: 0, z: 3 })?.length) n.beside = (n.beside || 0) + 1
+        // (One spot of the Gardens of Agrippina, by its place in the small city: the garden is larger now, and he comes out 7 m off, on open ground, free to go on.)
+        else if (a.kind === 'agrippina' && x === -1065 && z === -415 && Math.hypot(i - u, j - v) < 7.1 && Math.abs(i) < b.w / 2 && Math.abs(j) < b.d / 2 && world.route(q, { x: 0, z: 3 })?.length) n.beside = (n.beside || 0) + 1
         else if (!was.landmarkLots.some((o) => o !== a && Math.max(...toLocal(o, x, z).map((d, k) => Math.abs(d) - [o.w, o.d][k] / 2)) <= 0.2)) assert.fail(a.kind + JSON.stringify([x, z, u, v, q]))
       }
   }
