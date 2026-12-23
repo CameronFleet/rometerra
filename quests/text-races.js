@@ -1,7 +1,7 @@
 // Every word the player reads in "Both Hands" and at the free races after it. Pure data.
 // Dialogue is [speaker, line]; speakers are keys of `cast`. Spoken lines stay under 110 characters.
 // Facts: `facts` lists the FACTS.md rows (section "Sand and dust: the Circus").
-// Everything else is invented: the people, Tonsor, the letter, the rivals’ manners.
+// Everything else is invented: the people, Tonsor, the letter, the spare chariot, the rivals’ manners.
 // Titus’s betting book is story only. The player is never offered a bet.
 // Date: 6 January, no milestone: the calendar never moves, so it cannot go back.
 
@@ -15,6 +15,8 @@ export const cast = {
   macer: { name: 'Macer', who: 'Drives for the Reds.', voice: 'Injured innocence.' },
   lydus: { name: 'Lydus', who: 'Drives for the Blues.', voice: 'Sleepy. Hums.' },
   celer: { name: 'Celer', who: 'Drives for the Greens.', voice: 'Certain, and usually wrong.' },
+  auctus: { name: 'Auctus', who: 'Sura’s cousin. Drives for the Whites when Sura can’t. Getting married.', voice: 'Happy, distracted, counting guests.' },
+  groom: { name: 'a groom', who: 'Runs out with the spare chariot.', voice: 'Out of breath.' },
   crowd: { name: 'a voice in the stands', who: 'The people of Rome, standing on their seats.', voice: 'Various.' },
 }
 
@@ -130,6 +132,7 @@ export const text = {
       ['lucius', 'What did the horses get?'],
       ['celsa', 'Hay. They’d have chosen the hay.'],
     ],
+    spare: [['celsa', 'I’d like the spare back, please. All of it. Start with the wheels.']],
     out: [['celsa', 'You stopped. The horses are fine. Have some water and go again. Nobody saw. Everybody saw.']],
   },
 
@@ -151,6 +154,8 @@ export const text = {
     laps: 'Lap {n} of {of}',
     lastLap: 'Last lap',
     breath: 'Breath',
+    low: 'Breath low',
+    grip: 'Grip',
     tired: 'They’re blown. Let them breathe',
     dust: 'Dust. You can’t see the post',
     shelter: 'In his shelter. They’re resting',
@@ -165,6 +170,11 @@ export const text = {
     shoved: ['Macer sends his regards', 'Pushed. Push on', 'He’ll say you started it'],
     crash: ['The chariot has stopped. You haven’t', 'No more wheels', 'Hold on. Or don’t'],
     dragged: ['Hold on. They’re still racing', 'Lean. They can feel you', 'Sand in the tunic. Carry on'],
+    spare: ['Hold on till the start. There’s a spare', 'A spare’s waiting at the start. Hold on', 'Roll clear. New wheels at the start'],
+    noSpare: ['Last lap. No spare. Hold on', 'No more chariots. Finish like this'],
+    remount: ['Back on your feet. Go!', 'New wheels. Same horses. Go!', 'Up you get. They hardly noticed'],
+    bump: ['That was a lamp', 'That was somebody’s rake', 'Ow. Roll round the next one'],
+    slipped: ['Your hands gave up first', 'The reins have gone. So have they', 'You let go. They didn’t wait'],
     cut: ['You sit up. They don’t look back', 'Cut loose. Go on without me, then'],
     alone: ['They’re going to finish without you', 'They know the way'],
     trust: ['They’d follow you anywhere', 'Tonsor’s ears are up'],
@@ -192,6 +202,17 @@ export const text = {
       crash: 'Don’t tell my mother!',
       win: 'I’ve bread to buy.',
       lose: 'You learnt that from me.',
+    },
+    // Drives for the Whites when Sura can't be there.
+    auctus: {
+      name: 'Auctus', colour: 'white',
+      manner: 'Sura’s cousin. The same clean inside line. Getting married, and it shows.',
+      start: 'I can’t be long. I’m tasting cakes.',
+      pass: 'Sorry! Wedding!',
+      passed: 'You’re not on the guest list now!',
+      crash: 'Not the good tunic!',
+      win: 'She’ll be so pleased!',
+      lose: 'Come to the wedding anyway.',
     },
     lydus: {
       name: 'Lydus', colour: 'blue',
@@ -236,6 +257,7 @@ export const text = {
     crash: ['There go the wheels!', 'Is he waving?', 'He’s still going!'],
     dragged: ['He’s winning on his belly!', 'Hold on, lad!', 'My wife’s cousin finished like that!'],
     alone: ['There’s nobody in it!', 'The horses are better without him!', 'Put a wreath on the brown one!'],
+    spare: ['Climb in! Climb in! Mind the paint!'], // the grooms
     last: ['Last lap! Last lap!', 'I’ve swallowed an olive stone!'],
     quest: ['That’s not Sura!', 'Who’s that in white?', 'He’s holding a letter!'],
   },
@@ -281,6 +303,7 @@ export const text = {
       first: ['The palm is yours. Tonsor has already bitten it.', 'First. Celsa is kissing the horses. All four.'],
       placed: ['Close enough to eat his dust. You did.', 'A good run. The horses think you won.'],
       last: ['Somebody has to count the others in.', 'Last, but nobody had to go and look for you.'],
+      spare: ['Two chariots, one race. Celsa is counting wheels.', 'You left one chariot behind and came home in another.'],
       dragged: { title: '{place}, on your stomach', text: 'You crossed the line lying down. It counts.' },
       alone: { title: '{place}, without you', text: 'Your horses finished by themselves. You walked in later, and they clapped.' },
       out: { title: 'Out of the race', text: 'The horses trotted home. They look very pleased.' },
