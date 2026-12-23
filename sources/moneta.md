@@ -24,7 +24,7 @@ K known, L likely, G guessed. Lot 23 x 20 m (plan v3.5.9), x -110, z -128, yaw 0
 | Columns | the relief shows three excited geese before an Ionic temple, "presumably" this one [Rel]; 1st or 2nd century AD | L at best. Ionic columns after it; four in front and their spacing: G |
 | Low, wide shape, deep eaves on timber ends, brown tufa podium, painted clay | no source for this temple; the usual look of old Italic temples | G |
 | Tools in the gable | anvil with a die above it, tongs on the left, hammer on the right, MONETA's head on the other side; T. Carisius, 46 BC [Harv] | K for the coin (three years after the game's day); that they stood in the gable: G |
-| Geese on the roof, the words, the colours, the workshop, the height (15.4 with the goose) | not found | G |
+| Geese on the roof, the words, the colours, the workshop, the height (12.9 to the ridge, 15.4 with the goose) | not found | G |
 
 **What you recognise it by:** the white geese with spread wings on the roof, seen from the Forum too (G), and close by the golden coiner's tools in the gable (K from the coin).
 

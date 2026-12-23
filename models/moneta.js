@@ -11,12 +11,12 @@ const TUFA = mix(S.peperino, 0xb08a5a, 0.6), DARK = dim(TUFA, 0.62), PLASTER = T
 const near = (b) => b.level === 2
 // ------------------------------------------------------------------------------------------------------------ a goose, 1 tall to the top of its head, looking +z. wings: 0 folded, 1 spread high
 function goose(b, wings = 0, down = false) {
-  const L = b.level, w = WHITE, g = dim(WHITE, 0.8), n = near(b) ? 6 : 4
-  if (!L) { b.both(() => { b.quad([-0.2, 0.3, 0], [0.2, 0.3, 0], [0.16, 0.62, 0.05], [-0.16, 0.62, 0.05], w); b.quad([-0.07, 0.55, 0.1], [0.07, 0.55, 0.1], [0.07, 1, 0.2], [-0.07, 1, 0.2], w); if (wings) for (const s of SIDES) b.quad([s * 0.1, 0.42, 0], [s * 0.72, 0.62, -0.1], [s * 0.86, 1.12, -0.14], [s * 0.12, 0.66, 0], w) }); return }
-  b.blob(0, 0.42, -0.03, 0.19, 0.19, 0.33, w, n); b.limb([0, 0.46, -0.27], [0, 0.56, -0.5], 0.1, 0.02, g, 4)
+  const L = b.level, w = WHITE, g = dim(WHITE, 0.84), n = near(b) ? 6 : 4
+  if (!L) { b.both(() => { b.quad([-0.1, 0, 0], [0.1, 0, 0], [0.2, 0.68, 0.05], [-0.2, 0.68, 0.05], g); b.quad([-0.08, 0.6, 0.1], [0.08, 0.6, 0.1], [0.08, 1, 0.2], [-0.08, 1, 0.2], g); if (wings) for (const s of SIDES) b.quad([s * 0.1, 0.42, 0], [s * 0.72, 0.62, -0.1], [s * 0.86, 1.12, -0.14], [s * 0.12, 0.66, 0], w) }); return }
+  b.blob(0, 0.44, -0.03, 0.24, 0.23, 0.36, w, n); b.limb([0, 0.46, -0.27], [0, 0.56, -0.5], 0.1, 0.02, g, 4)
   const top = down ? [0, 0.3, 0.62] : [0, 0.92, 0.27], mid = down ? [0, 0.62, 0.42] : [0, 0.7, 0.26]
-  b.limb([0, 0.46, 0.18], mid, 0.1, 0.055, w, near(b) ? 5 : 3, false); b.limb(mid, top, 0.055, 0.05, w, near(b) ? 5 : 3, false); b.blob(top[0], top[1], top[2] + 0.03, 0.065, 0.065, 0.09, w, n)
-  b.limb([0, top[1] - 0.01, top[2] + 0.08], [0, top[1] - (down ? 0.12 : 0.03), top[2] + 0.22], 0.042, 0.012, BEAK, 4)
+  b.limb([0, 0.46, 0.18], mid, 0.13, 0.075, w, near(b) ? 5 : 3, false); b.limb(mid, top, 0.075, 0.06, w, near(b) ? 5 : 3, false); b.blob(top[0], top[1], top[2] + 0.03, 0.08, 0.075, 0.11, w, n)
+  b.limb([0, top[1] - 0.01, top[2] + 0.08], [0, top[1] - (down ? 0.12 : 0.03), top[2] + 0.22], 0.055, 0.015, BEAK, 4)
   for (const s of SIDES) b.box(s * 0.08, 0, 0, 0.05, 0.28, 0.05, BEAK, 'fblr')
   if (!wings) { if (near(b)) for (const s of SIDES) b.both(() => b.quad([s * 0.17, 0.55, 0.16], [s * 0.21, 0.4, 0.05], [s * 0.1, 0.42, -0.42], [s * 0.08, 0.58, -0.3], g)); return }
   for (const s of SIDES) b.both(() => { // an arm, and long feathers fanning from it
@@ -31,7 +31,7 @@ function tools(b, side) {
   if (!L) { pane(b, m, -0.62, 0.62, 0.5, 0.95, 0.05, g); pane(b, m, -0.32, 0.32, 0.12, 0.5, 0.05, g); b.tri([-0.4, 1.02, 0.05], [0.4, 1.02, 0.05], [0, 1.7, 0.05], g); b.quad([1.35, 0.14, 0.05], [1.55, 0.14, 0.05], [1.55, 1.1, 0.05], [1.35, 1.1, 0.05], g); b.quad([1.05, 0.85, 0.06], [1.85, 0.85, 0.06], [1.85, 1.15, 0.06], [1.05, 1.15, 0.06], g); b.quad([-1.55, 0.14, 0.05], [-1.3, 0.14, 0.05], [-1.3, 1.2, 0.05], [-1.55, 1.2, 0.05], g); return }
   b.box(0, 0.12, 0.1, 0.62, 0.4, 0.2, g, 'flrt'); b.box(0, 0.5, 0.12, 1.24, 0.42, 0.24, g, 'flrtd'); b.at(0, 0.92, 0.13, () => b.lathe([[0.4, 0], [0.42, 0.12], [0.3, 0.42], [0.1, 0.62], [0, 0.68]], near(b) ? 9 : 5, [CREAM, g, g, g])) // the die, round like a cap
   b.box(1.45, 0.14, 0.08, 0.14, 0.8, 0.1, g, 'flr'); b.box(1.45, 0.86, 0.11, 0.82, 0.3, 0.2, g, 'flrtd')
-  for (const s of SIDES) { bar(b, m, -1.45 + s * 0.2, 0.14, -1.45 - s * 0.07, 0.86, 0.1, 0.12, g); bar(b, m, -1.45 - s * 0.07, 0.84, -1.45 - s * 0.22, 1.06, 0.1, 0.12, g); bar(b, m, -1.45 - s * 0.22, 1.04, -1.45 - s * 0.03, 1.26, 0.09, 0.12, g) }
+  for (const s of SIDES) { bar(b, m, -1.45 + s * 0.27, 0.14, -1.45 - s * 0.07, 0.86, 0.1, 0.12, g); bar(b, m, -1.45 - s * 0.06, 0.84, -1.45 - s * 0.2, 1.0, 0.1, 0.12, g); bar(b, m, -1.45 - s * 0.2, 0.98, -1.45 - s * 0.13, 1.24, 0.1, 0.12, g) }
   for (const s of SIDES) for (const [x, y, r] of [[2.35, 0.36, 0.24], [2.95, 0.3, 0.18]]) b.at(s * x, y, 0.02, () => b.lathe([[r, 0], [r, 0.07], [r * 0.7, 0.09], [0, 0.07]], near(b) ? 10 : 6, [g, g, CREAM]), 0, 1, pi / 2) // new coins
 }
 // ------------------------------------------------------------------------------------------------------------ the temple
@@ -49,12 +49,14 @@ function temple(b) { b.at(D.x, 0, 0, () => {
   K.paving(b, { x0: -P.x - 0.18, x1: P.x + 0.18, z0: P.back - 0.18, z1: P.front, y: h, nx: near(b) ? 7 : 1, nz: near(b) ? 6 : 1, joint: 0, color: () => b.jit(mix(TUFA, S.travertine, 0.6), L ? 0.05 : 0), bed: DARK })
   for (const s of 'fblr') { const [m, l] = T.sideOf({ x0: -P.x - 0.2, x1: P.x + 0.2, z0: P.back - 0.2, z1: ST.front + 0.2 }, s, -D.below); pane(b, m, -l, l, 0, D.below, 0, DARK) }
   // columns: Ionic, as on a relief from Ostia that is thought to show this temple; wood under white plaster, the foot painted
-  for (const q of T.prostyle({ xs: D.cols.xs, z: D.cols.z, gap: D.cols.gap, deep: D.cols.deep })) T.at(b, q, h, () => { T.column(b, { style: 'ionic', h: D.cols.h, r: D.cols.r, corner: q.corner, stone: PLASTER, white: PLASTER, accent: OCHRE, flutes: 0 }); b.lathe([[D.cols.r * 1.05, 0.5], [D.cols.r * 1.02, 1.9]], near(b) ? 12 : L ? 8 : 4, TEAL) })
+  for (const q of T.prostyle({ xs: D.cols.xs, z: D.cols.z, gap: D.cols.gap, deep: D.cols.deep })) T.at(b, q, h, () => { T.column(b, { style: 'ionic', h: D.cols.h, r: D.cols.r, corner: q.corner, stone: PLASTER, white: PLASTER, accent: OCHRE, flutes: 0 }); if (L || q.z === D.cols.z) b.lathe([[D.cols.r * 1.05, 0.5], [D.cols.r * 1.02, 1.9]], near(b) ? 12 : L ? 8 : 4, TEAL) })
   // the room: painted plaster, its bronze door shut
   T.room(b, { x: R.x, z0: R.back, z1: R.front, y: h, h: D.cols.h, door: DR, thick: R.thick, stone: PLASTER, trim: CREAM, course: 1.55, block: 3.2, pillar: 0.7, pillars: { l: 2, r: 2, b: 3 }, panels: { sides: 'blr', foot: 0.9, mid: 2.2, low: TEAL, high: OCHRE }, vary: 0.02 })
-  for (const s of SIDES) { const w = faceTo(s * 3.75, R.front, 0, h); pane(b, w, -1.3, 1.3, 0.9, 2.2, 0.03, TEAL); pane(b, w, -1.3, 1.3, 2.2, 5.1, 0.03, OCHRE); if (near(b)) bar(b, w, -1.3, 2.2, 1.3, 2.2, 0.12, 0.05, CREAM); b.at(s * DR.half, h, R.front - R.thick + 0.08, () => T.leaf(b, DR.half, DR.high, { rows: 3, studs: false }), 0, [-s, 1, 1]) }
+  for (const s of SIDES) { const w = faceTo(s * 3.75, R.front, 0, h); pane(b, w, -1.3, 1.3, 0.9, 2.2, 0.03, TEAL); pane(b, w, -1.3, 1.3, 2.2, 5.1, 0.03, OCHRE); if (near(b)) bar(b, w, -1.3, 2.2, 1.3, 2.2, 0.12, 0.05, CREAM); if (L) b.at(s * DR.half, h, R.front - R.thick + 0.08, () => T.leaf(b, DR.half, DR.high, { rows: 3, studs: false }), 0, [-s, 1, 1]) }
+  if (!L) pane(b, faceTo(0, R.front, 0, h), -DR.half, DR.half, 0, DR.high, 0.05, 0x6b4520)
   // wide beams with painted clay slabs, and the deep eaves on their timber ends
   T.entablature(b, { x0: -B.x, x1: B.x, z0: B.back, z1: B.front, y: D.top, high: B.high, stone: PLASTER, pale: CREAM, trim: S.shade, frieze: TEAL, teeth: 0, out: 0.4, porch: { z: R.front, thick: 0.8, nu: 4, nv: 2, back: CLAY, room: { x: R.x, back: R.back } } })
+  if (!L) for (const s of 'flr') { const [m, l] = T.sideOf({ x0: -B.x, x1: B.x, z0: B.back, z1: B.front }, s); pane(b, m, -l, l, D.top + B.high * 0.34, D.top + B.high * 0.7, 0.03, TEAL) }
   if (near(b)) for (const s of 'lr') { const [m, l] = T.sideOf({ x0: -B.x, x1: B.x, z0: B.back, z1: B.front }, s), v = D.top + B.high * 0.51; for (let i = 0; i < 10; i++) { const u = ((i + 0.5) / 10 - 0.5) * 2 * l; b.quad(m(u - 0.2, v, 0.05), m(u, v - 0.2, 0.05), m(u + 0.2, v, 0.05), m(u, v + 0.2, 0.05), i % 2 ? CLAY : CREAM) } }
   K.letters(b, faceTo(0, B.front), 'IVNONI·MONETAE', 0, D.top + B.high * 0.38, 0.36, 6.6, { color: GILT, h: 0.04, out: 0.03 })
   const roof = { X: B.x, z0: B.back, z1: B.front, y: D.eave, slope: D.slope, out: D.out }
@@ -65,7 +67,7 @@ function temple(b) { b.at(D.x, 0, 0, () => {
   const block = (w, y) => b.box(0, -0.45, 0, w, 0.45 + y, w * 0.8, CLAY, 'fblrt')
   b.at(0, D.ridge, B.front + 0.35, () => { block(1.0, 0.18); b.at(0, 0.18, 0, () => goose(b, 1), 0, 2.3) })
   for (const s of SIDES) b.at(s * (B.x + 0.45), D.eave + 0.42, B.front + 0.45, () => { block(0.7, 0.12); b.at(0, 0.12, 0, () => goose(b, 1), 0, 1.45) }, s * 0.35)
-  b.at(0, D.ridge - 0.1, B.back - 0.3, () => T.acroterion(b, 1.3, 1.2, { stone: CLAY, leafy: OCHRE }), pi)
+  if (L) b.at(0, D.ridge - 0.1, B.back - 0.3, () => T.acroterion(b, 1.3, 1.2, { stone: CLAY, leafy: OCHRE }), pi)
 }) }
 // ------------------------------------------------------------------------------------------------------------ the mint's workshop, its people, the geese
 function yard(b) {
@@ -86,7 +88,7 @@ function yard(b) {
   // the furnace, its glow and its chimney
   const F = D.forge; b.box(F.x, 0, F.z, 1.7, 1.25, 1.5, CLAY, 'fblrt'); b.box(F.x, 1.25, F.z - 0.35, 1.1, back + 0.9 - 1.25, 0.8, dim(CLAY, 0.85), 'fblrt'); if (L) b.box(F.x, back + 0.9, F.z - 0.35, 1.3, 0.16, 1.0, TUFA, 'fblrtd')
   b.lit(1.7, () => { pane(b, faceTo(F.x, F.z + 0.76), -0.42, 0.42, 0.25, 0.95, 0, C.ember); if (L) pane(b, faceTo(F.x, F.z + 0.77), -0.22, 0.22, 0.28, 0.7, 0, C.flame) }); lamp(b, F.x, 0.9, F.z + 1.3, 6, 1)
-  if (!L) { for (const q of [men.hammer, men.feeder]) b.at(q.x, 0, q.z, () => T.person(b, { tunic: q === men.feeder ? TEAL : 0xb98a5c }), q.yaw); for (const q of geese.slice(0, 3)) b.at(q.x, q.y, q.z, () => goose(b), q.turn, 0.92); return }
+  if (!L) { for (const q of [men.hammer, men.feeder]) b.at(q.x, 0, q.z, () => T.person(b, { tunic: q === men.feeder ? WHITE : 0xb98a5c }), q.yaw); for (const q of geese.slice(1, 3)) b.at(q.x, q.y, q.z, () => goose(b), q.turn, 0.92); return }
   const A = D.anvil; b.at(A.x, 0, A.z, () => { b.lathe([[0.4, 0], [0.36, 0.62], [0, 0.62]], near(b) ? 8 : 5, WOOD); b.box(0, 0.62, 0, 0.6, 0.26, 0.34, IRON, 'fblrtd'); b.box(0, 0.88, 0, 0.16, 0.05, 0.16, GILT, 'fblrt') })
   // a table with new silver
   b.at(6.75, 0, -6.6, () => { b.box(0, 0.78, 0, 0.9, 0.08, 1.7, WOOD, 'fblrtd'); for (const z of [-0.7, 0.7]) b.box(0, 0, z, 0.7, 0.78, 0.1, WOOD, 'fblr'); for (const [x, z, h] of near(b) ? [[0.1, -0.5, 0.16], [-0.15, -0.2, 0.24], [0.15, 0.1, 0.12], [-0.05, 0.45, 0.2]] : [[0, 0, 0.18]]) b.at(x, 0.86, z, () => b.lathe([[0.13, 0], [0.13, h], [0, h]], 6, [1.02, 1.04, 1.06])) })
