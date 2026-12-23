@@ -31,7 +31,7 @@ export const cattle = {
     h: 4.8,
     sight: true,
     airy: true,
-    plan: ara,
+    plan: { ...ara, boxes: { altar: ara.boxes.altar.filter((q) => q[5] > 1) } }, // (its steps are floor, not wall)
     plot: [5, 4.375],
     height: altarFloor,
     room: () => false,
@@ -54,11 +54,11 @@ export const cattle = {
     h: M.hall.ridge + 0.2,
     sight: true,
     airy: true,
-    plan: bull,
+    plan: { ...bull, boxes: { market: bull.boxes.market.filter((q) => q[4] < 3) } }, // (one walks about under the roof of the hall; `ceiling` keeps the lens below it)
     plot: [22.5, 13.75],
     height: marketFloor,
     room: () => false,
-    venue: [0, 1.5],
+    venue: [0, 0],
     heart: [0, 0],
     arrive: [0, 15.2],
     front: [3, 17],
