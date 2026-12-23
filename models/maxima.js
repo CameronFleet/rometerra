@@ -28,7 +28,7 @@ function altar(b) {
   // Hercules: bronze, with lion skin and club
   b.at(G.x, top, G.z, () => {
     b.at(0, 0, 0, () => K.pedestal(b, G.w, G.h, G.w, { stone: TRAV, trim: PALE })); b.at(0, G.h, 0, () => {
-      K.figure(b, 'hero', { stone: BRONZE, robe: SKIN, cloak: SKIN, spear: false, fine: N ? 1 : 0 }); if (!L) return
+      K.figure(b, 'hero', { stone: BRONZE, robe: SKIN, cloak: SKIN, spear: false, fine: N ? 2 : 0 }); if (!L) return
       b.limb([-0.25, 0.47, 0.17], [-0.3, 0.02, 0.2], 0.022, 0.05, 0x7d452a, N ? 6 : 4) // the club, heavy end down
       b.limb([-0.15, 0.8, 0.02], [0.15, 0.8, 0.03], 0.05, 0.05, SKIN, 4, false); b.limb([0.14, 0.8, -0.03], [0.2, 0.3, -0.07], 0.06, 0.075, SKIN, 5); if (N) { b.limb([0.2, 0.32, -0.07], [0.24, 0.1, -0.06], 0.02, 0.014, dim(SKIN, 0.8), 4, false); b.at(0, 0.965, -0.012, () => b.lathe([[0.075, -0.07], [0.078, 0.01], [0, 0.065]], 7, SKIN, pi * 0.32, pi * 1.68)); for (const s of SIDES) b.blob(s * 0.05, 1.025, -0.01, 0.018, 0.022, 0.014, SKIN, 4) }
     }, 0, D.god.tall)
@@ -36,7 +36,7 @@ function altar(b) {
   if (!L) return
   for (const s of SIDES) for (const e of SIDES) if (!(s < 0 && e > 0)) b.at(s * 4.78, 0, D.cz + e * 3.4, () => b.box(0, 0, 0, 0.3, 0.95, 0.24, b.jit(TRAV, 0.06), 'fblrt')) // old boundary stones at the corners
   // a priest, bareheaded as the rite here asked, and a dealer with a calf
-  b.at(D.priest[0], top, D.priest[1], () => K.person(b, { long: true, tunic: S.ivory, cloak: 0xb8432f, hair: 0x8a7a6a, carry: () => b.at(0, 0, 0, () => b.lathe([[0.05, 0], [0.16, 0.1], [0.17, 0.16], [0, 0.1]], N ? 7 : 4, 0x9a6238)) }), pi)
+  b.at(D.priest[0], top, D.priest[1], () => K.person(b, { long: true, tunic: S.ivory, cloak: 0xb8432f, hair: 0x5a4638, carry: () => b.at(0, 0, 0, () => b.lathe([[0.05, 0], [0.16, 0.1], [0.17, 0.16], [0, 0.1]], N ? 7 : 4, 0x9a6238)) }), pi)
   b.at(D.trader[0], 0, D.trader[1], () => K.person(b, { tunic: 0x6d8a4a, staff: true, hair: 0x3c231b }), -0.5); b.at(D.calf[0], 0, D.calf[1], () => K.ox(b, { coat: 0xc98a5a, calf: true, wreath: 0x7d9a40 }), 0, 0.78)
 }
 export default {

@@ -643,7 +643,7 @@ export function lyingLion(b, { stone = STONE.travertine, mane = dim(stone, 0.86)
 export function ox(b, { coat = 0xe6dcc8, horn = 0xe8d3a0, muzzle = 0x5a4035, dark = dim(coat, 0.72), calf = false, down = false, wreath = null, pillar = false } = {}) {
   const L = b.level, S = [1, -1], y0 = down ? -0.52 : 0
   b.at(0, y0, 0, () => {
-    if (!L) { b.box(-0.1, 0.6, 0, 1.7, 0.78, 0.62, coat, 'fblrt'); b.box(1.12, 0.95, 0, 0.62, 0.5, 0.36, coat, 'fblrt'); return }
+    if (!L) { b.box(-0.1, 0.6, 0, 1.7, 0.78, 0.62, coat, 'fblrt'); b.box(1.12, 0.95, 0, 0.62, 0.5, 0.36, coat, 'fblrt'); b.box(-0.05, 0, 0, 1.5, 0.6, 0.3, dark, 'fb'); if (!calf) b.both(() => b.tri([1.0, 1.42, -0.1], [1.16, 1.42, 0.1], [1.26, 1.86, 0], horn)); return }
     if (L === 2) {
       b.at(0, 1.04, 0, () => b.lathe([[0, -1.02], [0.3, -0.94], [0.38, -0.55], [0.4, 0], [0.43, 0.5], [0.3, 0.86], [0, 0.94]], 7, coat), 0, [1, 1, 0.8], 0, -pi / 2) // the barrel
       b.limb([0.5, 1.28, 0], [1.02, 1.36, 0], 0.32, 0.2, coat, 6, false); b.limb([0.62, 0.98, 0], [1.02, 1.12, 0], 0.13, 0.09, dark, 4, false); b.limb([0.94, 1.44, 0], [calf ? 1.3 : 1.42, 1.08, 0], 0.2, 0.12, coat, 6); b.blob(calf ? 1.32 : 1.44, 1.07, 0, 0.11, 0.1, 0.13, muzzle, 6)
