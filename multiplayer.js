@@ -435,6 +435,14 @@ export function multiplayer({ s, p, view, notify }) {
       badge()
       connect()
     },
+    // For good: another tab has the journey now (one-tab.js).
+    stop() {
+      started = false
+      clearTimeout(away)
+      disconnect()
+      state = 'off'
+      badge()
+    },
     // Settings → Citizens: change your name (or clear it to play alone).
     rename(raw) {
       const n = tidyName(raw),
