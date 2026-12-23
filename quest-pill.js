@@ -46,5 +46,5 @@ export function pillClock() {
   }
 }
 // What a lesson asks for, in words that hold without the card's Go and Train.
-const alone = { talk: 'Speak to Flavia at her office', fight: 'Tap a pickpocket in the street to fight him' }
+const alone = { talk: 'Speak to Flavia at her office', fight: 'Tap a pickpocket in the street to fight him', capitol: 'Letters 9–12 · the temple of Jupiter Capitolinus' }
 export const plainHint = ([key, hint], s) => (isTracked(s) ? hint : alone[key] || hint)

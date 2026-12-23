@@ -91,7 +91,7 @@ try {
     } else if (key === 'skills') await page.tap('nav [data-open="Skills"]')
     else if (key === 'subura') { if (!(await tapPlace(sites.gaius))) await byMap('Gaius') }
     else if (key === 'baths') { await page.evaluate(([x, z]) => { __t.travel(null); Object.assign(__t.p, { x, z }) }, [bathOrigin.x, bathOrigin.z + 14]); await wait(3000); await byMap('Balneum') }
-    else if (key === 'capitol') await byMap('Capitol')
+    else if (key === 'capitol') await byMap('Jupiter Capitolinus')
     else if (key === 'journal') { await page.tap('nav [data-open="Journal"]'); await wait(400); await shot('journal') }
     else if (key === 'track') {
       await page.tap('nav [data-open="Journal"]'); await wait(400)

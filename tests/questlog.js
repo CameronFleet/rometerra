@@ -42,6 +42,9 @@ async function run(size) {
   const openJournal = async () => {
     await act('close')
     await press(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
+    await wait(400)
+    // (On a laptop a click on the tab already open folds the panel: once more opens it.)
+    if (!(await page.locator('.jTabs').first().isVisible())) await press('#dock [data-dock="Journal"]')
     await page.waitForSelector('.jTabs')
   }
   const seed = async (fn) => {
