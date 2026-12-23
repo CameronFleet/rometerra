@@ -95,7 +95,7 @@ export function circusStage(ctx) {
     ctx.save()
     ctx.notify('New quest · ' + text.title + '. ' + text.hints.titus, 7000)
   }
-  if (new URLSearchParams(location.search).has('race')) open({ kind: 'rough', colour: new URLSearchParams(location.search).get('colour') || 'white' }) // hidden: for tests only
+  if (new URLSearchParams(location.search).has('race')) setTimeout(() => open({ kind: 'rough', colour: new URLSearchParams(location.search).get('colour') || 'white' }), 0) // hidden: for tests only
   return (globalThis.__circus = {
     frame: (t) => (stage ? stage.frame(t) : (street(t), false)),
     active: () => !!stage?.active() || loading,
