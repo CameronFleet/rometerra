@@ -238,6 +238,45 @@ The plan of the town has its own notes at the top of [ostia.js](ostia.js).
 | ostiaBank | Money could cross the sea as a letter. Cicero paid his son’s allowance in Athens by exchange. | Cicero, Atticus 12.24 and 12.27 (45 BC). |
 | ostiaMetal | An old decree of the Senate kept miners out of Italy. | Pliny, Natural History 3.138 and 33.78. |
 
+## Sand and dust: the arena
+
+For the quest A Name on the Wall and the bouts after it ([quests/text-sand.js](quests/text-sand.js)). Marks: **H** sourced, and true of Lucius’s time or before it; **A** sourced, but from another century; **I** invented. Each source was opened for these rows on 23 December 2026, in Latin or in translation.
+
+| ID | Line | Mark | Source |
+| --- | --- | --- | --- |
+| bills | Sheets naming the gladiators were sold openly. Cicero scolds a friend for writing to him about gladiator matches. | H | Cicero, Philippics 2.97 (*gladiatorum libellos*, 44 BC); Letters to Friends 2.8.1 (51 BC). The painted bill, its wording and Pontia are invented. |
+| styles | The Samnite and the Thracian are known from the Republic. The Gaul is older than the fish-helmeted fighter who took his place. | H | Livy 9.40.17 (Samnite); Cicero, Pro Sestio 134 (Samnites), Philippics 6.13 (a Thracian). Paulus’s excerpt of Festus, under *Retiario*: *murmillones ante Galli appellabantur*. Their kit in the game is simplified; who beats whom is invented. |
+| net | People sang to the net man’s opponent: “It’s not you I want, it’s the fish. Why run from me, Gaul?” The fish was on the helmet. | A | Paulus’s excerpt of Festus, under *Retiario*. Five net men fight before Caligula in Suetonius, Caligula 30.3. No net man is sourced for 49 BC. |
+| finger | A bout could be fought “to the finger”, until one man raised it to give in. | A | Martial, Spectacles 29 (AD 80): *ad digitum*. Quintilian 8.5.20 has a fighter say *ad digitum pugnavi*. |
+| plea | A beaten man could lower his weapon and test the people’s pity. | A | Seneca, Letters 37.2. In Cicero’s day a man who was down might be ordered to take the sword (Pro Sestio 80; Tusculan Disputations 2.41). In the game nobody dies: invented. |
+| bothWin | Priscus and Verus fought so evenly that both gave in together. Titus sent each a wooden sword and a palm. | A | Martial, Spectacles 29. The source of “Both standing”. |
+| rudis | A wooden sword marked a gladiator’s release. Cicero joked about it: “So good a gladiator, and the wooden sword so soon?” | H | Cicero, Philippics 2.74 (44 BC). Martial, Spectacles 29. |
+| auctorati | A free man could bind himself to fight for hire. It cost him his standing: the law kept such men out of town councils. | H | Table of Heraclea, Johnson’s translation, among those barred from councils: “anyone who binds himself to fight as a gladiator” (usually dated about 45 BC). The bargain is also in Horace, Satires 2.7.58–59 and Seneca, Letters 37.1. |
+| posts | The best man of a class was its “first post”, after the wooden post they practised on. | A | Cassius Dio 73.22.3 (Loeb numbering) on Commodus, champion of the *secutores*; Historia Augusta, Commodus 15.8, *palus primus*, with the Loeb note. Only the first post was checked in an original. Second to Fourth, and Novice as a rank, are unsourced here. |
+| forumFights | In Italian towns it was an old custom to give gladiator shows in the forum. | H | Vitruvius 5.1.1. Not said in this quest; kept for a later chapter. |
+
+Invented: Bucco, Ferox, Thallus, Pontia, Segomar, Rusticus, Bis, Florus, the letter, the bargain over the rent, the crowd’s shouts and the bread, being carried out on a door, and the names on the wall. The arena itself is over a century early (see `arena` above). Marcus Attilius of Pompeii (CIL IV 10238) is not mentioned in the game: no edition of the inscription could be opened.
+
+## Sand and dust: the Circus
+
+For the quest Both Hands and the races after it ([quests/text-races.js](quests/text-races.js)). Marks as in the section above. Each source was opened for these rows on 23 December 2026, in Latin or in translation.
+
+| ID | Line | Mark | Source |
+| --- | --- | --- | --- |
+| colours | At first there were only two colours, White and Red. Green and Blue came later. | H | Tertullian, On the Spectacles 9.5. A Red driver, Felix, is in the old records Pliny quotes: Natural History 7.186. No date is given for Green and Blue; they are marked **A** here. |
+| corax | At Claudius’s games the White driver Corax was thrown at the start. His horses took the lead, kept the others off and finished first without him. | A | Pliny, Natural History 8.160 (AD 47). Nobody in the game mentions it. The horses that finish alone rest on it. |
+| ratumenna | Ratumenna’s horses threw him after a win at Veii and ran to Rome with the palm and the wreath. A gate was named after him. | H | Pliny, Natural History 8.161. Traditional account. In the sentence before, another driverless team runs from the Circus to the Capitol. |
+| seven | The usual number of laps in the Circus was seven. | H | Varro, in Aulus Gellius, Attic Nights 3.10.16. Our three-lap race is invented. |
+| eggs | The censors of 174 BC had eggs made for the Circus to count the laps. | H | Livy 41.27.6. The text is damaged there, but the eggs and the counting are clear. |
+| dolphins | Agrippa set up dolphins and eggs because people lost count of the laps. | A | Cassius Dio 49.43.2 (33 BC), sixteen years after Lucius’s January. |
+| post | A good driver grazed the turning post with his near wheel. The crowd groaned at a wide turn. | H | Ovid, Amores 3.2 (a generation later, in the Circus). The skill is far older: Homer, Iliad 23.334–341; Sophocles, Electra 720–722. |
+| nearHorse | At the post the driver held in the inside horse and gave the outside one its head. | H | Homer, Iliad 23.336–341; Sophocles, Electra 721–722. Both Greek. That he has a mind of his own is ours. |
+| reins | Roman drivers raced with the reins passed tightly round the waist. | A | A terracotta relief of a four-horse race, British Museum 1805,0703.337, seen through the museum’s own description. Drivers dragged in the reins: Suetonius, Nero 22.1; Pliny, Natural History book 28 (chapter 72 in Bostock’s translation), on treating them. |
+| knife | Drivers carried a knife to cut themselves free. | unsourced | Modern handbooks say so. No ancient text or object was opened for it. Kept because the game needs it. |
+| cloth | A race began when a cloth was dropped. | A | Suetonius, Nero 22.2; Tertullian, On the Spectacles 16. In Ovid, Amores 3.2, a praetor starts the race, with no word of a cloth. |
+
+Invented: Sura, his mother and the bread, Celsa, Volusius, Macer, Lydus, Celer, Tonsor, the letter, the rivals’ manners, and Titus’s book. Horses are never hurt. How the crowd felt about each colour is a joke.
+
 ## Cacus and the stolen herd
 
 | ID | Line | Source |
