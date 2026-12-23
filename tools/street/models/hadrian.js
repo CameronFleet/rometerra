@@ -23,7 +23,7 @@ function groom(b, e) {
   if (b.level) b.limb([e * 0.7, 2.6, 0.9], [e * -0.2, 3.0, 1.3], 0.13, 0.1, S.luna, 4, false)
 }
 function peacock(b) { // gilded bronze, its long tail folded behind it
-  if (!b.level) { b.limb([0, 0.15, -1.9], [0, 0.56, 0.3], 0.26, 0.3, GILT, 3); b.limb([0, 0.6, 0.2], [0, 1.12, 0.46], 0.15, 0.07, GILT, 3); return }
+  if (!b.level) { b.box(0, 0.32, 0, 0.42, 0.44, 0.7, GILT); b.box(0, 0, 0.05, 0.16, 0.32, 0.1, dim(GILT, 0.7), 'fblr'); b.limb([0, 0.6, 0.25], [0, 1.14, 0.47], 0.15, 0.08, GILT, 3, false); b.both(() => { b.quad([-0.18, 0.72, -0.2], [0.18, 0.72, -0.2], [0.42, 0.32, -1.4], [-0.42, 0.32, -1.4], GILT); b.tri([-0.42, 0.32, -1.4], [0.42, 0.32, -1.4], [0, 0.08, -1.95], dim(GILT, 0.88)) }); return }
   b.blob(0, 0.54, 0.02, 0.27, 0.27, 0.42, GILT, 7); b.limb([0, 0.62, 0.26], [0, 0.93, 0.42], 0.16, 0.075, GILT, 6, false); b.limb([0, 0.93, 0.42], [0, 1.05, 0.47], 0.075, 0.085, GILT, 6); b.limb([0, 1.05, 0.52], [0, 1.02, 0.68], 0.04, 0.008, GILT, 4)
   // the train: long, broad, a ridge along its middle, with blue eyes in rows
   const l = [[-0.1, 0.78, 0.16], [-0.75, 0.66, 0.36], [-1.45, 0.4, 0.44], [-1.95, 0.16, 0.24]], p = (k, e) => [e * l[k][2], l[k][1] - (e ? 0.17 : 0), l[k][0]]
@@ -75,12 +75,12 @@ function tomb(b) {
   { const k = L ? 16 : 14, w = { stone: S.luna, robe: MARBLE, cloak: S.ivory, metal: S.ivory, leather: S.ivory, spear: false, fine: 0.5 }; for (let i = 0; i < k; i++) { const a = ((i + 0.5) * tau) / k; b.at(sin(a) * 20.55, U.cap, cos(a) * 20.55, () => { if (!L) return b.lathe([[0.66, 0], [0, 3.4]], 3, MARBLE); b.box(0, 0, 0, 0.95, 0.5, 0.85, S.ivory, 'fblrt'); b.at(0, 0.5, 0, () => K.figure(b, ['toga', 'lady', 'general', 'priest'][i % 4], w), 0, 2.6) }, a) } }
   // ---- on top a square block of marble, and the chariot of the Sun
   { const h = B.half, t = B.top; b.frame(L ? [[0.35, B.y0], [0.35, 25.6], [0.1, 25.8]] : [[0.2, B.y0], [0.2, 25.7]], -h, h, -h, h, EDGE, 9); for (const s of ['f', 'b', 'r', 'l']) { const m = side(s, s === 'f' || s === 'r' ? h : -h); pane(b, m, -h, h, 25.6, t, 0, L ? b.jit(MARBLE, 0.02) : MARBLE); if (L) { pane(b, m, -2.7, 2.7, 26.05, 27.6, 0.04, WARM); pane(b, m, -2.55, 2.55, 26.18, 27.47, 0.06, EDGE); K.swags(b, m, -2.3, 2.3, 26.3, 1.05, { wide: 2.3, color: GILT, disc: GILT, h: 0.1 }); for (const e of both) pane(b, m, e * 3.5 - 0.42, e * 3.5 + 0.42, 25.8, t, 0.09, EDGE) } } b.frame(L ? [[0.05, t - 0.35], [0.5, t], [0.5, D.crown]] : [[0, t - 0.2], [0.45, D.crown]], -h, h, -h, h, EDGE, 9); slab(b, -h - 0.5, h + 0.5, -h - 0.5, h + 0.5, D.crown, S.ivory) }
-  b.at(0, D.crown, 0, () => sun(b), 0, 1.4); lamp(b, 0, 4.6, X + 3.2, 6.5, 0); for (const e of both) lamp(b, e * 9, 3.4, X + 2.2, 4.4, 0)
+  b.at(0, D.crown, 0, () => sun(b), 0, 1.4); lamp(b, 0, 4.6, X + 3.2, 4.4, 0); for (const e of both) lamp(b, e * 9, 3.4, X + 2.2, 3, 0)
 }
 function fence(b) { // low wall, bronze bars, pillars; at the gate four taller ones with the peacocks
   const L = b.level, r = R.at, bay = 5.4; for (const [s, at] of [['f', r], ['b', -r], ['r', r], ['l', -r]]) {
     const m = side(s, at); for (const [p, q] of s === 'f' ? [[-r, -R.wide], [R.wide, r]] : [[-r, r]]) {
-      const c = (p + q) / 2, l = q - p; if (!L) { b.both(() => { pane(b, m, p, q, 0, 0.55, 0, S.travertine); pane(b, m, p, q, 1.5, 1.75, 0, BRONZE) }); continue }
+      const c = (p + q) / 2, l = q - p; if (!L) { b.both(() => { pane(b, m, p, q, 0, 0.55, 0, S.travertine); pane(b, m, p, q, 1.5, 1.7, 0, BRONZE) }); for (let i = 0, n = max(1, round(l / bay)); i <= n; i++) { const g = m(p + (l * i) / n, 0, 0); b.box(g[0], 0.5, g[2], 0.42, 1.5, 0.42, S.travertine, s === 'b' ? 'bt' : s === 'f' ? 'ft' : s + 't') } continue }
       const f = m(c, 0, 0), along = s === 'f' || s === 'b'; b.box(f[0], 0, f[2], along ? l : 0.36, 0.5, along ? 0.36 : l, S.travertine, 'fblrt'); const n = max(1, round(l / bay)); for (let i = 0; i <= n; i++) { const g = m(p + (l * i) / n, 0, 0); b.box(g[0], 0, g[2], 0.42, 1.85, 0.42, S.travertine, 'fblr'); b.at(g[0], 1.85, g[2], () => b.lathe([[0.36, 0], [0, 0.26]], 4, EDGE, 0, tau, pi / 4)) }
       b.both(() => { for (const v of [0.72, 1.55]) pane(b, m, p, q, v, v + 0.08, 0, BRONZE); const k = round(l / 0.52); for (let i = 0; i < k; i++) { const u = p + ((i + 0.5) * l) / k; b.tri(m(u - 0.05, 0.5, 0), m(u + 0.05, 0.5, 0), m(u, 1.85, 0), BRONZE) } })
     }
@@ -97,7 +97,10 @@ function rooms(b) {
   const X0 = W.x, y = F, m = 9
   // the long passage: marble below, painted plaster above, a barrel over it
   for (const e of both) { const g = side(e > 0 ? 'l' : 'r', e * X0), l = [W.z0, W.z1], [u0, u1] = M.span(e > 0 ? 'l' : 'r', ...l); K.veneer(b, g, u0, u1, [[y, y + 0.35, NAVY, 0.05], [y + 0.35, y + 2.2, 'pavonazzetto'], [y + 2.2, y + 2.4, YEL, 0.05]], { du: 1.7 }); K.skin(b, g, u0, u1, y + 2.4, y + W.spring, 0xecd2a0, { du: 2.4, vary: 0.02 }) }
-  for (let i = 0; i < VAULT; i++) for (let j = 0; j < m; j++) { const [p, v] = arch(i / VAULT, -X0, X0, W.spring, W.rise), [q, w] = arch((i + 1) / VAULT, -X0, X0, W.spring, W.rise), z0 = lerp(W.z0 - 0.15, W.z1, j / m), z1 = lerp(W.z0 - 0.15, W.z1, (j + 1) / m); b.quad([p, y + v, z0], [q, y + w, z0], [q, y + w, z1], [p, y + v, z1], b.jit((i + j) % 2 ? 0xe9cf9c : 0xdcbb84, 0.03)) }
+  for (let i = 0; i < VAULT; i++) for (let j = 0; j < m; j++) { const [p, v] = arch(i / VAULT, -X0, X0, W.spring, W.rise), [q, w] = arch((i + 1) / VAULT, -X0, X0, W.spring, W.rise), z0 = lerp(W.z0 - 0.15, 24.5, j / m), z1 = lerp(W.z0 - 0.15, 24.5, (j + 1) / m); b.quad([p, y + v, z0], [q, y + w, z0], [q, y + w, z1], [p, y + v, z1], b.jit((i + j) % 2 ? 0xe9cf9c : 0xdcbb84, 0.03)) }
+  // (a flat bay just inside the door, high enough for its leaves)
+  for (let i = 0; i < VAULT; i++) { const [p, v] = arch(i / VAULT, -X0, X0, W.spring, W.rise), [q, w] = arch((i + 1) / VAULT, -X0, X0, W.spring, W.rise); b.quad([p, y + v, 24.5], [q, y + w, 24.5], [q, y + 4.7, 24.5], [p, y + 4.7, 24.5], 0xecd2a0) }
+  for (const e of both) { const [u0, u1] = M.span(e > 0 ? 'l' : 'r', 24.5, W.z1); pane(b, side(e > 0 ? 'l' : 'r', e * X0), u0, u1, y + W.spring, y + 4.7, 0, 0xecd2a0) } b.quad([-X0, y + 4.7, 24.5], [X0, y + 4.7, 24.5], [X0, y + 4.7, W.z1], [-X0, y + 4.7, W.z1], 0xdcbb84)
   K.paving(b, { x0: -X0, x1: X0, z0: 11.6, z1: X - 0.6, y, nx: 3, nz: 13, joint: 0.012, bed: NAVY, color: (i, j) => b.jit((i + j) % 2 ? TILEW : 0xc9a878, 0.03) })
   { const w = O.w / 2; for (const e of both) { const g = side(e > 0 ? 'l' : 'r', e * w); const [u0, u1] = M.span(e > 0 ? 'l' : 'r', X - 0.6, X + 0.05); pane(b, g, u0, u1, F, F + O.h, 0, EDGE); b.at(e * (w - 0.02), F, X - 0.35, () => { b.box(-e * 0.05, 0, -0.78, 0.09, O.h - 0.05, 1.42, BRONZE, 'fblrt'); for (const v of [0.3, 1.7, 3.0]) b.box(-e * 0.1, v, -0.78, 0.04, 0.9, 1.1, dim(BRONZE, 1.3), 'fblrtd') }) } pane(b, faceTo(0, X - 0.55, pi), -X0 - 0.1, X0 + 0.1, F + O.h, F + 4.7, 0, S.ivory); b.quad([-w, F + O.h, X - 0.6], [w, F + O.h, X - 0.6], [w, F + O.h, X + 0.05], [-w, F + O.h, X + 0.05], S.shade) }
   // the hall of the giant: a slice of ring, white and yellow stone
@@ -133,7 +136,7 @@ function shafts(b) { const n = 6, k = (i) => 0.014 * sin((i * pi) / n) ** 1.5; f
 function urns(b) { // drawn in its own axes, turned to meet the end of the ramp
   const y = HIGH, w = P.half, { x, z0, z1, spring, rise } = T
   b.at(0, 0, 0, () => {
-    slab(b, -w, w, z1, P.z1 - 0.12, y, 0xb9705a); for (const e of both) { const g = side(e > 0 ? 'l' : 'r', e * w), [u0, u1] = M.span(e > 0 ? 'l' : 'r', z1, P.z1 + 0.12); K.veneer(b, g, u0, u1, [[y, y + 0.3, NAVY], [y + 0.3, y + 1.9, 0xe2c79a], [y + 1.9, y + P.h, 0xe9d3a6]], { du: 2 }) } b.quad([-w, y + P.h, z1], [w, y + P.h, z1], [w, y + P.h, P.z1 + 0.15], [-w, y + P.h, P.z1 + 0.15], 0xd8b682)
+    slab(b, -w, w, z1, P.z1 - 0.12, y, 0xb9705a); slab(b, -w, w, P.z1 - 0.2, P.z1 + 0.1, y - 0.015, NAVY); for (const e of both) { const g = side(e > 0 ? 'l' : 'r', e * w), [u0, u1] = M.span(e > 0 ? 'l' : 'r', z1, P.z1 + 0.12); K.veneer(b, g, u0, u1, [[y, y + 0.3, NAVY], [y + 0.3, y + 1.9, 0xe2c79a], [y + 1.9, y + P.h, 0xe9d3a6]], { du: 2 }) } b.quad([-w, y + P.h, z1], [w, y + P.h, z1], [w, y + P.h, P.z1 + 0.15], [-w, y + P.h, P.z1 + 0.15], 0xd8b682)
     { const m = faceTo(0, P.z1 + 0.13); for (const e of both) pane(b, m, min(e * w, e * 1.62), max(e * w, e * 1.62), y, y + P.h + 0.26, 0.02, S.ivory); pane(b, m, -w, w, y + P.h, y + 4.1, 0.0, S.ivory) }
     K.paving(b, { x0: -x, x1: x, z0, z1, y, nx: 6, nz: 6, joint: 0.014, bed: NAVY, color: (i, j) => b.jit((i + j) % 2 ? S.porphyry : 0xe8c078, 0.04) })
     const bands = [[0, 0.4, NAVY], [0.4, 1.0, 0xd9a860], [1.0, 1.12, S.ivory], [1.12, 3.05, 'pavonazzetto'], [3.05, 3.25, YEL], [3.25, spring, S.ivory]].map(([a, c, k]) => [y + a, y + c, k]), nb = [-1.15, 1.15, y + 1.0, y + 3.05]
@@ -159,14 +162,15 @@ const near = ['near'], two = ['near', 'far']
 export default {
   id: 'hadrian', kind: 'landmark', name: 'Mausoleum of Hadrian', sub: 'An emperor’s tomb across the Tiber, finished AD 139',
   notes: [
-    { kind: 'known', text: 'This tomb wasn’t there in 49 BC. Hadrian began it for himself, and it was finished in AD 139, nearly two centuries later. Today it is Castel Sant’Angelo.' },
-    { kind: 'known', text: 'A square base about 84 metres wide carries a drum 64 metres across. Ours is two thirds of that. Emperors from Hadrian to Caracalla were laid to rest here.' },
-    { kind: 'known', text: 'In AD 537 the Goths attacked. The defenders broke the marble statues of men and horses and threw them down on them. We put those statues on the corners, where the walls are thickest.' },
-    { kind: 'known', text: 'Bronze railings and gilded peacocks stood round the tomb. Two of the peacocks are now in the Vatican.' },
+    { kind: 'known', text: 'This tomb wasn’t there in 49 BC. Hadrian began it for himself, and it was dedicated in AD 139, nearly two centuries later. Today it is Castel Sant’Angelo.' },
+    { kind: 'known', text: 'A square base about 84 metres wide carries a drum 64 metres across. Ours is two thirds of that. The total height isn’t known.' },
+    { kind: 'known', text: 'Hadrian and Sabina lie here. Caracalla, in 217, was the last emperor buried here; his mother Julia Domna and brother Geta were moved here later.' },
+    { kind: 'known', text: 'In AD 537 the Goths attacked. The defenders threw marble statues of men and horses down on them. How the statues stood isn’t known. We put them on the corners.' },
+    { kind: 'likely', text: 'Four gilded peacocks stood on the pillars at the gate. Two that are thought to be from here are now in the Vatican’s Braccio Nuovo.' },
     { kind: 'known', text: 'Behind the door a winding ramp climbs a full turn to the tomb room. It survives, air shafts and all. Ours is shorter and steeper, with the tomb room beside the hall, not above it.' },
-    { kind: 'likely', text: 'A garden grew on top: its earth was found. The mound and the cypresses follow the tomb of Augustus.' },
+    { kind: 'likely', text: 'A garden grew on top, and a giant statue of Hadrian stood in the hall. The mound and the cypresses follow the tomb of Augustus.' },
     { kind: 'guessed', text: 'The chariot on top. One late writer describes it. Whether it was there, and whether Hadrian drove it as the Sun, is disputed. So is what stood under it.' },
-    { kind: 'guessed', text: 'Colours, the statues round the drum, the urns, and the words over the door. The real inscription named Hadrian and Sabina too, but was longer.' },
+    { kind: 'guessed', text: 'Colours, the statues round the drum and the urns. The words over the door are shortened: the real ones also name Antoninus, who gave the tomb. In 139 most tablets were still blank.' },
   ],
   pieces: { tomb: { w: 56, d: 56, draw: tomb, versions: two, reach: 9 }, fence: { w: 56, d: 56, draw: fence, versions: two }, shut: { w: 4, d: 2, draw: shut, versions: two }, rooms: { w: 12, d: 20, draw: rooms, versions: near, reach: 6 }, ramp: { w: 24, d: 24, draw: ramp, versions: near, reach: 6 }, urns: { w: 10, d: 14, draw: urns, versions: near, reach: 6 }, sunlight: { w: 20, d: 20, draw: sunlight, versions: near, strength: 0.001 }, shafts: { w: 20, d: 20, draw: shafts, versions: near, strength: 0.001 }, ground: { w: 180, d: 220, draw: ground, versions: near, ground: 0 } },
 }
