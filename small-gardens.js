@@ -17,6 +17,8 @@ const PLACES = {
   court: [[1254, 421, -0.7119], [-1257, -641, 1.9441], [-864, 1021, -1.667], [-1500, -521, 0.7857], [1461, -287, 0.0623], [987, 1111, 2.6538]],
   grove: [[-1458, -1091, -0.962], [1473, -971, -2.6634], [1464, 667, 2.4297], [201, -1241, 0.7552]],
 }
+// The off switch: the ids of plots that stay open grass ('court-2'), or a whole kind ('court'). Off, a plot has no walls, no plants, no picture on the map, and blocks nothing.
+const OFF = []
 const made = {}
 function table(k) {
   if (made[k]) return made[k]
@@ -29,7 +31,7 @@ export const small = PLAN
   ? Object.entries(PLACES).flatMap(([k, list]) => list.map(([x, z, yaw], i) => {
       const [w, d] = TABLES[k].size
       return { id: `${k}-${i + 1}`, kind: k, name: TABLES[k].name, x, z, yaw, w, d, c: Math.cos(yaw), s: Math.sin(yaw), base: elevation(x, z), reach: Math.hypot(w, d) / 2, kit: true, laid: table(k) }
-    }))
+    })).filter((o) => !OFF.includes(o.id) && !OFF.includes(o.kind))
   : []
 export const inSmall = (x, z, more = 0) => small.some((o) => { const a = x - o.x, b = z - o.z; return Math.abs(a * o.c - b * o.s) < o.w / 2 + more && Math.abs(a * o.s + b * o.c) < o.d / 2 + more })
 // Their walls, seats and trunks stop him; the grass and the gravel do not.
