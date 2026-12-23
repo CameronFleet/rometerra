@@ -1,6 +1,6 @@
 # Theatre of Marcellus: sources
 
-**Phase shown: the theatre as Augustus opened it (13 or 11 BC). In 49 BC nothing of it stood:** Caesar planned a theatre here a few years later, Augustus built it. K known, L likely, G guessed. Our plan is about 0.55 of the real one, the height 0.62, to fit the lot.
+**Phase shown: the theatre as Augustus opened it. In 49 BC nothing of it stood.** Caesar began it a few years later; Augustus finished it. The sources differ on the opening: 13 BC (Dio 54.26) or 4 May 11 BC (Pliny). It was already used for the Secular Games of 17 BC [it], [PA]. K known, L likely, G guessed. Our plan is about 0.55 of the real one, the height 0.62, to fit the lot.
 
 ## Pages opened (22 December)
 - **[PA]** Platner and Ashby, *Theatrum Marcelli*, http://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Theatrum_Marcelli.html
@@ -9,24 +9,28 @@
 - **[Pliny]** *Natural History* 8.65 (Latin), http://penelope.uchicago.edu/Thayer/L/Roman/Texts/Pliny_the_Elder/8*.html
 - **[Suet]** *Augustus* 43, http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Suetonius/12Caesars/Augustus*.html
 
+- **[Dio]** 43.49, 53.30, 54.26: http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Cassius_Dio/43*.html (and 53*, 54*)
+- (hc): figure from the history check, page not opened by us
+
 ## Facts used
 | What | Source | Grade, and what is built |
 |---|---|---|
-| Caesar cleared the ground, a temple of Pietas with it; Augustus built and named it for his dead nephew | [PA], [it] | K |
+| Caesar tore down houses and temples, one of Pietas among them, and "laid the foundations, but did not finish it"; Augustus bought more land, finished it and named it for his dead nephew | [Dio] 43.49, 53.30; [PA] | K |
 | Curved front: 41 arches, 42 half columns | [it] | K. All 41 are built, in both rows |
 | Below Doric without a base, triglyphs on the beam; above Ionic, on projections of a low band | [PA], [it] | K |
-| Top storey: closed wall with Corinthian pilasters, lost | [PA], [it] | L. Its small windows: G |
-| White marble theatre masks on the keystones, some found | [it] | K. One on every arch of both rows, three kinds, their size (enlarged, to be read on a phone): G |
+| Top storey, lost: closed wall with Corinthian pilasters [it]. Platner and Ashby thought of a third row of open arches [PA] | | L as built. Its small windows: G |
+| White marble theatre masks on the keystones, some found | [it]; at least 82 reconstructed, about 70 pieces, 70 to 80 cm high (hc) | K. Ours are enlarged, 1.2 to 1.6 m, to be read on a phone; three kinds: G |
 | Height about 32.6 m | [it] | L. Ours 20.4 |
 | Width: 129.8 m [it], 111 m [en], about 150 m [PA] | | the sources differ; ours 71 m |
 | Stage to the river | [PA] | K, and so it stands here |
 | A hall at each end of the stage, about 25 x 15 m, with an apse | [PA], [DAR] | K for the plan, from the marble plan; roofs and windows G |
 | Curved wall behind the stage, two small square things in it | [DAR] | K for the plan. Small temples (Pietas, Diana): one opinion, G |
-| Four marble columns from the house of Scaurus in the "regia" of the theatre | [PA] | K that they came; at the royal door: L |
+| Four marble columns from the house of Scaurus in the "regia" of the theatre | [PA] | K that they came. Their exact place is not known; at the royal door: G |
 | The folding chair that gave way at the opening | [Suet], [it] | K |
 | The first tame tiger seen in Rome, in a cage, at the dedication | [Pliny] "tigrim primus omnium Romae ostendit in cavea mansuefactam" | K. *Cavea* is taken as cage, as usual; it can also mean the seats |
-| Gilded bronze statue of Marcellus | [it] | K that there was one; its place over the middle door: G |
-| Rows of seats (13 and 8), stairs, gallery with columns, painted stage front, colours, river gate | | G |
+| "A golden image of the deceased, a golden crown, and a curule chair", carried in for the Roman Games | [Dio] 53.30.6 | K. That is not a standing statue: ours over the middle door is G |
+| Blocks of seats | three are recorded [it] | two on ours (13 and 8 rows): a simplification |
+| Stairs, gallery with columns, painted stage front, colours, river gate | | G |
 
 ## The game's places (in this lot's own metres)
 | Place | at | |

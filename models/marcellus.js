@@ -164,7 +164,7 @@ function stage(b) {
     for (const u of [4.0, 6.3]) b.at(s * u, Y, Q.back + 1.0, () => (N ? K.column(b, { h: 10.6, r: 0.5, shaft: AFRICAN, white: WHITE, fluted: false }) : H.post(b, 10.6, 0.5, { stone: AFRICAN, white: WHITE, n: 7 })))
     if (N) for (const u of [9.35, 16.9]) b.at(s * u, 8.3, Q.back + 0.45, () => { b.box(0, 0, 0, 0.8, 0.35, 0.6, WHITE, 'flrt'); b.at(0, 0.35, 0, () => K.figure(b, u < 10 ? 'lady' : 'toga', { fine: 0, stone: WHITE, robe: PALE, cloak: s > 0 ? 0xc77a55 : 0x7f9f92, spear: false }), 0, 2.7) }) }
   b.box(0, Y + 10.6, Q.back + 0.75, 14.6, 1.0, 1.5, WHITE, 'flrtd'); pane(b, f, -7.3, 7.3, Y + 10.9, Y + 11.3, 1.515, GILT); const g = Y + 11.6; b.quad([-7.6, g, Q.back + 1.5], [7.6, g, Q.back + 1.5], [0, g + 1.9, Q.back + 1.5], [0, g + 1.9, Q.back + 1.5], BLUE); if (L) for (const s of SIDES) bar(b, f, s * 7.7, g + 0.05, 0, g + 1.95, 0.3, 1.65, WHITE)
-  on(b, f, 0, 8.6, 0.15, () => { b.box(0, -1.5, 0.2, 1.4, 1.1, 0.9, WHITE, 'flrtd'); b.at(0, -0.4, 0.2, () => K.figure(b, 'toga', { stone: GILT, robe: GILT, cloak: dim(GILT, 0.8), spear: false, fine: N ? 1 : 0 }), 0, 3.1) }, 0) // the gilded statue of Marcellus
+  on(b, f, 0, 8.6, 0.15, () => { b.box(0, -1.5, 0.2, 1.4, 1.1, 0.9, WHITE, 'flrtd'); b.at(0, -0.4, 0.2, () => K.figure(b, 'toga', { stone: GILT, robe: GILT, cloak: dim(GILT, 0.8), spear: false, fine: N ? 1 : 0 }), 0, 3.1) }, 0) // a golden Marcellus: a guess, see sources/marcellus.md
   b.box(0, Y + T.house.high, Q.back + 0.12, 2 * D + 1.2, 0.5, 0.36, WHITE, 'flrtd'); for (const s of SIDES) b.box(s * (D + 0.24), Y, Q.back + 0.1, 0.46, T.house.high, 0.24, WHITE, 'flr')
   for (const s of SIDES) for (const u of [3, 15]) K.torch(b, s * u, 3.3, Q.back + 0.05, 0, { power: 4, halo: 0 })
 }
@@ -193,15 +193,15 @@ function tiger(b) { // tame, in a cage on low wheels: the first one Rome had see
 export default {
   id: 'marcellus', kind: 'grand', name: 'Theatre of Marcellus', sub: 'By the Tiber, as Augustus opened it in 13 BC',
   notes: [
-    { kind: 'known', text: 'In 49 BC nothing of this stood. Caesar planned a theatre here and cleared the ground, temples and all. Augustus built it, and named it after his nephew Marcellus, who had died young.' },
+    { kind: 'known', text: 'In 49 BC nothing of this stood. A few years later Caesar tore down houses and temples here and laid the foundations. Augustus finished it, and named it after his dead nephew Marcellus.' },
     { kind: 'known', text: 'The curved front had 41 arches in each of two rows, with Doric half columns below and Ionic ones above. Part of it still stands in Rome.' },
-    { kind: 'known', text: 'Big theatre masks of white marble looked down from the tops of the arches. Some were dug up here. How many kinds there were is our guess.' },
-    { kind: 'likely', text: 'On top came a closed storey with flat Corinthian pillars, about 32 metres up in all. Almost nothing of it is left. Ours reaches 20 metres.' },
+    { kind: 'known', text: 'Big theatre masks of white marble looked down from the tops of the arches. Many have been found. Ours are larger than the real ones, and their three faces are our guess.' },
+    { kind: 'likely', text: 'On top came a closed storey with flat Corinthian pillars, about 32 metres up in all. It is lost, and some have thought it had open arches. Ours reaches 20 metres.' },
     { kind: 'known', text: 'At the opening the joints of Augustus’ folding chair gave way, and he fell on his back. Suetonius tells it.' },
     { kind: 'known', text: 'Pliny says that the first tame tiger ever seen in Rome was shown in a cage at the opening of this theatre.' },
-    { kind: 'known', text: 'Four marble columns from the house of Scaurus on the Palatine were moved to this theatre. We put them at the middle door of the stage: that is likely, not certain.' },
+    { kind: 'known', text: 'Four marble columns from the house of Scaurus on the Palatine were moved to this theatre. Where they stood there is not known. We put them at the middle door of the stage.' },
     { kind: 'likely', text: 'Two halls beside the stage, and a curved wall behind it with two small buildings. They are on the ancient marble plan. That they were temples is one opinion.' },
-    { kind: 'guessed', text: 'The colours, the painted stage front, the gates and the gallery on top. The real theatre is almost twice as wide.' },
+    { kind: 'guessed', text: 'The colours, the painted stage front, the gates, the gallery on top, the golden statue over the stage door. The real theatre was almost twice as wide, with more blocks of seats.' },
   ],
   pieces: { outer: { w: 81.25, d: 62.5, h: 20.4, cell: 0.4, reach: 9, draw: outer }, house: { cell: 0.35, reach: 8, draw: house }, seats: { cell: 0.33, reach: 9, draw: seats }, show: { cell: 0.12, draw: show } },
 }
