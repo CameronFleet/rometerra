@@ -29,7 +29,7 @@
 | Tomb room | about 9 x 8 m, straight above the hall [PA], niches in three walls [MIT] | K |
 
 ## Where we go beyond this
-- **Ramp and rooms:** the game knows one floor height for each spot, so the tomb room lies in the middle of the drum and the hall before it, not under it. The ramp is 51 m long and rises 6.4 (1 in 8).
+- **Ramp and rooms:** the game knows one floor height for each spot, so the tomb room lies in the middle of the drum and the hall before it, not under it. The ramp is 50 m long along its middle and rises 6.4 (1 in 8).
 - **The words over the door:** IMP CAESARI HADRIANO ET DIVAE SABINAE is our short version. The full text (CIL VI 984) names Antoninus Pius as the giver [RI]. **G** as wording
 - **The tablets beside the door** show later burials: in 139 most would still have been blank.
 - **G** Colours inside, floors, the urns' shapes and stones, the starred vault, the altar with its flame, lamps, tablets' lines, the fence's height, the marble block under the chariot, the number of trees and statues.
@@ -40,9 +40,9 @@
 |---|---|
 | Lot 56.25 square | base 52.8, fence at 27.75 from the middle |
 | Heights | base 6.6; drum's cornice 20.8; block 28.2; the crown of the driver about 34 (50 real in [MIT], a reconstruction) |
-| Passage | 3.2 x 13.5, vault 4.5 |
+| Passage | 3.2 x 13.5, vault 5.5 |
 | Hall | a slice of ring 5 deep, 6 high, the statue 3.7 |
-| Ramp | 3.4 wide, vault 4 |
+| Ramp | 4 wide, vault 4.7 |
 | Tomb room | 7.8 x 7.4, vault 6; floor 6.7 above the street |
 
 ## Beside the lot
