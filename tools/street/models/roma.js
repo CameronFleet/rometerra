@@ -33,7 +33,10 @@ function yard(b) {
   wall(b, faceTo(X, 0, pi / 2), -E.from, E.from, { l: 0, r: 0, holes }); for (const s of SIDES) { const [a, c] = s > 0 ? [E.to, Z] : [-Z, -E.to]; wall(b, faceTo(X, 0, pi / 2), a, c, { l: s > 0 ? 0 : 1, r: s > 0 ? 1 : 0 }); wall(b, faceTo(-X, 0, -pi / 2), s > 0 ? w : -Z, s > 0 ? Z : -w, { l: s > 0 ? 0 : 1, r: s > 0 ? 1 : 0 }) }
   const side = (map, u0, u1) => pane(b, map, u0, u1, 0, h, 0, TRAV) // the cheeks beside the flights
   for (const s of SIDES) { side(faceTo(0, s * w, s > 0 ? pi : 0), s > 0 ? I : -X, s > 0 ? X : -I); side(faceTo(0, s * E.from, s > 0 ? 0 : pi), s > 0 ? I : -X, s > 0 ? X : -I); side(faceTo(0, s * E.to, s > 0 ? pi : 0), s > 0 ? -X : I, s > 0 ? -I : X); side(faceTo(s * s0, 0, (-s * pi) / 2), s > 0 ? D.south.in : -Z, s > 0 ? Z : -D.south.in) }
-  const go = (yaw, x0, x1, z) => b.at(0, 0, 0, () => T.steps(b, { x0, x1, z, n: Y.n, stone: TRAV, long: 5 }), yaw)
+  const go = (yaw, x0, x1, z) => b.at(0, 0, 0, () => {
+    if (b.level) return T.steps(b, { x0, x1, z, n: Y.n, stone: TRAV, long: 5 })
+    for (let i = 0; i < Y.n; i++) { const q = z + (Y.n - 1 - i) * D.tread, y = i * D.rise, Q = y + D.rise; b.quad([x0, y, q], [x1, y, q], [x1, Q, q], [x0, Q, q], dim(TRAV, 0.78)); if (i < Y.n - 1) b.quad([x0, Q, q], [x1, Q, q], [x1, Q, q - D.tread], [x0, Q, q - D.tread], TRAV) }
+  }, yaw)
   go(-pi / 2, -w, w, I); go(pi / 2, E.from, E.to, I); go(pi / 2, -E.to, -E.from, I); go(0, -s0, s0, D.south.in)
   // the floor: pale slabs with a grey band round the temple
   const pave = (x0, x1, z0, z1, q = 3.2) => { const n = near(b); K.paving(b, { x0, x1, z0, z1, y: h, nx: n ? max(1, round((x1 - x0) / q)) : 1, nz: n ? max(1, round((z1 - z0) / q)) : 1, joint: n ? 0.014 : 0, color: (i, j) => b.jit(n && (i + j) % 2 ? mix(IVORY, 0xb4bcc4, 0.3) : mix(IVORY, 0xb4bcc4, 0.1), n ? 0.03 : 0), bed: dim(TRAV, 0.6) }) }
@@ -76,7 +79,7 @@ function crocodile(b) { // painted boards and leather, jaws open, looking out
 function walks(b) {
   for (const s of SIDES) b.at(0, 0, 0, () => {
     const F = D.deck, y = F + W.h, [z0, z1] = W.rows, x1 = W.xs.at(-1), up = W.gate, g = W.xs[0], o = 0.24, col = (x, z, h) => b.at(x, F, z, () => shaft(b, h))
-    for (const e of SIDES) W.xs.forEach((x, i) => { for (const z of b.level ? [z0, z1] : [z1]) col(e * x, z, W.h + (i ? 0 : up)) })
+    for (const e of SIDES) W.xs.forEach((x, i) => { for (const z of [z0, z1]) col(e * x, z, W.h + (i ? 0 : up)) })
     const beams = (a, c, Y0, high, ends) => { // the beams over both rows with the ceiling between them
       const R0 = { x0: a, x1: c, z0: z0 - o, z1: z1 + o }
       for (const f of 'fb' + ends) { const [m, l] = T.sideOf(R0, f, Y0); T.mould(b, m, -l, l, b.level ? [[0, 0], [0, high * 0.62], [0.08, high * 0.68], [0.26, high * 0.86], [0.28, high]] : [[0, 0], [0.02, high * 0.6], [0.28, high]], b.level ? [MARBLE, S.shade, IVORY, IVORY] : [MARBLE, IVORY], { l: ends || f === 'x' ? 1 : 0, r: ends ? 1 : 0, step: 9 }); if (b.level) pane(b, m, -l, l, high * 0.3, high * 0.36, 0.03, S.shade) }
@@ -89,9 +92,8 @@ function walks(b) {
 }
 function shaft(b, h) { // grey Egyptian granite, white marble foot and capital
   const r = W.r, t = r * 0.86, cap = 0.55, base = 0.26
-  if (!b.level) { b.lathe([[r, 0], [t, h]], 2, GRANITE, -pi / 2, pi / 2); return }
-  if (b.level === 1) { b.box(0, 0, 0, r * 2.4, base, r * 2.4, MARBLE, 'fblr'); b.lathe([[r, base], [t, h - cap]], 5, b.jit(GRANITE, 0.05)); b.lathe([[t * 1.1, h - cap, 0.7], [t * 1.8, h]], 5, MARBLE); return }
-  b.box(0, 0, 0, r * 2.6, base * 0.6, r * 2.6, MARBLE, 'fblrt'); b.lathe([[r * 1.22, base * 0.6], [r * 1.02, base]], 6, MARBLE); b.lathe([[r, base], [t, h - cap]], near(b) ? 8 : 5, b.jit(GRANITE, 0.05)); b.lathe([[t * 1.1, h - cap, 0.7], [t * 1.7, h - 0.09]], 6, MARBLE); b.box(0, h - 0.09, 0, t * 3, 0.09, t * 3, MARBLE, 'fblrd')
+  if (!b.level) { b.lathe([[r, 0], [t, h - cap]], 2, GRANITE, -pi / 2, pi / 2); b.lathe([[t, h - cap], [t * 1.8, h]], 2, MARBLE, -pi / 2, pi / 2); return }
+  b.box(0, 0, 0, r * 2.4, base, r * 2.4, MARBLE, near(b) ? 'fblrt' : 'fblr'); b.lathe([[r, base], [t, h - cap]], near(b) ? 7 : 5, b.jit(GRANITE, 0.05)); b.lathe([[t * 1.1, h - cap, 0.7], [t * 1.8, h]], near(b) ? 6 : 5, MARBLE)
 }
 function tiles(b, x0, x1, y, z0, z1) { // a low ridged roof along x
   const m = (z0 + z1) / 2, t = y + W.rise, n = near(b) ? round((x1 - x0) / 1.7) : 1, c = T.TILE
@@ -111,21 +113,21 @@ const turned = (b, fn) => b.at(0, 0, 0, fn, pi / 2)
 function temple(b) { turned(b, () => {
   const c = D.cols, F = D.floor, X = D.temple.z, Z = D.temple.x
   // four steps all round, as on a Greek temple
-  const n = b.level ? D.temple.n : 2, g = D.temple.n / n
-  for (let i = 0; i < n; i++) { const o = (D.temple.n - 1 - i * g) * D.tread, y = D.deck + i * g * D.rise, Q = { x0: -X - o, x1: X + o, z0: -Z - o, z1: Z + o }; for (const f of 'fblr') { const [m, l] = T.sideOf(Q, f, y), k = b.level ? round(l / (near(b) ? 3 : 12)) || 1 : 1, t = i < n - 1 ? g * D.tread : 0; for (let j = 0; j < k; j++) { const a = -l + (2 * l * j) / k, d = a + (2 * l) / k, q = b.jit(MARBLE, near(b) ? 0.03 : 0); b.quad(m(a, 0, 0), m(d, 0, 0), m(d, g * D.rise, 0), m(a, g * D.rise, 0), dim(q, 0.72)); if (t) b.quad(m(a, g * D.rise, 0), m(d, g * D.rise, 0), m(j === k - 1 ? d - t : d, g * D.rise, -t), m(j ? a : a + t, g * D.rise, -t), q) } } }
+  const n = D.temple.n, g = 1
+  for (let i = 0; i < n; i++) { const o = (D.temple.n - 1 - i * g) * D.tread, y = D.deck + i * g * D.rise, Q = { x0: -X - o, x1: X + o, z0: -Z - o, z1: Z + o }; for (const f of 'fblr') { const [m, l] = T.sideOf(Q, f, y), k = b.level ? round(l / (near(b) ? 5 : 12)) || 1 : 1, t = i < n - 1 ? g * D.tread : 0; for (let j = 0; j < k; j++) { const a = -l + (2 * l * j) / k, d = a + (2 * l) / k, q = b.jit(MARBLE, near(b) ? 0.03 : 0); b.quad(m(a, 0, 0), m(d, 0, 0), m(d, g * D.rise, 0), m(a, g * D.rise, 0), dim(q, 0.72)); if (t) b.quad(m(a, g * D.rise, 0), m(d, g * D.rise, 0), m(j === k - 1 ? d - t : d, g * D.rise, -t), m(j ? a : a + t, g * D.rise, -t), q) } } }
   const pave = (x0, x1, z0, z1) => K.paving(b, { x0, x1, z0, z1, y: F, nx: near(b) ? max(1, round((x1 - x0) / 2.6)) : 1, nz: near(b) ? max(1, round((z1 - z0) / 2.6)) : 1, joint: near(b) ? 0.014 : 0, color: (i, j) => b.jit((i + j) % 2 && near(b) ? mix(IVORY, S.giallo, 0.3) : IVORY, near(b) ? 0.03 : 0), bed: dim(TRAV, 0.6) })
   for (const s of SIDES) { pave(s > 0 ? R.z : -X, s > 0 ? X : -R.z, -Z, Z); pave(-R.z, R.z, s > 0 ? R.x : -Z, s > 0 ? Z : -R.x) }
   // the columns: ten at each end, twenty down each side
   const col = (x, z, full) => b.at(x, F, z, () => { // from afar only the side that looks out
-    if (near(b)) return full ? K.column(b, { ...K.orderOf(c.h, c.r), shaft: MARBLE, white: MARBLE, slim: true }) : T.rowColumn(b, c.h, c.r, MARBLE, MARBLE)
-    if (b.level) return midColumn(b, c.r); b.lathe([[c.r * 1.05, 0], [c.r, c.h]], full ? 3 : 2, MARBLE, -pi / 2, pi / 2)
+    if (near(b) && full) return K.column(b, { ...K.orderOf(c.h, c.r), shaft: MARBLE, white: MARBLE, slim: true })
+    if (b.level) return midColumn(b, c.r); b.lathe([[c.r * 1.02, 0], [c.r * 0.88, c.h * 0.88], [c.r * 1.7, c.h]], full ? 3 : 2, MARBLE, -pi / 2, pi / 2)
   }, full ? (z > 0 ? 0 : pi) : x > 0 ? pi / 2 : -pi / 2)
   for (const s of SIDES) { for (const x of c.zs) col(x, s * c.x, true); for (const z of c.xs.slice(1, -1)) col(s * c.z, z, false) }
-  if (b.level) for (const s of SIDES) for (const u of D.porch) for (const e of SIDES) b.at(e * u, F, s * (R.ante - 0.4), () => (near(b) ? T.rowColumn(b, c.h, 0.36, MARBLE, MARBLE) : midColumn(b, 0.36)))
+  if (b.level) for (const s of SIDES) for (const u of D.porch) for (const e of SIDES) b.at(e * u, F, s * (R.ante - 0.4), () => midColumn(b, 0.36))
   walls(b)
   // beams, their undersides, and a blue ceiling with gold stars round the rooms
   const y = D.top, E = { x0: -B.z, x1: B.z, z0: -B.x, z1: B.x }, th = 0.86, up = 0.5, blue = [0.34, 0.6, 1.0]
-  T.entablature(b, { ...E, y, high: B.high, stone: MARBLE, pale: IVORY, trim: S.shade, frieze: MARBLE, teeth: 1.0 })
+  T.entablature(b, { ...E, y, high: B.high, stone: MARBLE, pale: IVORY, trim: S.shade, frieze: MARBLE, teeth: 1.5 })
   const u = under(0, y, 0), v = under(0, y + up, 0), ix = B.z - th, iz = B.x - th
   for (const s of SIDES) {
     pane(b, u, s > 0 ? ix : -B.z, s > 0 ? B.z : -ix, -B.x, B.x, 0, IVORY); pane(b, u, -ix, ix, s > 0 ? iz : -B.x, s > 0 ? B.x : -iz, 0, IVORY)
@@ -163,7 +165,7 @@ function hall(b, who, { wall: tint, robe, cloak }) {
     const m = faceTo(s * x, (z0 + z1) / 2, (-s * pi) / 2), l = (z1 - z0) / 2; skin(b, m, -l, l, 0, 1.1, GREY, { du: 6, vary: 0.03 }); skin(b, m, -l, l, 1.1, H.spring, tint, { du: 3, dv: 4, vary: 0.04 }); K.run(b, m, -l, l, [[0, H.spring - 0.55], [0.5, H.spring - 0.4], [0.5, H.spring - 0.05], [0, H.spring]], [IVORY, GILT, IVORY], { step: 20 })
     for (let i = 0; i < (near(b) ? 4 : 0); i++) b.at(s * (x - 0.36), 0, z0 + 1 + i * 3.1, () => { b.box(0, 0, 0, 0.7, 0.5, 0.7, IVORY, 'fblrt'); b.at(0, 0.5, 0, () => T.rowColumn(b, H.spring - 1.0, 0.24, 0x7a2a38, GILT)) })
   }
-  K.vault(b, x, H.spring, z0, z1, { nu: 9, nv: 5, deep: 0.16, rim: 0.12, stone: IVORY, back: tint, boss: GILT })
+  K.vault(b, x, H.spring, z0, z1, { nu: 7, nv: 4, deep: 0.16, rim: 0.12, stone: IVORY, back: tint, boss: GILT })
   // the wall round the round end, then the round end itself with its half dome
   const n = near(b) ? 10 : 6, top = H.spring + x, f = faceTo(0, z0), A = (i, q = r, y = H.dome) => { const a = (pi * i) / n; return [-cos(a) * q, y + sin(a) * q, 0] }, P = (a, k) => { const q = cos(k) * r; return [-cos(a) * q, H.dome + sin(k) * r, z0 - sin(a) * q] }
   for (const s of SIDES) pane(b, f, s > 0 ? r : -x, s > 0 ? x : -r, 0, H.dome, 0, tint); { const e = (i) => { const a = (pi * i) / n; return [-cos(a) * x, max(H.dome, H.spring + sin(a) * x)] }; for (let i = 0; i < n; i++) { const p = A(i), q = A(i + 1), P1 = e(i), Q1 = e(i + 1); b.quad([p[0], p[1], z0], [q[0], q[1], z0], [Q1[0], Q1[1], z0], [P1[0], P1[1], z0], tint) } }
@@ -196,7 +198,7 @@ function goddess(b, who, robe, cloak) {
 // ------------------------------------------------------------------------------------------------------------ the roof
 function roof(b) { turned(b, () => {
   const o = { X: B.z, z0: -B.x, z1: B.x, y: D.eave, slope: D.slope, out: D.out }
-  T.roof(b, { ...o, stone: MARBLE, trim: IVORY, line: GILT, field: NIGHT, tiles: GOLD, cols: 18, rows: 3, teeth: 1.4, eaves: false, picture: (f) => (f === 'f' ? shell(b) : wolf(b)) }); T.eaveLeaves(b, o, { color: GOLD[2], gap: 2.2, w: 0.5, h: 0.5 })
+  T.roof(b, { ...o, stone: MARBLE, trim: IVORY, line: GILT, field: NIGHT, tiles: GOLD, cols: 16, rows: 3, teeth: 1.6, eaves: false, picture: (f) => (f === 'f' ? shell(b) : wolf(b)) }); T.eaveLeaves(b, o, { color: GOLD[2], gap: 2.2, w: 0.5, h: 0.5 })
   if (near(b)) for (let i = 0; i < 9; i++) { const l = (2 * B.x + 1.2) / 9, z = -B.x - 0.6 + i * l; b.limb([0, D.ridge + 0.03, z], [0, D.ridge + 0.03, z + l], 0.27, 0.25, GOLD[i % 2], 6, false) }
   for (const f of SIDES) { b.at(0, D.ridge - 0.12, f * (B.x + 0.15), () => { b.box(0, -0.2, 0, 0.9, 0.45, 0.6, MARBLE, 'fblrt'); if (b.level) b.antefix(1.5, 1.05, 0.16, GILT); else b.both(() => b.tri([-0.6, 0.2, 0], [0.6, 0.2, 0], [0, 1.0, 0], GILT)) }, f > 0 ? 0 : pi); if (b.level) for (const s of SIDES) b.at(s * (B.z + 0.1), D.eave + 0.25, f * (B.x + 0.2), () => (b.box(0, -0.2, 0, 0.7, 0.45, 0.6, MARBLE, 'fblrt'), b.at(0, 0.25, 0, () => b.antefix(0.9, 0.85, 0.12, GILT))), f > 0 ? 0 : pi) }
 }) }
@@ -244,18 +246,18 @@ export default {
   id: 'roma', kind: 'grand', name: 'Temple of Venus and Roma', sub: 'Between Forum and Colosseum, Hadrian’s temple, about AD 141',
   notes: [
     { kind: 'known', text: 'Two temples under one roof. Roma looks at the Forum, Venus at the Colosseum. They sit back to back, so they have never seen each other.' },
-    { kind: 'known', text: 'None of this stood here in 49 BC. Hadrian began it in AD 121. Before him, Nero had his entrance hall on this spot, with a bronze giant in it.' },
+    { kind: 'known', text: 'None of this stood here in 49 BC. Hadrian began it in the AD 120s. Before him, Nero had his entrance hall on this spot, with a bronze giant in it.' },
     { kind: 'known', text: 'Hadrian drew the plans himself and sent them to the architect Apollodorus. His answer: the goddesses are too tall. If they want to get up and go out, they can’t.' },
-    { kind: 'likely', text: 'Hadrian was furious, all the more because it was too late to change. He had Apollodorus killed, says Cassius Dio, who wrote long afterwards. Never review an emperor’s drawings.' },
-    { kind: 'known', text: 'Apollodorus also wanted rooms underneath, to put the arena’s machines together out of sight. The platform’s Colosseum side does have rooms.' },
+    { kind: 'likely', text: 'Hadrian was furious, says Cassius Dio, because it was too late to change. He had Apollodorus killed. That part may be legend. Still, never review an emperor’s drawings.' },
+    { kind: 'likely', text: 'Apollodorus also wanted rooms underneath, to put the arena’s machines together out of sight. The platform’s Colosseum side has rooms. Whether machines ever stood in them, nobody knows.' },
     { kind: 'known', text: 'Nero’s bronze giant had to go first. Twenty-four elephants moved it, and it travelled standing up.' },
     { kind: 'known', text: 'The round ends and heavy vaults behind the goddesses are younger. Maxentius built them after a fire in AD 307. Hadrian’s rooms had flat timber ceilings.' },
-    { kind: 'known', text: 'The gilded roof tiles lasted until about AD 630. Then Pope Honorius had them carried off to Saint Peter’s.' },
-    { kind: 'known', text: 'Later the Senate put up silver statues of Marcus Aurelius and Faustina here, and an altar. Every couple marrying in Rome was to make an offering at it.' },
+    { kind: 'likely', text: 'About AD 630 Pope Honorius took bronze roof tiles for Saint Peter’s, most say from this temple. We gilded ours. How Hadrian’s own roof was covered isn’t known.' },
+    { kind: 'known', text: 'Later the Senate decided to put silver statues of Marcus Aurelius and Faustina here, and an altar where every couple marrying in Rome should make an offering.' },
     { kind: 'known', text: 'Read ROMA backwards and you get AMOR, love, which is Venus’ business. Whether Hadrian meant it, no ancient writer we read says.' },
-    { kind: 'known', text: 'Ten columns across each front, and no high podium: Greek steps all round. Ours is half as long, half as wide and half as high as the real one.' },
-    { kind: 'likely', text: 'The she-wolf, and Mars visiting Rhea Silvia, come from an old relief of a ten-columned temple. It was long taken for this one, but may be older.' },
-    { kind: 'guessed', text: 'Venus’ gable, the words over the columns, the goddesses’ colours, the wooden crocodile, and the man measuring whether Roma fits through her door.' },
+    { kind: 'known', text: 'Ten columns across the front: no other temple in Rome had that. Ours is half as long, half as wide and half as high as the real one.' },
+    { kind: 'guessed', text: 'The she-wolf, and Mars visiting Rhea Silvia, come from a relief of a ten-columned temple. It is older than this one, so what really filled Roma’s gable isn’t known.' },
+    { kind: 'guessed', text: 'Venus’ gable, the words over the columns, the goddesses’ colours, where the altar stands, the wooden crocodile, and the man measuring whether Roma fits through her door.' },
   ],
   pieces: {
     yard: { w: 72.5, d: 50, h: 5, versions: ['near', 'mid', 'far'], cell: 0.45, draw: yard },
