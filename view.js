@@ -13,7 +13,7 @@ import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
 import { slopeAt, nearStair } from './stairs.js'
-import { great as greats, within, within as onLot, clearAt, roofsBetween, ceilings, greatAt } from './great.js'
+import { great as greats, within, within as onLot, clearAt, roofsBetween, ceilings, greatAt, greatNear } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
@@ -554,7 +554,7 @@ export function* createView(canvas, state) {
         if (hall && o.userData.landmark) return []
         if ((!o.visible && !o.userData.landmark) || o.parent?.visible === false || o.material.opacity < 0.15) return []
         if (o.fades === undefined) o.fades = cut.find((e) => e.mesh === o || (e.g && (e.g === o.parent || (o.parent?.userData.world && !e.g.userData.world && e.g.position.x === o.position.x && e.g.position.z === o.position.z)))) || null
-        if ((o.fades?.ghost ?? 1) < 0.6 || o.fades?.gives?.value > 0.6) return [] // (a building he sees through: the tap is for what is behind it)
+        if ((o.fades?.ghost ?? 1) < 0.6 || o.fades?.opens?.value > 0.6) return [] // (a building he sees through: the tap is for what is behind it)
         // (The bigger map's shops are boxes in no group, already at their own height: houses-view.js.)
         const { x, z } = !o.parent || o.parent.userData.world ? o.position : o.parent.position
         if (Math.abs(x - hero.g.position.x) > 330 || Math.abs(z - hero.g.position.z) > 330) return []
@@ -890,12 +890,12 @@ export function* createView(canvas, state) {
   // A forum lies open to the sky. Where its lens would have to come close (under a colonnade, in a gate), it stays where it is in
   // the street instead, and what stands between fades: he never fills the picture.
   const NEAR = 5, ROOMY = 7.5, // metres
-    SLIDE = 60 // metres a second
+    SLIDE = 2.2 // by what share of its distance the lens may come in or go out in a second (e to the power of it)
   // Under a roof it always does; and it comes back in once he has walked out into the open, also if he stops there, but never
   // because the view was swung round.
   const ASIDE = LEANS.filter((q) => Math.abs(q.turn) < 1.1 && q.up < 0.5)
   let through = false, waited = 0, came = false
-  const trod = { x: 0, z: 0 }, forums = Object.values(greats).filter((o) => o.set)
+  const trod = { x: 0, z: 0 }
   let lastCourt
   function closeIn(o, p, dt, now) {
     const origin = { x: p.x, y: feetAt(p.x, p.z) + 1.55, z: p.z }, { room } = roomBehind(o, origin, yaw, Math.max(0.17, pitch), ROOMY + 1)
@@ -1302,11 +1302,11 @@ export function* createView(canvas, state) {
         tilt = Math.max(0.05, Math.atan2(eye.y - origin.y, flat))
       }
     }
-    // In a forum, and close against its walls outside, the lens slides in and out, whatever the reason: it never cuts.
-    const court = forums.find((o) => { const [u, v] = onLot(o, p.x, p.z); return Math.abs(u) < o.w / 2 + 4 && Math.abs(v) < o.d / 2 + 4 }), stays = court && court === lastCourt
+    // In a great building's courts and porches, and close against its walls outside, the lens slides in and out, whatever the reason: it never cuts.
+    const court = PLAN && greatNear(p.x, p.z, 9), stays = court && lastCourt && !passage && inside === indoors
     lastCourt = court
     if (stays && !still && !initial && !fight) {
-      const far = camera.position.distanceTo(origin), was = lastPose.pos.distanceTo(origin), most = SLIDE * dt
+      const far = camera.position.distanceTo(origin), was = lastPose.pos.distanceTo(origin), pace = SLIDE * (upward ? 4 : 1) * dt, most = far > was ? was * (Math.exp(pace) - 1) : was * (1 - Math.exp(-pace))
       if (far > 1 && Math.abs(far - was) > most) camera.position.sub(origin).multiplyScalar((was + Math.sign(far - was) * most) / far).add(origin)
     }
     lastPose.pos.copy(camera.position)
@@ -1433,7 +1433,7 @@ export function* createView(canvas, state) {
     if (!inside || hallOver) {
       for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z)) holding.add(b.ref)
       // (A column of the building he is in a little sooner: the lens goes through it as he walks along.)
-      for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z, 0.9)) if (b.post && b.ref.gives) holding.add(b.ref)
+      for (const b of holders(blockers, camera.position.x, camera.position.y, camera.position.z, 0.9)) if (b.post && b.ref.opens) holding.add(b.ref)
     }
     const indoorRoom = room?.landmark?.great ? null : room // (a great building's floor is ground like any other: deck)
     const onDais = !!indoorRoom?.style
@@ -1451,6 +1451,7 @@ export function* createView(canvas, state) {
       if (far) {
         o.g.visible = o.shade.visible = false
         o.far = true
+        if (o.opens) o.opens.value = 0
         continue
       }
       if (o.far) {
@@ -1514,20 +1515,20 @@ export function* createView(canvas, state) {
         // rival he fights), never just for being near him, and never below GHOST_MIN (it stays readable).
         // A lens inside its drawn bounds (eaves, portico, steps) also counts: then it covers the whole view.
         o.sight ??= { on: false, hold: 0 }
-        if (inside && !(o.gives && isIn(o.landmark, p))) o.sight.on = false
+        if (inside && !(o.opens && isIn(o.landmark, p))) o.sight.on = false
         let lens = false
-        if ((!inside || o.gives) && Math.abs(camera.position.x - o.x) < o.w / 2 + 8 && Math.abs(camera.position.z - o.z) < o.d / 2 + 8) {
+        if ((!inside || o.opens) && Math.abs(camera.position.x - o.x) < o.w / 2 + 8 && Math.abs(camera.position.z - o.z) < o.d / 2 + 8) {
           o.bounds ??= new T.Box3().setFromObject(o.g) // buildings don't move: measure once
           // (On a hill the drawn walls stand higher than their mesh: the footprint box knows, so ask it too.)
           lens = (!o.landmark && !o.terrace && lensInside(o.bounds, camera.position)) || holding.has(o) // (a landmark's boxes are its own shape, and so are a terrace wall's)
         }
         // The one he is in (its hall, porch, court or steps) never fades: it opens before him, and no wider than that.
-        const his = o.gives && isIn(o.landmark, p)
+        const his = o.opens && isIn(o.landmark, p)
         const want = inside && !his ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt)
         ghost(o, his ? 1 : want, dt, initial)
-        if (o.gives) {
-          const open = his && want < 1 ? (holding.has(o) ? 2 : 1) : 0, was = o.gives.value
-          o.gives.value = initial ? open : was + Math.sign(open - was) * Math.min(Math.abs(open - was), dt * 4.5)
+        if (o.opens) {
+          const open = his && want < 1 ? (holding.has(o) ? 2 : 1) : 0, was = o.opens.value
+          o.opens.value = initial ? open : was + Math.sign(open - was) * Math.min(Math.abs(open - was), dt * 4.5)
         }
         continue
       }
@@ -2103,7 +2104,7 @@ export function* createView(canvas, state) {
       }
     },
     // Test probe: everything faded now, and why.
-    opened: () => cut.filter((o) => o.gives?.value).map((o) => [o.k, +o.gives.value.toFixed(2)]),
+    opened: () => cut.filter((o) => o.opens?.value).map((o) => [o.k, +o.opens.value.toFixed(2)]),
     hills: () => hillsState(),
     faded: () => [...cut, ...(cut.houses?.all || [])].filter((o) => (o.ghost ?? 1) < 0.999).map((o) => ({
       k: o.k, x: Math.round(o.x), z: Math.round(o.z), h: +(o.h || 0).toFixed(1), ghost: +o.ghost.toFixed(2),
