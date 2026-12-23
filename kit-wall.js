@@ -5,27 +5,27 @@ import { elevation, gateNames, ramparts, walls } from './geography.js'
 import { gateSites, gateWalls, hiddenRamparts, wallBay, walkable, GATE } from './world.js'
 export const TALL = 7.6, DEEP = 3.6 // the wall: its battlements' top, its thickness
 const LONG = 8, APART = 31 // a piece's own length; about a hundred Roman feet from tower to tower
-const BRICKS = [0xe2ac86, 0xd99f78, 0xe8b793, 0xd09673, 0xdda67d], STONES = [0xefdcb6, 0xe6d0a6, 0xf2e2c2, 0xdcc9a4]
+const BRICKS = [0xe8ae80, 0xdfa172, 0xeeb98c, 0xd6986c, 0xe3a877], STONES = [0xfff0cc, 0xf8e4bc, 0xfff4da, 0xf0dcb2]
 const roll = (x, z, n) => { const v = Math.sin(x * 12.9898 + z * 78.233 + n * 37.719) * 43758.5453; return v - Math.floor(v) }
 // Each gate: its middle, its towers (on the left and the right pier, seen from outside), how high they are drawn, and its colours.
 const GREAT = { middle: 'five', towers: ['dressed', 'dressed'] }
 export const forms = {
-  Flaminia: { ...GREAT, stone: 0xf2e2c2 },
-  Appia: { ...GREAT, stone: 0xe9d3a6, high: 1.05 },
-  Ostiensis: { middle: 'three', towers: ['dressed', 'dressed'], high: 0.97, brick: 0xe8b793 },
-  Portuensis: { middle: 'three', towers: ['dressed', 'dressed'], brick: 0xd09673, stone: 0xdcc9a4 },
+  Flaminia: { ...GREAT, stone: 0xfff4da },
+  Appia: { ...GREAT, stone: 0xfbe6b8, high: 1.05 },
+  Ostiensis: { middle: 'three', towers: ['dressed', 'dressed'], high: 0.97, brick: 0xeeb98c },
+  Portuensis: { middle: 'three', towers: ['dressed', 'dressed'], brick: 0xd6986c, stone: 0xf0dcb2 },
   Salaria: { middle: 'three', towers: ['round', 'round'] },
-  Nomentana: { middle: 'three', towers: ['round', 'round'], high: 0.96, brick: 0xd99f78, stone: 0xdcc9a4 },
-  Latina: { middle: 'five', towers: ['round', 'round'], high: 0.97, stone: 0xdac59c },
+  Nomentana: { middle: 'three', towers: ['round', 'round'], high: 0.96, brick: 0xdfa172, stone: 0xf0dcb2 },
+  Latina: { middle: 'five', towers: ['round', 'round'], high: 0.97, stone: 0xf0d8a8 },
   Asinaria: { middle: 'plain', towers: ['square', 'square'] },
-  Aurelia: { middle: 'plain', towers: ['square', 'square'], high: 0.94, brick: 0xd09673 },
-  Ardeatina: { middle: 'postern', towers: ['square', null], high: 0.86, brick: 0xe8b793, stone: 0xf0deb8 },
-  Tiburtina: { middle: 'aqueduct', towers: ['square', 'square'], high: 1.04, stone: 0xe6d0a6 },
-  Praenestina: { middle: 'claudian', towers: [], stone: 0xf0deb8 },
+  Aurelia: { middle: 'plain', towers: ['square', 'square'], high: 0.94, brick: 0xd6986c },
+  Ardeatina: { middle: 'postern', towers: ['square', null], high: 0.86, brick: 0xeeb98c, stone: 0xfff0cc },
+  Tiburtina: { middle: 'aqueduct', towers: ['square', 'square'], high: 1.04, stone: 0xf8e4bc },
+  Praenestina: { middle: 'claudian', towers: [], stone: 0xfff0cc },
   Pinciana: { middle: 'postern', towers: [null, 'square'] },
   Metrovia: { middle: 'postern', towers: [] },
-  Septimiana: { middle: 'postern', towers: [], brick: 0xe0c493, stone: 0xf2e2c2 },
-  'Aurelia nova': { middle: 'plain', towers: ['round', 'round'], brick: 0xdda67d },
+  Septimiana: { middle: 'postern', towers: [], brick: 0xf6dca6, stone: 0xfff4da },
+  'Aurelia nova': { middle: 'plain', towers: ['round', 'round'], brick: 0xe3a877 },
 }
 const TOPS = { five: 12, three: 11.9, plain: 10.6, postern: 9.9, aqueduct: 12.2, claudian: 14.2, dressed: 13.6, round: 12.6, square: 12.4 }
 // Which side is the city: inside the wall's own line (the one across the river ends at the bank on both sides).

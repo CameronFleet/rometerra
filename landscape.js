@@ -310,13 +310,14 @@ export function* landscape(
     }
   })
   piece()
-  bridges({ box, rock, cyl, solid, wood, trim, ivory, stone })
+  if (!PLAN) bridges({ box, rock, cyl, solid, wood, trim, ivory, stone }) // (on the bigger map: kit-bridges.js)
   isle({ box, solid, trim, stone, ivory })
   piece()
   yield
   // The elevated Claudia and its southern branch stand on high brick arcades.
   for (const q of segments(aqueducts.slice(3, 5))) {
     const yaw = Math.atan2(-q.dz, q.dx)
+    if (PLAN) { skip(); continue } // (kit-bridges.js draws them; the piece keeps its number)
     const count = Math.ceil(q.l / 11),
       step = q.l / count
     for (let i = 0; i < count; i++) {
