@@ -165,9 +165,9 @@ export function buildings(list) {
   return out
 }
 // The small things in the streets that the map marks: shrines, fountains, stones and arches, where they really stand
-// (marks.js). Not a mark whose building has its own name here, nor one with nothing at it,
+// (marks.js; some statues step aside only when the city is drawn, art.js, so it is asked each time). Not a mark whose building has its own name here, nor one with nothing at it,
 // nor one that this city has not got (monuments.js GONE).
-export const small = shrines.filter((s) => !s.landmark && !s.gone && s.stands !== 'none' && !/^Porta |^Murus/.test(s.name)).map((s) => ({ mark: s, kind: s.stands || (/Arcus|Septizodium|· Porta /.test(s.name) ? 'arch' : 'shrine'), name: s.name.split(' · ').filter((t) => !/^[IVX]+ \d+$/.test(t))[0], x: things.get(s.id)?.x ?? s.x, z: things.get(s.id)?.z ?? s.z }))
+export const small = shrines.filter((s) => !s.landmark && !s.gone && s.stands !== 'none' && !/^Porta |^Murus/.test(s.name)).map((s) => ({ mark: s, kind: s.stands || (/Arcus|Septizodium|· Porta /.test(s.name) ? 'arch' : 'shrine'), name: s.name.split(' · ').filter((t) => !/^[IVX]+ \d+$/.test(t))[0], get x() { return (things.get(s.id) ?? s).x }, get z() { return (things.get(s.id) ?? s).z } }))
 const SMALL = { shrine: 'A small shrine by the street.', fountain: 'A street fountain.', stone: 'A boundary stone.', arch: 'An arch over the street.', other: 'A monument marks the place.' }
 export function rest(list) {
   const out = []

@@ -12,11 +12,11 @@ const { nearest, route, seal, walkable } = await import('../world.js')
 const { catalogue, directory } = await import('../map.js')
 const { rest, small } = await import('../atlas-names.js')
 const { fresh } = await import('../game.js')
-const scene = new T.Scene(), drawn = new Map()
+const scene = new T.Scene(), drawn = new Map(), standing = new Map()
 city(scene)
 seal()
 scene.updateMatrixWorld(true)
-scene.traverse((o) => { const m = o.isMesh && o.userData.mark; if (m && /Arcus|Porta |Septizodium/.test(m.name)) drawn.set(m.id, { m, x: o.matrixWorld.elements[12], z: o.matrixWorld.elements[14] }) })
+scene.traverse((o) => { const m = o.isMesh && o.userData.mark; if (m && !m.landmark) standing.set(m.id, { x: o.matrixWorld.elements[12], z: o.matrixWorld.elements[14] }); if (m && /Arcus|Porta |Septizodium/.test(m.name)) drawn.set(m.id, { m, x: o.matrixWorld.elements[12], z: o.matrixWorld.elements[14] }) })
 const off = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 test('names and markers are at the arches', () => {
   assert.ok(drawn.size > 20 && Object.keys(BESIDE).every((id) => drawn.has(id)))
@@ -33,6 +33,14 @@ test('names and markers are at the arches', () => {
 test('no symbol on the painted map for an arch or temple that is not there', () => {
   assert.deepEqual(small.filter((q) => q.mark.gone).map((q) => q.name), [])
   for (const q of small) if (drawn.has(q.mark.id)) assert.equal(q.kind, 'arch', q.name)
+})
+test('every small thing with a symbol and a name on the painted map really stands there, and the card leads to it', () => {
+  const names = rest(catalogue({ state: fresh(), goal: 'flavia' }))
+  for (const q of small) {
+    const at = standing.get(q.mark.id), n = names.find((e) => e.id === 'shrine:' + q.mark.id)
+    assert.ok(at && off(q, at) < 2, q.name + ': nothing stands there')
+    if (n) assert.ok(off(n, at) < 2 && off(n.e.n, at) < 2, q.name + ': its name and its card')
+  }
 })
 test('one is sent to open ground before the arch, and gets there', () => {
   for (const { m, ...at } of drawn.values()) {
