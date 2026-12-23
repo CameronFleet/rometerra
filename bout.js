@@ -303,7 +303,8 @@ export function boutTick(b, dt, me) {
   for (const loaf of b.bread) {
     if (q.t < loaf.at || loaf.gone) continue
     if (q.t > loaf.till) loaf.gone = true
-    else if (Math.hypot(loaf.x - me.x, loaf.z - me.z) < 1.1 && q.you.hp < q.you.max) {
+    else if (Math.hypot(loaf.x - me.x, loaf.z - me.z) < 1.1) {
+      if (q.you.hp >= q.you.max) shift(b, 3) // not hurt: he eats it all the same, and they like that
       loaf.gone = true
       b.tally.loaves++
       q.you.hp = Math.min(q.you.max, q.you.hp + Math.round(q.you.max * CROWD.heal))
