@@ -2,7 +2,8 @@
 // stands still meanwhile (view.js `racing`), the Circus is kept whole (great-view.js holdGreat), and all that moves is here:
 // sixteen horses out of one drawing, four chariots, the drivers, reins and dust, in about twenty draws.
 import * as T from 'three'
-import { create, step, go, part, place, LAP, DT, COLOURS } from './chariot.js'
+import { create, step, go, part, place, LAP, DT, COLOURS, FEEL, START } from './chariot.js'
+import { text } from './quests/text-races.js'
 import { models, POSES, UNIT } from './chariot-models.js'
 import { raceSound } from './chariot-sound.js'
 import { great, without } from './great.js'
@@ -36,9 +37,10 @@ const matter = () => clearing(new T.MeshStandardMaterial({ vertexColors: true, f
 function stage() {
   const root = new T.Group(), kinds = {}, stone = matter()
   const add = (id, most) => { const m = new T.InstancedMesh(geometry(id), stone, most); m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.setColorAt(0, new T.Color(1, 1, 1)); m.count = 0; root.add(m); return (kinds[id] = m) }
-  add('horse', 16); add('horseDyed', 16); add('wheel', 8); add('chariot', 4); add('chariotDyed', 4)
+  add('horse', 16); add('horseDyed', 16); add('wheel', 20); add('chariot', 10); add('chariotDyed', 10); add('heap', 60); add('sack', 40); add('lamp', 40); add('egg', 7); add('dolphin', 7); add('starter', 1); add('cloth', 1)
   for (let i = 0; i < POSES; i++) add('legs' + i, 16)
-  for (const k of ['stands', 'dragged', 'sits']) add(k, 4), add(k + 'Dyed', 4)
+  for (const k of ['stands', 'dragged', 'sits']) add(k, 5), add(k + 'Dyed', 5)
+  for (const k of ['rake', 'groom']) add(k, 30), add(k + 'Dyed', 30)
   // Reins: a thin band from his hands to each horse's bit.
   const reins = new T.BufferGeometry(), REINS = 16
   reins.setAttribute('position', new T.BufferAttribute(new Float32Array(REINS * 12), 3).setUsage(T.DynamicDrawUsage))
@@ -48,7 +50,7 @@ function stage() {
   const dot = document.createElement('canvas'); dot.width = dot.height = 64
   const c = dot.getContext('2d'), fade = c.createRadialGradient(32, 32, 0, 32, 32, 32); fade.addColorStop(0, 'rgba(255,255,255,1)'); fade.addColorStop(0.45, 'rgba(255,255,255,.55)'); fade.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = fade; c.fillRect(0, 0, 64, 64)
   const soft = new T.CanvasTexture(dot)
-  const shade = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), Object.assign(new T.MeshBasicMaterial({ map: soft, color: 0x3a2012, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), { defines: { RIGID_BODY: 1 } }), 24)
+  const shade = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), Object.assign(new T.MeshBasicMaterial({ map: soft, color: 0x3a2012, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), { defines: { RIGID_BODY: 1 } }), 64)
   shade.frustumCulled = false; shade.renderOrder = 1; root.add(shade)
   // Dust: soft dots, larger and fainter as they age.
   const N = 260, dust = new T.BufferGeometry(), at = new Float32Array(N * 3), look = new Float32Array(N * 3), tone = new Float32Array(N * 3), life = Array.from({ length: N }, () => ({ age: 9, last: 1, x: 0, y: 0, z: 0, u: 0, v: 0, w: 0, size: 1, thick: 1 }))
@@ -83,7 +85,7 @@ export function raceStage({ s, p, view }) {
   const o = great.circus, R = view.racing, home = { x: p.x, z: p.z }
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = './chariot.css'; document.head.append(css)
   const ui = document.createElement('div'); ui.id = 'race'
-  ui.innerHTML = `<div class="top" hidden><div class="place"></div><div class="lap"></div></div><div class="breath" hidden>Breath<i><b></b></i></div><div class="word" role="status"></div><div class="stick" hidden><i></i></div><button class="knife" hidden>Cut the reins</button><button class="stop plain" aria-label="Pause" hidden>❚❚</button><div class="card"></div>`
+  ui.innerHTML = `<div class="top" hidden><div class="place"></div><div class="lap"></div></div><div class="breath" hidden><span></span><i><b></b></i></div><div class="word" role="status"></div><div class="stick" hidden><i></i></div><button class="knife" hidden>Cut the reins</button><button class="stop plain" aria-label="Pause" hidden>❚❚</button><div class="card"></div>`
   document.body.append(ui)
   const $ = (q) => ui.querySelector(q), card = $('.card'), word = $('.word')
   const ears = raceSound(s), lens = new T.PerspectiveCamera(66, 1, 0.3, 700)
@@ -141,7 +143,7 @@ export function raceStage({ s, p, view }) {
   // ---- Cards
   const put = (html) => { card.innerHTML = html; card.hidden = !html }
   const buttons = (...list) => { const row = document.createElement('div'); row.className = 'row'; for (const [name, f, plain] of list) { const b = document.createElement('button'); b.textContent = name; if (plain) b.className = 'plain'; b.onclick = f; row.append(b) } card.append(row) }
-  const touchy = matchMedia('(pointer: coarse)').matches
+  const touchy = matchMedia('(pointer: coarse)').matches, how = touchy ? 'touch' : 'keys'
   function rules() {
     put(`<h2>Three laps</h2>${touchy ? '<p>Put your thumb anywhere.</p><dl><dt>Slide sideways</dt><dd>lean</dd><dt>Pull down</dt><dd>hold them in</dd><dt>Push up</dt><dd>give them their heads</dd><dt>Let go</dt><dd>an easy gallop</dd></dl>' : '<dl><dt>A, D</dt><dd>lean</dd><dt>S</dt><dd>hold them in</dd><dt>W</dt><dd>give them their heads</dd><dt>Space</dt><dd>cut the reins</dd></dl>'}<p style="margin-top:12px">Hold them in before the post, lean in close, and let them go as it opens.</p>`)
     buttons(['Race', begin])
@@ -163,9 +165,9 @@ export function raceStage({ s, p, view }) {
   function begin() {
     round++; line(); put(''); mode = 'run'; last = 0; wait = 0
     for (const k of ['.top', '.breath', '.stop']) $(k).hidden = false
-    tell('Ready', false, '', 1.6); hold = 2.1
+    drop = 0; counted = 0; hold = round > 1 ? 3 : 4.6; tell(text.race.start, false, round > 1 ? '' : '“' + text.starter.ready[floor(Math.random() * text.starter.ready.length)] + '”', hold - 0.4)
   }
-  function start() { hold = 0; go(race); tell('Go!', false, '', 0.8); crowd.beat = 1; ears.knock(140, 0.3, 0.5, 0.8) }
+  function start() { hold = 0; go(race); tell(text.starter.drop, false, '', 0.8); crowd.beat = 1; ears.horn(); ears.knock(140, 0.3, 0.5, 0.8) }
   function ended() {
     const q = race.you, home = q.done !== null, best = Number.isFinite(act.best) ? act.best : null
     mode = 'done'
@@ -175,39 +177,103 @@ export function raceStage({ s, p, view }) {
     buttons(['Race again', begin], ['Leave', leave, 1])
     stats.last = { place: q.place, home, time: q.done && q.done - race.t0, state: q.state }
   }
+  let back = []
   function leave() {
-    mode = 'off'; ui.hidden = true; ears.frame({ v: 0, stride: 0, near: 0, full: 0, quiet: true }); keys.clear()
+    for (const f of back) f()
+    back = []; mode = 'off'; ui.hidden = true; ears.frame({ v: 0, stride: 0, near: 0, full: 0, quiet: true }); keys.clear()
     R.end(); sc.dispose(); document.body.classList.remove('racing'); Object.assign(p, home)
   }
-  const TOUCH = { post: 'the post', wreck: 'the wreck' }
+  // One of a few lines, never the same twice running.
+  const said1 = {}
+  const one = (k, list = text.moments[k]) => { let i = floor(Math.random() * list.length); if (list.length > 1 && i === said1[k]) i = (i + 1) % list.length; said1[k] = i; return list[i] }
+  const once = new Set(), first = (k) => !once.has(k) && !!once.add(k)
   function news(e) {
     const q = race.teams.find((t) => t.colour === e.colour), a = q && act[q.colour]
     if (e.type === 'crack' || e.type === 'crash') { a.jolt = 1; const [x, z] = place(q.s, q.d - 1.6); for (let i = 0; i < 26; i++) sc.puff(x, 0.4 + 0.5 * Math.random(), z, (Math.random() - 0.5) * 9, 1 + Math.random() * 4, (Math.random() - 0.5) * 9, 0.8, 0.8, 0.5, i % 2) }
     if (e.type === 'crash') { const [, , yaw] = place(q.s, q.d); a.fall = { t: 0, x: a.axle[0], z: a.axle[1], yaw: a.yaw, u: sin(yaw) * q.v * 0.55, w: cos(yaw) * q.v * 0.55, side: race.roll() < 0.5 ? 1 : -1 } }
-    if (!e.you) return void (e.type === 'crash' && ((crowd.beat = 1), tell(e.colour[0].toUpperCase() + e.colour.slice(1) + ' is down!', false, '', 1.6)))
+    if (!e.you) return void (e.type === 'crash' && ((crowd.beat = 1), tell(driverOf(e.colour).name + ' is down!', false, '“' + driverOf(e.colour).crash + '”', 1.8)))
     if (e.type === 'shaving') { a.shave = 1; crowd.beat = max(crowd.beat, 0.8) }
     if (e.type === 'turn') {
       if (e.grade === 'shaved' || e.grade === 'close') taught++
-      if (e.grade === 'shaved') act.best = min(act.best ?? 9, max(0, e.spare)), (crowd.beat = 1), tell('Shaved it!', true, max(1, Math.round(max(0, e.spare) * 100)) + ' cm to spare', 1.7), ears.knock(520, 0.5, 0.22, 0.1), ears.knock(780, 0.6, 0.16, 0)
+      if (e.grade === 'shaved') act.best = min(act.best ?? 9, max(0, e.spare)), (crowd.beat = 1), tell(one('shave'), true, max(1, Math.round(max(0, e.spare) * 100)) + ' cm to spare', 1.7), ears.knock(520, 0.5, 0.22, 0.1), ears.knock(780, 0.6, 0.16, 0)
       else if (e.grade === 'close') act.best = min(act.best ?? 9, max(0, e.spare)), (crowd.beat = 0.7), tell('Close', false, '', 1)
-      else if (e.grade === 'wide') tell('Wide', false, race.you.turn < 4 ? 'Hold them in sooner' : '', 1.2)
+      else if (e.grade === 'wide') tell(one('wide'), false, '', 1.3)
     }
-    if (e.type === 'crack') tell('A wheel is cracked', false, 'Once more and it goes', 2), ears.knock(110, 0.4, 0.9, 0.9), ears.knock(420, 0.2, 0.6, 1)
-    if (e.type === 'crash') tell('Hold on!', false, 'You hit ' + (TOUCH[e.why] || 'the stone'), 2), (crowd.beat = 1), ears.knock(70, 0.7, 1, 0.9), ears.knock(260, 0.35, 0.8, 1)
+    if (e.type === 'crack') tell('A wheel is cracked', false, 'Once more and it goes', 2.2), ears.knock(110, 0.4, 0.9, 0.9), ears.knock(420, 0.2, 0.6, 1)
+    if (e.type === 'crash') tell('Hold on!', false, one(q.goal != null ? 'spare' : 'noSpare'), 3), (a.old = null), (crowd.beat = 1), ears.knock(70, 0.7, 1, 0.9), ears.knock(260, 0.35, 0.8, 1)
     if (e.type === 'scrape' || e.type === 'shove') (a.jolt = max(a.jolt, 0.45)), ears.knock(120, 0.2, 0.5, 0.9)
-    if (e.type === 'blown') tell('They’re blown', false, 'Let them gallop easy', 1.8)
-    if (e.type === 'cut') tell(e.home ? 'They know the way' : 'They’re off to the stable', false, '', 2.2)
-    if (e.type === 'lap' && e.laps === 2) tell('Last lap', false, '', 1.6), (crowd.beat = 1)
+    if (e.type === 'low') first('low') && tell(text.race.low, false, '', 1.4), ears.blow()
+    if (e.type === 'blown') tell(text.race.tired.split('. ')[0], false, text.race.tired.split('. ')[1], 1.9), ears.blow()
+    if (e.type === 'cut') tell(one('cut'), false, e.home ? one('alone') : '', 2.4)
+    if (e.type === 'slipped') tell(one('slipped'), false, e.home ? one('alone') : '', 2.4), (crowd.beat = 0.6)
+    if (e.type === 'knock') {
+      (a.jolt = 0.8), ears.knock(e.kind === 'lamp' ? 640 : 150, 0.18, 0.6, 0.7), (crowd.beat = max(crowd.beat, 0.5))
+      tell(text.moments.bump[e.kind === 'lamp' ? 0 : e.kind === 'rake' ? 1 : 2], false, '', 1.1)
+      const [x, z] = place(q.s - 4.6, q.d + q.roll); for (let i = 0; i < 14; i++) sc.puff(x, 0.4, z, (Math.random() - 0.5) * 6, 1 + Math.random() * 3, (Math.random() - 0.5) * 6, 0.9, 0.8, 0.6)
+    }
+    if (e.type === 'spare') tell(text.shouts.spare[0], false, '', 1.4), (crowd.beat = 0.8), (a.old = a.fall), (a.fall = null)
+    if (e.type === 'remount') tell(one('remount'), true, '', 1.7), (crowd.beat = 1), (a.man = null), ears.knock(140, 0.3, 0.6, 0.8), ears.knock(210, 0.3, 0.4, 0.3)
+    if (e.type === 'lap' && e.laps === race.laps - 1) tell(text.race.lastLap, false, '', 1.6), (crowd.beat = 1), ears.horn()
+    if (e.type === 'lap') ears.knock(880, 0.5, 0.12, 0), (act.passed = 0)
     if (e.type === 'home') (crowd.beat = 1), tell(e.place === 1 ? 'You won!' : NTH[e.place], e.place === 1, '', 3)
   }
 
+  const driverOf = (c) => Object.values(text.rivals).find((q) => q.colour === c && (c !== 'white' || (q.name === 'Sura') === (mine !== 'white')))
   // ---- One picture
+  // A chariot with its wheels. broken: the fall it lies in; one wheel has gone its own way.
+  function wagon(cloth, x, z, yaw, tip, lift, pitch, spin, broken) {
+    pose(M, x, FLOOR + lift, z, yaw, pitch, tip); put1('chariot', 0xffffff); put1('chariotDyed', cloth); A.copy(M)
+    for (const e of [-1, 1]) {
+      if (broken && e === broken.side) { const k = min(1.4, broken.t); pose(M, x + e * cos(yaw) * (1 + 2.4 * k), FLOOR + 0.1 + abs(sin(k * 5)) * 0.5 * (1.4 - k), z - e * sin(yaw) * (1 + 2.4 * k), yaw + k, 0, PI / 2) }
+      else { pose(M, e * 0.6, 0.43, 0, 0, broken ? 0 : spin, 0); M.premultiply(A) }
+      put1('wheel', 0xffffff)
+    }
+    shade1(x, z, yaw, 1.7, 1.7)
+  }
+  let shades = 0
+  const shade1 = (x, z, yaw, w, l) => { if (shades > 63) return; M.compose(V.set(x, FLOOR + 0.03, z), Q.setFromEuler(E.set(0, yaw, 0)), W.set(w, 1, l)); sc.shade.setMatrixAt(shades++, M) }
+  const spareAt = (q) => place(q.goal - 4.5, FEEL.line + 4.6)
+  // What he meets on his stomach, and the men who wait for him at the start.
+  function sands() {
+    const q = race.you
+    if (q.trail) for (const o of q.trail) if (o.s > q.s - 16 && o.s < q.s + 75 && (q.state === 'drag' || q.state === 'mount' || q.cut) && (q.goal == null || o.s < q.goal - 6)) {
+      const [x, z, yaw] = place(o.s, o.d), knocked = o.hit > 0
+      if (o.kind === 'rake') { const out = o.d > FEEL.line ? 1 : -1; pose(M, x, FLOOR + (knocked ? 0.1 : 0), z, yaw - out * 1.2 + 0.15 * sin(clockT * 5 + o.s), knocked ? 1.4 : 0.1 * sin(clockT * 5 + o.s)); put1('rake', 0xffffff); put1('rakeDyed', 0x8a6a48) }
+      else { pose(M, x, FLOOR + (o.kind === 'heap' && knocked ? -0.25 : 0), z, yaw + o.s, 0, 0, o.kind === 'heap' ? 1.05 : 1); put1(o.kind, 0xffffff) }
+      shade1(x, z, 0, 1.5, 1.5)
+    }
+    if (q.goal != null && q.state === 'drag') {
+      const [x, z, yaw] = spareAt(q); wagon(CLOTH[q.colour], x, z, yaw, 0, 0, 0, 0)
+      for (const s of [-1, 1]) { const [gx, gz] = place(q.goal - 4 + s * 1.8, FEEL.line + 3 + (s > 0 ? 0 : 3)); pose(M, gx, FLOOR + 0.16 * abs(sin(clockT * 7 + s)), gz, yaw + PI + 0.3 * s); put1('groom', 0xffffff); put1('groomDyed', s > 0 ? CLOTH[q.colour] : 0x8a6a48); shade1(gx, gz, 0, 1, 1) }
+    }
+    // The laps: an egg comes down and a dolphin turns over for each one done.
+    const done = clamp(q.turn >> 1, 0, race.laps)
+    counted += (done - counted) * 0.06
+    for (let i = 0; i < 7; i++) {
+      const left = 7 - race.laps, k = clamp(counted - (i - left)), up = i < left ? 1 : k, y = BASE + 4.6 + 0.45
+      const ex = -44 + ((i - 3) * 5.4) / 7, low = BASE + 4.6 * 0.42 + 0.14
+      pose(M, ex, y + (low - y) * up * up, 0.45 * sin(PI * up), 0, 0, 0); put1('egg', 0xffffff)
+      pose(M, 92 + ((i - 3) * 5.5) / 7, y + 0.4, 0, 0, up * 0.75 + sin(PI * up) * 0.9); put1('dolphin', 0xffffff)
+    }
+  }
+  const BASE = 0.95
+  let counted = 0, drop = 0
+  // The start: he stands on his box beside the way in, arm up; then the cloth falls.
+  function started(dt) {
+    if (race.t > 9 && race.going) return
+    const [x, z] = place(START + 46, -5.5), yaw = -PI / 2
+    pose(M, x, 0, z, yaw); put1('starter', 0xffffff)
+    if (race.going) drop += dt
+    const f = race.going ? drop : 0, fall = min(5.2, 2.6 * f * f)
+    pose(M, x + 0.1 + 0.5 * f * sin(f * 6), 5.5 - fall, z + 0.7, yaw + f * 2 + 0.2 * sin(clockT * 3), f ? 0.7 * sin(f * 7) : 0.08 * sin(clockT * 4), 0, 1.15); if (f < 5) put1('cloth', 0xffffff)
+  }
   const put1 = (id, hue) => { const m = sc.kinds[id]; m.setMatrixAt(m.count, M); m.setColorAt(m.count, HUE.set(hue)); m.count++ }
   function draw(dt) {
     for (const m of Object.values(sc.kinds)) m.count = 0
     const bands = sc.reins.attributes.position.array; bands.fill(0)
-    let shades = 0, band = 0
-    const shadow = (x, z, yaw, w, l) => { M.compose(V.set(x, FLOOR + 0.03, z), Q.setFromEuler(E.set(0, yaw, 0)), W.set(w, 1, l)); sc.shade.setMatrixAt(shades++, M) }
+    let band = 0
+    const shadow = shade1
+    shades = 0; sands(); started(dt)
     for (const q of race.teams) {
       const a = act[q.colour], cloth = CLOTH[q.colour], [x, z, yaw0] = place(q.s, q.d), mineToo = q.you
       if (q.state === 'out' && !a.gone) a.gone = 1
@@ -219,6 +285,7 @@ export function raceStage({ s, p, view }) {
       a.axle = [hx - (px / l) * HITCH, hz - (pz / l) * HITCH]
       a.yaw = atan2(px, pz)
       if (q.state === 'drag') a.man ||= [a.axle[0], a.axle[1], a.yaw]
+      const mount = q.state === 'mount'
       const pace = q.v / 5.7
       a.stride += pace * dt; a.jolt *= exp(-4 * dt)
       const lean = mineToo ? hand.lean : q.lean
@@ -228,14 +295,15 @@ export function raceStage({ s, p, view }) {
       ACROSS.forEach((u, i) => {
         const f = a.stride + a.legs[i], up = q.v < 0.6 ? 0 : 1, turn = yaw - q.lean * 0.1 + sin(f * 0.7 + i) * 0.015, z1 = (i % 2) * 0.12 + stretch * 0.12 * sin(f * 0.4 + i * 2)
         const X = x + cos(yaw) * u + sin(yaw) * z1, Z = z - sin(yaw) * u + cos(yaw) * z1
-        const rise = up * 0.09 * max(0, sin(f * 2 * PI + 0.6)), pitch = up * (0.075 * sin(f * 2 * PI) - gather * 0.09 + stretch * 0.05)
+        const rise = up * 0.09 * max(0, sin(f * 2 * PI + 0.6)), tired = q.state === 'drive' ? (q.blown ? 1 : clamp((0.25 - q.breath) * 3)) : 0, pitch = up * ((0.075 - 0.03 * tired) * sin(f * 2 * PI) - gather * 0.09 + stretch * 0.05 + tired * (0.1 + 0.05 * sin(clockT * 9 + i)))
         pose(M, X, FLOOR + rise, Z, turn, pitch, q.lean * 0.05)
         put1('horse', COATS[q.colour][i]); put1('horseDyed', cloth)
         const k = q.v < 0.6 ? 7 : ((floor(f * POSES) % POSES) + POSES) % POSES
         put1('legs' + k, COATS[q.colour][i])
         shadow(X, Z, yaw, 0.95, 2.9)
+        if (tired > 0.2 && q.you && Math.random() < dt * 5 * tired) sc.puff(X + sin(turn) * 1.7, 1.5, Z + cos(turn) * 1.7, sin(yaw) * q.v * 0.7, 0.4, cos(yaw) * q.v * 0.7, 0.5, 0.5, 0.75)
         // The bit, for the reins
-        if (q.state !== 'loose' && q.state !== 'out') {
+        if (q.state !== 'loose' && q.state !== 'out' && !mount) {
           const bx = X + sin(turn) * 1.2, bz = Z + cos(turn) * 1.2, by = FLOOR + rise + 1.72, far = q.state === 'drag'
           const at = far ? a.man : null, hX = far ? at[0] : a.axle[0] + sin(a.yaw) * 0.45, hZ = far ? at[1] : a.axle[1] + cos(a.yaw) * 0.45, hY = far ? 0.55 : FLOOR + 1.62, t = 0.022, n = band++ * 12
           if (hX !== undefined) bands.set([hX - cos(yaw) * t, hY, hZ + sin(yaw) * t, hX + cos(yaw) * t, hY, hZ - sin(yaw) * t, bx - cos(yaw) * t, by, bz + sin(yaw) * t, bx + cos(yaw) * t, by, bz - sin(yaw) * t], n)
@@ -252,16 +320,15 @@ export function raceStage({ s, p, view }) {
         a.roll += (-(lean * 0.05) - swing - a.roll) * ease(8, dt)
         tip = a.roll + wob + a.jolt * 0.22 * sin(clockT * 40); lift = a.jolt * 0.12 * abs(sin(clockT * 31)) + 0.012 * sin(a.stride * 9); pitch = -0.02 * q.v / 20
       }
-      const gone = race.wrecks.find((w) => w.colour === q.colour)?.gone
-      if (!gone) {
-        pose(M, cx, FLOOR + lift, cz, cyaw, pitch, tip); put1('chariot', 0xffffff); put1('chariotDyed', cloth); A.copy(M)
-        for (const e of [-1, 1]) {
-          if (a.fall && e === a.fall.side) { const k = min(1.4, a.fall.t); pose(M, cx + e * cos(cyaw) * (1 + 2.4 * k), FLOOR + 0.1 + abs(sin(k * 5)) * 0.5 * (1.4 - k), cz - e * sin(cyaw) * (1 + 2.4 * k), cyaw + k, 0, PI / 2) }
-          else { pose(M, e * 0.6, 0.43, 0, 0, a.fall ? 0 : a.spin, 0); M.premultiply(A) }
-          put1('wheel', 0xffffff)
-        }
-        shadow(cx, cz, cyaw, 1.7, 1.7)
+      if (q.state === 'mount') { // the grooms run the spare in behind the horses
+        const k = clamp(1 - q.mounts / FEEL.mounts), e = k * k * (3 - 2 * k), [sx, sz] = spareAt(q), A1 = a.axle
+        wagon(cloth, sx + (A1[0] - sx) * e, sz + (A1[1] - sz) * e, a.yaw, 0.1 * sin(k * 9), 0.02, 0, k * 6)
+        const [mx, mz] = a.man; pose(M, mx + (A1[0] - mx) * e, FLOOR + 0.55 * e, mz + (A1[1] - mz) * e, a.yaw, 0.5 * (1 - e)); put1('stands', 0xffffff); put1('standsDyed', cloth)
+        for (const s of [-1, 1]) { pose(M, sx + (A1[0] - sx) * e + cos(a.yaw) * s * 1.2 - sin(a.yaw) * 0.7, FLOOR, sz + (A1[1] - sz) * e - sin(a.yaw) * s * 1.2 - cos(a.yaw) * 0.7, a.yaw); put1('groom', 0xffffff); put1('groomDyed', 0x8a6a48) }
       }
+      if (a.old) { const f = a.old; if (!race.wrecks.some((w) => w.colour === q.colour && w.gone)) wagon(cloth, f.x, f.z, f.yaw + 2.6 * f.side, f.side * PI * 0.56, 0.3, 0, 0, f) }
+      const gone = race.wrecks.find((w) => w.colour === q.colour)?.gone && a.fall
+      if (!gone && q.state !== 'mount') wagon(cloth, cx, cz, cyaw, tip, lift, pitch, a.spin, a.fall)
       // The driver
       if (q.state === 'drive') {
         pose(M, -(a.look) * 0.13, 0.52, -0.05 - gather * 0.13 + stretch * 0.08, 0, gather * -0.2 + stretch * 0.14 + 0.03 * sin(a.stride * 2 * PI), -a.look * 0.3); M.premultiply(A)
@@ -269,8 +336,9 @@ export function raceStage({ s, p, view }) {
       } else if (q.state === 'drag') {
         const back = 4.9, k = clamp((race.t - q.fell.t) / 0.5)
         const dx = hx - a.man[0], dz = hz - a.man[1], L = hypot(dx, dz) || 1
-        a.man = [hx - (dx / L) * back, hz - (dz / L) * back, atan2(dx, dz)]
-        pose(M, a.man[0], FLOOR + 0.05 + (1 - k) * 0.9 + 0.13 * abs(sin(a.stride * 5)), a.man[1], a.man[2] + 0.12 * sin(a.stride * 2.3), -0.05 * sin(a.stride * 5), 0.45 * sin(a.stride * 1.7) - a.look * 0.4)
+        const [rx, rz, ry] = place(q.s - 4.3, q.d + q.roll), e = ease(16, dt); void L
+        a.man = [a.man[0] + (rx - a.man[0]) * max(e, k * 0.4), a.man[1] + (rz - a.man[1]) * max(e, k * 0.4), atan2(dx, dz)]; void ry; void back
+        pose(M, a.man[0], FLOOR + 0.05 + (1 - k) * 0.9 + 0.13 * abs(sin(a.stride * 5)), a.man[1], a.man[2] + 0.12 * sin(a.stride * 2.3), -0.05 * sin(a.stride * 5), 0.18 * sin(a.stride * 1.7) - q.rollW * 0.32)
         put1('dragged', 0xffffff); put1('draggedDyed', cloth); shadow(a.man[0], a.man[1], a.man[2], 0.9, 2.3)
       } else if (q.cut) {
         a.sit ||= [...(a.man || [x, z, yaw])]
@@ -303,11 +371,12 @@ export function raceStage({ s, p, view }) {
     seen ||= { x: now[0], z: now[1], yaw: now[2], roll: 0, fov: 62, back: 8.4, high: 3.5, D }
     seen.x = now[0]; seen.z = now[1]
     seen.yaw += (on[2] - seen.yaw) * (first ? 1 : ease(still ? 4.5 : 7.5, dt))
-    const far = q.state === 'drive' ? 0 : 2, back = (wide ? 8.2 : 9.4) + (still ? 3 : 0) + far + clamp((q.v - 17) / 6, -0.6, 1) * (still ? 0 : 0.8), high = (wide ? 3.3 : 4.1) + (still ? 1.8 : 0) + far * 0.4
+    const far = q.state === 'drive' ? 0 : 3, back = (wide ? 8.2 : 9.4) + (still ? 3 : 0) + far + clamp((q.v - 17) / 6, -0.6, 1) * (still ? 0 : 0.8), high = (wide ? 3.3 : 4.1) + (still ? 1.8 : 0) + far * 0.6
     seen.back += (back - seen.back) * ease(3, dt); seen.high += (high - seen.high) * ease(3, dt)
     const roll = still ? 0 : -q.lean * 0.035 + clamp((q.out || 0) * 0.008, 0, 0.07)
     seen.roll += (roll - seen.roll) * ease(6, dt)
-    const fov = (wide ? 50 : 64) + (still ? 0 : clamp((q.v - 17) / 5, -0.5, 1.2) * 6)
+    const waits = mode === 'run' && hold > 0 && hold < 1.7
+    const fov = waits && !still ? (wide ? 36 : 46) : (wide ? 50 : 64) + (still ? 0 : clamp((q.v - 17) / 5, -0.5, 1.2) * 6)
     seen.fov += (fov - seen.fov) * ease(3.5, dt)
     const shake = still ? 0 : a.jolt * 0.16 + (q.near < 1 && part(q.s).arc ? 0.015 : 0), jx = shake * sin(clockT * 57), jy = shake * sin(clockT * 71)
     CLEAR.value = seen.back - 4.6 // (short of his own wheels)
@@ -326,18 +395,31 @@ export function raceStage({ s, p, view }) {
     const n = q.turn * 3 + (p.arc ? (p.u > 0.55 ? 2 : 1) : 0)
     if (n === said || (!p.arc && p.to > 34)) return
     said = n
-    if (!p.arc) tell('Hold them in', false, touchy ? 'Pull down' : 'Press S', 1.3)
-    else if (n % 3 === 1) tell('Lean in', false, touchy ? 'Slide left, gently' : 'Tap A', 1.1)
-    else tell('Let them go!', false, touchy ? 'Push up' : 'Press W', 1)
+    if (!p.arc) tell(text.drive.hold[how], false, '', 1.4)
+    else if (n % 3 === 1) tell('Now lean in, gently', false, '', 1.1)
+    else tell(text.drive.free[how], false, '', 1.1)
   }
   let shown = ''
   function board() {
     const q = race.you, n = min(race.laps, floor(max(0, q.s) / LAP) + 1), key = q.place + '/' + n
-    if (key !== shown) { shown = key; const t = NTH[q.place]; $('.place').innerHTML = t[0] + '<sup>' + t.slice(1) + '</sup>'; $('.lap').textContent = 'Lap ' + n + ' of ' + race.laps }
-    $('.breath b').style.transform = `scaleX(${q.breath.toFixed(3)})`
-    $('.breath').classList.toggle('blown', q.blown)
-    $('.breath').hidden = q.state !== 'drive' || mode !== 'run'
-    $('.knife').hidden = !(q.state === 'drag' && race.t - q.fell.t > 2) || mode !== 'run'
+    if (key !== shown) { shown = key; const t = NTH[q.place]; $('.place').innerHTML = t[0] + '<sup>' + t.slice(1) + '</sup>'; $('.lap').textContent = text.race.laps.replace('{n}', n).replace('{of}', race.laps) }
+    const drags = q.state === 'drag', name = drags ? text.race.grip : text.race.breath
+    if ($('.breath span').textContent !== name) $('.breath span').textContent = name
+    $('.breath b').style.transform = `scaleX(${max(0, drags ? q.grip : q.breath).toFixed(3)})`
+    $('.breath').classList.toggle('blown', drags ? q.grip < 0.35 : q.blown)
+    $('.breath').classList.toggle('low', !drags && !q.blown && q.breath < 0.25)
+    $('.breath').hidden = !(drags || q.state === 'drive') || mode !== 'run' || q.done !== null
+    const knife = $('.knife'), was = knife.hidden
+    knife.hidden = !(drags && race.t - q.fell.t > 1.5) || mode !== 'run'
+    if (was && !knife.hidden) knife.classList.toggle('right', !!thumb && thumb.x < innerWidth / 2) // (the corner his thumb is not in)
+    // A place won or lost is felt, not only read.
+    if (race.t > 5 && q.done === null && q.place !== act.place && act.place) {
+      if ((act.steady = (act.steady || 0) + 1) > 20) {
+        const up = q.place < act.place; act.place = q.place; act.steady = 0
+        if (up) ears.knock(392, 0.25, 0.3, 0), setTimeout(() => ears.knock(587, 0.4, 0.3, 0), 110), (crowd.beat = max(crowd.beat, 0.75)); else ears.knock(196, 0.4, 0.3, 0.1)
+        const el = $('.place'); el.classList.remove('up', 'down'); void el.offsetWidth; el.classList.add(up ? 'up' : 'down')
+      }
+    } else (act.steady = 0), (act.place ||= q.place)
   }
   $('.knife').onclick = () => (hand.cut = true)
   $('.stop').onclick = () => pause(true)
@@ -354,17 +436,22 @@ export function raceStage({ s, p, view }) {
       if (frames < 40) return false
       sc = stage(); sc.root.position.set(o.x, o.base, o.z); sc.root.rotation.y = o.yaw; R.scene.add(sc.root)
       R.begin(o, (k) => k.startsWith('under'))
-      line(); mode = 'load'
+        line(); mode = 'load'
     }
     const dt = last ? min(0.1, (t - last) / 1000) : 1 / 60
     if (last && mode === 'run') stats.times.push(t - last)
     last = t; clockT += dt
     if (mode === 'load') {
       const k = R.load(10)
-      if (k === 1) (mode = 'card'), rules()
+      if (k === 1) {
+        const eggs = (x, y, z) => abs(x + 44) < 3.3 && abs(z) < 0.7 && y > 3.04 && y < 4.05, tops = (x, y, z) => (abs(x + 44) < 3.4 || abs(x - 92) < 3.4) && abs(z) < 1.2 && y > 6.02 && y < 8.2
+        back = [R.flatten('barrier-west', eggs, 2.95), R.flatten('barrier-west', tops, 5.9), R.flatten('barrier-east', tops, 5.9)]; mode = 'card'; rules()
+      }
     }
     if (mode === 'run') {
-      if (hold > 0) { if ((hold -= dt) <= 0) start() }
+      if (hold > 0) { if ((hold -= dt) <= 0) start(); else { // they walk up to the line, stand, and wait
+        const k = max(0, hold - 1.4); for (const q of race.teams) (q.s = START - k * 2.3), (q.v = k > 0 ? 2.3 : 0) }
+      }
       else {
         if (auto) Object.assign(hand, auto(race, race.you)); else hands(dt)
         const cut = race.you.cut

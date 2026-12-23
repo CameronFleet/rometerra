@@ -29,7 +29,7 @@ export function run(seed, make, options = {}) {
 }
 if (process.argv[1].endsWith('chariot-sim.js')) {
   const n = +process.argv[2] || 400, mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1), pc = (x) => Math.round(100 * x) + '%'
-  const ladder = process.env.LADDER ? Object.fromEntries([0.1, 0.25, 0.4, 0.7, 1.1, 1.6, 2.4].map((k) => ['spare ' + k, (roll) => bots.good(roll, { spare: k })])) : bots
+  const { rolls, ...hands } = bots, ladder = process.env.LADDER ? Object.fromEntries([0.1, 0.25, 0.4, 0.7, 1.1, 1.6, 2.4].map((k) => ['spare ' + k, (roll) => bots.good(roll, { spare: k })])) : hands
   for (const [name, make] of Object.entries(ladder)) {
     const all = Array.from({ length: n }, (_, i) => run(i + 1, make, { level: +(process.env.LEVEL || 1) })), g = {}
     for (const o of all) for (const k in o.grades) g[k] = (g[k] || 0) + o.grades[k]

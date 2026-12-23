@@ -22,6 +22,8 @@ export function raceSound(s) {
   }
   return {
     wake, knock,
+    blow: () => { knock(190, 0.45, 0.32, 1, -0.1); setTimeout(() => knock(170, 0.5, 0.26, 1, 0.15), 330) }, // the horses, blowing
+    horn: () => { for (const [i, f] of [220, 330].entries()) setTimeout(() => { if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime, o = ctx.createOscillator(), w = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.97, t); o.frequency.linearRampToValueAtTime(f, t + 0.06); w.type = 'lowpass'; w.frequency.value = 1300; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.05); g.gain.setValueAtTime(0.16, t + 0.28 + i * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45 + i * 0.4); o.connect(w).connect(g).connect(out); o.start(t); o.stop(t + 1) }, i * 170) },
     // Once a frame. v: speed; stride: how many strides are done; near: 0 to 1, how close to the post; full: the crowd, 0 to 1; state
     frame({ v, stride, near, full, state, quiet }) {
       if (!ctx) return

@@ -156,7 +156,7 @@ export const text = {
     breath: 'Breath',
     low: 'Breath low',
     grip: 'Grip',
-    tired: 'They’re blown. Let them breathe',
+    tired: 'They’re tired. Let them gallop easy',
     dust: 'Dust. You can’t see the post',
     shelter: 'In his shelter. They’re resting',
     quit: 'Leave the race',

@@ -34,8 +34,8 @@ export const FEEL = {
   shaved: 0.45, close: 1.2, tonsor: 1.1, // metres to spare
   wall: 22.1, rail: 6.2, wide: 3.9, long: 6.4, // outer wall; along the barrier; what a team fills
   surge: 2.2, surgeBy: 3.2, shaveBreath: 0.12,
-  drag: 14.2, alone: 13.6,
-  spare: 24, mounts: 1.5, // where in a lap the grooms wait with a spare chariot; seconds until he is in it
+  drag: 16.2, alone: 13.6,
+  spare: 24, mounts: 1, // where in a lap the grooms wait with a spare chariot; seconds until he is in it
   rolls: 5.2, reach: 2.6, line: 10.4, // dragged: how fast he rolls, how far off the middle; the line the horses keep
 }
 const F = FEEL
@@ -140,7 +140,7 @@ function crash(r, q, why) {
 }
 // What lies in the sand behind the horses: heaps of raked sand and dropped sacks in the middle, lamps beside them, men with rakes farther out.
 // Never two in one place, and always a way between.
-const LIES = { heap: [[-1.3, 0, 1.3], 0.22], sack: [[-1.3, 0, 1.3], 0.26], lamp: [[-2.3, 2.3], 0.3], rake: [[-3.2, 3.2], 0.34] }
+const LIES = { heap: [[-1.3, 0, 1.3], 0.3], sack: [[-1.3, 0, 1.3], 0.34], lamp: [[-2.3, 2.3], 0.38], rake: [[-3.2, 3.2], 0.42] }
 function things(r, q) {
   const list = []
   for (let s = q.s + 20, was = 9; s < r.end + 10; s += 21 + r.roll() * 9) {
@@ -199,7 +199,7 @@ function drive(r, q, lean, pull) {
   if (q.state === 'drag') dragged(r, q, lean, p)
   if (!driven) (pull = 0), (lean = 0)
   if (q.state === 'mount' && (q.mounts -= DT) <= 0) { // off again: sound wheels, and horses that have had a breather
-    Object.assign(q, { state: 'drive', wheel: 0, hurt: 1, goal: null, breath: max(q.breath, 0.55), blown: false, spares: (q.spares || 0) + 1, heard: [[0, 0]], spare: 99, near: 99 })
+    Object.assign(q, { state: 'drive', wheel: 0, hurt: 1, goal: null, breath: max(q.breath, 0.9), low: 0, blown: false, spares: (q.spares || 0) + 1, heard: [[0, 0]], spare: 99, near: 99 })
     q.was = q.fell; q.fell = null
     say(r, 'remount', q)
   }
@@ -212,7 +212,7 @@ function drive(r, q, lean, pull) {
   let top = q.blown ? min(F.tired, own) : heads > 0.12 ? own + (F.fast + (q.trust - 0.5) * 1.4 - own) * heads : own + (F.held - own) * held
   if (q.surge > 0) (q.surge -= DT), (top += F.surgeBy)
   if (q.wheel === 1) top -= 0.35
-  if (q.who && q.done === null) top *= (q.who.quick - (1 - r.level) * 0.05) * (r.you ? 1 + (r.you.s > q.s ? 0.035 : 0.06) * clamp((r.you.s - q.s) / 55, -1, 1) : 1) // (nobody drives his horses to death when he is far ahead)
+  if (q.who && q.done === null) top *= (q.who.quick - (1 - r.level) * 0.05) * (r.you ? 1 + (r.you.s > q.s ? 0.035 : r.you.spares || r.you.goal != null ? 0.13 : 0.06) * clamp((r.you.s - q.s) / 55, -1, 1) : 1) // (nobody drives his horses to death when he is far ahead)
   if (q.state === 'drag') top = F.drag + 2.4 * q.trust - (soon ? 1.6 : 0)
   if (q.goal != null && q.state === 'drag' && q.goal - q.s < (q.v * q.v) / (2 * F.brake) + 1.5) top = 0
   if (q.state === 'mount') top = 0
@@ -293,7 +293,7 @@ function dragged(r, q, lean, p) {
   const him = q.s - 4.9
   for (const o of q.trail) if (!o.hit && o.s < him && o.s > him - 1) {
     o.hit = abs(o.d - q.d - q.roll) < (o.kind === 'rake' ? 1.05 : 0.85) ? 1 : -1
-    if (o.hit > 0) (q.grip -= LIES[o.kind][1]), say(r, 'bump', q, { kind: o.kind, grip: q.grip })
+    if (o.hit > 0) (q.grip -= LIES[o.kind][1]), say(r, 'knock', q, { kind: o.kind, grip: q.grip })
   }
   // The grooms, and a chariot that has all its wheels.
   if (q.goal != null && q.v < 1.2 && q.goal - q.s < 4) (q.state = 'mount'), (q.mounts = F.mounts), say(r, 'spare', q)

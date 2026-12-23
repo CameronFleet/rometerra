@@ -542,6 +542,17 @@ export function heldGreat(ms = 8) {
   held.crowd.version('near')
   return 1
 }
+// Presses flat what of a piece lies in a box (the egg and dolphin counters, which move while a race runs); returns the way back.
+export function flatten(name, inside, to) {
+  const back = []
+  for (const m of held?.near[name] || []) {
+    const { data } = m.geometry.attributes.position, a = data?.array
+    if (!a) continue
+    for (let i = 0; i < a.length; i += 4) if (inside(a[i] * m.scale.x + m.position.x, a[i + 1] * m.scale.y + m.position.y, a[i + 2] * m.scale.z + m.position.z)) back.push([a, i + 1, a[i + 1]]), (a[i + 1] = Math.round((to - m.position.y) / m.scale.y))
+    data.needsUpdate = true; back.push(data)
+  }
+  return () => { for (const q of back) Array.isArray(q) ? (q[0][q[1]] = q[2]) : (q.needsUpdate = true) }
+}
 export function crowdMoves(full, cheer, t) { if (held?.crowd) held.crowd.share((held.full = full)), held.crowd.cheer(cheer), t === null || held.crowd.time(t % 3600) }
 // Is every outside in the picture here in full?
 export const greatsReady = () => all.every((q) => !q.ahead || outsides(q).every((k) => q.away >= from(q.o, k) || q.near[k] || (!q.asked[k] && sizes.has(q.o.id + '-' + k)))) // (or it waits for room)

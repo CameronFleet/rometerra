@@ -58,6 +58,31 @@ const list = {
   sits: [(b) => sitting(b)],
 }
 const SKIN = 0xa8643e
+// What lies in the sand, and who is out on it: a heap, a dropped sack, a lamp stand knocked over, a man with his rake, a groom waving.
+Object.assign(list, {
+  heap: [(b) => { b.lathe([[0.85, 0], [0.6, 0.2], [0.25, 0.42], [0, 0.46]], 8, 0xa8713a) }],
+  sack: [(b) => { b.blob(0, 0.22, 0, 0.42, 0.26, 0.6, 0xd8c39a, 7); b.limb([0, 0.28, 0.5], [0, 0.34, 0.8], 0.13, 0.17, 0xb99c6c, 6) }],
+  lamp: [(b) => b.at(0, 0.16, 0, () => { b.limb([0, 0, -0.9], [0, 0.04, 0.6], 0.07, 0.06, 0xc1843a, 6); b.limb([0, 0.04, 0.6], [0, 0.1, 0.95], 0.1, 0.36, 0xffbf45, 8); b.lit(1.7, () => b.lathe([[0.16, 0.02], [0.2, 0.3], [0, 0.75]], 5, [0xff8a2a, 0xffd25e])) }, 0.5)],
+  rake: [(b) => { man(b, [[-0.42, 0.75, 0.25], [-0.2, 0.55, 0.55]], [[0.42, 0.95, 0.2], [0.1, 0.8, 0.5]]); b.limb([0.2, 1.75, 0.35], [-0.35, 0.06, 1.5], 0.03, 0.03, 0x8a5a34, 4); b.at(-0.35, 0.05, 1.5, () => b.box(0, 0, 0, 0.8, 0.06, 0.08, 0x6d3c24, 'fblrt'), 0.4) }],
+  groom: [(b) => man(b, [[-0.5, 1.15, 0.05], [-0.42, 1.75, 0.1]], [[0.5, 1.15, 0.05], [0.62, 1.7, 0.1]])],
+})
+// The lap counters' own, taken over while a race runs (kit/circus.js eggs, dolphins).
+Object.assign(list, {
+  egg: [(b) => { b.lathe([[0.2, 0], [0.24, 0.16]], 5, 0xffbf45); b.lathe([[0.2, 0.12, 0.8], [0.34, 0.36], [0.32, 0.66], [0.17, 0.9], [0, 0.98]], 7, 0xfff1dc) }],
+  dolphin: [(b) => { const c = 0xf0b95a; b.limb([0, 0, 0.56], [0, 0.06, 0.2], 0.06, 0.2, c, 5); b.limb([0, 0.06, 0.2], [0, 0.2, -0.3], 0.2, 0.13, c, 5, false); b.limb([0, 0.2, -0.3], [0, 0.66, -0.5], 0.13, 0.05, c, 4, false)
+    b.both(() => { b.tri([-0.3, 0.86, -0.5], [0, 0.6, -0.48], [0.3, 0.86, -0.5], c); b.tri([0, 0.22, 0.1], [0, 0.16, -0.18], [0, 0.46, -0.16], c); for (const s of [-1, 1]) b.tri([s * 0.16, -0.02, 0.22], [s * 0.17, 0, 0], [s * 0.36, -0.2, 0.0], c) }) }],
+  // The man who starts it: on a draped stand, his arm up. The cloth is a thing of its own.
+  starter: [(b) => { b.box(0, 0, 0, 2.6, 2.6, 2.2, 0xa8201f, 'fblr'); b.box(0, 2.6, 0, 2.9, 0.22, 2.5, 0xfff1ce, 'fblrt'); b.box(0, 0.9, 1.12, 2.62, 0.3, 0.04, 0xffbf45, 'f'); b.at(0, 2.82, 0, () => { b.lathe([[0.42, 0], [0.34, 0.8], [0.4, 1.3], [0.34, 1.5], [0.12, 1.66]], 9, [0xfff6e4, 0xf2ead8, 0xc0392b, 0xfff6e4]); b.lathe([[0.1, 1.6], [0.19, 1.78], [0.2, 1.98], [0, 2.14]], 7, [SKIN, SKIN, 0x9a8a7a]); b.limb([0.34, 1.42, 0], [0.6, 1.95, 0.05], 0.12, 0.09, 0xfff6e4, 5, false); b.limb([0.6, 1.95, 0.05], [0.68, 2.55, 0.1], 0.08, 0.07, SKIN, 5) }) }],
+  cloth: [(b) => b.both(() => { const n = 6, y = (i, j) => [(i / n - 0.5) * 1.5, -(j / n) * 1.9, 0.12 * sin(i * 1.7 + j * 0.9)]; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) b.quad(y(i, j), y(i, j + 1), y(i + 1, j + 1), y(i + 1, j), [1.0, 0.98, 0.93], 1, 1, 1, 1) })],
+})
+function man(b, left, right) { // plain tunic in a dyed colour, bare head
+  for (const s of [-1, 1]) { b.limb([s * 0.14, 0.82, 0.02], [s * 0.19, 0.08, s * 0.12], 0.13, 0.085, SKIN, 5, false); b.box(s * 0.19, 0, s * 0.12 + 0.05, 0.17, 0.1, 0.32, STRAP, 'fblrt') }
+  b.at(0, 0.72, 0, () => {
+    b.lathe([[0.33, -0.05, 0.65], [0.24, 0.34], [0.28, 0.62], [0.31, 0.8], [0.13, 0.96]], 8, [TEAM, TEAM, TEAM, TEAM])
+    for (const [s, [e, h]] of [[-1, left], [1, right]]) { b.limb([s * 0.3, 0.8, 0], [e[0], e[1] - 0.2, e[2]], 0.095, 0.08, SKIN, 5, false); b.limb([e[0], e[1] - 0.2, e[2]], [h[0], h[1] - 0.2, h[2]], 0.075, 0.07, SKIN, 5) }
+    b.lathe([[0.1, 0.9, 0.7], [0.1, 1.02], [0.185, 1.08], [0.2, 1.26], [0.17, 1.34]], 7, SKIN); b.lathe([[0.215, 1.18, 0.85], [0.2, 1.34], [0, 1.44]], 7, 0x2a1610); for (const s of [-1, 1]) b.box(s * 0.075, 1.15, 0.185, 0.045, 0.06, 0.03, DARK, 'f')
+  })
+}
 const head = (b) => { b.lathe([[0.1, 0.9, 0.7], [0.1, 1.02], [0.185, 1.08], [0.2, 1.26], [0.17, 1.36]], 7, SKIN); b.lathe([[0.235, 1.2, 0.85], [0.225, 1.32], [0.13, 1.44], [0, 1.47]], 8, [STRAP, TEAM, TEAM]); for (const s of [-1, 1]) b.box(s * 0.075, 1.15, 0.185, 0.045, 0.06, 0.03, DARK, 'f') }
 const trunk = (b) => { b.at(0, 0, 0, () => { b.lathe([[0.34, 0, 0.65], [0.235, 0.34]], 8, [TEAM]); b.lathe([[0.25, 0.3, 0.8], [0.265, 0.4], [0.25, 0.5], [0.27, 0.62], [0.32, 0.8], [0.13, 0.96]], 7, [STRAP, 0xc08a4c, STRAP, TEAM, TEAM]) }, 0, [1, 1, 0.78]) }
 // Face down, head and arms to +z, the middle of him at z = 0: on his stomach behind four horses.

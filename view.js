@@ -22,7 +22,7 @@ import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds, openTo } from './landmark-view.js'
 import { senators } from './senate.js'
-import { updateGreats, greatsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves } from './great-view.js'
+import { updateGreats, greatsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten } from './great-view.js'
 relief()
 import * as T from 'three'
 import { readiness } from './ready.js'
@@ -2108,7 +2108,7 @@ export function* createView(canvas, state) {
   // Chariot race hook (chariot-view.js): the race through its own lens, with the city at rest. What stands farther off than its
   // walls let one see is left out; nothing is fetched, laid or thrown away until it ends.
   const racing = {
-    scene, renderer, load: heldGreat, crowd: crowdMoves,
+    scene, renderer, load: heldGreat, crowd: crowdMoves, flatten,
     begin(o, skip) {
       holdGreat(o.id, skip)
       const tall = new Set(cut.map((q) => q.g))

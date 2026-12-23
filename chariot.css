@@ -10,7 +10,7 @@ body.racing main > *:not(canvas) { display: none !important; }
 #race .breath i { display: block; height: 9px; border-radius: 5px; background: #2a1206aa; border: 1px solid #fff6df99; overflow: hidden; margin-top: 3px; }
 #race .breath b { display: block; height: 100%; width: 100%; transform-origin: 0 50%; background: #ffcf5e; }
 #race .breath.blown b { background: #d8563a; }
-#race .word { position: absolute; left: 0; right: 0; top: 19%; text-align: center; font: 700 26px/1.2 Cinzel, Georgia, serif; text-shadow: 0 2px 5px #2a1206, 0 0 18px #2a1206aa; opacity: 0; transition: opacity 0.18s; pointer-events: none; padding: 0 20px; }
+#race .word { position: absolute; left: 0; right: 0; top: 19%; text-align: center; font: 700 24px/1.2 Cinzel, Georgia, serif; text-shadow: 0 2px 5px #2a1206, 0 0 18px #2a1206aa; opacity: 0; transition: opacity 0.18s; pointer-events: none; padding: 0 20px; }
 #race .word.on { opacity: 1; }
 #race .word.gold { color: #ffd56b; }
 #race .word small { display: block; font: 500 17px/1.3 Georgia, serif; color: #fff6df; }
@@ -19,7 +19,14 @@ body.racing main > *:not(canvas) { display: none !important; }
 #race button { white-space: nowrap; font: 600 17px/1 Georgia, serif; min-height: 48px; padding: 0 22px; border-radius: 10px; border: 0; background: #b3261f; color: #fff6df; cursor: pointer; }
 #race button.plain { background: #fff6df22; border: 1px solid #fff6df88; }
 #race .stop { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); width: 48px; padding: 0; background: #2a120677; }
-#race .knife { position: absolute; left: 50%; top: 25%; transform: translateX(-50%); min-height: 52px; }
+#race .knife { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(56px, calc(env(safe-area-inset-bottom) + 44px)); min-height: 52px; }
+#race .knife.right { left: auto; right: max(14px, env(safe-area-inset-right)); }
+#race .breath.low b { background: #ff9c4a; }
+#race .place.up { animation: raceUp 0.7s; } #race .place.down { animation: raceDown 0.7s; }
+@keyframes raceUp { 20% { transform: scale(1.5); color: #ffd56b; } }
+@keyframes raceDown { 25% { transform: translateY(8px); color: #ff9c8a; } }
+body.still #race .place { animation: none; }
+#race .place { transform-origin: 0 50%; }
 #race .card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(330px, calc(100vw - 32px)); box-sizing: border-box; max-height: calc(100dvh - 24px); overflow: auto; padding: 20px; border-radius: 14px; background: #3a1c12ee; box-shadow: 0 8px 40px #0007; text-align: center; }
 #race .card h2 { margin: 0 0 10px; font: 700 25px/1.2 Cinzel, Georgia, serif; }
 #race .card p { margin: 0 0 9px; }

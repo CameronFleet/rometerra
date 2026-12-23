@@ -42,15 +42,17 @@ try {
     move()
   }, [bot, true])
   await page.click('#race .card button')
+  if (process.env.GATE) for (const ms of [700, 2600, 1500]) await page.waitForTimeout(ms), await page.screenshot({ path: `${out}/gate${ms}.jpg`, type: 'jpeg', quality: 85 })
   const shots = (process.env.SHOTS || '3,9,18,19,20,21,34,40').split(',').map(Number)
   const begun = Date.now()
   for (const at of shots.filter((v) => v < secs)) {
     await page.waitForFunction((v) => window.__race.race.t >= v || window.__race.mode === 'done', at, { timeout: 120000 })
     if (!video) await page.screenshot({ path: `${out}/t${String(at).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 85 })
   }
-  if (process.env.CRASH) for (const [k, after] of [['fell', 0.25], ['fell', 0.8], ['fell', 2.5], ['fell', 5], ['cut', 0.8], ['cut', 3]]) {
-    await page.waitForFunction(([k, a]) => { const r = window.__race.race; return window.__race.mode === 'done' || (r.you[k] && r.t - r.you[k].t >= a) }, [k, after], { timeout: 120000 })
-    await page.screenshot({ path: `${out}/${k}${after}.jpg`, type: 'jpeg', quality: 85 })
+  if (process.env.CRASH) for (const [name, test, after] of [['fell', "q.state === 'drag'", 600], ['drag', "q.state === 'drag'", 3000], ['near', "q.goal != null && q.goal - q.s < 22", 0], ['mount', "q.state === 'mount'", 450], ['again', "q.spares > 0 && q.state === 'drive'", 1200], ['cut', "!!q.cut", 900]]) {
+    await page.waitForFunction((k) => window.__race.mode === 'done' || new Function('q', 'return ' + k)(window.__race.race.you), test, { timeout: 60000 })
+    await page.waitForTimeout(after)
+    await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 85 })
   }
   await page.waitForFunction((v) => window.__race.race.t >= v || window.__race.mode === 'done', secs, { timeout: 150000 }).catch(() => console.log('STUCK'))
   await page.waitForTimeout(400)
