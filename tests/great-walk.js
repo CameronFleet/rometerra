@@ -207,6 +207,12 @@ const VIEWS = {
     inside: {},
     away: [0, 330],
   },
+  ...Object.fromEntries([['janus', 8.75], ['juno', 10], ['spes', 8.1]].map(([id, d]) => [id, {
+    start: [0, 90],
+    outside: { front: [1.6, d + 3, 0.15, 0.14, 24], steps: [1.6, d - 1, 0.1, 0.14, 16], along: [-6, d + 4, 0.9, 0.12, 30], behind: [6, -d - 3, 2.8, 0.14, 26], high: [4, d + 4, 0.4, 0.7, 60] },
+    inside: {},
+    away: [0, 160],
+  }])),
   mark1: {
     start: [0, 190],
     outside: { front: [2.4, 9, 0.15, 0.12, 20], altar: [-1.3, 6.4, 0.1, 0.15, 14], aemilia: [-9, 10, -0.3, 0.12, 30], far: [4, 22, 0.1, 0.08, 34], high: [4, 12, 0.4, 0.7, 46] },

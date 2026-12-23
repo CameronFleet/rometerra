@@ -58,6 +58,7 @@ const wanted = {
   'arch-titus': { model: 'titus', far: ['outside'], near: ['outside', 'panels'] },
   'arch-severus': { model: 'severus', far: ['outside'], near: ['outside', 'reliefs'] },
   caracalla: { far: ['block', 'range', 'garden', 'back', 'shut', 'shutlib'], near: ['block', 'range', 'garden', 'back', 'pool', 'cold', 'yards', 'hot', 'library', 'shut', 'shutlib', 'sunlight', 'shafts'] },
+  ...Object.fromEntries(['janus', 'juno', 'spes'].map((k) => [k, { far: ['temple', 'roof', 'market'], near: ['temple', 'roof', 'market'] }])),
 }
 const PART = 14000 // triangles
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(wanted)
