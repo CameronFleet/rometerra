@@ -2,6 +2,7 @@
 // Decks, banks and the aqueducts' line are the game's own (geography.js); heights are true ones, as in kit-wall.js.
 import { aqueducts, bridgeNames, decks, elevation, island, near, segments, water } from './geography.js'
 import { freeLot } from './world.js'
+import { roadwayAt } from './viae.js'
 const LONG = 8, TIMBER = 4.8, STEP = 11, PIER = 2.3, TOP = 12.8 // the pieces' own measures
 const STONE = 0xe6d3ab, BRICK = [0xdda67d, 0xd49a72, 0xe2ae88], ROUGH = 0xc9b28a
 // arches: how many the sources give (sure or not: see the sheet); piece: its spans.
@@ -24,6 +25,7 @@ export function crossings({ x, z, dx, dz, length }) {
   }
   return list
 }
+const inRoad = (x, z) => [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([a, b]) => roadwayAt(x + a, z + b))
 export const takes = () => false
 export function places() {
   const things = []
@@ -47,7 +49,7 @@ export function places() {
   let n = 0
   for (const q of segments(aqueducts.slice(3, 5))) {
     const count = Math.ceil(q.l / STEP), step = q.l / count, line = Math.atan2(-q.dz, q.dx), P = (i) => [q.x + q.dx * i * step, q.z + q.dz * i * step]
-    const stands = Array.from({ length: count + 1 }, (_, i) => { const p = P(i); return i < count && freeLot(...p, 8, 8) && !near(water, ...p, 17) })
+    const stands = Array.from({ length: count + 1 }, (_, i) => { const p = P(i); return i < count && freeLot(...p, 8, 8) && !inRoad(...p) && !near(water, ...p, 17) })
     const stone = n === 0, colour = stone ? ROUGH : BRICK[n % 3]
     n++
     for (let i = 0; i < count; i++) {
