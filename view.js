@@ -35,7 +35,7 @@ import { packScene } from './pack.js'
 import { kit } from './art.js'
 import { createStream } from './stream.js'
 import { option } from './stream-plan.js'
-import { keeper } from './thrift.js'
+import { keeper, onlySeen } from './thrift.js'
 import { artOf, regionOf } from './regions.js' // M3
 import { trafficView } from './traffic-view.js'
 import { castSpot, castAt, speakerKey, standInsAt } from './quest-cast.js' // who stands where in a quest scene
@@ -1656,6 +1656,7 @@ export function createView(canvas, state) {
     if (!region) keep.update(p, camera, dist + REACH + 200 * airing) // what is far behind him leaves the GPU (thrift.js)
   }
   const keep = keeper(rome, cut)
+  onlySeen(scene)
   // ---- M3: regions outside the walls (regions.js, docs/BUILD-PLAN-M3.md) ----
   // One renderer, one scene, and one root group for each world: `rome`, and the region he is in. Leaving Rome takes
   // its root out of the scene and frees everything it holds on the GPU; the arrays stay, so coming back only uploads
