@@ -16,14 +16,14 @@ body.racing main > *:not(canvas) { display: none !important; }
 #race .word small { display: block; font: 500 17px/1.3 Georgia, serif; color: #fff6df; }
 #race .stick { position: absolute; width: 112px; height: 112px; margin: -56px; border-radius: 50%; border: 2px solid #fff6df66; pointer-events: none; }
 #race .stick i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: #fff6df55; }
-#race button { font: 600 17px/1 Georgia, serif; min-height: 48px; padding: 0 22px; border-radius: 10px; border: 0; background: #b3261f; color: #fff6df; cursor: pointer; }
+#race button { white-space: nowrap; font: 600 17px/1 Georgia, serif; min-height: 48px; padding: 0 22px; border-radius: 10px; border: 0; background: #b3261f; color: #fff6df; cursor: pointer; }
 #race button.plain { background: #fff6df22; border: 1px solid #fff6df88; }
 #race .stop { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); width: 48px; padding: 0; background: #2a120677; }
 #race .knife { position: absolute; left: 50%; top: 25%; transform: translateX(-50%); min-height: 52px; }
 #race .card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(330px, calc(100vw - 32px)); box-sizing: border-box; max-height: calc(100dvh - 24px); overflow: auto; padding: 20px; border-radius: 14px; background: #3a1c12ee; box-shadow: 0 8px 40px #0007; text-align: center; }
 #race .card h2 { margin: 0 0 10px; font: 700 25px/1.2 Cinzel, Georgia, serif; }
 #race .card p { margin: 0 0 9px; }
-#race .card .row { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+#race .card .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
 #race .card dl { display: grid; grid-template-columns: auto auto; gap: 5px 14px; justify-content: center; margin: 0; text-align: left; }
 #race .card dt { font-weight: 700; } #race .card dd { margin: 0; }
 #race [hidden] { display: none !important; }

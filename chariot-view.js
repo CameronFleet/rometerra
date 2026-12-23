@@ -326,9 +326,9 @@ export function raceStage({ s, p, view }) {
     const n = q.turn * 3 + (p.arc ? (p.u > 0.55 ? 2 : 1) : 0)
     if (n === said || (!p.arc && p.to > 34)) return
     said = n
-    if (!p.arc) tell('Hold them in', false, touchy ? 'Pull down' : 'S', 1.3)
-    else if (n % 3 === 1) tell('Lean in', false, touchy ? 'Slide left, gently' : 'A, gently', 1.1)
-    else tell('Let them go!', false, touchy ? 'Push up' : 'W', 1)
+    if (!p.arc) tell('Hold them in', false, touchy ? 'Pull down' : 'Press S', 1.3)
+    else if (n % 3 === 1) tell('Lean in', false, touchy ? 'Slide left, gently' : 'Tap A', 1.1)
+    else tell('Let them go!', false, touchy ? 'Push up' : 'Press W', 1)
   }
   let shown = ''
   function board() {
