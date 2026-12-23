@@ -29,7 +29,7 @@ export const GATES = {
 export const takes = (mark) => mark.id in GATES
 function gate(o) {
   const [body, top, tint, signs] = GATES[o.id], big = body === 'wide' || body === 'ringed', D = big ? WIDE : SMALL
-  const k = o.scale / D.s, h = big ? 0.85 + 0.15 * k : 0.7 + 0.3 * k // (a wider way is not that much higher: the arch lies flatter)
+  const k = o.scale / D.s, h = big ? 0.85 + 0.15 * k : Math.max(1, 0.7 + 0.3 * k) // (a wider way is not that much higher: the arch lies flatter)
   const parts = [{ k: 'gate-' + body }, { k: `gate-${top}-${big ? 'wide' : 'small'}`, y: D.top }]
   const inner = Math.sin(o.yaw) * o.x + Math.cos(o.yaw) * o.z > 0 ? -1 : 1 // (its face to the middle of the city)
   for (const face of [1, -1]) for (const [piece, side, y = D.sign[1], s = D.sign[2], way] of signs) {

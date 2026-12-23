@@ -279,6 +279,7 @@ function shape(id, make, x, y, z, w, h, d, color, rz = 0, ry = 0, rx = 0) {
 }
 // Closed radial bay. Adjacent bays share the exact rim points even on an ellipse.
 function wedge(points, y, height, color) {
+  if (mute) return void muted++
   const c = new T.Color(color)
   const corners = points.map(([x, z], i) => [x, Array.isArray(y) ? y[i] : y, z])
   const [[x, , z], [u, , v], [a, , b]] = corners
@@ -395,6 +396,7 @@ function yardHorse(x, y, z, coat, team = 0) {
 }
 // One flat triangle of points [x, z, y] facing up or out (landscape.js).
 function solid(points, color) {
+  if (mute) return void muted++
   const c = new T.Color(color)
   if (dense) return bench.loose([points[0], points[2], points[1]].flatMap(([x, z, y]) => [x, y, z]), c)
   for (const [x, z, y] of [points[0], points[2], points[1]]) pos.push(x, y, z), colors.push(c.r, c.g, c.b)

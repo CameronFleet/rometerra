@@ -142,8 +142,8 @@ const signs = {
     if (!b.level) { flat(b, () => b.lathe([[0.62, 0.16], [1.02, 0.16]].reverse(), 6, RED)); return b.box(0, -0.1, 0.1, 1.9, 0.2, 0.06, GILT, 'f') }
     const n = near(b) ? 14 : 8, at = (a, r) => [sin(a) * r, cos(a) * r, 0.16]
     for (let i = 0; i < n; i++) b.limb(at((tau * i) / n, 0.95), at((tau * (i + 1)) / n, 0.95), 0.1, 0.1, i % 2 ? RED : 0x9c3a2a, near(b) ? 5 : 3, false)
-    for (let i = 0; i < (b.level ? 8 : 4); i++) b.limb([0, 0, 0.16], at((tau * i) / (b.level ? 8 : 4), 0.92), 0.055, 0.05, GILT, near(b) ? 4 : 3, false)
-    b.at(0, 0, 0.05, () => disc(b, 0.24, [GILT, BRONZE, GILT], 8))
+    for (let i = 0; i < (near(b) ? 8 : 4); i++) b.limb([0, 0, 0.16], at((tau * i) / (near(b) ? 8 : 4), 0.92), 0.055, 0.05, GILT, near(b) ? 4 : 3, false)
+    if (near(b)) b.at(0, 0, 0.05, () => disc(b, 0.24, [GILT, BRONZE, GILT], 8))
   },
   snake(b) { // Health's snake, over a bowl
     if (!b.level) { b.box(0, -1.1, 0.1, 1.7, 2.2, 0.04, 0xe9d9b4, 'f'); return b.box(0, -0.75, 0.13, 0.3, 1.6, 0.02, 0x4f7a4a, 'f') }
