@@ -26,6 +26,7 @@ import ulpia, { D as U, height as ulpiaFloor } from './tools/street/plan/ulpia.j
 import titus, { D as R, height as titusFloor } from './tools/street/plan/titus.js'
 import { houses } from './great-houses.js'
 import { market } from './great-market.js'
+import { venusRoma } from './great-roma.js'
 import { baths } from './great-baths.js'
 import { theatres } from './great-marcellus.js'
 import { cattle } from './great-cattle.js'
@@ -1005,6 +1006,7 @@ const define = {
   ...market,
   ...cattle,
   ...mausoleum,
+  ...venusRoma,
 }
 const inCourt = (u, v) => Math.abs(u) > J.back - 0.4 && Math.abs(v - J.round.z) < J.round.half && (Math.hypot(Math.abs(u) - J.round.x, v - J.round.z) < J.round.r || (Math.abs(u) < 54 && Math.abs(v - J.round.z) < J.niche.half))
 function passage(u, v) {
