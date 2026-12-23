@@ -3,6 +3,7 @@ import { architectureCamera, slicedKinds, arrival, roomAt, roomName, sightline }
 import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
+import { sight, reachOf } from './detail.js'
 import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults, LOOK, lookUp, lowBoom } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
@@ -71,7 +72,6 @@ function shutterGeometry() {
   return g
 }
 
-const REACH = 221 // metres past the lens's distance at which buildings are no longer drawn
 // Where someone's feet are: the hill, and a landmark's steps or floor on it.
 // On a stair: the slope through its treads (the ground can lie well below them).
 const feetAt = (x, z) => {
@@ -152,9 +152,15 @@ export function* createView(canvas, state) {
   const sun = new T.DirectionalLight(times.day.sun, times.day.sunI)
   sun.position.set(-172, 285, 130)
   sun.castShadow = true
-  Object.assign(sun.shadow.camera, { left: -186, right: 186, top: 240, bottom: -240, near: 1, far: 650 })
-  sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.mapSize.setScalar(2048)
+  // (No shadows are a small picture of them that darkens nothing: without one, every surface would need another shader.)
+  function shade() {
+    const { spread: k } = sight, { shadow } = sun
+    Object.assign(shadow.camera, { left: -186 * k, right: 186 * k, top: 240 * k, bottom: -240 * k, near: 1, far: 650 })
+    shadow.camera.updateProjectionMatrix()
+    shadow.mapSize.setScalar(Math.min(sight.shadow, renderer.capabilities.maxTextureSize))
+    shadow.intensity = sight.shade
+  }
+  shade()
   sun.shadow.bias = -0.00023
   sun.shadow.normalBias = 0.033
   sun.shadow.radius = 2.3
@@ -514,10 +520,30 @@ export function* createView(canvas, state) {
   })
   for (const q of [...rivals, ...locals]) q.g.traverse((m) => (m.frustumCulled = false))
   for (const m of [halo, shadow, border, goal, ...dots]) m.frustumCulled = false
+  // A slider in Settings has moved (detail.js). Nearly everything reads its distance there itself; this is the rest. The shadows
+  // wait till it has stood still for a moment: they are drawn once, of the whole city.
+  let tuned = sight.turn, shaded = [sight.shadow, sight.spread, sight.shade].join(), shadeAt = 0
+  function tune() {
+    if (tuned !== sight.turn) {
+      tuned = sight.turn
+      resize()
+      reachOut()
+      shadeAt = performance.now() + 250
+    }
+    if (!shadeAt || performance.now() < shadeAt) return
+    shadeAt = 0
+    const now = [sight.shadow, sight.spread, sight.shade].join()
+    if (now === shaded) return
+    shaded = now
+    shade()
+    sun.shadow.map?.dispose()
+    sun.shadow.map = null
+    renderer.shadowMap.needsUpdate = true
+  }
   function resize() {
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.45 : 1.8, 2300 / innerWidth))
+    renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? sight.pixelsPhone : sight.pixels, sight.across / innerWidth))
     renderer.setSize(innerWidth, innerHeight, false)
   }
   resize()
@@ -991,6 +1017,7 @@ export function* createView(canvas, state) {
   const lastPose = { pos: new T.Vector3(), quat: new T.Quaternion() }
   function render(p, path, selected, work, t, dt, target, enemy) {
     here = p
+    tune()
     if (absent) present(true)
     const own = region ? null : roomLight(p) // a great building's room has its own light
     lights.room(own?.looks, own?.k)
@@ -1132,18 +1159,18 @@ export function* createView(canvas, state) {
     const landing = finishFrame ? T.MathUtils.smoothstep(1.2 - finishFrame.left, 0.16, 0.51) : 0
     let dist = (range + landing * 1.36) * Math.max(1, Math.min(1.44, 1 / camera.aspect))
     const spread = dist // (what is drawn round him goes by this one, wherever a talk or a look up puts the lens)
-    scene.fog.near = dist + 26
-    scene.fog.far = dist + 265
+    scene.fog.near = dist + sight.clear
+    scene.fog.far = dist + sight.haze
     // On a lookout (Cicero's terrace) the haze draws back, gently, so that the Forum below stands clear.
     const drawn = region ? 0 : clearAt(p.x, p.z)
     airing = still || initial ? drawn : airing + (drawn - airing) * (1 - Math.exp(-dt * 1.4))
     if (airing < 0.002) airing = 0
     if (airing) {
-      scene.fog.near += Math.max(0, 170 - scene.fog.near) * airing
-      scene.fog.far += Math.max(0, 440 - scene.fog.far) * airing
+      scene.fog.near += Math.max(0, sight.airNear - scene.fog.near) * airing
+      scene.fog.far += Math.max(0, sight.airFar - scene.fog.far) * airing
     }
-    const depth = Math.max(382, scene.fog.far + 20)
-    if (Math.abs(camera.far - (airing ? depth : 382)) > 0.5) (camera.far = airing ? depth : 382), camera.updateProjectionMatrix()
+    const depth = sight.depth && !airing ? sight.depth : Math.max(sight.depth, scene.fog.far + 20)
+    if (Math.abs(camera.far - depth) > 0.5) (camera.far = depth), camera.updateProjectionMatrix()
     if (!region) for (const [i, b] of fleet.entries()) {
       b.visible = i !== 2 || !!state.choice
       b.position.y = 0.025 + 0.055 * Math.cos(t * 1.6 + i)
@@ -1402,7 +1429,7 @@ export function* createView(canvas, state) {
       const dx = o.x - p.x,
         dz = o.z - p.z,
         along = dx * sx + dz * sz
-      const far = Math.abs(dx) > spread + REACH + 200 * airing || Math.abs(dz) > spread + REACH + 200 * airing
+      const seen = spread + reachOf(o) + 200 * airing, far = Math.abs(dx) > seen || Math.abs(dz) > seen
       if (far) {
         o.g.visible = o.shade.visible = false
         o.far = true
@@ -1667,7 +1694,7 @@ export function* createView(canvas, state) {
     else {
     life.update(p, t, dt, !!(fight || enemy || collecting || calm), state.bath.step === 4, passers, camera)
     roadway.update(p, dt, range)
-    if (!stream) groundLaying?.step(p, Math.max(330, scene.fog.far))
+    if (!stream) groundLaying?.step(p, Math.max(sight.ground, scene.fog.far))
     flow.update(p, t, dt, !!(fight || enemy || collecting || calm), passers, !!(state.bath.inside || room))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
     for (let i = 0; i < 48; i++) {
@@ -1699,7 +1726,7 @@ export function* createView(canvas, state) {
     bake()
     warm.step(scene, camera)
     renderer.render(scene, camera)
-    if (!region) keep.update(p, camera, spread + REACH + 200 * airing) // what is far behind him leaves the GPU (thrift.js)
+    if (!region) keep.update(p, camera, spread + sight.reach + 200 * airing) // what is far behind him leaves the GPU (thrift.js)
   }
   const keep = keeper(rome, cut)
   onlySeen(scene)
@@ -1708,8 +1735,16 @@ export function* createView(canvas, state) {
   // its root out of the scene and frees everything it holds on the GPU; the arrays stay, so coming back only uploads
   // what is in view again. A region's root is made on arrival, and thrown away with everything in it, whenever it was
   // added. Lucius, the lights, the markers and anything with userData.travels sit in the scene itself and go with him.
-  const layings = [[groundLaying, 330], [roadway.laying, 150]].filter(([l]) => l)
-  if (roadway.laying) roadway.laying.load = option('pave', option('light', 0) ? 250 : roadway.laying.load) // [what, metres in sight]
+  const layings = [[groundLaying, sight.ground], [roadway.laying, sight.paving]].filter(([l]) => l) // [what, metres in sight]
+  function reachOut() {
+    for (const q of layings) {
+      const l = q[0], k = l === groundLaying ? 'ground' : 'paving'
+      q[1] = sight[k]
+      l.load = k === 'paving' ? option('pave', option('light', 0) ? 250 : sight.pavingLoad) : sight.groundLoad
+      l.gone = sight[k + 'Gone']
+    }
+  }
+  reachOut()
   const stream = watch.stream ? createStream({ root: rome, renderer, camera, scene, watch, material: kit.material, cut, layings }) : null
   stream?.compile()
   let bringing = null
