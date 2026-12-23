@@ -18,6 +18,8 @@ export default {
   mark3: [['Platner and Ashby, the Arch of Augustus', PA + 'Arcus_Augusti.html'], ['Digital Augustan Rome: the arch', 'https://www.digitalaugustanrome.org/records/arcus-augusti/']],
   mark1: [['Platner and Ashby, the temple of Antoninus and Faustina', PA + 'Templum_Antonini-Faustinae.html']],
   mark2: [['J. Grout, the Temple of Romulus', 'http://penelope.uchicago.edu/~grout/encyclopaedia_romana/romanforum/romulus.html'], ['Italian Wikipedia, Tempio del Divo Romolo', 'https://it.wikipedia.org/wiki/Tempio_del_Divo_Romolo']],
+  mark138: [['Platner and Ashby, Porta Fontinalis', PA + 'Porta_Fontinalis.html']],
+  mark129: [['Platner and Ashby, Porta Capena', PA + 'Porta_Capena.html'], ['Italian Wikipedia, Porta Capena', 'https://it.wikipedia.org/wiki/Porta_Capena']],
   janus: [['Platner and Ashby, the Temple of Janus', PA + 'Aedes_Jani.html'], ['Italian Wikipedia, the Forum Holitorium', 'https://it.wikipedia.org/wiki/Foro_Olitorio']],
   juno: [['Cicero, On the Nature of the Gods 1.82: how this Juno was dressed (Latin)', 'https://www.thelatinlibrary.com/cicero/nd1.shtml'], ['Italian Wikipedia, the Forum Holitorium', 'https://it.wikipedia.org/wiki/Foro_Olitorio']],
   spes: [['Platner and Ashby, the Temple of Hope', PA + 'Aedes_Spei.html'], ['Italian Wikipedia, the Forum Holitorium', 'https://it.wikipedia.org/wiki/Foro_Olitorio']],
