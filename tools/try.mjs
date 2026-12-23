@@ -1,8 +1,8 @@
-// Opens every building in ready/ on a phone and a laptop, under the live site's security header.  node tools/try.mjs [id ...]   (no ids: all of them)
+// Opens every building in ready/ on a phone and a laptop, under the live site's security header.  node tools/try.mjs [id ...]   (no ids: all of them; DIR=<folder>: that one instead of ready/)
 import { spawn } from 'node:child_process'
 import { openLocal } from '/Users/cameronfleet/tiro-browser-tests/local-browser.mjs'
 const root = new URL('../', import.meta.url).pathname
-const srv = spawn('node', [root + 'tools/serve.mjs', root + 'ready']), url = await new Promise((ok) => srv.stdout.once('data', (d) => ok(String(d).trim())))
+const srv = spawn('node', [root + 'tools/serve.mjs', process.env.DIR || root + 'ready']), url = await new Promise((ok) => srv.stdout.once('data', (d) => ok(String(d).trim())))
 let bad = 0
 const only = process.argv.slice(2)
 try {

@@ -2,3 +2,5 @@ node_modules
 shots/
 .DS_Store
 ready
+ready.new
+ready.old
