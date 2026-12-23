@@ -3,7 +3,8 @@
 //   const noise = sandSound(audio); noise.level(0..1, dt) each frame; noise.cheer(0..1); noise.boo(); noise.gasp(); ... noise.stop()
 const { random, min, max } = Math
 export function sandSound(audio) {
-  let bed = null, drum = null, beat = 0, hush = 0
+  let bed = null, drum = null, beat = 0, hush = 0,
+    under = 0 // the crowd stays under a man's call until then
   const live = () => audio.tap?.()
   function env(a, at, attack, hold, fall, peak) {
     const g = a.ctx.createGain()
@@ -76,7 +77,7 @@ export function sandSound(audio) {
       hush += (quiet - hush) * min(1, dt * 5)
       bed.wave += dt * (0.7 + k)
       const t = a.ctx.currentTime, swell = 0.82 + 0.18 * Math.sin(bed.wave * 1.7) * Math.sin(bed.wave * 0.61)
-      bed.g.gain.setTargetAtTime(max(0.0001, (0.05 + 0.27 * k * k + 0.08 * k) * swell * (1 - hush)), t, 0.12)
+      bed.g.gain.setTargetAtTime(max(0.0001, (0.035 + 0.13 * k * k + 0.05 * k) * swell * (1 - hush) * (t < under ? 0.4 : 1)), t, 0.12)
       bed.low.frequency.setTargetAtTime(380 + 260 * k, t, 0.3)
       bed.high.frequency.setTargetAtTime(800 + 700 * k, t, 0.3)
       // Drums, once it is serious.
@@ -86,7 +87,7 @@ export function sandSound(audio) {
       }
     },
     cheer(k = 0.5) {
-      voices(6 + Math.round(10 * k), { v: 0.035 + 0.075 * k, hold: 0.2 + 0.9 * k, fall: 0.6 + 0.9 * k, bend: 1.06 })
+      voices(6 + Math.round(10 * k), { v: 0.028 + 0.038 * k, hold: 0.2 + 0.9 * k, fall: 0.6 + 0.9 * k, bend: 1.06 })
     },
     gasp() {
       voices(7, { f: [200, 360], shape: [520, 880], attack: 0.05, hold: 0.08, fall: 0.35, v: 0.055, bend: 1.12, spread: 0.06 })
@@ -141,16 +142,17 @@ export function sandSound(audio) {
       const a = live()
       if (!a) return
       const t = a.ctx.currentTime, k = 0.94 + random() * 0.12
-      for (const [f, v, d] of [[168 * k, 0.26, 0.16], [395 * k, 0.1, 0.09], [2350 * k, 0.035, 0.3]]) tone(a, t, d + 0.05, f, env(a, t, 0.002, 0.008, d, v), 'triangle', f * 0.9)
-      hiss(a, t, 0.07, band(a, 1500, 1.2, env(a, t, 0.001, 0.006, 0.05, 0.3)))
+      for (const [f, v, d] of [[168 * k, 0.34, 0.16], [395 * k, 0.13, 0.1], [2350 * k, 0.03, 0.3]]) tone(a, t, d + 0.05, f, env(a, t, 0.002, 0.008, d, v), 'triangle', f * 0.9)
+      hiss(a, t, 0.07, band(a, 1500, 1.2, env(a, t, 0.002, 0.008, 0.06, 0.26)))
     },
     // His call, a little before the red: the Gaul long and low, the Samnite one short push, the Thracian always twice.
     call(style) {
       const a = live()
       if (!a) return
       const t = a.ctx.currentTime
+      under = t + 0.75
       const say = (at, d, f, end, v) => {
-        const g = env(a, t + at, 0.03, d * 0.4, d * 0.6, v)
+        const g = env(a, t + at, 0.03, d * 0.4, d * 0.6, v * 2.4)
         for (const [q, w] of [[620, 4], [1080, 5]]) tone(a, t + at, d * 1.1, f, band(a, q, w, g), 'sawtooth', end)
       }
       if (style === 'gaul') say(0, 0.26, 128, 150, 0.2), say(0.28, 0.42, 148, 98, 0.24)

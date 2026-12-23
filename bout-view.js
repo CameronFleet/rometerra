@@ -17,7 +17,7 @@ import { registerBoss } from './registry.js'
 import { fixedParts, keepClear, fightMarks, foeLabel, shake } from './fight-marks.js'
 import { shapesOf, safeSpot, safeBack, isOpen, gap, CLEAR } from './arena.js'
 import { createBout, boutTick, boutSend, decide, giveUp, foeOf, bothMay, match, mood, man, lent, onSand, STYLES, HALF, MOODS, CROWD } from './bout.js'
-import { settle, record, again, known, wins, palms, seen, isWin } from './bout-record.js'
+import { settle, baseFor, record, again, known, wins, palms, seen, isWin } from './bout-record.js'
 import { level } from './xp.js'
 import { busy } from './presence.js'
 import { text, cast } from './quests/text-sand.js'
@@ -30,7 +30,7 @@ const one = (list) => list[Math.floor(random() * list.length)]
 const fill = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => o[k])
 const ease = (x) => { x = max(0, min(1, x)); return x * x * (3 - 2 * x) }
 const MEN = ['segomar', 'rusticus', 'bis'] // on the bill now
-const BASE = 10 // denarii, before the crowd
+const FIRST = 10 // denarii for the quest's own bout, before the crowd (the others: baseFor)
 const QUEST = 'name-on-the-wall'
 // What they shout for after the turn, and what it asks of him.
 const CALL = { late: 'Let it nearly hit you!', round: 'Get behind him!', salute: 'Wave to us!', hit: 'Now hit him!' }
@@ -47,14 +47,11 @@ const css = `
 body.sandIn #walkFlag{display:none!important}
 /* On the sand the screen is the sand: his health, the crowd, Settings. */
 body.onSand :is(header,#radar,#expand,#resize,#trail,#bearing,#place,#placeCard,#viaCard,#labels,#fieldEat,#stick,#mp,#mpLog,#repeat,#counter,#skillAct,#stam,#stamp,#dispatch,#tip,#piles,#sandLabel){display:none!important}
-body.onSand nav{width:auto!important;left:auto!important;translate:none!important;right:max(10px,env(safe-area-inset-right))!important;bottom:max(10px,env(safe-area-inset-bottom))!important;grid-template-columns:none!important;padding:0!important;border-radius:15px!important}
-body.onSand nav button:not([data-open=Settings]){display:none!important}
-body.onSand nav button{width:50px!important;height:48px!important}
-body.onSand nav span{display:none!important}
+/* (The bottom bar as in a street fight: whole when the phone is upright, Settings alone on its side: fight-marks.js.) */
 body.onSand #dock{width:auto!important;height:auto!important}body.onSand #dock .tabs{display:block;padding:2px 6px;border:0}body.onSand #dock :is(section,.tabs button:not([data-open=Settings])){display:none!important}body.onSand #dock .tabs button{width:46px}
 body.onSand #health{top:calc(var(--top) + 6px)!important;left:max(14px,env(safe-area-inset-left))!important;width:46px;height:46px;line-height:46px;font-size:16px}
 body.onSand.sandQuiet :is(#sandTop,#sandShout),body.onSand.sandDone :is(nav,#health,#turf .self){opacity:0!important;pointer-events:none}
-body.onSand #notice{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px)!important;top:auto!important;left:50%!important;right:auto!important;translate:-50%!important;max-width:min(300px,80vw)!important;width:max-content!important;margin:0!important}
+body.onSand #notice{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 84px)!important;top:auto!important;left:50%!important;right:auto!important;translate:-50%!important;max-width:min(300px,80vw)!important;width:max-content!important;margin:0!important}
 #sandTop{position:fixed;z-index:4;top:calc(var(--top) + 8px);left:calc(max(14px,env(safe-area-inset-left)) + 58px);right:max(14px,env(safe-area-inset-right));max-width:420px;box-sizing:border-box;pointer-events:none;color:#fff3dc;font:600 13px/1 system-ui;text-shadow:0 1px 3px #000}
 #sandTop:before{content:'';position:absolute;inset:-7px -8px auto;height:41px;border-radius:12px;background:#22140dc4}
 #sandTop .row{position:relative}
@@ -200,6 +197,8 @@ export function sandStage(ctx) {
   const root = new T.Group()
   root.name = 'sand'
   view.scene.add(root)
+  const stage = new T.Group() // what a bout brings on, and takes away again
+  root.add(stage)
   const marks = fightMarks(root)
   const room = fixedParts()
   let F = null // what is going on: { kind: 'bout' | 'spar', mode, b, rig, ... }
@@ -382,7 +381,7 @@ export function sandStage(ctx) {
     const rig = arm(person(look[0], false, kit, true), style)
     rig.g.scale.setScalar(look[1])
     rig.g.traverse((m) => (m.frustumCulled = false))
-    root.add(rig.g)
+    stage.add(rig.g)
     return rig
   }
   function lend(style, helmet = true) {
@@ -404,7 +403,7 @@ export function sandStage(ctx) {
     for (const o of [m, cut]) o.userData.kept = true
     const a = random() * 2 * PI, r = 15
     const t = { m, x, z, x0: x + sin(a) * r, z0: z + cos(a) * r, t: 0, secs: from, y: ground(x, z) }
-    root.add(m)
+    stage.add(m)
     F.things.push(t)
     return t
   }
@@ -414,7 +413,7 @@ export function sandStage(ctx) {
     for (let i = 0; i < n; i++) {
       const m = board(F.puff, tint), a = random() * 2 * PI, v = 1 + random() * 2.2
       m.userData.kept = true
-      root.add(m)
+      stage.add(m)
       F.bits.push({ m, x, z, y: ground(x, z) + 0.1, vx: sin(a) * v, vz: cos(a) * v, vy: 1.4 + random() * 2, t: 0 })
     }
   }
@@ -440,7 +439,7 @@ export function sandStage(ctx) {
     g.rotation.y = C.yaw
     g.position.set(q.x, ground(q.x, q.z) + 6, q.z)
     g.userData.low = ground(q.x, q.z)
-    root.add(g)
+    stage.add(g)
     return g
   }
 
@@ -555,7 +554,7 @@ export function sandStage(ctx) {
       const m = standIn(look)
       m.position.set(y.x + x, ground(y.x + x, y.z + z), y.z + z)
       m.rotation.y = atan2(-x, -z)
-      root.add(m)
+      stage.add(m)
       return m
     })
     const start = (style) => {
@@ -953,7 +952,7 @@ export function sandStage(ctx) {
     ctx.halt()
     noise.drums(0)
     F.hush = 0
-    const pay = settle(s, { id: o.id, result, crowd: b.crowd, base: BASE, match: match(b.style, f.style), share: 1 - (f.hp - f.yields) / (f.max - f.yields) })
+    const pay = settle(s, { id: o.id, result, crowd: b.crowd, base: o.quest ? FIRST : baseFor(level(s.xp.Brawling)), match: match(b.style, f.style), share: 1 - (f.hp - f.yields) / (f.max - f.yields) })
     ctx.save()
     ctx.hud()
     F.result = { result, crowd: b.crowd, ...pay }
@@ -997,7 +996,7 @@ export function sandStage(ctx) {
     g.position.set(p.x, ground(p.x, p.z), p.z)
     g.rotation.y = a
     view.hero.g.visible = false
-    root.add(g)
+    stage.add(g)
     F.door = { g, men, a, t: 0 }
   }
   function card(result, pay) {
@@ -1009,6 +1008,7 @@ export function sandStage(ctx) {
     scene.innerHTML = '<h2>' + E.title + '</h2>' + (o.quest && !win ? lines(text.questLose.slice(0, 1)).map(([w, l]) => '<p><b>' + w + ':</b> ' + esc(l) + '</p>').join('') : lead.map((l) => '<p>' + esc(l) + '</p>').join('')) +
       '<dl><div><dt>' + text.end.purse + '</dt><dd>' + pay.gold + ' d</dd></div><div><dt>Brawling</dt><dd>+' + pay.xp + ' XP</dd></div><div><dt>' + text.bout.crowdBar + '</dt><dd>' + MOODS[mood(F.b.crowd)] + '</dd></div></dl>' +
       (win && pay.run > 1 ? '<p class="who">' + pay.run + ' wins in a row</p>' : !win && seen(s).bouts > 1 && !o.quest ? '<p class="who">' + text.end.run + '</p>' : '') +
+      (win && pay.thin && !o.quest ? '<p class="who">Three full purses an hour. After that, small change.</p>' : '') +
       '<div class="two">' + (o.quest ? (win ? '<button class="primary" data-e="won">Continue</button>' : '<button data-e="lost">Later</button><button class="primary" data-e="' + (steady ? 'steady' : 'again') + '">' + (steady ? text.end.steadier : text.end.retry) + '</button>') : '<button data-e="out">' + text.end.out + '</button><button class="primary" data-e="' + (!win && steady ? 'steady">' + text.end.steadier : 'bill">' + text.end.again) + '</button>') + '</div>'
     scene.hidden = false
     scene.onclick = (e) => {
@@ -1064,8 +1064,47 @@ export function sandStage(ctx) {
     if (status !== 'stop') f.opts.onEnd?.(status)
   }
 
+  // Something in here broke: the bout is off, everything lent goes back, and he stands at the gate. Nothing is counted.
+  let faults = 0
+  function fail() {
+    faults++
+    const f = F
+    try {
+      stop()
+    } catch (e) {
+      console.warn(e)
+    }
+    F = null
+    onBill = null
+    const each = (...l) => l.forEach((fn) => { try { fn() } catch {} })
+    each(
+      () => document.body.classList.remove('onSand', 'questFight', 'sandQuiet', 'sandDone', 'sandIn'),
+      () => veil.classList.remove('down'),
+      () => [bill, wave, callEl, shoutEl, sayEl, scene, todo, top].forEach((e) => (e.hidden = true)),
+      () => stage.clear(),
+      () => marks.clear(),
+      () => f?.label?.remove(),
+      () => view.fightCamera?.(false),
+      () => view.aimLens(null),
+      () => view.lend(null),
+      () => view.arenaCrowd({ full: C.plan.crowd.ordinary, cheer: 0, cleared: false }),
+      () => ((busy.word = ''), (busy.kit = null)),
+      () => noise.stop(),
+      () => patrol.endBoss(null),
+    )
+    if (!f) return
+    each(
+      () => f.kind === 'bout' && Object.assign(p, { x: sandPlaces['sand-gate'].x, z: sandPlaces['sand-gate'].z }),
+      () => ctx.halt(),
+      () => ctx.save(),
+      () => ctx.hud(),
+      () => f.opts.onEnd?.('later'),
+      () => ctx.notify('The bout is off. Nothing is lost.', 4000),
+    )
+  }
   // ---- Each frame.
   function frame(dt) {
+    if (faults > 3) return // (it breaks every time: no more of it until the page is opened again)
     clock += dt
     tell(dt)
     gateFrame(dt)
@@ -1184,9 +1223,10 @@ export function sandStage(ctx) {
       return () => ((bill.hidden = true), (onBill = null), F?.opts.quest && quit('stop'))
     },
   })
-  if (!C) return { frame() {}, pick: () => false, key: () => false, active: () => false, loud: () => false, leads: () => false, holds: () => false, snack() {}, settings: () => '', act() {} }
+  if (!C) return { frame() {}, fail() {}, pick: () => false, key: () => false, active: () => false, loud: () => false, leads: () => false, holds: () => false, snack() {}, settings: () => '', act() {} }
   const api = {
     frame,
+    fail,
     pick(x, y) {
       if (F) return tap(x, y)
       if (!gate?.g.visible || ctx.busy()) return false
@@ -1242,6 +1282,7 @@ export function sandStage(ctx) {
     set foe(n) { foeOf(F.b).hp = n },
     set crowd(n) { F.b.crowd = n },
     stop,
+    set broken(on) { F && (F.things = on ? null : []) }, // (a test: the next frame throws)
   }
   return api
 }

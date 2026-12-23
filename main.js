@@ -2450,6 +2450,7 @@ function backup() {
   setTimeout(() => URL.revokeObjectURL(link.href), 60000)
 }
 function useItem(k) {
+  if (sand.active() && healing[k]) return sand.snack() // games: nor from the menu
   if (!k) {
     k = s.pin || Object.keys(s.bag).find((item) => !healing[item] && spare(s, item)) || Object.keys(s.bag)[0]
     if (!k) return act('gatherNow')
@@ -3735,7 +3736,7 @@ function loop(t) {
   bath.sync()
   boss.frame()
   try { questArena.frame(blocking() ? 0 : dt) } catch (e) { console.warn(e) } // quest arena hook (never stops the city loop)
-  sand.frame(blocking() ? 0 : dt) // games
+  try { sand.frame(blocking() ? 0 : dt) } catch (e) { console.warn(e), sand.fail() } // games: a fault ends the bout, never the city
   mp.frame(t / 1000, dt, duel.active())
   view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.fighting?.e)
   if (view.seeing) tellEyes()

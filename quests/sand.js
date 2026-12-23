@@ -43,7 +43,7 @@ export const quests = !great.colosseum ? [] : [
       { id: 'kiln', type: 'talk', at: 'gaius', hint: H.kiln, lines: lines(S.kiln) },
     ],
     // Beside the bout's own purse and Brawling (bout-record.js).
-    rewards: { xp: { Brawling: 500 }, gold: 30 },
+    rewards: { xp: { Brawling: 500 }, gold: 20 },
     close: T.close,
     page: T.commentarii,
   },

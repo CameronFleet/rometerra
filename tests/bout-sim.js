@@ -75,7 +75,7 @@ export function play(bot, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6
     if (i % 200 === 0) crowdAt.push(b.crowd)
     if (q.status === 'finger') (b.offered = bothMay(b)), decide(b, stand && b.crowd >= CROWD.side)
   }
-  return { b, q, secs: q.t / 1000, half, crowd: b.crowd, crowdAt, pay: purse({ result: b.result, crowd: b.crowd, base: 10, match: match(style, foe), again: 0 }) }
+  return { b, q, secs: q.t / 1000, half, crowd: b.crowd, crowdAt, pay: purse({ result: b.result, crowd: b.crowd, base: 6, match: match(style, foe), again: 0 }) }
 }
 export const won = (r) => ['won', 'stood', 'both'].includes(r.b.result)
 export function many(bot, opts, n = 200) {

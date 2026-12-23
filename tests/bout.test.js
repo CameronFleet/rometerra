@@ -2,8 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createBout, boutTick, boutSend, foeOf, man, match, isRound, decide, giveUp, mood, CROWD, STYLES, onSand } from '../bout.js'
-import { settle, sand, purse, seen, again, wins, palms, xpFor } from '../bout-record.js'
-import { many } from './bout-sim.js'
+import { settle, sand, purse, seen, again, wins, palms, xpFor, baseFor } from '../bout-record.js'
+import { many, play } from './bout-sim.js'
 import { fresh, restore } from '../game.js'
 import { quests } from '../quests/sand.js'
 import { nextBest, available, start } from '../quests.js'
@@ -92,6 +92,24 @@ test('purse and record: a new man pays more than the same one again', () => {
     assert.ok(r)
     assert.ok(seen(r).bouts >= 0 && wins(r) >= 0)
     sand(r)
+  }
+})
+test('an hour of nothing but bouts stays inside the rates (docs/PROGRESSION.md, economy.csv: rivals)', () => {
+  // The good bot, round and round the three men with the kit that suits, 15 s of bill, walk and card each time.
+  const kit = { segomar: ['samnite', 'gaul'], rusticus: ['thracian', 'samnite'], bis: ['gaul', 'thracian'] }
+  for (const [lv, xpMax, dMax] of [[5, 2500, 60], [15, 4500, 300], [30, 7000, 600], [45, 10000, 600]]) {
+    const s = fresh(), at = xpAt(lv)
+    s.gold = 0
+    let t = 0, xp = 0, n = 0
+    while (t < 3600) {
+      s.xp.Brawling = at
+      const id = Object.keys(kit)[n % 3], [style, foe] = kit[id], r = play('good', { seed: ++n, style, foe })
+      t += r.secs + 15
+      xp += settle(s, { id, result: r.b.result, crowd: r.crowd, base: baseFor(lv), match: 'good', now: 1e12 + t * 1000 }).xp
+    }
+    if (process.env.SHOW) console.log('level', lv, n, 'bouts', xp, 'XP', s.gold, 'd')
+    assert.ok(xp <= xpMax && xp > xpMax * 0.7, lv + ': ' + xp + ' XP')
+    assert.ok(s.gold <= dMax, lv + ': ' + s.gold + ' d')
   }
 })
 test('the quest is there to be asked for, never pushed', () => {
