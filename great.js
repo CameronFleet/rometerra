@@ -617,7 +617,8 @@ const define = {
   villa: {
     name: 'Villa Publica',
     h: 9.2,
-    arch: true,
+    sight: true, // only looked at: nobody goes in
+    airy: true, // nothing to shut
     plan: villa,
     plot: [66.87, 15],
     height: villaFloor,
@@ -627,11 +628,14 @@ const define = {
     gate: () => false,
     steps: [],
     venue: [0, 7],
+    heart: [0, 7],
     arrive: [0, 13],
     front: [3, 17],
     ceiling: () => 99,
     outer: 'house',
     inner: ['garden'],
+    doors: {},
+    court: true, // people stand about in the open
     draw: { house: 110, garden: 80, people: 60 },
     sooner: 40,
     people: [[3.4, 5.6, 2.6, 'citizen'], [21, 1.5, 3.3, 'eques'], [-22, 8.6, 0.4, 'scribe']],

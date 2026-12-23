@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 process.env.ROME_MAP = '2'
 const { great, within, without } = await import('../great.js')
-const { walkable, route, nearest } = await import('../world.js')
+const { walkable, route, nearest, objects } = await import('../world.js')
 const { far } = await import('../great-far.js')
 const { fresh, restore } = await import('../game.js')
 const { saveFile } = await import('../mapsave.js')
@@ -20,6 +20,9 @@ test('it stands on the plan’s lot, and nothing of it reaches over the edge', (
   const lot = PLAN.landmarks.find((q) => q.id === 'villa')
   assert.deepEqual([o.x, o.z, o.yaw, o.w, o.d], [lot.x, lot.z, lot.yaw, lot.w, lot.d])
   for (const parts of Object.values(far.villa.far)) for (const p of parts) assert.ok(p.low[0] > -o.w / 2 && p.high[0] < o.w / 2 && p.low[2] > -o.d / 2 && p.high[2] < o.d / 2)
+})
+test('the plain court that stood for it is gone', () => {
+  assert.equal(objects.find((q) => q.kind === 'villa').landmark, o)
 })
 test('both garden ways are at least 2.4 m wide and lead through', () => {
   for (const u of [-21, 21]) {
