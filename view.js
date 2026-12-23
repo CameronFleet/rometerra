@@ -1020,7 +1020,7 @@ export function* createView(canvas, state) {
   // First person: height of his eyes, field of view upright and lying, near plane (nearer than any wall can come: he is kept 0.3 m
   // off), how far up and down he looks, how much more zooming in takes him there.
   const EYES = { height: 1.62, tall: 78, wide: 62, near: 0.12, most: 1.45, press: 0.6 }, NEAREST = 3
-  let eyes = false, sawBefore = false, pressed = 0, pushed = -1e4, reached = -1e4, gaze = 0, eyeLevel = 0, turning = 0
+  let eyes = false, sawBefore = false, pressed = 0, pushed = -1e4, reached = -1e4, gaze = 0, eyeLevel = 0, turning = 0, aloof = 1
   const held = new Set() // fingers on the picture
   canvas.addEventListener('pointerdown', (e) => held.add(e.pointerId))
   for (const k of ['pointerup', 'pointercancel']) addEventListener(k, (e) => held.delete(e.pointerId))
@@ -1286,7 +1286,15 @@ export function* createView(canvas, state) {
     watch.copy(origin)
     if (inside) {
       if (room?.landmark?.great) indoorEye(room.landmark, origin, eye, still || initial ? 1 : 1 - Math.exp(-dt * 6))
-      else rig.resolve(p, eye, ease)
+      else {
+        rig.resolve(p, eye, ease)
+        // (An open court of the simpler kind: not into the houses and walls next to it either.)
+        if (room?.style === 'court' || room?.style === 'precinct') {
+          const free = Math.max(reach(blockers, origin, eye), Math.min(1, 1.2 / eye.distanceTo(origin)))
+          aloof = still || initial || !indoors ? free : aloof + (free - aloof) * (1 - Math.exp(-dt * (free < aloof ? 20 : 4)))
+          eye.sub(origin).multiplyScalar(aloof).add(origin)
+        }
+      }
       const share = strip ? 1 : 0.5
       if (talkShot) camera.lookAt(p.x + (talkShot.x - p.x) * share, origin.y - 0.15, p.z + (talkShot.z - p.z) * share)
       else camera.lookAt(origin)
