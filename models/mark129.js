@@ -78,7 +78,8 @@ export default {
   notes: [
     { kind: 'known', text: 'The gate where the Appian Way began. Appius Claudius built the road from here to Capua in 312 BC.' },
     { kind: 'known', text: 'Poets knew it as the dripping gate. “Where the Porta Capena rains great drops,” writes Martial; Juvenal calls it “wet Capena”.' },
-    { kind: 'known', text: 'The water leaked from an aqueduct above. Its arches were dated to Nero’s time, so in 49 BC the gate may still have been dry.' },
+    { kind: 'known', text: 'Two older aqueducts, the Appia of 312 BC and the Marcia of 144 BC, had water near this gate by 49 BC.' },
+    { kind: 'likely', text: 'It dripped in Lucius’s day too. Which aqueduct leaked is disputed, and the poets wrote about 140 years after 49 BC.' },
     { kind: 'known', text: 'In Juvenal, a man has his whole household loaded on to one carriage here and leaves Rome for good.' },
     { kind: 'likely', text: 'Digs in 1867 and 1868 found parts of the wall near here, and a pier found later was probably the gate’s own. Nothing of it can be seen today.' },
     { kind: 'guessed', text: 'The gate’s shape and size. An early arch in Rome, perhaps from this wall, spans only 3.3 m; ours is as wide as the street.' },
