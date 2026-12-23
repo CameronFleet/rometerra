@@ -1248,6 +1248,9 @@ const ink = inkStage(s, view, { m1, save, hud, notify, sound, teach, display, sp
 const hearth = hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Capitol and Esquiline people, the Lemures wiring
 const ink2 = ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, display, btn, actions, close }) // M2 hook: fights, the jar, the oven, the drill, jobs
 import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, hud, notify, sound, audio, close, display, btn, actions })) // M2 hook (W6): the Aerarium vaults, The Doors of Saturn, the arrival film, pickets and Caesar
+// Chariot race hook: for now only by a hidden address (?race=rough).
+let race = null
+if (new URLSearchParams(location.search).has('race')) import('./chariot-view.js').then((m) => (race = m.raceStage({ s, p, view })))
 // M3: getting about between Rome and Ostia. busy(): a fight he cannot leave by barge.
 const about = gettingAbout({
   s, p, view, notices, save, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank,
@@ -3328,7 +3331,7 @@ addEventListener('keydown', (e) => {
       return b.click()
     }
   }
-  if (!playing || crossing || typing(e.target)) return
+  if (!playing || crossing || typing(e.target) || race?.active()) return
   if (legion.active()) return // Round 13 legion hook: the drill has its own keys
   if (e.metaKey || e.ctrlKey || e.altKey) return
   // Flyovers handle their own Escape (skip).
@@ -3642,6 +3645,7 @@ function loop(t) {
     drawn = false
     curtain.className = ''
   }
+  if (race?.frame(t)) return (last = t), requestAnimationFrame(loop) // chariot race hook: its own lens, the city at rest
   hearth.cast() // the augur, Corax and the white hens stand where the Birds' step has them
   const shot = film.sample() || cutSample() || about.film.sample() // M2 hook: a quest cutscene borrows the flyover camera
   if (shot) {

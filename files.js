@@ -146,3 +146,5 @@ for (const k of ['great-apollo.js', 'tools/street/plan/apollo.js', ...['temple',
 for (const k of ['great-titus.js', 'tools/street/plan/tituspool.js', ...['front', 'terrace', 'block'].map((q) => 'great-tituspool-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['gardens.js', 'garden-paths.js', 'garden-view.js', 'gardens-far.js', 'gardens-near.js', 'tools/street/plan/gardens.js', ...['lucullus', 'sallust', 'maecenas', 'hortipompey', 'agrippina', 'domitia', 'pallas', 'westvilla', 'westgardens'].map((q) => 'tools/street/plan/garden-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['small-gardens.js', ...['court', 'grove', 'walk', 'nook'].map((q) => 'tools/street/plan/garden-small-' + q + '.js')]) publicFiles.add(k)
+// The chariot race in the Circus (hidden address ?race=rough for now).
+for (const k of ['chariot.js', 'chariot-view.js', 'chariot-models.js', 'chariot-sound.js', 'chariot.css', 'tools/street/plan/circus.js']) publicFiles.add(k)

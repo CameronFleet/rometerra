@@ -22,7 +22,7 @@ import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds, openTo } from './landmark-view.js'
 import { senators } from './senate.js'
-import { updateGreats, greatsReady, castGreats, roomLight, greatState, setCrowd, greatKinds } from './great-view.js'
+import { updateGreats, greatsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves } from './great-view.js'
 relief()
 import * as T from 'three'
 import { readiness } from './ready.js'
@@ -2105,12 +2105,40 @@ export function* createView(canvas, state) {
     ;[scene.fog.near, scene.fog.far] = fog
     return out
   }
+  // Chariot race hook (chariot-view.js): the race through its own lens, with the city at rest. What stands farther off than its
+  // walls let one see is left out; nothing is fetched, laid or thrown away until it ends.
+  const racing = {
+    scene, renderer, load: heldGreat, crowd: crowdMoves,
+    begin(o, skip) {
+      holdGreat(o.id, skip)
+      const tall = new Set(cut.map((q) => q.g))
+      racing.hidden = rome.children.filter((q) => q.visible && !q.isLight && !tall.has(q) && q.name !== o.id && q.name !== 'hills')
+      for (const q of racing.hidden) q.visible = false
+      racing.stood = cut.map((q) => [q, q.g?.visible, q.shade?.visible])
+      for (const q of cut) if (q.k !== o.id) { const near = q.g && Math.hypot(q.x - o.x, q.z - o.z) < 330; if (!q.indoor && q.g) q.g.visible = near && (q.h || 0) > 6; if (q.shade) q.shade.visible = false }
+    },
+    frame(lens, dt) {
+      if (!absent) present(false)
+      tune()
+      lights.tick(dt)
+      bake()
+      renderer.render(scene, lens)
+    },
+    end() {
+      for (const q of racing.hidden || []) q.visible = true
+      for (const [q, g, s] of racing.stood || []) { if (q.g) q.g.visible = g; if (q.shade) q.shade.visible = s }
+      racing.hidden = racing.stood = null
+      holdGreat(null)
+      initial = true
+    },
+  }
   // Quest fights turn this on for as long as they last.
   const fightCamera = (on) => (fightLens = !!on)
   // Playtests (tests/roads-shots.js): set the camera directly.
   globalThis.__cam = (y, pi, z) => ((yaw = y), (pitch = pi), (zoom = z), (vista = null))
   return {
     enter, // M3
+    racing, // chariot race hook
     // After a jump: true once the place is fit to be seen (stream.js, or laying.js alone).
     approach: (at, ms = 10) => !!region || (stream ? stream.approach(at, ms) : plainly(at, ms)),
     // The ground in sight, laid as part of loading: in steps, and without waiting for what is still being fetched.
