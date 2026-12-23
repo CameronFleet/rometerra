@@ -48,7 +48,7 @@ function roughBay(b, m, G, last) {
   }
 }
 // The courses that run along above the bays.
-function bands(b, m, u0, u1, list) { for (const [y, h, out, c] of list) { pane(b, m, u0, u1, y, y + h, out, c); if (b.level) { b.quad(m(u0, y + h, out), m(u1, y + h, out), m(u1, y + h, -0.1), m(u0, y + h, -0.1), dim(c, 1.06)); b.quad(m(u0, y, -0.1), m(u1, y, -0.1), m(u1, y, out), m(u0, y, out), dim(c, 0.6)) } } }
+function bands(b, m, u0, u1, list) { for (const [y, h, out, c] of list) { pane(b, m, u0, u1, y, y + h, out, c); if (b.level) { b.quad(m(u0, y + h, out), m(u1, y + h, out), m(u1, y + h, -0.1), m(u0, y + h, -0.1), dim(c, 1.06)); b.quad(m(u0, y, -0.1), m(u1, y, -0.1), m(u1, y, out), m(u0, y, out), dim(c, 0.6)); b.quad(m(u0, y, -0.1), m(u0, y, out), m(u0, y + h, out), m(u0, y + h, -0.1), dim(c, 0.85)); b.quad(m(u1, y, out), m(u1, y, -0.1), m(u1, y + h, -0.1), m(u1, y + h, out), dim(c, 0.85)) } } }
 // A bay of the north front: a high plain arch in brick with a basin at its foot. what: 'prow' for the ship's bow.
 function fountain(b, m, G, w, what) {
   const L = b.level, r = 2.75, sp = G + 8.6, top = -0.9, q = shift(m, 0, G)
