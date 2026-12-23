@@ -973,8 +973,9 @@ export function* createView(canvas, state) {
     const stop = at(free)
     free = Math.max(LOOK.least, free * (free > 9 ? underVaults(blockers, vaultsOver, origin, stop, reach(blockers, origin, stop)) : Math.min(firstWall(blockers, origin, stop), firstWall(vaultsOver, origin, stop))))
     // (A low terrace he stands beside or on: the arm's rule leaves out what holds him, and the lens would stand in it.)
-    for (let d = free; free > 1 && d >= 1; d -= 0.25) {
+    for (let d = free; d >= 0.7; d -= 0.25) {
       const q = at(d)
+      q.y = Math.max(q.y, underfoot(q.x, q.z) + LOOK.clear * 0.8)
       if (!solidAt(blockers, q.x, q.y, q.z, 0.15) || solidAt(blockers, origin.x, origin.y, origin.z, 0)) { free = d; break }
     }
     lowReach = still || !lowReach ? free : lowReach + (free - lowReach) * (1 - Math.exp(-dt * (free < lowReach ? 16 : 4)))
