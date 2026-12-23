@@ -9,6 +9,7 @@ import * as T from 'three'
 import { Corners } from './corners.js'
 import { junctions, padAt } from './junctions.js'
 import { stairs, pointOn, cornerOn, onStair, WALL } from './stairs.js'
+import { footBeside } from './land.js'
 import { viae, byKey, HEIGHT, crossings, milestones, boards, roadwayAt, above, nearOther, rank, hidden, laidRoadwayAt } from './viae.js'
 import { walkable } from './world.js'
 const open = (x, z) => walkable(Math.round(x), Math.round(z))
@@ -349,7 +350,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
           for (let k = 0; k < m; k++) {
             const a = r.s0 + ((r.s1 - r.s0) * k) / m, b = r.s0 + ((r.s1 - r.s0) * (k + 1)) / m - 1e-4, [x, , z] = at((a + b) / 2, side * (out + 0.4), 0), [X, , Z] = at((a + b) / 2, side * (out + 2.4), 0)
             if (roadwayAt(x, z, o.via)) continue
-            const low = Math.min(elevation(x, z), elevation(X, Z)) - 0.5, buf = tile(x, z).step
+            const low = Math.min(elevation(x, z), elevation(X, Z), footBeside(o, side, a) ?? 1e9, footBeside(o, side, b) ?? 1e9) - 0.5, buf = tile(x, z).step
             for (let row = Math.floor(low / H); row * H < Math.max(h(a), h(b)); row++) {
               const y = (s, at) => Math.min(h(s), at * H)
               if (y(a, row) < h(a) || y(b, row) < h(b)) quad(buf, at(a, v, y(a, row)), at(b, v, y(b, row)), at(b, v, y(b, row + 1)), at(a, v, y(a, row + 1)), null, [0xb39a6d, 0xa98f63, 0xbaa277][(k + row * 2 + 300) % 3])
