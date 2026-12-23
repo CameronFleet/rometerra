@@ -24,7 +24,7 @@ export const names = {
 export const scenes = { street: [1], insula: [8, 9], domus: [5, 6], thermopolium: [5, 6], bakery: [5], fullonica: [5], baths: [5], workshop: [5], horreum: [5, 6], aedes: [7, 8], taberna: [8], forica: [2, 5], vicus: [10, 11], scalae: [6], horti: [7, 8, 9] }
 export const news = [ // [id, date, one line]
   ['juno', '23 Dec', 'Three temples in a row at the vegetable market: Janus, Juno and Hope. Their columns still stand in the walls of a church, San Nicola in Carcere.'],
-  ['moneta', '23 Dec', 'Rome’s mint worked beside this temple, and our word money comes from its name. How it looked nobody knows; the geese on the roof are our guess.'],
+  ['moneta', '23 Dec', 'Livy puts Rome’s mint at this temple, and our word money comes from its name. How it looked nobody knows; the geese on the roof are our guess.'],
   ['hadrian', '23 Dec', 'The emperor’s round tomb across the river, with bronze peacocks at the gate. Walk up the winding ramp to the room of the urns. Today it is Castel Sant’Angelo.'],
   ['marcellus', '23 Dec', 'Forty-one arches with a theatre mask over every one. At the opening, the folding chair of Augustus gave way and he fell flat on his back.'],
   ['roma', '23 Dec', 'Two temples back to back under one golden roof. Roma looks to the Forum, Venus to the Colosseum. The architect Apollodorus is said to have sneered that the goddesses were too big to get up and leave.'],
