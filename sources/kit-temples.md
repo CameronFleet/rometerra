@@ -1,0 +1,46 @@
+# The temple kit: small temples and the larger ones
+
+**Marks:** **K** known, **L** likely, **G** guessed. "Stood" means in January 49 BC. All pages below were opened on 23 December 2026. S. B. Platner's *Topographical Dictionary* could **not** be opened (LacusCurtius: its certificate has expired; Perseus refuses). Where Wikipedia leans on him, that is second hand.
+
+**No small temple below has a known plan at its size.** The lots (9.66 x 9 m) are the game's. Bodies, colours, roof signs and what stands beside the steps are **G** unless the line says otherwise. Roof signs show whose temple it is; none is recorded for that roof.
+
+## The small ones
+| Id | Whose | Since | Stood? | What is known of its form | What tells it apart |
+|---|---|---|---|---|---|
+| mark26 | Hercules the Guardian | not dated in what we opened | L | **K** at the end of the Circus Flaminius (note to Ovid, *Fasti* 6.209 [1]). Form unknown | open ring of columns, Hercules with his club inside (**G**) |
+| mark58 | the deified Hadrian | AD 145 | **no** | **K** 8 x 13 Corinthian columns of white marble, 15 m high, on a base of 4 m; inside, reliefs of provinces and of arms [2]. Ours is a small stand-in with six columns | white marble, eagle, captured arms |
+| mark61 | Neptune | by 206 BC | yes, the older one | **K** a coin of 42-38 BC shows the new temple with **four columns** [3]; built after 49 BC. Form of the older one unknown | four columns, trident, two ships' bows (**G**) |
+| mark62 | Minerva in the Campus | about 60 BC, by Pompey | yes | small [4]. Round is **G** | round, grey roof, shield and spear |
+| mark71 | Health (Salus) | vowed 304, dedicated 302 BC | yes | **K** dates: Livy 9.43, 10.1 [5]; paintings by Fabius Pictor [6]. Form unknown | low and broad; her snake, first on a coin of 55 BC [6] |
+| mark72 | Sancus, god of oaths | 466 BC | yes | **K** a **hole in the roof**, so that one swears under the sky: Varro, *Latin Language* 5.66 [7]. **K** bronze "globes" (*orbes*, often read as discs) in his chapel, opposite Quirinus: Livy 8.20 [8] | the open roof, two bronze discs |
+| mark83 | the Earth (Tellus) | vowed 268 BC | yes; Cicero had it repaired about 54 BC [9] | **K** Italy painted on a wall (Varro, in [9]); map or figure is not certain, and ours, a map outside, is **G** | corn sheaf, painted Italy |
+| mark86 | Mephitis | not known | L | **K** a **grove** on the Esquiline: Varro 5.49 [7]. A temple building is not sure | walled yard, yellow cleft with bad air (**G**, after her lake at Ampsanctus [10]) |
+| mark88 | Juno Lucina | 375 BC | yes | **K** a grove and a lotus tree older than the temple; another, the Hair Tree, got the Vestals' hair: Pliny 16.235 [11]. We make one tree of the two (**G**) | torch, tree hung with hair |
+| mark100 | Egeria | legend: King Numa | L | **K** a spring and grove by the Porta Capena; Juvenal wished it had kept its grass instead of marble [12] | rock, arch and pool, no temple |
+| mark102 | Bona Dea under the Rock | not certain | yes | **K** no men: Ovid, *Fasti* 5.148-158 [13]. **K** tame snakes and a store of herbs (Macrobius, in [14]). Form unknown | walled court, gates shut, herbs, snake |
+| mark104 | Mars outside the gate | 388 BC: Livy 6.5 [8] | yes | **K** by the Appian Way a statue of Mars and images of **wolves**: Livy 22.1 [5]. Form unknown | red walls, crested helmet, two wolves |
+| mark109 | Minerva on the Aventine, small | see `minerva` | yes | the same temple as the large one; a second mark on the plan | open canopy, owl, actors' masks |
+| mark110 | Youth (Juventas) | vowed 207, dedicated 191 BC: Livy 36.36 [15] | yes | in or by the Circus Maximus. Form unknown | rose and white, wreath and cup |
+| mark113 | Flora by the Circus | 240 or 238 BC | yes | form unknown. Her feast: 28 April to 3 May, with flowers [16] | yellow walls, flower basket, garlands |
+| mark114 | the Moon | King Servius by tradition; first sure mention 182 BC | yes (burned AD 64) | **K** a storm tore off a door in 182 BC [17]. Round is **G** | blue, silver horns on the roof |
+| mark117 | Queen Juno, small | see `regina` | yes | **K** two images of her in cypress wood carried here in 207 BC: Livy 27.37 [15] | peacock, the two wooden images |
+| mark118 | Fors Fortuna | King Servius by tradition; a second 293 BC: Livy 10.46 [5] | yes | across the Tiber. Form unknown | horn of plenty and rudder |
+
+Not drawn: mark64 (Venus; she stands on Pompey's theatre) and mark70 (Flora on the Quirinal; the large one stands there).
+
+## The larger ones
+| Id | Whose | Since | Stood? | What is known of its form | What tells it apart |
+|---|---|---|---|---|---|
+| diana | Diana on the Aventine | 6th century BC, King Servius | the old one, form unknown | **K** rebuilt after 36 BC; the marble plan shows **eight columns in front**, two rows along the sides, broad steps [18]. **K** a great cow's horns hung in the porch: Livy 1.45 [8] | eight columns, the horns, two hinds (**G**) |
+| carina | Quirinus | 293 BC | the older one | **K** a relief shows a **Tuscan** temple with Romulus and Remus watching the birds in its gable [19]. **K** from 16 BC Doric, eight columns, two rows round it: Vitruvius 3.2.7 [20]. **K** Rome's first **sundial**: Pliny 7.213; **two myrtles** before it: Pliny 15.120 [11] | sundial, two myrtles, birds in the gable |
+| sol | the Sun | AD 274 | **no** | **K** no remains, no coin, no description. A round temple in Palladio's drawing of ruins nearby may be it, or his invention [21] | round, a sun's rays |
+| regina | Queen Juno | vowed 396, dedicated 392 BC, for the image from Veii: Livy 5.21-22 [8] | yes | no plan known. 24 Corinthian columns in Santa Sabina are said to be from it [22]; if so, later | peacocks, purple |
+| minerva | Minerva on the Aventine | by the 3rd century BC | yes | **K** marble plan: columns all round, **six in front** [23]. Seat of the writers' and actors' guild | long, six columns, masks, owl |
+| northquirinal | Flora on the Quirinal | not known | yes: cinnabar works stood between it and Quirinus, Vitruvius 7.9.4 [20] | form unknown | flowers |
+| southceres | Ceres, Liber and Libera | dedicated 493 BC | yes (burned 31 BC) | **K** wide-set columns, **timber beams, low, broad, clay or gilt bronze statues on the gable**: Vitruvius 3.3.5 [20]. **K** three rooms [24]; paintings and clay by Damophilus and Gorgasus: Pliny 35.154 [11] | three doors, painted clay, corn and vine |
+| medica | "Minerva Medica" | about AD 300 | **no** | **K** not a temple: a ten-sided hall about 24 m wide and 33 high, nine niches, ten windows [25] | ten sides and a dome |
+| southdiana | hunters' shrine, Aventine | invented for the game | - | **G** all of it. Horace gives Diana a pine and a boar's blood: *Odes* 3.22 [26] | pine, antlers |
+| eastminerva | Minerva Capta, Caelian | not known | L | **K** a *small* shrine where the Caelian comes down to the level, and Ovid's four guesses at its name: *Fasti* 3.835-848 [27] | shield, owl |
+
+## Pages
+1 Ovid, *Fasti*, notes, [Gutenberg 8738](https://www.gutenberg.org/ebooks/8738). 2 Wikipedia it, [Tempio di Adriano](https://it.wikipedia.org/wiki/Tempio_di_Adriano). 3 Wikipedia it, [Tempio di Nettuno](https://it.wikipedia.org/wiki/Tempio_di_Nettuno_(Roma)). 4 Wikipedia, [Temple of Minerva Chalcidica](https://en.wikipedia.org/wiki/Temple_of_Minerva_Chalcidica). 5 Livy 9-26, [Gutenberg 10907](https://www.gutenberg.org/ebooks/10907). 6 Wikipedia, [Salus](https://en.wikipedia.org/wiki/Salus). 7 Varro, [Latin Library](https://www.thelatinlibrary.com/varro.ll5.html). 8 Livy 1-8, [Gutenberg 19725](https://www.gutenberg.org/ebooks/19725). 9 Wikipedia, [Temple of Tellus](https://en.wikipedia.org/wiki/Temple_of_Tellus). 10 Wikipedia, [Mefitis](https://en.wikipedia.org/wiki/Mefitis). 11 Pliny, [ToposText](https://topostext.org/work/148). 12 Wikipedia, [Egeria](https://en.wikipedia.org/wiki/Egeria_(mythology)). 13 [Fasti 5](https://www.thelatinlibrary.com/ovid/ovid.fasti5.shtml). 14 Wikipedia it, [Tempio della Bona Dea](https://it.wikipedia.org/wiki/Tempio_della_Bona_Dea), and en, [Bona Dea](https://en.wikipedia.org/wiki/Bona_Dea). 15 Livy 27-36, [Gutenberg 12582](https://www.gutenberg.org/ebooks/12582). 16 Wikipedia, [Flora](https://en.wikipedia.org/wiki/Flora_(mythology)). 17 Wikipedia, [Temple of Luna](https://en.wikipedia.org/wiki/Temple_of_Luna). 18 Wikipedia it, [Tempio di Diana](https://it.wikipedia.org/wiki/Tempio_di_Diana_(Roma)). 19 Wikipedia it, [Tempio di Quirino](https://it.wikipedia.org/wiki/Tempio_di_Quirino). 20 Vitruvius, tr. Morgan, [Gutenberg 20239](https://www.gutenberg.org/ebooks/20239). 21 Wikipedia [en](https://en.wikipedia.org/wiki/Temple_of_the_Sun_(Rome)) and [it](https://it.wikipedia.org/wiki/Tempio_del_Sole_(Roma)). 22 Wikipedia it, [Giunone Regina](https://it.wikipedia.org/wiki/Tempio_di_Giunone_Regina_(Aventino)). 23 Wikipedia, [Temple of Minerva](https://en.wikipedia.org/wiki/Temple_of_Minerva_(Aventine)). 24 Wikipedia, [Aventine Triad](https://en.wikipedia.org/wiki/Aventine_Triad). 25 Wikipedia, [Minerva Medica](https://en.wikipedia.org/wiki/Temple_of_Minerva_Medica_(nymphaeum)). 26 [Horace, Odes 3](https://www.thelatinlibrary.com/horace/carm3.shtml). 27 [Fasti 3](https://www.thelatinlibrary.com/ovid/ovid.fasti3.shtml).
