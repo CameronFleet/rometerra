@@ -1,0 +1,168 @@
+// Draws the kits: whole groups of buildings made from a few baked pieces (the old wall's gates, the outer wall, small temples,
+// farms and workshops, fountains), each piece used many times over in other sizes and colours. One batch for all of them
+// (town-batch.js), so one call for the picture and one for the shadows. A kit <name> is three files:
+//   kit-<name>.js       its table, by hand:
+//       takes(mark)     the numbered places (monuments.js) it draws instead of art.js
+//       places(asked)   what stands where. asked: those marks, as art.js would have placed them (below)
+//   kit-<name>-far.js   baked: the plan of the pieces and their distant versions, loaded with the city
+//   kit-<name>-near.js  baked: the middle and near versions, fetched once the game is running
+// (node tools/street/bake.mjs kit <name>, from tools/street/models/kit-<name>.js.) A piece's name begins with its kit's.
+//
+// A place, in its own metres (x to its right, z out of its front), standing level at its true height:
+//   { id, x, z, yaw, scale: 1 or [x, y, z], y: metres above the ground at (x, z),
+//     parts: [{ k: piece, x, y, z, yaw, s or sx, sy, sz, lean, colours }],
+//     colours: [walls, roofs, cloth], multiplied with what is tagged so in the piece; a part may have its own three,
+//     boxes: [[x, z, w, d, from, to]], what stops the lens and a tap, and makes the place fade when it hides him,
+//     thin: he may stand against or under them and they still hide him (a gate's piers),
+//     name, mark: what a tap on it means (view.js pick), small: 2 takes its near version at half the distance }
+// or a thing in the batch's own form, true heights, as in hill-view.js: { x, y, z, r, small, parts, tint, box }.
+import * as T from 'three'
+import { PLAN } from './city-plan.js'
+import { elevation } from './geography.js'
+import { room } from './town-mesh.js'
+import { Town } from './town-batch.js'
+import { hiddenFrom } from './great-view.js'
+import * as gates from './kit-gates.js'
+import * as wall from './kit-wall.js'
+import * as temples from './kit-temples.js'
+import * as farms from './kit-farms.js'
+import * as fountains from './kit-fountains.js'
+import * as bridges from './kit-bridges.js'
+import * as gatesFar from './kit-gates-far.js'
+import * as wallFar from './kit-wall-far.js'
+import * as templesFar from './kit-temples-far.js'
+import * as farmsFar from './kit-farms-far.js'
+import * as fountainsFar from './kit-fountains-far.js'
+import * as bridgesFar from './kit-bridges-far.js'
+const KITS = [
+  [gates, gatesFar, () => import('./kit-gates-near.js')],
+  [wall, wallFar, () => import('./kit-wall-near.js')],
+  [temples, templesFar, () => import('./kit-temples-near.js')],
+  [farms, farmsFar, () => import('./kit-farms-near.js')],
+  [fountains, fountainsFar, () => import('./kit-fountains-near.js')],
+  [bridges, bridgesFar, () => import('./kit-bridges-near.js')],
+]
+const PLAIN = [0xffffff, 0xffffff, 0xffffff], MID = 300, flat = { visible: true }
+const unseen = new T.MeshBasicMaterial({ visible: false })
+let town = null, waiting = null
+const asked = new Map()
+// art.js, at each numbered place: does a kit draw it? Then it hands over where: { mark, x, z, yaw, scale, ... }.
+export const kitOf = (mark) => (PLAN ? KITS.find(([k]) => k.takes?.(mark)) : null)
+export const ask = (kit, o) => (asked.has(kit[0]) || asked.set(kit[0], []), asked.get(kit[0]).push(o))
+const triple = (s = 1) => (Array.isArray(s) ? s : [s, s, s])
+// A place as things for the batch: one, or one more for each set of colours of its parts' own.
+export function thingsOf(o, models) {
+  const [sx, sy, sz] = triple(o.scale), yaw = o.yaw || 0, c = Math.cos(yaw), n = Math.sin(yaw), base = (o.ground = elevation(o.x, o.z)) + (o.y || 0)
+  const sets = new Map(), v = new T.Vector3()
+  for (const p of o.parts) {
+    const colours = p.colours || o.colours || PLAIN, id = colours.join(), u = (p.x || 0) * sx, w = (p.z || 0) * sz, [a, b, d] = triple(p.s)
+    if (!models[p.k]) throw Error(`${o.id}: no piece ${p.k}`)
+    // (Turned a quarter, a part's own width lies along the place's depth.)
+    const side = Math.abs(Math.sin(p.yaw || 0)) > 0.7, part = { k: p.k, x: o.x + u * c + w * n, y: base + (p.y || 0) * sy, z: o.z - u * n + w * c, yaw: yaw + (p.yaw || 0), sx: (p.sx ?? a) * (side ? sz : sx), sy: (p.sy ?? b) * sy, sz: (p.sz ?? d) * (side ? sx : sz), ...(p.lean && { lean: p.lean }) }
+    if (!sets.has(id)) sets.set(id, { x: o.x, y: base, z: o.z, r: 0, parts: [], tint: colours, ...(o.small && { small: o.small }) })
+    sets.get(id).parts.push(part)
+  }
+  for (const q of sets.values()) {
+    const ball = new T.Box3()
+    for (const p of q.parts) {
+      const [x0, y0, z0, x1, y1, z1] = models[p.k].box, C = Math.cos(p.yaw), N = Math.sin(p.yaw)
+      for (const x of [x0 * p.sx, x1 * p.sx]) for (const y of [y0 * p.sy, y1 * p.sy]) for (const z of [z0 * p.sz, z1 * p.sz]) ball.expandByPoint(v.set(p.x + x * C + z * N, p.y + y + (p.lean || 0) * x, p.z - x * N + z * C))
+    }
+    const s = ball.getBoundingSphere(new T.Sphere())
+    Object.assign(q, { x: s.center.x, y: s.center.y, z: s.center.z, r: s.radius })
+  }
+  return [...sets.values()]
+}
+// Its solid parts in the city's metres, as view.js wants them: from and to above the ground at each one's middle.
+export function boxesOf(o) {
+  const [sx, sy, sz] = triple(o.scale), yaw = o.yaw || 0, c = Math.cos(yaw), n = Math.sin(yaw)
+  return (o.boxes || []).map(([u, v, w, d, from, to]) => {
+    const x = o.x + u * sx * c + v * sz * n, z = o.z - u * sx * n + v * sz * c, off = elevation(o.x, o.z) + (o.y || 0) - elevation(x, z)
+    return { x, z, w: w * sx, d: d * sz, yaw, up: from * sy + off, h: to * sy + off, ...(o.thin && { thin: true }) }
+  })
+}
+// What a tap on it meets: its boxes, never drawn. It hangs in the city at the place itself, as the old drawings did, so whoever
+// looks a mark up there finds it.
+function tapped(o, entry) {
+  const [sx, sy, sz] = triple(o.scale), pos = []
+  for (const [u, v, w, d, from, to] of o.boxes) {
+    const g = new T.BoxGeometry(w * sx, (to - from) * sy, d * sz).toNonIndexed()
+    g.translate(u * sx, ((from + to) / 2) * sy + (o.y || 0), v * sz)
+    pos.push(...g.attributes.position.array)
+    g.dispose()
+  }
+  const m = new T.Mesh(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(pos, 3)), unseen)
+  m.position.set(o.x, 0, o.z)
+  m.rotation.y = o.yaw || 0
+  m.name = o.name || o.id
+  if (o.mark) m.userData.mark = o.mark
+  m.userData.kit = o
+  m.fades = entry
+  return m
+}
+export function* buildKits(scene, cut, picks) {
+  town = waiting = null
+  const list = []
+  if (PLAN) for (const kit of KITS) { list.push(...(kit[0].places?.(asked.get(kit[0]) || []) || [])); yield }
+  asked.clear()
+  if (!list.length) return
+  const plan = Object.assign({}, ...KITS.map(([, far]) => far.plan)), kit = room(plan), things = []
+  for (const [, far] of KITS) kit.fill('far', far.take()?.far || {})
+  yield
+  cut.terraces ??= [] // (looked up by square, not one by one: view.js)
+  for (const o of list) {
+    const raw = !!o.tint, mine = raw ? [o] : thingsOf(o, plan), g = new T.Group(), box = raw ? o.box : o.boxes?.length && { id: o.id, boxes: boxesOf(o) }
+    things.push(...mine)
+    for (const q of mine) q.group = g
+    if (!box) continue
+    if (!raw) { // the square round its boxes
+      let w = 0, d = 0, h = 0
+      for (const b of box.boxes) {
+        const c = Math.abs(Math.cos(b.yaw)), n = Math.abs(Math.sin(b.yaw))
+        w = Math.max(w, 2 * Math.abs(b.x - o.x) + b.w * c + b.d * n), d = Math.max(d, 2 * Math.abs(b.z - o.z) + b.w * n + b.d * c), h = Math.max(h, b.h)
+      }
+      Object.assign(box, { x: o.x, z: o.z, w, d, h })
+    }
+    const { id, x, z, w, d, h, boxes } = box
+    g.name = id
+    const entry = {
+      g, k: id, kit: true, shell: true, terrace: true, shade: flat, x, z, w, d, h, yaw: 0, boxes,
+      mesh: { material: { opacity: 1 } },
+      wake: () => {
+        if (!g.parent) scene.add(g)
+        for (const q of mine) town.wake(q)
+      },
+    }
+    for (const q of mine) q.entry = entry
+    cut.terraces.push(entry)
+    if (raw || !(o.mark || o.name)) continue
+    const m = tapped(o, entry)
+    scene.add(m)
+    picks.push(m)
+  }
+  yield
+  town = new Town({ root: scene, kit, things, near: { most: 16, reach: 110 }, mid: { reach: 0 }, triangles: 60000, name: 'kits', rigid: true, sights: true, dots: 60 })
+  yield
+}
+// The middle and near versions, one kit at a time so that no frame waits for them all; shown when all are here.
+async function fetchNear(mine) {
+  const packs = await Promise.all(KITS.filter(([, far]) => Object.keys(far.plan).length).map((k) => k[2]()))
+  for (const m of packs) {
+    await new Promise((go) => setTimeout(go, 30))
+    if (town !== mine) return
+    const p = m.take()
+    if (p) mine.kit.fill('mid', p.mid), mine.kit.fill('near', p.near)
+  }
+  mine.fill('near', {})
+  mine.mid.reach = MID
+}
+// Once a frame, just before the city is drawn.
+export function updateKits(camera, now, dt, lamp, still, haze = 400) {
+  if (!town) return
+  waiting ??= setTimeout(() => fetchNear(town).catch(() => setTimeout(() => (waiting = null), 20000)), 200)
+  town.out = Math.min(haze, 440)
+  for (const o of town.squares.near(camera.position.x, camera.position.z, 120, 'close')) if (o.entry) o.faded = (o.entry.ghost ?? 1) < 0.999
+  town.behind = hiddenFrom(camera.position)
+  town.update(camera, now, dt, lamp, still)
+}
+export const kitsState = () => town && { ...town.drawn, all: town.things.length, parts: town.things.reduce((a, o) => a + o.parts.length, 0), full: town.ready === 2 }

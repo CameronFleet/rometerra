@@ -3,6 +3,7 @@
 // nothing here is a picture file. `paint` works in steps so that a big view can be painted over several frames.
 import { PLAN } from './city-plan.js'
 import { objects, walkable } from './world.js'
+import { small as plots, inSmall } from './small-gardens.js'
 import { contour, river, walls, servian, gates, decks, island, aqueducts } from './geography.js'
 import { GRID } from './extent.js'
 import { viae } from './viae.js'
@@ -12,6 +13,7 @@ import { greats } from './great.js'
 import { small, built, standing, reachOf, GREATEST, growth, FAR, NEAR } from './atlas-names.js'
 
 export const INK = '#3a2215', PAPER = '#eadbb2', TEAL = '#2f7a80'
+const DARK_LEAF = '#4a6436'
 const WALL = '#f7ecd3', SHADE = '#d8c096', ROOF = '#bd4f2f', DARK = '#8f3522', OCHRE = '#dda545', STONE = '#fbf5e6', GREEN = '#7f9455', LEAF = '#5f7a43', WATER = '#69adab'
 export const RISE = 0.62, K = RISE // how much a metre of height shows beside a metre of ground
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
@@ -313,8 +315,9 @@ const PICTURES = {
     const long = w > d, n = Math.max(2, Math.min(6, Math.round(Math.min(w, d) / 11))), a = w / 2, b = d / 2
     for (let i = 0; i < n; i++) { const t = i / n, r = long ? [-a, a, -b + t * d, -b + (t + 1 / n) * d] : [-a + t * w, -a + (t + 1 / n) * w, -b, b]; q.block(...r, 0, 9, WALL, null), q.roof(...r, 9, (long ? d : w) / n / 3, long ? 'u' : 'v') }
   },
-  garden(q, w, d) {
+  garden(q, w, d, o) {
     const a = w / 2, b = d / 2
+    if (o.landmark?.laid) return laidOut(q, a, b, o.landmark.laid)
     q.poly([q.P(-a, -b), q.P(a, -b), q.P(a, b), q.P(-a, b)], mix(GREEN, PAPER, 0.25))
     for (const i of [-1, 1]) for (const j of [-1, 1]) q.poly([q.P((i * 0.5 - 0.34) * a, (j * 0.5 - 0.32) * b), q.P((i * 0.5 + 0.34) * a, (j * 0.5 - 0.32) * b), q.P((i * 0.5 + 0.34) * a, (j * 0.5 + 0.32) * b), q.P((i * 0.5 - 0.34) * a, (j * 0.5 + 0.32) * b)], GREEN, 0.7)
     const list = [[-0.8, -0.75], [-0.3, -0.8], [0.35, -0.72], [0.85, -0.7], [-0.85, 0.05], [0.82, 0.1], [-0.6, 0.72], [0.6, 0.75], [0.1, 0.8]]
@@ -365,6 +368,19 @@ function ship(q, u, v, l) {
   const pts = [[-1, 0], [-0.7, 0.28], [0.6, 0.28], [1, 0], [0.6, -0.28], [-0.7, -0.28]].map(([a, b]) => q.P(u + (a * l) / 2, v + (b * l) / 2, 6))
   q.poly(pts, '#9a5a34')
 }
+// A garden as it is laid out (gardens.js): its ways, water, terraces, roofs and tallest trees, from the back to the front.
+function laidOut(q, a, b, G) {
+  const flat = ([x0, x1, z0, z1], y, color, line = 0) => q.poly([q.P(x0, z0, y), q.P(x1, z0, y), q.P(x1, z1, y), q.P(x0, z1, y)], color, line), green = mix(GREEN, PAPER, 0.12)
+  for (const l of G.paths) l.slice(1).forEach((p, i) => { const [x, z] = l[i], n = Math.hypot(p[0] - x, p[1] - z) || 1, nx = ((p[1] - z) / n) * G.half, nz = (-(p[0] - x) / n) * G.half; q.poly([q.P(x - nx, z - nz), q.P(x + nx, z + nz), q.P(p[0] + nx, p[1] + nz), q.P(p[0] - nx, p[1] - nz)], '#efdcae', 0) })
+  flat([-a, a, -b, b], 0, green, 1)
+  for (const f of [...G.floors].sort((m, n) => m[4] - n[4])) q.block(...f.slice(0, 4), 0, f[4], STONE, green)
+  for (const { box, y, water, green: grass } of G.grounds) flat(box, y, water ? WATER : grass ? green : '#efdcae', water ? 0.8 : 0)
+  if (G.curve) { const { x, half, z0, z1, deep, y } = G.curve, R = (half * half + deep * deep) / (2 * deep), n = 14; for (let i = 0; i < n; i++) { const u = -half + (2 * half * i) / n, w = (2 * half) / n, at = z1 - deep + R - Math.sqrt(R * R - (u + w / 2) ** 2); flat([x + u, x + u + w, z0, at + 3], 0, WATER); q.block(x + u, x + u + w, z0 - 0.5, at, 0, y, i % 2 ? STONE : WALL, green, 0) } }
+  for (const t of [...[...G.roofs, ...G.tops].map((r) => ({ ...r, roof: r.roof || 1 })), ...G.trees].sort((m, n) => m.z - n.z)) {
+    if (!t.roof) q.tree(t.x, t.z, t.r, 0, t.r < 2 ? DARK_LEAF : LEAF)
+    else q.block(t.x - t.w, t.x + t.w, t.z - t.d, t.z + t.d, t.y, t.y + t.h, WALL, t.roof === 'flat' ? STONE : null), t.roof !== 'flat' && q.roof(t.x - t.w, t.x + t.w, t.z - t.d, t.z + t.d, t.y + t.h, 3, t.w > t.d ? 'u' : 'v')
+  }
+}
 const KIND = { colosseum: 'arena', castrense: 'arena', ludus: 'arena', circus: 'circus', smallcircus: 'circus', stadium: 'circus', theatre: 'theatre', diocletian: 'baths', caracalla: 'baths', constantine: 'baths', trajan: 'baths', titus: 'baths', bath: 'baths', pantheon: 'pantheon', hadrian: 'tomb', mausoleum: 'tomb', fortress: 'camp', palace: 'palace', aurea: 'palace', warehouses: 'stores', horti: 'garden', naumachia: 'basin', temple: 'temple', hearth: 'round' }
 export function pictureOf(o) {
   const id = o.kind, name = o.job || ''
@@ -372,6 +388,7 @@ export function pictureOf(o) {
   if (o.style === 'arch') return 'arch'
   if (id === 'ulpia') return 'ulpia'
   if (o.style === 'precinct') return /basilica/.test(id) ? 'basilica' : 'forum'
+  if (o.landmark?.laid) return 'garden'
   if (KIND[o.style]) return KIND[o.style]
   if (o.landmark?.id === 'records' || id === 'records') return 'arcade'
   if (id === 'hercules') return 'round'
@@ -389,7 +406,9 @@ export function pictureOf(o) {
 }
 const TALL = new Map((PLAN?.landmarks || []).map((q) => [q.id, q.h]))
 // (What does not stand yet is plain ground.)
-const sorted = built.filter(standing).map((o) => ({ ...o, south: o.z + reachOf(o)[1], side: Math.hypot(o.width, o.depth) / 2, tall: o.tall || Math.max(5, TALL.get(o.kind) || 9), picture: pictureOf(o) })).sort((a, b) => a.south - b.south)
+// (The small gardens have no names, only their pictures.)
+const greens = plots.map((o) => ({ kind: o.id, x: o.x, z: o.z, yaw: o.yaw, width: o.w, depth: o.d, landmark: o, small: true }))
+const sorted = [...built.filter(standing), ...greens].map((o) => ({ ...o, south: o.z + reachOf(o)[1], side: Math.hypot(o.width, o.depth) / 2, tall: o.tall || Math.max(5, TALL.get(o.kind) || 9), picture: pictureOf(o) })).sort((a, b) => a.south - b.south)
 export function drawPlace(c, m, o, { grow = 1, pale = false } = {}) {
   PICTURES[o.picture](pencil(c, m, o, grow, pale), o.width, o.depth, o)
 }
@@ -485,7 +504,7 @@ function field(i, j) {
     const px = x + u * Math.cos(yaw) - v * Math.sin(yaw), pz = z + u * Math.sin(yaw) + v * Math.cos(yaw)
     free = walkable(Math.round(px), Math.round(pz)) && !(fronts.get(Math.floor(px / 16) * 4096 + Math.floor(pz / 16)) || []).some(({ o }) => Math.hypot(o.x - px, o.z - pz) < Math.hypot(o.width, o.depth) / 2 + 3)
   }
-  if (free) free = !built.some((o) => Math.hypot(o.x - x, o.z - z) < Math.hypot(o.width, o.depth) / 2 + 16) && !(PLAN.paved || []).some((q) => inPoly(x, z, q.poly)) && !(PLAN.planting || []).some((q) => inPoly(x, z, q.poly))
+  if (free) free = !inSmall(x, z, 16) && !built.some((o) => Math.hypot(o.x - x, o.z - z) < Math.hypot(o.width, o.depth) / 2 + 16) && !(PLAN.paved || []).some((q) => inPoly(x, z, q.poly)) && !(PLAN.planting || []).some((q) => inPoly(x, z, q.poly))
   if (free) free = !roads.some((v) => { const e = boxes.get(v); if (x < e[0] - 22 || x > e[1] + 22 || z < e[2] - 22 || z > e[3] + 22) return false; for (let n = 1; n < v.pts.length; n++) { const [p, q] = v.pts[n - 1], [r, t] = v.pts[n], l = (r - p) ** 2 + (t - q) ** 2 || 1, w = Math.max(0, Math.min(1, ((x - p) * (r - p) + (z - q) * (t - q)) / l)); if (Math.hypot(x - p - w * (r - p), z - q - w * (t - q)) < 10 + v.half) return true } return false })
   const f = free ? { x, z, yaw, a, b, seed } : null
   fields.set(key, f)
@@ -776,7 +795,7 @@ export function* paint(c, m, { seen = () => true, corner = false } = {}) {
     if (q.o) {
       const g = grow(q.o)
       if (g > 1.02 || q.o.style === 'column') continue // (bigger than life: on top of everything, below)
-      drawPlace(c, m, q.o, { pale: !seen(q.o.kind) })
+      drawPlace(c, m, q.o, { pale: !q.o.small && !seen(q.o.kind) })
       n += 14
     } else if (q.home) (house(c, q.home, X, Y, s, dpr), (n += 1))
     else (blob(c, X(q.x), Y(q.z) - q.tree * s, q.tree * s, q.dark ? LEAF : GREEN, '#3a2215aa', px(0.8)), (n += 0.3))

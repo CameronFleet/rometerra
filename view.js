@@ -1025,6 +1025,9 @@ export function* createView(canvas, state) {
   const held = new Set() // fingers on the picture
   canvas.addEventListener('pointerdown', (e) => held.add(e.pointerId))
   for (const k of ['pointerup', 'pointercancel']) addEventListener(k, (e) => held.delete(e.pointerId))
+  // What the lens may swing round him in a second at most (radians), and where it was last.
+  const SWING = 2.4, LEVEL = new T.Quaternion(), turnTo = new T.Quaternion(), C = new T.Vector3(), lastOff = new T.Vector3()
+  let lastBearing = 0, lastBoom = 0
   // Between two places round him: the direction turns evenly, the distance changes by equal shares.
   const A = new T.Vector3(), B = new T.Vector3(), Z = new T.Quaternion()
   function glide(from, to, k, out) {
@@ -1289,6 +1292,8 @@ export function* createView(canvas, state) {
       if (room?.landmark?.great) indoorEye(room.landmark, origin, eye, still || initial ? 1 : 1 - Math.exp(-dt * 6))
       else {
         rig.resolve(p, eye, ease)
+        // (Zoomed right out in a shop it stood over the room, between its walls and the roof, and saw nothing but a wall's top.)
+        if (room?.type === 'shop') eye.y = Math.min(eye.y, feetAt(p.x, p.z) + 2.9)
         // (An open court of the simpler kind: not into the houses and walls next to it either.)
         if (room?.style === 'court' || room?.style === 'precinct') {
           const free = Math.max(reach(blockers, origin, eye), Math.min(1, 1.2 / eye.distanceTo(origin)))
@@ -1365,12 +1370,27 @@ export function* createView(canvas, state) {
       }
     }
     // In a great building's courts and porches, and close against its walls outside, the lens slides in and out, whatever the reason: it never cuts.
-    const court = PLAN && greatNear(p.x, p.z, 9), stays = court && lastCourt && !passage && inside === indoors
+    const court = PLAN && greatNear(p.x, p.z, 9), stays = court && lastCourt && inside === indoors
     lastCourt = court
-    if (stays && !still && !initial && !fight) {
-      const far = camera.position.distanceTo(origin), was = lastPose.pos.distanceTo(origin), pace = SLIDE * (upward ? 4 : 1) * dt, most = far > was ? was * (Math.exp(pace) - 1) : was * (1 - Math.exp(-pace))
-      if (far > 1 && Math.abs(far - was) > most) camera.position.sub(origin).multiplyScalar((was + Math.sign(far - was) * most) / far).add(origin)
+    const off = A.copy(camera.position).sub(origin), length2 = off.length(), before = lastOff.length()
+    if (stays && !still && !initial && !fight && !opponent && !vista && !duo && !talkShot && length2 > 0.3 && before > 0.3) {
+      const pace = SLIDE * (upward ? 4 : 1) * dt, long = T.MathUtils.clamp(length2, before * Math.exp(-pace), before * Math.exp(pace))
+      // Nor does it swing round him or over his head faster than SWING, but for what he turns the picture himself.
+      const angle = off.angleTo(lastOff), most = SWING * dt + Math.abs(bearing - lastBearing) + Math.abs(boom - lastBoom)
+      const swings = !upward && angle > most && angle < 3
+      if (swings) {
+        B.copy(lastOff).divideScalar(before)
+        turnTo.setFromUnitVectors(B, C.copy(off).divideScalar(length2))
+        off.copy(B).applyQuaternion(Z.slerpQuaternions(LEVEL, turnTo, most / angle))
+      }
+      if (swings || long !== length2) {
+        camera.position.copy(origin).add(off.setLength(long))
+        if (swings) camera.lookAt(inside ? origin : focus)
+      }
     }
+    lastOff.copy(camera.position).sub(origin)
+    lastBearing = bearing
+    lastBoom = boom
     lastPose.pos.copy(camera.position)
     lastPose.quat.copy(camera.quaternion)
     // Round 14 fix (road shimmer): depth precision falls with the square of
@@ -1446,7 +1466,7 @@ export function* createView(canvas, state) {
         ? (camera.position.y - baseY) /
           Math.max(1, Math.hypot(camera.position.x - p.x, camera.position.z - p.z))
         : Math.tan(tilt)
-    const toHim = seeing ? (x, z) => Math.hypot(x - p.x, z - p.z) < 0.45 : sightline(p, eye, camera), // (nobody stands before him in his own eyes)
+    const toHim = seeing ? (x, z) => Math.hypot(x - p.x, z - p.z) < 0.6 : sightline(p, eye, camera), // (nobody stands before him in his own eyes)
       toThem = (duo?.eye || talkShot) && sightline(duo?.eye ? duo.spot : talkShot, eye, null) // passers-by don't stand in front of the speaker
     // The person he talks to is never culled for standing near the lens (indoors that emptied Aquila's chair).
     const partner = duo?.eye ? duo.spot : talkShot

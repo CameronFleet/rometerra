@@ -83,3 +83,12 @@ test('Walking into a great building does not turn his picture round, and the len
 test('Its opening has a name of its own (a great building has `gives` already: what it holds is let go)', () => {
   assert.doesNotMatch(read('great-view.js'), /gives: \{ value/)
 })
+test('Near great buildings the lens neither jumps in or out nor swings round him or over his head at once, in a doorway either', () => {
+  const [, slide] = view.match(/SLIDE = ([\d.]+)/), [, swing] = view.match(/SWING = ([\d.]+)/)
+  assert.ok(+slide <= 3 && +swing <= 3)
+  assert.match(view, /stays = court && lastCourt && inside === indoors\n/)
+  assert.match(view, /T\.MathUtils\.clamp\(length2, before \* Math\.exp\(-pace\), before \* Math\.exp\(pace\)\)/)
+})
+test('In a shop the lens stays under the roof, however far he zooms out', () => {
+  assert.match(view, /if \(room\?\.type === 'shop'\) eye\.y = Math\.min\(eye\.y, feetAt\(p\.x, p\.z\) \+ 2\.9\)/)
+})

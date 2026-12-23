@@ -5,6 +5,9 @@
 //   node tools/street/bake.mjs city: the bigger city's own houses, to city-houses.js and city-houses-near.js (house-kit.js)
 //   node tools/street/bake.mjs hills: the bigger city's stairs, terrace walls, cliffs and greenery instead, to hills-far.js
 //   and hills-near.js (hill-view.js)
+//   node tools/street/bake.mjs gardens: the hard parts of the great and small gardens, to gardens-far.js and gardens-near.js
+//   node tools/street/bake.mjs kit <name>: the pieces of models/kit-<name>.js, to kit-<name>-far.js (distant versions)
+//   and kit-<name>-near.js (middle and near ones) (kit-view.js)
 // Per corner: position (3 x int16), colour and glow (4 x uint8, square-root coded), tag and sway. See town-mesh.js.
 import * as T from 'three'
 import { writeFileSync } from 'node:fs'
@@ -140,12 +143,23 @@ if (city) {
     list['vicus-' + id] = { draw: vicus.pieces[id].draw, level: vicus.pieces[id].ground ?? 0.35, strength: vicus.pieces[id].strength, ...(/^(gate|arch)$/.test(id) && { about: { walls: hung.boxes[id] } }) }
   list.flanknotice.about = { signs: hung.signs.flanknotice }
 }
-const hills = process.argv.includes('hills'), into = hills ? 'hills' : city ? 'city-houses' : 'houses'
+const hills = process.argv.includes('hills'), garden = process.argv.includes('gardens'), into = garden ? 'gardens' : hills ? 'hills' : city ? 'city-houses' : 'houses'
 if (hills) {
   for (const id in list) delete list[id]
   const [{ default: scalae }, { default: horti }, { default: plants }] = await Promise.all([import('./models/scalae.js'), import('./models/horti.js'), import('./models/plants.js')])
   const skip = /^(hill|hills|bank|sides|lawn|terraces|cart|ramp|turn|path)|^open/ // the gallery's own ground, and what the game lays itself
   for (const { pieces } of [scalae, horti, plants]) for (const [id, m] of Object.entries(pieces)) if (!skip.test(id)) list[id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength }
+}
+if (garden) { // the hard parts of the gardens, for all of them together: gardens-far.js and gardens-near.js (garden-view.js)
+  for (const id in list) delete list[id]
+  const { default: parts } = await import('./models/gardens.js')
+  for (const [id, m] of Object.entries(parts.pieces)) list[id] = { draw: m.draw, level: m.ground ?? 0.35, strength: m.strength }
+}
+const kit = process.argv[2] === 'kit' && process.argv[3]
+if (kit) {
+  for (const id in list) delete list[id]
+  const { default: m } = await import(`./models/kit-${kit}.js`)
+  for (const [id, p] of Object.entries(m.pieces)) list[id] = { draw: p.draw, level: p.ground ?? 0.35, strength: p.strength, about: p.about, step: p.step }
 }
 const byte = (v, top) => Math.max(0, Math.min(63, Math.round(Math.sqrt(Math.max(0, v) / top) * 63))) * 4 // the two low bits are spare: town-mesh.js puts the tag and the sway there
 function pack(m, tag, sway, unit) {
@@ -172,7 +186,7 @@ function pack(m, tag, sway, unit) {
 }
 const plan = {}, data = { far: {}, mid: {}, near: {} }
 let held = 0
-for (const [id, { draw, w, d, front, level, strength, about }] of Object.entries(list)) {
+for (const [id, { draw, w, d, front, level, strength, about, step = 0.0005 }] of Object.entries(list)) {
   if (only && !only.includes(id)) continue
   let seed = 7
   for (const ch of id.replace(/Low|Awning/, '')) seed = (seed * 31 + ch.charCodeAt(0)) % 9973
@@ -186,7 +200,8 @@ for (const [id, { draw, w, d, front, level, strength, about }] of Object.entries
   })
   const box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]
   for (const b of drawn) b.pos.forEach((q, i) => { box[i % 3] = Math.min(box[i % 3], q); box[3 + (i % 3)] = Math.max(box[3 + (i % 3)], q) })
-  const unit = +Math.max(0.0005, (Math.max(...box.map(Math.abs)) * 1.02) / 32000).toPrecision(7) // one for all versions, so that one place holds any
+  const unit = +Math.max(step, // (a coarser step, in metres, squeezes better)
+     (Math.max(...box.map(Math.abs)) * 1.02) / 32000).toPrecision(7) // one for all versions, so that one place holds any
   const r = (q) => +q.toFixed(2)
   plan[id] = { ...(w && { w, d, front }), ...about, box: box.map(r), u: unit, lamps: drawn[2].lamps.filter((l) => l[4] || l[5]).map((l) => l.map(r)) }
   VERSIONS.forEach((v, k) => {
@@ -206,6 +221,12 @@ if (!only) {
   const once = (name, value) => `let ${name} = ${JSON.stringify(value)}\n// Handed over once, so the text is not kept beside the arrays made from it.\nexport const take = () => {\n  const t = ${name}\n  ${name} = null\n  return t\n}\n`
   const head = '// Made by tools/street/bake.mjs from the models beside it. Do not edit.\n'
   const far = head + 'export const plan = ' + JSON.stringify(plan) + '\n' + once('kit', { far: data.far, mid: data.mid }), near = head + once('kit', data.near)
+  if (kit) {
+    const start = head + 'export const plan = ' + JSON.stringify(plan) + '\n' + once('kit', { far: data.far }), later = head + once('kit', { mid: data.mid, near: data.near })
+    writeFileSync(root + `kit-${kit}-far.js`, start), writeFileSync(root + `kit-${kit}-near.js`, later)
+    console.log(`kit ${kit}: at the start ${(start.length / 1024).toFixed(0)} KB, later ${(later.length / 1024).toFixed(0)} KB`)
+    process.exit()
+  }
   if (city) // (a plain script, as city-data.js is: only the bigger map fetches it)
     writeFileSync(root + 'city-houses.js', head + 'globalThis.ROME_HOUSES = ' + JSON.stringify({ plan, kit: { far: data.far, mid: data.mid } }) + '\n')
   else writeFileSync(root + into + '-far.js', far)

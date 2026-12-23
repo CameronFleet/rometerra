@@ -5,6 +5,9 @@
 // panel covers the street, and the notice that was up comes back after it.
 export const GAP = 0.18
 export const SHORT = 2.4 // seconds each gets while others wait
+// How long a long note stays up: 0.3 seconds a word, at least LEAST and at most 11.
+export const LEAST = 5.2
+export const readSecs = (text) => Math.min(11, Math.max(LEAST, 0.3 * (String(text).match(/[^\s·]+/g) || []).length))
 export function noticeQueue({ blocked = () => false } = {}) {
   const list = []
   let cur = null,
@@ -33,7 +36,8 @@ export function noticeQueue({ blocked = () => false } = {}) {
     get waiting() {
       return list.map((n) => n.id)
     },
-    // { id, secs, show, hide, valid?, cover?, wait? }. cover: puts it away while the queue is held, until show again.
+    // { id, secs, show, hide, valid?, cover?, wait?, away? }. away: once it has been up for LEAST seconds,
+    // it goes as soon as away() is true (he has walked on). cover: puts it away while the queue is held, until show again.
     // While wait() is true it lets the others go first, and one that is up steps aside until it is not. A newer
     // notice with the same id takes the older one's place.
     push(n) {
@@ -72,6 +76,8 @@ export function noticeQueue({ blocked = () => false } = {}) {
       if (cur) {
         if (list.some((n) => !n.wait?.()) && !cur.kept) cur.left = Math.min(cur.left, SHORT)
         cur.left -= dt
+        cur.up = (cur.up || 0) + dt
+        if (cur.up >= LEAST && cur.away?.()) cur.left = 0
         if (cur.left <= 0) end()
       } else if ((rest -= dt) <= 0) next()
     },
