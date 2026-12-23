@@ -27,3 +27,37 @@ test('a building that starts to fade in the first frame after a jump ends its ch
   h.mesh.material = h.mesh.material.clone() // (view.js ghost(), with no time passed: still counted as whole)
   assert.equal(over(h), true)
 })
+
+test('leaving Rome takes the ground out of the picture before anything is drawn again, and coming back asks for it anew', async () => {
+  const { createStream } = await import('../stream.js'), asked = [], root = new T.Group(), scene = new T.Scene(), was = globalThis.Worker, place = globalThis.location, one = new T.MeshStandardMaterial()
+  let worker
+  globalThis.Worker = class { constructor() { worker = this } postMessage(m) { asked.push(m) } }
+  globalThis.location ??= { search: '' }
+  one.onBeforeCompile = () => {}
+  try {
+    scene.add(root)
+    const canvas = { addEventListener() {} }, raw = { ...gl, bufferSubData() {} }, few = () => new Uint8Array(4), camera = new T.PerspectiveCamera()
+    const s = createStream({ root, scene, camera, renderer: { getContext: () => raw, domElement: canvas }, material: one, cut: [], watch: { stream: { canopy: (m) => m.clone(), plan: [{ id: 1, x: 0, z: 0, ops: few(), yards: few(), ways: few(), lots: few(), trees: few() }] } } })
+    const far = () => worker.onmessage({ data: { ms: 1, far: [{ id: 1, unit: [1, 1, 1], mid: [0, 0, 0], pages: [{ corners: 3, entries: 3, buffer: new ArrayBuffer(16 * 3 + 4 * 3) }] }] } })
+    const ground = () => root.children.filter((m) => m.name.startsWith('stream-')).map((m) => m.name)
+    const wants = () => asked.filter((m) => m.far).length, spot = { x: 5000, z: 5000 } // (far from every square: only the distant ground)
+    worker.onmessage({ data: { ready: true } })
+    far()
+    s.update(spot, camera, 0.02)
+    assert.equal(s.state().stage, 'ready')
+    assert.ok(ground().includes('stream-far') && ground().includes('stream-near'))
+    s.park()
+    assert.deepEqual(ground(), [])
+    assert.equal(s.approach(spot), false) // back: the card stays ...
+    assert.equal(wants(), 2)
+    assert.ok(!ground().includes('stream-far'))
+    far()
+    s.approach(spot)
+    assert.ok(ground().includes('stream-far')) // ... till the ground has come
+    assert.equal(s.approach(spot), true)
+    assert.equal(s.state().stage, 'ready')
+  } finally {
+    globalThis.Worker = was
+    if (!place) delete globalThis.location
+  }
+})
