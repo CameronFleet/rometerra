@@ -17,7 +17,7 @@ try {
   p.on('pageerror', console.error)
   await p.goto('http://127.0.0.1:' + server.address().port)
   await p.click('#seasoned, body:not(:has(#seasoned)) #begin')
-  await p.click('[data-open="Journal"]:visible')
+  await p.click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
   await p.click('[data-act="track watch"]')
   const tap = async (action) => p.tap('[data-act="' + action + '"]')
   await go(p)

@@ -25,6 +25,42 @@ body.questFight :is(#trail,#bearing){display:none}
 body.questHit #world{animation:qfShake .2s}
 @keyframes qfShake{25%{translate:-4px 3px}50%{translate:3px -2px}75%{translate:-2px 1px}}
 `
+// A name over a foe's head is 118 px wide and 46 high, and (x, y) is the middle of its foot. Where one of the fixed parts of
+// the screen is in its way it moves aside by the shortest way: sideways, or down (up, from what stands at the bottom).
+export function keepClear(x, y, rects, w = 118, h = 46, gap = 4) {
+  const x0 = x, y0 = y
+  for (let turn = 0; turn < 3; turn++) {
+    const r = rects.find((r) => x + w / 2 > r.left - gap && x - w / 2 < r.right + gap && y > r.top - gap && y - h < r.bottom + gap)
+    if (!r) break
+    const ways = [
+      [r.right + gap + w / 2 - x, 0],
+      [r.left - gap - w / 2 - x, 0],
+      [0, r.low ? r.top - gap - y : r.bottom + gap + h - y],
+    ].filter(([dx]) => x + dx > w / 2 && x + dx < (globalThis.innerWidth || 1e9) - w / 2)
+    const [dx, dy] = ways.sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]))[0] || [0, 0]
+    x += dx * 1.0001
+    y += dy
+    if (dx) x += Math.sign(dx) * 0.1
+    else y += Math.sign(dy) * 0.1
+  }
+  return { x, y, moved: Math.hypot(x - x0, y - y0) }
+}
+// Where those parts are, read four times a second.
+export function fixedParts() {
+  let at = -1e9
+  const it = {
+    rects: [],
+    read(now) {
+      if (now - at < 250 && now >= at) return
+      at = now
+      it.rects = ['#profile', '#stam', '#radar', '#mpChat', '#mpBadge', '#trail', 'nav'].flatMap((sel) => {
+        const r = document.querySelector(sel)?.getBoundingClientRect()
+        return r?.width ? [{ left: r.left, right: r.right, top: r.top, bottom: r.bottom, low: r.top > innerHeight / 2 }] : []
+      })
+    },
+  }
+  return it
+}
 let styled = false
 
 export function fightMarks(scene) {

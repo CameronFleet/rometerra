@@ -353,7 +353,10 @@ function makeStage() {
       // Clear of Lucius's own health label (field.js places it at the same height).
       const [hx, hy] = view.screen(p, s.kit.weapon === 'sling' ? 3.88 : s.kit.weapon === 'pilum' ? 3.52 : 2.7)
       const up = abs(x - hx) < 119 && abs(y - hy) < 46 ? hy - 48 : y
-      el.style.transform = 'translate(' + Math.round(x - 59) + 'px,' + Math.round(up - 46) + 'px)'
+      room.read(time * 1000)
+      const free = keepClear(x, up, room.rects) // clear of the health orb and the map
+      const at = free.moved <= 74 ? free : { x, y: up }
+      el.style.transform = 'translate(' + Math.round(at.x - 59) + 'px,' + Math.round(at.y - 46) + 'px)'
       const { text, cls } = foeLabel(q, f, p)
       const span = el.firstChild
       if (span.textContent !== text) span.textContent = text
@@ -362,6 +365,7 @@ function makeStage() {
     }
   }
 
+  const room = fixedParts()
   const api = { frame, pick, active: () => !!F, start, stop }
   globalThis.__arena = {
     start: (id, o = {}) => start(id, { onEnd: (st) => (globalThis.__arena.result = st), ...o }),

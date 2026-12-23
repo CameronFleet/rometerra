@@ -90,7 +90,7 @@ async function check(name) {
     assert.ok(!s.opening, name + ': not gated as a new journey')
     // The Journal: Ink and Wax available.
     if (s.intro == null) {
-      await h.click('[data-open="Journal"]:visible')
+      await h.click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
       await page.waitForSelector('.jTabs')
       const body = await page.locator('section').first().textContent()
       assert.match(body, /Ink and Wax/, name + ': Ink and Wax in the Journal')
@@ -138,7 +138,7 @@ if (veteran) {
   const r = (report.veteranPlay = {})
   try {
     // 1. The Morning Call, start to finish, begun from the Journal (the First Day's letter first if asked).
-    await h.click('[data-open="Journal"]:visible')
+    await h.click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
     await page.waitForSelector('.jTabs')
     const begins = await page.$$eval('[data-act^="m1 begin"]', (bs) => bs.map((b) => b.dataset.act))
     r.offered = begins
@@ -158,7 +158,7 @@ if (veteran) {
       await h.closeCards()
       const s = await h.state()
       if (s.focus !== 'q:morning-call') {
-        await h.click('[data-open="Journal"]:visible')
+        await h.click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
         await page.waitForSelector('.jTabs')
         await h.act('m1 begin morning-call')
       }
@@ -192,7 +192,7 @@ if (veteran) {
     r.morningCallSeconds = Math.round((Date.now() - t0) / 1000)
     // 2. A Feud stop: follow The Feud, Go, and its card opens.
     await h.act('close')
-    await h.click('[data-open="Journal"]:visible')
+    await h.click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
     await page.waitForSelector('.jTabs')
     await h.act('follow watch')
     await h.act('close')
@@ -226,7 +226,7 @@ if (veteran) {
     const s2 = await h.state()
     r.errandBefore = s2.errand || s2.parked || ''
     if (s2.parked || s2.errand) {
-      await h.click('[data-open="Journal"]:visible')
+      await h.click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
       await page.waitForSelector('.jTabs')
       await page.locator('#odd').scrollIntoViewIfNeeded().catch(() => {})
       await h.act('unpark walk')

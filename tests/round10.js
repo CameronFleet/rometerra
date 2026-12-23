@@ -251,7 +251,7 @@ try {
     await shot('pickup-bag')
     assert.equal((await state()).z, 3)
     await act('close')
-    await tap('[data-open="Journal"]:visible')
+    await tap(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
     await page.locator('#odd').evaluate((el) => el.scrollIntoView())
     await shot('oddjobs')
     assert.ok(

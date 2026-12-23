@@ -130,7 +130,7 @@ try {
   await seed(JSON.stringify(done))
   await page.tap('#begin')
   await registerExample()
-  await page.tap('[data-open="Journal"]:visible')
+  await page.tap(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
   await page.waitForSelector('.jTabs')
   await shot('journal')
   await act('m1 tab commentarii')

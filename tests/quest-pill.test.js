@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { fresh, restore, replaceSave, finish } from '../game.js'
 import { newJourney, advanceLesson, lessons } from '../tutorial.js'
 import { isTracked, untrack, retrack, choosesQuest, pillState, pillClock, plainHint, OPEN_MS } from '../quest-pill.js'
+import { keepClear } from '../fight-marks.js'
 import * as Q from '../quests.js'
 import '../quests/index.js'
 
@@ -64,6 +65,7 @@ test('nothing, one line, the card', () => {
   assert.equal(pillState({ tracked: false, open: true }), '')
   assert.equal(pillState({ tracked: true }), 'slim')
   assert.equal(pillState({ tracked: true, open: true }), 'open')
+  for (const open of [false, true]) for (const walk of [false, true]) assert.equal(pillState({ tracked: true, open, walk, fight: true }), '', 'never in a fight')
   assert.equal(pillState({ tracked: false, walk: true }), 'slim', 'a walk to a place picked on the map has its line')
 })
 test('it opens for four seconds at a new step, after a fight if there is one, and stays open from a tap', () => {
@@ -76,8 +78,17 @@ test('it opens for four seconds at a new step, after a fight if there is one, an
   assert.equal(c.open(1000 + OPEN_MS, false), false)
   c.step()
   c.open(10000, false)
-  assert.equal(c.open(11000, true), false, 'a fight begins')
+  assert.equal(c.open(11000, true), false, 'a story card')
   assert.equal(c.open(20000, false), true, 'and it is shown after it')
+  assert.equal(c.open(20100, true, true), false, 'a fight begins')
+  assert.equal(c.open(20200, false), false, 'and it comes back small')
+  c.tap()
+  c.open(20300, true, true)
+  assert.equal(c.open(20400, false), false, 'also from a tap')
+  c.open(20500, true, true)
+  c.step()
+  assert.equal(c.open(20600, true, true), false, 'a new step in the fight waits')
+  assert.equal(c.open(20700, false), true, 'and opens when the fight is over')
   c.shut()
   assert.equal(c.open(20001, false), false)
   c.tap()
@@ -96,4 +107,15 @@ test('it opens for four seconds at a new step, after a fight if there is one, an
   c.open(91000, false)
   c.away()
   assert.equal(c.open(91500, false), true, 'a tap in the street does not take the news away')
+})
+test('a name in the street keeps clear of what stands still on the screen', () => {
+  const orb = { left: 17, right: 69, top: 83, bottom: 135 }, nav = { left: 10, right: 383, top: 582, bottom: 643, low: true }
+  const hits = (q, r) => q.x + 59 > r.left && q.x - 59 < r.right && q.y > r.top && q.y - 46 < r.bottom
+  for (const [x, y] of [[99, 158], [80, 120], [62, 140], [70, 175]]) {
+    const q = keepClear(x, y, [orb, nav])
+    assert.ok(!hits(q, orb), x + ',' + y)
+    assert.ok(q.moved < 74 && q.x >= 59)
+  }
+  assert.deepEqual(keepClear(200, 300, [orb, nav]), { x: 200, y: 300, moved: 0 })
+  assert.ok(keepClear(200, 600, [orb, nav]).y < 582)
 })

@@ -41,7 +41,7 @@ async function run(size) {
     )
   const openJournal = async () => {
     await act('close')
-    await press('[data-open="Journal"]:visible')
+    await press(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
     await page.waitForSelector('.jTabs')
   }
   const seed = async (fn) => {
@@ -65,7 +65,7 @@ async function run(size) {
   await h.click('#seasoned')
   await wait(1500)
   // Skip tutorial leaves The First Day to do, and until it is done the Journal shows only that.
-  await press('[data-open="Journal"]:visible')
+  await press(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
   await page.waitForSelector('.nextBest')
   assert.equal(await page.locator('.qRow.ql').count(), 0, 'a beginner sees his one quest')
   await act('close')

@@ -347,7 +347,7 @@ async function size(name, opts, phone) {
     's.quests.birds = { at: 1, done: true }; s.xp.Pietas += 1300; s.xp.Streetwise += 400; s.xp.Oratory += 300; s.unlocks = [...(s.unlocks || []), "pietas"]; s.vows = { known: ["jupiter"] }; s.calendar = 7; return s',
   )
   // 2. Seven Copies, begun from the Journal's next best quest.
-  await click('[data-open="Journal"]:visible')
+  await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
   await page.waitForSelector('.nextBest')
   assert.match(await page.locator('.nextBest').textContent(), /Seven Copies/)
   await shot('seven-copies-journal')
@@ -371,7 +371,7 @@ async function size(name, opts, phone) {
   assert.equal(flight.density, 0.35)
   await shot('rubicon-flight-street', true)
   // The Feud's first chapter is in the Journal now.
-  await click('[data-open="Journal"]:visible')
+  await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
   await page.waitForSelector('.jTabs')
   assert.ok(await page.locator('[data-act="follow watch"]').count(), 'The Feud chapter 1 is in the Journal')
   assert.equal(await page.locator('[data-act="follow main"]').count(), 0, 'no grain story yet')
@@ -405,7 +405,7 @@ async function size(name, opts, phone) {
   assert.equal(after.density, 1, 'the city restored')
   await shot('open-door-restored', true)
   // The Journal: the grain story open, the series, Commentarii pages and Papers.
-  await click('[data-open="Journal"]:visible')
+  await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
   await page.waitForSelector('.jTabs')
   assert.ok(await page.locator('[data-act="follow main"]').count(), 'the grain story is in the Journal')
   await shot('journal-quests', true)

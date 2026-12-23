@@ -7,7 +7,7 @@ import { drop, collect, equipment, lootNames } from './kit.js'
 import { dent } from './ladders.js' // M2: dents
 import { foeId, keyOf, statsOf, seeded, hostile, inShape, KINDS } from './foes.js'
 import { streetFight, createQuestFight, questTick, questSend, safeBack, stepOut, isOpen } from './arena.js' // F3: one set of rules for local fights
-import { fightMarks, foeLabel, shake, tellOpening } from './fight-marks.js'
+import { fixedParts, keepClear, fightMarks, foeLabel, shake, tellOpening } from './fight-marks.js'
 import { watch as watchVow, vows } from './vows.js' // M2: vows in local rival fights
 import { TUNE } from './tuning.js'
 
@@ -26,6 +26,8 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
   // F3 (21 Dec): a local rival is fought on the quest fights' rules (arena.js streetFight): the same tap to attack
   // and 600 ms rounds, plus a wind-up to walk out of and the opening that follows. `street` lives from the first
   // blow until one of them falls or Lucius walks off; `battle` is null while he steps out, as against Cacus.
+  let over = false // his health stands over his head: in a fight, and AFTER ms on. The quest's line is away as long (main.js)
+  const room = fixedParts()
   let street = null // { e, q, b (its battle), idle, x, z }
   let held = null // a quest fight's battle while Lucius steps out of a telegraph (arena-view.js)
   const marks = view.scene ? fightMarks(view.marks || view.scene) : null
@@ -420,11 +422,13 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     // Online, a rival can hurt you while you walk: show your health until it has healed.
     const sore = !fighting() && online() && health && health.hp < health.max && now - hurtAt < AFTER
     const mine = fighting()
+    room.read(now)
     document.body.classList.toggle('fighting', !!(street || held))
     if (mine) after = { hp: mine.hp, max: mine.you.max, at: now }
     else if (after && (now - after.at > AFTER || !(after.hp > 0))) after = null
     // (Through his own eyes there is no head to hang it over: the orb says it.)
-    hero.hidden = (!mine && !sore && !after) || !!view.seeing
+    over = !!(mine || sore || after)
+    hero.hidden = !over || !!view.seeing
     if (!hero.hidden) {
       const [x, y] = view.screen(p, s.kit.weapon === 'sling' ? 3.88 : s.kit.weapon === 'pilum' ? 3.52 : 2.7)
       const h = mine || (sore ? { hp: health.hp, you: { max: health.max } } : { hp: after.hp, you: { max: after.max } })
@@ -465,6 +469,14 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
       }
       x = Math.max(62, Math.min(innerWidth - 62, x))
       for (const [u, v] of occupied) if (Math.abs(u - x) < 119 && Math.abs(v - y) < 46) y = v - 48
+      // Clear of the orb, the map and what else stands still on the screen; where there is no room beside them, away
+      // (never the man he fights).
+      const free = keepClear(x, y, room.rects)
+      if (free.moved > 74 && !fighting()) {
+        el.hidden = true
+        continue
+      }
+      if (free.moved <= 74) (x = Math.max(62, Math.min(innerWidth - 62, free.x))), (y = free.y)
       occupied.push([x, y])
       const st = online() ? shared.get(e.key) : null
       const own = street?.e === e ? street : null
@@ -561,6 +573,9 @@ export function field(s, p, view, { travel, stop, save, hud, notify, sound, btn,
     out: () => street?.q.foes[0].tele && stepOut(street.q.foes[0].tele, p, street.q.foes[0]),
   }
   return {
+    get over() {
+      return over
+    },
     get after() {
       return fighting() ? null : after
     },

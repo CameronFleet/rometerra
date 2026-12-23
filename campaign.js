@@ -2,6 +2,7 @@ import { sources } from './facts.js'
 import { mission, history, chapters, count } from './chronicle.js'
 import { payment, won, turn, start, retreat, settle, connected, directions } from './streets.js'
 import { nextSupply, items, has, level, list } from './game.js'
+import { isTracked } from './quest-pill.js'
 import { sites } from './world.js'
 import { icon } from './icons.js'
 
@@ -162,7 +163,7 @@ export function campaign(s, { btn, actions, display, close, travel, save, hud, s
   function journal() {
     const m = mission(s)
     let out = m
-      ? card(m) + (s.track !== 'watch' ? btn('Track dispatches', 'track watch') : '')
+      ? card(m) + (s.track !== 'watch' || s.focus || s.errand || !isTracked(s) ? btn('Track dispatches', 'track watch') : btn('Untrack', 'untrack'))
       : '<h2>✓ The Feud</h2><p>' + countText(s) + '</p>' + actions(btn('History', 'history'))
     if (s.watch.decisions.length)
       out +=

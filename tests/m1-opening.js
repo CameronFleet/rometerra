@@ -137,7 +137,7 @@ try {
   // 3. The last lesson: follow The First Day in the Journal; then back to Flavia.
   await act('close')
   await seed('s.intro = 12; return s')
-  await page.tap('[data-open="Journal"]:visible')
+  await page.tap(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
   await page.waitForSelector('.nextBest')
   assert.match(await page.locator('.nextBest').textContent(), /The First Day/)
   await shot('06-journal-follow')
@@ -191,7 +191,7 @@ try {
   await p3.waitForTimeout(600)
   const vs = await p3.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)
   assert.ok(vs.quests.prologue.done, 'the First Day is skipped')
-  await p3.tap('[data-open="Journal"]:visible')
+  await p3.tap(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
   await p3.waitForSelector('.nextBest')
   assert.match(await p3.locator('.nextBest').textContent(), /New story · Ink and Wax.*The Morning Call/)
   await p3.screenshot({ path: out + '17-veteran-journal.png', scale: 'css' })

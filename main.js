@@ -920,7 +920,9 @@ document.addEventListener('pointerdown', (e) => e.target.closest?.('#trail') || 
 function pillSync() {
   const el = $('#trail')
   const busy = !playing || !!page || inFight() || $('#questCard')?.hidden === false
-  const state = pillState({ tracked: isTracked(s), walk: !!headed, open: pill.open(performance.now(), busy) })
+  const fight = patrol.over || duel.active() // the bar over his head and this line take turns, on the one condition
+  const state = pillState({ tracked: isTracked(s), walk: !!headed, open: pill.open(performance.now(), busy, fight), fight })
+  pad.fight = fight
   if (el.dataset.state !== state) {
     el.dataset.state = state
     el.hidden = !state
@@ -3506,15 +3508,16 @@ function stickSync() {
   // Sit just above the quest's line (or the tab bar), clear of the HUD. The open card stands beside it: it never moves the ring.
   if (show && stickFrame++ % 20 === 0) {
     const line = $('#trail')
-    if (line.dataset.state !== 'open') pad.line = line.hidden ? 0 : line.offsetHeight
-    const lineTop = line.hidden ? Infinity : line.getBoundingClientRect().bottom - pad.line
+    // (In a fight the line is away for a while only: the ring keeps its place under his thumb.)
+    if (!line.hidden && line.dataset.state !== 'open') pad.line = line.offsetHeight
+    if (!pad.fight) pad.top = line.hidden ? Infinity : line.getBoundingClientRect().bottom - (pad.line || 0)
     const tops = ['nav', '#fieldEat', '#cacus']
       .map((q) => $(q))
       .filter((el) => el && !el.hidden)
       .map((el) => el.getBoundingClientRect())
       .filter((r) => r.height && r.left < 134 && r.top > innerHeight / 2) // (134: the ring's right edge and a gap)
       .map((r) => r.top)
-    const top = Math.min(innerHeight - 20, line.offsetHeight && innerWidth < 636 ? lineTop : Infinity, ...tops)
+    const top = Math.min(innerHeight - 20, innerWidth < 636 ? pad.top ?? Infinity : Infinity, ...tops)
     const bottom = innerHeight - top + 14 + 'px'
     if (pad.el.style.bottom !== bottom) pad.el.style.bottom = bottom
   }

@@ -218,7 +218,7 @@ async function play(size) {
         delete s.focus
         return s`)
       assert.match(await fasti(), /a\.d\. VIII Id\. Ian\..*6 January/)
-      await press('[data-open="Journal"]:visible')
+      await press(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
       await page.waitForSelector('.jTabs')
       assert.ok(await page.locator('h2', { hasText: 'The Hearth' }).count(), 'the Journal lists The Hearth series')
       await shot('birds-journal')
@@ -328,7 +328,7 @@ async function play(size) {
         s.bag.bread = 1
         delete s.focus
         return s`)
-      await press('[data-open="Journal"]:visible')
+      await press(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
       await page.waitForSelector('.jTabs')
       const row = page.locator('.qRow', { hasText: 'Nine Black Beans' })
       assert.match(await row.textContent(), /Recollection · 9 May.*Advised combat 8/)
@@ -463,7 +463,7 @@ async function play(size) {
       assert.ok(!s.vows.active, 'the vow is used up')
       report[size + ' beans'] = { fightSeconds: Math.round(fight.ms / 1000), budget, bot: fight.bot, favour: s.vows.favour, owed: s.vows.owed || [], bread: s.bag.bread }
       // The Journal: the page written out of order, and the chief's ledger in Papers.
-      await press('[data-open="Journal"]:visible')
+      await press(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
       await page.waitForSelector('.jTabs')
       await act('m1 tab commentarii')
       await page.waitForSelector('article.diary.recollection')
@@ -490,7 +490,7 @@ async function play(size) {
         Object.assign(s.xp, { Pietas: 1300, Brawling: 180 })
         s.bag.bread = 2
         return s`)
-      await press('[data-open="Journal"]:visible')
+      await press(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
       await page.waitForSelector('.jTabs')
       const row = page.locator('.qRow', { hasText: 'Nine Black Beans' })
       assert.match(await row.textContent(), /Advised combat 8.*Your combat is \d\. Spar with the rivals at the Salt quay or the Cattle market/)

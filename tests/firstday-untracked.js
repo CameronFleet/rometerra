@@ -73,6 +73,7 @@ try {
     console.log(n, key)
     await clear()
     if ((await intro()) !== n) continue
+    if (await page.evaluate(() => __t.s.bath.inside)) { await page.locator('[data-act="leave"]:visible').first().tap(); await wait(5000) } // out of the Balneum: its own search has its own marks
     await act('close'); await bare(key)
     if (key === 'walk') await page.touchscreen.tap(300, 430)
     else if (key === 'map') { const r = await page.locator('#radar').boundingBox(); await page.touchscreen.tap(r.x + r.width * 0.48, r.y + r.height * 0.26) }

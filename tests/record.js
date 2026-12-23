@@ -130,7 +130,7 @@ try {
     try {
       await page.goto(origin)
       await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
-      await page.click('[data-open="Journal"]:visible')
+      await page.click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
       await page.click('[data-act="track watch"]')
       await page.waitForSelector('#labels button')
       assert.ok(await page.evaluate(() => isSecureContext))

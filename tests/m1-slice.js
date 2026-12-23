@@ -354,7 +354,7 @@ async function run(size) {
       // The next best quest: begun from the Journal if it did not begin by itself.
       let s = await state()
       if (s.focus !== 'q:birds') {
-        await click('[data-open="Journal"]:visible')
+        await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
         await page.waitForSelector('.jTabs')
         await shot('16-journal-next-birds')
         await act('m1 begin birds')
@@ -384,7 +384,7 @@ async function run(size) {
       await act('close')
       let s = await state()
       if (s.focus !== 'q:seven-copies') {
-        await click('[data-open="Journal"]:visible')
+        await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
         await page.waitForSelector('.nextBest')
         assert.match(await page.locator('.nextBest').textContent(), /Seven Copies/)
         await press('.nextBest [data-act="m1 begin seven-copies"]')
@@ -425,7 +425,7 @@ async function run(size) {
       await shot('28-flight-street')
       // The Feud's first chapter is in the Journal; no grain story yet.
       await readNextCard() // the next quest begins by itself (auto-chaining): read its title card first
-      await click('[data-open="Journal"]:visible')
+      await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
       await page.waitForSelector('.jTabs')
       assert.ok(await page.locator('[data-act="follow watch"]').count(), 'The Feud chapter 1 is open')
       assert.equal(await page.locator('[data-act="follow main"]').count(), 0, 'no grain story yet')
@@ -501,7 +501,7 @@ async function run(size) {
       else assert.match(f, /19 January/)
       await shot('34-city-restored')
       await readNextCard() // the next quest begins by itself (auto-chaining): read its title card first
-      await click('[data-open="Journal"]:visible')
+      await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
       await page.waitForSelector('.jTabs')
       assert.ok(await page.locator('[data-act="follow main"]').count(), 'the grain story is open')
       assert.ok(await page.locator('[data-act="follow watch"]').count(), 'The Feud is open')
@@ -605,7 +605,7 @@ async function run(size) {
       await act('close')
       let s = await state()
       if (s.focus !== 'q:beans') {
-        await click('[data-open="Journal"]:visible')
+        await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
         await page.waitForSelector('.jTabs')
         const row = page.locator('.qRow', { hasText: 'Nine Black Beans' })
         assert.match(await row.textContent(), /Recollection · 9 May.*Advised combat 8/)
@@ -747,7 +747,7 @@ async function run(size) {
       // The Journal: Commentarii pages and every Paper.
       await act('close')
       await readNextCard()
-      await click('[data-open="Journal"]:visible')
+      await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
       await page.waitForSelector('.jTabs')
       await shot('48-journal-quests')
       await act('m1 tab commentarii')
