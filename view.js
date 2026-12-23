@@ -3,7 +3,7 @@ import { architectureCamera, slicedKinds, arrival, roomAt, roomName, sightline }
 import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
-import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults } from './boom.js'
+import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults, LOOK, lookUp, lowBoom } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
@@ -958,6 +958,31 @@ export function* createView(canvas, state) {
     const [u, v] = within(o, eye.x, eye.z)
     eye.y = Math.min(Math.max(eye.y, feetAt(eye.x, eye.z) + 0.4), o.base + o.ceiling(u, v) - 0.4)
   }
+  // Looking up out of doors (boom.js lookUp): how far past level he has dragged it, eased; how far off the lens stands then; and how
+  // long ago his hand was last on it. It stays as he leaves it while he stands, and comes back down as he walks on.
+  let upward = 0, lowReach = 0, handled = 9
+  const stood = { x: 0, z: 0 }, level = new T.Quaternion(), raisedTo = new T.Euler(0, 0, 0, 'YXZ')
+  const underfoot = (x, z) => Math.max(groundTop(x, z), feetAt(x, z))
+  function lookingUp(p, origin, eye, sx, sz, dt, still) {
+    const { share, view, boom } = lookUp(upward)
+    if (!share) return (lowReach = 0), false
+    const length = eye.distanceTo(origin) * (1 - (1 - LOOK.near) * share), from = Math.asin(T.MathUtils.clamp((eye.y - origin.y) / eye.distanceTo(origin), -1, 1)), angle = from + (boom - from) * share
+    let free = lowBoom(underfoot, origin, sx, sz, angle, length)
+    const c = Math.cos(angle), at = (d) => ({ x: origin.x + sx * c * d, y: origin.y + Math.sin(angle) * d, z: origin.z + sz * c * d })
+    // (From far off it may stand beyond a wall, which fades, like the usual lens; near him it stays on his side of it.)
+    const stop = at(free)
+    free = Math.max(LOOK.least, free * (free > 9 ? underVaults(blockers, vaultsOver, origin, stop, reach(blockers, origin, stop)) : Math.min(firstWall(blockers, origin, stop), firstWall(vaultsOver, origin, stop))))
+    lowReach = still || !lowReach ? free : lowReach + (free - lowReach) * (1 - Math.exp(-dt * (free < lowReach ? 16 : 4)))
+    const spot = at(lowReach), aside = LOOK.aside * share * T.MathUtils.smoothstep(6 - lowReach, 0, 4)
+    if (aside) {
+      const left = { x: spot.x - sz * aside, y: spot.y, z: spot.z + sx * aside }
+      if (!solidAt(blockers, left.x, left.y, left.z, 0.2)) Object.assign(spot, left)
+    }
+    eye.set(spot.x, Math.max(spot.y, underfoot(spot.x, spot.z) + LOOK.clear * 0.8), spot.z)
+    level.copy(camera.quaternion)
+    camera.quaternion.setFromEuler(raisedTo.set(view, bearing, 0)).slerp(level, 1 - share)
+    return true
+  }
   let airing = 0 // how far the haze is drawn back (0 to 1)
   let climb = 0 // how far the eye is lifted over the ground between it and him, on the bigger map
   const FIGHT_PITCH = 0.82 // a quest fight's camera, in radians above the ground
@@ -1016,7 +1041,16 @@ export function* createView(canvas, state) {
     const arena = room?.style === 'colosseum'
     const bath = indoor && pitch >= 0.2
     interior += (Number(inside) - interior) * ease
-    if (!inside && pitch < 0.17) pitch = 0.17
+    // Out of a room it looks level again. In the open he may tip it up to the sky; once he walks on it comes down by itself.
+    if (!inside && previousRoom && !room && pitch < LOOK.level) pitch = LOOK.level
+    const strode = Math.hypot(p.x - stood.x, p.z - stood.z) > 0.004
+    Object.assign(stood, { x: p.x, z: p.z })
+    handled += dt
+    const steady = inside || fight || opponent || vista || duo || talkShot || fightLens
+    if (!inside && pitch < LOOK.level && ((strode && handled > 0.35) || fight || opponent || fightLens)) pitch = Math.min(LOOK.level, pitch + (LOOK.level + 0.05 - pitch) * (1 - Math.exp(-dt * 1.3)))
+    const skyward = steady ? 0 : Math.max(0, LOOK.level - pitch), flat = inside ? pitch : Math.max(pitch, LOOK.level)
+    upward += (skyward - upward) * (still || initial ? 1 : 1 - Math.exp(-dt * 11))
+    if (Math.abs(skyward - upward) < 0.0005) upward = skyward
     const wide = inside || vista || fight || enemy ? 0 : T.MathUtils.smoothstep(zoom, 30, 98)
     const close = 1 - T.MathUtils.smoothstep(zoom, 3.1, 10)
     // Limit the arena's angular response, keeping the raw gesture reversible.
@@ -1044,7 +1078,7 @@ export function* createView(canvas, state) {
                 : room?.type === 'shop'
                   ? 69
                   : 68
-              : duo?.eye ? TALK_FOV : (vista?.fov ?? streetFov)
+              : duo?.eye ? TALK_FOV : (vista?.fov ?? streetFov + (LOOK.fov - streetFov) * lookUp(upward).share)
     // Trim the very nearest baked details, even when just outside a shoulder ray.
     // Outdoors the eye is kept clear of buildings, so a slightly deeper near
     // plane buys depth precision on a long boom without slicing anything.
@@ -1061,15 +1095,15 @@ export function* createView(canvas, state) {
     // Behind a great building of the bigger city it goes a little higher and closer, slowly, till he is clear of it: a faded
     // front covers less of the picture from there. Never in a fight, and a turn or a zoom of his ends it.
     if (since < -1.2) behindOff = false
-    const veiled = PLAN && GREAT_LENS && !inside && !fight && !enemy && !fighting && !vista && !duo && !talkShot && !behindOff && hidden
+    const veiled = PLAN && GREAT_LENS && !inside && !fight && !enemy && !fighting && !vista && !duo && !talkShot && !behindOff && !skyward && hidden
     behind = still || initial ? Number(veiled) : behind + T.MathUtils.clamp(Number(veiled) - behind, -dt / 1.8, dt / 1.8)
     const veil = behind * behind * (3 - 2 * behind)
     const within = NARROWS.some(([x, z, r]) => Math.hypot(p.x - x, p.z - z) < r)
     if (!within) narrowOff = false
-    const tight = within && !inside && !fight && !enemy && !fighting && !vista && !duo && !talkShot && !narrowOff
+    const tight = within && !inside && !fight && !enemy && !fighting && !vista && !duo && !talkShot && !narrowOff && !skyward
     narrow = still || initial ? Number(tight) : narrow + T.MathUtils.clamp(Number(tight) - narrow, -dt / 1.5, dt / 1.5)
     const nook = narrow * narrow * (3 - 2 * narrow)
-    const pitched = Math.max(0, GREAT_LENS.pitch - pitch) * veil * (1 - nook) + Math.max(0, NARROW_LENS.pitch - pitch) * nook + (inside ? pitch : Math.max(pitch, pitch + (FIGHT_PITCH - pitch) * down))
+    const pitched = Math.max(0, GREAT_LENS.pitch - flat) * veil * (1 - nook) + Math.max(0, NARROW_LENS.pitch - flat) * nook + (inside ? pitch : Math.max(flat, flat + (FIGHT_PITCH - flat) * down))
     const diff = yaw - bearing
     bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease
     tilt +=
@@ -1097,6 +1131,7 @@ export function* createView(canvas, state) {
     // During the fall the head travels another body length past the tile.
     const landing = finishFrame ? T.MathUtils.smoothstep(1.2 - finishFrame.left, 0.16, 0.51) : 0
     let dist = (range + landing * 1.36) * Math.max(1, Math.min(1.44, 1 / camera.aspect))
+    const spread = dist // (what is drawn round him goes by this one, wherever a talk or a look up puts the lens)
     scene.fog.near = dist + 26
     scene.fog.far = dist + 265
     // On a lookout (Cicero's terrace) the haze draws back, gently, so that the Forum below stands clear.
@@ -1231,6 +1266,12 @@ export function* createView(canvas, state) {
       }
       camera.position.copy(pose.pos)
       camera.quaternion.copy(pose.quat)
+      if (!duo?.eye && lookingUp(p, origin, eye, sx, sz, dt, still || initial)) {
+        // (Below, what fades and what is culled goes by where the lens really is.)
+        const off = Math.hypot(eye.x - p.x, eye.z - p.z)
+        dist = eye.distanceTo(origin)
+        tilt = Math.max(0.05, Math.atan2(eye.y - origin.y, Math.max(0.01, off)))
+      }
       if (back) {
         back.left = Math.max(0, back.left - dt / 0.6)
         const k = 1 - T.MathUtils.smoothstep(back.left, 0, 1)
@@ -1265,7 +1306,7 @@ export function* createView(canvas, state) {
     // more precision. Street-level and fight cameras keep 0.2 m, and so does
     // an eye pulled in front of a building (never more than 8% of the way
     // from the eye to Lucius, so nothing near the lens is cut).
-    const nearPlane = inside ? (boomIn ? Math.min(0.96, Math.max(0.2, boomIn * 0.3)) : 0.96) : range > 8 ? Math.max(0.2, Math.min(6, (dist - 30) * 0.06, 0.08 * eye.distanceTo(origin))) : 0.085
+    const nearPlane = inside ? (boomIn ? Math.min(0.96, Math.max(0.2, boomIn * 0.3)) : 0.96) : range > 8 ? Math.max(upward > 0.1 ? 0.085 : 0.2, Math.min(6, upward > 0.1 ? 0.2 : (dist - 30) * 0.06, 0.08 * eye.distanceTo(origin))) : 0.085
     if (Math.abs(camera.near - nearPlane) > 0.01 * nearPlane) {
       camera.near = nearPlane
       camera.updateProjectionMatrix()
@@ -1329,7 +1370,7 @@ export function* createView(canvas, state) {
     // Would the usual camera, as he set it, look at him through a great building? (Asked of that one, not of where the lens is
     // now, or it would go up, be clear, and come down again.)
     if (PLAN && !inside) {
-      const far = Math.min(zoom, 144) * Math.max(1, Math.min(1.44, 1 / camera.aspect)), up = Math.max(pitch, terrainTilt)
+      const far = Math.min(zoom, 144) * Math.max(1, Math.min(1.44, 1 / camera.aspect)), up = Math.max(flat, terrainTilt)
       usual.x = p.x + Math.sin(bearing) * Math.cos(up) * far
       usual.z = p.z + Math.cos(bearing) * Math.cos(up) * far
       usual.y = floorY + 1.55 + Math.sin(up) * far
@@ -1361,7 +1402,7 @@ export function* createView(canvas, state) {
       const dx = o.x - p.x,
         dz = o.z - p.z,
         along = dx * sx + dz * sz
-      const far = Math.abs(dx) > dist + REACH + 200 * airing || Math.abs(dz) > dist + REACH + 200 * airing
+      const far = Math.abs(dx) > spread + REACH + 200 * airing || Math.abs(dz) > spread + REACH + 200 * airing
       if (far) {
         o.g.visible = o.shade.visible = false
         o.far = true
@@ -1658,7 +1699,7 @@ export function* createView(canvas, state) {
     bake()
     warm.step(scene, camera)
     renderer.render(scene, camera)
-    if (!region) keep.update(p, camera, dist + REACH + 200 * airing) // what is far behind him leaves the GPU (thrift.js)
+    if (!region) keep.update(p, camera, spread + REACH + 200 * airing) // what is far behind him leaves the GPU (thrift.js)
   }
   const keep = keeper(rome, cut)
   onlySeen(scene)
@@ -2028,6 +2069,10 @@ export function* createView(canvas, state) {
         unfaded: holders(blockers, e.x, e.y, e.z).some((b) => (b.ref.ghost ?? 1) > 0.95), // inside a wall that hides the view
         talk: duo?.shot && { off: duo.shot.off, tilt: duo.shot.tilt, length: duo.shot.length, score: duo.shot.score, free: duo.free },
         pull,
+        turned: camera.quaternion.toArray(),
+        fov: camera.fov,
+        pitch,
+        up: upward,
         ghosts: ghosts.size,
         faded: faded.length,
         fadedKeys: faded.map((o) => o.k + '@' + Math.round(o.x) + ',' + Math.round(o.z)),
@@ -2074,7 +2119,8 @@ export function* createView(canvas, state) {
       vista = null
       byHand()
       yaw -= dx * 0.006
-      pitch = T.MathUtils.clamp(pitch + dy * 0.004, room || state.bath.inside ? -1.23 : 0.17, 1.29)
+      pitch = T.MathUtils.clamp(pitch + dy * 0.004, room || state.bath.inside ? -1.23 : LOOK.top, 1.29)
+      handled = 0
     },
     pinch(ratio) {
       byHand()
