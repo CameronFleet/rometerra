@@ -4,7 +4,7 @@ const { abs, max, min } = Math
 const Y = D.yard, T = D.temple, W = D.walk
 // A flight as one straight line: d metres out from its top riser, n steps from `low` up to `high`.
 const line = (d, n, low, high) => { const run = n * D.tread; return d < -D.tread || d > run ? null : high - (high - low) * min(1, max(0, (d + D.tread / 2) / run)) }
-const under = (u, v) => abs(u) < W.xs.at(-1) + 0.4 && abs(v) > W.rows[0] - 0.3
+const under = (u, v) => abs(u) < W.xs.at(-1) + 0.4 && abs(v) > W.rows[0] - 0.3 && abs(v) < W.rows[1] + 0.4
 const porch = (u, v) => abs(u) < T.x && abs(v) < T.z
 export const venusRoma = {
   roma: {
