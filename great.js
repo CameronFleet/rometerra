@@ -1136,3 +1136,26 @@ export function roofsBetween(eye, him, out = new Set()) {
   }
   return out
 }
+
+// What lies over a building's rooms and covered walks, in low boxes as its plan's are: from its ceiling 1.2 m up.
+export function ceilings(o) {
+  const out = [], last = new Map(), W = Math.ceil(o.w / 2), D = Math.ceil(o.d / 2)
+  for (let v = -D + 0.5; v < D; v++) {
+    let run = null
+    const row = []
+    for (let u = -W + 0.5; u <= W + 0.5; u++) {
+      const roof = u < W && o.room(u, v) ? o.ceiling(u, v) : 99, high = roof < 20 ? Math.round(roof * 4) / 4 : 0
+      if (run && run.high !== high) row.push(run), (run = null)
+      if (high) run ? (run.to = u + 0.5) : (run = { from: u - 0.5, to: u + 0.5, high })
+    }
+    const now = new Map()
+    for (const q of row) {
+      const key = q.from + ',' + q.to + ',' + q.high, was = last.get(key)
+      if (was) was[3]++, (was[1] += 0.5), now.set(key, was)
+      else { const b = [(q.from + q.to) / 2, v, q.to - q.from, 1, q.high, q.high + 1.2]; out.push(b), now.set(key, b) }
+    }
+    last.clear()
+    for (const [k, b] of now) last.set(k, b)
+  }
+  return out
+}
