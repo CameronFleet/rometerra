@@ -3,7 +3,7 @@
 // "Numbers for the M1 slice". People and places are world.js sites (hilarus, rex,
 // aquila, aquila-saturn, murrius, mettius, septimus; the Forum's rostra).
 // The Hearth quests (birds, beans) live in quests/hearth.js (W6b).
-import { city } from '../extent.js'
+import { city, SCALE } from '../extent.js'
 import { at as inCity, lay } from '../city-turn.js'
 import { moved } from '../places-2.js'
 import { day } from '../calendar.js'
@@ -504,7 +504,10 @@ export const auctionData = { xp: 0, lots: gameDefaults.auction.lots.filter((l) =
 const APPIA = { x: city(422), z: city(670), yaw: 0.71 } // on the Via Appia, by the Appian tombs (world.js), ~400 m out
 const AWAY = APPIA.yaw + Math.PI // looking back up the road towards Rome
 const road = { r: 20, h: 8, from: AWAY, turn: 0.5, r2: 13, h2: 4.5, aimY: 1 }
-const gate = { x: city(638), z: city(971), r: 34, h: 10, from: AWAY + 0.5, turn: 0.4, r2: 25, h2: 7, aimY: 4 }
+// (On the bigger map the gate that drips stands there itself: great.js mark129. Seen from the city, out along the road.)
+const gate = SCALE === 1
+  ? { x: city(638), z: city(971), r: 34, h: 10, from: AWAY + 0.5, turn: 0.4, r2: 25, h2: 7, aimY: 4 }
+  : { x: 266.5, z: 566.8, r: 21, h: 4.6, from: 1.149 + Math.PI + 0.32, turn: -0.22, r2: 15, h2: 3, aimY: 5.6 }
 const close = { r: 9, h: 4, from: 0.4, turn: 0.5, aimY: 1.4 }
 const stages = {
   depart: { at: APPIA, yaw: APPIA.yaw, set: 'appia', cast: [['hero', 0.6, -4]] },

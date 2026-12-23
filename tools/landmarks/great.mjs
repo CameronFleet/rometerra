@@ -39,6 +39,8 @@ const wanted = {
   juturna: { far: ['basin', 'twins', 'shrine', 'people'], near: ['basin', 'twins', 'shrine', 'people'] },
   castor: { far: ['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'], near: ['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'] },
   mark4: { far: ['arch', 'statues', 'beside'], near: ['arch', 'statues', 'beside'] },
+  mark138: { far: ['gate', 'spring', 'portico', 'people'], near: ['gate', 'spring', 'portico', 'people'] },
+  mark129: { far: ['gate', 'water', 'people'], near: ['gate', 'water', 'people'] },
   mark3: { far: ['arch', 'bronzes'], near: ['arch', 'bronzes'] },
   mark1: { far: ['podium', 'temple', 'roof', 'things'], near: ['podium', 'temple', 'roof', 'things'] },
   mark2: { far: ['round', 'front', 'halls', 'things'], near: ['round', 'front', 'halls', 'things'] },

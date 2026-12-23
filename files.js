@@ -95,6 +95,7 @@ for (const k of ['tools/street/plan/consentes.js', ...['house', 'columns', 'gods
 for (const k of ['tools/street/plan/castor.js', ...['podium', 'temple', 'roof', 'riders', 'vaults', 'people', 'cella'].map((q) => 'great-castor-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['great-seen.js', 'great-vesta-shrine.js', 'tools/street/plan/vesta.js', ...['atrium', 'regia', 'publica'].flatMap((q) => ['tools/street/plan/' + q + '.js', 'great-' + q + '-house.js'])]) publicFiles.add(k)
 for (const k of ['tools/street/plan/mark4.js', ...['arch', 'statues', 'beside'].map((q) => 'great-mark4-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['tools/street/plan/gates.js', 'tools/street/plan/mark138.js', 'tools/street/plan/mark129.js', ...['mark138-gate', 'mark138-spring', 'mark138-portico', 'mark138-people', 'mark129-gate', 'mark129-water', 'mark129-people'].map((q) => 'great-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/mark3.js', ...['arch', 'bronzes'].map((q) => 'great-mark3-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/mark1.js', ...['podium', 'temple', 'roof', 'things'].map((q) => 'great-mark1-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/mark2.js', ...['round', 'front', 'halls', 'things'].map((q) => 'great-mark2-' + q + '.js')]) publicFiles.add(k)

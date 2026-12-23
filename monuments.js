@@ -919,6 +919,8 @@ const HOUSED = {
   'IV 5 · Arcus Fabianus': ['mark4', [0, 5], 'Fabius put it over the Sacred Way after he beat the Allobroges in Gaul.'],
   'XI 9 · Arcus Constantini · Ianus Quadrifrons': ['mark48', [0, 8], 'Four ways in and four ways out. It is younger than you by four hundred years.'],
   'XI 10 · Arcus Septimii Severi': ['mark48', [-7.4, -3], 'Bankers and cattle dealers paid for a small gate in honour of the Emperor Severus. It stood right beside this arch.'],
+  'Porta Fontinalis': ['mark138', [0, 10], 'The gate of the springs. Drink before you leave; the next good water is a long walk off.'],
+  'Porta Capena': ['mark129', [0, -10], 'The Appian Way starts here, under a gate that drips on everybody alike.'],
   'Templum Veneris': ['theatre', [-73, 0], 'Venus the Victorious, at the top of Pompey’s seats: the rows are the steps to her temple.'],
   'Arcus Constantini': ['arch-constantine', [0, 13], 'Many of its reliefs were taken from older monuments.'],
   'Columna Traiani': ['ulpia', [5.5, -20.6], 'The story of the war in Dacia winds up it in one long band.'],
