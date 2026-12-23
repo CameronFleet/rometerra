@@ -1,3 +1,4 @@
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
@@ -19,7 +20,7 @@ try {
   await p.click('[data-open="Journal"]:visible')
   await p.click('[data-act="track watch"]')
   const tap = async (action) => p.tap('[data-act="' + action + '"]')
-  await p.tap('#advance')
+  await go(p)
   await p.tap('#skipLine')
   await tap('enter')
   await tap('turn brace')
@@ -50,7 +51,7 @@ try {
   await tap('confirmImport')
   await p.click('#seasoned, body:not(:has(#seasoned)) #begin')
   await p.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).watch.board?.turn === 1, saveKey)
-  await p.tap('#advance')
+  await go(p)
   await p.waitForSelector('.grid')
   assert.deepEqual(
     { ...(await p.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey)), played: data.played },
@@ -110,7 +111,7 @@ try {
   assert.equal(after.gold, 32)
   await page.reload()
   await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
-  await page.waitForSelector('#advance')
+  await page.waitForSelector('#trail:not([hidden])')
   assert.deepEqual({ ...(await get()), played: after.played }, after)
   assert.deepEqual(errors, [])
   console.log('Street checkpoint, withdrawal, free walk and paid bath ending passed')

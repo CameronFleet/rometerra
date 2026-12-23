@@ -1,3 +1,4 @@
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { fresh, saveKey } from '../game.js'
@@ -95,12 +96,12 @@ try {
   await shot('flyover-2', 700)
   await skipFilm()
   await idle()
-  if (!(await page.isVisible('#skipLine'))) await tap('#advance')
+  if (!(await page.isVisible('#skipLine'))) await go(page)
   await tap('#skipLine')
   await act('train')
   await shot('flyover-3', 850)
   await skipFilm()
-  await tap('#advance')
+  await go(page)
   await page.waitForSelector('.mark.self:visible')
   await shot('tutorial-fight', 370)
   await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).intro === 4, saveKey, {
@@ -117,7 +118,7 @@ try {
   assert.equal((await state()).intro, 7)
   await act('close')
   for (let i = 4; i <= 7; i++) {
-    await tap('#advance')
+    await go(page)
     await waitWalk()
     await page.waitForSelector('#film button', { timeout: 180000 })
     await shot('flyover-' + i, 800)
@@ -182,14 +183,14 @@ try {
   await tap('#bearing.edge span')
   await waitWalk()
   await shot('quest-arrow-walk', 530)
-  await tap('#advance')
+  await go(page)
   await idle()
   await page.waitForSelector('#walkFlag', { state: 'hidden', timeout: 5000 })
   await nav('Journal')
   await shot('quests')
   await act('close')
   await start(slotSave({ step: 6 }))
-  await tap('#advance')
+  await go(page)
   await tap('#skipLine')
   await shot('dialogue-choice', 1400)
   await act('finish main')
@@ -210,7 +211,7 @@ try {
         await tap('#skipLine')
         await act('tale 0')
         assert.equal((await state()).tales[0], step)
-        if (step < 3) await tap('#advance')
+        if (step < 3) await go(page)
       }
     }
   }

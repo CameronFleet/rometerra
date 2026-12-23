@@ -1,6 +1,7 @@
 // Round 13 shared rivals, end to end: the game (server.js) and the real multiplayer service with foes.ts, then
 // three players (two desktop, one iPhone-size, all WebKit) fighting the same rival, and a hostile rival outside the walls.
 //   npm run shared        (MP_PORT=5595 by default; OUT=screenshots/round13-combat)
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
@@ -115,7 +116,7 @@ try {
   assert.equal(await a.evaluate(() => window.__street.state), null, 'an online street fight is the server\'s')
   const f = await join(chrome, 'Novus', 0, 14, null, { intro: 3 })
   await until(() => f.locator('#mpBadge').getAttribute('aria-label').then((t) => /online/.test(t)), 'the new player online')
-  await f.click('#advance')
+  await go(f)
   await until(() => f.evaluate(() => window.__street.state?.tele), 'the lesson\'s wind-up, online')
   await until(() => f.evaluate((k) => JSON.parse(localStorage.getItem(k)).intro === 4, saveKey), 'the lesson done, online', 40000)
   console.log('The First Day lesson is local, online too')

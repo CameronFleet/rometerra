@@ -6,6 +6,7 @@
 // hiding branches (iPhone: a safe place, the search; desktop: an unsafe one, the find), both choices, the
 // rewards, the mood restored. Then perf in the vaults at iPhone size (median/p95 frame JS ms, draw calls).
 //   ONLY=iphone|desktop|film|streets|perf node tests/m2-doors.js   (each under 5 minutes)   OUT=folder for screenshots (default .playtest/m2-doors)
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { saveKey } from '../game.js'
@@ -252,7 +253,7 @@ async function play(size, picks) {
     }
     // Nothing showing: inside, Continue on the vault's bar; in the street, Go.
     if (await h.visible('#aerarium .aer-bar:not([hidden]) [data-aer="continue"]')) await h.click('#aerarium [data-aer="continue"]')
-    else await h.click('#advance').catch(() => {})
+    else await go(h.page).catch(() => {})
     await wait(1200)
   }
   const s = await h.state()

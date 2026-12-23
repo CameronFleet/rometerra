@@ -1,3 +1,4 @@
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { saveKey } from '../game.js'
 import { newJourney } from '../tutorial.js'
@@ -41,7 +42,7 @@ try {
   await tap('#seasoned, body:not(:has(#seasoned)) #begin')
   await shot('teach')
   for (const name of ['flavia', 'livia']) {
-    await tap('#advance')
+    await go(page)
     await tap('#skipLine')
     assert.equal(await page.locator('[data-act=challenge]').count(), 0)
     await shot(name)
@@ -49,14 +50,14 @@ try {
   }
   for (const key of ['grain', 'water', 'bread']) {
     console.log(await page.locator('#quest').textContent())
-    await tap('#advance')
+    await go(page)
     await page.waitForFunction(
       ([k, item]) => JSON.parse(localStorage.getItem(k)).bag[item] > 0,
       [saveKey, key],
     )
     await shot(key)
   }
-  await tap('#advance')
+  await go(page)
   await tap('#skipLine')
   await act('finish main')
   assert.equal((await state()).step, 3)

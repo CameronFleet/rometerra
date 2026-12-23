@@ -30,7 +30,7 @@ export function pillClock() {
     held = false
   return {
     step: () => void (waiting = true),
-    tap: (now) => void ((held = !(held || now < until)), (until = 0)),
+    tap: () => void ((held = !held), (until = 0)), // (in its four seconds a tap keeps it)
     away: () => void (held = false), // he taps the street
     shut: () => void ((held = waiting = false), (until = 0)),
     open(now, busy) {

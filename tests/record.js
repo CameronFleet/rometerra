@@ -1,3 +1,4 @@
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:https'
@@ -203,7 +204,7 @@ try {
         assert.ok(Object.values(s.kit).includes(prize))
         assert.ok(s.kit.fallen[0].rest && s.gold > 12)
       } else if (id === 'forum') {
-        await tap('#advance')
+        await go(page)
         await tap('#skipLine')
         await act('challenge')
         await wait(850)

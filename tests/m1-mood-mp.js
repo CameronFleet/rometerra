@@ -7,6 +7,7 @@
 // Open Door is finished on the flight page (its last scene through the real
 // runner) and the density comes back. Screenshots: .playtest/m1-mood-mp/.
 //   MP_PORT=5597 by default.
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { once } from 'node:events'
@@ -124,7 +125,7 @@ try {
   })
   // W7: since W7-polish the runner opens a step only at its place: if the scene did not open, Go walks
   // to Aquila at the treasury and it opens on arrival.
-  if (!(await flee.locator('#skipLine').isVisible().catch(() => false))) await flee.click('#advance').catch(() => {})
+  if (!(await flee.locator('#skipLine').isVisible().catch(() => false))) await go(flee).catch(() => {})
   await flee.waitForSelector('#skipLine', { timeout: 120000 })
   await flee.click('#skipLine')
   await flee.click('[data-act="m1 next open-door"]:visible')

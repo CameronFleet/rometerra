@@ -2,6 +2,7 @@
 // UI scale, tooltips, no browser menu - in Chrome at 1440x900 and 1920x1080 -
 // plus an iPhone-size WebKit pass that compares the HUD layout with BASE_URL
 // (an older build) when given.
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { once } from 'node:events'
@@ -107,7 +108,7 @@ try {
   const d = await state(page)
   assert.equal(Math.hypot(d.x - c.x, d.z - c.z), 0, 'stops on release')
   // Keyboard cancels an auto-walk.
-  await page.click('#advance')
+  await go(page)
   await page.waitForTimeout(250)
   const auto = await page.evaluate(() => document.body.classList.contains('moving'))
   await page.keyboard.down('a')

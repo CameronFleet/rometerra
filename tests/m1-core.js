@@ -3,6 +3,7 @@
 // the example quest's card, talk, reach, item and choice steps and mounts its
 // mini-game, and the Journal shows Quests, Commentarii, Papers and Standing.
 // Screenshots go to .playtest/m1-*.png.
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { saveKey, fresh } from '../game.js'
@@ -86,20 +87,20 @@ try {
   // talk at Flavia: Go walks there and the conversation opens (W7: since W7-polish it opens by itself
   // when he already stands at the step's place, as he does at the spawn by Flavia).
   await page.waitForTimeout(800)
-  if (!(await page.locator('#skipLine').isVisible())) await page.tap('#advance')
+  if (!(await page.locator('#skipLine').isVisible())) await go(page)
   await page.waitForSelector('[data-act="m1 next example-errand"], #skipLine', { timeout: 60000 })
   await page.tap('#skipLine')
   await page.tap('[data-act="m1 next example-errand"]')
   assert.equal(await step(), 2)
   // reach the Capitol (a street thug may interrupt the walk: tap Go again)
   for (let i = 0; i < 30 && (await step()) < 3; i++) {
-    await page.tap('#advance').catch(() => {})
+    await go(page).catch(() => {})
     await page.waitForTimeout(4000)
   }
   if ((await step()) < 3) await shot('debug')
   assert.equal(await step(), 3)
   // item at Gaius
-  await page.tap('#advance')
+  await go(page)
   await page.waitForSelector('[data-act="m1 next example-errand"]', { timeout: 90000 })
   await page.tap('[data-act="m1 next example-errand"]')
   await page.waitForSelector('[data-act="m1 choose example-errand:mend"]')

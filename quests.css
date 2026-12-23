@@ -438,10 +438,23 @@ body.flying > #cutscene {
 }
 #trail[data-state='slim'] #advance {
   display: none;
+  position: relative;
   flex: none;
-  width: 48px;
+  width: 52px;
+  height: 28px;
+  border-radius: 14px;
+}
+#trail[data-state='slim'] #advance::before {
+  content: '';
+  position: absolute;
+  inset: -9px -6px;
+}
+#trail[data-state='slim'].lesson #advance {
   height: 44px;
   border-radius: 15px;
+}
+#trail:not([hidden]) {
+  z-index: 3;
 }
 /* While he walks the line has Stop on it; in the First Day Go, Train or Help, and the hint in full. */
 .moving #trail[data-state='slim'] #advance,
@@ -461,6 +474,9 @@ body.flying > #cutscene {
   white-space: normal;
   font-size: 13.5px;
   line-height: 19px;
+}
+#quest em {
+  font-style: normal;
 }
 #trail[data-state='open'] {
   flex-wrap: wrap;
@@ -498,6 +514,30 @@ body.flying > #cutscene {
     right: 10px;
     width: auto;
     transform: none;
+  }
+}
+@media (max-width: 370px) {
+  #trail[data-state='open'] :is(#advance, #questNow, #untrack) {
+    padding: 0;
+    font-size: 12.5px;
+  }
+}
+/* On its side there is width and no height: the words and the buttons in one row. */
+@media (max-height: 480px) and (orientation: landscape) {
+  body:not(.desk) #trail[data-state='open'] {
+    flex-wrap: nowrap;
+    width: min(500px, 100vw - 268px);
+    padding: 6px 8px;
+  }
+  body:not(.desk) #trail[data-state='open'] #quest {
+    flex: 1 1 0;
+  }
+  body:not(.desk) #trail[data-state='open'] #quest span {
+    white-space: nowrap;
+  }
+  body:not(.desk) #trail[data-state='open'] :is(#advance, #questNow, #untrack) {
+    flex: none;
+    padding: 0 12px;
   }
 }
 body:has(#trail[data-state='open']) :is(#repeat, #progress, #counter, #skillAct, #fieldEat) {

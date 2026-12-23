@@ -2534,7 +2534,7 @@ function act(value) {
     if (page === 'Journal') menu('Journal', true)
     return notify('Untracked · Track it again under Quests')
   }
-  if (a === 'pill') return pill.tap(performance.now()), pillSync()
+  if (a === 'pill') return pill.tap(), pillSync()
   if (choosesQuest(a, k) && retrack(s)) pill.step()
   if (a === 'm1' && k === 'golog' && extra === 'prologue' && lessonFor(s) && lessonFor(s)[0] !== 'track') return close(), save(), hud(), guideLesson()
   if (a === 'train') {
@@ -3512,9 +3512,9 @@ function stickSync() {
       .map((q) => $(q))
       .filter((el) => el && !el.hidden)
       .map((el) => el.getBoundingClientRect())
-      .filter((r) => r.height && r.left < 180 && r.top > innerHeight / 2)
+      .filter((r) => r.height && r.left < 134 && r.top > innerHeight / 2) // (134: the ring's right edge and a gap)
       .map((r) => r.top)
-    const top = Math.min(innerHeight - 20, line.offsetHeight ? lineTop : Infinity, ...tops)
+    const top = Math.min(innerHeight - 20, line.offsetHeight && innerWidth < 636 ? lineTop : Infinity, ...tops)
     const bottom = innerHeight - top + 14 + 'px'
     if (pad.el.style.bottom !== bottom) pad.el.style.bottom = bottom
   }

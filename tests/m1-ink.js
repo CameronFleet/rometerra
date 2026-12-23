@@ -1,3 +1,4 @@
+import { go } from './go.js'
 import { arenaPlay } from './arena-bot.js'
 // M1 W6a playtest (WebKit): a fresh new game through the opening and Ink and Wax
 // 1.1–1.3, at iPhone size (393x659 @2x, touch) and desktop (1280x800, mouse),
@@ -309,7 +310,7 @@ async function size(name, opts, phone) {
       }
       // Nothing on screen for this step: close any panel and follow Go.
       await act('close')
-      await click('#advance').catch(() => {})
+      await go(page).catch(() => {})
       await wait(2500)
     }
     const s = await state()

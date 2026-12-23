@@ -15,6 +15,7 @@
 // Screenshots: ~/tiro/assets/rome-game/m1-slice/NN-<beat>-<size>.png; report: .playtest/m1-slice/.
 //   SIZE=iphone|desktop (default both, one after the other). Dev only: FROM=<beat> resumes from
 //   the checkpoint the previous run wrote at that beat (never used for the real runs).
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -250,12 +251,12 @@ async function run(size) {
           continue
         }
         if (key === 'fight') {
-          await click('#advance').catch(() => {})
+          await go(page).catch(() => {})
           await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).intro > 3, saveKey, { timeout: 90000 }).catch(() => {})
           continue
         }
         if (key === 'eat') {
-          if (!(await visible('[data-act="item bread"]'))) await click('#advance').catch(() => {})
+          if (!(await visible('[data-act="item bread"]'))) await go(page).catch(() => {})
           await wait(400)
           if (await visible('[data-act="item bread"]')) {
             await press('[data-act="item bread"]')
@@ -265,7 +266,7 @@ async function run(size) {
           continue
         }
         if (key === 'equip') {
-          if (!(await visible('[data-act="slot shield"], [data-act="equip parma"]'))) await click('#advance').catch(() => {})
+          if (!(await visible('[data-act="slot shield"], [data-act="equip parma"]'))) await go(page).catch(() => {})
           await wait(400)
           if (await visible('[data-act="slot shield"]')) await press('[data-act="slot shield"]')
           await wait(300)
@@ -275,14 +276,14 @@ async function run(size) {
         }
         if (key === 'skills' || key === 'journal') {
           await act('close')
-          await click('#advance').catch(() => {})
+          await go(page).catch(() => {})
           await wait(800)
           if (key === 'skills') await shot('07-lesson-skills')
           continue
         }
         if (key === 'track') {
           await act('close')
-          await click('#advance').catch(() => {})
+          await go(page).catch(() => {})
           await wait(800)
           if (await visible('.nextBest [data-act="m1 follow prologue"]')) {
             await shot('09-lesson-follow')
@@ -294,7 +295,7 @@ async function run(size) {
         }
         // Deliveries (Subura, baths, quay, Capitol): Go walks there; a flyover plays on arrival.
         await act('close')
-        await click('#advance').catch(() => {})
+        await go(page).catch(() => {})
         await page.waitForSelector('#film:not([hidden]) button, #skipLine, [data-act^="m1 deliver"]:visible, [data-act^="m1 walk "]:visible', { timeout: 150000 }).catch(() => {})
         if (key === 'capitol' && (await visible('#film:not([hidden])'))) await shot('08-lesson-capitol-flyover')
         await wait(500)
@@ -311,7 +312,7 @@ async function run(size) {
     if (await begin('letter')) {
       await act('close')
       assert.match(await strip(), /The First Day/)
-      await click('#advance')
+      await go(page)
       await page.waitForSelector('[data-act="m1 next prologue"], #skipLine', { timeout: 120000 })
       await wait(1000)
       await shot('10-the-letter')
@@ -675,7 +676,7 @@ async function run(size) {
           await press('[data-lm="leave"]')
           await wait(1500)
           for (let i = 0; i < 30 && !(await page.evaluate(() => !!window.__lemures?.active)); i++) {
-            await click('#advance').catch(() => {})
+            await go(page).catch(() => {})
             await wait(2500)
           }
           await page.waitForFunction(() => window.__lemures?.active, null, { timeout: 60000 })

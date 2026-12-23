@@ -172,7 +172,7 @@ export function questsStage(s, view, deps) {
   now.id = 'questNow'
   now.dataset.act = 'm1 now'
   now.setAttribute('aria-label', 'Quest log')
-  now.innerHTML = '<span>Quest log</span>'
+  now.innerHTML = 'Log'
   document.querySelector('#untrack')?.before(now)
   // Opening the Journal from its buttons shows the list, not the last quest log.
   document.addEventListener('click', (e) => e.target.closest?.('[data-open="Journal"], [data-dock="Journal"]') && (logId = null), true)

@@ -1,4 +1,5 @@
 // ROME_MAP=2 node tests/walk-card.js <picture prefix>: he walks to places picked on the map, by finger, in WebKit at phone size.
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { webkit, devices } from 'playwright'
@@ -63,14 +64,14 @@ try {
     assert.deepEqual([c.title, c.moving], ['Pantheon', true])
   })
   await check('Stop: the quest again', async () => {
-    await page.locator('#advance').tap(); await wait(500)
+    await go(page); await wait(500)
     await isQuest('after Stop'); await shot('2-stopped')
   })
   await check('Go is the quest’s own walk', async () => {
-    await page.locator('#advance').tap(); await wait(900)
+    await go(page); await wait(900)
     const c = await card()
     assert.deepEqual([c.title, c.line], [quest.title, quest.line])
-    if (c.moving) await page.locator('#advance').tap()
+    if (c.moving) await go(page)
     await wait(400)
     for (let i = 0; i < 3; i++) await page.locator('#veil .close:visible, section .close:visible').first().tap({ timeout: 500 }).catch(() => {})
   })

@@ -9,6 +9,7 @@
 // save: a Feud stop opens, an odd job is offered and accepted, the Cacus altar appears offline at
 // the fire pit, and Decimus offers the legion drill (only the first state of each).
 // Screenshots: .playtest/m1-oldsave/. Report: .playtest/m1-oldsave/report.json.
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { saveKey } from '../game.js'
@@ -213,7 +214,7 @@ if (veteran) {
         await wait(1000)
         continue
       }
-      await h.click('#advance').catch(() => {})
+      await go(h.page).catch(() => {})
       await wait(2500)
     }
     await h.shot('veteran-feud-stop')
@@ -234,7 +235,7 @@ if (veteran) {
         if (await h.visible('#skipLine:not([disabled])')) await h.click('#skipLine')
         else if (!(await page.evaluate(() => document.body.classList.contains('moving')))) {
           await h.act('close')
-          await h.click('#advance').catch(() => {})
+          await go(h.page).catch(() => {})
         }
         await wait(3000)
       }

@@ -8,6 +8,7 @@
 //  8 the shop's X, Enter, walking by keyboard and joystick, one notice at a time
 // Every check runs; failures are listed at the end. SITE=<dir> tests another checkout's server (the
 // "before" pictures come from there), OUT=<dir> takes the screenshots, ONLY=1,5 runs some.
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { once } from 'node:events'
@@ -360,7 +361,7 @@ const sections = {
         await h.shot('7-choice')
         await h.page.locator('[data-act^="m1 letter "]').nth(1).tap()
       } else if (await h.seen('[data-act^="m1 delivered "]')) await h.press('[data-act^="m1 delivered "]')
-      else if (!(await h.page.evaluate(() => document.body.classList.contains('moving')))) await h.press('#advance').catch(() => {})
+      else if (!(await h.page.evaluate(() => document.body.classList.contains('moving')))) await go(h.page).catch(() => {})
       await wait(700)
     }
     const s = await h.state()
@@ -374,7 +375,7 @@ const sections = {
       const strip = await g.text('#quest')
       check(/First Day in Rome · \d+\/12/.test(strip) && !/undefined/.test(strip), 'old save at lesson ' + intro + ' has a next step', strip)
       if (intro < 11) {
-        await g.press('#advance')
+        await go(g.page)
         const ok = await g.page.waitForSelector('[data-act^="m1 deliver "]', { timeout: 90000 }).then(() => true, () => false)
         check(ok, 'old save at lesson ' + intro + ': Go reaches a delivery')
         await g.press('[data-act^="m1 deliver "]').catch(() => {})

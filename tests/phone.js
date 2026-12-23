@@ -1,3 +1,4 @@
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { mkdir } from 'node:fs/promises'
@@ -84,7 +85,7 @@ try {
             await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.water === 2, saveKey)
             await tap('#repeat')
             await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).bag.water === 4, saveKey)
-            await tap('#advance')
+            await go(page)
             await tap('#skipLine')
             await act('history')
             assert.match(await page.locator('section[data-page="history"]').textContent(), /Ariminum/) // round 12 added the docked #dock section
@@ -107,7 +108,7 @@ try {
             }
             for (let j = 0; j < 40; j++) {
               if (full) await page.evaluate(() => document.querySelector('#advance').click())
-              else await tap('#advance')
+              else await go(page)
               await page.waitForFunction(() => !document.body.classList.contains('moving'), null, {
                 timeout: 65000,
               })
@@ -141,7 +142,7 @@ try {
               await page.click('#seasoned, body:not(:has(#seasoned)) #begin')
               await page.waitForSelector('#labels button', { state: 'attached' })
               assert.deepEqual({ ...(await get()), played: before.played }, before)
-              await tap('#advance')
+              await go(page)
               state = await get()
             }
             while (!won(state.watch.board)) {

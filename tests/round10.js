@@ -1,3 +1,4 @@
+import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { fresh, saveKey } from '../game.js'
@@ -150,7 +151,7 @@ try {
   {
     await start(null)
     await shot('quest-start')
-    await tap('#advance')
+    await go(page)
     await tap('#skipLine')
     await act('finish main')
     await page.waitForSelector('#bearing.edge')
@@ -268,7 +269,7 @@ try {
     await act('go vendor')
     await tap('#skipLine')
     await act('accept vendor')
-    await tap('#advance')
+    await go(page)
     await tap('#skipLine')
     await act('deliver')
     assert.equal((await state()).errand, '')

@@ -675,6 +675,7 @@ body[data-size]:not([data-size='M']) section :is(p, small, b, button.action) {
   line-height: 42px;
   text-shadow: 0 1px 2px #1d0d08;
   pointer-events: none;
+  z-index: 4; /* over the names in the street */
 }
 #health i {
   position: absolute;

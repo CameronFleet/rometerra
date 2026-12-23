@@ -1,3 +1,4 @@
+import { go } from './go.js'
 import { arenaPlay } from './arena-bot.js'
 // Shared helpers for the M1 WebKit playtests (tests/m1-slice.js, tests/m1-oldsave.js,
 // tests/m1-perf.js). Factored from tests/m1-ink.js (the generic quest driver and the
@@ -465,7 +466,7 @@ export async function harness(env, size, { out, prefix = size, page: given, cont
       // Nothing on screen for this step: close any panel and follow Go (walking is the game's own travel).
       if (await visible('#film:not([hidden]) button')) await click('#film button').catch(() => {})
       await act('close')
-      await click('#advance').catch(() => {})
+      await go(page).catch(() => {})
       await wait(2500)
     }
     const s = await state()

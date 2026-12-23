@@ -1,3 +1,4 @@
+import { go } from './go.js'
 import { arenaPlay } from './arena-bot.js'
 // M1 opening playtest (WebKit, iPhone size): a new game's Begin shows the First
 // Day's title card (5 January) and the rent scene, the lessons run with the
@@ -79,7 +80,7 @@ try {
   await shot('04-lesson-walk')
   // 2. Flavia's lesson: the round of twelve letters, then the cutpurse.
   await seed('s.intro = 2; return s')
-  await page.tap('#advance')
+  await go(page)
   await page.waitForSelector('#line', { timeout: 60000 })
   await page.waitForFunction(() => document.querySelector('#line')?.textContent.length > 24) // it is being typed
   const lines = []
@@ -100,7 +101,7 @@ try {
   await act('close')
   await seed('s.intro = 7; s.x = 70; s.z = -12; return s')
   assert.match(await page.locator('#quest').textContent(), /8\/12.*Letters 1–4.*Gaius/)
-  await page.tap('#advance')
+  await go(page)
   await page.waitForSelector('[data-act="m1 deliver subura"]', { timeout: 60000 })
   await shot('12-deliver-gaius')
   await page.tap('[data-act="m1 deliver subura"]')
@@ -117,7 +118,7 @@ try {
   await shot('14-subura-flyover')
   await page.keyboard.press('Escape')
   await seed('s.intro = 8; return s')
-  await page.tap('#advance')
+  await go(page)
   await page.waitForSelector('[data-act="m1 deliver baths"]', { timeout: 60000 })
   await page.tap('[data-act="m1 deliver baths"]')
   // The eighth letter is for a dead man: where it goes is a choice, and the bath-keeper answers.
@@ -146,7 +147,7 @@ try {
   await page.waitForTimeout(400)
   assert.match(await page.locator('#quest').textContent(), /The First Day.*thirteenth letter/)
   await shot('07-back-to-flavia')
-  await page.tap('#advance')
+  await go(page)
   await page.waitForSelector('[data-act="m1 next prologue"], #skipLine', { timeout: 90000 })
   await page.waitForTimeout(1500)
   assert.match(await page.locator('#line').textContent(), /pay|thirteenth/)
@@ -171,7 +172,7 @@ try {
   await p2.tap('#seasoned')
   await p2.waitForTimeout(600)
   assert.match(await p2.locator('#quest').textContent(), /The First Day.*Read the page/)
-  await p2.tap('#advance')
+  await go(p2)
   await p2.waitForSelector('#questCard:not([hidden])')
   await p2.screenshot({ path: out + '11-skip-card.png', scale: 'css' })
   // 5. A veteran (v2 save, level 26, 1800 d): no First Day and no rent; the resume card
@@ -237,7 +238,7 @@ try {
   await p4.reload()
   await p4.tap('#begin')
   await p4.waitForTimeout(500)
-  await p4.tap('#advance')
+  await go(p4)
   await p4.waitForSelector('[data-act^="m1 choose beans:"]', { timeout: 30000 }).catch(async (e) => {
     await p4.screenshot({ path: out + 'fail-end.png', scale: 'css' })
     console.log(JSON.stringify(await p4.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); return [s.x, s.z, s.quests, s.focus] }, saveKey)))
@@ -285,7 +286,7 @@ try {
     await p5.reload()
     await press('#begin')
     await p5.waitForTimeout(500)
-    await press('#advance')
+    await go(p5)
     await p5.waitForSelector('[data-act="m1 litter beans"]')
     const offer = await p5.locator('#veil, .dock, body').first().textContent()
     assert.match(offer, /A long walk|Hire a litter · 1 d/)
@@ -326,7 +327,7 @@ try {
     await p6.reload()
     await p6.click('#begin')
     await p6.waitForTimeout(500)
-    await p6.click('#advance')
+    await go(p6)
     // 20 Dec: the fight is in the street (arena.js): Ready, dodge the red, Continue on the win card.
     await p6.waitForFunction(() => window.__arena?.state, null, { timeout: 60000 })
     await p6.waitForTimeout(800)
