@@ -373,7 +373,7 @@ function laidOut(q, a, b, G) {
   for (const l of G.paths) l.slice(1).forEach((p, i) => { const [x, z] = l[i], n = Math.hypot(p[0] - x, p[1] - z) || 1, nx = ((p[1] - z) / n) * G.half, nz = (-(p[0] - x) / n) * G.half; q.poly([q.P(x - nx, z - nz), q.P(x + nx, z + nz), q.P(p[0] + nx, p[1] + nz), q.P(p[0] - nx, p[1] - nz)], '#efdcae', 0) })
   flat([-a, a, -b, b], 0, green, 1)
   for (const f of [...G.floors].sort((m, n) => m[4] - n[4])) q.block(...f.slice(0, 4), 0, f[4], STONE, green)
-  for (const { box, y, water } of G.grounds) flat(box, y, water ? WATER : '#efdcae', water ? 0.8 : 0)
+  for (const { box, y, water, green: grass } of G.grounds) flat(box, y, water ? WATER : grass ? green : '#efdcae', water ? 0.8 : 0)
   if (G.curve) { const { x, half, z0, z1, deep, y } = G.curve, R = (half * half + deep * deep) / (2 * deep), n = 14; for (let i = 0; i < n; i++) { const u = -half + (2 * half * i) / n, w = (2 * half) / n, at = z1 - deep + R - Math.sqrt(R * R - (u + w / 2) ** 2); flat([x + u, x + u + w, z0, at + 3], 0, WATER); q.block(x + u, x + u + w, z0 - 0.5, at, 0, y, i % 2 ? STONE : WALL, green, 0) } }
   for (const t of [...[...G.roofs, ...G.tops].map((r) => ({ ...r, roof: r.roof || 1 })), ...G.trees].sort((m, n) => m.z - n.z)) {
     if (!t.roof) q.tree(t.x, t.z, t.r, 0, t.r < 2 ? DARK_LEAF : LEAF)

@@ -186,7 +186,7 @@ function base(c, m, mini, bare = false) {
         for (const l of paths) line(c, l, sand, half * 2)
         box(c, 0, 0, w, d, rim, 1), box(c, 0, 0, w - 3, d - 3, '#7f9d5c', 0)
         for (const f of floors) flat(f, '#8fab68')
-        for (const { box: q, water } of grounds) flat(q, water ? '#409594' : sand)
+        for (const { box: q, water, green } of grounds) flat(q, water ? '#409594' : green ? '#7f9d5c' : sand)
         for (const t of trees) oval(c, t.x, t.z, t.r * 0.8, t.r * 0.8, '#4f7544')
         for (const r of [...roofs, ...tops]) box(c, r.x, r.z, r.w * 2, r.d * 2, tile, 0)
       } else if (['colosseum', 'castrense', 'mausoleum', 'pantheon', 'hadrian', 'ludus'].includes(o.style)) {

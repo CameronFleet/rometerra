@@ -25,7 +25,7 @@ function garden(G) {
   const inside = [start[0] + dir[0] * 5, start[1] + dir[1] * 5]
   // Solid things: a long one never thinner than a step.
   const solid = o.solid.map(([u, v, a, b, from, to, turn]) => [u, v, a, b < THICK && a > 3 ? THICK : b, from, to, turn])
-  const flat = G.rows.filter(([k]) => ['gravel', 'flags', 'pool'].includes(k)).map(([k, ...box]) => ({ box, y: o.ground((box[0] + box[1]) / 2, (box[2] + box[3]) / 2), water: k === 'pool' }))
+  const flat = G.rows.filter(([k]) => ['gravel', 'flags', 'pool', 'lawn'].includes(k)).map(([k, ...q]) => [k, q.slice(0, 4)]).map(([k, box]) => ({ box, y: o.ground((box[0] + box[1]) / 2, (box[2] + box[3]) / 2), water: k === 'pool', green: k === 'lawn' })).sort((p, q) => p.green - q.green)
   return {
     name: G.name, kit: true, sight: true, airy: true, court: true, h: 12, // (kit: garden-view.js draws it, not great-view.js)
     plan: { boxes: { all: solid }, inside: { views: [], quests: (G.quests || []).map((at) => ({ name: G.name, at, why: '' })), light: { day: {}, dusk: {} } } },
