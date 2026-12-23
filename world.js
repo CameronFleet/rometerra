@@ -1204,6 +1204,7 @@ if (!PLAN) grade()
   // The great buildings (great.js) take the place of the plain ones of that name.
   for (const o of greats) {
     if (o.arch) continue // (a thing on the road, not a place to go in)
+    if (o.note && sites[o.id]) sites[o.id].job = o.note // (a garden: gardens.js)
     Object.assign(objects.find((q) => q.kind === o.id), { landmark: o, x: o.x, z: o.z, yaw: o.yaw, w: o.w, d: o.d, width: o.w, depth: o.d })
     for (const id of o.takes || []) objects.splice(objects.findIndex((q) => q.kind === id), 1)
     Object.assign(sites[o.id], o.heart ? without(o, ...o.heart) : { x: o.x, z: o.z }, { yaw: o.yaw })

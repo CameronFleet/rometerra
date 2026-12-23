@@ -13,6 +13,16 @@ import domitia from './tools/street/plan/garden-domitia.js'
 import pallas from './tools/street/plan/garden-pallas.js'
 import westvilla from './tools/street/plan/garden-westvilla.js'
 import westgardens from './tools/street/plan/garden-westgardens.js'
+// What a tap on it says.
+const NOTES = {
+  lucullus: 'General Lucullus laid out a garden here about 60 BC. This wide curved fountain front came a century later, probably from another owner; part of its wall was found. Stairs and planting are our guess.',
+  sallust: 'Sallust, rich from Africa, laid out this valley garden after 49 BC, then wrote against greed. The domed pavilion is Hadrian’s. The obelisk came later too; its spot and the planting are our guess.',
+  maecenas: 'Paupers were buried here before Maecenas, Augustus’ friend, made his garden. Nero is said to have watched Rome burn from its tower. How the tower looked, and whether Maecenas built it, isn’t known.',
+  hortipompey: 'Pompey’s own garden. Plutarch says voters once came here to collect their bribes. In 52 BC Pompey hid in his upper gardens behind soldiers. Where they lay is disputed; the layout is our guess.',
+  agrippina: 'In 2024 a river wall and a colonnade’s foundations were found, probably Agrippina’s garden; Seneca mentions such a colonnade. Later than 49 BC. Columns and planting are our guess; a street replaces the river.',
+  pallas: 'Probably the garden of Pallas, once a slave, who died one of Rome’s richest men, over a century after 49 BC. Great aqueducts ended behind it. The pools and everything else here are our guess.',
+  domitia: 'Domitia was either Nero’s aunt or the emperor Domitian’s wife; scholars disagree. Hadrian was buried here. All this is later than 49 BC, and nobody knows how it looked: the trees are our guess.',
+}
 const TABLES = [lucullus, sallust, maecenas, hortipompey, agrippina, domitia, pallas, westvilla, westgardens]
 // Switched off here, by its id, a garden is not there at all: its lot has the old drawing again (`const OFF = ['sallust']`; every id in the list: all of them).
 const OFF = []
@@ -27,7 +37,7 @@ function garden(G) {
   const solid = o.solid.map(([u, v, a, b, from, to, turn]) => [u, v, a, b < THICK && a > 3 ? THICK : b, from, to, turn])
   const flat = G.rows.filter(([k]) => ['gravel', 'flags', 'pool', 'lawn'].includes(k)).map(([k, ...q]) => [k, q.slice(0, 4)]).map(([k, box]) => ({ box, y: o.ground((box[0] + box[1]) / 2, (box[2] + box[3]) / 2), water: k === 'pool', green: k === 'lawn' })).sort((p, q) => p.green - q.green)
   return {
-    name: G.name, kit: true, sight: true, airy: true, court: true, h: 12, // (kit: garden-view.js draws it, not great-view.js)
+    name: G.name, note: NOTES[G.id], kit: true, sight: true, airy: true, court: true, h: 12, // (kit: garden-view.js draws it, not great-view.js)
     plan: { boxes: { all: solid }, inside: { views: [], quests: (G.quests || []).map((at) => ({ name: G.name, at, why: '' })), light: { day: {}, dusk: {} } } },
     plot: [w / 2, d / 2], height: o.height, slope: o.slope, jump: 0.85, room: () => false, into: () => 0, gate: () => false, steps: [],
     venue: inside, heart: inside, arrive: [start[0] - dir[0] * 2.5, start[1] - dir[1] * 2.5], front: [2.4, d / 2 + 4], ceiling: o.ceiling, low: 0,

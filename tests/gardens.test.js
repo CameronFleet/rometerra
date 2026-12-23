@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 process.env.ROME_MAP = '2'
-const { greats, without } = await import('../great.js'), { nearest, route, walkable, objects, sites, streetLines } = await import('../world.js'), { plan } = await import('../gardens-far.js'), { plan: green } = await import('../hills-far.js'), { publicFiles } = await import('../files.js'), { PLACES } = await import('../atlas-text.js')
+const { greats, without } = await import('../great.js'), { nearest, route, walkable, objects, sites, streetLines } = await import('../world.js'), { plan } = await import('../gardens-far.js'), { plan: green } = await import('../hills-far.js'), { publicFiles } = await import('../files.js'), { nameOf } = await import('../atlas-names.js')
 const all = greats.filter((o) => o.kit), whole = (q) => ({ x: Math.round(q.x), z: Math.round(q.z) }), sum = (list, kit, level) => list.reduce((a, p) => a + kit[p.k][level][1] / 3, 0)
 test('the gardens that are switched on stand on their lots, each in the place of the old drawing', () => {
   assert.ok(all.every((o) => ['agrippina', 'domitia', 'hortipompey', 'lucullus', 'maecenas', 'pallas', 'sallust', 'westgardens', 'westvilla'].includes(o.id)))
@@ -35,7 +35,7 @@ test('a footpath leads from the street to a gate of every garden, over open grou
     assert.ok(s && s.d < 1.5, `${o.id}: the path ends off the street`)
   }
 })
-test('its name is the same at the gate and on the map', () => { for (const o of all) assert.equal(PLACES[o.id][0], sites[o.id].name) })
+test('its name is the same at the gate and on the map', () => { for (const o of all) assert.equal(nameOf(o.id, sites[o.id].name), sites[o.id].name) })
 test('light enough, and every piece and plant is in its kit', () => {
   for (const o of all) {
     for (const p of o.laid.pieces) assert.ok(plan[p.k], p.k)
