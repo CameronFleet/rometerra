@@ -61,6 +61,7 @@ const wanted = {
   diocletian: { far: ['block', 'front', 'sides', 'back', 'garden', 'shut'], near: ['block', 'front', 'sides', 'back', 'garden', 'shut', 'pool', 'cold', 'round', 'sunlight', 'shafts'] },
   marcellus: { far: ['outer', 'house', 'seats'], near: ['outer', 'house', 'seats', 'show'] },
   hadrian: { far: ['tomb', 'fence'], near: ['tomb', 'fence', 'shut', 'rooms', 'ramp', 'urns', 'sunlight', 'shafts'] },
+  roma: { far: ['yard', 'walks', 'temple', 'roof', 'life'], near: ['yard', 'walks', 'temple', 'roof', 'life'] },
 }
 const PART = 14000 // triangles
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(wanted)
