@@ -36,7 +36,7 @@ function diribitorium(o) {
     const m = (i - 3.5) * 20, mine = us.filter((u) => Math.abs(u - m) < 10)
     const parts = [{ k: 'port-count-bay' }, ...mine.flatMap((u) => [{ k: 'port-count-column', x: u - m, z: Z - 1 }, { k: 'port-count-half', x: u - m, z: 1 - Z }])]
     if (i === 3) parts.push({ k: 'port-count-gate', x: -0.5 - m, z: Z - 0.3 })
-    if (i > 1 && i < 6) parts.push({ k: 'port-count-clerk', x: mine[2] - m - 0.75, z: Z - 1.2, yaw: i % 2 ? 0.3 : pi - 0.5, colours: [PALE, PALE, HUES[i % 5]] })
+    if (i > 1 && i < 6) parts.push({ k: 'port-count-clerk', x: mine[2] - m - 0.75, z: Z - 1.2, yaw: i % 2 ? 0.3 : 0.55, colours: [PALE, PALE, HUES[i % 5]] })
     out.push(at(i, m, 0, 0, parts, { colours: [PLASTER, i % 2 ? 0xfbeee4 : TILE, BLUE], thin: true, boxes: [[0, 0, 20, 2 * Z, EAVES, 17.2], [0, 0.4 - Z, 20, 0.8, 0, 9.4], ...mine.map((u) => [u - m, Z - 1, 0.9, 0.9, 0, 9])] }))
   }
   for (const s of S) out.push(at('end' + s, s * 80, 0, inward(s), [{ k: 'port-count-end' }, ...[-12.4, 4.1].map((x, i) => ({ k: 'port-teller', x: x + 1.5, y: 0.16, z: 1.12, colours: [PALE, PALE, HUES[i + (s > 0 ? 2 : 0)]] }))], { colours: [PLASTER, TILE, RED], boxes: [[0, 0.45, 2 * Z, 0.95, 0, 9.4], [0, 0.45, 24, 0.95, 9.4, 13.4], [0, 2, 33, 1.3, 0, 1.4]] }))
@@ -55,7 +55,7 @@ function navalia(o) {
   }
   for (const s of S) {
     for (const i of range(3)) out.push(at(`wall${s}${i}`, s * X, (i - 1) * 21.25, inward(s), [{ k: 'port-ship-wall' }], { colours: [SAND, TILE, RED], boxes: [[0, 0.5, 21.25, 1, 0, 3]] }))
-    out.push(at('ship' + s, s * X, 0, inward(s), [{ k: s < 0 ? 'port-ship-old' : 'port-ship-new', yaw: 0 }, { k: 'port-ship-tools', x: s * 1.5 }, ...[-6.5, 6.8].map((x, i) => ({ k: 'port-caulker', x, z: 3.35, yaw: pi, colours: [PALE, PALE, [OCHRE, BLUE][i]] }))], { small: 2, boxes: [[0, 2.1, 38, 2.6, 0.9, 4.8]] }))
+    out.push(at('ship' + s, s * X, 0, inward(s), [{ k: s < 0 ? 'port-ship-old' : 'port-ship-new', yaw: 0 }, { k: 'port-ship-tools', x: s * 1.5 }, ...[-6.5, 6.8].map((x, i) => ({ k: 'port-caulker', x, z: 3, yaw: pi, colours: [PALE, PALE, [OCHRE, BLUE][i]] }))], { small: 2, boxes: [[0, 2.1, 38, 2.6, 0.9, 4.8]] }))
   }
   return out
 }

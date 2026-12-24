@@ -158,7 +158,7 @@ function voteFloor(b) { // 39 m of the court: eight lanes, parted by planks and 
   if (!b.level) return flat(b, -X, X, -L / 2, L / 2, FLOOR, SAND)
   for (const i of range(n)) flat(b, -X + (2 * X * i) / n, -X + (2 * X * (i + 1)) / n, -L / 2, L / 2, FLOOR, i % 2 ? SAND : SAND2)
   if (!near(b)) { for (const i of range(n - 1)) { const x = -X + (2 * X * (i + 1)) / n; flat(b, x - 0.17, x + 0.17, -L / 2, L / 2, FLOOR + 0.03, PLANK) } return }
-  for (const i of range(3 * n)) { const l = i % n, x = -X + (2 * X * (l + 0.5)) / n, z = -13 + 13 * floor(i / n) + 5 * fleck(i, 4), w = 0.8 + 0.6 * fleck(i, 2); b.quad([x - w, FLOOR + 0.02, z], [x - w * 0.5, FLOOR + 0.02, z + 5], [x + w, FLOOR + 0.02, z + 3], [x + w * 0.6, FLOOR + 0.02, z - 4], l % 2 ? 0xd2b682 : 0xc6a974) } // where the queue has worn the sand
+  for (const i of range(3 * n)) { const l = i % n, x = -X + (2 * X * (l + 0.5)) / n, z = -15 + 11 * floor(i / n) + 4 * fleck(i, 4), w = 0.8 + 0.6 * fleck(i, 2); b.quad([x - w, FLOOR + 0.02, z], [x - w * 0.5, FLOOR + 0.02, z + 5], [x + w, FLOOR + 0.02, z + 3], [x + w * 0.6, FLOOR + 0.02, z - 4], l % 2 ? 0xd2b682 : 0xc6a974) } // where the queue has worn the sand
   for (const i of range(n - 1)) {
     const x = -X + (2 * X * (i + 1)) / n
     if (i % 2) { b.box(x, FLOOR, 0, 0.34, 0.1, L - 1.2, PLANK, 'tlr'); continue }
@@ -480,7 +480,7 @@ function liviaGate(b) { // over the way in: a gable with a wreath, and the old v
   letters(b, (u, v, h) => [u, v, 0.16 + h], 'PORTICVS LIVIAE', 0, 5.45, 0.44, 7.6, { color: RED })
   const k = near(b) ? 10 : 5; for (const i of range(k)) { const e = (i / k) * tau, f = ((i + 0.8) / k) * tau, o = 0.62, n = 0.36; b.quad([cos(e) * n, 7 + sin(e) * n, 0.14], [cos(e) * o, 7 + sin(e) * o, 0.14], [cos(f) * o, 7 + sin(f) * o, 0.14], [cos(f) * n, 7 + sin(f) * n, 0.14], C.gold) }
   const n = near(b) ? 26 : 8; b.sway(0.03, () => { for (const s of both) for (const i of range(n / 2)) { // down over the eave on both sides, and hanging
-    const t = fleck(i, s + 3), x = s * (W + 0.3 + 3.4 * fleck(i, s + 9)), z = 0.55 - 2.3 * t, h = 6.05 + 1.05 * t, c = [GREEN2, 0x6f8d42, 0x93aa52][i % 3]
+    const t = fleck(i, s + 3), x = s * (W + 0.3 + 3.4 * fleck(i, s + 9)), z = 0.4 - 2.2 * t, h = 6.05 + 1.05 * t, c = [GREEN2, 0x6f8d42, 0x93aa52][i % 3]
     if (!near(b)) { b.quad([x - 0.9, h, z + 0.5], [x + 0.9, h, z + 0.5], [x + 0.9, h + 0.3, z - 0.5], [x - 0.9, h + 0.3, z - 0.5], c); continue }
     for (const j of range(3)) leaf(b, x, h + 0.12, z, i + j * 2.1, 0.95, c); if (i % 3 === 0) { const l = 1 + 1.2 * fleck(i, 4); for (const j of range(2)) b.quad([x - 0.34, 5.9 - l * (j + 1) * 0.5, 0.62], [x, 5.6 - l * (j + 1) * 0.5, 0.66], [x + 0.34, 5.9 - l * (j + 1) * 0.5, 0.62], [x, 6.25 - l * j * 0.5, 0.62], c) }
   } })
