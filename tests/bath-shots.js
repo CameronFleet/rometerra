@@ -49,6 +49,10 @@ try {
       return { with: { ...a, ms: +best.with.toFixed(2) }, without: { ...b, ms: +best.without.toFixed(2) }, people: n.drawn, eachTriangles: Math.round((a.triangles - b.triangles) / n.drawn), eachMs: +((best.with - best.without) / n.drawn).toFixed(4), rules: n.ms }
     })))
   }
+  if (process.env.WALK) for (const [n, u, v] of [['a', 0, -30], ['b', 14, -49]]) { // a second apart: who moves, and where to
+    await go(u, v, n === 'a' ? 0.7 : 1.1, 0.5, 26)
+    for (const i of [1, 2, 3]) { await shot('walk-' + n + i); await page.waitForTimeout(1000) }
+  }
   if (process.env.SWIM) {
     await go(0, -48.6, 0, 0.42, 15)
     console.log('button', await page.evaluate(() => [document.querySelector('#bathLabel').hidden, document.querySelector('#bathLabel').textContent]))

@@ -30,13 +30,15 @@ export function bathStage(ctx) {
   label.hidden = true
   document.body.append(label)
   const style = document.createElement('style')
-  style.textContent = `#bathLabel{position:fixed;left:0;top:0;z-index:20;margin:-24px 0 0;min-width:104px;min-height:48px;padding:5px 16px;border:1px solid #bfe6e2;border-radius:10px;background:#14545ee8;color:#f4fbf6;font:600 14px/1.2 Georgia,serif;text-align:center}#bathLabel b{display:block;font:700 15px/1.2 Cinzel,serif}#bathLabel small{font-size:13px}
+  style.textContent = `#bathLabel{position:fixed;left:0;top:0;z-index:20;margin:-24px 0 0;min-width:96px;min-height:48px;max-width:122px;padding:5px 10px;border:1px solid #bfe6e2;border-radius:10px;background:#14545ee8;color:#f4fbf6;font:600 14px/1.2 Georgia,serif;text-align:center}#bathLabel b{display:block;font:700 15px/1.2 Cinzel,serif}#bathLabel small{font-size:13px}
 body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place,#placeCard,#viaCard,#labels,#fieldEat,#stick,#mp,#mpLog,#mpChat,#mpBadge,#profile,#health,#progress,#repeat,#counter,#skillAct,#stam,#stamp,#dispatch,#tip,#piles,#notice,#walkFlag,#street,#turf,#pill,#questCard){display:none!important}`
   document.head.append(style)
   const show = (kind, [title, note]) => {
     if (label.dataset.for !== kind) (label.dataset.for = kind), (label.innerHTML = '<b></b><small></small>'), (label.firstChild.textContent = title), (label.lastChild.textContent = note)
     label.hidden = false
-    label.style.transform = `translate(${lowMiddle().join('px,')}px) translate(-50%)`
+    // At the right, under his other thumb: in the middle it would lie on Lucius himself.
+    const y = lowMiddle()[1], wide = innerWidth > 500
+    label.style.transform = wide ? `translate(${round(innerWidth * 0.68)}px,${y}px)` : `translate(${innerWidth - 12}px,${y}px) translate(-100%)`
   }
   label.addEventListener('click', (e) => (e.stopPropagation(), act(label.dataset.for)))
   function act(k) {
@@ -62,7 +64,7 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
     busy.shore = edge
     swim = { edge, secs: 0, k: 0, phase: 0, rested: false, wet: false, left: 0, was: view.hero.pose }
     ctx.save()
-    view.lend({ armour: 'dyed', dyed: 0xf6ead0 })
+    view.lend({ armour: 'dyed', dyed: 0xf6ead0, bare: true })
     lent = true
     ctx.travel({ x: to.x, z: to.z })
     ctx.sound([330, 262])

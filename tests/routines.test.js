@@ -59,6 +59,18 @@ test('ten minutes: nobody in a wall or in another, all get somewhere, nobody hop
   assert.ok(worst < 30, bad)
   assert.ok(went.size > w.people.length * 0.25)
 })
+test('nobody walks on the water: past its edge he is down in it', () => {
+  const w = make()
+  let over = 0, seen = 0
+  const since = new Map()
+  run(w, 400, () => { for (const q of w.people) {
+    const b = q.state === 'settle' ? q.goal.place : q.state === 'unsettle' ? q.was : null, wet = b?.R.wet && !w.land.at(q.x, q.z)
+    since.set(q, wet ? (since.get(q) || 0) + 1 / 20 : 0)
+    if (wet) { seen++; if (since.get(q) > 0.6 && q.y > b.y + 0.15) over++ }
+  } })
+  assert.ok(seen > 20, 'nobody went in or out')
+  assert.equal(over, 0)
+})
 test('every pose is made of numbers, and no hand is an arm’s length out of its place', () => {
   const w = make()
   const things = new Set(), put = (kind, ...n) => { things.add(kind); for (const v of n) assert.ok(v === undefined || Number.isFinite(v), kind) }
