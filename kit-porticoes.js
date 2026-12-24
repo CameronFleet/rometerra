@@ -87,7 +87,9 @@ function liviawalk(o) {
   return out
 }
 const ALL = { northvote, diribitorium, navalia, southporticus, liviawalk }
+const ON = true // all five at once
 export const OFF = [] // ids that keep their old drawing, e.g. ['northvote', 'navalia']
+if (!ON) OFF.push(...Object.keys(ALL))
 export const takes = (mark) => mark.id in ALL && !OFF.includes(mark.id)
 export const places = (asked) => asked.flatMap((o) => ALL[o.id](o))
 // Where people belong, in the lot's own metres and turn (y: the floor or the seat). Drawn as nothing here: whoever draws the city's
