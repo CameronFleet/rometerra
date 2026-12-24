@@ -9,6 +9,7 @@ import { purse } from '../bout-record.js'
 // react: ms before he sees the red. blind: how often he doesn't. nerve: he waits in the red if there is time. round: he
 // goes for the side of a shield. salute(b): what he does with an opening. calls: he does what they shout for.
 const last = (b, k) => b.recent.at(-1) === k
+export const THREE = ['samnite', 'gaul', 'thracian'] // the men of the first bouts
 export const BOTS = {
   // shield: how often he tries the shield instead of a step, timing: how often it is up in time; net: how often he throws it.
   good: {
@@ -101,24 +102,24 @@ export function mash(name, { style = 'samnite', foe = 'gaul', seed = 1, speed = 
   return { b, q, secs: q.t / 1000, crowd: b.crowd, pay: purse({ result: b.result, crowd: b.crowd, base: 16, match: match(style, foe), worth: WORTH[foe], deeds: deeds(b), share: worn(b) }) }
 }
 // n bouts with each kit against each man. worst: his best chance against any one man (%); pair: with any one kit.
-export function blind(name, n = 30) {
-  const t = { worst: 0, at: '', pair: 0, pay: 0, secs: 0, men: {} }, kits = Object.keys(STYLES)
-  for (const foe of kits) {
+export function blind(name, n = 30, { kits = THREE, foes = THREE, speed } = {}) {
+  const t = { worst: 0, at: '', pair: 0, pay: 0, secs: 0, men: {} }
+  for (const foe of foes) {
     let all = 0
     for (const style of kits) {
       let w = 0
-      for (let seed = 1; seed <= n; seed++) { const r = mash(name, { style, foe, seed }); w += won(r); t.pay += r.pay; t.secs += r.secs + 15 }
+      for (let seed = 1; seed <= n; seed++) { const r = mash(name, { style, foe, seed, ...(speed && { speed }) }); w += won(r); t.pay += r.pay; t.secs += r.secs + 15 }
       all += w
       t.pair = Math.max(t.pair, (100 * w) / n)
     }
     t.men[foe] = (100 * all) / n / kits.length
     if (t.men[foe] >= t.worst) (t.worst = t.men[foe]), (t.at = foe)
   }
-  return { ...t, hour: (t.pay / 16 / t.secs) * 3600, secs: t.secs / n / 9 - 15 }
+  return { ...t, hour: (t.pay / 16 / t.secs) * 3600, secs: t.secs / n / kits.length / foes.length - 15 }
 }
 export function fairHour(n = 30, bot = 'fair') {
   let pay = 0, secs = 0
-  for (const style of Object.keys(STYLES)) for (const foe of Object.keys(STYLES)) { const t = many(bot, { style, foe }, n); (pay += t.pay), (secs += t.secs + 15) }
+  for (const style of THREE) for (const foe of THREE) { const t = many(bot, { style, foe }, n); (pay += t.pay), (secs += t.secs + 15) }
   return (pay / 16 / secs) * 3600
 }
 export function play(bot, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6, stand = true, ...opts } = {}) {

@@ -47,8 +47,8 @@ export const TYPEWAYS = {
   secutor: { turn: 2.6, walk: 3.1, max: 200, hit: 9.5, speed: 4, moves: ['hunt+', 'headlong'], later: ['hunt++', 'headlong', 'hunt+'], heat: 1.4, pace: 0.8, bite: 1.2, every: [2700, 3400], kits: { murmillo: 0.85 } },
 }
 export const TYPESAY = {
-  murmillo: 'He’s done waiting. He comes forward now, and the rim comes after.',
-  secutor: 'He’ll charge twice now. Short steps, and let him run past.',
+  murmillo: 'He’s stopped waiting. He comes to you now. Go round the shield.',
+  secutor: 'He charges twice now. Step aside, then step aside again.',
 }
 
 // ---- Lucius's own.

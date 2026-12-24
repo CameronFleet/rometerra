@@ -2,14 +2,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createBout, boutTick, foeOf, man, paceOf, mood, onSand, STYLES } from '../bout.js'
+import { createBout, boutTick, foeOf, man, paceOf, mood, onSand } from '../bout.js'
 import { NETTED, DRAG, FLIGHT } from '../bout-net.js'
 import { isOpen } from '../arena.js'
 import { inShape } from '../foes.js'
 import { text } from '../quests/text-sand.js'
 import { play, won, many, mash, BLIND } from './bout-sim.js'
 
-const bout = (o = {}) => createBout({ man: man('florus', 'Florus', 'net'), style: 'gaul', centre: { x: 0, z: 0 }, open: (x, z) => onSand(x, z), spot: { x: 0, z: -4 }, random: () => 0.1, ...o })
+const THREE = ['samnite', 'gaul', 'thracian']
+const bout = (o = {}) => createBout({ man: man('florus', 'Florus', 'retiarius'), style: 'gaul', centre: { x: 0, z: 0 }, open: (x, z) => onSand(x, z), spot: { x: 0, z: -4 }, random: () => 0.1, ...o })
 // Runs until `stop(events)`; walk(b, me) moves him first.
 function until(b, me, stop, walk = () => {}, max = 400) {
   for (let i = 0; i < max; i++) {
@@ -122,11 +123,11 @@ test('after the turn there is no more net: two thrusts, the second where he has 
 })
 test('he is the hardest of them, and fair: every kit, no trap, no blind way', () => {
   const by = { good: 0, fair: 0, thumbs: 0 } // (thumbs: the one whose figures real taps in the browser bear out)
-  for (const style of Object.keys(STYLES)) {
-    for (const bot of Object.keys(by)) by[bot] += many(bot, { style, foe: 'net', speed: 4.6 }, 60).won / 3
+  for (const style of THREE) {
+    for (const bot of Object.keys(by)) by[bot] += many(bot, { style, foe: 'retiarius', speed: 4.6 }, 60).won / 3
     let first = 0
     for (let seed = 1; seed <= 20; seed++) {
-      const r = play('stays close', { style, foe: 'net', seed, speed: 4.6 })
+      const r = play('stays close', { style, foe: 'retiarius', seed, speed: 4.6 })
       assert.ok(!r.b.bored && mood(r.crowd) > 0 && r.q.stats.opens > 1, style + ' ' + seed)
       first += r.b.firstOpen / 20
     }
@@ -137,12 +138,12 @@ test('he is the hardest of them, and fair: every kit, no trap, no blind way', ()
   assert.ok(by.good >= 75, 'good ' + by.good)
   for (const k of Object.keys(BLIND)) {
     let w = 0
-    for (const style of Object.keys(STYLES)) for (let seed = 1; seed <= 40; seed++) w += won(mash(k, { style, foe: 'net', seed, speed: 4.6 }))
+    for (const style of THREE) for (let seed = 1; seed <= 40; seed++) w += won(mash(k, { style, foe: 'retiarius', seed, speed: 4.6 }))
     assert.ok(w / 1.2 <= 6, k + ' ' + (w / 1.2).toFixed(1) + '%')
   }
 })
 test('nobody is hurt before his first red', () => {
-  for (const style of Object.keys(STYLES)) {
+  for (const style of THREE) {
     const b = bout({ style, spot: { x: 0, z: -1 } }), me = { x: 0, z: 0.5 }
     for (let i = 0, red = false; i < 400 && !red; i++) {
       me.x = Math.sin(i / 3) * 3
