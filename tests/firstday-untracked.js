@@ -106,12 +106,17 @@ try {
   await act('close'); await bare('and it did not turn tracking on again')
   assert.ok(reloaded)
   // Back to Flavia for the letter: her quest goes on untracked, and hands over to the next without the line coming back.
-  await tapPlace(sites.flavia); await clear()
-  for (let i = 0; i < 10 && !(await state()).quests.prologue.done; i++) { await wait(700); await clear() }
+  // (In the crowd a tap can find somebody else first: then he goes up to her again.)
+  for (let n = 0; n < 4 && !(await state()).quests.prologue.done; n++) {
+    await tapPlace(sites.flavia); await clear()
+    for (let i = 0; i < 6 && !(await state()).quests.prologue.done; i++) { await wait(700); await clear() }
+    if (!(await state()).quests.prologue.done) await act('close')
+  }
   assert.ok((await state()).quests.prologue.done, 'The First Day is done')
   await clear(); await act('close'); await bare('and its end hands over quietly'); await shot('end')
   // Track in the Quests page brings it all back.
   await page.tap('nav [data-open="Journal"]'); await wait(500)
+  await page.locator('.jr.active').first().tap(); await wait(400) // (the quest's own page has Track)
   await page.locator('[data-act^="m1 follow"]:visible').first().tap(); await wait(900)
   assert.ok(await visible('#trail:not([hidden])')); assert.equal((await state()).untracked, undefined)
   assert.equal(await page.locator('#trail').getAttribute('data-state'), 'open', 'and says so at once')

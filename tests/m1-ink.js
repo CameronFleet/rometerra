@@ -14,7 +14,7 @@ import { onMap, storyDate } from './m1-helpers.js'
 import assert from 'node:assert/strict'
 import { guideOff } from './guide-off.js'
 import { mkdirSync } from 'node:fs'
-import { saveKey } from '../game.js'
+import { saveKey, isOpen } from '../game.js'
 import { quests as registry } from '../quests/index.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
@@ -348,10 +348,10 @@ async function size(name, opts, phone) {
   )
   // 2. Seven Copies, begun from the Journal's next best quest.
   await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-  await page.waitForSelector('.nextBest')
-  assert.match(await page.locator('.nextBest').textContent(), /Seven Copies/)
+  await page.waitForSelector('.jr.ready[data-act="m1 log seven-copies"]')
   await shot('seven-copies-journal')
-  await page.locator('.nextBest [data-act="m1 begin seven-copies"]').click()
+  await act('m1 log seven-copies')
+  await act('m1 begin seven-copies')
   await drive('seven-copies', { tribunes: phone ? 'tell' : 'silent' })
   assert.equal((await state()).calendar, 7)
   // The Fasti shows the followed quest's day: News from the Rubicon, about 14 January.
@@ -372,10 +372,10 @@ async function size(name, opts, phone) {
   await shot('rubicon-flight-street', true)
   // The Feud's first chapter is in the Journal now.
   await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-  await page.waitForSelector('.jTabs')
-  assert.ok(await page.locator('[data-act="follow watch"]').count(), 'The Feud chapter 1 is in the Journal')
-  assert.equal(await page.locator('[data-act="follow main"]').count(), 0, 'no grain story yet')
-  await page.locator('[data-act="follow watch"]').first().scrollIntoViewIfNeeded()
+  await page.waitForSelector('.jcs')
+  assert.ok(await page.locator('[data-act="m1 log feud"]:not(.locked)').count(), 'The Feud chapter 1 is in the Journal')
+  assert.equal(isOpen(await state(), 'grain'), false, 'no grain story yet')
+  await act('m1 log feud')
   await shot('rubicon-journal-feud', true)
   await act('close')
   // 4. Flavia's eight addresses: four doors across the emptying city, then Aquila's.
@@ -406,19 +406,17 @@ async function size(name, opts, phone) {
   await shot('open-door-restored', true)
   // The Journal: the grain story open, the series, Commentarii pages and Papers.
   await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-  await page.waitForSelector('.jTabs')
-  assert.ok(await page.locator('[data-act="follow main"]').count(), 'the grain story is in the Journal')
+  await page.waitForSelector('.jcs')
+  assert.equal(isOpen(await state(), 'grain'), true, 'the grain story is open')
   await shot('journal-quests', true)
-  await page.locator('[data-act="follow main"]').first().scrollIntoViewIfNeeded()
   await shot('journal-grain', true)
   const body = await page.textContent('body')
   assert.match(body, /Ink and Wax/)
-  await act('m1 tab commentarii')
-  await page.waitForSelector('.diary h3')
-  assert.ok((await page.locator('article.diary').count()) >= 4)
+  await act('m1 log morning-call')
+  await page.waitForSelector('article.diary')
   await shot('journal-commentarii', true)
-  await act('m1 tab papers')
-  assert.match(await page.textContent('body'), /Papers · 5/)
+  await act('m1 papers')
+  assert.equal(await page.locator('[data-act^="m1 paper "]').count(), 5)
   await act('m1 paper ledger-leaf')
   await page.waitForSelector('.paper')
   await shot('journal-paper', true)

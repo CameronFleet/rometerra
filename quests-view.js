@@ -6,7 +6,7 @@
 // the Fasti strip. The Journal's Commentarii, Quests, Papers and Vows sections are
 // built here too. Rules live in quests.js, vows.js, gear.js and training.js.
 import * as Q from './quests.js'
-import { quests as registry, series as seriesInfo } from './quests/index.js'
+import { quests as registry } from './quests/index.js'
 import { minigames, bosses, places, papers as paperBook, registerMinigame } from './registry.js'
 import { registerAll } from './slice-games.js'
 // W4's slice mini-games (they bring their own canvas UI, impl.ui). W5's Lemures boss is
@@ -36,7 +36,8 @@ import { regionOf } from './regions.js' // M3
 import { isOpen } from './gates.js'
 import { text as ink2Text, cast as ink2Cast } from './quests/text-ink2.js'
 import { isTracked, plainHint } from './quest-pill.js'
-import { questList, questStatus, requirements, questLog, currentQuest, tally, look, startStep } from './quest-status.js'
+import { questStatus, questLog, currentQuest, look, startStep } from './quest-status.js'
+import { journal as questPages, FEUD } from './journal.js' // the Quests page
 import { devComplete, devJump, devSkipTo, devReset } from './dev-tools.js'
 
 // How near (m) Lucius must be for a step at a place to open without walking there.
@@ -124,30 +125,6 @@ export const recalled = (s, q) => !!q && (!!q.recollection || (veteran(s) && !!q
 export const sliceIds = ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door', 'beans']
 export const sliceOver = (s, reg = registry) => sliceIds.every((id) => !reg[id] || Q.done(s, id))
 // Long Go walks inside the walls during a story step: offer a hired litter (1 d, 2 d past 800 m).
-// The quest list's "Hide quests I can't start yet" (on unless turned off: nothing later is named before
-// its time) and the "Other work" fold: device
-// preferences in localStorage, never in the save.
-const HIDE_KEY = 'rometerra-quests-hide'
-const OTHER_KEY = 'rometerra-quests-other'
-const pref = (k) => {
-  try {
-    return localStorage.getItem(k) !== '0'
-  } catch {
-    return false
-  }
-}
-const setPref = (k, on) => {
-  try {
-    localStorage.setItem(k, on ? '1' : '0')
-  } catch {}
-}
-const otherOpen = () => {
-  try {
-    return localStorage.getItem(OTHER_KEY) !== '0'
-  } catch {
-    return true
-  }
-}
 // Settings → Testing (quests) shows only with ?dev=1 in the URL.
 export const devMode = () => {
   try {
@@ -180,13 +157,6 @@ export function questsStage(s, view, deps) {
     const el = e.target
     if (el.matches?.('select[data-devjump]') && devMode()) devAct('jump', el.dataset.devjump + ':' + el.value)
   })
-  // The fold starts open (the storylines stay where players knew them) and remembers a close.
-  document.addEventListener('toggle', (e) => {
-    if (e.target.id !== 'otherWork') return
-    try {
-      localStorage.setItem(OTHER_KEY, e.target.open ? '1' : '0')
-    } catch {}
-  }, true)
   let logId = null,
     devConfirm = false
   let tab = 'quests',
@@ -196,14 +166,12 @@ export function questsStage(s, view, deps) {
   const reg = registry
   // The slice's places on the map (Quests filter), once.
   for (const pin of questPins) if (!mapExtras.some((e) => e.id === pin.id)) mapExtras.push(pin)
-  // The story date, small at the head of the Quests page: Roman form + English. A recollection shows its own.
-  function fasti() {
-    const q = followed(s, reg)
-    const rec = recalled(s, q)
+  // The story date at the head of the Quests page. A recollection shows its own.
+  function today() {
+    const q = followed(s, reg),
+      rec = recalled(s, q)
     // A followed story quest set later than the calendar shows its own day (the calendar catches up on completion).
-    const d = rec ? q.date : Math.max(s.calendar || 5, q?.date || 0)
-    const { roman, english } = dateLabel(d)
-    return '<p class="today"><b>' + roman + '</b> ' + english + ' · 49 BC' + (rec ? ' · recollection' : '') + '</p>'
+    return { ...dateLabel(rec ? q.date : Math.max(s.calendar || 5, q?.date || 0)), rec }
   }
   function questStrip(el) {
     const q = followed(s, reg)
@@ -649,24 +617,27 @@ export function questsStage(s, view, deps) {
       save()
       hud()
       close()
-    } else if (k === 'tab') {
-      tab = extra
-      logId = null
+    } else if (k === 'papers') papersPage()
+    else if (k === 'standing') standingPage()
+    else if (k === 'show' || k === 'unfold') {
+      pages[k](extra)
       menu('Journal', true)
     } else if (k === 'log' || k === 'now') {
-      const id = k === 'now' ? currentQuest(s, reg)?.id : extra
-      if (!id && k === 'now') return (logId = null), menu('Journal'), true // a contract or an errand: the list
-      if (!id || !reg[id]) return true
+      // The line over the bottom bar: the page of what he follows, whichever kind it is.
+      const id = k !== 'now' ? extra : currentQuest(s, reg)?.id && s.focus?.startsWith('q:') ? currentQuest(s, reg).id : pages.tracked(FEUD) ? FEUD : s.focus === 'legion' ? 'muster' : null
+      if (!id && k === 'now') return deps.errands().now() || ((logId = null), menu('Journal')), true
+      if (!pages.has(id)) return true
       logId = id
-      tab = 'quests'
       menu('Journal', true)
     } else if (k === 'list') {
       logId = null
       menu('Journal', true)
-    } else if (k === 'hide') {
-      setPref(HIDE_KEY, !pref(HIDE_KEY))
-      menu('Journal', true)
     } else if (k === 'map') {
+      if (extra === FEUD) {
+        const at = placeOf(pages.feudPlace())
+        if (at) pinMap?.({ x: at.x, z: at.z, id: at.id, name: at.name, sub: 'The Feud' })
+        return true
+      }
       const q = reg[extra]
       const step = q && (Q.current(s, q.id, reg) || (!Q.state(s, q.id) && startStep(q)))
       const at = step && placeOf(step)
@@ -722,23 +693,11 @@ export function questsStage(s, view, deps) {
       '<article class="paper' + (pp?.knot ? ' knot' : '') + '"><small>' + esc(pp?.kind || 'Paper') + (pp?.date ? ' · ' + (typeof pp.date === 'string' ? esc(pp.date) : dateLabel(pp.date).english) : '') + '</small><p>' +
         esc([].concat(pp?.text || 'The ink has run. Whatever it said, it says no longer.').join('\n')) + '</p>' +
         (pp?.note ? '<small class="note">' + esc(pp.note) + '</small>' : '') + '</article>' +
-        actions(btn('Journal', 'm1 tab papers', true)),
+        actions(btn('Papers', 'm1 papers', true)),
     )
   }
   // ---- Journal sections ---------------------------------------------------------
-  function tabs() {
-    return (
-      '<div class="jTabs">' +
-      [['quests', 'Quests'], ['commentarii', 'Commentarii'], ['papers', 'Papers · ' + (s.papers?.length || 0)], ['standing', 'Standing']]
-        .map(([k, label]) => '<button class="' + (tab === k ? 'on' : '') + '" data-act="m1 tab ' + k + '">' + label + '</button>')
-        .join('') +
-      '</div>'
-    )
-  }
   // ---- Quest list and quest log (OSRS quest-helper style, quest-status.js) ----------
-  const metaLine = (q, status) =>
-    look[status].word + ' · ' + (q.tier && q.tier !== 'none' ? q.tier + ' · ' : '') + (q.recollection ? 'Recollection · ' : '') + dateLabel(q.date || 1).english +
-    (q.advised && status !== 'done' ? ' · Advised combat ' + q.advised : '')
   const advice = (q, status) =>
     q.advised && status !== 'done' && combatLevel(s) < q.advised
       ? '<small class="advice">Your combat is ' + combatLevel(s) + '. ' + esc(q.advice || '') + '</small>'
@@ -753,41 +712,15 @@ export function questsStage(s, view, deps) {
   // The First Day: his one quest and nothing else (blind test, 21 Dec 2026: seven screens of quests he couldn't start).
   function firstDaySection() {
     const q = reg.prologue
-    if (logId === q.id) return logSection(q)
     return (
       bestCard(q) +
-      '<small class="qHidden">The other quests, jobs and papers are listed here once The First Day is done.</small>' +
+      '<small class="qHidden">The other quests are listed here once The First Day is done.</small>' +
       (s.intro != null ? actions(btn('Leave tutorial', 'tutorial')) : '')
     )
   }
-  function questsSection(existing = '') {
-    if (logId && reg[logId]) return logSection(reg[logId], existing)
-    const best = Q.nextBest(s, reg)
-    const hide = pref(HIDE_KEY)
-    const t = tally(s, reg)
-    let out = ''
-    if (best) out += bestCard(best)
-    out +=
-      '<div class="qTools"><small>' + t.done + ' done · ' + t.active + ' in progress · ' + (t.ready + t.locked) + ' not started</small>' +
-      '<button class="qHide' + (hide ? ' on' : '') + '" data-act="m1 hide" aria-pressed="' + hide + '">' + (hide ? '✓ ' : '') + 'Hide quests I can’t start yet</button></div>' +
-      '<small class="qKey"><i class="green">✓ Done</i><i class="yellow">◐ In progress</i><i class="red">○ Not started</i><i class="red">✕ Locked</i></small>'
-    for (const g of questList(s, { hideLocked: hide }, reg)) {
-      out += '<h2>' + esc(g.name) + '</h2>'
-      for (const { q, status, colour, icon } of g.quests)
-        out +=
-          '<div class="qRow ql ' + status + ' ' + colour + '"><button class="qOpen" data-act="m1 log ' + q.id + '"><i class="qIcon" aria-hidden="true">' + icon + '</i><div><b>' + esc(q.name) + '</b><small>' +
-          metaLine(q, status) + '</small>' + advice(q, status) + '</div><span class="chev" aria-hidden="true">›</span></button>' +
-          (status === 'ready' ? btn('Begin', 'm1 begin ' + q.id) : '') +
-          '</div>'
-    }
-    if (hide && t.locked) out += '<small class="qHidden">' + t.locked + ' locked quest' + (t.locked === 1 ? '' : 's') + ' hidden.</small>'
-    // The older storylines (the grain story, The Feud, errands, contracts) stay one tap away.
-    if (existing) out += '<details id="otherWork"' + (otherOpen() ? ' open' : '') + '><summary>Other work · storylines, errands and contracts</summary>' + existing + '</details>'
-    return out
-  }
   function bestCard(best) {
     const going = Q.started(s, best.id)
-    const label = veteran(s) && best.series === 'ink' && !Q.done(s, 'morning-call') ? esc(W.veteran.news) : going ? 'Current quest' : 'Next best quest'
+    const label = going ? 'Current quest' : 'Next best quest'
     return (
       '<div class="nextBest"><button class="qOpen" data-act="m1 log ' + best.id + '"><small>' + label + '</small><b>' + esc(best.name) + '</b>' +
       (going ? '<span class="qNextLine"><b>Next:</b> ' + esc(hintOf(best, Q.current(s, best.id, reg))) + '</span>' : '') +
@@ -802,48 +735,6 @@ export function questsStage(s, view, deps) {
     const at = placeOf(step)
     return at ? esc(at.name) + ' · ' + Math.round(distance(at, p)) + ' m' : ''
   }
-  function logSection(q, existing) {
-    const status = questStatus(s, q, reg)
-    const L = look[status]
-    let out =
-      '<div class="qLog ' + L.colour + '"><button class="qBack" data-act="m1 list">' + (beginner(s) ? '‹ Back' : '‹ All quests') + '</button>' +
-      '<div class="qHead"><i class="qIcon" aria-hidden="true">' + L.icon + '</i><div><h2>' + esc(q.name) + '</h2><small>' + esc(registrySeries(q)) + ' · ' + metaLine(q, status) + '</small></div></div>' +
-      advice(q, status)
-    if (status === 'ready' || status === 'locked') {
-      const reqs = requirements(s, q, reg)
-      const hard = reqs.filter((r) => !r.advisory),
-        soft = reqs.filter((r) => r.advisory)
-      const li = (r) => '<li class="' + (r.ok ? 'ok' : 'no') + '"><i aria-hidden="true">' + (r.ok ? '✓' : '✕') + '</i>' + esc(r.text) + '<span class="sr">' + (r.ok ? ' (met)' : ' (not met)') + '</span></li>'
-      out +=
-        '<p class="qVerdict">' + (status === 'ready' ? 'You can start this quest now.' : 'You can’t start this quest yet.') + '</p>' +
-        '<h3>Requirements</h3>' + (hard.length ? '<ul class="reqs">' + hard.map(li).join('') + '</ul>' : '<p class="none">None.</p>') +
-        (soft.length ? '<h3>Good to have</h3><ul class="reqs soft">' + soft.map(li).join('') + '</ul>' : '')
-      const first = startStep(q)
-      out +=
-        '<h3>Where it begins</h3><p class="qWhere">' + (first ? placeLine(first) : 'Anywhere: it opens with a page.') + '</p>' +
-        actions((status === 'ready' ? btn('Begin', 'm1 begin ' + q.id, true) : '') + (first ? btn('Show on map', 'm1 map ' + q.id) : ''))
-    } else {
-      const step = Q.current(s, q.id, reg)
-      if (step) {
-        const lesson = q.id === 'prologue' && lessonFor(s)
-        const where = lesson ? '' : placeLine(step)
-        out +=
-          '<div class="qNext"><b>Next:</b> ' + esc(hintOf(q, step)) + (where ? '<small>' + where + '</small>' : '') + '</div>' +
-          actions(
-            (trackedNow(q) ? btn('Go', 'm1 golog ' + q.id, true) : '') +
-              trackButton(q, true) +
-              (!lesson && placeOf(step) && step.type !== 'card' ? btn('Show on map', 'm1 map ' + q.id) : ''),
-          )
-      } else out += '<p class="qVerdict">Completed.' + (Q.closeText(s, q) ? ' <i>' + esc(Q.closeText(s, q)) + '</i>' : '') + '</p>'
-      out +=
-        '<h3>Steps</h3><ol class="qSteps">' +
-        stepLines(q)
-          .map((l) => '<li class="' + l.state + '"><i aria-hidden="true">' + (l.state === 'done' ? '✓' : l.state === 'current' ? '▶' : '·') + '</i>' + (l.state === 'done' ? '<s>' + esc(l.text) + '</s>' : esc(l.text)) + '</li>')
-          .join('') +
-        '</ol>'
-    }
-    return out + '</div>'
-  }
   // Steps done and the one he is on; what comes later is only counted, so the log never tells the story ahead.
   function stepLines(q) {
     const all = questLog(s, q, stepHint, reg),
@@ -851,7 +742,6 @@ export function questsStage(s, view, deps) {
       lines = all.filter((l) => l.state !== 'todo').map((l) => (l.state === 'current' ? { ...l, text: hintOf(q, Q.current(s, q.id, reg)) || l.text } : l))
     return todo ? [...lines, { state: 'todo', text: todo + (todo === 1 ? ' more step' : ' more steps') + ' to come' }] : lines
   }
-  const registrySeries = (q) => seriesInfo[q.series]?.name || q.series
   // ---- Settings → Testing (quests), ?dev=1 only ---------------------------------------
   function devPanel() {
     if (!devMode()) return ''
@@ -901,19 +791,6 @@ export function questsStage(s, view, deps) {
     menu('Settings', true)
     return true
   }
-  function commentarii() {
-    const pages = Q.commentarii(s, reg)
-    if (!pages.length)
-      return '<p class="diary">I have not written anything down yet. My father kept a journal; I kept his ring.</p>'
-    return pages
-      .map(
-        (pg) =>
-          '<article class="diary' + (pg.recollection ? ' recollection' : '') + '"><header><b>' + dateLabel(pg.date || 1).roman + '</b><small>' +
-          dateLabel(pg.date || 1).english + (pg.recollection ? ' · written out of order' : '') + '</small></header><h3>' + esc(pg.name) +
-          '</h3><p>' + esc(pg.text) + '</p></article>',
-      )
-      .join('')
-  }
   function papersSection() {
     if (!s.papers?.length) return '<p>No papers yet. Letters, ledger leaves and notices you are handed are kept here, not in your bag.</p>'
     return s.papers
@@ -957,16 +834,22 @@ export function questsStage(s, view, deps) {
         '</div><small>The day’s first offering at a crossroads shrine raises Favour with the god of your last vow. At 25 a vow costs a denarius less.</small>'
     return out
   }
-  // The Journal: tabs over the existing quest journal.
-  function journal(existing) {
-    if (beginner(s) && reg.prologue) return fasti() + firstDaySection()
-    const body =
-      tab === 'commentarii' ? commentarii() : tab === 'papers' ? papersSection() : tab === 'standing' ? standing() : questsSection(existing)
-    return tabs() + fasti() + body
+  // The Quests page: the list, or one quest's own page (journal.js draws both). On the First Day it is his one quest.
+  const pages = questPages({ s, reg, btn, actions, hintOf, placeOf, placeLine, stepLines, advice, beginner: () => beginner(s), roman: () => today().roman, lesson: () => lessonFor(s), feud: deps.feud, errands: () => deps.errands().count(), distance: (at) => distance(at, p) })
+  function journal() {
+    const date = '<small>' + today().english + ' · 49 BC' + (today().rec ? ' · recollection' : '') + '</small>'
+    if (logId && !pages.has(logId)) logId = null
+    if (logId) return { title: '<button class="jback" data-act="m1 list">' + (beginner(s) ? '‹ Back' : '‹ All quests') + '</button>', html: pages.page(logId), key: logId }
+    return { title: 'Quests ' + date, html: beginner(s) && reg.prologue ? firstDaySection() + pages.roman() : pages.list(), key: '' }
   }
+  // What he has been handed to read, and how he stands with men and gods: opened from Inventory and Skills.
+  const papersPage = () => display('papers', 'Papers', papersSection() + actions(btn('Inventory', 'bag')))
+  const standingPage = () => display('standing', 'Standing and vows', standing() + actions(btn('Skills', 'school')))
+  const door = (k) =>
+    beginner(s) ? '' : '<button class="jdoor" data-act="m1 ' + k + '"><span>' + (k === 'papers' ? 'Papers · ' + (s.papers?.length || 0) : 'Standing and vows') + '</span><span aria-hidden="true">›</span></button>'
   return {
+    door,
     hud: questStrip,
-    fasti,
     talk,
     advance,
     act,

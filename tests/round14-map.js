@@ -114,6 +114,7 @@ async function checks(page, phone, tag) {
     await tap('#veil [data-open="Journal"]')
   } else await page.keyboard.press('j')
   await page.waitForTimeout(500)
+  await page.locator('[data-act="m1 log muster"]').first().click()
   const btn = page.locator('[data-act="questmap legion"]')
   assert.equal(await btn.count(), 1, tag + ': On the map button')
   await btn.scrollIntoViewIfNeeded()

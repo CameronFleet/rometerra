@@ -274,7 +274,7 @@ async function run(size) {
         await h.shot('knot-paper-margin-notes')
         await h.act('close')
         // The Journal lists the series with the quests done.
-        await h.act('m1 tab quests')
+        await h.act('m1 list')
         await wait(800)
         await h.shot('journal-after-series')
         await h.act('close')

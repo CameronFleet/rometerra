@@ -134,7 +134,7 @@ try {
     assert.equal((await state()).intro, i + 4)
   }
   await nav('Journal')
-  await act('follow main')
+  await act('track main')
   assert.ok((await state()).graduate)
   await start(slotSave())
   await tap('[data-open="Settings"]:visible')
@@ -144,6 +144,8 @@ try {
   await act('close')
   await nav('Journal')
   await shot('quests-tutorial')
+  await act('close')
+  await tap('[data-open="Settings"]:visible')
   await act('movies')
   await act('movie 6')
   await page.waitForTimeout(2800)
@@ -202,7 +204,7 @@ try {
   ].entries()) {
     await start(slotSave({ x, z }))
     await nav('Journal')
-    await tap('#more summary')
+    await act('errand story' + i)
     await act('walk story' + i)
     await page.waitForSelector('#nextLine')
     await shot('newquest-' + (i + 1), 1150)
@@ -217,8 +219,7 @@ try {
   }
   await start(slotSave({ track: 'watch', tales: [3, 3, 3], step: 7, choice: 'flavia' }))
   await nav('Journal')
-  await tap('#done summary')
-  await page.locator('#done').evaluate((e) => e.scrollIntoView())
+  await page.locator('.jr.done').last().scrollIntoViewIfNeeded()
   await shot('quests-done')
   await act('close')
   await tap('[data-open="Settings"]:visible')

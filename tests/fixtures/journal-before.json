@@ -1,0 +1,7835 @@
+{
+ "a new game": {
+  "acts": {
+   "close": [
+    "Quests",
+    "One quest"
+   ],
+   "m1 log prologue": [
+    "Quests"
+   ],
+   "m1 begin prologue": [
+    "Quests",
+    "One quest"
+   ],
+   "tutorial": [
+    "Quests"
+   ],
+   "m1 list": [
+    "One quest"
+   ],
+   "m1 map prologue": [
+    "One quest"
+   ]
+  },
+  "texts": {
+   "×": [
+    "Quests",
+    "One quest"
+   ],
+   "Quest journal": [
+    "Quests",
+    "One quest"
+   ],
+   "Non. Ian.": [
+    "Quests",
+    "One quest"
+   ],
+   "5 January · 49 BC": [
+    "Quests",
+    "One quest"
+   ],
+   "Next best quest": [
+    "Quests"
+   ],
+   "The First Day": [
+    "Quests",
+    "One quest"
+   ],
+   "Begin": [
+    "Quests",
+    "One quest"
+   ],
+   "The other quests, jobs and papers are listed here once The First Day is done.": [
+    "Quests"
+   ],
+   "Leave tutorial": [
+    "Quests"
+   ],
+   "‹ Back": [
+    "One quest"
+   ],
+   "○": [
+    "One quest"
+   ],
+   "Act I · The Flight · Not started · 5 January": [
+    "One quest"
+   ],
+   "You can start this quest now.": [
+    "One quest"
+   ],
+   "Requirements": [
+    "One quest"
+   ],
+   "None.": [
+    "One quest"
+   ],
+   "Where it begins": [
+    "One quest"
+   ],
+   "Flavia · 8 m": [
+    "One quest"
+   ],
+   "Show on map": [
+    "One quest"
+   ]
+  }
+ },
+ "just past the First Day": {
+  "acts": {
+   "close": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab quests": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab commentarii": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab papers": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab standing": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 log morning-call": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 begin morning-call": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "m1 hide": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log prologue": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log rubicon": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log warnings": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log seven-copies": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log open-door": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log formiae": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log bearers": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log auction": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log doors": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log lepidus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log birds": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log vesta": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log mola": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log beans": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log name-on-the-wall": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log muster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "untrack": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "questmap legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "tutorial": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "movies": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobvendor": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go vendor": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobpriest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go priest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobeques": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go eques": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobpraetor": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go praetor": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobvestal": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go vestal": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobveteran": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go veteran": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobrunner": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go runner": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobporter": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go porter": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow bath": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk bath": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow story0": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk story0": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow story1": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk story1": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow story2": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk story2": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "posts": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "guide": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "history": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track watch": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northbenches": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northturn": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northmuster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go baths": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "firepit": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "voices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go oven": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go grain": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go water": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 list": [
+    "One quest"
+   ],
+   "m1 map morning-call": [
+    "One quest"
+   ],
+   "m1 map rubicon": [
+    "One quest"
+   ],
+   "m1 map warnings": [
+    "One quest"
+   ],
+   "m1 map seven-copies": [
+    "One quest"
+   ],
+   "m1 map open-door": [
+    "One quest"
+   ],
+   "m1 map formiae": [
+    "One quest"
+   ],
+   "m1 map bearers": [
+    "One quest"
+   ],
+   "m1 map auction": [
+    "One quest"
+   ],
+   "m1 map doors": [
+    "One quest"
+   ],
+   "m1 map lepidus": [
+    "One quest"
+   ],
+   "m1 map birds": [
+    "One quest"
+   ],
+   "m1 map vesta": [
+    "One quest"
+   ],
+   "m1 map mola": [
+    "One quest"
+   ],
+   "m1 map beans": [
+    "One quest"
+   ],
+   "m1 map name-on-the-wall": [
+    "One quest"
+   ],
+   "m1 map muster": [
+    "One quest"
+   ]
+  },
+  "texts": {
+   "×": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Quest journal": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Quests": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Commentarii": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Papers · 0": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Standing": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Non. Ian.": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "5 January · 49 BC": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Next best quest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Morning Call": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Begin": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "1 done · 0 in progress · 16 not started": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Hide quests I can’t start yet": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Done": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◐ In progress": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "○ Not started": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✕ Locked": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Act I · The Flight": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "The First Day": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · 5 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "›": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✕": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "News from the Rubicon": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · 14 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Eight Addresses": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · 15 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Ink and Wax": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "○": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · Tiro · 6 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Seven Copies": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Tiro · 7 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Open Door": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · 18 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Letters for Formiae": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · 25 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Bearers’ Strike": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · 9 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Auction of the Absent": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Optio · 10 March": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Doors of Saturn": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Centurio · 3 April": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Under Lepidus": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Optio · 20 April": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Hearth": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Birds Will Not Be Hurried": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · 7 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Water for Vesta": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Tiro · 1 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Mola Salsa": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Tiro · 13 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Nine Black Beans": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · Recollection · 9 May · Advised combat 8": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Your combat is 1. Spar with the rivals at the Salt quay or the Cattle market until you are ready.": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Sand and Blood": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A Name on the Wall": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Tiro · 6 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Long Road": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Muster Line": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · 16 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Other work · storylines, errands and contracts": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Active storylines": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Public contract 1": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Deliver goods to the notice board": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Untrack": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Walk there": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A Light for Home": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Track": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Decimus at the Campus Martius": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "On the map": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Tutorial · First Day in Rome": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Replay tutorial": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Replay flyovers": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Odd jobs": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Local work · Earn 6 XP and a few denarii": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A basket of figs": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Prima → Flavia · 1 d · Cooking": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Wash the steps": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Aulus · 2 d · Harvest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A line of credit": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Numerius → Titus · 2 d · Oratory": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Under seal": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Sextus → Numerius · 2 d · Scribing": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Sacred flour": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Licinia → Livia · 3 d · Harvest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Sore feet": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Statius → Aulus · 3 d · Medicine": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Fire the kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Dama → Gaius · 2 d · Pottery": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The unmarked jar": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Eros → Nysa · 2 d · Streetwise": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "More stories · 5": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A Long Road South": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The double toll": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Changing room": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Uncle on the roll": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Prima": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Fireproof, mostly": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Dama": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A quorum of cushions": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Sextus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Courier posts · 0 / 12": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "0 street events · 15 denarii for every three": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "THE FEUD 1 / 12 · STOP 1 / 8": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The road out of Rome": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Flavia · “Caesar has taken Ariminum. Pompey and the consuls are leaving. I have eight addresses and seven warnings. Find the rider.”": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Dispatches · Flavia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "History": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Track dispatches": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Witnesses of Rome · 0 / 115": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Explore the fourteen regions and collect local accounts. Each new witness pays 6 denarii and grants 8 Oratory XP. Every fourth earns another 30 denarii.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Riverward Benches": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Turning Posts": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Field Muster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Search the baths for a collector’s missing list.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Balneum": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Cacus of the Aventine": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A fire-breathing giant sleeps in the pit below the Aventine. Offer flame at his altar to wake him, alone or with other citizens, and step out of the red rings he paints. He drops 12 denarii, and sometimes Cacus’s mantle or Vulcan’s fang. Bring decent kit: about Brawling 12 and a spear, sword or sling.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Walk to the fire pit": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Street voices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "0 of 11 neighbours heard. Seek out their stories to train Oratory.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Meet the neighbours": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ A City Divided": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "By noon a crowd is reading the ledger aloud. By dusk the first barge is unloading. Tomorrow, for once, the bakers will open before the moneylenders.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Ferry errand": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Speak to Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Courier errand": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Speak to Rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Public contract 1": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "0 contracts filled": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Deliver goods to the notice board": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Flatbread 0/2 ↗": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Flatbread · 2 × Wheat · 1 × Spring water": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Wheat field": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Forum fountain": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Bread oven": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Public notices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "5 January": [
+    "Journal · commentarii"
+   ],
+   "The Nones of January. Twelve letters, twelve doors, a pickpocket who apologised. I paid nothing towards the rent, because I had nothing. Flavia gave me a letter for a man called Aquila. I slept with it under my head, as if someone might want it.": [
+    "Journal · commentarii"
+   ],
+   "No papers yet. Letters, ledger leaves and notices you are handed are kept here, not in your bag.": [
+    "Journal · papers"
+   ],
+   "Dignitas · 0": [
+    "Journal · standing"
+   ],
+   "Earned by finishing quests: Tiro 1, Miles 2, Optio 3, Centurio 4, Legatus 5.": [
+    "Journal · standing"
+   ],
+   "Reputation": [
+    "Journal · standing"
+   ],
+   "Nobody has made up their mind about you yet.": [
+    "Journal · standing"
+   ],
+   "Vows": [
+    "Journal · standing"
+   ],
+   "Learned in The Birds Will Not Be Hurried.": [
+    "Journal · standing"
+   ],
+   "‹ All quests": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · Tiro · 6 January": [
+    "One quest"
+   ],
+   "You can start this quest now.": [
+    "One quest"
+   ],
+   "Requirements": [
+    "One quest"
+   ],
+   "Finish The First Day": [
+    "One quest"
+   ],
+   "(met)": [
+    "One quest"
+   ],
+   "Where it begins": [
+    "One quest"
+   ],
+   "Hilarus · 207 m": [
+    "One quest"
+   ],
+   "Show on map": [
+    "One quest"
+   ],
+   "Act I · The Flight · Done · 5 January": [
+    "One quest"
+   ],
+   "Completed.": [
+    "One quest"
+   ],
+   "Steps": [
+    "One quest"
+   ],
+   "Read the page": [
+    "One quest"
+   ],
+   "Read on": [
+    "One quest"
+   ],
+   "Back to Flavia for the thirteenth letter": [
+    "One quest"
+   ],
+   "Act I · The Flight · Not started · locked · 14 January": [
+    "One quest"
+   ],
+   "You can’t start this quest yet.": [
+    "One quest"
+   ],
+   "Finish Seven Copies": [
+    "One quest"
+   ],
+   "(not met)": [
+    "One quest"
+   ],
+   "Mettius · 23 m": [
+    "One quest"
+   ],
+   "Act I · The Flight · Not started · locked · 15 January": [
+    "One quest"
+   ],
+   "Finish News from the Rubicon": [
+    "One quest"
+   ],
+   "Flavia · 6 m": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Tiro · 7 January": [
+    "One quest"
+   ],
+   "Finish The Birds Will Not Be Hurried": [
+    "One quest"
+   ],
+   "Scribing 5 (you have 1)": [
+    "One quest"
+   ],
+   "Aquila at the treasury · 65 m": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Miles · 18 January": [
+    "One quest"
+   ],
+   "Finish Eight Addresses": [
+    "One quest"
+   ],
+   "Streetwise 8 (you have 1)": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Miles · 25 January": [
+    "One quest"
+   ],
+   "Finish The Open Door": [
+    "One quest"
+   ],
+   "The Feud, chapter 1 (you have 0)": [
+    "One quest"
+   ],
+   "Numerius · 42 m": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Miles · 9 February": [
+    "One quest"
+   ],
+   "Oratory 12 (you have 1)": [
+    "One quest"
+   ],
+   "The litters on the Palatine slope · 137 m": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Optio · 10 March": [
+    "One quest"
+   ],
+   "Finish Letters for Formiae": [
+    "One quest"
+   ],
+   "Scribing 20 (you have 1)": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Centurio · 3 April": [
+    "One quest"
+   ],
+   "Finish The Auction of the Absent": [
+    "One quest"
+   ],
+   "Finish The Muster Line": [
+    "One quest"
+   ],
+   "Brawling 20 (you have 1)": [
+    "One quest"
+   ],
+   "Scribing 28 (you have 1)": [
+    "One quest"
+   ],
+   "Streetwise 25 (you have 1)": [
+    "One quest"
+   ],
+   "The Aerarium · 62 m": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Optio · 20 April": [
+    "One quest"
+   ],
+   "Finish The Doors of Saturn": [
+    "One quest"
+   ],
+   "The praetor’s table · 53 m": [
+    "One quest"
+   ],
+   "The Hearth · Not started · locked · Miles · 7 January": [
+    "One quest"
+   ],
+   "Finish The Morning Call": [
+    "One quest"
+   ],
+   "Steps of the Temple of Saturn · 52 m": [
+    "One quest"
+   ],
+   "The Hearth · Not started · locked · Tiro · 1 February": [
+    "One quest"
+   ],
+   "House of the Vestals · the grille · 72 m": [
+    "One quest"
+   ],
+   "The Hearth · Not started · locked · Tiro · 13 February": [
+    "One quest"
+   ],
+   "Finish Water for Vesta": [
+    "One quest"
+   ],
+   "Harvest 5 (you have 1)": [
+    "One quest"
+   ],
+   "Cooking 3 (you have 1)": [
+    "One quest"
+   ],
+   "Good to have": [
+    "One quest"
+   ],
+   "Bring 4 wheat (you have 0)": [
+    "One quest"
+   ],
+   "The Hearth · Not started · locked · Miles · Recollection · 9 May · Advised combat 8": [
+    "One quest"
+   ],
+   "Pietas learned (from The Birds Will Not Be Hurried)": [
+    "One quest"
+   ],
+   "Advised combat 8 (you are 1)": [
+    "One quest"
+   ],
+   "House of Publius Minucius · 791 m": [
+    "One quest"
+   ],
+   "Sand and Blood · Not started · locked · Tiro · 6 January": [
+    "One quest"
+   ],
+   "Brawling 5 (you have 1)": [
+    "One quest"
+   ],
+   "Gaius · 90 m": [
+    "One quest"
+   ],
+   "The Long Road · Not started · locked · Miles · 16 January": [
+    "One quest"
+   ],
+   "Decimus · 761 m": [
+    "One quest"
+   ]
+  }
+ },
+ "the middle": {
+  "acts": {
+   "close": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab quests": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab commentarii": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab papers": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab standing": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 log open-door": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "untrack": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "m1 hide": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log prologue": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log rubicon": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log warnings": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log morning-call": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log seven-copies": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log formiae": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log bearers": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log auction": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log doors": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log lepidus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log birds": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log vesta": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 begin vesta": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "m1 log mola": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log beans": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log name-on-the-wall": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 begin name-on-the-wall": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "m1 log muster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 begin muster": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "follow main": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk main": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow watch": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk watch": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "questmap legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "tutorial": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "movies": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobvendor": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go vendor": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobpriest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go priest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobeques": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go eques": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobpraetor": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go praetor": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobvestal": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go vestal": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobveteran": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go veteran": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobrunner": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go runner": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobporter": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go porter": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow bath": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk bath": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow story0": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk story0": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow story1": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk story1": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow story2": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk story2": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "posts": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go loom": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "guide": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "history": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track watch": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northmuster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northtargets": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northquirinal": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go baths": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "firepit": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "voices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go oven": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go grain": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go water": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit main": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track main": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go clay": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go olives": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 paper letter": [
+    "Journal · papers"
+   ],
+   "m1 paper rent-receipt": [
+    "Journal · papers"
+   ],
+   "m1 paper decree": [
+    "Journal · papers"
+   ],
+   "m1 vow mars": [
+    "Journal · standing"
+   ],
+   "m1 vow apollo": [
+    "Journal · standing"
+   ],
+   "m1 list": [
+    "One quest"
+   ],
+   "m1 golog open-door": [
+    "One quest"
+   ],
+   "m1 map open-door": [
+    "One quest"
+   ],
+   "m1 map formiae": [
+    "One quest"
+   ],
+   "m1 map bearers": [
+    "One quest"
+   ],
+   "m1 map auction": [
+    "One quest"
+   ],
+   "m1 map doors": [
+    "One quest"
+   ],
+   "m1 map lepidus": [
+    "One quest"
+   ],
+   "m1 map vesta": [
+    "One quest"
+   ],
+   "m1 map mola": [
+    "One quest"
+   ],
+   "m1 map beans": [
+    "One quest"
+   ],
+   "m1 map name-on-the-wall": [
+    "One quest"
+   ],
+   "m1 map muster": [
+    "One quest"
+   ]
+  },
+  "texts": {
+   "0": [
+    "Journal · standing"
+   ],
+   "×": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Quest journal": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Quests": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Commentarii": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Papers · 3": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Standing": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "a.d. XIII Kal. Feb.": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "18 January · 49 BC": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Current quest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Open Door": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Next:": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Ursus on the steps of Saturn": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Open quest log": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Untrack": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "6 done · 1 in progress · 10 not started": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Hide quests I can’t start yet": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Done": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◐ In progress": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "○ Not started": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✕ Locked": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Act I · The Flight": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "The First Day": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · 5 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "›": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "News from the Rubicon": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · 14 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Eight Addresses": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · 15 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Ink and Wax": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Morning Call": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Tiro · 6 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Seven Copies": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Tiro · 7 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◐": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "In progress · Miles · 18 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✕": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Letters for Formiae": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · 25 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Bearers’ Strike": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · 9 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Auction of the Absent": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Optio · 10 March": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Doors of Saturn": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Centurio · 3 April": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Under Lepidus": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Optio · 20 April": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Hearth": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Birds Will Not Be Hurried": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Miles · 7 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "○": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Water for Vesta": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · Tiro · 1 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Begin": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Mola Salsa": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Tiro · 13 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Nine Black Beans": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · Recollection · 9 May · Advised combat 8": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Sand and Blood": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A Name on the Wall": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · Tiro · 6 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Long Road": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Muster Line": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · Miles · 16 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Other work · storylines, errands and contracts": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Active storylines": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Bread for Rome": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ 2 earlier": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Speak to Flavia in the Forum": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Find Livia in the gardens": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Bring Livia a flatbread": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Track": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Walk there": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The ashes of Clodius": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ 9 earlier": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Dispatches": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Find the rider": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Check the roll": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Seal the notice": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Clear the carts": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Find the laggards": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Copy the addresses": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ The last cart": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Shop marks": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Broken jars · Potter’s kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Decimus at the Campus Martius": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "On the map": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Tutorial · First Day in Rome": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Replay tutorial": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Replay flyovers": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Odd jobs": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Local work · Earn 6 XP and a few denarii": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A basket of figs": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Prima → Flavia · 1 d · Cooking": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Wash the steps": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Aulus · 2 d · Harvest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A line of credit": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Numerius → Titus · 2 d · Oratory": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Under seal": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Sextus → Numerius · 2 d · Scribing": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Sacred flour": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Licinia → Livia · 3 d · Harvest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Sore feet": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Statius → Aulus · 3 d · Medicine": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Fire the kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Dama → Gaius · 2 d · Pottery": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The unmarked jar": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Eros → Nysa · 2 d · Streetwise": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "More stories · 7": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A Light for Home": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ 1 earlier": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Speak to Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Deliver to Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A Long Road South": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Public contract 2": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Deliver goods to the notice board": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The double toll": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Changing room": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Uncle on the roll": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Prima": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Numerius": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Fireproof, mostly": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Dama": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A quorum of cushions": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Sextus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Courier posts · 0 / 12": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "2 street events · 15 denarii for every three": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "THE FEUD 2 / 12 · STOP 2 / 8": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Broken jars · Potter’s kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Supplies for this stop": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Linen band 0/1 ↗": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Gather Flax": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "History": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Track dispatches": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Decisions · 1": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The road out of Rome": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The letters reach the consuls. The clerk pays in fresh silver.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Witnesses of Rome · 2 / 115": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Explore the fourteen regions and collect local accounts. Each new witness pays 6 denarii and grants 8 Oratory XP. Every fourth earns another 30 denarii.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Field Muster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Javelin Range": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Temple of Flora": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Search the baths for a collector’s missing list.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Balneum": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Cacus of the Aventine": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A fire-breathing giant sleeps in the pit below the Aventine. Offer flame at his altar to wake him, alone or with other citizens, and step out of the red rings he paints. He drops 12 denarii, and sometimes Cacus’s mantle or Vulcan’s fang. Bring decent kit: about Brawling 12 and a spear, sword or sling.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Walk to the fire pit": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Street voices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "4 of 11 neighbours heard. Seek out their stories to train Oratory.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Meet the neighbours": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Story · 2 of 7 steps completed": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Bring Livia a flatbread": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Flatbread 0/1 ↗": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Flatbread · 2 × Wheat · 1 × Spring water": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Wheat field": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Forum fountain": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Bread oven": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Livia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Ferry errand": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Deliver to Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Oil lamp 0/2 ↗": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Oil lamp · 2 × Red clay · 1 × Olives": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Clay bank": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Olive grove": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Potter’s kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Courier errand": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Speak to Rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "1 contracts filled": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Deliver goods to the notice board": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Clay tablet 0/2 ↗": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Clay tablet · 2 × Red clay": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Public notices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Non. Ian.": [
+    "Journal · commentarii"
+   ],
+   "5 January": [
+    "Journal · commentarii"
+   ],
+   "The Nones of January. Twelve letters, twelve doors, a pickpocket who apologised. I paid nothing towards the rent, because I had nothing. Flavia gave me a letter for a man called Aquila. I slept with it under my head, as if someone might want it.": [
+    "Journal · commentarii"
+   ],
+   "a.d. VIII Id. Ian.": [
+    "Journal · commentarii"
+   ],
+   "6 January": [
+    "Journal · commentarii"
+   ],
+   "The eighth day before the Ides. Aquila’s door, three rooms of callers, and a senator who laughed at my cloak and knew my landlord’s name. Two sesterces for a clean copy. The rent was paid by nobody. The last line of the letter was dated last month, in a hand I learned my letters from.": [
+    "Journal · commentarii"
+   ],
+   "a.d. VII Id. Ian.": [
+    "Journal · commentarii"
+   ],
+   "7 January": [
+    "Journal · commentarii"
+   ],
+   "Before dawn on the seventh, four starved chickens on the Capitol allowed the Senate to meet. Zoilus fed the others in the night to ruin Ancharius. Somebody had paid him in coin fresh from a mould. Cicero, an augur himself, later wrote that a starving bird will drop its food whatever the gods intend. He was right. It made no difference that morning.": [
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "The seventh, afternoon. The Senate passed its last decree, and I made seven copies of it. Four were torn down by dinner. That night the tribunes Antony and Quintus Cassius left Rome in slaves’ clothes in a hired carriage. Caesar would name it among his grievances.": [
+    "Journal · commentarii"
+   ],
+   "a.d. XVII Kal. Feb.": [
+    "Journal · commentarii"
+   ],
+   "14 January": [
+    "Journal · commentarii"
+   ],
+   "About the fourteenth. A rider in the Forum: Ariminum taken. I did not know then that the city would empty in three days, or that I would be one of the few who stayed to count what was left.": [
+    "Journal · commentarii"
+   ],
+   "a.d. XVI Kal. Feb.": [
+    "Journal · commentarii"
+   ],
+   "15 January": [
+    "Journal · commentarii"
+   ],
+   "The middle of January. Flavia had eight addresses and seven warnings. I found a house with its lamps lit and nobody home, a senator’s wife who would not leave, a steward packing fish, a door off its hinges and a porter keeping letters for a master who had gone. The eighth address was Aquila’s. He had stopped going home.": [
+    "Journal · commentarii"
+   ],
+   "A letter to Aquila": [
+    "Journal · papers"
+   ],
+   "Letter · The quaestors’ office": [
+    "Journal · papers"
+   ],
+   "Read": [
+    "Journal · papers"
+   ],
+   "Rent receipt": [
+    "Journal · papers"
+   ],
+   "Receipt · Sextus Murrius, landlord": [
+    "Journal · papers"
+   ],
+   "The last decree (copy)": [
+    "Journal · papers"
+   ],
+   "Notice · The Senate": [
+    "Journal · papers"
+   ],
+   "Dignitas · 1": [
+    "Journal · standing"
+   ],
+   "Earned by finishing quests: Tiro 1, Miles 2, Optio 3, Centurio 4, Legatus 5.": [
+    "Journal · standing"
+   ],
+   "Reputation": [
+    "Journal · standing"
+   ],
+   "Milo": [
+    "Journal · standing"
+   ],
+   "60 / 100": [
+    "Journal · standing"
+   ],
+   "Vows": [
+    "Journal · standing"
+   ],
+   "Made before a fight at a temple or an arena shrine, with an offering; in a fight, stand at the arena’s shrine for 2 s to change it. Keep the obligation or the vow lapses and amends are owed at a temple.": [
+    "Journal · standing"
+   ],
+   "Vow to Mars": [
+    "Journal · standing"
+   ],
+   "Never step back out of the fighting ring · Favour 0": [
+    "Journal · standing"
+   ],
+   "Make · 2 d": [
+    "Journal · standing"
+   ],
+   "Vow to Apollo": [
+    "Journal · standing"
+   ],
+   "Land a missile hit at least every 20 s · Favour 0 · Pietas 15": [
+    "Journal · standing"
+   ],
+   "Vow to Vesta": [
+    "Journal · standing"
+   ],
+   "Taught at the Aedes Vestae · Learned in the Hearth quests": [
+    "Journal · standing"
+   ],
+   "Favour": [
+    "Journal · standing"
+   ],
+   "Mars": [
+    "Journal · standing"
+   ],
+   "Apollo": [
+    "Journal · standing"
+   ],
+   "The day’s first offering at a crossroads shrine raises Favour with the god of your last vow. At 25 a vow costs a denarius less.": [
+    "Journal · standing"
+   ],
+   "‹ All quests": [
+    "One quest"
+   ],
+   "Ink and Wax · In progress · Miles · 18 January": [
+    "One quest"
+   ],
+   "Aquila at the treasury · 65 m": [
+    "One quest"
+   ],
+   "Go": [
+    "One quest"
+   ],
+   "Show on map": [
+    "One quest"
+   ],
+   "Steps": [
+    "One quest"
+   ],
+   "Read the page": [
+    "One quest"
+   ],
+   "Aquila at the treasury, with a lamp": [
+    "One quest"
+   ],
+   "Speak to Aquila at the treasury": [
+    "One quest"
+   ],
+   "Hold the treasury until dawn": [
+    "One quest"
+   ],
+   "Decide at Aquila at the treasury": [
+    "One quest"
+   ],
+   "▶": [
+    "One quest"
+   ],
+   "·": [
+    "One quest"
+   ],
+   "4 more steps to come": [
+    "One quest"
+   ],
+   "Act I · The Flight · Done · 5 January": [
+    "One quest"
+   ],
+   "Completed.": [
+    "One quest"
+   ],
+   "Read on": [
+    "One quest"
+   ],
+   "Back to Flavia for the thirteenth letter": [
+    "One quest"
+   ],
+   "Act I · The Flight · Done · 14 January": [
+    "One quest"
+   ],
+   "By evening half the shutters on the Sacred Way were down, and the other half were thinking about it.": [
+    "One quest"
+   ],
+   "A rider in the Forum": [
+    "One quest"
+   ],
+   "Speak to Mettius": [
+    "One quest"
+   ],
+   "Act I · The Flight · Done · 15 January": [
+    "One quest"
+   ],
+   "Seven warnings: one to a lamp, one to a lady, one to a steward, one to a looter, one to a porter who had eleven. The boy took the other two and came back with one.": [
+    "One quest"
+   ],
+   "Flavia’s office: eight addresses": [
+    "One quest"
+   ],
+   "Warning 1 · a house on the Sacred Way": [
+    "One quest"
+   ],
+   "Warning 2 · a house on the Palatine": [
+    "One quest"
+   ],
+   "Warning 3 · a great house in the Carinae": [
+    "One quest"
+   ],
+   "Warning 4 · an insula in the Subura": [
+    "One quest"
+   ],
+   "Warning 5 · a shut house on the Quirinal": [
+    "One quest"
+   ],
+   "The eighth address · Aquila’s door": [
+    "One quest"
+   ],
+   "Ink and Wax · Done · Tiro · 6 January": [
+    "One quest"
+   ],
+   "It was my father’s hand. My father had been dead two winters.": [
+    "One quest"
+   ],
+   "Dawn at Aquila’s door": [
+    "One quest"
+   ],
+   "Help Hilarus sort the callers": [
+    "One quest"
+   ],
+   "Speak to Hilarus": [
+    "One quest"
+   ],
+   "In through the door: Rex is in the atrium": [
+    "One quest"
+   ],
+   "Speak to Aquila": [
+    "One quest"
+   ],
+   "Copy the letter onto clean wax": [
+    "One quest"
+   ],
+   "Home to the Subura. Murrius is waiting": [
+    "One quest"
+   ],
+   "Ink and Wax · Done · Tiro · 7 January": [
+    "One quest"
+   ],
+   "I have thought since about how little difference I made, and how hard I tried to make it.": [
+    "One quest"
+   ],
+   "Aquila at the treasury": [
+    "One quest"
+   ],
+   "Seven copies of the decree": [
+    "One quest"
+   ],
+   "Post the copies in the Forum": [
+    "One quest"
+   ],
+   "At dusk, to the gate on the Flaminian road": [
+    "One quest"
+   ],
+   "Decide at Septimus": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Miles · 25 January": [
+    "One quest"
+   ],
+   "You can’t start this quest yet.": [
+    "One quest"
+   ],
+   "Requirements": [
+    "One quest"
+   ],
+   "Finish The Open Door": [
+    "One quest"
+   ],
+   "(not met)": [
+    "One quest"
+   ],
+   "The Feud, chapter 1 (you have 1)": [
+    "One quest"
+   ],
+   "(met)": [
+    "One quest"
+   ],
+   "Where it begins": [
+    "One quest"
+   ],
+   "Numerius · 42 m": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Miles · 9 February": [
+    "One quest"
+   ],
+   "Oratory 12 (you have 12)": [
+    "One quest"
+   ],
+   "The litters on the Palatine slope · 137 m": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Optio · 10 March": [
+    "One quest"
+   ],
+   "Finish Letters for Formiae": [
+    "One quest"
+   ],
+   "Scribing 20 (you have 12)": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Centurio · 3 April": [
+    "One quest"
+   ],
+   "Finish The Auction of the Absent": [
+    "One quest"
+   ],
+   "Finish The Muster Line": [
+    "One quest"
+   ],
+   "Brawling 20 (you have 12)": [
+    "One quest"
+   ],
+   "Scribing 28 (you have 12)": [
+    "One quest"
+   ],
+   "Streetwise 25 (you have 12)": [
+    "One quest"
+   ],
+   "The Aerarium · 62 m": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Optio · 20 April": [
+    "One quest"
+   ],
+   "Finish The Doors of Saturn": [
+    "One quest"
+   ],
+   "The praetor’s table · 53 m": [
+    "One quest"
+   ],
+   "The Hearth · Done · Miles · 7 January": [
+    "One quest"
+   ],
+   "Aquila on the treasury steps": [
+    "One quest"
+   ],
+   "Up to the augur on the Arx": [
+    "One quest"
+   ],
+   "Speak to the augur": [
+    "One quest"
+   ],
+   "Speak to The Auguraculum": [
+    "One quest"
+   ],
+   "Find out who fed the birds in the night, and which birds can still give the sign.": [
+    "One quest"
+   ],
+   "Name Zoilus": [
+    "One quest"
+   ],
+   "The augur rules": [
+    "One quest"
+   ],
+   "The hungry birds are fed": [
+    "One quest"
+   ],
+   "The sign": [
+    "One quest"
+   ],
+   "The augur": [
+    "One quest"
+   ],
+   "The Hearth · Not started · Tiro · 1 February": [
+    "One quest"
+   ],
+   "You can start this quest now.": [
+    "One quest"
+   ],
+   "Finish The Birds Will Not Be Hurried": [
+    "One quest"
+   ],
+   "House of the Vestals · the grille · 72 m": [
+    "One quest"
+   ],
+   "The Hearth · Not started · locked · Tiro · 13 February": [
+    "One quest"
+   ],
+   "Finish Water for Vesta": [
+    "One quest"
+   ],
+   "Harvest 5 (you have 12)": [
+    "One quest"
+   ],
+   "Cooking 3 (you have 12)": [
+    "One quest"
+   ],
+   "Good to have": [
+    "One quest"
+   ],
+   "Bring 4 wheat (you have 0)": [
+    "One quest"
+   ],
+   "The Hearth · Not started · locked · Miles · Recollection · 9 May · Advised combat 8": [
+    "One quest"
+   ],
+   "Pietas learned (from The Birds Will Not Be Hurried)": [
+    "One quest"
+   ],
+   "Advised combat 8 (you are 18)": [
+    "One quest"
+   ],
+   "House of Publius Minucius · 791 m": [
+    "One quest"
+   ],
+   "Sand and Blood · Not started · Tiro · 6 January": [
+    "One quest"
+   ],
+   "Finish The First Day": [
+    "One quest"
+   ],
+   "Brawling 5 (you have 12)": [
+    "One quest"
+   ],
+   "Gaius · 90 m": [
+    "One quest"
+   ],
+   "The Long Road · Not started · Miles · 16 January": [
+    "One quest"
+   ],
+   "Finish Eight Addresses": [
+    "One quest"
+   ],
+   "Decimus · 761 m": [
+    "One quest"
+   ]
+  }
+ },
+ "with a job": {
+  "acts": {
+   "close": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab quests": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab commentarii": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab papers": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab standing": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 log open-door": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 follow open-door": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "m1 hide": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log prologue": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log rubicon": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log warnings": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log morning-call": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log seven-copies": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log formiae": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log bearers": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log auction": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log doors": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log lepidus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log birds": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log vesta": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 begin vesta": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "m1 log mola": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log beans": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log name-on-the-wall": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 begin name-on-the-wall": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "m1 log muster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 begin muster": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "follow main": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk main": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow watch": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk watch": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "questmap legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "tutorial": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "movies": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "untrack": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "resumeJob walk": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "cancelJob": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow bath": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk bath": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow story0": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk story0": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow story1": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk story1": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow story2": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk story2": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "posts": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go loom": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "guide": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "history": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track watch": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northmuster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northtargets": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northquirinal": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go baths": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "firepit": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "voices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go oven": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go grain": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go water": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit main": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track main": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go clay": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go olives": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 paper letter": [
+    "Journal · papers"
+   ],
+   "m1 paper rent-receipt": [
+    "Journal · papers"
+   ],
+   "m1 paper decree": [
+    "Journal · papers"
+   ],
+   "m1 vow mars": [
+    "Journal · standing"
+   ],
+   "m1 vow apollo": [
+    "Journal · standing"
+   ],
+   "m1 list": [
+    "One quest"
+   ],
+   "m1 map open-door": [
+    "One quest"
+   ],
+   "m1 map formiae": [
+    "One quest"
+   ],
+   "m1 map bearers": [
+    "One quest"
+   ],
+   "m1 map auction": [
+    "One quest"
+   ],
+   "m1 map doors": [
+    "One quest"
+   ],
+   "m1 map lepidus": [
+    "One quest"
+   ],
+   "m1 map vesta": [
+    "One quest"
+   ],
+   "m1 map mola": [
+    "One quest"
+   ],
+   "m1 map beans": [
+    "One quest"
+   ],
+   "m1 map name-on-the-wall": [
+    "One quest"
+   ],
+   "m1 map muster": [
+    "One quest"
+   ]
+  },
+  "texts": {
+   "0": [
+    "Journal · standing"
+   ],
+   "×": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Quest journal": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Quests": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Commentarii": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Papers · 3": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Standing": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "a.d. XIII Kal. Feb.": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "18 January · 49 BC": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Current quest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Open Door": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Next:": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Ursus on the steps of Saturn": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Open quest log": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Track": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "6 done · 1 in progress · 10 not started": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Hide quests I can’t start yet": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Done": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◐ In progress": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "○ Not started": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✕ Locked": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Act I · The Flight": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "The First Day": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · 5 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "›": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "News from the Rubicon": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · 14 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Eight Addresses": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · 15 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Ink and Wax": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Morning Call": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Tiro · 6 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Seven Copies": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Tiro · 7 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◐": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "In progress · Miles · 18 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✕": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Letters for Formiae": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · 25 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Bearers’ Strike": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · 9 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Auction of the Absent": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Optio · 10 March": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Doors of Saturn": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Centurio · 3 April": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Under Lepidus": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Optio · 20 April": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Hearth": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Birds Will Not Be Hurried": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Miles · 7 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "○": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Water for Vesta": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · Tiro · 1 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Begin": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Mola Salsa": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Tiro · 13 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Nine Black Beans": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · Recollection · 9 May · Advised combat 8": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Sand and Blood": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A Name on the Wall": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · Tiro · 6 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Long Road": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Muster Line": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · Miles · 16 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Other work · storylines, errands and contracts": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Active storylines": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Bread for Rome": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ 2 earlier": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Speak to Flavia in the Forum": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Find Livia in the gardens": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Bring Livia a flatbread": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Walk there": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The ashes of Clodius": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ 9 earlier": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Dispatches": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Find the rider": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Check the roll": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Seal the notice": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Clear the carts": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Find the laggards": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Copy the addresses": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ The last cart": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Shop marks": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Broken jars · Potter’s kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Decimus at the Campus Martius": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "On the map": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Tutorial · First Day in Rome": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Replay tutorial": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Replay flyovers": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Odd jobs": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Take these ripe figs to Flavia before the heat spoils them.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Untrack": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Walk there · Flavia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Leave job": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "More stories · 7": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A Light for Home": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ 1 earlier": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Speak to Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Deliver to Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A Long Road South": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Public contract 2": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Deliver goods to the notice board": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The double toll": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Changing room": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Uncle on the roll": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Prima": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Numerius": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Fireproof, mostly": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Dama": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A quorum of cushions": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Sextus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Courier posts · 0 / 12": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "2 street events · 15 denarii for every three": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "THE FEUD 2 / 12 · STOP 2 / 8": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Broken jars · Potter’s kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Supplies for this stop": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Linen band 0/1 ↗": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Gather Flax": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "History": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Track dispatches": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Decisions · 1": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The road out of Rome": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The letters reach the consuls. The clerk pays in fresh silver.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Witnesses of Rome · 2 / 115": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Explore the fourteen regions and collect local accounts. Each new witness pays 6 denarii and grants 8 Oratory XP. Every fourth earns another 30 denarii.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Field Muster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Javelin Range": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Temple of Flora": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Search the baths for a collector’s missing list.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Balneum": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Cacus of the Aventine": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A fire-breathing giant sleeps in the pit below the Aventine. Offer flame at his altar to wake him, alone or with other citizens, and step out of the red rings he paints. He drops 12 denarii, and sometimes Cacus’s mantle or Vulcan’s fang. Bring decent kit: about Brawling 12 and a spear, sword or sling.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Walk to the fire pit": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Street voices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "4 of 11 neighbours heard. Seek out their stories to train Oratory.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Meet the neighbours": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Story · 2 of 7 steps completed": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Bring Livia a flatbread": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Flatbread 0/1 ↗": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Flatbread · 2 × Wheat · 1 × Spring water": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Wheat field": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Forum fountain": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Bread oven": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Livia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Ferry errand": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Deliver to Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Oil lamp 0/2 ↗": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Oil lamp · 2 × Red clay · 1 × Olives": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Clay bank": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Olive grove": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Potter’s kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Courier errand": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Speak to Rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "1 contracts filled": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Deliver goods to the notice board": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Clay tablet 0/2 ↗": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Clay tablet · 2 × Red clay": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Public notices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Non. Ian.": [
+    "Journal · commentarii"
+   ],
+   "5 January": [
+    "Journal · commentarii"
+   ],
+   "The Nones of January. Twelve letters, twelve doors, a pickpocket who apologised. I paid nothing towards the rent, because I had nothing. Flavia gave me a letter for a man called Aquila. I slept with it under my head, as if someone might want it.": [
+    "Journal · commentarii"
+   ],
+   "a.d. VIII Id. Ian.": [
+    "Journal · commentarii"
+   ],
+   "6 January": [
+    "Journal · commentarii"
+   ],
+   "The eighth day before the Ides. Aquila’s door, three rooms of callers, and a senator who laughed at my cloak and knew my landlord’s name. Two sesterces for a clean copy. The rent was paid by nobody. The last line of the letter was dated last month, in a hand I learned my letters from.": [
+    "Journal · commentarii"
+   ],
+   "a.d. VII Id. Ian.": [
+    "Journal · commentarii"
+   ],
+   "7 January": [
+    "Journal · commentarii"
+   ],
+   "Before dawn on the seventh, four starved chickens on the Capitol allowed the Senate to meet. Zoilus fed the others in the night to ruin Ancharius. Somebody had paid him in coin fresh from a mould. Cicero, an augur himself, later wrote that a starving bird will drop its food whatever the gods intend. He was right. It made no difference that morning.": [
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "The seventh, afternoon. The Senate passed its last decree, and I made seven copies of it. Four were torn down by dinner. That night the tribunes Antony and Quintus Cassius left Rome in slaves’ clothes in a hired carriage. Caesar would name it among his grievances.": [
+    "Journal · commentarii"
+   ],
+   "a.d. XVII Kal. Feb.": [
+    "Journal · commentarii"
+   ],
+   "14 January": [
+    "Journal · commentarii"
+   ],
+   "About the fourteenth. A rider in the Forum: Ariminum taken. I did not know then that the city would empty in three days, or that I would be one of the few who stayed to count what was left.": [
+    "Journal · commentarii"
+   ],
+   "a.d. XVI Kal. Feb.": [
+    "Journal · commentarii"
+   ],
+   "15 January": [
+    "Journal · commentarii"
+   ],
+   "The middle of January. Flavia had eight addresses and seven warnings. I found a house with its lamps lit and nobody home, a senator’s wife who would not leave, a steward packing fish, a door off its hinges and a porter keeping letters for a master who had gone. The eighth address was Aquila’s. He had stopped going home.": [
+    "Journal · commentarii"
+   ],
+   "A letter to Aquila": [
+    "Journal · papers"
+   ],
+   "Letter · The quaestors’ office": [
+    "Journal · papers"
+   ],
+   "Read": [
+    "Journal · papers"
+   ],
+   "Rent receipt": [
+    "Journal · papers"
+   ],
+   "Receipt · Sextus Murrius, landlord": [
+    "Journal · papers"
+   ],
+   "The last decree (copy)": [
+    "Journal · papers"
+   ],
+   "Notice · The Senate": [
+    "Journal · papers"
+   ],
+   "Dignitas · 1": [
+    "Journal · standing"
+   ],
+   "Earned by finishing quests: Tiro 1, Miles 2, Optio 3, Centurio 4, Legatus 5.": [
+    "Journal · standing"
+   ],
+   "Reputation": [
+    "Journal · standing"
+   ],
+   "Milo": [
+    "Journal · standing"
+   ],
+   "60 / 100": [
+    "Journal · standing"
+   ],
+   "Vows": [
+    "Journal · standing"
+   ],
+   "Made before a fight at a temple or an arena shrine, with an offering; in a fight, stand at the arena’s shrine for 2 s to change it. Keep the obligation or the vow lapses and amends are owed at a temple.": [
+    "Journal · standing"
+   ],
+   "Vow to Mars": [
+    "Journal · standing"
+   ],
+   "Never step back out of the fighting ring · Favour 0": [
+    "Journal · standing"
+   ],
+   "Make · 2 d": [
+    "Journal · standing"
+   ],
+   "Vow to Apollo": [
+    "Journal · standing"
+   ],
+   "Land a missile hit at least every 20 s · Favour 0 · Pietas 15": [
+    "Journal · standing"
+   ],
+   "Vow to Vesta": [
+    "Journal · standing"
+   ],
+   "Taught at the Aedes Vestae · Learned in the Hearth quests": [
+    "Journal · standing"
+   ],
+   "Favour": [
+    "Journal · standing"
+   ],
+   "Mars": [
+    "Journal · standing"
+   ],
+   "Apollo": [
+    "Journal · standing"
+   ],
+   "The day’s first offering at a crossroads shrine raises Favour with the god of your last vow. At 25 a vow costs a denarius less.": [
+    "Journal · standing"
+   ],
+   "‹ All quests": [
+    "One quest"
+   ],
+   "Ink and Wax · In progress · Miles · 18 January": [
+    "One quest"
+   ],
+   "Aquila at the treasury · 65 m": [
+    "One quest"
+   ],
+   "Show on map": [
+    "One quest"
+   ],
+   "Steps": [
+    "One quest"
+   ],
+   "Read the page": [
+    "One quest"
+   ],
+   "Aquila at the treasury, with a lamp": [
+    "One quest"
+   ],
+   "Speak to Aquila at the treasury": [
+    "One quest"
+   ],
+   "Hold the treasury until dawn": [
+    "One quest"
+   ],
+   "Decide at Aquila at the treasury": [
+    "One quest"
+   ],
+   "▶": [
+    "One quest"
+   ],
+   "·": [
+    "One quest"
+   ],
+   "4 more steps to come": [
+    "One quest"
+   ],
+   "Act I · The Flight · Done · 5 January": [
+    "One quest"
+   ],
+   "Completed.": [
+    "One quest"
+   ],
+   "Read on": [
+    "One quest"
+   ],
+   "Back to Flavia for the thirteenth letter": [
+    "One quest"
+   ],
+   "Act I · The Flight · Done · 14 January": [
+    "One quest"
+   ],
+   "By evening half the shutters on the Sacred Way were down, and the other half were thinking about it.": [
+    "One quest"
+   ],
+   "A rider in the Forum": [
+    "One quest"
+   ],
+   "Speak to Mettius": [
+    "One quest"
+   ],
+   "Act I · The Flight · Done · 15 January": [
+    "One quest"
+   ],
+   "Seven warnings: one to a lamp, one to a lady, one to a steward, one to a looter, one to a porter who had eleven. The boy took the other two and came back with one.": [
+    "One quest"
+   ],
+   "Flavia’s office: eight addresses": [
+    "One quest"
+   ],
+   "Warning 1 · a house on the Sacred Way": [
+    "One quest"
+   ],
+   "Warning 2 · a house on the Palatine": [
+    "One quest"
+   ],
+   "Warning 3 · a great house in the Carinae": [
+    "One quest"
+   ],
+   "Warning 4 · an insula in the Subura": [
+    "One quest"
+   ],
+   "Warning 5 · a shut house on the Quirinal": [
+    "One quest"
+   ],
+   "The eighth address · Aquila’s door": [
+    "One quest"
+   ],
+   "Ink and Wax · Done · Tiro · 6 January": [
+    "One quest"
+   ],
+   "It was my father’s hand. My father had been dead two winters.": [
+    "One quest"
+   ],
+   "Dawn at Aquila’s door": [
+    "One quest"
+   ],
+   "Help Hilarus sort the callers": [
+    "One quest"
+   ],
+   "Speak to Hilarus": [
+    "One quest"
+   ],
+   "In through the door: Rex is in the atrium": [
+    "One quest"
+   ],
+   "Speak to Aquila": [
+    "One quest"
+   ],
+   "Copy the letter onto clean wax": [
+    "One quest"
+   ],
+   "Home to the Subura. Murrius is waiting": [
+    "One quest"
+   ],
+   "Ink and Wax · Done · Tiro · 7 January": [
+    "One quest"
+   ],
+   "I have thought since about how little difference I made, and how hard I tried to make it.": [
+    "One quest"
+   ],
+   "Aquila at the treasury": [
+    "One quest"
+   ],
+   "Seven copies of the decree": [
+    "One quest"
+   ],
+   "Post the copies in the Forum": [
+    "One quest"
+   ],
+   "At dusk, to the gate on the Flaminian road": [
+    "One quest"
+   ],
+   "Decide at Septimus": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Miles · 25 January": [
+    "One quest"
+   ],
+   "You can’t start this quest yet.": [
+    "One quest"
+   ],
+   "Requirements": [
+    "One quest"
+   ],
+   "Finish The Open Door": [
+    "One quest"
+   ],
+   "(not met)": [
+    "One quest"
+   ],
+   "The Feud, chapter 1 (you have 1)": [
+    "One quest"
+   ],
+   "(met)": [
+    "One quest"
+   ],
+   "Where it begins": [
+    "One quest"
+   ],
+   "Numerius · 42 m": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Miles · 9 February": [
+    "One quest"
+   ],
+   "Oratory 12 (you have 12)": [
+    "One quest"
+   ],
+   "The litters on the Palatine slope · 137 m": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Optio · 10 March": [
+    "One quest"
+   ],
+   "Finish Letters for Formiae": [
+    "One quest"
+   ],
+   "Scribing 20 (you have 12)": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Centurio · 3 April": [
+    "One quest"
+   ],
+   "Finish The Auction of the Absent": [
+    "One quest"
+   ],
+   "Finish The Muster Line": [
+    "One quest"
+   ],
+   "Brawling 20 (you have 12)": [
+    "One quest"
+   ],
+   "Scribing 28 (you have 12)": [
+    "One quest"
+   ],
+   "Streetwise 25 (you have 12)": [
+    "One quest"
+   ],
+   "The Aerarium · 62 m": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Optio · 20 April": [
+    "One quest"
+   ],
+   "Finish The Doors of Saturn": [
+    "One quest"
+   ],
+   "The praetor’s table · 53 m": [
+    "One quest"
+   ],
+   "The Hearth · Done · Miles · 7 January": [
+    "One quest"
+   ],
+   "Aquila on the treasury steps": [
+    "One quest"
+   ],
+   "Up to the augur on the Arx": [
+    "One quest"
+   ],
+   "Speak to the augur": [
+    "One quest"
+   ],
+   "Speak to The Auguraculum": [
+    "One quest"
+   ],
+   "Find out who fed the birds in the night, and which birds can still give the sign.": [
+    "One quest"
+   ],
+   "Name Zoilus": [
+    "One quest"
+   ],
+   "The augur rules": [
+    "One quest"
+   ],
+   "The hungry birds are fed": [
+    "One quest"
+   ],
+   "The sign": [
+    "One quest"
+   ],
+   "The augur": [
+    "One quest"
+   ],
+   "The Hearth · Not started · Tiro · 1 February": [
+    "One quest"
+   ],
+   "You can start this quest now.": [
+    "One quest"
+   ],
+   "Finish The Birds Will Not Be Hurried": [
+    "One quest"
+   ],
+   "House of the Vestals · the grille · 72 m": [
+    "One quest"
+   ],
+   "The Hearth · Not started · locked · Tiro · 13 February": [
+    "One quest"
+   ],
+   "Finish Water for Vesta": [
+    "One quest"
+   ],
+   "Harvest 5 (you have 12)": [
+    "One quest"
+   ],
+   "Cooking 3 (you have 12)": [
+    "One quest"
+   ],
+   "Good to have": [
+    "One quest"
+   ],
+   "Bring 4 wheat (you have 0)": [
+    "One quest"
+   ],
+   "The Hearth · Not started · locked · Miles · Recollection · 9 May · Advised combat 8": [
+    "One quest"
+   ],
+   "Pietas learned (from The Birds Will Not Be Hurried)": [
+    "One quest"
+   ],
+   "Advised combat 8 (you are 18)": [
+    "One quest"
+   ],
+   "House of Publius Minucius · 791 m": [
+    "One quest"
+   ],
+   "Sand and Blood · Not started · Tiro · 6 January": [
+    "One quest"
+   ],
+   "Finish The First Day": [
+    "One quest"
+   ],
+   "Brawling 5 (you have 12)": [
+    "One quest"
+   ],
+   "Gaius · 90 m": [
+    "One quest"
+   ],
+   "The Long Road · Not started · Miles · 16 January": [
+    "One quest"
+   ],
+   "Finish Eight Addresses": [
+    "One quest"
+   ],
+   "Decimus · 761 m": [
+    "One quest"
+   ]
+  }
+ },
+ "a job left lying": {
+  "acts": {
+   "close": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab quests": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab commentarii": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab papers": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab standing": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 log open-door": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "untrack": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "m1 hide": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log prologue": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log rubicon": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log warnings": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log morning-call": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log seven-copies": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log formiae": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log bearers": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log auction": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log doors": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log lepidus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log birds": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log vesta": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 begin vesta": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "m1 log mola": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log beans": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log name-on-the-wall": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 begin name-on-the-wall": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "m1 log muster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 begin muster": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "follow main": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk main": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow watch": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk watch": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "questmap legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "tutorial": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "movies": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "unpark": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "unpark walk": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "cancelJob": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow bath": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk bath": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow story0": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk story0": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow story1": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk story1": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow story2": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk story2": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "posts": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go loom": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "guide": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "history": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track watch": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northmuster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northtargets": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northquirinal": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go baths": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "firepit": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "voices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go oven": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go grain": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go water": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit main": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track main": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go clay": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go olives": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track nia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "track orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 paper letter": [
+    "Journal · papers"
+   ],
+   "m1 paper rent-receipt": [
+    "Journal · papers"
+   ],
+   "m1 paper decree": [
+    "Journal · papers"
+   ],
+   "m1 vow mars": [
+    "Journal · standing"
+   ],
+   "m1 vow apollo": [
+    "Journal · standing"
+   ],
+   "m1 list": [
+    "One quest"
+   ],
+   "m1 golog open-door": [
+    "One quest"
+   ],
+   "m1 map open-door": [
+    "One quest"
+   ],
+   "m1 map formiae": [
+    "One quest"
+   ],
+   "m1 map bearers": [
+    "One quest"
+   ],
+   "m1 map auction": [
+    "One quest"
+   ],
+   "m1 map doors": [
+    "One quest"
+   ],
+   "m1 map lepidus": [
+    "One quest"
+   ],
+   "m1 map vesta": [
+    "One quest"
+   ],
+   "m1 map mola": [
+    "One quest"
+   ],
+   "m1 map beans": [
+    "One quest"
+   ],
+   "m1 map name-on-the-wall": [
+    "One quest"
+   ],
+   "m1 map muster": [
+    "One quest"
+   ]
+  },
+  "texts": {
+   "0": [
+    "Journal · standing"
+   ],
+   "×": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Quest journal": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Quests": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Commentarii": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Papers · 3": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Standing": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "a.d. XIII Kal. Feb.": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "18 January · 49 BC": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Current quest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Open Door": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Next:": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Ursus on the steps of Saturn": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Open quest log": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Untrack": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "6 done · 1 in progress · 10 not started": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Hide quests I can’t start yet": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Done": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◐ In progress": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "○ Not started": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✕ Locked": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Act I · The Flight": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "The First Day": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · 5 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "›": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "News from the Rubicon": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · 14 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Eight Addresses": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · 15 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Ink and Wax": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Morning Call": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Tiro · 6 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Seven Copies": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Tiro · 7 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◐": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "In progress · Miles · 18 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✕": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Letters for Formiae": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · 25 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Bearers’ Strike": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · 9 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Auction of the Absent": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Optio · 10 March": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Doors of Saturn": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Centurio · 3 April": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Under Lepidus": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Optio · 20 April": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Hearth": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Birds Will Not Be Hurried": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Miles · 7 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "○": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Water for Vesta": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · Tiro · 1 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Begin": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Mola Salsa": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Tiro · 13 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Nine Black Beans": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · locked · Miles · Recollection · 9 May · Advised combat 8": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Sand and Blood": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A Name on the Wall": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · Tiro · 6 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Long Road": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Muster Line": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · Miles · 16 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Other work · storylines, errands and contracts": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Active storylines": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Bread for Rome": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ 2 earlier": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Speak to Flavia in the Forum": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Find Livia in the gardens": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Bring Livia a flatbread": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Track": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Walk there": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The ashes of Clodius": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ 9 earlier": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Dispatches": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Find the rider": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Check the roll": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Seal the notice": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Clear the carts": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Find the laggards": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Copy the addresses": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ The last cart": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Shop marks": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Broken jars · Potter’s kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Decimus at the Campus Martius": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "On the map": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Tutorial · First Day in Rome": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Replay tutorial": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Replay flyovers": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Odd jobs": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A basket of figs": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Leave job": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "More stories · 7": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A Light for Home": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ 1 earlier": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Speak to Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Deliver to Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A Long Road South": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Public contract 2": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Deliver goods to the notice board": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The double toll": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Changing room": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Uncle on the roll": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Prima": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Numerius": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Fireproof, mostly": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Dama": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A quorum of cushions": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Sextus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Courier posts · 0 / 12": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "2 street events · 15 denarii for every three": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "THE FEUD 2 / 12 · STOP 2 / 8": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Broken jars · Potter’s kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Supplies for this stop": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Linen band 0/1 ↗": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Gather Flax": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "History": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Track dispatches": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Decisions · 1": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The road out of Rome": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The letters reach the consuls. The clerk pays in fresh silver.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Witnesses of Rome · 2 / 115": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Explore the fourteen regions and collect local accounts. Each new witness pays 6 denarii and grants 8 Oratory XP. Every fourth earns another 30 denarii.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Field Muster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Javelin Range": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Temple of Flora": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Search the baths for a collector’s missing list.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Balneum": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Cacus of the Aventine": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A fire-breathing giant sleeps in the pit below the Aventine. Offer flame at his altar to wake him, alone or with other citizens, and step out of the red rings he paints. He drops 12 denarii, and sometimes Cacus’s mantle or Vulcan’s fang. Bring decent kit: about Brawling 12 and a spear, sword or sling.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Walk to the fire pit": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Street voices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "4 of 11 neighbours heard. Seek out their stories to train Oratory.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Meet the neighbours": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Story · 2 of 7 steps completed": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Bring Livia a flatbread": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Flatbread 0/1 ↗": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Flatbread · 2 × Wheat · 1 × Spring water": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Wheat field": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Forum fountain": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Bread oven": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Livia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Ferry errand": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Deliver to Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Oil lamp 0/2 ↗": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Oil lamp · 2 × Red clay · 1 × Olives": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Clay bank": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Olive grove": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Potter’s kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Nysa": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Courier errand": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Speak to Rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Rufus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "1 contracts filled": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Deliver goods to the notice board": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Clay tablet 0/2 ↗": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Clay tablet · 2 × Red clay": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Public notices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Non. Ian.": [
+    "Journal · commentarii"
+   ],
+   "5 January": [
+    "Journal · commentarii"
+   ],
+   "The Nones of January. Twelve letters, twelve doors, a pickpocket who apologised. I paid nothing towards the rent, because I had nothing. Flavia gave me a letter for a man called Aquila. I slept with it under my head, as if someone might want it.": [
+    "Journal · commentarii"
+   ],
+   "a.d. VIII Id. Ian.": [
+    "Journal · commentarii"
+   ],
+   "6 January": [
+    "Journal · commentarii"
+   ],
+   "The eighth day before the Ides. Aquila’s door, three rooms of callers, and a senator who laughed at my cloak and knew my landlord’s name. Two sesterces for a clean copy. The rent was paid by nobody. The last line of the letter was dated last month, in a hand I learned my letters from.": [
+    "Journal · commentarii"
+   ],
+   "a.d. VII Id. Ian.": [
+    "Journal · commentarii"
+   ],
+   "7 January": [
+    "Journal · commentarii"
+   ],
+   "Before dawn on the seventh, four starved chickens on the Capitol allowed the Senate to meet. Zoilus fed the others in the night to ruin Ancharius. Somebody had paid him in coin fresh from a mould. Cicero, an augur himself, later wrote that a starving bird will drop its food whatever the gods intend. He was right. It made no difference that morning.": [
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "The seventh, afternoon. The Senate passed its last decree, and I made seven copies of it. Four were torn down by dinner. That night the tribunes Antony and Quintus Cassius left Rome in slaves’ clothes in a hired carriage. Caesar would name it among his grievances.": [
+    "Journal · commentarii"
+   ],
+   "a.d. XVII Kal. Feb.": [
+    "Journal · commentarii"
+   ],
+   "14 January": [
+    "Journal · commentarii"
+   ],
+   "About the fourteenth. A rider in the Forum: Ariminum taken. I did not know then that the city would empty in three days, or that I would be one of the few who stayed to count what was left.": [
+    "Journal · commentarii"
+   ],
+   "a.d. XVI Kal. Feb.": [
+    "Journal · commentarii"
+   ],
+   "15 January": [
+    "Journal · commentarii"
+   ],
+   "The middle of January. Flavia had eight addresses and seven warnings. I found a house with its lamps lit and nobody home, a senator’s wife who would not leave, a steward packing fish, a door off its hinges and a porter keeping letters for a master who had gone. The eighth address was Aquila’s. He had stopped going home.": [
+    "Journal · commentarii"
+   ],
+   "A letter to Aquila": [
+    "Journal · papers"
+   ],
+   "Letter · The quaestors’ office": [
+    "Journal · papers"
+   ],
+   "Read": [
+    "Journal · papers"
+   ],
+   "Rent receipt": [
+    "Journal · papers"
+   ],
+   "Receipt · Sextus Murrius, landlord": [
+    "Journal · papers"
+   ],
+   "The last decree (copy)": [
+    "Journal · papers"
+   ],
+   "Notice · The Senate": [
+    "Journal · papers"
+   ],
+   "Dignitas · 1": [
+    "Journal · standing"
+   ],
+   "Earned by finishing quests: Tiro 1, Miles 2, Optio 3, Centurio 4, Legatus 5.": [
+    "Journal · standing"
+   ],
+   "Reputation": [
+    "Journal · standing"
+   ],
+   "Milo": [
+    "Journal · standing"
+   ],
+   "60 / 100": [
+    "Journal · standing"
+   ],
+   "Vows": [
+    "Journal · standing"
+   ],
+   "Made before a fight at a temple or an arena shrine, with an offering; in a fight, stand at the arena’s shrine for 2 s to change it. Keep the obligation or the vow lapses and amends are owed at a temple.": [
+    "Journal · standing"
+   ],
+   "Vow to Mars": [
+    "Journal · standing"
+   ],
+   "Never step back out of the fighting ring · Favour 0": [
+    "Journal · standing"
+   ],
+   "Make · 2 d": [
+    "Journal · standing"
+   ],
+   "Vow to Apollo": [
+    "Journal · standing"
+   ],
+   "Land a missile hit at least every 20 s · Favour 0 · Pietas 15": [
+    "Journal · standing"
+   ],
+   "Vow to Vesta": [
+    "Journal · standing"
+   ],
+   "Taught at the Aedes Vestae · Learned in the Hearth quests": [
+    "Journal · standing"
+   ],
+   "Favour": [
+    "Journal · standing"
+   ],
+   "Mars": [
+    "Journal · standing"
+   ],
+   "Apollo": [
+    "Journal · standing"
+   ],
+   "The day’s first offering at a crossroads shrine raises Favour with the god of your last vow. At 25 a vow costs a denarius less.": [
+    "Journal · standing"
+   ],
+   "‹ All quests": [
+    "One quest"
+   ],
+   "Ink and Wax · In progress · Miles · 18 January": [
+    "One quest"
+   ],
+   "Aquila at the treasury · 65 m": [
+    "One quest"
+   ],
+   "Go": [
+    "One quest"
+   ],
+   "Show on map": [
+    "One quest"
+   ],
+   "Steps": [
+    "One quest"
+   ],
+   "Read the page": [
+    "One quest"
+   ],
+   "Aquila at the treasury, with a lamp": [
+    "One quest"
+   ],
+   "Speak to Aquila at the treasury": [
+    "One quest"
+   ],
+   "Hold the treasury until dawn": [
+    "One quest"
+   ],
+   "Decide at Aquila at the treasury": [
+    "One quest"
+   ],
+   "▶": [
+    "One quest"
+   ],
+   "·": [
+    "One quest"
+   ],
+   "4 more steps to come": [
+    "One quest"
+   ],
+   "Act I · The Flight · Done · 5 January": [
+    "One quest"
+   ],
+   "Completed.": [
+    "One quest"
+   ],
+   "Read on": [
+    "One quest"
+   ],
+   "Back to Flavia for the thirteenth letter": [
+    "One quest"
+   ],
+   "Act I · The Flight · Done · 14 January": [
+    "One quest"
+   ],
+   "By evening half the shutters on the Sacred Way were down, and the other half were thinking about it.": [
+    "One quest"
+   ],
+   "A rider in the Forum": [
+    "One quest"
+   ],
+   "Speak to Mettius": [
+    "One quest"
+   ],
+   "Act I · The Flight · Done · 15 January": [
+    "One quest"
+   ],
+   "Seven warnings: one to a lamp, one to a lady, one to a steward, one to a looter, one to a porter who had eleven. The boy took the other two and came back with one.": [
+    "One quest"
+   ],
+   "Flavia’s office: eight addresses": [
+    "One quest"
+   ],
+   "Warning 1 · a house on the Sacred Way": [
+    "One quest"
+   ],
+   "Warning 2 · a house on the Palatine": [
+    "One quest"
+   ],
+   "Warning 3 · a great house in the Carinae": [
+    "One quest"
+   ],
+   "Warning 4 · an insula in the Subura": [
+    "One quest"
+   ],
+   "Warning 5 · a shut house on the Quirinal": [
+    "One quest"
+   ],
+   "The eighth address · Aquila’s door": [
+    "One quest"
+   ],
+   "Ink and Wax · Done · Tiro · 6 January": [
+    "One quest"
+   ],
+   "It was my father’s hand. My father had been dead two winters.": [
+    "One quest"
+   ],
+   "Dawn at Aquila’s door": [
+    "One quest"
+   ],
+   "Help Hilarus sort the callers": [
+    "One quest"
+   ],
+   "Speak to Hilarus": [
+    "One quest"
+   ],
+   "In through the door: Rex is in the atrium": [
+    "One quest"
+   ],
+   "Speak to Aquila": [
+    "One quest"
+   ],
+   "Copy the letter onto clean wax": [
+    "One quest"
+   ],
+   "Home to the Subura. Murrius is waiting": [
+    "One quest"
+   ],
+   "Ink and Wax · Done · Tiro · 7 January": [
+    "One quest"
+   ],
+   "I have thought since about how little difference I made, and how hard I tried to make it.": [
+    "One quest"
+   ],
+   "Aquila at the treasury": [
+    "One quest"
+   ],
+   "Seven copies of the decree": [
+    "One quest"
+   ],
+   "Post the copies in the Forum": [
+    "One quest"
+   ],
+   "At dusk, to the gate on the Flaminian road": [
+    "One quest"
+   ],
+   "Decide at Septimus": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Miles · 25 January": [
+    "One quest"
+   ],
+   "You can’t start this quest yet.": [
+    "One quest"
+   ],
+   "Requirements": [
+    "One quest"
+   ],
+   "Finish The Open Door": [
+    "One quest"
+   ],
+   "(not met)": [
+    "One quest"
+   ],
+   "The Feud, chapter 1 (you have 1)": [
+    "One quest"
+   ],
+   "(met)": [
+    "One quest"
+   ],
+   "Where it begins": [
+    "One quest"
+   ],
+   "Numerius · 42 m": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Miles · 9 February": [
+    "One quest"
+   ],
+   "Oratory 12 (you have 12)": [
+    "One quest"
+   ],
+   "The litters on the Palatine slope · 137 m": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Optio · 10 March": [
+    "One quest"
+   ],
+   "Finish Letters for Formiae": [
+    "One quest"
+   ],
+   "Scribing 20 (you have 12)": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Centurio · 3 April": [
+    "One quest"
+   ],
+   "Finish The Auction of the Absent": [
+    "One quest"
+   ],
+   "Finish The Muster Line": [
+    "One quest"
+   ],
+   "Brawling 20 (you have 12)": [
+    "One quest"
+   ],
+   "Scribing 28 (you have 12)": [
+    "One quest"
+   ],
+   "Streetwise 25 (you have 12)": [
+    "One quest"
+   ],
+   "The Aerarium · 62 m": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · locked · Optio · 20 April": [
+    "One quest"
+   ],
+   "Finish The Doors of Saturn": [
+    "One quest"
+   ],
+   "The praetor’s table · 53 m": [
+    "One quest"
+   ],
+   "The Hearth · Done · Miles · 7 January": [
+    "One quest"
+   ],
+   "Aquila on the treasury steps": [
+    "One quest"
+   ],
+   "Up to the augur on the Arx": [
+    "One quest"
+   ],
+   "Speak to the augur": [
+    "One quest"
+   ],
+   "Speak to The Auguraculum": [
+    "One quest"
+   ],
+   "Find out who fed the birds in the night, and which birds can still give the sign.": [
+    "One quest"
+   ],
+   "Name Zoilus": [
+    "One quest"
+   ],
+   "The augur rules": [
+    "One quest"
+   ],
+   "The hungry birds are fed": [
+    "One quest"
+   ],
+   "The sign": [
+    "One quest"
+   ],
+   "The augur": [
+    "One quest"
+   ],
+   "The Hearth · Not started · Tiro · 1 February": [
+    "One quest"
+   ],
+   "You can start this quest now.": [
+    "One quest"
+   ],
+   "Finish The Birds Will Not Be Hurried": [
+    "One quest"
+   ],
+   "House of the Vestals · the grille · 72 m": [
+    "One quest"
+   ],
+   "The Hearth · Not started · locked · Tiro · 13 February": [
+    "One quest"
+   ],
+   "Finish Water for Vesta": [
+    "One quest"
+   ],
+   "Harvest 5 (you have 12)": [
+    "One quest"
+   ],
+   "Cooking 3 (you have 12)": [
+    "One quest"
+   ],
+   "Good to have": [
+    "One quest"
+   ],
+   "Bring 4 wheat (you have 0)": [
+    "One quest"
+   ],
+   "The Hearth · Not started · locked · Miles · Recollection · 9 May · Advised combat 8": [
+    "One quest"
+   ],
+   "Pietas learned (from The Birds Will Not Be Hurried)": [
+    "One quest"
+   ],
+   "Advised combat 8 (you are 18)": [
+    "One quest"
+   ],
+   "House of Publius Minucius · 791 m": [
+    "One quest"
+   ],
+   "Sand and Blood · Not started · Tiro · 6 January": [
+    "One quest"
+   ],
+   "Finish The First Day": [
+    "One quest"
+   ],
+   "Brawling 5 (you have 12)": [
+    "One quest"
+   ],
+   "Gaius · 90 m": [
+    "One quest"
+   ],
+   "The Long Road · Not started · Miles · 16 January": [
+    "One quest"
+   ],
+   "Finish Eight Addresses": [
+    "One quest"
+   ],
+   "Decimus · 761 m": [
+    "One quest"
+   ]
+  }
+ },
+ "nearly done": {
+  "acts": {
+   "close": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab quests": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab commentarii": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab papers": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 tab standing": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "m1 log lepidus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 begin lepidus": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "m1 hide": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log prologue": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log rubicon": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log warnings": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log morning-call": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log seven-copies": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log open-door": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log formiae": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log bearers": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log auction": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log doors": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log birds": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log vesta": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log mola": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log beans": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 log name-on-the-wall": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 begin name-on-the-wall": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "m1 log muster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "untrack": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow story2": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk story2": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "walk legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "questmap legion": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "tutorial": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "movies": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobvendor": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go vendor": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobpriest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go priest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobeques": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go eques": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobpraetor": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go praetor": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobvestal": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go vestal": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobveteran": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go veteran": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobrunner": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go runner": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "follow jobporter": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go porter": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "posts": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "history": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northmuster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northtargets": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go northquirinal": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go baths": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "firepit": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "voices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go oven": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "go olives": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "visit orders": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "m1 paper letter": [
+    "Journal · papers"
+   ],
+   "m1 paper rent-receipt": [
+    "Journal · papers"
+   ],
+   "m1 paper decree": [
+    "Journal · papers"
+   ],
+   "m1 paper ledger-leaf": [
+    "Journal · papers"
+   ],
+   "m1 paper count-tally": [
+    "Journal · papers"
+   ],
+   "m1 paper centurion-tally": [
+    "Journal · papers"
+   ],
+   "m1 paper formiae-receipt": [
+    "Journal · papers"
+   ],
+   "m1 paper greek-copy": [
+    "Journal · papers"
+   ],
+   "m1 paper dolphin-page": [
+    "Journal · papers"
+   ],
+   "m1 paper cornelia-letter": [
+    "Journal · papers"
+   ],
+   "m1 paper bearers-contract": [
+    "Journal · papers"
+   ],
+   "m1 paper company-receipt": [
+    "Journal · papers"
+   ],
+   "m1 paper paccius-plea": [
+    "Journal · papers"
+   ],
+   "m1 paper margin-notes": [
+    "Journal · papers"
+   ],
+   "m1 paper chief-ledger": [
+    "Journal · papers"
+   ],
+   "m1 vow mars": [
+    "Journal · standing"
+   ],
+   "m1 vow apollo": [
+    "Journal · standing"
+   ],
+   "m1 vow vesta": [
+    "Journal · standing"
+   ],
+   "m1 vow carna": [
+    "Journal · standing"
+   ],
+   "m1 vow junoSospita": [
+    "Journal · standing"
+   ],
+   "m1 vow neptune": [
+    "Journal · standing"
+   ],
+   "m1 vow disPater": [
+    "Journal · standing"
+   ],
+   "m1 vow jupiter": [
+    "Journal · standing"
+   ],
+   "m1 list": [
+    "One quest"
+   ],
+   "m1 map lepidus": [
+    "One quest"
+   ],
+   "m1 map name-on-the-wall": [
+    "One quest"
+   ]
+  },
+  "texts": {
+   "0": [
+    "Journal · standing"
+   ],
+   "×": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Quest journal": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Quests": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Commentarii": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Papers · 15": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Standing": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "prid. Id. Apr.": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "12 April · 49 BC": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "Journal · papers",
+    "Journal · standing",
+    "One quest"
+   ],
+   "Next best quest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Under Lepidus": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Begin": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "15 done · 0 in progress · 2 not started": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Hide quests I can’t start yet": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Done": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◐ In progress": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "○ Not started": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✕ Locked": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Act I · The Flight": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "The First Day": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · 5 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "›": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "News from the Rubicon": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · 14 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Eight Addresses": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · 15 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Ink and Wax": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Morning Call": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Tiro · 6 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Seven Copies": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Tiro · 7 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Open Door": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Miles · 18 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Letters for Formiae": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Miles · 25 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Bearers’ Strike": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Miles · 9 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Auction of the Absent": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Optio · 10 March": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Doors of Saturn": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Centurio · 3 April": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "○": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · Optio · 20 April": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Hearth": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Birds Will Not Be Hurried": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Miles · 7 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Water for Vesta": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Tiro · 1 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Mola Salsa": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Tiro · 13 February": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Nine Black Beans": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Miles · Recollection · 9 May": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Sand and Blood": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A Name on the Wall": [
+    "Quests",
+    "Journal · quests",
+    "One quest"
+   ],
+   "Not started · Tiro · 6 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Long Road": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The Muster Line": [
+    "Quests",
+    "Journal · quests",
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "Done · Miles · 16 January": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Other work · storylines, errands and contracts": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Active storylines": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Public contract 5": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Deliver goods to the notice board": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Untrack": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Walk there": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A quorum of cushions": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ 1 earlier": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Sextus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Flavia": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Track": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Speak to Decimus at the Campus Martius": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "On the map": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Tutorial · First Day in Rome": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Replay tutorial": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Replay flyovers": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Odd jobs": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Local work · Earn 6 XP and a few denarii": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A basket of figs": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Prima → Flavia · 1 d · Cooking": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Wash the steps": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Aulus · 2 d · Harvest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A line of credit": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Numerius → Titus · 2 d · Oratory": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Under seal": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Sextus → Numerius · 2 d · Scribing": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Sacred flour": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Licinia → Livia · 3 d · Harvest": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Sore feet": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Statius → Aulus · 3 d · Medicine": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Fire the kiln": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Dama → Gaius · 2 d · Pottery": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The unmarked jar": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Eros → Nysa · 2 d · Streetwise": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "More stories · 0": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Courier posts · 3 / 12": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "2 street events · 15 denarii for every three": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ The Feud": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "400 moves · 0 neighbourhood allies": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "History": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Decisions · 12": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The road out of Rome": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The letters reach the consuls. The clerk pays in fresh silver.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The ashes of Clodius": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "By sunrise his mother has paid the shopkeepers back.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A seat for Milo": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A clerk buys a copy. You keep the original.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Crossing money": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Merchants send you a share of the recovered tolls.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Wool for the living": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The weavers pay for your next commission in advance.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The missing lap": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Titus voids the bets and sends you his fee.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "An empty treasury": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A money changer closes early to study the mould.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The clients of Venus": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The actor accepts the patron’s purse. A private letter survives.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Bovillae remembered": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The copyists sell every copy. The margins fill with corrections.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The bread line": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The gardeners repay the loan in silver and promises.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "No colours tonight": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "You pocket the purse. The runners see the look on your face and scatter.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Who owns the street?": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The rivals share a bench. Their first joint act is to set a price.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Witnesses of Rome · 2 / 115": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Explore the fourteen regions and collect local accounts. Each new witness pays 6 denarii and grants 8 Oratory XP. Every fourth earns another 30 denarii.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Field Muster": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Javelin Range": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Temple of Flora": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "The double toll": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ The tally is settled.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Balneum": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Cacus of the Aventine": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "A fire-breathing giant sleeps in the pit below the Aventine. Offer flame at his altar to wake him, alone or with other citizens, and step out of the red rings he paints. He drops 12 denarii, and sometimes Cacus’s mantle or Vulcan’s fang. Bring decent kit: about Brawling 12 and a spear, sword or sling.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Walk to the fire pit": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Street voices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "4 of 11 neighbours heard. Seek out their stories to train Oratory.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Meet the neighbours": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ A City Divided": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "By noon a crowd is reading the ledger aloud. By dusk the first barge is unloading. Tomorrow, for once, the bakers will open before the moneylenders.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ A Light for Home": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "He’ll see those flames all the way from the bend. My thanks, friend.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ A Long Road South": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "They’ve given me a fine bay. If Cicero asks, tell him even the horses are leaving Rome.": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "◆ Public contract 5": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "4 contracts filled": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Deliver goods to the notice board": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Feast basket 0/1 ↗": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Feast basket · 1 × Flatbread · 1 × Fish stew · 1 × Olives": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Bread oven": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Olive grove": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Visit Public notices": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Completed · 8": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ The double toll": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Uncle on the roll": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ Fireproof, mostly": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "✓ A basket of figs": [
+    "Quests",
+    "Journal · quests"
+   ],
+   "Non. Ian.": [
+    "Journal · commentarii"
+   ],
+   "5 January": [
+    "Journal · commentarii"
+   ],
+   "The Nones of January. Twelve letters, twelve doors, a pickpocket who apologised. I paid nothing towards the rent, because I had nothing. Flavia gave me a letter for a man called Aquila. I slept with it under my head, as if someone might want it.": [
+    "Journal · commentarii"
+   ],
+   "a.d. VIII Id. Ian.": [
+    "Journal · commentarii"
+   ],
+   "6 January": [
+    "Journal · commentarii"
+   ],
+   "The eighth day before the Ides. Aquila’s door, three rooms of callers, and a senator who laughed at my cloak and knew my landlord’s name. Two sesterces for a clean copy. The rent was paid by nobody. The last line of the letter was dated last month, in a hand I learned my letters from.": [
+    "Journal · commentarii"
+   ],
+   "a.d. VII Id. Ian.": [
+    "Journal · commentarii"
+   ],
+   "7 January": [
+    "Journal · commentarii"
+   ],
+   "Before dawn on the seventh, four starved chickens on the Capitol allowed the Senate to meet. Zoilus fed the others in the night to ruin Ancharius. Somebody had paid him in coin fresh from a mould. Cicero, an augur himself, later wrote that a starving bird will drop its food whatever the gods intend. He was right. It made no difference that morning.": [
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "The seventh, afternoon. The Senate passed its last decree, and I made seven copies of it. Four were torn down by dinner. That night the tribunes Antony and Quintus Cassius left Rome in slaves’ clothes in a hired carriage. Caesar would name it among his grievances.": [
+    "Journal · commentarii"
+   ],
+   "a.d. XVII Kal. Feb.": [
+    "Journal · commentarii"
+   ],
+   "14 January": [
+    "Journal · commentarii"
+   ],
+   "About the fourteenth. A rider in the Forum: Ariminum taken. I did not know then that the city would empty in three days, or that I would be one of the few who stayed to count what was left.": [
+    "Journal · commentarii"
+   ],
+   "a.d. XVI Kal. Feb.": [
+    "Journal · commentarii"
+   ],
+   "15 January": [
+    "Journal · commentarii"
+   ],
+   "The middle of January. Flavia had eight addresses and seven warnings. I found a house with its lamps lit and nobody home, a senator’s wife who would not leave, a steward packing fish, a door off its hinges and a porter keeping letters for a master who had gone. The eighth address was Aquila’s. He had stopped going home.": [
+    "Journal · commentarii"
+   ],
+   "a.d. XV Kal. Feb.": [
+    "Journal · commentarii"
+   ],
+   "16 January": [
+    "Journal · commentarii"
+   ],
+   "The sixteenth of January. The levy was on throughout Italy. In Rome the men drilled on the Campus every evening, century against century, with wicker shields and wooden swords. Decimus put me in his file. Afterwards he took me to the altar of Mars, where soldiers make their vows, and told me the god asks only one thing: never step back.": [
+    "Journal · commentarii"
+   ],
+   "a.d. XIII Kal. Feb.": [
+    "Journal · commentarii"
+   ],
+   "18 January": [
+    "Journal · commentarii"
+   ],
+   "The thirteenth before the Kalends of February, night. The consul Lentulus opened the inner treasury and fled before he could empty it. Aquila and I kept the lamps lit and the Red crew outside. Then we counted. Three bars and a sack were missing, and the dust said they had been missing for years. I did not know then that in the spring soldiers would carry fifteen thousand bars out of that room, and that I would hold the lamp.": [
+    "Journal · commentarii"
+   ],
+   "a.d. VI Kal. Feb.": [
+    "Journal · commentarii"
+   ],
+   "25 January": [
+    "Journal · commentarii"
+   ],
+   "The sixth before the Kalends of February. I took Numerius’s packet down the Appian Way to a villa near Formiae, past a Pompeian patrol, a man who asked questions for Caesar’s friends and a toll that did not exist. At Tarracina I opened a letter I had been paid not to open. It was in Greek letters and Caesar’s trick, and it listed what was missing from the inner treasury. Someone had drawn a dolphin in the margin.": [
+    "Journal · commentarii"
+   ],
+   "Kal. Feb.": [
+    "Journal · commentarii"
+   ],
+   "1 February": [
+    "Journal · commentarii"
+   ],
+   "The Kalends of February. The Vestals’ water comes from the spring of the Camenae by the Porta Capena, in a jar with no foot, so it can never be set down. I carried it through the Forum without stopping, which is harder than it sounds in a city that wants to talk to you. Cornelia, a Vestal, thanked me, and asked whether couriers went south. Her brother went with Pompey’s baggage.": [
+    "Journal · commentarii"
+   ],
+   "a.d. V Id. Feb.": [
+    "Journal · commentarii"
+   ],
+   "9 February": [
+    "Journal · commentarii"
+   ],
+   "The fifth day before the Ides of February. Three senators had gone to Capua and left nine litters, thirty unfed bearers and no orders to open the stores. Bithus, who speaks for them, had read Cato on rations. I brokered rations out of fares, the going rate, one in five for the bearers’ own purses, and a free ride to dinner for Vettia. The bearers now carry anyone in Rome for three denarii. Mazaeus counts his purse on the hills.": [
+    "Journal · commentarii"
+   ],
+   "Id. Feb.": [
+    "Journal · commentarii"
+   ],
+   "13 February": [
+    "Journal · commentarii"
+   ],
+   "The Ides of February. With Livia I threshed, roasted and ground spelt for the Vestals’ salted meal, which goes on every victim at the Lupercalia and other times. The salt the Vestals make themselves, by a method nobody will explain. Cornelia gave me a letter for her brother, addressed to Pompey’s baggage, wherever it had got to.": [
+    "Journal · commentarii"
+   ],
+   "a.d. VI Id. Mart.": [
+    "Journal · commentarii"
+   ],
+   "10 March": [
+    "Journal · commentarii"
+   ],
+   "The sixth before the Ides of March. Under the spear by the Rostra, the goods of Plotius, who had fled. Nobody had silver and nobody would lend; Caesar himself later wrote that credit had dried up across Italy. The crier had two men and a widow bidding for him. Calca’s company had bought the whole estate for a third of what Plotius owed. The partners signed with initials. One set was Aquila’s. Under them, a dolphin.": [
+    "Journal · commentarii"
+   ],
+   "a.d. III Non. Apr.": [
+    "Journal · commentarii"
+   ],
+   "3 April": [
+    "Journal · commentarii"
+   ],
+   "Early April. The day is not certain. Metellus the tribune stood in the doorway of Saturn with the law. A voice told him arms and laws have their seasons, then that it was harder to say than to do. Smiths broke the doors. I called the count: fifteen thousand gold bars, thirty thousand silver, thirty million sesterces in coin. Aquila went down the drain with his ledger. I did not know then that I would see him once more.": [
+    "Journal · commentarii"
+   ],
+   "a.d. VII Id. Mai.": [
+    "Journal · commentarii"
+   ],
+   "9 May · written out of order": [
+    "Journal · commentarii"
+   ],
+   "The ninth of May, set down out of order. Barefoot with Minucius the fuller, black beans thrown behind, the words said nine times. Then lamps in the pits, a masked man who kept a ledger, and a dolphin in its margin, drawn by someone who had drawn it before. I am sure there were men among them. I am less sure there were only men.": [
+    "Journal · commentarii",
+    "One quest"
+   ],
+   "A letter to Aquila": [
+    "Journal · papers"
+   ],
+   "Letter · The quaestors’ office": [
+    "Journal · papers"
+   ],
+   "Read": [
+    "Journal · papers"
+   ],
+   "Rent receipt": [
+    "Journal · papers"
+   ],
+   "Receipt · Sextus Murrius, landlord": [
+    "Journal · papers"
+   ],
+   "The last decree (copy)": [
+    "Journal · papers"
+   ],
+   "Notice · The Senate": [
+    "Journal · papers"
+   ],
+   "Treasury ledger, inner reserve, third bay": [
+    "Journal · papers"
+   ],
+   "Ledger · The treasury in the Temple of Saturn": [
+    "Journal · papers"
+   ],
+   "The count of the eighteenth": [
+    "Journal · papers"
+   ],
+   "Tablet · Lucius, on Aquila’s wax": [
+    "Journal · papers"
+   ],
+   "The centurion’s tally": [
+    "Journal · papers"
+   ],
+   "Tablet · Herennius, centurion, by his scribe, called by Lucius": [
+    "Journal · papers"
+   ],
+   "Receipt from Formiae": [
+    "Journal · papers"
+   ],
+   "Receipt · Anthus, steward": [
+    "Journal · papers"
+   ],
+   "A letter in Greek (Lucius’s copy)": [
+    "Journal · papers"
+   ],
+   "Letter · Copied at Tarracina from the ninth letter in Numerius’s packet": [
+    "Journal · papers"
+   ],
+   "The Formiae cipher, read": [
+    "Journal · papers"
+   ],
+   "Ledger · Lucius and Eros, on wax": [
+    "Journal · papers"
+   ],
+   "A letter for Cornelia’s brother": [
+    "Journal · papers"
+   ],
+   "Letter · Cornelia, of the House of the Vestals": [
+    "Journal · papers"
+   ],
+   "The bearers’ agreement": [
+    "Journal · papers"
+   ],
+   "Tablet · Written by Lucius, witnessed in the street": [
+    "Journal · papers"
+   ],
+   "Receipt for the Plotius estate": [
+    "Journal · papers"
+   ],
+   "Receipt · The company, by Q. Trebellius Calca": [
+    "Journal · papers"
+   ],
+   "Petition of D. Paccius": [
+    "Journal · papers"
+   ],
+   "Tablet · Decimus Paccius, clerk of the treasury": [
+    "Journal · papers"
+   ],
+   "Aquila’s margin notes": [
+    "Journal · papers"
+   ],
+   "Ledger · Q. Fabius Aquila, in his own hand": [
+    "Journal · papers"
+   ],
+   "A page from the masked man’s accounts": [
+    "Journal · papers"
+   ],
+   "Ledger": [
+    "Journal · papers"
+   ],
+   "Dignitas · 13": [
+    "Journal · standing"
+   ],
+   "Earned by finishing quests: Tiro 1, Miles 2, Optio 3, Centurio 4, Legatus 5.": [
+    "Journal · standing"
+   ],
+   "Reputation": [
+    "Journal · standing"
+   ],
+   "Milo": [
+    "Journal · standing"
+   ],
+   "60 / 100": [
+    "Journal · standing"
+   ],
+   "Vows": [
+    "Journal · standing"
+   ],
+   "Made before a fight at a temple or an arena shrine, with an offering; in a fight, stand at the arena’s shrine for 2 s to change it. Keep the obligation or the vow lapses and amends are owed at a temple.": [
+    "Journal · standing"
+   ],
+   "Vow to Mars · made": [
+    "Journal · standing"
+   ],
+   "Never step back out of the fighting ring · Favour 0": [
+    "Journal · standing"
+   ],
+   "Make · 2 d": [
+    "Journal · standing"
+   ],
+   "Vow to Apollo": [
+    "Journal · standing"
+   ],
+   "Land a missile hit at least every 20 s · Favour 0": [
+    "Journal · standing"
+   ],
+   "Vow to Vesta": [
+    "Journal · standing"
+   ],
+   "Keep your lamp lit · Favour 0": [
+    "Journal · standing"
+   ],
+   "Make · 3 d": [
+    "Journal · standing"
+   ],
+   "Vow to Carna": [
+    "Journal · standing"
+   ],
+   "Keep the hawthorn token in your hand (no weapon swaps) · Favour 0": [
+    "Journal · standing"
+   ],
+   "Vow to Juno Sospita": [
+    "Journal · standing"
+   ],
+   "Leave an offering at each niche you pass · Favour 0": [
+    "Journal · standing"
+   ],
+   "Make · 4 d": [
+    "Journal · standing"
+   ],
+   "Vow to Neptune": [
+    "Journal · standing"
+   ],
+   "Never stand on dry ground for more than 10 s · Favour 0": [
+    "Journal · standing"
+   ],
+   "Vow to Dis Pater": [
+    "Journal · standing"
+   ],
+   "Speak to no one until the shade phase ends · Favour 0 · Pietas 45": [
+    "Journal · standing"
+   ],
+   "Make · 6 d": [
+    "Journal · standing"
+   ],
+   "Vow to Jupiter (minor)": [
+    "Journal · standing"
+   ],
+   "Strike first in each exchange · Favour 0": [
+    "Journal · standing"
+   ],
+   "Make · 1 d": [
+    "Journal · standing"
+   ],
+   "Favour": [
+    "Journal · standing"
+   ],
+   "Mars": [
+    "Journal · standing"
+   ],
+   "Apollo": [
+    "Journal · standing"
+   ],
+   "Vesta": [
+    "Journal · standing"
+   ],
+   "Carna": [
+    "Journal · standing"
+   ],
+   "Juno Sospita": [
+    "Journal · standing"
+   ],
+   "Neptune": [
+    "Journal · standing"
+   ],
+   "Dis Pater": [
+    "Journal · standing"
+   ],
+   "Jupiter": [
+    "Journal · standing"
+   ],
+   "The day’s first offering at a crossroads shrine raises Favour with the god of your last vow. At 25 a vow costs a denarius less.": [
+    "Journal · standing"
+   ],
+   "‹ All quests": [
+    "One quest"
+   ],
+   "Ink and Wax · Not started · Optio · 20 April": [
+    "One quest"
+   ],
+   "You can start this quest now.": [
+    "One quest"
+   ],
+   "Requirements": [
+    "One quest"
+   ],
+   "Finish The Doors of Saturn": [
+    "One quest"
+   ],
+   "(met)": [
+    "One quest"
+   ],
+   "Where it begins": [
+    "One quest"
+   ],
+   "The praetor’s table · 53 m": [
+    "One quest"
+   ],
+   "Show on map": [
+    "One quest"
+   ],
+   "Act I · The Flight · Done · 5 January": [
+    "One quest"
+   ],
+   "Completed.": [
+    "One quest"
+   ],
+   "Steps": [
+    "One quest"
+   ],
+   "Read the page": [
+    "One quest"
+   ],
+   "Read on": [
+    "One quest"
+   ],
+   "Back to Flavia for the thirteenth letter": [
+    "One quest"
+   ],
+   "Act I · The Flight · Done · 14 January": [
+    "One quest"
+   ],
+   "By evening half the shutters on the Sacred Way were down, and the other half were thinking about it.": [
+    "One quest"
+   ],
+   "A rider in the Forum": [
+    "One quest"
+   ],
+   "Speak to Mettius": [
+    "One quest"
+   ],
+   "Act I · The Flight · Done · 15 January": [
+    "One quest"
+   ],
+   "Seven warnings: one to a lamp, one to a lady, one to a steward, one to a looter, one to a porter who had eleven. The boy took the other two and came back with one.": [
+    "One quest"
+   ],
+   "Flavia’s office: eight addresses": [
+    "One quest"
+   ],
+   "Warning 1 · a house on the Sacred Way": [
+    "One quest"
+   ],
+   "Warning 2 · a house on the Palatine": [
+    "One quest"
+   ],
+   "Warning 3 · a great house in the Carinae": [
+    "One quest"
+   ],
+   "Warning 4 · an insula in the Subura": [
+    "One quest"
+   ],
+   "Warning 5 · a shut house on the Quirinal": [
+    "One quest"
+   ],
+   "The eighth address · Aquila’s door": [
+    "One quest"
+   ],
+   "Ink and Wax · Done · Tiro · 6 January": [
+    "One quest"
+   ],
+   "It was my father’s hand. My father had been dead two winters.": [
+    "One quest"
+   ],
+   "Dawn at Aquila’s door": [
+    "One quest"
+   ],
+   "Help Hilarus sort the callers": [
+    "One quest"
+   ],
+   "Speak to Hilarus": [
+    "One quest"
+   ],
+   "In through the door: Rex is in the atrium": [
+    "One quest"
+   ],
+   "Speak to Aquila": [
+    "One quest"
+   ],
+   "Copy the letter onto clean wax": [
+    "One quest"
+   ],
+   "Home to the Subura. Murrius is waiting": [
+    "One quest"
+   ],
+   "Ink and Wax · Done · Tiro · 7 January": [
+    "One quest"
+   ],
+   "I have thought since about how little difference I made, and how hard I tried to make it.": [
+    "One quest"
+   ],
+   "Aquila at the treasury": [
+    "One quest"
+   ],
+   "Seven copies of the decree": [
+    "One quest"
+   ],
+   "Post the copies in the Forum": [
+    "One quest"
+   ],
+   "At dusk, to the gate on the Flaminian road": [
+    "One quest"
+   ],
+   "Decide at Septimus": [
+    "One quest"
+   ],
+   "Ink and Wax · Done · Miles · 18 January": [
+    "One quest"
+   ],
+   "Aquila wrote “counted” in the margin. He did not write how many.": [
+    "One quest"
+   ],
+   "Aquila at the treasury, with a lamp": [
+    "One quest"
+   ],
+   "Speak to Aquila at the treasury": [
+    "One quest"
+   ],
+   "Hold the treasury until dawn": [
+    "One quest"
+   ],
+   "Ursus on the steps of Saturn": [
+    "One quest"
+   ],
+   "Decide at Aquila at the treasury": [
+    "One quest"
+   ],
+   "Count the inner reserve": [
+    "One quest"
+   ],
+   "Ink and Wax · Done · Miles · 25 January": [
+    "One quest"
+   ],
+   "I had copied the margin too. There was a dolphin in it.": [
+    "One quest"
+   ],
+   "Numerius, by the Rostra": [
+    "One quest"
+   ],
+   "The Porta Capena: south on the Appian Way": [
+    "One quest"
+   ],
+   "Down the Appian Way to Formiae. Three things will stop you. Talk, pay, or run.": [
+    "One quest"
+   ],
+   "Tarracina, by lamplight": [
+    "One quest"
+   ],
+   "The villa at Formiae": [
+    "One quest"
+   ],
+   "The road home, among the tombs": [
+    "One quest"
+   ],
+   "Eros, at Aquila’s house": [
+    "One quest"
+   ],
+   "Read the Greek with Eros": [
+    "One quest"
+   ],
+   "Speak to Eros, at Aquila’s house": [
+    "One quest"
+   ],
+   "A word in somebody’s ear": [
+    "One quest"
+   ],
+   "Ink and Wax · Done · Miles · 9 February": [
+    "One quest"
+   ],
+   "It was the only negotiation that winter that everyone won.": [
+    "One quest"
+   ],
+   "The litters on the Palatine slope": [
+    "One quest"
+   ],
+   "Hermippus, the steward": [
+    "One quest"
+   ],
+   "Speak to The litters on the Palatine slope": [
+    "One quest"
+   ],
+   "Broker a deal": [
+    "One quest"
+   ],
+   "The Red crew comes down the slope": [
+    "One quest"
+   ],
+   "Mazaeus": [
+    "One quest"
+   ],
+   "Where the bearers carry my name": [
+    "One quest"
+   ],
+   "Ink and Wax · Done · Optio · 10 March": [
+    "One quest"
+   ],
+   "I told myself a man may buy what he likes. I said it twice.": [
+    "One quest"
+   ],
+   "The spear by the Rostra": [
+    "One quest"
+   ],
+   "Murrius, in the crowd": [
+    "One quest"
+   ],
+   "Watch the bidders": [
+    "One quest"
+   ],
+   "Speak to The spear by the Rostra": [
+    "One quest"
+   ],
+   "Calca, who bought the estate": [
+    "One quest"
+   ],
+   "The receipt": [
+    "One quest"
+   ],
+   "The crier’s favour": [
+    "One quest"
+   ],
+   "Ink and Wax · Done · Centurio · 3 April": [
+    "One quest"
+   ],
+   "When the doors went, I felt it in my teeth. Men said afterwards the rock of the Capitol answered. I only know that Aquila was gone, and the ledger with him.": [
+    "One quest"
+   ],
+   "Aquila at the treasury, with the ledger": [
+    "One quest"
+   ],
+   "Listen at the doors of Saturn": [
+    "One quest"
+   ],
+   "Hide Aquila’s ledger in the vaults": [
+    "One quest"
+   ],
+   "The doors of Saturn": [
+    "One quest"
+   ],
+   "Call the count for the centurion": [
+    "One quest"
+   ],
+   "The man with the sack": [
+    "One quest"
+   ],
+   "The grating in the third bay": [
+    "One quest"
+   ],
+   "Herennius is waiting for a name": [
+    "One quest"
+   ],
+   "The Hearth · Done · Miles · 7 January": [
+    "One quest"
+   ],
+   "Aquila on the treasury steps": [
+    "One quest"
+   ],
+   "Up to the augur on the Arx": [
+    "One quest"
+   ],
+   "Speak to the augur": [
+    "One quest"
+   ],
+   "Speak to The Auguraculum": [
+    "One quest"
+   ],
+   "Find out who fed the birds in the night, and which birds can still give the sign.": [
+    "One quest"
+   ],
+   "Name Zoilus": [
+    "One quest"
+   ],
+   "The augur rules": [
+    "One quest"
+   ],
+   "The hungry birds are fed": [
+    "One quest"
+   ],
+   "The sign": [
+    "One quest"
+   ],
+   "The augur": [
+    "One quest"
+   ],
+   "The Hearth · Done · Tiro · 1 February": [
+    "One quest"
+   ],
+   "Cornelia wrote her brother’s name on a wax tablet and held it out through the grille. She did not let go of it at once.": [
+    "One quest"
+   ],
+   "Cornelia, at the House of the Vestals": [
+    "One quest"
+   ],
+   "Camenae spring, by the Porta Capena": [
+    "One quest"
+   ],
+   "Carry the jar to the Vestals. Do not stop.": [
+    "One quest"
+   ],
+   "Cornelia, at the grille": [
+    "One quest"
+   ],
+   "Speak to House of the Vestals · the grille": [
+    "One quest"
+   ],
+   "The Hearth · Done · Tiro · 13 February": [
+    "One quest"
+   ],
+   "I read the address and thought of the boats at Brundisium, and which way they faced. I did not say so.": [
+    "One quest"
+   ],
+   "Livia, at her oven in the gardens": [
+    "One quest"
+   ],
+   "Fetch four sheaves of stored spelt in the gardens (Harvest)": [
+    "One quest"
+   ],
+   "Thresh, roast and grind at the garden oven (Cooking)": [
+    "One quest"
+   ],
+   "Livia": [
+    "One quest"
+   ],
+   "Cornelia, with the meal": [
+    "One quest"
+   ],
+   "The temple of Apollo Medicus, on the Flaminian meadows": [
+    "One quest"
+   ],
+   "The Hearth · Done · Miles · Recollection · 9 May": [
+    "One quest"
+   ],
+   "Publius Minucius, the fuller": [
+    "One quest"
+   ],
+   "Speak to House of Publius Minucius": [
+    "One quest"
+   ],
+   "Bean, bronze, words, in the order shown. Don’t look back.": [
+    "One quest"
+   ],
+   "Optional: make a vow at the shrine by the pits": [
+    "One quest"
+   ],
+   "The pits · Advised combat 8.": [
+    "One quest"
+   ],
+   "What did you see?": [
+    "One quest"
+   ],
+   "Sand and Blood · Not started · Tiro · 6 January": [
+    "One quest"
+   ],
+   "Finish The First Day": [
+    "One quest"
+   ],
+   "Brawling 5 (you have 40)": [
+    "One quest"
+   ],
+   "Gaius · 90 m": [
+    "One quest"
+   ],
+   "The Long Road · Done · Miles · 16 January": [
+    "One quest"
+   ],
+   "Wicker shields, wooden swords, a century that dressed its line like a queue for bread. I slept like a soldier.": [
+    "One quest"
+   ],
+   "Decimus, at the muster on the Campus": [
+    "One quest"
+   ],
+   "The altar of Mars, on the Campus": [
+    "One quest"
+   ]
+  }
+ }
+}
