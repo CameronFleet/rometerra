@@ -405,9 +405,9 @@ export function sandStage(ctx) {
   const big = () => MEN.some((id) => streakOver(s, id) > 2)
   function stake(id) {
     const o = text.opponents[id], lv = level(s.xp.Brawling)
-    const whole = (n) => (n < 16 ? n + ' as' : Math.floor(n / 16) + ' d') // (never more than it will be)
+    const whole = (n) => (n < 16 ? n + ' asses' : n < 32 ? '1 denarius' : Math.floor(n / 16) + ' denarii') // (never more than it will be)
     const pay = (crowd) => whole(purse({ result: 'won', crowd, base: baseFor(lv), match: match(pick.style, o.style), again: again(s, id), worth: WORTH[o.style] }))
-    return 'Purse: ' + pay(CROWD.side - 1) + ' if they watch, ' + pay(CROWD.side) + ' if they like you, ' + pay(100) + ' if they roar.' + (owed(s, id) ? ' First win over him: ' + coin(bonusFor(lv) * 16) + ' more.' : '')
+    return 'Purse: ' + pay(CROWD.side - 1) + ' if they watch, ' + pay(CROWD.side) + ' if they like you, ' + pay(100) + ' if they roar.' + (owed(s, id) ? ' First win over him: ' + bonusFor(lv) + ' denarii more.' : '')
   }
   const rackHtml = (foe) =>
     '<h3>' + text.rack.title + '</h3><div class="rack">' + Object.entries(text.rack.styles).map(([k, r]) => '<button class="kit" data-kit="' + k + '" aria-pressed="' + (pick.style === k) + '">' + ICON[k] + '<b>' + r.name + '</b><small>' + WORDS.kit[k] + '</small></button>').join('') +
@@ -601,7 +601,7 @@ export function sandStage(ctx) {
       view.arenaCrowd({ full: 1, cheer: 0.25, cleared: true })
       view.aimLens({ yaw: C.yaw, pitch: 0.3, zoom: 17, fov: 84, bare: true, quick: true })
       const spot = at(0, -3.5)
-      F.b = createBout({ man: foe, style: o.style, centre: at(0, 0), spot, steady: !!o.steady, known: !o.quest && known(s, o.id), open: (x, z) => onSand(...within(C, x, z)) && walkable(Math.round(x), Math.round(z)), ...(o.quest ? { bite: 0.09, slow: 1.2, patient: true } : {}) })
+      F.b = createBout({ man: foe, style: o.style, centre: at(0, 0), spot, steady: !!o.steady, known: !o.quest && known(s, o.id), open: (x, z) => onSand(...within(C, x, z)) && walkable(Math.round(x), Math.round(z)), ...(o.quest ? { bite: 0.12, slow: 1.2, patient: true } : {}) })
       F.rig = figure(o.id, who.style)
       F.grille = portcullis()
       if (label) label.hidden = true
@@ -657,6 +657,8 @@ export function sandStage(ctx) {
     f.yaw = atan2(p.x - f.x, p.z - f.z)
     handle(boutTick(F.b, 0, p))
     patrol.bossHealth?.({ hp: F.b.q.you.hp, max: F.b.q.you.max })
+    // He greets the stands first, and nobody strikes until his first red has been seen.
+    if (!F.opts.quest) later(250, () => F?.mode === 'fight' && (raise(F.rig), noise.cheer(0.5)))
     later(500, () => engage())
   }
   // ---- The spars, in Bucco's yard: one lesson each, wooden manners, nobody watching.
@@ -758,7 +760,7 @@ export function sandStage(ctx) {
         const near = hypot(x - f.x, z - f.z), far = hypot(x - p.x, z - p.z)
         if (near <= reach() + 0.2 && near > 0.95 && far < best && open(x, z)) (best = far), (to = { x, z })
       }
-    if (to) ctx.travel({ ...to, sand: 1, arrival: () => F?.mode === 'fight' && patrol.startBoss(f, link) })
+    if (to) (F.auto = true), ctx.travel({ ...to, sand: 1, arrival: () => F?.mode === 'fight' && patrol.startBoss(f, link) })
   }
   // The ground he tapped, kept on the sand. Null above the wall: the stands.
   function sandAt(x, y) {
@@ -809,6 +811,7 @@ export function sandStage(ctx) {
     }
     // A loaf under his finger, and nothing worse: straight onto it.
     const l = b.bread.find((q) => { const [u, v] = view.screen(q, 0.2); return hypot(x - u, y - v) < 40 })
+    F.auto = false
     ctx.travel({ ...(l && !inRed ? { x: l.x, z: l.z } : to), sand: 1 })
     return true
   }
@@ -1014,6 +1017,7 @@ export function sandStage(ctx) {
       else if (e.type === 'over') over(e.result)
     }
   }
+  addEventListener('keydown', (e) => F && /^(Arrow|Key[WASD]$)/.test(e.code) && (F.auto = false))
   const engageSoon = () => (F.idle = max(F.idle, 0.2))
   function fightFrame(dt) {
     const { b } = F, q = b.q, f = foeOf(b)
@@ -1021,6 +1025,7 @@ export function sandStage(ctx) {
       const [u, v] = uv(p), k = hypot(u / HALF[0], v / HALF[1])
       if (k > 1) Object.assign(p, at(u / k, v / k)) // (the keys: no further than the wall)
     }
+    b.mine = !F.auto // (his own step, or the walk back to his man, which may well cross behind him)
     handle(boutTick(b, min(dt, 0.1) * 1000, p))
     if (!F || F.mode !== 'fight') return
     if (F.kind === 'bout') {

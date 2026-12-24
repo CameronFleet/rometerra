@@ -70,7 +70,7 @@ test('the numbers: a choice of kit matters, a salute is sometimes right, a poor 
   const some = many('fair', even, n), never = many('fair, never salutes', even, n), always = many('fair, always salutes', even, n)
   assert.ok(always.won < never.won, 'saluting costs')
   assert.ok(many('good', even, n).pay > many('hitter', even, n).pay * 1.2, 'and pays the man who can afford it')
-  assert.ok(many('poor', { style: 'samnite', foe: 'gaul', grade: 0.7, bite: 0.09, slow: 1.2, patient: true }, n).won >= 70)
+  assert.ok(many('poor', { style: 'samnite', foe: 'gaul', grade: 0.7, bite: 0.12, slow: 1.2, patient: true }, n).won >= 70)
 })
 test('purse and record: a new man pays more than the same one again', () => {
   const s = fresh()
@@ -246,4 +246,19 @@ test('under the long swing is a clean dodge; and nobody does one thing three tim
   }
   assert.ok(opens >= 5, 'openings ' + opens)
   for (let i = 2; i < did.length; i++) assert.ok(did[i] !== did[i - 1] || did[i] !== did[i - 2], did.join(' '))
+})
+test('nobody is hurt before the first red has shown, and the first opening comes soon', () => {
+  for (const style of Object.keys(STYLES)) for (const foe of Object.keys(STYLES)) {
+    const b = createBout({ man: man('x', 'X', foe), style, centre: { x: 0, z: 0 }, open: () => true, spot: { x: 0, z: -1 } }), me = { x: 0, z: 0.5 }
+    let red = 0
+    for (let i = 0; i < 400 && !red; i++) {
+      me.x = Math.sin(i / 3) * 3 // to and fro past him, his back to him half the time
+      for (const e of boutTick(b, 50, me)) if (e.type === 'tele') red = b.q.t
+      if (!red) assert.equal(b.q.you.hp, b.q.you.max, style + ' v ' + foe)
+    }
+    assert.ok(red && red < 6000, 'first red at ' + red)
+    let first = 0
+    for (let seed = 1; seed <= 30; seed++) first += play('fair', { style, foe, seed }).b.firstOpen / 30
+    assert.ok(first < 9000, style + ' v ' + foe + ' first opening ' + first)
+  }
 })

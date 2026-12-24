@@ -10,7 +10,7 @@
 //   - Losing: with the crowd on his side he walks out, else he leaves on a door.
 // What a player decides, about every seven seconds: how long to stay in the red, on which side of the man to step out of it,
 // and what the opening is for (a blow now, or the crowd, which is bread, the purse, and mercy).
-import { MOVES, WAVES, OPEN, createQuestFight, questTick, questSend, isOpen, shapesOf, calm } from './arena.js'
+import { MOVES, WAVES, OPEN, createQuestFight, questTick, questSend, isOpen, shapesOf, calm, gap } from './arena.js'
 import { inShape } from './foes.js'
 import { strike } from './brawl.js'
 
@@ -72,9 +72,9 @@ Object.assign(WAVES, {
 })
 // How a man of each style fights: before the turn, after it, and what he says with his body when it comes.
 export const WAYS = {
-  samnite: { turn: 1.8, walk: 2.3, max: 190, hit: 16, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, every: [3000, 3900] },
-  gaul: { turn: 1.9, walk: 2.4, max: 202, hit: 19, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'greatsweep+', 'longchop+'], pace: 0.85, every: [3200, 4200] },
-  thracian: { turn: 3.2, walk: 3.4, max: 204, hit: 15.5, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, every: [2700, 3500] },
+  samnite: { turn: 2, walk: 2.3, max: 204, hit: 9.5, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, every: [3000, 3900] },
+  gaul: { turn: 1.9, walk: 2.4, max: 202, hit: 11, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'greatsweep+', 'longchop+'], pace: 0.85, every: [3200, 4200] },
+  thracian: { turn: 3.2, walk: 3.4, max: 208, hit: 9.5, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, every: [2700, 3500] },
 }
 export const TURN_SAY = {
   samnite: 'He turns fast now, and he shoves. Step aside, then hit him.',
@@ -99,8 +99,8 @@ export const mood = (v) => (v < 28 ? 0 : v < CROWD.side ? 1 : v < CROWD.roar ? 2
 export const CALLS = ['late', 'round', 'salute', 'hit']
 
 // The three men, the gentlest first: what they are of WAYS, and what a win over them is worth.
-export const LADDER = { gaul: 0.94, samnite: 1.05, thracian: 1.2 }
-export const WORTH = { gaul: 1, samnite: 1.1, thracian: 1.2 }
+export const LADDER = { gaul: 0.94, samnite: 1.1, thracian: 1.22 }
+export const WORTH = { gaul: 1, samnite: 1.1, thracian: 1.22 }
 // What he did to be liked, whatever came of it (the purse of a man who lost: bout-record.js). Waving is not on the list.
 export const deeds = ({ tally: t }) => t.late + t.round + t.comeback + 2 * t.calls + 0.5 * t.hit
 // How far the other man was worn down, 0 to 1 (1 is the finger).
@@ -127,7 +127,7 @@ export const isRound = (f, me) => Math.abs(angle(Math.atan2(me.x - f.x, me.z - f
 
 // opts: man (above), style (Lucius's), centre, open(x, z), spot (where his man starts), random, now, steady, known,
 // bite, slow, crowd: false for a spar (nobody watches), goal: { kind, n } for a spar that teaches one thing.
-export function createBout({ man: foe, style, centre, open = () => true, spot, random = Math.random, steady = false, known = false, bite = 0.115, slow = 1, crowd = true, patient = false, goal = null, radius = 28, plain = false }) {
+export function createBout({ man: foe, style, centre, open = () => true, spot, random = Math.random, steady = false, known = false, bite = 0.19, slow = 1, crowd = true, patient = false, goal = null, radius = 28, plain = false }) {
   const S = STYLES[style], F = STYLES[foe.style], W = WAYS[foe.style], pocket = style === 'samnite' && !plain
   const fit = (list) => list.map((k) => (pocket ? k.replace('greatsweep', 'sweepover') : k))
   const me = { x: centre.x, z: centre.z }
@@ -159,7 +159,7 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
       return { dmg, kind: r.kind, round }
     }
     // Walking off with nothing on the ground to walk out of: he is struck from behind, and it hurts.
-    if (b.q.back) return { dmg: Math.round(a.hit * (0.95 + 0.4 * rnd())), kind: 'hit' }
+    if (b.q.back) return { dmg: Math.round(a.hit * (1.5 + 0.4 * rnd())), kind: 'hit' }
     if (style === 'samnite' && !b.shown) return (b.shown = true), { dmg: 0, kind: 'block' } // the first blow always finds the big shield
     if (rnd() < S.guard * (beats(foe.style, style) && foe.style === 'thracian' ? 0.3 : 1)) return { dmg: 0, kind: 'block' }
     let dmg = strike({ accuracy: a.acc, hit: a.hit }, { defence: d.def }, rnd, r)
@@ -268,7 +268,9 @@ export function boutTick(b, dt, me) {
   const { q } = b, f = foeOf(b)
   if (b.result || q.status !== 'play') return flush(b)
   const gone = (me.x - b.me.x) * (me.x - f.x) + (me.z - b.me.z) * (me.z - f.z), far = Math.hypot(me.x - f.x, me.z - f.z)
-  if (dt && !b.goal && gone / Math.max(far, 0.1) > 0.0012 * dt && far > 1.9) b.away = q.t
+  // (Only a step of his own choosing: on his way back to his man he may well cross behind him. And never before the first red.)
+  if (dt && !b.goal && b.mine !== false && b.began && gone / Math.max(far, 0.1) > 0.0012 * dt && far > 1.9) b.away = q.t
+  if (!b.began) f.cd = Math.max(f.cd, 2) // no blow at all until the first red has been seen
   q.back = q.t - (b.away ?? -1e9) < 350 && !shapesOf(q).length && !isOpen(q, f) && q.t - (b.red ?? -1e9) > 500
   if (q.back) (f.cd = Math.min(f.cd, 1)), (q.you.cool = Math.max(q.you.cool, 3)) // and he has to turn round again
   if (shapesOf(q).length || isOpen(q, f)) b.red = q.t
@@ -276,6 +278,8 @@ export function boutTick(b, dt, me) {
   b.me.z = me.z
   for (const s of shapesOf(q)) {
     if (inShape(s, me.x, me.z)) s.last = q.t
+    // Near enough that it was meant for him: missing him pays like any other miss.
+    else if (far < 3 && gap(s, me.x, me.z) < 0.7) s.warned = true
     // Close in under the long swing is an answer to it like any other: it misses him there, and that pays.
     else if (s.sh === 'ring' && far < s.r && Math.hypot(me.x - s.x, me.z - s.z) < s.r) s.warned = true
   }
@@ -292,6 +296,8 @@ export function boutTick(b, dt, me) {
   for (const e of questTick(q, dt, me)) {
     say(b, e)
     if (b.result) continue
+    if (e.type === 'fx' && e.from >= 0 && e.dmg) (b.blows = (b.blows || 0) + 1), (b.blowDmg = (b.blowDmg || 0) + e.dmg)
+    if (e.type === 'tele' && !b.began) (b.began = true), (e.tele.at += 500), (e.tele.ms += 500) // the first one comes slowly
     if (e.type === 'tele' && !e.n) {
       if (q.phase && WAYS[f.style].after) f.moves = (e.tele.key === 'feint' ? WAYS[f.style].after : WAYS[f.style].later).slice()
       else {
@@ -311,6 +317,7 @@ export function boutTick(b, dt, me) {
         else b.tally.out++, shift(b, CROWD.gain.out * calmer(b)), (b.seen = q.t)
       }
     } else if (e.type === 'open') {
+      b.firstOpen ??= q.t
       b.opening = { hits: 0 }
       if (b.goal?.kind === 'out') met(b)
     } else if (e.type === 'fx' && e.from === -1 && e.dmg) {
@@ -332,7 +339,13 @@ export function boutTick(b, dt, me) {
   if (b.crowded && q.status === 'play') {
     const s = dt / 1000
     shift(b, -(CROWD.drift[0] + (CROWD.drift[1] * b.crowd) / 100) * s)
-    if (q.t - b.seen > CROWD.after) shift(b, -CROWD.bored * s)
+    // Before they cool they say what they want of him; and while they are saying it they wait.
+    if (!b.call && !b.patient && q.t - b.seen > CROWD.after - 1500 && q.t > (b.asked ?? -1e9) + 20000) {
+      b.asked = q.t
+      b.call = { kind: b.recent.at(-1) === 'hit' ? 'salute' : 'hit', till: q.t + CROWD.call.lasts }
+      say(b, { type: 'call', kind: b.call.kind })
+    }
+    if (q.t - b.seen > CROWD.after && !(b.asked > b.seen && b.call)) shift(b, -CROWD.bored * s)
     // Nothing left of their patience: they have him taken off.
     b.flat = b.crowd < 1 && !b.patient && q.t - b.seen > 8000 ? b.flat + dt : 0 // (never a man who dodges and hits)
     if (b.flat && b.flat - dt < CROWD.shout && b.flat >= CROWD.shout) say(b, { type: 'enough', ms: CROWD.out - CROWD.shout })

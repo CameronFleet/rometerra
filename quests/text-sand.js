@@ -167,7 +167,7 @@ export const text = {
       gaul: { name: 'Gaul', kit: 'Long sword', feel: 'Slow, wide, long reach.', beats: 'thracian', losesTo: 'samnite' },
       thracian: { name: 'Thracian', kit: 'Curved blade, small shield', feel: 'Quick. Two blows at a time.', beats: 'samnite', losesTo: 'gaul' },
     },
-    good: 'A good match for him',
+    good: 'Good choice against him',
     even: 'An even match',
     bad: 'A hard match. The crowd will be on your side',
   },

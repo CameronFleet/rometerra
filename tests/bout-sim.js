@@ -83,6 +83,7 @@ export function mash(name, { style = 'samnite', foe = 'gaul', seed = 1, speed = 
       if (d > 0.01) (me.x += ((goal.x - me.x) / d) * sp), (me.z += ((goal.z - me.z) / d) * sp)
       if (d - sp < 0.05 || (!goal.mine && Math.hypot(f.x - me.x, f.z - me.z) <= S.reach)) (goal = null), (still = 300)
     }
+    b.mine = !!goal?.mine
     boutTick(b, dt, me)
     if (q.status === 'finger') decide(b, true)
   }
@@ -203,5 +204,5 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   console.log('\nplayers who don\u2019t look (all nine pairings)')
   for (const k of Object.keys(BLIND)) { const t = blind(k, n); console.log('  ' + k.padEnd(30), 'best chance', t.worst.toFixed(0).padStart(3) + '%', t.worst ? '(' + t.at + '; one pairing ' + t.pair.toFixed(0) + '%)' : '', ' secs', t.secs.toFixed(0), ' an hour', t.hour.toFixed(1), 'd') }
   console.log('\nthe first quest bout')
-  for (const bot of ['good', 'fair', 'poor', 'statue']) for (const steady of [false, true]) show('  ' + bot + (steady ? ', steadier' : ''), many(bot, { style: 'samnite', foe: 'gaul', grade: 0.7, bite: 0.09, slow: 1.2, patient: true, steady }, n))
+  for (const bot of ['good', 'fair', 'poor', 'statue']) for (const steady of [false, true]) show('  ' + bot + (steady ? ', steadier' : ''), many(bot, { style: 'samnite', foe: 'gaul', grade: 0.7, bite: 0.12, slow: 1.2, patient: true, steady }, n))
 }
