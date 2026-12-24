@@ -46,7 +46,7 @@ Object.assign(MOVES, {
   shortcut: { n: 'Short cut', sh: 'cone', r: 3, w: 1.9, at: 'self', aim: true, ms: 2000, k: 0.85 },
   greatsweep: { n: 'Great sweep', sh: 'circle', r: 4.3, at: 'self', ms: 2400, k: 1.1 },
   sweepover: { n: 'Great sweep', sh: 'ring', r2: 1.25, r: 4.3, at: 'self', ms: 2400, k: 1.1 }, // against a big shield: step right in, under it
-  widesweep: { n: 'And again', sh: 'circle', r: 5.6, at: 'self', ms: 2300, k: 1.1 },
+  widesweep: { n: 'And again', sh: 'circle', r: 4.7, at: 'self', ms: 2500, k: 1.1 },
   shove: { n: 'Shove', sh: 'line', r: 4.2, w: 2.2, at: 'self', aim: true, lunge: true, ms: 1850, k: 1, range: 4.4 },
   feint: { n: 'Hook', sh: 'cone', r: 3, w: 1.9, at: 'self', aim: true, ms: 1900, k: 0.7 }, // he never lands it: boutTick
   longchop: { n: 'Long chop', sh: 'line', r: 5.4, w: 1.7, at: 'self', aim: true, ms: 2100, k: 1 },
