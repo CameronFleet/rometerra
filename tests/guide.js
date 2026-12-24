@@ -2,7 +2,7 @@
 // size (393x659 @2x, WebKit, touch), on the dev bench (mg-dev.html), for every slice game:
 //  - the "how this works" card shows on the first play (the game paused under it), not the second;
 //  - after Start, the guided first move: yellow, the hand on the right answer, one line of why, the clock
-//    stopped, other moves refused; it costs no life, and after it the player is on his own;
+//    stopped; any other click ends it; it costs no life, and after it the player is on his own;
 //  - after idling (a short idle via ?idle=), the hint highlight comes back, on later plays too;
 //  - two wrong moves in a row bring the hint up (salutatio);
 //  - ? reopens the card.
@@ -101,14 +101,23 @@ async function run(name, context, phone) {
       const nb = await page.locator('.mgNote').boundingBox()
       assert.ok(nb.y + nb.height <= vh, name + ' ' + id + ': the line is on the screen')
       await shot('2-first-move')
-      // Any other move is refused: no life lost, still the first move.
+      // Any other click ends it, with no life lost, and says so (Cameron, 24 Dec 2026: it used to refuse them, and seemed locked).
       const before = await page.evaluate(() => document.querySelector('.mgCanvas').mg.misses)
-      for (const r of await page.evaluate(() => document.querySelector('.mgCanvas').regions)) {
-        if (r.id === s.g.target.id || r.id === right.from || right.any?.includes(r.id)) continue
-        await tapAt(s.box.x + (r.x + 3) * s.box.k, s.box.y + (r.y + 3) * s.box.k)
+      const other = (await page.evaluate(() => document.querySelector('.mgCanvas').regions)).find((r) => r.w > 10 && r.id !== s.g.target.id && r.id !== right.from && !right.any?.includes(r.id))
+      if (other) {
+        await tapAt(s.box.x + (other.x + 3) * s.box.k, s.box.y + (other.y + 3) * s.box.k)
+        await wait(150)
+        const e = await guide(page)
+        assert.ok(!e.g.first, name + ' ' + id + ': another click ends the guidance')
+        assert.equal(await page.evaluate(() => document.querySelector('.mgCanvas').mg.misses), before, name + ' ' + id + ': and costs nothing')
+        assert.match(await page.locator('.mgNote').textContent(), /^Your turn now/)
+        // Once more from the start, for the move itself.
+        await page.evaluate(() => localStorage.removeItem('rometerra.guide'))
+        await open()
+        await page.locator('.mgGuideGo').click()
+        await wait(900)
+        s = await guide(page)
       }
-      s = await guide(page)
-      assert.ok(s.g.first, name + ' ' + id + ': still the first move after wrong touches')
       // 3. Make it: he is on his own (no hand, no yellow); then idle, and the hint comes.
       const t = s.g.target,
         at = ([x, y]) => [s.box.x + x * s.box.k, s.box.y + y * s.box.k]

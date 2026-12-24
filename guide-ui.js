@@ -2,7 +2,7 @@
 // canvas mini-game gets, with no change to its rules:
 //  - a "how this works" card before its first play (and after "?"), the game paused under it;
 //  - on that first play, a guided first move: nextHint(st) in yellow with the hand on it and one line
-//    saying why (why(st)); the game waits for it and takes nothing else, so it can't cost a life;
+//    saying why (why(st)); the game waits for it, and following it can't cost a life; any other click ends the guidance;
 //  - on every play, the yellow pulse on nextHint(st) after IDLE_MS idle or two wrong moves.
 // The pure half (seen cards, the trigger) is guide.js. Contract: docs/QUESTS.md "Mini-game guidance".
 import { readGuide, markSeen, tracker, sameMove, onFirstMove, IDLE_MS } from './guide.js'
@@ -131,9 +131,9 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
     first = null, // the guided first move, while it is still to be made
     line = '', // and its one line of why
     over = false, // it has been made: the usual note comes back
+    turn = false, // he did something else: the note says it is his turn, until his next move
     pressing = false,
     lead = 0,
-    nudged = -1e9, // when a touch missed it (the ring jumps)
     ghostT0 = 0,
     canvas = null,
     attached = false
@@ -156,7 +156,7 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
     line = why(st) || ''
     lead = Math.floor(Math.random() * 12) // which open choice the hand visits first
     if (!touch) line = line.replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click')
-    over = pressing = false
+    over = pressing = turn = false
     ghostT0 = clock()
     note()
   }
@@ -167,7 +167,14 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
     tr.activity(clock())
     note()
   }
-  const note = () => mount?.querySelector?.('.mgNote')?.classList.toggle('first', !!first)
+  // Any other click or key during it: the guidance is over. It is not played, so it can't cost a life; from the next one on he plays.
+  function ended() {
+    made()
+    turn = true
+    note()
+  }
+  const mine = () => turn && ((turn = false), note())
+  const note = () => mount?.querySelector?.('.mgNote')?.classList.toggle('first', !!first || turn)
   const settle = () => first && !first.any && !sameMove(nextHint(st), first) && made()
   function openCard(fresh) {
     const h = help(st)
@@ -178,18 +185,41 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
     card.setAttribute('role', 'dialog')
     card.setAttribute('aria-label', 'How to play: ' + h.title)
     card.innerHTML =
-      '<div class="mgGuideCard">' + picture(h.picture) + '<h3>' + esc(h.title) + '</h3>' +
+      '<div class="mgGuideCard"><button class="mgGuideX" type="button" aria-label="Close">×</button><div class="mgGuideText">' + picture(h.picture) + '<h3>' + esc(h.title) + '</h3>' +
       h.lines.map((l) => '<p>' + esc(touch ? l : l.replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click')) + '</p>').join('') +
       (!touch && h.keys ? '<p class="mgGuideKeys">Keys: ' + esc(h.keys) + '</p>' : '') +
-      '<button class="mgGuideGo" type="button">' + (fresh ? 'Start' : 'Back to it') + '</button></div>'
+      '</div><button class="mgGuideGo" type="button">' + (fresh ? 'Start' : 'Back to it') + '</button></div>'
     card.dataset.first = fresh ? '1' : ''
     mount.appendChild(card)
+    // It lies over the whole panel (minigames.css), which may be shorter than the game in it: from the top, then.
+    const panel = card.closest('section')
+    if (panel) panel.scrollTop = 0
+    // Start, the X, Escape, Enter or a click beside it: each puts it away.
+    for (const b of card.querySelectorAll('button')) b.addEventListener('click', closeCard)
     card.addEventListener('pointerdown', (e) => e.stopPropagation())
-    card.querySelector('.mgGuideGo').addEventListener('click', closeCard)
+    globalThis.addEventListener?.('click', beside, true)
+    globalThis.addEventListener?.('keydown', escape, true)
     publish()
+  }
+  const deaf = () => (globalThis.removeEventListener?.('click', beside, true), globalThis.removeEventListener?.('keydown', escape, true))
+  // (The panel's own X and Leave still leave the game; a click beside the panel, which would too, only puts the card away.)
+  const beside = (e) => {
+    if (!card?.isConnected) return deaf()
+    if (e.target !== card && e.target?.closest?.('.mgGuideCard, button')) return
+    e.stopImmediatePropagation()
+    e.preventDefault()
+    closeCard()
+  }
+  const escape = (e) => {
+    if (!card?.isConnected || card.closest('[hidden]')) return deaf()
+    if (e.key !== 'Escape') return
+    e.stopImmediatePropagation()
+    e.preventDefault()
+    closeCard()
   }
   function closeCard() {
     if (!card) return
+    deaf()
     const fresh = card.dataset.first === '1'
     card.remove()
     card = null
@@ -256,9 +286,8 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
         publish(v)
         if (!v) return
         ctx.save()
-        const jump = Math.max(0, 1 - (now - nudged) / 450)
-        for (const q of all || [v]) pulse(ctx, q, t, opts.still && !jump)
-        if (jump) pulse(ctx, v, 0, true)
+        for (const q of all || [v]) pulse(ctx, q, t, opts.still)
+        if (!first.from) v.from = null
         if (!pressing) drawGhost(ctx, v, (now - ghostT0) / 1000, opts.still)
         ctx.restore()
         return
@@ -278,7 +307,9 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
     hud(s) {
       const out = E.hud(s)
       if (first && line) return { ...out, note: line }
-      return over && !out.note ? { ...out, note: E.info?.[s.id]?.[touch ? 'touch' : 'keys'] || '' } : out
+      const usual = E.info?.[s.id]?.[touch ? 'touch' : 'keys'] || ''
+      if (turn) return { ...out, note: 'Your turn now. ' + usual }
+      return over && !out.note ? { ...out, note: usual } : out
     },
     down(s, r, x, y, w, h, ...rest) {
       if (first && !card) {
@@ -286,12 +317,14 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
         const q = v?.rect
         // Regions may overlap (a page button on its card): inside the ring, it's the ringed one.
         if (!first.any && q && x >= q.x && y >= q.y && x <= q.x + q.w && y <= q.y + q.h) r = q
-        if (!onFirstMove(first, r?.id, { x, y, at: v?.pt })) return void (nudged = clock())
+        if (!onFirstMove(first, r?.id, { x, y, at: v?.pt })) return ended()
         pressing = first.kind === 'drag'
+        // What to pick up first is picked up: the hand shows only where it goes now (it kept coming back to the guest he had chosen).
+        if (r.id === first.from && r.id !== first.id) (first = { ...first, from: null }), (ghostT0 = clock())
         E.down(s, r, x, y, w, h, ...rest)
         return first.kind === 'drag' ? settle() : r.id === first.id || first.any?.includes(r.id) ? made() : undefined
       }
-      if (!card) tr.tap(nextHint(s), clock())
+      if (!card) mine(), tr.tap(nextHint(s), clock())
       return act(E.down)(s, r, x, y, w, h, ...rest)
     },
     move(...a) {
@@ -307,27 +340,22 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
         if (isDown && (k === 'enter' || k === ' ')) closeCard()
         return
       }
-      // The guided first move by keyboard: Enter makes it. Where no move is ever wrong (walking the
-      // Forum), any key will do. A key let go always reaches the game.
+      // The guided first move by keyboard: Enter makes it. Where no move is ever wrong (walking the Forum), any key
+      // will do. Any other key ends the guidance. A key let go always reaches the game.
       if (first && isDown) {
-        if (repeat) return
+        if (repeat || ['shift', 'tab', 'capslock'].includes(k)) return
         if (!wrongs(s).length || first.any) made()
         else {
-          if ((k === 'enter' || k === ' ') && first.kind === 'tap' && canvas) {
-            const w = canvas.cssW,
-              h = parseFloat(canvas.style.height),
-              v = view(s, w, h, firstHint(s))
-            if (v) {
-              const [x, y] = v.pt || [v.rect.x + v.rect.w / 2, v.rect.y + v.rect.h / 2]
-              E.down(s, v.rect, x, y, w, h, -1)
-              E.up?.(s, -1)
-              made()
-            }
-          } else nudged = clock()
+          const v = (k === 'enter' || k === ' ') && first.kind === 'tap' && canvas && view(s, canvas.cssW, parseFloat(canvas.style.height), firstHint(s))
+          if (!v) return ended()
+          made()
+          const [x, y] = v.pt || [v.rect.x + v.rect.w / 2, v.rect.y + v.rect.h / 2]
+          E.down(s, v.rect, x, y, canvas.cssW, parseFloat(canvas.style.height), -1)
+          E.up?.(s, -1)
           return
         }
       }
-      if (isDown && !repeat) tr.tap(nextHint(s), clock())
+      if (isDown && !repeat) mine(), tr.tap(nextHint(s), clock())
       return act(E.key, isDown && !repeat)(s, k, isDown, repeat)
     },
   }
