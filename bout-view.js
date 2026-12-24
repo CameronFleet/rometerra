@@ -21,6 +21,7 @@ import { typeBoard, braceRing, dressed } from './bout-types-view.js'
 import { baseKit, dressAs } from './gladiator-kit.js'
 import { createBout, boutTick, boutSend, decide, giveUp, foeOf, bothMay, match, mood, man, lent, onSand, STYLES, styleOf, paceOf, wayBack, isRound, HALF, MOODS, CROWD, WORTH, TURN_SAY, deeds, worn } from './bout.js'
 import { netStage } from './bout-net-view.js'
+import { windUp } from './gladiator-poses.js'
 import { coins } from './game.js'
 import { settle, amend, sand, baseFor, bonusFor, owed, over as streakOver, record, again, known, wins, palms, seen, isWin, purse, rank, toNext, STEPS } from './bout-record.js'
 import { level } from './xp.js'
@@ -1498,6 +1499,7 @@ export function sandStage(ctx) {
       else turn(F.rig, f.yaw, dt || 0.016)
       F.rig.gaze = 0
       animate(F.rig, clock, dt, false, false, !!f.tele)
+      if (F.b) windUp(F.rig, f, F.b.q.t, dt, { still: calm(), eye: view.yaw - f.yaw })
       nameplate(f)
     }
     if (F.door) {
