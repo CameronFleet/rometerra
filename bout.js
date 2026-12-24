@@ -13,6 +13,7 @@
 import { MOVES, WAVES, OPEN, createQuestFight, questTick, questSend, isOpen, shapesOf, calm, gap } from './arena.js'
 import { inShape } from './foes.js'
 import { strike } from './brawl.js'
+import { NET, NETWAY, DRAG, netBefore, netAfter, netted } from './bout-net.js'
 
 export const HALF = [29.4, 17.4] // the sand he can use: half-axes, a step inside the wall (great.js colosseum)
 export const onSand = (u, v, r = 0) => Math.hypot(u / (HALF[0] - r), v / (HALF[1] - r)) <= 1
@@ -36,7 +37,9 @@ export const STYLES = {
     kit: { weapon: 'pugio', shield: 'parma', head: 'montefortino', legs: 'greaves' }, curved: true,
   },
 }
-export const beats = (a, b) => STYLES[a].beats === b
+// The net man fights nobody's kit but his own, and never lends it.
+export const styleOf = (k) => STYLES[k] || NET
+export const beats = (a, b) => styleOf(a).beats === b
 // 'good', 'even' or 'bad' for the one who fights as `a` against `b`.
 export const match = (a, b) => (beats(a, b) ? 'good' : beats(b, a) ? 'bad' : 'even')
 
@@ -75,11 +78,13 @@ export const WAYS = {
   samnite: { turn: 2, walk: 2.3, max: 204, hit: 9.5, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, every: [3000, 3900] },
   gaul: { turn: 1.9, walk: 2.4, max: 202, hit: 11, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'greatsweep+', 'longchop+'], pace: 0.85, every: [3200, 4200] },
   thracian: { turn: 3.2, walk: 3.4, max: 208, hit: 9.5, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, every: [2700, 3500] },
+  net: NETWAY,
 }
 export const TURN_SAY = {
   samnite: 'He turns fast now, and he shoves. Step aside, then hit him.',
   gaul: 'He’s stopped saying sorry. Two sweeps now. Stay out for both.',
   thracian: 'Now he feints. The first cut is a fake. Move for the second.',
+  net: 'Two thrusts now. The second goes where you step. Step, then step again.',
 }
 
 // ---- The crowd.
@@ -99,8 +104,8 @@ export const mood = (v) => (v < 28 ? 0 : v < CROWD.side ? 1 : v < CROWD.roar ? 2
 export const CALLS = ['late', 'round', 'salute', 'hit']
 
 // The three men, the gentlest first: what they are of WAYS, and what a win over them is worth.
-export const LADDER = { gaul: 0.94, samnite: 1.1, thracian: 1.22 }
-export const WORTH = { gaul: 1, samnite: 1.1, thracian: 1.22 }
+export const LADDER = { gaul: 0.94, samnite: 1.1, thracian: 1.22, net: 1.2 }
+export const WORTH = { gaul: 1, samnite: 1.1, thracian: 1.22, net: 1.35 }
 // What he did to be liked, whatever came of it (the purse of a man who lost: bout-record.js). Waving is not on the list.
 export const deeds = ({ tally: t }) => t.late + t.round + t.comeback + 2 * t.calls + 0.5 * t.hit
 // How far the other man was worn down, 0 to 1 (1 is the finger).
@@ -108,7 +113,7 @@ export const worn = (b) => { const f = b.q.foes[0]; return Math.max(0, Math.min(
 
 // Who stands across from him. grade: 1 is a man of the free bouts; a beginner is a little less of everything.
 export function man(id, name, style, { grade = LADDER[style] } = {}) {
-  const S = STYLES[style], W = WAYS[style]
+  const S = styleOf(style), W = WAYS[style]
   return {
     id, name, style, level: Math.round(8 * grade), human: true,
     acc: S.acc - 2, def: S.def - 1, hit: Math.max(2, Math.round(W.hit * grade)), speed: W.speed, reach: Math.min(2.6, S.reach), max: Math.round(W.max * grade),
@@ -128,7 +133,7 @@ export const isRound = (f, me) => Math.abs(angle(Math.atan2(me.x - f.x, me.z - f
 // opts: man (above), style (Lucius's), centre, open(x, z), spot (where his man starts), random, now, steady, known,
 // bite, slow, crowd: false for a spar (nobody watches), goal: { kind, n } for a spar that teaches one thing.
 export function createBout({ man: foe, style, centre, open = () => true, spot, random = Math.random, steady = false, known = false, bite = 0.19, slow = 1, crowd = true, patient = false, goal = null, radius = 28, plain = false }) {
-  const S = STYLES[style], F = STYLES[foe.style], W = WAYS[foe.style], pocket = style === 'samnite' && !plain
+  const S = STYLES[style], F = styleOf(foe.style), W = WAYS[foe.style], pocket = style === 'samnite' && !plain
   const fit = (list) => list.map((k) => (pocket ? k.replace('greatsweep', 'sweepover') : k))
   const me = { x: centre.x, z: centre.z }
   const b = {
@@ -138,11 +143,12 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
     tally: { late: 0, hit: 0, round: 0, salute: 0, comeback: 0, out: 0, calls: 0, missed: 0, loaves: 0, peak: 0 },
     result: '', did: ['', ''], sets: [fit(W.moves), fit(W.later)],
     ev: [], patient, flat: 0, stood: 0, heat: patient ? 1 : W.heat || 1.25, opening: null, serial: 0,
+    net: foe.style === 'net' ? { at: 'hand', x: 0, z: 0, till: 0, vx: 0, vz: 0, px: me.x, pz: me.z } : null,
   }
   const def = {
     title: foe.name, fair: true, slow, radius, flee: 1e9,
-    bite: bite * S.toll,
-    foes: [{ ...foe, moves: fit(foe.moves), yields: Math.max(1, Math.round(foe.max * 0.07)) }],
+    bite: bite * S.toll * (W.bite || 1),
+    foes: [{ ...foe, moves: fit(foe.moves), yields: Math.max(1, Math.round(foe.max * 0.07)), post: foe.style === 'net' }],
     phases: goal ? [] : [{ at: 0.5, moves: fit(W.later), pace: patient ? 1.1 : W.pace, heat: patient ? 1 : W.heat || 1.25, say: TURN_SAY[foe.style] }],
   }
   // The street's dice, and what the sand adds: a shield's front, a way round it, and the three counters.
@@ -172,6 +178,8 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
   b.q.foes[0].yaw = Math.atan2(me.x - b.q.foes[0].x, me.z - b.q.foes[0].z)
   return b
 }
+// How fast he walks: his kit's pace, and the net round his feet.
+export const paceOf = (b) => (STYLES[b.style].pace || 1) * (netted(b) ? DRAG : 1)
 export const foeOf = (b) => b.q.foes[0]
 const say = (b, e) => b.ev.push(e)
 function shift(b, d, why = '') {
@@ -269,7 +277,7 @@ export function boutTick(b, dt, me) {
   if (b.result || q.status !== 'play') return flush(b)
   const gone = (me.x - b.me.x) * (me.x - f.x) + (me.z - b.me.z) * (me.z - f.z), far = Math.hypot(me.x - f.x, me.z - f.z)
   // (Only a step of his own choosing: on his way back to his man he may well cross behind him. And never before the first red.)
-  if (dt && !b.goal && b.mine !== false && b.began && gone / Math.max(far, 0.1) > 0.0012 * dt && far > 1.9) b.away = q.t
+  if (dt && !b.goal && b.net?.at !== 'sand' && b.mine !== false && b.began && gone / Math.max(far, 0.1) > 0.0012 * dt && far > 1.9) b.away = q.t
   if (!b.began) f.cd = Math.max(f.cd, 2) // no blow at all until the first red has been seen
   q.back = q.t - (b.away ?? -1e9) < 350 && !shapesOf(q).length && !isOpen(q, f) && q.t - (b.red ?? -1e9) > 500
   if (q.back) (f.cd = Math.min(f.cd, 1)), (q.you.cool = Math.max(q.you.cool, 3)) // and he has to turn round again
@@ -291,14 +299,19 @@ export function boutTick(b, dt, me) {
     f.moves = WAYS[f.style].after.slice()
     say(b, { type: 'feint' })
   }
+  if (b.net) netBefore(b, dt, me)
   const phase = q.phase
   q.heat = (phase ? b.heat : 1) * Math.min(3.5, 1 + 0.45 * Math.max(0, b.stood - 1))
-  for (const e of questTick(q, dt, me)) {
+  const events = questTick(q, dt, me)
+  if (b.net) netAfter(b, dt, me, events)
+  for (const e of events) {
+    if (e.type === 'boom') (b.casts ??= {})[e.tele.key + e.n] = (b.casts[e.tele.key + e.n] || 0) + 1, e.hit && ((b.hits ??= {})[e.tele.key + e.n] = (b.hits[e.tele.key + e.n] || 0) + 1) // DEBUG
     say(b, e)
     if (b.result) continue
     if (e.type === 'fx' && e.from >= 0 && e.dmg) (b.blows = (b.blows || 0) + 1), (b.blowDmg = (b.blowDmg || 0) + e.dmg)
     if (e.type === 'tele' && !b.began) (b.began = true), (e.tele.at += 500), (e.tele.ms += 500) // the first one comes slowly
-    if (e.type === 'tele' && !e.n) {
+    if (e.type === 'tele' && !e.n && e.tele.key === 'skewer') f.moves = b.sets[q.phase ? 1 : 0].slice()
+    else if (e.type === 'tele' && !e.n) {
       if (q.phase && WAYS[f.style].after) f.moves = (e.tele.key === 'feint' ? WAYS[f.style].after : WAYS[f.style].later).slice()
       else {
         // Never the same thing three times running.

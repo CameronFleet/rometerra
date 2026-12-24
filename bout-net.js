@@ -1,0 +1,100 @@
+// The net man (bout.js runs him; pure rules, no DOM). One idea: he throws his net where Lucius is going.
+//   - The red slides ahead of Lucius while he makes ready, then stands still: the net is in the air. Turn, and it misses.
+//   - It misses: it lies on the sand, and he has to walk over and fetch it. That walk is the opening.
+//   - It catches: slow feet for a while, and the trident comes straight after. That can still be stepped out of.
+//   - After the turn he leaves the net where it is: the trident in both hands, two long thrusts, the second where Lucius has gone.
+// b.net: { at: 'hand' | 'air' | 'sand' | 'you' | 'gone', x, z, till }.
+import { MOVES, WAVES, OPEN, isOpen, shapesOf } from './arena.js'
+
+export const NET = {
+  name: 'Net man', gear: 'Net and trident', acc: 25, def: 17, hit: 7, speed: 4, reach: 2.6, guard: 0, toll: 1, max: 80,
+  kit: { weapon: 'pilum', hands: 'guards' },
+}
+export const NETTED = 2000 // ms of slow feet
+export const DRAG = 0.32 // how slow
+export const FLIGHT = 1050 // ms from the throw (the red stands still) to the sand
+const LEAD = 0.6, SLIDE = 9 // seconds ahead of him the red runs; metres a second it can slide
+const KEEP = [4.2, 6.4], BACK = 1.9, FETCH = 2.5, LONG = 3400 // he stands this far off; backs away; walks to his net; ms the opening lasts at most
+
+Object.assign(MOVES, {
+  cast: { n: 'Net', sh: 'circle', r: 1.9, at: 'you', ms: 2350, k: 0.35, range: 13 },
+  jab: { n: 'Trident', sh: 'line', r: 5.6, w: 1.6, at: 'self', aim: true, ms: 1900, k: 0.9, range: 6 },
+  skewer: { n: 'Trident', sh: 'line', r: 9, w: 2.2, at: 'self', aim: true, ms: 1900, k: 1.1, range: 14 },
+  thrust: { n: 'Long thrust', sh: 'line', r: 7.5, w: 1.7, at: 'self', aim: true, ms: 1900, k: 1, range: 8 },
+  spin: { n: 'Trident round', sh: 'circle', r: 3.4, at: 'self', ms: 2000, k: 1, range: 7 },
+})
+WAVES['thrust+'] = { first: 'thrust', then: [{ m: 'thrust', n: 'And again', after: 1950, k: 1 }] }
+
+export const NETWAY = { turn: 2.8, walk: 2.6, max: 200, hit: 9, speed: 4, moves: ['cast', 'jab'], later: ['thrust+', 'spin'], turned: 3.4, heat: 1.5, pace: 0.8, bite: 1.3, every: [2300, 3000] }
+
+const step = (q, f, x, z, me) => {
+  if (!q.open(x, z) || (Math.hypot(x - me.x, z - me.z) < 1.05 && Math.hypot(x - me.x, z - me.z) < Math.hypot(f.x - me.x, f.z - me.z))) return false
+  f.x = x
+  f.z = z
+  return true
+}
+const go = (q, f, a, far, me) => [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9].some((o) => step(q, f, f.x + Math.sin(a + o) * far, f.z + Math.cos(a + o) * far, me))
+
+// Before arena.js has its step: where the red is going, and whether he may cast.
+export function netBefore(b, dt, me) {
+  const { q, net } = b, f = q.foes[0], s = dt / 1000
+  if (dt) {
+    const k = Math.min(1, s * 7)
+    net.vx += ((me.x - net.px) / s - net.vx) * k
+    net.vz += ((me.z - net.pz) / s - net.vz) * k
+  }
+  net.px = me.x
+  net.pz = me.z
+  if (net.at === 'you' && q.t >= net.till) (net.at = q.phase ? 'gone' : 'hand'), b.ev.push({ type: 'net', at: net.at })
+  const t = f.tele
+  if (t?.key === 'cast') {
+    if (q.t < t.at - FLIGHT) {
+      const v = Math.hypot(net.vx, net.vz), m = v > 1 ? Math.min(1, 6 / v) * LEAD : 0
+      const dx = me.x + net.vx * m - t.x, dz = me.z + net.vz * m - t.z, d = Math.hypot(dx, dz), far = Math.min(d, SLIDE * s)
+      if (d > 0.01 && q.open(t.x + (dx / d) * far, t.z + (dz / d) * far)) (t.x += (dx / d) * far), (t.z += (dz / d) * far)
+      f.yaw = Math.atan2(t.x - f.x, t.z - f.z)
+    } else if (!t.thrown) {
+      t.thrown = true
+      Object.assign(net, { at: 'air', x: t.x, z: t.z })
+      b.ev.push({ type: 'net', at: 'air', x: t.x, z: t.z, ms: t.at - q.t })
+    }
+  }
+  // Nothing to throw while it lies out there.
+  if (net.at === 'sand') f.next = Math.max(f.next, q.t + 500)
+}
+// After it: he walks himself (arena.js only turns him), and the net has landed or not.
+export function netAfter(b, dt, me, events) {
+  const { q, net } = b, f = q.foes[0], s = dt / 1000
+  for (const e of events) {
+    if (e.type === 'boom' && e.tele.key === 'cast') {
+      if (q.phase) net.at = e.hit ? 'you' : 'gone'
+      else net.at = e.hit ? 'you' : 'sand'
+      Object.assign(net, { x: e.tele.x, z: e.tele.z, till: q.t + (e.hit ? NETTED : 6000) })
+      b.ev.push({ type: 'net', at: net.at, x: net.x, z: net.z })
+      if (e.hit) b.caught = (b.caught || 0) + 1
+      if (e.hit) (f.moves = ['skewer']), (f.next = q.t + 150)
+      else if (net.at === 'sand') {
+        if (!isOpen(q, f)) q.stats.opens++, events.push({ type: 'open', i: 0, ms: LONG })
+        f.open = q.t + LONG
+      }
+    }
+    if (e.type === 'phase' && net.at !== 'you' && net.at !== 'air') net.at = 'gone', b.ev.push({ type: 'net', at: 'gone' })
+  }
+  if (!dt || q.status !== 'play' || f.wave || f.dash) return
+  if (net.at === 'sand') {
+    const d = Math.hypot(net.x - f.x, net.z - f.z), a = Math.atan2(net.x - f.x, net.z - f.z)
+    // (Lucius standing on it: he pulls it out from under him.)
+    if (d < 1 || (q.t > net.till && d < 4) || q.t > net.till + 3000) {
+      net.at = 'hand'
+      f.open = Math.min(f.open, q.t)
+      f.next = q.t + 1300
+      b.ev.push({ type: 'net', at: 'hand' })
+    } else (f.yaw = a), go(q, f, a, Math.min(d, FETCH * s), me)
+    return
+  }
+  if (isOpen(q, f)) return
+  const d = Math.hypot(me.x - f.x, me.z - f.z), a = Math.atan2(me.x - f.x, me.z - f.z), keep = q.phase ? [2, 3] : KEEP
+  if (d > keep[1]) go(q, f, a, f.walk * s, me)
+  else if (d < keep[0]) go(q, f, a + Math.PI, BACK * s, me)
+}
+export const netted = (b) => b.net?.at === 'you'

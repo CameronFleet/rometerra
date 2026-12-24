@@ -1,6 +1,6 @@
 // Plays bouts (bout.js) by the hundred with players of several kinds, and prints what it says about the game:
 //   node tests/bout-sim.js [bouts for each line]      tests/bout.test.js holds the numbers that must stay true.
-import { createBout, boutTick, boutSend, decide, bothMay, foeOf, isRound, man, STYLES, match, mood, CROWD, onSand, deeds, worn, WORTH } from '../bout.js'
+import { createBout, paceOf, boutTick, boutSend, decide, bothMay, foeOf, isRound, man, STYLES, match, mood, CROWD, onSand, deeds, worn, WORTH } from '../bout.js'
 import { shapesOf, gap, CLEAR, safeSpot, safeBack, stepOut, stroll, isOpen, OPEN } from '../arena.js'
 import { inShape } from '../foes.js'
 import { purse } from '../bout-record.js'
@@ -79,7 +79,7 @@ export function mash(name, { style = 'samnite', foe = 'gaul', seed = 1, speed = 
       else goal = { x: f.x, z: f.z }
     }
     if (goal) {
-      const d = Math.hypot(goal.x - me.x, goal.z - me.z), sp = Math.min(d, (stride * dt) / 1000)
+      const d = Math.hypot(goal.x - me.x, goal.z - me.z), sp = Math.min(d, (speed * paceOf(b) * dt) / 1000)
       if (d > 0.01) (me.x += ((goal.x - me.x) / d) * sp), (me.z += ((goal.z - me.z) / d) * sp)
       if (d - sp < 0.05 || (!goal.mine && Math.hypot(f.x - me.x, f.z - me.z) <= S.reach)) (goal = null), (still = 300)
     }
@@ -122,6 +122,8 @@ export function play(bot, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6
   for (let i = 0; i < 480000 / dt && !b.result; i++) {
     let goal = null
     for (const s of shapesOf(q)) if (!seen.has(s)) seen.set(s, { at: q.t + B.react * (0.8 + 0.5 * random()), blind: random() < B.blind, wait: random() < B.nerve || (B.calls && b.call?.kind === 'late') })
+    // The net: nothing to do until it is in the air, and then he is ready for it.
+    for (const s of shapesOf(q)) if (s.key === 'cast') { const k = seen.get(s); if (!s.thrown) k.at = Infinity; else if (k.at === Infinity) k.at = q.t + B.react * 0.6 * (0.8 + 0.5 * random()) }
     const red = shapesOf(q).filter((s) => !seen.get(s).blind && q.t >= seen.get(s).at)
     if (spot && red.some((s) => inShape(s, spot.x, spot.z))) spot = null
     const in_ = red.find((s) => inShape(s, me.x, me.z))
@@ -149,9 +151,9 @@ export function play(bot, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6
     if (!goal) goal = goRound
     if (!goal && !red.some((s) => inShape(s, me.x, me.z)) && Math.hypot(f.x - me.x, f.z - me.z) > reach && safeBack(q, me, f, reach)) goal = { x: f.x, z: f.z }
     if (!goal && B.close && !red.length && Math.hypot(f.x - me.x, f.z - me.z) > B.close + 0.1) { const d = Math.hypot(me.x - f.x, me.z - f.z) || 1; goal = { x: f.x + ((me.x - f.x) / d) * B.close, z: f.z + ((me.z - f.z) / d) * B.close } }
-    if (goal?.path) stroll(me, goal.path, (stride * dt) / 1000)
+    if (goal?.path) stroll(me, goal.path, (speed * paceOf(b) * dt) / 1000)
     else if (goal) {
-      const d = Math.hypot(goal.x - me.x, goal.z - me.z), sp = Math.min(d, (stride * dt) / 1000)
+      const d = Math.hypot(goal.x - me.x, goal.z - me.z), sp = Math.min(d, (speed * paceOf(b) * dt) / 1000)
       if (d > 0.01) (me.x += ((goal.x - me.x) / d) * sp), (me.z += ((goal.z - me.z) / d) * sp)
     }
     for (const e of boutTick(b, dt, me)) if (e.type === 'phase') half = q.t / 1000
