@@ -24,3 +24,51 @@ test('the city’s plan lost on the way: the page is loaded once more, as for an
 test('“didn’t load properly” can be seen: the title hides everything else in the page, but not that', () => {
   assert.match(css, /\.opening > :not\([^)]*#sorry[^)]*\)/)
 })
+
+// The page's own first script, with a tab's storage and a clock of the test's.
+const START = page.match(/<script>\s*(\/\/ The page and its scripts are one build[\s\S]*?)<\/script>/)[1]
+function tab({ note = null, now = 1e12, storage = true, tag = {}, body = true } = {}) {
+  const g = { note, now, loads: 0, said: 0, guard: null }
+  const box = () => ({ style: {}, querySelector: () => (g.button = {}) })
+  g.open = async (what = (rome) => rome.again()) => {
+    g.button = null
+    const store = { getItem: () => g.note, setItem: (_, v) => (g.note = String(v)), removeItem: () => (g.note = null) }
+    const document = { body: body ? { append: () => g.said++ } : null, createElement: (n) => (n === 'body' ? { append: () => g.said++ } : box()), querySelector: (q) => (q.startsWith('script') ? tag : null), documentElement: { append: (b) => (document.body = b) } }
+    const window = {}, names = { window, document, performance: { getEntriesByType: () => [] }, location: { href: 'https://r/', origin: 'https://r', reload: () => g.loads++ }, addEventListener() {}, setTimeout: (f, ms) => { if (ms === 30000) g.guard = f }, Date: { now: () => g.now }, fetch: async () => {} }
+    Object.defineProperty(names, 'sessionStorage', { enumerable: true, get: () => { if (!storage) throw Error('denied'); return store } })
+    const run = new Function('$', 'with ($) {' + START.replace(/\brome\./g, 'window.rome.') + '}')
+    run(names)
+    await what(window.rome, g)
+    await new Promise((r) => setImmediate(r))
+    return [g.loads, g.said]
+  }
+  return g
+}
+test('a start that fails: loaded once more, then said, and never round and round', async () => {
+  const t = tab()
+  assert.deepEqual(await t.open(), [1, 0])
+  t.now += 110000 // (a slow line: nearly two minutes to the second failure)
+  assert.deepEqual(await t.open(), [1, 1])
+  assert.deepEqual(await t.open(), [1, 2])
+  t.button.onclick()
+  assert.equal(t.note, null)
+  assert.deepEqual(await t.open(), [3, 2]) // (Try again has a try of its own)
+  assert.deepEqual(await t.open(), [3, 3])
+})
+test('a note from long ago, without a time or from a clock put back does not count, but the one written then does', async () => {
+  for (const note of ['x ' + (1e12 - 601000), 'x', 'old', 'c077f08e13f3', 'x ' + (1e12 + 9e8)]) {
+    const t = tab({ note })
+    assert.deepEqual(await t.open(), [1, 0], note)
+    assert.deepEqual(await t.open(), [1, 1], note)
+  }
+  assert.deepEqual(await tab({ note: 'x ' + (1e12 - 5000) }).open(), [0, 1])
+})
+test('without storage it is said at once', async () => assert.deepEqual(await tab({ storage: false }).open(), [0, 1]))
+test('the page itself cut half way: once more, then said, even where it was cut before its body', async () => {
+  for (const body of [true, false]) {
+    const t = tab({ tag: null, body })
+    assert.deepEqual(await t.open((_, g) => g.guard()), [1, 0])
+    assert.deepEqual(await t.open((_, g) => g.guard()), [1, 1])
+  }
+  assert.deepEqual(await tab().open((_, g) => g.guard()), [0, 0])
+})
