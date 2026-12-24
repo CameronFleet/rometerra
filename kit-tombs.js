@@ -29,14 +29,14 @@ const TOMBS = {
 }
 // Where people belong, for the figures that move, as in kit-bigbaths.js: metres and turn of the tomb. Nothing is drawn for them here.
 export const people = [
-  { id: 'westtumulus-pour-1', building: 'westtumulus', x: 2, z: 7.6, yaw: -1.3, y: 0.34, does: 'pour', look: 'dark mourning cloak, a small jug', first: true },
-  { id: 'westtumulus-sit-1', building: 'westtumulus', x: 7, z: 5.6, yaw: -1.57, y: 1.24, does: 'sit', with: ['westtumulus-sit-2'], look: 'tunic, ochre' },
-  { id: 'westtumulus-sit-2', building: 'westtumulus', x: -7, z: 6.4, yaw: 1.57, y: 1.24, does: 'sit', with: ['westtumulus-sit-1'], look: 'long dress, blue' },
-  { id: 'easttumulus-water-1', building: 'easttumulus', x: 7, z: 12.4, yaw: 0.5, y: 0.05, does: 'water', look: 'tunic, green; a jug for the flowers', first: true },
-  { id: 'easttumulus-sit-1', building: 'easttumulus', x: -5.9, z: 11.6, yaw: 0, y: 0.5, does: 'sit', look: 'long dress, wine red, grey hair' },
-  { id: 'eastportraits-carve-1', building: 'eastportraits', x: 0, z: 4.35, yaw: 3.14, y: 0.34, does: 'carve', look: 'work tunic, stone dust', first: true },
-  { id: 'eastportraits-sit-1', building: 'eastportraits', x: 4.2, z: 3.8, yaw: 0, y: 0.8, does: 'sit', look: 'long dress, ochre' },
-  { id: 'westportraits-lay-1', building: 'westportraits', x: 1.4, z: 5.1, yaw: 3.14, y: 0.34, does: 'lay flowers', look: 'white tunic, a wreath in the hands', first: true },
+  { id: 'westtumulus-pour-1', building: 'westtumulus', x: 2, z: 7.6, yaw: -1.3, y: 0.34, does: 'pour', look: { dress: 'tunic', c: 0x3a3440 }, first: true }, // a dark mourning cloak; a small jug
+  { id: 'westtumulus-sit-1', building: 'westtumulus', x: 7, z: 5.6, yaw: -1.57, y: 1.24, does: 'sit', with: ['westtumulus-sit-2'], look: { dress: 'tunic', c: 0xd9a441 } },
+  { id: 'westtumulus-sit-2', building: 'westtumulus', x: -7, z: 6.4, yaw: 1.57, y: 1.24, does: 'sit', with: ['westtumulus-sit-1'], look: { dress: 'long', c: 0x2f6f8c } },
+  { id: 'easttumulus-tend-1', building: 'easttumulus', x: 7, z: 12.4, yaw: 0.5, y: 0.05, does: 'tend', look: { dress: 'tunic', c: 0x5f7a3a }, first: true }, // a jug for the flowers
+  { id: 'easttumulus-sit-1', building: 'easttumulus', x: -5.9, z: 11.6, yaw: 0, y: 0.5, does: 'sit', look: { dress: 'long', c: 0x7a2333, hair: 0xb8b4aa } },
+  { id: 'eastportraits-carve-1', building: 'eastportraits', x: 0, z: 4.35, yaw: 3.14, y: 0.34, does: 'carve', look: { dress: 'tunic', c: 0x7a4a2a }, first: true }, // for work, stone dust on it
+  { id: 'eastportraits-sit-1', building: 'eastportraits', x: 4.2, z: 3.8, yaw: 0, y: 0.8, does: 'sit', look: { dress: 'long', c: 0xd9a441 } },
+  { id: 'westportraits-lay-1', building: 'westportraits', x: 1.4, z: 5.1, yaw: 3.14, y: 0.34, does: 'lay flowers', look: { dress: 'tunic', c: 0xf4ead2 }, first: true }, // a wreath in the hands
 ]
 // Where the pyramid stands (art.js sets it on free ground near its mark), so that landscape.js and big-trees.js leave out the trees that would grow in it.
 export const PYRAMID = [-205, 1032]
