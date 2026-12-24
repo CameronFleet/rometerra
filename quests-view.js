@@ -38,6 +38,7 @@ import { text as ink2Text, cast as ink2Cast } from './quests/text-ink2.js'
 import { isTracked, plainHint } from './quest-pill.js'
 import { questStatus, questLog, currentQuest, look, startStep } from './quest-status.js'
 import { journal as questPages, FEUD } from './journal.js' // the Quests page
+import { rewardRows, closing, showDone } from './done-view.js' // the end of a quest
 import { devComplete, devJump, devSkipTo, devReset } from './dev-tools.js'
 
 // How near (m) Lucius must be for a step at a place to open without walking there.
@@ -442,18 +443,12 @@ export function questsStage(s, view, deps) {
   }
   function finished(id, rewards) {
     const q = reg[id]
-    const bits = [
-      ...Object.entries(rewards.xp).map(([k, n]) => '+' + n + ' ' + k + ' XP'),
-      rewards.gold ? '+' + rewards.gold + ' d' : '',
-      ...Object.entries(rewards.items).map(([k, n]) => n + ' × ' + items[k][0]),
-      ...rewards.kit.map((k) => equipment[k].name),
-      rewards.papers.length ? rewards.papers.length + (rewards.papers.length > 1 ? ' papers' : ' paper') : '',
-      rewards.dignitas ? '+' + rewards.dignitas + ' Dignitas' : '',
-      ...(rewards.vows || []).map((k) => vows[k].name),
-    ].filter(Boolean)
     close()
     sound.tell?.('quest', 'answer') || sound([392, 523, 659])
-    if (!q.after) notify(q.name + ' complete · ' + bits.join(' · '), 5200)
+    // The page of a finished quest (done-view.js): all of it is paid and saved by now. The level stamp's news is on it.
+    const rows = rewardRows(rewards, s, { item: (k) => items[k]?.[0], kit: (k) => equipment[k]?.name, paper: (k) => paperBook[k]?.name, vow: (k) => vows[k]?.name })
+    deps.told?.(rows.filter((r) => r.up).map((r) => r.skill))
+    const won = (button, then) => showDone(card, { id, name: q.name, rows, words: closing(Q.closeText(s, q)), open: q.after, button, main: !q.side }, then)
     // Chain: follow the next story quest at once (strip, Go and resume card stay on the story).
     chained = null
     // The opening's end card comes before any M2 chapter quest is chained (M2, W7).
@@ -462,13 +457,7 @@ export function questsStage(s, view, deps) {
     if (q.side) {
       const wait = () => (document.querySelector('#veil:not([hidden])') || !card.hidden || onSand() ? setTimeout(wait, 2000) : s.focus || onward())
       const rest = () => setTimeout(wait, 7000)
-      if (!q.close) return rest(), true
-      // (What he has earned is seen first.)
-      const last = () => showCard({ title: 'Commentarii', text: Q.closeText(s, q), date: recalled(s, q) ? q.date : s.calendar, kind: 'page', recollection: recalled(s, q) }, 'Close', rest)
-      // (or: the card at once with everything on it, and whatever comes next waits behind it)
-      if (!q.after) return setTimeout(last, 3200), true
-      last()
-      card.querySelector('article p').insertAdjacentHTML('afterend', '<p class="earned">' + esc(q.name + ' complete · ' + bits.join(' · ')) + '</p><p class="earned">' + esc(q.after) + '</p>')
+      won('Continue', rest)
       return true
     }
     if (s.intro == null && !s.focus && !endFirst) {
@@ -483,13 +472,7 @@ export function questsStage(s, view, deps) {
     // After Nine Black Beans (the whole slice done): the opening's end card, once.
     const after = () => (!chained && sliceIds.includes(id) && sliceOver(s, reg) && !s.flags?.['opening-end'] ? endCard() : onward())
     const hook = () => (q.hook ? showCard({ title: 'Next', text: q.hook, kind: 'hook' }, 'Close', after) : after())
-    if (q.close)
-      showCard(
-        { title: 'Commentarii', text: Q.closeText(s, q), date: recalled(s, q) ? q.date : s.calendar, kind: 'page', recollection: recalled(s, q) },
-        q.hook ? 'Turn the page' : 'Close',
-        hook,
-      )
-    else hook()
+    won(chained ? 'Next: ' + reg[chained].name : 'Continue', hook)
     return true
   }
   // The end of Act I's opening: what is open now, and where to go next.
