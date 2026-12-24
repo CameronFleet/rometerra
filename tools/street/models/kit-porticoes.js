@@ -5,7 +5,7 @@ import { P, C, dim, pi, lamp, fleck, amphora } from '../kit/parts.js'
 import { flatLetters, letters, beak } from '../kit/forum.js'
 const tau = 2 * pi, both = [-1, 1], range = (n) => Array.from({ length: n }, (_, i) => i), { sin, cos, hypot, abs, max, min, round, floor } = Math
 const TRAV = [0.98, 0.84, 0.56], MARBLE = [1.1, 1.05, 0.86], SHADE = [0.9, 0.8, 0.58], TUFA = 0xb9925f, TUFA2 = 0xa67c4e, SAND = 0xe3cda2, SAND2 = 0xd8bd8c, PLANK = 0xc08f58, PLANK2 = 0xa9763f, PINE = 0xb07a4a, DARK = 0x4a2c20, CEIL = 0x7a4a2c
-const RED = 0xa8322a, WINE = 0x7c2320, OCHRE = 0xe0a13a, TEAL = 0x2b7280, INK = 0x33211c, SKIN = 0xc9814f, HAIR = 0x3a1f1c, CREAM = [1.06, 0.98, 0.76], GREEN = 0x5f7a3c, GREEN2 = 0x7f9a48, BRONZE = 0xa8702f, SALT = [1.2, 1.18, 1.1], PITCH = 0x3a2c28, ROPE = 0xd8b67c, WATER = 0x3f93a0
+const RED = 0xa8322a, WINE = 0x7c2320, OCHRE = 0xe0a13a, TEAL = 0x2b7280, INK = 0x33211c, SKIN = 0xc9814f, CREAM = [1.06, 0.98, 0.76], GREEN = 0x5f7a3c, GREEN2 = 0x7f9a48, BRONZE = 0xa8702f, SALT = [1.2, 1.18, 1.1], PITCH = 0x3a2c28, ROPE = 0xd8b67c, WATER = 0x3f93a0
 const FLOOR = 0.16 // as high as the old paving lay
 // ---------------------------------------------------------------- the common parts
 const near = (b) => b.level === 2
@@ -65,16 +65,8 @@ function picture(b, x, y, z, w, h, i, s = 1) {
   if (i % 3 === 1) { t([[-0.45, 0.42], [0.05, 0.42], [-0.2, 0.74]], 0x5e7f74); t([[-0.1, 0.42], [0.45, 0.42], [0.2, 0.64]], 0x77926a); t([[0.18, 0.1], [0.34, 0.1], [0.26, 0.52]], CREAM) } // hills, a woman in white
   if (i % 3 === 2) { t([[-0.3, 0.1], [-0.12, 0.1], [-0.2, 0.62]], 0x8d2c3a); t([[0.02, 0.1], [0.2, 0.1], [0.12, 0.62]], 0x2f5f78); t([[0.24, 0.1], [0.4, 0.1], [0.32, 0.5]], CREAM) } // three people
 }
-// Somebody at work; the tunic takes the cloth's colour.
-function man(b, x, z, ry = 0, { hands = [[-0.3, 1.2, 0.42], [0.3, 1.2, 0.42]], y = FLOOR, sit = 0, c = 0xffffff } = {}) {
-  if (!b.level) return
-  b.at(x, y - sit, z, () => {
-    if (!near(b)) { b.flag(3, () => b.box(0, 0.4, 0, 0.6, 1.1, 0.42, c, 'fblr')); b.box(0, 1.5, 0, 0.46, 0.62, 0.46, HAIR, 'fblrt'); return }
-    if (!sit) for (const t of both) b.box(t * 0.16, 0, 0, 0.2, 0.7, 0.24, SKIN, 'fblr')
-    b.flag(3, () => b.lathe([[0.4, 0.58, 0.8], [0.32, 1], [0.37, 1.34], [0.15, 1.5]], 5, c)); b.lathe([[0.17, 1.46, 0.7], [0.28, 1.84]], 5, SKIN); b.lathe([[0.3, 1.8, 0.8], [0.27, 2.04], [0, 2.17]], 5, HAIR); b.box(0, 1.58, -0.18, 0.44, 0.34, 0.2, HAIR, 'b'); for (const t of both) b.box(t * 0.1, 1.7, 0.25, 0.06, 0.08, 0.02, INK, 'f')
-    for (const [i, h] of hands.entries()) b.limb([(i ? 1 : -1) * 0.32, 1.32, 0], h, 0.12, 0.085, SKIN, 4)
-  }, ry)
-}
+// What people sit on. (Nobody is modelled here: where they belong is the list `people` in kit-porticoes.js.)
+const stool = (b, x, z, h = 0.5, y = FLOOR) => { if (!b.level) return; b.box(x, y + h - 0.08, z, 0.52, 0.08, 0.46, PLANK, near(b) ? 'fblrtd' : 'ft'); if (near(b)) for (const s of both) for (const t of both) b.box(x + s * 0.2, y, z + t * 0.17, 0.07, h - 0.08, 0.07, PLANK2, 'fblr') }
 // The basket for the tablets.
 const basket = (b, x, y, z, s = 1) => b.level && b.at(x, y, z, () => { b.lathe([[0.26, 0], [0.34, 0.36], [0.3, 0.7]], near(b) ? 7 : 4, [0xb98444, 0xd0a05c]); if (near(b)) { flat(b, -0.2, 0.2, -0.2, 0.2, 0.62, CREAM); for (const i of range(3)) b.box(-0.1 + i * 0.1, 0.6, 0.06 * (i - 1), 0.05, 0.24, 0.16, i % 2 ? CREAM : PLANK, 'fblrt') } }, 0, s)
 // What may lie on open ground, where people walk: nothing higher than the shin.
@@ -108,10 +100,10 @@ function voteSide(b) {
   b.box(1.4, 0.95, 1.7, 2.2, 0.12, 1.25, PLANK, near(b) ? 'fblrt' : 'ft'); for (const t of [0.4, 2.4]) if (near(b)) for (const s of both) b.box(t, FLOOR, 1.7 + s * 0.5, 0.14, 0.8, 0.14, PLANK2, 'fblr')
   b.quad([-2.6, 0.2, 2.32], [0.3, 1.05, 2.32], [0.3, 1.05, 1.08], [-2.6, 0.2, 1.08], PLANK2); basket(b, 2.1, 1.07, 1.7)
 }
-function voteQueue(b) { // at one gangway: three wait on the ramp, one drops his tablet in, a warden watches the basket
+function voteDesk(b) { // where the warden of the basket writes: a small desk, tablets, a stool
   if (!b.level) return
-  for (const [i, x, y] of [[0, -3.3, FLOOR], [1, -1.7, 0.5], [2, -0.3, 0.98]]) man(b, x, 1.7, pi / 2, { y, c: [CREAM, 0xb5623a, 0x7f9a48][i], hands: [[-0.26, 1, 0.3], [0.2, 1.25, 0.42]] })
-  man(b, 1.25, 1.7, pi / 2, { y: 1.07, c: CREAM, hands: [[-0.3, 0.8, 0.1], [0.12, 1.15, 0.62]] }); if (near(b)) b.box(1.9, 2.15, 1.6, 0.2, 0.28, 0.05, PLANK, 'fblrt')
+  b.box(0, FLOOR + 0.82, 0, 1.3, 0.08, 0.7, PLANK, near(b) ? 'fblrtd' : 'ft'); stool(b, 0, -0.75)
+  if (near(b)) { for (const s of both) b.box(s * 0.55, FLOOR, 0, 0.1, 0.82, 0.6, PLANK2, 'fblr'); for (const i of range(4)) b.box(-0.42 + 0.27 * i, FLOOR + 0.9, i % 2 ? 0.08 : -0.06, 0.22, 0.05 + 0.05 * i, 0.34, i % 2 ? CREAM : 0xc79a5a, 'fblrt', 0.15 * i) }
 }
 function voteWall(b) { // the ends of the long sides: palisade only, 15.75 m
   const L = 15.75, h = 3.7
@@ -222,9 +214,9 @@ function countBay(b) { // 20 m of the hall, from front to back
   }
 }
 const countColumn = (b) => column(b, 0, 0, 8.3, 0.44, { stone: MARBLE, foot: 0xc85a3c, cap: CREAM, kind: 'leafy', n: 6 })
-function countClerk(b) { // beside a front column: he reads the tablets out and drops them in the basket
+function countPost(b) { // beside a front column, where a clerk reads the tablets out: a stool, a pile, the basket
   if (!b.level) return
-  man(b, 0, 0, 0, { hands: [[-0.2, 1.25, 0.46], [0.24, 1.05, 0.5]] }); if (near(b)) { b.box(-0.12, 1.2, 0.52, 0.34, 0.4, 0.05, CREAM, 'fblrt', 0.2); basket(b, 0.75, FLOOR, 0.25, 0.9) }
+  stool(b, 0, 0); basket(b, 0.72, FLOOR, 0.25, 0.9); if (near(b)) for (const i of range(3)) b.box(0.04 * i, FLOOR + 0.5 + 0.08 * i, 0, 0.36, 0.07, 0.28, i % 2 ? 0xc79a5a : CREAM, 'fblrt', 0.3 * i)
 }
 const countHalf = (b) => { if (!b.level) return; b.box(0, 0, -0.1, 0.8, 3.1, 0.5, 0xc85a3c, 'flr'); b.box(0, 3.1, -0.1, 0.72, 5, 0.42, CREAM, 'flr'); b.box(0, 8.1, -0.1, 1.05, 0.5, 0.7, OCHRE, near(b) ? 'flrd' : 'f') } // square, against the back wall
 function table(b, x, z, w, i = 0) { // tablets in piles of ten
@@ -300,11 +292,10 @@ function shipKeel(b) { // a new ship begun: keel on its blocks, the first floor 
   for (const i of range(5)) b.box(0, FLOOR, -10 + i * 5, 1.1, 0.06, 0.5, PLANK2, 'fblrt')
   for (const i of range(9)) { const z = -8 + i * 2, w = 1.65 - 0.012 * z * z; for (const s of both) b.quad([s * 0.1, FLOOR + 0.18, z + s * 0.13], [s * 0.1, FLOOR + 0.18, z - s * 0.13], [s * w, FLOOR + 0.225, z - s * 0.13], [s * w, FLOOR + 0.225, z + s * 0.13], 0xe0b67a) }
 }
-function caulker(b) { // on a low stool under the turn of the hull, driving tow into a seam; the hull at +z
+function caulkPlace(b) { // under the turn of the hull: a low stool, the mallet on it, a tub of tow
   if (!b.level) return
-  man(b, 0, 0, 0, { sit: 0.55, hands: [[-0.24, 1.62, 0.52], [0.3, 1.45, 0.5]] }); b.box(0, 0, -0.05, 0.5, 0.34, 0.5, PLANK2, near(b) ? 'fblrt' : 'f'); if (!near(b)) return
-  for (const t of both) b.limb([t * 0.16, 0.42, 0.1], [t * 0.2, 0.1, 0.62], 0.12, 0.1, SKIN, 4)
-  beam(b, [0.32, 1.02, 0.5], [0.1, 1.24, 0.66], 0.035, PINE); b.box(0.06, 1.16, 0.62, 0.16, 0.18, 0.26, P.wood, 'fblrtd')
+  stool(b, 0, 0, 0.36, 0); if (!near(b)) return
+  b.limb([-0.16, 0.42, 0.05], [0.2, 0.42, -0.08], 0.03, 0.03, PINE, 3); b.box(0.2, 0.36, -0.08, 0.14, 0.14, 0.24, P.wood, 'fblrt', 0.3); b.at(0.62, 0, 0.1, () => b.lathe([[0.22, 0], [0.27, 0.34], [0.2, 0.42], [0, 0.46]], 6, [PLANK2, ROPE, ROPE]))
 }
 function shipGear(b) { // what the yard leaves lying: timber, a coil, oars, an adze and its chips
   if (!near(b)) return
@@ -421,11 +412,10 @@ function saltSign(b) { // over the middle arches: a raised front with the trade'
   b.tri([3.7, 7.5, 11.25], [-3.7, 7.5, 11.25], [0, 9, 11.25], CREAM); for (const s of both) b.at(0, 0, 11.6, () => slope(b, -0.6, 0.6, 3.95, 7.4, 0, 9.1, { step: 0.6 }), (s * pi) / 2)
   letters(b, (u, v, h) => [u, v, 11.96 + h], 'SAL', 0, 5.45, 1.5, 4.4, { color: RED, thick: 0.17 }); heap(b, 0, 11.98, 0.75, 0.9, 7.55)
 }
-function mule(b) { // a pack mule with two sacks, waiting; faces +z
+function cart(b) { // a hand cart of salt, tipped on its shafts; the shafts at +x
   if (!b.level) return
-  const c = 0x8b8580, d = dim(c, 0.6); b.at(0, 1.45, 0, () => b.lathe(near(b) ? [[0, -1.1], [0.8, -0.95], [1, -0.3], [0.95, 0.5], [0.6, 1], [0, 1.1]] : [[0.7, -1], [1, 0], [0.7, 1], [0, 1.05]], near(b) ? 6 : 4, c), 0, [0.42, 0.95, 0.44], pi / 2)
-  for (const u of both) for (const v of both) b.box(u * 0.23, 0, v * 0.68, 0.18, 1.35, 0.2, d, near(b) ? 'fblr' : 'fr'); b.limb([0, 1.6, 0.68], [0, 2.4, 1.45], 0.21, 0.19, c, 5, false); b.limb([0, 2.48, 1.33], [0, 2.18, 2], 0.22, 0.14, c, 5)
-  if (near(b)) { for (const u of both) { b.box(u * 0.16, 2.5, 1.4, 0.08, 0.42, 0.06, c, 'fblrt'); b.at(u * 0.6, 1.2, 0, () => bag(b, P.sack), 0, 0.7) } b.limb([0, 1.6, -0.95], [0, 0.6, -1.07], 0.07, 0.05, d, 4, false) } else b.box(0, 1.2, 0, 1.6, 0.5, 0.9, P.sack, 'fblrt')
+  b.at(0, 0.62, 0, () => { b.box(0, 0, 0, 1.7, 0.1, 1.05, PLANK, near(b) ? 'fblrtd' : 'ft'); for (const s of both) b.box(0, 0.1, s * 0.5, 1.7, 0.34, 0.07, PLANK2, near(b) ? 'fbt' : 'f'); if (!near(b)) return b.box(0, 0.1, 0, 1.4, 0.5, 0.8, P.sack, 'fblrt'); b.box(-0.84, 0.1, 0, 0.07, 0.34, 1, PLANK2, 'lrt'); b.at(-0.35, 0.04, 0, () => bag(b, P.sack), 0.3, 0.72); b.at(0.4, 0.04, 0.05, () => bag(b, 0xe6cfa2), -0.4, 0.68); for (const s of both) beam(b, [0.8, 0.05, s * 0.4], [2.1, -0.52, s * 0.34], 0.05, PINE) })
+  for (const s of both) b.at(-0.1, 0.52, s * 0.62, () => { b.lathe([[0.52, -0.05], [0.52, 0.05]], near(b) ? 10 : 6, P.wood); for (const u of near(b) ? both : [s]) { const n = near(b) ? 10 : 6; for (const i of range(n)) { const a = (i * tau) / n, c = ((i + 1) * tau) / n; b.tri([0, u * 0.05, 0], [cos(a) * 0.52, u * 0.05, sin(a) * 0.52], [cos(c) * 0.52, u * 0.05, sin(c) * 0.52], i % 2 ? PLANK2 : PLANK) } } }, 0, 1, pi / 2)
 }
 // ---------------------------------------------------------------- the Portico of Livia: white walks, old pictures, one vine
 function liviaFront(b) { // 12 m; z = 0 is the lot's front edge
@@ -504,15 +494,15 @@ function vineStem(b) { // where it grows from the ground: one old stem, thick as
   if (!b.level) return
   for (const [p, q, r, e] of [[[0, 0, 2], [0.5, 1.7, 2.1], 0.34, 0.26], [[0.5, 1.7, 2.1], [0, 3.4, 2], 0.26, 0.22], [[0, 3.4, 2], [0.7, 5.2, 3.6], 0.22, 0.14], [[0.2, 3, 2], [-1.6, 5, 3.6], 0.17, 0.1]]) b.limb(p, q, r, e, 0x7a5a3c, near(b) ? 6 : 4, false)
 }
-function vinedresser(b) { // on a block beside the old stem, cutting grapes, his basket below
+function vinePlace(b) { // beside the old stem: a block to stand on, the basket half full, the knife
   if (!b.level) return
-  b.box(0, 0, 0, 0.8, 0.7, 0.7, TRAV, near(b) ? 'fblrt' : 'f'); man(b, 0, 0, 0, { y: 0.7, hands: [[-0.34, 2, 0.4], [0.3, 1.9, 0.45]] }); if (!near(b)) return
-  basket(b, 0.85, FLOOR, 0.1, 1.1); for (const [x, y] of [[0.32, 2.35], [0.75, 0.95], [0.95, 0.98]]) b.at(x, y, x < 0.5 ? 0.5 : 0.1, () => b.lathe([[0, 0], [0.14, 0.2], [0.08, 0.4]], 5, 0x5b2f52))
+  b.box(0, 0, 0, 0.8, 0.7, 0.7, TRAV, near(b) ? 'fblrt' : 'f'); basket(b, 0.85, FLOOR, 0.1, 1.1); if (!near(b)) return
+  for (const [x, y] of [[0.75, 0.95], [0.95, 0.98]]) b.at(x, y, 0.1, () => b.lathe([[0, 0], [0.14, 0.2], [0.08, 0.4]], 5, 0x5b2f52)); b.box(-0.12, 0.7, 0.12, 0.36, 0.03, 0.06, 0x5b5a5e, 'fblrt', 0.5)
 }
-function benchSeat(b) { // two on a marble bench, talking
+function benchSeat(b) { // a marble bench for two
   if (!b.level) return
   b.box(0, 0.55, 0, 2.5, 0.16, 0.75, MARBLE, near(b) ? 'fblrtd' : 'ft'); if (near(b)) for (const t of both) b.box(t * 0.95, FLOOR, 0, 0.24, 0.4, 0.6, SHADE, 'fblr')
-  for (const t of both) { man(b, t * 0.55, 0, -t * 0.6, { sit: 0.05, c: t > 0 ? 0xc7588a : CREAM, hands: [[-0.24, 0.95, 0.36], t > 0 ? [0.3, 1.45, 0.5] : [0.24, 0.95, 0.36]] }); if (near(b)) for (const e of both) b.limb([t * 0.55 + e * 0.15, 0.7, 0.2], [t * 0.55 + e * 0.15, FLOOR, 0.55], 0.13, 0.1, SKIN, 4) }
+  if (near(b)) { b.box(0.5, 0.71, 0, 0.8, 0.1, 0.6, 0xc7588a, 'fblrt'); b.limb([-0.75, 0.77, 0.05], [-0.3, 0.77, -0.08], 0.06, 0.06, CREAM, 5) } // a cushion, a book left lying
 }
 function liviaFloor(b) { // 12 m of the court: a paved walk round grass and clipped box
   const X = 6, z0 = -16.3, z1 = 16.3
@@ -520,18 +510,16 @@ function liviaFloor(b) { // 12 m of the court: a paved walk round grass and clip
   for (const s of both) { const a = s > 0 ? 1.9 : -11, c = s > 0 ? 11 : -1.9; flat(b, -4.9, 4.9, a, c, FLOOR + 0.03, 0x93a552); if (!near(b)) continue; flat(b, -3.6, 3.6, a + 1.2, c - 1.2, FLOOR + 0.05, 0x809848)
     for (const t of both) { b.box(t * 4.9, FLOOR, (a + c) / 2, 0.3, 0.17, c - a, GREEN, 'lrt'); b.box(0, FLOOR, t > 0 ? c : a, 9.8, 0.17, 0.3, GREEN, 'fbt') } for (const i of range(4)) { const x = -2.7 + i * 1.8, z = (a + c) / 2 + (i % 2 ? 2 : -2), k = [0xd4553c, 0xf0dfbc, 0xc7588a][(i + (s > 0 ? 1 : 0)) % 3]; for (const j of range(6)) { const u = x + 1.5 * (fleck(i, j) - 0.5), v = z + 1.7 * (fleck(j, i + 7) - 0.5), e = 0.13 + 0.07 * (j % 2); b.quad([u - e, FLOOR + 0.1, v], [u, FLOOR + 0.13, v + e], [u + e, FLOOR + 0.1, v], [u, FLOOR + 0.13, v - e], j % 3 ? k : 0xf0dfbc) } } }
 }
-// ---------------------------------------------------------------- somebody at work, and a bench
-const teller = (b) => man(b, 0, 0, 0, { hands: [[-0.26, 1.15, 0.5], [0.22, 1.32, 0.44]], y: 0 })
+// ----------------------------------------------------------------
 const place = (draw) => ({ step: 0.006, draw })
 const named = (list) => Object.fromEntries(Object.entries(list).map(([k, p]) => ['port-' + k, typeof p === 'function' ? place(p) : p]))
 export default {
   id: 'porticoes', kind: 'street', name: 'Porticoes and halls', sub: 'Voting pens, a counting hall, ship-sheds, a salt store, a garden walk', notes: [],
   pieces: named({
-    'vote-side': voteSide, 'vote-wall': voteWall, 'vote-queue': voteQueue, 'vote-front': voteFront, 'vote-back': voteBack, 'vote-floor': voteFloor, 'vote-ropes': voteRopes, ...Object.fromEntries(TRIBES.map((t) => ['tribe-' + t, tribe(t)])),
-    'count-bay': countBay, 'count-column': countColumn, 'count-half': countHalf, 'count-clerk': countClerk, 'count-end': countEnd, 'count-gate': countGate,
-    'ship-front': shipFront, 'ship-back': shipBack, windlass, 'ship-tall': shipTall, 'ship-low': shipLow, 'ship-post': shipPost, 'ship-ram': shipRam, 'ship-slip': shipSlip, 'ship-keel': shipKeel, 'ship-gear': shipGear, caulker, 'ship-new': (b) => ship(b, true), 'ship-old': (b) => ship(b, false), 'ship-wall': shipWall, 'ship-tools': shipTools,
-    'salt-bay': saltBay, 'salt-end': saltEnd, 'salt-patch': saltPatch, 'salt-hoist': saltHoist, 'salt-heap': saltHeap, 'salt-sacks': saltSacks, 'salt-scale': saltScale, 'salt-door': saltDoor, 'salt-sign': saltSign, mule,
-    'livia-front': liviaFront, 'livia-column': liviaColumn, 'livia-inner': liviaInner, 'livia-half': liviaHalf, 'livia-rail': liviaRail, 'livia-back': liviaBack, 'livia-side': liviaSide, concord, fountain, vine, 'vine-stem': vineStem, 'livia-floor': liviaFloor, 'livia-gate': liviaGate, vinedresser, bench: benchSeat,
-    teller,
+    'vote-side': voteSide, 'vote-wall': voteWall, 'vote-desk': voteDesk, 'vote-front': voteFront, 'vote-back': voteBack, 'vote-floor': voteFloor, 'vote-ropes': voteRopes, ...Object.fromEntries(TRIBES.map((t) => ['tribe-' + t, tribe(t)])),
+    'count-bay': countBay, 'count-column': countColumn, 'count-half': countHalf, 'count-post': countPost, 'count-end': countEnd, 'count-gate': countGate,
+    'ship-front': shipFront, 'ship-back': shipBack, windlass, 'ship-tall': shipTall, 'ship-low': shipLow, 'ship-post': shipPost, 'ship-ram': shipRam, 'ship-slip': shipSlip, 'ship-keel': shipKeel, 'ship-gear': shipGear, 'caulk-place': caulkPlace, 'ship-new': (b) => ship(b, true), 'ship-old': (b) => ship(b, false), 'ship-wall': shipWall, 'ship-tools': shipTools,
+    'salt-bay': saltBay, 'salt-end': saltEnd, 'salt-patch': saltPatch, 'salt-hoist': saltHoist, 'salt-heap': saltHeap, 'salt-sacks': saltSacks, 'salt-scale': saltScale, 'salt-door': saltDoor, 'salt-sign': saltSign, 'salt-cart': cart,
+    'livia-front': liviaFront, 'livia-column': liviaColumn, 'livia-inner': liviaInner, 'livia-half': liviaHalf, 'livia-rail': liviaRail, 'livia-back': liviaBack, 'livia-side': liviaSide, concord, fountain, vine, 'vine-stem': vineStem, 'livia-floor': liviaFloor, 'livia-gate': liviaGate, 'vine-place': vinePlace, bench: benchSeat,
   }),
 }

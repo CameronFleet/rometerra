@@ -10,7 +10,7 @@ const { city } = await import('../art.js')
 const { objects, walkable } = await import('../world.js')
 const { elevation } = await import('../geography.js')
 const { plan } = await import('../kit-porticoes-far.js')
-const { takes, places, OFF } = await import('../kit-porticoes.js')
+const { takes, places, people, OFF } = await import('../kit-porticoes.js')
 const { bench } = await import('../tools/street/kit/parts.js')
 const { default: models } = await import('../tools/street/models/kit-porticoes.js')
 const { publicFiles } = await import('../files.js')
@@ -79,4 +79,14 @@ test('the kit is light, and the page may fetch it', () => {
   const size = (q) => gzipSync(readFileSync(new URL(`../kit-porticoes-${q}.js`, import.meta.url))).length
   assert.ok(size('far') < 40960 && size('far') + size('near') < 1e6, `${size('far')}, ${size('near')}`)
   for (const q of ['', '-far', '-near']) assert.ok(publicFiles.has(`kit-porticoes${q}.js`), q)
+})
+test('the places for people: each once, on its lot, and who does something together names the others', () => {
+  const ids = new Set(people.map((p) => p.id))
+  assert.equal(ids.size, people.length)
+  for (const p of people) {
+    const o = lot(p.building)
+    for (const [x, z] of [[p.x, p.z], ...(p.path || [])]) assert.ok(Math.abs(x) < o.width / 2 && Math.abs(z) < o.depth / 2, p.id)
+    for (const q of p.with || []) assert.ok(q !== p.id && people.find((r) => r.id === q)?.with?.includes(p.id), p.id + ' with ' + q)
+    if (/^(ball|dice|wrestle|argue|massage)$/.test(p.does)) assert.ok(p.with?.length, p.id)
+  }
 })

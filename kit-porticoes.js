@@ -19,8 +19,7 @@ function northvote(o) {
     for (const i of range(6)) {
       const parts = [{ k: 'port-vote-side' }]
       for (const j of range(3)) if (TRIBES[t]) parts.push({ k: 'port-tribe-' + TRIBES[t++], x: (j - 1) * 22 / 3, y: 3.28, z: 2.68 })
-      if (i === (s > 0 ? 5 : 4)) parts.push({ k: 'port-vote-queue' })
-      if (i % 3 === 1) parts.push({ k: 'port-teller', x: 3.4, y: 0.16, z: 1.7, yaw: -pi / 2, colours: [PALE, PALE, HUES[(i + (s > 0 ? 1 : 0)) % 5]] })
+      if (i % 3 === 1) parts.push({ k: 'port-vote-desk', x: 3.35, z: 1.7, yaw: -pi / 2 })
       out.push(at(`side${s}${i}`, s * X, (i - 2.5) * 22, inward(s), parts, { colours: [[PLASTER, OCHRE, SAND][i % 3], TILE, HUES[i % 5]], boxes: [[0, 0.45, 22, 0.9, 0, 5], [0, 1.9, 22, 4.3, 4.2, 5.8]] }))
     }
     for (const e of S) for (const i of range(2)) out.push(at(`wall${s}${e}${i}`, s * X, e * (73.875 + i * 15.75), inward(s), [{ k: 'port-vote-wall' }], { colours, boxes: [[0, 0.45, 15.75, 0.9, 0, 3.9]] }))
@@ -36,10 +35,10 @@ function diribitorium(o) {
     const m = (i - 3.5) * 20, mine = us.filter((u) => Math.abs(u - m) < 10)
     const parts = [{ k: 'port-count-bay' }, ...mine.flatMap((u) => [{ k: 'port-count-column', x: u - m, z: Z - 1 }, { k: 'port-count-half', x: u - m, z: 1 - Z }])]
     if (i === 3) parts.push({ k: 'port-count-gate', x: -0.5 - m, z: Z - 0.3 })
-    if (i > 1 && i < 6) parts.push({ k: 'port-count-clerk', x: mine[2] - m - 0.75, z: Z - 1.2, yaw: i % 2 ? 0.3 : 0.55, colours: [PALE, PALE, HUES[i % 5]] })
+    if (i > 1 && i < 6) parts.push({ k: 'port-count-post', x: mine[2] - m - 0.75, z: Z - 1.2, yaw: i % 2 ? 0.3 : 0.55 })
     out.push(at(i, m, 0, 0, parts, { colours: [PLASTER, i % 2 ? 0xfbeee4 : TILE, BLUE], thin: true, boxes: [[0, 0, 20, 2 * Z, EAVES, 17.2], [0, 0.4 - Z, 20, 0.8, 0, 9.4], ...mine.map((u) => [u - m, Z - 1, 0.9, 0.9, 0, 9])] }))
   }
-  for (const s of S) out.push(at('end' + s, s * 80, 0, inward(s), [{ k: 'port-count-end' }, ...[-12.4, 4.1].map((x, i) => ({ k: 'port-teller', x: x + 1.5, y: 0.16, z: 1.12, colours: [PALE, PALE, HUES[i + (s > 0 ? 2 : 0)]] }))], { colours: [PLASTER, TILE, RED], boxes: [[0, 0.45, 2 * Z, 0.95, 0, 9.4], [0, 0.45, 24, 0.95, 9.4, 13.4], [0, 2, 33, 1.3, 0, 1.4]] }))
+  for (const s of S) out.push(at('end' + s, s * 80, 0, inward(s), [{ k: 'port-count-end' }], { colours: [PLASTER, TILE, RED], boxes: [[0, 0.45, 2 * Z, 0.95, 0, 9.4], [0, 0.45, 24, 0.95, 9.4, 13.4], [0, 2, 33, 1.3, 0, 1.4]] }))
   return out
 }
 const EAVES = 9.4
@@ -55,7 +54,7 @@ function navalia(o) {
   }
   for (const s of S) {
     for (const i of range(3)) out.push(at(`wall${s}${i}`, s * X, (i - 1) * 21.25, inward(s), [{ k: 'port-ship-wall' }], { colours: [SAND, TILE, RED], boxes: [[0, 0.5, 21.25, 1, 0, 3]] }))
-    out.push(at('ship' + s, s * X, 0, inward(s), [{ k: s < 0 ? 'port-ship-old' : 'port-ship-new', yaw: 0 }, { k: 'port-ship-tools', x: s * 1.5 }, ...[-6.5, 6.8].map((x, i) => ({ k: 'port-caulker', x, z: 3, yaw: pi, colours: [PALE, PALE, [OCHRE, BLUE][i]] }))], { small: 2, boxes: [[0, 2.1, 38, 2.6, 0.9, 4.8]] }))
+    out.push(at('ship' + s, s * X, 0, inward(s), [{ k: s < 0 ? 'port-ship-old' : 'port-ship-new', yaw: 0 }, { k: 'port-ship-tools', x: s * 1.5 }, ...[-6.5, 6.8].map((x) => ({ k: 'port-caulk-place', x, z: 3, yaw: pi }))], { small: 2, boxes: [[0, 2.1, 38, 2.6, 0.9, 4.8]] }))
   }
   return out
 }
@@ -66,9 +65,7 @@ function southporticus(o) {
     if (i === 0) parts.push({ k: 'port-salt-end', x: -4.5 }); if (i === 11) parts.push({ k: 'port-salt-end', x: 4.5, yaw: 0, sx: -1 })
     parts.push(i % 3 === 1 ? { k: 'port-salt-hoist' } : { k: 'port-salt-patch', sx: i % 2 ? -1 : 1 })
     if (i === 5) parts.push({ k: 'port-salt-sign', x: 4.5 })
-    if (i === 1 || i === 7) parts.push({ k: 'port-teller', x: 2.6, y: 0.5, z: 6.8, yaw: -0.8, colours: [PALE, PALE, [BLUE, GREEN][i % 2]] })
-    if (i === 4) parts.push({ k: 'port-teller', x: -1.1, y: 0.5, z: 7.9, yaw: pi, colours: [PALE, PALE, OCHRE] })
-    if (i === 3 || i === 9) parts.push({ k: 'port-mule', x: 1.6, y: 0.5, z: 8, yaw: pi / 2 + 0.3 }, { k: 'port-teller', x: -0.9, y: 0.5, z: 8.3, yaw: pi / 2, colours: [PALE, PALE, RED] })
+    if (i === 3 || i === 9) parts.push({ k: 'port-salt-cart', x: 0.6, y: 0.5, z: 8.2, yaw: 0.35 })
     return at(i, (i - 5.5) * 9, 0, 0, parts, { colours: [[0xf7e3bf, 0xefd3a4, 0xf9ead0][i % 3], [TILE, OLD, 0xf6e4d2][i % 3], HUES[i % 5]], boxes: [[0, -3.9, 9, 16.2, 0, 6.6], [0, -3.9, 6, 16.2, 6.6, 8.6], [0, 8.2, 9, 8.2, 4.7, 6.8], ...S.map((s) => [s * 3.85, 11.1, 1.3, 1, 0, 4.8]), ...(i === 5 ? [[4.5, 11.6, 7.2, 0.8, 5, 9]] : [])] })
   })
 }
@@ -86,10 +83,66 @@ function liviawalk(o) {
   }
   out.push(at('court', 0, 0, 0, beds.map((m) => ({ k: 'port-livia-floor', x: m }))))
   for (const [i, m] of [-37, -28, -19, 19, 28, 37].entries()) out.push(at('vine' + i, m, 0, 0, [{ k: 'port-vine', ...(i % 2 && { yaw: pi }) }], { thin: true, boxes: [[0, 0, 8, 24, 4.5, 5.6]] }))
-  for (const s of S) out.push(at('side' + s, s * X, 0, inward(s), [{ k: 'port-livia-side' }, { k: s > 0 ? 'port-concord' : 'port-fountain' }, { k: 'port-vine-stem', x: s * 5.4 }, s > 0 ? { k: 'port-vinedresser', x: 6.35, z: 1.7, yaw: -0.5 } : { k: 'port-bench', x: 5.4, z: 1.7 }], { colours: [ROSE, TILE, RED], boxes: [[0, 0.45, 2 * Z, 0.9, 0, 6.4], [0, 1.8, 2 * Z, 4.2, 5, 6.7]] }))
+  for (const s of S) out.push(at('side' + s, s * X, 0, inward(s), [{ k: 'port-livia-side' }, { k: s > 0 ? 'port-concord' : 'port-fountain' }, { k: 'port-vine-stem', x: s * 5.4 }, s > 0 ? { k: 'port-vine-place', x: 6.35, z: 1.7, yaw: -0.5 } : { k: 'port-bench', x: 5.4, z: 1.7 }], { colours: [ROSE, TILE, RED], boxes: [[0, 0.45, 2 * Z, 0.9, 0, 6.4], [0, 1.8, 2 * Z, 4.2, 5, 6.7]] }))
   return out
 }
 const ALL = { northvote, diribitorium, navalia, southporticus, liviawalk }
 export const OFF = [] // ids that keep their old drawing, e.g. ['northvote', 'navalia']
 export const takes = (mark) => mark.id in ALL && !OFF.includes(mark.id)
 export const places = (asked) => asked.flatMap((o) => ALL[o.id](o))
+// Where people belong, in the lot's own metres and turn (y: the floor or the seat). Drawn as nothing here: whoever draws the city's
+// people reads it. What has no routine yet draws nobody. first: the ones that matter most.
+export const people = [
+  { id: 'northvote-write-1', building: 'northvote', x: -16.43, z: -37.1, yaw: 0, y: 0.66, does: 'write', look: { dress: 'long', c: 0xf3e6c4 } },
+  { id: 'northvote-write-2', building: 'northvote', x: -16.43, z: 28.9, yaw: 0, y: 0.66, does: 'write', look: { dress: 'long', c: 0xf3e6c4 }, first: true },
+  { id: 'northvote-wait-3', building: 'northvote', x: -16.43, z: 31.75, yaw: -3.14, y: 1.07, does: 'wait', with: ['northvote-wait-4', 'northvote-wait-5', 'northvote-wait-6'], look: { dress: 'tunic', c: 0xf3e6c4 }, first: true },
+  { id: 'northvote-wait-4', building: 'northvote', x: -16.43, z: 33.3, yaw: -3.14, y: 0.98, does: 'wait', with: ['northvote-wait-3', 'northvote-wait-5', 'northvote-wait-6'], look: { dress: 'tunic', c: 0x6f8a45 } },
+  { id: 'northvote-wait-5', building: 'northvote', x: -16.43, z: 34.7, yaw: -3.14, y: 0.5, does: 'wait', with: ['northvote-wait-3', 'northvote-wait-4', 'northvote-wait-6'], look: { dress: 'tunic', c: 0xc8402c } },
+  { id: 'northvote-wait-6', building: 'northvote', x: -16.43, z: 36.3, yaw: -3.14, y: 0.16, does: 'wait', with: ['northvote-wait-3', 'northvote-wait-4', 'northvote-wait-5'], look: { dress: 'tunic', c: 0xf3e6c4 } },
+  { id: 'northvote-write-7', building: 'northvote', x: 16.43, z: -28.9, yaw: -3.14, y: 0.66, does: 'write', look: { dress: 'long', c: 0xf3e6c4 } },
+  { id: 'northvote-write-8', building: 'northvote', x: 16.43, z: 37.1, yaw: -3.14, y: 0.66, does: 'write', look: { dress: 'long', c: 0xf3e6c4 } },
+  { id: 'northvote-wait-9', building: 'northvote', x: 16.43, z: 56.25, yaw: 0, y: 1.07, does: 'wait', with: ['northvote-wait-10', 'northvote-wait-11', 'northvote-wait-12'], look: { dress: 'tunic', c: 0xf3e6c4 } },
+  { id: 'northvote-wait-10', building: 'northvote', x: 16.43, z: 54.7, yaw: 0, y: 0.98, does: 'wait', with: ['northvote-wait-9', 'northvote-wait-11', 'northvote-wait-12'], look: { dress: 'tunic', c: 0x6f8a45 } },
+  { id: 'northvote-wait-11', building: 'northvote', x: 16.43, z: 53.3, yaw: 0, y: 0.5, does: 'wait', with: ['northvote-wait-9', 'northvote-wait-10', 'northvote-wait-12'], look: { dress: 'tunic', c: 0xc8402c } },
+  { id: 'northvote-wait-12', building: 'northvote', x: 16.43, z: 51.7, yaw: 0, y: 0.16, does: 'wait', with: ['northvote-wait-9', 'northvote-wait-10', 'northvote-wait-11'], look: { dress: 'tunic', c: 0xf3e6c4 } },
+  { id: 'northvote-walk-13', building: 'northvote', x: 2.2, z: 40, yaw: -3.14, y: 0.16, does: 'walk', path: [[2.2, 40], [2.2, -60]], look: { dress: 'long', c: 0xf3e6c4 } },
+  { id: 'northvote-walk-14', building: 'northvote', x: -6.4, z: -60, yaw: 0, y: 0.16, does: 'walk', path: [[-6.4, -60], [-6.4, 30]], look: { dress: 'tunic', c: 0x2f7391 } },
+  { id: 'northvote-sweep-15', building: 'northvote', x: 10.8, z: 70, yaw: -3.14, y: 0.16, does: 'sweep', path: [[10.8, 70], [10.8, 52]], look: { dress: 'tunic', c: 0x8d2c3a } },
+  { id: 'diribitorium-write-1', building: 'diribitorium', x: -29.25, z: 23.18, yaw: 0.55, y: 0.66, does: 'write', look: { dress: 'long', c: 0xf3e6c4 } },
+  { id: 'diribitorium-write-2', building: 'diribitorium', x: -9.25, z: 23.18, yaw: 0.3, y: 0.66, does: 'write', look: { dress: 'long', c: 0xf3e6c4 }, first: true },
+  { id: 'diribitorium-write-3', building: 'diribitorium', x: 10.75, z: 23.18, yaw: 0.55, y: 0.66, does: 'write', look: { dress: 'long', c: 0xf3e6c4 }, first: true },
+  { id: 'diribitorium-write-4', building: 'diribitorium', x: 30.75, z: 23.18, yaw: 0.3, y: 0.66, does: 'write', look: { dress: 'long', c: 0xf3e6c4 } },
+  { id: 'diribitorium-count-5', building: 'diribitorium', x: -78.85, z: 10.9, yaw: 1.57, y: 0.16, does: 'count', look: { dress: 'tunic', c: 0x2f7391 } },
+  { id: 'diribitorium-count-6', building: 'diribitorium', x: -78.85, z: -5.6, yaw: 1.57, y: 0.16, does: 'count', look: { dress: 'tunic', c: 0xe8a938 } },
+  { id: 'diribitorium-count-7', building: 'diribitorium', x: 78.85, z: -10.9, yaw: -1.57, y: 0.16, does: 'count', look: { dress: 'tunic', c: 0x2f7391 } },
+  { id: 'diribitorium-count-8', building: 'diribitorium', x: 78.85, z: 5.6, yaw: -1.57, y: 0.16, does: 'count', look: { dress: 'tunic', c: 0xe8a938 } },
+  { id: 'diribitorium-count-9', building: 'diribitorium', x: -55.6, z: 7.8, yaw: -3.14, y: 0.16, does: 'count', look: { dress: 'tunic', c: 0xc8402c } },
+  { id: 'diribitorium-count-10', building: 'diribitorium', x: -15.6, z: 7.8, yaw: -3.14, y: 0.16, does: 'count', look: { dress: 'tunic', c: 0x2f7391 }, first: true },
+  { id: 'diribitorium-count-11', building: 'diribitorium', x: 24.4, z: 7.8, yaw: -3.14, y: 0.16, does: 'count', look: { dress: 'tunic', c: 0xe8a938 } },
+  { id: 'diribitorium-count-12', building: 'diribitorium', x: 64.4, z: 7.8, yaw: -3.14, y: 0.16, does: 'count', look: { dress: 'tunic', c: 0x6f8a45 } },
+  { id: 'diribitorium-sweep-13', building: 'diribitorium', x: 30, z: -10, yaw: 1.57, y: 0.16, does: 'sweep', path: [[30, -10], [54, -10]], look: { dress: 'tunic', c: 0x8d2c3a } },
+  { id: 'diribitorium-walk-14', building: 'diribitorium', x: -40, z: 14, yaw: -1.57, y: 0.16, does: 'walk', path: [[-40, 14], [40, 14]], look: { dress: 'long', c: 0xf3e6c4 } },
+  { id: 'navalia-caulk-1', building: 'navalia', x: -52.62, z: 6.5, yaw: -1.57, y: 0.36, does: 'caulk', look: { dress: 'tunic', c: 0xe8a938 }, first: true },
+  { id: 'navalia-caulk-2', building: 'navalia', x: -52.62, z: -6.8, yaw: -1.57, y: 0.36, does: 'caulk', look: { dress: 'tunic', c: 0x2f7391 } },
+  { id: 'navalia-stoke-3', building: 'navalia', x: -52.52, z: 1.5, yaw: -1.57, y: 0.16, does: 'stoke', look: { dress: 'tunic', c: 0x8d2c3a } },
+  { id: 'navalia-caulk-4', building: 'navalia', x: 52.62, z: -6.5, yaw: 1.57, y: 0.36, does: 'caulk', look: { dress: 'tunic', c: 0xe8a938 }, first: true },
+  { id: 'navalia-caulk-5', building: 'navalia', x: 52.62, z: 6.8, yaw: 1.57, y: 0.36, does: 'caulk', look: { dress: 'tunic', c: 0x2f7391 } },
+  { id: 'navalia-stoke-6', building: 'navalia', x: 52.52, z: 1.5, yaw: 1.57, y: 0.16, does: 'stoke', look: { dress: 'tunic', c: 0x8d2c3a } },
+  { id: 'navalia-saw-7', building: 'navalia', x: -27.73, z: 6, yaw: 1.57, y: 0.16, does: 'saw', look: { dress: 'tunic', c: 0x6f8a45 } },
+  { id: 'navalia-saw-8', building: 'navalia', x: -35.92, z: 12, yaw: -1.57, y: 0.16, does: 'saw', look: { dress: 'tunic', c: 0xc8402c } },
+  { id: 'southporticus-weigh-1', building: 'southporticus', x: -14.6, z: 7.9, yaw: -3.14, y: 0.5, does: 'weigh', look: { dress: 'tunic', c: 0xe8a938 }, first: true },
+  { id: 'southporticus-weigh-2', building: 'southporticus', x: 30.4, z: 7.9, yaw: -3.14, y: 0.5, does: 'weigh', look: { dress: 'tunic', c: 0x2f7391 } },
+  { id: 'southporticus-sell-3', building: 'southporticus', x: -37.9, z: 6.8, yaw: -0.8, y: 0.5, does: 'sell', look: { dress: 'tunic', c: 0x6f8a45 }, first: true },
+  { id: 'southporticus-sell-4', building: 'southporticus', x: 16.1, z: 6.8, yaw: -0.8, y: 0.5, does: 'sell', look: { dress: 'tunic', c: 0x2f7391 } },
+  { id: 'southporticus-load-5', building: 'southporticus', x: -23.7, z: 8.8, yaw: 1.57, y: 0.5, does: 'load', look: { dress: 'tunic', c: 0xc8402c } },
+  { id: 'southporticus-load-6', building: 'southporticus', x: 34.1, z: 8.2, yaw: -1.57, y: 0.5, does: 'load', look: { dress: 'tunic', c: 0x8d2c3a } },
+  { id: 'southporticus-shovel-7', building: 'southporticus', x: -48, z: 6.5, yaw: -3.14, y: 0.5, does: 'shovel', look: { dress: 'tunic', c: 0xf3e6c4 } },
+  { id: 'southporticus-shovel-8', building: 'southporticus', x: -3, z: 6.5, yaw: -3.14, y: 0.5, does: 'shovel', look: { dress: 'tunic', c: 0xe8a938 } },
+  { id: 'liviawalk-prune-1', building: 'liviawalk', x: 47.05, z: 6.35, yaw: -2.07, y: 0.7, does: 'prune', look: { dress: 'tunic', c: 0x6f8a45 }, first: true },
+  { id: 'liviawalk-sit-2', building: 'liviawalk', x: -47.05, z: -5.95, yaw: 0.97, y: 0.71, does: 'sit', with: ['liviawalk-sit-3'], look: { dress: 'long', c: 0xc7588a }, first: true },
+  { id: 'liviawalk-sit-3', building: 'liviawalk', x: -47.05, z: -4.85, yaw: 2.17, y: 0.71, does: 'sit', with: ['liviawalk-sit-2'], look: { dress: 'long', c: 0xf3e6c4 }, first: true },
+  { id: 'liviawalk-sweep-4', building: 'liviawalk', x: 24, z: -1, yaw: 1.57, y: 0.16, does: 'sweep', path: [[24, 0], [36, 0]], look: { dress: 'tunic', c: 0x8d2c3a } },
+  { id: 'liviawalk-walk-5', building: 'liviawalk', x: 0, z: 12.6, yaw: 1.57, y: 0.16, does: 'walk', path: [[-20, 12.6], [20, 12.6]], look: { dress: 'long', c: 0x2f7391 } },
+  { id: 'liviawalk-argue-6', building: 'liviawalk', x: -1, z: -3, yaw: 0.9, y: 0.16, does: 'argue', with: ['liviawalk-argue-7'], look: { dress: 'long', c: 0xf3e6c4 } },
+  { id: 'liviawalk-argue-7', building: 'liviawalk', x: 1, z: -2.4, yaw: -2.2, y: 0.16, does: 'argue', with: ['liviawalk-argue-6'], look: { dress: 'tunic', c: 0xc8402c } },
+]
