@@ -263,8 +263,8 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
         r.cur = { g, file, n: play(m, g, r.bufs[file], at, q.loop[0], q.loop) }
         r.k = k
         r.grid = at
-        // Only the lap that plays and the next stay unpacked.
-        const next = r.laps[Math.min(k + 1, r.laps.length - 1)]
+        // Only the lap that plays and the one after it stay unpacked (of two laps, the second is the last: lap 2's own is never asked for).
+        const next = r.laps[lapMusic(lap + 1, of)]
         for (const f of r.laps) if (f !== file && f !== next) r.files.delete(f), delete r.bufs[f]
       }
     if (done) {
@@ -283,7 +283,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
       return
     }
     if (r.k < 0) return void (here && start(t + 0.02))
-    if (k === r.k) return void (t > r.grid + 4 && (need(q.gear), need(q.finish), need(r.laps[Math.min(k + 1, r.laps.length - 1)])))
+    if (k === r.k) return void (t > r.grid + 4 && (need(q.gear), need(q.finish), need(r.laps[lapMusic(lap + 1, of)])))
     if (!here || t < r.grid) return
     const at = barLine(r.grid, q.bar, t, 0.8), gear = need(q.gear), was = r.cur
     if (gear) play(m, r.out, gear, at - q.bar, lead)
