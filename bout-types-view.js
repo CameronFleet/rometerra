@@ -9,10 +9,8 @@ import { baseKit, dressAs, typeOf } from './gladiator-kit.js'
 import { over } from './bout-types.js'
 
 export const isType = (k) => !!typeOf(k)
-// (Our Gaul fights without a shield: his words and his numbers say so.)
-export const wear = (rig, type, o = {}) => dressAs(rig, type, { ...o, shield: o.shield !== false && type !== 'gaul' })
 export function dressed(id, type, opts) {
-  const rig = wear(person(id, false, baseKit(type), true), type, opts)
+  const rig = dressAs(person(id, false, baseKit(type), true), type, opts)
   rig.g.traverse((m) => (m.frustumCulled = false))
   return rig
 }
@@ -21,21 +19,22 @@ const css = `
 #sandTypes[hidden]{display:none}
 #sandTypes h2{margin:0 auto 6px;width:max-content;padding:5px 16px;border-radius:12px;background:#2b1a12e8;font:700 19px/1.15 Cinzel,serif;color:#f6d592}
 #sandTypes .six{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
-#sandTypes button{position:relative;display:flex;align-items:flex-end;height:112px;min-width:44px;padding:0;border:2px solid #7a5230;border-radius:10px;background:none;color:inherit;overflow:hidden}
-#sandTypes button b{width:100%;padding:3px 0 4px;background:#2b1a12;font:700 min(11.5px,2.75vw)/1.1 system-ui;text-align:center}
-#sandTypes button[aria-pressed=true]{border-color:#ffd062;box-shadow:0 0 0 2px #ffd06288}
-#sandTypes button[aria-pressed=true] b{background:#8f2a1c;color:#fff6dc}
+#sandTypes .six button{position:relative;display:flex;align-items:flex-end;height:122px;min-width:44px;padding:0;border:2px solid #7a5230;border-radius:10px;background:none;color:inherit;overflow:hidden}
+#sandTypes .six button b{width:100%;padding:3px 0 4px;background:#2b1a12;font:700 min(11.5px,2.75vw)/1.1 system-ui;text-align:center}
+#sandTypes .six button[aria-pressed=true]{border-color:#ffd062;box-shadow:0 0 0 2px #ffd06288}
+#sandTypes .six button[aria-pressed=true] b{background:#8f2a1c;color:#fff6dc}
+#sandTypes .go{display:block;width:100%;min-height:48px;margin-top:6px;border:1px solid #d99a55;border-radius:12px;background:#b8461b;color:#fff3dc;font:700 17px/1.1 system-ui}
 #sandTypes .about{margin-top:6px;padding:9px 13px 10px;border-radius:12px;background:#2b1a12f0;text-align:center}
 #sandTypes .about p{margin:0}
 #sandTypes .about .who{color:#f0c987;font-size:13px}#sandTypes .about .who b{font:700 17px/1.2 Cinzel,serif;color:#ffe7a9}
 #sandTypes .about .how{font-weight:700;font-size:15.5px}
 #sandTypes .about .cost,#sandTypes .about .match{font-size:13px;color:#e8dcc0}
 #sandTypes .about .joke{margin-top:5px;font-size:13px;font-style:italic;color:#ffd98a}
-@media (orientation:portrait) and (min-height:560px){#sandTypes.first .six{grid-template-columns:repeat(3,1fr);gap:6px}#sandTypes.first button{height:min(148px,21vh)}#sandTypes.first button b{font-size:13.5px;padding:4px 0 5px}}
-@media (max-height:480px){#sandTypes{width:min(calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)),700px)}#sandTypes h2{font-size:16px;padding:3px 14px;margin-bottom:4px}#sandTypes button{height:118px}#sandTypes .about{padding:5px 12px 6px;margin-top:4px}#sandTypes .about .how{font-size:14.5px}#sandTypes .about p{display:inline}#sandTypes .about p:not(:last-child):after{content:' '}#sandTypes .about .joke{display:none}}
+@media (orientation:portrait) and (min-height:560px){#sandTypes.first .six{grid-template-columns:repeat(3,1fr);gap:6px}#sandTypes.first .six button{height:min(138px,19vh)}#sandTypes.first .six button b{font-size:13.5px;padding:4px 0 5px}}
+@media (max-height:480px){#sandTypes{width:min(calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)),700px)}#sandTypes h2{font-size:16px;padding:3px 14px;margin-bottom:4px}#sandTypes .six button{height:118px}#sandTypes.first .six button{height:104px}#sandTypes .go{position:absolute;right:0;top:-50px;width:auto;min-height:44px;margin:0;padding:0 26px}#sandTypes .about{padding:5px 12px 6px;margin-top:4px}#sandTypes .about .how{font-size:14.5px}#sandTypes .about p{display:inline}#sandTypes .about p:not(:last-child):after{content:' '}#sandTypes .about .joke{display:none}}
 `
-// text: quests/text-sand.js; pick(type): he has tapped one.
-export function typeBoard({ view, text, cast, still, pick }) {
+// text: quests/text-sand.js; pick(type): he has tapped one; go: the button of the very first time.
+export function typeBoard({ view, text, cast, still, pick, go }) {
   const W = text.types, el = document.createElement('div')
   el.id = 'sandTypes'
   el.hidden = true
@@ -51,27 +50,28 @@ export function typeBoard({ view, text, cast, still, pick }) {
   }
   function show(k, joke = false) {
     set.on = k
-    for (const b of el.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.type === k)
+    for (const b of el.querySelectorAll('.six button')) b.setAttribute('aria-pressed', b.dataset.type === k)
     el.querySelector('.about').innerHTML = about(k, set.foe, joke)
     set.cells = null // (the words may have moved them)
   }
   el.addEventListener('pointerdown', (e) => e.stopPropagation())
   el.addEventListener('click', (e) => {
     e.stopPropagation()
+    if (e.target.closest('.go')) return go()
     const k = e.target.closest('button')?.dataset.type
     if (k && set) show(k, pick(k))
   })
   const sun = () => { const l = new T.DirectionalLight(0xffefcd, 2.6); l.position.set(-4, 7, 6); return l }
   return {
     el,
-    // first: he has never chosen, so they are bigger and stand with a question over them.
+    // first: he has never chosen, so they are bigger, with a question over them and a button under them, and nobody goes in till he says so.
     open(on, { first = false } = {}) {
       if (set) this.close()
       const scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 1, 0.5, 30)
       scene.add(sun(), new T.HemisphereLight(0xe5f5ff, 0xffd2bf, 1.84))
       set = { scene, camera, on, t: 0, rigs: W.now.map((k, i) => { const rig = dressed('arena', k); rig.g.position.x = i * 9; scene.add(rig.g); return rig }) }
       el.className = first ? 'first' : ''
-      el.innerHTML = (first ? '<h2>' + W.title + '</h2>' : '') + '<div class="six">' + W.now.map((k) => '<button data-type="' + k + '"><b>' + W[k].name + '</b></button>').join('') + '</div><div class="about" aria-live="polite"></div>'
+      el.innerHTML = (first ? '<h2>' + W.title + '</h2>' : '') + '<div class="six">' + W.now.map((k) => '<button data-type="' + k + '"><b>' + W[k].name + '</b></button>').join('') + '</div><div class="about" aria-live="polite"></div>' + (first ? '<button class="go">' + text.bill.go + '</button>' : '')
       el.hidden = false
       show(on)
     },
@@ -81,8 +81,8 @@ export function typeBoard({ view, text, cast, still, pick }) {
       if (!set) return
       const r = view.renderer, size = r.getSize(new T.Vector2()), k = size.x / innerWidth
       set.t += dt
-      set.cells ||= [...el.querySelectorAll('button')].map((b) => { const q = b.getBoundingClientRect(), foot = b.firstChild.getBoundingClientRect().height; return [q.left + 2, q.top + 2, q.width - 4, q.height - 4 - foot] })
-      if ((set.look = (set.look || 0) + 1) % 20 === 0) set.cells = set.cells.some((c, i) => Math.abs(c[1] - 2 - el.querySelectorAll('button')[i].getBoundingClientRect().top) > 1) ? null : set.cells
+      set.cells ||= [...el.querySelectorAll('.six button')].map((b) => { const q = b.getBoundingClientRect(), foot = b.firstChild.getBoundingClientRect().height; return [q.left + 2, q.top + 2, q.width - 4, q.height - 4 - foot] })
+      if ((set.look = (set.look || 0) + 1) % 20 === 0) set.cells = set.cells.some((c, i) => Math.abs(c[1] - 2 - el.querySelectorAll('.six button')[i].getBoundingClientRect().top) > 1) ? null : set.cells
       if (!set.cells) return
       const auto = r.autoClear, tint = r.getClearColor(new T.Color()), alpha = r.getClearAlpha()
       r.autoClear = false
@@ -92,7 +92,7 @@ export function typeBoard({ view, text, cast, still, pick }) {
         rig.g.rotation.y = still() ? -0.4 : on ? -0.4 + set.t * 1.1 : -0.4 + 0.55 * Math.sin(set.t * 0.7 + i * 0.9)
         animate(rig, set.t + i, dt, false)
         // The whole man and his weapon, whatever the window's shape.
-        const high = 3.4, wide = 1.95, tan = Math.tan((cam.fov * Math.PI) / 360), far = Math.max(high / 2 / tan, wide / 2 / tan / (w / h))
+        const high = 3.4, wide = 2.6, tan = Math.tan((cam.fov * Math.PI) / 360), far = Math.max(high / 2 / tan, wide / 2 / tan / (w / h))
         cam.aspect = w / h
         cam.position.set(i * 9, 1.95, far)
         cam.lookAt(i * 9, 1.56, 0)

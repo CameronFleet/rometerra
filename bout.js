@@ -77,8 +77,8 @@ Object.assign(WAVES, {
 })
 // How a man of each style fights: before the turn, after it, and what he says with his body when it comes.
 export const WAYS = {
-  samnite: { turn: 2, walk: 2.3, max: 204, hit: 9.5, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, kits: { gaul: 1.3, secutor: 1.15, hoplomachus: 1.25 }, every: [3000, 3900] },
-  gaul: { turn: 1.9, walk: 2.4, max: 202, hit: 11, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'greatsweep+', 'longchop+'], pace: 0.85, kits: { thracian: 1.55, secutor: 1.15 }, every: [3200, 4200] },
+  samnite: { turn: 2, walk: 2.3, max: 204, hit: 9.5, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, kits: { gaul: 1.3, secutor: 1.25, hoplomachus: 1.25 }, every: [3000, 3900] },
+  gaul: { turn: 1.9, walk: 2.4, max: 202, hit: 11, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'greatsweep+', 'longchop+'], pace: 0.85, kits: { thracian: 1.55, secutor: 1.35 }, every: [3200, 4200] },
   thracian: { turn: 3.2, walk: 3.4, max: 208, hit: 9.5, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, bite: 1.05, kits: { samnite: 1.12, secutor: 1.25, hoplomachus: 0.9 }, every: [2700, 3500] },
   ...TYPEWAYS,
   retiarius: NETWAY,

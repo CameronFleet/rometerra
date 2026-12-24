@@ -17,8 +17,8 @@ import { registerBoss } from './registry.js'
 import { fixedParts, keepClear, fightMarks, foeLabel, shake } from './fight-marks.js'
 import { shapesOf, safeSpot, safeBack, isOpen, gap, CLEAR } from './arena.js'
 import { over as redOver } from './bout-types.js'
-import { typeBoard, braceRing, dressed, wear } from './bout-types-view.js'
-import { baseKit } from './gladiator-kit.js'
+import { typeBoard, braceRing, dressed } from './bout-types-view.js'
+import { baseKit, dressAs } from './gladiator-kit.js'
 import { createBout, boutTick, boutSend, decide, giveUp, foeOf, bothMay, match, mood, man, lent, onSand, STYLES, styleOf, paceOf, wayBack, isRound, HALF, MOODS, CROWD, WORTH, TURN_SAY, deeds, worn } from './bout.js'
 import { netStage } from './bout-net-view.js'
 import { coins } from './game.js'
@@ -49,7 +49,7 @@ const WORDS = {
   throw: 'Throw',
   choose: 'See the bill',
   now: 'Tap him!',
-  wait: 'Wait for it',
+  wait: 'Wait for the ring',
   picked: 'Your net’s down there. Walk over it.',
   early: 'Too soon. Wait till the ring closes.',
   aiming: 'He’s aiming',
@@ -57,14 +57,14 @@ const WORDS = {
   tip: { net: 'He throws where you’re going. Turn, and it misses.' },
   joins: { mox: 'Mox the secutor will fight you now.', florus: 'Florus the net man will fight you now.' },
   kit: { samnite: 'Shield stops front blows', gaul: 'Hits from further away', thracian: 'Quick feet, quick cuts' },
-  start: { samnite: 'Your shield stops blows from the front.', gaul: 'You reach further than he does. Use it.', thracian: 'You’re quicker than he is. Keep moving.' },
+  start: { murmillo: 'Tap him as the ring closes, or just step out.', samnite: 'Your shield stops blows from the front.', gaul: 'You reach further than he does. Use it.', thracian: 'You’re quicker than he is. Keep moving.' },
   dry: ['Not now! Look at him!', 'We’re up here. He’s down there.', 'Wave when he’s wobbling!', 'Very nice. Behind you!'],
   enough: 'Do something! Hit him, or wave to us!',
   dark: 'The gate opens.',
   red: 'Get off the red. It hurts more every time.',
   leaving: 'They’re leaving!',
   nothing: 'No purse, but a bun from the front row.',
-  who: { trainer: 'trains the men at the school', segomar: 'a Gaul: long sword, no shield', rusticus: 'a Samnite: big shield, short sword', bis: 'a Thracian: small shield, curved blade' },
+  who: { trainer: 'trains the men at the school', segomar: 'a Gaul: very long sword', rusticus: 'a Samnite: big shield, short sword', bis: 'a Thracian: small shield, curved blade' },
   third: 'He strikes twice. Keep clear of both, then hit him.',
   feathers: ['', 'You get a feather for your helmet.', 'You get a second feather.', 'You get a third feather.', 'You get a gold one.'],
   taken: 'You kept them waiting, so they had you carried out.',
@@ -501,7 +501,7 @@ export function sandStage(ctx) {
   function lend(style, helmet = true) {
     F?.mine?.drop()
     view.lend(baseKit(style))
-    wear(view.hero, style, { helmet, shield: helmet, feathers: helmet && F?.kind === 'bout' ? rank(s) : 0, wood: F?.kind === 'spar' }) // (without the helmet he puts the shield down too: his face is to be seen)
+    dressAs(view.hero, style, { helmet, shield: helmet, feathers: helmet && F?.kind === 'bout' ? rank(s) : 0, wood: F?.kind === 'spar' }) // (without the helmet he puts the shield down too: his face is to be seen)
     view.hero.g.traverse((m) => (m.frustumCulled = false))
     if (STYLES[style].throws && helmet) F?.mine?.hold(view.hero)
     busy.kit = STYLES[style].kit
@@ -618,28 +618,26 @@ export function sandStage(ctx) {
       view.aimLens({ yaw: C.yaw, pitch: 0.3, zoom: 17, fov: 84, bare: true, lift: !o.quest && !o.again ? (innerHeight > innerWidth ? 0.24 : 0.2) : 0 })
       F.mode = 'walk'
       document.body.classList.add('sandIn')
-      // The six types, along the foot of the picture as he walks: a tap changes him. Only a man who has never chosen stands still for it.
+      // The six types, along the foot of the picture as he walks: a tap changes him. Only a man who has never chosen stands still for it, till he says he is ready.
       const first = !seen(s).type
-      if (!o.quest && !o.again) board6.open(o.style, { first }), (F.hold = first ? 4 : 0)
+      if (!o.quest && !o.again) board6.open(o.style, { first }), (F.hold = first)
       if (!F.hold) walkOn()
     })
   }
-  const walkOn = () => ((F.hold = 0), ctx.travel({ ...round(at(0, 5.5)), sand: 1 }))
-  const board6 = typeBoard({ view, text, cast, still: calm, pick(k) {
-    if (F?.mode !== 'walk' || k === F.b.style) return F?.mode === 'walk' && F.hold && walkOn(), false
+  const walkOn = () => ((F.hold = false), ctx.travel({ ...round(at(0, 5.5)), sand: 1 }))
+  const board6 = typeBoard({ view, text, cast, still: calm, go: () => F?.hold && (ctx.sound('tap'), walkOn()), pick(k) {
+    if (F?.mode !== 'walk' || k === F.b.style) return false
     ctx.sound('tap')
     F.opts.style = pick.style = k
     F.b = F.make(k)
     lend(k)
     noise.thump(0.25, 160)
     sand(s).type = k
-    if (F.hold) walkOn()
     return !seen(s).as?.[k] // (his first time as one: somebody has something to say)
   } })
   const round = (q) => ({ x: Math.round(q.x), z: Math.round(q.z) })
   function walkFrame(dt) {
-    if (F.hold && (F.hold -= dt) <= 0) walkOn()
-    if (F.hold > 0) return
+    if (F.hold) return // (reading)
     const [, v] = uv(p), g = F.grille
     F.near = ease((34 - v) / 22)
     if (v < 16.6 && !F.shut) {
@@ -664,7 +662,7 @@ export function sandStage(ctx) {
   }
   function hurry() { // a tap: straight to it
     if (F.mode !== 'walk') return
-    if (F.hold) return walkOn()
+    if (F.hold) return // (only his own button sends him in, the first time)
     ctx.halt()
     Object.assign(p, at(0, 5.5))
     F.shut ||= (noise.gate(), noise.trumpets(true), true)
@@ -680,7 +678,8 @@ export function sandStage(ctx) {
     F.near = 1
     top.hidden = false
     bar()
-    ctx.notify(F.opts.quest || seen(s).bouts > 6 ? text.bout.start : WORDS.start[F.b.style] || text.types[F.b.style].how, 3400)
+    const old = F.opts.quest || (seen(s).as?.[F.b.style] || 0) > (seen(s).bouts > 6 ? 0 : 1)
+    ctx.notify(old ? text.bout.start : WORDS.start[F.b.style] || text.types[F.b.style].how, old ? 3400 : 4600)
     const f = foeOf(F.b)
     f.yaw = atan2(p.x - f.x, p.z - f.z)
     handle(boutTick(F.b, 0, p))
@@ -1618,7 +1617,7 @@ export function sandStage(ctx) {
       if (F) {
         if (k === ' ' || k === 'enter') {
           if (!scene.hidden) return scene.querySelector('.primary')?.click(), true
-          if (F.mode === 'walk') return hurry(), true
+          if (F.mode === 'walk') return F.hold ? walkOn() : hurry(), true
           return shield() || useButton(), true
         }
         if (k === 'e' || k === 'tab') return engage(), true
