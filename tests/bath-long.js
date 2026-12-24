@@ -54,7 +54,10 @@ try {
   const mb = []
   for (let i = 5; i <= 15; i++) { await swim(); mb.push(mine()) }
   console.log('after swims 5 to 15, MB:', mb.join(' '), ' shapes/textures/elements', await counts())
-  for (const light of ['dusk', 'night']) {
+  const after = []
+  for (let i = 0; i < 10; i++) { await wait(one); after.push(mine()) }
+  console.log('standing still again, MB:', after.join(' '), ' shapes/textures/elements', await counts())
+  if (!process.env.MEMORY) for (const light of ['dusk', 'night']) {
     await page.evaluate((k) => window.__t.view.light(k), light)
     await go(0, -48.6, 0, 0.42, 17, 4000); await shot(light + '-pool')
     console.log(light, 'the game says', JSON.stringify(await page.evaluate(() => window.__t.view.lightLook)), JSON.stringify(await frames()))
