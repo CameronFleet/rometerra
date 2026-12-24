@@ -26,7 +26,7 @@ export function rewardRows(r, s, names = {}) {
   for (const k of r.vows || []) rows.push({ icon: 'Pietas', text: 'New vow', more: say('vow', k) })
   // (An older save had the grain story and the Feud from the start.)
   const open = (r.unlocks || []).filter((k) => OPENS[k] && (s.opening || !['feud', 'grain'].includes(k)))
-  if (open.length) rows.push({ icon: 'map', text: 'Now open', more: open.map((k) => OPENS[k]).join(' · ') })
+  if (open.length) rows.push({ icon: 'map', text: 'Now open', whole: true, more: open.map((k) => OPENS[k]).join(' · ') })
   return rows
 }
 // The closing words, short: all of them if they are, else as many of the last sentences as fit (the Journal has the rest).
@@ -63,7 +63,7 @@ const fall = (many) =>
   }).join('')
 
 const rowHtml = (r, i) =>
-  `<li style="--i:${i}"${r.up ? ' class="up"' : ''}><span class="ic">${icon(r.icon).replace('undefined', '')}</span><span class="tx"><b>${r.n ? `+<span data-n="${r.n}">${r.n}</span> ` : ''}${esc(r.text)}</b>${r.up ? '' : r.more ? `<small>${esc(r.more)}</small>` : ''}${r.bar != null && !r.up ? `<em><i style="width:${Math.round(r.bar * 100)}%"></i></em>` : ''}</span>${r.up ? `<strong>Level ${r.up}!</strong>` : ''}</li>`
+  `<li style="--i:${i}"${r.up ? ' class="up"' : r.whole ? ' class="whole"' : ''}><span class="ic">${icon(r.icon).replace('undefined', '')}</span><span class="tx"><b>${r.n ? `+<span data-n="${r.n}">${r.n}</span> ` : ''}${esc(r.text)}</b>${r.up ? '' : r.more ? `<small>${esc(r.more)}</small>` : ''}${r.bar != null && !r.up ? `<em><i style="width:${Math.round(r.bar * 100)}%"></i></em>` : ''}</span>${r.up ? `<strong>Level ${r.up}!</strong>` : ''}</li>`
 
 // How many letters the longest line of the name has, on one line or on two: its size goes by that (done.css).
 export function longest(name) {

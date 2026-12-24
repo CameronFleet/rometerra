@@ -86,6 +86,7 @@
 #questCard.won .many small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #questCard.won .many .tx { flex-wrap: nowrap; }
 #questCard.won .many .tx b { flex: none; }
+#questCard.won .whole small { white-space: normal; text-align: right; } /* (what it opens is read whole) */
 #questCard.won .many .tx em { position: absolute; left: 0; right: 0; bottom: -3px; }
 #questCard.won .many .tx { position: relative; }
 #questCard.won .words { margin: 0 0 6px; font: italic clamp(14px, 2.4vh, 17px)/1.32 Georgia, serif; color: #f6ddb6; text-wrap: balance; }
