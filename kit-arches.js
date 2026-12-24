@@ -1,12 +1,13 @@
 // Five single arches over streets (tools/street/models/kit-arches.js, kit-view.js): Marcus Aurelius, Claudius, Diocletian, Tiberius, Drusus.
 // Place, turn, the ground they close and the way through are art.js's own (archSites, closeUnder); the pieces are in true metres.
+const ON = true // all the arches here at once
 // One line for each: false gives the old drawing back.
 export const on = {
-  mark55: true, // Arcus M. Aurelii
-  mark59: true, // Arcus Claudii
-  mark60: true, // Arcus Diocletiani
-  mark65: true, // Arcus Tiberii
-  mark103: true, // Arcus Drusi
+  mark55: ON, // Arcus M. Aurelii
+  mark59: ON, // Arcus Claudii
+  mark60: ON, // Arcus Diocletiani
+  mark65: ON, // Arcus Tiberii
+  mark103: ON, // Arcus Drusi
 }
 export const takes = (mark) => !!on[mark.id]
 // piece, r: half the way through, X: half the width, D: half the depth, p: where the vault springs, A: the top of the walls, top: [w, d, up to] of what stands there.

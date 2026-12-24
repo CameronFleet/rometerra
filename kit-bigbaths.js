@@ -1,13 +1,14 @@
 // The baths of Constantine, Trajan, Nero, Agrippa and Philip, from outside (tools/street/models/kit-bigbaths.js, kit-view.js). Their rooms
 // are the game's own (art.js monument, thermae.js): those are drawn while he is in there, these while he isn't. Nothing here closes any ground.
 import { PLAN } from './city-plan.js'
+const ON = true // all the baths here at once
 // One line for each: false gives the old drawing back, outside and in.
 export const on = {
-  constantine: true,
-  trajan: true,
-  neronis: true,
-  agrippa: true,
-  philip: true,
+  constantine: ON,
+  trajan: ON,
+  neronis: ON,
+  agrippa: ON,
+  philip: ON,
 }
 // The gate, in the lot's own metres: z where the front wall stands, r half the way through it, U half the hall drawn behind it, D how deep that is.
 export const GATES = {

@@ -4,14 +4,15 @@
 // while he is in it (as in kit-bigbaths.js), and this while he isn't.
 import { PLAN } from './city-plan.js'
 import { blockProp, walkable } from './world.js'
+const ON = true // all the tombs here at once
 // One line for each: false gives the old drawing back.
 export const on = {
-  augustus: true,
-  mark106: true, // the pyramid of Cestius
-  easttumulus: true, // Twin Cypress Tomb
-  westtumulus: true, // Via Aurelia Family Tomb
-  eastportraits: true, // Roadside Family Memorial
-  westportraits: true, // Tomb of the Freed Couple
+  augustus: ON,
+  mark106: ON, // the pyramid of Cestius
+  easttumulus: ON, // Twin Cypress Tomb
+  westtumulus: ON, // Via Aurelia Family Tomb
+  eastportraits: ON, // Roadside Family Memorial
+  westportraits: ON, // Tomb of the Freed Couple
 }
 // The mausoleum's gate, as in kit-bigbaths.js; round: how far out its wall stands (the corners of its lot are street).
 export const GATES = { augustus: { z: 26.9, r: 5.3, U: 7.4, D: 13, round: 27 } }
