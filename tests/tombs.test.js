@@ -5,7 +5,7 @@ process.env.ROME_MAP = '2'
 const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : /create.*Gradient/.test(k) ? () => ({ addColorStop() {} }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) })
 globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
 const T = await import('three')
-const { city } = await import('../art.js'), { objects, walkable } = await import('../world.js')
+const { city } = await import('../art.js'), { objects, walkable, nearest } = await import('../world.js')
 const { on, GATES, PYRAMID, places: all, people } = await import('../kit-tombs.js'), { within } = await import('../kit-bigbaths.js'), { bigWalls } = await import('../kit-view.js')
 const { plan } = await import('../kit-tombs-far.js'), near = (await import('../kit-tombs-near.js')).take(), far = (await import('../kit-tombs-far.js')).take()
 const { room } = await import('../town-mesh.js')
@@ -27,9 +27,8 @@ test('each stands once where it always did, can be tapped and can fade, and the 
     assert.ok(PLAN.landmarks.some((q) => q.id === o.id) || o.id === 'mark106')
   }
 })
-// (The pyramid's ground is open, as it always was: one could walk through the old one too.)
 test('nothing solid between his feet and his head stands where he can walk', () => {
-  for (const o of places().filter((o) => o.id !== 'mark106')) {
+  for (const o of places()) {
     const g = GATES[o.id], c = Math.cos(o.yaw), s = Math.sin(o.yaw), hit = new Set()
     for (const { k } of o.parts) for (const level of ['near', 'mid', 'far']) {
       const [from, n] = kit.models[k][level], u = kit.models[k].u, at = (i) => { const j = kit.index[from + i] * 4; return [kit.pos[j] * u, kit.pos[j + 1] * u, kit.pos[j + 2] * u] }
@@ -94,4 +93,14 @@ test('the places for people are where nobody can walk, and near ground somebody 
     assert.ok((q.with || []).every((id) => people.some((k) => k.id === id)))
     assert.ok([q.x, q.y, q.z, q.yaw].every(Number.isFinite) && typeof q.does === 'string')
   }
+})
+test('the pyramid cannot be walked through, and a save parked inside the old one comes out beside it', () => {
+  const [X, Z] = PYRAMID
+  for (let x = X - 6; x <= X + 6; x++) for (let z = Z - 6; z <= Z + 6; z++) {
+    assert.ok(!walkable(x, z), `${x}, ${z}`)
+    const p = nearest({ x, z })
+    assert.ok(walkable(p.x, p.z) && Math.hypot(p.x - x, p.z - z) < 9, `${x}, ${z}`)
+  }
+  const mark = out.picks.find((m) => m.name === 'mark106') && places().find((o) => o.id === 'mark106')
+  assert.ok(mark && walkable(X, Z + 8))
 })

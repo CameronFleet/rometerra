@@ -1,7 +1,9 @@
 // Six tombs outside the walls (tools/street/models/kit-tombs.js, kit-view.js): Augustus's mausoleum, the pyramid of Cestius, and four of
-// the game's own. Lots, solid ground, names and taps are as before. In the mausoleum one walks: there the game's own hall is drawn
+// the game's own. Lots, solid ground, names and taps are as before,
+// but for the pyramid: one could walk through the old one, and its 13 x 13 m are closed now (close, below). In the mausoleum one walks: there the game's own hall is drawn
 // while he is in it (as in kit-bigbaths.js), and this while he isn't.
 import { PLAN } from './city-plan.js'
+import { blockProp, walkable } from './world.js'
 // One line for each: false gives the old drawing back.
 export const on = {
   augustus: true,
@@ -39,5 +41,11 @@ export const people = [
 // Where the pyramid stands (art.js sets it on free ground near its mark), so that landscape.js and big-trees.js leave out the trees that would grow in it.
 export const PYRAMID = [-205, 1032]
 export const onTomb = (x, z, r) => !!PLAN && on.mark106 && Math.abs(x - PYRAMID[0]) < 6.5 + r && Math.abs(z - PYRAMID[1]) < 6.5 + r
+// Its ground is closed, as kit-temples.js closes the small temples'; whoever is sent there comes to stand before it.
+function close({ mark, x, z }) {
+  blockProp(x, z, 12.6, 12.6)
+  const stop = [8, 9, 10].map((v) => ({ x: Math.round(x), z: Math.round(z + v) })).find((p) => walkable(p.x, p.z))
+  if (mark && stop) mark.arrive ??= stop
+}
 const place = ({ id, x, z, yaw = 0, mark }) => ({ id, name: id, ...(mark && { mark }), x, z, yaw, parts: [{ k: TOMBS[id].k }], boxes: TOMBS[id].boxes, ...(TOMBS[id].taps && { taps: TOMBS[id].taps }) })
-export const places = (asked) => [...asked.filter((o) => o.id in TOMBS).map(place), ...PLAN.landmarks.filter((o) => has(o.id)).map((o) => place({ ...o, x: Math.round(o.x), z: Math.round(o.z) }))]
+export const places = (asked) => [...asked.filter((o) => o.id in TOMBS).map((o) => (o.id === 'mark106' && close(o), place(o))), ...PLAN.landmarks.filter((o) => has(o.id)).map((o) => place({ ...o, x: Math.round(o.x), z: Math.round(o.z) }))]
