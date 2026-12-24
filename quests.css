@@ -323,6 +323,15 @@ body.still #litterVeil {
   font-size: 14px;
   color: #ffcf7a;
 }
+/* A phone on its side has no height to spare: the 10 px come out of the gaps, so the two buttons below stay on the screen. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .arrival .newStory {
+    margin-bottom: 8px;
+  }
+  .arrival p:has(+ .newStory) {
+    margin-bottom: 4px;
+  }
+}
 
 /* M2 (W7): in-engine cutscenes (cutscene.js). Letterbox bars, a caption, Skip; tap for the next line. */
 body.flying > #cutscene {

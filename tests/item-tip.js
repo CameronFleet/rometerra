@@ -107,7 +107,7 @@ await step('title', async () => {
     const look = () => q.evaluate(() => { const [n, b, m] = ['.newStory', '#begin', '.arrival .more'].map((x) => document.querySelector(x).getBoundingClientRect()); return { off: Math.round((n.left + n.right - b.left - b.right) / 2), gap: Math.round(b.top - n.bottom), low: Math.round(innerHeight - m.bottom), top: Math.round(document.querySelector('.arrival').getBoundingClientRect().top) } })
     const now = await look(); await q.screenshot({ path: out + '/' + name + '.jpg', type: 'jpeg', quality: 86 })
     await q.addStyleTag({ content: '.arrival .newStory{margin:4px 0 0}' }); const was = await look(); await q.screenshot({ path: out + '/' + name + '-before.jpg', type: 'jpeg', quality: 86 })
-    ok(Math.abs(now.off) <= 1 && now.gap >= 11 && now.gap <= 14 && now.low >= 0 && now.top >= 0, name + ': ' + JSON.stringify(now) + ' before: ' + JSON.stringify(was)); await c.close()
+    ok(Math.abs(now.off) <= 1 && now.gap >= (h < 480 ? 7 : 11) && now.gap <= 14 && now.low >= 0 && now.top >= 0, name + ': ' + JSON.stringify(now) + ' before: ' + JSON.stringify(was)); await c.close()
   }
 })
 await browser.close(); server.close()
