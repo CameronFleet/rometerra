@@ -38,6 +38,7 @@ import { text as ink2Text, cast as ink2Cast } from './quests/text-ink2.js'
 import { isTracked, plainHint } from './quest-pill.js'
 import { questStatus, questLog, currentQuest, look, startStep } from './quest-status.js'
 import { journal as questPages, FEUD } from './journal.js' // the Quests page
+import { rewardRows, closing, showDone } from './done-view.js' // the end of a quest
 import { devComplete, devJump, devSkipTo, devReset } from './dev-tools.js'
 
 // How near (m) Lucius must be for a step at a place to open without walking there.
@@ -173,7 +174,11 @@ export function questsStage(s, view, deps) {
     // A followed story quest set later than the calendar shows its own day (the calendar catches up on completion).
     return { ...dateLabel(rec ? q.date : Math.max(s.calendar || 5, q?.date || 0)), rec }
   }
+  // The page of what he follows; none for an errand, which is shown on the map: the button says which.
+  const nowPage = () => (currentQuest(s, reg)?.id && s.focus?.startsWith('q:') ? currentQuest(s, reg).id : pages.tracked(FEUD) ? FEUD : s.focus === 'legion' ? 'muster' : null)
   function questStrip(el) {
+    const word = !nowPage() && deps.errands().mapped() ? 'Map' : 'Log'
+    if (now.textContent !== word) (now.textContent = word), now.setAttribute('aria-label', word === 'Map' ? 'Show it on the map' : 'Quest log')
     const q = followed(s, reg)
     if (!q || !el) return
     const step = Q.current(s, q.id, reg)
@@ -199,6 +204,7 @@ export function questsStage(s, view, deps) {
   function begin(id) {
     if (!Q.started(s, id) && !Q.start(s, id, reg)) return false
     s.focus = 'q:' + id
+    sound.tell?.('quest')
     save()
     hud()
     return run(id)
@@ -437,18 +443,12 @@ export function questsStage(s, view, deps) {
   }
   function finished(id, rewards) {
     const q = reg[id]
-    const bits = [
-      ...Object.entries(rewards.xp).map(([k, n]) => '+' + n + ' ' + k + ' XP'),
-      rewards.gold ? '+' + rewards.gold + ' d' : '',
-      ...Object.entries(rewards.items).map(([k, n]) => n + ' × ' + items[k][0]),
-      ...rewards.kit.map((k) => equipment[k].name),
-      rewards.papers.length ? rewards.papers.length + (rewards.papers.length > 1 ? ' papers' : ' paper') : '',
-      rewards.dignitas ? '+' + rewards.dignitas + ' Dignitas' : '',
-      ...(rewards.vows || []).map((k) => vows[k].name),
-    ].filter(Boolean)
     close()
-    sound([392, 523, 659])
-    if (!q.after) notify(q.name + ' complete · ' + bits.join(' · '), 5200)
+    sound.tell?.('quest', 'answer') || sound([392, 523, 659])
+    // The page of a finished quest (done-view.js): all of it is paid and saved by now. The level stamp's news is on it.
+    const rows = rewardRows(rewards, s, { item: (k) => items[k]?.[0], kit: (k) => equipment[k]?.name, paper: (k) => paperBook[k]?.name, vow: (k) => vows[k]?.name })
+    deps.told?.(rows.filter((r) => r.up).map((r) => r.skill))
+    const won = (button, then) => showDone(card, { id, name: q.name, rows, words: closing(Q.closeText(s, q)), open: q.after, button, main: !q.side }, then)
     // Chain: follow the next story quest at once (strip, Go and resume card stay on the story).
     chained = null
     // The opening's end card comes before any M2 chapter quest is chained (M2, W7).
@@ -457,13 +457,7 @@ export function questsStage(s, view, deps) {
     if (q.side) {
       const wait = () => (document.querySelector('#veil:not([hidden])') || !card.hidden || onSand() ? setTimeout(wait, 2000) : s.focus || onward())
       const rest = () => setTimeout(wait, 7000)
-      if (!q.close) return rest(), true
-      // (What he has earned is seen first.)
-      const last = () => showCard({ title: 'Commentarii', text: Q.closeText(s, q), date: recalled(s, q) ? q.date : s.calendar, kind: 'page', recollection: recalled(s, q) }, 'Close', rest)
-      // (or: the card at once with everything on it, and whatever comes next waits behind it)
-      if (!q.after) return setTimeout(last, 3200), true
-      last()
-      card.querySelector('article p').insertAdjacentHTML('afterend', '<p class="earned">' + esc(q.name + ' complete · ' + bits.join(' · ')) + '</p><p class="earned">' + esc(q.after) + '</p>')
+      won('Continue', rest)
       return true
     }
     if (s.intro == null && !s.focus && !endFirst) {
@@ -478,13 +472,7 @@ export function questsStage(s, view, deps) {
     // After Nine Black Beans (the whole slice done): the opening's end card, once.
     const after = () => (!chained && sliceIds.includes(id) && sliceOver(s, reg) && !s.flags?.['opening-end'] ? endCard() : onward())
     const hook = () => (q.hook ? showCard({ title: 'Next', text: q.hook, kind: 'hook' }, 'Close', after) : after())
-    if (q.close)
-      showCard(
-        { title: 'Commentarii', text: Q.closeText(s, q), date: recalled(s, q) ? q.date : s.calendar, kind: 'page', recollection: recalled(s, q) },
-        q.hook ? 'Turn the page' : 'Close',
-        hook,
-      )
-    else hook()
+    won(chained ? 'Next: ' + reg[chained].name : 'Continue', hook)
     return true
   }
   // The end of Act I's opening: what is open now, and where to go next.
@@ -598,8 +586,9 @@ export function questsStage(s, view, deps) {
     }
     else if (k === 'begin') {
       const ran = begin(extra), q = reg[extra]
-      // games: a side quest that starts somewhere else: the journal closes, and a line says where to go.
-      if (!ran && q?.side && Q.started(s, extra)) close(), notify(q.name + ' · ' + Q.current(s, extra, reg).hint + '. The way is marked on the map.', 6000)
+      // From its own page: the page stays, says it has begun, and Begin has become Go. From elsewhere a line says where to go.
+      if (!ran && logId === extra && deps.onPage()) menu('Journal', true)
+      else if (!ran && q?.side && Q.started(s, extra)) close(), notify(q.name + ' · ' + Q.current(s, extra, reg).hint + '. The way is marked on the map.', 6000)
     }
     else if (k === 'walk' || k === 'litter') goTo(extra, k === 'litter')
     else if (handlers[k]) handlers[k](extra)
@@ -624,7 +613,7 @@ export function questsStage(s, view, deps) {
       menu('Journal', true)
     } else if (k === 'log' || k === 'now') {
       // The line over the bottom bar: the page of what he follows, whichever kind it is.
-      const id = k !== 'now' ? extra : currentQuest(s, reg)?.id && s.focus?.startsWith('q:') ? currentQuest(s, reg).id : pages.tracked(FEUD) ? FEUD : s.focus === 'legion' ? 'muster' : null
+      const id = k !== 'now' ? extra : nowPage()
       if (!id && k === 'now') return deps.errands().now() || ((logId = null), menu('Journal')), true
       if (!pages.has(id)) return true
       logId = id
@@ -835,8 +824,9 @@ export function questsStage(s, view, deps) {
     return out
   }
   // The Quests page: the list, or one quest's own page (journal.js draws both). On the First Day it is his one quest.
-  const pages = questPages({ s, reg, btn, actions, hintOf, placeOf, placeLine, stepLines, advice, beginner: () => beginner(s), roman: () => today().roman, lesson: () => lessonFor(s), feud: deps.feud, errands: () => deps.errands().count(), distance: (at) => distance(at, p) })
-  function journal() {
+  const pages = questPages({ s, reg, btn, actions, hintOf, placeOf, placeLine, stepLines, advice, beginner: () => beginner(s), roman: () => today().roman, lesson: () => lessonFor(s), feud: deps.feud, errands: () => deps.errands().count(), near: () => deps.errands().near(), doing: () => deps.doing(), distance: (at) => distance(at, p) })
+  function journal(anew) {
+    if (anew) pages.fresh()
     const date = '<small>' + today().english + ' · 49 BC' + (today().rec ? ' · recollection' : '') + '</small>'
     if (logId && !pages.has(logId)) logId = null
     if (logId) return { title: '<button class="jback" data-act="m1 list">' + (beginner(s) ? '‹ Back' : '‹ All quests') + '</button>', html: pages.page(logId), key: logId }

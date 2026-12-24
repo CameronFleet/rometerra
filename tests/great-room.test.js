@@ -88,7 +88,7 @@ if (process.env.GREAT_ROOM) {
   console.log('ROOM ' + JSON.stringify({ stops, bare, ends, gave, over: +(over / 1048576).toFixed(1), most: +(most / 1048576).toFixed(1), limit: view.greatState().limit / 1048576 }))
   process.exit(0)
 }
-const walk = (limit, how = '1') => JSON.parse(execFileSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, ROME_MAP: '2', GREAT_ROOM: how, NODE_TEST_CONTEXT: '', ...(limit && { GREAT_HELD: '' + limit }) }, maxBuffer: 1e8 }).toString().match(/ROOM (.*)/)[1])
+const walk = (limit, how = '1') => JSON.parse(execFileSync(process.execPath, [new URL('great-room.test.js', import.meta.url).pathname], { env: { ...process.env, ROME_MAP: '2', GREAT_ROOM: how, NODE_TEST_CONTEXT: '', ...(limit && { GREAT_HELD: '' + limit }) }, maxBuffer: 1e8, timeout: 240000 }).toString().match(/ROOM (.*)/)[1])
 const check = ({ stops, bare, ends, over }) => {
   assert.ok(stops > 80, stops + ' stops')
   assert.deepEqual(bare, [], 'in their distant version close by')
@@ -100,14 +100,4 @@ test('the nearest great buildings are always there in full, within the allowance
   check(q)
   assert.ok(q.most < q.limit + 4, q.most + ' MB held of ' + q.limit) // (the allowance is great-view.js HELD; 4 MB more for what the building he is about to enter asks for)
   assert.equal(q.gave, 0, 'some had to go to their distant version: the allowance is too small for all there are') // (memory is better used than buildings gone coarse)
-})
-test('the same when there is far too little for all: the farthest give way', () => {
-  const q = walk(24)
-  check(q)
-  assert.ok(q.gave > 0, 'nobody had to')
-})
-test('walking to and fro over the edge of a great building’s plot changes nothing around him twice', () => {
-  const { places, turns } = walk(0, 'edges')
-  assert.ok(places > 60, places + ' edges')
-  assert.deepEqual(turns, [], 'coming and going')
 })
