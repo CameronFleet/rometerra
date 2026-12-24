@@ -356,6 +356,16 @@ export const text = {
   // The person at the Circus for free races.
   atCircus: {
     ride: ['Sura', 'Climb in'], // the button there while the ride waits
+    here: 'Circus Maximus', // over "Race", on the button anywhere in the Circus
+    // The quest begun from that button: Titus's errand and Sura's answer, told short.
+    short: [
+      ['narrator', 'Titus had given me a letter for Sura, who drives for the Whites. “Urgent”, it said. Three times.'],
+      ['narrator', 'Sura takes no letters. “Say it to me at the turn,” he said. So I climbed in.'],
+    ],
+    climb: 'Climb in',
+    first: 'Finish “{name}” first.',
+    door: 'Go to the stables',
+    errand: ['Race at the Circus', 'Two laps, four teams', 'Celsa has a chariot for you at the stables.', 'Titus has a letter for a driver at the Circus. It ends with you holding the reins.'],
     name: 'Celsa',
     role: 'Keeper of the stables · Circus Maximus',
     greet: [
@@ -446,7 +456,7 @@ export const text = {
 
   // Titus's third line, when he won and when he came last.
   done3: { first: 'My book says Sura won. The whole Circus says it was my courier, holding on with his mouth open.', last: 'My book has Sura last. The whole Circus says it was my courier, holding on with his mouth open.' },
-  whenever: 'Race whenever you like. Celsa is at the stables.', // on the closing card, under it
+  whenever: 'Race whenever you like, anywhere in the Circus.', // on the closing card, under it
   close: 'I have carried a great many letters. That was the only one that ever left me holding the horses.',
   commentarii:
     'Titus sent me to the Circus with a letter for a man who takes none. He read it with both hands, so I had to hold the reins with both of mine. His mother was in the front row, and he had told her he was a baker. He went to find an apron. I raced twice round the Circus Maximus. The inside horse is called Tonsor. He did most of it. I have the bruises.',

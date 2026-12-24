@@ -1,0 +1,387 @@
+{
+ "version": 3,
+ "credit": "Music by Tiro. Recorded instruments: VSCO 2 CE and VCSL by Versilian Studios (CC0).",
+ "pieces": [
+  {
+   "id": "street",
+   "title": "Nobody Home",
+   "line": "A letter, a long street, and the wrong door. Twice.",
+   "where": [
+    "street"
+   ],
+   "plays": 3,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "street-1.mp3",
+     "kB": 794,
+     "lufs": -18.1
+    },
+    {
+     "file": "street-2.mp3",
+     "kB": 794,
+     "lufs": -17.9
+    },
+    {
+     "file": "street-3-v2.mp3",
+     "kB": 789,
+     "lufs": -18.9
+    },
+    {
+     "file": "street-4-v2.mp3",
+     "kB": 794,
+     "lufs": -16.7
+    }
+   ],
+   "song": {
+    "file": "street-song-v2.mp3",
+    "kB": 3709,
+    "seconds": 231.763,
+    "lufs": -17.8
+   },
+   "every": 55.383333,
+   "lead": 0.3,
+   "bar": 2.307639
+  },
+  {
+   "id": "bout",
+   "title": "They Know Your Knock",
+   "line": "Quiet at first. Then the stands join in.",
+   "where": [
+    "bout"
+   ],
+   "layers": [
+    {
+     "id": "calm",
+     "file": "bout-calm.mp3",
+     "kB": 411,
+     "lufs": -25.2
+    },
+    {
+     "id": "crowd",
+     "file": "bout-crowd.mp3",
+     "kB": 411,
+     "lufs": -20.2
+    }
+   ],
+   "roll": "bout-roll.mp3",
+   "rollLead": 0.3,
+   "song": {
+    "file": "bout-song.mp3",
+    "kB": 1628,
+    "seconds": 101.701,
+    "lufs": -18.1
+   },
+   "loop": [
+    0.5,
+    28.803333
+   ],
+   "bar": 1.415167
+  },
+  {
+   "id": "harbour",
+   "title": "Last Boat Out",
+   "line": "He knocks once. The sea doesn't answer.",
+   "where": [
+    "ostia-dusk",
+    "ostia"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    120
+   ],
+   "layers": [
+    {
+     "id": "base",
+     "file": "harbour-loop.mp3",
+     "kB": 840,
+     "lufs": -18.0
+    }
+   ],
+   "song": {
+    "file": "harbour-song.mp3",
+    "kB": 1983,
+    "seconds": 123.847,
+    "lufs": -17.9
+   },
+   "loop": [
+    0.5,
+    59.446667
+   ],
+   "bar": 4.210476
+  },
+  {
+   "id": "race",
+   "title": "Shave the Post",
+   "line": "Two laps, four horses, one wheel in the air.",
+   "where": [
+    "race"
+   ],
+   "laps": [
+    {
+     "file": "race-lap1.mp3",
+     "kB": 351,
+     "lufs": -18.3
+    },
+    {
+     "file": "race-lap2.mp3",
+     "kB": 351,
+     "lufs": -17.2
+    },
+    {
+     "file": "race-lap3-v2.mp3",
+     "kB": 351,
+     "lufs": -17.0
+    }
+   ],
+   "lead": 0.3,
+   "ready": "race-ready.mp3",
+   "readyBeats": 3.0,
+   "gear": "race-gear.mp3",
+   "finish": "race-finish.mp3",
+   "song": {
+    "file": "race-song-v2.mp3",
+    "kB": 1411,
+    "seconds": 88.091,
+    "lufs": -17.8
+   },
+   "loop": [
+    0.5,
+    24.5
+   ],
+   "bar": 0.75
+  },
+  {
+   "id": "fight",
+   "title": "Not the Face",
+   "line": "A scrap behind the fruit stall. Nobody will be proud of it.",
+   "where": [
+    "fight"
+   ],
+   "layers": [
+    {
+     "id": "base",
+     "file": "alley-loop.mp3",
+     "kB": 366,
+     "lufs": -18.1
+    }
+   ],
+   "song": {
+    "file": "alley-song.mp3",
+    "kB": 993,
+    "seconds": 61.984,
+    "lufs": -18.0
+   },
+   "loop": [
+    0.5,
+    25.573333
+   ],
+   "bar": 1.567083
+  },
+  {
+   "id": "quest",
+   "title": "The Knock",
+   "line": "Something begins. Later, somebody opens.",
+   "where": [
+    "quest"
+   ],
+   "once": {
+    "file": "quest.mp3",
+    "kB": 48,
+    "seconds": 3.321,
+    "lufs": -17.8
+   },
+   "answer": {
+    "file": "answer.mp3",
+    "kB": 59,
+    "seconds": 4.112,
+    "lufs": -18.1
+   }
+  },
+  {
+   "id": "letter",
+   "title": "Delivered",
+   "line": "The whole tune, in the time it takes to run away.",
+   "where": [
+    "letter"
+   ],
+   "once": {
+    "file": "letter.mp3",
+    "kB": 52,
+    "seconds": 3.622,
+    "lufs": -19.0
+   }
+  },
+  {
+   "id": "win",
+   "title": "Right Address",
+   "line": "The horns finally get their chord.",
+   "where": [
+    "win"
+   ],
+   "once": {
+    "file": "win-v2.mp3",
+    "kB": 98,
+    "seconds": 6.962,
+    "lufs": -16.6
+   }
+  },
+  {
+   "id": "lose",
+   "title": "Wrong Door",
+   "line": "The pipe tries the knock, and sits down.",
+   "where": [
+    "lose"
+   ],
+   "once": {
+    "file": "lose.mp3",
+    "kB": 82,
+    "seconds": 5.815,
+    "lufs": -20.0
+   }
+  },
+  {
+   "id": "baths",
+   "title": "The Man Who Sings in the Bath",
+   "line": "He knows one song. So does everybody, by now.",
+   "where": [
+    "baths",
+    "baths-of-titus",
+    "thermae"
+   ],
+   "plays": 4,
+   "rest": [
+    30,
+    60
+   ],
+   "passes": [
+    {
+     "file": "baths-1.mp3",
+     "kB": 705,
+     "lufs": -18.1
+    },
+    {
+     "file": "baths-2.mp3",
+     "kB": 706,
+     "lufs": -17.7
+    }
+   ],
+   "song": {
+    "file": "baths-song.mp3",
+    "kB": 1498,
+    "seconds": 106.943,
+    "lufs": -17.9
+   },
+   "every": 48.0,
+   "lead": 0.3,
+   "bar": 2.0
+  },
+  {
+   "id": "forum",
+   "title": "With the Greatest Respect",
+   "line": "Two men agree to differ, at length.",
+   "where": [
+    "forum"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "forum-1.mp3",
+     "kB": 948,
+     "lufs": -18.1
+    },
+    {
+     "file": "forum-2.mp3",
+     "kB": 948,
+     "lufs": -16.6
+    }
+   ],
+   "song": {
+    "file": "forum-song.mp3",
+    "kB": 1707,
+    "seconds": 142.207,
+    "lufs": -17.3
+   },
+   "every": 65.453333,
+   "lead": 0.3,
+   "bar": 2.727222
+  },
+  {
+   "id": "palatine",
+   "title": "Wipe Your Feet",
+   "line": "One lyre gives the orders. The other repeats them, a step behind.",
+   "where": [
+    "palatine",
+    "domus"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "palatine-1.mp3",
+     "kB": 692,
+     "lufs": -18.1
+    },
+    {
+     "file": "palatine-2.mp3",
+     "kB": 692,
+     "lufs": -18.1
+    }
+   ],
+   "song": {
+    "file": "palatine-song.mp3",
+    "kB": 1487,
+    "seconds": 106.126,
+    "lufs": -18.1
+   },
+   "every": 48.0,
+   "lead": 0.3,
+   "bar": 3.0
+  },
+  {
+   "id": "temple",
+   "title": "Drop Nothing",
+   "line": "The piper plays so the god won’t hear you drop something.",
+   "where": [
+    "temple"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "temple-1.mp3",
+     "kB": 877,
+     "lufs": -19.0
+    },
+    {
+     "file": "temple-2.mp3",
+     "kB": 877,
+     "lufs": -18.3
+    }
+   ],
+   "song": {
+    "file": "temple-song.mp3",
+    "kB": 1729,
+    "seconds": 143.963,
+    "lufs": -18.7
+   },
+   "every": 62.223333,
+   "lead": 0.3,
+   "bar": 4.444524
+  }
+ ]
+}

@@ -5,9 +5,10 @@ import { nodes, walkable, route, distance, reach } from '../world.js'
 import { fresh, craft, finish, gather, restore, trade, story, task } from '../game.js'
 import { xpFor } from '../xp.js'
 test('every pair of destinations connects without clipping corners', () => {
-  for (const a of nodes)
+  for (const a of nodes) {
+    const start = route(fresh(), a).at(-1) // (once for each a, not once for each pair)
     for (const b of nodes) {
-      let p = route(fresh(), a).at(-1)
+      let p = start
       for (const q of route(p, b)) {
         assert.ok(
           distance(p, q) <= Math.SQRT2 && walkable(q.x, q.z) && walkable(p.x, q.z) && walkable(q.x, p.z),
@@ -16,6 +17,7 @@ test('every pair of destinations connects without clipping corners', () => {
       }
       assert.ok(distance(p, b) <= reach(b))
     }
+  }
 })
 for (const ending of ['flavia', 'rufus'])
   test('ledger to ' + ending, () => {

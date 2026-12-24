@@ -20,5 +20,7 @@ export async function games(get) {
     for (const k in s.xp) s.xp[k] = xpFor(40)
     return s
   }
-  return { 'a new game': () => ({ ...newJourney(), x: 0, z: 3 }), 'just past the First Day': past, 'the middle': middle, 'with a job': () => ({ ...middle(), errand: 'vendor', focus: undefined }), 'a job left lying': () => ({ ...middle(), parked: 'vendor' }), 'nearly done': near }
+  // Cameron's own, 24 Dec 2026: 1 started, 3 ready, 14 locked, 2 done. The Games lay below the fold.
+  const his = () => Object.assign(past(), { unlocks: ['feud'], tales: [3, 0, 0], xp: Object.fromEntries(Object.keys(past().xp).map((k) => [k, k === 'Brawling' ? xpFor(9) : past().xp[k]])), watch: { index: 2, turns: 9, trust: 0, decisions: [], board: null } })
+  return { 'his own': his, 'a new game': () => ({ ...newJourney(), x: 0, z: 3 }), 'just past the First Day': past, 'the middle': middle, 'with a job': () => ({ ...middle(), errand: 'vendor', focus: undefined }), 'a job left lying': () => ({ ...middle(), parked: 'vendor' }), 'nearly done': near }
 }
