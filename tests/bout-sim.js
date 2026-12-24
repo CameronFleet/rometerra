@@ -21,6 +21,8 @@ export const BOTS = {
   },
   hitter: { react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => false },
   waver: { react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => true },
+  // Out of the red to the nearest clear spot, then right up against him again; no waving, no going round.
+  'stays close': { react: 650, blind: 0.1, nerve: 0, round: 0, calls: false, salute: () => false, close: 1.1 },
   fair: { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.random() < 0.4 },
   'fair, never salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => false },
   'fair, always salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => true },
@@ -62,8 +64,7 @@ export function mash(name, { style = 'samnite', foe = 'gaul', seed = 1, speed = 
       if (to === 'stands') boutSend(b, { t: 'salute' })
       else if (to === 'him') {
         const red = shapesOf(q), inRed = red.some((s) => gap(s, me.x, me.z) < CLEAR)
-        if (!inRed) q.you.fight < 0 && (Math.hypot(f.x - me.x, f.z - me.z) <= S.reach + 0.35 ? boutSend(b, { t: 'fight', k: f.id }) : (goal = { x: f.x, z: f.z }))
-        else if (red.some((s) => s.sh === 'ring')) { const g = safeSpot(q, me, { react: 0 }); if (g && Math.hypot(g.x - f.x, g.z - f.z) < 1.4) (goal = { x: Math.round(g.x), z: Math.round(g.z), mine: true }), boutSend(b, { t: 'flee' }) }
+        if (!inRed) q.you.fight < 0 && (Math.hypot(f.x - me.x, f.z - me.z) <= S.reach + 0.35 ? boutSend(b, { t: 'fight', k: f.id }) : (goal = { x: f.x, z: f.z })) // (in the red a tap on him is a blow and nothing else)
       }
       else if (to) {
         const k = Math.hypot(to.x / 29, to.z / 17)
@@ -146,6 +147,7 @@ export function play(bot, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6
     if (!goal && loaf && q.you.hp < q.you.max * 0.85 && !red.length) goal = loaf
     if (!goal) goal = goRound
     if (!goal && !red.some((s) => inShape(s, me.x, me.z)) && Math.hypot(f.x - me.x, f.z - me.z) > reach && safeBack(q, me, f, reach)) goal = { x: f.x, z: f.z }
+    if (!goal && B.close && !red.length && Math.hypot(f.x - me.x, f.z - me.z) > B.close + 0.1) { const d = Math.hypot(me.x - f.x, me.z - f.z) || 1; goal = { x: f.x + ((me.x - f.x) / d) * B.close, z: f.z + ((me.z - f.z) / d) * B.close } }
     if (goal?.path) stroll(me, goal.path, (stride * dt) / 1000)
     else if (goal) {
       const d = Math.hypot(goal.x - me.x, goal.z - me.z), sp = Math.min(d, (stride * dt) / 1000)

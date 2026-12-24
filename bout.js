@@ -74,7 +74,7 @@ Object.assign(WAVES, {
 export const WAYS = {
   samnite: { turn: 1.8, walk: 2.3, max: 190, hit: 16, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, every: [3000, 3900] },
   gaul: { turn: 1.9, walk: 2.4, max: 202, hit: 19, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'greatsweep+', 'longchop+'], pace: 0.85, every: [3200, 4200] },
-  thracian: { turn: 3.2, walk: 3.4, max: 204, hit: 14.5, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, every: [2700, 3500] },
+  thracian: { turn: 3.2, walk: 3.4, max: 204, hit: 15.5, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, every: [2700, 3500] },
 }
 export const TURN_SAY = {
   samnite: 'He turns fast now, and he shoves. Step aside, then hit him.',
@@ -99,7 +99,7 @@ export const mood = (v) => (v < 28 ? 0 : v < CROWD.side ? 1 : v < CROWD.roar ? 2
 export const CALLS = ['late', 'round', 'salute', 'hit']
 
 // The three men, the gentlest first: what they are of WAYS, and what a win over them is worth.
-export const LADDER = { gaul: 0.94, samnite: 1.05, thracian: 1.16 }
+export const LADDER = { gaul: 0.94, samnite: 1.05, thracian: 1.2 }
 export const WORTH = { gaul: 1, samnite: 1.1, thracian: 1.2 }
 // What he did to be liked, whatever came of it (the purse of a man who lost: bout-record.js). Waving is not on the list.
 export const deeds = ({ tally: t }) => t.late + t.round + t.comeback + 2 * t.calls + 0.5 * t.hit
@@ -136,7 +136,8 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
     crowd: CROWD.start + (match(style, foe.style) === 'bad' ? CROWD.brave : 0) + (known ? CROWD.known : 0),
     recent: [], seen: 0, call: null, nextCall: Infinity, bread: [], thrown: 0, armed: CROWD.bread.map(() => true), awayFor: 0,
     tally: { late: 0, hit: 0, round: 0, salute: 0, comeback: 0, out: 0, calls: 0, missed: 0, loaves: 0, peak: 0 },
-    result: '', ev: [], patient, flat: 0, stood: 0, heat: patient ? 1 : W.heat || 1.25, opening: null, serial: 0,
+    result: '', did: ['', ''], sets: [fit(W.moves), fit(W.later)],
+    ev: [], patient, flat: 0, stood: 0, heat: patient ? 1 : W.heat || 1.25, opening: null, serial: 0,
   }
   const def = {
     title: foe.name, fair: true, slow, radius, flee: 1e9,
@@ -273,7 +274,11 @@ export function boutTick(b, dt, me) {
   if (shapesOf(q).length || isOpen(q, f)) b.red = q.t
   b.me.x = me.x
   b.me.z = me.z
-  for (const s of shapesOf(q)) if (inShape(s, me.x, me.z)) s.last = q.t
+  for (const s of shapesOf(q)) {
+    if (inShape(s, me.x, me.z)) s.last = q.t
+    // Close in under the long swing is an answer to it like any other: it misses him there, and that pays.
+    else if (s.sh === 'ring' && far < s.r && Math.hypot(me.x - s.x, me.z - s.z) < s.r) s.warned = true
+  }
   // A feint: the red is there, and then it isn't, and the real one comes to wherever he has run.
   if (f.tele?.key === 'feint' && q.t - f.tele.start >= 850) {
     calm(f)
@@ -287,7 +292,15 @@ export function boutTick(b, dt, me) {
   for (const e of questTick(q, dt, me)) {
     say(b, e)
     if (b.result) continue
-    if (e.type === 'tele' && !e.n && q.phase && WAYS[f.style].after && e.tele.key !== 'feint') f.moves = WAYS[f.style].later.slice()
+    if (e.type === 'tele' && !e.n) {
+      if (q.phase && WAYS[f.style].after) f.moves = (e.tele.key === 'feint' ? WAYS[f.style].after : WAYS[f.style].later).slice()
+      else {
+        // Never the same thing three times running.
+        b.did = [b.did[1], e.tele.key]
+        const all = b.sets[q.phase ? 1 : 0], other = all.filter((k) => (WAVES[k]?.first || k) !== e.tele.key)
+        f.moves = b.did[0] === e.tele.key && other.length ? other : all.slice()
+      }
+    }
     if (e.type === 'boom') {
       // Struck in the red again and again without once walking out of it, he is hurt more each time.
       if (e.hit) (b.seen = q.t), ++b.stood === 2 && say(b, { type: 'stood' })

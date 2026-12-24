@@ -38,7 +38,7 @@ const WORDS = {
   kit: { samnite: 'Shield stops front blows', gaul: 'Hits from further away', thracian: 'Quick feet, quick cuts' },
   start: { samnite: 'Your shield stops blows from the front.', gaul: 'You reach further than he does. Use it.', thracian: 'You’re quicker than he is. Keep moving.' },
   dry: ['Not now! Look at him!', 'We’re up here. He’s down there.', 'Wave when he’s wobbling!', 'Very nice. Behind you!'],
-  enough: 'They’re leaving! Do something!',
+  enough: 'They’re leaving! Hit him, or wave to us!',
   dark: 'The gate opens.',
   red: 'Get off the red. It hurts more every time.',
   leaving: 'They’re leaving!',
@@ -156,6 +156,9 @@ body.onSand #notice{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 12px)!im
 #sandBill table{width:100%;border-collapse:collapse;margin:8px 0}#sandBill td{padding:7px 4px;border-bottom:1px solid #a4200f33;font-size:14px}
 #sandBill .scratch{opacity:.55;font-size:13px;text-align:center;letter-spacing:.04em}
 @media (min-aspect-ratio:1/1){#sandSalute{left:24%}}
+#sandTop em{position:absolute;right:10px;top:100%;font:700 17px/1 system-ui;color:#ffe08a;text-shadow:0 1px 4px #000;animation:sandCoin 1.5s forwards}
+@keyframes sandCoin{0%{opacity:0;translate:0 14px}20%{opacity:1}100%{opacity:0;translate:0 -12px}}
+body.still #sandTop em{animation:none}
 #sandTop.leaving .row b{color:#ff9c84}
 @media (max-height:480px){
 #sandBill .wall{width:min(100%,760px);display:grid;grid-template-columns:1fr 1fr;gap:0 18px;padding:11px 14px}
@@ -790,12 +793,8 @@ export function sandStage(ctx) {
     {
       const l = F.label?.getBoundingClientRect(), [u, v, z] = view.screen(f, 1.1)
       if ((l && !F.label.hidden && x >= l.left && x <= l.right && y >= l.top && y <= l.bottom) || (z > 0 && z < 1 && hypot(x - u, (y - v) * 0.75) < 36)) {
-        // On the man himself a tap is a blow, never a step out of the red. (Only the long swing with room under it is answered by going in.)
+        // On the man himself a tap is a blow, never a step out of the red. (In under the long swing: the sand at his feet.)
         if (!inRed) engage()
-        else if (shapesOf(b.q).some((q) => q.sh === 'ring')) {
-          const in_ = safeSpot(b.q, p, { react: 0 })
-          if (in_ && hypot(in_.x - f.x, in_.z - f.z) < 1.4) ctx.travel({ ...round(in_), sand: 1 })
-        }
         return true
       }
     }
@@ -841,6 +840,14 @@ export function sandStage(ctx) {
     const words = leaving ? WORDS.leaving : MOODS[k] + ' · ' + coin(F.pay ? F.pay.asses : purse({ ...terms(), result: 'won', again: F.owing })), at = top.querySelector('.row b')
     if (at.textContent !== words) at.textContent = words
     top.classList.toggle('leaving', leaving)
+    const sum = F.pay ? 0 : purse({ ...terms(), result: 'won', again: F.owing })
+    if (k > (F.mood ?? k) && F.mode === 'fight') {
+      const up = document.createElement('em')
+      up.textContent = '+' + coin(sum - (F.sum || 0))
+      top.append(up)
+      setTimeout(() => up.remove(), 1500)
+    }
+    F.sum = sum
     if (k > (F.mood ?? k) && F.mode === 'fight') ctx.sound('coin'), at.animate?.([{ scale: 1.25 }, { scale: 1 }], calm() ? 0 : 420)
     F.mood = k
     top.querySelector('.bar i').style.width = v + '%'
@@ -1033,11 +1040,12 @@ export function sandStage(ctx) {
   function lens() {
     const f = foeOf(F.b), wide = innerWidth > innerHeight, d = hypot(f.x - p.x, f.z - p.z)
     // The further off he is, the more the lens stands behind Lucius looking at him, and the further back.
-    const side = 1.2 - 0.9 * ease((d - 2.6) / (wide ? 9 : 3.6)), spar = F.kind === 'spar'
+    // (Close to, it looks across the two of them: side by side, neither behind the other.)
+    const side = 1.5 - 1.2 * ease((d - 2.6) / (wide ? 9 : 3.6)), spar = F.kind === 'spar'
     const [x, y, z] = view.screen(f, 1.1), out = z < 0 || z > 1 || x < 64 || x > innerWidth - 64 || y < innerHeight * 0.26 || y > innerHeight - (wide ? 90 : 60)
     F.out = out ? min(1, (F.out || 0) + 0.2) : max(0, (F.out || 0) - 0.02)
     const to = atan2(f.x - p.x, f.z - p.z) + PI, now = F.lensYaw ?? view.yaw, off = Math.atan2(sin(now - to), cos(now - to)), aim = side * (1 - 0.7 * F.out)
-    if (Math.abs(off) < aim - 0.4 || Math.abs(off) > aim + (F.out ? 0.05 : 0.45)) F.lensYaw = to + (off < 0 ? -aim : aim)
+    if (Math.abs(off) < aim - 0.3 || Math.abs(off) > aim + (F.out ? 0.05 : 0.4)) F.lensYaw = to + (off < 0 ? -aim : aim)
     F.lensYaw ??= now
     const back = min(12, max(0, d - 3.4) * 1.9) + 4 * F.out, rate = 2.4 + 9 * F.out
     if (spar) return view.aimLens({ yaw: F.lensYaw, pitch: 0.62, zoom: 17 + back * 0.6, ring: F.ring, rate })
@@ -1254,6 +1262,7 @@ export function sandStage(ctx) {
     if (f.b) patrol.endBoss(foeOf(f.b))
     marks.clear()
     f.label?.remove()
+    if (f.own) f.own.style.marginTop = ''
     for (const o of [f.rig, f.early, ...(f.door?.men || [])]) o && free(o.g)
     for (const m of f.watch || []) m.geometry.dispose(), m.material.dispose(), m.removeFromParent()
     for (const g of [f.grille, f.door?.g, ...f.things.map((t) => t.m), ...f.bits.map((t) => t.m)]) g && free(g)
@@ -1418,8 +1427,12 @@ export function sandStage(ctx) {
     l.hidden = F.mode !== 'fight' || z < 0 || z > 1
     F.plate = null
     if (l.hidden) return
-    const [hx, hy] = view.screen(p, 2.7)
-    const up = Math.abs(x - hx) < 119 && Math.abs(y - hy) < 46 ? hy - 48 : y
+    // His own stands under his feet, so that the other man's is always clear.
+    const [hx, hy] = view.screen(p, 2.7), own = (F.own ??= document.querySelector('.mark.self')), foot = Math.round(view.screen(p, 0)[1] - hy + 58)
+    if (own?.isConnected === false) F.own = undefined
+    else if (own && Math.abs((F.drop || 0) - foot) > 2) own.style.marginTop = (F.drop = foot) + 'px'
+    // (and never over Lucius's face, where he stands behind him)
+    const up = Math.abs(x - hx) < 84 && y > hy - 4 && y < hy + 60 ? hy - 4 : y
     room.read(clock * 1000)
     const k = keepClear(x, up, room.rects), q = k.moved <= 74 ? k : { x, y: up }
     F.plate = q

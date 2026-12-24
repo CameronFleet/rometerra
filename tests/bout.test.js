@@ -217,3 +217,33 @@ test('a man who dodges and hits is never bored at; one who does nothing is warne
   }
   assert.ok(b.bored && at.over - at.enough >= 8000, JSON.stringify(at))
 })
+test('staying close and stepping to the nearest clear spot is good play against every man, with every kit', () => {
+  for (const style of Object.keys(STYLES)) for (const foe of Object.keys(STYLES)) {
+    let w = 0, opens = 0, crowd = 0
+    for (let seed = 1; seed <= 20; seed++) {
+      const r = play('stays close', { style, foe, seed }), who = style + ' v ' + foe + ' ' + seed
+      assert.ok(!r.b.bored, who + ' taken off')
+      assert.ok(mood(r.crowd) > 0, who + ' crowd ' + r.crowd)
+      crowd += r.crowd / 20
+      opens += r.q.stats.opens
+      w += ['won', 'stood', 'both'].includes(r.b.result)
+    }
+    assert.ok(w >= 13 && opens >= 100 && crowd >= CROWD.side, style + ' v ' + foe + ': ' + w + ' of 20, openings ' + opens + ', crowd ' + crowd)
+  }
+})
+test('under the long swing is a clean dodge; and nobody does one thing three times running', () => {
+  const b = bout(), me = { x: 0, z: 0 }, f = foeOf(b), did = []
+  let opens = 0
+  for (let i = 0; i < 3000 && !b.result; i++) {
+    me.x = f.x
+    me.z = f.z + 1.1
+    b.q.you.hp = b.q.you.max
+    b.q.you.fight = -1
+    for (const e of boutTick(b, 50, me)) {
+      if (e.type === 'tele' && !e.n) did.push(e.tele.key)
+      if (e.type === 'open' && did.at(-1) === 'sweepover') opens++
+    }
+  }
+  assert.ok(opens >= 5, 'openings ' + opens)
+  for (let i = 2; i < did.length; i++) assert.ok(did[i] !== did[i - 1] || did[i] !== did[i - 2], did.join(' '))
+})
