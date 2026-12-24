@@ -1,8 +1,9 @@
 // The Theatre of Balbus and the Odeum of Domitian (tools/street/models/kit-theatres.js, kit-view.js). Lots, solid ground, ways in, names
 // and taps are as before: one walks through the gate and at both open sides, over the stage and the round floor. The Odeum has a roof
 // now: a thing of its own, so that it fades when it comes between the lens and him, as the Diribitorium's does.
+const ON = true // all of them here at once
 // One line for each: false gives the old drawing back.
-export const on = { balbus: true, odeum: true }
+export const on = { balbus: ON, odeum: ON }
 export const takes = (o) => !!on[o.id]
 // From the middle of the round floor at (0, 5): R the outer wall, r the first row, k how much flatter it is to the back; mid: how high
 // the lower half of the rows reaches, tall: the outer half with its wall.
