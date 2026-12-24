@@ -1,7 +1,8 @@
 // The picture that stands for the load. show(p): 0 to 1, never backwards. Only transform and opacity change, by transitions
 // that run on without the script, which is busy building the city.
 globalThis.romeDawn = (art) => {
-  const root = document.querySelector('#dawn'), welcome = document.querySelector('#welcome'), still = matchMedia('(prefers-reduced-motion:reduce)').matches
+  let root = document.querySelector('#dawn'), welcome = document.querySelector('#welcome'), T = document.querySelector('#tally'), strips = [] // (let go of in remove)
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches
   const $ = (s) => document.querySelector('#dawn ' + s), all = (s) => [...document.querySelectorAll('#dawn ' + s)]
   const ease = 'cubic-bezier(.2,.6,.4,1)', smooth = (a, b, p) => { const k = Math.min(1, Math.max(0, (p - a) / (b - a))); return k * k * (3 - 2 * k) }
   for (const L of 'RAHEBCD') for (const m of ['night', 'dawn']) { const i = document.createElement('img'); i.alt = ''; i.setAttribute('src', art + m + '-' + L + '.webp'); $('#l' + L).append(i) }
@@ -13,7 +14,6 @@ globalThis.romeDawn = (art) => {
   const set = (e, o, ms, how = ease) => { for (const k in o) if (e.style[k] !== o[k]) { e.style.transition = `transform ${ms}ms ${how},opacity ${ms}ms linear`; e.style[k] = o[k] } }
   let last = -1, said, gone = false
   const roman = (n) => [[100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].reduce((s, [v, c]) => { while (n >= v) (s += c), (n -= v); return s }, '')
-  const T = document.querySelector('#tally')
   T.innerHTML = '<div class="num"><b></b><span></span></div><div class="road"><i></i></div><p></p><button hidden>Try again</button>'
   T.querySelector('button').onclick = () => location.reload()
   const whole = (p) => Math.floor(p * 100 + 1e-6)
@@ -43,6 +43,7 @@ globalThis.romeDawn = (art) => {
       last = p
       said = words
       T.querySelector('.num').classList.remove('creeps')
+      for (const a of strips.splice(0)) a.cancel()
       for (const i of T.querySelectorAll('.num i')) i.remove()
       picture(still ? 1 : p, still ? 0 : ms)
       const n = whole(p)
@@ -68,7 +69,7 @@ globalThis.romeDawn = (art) => {
         const strip = document.createElement('i')
         strip.innerHTML = Array.from({ length: n + 1 }, (_, k) => say(a + k)).join('<br>')
         e.append(strip)
-        strip.animate(steps, { duration: ms, fill: 'both' })
+        strips.push(strip.animate(steps, { duration: ms, fill: 'both' }))
       }
       T.querySelector('.num').classList.add('creeps')
     },
@@ -99,7 +100,7 @@ globalThis.romeDawn = (art) => {
         go($('.cam'), [{ transform: 'scale(1.07)' }, { transform: 'scale(1.32)' }], { duration: 1150, easing: 'ease-in' })
         for (const q of ['.cam', '.sky.n', '.sky.d', '.veil:not(.low)']) go($(q), [{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: 960 })
         go(root, [{ backgroundColor: '#0d1024' }, { backgroundColor: '#0d102400' }], { duration: 1, delay: 1000 })
-        setTimeout(() => welcome.classList.remove('loading'), 1000)
+        setTimeout(() => welcome?.classList.remove('loading'), 1000)
         setTimeout(remove, 2300)
         document.querySelector('#begin')?.addEventListener('click', remove)
       }
@@ -107,14 +108,18 @@ globalThis.romeDawn = (art) => {
       look()
     },
   }
-  // Nothing of it stays: no picture, no layer.
+  // Nothing of it stays: no picture, no layer, and nothing that still holds one. (An animation that has ended and keeps its last
+  // picture holds what it moved; rome.load holds this whole function.)
   function remove() {
     if (gone) return
     gone = true
     welcome.classList.remove('loading')
     for (const i of all('img')) i.removeAttribute('src')
+    const held = [...strips.splice(0), ...(root.getAnimations?.({ subtree: true }) ?? [])]
     root.remove()
     T.remove()
+    for (const a of held) a.cancel()
+    root = welcome = T = null
     if (!document.body.classList.contains('opening')) document.querySelector('#built')?.remove()
   }
 }

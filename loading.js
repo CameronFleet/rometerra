@@ -139,7 +139,11 @@
       asked = off ? 'There is no connection. Rome is waiting.' : count.quiet(now()) ? 'Nothing has arrived for a while. It may be your connection.' : ''
       if (asked !== was) dawn.trouble(!!asked), show(true)
     }
-    const clock = setInterval(trouble, 1000), stop = () => clearInterval(clock)
+    const clock = setInterval(trouble, 1000), stop = () => {
+      clearInterval(clock)
+      removeEventListener('offline', trouble)
+      removeEventListener('online', trouble)
+    }
     addEventListener('offline', trouble)
     addEventListener('online', trouble)
     show(true)
@@ -166,6 +170,7 @@
         watch?.disconnect()
         try { localStorage.setItem(KEY, JSON.stringify({ after: Math.round(end.after), steps: end.steps })) } catch {}
         dawn.show(1, builtIn(end.ms))
+        for (const l of document.querySelectorAll('link[rel=modulepreload]')) l.remove() // (build.js: they have done their work, and may keep the scripts' text)
         dawn.finish(end.ms, () => !document.body.classList.contains('unseen') || !document.body.classList.contains('opening'))
       },
       // It can't go on (no WebGL): out of the way of what is said instead.
