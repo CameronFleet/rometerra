@@ -98,16 +98,28 @@ body.desk #veil.context section.mgPanel {
   inset: 0;
   z-index: 5;
   display: flex;
-  /* Near the top, not centred: in the quest panel the stage can be taller than the panel and scroll. */
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding: 36px 8px 8px;
+  padding: 8px;
   background: #0d171dcc;
-  border-radius: 14px;
-  overflow: auto;
+  border-radius: inherit;
 }
+/* Over the whole panel, not the game in it: that can be taller than the panel, and Start then lay below its edge (24 Dec 2026). */
+.mgGuided:has(> .mgGuide) {
+  position: static;
+}
+#veil section:has(.mgGuide) {
+  overflow: hidden !important;
+}
+/* However low the window, Start and the X stay: only the words scroll. */
 .mgGuideCard {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   max-width: 340px;
+  max-height: 100%;
   padding: 14px 16px 12px;
   border-radius: 14px;
   background: #24363f;
@@ -115,6 +127,27 @@ body.desk #veil.context section.mgPanel {
   box-shadow: 0 6px 24px #000a;
   text-align: center;
   color: #f4ead2;
+}
+.mgGuideText {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.mgGuideX {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: #24363f;
+  color: #f4ead2;
+  font: 400 26px/1 system-ui, sans-serif;
+  cursor: pointer;
 }
 .mgGuideCard h3 {
   margin: 2px 0 8px;
@@ -135,6 +168,7 @@ body.desk #veil.context section.mgPanel {
   margin: 0 auto 2px;
 }
 .mgGuideGo {
+  flex: none;
   min-width: 140px;
   min-height: 44px;
   margin-top: 4px;

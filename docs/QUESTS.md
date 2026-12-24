@@ -594,15 +594,15 @@ contract.
 
 **What the player sees**
 - **First-time card**: before a game's first play, a card over the paused game: a title, 2–3 lines, a small
-  tap or drag picture, the keys on desktop, and *Start* (Enter or Space also close it). A game with two halves
+  tap or drag picture, the keys on desktop, and *Start*, always on the screen (only the words scroll). The X, Escape, Enter, Space and a click beside it close it too. A game with two halves
   has a card per half (`chickens` and `chickens:feed`, shown when the cage opens).
 - **Guided first move, first play only** (blind test, 21 Dec 2026): the right move, in yellow, with the hand on
   it and one plain line under the game saying what to do and why (`firstWhy(st)`). The hand taps, picks up and
   places (`from`), or follows the real stroke from the gold ring (`path`), again and again until the move is made.
   Where a game has one answer (*Hide the ledger*), `firstHint(st)` rings every choice (`any`) and teaches the move
   without giving the answer away: tap any place to read it.
-  Until then the game stands still (no clock) and takes no other move, so it can't cost a life; on a keyboard
-  Enter makes it. After it the player is on his own. (M2-W10 had the hand on a *neutral* element so as not to
+  Until then the game stands still (no clock), and following the hand can't cost a life; on a keyboard Enter makes it. Any other click or key ends
+  the guidance: it isn't played, so it can't cost a life, but the line says "Your turn now" and the next one counts (Cameron, 24 Dec 2026: he thought it had locked). After it the player is on his own. (M2-W10 had the hand on a *neutral* element so as not to
   give the answer away. It taught a wrong move, and following it cost a life: don't bring that back.) Reduced
   motion (`body.still`): the hand stands still.
 - **Hints, every play**: the yellow outline on `nextHint(st)` after 15 s with no input, or straight after two
@@ -639,8 +639,8 @@ const stop = panel(st, { ...opts, engine: g.engine }) // minigames-ui.js play()
 g.attach() // adds the ? button and opens the card if this game is new to the player
 ```
 `guide()` wraps a `minigames-ui.js` engine: `tick` pauses under the card and until the guided move is made,
-`draw` paints the outline and the hand over the game, `hud` shows the line of why, `down`/`key` refuse other moves
-during the guided one and note activity and wrong moves after it. `point(st, region, p, w, h) -> [x, y]` maps
+`draw` paints the outline and the hand over the game, `hud` shows the line of why, `down`/`key` let any other move end the
+guided one and note activity and wrong moves after it. `point(st, region, p, w, h) -> [x, y]` maps
 a hint's game-unit point to canvas px (the slice games: the wax for `copy`, the field for `posting` and the
 yard). `idleMs` (or `window.__guideIdleMs`) shortens the idle wait for tests; the bench takes `?idle=ms`.
 The canvas exposes `canvas.guide = { card, first, ghost, line, hint, why: 'idle' | 'wrong', target }` for tests.
@@ -658,5 +658,5 @@ The canvas exposes `canvas.guide = { card, first, ghost, line, hint, why: 'idle'
 
 Tests: `tests/guide.test.js` (each `nextHint` from fresh and mid-game states, following hints alone wins every
 game with no wrong move, the guided first move and its line, the store and the trigger) and the WebKit playtest `npm run guide` (`tests/guide.js`:
-card on the first play only, the guided first move (right, yellow, refuses others, costs nothing), idle hint, two-wrong hint, ? reopens; screenshots to
+card on the first play only, the guided first move (right, yellow, costs nothing, ended by any other move), idle hint, two-wrong hint, ? reopens; screenshots to
 `~/tiro/assets/rome-game/guide/`).
