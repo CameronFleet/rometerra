@@ -161,15 +161,8 @@ test('two pieces of one place take turns, and rest together', async () => {
   assert.deepEqual(placeWords({ quarter: 'Subura', light: 'dusk' }), ['subura-dusk', 'street-dusk', 'dusk', 'subura', 'street'])
   assert.deepEqual(placeWords({ region: true, quarter: 'Ostia · The river quay' }), ['ostia-the-river-quay', 'ostia'])
 })
-test('a temple or a house has a word of its own; Cacus gets a layer more for each phase, and goes at once', async () => {
+test('a temple or a house has a word of its own', () => {
   assert.deepEqual(placeWords({ inside: 'Temple of Saturn' }), ['temple-of-saturn', 'temple', 'inside'])
   assert.deepEqual(placeWords({ inside: 'Domus Augusti' }), ['domus-augusti', 'palatine', 'inside'])
   assert.deepEqual(placeWords({ inside: 'Curia' }), ['curia', 'inside'])
-  const d = desk([{ id: 'cacus', title: 'c', where: ['cacus'], phases: [{ file: '1' }, { file: '2' }, { file: '3' }], loop: [0.5, 20.5], bar: 2 }]), at = { where: ['cacus'] }
-  await d.run(4, { ...at, phase: 1 })
-  assert.deepEqual(d.nodes.map((n) => n.buffer.file), ['1', '2', '3']); assert.equal(new Set(d.nodes.map((n) => n.at)).size, 1)
-  assert.deepEqual(d.nodes.map((n) => n.to.gain.value), [1, 0, 0])
-  await d.run(3, { ...at, phase: 2 }); assert.deepEqual(d.nodes.map((n) => n.to.gain.value), [1, 1, 0])
-  await d.run(3, { ...at, phase: 3 }); assert.deepEqual(d.nodes.map((n) => n.to.gain.value), [1, 1, 1])
-  await d.run(3, { where: ['aventinus', 'street'] }); assert.equal(d.box.playing, '')
 })

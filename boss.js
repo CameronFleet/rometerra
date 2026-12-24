@@ -310,7 +310,6 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
     save()
     hud()
     sound([294, 440, 587, 880])
-    setTimeout(() => sound.tell?.('win'), 1500) // (when his own music has gone: music.js)
     victoryUntil = now() + 6500
     prize = '+12 denarii · ' + (item ? equipment[item].name : m.d + ' damage')
     if (distance(p, arena) > 36) notify('Cacus fell · ' + prize, 6500)
@@ -420,7 +419,5 @@ export function encounter({ mp, s, p, view, patrol, travel, save, hud, notify, s
     if (label.textContent !== hint) label.textContent = hint
     bar.style.width = (foe ? (100 * foe.hp) / foe.max : 100) + '%'
   }
-  // For the score: his phase while he is awake and Lucius is near, else 0.
-  const phase = () => (foe && distance(p, arena) <= 36 ? info?.phase || 1 : 0)
-  return { frame, pick, phase }
+  return { frame, pick }
 }

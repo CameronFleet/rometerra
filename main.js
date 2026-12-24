@@ -650,11 +650,10 @@ function syncDock(force = false) {
 let musicAt = { t: -1e9, where: [] }
 function musicNow(t) {
   const bout = sand.loud(), fight = !bout && !!patrol.fighting,
-    racing = race.active(),
-    phase = boss.phase()
-  if (t - musicAt.t > 500 || bout !== musicAt.bout || fight !== musicAt.fight || racing !== musicAt.racing || !phase !== !musicAt.phase)
-    musicAt = { t, bout, fight, racing, phase, where: placeWords({ bout, fight, race: racing, cacus: phase > 0, bath: s.bath.inside, region: !!view.region, quarter: district(p.x, p.z), inside: view.place, light: view.lightLook }) }
-  return { where: musicAt.where, talk: panel.classList.contains('speech') && !!page, hush: document.body.classList.contains('flying'), heat: audio.heat || 0, phase }
+    racing = race.active()
+  if (t - musicAt.t > 500 || bout !== musicAt.bout || fight !== musicAt.fight || racing !== musicAt.racing)
+    musicAt = { t, bout, fight, racing, where: placeWords({ bout, fight, race: racing, bath: s.bath.inside, region: !!view.region, quarter: district(p.x, p.z), inside: view.place, light: view.lightLook }) }
+  return { where: musicAt.where, talk: panel.classList.contains('speech') && !!page, hush: document.body.classList.contains('flying'), heat: audio.heat || 0 }
 }
 function musicShown() {
   if (page === 'Music' && !panel.querySelector('#musicVolume:active')) menu('Music', true)
