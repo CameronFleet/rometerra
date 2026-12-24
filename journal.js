@@ -93,7 +93,7 @@ export function journal(ctx) {
   const store = () => localStorage
   const unfolded = new Set() // story lines he has opened though all of it is put away
   const far = (step) => (step && step.type !== 'card' && placeOf(step) ? Math.round(ctx.distance(placeOf(step))) + ' m' : '')
-  const long = (r) => r.name.length + r.need.length > 42
+  const long = (r) => r.name.length + r.need.length > 38
   const row = (r) =>
     '<button class="jr ' + r.status + (long(r) ? ' long' : '') + (tracked(s, r.id) ? ' fo' : '') + '" data-act="m1 log ' + r.id + '">' + mark[r.status] + '<b>' + esc(r.name) + '</b><span class="sr">, ' + word[r.status] + '</span><span class="e">' +
     (r.status === 'locked' ? needs1(r) : r.status === 'done' ? (r.date && r.id !== FEUD ? short(r.date) : '') : far(r.step) + ' ›') + '</span></button>'

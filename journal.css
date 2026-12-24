@@ -110,3 +110,13 @@ section.grandMap #destination .er :is(small, em) { opacity: 1 }
 #dock .jr:not(.locked) .e { flex: none }
 #dock .jc { padding: 2px 0 }
 #dock .jc small { font-size: 11px; letter-spacing: -.02em }
+/* So does a phone narrower than 390. */
+@media (max-width: 389px) {
+  #veil .jr.locked { display: grid; grid-template-columns: 24px 1fr; gap: 0 9px; align-content: center }
+  #veil .jr.locked svg { grid-row: 1 / 3 }
+  #veil .jr.locked .e { grid-column: 2; text-align: left; font-size: 11.5px }
+  #veil .jr.locked b { letter-spacing: 0 }
+  #veil .jr:not(.locked) b { flex: 1 1 auto; min-width: 0; white-space: normal }
+  #veil .jr:not(.locked) .e { flex: none }
+  .jc small { font-size: 11.5px }
+}
