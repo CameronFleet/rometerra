@@ -71,7 +71,7 @@ function man(b, x, z, ry = 0, { hands = [[-0.3, 1.2, 0.42], [0.3, 1.2, 0.42]], y
   b.at(x, y - sit, z, () => {
     if (!near(b)) { b.flag(3, () => b.box(0, 0.4, 0, 0.6, 1.1, 0.42, c, 'fblr')); b.box(0, 1.5, 0, 0.46, 0.62, 0.46, HAIR, 'fblrt'); return }
     if (!sit) for (const t of both) b.box(t * 0.16, 0, 0, 0.2, 0.7, 0.24, SKIN, 'fblr')
-    b.flag(3, () => b.lathe([[0.4, 0.58, 0.8], [0.32, 1], [0.37, 1.34], [0.15, 1.5]], 5, c)); b.lathe([[0.17, 1.46, 0.7], [0.28, 1.84]], 5, SKIN); b.lathe([[0.31, 1.8, 0.8], [0, 2.18]], 5, HAIR); b.box(0, 1.58, -0.18, 0.44, 0.34, 0.2, HAIR, 'blr'); for (const t of both) b.box(t * 0.1, 1.7, 0.25, 0.06, 0.08, 0.02, INK, 'f')
+    b.flag(3, () => b.lathe([[0.4, 0.58, 0.8], [0.32, 1], [0.37, 1.34], [0.15, 1.5]], 5, c)); b.lathe([[0.17, 1.46, 0.7], [0.28, 1.84]], 5, SKIN); b.lathe([[0.3, 1.8, 0.8], [0.27, 2.04], [0, 2.17]], 5, HAIR); b.box(0, 1.58, -0.18, 0.44, 0.34, 0.2, HAIR, 'b'); for (const t of both) b.box(t * 0.1, 1.7, 0.25, 0.06, 0.08, 0.02, INK, 'f')
     for (const [i, h] of hands.entries()) b.limb([(i ? 1 : -1) * 0.32, 1.32, 0], h, 0.12, 0.085, SKIN, 4)
   }, ry)
 }
@@ -158,7 +158,7 @@ function voteFloor(b) { // 39 m of the court: eight lanes, parted by planks and 
   if (!b.level) return flat(b, -X, X, -L / 2, L / 2, FLOOR, SAND)
   for (const i of range(n)) flat(b, -X + (2 * X * i) / n, -X + (2 * X * (i + 1)) / n, -L / 2, L / 2, FLOOR, i % 2 ? SAND : SAND2)
   if (!near(b)) { for (const i of range(n - 1)) { const x = -X + (2 * X * (i + 1)) / n; flat(b, x - 0.17, x + 0.17, -L / 2, L / 2, FLOOR + 0.03, PLANK) } return }
-  for (const i of range(3 * n)) { const l = i % n, x = -X + (2 * X * (l + 0.5)) / n, z = -15 + 11 * floor(i / n) + 4 * fleck(i, 4), w = 0.8 + 0.6 * fleck(i, 2); b.quad([x - w, FLOOR + 0.02, z], [x - w * 0.5, FLOOR + 0.02, z + 5], [x + w, FLOOR + 0.02, z + 3], [x + w * 0.6, FLOOR + 0.02, z - 4], l % 2 ? 0xd2b682 : 0xc6a974) } // where the queue has worn the sand
+  for (const i of range(2 * n + 4)) { const l = i % n, x = -X + (2 * X * (l + 0.5)) / n, z = -15 + 11 * floor(i / n) + 4 * fleck(i, 4), w = 0.8 + 0.6 * fleck(i, 2); b.quad([x - w, FLOOR + 0.02, z], [x - w * 0.5, FLOOR + 0.02, z + 5], [x + w, FLOOR + 0.02, z + 3], [x + w * 0.6, FLOOR + 0.02, z - 4], l % 2 ? 0xdac091 : 0xceb27f) } // where the queue has worn the sand
   for (const i of range(n - 1)) {
     const x = -X + (2 * X * (i + 1)) / n
     if (i % 2) { b.box(x, FLOOR, 0, 0.34, 0.1, L - 1.2, PLANK, 'tlr'); continue }
@@ -216,9 +216,9 @@ function countBay(b) { // 20 m of the hall, from front to back
   flat(b, -X, X, -HZ + 0.5, HZ, FLOOR, near(b) ? 0xeedcb8 : 0xe6d0a8); if (!near(b)) return
   const n = 7, m = 12, p = (2 * X) / n, q = 46 / m
   for (const i of range(n)) for (const j of range(m)) if ((i + j) % 2) flat(b, -X + p * i + 0.07, -X + p * (i + 1) - 0.07, -23 + q * j + 0.07, -23 + q * (j + 1) - 0.07, FLOOR + 0.02, (i * 3 + j) % 5 ? 0xdfc298 : 0xd0a27c)
-  for (const [x, z, c] of [[-5.6, 6, 0x4f7a7c]]) {
-    flat(b, x - 1.9, x + 1.9, z - 1.25, z + 1.25, FLOOR + 0.05, c); flat(b, x - 1.7, x + 1.7, z - 1.05, z + 1.05, FLOOR + 0.06, 0xd9bd8a); tray(b, x - 1.2, z + 0.3)
-    for (const k of range(5)) b.box(x - 0.3 + 0.45 * k, FLOOR + 0.06, z + (k % 2 ? 0.4 : -0.35), 0.32, 0.06 + 0.1 * fleck(k, x), 0.5, k % 3 ? CREAM : 0xc79a5a, 'fblrt')
+  for (const [x, z, c] of [[-5.6, 6, 0x4f7a7c], [4.6, -4.5, 0x8f4a3a]]) {
+    flat(b, x - 1.9, x + 1.9, z - 1.25, z + 1.25, FLOOR + 0.05, c); flat(b, x - 1.7, x + 1.7, z - 1.05, z + 1.05, FLOOR + 0.06, 0xd9bd8a); if (x < 0) tray(b, x - 1.2, z + 0.3)
+    for (const k of range(x < 0 ? 5 : 4)) b.box(x - 0.3 + 0.45 * k - (x < 0 ? 0 : 0.4), FLOOR + 0.06, z + (k % 2 ? 0.4 : -0.35), 0.32, 0.06 + 0.1 * fleck(k, x), 0.5, k % 3 ? CREAM : 0xc79a5a, 'fblrt')
   }
 }
 const countColumn = (b) => column(b, 0, 0, 8.3, 0.44, { stone: MARBLE, foot: 0xc85a3c, cap: CREAM, kind: 'leafy', n: 6 })
@@ -385,7 +385,7 @@ function saltPatch(b) { // the back wall has seen weather: damp from the ground,
   if (!near(b)) return
   const z = zBack - 0.04, q = (p, c) => b.quad(...p.map(([x, y]) => [x, y, z]), c)
   q([[4.4, 1.1], [-4, 1.1], [-3.1, 1.9], [3.6, 1.6]], 0xcdb088); q([[-3.7, 1.8], [-4.4, 1.8], [-4.4, 5], [-3.9, 5]], 0xc9ab82); q([[3.4, 2.3], [1.7, 2.1], [1.9, 3.4], [3.1, 3.6]], 0xf4e6cc)
-  q([[-1.6, 1.3], [-3.2, 1.2], [-2.9, 2.5], [-1.9, 2.2]], 0xb9674a); for (const i of range(3)) b.quad([-1.8 - 0.1 * i, 1.55 + i * 0.3, z - 0.01], [-3 + 0.05 * i, 1.55 + i * 0.3, z - 0.01], [-3 + 0.05 * i, 1.6 + i * 0.3, z - 0.01], [-1.8 - 0.1 * i, 1.6 + i * 0.3, z - 0.01], 0xe6cba0)
+  q([[-1.6, 1.3], [-3.2, 1.2], [-2.9, 2.5], [-1.9, 2.2]], 0xb9674a); for (const i of range(3)) b.quad([-1.8 - 0.1 * i, 1.55 + i * 0.3, z - 0.03], [-3 + 0.05 * i, 1.55 + i * 0.3, z - 0.03], [-3 + 0.05 * i, 1.6 + i * 0.3, z - 0.03], [-1.8 - 0.1 * i, 1.6 + i * 0.3, z - 0.03], 0xe6cba0)
 }
 const zBack = -12.03
 function saltHoist(b) { // at the back: a loading door above, a sack on its rope, a barred door below
@@ -474,11 +474,11 @@ function fountain(b) {
 }
 const leaf = (b, x, y, z, a, l, c) => { const u = cos(a), v = -sin(a), w = l * 0.36, q = (e, f, h) => [x + u * e * l + v * f * w, y + h, z + v * e * l - u * f * w]; b.quad(q(0.06, 0, 0.05), q(0.55, 1, -0.1), q(1, 0, -0.14), q(0.55, -1, -0.1), c) }
 function liviaGate(b) { // over the way in: a gable with a wreath, and the old vine come over the roof; z = 0 the lot's front edge
-  const W = 4.6, y = 6.1, top = 8.5
-  b.box(0, 5.2, -0.6, 2 * W, 0.95, 1.5, MARBLE, b.level ? 'fblrd' : 'f'); b.tri([-W, y, 0.1], [W, y, 0.1], [0, top, 0.1], b.level ? RED : 0xd9a58a); if (!b.level) return
+  const W = 4.6, y = 7.1, top = 9.5
+  b.box(0, 5.2, -0.6, 2 * W, 1.95, 1.5, MARBLE, b.level ? 'fblrd' : 'f'); b.tri([-W, y, 0.1], [W, y, 0.1], [0, top, 0.1], b.level ? RED : 0xd9a58a); if (!b.level) return
   b.tri([W, y, -2.2], [-W, y, -2.2], [0, top, -2.2], CREAM); for (const s of both) b.at(0, 0, -1, () => slope(b, -1.3, 1.3, W + 0.3, y, 0, top + 0.2, { step: 1.3 }), (s * pi) / 2)
-  letters(b, (u, v, h) => [u, v, 0.16 + h], 'PORTICVS LIVIAE', 0, 5.45, 0.44, 7.6, { color: RED })
-  const k = near(b) ? 10 : 5; for (const i of range(k)) { const e = (i / k) * tau, f = ((i + 0.8) / k) * tau, o = 0.62, n = 0.36; b.quad([cos(e) * n, 7 + sin(e) * n, 0.14], [cos(e) * o, 7 + sin(e) * o, 0.14], [cos(f) * o, 7 + sin(f) * o, 0.14], [cos(f) * n, 7 + sin(f) * n, 0.14], C.gold) }
+  letters(b, (u, v, h) => [u, v, 0.16 + h], 'PORTICVS LIVIAE', 0, 6.35, 0.52, 7.6, { color: RED })
+  const k = near(b) ? 10 : 5; for (const i of range(k)) { const e = (i / k) * tau, f = ((i + 0.8) / k) * tau, o = 0.62, n = 0.36; b.quad([cos(e) * n, 8 + sin(e) * n, 0.14], [cos(e) * o, 8 + sin(e) * o, 0.14], [cos(f) * o, 8 + sin(f) * o, 0.14], [cos(f) * n, 8 + sin(f) * n, 0.14], C.gold) }
   const n = near(b) ? 26 : 8; b.sway(0.03, () => { for (const s of both) for (const i of range(n / 2)) { // down over the eave on both sides, and hanging
     const t = fleck(i, s + 3), x = s * (W + 0.3 + 3.4 * fleck(i, s + 9)), z = 0.4 - 2.2 * t, h = 6.05 + 1.05 * t, c = [GREEN2, 0x6f8d42, 0x93aa52][i % 3]
     if (!near(b)) { b.quad([x - 0.9, h, z + 0.5], [x + 0.9, h, z + 0.5], [x + 0.9, h + 0.3, z - 0.5], [x - 0.9, h + 0.3, z - 0.5], c); continue }
@@ -492,11 +492,11 @@ function vine(b) { // 8 m of trellis hung over the court from one walk's eave to
   for (const x of near(b) ? [-X, 0, X] : [-X, X]) for (const i of range(n)) { const p = at(x, i / n), q = at(x, (i + 1) / n); b.quad([x - 0.05, p[1], p[2]], [x + 0.05, p[1], p[2]], [x + 0.05, q[1], q[2]], [x - 0.05, q[1], q[2]], P.wood) }
   if (near(b)) for (const i of range(7)) { const p = at(0, (i + 0.5) / 7); b.box(0, p[1] + 0.03, p[2], 2 * X + 0.4, 0.09, 0.1, P.wood, 'fbd') }
   // Leaves in clusters: three small ones, folded along the middle, round one stalk.
-  const m = near(b) ? 38 : 18
+  const m = near(b) ? 30 : 18
   b.sway(0.03, () => { for (const i of range(m)) {
-    const t = (i + 0.5) / m, x = (((i * 0.618) % 1) * 2 - 1) * X, p = at(x, t), a = fleck(i, 7) * tau, c = [GREEN2, 0x6f8d42, 0x93aa52][i % 3], y0 = p[1] + 0.14 + 0.1 * (i % 3)
+    const t = (i + 0.5) / m, x = near(b) ? (i % 3 - 1) * X + 0.5 * (fleck(i, 3) - 0.5) : (((i * 0.618) % 1) * 2 - 1) * X, p = at(x, t), a = fleck(i, 7) * tau, c = [GREEN2, 0x6f8d42, 0x93aa52][i % 3], y0 = p[1] + 0.14 + 0.1 * (i % 3)
     if (!near(b)) { const e = 1.1; b.quad([x - e, y0, p[2]], [x, y0, p[2] + e], [x + e, y0, p[2]], [x, y0, p[2] - e], c); continue }
-    for (const j of range(3)) leaf(b, x, y0, p[2], a + j * 2.1 + 0.4 * fleck(i, j), 0.95 + 0.3 * fleck(j, i), b.jit(c, 0.09))
+    for (const j of range(5)) leaf(b, x + 0.75 * (fleck(i, j + 11) - 0.5), y0 - 0.12 * (j % 2), p[2] + 1.5 * (fleck(j, i + 5) - 0.5), a + j * 1.3, 0.62 + 0.2 * fleck(j, i), b.jit(c, 0.12))
   } })
   if (near(b)) for (const i of range(6)) { const p = at((fleck(i, 1) * 2 - 1) * (X - 0.4), (i + 0.7) / 6.6); b.at(p[0], p[1] - 0.42, p[2], () => b.lathe([[0, 0], [0.13, 0.24], [0.09, 0.44]], 4, i % 3 ? 0x5b2f52 : 0x7b3f63)) }
 }
@@ -518,7 +518,7 @@ function liviaFloor(b) { // 12 m of the court: a paved walk round grass and clip
   const X = 6, z0 = -16.3, z1 = 16.3
   flat(b, -X, X, z0, z1, FLOOR, b.level ? 0xe9d8b4 : 0xa9a86a); if (!b.level) return
   for (const s of both) { const a = s > 0 ? 1.9 : -11, c = s > 0 ? 11 : -1.9; flat(b, -4.9, 4.9, a, c, FLOOR + 0.03, 0x93a552); if (!near(b)) continue; flat(b, -3.6, 3.6, a + 1.2, c - 1.2, FLOOR + 0.05, 0x809848)
-    for (const t of both) { b.box(t * 4.9, FLOOR, (a + c) / 2, 0.3, 0.17, c - a, GREEN, 'lrt'); b.box(0, FLOOR, t > 0 ? c : a, 9.8, 0.17, 0.3, GREEN, 'fbt') } for (const i of range(4)) { const x = -2.7 + i * 1.8, z = (a + c) / 2 + (i % 2 ? 2 : -2), k = [0xd4553c, 0xf0dfbc, 0xc7588a][(i + (s > 0 ? 1 : 0)) % 3]; b.at(x, FLOOR + 0.05, z, () => { b.lathe([[0.75, 0], [0, 0.17]], 5, k) }, i) } }
+    for (const t of both) { b.box(t * 4.9, FLOOR, (a + c) / 2, 0.3, 0.17, c - a, GREEN, 'lrt'); b.box(0, FLOOR, t > 0 ? c : a, 9.8, 0.17, 0.3, GREEN, 'fbt') } for (const i of range(4)) { const x = -2.7 + i * 1.8, z = (a + c) / 2 + (i % 2 ? 2 : -2), k = [0xd4553c, 0xf0dfbc, 0xc7588a][(i + (s > 0 ? 1 : 0)) % 3]; for (const j of range(6)) { const u = x + 1.5 * (fleck(i, j) - 0.5), v = z + 1.7 * (fleck(j, i + 7) - 0.5), e = 0.13 + 0.07 * (j % 2); b.quad([u - e, FLOOR + 0.1, v], [u, FLOOR + 0.13, v + e], [u + e, FLOOR + 0.1, v], [u, FLOOR + 0.13, v - e], j % 3 ? k : 0xf0dfbc) } } }
 }
 // ---------------------------------------------------------------- somebody at work, and a bench
 const teller = (b) => man(b, 0, 0, 0, { hands: [[-0.26, 1.15, 0.5], [0.22, 1.32, 0.44]], y: 0 })
