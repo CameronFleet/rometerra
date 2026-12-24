@@ -66,7 +66,7 @@ export function netStage({ parent, ground, still }) {
   own.push(rim.geometry, hem.geometry, knot.geometry)
   for (const g of [wide, over, held]) (g.visible = false), g.traverse((m) => ((m.frustumCulled = false), (m.userData.kept = true)))
   parent.add(wide, over)
-  let at = 'hand', t = 0, secs = 1, from = null, to = null
+  let warm = 6, at = 'hand', t = 0, secs = 1, from = null, to = null
   const v = new T.Vector3()
   return {
     hold(rig) {
@@ -88,6 +88,8 @@ export function netStage({ parent, ground, still }) {
     // Lets go of him before his figure is thrown away.
     drop: () => held.removeFromParent(),
     frame(dt, p) {
+      // Behind the dark, once, all of it: nothing is fetched for the first time in the middle of a bout.
+      if (warm > 0) return warm--, (held.visible = over.visible = wide.visible = true), over.position.set(p.x, ground(p.x, p.z), p.z), void wide.position.copy(over.position)
       t += dt
       held.visible = at === 'hand'
       over.visible = at === 'you'

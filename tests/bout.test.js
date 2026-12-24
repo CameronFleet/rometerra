@@ -143,9 +143,9 @@ test('each man changes once, at half health', () => {
   }
 })
 test('an hour of nothing but bouts stays inside the rates (docs/PROGRESSION.md, economy.csv: rivals)', () => {
-  // Round and round the three men with the kit that suits. A person gets through about 15 an hour: the walk in, the bout, the
+  // Round and round the men with the kit that suits (the net man too, from level 15). A person gets through about 15 an hour: the walk in, the bout, the
   // finger, the card and the bill are some four minutes. The bonuses are once ever and stand apart from the hour.
-  const kit = { segomar: ['samnite', 'gaul'], rusticus: ['thracian', 'samnite'], bis: ['gaul', 'thracian'] }, HOURS = 6
+  const kit = { segomar: ['samnite', 'gaul'], rusticus: ['thracian', 'samnite'], bis: ['gaul', 'thracian'], florus: ['samnite', 'net'] }, HOURS = 6
   for (const [lv, xpMax, dMax] of [[5, 2500, 60], [15, 4500, 300], [30, 7000, 600], [45, 10000, 600]]) {
     const out = {}
     for (const bot of ['fair', 'good']) {
@@ -154,7 +154,7 @@ test('an hour of nothing but bouts stays inside the rates (docs/PROGRESSION.md, 
       let xp = 0
       for (let n = 0; n < 15 * HOURS; n++) {
         s.xp.Brawling = at
-        const id = Object.keys(kit)[n % 3], [style, foe] = kit[id], r = play(bot, { seed: n + 1, style, foe })
+        const id = Object.keys(kit)[n % (lv < 15 ? 3 : 4)], [style, foe] = kit[id], r = play(bot, { seed: n + 1, style, foe })
         xp += settle(s, { id, result: r.b.result, crowd: r.crowd, base: baseFor(lv), match: match(style, foe), share: worn(r.b), deeds: deeds(r.b), worth: WORTH[foe] }).xp
       }
       out[bot] = [xp / HOURS, (s.gold + s.asses / 16) / HOURS]

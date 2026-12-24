@@ -140,9 +140,9 @@ body.onSand #notice{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 12px)!im
 /* The bill: whitewash, red letters. */
 #sandBill{position:fixed;inset:0;z-index:46;display:grid;place-items:center;background:#120b07b8;overflow:auto;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));box-sizing:border-box}
 #sandBill .wall{width:min(100%,430px);box-sizing:border-box;padding:16px 15px 14px;border-radius:5px;color:#5b1a10;font:500 14px/1.32 system-ui;background:radial-gradient(circle at 18% 12%,#fff8e6 0,transparent 42%),radial-gradient(circle at 85% 78%,#d9c39a 0,transparent 46%),linear-gradient(170deg,#f3e6c8,#e4d0a6);box-shadow:0 0 0 5px #7a5230,0 0 0 7px #3a2416,0 14px 40px #000a;animation:sandUp .22s}
-#sandBill h2{margin:0;text-align:center;font:700 23px/1.08 Cinzel,serif;color:#a4200f;letter-spacing:.02em}
+#sandBill h2{margin:0;text-align:center;font:700 min(23px,5.35vw)/1.08 Cinzel,serif;color:#a4200f;letter-spacing:.01em}
 #sandBill .under{text-align:center;margin:4px 0 9px;color:#7c4a2c;font-size:13px}
-#sandBill .man{display:grid;grid-template-columns:40px 1fr;gap:2px 10px;align-items:center;width:100%;min-height:56px;padding:6px 9px;margin:5px 0;border:2px solid transparent;border-bottom-color:#a4200f44;border-radius:5px;background:none;color:inherit;font:inherit;text-align:left}
+#sandBill .man{display:grid;grid-template-columns:40px 1fr;gap:2px 10px;align-items:center;width:100%;min-height:50px;padding:5px 9px;margin:4px 0;border:2px solid transparent;border-bottom-color:#a4200f44;border-radius:5px;background:none;color:inherit;font:inherit;text-align:left}
 #sandBill .man.shut{opacity:.72;border-bottom-style:dashed;box-sizing:border-box}
 #sandBill .man b{font:700 18px/1.1 Cinzel,serif;color:#a4200f;text-transform:uppercase}
 #sandBill .man em{font-style:normal;font-size:13px;color:#7c4a2c}
@@ -418,7 +418,7 @@ export function sandStage(ctx) {
   let greet = ''
   const rec = (id) => {
     const [w, l, st, bo] = record(s, id), won = w + st + bo
-    if (!won && !l) return 'He has trained you. No bouts yet.'
+    if (!won && !l) return (FROM[id] ? '' : 'He has trained you. ') + 'No bouts yet.'
     if (streakOver(s, id) > 2) return 'You have beaten him ' + times(streakOver(s, id)) + ' running.'
     return (won ? 'You have beaten him ' + times(won) : '') + (won && l ? '. ' : '') + (l ? 'He has beaten you ' + times(l) : '') + '.'
   }
@@ -444,7 +444,7 @@ export function sandStage(ctx) {
         const o = text.opponents[id], on = pick.foe === id, open = ready(id), head = ICON[o.style] + '<span><b>' + o.name + '</b> <em>' + styleOf(o.style).name + '</em><br><small>'
         // Not yet: he is there to be looked forward to, with how far it is.
         if (!open) return '<div class="man shut">' + head + 'For ' + text.ranks[FROM[id]].name + ' and up. ' + count(STEPS[FROM[id]] - wins(s)) + '.</small></span></div>'
-        return '<button class="man" data-man="' + id + '" aria-pressed="' + on + '">' + head + (on ? o.manner + '<br>' : '') + '<i>' + WORDS.hard[id] + '</i> ' + (on || id === 'florus' ? rec(id) : '') + '</small></span></button>'
+        return '<button class="man" data-man="' + id + '" aria-pressed="' + on + '">' + head + (on ? o.manner + '<br>' : '') + '<i>' + WORDS.hard[id] + '</i> ' + (on ? rec(id) : '') + '</small></span></button>'
       }).join('') +
       '</div><div>' + rackHtml(pick.foe) + '<p class="stake">' + stake(pick.foe) + '</p><div class="two"><button data-b="leave">' + B.leave + '</button><button data-b="wall">' + text.atGate.wallButton + '</button><button class="primary" data-b="go">' + B.go + '</button></div></div></div>'
     bill.hidden = false

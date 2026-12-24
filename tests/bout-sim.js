@@ -205,6 +205,8 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   console.log('\npurses an hour, fresh men, no first-win money: fair player', fairHour(n).toFixed(1), 'd')
   console.log('\nplayers who don\u2019t look (all nine pairings)')
   for (const k of Object.keys(BLIND)) { const t = blind(k, n); console.log('  ' + k.padEnd(30), 'best chance', t.worst.toFixed(0).padStart(3) + '%', t.worst ? '(' + t.at + '; one pairing ' + t.pair.toFixed(0) + '%)' : '', ' secs', t.secs.toFixed(0), ' an hour', t.hour.toFixed(1), 'd') }
+  console.log('\nthe net man')
+  for (const bot of ['good', 'stays close', 'fair', 'poor']) for (const style of names) show('  ' + bot + ', ' + style, many(bot, { style, foe: 'net' }, n))
   console.log('\nthe first quest bout')
   for (const bot of ['good', 'fair', 'poor', 'statue']) for (const steady of [false, true]) show('  ' + bot + (steady ? ', steadier' : ''), many(bot, { style: 'samnite', foe: 'gaul', grade: 0.7, bite: 0.12, slow: 1.2, patient: true, steady }, n))
 }

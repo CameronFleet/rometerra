@@ -13,6 +13,7 @@ export const NET = {
 export const NETTED = 2000 // ms of slow feet
 export const DRAG = 0.32 // how slow
 export const FLIGHT = 1050 // ms from the throw (the red stands still) to the sand
+const ROOM = 5.4, HOP = 4.4 // he springs back this far before he throws, this fast
 const LEAD = 0.6, SLIDE = 9 // seconds ahead of him the red runs; metres a second it can slide
 const KEEP = [3.6, 5], BACK = 1.9, FETCH = 2.5, LONG = 3400 // he stands this far off; backs away; walks to his net; ms the opening lasts at most
 
@@ -25,7 +26,7 @@ Object.assign(MOVES, {
 })
 WAVES['thrust+'] = { first: 'thrust', then: [{ m: 'thrust', n: 'And again', after: 1950, k: 1 }] }
 
-export const NETWAY = { turn: 2.8, walk: 2.6, max: 200, hit: 9, speed: 4, moves: ['cast', 'jab'], later: ['thrust+', 'spin'], turned: 3.4, heat: 1.5, pace: 0.8, bite: 1.08, kits: { gaul: 1.3 }, every: [2300, 3000] }
+export const NETWAY = { turn: 2.8, walk: 2.6, max: 200, hit: 9, speed: 4, moves: ['cast', 'jab'], later: ['thrust+', 'spin'], turned: 3.4, heat: 1.5, pace: 0.8, bite: 1.17, kits: { gaul: 1.3 }, every: [2300, 3000] }
 
 const step = (q, f, x, z, me) => {
   if (!q.open(x, z) || (Math.hypot(x - me.x, z - me.z) < 1.05 && Math.hypot(x - me.x, z - me.z) < Math.hypot(f.x - me.x, f.z - me.z))) return false
@@ -57,6 +58,8 @@ export function netBefore(b, dt, me) {
       const dx = me.x + net.vx * m - t.x, dz = me.z + net.vz * m - t.z, d = Math.hypot(dx, dz), far = Math.min(d, SLIDE * s)
       if (d > 0.01 && q.open(t.x + (dx / d) * far, t.z + (dz / d) * far)) (t.x += (dx / d) * far), (t.z += (dz / d) * far)
       f.yaw = Math.atan2(t.x - f.x, t.z - f.z)
+      // He makes himself room for it: so the walk to fetch it is a walk.
+      if (dt && Math.hypot(me.x - f.x, me.z - f.z) < ROOM) go(q, f, Math.atan2(f.x - me.x, f.z - me.z), HOP * s, me)
     } else if (!t.thrown) {
       t.thrown = true
       Object.assign(net, { at: 'air', x: t.x, z: t.z })
@@ -88,7 +91,7 @@ export function netAfter(b, dt, me, events) {
   if (net.at === 'sand') {
     const d = Math.hypot(net.x - f.x, net.z - f.z), a = Math.atan2(net.x - f.x, net.z - f.z)
     // (Lucius standing on it: he pulls it out from under him.)
-    if (d < 1 || (q.t > net.till && d < 4) || q.t > net.till + 3000) {
+    if ((d < 1 && q.t > net.till - 4500) || (q.t > net.till && d < 4) || q.t > net.till + 3000) {
       net.at = 'hand'
       f.open = Math.min(f.open, q.t)
       f.next = q.t + 1300
