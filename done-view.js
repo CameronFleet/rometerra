@@ -65,6 +65,14 @@ const fall = (many) =>
 const rowHtml = (r, i) =>
   `<li style="--i:${i}"${r.up ? ' class="up"' : ''}><span class="ic">${icon(r.icon).replace('undefined', '')}</span><span class="tx"><b>${r.n ? `+<span data-n="${r.n}">${r.n}</span> ` : ''}${esc(r.text)}</b>${r.up ? '' : r.more ? `<small>${esc(r.more)}</small>` : ''}${r.bar != null && !r.up ? `<em><i style="width:${Math.round(r.bar * 100)}%"></i></em>` : ''}</span>${r.up ? `<strong>Level ${r.up}!</strong>` : ''}</li>`
 
+// How many letters the longest line of the name has, on one line or on two: its size goes by that (done.css).
+export function longest(name) {
+  if (name.length <= 14) return Math.max(9, name.length)
+  const words = name.split(' ')
+  let best = name.length
+  for (let i = 1; i < words.length; i++) best = Math.min(best, Math.max(words.slice(0, i).join(' ').length, words.slice(i).join(' ').length))
+  return Math.max(9, best)
+}
 const LASTS = 1700, COUNT = 560
 // Fills `card` and shows it. { name, rows, words, open, button, main } ; onDone once, when he goes on.
 export function showDone(card, { name, rows, words = '', open = '', button = 'Continue', main = true }, onDone) {
@@ -73,9 +81,9 @@ export function showDone(card, { name, rows, words = '', open = '', button = 'Co
   card.className = 'won' + (main ? ' main' : '') + (still ? ' end' : '')
   delete card.dataset.quest
   card.innerHTML =
-    `<article class="${rows.length > 5 ? 'many' : ''}" aria-label="Quest complete: ${esc(name)}"><div class="glow" aria-hidden="true"></div>` +
+    `<article class="${rows.length > 5 ? 'many' : ''}" aria-label="Quest complete: ${esc(name)}" style="--long:${longest(name)}">` +
     (still ? '' : `<div class="fall" aria-hidden="true">${fall(main ? 34 : 16)}</div>`) +
-    `<p class="top">Quest complete</p><h2>${esc(name)}</h2>${wreath(icon(best).replace(/^<svg[^>]*>|<\/svg>$/g, ''))}` +
+    `<p class="top">Quest complete</p><h2>${esc(name)}</h2><div class="moment" aria-hidden="true"><div class="glow"></div>${wreath(icon(best).replace(/^<svg[^>]*>|<\/svg>$/g, ''))}</div>` +
     `<ul>${rows.map(rowHtml).join('')}</ul>` +
     `<div class="foot">${words ? `<p class="words">${esc(words)}</p>` : ''}${open ? `<p class="open">${esc(open)}</p>` : ''}<button class="action primary">${esc(button)}</button></div></article>`
   card.hidden = false
