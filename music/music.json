@@ -1,0 +1,119 @@
+{
+ "version": 1,
+ "credit": "Music by Tiro. Recorded instruments: VSCO 2 CE and VCSL by Versilian Studios (CC0).",
+ "totalKB": 12198,
+ "pieces": [
+  {
+   "id": "street",
+   "title": "Nobody Home",
+   "line": "A letter, a long street, and the wrong door. Twice.",
+   "where": [
+    "street"
+   ],
+   "plays": 3,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "street-1.mp3",
+     "kB": 794,
+     "lufs": -18.1
+    },
+    {
+     "file": "street-2.mp3",
+     "kB": 794,
+     "lufs": -17.9
+    },
+    {
+     "file": "street-3.mp3",
+     "kB": 794,
+     "lufs": -19.0
+    },
+    {
+     "file": "street-4.mp3",
+     "kB": 794,
+     "lufs": -16.7
+    }
+   ],
+   "song": {
+    "file": "street-song.mp3",
+    "kB": 3709,
+    "seconds": 231.763,
+    "lufs": -17.8
+   },
+   "every": 55.383333,
+   "lead": 0.3,
+   "bar": 2.307639
+  },
+  {
+   "id": "bout",
+   "title": "They Know Your Knock",
+   "line": "Quiet at first. Then the stands join in.",
+   "where": [
+    "bout"
+   ],
+   "layers": [
+    {
+     "id": "calm",
+     "file": "bout-calm.mp3",
+     "kB": 411,
+     "lufs": -25.2
+    },
+    {
+     "id": "crowd",
+     "file": "bout-crowd.mp3",
+     "kB": 411,
+     "lufs": -20.2
+    }
+   ],
+   "roll": "bout-roll.mp3",
+   "rollLead": 0.3,
+   "song": {
+    "file": "bout-song.mp3",
+    "kB": 1628,
+    "seconds": 101.701,
+    "lufs": -18.1
+   },
+   "loop": [
+    0.5,
+    28.803333
+   ],
+   "bar": 1.415167
+  },
+  {
+   "id": "harbour",
+   "title": "Last Boat Out",
+   "line": "He knocks once. The sea doesn't answer.",
+   "where": [
+    "ostia-dusk",
+    "ostia"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    120
+   ],
+   "layers": [
+    {
+     "id": "base",
+     "file": "harbour-loop.mp3",
+     "kB": 840,
+     "lufs": -18.0
+    }
+   ],
+   "song": {
+    "file": "harbour-song.mp3",
+    "kB": 1983,
+    "seconds": 123.847,
+    "lufs": -17.9
+   },
+   "loop": [
+    0.5,
+    59.446667
+   ],
+   "bar": 4.210476
+  }
+ ]
+}
