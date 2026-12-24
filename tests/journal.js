@@ -33,6 +33,8 @@ async function open(name, { w = 393, h = 659, touch = true, change = {}, more = 
     async quests() { await g.on(); await press(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible'); await wait(400) },
     // Taps under 44 px, and words cut off or running out of the page.
     small: (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((b) => b.offsetWidth && (b.offsetHeight < 43.5 || 0)).map((b) => b.innerText.replace(/\n/g, ' ') + ' ' + b.offsetWidth + 'x' + b.offsetHeight), sel),
+    // The heights of the lines, and any whose words touch or are cut off.
+    high: () => page.evaluate(() => [...new Set([...document.querySelectorAll('.jr')].map((b) => b.offsetHeight))].concat([...document.querySelectorAll('.jr')].filter((b) => { const [a, z] = [b.querySelector('b'), b.querySelector('.e')].map((q) => q.getBoundingClientRect()), r = document.createRange(); r.selectNodeContents(b.querySelector('.e')); return a.right + 5 > r.getBoundingClientRect().left || r.getBoundingClientRect().right > b.getBoundingClientRect().right + 0.5 || a.right > b.getBoundingClientRect().right + 0.5 }).map((b) => 'TOUCH ' + b.innerText))),
     wide: () => page.evaluate((sel) => { const p = document.querySelector(sel); if (p.scrollWidth > p.clientWidth) console.log('WIDE', p.scrollWidth, p.clientWidth, [...p.querySelectorAll('*')].filter((b) => b.getBoundingClientRect().right > p.getBoundingClientRect().left + p.clientWidth).map((b) => b.className || b.tagName).slice(0, 5).join()); return p.scrollWidth - p.clientWidth }, touch ? '#veil section' : '#dock section'),
     rows: () => page.evaluate(() => { const box = document.querySelector('.jcs').closest('section').getBoundingClientRect(), end = box.bottom; return [...document.querySelectorAll('.jr')].filter((b) => b.getBoundingClientRect().bottom <= end + 1).length }),
     close: () => ctx.close(),
@@ -46,7 +48,7 @@ const all = {
     console.log('rows on the first screen', await g.rows(), (await g.text('.jr')).length, 'in all')
     ok(!(await g.small('.jr,.jc,.jback,#veil .close')).length, 'taps are 44 px and nothing is cut: ' + (await g.small('.jr,.jc,.jback,#veil .close')))
     ok((await g.wide()) <= 0, 'nothing runs out of the page')
-    const high = await g.page.evaluate(() => [...new Set([...document.querySelectorAll('.jr')].map((b) => b.offsetHeight))].concat([...document.querySelectorAll('.jr')].filter((b) => { const [a, z] = [b.querySelector('b'), b.querySelector('.e')].map((q) => q.getBoundingClientRect()), r = document.createRange(); r.selectNodeContents(b.querySelector('.e')); return a.right + 5 > r.getBoundingClientRect().left || z.right > b.getBoundingClientRect().right + 1 }).map((b) => 'TOUCH ' + b.innerText)))
+    const high = await g.high()
     ok(high.length === 1, 'every row is as high, and no words touch: ' + high)
     const save = await g.page.evaluate((k) => Object.keys(JSON.parse(localStorage.getItem(k))).sort().join(), saveKey)
     await g.press('.jc.done'); await wait(200); await g.shot('list-hidden')
@@ -63,7 +65,7 @@ const all = {
     await g.close()
   },
   async first() {
-    for (const n of ['a new game', 'just past the First Day', 'nearly done']) { const g = await open(n); await g.quests(); await g.shot('list-' + n.replace(/\W+/g, '-')); console.log(n, (await g.text('.jr')).map((t) => t.replace(/\n/g, ' ')).join(' | ')); await g.close() }
+    for (const n of ['a new game', 'just past the First Day', 'nearly done']) { const g = await open(n); await g.quests(); await g.shot('list-' + n.replace(/\W+/g, '-')); if (n !== 'a new game') { const h = await g.high(); ok(h.length === 1, n + ': no words cut off: ' + h) } console.log(n, (await g.text('.jr')).map((t) => t.replace(/\n/g, ' ')).join(' | ')); await g.close() }
   },
   async page() {
     const g = await open('the middle')
@@ -76,6 +78,11 @@ const all = {
     await g.close()
   },
   async tall() { const g = await open('the middle', { h: 852 }); await g.quests(); await g.shot('list-tall'); const n = await g.rows(); await g.page.evaluate(() => (document.querySelector('#veil section').scrollTop = 200)); await wait(200); await g.shot('list-scrolled'); ok(await g.page.evaluate(() => { const b = document.querySelector('.jc.done').getBoundingClientRect(); return b.top > 0 && !!document.elementFromPoint(b.x + 20, b.y + 20)?.closest('.jc.done') }), 'the buttons stay in reach'); ok(n >= 14, n + ' quests on a tall phone'); await g.close() },
+  async narrow() {
+    for (const [w, h] of [[390, 664], [375, 553], [360, 640], [320, 568]]) for (const n of w === 390 ? ['the middle', 'just past the First Day'] : ['the middle']) {
+      const g = await open(n, { w, h }); await g.quests(); await g.shot('list-' + w); const a = await g.high(), s = await g.small('.jr,.jc'); ok(a.length === 1 && !s.length && (await g.wide()) <= 0, w + ' wide, ' + n + ': ' + a + s); await g.close()
+    }
+  },
   async side() { const g = await open('the middle', { w: 734, h: 343 }); await g.quests(); await g.shot('side-list'); const seen = () => g.page.evaluate(() => { const b = document.querySelector('.jc.done').getBoundingClientRect(), x = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return b.height >= 43.5 && !!x?.closest('.jc.done') }); ok(await seen(), 'Hide done is in view when the list opens'); await g.page.evaluate(() => (document.querySelector('#veil section').scrollTop = 300)); await wait(200); ok(await seen(), 'and after scrolling'); await g.shot('side-scrolled'); await g.press('[data-act="m1 log open-door"]'); await wait(250); await g.shot('side-page'); ok(await g.page.evaluate(() => document.querySelector('#veil section').scrollTop) === 0, 'a page opens at its top'); await g.close() },
   async laptop() { const g = await open('the middle', { w: 1280, h: 800, touch: false }); await g.quests(); await g.page.focus('.jc.done'); await g.page.keyboard.press('Enter'); await wait(300); ok(await g.page.evaluate(() => document.activeElement.matches('.jc.done.off')) && !(await g.seen('.jr.done')), 'by the keyboard too: Hide done, and the button keeps the focus'); await g.shot('laptop-hidden'); await g.page.keyboard.press('Enter'); await wait(300); await g.shot('laptop-list'); ok(!(await g.small('.jr,.jc')).length && (await g.wide()) <= 0 && !(await g.page.evaluate(() => [...document.querySelectorAll('.jr .e, .jr b')].filter((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right > e.closest('.jr').getBoundingClientRect().right + 1 }).length)), 'fits the dock ' + (await g.wide()) + (await g.page.evaluate(() => [...document.querySelectorAll('.jr .e, .jr b')].filter((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right > e.closest('.jr').getBoundingClientRect().right + 1 }).map((e) => e.textContent).join())) + (await g.small('.jr,.jc'))); await g.press('[data-act="m1 log open-door"]'); await wait(250); await g.shot('laptop-page'); await g.close() },
   async map() {
@@ -98,6 +105,18 @@ const all = {
     const g = await open('the middle')
     await g.on(); for (const [name, door] of [['Inventory', 'papers'], ['Skills', 'standing']]) { await g.press(`[data-open="${name}"]:visible`); await wait(500); ok(await g.page.evaluate((d) => { const b = document.querySelector('[data-act="m1 ' + d + '"]').getBoundingClientRect(); return b.bottom < innerHeight * 0.8 && b.height >= 44 }, door), name + ': its button is on the first screen'); await g.shot('door-' + door); await g.press(`[data-act="m1 ${door}"]`); await wait(400); await g.shot(door); await g.press('#veil .close') }
     await g.press('[data-open="Settings"]:visible'); await wait(400); ok(await g.seen('[data-act="movies"]'), 'replays in Settings'); await g.page.locator('[data-act="movies"]').scrollIntoViewIfNeeded(); await g.shot('settings')
+    await g.close()
+  },
+  async lesson() { // the First Day's last lesson: Quests, the quest's log, close; then Go is there at once
+    const { lessons } = await get('tutorial.js'), n = lessons.findIndex((l) => l[0] === 'track')
+    const g = await open('a new game', { change: { intro: n, graduate: undefined, tips: 31, quests: { prologue: { at: 2 } }, focus: 'q:prologue' } })
+    for (let i = 0; i < 3; i++) {
+      await g.on(); await g.press('nav [data-open="Journal"]'); await wait(700); if (!i) await g.shot('lesson-quests')
+      await g.press('[data-act="m1 log prologue"]:visible'); await wait(900); if (!i) await g.shot('lesson-log')
+      const t = Date.now(); await g.press('section .close:visible'); const took = Date.now() - t
+      const seen = []; for (let k = 0; k < 12; k++) { seen.push(await g.page.evaluate(() => document.querySelector('#trail').dataset.state + (document.querySelector('#advance').offsetWidth ? '+Go' : ''))); await wait(400) }
+      console.log('lesson', await g.page.evaluate(() => __t.s.intro ?? 'done'), 'close took', took, 'then', seen.join(' ')); if (!i) ok(seen.slice(0, 5).some((x) => x.endsWith('+Go')), 'Go stands there after the log is closed')
+    }
     await g.close()
   },
   async find() { // a search finds the place or the person first, then what there is to do there (23 Dec's First Day player: "Balneum")
