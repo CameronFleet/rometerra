@@ -40,14 +40,14 @@ export function serverUrl(loc = location, by = alone) {
 // games: what he is busy with goes along as one more word in that list, which the server passes on and older games skip
 // (kitOf). `busy.kit`: the lent kit he is seen in meanwhile. bout-view.js and the races set it.
 export const BUSY = { inabout: 'in a bout', racing: 'racing' }
-export const busy = { word: '', kit: null }
+export const busy = { word: '', kit: null, type: '' }
 export const busyWith = (list) => BUSY[(list || []).find((k) => Object.hasOwn(BUSY, k))] || ''
 export const lookOf = (s) =>
   Object.keys(slots)
     .filter((k) => k !== 'under')
     .map((k) => (busy.kit || s.kit)?.[k])
     .filter((k) => k && equipment[k])
-    .concat(busy.word || [])
+    .concat(busy.word || [], busy.type || []) // (type: a gladiator's; an older game skips the word and shows the kit)
 export function kitOf(list) {
   const kit = {}
   for (const k of list || []) if (equipment[k]) kit[equipment[k].slot] = k

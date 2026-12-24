@@ -16,10 +16,13 @@ import { inShape } from './foes.js'
 import { registerBoss } from './registry.js'
 import { fixedParts, keepClear, fightMarks, foeLabel, shake } from './fight-marks.js'
 import { shapesOf, safeSpot, safeBack, isOpen, gap, CLEAR } from './arena.js'
-import { createBout, boutTick, boutSend, decide, giveUp, foeOf, bothMay, match, mood, man, lent, onSand, STYLES, styleOf, paceOf, HALF, MOODS, CROWD, WORTH, TURN_SAY, deeds, worn } from './bout.js'
-import { netStage, trident } from './bout-net-view.js'
+import { over as redOver } from './bout-types.js'
+import { typeBoard, braceRing, dressed, wear } from './bout-types-view.js'
+import { baseKit } from './gladiator-kit.js'
+import { createBout, boutTick, boutSend, decide, giveUp, foeOf, bothMay, match, mood, man, lent, onSand, STYLES, styleOf, paceOf, wayBack, isRound, HALF, MOODS, CROWD, WORTH, TURN_SAY, deeds, worn } from './bout.js'
+import { netStage } from './bout-net-view.js'
 import { coins } from './game.js'
-import { settle, amend, baseFor, bonusFor, owed, over as streakOver, record, again, known, wins, palms, seen, isWin, purse, rank, toNext, STEPS } from './bout-record.js'
+import { settle, amend, sand, baseFor, bonusFor, owed, over as streakOver, record, again, known, wins, palms, seen, isWin, purse, rank, toNext, STEPS } from './bout-record.js'
 import { level } from './xp.js'
 import { busy } from './presence.js'
 import { text, cast } from './quests/text-sand.js'
@@ -31,18 +34,27 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const one = (list) => list[Math.floor(random() * list.length)]
 const fill = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => o[k])
 const ease = (x) => { x = max(0, min(1, x)); return x * x * (3 - 2 * x) }
-const MEN = ['segomar', 'rusticus', 'bis', 'florus'] // on the bill now
-const FROM = { florus: 2 } // who will only fight a man of this rank (2: Third Post)
+const MEN = ['segomar', 'rusticus', 'pacatus', 'bis', 'mox', 'florus'] // on the bill now, the gentlest first
+const FROM = { mox: 1, florus: 2 } // who will only fight a man of this rank (2: Third Post)
+const TRAINED = ['segomar', 'rusticus', 'bis']
+const PAIRS = ['murmillo thracian', 'thracian murmillo', 'retiarius secutor', 'secutor retiarius'] // the two the Romans paid to see
 const FIRST = 100 // asses for the quest's own bout, before the crowd (the others: baseFor)
 // Words of the builder's, in the writer's manner.
 const WORDS = {
-  hard: { segomar: 'The gentlest.', rusticus: 'Harder.', bis: 'Harder still.', florus: 'The hardest.' },
+  hard: { segomar: 'The gentlest.', rusticus: 'Harder.', pacatus: 'Harder.', bis: 'Harder still.', mox: 'Harder still.', florus: 'The hardest.' },
   fresh: 'New',
-  post: ', your rank at six wins',
+  post: { 1: ', your rank at three wins', 2: ', your rank at six wins' },
+  pair: 'The pair they come to see.',
+  go: 'You go in as a {type}. You can change on the way.',
+  throw: 'Throw',
+  choose: 'The bill',
+  now: 'Tap him!',
+  picked: 'Your net’s down there. Walk over it.',
+  early: 'Too soon. Wait till the ring closes.',
   aiming: 'He’s aiming',
   fetch: 'Off to his net!',
   tip: { net: 'He throws where you’re going. Turn, and it misses.' },
-  joins: 'Florus the net man will fight you now.',
+  joins: { mox: 'Mox the secutor will fight you now.', florus: 'Florus the net man will fight you now.' },
   kit: { samnite: 'Shield stops front blows', gaul: 'Hits from further away', thracian: 'Quick feet, quick cuts' },
   start: { samnite: 'Your shield stops blows from the front.', gaul: 'You reach further than he does. Use it.', thracian: 'You’re quicker than he is. Keep moving.' },
   dry: ['Not now! Look at him!', 'We’re up here. He’s down there.', 'Wave when he’s wobbling!', 'Very nice. Behind you!'],
@@ -187,47 +199,12 @@ body.still :is(#sandSalute,#sandScene,#sandShout,#sandSay,#sandCall,#sandTurn,#s
 const ICON = {
   samnite: '<svg viewBox="0 0 40 40"><path d="M7 5h15v24q-7.5 8-15 0z"/><path d="M14.5 6v25M10 17h9M29 33V13l2-5 2 5v14M26 27h10"/></svg>',
   gaul: '<svg viewBox="0 0 40 40"><path d="M9 34 31 6l3-2-1 4L11 36zM7 26l11 9"/><path d="M5 38l3-4"/></svg>',
-  net: '<svg viewBox="0 0 40 40"><path d="M29 36V7M22 6v7q0 4 7 4t7-4V6M29 7V4"/><path d="M4 14q8-5 15 0v15q-7 6-15 0zM4 21q8 5 15 0M9 12q-2 9 1 20M15 12q2 9-1 20"/></svg>',
+  retiarius: '<svg viewBox="0 0 40 40"><path d="M29 36V7M22 6v7q0 4 7 4t7-4V6M29 7V4"/><path d="M4 14q8-5 15 0v15q-7 6-15 0zM4 21q8 5 15 0M9 12q-2 9 1 20M15 12q2 9-1 20"/></svg>',
+  murmillo: '<svg viewBox="0 0 40 40"><path d="M8 9h17v23q-8.5 5-17 0z"/><path d="M16.5 10v24M8 20h17M32 33V13l1.5-5 1.5 5v20M29 27h9"/></svg>',
+  secutor: '<svg viewBox="0 0 40 40"><path d="M9 34V18Q9 6 20 6t11 12v16q-11 4-22 0z"/><circle cx="15.5" cy="19" r="2"/><circle cx="24.5" cy="19" r="2"/><path d="M20 2v9M20 25v9"/></svg>',
   thracian: '<svg viewBox="0 0 40 40"><circle cx="13" cy="21" r="9"/><circle cx="13" cy="21" r="2.5"/><path d="M25 34V22q0-7 9-14-1 10-5 13v13M22 24h9"/></svg>',
 }
 
-let bucket = null // the kits' own blades, made once
-// The Thracian's blade: a dagger's hilt with a blade that turns in halfway.
-function hook() {
-  if (bucket) return bucket
-  const pos = [], col = [], c = new T.Color()
-  const box = (x, z, w, h, d, turn, tint) => {
-    const g = new T.BoxGeometry(w, h, d).toNonIndexed()
-    g.applyMatrix4(new T.Matrix4().makeRotationY(turn).setPosition(x, 0, z))
-    pos.push(...g.attributes.position.array)
-    c.set(tint)
-    for (let i = 0; i < 36; i++) col.push(c.r, c.g, c.b)
-    g.dispose()
-  }
-  box(0, 0, 0.1, 0.115, 0.38, 0, 0x5d2621)
-  box(0, 0.2, 0.28, 0.12, 0.07, 0, 0xe2a84c)
-  box(0, 0.42, 0.13, 0.05, 0.42, 0, 0xb1ccdb)
-  box(0.12, 0.78, 0.12, 0.05, 0.42, 0.62, 0xb1ccdb)
-  box(0.31, 1.0, 0.08, 0.045, 0.26, 0.95, 0xdbe9f2)
-  bucket = new T.BufferGeometry()
-  bucket.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-  bucket.setAttribute('color', new T.Float32BufferAttribute(col, 3))
-  bucket.computeVertexNormals()
-  return bucket
-}
-// The lent kit on a figure: the Gaul's sword is long, the Thracian's bent.
-function arm(rig, style, wood = false) {
-  const S = styleOf(style)
-  if (!rig.weapon) return rig
-  if (wood) (rig.weapon.material = rig.weapon.material.clone()), rig.weapon.material.color.set(0x9a6233), (rig.weapon.material.userData = { own: true })
-  if (S.long) rig.weapon.scale.set(1.15, 1.1, S.long)
-  if (S.net) (rig.weapon.geometry = trident()), rig.weapon.scale.setScalar(0.92), (rig.held = 'gladius')
-  if (S.curved) {
-    rig.weapon.geometry = hook().clone() // (his own: view.js lets go of a figure's meshes when he changes)
-    rig.held = 'gladius' // held ready, not worn at the belt
-  }
-  return rig
-}
 const board = (geo, tint) => new T.Mesh(geo, new T.MeshStandardMaterial({ color: tint, flatShading: true, roughness: 1 }))
 
 export function sandStage(ctx) {
@@ -316,9 +293,9 @@ export function sandStage(ctx) {
     g.font = '700 33px Cinzel, serif'
     if (big()) (g.font = '700 66px Cinzel, serif'), g.fillText(W.you, 256, 62, 480), (g.font = '700 25px Cinzel, serif'), g.fillText(WORDS.anybody.toUpperCase(), 256, 98, 470)
     else g.fillText(text.bill.head, 256, 46, 480)
-    g.font = '700 27px Cinzel, serif'
     const mine = m1Done() || wins(s)
-    ;['SEGOMAR · VIII', 'RUSTICUS · XI', 'BIS · X', 'FLORUS · XIII', mine ? W.ferox : 'FEROX · IX'].forEach((t, i) => g.fillText(t, 256, (big() ? 140 : 92) + i * (big() ? 31 : 34), 470))
+    g.font = '700 ' + (mine && !big() ? 22 : 26) + 'px Cinzel, serif'
+    ;[...MEN.map((id) => (text.opponents[id].name + ' · ' + roman(text.opponents[id].wins)).toUpperCase()), mine ? W.ferox : 'FEROX · IX'].forEach((t, i) => g.fillText(t, 256, (big() ? 132 : mine ? 82 : 92) + i * (big() ? 29 : mine ? 25 : 34), 470))
     if (mine && !big()) (g.font = '700 74px Cinzel, serif'), brush(g, W.you, 296, letters), (g.font = '600 24px Cinzel, serif'), letters > 5 && g.fillText('WINS · ' + roman(wins(s)) + (palms(s) ? '   BOTH STANDING · ' + roman(palms(s)) : ''), 256, 328, 470)
     g.fillStyle = '#7a553b99'
     g.font = 'italic 18px Georgia, serif'
@@ -410,22 +387,24 @@ export function sandStage(ctx) {
 
   // ---- The bill.
   let pick = { foe: '', style: '' }
+  const next = () => { const { last } = seen(s); return MEN.filter(ready).sort((a, b) => again(s, a) - again(s, b) || last.indexOf(a) - last.indexOf(b) || MEN.indexOf(a) - MEN.indexOf(b))[0] }
   function openBill() {
-    const last = seen(s).last
-    // Suggest the man he has met least, and the kit that suits.
-    pick.foe = MEN.filter(ready).sort((a, b) => again(s, a) - again(s, b) || last.indexOf(a) - last.indexOf(b) || MEN.indexOf(a) - MEN.indexOf(b))[0]
+    // Suggest the man he has met least.
+    pick.foe = next()
     // A new man on the bill: he is the one shown, the first time.
     const fresh = MEN.find(isNew)
     if (fresh && !shown.has(fresh)) (pick.foe = fresh), shown.add(fresh)
-    pick.style ||= 'samnite'
+    pick.style = mine()
     greet = one(text.atGate.greet)
     drawBill()
   }
   let greet = ''
+  // The type he was last, or the shield he learnt with.
+  const mine = () => (STYLES[seen(s).type] ? seen(s).type : 'samnite')
   const shown = new Set(), isNew = (id) => !!FROM[id] && ready(id) && !record(s, id).some(Boolean)
   const rec = (id) => {
     const [w, l, st, bo] = record(s, id), won = w + st + bo
-    if (!won && !l) return (FROM[id] ? '' : 'He has trained you. ') + 'No bouts yet.'
+    if (!won && !l) return (TRAINED.includes(id) ? 'He has trained you. ' : '') + 'No bouts yet.'
     if (streakOver(s, id) > 2) return 'You have beaten him ' + times(streakOver(s, id)) + ' running.'
     return (won ? 'You have beaten him ' + times(won) : '') + (won && l ? '. ' : '') + (l ? 'He has beaten you ' + times(l) : '') + '.'
   }
@@ -450,10 +429,10 @@ export function sandStage(ctx) {
       MEN.map((id) => {
         const o = text.opponents[id], on = pick.foe === id, open = ready(id), head = ICON[o.style] + '<span><b>' + (isNew(id) ? '<u>' + WORDS.fresh + '</u> ' : '') + o.name + '</b> <em>' + styleOf(o.style).name + '</em><br><small>'
         // Not yet: he is there to be looked forward to, with how far it is.
-        if (!open) return '<div class="man shut">' + head + 'For ' + text.ranks[FROM[id]].name + ' and up' + WORDS.post + '. ' + count(STEPS[FROM[id]] - wins(s)) + '.</small></span></div>'
+        if (!open) return '<div class="man shut">' + head + 'For ' + text.ranks[FROM[id]].name + ' and up' + WORDS.post[FROM[id]] + '. ' + count(STEPS[FROM[id]] - wins(s)) + '.</small></span></div>'
         return '<button class="man" data-man="' + id + '" aria-pressed="' + on + '">' + head + (on ? o.manner + '<br>' : '') + '<i>' + WORDS.hard[id] + '</i> ' + (on ? rec(id) : '') + '</small></span></button>'
       }).join('') +
-      '</div><div>' + rackHtml(pick.foe) + '<p class="stake">' + stake(pick.foe) + '</p><div class="two"><button data-b="leave">' + B.leave + '</button><button data-b="wall">' + text.atGate.wallButton + '</button><button class="primary" data-b="go">' + B.go + '</button></div></div></div>'
+      '</div><div><p class="odds">' + WORDS.go.replace('{type}', text.types[pick.style].name) + '<br>' + (PAIRS.includes(pick.style + ' ' + text.opponents[pick.foe].style) ? WORDS.pair : text.rack[match(pick.style, text.opponents[pick.foe].style)] + '.') + '</p><p class="stake">' + stake(pick.foe) + '</p><div class="two"><button data-b="leave">' + B.leave + '</button><button data-b="wall">' + text.atGate.wallButton + '</button><button class="primary" data-b="go">' + B.go + '</button></div></div></div>'
     bill.hidden = false
   }
   function drawWall() {
@@ -511,36 +490,23 @@ export function sandStage(ctx) {
 
   // ---- What stands on the sand.
   function figure(id, style) {
-    const look = id === 'segomar' ? ['arena', 1.12] : id === 'rusticus' ? ['arena', 1] : ['arena', 0.94]
-    const kit = { ...styleOf(style).kit }
-    const rig = arm(person(look[0], false, kit, true), style, F?.kind === 'spar')
-    rig.g.scale.setScalar(look[1])
-    rig.g.traverse((m) => (m.frustumCulled = false))
+    const rig = dressed('arena', style, { wood: F?.kind === 'spar' })
+    rig.g.scale.setScalar(id === 'segomar' ? 1.12 : id === 'rusticus' || id === 'pacatus' ? 1 : 0.94)
     stage.add(rig.g)
-    if (style === 'net') (F.net = netStage({ parent: stage, ground, still: calm })), F.net.hold(rig)
+    if (STYLES[style].net) (F.net = netStage({ parent: stage, ground, still: calm })), F.net.hold(rig)
     return rig
   }
-  // The posts, worn where the stands can see them: a feather a step.
-  function feathers(rig, n) {
-    const head = rig.head, high = rig === view.hero && F?.b?.style === 'samnite' ? 1.3 : 1.12
-    if (!n || !head) return
-    const vane = new T.ConeGeometry(0.075, 0.62, 5)
-    for (let i = 0; i < Math.min(3, n); i++) {
-      const m = board(vane, n > 3 ? 0xf2c14a : 0xd8301c), side = (i - (Math.min(3, n) - 1) / 2) * 0.17
-      m.position.set(side, high, -0.1)
-      m.rotation.set(-0.3, 0, -side * 1.6)
-      head.add(m)
-    }
-  }
+  // The type he is, on Lucius: the posts are worn where the stands can see them, a feather a step.
   function lend(style, helmet = true) {
-    const kit = { ...STYLES[style].kit, armour: 'hide' }
-    if (!helmet) delete kit.head, delete kit.shield // (he puts both down: his face is to be seen)
-    view.lend(kit)
-    arm(view.hero, style, F?.kind === 'spar')
-    if (helmet && F?.kind === 'bout') feathers(view.hero, rank(s))
-    busy.kit = kit
+    F?.mine?.drop()
+    view.lend(baseKit(style))
+    wear(view.hero, style, { helmet, shield: helmet, feathers: helmet && F?.kind === 'bout' ? rank(s) : 0, wood: F?.kind === 'spar' }) // (without the helmet he puts the shield down too: his face is to be seen)
+    view.hero.g.traverse((m) => (m.frustumCulled = false))
+    if (STYLES[style].throws && helmet) F?.mine?.hold(view.hero)
+    busy.kit = STYLES[style].kit
+    busy.type = style
   }
-  const free = (g) => (g.traverse?.((m) => (m.geometry && !m.userData.kept && m.geometry !== bucket && m.geometry.dispose(), m.material?.userData?.own && m.material.dispose())), g.removeFromParent())
+  const free = (g) => (g.traverse?.((m) => (m.geometry && !m.userData.kept && m.geometry.dispose(), m.material?.userData?.own && m.material.dispose())), g.removeFromParent())
   let loafGeo = null
   function loaf(x, z, from = 1) {
     loafGeo ||= new T.IcosahedronGeometry(0.3, 1)
@@ -632,6 +598,7 @@ export function sandStage(ctx) {
     const foe = man(o.id, who.name, who.style, o.quest ? { grade: 0.7 } : {})
     const short = seen(s).bouts > 0 || o.again
     dark(async () => {
+      if (!o.quest) (F.mine = netStage({ parent: stage, ground, still: calm })), (F.brace = braceRing(stage, ground))
       lend(o.style)
       const v = short ? 31 : 43, from = at(0, v)
       Object.assign(p, from)
@@ -639,7 +606,8 @@ export function sandStage(ctx) {
       view.arenaCrowd({ full: 1, cheer: 0.25, cleared: true })
       view.aimLens({ yaw: C.yaw, pitch: 0.3, zoom: 17, fov: 84, bare: true, quick: true })
       const spot = at(0, -3.5)
-      F.b = createBout({ man: foe, style: o.style, centre: at(0, 0), spot, steady: !!o.steady, known: !o.quest && known(s, o.id), open: (x, z) => onSand(...within(C, x, z)) && walkable(Math.round(x), Math.round(z)), ...(o.quest ? { bite: 0.12, slow: 1.2, patient: true } : {}) })
+      F.make = (style) => createBout({ practised: (seen(s).as?.[style] || 0) >= 3, man: foe, style, centre: at(0, 0), spot, steady: !!o.steady, known: !o.quest && known(s, o.id), open: (x, z) => onSand(...within(C, x, z)) && walkable(Math.round(x), Math.round(z)), ...(o.quest ? { bite: 0.12, slow: 1.2, patient: true } : {}) })
+      F.b = F.make(o.style)
       F.rig = figure(o.id, who.style)
       F.grille = portcullis()
       if (label) label.hidden = true
@@ -648,11 +616,28 @@ export function sandStage(ctx) {
       view.aimLens({ yaw: C.yaw, pitch: 0.3, zoom: 17, fov: 84, bare: true })
       F.mode = 'walk'
       document.body.classList.add('sandIn')
-      ctx.travel({ ...round(at(0, 5.5)), sand: 1 })
+      // The six types, along the foot of the picture as he walks: a tap changes him. Only a man who has never chosen stands still for it.
+      const first = !seen(s).type
+      if (!o.quest && !o.again) board6.open(o.style, { first }), (F.hold = first ? 4 : 0)
+      if (!F.hold) walkOn()
     })
   }
+  const walkOn = () => ((F.hold = 0), ctx.travel({ ...round(at(0, 5.5)), sand: 1 }))
+  const board6 = typeBoard({ view, text, cast, still: calm, pick(k) {
+    if (F?.mode !== 'walk' || k === F.b.style) return F?.mode === 'walk' && F.hold && walkOn(), false
+    ctx.sound('tap')
+    F.opts.style = pick.style = k
+    F.b = F.make(k)
+    lend(k)
+    noise.thump(0.25, 160)
+    sand(s).type = k
+    if (F.hold) walkOn()
+    return !seen(s).as?.[k] // (his first time as one: somebody has something to say)
+  } })
   const round = (q) => ({ x: Math.round(q.x), z: Math.round(q.z) })
   function walkFrame(dt) {
+    if (F.hold && (F.hold -= dt) <= 0) walkOn()
+    if (F.hold > 0) return
     const [, v] = uv(p), g = F.grille
     F.near = ease((34 - v) / 22)
     if (v < 16.6 && !F.shut) {
@@ -677,6 +662,7 @@ export function sandStage(ctx) {
   }
   function hurry() { // a tap: straight to it
     if (F.mode !== 'walk') return
+    if (F.hold) return walkOn()
     ctx.halt()
     Object.assign(p, at(0, 5.5))
     F.shut ||= (noise.gate(), noise.trumpets(true), true)
@@ -686,11 +672,13 @@ export function sandStage(ctx) {
   }
   function begin() {
     F.mode = 'fight'
+    board6.close()
+    if (F.kind === 'bout' && !F.opts.quest) sand(s).type = F.b.style
     document.body.classList.remove('sandIn')
     F.near = 1
     top.hidden = false
     bar()
-    ctx.notify(F.opts.quest || seen(s).bouts > 6 ? text.bout.start : WORDS.start[F.b.style], 3400)
+    ctx.notify(F.opts.quest || seen(s).bouts > 6 ? text.bout.start : WORDS.start[F.b.style] || text.types[F.b.style].how, 3400)
     const f = foeOf(F.b)
     f.yaw = atan2(p.x - f.x, p.z - f.z)
     handle(boutTick(F.b, 0, p))
@@ -793,12 +781,16 @@ export function sandStage(ctx) {
   function engage() {
     if (F?.mode !== 'fight') return
     const f = foeOf(F.b)
+    if (beside(f)) return approach(f)
     if (patrol.target === f || F.b.q.status !== 'play') return
     if (hypot(f.x - p.x, f.z - p.z) <= reach() + 0.35) return strike(f)
     approach(f)
   }
+  // With the curved blade, and his man off balance in front of him: round to his side.
+  const beside = (f) => F.kind === 'bout' && STYLES[F.b.style].flanks && isOpen(F.b.q, f) && !isRound(f, p) && f.open - F.b.q.t > 500
   function approach(f) {
-    const r = Math.ceil(reach()), open = F.b.q.open
+    const r = Math.ceil(reach()), open = F.b.q.open, side = beside(f) && wayBack(F.b, p)
+    if (side) return (F.auto = true), (F.dest = side), ctx.travel({ x: side.x, z: side.z, sand: 1, arrival: () => F?.mode === 'fight' && strike(f) })
     let to = null, best = Infinity
     for (let x = Math.round(f.x) - r; x <= f.x + r; x++)
       for (let z = Math.round(f.z) - r; z <= f.z + r; z++) {
@@ -827,8 +819,24 @@ export function sandStage(ctx) {
     handle(boutTick(F.b, 0, p))
     return true
   }
-  wave.addEventListener('pointerdown', (e) => (e.preventDefault(), e.stopPropagation(), salute()))
-  wave.addEventListener('click', (e) => (e.stopPropagation(), salute()))
+  // The net man's button is his net; the stands are still there for a wave.
+  function cast3() {
+    if (!F || F.mode !== 'fight' || !boutSend(F.b, { t: 'throw' })) return false
+    wave.hidden = true
+    handle(boutTick(F.b, 0, p))
+    engage()
+    return true
+  }
+  const useButton = () => (F?.b?.cast ? cast3() || (F.b.cast.at !== 'hand' && salute()) : salute())
+  wave.addEventListener('pointerdown', (e) => (e.preventDefault(), e.stopPropagation(), useButton()))
+  wave.addEventListener('click', (e) => (e.stopPropagation(), useButton()))
+  // The murmillo's shield: a tap on his man, or on himself, while the red is under him.
+  function shield() {
+    if (!F?.b?.wall || !redOver(F.b, p)) return false
+    boutSend(F.b, { t: 'brace' })
+    handle(boutTick(F.b, 0, p))
+    return true
+  }
   function tap(x, y) {
     if (!F) return false
     if (F.mode === 'walk') return hurry(), true
@@ -839,12 +847,14 @@ export function sandStage(ctx) {
     const to = !inRed && isOpen(b.q, f) && !sandAt(x, y - 24) ? null : sandAt(x, y)
     {
       const l = F.label?.getBoundingClientRect(), [u, v, z] = view.screen(f, 1.1)
-      if ((l && !F.label.hidden && x >= l.left && x <= l.right && y >= l.top && y <= l.bottom) || (z > 0 && z < 1 && hypot(x - u, (y - v) * 0.75) < (inRed ? 24 : 36))) {
+      if ((l && !F.label.hidden && x >= l.left && x <= l.right && y >= l.top && y <= l.bottom) || (z > 0 && z < 1 && hypot(x - u, (y - v) * 0.75) < (inRed && !b.wall ? 24 : 36))) {
+        if (inRed && shield()) return true
         // On the man himself a tap is a blow, never a step out of the red. (In under the long swing: the sand at his feet.)
         if (!inRed) engage()
         return true
       }
     }
+    if (inRed && b.wall) { const [u, v, z] = view.screen(p, 1.1); if (z > 0 && z < 1 && hypot(x - u, (y - v) * 0.75) < 30 && shield()) return true }
     // The stands: a wave if his man is off balance. If not he stays where he is, red or no red, and they tell him so.
     if (!to) {
       if (!salute() && F.t - (F.dry ?? -9) > 4) {
@@ -856,8 +866,9 @@ export function sandStage(ctx) {
     }
     // A loaf under his finger, and nothing worse: straight onto it.
     const l = b.bread.find((q) => { const [u, v] = view.screen(q, 0.2); return hypot(x - u, y - v) < 40 })
+    const net = b.cast?.at === 'sand' && (([u, v]) => hypot(x - u, y - v) < 44)(view.screen(b.cast, 0.1)) && !shapesOf(b.q).some((q) => inShape(q, b.cast.x, b.cast.z)) && b.cast
     F.auto = false
-    F.dest = l && !inRed ? { x: l.x, z: l.z } : to
+    F.dest = net ? { x: net.x, z: net.z } : l && !inRed ? { x: l.x, z: l.z } : to
     ctx.travel({ ...F.dest, sand: 1 })
     return true
   }
@@ -954,7 +965,7 @@ export function sandStage(ctx) {
     a.up -= dt
     const k = calm() ? 1 : ease(min(a.up / 0.25, 1)) * ease(1)
     if (a.up <= 0) return void (a.pose = null)
-    a.limbs[0].rotation.set(-2.75 * k, 0, -0.5 * k, 'YXZ')
+    a.limbs[0].rotation.set(-2.75 * k, 0, (a.dress ? -0.95 : -0.5) * k, 'YXZ') // (clear of a wide brim)
     if (a.joints[0]) a.joints[0].rotation.x = -0.12 * k
     a.body.rotation.y += 0.35 * k
     if (a.head) a.head.rotation.x = -0.35 * k
@@ -1004,6 +1015,7 @@ export function sandStage(ctx) {
         dust(s0.sh === 'line' ? s0.x + sin(s0.a) * s0.r * 0.6 : s0.x, s0.sh === 'line' ? s0.z + cos(s0.a) * s0.r * 0.6 : s0.z, 8)
         if (s0.key !== 'cast') strikePose(F.rig, view.hero, e.dmg, false)
         noise.thump(0.4, 90)
+        if (e.held) F.brace?.hit(), noise.shield(), patrol.giantHit(p, f, e.dmg, 'block', 0, -1), shake(), random() < 0.4 && shout(one(S.close))
         if (e.hit) {
           noise.blow(true)
           patrol.giantHit(p, f, e.dmg, 'hit', 0, -1)
@@ -1015,7 +1027,8 @@ export function sandStage(ctx) {
         marks.open(0)
         const mine = F.kind === 'bout'
         if (mine) {
-          wave.innerHTML = told.salute < 2 && seen(s).bouts < 2 ? 'Tap the stands<br>to salute' : 'Salute'
+          if (b.cast?.at === 'hand') wave.innerHTML = WORDS.throw
+          else wave.innerHTML = told.salute < 2 && seen(s).bouts < 2 ? 'Tap the stands<br>to salute' : 'Salute'
           if (document.body.classList.contains('desk')) wave.innerHTML += '<kbd>Space</kbd>'
           wave.hidden = false
           if (!F.said && !seen(s).bouts) (F.said = true), ctx.notify(text.bout.opening, 3600)
@@ -1029,7 +1042,7 @@ export function sandStage(ctx) {
             e.kind === 'block' ? noise.shield() : e.dmg ? noise.blow(e.open) : ctx.sound('miss')
             if (e.dmg && e.open) shake(), dust(f.x, f.z, 4)
           })
-          if (e.kind === 'block' && f.style === 'samnite' && ++told.shield % 6 === 1) ctx.notify(F.kind === 'spar' ? text.spars.samnite.tooSoon : text.bout.shield, 2200)
+          if (e.kind === 'block' && (f.style === 'samnite' || f.style === 'murmillo') && ++told.shield % 6 === 1) ctx.notify(F.kind === 'spar' ? text.spars.samnite.tooSoon : text.bout.shield, 2200)
         } else {
           const delay = strikePose(F.rig, view.hero, e.dmg, false)
           patrol.giantHit(p, f, e.dmg, plain(e), delay, -1)
@@ -1049,6 +1062,15 @@ export function sandStage(ctx) {
         F.cheer = 1
         F.rig.stamp = 0.8
       } else if (e.type === 'net') netSays(e)
+      else if (e.type === 'cast') {
+        F.mine?.on(e.at === 'him' ? { ...e, at: 'you' } : e, f)
+        if (e.at === 'him') strikePose(view.hero, F.rig, 0, false), noise.swish(), later(120, () => (noise.thump(0.4, 120), noise.gasp()))
+        else if (e.at === 'sand') noise.thump(0.2, 140), dust(e.x, e.z, 5), (F.netTold = (F.netTold || 0) + 1) < 2 && !(seen(s).as?.retiarius > 1) && ctx.notify(WORDS.picked, 3000)
+        else ctx.sound([330, 440])
+      } else if (e.type === 'brace') {
+        if (e.ok) ctx.sound([523])
+        else if (!(F.early > 1)) (F.early = (F.early || 0) + 1), ctx.notify(WORDS.early, 2400)
+      } else if (e.type === 'charge') noise.swish(), approach(f)
       else if (e.type === 'feint') {
         marks.drop(0)
         noise.gasp()
@@ -1111,14 +1133,17 @@ export function sandStage(ctx) {
     if (F.kind === 'bout') {
       bar()
       if (!isOpen(q, f)) wave.hidden = true
+      F.now = F.brace?.frame(b, p, dt)
       if (b.awayFor > 2600 && F.t - F.shoutAt > 5.5) shout(one(S.running))
       if (q.t - b.seen > CROWD.after + 500) shout(one(S.bored))
     }
     // Walking back to a man who comes to meet him, he stops at arm's length: any nearer, and a tap beside him is a tap on the man.
-    if (F.auto && ctx.moving() && hypot(f.x - p.x, f.z - p.z) <= max(1.35, reach() * 0.8) + 5 * min(dt, 0.1)) ctx.halt(), strike(f)
+    if (F.auto && ctx.moving() && !beside(f) && hypot(f.x - p.x, f.z - p.z) <= max(1.35, reach() * 0.8) + 5 * min(dt, 0.1)) ctx.halt(), strike(f)
     // Standing still again he goes back to his man, as in the street.
     const r = reach()
-    if (!patrol.target && F.idle > 0.3 && safeBack(q, p, f, r)) engage()
+    if (b.hunt?.till && !F.auto && !ctx.moving()) approach(f) // (the secutor: straight back in)
+    else if (!patrol.target && F.idle > (beside(f) ? 0.15 : 0.3) && safeBack(q, p, f, r)) engage()
+    else if (patrol.target === f && F.idle > 0.2 && beside(f) && safeBack(q, p, f, r)) (F.idle = 0), approach(f)
     else if (patrol.target === f && F.idle > (b.net?.at === 'sand' ? 0.12 : 0.6) && hypot(f.x - p.x, f.z - p.z) > r + (b.net?.at === 'sand' ? 0.3 : 0.6) && safeBack(q, p, f, r)) (F.idle = 0), approach(f)
     for (const [id, t] of F.loaves) if (!b.bread.some((l) => l.id === id)) (t.gone = true), F.loaves.delete(id)
     lens(dt)
@@ -1229,7 +1254,7 @@ export function sandStage(ctx) {
     const { b } = F, o = F.opts
     if (o.quest) b.crowd = max(b.crowd, 78) // (they are about to learn his name)
     F.felt = mood(b.crowd) // (what the purse went by)
-    F.pay = settle(s, { ...terms(), id: o.id, result: 'stood', deeds: deeds(b), bonus: o.quest ? 0 : bonusFor(level(s.xp.Brawling)) })
+    F.pay = settle(s, { ...terms(), id: o.id, as: o.quest ? '' : b.style, result: 'stood', deeds: deeds(b), bonus: o.quest ? 0 : bonusFor(level(s.xp.Brawling)) })
     if (o.quest && o.id === 'segomar' && s.quests?.[QUEST]) s.flags = { ...s.flags, 'sand-won': true }
     ctx.save()
   }
@@ -1252,7 +1277,7 @@ export function sandStage(ctx) {
     noise.drums(0)
     F.hush = 0
     if (F.pay) amend(s, result, o.id)
-    const pay = F.pay || settle(s, { ...terms(), id: o.id, result, deeds: deeds(b), share: worn(b) })
+    const pay = F.pay || settle(s, { ...terms(), id: o.id, as: o.quest ? '' : b.style, result, deeds: deeds(b), share: worn(b) })
     ctx.save()
     ctx.hud()
     F.result = { result, crowd: b.crowd, ...pay }
@@ -1288,7 +1313,7 @@ export function sandStage(ctx) {
     wood.position.y = 1.16
     g.add(wood)
     for (const z of [-0.8, 0, 0.8]) { const m = board(new T.BoxGeometry(1.15, 0.05, 0.14), 0x4c4038); m.position.set(0, 1.23, z); g.add(m) }
-    const him = arm(person('hero', false, { ...STYLES[F.b.style].kit, armour: 'hide', shield: undefined }, true), F.b.style)
+    const him = dressed('hero', F.b.style, { shield: false })
     him.g.rotation.x = -PI / 2
     him.g.position.set(0, 1.42, 1.2)
     g.add(him.g)
@@ -1304,7 +1329,7 @@ export function sandStage(ctx) {
   function stepLine(pay, o) {
     if (o.quest) return ''
     const R = text.ranks, n = toNext(s), next = R[rank(s) + 1]
-    return (pay.up ? '<div class="up"><b>You move up: ' + R[pay.up].name + '</b>' + (pay.up === 1 ? '<p>The fourth rank of the school. First Post is the best.</p>' : '') + '<p>Thallus: “' + R[pay.up].up + '”</p>' + (pay.up === FROM.florus ? '<p><b>' + WORDS.joins + '</b></p>' : '') + '<p>' + WORDS.feathers[pay.up] + '</p></div>' : '') +
+    return (pay.up ? '<div class="up"><b>You move up: ' + R[pay.up].name + '</b>' + (pay.up === 1 ? '<p>The fourth rank of the school. First Post is the best.</p>' : '') + '<p>Thallus: “' + R[pay.up].up + '”</p>' + Object.keys(FROM).filter((k) => FROM[k] === pay.up).map((k) => '<p><b>' + WORDS.joins[k] + '</b></p>').join('') + '<p>' + WORDS.feathers[pay.up] + '</p></div>' : '') +
       (n ? '<p class="step">' + (n === 1 ? 'One more win' : (['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'][n] || n) + ' more wins') + ' and you move up to ' + next.name + '.</p>' : '')
   }
   function card(result, pay) {
@@ -1319,7 +1344,7 @@ export function sandStage(ctx) {
       (win && pay.run > 1 ? '<p class="who">' + pay.run + ' wins in a row' + (pay.best > pay.run ? '. Your best is ' + pay.best : pay.run > 2 ? ', your best yet' : '') + (pay.over === 3 ? '. Pontia paints you bigger.' : '') + '</p>' : !win && seen(s).bouts > 1 && !o.quest ? '<p class="who">' + text.end.run + '</p>' : '') +
       (pay.bonus ? '<p class="who">' + coins(pay.bonus * 16) + ' of that for ' + [pay.fresh && 'your first win over ' + text.opponents[o.id].name, pay.up && 'moving up'].filter(Boolean).join(' and ') + '</p>' : '') +
       stepLine(pay, o) +
-      '<div class="two">' + (o.quest ? (win ? '<button class="primary" data-e="won">Continue</button>' : '<button data-e="lost">Later</button><button class="primary" data-e="' + (steady ? 'steady' : 'again') + '">' + (steady ? text.end.steadier : text.end.retry) + '</button>') : '<button data-e="out">' + text.end.out + '</button><button class="primary" data-e="' + (!win && steady ? 'steady">' + text.end.steadier : 'bill">' + text.end.again) + '</button>') + '</div>'
+      '<div class="two">' + (o.quest ? (win ? '<button class="primary" data-e="won">Continue</button>' : '<button data-e="lost">Later</button><button class="primary" data-e="' + (steady ? 'steady' : 'again') + '">' + (steady ? text.end.steadier : text.end.retry) + '</button>') : '<button data-e="out">' + text.end.out + '</button><button data-e="bill">' + WORDS.choose + '</button><button class="primary" data-e="' + (!win && steady ? 'steady">' + text.end.steadier : 'next">' + text.end.again) + '<small>' + text.opponents[!win ? o.id : next()].name + '</small></button>') + '</div>'
     scene.hidden = false
     scene.onclick = (e) => {
       const k = e.target.closest('[data-e]')?.dataset.e
@@ -1327,6 +1352,8 @@ export function sandStage(ctx) {
       if (!k) return
       scene.hidden = true
       scene.onclick = null
+      // Another one straight away: the same type, the man he has met least (or the one who has just beaten him).
+      if (k === 'next') return dark(() => bout({ id: win ? next() : o.id, style: F.b.style, again: true, home: F.home }), 200)
       if (k === 'again' || k === 'steady') return dark(() => bout({ ...o, steady: k === 'steady', again: true, home: F.home }), 200)
       veil.classList.add('down')
       setTimeout(() => {
@@ -1351,6 +1378,9 @@ export function sandStage(ctx) {
     f.label?.remove()
     if (f.own) f.own.style.marginTop = ''
     f.net?.free()
+    f.mine?.free()
+    f.brace?.free()
+    board6.close()
     for (const o of [f.rig, f.early, ...(f.door?.men || [])]) o && free(o.g)
     for (const m of f.watch || []) m.geometry.dispose(), m.material.dispose(), m.removeFromParent()
     for (const g of [f.grille, f.door?.g, ...f.things.map((t) => t.m), ...f.bits.map((t) => t.m)]) g && free(g)
@@ -1364,6 +1394,7 @@ export function sandStage(ctx) {
     view.arenaCrowd({ full: C.plan.crowd.ordinary, cheer: 0, cleared: false })
     busy.word = ''
     busy.kit = null
+    busy.type = ''
     noise.stop()
     if (gate) wallTexture(gate.tex)
   }
@@ -1406,7 +1437,7 @@ export function sandStage(ctx) {
       () => view.aimLens(null),
       () => view.lend(null),
       () => view.arenaCrowd({ full: C.plan.crowd.ordinary, cheer: 0, cleared: false }),
-      () => ((busy.word = ''), (busy.kit = null)),
+      () => ((busy.word = ''), (busy.kit = null), (busy.type = '')),
       () => noise.stop(),
       () => patrol.endBoss(null),
     )
@@ -1449,6 +1480,8 @@ export function sandStage(ctx) {
       if (t?.key === 'cast') slide(t)
       F.net?.frame(dt, p)
     }
+    if (F.mine && F.b) F.mode === 'fight' || F.mode === 'walk' ? F.mine.frame(dt, foeOf(F.b)) : F.mine.drop()
+    if (F.mode === 'walk') F.brace?.frame(null, p, dt)
     const f = F.b && foeOf(F.b)
     if (F.rig && f) {
       if (F.leave && F.rig.knee) { // up again, and off with him
@@ -1532,7 +1565,8 @@ export function sandStage(ctx) {
     q.x = max(67, min(innerWidth - 67, q.x)) // (all of it on the screen)
     F.plate = q
     l.style.transform = 'translate(' + Math.round(q.x - 59) + 'px,' + Math.round(q.y - 46) + 'px)'
-    let { text: t, cls } = foeLabel(F.b.q, f, p)
+    let { text: t, cls } = F.b.dim.length && !f.more.length ? { text: f.name, cls: '' } : foeLabel(F.b.q, f, p) // (dim: the red he has not seen yet)
+    if (F.now) (t = WORDS.now), (cls = ' open')
     if (aiming(f.tele)) (t = WORDS.aiming), (cls = ' danger')
     else if (F.b.net?.at === 'sand' && cls === ' open') t = WORDS.fetch
     const span = l.firstChild, words = cls ? t : f.name
@@ -1564,9 +1598,10 @@ export function sandStage(ctx) {
       return () => ((bill.hidden = true), (onBill = null), F?.opts.quest && quit('stop'))
     },
   })
-  if (!C) return { frame() {}, fail() {}, pick: () => false, key: () => false, active: () => false, loud: () => false, leads: () => false, pace: () => 1, holds: () => false, snack() {}, settings: () => '', act() {} }
+  if (!C) return { frame() {}, after() {}, fail() {}, pick: () => false, key: () => false, active: () => false, loud: () => false, leads: () => false, pace: () => 1, holds: () => false, snack() {}, settings: () => '', act() {} }
   const api = {
     frame,
+    after: (dt) => board6.draw(dt),
     fail,
     pick(x, y) {
       if (F) return tap(x, y)
@@ -1582,7 +1617,7 @@ export function sandStage(ctx) {
         if (k === ' ' || k === 'enter') {
           if (!scene.hidden) return scene.querySelector('.primary')?.click(), true
           if (F.mode === 'walk') return hurry(), true
-          return salute(), true
+          return shield() || useButton(), true
         }
         if (k === 'e' || k === 'tab') return engage(), true
         return false
@@ -1616,6 +1651,8 @@ export function sandStage(ctx) {
     get mode() { return F?.mode || (bill.hidden ? '' : 'bill') },
     get b() { return F?.b },
     get rig() { return F?.rig },
+    get now() { return !!F?.now },
+    get button() { return wave.hidden ? '' : wave.textContent },
     get state() {
       if (!F?.b) return null
       const { b } = F, q = b.q, f = foeOf(b), t = [f.tele, ...f.more].filter(Boolean)

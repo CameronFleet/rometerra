@@ -1,6 +1,6 @@
 // What a bout pays and what is remembered of it. Pure: no DOM. The save's one optional key, `games`:
 //   games.sand = { bouts, run, best, men: { id: [won, lost, stood, both] }, last: [the last few men, newest last],
-//                  streak: { id: wins running } }
+//                  streak: { id: wins running }, type: what he goes in as, as: { type: bouts } }
 // A build that doesn't know it carries it along untouched; anything malformed in it is dropped, never the save.
 import { level } from './xp.js'
 import { pay } from './game.js'
@@ -21,6 +21,9 @@ export function sand(s) {
   delete r.day
   if (!plain(r.streak)) r.streak = {}
   for (const [k, v] of Object.entries(r.streak)) if (!count(v)) delete r.streak[k]
+  if (typeof r.type !== 'string') delete r.type
+  if (r.as !== undefined && !plain(r.as)) delete r.as
+  for (const [k, v] of Object.entries(r.as || {})) if (!count(v)) delete r.as[k]
   return r
 }
 // The same without writing to a save that has none yet.
@@ -66,7 +69,7 @@ export function xpFor(lv, { result, crowd, again: n = 0, share = 1 }) {
   return Math.round(full * (0.8 + (0.4 * crowd) / 100) * (isWin(result) ? 1 : 0.6 * Math.max(0, Math.min(1, share))) * [1, 0.85, 0.7, 0.55, 0.45][Math.min(4, n)])
 }
 // Pay and write it down. Returns { asses, bonus (d, all of it), fresh (his first win over this man), xp, first, run, best, over }.
-export function settle(s, { id, result, crowd, base, match, share = 1, worth, deeds, bonus = 0 }) {
+export function settle(s, { id, result, crowd, base, match, share = 1, worth, deeds, bonus = 0, as = '' }) {
   const r = sand(s), n = again(s, id), won = isWin(result), lv = level(s.xp.Brawling)
   const asses = purse({ result, crowd, base, match, again: n, worth, deeds, share }), xp = xpFor(lv, { result, crowd, again: n, share })
   const row = (r.men[id] ??= [0, 0, 0, 0])
@@ -74,6 +77,7 @@ export function settle(s, { id, result, crowd, base, match, share = 1, worth, de
   const first = !row.some(Boolean), fresh = won && !!bonus && owed(s, id)
   row[{ won: 0, stood: 2, both: 3 }[result] ?? 1]++
   r.bouts++
+  if (as) (r.as ??= {}), (r.as[as] = (r.as[as] || 0) + 1)
   r.run = won ? r.run + 1 : 0
   r.best = Math.max(r.best, r.run)
   r.streak[id] = won ? (r.streak[id] || 0) + 1 : 0
