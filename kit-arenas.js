@@ -118,7 +118,8 @@ export const grounds = {
   castrense: { kind: 'bout', middle: [0, 0], half: [13.4, 19], gates: [{ x: 0, z: 20, w: 7.2 }, { x: 0, z: -20.2, w: 3.2, shut: true }], start: [0, -17.5], solid: [], watch: [[-2, 22], [2, 22]] },
 }
 const MAKE = { nerocircus, ludus, castrense, stadium, northcircus, hadriancircus, taurus }
-export const OFF = ['stadium', 'northcircus', 'hadriancircus', 'taurus', 'nerocircus', 'castrense', ...(ON ? [] : ['ludus'])] // an id here gives that place its old drawing back (the Ludus: ludus.js, which its ground and the map go by too)
+const REST = true // the six besides the Ludus at once
+export const OFF = [...(REST ? [] : ['stadium', 'northcircus', 'hadriancircus', 'taurus', 'nerocircus', 'castrense']), ...(ON ? [] : ['ludus'])] // an id here gives that place its old drawing back (the Ludus: ludus.js, which its ground and the map go by too)
 export const takes = (mark) => mark.id in MAKE && !OFF.includes(mark.id)
 export const places = (asked) => asked.flatMap((o) => MAKE[o.id](o))
 // ---- For whoever fills the stands (tools/street/kit/crowd.js): every row of seats as a line in the lot's metres and the height of

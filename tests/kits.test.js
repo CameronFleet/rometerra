@@ -14,7 +14,7 @@ const { publicFiles } = await import('../files.js')
 const { readFileSync } = await import('node:fs')
 const { gzipSync } = await import('node:zlib')
 const sent = (name) => gzipSync(readFileSync(new URL(`../${name}.js`, import.meta.url))).length // (as it goes over the line)
-const names = ['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges', 'baths', 'bigbaths', 'tombs', 'arches']
+const names = ['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges', 'baths', 'bigbaths', 'tombs', 'arches', 'theatres', 'oneoffs', 'porticoes', 'arenas']
 const plans = {}
 for (const k of names) plans[k] = (await import(`../kit-${k}-far.js`)).plan
 const { GATES, takes: drawn } = await import('../kit-gates.js'), { TABLE, takes: ready } = await import('../kit-fountains.js')
