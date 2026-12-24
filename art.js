@@ -1410,7 +1410,7 @@ function figure(
     plate = kit.armour === 'pectorale',
     veiled = id === 'vestal' || id === 'priest',
     woman = ['flavia', 'nia', 'livia', 'vestal', 'vendor', 'gellia'].includes(id)
-  const [cloth, sash, hair, skin] = {
+  const [dyed, sash, hair, skin] = {
     praetor: [ivory, 0x72254a, 0xa6a09a, 0xc7855c],
     priest: [ivory, stone, 0x79706a, 0xb9714b],
     eques: [stone, 0x6d2752, dark, 0xa86745],
@@ -1455,13 +1455,14 @@ function figure(
     picket: [0xa8322a, 0x9f7f41, dark, 0xb8714a], // M2 (W6)
     caesar: [0xc39a4c, 0xa31f1b, 0x4e4338, 0xc4865c], // M2 (W6): bronze cuirass, red cloak, thin dark hair
   }[id] || [pick([0xb6553c, 0x458ba1, 0xf3d298, 0xfbf0cf]), pick([wine, 0xc18132, 0x345645]), dark, 0xc97c54]
+  const bare = kit.armour === 'bare', cloth = bare ? skin : dyed // (a gladiator: gladiator-kit.js puts the rest on him)
   const rig = flex ? new T.Group() : g
   if (flex) g.add(rig)
   rig.add(body)
   cyl(0, 1.49, 0, 0.198, 0.324, skin, 8)
   const stout = id === 'murrius'
   const caesar = id === 'caesar' // M2 (W6): a distinctive Caesar (paludamentum, muscled cuirass, receding hair)
-  const plain = id === 'vestal' || plate || levy || clerk || caesar || id === 'rex' || id === 'hilarus' || id === 'looter' || kit.armour === 'mail' // M2: no sash over the hamata
+  const plain = (bare && !main) || id === 'vestal' || plate || levy || clerk || caesar || id === 'rex' || id === 'hilarus' || id === 'looter' || kit.armour === 'mail' // M2: no sash over the hamata
   if (id === 'vestal') cyl(0, 0.9, 0, 0.34, 0.74, cloth, 12)
   else if (kit.armour !== 'mail') cyl(0, 0.9, 0, stout ? 0.51 : 0.39, 0.74, cloth, 10, stout ? 0.93 : 0.83)
   if (levy) {
@@ -1481,6 +1482,7 @@ function figure(
     else box(0.05, 1.26, 0.335, 0.178, 0.63, 0.056, sash, -0.89)
     rock(-0.24, 1.42, stout ? 0.44 : 0.35, 0.086, 0.09, 0.056, shroud ? 0x48536c : gold)
   }
+  if (bare) for (const s of [-1, 1]) rock(s * 0.145, 1.335, 0.265, 0.165, 0.125, 0.115, skin), rock(s * 0.075, 1.13, 0.3, 0.085, 0.075, 0.06, skin)
   if (clerk) {
     // A framed wax tablet and a diagonal stylus.
     for (const s of [-1, 1]) box(0.17 * s, 1.24, 0, 0.052, 0.42, 0.748, sash)
@@ -1741,7 +1743,7 @@ function figure(
       box(s * 0.405, 1.8, 0.16, 0.045, 0.34, 0.27, bronze, 0, -s * 0.42)
       rock(s * 0.41, 1.84, 0.2, 0.04, 0.04, 0.04, bright)
     }
-  } else if (kit.head) {
+  } else if (kit.head && kit.head !== 'bare') { // (bare: no hair and no helmet, for gladiator-kit.js)
     const helm = kit.head === 'galea'
     cyl(0, 2.209, 0, 0.54, 0.443, helm ? 0xa6642e : red, 14, 0.78)
     cyl(0, 2.01, 0, 0.567, 0.08, helm ? gold : ivory)
