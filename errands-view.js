@@ -9,17 +9,19 @@ export function errandsView({ s, p, btn, actions, needs, needsOf, display, menu,
   const all = () => errands(s, p)
   const far = (e) => (e.wait > 0 ? 'in ' + (e.wait > 90 ? Math.round(e.wait / 60) + ' min' : Math.ceil(e.wait) + ' s') : abroad() ? 'in Rome' : Math.round(distance(e.at, p)) + ' m')
   // Nearest first; what must wait comes last.
-  const list = (some) =>
-    '<p class="erT">Stories, odd jobs and contracts, nearest first</p>' +
-    [...some].sort((a, b) => (a.wait > 0) - (b.wait > 0) || distance(a.at, p) - distance(b.at, p)).map((e) => '<button class="er ' + e.kind + (e.on ? ' on' : '') + '" data-act="errand ' + e.id + '"><i aria-hidden="true">' + mark[e.kind] + '</i><span>' + e.name + '<small>' + e.sub + '</small></span><em>' + far(e) + '</em></button>').join('')
+  const list = (some, lead = true) =>
+    (!lead ? '' : '<p class="erT">' + some.length + ' stories, odd jobs and contracts, nearest first</p>') +
+    [...some].sort((a, b) => (a.wait > 0) - (b.wait > 0) || distance(a.at, p) - distance(b.at, p)).map((e) => '<button class="er ' + e.kind + (e.on ? ' on' : '') + '" data-act="errand ' + e.id + '"><i aria-hidden="true">' + mark[e.kind] + '</i><span>' + e.name + '<small>' + e.sub + '</small></span><em>' + far(e) + '</em></button>').join('') +
+    (lead ? '<p class="erT">You have helped with ' + s.helped + (s.helped === 1 ? ' street event' : ' street events') + '. Every third pays 15 denarii.</p>' : '')
   const things = (o) => Object.entries(o).map(([k, n]) => n + ' × ' + items[k][0]).join(' · ')
   const place = (id) => btn(sites[id].name, 'go ' + id)
   // `head`: false on a page, which has the name over it already.
   const card = (e, head = true) =>
-    (head ? '<strong>' + e.name + '</strong>' : '') + '<small>' + e.sub + ' · ' + far(e) + '</small><p>' + e.text + '</p><div class="erC">' +
+    '<div class="erW">' + (head ? '<strong>' + e.name + '</strong>' : '') + '<small>' + e.sub + ' · ' + far(e) + '</small><p>' + e.text + '</p><div class="erC">' +
+    (e.past.length ? '<details><summary>' + e.past.length + (e.past.length === 1 ? ' step' : ' steps') + ' done</summary><p>' + e.past.map((t) => '✓ ' + t).join('<br>') + '</p></details>' : '') +
     (Object.keys(e.need).length ? actions(needs(e.need)) : '') +
     (e.made || []).map(([k, recipe]) => '<details><summary>' + items[k][0] + ' · ' + things(recipe) + '</summary>' + actions([...new Set([...Object.keys(recipe).map(needsOf), needsOf(k)])].map(place).join('')) + '</details>').join('') +
-    actions(btn('Go', e.go, true, !(e.wait > 0)) + (e.track ? (e.on ? btn('Untrack', 'untrack') : btn('Track', e.track, false, !(e.wait > 0))) : '') + e.more.map(([label, act]) => btn(label, act)).join('')) + '</div>'
+    actions(btn('Go', e.go, true, !(e.wait > 0)) + (e.track ? (e.on ? btn('Untrack', 'untrack') : btn('Track', e.track, false, !(e.wait > 0))) : '') + e.more.map(([label, act]) => btn(label, act)).join('')) + '</div></div>'
   // On a phone the list lies under the map, which stays in reach above it.
   function under() {
     const on = !!map()?.skin && showing() === 'errand'

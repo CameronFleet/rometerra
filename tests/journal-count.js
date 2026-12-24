@@ -48,7 +48,7 @@ for (const [name, make] of Object.entries(saves)) {
         __t.act('errands'); read('Map · Errands')
         for (const a of all('[data-act^="errand "]')) open(a, 'Map · one errand')
       }
-      for (const [name, door] of [['Inventory', 'papers'], ['Skills', 'standing']]) { __t.menu(name, true); if (all(`[data-act="m1 ${door}"]`).length) open('m1 ' + door, name + ' · ' + door) }
+      for (const [name, door] of [['Inventory', 'papers'], ['Skills', 'standing']]) { __t.menu(name, true); if (all(`[data-act="m1 ${door}"]`).length) note(acts, 'm1 ' + door, name), note(texts, panel().querySelector(`[data-act="m1 ${door}"] span`).textContent, name), open('m1 ' + door, name + ' · ' + door) }
       __t.menu('Settings', true)
       for (const a of ['tutorial', 'movies']) if (all(`[data-act="${a}"]`).length) note(acts, a, 'Settings')
       for (const b of panel().querySelectorAll('[data-act="tutorial"],[data-act="movies"]')) note(texts, b.innerText, 'Settings')
@@ -62,10 +62,11 @@ const count = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { 
 console.log(JSON.stringify(count(out)))
 if (how === 'write') writeFileSync(file, JSON.stringify(out, null, 1))
 else {
+  if (file) writeFileSync(file.replace('.json', '-now.json'), JSON.stringify(out, null, 1))
   const before = JSON.parse(readFileSync(here + '/tests/fixtures/journal-before.json', 'utf8')), { moved } = await import(here + '/tests/journal-moved.js')
   const rows = {}
   for (const [name, was] of Object.entries(before)) for (const kind of ['acts', 'texts']) for (const [k, from] of Object.entries(was[kind])) {
-    const now = out[name][kind], to = now[k] || moved(kind, k, now)
+    const now = out[name][kind], to = now[k] || moved(kind, k, now, out[name])
     if (!to) { console.log('FAIL', name, kind, JSON.stringify(k), 'was in', from.join(', ')); process.exitCode = 1 }
     else if (typeof to !== 'string' || file) (rows[from[0] + ' -> ' + (typeof to === 'string' ? to : to.join(', '))] ??= new Set()).add(k)
   }

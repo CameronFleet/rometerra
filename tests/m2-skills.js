@@ -220,7 +220,7 @@ async function play(size) {
   const s2 = await h.state()
   assert.deepEqual(s2.vows.owed, ['mars'])
   assert.equal(s2.vows.favour.mars, -10)
-  await h.act('m1 tab standing')
+  await h.act('m1 standing')
   await wait(500)
   // Phone: the Journal is the panel; desktop: it docks at the side.
   const standing = await page.evaluate(() => ['#veil', '#dock'].map((q) => document.querySelector(q)?.textContent || '').join(' '))

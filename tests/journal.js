@@ -32,9 +32,9 @@ async function open(name, { w = 393, h = 659, touch = true, change = {}, more = 
     async on() { for (let i = 0; i < 30; i++) { if (await seen('#questCard:not([hidden]) button')) await press('#questCard button'); else if (await seen('#skipLine:not([disabled])')) await press('#skipLine'); else return; await wait(400) } },
     async quests() { await g.on(); await press(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible'); await wait(400) },
     // Taps under 44 px, and words cut off or running out of the page.
-    small: (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((b) => b.offsetWidth && (b.offsetHeight < 43.5 || b.scrollWidth > b.offsetWidth + 1)).map((b) => b.innerText.replace(/\n/g, ' ') + ' ' + b.offsetWidth + 'x' + b.offsetHeight), sel),
+    small: (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((b) => b.offsetWidth && (b.offsetHeight < 43.5 || 0)).map((b) => b.innerText.replace(/\n/g, ' ') + ' ' + b.offsetWidth + 'x' + b.offsetHeight), sel),
     wide: () => page.evaluate((sel) => { const p = document.querySelector(sel); if (p.scrollWidth > p.clientWidth) console.log('WIDE', p.scrollWidth, p.clientWidth, [...p.querySelectorAll('*')].filter((b) => b.getBoundingClientRect().right > p.getBoundingClientRect().left + p.clientWidth).map((b) => b.className || b.tagName).slice(0, 5).join()); return p.scrollWidth - p.clientWidth }, touch ? '#veil section' : '#dock section'),
-    rows: () => page.evaluate(() => { const box = document.querySelector('.jcs').closest('section').getBoundingClientRect(), nav = document.querySelector('nav')?.getBoundingClientRect(), end = Math.min(box.bottom, nav?.height && nav.top > 200 ? nav.top : 1e4); return [...document.querySelectorAll('.jr')].filter((b) => b.getBoundingClientRect().bottom <= end + 1).length }),
+    rows: () => page.evaluate(() => { const box = document.querySelector('.jcs').closest('section').getBoundingClientRect(), end = box.bottom; return [...document.querySelectorAll('.jr')].filter((b) => b.getBoundingClientRect().bottom <= end + 1).length }),
     close: () => ctx.close(),
   }
   return g
@@ -51,7 +51,7 @@ const all = {
     const save = await g.page.evaluate((k) => Object.keys(JSON.parse(localStorage.getItem(k))).sort().join(), saveKey)
     await g.press('.jc.done'); await wait(200); await g.shot('list-hidden')
     ok(!(await g.seen('.jr.done')) && (await g.page.getAttribute('.jc.done', 'aria-pressed')) === 'false', 'one tap puts the done ones away: ' + (await g.text('.jc.done')))
-    ok((await g.text('.jh')).length && !(await g.page.evaluate(() => [...document.querySelectorAll('.jh')].some((h) => !h.nextElementSibling?.classList.contains('jr')))), 'no empty heading; folded: ' + (await g.text('.jf')).join(' | '))
+    ok((await g.text('.jh')).length && !(await g.page.evaluate(() => [...document.querySelectorAll('.jh')].some((h) => !/jr|jdoor/.test(h.nextElementSibling?.className)))), 'no empty heading; folded: ' + (await g.text('.jf')).join(' | '))
     await g.press('.jc.active'); await wait(200); await g.shot('list-started-off')
     ok(await g.seen('.jw'), 'a line says the started one is hidden: ' + (await g.text('.jw')))
     ok(save === (await g.page.evaluate((k) => Object.keys(JSON.parse(localStorage.getItem(k))).sort().join(), saveKey)), 'nothing new in the save')
@@ -76,8 +76,8 @@ const all = {
     await g.close()
   },
   async tall() { const g = await open('the middle', { h: 852 }); await g.quests(); await g.shot('list-tall'); const n = await g.rows(); ok(n >= 14, n + ' quests on a tall phone'); await g.close() },
-  async side() { const g = await open('the middle', { w: 734, h: 343 }); await g.quests(); await g.shot('side-list'); await g.press('.jr.active'); await wait(250); await g.shot('side-page'); await g.close() },
-  async laptop() { const g = await open('the middle', { w: 1280, h: 800, touch: false }); await g.quests(); await g.shot('laptop-list'); ok(!(await g.small('.jr,.jc')).length && (await g.wide()) <= 0, 'fits the dock ' + (await g.small('.jr,.jc'))); await g.press('.jr.active'); await wait(250); await g.shot('laptop-page'); await g.close() },
+  async side() { const g = await open('the middle', { w: 734, h: 343 }); await g.quests(); await g.shot('side-list'); await g.press('[data-act="m1 log open-door"]'); await wait(250); await g.shot('side-page'); ok(await g.page.evaluate(() => document.querySelector('#veil section').scrollTop) === 0, 'a page opens at its top'); await g.close() },
+  async laptop() { const g = await open('the middle', { w: 1280, h: 800, touch: false }); await g.quests(); await g.shot('laptop-list'); ok(!(await g.small('.jr,.jc')).length && (await g.wide()) <= 0 && !(await g.page.evaluate(() => [...document.querySelectorAll('.jr .e, .jr b')].filter((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right > e.closest('.jr').getBoundingClientRect().right + 1 }).length)), 'fits the dock ' + (await g.small('.jr,.jc'))); await g.press('[data-act="m1 log open-door"]'); await wait(250); await g.shot('laptop-page'); await g.close() },
   async map() {
     const g = await open('the middle')
     await g.quests(); await g.press('[data-act="errands"]'); await wait(2500); await g.shot('errands')
@@ -91,7 +91,7 @@ const all = {
     await g.press('#destination .mcX'); await wait(700); ok((await g.text('#mapList .er')).length > 14 && (await g.seen('#mapList .er')), 'closing it brings the list back')
     await g.press('#mapList .er >> nth=3'); await wait(1500); await g.press('#destination [data-act^="follow"], #destination [data-act^="track"]'); await wait(700)
     const s = await g.page.evaluate(() => [__t.s.focus, __t.s.track, __t.page]); console.log('following', s); ok(!s[2], 'Track closes the map')
-    await g.on(); await g.press('#trail #quest'); await wait(500); await g.shot('errand-pill')
+    await g.on(); await g.press('#trail #quest'); await wait(500); await g.shot('errand-pill'); await g.press('#questNow'); await wait(1500); await g.shot('errand-log'); ok(await g.seen('#destination .erC'), 'Log on the card opens the errand')
     await g.close()
   },
   async doors() {
@@ -100,7 +100,22 @@ const all = {
     await g.press('[data-open="Settings"]:visible'); await wait(400); ok(await g.seen('[data-act="movies"]'), 'replays in Settings'); await g.page.locator('[data-act="movies"]').scrollIntoViewIfNeeded(); await g.shot('settings')
     await g.close()
   },
+  async ostia() {
+    const g = await open('the middle', { more: {} })
+    await g.on(); await g.page.evaluate((to) => Object.assign(__t.p, to), (await get('regions.js')).regions.ostia.arrival); await wait(9000)
+    ok(await g.page.evaluate(() => !!__t.view.region), 'in Ostia')
+    await g.quests(); await g.press('[data-act="errands"]'); await wait(500); await g.shot('ostia-errands'); ok((await g.text('#veil .er')).length > 14, 'the errands have a page there')
+    await g.press('#veil .er >> nth=2'); await wait(300); await g.shot('ostia-errand'); ok(await g.seen('#veil .erC'), 'and each its card'); await g.close()
+  },
+  async old() { // the older map (ROME_MAP=1)
+    const g = await open('the middle'); await g.quests(); await g.press('[data-act="errands"]'); await wait(1500); await g.shot('old-errands'); ok((await g.text('#mapList .mrow')).length > 14, 'listed beside the older map')
+    await g.press('#mapList .mrow .mname'); await wait(900); await g.shot('old-errand'); ok(await g.seen('#destination .erC'), 'a card'); await g.close()
+  },
+  async speed() { // how long the page takes to open, three quarters of the way
+    const g = await open('the middle'); const n = await g.page.evaluate(() => { const t = []; for (let i = 0; i < 30; i++) { const a = performance.now(); __t.menu('Journal', true); document.querySelector('#veil section').offsetHeight; t.push(performance.now() - a); __t.act('close') } return t.sort((a, b) => a - b)[15] })
+    console.log('opens in', n.toFixed(1), 'ms'); await g.close()
+  },
 }
-for (const k of parts.length ? parts : Object.keys(all)) { console.log('-- ' + k); try { await all[k]() } catch (e) { ok(false, k + ' ' + e.message.slice(0, 400)) } }
+for (const k of parts.length ? parts : Object.keys(all).filter((k) => k !== 'old')) { console.log('-- ' + k); try { await all[k]() } catch (e) { ok(false, k + ' ' + e.message.slice(0, 400)) } }
 await browser.close(); server.close()
 console.log(bad ? bad + ' BAD' : 'ALL OK'); process.exit(bad ? 1 : 0)

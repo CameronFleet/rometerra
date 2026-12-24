@@ -18,19 +18,19 @@ export const stepAt = (step) => {
 // { id, kind: 'story' | 'job' | 'task', name, sub, at, text, need, go, track, on, more: [[label, act]], wait }
 export function errands(s, p = s) {
   const out = [], free = isTracked(s) && !s.focus && !s.errand, near = (ids) => ids.map((id) => sites[id]).filter(Boolean).sort((a, b) => distance(a, p) - distance(b, p))
-  const add = (e) => e.at && out.push({ text: '', need: {}, more: [], wait: 0, on: false, ...e })
+  const add = (e) => e.at && out.push({ text: '', need: {}, past: [], more: [], wait: 0, on: false, ...e })
   for (const id of ['main', 'nia', 'rufus', 'orders']) {
     const t = task(s, id)
     if (!t) continue
     const more = id === 'main' && s.step === 6 ? [[sites.rufus.name, 'go rufus']] : []
     // What a need is made of, and where that is found.
     const made = Object.keys(t[5] || {}).map((k) => [k, (recipes.Cooking[k] || recipes.Pottery[k])?.[1]]).filter(([, r]) => r)
-    add({ id, kind: id === 'orders' ? 'job' : 'story', name: t[1], sub: { main: 'Story · step ' + (s.step + 1) + ' of ' + story.length, nia: 'Ferry errand', rufus: 'Courier errand', orders: 'Contract · ' + s.orders + ' filled' }[id] + ' · ' + sites[t[0]].name, text: t[2], at: sites[t[0]], need: t[5] || {}, made, go: 'visit ' + id, track: 'track ' + id, on: free && s.track === id, more })
+    add({ id, kind: id === 'orders' ? 'job' : 'story', name: t[1], sub: { main: 'Story · step ' + (s.step + 1) + ' of ' + story.length, nia: 'Ferry errand', rufus: 'Courier errand', orders: 'Contract · ' + s.orders + ' filled' }[id] + ' · ' + sites[t[0]].name, text: t[2], at: sites[t[0]], need: t[5] || {}, made, past: id === 'main' ? story.slice(0, s.step).map((x) => x[2]) : s.side[id] ? ['Speak to ' + sites[id].name] : [], go: 'visit ' + id, track: 'track ' + id, on: free && s.track === id, more })
   }
-  if (s.bath.step < 4) add({ id: 'bath', kind: 'story', name: 'The double toll', sub: 'Story · ' + sites.baths.name, text: 'Search the baths for a collector’s missing list. Next: ' + rooms[s.bath.step] + '.', at: sites.baths, go: 'walk bath', track: 'follow bath', on: isTracked(s) && s.focus === 'bath' })
+  if (s.bath.step < 4) add({ id: 'bath', kind: 'story', name: 'The double toll', sub: 'Story · ' + sites.baths.name, text: 'Search the baths for a collector’s missing list. Next: ' + rooms[s.bath.step] + '.', at: sites.baths, past: rooms.slice(0, s.bath.step), go: 'walk bath', track: 'follow bath', on: isTracked(s) && s.focus === 'bath' })
   tales.forEach(([name, steps], i) => {
     const q = taleStep(s, i)
-    if (q) add({ id: 'story' + i, kind: 'story', name, sub: 'Story · part ' + ((s.tales?.[i] || 0) + 1) + ' of ' + steps.length, text: 'Speak to ' + sites[q[0]].name, at: sites[q[0]], go: 'walk story' + i, track: 'follow story' + i, on: isTracked(s) && s.focus === 'story' + i })
+    if (q) add({ id: 'story' + i, kind: 'story', name, sub: 'Story · part ' + ((s.tales?.[i] || 0) + 1) + ' of ' + steps.length, text: 'Speak to ' + sites[q[0]].name, at: sites[q[0]], past: steps.slice(0, s.tales?.[i] || 0).map((r) => 'Speak to ' + sites[r[0]].name), go: 'walk story' + i, track: 'follow story' + i, on: isTracked(s) && s.focus === 'story' + i })
   })
   const mine = s.errand || s.parked
   if (mine && jobs[mine]) {
@@ -40,7 +40,7 @@ export function errands(s, p = s) {
   } else
     for (const id in jobs) {
       const [name, to, text, skill, d] = jobs[id], wait = Math.max(0, (s.rests[id] || 0) - s.played)
-      add({ id: 'job' + id, kind: 'job', name, sub: sites[id].name + (id === to ? '' : ' → ' + sites[to].name) + ' · ' + d + ' d · ' + skill, text: text + (id in s.rests ? ' You have done this one before.' : ''), at: sites[id], go: 'go ' + id, track: 'follow job' + id, on: isTracked(s) && s.focus === 'job' + id, wait })
+      add({ id: 'job' + id, kind: 'job', name, sub: sites[id].name + (id === to ? '' : ' → ' + sites[to].name) + ' · ' + d + ' d · ' + skill, text: text + ' It pays ' + d + (d === 1 ? ' denarius' : ' denarii') + ' and 6 XP in ' + skill + '.' + (id in s.rests ? ' You have done this one before.' : ''), at: sites[id], go: 'go ' + id, track: 'follow job' + id, on: isTracked(s) && s.focus === 'job' + id, wait })
     }
   const left = near(districts.map((n) => n.id).filter((id) => !s.survey.includes(id)))
   if (left[0]) add({ id: 'witness', kind: 'task', name: 'Witnesses of Rome', sub: s.survey.length + ' of ' + districts.length + ' heard · ' + left[0].name, text: 'Explore the fourteen regions and collect local accounts. Each new witness pays 6 denarii and grants 8 Oratory XP. Every fourth earns another 30 denarii.', at: left[0], go: 'go ' + left[0].id, more: left.slice(1, 3).map((n) => [n.name, 'go ' + n.id]) })

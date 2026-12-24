@@ -91,10 +91,10 @@ async function check(name) {
     // The Journal: Ink and Wax available.
     if (s.intro == null) {
       await h.click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-      await page.waitForSelector('.jTabs')
+      await page.waitForSelector('.jcs')
       const body = await page.locator('section').first().textContent()
       assert.match(body, /Ink and Wax/, name + ': Ink and Wax in the Journal')
-      r.journal = (await page.$$eval('[data-act^="m1 begin"], [data-act^="m1 follow"]', (bs) => bs.map((b) => b.dataset.act))).slice(0, 6)
+      r.journal = (await page.$$eval('[data-act^="m1 log"]', (bs) => bs.map((b) => b.dataset.act))).slice(0, 6)
       // The storylines (grain story, Feud, tales, legion) are listed as the v2 code lists them.
       const before = journal(v2),
         now = journal(s)
@@ -139,7 +139,7 @@ if (veteran) {
   try {
     // 1. The Morning Call, start to finish, begun from the Journal (the First Day's letter first if asked).
     await h.click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-    await page.waitForSelector('.jTabs')
+    await page.waitForSelector('.jcs')
     const begins = await page.$$eval('[data-act^="m1 begin"]', (bs) => bs.map((b) => b.dataset.act))
     r.offered = begins
     // F3: a migrated save has The First Day done; The Morning Call opens as a recollection.
@@ -159,7 +159,7 @@ if (veteran) {
       const s = await h.state()
       if (s.focus !== 'q:morning-call') {
         await h.click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-        await page.waitForSelector('.jTabs')
+        await page.waitForSelector('.jcs')
         await h.act('m1 begin morning-call')
       }
       r.prologueSeconds = Math.round((Date.now() - t0) / 1000)
@@ -193,8 +193,8 @@ if (veteran) {
     // 2. A Feud stop: follow The Feud, Go, and its card opens.
     await h.act('close')
     await h.click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-    await page.waitForSelector('.jTabs')
-    await h.act('follow watch')
+    await page.waitForSelector('.jcs')
+    await h.act('track watch')
     await h.act('close')
     let feud = false
     for (let i = 0; i < 120 && !feud; i++) {
@@ -227,8 +227,8 @@ if (veteran) {
     r.errandBefore = s2.errand || s2.parked || ''
     if (s2.parked || s2.errand) {
       await h.click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-      await page.waitForSelector('.jTabs')
-      await page.locator('#odd').scrollIntoViewIfNeeded().catch(() => {})
+      await page.waitForSelector('.jcs')
+      await h.act('errand job')
       await h.act('unpark walk')
       // Go walks to the errand's contact (Track puts the errand back in hand); Deliver shows on arrival.
       for (let i = 0; i < 40 && !(await h.visible('[data-act="deliver"]')); i++) {

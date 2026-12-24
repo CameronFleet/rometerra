@@ -164,7 +164,7 @@ async function checks(page, phone, tag) {
   const count = (f) => page.locator('[data-act="filter ' + f + '"] b').textContent().then(Number)
   assert.ok((await count('rival')) >= 12 && (await count('landmark')) > 100 && (await count('quest')) > 0)
   // Round 14: Cacus's arena is always on the map (solo and offline fights), so the boss filter is always there.
-  assert.equal(await page.locator('[data-act="filter boss"]').count(), 1, 'boss arena always listed')
+  assert.equal(await page.locator('[data-act="filter errand"]').count(), 1, 'errands listed, Cacus among them')
   // Toggle rivals off and on.
   await tap('[data-act="filter rival"]')
   assert.equal(await page.locator('[data-act="filter rival"]').getAttribute('aria-pressed'), 'false')

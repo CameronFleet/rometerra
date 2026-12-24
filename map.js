@@ -1012,7 +1012,7 @@ export function errandMark(c, x, y, r, kind, n = 0) {
   c.strokeStyle = '#fff4dc'
   c.stroke()
   c.fillStyle = '#fff'
-  c.font = '700 ' + r * (n > 9 ? 1 : 1.2) + 'px Georgia, serif'
+  c.font = '700 ' + r * (n > 9 ? 1.05 : 1.2) + (n ? 'px system-ui, sans-serif' : 'px Georgia, serif')
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   c.fillText(n || (kind === 'job' ? 'd' : kind === 'task' ? '?' : '!'), x, y + r * 0.06)

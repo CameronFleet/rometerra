@@ -6,7 +6,7 @@
 // the Fasti strip. The Journal's Commentarii, Quests, Papers and Vows sections are
 // built here too. Rules live in quests.js, vows.js, gear.js and training.js.
 import * as Q from './quests.js'
-import { quests as registry, series as seriesInfo } from './quests/index.js'
+import { quests as registry } from './quests/index.js'
 import { minigames, bosses, places, papers as paperBook, registerMinigame } from './registry.js'
 import { registerAll } from './slice-games.js'
 // W4's slice mini-games (they bring their own canvas UI, impl.ui). W5's Lemures boss is
@@ -36,8 +36,8 @@ import { regionOf } from './regions.js' // M3
 import { isOpen } from './gates.js'
 import { text as ink2Text, cast as ink2Cast } from './quests/text-ink2.js'
 import { isTracked, plainHint } from './quest-pill.js'
-import { questList, questStatus, requirements, questLog, currentQuest, tally, look, startStep } from './quest-status.js'
-import { journal as questPages, FEUD, mark } from './journal.js' // the Quests page
+import { questStatus, questLog, currentQuest, look, startStep } from './quest-status.js'
+import { journal as questPages, FEUD } from './journal.js' // the Quests page
 import { devComplete, devJump, devSkipTo, devReset } from './dev-tools.js'
 
 // How near (m) Lucius must be for a step at a place to open without walking there.
@@ -827,12 +827,12 @@ export function questsStage(s, view, deps) {
     return out
   }
   // The Quests page: the list, or one quest's own page (journal.js draws both). On the First Day it is his one quest.
-  const pages = questPages({ s, reg, btn, actions, hintOf, placeOf, placeLine, stepLines, advice, lesson: () => lessonFor(s), feud: deps.feud, errands: () => deps.errands().count(), distance: (at) => distance(at, p) })
+  const pages = questPages({ s, reg, btn, actions, hintOf, placeOf, placeLine, stepLines, advice, roman: () => today().roman, lesson: () => lessonFor(s), feud: deps.feud, errands: () => deps.errands().count(), distance: (at) => distance(at, p) })
   function journal() {
     const date = '<small>' + today().english + ' · 49 BC' + (today().rec ? ' · recollection' : '') + '</small>'
     if (logId && !pages.has(logId)) logId = null
-    if (logId) return { title: '<button class="jback" data-act="m1 list">' + (beginner(s) ? '‹ Back' : '‹ All quests') + '</button>', html: pages.page(logId) }
-    return { title: 'Quests ' + date, html: beginner(s) && reg.prologue ? firstDaySection() : pages.list() }
+    if (logId) return { title: '<button class="jback" data-act="m1 list">' + (beginner(s) ? '‹ Back' : '‹ All quests') + '</button>', html: pages.page(logId), key: logId }
+    return { title: 'Quests ' + date, html: beginner(s) && reg.prologue ? firstDaySection() + pages.roman() : pages.list(), key: '' }
   }
   // What he has been handed to read, and how he stands with men and gods: opened from Inventory and Skills.
   const papersPage = () => display('papers', 'Papers', papersSection() + actions(btn('Inventory', 'bag')))

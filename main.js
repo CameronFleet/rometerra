@@ -1369,7 +1369,7 @@ function grandList(el) {
   el.innerHTML = html || '<p class="more">Nothing matches “' + q.replace(/</g, '') + '”</p>'
 }
 function grandCard(el, n) {
-  if (n.group || n.errand) return void (el.innerHTML = '<button class="mcX" data-act="mapclear" aria-label="Close this card">×</button>' + (n.group ? '<strong>' + n.name + '</strong>' + chores.list(n.group.map((e) => e.errand)) : chores.card(n.errand)))
+  if (n.group || n.errand) return void (el.innerHTML = '<button class="mcX" data-act="mapclear" aria-label="Close this card">×</button>' + (n.group ? '<strong>' + n.name + '</strong><div class="erW">' + chores.list(n.group.map((e) => e.errand), false) + '</div>' : chores.card(n.errand)))
   const e = n.key ? n : null
   if (!e || e.act === 'waypoint') waypoint = { x: n.x, z: n.z }
   const line = e ? cardLine(e) : ''
@@ -1429,6 +1429,7 @@ function mapList() {
 let mapShown = null // whose card is open
 function mapCard(n) {
   mapShown = n
+  if (n && document.body.classList.contains('mapUnder')) document.body.classList.remove('mapUnder'), mapDrawer(false) // (the card takes the place of the list)
   const el = $('#destination')
   if (!el) return
   if (!n) {
@@ -1779,6 +1780,7 @@ for (const root of [panel, dockBody]) root.addEventListener('pointerdown', (e) =
 })
 for (const name of ['pointerup', 'pointercancel', 'scroll', 'pointerleave'])
   for (const root of [panel, dockBody]) root.addEventListener(name, () => clearTimeout(pressTimer))
+const journalAt = { key: '', y: 0 }
 function menu(name, auto = false) {
   const teachingSkills = !auto && name === 'Skills' && s.intro === 6
   if (teachingSkills) teach('skills')
@@ -1790,8 +1792,7 @@ function menu(name, auto = false) {
         (s.intro === 4 && (!spare(s, 'bread') || s.meal >= healing.bread)
           ? btn('Eat a practice ration', 'practiceFood', true)
           : '') +
-        m1.door('papers') +
-        (desk ? grid(s, btn).replace('Hold for actions', 'Right-click or hold for actions') : grid(s, btn)) +
+        (desk ? grid(s, btn).replace('Hold for actions', 'Right-click or hold for actions') : grid(s, btn)).replace('</b><span>', '</b>' + m1.door('papers') + '<span>') + // (his papers, beside what he carries)
         (s.laurel ? '<p>Laurel · ' + s.laurel + ' harvests left</p>' : '') +
         (s.meal ? '<p>Prepared · +' + s.meal + ' HP</p>' : ''),
       'carry',
@@ -1884,9 +1885,12 @@ function menu(name, auto = false) {
     mountMap()
   } else if (name === 'Journal') {
     if (!auto) teach('journal')
-    const page = m1.journal() // (journal.js; the errands are on the map, errands.js)
-    display(name, page.title, page.html)
-    if (!auto) (docked() ? dockBody : panel).querySelector('.jr.fo')?.scrollIntoView({ block: 'nearest' })
+    const q = m1.journal(), box = docked() ? dockBody : panel, at = journalAt // (journal.js; the errands are on the map, errands.js)
+    if (at.key === '') at.y = box.dataset.page === name ? box.scrollTop : 0
+    display(name, q.title, q.html)
+    // A quest's page opens at its top; back at the list he is where he was.
+    if (at.key !== q.key) box.scrollTop = q.key || !auto ? 0 : at.y
+    at.key = q.key
   } else if (name === 'Settings') {
     display(
       name,

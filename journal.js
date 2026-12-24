@@ -93,11 +93,12 @@ export function journal(ctx) {
   const store = () => localStorage
   const unfolded = new Set() // story lines he has opened though all of it is put away
   const far = (step) => (step && step.type !== 'card' && placeOf(step) ? Math.round(ctx.distance(placeOf(step))) + ' m' : '')
+  const long = (r) => r.name.length + r.need.length > 42
   const row = (r) =>
-    '<button class="jr ' + r.status + (tracked(s, r.id) ? ' fo' : '') + '" data-act="m1 log ' + r.id + '">' + mark[r.status] + '<b>' + esc(r.name) + '</b><span class="sr">, ' + word[r.status] + '</span><span class="e' + (r.name.length + r.need.length > 38 ? ' long' : '') + '">' +
+    '<button class="jr ' + r.status + (long(r) ? ' long' : '') + (tracked(s, r.id) ? ' fo' : '') + '" data-act="m1 log ' + r.id + '">' + mark[r.status] + '<b>' + esc(r.name) + '</b><span class="sr">, ' + word[r.status] + '</span><span class="e">' +
     (r.status === 'locked' ? needs1(r) : r.status === 'done' ? (r.date && r.id !== FEUD ? short(r.date) : '') : far(r.step) + ' ›') + '</span></button>'
   // One line always: beside a long name the word is only for the screen reader (the lock says it), and the letters are a little smaller.
-  const needs1 = (r) => (r.need.startsWith('needs ') && r.name.length + r.need.length > 36 ? '<span class="sr">needs </span>' + esc(r.need.slice(6)) : esc(r.need))
+  const needs1 = (r) => (r.need.startsWith('needs ') && long(r) ? '<span class="sr">needs </span>' + esc(r.need.slice(6)) : esc(r.need))
   const short = (d) => { const [n, m] = dateLabel(d).english.split(' '); return n + ' ' + m.slice(0, 3) }
   function chip(k, n, off) {
     const label = k === 'done' ? (off ? 'Show done' : 'Hide done') : off ? 'Hidden' : word[k]
@@ -121,8 +122,10 @@ export function journal(ctx) {
       else out += '<button class="jf" data-act="m1 unfold ' + g.id + '" aria-expanded="false"><b>' + esc(g.name) + '</b><span>' + kinds.map((k) => [g.rows.filter((r) => r.status === k).length, k]).filter(([c]) => c).map(([c, k]) => c + ' ' + word[k].toLowerCase()).join(', ') + '</span></button>'
     }
     const jobs = ctx.errands()
-    return out + (jobs ? '<h2 class="jh">Work about town</h2><button class="jdoor" data-act="errands"><span>Errands · ' + jobs + '<small>Stories, odd jobs and contracts, on the map</small></span><span aria-hidden="true">›</span></button>' : '')
+    return out + (jobs ? '<h2 class="jh">Work about town</h2><button class="jdoor" data-act="errands"><span>Errands · ' + jobs + '<small>Stories, odd jobs and contracts, on the map</small></span><span aria-hidden="true">›</span></button>' : '') + roman()
   }
+
+  const roman = () => '<p class="jroman">Today is ' + ctx.roman() + '</p>'
 
   // ---- One quest.
   const head = (status, name, meta) => '<div class="jq ' + status + '">' + mark[status] + '<div><h2>' + esc(name) + '</h2><small>' + esc(meta.filter(Boolean).join(' · ')) + '</small></div></div>'
@@ -196,6 +199,7 @@ export function journal(ctx) {
   const has = (id) => id === FEUD || !!reg[id] || !!(id?.startsWith('story-') && story(id.slice(6)))
   return {
     has,
+    roman,
     tracked: (id) => tracked(s, id),
     list,
     page: (id) => '<div class="jp">' + (id === FEUD ? feud() : id.startsWith('story-') ? story(id.slice(6)) : quest(reg[id])) + '</div>',

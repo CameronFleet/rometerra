@@ -1,8 +1,7 @@
 import { sources } from './facts.js'
-import { mission, history, chapters, count } from './chronicle.js'
+import { mission, history, count } from './chronicle.js'
 import { payment, won, turn, start, retreat, settle, connected, directions } from './streets.js'
 import { nextSupply, items, has, level, list } from './game.js'
-import { isTracked } from './quest-pill.js'
 import { sites } from './world.js'
 import { icon } from './icons.js'
 
