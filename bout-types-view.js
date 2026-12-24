@@ -47,7 +47,7 @@ export function typeBoard({ view, text, cast, still, pick }) {
   const about = (k, foe, joke) => {
     const t = W[k], name = (id) => W[id].name
     return '<p class="who"><b>' + t.name + '</b>' + (t.means ? ' · ' + t.means : t.older ? ' · ' + W.older : '') + '</p><p class="how">' + t.how + '</p>' + (t.cost ? '<p class="cost">' + t.cost + '</p>' : '') +
-      '<p class="match">' + W.match.replace('{beats}', name(t.beats)).replace('{fears}', name(t.fears)) + '</p>' + (joke ? '<p class="joke">“' + t.joke[1] + '”' + (cast[t.joke[0]] ? ' ' + cast[t.joke[0]].name : '') + '</p>' : '')
+      '<p class="match">' + W.match.replace('{beats}', name(t.beats)).replace('{fears}', name(t.fears)) + '</p>' + (joke ? '<p class="joke">“' + t.joke[1] + '”' + ' ' + (t.joke[0] === 'crowd' ? 'From the stands' : cast[t.joke[0]]?.name || '') + '</p>' : '')
   }
   function show(k, joke = false) {
     set.on = k
@@ -92,10 +92,10 @@ export function typeBoard({ view, text, cast, still, pick }) {
         rig.g.rotation.y = still() ? -0.4 : on ? -0.4 + set.t * 1.1 : -0.4 + 0.55 * Math.sin(set.t * 0.7 + i * 0.9)
         animate(rig, set.t + i, dt, false)
         // The whole man and his weapon, whatever the window's shape.
-        const high = 3.05, wide = 1.9, tan = Math.tan((cam.fov * Math.PI) / 360), far = Math.max(high / 2 / tan, wide / 2 / tan / (w / h))
+        const high = 3.4, wide = 1.95, tan = Math.tan((cam.fov * Math.PI) / 360), far = Math.max(high / 2 / tan, wide / 2 / tan / (w / h))
         cam.aspect = w / h
-        cam.position.set(i * 9, 1.75, far)
-        cam.lookAt(i * 9, 1.36, 0)
+        cam.position.set(i * 9, 1.95, far)
+        cam.lookAt(i * 9, 1.56, 0)
         cam.updateProjectionMatrix()
         r.setViewport(x * k, size.y - (y + h) * k, w * k, h * k)
         r.setScissor(x * k, size.y - (y + h) * k, w * k, h * k)

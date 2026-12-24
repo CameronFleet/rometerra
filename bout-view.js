@@ -49,6 +49,7 @@ const WORDS = {
   throw: 'Throw',
   choose: 'See the bill',
   now: 'Tap him!',
+  wait: 'Wait for it',
   picked: 'Your net’s down there. Walk over it.',
   early: 'Too soon. Wait till the ring closes.',
   aiming: 'He’s aiming',
@@ -86,7 +87,7 @@ const css = `
 #sandVeil{position:fixed;inset:0;z-index:44;background:#120b07;opacity:0;pointer-events:none;transition:opacity .28s}
 #sandVeil.down{opacity:1}
 #sandLabel[hidden],#sandBill[hidden],#sandTop[hidden],#sandSalute[hidden],#sandShout[hidden],#sandSay[hidden],#sandScene[hidden],#sandDo[hidden],#sandTurn[hidden],#sandCall[hidden]{display:none!important}
-body.sandIn #walkFlag{display:none!important}
+body.sandIn :is(#walkFlag,#notice){display:none!important}
 body.sandIn #health{visibility:hidden}
 body.sandBoard :is(header,#radar,#expand,#resize,#health,#profile,#place,#stam,#trail,#mpBadge,#notice){visibility:hidden}
 body.sandShow :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place,#placeCard,#viaCard,#labels,#fieldEat,#stick,#mp,#mpLog,#mpChat,#mpBadge,#profile,#health,#progress,#repeat,#counter,#skillAct,#stam,#stamp,#dispatch,#tip,#piles,#notice,#walkFlag,#street,#turf,#sandLabel){display:none!important}
@@ -613,7 +614,8 @@ export function sandStage(ctx) {
       if (label) label.hidden = true
       await settled()
       if (!F?.b) return
-      view.aimLens({ yaw: C.yaw, pitch: 0.3, zoom: 17, fov: 84, bare: true })
+      // (The board stands along the foot of the picture: he walks above it.)
+      view.aimLens({ yaw: C.yaw, pitch: 0.3, zoom: 17, fov: 84, bare: true, lift: !o.quest && !o.again ? (innerHeight > innerWidth ? 0.24 : 0.2) : 0 })
       F.mode = 'walk'
       document.body.classList.add('sandIn')
       // The six types, along the foot of the picture as he walks: a tap changes him. Only a man who has never chosen stands still for it.
@@ -1566,6 +1568,7 @@ export function sandStage(ctx) {
     l.style.transform = 'translate(' + Math.round(q.x - 59) + 'px,' + Math.round(q.y - 46) + 'px)'
     let { text: t, cls } = F.b.dim.length && !f.more.length ? { text: f.name, cls: '' } : foeLabel(F.b.q, f, p) // (dim: the red he has not seen yet)
     if (F.now) (t = WORDS.now), (cls = ' open')
+    else if (F.b.wall && / inside/.test(cls)) { const w = redOver(F.b, p); if (w && !w.held && !w.tried) t = WORDS.wait }
     if (aiming(f.tele)) (t = WORDS.aiming), (cls = ' danger')
     else if (F.b.net?.at === 'sand' && cls === ' open') t = WORDS.fetch
     const span = l.firstChild, words = cls ? t : f.name

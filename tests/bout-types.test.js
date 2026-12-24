@@ -163,3 +163,10 @@ test('every type has its words, its figure and its place at the gate', () => {
   assert.deepEqual([...text.types.now].sort(), [...ALL].sort())
   for (const k of ALL) assert.ok(typeOf(k) && text.types[k].how && text.types[k].name === STYLES[k].name, k)
 })
+test('the card tells the truth: better than his own average against the man he beats, worse against the one he fears', () => {
+  const rate = (style, foe) => (many('fair', { style, foe, speed: 4.6 }, 60).won + many('thumbs', { style, foe, speed: 4.6 }, 60).won) / 2
+  for (const style of ALL) {
+    const row = Object.fromEntries(ALL.map((foe) => [foe, rate(style, foe)])), mean = ALL.reduce((n, k) => n + row[k], 0) / ALL.length, { beats, loses } = STYLES[style]
+    assert.ok(row[beats] > mean + 3 && row[loses] < mean - 3, style + ' ' + mean.toFixed(0) + ' ' + JSON.stringify(row))
+  }
+})

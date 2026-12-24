@@ -15,7 +15,7 @@ export const TYPES = {
   },
   secutor: {
     name: 'Secutor', gear: 'Smooth helmet, short sword', beats: 'retiarius', loses: 'murmillo',
-    acc: 24, def: 19, hit: 8, speed: 3, reach: 1.6, guard: 0.2, toll: 1, max: 74, pace: 1,
+    acc: 24, def: 19, hit: 8, speed: 3, reach: 1.6, guard: 0.2, toll: 1.1, max: 73, pace: 1,
     kit: { weapon: 'gladius', shield: 'scutum', head: 'montefortino', legs: 'greaves' }, hunts: true, dim: 250,
   },
 }
@@ -43,8 +43,8 @@ Object.assign(WAVES, {
 // kits: what his red costs one kit, of what it costs the others.
 export const TYPEWAYS = {
   // He never starts it: blows on his shield bring the shove, and he waits long between his own.
-  murmillo: { turn: 1.7, walk: 2, max: 200, hit: 9.5, speed: 4, moves: ['answer', 'drop'], later: ['forward+', 'drop+', 'forward'], heat: 1.35, pace: 0.7, every: [4200, 5200], answers: 3, kits: { retiarius: 0.85, secutor: 1.15 } },
-  secutor: { turn: 2.6, walk: 3.1, max: 200, hit: 9.5, speed: 4, moves: ['hunt+', 'headlong'], later: ['hunt++', 'headlong', 'hunt+'], heat: 1.4, pace: 0.8, bite: 1.2, every: [2700, 3400], kits: { murmillo: 0.85 } },
+  murmillo: { turn: 1.7, walk: 2, max: 200, hit: 9.5, speed: 4, moves: ['answer', 'drop'], later: ['forward+', 'drop+', 'forward'], heat: 1.35, pace: 0.7, every: [4200, 5200], answers: 3, kits: { retiarius: 0.7, secutor: 1.45 } },
+  secutor: { turn: 2.6, walk: 3.1, max: 200, hit: 9.5, speed: 4, moves: ['hunt+', 'headlong'], later: ['hunt++', 'headlong', 'hunt+'], heat: 1.4, pace: 0.8, bite: 1.2, every: [2700, 3400], kits: { murmillo: 0.75, secutor: 1.15 } },
 }
 export const TYPESAY = {
   murmillo: 'He’s stopped waiting. He comes to you now. Go round the shield.',
