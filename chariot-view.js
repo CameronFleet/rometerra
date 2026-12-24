@@ -119,7 +119,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   const ears = raceSound(s), lens = new T.PerspectiveCamera(66, 1, 0.3, 700)
   let mode = 'fetch', frames = 0, sc = null, race = null, last = 0, owed = 0, clockT = 0, act = {}, seen = null, wait = 0, hold = 0, crowd = { full: 0.75, cheer: 0.1 }
   const mine = COLOURS.includes(colour) ? colour : 'white'
-  let later = null, slow = 0, slowed = false, round = 0, seedFrom = +(new URLSearchParams(location.search).get('seed') || (Date.now() % 100000))
+  let later = null, slow = 0, slowed = false, round = 0, taught = 0, seedFrom = +(new URLSearchParams(location.search).get('seed') || (Date.now() % 100000))
   const calm = () => document.body.classList.contains('still')
   const stats = (globalThis.__race = { get mode() { return mode }, get race() { return race }, times: [], slow: [], hand: () => hand, begin: () => begin(), start: () => start(), set auto(f) { auto = f }, lens })
   let auto = null
@@ -206,7 +206,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   function line() {
     race = create({ seed: seedFrom + round * 7, you: mine, level: level() ?? LEVEL, star: star(), ...(ride ? { crowd: [mine], laps: 7 } : {}) })
     if (ride) Object.assign(race.you, { s: STRAIGHT - 92, d: 9.2, v: 6 }), (race.things = []), (race.strips = [])
-    lone = 0; mate = null; act = {}; honour = 0; const goodAt = race.you; goodAt.good = learnt; race.teach = ride; race.knows = !(kind !== 'free' || (fresh && round < 3)); later = null; shownHint = ''; slow = 0; slowed = false
+    lone = 0; mate = null; act = {}; honour = 0; const goodAt = race.you; goodAt.good = learnt; race.teach = ride; race.knows = !(kind !== 'free' || (fresh && taught < 3)); later = null; shownHint = ''; slow = 0; slowed = false
     for (const q of race.teams) act[q.colour] = { stride: race.roll(), legs: [0, 0.27, 0.55, 0.81].map((v) => v + race.roll() * 0.12), axle: null, yaw: PI / 2, roll: 0, spin: 0, jolt: 0, fall: null, was: null }
     owed = 0; seen = null; hold = 0; hand.lean = hand.pull = 0; hand.cut = false; crowd = { full: ride ? 0.12 : 0.75, cheer: 0.1, beat: 0 }; sc.clear()
     stats.last = null
@@ -254,7 +254,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   }
   function ended() {
     const q = race.you, home = q.done !== null
-    mode = 'done'
+    mode = 'done'; taught++ // (a race begun again teaches him nothing: only finished ones count)
     $('.far').hidden = $('.knife').hidden = $('.breath').hidden = $('.stop').hidden = $('.top').hidden = true
     if (ride) return
     const w = text.result, name = w.titles[q.place - 1], tail = home && q.state === 'loose' ? 'alone' : home && q.state === 'drag' ? 'dragged' : home ? null : 'out'
@@ -636,7 +636,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   let shownHint = '', hintAt = -9
   const thumbSays = text.thumb[how]
   const SAY = { hold: 'down', lean: 'left', deep: 'left', in: 'left', back: 'left', free: 'up', now: 'up', rest: 'off', ease: 'mid', pass: 'side', round: 'side', spare: 'side', hang: 'roll' }
-  const learns = () => kind !== 'free' || (fresh && round < 3)
+  const learns = () => kind !== 'free' || (fresh && taught < 2)
   function teach() {
     const q = race.you, el = $('.hint')
     const h = mode === 'run' && (ride ? drives() : !talk) ? tutor(race, q) : null
