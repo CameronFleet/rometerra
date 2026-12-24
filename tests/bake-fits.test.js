@@ -11,12 +11,14 @@ globalThis.document ??= { createElement: () => ({ getContext: () => any, style: 
 const root = process.env.GAME ? 'file://' + process.env.GAME + '/' : new URL('..', import.meta.url).href
 const text = await readFile(new URL('stream-baked/index.json', root), 'utf8').catch(() => null)
 test('every baked piece is still the one that is built under its number', { skip: !text && 'nothing baked here' }, async () => {
-  const T = await import(root + 'node_modules/three/build/three.module.js'), { city } = await import(root + 'art.js'), scene = new T.Scene(), got = new Map(), { pieces } = JSON.parse(text)
+  const T = await import(root + 'node_modules/three/build/three.module.js'), { city, freed = [] } = await import(root + 'art.js'), scene = new T.Scene(), got = new Map(), { pieces } = JSON.parse(text)
   city(scene)
   scene.traverse((m) => m.userData.piece !== undefined && got.set(m.userData.piece, m.userData.built))
   // (a building that a kit draws now isn't built any more: its baked piece lies unused, as long as nothing else has its number)
   const { kitOf } = await import(root + 'kit-view.js'), kits = pieces.filter((p) => !got.has(p.n) && kitOf({ id: p.name }))
-  const off = pieces.filter((p) => !kits.includes(p) && got.get(p.n) !== p.built).map((p) => `${p.n}: ${p.built} corners baked, ${got.get(p.n)} built`)
-  console.log(got.size, 'pieces built,', pieces.length, 'baked,', kits.length, 'of them drawn by kits now,', off.length, 'do not fit')
+  // (nor are the standing figures that a building's living people took the place of: art.js keeps their numbers free, and nothing else may have one)
+  const gone = pieces.filter((p) => freed.some(([a, b]) => p.n >= a && p.n < b) && !got.has(p.n))
+  const off = pieces.filter((p) => !kits.includes(p) && !gone.includes(p) && got.get(p.n) !== p.built).map((p) => `${p.n}: ${p.built} corners baked, ${got.get(p.n)} built`)
+  console.log(got.size, 'pieces built,', pieces.length, 'baked,', kits.length, 'of them drawn by kits now,', gone.length, 'figures gone', JSON.stringify(freed), '—', off.length, 'do not fit')
   assert.deepEqual(off, [])
 })
