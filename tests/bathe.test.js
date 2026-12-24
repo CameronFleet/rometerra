@@ -52,6 +52,14 @@ test('in, across, out on the other side: from every part of the edge', () => {
   }
 })
 const walkableDry = (q) => { const was = flood.open; flood.open = null; const on = walkable(q.x, q.z); flood.open = was; return on }
+test('he wades in and out: never flat at the edge, never up or down at a jump', () => {
+  const q = setUp(0, -48.6), far = without(o, 0, -57)
+  let was = 0, jump = 0, dt = 1 / 30
+  const watch = (secs) => { for (let t = 0; t < secs; t += dt) { q.walk(dt / 2, dt); q.hero.speed = q.path.length ? 1.5 : 0; const l = q.p.lift || 0; if (q.bath.active() || was) { jump = Math.max(jump, Math.abs(l - was)); const v = within(o, q.p.x, q.p.z)[1]; if (q.bath.state?.wet && v > -51.1) assert.ok(q.bath.state.flat < 0.05, 'flat at the edge') } was = l } }
+  q.bath.act('swim'); watch(6); q.ctx.travel(far); watch(6); q.bath.act('out'); watch(10)
+  assert.ok(!q.bath.active())
+  assert.ok(jump < 0.2, 'a jump of ' + jump)
+})
 test('something takes him away from the water: nothing of it goes with him', () => {
   const q = setUp(0, -48.6)
   q.bath.act('swim'); q.walk(5)

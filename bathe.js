@@ -38,7 +38,7 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
     label.hidden = false
     // At the right, under his other thumb: in the middle it would lie on Lucius himself.
     const y = lowMiddle()[1], wide = innerWidth > 500
-    label.style.transform = wide ? `translate(${round(innerWidth * 0.68)}px,${y}px)` : `translate(${innerWidth - 12}px,${y}px) translate(-100%)`
+    label.style.transform = wide ? `translate(${round(innerWidth * 0.62)}px,${y}px)` : `translate(${innerWidth - 12}px,${y}px) translate(-100%)`
   }
   label.addEventListener('click', (e) => (e.stopPropagation(), act(label.dataset.for)))
   function act(k) {
@@ -161,8 +161,9 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
         if (!swim.rested && swim.secs > REST) rest()
         document.body.classList.add('swimming')
         if (view.hero.pose !== stroke) view.hero.pose = stroke
-        // Down the last step and in: chest deep when he stands, at the face of the water when he swims.
-        const deep = min(1, min(u - POOL.x0, POOL.x1 - u, D.pool.z1 - v) / 0.9 + 0.15)
+        // Down the steps and in: he wades as far as his chest, and only then lies down to swim. Out the same way: up on his feet first.
+        const edge = min(u - POOL.x0, POOL.x1 - u, D.pool.z1 - v), deep = max(0, min(1, edge / 1.3))
+        swim.k = min(swim.k, max(0, min(1, (edge - 1) / 0.9)))
         p.lift = -deep * (1.26 * (1 - swim.k) + 0.14 * swim.k)
         water(u, v)
       } else {
@@ -185,11 +186,11 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
   return (globalThis.__bath = {
     frame,
     act,
-    pace: () => (swim?.wet ? 0.46 : 1),
+    pace: () => (swim?.wet ? 0.34 : 1),
     active: () => !!swim || !!game,
     holds: () => !!game, // (no step of his own)
     get game() { return game },
-    get state() { return swim && { wet: swim.wet, secs: swim.secs, rested: swim.rested, edge: swim.edge } },
+    get state() { return swim && { wet: swim.wet, secs: swim.secs, rested: swim.rested, edge: swim.edge, flat: swim.k } },
     end() { if (game) try { game.quit() } catch { game = null; busy.at = null } ; end() },
     key(k) {
       if (game) return (k === 'arrowleft' || k === 'a' ? game.press(1) : k === 'arrowright' || k === 'd' ? game.press(2) : k === 'escape' ? game.quit() : 0), true
