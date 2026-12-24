@@ -91,7 +91,7 @@ body.opening > #dawn{display:block!important}
       this.known = AFTER.start + AFTER.city
       this.speed = last?.after > 100 && last.after < 300000 ? last.after / this.known : 1.6 // (a phone is slower than the Mac)
       this.steps = last?.steps > 5 ? last.steps : STEPS
-      this.got = this.kept = this.done = this.within = this.shown = this.fetched = this.news = 0
+      this.got = this.kept = this.done = this.within = this.shown = this.fetched = 0
       this.stage = 'fetch'
     }
     // A file is here. kept: it came from the browser's own store, not over the line.
@@ -101,7 +101,6 @@ body.opening > #dawn{display:block!important}
       this.files.delete(name)
       this.got += size
       if (kept) this.kept += size
-      this.news = now
     }
     to(stage, now) {
       if (ORDER.indexOf(stage) <= ORDER.indexOf(this.stage)) return
@@ -143,8 +142,6 @@ body.opening > #dawn{display:block!important}
       ;(this.stage = stage), (this.fetched = fetched)
       return { from, to, ms: 0.9 * AFTER.start * this.speed, at: now }
     }
-    // Nothing has come for so long that he should hear of it.
-    quiet(now) { return this.stage === 'fetch' && now - this.news > 12000 }
     words() {
       const k = this.done / this.steps
       return LINES[this.stage === 'fetch' ? (this.kept > this.total / 2 ? 'kept' : 'fetch') : this.stage === 'start' ? 'start' : SAYS.find(([to]) => k < to)[1]](this.list)
@@ -204,7 +201,7 @@ body.opening > #dawn{display:block!important}
     if (count.stage === 'fetch' && count.got >= 0.999 * count.total) count.to('start', t)
     if (rome.on) count.to('city', t), count.built(rome.steps || 0)
     const was = asked
-    asked = $('#slow')?.textContent || (count.stage !== 'fetch' ? '' : navigator.onLine === false ? 'There is no connection. Rome is waiting.' : count.quiet(t) ? 'Nothing has arrived for a while. It may be your connection.' : '')
+    asked = $('#slow')?.textContent || (count.stage !== 'fetch' ? '' : navigator.onLine === false ? 'There is no connection. Rome is waiting.' : '')
     if (!creeps || asked !== was || count.stage === 'city') show(asked !== was)
   })
   // Begin has been written into the title, or something else that has to be said.
