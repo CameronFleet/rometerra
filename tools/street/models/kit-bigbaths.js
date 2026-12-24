@@ -130,7 +130,7 @@ function man(b, { tunic = PALE, cloak = 0xa8402f, skin = WHITE, arm = 'rein', si
 function statue(b, x, z, w, d, high, what = 'lady', o = {}) {
   const h = o.h || 2.1; b.box(x, 0, z, w, 0.4, d, SHADE, b.level ? 'fblrt' : 'flrt'); b.box(x, 0.4, z, w * 0.82, h - 0.7, d * 0.82, o.block || WHITE, 'fblr'); b.box(x, h - 0.3, z, w * 0.94, 0.3, d * 0.94, PALE, 'fblrtd')
   if (near(b)) pane(b, faceTo(x, z + d * 0.41), -w * 0.3, w * 0.3, 0.65, h - 0.55, 0.03, o.field || 0x7a3a34)
-  b.at(x, h, z, () => what === 'man' ? man(b, o) : W.doll(b, what, { stone: WHITE, robe: PALE, cloak: o.cloak || WHITE }), 0, high)
+  b.at(x, h, z, () => what === 'man' ? man(b, o) : K.figure(b, what, { stone: WHITE, robe: PALE, cloak: o.cloak || WHITE }), 0, high)
 }
 const tree = (b, x, z, h, seed = 1) => { if (b.level) cypress(b, x, 0, z, h, { r: h * 0.13, seed }); else b.at(x, 0, z, () => b.lathe([[h * 0.13, h * 0.1], [0, h]], 3, 0x45602f)) }
 const bush = (b, x, z, r) => b.level && b.blob(x, r * 0.8, z, r, r * 0.9, r, 0x55753a, 6)
@@ -144,13 +144,14 @@ function court(b, x0, x1, z0, z1, { ground = GRASS, trees = 0, h = 7, water = nu
 function side(b, k, at, a0, a1, H, D, o) {
   const M = k === 'l' ? faceTo(-at, 0, -pi / 2) : k === 'r' ? faceTo(at, 0, pi / 2) : faceTo(0, -at, pi), [u0, u1] = k === 'l' ? [a0, a1] : [-a1, -a0], was = b.lite
   b.lite = true; wall(b, M, u0, u1, H, o)
-  if (k === 'b') roof(b, M, u0, u1, H, D, 2.4, 'lr'); else roof(b, M, u0 + D / 2, u1 - D / 2, H, D, 2.2, '')
+  if (k === 'b') roof(b, M, u0, u1, H, D, 2.4, 'lr'); else roof(b, M, u0 + D / 2, u1 - D / 2, H, D, 2.4, '')
   b.lite = was
 }
-// Its roof and, to the court, the walk behind columns: over a wall map, from u0 to u1. ends: which gable ends show.
+// Its roof and, to the court, the walk behind columns: over a wall map, from u0 to u1. ends: at which it turns a corner.
 function roof(b, M, u0, u1, H, D, rise, ends = 'lr', out = 0.5) {
-  slope(b, M(u0, H + 0.05, out), M(u1, H + 0.05, out), M(u1, H + rise, -D / 2), M(u0, H + rise, -D / 2)); slope(b, M(u1, H - 0.4, -D - 0.6), M(u0, H - 0.4, -D - 0.6), M(u0, H + rise, -D / 2), M(u1, H + rise, -D / 2))
-  for (const [u, e] of [[u0, 0], [u1, 1]]) if (ends.includes(e ? 'r' : 'l')) { const t = [M(u, H, 0), M(u, H + rise, -D / 2), M(u, H, -D)]; b.tri(...(e ? t.reverse() : t), PALE) }
+  const L = ends.includes('l') ? D / 2 : 0, R = ends.includes('r') ? D / 2 : 0, y = H + 0.05, p = u0 - (L && out), q = u1 + (R && out)
+  slope(b, M(p, y, out), M(q, y, out), M(u1 - R, H + rise, -D / 2), M(u0 + L, H + rise, -D / 2)); slope(b, M(u1, H - 0.4, -D - 0.6), M(u0, H - 0.4, -D - 0.6), M(u0 + L, H + rise, -D / 2), M(u1 - R, H + rise, -D / 2))
+  if (L) b.tri(M(p, y, -D / 2), M(p, y, out), M(u0 + L, H + rise, -D / 2), TILE); if (R) b.tri(M(q, y, out), M(q, y, -D / 2), M(u1 - R, H + rise, -D / 2), TILE) // (a hip, where the next side's roof begins)
   const I = (u, y, h) => M(-u, y, -D - h)
   pane(b, I, -u1, -u0, 0, H - 0.4, 0, 0x8a4a34); if (!b.level) return
   const n = max(1, round((u1 - u0) / (near(b) ? 6 : 12))); for (const i of range(n + 1)) { const u = -u1 + ((u1 - u0) * i) / n; pane(b, I, max(-u1, u - 0.45), min(-u0, u + 0.45), 0, H - 1.2, 0.3, WHITE) } pane(b, I, -u1, -u0, H - 1.3, H - 0.4, 0.35, PALE)
@@ -175,7 +176,7 @@ function porch(b, z, r, U, D, H, { wallC = 0xc9684a, foot = 0x7a3a34, back = 0xe
 function gateWall(b, z, w, r, s, H, { color, foot = 0x7a3a34, ring = WHITE, other = 0xa8402f, course } = {}) {
   const M = faceTo(0, z), N = near(b)
   for (const e of both) { const a = e > 0 ? r : -w, c = e > 0 ? w : -r; if (N) K.skin(b, M, a, c, 0, s, color, { du: 3, dv: 2.6, vary: 0.04 }); else pane(b, M, a, c, 0, s, 0, color); pane(b, M, a, c, 0, 1.5, 0.05, foot) }
-  if (b.level) K.overArch(b, M, r, s, w, H, color, { n: 16 }); else pane(b, M, -w, w, s + r * 0.8, H, 0, color), pane(b, M, -w, -r * 0.7, s, s + r * 0.8, 0, color), pane(b, M, r * 0.7, w, s, s + r * 0.8, 0, color)
+  K.overArch(b, M, r, s, r + 0.4, H, color, { n: 14 }); for (const e of both) pane(b, M, e > 0 ? r + 0.4 : -w, e > 0 ? w : -r - 0.4, s, H, 0, color)
   if (!b.level) return
   K.archWay(b, M, r, s, 1.6, PALE, 0xe9c9a0, 10); const n = N ? 17 : 7, t = 0.5 + r * 0.09, q = (a, R) => M(-cos(a) * R, s + sin(a) * R, 0.12); for (const i of range(n)) b.quad(q((i * pi) / n, r), q(((i + 1) * pi) / n, r), q(((i + 1) * pi) / n, r + t), q((i * pi) / n, r + t), i % 2 ? other : ring)
   for (const e of both) pane(b, M, e > 0 ? r : -r - 0.9, e > 0 ? r + 0.9 : -r, s - 0.6, s, 0.16, ring)
@@ -204,7 +205,7 @@ function constantine(b) {
     b.box((a + c) / 2, H, (F + S1) / 2 - 0.3, c - a, 1.5, S1 - F + 0.5, PALE, b.level ? 'flrtd' : 'fl r'); if (b.level) { crown(b, faceTo((a + c) / 2, S1 - 0.05), (a - c) / 2, (c - a) / 2, H + 1.55, 0.8); pane(b, faceTo(0, S1 - 0.05), a, c, H + 0.35, H + 0.85, 0.05, C2) }
     for (const x of [38.4, 63.2]) statue(b, s * x, 80.2, 3, 2.7, 3.8, x > 50 ? 'king' : 'lady', { cloak: s > 0 ? 0x2f7480 : 0xa8402f })
     if (b.level) for (const x of cols) b.at(s * x, H + 1.55, S1 - 0.8, () => { b.box(0, 0, 0, 1.1, 0.9, 1.1, WHITE); b.lathe([[0.3, 0.9], [0.14, 1.15], [0.55, 1.7], [0.5, 2.1], [0, 2.3]], N ? 7 : 4, S.gilt) })
-    roof(b, m, a, c, H + 0.6, D, 2.4, s > 0 ? 'r' : 'l', 0)
+    roof(b, m, a, c, H, D, 2.4, s > 0 ? 'r' : 'l', 0)
   }
   // the gatehouse and its pylons: the brothers with their horses, five times a man's height with the block under them
   const G = 14.6, g = 13.2; porch(b, F, 4.65, 14, 14, 11.6, { wallC: 0xb65a4a, foot: C2 }); gateWall(b, F, 7.6, 4.65, 6.4, G, { color: C1, foot: C2, other: C2 })
@@ -254,7 +255,7 @@ function shell(b, x, F, C1) {
   for (const i of range(a)) {
     b.quad(P0(i, 0, r), P0(i + 1, 0, r), P0(i + 1, s, r), P0(i, s, r), i % 2 ? 0xc9694a : 0xb85a40, 0.8, 0.8, 1, 1)
     if (b.level) b.quad(P0(i, s - 0.7, r - 0.25), P0(i + 1, s - 0.7, r - 0.25), P0(i + 1, s, r - 0.25), P0(i, s, r - 0.25), WHITE)
-    for (const j of range(rows)) { const A = (j / rows) * 1.36, B = ((j + 1) / rows) * 1.36, p = (u, v, o = 0) => { const e = A + (B - A) * v, t = i + u, R = (r - o) * cos(e); return P0(t, s + sin(e) * (r - o), R) }; b.quad(p(0, 0), p(1, 0), p(1, 1), p(0, 1), b.level ? PALE : i % 2 ? PALE : BLUE); if (b.level) { b.quad(p(0.13, 0.12, 0.05), p(0.87, 0.12, 0.05), p(0.87, 0.88, 0.05), p(0.13, 0.88, 0.05), 0xc9694a); b.quad(p(0.24, 0.23, 0.1), p(0.76, 0.23, 0.1), p(0.76, 0.77, 0.1), p(0.24, 0.77, 0.1), BLUE); if (N) b.quad(p(0.4, 0.4, 0.15), p(0.6, 0.4, 0.15), p(0.6, 0.6, 0.15), p(0.4, 0.6, 0.15), S.gilt) } }
+    for (const j of range(rows)) { const A = (j / rows) * 1.36, B = ((j + 1) / rows) * 1.36, p = (u, v, o = 0) => { const e = A + (B - A) * v, t = i + u, R = (r - o) * cos(e); return P0(t, s + sin(e) * (r - o), R) }; b.quad(p(0, 0), p(1, 0), p(1, 1), p(0, 1), b.level ? PALE : i % 2 ? PALE : BLUE); if (b.level) { const Q = [p(0, 0), p(1, 0), p(1, 1), p(0, 1)], c0 = [x, s, F], sq = (e, o, c) => { const at = (u, v) => [0, 1, 2].map((h) => { const y = (Q[0][h] * (1 - u) + Q[1][h] * u) * (1 - v) + (Q[3][h] * (1 - u) + Q[2][h] * u) * v; return y + (c0[h] - y) * o }); b.quad(at(e, e), at(1 - e, e), at(1 - e, 1 - e), at(e, 1 - e), c) }; sq(0.12, 0.006, 0xc9694a); sq(0.23, 0.012, BLUE); if (N) sq(0.4, 0.018, S.gilt) } }
   }
   if (b.level) for (const i of range(7)) { const M2 = K.arcIn(x, F, r, 0), u = (i - 3) * r * 0.4; for (const y of N ? [2.1, 5.3] : [3]) { pane(b, M2, u - 1.05, u + 1.05, y, y + 2.2, 0.12, WHITE); pane(b, M2, u - 0.8, u + 0.8, y + 0.2, y + 2, 0.16, 0x4a2a26); if (N && y > 4 && i % 2) put(b, M2, u, y + 0.2, 0.2, () => W.doll(b, 'lady', { stone: WHITE, robe: PALE, cloak: 0x2c6488 }), 1.75) } }
   if (b.level) b.quad(...[0, 1, 2, 3].map(() => 0).map((_, k) => { const t = [-1, 1, 1, -1][k] * 1.0, c = k > 1; return [x + t, s + r * sin(1.36), F - (c ? 0.2 : r * 0.3)] }), S.gilt)
@@ -277,7 +278,7 @@ function trajan(b) {
   for (const [x, w] of [[-83.4, 'general'], [21.8, 'lady'], [62.9, 'king']]) statue(b, x, 66.3, 4.4, 4.6, 5.2, w, { cloak: 0xa8402f, field: 0x2c6488, h: 2.6 })
   b.at(-42.3, 0, 66.3, () => { b.box(0, 0, 0, 4.6, 0.5, 4.8, SHADE); b.lathe([[1.5, 0.5], [0.7, 1], [0.7, 1.7], [2.3, 2.5], [2.2, 2.7], [0.3, 2.55]], N ? 12 : 6, S.pinkGranite); if (b.level) b.lit(0.4, () => b.lathe([[2.1, 2.66], [0, 2.68]], 8, 0x8bd8d0)) })
   // the gate
-  const G = 16.4; porch(b, F, 7.2, 18, 14, 13.6, { wallC: 0xb65a3e, foot: 0x5a3a34 }); gateWall(b, F, 13.6, 7.2, 6, G, { color: C1, foot: 0x5a3a34, other: 0xc9694a }); crown(b, m, -13.6, 13.6, G, 1.3)
+  const G = 16.4; porch(b, F, 7.2, 13.3, 14, 13.6, { wallC: 0xb65a3e, foot: 0x5a3a34 }); gateWall(b, F, 13.6, 7.2, 6, G, { color: C1, foot: 0x5a3a34, other: 0xc9694a }); crown(b, m, -13.6, 13.6, G, 1.3)
   for (const s of both) { pane(b, faceTo(s * 13.6, F - 7.6, (s * pi) / 2), -7.6, 7.6, 0, G, 0, dim(C1, 0.94)); bowl(b, s * 11.6, G + 0.05, F - 1.6, 1.1) } b.box(0, G, F - 2, 5.6, 1.3, 3, WHITE); b.at(0, G + 1.3, F - 2, () => eagle(b), 0, 5.6); b.at(0, G, F - 9.6, () => gabled(b, -13.6, 13.6, -5.6, 5.6, 0.05, 2.2, { hip: 4, out: 0 })); flat(b, -13.6, 13.6, F - 4, F, G, 0xd9b48c); pane(b, faceTo(0, F - 15.2, pi), -13.6, 13.6, 0, G, 0, C1)
   letters(b, m, 'THERMAE·TRAIANI', 0, 14.25, 1.05, 19, 0x7a2a16)
 }
@@ -309,7 +310,7 @@ function nero(b) {
     // two giant pink columns at the arch
     pillar(b, s * 13.35, 33.72, 15.6, 1.35, PINK, { deep: 0.58 }); if (N) for (const e of [11.2, 15.6]) halfPillar(b, m, s * e, 14.6, 0.55, WHITE)
     pane(b, faceTo(s * 17.2, F - 7.4, (s * pi) / 2), -7.4, 7.4, 0, 16.9, 0, dim(C1, 0.94)) }
-  porch(b, F, 10.3, 17.2, 14, 14.8, { wallC: 0xd98a5e, foot: TEAL, back: 0xf4d9a0 }); gateWall(b, F, 17.2, 10.3, 4.4, 16.9, { color: C1, foot: TEAL, other: 0xdf8f7c })
+  porch(b, F, 10.3, 16.9, 14, 14.8, { wallC: 0xd98a5e, foot: TEAL, back: 0xf4d9a0 }); gateWall(b, F, 17.2, 10.3, 4.4, 16.9, { color: C1, foot: TEAL, other: 0xdf8f7c })
   // the beam with the name, and the gable: a gilt sun between two dolphins
   const y = 15.6; b.box(0, y, F + 0.1, 35, 1.9, 1.6, WHITE, b.level ? 'fblrd' : 'flr'); if (b.level) crown(b, faceTo(0, F + 0.8), -17.5, 17.5, y + 2, 0.8); K.letters(b, faceTo(0, F + 0.9), 'NERONIANAE', 0, y + 0.4, 1.05, 17, { color: 0x8a2c1c, h: 0.05, out: 0.06, thick: 0.19 })
   const T = 17.6, r = 6; pane(b, faceTo(0, F - 14.8, pi), -17.2, 17.2, 0, T, 0, C1); b.at(0, 0, F - 7, () => gabled(b, -17.2, 17.2, -7.4, 7.4, T, r, { along: 'z', out: 0.9, color: TEAL }))
@@ -328,12 +329,12 @@ function agrippa(b) {
   for (const k of 'lr') side(b, k, X, -B, F - 0.05, H, D, { ...o, n: 9, bay: (i) => (i % 2 ? 'win' : b.level ? 'panel' : 0) })
   side(b, 'b', B, -X, X, H, D, { ...o, n: 7, bay: (i) => (i % 2 ? 'win' : b.level ? 'panel' : 0) })
   // glazed tiles, blue and pale, in a chequer: a band under the eaves
-  const chequer = (M, u0, u1, y, h) => { if (!b.level) return pane(b, M, u0, u1, y, y + h, 0.1, SKY); const n = round((u1 - u0) / (N ? 0.9 : 1.8)); pane(b, M, u0, u1, y, y + h, 0.1, SKY); for (const j of N ? [0, 1] : [0]) for (const i of range(n)) if ((i + j) % 2) { const w = (u1 - u0) / n, k = N ? h / 2 : h; pane(b, M, u0 + w * i, u0 + w * (i + 1), y + k * j, y + k * (j + 1), 0.13, BLUE) } }
+  const chequer = (M, u0, u1, y, h) => { if (!b.level) return pane(b, M, u0, u1, y, y + h, 0.06, SKY); const n = round((u1 - u0) / (N ? 0.9 : 1.8)); pane(b, M, u0, u1, y, y + h, 0.1, SKY); for (const j of N ? [0, 1] : [0]) for (const i of range(n)) if ((i + j) % 2) { const w = (u1 - u0) / n, k = N ? h / 2 : h; pane(b, M, u0 + w * i, u0 + w * (i + 1), y + k * j, y + k * (j + 1), 0.09, BLUE) } }
   for (const s of both) { const q = s > 0 ? [8.6, X] : [-X, -8.6]
     wall(b, m, ...q, H, { ...o, n: 3, low: 1.1, bay: (i) => (i === 1 ? 'semi' : 'panel') }); chequer(m, ...q, H - 1.95, 0.95)
     roof(b, m, ...q, H, D, 2.4, s > 0 ? 'r' : 'l')
     pillar(b, s * 6.85, 36.55, 8.4, 0.68, S.giallo, { deep: 0.75 }); pane(b, faceTo(s * 8.6, F - 4, (s * pi) / 2), -4, 4, 0, 10.6, 0, dim(C1, 0.94)) }
-  porch(b, F, 5.27, 8.6, 13.5, 7.9, { wallC: 0xc56a48, foot: BLUE })
+  porch(b, F, 5.27, 8.3, 13.5, 7.9, { wallC: 0xc56a48, foot: BLUE })
   // a square way in under a straight beam, the name over it, and the young man who scrapes the oil off (Lysippus) in his wrap
   for (const s of both) { const a = s > 0 ? 5.27 : -8.6, c = s > 0 ? 8.6 : -5.27; pane(b, m, a, c, 0, 8.4, 0, C1); pane(b, m, a, c, 0, 1.5, 0.05, BLUE) }
   if (b.level) K.run(b, m, -5.27, 5.27, [[-1.6, 7.6, 0.6], [0.1, 7.6, 0.8], [0.1, 8.4]], PALE, { step: 30 }); pane(b, m, -8.6, 8.6, 8.4, 10.6, 0, C1); b.box(0, 8.4, F + 0.4, 17, 0.7, 1.4, WHITE, 'fblrtd'); crown(b, m, -8.6, 8.6, 10.9, 1); K.letters(b, m, 'M·AGRIPPA', 0, 9.3, 0.95, 10.5, { color: RED, h: 0.05, out: 0.06, thick: 0.19 })
@@ -354,9 +355,9 @@ function philip(b) {
   side(b, 'l', X, -B, F - 0.05, H, D, { ...o, n: 7, bay: (i) => (i % 2 ? 'win' : b.level ? 'niche' : 0) }); side(b, 'r', X, -4, F - 0.05, H, D, { ...o, n: 4, bay: (i) => (i % 2 ? 'win' : b.level ? 'niche' : 0) }); side(b, 'b', B, -X, 1, H, D, { ...o, n: 4, bay: () => 'win' })
   for (const s of both) { const q = s > 0 ? [6.4, X] : [-X, -6.4]
     wall(b, m, ...q, H, { ...o, n: 2, bay: (i) => ((s > 0 ? i : 1 - i) ? 'niche' : 'semi') })
-    roof(b, m, ...q, H, D, 2.2, s > 0 ? 'r' : 'l')
+    roof(b, m, ...q, H, D, 2.4, s > 0 ? 'r' : 'l')
     pillar(b, s * 5, 23.62, 7, 0.5, S.cipollino, { deep: 0.6 }); pane(b, faceTo(s * 6.4, F - 6.1, (s * pi) / 2), -6.1, 6.1, 0, 10, 0, dim(C1, 0.94)) }
-  porch(b, F, 3.87, 6.3, 12, 7.9, { wallC: 0xc9764a, foot: GREEN }); gateWall(b, F, 6.4, 3.87, 3.5, 10, { color: C1, foot: GREEN, other: OCHRE }); crown(b, m, -6.4, 6.4, 10, 0.9); letters(b, m, 'PHILIPPI', 0, 8.2, 0.8, 8, 0x3f5f34); pane(b, faceTo(0, F - 12.2, pi), -6.4, 6.4, 0, 10, 0, C1); b.at(0, 10, F - 6.1, () => gabled(b, -6.4, 6.4, -6.1, 6.1, 0.05, 1.8, { hip: 2.5, out: 0.3 }))
+  porch(b, F, 3.87, 6.1, 12, 7.9, { wallC: 0xc9764a, foot: GREEN }); gateWall(b, F, 6.4, 3.87, 3.5, 10, { color: C1, foot: GREEN, other: OCHRE }); crown(b, m, -6.4, 6.4, 10, 0.9); letters(b, m, 'PHILIPPI', 0, 8.2, 0.8, 8, 0x3f5f34); pane(b, faceTo(0, F - 12.2, pi), -6.4, 6.4, 0, 10, 0, C1); b.at(0, 10, F - 6.1, () => gabled(b, -6.4, 6.4, -6.1, 6.1, 0.05, 1.8, { hip: 2.5, out: 0.3 }))
   // the finished hall, and its warm rooms on the left
   block(b, -8, 8, -9, 11, 11, { ...o, deep: 0, n: 3, bay: () => 'semi', f: { n: 1, bay: () => 0 }, b: { n: 1, bay: () => 0 } }); vault(b, 0, 1, 15.6, 20.4, 11, 6.2, { face: C1 }); dome(b, -10.5, -14.5, 4.6, 8.6, 4, { drum: C1, win: 6, winR: 1.3, ribs: 8, steps: 1, sides: 16 }); court(b, -15.4, -8, -4, 18.4, { trees: 3, h: 6 }); flat(b, 8, 15.4, -4, 18.4, 0.05, 0xcfa878); if (b.level) for (const i of range(5)) b.box(10 + (i % 3) * 2.1, i > 2 ? 1 : 0, 13.5 - (i % 2) * 1.6, 1.9, 1, 1.4, N ? b.jit(WHITE, 0.05) : WHITE)
   flat(b, -15.4, 3, -19.2, -9, 0.06, SAND); chimney(b, -13.5, -4.2, 0, 13, 0xb87a4a)
