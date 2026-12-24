@@ -15,7 +15,7 @@ import { elevation } from './geography.js'
 import { lift as streetLift, roadwayAt } from './viae.js'
 import { deck, landmarkAt } from './landmarks.js'
 import { slopeAt, nearStair } from './stairs.js'
-import { great as greats, within, within as onLot, clearAt, roofsBetween, ceilings, greatAt, greatNear } from './great.js'
+import { great as greats, within, within as onLot, clearAt, roofsBetween, ceilings, greatAt, greatNear, shut } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
@@ -27,6 +27,8 @@ relief()
 import * as T from 'three'
 import { readiness } from './ready.js'
 import { figureKinds, tableaux, vaults, citySteps, person, purse, spot, boats, balneum } from './art.js'
+import { peopleView } from './routines-view.js' // the people of the baths: they swim, play and walk about
+import { groundOf } from './routines-lot.js'
 import { bathOrigin, sites, turf, walkable, shops, landmarkCells } from './world.js'
 import { yardCells } from './yards.js'
 import { shrines } from './monuments.js'
@@ -228,6 +230,8 @@ export function* createView(canvas, state) {
   }
   const street = tableaux(rome)
   const fleet = boats(rome)
+  const folk = peopleView(rome)
+  for (const o of Object.values(greats)) if (o.places) folk.add({ id: o.id, list: o.places, x: o.x, z: o.z, yaw: o.yaw, base: o.base, reach: Math.max(...o.plot) + 1, ground: () => groundOf(o), steam: o.steam, hidden: (u, v) => shut.has(o.id) && o.gate(u, v) })
   let hero,
     lentKit = null // games: another man's kit for as long as a bout lasts; the save's own is never touched (bout-view.js)
   function dress() {
@@ -362,7 +366,7 @@ export function* createView(canvas, state) {
       for (const [m, mat] of slicedKinds(cut)) yield [m, mat], yield [m, mat, true] // (cut open by the lens, and fading too)
       if (region) return
       if (PLAN) for (const m of [shadow, halo]) yield [m, m.userData.level ? m.material : tilted(m)] // (on a stair)
-      for (const [m, solid] of [...landmarkKinds(), ...houseKinds(), ...greatKinds()]) {
+      for (const [m, solid] of [...landmarkKinds(), ...houseKinds(), ...greatKinds(), ...folk.kinds()]) {
         yield [m, m.material]
         if (solid) yield* fading(m)
       }
@@ -1912,6 +1916,7 @@ export function* createView(canvas, state) {
       updateLandmarks(camera.position, dt, lights.lamp, still)
       setCrowd('curia', { full: senators(state) }) // the Senate on its benches, or a few of it
       updateGreats(camera.position, p, dt, lights.lamp, still, camera, unseen ? 'unseen' : opening || calm)
+      folk.update(p, t, dt, { camera, clear: passers, still, day: Math.max(0, 1 - lights.lamp) })
       updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first, scene.fog.far)
       updateHills(camera, t, dt, lights.lamp, still || first, scene.fog.far)
     }
@@ -2232,6 +2237,7 @@ export function* createView(canvas, state) {
     calls: life.calls,
     people: life.people,
     pool: life.pool,
+    folk, // routines-view.js: the people of the great baths
     crowdAgain: life.again, // tests/crowd-cull.js: this frame's crowd once more, all of it or only those in the picture
     camera,
     // tests/hills-camera.js: how high his soles and the middle of his ring are drawn, and where in the picture he is (-1 to 1).
