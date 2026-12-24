@@ -149,6 +149,7 @@ function voteFloor(b) { // 39 m of the court: eight lanes, with a plank laid bet
   const L = 39, X = 17.2, n = 8
   if (!b.level) return flat(b, -X, X, -L / 2, L / 2, FLOOR, SAND)
   for (const i of range(n)) flat(b, -X + (2 * X * i) / n, -X + (2 * X * (i + 1)) / n, -L / 2, L / 2, FLOOR, i % 2 ? SAND : SAND2)
+  if (near(b)) for (const i of range(2 * n)) { const l = i % n, x = -X + (2 * X * (l + 0.5)) / n, z = (i < n ? -11 : 9) + 7 * fleck(i, 4), w = 0.7 + 0.5 * fleck(i, 2); b.quad([x - w, FLOOR + 0.02, z], [x - w * 0.5, FLOOR + 0.02, z + 6], [x + w, FLOOR + 0.02, z + 4], [x + w * 0.6, FLOOR + 0.02, z - 4], l % 2 ? 0xd6bd8e : 0xcaae7c) } // where the queue has worn the sand
   if (near(b)) for (const i of range(n - 1)) b.box(-X + (2 * X * (i + 1)) / n, FLOOR, 0, 0.34, 0.1, L - 1.2, i % 2 ? PLANK : 0xcfa067, 'tlr')
   else for (const i of range(n - 1)) { const x = -X + (2 * X * (i + 1)) / n; flat(b, x - 0.17, x + 0.17, -L / 2, L / 2, FLOOR + 0.03, PLANK) }
 }
@@ -171,14 +172,14 @@ const tribe = (t) => ({ step: 0.004, draw: (b) => { if (b.level) flatLetters(b, 
 const HZ = 24.375, EAVE = 9.4, RIDGE = 17.2
 function countBay(b) { // 20 m of the hall, from front to back
   const X = 10, Z = 23.375
-  slope(b, -X, X, HZ + 0.45, EAVE, 0, RIDGE, { rows: 2, step: 2, ends: [0, 0] }); slope(b, -X, X, -HZ - 0.45, EAVE, 0, RIDGE, { rows: 2, step: 2, ends: [0, 0] })
+  slope(b, -X, X, HZ + 0.45, EAVE, 0, RIDGE, { rows: 2, step: 2, ends: [0, 0], under: 0xc08a5a }); slope(b, -X, X, -HZ - 0.45, EAVE, 0, RIDGE, { rows: 2, step: 2, ends: [0, 0], under: 0xc08a5a })
   b.box(0, EAVE - 0.95, Z, 2 * X, 0.85, 0.95, TRAV, b.level ? 'fbd' : 'f'); b.flag(1, () => sheet(b, -X, X, 0, EAVE, -HZ, 0xffffff, -1, 0.85))
   if (!b.level) return
   b.box(0, RIDGE - 0.05, 0, 2 * X, 0.36, 0.7, 0xe67f49, 'fbt')
   // The famous beams: two trusses to a length.
   for (const x of [-X / 2, X / 2]) {
-    b.box(x, EAVE - 0.05, 0, 0.6, 0.75, 2 * Z, 0x9a6238, near(b) ? 'lrdt' : 'd'); b.box(x, EAVE + 0.7, 0, 0.5, RIDGE - EAVE - 1.2, 0.5, 0x9a6238, near(b) ? 'fblr' : 'lr')
-    for (const s of both) { const c = 0x8a5432; b.limb([x, EAVE + 0.1, s * (Z - 1.2)], [x, RIDGE - 0.95, 0], 0.28, 0.28, c, near(b) ? 4 : 3, false); if (near(b)) b.limb([x, EAVE + 0.9, s * 1], [x, EAVE + 3.2, s * 11.6], 0.22, 0.22, c, 4, false) }
+    b.box(x, EAVE - 0.05, 0, 0.6, 0.75, 43.2, 0xb27a4a, near(b) ? 'lrdt' : 'd'); if (near(b)) b.box(x, EAVE - 0.05, 0, 0.56, 0.28, 2 * Z, 0xb27a4a, 'lrd') /* (thin at its ends, under the slope) */; b.box(x, EAVE + 0.7, 0, 0.5, RIDGE - EAVE - 1.2, 0.5, 0xb27a4a, near(b) ? 'fblr' : 'lr')
+    for (const s of both) { const c = 0xa56d42; b.limb([x, EAVE + 0.1, s * (Z - 1.2)], [x, RIDGE - 0.95, 0], 0.28, 0.28, c, near(b) ? 4 : 3, false); if (near(b)) b.limb([x, EAVE + 0.9, s * 1], [x, EAVE + 3.2, s * 11.6], 0.22, 0.22, c, 4, false) }
   }
   if (near(b)) for (const s of both) for (const k of [0.33, 0.67]) b.box(0, EAVE + (RIDGE - EAVE) * k - 0.62, s * HZ * (1 - k), 2 * X, 0.26, 0.26, P.wood, 'fbd')
   if (near(b)) for (const s of both) b.box(0, EAVE - 0.1, s * Z, 2 * X, 0.16, 1.25, CREAM, 'fbd')
@@ -200,7 +201,7 @@ function countBay(b) { // 20 m of the hall, from front to back
   // The floor: pale slabs in a dark net.
   flat(b, -X, X, -HZ + 0.5, HZ, FLOOR, 0xcdb48c)
   const n = near(b) ? 4 : 2, m = near(b) ? 7 : 3
-  for (const i of range(n)) for (const j of range(m)) { const p = 2 * X / n, q = 46 / m, x = -X + p * i, z = -23 + q * j; flat(b, x + 0.22, x + p - 0.22, z + 0.22, z + q - 0.22, FLOOR + 0.03, (i + j) % 2 ? 0xf0dfbc : 0xe2c594) }
+  for (const i of range(n)) for (const j of range(m)) { const p = 2 * X / n, q = 46 / m, x = -X + p * i, z = -23 + q * j; flat(b, x + 0.22, x + p - 0.22, z + 0.22, z + q - 0.22, FLOOR + 0.03, (i + j) % 2 ? 0xf0dfbc : 0xe2c594); if (near(b) && (i + j) % 2) { const u = x + p / 2, v = z + q / 2; b.quad([u - 1.5, FLOOR + 0.05, v], [u, FLOOR + 0.05, v + 1.9], [u + 1.5, FLOOR + 0.05, v], [u, FLOOR + 0.05, v - 1.9], 0xc98a68) } }
 }
 const countColumn = (b) => column(b, 0, 0, 8.3, 0.44, { stone: MARBLE, foot: 0xc85a3c, cap: CREAM, kind: 'leafy', n: 7 })
 const countHalf = (b) => { if (!b.level) return; b.box(0, 0, -0.1, 0.8, 3.1, 0.5, 0xc85a3c, 'flr'); b.box(0, 3.1, -0.1, 0.72, 5, 0.42, CREAM, 'flr'); b.box(0, 8.1, -0.1, 1.05, 0.5, 0.7, OCHRE, near(b) ? 'flrd' : 'f') } // square, against the back wall
@@ -269,7 +270,7 @@ function shipSlip(b) { // two slips, 8 m wide, from front to back: greased runne
   const Z = 31.2
   if (!b.level) return flat(b, -4, 4, -Z, Z, FLOOR, 0xc9a877)
   flat(b, -4, 4, -Z, Z, FLOOR, 0xd8bb8a)
-  for (const x of [-2, 2]) { flat(b, x - 1.35, x + 1.35, -Z, Z, FLOOR + 0.03, 0xb08c62); if (near(b)) for (const j of range(8)) b.box(x, FLOOR, -Z + 3.9 + j * 7.8, 2.5, 0.12, 0.5, j % 3 ? PLANK2 : PLANK, 'fbt'); for (const s of both) flat(b, x + s * 0.55 - 0.14, x + s * 0.55 + 0.14, -Z, Z, FLOOR + 0.14, PITCH) }
+  for (const x of [-2, 2]) { flat(b, x - 1.35, x + 1.35, -Z, Z, FLOOR + 0.03, 0xb08c62); if (near(b)) for (const j of range(8)) b.box(x, FLOOR, -Z + 3.9 + j * 7.8, 2.5, 0.12, 0.5, j % 3 ? PLANK2 : PLANK, 'fbt'); for (const s of both) flat(b, x + s * 0.55 - 0.14, x + s * 0.55 + 0.14, -Z, Z, FLOOR + 0.14, 0x7d5a42) }
 }
 // A warship on the stocks, 41 m long, along x with her bow at +x; z = 0 the lot's edge, the yard at +z. Her sides are hidden under
 // the turn of the hull below head height, because the wall and the solid ground leave only 2 m there.
@@ -419,15 +420,14 @@ function vine(b) { // 8 m of trellis hung over the court from one walk's eave to
   const at = (x, t) => [x, y(t), z1 + (z0 - z1) * t], n = near(b) ? 6 : 3
   for (const x of near(b) ? [-X, 0, X] : [-X, X]) for (const i of range(n)) { const p = at(x, i / n), q = at(x, (i + 1) / n); b.quad([x - 0.05, p[1], p[2]], [x + 0.05, p[1], p[2]], [x + 0.05, q[1], q[2]], [x - 0.05, q[1], q[2]], P.wood) }
   if (near(b)) for (const i of range(7)) { const p = at(0, (i + 0.5) / 7); b.box(0, p[1] + 0.03, p[2], 2 * X + 0.4, 0.09, 0.1, P.wood, 'fbd') }
-  // Leaves in loose ragged sheets, two to a clump, one bent across its middle and lying a little over the other.
-  const m = near(b) ? 42 : 18, r = near(b) ? 0.92 : 1.6
-  b.sway(0.03, () => b.both(() => { for (const i of range(m)) {
-    const t = (i + 0.5) / m, x = (fleck(i, 3) * 2 - 1) * X, p = at(x, t), a = fleck(i, 7) * tau, q = (e, f, d) => { const k = r * f * (0.8 + 0.4 * fleck(i + e, f)); return [p[0] + cos(a + e) * k, p[1] + 0.14 + d, p[2] + sin(a + e) * k] }
-    const c = near(b) ? b.jit([GREEN2, GREEN, 0x8fa64e][i % 3], 0.1) : i % 2 ? GREEN2 : GREEN
-    b.quad(q(1.6, 1, -0.2), q(0, 1.15, 0.08), q(4.7, 1, -0.12), q(3.14, 1.15, 0.1), c)
-    if (near(b)) b.quad(q(2.4, 0.95, -0.3), q(0.8, 0.8, 0.02), q(5.5, 0.95, -0.26), q(3.9, 0.8, 0.04), dim(c, 0.82))
-  } }))
-  if (near(b)) for (const i of range(7)) { const p = at((fleck(i, 1) * 2 - 1) * (X - 0.4), (i + 0.7) / 7.6); b.at(p[0], p[1] - 0.72, p[2], () => b.lathe([[0, 0], [0.2, 0.4], [0.13, 0.72]], 5, i % 3 ? 0x5b2f52 : 0x7b3f63)) }
+  // Leaves in small round pads that overlap, each a little tilted.
+  const m = near(b) ? 66 : 18, k = near(b) ? 6 : 4, r = near(b) ? 0.62 : 1.35
+  b.sway(0.03, () => { for (const i of range(m)) {
+    const t = (i + 0.5) / m, x = (((i * 0.618) % 1) * 2 - 1) * X, p = at(x, t), a = fleck(i, 7) * tau, R = r * (0.8 + 0.45 * fleck(i, 5)), T = 0.22 * R
+    const q = (j) => { const e = a + (j * tau) / k; return [p[0] + cos(e) * R, p[1] + 0.16 + 0.12 * (i % 3) + T * sin(e + a), p[2] - sin(e) * R] }, c = b.jit([GREEN2, 0x6f8d42, 0x93aa52][i % 3], 0.08)
+    for (let j = 1; j < k - 1; j++) b.tri(q(0), q(j), q(j + 1), c)
+  } })
+  if (near(b)) for (const i of range(7)) { const p = at((fleck(i, 1) * 2 - 1) * (X - 0.4), (i + 0.7) / 7.6); b.at(p[0], p[1] - 0.42, p[2], () => b.lathe([[0, 0], [0.13, 0.24], [0.09, 0.44]], 5, i % 3 ? 0x5b2f52 : 0x7b3f63)) }
 }
 function vineStem(b) { // where it grows from the ground: one old stem, thick as a man
   if (!b.level) return
@@ -437,7 +437,7 @@ function liviaFloor(b) { // 12 m of the court: a paved walk round grass and clip
   const X = 6, z0 = -16.3, z1 = 16.3
   flat(b, -X, X, z0, z1, FLOOR, b.level ? 0xe9d8b4 : 0xa9a86a); if (!b.level) return
   for (const s of both) { const a = s > 0 ? 1.9 : -11, c = s > 0 ? 11 : -1.9; flat(b, -4.9, 4.9, a, c, FLOOR + 0.03, 0x93a552); if (!near(b)) continue; flat(b, -3.6, 3.6, a + 1.2, c - 1.2, FLOOR + 0.05, 0x809848)
-    for (const t of both) { b.box(t * 4.9, FLOOR, (a + c) / 2, 0.3, 0.17, c - a, GREEN, 'lrt'); b.box(0, FLOOR, t > 0 ? c : a, 9.8, 0.17, 0.3, GREEN, 'fbt') } for (const i of range(4)) { const x = -3 + i * 2, z = (a + c) / 2 + (i % 2 ? 1.6 : -1.6); b.at(x, FLOOR + 0.05, z, () => b.lathe([[0.2, 0], [0, 0.17]], 4, [0xd4553c, 0xf0dfbc, 0xc7588a][i % 3])) } }
+    for (const t of both) { b.box(t * 4.9, FLOOR, (a + c) / 2, 0.3, 0.17, c - a, GREEN, 'lrt'); b.box(0, FLOOR, t > 0 ? c : a, 9.8, 0.17, 0.3, GREEN, 'fbt') } for (const i of range(4)) { const x = -3 + i * 2, z = (a + c) / 2 + (i % 2 ? 1.6 : -1.6); for (const j of range(3)) b.at(x + 0.34 * cos(j * 2.1 + i), FLOOR + 0.05, z + 0.34 * sin(j * 2.1 + i), () => b.lathe([[0.11, 0], [0, 0.13]], 3, [0xd4553c, 0xf0dfbc, 0xc7588a][i % 3])) } }
 }
 // ---------------------------------------------------------------- somebody at work, and a bench
 const teller = (b) => man(b, 0, 0, 0, { hands: [[-0.26, 1.15, 0.5], [0.22, 1.32, 0.44]], y: 0 })
