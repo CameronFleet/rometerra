@@ -72,7 +72,7 @@ Object.assign(WAVES, {
 })
 // How a man of each style fights: before the turn, after it, and what he says with his body when it comes.
 export const WAYS = {
-  samnite: { turn: 1.65, walk: 2.3, max: 210, hit: 15, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, every: [3000, 3900] },
+  samnite: { turn: 1.8, walk: 2.3, max: 210, hit: 15, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, every: [3000, 3900] },
   gaul: { turn: 1.9, walk: 2.4, max: 222, hit: 18, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'greatsweep+', 'longchop+'], pace: 0.85, every: [3200, 4200] },
   thracian: { turn: 3.2, walk: 3.4, max: 222, hit: 13, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, every: [2700, 3500] },
 }

@@ -1,6 +1,7 @@
 // Bouts: the rules, the record and what the bots say about them (bout.js, bout-record.js, bout-sim.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { createBout, boutTick, boutSend, foeOf, man, match, isRound, decide, giveUp, mood, CROWD, STYLES, WAYS, WORTH, TURN_SAY, deeds, worn, onSand } from '../bout.js'
 import { settle, sand, purse, seen, again, wins, palms, xpFor, baseFor, bonusFor, over, owed } from '../bout-record.js'
 import { many, play, blind, fairHour, BLIND } from './bout-sim.js'
@@ -98,25 +99,30 @@ test('purse and record: a new man pays more than the same one again', () => {
     sand(r)
   }
 })
-test('the first win over each man each day; three running over one man', () => {
-  const s = fresh(), day = 864e5, go = (id, result, now) => settle(s, { id, result, crowd: 50, base: 16, match: 'even', bonus: 6, now })
+test('once ever: the first win over each man, and each step up; a run is broken by a loss, never by days', () => {
+  const s = fresh(), go = (id, result) => settle(s, { id, result, crowd: 50, base: 16, match: 'even', bonus: 6 })
   s.gold = s.asses = 0
-  assert.equal(go('bis', 'feet', 1e12).bonus, 0)
-  assert.equal(go('bis', 'won', 1e12).bonus, 6)
-  assert.ok(!owed(s, 'bis', 1e12) && owed(s, 'segomar', 1e12) && owed(s, 'bis', 1e12 + day))
-  assert.equal(go('bis', 'stood', 1e12).bonus, 0)
-  assert.equal(go('segomar', 'won', 1e12).bonus, 6)
-  assert.equal(go('bis', 'won', 1e12 + day).over, 3)
+  assert.equal(go('bis', 'feet').bonus, 0)
+  assert.ok(owed(s, 'bis'))
+  assert.equal(go('bis', 'won').bonus, 6)
+  assert.ok(!owed(s, 'bis') && owed(s, 'segomar'))
+  assert.equal(go('bis', 'stood').bonus, 0)
+  const third = go('segomar', 'won') // the first over him, and the third win: a step up
+  assert.deepEqual([third.bonus, third.up, third.run], [12, 1, 3])
+  assert.equal(go('bis', 'won').over, 3)
   assert.equal(over(s, 'segomar'), 1)
-  go('bis', 'door', 1e12 + day)
+  go('bis', 'door')
   assert.equal(over(s, 'bis'), 0)
+  assert.equal(go('bis', 'won').bonus, 0)
   assert.equal(seen(s).best, 4)
   assert.ok(Number.isInteger(s.gold) && s.asses >= 0 && s.asses < 16)
+  // Nothing in the rules or the record looks at a clock.
+  for (const f of ['bout-record.js', 'bout.js']) assert.ok(!/Date|performance\.now/.test(readFileSync(new URL('../' + f, import.meta.url), 'utf8')), f)
 })
 test('nobody wins without looking', () => {
   const fair = fairHour(10)
   for (const k of Object.keys(BLIND)) {
-    const t = blind(k, 14)
+    const t = blind(k, 40)
     if (process.env.SHOW) console.log(k, JSON.stringify(t.men), t.hour.toFixed(1), 'of', fair.toFixed(1))
     assert.ok(t.worst <= 5, k + ' beats ' + t.at + ' ' + t.worst + '%')
     assert.ok(t.hour <= fair * 0.25, k + ' earns ' + t.hour + ' of ' + fair)
@@ -144,7 +150,7 @@ test('an hour of nothing but bouts stays inside the rates (docs/PROGRESSION.md, 
       s.xp.Brawling = at
       const id = Object.keys(kit)[n % 3], [style, foe] = kit[id], r = play('good', { seed: ++n, style, foe })
       t += r.secs + 15
-      xp += settle(s, { id, result: r.b.result, crowd: r.crowd, base: baseFor(lv), match: match(style, foe), share: worn(r.b), deeds: deeds(r.b), worth: WORTH[foe], bonus: bonusFor(lv), now: 1e12 + t * 1000 }).xp
+      xp += settle(s, { id, result: r.b.result, crowd: r.crowd, base: baseFor(lv), match: match(style, foe), share: worn(r.b), deeds: deeds(r.b), worth: WORTH[foe], bonus: bonusFor(lv) }).xp
     }
     if (process.env.SHOW) console.log('level', lv, n, 'bouts', xp, 'XP', s.gold, 'd')
     assert.ok(xp <= xpMax && xp > xpMax * 0.7, lv + ': ' + xp + ' XP')

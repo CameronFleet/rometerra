@@ -393,7 +393,7 @@ export function sandStage(ctx) {
   function stake(id) {
     const o = text.opponents[id], lv = level(s.xp.Brawling)
     const about = purse({ result: 'won', crowd: 60, base: baseFor(lv), match: match(pick.style, o.style), again: again(s, id), worth: WORTH[o.style] })
-    return 'Purse: about ' + coins(about) + (owed(s, id) ? ', and ' + coins(bonusFor(lv) * 16) + ' for today’s first win over him' : '')
+    return 'Purse: about ' + coins(about) + (owed(s, id) ? ', and ' + coins(bonusFor(lv) * 16) + ' more for your first win over him' : '')
   }
   const rackHtml = (foe) =>
     '<h3>' + text.rack.title + '</h3><div class="rack">' + Object.entries(text.rack.styles).map(([k, r]) => '<button class="kit" data-kit="' + k + '" aria-pressed="' + (pick.style === k) + '">' + ICON[k] + '<b>' + r.name + '</b><small>' + WORDS.kit[k] + '</small></button>').join('') +
@@ -1149,7 +1149,7 @@ export function sandStage(ctx) {
     scene.innerHTML = '<h2>' + E.title + '</h2>' + (o.quest && !win ? lines(text.questLose.slice(0, 1)).map(([w, l]) => '<p><b>' + w + ':</b> ' + esc(l) + '</p>').join('') : lead.map((l) => '<p>' + esc(l) + '</p>').join('')) +
       '<dl><div><dt>' + text.end.purse + '</dt><dd>' + coin(pay.asses + pay.bonus * 16) + '</dd></div><div><dt>Brawling</dt><dd>+' + pay.xp + ' XP</dd></div><div><dt>' + text.bout.crowdBar + '</dt><dd>' + MOODS[mood(F.b.crowd)] + '</dd></div></dl>' +
       (win && pay.run > 1 ? '<p class="who">' + pay.run + ' wins in a row' + (pay.best > pay.run ? '. Your best is ' + pay.best : pay.run > 2 ? ', your best yet' : '') + (pay.over === 3 ? '. Pontia is up her ladder.' : '') + '</p>' : !win && seen(s).bouts > 1 && !o.quest ? '<p class="who">' + text.end.run + '</p>' : '') +
-      (pay.bonus ? '<p class="who">' + pay.bonus + ' d of that for the day’s first win over ' + text.opponents[o.id].name + '</p>' : '') +
+      (pay.bonus ? '<p class="who">' + coins(pay.bonus * 16) + ' of that for ' + [pay.fresh && 'your first win over ' + text.opponents[o.id].name, pay.up && 'moving up'].filter(Boolean).join(' and ') + '</p>' : '') +
       stepLine(pay, o) +
       '<div class="two">' + (o.quest ? (win ? '<button class="primary" data-e="won">Continue</button>' : '<button data-e="lost">Later</button><button class="primary" data-e="' + (steady ? 'steady' : 'again') + '">' + (steady ? text.end.steadier : text.end.retry) + '</button>') : '<button data-e="out">' + text.end.out + '</button><button class="primary" data-e="' + (!win && steady ? 'steady">' + text.end.steadier : 'bill">' + text.end.again) + '</button>') + '</div>'
     scene.hidden = false
