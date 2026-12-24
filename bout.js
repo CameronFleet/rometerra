@@ -116,7 +116,7 @@ export function man(id, name, style, { grade = LADDER[style] } = {}) {
   const S = styleOf(style), W = WAYS[style]
   return {
     id, name, style, level: Math.round(8 * grade), human: true,
-    acc: S.acc - 2, def: S.def - 1, hit: Math.max(2, Math.round(W.hit * grade)), speed: W.speed, reach: Math.min(2.6, S.reach), max: Math.round(W.max * grade),
+    acc: S.acc - 2, def: S.def - 1, hit: Math.max(2, Math.round(W.hit * grade)), speed: W.speed, reach: style === 'net' ? S.reach : Math.min(2.6, S.reach), max: Math.round(W.max * grade),
     walk: W.walk, turn: W.turn, moves: W.moves.slice(), every: W.every.slice(), first: 2600,
   }
 }
@@ -147,7 +147,7 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
   }
   const def = {
     title: foe.name, fair: true, slow, radius, flee: 1e9,
-    bite: bite * S.toll * (W.bite || 1),
+    bite: bite * S.toll * (W.bite || 1) * (W.kits?.[style] || 1),
     foes: [{ ...foe, moves: fit(foe.moves), yields: Math.max(1, Math.round(foe.max * 0.07)), post: foe.style === 'net' }],
     phases: goal ? [] : [{ at: 0.5, moves: fit(W.later), pace: patient ? 1.1 : W.pace, heat: patient ? 1 : W.heat || 1.25, say: TURN_SAY[foe.style] }],
   }
@@ -305,7 +305,6 @@ export function boutTick(b, dt, me) {
   const events = questTick(q, dt, me)
   if (b.net) netAfter(b, dt, me, events)
   for (const e of events) {
-    if (e.type === 'boom') (b.casts ??= {})[e.tele.key + e.n] = (b.casts[e.tele.key + e.n] || 0) + 1, e.hit && ((b.hits ??= {})[e.tele.key + e.n] = (b.hits[e.tele.key + e.n] || 0) + 1) // DEBUG
     say(b, e)
     if (b.result) continue
     if (e.type === 'fx' && e.from >= 0 && e.dmg) (b.blows = (b.blows || 0) + 1), (b.blowDmg = (b.blowDmg || 0) + e.dmg)

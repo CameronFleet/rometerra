@@ -16,9 +16,10 @@ import { inShape } from './foes.js'
 import { registerBoss } from './registry.js'
 import { fixedParts, keepClear, fightMarks, foeLabel, shake } from './fight-marks.js'
 import { shapesOf, safeSpot, safeBack, isOpen, gap, CLEAR } from './arena.js'
-import { createBout, boutTick, boutSend, decide, giveUp, foeOf, bothMay, match, mood, man, lent, onSand, STYLES, HALF, MOODS, CROWD, WORTH, TURN_SAY, deeds, worn } from './bout.js'
+import { createBout, boutTick, boutSend, decide, giveUp, foeOf, bothMay, match, mood, man, lent, onSand, STYLES, styleOf, paceOf, HALF, MOODS, CROWD, WORTH, TURN_SAY, deeds, worn } from './bout.js'
+import { netStage, trident } from './bout-net-view.js'
 import { coins } from './game.js'
-import { settle, amend, baseFor, bonusFor, owed, over as streakOver, record, again, known, wins, palms, seen, isWin, purse, rank, toNext } from './bout-record.js'
+import { settle, amend, baseFor, bonusFor, owed, over as streakOver, record, again, known, wins, palms, seen, isWin, purse, rank, toNext, STEPS } from './bout-record.js'
 import { level } from './xp.js'
 import { busy } from './presence.js'
 import { text, cast } from './quests/text-sand.js'
@@ -30,11 +31,16 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const one = (list) => list[Math.floor(random() * list.length)]
 const fill = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => o[k])
 const ease = (x) => { x = max(0, min(1, x)); return x * x * (3 - 2 * x) }
-const MEN = ['segomar', 'rusticus', 'bis'] // on the bill now
+const MEN = ['segomar', 'rusticus', 'bis', 'florus'] // on the bill now
+const FROM = { florus: 2 } // who will only fight a man of this rank (2: Third Post)
 const FIRST = 100 // asses for the quest's own bout, before the crowd (the others: baseFor)
 // Words of the builder's, in the writer's manner.
 const WORDS = {
-  hard: { segomar: 'The gentlest of the three.', rusticus: 'Harder.', bis: 'The hardest of the three.' },
+  hard: { segomar: 'The gentlest.', rusticus: 'Harder.', bis: 'Harder still.', florus: 'The hardest.' },
+  aiming: 'He’s aiming',
+  fetch: 'Off to his net!',
+  tip: { net: 'He throws where you’re going. Turn, and it misses.' },
+  joins: 'Florus the net man will fight you now.',
   kit: { samnite: 'Shield stops front blows', gaul: 'Hits from further away', thracian: 'Quick feet, quick cuts' },
   start: { samnite: 'Your shield stops blows from the front.', gaul: 'You reach further than he does. Use it.', thracian: 'You’re quicker than he is. Keep moving.' },
   dry: ['Not now! Look at him!', 'We’re up here. He’s down there.', 'Wave when he’s wobbling!', 'Very nice. Behind you!'],
@@ -137,6 +143,7 @@ body.onSand #notice{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 12px)!im
 #sandBill h2{margin:0;text-align:center;font:700 23px/1.08 Cinzel,serif;color:#a4200f;letter-spacing:.02em}
 #sandBill .under{text-align:center;margin:4px 0 9px;color:#7c4a2c;font-size:13px}
 #sandBill .man{display:grid;grid-template-columns:40px 1fr;gap:2px 10px;align-items:center;width:100%;min-height:56px;padding:6px 9px;margin:5px 0;border:2px solid transparent;border-bottom-color:#a4200f44;border-radius:5px;background:none;color:inherit;font:inherit;text-align:left}
+#sandBill .man.shut{opacity:.72;border-bottom-style:dashed;box-sizing:border-box}
 #sandBill .man b{font:700 18px/1.1 Cinzel,serif;color:#a4200f;text-transform:uppercase}
 #sandBill .man em{font-style:normal;font-size:13px;color:#7c4a2c}
 #sandBill .man small{font-size:12.5px;color:#6a4128}
@@ -177,6 +184,7 @@ body.still :is(#sandSalute,#sandScene,#sandShout,#sandSay,#sandCall,#sandTurn,#s
 const ICON = {
   samnite: '<svg viewBox="0 0 40 40"><path d="M7 5h15v24q-7.5 8-15 0z"/><path d="M14.5 6v25M10 17h9M29 33V13l2-5 2 5v14M26 27h10"/></svg>',
   gaul: '<svg viewBox="0 0 40 40"><path d="M9 34 31 6l3-2-1 4L11 36zM7 26l11 9"/><path d="M5 38l3-4"/></svg>',
+  net: '<svg viewBox="0 0 40 40"><path d="M29 36V7M22 6v7q0 4 7 4t7-4V6M29 7V4"/><path d="M4 14q8-5 15 0v15q-7 6-15 0zM4 21q8 5 15 0M9 12q-2 9 1 20M15 12q2 9-1 20"/></svg>',
   thracian: '<svg viewBox="0 0 40 40"><circle cx="13" cy="21" r="9"/><circle cx="13" cy="21" r="2.5"/><path d="M25 34V22q0-7 9-14-1 10-5 13v13M22 24h9"/></svg>',
 }
 
@@ -206,10 +214,11 @@ function hook() {
 }
 // The lent kit on a figure: the Gaul's sword is long, the Thracian's bent.
 function arm(rig, style, wood = false) {
-  const S = STYLES[style]
+  const S = styleOf(style)
   if (!rig.weapon) return rig
   if (wood) (rig.weapon.material = rig.weapon.material.clone()), rig.weapon.material.color.set(0x9a6233), (rig.weapon.material.userData = { own: true })
   if (S.long) rig.weapon.scale.set(1.15, 1.1, S.long)
+  if (S.net) (rig.weapon.geometry = trident()), rig.weapon.scale.setScalar(0.92), (rig.held = 'gladius')
   if (S.curved) {
     rig.weapon.geometry = hook().clone() // (his own: view.js lets go of a figure's meshes when he changes)
     rig.held = 'gladius' // held ready, not worn at the belt
@@ -306,7 +315,7 @@ export function sandStage(ctx) {
     else g.fillText(text.bill.head, 256, 46, 480)
     g.font = '700 27px Cinzel, serif'
     const mine = m1Done() || wins(s)
-    ;['SEGOMAR · VIII', 'RUSTICUS · XI', 'BIS · X', mine ? W.ferox : 'FEROX · IX'].forEach((t, i) => g.fillText(t, 256, (big() ? 146 : 100) + i * (big() ? 34 : 42), 470))
+    ;['SEGOMAR · VIII', 'RUSTICUS · XI', 'BIS · X', 'FLORUS · XIII', mine ? W.ferox : 'FEROX · IX'].forEach((t, i) => g.fillText(t, 256, (big() ? 140 : 92) + i * (big() ? 31 : 34), 470))
     if (mine && !big()) (g.font = '700 74px Cinzel, serif'), brush(g, W.you, 296, letters), (g.font = '600 24px Cinzel, serif'), letters > 5 && g.fillText('WINS · ' + roman(wins(s)) + (palms(s) ? '   BOTH STANDING · ' + roman(palms(s)) : ''), 256, 328, 470)
     g.fillStyle = '#7a553b99'
     g.font = 'italic 18px Georgia, serif'
@@ -401,7 +410,7 @@ export function sandStage(ctx) {
   function openBill() {
     const last = seen(s).last
     // Suggest the man he has met least, and the kit that suits.
-    pick.foe = MEN.slice().sort((a, b) => again(s, a) - again(s, b) || last.indexOf(a) - last.indexOf(b) || MEN.indexOf(a) - MEN.indexOf(b))[0]
+    pick.foe = MEN.filter(ready).sort((a, b) => again(s, a) - again(s, b) || last.indexOf(a) - last.indexOf(b) || MEN.indexOf(a) - MEN.indexOf(b))[0]
     pick.style ||= 'samnite'
     greet = one(text.atGate.greet)
     drawBill()
@@ -414,6 +423,8 @@ export function sandStage(ctx) {
     return (won ? 'You have beaten him ' + times(won) : '') + (won && l ? '. ' : '') + (l ? 'He has beaten you ' + times(l) : '') + '.'
   }
   // Pontia's biggest letters: for a man who has beaten somebody three times running.
+  const ready = (id) => rank(s) >= (FROM[id] || 0)
+  const count = (n) => (n === 1 ? 'One more win' : (['', '', 'Two', 'Three', 'Four', 'Five', 'Six'][n] || n) + ' more wins')
   const big = () => MEN.some((id) => streakOver(s, id) > 2)
   function stake(id) {
     const o = text.opponents[id], lv = level(s.xp.Brawling)
@@ -429,13 +440,18 @@ export function sandStage(ctx) {
   function drawBill() {
     const B = text.bill
     bill.innerHTML = '<div class="wall">' + (big() ? '<h2 class="big">' + text.wall.you + '</h2><p class="under"><b>' + WORDS.anybody + '</b><br>' + WORDS.big + '</p>' : '<h2>' + B.head + '</h2><p class="under">' + esc(again(s, pick.foe) > 1 ? text.atGate.sameMan : greet) + '</p>') + '<div>' +
-      MEN.map((id) => { const o = text.opponents[id]; return '<button class="man" data-man="' + id + '" aria-pressed="' + (pick.foe === id) + '">' + ICON[o.style] + '<span><b>' + o.name + '</b> <em>' + STYLES[o.style].name + '</em><br><small>' + (pick.foe === id ? o.manner + '<br>' : '') + '<i>' + WORDS.hard[id] + '</i> ' + rec(id) + '</small></span></button>' }).join('') +
+      MEN.map((id) => {
+        const o = text.opponents[id], on = pick.foe === id, open = ready(id), head = ICON[o.style] + '<span><b>' + o.name + '</b> <em>' + styleOf(o.style).name + '</em><br><small>'
+        // Not yet: he is there to be looked forward to, with how far it is.
+        if (!open) return '<div class="man shut">' + head + 'For ' + text.ranks[FROM[id]].name + ' and up. ' + count(STEPS[FROM[id]] - wins(s)) + '.</small></span></div>'
+        return '<button class="man" data-man="' + id + '" aria-pressed="' + on + '">' + head + (on ? o.manner + '<br>' : '') + '<i>' + WORDS.hard[id] + '</i> ' + (on || id === 'florus' ? rec(id) : '') + '</small></span></button>'
+      }).join('') +
       '</div><div>' + rackHtml(pick.foe) + '<p class="stake">' + stake(pick.foe) + '</p><div class="two"><button data-b="leave">' + B.leave + '</button><button data-b="wall">' + text.atGate.wallButton + '</button><button class="primary" data-b="go">' + B.go + '</button></div></div></div>'
     bill.hidden = false
   }
   function drawWall() {
     const W = text.wall, row = (name, style, w, b, both) => '<tr><td><b>' + name + '</b></td><td>' + style + '</td><td>' + b + ' bouts</td><td>' + w + ' wins' + (both ? '<br>' + both + ' both standing' : '') + '</td></tr>'
-    bill.innerHTML = '<div class="wall"><h2>' + W.title + '</h2><div><table>' + MEN.map((id) => { const o = text.opponents[id], [w, l, st, bo] = record(s, id); return row(o.name, STYLES[o.style].name, o.wins + l + bo, o.wins + 3 + w + l + st + bo, bo) }).join('') + '<tr><td colspan="4">' + W.ferox + '</td></tr>' +
+    bill.innerHTML = '<div class="wall"><h2>' + W.title + '</h2><div><table>' + MEN.map((id) => { const o = text.opponents[id], [w, l, st, bo] = record(s, id); return row(o.name, styleOf(o.style).name, o.wins + l + bo, o.wins + 3 + w + l + st + bo, bo) }).join('') + '<tr><td colspan="4">' + W.ferox + '</td></tr>' +
       (seen(s).bouts ? row(W.you, 'Courier', wins(s), seen(s).bouts, palms(s)) : '<tr><td colspan="4">' + W.empty + '</td></tr>') + '</table></div><div><p>' + (seen(s).bouts ? 'Best run: ' + seen(s).best + ' in a row' : '') + '</p><p class="scratch">' + W.scratched.join(' · ') + '</p><div class="two"><button class="primary" data-b="back">Back to the bill</button></div></div></div>'
   }
   let onBill = null // a spar that asks for a kit
@@ -489,11 +505,12 @@ export function sandStage(ctx) {
   // ---- What stands on the sand.
   function figure(id, style) {
     const look = id === 'segomar' ? ['arena', 1.12] : id === 'rusticus' ? ['arena', 1] : ['arena', 0.94]
-    const kit = { ...STYLES[style].kit }
+    const kit = { ...styleOf(style).kit }
     const rig = arm(person(look[0], false, kit, true), style, F?.kind === 'spar')
     rig.g.scale.setScalar(look[1])
     rig.g.traverse((m) => (m.frustumCulled = false))
     stage.add(rig.g)
+    if (style === 'net') (F.net = netStage({ parent: stage, ground, still: calm })), F.net.hold(rig)
     return rig
   }
   // The posts, worn where the stands can see them: a feather a step.
@@ -765,6 +782,7 @@ export function sandStage(ctx) {
     patrol.startBoss(f, link)
     patrol.bossHealth?.({ hp, max })
   }
+  const aiming = (t) => t?.key === 'cast' && !t.thrown // (the red still runs along with him)
   function engage() {
     if (F?.mode !== 'fight') return
     const f = foeOf(F.b)
@@ -809,7 +827,7 @@ export function sandStage(ctx) {
     if (F.mode === 'walk') return hurry(), true
     if (F.mode !== 'fight') return true
     const { b } = F, f = foeOf(b)
-    const inRed = shapesOf(b.q).some((q) => gap(q, p.x, p.z) < CLEAR)
+    const inRed = shapesOf(b.q).some((q) => !aiming(q) && gap(q, p.x, p.z) < CLEAR)
     // (While he is off balance a finger just under the wall means the stands: sideways they are a thin strip.)
     const to = !inRed && isOpen(b.q, f) && !sandAt(x, y - 24) ? null : sandAt(x, y)
     {
@@ -957,12 +975,13 @@ export function sandStage(ctx) {
           // (After the turn the Gaul gives no more warning; the other two still can't help it.)
           if (!(q.phase && f.style === 'gaul')) noise.call(f.style), say(one(text.opponents[F.opts.id].warn), 1500)
           F.rig.wind = e.tele.ms / 1000
+          if (e.tele.key === 'cast' && !F.tipped && !seen(s).men.florus) (F.tipped = true), ctx.notify(WORDS.tip.net, 4200)
         }
       } else if (e.type === 'boom') {
         marks.boom(e.n ? e.tele : 0)
         const s0 = e.tele
         dust(s0.sh === 'line' ? s0.x + sin(s0.a) * s0.r * 0.6 : s0.x, s0.sh === 'line' ? s0.z + cos(s0.a) * s0.r * 0.6 : s0.z, 8)
-        strikePose(F.rig, view.hero, e.dmg, false)
+        if (s0.key !== 'cast') strikePose(F.rig, view.hero, e.dmg, false)
         noise.thump(0.4, 90)
         if (e.hit) {
           noise.blow(true)
@@ -1008,7 +1027,8 @@ export function sandStage(ctx) {
         noise.cheer(0.8)
         F.cheer = 1
         F.rig.stamp = 0.8
-      } else if (e.type === 'feint') {
+      } else if (e.type === 'net') netSays(e)
+      else if (e.type === 'feint') {
         marks.drop(0)
         noise.gasp()
         F.rig.wind = 0
@@ -1041,6 +1061,20 @@ export function sandStage(ctx) {
     }
   }
   addEventListener('keydown', (e) => F && /^(Arrow|Key[WASD]$)/.test(e.code) && (F.auto = false))
+  // The net's red goes where he is going, until it is thrown.
+  function slide(t) {
+    const g = root.children.find((g) => g.tele === t)
+    if (!g) return
+    g.children[0].position.set(t.x, 0, t.z)
+    g.children[0].fill.visible = !!t.thrown
+    g.position.y = ground(t.x, t.z) + 0.09
+  }
+  function netSays(e) {
+    F.net?.on(e, foeOf(F.b))
+    if (e.at === 'air') noise.swish(), noise.gasp(), raise(F.rig, 0.6)
+    else if (e.at === 'you') ctx.halt(), noise.thump(0.4, 120), say(one(text.opponents.florus.caught), 1700), ctx.notify(text.bout.netted, 1900)
+    else if (e.at === 'sand') noise.thump(0.2, 140), dust(e.x, e.z, 6), say(one(text.opponents.florus.fetch), 1900)
+  }
   const engageSoon = () => (F.idle = max(F.idle, 0.2))
   function fightFrame(dt) {
     const { b } = F, q = b.q, f = foeOf(b)
@@ -1245,7 +1279,7 @@ export function sandStage(ctx) {
   function stepLine(pay, o) {
     if (o.quest) return ''
     const R = text.ranks, n = toNext(s), next = R[rank(s) + 1]
-    return (pay.up ? '<div class="up"><b>You move up: ' + R[pay.up].name + '</b>' + (pay.up === 1 ? '<p>The fourth rank of the school. First Post is the best.</p>' : '') + '<p>Thallus: “' + R[pay.up].up + '”</p><p>' + WORDS.feathers[pay.up] + '</p></div>' : '') +
+    return (pay.up ? '<div class="up"><b>You move up: ' + R[pay.up].name + '</b>' + (pay.up === 1 ? '<p>The fourth rank of the school. First Post is the best.</p>' : '') + '<p>Thallus: “' + R[pay.up].up + '”</p>' + (pay.up === FROM.florus ? '<p><b>' + WORDS.joins + '</b></p>' : '') + '<p>' + WORDS.feathers[pay.up] + '</p></div>' : '') +
       (n ? '<p class="step">' + (n === 1 ? 'One more win' : (['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'][n] || n) + ' more wins') + ' and you move up to ' + next.name + '.</p>' : '')
   }
   function card(result, pay) {
@@ -1291,6 +1325,7 @@ export function sandStage(ctx) {
     marks.clear()
     f.label?.remove()
     if (f.own) f.own.style.marginTop = ''
+    f.net?.free()
     for (const o of [f.rig, f.early, ...(f.door?.men || [])]) o && free(o.g)
     for (const m of f.watch || []) m.geometry.dispose(), m.material.dispose(), m.removeFromParent()
     for (const g of [f.grille, f.door?.g, ...f.things.map((t) => t.m), ...f.bits.map((t) => t.m)]) g && free(g)
@@ -1384,6 +1419,11 @@ export function sandStage(ctx) {
       view.arenaCrowd({ cheer: min(1, max(F.cheer, F.b.crowd > CROWD.roar ? 0.9 : (0.7 * F.b.crowd) / 100)) * (1 - F.hush) })
     }
     if (F.b) marks.frame(F.b.q, () => 0)
+    if (F.b?.net) {
+      const t = foeOf(F.b).tele
+      if (t?.key === 'cast') slide(t)
+      F.net?.frame(dt, p)
+    }
     const f = F.b && foeOf(F.b)
     if (F.rig && f) {
       if (F.leave && F.rig.knee) { // up again, and off with him
@@ -1465,7 +1505,10 @@ export function sandStage(ctx) {
     const k = keepClear(x, up, room.rects), q = k.moved <= 74 ? k : { x, y: up }
     F.plate = q
     l.style.transform = 'translate(' + Math.round(q.x - 59) + 'px,' + Math.round(q.y - 46) + 'px)'
-    const { text: t, cls } = foeLabel(F.b.q, f, p), span = l.firstChild, words = cls ? t : f.name
+    let { text: t, cls } = foeLabel(F.b.q, f, p)
+    if (aiming(f.tele)) (t = WORDS.aiming), (cls = ' danger')
+    else if (F.b.net?.at === 'sand' && cls === ' open') t = WORDS.fetch
+    const span = l.firstChild, words = cls ? t : f.name
     if (span.textContent !== words) span.textContent = words
     l.className = 'mark red' + cls + (patrol.target === f ? ' locked' : '')
     l.querySelector('b').style.width = (100 * max(0, f.hp - f.yields)) / (f.max - f.yields) + '%'
@@ -1522,7 +1565,7 @@ export function sandStage(ctx) {
       return false
     },
     active: () => !!F || !bill.hidden || !!gate?.show,
-    pace: () => (F?.b && F.mode === 'fight' && STYLES[F.b.style].pace) || 1,
+    pace: () => (F?.b && F.mode === 'fight' && paceOf(F.b)) || 1,
     leads: () => !!F && F.mode !== 'fight',
     loud: () => F?.kind === 'bout',
     // Nobody walks out of a bout: the map, Go and the rest wait.

@@ -217,14 +217,16 @@ export const text = {
       victory: 'Got you. Got you.',
       again: 'Back again? Back again?',
     },
-    // Later, opponent only.
+    // The net man: from Third Post up.
     florus: {
       name: 'Florus', style: 'net', wins: 13,
-      manner: 'Throws a net and runs. Corner him.',
+      manner: 'Throws where you’re heading. Hates the walk.',
       enter: 'It’s not you I want. It’s the fish on your helmet.',
       warn: ['Fishing!', 'Stand still a moment.', 'Mind the net!', 'Over here!'],
-      turn: 'Not the face. Everything but the face.',
-      beaten: 'A corner. How unkind.',
+      fetch: ['Nobody touch my net.', 'I meant to put it there.', 'Don’t look. I’m fetching.'],
+      caught: ['Oh, you’re a big one.'],
+      turn: 'Keep the net. I’ve still got the fork.',
+      beaten: 'Enough. You can keep the fish.',
       victory: 'My smallest catch this week.',
       again: 'You smell of fish. That’s my net.',
     },
@@ -312,6 +314,7 @@ export const text = {
       'There’s a space on the wall. There’s always a space until there isn’t.',
       'Bucco says you’re on if you want to be. I say wipe your hands.',
       'Rusticus asked after you. Well. He looked over the shield.',
+      'Florus? I’ve painted him three times. He keeps asking for better hair.',
       'Fight a different one. I’m tired of painting the same two names.',
     ],
     sameMan: 'Him again? The purse gets thinner every time. So does the crowd.',

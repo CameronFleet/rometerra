@@ -4,17 +4,17 @@
 //   - It catches: slow feet for a while, and the trident comes straight after. That can still be stepped out of.
 //   - After the turn he leaves the net where it is: the trident in both hands, two long thrusts, the second where Lucius has gone.
 // b.net: { at: 'hand' | 'air' | 'sand' | 'you' | 'gone', x, z, till }.
-import { MOVES, WAVES, OPEN, isOpen, shapesOf } from './arena.js'
+import { MOVES, WAVES, isOpen } from './arena.js'
 
 export const NET = {
-  name: 'Net man', gear: 'Net and trident', acc: 25, def: 17, hit: 7, speed: 4, reach: 2.6, guard: 0, toll: 1, max: 80,
-  kit: { weapon: 'pilum', hands: 'guards' },
+  name: 'Net man', gear: 'Net and trident', acc: 25, def: 17, hit: 7, speed: 4, reach: 3.2, guard: 0, toll: 1, max: 80,
+  kit: { weapon: 'gladius', hands: 'guards' }, net: true,
 }
 export const NETTED = 2000 // ms of slow feet
 export const DRAG = 0.32 // how slow
 export const FLIGHT = 1050 // ms from the throw (the red stands still) to the sand
 const LEAD = 0.6, SLIDE = 9 // seconds ahead of him the red runs; metres a second it can slide
-const KEEP = [4.2, 6.4], BACK = 1.9, FETCH = 2.5, LONG = 3400 // he stands this far off; backs away; walks to his net; ms the opening lasts at most
+const KEEP = [3.6, 5], BACK = 1.9, FETCH = 2.5, LONG = 3400 // he stands this far off; backs away; walks to his net; ms the opening lasts at most
 
 Object.assign(MOVES, {
   cast: { n: 'Net', sh: 'circle', r: 1.9, at: 'you', ms: 2350, k: 0.35, range: 13 },
@@ -25,7 +25,7 @@ Object.assign(MOVES, {
 })
 WAVES['thrust+'] = { first: 'thrust', then: [{ m: 'thrust', n: 'And again', after: 1950, k: 1 }] }
 
-export const NETWAY = { turn: 2.8, walk: 2.6, max: 200, hit: 9, speed: 4, moves: ['cast', 'jab'], later: ['thrust+', 'spin'], turned: 3.4, heat: 1.5, pace: 0.8, bite: 1.3, every: [2300, 3000] }
+export const NETWAY = { turn: 2.8, walk: 2.6, max: 200, hit: 9, speed: 4, moves: ['cast', 'jab'], later: ['thrust+', 'spin'], turned: 3.4, heat: 1.5, pace: 0.8, bite: 1.08, kits: { gaul: 1.3 }, every: [2300, 3000] }
 
 const step = (q, f, x, z, me) => {
   if (!q.open(x, z) || (Math.hypot(x - me.x, z - me.z) < 1.05 && Math.hypot(x - me.x, z - me.z) < Math.hypot(f.x - me.x, f.z - me.z))) return false
@@ -45,6 +45,10 @@ export function netBefore(b, dt, me) {
   }
   net.px = me.x
   net.pz = me.z
+  // A man who runs about to no purpose is what a net is for: he throws at once.
+  const toHim = Math.atan2(f.x - me.x, f.z - me.z), v0 = Math.hypot(net.vx, net.vz), straight = (net.vx * Math.sin(toHim) + net.vz * Math.cos(toHim)) / (v0 || 1) > 0.5
+  net.ran = v0 > 3 && !straight && net.at === 'hand' && !f.wave && !isOpen(q, f) && b.began ? (net.ran || 0) + dt : 0
+  if (net.ran > 500) f.next = Math.min(f.next, q.t), (f.moves = ['cast'])
   if (net.at === 'you' && q.t >= net.till) (net.at = q.phase ? 'gone' : 'hand'), b.ev.push({ type: 'net', at: net.at })
   const t = f.tele
   if (t?.key === 'cast') {
