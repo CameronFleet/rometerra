@@ -104,11 +104,11 @@ export function journal(ctx) {
   let only = '' // the one kind he asked to see: until he taps it again or opens the page anew
   const unfolded = new Set() // story lines whose folded quests he has opened
   let front = null // the story lines with something to do, as they stood when the page was opened: nothing jumps while he looks
-  const small = () => innerHeight < 600 // a small phone: two lines Near you, and the done ones folded like the locked
+  const small = () => innerHeight < 600 // a small phone: two lines Near you, his own among them, and the done ones folded like the locked
   const far = (step) => (step && step.type !== 'card' && placeOf(step) ? Math.round(ctx.distance(placeOf(step))) + ' m' : '')
   const where = (r) => far(r.step) || (r.status === 'ready' ? 'starts anywhere' : '') // (it opens with a page, wherever he is)
   const long = (r) => r.name.length + r.need.length > 38
-  const two = (r) => r.status === 'locked' && r.name.length * 1.25 + r.need.length > 50 // too long for one line on any phone: what it needs goes under the name
+  const two = (r) => r.status === 'locked' && r.name.length * 1.25 + r.need.length > 46 // too long for one line on any phone: what it needs goes under the name
   const row = (r) =>
     '<button class="jr ' + r.status + (long(r) ? ' long' : '') + (two(r) ? ' two' : '') + (tracked(s, r.id) ? ' fo' : '') + '" data-act="m1 log ' + r.id + '">' + mark[r.status] + '<b>' + esc(r.name) + '</b><span class="sr">, ' + word[r.status] + '</span><span class="e">' +
     (r.status === 'locked' ? needs1(r) : r.status === 'done' ? (r.date && r.id !== FEUD ? short(r.date) : '') + ' ›' : where(r) + ' ›') + '</span></button>'
@@ -128,7 +128,7 @@ export function journal(ctx) {
     const his = on ? '<button class="jr fo doing" data-act="m1 now"><b><span>You’re doing:</span> ' + esc(on.said[0]) + '<small>' + esc(on.said[1]) + '</small></b><span class="e">' + (jobs && on.at ? Math.round(ctx.distance(on.at)) + ' m ' : '') + '›</span></button>' : ''
     const some = !jobs ? [] : every.filter((r) => r.status === 'ready' && r.step && placeOf(r.step)).map((r) => ({ d: ctx.distance(placeOf(r.step)), html: () => row(r) }))
       .concat(jobs.map((e) => ({ d: e.d, html: () => '<button class="jr ready near" data-act="errand ' + e.id + '"><i class="' + e.kind + '" aria-hidden="true">' + sign[e.kind] + '</i><b>' + esc(e.name) + '</b><span class="sr">, errand</span><span class="e">' + Math.round(e.d) + ' m ›</span></button>' })))
-      .sort((a, b) => a.d - b.d).slice(0, his || small() ? 2 : 3)
+      .sort((a, b) => a.d - b.d).slice(0, 3 - !!his - small())
     return his || some.length ? '<h2 class="jh">Near you</h2>' + his + some.map((q) => q.html()).join('') : ''
   }
   function list() {

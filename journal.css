@@ -45,6 +45,7 @@ section[data-page='Journal'] > hr { display: none }
 .jr.near i.task { background: #3f6a2c }
 .jr.near b { min-width: 0; overflow: hidden; text-overflow: ellipsis }
 .jr.near .e { flex: 1 0 auto }
+#veil .jr.doing b { white-space: nowrap }
 .jr.doing b { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #fff }
 .jr.doing b span { color: #f2cc55 }
 .jr.doing { padding-block: 3px }
@@ -139,7 +140,7 @@ section.grandMap #destination .er :is(small, em) { opacity: 1 }
   #veil .jr.locked svg { grid-row: 1 / 3 }
   #veil .jr.locked .e { grid-column: 2; text-align: left; font-size: 11.5px }
   #veil .jr.locked b { letter-spacing: 0 }
-  #veil .jr:not(.locked) b { flex: 1 1 auto; min-width: 0; white-space: normal }
+  #veil .jr:not(.locked, .doing) b { flex: 1 1 auto; min-width: 0; white-space: normal }
   #veil .jr:not(.locked) .e { flex: none }
   .jc small { font-size: 11.5px }
 }
