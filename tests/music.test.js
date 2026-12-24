@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { ambient, barLine, jukebox, lapMusic, musicOn, musicVolume, nextPass, piecesFor, singable, songLength, pieces, warm } from '../music.js'
-import { nearWord, placeWords } from '../music-place.js'
+import { nearWord, placeWords, storyWords } from '../music-place.js'
 import { musicPage } from '../music-view.js'
 import { sandPlaces } from '../quests/sand.js'
 import { racePlaces } from '../quests/races.js'
@@ -193,4 +193,17 @@ test('Pontia and the stables come before the quarter, within 25 m of them', () =
   const g = sandPlaces['sand-gate'], r = racePlaces['race-stables']
   assert.equal(nearWord({ x: g.x + 20, z: g.z }), 'arena-gate'); assert.equal(nearWord({ x: r.x, z: r.z - 20 }), 'stable'); assert.equal(nearWord({ x: g.x + 26, z: g.z }), undefined)
   assert.deepEqual(placeWords({ near: 'stable', quarter: 'Circus Maximus' }), ['stable', 'circus-maximus', 'street'])
+})
+test('gardens, tombs, the school, and what the story says', async () => {
+  const { gardens } = await import('../gardens.js'), { great } = await import('../great.js'), school = sandPlaces['sand-school']
+  for (const k of Object.keys(gardens)) assert.equal(nearWord(great[k]), 'gardens', k)
+  assert.equal(nearWord({ x: 419, z: 690 }), 'tombs'); assert.equal(nearWord(school), 'training'); assert.equal(nearWord({ x: 0, z: 12 }), undefined)
+  const s = fresh()
+  assert.equal(storyWords(s).mood, undefined)
+  assert.equal(storyWords({ ...s, flags: { 'rubicon-news': true } }).mood, 'flight')
+  assert.equal(storyWords({ ...s, quests: { doors: { at: 1 } } }).mood, 'legions')
+  assert.deepEqual(placeWords({ mood: 'flight', near: 'tombs', feud: true, quarter: 'Aventinus' }), ['flight', 'tombs', 'aventinus', 'feud', 'street'])
+  assert.deepEqual(placeWords({ mood: 'flight', feud: true, inside: 'Curia' }), ['curia', 'inside'])
+  assert.deepEqual(placeWords({ feud: true, quarter: 'Capitoline' }), ['capitoline', 'temple'])
+  assert.deepEqual(placeWords({ spar: true }), ['training']); assert.deepEqual(placeWords({ drill: true }), ['legions'])
 })
