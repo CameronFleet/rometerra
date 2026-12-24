@@ -38,7 +38,7 @@ const WORDS = {
   kit: { samnite: 'Shield stops front blows', gaul: 'Hits from further away', thracian: 'Quick feet, quick cuts' },
   start: { samnite: 'Your shield stops blows from the front.', gaul: 'You reach further than he does. Use it.', thracian: 'You’re quicker than he is. Keep moving.' },
   dry: ['Not now! Look at him!', 'We’re up here. He’s down there.', 'Wave when he’s wobbling!', 'Very nice. Behind you!'],
-  enough: 'They’re leaving! Hit him, or wave to us!',
+  enough: 'Do something! Hit him, or wave to us!',
   dark: 'The gate opens.',
   red: 'Get off the red. It hurts more every time.',
   leaving: 'They’re leaving!',
@@ -405,9 +405,11 @@ export function sandStage(ctx) {
   const big = () => MEN.some((id) => streakOver(s, id) > 2)
   function stake(id) {
     const o = text.opponents[id], lv = level(s.xp.Brawling)
-    const whole = (n) => (n < 16 ? n + ' asses' : n < 32 ? '1 denarius' : Math.floor(n / 16) + ' denarii') // (never more than it will be)
+    // (never more than it will be; denarii said once)
+    let said = false
+    const whole = (n) => { const d = Math.floor(n / 16), unit = !d ? ' asses' : said ? '' : d === 1 ? ' denarius' : ' denarii'; said ||= d > 0; return (d || n) + unit }
     const pay = (crowd) => whole(purse({ result: 'won', crowd, base: baseFor(lv), match: match(pick.style, o.style), again: again(s, id), worth: WORTH[o.style] }))
-    return 'Purse: ' + pay(CROWD.side - 1) + ' if they watch, ' + pay(CROWD.side) + ' if they like you, ' + pay(100) + ' if they roar.' + (owed(s, id) ? ' First win over him: ' + bonusFor(lv) + ' denarii more.' : '')
+    return 'Purse: ' + pay(CROWD.side - 1) + ' if they watch, ' + pay(CROWD.side) + ' if they’re with you, ' + pay(100) + ' if they roar.' + (owed(s, id) ? ' First win: ' + bonusFor(lv) + (said ? '' : ' denarii') + ' more.' : '')
   }
   const rackHtml = (foe) =>
     '<h3>' + text.rack.title + '</h3><div class="rack">' + Object.entries(text.rack.styles).map(([k, r]) => '<button class="kit" data-kit="' + k + '" aria-pressed="' + (pick.style === k) + '">' + ICON[k] + '<b>' + r.name + '</b><small>' + WORDS.kit[k] + '</small></button>').join('') +
