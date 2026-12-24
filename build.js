@@ -5,6 +5,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { manifest, publicFiles, songs } from './files.js'
 import { LIVE } from './extent.js'
 import { fromSteps, toSteps } from './stream-steps.js'
+import { greatBuildings } from './tools/great-count.js'
 import { loadList } from './tools/load-list.js'
 
 // dist/ holds the page and the few files with fixed names, and everything else in b/<build>/, so that a page can only
@@ -54,7 +55,7 @@ const SUN = '    <script async fetchpriority="high" src="sunrise.js"></script>\n
 if (!files.get('index.html').toString().includes(SUN)) throw Error('index.html is not as build.js expects: ' + SUN)
 if (sun) {
   const wanted = Object.entries(loadList(files)), list = { files: Object.fromEntries(wanted.filter(([f]) => f.endsWith('.js')).map(([f, n]) => [vendor(f), n])), mb: Math.round(wanted.reduce((n, [, b]) => n + b, 0) / 1e6) }
-  if (live === 2 && LIVE === 2) (list.houses = (await import('./houses.js')).homes.length), (list.greats = Object.keys((await import('./great.js')).greats).length)
+  if (live === 2 && LIVE === 2) (list.houses = (await import('./houses.js')).homes.length), (list.greats = await greatBuildings())
   const art = {}
   for (const m of ['night', 'dawn']) for (const k of 'RAHEBCD') art[m + k] = 'data:image/webp;base64,' + (await readFile(`assets/loading/${m}-${k}.webp`)).toString('base64')
   files.set('sunrise.js', Buffer.from(files.get('sunrise.js').toString().replace('const LIST = null', () => 'const LIST = ' + JSON.stringify(list)).replace('const ART = null', () => 'const ART = ' + JSON.stringify(art))))
