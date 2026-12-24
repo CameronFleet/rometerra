@@ -318,7 +318,7 @@ function saltBay(b) { // z from -12.3 (back) to 12.3; the front at +z
   const W = SB / 2, zb = -12, zv = 4.2, spring = 4.6, r = 4.05, n = near(b) ? 9 : b.level ? 5 : 3
   const V = (a, R, z) => [-cos(a) * R, spring + sin(a) * R * 0.92, z]
   // The vault's back, white as what lies under it.
-  b.flag(1, () => { for (const i of range(n)) { const a = (pi * i) / n, c = (pi * (i + 1)) / n, k = 0.55; b.quad(V(a, r + k, zv), V(c, r + k, zv), V(c, r + k, zb), V(a, r + k, zb), near(b) ? b.jit(0xffffff, 0.025) : 0xffffff) } })
+  b.flag(1, () => { for (const i of range(n)) { const a = (pi * i) / n, c = (pi * (i + 1)) / n, k = 0.55; b.quad(V(a, r + k, zv), V(a, r + k, zb), V(c, r + k, zb), V(c, r + k, zv), near(b) ? b.jit(0xffffff, 0.025) : 0xffffff) } })
   const wall = (z, s, open) => { const R = r + 0.55, o = open ? 2.5 : 0; b.flag(1, () => { // the end wall, round-topped, with its opening
     for (const i of range(n)) { const a = (pi * i) / n, c = (pi * (i + 1)) / n, A = V(a, R, z), D = V(c, R, z), lo = open ? (p) => [max(-o, min(o, p[0])), abs(p[0]) >= o ? spring - 0.4 : spring - 0.4 + sqrt0(o * o - p[0] * p[0]) * 0.92, z] : (p) => [p[0], spring, z]; const q = [lo(A), lo(D), D, A]; b.quad(...(s > 0 ? q : [q[1], q[0], q[3], q[2]]), 0xffffff) }
     if (open) for (const t of both) sheet(b, min(t * W, t * o), max(t * W, t * o), 0, spring - 0.4, z, 0xffffff, s, 0.85); else sheet(b, -W, W, 0, spring + 0.02, z, 0xffffff, s, 0.85) }) }
@@ -336,7 +336,7 @@ function saltBay(b) { // z from -12.3 (back) to 12.3; the front at +z
   slope(b, -W, W, 12.35, top - 0.05, zv - 0.1, 6.95, { rows: 2, ends: [0, 0], step: 1.5 })
   for (const [z, s] of near(b) ? [[zf, 1], [zf - D, -1]] : [[zf, 1]]) { const k = near(b) ? 8 : 4; for (const i of range(k)) { const a = pi * (i / k), c = pi * ((i + 1) / k), q = (t) => [-cos(t) * ao, as + sin(t) * 1.75, z], A = q(a), E = q(c), Q = [A, E, [E[0], top - 0.2, z], [A[0], top - 0.2, z]]; b.quad(...(s > 0 ? Q : [Q[1], Q[0], Q[3], Q[2]]), TUFA); if (s > 0) { b.quad(E, A, [A[0], A[1], zf - D], [E[0], E[1], zf - D], TUFA2); if (near(b)) { const f = 1.13, g = (t) => [-cos(t) * ao * f, as + sin(t) * 1.75 * f, z + 0.05], G = g(a), H = g(c), y = (p) => [p[0], min(p[1], top - 0.22), p[2]]; b.quad([A[0], A[1], z + 0.05], [E[0], E[1], z + 0.05], y(H), y(G), i % 2 ? TRAV : MARBLE) } } } }
   for (const t of both) { b.box(t * (W - 0.65), 0, zf - D / 2, 1.3, top - 0.2, D, TUFA, near(b) ? 'fblr' : 'fr'); if (near(b)) { b.box(t * (W - 0.7), as - 0.25, zf - D / 2, 1.4, 0.25, D + 0.2, TRAV, 'fblrd'); b.box(t * (W - 0.69), 0, zf - D / 2, 1.38, 1, D + 0.12, WINE, 'fblrt') } }
-  flat(b, -W, W, z2, 11.95, 0.5, 0xd9bd8e); sheet(b, -W, W, 0, 0.5, 11.95, TRAV); if (near(b)) b.box(0, 0, 12.1, 2 * W, 0.26, 0.4, TRAV, 'ft') // the loading floor
+  flat(b, -W, W, z2, 11.8, 0.5, 0xd9bd8e); sheet(b, -W, W, 0, 0.5, 11.8, TRAV); if (near(b)) b.box(0, 0, 12, 2 * W, 0.26, 0.4, TRAV, 'ft') // the loading floor
 }
 function saltEnd(b) { // the walk's end, closed: x = 0 the outside
   if (!b.level) return
@@ -354,7 +354,7 @@ function saltScale(b) { // a steelyard big enough for a sack
 }
 function saltDoor(b) { // a shut vault: an iron-bound door
   if (!b.level) return
-  sheet(b, -2.5, 2.5, 0.5, 4.2, 4.0, P.wood); const m = near(b) ? 6 : 3; for (const i of range(m)) { const a = (pi * i) / m, c = (pi * (i + 1)) / m; b.tri([0, 4.2, 4], [-cos(c) * -2.5, 4.2 + sin(c) * 2.3, 4], [-cos(a) * -2.5, 4.2 + sin(a) * 2.3, 4], PLANK2) }
+  sheet(b, -2.5, 2.5, 0.5, 4.2, 4.0, P.wood); const m = near(b) ? 6 : 3; for (const i of range(m)) { const a = (pi * i) / m, c = (pi * (i + 1)) / m; b.tri([0, 4.2, 4], [cos(a) * 2.5, 4.2 + sin(a) * 2.3, 4], [cos(c) * 2.5, 4.2 + sin(c) * 2.3, 4], PLANK2) }
   if (near(b)) { for (const y of [1, 2.4, 3.8]) b.box(0, y, 4.05, 4.9, 0.18, 0.1, 0x5b5a5e, 'ftd'); b.box(0, 0.5, 4.04, 0.12, 3.7, 0.08, INK, 'flr'); b.box(0.5, 2.05, 4.12, 0.3, 0.3, 0.1, C.gold, 'flrtd'); for (const i of range(2)) amphora(b, -2.9 + i * 0.7, 0.5, 5.4 + 0.3 * (i % 2), 1.1, i % 2 ? P.clay : P.clayPale) }
 }
 function saltSign(b) { // over the middle arches: a raised front with the trade's name and a hoist

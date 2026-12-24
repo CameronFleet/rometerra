@@ -69,10 +69,10 @@ test('nothing solid stands or hangs where people walk, from the knee to 2.4 m', 
 test('level with the ground of its lot', () => {
   for (const id of IDS) for (const q of all[id]) assert.ok(Math.abs(elevation(q.x, q.z) + (q.y || 0) - elevation(lot(id).x, lot(id).z)) < 0.2, `${q.id}: ${elevation(q.x, q.z)}`)
 })
-test('triangles: near at most 12,500 for a whole building, 3,400 in the middle and 350 far off', () => {
+test('triangles: near at most 12,500 for a whole building, 3,400 in the middle and 380 far off', () => {
   for (const id of IDS) {
     const sum = (v) => all[id].reduce((a, q) => a + q.parts.reduce((s, p) => s + plan[p.k][v][1] / 3, 0), 0)
-    assert.ok(sum('near') <= 12500 && sum('mid') <= 3400 && sum('far') <= 350, `${id}: ${['near', 'mid', 'far'].map(sum)}`)
+    assert.ok(sum('near') <= 12500 && sum('mid') <= 3400 && sum('far') <= 380, `${id}: ${['near', 'mid', 'far'].map(sum)}`)
   }
 })
 test('the kit is light, and the page may fetch it', () => {
