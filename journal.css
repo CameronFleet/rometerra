@@ -1,0 +1,79 @@
+/* The Quests page (journal.js): a line to a quest, 44 px, its state by colour and by shape. */
+section[data-page='Journal'] h1 { display: flex; align-items: baseline; white-space: nowrap }
+section[data-page='Journal'] h1 small { margin: 0 0 0 10px; font: 500 13px/1.2 system-ui, sans-serif; letter-spacing: 0; color: #ffe9c9d9; white-space: nowrap }
+section[data-page='Journal'] > hr { display: none }
+.jback { min-height: 44px; margin: 0 0 0 -4px; padding: 0 12px 0 4px; background: none; border: 0; color: #ffecd7; font: 600 16px/1 system-ui, sans-serif; letter-spacing: 0 }
+.jcs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 3px }
+.jc { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 46px; padding: 2px; border-radius: 12px; border: 1.5px solid #ffd396aa; background: #ffcf8a26; color: #fff }
+.jc span { display: flex; align-items: center; gap: 5px }
+.jc b { font: 700 16px/1 system-ui, sans-serif }
+.jc small { margin: 0; font: 600 12.5px/1.1 system-ui, sans-serif; color: inherit; white-space: nowrap }
+.jc svg { width: 19px; height: 19px }
+.jc.off { border: 1.5px dashed #ffdcac80; background: none; color: #ffecd7c4 }
+.jh { margin: 3px 0 0; font: 600 14px/22px Cinzel, Georgia, serif; color: var(--gold, #ffd396) }
+.jr, .jf, .jw { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 4px 0; background: none; border: 0; border-radius: 0; border-bottom: 1px solid #ffffff17; color: inherit; font: 500 15.5px/1.2 system-ui, sans-serif; text-align: left }
+.jr svg { flex: 0 0 24px; width: 24px; height: 24px }
+.jr b { flex: 0 1 auto; font-weight: 620 }
+.jr b, .jr .e { white-space: nowrap }
+.jr .e.long { font-size: 12.5px }
+.jr .e, .jf span { flex: 1 1 0; min-width: 0; text-align: right; font-size: 13px; color: #ffecd7c4 }
+.jr.done b { color: #6fd37c }
+.jr.active b { color: #f2cc55 }
+.jr.ready b { color: #ff8a76 }
+.jr.locked b { color: #b4bdc5; font-weight: 500 }
+.jr:is(.active, .ready) .e { color: #fff }
+.jr.fo { margin: 0 -10px; padding-inline: 10px; width: calc(100% + 20px); background: #f2cc5520; box-shadow: inset 4px 0 #ffd396 }
+.jf b { font: 600 14px/1.2 Cinzel, Georgia, serif; color: var(--gold, #ffd396) }
+.jf span::after { content: ' ⌄' }
+.jw { justify-content: space-between; margin: 2px 0 4px; padding: 4px 12px; border: 1px solid #f2cc5588; border-radius: 12px; background: #f2cc551c; font-size: 14px }
+.jw b { color: #f2cc55 }
+/* One quest. */
+.jp { padding-bottom: 6px }
+.jq { display: flex; align-items: center; gap: 11px }
+.jq svg { flex: 0 0 32px; width: 32px; height: 32px }
+.jq h2 { margin: 0; font: 600 20px/1.25 Cinzel, Georgia, serif; color: #fff }
+.jq small { display: block; margin: 0; font-size: 13px; color: #ffecd7d0 }
+.jn { margin: 10px 0 0; padding: 10px 12px; border: 1px solid #f2cc5577; border-radius: 13px; background: #f2cc551c }
+.jn small { display: block; margin: 2px 0 0; font-size: 13px; color: #ffecd7d0 }
+.jb { display: flex; gap: 8px; margin: 10px 0 }
+.jb .action { flex: 1 1 0; min-width: 0; min-height: 44px; margin: 0 }
+.jb .action.primary { flex-grow: 1.4 }
+.jp h3 { margin: 14px 0 2px; font: 700 14px/1.4 system-ui, sans-serif; color: var(--gold, #ffd396) }
+.jp h4 { margin: 8px 0 0 }
+.jp details summary, .erC summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; list-style: none; cursor: pointer; font-weight: 600 }
+:is(.jp, .erC) summary::-webkit-details-marker { display: none }
+:is(.jp, .erC) summary::after { content: '⌄'; font-size: 18px }
+:is(.jp, .erC) details[open] summary::after { content: '⌃' }
+.jp details { border-bottom: 1px solid #ffffff17 }
+.jw i { font-style: normal; color: #6fd37c }
+.jv { margin: 10px 0 0; font: italic 500 16px/1.45 Georgia, serif }
+/* The way to his papers (Inventory) and his standing (Skills). */
+.jdoor { display: flex; width: 100%; align-items: center; justify-content: space-between; min-height: 44px; margin: 0 0 8px; padding: 0 14px; border: 1px solid #ffdcac40; border-radius: 12px; background: #ffddb30d; color: #ffecd7; font: 600 15px/1 system-ui, sans-serif }
+.jdoor small { display: block; margin: 4px 0 0; font: 500 13px/1.1 system-ui, sans-serif; color: #ffecd7c4 }
+section[data-page='Journal'] .jdoor { min-height: 52px; margin: 4px 0 0; text-align: left }
+/* The errands (errands-view.js): a list under the map, a card, and a page where there is no map of Rome. */
+.erT { margin: 0 0 2px; font: 500 14px/1.3 system-ui, sans-serif; opacity: .85 }
+.er { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 4px 2px; background: none; border: 0; border-bottom: 1px solid #8a6a4a40; border-radius: 0; color: inherit; text-align: left }
+.er i { flex: 0 0 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #c8501c; font: 700 16px/1 Georgia, serif }
+.er.job i { border-radius: 9px; background: #1f6283 }
+.er.task i { background: #3f6a2c }
+.er span { flex: 1; min-width: 0; font: 600 16px/1.2 system-ui, sans-serif }
+.er small { display: block; margin: 1px 0 0; font: 500 13.5px/1.25 system-ui, sans-serif; opacity: .82 }
+.er em { font: 500 13.5px/1 system-ui, sans-serif; opacity: .85 }
+.er.on { background: #e8a21b38; box-shadow: inset 4px 0 #a3200f; padding-left: 10px }
+.erC .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0 }
+.erC .actions .action { flex: 1 1 auto; min-height: 44px; margin: 0 }
+section.grandMap #destination .erC .action { margin: 0; min-height: 44px; font: 600 15px/1.1 system-ui, sans-serif }
+section.grandMap #destination .erC .action:not(.primary) { background: none; color: #3a2215; border: 1.5px solid #3a221599 }
+section.cityMap #destination.many { max-height: 56%; overflow-y: auto }
+section.grandMap #destination .er :is(small, em) { margin: 0; color: #6b4a30 }
+.grand .seals { grid-template-columns: repeat(3, var(--seal)) }
+@media (max-width: 720px) {
+  body.mapUnder .grand #mapSide { height: 54% }
+  body.mapUnder .grand .top input { display: none }
+  body.mapUnder .grand .top::before { content: 'Errands'; flex: 1; align-self: center; font: 600 20px/1 Cinzel, Georgia, serif; color: #8e1f14 }
+  body.mapUnder .grand #mapFilters { display: none }
+  body.mapUnder.mapDrawer .grand .mapScrim { display: none }
+}
+/* (All the panels let a little of the street through; behind so many lines of text it is in the way.) */
+#veil section[data-page='Journal'] { background: #141e26 }

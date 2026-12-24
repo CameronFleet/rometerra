@@ -30,7 +30,7 @@ import {
   maxMarks,
 } from '../legion.js'
 import { fresh, restore, replaceSave } from '../game.js'
-import { journal, listQuests, trackedExtra } from '../stories.js'
+import { trackedExtra } from '../stories.js'
 import { equipment, validKit } from '../kit.js'
 import { strike } from '../brawl.js'
 import { teachers, teach } from '../vows.js'
@@ -386,8 +386,6 @@ test('Rewards: the M2 quest award once (Brawling 1,500, Missile 500, Athletics 5
   const s = fresh()
   s.focus = 'legion'
   assert.equal(trackedExtra(s)[0], 'The Muster Line')
-  assert.ok(journal(s).active.some((q) => q.key === 'legion'))
-  assert.match(listQuests(s, (t, a) => '<b data-act="' + a + '">' + t + '</b>').stories, /walk legion/)
   const before = { ...s.xp, gold: s.gold, dignitas: s.dignitas || 0 }
   const loss = reward(s, { win: false, total: 6 })
   assert.deepEqual([loss.xp, loss.gold, loss.item, loss.quest], [12, 0, '', false])
@@ -402,7 +400,6 @@ test('Rewards: the M2 quest award once (Brawling 1,500, Missile 500, Athletics 5
   assert.equal(equipment.phalerae.slot, 'cape')
   assert.ok(validKit(s.kit))
   assert.equal(s.focus, undefined)
-  assert.ok(journal(s).done.includes('The Muster Line'))
   const again = reward(s, { win: true, total: 12 })
   assert.deepEqual([again.xp, again.gold, again.item, again.quest], [46, 4, '', false])
   assert.equal(s.kit.owned.filter((k) => k === 'phalerae').length, 1)

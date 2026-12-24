@@ -62,7 +62,7 @@ function sprite(q, dpr, { chosen = false } = {}) {
 }
 const clear = (cv) => { if (cv) cv.width = cv.height = 0 }
 const clamp = (n) => Math.max(0, Math.min(1, n))
-const PINS = { goal: 0, story: 0.7, job: 0.7, quest: 0.7, drill: 0.7, player: 0, boss: 0.3, event: 0.3, rival: 0.8, shop: 0, talk: NEAR, orders: NEAR, voice: NEAR, trade: NEAR, bank: NEAR, gather: NEAR, craft: NEAR, shortcut: NEAR, training: NEAR }
+const PINS = { goal: 0, story: 0.7, job: 0.7, task: 0.7, quest: 0.7, drill: 0.7, player: 0, boss: 0.3, event: 0.3, rival: 0.8, shop: 0, talk: NEAR, orders: NEAR, voice: NEAR, trade: NEAR, bank: NEAR, gather: NEAR, craft: NEAR, shortcut: NEAR, training: NEAR }
 
 export { medal }
 // map.js asks for this once per opening. art: { marker } (its own pins). redraw(): one more frame, please.
@@ -75,7 +75,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     if (!sprites.has(k)) sprites.set(k, sprite(q, dpr, how))
     return sprites.get(k)
   }
-  const pinned = (e, on) => e.f !== 'landmark' && e.f !== 'gate' && e.f !== 'road' && e.f !== 'region' && e.f !== 'minor' && e.f !== 'hill' && e.f !== 'water' && (e.kind !== 'shop' || on.has('shops')) && !e.key.startsWith('go:barge') && (on.has(e.f) || e.key === 'goal') && PINS[e.kind] !== undefined
+  const pinned = (e, on) => e.f !== 'landmark' && e.f !== 'gate' && e.f !== 'road' && e.f !== 'region' && e.f !== 'minor' && e.f !== 'hill' && e.f !== 'water' && (e.kind !== 'shop' || on.has('shops')) && !e.key.startsWith('go:barge') && (on.has(e.f) || e.key === 'goal') && !(e.errand?.wait > 0) && PINS[e.kind] !== undefined
   // Everything there is to name or keep clear of, and from which zoom each shows.
   function settle({ list, on, p, solo, whole }, far = false) {
     const extra = []
@@ -85,6 +85,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     for (const e of list) if (pinned(e, on)) {
       const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], away = goal && p ? Math.hypot(e.x - p.x, e.z - p.z) : 999, pin = { id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? (away < 250 ? { x: 10, y: -46, w: 58, h: 100 } : { x: 0, y: -24, w: 40, h: 56 }) : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : e.kind === 'rival' ? -9 : -14, w: 28, h: e.kind === 'rival' ? 42 : 30 }, min, fixed: goal, pri: goal ? 0.5 : solo && e.f !== 'rival' ? 1.6 + e.pri / 1e4 : 17 + e.pri / 20, e, goal } // (what he asked to see comes before the names)
       if (e.kind === 'shop') { extra.push(Object.assign(pin, { block: { x: 0, y: 0, w: 22, h: 22 }, ...(first.get(e.n.sign)?.e === e ? { fixed: true, pri: 1.5 } : { pri: 90 }) })); continue }
+      if (!goal && e.f === 'errand') { extra.push(pin); continue } // (its name is in the list and on its card; the map keeps the places')
       if (!goal && base.some((q) => q.o && e.name.startsWith(q.text) && Math.hypot(q.x - e.x, q.z - e.z) < Math.max(40, q.w + q.d))) { extra.push(pin); continue } // (the building says it already)
       extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0.2 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
     }
@@ -330,8 +331,18 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       const barge = items.find((q) => q.kind === 'barge')
       if (barge) { const [x, y] = at(barge.e); if (x > -60 && y > -60 && x < W + 60 && y < H + 60) (boat(c, x, y, Math.max(1, Math.min(2.2, k * 0.5)) * dpr), drawn.push({ x, y, r: 16 * dpr, tip: y, n: barge.e.n, e: barge.e })) }
       // Pins first, then the names over them (they keep clear of each other anyway).
+      // Errands that would lie on one another are one mark with their number.
+      const packs = []
+      for (const q of pins) if (q.e.f === 'errand' && !q.goal && q.e.key !== 'goal') {
+        const [x, y] = at(q), near = packs.find((g) => Math.hypot(g.x - x, g.y - y) < 27 * dpr)
+        near ? near.of.push(q.e) : packs.push({ x, y, of: [q.e] })
+      }
+      for (const g of packs) {
+        const e = g.of.length > 1 ? { key: 'group', group: g.of, name: g.of.length + ' errands here', x: g.of[0].x, z: g.of[0].z } : g.of[0]
+        drawn.push({ ...art.marker(c, e, g.x, g.y, dpr, e.key === st.selected?.key), tip: g.y, n: e.n || e, e })
+      }
       for (const q of pins.reverse()) {
-        if (q.goal) continue
+        if (q.goal || (q.e.f === 'errand' && q.e.key !== 'goal')) continue
         if (q.e.link) { // a short cut, from end to end
           c.setLineDash([5 * dpr, 5 * dpr]), c.beginPath()
           for (const e of q.e.link) c.lineTo(...at(e))
@@ -535,5 +546,5 @@ export function groups() {
 export { cardLine }
 
 // ---- The kinds of places the page can show and list (main.js) ----
-export const mapKinds = [['quest', 'Quests'], ['landmark', 'Sights'], ['people', 'People'], ['trade', 'Shops'], ['hill', 'Hills and river'], ['road', 'Streets'], ['gate', 'Gates'], ['supplies', 'Supplies'], ['rival', 'Rivals'], ['training', 'Training'], ['shortcut', 'Shortcuts'], ['event', 'Street events'], ['boss', 'Boss arena'], ['player', 'Players'], ['minor', 'Shrines']]
-export const mapShowing = (solo) => new Set(solo ? (solo === 'landmark' ? [] : [solo, ...(solo === 'trade' ? ['shops'] : solo === 'training' ? ['rival', 'shortcut'] : [])]) : ['quest', 'people', 'trade', 'supplies', 'rival', 'training', 'shortcut', 'event', 'boss', 'player'])
+export const mapKinds = [['quest', 'Quests'], ['errand', 'Errands'], ['landmark', 'Sights'], ['people', 'People'], ['trade', 'Shops'], ['hill', 'Hills and river'], ['road', 'Streets'], ['gate', 'Gates'], ['supplies', 'Supplies'], ['rival', 'Rivals'], ['training', 'Training'], ['shortcut', 'Shortcuts'], ['event', 'Street events'], ['boss', 'Boss arena'], ['player', 'Players'], ['minor', 'Shrines']]
+export const mapShowing = (solo) => new Set(solo ? (solo === 'landmark' ? [] : [solo, ...(solo === 'trade' ? ['shops'] : solo === 'training' ? ['rival', 'shortcut'] : [])]) : ['quest', 'errand', 'people', 'trade', 'supplies', 'rival', 'training', 'shortcut', 'event', 'boss', 'player'])

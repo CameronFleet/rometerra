@@ -160,19 +160,16 @@ export function campaign(s, { btn, actions, display, close, travel, save, hud, s
         : '')
     )
   }
-  function journal() {
+  // For the Quests page (journal.js feud()): what is next, and the words of the dispatch.
+  function parts() {
     const m = mission(s)
-    let out = m
-      ? card(m) + (s.track !== 'watch' || s.focus || s.errand || !isTracked(s) ? btn('Track dispatches', 'track watch') : btn('Untrack', 'untrack'))
-      : '<h2>✓ The Feud</h2><p>' + countText(s) + '</p>' + actions(btn('History', 'history'))
-    if (s.watch.decisions.length)
-      out +=
-        '<details><summary>Decisions · ' +
-        s.watch.decisions.length +
-        '</summary>' +
-        s.watch.decisions.map((v, i) => '<h2>' + chapters[i][0] + '</h2>' + chapters[i][8 + v]).join('') +
-        '</details>'
-    return out + '<hr>'
+    if (!m) return { over: countText(s) }
+    const req = nextSupply(s, m.need)
+    return {
+      go: s.watch.board ? 'resume' : 'guide',
+      supplies: Object.keys(m.need).length ? '<h3>Supplies for this stop</h3>' + actions(needs(m.need)) + (req ? '<small>First: ' + nextLabel(s, m) + '</small>' : '') : '',
+      text: !m.leg ? m.c[1] + ' · “' + m.c[2] + '”' : '', // (its name and place stand under Next already)
+    }
   }
   function encounter() {
     const b = s.watch.board,
@@ -344,5 +341,5 @@ export function campaign(s, { btn, actions, display, close, travel, save, hud, s
     }
     return true
   }
-  return { handle, journal, card, nextLabel }
+  return { handle, parts, card, nextLabel }
 }

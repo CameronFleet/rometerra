@@ -6,7 +6,7 @@ import { inkStage, onDuty } from './ink-view.js' // M1 hook: the opening, Ink an
 import { text as sliceText } from './quests/text-slice.js' // M1 hook: the First Day's words
 import { cinema, flights } from './flyovers.js'
 import { replaceSave } from './game.js'
-import { scene, listQuests, tales, trackedExtra, progressTale, taleStep } from './stories.js'
+import { scene, tales, trackedExtra, progressTale, taleStep } from './stories.js'
 import { speak } from './conversation.js'
 import { purse } from './presentation.js' // M1 hook
 import { laboratory, badge } from './testing.js'
@@ -16,7 +16,8 @@ import { journey, cancelPath, radarWidth, resizeGesture, radarZoom, clampZoom } 
 import { showKit } from './preview.js'
 import { discard, pickup, expire, quantity } from './satchel.js'
 import { progress, promotions, destination } from './game.js'
-import { jobIcons, jobs, available, accept, deliver } from './jobs.js'
+import { jobs, available, accept, deliver } from './jobs.js'
+import { errandsView } from './errands-view.js'
 import { streetEvents, ledger, posts, charter, episodes } from './civic.js'
 import { score } from './audio.js'
 import { money, pay, coins, retail, provisions, provision } from './game.js'
@@ -26,7 +27,7 @@ import { carried, unworn, slots, lootNames, equipment, equip } from './kit.js'
 import { encounter } from './boss.js'
 import { arena } from './boss-data.js'
 import { field } from './field.js'
-import { districts, zones, zoneAt, shopAt, shops, walkable, turf } from './world.js'
+import { zones, zoneAt, shopAt, shops, walkable, turf } from './world.js'
 import { deskQuery, uiScale, heading, step, panelKeys, moveKeys, lookKeys, lookAxes, typing, hints, keyRows } from './desktop.js'
 import { baths, clues } from './baths.js'
 import { streetView } from './street-view.js'
@@ -66,7 +67,6 @@ import {
   finish,
   ending,
   story,
-  sides,
 } from './game.js'
 import { directory, draw, mapTarget, cityChart, greatNearby, filters, optional, presets, presetFor, filterCounts, matches, mapExtras } from './map.js'
 import { die, icon } from './icons.js'
@@ -600,7 +600,7 @@ const dockState = () =>
       Skills: () => [s.xp, s.intro],
       Journal: () => [
         s.step, s.track, s.errand, s.focus, s.untracked, s.calendar, s.parked, s.orders, s.helped, s.posts, s.survey, s.heard,
-        s.tales, s.watch, s.side, s.bath.step, s.intro, s.bag, s.choice, oddJobs(),
+        s.tales, s.watch, s.side, s.bath.step, s.intro, s.bag, s.choice, s.quests, s.papers,
       ],
     }[dockPage](),
   )
@@ -1229,7 +1229,7 @@ const events = streetEvents(s, p, view, { btn, display, travel, change, close, n
 // Round 13 map: the street event staged right now appears under Street events.
 // Round 13 boss: the Cacus fire pit is always on the map. Online it's the shared fight; offline (or alone) a
 // citizen can wake a local Cacus at the altar (round 14).
-const bossPin = { id: 'cacus', ...arena, sub: 'Boss · offer flame to wake him', act: 'firepit' }
+const bossPin = { id: 'cacus', ...arena, sub: 'Boss · offer flame to wake him', act: 'firepit' } // (on the minimap; the big map has him among the errands)
 mapExtras.push(bossPin)
 const stageEvent = view.stage
 view.stage = (q, i) => {
@@ -1243,7 +1243,7 @@ const feud = campaign(s, { btn, actions, display, close, travel, save, hud, soun
 const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel, travel }) // M2 hook: travel to the Ara Martis after the drill
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
-const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))), pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
+const m1 = questsStage(s, view, { feud: () => feud.parts(), errands: () => chores, p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))), pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
 const sk = skillsStage(s, view, { p, save, hud, notify, sound, close, display, btn, m1, travel, journey: (a, d) => journey(a, d, view.yaw), getPath: () => path, walk: (steps) => (stop(), (path = steps), document.body.classList.add('moving')) }) // M2 hook
 const questArena = arenaStage({ s, p, view, patrol, travel, save, hud, notify, sound, halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // quest arena hook: quest fights on the street's combat (arena.js)
 const sand = sandStage({ s, p, view, patrol, m1, travel, save, hud, notify, sound, audio, act: (k) => act(k), busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active(), halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // games
@@ -1315,7 +1315,7 @@ function unmountMap() {
   if (!cityMap) return
   cityMap.destroy()
   cityMap = null
-  document.body.classList.remove('mapOpen', 'mapDrawer')
+  document.body.classList.remove('mapOpen', 'mapDrawer', 'mapUnder')
 }
 const mapDot = (f) => '<i style="--c:' + (filters.find((q) => q.key === f)?.color || '#888') + '"></i>'
 const walkAct = (e) => (e.act === 'waypoint' ? 'mapwalk ' + e.key : e.act)
@@ -1334,6 +1334,7 @@ const grandOn = () => mapShowing(mapSolo)
 // Four seals on the map itself, for what he looks for most: one tap shows only that, another shows everything again.
 const seals = [
   ['quest', 'Quests', '<path d="M12 4v10M12 18.5v.5"/>'],
+  ['errand', 'Errands', '<path d="M8 4h8v3H8zM6 5.5H5V20h14V5.5h-1M8.5 12h7M8.5 16h5"/>'],
   ['trade', 'Shops', '<path d="M5 9h14l-1.5 10h-11zM8.5 9c0-6 7-6 7 0"/>'],
   ['landmark', 'Sights', '<path d="M4 9l8-5 8 5zM6 10v8M12 10v8M18 10v8M4 19.5h16"/>'],
   ['training', 'Training', '<path d="M5 19L18 6M14 5l5 5M4 15l5 5"/>'],
@@ -1352,6 +1353,7 @@ function grandFilters(el) {
 function grandList(el) {
   const q = mapQuery.trim()
   let html = ''
+  if (mapSolo === 'errand' && !q) return void (el.innerHTML = chores.list(cityMap.list.filter((e) => e.errand).map((e) => e.errand)))
   for (const [kind, label] of mapKinds) {
     if (mapSolo && !q && mapSolo !== kind && !(mapSolo === 'training' && kind === 'rival')) continue
     if (!mapSolo && !q && kind === 'minor') continue
@@ -1367,6 +1369,7 @@ function grandList(el) {
   el.innerHTML = html || '<p class="more">Nothing matches “' + q.replace(/</g, '') + '”</p>'
 }
 function grandCard(el, n) {
+  if (n.group || n.errand) return void (el.innerHTML = '<button class="mcX" data-act="mapclear" aria-label="Close this card">×</button>' + (n.group ? '<strong>' + n.name + '</strong>' + chores.list(n.group.map((e) => e.errand)) : chores.card(n.errand)))
   const e = n.key ? n : null
   if (!e || e.act === 'waypoint') waypoint = { x: n.x, z: n.z }
   const line = e ? cardLine(e) : ''
@@ -1435,7 +1438,9 @@ function mapCard(n) {
   }
   const e = n.key ? n : null
   el.hidden = false
+  el.classList.toggle('many', !!n.group)
   if (grand()) return grandCard(el, n)
+  if (n.errand) return void (el.innerHTML = '<button class="mcX" data-act="mapclear" aria-label="Clear selection">×</button>' + chores.card(n.errand))
   if (!e) waypoint = { x: n.x, z: n.z }
   el.innerHTML =
     '<div class="mcInfo">' + mapDot(e ? e.f : 'landmark') + '<div><strong>' + (e ? e.name : 'Open ground') + '</strong><small>' +
@@ -1448,6 +1453,13 @@ function mapSync() {
   mapList()
   cityMap?.redraw()
 }
+// The errands' list, card and page (errands-view.js).
+const chores = errandsView({
+  s, p, btn, actions, needs, display, menu, needsOf: (k) => goItem(k),
+  map: () => cityMap, abroad: () => !!view.region, showing: () => mapSolo,
+  solo(kind) { mapSolo = kind; mapOn = new Set([kind]); cityMap?.refresh(); mapSync() },
+  drawer: mapDrawer, card: mapCard,
+})
 function layer(name) {
   if (page !== 'Map') menu('Map')
   if (!presets[name]) return
@@ -1546,6 +1558,7 @@ function mapAct(a, k) {
   if (!cityMap) return false
   if (a === 'mapkind') {
     mapSolo = k && k !== mapSolo ? k : null
+    if (grand()) chores.under()
     if (mapQuery) $('#mapSearch').value = mapQuery = ''
     cityMap.refresh()
     $('#mapList').scrollTop = 0
@@ -1562,7 +1575,7 @@ function mapAct(a, k) {
     const e = cityMap.focus(k)
     if (!e) return true
     mapCard(e)
-    if (!desk) mapDrawer(false)
+    if (!desk) mapDrawer(false), document.body.classList.remove('mapUnder')
     $('#mapList .sel')?.classList.remove('sel')
     $('#mapList [data-key="' + k + '"]')?.classList.add('sel')
     return true
@@ -1573,6 +1586,7 @@ function mapAct(a, k) {
   } else if (a === 'mapclear') {
     cityMap.clear()
     mapCard(null)
+    if (grand() && mapSolo === 'errand' && !desk) chores.under() // (back to the list he came from)
     return true
   } else if (a === 'mapme') {
     cityMap.centre(p)
@@ -1583,6 +1597,7 @@ function mapAct(a, k) {
     mapCard(null)
     cityMap.refresh()
   } else if (a === 'drawer') {
+    document.body.classList.remove('mapUnder')
     mapDrawer()
     return true
   } else return false
@@ -1775,6 +1790,7 @@ function menu(name, auto = false) {
         (s.intro === 4 && (!spare(s, 'bread') || s.meal >= healing.bread)
           ? btn('Eat a practice ration', 'practiceFood', true)
           : '') +
+        m1.door('papers') +
         (desk ? grid(s, btn).replace('Hold for actions', 'Right-click or hold for actions') : grid(s, btn)) +
         (s.laurel ? '<p>Laurel · ' + s.laurel + ' harvests left</p>' : '') +
         (s.meal ? '<p>Prepared · +' + s.meal + ' HP</p>' : ''),
@@ -1799,7 +1815,7 @@ function menu(name, auto = false) {
         sum +
         ' <b>Civic level ' +
         rank(s) +
-        '</b></div><div class="skills">' +
+        '</b></div>' + m1.door('standing') + '<div class="skills">' +
         Object.entries(s.xp)
           .map(([k, xp]) => {
             const { lv, earned, required, left, ratio } = progress(xp)
@@ -1868,102 +1884,9 @@ function menu(name, auto = false) {
     mountMap()
   } else if (name === 'Journal') {
     if (!auto) teach('journal')
-    const journal = listQuests(
-      s,
-      btn,
-      oddJobs(),
-      '<article><strong>Tutorial · First Day in Rome</strong><div>' +
-        btn(lessonFor(s) ? 'Leave tutorial' : 'Replay tutorial', 'tutorial') +
-        (view.region ? '' : btn('Replay flyovers', 'movies')) +
-        '</div></article>',
-    )
-    let html =
-      journal.stories +
-      actions(btn('Courier posts · ' + s.posts.length + ' / 12', 'posts', true)) +
-      '<small>' +
-      s.helped +
-      ' street events · 15 denarii for every three</small><hr>' +
-      feud.journal() +
-      '<h2>Witnesses of Rome · ' +
-      s.survey.length +
-      ' / ' +
-      districts.length +
-      '</h2><p>Explore the fourteen regions and collect local accounts. Each new witness pays 6 denarii and grants 8 Oratory XP. Every fourth earns another 30 denarii.</p>' +
-      actions(
-        districts
-          .filter((n) => !s.survey.includes(n.id))
-          .slice(0, 3)
-          .map((n) => go(n.id))
-          .join(''),
-      ) +
-      '<hr>' +
-      '<h2>The double toll</h2><p>' +
-      (s.bath.step >= 4 ? '✓ The tally is settled.' : 'Search the baths for a collector’s missing list.') +
-      '</p>' +
-      actions(go('baths')) +
-      '<hr>' +
-      '<h2>Cacus of the Aventine</h2><p>A fire-breathing giant sleeps in the pit below the Aventine. Offer flame at his altar to wake him, alone or with other citizens, and step out of the red rings he paints. He drops 12 denarii, and sometimes Cacus’s mantle or Vulcan’s fang. Bring decent kit: about Brawling 12 and a spear, sword or sling.</p>' +
-      actions(btn('Walk to the fire pit', 'firepit')) +
-      '<hr>' +
-      '<h2>Street voices</h2><p>' +
-      s.heard.length +
-      ' of ' +
-      Object.keys(residents).length +
-      ' neighbours heard. Seek out their stories to train Oratory.</p>' +
-      actions(btn('Meet the neighbours', 'voices')) +
-      '<hr>'
-    const old = isTracked(s) && !s.focus && !s.errand && !lessonFor(s) ? s.track : '' // the storyline tracked now
-    for (const id of ['main', 'nia', 'rufus', 'orders']) {
-      const t = task(s, id)
-      if (!t) {
-        html +=
-          '<h2>✓ ' +
-          (id === 'main' ? 'A City Divided' : sides[id][0]) +
-          '</h2><small>' +
-          (id === 'main' ? ending(s) : sides[id][2]) +
-          '</small>'
-        continue
-      }
-      let hints = ''
-      for (const k in t[5]) {
-        const recipe = recipes.Cooking[k] || recipes.Pottery[k]
-        if (recipe)
-          hints +=
-            '<small>' +
-            items[k][0] +
-            ' · ' +
-            list(recipe[1]) +
-            '</small>' +
-            actions(
-              Object.keys(recipe[1])
-                .map((i) => go(goItem(i)))
-                .join('') + go(goItem(k)),
-            )
-      }
-      html +=
-        '<h2>' +
-        (old === id ? '◆ ' : '') +
-        t[1] +
-        '</h2><small>' +
-        {
-          main: 'Story · ' + s.step + ' of ' + story.length + ' steps completed',
-          nia: 'Ferry errand',
-          rufus: 'Courier errand',
-          orders: s.orders + ' contracts filled',
-        }[id] +
-        '</small><p>' +
-        t[2] +
-        '</p>' +
-        (t[5] ? actions(needs(t[5])) : '') +
-        hints +
-        actions(
-          btn('Visit ' + sites[t[0]].name, 'visit ' + id, true) +
-            (id === 'main' && s.step === 6 ? go('rufus') : '') +
-            (old === id ? btn('Untrack', 'untrack') : btn('Track', 'track ' + id)),
-        ) +
-        '<hr>'
-    }
-    display(name, 'Quest journal', m1.journal(html + journal.completed)) // M1 hook: Commentarii, series, Papers
+    const page = m1.journal() // (journal.js; the errands are on the map, errands.js)
+    display(name, page.title, page.html)
+    if (!auto) (docked() ? dockBody : panel).querySelector('.jr.fo')?.scrollIntoView({ block: 'nearest' })
   } else if (name === 'Settings') {
     display(
       name,
@@ -1983,8 +1906,9 @@ function menu(name, auto = false) {
         btn('Street events', 'eventTest') +
         '</div></details>' +
         m1.devPanel() + // M1 hook: Testing · quests (only with ?dev=1)
+        (view.region ? '' : actions((s.intro == null ? btn('Replay tutorial', 'tutorial') : btn('Leave tutorial', 'tutorial')) + btn('Replay flyovers', 'movies'))) +
         actions(btn(s.running ? 'Running · Walk instead' : 'Walking · Run instead', 'pace')) +
-        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Journal</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap the gold arrow for your next stop, or the line with your quest above the bottom bar: it opens with Go, the quest log and Untrack. Track any quest again under Quests. The orb at the top left is your health, the ring round it your stamina. Tap the minimap to walk. Pinch it or scroll over it to zoom. Drag its lower left corner to resize it or tap the upper right to expand. Find the Balneum investigation under Places. Visiting the great baths prepares 6 HP for your next fight. The map’s Minor sites filter lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Or drag the ring at the lower left to walk and push it to the rim to run (Settings → Joystick). Online, rivals are shared with other citizens, those outside the walls (and the Subura after dark) attack on sight, and Cacus, a fire-breathing giant, rises in his pit below the Aventine every 30 minutes. Don’t wait: tap his card at the altar to offer flame and he wakes in a few seconds, alone or with friends (a second offering wakes him at once, and he grows stronger for each fighter). Offline you can still fight him alone (Map → Boss arena). Step out of the red rings he paints on the ground. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera here in Settings (the cog in the bottom bar). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>The journal lets you switch between the feud and the grain investigation. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">WASD Walk · Shift Run · Arrows Turn and tilt · Scroll Zoom · R Centre view<br>E or Space Talk · I Inventory · C Equipment · K Skills · J Quests · M Map · Esc Close · H All keys</small><hr><small>' +
+        '<div class="actions"><button class="action" data-open="Skills">Skills</button><button class="action" data-open="Journal">Quests</button><button class="action" data-open="Map">Map</button></div><hr><small>ROME OF LEGEND  ·  JANUARY 49 BC</small><p>You are Lucius, a courier caught between the rival crews of Clodius and Milo as Pompey leaves Rome.</p><h2>How to play</h2><p>Tap the gold arrow for your next stop, or the line with your quest above the bottom bar: it opens with Go, the quest’s page and Untrack. Track any quest again under Quests, and any errand on the map under Errands. The orb at the top left is your health, the ring round it your stamina. Tap the minimap to walk. Pinch it or scroll over it to zoom. Drag its lower left corner to resize it or tap the upper right to expand. Stories, odd jobs and contracts are on the map under Errands, the Balneum investigation too. Visiting the great baths prepares 6 HP for your next fight. The map’s Minor sites filter lists small sites from the plan. Tap the street to walk, drag to turn, pinch to zoom. Or drag the ring at the lower left to walk and push it to the rim to run (Settings → Joystick). Online, rivals are shared with other citizens, those outside the walls (and the Subura after dark) attack on sight, and Cacus, a fire-breathing giant, rises in his pit below the Aventine every 30 minutes. Don’t wait: tap his card at the altar to offer flame and he wakes in a few seconds, alone or with friends (a second offering wakes him at once, and he grows stronger for each fighter). Offline you can still fight him alone (Map → Errands). Step out of the red rings he paints on the ground. Hold a place or person to examine it. Walk through the marked doors. Inside, drag up to look at the ceiling or drag down to see the floor. Reset the camera here in Settings (the cog in the bottom bar). Hold a slot to drop items. Collect them within 30 minutes of play. Eat heals or prepares a meal for the next fight. Equip puts on your strongest kit. Use follows a pinned item or gathers nearby when empty. Change pace here in Settings.</p><p>Quests lists every quest, The Feud among them: tap one for its page. Show done and Hide done are at the top. Papers are in Inventory, your standing and vows in Skills. Find rivals on the map. Tap a dropped purse, then equip gear in Inventory. Duplicate items earn five extra denarii. For a mission, choose Fight in the street and tap either gang. Lucius moves into weapon range. Each tick lasts 0.6 seconds. Spears reach past fists. Throw pila or use a sling with glandes from Titus. Rivals throw stones back at range. Hits train Brawling. Steel shields mean a block. A critical strike adds half damage, rounded up, capped at two above max. MAX marks a perfect natural roll. Tap away to disengage. The board offers a slower tactical route. Visit Titus for upgrades.</p><small class="keys">WASD Walk · Shift Run · Arrows Turn and tilt · Scroll Zoom · R Centre view<br>E or Space Talk · I Inventory · C Equipment · K Skills · J Quests · M Map · Esc Close · H All keys</small><hr><small>' +
         (storage
           ? 'Progress saves automatically in this browser.'
           : 'Storage is blocked. Progress is temporary.') +
@@ -2006,61 +1930,6 @@ const remarks = {
   nia: 'Sixteen crossings yesterday. Not one passenger coming back.',
   gaius: 'A dropped pot sings one clear note. That’s how I know when the apprentices are awake.',
   livia: 'When the Senate sits late we sell out of honey cakes. Make of that what you will.',
-}
-function oddJobs() {
-  let html = '<h2 id="odd">Odd jobs</h2>'
-  if (s.parked && !s.errand)
-    return (
-      html +
-      '<p>' +
-      jobs[s.parked][0] +
-      '</p>' +
-      actions(btn('Track', 'unpark') + btn('Walk there', 'unpark walk', true) + btn('Leave job', 'cancelJob'))
-    )
-  if (s.errand) {
-    const [name, to, desc] = jobs[s.errand]
-    return (
-      html +
-      '<p>' +
-      desc +
-      '</p>' +
-      actions(
-        (isTracked(s) && !s.focus ? btn('Untrack', 'untrack') : btn('Track', 'resumeJob')) +
-          btn('Walk there · ' + destination(s).name, 'resumeJob walk', true) +
-          btn('Leave job', 'cancelJob'),
-      ) +
-      '<hr>'
-    )
-  }
-  return (
-    html +
-    '<small>Local work · Earn 6 XP and a few denarii</small>' +
-    Object.keys(jobs)
-      .sort((a, b) => distance(sites[a], p) - distance(sites[b], p))
-      .map((id) => {
-        const [name, to, , skill, d] = jobs[id]
-        const left = s.rests[id] - s.played
-        return (
-          '<div class="jobRow">' +
-          icon(jobIcons[id]) +
-          '<div><b>' +
-          name +
-          '</b><small>' +
-          sites[id].name +
-          (id === to ? '' : ' → ' + sites[to].name) +
-          ' · ' +
-          d +
-          ' d · ' +
-          skill +
-          '</small></div>' +
-          (isTracked(s) && s.focus === 'job' + id ? btn('Untrack', 'untrack') : btn('Track', 'follow job' + id, false, !(left > 0))) +
-          btn(left > 0 ? left + ' s' : 'Walk there', 'go ' + id, false, !(left > 0)) +
-          '</div>'
-        )
-      })
-      .join('') +
-    '<hr>'
-  )
 }
 function talk(n) {
   if (s.intro === 2 && n.id === 'flavia') {
@@ -2595,7 +2464,8 @@ function act(value) {
     save()
     hud()
     if (page === 'Journal') menu('Journal', true)
-    return notify('Untracked · Track it again under Quests')
+    if (page === 'Map') cityMap?.refresh(), mapCard(null), mapSync()
+    return notify('Untracked · Track it again under ' + (s.focus?.startsWith('q:') || s.focus === 'legion' || (!s.focus && !s.errand && s.track === 'watch') ? 'Quests' : 'Errands, on the map'))
   }
   if (a === 'pill') return pill.tap(), pillSync()
   if (choosesQuest(a, k) && retrack(s)) pill.step()
@@ -2608,6 +2478,7 @@ function act(value) {
   if (a === 'legion' && legion.handle(k)) return // Round 13 legion hook
   if (a === 'm1' && (k === 'follow' || k === 'log' || k === 'golog')) teach('track') // hotfix 20 Dec: the quest log has no Follow for a quest already followed // M1 hook: the First Day's last lesson is following it
   if (a === 'sand') return sand.act(k, extra) // games
+  if (chores.act(a, k)) return // errands
   if (m1.act(a, k, extra)) return // M1 hook: quest steps, Journal tabs, papers, vows
   if (tools(a, k, extra)) return
   if (a === 'unpark' || a === 'resumeJob') {
@@ -2845,7 +2716,7 @@ function act(value) {
     s.errand = ''
     save()
     hud()
-    return menu('Journal')
+    return chores.act('errands')
   }
   if (a === 'advance' && courseGate()) return travel(courseGate()) // M2-W10 hook: Go runs to the next gate
   if (a === 'advance' && !lessonFor(s) && m1.advance()) return // M1 hook: Go walks to the quest step
