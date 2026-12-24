@@ -564,7 +564,8 @@ export const segments = (lines) =>
 export const water = segments([river]),
   paths = segments(roads)
 export function near(arr, x, z, r) {
-  for (const q of arr) {
+  for (let i = 0; i < arr.length; i++) {
+    const q = arr[i]
     if (
       x < Math.min(q.x, q.X) - r ||
       x > Math.max(q.x, q.X) + r ||

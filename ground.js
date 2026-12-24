@@ -42,7 +42,7 @@ export function within(x, z) {
     crossings = []
     for (const q of ring) if (q.z > z !== q.Z > z) crossings.push(((q.X - q.x) * (z - q.z)) / (q.Z - q.z) + q.x)
   }
-  for (const c of crossings) if (x < c) inside = !inside
+  for (let i = 0; i < crossings.length; i++) if (x < crossings[i]) inside = !inside
   return inside
 }
 // Smooth value noise, the same every time.
@@ -69,7 +69,8 @@ export const parks = [
 ]
 export const park = (x, z) => {
   let g = 0
-  for (const [a, b, r] of parks) {
+  for (let i = 0; i < parks.length; i++) { // (asked for every corner of the ground as it is laid: no lists are made or walked here)
+    const o = parks[i], a = o[0], b = o[1], r = o[2]
     if (Math.abs(x - a) >= r + 25 || Math.abs(z - b) >= r + 25) continue
     const d = Math.hypot(x - a, z - b)
     if (d < r + 25) g = Math.max(g, Math.min(1, (r + 25 - d) / 25))
@@ -117,7 +118,10 @@ export function cliffAt(x, z) {
       for (const k of lots) cliffs.set(k, [...(cliffs.get(k) || []), q])
     }
   }
-  return (cliffs.get(lot(x, z)) || []).some((q) => { const at = byWall(q, x, z); return at && at.back > 0.1 && at.back < 3.3 })
+  const list = cliffs.get(lot(x, z))
+  if (!list) return false
+  for (let i = 0; i < list.length; i++) { const at = byWall(list[i], x, z); if (at && at.back > 0.1 && at.back < 3.3) return true }
+  return false
 }
 // The land grid's colours as bytes, linear like every other vertex colour.
 export const paintGround = (geometry, dx = 0, dz = 0) => drain(paintWork(geometry, dx, dz))
