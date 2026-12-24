@@ -10,7 +10,7 @@
   flex-direction: column;
   align-items: center;
   gap: clamp(3px, 1vh, 10px);
-  width: min(430px, 100%);
+  width: min(740px, 100%); /* (room for the widest name, 700 px: what sticks out of the column is cut off) */
   height: 100%;
   max-height: 860px;
   padding: max(clamp(10px, 3vh, 30px), env(safe-area-inset-top)) 18px max(12px, env(safe-area-inset-bottom));
@@ -39,22 +39,28 @@
   text-shadow: 0 2px 0 #7a3a12, 0 4px 18px #000a;
   text-wrap: balance;
 }
-#questCard.won .moment { flex: 1 1 84px; min-height: 72px; max-height: 270px; width: 100%; z-index: 0; display: grid; place-items: center; }
+#questCard.won .moment { flex: 1 1 84px; min-height: 72px; max-height: 270px; width: 100%; z-index: 0; display: grid; grid-template: 100% / 100%; place-items: center; place-content: center; }
+#questCard.won .moment > * { grid-area: 1 / 1; }
 #questCard.won .wreath { position: relative; width: 100%; height: 100%; overflow: visible; }
 #questCard.won .wreath .l path { fill: url(#dnL); }
 #questCard.won.main .wreath .l path { fill: url(#dnG); }
 #questCard.won .wreath .l path.stem { fill: none; stroke: #7c8f45; stroke-width: 3; stroke-linecap: round; }
 #questCard.won.main .wreath .l path.stem { stroke: #c98a2c; }
 /* The light behind it: rays for the main story, a glow for the rest. */
-#questCard.won .glow {
-  position: fixed; /* (centred by .moment's grid; so it neither ends at the column's edge nor makes the page scroll) */
+/* (A point in the middle, and the light fixed round it, so it neither ends at the column's edge nor makes the page scroll.
+   WebKit puts a fixed child of a grid at the corner of its cell, never in the middle: hence the point.) */
+#questCard.won .glow { width: 0; height: 0; }
+#questCard.won .glow::before {
+  content: '';
+  position: fixed;
   width: 760px;
   height: 760px;
+  margin: -380px;
   border-radius: 50%;
   background: radial-gradient(circle, #ffb84a55, #ffb84a18 34%, transparent 60%);
   pointer-events: none;
 }
-#questCard.won.main .glow {
+#questCard.won.main .glow::before {
   background: radial-gradient(circle, #ffc65a88, #ffb84a22 36%, transparent 62%), repeating-conic-gradient(#ffd98a26 0 7deg, transparent 7deg 20deg);
   -webkit-mask: radial-gradient(circle, #000 20%, transparent 66%);
   mask: radial-gradient(circle, #000 20%, transparent 66%);
@@ -111,7 +117,7 @@
 @keyframes dnFall { from { transform: translate(0, -8vh) scale(var(--s)); opacity: 1; } 80% { opacity: 1; } to { transform: translate(var(--x), 104vh) rotate(var(--r)) scale(var(--s)); opacity: 0; } }
 #questCard.won:not(.end) .top { animation: dnIn .3s ease-out both; }
 #questCard.won:not(.end) h2 { animation: dnPop .55s ease-out .06s both; }
-#questCard.won:not(.end) .glow { animation: dnGlow 1.3s ease-out both; }
+#questCard.won:not(.end) .glow::before { animation: dnGlow 1.3s ease-out both; }
 #questCard.won:not(.end) .coin { transform-origin: 100px 90px; animation: dnCoin .5s ease-out .2s both; }
 #questCard.won:not(.end) .stem { animation: dnStem .5s ease-out .25s both; }
 #questCard.won:not(.end) .l path:not(.stem) { animation: dnLeaf .16s ease-out calc(.28s + var(--i) * .055s) both; }
