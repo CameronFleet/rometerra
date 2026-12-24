@@ -195,7 +195,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   // ---- A race
   function line() {
     race = create({ seed: seedFrom + round * 7, you: mine, level: level() ?? LEVEL, star: star(), ...(ride ? { crowd: [mine], laps: 7 } : {}) })
-    if (ride) Object.assign(race.you, { s: 4, d: 9.2, v: 3 })
+    if (ride) Object.assign(race.you, { s: 4, d: 9.2, v: 3 }), (race.things = []), (race.strips = [])
     act = {}; honour = 0; const goodAt = race.you; goodAt.good = learnt; race.teach = ride; race.knows = !(kind !== 'free' || (fresh && round < 3)); later = null; shownHint = ''; slow = 0; slowed = false
     for (const q of race.teams) act[q.colour] = { stride: race.roll(), legs: [0, 0.27, 0.55, 0.81].map((v) => v + race.roll() * 0.12), axle: null, yaw: PI / 2, roll: 0, spin: 0, jolt: 0, fall: null, was: null }
     owed = 0; seen = null; hold = 0; hand.lean = hand.pull = 0; hand.cut = false; crowd = { full: ride ? 0.12 : 0.75, cheer: 0.1, beat: 0 }; sc.clear()
