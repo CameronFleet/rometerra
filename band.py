@@ -7,13 +7,13 @@ def N_(m): return nn(m) if isinstance(m,str) else m
 def V(s): return [N_(x) for x in s.split()] if isinstance(s,str) else [N_(x) for x in s]
 class Band:
     def __init__(s,bars,beats,bpm,seed,wet=1.,swing=0.,tail=5,warp=None):
-        s.bar=beats;s.bars=bars;n=nround(bars*beats*60/bpm);s.n=n;s.u=n/SR/(bars*beats);s.rng=np.random.default_rng(seed);s.S=Sect(n,tail);s.tr=s.S.tracks(*KIND);s.w=wet;s.sw=swing;s.dr={k:Drift(s.rng,.007,.005) for k in KIND};s.warp=warp
+        s.bar=beats;s.bars=bars;n=nround(bars*beats*60/bpm);s.n=n;s.u=n/SR/(bars*beats);s.rng=np.random.default_rng(seed);s.S=Sect(n,tail);s.tr=s.S.tracks(*KIND);s.w=wet;s.sw=swing;s.df={k:Drift(s.rng,.007,.005) for k in KIND};s.warp=warp
     def t(s,b,k=None):
         i=np.floor(b);f=b-i
         if s.sw: f=f*(1+s.sw) if f<=.5 else (1+s.sw)/2+(f-.5)*(1-s.sw)
         x=(i+f)*s.u
         if s.warp:x+=s.warp(b)
-        return x+(s.dr[k]() if k else 0)
+        return x+(s.df[k]() if k else 0)
     def pl(s,b,ms,v=.6,k='lyre',pan=-.2,tau=1.2,sp=.016,dur=3.,down=None,model=.8):
         lyre(s.tr[k],s.t(b,k),V(ms),float(np.clip(v*(1+s.rng.normal(0,.05)),.05,1)),s.rng,pan,k,tau=tau,model=model,spread=sp,dur=dur,down=down)
     def pipe(s,ev,inst_='oboe',k='voice2',pan=.1,vib=12,g=1.,double=None,tongue=None,mul=1.,breathy=True):
