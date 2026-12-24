@@ -468,11 +468,10 @@ h2,
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.opening > :not(#world, #welcome, #veil),
+.opening > :not(#world, #welcome, #veil, #sorry),
 #welcome[hidden] {
   display: none !important;
 }
-body.opening > #sorry { display: grid !important; } /* (index.html: the game didn't load. It must be seen at the title of all places.) */
 #welcome {
   position: fixed;
   inset: 0;
