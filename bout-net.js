@@ -26,7 +26,7 @@ Object.assign(MOVES, {
 })
 WAVES['thrust+'] = { first: 'thrust', then: [{ m: 'thrust', n: 'And again', after: 2200, k: 0.9 }] }
 
-export const NETWAY = { turn: 2.8, walk: 2.6, max: 232, hit: 9, speed: 4, moves: ['cast', 'jab'], later: ['thrust+', 'spin'], turned: 3.4, heat: 1.15, pace: 1, bite: 1.58, kits: { samnite: 0.9, gaul: 1.2, murmillo: 0.72, secutor: 0.57, retiarius: 1 }, every: [2300, 3000] }
+export const NETWAY = { turn: 2.8, walk: 2.6, max: 232, hit: 9, speed: 4, moves: ['cast', 'jab'], later: ['thrust+', 'spin'], turned: 3.4, heat: 1.15, pace: 1, bite: 1.58, kits: { samnite: 0.9, gaul: 1.2, murmillo: 0.72, secutor: 0.57, retiarius: 1, hoplomachus: 0.8 }, every: [2300, 3000] }
 
 const step = (q, f, x, z, me) => {
   if (!q.open(x, z) || (Math.hypot(x - me.x, z - me.z) < 1.05 && Math.hypot(x - me.x, z - me.z) < Math.hypot(f.x - me.x, f.z - me.z))) return false

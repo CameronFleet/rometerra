@@ -14,7 +14,7 @@ import { MOVES, WAVES, OPEN, createQuestFight, questTick, questSend, isOpen, sha
 import { inShape } from './foes.js'
 import { strike } from './brawl.js'
 import { NET, NETWAY, DRAG, netBefore, netAfter, netted } from './bout-net.js'
-import { TYPES, TYPEWAYS, TYPESAY, HELD, HALF_UP, ANSWER, CHARGE, own, ownTick, brace, throwNet } from './bout-types.js'
+import { TYPES, TYPEWAYS, TYPESAY, HELD, HALF_UP, ANSWER, CHARGE, own, ownTick, brace, throwNet, dare, worthOf, POINT } from './bout-types.js'
 
 export const HALF = [29.4, 17.4] // the sand he can use: half-axes, a step inside the wall (great.js colosseum)
 export const onSand = (u, v, r = 0) => Math.hypot(u / (HALF[0] - r), v / (HALF[1] - r)) <= 1
@@ -79,7 +79,7 @@ Object.assign(WAVES, {
 export const WAYS = {
   samnite: { turn: 2, walk: 2.3, max: 204, hit: 9.5, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, kits: { gaul: 1.3, secutor: 1.15 }, every: [3000, 3900] },
   gaul: { turn: 1.9, walk: 2.4, max: 202, hit: 11, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'greatsweep+', 'longchop+'], pace: 0.85, kits: { thracian: 1.55, secutor: 1.15 }, every: [3200, 4200] },
-  thracian: { turn: 3.2, walk: 3.4, max: 208, hit: 9.5, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, bite: 1.05, kits: { samnite: 1.12, secutor: 1.25 }, every: [2700, 3500] },
+  thracian: { turn: 3.2, walk: 3.4, max: 208, hit: 9.5, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, bite: 1.05, kits: { samnite: 1.12, secutor: 1.25, hoplomachus: 0.75 }, every: [2700, 3500] },
   ...TYPEWAYS,
   retiarius: NETWAY,
 }
@@ -96,7 +96,7 @@ export const CROWD = {
   start: 34, brave: 18, known: 8, // brave: the bad match on purpose; known: he let this man stand the last time
   drift: [0.1, 1.7], bored: 2.6, after: 6000, far: 9, away: 4, // points a second; ms with nothing to see; metres; points a second
   late: 900, // ms before it lands: out of the red this late is nerve
-  gain: { late: 6, hit: 4.5, round: 3, salute: 15, comeback: 7, out: 4, held: 6, cast: 5 },
+  gain: { late: 6, hit: 4.5, round: 3, salute: 15, comeback: 7, out: 4, held: 6, cast: 5, dare: 4 },
   fresh: [1, 0.75, 0.5, 0.3], // the same thing again among the last three
   call: { first: 3000, gap: 8000, lasts: 13000, met: 5, missed: 4 },
   bread: [48, 68, 88], rearm: 20, loaves: 5, heal: 0.17, lies: 20000,
@@ -108,8 +108,8 @@ export const mood = (v) => (v < 28 ? 0 : v < CROWD.side ? 1 : v < CROWD.roar ? 2
 export const CALLS = ['late', 'round', 'salute', 'hit']
 
 // The three men, the gentlest first: what they are of WAYS, and what a win over them is worth.
-export const LADDER = { gaul: 0.94, samnite: 1.1, thracian: 1.22, murmillo: 1.1, secutor: 1.18, retiarius: 1.2 }
-export const WORTH = { gaul: 1, samnite: 1.1, thracian: 1.22, murmillo: 1.2, secutor: 1.3, retiarius: 1.6 } // (the net man: more than Bis even in a hard match)
+export const LADDER = { gaul: 0.94, samnite: 1.1, thracian: 1.22, murmillo: 1.1, secutor: 1.18, retiarius: 1.2, hoplomachus: 1.1, provocator: 1.12, dimachaerus: 1.12 }
+export const WORTH = { gaul: 1, samnite: 1.1, thracian: 1.22, murmillo: 1.2, secutor: 1.3, retiarius: 1.6, hoplomachus: 1.3, provocator: 1.2, dimachaerus: 1.4 } // (the net man: more than Bis even in a hard match)
 // What he did to be liked, whatever came of it (the purse of a man who lost: bout-record.js). Waving is not on the list.
 export const deeds = ({ tally: t }) => t.late + t.round + t.comeback + 2 * t.calls + 0.5 * t.hit
 // How far the other man was worn down, 0 to 1 (1 is the finger).
@@ -120,7 +120,7 @@ export function man(id, name, style, { grade = LADDER[style] } = {}) {
   const S = styleOf(style), W = WAYS[style]
   return {
     id, name, style, level: Math.round(8 * grade), human: true,
-    acc: S.acc - 2, def: S.def - 1, hit: Math.max(2, Math.round(W.hit * grade)), speed: W.speed, reach: style === 'retiarius' ? S.reach : Math.min(2.6, S.reach), max: Math.round(W.max * grade),
+    acc: S.acc - 2, def: S.def - 1, hit: Math.max(2, Math.round(W.hit * grade)), speed: W.speed, reach: style === 'retiarius' ? S.reach : W.reach || Math.min(2.6, S.reach), max: Math.round(W.max * grade),
     walk: W.walk, turn: W.turn, moves: W.moves.slice(), every: W.every.slice(), first: 2600,
   }
 }
@@ -144,7 +144,7 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
     style, foe, me, pace: S.pace || 1, crowded: crowd, goal, met: 0,
     crowd: CROWD.start + (match(style, foe.style) === 'bad' ? CROWD.brave : 0) + (known ? CROWD.known : 0),
     recent: [], seen: 0, call: null, nextCall: Infinity, bread: [], thrown: 0, armed: CROWD.bread.map(() => true), awayFor: 0,
-    tally: { late: 0, hit: 0, round: 0, salute: 0, comeback: 0, out: 0, held: 0, cast: 0, calls: 0, missed: 0, loaves: 0, peak: 0 },
+    tally: { late: 0, hit: 0, round: 0, salute: 0, comeback: 0, out: 0, held: 0, cast: 0, dare: 0, calls: 0, missed: 0, loaves: 0, peak: 0 },
     result: '', did: ['', ''], sets: [fit(W.moves), fit(W.later)],
     ev: [], patient, flat: 0, stood: 0, heat: patient ? 1 : W.heat || 1.25, opening: null, serial: 0,
     dim: [], practised, // (false: his first bouts with this kit, and the shield's moment is wider)
@@ -168,6 +168,7 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
       if (dmg && round) dmg = Math.round(dmg * (S.flanks ? 2 : 1.25) + 0.3)
       // Fetching his net he has nothing between him and the blow: always a good one.
       if (off && b.net?.at === 'sand') dmg = Math.max(dmg, Math.round(S.hit * 0.8))
+      if (dmg) dmg = Math.max(1, Math.round(dmg * worthOf(b, off)))
       if (dmg && off && b.wall?.heavy) (dmg = Math.round(dmg * ANSWER.heavy)), (b.wall.heavy = false)
       if (dmg && off && b.hunt?.heavy) (dmg = Math.round(dmg * CHARGE.heavy)), (b.hunt.heavy = false)
       if (dmg && off && b.q.phase) dmg = Math.round(dmg * 1.45) // the second half goes quicker for a man who takes his openings
@@ -259,6 +260,7 @@ export function boutSend(b, m) {
   if (b.result) return false
   if (m.t === 'eat') return false // his own bag is at the gate
   if (m.t === 'brace') return brace(b)
+  if (m.t === 'dare') return dare(b) && (act(b, 'dare', CROWD.gain.dare), true)
   if (m.t === 'throw') return throwNet(b) && (act(b, 'cast', CROWD.gain.cast), true)
   if (m.t !== 'salute') return questSend(b.q, m.t === 'fight' ? { t: 'fight', k: m.k } : m), true
   const { q } = b, f = foeOf(b)
@@ -299,7 +301,7 @@ export function boutTick(b, dt, me) {
   // (Only a step of his own choosing: on his way back to his man he may well cross behind him. And never before the first red.)
   if (dt && !b.goal && b.net?.at !== 'sand' && b.mine !== false && b.began && gone / Math.max(far, 0.1) > 0.0012 * dt && far > 1.9) b.away = q.t
   if (!b.began) f.cd = Math.max(f.cd, 2) // no blow at all until the first red has been seen
-  q.back = q.t - (b.away ?? -1e9) < 350 && !shapesOf(q).length && !isOpen(q, f) && q.t - (b.red ?? -1e9) > 500
+  q.back = !(b.point && (b.shortStep = b.going ? Math.hypot(b.going.x - f.x, b.going.z - f.z) < POINT.back : b.shortStep)) && q.t - (b.away ?? -1e9) < 350 && !shapesOf(q).length && !isOpen(q, f) && q.t - (b.red ?? -1e9) > 500
   if (q.back) (f.cd = Math.min(f.cd, 1)), (q.you.cool = Math.max(q.you.cool, 3)) // and he has to turn round again
   if (shapesOf(q).length || isOpen(q, f)) b.red = q.t
   b.me.x = me.x

@@ -13,7 +13,7 @@ export const THREE = ['samnite', 'gaul', 'thracian'] // the men of the first bou
 export const BOTS = {
   // shield: how often he tries the shield instead of a step, timing: how often it is up in time; net: how often he throws it.
   good: {
-    shield: 0.6, timing: 0.85, net: 0.8, react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: true,
+    shield: 0.6, timing: 0.85, net: 0.8, off: 0.8, dare: 0.8, react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: true,
     // Bread when he needs it and it is near; else a change from the last thing; a blow when his man is nearly done.
     salute: (b) => {
       const hurt = b.q.you.hp < b.q.you.max * 0.55, near = CROWD.bread.some((at, i) => b.armed[i] && at > b.crowd && at - b.crowd < 13)
@@ -22,17 +22,17 @@ export const BOTS = {
       return !last(b, 'salute') && b.crowd < 80
     },
   },
-  hitter: { shield: 0.6, timing: 0.85, net: 1, react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => false },
+  hitter: { shield: 0.6, timing: 0.85, net: 1, off: 0.8, dare: 0.8, react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => false },
   waver: { react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => true },
   // Out of the red to the nearest clear spot, then right up against him again; no waving, no going round.
   'stays close': { react: 650, blind: 0.1, nerve: 0, round: 0, calls: false, salute: () => false, close: 1.1 },
-  fair: { shield: 0.4, timing: 0.6, net: 0.6, react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.random() < 0.4 },
+  fair: { shield: 0.4, timing: 0.6, net: 0.6, off: 0.4, dare: 0.4, react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.random() < 0.4 },
   'fair, never salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => false },
   'fair, always salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => true },
   'fair, salutes for bread': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.you.hp < b.q.you.max * 0.75 && CROWD.bread.some((at, i) => b.armed[i] && at > b.crowd && at - b.crowd < 10) },
   // A clumsy thumb: quick enough, but one red in five goes wrong, and no head start on the net.
-  thumbs: { shield: 0.4, timing: 0.6, net: 0.6, react: 400, blind: 0.2, nerve: 0, round: 0.1, calls: false, salute: (b) => b.q.random() < 0.3, lock: 1 },
-  poor: { shield: 0.2, timing: 0.3, net: 0.3, react: 1000, blind: 0.4, nerve: 0, round: 0, calls: false, salute: (b) => b.q.random() < 0.15 },
+  thumbs: { shield: 0.4, timing: 0.6, net: 0.6, off: 0.4, dare: 0.4, react: 400, blind: 0.2, nerve: 0, round: 0.1, calls: false, salute: (b) => b.q.random() < 0.3, lock: 1 },
+  poor: { shield: 0.2, timing: 0.3, net: 0.3, off: 0.1, dare: 0.2, react: 1000, blind: 0.4, nerve: 0, round: 0, calls: false, salute: (b) => b.q.random() < 0.15 },
   statue: { react: 1e9, blind: 1, nerve: 0, round: 0, calls: false, salute: () => false },
 }
 // Players who don't look: a tap every so often, whatever is on the ground. As in the game (bout-view.js): a tap on the sand
@@ -74,6 +74,7 @@ export function mash(name, { style = 'samnite', foe = 'gaul', seed = 1, speed = 
       else if (to === 'him') {
         const red = shapesOf(q), inRed = red.some((s) => gap(s, me.x, me.z) < CLEAR)
         if (inRed) boutSend(b, { t: 'brace' })
+        else if (q.you.fight === 0) boutSend(b, { t: 'dare' })
         if (!inRed) q.you.fight < 0 && (Math.hypot(f.x - me.x, f.z - me.z) <= S.reach + 0.35 ? boutSend(b, { t: 'fight', k: f.id }) : (goal = { x: f.x, z: f.z })) // (in the red a tap on him is a blow and nothing else)
       }
       else if (to) {
@@ -161,6 +162,9 @@ export function play(bot, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6
       goRound = { x: f.x + Math.sin(a) * 1.4, z: f.z + Math.cos(a) * 1.4, till: q.t + 900 }
     }
     if (goRound && (q.t > goRound.till || red.length || Math.hypot(goRound.x - me.x, goRound.z - me.z) < 0.3)) goRound = null
+    // The spear: a step back to its length, now and then. The challenge: when nothing is on the ground and he is not nearly done.
+    if (b.point && !goal && !shapesOf(q).length && Math.hypot(f.x - me.x, f.z - me.z) < 2.1 && random() < ((B.off || 0) * dt) / 700) { const a = Math.atan2(me.x - f.x, me.z - f.z), to = { x: me.x + Math.sin(a) * 1.8, z: me.z + Math.cos(a) * 1.8, till: q.t + 900 }; if (q.open(to.x, to.z)) goRound = to }
+    if (b.dare && !shapesOf(q).length && q.you.hp > q.you.max * 0.25 && random() < ((B.dare || 0) * dt) / 900) boutSend(b, { t: 'dare' })
     if (q.you.fight !== 0) boutSend(b, { t: 'fight', k: f.id })
     const loaf = b.bread.find((l) => q.t >= l.at)
     if (!goal && loaf && q.you.hp < q.you.max * 0.85 && !red.length) goal = loaf

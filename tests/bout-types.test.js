@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createBout, boutTick, boutSend, foeOf, man, mood, onSand, wayBack, isRound, paceOf, STYLES, WAYS, TURN_SAY } from '../bout.js'
-import { BRACE, HELD } from '../bout-types.js'
+import { BRACE, HELD, worthOf, ownTick } from '../bout-types.js'
 import { isOpen, shapesOf } from '../arena.js'
 import { lookOf, kitOf, busy, busyWith } from '../presence.js'
 import { settle, seen, sand } from '../bout-record.js'
@@ -169,4 +169,33 @@ test('the card tells the truth: better than his own average against the man he b
     const row = Object.fromEntries(ALL.map((foe) => [foe, rate(style, foe)])), mean = ALL.reduce((n, k) => n + row[k], 0) / ALL.length, { beats, loses } = STYLES[style]
     assert.ok(row[beats] > mean + 3 && row[loses] < mean - 3, style + ' ' + mean.toFixed(0) + ' ' + JSON.stringify(row))
   }
+})
+test('hoplomachus: worth most on a man who walks onto the point, hardly half right up against him', () => {
+  const b = bout('hoplomachus'), f = foeOf(b)
+  const at = (d, off = false) => (Object.assign(b.me, { x: f.x, z: f.z + d }), worthOf(b, off))
+  assert.ok(at(3) > at(2.1) && at(2.1) > at(1.4) && at(3, true) < at(3))
+})
+test('provocator: a tap on the man he is fighting calls the red out; dodged, he is open for longer; not twice at once', () => {
+  const b = bout('provocator'), me = { x: 0, z: -1.5 }
+  assert.ok(!boutSend(b, { t: 'dare' }), 'nobody has struck yet')
+  until(b, me, has('open'), (b, me) => { const s = shapesOf(b.q)[0]; if (s) me.x += 0.23 })
+  until(b, me, (ev, b) => !isOpen(b.q, foeOf(b)))
+  foeOf(b).next = b.q.t + 9000
+  Object.assign(me, { x: foeOf(b).x, z: foeOf(b).z + 1.4 })
+  boutTick(b, 50, me)
+  assert.ok(boutSend(b, { t: 'dare' }) && !boutSend(b, { t: 'dare' }))
+  const t = b.q.t
+  until(b, me, has('tele'))
+  assert.ok(b.q.t - t < 600)
+  until(b, me, has('open'), (b, me) => { if (shapesOf(b.q).length) me.x += 0.23 })
+  assert.ok(foeOf(b).open - b.q.t > 3000)
+})
+test('dimachaerus: every blow in a row is worth more, and one in the red ends it', () => {
+  const b = bout('dimachaerus'), me = { x: 0, z: 0 }
+  boutTick(b, 0, me)
+  const one = worthOf(b)
+  for (let i = 0; i < 4; i++) ownTick(b, me, [{ type: 'fx', from: -1, dmg: 3 }])
+  assert.ok(worthOf(b) > one * 1.5)
+  ownTick(b, me, [{ type: 'boom', hit: true }])
+  assert.equal(worthOf(b), one)
 })
