@@ -1199,6 +1199,7 @@ export function sandStage(ctx) {
     ctx.save()
     ctx.hud()
     F.result = { result, crowd: b.crowd, ...pay }
+    ctx.sound.tell?.(win ? 'win' : 'lose') // the score (music.js)
     globalThis.__sand.result = F.result
     if (win) {
       losses[o.id] = 0

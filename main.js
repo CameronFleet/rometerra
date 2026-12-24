@@ -405,6 +405,8 @@ const audio = score(s),
 const film = cinema(s, audio)
 const music = jukebox({ audio, s, changed: () => musicShown() })
 audio.playing = () => !!music.playing
+sound.tell = music.tell // the short ones: sound.tell('quest') || sound([...])
+sound.race = music.racing // told every frame by the race (music.js)
 let lastCoins = money(s),
   previousXP = { ...s.xp },
   coinFrame
@@ -647,9 +649,9 @@ function syncDock(force = false) {
 // What the music goes by (music-place.js). The place is asked for twice a second.
 let musicAt = { t: -1e9, where: [] }
 function musicNow(t) {
-  const bout = sand.loud()
-  if (t - musicAt.t > 500 || bout !== musicAt.bout)
-    musicAt = { t, bout, where: placeWords({ bout, bath: s.bath.inside, region: !!view.region, quarter: district(p.x, p.z), inside: !!view.place, light: view.lightLook }) }
+  const bout = sand.loud(), fight = !bout && !!patrol.fighting
+  if (t - musicAt.t > 500 || bout !== musicAt.bout || fight !== musicAt.fight)
+    musicAt = { t, bout, fight, where: placeWords({ bout, fight, bath: s.bath.inside, region: !!view.region, quarter: district(p.x, p.z), inside: !!view.place, light: view.lightLook }) }
   return { where: musicAt.where, talk: panel.classList.contains('speech') && !!page, hush: document.body.classList.contains('flying'), heat: audio.heat || 0 }
 }
 function musicShown() {
@@ -2860,7 +2862,7 @@ function act(value) {
     return
   }
   if (a === 'deliver' && person) {
-    if (change(() => deliver(s, person.id))) close()
+    if (change(() => deliver(s, person.id))) sound.tell('letter'), close()
     return
   }
 

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { ambient, barLine, jukebox, musicOn, musicVolume, nextPass, pieceFor, pieces, warm } from '../music.js'
+import { ambient, barLine, jukebox, lapMusic, musicOn, musicVolume, nextPass, pieceFor, pieces, warm } from '../music.js'
 import { placeWords } from '../music-place.js'
 import { musicPage } from '../music-view.js'
 import { fresh, replaceSave, restore } from '../game.js'
@@ -54,15 +54,16 @@ test('the settings: absent in old saves, kept by a restore, and nonsense is drop
 })
 
 // A mixer without sound: what is started, and when.
-function desk() {
+function desk(songs = json.pieces) {
   const nodes = [], ctx = { currentTime: 0 }, asked = []
   const param = (v = 0) => ({ value: v, cancelScheduledValues() {}, setTargetAtTime(x) { this.value = x } })
   ctx.createGain = () => ({ gain: param(1), connect() {}, disconnect() {} })
-  ctx.createBufferSource = () => { const n = { connect() {}, start(at, from) { n.at = at; n.from = from; nodes.push(n) }, stop() { n.stopped = true } }; return n }
+  ctx.createBufferSource = () => { const n = { connect() {}, start(at, from) { n.at = at; n.from = from; nodes.push(n) }, stop(at) { n.stopped = true; n.until = at } }; return n }
   ctx.decodeAudioData = async (b) => ({ file: b })
+  ctx.createBiquadFilter = () => ({ frequency: param(), connect() {}, disconnect() {} })
   const audio = { on: true, music: () => (audio.on ? { ctx, out: {} } : null), duck(k) { audio.low = k }, speaking: () => audio.talks }
   const get = async (u) => { asked.push(u); return { ok: true, arrayBuffer: async () => u } }
-  const box = jukebox({ audio, s: {}, load: async () => json, get, random: () => 0.5 })
+  const box = jukebox({ audio, s: {}, load: async () => ({ pieces: songs }), get, random: () => 0.5 })
   const run = async (secs, at) => { for (const end = ctx.currentTime + secs; ctx.currentTime < end; ctx.currentTime += 0.25) { box.frame(at); await settle() } }
   return { nodes, ctx, asked, audio, box, run }
 }
@@ -121,4 +122,27 @@ test('the tab says what is on without colour', () => {
   assert.match(html, /music ambient" aria-pressed="true"/); assert.match(html, /Now: Nobody Home/)
   const two = musicPage(s, { ...box, picked: 'bout', playing: 'bout' })
   assert.match(two, /music play bout" aria-pressed="true"/); assert.match(two, /Playing/); assert.match(two, /music ambient" aria-pressed="false"/)
+})
+test('a short one plays over the place, and without one the game keeps its own sound', async () => {
+  const d = desk()
+  assert.equal(d.box.tell('win'), false)
+  await d.run(4, { where: ['street'] })
+  assert.equal(d.box.tell('win'), false, 'batch 1 has none')
+})
+test('the race: gates, laps on the bar and never two at once, the finish', async () => {
+  assert.deepEqual([1, 2, 3].map((n) => lapMusic(n, 3)), [0, 1, 2]); assert.deepEqual([1, 2].map((n) => lapMusic(n, 2)), [0, 2])
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map((n) => lapMusic(n, 7)), [0, 0, 1, 1, 1, 2, 2])
+  const race = { id: 'race', title: 'r', laps: ['l1', 'l2', 'l3'], loop: [0.5, 24.5], bar: 0.75, lead: 0.3, ready: 'ready', readyBeats: 3, gear: 'gear', finish: 'fin' }, win = { id: 'win', title: 'w', where: ['win'], once: { file: 'win', seconds: 5 } }
+  const d = desk([race, win]), of = 3
+  await d.run(3, { where: ['nowhere'] })
+  const t0 = d.ctx.currentTime, go = (t) => 6 - (t - t0)
+  const drive = async (secs, st) => { for (const end = d.ctx.currentTime + secs; d.ctx.currentTime < end; d.ctx.currentTime += 0.05) { d.box.racing({ go: go(d.ctx.currentTime), of, ...st }); d.box.frame({ where: ['street'] }); await settle() } }
+  await drive(20, { lap: 1 }); await drive(20, { lap: 2 }); await drive(20, { lap: 3 }); await drive(1, { lap: 3, done: true, won: true })
+  const n = d.nodes.map((q) => [q.buffer.file, q.at])
+  assert.deepEqual(n.map((q) => q[0]), ['ready', 'l1', 'gear', 'l2', 'gear', 'l3', 'fin'])
+  const G = t0 + 6, at = Object.fromEntries(n)
+  assert.ok(Math.abs(at.ready - (G - 3)) < 1e-6 && Math.abs(at.l1 - G) < 1e-6)
+  for (const [a, b, bar] of [['l1', 'l2', 0.75], ['l2', 'l3', 0.75], ['l3', 'fin', 0.375]]) { const k = (at[b] - at[a]) / bar; assert.ok(Math.abs(k - Math.round(k)) < 1e-6, b) }
+  assert.ok(d.nodes[1].until <= at.l2 + 0.31 && d.nodes[3].until <= at.l3 + 0.31)
+  assert.ok(d.box.unpacked.length <= 6)
 })

@@ -5,6 +5,8 @@
 //   A piece: { id, title, line, where: ['street'], song: { file, seconds }, and for Ambient one of
 //     loop: [from, to], layers: [{ id, file }], bar, roll, rollLead   layers of one length that start together; only their loudness moves
 //     passes: [files], every, lead                                    the same tune played several ways, one after another
+//     laps: [3 files], loop, bar, lead, ready, gear, finish          the race: see racing()
+//   or once: { file, seconds }, answer                              a short one: see tell()
 //     plays, rest: [from, to]                                         so many times, then so many seconds of only the city }
 //
 // Ambient pieces are unpacked (a minute is some 20 MB), so never more than two at a time: the one that plays and the one that fades.
@@ -20,7 +22,7 @@ const num = (n) => Number.isFinite(n) && n >= 0
 export function pieces(json) {
   const list = Array.isArray(json?.pieces) ? json.pieces : Array.isArray(json) ? json : []
   const file = (p) => (typeof p === 'string' ? p : p?.file)
-  return list.map((q) => (q?.passes ? { ...q, passes: q.passes.map(file).filter(Boolean) } : q)).filter((q) => q && typeof q.id === 'string' && typeof q.title === 'string' && (q.song?.file || ambient(q)))
+  return list.map((q) => (q?.passes ? { ...q, passes: q.passes.map(file).filter(Boolean) } : q)).filter((q) => q && typeof q.id === 'string' && typeof q.title === 'string' && (q.song?.file || ambient(q) || q.once?.file || q.laps?.length))
 }
 export const ambient = (q) => (q.passes?.length && q.every > 0) || (q.layers?.length && num(q.loop?.[0]) && q.loop[1] > q.loop[0])
 // The piece for a place. where: its words, the closest first ('ostia-dusk', then 'ostia'); a word without music is silence.
@@ -39,6 +41,9 @@ export function nextPass(n, last, random = Math.random) {
 }
 // The first bar line at least `ahead` seconds from now.
 export const barLine = (t0, bar, now, ahead) => t0 + Math.max(0, Math.ceil((now + ahead - t0) / bar - 1e-6)) * bar
+// Which of the race's three goes with lap n: each a tone higher than the one before. The last lap always has the last.
+export const lapMusic = (n, of) => (n >= of && of > 1 ? 2 : of > 3 ? (n <= 2 ? 0 : n >= of - 1 ? 2 : 1) : n <= 1 ? 0 : 1)
+const URGENT = ['bout', 'fight', 'race'] // these don't wait
 // The crowd: in when they are warm, out when they have cooled. The gap between the two keeps it from flickering.
 export const warm = (was, k) => (was ? k > 0.4 : k >= 0.58)
 
@@ -54,6 +59,8 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     wish = null,
     since = 0,
     resting = null, // { id, until }
+    floor = null, // the place's music and the songs go through it: lower while a short one plays
+    R = null, // the race
     failed = {} // a piece that didn't load is asked for again after a minute
   const packed = new Map() // file → promise of its buffer; only what plays or comes next
   function ask(t = 0) {
@@ -68,8 +75,14 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     return packed.get(file)
   }
   function tidy() {
-    const keep = new Set([now, old].flatMap((q) => (q ? [...q.files] : [])))
+    const keep = new Set([now, old, R].flatMap((q) => (q ? [...q.files] : [])))
+    for (const f of shorts) keep.add(f)
     for (const f of packed.keys()) if (!keep.has(f)) packed.delete(f)
+  }
+  const shorts = new Set() // files of the short ones that play or are about to
+  const under = (m) => {
+    if (floor?.ctx !== m.ctx) (floor = { ctx: m.ctx, g: gain(m, 1) }), floor.g.connect(m.out)
+    return floor.g
   }
   const gain = (m, v) => {
     const g = m.ctx.createGain()
@@ -91,7 +104,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
   // ---- Ambient
   function begin(m, q, fade) {
     const it = (now = { q, id: q.id, files: new Set(), nodes: [], out: gain(m, 0), layers: {}, on: {}, ready: false, n: 0, last: null, end: 0 })
-    it.out.connect(m.out)
+    it.out.connect(under(m))
     const files = q.passes ? [q.passes[0]] : [...q.layers.map((l) => l.file), ...(q.roll ? [q.roll] : [])]
     for (const f of files) it.files.add(f)
     Promise.all(files.map((f) => buffer(m.ctx, f)))
@@ -184,7 +197,100 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     resting = { id: it.id, until: m.ctx.currentTime + a + random() * (b - a) }
     leave(m, fade)
   }
+  // ---- a short one: 'win', 'lose', 'letter', 'quest' (and its 'answer'). False: there is none, or no music now, so the game makes its old sound.
+  function tell(name, part = 'once') {
+    const m = audio.music(),
+      q = m && list?.find((q) => q.where?.includes(name) && q[part]?.file)
+    if (!q) return false
+    const { file, seconds = 4 } = q[part],
+      asked = m.ctx.currentTime
+    shorts.add(file)
+    buffer(m.ctx, file)
+      .then((b) => {
+        const t = m.ctx.currentTime
+        if (t - asked > 1.5 || !audio.music()) return shorts.delete(file) // (too late to mean anything)
+        ramp(under(m).gain, m.ctx, 0.32, 0.12)
+        ramp(under(m).gain, m.ctx, 1, 1, t + seconds)
+        play(m, m.out, b, t + 0.02).onended = () => shorts.delete(file)
+      })
+      .catch(() => (shorts.delete(file), packed.delete(file)))
+    return true
+  }
+  // ---- the race. Told every frame how it stands; when nobody has told it for a second, it is over.
+  //   go: seconds until the gates open (below 0: since); lap, of; down: he is on the sand; done: he has crossed the line; won
+  function racing({ go = Infinity, lap = 1, of = 3, down = false, done = false, won = false } = {}) {
+    const m = audio.music()
+    if (picked || !m) return void (R && endRace())
+    if (!list) return void ask(m.ctx.currentTime)
+    const t = m.ctx.currentTime
+    if (R?.done && !done) endRace() // (another race)
+    if (!R) {
+      const q = list.find((q) => q.laps?.length)
+      if (!q || done) return
+      const f = (R = { q, files: new Set(), k: -1, down: false, out: m.ctx.createBiquadFilter(), laps: q.laps.map((l) => l.file || l) })
+      f.out.type = 'lowpass'
+      f.out.frequency.value = 20000
+      f.out.connect(m.out)
+      if (now) leave(m, FIGHT)
+    }
+    const r = R,
+      { q } = r,
+      lead = q.lead || 0,
+      need = (file) => {
+        if (!file) return null
+        r.files.add(file)
+        r.bufs ??= {}
+        if (!(file in r.bufs)) (r.bufs[file] = null), buffer(m.ctx, file).then((b) => (r.bufs[file] = b), () => (packed.delete(file), (r.bufs[file] = undefined)))
+        return r.bufs[file]
+      }
+    r.told = performance.now()
+    if (down !== r.down) (r.down = down), ramp(r.out.frequency, m.ctx, down ? 500 : 20000, down ? 0.15 : 0.4)
+    if (r.done) return
+    const k = lapMusic(lap, of),
+      file = r.laps[k],
+      start = (at) => {
+        const g = gain(m, 1)
+        g.connect(r.out)
+        r.cur = { g, file, n: play(m, g, r.bufs[file], at, q.loop[0], q.loop) }
+        r.k = k
+        r.grid = at
+        // Only the lap that plays and the next stay unpacked.
+        const next = r.laps[Math.min(k + 1, r.laps.length - 1)]
+        for (const f of r.laps) if (f !== file && f !== next) r.files.delete(f), delete r.bufs[f]
+      }
+    if (done) {
+      const b = need(q.finish),
+        at = r.grid === undefined ? t : barLine(r.grid, q.bar / 2, t, 0.05)
+      r.done = true
+      if (r.cur) ramp(r.cur.g.gain, m.ctx, 0, 0.04, at), r.cur.n.stop(at + 0.3)
+      if (b) play(m, m.out, b, at, lead)
+      return void setTimeout(() => R === r && tell(won ? 'win' : 'lose'), Math.max(0, at - t + 2.6) * 1000)
+    }
+    const here = need(file)
+    if (go > 0) {
+      const b = need(q.ready), long = q.readyBeats || 3
+      if (b && !r.ready && isFinite(go) && go >= long && go < long + 0.5) (r.ready = play(m, m.out, b, t + go - long, lead)), (r.G = t + go)
+      if (here && go < 0.25 && r.k < 0) start(t + go)
+      return
+    }
+    if (r.k < 0) return void (here && start(t + 0.02))
+    if (k === r.k) return void (t > r.grid + 4 && (need(q.gear), need(q.finish), need(r.laps[Math.min(k + 1, r.laps.length - 1)])))
+    if (!here || t < r.grid) return
+    const at = barLine(r.grid, q.bar, t, 0.8), gear = need(q.gear), was = r.cur
+    if (gear) play(m, r.out, gear, at - q.bar, lead)
+    ramp(was.g.gain, m.ctx, 0, 0.06, at)
+    was.n.stop(at + 0.3)
+    start(at)
+  }
+  function endRace() {
+    try {
+      R.cur?.n.stop()
+    } catch {}
+    R.out.disconnect()
+    R = null
+  }
   function still() {
+    if (R) endRace()
     for (const it of [now, old]) if (it) drop(it)
     now = old = wish = null
     packed.clear()
@@ -193,7 +299,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
   function frame({ where = [], talk = false, hush = false, heat = 0 } = {}) {
     const m = audio.music()
     if (!m) {
-      if (now || old) still()
+      if (now || old || R) still()
       if (song && !song.el.paused) song.el.pause()
       return
     }
@@ -201,19 +307,22 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     audio.duck(audio.speaking() ? 0.22 : picked ? 1 : hush ? 0 : talk ? 0.3 : 1)
     if (old && t > old.gone) drop(old), (old = null)
     tidy()
+    if (R && performance.now() - R.told > (R.done ? 6000 : 1000)) endRace()
+    if (R) return
     if (picked) {
       if (now) leave(m, 0.5)
       if (song?.el.paused && !song.asked && !trouble) sing()
       return
     }
     if (!list) return void ask(t)
-    const q = pieceFor(list, where)
+    const q = pieceFor(list, where),
+      hot = URGENT.includes(where[0])
     if (q !== wish) (wish = q), (since = t)
     if (now && now.q !== q) {
-      if (t - since >= (where[0] === 'bout' ? 0 : WAIT)) leave(m, where[0] === 'bout' ? FIGHT : FADE)
+      if (t - since >= (hot ? 0 : WAIT)) leave(m, hot ? FIGHT : FADE)
       else keep(m, now, heat)
     } else if (now) keep(m, now, heat)
-    else if (q && !old && !(resting?.id === q.id && t < resting.until) && !(failed[q.id] > Date.now()) && t - since >= (where[0] === 'bout' ? 0 : 1)) begin(m, q, where[0] === 'bout' ? FIGHT : FADE)
+    else if (q && !old && !(resting?.id === q.id && t < resting.until) && !(failed[q.id] > Date.now()) && t - since >= (hot ? 0 : 1)) begin(m, q, hot ? FIGHT : FADE)
   }
   // ---- a song he picks
   function hushSong() {
@@ -249,7 +358,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
       el.loop = true
       el.src = new URL('music/' + q.song.file, import.meta.url).href
       song = { el, gain: gain(m, 1) }
-      m.ctx.createMediaElementSource(el).connect(song.gain).connect(m.out)
+      m.ctx.createMediaElementSource(el).connect(song.gain).connect(under(m))
       const it = song
       el.addEventListener('error', () => song === it && ((trouble = picked), changed()))
       sing()
@@ -257,7 +366,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     changed()
   }
   return {
-    ask, frame, pick, still,
+    ask, frame, pick, still, tell, racing,
     get list() { return list },
     get picked() { return picked },
     get trouble() { return trouble },
