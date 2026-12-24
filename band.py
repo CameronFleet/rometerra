@@ -3,6 +3,15 @@ from kit import *
 F=MEM+'Frame Drum';BD=MEM+'Bass Drum 1';TM=MEM+'Tom 1/Mallet'
 KIND=dict(lyre='l',lyre2='l',kithara='l',voice='v',voice2='o',pan='p',horns='h',organ='g',bass='b',bed='s',strings='s',drum='d',low='w',wood='x',claps='c',cymbal='y',sistrum='y')
 EQ=dict(l=lambda x:shelf(eq(hp(x,95),360,-2.5,.8),1700,7),v=lambda x:shelf(eq(hp(x,100),320,-3,.8),1500,4),o=lambda x:buzz(eq(hp(x,200),1400,-6,.8),.25),p=lambda x:shelf(hp(x,350),2500,3),h=lambda x:shelf(hp(x,60),1200,5),g=lambda x:shelf(eq(hp(x,120),350,-2,.8),1500,2),b=lambda x:eq(hp(x,42),700,4,.7),s=lambda x:eq(hp(x,70),260,-2.5,.8),d=lambda x:shelf(hp(x,55),1200,6),w=lambda x:eq(hp(x,40),240,-2,.8),x=lambda x:shelf(x,1500,4),c=lambda x:hp(x,350),y=lambda x:hp(x,250))
+if os.environ.get('DRY'): # write the notes only, make no sound: costs nothing, gives a MIDI file to read
+    def note(tr,k,t,d,m,v,rng,*a,stem=None,**k2):
+        st=k2.get('stem',stem) or (a[7] if len(a)>7 else None)
+        if st: log(st,t,d,m,v)
+    def lyre(tr,t,ms,v,rng,pan=0,stem='lyre',**k): [log(stem,t,.4,m,v) for m in ms]
+    def syrinx(tr,t,d,m,v,rng,*a,**k): log('pan',t,d,m,v)
+    def hit(tr,path,pats,t,v,rng,*a,**k): log(a[5] if len(a)>5 and a[5] else k.get('stem') or 'drum',t,.1,a[6] if len(a)>6 else k.get('key',36),v)
+    def tibia(tr,S,rng,k='oboe',pan=0,stem='tibia',**kw): [log(stem,t,d,m,v) for t,d,m,v in S if stem]
+    def breath(*a,**k): pass
 def N_(m): return nn(m) if isinstance(m,str) else m
 def V(s): return [N_(x) for x in s.split()] if isinstance(s,str) else [N_(x) for x in s]
 class Band:
@@ -48,6 +57,7 @@ class Band:
         """-> (beat,dur,midi,bar,pos)"""
         return seq(bars,start*s.bar,s.bar,tr)
     def out(s,M,W=None,**kw):
+        if os.environ.get('DRY'): s.S.bar=s.u*s.bar;return s.S
         W=W or {};d=dict(lyre=.25,lyre2=.25,kithara=.22,voice=.3,voice2=.3,pan=.4,horns=.35,organ=.3,bass=.06,bed=.45,strings=.2,drum=.17,low=.1,wood=.3,claps=.35,cymbal=.35,sistrum=.3);d.update(W)
         e=s.S.mix({k:M.get(k,-26) for k in KIND},{k:v*s.w for k,v in d.items()},{k:EQ[q] for k,q in KIND.items()});e.bar=s.u*s.bar;return e
 def parse(txt):
