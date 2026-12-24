@@ -63,7 +63,7 @@ const block = (b, y, w, d, h, c = PALE) => { b.box(0, y, 0, w, h, d, c, 'fblr');
 const MEN = [
   [0x3f6f8c, [[-0.24, 0.72, 'toga', PALE, RED], [0.1, 0.62, 'tunic', RED], [0.32, 0.6, 'tunic', YELLOW]]], // he speaks to his soldiers
   [0x8c3f34, [[-0.28, 0.6, 'tunic', PALE], [0, 0.7, 'toga', PALE, WINE], [0.3, 0.58, 'tunic', 0x9ab0a0]]], // he sacrifices
-  [0x4f7a58, [[-0.3, 0.62, 'tunic', YELLOW], [-0.02, 0.72, 'toga', WHITE, RED], [0.28, 0.5, 'bare', 0x6e5a8c, 0x6e5a8c, -1]]], // he spares those who ask
+  [0x4f7a58, [[-0.3, 0.62, 'tunic', YELLOW], [-0.02, 0.72, 'toga', WHITE, RED], [0.28, 0.5, 'tunic', 0x6e5a8c, 0x6e5a8c, -1]]], // he spares those who ask
   [0x8a6a2f, [[-0.26, 0.72, 'toga', PALE, WINE], [0.06, 0.6, 'long', 0x7fb0b0], [0.32, 0.62, 'tunic', RED, RED, -1]]], // Rome welcomes him
 ]
 function marcus(b) {
