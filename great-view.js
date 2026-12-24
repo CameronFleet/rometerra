@@ -243,19 +243,27 @@ function put(q, name, m, geometry) {
   return mesh
 }
 // ---- Fetching ----
-let visits = 0, doing = '' // (what was last done, for the tests)
-export async function partsOf(file) {
+let doing = '' // (what was last done, for the tests)
+export async function partsOf(file, name = 'parts') {
   const r = await fetch(new URL(file, import.meta.url))
   if (!r.ok) throw Error(r.status)
-  const text = await r.text(), from = text.indexOf('\nlet parts = ') + 13
+  const text = await r.text(), start = `\nlet ${name} = `, at = text.indexOf(start)
+  if (at < 0) throw Error(file + ' is not as expected')
+  const from = at + start.length
   return JSON.parse(text.slice(from, text.indexOf('\n', from)))
 }
+// What the crowds' own files make of it (tools/landmarks/great.mjs `take`; tests/city-memory.test.js holds the two together).
+export const seated = ({ people, clumps }) => ({
+  people: people.map(([x, y, z, yaw, stand, grade, cloth, mark, skin, hair, phase, lean, arms, size, round, knee, glow], i) => ({ x, y, z, yaw, stand: !!stand, grade, cloth, mark, skin, hair, phase, lean, arms, size, round, knee, glow, when: (i + 1) / people.length })),
+  clumps: clumps.map(([x, y, z, yaw, width, heads, rgb, top, other, when, phase, round, glow]) => ({ x, y, z, yaw, width, heads, rgb, top, other, when, phase, round, glow })),
+})
 function fetchPiece(q, name) {
   const asked = (q.asked[name] = {}) // a new one each time: what arrives for an old one is dropped
   const wanted = () => q.asked[name] === asked
-  // A module is never let go once it is read, so only the small crowd is one (under a new name each time). The rest are
-  // read as text, from the same address, which the browser may keep: what is parsed goes when its arrays are made.
-  const got = name === 'crowd' ? files[q.o.id + '-crowd'](visits++ ? '?' + visits : '').then((m) => m.take) : partsOf(`great-${q.o.id}-${name}.js`)
+  // A module is never let go once it is read, so none of them is one: they are read as text, from the same address, which the
+  // browser may keep, and what is parsed goes when its arrays are made. (The crowds were modules, under a new name at each
+  // visit: each visit left another copy behind, 0.6 MB of text for the Circus.)
+  const got = name === 'crowd' ? partsOf(`great-${q.o.id}-crowd.js`, 'all').then((m) => () => seated(m)) : partsOf(`great-${q.o.id}-${name}.js`)
   got.then((m) => {
     if (!wanted()) return
     if (name === 'crowd') return jobs.push(seat(q, m))

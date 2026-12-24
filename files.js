@@ -78,10 +78,16 @@ export const songs = 'export default ' + JSON.stringify(JSON.parse(readFileSync(
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
 // 22 Dec: the houses with shops (houses.js): which stands where, the batch that draws them, the models near and far.
 for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'house-kit.js', 'plants.js', 'big-trees.js', 'sprouts.js', 'city-houses.js', 'city-houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'laying.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'retaining.js', 'hill-view.js', 'hill-kit.js', 'level-base.js', 'hills-far.js', 'hills-near.js', 'city-data.js']) publicFiles.add(k)
+publicFiles.add('ludus.js') // the Ludus Magnus: its measures and its switch
 // The kits: whole groups of buildings from a few baked pieces (kit-view.js).
 for (const k of ['kit-baths.js', 'kit-baths-far.js', 'kit-baths-near.js']) publicFiles.add(k)
+for (const k of ['kit-arenas.js', 'kit-arenas-far.js', 'kit-arenas-near.js']) publicFiles.add(k)
+for (const k of ['kit-bigbaths.js', 'kit-bigbaths-far.js', 'kit-bigbaths-near.js']) publicFiles.add(k)
+for (const k of ['kit-tombs.js', 'kit-tombs-far.js', 'kit-tombs-near.js']) publicFiles.add(k)
+for (const k of ['kit-arches.js', 'kit-arches-far.js', 'kit-arches-near.js']) publicFiles.add(k)
 for (const k of ['kit-view.js', ...['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges'].flatMap((q) => ['kit-' + q + '.js', 'kit-' + q + '-far.js', 'kit-' + q + '-near.js'])]) publicFiles.add(k)
 for (const k of ['bout.js', 'bout-net.js', 'bout-net-view.js', 'gladiator-poses.js', 'bout-types.js', 'bout-types-view.js', 'bout-odds.js', 'gladiator-kit.js', 'bout-record.js', 'bout-view.js', 'sand-sound.js', 'quests/sand.js', 'quests/text-sand.js']) publicFiles.add(k) // games: bouts in the Colosseum
+for (const q of ['', '-far', '-near']) publicFiles.add('kit-porticoes' + q + '.js')
 publicFiles.add('detail.js') // the sliders for how far and how finely the city is drawn
 publicFiles.add('whole.js') // 22 Dec: one build's files only
 
@@ -133,6 +139,7 @@ for (const k of ['tools/street/plan/ulpia.js', ...['shell', 'porches', 'column',
 for (const k of ['tools/street/plan/constantine.js', ...['outside', 'panels'].map((q) => 'great-arch-constantine-' + q + '.js')]) publicFiles.add(k)
 publicFiles.add('ready.js') // shaders made ready before they are wanted
 publicFiles.add('corners.js') // 22 Dec: the bigger map's paving with shared corners
+publicFiles.add('loose.js') // 24 Dec: its loose triangles, in pieces used again
 publicFiles.add('thrift.js') // 22 Dec: what the city holds in memory, and for how long
 publicFiles.add('stats-panel.js') // ?stats=1: a readout for a test on a real phone; fetched only then
 publicFiles.add('turns.js') // the city built in steps, so that the title goes on moving

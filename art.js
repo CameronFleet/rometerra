@@ -20,7 +20,7 @@ import { rockBefore } from './hill-kit.js'
 import { poolSteps, poolSize } from './crowd-pool.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
-import { kitOf, ask, buildKits, bathHall } from './kit-view.js'
+import { kitOf, ask, buildKits, bathHall, bigHall, hallOf } from './kit-view.js'
 import { grow, plant, rootIn, bed } from './plants.js'
 import { sprout } from './sprouts.js'
 import { homeOf } from './houses.js'
@@ -2550,7 +2550,7 @@ function monument(scene, o, cut, picks) {
     wood,
     dark,
     leaf,
-    grow,
+    grow: hallOf(kind) ? () => {} : grow, // (no trees on a roof that is only seen from inside: kit-bigbaths.js)
     block: () => {},
   }
   bench.share(sunless(x, z, Math.hypot(w, d)))
@@ -2597,6 +2597,7 @@ function monument(scene, o, cut, picks) {
       plan: o,
       shade: spot(scene, x, z, w * 0.85, d * 0.85),
     })
+    bigHall(kind, cut.at(-1)) // (five of the great baths: this is drawn only while he is in there, kit-bigbaths.js the outside)
     if (!door) {
       if (style === 'diocletian' || style === 'caracalla') sectile(g, style, d)
       keepers(g)

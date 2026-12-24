@@ -7,6 +7,7 @@
 // distance instead of costing triangles.
 import * as T from 'three'
 import { Corners } from './corners.js'
+import { Loose, giveBack } from './loose.js'
 import { junctions, padAt } from './junctions.js'
 import { stairs, pointOn, cornerOn, onStair, WALL } from './stairs.js'
 import { footBeside } from './land.js'
@@ -21,10 +22,16 @@ import { Laying, drain } from './laying.js'
 import { sight } from './detail.js'
 import { streaming } from './stream-plan.js'
 import { walls as terraceWalls, byWall } from './retaining.js'
-import { greats, within } from './great.js'
+import { greats } from './great.js'
 // A great building has a floor of its own; a street runs on through an arch.
 const floored = greats.filter((o) => !o.arch)
-const ownFloor = (x, z) => floored.some((o) => { const [u, v] = within(o, x, z); return o.lot ? o.lot(u, v, 0) : o.round ? Math.hypot(u / o.plot[0], v / o.plot[1]) < 1 : Math.abs(u) < o.plot[0] && Math.abs(v - (o.mid || 0)) < o.plot[1] })
+const ownFloor = (x, z) => {
+  for (let i = 0; i < floored.length; i++) { // (asked for every piece of street: nothing is made here, not even a pair)
+    const o = floored[i], u = (x - o.x) * o.c - (z - o.z) * o.s, v = (x - o.x) * o.s + (z - o.z) * o.c // (great.js within)
+    if (o.lot ? o.lot(u, v, 0) : o.round ? Math.hypot(u / o.plot[0], v / o.plot[1]) < 1 : Math.abs(u) < o.plot[0] && Math.abs(v - (o.mid || 0)) < o.plot[1]) return true
+  }
+  return false
+}
 import { SPAN, isleAt } from './landscape.js'
 // Over the river (or on a bridge deck, which draws its own planks) no paving is laid; on the bank it is, right up
 // to the deck (round 3: approaches stopped short of their bridge).
@@ -249,18 +256,13 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
   const tile = (x, z) => {
     if (pin) return pin
     const k = keyOf(x, z)
-    if (!tiles.has(k)) tiles.set(k, { cx: (Math.floor(x / SQUARE) + 0.5) * SQUARE, cz: (Math.floor(z / SQUARE) + 0.5) * SQUARE, meshes: [], lava: [[], [], []], slab: [[], [], []], plain: [[], [], []], step: [[], [], []], rut: [[], [], []] })
+    if (!tiles.has(k)) tiles.set(k, { cx: (Math.floor(x / SQUARE) + 0.5) * SQUARE, cz: (Math.floor(z / SQUARE) + 0.5) * SQUARE, meshes: [], lava: new Loose(), slab: new Loose(), plain: new Loose(), step: new Loose(), rut: new Loose() })
     return tiles.get(k)
   }
   const col = new T.Color()
   // A quad from four [x, y, z] corners (counter-clockwise from above).
   function quad(buf, a, b, c, d, uvs, colour) {
-    buf[0].push(...a, ...b, ...c, ...a, ...c, ...d)
-    if (uvs) buf[1].push(...uvs[0], ...uvs[1], ...uvs[2], ...uvs[0], ...uvs[2], ...uvs[3])
-    if (colour) {
-      col.set(colour)
-      for (let i = 0; i < 6; i++) buf[2].push(col.r, col.g, col.b)
-    }
+    buf.quad(a, b, c, d, uvs, colour ? col.set(colour) : null)
   }
   const SCALE = 3.4 // metres of road per texture repeat
   // The segment of another street that continues this one at its start or end (same point, heading within
@@ -270,7 +272,13 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
     return { w, first: L[0], last: L.at(-1) }
   })
   const flip = (s) => ({ x: s.X, z: s.Z, X: s.x, Z: s.z, l: s.l, dx: -s.dx, dz: -s.dz })
+  const onward = { start: new Map(), end: new Map() } // (worked out once for each street's end: it was asked again for every square)
   function carried(v, q, which) {
+    const known = onward[which]
+    if (!known.has(q)) known.set(q, carriedOn(v, q, which))
+    return known.get(q)
+  }
+  function carriedOn(v, q, which) {
     const px = which === 'start' ? q.x : q.X,
       pz = which === 'start' ? q.z : q.Z
     for (const { w, first, last } of tipsOf) {
@@ -390,6 +398,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
   }
   // The squares before the great buildings (four corners each), in slabs that lie just under any street across them.
   if (PLAN) for (const { id, poly: [a, b, c, d] } of PLAN.paved) {
+    if (only !== null && (Math.max(a[0], b[0], c[0], d[0]) < X0 - 1 || Math.min(a[0], b[0], c[0], d[0]) > X0 + SQUARE + 1 || Math.max(a[1], b[1], c[1], d[1]) < Z0 - 1 || Math.min(a[1], b[1], c[1], d[1]) > Z0 + SQUARE + 1)) continue
     const step = /^foot-/.test(id) ? 1.5 : 3 // (at the foot of a hill the ground bends)
     const n = Math.ceil(Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - d[0], c[1] - d[1])) / step), m = Math.ceil(Math.max(Math.hypot(d[0] - a[0], d[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1])) / step)
     const at = (i, j) => { const u = i / n, v = j / m; return [0, 1].map((k) => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (d[k] * (1 - u) + c[k] * u) * v) }
@@ -408,16 +417,18 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
       yield
     }
   }
-  for (const { x, z, floor, sides } of bases) {
-    if (skip(x, z)) continue
+  for (const base of bases) {
+    if (skip(base.x, base.z)) continue
+    const { x, z, floor, sides } = base
     const buf = tile(x, z).step
     for (const [p, q] of sides) {
       const foot = Math.min(p[2], q[2]) - 0.35
       quad(buf, [p[0], foot - p[2], p[1]], [q[0], foot - q[2], q[1]], [q[0], floor + 0.04 - q[2], q[1]], [p[0], floor + 0.04 - p[2], p[1]], null, 0xa9956f)
     }
   }
-  for (const [k, { x, z, yaw, w, from, to, n: i = k }] of fronts.entries()) {
-    if (skip(x, z)) continue
+  for (let k = 0; k < fronts.length; k++) {
+    if (skip(fronts[k].x, fronts[k].z)) continue
+    const { x, z, yaw, w, from, to, n: i = k } = fronts[k]
     yield
     const c = Math.cos(yaw), s = Math.sin(yaw), y = 0.045 + (i % 4) * (PLAN ? 0.012 : 0.002) // (far enough apart not to flicker where two overlap)
     const P = (u, v) => [x + u * c + v * s, y, z - u * s + v * c]
@@ -847,16 +858,16 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
     meshes.push(m)
     triangles += (m.geometry.index || m.geometry.attributes.position).count / 3
   }
-  // A square's meshes on the bigger map, SLICE triangles at a time, with shared corners (corners.js). None is made from more
+  // A square's meshes on the bigger map, a piece of loose triangles (loose.js) at a time, with shared corners (corners.js). None is made from more
   // than MOST bytes of loose triangles (a phone is handed each whole).
   // On its slopes every piece is split until it lies along the ground (stairs keep their level treads).
-  const SLICE = 240, MOST = 480 * 1024
+  const MOST = 480 * 1024
   const ROOM = 20480 // corners as they come, before sharing: what MOST bytes of the plainest hold
   const spare = [] // (a square may be laid at once while another is half done: each has its own, and one is kept)
   function* finish(t) {
     const corners = spare.pop() || new Corners(ROOM)
     for (const key in LOOKS) {
-      const raw = t[key], n = raw[0].length / 9
+      const { pieces } = t[key]
       t[key] = null
       let bytes = 0
       const close = () => {
@@ -866,8 +877,8 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
         for (const a of [...Object.values(g.attributes), g.index]) t.bytes += (a.data || a).array.byteLength
         bytes = 0
       }
-      for (let a = 0; a < n; a += SLICE) {
-        const g = shape([9, 6, 9].map((w, k) => Float32Array.from(raw[k].slice(a * w, (a + SLICE) * w))))
+      for (const piece of pieces) {
+        const g = shape(Loose.of(piece))
         if (key !== 'step') drape(new T.Mesh(g, LOOKS[key]), elevation, { tol: 0.03 })
         const [position, uv, color, normal] = ['position', 'uv', 'color', 'normal'].map((name) => g.attributes[name]?.array || new Float32Array(0)), size = [position, uv, color, normal].reduce((s, q) => s + q.byteLength, 0)
         if (bytes && bytes + size > MOST) close(), yield
@@ -877,6 +888,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
           corners.add({ position: position.subarray(at * 3, (at + ROOM) * 3), uv: uv.subarray(at * 2, (at + ROOM) * 2), color: color.subarray(at * 3, (at + ROOM) * 3), normal: normal.subarray(at * 3, (at + ROOM) * 3) })
         }
         bytes += size
+        giveBack(piece) // (corners.js has copied it)
         yield
       }
       if (bytes) close(), yield
@@ -886,7 +898,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
   let laying = null
   if (!PLAN) {
     drain(lay(null))
-    for (const t of tiles.values()) for (const key in LOOKS) if (t[key][0].length) mesh(t, key, shape(t[key].map((q) => new Float32Array(q)))), show(t.meshes.at(-1)), (t[key] = null)
+    for (const t of tiles.values()) for (const key in LOOKS) if (t[key].length) mesh(t, key, shape(t[key].whole())), show(t.meshes.at(-1)), (t[key] = null)
   } else {
     const squares = new Map()
     const has = (x, z) => { const k = keyOf(x, z); if (!squares.has(k)) squares.set(k, { key: k, x: (Math.floor(x / SQUARE) + 0.5) * SQUARE, z: (Math.floor(z / SQUARE) + 0.5) * SQUARE, half: SQUARE / 2 }) }
@@ -908,6 +920,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
       drop(k) {
         const t = tiles.get(k)
         tiles.delete(k)
+        for (const b of bases) if (b.laid === t) b.laid = b.tops = null // (a house that has faded here would keep the whole square: sinkBase)
         for (const m of t?.meshes || []) {
           m.geometry.dispose()
           if (!m.parent) continue

@@ -10,6 +10,7 @@ import { viae } from './viae.js'
 import { shrines } from './monuments.js'
 import { parks } from './ground.js'
 import { greats } from './great.js'
+import { ON as SEATED } from './ludus.js'
 import { small, built, standing, reachOf, GREATEST, growth, FAR, NEAR } from './atlas-names.js'
 
 export const INK = '#3a2215', PAPER = '#eadbb2', TEAL = '#2f7a80'
@@ -241,6 +242,13 @@ const PICTURES = {
     q.oval(0, 0, a * 0.62, b * 0.56, h * 0.5, '#e7cfa0')
     q.oval(0, 0, a * 0.47, b * 0.38, h * 0.36, OCHRE)
   },
+  // The Ludus Magnus: the same arena, inside its square court. It touches the walls in the middle of each side.
+  school(q, w, d, o) {
+    const a = w / 2, b = d / 2, g = 3.2
+    q.poly([q.P(-a, -b), q.P(a, -b), q.P(a, b), q.P(-a, b)], '#f3e6c6')
+    for (const r of [[-a, a, -b, -b + g], [-a, -a + g, -b, b], [a - g, a, -b, b], [-a, a, b - g, b]]) q.block(...r, 0, 4.4)
+    PICTURES.arena(q, w, d, o)
+  },
   theatre(q, w, d, o) {
     // Seats in a half circle, the stage building across it.
     const a = w / 2, h = Math.min(30, o.tall), half = (r, y) => q.ring(0, d * 0.12, a * r, d * 0.62 * r, y, Math.PI, Math.PI * 2, 24)
@@ -381,7 +389,7 @@ function laidOut(q, a, b, G) {
     else q.block(t.x - t.w, t.x + t.w, t.z - t.d, t.z + t.d, t.y, t.y + t.h, WALL, t.roof === 'flat' ? STONE : null), t.roof !== 'flat' && q.roof(t.x - t.w, t.x + t.w, t.z - t.d, t.z + t.d, t.y + t.h, 3, t.w > t.d ? 'u' : 'v')
   }
 }
-const KIND = { colosseum: 'arena', castrense: 'arena', ludus: 'arena', circus: 'circus', smallcircus: 'circus', stadium: 'circus', theatre: 'theatre', diocletian: 'baths', caracalla: 'baths', constantine: 'baths', trajan: 'baths', titus: 'baths', bath: 'baths', pantheon: 'pantheon', hadrian: 'tomb', mausoleum: 'tomb', fortress: 'camp', palace: 'palace', aurea: 'palace', warehouses: 'stores', horti: 'garden', naumachia: 'basin', temple: 'temple', hearth: 'round' }
+const KIND = { colosseum: 'arena', castrense: 'arena', ludus: SEATED ? 'school' : 'arena', circus: 'circus', smallcircus: 'circus', stadium: 'circus', theatre: 'theatre', diocletian: 'baths', caracalla: 'baths', constantine: 'baths', trajan: 'baths', titus: 'baths', bath: 'baths', pantheon: 'pantheon', hadrian: 'tomb', mausoleum: 'tomb', fortress: 'camp', palace: 'palace', aurea: 'palace', warehouses: 'stores', horti: 'garden', naumachia: 'basin', temple: 'temple', hearth: 'round' }
 export function pictureOf(o) {
   const id = o.kind, name = o.job || ''
   if (o.style === 'column') return 'pillar'
@@ -476,7 +484,7 @@ function house(c, o, X, Y, s, dpr) {
 // ---- What stands in front of a spot ----
 // Buildings are drawn standing up, so a roof can cover the street behind it. The inked route asks here, and goes dotted
 // where it passes behind one: 1 a house, 2 a great building.
-const OPENWORK = new Set(['forum', 'court', 'baths', 'garden', 'basin', 'stores', 'pool', 'platform', 'arch', 'pillar', 'camp', 'farm', 'cypresses', 'arena', 'circus', 'ulpia', 'arcade', 'shore'])
+const OPENWORK = new Set(['forum', 'court', 'baths', 'garden', 'basin', 'stores', 'pool', 'platform', 'arch', 'pillar', 'camp', 'farm', 'cypresses', 'arena', 'school', 'circus', 'ulpia', 'arcade', 'shore'])
 const fronts = new Map()
 if (PLAN) for (const [list, sort] of [[homes, 1], [sorted.filter((o) => !OPENWORK.has(o.picture)), 2]]) for (const o of list) {
   const c = Math.cos(o.yaw || 0), n = Math.sin(o.yaw || 0), r = Math.hypot(o.width, o.depth) / 2, up = (sort === 1 ? floors(o) + 1.5 : o.tall * 1.2) * K, f = { o, c, n, up, sort }
