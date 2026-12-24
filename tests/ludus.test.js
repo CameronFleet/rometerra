@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-const root = new URL('..', import.meta.url).pathname, BEFORE = '9f87cc50'
+const root = new URL('..', import.meta.url).pathname, BEFORE = '1eef2a0a'
 const dir = mkdtempSync(join(tmpdir(), 'rome-ludus-'))
 test.after(() => rmSync(dir, { recursive: true, force: true }))
 execFileSync('sh', ['-c', 'git archive ' + BEFORE + ' -- "*.js" package.json tools/rome-mp2 | tar -x -C "$0"', dir], { cwd: root })
