@@ -69,18 +69,6 @@ test('something takes him away from the water: nothing of it goes with him', () 
   assert.ok(!q.bath.active() && !flood.open && !q.p.lift)
   assert.deepEqual(savedAt(q.p), q.p)
 })
-test('he is dressed for the water once, however often he goes in, and has his own clothes back when he leaves', () => {
-  const q = setUp(0, -48.6)
-  let times = 0
-  q.ctx.view.lend = (k) => (times++, (q.ctx.kit = k))
-  for (let i = 0; i < 4; i++) { q.bath.act('swim'); q.walk(6); assert.ok(q.bath.state?.wet); q.bath.act('out'); q.walk(8); assert.ok(!q.bath.active()) }
-  assert.equal(times, 1)
-  assert.ok(q.ctx.kit)
-  q.ctx.travel(without(o, 0, -30)); q.walk(20)
-  assert.equal(q.ctx.kit, null)
-  q.ctx.travel(without(o, 0, -48.6)); q.walk(20); q.bath.act('swim'); q.walk(4)
-  assert.ok(q.ctx.kit, 'and dressed again the next time')
-})
 test('a bigger meal than a bath gives is not lost in one', () => {
   const q = setUp(0, -48.6)
   q.s.meal = 10

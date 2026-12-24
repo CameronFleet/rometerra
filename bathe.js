@@ -64,7 +64,7 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
     busy.shore = edge
     swim = { edge, secs: 0, k: 0, phase: 0, rested: false, wet: false, left: 0, was: view.hero.pose }
     ctx.save()
-    if (!lent) view.lend({ armour: 'dyed', dyed: 0xf6ead0, bare: true }) // (he still has it on from the last swim: a new figure each time is several MB to clear away)
+    view.lend({ armour: 'dyed', dyed: 0xf6ead0, bare: true })
     lent = true
     ctx.travel({ x: to.x, z: to.z })
     ctx.sound([330, 262])

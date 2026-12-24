@@ -8,6 +8,7 @@ const [older, out] = process.argv.slice(2)
 const { great, without } = await import('../great.js')
 const { saveKey } = await import('../game.js')
 const oldGame = await import(pathToFileURL(resolve(older, 'game.js')).href), oldSave = await import(pathToFileURL(resolve(older, 'mapsave.js')).href), oldWorld = await import(pathToFileURL(resolve(older, 'world.js')).href)
+console.log('bathe.js under test:', execFileSync('git', ['hash-object', 'bathe.js']).toString().trim())
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
@@ -42,20 +43,20 @@ try {
   const counts = () => page.evaluate(() => { const m = window.__t.view.renderer.info; return [m.memory.geometries, m.memory.textures, document.querySelectorAll('*').length].join('/') })
   await page.evaluate(() => { const { sim } = window.__t.view.folk.lot('caracalla'); window.__odd = new Set(); setInterval(() => { for (const q of sim.people) { const e = q.pose; if (Math.abs(e.X) < 15.4 && e.Z > -61 && e.Z < -51.3 && e.y > 1.2 - 0.5) window.__odd.add(q.id + ' ' + q.state) } }, 50) })
   const swim = async () => {
-    await page.click('#bathLabel'); await page.waitForFunction(() => window.__bath.state?.wet, null, { timeout: 15000 }); await wait(1200)
-    await page.click('#bathLabel'); await page.waitForFunction(() => !window.__bath.active(), null, { timeout: 25000 }); await wait(700)
+    await page.click('#bathLabel'); await page.waitForFunction(() => window.__bath.state?.wet, null, { timeout: 15000 }); await wait(+process.env.WET || 1200)
+    await page.click('#bathLabel'); await page.waitForFunction(() => !window.__bath.active(), null, { timeout: 25000 }); await wait(+process.env.DRY || 700)
   }
   for (let i = 0; i < 3; i++) await swim()
   // Standing at the edge for as long as three swims take: what the page gains or loses by itself.
   const idle = []
   const t = Date.now(); await swim(); const one = Date.now() - t
-  for (let i = 0; i < 4; i++) { idle.push(mine()); await wait(one) }
+  for (let i = 0; i < 4; i++) { idle.push(mine()); await wait(process.env.MEMORY ? 4000 : one) }
   console.log('one swim takes', one, 'ms; standing still, MB:', idle.join(' '), mine())
   const mb = []
   for (let i = 5; i <= 15; i++) { await swim(); mb.push(mine()) }
   console.log('after swims 5 to 15, MB:', mb.join(' '), ' shapes/textures/elements', await counts())
   const after = []
-  for (let i = 0; i < 10; i++) { await wait(one); after.push(mine()) }
+  for (let i = 0; i < 12; i++) { await wait(5000); after.push(mine()) }
   console.log('standing still again, MB:', after.join(' '), ' shapes/textures/elements', await counts())
   if (!process.env.MEMORY) for (const light of ['dusk', 'night']) {
     await page.evaluate((k) => window.__t.view.light(k), light)
