@@ -1,5 +1,13 @@
 # Via Sacra · 22 December 2026
 
+## Bouts in the Colosseum
+
+- "A Name on the Wall": Gaius has a letter for the fighting school, Bucco is a man short, and you go in under another man's name. Three short spars, then the bout. It opens after The First Day at Brawling 5, and nothing waits for it.
+- After it, Pontia at the south gate has a bill with three men on it. Pick one, pick a kit from the rack (it's lent, so your own gear doesn't matter) and go in. It's the street's own fighting, with a crowd: they like nerve, variety and a wave, and they throw bread when they like you. Nobody dies.
+- Purse and Brawling follow how it went and how they liked it. The same man again pays less.
+- Other players see "in a bout" under your name.
+- On a phone held sideways, Settings can be reached during a fight.
+
 ## Taps go where you look
 
 - When a house turns see-through so that you can see Lucius, a tap on the shop or the paving behind it now goes there, and no longer to the house in front.

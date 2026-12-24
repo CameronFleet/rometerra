@@ -228,7 +228,8 @@ export function* createView(canvas, state) {
   }
   const street = tableaux(rome)
   const fleet = boats(rome)
-  let hero
+  let hero,
+    lentKit = null // games: another man's kit for as long as a bout lasts; the save's own is never touched (bout-view.js)
   function dress() {
     const yaw = hero?.g.rotation.y ?? 0.83
     if (hero) {
@@ -236,7 +237,7 @@ export function* createView(canvas, state) {
       hero.g.fadeMaterial?.dispose()
       hero.g.traverse((m) => m.geometry?.dispose())
     }
-    hero = person('hero', state.gear.includes('cloak'), state.kit)
+    hero = person('hero', !lentKit && state.gear.includes('cloak'), lentKit || state.kit)
     hero.g.rotation.y = yaw
     hero.g.traverse((m) => (m.frustumCulled = false))
     scene.add(hero.g)
@@ -1056,7 +1057,9 @@ export function* createView(canvas, state) {
   let climb = 0 // how far the eye is lifted over the ground between it and him, on the bigger map
   const FIGHT_PITCH = 0.82 // a quest fight's camera, in radians above the ground
   let fightLens = false, // a quest fight (arena-view.js): look down on the ground he can step to
-    down = 0
+    down = 0,
+    lifted = 0,
+    aimed = null // games: { yaw, pitch, zoom, fov, quick }: where a bout wants the lens (a turn of his own wins for three seconds)
   const lastPose = { pos: new T.Vector3(), quat: new T.Quaternion() }
   function render(p, path, selected, work, t, dt, target, enemy) {
     here = p
@@ -1099,6 +1102,19 @@ export function* createView(canvas, state) {
       }
     }
     const ease = still || initial ? 1 : 1 - Math.exp(-dt * 11)
+    if (aimed && handled > 3) {
+      const k = aimed.quick ? 1 : 1 - Math.exp(-dt * 2.2)
+      yaw += Math.atan2(Math.sin(aimed.yaw - yaw), Math.cos(aimed.yaw - yaw)) * k
+      pitch += (aimed.pitch - pitch) * k
+      zoom += (aimed.zoom - zoom) * k
+    }
+    // (and `lift`: how much of the screen's height the picture moves up, clear of a card below it)
+    if (lifted !== (aimed?.lift || 0)) {
+      const to = aimed?.lift || 0
+      lifted = still || Math.abs(to - lifted) < 0.002 ? to : lifted + (to - lifted) * (1 - Math.exp(-dt * 3))
+      if (lifted) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * lifted, innerWidth, innerHeight)
+      else camera.clearViewOffset()
+    }
     const indoor = state.bath.inside
     const previousRoom = room
     room = hallAt(p)
@@ -1151,7 +1167,7 @@ export function* createView(canvas, state) {
       : saturn
       ? 77 + raise * 18
       : arena
-        ? 112 + raise * 6
+        ? (aimed?.fov || 112) + raise * 6
         : rotunda
           ? 93 + 7 * raise
           : hall
@@ -1720,6 +1736,7 @@ export function* createView(canvas, state) {
     const aim = (path.length && lookAhead(p, path)) || work || stances.get(opponent || fight?.foes[target])
     if (aim && Math.abs(aim.x - p.x) + Math.abs(aim.z - p.z) > 0.02) facing = Math.atan2(aim.x - p.x, aim.z - p.z)
     if (seeing && !path.length && !work) facing = bearing - Math.PI
+    if (aimed?.face !== undefined) facing = aimed.face // games: he shows the stands his face
     turn(hero, facing, dt)
     animate(hero, t, dt, path.length, work, !!fight || !!enemy)
     if (!region) locals.forEach((a, i) => {
@@ -1775,14 +1792,14 @@ export function* createView(canvas, state) {
       a.dead = !e.hp
       animate(a, t + i, dt, false, false, true)
     })
-    goal.visible = !!path.length
+    goal.visible = !!path.length && !aimed?.bare // games: no flag on his way in
     if (path.length) {
       const end = path.at(-1)
       layMark(goal, end.x, end.z, 0.1, room || indoor ? 0 : ringLift(end.x, end.z))
       goal.scale.setScalar(0.97 + 0.14 * Math.sin(t * 7))
     }
     dots.forEach((d, i) => {
-      d.visible = i < path.length - 1
+      d.visible = i < path.length - 1 && !aimed?.bare
       if (d.visible) layMark(d, path[i].x, path[i].z, 0.085, deck(path[i].x, path[i].z))
     })
     hover.visible = !!selected?.id
@@ -1814,7 +1831,9 @@ export function* createView(canvas, state) {
     const calm = PLAN && state.intro === 0 && Math.hypot(p.x, p.z - 3) < 12
     const [awayX, awayZ] = [Math.sin(bearing), Math.cos(bearing)], behindHim = (x, z) => { const back = (p.x - x) * awayX + (p.z - z) * awayZ; return back > 0 && back < 10 && Math.abs((x - p.x) * awayZ - (z - p.z) * awayX) < 1.3 }
     const toFeet = calm && sightline(p, eye, null, 0.1), others = clearView
-    const passers = calm ? (x, z, r = 0.64, h) => Math.hypot(x - p.x, z - p.z) < (r > 1 ? 24 : 5) || toFeet(x, z, r + 0.5, 2.2) || behindHim(x, z) || others(x, z, r, h) : clearView
+    const ring = aimed?.ring // games: { x, z, r }: nobody strolls through a spar
+    const others0 = calm ? (x, z, r = 0.64, h) => Math.hypot(x - p.x, z - p.z) < (r > 1 ? 24 : 5) || toFeet(x, z, r + 0.5, 2.2) || behindHim(x, z) || others(x, z, r, h) : clearView
+    const passers = ring ? (x, z, r, h) => Math.hypot(x - ring.x, z - ring.z) < ring.r || others0(x, z, r, h) : others0
     flow.sim.calm = calm
     for (const [id, a] of Object.entries(actors)) {
       if (a.hidden) continue // M1 hook: mood extras off duty
@@ -2158,6 +2177,9 @@ export function* createView(canvas, state) {
     strikeGiant(giant, dmg) { return strikePose(hero, giant, dmg, false) },
     sweep,
     fightCamera,
+    aimLens(o) { if (o?.quick) handled = 9; aimed = o || null }, // games
+    lend(kit) { lentKit = kit || null; dress() }, // games
+    get hero() { return hero }, // games: a pose of its own after render (a salute)
     scene,
     get shadersLeft() { return warm.left }, // ready.js: how many kinds of surface are still to be made ready
     renderer, // Round 13 legion hook: the drill battle renders its own scene with it

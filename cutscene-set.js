@@ -116,6 +116,8 @@ const looks = {
   bathkeeper: () => figure('porter', 0, 0, 0, [[0xb1976d, 0xe8dcc0], [0x7f573c, 0x2f7f8c]]),
   murrius: () => figure('murrius', 0, 0, 0),
   crowd: () => figure('rufus', 0, 0, 0),
+  bucco: () => figure('murrius', 0, 0, 0, [[0xc4762e, 0x7a2f4a], [0x6b8a3a, 0xd9a441], [0x3a2a20, 0x8f8a84]]), // games
+  thallus: () => figure('veteran', 0, 0, 0, [[0xf5dfbc, 0x7b4a32], [0x92826a, 0x4a3326], [0xfff1ce, 0x8a5a3c]]), // games
   corax: () => figure('runner', 0, 0, 0, [[0x387b87, 0x5b4a8a], [0xe5c38a, 0xd9b04a]]),
   ursus: () => figure('clodian', 0, 0, 0),
   // races: Celsa with Tonsor beside her, Sura and the man with the cloth.

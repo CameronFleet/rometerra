@@ -368,7 +368,7 @@ function boom(q, f, me, t) {
   q.ev.push({ type: 'boom', i: f.i, n: first ? 0 : 1, tele: t, hit, dmg })
 }
 function stepTo(q, f, x, z, me) {
-  if (Math.hypot(x - q.centre.x, z - q.centre.z) > RADIUS || !q.open(x, z)) return false
+  if (Math.hypot(x - q.centre.x, z - q.centre.z) > (q.def.radius || RADIUS) || !q.open(x, z)) return false
   const d1 = Math.hypot(x - me.x, z - me.z)
   if (d1 < 1.05 && d1 < dist(f, me)) return false
   f.x = x
@@ -381,6 +381,14 @@ function walk(q, f, gx, gz, dt, me) {
   const sp = Math.min(d, (f.walk * dt) / 1000)
   const base = Math.atan2(gx - f.x, gz - f.z)
   for (const off of [0, 0.6, -0.6, 1.2, -1.2]) if (stepTo(q, f, f.x + Math.sin(base + off) * sp, f.z + Math.cos(base + off) * sp, me)) return
+}
+// He keeps his face to Lucius: at once in the street; a man of the arena turns no faster than `turn` (radians a second),
+// so his shield has a front, and Lucius can get round it (bout.js).
+function face(f, me, dt) {
+  const to = Math.atan2(me.x - f.x, me.z - f.z)
+  if (!f.turn) return void (f.yaw = to)
+  const off = Math.atan2(Math.sin(to - f.yaw), Math.cos(to - f.yaw)), most = (f.turn * dt) / 1000
+  f.yaw += Math.max(-most, Math.min(most, off))
 }
 function phases(q) {
   const lead = q.foes[0],
@@ -432,7 +440,7 @@ export function questTick(q, dt, me) {
       }
     }
     if (f.post) {
-      f.yaw = Math.atan2(me.x - f.x, me.z - f.z)
+      face(f, me, dt)
       continue
     }
     // Where he wants to stand: in reach; a thrower hangs back while his friends stand; a flanker goes round.
@@ -456,7 +464,7 @@ export function questTick(q, dt, me) {
         const a = Math.atan2(f.x - o.x, f.z - o.z)
         stepTo(q, f, f.x + Math.sin(a) * 0.05, f.z + Math.cos(a) * 0.05, me)
       }
-    f.yaw = Math.atan2(me.x - f.x, me.z - f.z)
+    face(f, me, dt)
   }
   // Ordinary blows on the 600 ms round, both ways, rolled with the street's dice.
   q.clock += dt
@@ -471,7 +479,7 @@ export function questTick(q, dt, me) {
         continue
       }
       f.cd = f.speed
-      const r = q.strike({ acc: f.acc, hit: f.hit }, { def: Y.stats.def, block: Y.stats.block }, q.random, false)
+      const r = q.strike({ acc: f.acc, hit: f.hit }, { def: Y.stats.def, block: Y.stats.block }, q.random, false, f)
       q.stats.blowsTaken++
       if (!r.dmg) q.stats.misses++
       q.ev.push({ type: 'fx', from: f.i, to: -1, dmg: r.dmg, kind: r.kind })
@@ -484,15 +492,15 @@ export function questTick(q, dt, me) {
     // Off balance, he can't be missed; and Lucius never misses three times running.
     const open = isOpen(q, tg)
     const sure = open || Y.missed >= 2
-    const r = q.strike({ acc: Y.stats.acc, hit: Y.stats.hit }, { def: sure ? 0 : tg.def }, q.random, true)
-    if (sure && !r.dmg) Object.assign(r, { dmg: 1, kind: 'hit' })
+    const r = q.strike({ acc: Y.stats.acc, hit: Y.stats.hit }, { def: sure ? 0 : tg.def }, q.random, true, tg, open)
+    if (sure && !r.dmg && r.kind !== 'block') Object.assign(r, { dmg: 1, kind: 'hit' })
     if (open) Object.assign(r, { dmg: Math.round(r.dmg * OPEN_HIT), kind: 'crit' })
     Y.missed = r.dmg ? 0 : Y.missed + 1
     Y.cool = Y.stats.speed
-    const dmg = Math.min(tg.hp, r.dmg)
+    const dmg = Math.min(tg.hp - (tg.yields || 0), r.dmg) // (yields: a man of the arena raises his finger sooner than fall)
     tg.hp -= dmg
     q.stats.dealt += dmg
-    q.ev.push({ type: 'fx', from: -1, to: tg.i, dmg, kind: r.kind, open })
+    q.ev.push({ type: 'fx', from: -1, to: tg.i, dmg, kind: r.kind, open, round: !!r.round })
     if (!tg.hp) {
       calm(tg)
       tg.dash = null
@@ -500,6 +508,7 @@ export function questTick(q, dt, me) {
       q.ev.push({ type: 'down', i: tg.i })
     }
     phases(q)
+    if (tg.yields && tg.hp <= tg.yields) end(q, 'finger')
     if (!standing(q).length) end(q, 'won')
   }
   return flush(q)

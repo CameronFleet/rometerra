@@ -107,6 +107,7 @@ export function score(s) {
       note(hz, 0.14, 0.22, 'air', 0, 110)
       note(1430, 0.16, 0.062, 'air', 0.022, 710)
     }
+    if (zone === 'sand') return void (bar = air = t + 2) // games: a bout has the crowd and no strings (sand-sound.js)
     if (t >= bar) {
       const tune = [196, 294, 330, 392, 440, 330, 294, 247, 196, 247, 294, 392, 330, 294, 220, 165]
       for (let j = 0; j < 4; j++) {
@@ -193,5 +194,7 @@ export function score(s) {
       })
     return track
   }
-  return { play, mix, update, narrate }
+  // games: the running context for sounds of its own, or null while there is none or he wants none (sand-sound.js).
+  const tap = () => (ctx && s.sound && ctx.state === 'running' && !document.hidden ? { ctx, master, noise } : null)
+  return { play, mix, update, narrate, tap }
 }

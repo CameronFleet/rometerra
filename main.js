@@ -78,6 +78,7 @@ import { legionStage } from './legion-view.js' // Round 13: The Muster Line (leg
 import { isTracked, untrack, retrack, choosesQuest, pillState, pillClock, plainHint } from './quest-pill.js'
 import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
+import { sandStage } from './bout-view.js' // games: bouts in the Colosseum
 import { arenaStage } from './arena-view.js' // quest arena hook: quest fights in the world (arena.js)
 import { circusStage } from './circus-race.js' // races: the Circus Maximus
 import { ink2Stage } from './ink2-view.js' // M2 hook: Ink and Wax 1.4-1.8, Hearth 3.1-3.2, the Muster Line in the world (W7)
@@ -1245,6 +1246,7 @@ import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, noti
 const m1 = questsStage(s, view, { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))), pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
 const sk = skillsStage(s, view, { p, save, hud, notify, sound, close, display, btn, m1, travel, journey: (a, d) => journey(a, d, view.yaw), getPath: () => path, walk: (steps) => (stop(), (path = steps), document.body.classList.add('moving')) }) // M2 hook
 const questArena = arenaStage({ s, p, view, patrol, travel, save, hud, notify, sound, halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // quest arena hook: quest fights on the street's combat (arena.js)
+const sand = sandStage({ s, p, view, patrol, m1, travel, save, hud, notify, sound, audio, act: (k) => act(k), busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active(), halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // games
 const ink = inkStage(s, view, { m1, save, hud, notify, sound, teach, display, speak, panel, btn, actions, close }) // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
 const hearth = hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Capitol and Esquiline people, the Lemures wiring
 const ink2 = ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, display, btn, actions, close }) // M2 hook: fights, the jar, the oven, the drill, jobs
@@ -1968,6 +1970,7 @@ function menu(name, auto = false) {
       name,
       'Rometerra', // M1 hook: the game's name
       badge(s) +
+        sand.settings() + // games: leave the sand
         settings() +
         mp.panel() +
         '<div class="restart">' +
@@ -2251,6 +2254,7 @@ function stop() {
 const walksOn = (name) => name === 'Map' && grand() && path.length > 0 && !work && !patrol.target
 function travel(dest, key = null) {
   if (crossing || about.riding) return // M3
+  if (sand.holds(dest)) return // games: the gate is shut until the bout is over
   close()
   stop()
   // A click or E hands control to the route until the keys are pressed again.
@@ -2448,6 +2452,7 @@ function backup() {
   setTimeout(() => URL.revokeObjectURL(link.href), 60000)
 }
 function useItem(k) {
+  if (sand.active() && healing[k]) return sand.snack() // games: nor from the menu
   if (!k) {
     k = s.pin || Object.keys(s.bag).find((item) => !healing[item] && spare(s, item)) || Object.keys(s.bag)[0]
     if (!k) return act('gatherNow')
@@ -2549,6 +2554,7 @@ function act(value) {
   if (a === 'legion' && legion.handle(k)) return // Round 13 legion hook
   if (a === 'circus') return race.act(k) // races
   if (a === 'm1' && (k === 'follow' || k === 'log' || k === 'golog')) teach('track') // hotfix 20 Dec: the quest log has no Follow for a quest already followed // M1 hook: the First Day's last lesson is following it
+  if (a === 'sand') return sand.act(k, extra) // games
   if (m1.act(a, k, extra)) return // M1 hook: quest steps, Journal tabs, papers, vows
   if (tools(a, k, extra)) return
   if (a === 'unpark' || a === 'resumeJob') {
@@ -2850,6 +2856,7 @@ function act(value) {
     case 'use':
       return useItem(k)
     case 'snack': {
+      if (sand.active()) return sand.snack() // games: his bag is at the gate
       const food = Object.keys(healing).find(
         (key) => spare(s, key) && (patrol.target || healing[key] > s.meal),
       )
@@ -3188,6 +3195,7 @@ canvas.onpointerup = (e) => {
   if (!moved) {
     feedback(e.clientX, e.clientY)
     if (duel.active()) return duel.tap(e.clientX, e.clientY)
+    if (sand.pick(e.clientX, e.clientY)) return // games
     if (!patrol.target)
       for (const [q, g] of view.finds) {
         const [x, y, z] = view.screen(g.position, 0.26)
@@ -3395,6 +3403,7 @@ addEventListener('keydown', (e) => {
   }
   // With a modal panel open, leave Space, Enter and Tab to its buttons.
   if (blocking()) return
+  if (sand.key(k)) return e.preventDefault() // games
   if (k in moveKeys || k in lookKeys) {
     if (k in lookKeys) e.preventDefault()
     if (page) close()
@@ -3418,7 +3427,7 @@ addEventListener('keydown', (e) => {
 let steerRun = false,
   walkedBySteer = 0
 function steer(dt) {
-  const free = !blocking() && !duel.active()
+  const free = !blocking() && !duel.active() && !sand.leads() // games: nor on his way in, or at the finger
   const yaw = view.bearing ?? view.yaw
   const keys = free ? heading(held, yaw) : null
   const reading = free && !keys ? pad.reading : null
@@ -3605,6 +3614,7 @@ function strideDistance(dt) {
 // fights): quiet while a quest's fight, mini-game, rite or cutscene is open, and on the walk Go started
 // for the followed quest's step.
 function questQuiet() {
+  if (sand.active()) return true // games
   if (patrol.fighting) return true // F3: no street cards or encounters over a fight, even while stepping out
   if (cutsceneActive() || document.querySelector('#inkFight, .mgCanvas, #cutscene, .dg, #lemures')) return true
   if (sk.traversing()) return true // over a wall or across the river: one toast (the crossing's) at a time
@@ -3732,12 +3742,14 @@ function loop(t) {
   bath.sync()
   boss.frame()
   try { questArena.frame(blocking() ? 0 : dt) } catch (e) { console.warn(e) } // quest arena hook (never stops the city loop)
+  try { sand.frame(blocking() ? 0 : dt) } catch (e) { console.warn(e), sand.fail() } // games: a fault ends the bout, never the city
   mp.frame(t / 1000, dt, duel.active())
   view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.fighting?.e)
   if (view.seeing) tellEyes()
   vitals()
   if (playing)
     audio.update(
+      sand.loud() ? 'sand' : // games
       s.bath.inside
         ? 'bath'
         : view.region

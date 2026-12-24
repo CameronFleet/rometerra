@@ -169,7 +169,7 @@ export function listPlaces(known = {}) {
   return out
 }
 // Rooms: these people are indoors, so the plan's outline of the building is no obstacle.
-const INDOORS = { 'site:rex': 'aquila-domus', 'site:aquila': 'aquila-domus' }
+const INDOORS = { 'site:rex': 'aquila-domus', 'site:aquila': 'aquila-domus', 'place:sand-school': 'ludus' } // (games: the school's open yard; all of it can be walked, tests below)
 // ---- Room for the new quests (the plan's quest-places.json: id, at, and r, box or plot) ----
 // STAND: this many people must fit there, a stride and a half apart, instead of the whole circle being clear.
 const STAND = { 'castor-steps': 6 },

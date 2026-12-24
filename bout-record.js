@@ -1,0 +1,67 @@
+// What a bout pays and what is remembered of it. Pure: no DOM. The save's one optional key, `games`:
+//   games.sand = { bouts, run, best, men: { id: [won, lost, stood, both] }, last: [the last few men, newest last],
+//                  paid: [when this hour of bouts began (ms), purses paid in it] }
+// A build that doesn't know it carries it along untouched; anything malformed in it is dropped, never the save.
+import { level } from './xp.js'
+
+const count = (n) => Number.isSafeInteger(n) && n >= 0
+const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
+export const LAST = 4 // the men remembered, for "the same man again pays less"
+export function sand(s) {
+  const g = plain(s.games) ? s.games : (s.games = {})
+  const r = plain(g.sand) ? g.sand : (g.sand = {})
+  for (const k of ['bouts', 'run', 'best']) if (!count(r[k])) r[k] = 0
+  if (!plain(r.men)) r.men = {}
+  for (const [k, v] of Object.entries(r.men)) if (!Array.isArray(v) || v.length !== 4 || !v.every(count)) delete r.men[k]
+  if (!Array.isArray(r.last)) r.last = []
+  r.last = r.last.filter((k) => typeof k === 'string').slice(-LAST)
+  if (!Array.isArray(r.paid) || r.paid.length !== 2 || !r.paid.every(count)) r.paid = [0, 0]
+  return r
+}
+// The same without writing to a save that has none yet.
+export const seen = (s) => (plain(s.games?.sand) ? sand(s) : { bouts: 0, run: 0, best: 0, men: {}, last: [], paid: [0, 0] })
+export const record = (s, id) => seen(s).men[id] || [0, 0, 0, 0]
+export const again = (s, id) => seen(s).last.filter((k) => k === id).length
+export const wins = (s) => Object.values(seen(s).men).reduce((n, [w, , st, bo]) => n + w + st + bo, 0)
+export const palms = (s) => Object.values(seen(s).men).reduce((n, [, , , bo]) => n + bo, 0)
+export const losses = (s) => Object.values(seen(s).men).reduce((n, [, l]) => n + l, 0)
+// The last time they met he let him stand: the crowd remembers it.
+export const known = (s, id) => { const [, , st, bo] = record(s, id); return st + bo > 0 }
+
+export const isWin = (result) => ['won', 'stood', 'both'].includes(result)
+const REPEAT = [1, 0.7, 0.45, 0.3, 0.2]
+// Denarii. base: what this man is worth. The crowd makes it half as much or half as much again; against a man fought
+// lately it falls until others have been fought.
+// Three full purses in any hour, then an eighth: an hour of nothing else stays inside docs/progression/economy.csv.
+export const FULL = 3
+export const baseFor = (lv) => (lv < 10 ? 6 : lv < 25 ? 12 : 24)
+export const thin = (s, now = Date.now()) => { const [from, n] = seen(s).paid; return now - from < 3.6e6 && now >= from && n >= FULL }
+export function purse({ result, crowd, base, match, again: n = 0, thin = false }) {
+  if (!isWin(result) && result !== 'feet') return 0
+  const by = 0.45 + (1.1 * crowd) / 100
+  return Math.max(1, Math.round(base * by * (match === 'bad' ? 1.25 : 1) * (result === 'both' ? 1.3 : 1) * (result === 'feet' ? 0.5 : 1) * REPEAT[Math.min(4, n)] * (thin ? 0.12 : 1)))
+}
+// Brawling. A good player gets through some 30 to 35 bouts an hour with the bill and the walk; the best of them stays under
+// docs/PROGRESSION.md's rates (2,500 an hour to level 10, 4,500 to 25, 7,000 to 40, then 10,000): tests/bout.test.js.
+// Beaten: a part of it, by how much of the other man's strength he had taken (share), so walking in and out again earns nothing.
+export function xpFor(lv, { result, crowd, again: n = 0, share = 1 }) {
+  const full = lv < 10 ? 72 : lv < 25 ? 130 : lv < 40 ? 205 : 295
+  return Math.round(full * (0.8 + (0.4 * crowd) / 100) * (isWin(result) ? 1 : 0.6 * Math.max(0, Math.min(1, share))) * [1, 0.85, 0.7, 0.55, 0.45][Math.min(4, n)])
+}
+// Pay and write it down. Returns { gold, xp, first, run, best }.
+export function settle(s, { id, result, crowd, base, match, share, now = Date.now() }) {
+  const r = sand(s), n = again(s, id), late = thin(s, now)
+  const gold = purse({ result, crowd, base, match, again: n, thin: late }), xp = xpFor(level(s.xp.Brawling), { result, crowd, again: n, share })
+  const row = (r.men[id] ??= [0, 0, 0, 0])
+  const first = !row.some(Boolean)
+  row[{ won: 0, stood: 2, both: 3 }[result] ?? 1]++
+  r.bouts++
+  if (now - r.paid[0] >= 3.6e6 || now < r.paid[0]) r.paid = [Math.floor(now), 0]
+  if (gold) r.paid[1]++
+  r.run = isWin(result) ? r.run + 1 : 0
+  r.best = Math.max(r.best, r.run)
+  r.last = [...r.last, id].slice(-LAST)
+  s.gold += gold
+  s.xp.Brawling += xp
+  return { gold, xp, first, thin: late, run: r.run, best: r.best }
+}
