@@ -1888,7 +1888,9 @@ function menu(name, auto = false) {
     if (!auto) teach('journal')
     const q = m1.journal(), box = docked() ? dockBody : panel, at = journalAt // (journal.js; the errands are on the map, errands.js)
     if (at.key === '') at.y = box.dataset.page === name ? box.scrollTop : 0
+    const on = box.contains(document.activeElement) && document.activeElement.dataset.act // (the keyboard stays on the button it pressed)
     display(name, q.title, q.html)
+    if (on) box.querySelector('[data-act="' + on + '"]')?.focus({ preventScroll: true })
     // A quest's page opens at its top; back at the list he is where he was.
     if (at.key !== q.key) box.scrollTop = q.key || !auto ? 0 : at.y
     at.key = q.key
