@@ -28,6 +28,7 @@ import { placeWords } from './music-place.js'
 import { money, pay, coins, retail, provisions, provision } from './game.js'
 import { fighter } from './brawl.js'
 import { grid, doll, rating, pack, contents, stackable, title, glyph } from './satchel.js'
+import { attach as itemTips, about as itemAbout } from './item-tip.js'
 import { carried, unworn, slots, lootNames, equipment, equip } from './kit.js'
 import { encounter } from './boss.js'
 import { arena } from './boss-data.js'
@@ -618,7 +619,9 @@ const dockState = () =>
     }[dockPage](),
   )
 let dockAuto = false
+let hideTip = () => {} // (the panel beside an item: gone whenever what it belongs to is drawn anew or closed)
 function dockShow(name, title, html, cls) {
+  hideTip()
   const y = dockPage === name ? dockBody.scrollTop : 0
   dockPage = name
   if (name !== 'Music') s.dockTab = name // (a page from before the Music tab could not open it)
@@ -663,6 +666,7 @@ function musicShown() {
   else if (docked() && dockPage === 'Music') syncDock()
 }
 function dockTab(name, show = false) {
+  hideTip()
   if (name === 'fold') {
     dock.classList.toggle('folded')
     return sound('tap')
@@ -1286,6 +1290,7 @@ const about = gettingAbout({
 let undoDrop
 function display(name, title, html, cls = '') {
   if (docked() && dockTabs.includes(name)) return dockShow(name, title, html, cls)
+  hideTip()
   if (name !== 'Map') unmountMap()
   $('#notice').style.opacity = 0
   if (name !== 'Inventory') undoDrop = null
@@ -1318,6 +1323,7 @@ function display(name, title, html, cls = '') {
   $('#tip').style.display = 'none'
 }
 function close() {
+  hideTip()
   unmountMap()
   const undo = undoDrop
   undoDrop = null
@@ -1690,6 +1696,8 @@ function itemMenu(k, extra) {
     'compact',
   )
 }
+// A mouse over an item, or the keyboard on it: what it is, beside the panel (item-tip.js).
+hideTip = itemTips([panel, dockBody], (act) => itemAbout(s, act, purpose), () => ui)
 const pageOf = (el) => (el.closest('#dock') ? dockPage : page)
 for (const root of [panel, dockBody]) root.addEventListener('contextmenu', (e) => {
   const slot = e.target.closest('[data-act^="item "]')
@@ -3513,6 +3521,7 @@ function frame() {
   const key = px + ' ' + innerWidth + ' ' + innerHeight
   if (key !== framing) {
     framing = key
+    hideTip() // (the panel folded, or a film began)
     view.shift(px)
   }
 }
