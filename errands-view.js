@@ -52,8 +52,10 @@ export function errandsView({ s, p, btn, actions, needs, needsOf, display, menu,
   return {
     list,
     card,
+    near: () => (abroad() ? null : all().filter((e) => !(e.wait > 0) && !e.on)), // (nearest first)
     count: () => all().filter((e) => !(e.wait > 0)).length,
     under,
+    mapped: () => !abroad() && all().some((e) => e.on), // he follows an errand: it is shown on the map
     now: () => { const e = all().find((q) => q.on); return !!e && open(e.id) },
     act: (a, k) => (a === 'errands' ? open() : a === 'errand' ? open(k) : false),
   }
