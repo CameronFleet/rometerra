@@ -551,5 +551,5 @@ export const greatState = () => ({
   gives: all.filter((q) => q.gives).length,
   jobs: jobs.length,
   step: doing,
-  buildings: all.map((q) => ({ id: q.o.id, shut: shut.has(q.o.id), near: Object.keys(q.near), mix: { ...q.mix }, crowd: q.crowd?.cost(), away: Math.round(q.away), ahead: q.ahead, triangles: q.g.children.filter((m) => m.isMesh && m.visible).reduce((n, m) => n + m.geometry.index.count / 3, 0) })),
+  buildings: all.map((q) => ({ id: q.o.id, shut: shut.has(q.o.id), near: Object.keys(q.near), mix: { ...q.mix }, whole: Object.values(q.mix).every((k) => k === 0 || k === 1) && (q.entry.ghost ?? 1) > 0.999, crowd: q.crowd?.cost(), away: Math.round(q.away), ahead: q.ahead, triangles: q.g.children.filter((m) => m.isMesh && m.visible).reduce((n, m) => n + m.geometry.index.count / 3, 0) })),
 })

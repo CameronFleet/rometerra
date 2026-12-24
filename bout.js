@@ -22,17 +22,17 @@ export const onSand = (u, v, r = 0) => Math.hypot(u / (HALF[0] - r), v / (HALF[1
 export const STYLES = {
   samnite: {
     name: 'Samnite', gear: 'Big shield, short sword', beats: 'gaul', loses: 'thracian',
-    acc: 24, def: 19, hit: 8, speed: 3, reach: 1.6, guard: 0.4, toll: 0.9, max: 78,
+    acc: 24, def: 19, hit: 8, speed: 3, reach: 1.6, guard: 0.42, toll: 0.9, max: 78, pace: 0.92,
     kit: { weapon: 'gladius', shield: 'scutum', head: 'galea', legs: 'greaves' },
   },
   gaul: {
     name: 'Gaul', gear: 'Long sword, long reach', beats: 'thracian', loses: 'samnite',
-    acc: 24, def: 18, hit: 14, speed: 4, reach: 2.6, guard: 0.12, toll: 1, max: 86,
+    acc: 24, def: 18, hit: 14, speed: 4, reach: 3, guard: 0.12, toll: 1, max: 86,
     kit: { weapon: 'gladius', head: 'coolus', hands: 'guards' }, long: 1.5,
   },
   thracian: {
     name: 'Thracian', gear: 'Curved blade, small shield', beats: 'samnite', loses: 'gaul',
-    acc: 25, def: 19, hit: 6, speed: 2, reach: 1.6, guard: 0.14, toll: 1, max: 72,
+    acc: 25, def: 19, hit: 6, speed: 2, reach: 1.6, guard: 0.14, toll: 1, max: 72, pace: 1.2,
     kit: { weapon: 'pugio', shield: 'parma', head: 'montefortino', legs: 'greaves' }, curved: true,
   },
 }
@@ -45,7 +45,10 @@ Object.assign(MOVES, {
   shieldrush: { n: 'Shield rush', sh: 'line', r: 6.5, w: 1.9, at: 'self', aim: true, lunge: true, ms: 2200, k: 1, range: 8 },
   shortcut: { n: 'Short cut', sh: 'cone', r: 3, w: 1.9, at: 'self', aim: true, ms: 2000, k: 0.85 },
   greatsweep: { n: 'Great sweep', sh: 'circle', r: 4.3, at: 'self', ms: 2400, k: 1.1 },
-  sweepover: { n: 'Great sweep', sh: 'ring', r2: 1.9, r: 4.3, at: 'self', ms: 2400, k: 1.1 }, // against a big shield: step in close, under it
+  sweepover: { n: 'Great sweep', sh: 'ring', r2: 1.25, r: 4.3, at: 'self', ms: 2400, k: 1.1 }, // against a big shield: step right in, under it
+  widesweep: { n: 'And again', sh: 'circle', r: 5.6, at: 'self', ms: 2300, k: 1.1 },
+  shove: { n: 'Shove', sh: 'line', r: 4.2, w: 2.2, at: 'self', aim: true, lunge: true, ms: 1850, k: 1, range: 4.4 },
+  feint: { n: 'Hook', sh: 'cone', r: 3, w: 1.9, at: 'self', aim: true, ms: 1900, k: 0.7 }, // he never lands it: boutTick
   longchop: { n: 'Long chop', sh: 'line', r: 5.4, w: 1.7, at: 'self', aim: true, ms: 2100, k: 1 },
   hook: { n: 'Hook', sh: 'cone', r: 3, w: 1.9, at: 'self', aim: true, ms: 1900, k: 0.7, chain: 1 },
   leap: { n: 'Leaping cut', sh: 'line', r: 6, w: 1.6, at: 'self', aim: true, lunge: true, ms: 1900, k: 0.8, range: 7 },
@@ -54,27 +57,29 @@ const then = {
   sand: (after = 1300) => ({ m: 'stone', n: 'Kicked sand', at: 'you', moved: 1, after, k: 0.7 }),
   rim: { m: 'smash', n: 'Shield rim', at: 'side', d: 2.8, after: 500, k: 1 },
   chop: { m: 'longchop', n: 'Long chop', at: 'turn', d: 0.9, after: 700, k: 1 },
+  again: { m: 'widesweep', n: 'And again', after: 850, k: 1.1 },
   back: { m: 'smash', n: 'Backhand', at: 'behind', d: 2.8, after: 500, k: 0.8 },
 }
 Object.assign(WAVES, {
   'shieldrush+': { first: 'shieldrush', then: [then.rim, then.sand()] },
   'shortcut+': { first: 'shortcut', then: [then.back, then.sand()] },
   'longchop+': { first: 'longchop', then: [then.chop, then.sand(1500)] },
-  'greatsweep+': { first: 'greatsweep', then: [then.sand(1100)] },
-  'sweepover+': { first: 'sweepover', then: [then.sand(1100)] },
+  'greatsweep+': { first: 'greatsweep', then: [then.again] },
+  'sweepover+': { first: 'sweepover', then: [then.again] },
+  'shove+': { first: 'shove', then: [then.rim] },
   'leap+': { first: 'leap', then: [then.rim, then.sand()] },
   'hook+': { first: 'hook', then: [then.back] },
 })
 // How a man of each style fights: before the turn, after it, and what he says with his body when it comes.
-const WAYS = {
-  samnite: { turn: 1.5, walk: 2.3, max: 250, hit: 15, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shieldrush+', 'shortcut+', 'shieldrush'], pace: 0.8, every: [3000, 3900] },
-  gaul: { turn: 1.9, walk: 2.4, max: 262, hit: 18, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'longchop+', 'longchop'], pace: 0.85, every: [3200, 4200] },
-  thracian: { turn: 3.2, walk: 3.4, max: 262, hit: 13, speed: 3, moves: ['hook', 'leap'], later: ['hook+', 'leap+', 'leap'], pace: 0.75, every: [2700, 3500] },
+export const WAYS = {
+  samnite: { turn: 1.65, walk: 2.3, max: 210, hit: 15, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, every: [3000, 3900] },
+  gaul: { turn: 1.9, walk: 2.4, max: 222, hit: 18, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'greatsweep+', 'longchop+'], pace: 0.85, every: [3200, 4200] },
+  thracian: { turn: 3.2, walk: 3.4, max: 222, hit: 13, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, every: [2700, 3500] },
 }
 export const TURN_SAY = {
-  samnite: 'He stops waiting for you. Watch the ground beside you too.',
-  gaul: 'He swings again before the first is done. Keep moving.',
-  thracian: 'Faster now, and never one cut alone.',
+  samnite: 'He turns fast now, and he shoves. Step aside, then hit him.',
+  gaul: 'He’s stopped saying sorry. Two sweeps now. Stay out for both.',
+  thracian: 'Now he feints. The first one is a lie. Watch for the second.',
 }
 
 // ---- The crowd.
@@ -86,18 +91,27 @@ export const CROWD = {
   fresh: [1, 0.62, 0.2, -0.3], // the same thing again among the last three
   call: { first: 3000, gap: 8000, lasts: 13000, met: 5, missed: 4 },
   bread: [48, 68, 88], rearm: 20, loaves: 5, heal: 0.17, lies: 20000,
+  shout: 5000, out: 17000, // ms of an empty bar: they say so; they have him off
   side: 50, roar: 85, // on his side (losing); roaring (both may stand)
 }
 export const MOODS = ['Bored', 'Watching', 'With you', 'Roaring']
 export const mood = (v) => (v < 28 ? 0 : v < CROWD.side ? 1 : v < CROWD.roar ? 2 : 3)
 export const CALLS = ['late', 'round', 'salute', 'hit']
 
+// The three men, the gentlest first: what they are of WAYS, and what a win over them is worth.
+export const LADDER = { gaul: 0.94, samnite: 1.05, thracian: 1.16 }
+export const WORTH = { gaul: 1, samnite: 1.1, thracian: 1.2 }
+// What he did to be liked, whatever came of it (the purse of a man who lost: bout-record.js). Waving is not on the list.
+export const deeds = ({ tally: t }) => t.late + t.round + t.comeback + 2 * t.calls + 0.5 * t.hit
+// How far the other man was worn down, 0 to 1 (1 is the finger).
+export const worn = (b) => { const f = b.q.foes[0]; return Math.max(0, Math.min(1, 1 - (f.hp - f.yields) / (f.max - f.yields))) }
+
 // Who stands across from him. grade: 1 is a man of the free bouts; a beginner is a little less of everything.
-export function man(id, name, style, { grade = 1 } = {}) {
+export function man(id, name, style, { grade = LADDER[style] } = {}) {
   const S = STYLES[style], W = WAYS[style]
   return {
     id, name, style, level: Math.round(8 * grade), human: true,
-    acc: S.acc - 2, def: S.def - 1, hit: Math.max(2, Math.round(W.hit * grade)), speed: W.speed, reach: S.reach, max: Math.round(W.max * grade),
+    acc: S.acc - 2, def: S.def - 1, hit: Math.max(2, Math.round(W.hit * grade)), speed: W.speed, reach: Math.min(2.6, S.reach), max: Math.round(W.max * grade),
     walk: W.walk, turn: W.turn, moves: W.moves.slice(), every: W.every.slice(), first: 2600,
   }
 }
@@ -113,7 +127,7 @@ export const isRound = (f, me) => Math.abs(angle(Math.atan2(me.x - f.x, me.z - f
 
 // opts: man (above), style (Lucius's), centre, open(x, z), spot (where his man starts), random, now, steady, known,
 // bite, slow, crowd: false for a spar (nobody watches), goal: { kind, n } for a spar that teaches one thing.
-export function createBout({ man: foe, style, centre, open = () => true, spot, random = Math.random, steady = false, known = false, bite = 0.105, slow = 1, crowd = true, goal = null, radius = 28, plain = false }) {
+export function createBout({ man: foe, style, centre, open = () => true, spot, random = Math.random, steady = false, known = false, bite = 0.115, slow = 1, crowd = true, patient = false, goal = null, radius = 28, plain = false }) {
   const S = STYLES[style], F = STYLES[foe.style], W = WAYS[foe.style], pocket = style === 'samnite' && !plain
   const fit = (list) => list.map((k) => (pocket ? k.replace('greatsweep', 'sweepover') : k))
   const me = { x: centre.x, z: centre.z }
@@ -121,14 +135,14 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
     style, foe, me, crowded: crowd, goal, met: 0,
     crowd: CROWD.start + (match(style, foe.style) === 'bad' ? CROWD.brave : 0) + (known ? CROWD.known : 0),
     recent: [], seen: 0, call: null, nextCall: Infinity, bread: [], thrown: 0, armed: CROWD.bread.map(() => true), awayFor: 0,
-    tally: { late: 0, hit: 0, round: 0, salute: 0, comeback: 0, calls: 0, missed: 0, loaves: 0, peak: 0 },
-    result: '', ev: [], opening: null, serial: 0,
+    tally: { late: 0, hit: 0, round: 0, salute: 0, comeback: 0, out: 0, calls: 0, missed: 0, loaves: 0, peak: 0 },
+    result: '', ev: [], patient, flat: 0, opening: null, serial: 0,
   }
   const def = {
     title: foe.name, fair: true, slow, radius, flee: 1e9,
     bite: bite * S.toll,
     foes: [{ ...foe, moves: fit(foe.moves), yields: Math.max(1, Math.round(foe.max * 0.07)) }],
-    phases: goal ? [] : [{ at: 0.5, moves: fit(W.later), pace: W.pace, heat: 1.25, say: TURN_SAY[foe.style] }],
+    phases: goal ? [] : [{ at: 0.5, moves: fit(W.later), pace: patient ? 1.1 : W.pace, heat: patient ? 1 : W.heat || 1.25, say: TURN_SAY[foe.style] }],
   }
   // The street's dice, and what the sand adds: a shield's front, a way round it, and the three counters.
   const dice = (a, d, rnd, mine, f, off) => {
@@ -142,6 +156,9 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
       if (dmg && round) dmg = Math.round(dmg * 1.25 + 0.3)
       return { dmg, kind: r.kind, round }
     }
+    // Walking off with nothing on the ground to walk out of: he is struck from behind, and it hurts.
+    if (b.q.back) return { dmg: Math.round(a.hit * (0.75 + 0.4 * rnd())), kind: 'hit' }
+    if (style === 'samnite' && !b.shown) return (b.shown = true), { dmg: 0, kind: 'block' } // the first blow always finds the big shield
     if (rnd() < S.guard * (beats(foe.style, style) && foe.style === 'thracian' ? 0.3 : 1)) return { dmg: 0, kind: 'block' }
     let dmg = strike({ accuracy: a.acc, hit: a.hit }, { defence: d.def }, rnd, r)
     if (dmg && beats(style, foe.style) && style === 'samnite') dmg = Math.max(1, Math.round(dmg * 0.8)) // inside the long swing
@@ -246,22 +263,33 @@ export const giveUp = (b) => (b.gaveUp = true) && finish(b, b.crowd >= CROWD.sid
 export function boutTick(b, dt, me) {
   const { q } = b, f = foeOf(b)
   if (b.result || q.status !== 'play') return flush(b)
+  const gone = (me.x - b.me.x) * (me.x - f.x) + (me.z - b.me.z) * (me.z - f.z), far = Math.hypot(me.x - f.x, me.z - f.z)
+  if (dt && !b.goal && gone / Math.max(far, 0.1) > 0.0012 * dt && far > 1.9) b.away = q.t
+  q.back = q.t - (b.away ?? -1e9) < 350 && !shapesOf(q).length && !isOpen(q, f) && q.t - (b.red ?? -1e9) > 500
+  if (q.back) (f.cd = Math.min(f.cd, 1)), (q.you.cool = Math.max(q.you.cool, 3)) // and he has to turn round again
+  if (shapesOf(q).length || isOpen(q, f)) b.red = q.t
   b.me.x = me.x
   b.me.z = me.z
-  for (const s of shapesOf(q)) {
-    if (inShape(s, me.x, me.z)) s.last = q.t
-    if (s.key === 'sweepover') s.warned = true // under the long swing with a big shield: that is the answer to it, and it pays
+  for (const s of shapesOf(q)) if (inShape(s, me.x, me.z)) s.last = q.t
+  // A feint: the red is there, and then it isn't, and the real one comes to wherever he has run.
+  if (f.tele?.key === 'feint' && q.t - f.tele.start >= 850) {
+    calm(f)
+    f.chain = 0
+    f.next = q.t + 150
+    f.moves = WAYS[f.style].after.slice()
+    say(b, { type: 'feint' })
   }
   const phase = q.phase
   for (const e of questTick(q, dt, me)) {
     say(b, e)
     if (b.result) continue
+    if (e.type === 'tele' && !e.n && q.phase && WAYS[f.style].after && e.tele.key !== 'feint') f.moves = WAYS[f.style].later.slice()
     if (e.type === 'boom') {
       if (e.hit) b.seen = q.t
       else if (e.tele.warned) {
         const nerve = e.tele.key !== 'sweepover' && e.tele.at - (e.tele.last ?? -1e9) < CROWD.late
         if (nerve) act(b, 'late', CROWD.gain.late)
-        else shift(b, CROWD.gain.out), (b.seen = Math.max(b.seen, q.t - 2500))
+        else b.tally.out++, shift(b, CROWD.gain.out), (b.seen = Math.max(b.seen, q.t - 2500))
       }
     } else if (e.type === 'open') {
       b.opening = { hits: 0 }
@@ -278,12 +306,18 @@ export function boutTick(b, dt, me) {
   if (q.phase > phase) {
     b.seen = q.t
     shift(b, 5, 'turn')
+    f.turn = WAYS[f.style].turned || f.turn
+    f.next = Math.max(f.next, q.t + 1900) // a breath, so that it is seen
     b.nextCall = q.t + CROWD.call.first
   }
   if (b.crowded && q.status === 'play') {
     const s = dt / 1000
     shift(b, -(CROWD.drift[0] + (CROWD.drift[1] * b.crowd) / 100) * s)
     if (q.t - b.seen > CROWD.after) shift(b, -CROWD.bored * s)
+    // Nothing left of their patience: they have him taken off.
+    b.flat = b.crowd < 1 && !b.patient ? b.flat + dt : 0
+    if (b.flat && b.flat - dt < CROWD.shout && b.flat >= CROWD.shout) say(b, { type: 'enough', ms: CROWD.out - CROWD.shout })
+    if (b.flat >= CROWD.out) return (b.thrown = 99), (b.bored = true), finish(b, 'door'), flush(b)
     b.awayFor = Math.hypot(f.x - me.x, f.z - me.z) > CROWD.far ? b.awayFor + dt : 0
     if (b.awayFor > 2500) shift(b, -CROWD.away * s)
     if (!b.call && q.t >= b.nextCall) {

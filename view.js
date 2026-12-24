@@ -1059,6 +1059,7 @@ export function* createView(canvas, state) {
   let fightLens = false, // a quest fight (arena-view.js): look down on the ground he can step to
     down = 0,
     lifted = 0,
+    stared = null, // games: the one of the last frame
     aimed = null // games: { yaw, pitch, zoom, fov, quick }: where a bout wants the lens (a turn of his own wins for three seconds)
   const lastPose = { pos: new T.Vector3(), quat: new T.Quaternion() }
   function render(p, path, selected, work, t, dt, target, enemy) {
@@ -1102,8 +1103,14 @@ export function* createView(canvas, state) {
       }
     }
     const ease = still || initial ? 1 : 1 - Math.exp(-dt * 11)
-    if (aimed && handled > 3) {
-      const k = aimed.quick ? 1 : 1 - Math.exp(-dt * 2.2)
+    // (`eye`, `at`: the lens stands there and looks there, whatever he is doing: a face, the painted board)
+    const stare = aimed?.eye ? aimed : null
+    if (stare !== stared) {
+      if (stare?.id !== stared?.id) back = still || initial || stare?.quick ? null : { pos: lastPose.pos.clone(), quat: lastPose.quat.clone(), left: 1 }
+      stared = stare
+    }
+    if (aimed && !stare && handled > 3) {
+      const k = aimed.quick ? 1 : 1 - Math.exp(-dt * (aimed.rate || 2.2))
       yaw += Math.atan2(Math.sin(aimed.yaw - yaw), Math.cos(aimed.yaw - yaw)) * k
       pitch += (aimed.pitch - pitch) * k
       zoom += (aimed.zoom - zoom) * k
@@ -1162,7 +1169,9 @@ export function* createView(canvas, state) {
     // strip beside it: the speaker goes there, on a longer lens (a wide one bends whoever is near the edge).
     const free = talkShot && inside && veilEl && !veilEl.hidden ? freeScreen() : null
     const strip = free && (free.x || free.w < panelEl.getBoundingClientRect().right) ? free : null
-    const fov = strip
+    const fov = stare
+      ? stare.fov || TALK_FOV
+      : strip
       ? 44
       : saturn
       ? 77 + raise * 18
@@ -1336,6 +1345,14 @@ export function* createView(canvas, state) {
       const share = strip ? 1 : 0.5
       if (talkShot) camera.lookAt(p.x + (talkShot.x - p.x) * share, origin.y - 0.15, p.z + (talkShot.z - p.z) * share)
       else camera.lookAt(origin)
+      if (stare) { // games
+        const to = back && back !== 'pending' ? (back.left = Math.max(0, back.left - dt / 0.6), 1 - T.MathUtils.smoothstep(back.left, 0, 1)) : 1
+        camera.position.set(...stare.eye)
+        camera.lookAt(...stare.at)
+        if (to < 1) camera.position.lerpVectors(back.pos, C.copy(camera.position), to), camera.quaternion.slerpQuaternions(back.quat, Z.copy(camera.quaternion), to)
+        else back = null
+        dist = camera.position.distanceTo(origin)
+      }
       pull = 1
     } else {
       rig.reset()
@@ -1371,7 +1388,8 @@ export function* createView(canvas, state) {
       }
       if (lift > 0) eye.y += Math.min(lift, 40)
       camera.lookAt(focus)
-      const pose = duo?.eye ? { pos: duo.eye, quat: duo.quat } : { pos: eye.clone(), quat: camera.quaternion.clone() }
+      if (stare) camera.position.set(...stare.eye), camera.lookAt(...stare.at) // games
+      const pose = stare ? { pos: camera.position.clone(), quat: camera.quaternion.clone() } : duo?.eye ? { pos: duo.eye, quat: duo.quat } : { pos: eye.clone(), quat: camera.quaternion.clone() }
       if (back === 'pending') {
         // Leaving a conversation: from where the lens was to the ordinary boom.
         camera.position.copy(lastPose.pos)
@@ -1380,7 +1398,7 @@ export function* createView(canvas, state) {
       }
       camera.position.copy(pose.pos)
       camera.quaternion.copy(pose.quat)
-      if (!duo?.eye && lookingUp(p, origin, eye, sx, sz, dt, still || initial)) {
+      if (!duo?.eye && !stare && lookingUp(p, origin, eye, sx, sz, dt, still || initial)) {
         // (Below, what fades and what is culled goes by where the lens really is.)
         const off = Math.hypot(eye.x - p.x, eye.z - p.z)
         dist = eye.distanceTo(origin)
@@ -1393,7 +1411,7 @@ export function* createView(canvas, state) {
         camera.quaternion.slerpQuaternions(back.quat, pose.quat, k)
         if (!back.left) back = null
       }
-      if (duo?.eye) {
+      if (duo?.eye || stare) {
         // Everything below (what fades, what is culled) goes by the lens's real heading.
         const dx = eye.x - p.x,
           dz = eye.z - p.z,
@@ -1407,7 +1425,7 @@ export function* createView(canvas, state) {
     const court = PLAN && (greatNear(p.x, p.z, 9) || wideGate(p.x, p.z, 9) || (!room && !!roomAt(p))), stays = court && lastCourt && inside === indoors
     lastCourt = court
     const off = A.copy(camera.position).sub(origin), length2 = off.length(), before = lastOff.length()
-    if (stays && !still && !initial && !fight && !opponent && !vista && !duo && !talkShot && length2 > 0.3 && before > 0.3) {
+    if (stays && !still && !initial && !fight && !opponent && !vista && !duo && !stare && !talkShot && length2 > 0.3 && before > 0.3) {
       const pace = SLIDE * (upward ? 4 : 1) * dt, long = T.MathUtils.clamp(length2, before * Math.exp(-pace), before * Math.exp(pace))
       // Nor does it swing round him or over his head faster than SWING, but for what he turns the picture himself.
       const angle = off.angleTo(lastOff), most = SWING * dt + Math.abs(bearing - lastBearing) + Math.abs(boom - lastBoom)
@@ -1449,7 +1467,7 @@ export function* createView(canvas, state) {
       camera.rotateX(camera.aspect < 1 ? -0.17 : high ? -Math.atan((1 - ((free.y + free.h / 2) / innerHeight) * 2) * k) : -0.08)
       if (strip) camera.rotateY(Math.atan((((strip.x + strip.w / 2) / innerWidth) * 2 - 1 + camera.projectionMatrix.elements[8]) * k * camera.aspect))
     }
-    else if (interior > 0.001) {
+    else if (interior > 0.001 && !stare) {
       const offset = bath ? 0.12 : arena ? 0.283 : rotunda ? 0.264 : hall ? 0.232 : 0.112
       const armTilt = Math.asin((eye.y - origin.y) / eye.distanceTo(origin))
       camera.rotateX(
@@ -1459,7 +1477,7 @@ export function* createView(canvas, state) {
     }
     // Through a doorway, or from a court in under its roof, the indoor lens takes over from the other: it glides from one place to
     // the next, round him and with him, and never jumps.
-    const plain = !still && !initial && !fight && !opponent && !vista && !duo && !talkShot && !back
+    const plain = !still && !initial && !fight && !opponent && !vista && !duo && !stare && !talkShot && !back
     if (seeing) {
       // At the height of his eyes; a step he goes up or down comes a little softer.
       const height = feetAt(p.x, p.z) + EYES.height

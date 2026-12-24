@@ -482,6 +482,14 @@ export function questsStage(s, view, deps) {
     chained = null
     // The opening's end card comes before any M2 chapter quest is chained (M2, W7).
     const endFirst = sliceIds.includes(id) && sliceOver(s, reg) && !s.flags?.['opening-end']
+    // games: a quest off to one side ends quietly: seven seconds of the street before the story asks for him again.
+    if (q.side) {
+      const wait = () => (document.querySelector('#veil:not([hidden])') || !card.hidden || document.body.classList.contains('onSand') ? setTimeout(wait, 2000) : s.focus || onward())
+      const rest = () => setTimeout(wait, 7000)
+      if (!q.close) return rest(), true
+      showCard({ title: 'Commentarii', text: Q.closeText(s, q), date: recalled(s, q) ? q.date : s.calendar, kind: 'page', recollection: recalled(s, q) }, 'Close', rest)
+      return true
+    }
     if (s.intro == null && !s.focus && !endFirst) {
       const nb = Q.nextBest(s, reg)
       if (nb && (Q.started(s, nb.id) || (!nb.recollection && Q.start(s, nb.id, reg)))) {

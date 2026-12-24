@@ -473,7 +473,7 @@ export function questTick(q, dt, me) {
     const Y = q.you
     for (const f of standing(q)) {
       if (f.wave || f.dash || isOpen(q, f) || --f.cd > 0) continue
-      const reach = f.stones && q.you.fight === f.i ? Math.max(f.reach, Y.stats.reach) : f.reach
+      const reach = (f.stones && q.you.fight === f.i ? Math.max(f.reach, Y.stats.reach) : f.reach) + (q.back ? 1.8 : 0) // (back: he has turned his back on a man of the arena, bout.js)
       if (dist(me, f) > reach + 0.3) {
         f.cd = 1
         continue
