@@ -34,6 +34,8 @@ test('worn, too high, unsellable and empty', () => {
   const a = about(s, 'item gladius')
   assert.ok(a.worn && !a.against && a.short); assert.match(a.level, new RegExp('Brawling ' + requirement('gladius').level)); assert.match(a.worth, /420 denarii/)
   assert.ok(about(s, 'slot weapon').worn)
+  assert.match(a.click, /take it off/); s.kit.owned.push('mail'); assert.ok(about(s, 'item mail').short); assert.match(about(s, 'item mail').click, /put it on/) // (too high for him, and he can still wear it)
+  assert.match(about(s, 'item bread').click, /eat it/); assert.match(about(s, 'item coin').click, /^Click: details\. /)
   s.kit.owned.push('fulmen'); assert.equal(about(s, 'item fulmen').worth, '') // nobody sells it, so no price
   assert.match(card(about(s, 'slot head')), /Head.*Nothing worn here/)
   s.kit.owned.push('cap'); assert.match(card(about(s, 'slot head')), /You carry 1 piece/)
