@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fresh, restore } from '../game.js'
 import { saveFile } from '../mapsave.js'
-import { settle, seen, purse, xpFor, paint, colourOf } from '../chariot-record.js'
+import { settle, seen, purse, xpFor, paint, colourOf, levelOf, talkOf, races, SLOWEST, QUICKEST } from '../chariot-record.js'
 import { quests } from '../quests/races.js'
 const run = (o) => ({ home: true, place: 2, time: 97.31, shaved: 1, laps: 2, share: 1, ...o })
 test('a better place pays more; staying out pays no purse', () => {
@@ -26,6 +26,23 @@ test('the best time is kept, a slower one is not, and a seven-lap time never cou
 test('horses that finish alone: a win if they win, never a best time', () => {
   const s = fresh(), a = settle(s, run({ place: 1, time: 40, state: 'loose' }))
   assert.equal(seen(s).best, 0); assert.equal(seen(s).wins, 1); assert.equal(a.firstWin, 25); assert.equal(a.newBest, false)
+})
+test('the rivals learn from his wins and ease after two losses, within the caps, and never from the quest', () => {
+  const s = fresh(), base = levelOf(s), go = (place, free = true) => settle(s, run({ place }), free).pace
+  assert.equal(go(1, false), 0); assert.equal(levelOf(s), base); assert.equal(talkOf(s), '')
+  assert.equal(go(1), 1); assert.ok(levelOf(s) > base); assert.equal(talkOf(s), 'quicker')
+  assert.equal(go(2), 0); assert.equal(talkOf(s), ''); assert.equal(go(3), -1); assert.ok(levelOf(s) < base); assert.equal(talkOf(s), 'slower'); assert.equal(go(2), 0); assert.equal(go(2), -1)
+  for (let i = 0; i < 30; i++) go(1); assert.equal(seen(s).pace, QUICKEST); assert.equal(talkOf(s), 'top'); assert.equal(go(1), 0)
+  const back = restore(JSON.stringify(saveFile(s))); assert.equal(seen(back).pace, QUICKEST)
+  for (let i = 0; i < 30; i++) go(4); assert.equal(seen(s).pace, SLOWEST)
+  s.games.race.pace = 400; s.games.race.lost = 'x'; assert.equal(levelOf(s), base); assert.equal(races(s).lost, undefined)
+})
+test('a practised hand settles near 55 wins in a hundred; a slow follower is last less than once in four', async () => {
+  const { run: race } = await import('./chariot-sim.js'), { practised, read450 } = await import('../chariot-bots.js')
+  const career = (make, from) => { const s = fresh(), n = [0, 0, 0, 0]; for (let i = 0; i < 330; i++) { const o = race(from + i, make, { level: levelOf(s), you: 'white' }); settle(s, run({ place: o.place, home: o.home, time: o.time }), true); if (i >= 30) n[o.place - 1] += 1 / 300 } return { n, pace: seen(s).pace } }
+  const able = career(practised, 5000), slow = career(read450, 9000)
+  if (process.env.SHOW) console.log(able, slow)
+  assert.ok(able.n[0] > 0.48 && able.n[0] < 0.62, 'practised ' + able.n[0]); assert.ok(slow.n[3] < 0.25, 'last ' + slow.n[3])
 })
 test('the record goes through a save; a broken one costs only itself', () => {
   const s = fresh(); settle(s, run()); paint(s, 'blue')

@@ -87,7 +87,7 @@ const SIDE = new T.Matrix4(), M = new T.Matrix4(), A = new T.Matrix4(), Q = new 
 const pose = (out, x, y, z, yaw, pitch = 0, roll = 0, size = 1) => out.compose(V.set(x, y, z), Q.setFromEuler(E.set(pitch, yaw, roll)), W.setScalar(size))
 
 // how.kind: 'free'; 'white' (the quest's race: the gates before it, one of his own words after); 'ride' (beside Sura); 'rough' (tests).
-export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best = 0, first: fresh = true, pay, mute, settings, closed }) {
+export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best = 0, first: fresh = true, level = () => LEVEL, pay, mute, settings, closed }) {
   const gone = new AbortController(), on = { signal: gone.signal }
   const o = great.circus, R = view.racing, home = { x: p.x, z: p.z }
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = './chariot.css'; document.head.append(css)
@@ -185,7 +185,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
 
   // ---- A race
   function line() {
-    race = create({ seed: seedFrom + round * 7, you: mine, level: LEVEL, ...(ride ? { crowd: [mine], laps: 7 } : {}) })
+    race = create({ seed: seedFrom + round * 7, you: mine, level: level() ?? LEVEL, ...(ride ? { crowd: [mine], laps: 7 } : {}) })
     if (ride) Object.assign(race.you, { s: 4, d: 9.2, v: 3 })
     act = {}; honour = 0; race.teach = ride; race.knows = !(kind !== 'free' || (fresh && round < 3)); later = null; shownHint = ''; slow = 0; slowed = false
     for (const q of race.teams) act[q.colour] = { stride: race.roll(), legs: [0, 0.27, 0.55, 0.81].map((v) => v + race.roll() * 0.12), axle: null, yaw: PI / 2, roll: 0, spin: 0, jolt: 0, fall: null, was: null }
@@ -237,7 +237,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     const rows = [home && [R1.time, clock(result.time)], home && best > 0 && [paid?.newBest ? w.newBest : R1.best, clock(paid?.best || best)], shaved && [R1.shaved, shaved], home && q.state === 'drive' && q.gain >= 1 && [R1.saved, R1.metres.replace('{n}', Math.round(q.gain))], paid?.gold && [R1.purse, paid.gold + (paid.gold === 1 ? ' denarius' : ' denarii')], paid?.firstWin && [w.firstWin, '+' + paid.firstWin + ' denarii'], paid?.xp && ['Athletics', '+' + paid.xp + ' XP']].filter(Boolean)
     best = paid?.best || best
     if (!pay && home && q.state !== 'loose') best = best ? min(best, result.time) : result.time
-    put(`<h2>${title}</h2>${gap ? `<p class="gap">${gap}</p>` : ''}<p>${said}</p>${tale ? `<p class="why">${tale}</p>` : ''}${rows.length ? '<dl class="rows">' + rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('') + '</dl>' : ''}${shaved && first('shaves') ? `<p class="thin">${w.shavedNote}</p>` : ''}`)
+    put(`<h2>${title}</h2>${gap ? `<p class="gap">${gap}</p>` : ''}<p>${said}</p>${tale ? `<p class="why">${tale}</p>` : ''}${rows.length ? '<dl class="rows">' + rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('') + '</dl>' : ''}${shaved && first('shaves') ? `<p class="thin">${w.shavedNote}</p>` : ''}${paid?.pace ? `<p class="thin">${paid.pace > 0 ? w.quicker : w.slower}</p>` : ''}`)
     if (kind === 'white') home ? buttons(['Go on', () => leave('won', result)]) : buttons([w.again, begin], ['Leave', () => leave('lost'), 1])
     else buttons([w.again, begin], [w.out, () => leave('done', result), 1])
     stats.last = { place: q.place, home, time: q.done && q.done - race.t0, state: q.state }

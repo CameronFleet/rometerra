@@ -1,8 +1,9 @@
 // What a race pays and what is remembered of it. Pure: no DOM. In the save's one optional key, `games`:
-//   games.race = { races, wins, best (two laps, hundredths of a second), shaves, colour? }
+//   games.race = { races, wins, best (two laps, hundredths of a second), shaves, colour?, pace?, lost? }
+//   pace: how much the rivals have learnt from him, in steps; lost: 0 after a win, 1 or 2 races in a row that he didn't win
 // A build that doesn't know it carries it along untouched; anything malformed in it is dropped, never the save.
 import { level } from './xp.js'
-import { COLOURS } from './chariot.js'
+import { COLOURS, LEVEL } from './chariot.js'
 const count = (n) => Number.isSafeInteger(n) && n >= 0
 const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
 const EMPTY = { races: 0, wins: 0, best: 0, shaves: 0 }, NONE = () => ({ ...EMPTY })
@@ -10,8 +11,22 @@ export function races(s) {
   const g = plain(s.games) ? s.games : (s.games = {}), r = plain(g.race) ? g.race : (g.race = NONE())
   for (const k of Object.keys(EMPTY)) if (!count(r[k])) r[k] = 0
   if (r.colour !== undefined && !COLOURS.includes(r.colour)) delete r.colour
+  if (r.pace !== undefined && !(Number.isInteger(r.pace) && r.pace >= SLOWEST && r.pace <= QUICKEST)) delete r.pace
+  if (r.lost !== undefined && ![0, 1, 2].includes(r.lost)) delete r.lost
   return r
 }
+// The rivals learn: a win makes them a step quicker, two races in a row without one make them slower again, never beyond the caps. A practised
+// hand settles near 55 wins in a hundred (tests/chariot-record.test.js). Only the free races: the quest's race is always the same.
+export const SLOWEST = -6, QUICKEST = 9, STEP = 0.01, EASED = 4
+export const levelOf = (s) => LEVEL + STEP * (seen(s).pace || 0)
+function learn(r, won) {
+  const was = r.pace || 0
+  r.lost = won ? 0 : (r.lost || 0) % 2 + 1
+  r.pace = won ? Math.min(QUICKEST, was + 1) : r.lost === 2 ? Math.max(SLOWEST, was - EASED) : was
+  return Math.sign(r.pace - was)
+}
+// What Celsa knows of it: quicker, slower, top (they can't do more), or nothing.
+export const talkOf = (s) => { const r = seen(s); return r.pace === undefined ? '' : r.lost === 0 ? (r.pace === QUICKEST ? 'top' : 'quicker') : r.lost === 2 && r.pace > SLOWEST ? 'slower' : '' }
 // The same without writing to a save that has none yet.
 export const seen = (s) => (plain(s.games?.race) ? races(s) : NONE())
 export const colourOf = (s) => seen(s).colour || 'white'
@@ -26,8 +41,8 @@ export function xpFor(lv, { home, place, shaved = 0, share = 1, laps = 2 }) {
   const full = lv < 10 ? 55 : lv < 25 ? 104 : lv < 40 ? 165 : 240
   return Math.round(((home ? full * [1.1, 1, 0.9, 0.75][place - 1] : full * 0.35 * Math.max(0, Math.min(1, share))) + 0.05 * full * Math.min(4, shaved)) * Math.min(1, laps / 3))
 }
-// Pay and write it down. result: { home, place, time (seconds), shaved, share, laps }.
-export function settle(s, result) {
+// Pay and write it down. result: { home, place, time (seconds), shaved, share, laps }. free: a race that the rivals learn from.
+export function settle(s, result, free = false) {
   const r = races(s), lv = level(s.xp.Athletics), xp = xpFor(lv, result), was = r.best, won = result.home && result.place === 1
   const time = Math.round((result.time || 0) * 100), counts = result.home && result.laps === 2 && time > 0 && result.state !== 'loose', // (a win counts even when the horses came home alone; a best time is his own)
     better = !!(counts && was && time < was)
@@ -36,7 +51,8 @@ export function settle(s, result) {
   if (won) r.wins++
   r.shaves += result.shaved || 0
   if (counts && (!was || time < was)) r.best = time
+  const pace = free ? learn(r, won) : 0
   s.gold += gold + firstWin
   s.xp.Athletics += xp
-  return { gold, firstWin, xp, best: r.best / 100, newBest: better }
+  return { gold, firstWin, xp, best: r.best / 100, newBest: better, pace }
 }

@@ -6,7 +6,7 @@ import { registerBoss } from './registry.js'
 import { standIn } from './cutscene-set.js'
 import { text } from './quests/text-races.js'
 import { STABLES, racePlaces } from './quests/races.js'
-import { seen, colourOf, paint, settle } from './chariot-record.js'
+import { seen, colourOf, paint, settle, levelOf, talkOf } from './chariot-record.js'
 import { busy } from './presence.js'
 const { hypot, atan2, round } = Math, QUEST = 'both-hands'
 
@@ -31,7 +31,8 @@ export function circusStage(ctx) {
       s, p, view, ...how,
       best: seen(s).best / 100,
       first: !seen(s).races,
-      pay(result) { if (how.kind === 'rough') return null; const paid = settle(s, result); ctx.save(); return paid },
+      level: () => (how.kind === 'free' ? levelOf(s) : undefined), // (the quest's race stays as it is)
+      pay(result) { if (how.kind === 'rough') return null; const paid = settle(s, result, how.kind === 'free'); ctx.save(); return paid },
       settings: () => { document.body.classList.add('setting'); ctx.menu('Settings') },
       mute: () => ((s.sound = s.sound === false), ctx.save(), s.sound),
       closed(status, result) { stage = null; busy.word = ''; busy.at = null; ctx.hud(); setTimeout(() => how.end?.(status, result), 700) }, // (the street has to be drawn again before anybody is framed in it)
@@ -63,7 +64,7 @@ export function circusStage(ctx) {
     const G = text.atCircus, st = s.quests?.[QUEST]
     if (st && !st.done && m1.act('m1', 'golog', QUEST)) return
     if (!may()) return s.quests?.prologue?.done && s.intro == null ? menu(G.greet[0], ctx.btn('Begin · ' + text.title, 'circus begin', true) + ctx.btn(G.leave, 'close')) : menu(G.locked, ctx.btn(G.leave, 'close', true))
-    menu(G.greet[greeted++ % G.greet.length], ctx.btn(G.button + ' · ' + G.laps, 'circus race', true) + ctx.btn(G.colourButton, 'circus colour') + ctx.btn(G.leave, 'close'))
+    menu((talkOf(s) && G.learnt[talkOf(s)]) || G.greet[greeted++ % G.greet.length], ctx.btn(G.button + ' · ' + G.laps, 'circus race', true) + ctx.btn(G.colourButton, 'circus colour') + ctx.btn(G.leave, 'close'))
   }
   function act(k) {
     if (k === 'begin') return m1.begin(QUEST), ctx.close(), ctx.notify(text.hints.titus, 5000)
@@ -97,7 +98,7 @@ export function circusStage(ctx) {
     ctx.save()
     ctx.notify('New quest · ' + text.title + '. ' + text.hints.titus, 7000)
   }
-  if (new URLSearchParams(location.search).has('race')) setTimeout(() => open({ kind: 'rough', colour: new URLSearchParams(location.search).get('colour') || 'white' }), 0) // hidden: for tests only
+  if (['127.0.0.1', 'localhost'].includes(location.hostname) && new URLSearchParams(location.search).has('race')) setTimeout(() => open({ kind: 'rough', colour: new URLSearchParams(location.search).get('colour') || 'white' }), 0) // for tests, on this machine only
   // A fault in a race ends the race, never the city: he stands outside again and nothing is lost.
   function fail(e) {
     console.warn(e)
