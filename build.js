@@ -12,7 +12,7 @@ import { loadList } from './tools/load-list.js'
 const out = process.env.OUT || 'dist'
 const fixed = ['index.html', 'seal.png', 'app.webmanifest']
 const vendor = (path) => path.replaceAll('node_modules/', 'vendor/')
-const PLAN = '<script src="city-data.js"></script><script src="city-houses.js"></script>'
+const PLAN = '<script src="city-data.js" onerror="rome.again()"></script><script src="city-houses.js" onerror="rome.again()"></script>'
 const files = new Map()
 for (const file of [...publicFiles, ...['three'].map((pkg) => 'node_modules/' + pkg + '/LICENSE')]) files.set(file, await readFile(file))
 files.set('voice-index.js', Buffer.from(manifest))

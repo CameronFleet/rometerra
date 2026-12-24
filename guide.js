@@ -85,7 +85,8 @@ export function tracker({ idleMs = IDLE_MS, wrongs = WRONGS, now = 0 } = {}) {
 // The guided first move (blind test, 21 Dec 2026: the ghost hand used to show a neutral, often
 // wrong, move, and following it cost a life). The very first time a player meets a game, the first
 // move is the right one: yellow, with the hand on it and one plain line saying why. Until it is made
-// the game waits (no clock) and takes no other move, so it can't cost a life. Then he is on his own,
+// the game waits (no clock). Any other click or key ends the guidance, and is not
+// played, so it can't cost a life. Then he is on his own,
 // with the idle and two-wrong-moves hints above.
 // A hint may carry `part` (which stroke of a long trace): the move is done when the part is.
 export const sameMove = (a, b) => !!a && !!b && a.id === b.id && a.kind === b.kind && (a.part ?? '') === (b.part ?? '')
