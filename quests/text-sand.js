@@ -29,7 +29,7 @@ export const text = {
   title: 'A Name on the Wall',
   series: 'Sand and Blood',
   date: { month: 1, day: 6 },
-  facts: ['bills', 'styles', 'finger', 'auctorati', 'rudis', 'bothWin'],
+  facts: ['bills', 'styles', 'finger', 'auctorati', 'rudis', 'bothWin', 'typeSamnite', 'typeGaul', 'typeMurmillo', 'typeThracian', 'typeHoplomachus', 'typeNet', 'typeSecutor', 'typeProvocator', 'typeDimachaerus'],
   card: ['A Name on the Wall', 'Gaius has a letter for the fighting school. He would rather not carry it himself.'],
 
   // The quest line on the phone: one line each.
@@ -170,6 +170,72 @@ export const text = {
     good: 'A good match for him',
     even: 'An even match',
     bad: 'A hard match. The crowd will be on your side',
+  },
+
+  // The nine types, for the card where the player picks one. `name` is what he sees; `say` how to say it, where
+  // that helps; `means` stands under the name; `how` is what to do; `joke` is said once, when he first picks it.
+  // `beats` and `fears` are a proposal until the builder's simulation has settled them: the line on the card is
+  // made from them with `match`, so the words never disagree with the rules. The provocator is even with everyone.
+  types: {
+    title: 'What will you be?',
+    older: 'One of the older kinds',
+    match: 'Good against the {beats}. Fears the {fears}.',
+    evenAll: 'An even match for everyone.',
+    order: ['samnite', 'gaul', 'thracian', 'murmillo', 'hoplomachus', 'secutor', 'net', 'provocator', 'dimachaerus'],
+    samnite: {
+      name: 'Samnite', say: '', means: '', older: true,
+      how: 'Big shield in front. Let him come to you.',
+      beats: 'gaul', fears: 'thracian',
+      joke: ['pontia', 'The oldest kind there is. That shield has had more paint than my ladder.'],
+    },
+    gaul: {
+      name: 'Gaul', say: '', means: '', older: true,
+      how: 'Long sword, wide swings. Stay at arm’s length.',
+      beats: 'thracian', fears: 'samnite',
+      joke: ['bucco', 'Mind the lamps with that. Mind the benches. Mind me.'],
+    },
+    thracian: {
+      name: 'Thracian', say: '', means: '',
+      how: 'Small shield, bent blade. Two quick cuts.',
+      beats: 'samnite', fears: 'gaul',
+      joke: ['bucco', 'I had one of those swords straightened once. He cried.'],
+    },
+    murmillo: {
+      name: 'Murmillo', say: 'mur-MIL-oh', means: 'The one with the fish',
+      how: 'Big shield, short sword. Get in close.',
+      beats: 'hoplomachus', fears: 'net',
+      joke: ['crowd', 'Look out! There’s a fish on your head!'],
+    },
+    hoplomachus: {
+      name: 'Hoplomachus', say: 'hop-LOM-a-kus', means: 'The one with the spear',
+      how: 'Long spear, small round shield. Jab, step back.',
+      beats: 'dimachaerus', fears: 'murmillo',
+      joke: ['pontia', 'Eleven letters. Bucco wants me to write “the Greek”.'],
+    },
+    secutor: {
+      name: 'Secutor', say: 'seh-KOO-tor', means: 'The Chaser',
+      how: 'Smooth helmet, big shield. Keep after him.',
+      beats: 'net', fears: 'dimachaerus',
+      joke: ['bucco', 'Two little holes to see through. The last one chased a pillar.'],
+    },
+    net: {
+      name: 'Net man', say: '', means: 'Net, trident, no helmet',
+      how: 'Throw the net. If it misses, go and fetch it.',
+      beats: 'murmillo', fears: 'secutor',
+      joke: ['crowd', 'You’ve forgotten your helmet, love!'],
+    },
+    provocator: {
+      name: 'Provocator', say: 'pro-vo-KAH-tor', means: 'The Challenger',
+      how: 'Breastplate, shield, short sword. Steady.',
+      beats: '', fears: '',
+      joke: ['pontia', 'They used to fight each other. Nobody knew which one to clap.'],
+    },
+    dimachaerus: {
+      name: 'Dimachaerus', say: 'di-ma-KAI-rus', means: 'Two Knives',
+      how: 'Two blades, no shield. Don’t stand still.',
+      beats: 'secutor', fears: 'hoplomachus',
+      joke: ['pontia', 'I’ve never painted one. Nobody can tell me what they wear.'],
+    },
   },
 
   // The painted bill. `quest` is the bill for the first bout; `lines` are templates for the rest.
