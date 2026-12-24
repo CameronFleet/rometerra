@@ -4,6 +4,7 @@ import { draw as campus } from './campus.js'
 import { draw as castra } from './castra.js'
 import { draw as thermae } from './thermae.js'
 import { PLAN } from './city-plan.js'
+import { stands, closed } from './ludus.js'
 function hearth({ box, cyl, statue, red, ivory, brick, gold, wine, trim, wood }, kind, w, d, front) {
   if (front) {
     cyl(0, 7.2, 0, 5.95, 0.59, trim, 24)
@@ -301,6 +302,8 @@ export function shapeOf(o) {
     const dx = Math.round(x - o.x),
       dz = Math.round(z - o.z)
     if (Math.abs(dx) > size || Math.abs(dz) > size) return false
+    const own = stands(o) ? closed(...local(o, x, z)) : null // (the outer walls are the old drawing's)
+    if (own !== null) return own
     if (grid[index(dx, dz)]) return true
     if (o.style === 'colosseum' || o.style === 'castrense') {
       const [a, b] = local(o, x, z)

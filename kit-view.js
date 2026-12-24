@@ -31,6 +31,7 @@ import * as farms from './kit-farms.js'
 import * as fountains from './kit-fountains.js'
 import * as bridges from './kit-bridges.js'
 import * as baths from './kit-baths.js'
+import * as arenas from './kit-arenas.js'
 import * as gatesFar from './kit-gates-far.js'
 import * as wallFar from './kit-wall-far.js'
 import * as templesFar from './kit-temples-far.js'
@@ -38,6 +39,7 @@ import * as farmsFar from './kit-farms-far.js'
 import * as fountainsFar from './kit-fountains-far.js'
 import * as bridgesFar from './kit-bridges-far.js'
 import * as bathsFar from './kit-baths-far.js'
+import * as arenasFar from './kit-arenas-far.js'
 const KITS = [
   [gates, gatesFar, () => import('./kit-gates-near.js')],
   [wall, wallFar, () => import('./kit-wall-near.js')],
@@ -46,6 +48,7 @@ const KITS = [
   [fountains, fountainsFar, () => import('./kit-fountains-near.js')],
   [bridges, bridgesFar, () => import('./kit-bridges-near.js')],
   [baths, bathsFar, () => import('./kit-baths-near.js')],
+  [arenas, arenasFar, () => import('./kit-arenas-near.js')],
 ]
 const PLAIN = [0xffffff, 0xffffff, 0xffffff], MID = 300, flat = { visible: true }
 const unseen = new T.MeshBasicMaterial({ visible: false })
