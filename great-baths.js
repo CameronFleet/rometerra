@@ -103,6 +103,7 @@ export const baths = {
     draw: { block: 110, range: 110, garden: 110, back: 110, pool: 1, cold: 1, yards: 1, hot: 1, library: 1 },
     sooner: 45,
     people: [], // (they are all in its marked places: routines.js)
+    gone: 14, // (standing figures until then: art.js keeps their numbers free)
     places,
     steam: [[0, F, 15.5], ...[2, 3, 4, 5, 6].map((k) => { const [x, z] = hotPoint(k, 0, 13.4); return [x, F, z] })],
     // Under the open-air pool's water the floor is a man's chest lower than its face: only for who bathes (bathe.js).

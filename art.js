@@ -3519,7 +3519,10 @@ function* build(scene) {
   yield
   buildLandmarks(scene, cut, picks, spot)
   yield
-  for (const { o, people: g } of buildGreats(scene, cut, picks, spot))
+  for (const { o, people: g } of buildGreats(scene, cut, picks, spot)) {
+    // People who used to stand here and don't any more: their numbers stay free (five each), so whatever is built after them is
+    // still the piece that was baked under its own number (stream-baked.js).
+    pieces += 5 * (o.gone || 0)
     for (const [u, v, facing, job, up] of o.people) {
       const a = local(job)
       a.g.position.set(u, (up ?? 0.05) - o.base, v) // (up: on a terrace. The ground's own height is added as he is drawn; the building's group has it already.)
@@ -3527,6 +3530,7 @@ function* build(scene) {
       g.add(a.g)
       workers.push({ a, x: o.x, z: o.z, job })
     }
+  }
   yield* buildTerraces(scene, cut)
   yield
   yield* buildKits(scene, cut, picks)

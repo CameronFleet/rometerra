@@ -29,8 +29,8 @@ test('every marked place of the baths is one that can be used', () => {
   }
   console.log(w.places.length, 'places,', w.people.length, 'people')
 })
-test('ten minutes: nobody in a wall or in another, all get somewhere, nobody hops', () => {
-  const w = make(), went = new Map(), was = new Map(), started = new Map(w.people.map((q) => [q, q.place]))
+for (const seed of [1, 23]) test('ten minutes: nobody in a wall or in another, all get somewhere, nobody hops, seed ' + seed, () => { // (23: a jam in the corner by the pool)
+  const w = make(o.places, { seed }), went = new Map(), was = new Map(), started = new Map(w.people.map((q) => [q, q.place]))
   let into = 0, seen = 0, bad = null, inWall = 0, hop = 0, stuck = new Map(), worst = 0
   run(w, 600, () => {
     const on = w.people.filter((q) => !q.place.R.wet || q.state === 'go')
