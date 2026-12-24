@@ -23,6 +23,7 @@ const hash = (n) => { const v = sin(n * 127.1 + 311.7) * 43758.5453; return v - 
 export const BODY = { hip: 0.95, knee: 0.5, shoulder: 1.5, elbow: 1.2, hand: 0.87, arm: 0.29, leg: 0.12, neck: 1.58 }
 // A pose: angles in radians; an arm or thigh goes forwards and up with a minus, a knee folds back with a plus.
 // X, Z, y, yaw: where he is; pitch: the whole of him tipped forwards about his hips.
+const DEEP = 1.2 // metres of water over the feet of who stands in it
 export const blank = () => ({ X: 0, Z: 0, y: 0, yaw: 0, pitch: 0, armR: 0, armL: 0, elbR: 0, elbL: 0, outR: 0, outL: 0, hipR: 0, hipL: 0, kneeR: 0, kneeL: 0, lean: 0, head: 0 })
 const LIMBS = ['pitch', 'armR', 'armL', 'elbR', 'elbL', 'outR', 'outL', 'hipR', 'hipL', 'kneeR', 'kneeL', 'lean', 'head']
 const arms = (o, up, elbow = 0, out = 0) => { o.armR = o.armL = up; o.elbR = o.elbL = elbow; o.outR = o.outL = out }
@@ -364,7 +365,7 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
       id: q.id, place: q, x: q.x, z: q.z, y: q.y, yaw: q.yaw, t: rnd() * 30, seed: rnd() * 20, until: 0, state: 'do', settled: true, blend: 1,
       path: [], goal: null, asked: null, phase: rnd() * 6, speed: 0, pace: 1.0 + rnd() * 0.45, stuck: 0, side: 1, leg: floor(rnd() * 9), way: 1, going: false, home: q.R.keeps ? q.does : null,
       size: 0.93 + rnd() * 0.11, dress, cloth: q.look?.c ?? (dress === 'towel' ? TOWELS : TUNICS)[floor(rnd() * 6)], skin: q.look?.skin ?? SKINS[floor(rnd() * 6)], hair: q.look?.hair ?? HAIRS[floor(rnd() * 5)],
-      first: !!q.first, pose: blank(), puppet: null, i,
+      first: !!q.first, pose: blank(), puppet: null, i, deep: q.R.wet ? DEEP : 0,
     }
     a.until = a.t + between(q.R.stay) * (0.3 + rnd())
     q.who = a
@@ -558,11 +559,21 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
         q.going = q.state === 'go'
         if (q.state === 'go' && walk(q, dt)) q.goal?.rest ? ((q.goal = null), reconsider(q)) : q.goal ? arrive(q) : reconsider(q)
       }
+      // How deep he stands: as deep as the water is long from its edge, over the last metre. (No floor there: water, or a wall nobody walks through.)
+      const about = q.state === 'settle' ? q.goal?.place : q.state === 'unsettle' ? q.was : q.place
+      let sunk = 0
+      if (about?.R.wet && (q.settled || heightAt(q.x, q.z) === null)) {
+        sunk = DEEP
+        const d = about.door, l = d ? hypot(d.x - q.x, d.z - q.z) : 0
+        if (!q.settled && l) for (let k = 0.1; k < 1; k += 0.1) if (heightAt(q.x + ((d.x - q.x) / l) * k, q.z + ((d.z - q.z) / l) * k) !== null) { sunk *= k; break }
+      }
+      q.deep += clamp((sunk - q.deep) / (4 * dt), -1, 1) * 4 * dt
       // His feet are on the floor, unless he is in the water or on a seat.
       if (q.state === 'go' || q.state === 'by' || (q.state === 'do' && (o.R.stand || o.R.keeps))) { const h = heightAt(q.x, q.z); if (h !== null) q.y += (h - q.y) * min(1, dt * 12) }
     }
   }
   // In or out of the water: on the floor as far as its edge, and at once down in it past that. Nobody walks on the water.
+  // `deep`: how far under its face his feet are while he walks there (poseOf); the poses of the water bring their own.
   const wade = (q, dry, deep, dt) => { const to = land.at(q.x, q.z) ? dry : deep, d = to - q.y; return q.y + max(-3.2 * dt, min(3.2 * dt, d)) }
   function lap(q, dt, line, pace) {
     const w = line[q.leg % line.length], dx = w.x - q.x, dz = w.z - q.z, l = hypot(dx, dz)
@@ -583,7 +594,8 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
     if (q.puppet) { Object.assign(o, blank(), { X: q.x, Z: q.z, y: q.y, yaw: q.yaw }); q.puppet(q, o); return o }
     const R = q.place.R, k = ease(q.blend)
     for (const p of [A, B]) { for (const l of LIMBS) p[l] = 0; p.X = q.x; p.Z = q.z; p.y = q.y; p.yaw = q.yaw }
-    if (k < 1) { q.speed > 0.05 ? stride(A, q.phase, min(1, q.speed)) : idle(q, A); if (q.home && R.pose && q.going) R.pose(q, A) }
+    if (k < 1) { q.speed > 0.05 ? stride(A, q.phase, min(1, q.speed)) : idle(q, A); A.y -= q.deep; // (on his feet in the water: the marked height is its face)
+      if (q.home && R.pose && q.going) R.pose(q, A) }
     const g = q.place.group, whole = !g || g.places.every((b) => b.who?.settled)
     if (k > 0) { if (whole) R.pose(q, B, g); else idle(q, B); if (R.stand && q.speed > 0.05) stride(B, q.phase, min(1, q.speed)) }
     if (k >= 1) Object.assign(o, B)

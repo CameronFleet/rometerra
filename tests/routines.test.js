@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
 const { ROUTINES, createRoutines, handOf } = await import('../routines.js')
 const { great } = await import('../great.js')
-const { groundOf } = await import('../routines-lot.js')
+const { groundOf } = await import('../routines-lot.js'), { POOL } = await import('../tools/street/plan/caracalla.js')
 const o = great.caracalla, G = groundOf(o)
 const make = (list = o.places, more = {}) => createRoutines(list, { ...G, ...more })
 // Is he inside something solid? (The plan's floor ends a step before a wall; this is the wall itself.)
@@ -59,17 +59,19 @@ for (const seed of [1, 23]) test('ten minutes: nobody in a wall or in another, a
   assert.ok(worst < 30, bad)
   assert.ok(went.size > w.people.length * 0.25)
 })
-test('nobody walks on the water: past its edge he is down in it', () => {
-  const w = make()
-  let over = 0, seen = 0
-  const since = new Map()
-  run(w, 400, () => { for (const q of w.people) {
-    const b = q.state === 'settle' ? q.goal.place : q.state === 'unsettle' ? q.was : null, wet = b?.R.wet && !w.land.at(q.x, q.z)
-    since.set(q, wet ? (since.get(q) || 0) + 1 / 20 : 0)
-    if (wet) { seen++; if (since.get(q) > 0.6 && q.y > b.y + 0.15) over++ }
-  } })
-  assert.ok(seen > 20, 'nobody went in or out')
-  assert.equal(over, 0)
+test('nobody stands on the water, and nobody sinks into the tiles beside it', () => { // (as they are drawn: the marked height of a place in the water is its face)
+  for (const seed of [1, 23]) {
+    const w = make(o.places, { seed }), P = POOL, on = [], under = []
+    let walked = 0
+    run(w, 400, (t) => { for (const q of w.people) {
+      const e = w.poseOf(q)
+      if (Math.abs(e.X) < 15.4 && e.Z > P.z0 && e.Z < -51.3) { if (!q.settled) walked++; if (e.y > P.y - 0.5) on.push(`${q.id} ${q.state} ${t.toFixed(0)}s y ${(e.y - P.y).toFixed(2)}`) }
+      if (Math.abs(e.X) < 15.4 && e.Z > -49.9 && e.Z < -47.4 && e.y < P.y - 0.3) under.push(`${q.id} ${q.state} ${t.toFixed(0)}s z ${e.Z.toFixed(2)} y ${(e.y - P.y).toFixed(2)}`)
+    } })
+    assert.ok(walked > 20, 'nobody went in or out')
+    assert.deepEqual([...new Set(on)].slice(0, 8), [])
+    assert.deepEqual([...new Set(under)].slice(0, 8), [])
+  }
 })
 test('every pose is made of numbers, and no hand is an arm’s length out of its place', () => {
   const w = make()

@@ -254,8 +254,8 @@ export function peopleView(root) {
       person(set, l, q, X, Z, size)
       q.drawn = true
       drawn++
-      if (q.settled ? q.place.R.wet : false) { // rings on the water, and a wake
-        const y = l.base + q.place.y + 0.025, u = still ? 0.4 : (t * 0.45 + q.seed) % 1
+      if (q.settled ? q.place.R.wet : q.deep > 0.5) { // rings on the water, and a wake
+        const y = l.base + (q.settled ? q.place.y : q.y) + 0.025, u = still ? 0.4 : (t * 0.45 + q.seed) % 1
         if (d < 40) ring(X, y, Z, 0.9 + 1.9 * u, 0.3 * (1 - u)), q.lap && ring(X, y, Z, 0.9 + 1.9 * ((u + 0.5) % 1), 0.3 * (1 - ((u + 0.5) % 1)))
       } else if (shade.n < shade.max && d < 45 && !e.pitch && e.hipR > -1.4) {
         o.position.set(X, l.base + q.y + 0.025, Z); o.rotation.set(-Math.PI / 2, 0, 0); o.scale.set(1.5 * size, 1.2 * size, 1); o.updateMatrix()
