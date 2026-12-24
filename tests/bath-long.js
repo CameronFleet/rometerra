@@ -13,14 +13,22 @@ const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
 const o = great.caracalla, pids = () => execFileSync('ps', ['-axo', 'pid=,rss=,comm=']).toString().split('\n').filter((l) => /playwright.*WebContent/i.test(l)).map((l) => l.trim().split(/\s+/)).map(([p, r]) => [p, +r])
-const others = new Set(pids().map(([p]) => p)), browser = await webkit.launch()
-const mine = () => Math.round(Math.max(0, ...pids().filter(([p]) => !others.has(p)).map(([, r]) => r)) / 1024)
+const browser = await webkit.launch()
+// Only this test's own page counts: other tests' browsers run at the same time and come and go (before 24 Dec 21:12 the biggest page on the Mac was read, whoever it belonged to).
+let own = null
+const mine = () => { const l = pids().find(([p]) => p === own), t = own ? execFileSync('footprint', [own]).toString().match(/Footprint: ([\d.]+) (KB|MB|GB)/i) : null
+  return l && t ? Math.round(t[1] * { KB: 1 / 1024, MB: 1, GB: 1024 }[t[2].toUpperCase()]) + '/' + Math.round(l[1] / 1024) : 'gone' }
 let bad = 0, page
 const at = (u, v) => oldWorld.nearest(without(o, u, v))
 async function open(name, query, [u, v], more = {}) {
   await page?.context().close()
   const ctx = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2, ...more })
+  const before = new Set(pids().map(([p]) => p))
   page = await ctx.newPage()
+  await page.goto('about:blank')
+  const fresh = pids().filter(([p]) => !before.has(p))
+  if (fresh.length !== 1) throw new Error('which page process is ours? new ones: ' + fresh.length)
+  own = fresh[0][0]
   page.on('pageerror', (e) => (bad++, console.log(name, 'PAGE ERROR', e.message)))
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(name, m.type(), m.text().slice(0, 200)))
   await page.route('**/main.js*', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,travel,get view(){return view}}' }) })
@@ -51,7 +59,7 @@ try {
   const idle = []
   const t = Date.now(); await swim(); const one = Date.now() - t
   for (let i = 0; i < 4; i++) { idle.push(mine()); await wait(process.env.MEMORY ? 4000 : one) }
-  console.log('one swim takes', one, 'ms; standing still, MB:', idle.join(' '), mine())
+  console.log('one swim takes', one, 'ms; standing still, MB in all/in memory now:', idle.join(' '), mine())
   const mb = []
   for (let i = 5; i <= 15; i++) { await swim(); mb.push(mine()) }
   console.log('after swims 5 to 15, MB:', mb.join(' '), ' shapes/textures/elements', await counts())
