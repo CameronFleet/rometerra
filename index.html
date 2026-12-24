@@ -20,8 +20,11 @@
           rome.asked = true
           let first = false
           try {
-            first = !sessionStorage.getItem('rometerra.reload')
-            sessionStorage.setItem('rometerra.reload', rome.build)
+            // The note says when. One from a start that went wrong long ago (he closed the page, or played on elsewhere) counts no
+            // more, nor does one from a clock that has been put back: that one is written anew, so it counts the next time.
+            const when = +(sessionStorage.getItem('rometerra.reload') || '').split(' ')[1]
+            first = !(Math.abs(Date.now() - when) < 600000)
+            sessionStorage.setItem('rometerra.reload', rome.build + ' ' + Date.now())
             first &&= !!sessionStorage.getItem('rometerra.reload')
           } catch { first = false }
           if (!first) return rome.sorry()
@@ -31,7 +34,8 @@
         },
         sorry() {
           if (rome.on || document.querySelector('#sorry')) return
-          if (!document.body) return addEventListener('DOMContentLoaded', rome.sorry)
+          if (!document.body && !rome.cut) return addEventListener('DOMContentLoaded', rome.sorry)
+          if (!document.body) document.documentElement.append(document.createElement('body')) // (cut before it: none will come)
           rome.load?.drop()
           const box = document.createElement('div')
           box.id = 'sorry'
@@ -41,14 +45,17 @@
           // (For a photo of it: which build, and which files came with an error, where the browser says so.)
           let odd = []
           try { odd = performance.getEntriesByType('resource').filter((r) => r.name.includes('/b/') && (r.responseStatus === 0 || r.responseStatus > 399)).map((r) => r.name.split('/b/')[1].replace(/^[^/]*\//, '') + ' ' + r.responseStatus) } catch {}
-          box.querySelector('small').textContent = ['Build ' + rome.build, rome.why, ...new Set(odd)].filter(Boolean).slice(0, 5).join(' · ')
-          box.querySelector('button').onclick = () => location.reload()
+          box.querySelector('small').textContent = ['Build ' + rome.build, rome.cut && 'the page came only in part', rome.why, ...new Set(odd)].filter(Boolean).slice(0, 5).join(' · ')
+          box.querySelector('button').onclick = () => {
+            try { sessionStorage.removeItem('rometerra.reload') } catch {} // (a start of its own, with a try of its own)
+            location.reload()
+          }
           document.body.append(box)
         },
       }
       // The line lost while the page itself was coming: the browser leaves it half done, with no event to tell. The plan's tag is
       // the first of its last lines (nothing before it waits for anything large).
-      setTimeout(() => document.querySelector('script[src$="city-data.js"]') || ((rome.why ||= 'the page came only in part'), rome.again()), 30000)
+      setTimeout(() => document.querySelector('script[src$="city-data.js"]') || ((rome.cut = true), rome.again()), 30000)
       // A script of ours that doesn't fit the others. (Not an add-on's, nor one an app's own browser puts in the page.)
       // Safari names no file when a script lacks something another one imports.
       addEventListener('error', (e) => e.error instanceof SyntaxError && (e.filename ? e.filename.startsWith(new URL('b/', location.href).href) : /import/i.test(e.message)) && ((rome.why ||= (e.filename || '').split('/').pop() + ' ' + e.message.slice(0, 90)), rome.again()))
