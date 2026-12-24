@@ -106,11 +106,18 @@ try {
   await act('close'); await bare('and it did not turn tracking on again')
   assert.ok(reloaded)
   // Back to Flavia for the letter: her quest goes on untracked, and hands over to the next without the line coming back.
-  // (In the crowd a tap can find somebody else first: then he goes up to her again.)
-  for (let n = 0; n < 4 && !(await state()).quests.prologue.done; n++) {
-    await tapPlace(sites.flavia); await clear()
-    for (let i = 0; i < 6 && !(await state()).quests.prologue.done; i++) { await wait(700); await clear() }
-    if (!(await state()).quests.prologue.done) await act('close')
+  // A tap in the crowd can find somebody else, who then only talks: the next time he is taken to her by the map. Whoever speaks is read to the
+  // end, by the button under the last line.
+  const over = async () => (await state()).quests.prologue.done
+  for (let n = 0; n < 4 && !(await over()); n++) {
+    if (n % 2) { await byMap('Flavia'); await page.waitForSelector('#veil:not([hidden])', { timeout: 6000 }).catch(() => {}) } else await tapPlace(sites.flavia)
+    console.log('  at Flavia by ' + (n % 2 ? 'the map' : 'a tap') + ': ' + (await page.evaluate(() => document.querySelector('#veil:not([hidden])')?.innerText.replace(/\s+/g, ' ').slice(0, 100) || 'nobody speaks')))
+    for (let i = 0; i < 15 && !(await over()) && (await visible('#veil:not([hidden])')); i++) {
+      if (await visible('#skipLine:not([disabled])')) await page.tap('#skipLine')
+      else { const on = page.locator('#veil:not([hidden]) .action.primary:visible').first(); if (!(await on.count())) break; await on.tap() }
+      await wait(700)
+    }
+    if (!(await over())) await act('close'), await wait(500)
   }
   assert.ok((await state()).quests.prologue.done, 'The First Day is done')
   await clear(); await act('close'); await bare('and its end hands over quietly'); await shot('end')
