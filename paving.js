@@ -908,6 +908,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
       drop(k) {
         const t = tiles.get(k)
         tiles.delete(k)
+        for (const b of bases) if (b.laid === t) b.laid = b.tops = null // (a house that has faded here would keep the whole square: sinkBase)
         for (const m of t?.meshes || []) {
           m.geometry.dispose()
           if (!m.parent) continue
