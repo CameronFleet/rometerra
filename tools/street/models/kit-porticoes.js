@@ -610,7 +610,7 @@ function octPainter(b) { // the picture that is not done yet, a painter's plank 
 function polisher(b) { // a ladder at a column, for whoever rubs the bronze till it shines; the column stands at the origin
   if (!b.level) return
   for (const t of both) beam(b, [0.95, FLOOR, t * 0.25], [0.5, 4.9, t * 0.25], 0.06, PINE); if (near(b)) for (const i of range(9)) { const k = (i + 0.7) / 9.6; b.box(0.95 - 0.45 * k, FLOOR + 4.74 * k, 0, 0.07, 0.07, 0.5, PLANK, 'lrt') }
-  if (near(b)) { b.quad([0.62, 2.6, 0.2], [0.86, 2.6, 0.26], [0.72, 3.5, 0.24], [0.6, 3.5, 0.2], CREAM); b.at(1.02, FLOOR, 0.42, () => b.lathe([[0.15, 0], [0.2, 0.32], [0, 0.28]], 6, [PLANK2, 0x9aa0a0])) } // his cloth over a rung, a tub of ash
+  if (near(b)) { b.quad([0.62, 2.6, 0.2], [0.86, 2.6, 0.26], [0.72, 3.5, 0.24], [0.6, 3.5, 0.2], CREAM); b.at(1.02, FLOOR, 0.42, () => b.lathe([[0.15, 0], [0.2, 0.22], [0, 0.19]], 6, [PLANK2, 0x9aa0a0])) } // his cloth over a rung, a tub of ash
 }
 // ---- Philippus: the Muses round their Hercules
 const PW = 26.25, PD = 37.5
