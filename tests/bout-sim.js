@@ -13,7 +13,7 @@ export const THREE = ['samnite', 'gaul', 'thracian'] // the men of the first bou
 export const BOTS = {
   // shield: how often he tries the shield instead of a step, timing: how often it is up in time; net: how often he throws it.
   good: {
-    shield: 0.6, timing: 0.92, net: 0.8, react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: true,
+    shield: 0.6, timing: 0.92, net: 0.8, charge: 0.85, shove: 0.85, give: 0.85, react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: true,
     // Bread when he needs it and it is near; else a change from the last thing; a blow when his man is nearly done.
     salute: (b) => {
       const hurt = b.q.you.hp < b.q.you.max * 0.55, near = CROWD.bread.some((at, i) => b.armed[i] && at > b.crowd && at - b.crowd < 13)
@@ -22,17 +22,17 @@ export const BOTS = {
       return !last(b, 'salute') && b.crowd < 80
     },
   },
-  hitter: { shield: 0.6, timing: 0.92, net: 1, react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => false },
+  hitter: { charge: 0.85, shove: 0.85, give: 0.85, shield: 0.6, timing: 0.92, net: 1, react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => false },
   waver: { react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => true },
   // Out of the red to the nearest clear spot, then right up against him again; no waving, no going round.
   'stays close': { react: 650, blind: 0.1, nerve: 0, round: 0, calls: false, salute: () => false, close: 1.1 },
-  fair: { shield: 0.4, timing: 0.8, net: 0.6, react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.random() < 0.4 },
+  fair: { shield: 0.4, timing: 0.8, net: 0.6, charge: 0.55, shove: 0.5, give: 0.5, react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.random() < 0.4 },
   'fair, never salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => false },
   'fair, always salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => true },
   'fair, salutes for bread': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.you.hp < b.q.you.max * 0.75 && CROWD.bread.some((at, i) => b.armed[i] && at > b.crowd && at - b.crowd < 10) },
   // A clumsy thumb: quick enough, but one red in five goes wrong, and no head start on the net.
-  thumbs: { shield: 0.4, timing: 0.8, net: 0.6, react: 400, blind: 0.2, nerve: 0, round: 0.1, calls: false, salute: (b) => b.q.random() < 0.3, lock: 1 },
-  poor: { shield: 0.2, timing: 0.5, net: 0.3, react: 1000, blind: 0.4, nerve: 0, round: 0, calls: false, salute: (b) => b.q.random() < 0.15 },
+  thumbs: { shield: 0.4, timing: 0.8, net: 0.6, charge: 0.6, shove: 0.55, give: 0.35, fidget: 0.12, react: 400, blind: 0.2, nerve: 0, round: 0.1, calls: false, salute: (b) => b.q.random() < 0.3, lock: 1 },
+  poor: { shield: 0.2, timing: 0.5, net: 0.3, charge: 0.25, shove: 0.2, give: 0.15, fidget: 0.2, react: 1000, blind: 0.4, nerve: 0, round: 0, calls: false, salute: (b) => b.q.random() < 0.15 },
   statue: { react: 1e9, blind: 1, nerve: 0, round: 0, calls: false, salute: () => false },
 }
 // Players who don't look: a tap every so often, whatever is on the ground. As in the game (bout-view.js): a tap on the sand
@@ -74,6 +74,7 @@ export function mash(name, { style = 'samnite', foe = 'gaul', seed = 1, speed = 
       else if (to === 'him') {
         const red = shapesOf(q), inRed = red.some((s) => gap(s, me.x, me.z) < CLEAR)
         if (inRed) boutSend(b, { t: 'brace' })
+        else if (boutSend(b, { t: 'shove', me }) || boutSend(b, { t: 'charge', me })) continue
         if (!inRed) q.you.fight < 0 && (Math.hypot(f.x - me.x, f.z - me.z) <= S.reach + 0.35 ? boutSend(b, { t: 'fight', k: f.id }) : (goal = { x: f.x, z: f.z })) // (in the red a tap on him is a blow and nothing else)
       }
       else if (to) {
@@ -88,7 +89,7 @@ export function mash(name, { style = 'samnite', foe = 'gaul', seed = 1, speed = 
       if (Math.hypot(f.x - me.x, f.z - me.z) <= S.reach + 0.35) boutSend(b, { t: 'fight', k: f.id })
       else goal = wayBack(b, me)
     }
-    if (b.hunt?.till && !goal?.mine) goal = wayBack(b, me)
+    if (b.hunt?.till) goal = { ...b.hunt.to, mine: true }
     if (goal) {
       const d = Math.hypot(goal.x - me.x, goal.z - me.z), sp = Math.min(d, (speed * paceOf(b) * dt) / 1000)
       if (d > 0.01) (me.x += ((goal.x - me.x) / d) * sp), (me.z += ((goal.z - me.z) / d) * sp)
@@ -102,7 +103,7 @@ export function mash(name, { style = 'samnite', foe = 'gaul', seed = 1, speed = 
   return { b, q, secs: q.t / 1000, crowd: b.crowd, pay: purse({ result: b.result, crowd: b.crowd, base: 16, match: match(style, foe), worth: WORTH[foe], deeds: deeds(b), share: worn(b) }) }
 }
 // n bouts with each kit against each man. worst: his best chance against any one man (%); pair: with any one kit.
-export function blind(name, n = 30, { kits = THREE, foes = THREE, speed } = {}) {
+export function blind(name, n = 30, { kits = THREE, foes = THREE, speed = 4.6 } = {}) { // (4.6 m/s: how fast he really walks)
   const t = { worst: 0, at: '', pair: 0, pay: 0, secs: 0, men: {} }
   for (const foe of foes) {
     let all = 0
@@ -130,7 +131,7 @@ export function play(bot, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6
   const me = { x: 0, z: 4 }
   const b = createBout({ man: man('x', 'X', foe, opts.grade ? { grade: opts.grade } : {}), style, centre: { x: 0, z: 0 }, open: (x, z) => onSand(x, z), spot: { x: 0, z: -4 }, random, ...opts })
   const { q } = b, f = foeOf(b), reach = STYLES[style].reach, dt = 50, stride = speed * (STYLES[style].pace || 1), seen = new Map()
-  let spot = null, asked = null, goRound = null, half = 0, threw = null, crowdAt = []
+  let ran = null, felt = null, giving = null, spot = null, asked = null, goRound = null, half = 0, threw = null, crowdAt = []
   for (let i = 0; i < 480000 / dt && !b.result; i++) {
     let goal = null
     for (const s of shapesOf(q)) if (!seen.has(s)) seen.set(s, { at: q.t + (STYLES[style].dim || 0) + B.react * (0.8 + 0.5 * random()), blind: random() < B.blind, wait: random() < B.nerve || (B.calls && b.call?.kind === 'late'), shield: b.wall && random() < (B.shield || 0) ? (random() < (B.timing || 0) ? 0.2 + 0.6 * random() : 1.4) : 0 })
@@ -167,10 +168,20 @@ export function play(bot, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6
     if (!goal) goal = goRound
     // His own net on the sand: he goes for it when nothing is on the ground and his man is not open.
     if (!goal && b.cast?.at === 'sand' && !red.length && !isOpen(q, f) && B.net) goal = { x: b.cast.x, z: b.cast.z }
+    // The three hands. The shove: he sees the flash, and is in time or not. The charge: from where the dodge left him. The Gaul: a step back.
+    const D = Math.hypot(f.x - me.x, f.z - me.z), quiet = !shapesOf(q).length
+    if (b.shove?.till && felt?.till !== b.shove.till) felt = { till: b.shove.till, at: q.t + B.react * (0.7 + 0.6 * random()), go: random() < (B.shove || 0) }
+    if (felt?.go && b.shove.till === felt.till && q.t >= felt.at) (felt.go = false), boutSend(b, { t: 'shove', me })
+    else if (b.shove && !b.shove.till && random() < ((B.fidget || 0) * dt) / 1000) boutSend(b, { t: 'shove', me })
+    if (b.hunt && !b.hunt.till && q.t >= b.hunt.next && !red.length && D >= 2.9 && ran !== q.stats.opens + '/' + Math.floor(b.hunt.next)) (ran = q.stats.opens + '/' + Math.floor(b.hunt.next)), random() < (B.charge || 0) && boutSend(b, { t: 'charge', me })
+    if (giving && (red.length || q.t > giving.till || D > 2.75)) giving = null
+    if (b.gives && !giving && !isOpen(q, f) && quiet && D < 2.05 && !b.gives.used && b.gave !== b.swung && q.t - (b.swung ?? -1e9) > 200 && (b.gave = b.swung, random() < (B.give || 0))) { const x = me.x + ((me.x - f.x) / (D || 1)) * 1.5, z = me.z + ((me.z - f.z) / (D || 1)) * 1.5; if (q.open(x, z)) giving = { x, z, till: q.t + 700 } }
+    if (!goal && giving) goal = giving
+    if (b.hunt?.till) (goal = b.hunt.to), (spot = null)
     const back = wayBack(b, me)
     if (!goal && !red.some((s) => inShape(s, me.x, me.z)) && (Math.hypot(f.x - me.x, f.z - me.z) > reach || (back.near < 1 && isOpen(q, f))) && safeBack(q, me, f, reach)) goal = back
     if (!goal && B.close && !red.length && Math.hypot(f.x - me.x, f.z - me.z) > B.close + 0.1) { const d = Math.hypot(me.x - f.x, me.z - f.z) || 1; goal = { x: f.x + ((me.x - f.x) / d) * B.close, z: f.z + ((me.z - f.z) / d) * B.close } }
-    b.mine = !!goal && (goal === spot || goal === loaf || goal === goRound)
+    b.mine = !!goal && (goal === spot || goal === loaf || goal === goRound || goal === giving || !!b.hunt?.till)
     b.going = goal ? (goal.path?.at(-1) || goal) : null
     if (goal?.path) stroll(me, goal.path, (speed * paceOf(b) * dt) / 1000)
     else if (goal) {
