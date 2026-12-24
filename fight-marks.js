@@ -118,7 +118,7 @@ export function fightMarks(scene) {
         if (!isOpen(q, f)) dropRing(key)
         else {
           ring.position.set(f.x, elevation(f.x, f.z) + 0.16, f.z)
-          ring.scale.setScalar(0.7 + (0.9 * (f.open - q.t)) / OPEN)
+          ring.scale.setScalar(0.7 + 0.9 * Math.min(1.2, (f.open - q.t) / OPEN)) // games: a longer opening (a man in the net) starts no wider
         }
       }
     },

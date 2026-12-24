@@ -1138,7 +1138,8 @@ export function sandStage(ctx) {
       if (q.t - b.seen > CROWD.after + 500) shout(one(S.bored))
     }
     // Walking back to a man who comes to meet him, he stops at arm's length: any nearer, and a tap beside him is a tap on the man.
-    if (F.auto && ctx.moving() && !beside(f) && hypot(f.x - p.x, f.z - p.z) <= max(1.35, reach() * 0.8) + 5 * min(dt, 0.1)) ctx.halt(), strike(f)
+    // (Never on top of him: on his way round to the man's side he goes on till he is clear.)
+    if (F.auto && ctx.moving() && !beside(f) && hypot(f.x - p.x, f.z - p.z) > 0.95 && hypot(f.x - p.x, f.z - p.z) <= max(1.35, reach() * 0.8) + 5 * min(dt, 0.1)) ctx.halt(), strike(f)
     // Standing still again he goes back to his man, as in the street.
     const r = reach()
     if (b.hunt?.till && !F.auto && !ctx.moving()) approach(f) // (the secutor: straight back in)
