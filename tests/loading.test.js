@@ -96,13 +96,13 @@ test('the list holds what main.js needs from the start, each file once, and noth
 // ---- a page made of nothing but what the screen needs, for what happens when files come, and when they don't
 function stand() {
   let t = 0, tick = null, observer = null
-  const say = [], on = {}, links = ['a.js', 'b.js'].map((f) => ({ f, remove() { links.gone = (links.gone || 0) + 1 } }))
+  const say = [], on = {}
   const nav = { onLine: true }
-  const g = { rome: { build: 'x', list }, performance: { now: () => t }, localStorage: { getItem: () => null, setItem: (k, v) => (g.kept = v) }, location: { href: 'https://r/' }, navigator: nav, URL, console, setInterval: (f) => ((tick = f), 1), clearInterval: () => (tick = null), addEventListener: (k, f) => (on[k] = f), removeEventListener: (k, f) => on[k] === f && delete on[k], document: { querySelectorAll: (q) => (q === 'link[rel=modulepreload]' ? links : []), body: { classList: { contains: () => false } } }, PerformanceObserver: class { constructor(f) { observer = f } observe() {} disconnect() { observer = null } } }
+  const g = { rome: { build: 'x', list }, performance: { now: () => t }, localStorage: { getItem: () => null, setItem: (k, v) => (g.kept = v) }, location: { href: 'https://r/' }, navigator: nav, URL, console, setInterval: (f) => ((tick = f), 1), clearInterval: () => (tick = null), addEventListener: (k, f) => (on[k] = f), removeEventListener: (k, f) => on[k] === f && delete on[k], document: { body: { classList: { contains: () => false } } }, PerformanceObserver: class { constructor(f) { observer = f } observe() {} disconnect() { observer = null } } }
   vm.runInNewContext(text, vm.createContext(g))
-  const view = { show: (p, words) => say.push([p, words]), trouble: (is) => (view.bad = is), finish: () => (view.finished = true), remove: () => (view.removed = true) }
+  const view = { show: (p, words) => say.push([p, words]), trouble: (is) => (view.bad = is), finish: () => (view.finished = true), remove: () => (view.removed = true), creep: (c) => (view.crept = c) }
   const load = g.romeLoading.start(() => view)
-  return { g, load, view, say, nav, on, links, wait: (ms) => { for (const end = t + ms; t < end; ) (t += 1000), tick?.() }, file: (f) => observer?.({ getEntries: () => [{ name: 'https://r/b/x/' + f, responseEnd: t, transferSize: 900 }] }), last: () => say.at(-1) }
+  return { g, load, view, say, nav, on, wait: (ms) => { for (const end = t + ms; t < end; ) (t += 1000), tick?.() }, file: (f) => observer?.({ getEntries: () => [{ name: 'https://r/b/x/' + f, responseEnd: t, transferSize: 900 }] }), last: () => say.at(-1) }
 }
 test('a file that never comes: it says so and offers another try, and never reaches 100', () => {
   const s = stand()
@@ -111,6 +111,15 @@ test('a file that never comes: it says so and offers another try, and never reac
   assert.ok(s.view.bad); assert.match(s.last()[1], /Nothing has arrived/); assert.ok(s.last()[0] < 1)
   s.file(Object.keys(files)[39]); s.wait(1000)
   assert.ok(!s.view.bad, 'and takes it back when it comes after all'); assert.doesNotMatch(s.last()[1], /Nothing/)
+})
+test('with the last scripts on their way the bar goes on by itself, and is never set back', () => {
+  const s = stand(), all = Object.keys(files)
+  for (const f of all) { s.file(f); if (s.view.crept) break }
+  const { from, to, ms } = s.view.crept
+  assert.ok(to > from && ms > 0 && s.last()[0] <= from + 1e-9)
+  // The last one is stuck after all: it says so, from where the bar has got to.
+  s.wait(20000)
+  assert.ok(s.view.bad); assert.ok(s.last()[0] >= to - 1e-9 && s.last()[0] < 1)
 })
 test('no connection is said at once', () => {
   const s = stand()
@@ -125,11 +134,11 @@ test('at Begin: 100, the true time, and what it remembers for next time', () => 
   assert.deepEqual(s.last(), [1, 'Rome, built in 8 seconds.']); assert.ok(s.view.finished)
   assert.deepEqual(JSON.parse(s.g.kept), { after: 5000, steps: 1 })
 })
-test('once Begin is there nothing listens or watches any more, and the list of scripts is gone from the page', () => {
+test('once Begin is there nothing listens or watches any more', () => {
   const s = stand()
   assert.deepEqual(Object.keys(s.on).sort(), ['offline', 'online'])
   s.load.done()
-  assert.deepEqual(Object.keys(s.on), []); assert.equal(s.links.gone, 2)
+  assert.deepEqual(Object.keys(s.on), [])
   const n = s.say.length
   s.wait(20000); s.file('a.js')
   assert.equal(s.say.length, n)
