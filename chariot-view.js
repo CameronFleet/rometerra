@@ -130,7 +130,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   function feel() { stick.style.left = thumb.x + 'px'; stick.style.top = thumb.y + 'px'; stick.firstChild.style.transform = `translate(${thumb.u}px,${thumb.v}px)` }
   const KEYS = { KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down' }
   addEventListener('keydown', (e) => {
-    if (!active()) return
+    if (!active() || document.body.classList.contains('setting')) return
     ears.wake()
     if (KEYS[e.code]) keys.add(KEYS[e.code]), e.preventDefault()
     if (e.code === 'Space') talk ? (talk.left = 0) : (hand.cut = true), e.preventDefault()
@@ -506,7 +506,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
       $('.rush').style.opacity = quick.toFixed(2); if (quick > 0.02) $('.rush').style.transform = `rotate(${(floor(clockT * 14) * 47) % 360}deg)`
       $('.haze').style.opacity = on && q.tucked > 0 && !part(q.s).arc && part(q.s).to > 55 ? 0.3 : 0
       $('.breath').classList.toggle('fills', on && q.sheltered > 0 && q.rein < 0.12)
-      const tails = race.teams.filter((o) => o !== q); for (let i = 0; i < 3; i++) { const o = tails[i], el = $('.tail').children[i], far = o ? q.s - o.s : 99; el.hidden = !(on && o.state === 'drive' && far > 2.4 && far < 22); if (!el.hidden) (el.style.background = '#' + CLOTH[o.colour].toString(16).padStart(6, '0')), (el.style.left = clamp(50 + (o.d - q.d) * 6.5, 6, 94) + '%'), (el.style.opacity = clamp(1.25 - far / 22, 0.3, 1)) }
+      const tails = race.teams.filter((o) => o !== q); for (let i = 0; i < 3; i++) { const o = tails[i], el = $('.tail').children[i], far = o ? q.s - o.s : 99; el.hidden = !(on && o && o.state === 'drive' && far > 2.4 && far < 22); if (!el.hidden) (el.style.background = '#' + CLOTH[o.colour].toString(16).padStart(6, '0')), (el.style.left = clamp(50 + (o.d - q.d) * 6.5, 6, 94) + '%'), (el.style.opacity = clamp(1.25 - far / 22, 0.3, 1)) }
     }
     if (key !== shown) { shown = key; const t = NTH[q.place]; $('.place').innerHTML = t[0] + '<sup>' + t.slice(1) + '</sup>'; $('.lap').textContent = text.race.laps.replace('{n}', n).replace('{of}', race.laps) }
     const drags = q.state === 'drag', name = drags ? text.race.grip : text.race.breath
