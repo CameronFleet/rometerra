@@ -183,7 +183,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   function line() {
     race = create({ seed: seedFrom + round * 7, you: mine, level: LEVEL, ...(ride ? { crowd: [mine], laps: 7 } : {}) })
     if (ride) Object.assign(race.you, { s: 4, d: 9.2, v: 3 })
-    act = {}; race.knows = !(kind !== 'free' || (fresh && round < 3)); later = null; shownHint = ''; slow = 0; slowed = false
+    act = {}; race.teach = ride; race.knows = !(kind !== 'free' || (fresh && round < 3)); later = null; shownHint = ''; slow = 0; slowed = false
     for (const q of race.teams) act[q.colour] = { stride: race.roll(), legs: [0, 0.27, 0.55, 0.81].map((v) => v + race.roll() * 0.12), axle: null, yaw: PI / 2, roll: 0, spin: 0, jolt: 0, fall: null, was: null }
     owed = 0; seen = null; hold = 0; hand.lean = hand.pull = 0; hand.cut = false; crowd = { full: ride ? 0.12 : 0.75, cheer: 0.1, beat: 0 }; sc.clear()
     stats.last = null
@@ -226,8 +226,8 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     if (ride) return
     const w = text.result, name = w.titles[q.place - 1], tail = home && q.state === 'loose' ? 'alone' : home && q.state === 'drag' ? 'dragged' : home ? null : 'out'
     const result = { home, place: q.place, time: home ? q.done - race.t0 : 0, shaved, laps: race.laps, share: q.s / race.end, state: q.state, spares: q.spares || 0 }, paid = pay?.(result), R1 = w.rows
-    const title = tail ? w[tail].title.replace('{place}', text.race.places[q.place - 1]) : name
-    const said = tail ? w[tail].text : one('end', w.lines[q.place === 1 ? 'first' : q.spares ? 'spare' : q.place === 4 ? 'last' : 'placed'])
+    const title = tail ? w.lines[tail].title.replace('{place}', text.race.places[q.place - 1]) : name
+    const said = tail ? w.lines[tail].text : one('end', w.lines[q.place === 1 ? 'first' : q.spares ? 'spare' : q.place === 4 ? 'last' : 'placed'])
     const gapName = race.teams.filter((o) => o !== q && (q.place > 1 ? o.place === 1 : o.place === 2))[0], why = home && q.state === 'drive' || q.spares ? reason(race, q) : null, tale = why && w.why[why.say]?.replace('{name}', why.by ? driverOf(why.by).name : '').replace('{n}', why.n)
     const gap = home && gapName && isFinite(q.gapTo) ? (q.place > 1 ? w.gap : w.ahead).replace('{s}', Math.max(0.1, q.gapTo).toFixed(1)).replace('{name}', driverOf(gapName.colour).name) : ''
     const rows = [home && [R1.time, clock(result.time)], home && best > 0 && [R1.best, paid?.newBest ? w.newBest : clock(paid?.best || best)], shaved && [R1.shaved, shaved], paid?.gold && [R1.purse, paid.gold + (paid.gold === 1 ? ' denarius' : ' denarii')], paid?.firstWin && [w.firstWin, '+' + paid.firstWin + ' denarii'], paid?.xp && ['Athletics', '+' + paid.xp + ' XP']].filter(Boolean)

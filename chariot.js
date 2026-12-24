@@ -5,7 +5,7 @@
 // lap (`s`, metres on the inside line) and one across it (`d`, metres from the middle of the barrier or of the turning post).
 // Leaning moves it across; in a turn the lean says how close to the post they go (gapOf). Too fast, and they skid wide. Hold them
 // in before the post, lean, let them go as it opens: the closer it was, the harder they are flung out of it. `s` counts the same metres in every lane, so going wide in a turn is slower by itself.
-import { lane, lap as lapOf, size, race as course } from './tools/street/plan/circus.js'
+import { lane, lap as lapOf, size, race as course, murcia } from './tools/street/plan/circus.js'
 const { min, max, abs, PI, sqrt, sin } = Math
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v))
 export const DT = 1 / 60, LEVEL = 0.965 // LEVEL: how strong the rivals are
@@ -18,7 +18,7 @@ const kink = (x) => (x < size.kink ? (size.kink - x) * 0.0819 : 0)
 export function edges(s) {
   if (s < 0) return [s < -14 ? max(-9, FEEL.rail - (-14 - s) * 0.32) : FEEL.rail, FEEL.wall - 0.3 - kink(WEST + s)]
   const p = part(s)
-  return [FEEL.rail, FEEL.wall - (p.far ? 0 : kink(WEST + p.u))]
+  return [FEEL.rail, FEEL.wall - (p.far ? 0 : kink(WEST + p.u)) - (!p.far && abs(WEST + p.u - murcia.x) < 7 ? 1.6 * clamp((7 - abs(WEST + p.u - murcia.x)) / 4) : 0)] // (Murcia's little shrine stands out from the wall)
 }
 
 // Everything that may be tuned, in one place. Metres, seconds.
@@ -435,11 +435,12 @@ function meet(r) {
 export const reserve = (r, q) => (r.end - q.s < 215 ? 0 : 0.1 + 0.22 * clamp(q.s / r.end))
 // The pill: what to do now, one gesture at a time. All of a post on the first lap; later only what he misses. Never two turns of mind within
 // two seconds, every pill at least one second, some twelve in a race.
-export const TUTOR = { hold: 1.8, stands: 1, back: 2, most: 12, extras: 4, opens: 0.7, rests: 2 }
+export const TUTOR = { hold: 1.8, stands: 1, back: 2, most: 12, extras: 3, opens: 0.7, rests: 2 }
 export const holdAt = 36 // metres before a post where the band lies on the sand
 export function tutor(r, q) {
   const m = (r.tutor ||= { say: '', side: 0, since: -9, n: 0, extras: 0, was: {}, all: [] }), T = TUTOR, age = r.t - m.since
   const give = (say, side = 0) => {
+    if (r.knows && !['hold', 'round', 'spare', 'hang'].includes(say)) say = '', side = 0
     if (say === m.say && side === m.side) return m
     if (m.n >= T.most && say && !['hold', 'spare', 'hang', 'now'].includes(say)) say = '', side = 0
     if (say === '' && m.say === '') return m
@@ -451,14 +452,14 @@ export function tutor(r, q) {
   if (!r.going || q.done !== null) return give('')
   if (q.state === 'drag') return q.goal == null ? give('hang') : give('spare', q.goalAt - q.d > 2 ? 1 : q.goalAt - q.d < -2 ? -1 : 0)
   if (q.state !== 'drive') return give('')
-  const p = part(q.s), last = r.end - q.s, post = last > p.to, first = q.turn < 2 && !r.knows, held = q.gait === -1, runs = q.gait === 1
+  const p = part(q.s), last = r.end - q.s, post = last > p.to, first = r.teach || (q.turn < 2 && !r.knows), held = q.gait === -1, runs = q.gait === 1
   if (q.s < -20) return give(runs && age > 1.4 ? '' : m.say === '' && runs ? '' : 'free')
   // ---- A post
   if (p.arc) {
     if (p.u > T.opens) return runs && (m.say !== 'free' || age > T.stands) ? give('') : first || p.u > 0.97 ? give('free') : give('')
     return m.say === 'hold' && age < T.stands ? m : first || m.say === 'lean' || (q.lean > -0.1 && p.u > 0.12) ? give('lean', -1) : give('')
   }
-  if (m.say === 'free' && age > 0.2 && !(runs && age > T.stands + 0.3)) return m
+  if (m.say === 'free' && !(runs && age > T.stands + 0.3)) return m
   if (post && p.to < q.v * 0.5 && (held || p.to < 5) && (m.say !== 'hold' || age >= T.stands)) return first || m.say === 'lean' ? give('lean', -1) : give('')
   if (m.say === 'lean') return m
   if (post && p.to < (first || q.erred ? max(holdAt + 3, q.v * T.hold) : slowing(q.v) + 12)) return m.say === 'hold' || (!held && (age >= T.stands || !m.say || p.to < 26)) ? (first || q.erred || !held || age < T.stands ? give('hold') : give('')) : held && (first || q.erred) && age >= T.stands ? give('') : m

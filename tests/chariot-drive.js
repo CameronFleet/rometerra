@@ -50,9 +50,10 @@ for (let i = 0; i < +n; i++) {
   await page.click('#race .card button', { force: true, noWaitAfter: true })
   let st, shot = 0
   do {
-    st = await page.evaluate(() => new Promise((done) => { let k = 0; const go = () => { for (let j = 0; j < 4; j++) { window.__tick(1000 / 60); window.__play() } if (++k > 14 || window.__race.mode === 'done') { const r = window.__race.race; done({ mode: window.__race.mode, t: r.t }) } else window.__real(go) }; go() }))
+    st = await page.evaluate(() => new Promise((done) => { let k = 0; const go = () => { for (let j = 0; j < 4; j++) { window.__tick(1000 / 60); window.__play() } if (++k > 14 || ['done', 'off'].includes(window.__race.mode)) { const r = window.__race.race; done({ mode: window.__race.mode, t: r.t }) } else window.__real(go) }; go() }))
     if (out && i === 0 && shot < 90) await page.screenshot({ path: `${out}/${String(shot++).padStart(2, '0')}_${st.t.toFixed(1)}.jpg`, type: 'jpeg', quality: 80 })
-  } while (st.mode !== 'done')
+  } while (st.mode !== 'done' && st.mode !== 'off')
+  if (st.mode === 'off') { console.log('FAULT: the race ended itself, seed', +seed + i * 13); bad++; continue }
   for (let k = 0; k < 20; k++) await page.evaluate(() => window.__tick(16))
   if (out) await page.screenshot({ path: `${out}/card${i}.jpg`, type: 'jpeg', quality: 85 })
   const r = await page.evaluate(() => { const r = window.__race.race, q = r.you, L = window.__log; return { ...window.__race.last, seed: r.seed, gap: q.place > 1 ? +(q.gapTo || 0).toFixed(1) : 0, spares: q.spares || 0, near: L.near, both: L.both, pills: L.pills, words: L.words, card: document.querySelector('#race .card').innerText.replace(/\n+/g, ' / ') } })
