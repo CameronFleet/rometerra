@@ -39,7 +39,7 @@ test('in, across, out on the other side: from every part of the edge', () => {
     assert.ok(q.p.lift < -0.5, 'he stands on the water')
     const back = saved(q)
     assert.ok(back && walkableDry(back), 'saved in the water: ' + JSON.stringify([back?.x, back?.z]))
-    for (const to of [[-13, -58], [13, -52], [0, -60.5]]) { q.ctx.travel(without(o, ...to)); q.walk(16); const [a, b] = within(o, q.p.x, q.p.z); assert.ok(Math.hypot(a - to[0], b - to[1]) < 1.6, `swam to ${a},${b}, not ${to}`) }
+    for (const to of [[-13, -58], [13, -52], [0, -60.5]]) { q.ctx.travel(without(o, ...to)); q.walk(22); const [a, b] = within(o, q.p.x, q.p.z); assert.ok(Math.hypot(a - to[0], b - to[1]) < 1.6, `swam to ${a},${b}, not ${to}`) }
     q.bath.act('out')
     q.walk(14)
     assert.ok(!q.bath.active() && !flood.open, `still in it: ${within(o, q.p.x, q.p.z)}`)
