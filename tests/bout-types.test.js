@@ -36,7 +36,7 @@ test('murmillo: a tap as the red fills and the shield takes it; one try for each
     const ev = until(b, me, boom, (b) => { const s = shapesOf(b.q)[0]; if (at && !tapped && s && s.at - b.q.t <= at) { tapped = true; assert.equal(boutSend(b, { t: 'brace' }), name === 'time'); assert.ok(!boutSend(b, { t: 'brace' }), 'the first tap is the only one') } })
     cost[name] = boom(ev).dmg
     const t = b.q.t
-    if (name === 'time') assert.ok(boom(ev).held && isOpen(b.q, foeOf(b)), 'held, and he is open'), assert.ok(foeOf(b).open - t > 2900)
+    if (name === 'time') assert.ok(boom(ev).held && isOpen(b.q, foeOf(b)), 'held, and he is open'), assert.ok(foeOf(b).open - t > 2700)
     else assert.ok(boom(ev).hit && !isOpen(b.q, foeOf(b)), name)
   }
   assert.ok(cost.time < cost.soon && cost.soon < cost.none && cost.time <= cost.none * HELD * 1.4, JSON.stringify(cost))

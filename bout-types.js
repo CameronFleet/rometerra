@@ -10,7 +10,7 @@ import { inShape } from './foes.js'
 export const TYPES = {
   murmillo: {
     name: 'Murmillo', gear: 'Tall shield, short sword', beats: 'secutor', loses: 'retiarius',
-    acc: 24, def: 19, hit: 9, speed: 3, reach: 1.6, guard: 0.36, toll: 0.9, max: 84, pace: 0.84,
+    acc: 24, def: 19, hit: 9, speed: 3, reach: 1.6, guard: 0.36, toll: 0.95, max: 80, pace: 0.84,
     kit: { weapon: 'gladius', shield: 'scutum', head: 'galea', legs: 'greaves' }, wall: true,
   },
   secutor: {
@@ -20,7 +20,7 @@ export const TYPES = {
   },
 }
 export const HELD = 0.12, HALF_UP = 0.6 // what a blow on the shield still costs, of what the red would; and when he tapped too soon
-export const ANSWER = { more: 700, heavy: 1.7 } // his own opening from it: ms longer, and the first blow
+export const ANSWER = { more: 500, heavy: 1.45 } // his own opening from it: ms longer, and the first blow
 export const BRACE = [420, 620] // ms before it lands that the tap counts; the second while he is new to it
 export const CHARGE = { far: 7, pace: 3, ms: 1100, heavy: 1.6 } // from this far, this much faster, for so long; the first blow
 export const THROW = { holds: 2000, off: [3.6, 4.6], pick: 1.1 } // ms; how far from the man it is thrown off; metres to pick it up
