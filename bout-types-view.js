@@ -24,6 +24,7 @@ const css = `
 #sandTypes .six button[aria-pressed=true]{border-color:#ffd062;box-shadow:0 0 0 2px #ffd06288}
 #sandTypes .six button[aria-pressed=true] b{background:#8f2a1c;color:#fff6dc}
 #sandTypes .go{display:block;width:100%;min-height:48px;margin-top:6px;border:1px solid #d99a55;border-radius:12px;background:#b8461b;color:#fff3dc;font:700 17px/1.1 system-ui}
+#sandTypes.gone :is(h2,.go){display:none}
 #sandTypes .about{margin-top:6px;padding:9px 13px 10px;border-radius:12px;background:#2b1a12f0;text-align:center}
 #sandTypes .about p{margin:0}
 #sandTypes .about .who{color:#f0c987;font-size:13px}#sandTypes .about .who b{font:700 17px/1.2 Cinzel,serif;color:#ffe7a9}
@@ -58,7 +59,7 @@ export function typeBoard({ view, text, cast, still, pick, go }) {
   el.addEventListener('pointerdown', (e) => e.stopPropagation())
   el.addEventListener('click', (e) => {
     e.stopPropagation()
-    if (e.target.closest('.go')) return go()
+    if (e.target.closest('.go')) return el.classList.add('gone'), set && (set.cells = null), go()
     const k = e.target.closest('button')?.dataset.type
     if (k && set) show(k, pick(k))
   })

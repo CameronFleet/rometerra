@@ -13,7 +13,7 @@ export const THREE = ['samnite', 'gaul', 'thracian'] // the men of the first bou
 export const BOTS = {
   // shield: how often he tries the shield instead of a step, timing: how often it is up in time; net: how often he throws it.
   good: {
-    shield: 0.6, timing: 0.85, net: 0.8, off: 0.8, dare: 0.8, react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: true,
+    shield: 0.6, timing: 0.92, net: 0.8, off: 0.8, dare: 0.8, react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: true,
     // Bread when he needs it and it is near; else a change from the last thing; a blow when his man is nearly done.
     salute: (b) => {
       const hurt = b.q.you.hp < b.q.you.max * 0.55, near = CROWD.bread.some((at, i) => b.armed[i] && at > b.crowd && at - b.crowd < 13)
@@ -22,17 +22,17 @@ export const BOTS = {
       return !last(b, 'salute') && b.crowd < 80
     },
   },
-  hitter: { shield: 0.6, timing: 0.85, net: 1, off: 0.8, dare: 0.8, react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => false },
+  hitter: { shield: 0.6, timing: 0.92, net: 1, off: 0.8, dare: 0.8, react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => false },
   waver: { react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => true },
   // Out of the red to the nearest clear spot, then right up against him again; no waving, no going round.
   'stays close': { react: 650, blind: 0.1, nerve: 0, round: 0, calls: false, salute: () => false, close: 1.1 },
-  fair: { shield: 0.4, timing: 0.6, net: 0.6, off: 0.4, dare: 0.4, react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.random() < 0.4 },
+  fair: { shield: 0.4, timing: 0.8, net: 0.6, off: 0.4, dare: 0.4, react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.random() < 0.4 },
   'fair, never salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => false },
   'fair, always salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => true },
   'fair, salutes for bread': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.you.hp < b.q.you.max * 0.75 && CROWD.bread.some((at, i) => b.armed[i] && at > b.crowd && at - b.crowd < 10) },
   // A clumsy thumb: quick enough, but one red in five goes wrong, and no head start on the net.
-  thumbs: { shield: 0.4, timing: 0.6, net: 0.6, off: 0.4, dare: 0.4, react: 400, blind: 0.2, nerve: 0, round: 0.1, calls: false, salute: (b) => b.q.random() < 0.3, lock: 1 },
-  poor: { shield: 0.2, timing: 0.3, net: 0.3, off: 0.1, dare: 0.2, react: 1000, blind: 0.4, nerve: 0, round: 0, calls: false, salute: (b) => b.q.random() < 0.15 },
+  thumbs: { shield: 0.4, timing: 0.8, net: 0.6, off: 0.4, dare: 0.4, react: 400, blind: 0.2, nerve: 0, round: 0.1, calls: false, salute: (b) => b.q.random() < 0.3, lock: 1 },
+  poor: { shield: 0.2, timing: 0.5, net: 0.3, off: 0.1, dare: 0.2, react: 1000, blind: 0.4, nerve: 0, round: 0, calls: false, salute: (b) => b.q.random() < 0.15 },
   statue: { react: 1e9, blind: 1, nerve: 0, round: 0, calls: false, salute: () => false },
 }
 // Players who don't look: a tap every so often, whatever is on the ground. As in the game (bout-view.js): a tap on the sand
