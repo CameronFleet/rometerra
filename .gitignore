@@ -1,0 +1,7 @@
+samples/vsco
+samples/vcsl
+.venv
+out/
+__pycache__
+*.npz
+stems/*.wav
