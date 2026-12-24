@@ -108,7 +108,7 @@ export const mood = (v) => (v < 28 ? 0 : v < CROWD.side ? 1 : v < CROWD.roar ? 2
 export const CALLS = ['late', 'round', 'salute', 'hit']
 
 // The three men, the gentlest first: what they are of WAYS, and what a win over them is worth.
-export const LADDER = { gaul: 0.94, samnite: 1.1, thracian: 1.22, murmillo: 1.1, secutor: 1.18, retiarius: 1.2, hoplomachus: 1.1, provocator: 1.12, dimachaerus: 1.12 }
+export const LADDER = { gaul: 0.94, samnite: 1.1, thracian: 1.22, murmillo: 1.1, secutor: 1.18, retiarius: 1.2, hoplomachus: 1.2, provocator: 1.2, dimachaerus: 1.28 }
 export const WORTH = { gaul: 1, samnite: 1.1, thracian: 1.22, murmillo: 1.2, secutor: 1.3, retiarius: 1.6, hoplomachus: 1.3, provocator: 1.2, dimachaerus: 1.4 } // (the net man: more than Bis even in a hard match)
 // What he did to be liked, whatever came of it (the purse of a man who lost: bout-record.js). Waving is not on the list.
 export const deeds = ({ tally: t }) => t.late + t.round + t.comeback + 2 * t.calls + 0.5 * t.hit
