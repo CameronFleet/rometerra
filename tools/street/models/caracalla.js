@@ -7,7 +7,7 @@ import { brazier } from '../kit/kit.js'
 import { C, P, dim, mix, rgb } from '../kit/parts.js'
 import * as K from '../kit/forum.js'
 import * as W from '../kit/baths.js'
-import { D, ROOMS, DOORS, BAY, yardCols, hemiCols, screens, coldCols, inThings, HERC, coldPools, warmPools, planes, cypresses, beds, basins, BASIN, bases, benches, gardenLamps, fields, furnace, woodpile, lowDoor, bathers, hotBathers, sitters, watchers, players, hotPoint, hallCols, libThings, LF } from '../plan/caracalla.js'
+import { D, ROOMS, DOORS, BAY, yardCols, hemiCols, screens, coldCols, inThings, HERC, coldPools, warmPools, planes, cypresses, beds, basins, BASIN, bases, benches, gardenLamps, fields, furnace, woodpile, lowDoor, hotPoint, hallCols, libThings, LF } from '../plan/caracalla.js'
 const { STONE: S, faceTo, onto, under, pane, skin, slab, lamp, bar, range } = K
 // Puts something on a wall map, `size` times as big.
 const on = (b, map, u, v, h, fn, turn = 0, size = 1) => K.on(b, map, u, v, h, size === 1 ? fn : () => b.at(0, 0, 0, fn, 0, size), turn)
@@ -270,11 +270,10 @@ function coldHall(b) {
   for (const e of SIDES) for (const z of [-23.1, -35.8]) { const l = lampOn(b, e * 15.4, z); b.lamps.push([...l, 3.4]) }
   for (let i = -1; i <= 1; i++) { hang(b, 1, i * bay, F + 23.1, -29.45, 14.6, 14, 2.6) }
 }
-function people(b, test) { if (near(b)) for (const [i, q] of bathers.entries()) { const [x, z, yaw, pose, dress, c, y] = q; if (test(x, z)) W.bather(b, x, y ?? (pose === 'wade' ? (z < -50 ? D.pool.y : F + 0.34) : F), z, yaw, { pose, dress, c, hair: [0x3a1f1c, 0x6a4028, 0x2c1c18, 0x8f8a84][i % 4] }) } }
-function pool(b) { if (!near(b)) return courtShell(b, 'pool'); poolCourt(b); half(b, (e, q) => { sideHall(b, e, q); changing(b, e, q) }); people(b, (x, z) => z < -43 && abs(x) < 45) }
+function pool(b) { if (!near(b)) return courtShell(b, 'pool'); poolCourt(b); half(b, (e, q) => { sideHall(b, e, q); changing(b, e, q) }) }
 function cold(b) {
   if (!near(b)) { slab(b, -20.7, 20.7, -38, -20.9, F, WHITE); for (const [x, z, yaw, l] of [[0, -38, 0, 20.7], [0, -20.9, pi, 20.7], [-33.4, -29.45, pi / 2, 8.55], [33.4, -29.45, -pi / 2, 8.55]]) pane(b, faceTo(x, z, yaw, F), -l, l, z > -21 || yaw === 0 ? 5 : 5.2, 18, 0, S.giallo); return }
-  half(b, (e, q) => flank(b, e, q)); coldHall(b); people(b, (x, z) => z >= -43 && z < -12 && abs(x) < 45)
+  half(b, (e, q) => flank(b, e, q)); coldHall(b)
 }
 // ---------------------------------------------------------------- YARDS: two exercise courts, their half-round rooms, entrance rooms and side rooms
 // The frieze: round shields, crossed spears and standing soldiers by turns, flat on their ground.
@@ -362,7 +361,7 @@ function hemicycle(b, e, q) { // the half-round room between yard and cold side,
   const d = doorNamed('flank hemi'); slab(b, d[0], d[1] + 0.6, d[2], d[3], F + 0.012, S.bardiglio)
   hang(b, e, 42.6, F + 15.4, cz, 7.4, 10, 1.8)
 }
-function yards(b) { if (!near(b)) return courtShell(b, 'yards'); half(b, (e, q) => yardHalf(b, e, q)); people(b, (x, z) => abs(x) > 45 && z < -9) }
+function yards(b) { if (!near(b)) return courtShell(b, 'yards'); half(b, (e, q) => yardHalf(b, e, q)) }
 // ---------------------------------------------------------------- HOT: warm room, sweating rooms, rubbing rooms, the round room
 function warmRoom(b) {
   const R = [-4.6, 4.6, -14.6, -3.2], f = facesOf(R), bands = [[0, 0.9, S.porphyry, 0.05], [0.9, 4.4, 'giallo'], [4.4, 4.7, WHITE, 0.05], [4.7, 6.5, 'pavonazzetto']], side = [-2.8, 2.8, 0, 5.4], shift = 2.1
@@ -391,7 +390,7 @@ function sweatSide(b, e, q) {
   const R = ROOMS.care, g = walls(b, R, [[0, 1.1, q.deep, 0.05], [1.1, 3.8, q.soft], [3.8, 4.1, q.other], [4.1, 6, PALE]], { sides: 'swe' }); K.veneer(b, g.n[0], -6, 6, [[0, 6, q.soft]], { holes: [[-4.4, 4.4, 0, 6]] }); cornice(b, g, 5.6, 0.4)
   barrel(b, R, 'z', 6, 4.6, { n: 10, m: 6, field: 0xf0dfbc, panel: (i, j) => ((i + j) % 2 ? [0xc9dcd6, 0xe9c9a8][j % 2] : null), gem: GOLD, ends: 0xf0dfbc }); W.halfWindow(b, g.s[0], 3.7, 6.3, { glass: SKY, back: 0.05 }); W.scales(b, onto(30, F, 4.1), -6, 6, -6.3, 6.3, { s: 2, colors: e > 0 ? [0x5f7f6c, 0xf2ead8, 0xe8c072, 0xf2ead8] : [0x8a3f45, 0xf2ead8, 0x8f8b86, 0xf2ead8] })
   for (const [x, z] of screens.slice(5)) b.at(x, F, z, () => slimCol(b, { ...K.orderOf(5.2, 0.34), shaft: S[q.shaft] })); b.box(30, F + 5.2, -2.2, 8.8, 0.82, 1.0, WHITE, 'fbd'); doorTrim(b, doorNamed('care out')); slab(b, 25.6, 34.4, -2.75, -1.65, F + 0.012, S.bardiglio)
-  for (const [i, n] of ['couch', 'couch2'].entries()) { const [x, z, w, d] = inThings[n]; b.at(x, F, z, () => { for (const s of SIDES) for (const t of SIDES) b.box(s * (w / 2 - 0.2), 0, t * (d / 2 - 0.15), 0.16, 0.5, 0.16, BRONZE, 'fblr'); b.box(0, 0.5, 0, w, 0.12, d, P.wood, 'fblrtd'); b.box(0, 0.62, 0, w - 0.06, 0.2, d - 0.06, i ? q.cloth : 0x2f8fa3, box5) }); if (near(b) && !i) W.bather(b, x, F + 1.05, z, pi / 2, { pose: 'lie', c: W.TOWEL }) }
+  for (const [i, n] of ['couch', 'couch2'].entries()) { const [x, z, w, d] = inThings[n]; b.at(x, F, z, () => { for (const s of SIDES) for (const t of SIDES) b.box(s * (w / 2 - 0.2), 0, t * (d / 2 - 0.15), 0.16, 0.5, 0.16, BRONZE, 'fblr'); b.box(0, 0.5, 0, w, 0.12, d, P.wood, 'fblrtd'); b.box(0, 0.62, 0, w - 0.06, 0.2, d - 0.06, i ? q.cloth : 0x2f8fa3, box5) }) }
   { const [x, z, w, d, h] = inThings.shelf; b.box(x, F, z, w, 0.9, d, P.wood, 'fblrt'); for (const y of [1.45, 2.05]) b.box(x - 0.1, F + y, z, w - 0.2, 0.08, d, P.wood, 'fblrtd'); if (near(b)) for (let i = 0; i < 9; i++) for (const y of [0.9, 1.53]) { const c = [0x5aa39a, P.clay, 0xd9a24a, 0xe8e0cc][(i + round(y)) % 4]; i % 4 === 3 ? b.box(x, F + y, z - 2.2 + i * 0.55, 0.4, 0.3, 0.42, [W.TOWEL, q.cloth][i % 2], box5) : b.at(x, F + y, z - 2.2 + i * 0.55, () => b.lathe([[0.08, 0], [0.15, 0.14], [0.05, 0.3], [0.08, 0.4]], 5, c)) }
     if (near(b)) { const m = g.w[0]; for (let i = 0; i < 4; i++) { const u = g.w[4](8.6 + i * 0.35); bar(b, m, u, 2.6, u, 2.1, 0.06, 0.1, BRONZE, 0.05); bar(b, m, u, 2.1, u + 0.14, 1.75, 0.08, 0.14, 0xc99048, 0.08) } } } // skin scrapers on their hooks
   hang(b, e, 30, F + 10.4, 4.4, 5.6, 8)
@@ -448,10 +447,9 @@ function hotRoom(b) {
   // the floor: rings of wedges round a great disc
   const cz = H.z, rg = [[12.6, 11.5, S.serpentine, S.serpentine, 32], [11.4, 8.2, WHITE, S.giallo, 24], [8.1, 7.3, S.porphyry, S.porphyry, 24], [7.2, 4.1, 0xe7d8d2, 0x8f8b86, 16], [4.0, 3.4, S.giallo, S.giallo, 16]]
   b.at(0, F, cz, () => { b.lathe([[12.9, 0], [0, 0]], 32, 0xb89a7a); for (const [r1, r2, c1, c2, m] of rg) for (let i = 0; i < m; i++) { const a = (i * tau) / m, c = ((i + 1) * tau) / m, f = (t, r) => [sin(t) * r, 0.014, cos(t) * r]; b.quad(f(a, r1), f(c, r1), f(c, r2), f(a, r2), b.jit(i % 2 ? c1 : c2, 0.04)) } b.at(0, 0.014, 0, () => b.lathe([[3.3, 0], [0, 0]], 16, S.porphyry)); for (let i = 0; i < 8; i++) { const a = (i * tau) / 8, f = (t, r) => [sin(t) * r, 0.03, cos(t) * r]; b.quad(f(a - 0.14, 1.1), f(a, 0.2), f(a + 0.14, 1.1), f(a, 3.1), WHITE); const g = a + pi / 8; b.quad(f(g, 6.7), f(g - 0.13, 5.6), f(g, 4.5), f(g + 0.13, 5.6), S.porphyry) } })
-  for (const [k, u, c] of hotBathers) { const [x, z] = hotPoint(k, u * 12, 14.4), a = (k * pi) / 4; W.bather(b, x, F + 0.42, z, -a, { pose: 'wade', c, tone: W.HOT, hair: [0x3a1f1c, 0x8f8a84, 0x6a4028][k % 3] }) }
   if (near(b)) { for (let k = 1; k < 7; k++) { const a = ((k + 0.5) * pi) / 4, x = 12.1 * sin(a), z = H.z - 12.1 * cos(a); for (const s of SIDES) { const t = a + s * 0.075; torchAt(b, 12.36 * sin(t), F + 5.3, H.z - 12.36 * cos(t), -a) } lamp(b, 11.5 * sin(a), F + 5.8, H.z - 11.5 * cos(a), 8, 1) } hang(b, 1, 0, F + 27.6, H.z, 16.5, 16, 3.2) }
 }
-function hot(b) { if (!near(b)) return b.at(0, 0, 0, () => slab(b, -4, 4, -12, -4, F, S.giallo)); warmRoom(b); half(b, (e, q) => sweatSide(b, e, q)); hotRoom(b); people(b, (x, z) => z > -9) }
+function hot(b) { if (!near(b)) return b.at(0, 0, 0, () => slab(b, -4, 4, -12, -4, F, S.giallo)); warmRoom(b); half(b, (e, q) => sweatSide(b, e, q)); hotRoom(b) }
 // Sunlight in the round room: it stands at the height of a summer afternoon. SUN: where it stands, in the model's axes.
 const SUN = (() => { const c = cos(-0.733), s = sin(-0.733), [x, y, z] = [-86, 142, 65]; return [x * c - z * s, y, x * s + z * c] })()
 const sunShape = (k) => { const m = bayMap(k, 12.0), w = 2.05, v0 = 11.1, vs = 13.7; return [[-w, v0], [w, v0], [w, vs], ...range(5).map((i) => { const a = ((i + 1) * pi) / 6; return [cos(a) * w, vs + sin(a) * w] }), [-w, vs]].map(([u, v]) => m(u, v, 0)) }
@@ -679,7 +677,6 @@ function back(b) {
   for (let i = 0; i < rows; i++) { const y0 = G + i * k * Z.h, y1 = y0 + k * Z.h, a = line(i * k * Z.t), c = line((i + 1) * k * Z.t); for (let j = 0; j < a.length - 1; j++) { b.quad([a[j + 1][0], y0, a[j + 1][1]], [a[j][0], y0, a[j][1]], [a[j][0], y1, a[j][1]], [a[j + 1][0], y1, a[j + 1][1]], SHADE, 0.8, 0.8, 1, 1); b.quad([a[j][0], y1, a[j][1]], [c[j][0], y1, c[j][1]], [c[j + 1][0], y1, c[j + 1][1]], [a[j + 1][0], y1, a[j + 1][1]], N ? b.jit(PALE, 0.04) : PALE) }
     for (const s of SIDES) { const x0 = s * (Z.x + i * k * Z.t), x1 = s * (Z.x + (i + 1) * k * Z.t), z = Z.z0 + 1.5; b.quad(...(s > 0 ? [[x1, 0, z], [x0, 0, z], [x0, y1, z], [x1, y1, z]] : [[x0, 0, z], [x1, 0, z], [x1, y1, z], [x0, y1, z]]), WHITE) } }
   const ty = G + Z.rows * Z.h, e = Z.rows * Z.t; for (const s of SIDES) { b.box(s * (Z.x + e / 2), 0, Z.z0 + 1.1, e + 0.5, ty + 0.5, 0.8, WHITE, box5); b.box(s * (Z.x + e + 0.3), 0, 91.4, 0.6, ty + 0.75, 13.5, STUCCO, box5) } if (N) for (const s of SIDES) b.at(s * (Z.x + 1), ty + 0.5, Z.z0 + 1.1, () => K.figure(b, 'hero', { stone: BRONZE, robe: BRONZE, cloak: BRONZE, metal: GOLD, spear: s > 0 }), pi, 2.4)
-  if (N) for (const [x, kk] of watchers) { const y = G + kk * Z.h, z = Z.z + (kk - 0.42) * Z.t; W.bather(b, x, y, z, pi + 0.2 * sin(x), { light: true, pose: 'sit', dress: 'tunic', c: ROBES[abs(round(x)) % 7], hair: [0x3a1f1c, 0x6a4028, 0x8f8a84][abs(round(x)) % 3] }) }
   // ---- the cisterns: two storeys of vaulted chambers behind a wall of blind arches
   { const f = faceTo(0, C.z0, pi), w = C.x, y0 = N ? G : G; skin(b, f, -w, w, y0, C.high, BRICK, { du: N ? 6 : 300, dv: N ? 1.9 : 99, vary: N ? 0.05 : 0 }); skin(b, faceTo(0, zb, 0), -w, w, 0, C.high, BRICK, { du: N ? 8 : 300, dv: N ? 2.6 : 99, vary: N ? 0.05 : 0 }); for (const s of SIDES) skin(b, faceTo(s * w, (C.z0 + zb) / 2, (s * pi) / 2), -(zb - C.z0) / 2, (zb - C.z0) / 2, 0, C.high, BRICK, { du: N ? 7 : 99, dv: N ? 2.6 : 99, vary: N ? 0.05 : 0 }); slab(b, -w, w, C.z0, zb, C.high, MORTAR)
     if (N) { K.run(b, f, -w, w, [[0, C.high - 0.6, 0.7], [0.3, C.high - 0.3, 0.7], [0.36, C.high], [0, C.high + 0.03]], [WHITE, PALE, WHITE], { step: 30 }); for (let i = 0; i < 16; i++) { const u = -w + ((i + 0.5) * 2 * w) / 16, m = (a, v, h) => f(u + a, v, h); stones(b, m, 2.6, 0.5, 7.2, 0xf0c79a, { n: 9, other: 0xdba678, h: 0.1 }); pane(b, m, -2.4, 2.4, ty + 0.2, 7.2, 0.05, 0xd9a07a); if (i % 4 === 1) { pane(b, m, -0.9, 0.9, 6.0, 7.4, 0.08, DARK); W.jet; } }
@@ -740,7 +737,6 @@ function furnaceGallery(b) {
   // six steps down at the right, wood ready, a man at the fire
   for (let i = 0; i < 5; i++) b.box(-42.5, y0, z1 - 0.3 - i * 0.5, 1.6, (G - y0) * (1 - (i + 0.5) / 5.5), 0.5, 0xdba678, 'flrt')
   for (let j = 0; j < 3; j++) for (let i = 0; i < 4 - j; i++) b.limb([-51 + i * 0.36 + j * 0.18, y0 + 0.18 + j * 0.31, z0 + 2.4], [-51 + i * 0.36 + j * 0.18, y0 + 0.18 + j * 0.31, z0 + 4.2], 0.18, 0.18, b.jit(0xa06a3c, 0.12), 5)
-  W.bather(b, -49.7, y0, z0 + 2.7, 2.4, { pose: 'work', dress: 'tunic', c: 0x9a5a34, hair: 0x2c1c18 })
   torchAt(b, x1 + 0.18, G + 2.1, z0 + 3, -pi / 2); lamp(b, fire, 1.2, z0 + 1.8, 7, 1.5); lamp(b, X + 2.4, 0.9, z0 + 1.2, 4, 0.7); lamp(b, fire + 0.6, 3.6, z0 + 3.4, 6, 1); lamp(b, x1 - 0.6, G + 2.3, z0 + 3, 6, 0.8)
 }
 const PIT = [furnace.x - 4.9, furnace.x + 4.9, D.z1, D.z1 + 4.9] // the furnace gallery's floor lies a metre under the garden
@@ -769,14 +765,12 @@ function garden(b) {
   // ---- statues along the ways, benches with people, lamps
   for (const [x, z, i] of bases) { const side = x > 0 ? 1 : -1, q = HALF[side]; b.at(x, G, z, () => { pedestal(b, 1.15, 1.35, q.deep); const m = faceTo(0, 0.58); pane(b, m, -0.4, 0.4, 0.45, 0.95, 0.03, WHITE); b.at(0, 1.35, 0, () => (i % 3 === 1 ? doll(b, 'general', { stone: BRONZE, robe: BRONZE, cloak: q.cloth }) : K.figure(b, ['hero', 'lady', 'king', 'lady', 'hero', 'general'][(i * 2 + (side > 0 ? 1 : 0)) % 6], { stone: i % 2 ? BRONZE : WHITE, robe: i % 2 ? BRONZE : PALE, cloak: i % 2 ? dim(BRONZE, 0.8) : ROBES[(i + (side > 0 ? 3 : 0)) % 7], metal: GOLD })), 0, 2.7) }, z < D.z0 ? -side * pi / 2 : 0) }
   for (const [x, z] of benches) b.at(x, G, z, () => { b.box(0, 0.36, 0, 2.4, 0.13, 0.56, WHITE, 'fblrtd'); for (const s of SIDES) b.box(s * 0.9, 0, 0, 0.26, 0.36, 0.46, SHADE, 'fblr') })
-  for (const [i, [x, z]] of sitters.entries()) W.bather(b, x, G + 0.5, z - 0.05, pi, { light: z > 60, pose: 'sit', dress: i % 3 ? 'tunic' : 'cloth', c: [W.TOWEL, 0x5f8a5a, 0xe0a13a, 0xb0301f, 0x2b8290][i % 5], hair: [0x3a1f1c, 0x8f8a84, 0x6a4028][i % 3] })
   for (const [x, z] of gardenLamps) { const l = lampOn(b, x, z, G, 2.3, 6.5, 0.9); b.lamps.push([...l, 3.4]) }
   // ---- the playing fields
   { const [x0, x1, z0, z1] = fields.sand; ground(x0, x1, z0, z1, 0xf0dcae, G + 0.02, 6); b.frame([[0, G - 0.02], [0, G + 0.16], [-0.3, G + 0.17], [-0.3, G + 0.02]], x0, x1, z0, z1, SHADE, 99); b.at(-46.7, G + 0.035, 51.4, () => { for (let i = 0; i < 20; i++) { const a = (i * tau) / 20, c = ((i + 1) * tau) / 20, f = (t, r) => [sin(t) * r, 0, cos(t) * r]; b.quad(f(a, 5), f(c, 5), f(c, 4.75), f(a, 4.75), 0xb98a5a) } })
     for (let i = 0; i < 14; i++) { const x = x0 + 1 + 22 * fleck(i, 9), z = z0 + 1 + 18 * fleck(i, 8), s = 0.5 + fleck(i, 7); b.tri([x - s, G + 0.03, z], [x + s, G + 0.03, z + 0.3], [x, G + 0.03, z - s * 0.6], 0xd9bd8a) } }
   { const [x0, x1, z0, z1] = fields.ball; ground(x0, x1, z0, z1, 0xd9a878, G + 0.02, 6); const m = onto((x0 + x1) / 2, G + 0.035, (z0 + z1) / 2), w = (x1 - x0) / 2, d = (z1 - z0) / 2, L = (a, c, e, f) => pane(b, m, a, c, e, f, 0, WHITE); L(-w, w, -d, -d + 0.16); L(-w, w, d - 0.16, d); L(-w, -w + 0.16, -d, d); L(w - 0.16, w, -d, d); L(-0.08, 0.08, -d, d); b.blob(46.2, G + 3.1, 52.2, 0.24, 0.24, 0.24, 0xb0301f, 7) }
   ground(-54, 54, 84.2, 88.3, 0xd9a878, G + 0.02, 9); for (const z of [84.2, 85.55, 86.9, 88.2]) slab(b, -52, 52, z, z + 0.08, G + 0.036, 0xf4e4c0); for (const [x, z] of fields.posts) b.at(x, G, z, () => b.lathe([[0.42, 0], [0.36, 0.5], [0.3, 1.8], [0, 2.6]], 7, [WHITE, S.porphyry, GOLD]))
-  for (const [i, [x, z, yaw, pose, c]] of players.entries()) W.bather(b, x, G + 0.02, z, yaw, { pose, dress: 'tunic', c, hair: [0x3a1f1c, 0x6a4028, 0x2c1c18][i % 3] })
   furnaceGallery(b)
   b.at(woodpile[0], G, woodpile[1], () => { for (let j = 0; j < 4; j++) for (let i = 0; i < 7 - j; i++) b.limb([-1.9 + i * 0.58 + j * 0.29, 0.26 + j * 0.44, -1.1], [-1.9 + i * 0.58 + j * 0.29, 0.26 + j * 0.44, 1.1], 0.25, 0.25, b.jit(0xa06a3c, 0.12), 5) })
   // the low door: a plain hut over a stair, a torch, nothing written on it

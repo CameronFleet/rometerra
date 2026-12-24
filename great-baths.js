@@ -1,5 +1,5 @@
 // The great imperial baths, as great.js takes its buildings. Measures, floors and walls are the models' own plans.
-import caracalla, { D, ROOMS, DOORS, doorsOut, inBlock, height as floor } from './tools/street/plan/caracalla.js'
+import caracalla, { D, ROOMS, DOORS, POOL, places, hotPoint, doorsOut, inBlock, height as floor } from './tools/street/plan/caracalla.js'
 import diocletian, { D as Z, FRONT, SIDE, curveAt, inBlock as inHouse, height as ground } from './tools/street/plan/diocletian.js'
 const { abs, hypot, min, max } = Math
 const inside = ([a, b, c, d], u, v, r = 0) => u > a - r && u < b + r && v > c - r && v < d + r
@@ -102,10 +102,11 @@ export const baths = {
     sees,
     draw: { block: 110, range: 110, garden: 110, back: 110, pool: 1, cold: 1, yards: 1, hot: 1, library: 1 },
     sooner: 45,
-    people: [
-      [1.6, -104, 3.14, 'citizen'], [2.4, -80, 2.8, 'eques'], [-3, -88, 0.4, 'vendor'], [27.6, -70, 2.6, 'citizen'], [-55, -72, 0.6, 'scribe'], [34, -86.4, -1.2, 'vestal'], [-30, 70, -0.7, 'eques'], [86, 92, 0, 'scribe'],
-      [6.4, -48.6, 3.14, 'citizen'], [-4.6, -33.2, 1.9, 'eques'], [6.2, -25.2, -2.4, 'citizen'], [57, -60.4, 0, 'vendor'], [6.6, 14, 2.2, 'citizen'], [82.8, 104, -0.7, 'scribe'],
-    ],
+    people: [], // (they are all in its marked places: routines.js)
+    places,
+    steam: [[0, F, 15.5], ...[2, 3, 4, 5, 6].map((k) => { const [x, z] = hotPoint(k, 0, 13.4); return [x, F, z] })],
+    // Under the open-air pool's water the floor is a man's chest lower than its face: only for who bathes (bathe.js).
+    under: (u, v) => (abs(u) < D.pool.x && v > D.pool.z0 && v < D.pool.z1 ? POOL.y : 0),
   },
   diocletian: {
     name: 'Baths of Diocletian',
