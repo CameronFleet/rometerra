@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, writeFile, rm } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { manifest, publicFiles } from './files.js'
+import { manifest, publicFiles, songs } from './files.js'
 import { LIVE } from './extent.js'
 import { fromSteps, toSteps } from './stream-steps.js'
 import { loadList } from './tools/load-list.js'
@@ -16,6 +16,7 @@ const PLAN = '<script src="city-data.js"></script><script src="city-houses.js"><
 const files = new Map()
 for (const file of [...publicFiles, ...['three'].map((pkg) => 'node_modules/' + pkg + '/LICENSE')]) files.set(file, await readFile(file))
 files.set('voice-index.js', Buffer.from(manifest))
+files.set('music-list.js', Buffer.from(songs))
 // The bigger city (extent.js: LIVE = 2, or ROME_LIVE=2 for a test build): its plan is read by the page before anything
 // else, and it loads by area from what tools/stream-bake.js made. Baked for another plan, or not at all: no build.
 const live = Number(process.env.ROME_LIVE) || LIVE

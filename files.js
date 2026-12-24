@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { flights } from './flyovers.js'
 export const narration = flights
   .flatMap((f) => [f.audio, f.audio.replace('.mp3', '.m4a')])
@@ -27,6 +27,8 @@ for (const k of narration) publicFiles.add(k)
 // The loading screen: its count, its picture, and the pictures that make it (made by tools/dawn/).
 for (const k of ['loading.js', 'dawn.js', 'loading.css']) publicFiles.add(k)
 for (const m of ['night', 'dawn']) for (const k of 'RAHEBCD') publicFiles.add(`assets/loading/${m}-${k}.webp`)
+// The score: its code, and whatever lies in music/ (a new batch is only new files there).
+for (const k of ['music.js', 'music-view.js', 'music-place.js', 'music.css', ...readdirSync(new URL('music/', import.meta.url)).filter((f) => /\.mp3$/.test(f)).sort().map((f) => 'music/' + f)]) publicFiles.add(k)
 publicFiles.add('quarters.js') // what each part of the bigger city is called
 publicFiles.add('city-turn.js') // the part of the bigger city that its plan has turned
 publicFiles.add('marks.js') // what stands at the plan's marks
@@ -61,6 +63,7 @@ for (const k of ['berners.js', 'berner-model.js', 'otto.js', 'otto-view.js', 'ot
 for (const k of ['quest-status.js', 'dev-tools.js', 'quest-skip.js', 'journal.js', 'journal.css', 'errands.js', 'errands-view.js']) publicFiles.add(k)
 // One big notice at a time (clarity round, 21 Dec 2026).
 publicFiles.add('notices.js')
+for (const k of ['done-view.js', 'done.css']) publicFiles.add(k) // the end of a quest (24 Dec)
 // Mini-game guidance: first-time cards, ghost hand and hints (guide.js, guide-ui.js).
 for (const k of ['guide.js', 'guide-ui.js']) publicFiles.add(k)
 // M2-W11: the streets' lines and the houses' turns, and the open ground they keep clear.
@@ -75,10 +78,12 @@ for (const k of ['extent.js', 'mapsave.js', 'map-1.js', 'places-2.js']) publicFi
 publicFiles.add('one-tab.js') // the same journey open in two tabs
 // Served by the local dev server only, never built or deployed.
 export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
+export const songs = 'export default ' + JSON.stringify(JSON.parse(readFileSync(new URL('music/music.json', import.meta.url), 'utf8'))) // music-list.js: written by server.js and build.js
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
 // 22 Dec: the houses with shops (houses.js): which stands where, the batch that draws them, the models near and far.
 for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'house-kit.js', 'plants.js', 'big-trees.js', 'sprouts.js', 'city-houses.js', 'city-houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'laying.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'retaining.js', 'hill-view.js', 'hill-kit.js', 'level-base.js', 'hills-far.js', 'hills-near.js', 'city-data.js']) publicFiles.add(k)
 // The kits: whole groups of buildings from a few baked pieces (kit-view.js).
+for (const k of ['kit-baths.js', 'kit-baths-far.js', 'kit-baths-near.js']) publicFiles.add(k)
 for (const k of ['kit-view.js', ...['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges'].flatMap((q) => ['kit-' + q + '.js', 'kit-' + q + '-far.js', 'kit-' + q + '-near.js'])]) publicFiles.add(k)
 for (const k of ['bout.js', 'bout-net.js', 'bout-net-view.js', 'bout-odds.js', 'bout-types.js', 'bout-types-view.js', 'gladiator-kit.js', 'bout-record.js', 'bout-view.js', 'sand-sound.js', 'quests/sand.js', 'quests/text-sand.js']) publicFiles.add(k) // games: bouts in the Colosseum
 publicFiles.add('detail.js') // the sliders for how far and how finely the city is drawn

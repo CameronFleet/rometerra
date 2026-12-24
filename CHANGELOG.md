@@ -2,6 +2,8 @@
 
 ## Races in the Circus Maximus
 
+- Anywhere in the Circus, on the sand, in the seats or at a gate, there's a "Race" button. No need to find Celsa first, and afterwards you're back where you stood. The map's card for the Circus has it too.
+- In the Colosseum, Pontia's button is there in the arena and the seats as well.
 - "Both Hands": Titus has a letter for a driver who takes no letters, and you end up holding his reins. It opens after the prologue, and nothing waits for it.
 - After it, Celsa outside the starting gates has a chariot for you whenever you like. Pick a colour: Red, White, Blue or Green. Two laps, four teams, one thumb: slide to lean, pull down to hold the horses in, push up to let them run. On a laptop, A, D, S and W.
 - Hold them in before a post, pass it close, and they fling you out of the turn. Touch it twice and the wheel goes, but the horses don't stop: hang on, and there's a spare chariot further round.
