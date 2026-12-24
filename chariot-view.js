@@ -549,7 +549,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     const world = (x, z) => without(o, x, z), parade = mode === 'run' && hold > 1.7, k = parade ? hold / 4.6 : 0
     // The teams walk out of the gates towards the lens; then it stands behind his own.
     const h0 = honour && !still ? clamp((clockT - honour) / 3) : 0, h = h0 * h0 * (3 - 2 * h0), round = seen.yaw + act.side * h * PI * 0.82, near = seen.back * (1 - 0.18 * h), on5 = 5 * (1 - h)
-    seen.low = (seen.low || 0) + ((q.state === 'drag' ? 2.4 : 0) - (seen.low || 0)) * ease(3, dt) // (dragged, he is seen above the knife)
+    seen.low = (seen.low || 0) + ((q.state === 'drag' ? (innerHeight < 460 ? 3.8 : 2.4) : 0) - (seen.low || 0)) * ease(3, dt) // (dragged, he is seen above the knife)
     const e = parade ? world(WALK + 15 - 3 * k, 7 - 5 * k) : h ? world(seen.x - sin(round) * near, seen.z - cos(round) * near) : world(bx, bz), t = parade ? world(WALK - 10, 4.9) : world(seen.x + sn * on5, seen.z + cs * on5)
     lens.up.set(0, 1, 0); lens.position.set(e.x, o.base + (parade ? 2.6 : by - 1.1 * h), e.z); lens.lookAt(t.x, o.base + (parade ? 1.9 : (wide ? 1.7 : 1.35) + 0.6 * h - seen.low), t.z); if (!parade) lens.rotateZ(seen.roll)
     if (parade) CLEAR.value = 1
