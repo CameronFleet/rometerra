@@ -19,10 +19,10 @@ function soffit(b, x, z, w, d, y, { along = 'x', rise, out, end }) {
 // Smoke and steam as round puffs, one above the other, drifting off and thinning out: grey over the fire, paler over the hot rooms.
 function cloud(b, x, y, z, s, w, smoke, lean) {
   if (!b.level || (!b.fine && !smoke)) return
-  const n = b.fine ? (smoke ? 7 : 4) : 3, [from, to] = smoke ? [0x6a625c, 0xa89f96] : [0xc9beb0, 0xd8cfc3], H = (smoke ? 3.1 : 1.7) * s
-  b.sway(0.05, () => b.lit(smoke ? 0 : 0.08, () => { for (let i = 0; i < n; i++) {
-    const t = (i + 0.35) / n, r = s * (smoke ? 0.34 : 0.26) * Math.sin(Math.PI * (0.22 + 0.7 * t)) ** 0.8 + w * 0.35 * (1 - t), k = i % 2 ? 1 : -1
-    b.blob(x + lean[0] * s * 2.1 * t ** 1.4 + k * r * 0.3, y - r * 0.3 + H * t, z + lean[1] * s * 2.1 * t ** 1.4 - k * r * 0.22, r, r * 0.86, r * 0.95, mix(from, to, t), b.fine ? 8 : 5)
+  const n = b.fine ? (smoke ? 7 : 4) : 3, [from, to] = smoke ? [0x857b73, 0xc6bcb1] : [0xcfc5b8, 0xe0d7cb], H = (smoke ? 2.7 : 1.3) * s
+  b.sway(0.05, () => b.lit(smoke ? 0.05 : 0.1, () => { for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), r = (w * 0.7 + (s * (smoke ? 0.52 : 0.42) - w * 0.7) * Math.min(1, t * 1.6)) * (i === n - 1 ? 0.66 : 1), a = i * 2.4 // each a little to another side
+    b.blob(x + lean[0] * s * 2.2 * t ** 1.3 + Math.sin(a) * r * 0.36 * t, y + H * t, z + lean[1] * s * 2.2 * t ** 1.3 + Math.cos(a) * r * 0.36 * t, r * 1.08, r * 0.86, r, mix(from, to, t), b.fine ? 8 : 5)
   } }))
 }
 function balneum(b) {
