@@ -8,6 +8,7 @@ import { good } from './chariot-bots.js'
 import { models, POSES, UNIT } from './chariot-models.js'
 import { raceSound } from './chariot-sound.js'
 import { ribbons } from './chariot-record.js'
+import { figure, merge, M as at3 } from './hearth-view.js'
 import { great, without } from './great.js'
 import { hands as RAKERS } from './tools/street/plan/circus.js'
 const { PI, sin, cos, min, max, abs, hypot, atan2, exp, floor } = Math
@@ -48,6 +49,11 @@ function stage() {
     const grey = (c, i, y) => { const v = c.getX(i) * 255; if (y > 1.75 && v > 3.2 && v < 32) c.setXYZ(i, 0.42, 0.4, 0.38) } // (colours lie squared; eyes are darker, skin is lighter)
     add('tunic', 2, part1('standsDyed', (y) => y < 1.9)); add('hair', 2, part1('standsDyed', (y) => y >= 1.9)); add('elder', 1, part1('stands', () => true, grey)); add('hopper', 1, part1('groom', () => true, grey))
     const cube = new T.BoxGeometry(1, 1, 1); cube.deleteAttribute('uv'); cube.setAttribute('color', new T.BufferAttribute(new Uint8Array(72).fill(255), 3, true)); add('cube', 4, cube) }
+  // Volusius near by, while he speaks before the quest's race: his box, and himself with the cloth held out.
+  const speaker = () => { if (kinds.speaker) return
+    const g = geometry('starter'), y = g.attributes.position, ix = g.index.array, out = []; for (let i = 0; i < ix.length; i += 3) if (max(y.getY(ix[i]), y.getY(ix[i + 1]), y.getY(ix[i + 2])) < 2.9) out.push(ix[i], ix[i + 1], ix[i + 2]); g.setIndex(out); add('stand', 1, g)
+    const linen = new T.BoxGeometry(1, 1, 1), him = merge(figure('titus', 0, 0, 0, [[0xdaa031, 0xf6ecd8], [0xdaa032, 0xf6ecd8]], () => [[linen, 0xfffdf6, at3(0, -0.34, 0.02, 0.3, 0.66, 0.06)], [linen, 0xe9dfc9, at3(0.09, -0.3, -0.03, 0.2, 0.56, 0.05)]])); for (const k of Object.keys(him.attributes)) if (!['position', 'color'].includes(k)) him.deleteAttribute(k)
+    add('speaker', 1, him) }
   for (const k of ['rake', 'groom']) add(k, 30), add(k + 'Dyed', 30)
   // Reins: a thin band from his hands to each horse's bit.
   const reins = new T.BufferGeometry(), REINS = 16
@@ -94,7 +100,7 @@ function stage() {
     }
     for (const k of ['position', 'look', 'tone']) dust.attributes[k].needsUpdate = true
   }
-  return { root, kinds, reins, shade, team, mark, puff, drift, tall, clear: () => life.forEach((q) => (q.age = 9)), dispose() { root.removeFromParent(); root.traverse((m) => { m.geometry?.dispose(); m.isInstancedMesh && m.dispose() }); stone.dispose(); soft.dispose(); print.dispose(); team.material.dispose(); cloud.material.dispose(); shade.material.dispose(); bands.material.dispose() } }
+  return { root, kinds, speaker, reins, shade, team, mark, puff, drift, tall, clear: () => life.forEach((q) => (q.age = 9)), dispose() { root.removeFromParent(); root.traverse((m) => { m.geometry?.dispose(); m.isInstancedMesh && m.dispose() }); stone.dispose(); soft.dispose(); print.dispose(); team.material.dispose(); cloud.material.dispose(); shade.material.dispose(); bands.material.dispose() } }
 }
 
 const SIDE = new T.Matrix4(), M = new T.Matrix4(), A = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), V = new T.Vector3(), W = new T.Vector3(), HUE = new T.Color()
@@ -430,7 +436,9 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     if (ride) return
     if (race.t > 9 && race.going) return
     const [x, z] = place(START + 46, -5.5), yaw = -PI / 2
-    pose(M, x, 0, z, yaw); put1('starter', 0xffffff)
+    pose(M, x, 0, z, yaw)
+    if (kind === 'white' && !race.going && talk && talk.n >= 0 && sc.kinds.speaker) { put1('stand', 0xffffff); A.copy(M); pose(M, 0, 2.8, 0.1, 0.35, 0, 0, 1.12); M.premultiply(A); return put1('speaker', 0xffffff) }
+    put1('starter', 0xffffff)
     if (race.going) drop += dt
     const f = race.going ? drop : 0, fall = min(5.2, 2.6 * f * f)
     A.copy(M); pose(M, 0.72 + 0.6 * f * sin(f * 6), 5.45 - fall, 0.2 + f, f * 1.5 + 0.15 * sin(clockT * 3), f ? 0.7 * sin(f * 7) : 0.08 * sin(clockT * 4), 0, 1.25); M.premultiply(A); if (f < 5) put1('cloth', 0xffffff)
@@ -694,7 +702,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
       const at = without(o, -20, 14)
       if (frames++ === 0 || hypot(p.x - at.x, p.z - at.z) > 1) Object.assign(p, { x: at.x, z: at.z })
       if (frames < 40) return false
-      sc = stage(); sc.root.position.set(o.x, o.base, o.z); sc.root.rotation.y = o.yaw; R.scene.add(sc.root)
+      sc = stage(); if (kind === 'white') sc.speaker(); sc.root.position.set(o.x, o.base, o.z); sc.root.rotation.y = o.yaw; R.scene.add(sc.root)
       R.begin(o, (k) => k.startsWith('under'))
         line(); mode = 'load'; ui.className = ''
     }

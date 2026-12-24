@@ -115,8 +115,6 @@ export const text = {
       ['sura', 'All of it. She says that White driver has a nice face and should learn a proper trade.'],
       ['sura', 'She wants four hundred rolls for my cousin’s wedding.'],
     ],
-    // Titus's third line, when he won and when he came last.
-    done3: { first: 'My book says Sura won. The whole Circus says it was my courier, holding on with his mouth open.', last: 'My book has Sura last. The whole Circus says it was my courier, holding on with his mouth open.' },
     done: [
       ['titus', 'Did he get the letter?'],
       ['lucius', 'He read it. Then he left.'],
@@ -179,7 +177,7 @@ export const text = {
   card1: {
     title: 'Two laps',
     touch: ['Put your thumb anywhere.', 'Slide sideways: lean.', 'Pull down: hold them in.', 'Push up: let them run.', 'Thumb in the middle: an easy gallop.'],
-    keys: ['The arrow keys, or A, D, S and W.', 'Left and right: lean.', 'Down: hold them in.', 'Up: let them run.', 'Keys up: an easy gallop.'],
+    keys: ['The arrow keys, or A, D, S and W.', 'Left and right: lean. Twice: lean further.', 'Down: hold them in.', 'Up: let them run.', 'Keys up: an easy gallop.'],
     loading: 'Bringing out the horses…',
   },
   pause: { leaveRide: 'Leave the ride', title: 'Paused', on: 'Go on', again: 'Start again', soundOn: 'Sound on', soundOff: 'Sound off', settings: 'Settings' },
@@ -446,6 +444,8 @@ export const text = {
     { id: 'first', name: 'First Driver', up: 'Your team’s names are on the stable door. Yours is underneath, smaller.' },
   ],
 
+  // Titus's third line, when he won and when he came last.
+  done3: { first: 'My book says Sura won. The whole Circus says it was my courier, holding on with his mouth open.', last: 'My book has Sura last. The whole Circus says it was my courier, holding on with his mouth open.' },
   whenever: 'Race whenever you like. Celsa is at the stables.', // on the closing card, under it
   close: 'I have carried a great many letters. That was the only one that ever left me holding the horses.',
   commentarii:

@@ -19,7 +19,7 @@ if (o) for (const [id, spec] of Object.entries(racePlaces)) registerPlace(id, { 
 const S = text.steps, H = text.hints, at = 'race-stables'
 // How the race ended is a flag (circus-race.js): the place or what befell him, and "-shy" after it when he passed no post close.
 const ends = Object.entries(text.after), both = (f) => Object.fromEntries(ends.flatMap(([k, l]) => [[k, f(k, l, false)], [k + '-shy', f(k, l, true)]]))
-const told = (k) => S.done.map((l, i) => (i === 2 && S.done3[k] ? [l[0], S.done3[k]] : l))
+const told = (k) => S.done.map((l, i) => (i === 2 && text.done3[k] ? [l[0], text.done3[k]] : l))
 export const quests = !o ? [] : [ // (the smaller map has no Circus to drive in)
   {
     id: 'both-hands',
