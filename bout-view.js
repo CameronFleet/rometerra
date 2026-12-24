@@ -41,13 +41,13 @@ const PAIRS = ['murmillo thracian', 'thracian murmillo', 'retiarius secutor', 's
 const FIRST = 100 // asses for the quest's own bout, before the crowd (the others: baseFor)
 // Words of the builder's, in the writer's manner.
 const WORDS = {
-  hard: { segomar: 'The gentlest.', rusticus: 'Harder.', pacatus: 'Harder.', bis: 'Harder still.', mox: 'Harder still.', florus: 'The hardest.' },
+  hard: { segomar: 'The gentlest.', rusticus: 'Fairly hard.', pacatus: 'Hard.', bis: 'Hard.', mox: 'Very hard.', florus: 'The hardest.' },
   fresh: 'New',
-  post: { 1: ', your rank at three wins', 2: ', your rank at six wins' },
+  post: { 1: '. You get there at three wins', 2: '. You get there at six wins' },
   pair: 'The pair they come to see.',
   go: 'You go in as a {type}. You can change on the way.',
   throw: 'Throw',
-  choose: 'The bill',
+  choose: 'See the bill',
   now: 'Tap him!',
   picked: 'Your net’s down there. Walk over it.',
   early: 'Too soon. Wait till the ring closes.',
