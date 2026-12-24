@@ -34,7 +34,7 @@ export const STYLES = {
   },
   thracian: {
     name: 'Thracian', gear: 'Curved blade, small shield', beats: 'samnite', loses: 'gaul',
-    acc: 25, def: 19, hit: 5.5, speed: 2, reach: 1.6, guard: 0.14, toll: 1, max: 72, pace: 1.2,
+    acc: 25, def: 19, hit: 4.4, speed: 2, reach: 1.6, guard: 0.14, toll: 1, max: 72, pace: 1.2,
     kit: { weapon: 'pugio', shield: 'parma', head: 'montefortino', legs: 'greaves' }, curved: true, flanks: true,
   },
   ...TYPES,
@@ -79,7 +79,7 @@ Object.assign(WAVES, {
 export const WAYS = {
   samnite: { turn: 2, walk: 2.3, max: 204, hit: 9.5, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, every: [3000, 3900] },
   gaul: { turn: 1.9, walk: 2.4, max: 202, hit: 11, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'greatsweep+', 'longchop+'], pace: 0.85, every: [3200, 4200] },
-  thracian: { turn: 3.2, walk: 3.4, max: 208, hit: 9.5, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, every: [2700, 3500] },
+  thracian: { turn: 3.2, walk: 3.4, max: 208, hit: 9.5, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, bite: 1.05, every: [2700, 3500] },
   ...TYPEWAYS,
   retiarius: NETWAY,
 }
@@ -362,7 +362,7 @@ export function boutTick(b, dt, me) {
       b.opening = { hits: 0 }
       if (b.goal?.kind === 'out') met(b)
     } else if (e.type === 'fx' && e.from === -1 && e.dmg) {
-      if (e.round) act(b, 'round', e.open ? CROWD.gain.round * 0.8 : CROWD.gain.round)
+      if (e.round) act(b, 'round', CROWD.gain.round * (STYLES[b.style].flanks ? 0.5 : e.open ? 0.8 : 1)) // (with the curved blade he gets there by himself)
       if (e.open && b.opening) {
         if (!b.opening.hits++) act(b, 'hit', CROWD.gain.hit)
         else shift(b, 0.5)
