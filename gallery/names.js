@@ -1,5 +1,11 @@
 // The picker's names, and what is new, newest first. tools/release.sh keeps only what has passed review.
 export const names = {
+  tombaugustus: ['Mausoleum of Augustus', 'new outside', 'Monuments'],
+  tombcestius: ['Pyramid of Cestius', 'white marble', 'Monuments'],
+  tombcypresses: ['Twin Cypress Tomb', 'of the game’s own', 'Monuments'],
+  tombwine: ['Via Aurelia Family Tomb', 'of the game’s own', 'Monuments'],
+  tombfamily: ['Roadside Family Memorial', 'of the game’s own', 'Monuments'],
+  tombcouple: ['Tomb of the Freed Couple', 'of the game’s own', 'Monuments'],
   sacrabath: ['Bath house by the Sacra Via', 'new outside', 'Street buildings'],
   saepta: ['Saepta', 'the voting pens', 'Monuments'],
   diribitorium: ['Diribitorium', 'where votes were counted', 'Monuments'],
@@ -38,8 +44,9 @@ export const names = {
 // Kinds that are only scenes put together for the explorer (counted from 1): they have no badge of their own.
 export const scenes = { street: [1], insula: [8, 9], domus: [5, 6], thermopolium: [5, 6], bakery: [5], fullonica: [5], baths: [5], workshop: [5], horreum: [5, 6], aedes: [7, 8], taberna: [8], forica: [2, 5], vicus: [10, 11], scalae: [6], horti: [7, 8, 9] }
 // Shown before they stand in the game: a group of their own at the top, until live.js says that they are live.
-export const coming = ['sacrabath', 'saepta', 'diribitorium', 'navalia', 'saltportico', 'liviawalk', 'gnoctavius', 'philippus', 'minucia', 'thermaetrajan', 'thermaeconstantine', 'thermaenero', 'thermaeagrippa', 'thermaephilip']
+export const coming = ['tombaugustus', 'tombcestius', 'tombcypresses', 'tombwine', 'tombfamily', 'tombcouple', 'sacrabath', 'saepta', 'diribitorium', 'navalia', 'saltportico', 'liviawalk', 'gnoctavius', 'philippus', 'minucia', 'thermaetrajan', 'thermaeconstantine', 'thermaenero', 'thermaeagrippa', 'thermaephilip']
 export const news = [ // [id, date, one line]
+  ['tombaugustus', '24 Dec', 'Six tombs on the roads out of Rome: Augustus’s green hill, a marble pyramid, and four of the game’s own. Look for the stone cup for wine.'],
   ['sacrabath', '24 Dec', 'Fourteen new ones to look at before they go into the game: this little bath house, eight porticoes and five great baths. They stand at the top of the list.'],
   ['tituspool', '23 Dec', 'Opened in AD 80 with the Colosseum, and built in a hurry. Nobody knows quite how they looked; ours follow a 16th-century architect’s plan.'],
   ['divi', '23 Dec', 'Hadrian’s temple for the emperor before him, with columns of grey Egyptian granite. Scholars still argue about where it stood.'],

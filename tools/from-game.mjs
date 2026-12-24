@@ -1,12 +1,12 @@
 // Takes buildings straight from the game's kits, as they are baked there, so the explorer shows exactly what the game will: one piece each, its colours worked in.
-// node tools/from-game.mjs <game tree with kit-porticoes> <game tree with kit-baths and kit-bigbaths>      (words: tools/from-game-text.mjs)
+// node tools/from-game.mjs <all | id,id,...> baths=<game tree> bigbaths=<game tree> ...      A tree for every kit those ids come from. (words: tools/from-game-text.mjs)
 process.env.ROME_MAP = '2'
 import { writeFileSync } from 'node:fs'
 import text from './from-game-text.mjs'
-const [P, B] = process.argv.slice(2), root = new URL('../gallery/', import.meta.url).pathname
+const [which, ...given] = process.argv.slice(2), dirs = given.map((q) => q.split('=')), P = dirs[0][1], root = new URL('../gallery/', import.meta.url).pathname
 const { objects, walkable } = await import(P + '/world.js'), { elevation } = await import(P + '/geography.js')
 const kits = {}
-for (const [name, dir] of [['porticoes', P], ['bigbaths', B], ['baths', B]]) kits[name] = { table: await import(`${dir}/kit-${name}.js`), plan: (await import(`${dir}/kit-${name}-far.js`)).plan, near: (await import(`${dir}/kit-${name}-near.js`)).take().near }
+for (const [name, dir] of dirs) kits[name] = { table: await import(`${dir}/kit-${name}.js`), plan: (await import(`${dir}/kit-${name}-far.js`)).plan, near: (await import(`${dir}/kit-${name}-near.js`)).take().near }
 const { cos, sin, max, min, abs, hypot, round, sqrt, PI: pi } = Math
 const linear = (hex) => [16, 8, 0].map((k) => ((hex >> k) & 255) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
 const read = {}
@@ -35,9 +35,10 @@ function pack(corners, index) { // tools/bake.mjs
 const free = (x, z) => [Math.floor(x), Math.ceil(x)].every((a) => [Math.floor(z), Math.ceil(z)].every((c) => walkable(a, c)))
 const r2 = (v) => +v.toFixed(2)
 for (const [id, q] of Object.entries(text)) {
-  const bath = q.game === 'baths', l = bath ? null : objects.find((o) => o.kind === q.game)
-  const kit = kits[bath ? 'baths' : kits.bigbaths.table.places().some((p) => p.id === q.game) ? 'bigbaths' : 'porticoes']
-  const places = kit === kits.porticoes ? kit.table.places([{ id: q.game, x: l.x, z: l.z, w: l.width, d: l.depth, yaw: l.yaw }]) : kit.table.places().filter((p) => p.id === q.game)
+  if (which !== 'all' && !which.split(',').includes(id)) continue
+  const bath = q.game === 'baths', l = bath ? null : q.lot || objects.find((o) => o.kind === q.game)
+  const kit = kits[q.kit]
+  const places = kit === kits.porticoes ? kit.table.places([{ id: q.game, x: l.x, z: l.z, w: l.width, d: l.depth, yaw: l.yaw }]) : kit.table.places(l ? [{ id: q.game, x: l.x, z: l.z, yaw: l.yaw || 0 }] : []).filter((p) => p.id === q.game).slice(0, 1) // (a tomb can come both by its mark and from the plan)
   const o = bath ? { ...places[0], w: 26, d: 30 } : { x: l.x, z: l.z, yaw: l.yaw || 0, w: l.width, d: l.depth }
   const C0 = cos(o.yaw), N0 = sin(o.yaw), H0 = elevation(o.x, o.z), corners = [], index = [], lamps = [], spots = {}
   for (const p of places) for (const a of p.parts) {

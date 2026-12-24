@@ -1,6 +1,11 @@
 // Where each building's facts come from: [title, link]. Shown at the end of the notes.
 const PA = 'https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/'
 export default {
+  tombaugustus: [['Mausoleum of Augustus (Wikipedia)', 'https://en.wikipedia.org/wiki/Mausoleum_of_Augustus'], ['Mausoleo di Augusto (Italian Wikipedia)', 'https://it.wikipedia.org/wiki/Mausoleo_di_Augusto']],
+  tombcestius: [['Pyramid of Cestius (Wikipedia)', 'https://en.wikipedia.org/wiki/Pyramid_of_Cestius']],
+  tombcypresses: [['Tomb of Caecilia Metella (Wikipedia)', 'https://en.wikipedia.org/wiki/Tomb_of_Caecilia_Metella'], ['Casal Rotondo (Wikipedia)', 'https://en.wikipedia.org/wiki/Casal_Rotondo']],
+  tombwine: [['Roman funerary practices (Wikipedia)', 'https://en.wikipedia.org/wiki/Roman_funerary_practices']],
+  tombcouple: [['Tomb of Eurysaces (Wikipedia)', 'https://en.wikipedia.org/wiki/Tomb_of_Eurysaces']],
   sacrabath: [['Smith’s Dictionary, Balneae', 'https://penelope.uchicago.edu/Thayer/E/Roman/Texts/secondary/SMIGRA*/Balneae.html'], ['Mau, Pompeii: Its Life and Art', 'https://www.gutenberg.org/ebooks/42715']],
   saepta: [['Digital Augustan Rome, Saepta Iulia', 'https://www.digitalaugustanrome.org/records/saepta-iulia/'], ['Cicero, Letters to Atticus 4', 'https://www.thelatinlibrary.com/cicero/att4.shtml'], ['Roman tribes (Wikipedia)', 'https://en.wikipedia.org/wiki/Roman_tribe']],
   diribitorium: [['Digital Augustan Rome, Diribitorium', 'https://www.digitalaugustanrome.org/records/diribitorium/'], ['Diribitorium (Wikipedia)', 'https://en.wikipedia.org/wiki/Diribitorium']],
