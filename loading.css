@@ -1,4 +1,4 @@
-#dawn{position:fixed;inset:0;z-index:3;overflow:hidden;background:#0d1024;contain:strict;--w:max(100vw,102vh);--h:calc(var(--w)*.56);--b:11vh}
+#dawn{position:fixed;inset:0;z-index:3;overflow:hidden;background:#0d1024;contain:strict;--w:max(100vw,102vh);--h:calc(var(--w)*.56);--b:8vh}
 #dawn *{position:absolute}
 #dawn .sky,#dawn .cam,#dawn .veil{inset:0}
 #dawn .n{background:linear-gradient(#0a0e22,#161c3e 34%,#33305c 52%,#5b3f60 64%,#2a2036 78%)}
@@ -22,7 +22,7 @@
 #dawn .bird i{width:calc(var(--s)*9px);height:calc(var(--s)*5px);background:#2a1a24;animation:flap .34s ease-in-out infinite alternate}
 #dawn .bird i:first-child{right:0;clip-path:polygon(100% 100%,0 0,72% 38%);transform-origin:100% 100%}
 #dawn .bird i:last-child{left:0;clip-path:polygon(0 100%,100% 0,28% 38%);transform-origin:0 100%}
-#dawn .veil{background:linear-gradient(#0b0d1ecc,#0b0d1e00 34%,#14101400 78%,#161114b0 87%,#161412 97%)}
+#dawn .veil{background:linear-gradient(#0b0d1ecc,#0b0d1e00 34%,#14101400 77%,#1611149e 86%,#161412 92%)}
 #dawn .veil.low{background:linear-gradient(#14101400 58%,#161114cc 80%,#161412)}
 #dawn .flash{inset:-10%;background:radial-gradient(circle at 54% 42%,#fff6d8,#ffd993 34%,#ffb565 80%);opacity:0}
 #tally{width:min(78vw,330px);margin:0 auto;font:400 15px/1.35 Georgia,serif;color:#f3e6c8;text-align:center;text-shadow:0 1px 6px #000}
