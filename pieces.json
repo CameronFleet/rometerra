@@ -742,5 +742,45 @@
    "auction-2.mp3"
   ],
   "song": "auction-song.mp3"
+ },
+ {
+  "batch": 8,
+  "src": "tavern2",
+  "id": "tavern2",
+  "title": "Whose Round Is It",
+  "line": "Four men, one bill, and suddenly everybody looks at the ceiling.",
+  "where": [
+   "tavern"
+  ],
+  "plays": 2,
+  "rest": [
+   45,
+   90
+  ],
+  "passes": [
+   "tavern2-1.mp3",
+   "tavern2-2.mp3"
+  ],
+  "song": "tavern2-song.mp3"
+ },
+ {
+  "batch": 8,
+  "src": "shop",
+  "id": "shop",
+  "title": "Three for Two",
+  "line": "He names a price. The other one names a lower price.",
+  "where": [
+   "shop"
+  ],
+  "plays": 2,
+  "rest": [
+   45,
+   90
+  ],
+  "passes": [
+   "shop-1.mp3",
+   "shop-2.mp3"
+  ],
+  "song": "shop-song.mp3"
  }
 ]

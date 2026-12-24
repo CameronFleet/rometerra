@@ -1,10 +1,10 @@
 """Batch 6: the city in flight, the legions, the training yard, the Feud, the Capitol, across the river."""
 from band import *
-CH={'Dm':(38,'D3 A3 D4'),'Bb':(34,'Bb2 F3 D4'),'Gm':(43,'G3 Bb3 D4'),'Cm':(36,'C3 G3 Eb4'),'G':(43,'G3 B3 D4'),'C':(36,'G3 C4 E4'),'F':(41,'A3 C4 F4'),'D':(38,'D3 A3 D4 F#4'),'A':(45,'A3 C#4 E4'),'E':(40,'E3 B3 E4'),'Bm':(47,'B3 D4 F#4'),'Em':(40,'E3 B3 E4 G4'),'A5':(45,'A2 E3 A3')}
+CH={'Dm':(38,'D3 A3 D4'),'Bb':(34,'Bb2 F3 D4'),'Gm':(43,'G3 Bb3 D4'),'Cm':(36,'C3 G3 Eb4'),'Fm':(41,'F3 C3 F4'),'G':(43,'G3 B3 D4'),'C':(36,'G3 C4 E4'),'F':(41,'A3 C4 F4'),'D':(38,'D3 A3 D4 F#4'),'A':(45,'A3 C#4 E4'),'E':(40,'E3 B3 E4'),'Bm':(47,'B3 D4 F#4'),'Em':(40,'E3 B3 E4 G4'),'A5':(45,'A2 E3 A3')}
 def R(seed,rt,pre,e,br,low): return lambda:room(np.random.default_rng(seed),rt,pre,e,br,low)
 # ---- SHUTTERS: he knocks twice and stops, because who would open? One loose board has the street to itself
-SH=parse('D3:1 D3:1 r:3|G3:2 Eb3:1 D3:2|r:5|D3:1 D3:1 r:1 G3:2|Ab3:3 G3:2|F3:1 G3:1 Eb3:3|r:5|C3:2 Eb3:1 G3:2|F3:3 D3:2|D3:1 D3:1 r:3|Eb3:2 C3:3|D3:2 r:3')
-SC='Dm Bb Dm Gm Cm Cm Dm Cm Dm Dm Cm Dm'.split()
+SH=parse('D3:1 D3:1 r:3|G3:2 F3:1 D3:2|r:5|D3:1 D3:1 r:1 G3:2|Ab3:3 G3:2|F3:1 G3:1 Eb3:3|r:5|C3:2 Eb3:1 G3:2|F3:3 D3:2|D3:1 D3:1 r:3|Eb3:2 C3:3|D3:2 r:3')
+SC='Dm Bb Dm Gm Fm Cm Dm Cm Dm Dm Cm Dm'.split()
 def shutters(part):
     s=Band(12 if part<3 else 4,5,68,900+part,1.1,tail=8,warp=lambda b:.09*np.sin(b*np.pi/10));r=s.rng
     def board(b,n=3,v=.5):
@@ -105,7 +105,7 @@ def feud(part):
             s.pipe([(b+at,d*.92,m,v if p==0 or d>2 else v-.12)],'bsn','voice',.45,0,breathy=False)
             if m in(52,47): s.blow(b+at,d,m,v,('tbn','horn'),pan=.45,att=.015,scoop=.35)
     def ground(i,side,full=False):
-        b=i*7;x,y={4:(45,40),5:(38,45),13:(38,41),14:(36,43)}.get(i,(40,47)) if part==1 else (40,47)
+        b=i*7;x,y={4:(45,40),5:(38,45),6:(43,36),9:(45,40),13:(38,43),14:(36,43)}.get(i,(40,47)) if part==1 else (40,47)
         for p,m,v in((0,x,.8),(3,x,.55),(5,y,.6)): s.bs(b+p,m,v,.7);s.spic(b+p,m+12,v*.8,-.2*side)
         for p,k,v in((0,'d',.75),(2,'k',.35),(3,'d',.5),(5,'k',.55),(6,'k',.35)): s.dr(b+p,k,v,-1)
         if side<=0 or full: s.cl(b+3,.55,2,0,-.5);s.cl(b+5,.6,2,0,-.5)          # Clodius's side snap their fingers
@@ -157,7 +157,7 @@ def capitol(part):
     return s.out(CPM,CPW)
 CPM=dict(horns=-20.5,voice=-22.5,voice2=-26.5,bed=-31,lyre=-26,bass=-29,drum=-32,pan=-30);CPW=dict(horns=.55,voice2=.4)
 # ---- LEFT BANK: ten to the bar, a moored boat: three, two, three, two
-LB=parse('B3:3 D4:2 F#4:3 E4:2|D4:3 C#4:2 B3:5|D4:3 F#4:2 A4:3 G4:2|F#4:7 r:3|G4:3 F#4:2 E4:3 D4:2|E4:3 G4:2 B4:3 A4:2|D4:1 E4:1 D4:1 C#4:2 B3:3 A3:2|B3:7 r:3|F#4:3 A4:2 D5:5|C#5:3 A4:2 E4:5|G4:3 B4:2 A4:3 G4:2|F#4:3 E4:2 D4:5|E4:3 C#4:2 B3:3 A3:2|B3:7 r:3')
+LB=parse('B3:3 D4:2 F#4:3 E4:2|D4:3 A3:2 B3:5|D4:3 F#4:2 A4:3 E4:2|F#4:7 r:3|G4:3 F#4:2 E4:3 D4:2|E4:3 G4:2 B4:3 A4:2|D4:1 E4:1 D4:1 C#4:2 B3:3 A3:2|B3:7 r:3|F#4:3 A4:2 D5:5|C#5:3 A4:2 E4:5|G4:3 B4:2 A4:3 G4:2|F#4:3 E4:2 D4:5|E4:3 C#4:2 B3:3 A3:2|B3:7 r:3')
 LC='Bm Bm D D Em Em A Bm D A Em Bm A Bm'.split()
 def leftbank(part):
     s=Band(14 if part<3 else 4,10,212,950+part,.9)
@@ -168,7 +168,7 @@ def leftbank(part):
         return s.out(LBM)
     for i,c in enumerate(LC):
         lo,v4=CH[c];b=i*10;v4=V({'Em':'E3 B3 E4','D':'D3 F#3 A3'}.get(c,v4));lo=lo if lo<46 else lo-12
-        for p,ms,v in((0,[lo+12],.6),(1.5,v4[1:2],.32),(3,v4[1:],.5),(4,v4[1:2],.3),(5,v4[1:],.46),(6.5,v4[1:2],.28),(8,v4[2:]+v4[1:2],.42)): s.pl(b+p,ms,v*(.85 if part==1 else 1),'kithara',.35,tau=.7,sp=.012,dur=1.5)
+        for p,ms,v in((0,[lo+12],.6),(2,v4[1:2],.32),(3,v4[1:],.5),(5,v4[1:],.46),(7,v4[1:2],.28),(8,v4[2:]+v4[1:2],.42)): s.pl(b+p,ms,v*(.85 if part==1 else 1),'kithara',.35,tau=.7,sp=.012,dur=1.5)
         s.bs(b,lo,.62);s.bs(b+5,lo+7 if lo<41 else lo-5 if lo-5>33 else lo,.45)
         for p,k,v in((0,'d',.6),(3,'k',.42),(5,'d',.4),(8,'k',.45),(9,'k',.25)): s.dr(b+p,k,v,-1)
         if i%2: s.wd(b+9.2,.32,-14,.6)                                          # hull against the quay
