@@ -25,14 +25,14 @@ test('music.json: every piece can be read, and every file is there and served', 
 test('entries this build does not know are left out, and unknown places are silent', () => {
   assert.deepEqual(pieces({ pieces: [{ id: 'win', title: 'x', twice: 'win.mp3' }, null, 3] }), [])
   assert.deepEqual(pieces(null), [])
-  assert.equal(piece(list, ['forum']), null)
+  assert.equal(piece(list, ['elsewhere']), null)
   assert.equal(piece(list, ['nowhere', 'street']).id, 'street')
 })
 test('the words of a place', () => {
   assert.equal(piece(list, placeWords({ quarter: 'Subura' })).id, 'street')
   assert.equal(piece(list, placeWords({ bout: true, quarter: 'Subura' })).id, 'bout')
   assert.equal(piece(list, placeWords({ region: true, quarter: 'Ostia · The river quay', light: 'dusk' })).id, 'harbour')
-  for (const at of [{ bath: true }, { race: true }, { quarter: 'Forum Romanum' }, { quarter: 'Subura', light: 'night' }, { quarter: 'Subura', inside: 'Templum Pacis' }, { region: true, quarter: 'Via Ostiensis', light: 'dusk' }])
+  for (const at of [{ race: true }, { quarter: 'Subura', light: 'night' }, { quarter: 'Subura', inside: 'Curia' }, { region: true, quarter: 'Via Ostiensis', light: 'dusk' }])
     assert.equal(piece(list, placeWords(at)), null, JSON.stringify(at))
 })
 test('passes never repeat, layers come in on a bar, the crowd does not flicker', () => {
@@ -59,7 +59,7 @@ function desk(songs = json.pieces) {
   const nodes = [], ctx = { currentTime: 0 }, asked = []
   const param = (v = 0) => ({ value: v, cancelScheduledValues() {}, setTargetAtTime(x) { this.value = x } })
   ctx.createGain = () => ({ gain: param(1), connect: (to) => to, disconnect() {} })
-  ctx.createBufferSource = () => { const n = { connect() {}, start(at, from) { n.at = at; n.from = from; nodes.push(n) }, stop(at) { n.stopped = true; n.until = at } }; return n }
+  ctx.createBufferSource = () => { const n = { connect(to) { n.to = to }, start(at, from) { n.at = at; n.from = from; nodes.push(n) }, stop(at) { n.stopped = true; n.until = at } }; return n }
   ctx.decodeAudioData = async (b) => ({ file: b })
   ctx.createBiquadFilter = () => ({ frequency: param(), connect: (to) => to, disconnect() {} })
   const audio = { on: true, music: () => (audio.on ? { ctx, out: {} } : null), duck(k) { audio.low = k }, speaking: () => audio.talks }
@@ -94,7 +94,7 @@ test('Ambient: a doorway changes nothing, a bout does at once, and the crowd com
   const roll = d.nodes.at(-1), bar = 1.415167
   assert.equal(roll.buffer.file, 'bout-roll.mp3')
   assert.ok(Math.abs(((roll.at - calm.at) / bar) % 1) < 1e-3 || Math.abs((((roll.at - calm.at) / bar) % 1) - 1) < 1e-3)
-  await d.run(12, { where: ['forum'] })
+  await d.run(12, { where: ['elsewhere'] })
   assert.equal(d.box.playing, ''); assert.deepEqual(d.box.unpacked, [])
 })
 test('quieter while somebody speaks, out in a film, gone while the page is hidden; without the files the game goes on', async () => {
@@ -131,7 +131,7 @@ test('a short one plays over the place, and without one the game keeps its own s
   await d.run(4, { where: ['street'] })
   assert.equal(d.box.tell('nothing'), false)
   assert.equal(d.box.tell('win'), true); await settle()
-  assert.equal(d.nodes.at(-1).buffer.file, 'win.mp3')
+  assert.equal(d.nodes.at(-1).buffer.file, 'win-v2.mp3')
   assert.equal(d.box.playing, 'street', 'the street goes on under it')
 })
 test('the race: gates, laps on the bar and never two at once, the finish', async () => {
@@ -160,4 +160,16 @@ test('two pieces of one place take turns, and rest together', async () => {
   assert.deepEqual(placeWords({ quarter: 'Subura', light: 'night' }), ['subura-night', 'street-night', 'night'])
   assert.deepEqual(placeWords({ quarter: 'Subura', light: 'dusk' }), ['subura-dusk', 'street-dusk', 'dusk', 'subura', 'street'])
   assert.deepEqual(placeWords({ region: true, quarter: 'Ostia · The river quay' }), ['ostia-the-river-quay', 'ostia'])
+})
+test('a temple or a house has a word of its own; Cacus gets a layer more for each phase, and goes at once', async () => {
+  assert.deepEqual(placeWords({ inside: 'Temple of Saturn' }), ['temple-of-saturn', 'temple', 'inside'])
+  assert.deepEqual(placeWords({ inside: 'Domus Augusti' }), ['domus-augusti', 'palatine', 'inside'])
+  assert.deepEqual(placeWords({ inside: 'Curia' }), ['curia', 'inside'])
+  const d = desk([{ id: 'cacus', title: 'c', where: ['cacus'], phases: [{ file: '1' }, { file: '2' }, { file: '3' }], loop: [0.5, 20.5], bar: 2 }]), at = { where: ['cacus'] }
+  await d.run(4, { ...at, phase: 1 })
+  assert.deepEqual(d.nodes.map((n) => n.buffer.file), ['1', '2', '3']); assert.equal(new Set(d.nodes.map((n) => n.at)).size, 1)
+  assert.deepEqual(d.nodes.map((n) => n.to.gain.value), [1, 0, 0])
+  await d.run(3, { ...at, phase: 2 }); assert.deepEqual(d.nodes.map((n) => n.to.gain.value), [1, 1, 0])
+  await d.run(3, { ...at, phase: 3 }); assert.deepEqual(d.nodes.map((n) => n.to.gain.value), [1, 1, 1])
+  await d.run(3, { where: ['aventinus', 'street'] }); assert.equal(d.box.playing, '')
 })

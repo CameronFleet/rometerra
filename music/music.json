@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "credit": "Music by Tiro. Recorded instruments: VSCO 2 CE and VCSL by Versilian Studios (CC0).",
  "pieces": [
   {
@@ -125,15 +125,15 @@
     {
      "file": "race-lap1.mp3",
      "kB": 351,
-     "lufs": -18.7
+     "lufs": -18.3
     },
     {
      "file": "race-lap2.mp3",
      "kB": 351,
-     "lufs": -17.6
+     "lufs": -17.2
     },
     {
-     "file": "race-lap3.mp3",
+     "file": "race-lap3-v2.mp3",
      "kB": 351,
      "lufs": -17.0
     }
@@ -144,10 +144,10 @@
    "gear": "race-gear.mp3",
    "finish": "race-finish.mp3",
    "song": {
-    "file": "race-song.mp3",
+    "file": "race-song-v2.mp3",
     "kB": 1411,
     "seconds": 88.091,
-    "lufs": -18.0
+    "lufs": -17.8
    },
    "loop": [
     0.5,
@@ -224,7 +224,7 @@
     "win"
    ],
    "once": {
-    "file": "win.mp3",
+    "file": "win-v2.mp3",
     "kB": 98,
     "seconds": 6.962,
     "lufs": -16.6
@@ -243,6 +243,145 @@
     "seconds": 5.815,
     "lufs": -20.0
    }
+  },
+  {
+   "id": "baths",
+   "title": "The Man Who Sings in the Bath",
+   "line": "He knows one song. So does everybody, by now.",
+   "where": [
+    "baths",
+    "baths-of-titus",
+    "thermae"
+   ],
+   "plays": 4,
+   "rest": [
+    30,
+    60
+   ],
+   "passes": [
+    {
+     "file": "baths-1.mp3",
+     "kB": 705,
+     "lufs": -18.1
+    },
+    {
+     "file": "baths-2.mp3",
+     "kB": 706,
+     "lufs": -17.7
+    }
+   ],
+   "song": {
+    "file": "baths-song.mp3",
+    "kB": 1498,
+    "seconds": 106.943,
+    "lufs": -17.9
+   },
+   "every": 48.0,
+   "lead": 0.3,
+   "bar": 2.0
+  },
+  {
+   "id": "forum",
+   "title": "With the Greatest Respect",
+   "line": "Two men agree to differ, at length.",
+   "where": [
+    "forum"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "forum-1.mp3",
+     "kB": 948,
+     "lufs": -18.1
+    },
+    {
+     "file": "forum-2.mp3",
+     "kB": 948,
+     "lufs": -16.6
+    }
+   ],
+   "song": {
+    "file": "forum-song.mp3",
+    "kB": 1707,
+    "seconds": 142.207,
+    "lufs": -17.3
+   },
+   "every": 65.453333,
+   "lead": 0.3,
+   "bar": 2.727222
+  },
+  {
+   "id": "palatine",
+   "title": "Wipe Your Feet",
+   "line": "One lyre gives the orders. The other repeats them, a step behind.",
+   "where": [
+    "palatine",
+    "domus"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "palatine-1.mp3",
+     "kB": 692,
+     "lufs": -18.1
+    },
+    {
+     "file": "palatine-2.mp3",
+     "kB": 692,
+     "lufs": -18.1
+    }
+   ],
+   "song": {
+    "file": "palatine-song.mp3",
+    "kB": 1487,
+    "seconds": 106.126,
+    "lufs": -18.1
+   },
+   "every": 48.0,
+   "lead": 0.3,
+   "bar": 3.0
+  },
+  {
+   "id": "temple",
+   "title": "Drop Nothing",
+   "line": "The piper plays so the god won’t hear you drop something.",
+   "where": [
+    "temple"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "temple-1.mp3",
+     "kB": 877,
+     "lufs": -19.0
+    },
+    {
+     "file": "temple-2.mp3",
+     "kB": 877,
+     "lufs": -18.3
+    }
+   ],
+   "song": {
+    "file": "temple-song.mp3",
+    "kB": 1729,
+    "seconds": 143.963,
+    "lufs": -18.7
+   },
+   "every": 62.223333,
+   "lead": 0.3,
+   "bar": 4.444524
   }
  ]
 }
