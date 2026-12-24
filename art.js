@@ -1882,7 +1882,7 @@ function figure(
       }
     }
     mantle = batch(body, 0, 1.48, -0.41)
-  } else if (main && (!plate || cloak || woven)) {
+  } else if (main && !kit.bare && (!plate || cloak || woven)) { // (bare: nothing on his back, in the water)
     const colour = woven ? (kit.cape === 'clinker' ? 0x321831 : 0x772670) : sash,
       h = woven ? 1.284 : 1.051
     for (let j = -3; j <= 3; j++) {

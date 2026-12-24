@@ -167,8 +167,8 @@ function poolCourt(b) {
   slabs(b, [-W0, W0, -50.2, -47.2], 1.5, [WHITE, 0xe7d8d2], { inset: (i) => (i % 3 === 1 ? S.porphyry : null) }); half(b, () => slabs(b, [16.1, W0, -63.6, -50.2], 1.6, [WHITE, 0xe7d8d2]))
   W.water(b, -16.1, 16.1, -63.6, -50.2, Q.y, { waves: 34, edge: 1.3 })
   for (const e of SIDES) { b.box(e * 15.98, F - 0.4, -56.9, 0.36, 0.44, 13.4, WHITE, 'lrt'); } b.box(0, F - 0.4, -50.32, 32.3, 0.44, 0.36, WHITE, 'fbt')
-  // the ways into the water: two steps shining through it, between bronze rails
-  if (near(b)) for (const x of [-8, 2, 11]) { for (const [z0, z1, k] of [[-51.3, -50.5, 0.55], [-52.1, -51.3, 0.28]]) b.quad([x - 1.1, Q.y + 0.014, z1], [x + 1.1, Q.y + 0.014, z1], [x + 1.1, Q.y + 0.014, z0], [x - 1.1, Q.y + 0.014, z0], mix(W.WATER.mid, WHITE, k)); for (const s of SIDES) { const X = x + s * 1.2; b.limb([X, F, -50.0], [X, F + 0.85, -50.1], 0.04, 0.04, BRONZE, 4, false); b.limb([X, F + 0.85, -50.1], [X, Q.y, -51.2], 0.04, 0.04, BRONZE, 4, false) } }
+  // the ways into the water: two steps shining through it
+  if (near(b)) for (const x of [-8, 2, 11]) { for (const [z0, z1, k] of [[-51.3, -50.5, 0.55], [-52.1, -51.3, 0.28]]) b.quad([x - 1.1, Q.y + 0.014, z1], [x + 1.1, Q.y + 0.014, z1], [x + 1.1, Q.y + 0.014, z0], [x - 1.1, Q.y + 0.014, z0], mix(W.WATER.mid, WHITE, k)) }
   for (const x of [-9.1, 9.1]) for (const u of [-3.55, 3.55]) W.jet(b, m, x < 0 ? -12.15 + u : 12.15 + u, 0.42, -0.14, { reach: 1.1 })
   for (const e of SIDES) { const l = lampOn(b, e * 15.98, -48.7); b.lamps.push([...l, 3.4]); lamp(b, e * 8, F + 1.2, -60.6, 9, 0) }
   for (const x of [-15.2, -9.1, 9.1, 15.2]) K.torch(b, x, F + 6.1, -63.55, 0, { power: 6, halo: 0.6 })
