@@ -49,7 +49,7 @@ const WORDS = {
   throw: 'Throw',
   choose: 'See the bill',
   row: ' in a row',
-  later: 'More men later.',
+  later: 'More men as you move up.',
   now: 'Tap him!',
   wait: 'Wait for the ring',
   picked: 'Your net’s down there. Walk over it.',
