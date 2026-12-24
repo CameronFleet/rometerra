@@ -35,7 +35,7 @@ test('the words of a place', () => {
   assert.equal(piece(list, placeWords({ quarter: 'Subura' })).id, 'subura')
   assert.equal(piece(list, placeWords({ bout: true, quarter: 'Subura' })).id, 'bout')
   assert.equal(piece(list, placeWords({ region: true, quarter: 'Ostia · The river quay', light: 'dusk' })).id, 'harbour')
-  for (const at of [{ race: true }, { quarter: 'Subura', inside: 'Curia' }, { region: true, quarter: 'Via Ostiensis', light: 'dusk' }])
+  for (const at of [{ race: true }, { quarter: 'Subura', inside: 'Curia' }])
     assert.equal(piece(list, placeWords(at)), null, JSON.stringify(at))
 })
 test('passes never repeat, layers come in on a bar, the crowd does not flicker', () => {
@@ -81,7 +81,7 @@ test('Ambient: three passes of the street, a rest, and never more than two unpac
   assert.equal(d.box.playing, '')
   assert.ok(most <= 2, most + ' unpacked')
   await d.run(70, { where: ['street'] })
-  assert.equal(d.box.playing, 'street')
+  assert.equal(d.box.playing, 'street2', 'then the other tune of the street')
 })
 test('Ambient: a doorway changes nothing, a bout does at once, and the crowd comes in on a bar', async () => {
   const d = desk()

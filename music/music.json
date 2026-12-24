@@ -1,5 +1,5 @@
 {
- "version": 4,
+ "version": 5,
  "credit": "Music by Tiro. Recorded instruments: VSCO 2 CE and VCSL by Versilian Studios (CC0).",
  "pieces": [
   {
@@ -86,8 +86,7 @@
    "title": "Last Boat Out",
    "line": "He knocks once. The sea doesn't answer.",
    "where": [
-    "ostia-dusk",
-    "ostia"
+    "ostia-dusk"
    ],
    "plays": 2,
    "rest": [
@@ -447,18 +446,18 @@
    ],
    "passes": [
     {
-     "file": "subura-1.mp3",
+     "file": "subura-1-v2.mp3",
      "kB": 593,
      "lufs": -18.2
     },
     {
-     "file": "subura-2.mp3",
+     "file": "subura-2-v2.mp3",
      "kB": 593,
      "lufs": -18.2
     }
    ],
    "song": {
-    "file": "subura-song.mp3",
+    "file": "subura-song-v2.mp3",
     "kB": 1311,
     "seconds": 93.567,
     "lufs": -18.3
@@ -573,6 +572,214 @@
     29.59
    ],
    "bar": 3.63625
+  },
+  {
+   "id": "street2",
+   "title": "Second Address on the Left",
+   "line": "He whistles. Nothing else is happening.",
+   "where": [
+    "street"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "street2-1.mp3",
+     "kB": 551,
+     "lufs": -18.1
+    },
+    {
+     "file": "street2-2.mp3",
+     "kB": 548,
+     "lufs": -19.1
+    }
+   ],
+   "song": {
+    "file": "street2-song.mp3",
+    "kB": 1409,
+    "seconds": 87.987,
+    "lufs": -18.6
+   },
+   "every": 38.4,
+   "lead": 0.3,
+   "bar": 2.4
+  },
+  {
+   "id": "ostia",
+   "title": "Pull, You Dogs",
+   "line": "One man sings, a ship’s length of men answers.",
+   "where": [
+    "ostia"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "ostia-1.mp3",
+     "kB": 729,
+     "lufs": -18.1
+    },
+    {
+     "file": "ostia-2.mp3",
+     "kB": 732,
+     "lufs": -17.5
+    }
+   ],
+   "song": {
+    "file": "ostia-song.mp3",
+    "kB": 1374,
+    "seconds": 114.4,
+    "lufs": -17.9
+   },
+   "every": 50.526667,
+   "lead": 0.3,
+   "bar": 3.157917
+  },
+  {
+   "id": "pontia",
+   "title": "Bigger Letters",
+   "line": "Pontia paints the bill: one letter, two letters, three.",
+   "where": [
+    "arena-gate"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "pontia-1.mp3",
+     "kB": 497,
+     "lufs": -18.1
+    },
+    {
+     "file": "pontia-2.mp3",
+     "kB": 497,
+     "lufs": -18.1
+    }
+   ],
+   "song": {
+    "file": "pontia-song.mp3",
+    "kB": 1250,
+    "seconds": 78.079,
+    "lufs": -18.1
+   },
+   "every": 34.286667,
+   "lead": 0.3,
+   "bar": 2.142917
+  },
+  {
+   "id": "stable",
+   "title": "Tonsor Is Thinking",
+   "line": "Four horses. Three of them walk.",
+   "where": [
+    "stable",
+    "circus-maximus"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "stable-1.mp3",
+     "kB": 621,
+     "lufs": -18.1
+    },
+    {
+     "file": "stable-2.mp3",
+     "kB": 621,
+     "lufs": -18.7
+    }
+   ],
+   "song": {
+    "file": "stable-song.mp3",
+    "kB": 1387,
+    "seconds": 98.993,
+    "lufs": -18.5
+   },
+   "every": 43.636667,
+   "lead": 0.3,
+   "bar": 2.727292
+  },
+  {
+   "id": "gardens",
+   "title": "Somebody Else’s Garden",
+   "line": "Shade, bees, and a gardener.",
+   "where": [
+    "gardens"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "gardens-1.mp3",
+     "kB": 545,
+     "lufs": -18.0
+    },
+    {
+     "file": "gardens-2.mp3",
+     "kB": 545,
+     "lufs": -19.6
+    }
+   ],
+   "song": {
+    "file": "gardens-song.mp3",
+    "kB": 1341,
+    "seconds": 83.758,
+    "lufs": -18.7
+   },
+   "every": 36.923333,
+   "lead": 0.3,
+   "bar": 2.307708
+  },
+  {
+   "id": "tombs",
+   "title": "The Long Way to Bovillae",
+   "line": "Two pipes walk behind somebody, telling stories about him.",
+   "where": [
+    "tombs",
+    "porta-capena",
+    "via-latina",
+    "via-ostiensis"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "tombs-1.mp3",
+     "kB": 704,
+     "lufs": -18.1
+    },
+    {
+     "file": "tombs-2.mp3",
+     "kB": 704,
+     "lufs": -18.4
+    }
+   ],
+   "song": {
+    "file": "tombs-song.mp3",
+    "kB": 1335,
+    "seconds": 111.156,
+    "lufs": -18.3
+   },
+   "every": 48.0,
+   "lead": 0.3,
+   "bar": 3.0
   }
  ]
 }
