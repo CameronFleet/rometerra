@@ -62,7 +62,7 @@ function sprite(q, dpr, { chosen = false } = {}) {
 }
 const clear = (cv) => { if (cv) cv.width = cv.height = 0 }
 const clamp = (n) => Math.max(0, Math.min(1, n))
-const PINS = { goal: 0, story: 0.7, job: 0.7, quest: 0.7, drill: 0.7, player: 0, boss: 0.3, event: 0.3, rival: 0.8, shop: 0, talk: NEAR, orders: NEAR, voice: NEAR, trade: NEAR, bank: NEAR, gather: NEAR, craft: NEAR, shortcut: NEAR, training: NEAR }
+const PINS = { goal: 0, story: 0.7, job: 0.7, task: 0.7, quest: 0.7, drill: 0.7, player: 0, boss: 0.3, event: 0.3, rival: 0.8, shop: 0, talk: NEAR, orders: NEAR, voice: NEAR, trade: NEAR, bank: NEAR, gather: NEAR, craft: NEAR, shortcut: NEAR, training: NEAR }
 
 export { medal }
 // map.js asks for this once per opening. art: { marker } (its own pins). redraw(): one more frame, please.
@@ -75,7 +75,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     if (!sprites.has(k)) sprites.set(k, sprite(q, dpr, how))
     return sprites.get(k)
   }
-  const pinned = (e, on) => e.f !== 'landmark' && e.f !== 'gate' && e.f !== 'road' && e.f !== 'region' && e.f !== 'minor' && e.f !== 'hill' && e.f !== 'water' && (e.kind !== 'shop' || on.has('shops')) && !e.key.startsWith('go:barge') && (on.has(e.f) || e.key === 'goal') && PINS[e.kind] !== undefined
+  const pinned = (e, on) => e.f !== 'landmark' && e.f !== 'gate' && e.f !== 'road' && e.f !== 'region' && e.f !== 'minor' && e.f !== 'hill' && e.f !== 'water' && (e.kind !== 'shop' || on.has('shops')) && !e.key.startsWith('go:barge') && (on.has(e.f) || e.key === 'goal') && !(e.errand?.wait > 0) && !(e.under && on.has('errand')) && PINS[e.kind] !== undefined
   // Everything there is to name or keep clear of, and from which zoom each shows.
   function settle({ list, on, p, solo, whole }, far = false) {
     const extra = []
@@ -85,6 +85,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     for (const e of list) if (pinned(e, on)) {
       const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], away = goal && p ? Math.hypot(e.x - p.x, e.z - p.z) : 999, pin = { id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? (away < 250 ? { x: 10, y: -46, w: 58, h: 100 } : { x: 0, y: -24, w: 40, h: 56 }) : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : e.kind === 'rival' ? -9 : -14, w: 28, h: e.kind === 'rival' ? 42 : 30 }, min, fixed: goal, pri: goal ? 0.5 : solo && e.f !== 'rival' ? 1.6 + e.pri / 1e4 : 17 + e.pri / 20, e, goal } // (what he asked to see comes before the names)
       if (e.kind === 'shop') { extra.push(Object.assign(pin, { block: { x: 0, y: 0, w: 22, h: 22 }, ...(first.get(e.n.sign)?.e === e ? { fixed: true, pri: 1.5 } : { pri: 90 }) })); continue }
+      if (!goal && e.f === 'errand') { extra.push(Object.assign(pin, { fixed: true, pri: 1.6, block: { x: 0, y: 0, w: 28, h: 28 } })); continue } // (its name is in the list and on its card; the map keeps the places')
       if (!goal && base.some((q) => q.o && e.name.startsWith(q.text) && Math.hypot(q.x - e.x, q.z - e.z) < Math.max(40, q.w + q.d))) { extra.push(pin); continue } // (the building says it already)
       extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0.2 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
     }
@@ -252,7 +253,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     },
     refresh(st) {
       seen = seenOf(st.state)
-      const k = [letters, controls().map((b) => [b.x, b.y, b.w, b.h].map(Math.round)).join(), st.list.length, [...st.on].join(), st.solo, st.p && Math.round(st.p.x / 3) + ',' + Math.round(st.p.z / 3), st.list.filter((e) => pinned(e, st.on)).map((e) => e.key + e.x).join()].join('|')
+      const k = [letters, controls().map((b) => [b.x, b.y, b.w, b.h].map(Math.round)).join(), st.list.length, [...st.on].join(), st.solo, st.p && Math.round(st.p.x / 3) + ',' + Math.round(st.p.z / 3), st.list.filter((e) => pinned(e, st.on)).map((e) => e.key + e.x + ',' + e.z).join()].join('|')
       if (k === key) return
       key = k
       names(st.list, shopsIn)
@@ -288,6 +289,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       const goal = items.find((q) => q.goal)
       ink(c, trail(st.p, goal?.e, st.path, st.plan), m)
       // ---- The pins and the names ----
+      const at0 = (q) => [m.hw / dpr + (q.x - m.x) * k, m.hh / dpr + (q.z - m.z) * k] // (in the page's pixels)
       const at = (q) => [m.hw + (q.x - m.x) * m.scale, m.hh + (q.z - m.z) * m.scale]
       const boards = controls()
       const step = faded ? (now - faded) / 170 : 1
@@ -299,6 +301,10 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       if (chosen) { // the name he has tapped is never cut off by the edge
         const p = chosen.spot.parts[0], x = m.hw / dpr + (chosen.spot.x - m.x) * k + p.x, y = m.hh / dpr + (chosen.spot.z - m.z) * k + p.y, u = Math.max(chosen.wide / 2 + 14, Math.min(W / dpr - chosen.wide / 2 - 14, x)) - x
         if (u && Math.abs(u) < chosen.wide && y > 0 && y < H / dpr) chosen = { ...chosen, spot: { ...chosen.spot, parts: [{ ...p, x: p.x + u }, ...chosen.spot.parts.slice(1)] } }
+      }
+      if (chosen && st.p) { // nor does he stand on it: beside him it goes above his head
+        const [a, b] = at0(st.p), p = chosen.spot.parts[0], x = m.hw / dpr + (chosen.spot.x - m.x) * k + p.x, y = m.hh / dpr + (chosen.spot.z - m.z) * k + p.y
+        if (Math.abs(x - a) < chosen.wide / 2 + 24 && Math.abs(y - b) < chosen.tall / 2 + 26) chosen = { ...chosen, spot: { ...chosen.spot, parts: [{ ...p, y: p.y + (b - 32 - chosen.tall / 2 - y) }, ...chosen.spot.parts.slice(1)] } }
       }
       const board = chosen && { x: m.hw / dpr + (chosen.spot.x - m.x) * k + chosen.spot.parts[0].x, y: m.hh / dpr + (chosen.spot.z - m.z) * k + chosen.spot.parts[0].y, w: chosen.wide + 12, h: chosen.tall + 12 }
       for (const q of items) {
@@ -329,9 +335,27 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       }
       const barge = items.find((q) => q.kind === 'barge')
       if (barge) { const [x, y] = at(barge.e); if (x > -60 && y > -60 && x < W + 60 && y < H + 60) (boat(c, x, y, Math.max(1, Math.min(2.2, k * 0.5)) * dpr), drawn.push({ x, y, r: 16 * dpr, tip: y, n: barge.e.n, e: barge.e })) }
+      // A fine line from a name that stands to one side, back to its place. (Under the pins: it never crosses a mark.)
+      for (const { q, x, y, a } of labels) if (q.spot.lead) {
+        const p = q.spot.parts[0], u = Math.max(p.x - p.w / 2 + 4, Math.min(p.x + p.w / 2 - 4, 0)), v = Math.max(p.y - p.h / 2 + 2, Math.min(p.y + p.h / 2 - 2, 0)), b = [Math.abs(p.x) > p.w / 2 ? p.x - Math.sign(p.x) * (p.w / 2 - 2) : u, Math.abs(p.y) > p.h / 2 ? p.y - Math.sign(p.y) * (p.h / 2) : v]
+        c.globalAlpha = a
+        c.lineCap = 'round'
+        for (const [w, color] of [[4, '#fbf1d6'], [1.5, INKS[q.kind] || INK]]) (c.beginPath(), c.moveTo(x * dpr, y * dpr), c.lineTo((x + b[0]) * dpr, (y + b[1]) * dpr), (c.lineWidth = w * dpr), (c.strokeStyle = color), c.stroke(), c.beginPath(), c.arc(x * dpr, y * dpr, (w > 2 ? 4 : 2.6) * dpr, 0, 7), (c.fillStyle = color), c.fill())
+        c.globalAlpha = 1
+      }
       // Pins first, then the names over them (they keep clear of each other anyway).
+      // Errands that would lie on one another are one mark with their number.
+      const packs = []
+      for (const q of pins) if (q.e.f === 'errand' && !q.goal && q.e.key !== 'goal') {
+        const [x, y] = at(q), near = packs.find((g) => Math.hypot(g.x - x, g.y - y) < 27 * dpr)
+        near ? near.of.push(q.e) : packs.push({ x, y, of: [q.e] })
+      }
+      for (const g of packs) {
+        const e = g.of.length > 1 ? { key: 'group', group: g.of, name: g.of.length + ' errands here', x: g.of[0].x, z: g.of[0].z } : g.of[0]
+        drawn.push({ ...art.marker(c, e, g.x, g.y, dpr, e.key === st.selected?.key), tip: g.y, n: e.n || e, e })
+      }
       for (const q of pins.reverse()) {
-        if (q.goal) continue
+        if (q.goal || (q.e.f === 'errand' && q.e.key !== 'goal')) continue
         if (q.e.link) { // a short cut, from end to end
           c.setLineDash([5 * dpr, 5 * dpr]), c.beginPath()
           for (const e of q.e.link) c.lineTo(...at(e))
@@ -371,14 +395,6 @@ export function atlas(el, { dpr, redraw, art, controls }) {
         if (q.spot.turn != null) c.rotate(q.spot.turn)
         c.drawImage(cv, -cv.width / 2, -cv.height / 2)
         c.restore()
-      }
-      // A fine line from a name that stands to one side, back to its place.
-      for (const { q, x, y, a } of labels) if (q.spot.lead) {
-        const p = q.spot.parts[0], u = Math.max(p.x - p.w / 2 + 4, Math.min(p.x + p.w / 2 - 4, 0)), v = Math.max(p.y - p.h / 2 + 2, Math.min(p.y + p.h / 2 - 2, 0)), b = [Math.abs(p.x) > p.w / 2 ? p.x - Math.sign(p.x) * (p.w / 2 - 2) : u, Math.abs(p.y) > p.h / 2 ? p.y - Math.sign(p.y) * (p.h / 2) : v]
-        c.globalAlpha = a
-        c.lineCap = 'round'
-        for (const [w, color] of [[4, '#fbf1d6'], [1.5, INKS[q.kind] || INK]]) (c.beginPath(), c.moveTo(x * dpr, y * dpr), c.lineTo((x + b[0]) * dpr, (y + b[1]) * dpr), (c.lineWidth = w * dpr), (c.strokeStyle = color), c.stroke(), c.beginPath(), c.arc(x * dpr, y * dpr, (w > 2 ? 4 : 2.6) * dpr, 0, 7), (c.fillStyle = color), c.fill())
-        c.globalAlpha = 1
       }
       const hits = []
       for (const { q, x, y, a } of labels) {
@@ -535,5 +551,5 @@ export function groups() {
 export { cardLine }
 
 // ---- The kinds of places the page can show and list (main.js) ----
-export const mapKinds = [['quest', 'Quests'], ['landmark', 'Sights'], ['people', 'People'], ['trade', 'Shops'], ['hill', 'Hills and river'], ['road', 'Streets'], ['gate', 'Gates'], ['supplies', 'Supplies'], ['rival', 'Rivals'], ['training', 'Training'], ['shortcut', 'Shortcuts'], ['event', 'Street events'], ['boss', 'Boss arena'], ['player', 'Players'], ['minor', 'Shrines']]
-export const mapShowing = (solo) => new Set(solo ? (solo === 'landmark' ? [] : [solo, ...(solo === 'trade' ? ['shops'] : solo === 'training' ? ['rival', 'shortcut'] : [])]) : ['quest', 'people', 'trade', 'supplies', 'rival', 'training', 'shortcut', 'event', 'boss', 'player'])
+export const mapKinds = [['quest', 'Quests'], ['errand', 'Errands'], ['landmark', 'Sights'], ['people', 'People'], ['trade', 'Shops'], ['hill', 'Hills and river'], ['road', 'Streets'], ['gate', 'Gates'], ['supplies', 'Supplies'], ['rival', 'Rivals'], ['training', 'Training'], ['shortcut', 'Shortcuts'], ['event', 'Street events'], ['boss', 'Boss arena'], ['player', 'Players'], ['minor', 'Shrines']]
+export const mapShowing = (solo) => new Set(solo ? (solo === 'landmark' ? [] : [solo, ...(solo === 'trade' ? ['shops'] : solo === 'training' ? ['rival', 'shortcut'] : [])]) : ['quest', 'errand', 'people', 'trade', 'supplies', 'rival', 'training', 'shortcut', 'event', 'boss', 'player'])

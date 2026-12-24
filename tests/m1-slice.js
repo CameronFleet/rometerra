@@ -19,7 +19,7 @@ import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { saveKey } from '../game.js'
+import { saveKey, isOpen } from '../game.js'
 import { level, combatLevel } from '../xp.js'
 import { lessons as lessonList } from '../tutorial.js'
 import { quests as registry } from '../quests/index.js'
@@ -355,7 +355,7 @@ async function run(size) {
       let s = await state()
       if (s.focus !== 'q:birds') {
         await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-        await page.waitForSelector('.jTabs')
+        await page.waitForSelector('.jcs')
         await shot('16-journal-next-birds')
         await act('m1 begin birds')
       }
@@ -385,9 +385,9 @@ async function run(size) {
       let s = await state()
       if (s.focus !== 'q:seven-copies') {
         await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-        await page.waitForSelector('.nextBest')
-        assert.match(await page.locator('.nextBest').textContent(), /Seven Copies/)
-        await press('.nextBest [data-act="m1 begin seven-copies"]')
+        await page.waitForSelector('.jcs')
+        await press('.jr.ready[data-act="m1 log seven-copies"]')
+        await press('[data-act="m1 begin seven-copies"]')
       }
       const r = await quest('seven-copies', {
         picks: { tribunes },
@@ -426,9 +426,9 @@ async function run(size) {
       // The Feud's first chapter is in the Journal; no grain story yet.
       await readNextCard() // the next quest begins by itself (auto-chaining): read its title card first
       await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-      await page.waitForSelector('.jTabs')
-      assert.ok(await page.locator('[data-act="follow watch"]').count(), 'The Feud chapter 1 is open')
-      assert.equal(await page.locator('[data-act="follow main"]').count(), 0, 'no grain story yet')
+      await page.waitForSelector('.jcs')
+      assert.ok(await page.locator('[data-act="m1 log feud"]:not(.locked)').count(), 'The Feud chapter 1 is open')
+      assert.equal(isOpen(await state(), 'grain'), false, 'no grain story yet')
       await act('close')
       await end({ pre, flight })
     }
@@ -502,9 +502,9 @@ async function run(size) {
       await shot('34-city-restored')
       await readNextCard() // the next quest begins by itself (auto-chaining): read its title card first
       await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-      await page.waitForSelector('.jTabs')
-      assert.ok(await page.locator('[data-act="follow main"]').count(), 'the grain story is open')
-      assert.ok(await page.locator('[data-act="follow watch"]').count(), 'The Feud is open')
+      await page.waitForSelector('.jcs')
+      assert.equal(isOpen(await state(), 'grain'), true, 'the grain story is open')
+      assert.ok(await page.locator('[data-act="m1 log feud"]:not(.locked)').count(), 'The Feud is open')
       await shot('35-journal-grain-feud')
       await act('close')
       await end({ games: r.games, restored })
@@ -606,8 +606,9 @@ async function run(size) {
       let s = await state()
       if (s.focus !== 'q:beans') {
         await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-        await page.waitForSelector('.jTabs')
-        const row = page.locator('.qRow', { hasText: 'Nine Black Beans' })
+        await page.waitForSelector('.jcs')
+        await act('m1 log beans')
+      const row = page.locator('.jp')
         assert.match(await row.textContent(), /Recollection · 9 May.*Advised combat 8/)
         await row.scrollIntoViewIfNeeded()
         await shot('37-journal-beans')
@@ -748,20 +749,24 @@ async function run(size) {
       await act('close')
       await readNextCard()
       await click(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-      await page.waitForSelector('.jTabs')
+      await page.waitForSelector('.jcs')
       await shot('48-journal-quests')
-      await act('m1 tab commentarii')
-      await page.waitForSelector('article.diary')
-      const pages = await page.locator('article.diary').count()
+      let pages = 0 // one to each finished quest, on its own page
+      for (const id of await page.$$eval('.jr.done[data-act^="m1 log "]', (b) => b.map((x) => x.dataset.act.slice(7)))) {
+        await act('m1 log ' + id)
+        pages += await page.locator('article.diary').count()
+        await act('m1 list')
+      }
+      await act('m1 log beans')
       assert.ok(pages >= 7, 'a Commentarii page per finished quest: ' + pages)
       assert.ok(await page.locator('article.diary.recollection').count(), 'the page written out of order')
       await shot('49-commentarii')
       await page.locator('article.diary.recollection').scrollIntoViewIfNeeded()
       await shot('50-commentarii-recollection')
-      await act('m1 tab papers')
+      await act('m1 papers')
       const papers = []
       for (const id of s.papers) {
-        await act('m1 tab papers')
+        await act('m1 papers')
         await act('m1 paper ' + id)
         await page.waitForSelector('.paper')
         const text = (await page.locator('.paper').textContent()).trim()
@@ -773,7 +778,7 @@ async function run(size) {
         }
         if (id === 'letter') await shot('52-paper-letter')
       }
-      await act('m1 tab standing')
+      await act('m1 standing')
       await page.waitForSelector('text=Dignitas · 8')
       await shot('53-standing')
       await act('close')

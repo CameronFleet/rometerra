@@ -54,7 +54,7 @@ for (const k of ['ink2-view.js', 'quest-fights.js', 'cutscene.js', 'cutscene-set
 for (const k of ['arena.js', 'arena-view.js', 'fight-marks.js', 'roadends.js', 'junctions.js']) publicFiles.add(k) // quest arena (20 Dec)
 for (const k of ['berners.js', 'berner-model.js', 'otto.js', 'otto-view.js', 'otto-model.js']) publicFiles.add(k)
 // Questlog round: the quest list/log (quest-status.js) and the ?dev=1 testing tools (dev-tools.js).
-for (const k of ['quest-status.js', 'dev-tools.js', 'quest-skip.js']) publicFiles.add(k)
+for (const k of ['quest-status.js', 'dev-tools.js', 'quest-skip.js', 'journal.js', 'journal.css', 'errands.js', 'errands-view.js']) publicFiles.add(k)
 // One big notice at a time (clarity round, 21 Dec 2026).
 publicFiles.add('notices.js')
 // Mini-game guidance: first-time cards, ghost hand and hints (guide.js, guide-ui.js).
@@ -147,3 +147,5 @@ for (const k of ['great-apollo.js', 'tools/street/plan/apollo.js', ...['temple',
 for (const k of ['great-titus.js', 'tools/street/plan/tituspool.js', ...['front', 'terrace', 'block'].map((q) => 'great-tituspool-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['gardens.js', 'garden-paths.js', 'garden-view.js', 'gardens-far.js', 'gardens-near.js', 'tools/street/plan/gardens.js', ...['lucullus', 'sallust', 'maecenas', 'hortipompey', 'agrippina', 'domitia', 'pallas', 'westvilla', 'westgardens'].map((q) => 'tools/street/plan/garden-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['small-gardens.js', ...['court', 'grove', 'walk', 'nook'].map((q) => 'tools/street/plan/garden-small-' + q + '.js')]) publicFiles.add(k)
+// The chariot races in the Circus.
+for (const k of ['circus-race.js', 'chariot-record.js', 'quests/races.js', 'chariot.js', 'chariot-bots.js', 'chariot-view.js', 'chariot-models.js', 'chariot-sound.js', 'chariot.css', 'quests/text-races.js', 'tools/street/plan/circus.js']) publicFiles.add(k)

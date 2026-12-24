@@ -11,7 +11,8 @@ import { sites, walkable, nearest } from '../world.js'
 import { elevation } from '../geography.js'
 import { replaceSave, fresh, restore, destination, story, level } from '../game.js'
 import { jobs } from '../jobs.js'
-import { tales, progressTale, taleStep, scene, journal, conversation, trackedExtra } from '../stories.js'
+import { errands, finished } from '../errands.js'
+import { tales, progressTale, taleStep, scene, conversation, trackedExtra } from '../stories.js'
 import { catalog, give, setLevel } from '../testing.js'
 import { contents } from '../satchel.js'
 import { mapTarget } from '../map.js'
@@ -99,7 +100,7 @@ test('quest arrow follows current supply, job and short story targets', () => {
   assert.equal(destination(s), sites.livia)
   s.errand = 'vendor'
   assert.equal(destination(s), sites.flavia)
-  assert.equal(journal(s).job, 'vendor')
+  assert.equal(errands(s, { x: 0, z: 0 }).find((e) => e.id === 'job').name, jobs.vendor[0])
   s.focus = 'story1'
   assert.equal(trackedExtra(s)[1], sites.runner)
 })
@@ -148,7 +149,7 @@ test('three street comedies follow real paths and pay only once, including after
   let s = fresh()
   const initial = s.gold
   for (const [i, [name, steps]] of tales.entries()) {
-    assert.ok(journal(s).active.some((t) => t.name === name))
+    assert.ok(errands(s, { x: 0, z: 0 }).some((t) => t.name === name))
     for (const [id] of steps) {
       assert.equal(taleStep(s, i)[0], id)
       assert.ok(scene(s, 'story' + i).every((t) => t.length <= 140))
@@ -157,7 +158,7 @@ test('three street comedies follow real paths and pay only once, including after
       assert.ok(progressTale(s, i, id))
       s = round(s)
     }
-    assert.ok(journal(s).done.includes(name))
+    assert.ok(finished(s).some((t) => t.name === name))
     assert.equal(progressTale(s, i, steps.at(-1)[0]), false)
   }
   assert.equal(s.gold, initial + 18)

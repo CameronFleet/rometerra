@@ -330,15 +330,15 @@ const sections = {
       // Past the tutorial: everything started or open is there, the locked ones are not named.
       const g = await start(size, past())
       await g.press(size === 'desktop' ? '[data-dock="Journal"]' : 'nav [data-open="Journal"]')
-      await g.page.waitForSelector(J + ' .qRow.ql')
-      const rows = await g.page.$$eval('.qRow.ql', (els) => els.map((e) => e.className))
-      check(!rows.some((c) => /locked/.test(c)), size + ': locked quests are hidden by default')
+      await g.page.waitForSelector(J + ' .jr')
+      const rows = await g.page.$$eval('.jr', (els) => els.map((e) => e.className))
+      check(rows.some((c) => /locked/.test(c)), size + ': the locked ones are there from the start (design A)')
       check(rows.filter((c) => /done/.test(c)).length === 3 && rows.some((c) => /active/.test(c)), size + ': done and current quests stay', rows.length)
-      check(/Other work/.test(await g.text(J)), size + ': the other storylines stay')
+      check(/Errands/.test(await g.text(J)), size + ': the way to the other storylines')
       await g.shot('6-journal-after')
-      await g.page.locator('.qHide').click()
+      await g.page.locator('.jc.locked').click()
       await wait(300)
-      check((await g.page.$$eval('.qRow.ql.locked', (e) => e.length)) > 0, size + ': one tap shows the locked quests')
+      check((await g.page.$$eval('.jr.locked', (e) => e.length)) === 0, size + ': one tap hides the locked quests')
       await g.close()
     }
   },

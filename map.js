@@ -5,6 +5,8 @@ import { turf } from './world.js'
 import { EARTH, WORN, parks } from './ground.js'
 import { mission } from './chronicle.js'
 import { available, jobs } from './jobs.js'
+import { errands } from './errands.js'
+import { isOpen } from './game.js'
 import { nodes, sites, objects, zones, shops } from './world.js'
 import { shrines } from './monuments.js'
 import { things } from './marks.js'
@@ -728,6 +730,7 @@ export const mapExtras = []
 export const hiddenNodes = new Set()
 export const filters = [
   { key: 'quest', label: 'Quests', color: '#e8a21b' },
+  { key: 'errand', label: 'Errands', color: '#c8501c' }, // stories, odd jobs, contracts (errands.js)
   { key: 'landmark', label: 'Landmarks', color: '#31776b' },
   { key: 'people', label: 'People', color: '#2d608c' },
   { key: 'trade', label: 'Shops & bank', color: '#b0602f' },
@@ -744,7 +747,7 @@ export const filters = [
   { key: 'minor', label: 'Minor sites', color: '#76492e' },
 ]
 // Filters that only show when something is there.
-export const optional = new Set(['player', 'event', 'boss'])
+export const optional = new Set(['player', 'event', 'boss', 'errand'])
 // The old map tabs, kept as "only" presets (and for Find rivals / Voices).
 export const presets = {
   Places: ['quest', 'landmark'],
@@ -872,7 +875,7 @@ const fold = (t) =>
     .toLowerCase()
 export const matches = (e, q) => !q || fold(e.name + ' ' + (e.sub || '') + (e.also ? ' ' + e.also : '')).includes(fold(q).trim())
 export const shown = (list, on, tier, selected) =>
-  list.filter((e) => e === selected || (on.has(e.f) && e.tier <= tier))
+  list.filter((e) => e === selected || (on.has(e.f) && e.tier <= tier && !(e.under && on.has('errand'))))
 
 // M3: a region's own list, the goal, and whatever a quest has put on the map there.
 function abroadList(chart, goal, extras) {
@@ -884,12 +887,12 @@ function abroadList(chart, goal, extras) {
   })
   return list
 }
-const sideIds = ['vendor', 'runner', 'praetor']
 // Everything the chart can show, with its filter, tier, label priority and the
 // action that walks there (the same actions the old tabs used).
-export function catalogue({ state, goal, others = [], extras = mapExtras, chart = rome } = {}) {
+export function catalogue({ state, goal, others = [], extras = mapExtras, chart = rome, p = state } = {}) {
   const out = [],
-    seen = new Set()
+    seen = new Set(),
+    under = new Set()
   if (chart !== rome) return abroadList(chart, goal, extras)
   const add = (e) => Number.isFinite(e.x) && Number.isFinite(e.z) && out.push(e)
   const target = typeof goal === 'string' ? sites[goal] : goal
@@ -898,25 +901,30 @@ export function catalogue({ state, goal, others = [], extras = mapExtras, chart 
     if (target.id) seen.add(target.id)
   }
   if (state) {
-    for (const id of storyStarts(state)) {
-      const n = sites[id]
-      if (!n || seen.has(id)) continue
-      seen.add(id)
-      const tale = sideIds.indexOf(id)
-      // Round 14: Decimus's pin tracks The Muster Line and walks there (the gold arrow follows it).
-      if (id === contact) add({ key: 'story:' + id, f: 'quest', kind: 'story', name: n.name + ' · ' + questName, sub: 'Quest · start the legion drill', x: n.x, z: n.z, tier: 0, pri: 1, n, act: 'walk legion' })
-      else add({ key: 'story:' + id, f: 'quest', kind: 'story', name: n.name, sub: 'Story', x: n.x, z: n.z, tier: 0, pri: 1, n: tale >= 0 ? { ...n, tale } : n, act: tale >= 0 ? 'walk story' + tale : 'go ' + id })
+    // The errands: one entry to each, at its place. The mark stands on the person it begins with,
+    // whose own pin waits while the errands show (`under`); the one he follows is the goal itself.
+    const people = new Set(nodes.filter((n) => n.type !== 'land').map((n) => n.id))
+    for (const e of errands(state, p)) {
+      const n = e.at, same = e.on && out[0]?.key === 'goal' && out[0]
+      if (people.has(n.id)) under.add(n.id)
+      if (same) Object.assign(same, { f: 'errand', errand: e, also: e.name })
+      else add({ key: 'errand:' + e.id, f: 'errand', kind: e.id === 'cacus' ? 'boss' : e.kind, name: e.name, sub: e.sub, also: n.name, x: n.x, z: n.z, tier: 0, pri: 2, n: { id: n.id, x: n.x, z: n.z, name: e.name }, act: e.go, errand: e })
+    }
+    if (isOpen(state, 'feud') && mission(state) && !seen.has(mission(state).site)) {
+      const n = sites[mission(state).site]
+      seen.add(n.id)
+      add({ key: 'story:feud', f: 'quest', kind: 'story', name: 'The Feud', sub: 'Quest · ' + n.name, x: n.x, z: n.z, tier: 0, pri: 1, n, act: 'walk watch' })
+    }
+    // Round 14: Decimus's pin tracks The Muster Line and walks there (the gold arrow follows it).
+    if (!legionDone(state) && !seen.has(contact)) {
+      const n = sites[contact]
+      seen.add(contact)
+      add({ key: 'story:' + contact, f: 'quest', kind: 'story', name: n.name + ' · ' + questName, sub: 'Quest · start the legion drill', x: n.x, z: n.z, tier: 0, pri: 1, n, act: 'walk legion' })
     }
     // Round 14: the drill ground on the Campus Martius, where Decimus musters the line. A quest pin until the drill
     // is won, then a landmark (the drill can be replayed).
     const done = legionDone(state)
     add({ key: 'drill', f: done ? 'landmark' : 'quest', kind: done ? 'land' : 'drill', name: 'Drill ground', sub: done ? 'Campus Martius · replay the drill with Decimus' : questName + ' · Campus Martius', ...drillGround, tier: done ? 1 : 0, pri: done ? 6 : 1, n: { ...drillGround, name: 'Drill ground' }, act: done ? 'waypoint' : 'walk legion' })
-    for (const id in jobs)
-      if (sites[id] && !seen.has(id) && available(state, id)) {
-        seen.add(id)
-        const n = sites[id]
-        add({ key: 'job:' + id, f: 'quest', kind: 'job', name: n.name, sub: 'Job · ' + (n.job || 'work'), x: n.x, z: n.z, tier: 0, pri: 2, n, act: 'go ' + id })
-      }
   }
   others.forEach((o, i) =>
     add({ key: 'player:' + i, f: 'player', kind: 'player', name: o.name || 'Citizen ' + (i + 1), sub: 'Another player', x: o.x, z: o.z, tier: 0, pri: 2, n: { x: o.x, z: o.z, name: o.name || 'Citizen' }, act: 'waypoint' }),
@@ -925,7 +933,7 @@ export function catalogue({ state, goal, others = [], extras = mapExtras, chart 
   // pins (o.sites); people off duty (city-mood extras while the city is calm) are not listed.
   for (const o of extras) for (const id of o.sites || []) seen.add(id)
   extras.forEach((o, i) => {
-    if (o.sites?.some((id) => hiddenNodes.has(id)) || chartOf(o) !== rome) return
+    if (o.sites?.some((id) => hiddenNodes.has(id)) || chartOf(o) !== rome || (o.id === 'cacus' && state)) return // (Cacus is among the errands)
     const f = filters.some((q) => q.key === o.type) ? o.type : 'event'
     add({ key: 'extra:' + (o.id ?? i), f, kind: f, name: o.name || (f === 'boss' ? 'Boss arena' : 'Street event'), sub: o.sub || (f === 'boss' ? 'Boss' : 'Happening now'), x: o.x, z: o.z, tier: o.tier ?? 0, pri: o.pri ?? 1, n: { x: o.x, z: o.z, name: o.name }, act: o.act || 'waypoint', locked: o.locked, link: o.link }) // M2: tier, pri, locked, link
   })
@@ -947,6 +955,7 @@ export function catalogue({ state, goal, others = [], extras = mapExtras, chart 
       z: n.z,
       tier: big ? 0 : 1,
       pri: big ? 3 : f === 'landmark' ? 6 : 5,
+      ...(under.has(n.id) && { under: true }),
       n,
       act: 'go ' + n.id,
     })
@@ -995,7 +1004,26 @@ function baseCache(chart) {
   return made
 }
 const pinType = { landmark: 'land', people: 'talk', supplies: 'gather', gate: 'mark', minor: 'mark' }
+// An errand's mark: a story (round, !), work for pay (a blue square, d), something to do about town (green, ?), or several together (their number).
+export function errandMark(c, x, y, r, kind, n = 0) {
+  c.beginPath()
+  if (kind === 'job' && !n) c.roundRect(x - r * 0.92, y - r * 0.92, r * 1.84, r * 1.84, r * 0.5)
+  else c.arc(x, y, r, 0, Math.PI * 2)
+  c.fillStyle = n ? '#8e1f14' : kind === 'job' ? '#1f6283' : kind === 'task' ? '#3f6a2c' : '#c8501c'
+  c.fill()
+  c.lineWidth = r / 6
+  c.strokeStyle = '#fff4dc'
+  c.stroke()
+  c.fillStyle = '#fff'
+  c.font = '700 ' + r * (n > 9 ? 1.05 : 1.2) + (n ? 'px system-ui, sans-serif' : 'px Georgia, serif')
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.fillText(n || (kind === 'job' ? 'd' : kind === 'task' ? '?' : '!'), x, y + r * 0.06)
+  c.textAlign = 'left'
+  return { x, y, r }
+}
 function marker(c, e, x, y, d, selected) {
+  if (e.group || (e.f === 'errand' && e.kind !== 'boss' && e.kind !== 'goal')) return errandMark(c, x, y, 14 * d, e.kind, e.group?.length)
   const r = (e.tier === 2 ? 0 : e.kind === 'story' || e.kind === 'job' ? 15 : 13) * d
   if (e.kind === 'player') {
     c.beginPath()
@@ -1400,7 +1428,7 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
     if (dead) return
     boardsAt = 0 // (a button may have come or gone)
     const d = data()
-    list = catalogue({ state: d.state, goal: d.goal, others: d.others || [], chart })
+    list = catalogue({ state: d.state, goal: d.goal, others: d.others || [], chart, p: d.p })
     if (skin) list = skin.entries(list).filter((e) => !d.only || ['landmark', 'hill', 'water', 'road', 'gate'].includes(e.f) || d.only(e))
     else list = list.filter(d.only || (() => true))
     if (selected) selected = list.find((e) => e.key === selected.key) || null
@@ -1547,7 +1575,8 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
     }
     lastTap = { t: now, x: cx, y: cy }
     const hit = skin ? skin.pick(drawn, m, cx, cy) : cityPick(drawn, m, cx, cy, (e.pointerType === 'mouse' ? 16 : 24) * dpr)
-    if (hit.key) select(hit, false)
+    if (hit.group) (selected = ground = null), redraw()
+    else if (hit.key) select(hit, false)
     else {
       selected = null
       ground = hit

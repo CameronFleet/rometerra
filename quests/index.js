@@ -4,6 +4,7 @@
 import { quests as inkAndWax } from './ink-and-wax.js'
 import { quests as hearth } from './hearth.js'
 import { quests as road } from './road.js' // M2 (W7): The Muster Line
+import { quests as races } from './races.js' // races: Both Hands
 import { quests as sand } from './sand.js' // games: A Name on the Wall
 export const series = {
   act1: { name: 'Act I · The Flight', order: 0 },
@@ -20,7 +21,7 @@ export const series = {
   standalone: { name: 'Standalone', order: 11 },
   example: { name: 'Example (tests only)', order: 99 },
 }
-export const files = [inkAndWax, hearth, road, sand]
+export const files = [inkAndWax, hearth, road, sand, races]
 export const quests = {}
 export function register(list, into = quests) {
   for (const q of list) {

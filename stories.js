@@ -1,12 +1,11 @@
 import { facts } from './facts.js'
 import { jobs } from './jobs.js'
-import { isTracked } from './quest-pill.js'
-import { story, task, isOpen } from './game.js'
+import { story } from './game.js'
 import { current, stepPlace } from './quests.js' // M1
 import { quests } from './quests/index.js' // M1
 import { mission } from './chronicle.js'
 import { sites } from './world.js'
-import { questName, legionDone, nextStep, beats, contact } from './legion.js'
+import { questName, legionDone, contact } from './legion.js'
 export const tales = [
   [
     'Uncle on the roll',
@@ -662,105 +661,4 @@ export function conversation(lines) {
       at = lines.length - 1
     },
   }
-}
-export function journal(s) {
-  const active = [],
-    done = []
-  for (const key of ['main', 'watch', 'nia', 'rufus', 'orders']) {
-    // M1: the grain story and The Feud are hidden until the opening quests open them.
-    if ((key === 'main' && !isOpen(s, 'grain')) || (key === 'watch' && !isOpen(s, 'feud'))) continue
-    const t = task(s, key),
-      past = []
-    if (key === 'main') past.push(...story.slice(0, s.step).map((x) => x[2]))
-    if (key === 'watch')
-      for (let i = 0; i < s.watch.index; i++) past.push(mission({ watch: { index: i } }).name)
-    if (s.side[key]) past.push('Speak to ' + sites[key].name)
-    if (t) active.push({ key, name: t[1], next: t[2], past })
-    else
-      done.push(
-        { main: 'A City Divided', watch: 'The Feud', nia: 'A Light for Home', rufus: 'A Long Road South' }[
-          key
-        ],
-      )
-  }
-  const rooms = ['Changing room', 'Cold plunge', 'Warm room', 'Hot room']
-  if (s.bath.step < 4)
-    active.push({
-      key: 'bath',
-      name: 'The double toll',
-      next: rooms[s.bath.step],
-      past: rooms.slice(0, s.bath.step),
-    })
-  else done.push('The double toll')
-  tales.forEach(([name, steps], i) => {
-    const q = taleStep(s, i)
-    if (q)
-      active.push({
-        key: 'story' + i,
-        name,
-        next: 'Speak to ' + sites[q[0]].name,
-        past: steps.slice(0, s.tales?.[i] || 0).map((r) => sites[r[0]].name),
-      })
-    else done.push(name)
-  })
-  // Round 13: the legion drill on the Campus Martius.
-  if (legionDone(s)) done.push(questName)
-  else
-    active.push({
-      key: 'legion',
-      name: questName,
-      next: nextStep(s),
-      past: beats.slice(0, s.legion?.at?.beat || 0).map((b) => b.name),
-    })
-  for (const id in s.rests) if (jobs[id]) done.push(jobs[id][0])
-  const current = s.focus || (s.errand ? 'job' + s.errand : s.track)
-  active.sort((a, b) => Number(b.key === current) - Number(a.key === current))
-  return { active, done, job: s.errand, current }
-}
-export function listQuests(s, button, jobsHTML = '', tutorialHTML = '') {
-  const { active, done, current } = journal(s)
-  // Round 13: keep the legion drill card in view, after the first two storylines.
-  const order = active.filter((q) => q.key !== 'legion' || current === 'legion')
-  const drill = active.find((q) => q.key === 'legion' && current !== 'legion')
-  if (drill) order.splice(Math.min(2, order.length), 0, drill)
-  const cards = order.map(
-    ({ key, name, next, past }) =>
-      '<article class="' +
-      (current === key ? 'following' : '') +
-      '"><strong>' +
-      name +
-      '</strong>' +
-      (past.length
-        ? '<details><summary>✓ ' +
-          past.length +
-          ' earlier</summary>' +
-          past.map((x) => '<small>✓ ' + x + '</small>').join('') +
-          '</details>'
-        : '') +
-      '<small>◆ ' +
-      next +
-      '</small><div>' +
-      (current === key && isTracked(s) ? button('Untrack', 'untrack') : button('Track', 'follow ' + key)) +
-      button('Walk there', 'walk ' + key, true) +
-      (key === 'legion' ? button('On the map', 'questmap ' + key) : '') + // Round 14: find the drill ground
-      '</div></article>',
-  )
-  const completed = done.length
-    ? '<details id="done"><summary>Completed · ' +
-      done.length +
-      '</summary>' +
-      done.map((n) => '<p>✓ ' + n + '</p>').join('') +
-      '</details>'
-    : ''
-  const stories =
-    '<h2>Active storylines</h2>' +
-    cards.slice(0, drill ? 3 : 2).join('') +
-    tutorialHTML +
-    jobsHTML +
-    '<details id="more"><summary>More stories · ' +
-    (cards.length - (drill ? 3 : 2)) +
-    '</summary>' +
-    cards.slice(drill ? 3 : 2).join('') +
-    '</details>'
-  return { stories, completed }
 }

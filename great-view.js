@@ -418,7 +418,7 @@ function shows(o, lens) {
 // lens: the camera, if it is his own. opening: a new journey's first moments, or the title page. What the picture shows is
 // sent for all at once and unpacked faster (nobody is walking), 'unseen' while a sky still stands before it; then the two nearest; the rest once he is on his way.
 export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, opening = false) {
-  if (!all.length) return
+  if (!all.length || held) return // (held: chariot race hook)
   pump(opening ? 3 * SLICE : SLICE)
   day = Math.max(0, 1 - lamp)
   for (const q of all) {
@@ -516,6 +516,55 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
     }
   }
 }
+// ---- Chariot race hook (chariot-view.js): one building kept whole for as long as a race lasts, whatever the lens's distance, and
+// nothing else of them: a lap crosses it from end to end every half a minute, and nothing may be fetched or let go meanwhile.
+let held = null, toFetch = []
+export function holdGreat(id, skip = () => false) {
+  held = id ? all.find((q) => q.o.id === id) : null
+  if (!held) return
+  jobs.length = 0
+  for (const q of all) {
+    if (q !== held) { release(q); for (const m of Object.values(q.low).flat()) (m.visible = true), (m.userData.share.value = 1); continue }
+    for (const k of Object.keys(q.asked)) if (!q.near[k] || skip(k)) { const all = q.near[k]; all?.forEach(drop); for (const part of [q.near, q.mix, q.asked]) delete part[k] } // (what was on its way is asked for again)
+    q.close = true
+    toFetch = [...Object.keys(q.o.draw), ...Object.keys(q.o.doors || {}), 'crowd'].filter((k) => !skip(k) && !q.asked[k])
+  }
+}
+// A few milliseconds of unpacking a frame; the share that is here, 1 when all of it is, and then it is shown.
+export function heldGreat(ms = 8) {
+  if (!held) return 0
+  pump(ms)
+  const want = Object.keys(held.asked), here = want.filter((k) => held.near[k]).length
+  while (toFetch.length && Object.keys(held.asked).length - here < 2) fetchPiece(held, toFetch.shift()) // (two at a time: each is text first, and all of them at once would lie in memory together)
+  if (here < want.length || toFetch.length || jobs.length) return Math.min(0.99, here / (want.length + toFetch.length))
+  for (const k of want) for (const m of held.near[k]) (m.visible = true), (m.userData.share.value = 1)
+  for (const [k, low] of Object.entries(held.low)) { const on = !held.near[k]; for (const m of low) (m.visible = on), (m.userData.share.value = 1); if (!on) held.mix[k] = 1 }
+  held.crowd.version('near')
+  return 1
+}
+// Presses flat what of a piece lies in a box (the egg and dolphin counters, which move while a race runs); returns the way back.
+export function flatten(name, inside, to) {
+  const back = []
+  for (const m of held?.near[name] || []) {
+    const { data } = m.geometry.attributes.position, a = data?.array
+    if (!a) continue
+    for (let i = 0; i < a.length; i += 4) if (inside(a[i] * m.scale.x + m.position.x, a[i + 1] * m.scale.y + m.position.y, a[i + 2] * m.scale.z + m.position.z)) back.push([a, i + 1, a[i + 1]]), (a[i + 1] = Math.round((to - m.position.y) / m.scale.y))
+    data.needsUpdate = true; back.push(data)
+  }
+  return () => { for (const q of back) Array.isArray(q) ? (q[0][q[1]] = q[2]) : (q.needsUpdate = true) }
+}
+// Chariot race hook: people of the held building who stand at these spots go below ground; returns the way back.
+export function clearMen(spots) {
+  const back = []
+  held?.crowd?.group.traverse((m) => {
+    const at = m.geometry?.attributes.place, a = at?.array
+    if (!a) return
+    for (let i = 0; i < a.length; i += 4) if (spots.some(([x, z]) => Math.hypot(a[i] - x, a[i + 2] - z) < 0.6)) back.push([a, i + 1, a[i + 1], at]), (a[i + 1] -= 60)
+    at.needsUpdate = true
+  })
+  return () => { for (const [a, i, y, at] of back) (a[i] = y), (at.needsUpdate = true) }
+}
+export function crowdMoves(full, cheer, t) { if (held?.crowd) held.crowd.share((held.full = full)), held.crowd.cheer(cheer), t === null || held.crowd.time(t % 3600) }
 // Is every outside in the picture here in full?
 export const greatsReady = () => all.every((q) => !q.ahead || outsides(q).every((k) => q.away >= from(q.o, k) || q.near[k] || (!q.asked[k] && sizes.has(q.o.id + '-' + k)))) // (or it waits for room)
 // While the city's shadows are drawn, the distant versions stand for all.

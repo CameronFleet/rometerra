@@ -14,7 +14,7 @@ export function multiplayer({ s, p, view, notify }) {
   const url = serverUrl()
   const scene = view.rootAt({ x: 0, z: 0 }) // M3: the others are all in Rome until M4's server
   // M3: this server only knows the city, so while he is in a region the others see him at the quay he left from.
-  const wire = () => regionOf(p)?.city || p
+  const wire = () => busy.at || regionOf(p)?.city || p // games: racing, he stays at the stables for the others
   const others = new Map() // id -> { name, fig, shade, track, tag, bubble, emote }
   let ws = null,
     state = url ? 'off' : 'disabled', // off | connecting | online | offline | refused | full | disabled
@@ -385,7 +385,7 @@ export function multiplayer({ s, p, view, notify }) {
       const q = sample(o.track, now)
       if (!q) continue
       const g = o.fig.g
-      g.visible = o.shade.visible = !(busy.word && Math.hypot(q.x - p.x, q.z - p.z) < 60) // games: his bout is his alone
+      g.visible = o.shade.visible = !busy.at && !(busy.word && Math.hypot(q.x - p.x, q.z - p.z) < 60) // games: his bout is his alone
       const moving = Math.hypot(q.x - g.position.x, q.z - g.position.z) > 0.002
       if (moving) o.face = Math.atan2(q.x - g.position.x, q.z - g.position.z)
       g.position.set(q.x, 0.092, q.z)
