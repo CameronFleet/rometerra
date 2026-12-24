@@ -230,7 +230,7 @@ export const text = {
     },
     net: {
       name: 'Retiarius', say: 're-ti-AH-ri-us', means: 'The net man',
-      how: 'Throw when he wobbles. Then go and fetch the net.',
+      how: 'Throw when he wobbles. Then go and fetch it.',
       cost: 'No shield: the red hurts you most.',
       beats: 'murmillo', fears: 'secutor',
       joke: ['crowd', 'You’ve forgotten your helmet, love!'],
