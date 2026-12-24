@@ -49,15 +49,15 @@ test('each stays on its lot, but for the eaves', () => {
 })
 // (Open ground: all four cells of the metre grid round the spot. The lots are turned, so a wall's skin shares a cell with the street.)
 const open = (x, z) => [Math.floor(x), Math.ceil(x)].every((a) => [Math.floor(z), Math.ceil(z)].every((c) => walkable(a, c)))
-test('nothing solid stands or hangs where people walk, from the shin (0.55 m) to 2.4 m', () => {
+test('nothing solid stands or hangs where people walk, from the shin (0.40 m) to 2.4 m', () => {
   for (const id of IDS) {
     const bad = new Map()
     for (const { k, at } of triangles(id)) {
       const n = Math.min(60, Math.ceil(Math.max(...[0, 1, 2].map((i) => { const a = at[i], b = at[(i + 1) % 3]; return Math.hypot(a.X - b.X, a.y - b.y, a.Z - b.Z) })) / 0.35))
-      if (Math.max(...at.map((p) => p.y)) < 0.55 || Math.min(...at.map((p) => p.y)) > 2.4) continue
+      if (Math.max(...at.map((p) => p.y)) < 0.4 || Math.min(...at.map((p) => p.y)) > 2.4) continue
       for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) {
         const w = [i / n, j / n, 1 - (i + j) / n], q = (f) => w.reduce((s, e, m) => s + e * at[m][f], 0), y = q('y')
-        if (y < 0.55 || y > 2.4) continue
+        if (y < 0.4 || y > 2.4) continue
         const x = q('X'), z = q('Z')
         if (open(x, z)) bad.set(`${k} ${q('u').toFixed(0)},${q('v').toFixed(0)}`, y.toFixed(1))
       }
