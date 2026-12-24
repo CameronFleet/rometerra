@@ -46,7 +46,7 @@ export const spender = (roll) => good(roll, { keep: 0 }) // the same hands, but 
 export const careful = (roll) => good(roll, { spare: 1.9, hand: 0.3, late: 12 })
 export const bold = (roll) => good(roll, { spare: 0.12, hand: 0.12 })
 // One thumb on glass: moved only now and then, a quarter of a second behind what it sees, never quite still.
-export function thumb(roll, { spare = 1.05, late = 18 } = {}) {
+export function thumb(roll, { spare = 1.3, late = 18 } = {}) {
   const mind = good(roll, { spare, hand: 0.5, late, tuck: false })
   let early = 0, turn = -1
   let at = { lean: 0, pull: 0 }, goal = at, next = 0

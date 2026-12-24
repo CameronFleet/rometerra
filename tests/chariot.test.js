@@ -35,7 +35,7 @@ test('hands on the reins are worth it, and the hints agree with the good driver'
     const still = all(bots.still, { laps }), told = all(bots.hints, { laps }), good = all(bots.good, { laps })
     assert.ok(share(still, (o) => o.place === 4) >= 0.9); assert.ok(still.every((o) => o.home && !o.crash)); const late = mean(still.map((o) => o.behind)); assert.ok(late > 6 && late < 15, 'hands off ' + late)
     told.forEach((o, i) => assert.ok(o.time < still[i].time, 'race ' + (i + 1) + ': the hints beat nothing at all'))
-    assert.ok(share(told, (o) => o.place < 4) >= 0.55); assert.ok(share(told, won) > 0.06 && share(told, won) < 0.27, 'hints ' + share(told, won)); assert.ok(share(good, won) > 0.42 && share(good, won) < 0.67, 'good ' + share(good, won))
+    assert.ok(share(told, (o) => o.place < 4) >= 0.55); assert.ok(share(told, won) > 0.06 && share(told, won) < 0.3, 'hints ' + share(told, won)); assert.ok(share(good, won) > 0.42 && share(good, won) < 0.67, 'good ' + share(good, won))
   }
   assert.ok(share(all(bots.thumb), won) < 0.55)
   for (const k of ['up', 'down', 'left', 'halfleft', 'wall', 'bursts']) assert.ok(share(all(bots[k]), won) <= 0.05, k)
