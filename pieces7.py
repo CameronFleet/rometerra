@@ -67,7 +67,7 @@ def campus(part):
     return s.out(CMx)
 CMx=dict(voice2=-20.5,voice=-26,lyre=-22,kithara=-28,bass=-26,bed=-32,drum=-25.5,pan=-33,horns=-27)
 # ---- PLENTY OF HOT WATER: acres of marble, an organ in the next room but one, and drips
-GO=parse('C5:4|B4:3 A4:1|A4:4|G4:2 B4:2|E5:4|D5:2 B4:2|C5:4|r:4|A4:3 G4:1|C5:2 E5:2|D5:3 B4:1|C5:4')
+GO=parse('C5:4|B4:2 D5:2|A4:4|G4:2 B4:2|E5:4|D5:2 B4:2|C5:4|r:4|A4:3 G4:1|C5:2 E5:2|D5:3 B4:1|C5:4')
 GB='F|G|F|G|Am|G|F|F|F|C|G|F'.split('|')
 def greatbaths(part):
     s=Band(12 if part<3 else 4,4,64,1020+part,1.5,tail=9);r=s.rng
@@ -108,7 +108,7 @@ def badnews(part):
     return s.out(BM_,BW_)
 BM_=dict(strings=-20.5,bed=-25.5,voice=-21.5,drum=-34);BW_=dict(strings=.6,bed=.4,voice=.6)
 # ---- MIND THE ECHO: a large hall. He tries a phrase, the hall repeats it. He tries a cough. The hall repeats that too
-EC=[('A4 C5 E5','Am',(0,.5,1)),('D5 B4 G4','G',(0,.75,1)),('A4 D5 F#5','D',(0,.25,.5)),('G5 E5 C5','C',(0,.67,1)),('B4 D5 G4 A4','G',(0,.25,.75,1.25)),('A4 E5','Am',(0,1)),(None,None,None),('C5 B4 A4','Am',(0,.33,.67))]
+EC=[('A4 C5 E5','Am',(0,.5,1)),('D5 B4 G4','G',(0,.25,1)),('A4 D5 F#5','D',(0,.25,.5)),('G5 C5 E5','C',(0,.67,1)),('B4 D5 G4 A4','G',(0,.25,.75,1.25)),('A4 E5','Am',(0,1)),(None,None,None),('C5 B4 A4','Am',(0,.33,.67))]
 def echo(part):
     s=Band(16 if part<3 else 5,4,92,1040+part,1.4,tail=6);r=s.rng
     def say(b,ms,v=.7,k='clar',n=4,on=(0,.5,1)):

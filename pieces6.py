@@ -105,7 +105,7 @@ def feud(part):
             s.pipe([(b+at,d*.92,m,v if p==0 or d>2 else v-.12)],'bsn','voice',.45,0,breathy=False)
             if m in(52,47): s.blow(b+at,d,m,v,('tbn','horn'),pan=.45,att=.015,scoop=.35)
     def ground(i,side,full=False):
-        b=i*7;x,y={4:(45,40),5:(38,45),6:(43,36),9:(45,40),13:(38,43),14:(36,43)}.get(i,(40,47)) if part==1 else (40,47)
+        b=i*7;x,y={4:(45,40),5:(38,45),2:(40,38),6:(43,36),8:(40,38),9:(45,40),13:(38,43),14:(36,43)}.get(i,(40,47)) if part==1 else (40,47)
         for p,m,v in((0,x,.8),(3,x,.55),(5,y,.6)): s.bs(b+p,m,v,.7);s.spic(b+p,m+12,v*.8,-.2*side)
         for p,k,v in((0,'d',.75),(2,'k',.35),(3,'d',.5),(5,'k',.55),(6,'k',.35)): s.dr(b+p,k,v,-1)
         if side<=0 or full: s.cl(b+3,.55,2,0,-.5);s.cl(b+5,.6,2,0,-.5)          # Clodius's side snap their fingers
@@ -168,7 +168,7 @@ def leftbank(part):
         return s.out(LBM)
     for i,c in enumerate(LC):
         lo,v4=CH[c];b=i*10;v4=V({'Em':'E3 B3 E4','D':'D3 F#3 A3'}.get(c,v4));lo=lo if lo<46 else lo-12
-        for p,ms,v in((0,[lo+12],.6),(2,v4[1:2],.32),(3,v4[1:],.5),(5,v4[1:],.46),(7,v4[1:2],.28),(8,v4[2:]+v4[1:2],.42)): s.pl(b+p,ms,v*(.85 if part==1 else 1),'kithara',.35,tau=.7,sp=.012,dur=1.5)
+        for p,ms,v in((0,[lo+12],.6),(2,[57] if i==6 else v4[1:2],.32),(3,v4[1:],.5),(5,v4[1:],.46),(7,v4[1:2],.28),(8,v4[2:]+v4[1:2],.42)): s.pl(b+p,ms,v*(.85 if part==1 else 1),'kithara',.35,tau=.7,sp=.012,dur=1.5)
         s.bs(b,lo,.62);s.bs(b+5,lo+7 if lo<41 else lo-5 if lo-5>33 else lo,.45)
         for p,k,v in((0,'d',.6),(3,'k',.42),(5,'d',.4),(8,'k',.45),(9,'k',.25)): s.dr(b+p,k,v,-1)
         if i%2: s.wd(b+9.2,.32,-14,.6)                                          # hull against the quay
