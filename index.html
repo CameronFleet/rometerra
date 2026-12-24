@@ -33,7 +33,7 @@
           const tell = document.createElement('p'), pause = (ms) => new Promise((r) => setTimeout(r, ms)), until = performance.now() + 20000
           tell.id = 'slow'
           tell.role = 'status'
-          tell.style.cssText = 'margin:0;color:#f3e6c8;font:16px/1.4 Georgia,serif;text-align:center'
+          tell.style.cssText = 'margin:0 auto;color:#f3e6c8;font:16px/1.4 Georgia,serif;text-align:center'
           tell.textContent = 'Slow connection. Still fetching Rome.'
           document.querySelector('#welcome .arrival')?.append(tell)
           while (!(await Promise.race([fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok, () => false), pause(5000)]))) {
