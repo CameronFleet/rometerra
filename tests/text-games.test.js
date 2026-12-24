@@ -42,7 +42,7 @@ test('sand: the nine types fit a card, and beats and fears agree', async () => {
   const { types: T } = (await import('../quests/text-sand.js')).text
   for (const id of T.order) {
     const t = T[id]
-    assert.ok(t.how.length <= 48 && t.means.length <= 26 && t.joke[1].length <= 80, id)
+    assert.ok(t.how.length <= 48 && t.cost.length <= 48 && t.means.length <= 26 && t.joke[1].length <= 80, id)
     if (t.beats) assert.equal(T[t.beats].fears, id)
     if (t.fears) assert.equal(T[t.fears].beats, id)
     if (t.beats) assert.ok(T.match.replace('{beats}', T[t.beats].name).replace('{fears}', T[t.fears].name).length <= 52, id)

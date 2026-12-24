@@ -21,6 +21,8 @@ export const cast = {
   segomar: { name: 'Segomar', who: 'A Gaul with a very long sword and very good manners.', voice: 'Gentle, enormous, apologises first.' },
   rusticus: { name: 'Rusticus', who: 'A Samnite. Lives behind his shield.', voice: 'Slow, content. In no hurry to come out.' },
   bis: { name: 'Bis', who: 'A Thracian, properly Didius. Bis means “twice”.', voice: 'Quick. Says everything twice.' },
+  pacatus: { name: 'Pacatus', who: 'A murmillo. The name means “peaceful”.', voice: 'Patient. Treats every blow as a question.' },
+  mox: { name: 'Mox', who: 'A secutor. The name means “soon”.', voice: 'Always arriving.' },
   florus: { name: 'Florus', who: 'The net man.', voice: 'Airy, vain, already leaving.' },
   crowd: { name: 'a voice in the stands', who: 'The people of Rome, eating.', voice: 'Various.' },
 }
@@ -174,66 +176,77 @@ export const text = {
 
   // The nine types, for the card where the player picks one. `name` is what he sees; `say` how to say it, where
   // that helps; `means` stands under the name; `how` is what to do; `joke` is said once, when he first picks it.
-  // `beats` and `fears` are a proposal until the builder's simulation has settled them: the line on the card is
-  // made from them with `match`, so the words never disagree with the rules. The provocator is even with everyone.
+  // `cost` is what the type pays for it, on its own line ('' for none). `beats` and `fears` follow the builder's
+  // rules and may move: the line on the card is made from them with `match`, so words and rules never disagree.
+  // `now` are the six of the first batch; the other three have no `beats` or `fears` yet.
   types: {
     title: 'What will you be?',
     older: 'One of the older kinds',
     match: 'Good against the {beats}. Fears the {fears}.',
     evenAll: 'An even match for everyone.',
-    order: ['samnite', 'gaul', 'thracian', 'murmillo', 'hoplomachus', 'secutor', 'net', 'provocator', 'dimachaerus'],
+    now: ['murmillo', 'thracian', 'secutor', 'net', 'samnite', 'gaul'],
+    order: ['murmillo', 'thracian', 'secutor', 'net', 'samnite', 'gaul', 'hoplomachus', 'provocator', 'dimachaerus'],
     samnite: {
       name: 'Samnite', say: '', means: '', older: true,
       how: 'Big shield in front. Let him come to you.',
+      cost: '',
       beats: 'gaul', fears: 'thracian',
       joke: ['pontia', 'The oldest kind there is. That shield has had more paint than my ladder.'],
     },
     gaul: {
       name: 'Gaul', say: '', means: '', older: true,
       how: 'Long sword, wide swings. Stay at arm’s length.',
+      cost: '',
       beats: 'thracian', fears: 'samnite',
       joke: ['bucco', 'Mind the lamps with that. Mind the benches. Mind me.'],
     },
     thracian: {
       name: 'Thracian', say: '', means: '',
-      how: 'Small shield, bent blade. Two quick cuts.',
+      how: 'Quick. A cut from the side counts double.',
+      cost: '',
       beats: 'samnite', fears: 'gaul',
       joke: ['bucco', 'I had one of those swords straightened once. He cried.'],
     },
     murmillo: {
       name: 'Murmillo', say: 'mur-MIL-oh', means: 'The one with the fish',
-      how: 'Big shield, short sword. Get in close.',
-      beats: 'hoplomachus', fears: 'net',
+      how: 'Tap him as the red fills: your shield takes it.',
+      cost: 'Slow on his feet.',
+      beats: 'secutor', fears: 'net',
       joke: ['crowd', 'Look out! There’s a fish on your head!'],
     },
     hoplomachus: {
       name: 'Hoplomachus', say: 'hop-LOM-a-kus', means: 'The one with the spear',
       how: 'Long spear, small round shield. Jab, step back.',
-      beats: 'dimachaerus', fears: 'murmillo',
+      cost: '',
+      beats: '', fears: '',
       joke: ['pontia', 'Eleven letters. Bucco wants me to write “the Greek”.'],
     },
     secutor: {
       name: 'Secutor', say: 'seh-KOO-tor', means: 'The Chaser',
-      how: 'Smooth helmet, big shield. Keep after him.',
-      beats: 'net', fears: 'dimachaerus',
-      joke: ['bucco', 'Two little holes to see through. The last one chased a pillar.'],
+      how: 'Dodge, then charge. The first blow is heavy.',
+      cost: 'Small eyeholes: you see the red a moment late.',
+      beats: 'net', fears: 'murmillo',
+      joke: ['bucco', 'Two little holes to see through. The last one bowed to a pillar.'],
     },
     net: {
-      name: 'Net man', say: '', means: 'Net, trident, no helmet',
-      how: 'Throw the net. If it misses, go and fetch it.',
+      name: 'Retiarius', say: 're-ti-AH-ri-us', means: 'The net man',
+      how: 'Throw when he wobbles. Then go and fetch the net.',
+      cost: 'No shield: the red hurts you most.',
       beats: 'murmillo', fears: 'secutor',
       joke: ['crowd', 'You’ve forgotten your helmet, love!'],
     },
     provocator: {
       name: 'Provocator', say: 'pro-vo-KAH-tor', means: 'The Challenger',
       how: 'Breastplate, shield, short sword. Steady.',
+      cost: '',
       beats: '', fears: '',
       joke: ['pontia', 'They used to fight each other. Nobody knew which one to clap.'],
     },
     dimachaerus: {
       name: 'Dimachaerus', say: 'di-ma-KAI-rus', means: 'Two Knives',
       how: 'Two blades, no shield. Don’t stand still.',
-      beats: 'secutor', fears: 'hoplomachus',
+      cost: '',
+      beats: '', fears: '',
       joke: ['pontia', 'I’ve never painted one. Nobody can tell me what they wear.'],
     },
   },
@@ -282,6 +295,28 @@ export const text = {
       beaten: 'I give up. I give up.',
       victory: 'Got you. Got you.',
       again: 'Back again? Back again?',
+    },
+    pacatus: {
+      name: 'Pacatus', style: 'murmillo', wins: 12,
+      manner: 'Never starts it. Always answers.',
+      enter: 'Go on, then. Ask.',
+      warn: ['You did ask.', 'Answering!', 'Since you mention it.', 'My turn.'],
+      turn: 'Right. Now I’ve a question for you.',
+      turnTip: 'He’s stopped waiting. He comes to you now. Go round the shield.',
+      beaten: 'No further questions.',
+      victory: 'Was that all you wanted to know?',
+      again: 'You’ve thought of another one.',
+    },
+    mox: { // “Mox” is Latin for “soon”.
+      name: 'Mox', style: 'secutor', wins: 12,
+      manner: 'Charges. Step aside and he runs right past.',
+      enter: 'Can’t stop!',
+      warn: ['Coming!', 'Nearly there!', 'Out of the way!', 'Which way did he go?'],
+      turn: 'There and back, this time!',
+      turnTip: 'He charges twice now. Step aside, then step aside again.',
+      beaten: 'Could somebody open this helmet?',
+      victory: 'Was that you? I thought it was a pillar.',
+      again: 'I know that shape.',
     },
     // Later, opponent only.
     florus: {
