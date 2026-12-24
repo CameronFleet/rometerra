@@ -356,6 +356,16 @@ export const text = {
   // The person at the Circus for free races.
   atCircus: {
     ride: ['Sura', 'Climb in'], // the button there while the ride waits
+    here: 'Circus Maximus', // over "Race", on the button anywhere in the Circus
+    // The quest begun from that button: Titus's errand and Sura's answer, told short.
+    short: [
+      ['narrator', 'Titus had given me a letter for Sura, who drives for the Whites. “Urgent”, it said. Three times.'],
+      ['narrator', 'Sura takes no letters. “Say it to me at the turn,” he said. So I climbed in.'],
+    ],
+    climb: 'Climb in',
+    first: 'Finish “{name}” first.',
+    door: 'Go to the stables',
+    errand: ['Race at the Circus', 'Two laps, four teams', 'Celsa has a chariot for you at the stables.', 'Titus has a letter for a driver at the Circus. It ends with you holding the reins.'],
     name: 'Celsa',
     role: 'Keeper of the stables · Circus Maximus',
     greet: [

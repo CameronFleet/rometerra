@@ -7,6 +7,7 @@ import { sites, residents, districts, distance } from './world.js'
 import { places } from './registry.js'
 import { stepPlace } from './quests.js'
 import { arena } from './boss-data.js'
+import { text as raceText } from './quests/text-races.js' // races
 import { isTracked } from './quest-pill.js'
 
 const rooms = ['Changing room', 'Cold plunge', 'Warm room', 'Hot room']
@@ -47,6 +48,11 @@ export function errands(s, p = s) {
   const voices = near(Object.keys(residents).filter((id) => !s.heard.includes(id)))
   if (voices[0]) add({ id: 'voices', kind: 'task', name: 'Street voices', sub: s.heard.length + ' of ' + Object.keys(residents).length + ' neighbours heard · ' + voices[0].name, text: 'Seek out their stories to train Oratory.', at: voices[0], go: 'go ' + voices[0].id, more: [['Meet the neighbours', 'voices']] })
   add({ id: 'cacus', kind: 'task', name: 'Cacus of the Aventine', sub: 'Boss · the fire pit', text: 'A fire-breathing giant sleeps in the pit below the Aventine. Offer flame at his altar to wake him, alone or with other citizens, and step out of the red rings he paints. He drops 12 denarii, and sometimes Cacus’s mantle or Vulcan’s fang. Bring decent kit: about Brawling 12 and a spear, sword or sling.', at: arena, go: 'firepit' })
+  // races: a chariot waits at the Circus, for whoever has the First Day behind him.
+  if (places['race-stables'] && s.quests?.prologue?.done && s.intro == null) {
+    const [name, sub, free1, first] = raceText.atCircus.errand
+    add({ id: 'race', kind: 'task', name, sub, text: s.quests['both-hands']?.done ? free1 : first, at: places['race-stables'], go: 'circus door' })
+  }
   for (const e of out) e.d = distance(e.at, p)
   return out.sort((a, b) => a.d - b.d)
 }
