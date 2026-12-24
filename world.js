@@ -1314,6 +1314,8 @@ if (PLAN) {
       if (cells[key(x, z)] && !deck(x, z) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => cells[key(x + a, z + b)] && deck(x + a, z + b) && high(x + a, z + b) - high(x, z) >= 0.9)) under.push([x, z])
   for (const [x, z] of under) (cells[key(x, z)] = 0), landmarkCells.add(x + ',' + z)
 }
+// Water he is swimming in (bathe.js): open(x, z) while he is, or null. Nobody else ever walks there.
+export const flood = { open: null }
 // M3: ground outside the walls (regions.js) has its own grid; the city's is unchanged.
 const cityWalkable = (x, z) =>
   Number.isInteger(x) &&
@@ -1322,7 +1324,7 @@ const cityWalkable = (x, z) =>
   x <= X1 &&
   z >= Z0 &&
   z <= Z1 &&
-  !!cells[key(x, z)]
+  (!!cells[key(x, z)] || !!flood.open?.(x, z))
 export const walkable = (x, z) => {
   const r = regionAt(x, z)
   return r ? regionWalkable(r, x, z) : cityWalkable(x, z)
