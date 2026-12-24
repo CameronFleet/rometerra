@@ -16,9 +16,10 @@ scene.background = new T.Color(0xf0dcae)
 scene.add(new T.HemisphereLight(0xcfe4ff, 0xf6c8a6, 1.28))
 const sun = new T.DirectionalLight(0xfff0d4, 2.95)
 sun.castShadow = true
-sun.shadow.mapSize.set(2048, 2048)
-Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 })
-sun.shadow.normalBias = 0.03
+sun.shadow.mapSize.set(4096, 4096)
+Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 50 })
+sun.shadow.normalBias = 0.05
+sun.shadow.bias = -0.0008
 scene.add(sun, sun.target)
 const sand = new T.Mesh(new T.CircleGeometry(60, 40).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0xe3bd7c, roughness: 1 }))
 sand.receiveShadow = true
@@ -82,7 +83,19 @@ function cost(a) {
   a.g.traverseVisible((m) => m.isMesh && !m.userData.kept && (draws++, (tris += (m.geometry.index || m.geometry.attributes.position).count / 3)))
   return { draws, tris: Math.round(tris) }
 }
-window.kit = { T, TYPES, add, set, clear, shoot, cost, men, info: R.info }
+// The picture with words painted on it, as a JPEG. labels: [[words, x, y, size], ...]
+function picture(labels = []) {
+  const c = document.createElement('canvas'), from = R.domElement
+  c.width = from.width
+  c.height = from.height
+  const g = c.getContext('2d')
+  g.drawImage(from, 0, 0)
+  g.textAlign = 'center'
+  g.fillStyle = '#4a2413'
+  for (const [words, x, y, size] of labels) (g.font = '700 ' + size + 'px Cinzel, Georgia, serif'), g.fillText(words, x, y)
+  return c.toDataURL('image/jpeg', 0.92)
+}
+window.kit = { picture, T, TYPES, add, set, clear, shoot, cost, men, info: R.info }
 if (!new URLSearchParams(location.search).has('hold')) {
   Object.keys(TYPES).forEach((type, i) => { for (const k of [0, 1, 2]) add({ type, x: (i - 4) * 2.4, z: -k * 3.4, yaw: [0, 0.75, Math.PI][k], pose: 'guard' }) })
   let last = 0

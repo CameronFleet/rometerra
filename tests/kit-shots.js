@@ -24,6 +24,7 @@ try {
   page.on('pageerror', (e) => (bad++, console.log('PAGE ERROR', e.message)))
   page.on('console', (m) => m.type() === 'error' && console.log('console', m.text()))
   await page.goto('http://127.0.0.1:' + server.address().port + '/tests/kit-gallery.html?hold=1')
+  await page.evaluate(async () => { const f = new FontFace('Cinzel', 'url(/cinzel.woff2)', { weight: '400 900' }); document.fonts.add(await f.load()) })
   await page.waitForFunction(() => document.title === 'ready', null, { timeout: 60000 })
   for (const { name, men, shot } of plan) {
     const [url, cost] = await page.evaluate(([men, shot]) => {
@@ -31,9 +32,9 @@ try {
       if (men) k.clear(), men.forEach(k.add)
       if (!shot) return [null, k.men.map(k.cost)]
       k.shoot(shot)
-      return [document.querySelector('canvas').toDataURL('image/png'), k.men.map(k.cost)]
+      return [k.picture(shot.labels), k.men.map(k.cost)]
     }, [men, shot])
-    if (url) await writeFile(out + '/' + name + '.png', Buffer.from(url.split(',')[1], 'base64'))
+    if (url) await writeFile(out + '/' + name + '.jpg', Buffer.from(url.split(',')[1], 'base64'))
     console.log(name, cost.map((c) => c.draws + ' draws ' + c.tris + ' tris').join(' | '))
   }
 } finally {
