@@ -82,9 +82,10 @@ export const people = [
 // Is he to see the rooms (true) or the new house? He in the lot at (u, v), the lens at (eu, ev), all in its own metres; was: what he saw
 // a moment ago. The house keeps up a hall behind its gate, as deep as the lens can hang behind him, and it is changed for the rooms once
 // the lens itself has come in through the gate, or he has gone to that hall's end or side. Each border has half a metre of slack both ways.
-export function within({ w, d }, { z, U, D }, u, v, eu, ev, was) {
+// round: the lot's wall is a ring that far out, and its corners are street (kit-tombs.js).
+export function within({ w, d }, { z, U, D, round }, u, v, eu, ev, was) {
   const s = was ? 0.6 : -0.6
-  if (Math.abs(u) > w / 2 || Math.abs(v) > d / 2) return false
+  if (round ? Math.hypot(u, v) > round : Math.abs(u) > w / 2 || Math.abs(v) > d / 2) return false
   if (v < z - D + 1.6 + s || (v < z - 1.6 && Math.abs(u) > U - 1 - s)) return true
   return ev < z - 1.2 + s && Math.abs(eu) < w / 2 && ev > -d / 2
 }

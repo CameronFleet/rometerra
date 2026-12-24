@@ -450,3 +450,4 @@ function crane(b, x, z, WOOD) {
   b.sway(0.03, () => { b.box(l[0], l[1], l[2], 2.2, 1.1, 1.3, WHITE, 'fblrtd'); if (N) for (const s of both) b.limb([l[0], l[1] + 1.7, l[2]], [l[0] + s * 0.9, l[1] + 1.1, l[2]], 0.05, 0.05, P.rope, 3, false) })
 }
 export default { id: 'kit-bigbaths', kind: 'grand', name: 'The great baths', pieces: { 'bigbath-constantine': { draw: constantine }, 'bigbath-constantine-back': { draw: constantineBack }, 'bigbath-trajan': { draw: trajan }, 'bigbath-trajan-back': { draw: trajanBack }, 'bigbath-neronis': { draw: nero }, 'bigbath-agrippa': { draw: agrippa }, 'bigbath-philip': { draw: philip } } }
+export { put, arch, semi, crown, wall, block, flat, slope, gabled, pillar, statue, tree, bush, porch, gateWall } // (kit-tombs.js builds with them too)
