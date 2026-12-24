@@ -3,7 +3,7 @@
 //   pace: how much the rivals have learnt from him, in steps; lost: 0 after a win, 1 or 2 races in a row that he didn't win
 // A build that doesn't know it carries it along untouched; anything malformed in it is dropped, never the save.
 import { level } from './xp.js'
-import { COLOURS, LEVEL } from './chariot.js'
+import { COLOURS, LEVEL, dice } from './chariot.js'
 const count = (n) => Number.isSafeInteger(n) && n >= 0
 const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
 const EMPTY = { races: 0, wins: 0, best: 0, shaves: 0 }, NONE = () => ({ ...EMPTY })
@@ -27,6 +27,17 @@ function learn(r, won, ahead = 0) {
 }
 // What Celsa knows of it: quicker, slower, top (they can't do more), or nothing.
 export const talkOf = (s) => { const r = seen(s); return r.pace === undefined ? '' : r.lost === 0 ? (r.pace === QUICKEST ? 'top' : 'quicker') : r.lost === 2 && r.pace > SLOWEST ? 'slower' : '' }
+// Ribbons on his chariot, for wins: how many, and when the next comes.
+export const RIBBONS = [3, 8, 15]
+export const ribbons = (wins) => RIBBONS.filter((n) => wins >= n).length
+// Who is on form for his next race: known beforehand, never the same twice running, never his own colour.
+export function starOf(s) {
+  const n = seen(s).races, them = COLOURS.filter((c) => c !== colourOf(s))
+  const three = (a) => { const roll = dice(a * 7919 + 17), l = [...them]; for (let i = 2; i > 0; i--) { const j = Math.floor(roll() * (i + 1)); [l[i], l[j]] = [l[j], l[i]] } return l }
+  const list = three(Math.floor(n / 3)), before = n > 2 ? three(Math.floor(n / 3) - 1)[2] : '' // (each once in three races)
+  if (before === list[0]) [list[0], list[1]] = [list[1], list[0]]
+  return list[n % 3]
+}
 // The same without writing to a save that has none yet.
 export const seen = (s) => (plain(s.games?.race) ? races(s) : NONE())
 export const colourOf = (s) => seen(s).colour || 'white'
@@ -34,7 +45,7 @@ export const paint = (s, colour) => COLOURS.includes(colour) && (races(s).colour
 // Denarii, by place and by how far he has come in life: the same every time, so small that an hour of nothing but races stays inside
 // docs/progression/economy.csv. Not home: nothing. More only for his very first win, and for a best time beaten by half a second.
 export const FIRST = 25, BETTER = 5
-export const purse = ({ home, place }, lv = 1) => (home ? (lv < 10 ? [2, 1, 0, 0] : lv < 25 ? [4, 3, 2, 1] : [5, 4, 2, 1])[place - 1] || 0 : 0)
+export const purse = ({ home, place }, lv = 1) => (home ? (lv < 10 ? [2, 1, 1, 0] : lv < 25 ? [5, 3, 2, 1] : [6, 4, 2, 1])[place - 1] || 0 : 0)
 // Athletics. The best driver, race after race for an hour, stays inside docs/PROGRESSION.md's rates (tests/chariot-record.test.js).
 // Taken out of it: a little, by how far he came (share). A shorter race pays its part.
 export function xpFor(lv, { home, place, shaved = 0, share = 1, laps = 2 }) {
@@ -54,5 +65,5 @@ export function settle(s, result, free = false) {
   const pace = free ? learn(r, won, result.ahead) : 0
   s.gold += gold + firstWin
   s.xp.Athletics += xp
-  return { gold, firstWin, xp, best: r.best / 100, newBest: better, pace }
+  return { gold, firstWin, xp, best: r.best / 100, newBest: better, pace, wins: r.wins, ribbon: won && RIBBONS.includes(r.wins) }
 }

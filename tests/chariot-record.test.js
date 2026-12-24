@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fresh, restore } from '../game.js'
 import { saveFile } from '../mapsave.js'
-import { settle, seen, purse, xpFor, paint, colourOf, levelOf, talkOf, races, SLOWEST, QUICKEST } from '../chariot-record.js'
+import { settle, seen, purse, xpFor, paint, colourOf, levelOf, talkOf, races, starOf, ribbons, SLOWEST, QUICKEST } from '../chariot-record.js'
 import { quests } from '../quests/races.js'
 const run = (o) => ({ home: true, place: 2, time: 97.31, shaved: 1, laps: 2, share: 1, ...o })
 test('a better place pays more; staying out pays no purse', () => {
@@ -39,12 +39,19 @@ test('the rivals learn from his wins and ease after two losses, within the caps,
 })
 test('a practised hand settles near 55 wins in a hundred; a slow follower is last less than once in four; better races are better places', async () => {
   const { run: race } = await import('./chariot-sim.js'), { practised, read450 } = await import('../chariot-bots.js')
-  const career = (make, from) => { const s = fresh(), all = []; for (let i = 0; i < 430; i++) { const o = race(from + i, make, { level: levelOf(s), you: 'white' }); settle(s, run({ place: o.place, home: o.home, time: o.time, ahead: o.margin || 0 }), true); if (i >= 30) all.push([o.time ?? 999, o.place]) }
-    all.sort((a, b) => a[0] - b[0]); const won = (l) => l.filter((o) => o[1] === 1).length / l.length; return { won: won(all), last: all.filter((o) => o[1] === 4).length / 400, quarters: [0, 1, 2, 3].map((i) => won(all.slice(i * 100, i * 100 + 100))), pace: seen(s).pace } }
+  const career = (make, from) => { const s = fresh(), all = []; for (let i = 0; i < 430; i++) { const o = race(from + i, make, { level: levelOf(s), star: starOf(s), you: 'white' }); settle(s, run({ place: o.place, home: o.home, time: o.time, ahead: o.margin || 0 }), true); if (i >= 30) all.push([o.time ?? 999, o.place, o.winner]) }
+    all.sort((a, b) => a[0] - b[0]); const won = (l) => l.filter((o) => o[1] === 1).length / l.length, lost = (l) => { const n = {}, m = l.filter((o) => o[1] > 1); for (const o of m) n[o[2]] = (n[o[2]] || 0) + 1 / m.length; return n }; return { won: won(all), winners: lost(all), last: all.filter((o) => o[1] === 4).length / 400, quarters: [0, 1, 2, 3].map((i) => won(all.slice(i * 100, i * 100 + 100))), pace: seen(s).pace } }
   const able = career(practised, 5000), slow = career(read450, 9000)
   if (process.env.SHOW) console.log(able, slow)
   assert.ok(able.won > 0.45 && able.won < 0.64, 'practised ' + able.won); assert.ok(slow.last < 0.25, 'last ' + slow.last)
+  for (const c of [able, slow]) for (const k of ['red', 'blue', 'green']) assert.ok(c.winners[k] > 0.2 && c.winners[k] < 0.5, k + ' ' + c.winners[k])
   for (const c of [able, slow]) assert.ok(c.quarters[0] >= 0.7 && c.quarters[3] < 0.25, c.quarters.join())
+})
+test('somebody else is on form each time, each as often, never his own colour; ribbons at 3, 8 and 15 wins', () => {
+  const s = fresh(), n = {}; paint(s, 'blue'); let was = ''
+  for (let i = 0; i < 300; i++) { const c = starOf(s); assert.notEqual(c, was); assert.notEqual(c, 'blue'); assert.equal(starOf(s), c); n[was = c] = (n[c] || 0) + 1; settle(s, run()) }
+  assert.deepEqual(Object.values(n), [100, 100, 100])
+  assert.deepEqual([0, 2, 3, 8, 14, 15, 99].map(ribbons), [0, 0, 1, 2, 2, 3, 3]); const b = fresh(); assert.deepEqual([1, 2, 3, 4].map(() => settle(b, run({ place: 1 })).ribbon), [false, false, true, false])
 })
 test('the record goes through a save; a broken one costs only itself', () => {
   const s = fresh(); settle(s, run()); paint(s, 'blue')
@@ -59,14 +66,14 @@ test('Both Hands is a side quest with a word for every way the race can end', ()
   assert.deepEqual(Object.keys(step.byFlag.lines).sort(), ['alone', 'dragged', 'first', 'last', 'out', 'placed', 'spare'])
 })
 test('an hour of nothing but races stays inside the rates (docs/PROGRESSION.md; economy.csv: Athletics)', async () => {
-  // A practised hand, race after race; 14 s of gates, line and card each time, and two more before the honours can be tapped away.
+  // A practised hand, race after race; 20 s of gates, honours and card each time: nobody is quicker.
   const { run } = await import('./chariot-sim.js'), { practised, read450 } = await import('../chariot-bots.js'), { LEVEL } = await import('../chariot.js'), { xpFor: xpAt } = await import('../xp.js')
   for (const laps of [2]) for (const [name, make] of [['good', practised], ['reader', read450]]) for (const [lv, xpMax, dMax] of [[5, 2500, 80], [15, 4500, 200], [30, 7000, 250], [45, 10000, 250]]) {
     const s = fresh(); s.gold = 0
     s.games = { race: { races: 9, wins: 1, best: 5430, shaves: 0, pace: name === 'good' ? 19 : 0, lost: 0 } }; let t = 0, xp = 0, n = 0
     while (t < 3600) {
       s.xp.Athletics = xpAt(lv)
-      const o = run(++n, make, { level: levelOf(s), laps }); t += o.time + 16
+      const o = run(++n, make, { level: levelOf(s), laps }); t += o.time + 20
       xp += settle(s, { home: o.home, place: o.place, time: o.time, shaved: o.grades.shaved || 0, share: 1, laps, ahead: o.margin || 0 }, true).xp
     }
     if (process.env.SHOW) console.log(laps, 'laps', name, 'level', lv, n, 'races', xp, 'XP of', xpMax, s.gold, 'd of', dMax)

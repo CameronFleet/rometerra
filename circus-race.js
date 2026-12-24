@@ -6,7 +6,7 @@ import { registerBoss } from './registry.js'
 import { standIn } from './cutscene-set.js'
 import { text } from './quests/text-races.js'
 import { STABLES, racePlaces } from './quests/races.js'
-import { seen, colourOf, paint, settle, levelOf, talkOf } from './chariot-record.js'
+import { seen, colourOf, paint, settle, levelOf, talkOf, starOf, ribbons, RIBBONS } from './chariot-record.js'
 import { busy } from './presence.js'
 const { hypot, atan2, round } = Math, QUEST = 'both-hands'
 
@@ -32,6 +32,8 @@ export function circusStage(ctx) {
       best: seen(s).best / 100,
       first: !seen(s).races,
       level: () => (how.kind === 'free' ? levelOf(s) : undefined), // (the quest's race stays as it is)
+      star: () => (how.kind === 'free' ? starOf(s) : undefined),
+      wins: () => (how.kind === 'rough' ? 0 : seen(s).wins),
       pay(result) { if (how.kind === 'rough') return null; const paid = settle(s, result, how.kind === 'free'); ctx.save(); return paid },
       settings: () => { document.body.classList.add('setting'); ctx.menu('Settings') },
       mute: () => ((s.sound = s.sound === false), ctx.save(), s.sound),
@@ -55,16 +57,19 @@ export function circusStage(ctx) {
   const done = () => !!s.quests?.[QUEST]?.done, may = () => done() || !!seen(s).colour
   const go = () => (hypot(p.x - door.x, p.z - door.z) < 4 ? greet() : ctx.travel({ x: door.x, z: door.z, arrival: greet }))
   label.addEventListener('click', (e) => (e.stopPropagation(), go()))
-  function menu(line, buttons) {
+  const nameOf = (c) => Object.values(text.rivals).find((q) => q.colour === c).name
+  // Her board: how often he has won, and when the next ribbon comes.
+  const board = () => { const n = seen(s).wins, G = text.atCircus, next = RIBBONS[ribbons(n)]; return n || next ? (n === 1 ? G.win1 : G.wins.replace('{n}', n)) + (next ? ' · ' + G.ribbonAt.replace('{n}', next) : '') : '' }
+  function menu(line, buttons, role = text.atCircus.role) {
     ctx.display('circus', text.atCircus.name, '')
     view.frameTalk?.('race-stables', p, 'celsa')
-    ctx.speak(ctx.panel, [line], text.atCircus.name, text.atCircus.role, buttons, '')
+    ctx.speak(ctx.panel, [line], text.atCircus.name, role, buttons, '')
   }
   function greet() {
     const G = text.atCircus, st = s.quests?.[QUEST]
     if (st && !st.done && m1.act('m1', 'golog', QUEST)) return
     if (!may()) return s.quests?.prologue?.done && s.intro == null ? menu(G.greet[0], ctx.btn('Begin · ' + text.title, 'circus begin', true) + ctx.btn(G.leave, 'close')) : menu(G.locked, ctx.btn(G.leave, 'close', true))
-    menu((talkOf(s) && G.learnt[talkOf(s)]) || G.greet[greeted++ % G.greet.length], ctx.btn(G.button + ' · ' + G.laps, 'circus race', true) + ctx.btn(G.colourButton, 'circus colour') + ctx.btn(G.leave, 'close'))
+    menu(((talkOf(s) && G.learnt[talkOf(s)]) || G.greet[greeted++ % G.greet.length]) + ' ' + G.watch.replace('{name}', nameOf(starOf(s))), ctx.btn(G.button + ' · ' + G.laps, 'circus race', true) + ctx.btn(G.colourButton, 'circus colour') + ctx.btn(G.leave, 'close'), board())
   }
   function act(k) {
     if (k === 'begin') return m1.begin(QUEST), ctx.close(), ctx.notify(text.hints.titus, 5000)

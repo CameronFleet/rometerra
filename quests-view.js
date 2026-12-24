@@ -624,7 +624,11 @@ export function questsStage(s, view, deps) {
       }
       next(id, { choice })
     }
-    else if (k === 'begin') begin(extra)
+    else if (k === 'begin') {
+      const ran = begin(extra), q = reg[extra]
+      // games: a side quest that starts somewhere else: the journal closes, and a line says where to go.
+      if (!ran && q?.side && Q.started(s, extra)) close(), notify(q.name + ' · ' + Q.current(s, extra, reg).hint + '. The way is marked on the map.', 6000)
+    }
     else if (k === 'walk' || k === 'litter') goTo(extra, k === 'litter')
     else if (handlers[k]) handlers[k](extra)
     else if (k === 'skipgame') {

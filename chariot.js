@@ -29,6 +29,7 @@ export const FEEL = {
   late: 6, lateRein: 5, // steps until a hand is felt
   lean: 0.13, across: 6.4, // seconds until a lean bites; metres a second at full lean
   grip: 13.5, gripHeld: 5.5, swing: 0.34, own: 2.6, scrub: 0.9, // pull outwards they take without swinging; more when held in; how much of the rest they give way to; how much of that they answer themselves; what a skid costs
+  star: 1.034, rest3: 0.98, opens: 0.06, // the rival on form, the others, and how far apart their first straights are
   gains: 0.015, waits4: 0.04, // the pull towards him, at most (pack)
   spend: 0.066, sprint: 1.6, rest: 0.03, restHeld: 0.05, shelter: 0.06, blown: 0.08, tired: 13, slump: 3, spurt: 5, theirs: 1, // spurt: what saved breath adds on the last straight
   touch: 6.2, // nearer than this to the middle of the post, the inside wheel is on the stone (4.5 of stone, 1.7 of team)
@@ -50,12 +51,13 @@ export const leanFor = (gap) => between(GAPS, gap, 1, 0)
 export const slowing = (v) => max(0, (v * v - F.bent * F.bent) / (2 * F.brake))
 // Red shoves, White is clean, Blue saves himself for the last lap, Green is too tight.
 // spare: metres he leaves at a post; hand: how far he misses that by; nerve: speed he brings into a turn; spends: from which part of
-// the race on, and how freely, he gives them their heads.
+// the race on, and how freely, he gives them their heads. quick, grows: so tuned that each of them wins about a third of the races the player
+// doesn't, at every pace (measured).
 export const DRIVERS = {
-  red: { name: 'Red', spare: 1.5, hand: 0.35, nerve: 12.2, shoves: 1, plan: [0.5, 0.45, 0.6], quick: 1.024 },
-  white: { name: 'White', spare: 0.95, hand: 0.17, nerve: 11.7, shoves: 0, plan: [0.45, 0.45, 0.65], quick: 0.997 },
-  blue: { name: 'Blue', spare: 1.3, hand: 0.25, nerve: 11.8, shoves: 0, plan: [0.12, 0.2, 1], quick: 0.997, tucks: 1 },
-  green: { name: 'Green', spare: 0.42, hand: 0.3, nerve: 12.6, shoves: 0, plan: [0.75, 0.45, 0.4], quick: 0.98 },
+  red: { name: 'Red', spare: 1.5, hand: 0.35, nerve: 12.2, shoves: 1, plan: [0.5, 0.45, 0.6], quick: 1.036, grows: 0.1 },
+  white: { name: 'White', spare: 0.95, hand: 0.17, nerve: 11.7, shoves: 0, plan: [0.45, 0.45, 0.65], quick: 0.997, grows: 0 },
+  blue: { name: 'Blue', spare: 1.3, hand: 0.25, nerve: 11.8, shoves: 0, plan: [0.12, 0.2, 1], quick: 0.986, grows: -0.16, tucks: 1 },
+  green: { name: 'Green', spare: 0.42, hand: 0.3, nerve: 12.6, shoves: 0, plan: [0.75, 0.45, 0.4], quick: 0.973, grows: 0.08 },
 }
 
 export function dice(seed) {
@@ -85,12 +87,16 @@ function team(colour, i, you) {
     heard: [], hurt: 0, sheltered: 0, near: 99, spare: 99, wander: 0, done: null, place: i + 1, turn: 0, gap: 0, fell: null, clean: 0, shoved: 0,
   }
 }
-export function create({ seed = 1, you = 'white', laps = 2, order, level = 1, crowd = COLOURS } = {}) {
+export function create({ seed = 1, you = 'white', laps = 2, order, level = 1, crowd = COLOURS, star } = {}) {
   const roll = dice(seed), line = [...(order || crowd)]
   if (!order) for (let i = line.length - 1; i > 0; i--) { const j = Math.floor(roll() * (i + 1)); [line[i], line[j]] = [line[j], line[i]] } // lots for the places at the start
   const r = { seed, roll, laps, level, t: 0, end: LAP * laps + FINISH, // (three laps: six turns, and the run home to the judges)
     teams: line.map((c, i) => team(c, i, c === you)), events: [], wrecks: [], going: false, over: false, spareTime: 0 }
   r.you = r.teams.find((q) => q.you) || null
+  // Who is on form today (Celsa knows): he is a touch quicker, the others a touch slower. And no two openings are alike: each goes off at a pace of his own.
+  const them = r.teams.filter((q) => q.who)
+  r.star = them.some((q) => q.colour === star) ? star : them.length ? them[Math.floor(roll() * them.length)].colour : null
+  for (const q of them) (q.form = q.colour === r.star ? F.star : F.rest3), (q.opens = 1 + (roll() - 0.5) * F.opens)
   // One thing in the way on most straights: a loose wheel, or sand that has just been raked and runs deep.
   r.things = []
   for (let i = 1; i < 2 * laps; i++) {
@@ -222,6 +228,7 @@ const cause = (r, q) => (q.slump > 0 ? 'tired' : q.oops && r.t - q.oops.t < 7 ? 
 // Was it our own pill he followed? Then it is never called his fault.
 const told = (r, secs, ...ks) => !!r.tutor && ks.some((k) => r.tutor.say === k || r.t - (r.tutor.was[k] ?? -99) < secs)
 const why = (r, q) => {
+  if (q.state !== 'drive' || r.t - (q.back ?? -99) < 6) return 'wheel'
   const w = cause(r, q)
   if ((w === 'rested' && told(r, 6, 'rest', 'ease', 'hold')) || (w === 'tired' && told(r, 8, 'now', 'free')) || (w === 'scrape' && told(r, 4, 'in', 'lean', 'round'))) return 'faster'
   return (w === 'shoved' || w === 'rested') && q.hauls ? 'held' : w
@@ -333,7 +340,7 @@ function drive(r, q, lean, pull) {
   if (q.sheltered > 0) top += 0.7
   if (q.wheel === 1) top -= 0.35
   if (q.you && driven && r.strips.some((w) => q.s > w.s && q.s < w.s + w.long && abs(w.d - q.d) < w.wide)) { top += 0.7; if (!(q.dry > r.t)) say(r, 'dry', q); q.dry = r.t + 3 }
-  if (q.who && q.done === null) top *= (q.who.quick - (1 - r.level) * 0.25) * pack(r, q)
+  if (q.who && q.done === null) top *= (q.who.quick + q.who.grows * (r.level - 0.97) - (1 - r.level) * 0.25) * pack(r, q) * q.form * (q.s < STRAIGHT ? q.opens : 1)
   if (q.trouble && driven) top = min(top, 8.5)
   if (last < p.to && driven && q.done === null && heads > 0.12 && !(q.slump > 0)) q.gain = (q.gain || 0) + F.spurt * min(1, q.breath * 1.6) * heads * DT // (metres that saved breath was worth)
   if (q.state === 'drag') top = F.drag - (soon ? 1.2 : 0)
@@ -353,7 +360,7 @@ function drive(r, q, lean, pull) {
   if (driven) {
     const lead = q.sheltered > 0 ? F.shelter : 0
     q.slump = max(0, (q.slump || 0) - DT)
-    q.breath = clamp(q.breath + DT * (lead + (q.slump > 0 ? F.blown / F.slump : heads <= 0.12 ? F.rest + (F.restHeld - F.rest) * held : -F.spend * (last < p.to ? F.sprint : 1) * heads * (q.fling > 0 ? 0.3 : 1))))
+    q.breath = clamp(q.breath + DT * (lead + (q.slump > 0 ? F.blown / F.slump : heads <= 0.12 ? (r.lesson === 1 ? 2.5 : 1) * (F.rest + (F.restHeld - F.rest) * held) : -F.spend * (r.lesson === 1 ? 3 : 1) * (last < p.to ? F.sprint : 1) * heads * (q.fling > 0 ? 0.3 : 1))))
     if (q.breath < 0.25 && !q.low) (q.low = 1), say(r, 'low', q); else if (q.breath > 0.45) q.low = 0
     if (q.breath <= 0 && !(q.slump > 0)) (q.blowns = (q.blowns || 0) + 1), (q.slump = F.slump), (q.trust = max(0, q.trust - 0.06)), say(r, 'blown', q)
     q.blown = q.slump > 0
@@ -424,6 +431,7 @@ function drive(r, q, lean, pull) {
       const slow = grade === 'wide' || grade === 'touched' || !q.bent, late = q.came > F.bent + 2.2
       { const k = grade === 'touched' ? 'stone' : !q.bent ? 'unheld' : late && slow ? 'late' : grade === 'wide' ? 'wide' : 'closer', more = q.for - PAR; if (q.you && !q.squeezed && more > 0.05) cost(q, k, more, 1) }
       q.erred = slow; if (slow && q.bent && grade !== 'touched' && told(r, 4, 'lean')) q.oops = null; else if (slow) (!q.bent ? (q.unhelds = (q.unhelds || 0) + 1) : grade === 'wide' && (q.wides = (q.wides || 0) + 1)), oops(r, q, !q.bent ? 'unheld' : late ? 'late' : 'wide'); else q.oops = null
+      if (q.you && q.bent && (grade === 'shaved' || grade === 'close')) q.good = 1
       if (grade === 'shaved') q.shaves = (q.shaves || 0) + 1
       if (q.you && r.knows && q.wheel === 1 && grade !== 'touched' && late && !q.hurt) knock(r, q, 'post')
       say(r, 'turn', q, { grade, spare, mean, late: q.came > F.bent + 2.2, held: !!q.bent, metres: Math.round((10.8 - mean) * PI) })
@@ -504,7 +512,7 @@ export function tutor(r, q) {
   const give = (say, side = 0) => {
     if (r.knows && !['hold', 'round', 'spare', 'hang', 'ease'].includes(say) && !(say === 'free' && stuck)) say = '', side = 0
     if (say === m.say && side === m.side) return m
-    if (m.n >= T.most && say && !['hold', 'spare', 'hang', 'now', 'ease'].includes(say) && !(say === 'free' && stuck)) say = '', side = 0
+    if (m.n >= T.most && say && !['hold', 'lean', 'spare', 'hang', 'now', 'ease'].includes(say) && !(say === 'free' && !r.knows && !q.good) && !(say === 'free' && stuck)) say = '', side = 0
     if (say === '' && m.say === '') return m
     if (m.say) m.was[m.say] = r.t
     m.say = say; m.side = side; m.since = r.t
@@ -514,7 +522,7 @@ export function tutor(r, q) {
   if (!r.going || q.done !== null) return give('')
   if (q.state === 'drag') return q.goal == null ? give('hang') : give('spare', q.goalAt - q.d > 2 ? 1 : q.goalAt - q.d < -2 ? -1 : 0)
   if (q.state !== 'drive') return give('')
-  const p = part(q.s), last = r.end - q.s, post = last > p.to, first = r.teach || (q.turn < 2 && !r.knows), held = q.gait === -1, runs = q.gait === 1
+  const p = part(q.s), last = r.end - q.s, post = last > p.to, first = r.teach || (!r.knows && !q.good), held = q.gait === -1, runs = q.gait === 1
   if (q.s < -20) return give(runs && age > 1.4 ? '' : m.say === '' && runs ? '' : 'free')
   // ---- A post
   if (p.arc) {
@@ -530,6 +538,7 @@ export function tutor(r, q) {
   if (!post) return m.say === 'now' ? (age > 2.5 ? give('') : m) : m.was.now === undefined && !(q.slump > 0) && last > 20 && q.breath > (last - 17 * max(0, q.fling || 0)) * LASTS * 1.06 ? give('now') : give('')
   // They would be out of breath before the next post: ease them now, and until they have recovered. (Never where it doesn't pay.)
   if (m.say === 'ease' && (runs || q.breath < 0.36 || age < T.stands)) return m
+  if (r.lesson === 1 && runs && q.breath < 0.34) return give('ease')
   if (runs && q.breath < 0.3 && p.to > 60 && q.breath < ((p.to - holdAt) / 22) * F.spend) return give('ease')
   // ---- The straight: only what is worth a word
   const quiet = r.knows && q.d < 1e9 && m.extras >= 2 || m.n >= T.most || m.extras >= T.extras || (post && p.to < holdAt + q.v * 1.9)

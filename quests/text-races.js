@@ -80,6 +80,13 @@ export const text = {
       ['narrator', 'He held out the reins to take it. I’m a courier. When I’m handed a thing, I take it.'],
       ['sura', 'Round your waist. Tighter. There, you’re driving. Don’t let the horses find out.'],
     ],
+    // While he reads, until the next long straight.
+    reading: [
+      ['sura', '“Dear brother.” Dear? She wants something.'],
+      ['lucius', 'Should I be holding these?'],
+      ['sura', 'Don’t look at me. Look at the horses. They’ve noticed.'],
+      ['sura', 'She writes the way Mother shouts. One moment.'],
+    ],
     // After Lucius takes one post on his own.
     letter: [
       ['sura', '“Mother is in Rome. Front row, by the finish. Remember, she thinks you’re a baker.”'],
@@ -141,7 +148,7 @@ export const text = {
     lean: { touch: 'Slide your thumb to lean', keys: 'A and D to lean' },
     hold: { touch: 'Pull down to hold them in', keys: 'S to hold them in' },
     free: { touch: 'Push up to let them run', keys: 'W to let them run' },
-    rest: { touch: 'Thumb off: they catch their breath', keys: 'Keys up: they catch their breath' },
+    rest: { touch: 'Thumb in the middle: they catch their breath', keys: 'Keys up: they catch their breath' },
     post: { touch: 'Hold them in, then lean round the post', keys: 'S, then lean round the post' },
     knife: { touch: 'Tap the knife to cut loose', keys: 'Space to cut loose' },
     late: 'They answer a moment late. Ask early.',
@@ -164,8 +171,8 @@ export const text = {
     hang: 'Hold on to the end',
   },
   thumb: {
-    touch: { up: 'push up', down: 'pull down', left: 'slide left', right: 'slide right', off: 'thumb off', mid: 'to the middle' },
-    keys: { up: 'W', down: 'S', left: 'A', right: 'D', off: 'keys up', mid: 'keys up' },
+    touch: { up: 'push up', down: 'pull down', left: 'slide left', right: 'slide right', off: 'to the middle', mid: 'to the middle', roll: 'slide: roll clear' },
+    keys: { up: 'W', down: 'S', left: 'A', right: 'D', off: 'keys up', mid: 'keys up', roll: 'A, D: roll clear' },
   },
   // The card before the first race.
   card1: {
@@ -217,11 +224,13 @@ export const text = {
     shovedBy: '{name} shoved you',
     took: 'You passed {name}',
     lostTo: '{name} passes',
-    lost: { tired: 'They were out of breath', rested: 'You eased off too long', late: 'You came in too fast', unheld: 'You didn’t hold them in', wide: 'You went wide', soft: 'The deep sand slowed you', clip: 'You hit a wheel', shoved: 'He shoved you', held: 'You were still holding them in', scrape: 'You scraped the barrier' },
+    lost: { tired: 'They were out of breath', rested: 'You eased off too long', late: 'You came in too fast', unheld: 'You didn’t hold them in', wide: 'You went wide', soft: 'The deep sand slowed you', clip: 'You hit a wheel', shoved: 'He shoved you', held: 'You were still holding them in', wheel: 'You’ve no chariot', scrape: 'You scraped the barrier' },
     scrape: { title: 'Off the barrier!', sub: 'It wears your wheel down' },
     wall: { title: 'Off the wall!', sub: 'It wears your wheel down' },
     broke: { title: 'Your wheel has gone', sub: 'One knock too many' },
     inside: { title: '{name} is coming', sub: 'Stay on the inside' },
+    reins: 'The reins are yours',
+    watch: 'Watch {name} today',
     // Said once, the first time it is seen.
     green: { title: 'Green: breath coming back', sub: 'Hold them in, or tuck in behind a rival' },
     dust: { title: 'In his dust', sub: 'Hard to see, easy to breathe' },
@@ -255,7 +264,7 @@ export const text = {
       pass: 'You moved!',
       passed: 'He pushed me! Did you see?',
       crash: 'I was standing still!',
-      win: 'Never touched anyone.',
+      win: ['Never touched anyone.', 'I had room. I made it.', 'Ask anyone. Ask them slowly.'],
       lose: 'I’ve a bruise in the shape of you.',
     },
     sura: {
@@ -265,7 +274,7 @@ export const text = {
       pass: 'Both hands!',
       passed: 'That’s the way! Oh. That’s my place.',
       crash: 'Don’t tell my mother!',
-      win: 'I’ve bread to buy.',
+      win: ['I’ve bread to buy.', 'Don’t tell my mother I won, either.', 'Tonsor let me through. Didn’t you, Tonsor?'],
       lose: 'You learnt that from me.',
     },
     // Drives for the Whites when Sura can't be there.
@@ -276,7 +285,7 @@ export const text = {
       pass: 'Sorry! Wedding!',
       passed: 'You’re not on the guest list now!',
       crash: 'Not the good tunic!',
-      win: 'She’ll be so pleased!',
+      win: ['She’ll be so pleased!', 'I can still make the cake!', 'That’s the flowers paid for.'],
       lose: 'Come to the wedding anyway.',
     },
     lydus: {
@@ -287,7 +296,7 @@ export const text = {
       passLast: 'Is it the last lap? Lovely.',
       passed: 'After you. For now.',
       crash: 'I’ll have a lie down here.',
-      win: 'Oh, is it over?',
+      win: ['Oh, is it over?', 'I was just getting to the chorus.', 'No hurry, I said. I lied.'],
       lose: 'I hummed too long.',
     },
     celer: {
@@ -297,7 +306,8 @@ export const text = {
       pass: 'There’s room! There’s always room!',
       passed: 'I let you!',
       crash: 'Who put that there?',
-      win: 'And only one wheel gone!',
+      win: ['There was room. I told you.', 'I closed my eyes at the last post!', 'My wheel man has the day off!'],
+      winWheel: 'And only one wheel gone!', // (said only when it is true)
       lose: 'The post was too wide.',
     },
   },
@@ -354,6 +364,10 @@ export const text = {
       'The eggs up there count the laps. People lose track. Horses don’t.',
     ],
     // Instead of a greeting, when the rivals have learnt something from his last races.
+    watch: 'Watch {name} today.',
+    wins: '{n} wins',
+    win1: '1 win',
+    ribbonAt: 'a ribbon at {n}',
     learnt: {
       quicker: 'They’ve heard about you. They’ll be quicker today.',
       slower: 'They think they’ve got you beaten. They’ll be slower today.',
@@ -413,6 +427,8 @@ export const text = {
     rows: { time: 'Time', best: 'Best time', shaved: 'Posts shaved', saved: 'Last sprint', metres: '+{n} m', purse: 'Purse' },
     quicker: 'The others will be quicker next time.',
     slower: 'The others will be slower next time.',
+    ribbon: 'A ribbon for your chariot',
+    ribbonFor: '{n} wins',
     shavedNote: 'Shaved: less than half a metre from the post.',
     newBest: 'Your best yet',
     again: 'Race again',

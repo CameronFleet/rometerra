@@ -71,3 +71,4 @@ body.racing.setting #race { display: none !important; }
 #race .tail i { bottom: max(5px, env(safe-area-inset-bottom)); width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; border: 2px solid #fff6df; }
 #race .word, #race .top { z-index: 1; }
 @media (min-width: 900px) and (min-height: 560px) { #race .hint small { font-size: 20px; } #race .wheel { font-size: 21px; } #race .knife { font-size: 21px; min-height: 60px; } #race .knife small { font-size: 16px; } #race .tail i { width: 30px; height: 30px; margin-left: -15px; } }
+#race .hint.roll { padding-left: 15px; } #race .hint.roll i { display: none; }

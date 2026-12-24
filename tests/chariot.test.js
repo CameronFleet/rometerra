@@ -61,13 +61,18 @@ test('each reason on the card is true of the race it is said of', () => {
   says('soft', { costs: { wide: { s: 0.4, n: 2 }, soft: { s: 0.9, n: 0 } } }); assert.deepEqual([card(cost('wide', 1.4, 2)).n, card(cost('wide', 1.4, 2)).s], [2, 1.4])
   for (const k of [...keys, 'kept', 'clean', 'won', 'wonPosts', 'wonLate', 'neverHeld', 'wide1', 'late1', 'unheld1']) assert.ok(text.result.why[k], k)
 })
+test('while he is still learning, all three pills come at every post, in order, one at a time', () => {
+  for (let seed = 1; seed < 20; seed++) { let q0, seen = [], turn = 0
+    drives(seed, (r, q, m) => { q.good = 0; if (q.turn !== turn) { if (q.state === 'drive' && !q.spares && q.s < r.end - 10) assert.deepEqual(seen.filter((k) => ['hold', 'lean'].includes(k)), ['hold', 'lean'], 'seed ' + seed + ' post ' + turn + ' ' + seen); seen = []; turn = q.turn } if (m.say && m.say !== seen.at(-1)) seen.push(m.say)
+      return { lean: ['lean', 'in'].includes(m.say) ? -0.5 : m.say === 'round' ? m.side * 0.7 : 0, pull: m.say === 'hold' ? -1 : ['free', 'now'].includes(m.say) ? 1 : 0, on: m.say !== 'ease' } }) }
+})
 test('the pills are worth following, practice more, and hands off nothing', () => {
   const n = 150, all = (make) => Array.from({ length: n }, (_, i) => run(i + 1, make, { level: LEVEL, you: 'white' })), share = (list, f) => list.filter(f).length / n, won = (o) => o.place === 1, mean = (l) => l.reduce((a, b) => a + b, 0) / l.length
   const still = all(bots.still), slow = all(bots.read450), quick = all(bots.read250), able = all(bots.practised)
   assert.ok(share(still, (o) => o.place === 4) >= 0.97 && /* (now and then a rival is wrecked) */ still.every((o) => o.home && !o.crash)); assert.ok(mean(still.map((o) => o.behind)) > 12)
   assert.ok(share(slow, (o) => o.place === 4) < 0.3, 'last ' + share(slow, (o) => o.place === 4)); assert.ok(share(quick, won) > 0.2 && share(quick, won) < 0.6, 'quick ' + share(quick, won)); assert.ok(share(quick, (o) => o.place < 3) > 0.5)
   assert.ok(share(able, won) > 0.85, 'practised, against beginners’ rivals ' + share(able, won))
-  for (const o of [...slow, ...quick]) assert.ok(o.pills <= 18, 'pills ' + o.pills)
+  for (const o of [...slow, ...quick]) assert.ok(o.pills <= 22, 'pills ' + o.pills)
   for (const k of ['up', 'down', 'left', 'halfleft', 'wall', 'bursts']) assert.ok(share(all(bots[k]), won) <= 0.05, k)
 })
 test('a pill stands for a second and does not come back within two', () => {
