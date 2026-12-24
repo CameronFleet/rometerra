@@ -19,6 +19,9 @@ import { progress, promotions, destination } from './game.js'
 import { jobIcons, jobs, available, accept, deliver } from './jobs.js'
 import { streetEvents, ledger, posts, charter, episodes } from './civic.js'
 import { score } from './audio.js'
+import { jukebox } from './music.js' // the score
+import { musicPage, musicPrefs, musicSwitch } from './music-view.js'
+import { placeWords } from './music-place.js'
 import { money, pay, coins, retail, provisions, provision } from './game.js'
 import { fighter } from './brawl.js'
 import { grid, doll, rating, pack, contents, stackable, title, glyph } from './satchel.js'
@@ -169,7 +172,7 @@ accessibility()
 // Round 12: laptops and desktops get a scaled HUD, keyboard control and a docked
 // side panel. Phones never match deskQuery, so their layout is untouched.
 const deskMedia = matchMedia(deskQuery),
-  dockTabs = ['Inventory', 'Equipment', 'Skills', 'Journal']
+  dockTabs = ['Inventory', 'Equipment', 'Skills', 'Journal', 'Music']
 let desk = false,
   ui = 1
 const held = new Set() // keys held down for walking, running and the camera
@@ -400,6 +403,8 @@ function putAway() {
 const audio = score(s),
   sound = audio.play
 const film = cinema(s, audio)
+const music = jukebox({ audio, s, changed: () => musicShown() })
+audio.playing = () => !!music.playing
 let lastCoins = money(s),
   previousXP = { ...s.xp },
   coinFrame
@@ -547,6 +552,7 @@ $('nav').innerHTML =
   quick('equip', 'Equipment', 'Equipment', true) +
   quick('skills', 'Skills', 'Skills', true) +
   quick('quests', 'Quests', 'Journal', true) +
+  quick('music', 'Music', 'Music', true) +
   quick('cog', 'Settings', 'Settings', true)
 document.body.insertAdjacentHTML(
   'beforeend',
@@ -567,6 +573,7 @@ dock.innerHTML =
     ['equip', 'Equipment', 'Equipment'],
     ['skills', 'Skills', 'Skills'],
     ['quests', 'Quests', 'Journal'],
+    ['music', 'Music', 'Music'],
   ]
     .map(
       ([glyph, label, name]) =>
@@ -602,13 +609,14 @@ const dockState = () =>
         s.step, s.track, s.errand, s.focus, s.untracked, s.calendar, s.parked, s.orders, s.helped, s.posts, s.survey, s.heard,
         s.tales, s.watch, s.side, s.bath.step, s.intro, s.bag, s.choice, oddJobs(),
       ],
+      Music: () => [music.picked, music.playing, music.trouble, !!music.list, s.music, s.sound],
     }[dockPage](),
   )
 let dockAuto = false
 function dockShow(name, title, html, cls) {
   const y = dockPage === name ? dockBody.scrollTop : 0
   dockPage = name
-  s.dockTab = name
+  if (name !== 'Music') s.dockTab = name // (a page from before the Music tab could not open it)
   dockBody.className = 'body ' + cls
   dockBody.dataset.page = name
   dockBody.innerHTML = '<h1>' + title + '</h1>' + html
@@ -635,6 +643,18 @@ function syncDock(force = false) {
   } finally {
     dockAuto = false
   }
+}
+// What the music goes by (music-place.js). The place is asked for twice a second.
+let musicAt = { t: -1e9, where: [] }
+function musicNow(t) {
+  const bout = sand.loud()
+  if (t - musicAt.t > 500 || bout !== musicAt.bout)
+    musicAt = { t, bout, where: placeWords({ bout, bath: s.bath.inside, region: !!view.region, quarter: district(p.x, p.z), inside: !!view.place, light: view.lightLook }) }
+  return { where: musicAt.where, talk: panel.classList.contains('speech') && !!page, hush: document.body.classList.contains('flying'), heat: audio.heat || 0 }
+}
+function musicShown() {
+  if (page === 'Music' && !panel.querySelector('#musicVolume:active')) menu('Music', true)
+  else if (docked() && dockPage === 'Music') syncDock()
 }
 function dockTab(name, show = false) {
   if (name === 'fold') {
@@ -1964,6 +1984,9 @@ function menu(name, auto = false) {
         '<hr>'
     }
     display(name, 'Quest journal', m1.journal(html + journal.completed)) // M1 hook: Commentarii, series, Papers
+  } else if (name === 'Music') {
+    if (!auto) music.ask()
+    display(name, 'Music', musicPage(s, music))
   } else if (name === 'Settings') {
     display(
       name,
@@ -1993,6 +2016,7 @@ function menu(name, auto = false) {
           btn('Backup to file', 'backup') +
             btn('Restore file', 'import') +
             btn('Sound ' + (s.sound ? 'on' : 'off'), 'sound') +
+            musicSwitch(s) +
             btn('Reset camera', 'reset') +
             btn('What really happened', 'history'),
         ) +
@@ -3012,6 +3036,17 @@ function act(value) {
     case 'out':
       view.zoom(2.5)
       break
+    case 'music':
+      if (k === 'play') music.pick(extra)
+      else if (k === 'ambient') music.pick('')
+      else {
+        if (k === 'switch') s.music = s.music === false
+        else s.sound = true
+        audio.mix()
+        save()
+      }
+      menu(page || 'Music')
+      break
     case 'sound':
       s.sound = !s.sound
       audio.mix()
@@ -3804,6 +3839,7 @@ function loop(t) {
       !!path.length || steering,
       steering ? steerRun : s.running,
     )
+  if (playing) music.frame(musicNow(t))
   patrol.position()
   guidance()
   groundLabels()
@@ -3891,7 +3927,9 @@ function settings() {
   return (
     '<div class="prefs"><label>Volume <input id="volume" type="range" min="0" max="100" value="' +
     s.volume +
-    '"></label><label>Text size <select id="textSize">' +
+    '"></label>' +
+    musicPrefs(s) +
+    '<label>Text size <select id="textSize">' +
     ['S', 'M', 'L']
       .map((x) => '<option ' + (x === s.size ? 'selected' : '') + '>' + x + '</option>')
       .join('') +
@@ -3948,7 +3986,11 @@ document.addEventListener('input', (e) => {
     return
   }
   if (el.id === 'volume') {
+    s.musicVolume ??= s.volume // (it follows the sound until he moves either)
     s.volume = Number(el.value)
+    audio.mix()
+  } else if (el.id === 'musicVolume') {
+    s.musicVolume = Number(el.value)
     audio.mix()
   } else if (el.id === 'textSize') s.size = el.value
   else if (el.id === 'motion') s.motion = el.value

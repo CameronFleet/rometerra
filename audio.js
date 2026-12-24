@@ -1,5 +1,7 @@
 // A single mixer for the street, the plucked strings and direct feedback.
 // The noise table is generated once on the first user gesture.
+import { musicOn, musicVolume } from './music.js'
+const MUSIC = 0.7 // the score against the street, at the same setting
 export function score(s) {
   let ctx,
     master,
@@ -9,11 +11,16 @@ export function score(s) {
     air = 0,
     beat = 0,
     room = '',
-    variant = 0
+    variant = 0,
+    tune, // the music's own loudness, beside the master's (music.js)
+    low = 1
+  const voices = new Set() // who is telling something now
   function mix() {
     if (!ctx) return
     master.gain.setTargetAtTime(s.sound && !document.hidden ? s.volume / 100 : 0, ctx.currentTime, 0.03)
+    tune.gain.setTargetAtTime(tuned() && !document.hidden ? (musicVolume(s) / 100) * MUSIC * low : 0, ctx.currentTime, low < 1 ? 0.15 : 0.03)
   }
+  const tuned = () => s.sound && musicOn(s) && musicVolume(s) > 0 // (sound off is all sound off)
   function unlock() {
     if (!window.AudioContext) return
     if (!ctx) {
@@ -24,6 +31,9 @@ export function score(s) {
       master = ctx.createGain()
       master.gain.value = 0
       master.connect(ctx.destination)
+      tune = ctx.createGain()
+      tune.gain.value = 0
+      tune.connect(ctx.destination)
       noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate)
       const data = noise.getChannelData(0)
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
@@ -108,7 +118,8 @@ export function score(s) {
       note(1430, 0.16, 0.062, 'air', 0.022, 710)
     }
     if (zone === 'sand') return void (bar = air = t + 2) // games: a bout has the crowd and no strings (sand-sound.js)
-    if (t >= bar) {
+    if (it.playing?.()) bar = t + 2 // the score plays: no strings
+    else if (t >= bar) {
       const tune = [196, 294, 330, 392, 440, 330, 294, 247, 196, 247, 294, 392, 330, 294, 220, 165]
       for (let j = 0; j < 4; j++) {
         const f = tune[beat++ % tune.length]
@@ -174,9 +185,11 @@ export function score(s) {
       },
       stop() {
         controller.abort()
+        voices.delete(track)
         node?.stop()
       },
     }
+    voices.add(track)
     fetch(new URL(src, import.meta.url), { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw Error()
@@ -185,16 +198,22 @@ export function score(s) {
         node = ctx.createBufferSource()
         node.buffer = buffer
         node.connect(master)
+        node.onended = () => voices.delete(track)
         track.duration = buffer.duration
         start = ctx.currentTime
         node.start()
       })
       .catch(() => {
         track.error = true
+        voices.delete(track)
       })
     return track
   }
   // games: the running context for sounds of its own, or null while there is none or he wants none (sand-sound.js).
   const tap = () => (ctx && s.sound && ctx.state === 'running' && !document.hidden ? { ctx, master, noise } : null)
-  return { play, mix, update, narrate, tap }
+  // The same for the score, which has a loudness of its own; duck: how much of it is left while somebody speaks.
+  const music = () => (ctx && tuned() && ctx.state === 'running' && !document.hidden ? { ctx, out: tune } : null)
+  const duck = (k) => void (k !== low && ((low = k), mix()))
+  const it = { play, mix, update, narrate, tap, music, duck, speaking: () => voices.size > 0, playing: null }
+  return it
 }

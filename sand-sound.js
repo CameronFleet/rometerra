@@ -63,6 +63,7 @@ export function sandSound(audio) {
   const it = {
     // The murmur: louder, higher and rougher as they warm to him.
     level(k, dt, quiet = 0) {
+      audio.heat = k // the score's crowd comes and goes with them (music.js)
       const a = live()
       if (!a) return it.stop()
       if (!bed) {

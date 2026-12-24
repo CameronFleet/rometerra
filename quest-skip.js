@@ -59,7 +59,7 @@ export function dropCopy(store, key, place = copyKey) {
 // ---- What is not in the save. Shown once to a new player, or remembered of his Quests page: forgotten with a fresh start.
 export const onceOnly = ['rometerra.guide', 'rometerra-eyes', 'rometerra-quests-hide', 'rometerra-quests-other']
 // These lie in the save but belong to the phone: they come along, by way of the tab's own store, until the new game has been begun.
-const settings = ['sound', 'volume', 'size', 'motion', 'uiScale', 'dock', 'stick'],
+const settings = ['sound', 'volume', 'music', 'musicVolume', 'size', 'motion', 'uiScale', 'dock', 'stick'],
   CARRY = 'rometerra.fresh'
 export function forgetPlayer(local, session, s) {
   try {
