@@ -1,0 +1,5 @@
+[
+ {"batch":1,"src":"street","id":"street","title":"Nobody Home","line":"A letter, a long street, and the wrong door. Twice.","where":["street"],"plays":3,"rest":[60,120],"passes":["street-1.mp3","street-2.mp3","street-3.mp3","street-4.mp3"],"song":"street-song.mp3"},
+ {"batch":1,"src":"bout","id":"bout","title":"They Know Your Knock","line":"Quiet at first. Then the stands join in.","where":["bout"],"layers":[["calm","bout-calm.mp3"],["crowd","bout-crowd.mp3"]],"roll":"bout-roll.mp3","rollLead":0.3,"song":"bout-song.mp3"},
+ {"batch":1,"src":"night","id":"harbour","title":"Last Boat Out","line":"He knocks once. The sea doesn't answer.","where":["ostia-dusk","ostia"],"plays":2,"rest":[45,120],"layers":[["base","harbour-loop.mp3"]],"song":"harbour-song.mp3"}
+]
