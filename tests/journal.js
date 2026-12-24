@@ -128,6 +128,18 @@ const all = {
     }
     await g.shot('find-prima'); await g.press('#mapList .place'); await wait(1200); ok((await g.text('#destination button')).includes('Take me there'), 'and the way there'); await g.close()
   },
+  async leftover() { // he looked for the Pantheon, closed the map, and goes to the errands from the Quests page
+    const g = await open('the middle')
+    const look = async () => { await g.on(); await g.press('#expand'); await wait(1500); await g.press('#mapHandle'); await wait(400); await g.page.fill('#mapSearch', 'Pantheon'); await wait(500); await g.press('#mapList .place'); await wait(1000); await g.page.evaluate(() => __t.act('close')); await wait(400) }
+    await look(); await g.quests(); await g.press('[data-act="errands"]'); await wait(1500); await g.shot('errands-after-search')
+    const rows = await g.text('#mapList .er'); ok(rows.length > 14 && !(await g.text('#mapList')).join().includes('Pantheon'), rows.length + ' errands, no Pantheon')
+    ok((await g.page.inputValue('#mapSearch')) === '', 'the search box is empty too')
+    await g.page.evaluate(() => __t.act('close')); await wait(400); await look()
+    await g.quests(); await g.press('.jr.active'); await wait(500); const name = (await g.text('#veil .jq h2'))[0]
+    await g.page.locator('#veil .jp button', { hasText: /^Map$/ }).first().tap({ timeout: 8000 }); await wait(1500); await g.shot('quest-map-after-search')
+    console.log('from', name, 'the map says:', (await g.text('#destination')).join(' ').replace(/\n/g, ' · ').slice(0, 160)); ok(!(await g.text('#destination')).join().includes('Pantheon') && (await g.seen('#destination')), 'a quest\'s Map shows the quest\'s place')
+    await g.close()
+  },
   async ostia() {
     const g = await open('the middle', { more: {} })
     await g.on(); await g.page.evaluate((to) => Object.assign(__t.p, to), (await get('regions.js')).regions.ostia.arrival); await wait(9000)

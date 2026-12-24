@@ -4,7 +4,11 @@ import assert from 'node:assert/strict'
 import { fresh, restore } from '../game.js'
 import { saveFile } from '../mapsave.js'
 import { settle, seen, purse, xpFor, paint, colourOf, levelOf, talkOf, races, starOf, ribbons, SLOWEST, QUICKEST, skipRace } from '../chariot-record.js'
-import { quests } from '../quests/races.js'
+import { quests, racePlaces } from '../quests/races.js'
+import { busy, savedAt } from '../presence.js'
+import { nearest, route, walkable } from '../world.js'
+import { great, without } from '../great.js'
+import { readFileSync } from 'node:fs'
 const run = (o) => ({ home: true, place: 2, time: 97.31, shaved: 1, laps: 2, share: 1, ...o })
 test('a better place pays more; staying out pays no purse', () => {
   for (const p of [1, 2, 3]) assert.ok(purse(run({ place: p }), 12) > purse(run({ place: p + 1 }), 12)), assert.ok(xpFor(8, run({ place: p })) > xpFor(8, run({ place: p + 1 })))
@@ -87,4 +91,16 @@ test('an hour of nothing but races stays inside the rates (docs/PROGRESSION.md; 
 test('the race step finished from Settings > Testing: a win and its purse, no best time, and Celsa has her words', () => {
   const s = fresh(), gold = s.gold; skipRace(s)
   assert.equal(seen(s).wins, 1); assert.equal(seen(s).best, 0); assert.ok(s.gold > gold); assert.equal(s.flags['race-end'], 'first-shy'); assert.equal(levelOf(s), levelOf(fresh()), 'the free races stay as they are')
+})
+test('a save made in a race puts him at the stables, one that takes its place keeps its own, and one already made on the track can walk out', () => {
+  const door = racePlaces['race-stables']; if (!door || !great.circus) return
+  const home = { x: door.x + 0.4, z: door.z }, track = without(great.circus, -20, 14), p = { ...track }, saved = (q) => { const g = restore(JSON.stringify(saveFile({ ...fresh(), ...nearest(q) }))); return [g.x, g.z] }
+  assert.equal(savedAt(p), p)
+  busy.at = { ...home }; assert.deepEqual(saved(savedAt(p)), [door.x, door.z])
+  Object.assign(p, { x: 0, z: 12 }); savedAt(p, true); Object.assign(p, track); assert.deepEqual(saved(savedAt(p)), [0, 12], 'a backup put in its place, and once more as the page goes')
+  busy.at = null; assert.equal(savedAt(p), p); savedAt(p, true); assert.equal(busy.at, null)
+  const old = saved(track), [x, z] = old; assert.ok(walkable(x, z)); const way = route({ x, z }, door); assert.ok(way?.length); assert.ok(Math.hypot(way.at(-1).x - door.x, way.at(-1).z - door.z) < 3)
+  // Every place main.js writes down goes through it, and the race sets it before he is moved and lets go of it once he is back.
+  const main = readFileSync(new URL('../main.js', import.meta.url), 'utf8'), race = readFileSync(new URL('../circus-race.js', import.meta.url), 'utf8')
+  assert.ok(!/wakeIn\.from : nearest\(p\)/.test(main)); assert.equal(main.match(/wakeIn\.from : nearest\(savedAt\(p/g).length, 2); assert.ok(race.indexOf('busy.at = { x: p.x') < race.indexOf('m.raceStage('))
 })
