@@ -500,7 +500,7 @@ export function questTick(q, dt, me) {
     const dmg = Math.min(tg.hp - (tg.yields || 0), r.dmg) // (yields: a man of the arena raises his finger sooner than fall)
     tg.hp -= dmg
     q.stats.dealt += dmg
-    q.ev.push({ type: 'fx', from: -1, to: tg.i, dmg, kind: r.kind, open, round: !!r.round })
+    q.ev.push({ type: 'fx', from: -1, to: tg.i, dmg, kind: r.kind, open, round: !!r.round, ...(r.long && { long: true }) })
     if (!tg.hp) {
       calm(tg)
       tg.dash = null
