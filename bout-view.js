@@ -1724,7 +1724,7 @@ export function sandStage(ctx) {
       return () => ((bill.hidden = true), (onBill = null), F?.opts.quest && quit('stop'))
     },
   })
-  if (!C) return { frame() {}, after() {}, fail() {}, pick: () => false, key: () => false, active: () => false, loud: () => false, leads: () => false, pace: () => 1, holds: () => false, snack() {}, settings: () => '', act() {} }
+  if (!C) return { frame() {}, after() {}, fail() {}, pick: () => false, key: () => false, active: () => false, loud: () => false, spar: () => false, leads: () => false, pace: () => 1, holds: () => false, snack() {}, settings: () => '', act() {} }
   const api = {
     frame,
     after: (dt) => board6.draw(dt),
@@ -1761,6 +1761,7 @@ export function sandStage(ctx) {
     pace: () => (F?.b && F.mode === 'fight' && paceOf(F.b)) || 1,
     leads: () => !!F && F.mode !== 'fight',
     loud: () => F?.kind === 'bout',
+    spar: () => F?.kind === 'spar', // (for the score)
     // Nobody walks out of a bout: the map, Go and the rest wait.
     holds: (dest) => !!F && !!dest && !dest.sand,
     snack: () => ctx.notify('Your bag is at the gate. If they like you, they throw bread.', 3200),
