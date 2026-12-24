@@ -23,7 +23,8 @@ function gives(e) {
 // act: the button's own command, 'item gladius', 'item gladius spare' or 'slot weapon'. use(k): what a ware is for (main.js purpose).
 export function about(s, act, use = () => '') {
   const [kind, id, spare] = act.split(' '), slot = kind === 'slot', k = slot ? s.kit[id] : id
-  const click = slot ? 'Click: see what you have for this slot.' : 'Click: details. Right-click: more actions.'
+  // A click only ever opens a card (inspectItem, slotPage in main.js); what can be done with the item is a button on it, whatever his level.
+  const click = slot ? 'Click: see what you have for this slot.' : 'Click: details' + (equipment[k] ? ', and to ' + (!spare && s.kit[equipment[k].slot] === k ? 'take it off' : 'put it on') : ['bread', 'stew', 'feast'].includes(k) ? ', and to eat it' : '') + '. Right-click: more actions.'
   if (slot && !k) {
     const n = carried(s.kit).filter((q) => equipment[q].slot === id).length
     return { name: slots[id], lines: ['Nothing worn here.', ...(n ? ['You carry ' + n + (n > 1 ? ' pieces' : ' piece') + ' for it.'] : [])], click }

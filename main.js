@@ -1697,7 +1697,7 @@ function itemMenu(k, extra) {
   )
 }
 // A mouse over an item, or the keyboard on it: what it is, beside the panel (item-tip.js).
-hideTip = itemTips([panel, dockBody], (act) => itemAbout(s, act, purpose), () => ui)
+hideTip = itemTips([panel, dockBody], (act) => { const a = itemAbout(s, act, purpose); return a && (crossing || about.riding) ? { ...a, click: '' } : a }, () => ui) // (on the barge a click does nothing)
 const pageOf = (el) => (el.closest('#dock') ? dockPage : page)
 for (const root of [panel, dockBody]) root.addEventListener('contextmenu', (e) => {
   const slot = e.target.closest('[data-act^="item "]')
