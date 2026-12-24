@@ -122,9 +122,10 @@ const GATE_NEAR = 4.5 // how near the lens may come to him in the camp's gates (
 const NARROW_LENS = { pitch: 0.36, zoom: 11 }
 // The room he stands in, for the camera. The guards' camp as a kit draws it (kit-farms.js) is none: a wall round open ground, 240 m
 // across, with houses, towers and gates that each stop the lens and fade as in any street. (The old drawing is one mesh: a hall.)
+// Nor is the gladiators' school with its seats and courts under the sky (kit-arenas.js): its walls fade too. Switched off, it is a hall again.
 export const hallAt = (p) => {
   const o = roomAt(p)
-  return o?.style === 'fortress' && kitOf({ id: o.kind }) ? undefined : o
+  return (o?.style === 'fortress' || o?.style === 'ludus') && kitOf({ id: o.kind }) ? undefined : o
 }
 // In steps (turns.js), so that the title goes on moving while the city is built. Nothing is drawn until the last.
 export function* createView(canvas, state) {
