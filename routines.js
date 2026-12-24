@@ -529,13 +529,13 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
       } else if (q.state === 'unsettle') { // up from the bench, out of the water
         const d = q.was.door || q.from, l = hypot(d.x - q.from.x, d.z - q.from.z), y = heightAt(d.x, d.z) ?? q.from.y
         q.blend = max(0, q.blend - dt * 1.8)
-        if (l > 0.05) { q.k = min(1, q.k + (dt * 0.8) / l); q.x = mix(q.from.x, d.x, q.k); q.z = mix(q.from.z, d.z, q.k); q.y = mix(q.from.y, y, ease(q.k * 1.4 - 0.4)); q.speed = 0.8; q.phase += dt * 3.4; q.yaw += wrap(atan2(d.x - q.from.x, d.z - q.from.z) - q.yaw) * min(1, dt * 5) } else q.k = 1
+        if (l > 0.05) { q.k = min(1, q.k + (dt * 0.8) / l); q.x = mix(q.from.x, d.x, q.k); q.z = mix(q.from.z, d.z, q.k); q.y = q.was.R.wet ? wade(q, y, q.was.y, dt) : mix(q.from.y, y, ease(q.k * 1.4 - 0.4)); q.speed = 0.8; q.phase += dt * 3.4; q.yaw += wrap(atan2(d.x - q.from.x, d.z - q.from.z) - q.yaw) * min(1, dt * 5) } else q.k = 1
         if (q.k >= 1 && q.blend <= 0) (q.was = null), (q.lap = null), (q.state = 'go')
       } else if (q.state === 'settle') {
         const b = q.goal.place, l = hypot(b.x - q.from.x, b.z - q.from.z)
         q.k = min(1, q.k + (dt * 0.75) / max(0.2, l))
         q.x = mix(q.from.x, b.x, q.k); q.z = mix(q.from.z, b.z, q.k)
-        q.y = mix(q.from.y, b.y, ease(q.k * (b.R.wet ? 1.4 : 1)))
+        q.y = b.R.wet ? wade(q, q.from.y, b.y, dt) : mix(q.from.y, b.y, ease(q.k))
         q.speed = q.k < 1 ? 0.75 : 0; q.phase += dt * 3.2
         q.yaw += wrap((q.k < 0.6 && l > 0.7 ? atan2(b.x - q.from.x, b.z - q.from.z) : b.yaw) - q.yaw) * min(1, dt * 5)
         if (q.k >= 1) {
@@ -545,6 +545,8 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
           if (b.path?.length > 1 && b.R.wet) (q.lap = b.path.map(([x, z]) => ({ x, z }))), (q.leg = 0)
         }
       } else if (q.state === 'go' || q.state === 'wait') {
+        // (he waits for a way, and none is being looked for: nothing was free just then. He tries again.)
+        if (q.state === 'wait' && !q.asked) { if ((q.idle = (q.idle || 0) + dt) > 1) (q.idle = 0), reconsider(q) } else q.idle = 0
         q.blend = q.state === 'go' ? max(0, q.blend - dt * 2.4) : q.blend
         q.going = q.state === 'go'
         if (q.state === 'go' && walk(q, dt)) q.goal?.rest ? ((q.goal = null), reconsider(q)) : q.goal ? arrive(q) : reconsider(q)
@@ -553,6 +555,8 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
       if (q.state === 'go' || q.state === 'by' || (q.state === 'do' && (o.R.stand || o.R.keeps))) { const h = heightAt(q.x, q.z); if (h !== null) q.y += (h - q.y) * min(1, dt * 12) }
     }
   }
+  // In or out of the water: on the floor as far as its edge, and at once down in it past that. Nobody walks on the water.
+  const wade = (q, dry, deep, dt) => { const to = land.at(q.x, q.z) ? dry : deep, d = to - q.y; return q.y + max(-3.2 * dt, min(3.2 * dt, d)) }
   function lap(q, dt, line, pace) {
     const w = line[q.leg % line.length], dx = w.x - q.x, dz = w.z - q.z, l = hypot(dx, dz)
     let a = atan2(dx, dz)

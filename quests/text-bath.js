@@ -3,7 +3,7 @@ export const text = {
   swim: ['Swim', 'Into the pool'],
   away: 'They’re not here just now. Check your connection.',
   gone: 'They’re between games. Try again in a moment.',
-  out: ['Climb out', 'To the nearest edge'],
+  out: ['Climb out', 'Nearest edge'],
   // Trigon. The two regulars are our own (FACTS.md).
   trigon: {
     door: ['Play ball', 'Trigon, three players'],

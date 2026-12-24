@@ -22,6 +22,7 @@ try {
   const o = great.caracalla, join = async (url, name, u) => {
     const ctx = await browser.newContext({ viewport: { width: 393, height: 659 } }), page = await ctx.newPage(), at = nearest(without(o, u, -48.6)), s = Object.assign(fresh(), { tips: 31, graduate: true, calendar: 7, ...at })
     delete s.intro
+    page.on('console', (m) => m.type() === 'warning' && console.log(name, m.text().slice(0, 160)))
     page.on('pageerror', (e) => (bad++, console.log(name, 'PAGE ERROR', e.message)))
     await page.route('**/main.js*', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,travel,get view(){return view}}' }) })
     await page.addInitScript(([k, s]) => { localStorage.setItem(k, JSON.stringify(s)); localStorage.setItem('rometerra.guide', JSON.stringify({ off: true })) }, [saveKey, saveFile(s)])
