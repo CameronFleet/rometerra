@@ -7,4 +7,4 @@
 CC0 allows commercial use and asks for no credit. `fetch.py` downloads exactly the 918 files used or considered (888 MB, into `samples/`, not in git).
 Tools (not shipped): Python, NumPy, SciPy, SoundFile, Mido, Matplotlib, ffmpeg.
 
-Rebuild: `python fetch.py`, then `./deliver.sh`.
+Rebuild: `python fetch.py`, then see README.md.
