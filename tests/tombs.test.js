@@ -94,13 +94,13 @@ test('the places for people are where nobody can walk, and near ground somebody 
     assert.ok([q.x, q.y, q.z, q.yaw].every(Number.isFinite) && typeof q.does === 'string')
   }
 })
-test('the pyramid cannot be walked through, and a save parked inside the old one comes out beside it', () => {
+test('the pyramid cannot be walked through, and a save parked inside the old one comes out beside it', async () => {
   const [X, Z] = PYRAMID
   for (let x = X - 6; x <= X + 6; x++) for (let z = Z - 6; z <= Z + 6; z++) {
     assert.ok(!walkable(x, z), `${x}, ${z}`)
     const p = nearest({ x, z })
     assert.ok(walkable(p.x, p.z) && Math.hypot(p.x - x, p.z - z) < 9, `${x}, ${z}`)
   }
-  const mark = out.picks.find((m) => m.name === 'mark106') && places().find((o) => o.id === 'mark106')
-  assert.ok(mark && walkable(X, Z + 8))
+  const { shrines } = await import('../monuments.js'), { arrive } = shrines.find((m) => m.id === 'mark106')
+  assert.ok(walkable(arrive.x, arrive.z) && Math.hypot(arrive.x - X, arrive.z - Z) < 11)
 })

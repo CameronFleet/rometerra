@@ -41,10 +41,10 @@ export const people = [
 // Where the pyramid stands (art.js sets it on free ground near its mark), so that landscape.js and big-trees.js leave out the trees that would grow in it.
 export const PYRAMID = [-205, 1032]
 export const onTomb = (x, z, r) => !!PLAN && on.mark106 && Math.abs(x - PYRAMID[0]) < 6.5 + r && Math.abs(z - PYRAMID[1]) < 6.5 + r
-// Its ground is closed, as kit-temples.js closes the small temples'; whoever is sent there comes to stand before it.
+// Its ground is closed, as kit-temples.js closes the small temples'; whoever is sent there comes to stand beside it, in front if there is room.
 function close({ mark, x, z }) {
   blockProp(x, z, 12.6, 12.6)
-  const stop = [8, 9, 10].map((v) => ({ x: Math.round(x), z: Math.round(z + v) })).find((p) => walkable(p.x, p.z))
+  const stop = [[0, 1], [0, -1], [-1, 0], [1, 0]].flatMap(([u, v]) => [8, 9, 10].map((r) => ({ x: Math.round(x + u * r), z: Math.round(z + v * r) }))).find((p) => walkable(p.x, p.z))
   if (mark && stop) mark.arrive ??= stop
 }
 const place = ({ id, x, z, yaw = 0, mark }) => ({ id, name: id, ...(mark && { mark }), x, z, yaw, parts: [{ k: TOMBS[id].k }], boxes: TOMBS[id].boxes, ...(TOMBS[id].taps && { taps: TOMBS[id].taps }) })
