@@ -90,7 +90,7 @@ body.opening > #dawn{display:block!important}
       this.total = [...this.files.values()].reduce((n, b) => n + b, 0)
       this.known = AFTER.start + AFTER.city
       this.speed = last?.after > 100 && last.after < 300000 ? last.after / this.known : 1.6 // (a phone is slower than the Mac)
-      this.steps = last?.steps > 5 ? last.steps : STEPS
+      this.steps = last?.steps > STEPS / 2 ? last.steps : STEPS // (less was a visit counted by half)
       this.got = this.kept = this.done = this.within = this.shown = this.fetched = 0
       this.stage = 'fetch'
     }
@@ -125,6 +125,11 @@ body.opening > #dawn{display:block!important}
         p = now / (whole + after)
       } else p = (this.fetched + ((this.stage === 'city' ? AFTER.start : 0) + AFTER[this.stage] * this.within) * this.speed) / (this.fetched + after)
       return (this.shown = Math.max(this.shown, Math.min(0.99, p)))
+    }
+    // Milliseconds until Begin, about, from here on.
+    left() {
+      const gone = this.stage === 'fetch' ? 0 : this.stage === 'start' ? AFTER.start * this.within : AFTER.start + AFTER.city * this.within
+      return (this.known - gone) * this.speed
     }
     end(now) {
       this.shown = 1
@@ -170,7 +175,7 @@ body.opening > #dawn{display:block!important}
       try { away() } catch {}
     }
   }
-  const wanted = () => !over && !rome.asked && $('#welcome #coming') && !$('#begin, #sorry') && document.body.classList.contains('opening') && !((rome.steps || 0) > 0.5 * count.steps)
+  const wanted = () => !over && !rome.asked && $('#welcome #coming') && !$('#begin, #sorry') && document.body.classList.contains('opening')
   let last = null
   try { last = JSON.parse(localStorage.getItem(KEY)) } catch {}
   const count = new Count(LIST, last), base = new URL('b/' + rome.build + '/', location.href).href
@@ -209,6 +214,7 @@ body.opening > #dawn{display:block!important}
     if (over) return
     if ($('#sorry') || (!$('#begin') && !$('#coming'))) return away()
     if (!$('#begin')) return
+    if (rome.on) count.built(rome.steps || 0) // (the last look may have been long ago)
     const end = count.end(now())
     over = true
     clearInterval(clock)
@@ -232,13 +238,20 @@ body.opening > #dawn{display:block!important}
     for (const m of ['night', 'dawn']) {
       const i = (art[m + k] = document.createElement('img'))
       i.alt = ''
+      i.onerror = () => over || away() // (a browser that can't show it: the old title comes back)
+      i.onload = () => i.naturalWidth || i.onerror()
       i.setAttribute('src', ART[m + k])
-      i.decode().catch(() => away()) // (a browser that can't show it: the old title comes back)
+      i.decode?.().catch(() => {}) // (unpacked early, if it likes: iPhones may refuse this for pictures they can show)
     }
   // At once, while the pictures are still being unpacked: with all scripts kept from last time, there is hardly a moment
   // between two of them, and then none for seconds.
   safe(() => {
-    if (!wanted()) return away() // (too late to be worth it: the old title stays)
+    if (!wanted()) return away()
+    look()
+    if (count.left() < 1000) { // too late to be worth it: the old title stays, and what was remembered is not trusted a second time
+      try { localStorage.removeItem(KEY) } catch {}
+      return away()
+    }
     picture = draw(art)
     look()
     show(true)
