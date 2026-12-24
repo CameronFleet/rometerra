@@ -82,6 +82,9 @@ publicFiles.add('ludus.js') // the Ludus Magnus: its measures and its switch
 // The kits: whole groups of buildings from a few baked pieces (kit-view.js).
 for (const k of ['kit-baths.js', 'kit-baths-far.js', 'kit-baths-near.js']) publicFiles.add(k)
 for (const k of ['kit-arenas.js', 'kit-arenas-far.js', 'kit-arenas-near.js']) publicFiles.add(k)
+for (const k of ['kit-bigbaths.js', 'kit-bigbaths-far.js', 'kit-bigbaths-near.js']) publicFiles.add(k)
+for (const k of ['kit-tombs.js', 'kit-tombs-far.js', 'kit-tombs-near.js']) publicFiles.add(k)
+for (const k of ['kit-arches.js', 'kit-arches-far.js', 'kit-arches-near.js']) publicFiles.add(k)
 for (const k of ['kit-view.js', ...['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges'].flatMap((q) => ['kit-' + q + '.js', 'kit-' + q + '-far.js', 'kit-' + q + '-near.js'])]) publicFiles.add(k)
 for (const k of ['bout.js', 'bout-net.js', 'bout-net-view.js', 'gladiator-poses.js', 'bout-types.js', 'bout-types-view.js', 'bout-odds.js', 'gladiator-kit.js', 'bout-record.js', 'bout-view.js', 'sand-sound.js', 'quests/sand.js', 'quests/text-sand.js']) publicFiles.add(k) // games: bouts in the Colosseum
 for (const q of ['', '-far', '-near']) publicFiles.add('kit-porticoes' + q + '.js')

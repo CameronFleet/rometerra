@@ -14,3 +14,5 @@ export const places = () => on ? [{
     [-12.8, -13.9, 0.4, 2, 0, 2.2], [-12.8, -7, 0.4, 4.8, 0, 1.6], [-8.5, -14.8, 9, 0.4, 0, 2.3], // the yard's walls
   ],
 }] : []
+// Where somebody belongs, in the same metres (as in kit-bigbaths.js). He is still drawn with the house.
+export const people = [{ id: 'baths-stoke-1', building: 'baths', x: -8.6, z: -6.9, yaw: 2.7, y: 0.04, does: 'stoke', look: { dress: 'tunic', c: 0x7a4a2a }, first: true }] // for work
