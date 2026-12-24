@@ -40,6 +40,12 @@ test('worn, too high, unsellable and empty', () => {
   assert.match(card(about(s, 'slot head')), /Head.*Nothing worn here/)
   s.kit.owned.push('cap'); assert.match(card(about(s, 'slot head')), /You carry 1 piece/)
 })
+test('a line in the shop, the bank or a slot\'s page: no word about a click, and never a spare taken for the one he wears', () => {
+  const s = worn('gladius'); s.bag.olives = 4
+  for (const k of ['pugio', 'gladius', 'olives', 'wraps']) assert.doesNotMatch(card(about(s, 'row ' + k)), /lick:/)
+  assert.ok(about(s, 'row gladius').worn); assert.ok(!about(s, 'row gladius spare').worn); assert.equal(about(s, 'row olives').name, 'Olives')
+  assert.match(card(about(s, 'row pugio')), /Instead of Gladius/)
+})
 test('wares: the price Titus pays, and no use that is not there', () => {
   const s = fresh(); s.bag.olives = 4
   const a = about(s, 'item olives', () => 'Ingredient for .')

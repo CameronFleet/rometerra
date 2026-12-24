@@ -84,6 +84,7 @@ export function importsHtml(s, { row, btn }, { only = null, title = 'Imports fro
       named(id) + (n > 1 ? ' × ' + n : ''),
       (s.bag[id] || 0) + ' carried · for ' + (forFor[id] || 'the Velabrum forge'),
       btn(coins(cost), 'provision ' + id, true, money(s) >= cost),
+      id,
     )
   }
   return html
@@ -106,6 +107,7 @@ export function outfitterHtml(s, { row, btn }) {
         item.name,
         sale ? rating(id, s) : note + ' · Titus keeps it back for now',
         s.kit.owned.includes(id) ? '✓' : sale ? btn(item.cost + ' d', 'buyKit ' + id, true, s.gold >= item.cost) : btn(note, 'buyKit ' + id, false, false),
+        id,
       ) +
       '</div>'
   return html

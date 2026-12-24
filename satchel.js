@@ -66,7 +66,7 @@ export function grid(s, btn, phone = false) {
     '<div class="satHead">' +
     (phone ? '' : '<b>' + list.length + ' / 30</b>') +
     '<span>' +
-    (phone ? short(money(s)) : coins(money(s))) +
+    short(money(s)) + // (in full, 551 denarii · 2 asses, it ran out of the laptop's panel)
     '</span></div><div class="satchel">' +
     Array.from({ length: 30 }, (_, i) => {
       const k = list[i]

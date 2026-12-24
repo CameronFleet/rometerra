@@ -19,22 +19,22 @@ Object.assign(s0, { gold: 551, asses: 2, bag: { olives: 15, water: 7, clay: 4, b
 s0.kit.owned.push('gladius', 'pugio', 'mail', 'scutum', 'coolus'); s0.kit.weapon = 'gladius'
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 820 } })).newPage()
 page.on('pageerror', (e) => ok(false, 'page error ' + e.message))
-await page.route('**/main.js*', async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()) + '\n;window.__t={s,act,menu,close,relayout,syncDock,dockTab,get view(){return view},get page(){return page}}' }) })
+await page.route('**/main.js*', async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()) + '\n;window.__t={s,talk,bank,sites,act,menu,close,relayout,syncDock,dockTab,get view(){return view},get page(){return page}}' }) })
 await page.addInitScript(([k, t]) => { if (!localStorage.getItem(k)) { localStorage.setItem(k, t); localStorage.setItem('rometerra.guide', '{"off":true}') } }, [saveKey, JSON.stringify(saveFile(s0))])
 await page.goto('http://127.0.0.1:' + server.address().port + '/?hour=11')
 await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 })
 await page.locator('#begin').click(); await wait(2500)
 for (let i = 0; i < 20; i++) { const b = page.locator('#questCard:not([hidden]) button, #skipLine:not([disabled])').first(); if (!(await b.isVisible().catch(() => false))) break; await b.click(); await wait(300) }
 const shot = (n) => page.screenshot({ path: out + '/' + n + '.jpg', type: 'jpeg', quality: 88 })
-const tip = () => page.evaluate(() => { const e = document.querySelector('#itemTip'), r = e.getBoundingClientRect(), q = document.querySelector('[aria-describedby="itemTip"]'), i = q?.getBoundingClientRect(); return { n: document.querySelectorAll('#itemTip').length, open: !e.hidden, text: e.innerText.replace(/\s+/g, ' '), inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, clear: !i || r.right <= i.left || r.left >= i.right || r.bottom <= i.top || r.top >= i.bottom, cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, on: q?.dataset.act || '', size: Math.round(r.width) + 'x' + Math.round(r.height), font: getComputedStyle(e).fontSize } })
+const tip = () => page.evaluate(() => { const e = document.querySelector('#itemTip'), r = e.getBoundingClientRect(), q = document.querySelector('[aria-describedby="itemTip"]'), i = q?.getBoundingClientRect(); return { n: document.querySelectorAll('#itemTip').length, open: !e.hidden, text: e.innerText.replace(/\s+/g, ' '), inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, clear: !i || r.right <= i.left || r.left >= i.right || r.bottom <= i.top || r.top >= i.bottom, cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, on: q ? q.dataset.act || q.dataset.item || q.closest('[data-item]')?.dataset.item : '', size: Math.round(r.width) + 'x' + Math.round(r.height), font: getComputedStyle(e).fontSize } })
 const off = () => page.mouse.move(300, 400)
 // Every item in the open panel, one after another under the mouse.
 async function sweep(root, what) {
   await off()
-  const list = page.locator(root + ' :is([data-act^="item "], .doll [data-act^="slot "])'), n = await list.count(), wrong = []
+  const list = page.locator(root + ' :is([data-act^="item "], .doll [data-act^="slot "], [data-item])'), n = await list.count(), wrong = []
   for (let i = 0; i < n; i++) {
-    const q = list.nth(i); await q.scrollIntoViewIfNeeded(); const b = await q.boundingBox()
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await wait(20); const t = await tip(), act = await q.getAttribute('data-act')
+    const q = list.nth(i); await q.evaluate((e) => e.scrollIntoView({ block: 'center' })); const b = await q.boundingBox() // (to the middle: the last rows else lie under the buttons at the foot)
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await wait(20); const t = await tip(), act = await q.evaluate((e) => e.dataset.act || e.dataset.item)
     if (!t.open || !t.inside || !t.clear || t.cut || t.n !== 1 || t.on !== act) wrong.push(act + ' ' + JSON.stringify(t))
   }
   ok(n > 5 && !wrong.length, what + ': ' + n + ' items, each with its panel inside the window and beside it ' + wrong.slice(0, 2).join(' | '))
@@ -49,6 +49,7 @@ await step('inventory', async () => {
     await size(w, h); await page.evaluate(() => { __t.close(); __t.menu('Inventory') }); await wait(400)
     await sweep('#dock', 'Inventory ' + w + 'x' + h)
     const g = await over(D + 'item pugio"]'); await shot('inventory-pugio-' + w); ok(/Instead of Gladius/.test(g.text) && /better/.test(g.text) && /worse/.test(g.text), 'the comparison: ' + g.text)
+    ok(await page.evaluate(() => { const h = document.querySelector('#dock .satHead'), b = h.closest('section').getBoundingClientRect(); return [...h.children].every((e) => e.getBoundingClientRect().right <= b.right - 8) }), 'the head line fits: ' + (await page.locator('#dock .satHead').innerText()).replace(/\s+/g, ' '))
     const c = await over(D + 'item coin"]'); await shot('inventory-coin-' + w); ok(/551 denarii/.test(c.text), 'the coin: ' + c.text)
     await over(D + 'item vase"]'); await shot('inventory-full-' + w)
   }
@@ -57,19 +58,24 @@ await step('equipment', async () => {
   await size(1440, 820); await page.evaluate(() => __t.menu('Equipment')); await wait(500); await sweep('#dock', 'Equipment 1440x820')
   const g = await over(D + 'slot weapon"]'); await shot('equipment-weapon'); ok(/Worn/.test(g.text), 'worn: ' + g.text)
 })
+await step('shop', async () => {
+  for (const [w, h] of [[1440, 820], [1280, 680]]) {
+    await size(w, h); await page.evaluate(() => { __t.s.quests['both-hands'] = { at: 99, done: true }; __t.talk(__t.sites.titus) }); await wait(400); await sweep('#veil section', 'Titus’s shop ' + w + 'x' + h)
+    const g = await over('#veil [data-item="hasta"]'); await shot('shop-hasta-' + w); ok(/Instead of Gladius/.test(g.text) && !/lick:/.test(g.text), 'in the shop: ' + g.text)
+  }
+  await page.locator('#veil [data-item] button:not(:disabled)').first().focus(); await page.keyboard.press('Tab'); await wait(100); const k = await tip(); ok(k.open && k.on, 'by keyboard, from its button: ' + k.on); await shot('shop-keyboard')
+  await page.evaluate(() => __t.act('slot weapon')); await wait(300); await off(); const g = await over('#veil [data-item="pugio"]'); ok(/Instead of Gladius/.test(g.text), 'a slot’s page too'); await shot('slot-page')
+  await size(1440, 820); await page.evaluate(() => { __t.close(); __t.bank() }); await wait(300); await sweep('#veil section', 'the bank'); await page.evaluate(() => __t.close())
+})
 await step('hands', async () => {
   await page.evaluate(() => __t.menu('Inventory')); await wait(300)
   await over(D + 'item bread"]'); await page.mouse.down(); const down = await tip(); await page.mouse.up(); await wait(300)
   ok(!down.open && !(await tip()).open && (await page.evaluate(() => __t.page)) === 'detail', 'a click puts it away and opens the card'); await page.evaluate(() => __t.close())
   await off(); await over(D + 'item bread"]'); await page.keyboard.press('Escape'); const page1 = await page.evaluate(() => __t.page || ''); ok(!(await tip()).open && !page1, 'Escape puts it away and opens nothing')
-  await off(); await over(D + 'item bread"]'); await page.setViewportSize({ width: 1400, height: 800 }); await wait(200); ok(!(await tip()).open, 'gone when the window changes size'); await size(1440, 820)
+  await off(); await over(D + 'item bread"]'); await page.setViewportSize({ width: 1400, height: 800 }); await wait(200)
+  const z = await tip(), under = await page.evaluate(() => document.querySelector('#dock [data-act^="item "]:hover')?.dataset.act || ''); ok(!z.open || (z.on === under && z.inside && z.clear), 'the window changes size: gone, or drawn anew for what is now under the mouse: ' + (z.on || 'gone')); await size(1440, 820)
   await off(); await over(D + 'item bread"]'); await page.evaluate(() => __t.dockTab('fold')); await wait(100); ok(!(await tip()).open, 'gone when the panel folds'); await page.evaluate(() => __t.dockTab('Inventory', true)); await wait(300)
   await off(); await over(D + 'item bread"]'); await page.evaluate(() => { __t.s.bag.bread--; __t.syncDock() }); await wait(50); const t = await tip(); ok(!t.open || /× 2/.test(t.text), 'never the old count after an item is used')
-  // The keyboard: from the tabs into the bag.
-  await off(); await page.locator('#dock .fold').focus(); let k = await tip(), n = 0; while (!k.on && n++ < 8) { await page.keyboard.press('Tab'); await wait(60); k = await tip() }
-  await shot('keyboard'); ok(k.open && k.on.startsWith('item ') && k.inside && k.clear, 'the keyboard brings it too, after ' + n + ' tabs: ' + k.on)
-  await page.keyboard.press('Tab'); await wait(60); const next = await tip(); ok(next.open && next.on !== k.on, 'and it follows: ' + next.on)
-  await page.keyboard.press('Escape'); ok(!(await tip()).open, 'Escape there too')
 })
 await step('scales', async () => {
   for (const [w, h, v] of [[1440, 820, 90], [1440, 820, 150], [1280, 680, 150]]) { await size(w, h, v); await page.evaluate(() => __t.menu('Inventory')); await wait(300); await sweep('#dock', 'Inventory ' + w + 'x' + h + ' at ' + v + '%'); const g = await over(D + 'item pugio"]'); console.log('  ', g.size, g.font); await shot('scale-' + v + '-' + w) }
@@ -78,6 +84,12 @@ await step('not docked', async () => {
   await page.evaluate(() => { __t.s.dock = false }); await size(1280, 680)
   for (const name of ['Inventory', 'Equipment']) { await page.evaluate((n) => { __t.close(); __t.menu(n) }, name); await wait(400); await page.mouse.move(20, 400); await sweep('#veil section', name + ' over the street'); await over('#veil [data-act^="' + (name === 'Inventory' ? 'item pugio' : 'slot weapon') + '"]'); await shot('street-' + name) }
   await page.evaluate(() => __t.close()); await wait(50); ok(!(await tip()).open, 'gone with the page it belongs to')
+  // The keyboard. (In the docked panel Tab is the game's own key, for the nearest rival, so it can't walk through the items there.)
+  await page.mouse.move(20, 400); await page.evaluate(() => __t.menu('Inventory')); await wait(300); await page.locator('#veil .close').focus()
+  let k = await tip(), n = 0; while (!k.on && n++ < 8) { await page.keyboard.press('Tab'); await wait(60); k = await tip() }
+  await shot('keyboard'); ok(k.open && k.on.startsWith('item ') && k.inside && k.clear, 'the keyboard brings it too, after ' + n + ' tabs: ' + k.on)
+  for (let i = 0; i < 24; i++) await page.keyboard.press('Tab'); await wait(200); const next = await tip(); await shot('keyboard-low'); ok(next.open && next.on !== k.on && next.inside && next.clear, 'and it follows down the page: ' + next.on)
+  await page.keyboard.press('Escape'); ok(!(await tip()).open && (await page.evaluate(() => __t.page)) === 'Inventory', 'Escape puts it away and leaves the Inventory open'); await page.keyboard.press('Escape'); await wait(100); ok(!(await page.evaluate(() => __t.page)), 'a second Escape closes that')
 })
 await browser.close(); server.close()
 console.log(bad ? bad + ' BAD' : 'ALL OK'); process.exit(bad ? 1 : 0)

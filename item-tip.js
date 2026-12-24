@@ -20,11 +20,12 @@ function gives(e) {
   if (e.slot === 'weapon') plus.push('reach ' + (e.reach || 1.6), 'attacks every ' + (e.speed || 3) + ' ticks')
   return plus.join(' · ')
 }
-// act: the button's own command, 'item gladius', 'item gladius spare' or 'slot weapon'. use(k): what a ware is for (main.js purpose).
+// act: the button's own command, 'item gladius', 'item gladius spare' or 'slot weapon'; or 'row gladius' for a line in the
+// shop, the bank or a slot's page, where only its button does anything, and says what. use(k): what a ware is for (main.js purpose).
 export function about(s, act, use = () => '') {
   const [kind, id, spare] = act.split(' '), slot = kind === 'slot', k = slot ? s.kit[id] : id
   // A click only ever opens a card (inspectItem, slotPage in main.js); what can be done with the item is a button on it, whatever his level.
-  const click = slot ? 'Click: see what you have for this slot.' : 'Click: details' + (equipment[k] ? ', and to ' + (!spare && s.kit[equipment[k].slot] === k ? 'take it off' : 'put it on') : ['bread', 'stew', 'feast'].includes(k) ? ', and to eat it' : '') + '. Right-click: more actions.'
+  const click = kind === 'row' ? '' : slot ? 'Click: see what you have for this slot.' : 'Click: details' + (equipment[k] ? ', and to ' + (!spare && s.kit[equipment[k].slot] === k ? 'take it off' : 'put it on') : ['bread', 'stew', 'feast'].includes(k) ? ', and to eat it' : '') + '. Right‑click: more actions.'
   if (slot && !k) {
     const n = carried(s.kit).filter((q) => equipment[q].slot === id).length
     return { name: slots[id], lines: ['Nothing worn here.', ...(n ? ['You carry ' + n + (n > 1 ? ' pieces' : ' piece') + ' for it.'] : [])], click }
@@ -43,8 +44,8 @@ export function about(s, act, use = () => '') {
   if (k === 'coin') return { name: 'Coin purse', lines: [coins(money(s)), 'Sixteen asses make a denarius.'], click }
   if (upgrades[k]) return { name: title(k), lines: [upgrades[k][2], 'Works while you carry it.'], worth: 'New from Titus: ' + upgrades[k][1] + ' denarii', click }
   if (!items[k]) return null
-  const what = use(k), n = quantity(s, k)
-  return { name: title(k) + (n > 1 ? ' × ' + n : ''), lines: [healing[k] ? '' : items[k][2], /^Ingredient for \.$/.test(what) ? '' : what].filter(Boolean), worth: 'Titus pays ' + coins(price(s, k)) + (n > 1 ? ' each' : ''), click }
+  const what = use(k), n = kind === 'row' ? 1 : quantity(s, k)
+  return { name: title(k) + (n > 1 ? ' × ' + n : ''), lines: [healing[k] ? '' : items[k][2], /^Ingredient for \.$/.test(what) ? '' : what].filter(Boolean), worth: 'Titus pays ' + coins(price(s, k)) + (n > 1 || kind === 'row' ? ' each' : ''), click }
 }
 export function card(a) {
   const p = (text, cls = '') => (text ? '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + text + '</p>' : '')
@@ -68,15 +69,15 @@ export function attach(roots, tell, scale) {
   el.setAttribute('role', 'tooltip')
   el.hidden = true
   document.body.append(el)
-  let on = null
+  let on = null, told = null // (the item, and what a screen reader hears it from: in a line of the shop its button)
   const hide = () => {
     if (!on) return
-    on.removeAttribute('aria-describedby')
-    on = null
+    told.removeAttribute('aria-describedby')
+    on = told = null
     el.hidden = true
     el.textContent = ''
   }
-  const find = (e) => e.target.closest?.('[data-act^="item "],.doll [data-act^="slot "]')
+  const find = (e) => e.target.closest?.('[data-act^="item "],.doll [data-act^="slot "],[data-item]')
   // (Browsers from before CSS zoom was settled measure a zoomed panel in its own, unzoomed pixels.)
   const rect = (q, z) => { const r = q.getBoundingClientRect(); return { left: r.left * z, right: r.right * z, top: r.top * z, bottom: r.bottom * z } }
   const stand = (q) => {
@@ -87,26 +88,27 @@ export function attach(roots, tell, scale) {
     el.style.left = at.left + 'px'
     el.style.top = at.top + 'px'
   }
-  const show = (q) => {
+  const show = (q, by = q) => {
     if (q === on) return
     hide()
-    const a = mouse.matches && tell(q.dataset.act)
+    const a = mouse.matches && tell(q.dataset.act || 'row ' + q.dataset.item)
     if (!a) return
     el.innerHTML = card(a)
     el.style.fontSize = 13 * scale() + 'px'
     el.hidden = false
     on = q
-    q.setAttribute('aria-describedby', el.id)
+    told = by
+    by.setAttribute('aria-describedby', el.id)
     stand(q)
   }
   for (const root of roots) {
     root.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse' || e.buttons) return; const q = find(e); q ? show(q) : hide() })
     root.addEventListener('pointerleave', hide)
-    root.addEventListener('focusin', (e) => { const q = find(e); q?.matches(':focus-visible') ? show(q) : hide() })
+    root.addEventListener('focusin', (e) => { const q = find(e); q && e.target.matches(':focus-visible') ? show(q, e.target) : hide() })
     root.addEventListener('focusout', hide)
     for (const type of ['pointerdown', 'click', 'contextmenu']) root.addEventListener(type, hide)
-    // (The keyboard scrolls to the item it lands on: the panel goes along.)
-    root.addEventListener('scroll', () => on && (on.matches(':focus-visible') ? stand(on) : hide()))
+    // (The keyboard scrolls to the item it lands on, and the wheel brings another one under the mouse: while it is still on its item the panel goes along.)
+    root.addEventListener('scroll', () => on && (on.matches(':hover') || told.matches(':focus-visible') ? stand(on) : hide()))
   }
   addEventListener('resize', hide)
   addEventListener('blur', hide)

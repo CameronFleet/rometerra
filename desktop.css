@@ -267,6 +267,10 @@ body.docked #veil {
 .desk .satHead > * {
   white-space: nowrap;
 }
+.desk .satHead > span:last-child {
+  white-space: normal;
+  text-align: right;
+}
 .desk .satHead .jdoor {
   flex: none;
   gap: 7px;
