@@ -156,4 +156,4 @@ for (const k of ['small-gardens.js', ...['court', 'grove', 'walk', 'nook'].map((
 for (const k of ['circus-race.js', 'chariot-record.js', 'quests/races.js', 'chariot.js', 'chariot-bots.js', 'chariot-view.js', 'chariot-models.js', 'chariot-sound.js', 'chariot.css', 'quests/text-races.js', 'tools/street/plan/circus.js']) publicFiles.add(k)
 
 // The people of the great baths, and what Lucius does there with them.
-for (const k of ['routines.js', 'routines-view.js', 'routines-lot.js']) publicFiles.add(k)
+for (const k of ['routines.js', 'routines-view.js', 'routines-lot.js', 'bathe.js', 'bath-record.js', 'trigon.js', 'trigon-view.js', 'quests/text-bath.js']) publicFiles.add(k)

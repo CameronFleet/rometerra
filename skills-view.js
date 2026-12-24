@@ -644,6 +644,7 @@ export function skillsStage(s, view, deps) {
     // Running pace (share of full running speed) and whether this counts as a real run.
     pace: () => staminaPace(stamina),
     running: (want) => runningNow(stamina, want) && !tr,
+    refresh: () => ((stamina.value = stamina.max), (stamina.tired = false), hudFrame()), // (a swim in the great baths)
     dodge: () => spend(stamina),
     atShrine: () => !!shrineAt || arenaShrines.some((q) => dist(p, q) < 3),
     get stamina() {
