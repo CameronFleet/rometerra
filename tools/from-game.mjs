@@ -38,7 +38,8 @@ for (const [id, q] of Object.entries(text)) {
   if (which !== 'all' && !which.split(',').includes(id)) continue
   const bath = q.game === 'baths', l = bath ? null : q.lot || objects.find((o) => o.kind === q.game)
   const kit = kits[q.kit]
-  const places = kit === kits.porticoes ? kit.table.places([{ id: q.game, x: l.x, z: l.z, w: l.width, d: l.depth, yaw: l.yaw }]) : kit.table.places(l ? [{ id: q.game, x: l.x, z: l.z, yaw: l.yaw || 0 }] : []).filter((p) => p.id === q.game).slice(0, 1) // (a tomb can come both by its mark and from the plan)
+  const whole = ['arenas', 'theatres', 'oneoffs', 'arches'].includes(q.kit) // put together from many things, each with its own spot
+  const places = whole || kit === kits.porticoes ? kit.table.places([{ id: q.game, x: l.x, z: l.z, w: l.width, d: l.depth, yaw: l.yaw || 0 }]) : kit.table.places(l ? [{ id: q.game, x: l.x, z: l.z, yaw: l.yaw || 0 }] : []).filter((p) => p.id === q.game).slice(0, 1) // (a tomb can come both by its mark and from the plan)
   const o = bath ? { ...places[0], w: 26, d: 30 } : { x: l.x, z: l.z, yaw: l.yaw || 0, w: l.width, d: l.depth }
   const C0 = cos(o.yaw), N0 = sin(o.yaw), H0 = elevation(o.x, o.z), corners = [], index = [], lamps = [], spots = {}
   for (const p of places) for (const a of p.parts) {
@@ -54,28 +55,29 @@ for (const [id, q] of Object.entries(text)) {
   }
   const near = pack(corners, index), h = near.high[1], { w, d } = o
   writeFileSync(root + `data/${id}.js`, '// Made by tools/from-game.mjs. Do not edit.\nexport default ' + JSON.stringify({ about: { id, kind: 'grand', name: q.name, sub: q.sub, notes: q.notes }, pieces: { outside: { near, lamps } } }) + '\n')
-  const r = round(max(w, d) / 2 + 6), front = min(max(w * 0.7, 22), 44), up = min(h * 0.4, 7)
+  const r = round(max(w, d) / 2 + 6), tower = h > w * 0.9 && whole, small = w < 6, front = tower ? w * 1.3 : small ? 11 : min(max(w * 0.7, 22), 44), up = tower ? h * 0.45 : small ? 0.8 : min(h * 0.4, 7), more = tower ? 2.9 : 1.7 // tower: an arch, as high as it is wide
   const plan = { ...(q.before && { before: id + '.jpg' }), r, outside: [{ piece: 'outside' }], people: [[-2.4, d / 2 + 4.5, 0.4], [3.1, d / 2 + 6, -2.6]],
     views: [
-      { from: [0.42, 0.2, 1], aim: [0, up, d / 2 - 2], fit: front, wide: front * 1.7 }, { from: [0, 0.1, 1], aim: [0, up, d / 2], fit: min(front, 34), wide: min(front, 34) * 1.7 },
-      { from: [0.9, 0.8, 1], aim: [0, 0, 0], fit: hypot(w, d) * 0.85, wide: hypot(w, d) * 1.3 }, { from: [-0.6, 0.3, -1], aim: [0, up, -d / 2 + 2], fit: front, wide: front * 1.7 },
-      { from: [1, 0.2, 0.15], aim: [w / 2, up, 0], fit: min(d * 0.8, 60), wide: min(d * 1.3, 90) } ] }
+      { from: [0.42, 0.2, 1], aim: [0, up, d / 2 - 2], fit: front, wide: front * more }, { from: [0, 0.1, 1], aim: [0, up, d / 2], fit: min(front, 34), wide: min(front, 34) * more },
+      { from: [0.9, 0.8, 1], aim: [0, tower ? up : 0, 0], fit: hypot(w, d) * (tower ? 1.4 : 0.85), wide: hypot(w, d) * (tower ? 2.9 : 1.3) }, { from: [-0.6, 0.3, -1], aim: [0, up, -d / 2 + 2], fit: front, wide: front * more },
+      { from: [1, 0.2, 0.15], aim: [w / 2, up, 0], fit: tower ? w : small ? 8 : min(d * 0.8, 60), wide: tower ? w * 2.7 : small ? 14 : min(d * 1.3, 90) } ] }
   let head = '', floor = ''
   if (q.see) {
     const U = Math.ceil(w / 2), V = Math.ceil(d / 2), rows = [], is = (x, z) => free(o.x + x * C0 + z * N0, o.z - x * N0 + z * C0)
     for (let j = -V; j <= V; j++) rows.push(Array.from({ length: 2 * U + 1 }, (_, i) => +is(i - U, j)).join(''))
     const ok = (x, z) => rows[round(z) + V]?.[round(x) + U] === '1', views = []
     let near0 = null, far0 = null
-    for (let z = V; z > -V; z--) for (const x of [0, 1, -1, 2, -2, 3, -3]) if (ok(x, z)) { near0 ??= [x, z]; far0 = [x, z] }
+    for (let z = V; z > -V; z--) for (const x of [0, 1, -1, 2, -2, 3, -3]) if (ok(x, z)) { near0 ??= [x, z]; if (z >= (q.far ?? -V)) far0 = [x, z] } // (far: where the ground inside ends)
     if (q.shut) views.push({ name: 'Before the arches', at: [5, V + 2], look: [-4, 3.4, V - 6], fov: 74 })
     else if (near0) views.push({ name: 'Coming in', at: near0, look: [0, 3, -d / 4], fov: 74 }, { name: 'From the far end', at: far0, look: [0, 3, d / 4], fov: 74 })
-    for (const [k, name] of Object.entries(q.see)) {
+    for (const [k, given] of Object.entries(q.see)) {
+      const { name, away, y } = typeof given === 'string' ? { name: given } : given // away: how far off he stands, y: how high he looks
       const s = spots[k]
       if (!s) { console.log(id, 'no piece', k); continue }
       let best = null
-      for (const off of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, pi]) for (const far of [min(max(s.size * 1.1, 4), 9), 3.4, 2.6]) { const x = s.mid[0] + sin(s.turn + off) * far, z = s.mid[2] + cos(s.turn + off) * far; if (!best && ok(x, z)) best = [r2(x), r2(z)] }
+      for (const off of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, pi]) for (const far of [away ?? min(max(s.size * 1.1, 4), 9), 3.4, 2.6]) { const x = s.mid[0] + sin(s.turn + off) * far, z = s.mid[2] + cos(s.turn + off) * far; if (!best && ok(x, z)) best = [r2(x), r2(z)] }
       best ??= [r2(s.mid[0] + sin(s.turn) * 5), r2(s.mid[2] + cos(s.turn) * 5)]
-      views.push({ name, at: best, look: [r2(s.mid[0]), r2(max(s.mid[1], 1.1)), r2(s.mid[2])], fov: 66 })
+      views.push({ name, at: best, look: [r2(s.mid[0]), r2(y ?? max(s.mid[1], 1.1)), r2(s.mid[2])], fov: 66 })
     }
     plan.inside = { r, put: [{ piece: 'outside' }], ground: true, views, people: plan.people, light: { day: { lamp: 0.06 }, dusk: { lamp: 1.2 }, night: { lamp: 1.3 } } }
     head = "import { open } from './open.js'\n"; floor = `plan.inside.floor = open(${JSON.stringify(rows)}, ${-U}, ${-V})\n`

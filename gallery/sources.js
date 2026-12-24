@@ -1,6 +1,23 @@
 // Where each building's facts come from: [title, link]. Shown at the end of the notes.
 const PA = 'https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/'
 export default {
+  ludus: [['Ludus Magnus (Wikipedia)', 'https://en.wikipedia.org/wiki/Ludus_Magnus']],
+  archmarcus: [['Arch of Marcus Aurelius (Wikipedia)', 'https://en.wikipedia.org/wiki/Arch_of_Marcus_Aurelius_(Rome)']],
+  archclaudius: [['Arch of Claudius (Wikipedia)', 'https://en.wikipedia.org/wiki/Arch_of_Claudius_(British_victory)'], ['Suetonius, Claudius', 'https://www.poetryintranslation.com/PITBR/Latin/Suetonius5.php']],
+  archdiocletian: [['Arcus Novus (Wikipedia)', 'https://en.wikipedia.org/wiki/Arcus_Novus']],
+  archtiberius: [['Suetonius, Claudius', 'https://www.poetryintranslation.com/PITBR/Latin/Suetonius5.php'], ['Arch of Tiberius (Wikipedia)', 'https://en.wikipedia.org/wiki/Arch_of_Tiberius']],
+  archdrusus: [['Suetonius, Claudius', 'https://www.poetryintranslation.com/PITBR/Latin/Suetonius5.php'], ['Nero Claudius Drusus (Wikipedia)', 'https://en.wikipedia.org/wiki/Nero_Claudius_Drusus'], ['Arch of Drusus (Wikipedia)', 'https://en.wikipedia.org/wiki/Arch_of_Drusus']],
+  stadium: [['Stadium of Domitian (Wikipedia)', 'https://en.wikipedia.org/wiki/Stadium_of_Domitian'], ['Suetonius, Domitian (in Latin)', 'https://www.thelatinlibrary.com/suetonius/suet.dom.html']],
+  flaminius: [['Digital Augustan Rome, Circus Flaminius', 'https://www.digitalaugustanrome.org/records/circus-flaminius/'], ['Cicero, Letters to Atticus 1.14 (in Latin)', 'https://www.thelatinlibrary.com/cicero/att1.shtml'], ['Plutarch, Lucullus', 'https://en.wikisource.org/wiki/Lives_(Dryden_translation)/Lucullus']],
+  hadriancircus: [['Naumachia Vaticana (Wikipedia)', 'https://en.wikipedia.org/wiki/Naumachia_Vaticana']],
+  taurus: [['Digital Augustan Rome, the amphitheatre', 'https://www.digitalaugustanrome.org/records/amphitheatrum-statilius-taurus/'], ['Amphitheatre of Statilius Taurus (Wikipedia)', 'https://en.wikipedia.org/wiki/Amphitheater_of_Statilius_Taurus']],
+  nerocircus: [['Circus of Nero (Wikipedia)', 'https://en.wikipedia.org/wiki/Circus_of_Nero'], ['Vatican Obelisk (Wikipedia)', 'https://en.wikipedia.org/wiki/Vatican_Obelisk']],
+  castrense: [['Amphitheatrum Castrense (Wikipedia)', 'https://en.wikipedia.org/wiki/Amphitheatrum_Castrense']],
+  balbus: [['Digital Augustan Rome, Theatre of Balbus', 'https://www.digitalaugustanrome.org/records/theatrum-balbus/'], ['Pliny 36.60: the four small columns', 'https://www.attalus.org/translate/pliny_hn36a.html']],
+  odeum: [['Ancient Rome Live, the Odeum', 'https://ancientromelive.org/odeum-of-domitian-odeon-of-domitian/'], ['Odeon of Domitian (Wikipedia)', 'https://en.wikipedia.org/wiki/Odeon_of_Domitian']],
+  mundus: [['Mundus Cereris (Wikipedia)', 'https://en.wikipedia.org/wiki/Mundus_Cereris']],
+  sessorium: [['Palazzo Sessoriano (Italian Wikipedia)', 'https://it.wikipedia.org/wiki/Palazzo_Sessoriano'], ['Santa Croce in Gerusalemme (Wikipedia)', 'https://en.wikipedia.org/wiki/Santa_Croce_in_Gerusalemme']],
+  naumachia: [['Naumachia (Wikipedia)', 'https://en.wikipedia.org/wiki/Naumachia']],
   tombaugustus: [['Mausoleum of Augustus (Wikipedia)', 'https://en.wikipedia.org/wiki/Mausoleum_of_Augustus'], ['Mausoleo di Augusto (Italian Wikipedia)', 'https://it.wikipedia.org/wiki/Mausoleo_di_Augusto']],
   tombcestius: [['Pyramid of Cestius (Wikipedia)', 'https://en.wikipedia.org/wiki/Pyramid_of_Cestius']],
   tombcypresses: [['Tomb of Caecilia Metella (Wikipedia)', 'https://en.wikipedia.org/wiki/Tomb_of_Caecilia_Metella'], ['Casal Rotondo (Wikipedia)', 'https://en.wikipedia.org/wiki/Casal_Rotondo']],

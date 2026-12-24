@@ -1,5 +1,22 @@
 // The picker's names, and what is new, newest first. tools/release.sh keeps only what has passed review.
 export const names = {
+  ludus: ['Ludus Magnus', 'the gladiators’ school', 'Monuments'],
+  archmarcus: ['Arch of Marcus Aurelius', 'captured arms on top', 'Monuments'],
+  archclaudius: ['Arch of Claudius', 'an arch that carried water', 'Monuments'],
+  archdiocletian: ['Arch of Diocletian', 'the “new arch”', 'Monuments'],
+  archtiberius: ['Arch of Tiberius', 'with three eagles', 'Monuments'],
+  archdrusus: ['Arch of Drusus', 'on the Via Appia', 'Monuments'],
+  stadium: ['Stadium of Domitian', 'for runners', 'Monuments'],
+  flaminius: ['Circus Flaminius', 'market and racecourse', 'Monuments'],
+  hadriancircus: ['“Circus of Hadrian”', 'basin for ship fights', 'Monuments'],
+  taurus: ['Amphitheatre of Taurus', 'with the gilded bull', 'Monuments'],
+  nerocircus: ['Circus of Nero', 'with the red obelisk', 'Monuments'],
+  castrense: ['Amphitheatrum Castrense', 'the brick arena', 'Monuments'],
+  balbus: ['Theatre of Balbus', 'with the onyx columns', 'Monuments'],
+  odeum: ['Odeum of Domitian', 'a hall for music', 'Monuments'],
+  mundus: ['Mundus', 'a lid on the world below', 'Monuments'],
+  sessorium: ['Sessorium', 'palace with gardens', 'Monuments'],
+  naumachia: ['Naumachia of Augustus', 'a lake for sea battles', 'Monuments'],
   tombaugustus: ['Mausoleum of Augustus', 'new outside', 'Monuments'],
   tombcestius: ['Pyramid of Cestius', 'white marble', 'Monuments'],
   tombcypresses: ['Twin Cypress Tomb', 'of the game’s own', 'Monuments'],
@@ -44,10 +61,12 @@ export const names = {
 // Kinds that are only scenes put together for the explorer (counted from 1): they have no badge of their own.
 export const scenes = { street: [1], insula: [8, 9], domus: [5, 6], thermopolium: [5, 6], bakery: [5], fullonica: [5], baths: [5], workshop: [5], horreum: [5, 6], aedes: [7, 8], taberna: [8], forica: [2, 5], vicus: [10, 11], scalae: [6], horti: [7, 8, 9] }
 // Shown before they stand in the game: a group of their own at the top, until live.js says that they are live.
-export const coming = ['tombaugustus', 'tombcestius', 'tombcypresses', 'tombwine', 'tombfamily', 'tombcouple', 'sacrabath', 'saepta', 'diribitorium', 'navalia', 'saltportico', 'liviawalk', 'gnoctavius', 'philippus', 'minucia', 'thermaetrajan', 'thermaeconstantine', 'thermaenero', 'thermaeagrippa', 'thermaephilip']
+export const coming = []
 export const news = [ // [id, date, one line]
+  ['naumachia', '24 Dec', 'Fourteen more now in the game, from Nero’s racecourse to the lid on the world below. Start here, at the lake where Augustus had a sea battle fought.'],
+  ['ludus', '24 Dec', 'The gladiators’ school beside the Colosseum, now with seats round its ring, and five lost arches over the streets.'],
   ['tombaugustus', '24 Dec', 'Six tombs on the roads out of Rome: Augustus’s green hill, a marble pyramid, and four of the game’s own. Look for the stone cup for wine.'],
-  ['sacrabath', '24 Dec', 'Fourteen new ones to look at before they go into the game: this little bath house, eight porticoes and five great baths. They stand at the top of the list.'],
+  ['sacrabath', '24 Dec', 'This little bath house, eight porticoes and five great baths. All of them stand in the game now.'],
   ['tituspool', '23 Dec', 'Opened in AD 80 with the Colosseum, and built in a hurry. Nobody knows quite how they looked; ours follow a 16th-century architect’s plan.'],
   ['divi', '23 Dec', 'Hadrian’s temple for the emperor before him, with columns of grey Egyptian granite. Scholars still argue about where it stood.'],
   ['apollo', '23 Dec', 'Greeks fight Amazons in the gable, and laurel runs all round. There are no steps in front: you went up by a small stair on each side.'],
