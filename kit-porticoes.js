@@ -1,24 +1,25 @@
 // The porticoes and halls: the Saepta, the Diribitorium, the ship-sheds, the salt merchants and the Portico of Livia, put
 // together from the pieces of tools/street/models/kit-porticoes.js (kit-view.js draws them). Lots, solid ground, names and taps
 // are as before: columns stand where the old ones stood, because the ground under them is closed there and nowhere else.
+import { elevation } from './geography.js'
 const pi = Math.PI, S = [-1, 1], range = (n) => Array.from({ length: n }, (_, i) => i)
 const PLASTER = 0xfff1d8, OCHRE = 0xffd58f, ROSE = 0xf3b99c, PALE = 0xffffff, SAND = 0xf0d8ac, TILE = 0xffffff, OLD = 0xe9d6c4
 const RED = 0xc8402c, BLUE = 0x2f7391, GOLD = 0xe8a938, GREEN = 0x6f8a45, WINE = 0x8d2c3a, HUES = [RED, BLUE, GOLD, WINE, GREEN]
 // The old front row: every 4 m from 3.5 m in, but none within 2.6 m of the middle.
 const row = (w) => range(Math.floor((w - 4.3) / 4) + 1).map((i) => -w / 2 + 3.5 + 4 * i).filter((u) => Math.abs(u) >= 2.6)
-// A length of a building: its own spot, still a tap on the whole.
-const cut = (o) => (id, x, z, turn, parts, more) => { const c = Math.cos(o.yaw), n = Math.sin(o.yaw); return { id: `${o.id}-${id}`, name: o.id, x: o.x + x * c + z * n, z: o.z - x * n + z * c, yaw: o.yaw + turn, parts, ...more } }
+// A length of a building: its own spot at the height of the lot's middle, still a tap on the whole.
+const cut = (o) => (id, x, z, turn, parts, more) => { const c = Math.cos(o.yaw), n = Math.sin(o.yaw); const X = o.x + x * c + z * n, Z = o.z - x * n + z * c; return { id: `${o.id}-${id}`, name: o.id, x: X, z: Z, y: elevation(o.x, o.z) - elevation(X, Z), yaw: o.yaw + turn, parts, ...more } }
 const inward = (s) => (-s * pi) / 2 // for what stands at the right (1) or left (-1) edge and looks into the court
-const TRIBES = 'AEM ANI ARN CAM CLA CLV COL COR ESQ FAB FAL GAL HOR LEM MAE MEN OVF PAL PAP POB POL POM PVP QVI ROM SAB SCA SER STE SVC TER TRO VEL VOL VOT'.split(' ')
+const TRIBES = 'AEM ANI ARN CAM CLA CLV COL COR ESQ FAB FAL GAL HOR LEM MAE MEN OVF PAL PAP POB POL POM PVP QVI ROM SAB SCA SER STE SVC TER TRO VEL VET VOL'.split(' ')
 function northvote(o) {
   const at = cut(o), X = 18.125, Z = 97.5, colours = [PLASTER, TILE, RED], out = []
-  out.push(at('floor', 0, 0, 0, range(5).map((i) => ({ k: 'port-vote-floor', z: (i - 2) * 39 })), { boxes: [[0, 0, 1, 1, 0, 0.1]] }))
+  out.push(at('floor', 0, 0, 0, range(5).map((i) => ({ k: 'port-vote-floor', z: (i - 2) * 39 }))))
   let t = 0
   for (const s of S) {
     for (const i of range(6)) {
       const parts = [{ k: 'port-vote-side' }]
       for (const j of range(3)) if (TRIBES[t]) parts.push({ k: 'port-tribe-' + TRIBES[t++], x: (j - 1) * 22 / 3, y: 3.28, z: 2.68 })
-      if (i % 2) parts.push({ k: 'port-teller', x: 3.4, y: 0.16, z: 1.7, yaw: -pi / 2, colours: [PALE, PALE, HUES[(i + (s > 0 ? 1 : 0)) % 5]] })
+      if (i % 3 === 1) parts.push({ k: 'port-teller', x: 3.4, y: 0.16, z: 1.7, yaw: -pi / 2, colours: [PALE, PALE, HUES[(i + (s > 0 ? 1 : 0)) % 5]] })
       out.push(at(`side${s}${i}`, s * X, (i - 2.5) * 22, inward(s), parts, { colours: [[PLASTER, OCHRE, SAND][i % 3], TILE, HUES[i % 5]], boxes: [[0, 0.45, 22, 0.9, 0, 5], [0, 1.9, 22, 4.3, 4.2, 5.8]] }))
     }
     for (const e of S) for (const i of range(2)) out.push(at(`wall${s}${e}${i}`, s * X, e * (73.875 + i * 15.75), inward(s), [{ k: 'port-vote-wall' }], { colours, boxes: [[0, 0.45, 15.75, 0.9, 0, 3.9]] }))
@@ -33,7 +34,7 @@ function diribitorium(o) {
   for (const i of range(8)) {
     const m = (i - 3.5) * 20, mine = us.filter((u) => Math.abs(u - m) < 10)
     const parts = [{ k: 'port-count-bay' }, ...mine.flatMap((u) => [{ k: 'port-count-column', x: u - m, z: Z - 1 }, { k: 'port-count-half', x: u - m, z: 1 - Z }])]
-    if (i === 3) parts.push({ k: 'port-count-gate', x: -0.5 - m, z: Z })
+    if (i === 3) parts.push({ k: 'port-count-gate', x: -0.5 - m, z: Z - 0.3 })
     out.push(at(i, m, 0, 0, parts, { colours: [PLASTER, i % 2 ? 0xfbeee4 : TILE, BLUE], thin: true, boxes: [[0, 0, 20, 2 * Z, EAVES, 17.2], [0, 0.4 - Z, 20, 0.8, 0, 9.4], ...mine.map((u) => [u - m, Z - 1, 0.9, 0.9, 0, 9])] }))
   }
   for (const s of S) out.push(at('end' + s, s * 80, 0, inward(s), [{ k: 'port-count-end' }, ...[-12.4, 4.1].map((x, i) => ({ k: 'port-teller', x: x + 1.5, y: 0.16, z: 1.12, colours: [PALE, PALE, HUES[i + (s > 0 ? 2 : 0)]] }))], { colours: [PLASTER, TILE, RED], boxes: [[0, 0.45, 2 * Z, 0.95, 0, 9.4], [0, 0.45, 24, 0.95, 9.4, 13.4], [0, 2, 33, 1.3, 0, 1.4]] }))
@@ -44,10 +45,10 @@ function navalia(o) {
   const at = cut(o), X = o.w / 2, Z = o.d / 2, us = row(o.w), out = [], hue = [RED, BLUE, GOLD, WINE, 0x5f8f86]
   for (const i of range(13)) {
     const m = us[0] + 4 + 8 * i, has = (u) => us.some((v) => Math.abs(v - u) < 0.1), ends = i === 12 ? [-4, 4] : [-4]
-    const stand = (z, ram) => [...ends.map((x) => ({ k: 'port-ship-low', x, z })), ...(has(m) ? [{ k: 'port-ship-tall', z }] : []), ...(ram ? [{ k: 'port-ship-ram', x: -4, z }] : [])]
+    const stand = (z, ram) => [...ends.map((x) => ({ k: ram === undefined ? 'port-ship-post' : 'port-ship-low', x, z })), ...(has(m) ? [{ k: ram === undefined ? 'port-ship-post' : 'port-ship-tall', z }] : []), ...(ram ? [{ k: 'port-ship-ram', x: -4, z }] : [])]
     const colours = [[PLASTER, SAND, OCHRE][i % 3], i % 2 ? OLD : TILE, hue[i % 5]], posts = [...ends, ...(has(m) ? [0] : [])]
     out.push(at('mouth' + i, m, Z, 0, [{ k: 'port-ship-front' }, { k: 'port-ship-slip', z: -Z }, ...stand(-1, i % 3 === 0 || i === 6 || i === 7)], { colours, thin: true, boxes: [[0, -3.5, 8, 7.8, 5.2, 7.4], [0, -3.5, 3.4, 7.8, 7.4, 8.9], ...posts.map((x) => [x, -1, 0.8, 0.8, 0, 5.4])] }))
-    out.push(at('head' + i, m, -Z, 0, [{ k: 'port-ship-back' }, ...stand(1)], { colours, thin: true, boxes: [[0, 0.3, 8, 0.6, 0, 7.4], [0, 3.6, 8, 7.8, 5.2, 7.4], [0, 3.6, 3.4, 7.8, 7.4, 8.9]] }))
+    out.push(at('head' + i, m, -Z, 0, [{ k: 'port-ship-back' }, ...(has(m) ? [{ k: 'port-windlass' }] : []), ...stand(1)], { colours, thin: true, boxes: [[0, 0.3, 8, 0.6, 0, 7.4], [0, 3.6, 8, 7.8, 5.2, 7.4], [0, 3.6, 3.4, 7.8, 7.4, 8.9]] }))
   }
   for (const s of S) {
     for (const i of range(3)) out.push(at(`wall${s}${i}`, s * X, (i - 1) * 21.25, inward(s), [{ k: 'port-ship-wall' }], { colours: [SAND, TILE, RED], boxes: [[0, 0.5, 21.25, 1, 0, 3]] }))
@@ -70,15 +71,15 @@ function liviawalk(o) {
   const at = cut(o), X = o.w / 2, Z = o.d / 2, us = row(o.w), out = []
   const beds = range(8).map((i) => (i - 3.5) * 12)
   for (const [i, m] of beds.entries()) {
-    const l = i === 7 ? 6.75 : 6, mine = us.filter((u) => u > m - 6 && u <= m + l), out2 = []
+    const l = i === 7 ? 6.75 : 6, mine = us.filter((u) => u > m - 6 && u <= m + l), stand = []
     for (const u of mine) { // two rows of columns where the ground is closed, one beside the way in
-      out2.push({ k: 'port-livia-column', x: u - m, z: -1.4 }); if (Math.abs(u) > 7) out2.push({ k: 'port-livia-column', x: u - m, z: -0.5 })
-      if (us.includes(u + 4) && u + 2 < m + 8 && Math.abs(u + 2) > 6) out2.push({ k: 'port-livia-rail', x: u + 2 - m, z: -1.4 })
+      stand.push({ k: 'port-livia-column', x: u - m, z: -1.4 }); if (Math.abs(u) > 7) stand.push({ k: 'port-livia-inner', x: u - m, z: -0.5 })
+      if (us.includes(u + 4) && u + 2 < m + 8 && Math.abs(u + 2) > 6) stand.push({ k: 'port-livia-rail', x: u + 2 - m, z: -1.15 })
     }
-    out.push(at('front' + i, m, Z, 0, [{ k: 'port-livia-front' }, ...out2], { colours: [PLASTER, TILE, RED], thin: true, boxes: [[0, -2.3, 12, 5.4, 5.1, 6.8], ...mine.map((u) => [u - m, -1, 0.8, 1.5, 0, 5.2])] }))
+    out.push(at('front' + i, m, Z, 0, [{ k: 'port-livia-front' }, ...stand], { colours: [PLASTER, TILE, RED], thin: true, boxes: [[0, -2.3, 12, 5.4, 5.1, 6.8], ...mine.map((u) => [u - m, -1, 0.8, 1.5, 0, 5.2])] }))
     out.push(at('back' + i, m, -Z, 0, [{ k: 'port-livia-back' }, ...mine.map((u) => ({ k: 'port-livia-half', x: u - m, z: 1 }))], { colours: [ROSE, TILE, RED], boxes: [[0, 0.25, 12, 0.5, 0, 6.4], [0, 2.4, 12, 5, 5, 6.7]] }))
   }
-  out.push(at('court', 0, 0, 0, beds.map((m) => ({ k: 'port-livia-floor', x: m })), { boxes: [[0, 0, 1, 1, 0, 0.1]] }))
+  out.push(at('court', 0, 0, 0, beds.map((m) => ({ k: 'port-livia-floor', x: m }))))
   for (const [i, m] of [-37, -28, -19, 19, 28, 37].entries()) out.push(at('vine' + i, m, 0, 0, [{ k: 'port-vine', ...(i % 2 && { yaw: pi }) }], { thin: true, boxes: [[0, 0, 8, 24, 4.5, 5.6]] }))
   for (const s of S) out.push(at('side' + s, s * X, 0, inward(s), [{ k: 'port-livia-side' }, { k: s > 0 ? 'port-concord' : 'port-fountain' }, { k: 'port-vine-stem', x: s * 5.4 }], { colours: [ROSE, TILE, RED], boxes: [[0, 0.45, 2 * Z, 0.9, 0, 6.4], [0, 1.8, 2 * Z, 4.2, 5, 6.7]] }))
   return out
