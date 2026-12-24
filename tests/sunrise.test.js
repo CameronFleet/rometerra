@@ -6,14 +6,14 @@ import { readFile } from 'node:fs/promises'
 import vm from 'node:vm'
 const [text, page, turns, main] = await Promise.all(['sunrise.js', 'index.html', 'turns.js', 'main.js'].map((f) => readFile(new URL('../' + f, import.meta.url), 'utf8')))
 const files = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['f' + i + '.js', 1000 + ((i * 7919) % 90000)])), list = { files, mb: 6, houses: 6178, greats: 72 }
-// Just enough of a page. pictures: they come; broken: something in drawing goes wrong.
-function stand({ search = '', withList = true, pictures = true, broken = false, first = () => {} } = {}) {
+// Just enough of a page. pictures: they come, or 'error', or 'empty'; decode: what a browser's does; broken: something in drawing goes wrong.
+function stand({ search = '', withList = true, pictures = true, decode = () => Promise.resolve(), broken = false, first = () => {} } = {}) {
   let t = 0, tick = null, observer = null, seen = null
   const there = new Set(['#welcome', '#welcome #coming', '#coming']), log = []
-  const document = { createElement: () => ({ setAttribute: (k, v) => v === 'data:x' || log.push('odd: ' + v), decode: () => (pictures ? Promise.resolve() : Promise.reject(Error('gone'))) }), body: { classList: { contains: (c) => c === 'opening' } }, querySelector: (q) => (q.split(', ').some((k) => there.has(k)) ? { textContent: '' } : null) }
+  const document = { createElement: () => { const i = { naturalWidth: pictures === 'empty' ? 0 : 9, setAttribute: (k, v) => (v === 'data:x' || log.push('odd: ' + v), setTimeout(() => (pictures === 'error' ? i.onerror() : i.onload()))), decode }; return i }, body: { classList: { contains: (c) => c === 'opening' } }, querySelector: (q) => (q.split(', ').some((k) => there.has(k)) ? { textContent: '' } : null) }
   const g = {
     rome: { build: 'x' }, document, URL, URLSearchParams, console: { warn: (...a) => log.push(a.join(' ')) }, navigator: { onLine: true }, location: { href: 'https://r/', search },
-    performance: { now: () => t, setResourceTimingBufferSize() {} }, localStorage: { getItem: () => null, setItem: (k, v) => (g.kept = v) },
+    performance: { now: () => t, setResourceTimingBufferSize() {} }, localStorage: { getItem: () => null, setItem: (k, v) => (g.kept = v), removeItem: () => (g.kept = 'nothing') },
     setInterval: (f) => ((tick = f), 1), clearInterval: () => (tick = null), setTimeout, matchMedia: () => ({ matches: false }), getComputedStyle: () => { throw Error('no such thing') },
     PerformanceObserver: class { constructor(f) { observer = f } observe() {} disconnect() { observer = null } }, MutationObserver: class { constructor(f) { seen = f } observe() {} disconnect() { seen = null } },
   }
@@ -45,7 +45,7 @@ const kinds = {
   'a first visit on a slow line': { gap: 900 },
   'a line that slows down and picks up': { gap: 90, jump: (i) => (i > 10 && i < 20 ? 30 : 1) },
   'everything kept from last time': { gap: 2, kept: true, last: { after: 5000, steps: 11000 } },
-  'more steps than last time': { gap: 90, steps: 9000, last: { after: 5000, steps: 4500 } },
+  'more steps than last time': { gap: 90, steps: 9000, last: { after: 5000, steps: 6000 } },
   'fewer steps than last time': { gap: 90, steps: 9000, last: { after: 5000, steps: 11000 } },
 }
 for (const [name, how] of Object.entries(kinds))
@@ -73,20 +73,33 @@ test('off, or without the build’s list: it does nothing at all', async () => {
   assert.ok(stand({ search: '?hour=11' }).on())
 })
 test('its pictures missing, or a fault in the drawing: the old title stays, and nothing is thrown', async () => {
-  const s = stand({ pictures: false }); await tidy(); assert.ok(!s.on()); assert.equal(s.g.did.at(-1), 'gone'); assert.deepEqual(s.log, [])
+  for (const pictures of ['error', 'empty']) { const s = stand({ pictures }); await tidy(); assert.ok(!s.on()); assert.equal(s.g.did.at(-1), 'gone'); assert.deepEqual(s.log, []) }
   const f = stand({ broken: true }); await tidy()
   assert.match(f.log[0], /stays away: no such thing/); assert.ok(!f.on())
 })
 test('with Begin there, or a start that is being tried again, it no longer comes in', async () => {
-  for (const first of [(s) => { s.there.add('#begin'); s.there.delete('#coming') }, (s) => { s.g.rome.asked = true }, (s) => { s.g.rome.steps = 9000 }]) { const s = stand({ first }); await tidy(); assert.deepEqual(s.g.did, []); assert.ok(!s.on()) }
+  for (const first of [(s) => { s.there.add('#begin'); s.there.delete('#coming') }, (s) => { s.g.rome.asked = true }]) { const s = stand({ first }); await tidy(); assert.deepEqual(s.g.did, []); assert.ok(!s.on()) }
   const s = stand(); await tidy(); assert.ok(s.g.did.length && s.on())
+})
+test('a browser that will not unpack the pictures early still shows them', async () => {
+  for (const decode of [() => Promise.reject(Error('EncodingError')), () => new Promise(() => {}), undefined]) { const s = stand({ decode }); await tidy(); assert.ok(s.on() && !s.g.did.includes('gone')); assert.deepEqual(s.log, []) }
+})
+test('late: it comes while a second or more is left, however many steps are done; and one bad visit does not keep it away for good', async () => {
+  const at = async (steps, last) => { const s = stand({ first: ({ g }) => { g.rome.on = true; g.rome.steps = steps; if (last) g.localStorage.getItem = () => JSON.stringify(last) } }); await tidy(); return s }
+  assert.ok((await at(9000)).on(), 'most steps, but not most of the time')
+  const late = await at(11450); assert.ok(!late.on()); assert.deepEqual(late.g.did, []); assert.equal(late.g.kept, 'nothing')
+  assert.ok((await at(3000, { after: 6900, steps: 300 })).on(), 'steps that were counted by half are not believed')
+  assert.ok(!(await at(3000, { after: 900, steps: 11000 })).on(), 'a fast machine')
+  // What 91399c40 could leave behind: half its steps were soon done, so it stayed away, and never put the number right.
+  const low = await at(3000, { after: 6900, steps: 4000 }); assert.ok(low.on())
+  low.g.rome.steps = 11500; low.there.add('#begin'); low.change(); assert.equal(JSON.parse(low.g.kept).steps, 11500)
 })
 test('at Begin it stops, and remembers how long this browser took', () => {
   const s = stand()
   for (const f in files) s.file(f)
-  s.wait(1000); s.g.rome.on = true; s.g.rome.steps = 4000; s.wait(2000)
+  s.wait(1000); s.g.rome.on = true; s.g.rome.steps = 4000; s.wait(2000); s.g.rome.steps = 11000 // (since the last look)
   s.there.add('#begin'); s.change()
-  assert.ok(!s.on()); assert.equal(JSON.parse(s.g.kept).steps, 4000); assert.deepEqual(s.g.did.slice(-2), [1, 'finish'])
+  assert.ok(!s.on()); assert.equal(JSON.parse(s.g.kept).steps, 11000); assert.deepEqual(s.g.did.slice(-2), [1, 'finish'])
 })
 test('the page: the title first, then the sunrise, which nothing waits for and whose faults start nothing again', () => {
   assert.ok(page.indexOf('id="coming"') < page.indexOf('<script async fetchpriority="high" src="sunrise.js"></script>') && page.indexOf('<script async fetchpriority="high" src="sunrise.js"></script>') < page.indexOf('<script src="city-data.js"'))
