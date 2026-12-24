@@ -712,7 +712,7 @@ export function questsStage(s, view, deps) {
   }
   function bestCard(best) {
     const going = Q.started(s, best.id)
-    const label = veteran(s) && best.series === 'ink' && !Q.done(s, 'morning-call') ? esc(W.veteran.news) : going ? 'Current quest' : 'Next best quest'
+    const label = going ? 'Current quest' : 'Next best quest'
     return (
       '<div class="nextBest"><button class="qOpen" data-act="m1 log ' + best.id + '"><small>' + label + '</small><b>' + esc(best.name) + '</b>' +
       (going ? '<span class="qNextLine"><b>Next:</b> ' + esc(hintOf(best, Q.current(s, best.id, reg))) + '</span>' : '') +

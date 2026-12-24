@@ -10,7 +10,7 @@ export function errandsView({ s, p, btn, actions, needs, needsOf, display, menu,
   const far = (e) => (e.wait > 0 ? 'in ' + (e.wait > 90 ? Math.round(e.wait / 60) + ' min' : Math.ceil(e.wait) + ' s') : abroad() ? 'in Rome' : Math.round(distance(e.at, p)) + ' m')
   // Nearest first; what must wait comes last.
   const list = (some, lead = true) =>
-    (!lead ? '' : '<p class="erT">' + some.length + ' stories, odd jobs and contracts, nearest first</p>') +
+    (!lead ? '' : '<p class="erT">' + some.length + ' stories, odd jobs and contracts, ' + (abroad() ? 'all of them in Rome' : 'nearest first') + '</p>') +
     [...some].sort((a, b) => (a.wait > 0) - (b.wait > 0) || distance(a.at, p) - distance(b.at, p)).map((e) => '<button class="er ' + e.kind + (e.on ? ' on' : '') + '" data-act="errand ' + e.id + '"><i aria-hidden="true">' + mark[e.kind] + '</i><span>' + e.name + '<small>' + e.sub + '</small></span><em>' + far(e) + '</em></button>').join('') +
     (lead ? '<p class="erT">You have helped with ' + s.helped + (s.helped === 1 ? ' street event' : ' street events') + '. Every third pays 15 denarii.</p>' : '')
   const things = (o) => Object.entries(o).map(([k, n]) => n + ' × ' + items[k][0]).join(' · ')

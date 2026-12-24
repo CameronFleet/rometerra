@@ -289,6 +289,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       const goal = items.find((q) => q.goal)
       ink(c, trail(st.p, goal?.e, st.path, st.plan), m)
       // ---- The pins and the names ----
+      const at0 = (q) => [m.hw / dpr + (q.x - m.x) * k, m.hh / dpr + (q.z - m.z) * k] // (in the page's pixels)
       const at = (q) => [m.hw + (q.x - m.x) * m.scale, m.hh + (q.z - m.z) * m.scale]
       const boards = controls()
       const step = faded ? (now - faded) / 170 : 1
@@ -300,6 +301,10 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       if (chosen) { // the name he has tapped is never cut off by the edge
         const p = chosen.spot.parts[0], x = m.hw / dpr + (chosen.spot.x - m.x) * k + p.x, y = m.hh / dpr + (chosen.spot.z - m.z) * k + p.y, u = Math.max(chosen.wide / 2 + 14, Math.min(W / dpr - chosen.wide / 2 - 14, x)) - x
         if (u && Math.abs(u) < chosen.wide && y > 0 && y < H / dpr) chosen = { ...chosen, spot: { ...chosen.spot, parts: [{ ...p, x: p.x + u }, ...chosen.spot.parts.slice(1)] } }
+      }
+      if (chosen && st.p) { // nor does he stand on it: beside him it goes above his head
+        const [a, b] = at0(st.p), p = chosen.spot.parts[0], x = m.hw / dpr + (chosen.spot.x - m.x) * k + p.x, y = m.hh / dpr + (chosen.spot.z - m.z) * k + p.y
+        if (Math.abs(x - a) < chosen.wide / 2 + 24 && Math.abs(y - b) < chosen.tall / 2 + 26) chosen = { ...chosen, spot: { ...chosen.spot, parts: [{ ...p, y: p.y + (b - 32 - chosen.tall / 2 - y) }, ...chosen.spot.parts.slice(1)] } }
       }
       const board = chosen && { x: m.hw / dpr + (chosen.spot.x - m.x) * k + chosen.spot.parts[0].x, y: m.hh / dpr + (chosen.spot.z - m.z) * k + chosen.spot.parts[0].y, w: chosen.wide + 12, h: chosen.tall + 12 }
       for (const q of items) {
@@ -330,6 +335,14 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       }
       const barge = items.find((q) => q.kind === 'barge')
       if (barge) { const [x, y] = at(barge.e); if (x > -60 && y > -60 && x < W + 60 && y < H + 60) (boat(c, x, y, Math.max(1, Math.min(2.2, k * 0.5)) * dpr), drawn.push({ x, y, r: 16 * dpr, tip: y, n: barge.e.n, e: barge.e })) }
+      // A fine line from a name that stands to one side, back to its place. (Under the pins: it never crosses a mark.)
+      for (const { q, x, y, a } of labels) if (q.spot.lead) {
+        const p = q.spot.parts[0], u = Math.max(p.x - p.w / 2 + 4, Math.min(p.x + p.w / 2 - 4, 0)), v = Math.max(p.y - p.h / 2 + 2, Math.min(p.y + p.h / 2 - 2, 0)), b = [Math.abs(p.x) > p.w / 2 ? p.x - Math.sign(p.x) * (p.w / 2 - 2) : u, Math.abs(p.y) > p.h / 2 ? p.y - Math.sign(p.y) * (p.h / 2) : v]
+        c.globalAlpha = a
+        c.lineCap = 'round'
+        for (const [w, color] of [[4, '#fbf1d6'], [1.5, INKS[q.kind] || INK]]) (c.beginPath(), c.moveTo(x * dpr, y * dpr), c.lineTo((x + b[0]) * dpr, (y + b[1]) * dpr), (c.lineWidth = w * dpr), (c.strokeStyle = color), c.stroke(), c.beginPath(), c.arc(x * dpr, y * dpr, (w > 2 ? 4 : 2.6) * dpr, 0, 7), (c.fillStyle = color), c.fill())
+        c.globalAlpha = 1
+      }
       // Pins first, then the names over them (they keep clear of each other anyway).
       // Errands that would lie on one another are one mark with their number.
       const packs = []
@@ -382,14 +395,6 @@ export function atlas(el, { dpr, redraw, art, controls }) {
         if (q.spot.turn != null) c.rotate(q.spot.turn)
         c.drawImage(cv, -cv.width / 2, -cv.height / 2)
         c.restore()
-      }
-      // A fine line from a name that stands to one side, back to its place.
-      for (const { q, x, y, a } of labels) if (q.spot.lead) {
-        const p = q.spot.parts[0], u = Math.max(p.x - p.w / 2 + 4, Math.min(p.x + p.w / 2 - 4, 0)), v = Math.max(p.y - p.h / 2 + 2, Math.min(p.y + p.h / 2 - 2, 0)), b = [Math.abs(p.x) > p.w / 2 ? p.x - Math.sign(p.x) * (p.w / 2 - 2) : u, Math.abs(p.y) > p.h / 2 ? p.y - Math.sign(p.y) * (p.h / 2) : v]
-        c.globalAlpha = a
-        c.lineCap = 'round'
-        for (const [w, color] of [[4, '#fbf1d6'], [1.5, INKS[q.kind] || INK]]) (c.beginPath(), c.moveTo(x * dpr, y * dpr), c.lineTo((x + b[0]) * dpr, (y + b[1]) * dpr), (c.lineWidth = w * dpr), (c.strokeStyle = color), c.stroke(), c.beginPath(), c.arc(x * dpr, y * dpr, (w > 2 ? 4 : 2.6) * dpr, 0, 7), (c.fillStyle = color), c.fill())
-        c.globalAlpha = 1
       }
       const hits = []
       for (const { q, x, y, a } of labels) {
