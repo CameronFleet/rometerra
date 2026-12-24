@@ -770,7 +770,8 @@ export function sandStage(ctx) {
     if (F.mode !== 'fight') return true
     const { b } = F, f = foeOf(b)
     const inRed = shapesOf(b.q).some((q) => gap(q, p.x, p.z) < CLEAR)
-    const to = sandAt(x, y)
+    // (While he is off balance a finger just under the wall means the stands: sideways they are a thin strip.)
+    const to = !inRed && isOpen(b.q, f) && !sandAt(x, y - 24) ? null : sandAt(x, y)
     if (!inRed) {
       const l = F.label?.getBoundingClientRect(), [u, v, z] = view.screen(f, 1.1)
       if ((l && !F.label.hidden && x >= l.left && x <= l.right && y >= l.top && y <= l.bottom) || (z > 0 && z < 1 && hypot(x - u, (y - v) * 0.75) < 36)) return engage(), true
