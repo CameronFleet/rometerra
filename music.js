@@ -17,6 +17,7 @@ export const musicVolume = (s) => s.musicVolume ?? s.volume
 export const FADE = 3, // from one place's music to the next
   WAIT = 5, // he has to stay that long first: a doorway changes nothing
   FIGHT = 0.5 // a fight does not wait
+const KEEP = 72e6 // bytes unpacked: a pass of the street (20 MB), a bout (24) and a race (23)
 const num = (n) => Number.isFinite(n) && n >= 0
 // What music.json says, without the entries this build can't play.
 export function pieces(json) {
@@ -63,7 +64,9 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     floor = null, // the place's music and the songs go through it: lower while a short one plays
     R = null, // the race
     failed = {} // a piece that didn't load is asked for again after a minute
-  const packed = new Map() // file → promise of its buffer; only what plays or comes next
+  const packed = new Map(), // file → promise of its buffer, the one asked for last at the end
+    sizes = new Map() // and its bytes, once it is unpacked
+  let using = new Set() // what plays or comes next
   function ask(t = 0) {
     if (list || asking || t < askAgain) return asking || Promise.resolve(list)
     return (asking = load()
@@ -72,13 +75,28 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
       .finally(() => ((asking = null), changed())))
   }
   const buffer = (ctx, file) => {
-    if (!packed.has(file)) packed.set(file, get(file).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(Error(r.status)))).then((b) => ctx.decodeAudioData(b)))
+    if (!packed.has(file)) packed.set(file, get(file).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(Error(r.status)))).then((b) => ctx.decodeAudioData(b)).then((b) => (sizes.set(file, (b.length || 0) * (b.numberOfChannels || 0) * 4), b)))
+    else {
+      const b = packed.get(file)
+      packed.delete(file)
+      packed.set(file, b)
+    }
     return packed.get(file)
   }
   function tidy() {
-    const keep = new Set([now, old, R].flatMap((q) => (q ? [...q.files] : [])))
-    for (const f of shorts) keep.add(f)
-    for (const f of packed.keys()) if (!keep.has(f)) packed.delete(f)
+    using = new Set([now, old, R].flatMap((q) => (q ? [...q.files] : [])))
+    for (const f of shorts) using.add(f)
+    // What was heard last stays unpacked, up to KEEP: from the street to a bout and back the same ones play again, and each unpacked afresh
+    // would lie about until the browser clears up, which in a page this big it seldom does.
+    let all = 0
+    for (const f of packed.keys()) all += sizes.get(f) || 0
+    for (const f of [...packed.keys()]) {
+      if (all <= KEEP) break
+      if (using.has(f) || !sizes.has(f)) continue
+      all -= sizes.get(f)
+      packed.delete(f)
+      sizes.delete(f)
+    }
   }
   const shorts = new Set() // files of the short ones that play or are about to
   const under = (m) => {
@@ -315,6 +333,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     for (const it of [now, old]) if (it) drop(it)
     now = old = wish = null
     packed.clear()
+    sizes.clear()
   }
   // Every frame. where: the words of the place; talk: somebody speaks or he reads; hush: out altogether (a film); heat: the crowd, 0 to 1.
   function frame({ where = [], talk = false, hush = false, heat = 0 } = {}) {
@@ -400,6 +419,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     get picked() { return picked },
     get trouble() { return trouble },
     get playing() { return picked ? (song && !song.el.paused && !trouble ? picked : '') : now?.ready ? now.id : '' },
-    get unpacked() { return [...packed.keys()] },
+    get unpacked() { return [...packed.keys()].filter((f) => using.has(f)) }, // (for now or next)
+    get kept() { return [...packed.keys()] },
   }
 }

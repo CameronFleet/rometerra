@@ -181,6 +181,7 @@ test('what has played lets go of its music: every player is played to its end be
   const live = async (secs, at) => { for (let i = 0; i < secs * 4; i++) { await d.run(0.25, at); turn() } }
   for (let i = 0; i < 4; i++) { await live(12, { where: ['street'] }); await live(12, { where: ['bout'], heat: 1 }) }
   await live(12, { where: ['street'] })
+  for (const f of ['bout-calm.mp3', 'bout-crowd.mp3', 'street-1.mp3']) assert.equal(d.asked.filter((u) => u === f).length, 1, f + ' is unpacked once for all four')
   const held = () => d.nodes.filter((n) => n.stopped && n.buffer).length
   assert.ok(d.nodes.length > 12, d.nodes.length + ' players'); assert.equal(held(), 0, 'held after four bouts')
   const t0 = d.ctx.currentTime
@@ -188,4 +189,11 @@ test('what has played lets go of its music: every player is played to its end be
   await new Promise((r) => setTimeout(r, 1100)); await live(2, { where: ['nowhere'] }) // (nobody tells of the race any more: it is over)
   assert.ok(d.nodes.some((n) => n.at > t0 && n.gone)); assert.equal(held(), 0, 'held after a race')
   assert.ok(d.nodes.every((n) => n.gone || n.buffer.file !== 'l3'), 'the last lap too')
+})
+test('no more than 72 MB stays unpacked, the ones heard last, and none when the music is off', async () => {
+  const songs = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, title: id, where: [id], passes: [id], every: 50, lead: 0 })), d = desk(songs)
+  d.ctx.decodeAudioData = async (b) => ({ file: b, length: 2.5e6, numberOfChannels: 2 }) // 20 MB each
+  for (const id of ['a', 'b', 'c', 'd', 'e', 'f', 'e']) { await d.run(14, { where: [id] }); assert.ok(d.box.kept.length <= 4 && d.box.unpacked.join() === id, id + ' ' + d.box.kept) }
+  assert.deepEqual(d.box.kept, ['d', 'f', 'e'])
+  d.audio.on = false; await d.run(1, { where: ['a'] }); assert.equal(d.box.kept.length, 0)
 })
