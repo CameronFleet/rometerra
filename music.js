@@ -5,6 +5,8 @@
 //   A piece: { id, title, line, where: ['street'], song: { file, seconds }, and for Ambient one of
 //     loop: [from, to], layers: [{ id, file }], bar, roll, rollLead   layers of one length that start together; only their loudness moves
 //     passes: [files], every, lead                                    the same tune played several ways, one after another
+//   song may also be { passes: [0, 1], end: { file, seconds } }     the piece's own passes in that order, then an ending
+//     phases: [3 files], loop, bar                                  Cacus: a layer more for each of his phases
 //     laps: [3 files], loop, bar, lead, ready, gear, finish          the race: see racing()
 //   or once: { file, seconds }, answer                              a short one: see tell()
 //     plays, rest: [from, to]                                         so many times, then so many seconds of only the city }
@@ -18,13 +20,18 @@ export const FADE = 3, // from one place's music to the next
   WAIT = 5, // he has to stay that long first: a doorway changes nothing
   FIGHT = 0.5 // a fight does not wait
 const KEEP = 72e6 // bytes unpacked: a pass of the street (20 MB), a bout (24) and a race (23)
+const SLOW = 40 // seconds: a file that hasn't come by then isn't coming
 const num = (n) => Number.isFinite(n) && n >= 0
 // What music.json says, without the entries this build can't play.
 export function pieces(json) {
   const list = Array.isArray(json?.pieces) ? json.pieces : Array.isArray(json) ? json : []
   const file = (p) => (typeof p === 'string' ? p : p?.file)
-  return list.map((q) => (q?.passes ? { ...q, passes: q.passes.map(file).filter(Boolean) } : q)).filter((q) => q && typeof q.id === 'string' && typeof q.title === 'string' && (q.song?.file || ambient(q) || q.once?.file || q.laps?.length))
+  return list
+    .map((q) => (q?.passes ? { ...q, passes: q.passes.map(file).filter(Boolean) } : q?.phases ? { ...q, layers: q.phases.map((l, i) => ({ id: 'phase' + (i + 1), file: file(l) })) } : q))
+    .filter((q) => q && typeof q.id === 'string' && typeof q.title === 'string' && (singable(q) || ambient(q) || q.once?.file || q.laps?.length))
 }
+export const singable = (q) => !!q?.song?.file || !!(q?.song?.end?.file && q.every > 0 && q.song.passes?.length && q.song.passes.every((k) => q.passes?.[k]))
+export const songLength = (q) => (q.song.file ? q.song.seconds : q.song.passes.length * q.every + (q.song.end.seconds || 0))
 export const ambient = (q) => (q.passes?.length && q.every > 0) || (q.layers?.length && num(q.loop?.[0]) && q.loop[1] > q.loop[0])
 // The pieces for a place: all that have its closest word. where: its words, the closest first ('ostia-dusk', then 'ostia'); a word without music is silence.
 export function piecesFor(list, where) {
@@ -44,17 +51,18 @@ export function nextPass(n, last, random = Math.random) {
 export const barLine = (t0, bar, now, ahead) => t0 + Math.max(0, Math.ceil((now + ahead - t0) / bar - 1e-6)) * bar
 // Which of the race's three goes with lap n: each a tone higher than the one before. The last lap always has the last.
 export const lapMusic = (n, of) => (n >= of && of > 1 ? 2 : of > 3 ? (n <= 2 ? 0 : n >= of - 1 ? 2 : 1) : n <= 1 ? 0 : 1)
-const URGENT = ['bout', 'fight', 'race'] // these don't wait
+const URGENT = ['bout', 'fight', 'race', 'cacus'] // these don't wait
 // The crowd: in when they are warm, out when they have cooled. The gap between the two keeps it from flickering.
 export const warm = (was, k) => (was ? k > 0.4 : k >= 0.58)
 
-export function jukebox({ audio, s, changed = () => {}, load = () => import('./music-list.js').then((m) => m.default), get = (file) => fetch(new URL('music/' + file, import.meta.url)), random = Math.random }) {
+// The recordings lie in one folder all releases share, /music/, each with its hash in its name (build.js); from source it is music/ itself.
+export function jukebox({ audio, s, changed = () => {}, load = () => import('./music-list.js').then((m) => m.default), get = (file) => fetch(new URL('/music/' + file, import.meta.url), { signal: AbortSignal.timeout?.(SLOW * 1000) }), random = Math.random }) {
   let list = null,
     asking = null,
     askAgain = 0,
     picked = '',
     trouble = '',
-    song = null, // { el, gain }
+    song = null, // { el, gain }, or { tape, gain } when it is put together from its passes
     now = null, // the Ambient piece that plays
     old = null, // the one that fades
     wish = null,
@@ -63,10 +71,15 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     heard = [], // what played, the last one last: pieces of the same place take turns
     floor = null, // the place's music and the songs go through it: lower while a short one plays
     R = null, // the race
-    failed = {} // a piece that didn't load is asked for again after a minute
+    failed = {} // piece or short one → { n, until }: what didn't load is asked for again after 1, 2, 4 and 8 minutes, then no more
   const packed = new Map(), // file → promise of its buffer, the one asked for last at the end
     sizes = new Map() // and its bytes, once it is unpacked
   let using = new Set() // what plays or comes next
+  const fail = (id) => {
+    const n = (failed[id]?.n || 0) + 1
+    failed[id] = { n, until: n > 4 ? Infinity : Date.now() + 60000 * 2 ** (n - 1) }
+  }
+  const lost = (id) => failed[id]?.until > Date.now()
   function ask(t = 0) {
     if (list || asking || t < askAgain) return asking || Promise.resolve(list)
     return (asking = load()
@@ -84,7 +97,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     return packed.get(file)
   }
   function tidy() {
-    using = new Set([now, old, R].flatMap((q) => (q ? [...q.files] : [])))
+    using = new Set([now, old, R, song?.tape].flatMap((q) => (q ? [...q.files] : [])))
     for (const f of shorts) using.add(f)
     // What was heard last stays unpacked, up to KEEP: from the street to a bout and back the same ones play again, and each unpacked afresh
     // would lie about until the browser clears up, which in a page this big it seldom does.
@@ -147,6 +160,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     for (const f of files) it.files.add(f)
     Promise.all(files.map((f) => buffer(m.ctx, f)))
       .then((bufs) => {
+        delete failed[q.id]
         if (now !== it) return
         it.t0 = m.ctx.currentTime + 0.12
         ramp(it.out.gain, m.ctx, 1, fade)
@@ -167,7 +181,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
       })
       .catch(() => {
         for (const f of files) packed.delete(f)
-        failed[q.id] = Date.now() + 60000
+        fail(q.id)
         if (now === it) now = null
       })
   }
@@ -185,7 +199,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     changed()
   }
   // Keep the passes coming, the layers in step, and the silences.
-  function keep(m, it, heat) {
+  function keep(m, it, heat, phase) {
     const { q } = it,
       t = m.ctx.currentTime
     if (!it.ready) return
@@ -214,17 +228,17 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
       return
     }
     if (it.end && t >= it.end) return void rest(m, it, 0.4)
-    for (const l of q.layers.slice(1)) {
-      const want = warm(it.on[l.id], heat)
-      if (want === !!it.on[l.id] || t < (it.set || 0)) continue
+    for (const [i, l] of q.layers.slice(1).entries()) {
+      const want = q.phases ? phase >= i + 2 : warm(it.on[l.id], heat)
+      if (want === !!it.on[l.id] || t < (it.set?.[l.id] || 0)) continue
       it.on[l.id] = want
       if (!want) ramp(it.layers[l.id].gain, m.ctx, 0, 4)
       else {
         const bar = q.bar || 0.01,
           at = barLine(it.t0, bar, t, it.roll ? bar + 0.05 : 0.05)
         if (it.roll) it.nodes = [...it.nodes.filter((n) => !n.over), play(m, it.out, it.roll, at - bar, q.rollLead || 0)]
-        ramp(it.layers[l.id].gain, m.ctx, 1, 0.08, at)
-        it.set = at + bar // (not out again before it is in)
+        ramp(it.layers[l.id].gain, m.ctx, 1, q.phases ? 0.5 : 0.08, at)
+        ;(it.set ??= {})[l.id] = at + bar // (not out again before it is in)
       }
     }
   }
@@ -237,19 +251,20 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
   function tell(name, part = 'once') {
     const m = audio.music(),
       q = m && list?.find((q) => q.where?.includes(name) && q[part]?.file)
-    if (!q) return false
+    if (!q || lost(q[part].file)) return false
     const { file, seconds = 4 } = q[part],
       asked = m.ctx.currentTime
     shorts.add(file)
     buffer(m.ctx, file)
       .then((b) => {
         const t = m.ctx.currentTime
+        delete failed[file]
         if (t - asked > 1.5 || !audio.music()) return shorts.delete(file) // (too late to mean anything)
         ramp(under(m).gain, m.ctx, 0.32, 0.12)
         ramp(under(m).gain, m.ctx, 1, 1, t + seconds)
         play(m, m.out, b, t + 0.02).after = () => shorts.delete(file)
       })
-      .catch(() => (shorts.delete(file), packed.delete(file)))
+      .catch(() => (shorts.delete(file), packed.delete(file), fail(file)))
     return true
   }
   // ---- the race. Told every frame how it stands; when nobody has told it for a second, it is over.
@@ -335,12 +350,13 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     packed.clear()
     sizes.clear()
   }
-  // Every frame. where: the words of the place; talk: somebody speaks or he reads; hush: out altogether (a film); heat: the crowd, 0 to 1.
-  function frame({ where = [], talk = false, hush = false, heat = 0 } = {}) {
+  // Every frame. where: the words of the place; talk: somebody speaks or he reads; hush: out altogether (a film); heat: the crowd, 0 to 1; phase: Cacus's, 1 to 3.
+  function frame({ where = [], talk = false, hush = false, heat = 0, phase = 0 } = {}) {
     const m = audio.music()
     if (!m) {
       if (now || old || R) still()
-      if (song && !song.el.paused) song.el.pause()
+      if (song?.el && !song.el.paused) song.el.pause()
+      if (song?.tape) halt(song.tape)
       return
     }
     const t = m.ctx.currentTime
@@ -351,7 +367,8 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     if (R) return
     if (picked) {
       if (now) leave(m, 0.5)
-      if (song?.el.paused && !song.asked && !trouble) sing()
+      if (song?.tape) !trouble && wind(m, song.tape)
+      else if (song?.el.paused && !song.asked && !trouble) sing()
       return
     }
     if (!list) return void ask(t)
@@ -360,11 +377,11 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
       hot = URGENT.includes(where[0])
     if (ids !== wish) (wish = ids), (since = t)
     if (now && !some.includes(now.q)) {
-      if (t - since >= (hot ? 0 : WAIT)) leave(m, hot ? FIGHT : FADE)
-      else keep(m, now, heat)
-    } else if (now) keep(m, now, heat)
+      if (t - since >= (hot || now.q.phases ? 0 : WAIT)) leave(m, hot ? FIGHT : now.q.phases ? 1.5 : FADE) // (Cacus falls: out at once)
+      else keep(m, now, heat, phase)
+    } else if (now) keep(m, now, heat, phase)
     else if (ids && !old && !(resting?.ids === ids && t < resting.until) && t - since >= (hot ? 0 : 1)) {
-      const q = some.filter((q) => !(failed[q.id] > Date.now())).sort((a, b) => heard.indexOf(a.id) - heard.indexOf(b.id))[0]
+      const q = some.filter((q) => !lost(q.id)).sort((a, b) => heard.indexOf(a.id) - heard.indexOf(b.id))[0]
       if (!q) return
       heard = [...heard.filter((id) => id !== q.id), q.id]
       begin(m, q, hot ? FIGHT : FADE)
@@ -373,16 +390,52 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
   // ---- a song he picks
   function hushSong() {
     if (!song) return
-    song.el.pause()
-    song.el.removeAttribute('src')
-    song.el.load()
-    song.from.disconnect()
-    song.gain.disconnect()
+    const { el, from, tape, gain: g } = song
     song = null
+    if (tape) return halt(tape, () => g.disconnect())
+    el.pause()
+    el.removeAttribute('src')
+    el.load()
+    from.disconnect()
+    g.disconnect()
+  }
+  // A song from its passes: each starts `every` after the one before, which rings out over it; then the ending, then once more.
+  // While the page is hidden it stands still, and goes on from the beginning of the pass it was in.
+  function halt(it, out = () => {}) {
+    finish(it.nodes, out)
+    if (it.due != null) it.i = (it.i + it.list.length - 1) % it.list.length // (the one that was playing)
+    it.nodes = []
+    it.due = it.asked = it.b = null
+  }
+  function wind(m, it) {
+    const t = m.ctx.currentTime,
+      file = it.list[it.i]
+    if (it.due != null && t < it.due - 8) return // (unpacked shortly before its turn)
+    it.files = new Set([it.on, file].filter(Boolean))
+    if (it.asked !== file) {
+      it.asked = file
+      it.b = null
+      buffer(m.ctx, file).then(
+        (b) => it.asked === file && (it.b = b),
+        () => (packed.delete(file), song?.tape === it && (halt(it), (trouble = picked), changed())),
+      )
+    }
+    if (!it.b || (it.due != null && t < it.due - 1)) return
+    const at = Math.max(it.due ?? 0, t + 0.03),
+      first = it.due == null
+    it.nodes = [...it.nodes.slice(-1), play(m, song.gain, it.b, at)]
+    it.on = file
+    it.files = new Set([file])
+    it.asked = it.b = null
+    it.due = at + (it.i === it.list.length - 1 ? it.end : it.every)
+    it.i = (it.i + 1) % it.list.length
+    if (first) changed()
   }
   function sing() {
     const it = song
     it.asked = true
+    // Neither here nor refused: he is told, and it stops trying.
+    const slow = !it.played && setTimeout(() => song === it && !it.played && ((trouble = picked), it.el.pause(), it.el.removeAttribute('src'), it.el.load(), changed()), SLOW * 1000)
     it.el
       .play()
       .then(() => (it.played = true))
@@ -390,7 +443,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
         if (song !== it || e.name === 'AbortError') return
         trouble = picked
       })
-      .finally(() => ((it.asked = false), song === it && changed()))
+      .finally(() => (clearTimeout(slow), (it.asked = false), song === it && changed()))
   }
   function pick(id) {
     hushSong()
@@ -399,11 +452,14 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     wish = null
     const q = picked && list?.find((q) => q.id === picked),
       m = audio.music()
-    if (q && m) {
+    if (q && m && q.song.end) {
+      song = { gain: gain(m, 1), tape: { list: [...q.song.passes.map((k) => q.passes[k]), q.song.end.file], every: q.every, end: q.song.end.seconds || 8, i: 0, due: null, nodes: [], files: new Set() } }
+      song.gain.connect(under(m))
+    } else if (q && m) {
       const el = new Audio()
       el.preload = 'auto'
       el.loop = true
-      el.src = new URL('music/' + q.song.file, import.meta.url).href
+      el.src = new URL('/music/' + q.song.file, import.meta.url).href
       song = { el, gain: gain(m, 1) }
       song.from = m.ctx.createMediaElementSource(el)
       song.from.connect(song.gain).connect(under(m))
@@ -418,7 +474,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     get list() { return list },
     get picked() { return picked },
     get trouble() { return trouble },
-    get playing() { return picked ? (song && !song.el.paused && !trouble ? picked : '') : now?.ready ? now.id : '' },
+    get playing() { return picked ? (song && !trouble && (song.tape ? song.tape.due != null : !song.el.paused) ? picked : '') : now?.ready ? now.id : '' },
     get unpacked() { return [...packed.keys()].filter((f) => using.has(f)) }, // (for now or next)
     get kept() { return [...packed.keys()] },
   }
