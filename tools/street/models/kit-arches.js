@@ -177,3 +177,4 @@ function drusus(b) {
     if (b.level) for (const s of both) for (const [x, v, q, c] of [[2.7, 1.35, 1.25, s > 0 ? GREEN : BLUE], [1.5, 1.0, 1.0, s > 0 ? YELLOW : RED]]) b.at(s * x * 0.72, v, 0.75, () => shield(b, q, c), s * 0.35, 1, -0.15) })
 }
 export default { id: 'kit-arches', kind: 'grand', name: 'Five arches over streets', pieces: { 'arch-marcus': { draw: marcus }, 'arch-claudius': { draw: claudius }, 'arch-diocletian': { draw: diocletian }, 'arch-tiberius': { draw: tiberius }, 'arch-drusus': { draw: drusus } } }
+export { body, attic, columns, picture, wreath, victories } // (kit-theatres.js builds with them too)
