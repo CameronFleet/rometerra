@@ -234,7 +234,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     const said = tail ? w.lines[tail].text : one('end', w.lines[q.place === 1 ? 'first' : q.spares ? 'spare' : q.place === 4 ? 'last' : 'placed'])
     const gapName = race.teams.filter((o) => o !== q && (q.place > 1 ? o.place === 1 : o.place === 2))[0], why = home && q.state === 'drive' || q.spares ? reason(race, q) : null, tale = why && w.why[['wides', 'unhelds'].includes(why.say) && why.n === 1 ? why.say + '1' : why.say === 'shoved' && once.has('shover') ? 'shovedBack' : why.say]?.replace('{name}', why.by ? driverOf(why.by).name : '').replace('{n}', why.n)
     const gap = home && gapName && isFinite(q.gapTo) ? (q.place > 1 ? w.gap : w.ahead).replace('{s}', Math.max(0.1, q.gapTo).toFixed(1)).replace('{name}', driverOf(gapName.colour).name) : ''
-    const rows = [home && [R1.time, clock(result.time)], home && best > 0 && [R1.best, paid?.newBest ? w.newBest : clock(paid?.best || best)], shaved && [R1.shaved, shaved], home && q.state === 'drive' && q.gain >= 1 && [R1.saved, R1.metres.replace('{n}', Math.round(q.gain))], paid?.gold && [R1.purse, paid.gold + (paid.gold === 1 ? ' denarius' : ' denarii')], paid?.firstWin && [w.firstWin, '+' + paid.firstWin + ' denarii'], paid?.xp && ['Athletics', '+' + paid.xp + ' XP']].filter(Boolean)
+    const rows = [home && [R1.time, clock(result.time)], home && best > 0 && [paid?.newBest ? w.newBest : R1.best, clock(paid?.best || best)], shaved && [R1.shaved, shaved], home && q.state === 'drive' && q.gain >= 1 && [R1.saved, R1.metres.replace('{n}', Math.round(q.gain))], paid?.gold && [R1.purse, paid.gold + (paid.gold === 1 ? ' denarius' : ' denarii')], paid?.firstWin && [w.firstWin, '+' + paid.firstWin + ' denarii'], paid?.xp && ['Athletics', '+' + paid.xp + ' XP']].filter(Boolean)
     best = paid?.best || best
     if (!pay && home && q.state !== 'loose') best = best ? min(best, result.time) : result.time
     put(`<h2>${title}</h2>${gap ? `<p class="gap">${gap}</p>` : ''}<p>${said}</p>${tale ? `<p class="why">${tale}</p>` : ''}${rows.length ? '<dl class="rows">' + rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('') + '</dl>' : ''}${shaved && first('shaves') ? `<p class="thin">${w.shavedNote}</p>` : ''}`)
@@ -325,7 +325,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     const q = race.you, since = clockT - honour, [x, z, yaw] = place(q.s, q.d)
     if (mode === 'run' || since < 14) crowd.beat = 1
     if (since > 2.6 && !act.praised && mode === 'run') (act.praised = 1), tell(castOf.celsa.name, true, '“' + one('honour') + '”', 3.4, 3), ears.roar(1)
-    if (since < 12) for (act.fall = (act.fall || 0) + dt * (calm() ? 12 : 55); act.fall > 1; act.fall--) { const u = (Math.random() - 0.5) * 15, v = Math.random() * 13 - 6; sc.puff(x + cos(yaw) * u + sin(yaw) * v, 4.5 + 3 * Math.random(), z - sin(yaw) * u + cos(yaw) * v, sin(yaw) * 5 + Math.random() * 3 - 1.5, 0, cos(yaw) * 5 + Math.random() * 3 - 1.5, 0.2, 4, 1, false, PETALS[floor(Math.random() * 4)]) }
+    if (since < 12) for (act.fall = (act.fall || 0) + dt * (calm() ? 12 : 55); act.fall > 1; act.fall--) { const u = (Math.random() - 0.5) * 15, v = Math.random() * 13 - 6; sc.puff(x + cos(yaw) * u + sin(yaw) * v, 4.5 + 3 * Math.random(), z - sin(yaw) * u + cos(yaw) * v, sin(yaw) * 5 + Math.random() * 3 - 1.5, 0, cos(yaw) * 5 + Math.random() * 3 - 1.5, 0.42, 4, 1, false, PETALS[floor(Math.random() * 4)]) }
     // Celsa and her grooms on the barrier, jumping.
     for (let i = 0; i < 5; i++) { const [gx, gz, gy] = place(race.end + 12 + i * 9, 3.7); pose(M, gx, BASE - 0.05 + 0.5 * abs(sin(clockT * 6 + i * 1.7)), gz, gy - PI / 2, 0, 0.1 * sin(clockT * 6 + i)); put1('groom', 0xffffff); put1('groomDyed', i === 1 ? 0x8f9a5c : CLOTH[q.colour]) }
   }
@@ -565,7 +565,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   function teach() {
     const q = race.you, el = $('.hint')
     const h = mode === 'run' && !talk && (!ride || mood === 'his') ? tutor(race, q) : null
-    const key = h?.say ? h.say + h.side : ''
+    const key = h?.say ? h.say + h.side + (h.say === 'round' ? h.what : '') : ''
     if (key === shownHint) return
     shownHint = key; hintAt = clockT
     if (!key) return
@@ -605,7 +605,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     $('.breath b').style.transform = `scaleX(${max(0, drags ? q.grip : q.breath).toFixed(3)})`
     $('.breath').classList.toggle('blown', drags ? q.grip < 0.35 : q.blown)
     $('.breath').classList.toggle('low', !drags && !q.blown && q.breath < 0.25)
-    $('.top').hidden = ride || !race.going || mode === 'done'
+    $('.top').hidden = ride || !race.going || mode === 'done' || !!honour; $('.tail').hidden = !!honour
     $('.breath').hidden = !race.going || (ride && mood !== 'his') || !(drags || q.state === 'drive') || mode !== 'run' || q.done !== null
     const knife = $('.knife'), was = knife.hidden
     knife.hidden = !(drags && race.t - q.fell.t > 1.5) || mode !== 'run'

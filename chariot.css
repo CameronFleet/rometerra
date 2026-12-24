@@ -69,3 +69,4 @@ body.racing.setting #race { display: none !important; }
 #race .word small { width: fit-content; max-width: 100%; box-sizing: border-box; margin: 5px auto 0; padding: 3px 12px 4px; border-radius: 14px; background: #2a1206b8; text-shadow: none; }
 #race .breath { bottom: max(36px, calc(env(safe-area-inset-bottom) + 30px)); }
 #race .tail i { bottom: max(5px, env(safe-area-inset-bottom)); width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; border: 2px solid #fff6df; }
+#race .word, #race .top { z-index: 1; }
