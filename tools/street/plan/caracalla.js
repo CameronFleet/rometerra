@@ -72,25 +72,56 @@ export const beds = [[5, 26, 44, 50], [5, 26, 55, 61], [41, 72, 28, 36], [50, 74
 export const fields = { sand: [-58, -34, 41, 62], ball: [34, 58, 41, 62], track: [-54, 54, 84.6, 88.4], posts: [[-50, 86.5], [50, 86.5]] } // wrestling ring, ball court, running track
 export const furnace = { x: -46.5, z: 15.35, w: 11, d: 5.7 }, woodpile = [-38.2, 14.6, 4.6, 2.6] // the furnace gallery leans on the bath house, under the heated rooms
 export const lowDoor = { x: -104.6, z: 70 } // the way down that nobody explains
-// people who belong to the model: [x, z, the way they look, pose, dress, colour, height of the seat or floor (absolute)]
-export const bathers = [
-  // cold side
-  [-8.6, -52.2, 0.3, 'wade', 'cloth', 0xf6ead0], [7.8, -54.6, -2.0, 'wade', 'cloth', 0xe58f78], [2.6, -54.4, 2.6, 'wade', 'cloth', 0xf6ead0], [-3.8, -52.6, 0.9, 'wade', 'cloth', 0xf0b02e], [-13.6, -49.5, 2.5, 'sit', 'cloth', 0x2f8fa3, F - 0.1],
-  [12.4, -41.4, -0.4, 'wade', 'cloth', 0xf6ead0], [-14.2, -17.2, 2.9, 'wade', 'cloth', 0xf0b02e], [32.4, -47.4, pi / 2, 'sit', 'cloth', 0xf6ead0, F + 0.5], [43.6, -44.5, -pi / 2, 'sit', 'tunic', 0x7f9a44, F + 0.5], [39.9, -46.6, -pi / 2, 'work', 'tunic', 0xc4302b],
-  [-32.4, -57.2, -pi / 2, 'sit', 'cloth', 0xe58f78, F + 0.5], [-39.9, -46.6, pi / 2, 'work', 'tunic', 0x2f8fa3],
-  // yards
-  [54.6, -26.2, 0.9, 'ball', 'tunic', 0xe0a13a], [58.8, -22.4, -2.2, 'ball', 'tunic', 0x2b8290], [-57.4, -27.4, 1.5, 'wrestle', 'tunic', 0xb0301f], [-55.9, -27.4, -1.5, 'wrestle', 'tunic', 0xf0dcb0], [54.8, -20.6, 2.4, 'weights', 'tunic', 0x7c2320], [-59.8, -41, -0.6, 'weights', 'tunic', 0x4f7d5c],
-  // hot side
-  [33.4, 4.9, pi, 'work', 'tunic', 0xf6ead0], [-33.4, 4.9, pi, 'work', 'tunic', 0xe0a13a], [61.6, 9.6, pi, 'sit', 'cloth', 0xf6ead0, F + 0.55], [-54.6, 9.6, pi, 'sit', 'cloth', 0xe58f78, F + 0.55],
-]
-export const hotBathers = [[2, -0.12, 0xf6ead0], [4, 0.1, 0xe58f78], [5, -0.06, 0xf6ead0], [7, 0.12, 0xf0b02e]] // [which bay, along it, colour]: in the hot pools
-export const sitters = [[20.4, -84.2, 0], [-37.6, -84.2, 0], [94.4, -71, 0], [88.6, -8, 0], [-87.6, 14, 0], [40.6, 73.8, 0], [-58.4, 73.8, 0]] // on the garden's benches
-export const watchers = [[-21, 3], [-19.6, 3], [-6, 5], [9, 2], [10.4, 2], [11.8, 2], [30, 4], [31.4, 4], [-38, 6], [22, 7]] // on the stadium seats: [x, row]
-export const players = [[-47.6, 51.4, 1.4, 'wrestle', 0xb98a5a], [-45.9, 51.4, -1.5, 'wrestle', 0x5f8a5a], [-39.6, 46.2, -0.9, 'stand', 0xb0301f], [43, 48.6, 0.8, 'ball', 0xe0a13a], [49.6, 55.4, -2.3, 'ball', 0x2b8290], [-15.2, 85.6, pi / 2, 'run', 0xf6ead0], [-12, 87.2, pi / 2, 'run', 0xc4302b], [-41.6, 20.2, 2.9, 'work', 0x9a5a34]]
+// ---- the people, as marked places for routines.js (its first lines say what each entry means). Nobody is part of the model.
+export const POOL = { x0: -D.pool.x + 0.35, x1: D.pool.x - 0.35, z0: D.pool.z0 + 1.9, z1: D.pool.z1 - 0.3, y: D.pool.y } // the water of the open-air pool that one can be in
+export const hotPoint = (k, u, r) => { const a = (k * pi) / 4; return [u * cos(a) + r * sin(a), D.hot.z - (r * cos(a) - u * sin(a))] } // bay k (0 at the warm room, 2 to the south-east, 4 to the south-west), u along it, r from the middle
+export const TRIGON = { x: 58.4, z: -40.6, r: 3.6 }, RING = { x: -57.2, z: -28.6, r: 3.4 } // the ball game's triangle in the one yard, the wrestlers' sand in the other: he can join in both
+export const places = (() => {
+  const out = [], W = [0xf6ead0, 0xe58f78, 0xf0b02e, 0x9fc2c4]
+  const put = (id, does, x, z, yaw = 0, y = F, more = {}) => out.push({ id, building: 'caracalla', does, x: r2(x), z: r2(z), yaw, y, ...more })
+  const group = (id, does, y, list, more = {}) => list.forEach(([x, z, yaw = 0, own], i) => put(id + i, does, x, z, yaw, y, { with: list.map((_, j) => id + j).filter((_, j) => j !== i), ...more, ...own }))
+  // ---- the open-air pool: laps up and down it, talkers by the edge, a game of dice where one dries off
+  const w = POOL.y, lap = (x0, x1, z, d) => [[x0, z - d], [x1, z - d], [x1 + 0.6, z], [x1, z + d], [x0, z + d], [x0 - 0.6, z]]
+  put('swim-a', 'swim', -12, -58.4, 0, w, { path: lap(-12.5, 12.5, -58.6, 0.9), first: true }); put('swim-b', 'swim', 8, -55.2, 0, w, { path: lap(-10, 12, -55.4, 0.8), out: [10.2, -49.4] }); put('swim-c', 'swim', -4, -55.2, 0, w, { path: lap(-10, 12, -55.4, 0.8) })
+  put('wade-a', 'water', -8.6, -52.2, 0.3, w, { out: [-8.6, -49.3], first: true }); put('wade-b', 'water', -6.6, -52.1, -1.2, w, { out: [-6.2, -49.3] }); put('wade-c', 'water', 3.2, -52.4, 2.6, w, { out: [3.2, -49.3] }); put('wade-d', 'water', 13.4, -53.2, -0.6, w)
+  put('edge-a', 'sit', -13.6, -50.3, pi, F, { look: { dress: 'towel', c: 0x2f8fa3 }, first: true }); put('edge-b', 'sit', 5.4, -50.3, pi, F); put('edge-c', 'sit', 6.5, -50.3, pi, F, { look: { dress: 'towel', c: 0xe58f78 } })
+  group('dice-', 'dice', F, [[17.7, -58.9], [18.6, -57.9], [17.4, -57.5]], { first: true }); group('deck-', 'argue', F, [[-17.2, -57.2], [-18.4, -57.6]])
+  put('deck-sweep', 'sweep', -12, -48.4, 0, F, { path: [[-14.5, -48.3], [-5.5, -48.2]], look: { dress: 'tunic', c: 0x4f7d5c } })
+  // ---- the halls beside it, where one leaves one's clothes
+  put('peg-a', 'sit', 32.4, -47.4, pi / 2, F + 0.5); put('peg-b', 'sit', 43.6, -44.5, -pi / 2, F + 0.5, { look: { dress: 'tunic', c: 0x7f9a44 } }); put('peg-c', 'sit', -32.4, -57.2, -pi / 2, F + 0.5); put('peg-d', 'sit', -43.6, -48.8, pi / 2, F + 0.5)
+  put('peg-e', 'scrape', 36.2, -55.4, 1.2); put('peg-f', 'scrape', -35.4, -51.6, -2)
+  put('peg-sweep', 'sweep', -38, -57, 0, F, { path: [[-39.5, -58.6], [-35, -56]], look: { dress: 'tunic', c: 0x2f8fa3 } }); group('clothes-', 'argue', F, [[39.9, -49.6], [38.7, -50]], { first: true })
+  put('hall-a', 'walk', 25.4, -55.6, 2.4); put('hall-b', 'walk', -25.6, -46.6, -0.4)
+  // ---- the cold hall and its plunge pools
+  put('cold-a', 'water', 12.4, -41.4, -0.4, F + 0.34, { out: [12.4, -36.9] }); put('cold-b', 'water', 15.4, -42.6, 2, F + 0.34); put('cold-c', 'water', -14.2, -17.2, 2.9, F + 0.34, { out: [-14.2, -22.2] }); put('cold-d', 'water', -10.6, -16.4, 0.6, F + 0.34); put('cold-e', 'water', -13, -42.2, 0, F + 0.34)
+  group('hall-', 'argue', F, [[-4.6, -33.2], [-3.4, -32.6], [-4.2, -31.8]], { first: true }); for (const [i, [x, z]] of [[6.2, -25.2], [-12.6, -30.6], [11, -31.4], [1.2, -44]].entries()) put('cold-walk' + i, 'walk', x, z, i)
+  put('cold-sweep', 'sweep', 2, -23, 0, F, { path: [[-9, -23.2], [9, -23.2]], look: { dress: 'tunic', c: 0x9a5a34 } })
+  // ---- the south-east yard: the three-cornered game, a pair with a ball, weights
+  group('trigon', 'ball', F, range(3).map((i) => [TRIGON.x + TRIGON.r * sin((i * 2 * pi) / 3), TRIGON.z + TRIGON.r * cos((i * 2 * pi) / 3), 0, { look: { dress: 'tunic', c: [0xb0301f, 0x2b8290, 0xe0a13a][i] } }]), { first: true })
+  group('pair-', 'ball', F, [[54.6, -26.8], [59.4, -23.4]]); put('lift-a', 'weights', 63, -18.6, -1.8, F, { first: true }); put('lift-b', 'weights', 62.4, -21.6, -1.2); put('oil-a', 'scrape', 64.6, -33.8, -1.4); put('oil-b', 'scrape', 53.4, -17.6, 0.6); group('yard-', 'argue', F, [[52.8, -33.2], [54, -32.4]])
+  put('yard-walk', 'walk', 48.2, -40.4, 0.2); put('yard-sweep', 'sweep', 48.1, -20, 0, F, { path: [[48.1, -24], [48.1, -14]], look: { dress: 'tunic', c: 0xc4302b } })
+  // ---- the north-west yard: the ring, with some who know better than the two in it
+  group('wrestle', 'wrestle', F, [[RING.x - 0.8, RING.z], [RING.x + 0.8, RING.z]], { first: true, look: { dress: 'tunic', c: 0xb0301f } }); out.at(-1).look = { dress: 'tunic', c: 0xf0dcb0 }
+  group('judges-', 'argue', F, [[-54.2, -33.4], [-53.2, -32.6], [-53.4, -34]]); put('lift-c', 'weights', -59.8, -41, -0.6); put('lift-d', 'weights', -62.4, -39.6, 0.8); put('oil-c', 'scrape', -63.4, -20.6, 1.2); group('west-', 'ball', F, [[-54.6, -46.4], [-61.6, -46.8], [-58.2, -42.8]])
+  put('west-walk', 'walk', -48.2, -22, pi); put('west-sweep', 'sweep', -48.1, -40, 0, F, { path: [[-48.1, -44], [-48.1, -34]], look: { dress: 'tunic', c: 0x5f8a5a } })
+  // ---- the hot side: the pools round the great room, the sweating rooms, the couches
+  for (const [i, [k, u]] of [[2, -1.4], [2, 1.1], [3, 0.4], [4, 1.2], [5, -0.7], [6, 0.8], [7, 1.4]].entries()) { const [x, z] = hotPoint(k, u, 14.4); put('hot-' + i, 'water', x, z, (-k * pi) / 4, F + 0.42, { look: { dress: 'towel', c: W[i % 4] }, first: i === 3 }) }
+  group('steam-', 'argue', F, [[5.8, 14.2], [6.8, 15.2]]); put('hot-walk', 'walk', -7.4, 18.6, 1); put('hot-walk2', 'walk', 2.6, 23, pi)
+  for (const [i, [x, z, yaw]] of [[61.6, 9.7, pi], [57.2, 9.7, pi], [50.75, 5.4, pi / 2], [65.25, -1.8, -pi / 2], [-54.6, 9.7, pi], [-65.25, 3.2, pi / 2], [-50.75, 1.6, -pi / 2]].entries()) put('sweat-' + i, 'sit', x, z, yaw, F + 0.55)
+  for (const e of SIDES) { group(e > 0 ? 'couch-' : 'couch2-', 'massage', F, [[e * 33.6, 3.4, pi / 2, { y: F + 0.82, look: { dress: 'towel', c: 0xf6ead0 } }], [e * 33.6, 4.75, pi, { look: { dress: 'tunic', c: e > 0 ? 0xe0a13a : 0x2b8290 } }]]); put(e > 0 ? 'oil-d' : 'oil-e', 'scrape', e * 27.6, 6.4, e) }
+  // ---- the garden: benches, the playing fields, runners, the seats round their track
+  for (const [i, [x, z]] of [[20.4, -84.2], [-37.6, -84.2], [94.4, -71], [88.6, -8], [-87.6, 14], [40.6, 73.8], [-58.4, 73.8]].entries()) put('bench-' + i, 'sit', x, z - 0.05, pi, G + 0.5, { look: { dress: i % 3 ? 'tunic' : 'towel' } })
+  group('field-', 'wrestle', G, [[-47.6, 51.4], [-45.9, 51.4]]); group('court-', 'ball', G, [[43, 48.6], [49.6, 55.4], [50.4, 48]]); group('sand-', 'argue', G, [[-39.6, 46.2], [-38.4, 46.8]])
+  for (const [i, x] of [-15, 22, -40].entries()) put('run-' + i, 'run', x, 86.2, pi / 2, G, { path: [[-47, 85.6], [47, 85.6], [47, 87.4], [-47, 87.4]] })
+  for (const [i, [x, k]] of [[-21, 3], [-19.6, 3], [-6, 5], [9, 2], [10.4, 2], [11.8, 2], [30, 4], [31.4, 4], [-38, 6], [22, 7]].entries()) put('seat-' + i, 'sit', x, D.seats.z + (k - 0.42) * D.seats.t, pi, G + k * D.seats.h, { look: { dress: 'tunic' } })
+  for (const [i, [x, z]] of [[1.6, -90], [-3, -86], [27.6, -70], [-55, -72], [34, -80], [-97, 0], [-30, 66], [66, 60], [-74, 50], [80, 20]].entries()) put('garden-' + i, 'walk', x, z, i, G, { look: { dress: 'tunic' } })
+  put('garden-sweep', 'sweep', 0, -72, 0, G, { path: [[-8, -71.5], [8, -71.5]], look: { dress: 'tunic', c: 0x9a5a34 } })
+  put('stoker', 'stoke', -49.7, 15.2, 2.4, 0)
+  return out
+})()
 // ---- heights
 const inRect = (x, z, [x0, x1, z0, z1], m = 0) => x > (x0 === 0 ? -1 : x0 + m) && x < x1 - m && z > z0 + m && z < z1 - m
 const boxAt = (x, z, [a, c, w, d], m = 0.28) => abs(x - a) < w / 2 + m && abs(z - c) < d / 2 + m
-export const hotPoint = (k, u, r) => { const a = (k * pi) / 4; return [u * cos(a) + r * sin(a), H.z - (r * cos(a) - u * sin(a))] } // bay k (0 at the warm room, 2 to the south-east, 4 to the south-west), u along it, r from the middle
 function hotFloor(x, z) { // the round room, the ways through its piers
   const ax = abs(x), dz = H.z - z, r = hypot(ax, dz), a = atan2(ax, dz) // a: 0 at the warm room
   if (r < H.r - 0.8) return F
@@ -110,7 +141,6 @@ function blockFloor(x, z) {
   if ((z < -61.4 && ax < 19.4) || (abs(ax - 46.2) < 1 && abs(z - Y.cz) > 5.9 && abs(z - Y.cz) < Y.hemi)) return null
   if (hypot(ax - HERC.x, z - HERC.z) < 1.8) return null
   for (const q of Object.values(inThings)) if ((!q[5] || q[5] === e) && boxAt(ax, z, q)) return null
-  for (const [a, c, , pose] of bathers) if (pose !== 'wade' && hypot(x - a, z - c) < (pose === 'sit' ? 0.75 : 0.9)) return null
   if (gear.some((q) => boxAt(ax, z, q))) return null
   return y
 }
@@ -150,11 +180,10 @@ export function height(x, z) {
   if (planes.some(([a, c]) => hypot(x - a, z - c) < 1.2) || cypresses.some(([a, c]) => hypot(x - a, z - c) < 1.3) || basins.some(([a, c]) => hypot(x - a, z - c) < BASIN + 0.35)) return null
   if (bases.some(([a, c]) => abs(x - a) < 1.05 && abs(z - c) < 1.05) || gardenLamps.some(([a, c]) => hypot(x - a, z - c) < 0.62) || benches.some(([a, c]) => boxAt(x, z, [a, c, 2.6, 0.6]))) return null
   if (boxAt(x, z, [furnace.x, furnace.z, furnace.w, furnace.d]) || boxAt(x, z, woodpile) || boxAt(x, z, [lowDoor.x, lowDoor.z, 5, 5.4]) || fields.posts.some(([a, c]) => hypot(x - a, z - c) < 0.7)) return null
-  if (players.some(([a, c]) => hypot(x - a, z - c) < 0.95) || sitters.some(([a, c]) => abs(x - a) < 0.6 && c - z > -0.3 && c - z < 1.1)) return null
   if (beds.some(([a, c, g, h]) => x > a + 0.1 && x < c - 0.1 && z > g + 0.1 && z < h - 0.1)) return null
   // the seats round the track
   const d = seatD(x, z)
-  if (d > 0) { if (d > D.seats.rows * D.seats.t + 1.6) return ax > D.seats.x + 1 && ax > D.seats.x + D.seats.rows * D.seats.t + 0.6 ? G : null; return d < D.seats.rows * D.seats.t - 0.1 && z > D.seats.z0 + 1.5 && !watchers.some(([a, k]) => abs(x - a) < 0.75 && abs(d - (k - 0.7) * D.seats.t) < 0.9) ? seatY(d) : null }
+  if (d > 0) { if (d > D.seats.rows * D.seats.t + 1.6) return ax > D.seats.x + 1 && ax > D.seats.x + D.seats.rows * D.seats.t + 0.6 ? G : null; return d < D.seats.rows * D.seats.t - 0.1 && z > D.seats.z0 + 1.5 ? seatY(d) : null }
   if (z > D.seats.z0 - 0.3 && z < D.seats.z0 + 1.6 && ax > D.seats.x - 0.3 && ax < D.seats.x + D.seats.rows * D.seats.t + 0.3) return null
   return G
 }
@@ -197,7 +226,6 @@ export const boxes = { range: [], garden: [], back: [], block: [], pool: [], col
   for (const e of SIDES) boxes.cold.push([e * HERC.x, HERC.z, 2.7, 2.7, 0, F + 5.4])
   for (const q of warmPools) put(boxes.hot, (q[0] + q[1]) / 2, (q[2] + q[3]) / 2, q[1] - q[0], q[3] - q[2], 0, F + 0.7)
   for (const [n, [x, z, w, d, h, s]] of Object.entries(inThings)) for (const e of s ? [s] : SIDES) (/^(tub|bench|table|lamp[A-E]|flora|ascl)/.test(n) ? boxes.cold : /^(bull|troil|lamp[F-H])/.test(n) ? boxes.yards : boxes.hot).push([e * x, z, w, d, F, F + (/^bench/.test(n) ? 4.6 : /^couch/.test(n) ? 1.5 : h)])
-  for (const [x, z, , pose] of bathers) if (pose !== 'wade') (abs(x) > 45 && z < -9 ? boxes.yards : z < -9 ? boxes.cold : boxes.hot).push([x, z, 0.8, 0.8, 0, F + 2])
   put(boxes.yards, 70.55, -29.5, 7.8, 35, 0, F + 9) // the raised floors of the three rooms beside each yard
   // the hot room: its piers, pools and outer wall
   for (let k = 0; k < 8; k++) {
@@ -232,8 +260,7 @@ export const boxes = { range: [], garden: [], back: [], block: [], pool: [], col
   for (const [a, c, z0, z1] of beds) g.push([(a + c) / 2, z0 + 0.7, c - a - 0.8, 0.6, 0, G + 0.65], [(a + c) / 2, z1 - 0.7, c - a - 0.8, 0.6, 0, G + 0.65])
   for (const [x, z] of planes) g.push([x, z, 0.8, 0.8, 0, G + 4]); for (const [x, z] of cypresses) g.push([x, z, 1.2, 1.2, 0, G + 6]); for (const [x, z] of basins) g.push([x, z, 5.6, 5.6, 0, G + 0.8], [x, z, 7, 3, 0, G + 0.8], [x, z, 3, 7, 0, G + 0.8])
   for (const [x, z] of bases) g.push([x, z, 1.5, 1.5, 0, G + 4]); for (const [x, z] of gardenLamps) g.push([x, z, 0.6, 0.6, 0, G + 2.6]); for (const [x, z] of benches) g.push([x, z, 2.6, 0.6, 0, G + 0.5])
-  g.push([furnace.x, furnace.z, furnace.w, furnace.d, 0, G + 5.8], [woodpile[0], woodpile[1], woodpile[2], woodpile[3], 0, G + 1.9], [lowDoor.x, lowDoor.z, 4, 5.4, 0, G + 3.2]); for (const [x, z] of [...fields.posts, ...players]) g.push([x, z, 0.8, 0.8, 0, G + 2])
-  for (const [x, z] of sitters) g.push([x, z - 0.3, 0.8, 1, 0, G + 2.2]); for (const [x, k] of watchers) B.push([x, r2(D.seats.z + (k - 0.3) * D.seats.t), 0.8, 1, 0, G + k * D.seats.h + 1.6])
+  g.push([furnace.x, furnace.z, furnace.w, furnace.d, 0, G + 5.8], [woodpile[0], woodpile[1], woodpile[2], woodpile[3], 0, G + 1.9], [lowDoor.x, lowDoor.z, 4, 5.4, 0, G + 3.2]); for (const [x, z] of fields.posts) g.push([x, z, 0.8, 0.8, 0, G + 2])
   for (const e of SIDES) for (const [a, c, s] of doorsOut) for (const k of SIDES) g.push([e * (a + k * 2.45), c + s * 1.1, 0.9, 2.2, 0, G + 5.6])
   // doors that stand in until the inside has loaded
   for (const e of SIDES) { boxes.shut.push([e * 25.6, -65.8, 3.6, 0.4, 0, F + 5], [e * 57, -65.8, 3.8, 0.4, 0, F + 5], [e * 30, 12.3, 3.8, 0.4, 0, F + 5]) }
@@ -294,7 +321,7 @@ export default {
   outside: piece([...outer, ...inner]), people,
   signs: {}, doors: { block: SIDES.flatMap((e) => doorsOut.map(([x, z]) => [e * x, z])), range: [[0, -114], [-119, D.side.z], [119, D.side.z]], back: [[D.back.gate, 112], [D.library.door, 98]] },
   // Where people can sit: [x, z, the way they look, height of the seat].
-  seats: [...benches.flatMap(([x, z]) => [-0.65, 0.65].map((u) => [r2(x + u), z, pi, G + 0.5])).filter(([x, z]) => !sitters.some(([a, c]) => hypot(a - x, c - z) < 0.8)), ...[1, 2, 3, 4, 5, 6, 7].flatMap((k) => range(9).map((i) => [-42 + i * 10.5, r2(D.seats.z + (k - 0.45) * D.seats.t), pi, r2(G + k * D.seats.h)])).filter(([x, z]) => !watchers.some(([a]) => abs(a - x) < 1)), ...SIDES.flatMap((e) => [[-61, 0.5], [-56.6, 0.5], [-48.6, 0.5], [-43.4, 0.5]].map(([z, h]) => [e * 43.6, z, (-e * pi) / 2, F + h]))],
+  seats: [...benches.flatMap(([x, z]) => [-0.65, 0.65].map((u) => [r2(x + u), z, pi, G + 0.5])), ...[1, 2, 3, 4, 5, 6, 7].flatMap((k) => range(9).map((i) => [-42 + i * 10.5, r2(D.seats.z + (k - 0.45) * D.seats.t), pi, r2(G + k * D.seats.h)])), ...SIDES.flatMap((e) => [[-61, 0.5], [-56.6, 0.5], [-48.6, 0.5], [-43.4, 0.5]].map(([z, h]) => [e * 43.6, z, (-e * pi) / 2, F + h]))],
   floor: (u, v) => height(u, v) ?? 0,
   inside: {
     r: 122, ground: true, put: piece([...outer, ...inner]), floor: height, people, views,

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, rmSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -36,7 +37,16 @@ test('the build: fixed names for the page alone, the rest in a folder named afte
     assert.match(build, /^[0-9a-f]{12}$/)
     assert.deepEqual(readdirSync(out).sort(), ['app.webmanifest', 'b', 'index.html', 'main.js', 'seal.png', 'voice-index.js'])
     const at = join(out, 'b', build)
-    for (const f of publicFiles) if (f !== 'index.html') assert.ok(existsSync(join(at, f.replace('node_modules/', 'vendor/'))), f)
+    const tune = (f) => /^music\/.*\.mp3$/.test(f)
+    for (const f of publicFiles) if (f !== 'index.html' && !tune(f)) assert.ok(existsSync(join(at, f.replace('node_modules/', 'vendor/'))), f)
+    // The recordings lie in the folder all releases share: the build names each with its hash and says what has to be there.
+    assert.ok(!existsSync(join(at, 'music')))
+    const told = readFileSync(join(at, 'music-files.txt'), 'utf8'), list = readFileSync(join(at, 'music-list.js'), 'utf8')
+    for (const f of publicFiles)
+      if (tune(f)) {
+        const sum = createHash('sha256').update(readFileSync(new URL('../' + f, import.meta.url))).digest('hex'), name = f.slice(6, -4) + '.' + sum.slice(0, 12) + '.mp3'
+        assert.ok(told.includes(sum + '  ' + name + '\n') && list.includes('"' + name + '"'), f)
+      }
     for (const f of publicFiles)
       if (f === 'sunrise.js') assert.doesNotMatch(readFileSync(join(at, f), 'utf8'), /romeFiles|(LIST|ART) = null/) // (it only watches, and has its list and pictures)
       else if (f.endsWith('.js') && !f.startsWith('node_modules/')) assert.ok(readFileSync(join(at, f), 'utf8').startsWith('(globalThis.romeFiles??=new Set()).add("' + build + '");'), f)

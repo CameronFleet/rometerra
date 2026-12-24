@@ -85,6 +85,8 @@ for (const k of ['kit-arenas.js', 'kit-arenas-far.js', 'kit-arenas-near.js']) pu
 for (const k of ['kit-bigbaths.js', 'kit-bigbaths-far.js', 'kit-bigbaths-near.js']) publicFiles.add(k)
 for (const k of ['kit-tombs.js', 'kit-tombs-far.js', 'kit-tombs-near.js']) publicFiles.add(k)
 for (const k of ['kit-arches.js', 'kit-arches-far.js', 'kit-arches-near.js']) publicFiles.add(k)
+for (const k of ['kit-theatres.js', 'kit-theatres-far.js', 'kit-theatres-near.js']) publicFiles.add(k)
+for (const k of ['kit-oneoffs.js', 'kit-oneoffs-far.js', 'kit-oneoffs-near.js']) publicFiles.add(k)
 for (const k of ['kit-view.js', ...['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges'].flatMap((q) => ['kit-' + q + '.js', 'kit-' + q + '-far.js', 'kit-' + q + '-near.js'])]) publicFiles.add(k)
 for (const k of ['bout.js', 'bout-net.js', 'bout-net-view.js', 'gladiator-poses.js', 'bout-specials.js', 'bout-types.js', 'bout-types-view.js', 'bout-odds.js', 'gladiator-kit.js', 'bout-record.js', 'bout-view.js', 'sand-sound.js', 'quests/sand.js', 'quests/text-sand.js']) publicFiles.add(k) // games: bouts in the Colosseum
 for (const q of ['', '-far', '-near']) publicFiles.add('kit-porticoes' + q + '.js')
@@ -162,3 +164,6 @@ for (const k of ['gardens.js', 'garden-paths.js', 'garden-view.js', 'gardens-far
 for (const k of ['small-gardens.js', ...['court', 'grove', 'walk', 'nook'].map((q) => 'tools/street/plan/garden-small-' + q + '.js')]) publicFiles.add(k)
 // The chariot races in the Circus.
 for (const k of ['circus-race.js', 'chariot-record.js', 'quests/races.js', 'chariot.js', 'chariot-bots.js', 'chariot-view.js', 'chariot-models.js', 'chariot-sound.js', 'chariot.css', 'quests/text-races.js', 'tools/street/plan/circus.js']) publicFiles.add(k)
+
+// The people of the great baths, and what Lucius does there with them.
+for (const k of ['routines.js', 'routines-view.js', 'routines-lot.js', 'bathe.js', 'bath-record.js', 'trigon.js', 'trigon-view.js', 'wrestle.js', 'wrestle-view.js', 'bath-game.js', 'quests/text-bath.js']) publicFiles.add(k)

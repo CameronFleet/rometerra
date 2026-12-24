@@ -339,7 +339,7 @@ export function ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, di
     if (jobBlocked(s, kind)) return
     const j = jobs[kind]
     const lv = level(s.xp[j.skill] || 0)
-    display('quest', j.name, '<div class="mgStage"></div><div class="actions">' + btn('Leave', 'close') + '</div>', 'mgPanel')
+    display('quest', j.name, '<div class="mgStage" data-game="' + j.games[0] + '"></div><div class="actions">' + btn('Leave', 'close') + '</div>', 'mgPanel')
     const mount = document.querySelector('#veil .mgStage') || document.querySelector('.mgStage')
     import('./ink2-games-ui.js').then((m) => {
       m.playJob(kind, {

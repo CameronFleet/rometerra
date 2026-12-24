@@ -85,7 +85,7 @@ test('the great sweep: once right round, and the blade goes past Lucius on the f
 test('along a line he is there as the red lands, on his feet, and the picture gives way to the rules without a jump', () => {
   for (const [style, key] of [['samnite', 'shieldrush'], ['samnite', 'shove'], ['thraex', 'leap'], ['secutor', 'hunt'], ['murmillo', 'forward']]) for (const len of [1.2, MOVES[key].r]) for (const wall of [false, true]) for (const pause of [0, 70]) {
     const a = make(style), at = 2000, t = { ...MOVES[key], key, start: 0, at }, f = { tele: t, more: [], style, open: 0, x: 0, z: 0 }, who = `${style} ${key} ${len}${wall ? ' by a wall' : ''}${pause ? ', with the pause' : ''}`
-    let was = 0, top = 0, lag = 0
+    let was = 0, top = 0, lag = 0, most = 0
     for (let ms = 0; ms <= 5200; ms += 10) {
       if (ms >= at && f.tele) (f.tele = null), (f.open = 4400)
       if (ms > at) f.z = Math.min(wall ? len * 0.85 : len, (len * (ms - at)) / 280) // (arena.js moves him only now)
@@ -96,6 +96,7 @@ test('along a line he is there as the red lands, on his feet, and the picture gi
       windUp(a, f, ms - lag, dt, { eye: 0.4, far: f.tele ? len : 0 })
       const z = f.z + a.rig.position.z
       if (ms) assert.ok(Math.abs(z - was) < 0.42, `${who}: ${(z - was).toFixed(2)} m in a hundredth of a second at ${ms}`)
+      if (ms > at - 300 && ms < at + 500) (most = Math.max(most, z)), assert.ok(wall || z > most - 0.05, `${who}: he never goes back along his run: ${(most - z).toFixed(2)} m at ${ms}`)
       was = z
       if (ms < at) top = Math.max(top, a.rig.position.y)
       if (ms === at) assert.ok(Math.abs(a.rig.position.z - len) < 0.4 && a.rig.position.y < 0.2, `${who}: there and down as it lands: ${a.rig.position.z.toFixed(2)}, ${a.rig.position.y.toFixed(2)} up`)

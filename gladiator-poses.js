@@ -195,7 +195,7 @@ const reds = (f) => [f.tele, ...(f.more || [])].filter(Boolean)
 // How each blow travels, and when. from: ms before the red lands that he lets go; secs: how long it goes on after.
 //   spin: once right round, the blade on Lucius as it lands. run, leap: along the line, and there as it lands (the rules move him only
 //   then: until they have, this is only seen). cut: through the wedge, right to left. chop: straight down the line.
-const PATHS = { spin: { from: 210, secs: 500 }, run: { from: 330, secs: 240 }, leap: { from: 470, secs: 260 }, cut: { from: 130, secs: 230 }, chop: { from: 130, secs: 260 }, slam: { from: 240, secs: 260 } }
+const PATHS = { spin: { from: 210, secs: 500 }, run: { from: 330, secs: 400 }, leap: { from: 470, secs: 400 }, cut: { from: 130, secs: 230 }, chop: { from: 130, secs: 260 }, slam: { from: 240, secs: 260 } }
 const COIL = 0.8, COCK = 1.15
 export function wheelAt(t, at, aim = 0) {
   const { from, secs } = PATHS.spin, u = max(0, 1 - (at - t) / from), past = PI / 2 + max(-0.6, min(0.6, aim))
@@ -316,7 +316,7 @@ function act(S, f, t, dt, still, eye) {
     } else if (kind === 'slam') (S.up = 0.7 * sin(PI * u)), (S.blade = 2 * PI * v), u < 0.78 && ((shape = S.shape.air), (rate = 26))
     else {
       const there = u < 1 ? (kind === 'leap' ? u ** 1.15 : u ** 1.5) : 1, gone = Math.hypot((f.x || 0) - S.x0, (f.z || 0) - S.z0)
-      S.ahead = still ? 0 : max(0, (S.far || 0) * there - gone) * (1 - ease((v - 0.35) * 1.55)) // (a wall stopped him short: no further than that)
+      S.ahead = still ? 0 : max(0, (S.far || 0) * there - gone) * (1 - ease((-left - 300) / 90)) // (he stands at the end till the rules have caught up, 280 ms; what is left then, by a wall, he gives up)
       S.run = there
       if (kind === 'run' && u < 0.78 && S.shape.air) (shape = S.shape.air), (rate = 26)
       if (kind === 'leap') (S.up = 1.55 * sin(PI * u ** 0.9)), u < 0.8 && ((shape = S.shape.air), (rate = 24))

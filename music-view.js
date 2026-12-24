@@ -1,5 +1,5 @@
 // The Music tab: Ambient on top, then every song, a line to each. A tap plays it, another stops it.
-import { musicOn, musicVolume } from './music.js'
+import { musicOn, musicVolume, singable, songLength } from './music.js'
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const time = (n) => (n ? Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0') : '')
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.6 7.4L17 12L9.6 16.6Z" fill="currentColor"/></svg>',
@@ -22,9 +22,9 @@ export function musicPage(s, box) {
   html += '<div class="ms">' + row('', PLACE, 'Ambient', here ? 'Now: ' + here.title : 'Follows the place and the moment', !off && !picked, !off && !picked ? (here ? BARS : '') + 'On' : '')
   if (list)
     for (const q of list) {
-      if (!q.song?.file) continue
+      if (!singable(q)) continue
       const on = !off && picked === q.id
-      html += row(q.id, on ? STOP : PLAY, q.title, on && trouble === q.id ? 'Couldn’t load it. Tap to try again' : q.line || '', on, on && trouble !== q.id ? (playing ? BARS + 'Playing' : 'Loading') : time(q.song.seconds))
+      html += row(q.id, on ? STOP : PLAY, q.title, on && trouble === q.id ? 'Couldn’t load it. Tap to try again' : q.line || '', on, on && trouble !== q.id ? (playing ? BARS + 'Playing' : 'Loading') : time(songLength(q)))
     }
   return html + '</div>' + (list ? '' : '<p class="mnote">The songs can’t be loaded now.</p>')
 }

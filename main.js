@@ -24,7 +24,7 @@ import { streetEvents, ledger, posts, charter, episodes } from './civic.js'
 import { score } from './audio.js'
 import { jukebox } from './music.js' // the score
 import { musicPage, musicPrefs, musicSwitch } from './music-view.js'
-import { placeWords } from './music-place.js'
+import { nearWord, placeWords, storyWords } from './music-place.js'
 import { money, pay, coins, retail, provisions, provision } from './game.js'
 import { fighter } from './brawl.js'
 import { grid, doll, rating, pack, contents, stackable, title, glyph } from './satchel.js'
@@ -88,6 +88,7 @@ import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in 
 import { sandStage } from './bout-view.js' // games: bouts in the Colosseum
 import { arenaStage } from './arena-view.js' // quest arena hook: quest fights in the world (arena.js)
 import { savedAt } from './presence.js' // races: a save made in a race is made at the stables
+import { bathStage } from './bathe.js' // the great baths: a swim
 import { circusStage } from './circus-race.js' // races: the Circus Maximus
 import { ink2Stage } from './ink2-view.js' // M2 hook: Ink and Wax 1.4-1.8, Hearth 3.1-3.2, the Muster Line in the world (W7)
 import { cutSample, cutsceneActive } from './cutscene.js' // M2 hook: in-engine cutscene steps
@@ -656,10 +657,11 @@ function syncDock(force = false) {
 let musicAt = { t: -1e9, where: [] }
 function musicNow(t) {
   const bout = sand.loud(), fight = !bout && !!patrol.fighting,
-    racing = race.active()
-  if (t - musicAt.t > 500 || bout !== musicAt.bout || fight !== musicAt.fight || racing !== musicAt.racing)
-    musicAt = { t, bout, fight, racing, where: placeWords({ bout, fight, race: racing, bath: s.bath.inside, region: !!view.region, quarter: district(p.x, p.z), inside: view.place, light: view.lightLook }) }
-  return { where: musicAt.where, talk: panel.classList.contains('speech') && !!page, hush: document.body.classList.contains('flying'), heat: audio.heat || 0 }
+    racing = race.active(),
+    phase = boss.phase()
+  if (t - musicAt.t > 500 || bout !== musicAt.bout || fight !== musicAt.fight || racing !== musicAt.racing || !phase !== !musicAt.phase)
+    musicAt = { t, bout, fight, racing, phase, where: placeWords({ ...storyWords(s), near: nearWord(p), spar: sand.spar(), drill: legion.active(), bout, fight, race: racing, cacus: phase > 0, bath: s.bath.inside, region: !!view.region, quarter: district(p.x, p.z), inside: view.place, small: !!shopAt(p), game: document.querySelector('#veil:not([hidden]) .mgStage')?.dataset.game, light: view.lightLook }) }
+  return { where: musicAt.where, talk: panel.classList.contains('speech') && !!page, hush: document.body.classList.contains('flying'), heat: audio.heat || 0, phase }
 }
 function musicShown() {
   if (page === 'Music' && !panel.querySelector('#musicVolume:active')) menu('Music', true)
@@ -1282,6 +1284,7 @@ const hearth = hearthStage(s, view, { p, m1 }) // M1 hook: The Hearth (W6b): Cap
 const ink2 = ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, display, btn, actions, close }) // M2 hook: fights, the jar, the oven, the drill, jobs
 import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, hud, notify, sound, audio, close, display, btn, actions })) // M2 hook (W6): the Aerarium vaults, The Doors of Saturn, the arrival film, pickets and Caesar
 const race = circusStage({ tune: music.racing, s, p, menu: (k) => menu(k), view, m1, travel, save, hud, notify, display, speak, panel, btn, close, busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active(), halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // races: the Circus Maximus
+const balnea = bathStage({ s, p, view, travel, save, hud, notify, sound, refresh: () => sk.refresh(), busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active() || sand.active() || !!cutsceneActive(), moving: () => path.length > 0 || steering }) // the great baths
 // M3: getting about between Rome and Ostia. busy(): a fight he cannot leave by barge.
 const about = gettingAbout({
   s, p, view, notices, save, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank,
@@ -2181,6 +2184,7 @@ const walksOn = (name) => name === 'Map' && grand() && path.length > 0 && !work 
 function travel(dest, key = null) {
   if (crossing || about.riding) return // M3
   if (sand.holds(dest)) return // games: the gate is shut until the bout is over
+  if (dest && balnea.holds()) return // (in a game at the baths)
   close()
   stop()
   // A click or E hands control to the route until the keys are pressed again.
@@ -3323,6 +3327,7 @@ addEventListener('keydown', (e) => {
     }
   }
   if (!playing || crossing || typing(e.target) || race.active()) return
+  if (balnea.holds()) return void (balnea.key(e.key.toLowerCase()) && e.preventDefault())
   if (legion.active()) return // Round 13 legion hook: the drill has its own keys
   if (e.metaKey || e.ctrlKey || e.altKey) return
   // Flyovers handle their own Escape (skip).
@@ -3361,6 +3366,7 @@ addEventListener('keydown', (e) => {
   }
   // Enter (or /) opens the chat bar when other players are connected.
   if (race.key(k)) return e.preventDefault() // races
+  if (balnea.key(k)) return e.preventDefault() // the great baths
   if ((k === 'enter' || k === '/') && !blocking() && mp.openChat()) {
     e.preventDefault()
     held.clear()
@@ -3410,7 +3416,7 @@ addEventListener('keydown', (e) => {
 let steerRun = false,
   walkedBySteer = 0
 function steer(dt) {
-  const free = !blocking() && !duel.active() && !sand.leads() // games: nor on his way in, or at the finger
+  const free = !blocking() && !duel.active() && !sand.leads() && !balnea.holds() // games: nor on his way in, or at the finger
   const yaw = view.bearing ?? view.yaw
   const keys = free ? heading(held, yaw) : null
   const reading = free && !keys ? pad.reading : null
@@ -3434,7 +3440,7 @@ function steer(dt) {
   // The stick walks slower for a light push and runs when pushed to the rim.
   steerRun = keys ? held.has('shift') : reading.running
   const pace = keys || reading.running ? 1 : Math.max(0.45, Math.min(1, reading.magnitude / 0.86))
-  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? sk.pace() : 0.5 * pace) * sand.pace() // M2 hook: stamina; games: the kit he carries
+  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? sk.pace() : 0.5 * pace) * sand.pace() * balnea.pace() // M2 hook: stamina; games: the kit he carries
   steerSpeed = Math.min(cruise, steerSpeed + dt * 48)
   let q = step(p, dir, steerSpeed * dt, open)
   if (q && barred(p, q)) q = null // a great building's doors, shut until its room is there
@@ -3591,7 +3597,7 @@ function strideDistance(dt) {
     (1 + 0.48 * Math.min(1, left / 100)) *
     (s.gear.includes('sandals') ? 12.6 : 9.5) *
     (s.running ? sk.pace() : 0.48) * // M2 hook: stamina
-    sand.pace() // games: the kit he carries
+    sand.pace() * balnea.pace() // games: the kit he carries; the water
   strideSpeed = Math.min(cruise, strideSpeed + dt * 64, Math.sqrt(2 * 68 * left))
   return dt * strideSpeed
 }
@@ -3729,6 +3735,7 @@ function loop(t) {
   boss.frame()
   try { questArena.frame(blocking() ? 0 : dt) } catch (e) { console.warn(e) } // quest arena hook (never stops the city loop)
   try { sand.frame(blocking() ? 0 : dt) } catch (e) { console.warn(e), sand.fail() } // games: a fault ends the bout, never the city
+  try { balnea.frame(dt) } catch (e) { console.warn(e), balnea.end() } // the great baths: a fault puts him back on dry land
   mp.frame(t / 1000, dt, duel.active())
   view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.fighting?.e)
   try { sand.after(dt) } catch (e) { console.warn(e), sand.fail() } // games: the figures to choose from, over the city's picture
