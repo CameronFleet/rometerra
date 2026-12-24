@@ -3733,6 +3733,7 @@ function loop(t) {
     drawn = false
     curtain.className = ''
   }
+  if (playing) music.frame(musicNow(t)) // (before the films, which have the street to themselves)
   hearth.cast() // the augur, Corax and the white hens stand where the Birds' step has them
   const shot = film.sample() || cutSample() || about.film.sample() // M2 hook: a quest cutscene borrows the flyover camera
   if (shot) {
@@ -3839,7 +3840,6 @@ function loop(t) {
       !!path.length || steering,
       steering ? steerRun : s.running,
     )
-  if (playing) music.frame(musicNow(t))
   patrol.position()
   guidance()
   groundLabels()

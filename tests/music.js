@@ -19,7 +19,7 @@ for (const part of parts.length ? parts : Object.keys(looks)) {
   page.on('request', (r) => /music\/|music-list/.test(r.url()) && asked.push(r.url().split('/').pop()))
   page.on('pageerror', (e) => ok(false, 'page error ' + e.message))
   try {
-    await page.route('**/main.js*', async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()) + '\n;window.__t={p,s,music,audio,view}' }) })
+    await page.route('**/main.js*', async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()) + '\n;window.__t={p,s,music,audio,view,at:()=>musicAt.where}' }) })
     const s = { ...fresh(), x: 120, z: -120 }; delete s.intro
     await page.addInitScript(([k, t]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, t), localStorage.setItem('rometerra.guide', '{"off":true}') }, [saveKey, JSON.stringify({ ...s, graduate: true })])
     await page.goto('http://127.0.0.1:' + server.address().port + '/')
@@ -42,8 +42,8 @@ for (const part of parts.length ? parts : Object.keys(looks)) {
     if (touch) { await press('#veil .close'); await wait(1500); ok((await page.evaluate(() => __t.music.playing)) === 'bout', 'and plays on in the street'); await press('nav [data-open="Music"]'); await wait(500) }
     await press('.mr:nth-child(3)'); await wait(600)
     ok((await page.evaluate(() => __t.music.picked)) === '', 'tapped again it stops')
-    await page.evaluate(() => Object.assign(__t.p, { x: 120, z: -120 })); await wait(9000)
-    console.log('   ambient here:', await page.evaluate(() => [__t.music.playing, __t.music.unpacked.join(' ')].join(' | ')))
+    await wait(6000)
+    ok((await page.evaluate(() => __t.music.playing)) === 'street', 'then Ambient plays the street again')
     ok(asked.length < 14, 'files asked for: ' + [...new Set(asked)].join(' '))
     await press('[data-act="music switch"]'); await wait(500)
     ok((await page.evaluate(() => __t.s.music === false && !__t.music.playing)), 'and off')
