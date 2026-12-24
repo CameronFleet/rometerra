@@ -127,6 +127,7 @@ test('at Begin: 100, the true time, and what it remembers for next time', () => 
 })
 test('the title\'s rule that hides everything else does not hide the picture', () => {
   assert.match(css, /body\.opening > #dawn\s*\{\s*display:\s*block\s*!important/)
+  assert.match(css, /body\.opening > #sorry\s*\{\s*display:\s*grid\s*!important/) // (nor what is said when it won't load)
 })
 test('ten thousand steps at once are a few pictures, not ten thousand', () => {
   const s = stand()
