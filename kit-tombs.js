@@ -36,5 +36,8 @@ export const people = [
   { id: 'eastportraits-sit-1', building: 'eastportraits', x: 4.2, z: 3.8, yaw: 0, y: 0.8, does: 'sit', look: 'long dress, ochre' },
   { id: 'westportraits-lay-1', building: 'westportraits', x: 1.4, z: 5.1, yaw: 3.14, y: 0.34, does: 'lay flowers', look: 'white tunic, a wreath in the hands', first: true },
 ]
+// Where the pyramid stands (art.js sets it on free ground near its mark), so that landscape.js and big-trees.js leave out the trees that would grow in it.
+export const PYRAMID = [-205, 1032]
+export const onTomb = (x, z, r) => !!PLAN && on.mark106 && Math.abs(x - PYRAMID[0]) < 6.5 + r && Math.abs(z - PYRAMID[1]) < 6.5 + r
 const place = ({ id, x, z, yaw = 0, mark }) => ({ id, name: id, ...(mark && { mark }), x, z, yaw, parts: [{ k: TOMBS[id].k }], boxes: TOMBS[id].boxes, ...(TOMBS[id].taps && { taps: TOMBS[id].taps }) })
 export const places = (asked) => [...asked.filter((o) => o.id in TOMBS).map(place), ...PLAN.landmarks.filter((o) => has(o.id)).map((o) => place({ ...o, x: Math.round(o.x), z: Math.round(o.z) }))]

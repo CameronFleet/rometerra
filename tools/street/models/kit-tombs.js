@@ -28,7 +28,7 @@ const AUG = { R: 26.4, H: 9.2, z: 26.9, r: 5.3, r2: 13.4, y1: 13.2, H2: 19.4, to
 function augustus(b) {
   const { R, H, z, r, r2, y1, H2, top } = AUG, N = near(b), n = sides(b, 48), a0 = 0.3 // (the ring and the foot of the hill are left open where the gate stands)
   const open = (list, color) => b.lathe(list, n, color, a0, tau - a0)
-  if (b.level) { for (const j of range(6)) { const h = (H - 1.6) / 6; open([[R - (j % 2) * 0.12, h * j, j ? 1 : 0.8], [R - (j % 2) * 0.12, h * (j + 1)]], N ? b.jit(TRAV, 0.05) : TRAV) } open([[R + 0.22, 0], [R + 0.22, 1.3], [R - 0.1, 1.4]], [0xcdb58c, WHITE]) } else open([[R, 0], [R, H]], TRAV)
+  if (b.level) { for (const j of range(6)) { const h = (H - 1.6) / 6; open([...(j ? [[R - ((j + 1) % 2) * 0.12, h * j]] : []), [R - (j % 2) * 0.12, h * j, j ? 1 : 0.8], [R - (j % 2) * 0.12, h * (j + 1)]], N ? b.jit(TRAV, 0.05) : TRAV) } open([[R + 0.22, 0], [R + 0.22, 1.3], [R - 0.1, 1.4]], [0xcdb58c, WHITE]) } else open([[R, 0], [R, H]], TRAV)
   open([[R, H - 1.7], [R + 0.12, H - 1.6], [R + 0.12, H - 0.7]], [WHITE, BLUE]); open(b.level ? [[R + 0.12, H - 0.8, 0.75], [R + 0.5, H - 0.5], [R + 0.62, H], [R - 0.8, H + 0.05]] : [[R + 0.4, H - 0.6], [R + 0.4, H], [R - 0.8, H]], WHITE)
   if (b.level) for (const i of range(N ? 72 : 36)) { const m = N ? 72 : 36, a = ((i + 0.5) * tau) / m; if (min(a, tau - a) < a0) continue; const M = K.arcOut(0, 0, R + 0.12, a); pane(b, M, -0.42, 0.42, H - 1.6, H - 0.8, 0.06, WHITE) }
   if (b.level) for (const i of range(16)) { const a = ((i + 0.5) * tau) / 16; if (min(a, tau - a) < 0.35) continue; const M = K.arcOut(0, 0, R, a); arch(b, M, 0, 2.2, 4.6, 1.35, { back: i % 2 ? 0xb8674a : 0x4f7f86, bars: false, glow: 0, h: 0.1 }) }
@@ -44,9 +44,9 @@ function augustus(b) {
   b.lathe(b.level ? [[3.3, top - 0.8], [3.3, top], [2.7, top + 0.1], [2.6, top + 2.6], [3, top + 2.9], [0, top + 2.95]] : [[3.1, top - 0.8], [2.7, top + 2.9], [0, top + 2.9]], b.level ? 12 : 6, [WHITE, WHITE, PALE, WHITE, WHITE])
   figure(b, 'toga', 0, top + 2.9, 0, 5.8, { stone: 0xd9a441, robe: 0xe8bd5a, cloak: 0xc98f34, metal: GILT, fine: 1 })
   // the gate, the law tables beside it, the two obelisks of red granite
-  const G = 11.4, w = 8.3; gateWall(b, z, w, r, 4.1, G, { color: TRAV, foot: 0xb8674a, other: 0xb8674a }); porch(b, z, r, 7.4, 13, 9.8, { wallC: 0xc4785c, foot: 0x4a4f63, back: 0xf0d8a4 })
-  for (const s of both) { pane(b, faceTo(s * w, z - 6.6, (s * pi) / 2), -6.6, 6.6, 0, G, 0, dim(TRAV, 0.9)); const m = faceTo(s * 7.15, z); pane(b, m, -0.75, 0.75, 2.2, 7.2, 0.1, 0x7c5a2c); pane(b, m, -0.62, 0.62, 2.35, 7.05, 0.14, 0xb98a3e); if (N) for (const j of range(12)) pane(b, m, -0.5, 0.5 - (j % 5 === 4 ? 0.4 : 0), 6.7 - j * 0.37, 6.78 - j * 0.37, 0.17, 0x5e4218)
-    b.at(s * 9.45, 0, 24.75, () => { b.box(0, 0, 0, 1.7, 1.2, 1.5, WHITE, 'fblrt'); const q = b.level ? 4 : 4; b.lathe([[0.78, 1.2], [0.52, 10.4], [0, 11.3]], q, [PINK, mix(PINK, WHITE, 0.25)], pi / 4, tau + pi / 4) }) }
+  const G = 11.4, w = 7.55; gateWall(b, z, w, r, 4.1, G, { color: TRAV, foot: 0xb8674a, other: 0xb8674a }); porch(b, z, r, 7.4, 13, 9.8, { wallC: 0xc4785c, foot: 0x4a4f63, back: 0xf0d8a4 })
+  for (const s of both) { pane(b, faceTo(s * w, z - 6.6, (s * pi) / 2), -6.6, 6.6, 0, G, 0, dim(TRAV, 0.9)); const m = faceTo(s * 6.86, z); pane(b, m, -0.58, 0.58, 2.2, 7.2, 0.1, 0x7c5a2c); pane(b, m, -0.48, 0.48, 2.35, 7.05, 0.14, 0xb98a3e); if (N) for (const j of range(12)) pane(b, m, -0.38, 0.38 - (j % 5 === 4 ? 0.4 : 0), 6.7 - j * 0.37, 6.78 - j * 0.37, 0.17, 0x5e4218)
+    b.at(s * 8.75, 0, 24.75, () => { b.box(0, 0, 0, 1.7, 1.2, 1.5, WHITE, 'fblrt'); const q = b.level ? 4 : 4; b.lathe([[0.78, 1.2], [0.52, 10.4], [0, 11.3]], q, [PINK, mix(PINK, WHITE, 0.25)], pi / 4, tau + pi / 4) }) }
   crown(b, faceTo(0, z), -w, w, G, 1.3); flat(b, -w, w, z - 13.2, z, G, PALE); pane(b, faceTo(0, z - 13.2, pi), -w, w, 0, G, 0, dim(TRAV, 0.85))
   if (b.level) for (const s of both) b.at(s * 6.6, G, z - 1.2, () => { b.box(0, 0, 0, 1.4, 0.6, 1.4, WHITE); b.lathe([[0.5, 0.6], [0.3, 1], [0.75, 1.8], [0.6, 2.1], [0, 2.2]], N ? 8 : 5, GILT) })
   swag(b, faceTo(0, z), -5.2, 5.2, G - 1.75, 0.95, N ? 5 : 3)
