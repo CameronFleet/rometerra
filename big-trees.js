@@ -11,6 +11,7 @@ import { nearStair } from './stairs.js'
 import { walls, byWall } from './retaining.js'
 import { greatNear, greatWay, spots } from './great.js'
 import { yards, paths } from './yards.js'
+import { onTomb } from './kit-tombs.js'
 import { courses } from './courses.js'
 import { clearings } from './clearings.js'
 import { hides, roll } from './hill-kit.js'
@@ -119,7 +120,7 @@ export function* bigTrees() {
   const put = (why, k, x, z, how) => { if (!takes.includes(why)) return; mine.add([x, z, SHAPE[k][2]]); out.push([why, k, x, z, how]) }
   const slim = (why, x, z, tall) => {
     const k = tall ? 'cypressA' : roll(x, z, 43) < 0.5 ? 'cypressB' : 'cypressSlim'
-    if (!clear(x, z, 1.4) || (streetLines.nearestPoint(x, z, 8)?.d ?? 9) < 1.8 || mine.some(x, z, 3.2) || stood.some(x, z, 2.2) || onStairs(k, x, z)) return
+    if (!clear(x, z, 1.4) || onTomb(x, z, 1) || (streetLines.nearestPoint(x, z, 8)?.d ?? 9) < 1.8 || mine.some(x, z, 3.2) || stood.some(x, z, 2.2) || onStairs(k, x, z)) return
     put(why, k, x, z, { s: 0.9 + roll(x, z, 44) * 0.2, yaw: roll(x, z, 45) * 6.283 })
   }
   yield

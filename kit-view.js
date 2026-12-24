@@ -33,6 +33,7 @@ import * as bridges from './kit-bridges.js'
 import * as baths from './kit-baths.js'
 import * as arenas from './kit-arenas.js'
 import * as bigbaths from './kit-bigbaths.js'
+import * as tombs from './kit-tombs.js'
 import * as gatesFar from './kit-gates-far.js'
 import * as wallFar from './kit-wall-far.js'
 import * as templesFar from './kit-temples-far.js'
@@ -42,6 +43,7 @@ import * as bridgesFar from './kit-bridges-far.js'
 import * as bathsFar from './kit-baths-far.js'
 import * as arenasFar from './kit-arenas-far.js'
 import * as bigbathsFar from './kit-bigbaths-far.js'
+import * as tombsFar from './kit-tombs-far.js'
 const KITS = [
   [gates, gatesFar, () => import('./kit-gates-near.js')],
   [wall, wallFar, () => import('./kit-wall-near.js')],
@@ -52,6 +54,7 @@ const KITS = [
   [baths, bathsFar, () => import('./kit-baths-near.js')],
   [arenas, arenasFar, () => import('./kit-arenas-near.js')],
   [bigbaths, bigbathsFar, () => import('./kit-bigbaths-near.js')],
+  [tombs, tombsFar, () => import('./kit-tombs-near.js')],
 ]
 const PLAIN = [0xffffff, 0xffffff, 0xffffff], MID = 300, flat = { visible: true }
 const unseen = new T.MeshBasicMaterial({ visible: false })
@@ -196,8 +199,8 @@ export function bathWalls(inside) {
   }
   return !first || inside
 }
-// The five great baths, the same way (kit-bigbaths.js): art.js hands over the two old parts of each, and they are drawn only while he is in.
-const HALLED = [bigbaths], halls = new Map()
+// The five great baths and Augustus's mausoleum, the same way (kit-bigbaths.js, kit-tombs.js): art.js hands over the two old parts of each, and they are drawn only while he is in.
+const HALLED = [bigbaths, tombs], halls = new Map()
 export const hallOf = (id) => HALLED.find((k) => k.has(id))
 export function bigHall(id, part) {
   const kit = hallOf(id)
@@ -215,7 +218,7 @@ export function bigWalls(p, eye) {
     const inside = bigbaths.within(h.plan, h.gate, u, v, ...at(eye), h.inside)
     h.mine ??= town.things.filter((o) => o.entry?.k === id)
     // (In the lot, a tap on its walls means the ground, as it does on the old ones.)
-    h.mine[0].entry.tap.layers[Math.abs(u) < w / 2 && Math.abs(v) < d / 2 ? 'disableAll' : 'enableAll']()
+    h.mine[0].entry.tap.layers[(h.gate.round ? Math.hypot(u, v) < h.gate.round : Math.abs(u) < w / 2 && Math.abs(v) < d / 2) ? 'disableAll' : 'enableAll']()
     for (const o of h.parts) o.g.visible = inside
     if (h.inside === inside) continue
     changed ||= h.inside !== null || inside
