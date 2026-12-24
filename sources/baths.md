@@ -44,3 +44,64 @@
 - **G** The building itself: no bath is known on this spot. It is the game's own, and its rooms and way in stay as the game has them.
 - **L** Its shape follows the small baths above: rooms in a row under vaults, a round sweating room under a cone, a domed cold room, small high windows, plastered walls, one furnace with three boilers.
 - **G** The chimney, the open furnace yard on the street, the painted red foot, the board BALNEVM, benches and laurels.
+
+# Five great imperial baths, from outside (kit-bigbaths): sources
+
+Constantine, Trajan, Nero, Agrippa, Philip. **All later than 49 BC**; the city mixes the ages on purpose. Only the outside is ours: the rooms are the game's own. K known, L likely, G guessed.
+
+## Pages opened
+- **[WC]** https://en.wikipedia.org/wiki/Baths_of_Constantine_(Rome) · **[WT]** https://en.wikipedia.org/wiki/Baths_of_Trajan · **[WN]** https://en.wikipedia.org/wiki/Baths_of_Nero · **[WA]** https://en.wikipedia.org/wiki/Baths_of_Agrippa · **[WH]** https://en.wikipedia.org/wiki/Horse_Tamers
+- **[TT]** Rome's tourist office, Trajan's Baths: https://www.turismoroma.it/en/places/trajans-baths
+- **[TA]** the same, Via dell'Arco della Ciambella: https://www.turismoroma.it/en/page/dell%E2%80%99arco-della-ciambella-and-baths-agrippa
+- **[AA]** Ancient Rome Live, Baths of Agrippa: https://ancientromelive.org/?p=106
+- **[La]** R. Lanciani, The Ruins and Excavations of Ancient Rome, 1897, full text (a machine reading): https://archive.org/stream/ruinsexcavations00lanc/ruinsexcavations00lanc_djvu.txt , sections XIII Thermae Traiani, XXXI Templum Solis, XLVIII, LIV Thermae Neronianae et Alexandrinae
+- **[Ma]** Martial 7, 34: https://www.thelatinlibrary.com/martial/mart7.shtml
+- **[RP]** Roger Pearse on Lanciani and the Baths of Constantine: https://www.roger-pearse.com/weblog/tag/lanciani
+
+**Could not be opened:** Platner and Ashby on all of them (LacusCurtius: certificate run out; Perseus: refused; Heidelberg: refused); Pliny 36, 189 on Agrippa's hot rooms (Latin Library: no such page; Perseus gave only the contents list); the Berlin coin of Severus Alexander; stoa.org and the Missouri abstract on Philip's baths (**seen only as extracts in a search**, called [x] below). The drawings of Palladio, Serlio and Dupérac were not seen, only what these pages say of them.
+
+## Constantine
+| What | Grade, source | Ours |
+|---|---|---|
+| On the Quirinal, on an uneven slope made level over older houses | K [WC] | walls carried down at the back and sides |
+| Hot and warm rooms round; the cold hall's long side north to south; heated by the sun | K, after the old drawings [WC] | the round hot hall in front, to the south; the cold hall behind it along the axis |
+| Narrow, no rooms beside the hot hall; the forecourt closed by a curve on the north | K [WC] | narrow middle; the curve is left out |
+| The two horse tamers | **disputed.** "Probably" set up there after the repair of 443 [WC]; stood near the site, tied to the baths, to a fountain house or to a Severan temple [WH]; Lanciani puts them on the steps of the Temple of the Sun [La]. L at best | over the gate: place and height G. The real ones are naked; ours wear tunic and cloak |
+| Round windows, dome of green bronze with gilt ribs, porphyry columns, rosy walls, all heights | G | |
+
+## Trajan
+| What | Grade, source | Ours |
+|---|---|---|
+| Dedicated 109, Apollodorus said to be the architect | K, L [WT] | |
+| Pool, cold hall, warm and hot room on one axis turned about 30 degrees; a wall round it on three sides | K [WT, TT, La] | the same order; the lot's own turn |
+| Cold hall: three cross vaults on eight great columns | K [WT] | the high hall with three vaults |
+| Hot room with a round apse in each wall; round halls and courts at the sides | K [WT] | apses left and right, two small domes, four courts |
+| Half-round halls in the corners of the wall; the south-west one stands, about 30 m across, two rows of square niches, half-dome with coffers | K [TT, WT] | **two giant half-domes**, 18.6 m across, open to the street: G that they open outward and stand beside the gate |
+| Two smaller apses in the north-east corners probably held great fountains | L [WT] | a fountain in each of ours |
+| "Perfect specimen of Roman brickwork" | K [La] | bare brick with pale lines |
+| Eagles, grey columns, coffers in blue and red, heights | G | |
+
+## Nero
+| What | Grade, source | Ours |
+|---|---|---|
+| Built by Nero (62 or 64), rebuilt and "considerably enlarged" about 228 by Severus Alexander | K [La, WN] | |
+| Faces north; pool in the middle of the north side; hot room projecting south | K [WN] | faces north; hot hall to the back |
+| "What is worse than Nero, what better than Nero's baths?" | K [Ma] | stands in the map's text already |
+| Many columns of red or pink granite found there, one piece 1.14 m thick | K [La, WN] | pink columns, the two at the arch 2.7 m thick (G). **They may well be from the rebuilding of about 228**: no page we read says which age they belong to |
+| Capitals with Victories; basins of one block, the largest 6.7 m across | K [La] | gilt Victories on the gable (G) |
+| The giant arch, the gable, sun and dolphins, yellow and sea green, heights | G (the arch is as wide as the way in is in the game) | |
+
+## Agrippa
+| What | Grade, source | Ours |
+|---|---|---|
+| Rome's first great public baths, 25 to 19 BC, left to the people | K [TA] | |
+| A round domed hall about 25 m across, near the middle, still nearly whole in the early 17th century | K [WA, TA, AA] | the round hall, 30.8 m outside |
+| That hall is later than Agrippa: Severan, not before Severus Alexander [AA]; a recent thesis says 4th century [x] | K that it is later | shown all the same, it is the one thing known of the look |
+| Dome with ribs, the earliest known | L [AA]; the dome is gone | pale ribs outside: G, real ribs are within the shell |
+| Glazed tiles | K [WA] | blue and pale chequer under the eaves: pattern and place G |
+| Lysippus' man with the scraper stood before the baths | K [WA, AA] | in bronze on the porch, dressed, with a flask: G |
+| Paintings; hot rooms with frescoes on tile | K [TA, AA] | painted panels |
+| Heights, colours | G | |
+
+## Philip
+Hardly anything is known, and we found no page on baths of this name on the Esquiline. Two extracts [x] argue that Decius finished baths on the **Aventine** begun by Philip the Arab, which is another place. **All of it is our guess**: a small bath in use, with one wing still being built behind it and a treadwheel crane. The player's note says nobody is sure whose they were.
