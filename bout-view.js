@@ -826,9 +826,9 @@ export function sandStage(ctx) {
     }
     if (on || F.arc) (F.arc ||= sweepArc(stage, ground)).frame(on && !calm() ? S.red : null, f.x, f.z, f.yaw + (S.blade || 0), S.spun || 0)
     // The sand goes up along the edge as the blade goes by.
-    if (on && !calm() && S.blade - F.swept > 0.55) {
+    if (on && !calm() && S.blade - F.swept > 0.36) {
       F.swept = S.blade
-      const a = f.yaw + S.blade, r = S.red.r * 0.86
+      const a = f.yaw + S.blade, r = S.red.r * 0.96
       dust(f.x + sin(a) * r, f.z + cos(a) * r, 2)
     }
   }

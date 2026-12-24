@@ -29,7 +29,8 @@ test('every blow is wound up early, held, let go as it lands, and leaves nothing
       for (const at_ of [512, 896, 1040, 2000]) if (ms === at_) at[at_] = stand(a)
     }
     assert.ok(far(at[512], guard) > 2, `${style} ${key}: he shows it by half a second`)
-    if (key !== 'cast') assert.ok(far(at[512], at[896]) < 0.6, `${style} ${key}: and holds it (${far(at[512], at[896])})`)
+    if (key === 'greatsweep') assert.ok(far(at[512], at[896]) > 0.6, 'he winds himself further and further up, and never stands like a statue')
+    else if (key !== 'cast') assert.ok(far(at[512], at[896]) < 0.6, `${style} ${key}: and holds it (${far(at[512], at[896])})`)
     assert.ok(far(at[key === 'cast' ? 1040 : 2000], at[896]) > 1, `${style} ${key}: then lets go (${far(at[key === 'cast' ? 1040 : 2000], at[896])})`)
     assert.equal(stand(a), guard, `${style} ${key}: and stands as before`)
   }
@@ -75,5 +76,5 @@ test('the great sweep: once right round, and the blade goes past Lucius on the f
     assert.deepEqual(seen, ['gather', 'hold', 'cock', 'strike', 'reel', ''])
     assert.ok(round > 6, 'all the way round: ' + round)
   }
-  assert.ok(wheelAt(1999, 2000) <= wheelAt(2000, 2000) && Math.abs(wheelAt(2440, 2000) - 2 * Math.PI) < 1e-9)
+  assert.ok(wheelAt(1999, 2000) <= wheelAt(2000, 2000) && Math.abs(wheelAt(2600, 2000) - 2 * Math.PI) < 1e-9)
 })

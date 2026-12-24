@@ -3,14 +3,18 @@
 import * as T from 'three'
 const { PI, max, min } = Math
 
-// The blade's sweep, out to the very edge of the red: a pale blade of air that trails it round.
+// The blade's sweep, out to the very edge of the red: a scythe of air, thin and bright along the edge, open in the middle, its
+// point the way the sword points. The edge itself stays, a thin pale line, till he has been all the way round.
 export function sweepArc(parent, ground) {
-  const N = 26, BACK = 2.1, pos = new Float32Array((N + 1) * 9), col = new Float32Array((N + 1) * 12), index = []
+  const N = 30, BACK = 3.5, RIM = 48, pos = new Float32Array((N + 1 + RIM + 1) * 6), col = new Float32Array((N + 1 + RIM + 1) * 8), index = []
+  const strip = (from, n) => { for (let i = 0; i < n; i++) { const a = (from + i) * 2; index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) } }
+  strip(0, N), strip(N + 1, RIM)
   for (let i = 0; i <= N; i++) {
-    const k = i / N, lead = (1 - k) ** 1.7 // (i = 0 is at the blade)
-    for (const [j, v] of [[0, 0.1], [1, 0.75], [2, 0.95]]) col.set([1, 0.97 - 0.1 * k, 0.86 - 0.3 * k, v * lead], (i * 3 + j) * 4)
-    if (i < N) for (const j of [0, 1]) { const a = i * 3 + j; index.push(a, a + 1, a + 3, a + 1, a + 4, a + 3) }
+    const k = i / N // (0 at the blade)
+    col.set([1, 1, 0.94, i ? 0.05 : 0.5], i * 8)
+    col.set([1, 0.98 - 0.08 * k, 0.9 - 0.3 * k, 0.95 * (1 - k) ** 1.1], i * 8 + 4)
   }
+  for (let i = 0; i <= RIM; i++) for (const j of [0, 4]) col.set([1, 0.93, 0.72, 0.45], (N + 1 + i) * 8 + j)
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.BufferAttribute(pos, 3))
   geo.setAttribute('color', new T.BufferAttribute(col, 4))
@@ -24,13 +28,14 @@ export function sweepArc(parent, ground) {
   const shape = (r, r2) => {
     if (size === (size = r + '/' + r2)) return
     for (let i = 0; i <= N; i++) {
-      const a = (-BACK * i) / N
-      // High by the hand, low at the edge: over the head of a man who has stepped right in, across the knees of one who has not.
-      for (const [j, d, y] of [[0, max(0.7, r2), 1.25], [1, r * 0.72, 0.8], [2, r, 0.3]]) pos.set([Math.sin(a) * d, y, Math.cos(a) * d], (i * 3 + j) * 3)
+      const k = i / N, a = -BACK * k, d = i ? r * min(0.985, 0.7 + 0.3 * k ** 0.6) : max(1.1, r2) // (the first two make the point of the scythe, from his sword to the edge)
+      pos.set([Math.sin(a) * d, i ? 0.55 - 0.35 * k : 1.15, Math.cos(a) * d, Math.sin(a) * r, 0.42 - 0.3 * k, Math.cos(a) * r], i * 6)
     }
+    for (let i = 0; i <= RIM; i++) { const a = (2 * PI * i) / RIM; pos.set([Math.sin(a) * (r - 0.09), 0.09, Math.cos(a) * (r - 0.09), Math.sin(a) * r, 0.09, Math.cos(a) * r], (N + 1 + i) * 6) }
     geo.attributes.position.needsUpdate = true
   }
   return {
+    mesh, // (a still picture of it: tests)
     // red: the blow; angle: where the blade points, in the world; k: 0 to 1, how far through the swing he is
     frame(red, x, z, angle, k) {
       mesh.visible = !!red

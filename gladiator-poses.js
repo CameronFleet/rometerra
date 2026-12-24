@@ -33,7 +33,7 @@ const SHAPES = {
     gather: { twist: 0.6, lean: -0.1, legs: STAND, R: [[-0.3, -0.35, 0.9], [0.35, -0.25, 0.9]], blade: [0.8, 0.1, 0.6], L: [[0.8, -0.3, 0.3], [0.85, 0, 0.4]], shield: [[0.9, 0, 0.4], [0, 1, 0]] },
     wind: { twist: -1.25, lean: 0.5, tilt: -0.2, head: -0.25, legs: [-0.55, 1.5, -1.1, 1.5], R: [[-0.92, -0.3, -0.35], [-0.9, -0.28, -0.42]], blade: [-0.8, -0.12, -0.58], L: [[0.1, -0.25, 0.97], [-0.6, -0.1, 0.8]], shield: [[0.2, 0, 0.98], [0, 1, 0]] },
     hit: { twist: 0.12, lean: 0.06, tilt: 0.16, legs: [0.5, 0.12, -0.75, 1.05], R: [[-1, 0.04, 0.05], [-1, 0.02, 0]], blade: [-1, 0, 0], L: [[0.98, 0.12, 0], [0.98, 0.1, -0.1]], shield: [[0.2, 0.3, 0.9], [0, 0.95, -0.3]] },
-    reel: { twist: 0.35, lean: 0.62, tilt: 0.26, head: 0.3, legs: [0.55, 0.7, -0.95, 0.9], R: [[-0.6, -0.72, 0.35], [-0.45, -0.8, 0.4]], blade: [-0.35, -0.7, 0.6], L: [[0.85, 0.5, -0.15], [0.7, 0.7, 0.1]], shield: [[0.6, 0.5, 0.6], [-0.3, 0.9, -0.3]] },
+    reel: { twist: 0.1, lean: 0.16, tilt: 0, head: 0.25, legs: [0.55, 0.6, -0.8, 0.8], R: [[-0.75, -0.62, 0.1], [-0.65, -0.72, 0.2]], blade: [-0.6, -0.72, 0.3], L: [[0.92, -0.35, -0.15], [0.85, -0.45, 0.1]], shield: [[0.9, 0.2, 0.3], [-0.2, 0.95, 0]] },
   },
   chop: {
     wind: { twist: -0.35, lean: -0.24, legs: STEP, head: 0.05, R: [[-0.6, 0.72, -0.25], [-0.3, 0.8, -0.5]], blade: [-0.2, 0.5, -0.85], L: [[0.6, 0.1, 0.8], [0.25, 0.2, 0.95]], shield: [[0.75, 0, 0.65], [0, 1, 0]] },
@@ -153,7 +153,7 @@ function solve(P, whirl) {
 const reds = (f) => [f.tele, ...(f.more || [])].filter(Boolean)
 // The wheel: when it starts, when it is over, and how far round he is (0: square to his man; the blade is a quarter turn behind).
 // It passes the man it is meant for, `aim` round from straight ahead, on the very frame the red lands.
-const WHEEL = { from: 160, secs: 440, coil: 0.62, cock: 1.0 }
+const WHEEL = { from: 210, secs: 470, coil: 0.8, cock: 1.15 }
 export function wheelAt(t, at, aim = 0) {
   const u = max(0, 1 - (at - t) / WHEEL.from), past = PI / 2 + max(-0.6, min(0.6, aim))
   if (t < at) return -WHEEL.cock + (past + WHEEL.cock) * u ** 1.4
@@ -193,6 +193,7 @@ export function windUp(rig, f, t, dt, { still = false, eye = SIDE_ON, aim = 0 } 
   }
   const { shape } = S, hit = !!(S.red && S.gone), P = S.pose, fresh = S.w === 0
   let round = 0 // the wheel's own turn
+  S.eye = eye
   if (S.red ? shape.reel : S.reel) round = wheel(S, f, t, dt, still)
   else if (S.red) {
     const whirl = shape.whirl && !hit ? (still ? PI * 1.4 : (t - S.from) / 105) : 0
@@ -232,7 +233,8 @@ export function windUp(rig, f, t, dt, { still = false, eye = SIDE_ON, aim = 0 } 
   rig.rig.position.z += P.out * w
   if (S.red && hit && shape.jump) rig.rig.position.y += (still ? 0.4 : 1) * shape.jump * sin(PI * min(1, since * 1.15))
   if (S.phase === 'strike') rig.rig.position.y += (still ? 0.08 : 0.28) * sin(PI * S.spun) // up out of the crouch, off the ground with the pull of it
-  rig.rig.position.x = S.phase !== 'reel' || still ? 0 : 0.16 * exp(-(t - S.from) / 1500) * sin((t - S.from) / 240)
+  // (Reeling he comes out from behind Lucius, to the side the lens can see.)
+  rig.rig.position.x = S.phase === 'reel' ? w * (S.side || 1) * 0.42 * ease((t - S.from) / 260) : 0
   rig.rig.rotation.y = S.turn * w + round + (S.red && hit && shape.spin && !still ? 2 * PI * ease(since * 1.1) : 0)
   if (held) held.scale.setScalar(1 + (S.red && shape.whirl && !hit ? 0.7 * w : 0))
   return true
@@ -241,16 +243,20 @@ export function windUp(rig, f, t, dt, { still = false, eye = SIDE_ON, aim = 0 } 
 function wheel(S, f, t, dt, still) {
   const P = S.pose, left = S.red ? S.red.at - t : 0, since = t - S.from
   let rate = 11, shape, sway = 0, round = 0
-  if (S.reel && !S.red) (S.phase = 'reel'), (shape = S.reel.reel), (rate = 9), (sway = still ? 0 : exp(-since / 1500))
-  else if (S.gone) (S.phase = 'strike'), (shape = S.shape.hit), (rate = 42)
+  if (S.reel && !S.red) (S.phase = 'reel'), (shape = S.reel.reel), (rate = 9), (sway = still ? 0 : exp(-since / 2200))
+  else if (S.gone) (S.phase = 'strike'), (S.side = Math.sin(S.eye || 0) < 0 ? -1 : 1), (shape = S.shape.hit), (rate = 42)
   else if (since < 300 && S.red.at - S.from > 1200) (S.phase = 'gather'), (shape = S.shape.gather)
   else (S.phase = left < 420 ? 'cock' : 'hold'), (shape = S.shape.wind), (rate = left < 420 ? 20 : 12)
+  // He winds himself up in three heaves, each a step further round and further down; between them he strains against it.
+  const held = S.red ? max(0, min(1, (since - 200) / max(200, S.red.at - 420 - S.from - 200))) : 1, heave = (Math.floor(held * 3) + ease((held * 3) % 1 * 2.2)) / 3
   const W = solve(shape, 0), k = 1 - exp(-dt * rate)
-  if (sway) W.body.multiply(q.setFromEuler(e.set(0.16 * sway * sin(since / 210), 0.5 * sway * sin(since / 270), 0.42 * sway * sin(since / 190 + 1))))
+  if (S.phase === 'hold' && !still) W.body.slerp(q.setFromEuler(e.set(0.05, 0.25, 0)), 0.75 * (1 - min(1, heave)))
+  if (sway) W.body.multiply(q.setFromEuler(e.set(0.14 * sway * sin(since / 170), 0.45 * sway * sin(since / 200), 0.62 * sway * sin(since / 165), 'YXZ')))
   // (Wound up he is not a statue: he breathes, and strains against it.)
   if (S.phase === 'hold' && !still) W.body.multiply(q.setFromEuler(e.set(0.025 * sin(t / 190), 0.03 * sin(t / 47) * max(0, 1 - left / 1400), 0)))
   for (const n of PARTS) P[n].slerp(W[n], k)
-  const legs = sway ? W.legs.map((x, i) => x + sway * (i % 2 ? 0.25 : 0.45) * sin(since / 200 + (i > 1 ? PI : 0))) : W.legs
+  const pull = S.phase === 'hold' && !still ? 0.35 * sin(PI * min(1, (held * 3) % 1 * 2.2)) * (held < 1) : 0 // (a foot shuffles round with every heave)
+  const legs = pull ? W.legs.map((x, i) => x + (i < 2 ? -pull * (i ? -1.2 : 1) : 0)) : sway ? W.legs.map((x, i) => x + sway * (i % 2 ? 0.25 : 0.45) * sin(since / 200 + (i > 1 ? PI : 0))) : W.legs
   P.legs = P.legs.map((x, i) => x + (legs[i] - x) * k)
   P.out += ((S.phase === 'cock' ? -0.22 : S.phase === 'reel' ? 0.18 * sway * sin(since / 240) : 0) - P.out) * k
   if (S.phase === 'strike') {
@@ -258,7 +264,7 @@ function wheel(S, f, t, dt, still) {
     round = still ? 0 : wheelAt(t, S.red.at, S.aim)
     S.spun = min(1, 1 - (S.till - t) / (WHEEL.secs + WHEEL.from))
     S.blade = round - PI / 2
-  } else S.turn += ((S.phase === 'hold' ? -WHEEL.coil : S.phase === 'cock' ? -WHEEL.cock : 0) - S.turn) * k
+  } else S.turn += ((S.phase === 'hold' ? -0.15 - (WHEEL.coil - 0.15) * (still ? 1 : min(1, heave)) : S.phase === 'cock' ? -WHEEL.cock : 0) - S.turn) * k
   S.w = min(1, S.w + dt * 6)
   return round
 }
