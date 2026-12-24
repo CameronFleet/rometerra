@@ -57,7 +57,7 @@ test('a blow nobody has named yet still gets a shape', () => {
 test('the great sweep: once right round, and the blade goes past Lucius on the frame the red lands', () => {
   for (const aim of [-0.4, 0, 0.4]) {
     const a = make('gaul'), t = { ...MOVES.greatsweep, key: 'greatsweep', start: 0, at: 2000 }, f = { tele: t, more: [], style: 'gaul', open: 0 }, seen = [], v = new Vector3(), o = new Vector3()
-    let was = 0, round = 0
+    let was = 0, round = 0, x = 0
     for (let ms = 0; ms <= 5600; ms += 10) {
       if (ms >= 2000 && f.tele) (f.tele = null), (f.open = 4400)
       animate(a, 1, 0.01, false, false, true)
@@ -71,6 +71,8 @@ test('the great sweep: once right round, and the blade goes past Lucius on the f
         assert.ok(Math.abs(Math.atan2(v.x, v.z) - aim) < 0.3, 'aim ' + aim + ': it points ' + Math.atan2(v.x, v.z).toFixed(2))
         assert.ok(Math.abs(v.y) < 0.3, 'and level')
       }
+      assert.ok(Math.abs(a.rig.position.x - x) < 0.08, 'he slides, he never jumps: ' + ms), (x = a.rig.position.x)
+      if (ms === 4400) assert.ok(Math.abs(x) < 0.03, 'and is on his own ring when it is over')
       if (ms === 3200) assert.equal(phase, 'reel', 'off balance for as long as the opening lasts')
     }
     assert.deepEqual(seen, ['gather', 'hold', 'cock', 'strike', 'reel', ''])

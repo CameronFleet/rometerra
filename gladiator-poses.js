@@ -234,7 +234,8 @@ export function windUp(rig, f, t, dt, { still = false, eye = SIDE_ON, aim = 0 } 
   if (S.red && hit && shape.jump) rig.rig.position.y += (still ? 0.4 : 1) * shape.jump * sin(PI * min(1, since * 1.15))
   if (S.phase === 'strike') rig.rig.position.y += (still ? 0.08 : 0.28) * sin(PI * S.spun) // up out of the crouch, off the ground with the pull of it
   // (Reeling he comes out from behind Lucius, to the side the lens can see.)
-  rig.rig.position.x = S.phase === 'reel' ? w * (S.side || 1) * 0.42 * ease((t - S.from) / 260) : 0
+  S.x = (S.x || 0) + ((S.phase === 'reel' && t < (f.open || 0) - 620 ? (S.side || 1) * 0.42 : 0) - (S.x || 0)) * (1 - exp(-dt * 9)) // (and is back on his own ring before he can be struck at there again)
+  rig.rig.position.x = S.x * w
   rig.rig.rotation.y = S.turn * w + round + (S.red && hit && shape.spin && !still ? 2 * PI * ease(since * 1.1) : 0)
   if (held) held.scale.setScalar(1 + (S.red && shape.whirl && !hit ? 0.7 * w : 0))
   return true
