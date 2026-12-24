@@ -84,6 +84,7 @@ for (const k of ['kit-baths.js', 'kit-baths-far.js', 'kit-baths-near.js']) publi
 for (const k of ['kit-arenas.js', 'kit-arenas-far.js', 'kit-arenas-near.js']) publicFiles.add(k)
 for (const k of ['kit-view.js', ...['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges'].flatMap((q) => ['kit-' + q + '.js', 'kit-' + q + '-far.js', 'kit-' + q + '-near.js'])]) publicFiles.add(k)
 for (const k of ['bout.js', 'bout-net.js', 'bout-net-view.js', 'gladiator-poses.js', 'bout-types.js', 'bout-types-view.js', 'bout-odds.js', 'gladiator-kit.js', 'bout-record.js', 'bout-view.js', 'sand-sound.js', 'quests/sand.js', 'quests/text-sand.js']) publicFiles.add(k) // games: bouts in the Colosseum
+for (const q of ['', '-far', '-near']) publicFiles.add('kit-porticoes' + q + '.js')
 publicFiles.add('detail.js') // the sliders for how far and how finely the city is drawn
 publicFiles.add('whole.js') // 22 Dec: one build's files only
 
