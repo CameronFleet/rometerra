@@ -973,7 +973,7 @@ export function sandStage(ctx) {
         marks.cast(e.n ? e.tele : 0, e.tele)
         if (!e.n) {
           // (After the turn the Gaul gives no more warning; the other two still can't help it.)
-          if (!(q.phase && f.style === 'gaul')) noise.call(f.style), say(one(text.opponents[F.opts.id].warn), 1500)
+          if (!(q.phase && f.style === 'gaul')) noise.call(f.style), say(one(text.opponents[F.opts.id].warn.filter((l) => !F.b.net || !q.phase || !/net|fish/i.test(l))), 1500)
           F.rig.wind = e.tele.ms / 1000
           if (e.tele.key === 'cast' && !F.tipped && !seen(s).men.florus) (F.tipped = true), ctx.notify(WORDS.tip.net, 4200)
         }
