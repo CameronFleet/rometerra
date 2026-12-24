@@ -1,6 +1,7 @@
 // The Ludus Magnus with its ring of seats (ludus.js): the ground, the saves parked on it, the quest that is played there, and
 // the switch that brings the old yard back. Against the real build before it, taken out of git.
 import test from 'node:test'
+import { opened as opened85 } from './bath-opened.js'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
 import { execFileSync } from 'node:child_process'
@@ -41,7 +42,9 @@ test('nothing else of the city has changed: plan, server’s table, and every ot
   assert.equal(readFileSync(join(root, 'tools/rome-mp2/map2.json'), 'utf8'), readFileSync(join(dir, 'tools/rome-mp2/map2.json'), 'utf8'))
   const [x0, x1, z0, z1] = now.bounds, here = new Set(cells.map((q) => q.x + ',' + q.z)), bad = []
   for (let x = Math.ceil(x0); x <= x1; x++) for (let z = Math.ceil(z0); z <= z1; z++) if (now.walkable(x, z) !== old.walkable(x, z) && !here.has(x + ',' + z)) bad.push([x, z])
-  assert.deepEqual(bad, [])
+  // (but for where the standing figures of Caracalla's baths stood: exactly those metres, and every one of them open now)
+  const bath = new Set(opened85.map(String))
+  assert.deepEqual(bad.filter((q) => !bath.has(String(q)) || !now.walkable(...q)), [])
 })
 test('all of it can be reached: the sand, the four corner courts and their covered ways', () => {
   for (const q of cells) if (q.is) assert.ok(way(now, q, now.sites.gaius), `${q.x},${q.z}`)

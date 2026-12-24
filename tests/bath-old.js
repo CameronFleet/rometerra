@@ -19,4 +19,14 @@ assert.equal(got.xp.Athletics, s.xp.Athletics)
 assert.deepEqual(got.games?.bath, s.games.bath)
 const again = A.restore(JSON.stringify(m.saveFile(got)))
 assert.deepEqual(again.games.bath, s.games.bath)
+// And from every metre that is open only in this version: the older one puts him on open ground close by.
+let far = 0
+for (const [x, z] of (await import('./bath-opened.js')).opened) {
+  assert.ok(W.walkable(x, z))
+  const back = a.restore(JSON.stringify(M.saveFile({ ...s, x, z })))
+  assert.ok(back && w.walkable(back.x, back.z), `${x},${z} in the older game`)
+  far = Math.max(far, Math.hypot(back.x - x, back.z - z))
+}
+assert.ok(far < 9, 'moved ' + far)
+console.log('from the new ground, moved at most', far.toFixed(1), 'm')
 console.log('older game reads it, keeps it, and gives it back whole', JSON.stringify({ x: got.x, z: got.z, meal: got.meal, bath: got.games.bath }))
