@@ -28,6 +28,7 @@ import { placeWords } from './music-place.js'
 import { money, pay, coins, retail, provisions, provision } from './game.js'
 import { fighter } from './brawl.js'
 import { grid, doll, rating, pack, contents, stackable, title, glyph } from './satchel.js'
+import { attach as itemTips, about as itemAbout } from './item-tip.js'
 import { carried, unworn, slots, lootNames, equipment, equip } from './kit.js'
 import { encounter } from './boss.js'
 import { arena } from './boss-data.js'
@@ -618,7 +619,9 @@ const dockState = () =>
     }[dockPage](),
   )
 let dockAuto = false
+let hideTip = () => {} // (the panel beside an item: gone whenever what it belongs to is drawn anew or closed)
 function dockShow(name, title, html, cls) {
+  hideTip()
   const y = dockPage === name ? dockBody.scrollTop : 0
   dockPage = name
   if (name !== 'Music') s.dockTab = name // (a page from before the Music tab could not open it)
@@ -663,6 +666,7 @@ function musicShown() {
   else if (docked() && dockPage === 'Music') syncDock()
 }
 function dockTab(name, show = false) {
+  hideTip()
   if (name === 'fold') {
     dock.classList.toggle('folded')
     return sound('tap')
@@ -1192,8 +1196,9 @@ const btn = (text, action, primary = false, enabled = true) =>
   '</button>'
 // The laptop has a mouse: "Tap" reads "Click" there.
 const clicks = (text) => (desk ? text.replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click') : text)
-const row = (image, title, desc, action = '') =>
-  '<div class="row">' +
+// item: what the row is about, for the panel beside it (item-tip.js).
+const row = (image, title, desc, action = '', item = '') =>
+  '<div class="row"' + (item && ' data-item="' + item + '"') + '>' +
   (image ? icon(image) : '') +
   '<div><b>' +
   title +
@@ -1286,6 +1291,7 @@ const about = gettingAbout({
 let undoDrop
 function display(name, title, html, cls = '') {
   if (docked() && dockTabs.includes(name)) return dockShow(name, title, html, cls)
+  hideTip()
   if (name !== 'Map') unmountMap()
   $('#notice').style.opacity = 0
   if (name !== 'Inventory') undoDrop = null
@@ -1318,6 +1324,7 @@ function display(name, title, html, cls = '') {
   $('#tip').style.display = 'none'
 }
 function close() {
+  hideTip()
   unmountMap()
   const undo = undoDrop
   undoDrop = null
@@ -1690,6 +1697,8 @@ function itemMenu(k, extra) {
     'compact',
   )
 }
+// A mouse over an item, or the keyboard on it: what it is, beside the panel (item-tip.js).
+hideTip = itemTips([panel, dockBody], (act) => { const a = itemAbout(s, act, purpose); return a && (crossing || about.riding) ? { ...a, click: '' } : a }, () => ui) // (on the barge a click does nothing)
 const pageOf = (el) => (el.closest('#dock') ? dockPage : page)
 for (const root of [panel, dockBody]) root.addEventListener('contextmenu', (e) => {
   const slot = e.target.closest('[data-act^="item "]')
@@ -1750,6 +1759,7 @@ function bank() {
             true,
             !stored || contents(s).length < 30,
           ),
+          id + ' spare', // (never the piece he has on)
         ),
       )
       .join('')
@@ -1766,6 +1776,7 @@ function bank() {
             true,
             action === 'Store' ? spare(s, k) : contents(s).length < 30 || (stackable(k) && s.bag[k]),
           ),
+          k,
         ),
       )
       .join('')
@@ -1791,6 +1802,7 @@ function slotPage(slot) {
           title(k),
           rating(k, s), // M1 hook: level fit
           btn(s.kit[slot] === k ? 'Remove' : 'Equip', (s.kit[slot] === k ? 'remove ' : 'equip ') + k, true),
+          k,
         ),
       )
       .join('') +
@@ -2050,6 +2062,7 @@ function talk(n) {
         label,
         desc,
         s.gear.includes(k) ? '✓' : btn(cost + ' d', 'trade ' + k, true, s.gold >= cost),
+        k,
       )
     }
     html += '<h2>Provisions</h2>'
@@ -2060,6 +2073,7 @@ function talk(n) {
         title(id) + (n > 1 ? ' × ' + n : ''),
         (s.bag[id] || 0) + ' carried · ' + (healing[id] ? '+' + healing[id] + ' HP' : provisionUse[id] || 'Supplies'), // M2-W10 hook: each its own use
         btn(coins(cost), 'provision ' + id, true, money(s) >= cost),
+        id,
       )
     }
     html += importsHtml(s, { row, btn }) + outfitterHtml(s, { row, btn }) // M2 hook: imports and tier gates
@@ -2068,7 +2082,7 @@ function talk(n) {
       (Object.keys(s.bag).length
         ? Object.entries(s.bag)
             .map(([k, count]) =>
-              row(k, items[k][0] + ' × ' + count, '', btn('Sell · ' + coins(price(s, k)), 'trade ' + k)),
+              row(k, items[k][0] + ' × ' + count, '', btn('Sell · ' + coins(price(s, k)), 'trade ' + k), k),
             )
             .join('')
         : '<small>Come back with produce or wares to sell.</small>')
@@ -3513,6 +3527,7 @@ function frame() {
   const key = px + ' ' + innerWidth + ' ' + innerHeight
   if (key !== framing) {
     framing = key
+    hideTip() // (the panel folded, or a film began)
     view.shift(px)
   }
 }

@@ -259,3 +259,95 @@ body.docked #veil {
   font-size: 11px;
   opacity: 0.8;
 }
+/* His bag's head line in the docked panel, 328 px wide: each count on one line, the coins inside their slot (24 Dec 2026). */
+.desk .satHead {
+  gap: 8px;
+  font-size: 14px;
+}
+.desk .satHead > * {
+  white-space: nowrap;
+}
+.desk .satHead > span:last-child {
+  white-space: normal;
+  text-align: right;
+}
+.desk .satHead .jdoor {
+  flex: none;
+  gap: 7px;
+  padding: 0 11px;
+}
+.desk .satchel [data-act='item coin'] b {
+  right: 0;
+  left: 0;
+  font-size: 12px;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+/* The panel beside an item (item-tip.js): one element, sized in em so that it follows the UI scale; it never takes the mouse. */
+#itemTip {
+  position: fixed;
+  z-index: 40;
+  box-sizing: border-box;
+  width: 20em;
+  max-width: calc(100vw - 16px);
+  padding: 0.85em 1em;
+  border: 1px solid #e9b67788;
+  border-radius: 0.9em;
+  background: #141e26;
+  color: #f5f6f8;
+  box-shadow: 0 6px 22px #0008;
+  font: 500 13px/1.4 system-ui, sans-serif;
+  pointer-events: none;
+}
+#itemTip[hidden] {
+  display: none;
+}
+#itemTip b {
+  font: 600 1.25em/1.2 Cinzel, Georgia, serif;
+  color: #ffe7a9;
+}
+#itemTip em {
+  margin-left: 0.7em;
+  font-style: normal;
+  font-weight: 700;
+  color: #ffdb89;
+  white-space: nowrap;
+}
+#itemTip p {
+  margin: 0.4em 0 0;
+}
+#itemTip .low {
+  color: #ffb27a;
+}
+#itemTip .vs {
+  margin-top: 0.6em;
+  padding-top: 0.5em;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+#itemTip ul {
+  margin: 0.2em 0 0;
+  padding: 0;
+  list-style: none;
+}
+#itemTip i {
+  font-style: normal;
+}
+#itemTip .up {
+  color: #a9dc8f;
+}
+#itemTip .down {
+  color: #ff9d85;
+}
+#itemTip .say {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#itemTip .click {
+  font-size: 0.92em;
+  color: #c8d2d7;
+}

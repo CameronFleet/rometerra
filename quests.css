@@ -319,7 +319,7 @@ body.still #litterVeil {
   font-style: normal;
 }
 .arrival .newStory {
-  margin: 4px 0 0;
+  margin: 4px auto 12px;
   font-size: 14px;
   color: #ffcf7a;
 }
