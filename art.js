@@ -20,7 +20,7 @@ import { rockBefore } from './hill-kit.js'
 import { poolSteps, poolSize } from './crowd-pool.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
-import { kitOf, ask, buildKits, bathHall } from './kit-view.js'
+import { kitOf, ask, buildKits, bathHall, bigHall } from './kit-view.js'
 import { grow, plant, rootIn, bed } from './plants.js'
 import { sprout } from './sprouts.js'
 import { homeOf } from './houses.js'
@@ -2597,6 +2597,7 @@ function monument(scene, o, cut, picks) {
       plan: o,
       shade: spot(scene, x, z, w * 0.85, d * 0.85),
     })
+    bigHall(kind, cut.at(-1)) // (five of the great baths: this is drawn only while he is in there, kit-bigbaths.js the outside)
     if (!door) {
       if (style === 'diocletian' || style === 'caracalla') sectile(g, style, d)
       keepers(g)
