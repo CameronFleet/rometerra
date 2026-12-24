@@ -154,6 +154,20 @@ const run = {
     ok(a.focus === 'q:birds', 'the story goes on: ' + a.focus)
     await g.shot('bout-5-done')
   },
+  // races: Both Hands, from another save, by taps: started, in the race, out of it by Settings, done.
+  async race() {
+    const RACE = 'both-hands', g = await open(some()), n = quests[RACE].steps.findIndex((x) => x.id === 'race'); await g.testing(); await g.shot('race-1-list')
+    ok(await g.page.evaluate(() => [...document.querySelectorAll('#questSkip [data-act^="qskip start"]')].slice(0, 2).map((b) => b.dataset.act.split(' ')[2]).join() === 'name-on-the-wall,both-hands'), 'second in the list')
+    await g.row('start', RACE); ok((await g.at()).quests[RACE]?.at === 0, 'started'); for (let i = 0; i < n; i++) await g.row('step', RACE)
+    ok((await g.at()).quests[RACE].at === n, 'skipped to the race'); await g.page.evaluate(() => document.querySelector('.close')?.click()); await wait(2500); await g.shot('race-2-stables')
+    if (await g.seen('#circusLabel')) await g.press('#circusLabel'); else { if (!(await g.seen('#advance'))) await g.press('#quest'); await g.press('#advance') }
+    ok(await g.page.waitForFunction(() => document.querySelector('#race .stop')?.offsetParent, null, { timeout: 60000 }).then(() => true, () => false), 'at the gates'); await wait(1500)
+    await g.press('#race .stop'); await wait(400); await g.page.locator('#race .card button', { hasText: 'Settings' }).tap(); await wait(800); if (!(await g.seen('#questSkip'))) await g.press('#testing summary'); await wait(300); await g.shot('race-3-settings')
+    await g.press(`[data-act="qskip step ${RACE}"]`); await wait(2000); const a = await g.at()
+    ok(a.quests[RACE].at === n + 1 && a.games.race.wins === 1 && !a.games.race.best, 'the race counts as won, without a best time'); ok(!(await g.page.evaluate(() => document.querySelector('#race'))), 'and he is off the sand')
+    await g.page.evaluate(() => document.querySelector('.close')?.click()); await wait(1500); await g.shot('race-4-out')
+    await g.row('done', RACE); ok((await g.at()).quests[RACE].done, 'marked as done'); await g.shot('race-5-done')
+  },
   // Other kinds: a page and a walk indoors; a fight; a film and a journey; from Ostia.
   async others() {
     const g = await open(some())
