@@ -15,4 +15,4 @@ export const places = () => on ? [{
   ],
 }] : []
 // Where somebody belongs, in the same metres (as in kit-bigbaths.js). He is still drawn with the house.
-export const people = [{ id: 'baths-stoke-1', building: 'baths', x: -8.6, z: -6.9, yaw: 2.7, y: 0.04, does: 'stoke', look: 'work tunic, brown', first: true }]
+export const people = [{ id: 'baths-stoke-1', building: 'baths', x: -8.6, z: -6.9, yaw: 2.7, y: 0.04, does: 'stoke', look: { dress: 'tunic', c: 0x7a4a2a }, first: true }] // for work
