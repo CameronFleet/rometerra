@@ -54,17 +54,55 @@ test('thracian: back in at his side, and a blow from there counts double', () =>
   const mean = (yaw) => { let n = 0, d = 0; for (let s = 1; s < 200; s++) { const b = bout('thracian', 'gaul', { random: () => ((s * 7919 + 31 * n++) % 997) / 997 }), f = foeOf(b); boutTick(b, 0, { x: 0, z: -1.5 }); f.yaw = yaw; f.open = 9e9; d += b.q.strike({ acc: 25, hit: 5.5 }, { def: 0 }, b.q.random, true, f, true).dmg } return d / 199 }
   assert.ok(mean(Math.PI) > mean(0) * 1.7, mean(Math.PI) + ' ' + mean(0))
 })
-test('secutor: after a clean dodge he charges in, first blow heavy; the red reaches him late, never too late', () => {
+test('secutor: a tap from a distance and he runs into his man; near, or with red under him, it is no charge; every red leaves time to walk', () => {
   const b = bout('secutor'), me = { x: 0, z: 0 }, f = foeOf(b)
-  f.moves = ['longchop']
-  let at = 0
-  const [e] = until(b, me, has('tele')).filter((e) => e.type === 'tele')
-  at = b.q.t - e.tele.start
-  assert.ok(at >= 200 && at <= 300, 'seen after ' + at)
-  until(b, me, has('charge'), (b, me) => (me.x = Math.min(3.4, me.x + 0.2)))
-  assert.equal(paceOf(b), 3)
-  // Every red of every man still leaves a thumb of 450 ms more than a second to walk.
+  assert.ok(!boutSend(b, { t: 'charge', me: { x: f.x, z: f.z + 2 } }), 'too near')
+  f.cd = 99, f.next = 1e9
+  me.x = f.x, me.z = f.z + 5
+  boutTick(b, 50, me)
+  assert.ok(boutSend(b, { t: 'charge', me }))
+  assert.ok(!boutSend(b, { t: 'charge', me }), 'once he runs he runs')
+  const was = f.hp
+  const ev = until(b, me, has('bump'), () => (me.z = Math.max(f.z + 1, me.z - 0.5)))
+  assert.ok(ev.find((e) => e.type === 'bump').dmg > 10 && f.hp < was && !b.hunt.till)
+  me.z = f.z + 5
+  assert.ok(!boutSend(b, { t: 'charge', me }), 'and then he has to get his breath')
+  assert.ok(!boutSend(bout('gaul'), { t: 'charge', me: { x: 0, z: 3 } }), 'nobody else has it')
+  // Into the red: the blow lands like any other.
+  const c = bout('secutor'), at = { x: 0, z: 0 }, g = foeOf(c)
+  g.moves = ['longchop']
+  until(c, at, has('tele'))
+  assert.ok(!boutSend(c, { t: 'charge', me: { x: g.x, z: g.z + 3 } }) || !shapesOf(c.q).some((s) => gap(s, g.x, g.z + 3) < 0), 'not from inside the red')
   for (const foe of ALL) for (let s = 1; s <= 4; s++) { const b = bout('secutor', foe, { random: Math.random }), me = { x: 0, z: 0 }; for (let i = 0; i < 900 && !b.result; i++) { b.q.you.hp = 78; for (const e of boutTick(b, 50, me)) if (e.type === 'tele') assert.ok(e.tele.at - b.q.t - 450 >= 1000, foe + ' ' + e.tele.key + ' ' + (e.tele.at - b.q.t)) } }
+})
+test('samnite: a blow on the shield, a tap while it flashes, and the man goes back; a tap from habit slips the shield', () => {
+  const b = bout('samnite', 'gaul', { random: Math.random }), f = foeOf(b), me = { x: 0, z: 0 }
+  until(b, me, (ev) => ev.some((e) => e.type === 'shove' && e.ready), () => { me.x = f.x; me.z = f.z + 1.5; b.q.you.hp = 78 })
+  const d = Math.hypot(f.x - me.x, f.z - me.z)
+  assert.ok(boutSend(b, { t: 'shove', me }))
+  assert.ok(Math.hypot(f.x - me.x, f.z - me.z) > d + 1 && isOpen(b.q, f), 'back, and off balance')
+  assert.ok(!boutSend(b, { t: 'shove', me }), 'one shove for one blow')
+  f.open = 0, f.wave = null
+  b.q.you.fight = 0
+  boutSend(b, { t: 'shove', me })
+  assert.ok(b.shove.loose > b.q.t, 'out of place')
+  // At a man who is open every tap is only a blow: the quest and the spars teach just that.
+  const c = bout('samnite'), g = foeOf(c)
+  c.q.you.fight = 0, g.open = 9e9
+  boutSend(c, { t: 'shove', me })
+  assert.equal(c.shove.loose, 0)
+  assert.ok(!bout('samnite', 'gaul', { patient: true }).shove && !bout('gaul').shove)
+})
+test('gaul: hit, step back, and the next blow catches the man walking in; too near there is no room', () => {
+  const mean = (d, set) => { let t = 0; for (let s = 1; s < 3000; s++) { const b = bout('gaul', 'thracian', { random: Math.random }), f = foeOf(b); boutTick(b, 0, { x: f.x, z: f.z + d }); if (set) b.gives.set = b.q.t + 500; t += b.q.strike({ acc: 25, hit: 11.5 }, { def: 0 }, b.q.random, true, f, false).dmg } return t / 2999 }
+  assert.ok(mean(2.6, true) > mean(2.6) * 1.6 && mean(2.6) > mean(1.2) * 1.2, [mean(2.6, true), mean(2.6), mean(1.2)] + '')
+  const b = bout('gaul'), f = foeOf(b), me = { x: 0, z: 0 }
+  f.next = 1e9
+  until(b, me, (ev) => ev.some((e) => e.type === 'fx' && e.from === -1), () => { b.q.you.fight = 0; me.x = f.x; me.z = f.z + 1.7 })
+  me.z = f.z + 2.4
+  assert.ok(boutTick(b, 50, me).some((e) => e.type === 'ready') && !b.q.back, 'ready again, and nobody strikes him from behind for it')
+  me.z = f.z + 1.7, boutTick(b, 50, me), (me.z = f.z + 2.4)
+  assert.ok(!boutTick(b, 50, me).some((e) => e.type === 'ready') || b.gives.used, 'once for each blow of his own')
 })
 test('retiarius: a throw holds the man two seconds more, the net lies on the sand, and he walks to it', () => {
   const b = bout('retiarius'), me = { x: 0, z: 0 }, f = foeOf(b)
@@ -159,6 +197,9 @@ test('what he goes in as is remembered; an old record has none, and rubbish ther
   const old = { ...s, games: { sand: { bouts: 3, run: 1, best: 2, men: { segomar: [2, 1, 0, 0] }, last: ['segomar'], streak: {} } } }
   assert.equal(seen(restore(JSON.stringify(old), null)).type, undefined)
   for (const bad of [{ type: 5 }, { as: 'x' }, { as: { gaul: -2 } }]) { const r = seen(restore(JSON.stringify({ ...s, games: { sand: bad } }), null)); assert.ok(r.type === undefined && !Object.keys(r.as || {}).length) }
+})
+test('which new moves he has been told of is remembered, and rubbish there is dropped', () => {
+  for (const [was, now] of [[['gaul'], ['gaul']], [7, undefined], [[3, 'samnite'], ['samnite']], [{}, undefined]]) { const s = fresh(); s.games = { sand: { hands: was } }; assert.deepEqual(seen(s).hands, now) }
 })
 test('every type has its words, its figure and its place at the gate', () => {
   assert.deepEqual([...text.types.now].sort(), [...ALL].sort())
