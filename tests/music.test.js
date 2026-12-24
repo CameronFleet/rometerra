@@ -171,3 +171,21 @@ test('a temple or a house has a word of its own', () => {
   assert.deepEqual(placeWords({ inside: 'Domus Augusti' }), ['domus-augusti', 'palatine', 'inside'])
   assert.deepEqual(placeWords({ inside: 'Curia' }), ['curia', 'inside'])
 })
+test('what has played lets go of its music: every player is played to its end before it is cut off from the speakers', async () => {
+  const race = { id: 'race', title: 'r', laps: ['l1', 'l2', 'l3'], loop: [0.5, 24.5], bar: 0.75, lead: 0.3, ready: 'ready', readyBeats: 3, gear: 'gear', finish: 'fin' }
+  const d = desk([...json.pieces.filter((q) => ['street', 'bout', 'win'].includes(q.id)), race]), cut = new Set()
+  const gain = (more) => { const g = { ...more, gain: { value: 1, cancelScheduledValues() {}, setTargetAtTime() {} }, connect: (to) => ((g.to = to), to), disconnect: () => cut.add(g) }; return g }
+  d.ctx.createGain = () => gain(); d.ctx.createBiquadFilter = () => gain({ frequency: { cancelScheduledValues() {}, setTargetAtTime() {} } })
+  // As a browser does it: a node ends only while it can still be heard.
+  const turn = () => { for (const n of d.nodes) { let g = n.to; while (g && !cut.has(g) && g.to) g = g.to; if (n.stopped && !n.gone && !cut.has(g) && d.ctx.currentTime >= (n.until || 0)) (n.gone = true), (n.disconnect = () => {}), n.onended() } }
+  const live = async (secs, at) => { for (let i = 0; i < secs * 4; i++) { await d.run(0.25, at); turn() } }
+  for (let i = 0; i < 4; i++) { await live(12, { where: ['street'] }); await live(12, { where: ['bout'], heat: 1 }) }
+  await live(12, { where: ['street'] })
+  const held = () => d.nodes.filter((n) => n.stopped && n.buffer).length
+  assert.ok(d.nodes.length > 12, d.nodes.length + ' players'); assert.equal(held(), 0, 'held after four bouts')
+  const t0 = d.ctx.currentTime
+  for (let i = 0; i < 400; i++) { d.box.racing({ go: 6 - (d.ctx.currentTime - t0), of: 2, lap: i > 200 ? 2 : 1 }); d.box.frame({ where: ['race'] }); await settle(); d.ctx.currentTime += 0.1; turn() }
+  await new Promise((r) => setTimeout(r, 1100)); await live(2, { where: ['nowhere'] }) // (nobody tells of the race any more: it is over)
+  assert.ok(d.nodes.some((n) => n.at > t0 && n.gone)); assert.equal(held(), 0, 'held after a race')
+  assert.ok(d.nodes.every((n) => n.gone || n.buffer.file !== 'l3'), 'the last lap too')
+})
