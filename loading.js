@@ -96,11 +96,13 @@
     // How far the bar may creep while the browser runs the scripts, when nothing here can be drawn: at the pace it was measured at,
     // and to nine tenths of that stage at most, so it never says more than is done by much, nor has to go back.
     creep(now) {
-      const was = this.at(now)
+      const was = this.at(now), { stage, fetched } = this
+      if (stage === 'fetch') (this.stage = 'start'), (this.fetched = now - this.from)
       this.within = 0.9
       const to = this.at(now), ms = 0.9 * AFTER.start * this.speed
       this.within = 0
       this.shown = was
+      ;(this.stage = stage), (this.fetched = fetched)
       return { from: was, to, ms }
     }
     // Nothing has come for so long that he should hear of it.
@@ -124,19 +126,28 @@
     const show = (must) => {
       if (over || (must !== true && now() - shown < 200)) return
       shown = now()
+      if (creeps) (count.shown = Math.max(count.shown, creeps.from + (creeps.to - creeps.from) * Math.min(1, (shown - creeps.at) / creeps.ms))), (creeps = { ...creeps, to: 0, from: 0 }) // (from where it has crept to)
       dawn.show(count.at(shown), asked || count.words())
     }
-    const heard = (list) => { for (const r of list) if (r.name.startsWith(base)) count.file(r.name.slice(base.length).split('?')[0], r.responseEnd, r.transferSize === 0); show(count.stage !== 'fetch') }
+    // The last scripts are on their way: the moment they are here the browser runs them all, and nothing can be drawn. So one
+    // picture is drawn now with the bar on its way. (Watching is all this does: the scripts come and start as they always did.)
+    let creeps = null
+    const creep = () => {
+      if (creeps || over || asked || count.stage !== 'fetch' || !count.total || count.got < 0.985 * count.total) return
+      const c = (creeps = count.creep(now()))
+      creeps.at = now()
+      dawn.show(c.from, count.words()), dawn.creep(c)
+    }
+    const heard = (list) => { for (const r of list) if (r.name.startsWith(base)) count.file(r.name.slice(base.length).split('?')[0], r.responseEnd, r.transferSize === 0); if (!creeps) show(count.stage !== 'fetch'); creep() }
     let watch
     try { (watch = new PerformanceObserver((l) => heard(l.getEntries()))).observe({ type: 'resource', buffered: true }) } catch {}
     const trouble = () => {
-      if (count.total && !count.files.size) rome.start?.() // (all here, and the page has not been told: a browser that keeps it to itself)
       if (over || count.stage !== 'fetch') {
         if (asked && !over) (asked = ''), dawn.trouble(false), show(true)
         return stop()
       }
       const off = navigator.onLine === false, was = asked
-      asked = off ? 'There is no connection. Rome is waiting.' : count.quiet(now()) ? 'Nothing has arrived for a while. It may be your connection.' : ''
+      asked = off ? 'There is no connection. Rome is waiting.' : rome.asked ? 'Some of it got lost on the way. Fetching it again.' : count.quiet(now()) ? 'Nothing has arrived for a while. It may be your connection.' : ''
       if (asked !== was) dawn.trouble(!!asked), show(true)
     }
     const clock = setInterval(trouble, 1000), stop = () => {
@@ -151,16 +162,6 @@
       count,
       to(stage) { count.to(stage, now()); if (asked) (asked = ''), dawn.trouble(false); show(true) },
       built(what) { count.built(what); show() },
-      // All scripts are here (build.js lists them in the page). One picture is drawn with the bar on its way, and then the game starts.
-      ready(run) {
-        count.to('start', now())
-        const c = over ? null : count.creep(now())
-        if (c) (asked = ''), dawn.trouble(false), dawn.show(c.from, count.words()), dawn.creep(c)
-        let ran = false
-        const go = () => ran || ((ran = true), run())
-        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go)))
-        setTimeout(go, 150) // (no frames in the background)
-      },
       // Begin is there. The picture stays behind it until the city can be seen, or he begins.
       done() {
         if (over) return
@@ -170,7 +171,6 @@
         watch?.disconnect()
         try { localStorage.setItem(KEY, JSON.stringify({ after: Math.round(end.after), steps: end.steps })) } catch {}
         dawn.show(1, builtIn(end.ms))
-        for (const l of document.querySelectorAll('link[rel=modulepreload]')) l.remove() // (build.js: they have done their work, and may keep the scripts' text)
         dawn.finish(end.ms, () => !document.body.classList.contains('unseen') || !document.body.classList.contains('opening'))
       },
       // It can't go on (no WebGL): out of the way of what is said instead.

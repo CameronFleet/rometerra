@@ -7,7 +7,7 @@
     <link rel="icon" href="seal.png"><link rel="apple-touch-icon" href="seal.png"><link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#201a18">
     <script>
       // The page and its scripts are one build (whole.js). If they aren't, or a script won't load: fetch them afresh and
-      // reload once, then say so. This never touches the save.
+      // reload, then say so. This never touches the save.
       window.rome = {
         build: 'dev',
         started() {
@@ -15,36 +15,66 @@
           document.querySelector('#sorry')?.remove()
           try { sessionStorage.removeItem('rometerra.reload') } catch {}
         },
-        async again() {
+        // Something didn't come, or (afresh) what came doesn't fit together. Every script is fetched again, a few at a time and
+        // patiently, into the browser's own store; then the page is loaded once more and finds them there. Only what can't be
+        // had at all is given up on, and then it is named.
+        async again(afresh) {
           if (rome.on || rome.asked) return
           rome.asked = true
-          let first = false
+          let tries = null // how often this page has been loaded anew for this build
           try {
-            first = !sessionStorage.getItem('rometerra.reload')
-            sessionStorage.setItem('rometerra.reload', rome.build)
-            first &&= !!sessionStorage.getItem('rometerra.reload')
-          } catch { first = false }
-          if (!first) return rome.sorry()
-          const mine = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(location.origin + '/') && u.includes('/b/'))
-          await Promise.race([Promise.allSettled(mine.map((u) => fetch(u, { cache: 'reload' }))), new Promise((r) => setTimeout(r, 8000))])
-          if (!rome.on) location.reload() // (it may have started meanwhile)
+            const [build, n] = (sessionStorage.getItem('rometerra.reload') || '').split(' ')
+            tries = build === rome.build ? +n || 1 : 0
+            sessionStorage.setItem('rometerra.reload', rome.build + ' ' + (tries + 1))
+            if (!sessionStorage.getItem('rometerra.reload')) tries = null
+          } catch { tries = null }
+          const { gone, lost } = await rome.fetchAll(afresh || tries > 0), bad = [...gone, ...lost]
+          if (rome.on) return // (it has started meanwhile)
+          if (bad.length) console.error('Rometerra: did not come: ' + bad.join(', '))
+          // Not there at all: perhaps a newer page asks for other files. No line: loading the page anew would lose even this one.
+          if (tries === null || lost.length || tries >= (afresh || gone.length ? 1 : 3)) return rome.sorry(bad)
+          location.reload()
         },
-        sorry() {
+        async fetchAll(afresh) {
+          const base = new URL('b/' + rome.build + '/', location.href).href, gone = [], lost = [], wait = (ms) => new Promise((r) => setTimeout(r, ms))
+          const list = rome.list ? Object.keys(rome.list.files).map((f) => base + f) : performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(base))
+          const one = async (u) => {
+            for (const pause of [0, 700, 2500, 6000]) {
+              await wait(pause)
+              if (rome.on) return
+              try {
+                const r = await fetch(u, { cache: afresh ? 'reload' : 'default', signal: AbortSignal.timeout?.(55000) })
+                if (r.ok) return void (await r.arrayBuffer())
+                if (r.status === 404 || r.status === 410) return void gone.push(u.slice(base.length))
+              } catch {}
+            }
+            lost.push(u.slice(base.length))
+          }
+          // (After three that can't be had there is no line: the rest needn't be tried.)
+          await Promise.all(Array.from({ length: 6 }, async () => { while (list.length && lost.length < 3) await one(list.shift()) }))
+          return { gone, lost }
+        },
+        sorry(files = []) {
           if (rome.on || document.querySelector('#sorry')) return
-          if (!document.body) return addEventListener('DOMContentLoaded', rome.sorry)
+          if (!document.body) return addEventListener('DOMContentLoaded', () => rome.sorry(files))
           rome.load?.drop()
           const box = document.createElement('div')
           box.id = 'sorry'
           box.role = 'alert'
           box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:#201a18;color:#f3e6c8;font:18px/1.5 Georgia,serif;text-align:center'
-          box.innerHTML = '<div>Rometerra didn’t load properly.<br>Your journey is safe. Try again in a minute.</div><button style="font:inherit;padding:12px 24px;border:1px solid #c9a35a;background:#7a2a1e;color:inherit">Try again</button>'
-          box.querySelector('button').onclick = () => location.reload()
+          box.innerHTML = '<div>Rometerra didn’t load properly.<br>Your journey is safe. Try again in a minute.</div><button style="font:inherit;padding:12px 24px;border:1px solid #c9a35a;background:#7a2a1e;color:inherit">Try again</button><small style="font-size:12px;opacity:.7;overflow-wrap:anywhere"></small>'
+          // (For a photo of it: which build, and what didn't come.)
+          box.querySelector('small').textContent = 'Build ' + rome.build + (files.length ? ' · ' + files.slice(0, 3).join(', ') + (files.length > 3 ? ' and ' + (files.length - 3) + ' more' : '') : rome.why ? ' · ' + rome.why : '')
+          box.querySelector('button').onclick = () => {
+            try { sessionStorage.removeItem('rometerra.reload') } catch {} // (he asks for a new start: it gets all its tries again)
+            location.reload()
+          }
           document.body.append(box)
         },
       }
       // A script of ours that doesn't fit the others. (Not an add-on's, nor one an app's own browser puts in the page.)
       // Safari names no file when a script lacks something another one imports.
-      addEventListener('error', (e) => e.error instanceof SyntaxError && (e.filename ? e.filename.startsWith(new URL('b/', location.href).href) : /import/i.test(e.message)) && rome.again())
+      addEventListener('error', (e) => e.error instanceof SyntaxError && (e.filename ? e.filename.startsWith(new URL('b/', location.href).href) : /import/i.test(e.message)) && ((rome.why = e.message.slice(0, 120)), rome.again(true)))
     </script>
     <script type="importmap">
       { "imports": { "three": "./node_modules/three/build/three.module.js" } }

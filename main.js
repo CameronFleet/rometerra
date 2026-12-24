@@ -101,7 +101,7 @@ import { onSale } from './gear.js' // M2 hook: Titus's tier rule
 import { whole } from './whole.js'
 // Before anything reads or writes the save: the page and every script must be of one build.
 if (!whole()) {
-  globalThis.rome?.again()
+  if (globalThis.rome) (rome.why = 'files of two builds: ' + [...romeFiles].join(', ')), rome.again(true)
   throw Error('Files of two builds')
 }
 globalThis.rome?.started()
