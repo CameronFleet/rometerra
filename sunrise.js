@@ -248,7 +248,7 @@ body.opening > #dawn{display:block!important}
   function draw(art) {
     const still = matchMedia('(prefers-reduced-motion:reduce)').matches
     let welcome = $('#welcome'), strips = [], gone = false
-    const before = getComputedStyle(welcome).backgroundImage, coming = $('#coming')
+    const before = getComputedStyle(welcome).backgroundImage, coming = $('#coming'), seal = welcome.querySelector('.mast img')
     const style = document.createElement('style'), T = document.createElement('div')
     let root = document.createElement('div')
     const put = (e, id, html) => ((e.id = id), (e.innerHTML = html), e)
@@ -355,6 +355,7 @@ body.opening > #dawn{display:block!important}
       finish(ms) {
         root.classList.add('leaves')
         welcome.classList.add('arrived')
+        welcome.querySelector('.mast img')?.replaceWith(seal) // (main.js has written the title anew: without this the seal is fetched again, and the name jumps)
         // (Said over the picture; it takes no room, so the title doesn't move.)
         const built = document.createElement('p')
         built.id = 'built'
