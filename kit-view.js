@@ -30,12 +30,14 @@ import * as temples from './kit-temples.js'
 import * as farms from './kit-farms.js'
 import * as fountains from './kit-fountains.js'
 import * as bridges from './kit-bridges.js'
+import * as baths from './kit-baths.js'
 import * as gatesFar from './kit-gates-far.js'
 import * as wallFar from './kit-wall-far.js'
 import * as templesFar from './kit-temples-far.js'
 import * as farmsFar from './kit-farms-far.js'
 import * as fountainsFar from './kit-fountains-far.js'
 import * as bridgesFar from './kit-bridges-far.js'
+import * as bathsFar from './kit-baths-far.js'
 const KITS = [
   [gates, gatesFar, () => import('./kit-gates-near.js')],
   [wall, wallFar, () => import('./kit-wall-near.js')],
@@ -43,6 +45,7 @@ const KITS = [
   [farms, farmsFar, () => import('./kit-farms-near.js')],
   [fountains, fountainsFar, () => import('./kit-fountains-near.js')],
   [bridges, bridgesFar, () => import('./kit-bridges-near.js')],
+  [baths, bathsFar, () => import('./kit-baths-near.js')],
 ]
 const PLAIN = [0xffffff, 0xffffff, 0xffffff], MID = 300, flat = { visible: true }
 const unseen = new T.MeshBasicMaterial({ visible: false })
@@ -166,5 +169,24 @@ export function updateKits(camera, now, dt, lamp, still, haze = 400) {
   for (const o of town.squares.near(camera.position.x, camera.position.z, 120, 'close')) if (o.entry) o.faded = (o.entry.ghost ?? 1) < 0.999
   town.behind = hiddenFrom(camera.position)
   town.update(camera, now, dt, lamp, still)
+}
+// The small bath house has rooms of the game's own. Outdoors its new outside is drawn, indoors the old hall round those rooms: art.js
+// hands over the hall's parts and the new sign. True when it changed over, so that the city's shadows are cast anew.
+let hall = null
+export const bathHall = (parts, sign) => { hall = baths.on && PLAN ? { parts, sign, inside: null } : null; return !!hall }
+export const bathOut = () => !!hall && !!town
+export function bathWalls(inside) {
+  if (!hall || !town) return false
+  const mine = (hall.mine ??= town.things.filter((o) => o.entry?.k === 'baths'))
+  hall.sign.visible = !inside && (mine[0].entry.ghost ?? 1) > 0.999
+  for (const o of hall.parts) o.g.visible = inside
+  if (hall.inside === inside) return false
+  const first = hall.inside === null
+  hall.inside = inside
+  for (const o of mine) {
+    o.hidden = inside
+    for (const p of o.parts) town.batch.at[p.id * 2] = inside ? 1e9 : o.x // (out of the sun's reach: no shadow of a roof that isn't there)
+  }
+  return !first || inside
 }
 export const kitsState = () => town && { ...town.drawn, all: town.things.length, parts: town.things.reduce((a, o) => a + o.parts.length, 0), full: town.ready === 2 }

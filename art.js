@@ -20,7 +20,7 @@ import { rockBefore } from './hill-kit.js'
 import { poolSteps, poolSize } from './crowd-pool.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
-import { kitOf, ask, buildKits } from './kit-view.js'
+import { kitOf, ask, buildKits, bathHall } from './kit-view.js'
 import { grow, plant, rootIn, bed } from './plants.js'
 import { sprout } from './sprouts.js'
 import { homeOf } from './houses.js'
@@ -3056,6 +3056,15 @@ function publicHall(g, o, scene, cut, picks) {
   rear.name = k
   picks.push(rear)
   cut.push({ g, k, x, z, w, d, h, mesh: rear, shade: spot(scene, x, z, w, d), shell: true })
+  if (!bath) return
+  // The small bath house: this hall is drawn only round its rooms, while he is in them (kit-baths.js draws the outside).
+  const board = new T.Group(), parts = cut.slice(-2)
+  if (!bathHall(parts, board)) return
+  board.position.set(x, 0, z)
+  scene.add(board)
+  sign(board, 'BALNEVM', 0, 4.32, d / 2 + 0.02, 3.7, 0.75)
+  for (const q of parts) (q.indoor = true), (q.shade.visible = false)
+  for (const m of front.children) if (m !== mesh) m.visible = false // (its roof and its old board)
 }
 
 const workers = [],

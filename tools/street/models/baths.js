@@ -592,3 +592,4 @@ export default {
   ],
   pieces: { round: { w: 14, d: 12, draw: round }, four: { w: 10, d: 12, draw: four }, court: { w: 14, d: 12, draw: court }, great: { w: 27, d: 24, draw: great }, sunlight: { versions: ['near'], strength: 0.001, draw: sunlight } },
 }
+export { broken, block, flat, ground, dome, drum, eye, vault, furnace, wood, low, seat, laurel, bucket, pegs, folded, person, lintel, SKINS, LIME, MARBLE, TILE, TUFA, WHITE, SAFFRON, CRIMSON, SEA, RAW, RED_FLOOR }
