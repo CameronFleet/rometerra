@@ -105,3 +105,6 @@ Constantine, Trajan, Nero, Agrippa, Philip. **All later than 49 BC**; the city m
 
 ## Philip
 Hardly anything is known, and we found no page on baths of this name on the Esquiline. Two extracts [x] argue that Decius finished baths on the **Aventine** begun by Philip the Arab, which is another place. **All of it is our guess**: a small bath in use, with one wing still being built behind it and a treadwheel crane. The player's note says nobody is sure whose they were.
+
+## Along the walls and at the gates of all five
+Snack counters, fuel doors with stacked wood, wall fountains, seats, the oil seller, the attendant and the bathers with towels: **G**, put there to fill long walls; we looked up no source for them. The arches in the foot of Constantine's back wall stand for the older houses its level was built over [WC]; their form is G. The painted greetings "SALVE" and "BENE LAVA" are written from memory and **not checked** against a source.
