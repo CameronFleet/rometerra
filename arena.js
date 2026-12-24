@@ -350,7 +350,7 @@ function boom(q, f, me, t) {
   const first = t === f.tele
   if (first) f.tele = null
   else f.more = f.more.filter((x) => x !== t)
-  const hit = inShape(t, me.x, me.z)
+  const under = inShape(t, me.x, me.z), share = under ? (q.guard?.(t) ?? 1) : 1, held = share < 0.5, hit = under && !held // games (held: on a murmillo's shield, bout-types.js)
   q.stats.booms++
   let dmg = 0
   const W = f.wave
@@ -358,14 +358,14 @@ function boom(q, f, me, t) {
   if (hit) {
     W.hit = true
     q.stats.boomHits++
-    dmg = hurt(q, biteOf(q, t))
-  }
+    dmg = hurt(q, Math.round(biteOf(q, t) * share))
+  } else if (held) dmg = hurt(q, Math.max(1, Math.round(biteOf(q, t) * share))) // games
   if (first) W.key = t.key
   if (first && M.lunge) {
-    const reach = hit ? Math.max(0, Math.hypot(me.x - t.x, me.z - t.z) - 1) : t.r
+    const reach = under ? Math.max(0, Math.hypot(me.x - t.x, me.z - t.z) - 1) : t.r
     f.dash = { x0: f.x, z0: f.z, x1: t.x + Math.sin(t.a) * reach, z1: t.z + Math.cos(t.a) * reach, t0: q.t, ms: 280 }
   }
-  q.ev.push({ type: 'boom', i: f.i, n: first ? 0 : 1, tele: t, hit, dmg })
+  q.ev.push({ type: 'boom', i: f.i, n: first ? 0 : 1, tele: t, hit, dmg, ...(held && { held }) })
 }
 function stepTo(q, f, x, z, me) {
   if (Math.hypot(x - q.centre.x, z - q.centre.z) > (q.def.radius || RADIUS) || !q.open(x, z)) return false

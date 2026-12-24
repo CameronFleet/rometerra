@@ -7,8 +7,8 @@
 import { MOVES, WAVES, isOpen } from './arena.js'
 
 export const NET = {
-  name: 'Net man', gear: 'Net and trident', acc: 25, def: 17, hit: 7, speed: 4, reach: 3.2, guard: 0, toll: 1, max: 80,
-  kit: { weapon: 'gladius', hands: 'guards' }, net: true,
+  name: 'Retiarius', gear: 'Net and trident', beats: 'murmillo', loses: 'secutor', acc: 25, def: 18, hit: 12, speed: 4, reach: 3.2, guard: 0, toll: 1.15, max: 80,
+  kit: { weapon: 'gladius', hands: 'guards' }, net: true, throws: true,
 }
 export const NETTED = 2000 // ms of slow feet
 export const DRAG = 0.32 // how slow
@@ -26,7 +26,7 @@ Object.assign(MOVES, {
 })
 WAVES['thrust+'] = { first: 'thrust', then: [{ m: 'thrust', n: 'And again', after: 2200, k: 0.9 }] }
 
-export const NETWAY = { turn: 2.8, walk: 2.6, max: 232, hit: 9, speed: 4, moves: ['cast', 'jab'], later: ['thrust+', 'spin'], turned: 3.4, heat: 1.15, pace: 1, bite: 1.7, kits: { gaul: 1.3 }, every: [2300, 3000] }
+export const NETWAY = { turn: 2.8, walk: 2.6, max: 232, hit: 9, speed: 4, moves: ['cast', 'jab'], later: ['thrust+', 'spin'], turned: 3.4, heat: 1.15, pace: 1, bite: 1.7, kits: { gaul: 1.3, murmillo: 0.75, secutor: 0.95, retiarius: 0.85 }, every: [2300, 3000] }
 
 const step = (q, f, x, z, me) => {
   if (!q.open(x, z) || (Math.hypot(x - me.x, z - me.z) < 1.05 && Math.hypot(x - me.x, z - me.z) < Math.hypot(f.x - me.x, f.z - me.z))) return false
