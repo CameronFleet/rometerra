@@ -99,7 +99,7 @@ const pose = (out, x, y, z, yaw, pitch = 0, roll = 0, size = 1) => out.compose(V
 export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best = 0, first: fresh = true, level = () => LEVEL, star = () => undefined, wins = () => 0, pay, mute, settings, closed }) {
   const gone = new AbortController(), on = { signal: gone.signal }
   const o = great.circus, R = view.racing, home = { x: p.x, z: p.z }
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = './chariot.css'; document.head.append(css)
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('./chariot.css', import.meta.url).href; document.head.append(css)
   const ui = document.createElement('div'); ui.id = 'race'
   ui.innerHTML = `<div class="top" hidden><div class="place"></div><div class="lap"></div><div class="wheel" hidden>${text.race.cracked}</div></div><div class="breath" hidden><span></span><i><b></b></i></div><div class="word" role="status"></div><div class="hint" hidden><i></i><span></span><small></small></div><div class="rush"></div><div class="haze"></div><div class="glow"></div><div class="tail"><i></i><i></i><i></i></div><div class="talk" role="status" hidden><b></b><span></span></div><div class="stick" hidden><i></i></div><button class="knife" hidden>${text.race.cutLoose}<small>${text.race.cutLooseNote}${matchMedia('(pointer: coarse)').matches ? '' : ' · Space'}</small></button><button class="stop plain" aria-label="Pause" hidden>❚❚</button><div class="card"></div>`
   document.body.append(ui)
