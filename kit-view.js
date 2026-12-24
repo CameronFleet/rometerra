@@ -173,6 +173,7 @@ export function updateKits(camera, now, dt, lamp, still, haze = 400) {
 // The small bath house has rooms of the game's own. Outdoors its new outside is drawn, indoors the old hall round those rooms: art.js
 // hands over the hall's parts and the new sign. True when it changed over, so that the city's shadows are cast anew.
 let hall = null
+const AWAY = new T.Matrix4().makeScale(1e-6, 1e-6, 1e-6).setPosition(0, -500, 0)
 export const bathHall = (parts, sign) => { hall = baths.on && PLAN ? { parts, sign, inside: null } : null; return !!hall }
 export const bathOut = () => !!hall && !!town
 export function bathWalls(inside) {
@@ -185,7 +186,7 @@ export function bathWalls(inside) {
   hall.inside = inside
   for (const o of mine) {
     o.hidden = inside
-    for (const p of o.parts) town.batch.at[p.id * 2] = inside ? 1e9 : o.x // (out of the sun's reach: no shadow of a roof that isn't there)
+    for (const p of o.parts) town.batch.setMatrixAt(p.id, inside ? AWAY : p.matrix) // (its shadow is cast even while it is hidden: so it goes under the ground, or its roof would darken the rooms)
   }
   return !first || inside
 }
