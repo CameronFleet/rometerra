@@ -31,6 +31,7 @@ export function circusStage(ctx) {
       best: seen(s).best / 100,
       first: !seen(s).races,
       pay(result) { if (how.kind === 'rough') return null; const paid = settle(s, result); ctx.save(); return paid },
+      settings: () => { document.body.classList.add('setting'); ctx.menu('Settings') },
       mute: () => ((s.sound = s.sound === false), ctx.save(), s.sound),
       closed(status, result) { stage = null; busy.word = ''; ctx.hud(); setTimeout(() => how.end?.(status, result), 700) }, // (the street has to be drawn again before anybody is framed in it)
     })
@@ -96,9 +97,22 @@ export function circusStage(ctx) {
     ctx.notify('New quest · ' + text.title + '. ' + text.hints.titus, 7000)
   }
   if (new URLSearchParams(location.search).has('race')) setTimeout(() => open({ kind: 'rough', colour: new URLSearchParams(location.search).get('colour') || 'white' }), 0) // hidden: for tests only
+  // A fault in a race ends the race, never the city: he stands outside again and nothing is lost.
+  function fail(e) {
+    console.warn(e)
+    const was = stage
+    if (!was) return
+    try { was.quit() } catch (e2) { console.warn(e2) }
+    if (stage) (stage = null), (busy.word = ''), document.querySelector('#race')?.remove(), document.body.classList.remove('racing', 'setting')
+    setTimeout(() => ctx.notify('The race is off. Nothing is lost.', 4000), 900)
+  }
   return (globalThis.__circus = {
-    frame: (t) => (stage ? stage.frame(t) : (street(t), false)),
-    active: () => !!stage?.active() || loading,
+    frame(t) {
+      // (his settings lie over the held race until he shuts them)
+      if (stage && document.body.classList.contains('setting') && document.querySelector('#veil').hidden) document.body.classList.remove('setting')
+      try { return stage ? stage.frame(t) : (street(t), false) } catch (e) { return fail(e), false }
+    },
+    active: () => (!!stage?.active() || loading) && !document.body.classList.contains('setting'),
     act,
     open,
     greet,

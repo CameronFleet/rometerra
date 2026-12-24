@@ -1,6 +1,6 @@
 /* The chariot race (chariot-view.js): nothing on the screen but his place, the lap and the horses' breath. */
-body.racing > *:not(#race):not(main):not(#scene):not(canvas):not(script) { display: none !important; }
-body.racing main > *:not(canvas) { display: none !important; }
+body.racing:not(.setting) > *:not(#race):not(main):not(#scene):not(canvas):not(script) { display: none !important; }
+body.racing:not(.setting) main > *:not(canvas) { display: none !important; }
 #race { position: fixed; inset: 0; z-index: 6000; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; color: #fff6df; font: 500 17px/1.3 Georgia, serif; overflow: hidden; }
 #race .top { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); text-shadow: 0 1px 3px #2a1206, 0 0 12px #2a120688; pointer-events: none; }
 #race .place { font: 700 40px/1 Cinzel, Georgia, serif; }
@@ -55,3 +55,8 @@ body.racing #race[hidden] { display: none !important; }
 #race .breath.fills i { box-shadow: 0 0 0 3px #bfe88a; } #race .breath.fills b { background: #a5dd66; }
 #race .knife small { display: block; font: 500 13px/1.2 Georgia, serif; margin-top: 3px; }
 @media (min-width: 900px) and (min-height: 560px) { #race .place { font-size: 58px; } #race .place sup { font-size: 26px; vertical-align: 24px; } #race .lap { font-size: 23px; } #race .breath { width: 380px; margin-left: -190px; font-size: 20px; } #race .breath i { height: 16px; border-radius: 9px; } #race .word { font-size: 36px; } #race .word.long { font-size: 28px; } #race .word small { font-size: 22px; } #race .hint { font-size: 24px; } }
+body.racing.setting #race { display: none !important; }
+#race .glow { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 90px 26px #ffc93c; }
+#race .glow.on { animation: raceGlow 0.9s ease-out; } @keyframes raceGlow { 12% { opacity: 0.95; } } body.still #race .glow { animation: none; }
+@media (max-height: 460px) { #race .hint { top: 24%; } #race .card .row { margin-top: 8px; gap: 8px; } }
+#race .card .thin { margin: 10px 0 0; font-size: 15px; opacity: 0.85; }

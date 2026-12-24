@@ -141,11 +141,40 @@ export const text = {
     lean: { touch: 'Slide your thumb to lean', keys: 'A and D to lean' },
     hold: { touch: 'Pull down to hold them in', keys: 'S to hold them in' },
     free: { touch: 'Push up to let them run', keys: 'W to let them run' },
-    rest: { touch: 'Let go: they catch their breath', keys: 'Keys up: they catch their breath' },
+    rest: { touch: 'Thumb off: they catch their breath', keys: 'Keys up: they catch their breath' },
     post: { touch: 'Hold them in, then lean round the post', keys: 'S, then lean round the post' },
     knife: { touch: 'Tap the knife to cut loose', keys: 'Space to cut loose' },
     late: 'They answer a moment late. Ask early.',
   },
+
+  // The pill while driving: what to do, 2 to 4 words. `thumb` is the small word beside it: how.
+  hint: {
+    hold: 'Hold them in',
+    lean: 'Lean in gently',
+    in: 'Move in closer',
+    free: 'Let them run',
+    now: 'Now! Full gallop!',
+    ease: 'Ease off',
+    rest: 'Stay behind him',
+    pass: 'Pull out and pass',
+    round: 'Go round it',
+    spare: 'Steer to the spare',
+    spareAhead: 'Straight on',
+    hang: 'Hold on to the end',
+  },
+  thumb: {
+    touch: { up: 'push up', down: 'pull down', left: 'slide left', right: 'slide right', off: 'thumb off' },
+    keys: { up: 'W', down: 'S', left: 'A', right: 'D', off: 'keys up' },
+  },
+  // The card before the first race.
+  card1: {
+    three: 'Three laps',
+    two: 'Two laps',
+    touch: ['Put your thumb anywhere.', 'Slide sideways: lean.', 'Pull down: hold them in.', 'Push up: let them run.', 'Thumb off: an easy gallop.'],
+    keys: ['A and D: lean.', 'S: hold them in.', 'W: let them run.', 'Keys up: an easy gallop.', 'Space: cut loose, if you’re dragged.'],
+    loading: 'Bringing out the horses…',
+  },
+  pause: { title: 'Paused', on: 'Go on', again: 'Start again', soundOn: 'Sound on', soundOff: 'Sound off', settings: 'Settings' },
 
   // On-screen words in a race. One at a time; each stays under 40 characters.
   race: {
@@ -156,6 +185,9 @@ export const text = {
     breath: 'Breath',
     low: 'Breath low',
     grip: 'Grip',
+    cutLoose: 'Cut loose', // the button while dragged
+    cutLooseNote: 'Ends your race',
+    down: '{name} is down!',
     tired: 'They’re tired. Let them gallop easy',
     dust: 'Dust. You can’t see the post',
     shelter: 'In his shelter. They’re resting',
@@ -164,13 +196,26 @@ export const text = {
   },
   // Short lines for what happens on the sand. Pick one; never the same twice running.
   moments: {
+    // A title with a small second line.
+    shelter: { title: 'Out of the wind', sub: 'Easier to breathe, harder to see' },
+    soft: { title: 'Deep sand', sub: 'It holds the wheels' },
+    clip: { title: 'You clipped a wheel', sub: 'His. Ours are fine' },
+    missed: { title: 'Missed the spare', sub: 'There’s another further on' },
+    cracked: { title: 'A wheel is cracked', sub: 'One more knock and it goes' },
+    shaved: { sub: 'Missed it by {cm} cm' }, // under a line from `shave`
+    crashTitle: 'Hold on!',
+    // One line each.
+    shoveHim: 'Shoved him wide',
+    close: 'Close',
+    loose: 'Lean in more',
+    unheld: 'Hold them in before the post',
     shave: ['Like a razor', 'You could have licked it', 'Tonsor is delighted', 'A coat of paint, no more'],
     wide: ['Wide. Very scenic', 'You’ve met the far wall', 'Hold them in sooner'],
     crack: ['A wheel’s cracked. Mind the next one', 'That was the post. It hasn’t moved', 'Something’s fallen off. Keep going'],
     shoved: ['Macer sends his regards', 'Pushed. Push on', 'He’ll say you started it'],
     crash: ['The chariot has stopped. You haven’t', 'No more wheels', 'Hold on. Or don’t'],
     dragged: ['Hold on. They’re still racing', 'Lean. They can feel you', 'Sand in the tunic. Carry on'],
-    spare: ['Hold on till the start. There’s a spare', 'A spare’s waiting at the start. Hold on', 'Roll clear. New wheels at the start'],
+    spare: ['Hold on. There’s a spare ahead', 'A spare’s waiting. Don’t let go', 'Roll clear. New wheels ahead'],
     noSpare: ['Last lap. No spare. Hold on', 'No more chariots. Finish like this'],
     remount: ['Back on your feet. Go!', 'New wheels. Same horses. Go!', 'Up you get. They hardly noticed'],
     bump: ['That was a lamp', 'That was somebody’s rake', 'Ow. Roll round the next one'],
@@ -218,7 +263,8 @@ export const text = {
       name: 'Lydus', colour: 'blue',
       manner: 'Hangs back and hums until the last lap. Then he stops humming.',
       start: 'No hurry.',
-      pass: 'Is it the last lap? Lovely.',
+      pass: 'Don’t mind me.',
+      passLast: 'Is it the last lap? Lovely.',
       passed: 'After you. For now.',
       crash: 'I’ll have a lie down here.',
       win: 'Oh, is it over?',

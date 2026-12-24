@@ -14,10 +14,10 @@ export const racePlaces = { 'race-stables': { name: 'The stables · Circus Maxim
 // Where she and Sura stand, measured from where Lucius stops (quest-cast.js).
 const from = (u, v) => { if (!o) return [0, 0]; const q = without(o, STABLES[0] + u, STABLES[1] + v); return [q.x - racePlaces['race-stables'].x, q.z - racePlaces['race-stables'].z] }
 export const CELSA = from(0, 0), SURA = from(-0.6, 2.4)
-for (const [id, spec] of Object.entries(racePlaces)) registerPlace(id, { radius: 1.5, ...spec })
+if (o) for (const [id, spec] of Object.entries(racePlaces)) registerPlace(id, { radius: 1.5, ...spec })
 
 const S = text.steps, H = text.hints, at = 'race-stables'
-export const quests = [
+export const quests = !o ? [] : [ // (the smaller map has no Circus to drive in)
   {
     id: 'both-hands',
     chapter: 9,
