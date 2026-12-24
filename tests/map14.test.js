@@ -5,7 +5,7 @@ import { smaller } from './old-map.js'
 import { fresh } from '../game.js'
 import { catalogue, openView, fitScale, lodTier, tierZoom, shown, filters, streetSpan, drillGround, storyStarts } from '../map.js'
 import { walkable, sites } from '../world.js'
-import { trackedExtra, listQuests } from '../stories.js'
+import { trackedExtra } from '../stories.js'
 import { district } from '../geography.js'
 
 const unproject = (m, w, h) => [m.x - w / 2 / m.scale, m.x + w / 2 / m.scale, m.z - h / 2 / m.scale, m.z + h / 2 / m.scale]
@@ -63,10 +63,6 @@ test('The Muster Line: Decimus and the drill ground are quest pins, visible at e
   const tracked = catalogue({ state: s, goal: site })
   assert.equal(tracked.find((e) => e.key === 'goal').n.id, 'soldier')
   assert.ok(tracked.some((e) => e.key === 'drill' && e.f === 'quest'))
-  // The Quests tab card has Walk there and On the map.
-  const html = listQuests(s, (label, act) => '<button data-act="' + act + '">' + label + '</button>').stories
-  assert.match(html, /walk legion/)
-  assert.match(html, /questmap legion/)
   // Once the drill is won: no quest pin for Decimus, the drill ground stays as a landmark.
   s.legion = { runs: 1, wins: 1, best: 30 }
   delete s.focus

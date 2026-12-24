@@ -1,0 +1,84 @@
+/* The chariot race (chariot-view.js): nothing on the screen but his place, the lap and the horses' breath. */
+body.racing:not(.setting) > *:not(#race):not(main):not(#scene):not(canvas):not(script) { display: none !important; }
+body.racing:not(.setting) main > *:not(canvas) { display: none !important; }
+#race { position: fixed; inset: 0; z-index: 6000; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; color: #fff6df; font: 500 17px/1.3 Georgia, serif; overflow: hidden; }
+#race .top { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); text-shadow: 0 1px 3px #2a1206, 0 0 12px #2a120688; pointer-events: none; }
+#race .place { font: 700 40px/1 Cinzel, Georgia, serif; }
+#race .place sup { font-size: 18px; vertical-align: 16px; margin-left: 1px; }
+#race .lap { margin-top: 4px; }
+#race .breath { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); width: min(220px, 56vw); margin-left: calc(min(220px, 56vw) / -2); pointer-events: none; text-align: center; font-size: 14px; text-shadow: 0 1px 3px #2a1206; }
+#race .breath i { display: block; height: 9px; border-radius: 5px; background: #2a1206aa; border: 1px solid #fff6df99; overflow: hidden; margin-top: 3px; }
+#race .breath b { display: block; height: 100%; width: 100%; transform-origin: 0 50%; background: #ffcf5e; }
+#race .breath.blown b { background: #d8563a; }
+#race .word { position: absolute; left: 0; right: 0; top: 19%; text-align: center; font: 700 24px/1.2 Cinzel, Georgia, serif; text-shadow: 0 2px 5px #2a1206, 0 0 18px #2a1206aa; opacity: 0; transition: opacity 0.18s; pointer-events: none; padding: 0 20px; }
+#race .word { transition: none; } #race .word.on { opacity: 1; transition: opacity 0.18s; }
+#race .word.long { font-size: 19px; }
+#race .word.gold { color: #ffd56b; }
+#race .word small { display: block; font: 500 17px/1.3 Georgia, serif; color: #fff6df; }
+#race .stick { position: absolute; width: 112px; height: 112px; margin: -56px; border-radius: 50%; border: 2px solid #fff6df66; pointer-events: none; }
+#race .stick i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: #fff6df55; }
+#race button { white-space: nowrap; font: 600 17px/1 Georgia, serif; min-height: 48px; padding: 0 22px; border-radius: 10px; border: 0; background: #b3261f; color: #fff6df; cursor: pointer; }
+#race button.plain { background: #fff6df22; border: 1px solid #fff6df88; }
+#race button.stop { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); width: 48px; padding: 0; background: #2a1206c9; border-color: #fff6df; }
+#race .stick.rests { border-color: #a5dd66; box-shadow: 0 0 0 4px #a5dd6655, inset 0 0 22px #a5dd6655; } #race .stick.rests i { background: #a5dd66bb; }
+#race.his .talk { top: max(12px, env(safe-area-inset-top)); bottom: auto; left: max(14px, env(safe-area-inset-left)); transform: none; width: calc(100vw - 92px); max-width: 330px; padding: 8px 12px; font-size: 16px; line-height: 1.28; }
+#race.his .word { top: 25%; }
+#race .knife { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(56px, calc(env(safe-area-inset-bottom) + 44px)); min-height: 52px; }
+#race .knife.right { left: auto; right: max(14px, env(safe-area-inset-right)); }
+#race .far { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(72px, calc(env(safe-area-inset-bottom) + 60px)); background: #2a1206c9 !important; }
+#race .breath .now { font: 700 16px/1.2 Georgia, serif; color: #ffcf5e; }
+#race .hint.fill i { background: linear-gradient(to top, #ffcf5e calc(var(--full, 0) * 100%), #fff6df calc(var(--full, 0) * 100%)); }
+#race .card .best { font: 700 22px/1.25 Cinzel, Georgia, serif; color: #ffd56b; }
+#race .breath.low b { background: #ff9c4a; }
+#race .place.up { animation: raceUp 0.7s; } #race .place.down { animation: raceDown 0.7s; }
+@keyframes raceUp { 20% { transform: scale(1.5); color: #ffd56b; } }
+@keyframes raceDown { 25% { transform: translateY(8px); color: #ff9c8a; } }
+body.still #race .place { animation: none; }
+#race .place { transform-origin: 0 50%; }
+#race .card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(330px, calc(100vw - 32px)); box-sizing: border-box; max-height: calc(100dvh - 24px); overflow: auto; padding: 20px; border-radius: 14px; background: #3a1c12ee; box-shadow: 0 8px 40px #0007; text-align: center; }
+#race .card h2 { margin: 0 0 10px; font: 700 25px/1.2 Cinzel, Georgia, serif; }
+#race .card p { margin: 0 0 9px; }
+#race .card .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+#race .card dl { display: grid; grid-template-columns: auto auto; gap: 5px 14px; justify-content: center; margin: 0; text-align: left; }
+#race .card dt { font-weight: 700; } #race .card dd { margin: 0; }
+#race [hidden] { display: none !important; }
+@media (max-height: 460px) { #race .card { padding: 14px; } #race .word { top: 12%; } #race .card p { margin-bottom: 5px; } }
+body.racing #race { visibility: visible !important; display: block !important; opacity: 1 !important; pointer-events: auto !important; }
+body.racing #race[hidden] { display: none !important; }
+#race .talk { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); width: min(360px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px 16px; border-radius: 12px; background: #3a1c12e6; font-size: 18px; line-height: 1.35; pointer-events: none; }
+#race .talk b { display: block; font: 700 15px/1.3 Cinzel, Georgia, serif; color: #ffd56b; } #race .talk.me b { color: #bfe0ff; }
+#race .card dl.rows { width: 100%; grid-template-columns: auto auto; justify-content: space-between; border-top: 1px solid #fff6df44; padding-top: 10px; } #race .card .rows dt { font-weight: 500; } #race .card .rows dd { font-weight: 700; text-align: right; }
+#race.wait { background: #2a1206; }
+#race .hint { position: absolute; left: 50%; transform: translateX(-50%); top: 27.5%; display: flex; align-items: center; gap: 9px; padding: 7px 15px 7px 9px; border-radius: 24px; background: #2a1206c9; font: 700 18px/1.1 Georgia, serif; white-space: nowrap; pointer-events: none; }
+#race .hint i { width: 30px; height: 30px; border-radius: 50%; background: #ffcf5e; flex: none; position: relative; }
+#race .hint i::after { content: ''; position: absolute; left: 7px; top: 8px; border: 8px solid transparent; border-bottom: 12px solid #3a1c12; border-top: 0; }
+#race .hint.down i { transform: rotate(180deg); } #race .hint.left i { transform: rotate(-90deg); } #race .hint.right i { transform: rotate(90deg); }
+#race .hint.off i::after { border: 0; left: 10px; top: 10px; width: 10px; height: 10px; background: #3a1c12; border-radius: 50%; }
+#race .hint small { font-weight: 500; font-size: 15px; color: #ffe3a1; } #race .hint small:empty { display: none; }
+#race .rush { position: absolute; inset: -30vmax; pointer-events: none; opacity: 0; background: repeating-conic-gradient(#fff8e000 0deg 5deg, #fff8e0aa 5.4deg 5.8deg, #fff8e000 6.2deg 13deg); -webkit-mask: radial-gradient(circle, #0000 27%, #000 52%); mask: radial-gradient(circle, #0000 27%, #000 52%); }
+#race .haze { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.35s; background: radial-gradient(ellipse 90% 60% at 50% 34%, #e9b878, #e9b87899 55%, #e9b87833); }
+#race .tail { position: absolute; left: 0; right: 0; bottom: 0; height: 0; pointer-events: none; }
+#race .tail i { position: absolute; bottom: 2px; width: 34px; height: 13px; margin-left: -17px; border-radius: 13px 13px 0 0; border: 2px solid #fff6df; border-bottom: 0; box-sizing: border-box; }
+#race .breath.fills i { box-shadow: 0 0 0 3px #bfe88a; } #race .breath.fills b { background: #a5dd66; }
+#race .knife small { display: block; font: 500 13px/1.2 Georgia, serif; margin-top: 3px; }
+@media (min-width: 900px) and (min-height: 560px) { #race .place { font-size: 58px; } #race .place sup { font-size: 26px; vertical-align: 24px; } #race .lap { font-size: 23px; } #race .breath { width: 380px; margin-left: -190px; font-size: 20px; } #race .breath i { height: 16px; border-radius: 9px; } #race .word { font-size: 36px; } #race .word.long { font-size: 28px; } #race .word small { font-size: 22px; } #race .hint { font-size: 24px; } }
+body.racing.setting #race { display: none !important; }
+#race .glow { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 90px 26px #ffc93c; }
+#race .glow.on { animation: raceGlow 0.9s ease-out; } @keyframes raceGlow { 12% { opacity: 0.95; } } body.still #race .glow { animation: none; }
+@media (max-height: 460px) { #race .hint { top: 24%; } #race .card .row { margin-top: 8px; gap: 8px; } }
+#race .card .thin { margin: 10px 0 0; font-size: 15px; opacity: 0.85; }
+
+#race .word.huge { font-size: 62px; top: 24%; } #race .word.long.huge { font-size: 40px; }
+#race .card .gap { font: 700 19px/1.3 Georgia, serif; color: #ffd56b; } #race .card .why { font-style: italic; }
+@media (max-height: 460px) { #race .card { width: min(560px, calc(100vw - 32px)); padding: 12px 18px; } #race .card h2 { font-size: 21px; margin-bottom: 5px; } #race .card p { margin-bottom: 3px; font-size: 16px; line-height: 1.25; } #race .card dl.rows { grid-template-columns: auto auto auto auto; padding-top: 6px; gap: 3px 16px; } #race .card .row { position: sticky; bottom: -12px; padding: 6px 0; margin-top: 4px; background: #3a1c12; } #race .word.huge { top: 14%; } }
+
+#race .wheel { margin-top: 4px; color: #ffb27a; font-weight: 700; }
+#race .word small { width: fit-content; max-width: 100%; box-sizing: border-box; margin: 5px auto 0; padding: 3px 12px 4px; border-radius: 14px; background: #2a1206b8; text-shadow: none; }
+#race .breath { bottom: max(36px, calc(env(safe-area-inset-bottom) + 30px)); }
+#race .tail i { bottom: max(5px, env(safe-area-inset-bottom)); width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; border: 2px solid #fff6df; }
+#race .word, #race .top { z-index: 1; }
+@media (min-width: 900px) and (min-height: 560px) { #race .hint small { font-size: 20px; } #race .wheel { font-size: 21px; } #race .knife { font-size: 21px; min-height: 60px; } #race .knife small { font-size: 16px; } #race .tail i { width: 30px; height: 30px; margin-left: -15px; } }
+#race .hint.roll { padding-left: 15px; } #race .hint.roll i { display: none; }
+/* On its side: what they say stands beside the chariot, not over it. */
+@media (max-height: 460px) { #race .talk { left: max(16px, env(safe-area-inset-left)); transform: none; width: min(270px, 36vw); padding: 10px 14px; font-size: 17px; } }
+@media (max-height: 460px) { #race.his .talk { width: min(262px, 34vw); font-size: 15px; } #race.his .word { top: 33%; } }

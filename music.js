@@ -217,8 +217,8 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     return true
   }
   // ---- the race. Told every frame how it stands; when nobody has told it for a second, it is over.
-  //   go: seconds until the gates open (below 0: since); lap, of; down: he is on the sand; done: he has crossed the line; won
-  function racing({ go = Infinity, lap = 1, of = 3, down = false, done = false, won = false } = {}) {
+  //   go: seconds until the gates open (below 0: since); lap, of; down: he is on the sand (or it is paused); done: he has crossed the line; won; hit: a crash, 1 to 0
+  function racing({ go = Infinity, lap = 1, of = 3, down = false, done = false, won = false, hit = 0 } = {}) {
     const m = audio.music()
     if (picked || !m) return void (R && endRace())
     if (!list) return void ask(m.ctx.currentTime)
@@ -230,7 +230,8 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
       const f = (R = { q, files: new Set(), k: -1, down: false, out: m.ctx.createBiquadFilter(), laps: q.laps.map((l) => l.file || l) })
       f.out.type = 'lowpass'
       f.out.frequency.value = 20000
-      f.out.connect(m.out)
+      f.vol = gain(m, 1)
+      f.out.connect(f.vol).connect(m.out)
       if (now) leave(m, FIGHT)
     }
     const r = R,
@@ -245,6 +246,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
       }
     r.told = performance.now()
     if (down !== r.down) (r.down = down), ramp(r.out.frequency, m.ctx, down ? 500 : 20000, down ? 0.15 : 0.4)
+    if (hit > 0.5 !== !!r.hit) (r.hit = hit > 0.5), ramp(r.vol.gain, m.ctx, r.hit ? 0.63 : 1, r.hit ? 0.04 : 0.5) // (4 dB under a crash)
     if (r.done) return
     const k = lapMusic(lap, of),
       file = r.laps[k],

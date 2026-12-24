@@ -61,29 +61,14 @@ body.desk :is(#questCard, .diary) header {
 #questCard.page p {
   font-style: italic;
 }
+#questCard p.earned { /* games: what he has earned, and what is open now */
+  font: 600 15px/1.4 Georgia, serif;
+  color: #7b3a20;
+  margin: 8px 0 0;
+}
 #questCard button {
   width: 100%;
   margin-top: 8px;
-}
-.jTabs {
-  display: flex;
-  gap: 4px;
-  margin: 0 0 10px;
-  overflow-x: auto;
-}
-.jTabs button {
-  flex: 1 0 auto;
-  padding: 6px 9px;
-  border-radius: 11px;
-  font-size: 12.5px;
-  background: #ffddb30d;
-  border: 1px solid #ffdcac29;
-  color: #ffecd7;
-}
-.jTabs button.on {
-  background: #ffcf8a33;
-  border-color: #ffd396aa;
-  color: #fff;
 }
 .qRow {
   display: flex;
@@ -271,6 +256,13 @@ body.desk :is(#questCard, .diary) header {
     margin: 0;
     width: max-content;
     max-width: 290px;
+  }
+}
+/* games: on its side, a line shown together with the banner stands under it and under the map. */
+@media (max-height: 480px) and (orientation: landscape) {
+  body:not(.desk):has(#dispatch:not([hidden])) #notice:not(.account) {
+    top: calc(var(--top) + 106px);
+    bottom: auto;
   }
 }
 /* A street card never sits over a conversation. */
@@ -576,10 +568,6 @@ body:has(#trail[data-state='open']) :is(#repeat, #progress, #counter, #skillAct,
   flex: 1;
   min-width: 0;
 }
-.qOpen .chev {
-  font-size: 22px;
-  opacity: 0.5;
-}
 .qRow.ql {
   padding: 2px 0;
 }
@@ -590,52 +578,14 @@ body:has(#trail[data-state='open']) :is(#repeat, #progress, #counter, #skillAct,
 .qRow.ql .action {
   min-height: 44px;
 }
-.qIcon {
-  flex: 0 0 30px;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font: 700 16px/1 system-ui;
-  font-style: normal;
-  border: 2px solid currentColor;
-}
-.qRow.green b,
-.qLog.green h2,
-.green > .qIcon,
-.qLog.green .qIcon,
-.qKey .green {
+.qRow.green b {
   color: var(--q-green);
 }
-.qRow.yellow b,
-.qLog.yellow h2,
-.qLog.yellow .qIcon,
-.yellow > .qIcon,
-.qKey .yellow {
+.qRow.yellow b {
   color: var(--q-yellow);
 }
-.qRow.red b,
-.qLog.red h2,
-.qLog.red .qIcon,
-.red > .qIcon,
-.qKey .red {
+.qRow.red b {
   color: var(--q-red);
-}
-.qRow.ql .qIcon {
-  color: inherit;
-}
-.qRow.ql.green .qIcon {
-  color: var(--q-green);
-}
-.qRow.ql.yellow .qIcon {
-  color: var(--q-yellow);
-}
-.qRow.ql.red .qIcon {
-  color: var(--q-red);
-}
-.qRow.ql.locked .qIcon {
-  border-style: dashed;
 }
 .qRow.ql.locked b {
   opacity: 0.75;
@@ -658,89 +608,10 @@ body:has(#trail[data-state='open']) :is(#repeat, #progress, #counter, #skillAct,
   color: #ffecd7;
   margin-top: 2px;
 }
-.qTools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin: 6px 0 4px;
-}
-.qTools small {
-  color: #ffecd7cc;
-}
-.qHide {
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 12px;
-  font-size: 13px;
-  background: #ffddb30d;
-  border: 1px solid #ffdcac40;
-  color: #ffecd7;
-}
-.qHide.on {
-  background: #ffcf8a33;
-  border-color: #ffd396aa;
-  color: #fff;
-}
-.qKey {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  font-size: 11.5px;
-  margin-bottom: 2px;
-}
-.qKey i {
-  font-style: normal;
-}
 .qHidden {
   display: block;
   margin-top: 8px;
   color: #ffecd7aa;
-}
-#otherWork {
-  margin-top: 14px;
-  border-top: 1px solid #ffffff1f;
-  padding-top: 8px;
-}
-#otherWork > summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  color: var(--gold);
-  font-weight: 650;
-}
-.qBack {
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 12px;
-  background: #ffddb30d;
-  border: 1px solid #ffdcac29;
-  color: #ffecd7;
-  font-size: 14px;
-}
-.qLog .qHead {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 10px 0 6px;
-}
-.qLog .qHead h2 {
-  margin: 0;
-}
-.qLog .qHead small {
-  display: block;
-  color: #ffecd7cc;
-}
-.qLog h3 {
-  margin: 12px 0 4px;
-  font-size: 14px;
-  color: var(--gold);
-}
-.qVerdict {
-  margin: 6px 0;
-  font-weight: 650;
 }
 .reqs,
 .qSteps {
@@ -797,23 +668,9 @@ body:has(#trail[data-state='open']) :is(#repeat, #progress, #counter, #skillAct,
 .qSteps li.todo {
   opacity: 0.55;
 }
-.qNext {
-  margin: 8px 0 4px;
-  padding: 9px 11px;
-  border-radius: 12px;
-  background: #f2cc551f;
-  border: 1px solid #f2cc5566;
-  font-size: 15px;
-}
-.qNext small {
-  display: block;
-  margin-top: 2px;
-  color: #ffecd7cc;
-}
 .qWhere {
   margin: 2px 0 6px;
 }
-.qLog .action,
 .nextBest .action {
   min-height: 44px;
 }

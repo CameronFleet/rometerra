@@ -252,20 +252,12 @@ try {
     assert.equal((await state()).z, 3)
     await act('close')
     await tap(':is(nav [data-open="Journal"], #dock [data-dock="Journal"]):visible')
-    await page.locator('#odd').evaluate((el) => el.scrollIntoView())
+    // The odd jobs are on the map: the way there is at the end of the Quests page, and can be reached.
+    await page.locator('[data-act="errands"]').scrollIntoViewIfNeeded()
+    await act('errands')
+    await page.waitForSelector('#mapList .er')
     await shot('oddjobs')
-    assert.ok(
-      await page.locator('section').evaluate((el) => {
-        const footer = el.querySelector('[data-act="posts"]').parentElement.nextElementSibling
-        const visible = footer.getBoundingClientRect().bottom < el.getBoundingClientRect().bottom - 12
-        el.scrollTop = el.scrollHeight
-        const reachable =
-          el.scrollTop > 0 &&
-          el.lastElementChild.getBoundingClientRect().bottom < el.getBoundingClientRect().bottom - 12
-        el.scrollTop = 0
-        return reachable && visible
-      }),
-    )
+    await act('errand jobvendor')
     await act('go vendor')
     await tap('#skipLine')
     await act('accept vendor')

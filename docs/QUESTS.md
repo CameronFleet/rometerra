@@ -16,8 +16,10 @@ runner stage `quests-view.js` and the CSS in `quests.css`. Tests: `tests/m1-core
 | `quests/index.js` | The registry: `series`, `files`, `quests`, `register(list, into?)`. |
 | `quests/example.js` | A two-quest example used only by tests (every step type). Not registered or shipped. |
 | `registry.js` | Registries other packages fill: `registerMinigame`, `registerBoss`, `registerPlace`, `registerPaper` and the maps `minigames`, `bosses`, `places`, `papers`. |
-| `quests-view.js` | The runner stage, Journal tabs, Papers reader, vows UI and the Fasti strip. |
-| `quest-status.js` | The Journal's quest list and quest log: statuses, colours, requirements, steps (pure). |
+| `quests-view.js` | The runner stage, Papers reader, Standing and vows. |
+| `journal.js`, `journal.css` | The Quests page: the list, and a page to each quest. |
+| `errands.js`, `errands-view.js` | Stories, odd jobs, contracts and city tasks, on the map. |
+| `quest-status.js` | The Quests page's facts: statuses, colours, requirements, steps (pure). |
 | `dev-tools.js` | Settings → Testing · quests (`?dev=1`): complete, jump, skip to, reset (pure). |
 | `vows.js` | Vows (spec §8.3). |
 | `gear.js` | Gear tiers 0–6 and level requirements (spec §8.2). |
@@ -220,7 +222,7 @@ exist, no requirement cycles, every `[H…]` line has a FACTS.md key. Places reg
   `start` returns a stop function.
 - `registerPlace(id, { name, x, z })` for quest places that are not world sites. Prefer adding real
   sites to `world.js` (the Go arrow's distance label and the map use sites).
-- `registerPaper(id, { name, kind, text, date? })`: the text read in Journal → Papers.
+- `registerPaper(id, { name, kind, text, date? })`: the text read in Inventory → Papers.
 
 ## The runner (`quests-view.js`) and main.js hooks
 
@@ -237,34 +239,17 @@ hook as a second card.
 
 ## Journal
 
-Tabs over the existing quest journal: **Quests** (the default), **Commentarii** (closing lines of finished
-quests as dated diary pages; recollections marked "written out of order"), **Papers** (s.papers; tap to read),
-**Standing** (Dignitas, reputation, city mood note, vows with Favour; make or amend a vow at a temple).
+The **Quests** page (`journal.js`, design A, 24 Dec 2026) is one list: a line to a quest, by story line, its state told by colour and by
+shape. The four buttons at the top (Started, Ready, Locked, Done) are key, count and filter in one; what he puts away is kept in
+`localStorage` (`rometerra-quests-away`), never in the save, and `quest-skip.js` forgets it with a fresh start. A tap opens the quest's
+own page (`m1 log <id>`): the next step with Go, Map and Track, the steps, what it opens, and the diary page of a finished one. The Feud
+is a line too (`feud`), though `chronicle.js` runs it. A new quest needs nothing here: it is listed as soon as it is registered.
 
-**The First Day (clarity round, 21 Dec 2026).** While `beginner(s)` (tutorial.js: a new journey whose First Day
-isn't done and that has nothing else started) the Journal is one card, his current quest, with no tabs and no other
-quest named; its "Next" is the lesson's own hint (`hintOf`), so it never contradicts the strip. *Leave tutorial* stays.
-The map shows only the round's places (`dayOnly` in main.js) until *Show the whole map* or a search. Older saves are
-never beginners and see everything they had.
+The older stories, odd jobs, contracts and city tasks are **errands** (`errands.js`, pure; `errands-view.js`): a layer of the city map,
+nearest first (`errands`, `errand <id>`). In Ostia, whose map has no Rome on it, they are a page. Papers open from Inventory
+(`m1 papers`), Standing and vows from Skills (`m1 standing`), the replays are in Settings.
 
-**Quests tab (questlog round, OSRS quest-helper style; `quest-status.js`, rendered in `quests-view.js`).**
-- A "Current quest" / "Next best quest" card (`.nextBest`) with one button: Begin, Follow or Open quest log.
-- Every registered quest by series, one row each (`.qRow.ql`), colour-coded and never by colour alone:
-  green ✓ Done, yellow ◐ In progress, red ○ Not started (can start; a Begin button), red ✕ locked (dashed).
-  Tap a row (`m1 log <id>`) for its log.
-- "Hide quests I can't start yet" (`m1 hide`): on by default, so nothing later is named before its time;
-  localStorage `rometerra-quests-hide` ('0' when turned off), not the save.
-- The older storylines (grain story, The Feud, errands, contracts, witnesses) sit under a fold,
-  `#otherWork` ("Other work"), open by default, a close remembered in localStorage `rometerra-quests-other`.
-- **The log**: not started → "You can/can't start this quest", requirements with ✓/✕ (quests, skills with your
-  level, Dignitas, date, gates with the quest that opens them), "Good to have" (items its steps ask for, advised
-  combat), where it begins, Show on map. Started → `Next: <hint>` with the place and distance, Go or Follow,
-  Show on map (`m1 map <id>`: main.js `mapAct('questpin')` focuses the step's pin, else drops `m1:show`), then
-  the steps: done ✓ struck through, current ▶ highlighted; later steps are only counted ("3 more steps to come").
-- **HUD**: `#questNow`, a 44 px log button at the left of the quest strip (`m1 now`), opens the followed (else
-  in-progress) quest's log. Hidden when there is none and during the First Day.
-- Pure API (`quest-status.js`): `questStatus(s, q)`, `requirements(s, q)`, `questList(s, { hideLocked })`,
-  `questLog(s, q, hint)`, `currentQuest(s)`, `tally(s)`, `look`, `unlockedBy(key)`, `startStep(q)`.
+Until The First Day is done, the page is that one quest and nothing else (`beginner(s)`).
 
 ## Notices (`notices.js`)
 

@@ -1,10 +1,24 @@
 # Via Sacra · 22 December 2026
 
+## Races in the Circus Maximus
+
+- "Both Hands": Titus has a letter for a driver who takes no letters, and you end up holding his reins. It opens after the prologue, and nothing waits for it.
+- After it, Celsa outside the starting gates has a chariot for you whenever you like. Pick a colour: Red, White, Blue or Green. Two laps, four teams, one thumb: slide to lean, pull down to hold the horses in, push up to let them run. On a laptop, A, D, S and W.
+- Hold them in before a post, pass it close, and they fling you out of the turn. Touch it twice and the wheel goes, but the horses don't stop: hang on, and there's a spare chariot further round.
+- The other drivers learn. Win, and they're a little quicker next time. Lose twice, or come last, and they ease off. The race in the quest always stays the same.
+- Lead on the last lap, and the best of the rest lets his horses run once, as long as his breath lasts. Save some of yours for it.
+- You wear your colour's tunic until you leave the Circus. Three, eight and fifteen wins each hang a ribbon on your chariot.
+- Far behind and alone? "Skip to the finish" ends the race for you.
+- A small purse by place, Athletics for every race, a bonus for your first win, and your best time is kept. The horses are never hurt.
+- Other players see "racing" under your name.
+
 ## Bouts in the Colosseum
 
 - "A Name on the Wall": Gaius has a letter for the fighting school, Bucco is a man short, and you go in under another man's name. Three short spars, then the bout. It opens after The First Day at Brawling 5, and nothing waits for it.
-- After it, Pontia at the south gate has a bill with three men on it. Pick one, pick a kit from the rack (it's lent, so your own gear doesn't matter) and go in. It's the street's own fighting, with a crowd: they like nerve, variety and a wave, and they throw bread when they like you. Nobody dies.
+- After it, Pontia at the south gate has a bill with four men on it. Pick one, pick a kit from the rack (it's lent, so your own gear doesn't matter) and go in. It's the street's own fighting, with a crowd: they like nerve, variety and a wave, and they throw bread when they like you. Nobody dies.
 - Each man changes his way of fighting once, at half strength, and says so. Segomar swings twice, Rusticus shoves, Bis feints.
+- Six types of gladiator to be, chosen as you walk in: murmillo, Thracian, secutor, retiarius, Samnite and Gaul. Each plays its own way, your choice is remembered, and other players see you as one. Two new men on the bill: Pacatus the murmillo from the start, Mox the secutor from three wins.
+- Florus the net man waits at the foot of the bill until you reach Third Post. He throws his net where you are going, so turn and it misses; then he has to walk over and fetch it, unless you are standing on it. At half strength he leaves the net and thrusts twice.
 - The crowd decides the purse, and the bar shows it as you fight: a quarter when they are bored, half while they watch, all of it when they are with you, more when they roar. More, once, for the first win over each man and each step up.
 - Win enough and you move up a post in the school, with a feather for your helmet each time. Beat one man three times running and Pontia repaints the bill.
 - Other players see "in a bout" under your name.

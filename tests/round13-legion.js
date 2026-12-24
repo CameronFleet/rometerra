@@ -53,7 +53,8 @@ async function openDrill(page, mobile) {
   if (mobile) await page.click('[data-open="Journal"]')
   else await page.keyboard.press('j')
   await page.waitForTimeout(500)
-  const card = page.locator('article', { hasText: 'The Muster Line' }).first()
+  await page.locator('[data-act="m1 log muster"]').first().click()
+  const card = page.locator('.jp')
   await card.waitFor({ timeout: 8000 })
   assert.match(await card.textContent(), /Decimus/, 'card names the contact')
   await shot(page, (mobile ? 'iphone' : 'desktop') + '-0-journal')
@@ -184,7 +185,8 @@ async function run(page, mobile) {
   if (mobile) await page.click('[data-open="Journal"]')
   else await page.keyboard.press('j')
   await page.waitForTimeout(400)
-  assert.ok((await page.locator('#done').textContent()).includes('The Muster Line'), 'listed as completed')
+  await page.locator('[data-act="m1 log muster"]').first().click()
+  assert.equal(await page.locator('.jp [data-act="walk legion"]').count(), 0, 'the drill is over')
   assert.deepEqual(errors, [], 'no page errors')
   return { marks: d.marks, total: d.result.total, ordo: d.result.ordo, fps }
 }

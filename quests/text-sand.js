@@ -21,6 +21,8 @@ export const cast = {
   segomar: { name: 'Segomar', who: 'A Gaul with a very long sword and very good manners.', voice: 'Gentle, enormous, apologises first.' },
   rusticus: { name: 'Rusticus', who: 'A Samnite. Lives behind his shield.', voice: 'Slow, content. In no hurry to come out.' },
   bis: { name: 'Bis', who: 'A Thracian, properly Didius. Bis means “twice”.', voice: 'Quick. Says everything twice.' },
+  pacatus: { name: 'Pacatus', who: 'A murmillo. The name means “peaceful”.', voice: 'Patient. Treats every blow as a question.' },
+  mox: { name: 'Mox', who: 'A secutor. The name means “soon”.', voice: 'Always arriving.' },
   florus: { name: 'Florus', who: 'The net man.', voice: 'Airy, vain, already leaving.' },
   crowd: { name: 'a voice in the stands', who: 'The people of Rome, eating.', voice: 'Various.' },
 }
@@ -29,7 +31,7 @@ export const text = {
   title: 'A Name on the Wall',
   series: 'Sand and Blood',
   date: { month: 1, day: 6 },
-  facts: ['bills', 'styles', 'finger', 'auctorati', 'rudis', 'bothWin'],
+  facts: ['bills', 'styles', 'finger', 'auctorati', 'rudis', 'bothWin', 'typeSamnite', 'typeGaul', 'typeMurmillo', 'typeThracian', 'typeHoplomachus', 'typeNet', 'typeSecutor', 'typeProvocator', 'typeDimachaerus'],
   card: ['A Name on the Wall', 'Gaius has a letter for the fighting school. He would rather not carry it himself.'],
 
   // The quest line on the phone: one line each.
@@ -88,6 +90,7 @@ export const text = {
       ['bucco', 'I am paying for the L because they want you back. Ferox never got bread thrown at him. Not soft bread.'],
       ['lucius', 'I’m a courier.'],
       ['bucco', 'And a good one. You came with a letter and left with a crowd. Any day you like, ask Pontia.'],
+      ['pontia', 'There are {kinds} kinds of gladiator. Tell me which to paint you as.'], // ({kinds}: how many he can be, counted below)
     ],
     murrius: [
       ['landlord', 'My tenant! On a wall! In red! Half of Rome has asked me what I charge for that room.'],
@@ -172,6 +175,87 @@ export const text = {
     bad: 'A hard match. The crowd will be on your side',
   },
 
+  // The nine types, for the card where the player picks one. `name` is what he sees; `say` how to say it, where
+  // that helps; `means` stands under the name; `how` is what to do; `joke` is said once, when he first picks it.
+  // `cost` is what the type pays for it, on its own line ('' for none). `beats` and `fears` follow the builder's
+  // rules and may move: the line on the card is made from them with `match`, so words and rules never disagree.
+  // `now` are the six of the first batch; the other three have no `beats` or `fears` yet.
+  types: {
+    title: 'What will you be?',
+    older: 'One of the older kinds',
+    match: 'Good against the {beats}. Fears the {fears}.',
+    evenAll: 'An even match for everyone.',
+    // How he suits the man he is about to meet (bout-odds.js), on the card and on the bill; after a lost hard match, why, and who does better.
+    against: { good: 'Against {name} the {foe}: a good match for you', even: 'Against {name} the {foe}: an even match', bad: 'Against {name} the {foe}: a hard match' },
+    mark: { good: 'Good', bad: 'Hard' },
+    lost: { fears: 'A {type} fears the {foe}. Go in as a {best}.', hard: 'The {foe} is hard for a {type}. Go in as a {best}.' },
+    now: ['murmillo', 'thracian', 'secutor', 'retiarius', 'samnite', 'gaul'],
+    order: ['murmillo', 'thracian', 'secutor', 'retiarius', 'samnite', 'gaul', 'hoplomachus', 'provocator', 'dimachaerus'],
+    samnite: {
+      name: 'Samnite', say: '', means: '', older: true,
+      how: 'Big shield in front. Let him come to you.',
+      cost: '',
+      beats: 'gaul', fears: 'thracian',
+      joke: ['pontia', 'The oldest kind there is. That shield has had more paint than my ladder.'],
+    },
+    gaul: {
+      name: 'Gaul', say: '', means: '', older: true,
+      how: 'Long sword, wide swings. Stay at arm’s length.',
+      cost: '',
+      beats: 'thracian', fears: 'samnite',
+      joke: ['bucco', 'Mind the lamps with that. Mind the benches. Mind me.'],
+    },
+    thracian: {
+      name: 'Thracian', say: '', means: '',
+      how: 'Quick. A cut from the side counts double.',
+      cost: '',
+      beats: 'samnite', fears: 'gaul',
+      joke: ['bucco', 'I had one of those swords straightened once. He cried.'],
+    },
+    murmillo: {
+      name: 'Murmillo', say: 'mur-MIL-oh', means: 'The one with the fish',
+      how: 'Wait for the gold ring to close, then tap him.',
+      cost: 'Slow on his feet.',
+      beats: 'secutor', fears: 'retiarius',
+      joke: ['crowd', 'Look out! There’s a fish on your head!'],
+    },
+    hoplomachus: {
+      name: 'Hoplomachus', say: 'hop-LOM-a-kus', means: 'The one with the spear',
+      how: 'Long spear, small round shield. Jab, step back.',
+      cost: '',
+      beats: '', fears: '',
+      joke: ['pontia', 'Eleven letters. Bucco wants me to write “the Greek”.'],
+    },
+    secutor: {
+      name: 'Secutor', say: 'seh-KOO-tor', means: 'The Chaser',
+      how: 'Dodge, then charge. The first blow is heavy.',
+      cost: 'Small eyeholes: you see the red a moment late.',
+      beats: 'retiarius', fears: 'murmillo',
+      joke: ['bucco', 'Two little holes to see through. The last one bowed to a pillar.'],
+    },
+    retiarius: {
+      name: 'Retiarius', say: 're-ti-AH-ri-us', means: 'The net man',
+      how: 'Throw your net when he wobbles, then fetch it.',
+      cost: 'No shield: the red hurts you most.',
+      beats: 'murmillo', fears: 'secutor',
+      joke: ['crowd', 'You’ve forgotten your helmet, love!'],
+    },
+    provocator: {
+      name: 'Provocator', say: 'pro-vo-KAH-tor', means: 'The Challenger',
+      how: 'Breastplate, shield, short sword. Steady.',
+      cost: '',
+      beats: '', fears: '',
+      joke: ['pontia', 'They used to fight each other. Nobody knew which one to clap.'],
+    },
+    dimachaerus: {
+      name: 'Dimachaerus', say: 'di-ma-KAI-rus', means: 'Two Knives',
+      how: 'Two blades, no shield. Don’t stand still.',
+      cost: '',
+      beats: '', fears: '',
+      joke: ['pontia', 'I’ve never painted one. Nobody can tell me what they wear.'],
+    },
+  },
+
   // The painted bill. `quest` is the bill for the first bout; `lines` are templates for the rest.
   bill: {
     head: 'BUCCO’S MEN FIGHT TODAY',
@@ -217,16 +301,48 @@ export const text = {
       victory: 'Got you. Got you.',
       again: 'Back again? Back again?',
     },
-    // Later, opponent only.
+    pacatus: {
+      name: 'Pacatus', style: 'murmillo', wins: 12,
+      manner: 'Never starts it. Always answers.',
+      enter: 'Go on, then. Ask.',
+      warn: ['You did ask.', 'Answering!', 'Since you mention it.', 'My turn.'],
+      turn: 'Right. Now I’ve a question for you.',
+      turnTip: 'He’s stopped waiting. He comes to you now. Go round the shield.',
+      beaten: 'No further questions.',
+      victory: 'Was that all you wanted to know?',
+      again: 'You’ve thought of another one.',
+    },
+    mox: { // “Mox” is Latin for “soon”.
+      name: 'Mox', style: 'secutor', wins: 12,
+      manner: 'Charges. Step aside and he runs right past.',
+      enter: 'Can’t stop!',
+      warn: ['Coming!', 'Nearly there!', 'Out of the way!', 'Which way did he go?'],
+      turn: 'There and back, this time!',
+      turnTip: 'He charges twice now. Step aside, then step aside again.',
+      beaten: 'Could somebody open this helmet?',
+      victory: 'Was that you? I thought it was a pillar.',
+      again: 'I know that shape.',
+    },
+    // The net man: from Third Post up.
     florus: {
-      name: 'Florus', style: 'net', wins: 13,
-      manner: 'Throws a net and runs. Corner him.',
-      enter: 'It’s not you I want. It’s the fish on your helmet.',
+      name: 'Florus', style: 'retiarius', wins: 13,
+      manner: 'Throws where you’re heading. Hates the walk.',
+      enter: 'I’ve brought a net. You’ve brought yourself.',
+      as: { // to a man of each type; `beaten` too where he has one
+        murmillo: { enter: 'It’s not you I want. It’s the fish on your helmet.', beaten: 'Enough. You can keep the fish.' },
+        thracian: { enter: 'Careful with that. You’ll cut my net.' },
+        secutor: { enter: 'You can’t see me from in there, can you?' },
+        retiarius: { enter: 'Two nets. Nobody’s going to get any fish.' },
+        samnite: { enter: 'Lovely feathers. I’ll try not to tangle them.' },
+        gaul: { enter: 'That’s a long sword. This is a longer fork.' },
+      },
       warn: ['Fishing!', 'Stand still a moment.', 'Mind the net!', 'Over here!'],
-      turn: 'Not the face. Everything but the face.',
-      beaten: 'A corner. How unkind.',
+      fetch: ['Nobody touch my net.', 'I meant to put it there.', 'Don’t look. I’m fetching.'],
+      caught: ['Oh, you’re a big one.'],
+      turn: 'Keep the net. I’ve still got the fork.',
+      beaten: 'Enough. Mind the hair.',
       victory: 'My smallest catch this week.',
-      again: 'You smell of fish. That’s my net.',
+      again: 'You still smell of my net.',
     },
   },
 
@@ -312,6 +428,7 @@ export const text = {
       'There’s a space on the wall. There’s always a space until there isn’t.',
       'Bucco says you’re on if you want to be. I say wipe your hands.',
       'Rusticus asked after you. Well. He looked over the shield.',
+      'Florus? I’ve painted him three times. He keeps asking for better hair.',
       'Fight a different one. I’m tired of painting the same two names.',
     ],
     sameMan: 'Him again? The purse gets thinner every time. So does the crowd.',
@@ -348,3 +465,5 @@ export const text = {
     'I took a letter to the fighting school and was sent into the arena as the man who had written it. I fought a Gaul who apologised. At the end I took off a very heavy helmet, and a woman in the top row knew me by her sister’s post. Bucco has forgiven me February’s rent. My name is on the arena wall, under Ferox’s. Gaius’s kiln has a cold.',
   retrospective: 0,
 }
+// Pontia counts them herself.
+for (const l of text.steps.wall) l[1] = l[1].replace('{kinds}', ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][text.types.now.length])

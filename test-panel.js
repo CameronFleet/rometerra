@@ -96,7 +96,7 @@ addEventListener('click', (e) => e.target.closest?.('#begin, #seasoned') && (pla
 const box = document.createElement('div')
 box.id = 'testPanel'
 box.innerHTML = '<button class="open-it" aria-label="Open the test panel">TEST</button><div class="body"><div class="bad"></div><div class="now"></div></div><div class="row"><button class="copy">Copy</button><button class="hide">Hide</button></div>'
-box.classList.toggle('open', store.get('open') !== false)
+box.classList.toggle('open', store.get('open') === true)
 const $ = (q) => box.querySelector(q), show = (on) => (box.classList.toggle('open', on), store.set('open', on), on && weigh(), tick())
 $('.open-it').onclick = () => show(true)
 $('.hide').onclick = () => show(false)

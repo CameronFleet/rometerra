@@ -32,3 +32,19 @@ for (const name of ['sand', 'races']) {
     for (const f of text.facts) assert.ok(doc.includes('| ' + f + ' |'), f)
   })
 }
+const leaves = (v) => (typeof v === 'string' ? [v] : Object.values(v).flatMap(leaves))
+test('races: what is said on the sand stays under 40 characters', async () => {
+  const { text } = await import('../quests/text-races.js')
+  for (const l of [text.moments, text.race, text.hint, text.thumb].flatMap(leaves)) assert.ok(l.length < 40, l.length + ' ' + l)
+  for (const l of leaves(text.hint)) assert.ok(l.split(' ').length <= 5, l)
+})
+test('sand: the nine types fit a card, and beats and fears agree', async () => {
+  const { types: T } = (await import('../quests/text-sand.js')).text
+  for (const id of T.order) {
+    const t = T[id]
+    assert.ok(t.how.length <= 48 && t.cost.length <= 48 && t.means.length <= 26 && t.joke[1].length <= 80, id)
+    if (t.beats) assert.equal(T[t.beats].fears, id)
+    if (t.fears) assert.equal(T[t.fears].beats, id)
+    if (t.beats) assert.ok(T.match.replace('{beats}', T[t.beats].name).replace('{fears}', T[t.fears].name).length <= 52, id)
+  }
+})

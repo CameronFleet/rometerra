@@ -55,7 +55,7 @@ svg {
   transition: opacity 0.5s;
 }
 /* Films, the treasury, the Lemures and the legion’s drill draw pictures of their own, which do not wait for the city's. */
-.unseen:not(.flying, .aerarium, .lemures, .legion) #world {
+.unseen:not(.flying, .aerarium, .lemures, .legion, .racing) #world {
   opacity: 0;
 }
 #face,

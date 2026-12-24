@@ -56,7 +56,7 @@ for (const k of ['ink2-view.js', 'quest-fights.js', 'cutscene.js', 'cutscene-set
 for (const k of ['arena.js', 'arena-view.js', 'fight-marks.js', 'roadends.js', 'junctions.js']) publicFiles.add(k) // quest arena (20 Dec)
 for (const k of ['berners.js', 'berner-model.js', 'otto.js', 'otto-view.js', 'otto-model.js']) publicFiles.add(k)
 // Questlog round: the quest list/log (quest-status.js) and the ?dev=1 testing tools (dev-tools.js).
-for (const k of ['quest-status.js', 'dev-tools.js', 'quest-skip.js']) publicFiles.add(k)
+for (const k of ['quest-status.js', 'dev-tools.js', 'quest-skip.js', 'journal.js', 'journal.css', 'errands.js', 'errands-view.js']) publicFiles.add(k)
 // One big notice at a time (clarity round, 21 Dec 2026).
 publicFiles.add('notices.js')
 // Mini-game guidance: first-time cards, ghost hand and hints (guide.js, guide-ui.js).
@@ -79,7 +79,7 @@ export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
 for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'house-kit.js', 'plants.js', 'big-trees.js', 'sprouts.js', 'city-houses.js', 'city-houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'laying.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'retaining.js', 'hill-view.js', 'hill-kit.js', 'level-base.js', 'hills-far.js', 'hills-near.js', 'city-data.js']) publicFiles.add(k)
 // The kits: whole groups of buildings from a few baked pieces (kit-view.js).
 for (const k of ['kit-view.js', ...['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges'].flatMap((q) => ['kit-' + q + '.js', 'kit-' + q + '-far.js', 'kit-' + q + '-near.js'])]) publicFiles.add(k)
-for (const k of ['bout.js', 'bout-record.js', 'bout-view.js', 'sand-sound.js', 'quests/sand.js', 'quests/text-sand.js']) publicFiles.add(k) // games: bouts in the Colosseum
+for (const k of ['bout.js', 'bout-net.js', 'bout-net-view.js', 'bout-odds.js', 'bout-types.js', 'bout-types-view.js', 'gladiator-kit.js', 'bout-record.js', 'bout-view.js', 'sand-sound.js', 'quests/sand.js', 'quests/text-sand.js']) publicFiles.add(k) // games: bouts in the Colosseum
 publicFiles.add('detail.js') // the sliders for how far and how finely the city is drawn
 publicFiles.add('whole.js') // 22 Dec: one build's files only
 
@@ -150,3 +150,5 @@ for (const k of ['great-apollo.js', 'tools/street/plan/apollo.js', ...['temple',
 for (const k of ['great-titus.js', 'tools/street/plan/tituspool.js', ...['front', 'terrace', 'block'].map((q) => 'great-tituspool-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['gardens.js', 'garden-paths.js', 'garden-view.js', 'gardens-far.js', 'gardens-near.js', 'tools/street/plan/gardens.js', ...['lucullus', 'sallust', 'maecenas', 'hortipompey', 'agrippina', 'domitia', 'pallas', 'westvilla', 'westgardens'].map((q) => 'tools/street/plan/garden-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['small-gardens.js', ...['court', 'grove', 'walk', 'nook'].map((q) => 'tools/street/plan/garden-small-' + q + '.js')]) publicFiles.add(k)
+// The chariot races in the Circus.
+for (const k of ['circus-race.js', 'chariot-record.js', 'quests/races.js', 'chariot.js', 'chariot-bots.js', 'chariot-view.js', 'chariot-models.js', 'chariot-sound.js', 'chariot.css', 'quests/text-races.js', 'tools/street/plan/circus.js']) publicFiles.add(k)

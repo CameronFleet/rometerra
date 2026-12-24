@@ -146,6 +146,13 @@ export function sandSound(audio) {
       for (const [f, v, d] of [[168 * k, 0.34, 0.16], [395 * k, 0.13, 0.1], [2350 * k, 0.03, 0.3]]) tone(a, t, d + 0.05, f, env(a, t, 0.002, 0.008, d, v), 'triangle', f * 0.9)
       hiss(a, t, 0.07, band(a, 1500, 1.2, env(a, t, 0.002, 0.008, 0.06, 0.26)))
     },
+    // A net going over.
+    swish() {
+      const a = live()
+      if (!a) return
+      const t = a.ctx.currentTime
+      for (let i = 0; i < 4; i++) hiss(a, t + i * 0.11, 0.2, band(a, 700 + 260 * i, 1.4, env(a, t + i * 0.11, 0.04, 0.03, 0.13, 0.16 - i * 0.025)))
+    },
     // His call, a little before the red: the Gaul long and low, the Samnite one short push, the Thracian always twice.
     call(style) {
       const a = live()
@@ -158,6 +165,7 @@ export function sandSound(audio) {
       }
       if (style === 'gaul') say(0, 0.26, 128, 150, 0.2), say(0.28, 0.42, 148, 98, 0.24)
       else if (style === 'samnite') say(0, 0.3, 104, 84, 0.3)
+      else if (style === 'net') say(0, 0.4, 176, 262, 0.2) // the net man sings it
       else say(0, 0.13, 208, 240, 0.2), say(0.19, 0.15, 222, 180, 0.22)
     },
     drums(every) {

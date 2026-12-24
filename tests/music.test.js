@@ -31,7 +31,7 @@ test('the words of a place', () => {
   assert.equal(pieceFor(list, placeWords({ quarter: 'Subura' })).id, 'street')
   assert.equal(pieceFor(list, placeWords({ bout: true, quarter: 'Subura' })).id, 'bout')
   assert.equal(pieceFor(list, placeWords({ region: true, quarter: 'Ostia · The river quay', light: 'dusk' })).id, 'harbour')
-  for (const at of [{ bath: true }, { quarter: 'Forum Romanum' }, { quarter: 'Subura', light: 'night' }, { quarter: 'Subura', inside: true }, { region: true, quarter: 'Via Ostiensis', light: 'dusk' }])
+  for (const at of [{ bath: true }, { race: true }, { quarter: 'Forum Romanum' }, { quarter: 'Subura', light: 'night' }, { quarter: 'Subura', inside: true }, { region: true, quarter: 'Via Ostiensis', light: 'dusk' }])
     assert.equal(pieceFor(list, placeWords(at)), null, JSON.stringify(at))
 })
 test('passes never repeat, layers come in on a bar, the crowd does not flicker', () => {
@@ -57,10 +57,10 @@ test('the settings: absent in old saves, kept by a restore, and nonsense is drop
 function desk(songs = json.pieces) {
   const nodes = [], ctx = { currentTime: 0 }, asked = []
   const param = (v = 0) => ({ value: v, cancelScheduledValues() {}, setTargetAtTime(x) { this.value = x } })
-  ctx.createGain = () => ({ gain: param(1), connect() {}, disconnect() {} })
+  ctx.createGain = () => ({ gain: param(1), connect: (to) => to, disconnect() {} })
   ctx.createBufferSource = () => { const n = { connect() {}, start(at, from) { n.at = at; n.from = from; nodes.push(n) }, stop(at) { n.stopped = true; n.until = at } }; return n }
   ctx.decodeAudioData = async (b) => ({ file: b })
-  ctx.createBiquadFilter = () => ({ frequency: param(), connect() {}, disconnect() {} })
+  ctx.createBiquadFilter = () => ({ frequency: param(), connect: (to) => to, disconnect() {} })
   const audio = { on: true, music: () => (audio.on ? { ctx, out: {} } : null), duck(k) { audio.low = k }, speaking: () => audio.talks }
   const get = async (u) => { asked.push(u); return { ok: true, arrayBuffer: async () => u } }
   const box = jukebox({ audio, s: {}, load: async () => ({ pieces: songs }), get, random: () => 0.5 })
