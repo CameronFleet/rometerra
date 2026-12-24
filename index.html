@@ -46,6 +46,9 @@
           document.body.append(box)
         },
       }
+      // The line lost while the page itself was coming: the browser leaves it half done, with no event to tell. The plan's tag is
+      // the first of its last lines (nothing before it waits for anything large).
+      setTimeout(() => document.querySelector('script[src$="city-data.js"]') || ((rome.why ||= 'the page came only in part'), rome.again()), 30000)
       // A script of ours that doesn't fit the others. (Not an add-on's, nor one an app's own browser puts in the page.)
       // Safari names no file when a script lacks something another one imports.
       addEventListener('error', (e) => e.error instanceof SyntaxError && (e.filename ? e.filename.startsWith(new URL('b/', location.href).href) : /import/i.test(e.message)) && ((rome.why ||= (e.filename || '').split('/').pop() + ' ' + e.message.slice(0, 90)), rome.again()))

@@ -24,3 +24,9 @@ test('the city’s plan lost on the way: the page is loaded once more, as for an
 test('“didn’t load properly” can be seen: the title hides everything else in the page, but not that', () => {
   assert.match(css, /\.opening > :not\([^)]*#sorry[^)]*\)/)
 })
+test('the page itself lost half way: it is loaded once more, and a page that is all there is left alone', async () => {
+  const code = page.match(/setTimeout\(\(\) => (document\.querySelector\('script\[src\$="city-data\.js"\]'\).*), 30000\)/)[1]
+  const run = (tag) => { let n = 0; const rome = { again: () => n++ }; new Function('document', 'rome', code)({ querySelector: () => tag }, rome); return [n, rome.why] }
+  assert.deepEqual(run(null), [1, 'the page came only in part'])
+  assert.deepEqual(run({}), [0, undefined])
+})
