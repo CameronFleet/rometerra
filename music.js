@@ -304,7 +304,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
       return
     }
     const t = m.ctx.currentTime
-    audio.duck(audio.speaking() ? 0.22 : picked ? 1 : hush ? 0 : talk ? 0.3 : 1)
+    audio.duck(audio.speaking() ? 0.22 : picked || R ? 1 : hush ? 0 : talk ? 0.3 : 1)
     if (old && t > old.gone) drop(old), (old = null)
     tidy()
     if (R && performance.now() - R.told > (R.done ? 6000 : 1000)) endRace()

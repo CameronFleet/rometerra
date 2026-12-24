@@ -14,15 +14,15 @@ const settle = async () => { for (let i = 0; i < 20; i++) await null }
 test('music.json: every piece can be read, and every file is there and served', () => {
   assert.equal(list.length, json.pieces.length)
   for (const q of list) {
-    assert.ok(q.title && q.line && q.song.file && ambient(q), q.id)
-    for (const f of [q.song.file, ...(q.passes || []), ...(q.layers || []).map((l) => l.file), ...(q.roll ? [q.roll] : [])]) {
+    assert.ok(q.title && q.line && (q.once || (q.song.file && (q.laps || ambient(q)))), q.id)
+    for (const f of [q.song?.file, q.once?.file, q.answer?.file, q.ready, q.gear, q.finish, ...(q.laps || []).map((l) => l.file), ...(q.passes || []), ...(q.layers || []).map((l) => l.file), q.roll].filter(Boolean)) {
       assert.ok(existsSync(new URL('../music/' + f, import.meta.url)), f)
       assert.ok(publicFiles.has('music/' + f), f)
     }
   }
 })
 test('entries this build does not know are left out, and unknown places are silent', () => {
-  assert.deepEqual(pieces({ pieces: [{ id: 'win', title: 'x', once: 'win.mp3' }, null, 3] }), [])
+  assert.deepEqual(pieces({ pieces: [{ id: 'win', title: 'x', twice: 'win.mp3' }, null, 3] }), [])
   assert.deepEqual(pieces(null), [])
   assert.equal(pieceFor(list, ['forum']), null)
   assert.equal(pieceFor(list, ['nowhere', 'street']).id, 'street')
@@ -121,13 +121,17 @@ test('the tab says what is on without colour', () => {
   const html = musicPage(s, box)
   assert.match(html, /music ambient" aria-pressed="true"/); assert.match(html, /Now: Nobody Home/)
   const two = musicPage(s, { ...box, picked: 'bout', playing: 'bout' })
+  assert.ok(!/play (win|lose|quest|letter)"/.test(two), 'the short ones are no songs')
   assert.match(two, /music play bout" aria-pressed="true"/); assert.match(two, /Playing/); assert.match(two, /music ambient" aria-pressed="false"/)
 })
 test('a short one plays over the place, and without one the game keeps its own sound', async () => {
   const d = desk()
   assert.equal(d.box.tell('win'), false)
   await d.run(4, { where: ['street'] })
-  assert.equal(d.box.tell('win'), false, 'batch 1 has none')
+  assert.equal(d.box.tell('nothing'), false)
+  assert.equal(d.box.tell('win'), true); await settle()
+  assert.equal(d.nodes.at(-1).buffer.file, 'win.mp3')
+  assert.equal(d.box.playing, 'street', 'the street goes on under it')
 })
 test('the race: gates, laps on the bar and never two at once, the finish', async () => {
   assert.deepEqual([1, 2, 3].map((n) => lapMusic(n, 3)), [0, 1, 2]); assert.deepEqual([1, 2].map((n) => lapMusic(n, 2)), [0, 2])
