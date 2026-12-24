@@ -10,14 +10,14 @@ const files = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['f' + i +
 function stand({ search = '', withList = true, pictures = true } = {}) {
   let t = 0, tick = null, observer = null, seen = null
   const there = new Set(['#welcome', '#welcome #coming', '#coming']), log = []
-  const document = { currentScript: { src: 'https://r/b/x/sunrise.js' }, createElement: () => ({ setAttribute: (k, v) => String(v).startsWith('https://r/b/x/assets/loading/') || log.push('odd: ' + v), decode: () => (pictures ? Promise.resolve() : Promise.reject(Error('gone'))) }), body: { classList: { contains: (c) => c === 'opening' } }, querySelector: (q) => (q.split(', ').some((k) => there.has(k)) ? { textContent: '' } : null) }
+  const document = { createElement: () => ({ setAttribute: (k, v) => v === 'data:x' || log.push('odd: ' + v), decode: () => (pictures ? Promise.resolve() : Promise.reject(Error('gone'))) }), body: { classList: { contains: (c) => c === 'opening' } }, querySelector: (q) => (q.split(', ').some((k) => there.has(k)) ? { textContent: '' } : null) }
   const g = {
     rome: { build: 'x' }, document, URL, URLSearchParams, console: { warn: (...a) => log.push(a.join(' ')) }, navigator: { onLine: true }, location: { href: 'https://r/', search },
     performance: { now: () => t, setResourceTimingBufferSize() {} }, localStorage: { getItem: () => null, setItem: (k, v) => (g.kept = v) },
     setInterval: (f) => ((tick = f), 1), clearInterval: () => (tick = null), setTimeout, matchMedia: () => ({ matches: false }), getComputedStyle: () => { throw Error('no such thing') },
     PerformanceObserver: class { constructor(f) { observer = f } observe() {} disconnect() { observer = null } }, MutationObserver: class { constructor(f) { seen = f } observe() {} disconnect() { seen = null } },
   }
-  vm.runInNewContext(withList ? text.replace('const LIST = null', 'const LIST = ' + JSON.stringify(list)) : text, vm.createContext(g))
+  vm.runInNewContext(withList ? text.replace('const LIST = null', 'const LIST = ' + JSON.stringify(list)).replace('const ART = null', "const ART = new Proxy({}, { get: () => 'data:x' })") : text, vm.createContext(g))
   return { g, there, log, on: () => !!tick, wait: (ms) => { for (const end = t + ms; t < end; ) (t += 200), tick?.() }, file: (f) => observer?.({ getEntries: () => [{ name: 'https://r/b/x/' + f, responseEnd: t, transferSize: 900 }] }), change: () => seen?.() }
 }
 const { Count, builtIn, roman } = stand().g.romeSunrise
@@ -83,7 +83,7 @@ test('at Begin it stops, and remembers how long this browser took', () => {
   assert.ok(!s.on()); assert.equal(JSON.parse(s.g.kept).steps, 4000)
 })
 test('the page: the title first, then the sunrise, which nothing waits for and whose faults start nothing again', () => {
-  assert.ok(page.indexOf('id="coming"') < page.indexOf('<script async src="sunrise.js"></script>') && page.indexOf('<script async src="sunrise.js"></script>') < page.indexOf('<script src="city-data.js"'))
+  assert.ok(page.indexOf('id="coming"') < page.indexOf('<script async fetchpriority="high" src="sunrise.js"></script>') && page.indexOf('<script async fetchpriority="high" src="sunrise.js"></script>') < page.indexOf('<script src="city-data.js"'))
   const [, line] = page.match(/addEventListener\('error', (\(e\) => e\.error instanceof SyntaxError.*)\)\n/), tries = (e) => { let n = 0; new Function('rome', 'location', 'URL', 'return ' + line)({ again: () => n++ }, { href: 'https://r/' }, URL)({ error: new SyntaxError('x'), message: 'x', ...e }); return n }
   assert.equal(tries({ filename: 'https://r/b/x/sunrise.js' }), 0); assert.equal(tries({ filename: 'https://r/b/x/main.js' }), 1); assert.equal(tries({ filename: '', message: 'import' }), 1)
   assert.doesNotMatch(main, /sunrise/)

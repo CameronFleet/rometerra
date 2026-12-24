@@ -90,7 +90,7 @@
     <!-- The title, there while the city loads; main.js writes the same words again with the rest of it (tests/title.test.js). -->
     <div id="welcome"><div class="mast"><img src="seal.png" alt=""><h1>Rometerra</h1><small>ROME OF LEGEND &nbsp; · &nbsp; 49 BC</small></div><div class="arrival"><div id="coming" role="status" aria-label="Loading"><i></i></div></div></div><div id="shade"></div>
     <!-- Sunrise while it loads. It only watches; without it all is as it was. -->
-    <script async src="sunrise.js"></script>
+    <script async fetchpriority="high" src="sunrise.js"></script>
     <header>
       <button id="profile" data-open="Skills" aria-label="Character and skills">
         <span id="face"></span><span id="info"></span>

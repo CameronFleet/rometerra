@@ -1,10 +1,10 @@
 // Sunrise over Rome while the game loads, with the true count. It only watches: the title in the page (index.html) and the way
-// the game is fetched are the same without it. It comes in once this file and all its pictures are here, and only while there
+// the game is fetched are the same without it. It comes in once this file is here and its pictures can be drawn, and only while there
 // is still something to wait for. Anything wrong with it, and the old title stays or comes back.
 // Off: ?sunrise=0 for one visit; SUNRISE=0 node build.js for good.
 ;(() => {
   const LIST = null // build.js: { files: { name: bytes as sent }, mb, houses, greats }
-  const HERE = document.currentScript?.src // (its pictures lie beside it, in the build's own folder)
+  const ART = null // build.js: its pictures, { nightA: 'data:…' }, so that one request brings all of it (assets/loading/)
   const CSS = `#dawn{position:fixed;inset:0;z-index:3;overflow:hidden;background:#0d1024;contain:strict;--w:max(100vw,102vh);--h:calc(var(--w)*.56);--b:8vh;--climb:.4}
 #dawn *{position:absolute}
 #dawn .sky,#dawn .cam,#dawn .veil{inset:0}
@@ -155,7 +155,7 @@ body.opening > #dawn{display:block!important}
   globalThis.romeSunrise = { Count, builtIn, roman, LINES }
 
   const $ = (s) => document.querySelector(s), rome = globalThis.rome, now = () => performance.now(), KEY = 'rometerra.loading'
-  if (!LIST || !rome || /[?&]sunrise=0(&|$)/.test(location.search) || navigator.connection?.saveData) return
+  if (!LIST || !ART || !rome || /[?&]sunrise=0(&|$)/.test(location.search) || navigator.connection?.saveData) return
   let picture = null, over = false, clock = 0, watch = null, eyes = null
   // It goes, and leaves the page as it found it.
   const away = () => {
@@ -222,7 +222,7 @@ body.opening > #dawn{display:block!important}
     picture?.finish(end.ms)
   })
   safe(() => {
-    performance.setResourceTimingBufferSize?.(270) // (its own files come on top of the 250 a browser keeps: rome.again() goes by those)
+    performance.setResourceTimingBufferSize?.(251) // (it comes on top of the 250 a browser keeps: rome.again() goes by those)
     ;(watch = new PerformanceObserver((l) => heard(l.getEntries()))).observe({ type: 'resource', buffered: true })
     eyes = new MutationObserver(changed)
     eyes.observe($('#welcome'), { childList: true, subtree: true })
@@ -234,8 +234,7 @@ body.opening > #dawn{display:block!important}
   Promise.all([...'RAHEBCD'].flatMap((k) => ['night', 'dawn'].map((m) => {
     const i = (art[m + k] = document.createElement('img'))
     i.alt = ''
-    i.fetchPriority = 'low'
-    i.setAttribute('src', new URL('assets/loading/' + m + '-' + k + '.webp', HERE))
+    i.setAttribute('src', ART[m + k])
     return i.decode()
   }))).then(safe(() => {
     if (!wanted()) return // (too late to be worth it: the old title stays)

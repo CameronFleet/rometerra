@@ -49,15 +49,17 @@ if (live === 2) {
     files.set('stream-baked/' + f, packed)
   }
 }
-// The sunrise (sunrise.js) has a list of what there is to fetch: true figures, counted here. SUNRISE=0: a build without it.
-const SUN = '    <script async src="sunrise.js"></script>\n', sun = process.env.SUNRISE !== '0'
+// The sunrise (sunrise.js) has a list of what there is to fetch (true figures, counted here) and its pictures in it. SUNRISE=0: a build without it.
+const SUN = '    <script async fetchpriority="high" src="sunrise.js"></script>\n', sun = process.env.SUNRISE !== '0'
 if (!files.get('index.html').toString().includes(SUN)) throw Error('index.html is not as build.js expects: ' + SUN)
 if (sun) {
   const wanted = Object.entries(loadList(files)), list = { files: Object.fromEntries(wanted.filter(([f]) => f.endsWith('.js')).map(([f, n]) => [vendor(f), n])), mb: Math.round(wanted.reduce((n, [, b]) => n + b, 0) / 1e6) }
   if (live === 2 && LIVE === 2) (list.houses = (await import('./houses.js')).homes.length), (list.greats = Object.keys((await import('./great.js')).greats).length)
-  files.set('sunrise.js', Buffer.from(files.get('sunrise.js').toString().replace('const LIST = null', () => 'const LIST = ' + JSON.stringify(list))))
+  const art = {}
+  for (const m of ['night', 'dawn']) for (const k of 'RAHEBCD') art[m + k] = 'data:image/webp;base64,' + (await readFile(`assets/loading/${m}-${k}.webp`)).toString('base64')
+  files.set('sunrise.js', Buffer.from(files.get('sunrise.js').toString().replace('const LIST = null', () => 'const LIST = ' + JSON.stringify(list)).replace('const ART = null', () => 'const ART = ' + JSON.stringify(art))))
 } else {
-  for (const f of [...files.keys()]) if (f === 'sunrise.js' || f.startsWith('assets/loading/')) files.delete(f)
+  files.delete('sunrise.js')
   files.set('index.html', Buffer.from(files.get('index.html').toString().replace(SUN, '')))
 }
 const hash = createHash('sha256').update(await readFile('build.js')) // (it changes what is written, too)
