@@ -536,7 +536,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
       const wx = cx + cos(yaw) * e * 0.8 - sin(yaw) * 0.7, wz = cz - sin(yaw) * e * 0.8 - cos(yaw) * 0.7
       sc.puff(wx + r() * 0.4, 0.3, wz + r() * 0.4, sin(yaw) * q.v * 0.16 + cos(yaw) * (e * 0.5 + out) + r(), 0.5 + Math.random() * 0.9, cos(yaw) * q.v * 0.16 - sin(yaw) * (e * 0.5 + out) + r(), q.you ? 0.9 : 1.7, 0.9 + Math.random() * 1.1, q.you ? 0.45 : 0.8)
     }
-    if (q.rubs) { const side = q.d < 12 ? -1 : 1; a.jolt = max(a.jolt, 0.3); for (let i = 0; i < 2; i++) sc.puff(cx - cos(yaw) * side * 1.05, 0.5, cz + sin(yaw) * side * 1.05, sin(yaw) * q.v * 0.6 + Math.random() + cos(yaw) * side * 0.6, 1 + Math.random() * 3, cos(yaw) * q.v * 0.6 + Math.random() - sin(yaw) * side * 0.6, 0.16, 0.5, 1, true); if (clockT > (a.rubSaid || 0)) (a.rubSaid = clockT + 5), both(side < 0 ? 'scrape' : 'wall', 1.3); if (clockT > (a.rubHeard || 0)) (a.rubHeard = clockT + 0.12), ears.knock(620 + 300 * Math.random(), 0.16, 0.22, 0.8, side * 0.5) }
+    if (q.rubs) { const side = q.d < 12 ? -1 : 1; a.jolt = max(a.jolt, 0.3); for (let i = 0; i < 2; i++) sc.puff(cx - cos(yaw) * side * 1.05, 0.5, cz + sin(yaw) * side * 1.05, sin(yaw) * q.v * 0.6 + Math.random() + cos(yaw) * side * 0.6, 1 + Math.random() * 3, cos(yaw) * q.v * 0.6 + Math.random() - sin(yaw) * side * 0.6, 0.16, 0.5, 1, true); if (clockT > (a.rubSaid || 0) && !(ride && mood !== 'his')) (a.rubSaid = clockT + 5), both(side < 0 ? 'scrape' : 'wall', 1.3); if (clockT > (a.rubHeard || 0)) (a.rubHeard = clockT + 0.12), ears.knock(620 + 300 * Math.random(), 0.16, 0.22, 0.8, side * 0.5) }
     // Close to the stone: grit and gold off the hub.
     if (q.state === 'drive' && q.near < 1 && part(q.s).arc && Math.random() < dt * 60 * (1 - max(0, q.near)) ) { const ix = cx + cos(yaw) * 0.75, iz = cz - sin(yaw) * 0.75; sc.puff(ix, 0.5, iz, -sin(yaw) * 2 + Math.random() * 2, 1.4 + Math.random() * 2, -cos(yaw) * 2 + Math.random() * 2, 0.13, 0.45, 1, true) }
   }
@@ -675,7 +675,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
         if (race.lesson === 1) {
           const q = race.you, m = race.tutor
           if (m?.was.ease !== undefined || m?.say === 'ease') race.eased ||= race.t
-          if (race.eased && q.gait !== 1 && first('green')) tell(text.moments.green.title, false, '', 2.4)
+          if (race.eased && q.gait !== 1 && first('green')) tell(text.moments.green.title, false, '', 2.4, true)
           if ((race.eased && q.gait !== 1 && q.breath > 0.5) || race.t - race.lessonAt > 16) (race.lesson = 2), (mood = 'walk'), speech(text.steps.letter, () => leave('won'))
         }
         if (!ride) { const q = race.you, left = race.end - q.s; if (!slowed && q.done === null && left < 9 && left > 0 && !calm() && race.teams.some((o) => o !== q && abs(o.s - q.s) < 7)) (slowed = true), (slow = 0.5) }
