@@ -240,7 +240,7 @@ let wakeIn = null
 let view
 try {
   load?.to('city')
-  view = await inTurns(createView(canvas, s), 40, load?.built)
+  view = await inTurns(createView(canvas, s), 100, load?.built) // (each turn waits for a picture to be drawn: ten a second are enough while nothing can be touched)
   load?.to('ground')
   seal()
   if (!walkable(Math.round(p.x), Math.round(p.z))) Object.assign(p, nearest(p)) // the view adds a few walls of its own (old gates)

@@ -9,7 +9,7 @@
 #dawn .sun{left:55%;top:31%;width:0;height:0}
 #dawn .sun b{width:calc(var(--w)*.075);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(#fffbe6 55%,#ffe3a0 66%,#ffc36a00 71%)}
 #dawn .sun u{width:calc(var(--w)*.95);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(#fff0b8d0,#ffc87890 9%,#ff9a5a55 24%,#ff7a4a22 45%,#ff7a4a00 68%)}
-#dawn .rays{width:calc(var(--w)*1.5);aspect-ratio:1;translate:-50% -50%;opacity:0;background:repeating-conic-gradient(from 4deg,#ffe2a000 0 7deg,#ffe2a03c 10deg,#ffe2a000 13deg 19deg,#ffe2a026 22deg,#ffe2a000 25deg 31deg);-webkit-mask:radial-gradient(#000 5%,#0000 62%);mask:radial-gradient(#000 5%,#0000 62%);animation:turn 90s linear infinite}
+#dawn .rays{width:calc(var(--w)*1.5);aspect-ratio:1;translate:-50% -50%;opacity:0;background:repeating-conic-gradient(from 4deg,#ffe2a000 0 7deg,#ffe2a03c 10deg,#ffe2a000 13deg 19deg,#ffe2a026 22deg,#ffe2a000 25deg 31deg);-webkit-mask:radial-gradient(#000 5%,#0000 62%);mask:radial-gradient(#000 5%,#0000 62%)}
 #dawn .lay,#dawn .lay img{inset:0;width:100%;height:100%}
 #dawn .lay img+img{opacity:0}
 #dawn .lay.off{opacity:0}
@@ -32,7 +32,6 @@
 #tally .road i{position:absolute;inset:0;border-radius:2px;background:linear-gradient(90deg,#a8552a,#ffd88a);transform:translateX(-100%)}
 #tally p{margin:0;min-height:2.7em}
 @keyframes drift{to{transform:translateX(9%)}}
-@keyframes turn{to{transform:rotate(1turn)}}
 @keyframes flap{to{transform:scaleY(-.55)}}
 @keyframes fly{0%{transform:none;opacity:0}10%{opacity:1}85%{opacity:.9}to{transform:translate(var(--x),var(--y)) scale(.45);opacity:0}}
 @media (orientation:landscape){#dawn{--climb:.28;--w:max(100vw,150vh);--b:min(0px,calc(100vh - var(--h) - 2vh))}}
