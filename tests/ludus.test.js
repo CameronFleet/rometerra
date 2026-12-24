@@ -118,10 +118,18 @@ test('a street fight parked in the yard keeps all its men, on open ground beside
     for (const e of s.watch.board.foes) assert.ok(now.walkable(e.x, e.z) && Math.hypot(e.x - s.x, e.z - s.z) < 25, `${p.x},${p.z}`)
   }
 })
-test('switched off, the old yard is back to the metre, and no kit draws it', () => {
+const PAGE = "const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : () => ({ addColorStop() {}, data: [] }), set: (t, k, v) => ((t[k] = v), true) }); globalThis.document = { createElement: () => ({ getContext: () => ctx }), body: { classList: { contains: () => false } } };"
+test('the map: the Ludus has a picture of its own, the other arenas keep theirs, and the way is never dotted past it', async () => {
+  new Function(PAGE)()
+  const { pictureOf, behind } = await import('../atlas-paint.js'), of = (k) => pictureOf(now.objects.find((q) => q.kind === k))
+  assert.deepEqual(['ludus', 'colosseum', 'castrense'].map(of), ['school', 'arena', 'arena'])
+  for (const q of cells) assert.notEqual(behind(q.x, q.z), 2, `${q.x},${q.z}`)
+})
+test('switched off, the old yard is back to the metre, no kit draws it, and the map has its old picture', () => {
   const hook = "import { register } from 'node:module'; register('data:text/javascript,' + encodeURIComponent(" + JSON.stringify(`export async function load(u, c, next) { const r = await next(u, c); if (!u.endsWith('/ludus.js')) return r; const { readFileSync } = await import('node:fs'); const was = readFileSync(new URL(u), 'utf8'), source = was.replace('export const ON = true', 'export const ON = false'); if (source === was) throw Error('no switch'); return { ...r, source, format: 'module', shortCircuit: true } }`) + '))'
-  const code = `const W = await import(${JSON.stringify(pathToFileURL(join(root, 'world.js')).href)}), K = await import(${JSON.stringify(pathToFileURL(join(root, 'kit-arenas.js')).href)}); process.stdout.write(JSON.stringify([K.takes({ id: 'ludus' }), ${JSON.stringify(cells.map((q) => [q.x, q.z]))}.map(([x, z]) => +W.walkable(x, z)).join('')]))`
-  const [takes, walk] = JSON.parse(execFileSync(process.execPath, ['--no-warnings', '--import', 'data:text/javascript,' + encodeURIComponent(hook), '--input-type=module', '-e', code], { encoding: 'utf8', env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1e8 }))
+  const code = PAGE + `const P = await import(${JSON.stringify(pathToFileURL(join(root, 'atlas-paint.js')).href)}), W = await import(${JSON.stringify(pathToFileURL(join(root, 'world.js')).href)}), K = await import(${JSON.stringify(pathToFileURL(join(root, 'kit-arenas.js')).href)}); process.stdout.write(JSON.stringify([K.takes({ id: 'ludus' }), P.pictureOf(W.objects.find((q) => q.kind === 'ludus')), ${JSON.stringify(cells.map((q) => [q.x, q.z]))}.map(([x, z]) => +W.walkable(x, z)).join('')]))`
+  const [takes, picture, walk] = JSON.parse(execFileSync(process.execPath, ['--no-warnings', '--import', 'data:text/javascript,' + encodeURIComponent(hook), '--input-type=module', '-e', code], { encoding: 'utf8', env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1e8 }))
   assert.equal(takes, false)
+  assert.equal(picture, 'arena')
   assert.equal(walk, cells.map((q) => +q.was).join(''))
 })
