@@ -1,7 +1,7 @@
 // Plays bouts (bout.js) by the hundred with players of several kinds, and prints what it says about the game:
 //   node tests/bout-sim.js [bouts for each line]      tests/bout.test.js holds the numbers that must stay true.
-import { createBout, boutTick, boutSend, decide, bothMay, foeOf, isRound, man, STYLES, match, mood, CROWD, onSand } from '../bout.js'
-import { shapesOf, safeSpot, safeBack, stepOut, stroll, isOpen, OPEN } from '../arena.js'
+import { createBout, boutTick, boutSend, decide, bothMay, foeOf, isRound, man, STYLES, match, mood, CROWD, onSand, deeds, worn, WORTH } from '../bout.js'
+import { shapesOf, gap, CLEAR, safeSpot, safeBack, stepOut, stroll, isOpen, OPEN } from '../arena.js'
 import { inShape } from '../foes.js'
 import { purse } from '../bout-record.js'
 
@@ -21,6 +21,8 @@ export const BOTS = {
   },
   hitter: { react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => false },
   waver: { react: 550, blind: 0.06, nerve: 0.5, round: 0.6, calls: false, salute: () => true },
+  // Out of the red to the nearest clear spot, then right up against him again; no waving, no going round.
+  'stays close': { react: 650, blind: 0.1, nerve: 0, round: 0, calls: false, salute: () => false, close: 1.1 },
   fair: { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.random() < 0.4 },
   'fair, never salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => false },
   'fair, always salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => true },
@@ -28,14 +30,94 @@ export const BOTS = {
   poor: { react: 1000, blind: 0.4, nerve: 0, round: 0, calls: false, salute: (b) => b.q.random() < 0.15 },
   statue: { react: 1e9, blind: 1, nerve: 0, round: 0, calls: false, salute: () => false },
 }
+// Players who don't look: a tap every so often, whatever is on the ground. As in the game (bout-view.js): a tap on the sand
+// walks him there and he stops fighting; a tap on the stands is a wave, if his man is off balance, and nothing else;
+// standing still for a third of a second he goes back to his man by himself.
+const ring = (t, r, k = 1) => ({ x: r * k * Math.sin(t), z: r * Math.cos(t) })
+export const BLIND = {
+  'stands, every 0.5 s': { every: 500, tap: () => 'stands' },
+  'stands, every 1.5 s': { every: 1500, tap: () => 'stands' },
+  'one spot, madly': { every: 250, tap: () => ({ x: 3, z: 3 }) },
+  'one spot, now and then': { every: 2500, tap: () => ({ x: 3, z: 3 }) },
+  'a random spot every second': { every: 1000, tap: (b, me, rnd) => ({ x: me.x + (rnd() - 0.5) * 9, z: me.z + (rnd() - 0.5) * 9 }) },
+  'random steps, 1.8 s': { every: 1800, tap: (b, me, rnd) => ({ x: me.x + (rnd() - 0.5) * 7, z: me.z + (rnd() - 0.5) * 7 }) },
+  'to and fro, 1.5 s': { every: 1500, tap: (b, me, rnd, n) => ({ x: n % 2 ? 4 : -4, z: 0 }) },
+  'circles': { every: 400, tap: (b, me, rnd, n) => ring(n * 0.35, 6) },
+  'circles, with rests': { every: 1100, tap: (b, me, rnd, n) => ring(n * 0.9, 5) },
+  'at the wall': { every: 1e9, tap: () => ({ x: 0, z: 17 }) },
+  'does nothing': { every: 1e9, tap: () => null },
+  'taps only his man': { every: 500, tap: () => 'him' }, // a blow, never a step: he stands in all the red
+  'taps only his man, slowly': { every: 1700, tap: () => 'him' },
+}
+export function mash(name, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6, ...opts } = {}) {
+  const B = BLIND[name]
+  let sd = (seed * 7919 + 13) % 2147483647, n = 0, next = 700, goal = null, still = 0
+  const random = () => (sd = (sd * 16807) % 2147483647) / 2147483647
+  for (let i = 0; i < 5; i++) random()
+  const me = { x: 0, z: 4 }, dt = 50, S = STYLES[style], stride = speed * (S.pace || 1)
+  const b = createBout({ man: man('x', 'X', foe, opts.grade ? { grade: opts.grade } : {}), style, centre: { x: 0, z: 0 }, open: (x, z) => onSand(x, z), spot: { x: 0, z: -4 }, random, ...opts })
+  const { q } = b, f = foeOf(b)
+  for (let i = 0; i < 480000 / dt && !b.result; i++) {
+    if (q.t >= next) {
+      next += B.every
+      const to = B.tap(b, me, random, n++)
+      if (to === 'stands') boutSend(b, { t: 'salute' })
+      else if (to === 'him') {
+        const red = shapesOf(q), inRed = red.some((s) => gap(s, me.x, me.z) < CLEAR)
+        if (!inRed) q.you.fight < 0 && (Math.hypot(f.x - me.x, f.z - me.z) <= S.reach + 0.35 ? boutSend(b, { t: 'fight', k: f.id }) : (goal = { x: f.x, z: f.z })) // (in the red a tap on him is a blow and nothing else)
+      }
+      else if (to) {
+        const k = Math.hypot(to.x / 29, to.z / 17)
+        goal = k > 0.97 ? { x: (to.x * 0.97) / k, z: (to.z * 0.97) / k } : to
+        goal.mine = true
+        boutSend(b, { t: 'flee' })
+        still = 0
+      }
+    }
+    if (!goal && (still += dt) > 300 && q.you.fight < 0 && safeBack(q, me, f, S.reach)) {
+      if (Math.hypot(f.x - me.x, f.z - me.z) <= S.reach + 0.35) boutSend(b, { t: 'fight', k: f.id })
+      else goal = { x: f.x, z: f.z }
+    }
+    if (goal) {
+      const d = Math.hypot(goal.x - me.x, goal.z - me.z), sp = Math.min(d, (stride * dt) / 1000)
+      if (d > 0.01) (me.x += ((goal.x - me.x) / d) * sp), (me.z += ((goal.z - me.z) / d) * sp)
+      if (d - sp < 0.05 || (!goal.mine && Math.hypot(f.x - me.x, f.z - me.z) <= S.reach)) (goal = null), (still = 300)
+    }
+    b.mine = !!goal?.mine
+    boutTick(b, dt, me)
+    if (q.status === 'finger') decide(b, true)
+  }
+  return { b, q, secs: q.t / 1000, crowd: b.crowd, pay: purse({ result: b.result, crowd: b.crowd, base: 16, match: match(style, foe), worth: WORTH[foe], deeds: deeds(b), share: worn(b) }) }
+}
+// n bouts with each kit against each man. worst: his best chance against any one man (%); pair: with any one kit.
+export function blind(name, n = 30) {
+  const t = { worst: 0, at: '', pair: 0, pay: 0, secs: 0, men: {} }, kits = Object.keys(STYLES)
+  for (const foe of kits) {
+    let all = 0
+    for (const style of kits) {
+      let w = 0
+      for (let seed = 1; seed <= n; seed++) { const r = mash(name, { style, foe, seed }); w += won(r); t.pay += r.pay; t.secs += r.secs + 15 }
+      all += w
+      t.pair = Math.max(t.pair, (100 * w) / n)
+    }
+    t.men[foe] = (100 * all) / n / kits.length
+    if (t.men[foe] >= t.worst) (t.worst = t.men[foe]), (t.at = foe)
+  }
+  return { ...t, hour: (t.pay / 16 / t.secs) * 3600, secs: t.secs / n / 9 - 15 }
+}
+export function fairHour(n = 30, bot = 'fair') {
+  let pay = 0, secs = 0
+  for (const style of Object.keys(STYLES)) for (const foe of Object.keys(STYLES)) { const t = many(bot, { style, foe }, n); (pay += t.pay), (secs += t.secs + 15) }
+  return (pay / 16 / secs) * 3600
+}
 export function play(bot, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6, stand = true, ...opts } = {}) {
   const B = typeof bot === 'string' ? BOTS[bot] : bot
   let sd = (seed * 7919 + 13) % 2147483647
   const random = () => (sd = (sd * 16807) % 2147483647) / 2147483647
   for (let i = 0; i < 5; i++) random()
   const me = { x: 0, z: 4 }
-  const b = createBout({ man: man('x', 'X', foe, { grade: opts.grade }), style, centre: { x: 0, z: 0 }, open: (x, z) => onSand(x, z), spot: { x: 0, z: -4 }, random, ...opts })
-  const { q } = b, f = foeOf(b), reach = STYLES[style].reach, dt = 50, seen = new Map()
+  const b = createBout({ man: man('x', 'X', foe, opts.grade ? { grade: opts.grade } : {}), style, centre: { x: 0, z: 0 }, open: (x, z) => onSand(x, z), spot: { x: 0, z: -4 }, random, ...opts })
+  const { q } = b, f = foeOf(b), reach = STYLES[style].reach, dt = 50, stride = speed * (STYLES[style].pace || 1), seen = new Map()
   let spot = null, asked = null, goRound = null, half = 0, crowdAt = []
   for (let i = 0; i < 480000 / dt && !b.result; i++) {
     let goal = null
@@ -45,7 +127,7 @@ export function play(bot, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6
     const in_ = red.find((s) => inShape(s, me.x, me.z))
     if (in_ && !spot) {
       const to = safeSpot(q, me, { shapes: red, react: 0 }) || stepOut(in_, me, f)
-      const need = (Math.hypot(to.x - me.x, to.z - me.z) / speed) * 1000 + 330
+      const need = (Math.hypot(to.x - me.x, to.z - me.z) / stride) * 1000 + 330
       if (!seen.get(in_).wait || in_.at - q.t <= need) spot = to
     }
     if (!in_) spot = null
@@ -66,16 +148,17 @@ export function play(bot, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6
     if (!goal && loaf && q.you.hp < q.you.max * 0.85 && !red.length) goal = loaf
     if (!goal) goal = goRound
     if (!goal && !red.some((s) => inShape(s, me.x, me.z)) && Math.hypot(f.x - me.x, f.z - me.z) > reach && safeBack(q, me, f, reach)) goal = { x: f.x, z: f.z }
-    if (goal?.path) stroll(me, goal.path, (speed * dt) / 1000)
+    if (!goal && B.close && !red.length && Math.hypot(f.x - me.x, f.z - me.z) > B.close + 0.1) { const d = Math.hypot(me.x - f.x, me.z - f.z) || 1; goal = { x: f.x + ((me.x - f.x) / d) * B.close, z: f.z + ((me.z - f.z) / d) * B.close } }
+    if (goal?.path) stroll(me, goal.path, (stride * dt) / 1000)
     else if (goal) {
-      const d = Math.hypot(goal.x - me.x, goal.z - me.z), sp = Math.min(d, (speed * dt) / 1000)
+      const d = Math.hypot(goal.x - me.x, goal.z - me.z), sp = Math.min(d, (stride * dt) / 1000)
       if (d > 0.01) (me.x += ((goal.x - me.x) / d) * sp), (me.z += ((goal.z - me.z) / d) * sp)
     }
     for (const e of boutTick(b, dt, me)) if (e.type === 'phase') half = q.t / 1000
     if (i % 200 === 0) crowdAt.push(b.crowd)
     if (q.status === 'finger') (b.offered = bothMay(b)), decide(b, stand && b.crowd >= CROWD.side)
   }
-  return { b, q, secs: q.t / 1000, half, crowd: b.crowd, crowdAt, pay: purse({ result: b.result, crowd: b.crowd, base: 6, match: match(style, foe), again: 0 }) }
+  return { b, q, secs: q.t / 1000, half, crowd: b.crowd, crowdAt, pay: purse({ result: b.result, crowd: b.crowd, base: 16, match: match(style, foe), again: 0, worth: WORTH[foe], deeds: deeds(b), share: worn(b) }) }
 }
 export const won = (r) => ['won', 'stood', 'both'].includes(r.b.result)
 export function many(bot, opts, n = 200) {
@@ -117,6 +200,9 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     for (const k of Object.keys(l[0])) t[k] = l.reduce((a, x) => a + x[k], 0) / l.length
     show('  ' + bot, t)
   }
+  console.log('\npurses an hour, fresh men, no first-win money: fair player', fairHour(n).toFixed(1), 'd')
+  console.log('\nplayers who don\u2019t look (all nine pairings)')
+  for (const k of Object.keys(BLIND)) { const t = blind(k, n); console.log('  ' + k.padEnd(30), 'best chance', t.worst.toFixed(0).padStart(3) + '%', t.worst ? '(' + t.at + '; one pairing ' + t.pair.toFixed(0) + '%)' : '', ' secs', t.secs.toFixed(0), ' an hour', t.hour.toFixed(1), 'd') }
   console.log('\nthe first quest bout')
-  for (const bot of ['good', 'fair', 'poor', 'statue']) for (const steady of [false, true]) show('  ' + bot + (steady ? ', steadier' : ''), many(bot, { style: 'samnite', foe: 'gaul', grade: 0.76, bite: 0.1, slow: 1.15, steady }, n))
+  for (const bot of ['good', 'fair', 'poor', 'statue']) for (const steady of [false, true]) show('  ' + bot + (steady ? ', steadier' : ''), many(bot, { style: 'samnite', foe: 'gaul', grade: 0.7, bite: 0.12, slow: 1.2, patient: true, steady }, n))
 }

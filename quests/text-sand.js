@@ -167,7 +167,7 @@ export const text = {
       gaul: { name: 'Gaul', kit: 'Long sword', feel: 'Slow, wide, long reach.', beats: 'thracian', losesTo: 'samnite' },
       thracian: { name: 'Thracian', kit: 'Curved blade, small shield', feel: 'Quick. Two blows at a time.', beats: 'samnite', losesTo: 'gaul' },
     },
-    good: 'A good match for him',
+    good: 'Good choice against him',
     even: 'An even match',
     bad: 'A hard match. The crowd will be on your side',
   },
@@ -287,7 +287,7 @@ export const text = {
   end: {
     win: { title: 'You win', lines: ['They’ll talk about it as far as the bridge.', 'Bucco is counting. He looks happy.'] },
     dull: { title: 'You win', lines: ['Quick work. Too quick. Half of them were still finding their seats.'] },
-    feet: { title: 'Beaten, on your feet', lines: ['You lost, and they clapped you all the way to the door.', 'Half the purse, and a bun from the front row.'] },
+    feet: { title: 'Beaten, on your feet', lines: ['You lost, and they clapped you all the way to the door.', 'A bit of the purse, and a bun from the front row.'] },
     door: { title: 'Carried out on a door', lines: ['Four men carry you out. It’s a good door. Bucco wants it back.', 'No purse. Someone has left a cabbage on you.'] },
     both: { title: 'Both standing', lines: ['Neither of you can lift an arm. Nobody in the stands is sitting down.', 'A palm for him, and a palm for you. Pontia will need more paint.'] },
     run: 'Your winning run ends. Everything else is still yours.',

@@ -3451,7 +3451,7 @@ function steer(dt) {
   // The stick walks slower for a light push and runs when pushed to the rim.
   steerRun = keys ? held.has('shift') : reading.running
   const pace = keys || reading.running ? 1 : Math.max(0.45, Math.min(1, reading.magnitude / 0.86))
-  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? sk.pace() : 0.5 * pace) // M2 hook: stamina
+  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? sk.pace() : 0.5 * pace) * sand.pace() // M2 hook: stamina; games: the kit he carries
   steerSpeed = Math.min(cruise, steerSpeed + dt * 48)
   let q = step(p, dir, steerSpeed * dt, open)
   if (q && barred(p, q)) q = null // a great building's doors, shut until its room is there
@@ -3606,7 +3606,8 @@ function strideDistance(dt) {
   const cruise =
     (1 + 0.48 * Math.min(1, left / 100)) *
     (s.gear.includes('sandals') ? 12.6 : 9.5) *
-    (s.running ? sk.pace() : 0.48) // M2 hook: stamina
+    (s.running ? sk.pace() : 0.48) * // M2 hook: stamina
+    sand.pace() // games: the kit he carries
   strideSpeed = Math.min(cruise, strideSpeed + dt * 64, Math.sqrt(2 * 68 * left))
   return dt * strideSpeed
 }
