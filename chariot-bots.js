@@ -52,7 +52,7 @@ export function thumb(roll, { spare = 1.05, late = 18 } = {}) {
   let at = { lean: 0, pull: 0 }, goal = at, next = 0
   return (r, q) => {
     const now = { ...mind(r, q) }, p = part(q.s)
-    if (turn !== q.turn) (turn = q.turn), (early = roll() * 13) // (he never brakes twice at the same place)
+    if (turn !== q.turn) (turn = q.turn), (early = roll() * 19) // (he never brakes twice at the same place)
     if (!p.arc && r.end - q.s > p.to && p.to < slowing(q.v) + 5 + early) now.pull = -1
     if (p.arc && now.pull > 0 && p.u < 0.62 + early * 0.02) now.pull = 0
     if (r.t >= next) (next = r.t + 0.1 + roll() * 0.09), (goal = { lean: Math.round(clamp(now.lean + (roll() - 0.5) * 0.14) * 6) / 6, pull: now.pull })
@@ -100,5 +100,5 @@ export const halfleft = () => () => ({ lean: -0.5, pull: 0 })
 export const wall = () => () => ({ lean: 1, pull: 0.6 })
 export const bursts = () => (r) => ({ lean: 0, pull: r.t % 7 < 3 ? 1 : 0 })
 // Leans on the post whatever happens (for the crashes).
-export const reckless = () => (r, q) => ({ lean: q.state === 'drag' ? rolls(q) : -1, pull: 0.6 })
+export const reckless = () => (r, q) => ({ lean: q.state === 'drag' ? rolls(q) : -1, pull: part(q.s).arc || part(q.s).to < 20 ? -1 : 0.6 })
 export const names = ['good', 'thumb', 'hints', 'bold', 'careful', 'bad', 'still', 'up', 'down', 'left', 'halfleft', 'wall', 'bursts']

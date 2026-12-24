@@ -49,7 +49,7 @@ try {
     await page.waitForFunction((v) => window.__race.race.t >= v || window.__race.mode === 'done', at, { timeout: 120000 })
     if (!video) await page.screenshot({ path: `${out}/t${String(at).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 85 })
   }
-  if (process.env.CRASH) for (const [name, test, after] of [['fell', "q.state === 'drag'", 600], ['drag', "q.state === 'drag'", 3000], ['near', "q.goal != null && q.goal - q.s < 22", 0], ['mount', "q.state === 'mount'", 450], ['again', "q.spares > 0 && q.state === 'drive'", 1200], ['cut', "!!q.cut", 900]]) {
+  if (process.env.CRASH) for (const [name, test, after] of [['fell', "q.state === 'drag'", 600], ['drag', "q.state === 'drag'", 900], ['near', "q.goal != null && q.goal - q.s < 22", 0], ['mount', "q.state === 'mount'", 450], ['again', "q.spares > 0 && q.state === 'drive'", 1200], ['cut', "!!q.cut", 900]]) {
     await page.waitForFunction((k) => window.__race.mode === 'done' || new Function('q', 'return ' + k)(window.__race.race.you), test, { timeout: 60000 })
     await page.waitForTimeout(after)
     await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 85 })

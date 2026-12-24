@@ -246,7 +246,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
       else if (e.grade === 'wide') tell(e.late ? text.moments.wide[2] : e.held ? 'Lean closer' : 'Hold them in before the post', false, '', 1.3)
     }
     if (e.type === 'crack') tell('A wheel is cracked', false, 'Once more and it goes', 2.2), ears.knock(110, 0.4, 0.9, 0.9), ears.knock(420, 0.2, 0.6, 1)
-    if (e.type === 'crash') tell('Hold on!', false, q.goal != null ? 'Steer to the spare chariot' : one('noSpare'), 3), (a.old = null), (crowd.beat = 1), ears.knock(70, 0.7, 1, 0.9), ears.knock(260, 0.35, 0.8, 1)
+    if (e.type === 'crash') tell('Hold on!', false, q.goal != null ? '' : one('noSpare'), 3), (a.old = null), (crowd.beat = 1), ears.knock(70, 0.7, 1, 0.9), ears.knock(260, 0.35, 0.8, 1)
     if (e.type === 'fling') { // flung out of the turn: the closer, the harder
       a.kick = e.how; crowd.beat = max(crowd.beat, 0.35 + 0.65 * e.how); ears.whoosh(e.how)
       const [x, z] = place(q.s - 3, q.d); for (let i = 0; i < 30 * e.how; i++) sc.puff(x + Math.random() - 0.5, 0.3, z + Math.random() - 0.5, (Math.random() - 0.5) * 7, 1 + Math.random() * 3, (Math.random() - 0.5) * 7, 1.1, 0.9, 0.7, i % 3 === 0)
@@ -455,7 +455,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     seen ||= { x: now[0], z: now[1], yaw: now[2], roll: 0, fov: 62, back: 8.4, high: 3.5, D }
     seen.x = now[0]; seen.z = now[1]
     seen.yaw += (on[2] - seen.yaw) * (first ? 1 : ease(still ? 5 : 10, dt))
-    const far = q.state === 'drive' ? 0 : 3, back = (wide ? 8.2 : 9.4) + (still ? 3 : 0) + far + clamp((q.v - 17) / 6, -0.6, 1) * (still ? 0 : 0.8), high = (wide ? 3.3 : 4.1) + (still ? 1.8 : -clamp((q.v - 18) / 5) * 1.0) + far * 0.6
+    const far = q.state === 'drive' ? 0 : 3, back = (wide ? 9.4 : 9.4) + (still ? 3 : 0) + far + clamp((q.v - 17) / 6, -0.6, 1) * (still ? 0 : 0.8), high = (wide ? 3.3 : 4.1) + (still ? 1.8 : -clamp((q.v - 18) / 5) * 1.0) + far * 0.6
     a.kick = (a.kick || 0) * exp(-1.6 * dt)
     seen.back += (back - seen.back) * ease(3, dt); seen.high += (high - seen.high) * ease(3, dt)
     const roll = still ? 0 : -q.lean * 0.035 + clamp((q.out || 0) * 0.008, 0, 0.07)
@@ -489,8 +489,8 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     if (key === shownHint && (key || el.hidden)) return void (key === 'free' && race.t - hintAt > 2.2 && (el.hidden = true))
     shownHint = key; hintAt = race.t; el.hidden = !h
     if (!h) return
-    const [way0, words] = SAY[h.say], way = way0 === 'side' ? (h.side < 0 ? 'left' : h.side > 0 ? 'right' : '') : way0
-    el.className = 'hint ' + way; el.querySelector('span').textContent = words; el.querySelector('small').textContent = taught < 4 ? thumbSays[way] || '' : ''
+    const [way0, words] = SAY[h.say], way = way0 === 'side' ? (h.side < 0 ? 'left' : h.side > 0 ? 'right' : 'off') : way0
+    el.className = 'hint ' + way; el.querySelector('span').textContent = h.say === 'spare' && !h.side ? 'Straight on' : words; el.querySelector('small').textContent = taught < 4 && !(h.say === 'spare' && !h.side) ? thumbSays[way] || '' : ''
   }
   let shown = ''
   const a0 = () => act[race.you.colour]
