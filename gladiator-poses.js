@@ -1,0 +1,229 @@
+// How a man of the arena shows the blow that is coming: one big shape for each kind, taken as the red appears, held until it
+// lands, and let go. Only what is seen: reach and timing are bout.js's. One call a frame, straight after animate():
+//   windUp(rig, f, q.t, dt, { still, eye })      f: his man in the bout (f.tele and f.more are his reds)
+//   eye: where the lens stands, as an angle from the way he faces. From nearly in front, what he draws back would be hidden
+//   by his own hat, so he turns side-on to it (his head stays on his man); the blow turns him square again.
+// Told apart by the outline alone, from any side: a sweep trails the blade far behind him, a chop slants it up from behind his head,
+// a thrust draws the point back at shoulder height, a charge goes down behind the shield, a throw whirls over his head.
+import * as T from 'three'
+import { soleHeight } from './animation.js'
+
+const { sin, cos, PI, min, max, exp } = Math
+const EARLY = 100 // ms before it lands that the blow starts, so that it is there when the red is full
+const HIP = 0.66
+const SIDE_ON = 1.35, TURN = 0.95 // how far round the lens must be to see it all, and the most he turns to help
+const ease = (x) => { x = max(0, min(1, x)); return x * x * (3 - 2 * x) }
+
+// ---- The shapes. All in his own frame: +z in front of him, +x to his LEFT, y up. wind: held; hit: where it ends.
+//   twist, lean, tilt: the trunk, about the hips (twist: + to his left; lean: + forward). head: + looks down. out: metres forward
+//   R, L: [upper arm, forearm], the way each points. blade: the way it points. shield: [the way its face looks, its top]
+//   legs: [right thigh, right shin, left thigh, left shin]: thigh - is forward, shin + is bent
+const STAND = [0.32, 0.12, -0.42, 0.3], WIDE = [0.72, 0.3, -0.95, 0.95], LOW = [-0.75, 1.45, -1.05, 1.55], STEP = [0.75, 0.15, -0.85, 0.7]
+const AWAY = { L: [[0.75, -0.6, -0.1], [0.75, -0.5, 0.35]], shield: [[0.85, 0.1, 0.5], [0, 1, 0]] } // the shield aside, the blade in sight
+const SHAPES = {
+  sweep: {
+    spin: 1,
+    wind: { twist: -0.95, lean: -0.05, tilt: -0.1, legs: WIDE, R: [[-0.95, 0.05, -0.15], [-0.96, 0.08, -0.1]], blade: [-0.97, 0.06, -0.1], L: [[0.35, -0.35, 0.85], [-0.1, -0.1, 1]], shield: [[0.35, 0, 0.95], [0, 1, 0]] },
+    hit: { twist: 0.55, lean: 0.12, legs: WIDE, R: [[-0.75, 0, 0.65], [-0.7, 0, 0.7]], blade: [-0.65, 0, 0.75], L: [[0.8, -0.35, -0.3], [0.8, -0.2, -0.3]], shield: [[1, 0, 0.1], [0, 1, 0]] },
+  },
+  chop: {
+    wind: { twist: -0.35, lean: -0.24, legs: STEP, head: 0.05, R: [[-0.6, 0.72, -0.25], [-0.3, 0.8, -0.5]], blade: [-0.2, 0.5, -0.85], L: [[0.6, 0.1, 0.8], [0.25, 0.2, 0.95]], shield: [[0.75, 0, 0.65], [0, 1, 0]] },
+    hit: { twist: 0.3, lean: 0.5, out: 0.25, legs: WIDE, R: [[-0.1, -0.25, 0.95], [0.05, -0.4, 0.9]], blade: [0.05, -0.35, 0.95], ...AWAY },
+  },
+  cut: {
+    wind: { twist: -1.2, lean: -0.05, legs: STAND, R: [[-0.92, 0.15, -0.25], [-0.85, 0.5, -0.15]], blade: [-0.75, 0.6, -0.2], ...AWAY },
+    hit: { twist: 0.75, lean: 0.25, out: 0.15, legs: STEP, R: [[-0.1, -0.1, 1], [0.6, -0.2, 0.75]], blade: [0.85, -0.25, 0.45], ...AWAY },
+  },
+  hook: {
+    wind: { twist: -1.4, lean: -0.05, legs: STEP, R: [[-0.97, 0.1, 0], [-0.97, 0.22, 0.05]], blade: [-0.55, 0.83, 0.05], ...AWAY },
+    hit: { twist: 0.8, lean: 0.3, out: 0.2, legs: WIDE, R: [[0, -0.05, 1], [0.65, -0.2, 0.7]], blade: [0.85, -0.3, 0.4], ...AWAY },
+  },
+  back: {
+    wind: { twist: 0.9, lean: 0, legs: STAND, R: [[0.5, 0.05, 0.86], [0.92, 0.25, 0.3]], blade: [0.93, 0.35, -0.1], L: [[0.6, -0.75, -0.25], [0.6, -0.7, -0.3]], shield: [[0.9, 0, -0.4], [0, 1, 0]] },
+    hit: { twist: -0.8, lean: 0.15, legs: STEP, R: [[-0.85, -0.05, 0.5], [-0.95, 0, 0.3]], blade: [-0.95, 0, 0.25], ...AWAY },
+  },
+  leap: {
+    jump: 0.85,
+    wind: { twist: -1.05, lean: 0.3, out: -0.25, head: -0.15, legs: LOW, R: [[-0.95, 0.05, -0.2], [-0.95, 0.15, -0.2]], blade: [-0.75, 0.6, -0.25], L: [[0.85, 0.05, 0.5], [0.85, 0.25, 0.45]], shield: [[0.5, 0.3, -0.8], [0, 1, 0.3]] },
+    hit: { twist: 0.25, lean: 0.35, legs: [0.95, 0.9, -1.1, 1.1], R: [[-0.2, 0.3, 0.95], [0, -0.1, 1]], blade: [0.05, -0.3, 0.95], ...AWAY },
+  },
+  charge: {
+    wind: { twist: -0.75, lean: 0.55, out: -0.25, head: -0.35, legs: [1.0, 0.25, -1.15, 1.2], R: [[-0.85, -0.2, -0.5], [-0.8, -0.15, -0.6]], blade: [-0.72, -0.15, -0.68], L: [[0.62, -0.25, 0.75], [0.5, 0.1, 0.86]], shield: [[0.65, 0.1, 0.76], [0, 1, 0]] },
+    hit: { twist: -0.25, lean: 0.75, out: 0.3, head: -0.5, legs: [0.95, 0.5, -1.05, 0.9], R: [[-0.5, 0.05, -0.85], [-0.45, 0.2, -0.85]], blade: [-0.3, 0.4, -0.85], L: [[0, 0, 1], [-0.25, 0.1, 0.96]], shield: [[0, 0, 1], [0, 1, 0]] },
+  },
+  shove: {
+    turn: 0,
+    wind: { twist: 0.85, lean: -0.18, head: 0.1, legs: [-0.55, 0.95, 0.55, 0.45], R: [[-0.45, -0.1, 0.9], [-0.1, 0.35, 0.92]], blade: [-0.05, 0.75, 0.65], L: [[0.45, -0.2, -0.85], [0.1, 0.75, 0.65]], shield: [[-0.65, 0.05, 0.75], [0, 1, 0]] },
+    hit: { twist: -0.55, lean: 0.5, out: 0.35, legs: STEP, R: [[-0.6, -0.4, -0.7], [-0.5, 0, -0.85]], blade: [-0.3, 0.5, -0.8], L: [[-0.1, 0.05, 1], [-0.3, 0.05, 0.95]], shield: [[0.4, 0, 0.9], [0, 1, 0]] },
+  },
+  drop: {
+    turn: 0,
+    wind: { twist: 0.1, lean: -0.22, head: -0.1, legs: STAND, R: [[-0.88, 0.35, 0.1], [-0.6, 0.78, 0.1]], blade: [-0.45, 0.88, 0], L: [[0.6, 0.72, 0.35], [-0.2, 0.96, 0.2]], shield: [[0, 0.3, 0.95], [0, 1, -0.3]] },
+    hit: { twist: -0.1, lean: 0.45, out: 0.1, legs: LOW, R: [[-0.8, -0.3, -0.4], [-0.75, 0.2, -0.5]], blade: [-0.5, 0.75, -0.4], L: [[0.1, -0.6, 0.8], [-0.15, -0.9, 0.4]], shield: [[0, 0.25, 0.97], [0, 1, -0.2]] },
+  },
+  headlong: {
+    wind: { twist: 0, lean: 0.8, out: -0.65, head: 0.25, legs: [0.85, 0.35, -0.8, 1.1], R: [[-0.6, -0.25, -0.75], [-0.5, -0.2, -0.85]], blade: [-0.45, -0.1, -0.9], L: [[0.6, -0.25, -0.75], [0.5, -0.15, -0.85]], shield: [[1, 0.1, 0.1], [0, 0.58, -0.81]] },
+    hit: { twist: 0, lean: 1.1, out: -0.4, head: 0.1, legs: [1.0, 0.3, -1.1, 0.9], R: [[-0.6, -0.2, -0.75], [-0.5, -0.1, -0.85]], blade: [-0.45, 0, -0.9], L: [[0.6, -0.2, -0.75], [0.5, -0.1, -0.85]], shield: [[1, 0.1, 0.1], [0, 0.58, -0.81]] },
+  },
+  thrust: {
+    wind: { twist: -0.7, lean: -0.26, legs: STEP, R: [[-0.85, 0.42, -0.35], [-0.2, 0.75, -0.6]], blade: [0.63, -0.1, 0.77], L: [[0.75, 0.05, 0.68], [0.63, 0.05, 0.77]], shield: [[0.6, 0, 0.8], [0, 1, 0]] },
+    hit: { twist: 0.45, lean: 0.42, out: 0.4, legs: WIDE, R: [[-0.45, -0.02, 0.9], [-0.43, -0.05, 0.9]], blade: [-0.43, -0.1, 0.9], L: [[0.6, -0.5, -0.55], [0.6, -0.4, -0.6]], shield: [[1, 0, 0], [0, 1, 0]] },
+  },
+  // Both hands on it, low and as far back as it goes.
+  spear: {
+    wind: { twist: -1.05, lean: -0.1, legs: [0.7, 0.75, -1.1, 1.25], R: [[-0.7, -0.35, -0.4], [-0.75, -0.2, -0.45]], blade: [0.86, 0.12, 0.5], L: [[0.55, -0.45, 0.65], [0.6, -0.45, 0.6]], shield: [[0.8, 0, 0.6], [0, 1, 0]] },
+    hit: { twist: 0.3, lean: 0.45, out: 0.45, legs: WIDE, R: [[-0.3, -0.1, 0.95], [-0.3, -0.05, 0.95]], blade: [-0.3, -0.05, 0.95], L: [[0.1, -0.3, 0.95], [-0.5, -0.2, 0.85]], shield: [[0.8, 0, 0.6], [0, 1, 0]] },
+  },
+  net: {
+    whirl: 1,
+    wind: { twist: 0.35, lean: -0.18, tilt: 0.1, head: -0.1, legs: STAND, L: [[0.6, 0.8, 0.05], [0.1, 0.98, -0.2]], R: [[-0.75, -0.55, 0.3], [-0.65, -0.1, 0.75]], blade: [-0.2, 0.95, 0.2], shield: [[0, 0, 1], [0, 1, 0]] },
+    hit: { twist: -0.45, lean: 0.42, out: 0.2, legs: WIDE, L: [[0.3, 0.3, 0.9], [0.3, 0.05, 0.95]], R: [[-0.7, -0.5, -0.5], [-0.7, -0.2, -0.65]], blade: [-0.35, 0.85, -0.35], shield: [[0, 0, 1], [0, 1, 0]] },
+  },
+  rim: {
+    wind: { twist: 0.7, lean: -0.08, tilt: 0.1, legs: STAND, L: [[0.85, 0.5, -0.05], [0.55, 0.82, 0]], shield: [[0.2, 0.92, 0.3], [0.95, -0.2, 0]], R: [[-0.5, -0.5, 0.7], [-0.4, 0, 0.9]], blade: [-0.3, 0.55, 0.78] },
+    hit: { twist: -0.7, lean: 0.3, out: 0.15, legs: STEP, L: [[0.3, 0, 0.95], [-0.2, -0.1, 0.97]], shield: [[0, 0.95, 0.3], [1, 0, 0]], R: [[-0.7, -0.5, -0.4], [-0.7, -0.1, -0.5]], blade: [-0.6, 0.5, -0.5] },
+  },
+  sand: {
+    wind: { twist: 0.2, lean: 0.22, legs: [1.05, 0.95, -0.12, 0.2], R: [[-0.85, -0.2, 0.35], [-0.8, 0.35, 0.4]], blade: [-0.6, 0.75, 0.2], L: [[0.85, -0.3, -0.2], [0.85, 0, 0.2]], shield: [[0.9, 0, 0.4], [0, 1, 0]] },
+    hit: { twist: -0.2, lean: -0.3, legs: [-1.35, 0.15, 0.1, 0.15], R: [[-0.8, -0.3, -0.4], [-0.8, 0.1, -0.4]], blade: [-0.6, 0.7, -0.2], L: [[0.85, -0.2, 0.3], [0.8, 0, 0.5]], shield: [[0.9, 0, 0.4], [0, 1, 0]] },
+  },
+}
+// Which shape each red has. One man's own way with a move: 'style move'. A move nobody has named goes by its red.
+const KIND = {
+  greatsweep: 'sweep', sweepover: 'sweep', widesweep: 'sweep', spin: 'sweep', longchop: 'chop',
+  shieldrush: 'charge', forward: 'charge', hunt: 'charge', shove: 'shove', answer: 'shove', drop: 'drop', headlong: 'headlong',
+  shortcut: 'cut', hook: 'hook', feint: 'hook', leap: 'leap', cast: 'net', jab: 'thrust', thrust: 'thrust', skewer: 'spear', stone: 'sand', smash: 'rim',
+}
+export function shapeOf(t, style) {
+  if (t.n === 'Backhand') return 'back'
+  return KIND[style + ' ' + t.key] || KIND[t.key] || (t.sh === 'line' ? 'thrust' : t.sh === 'cone' ? 'cut' : 'sweep')
+}
+
+// ---- From the words above to turns of his joints. Everything hangs on the trunk: arms, blade and shield are given in its frame.
+const DOWN = new T.Vector3(0, -1, 0), UP = new T.Vector3(0, 1, 0), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), hip = new T.Vector3()
+const m = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion(), inv = new T.Quaternion()
+const way = (to, d) => to.fromArray(d).normalize()
+const PARTS = ['body', 'look', 'armR', 'foreR', 'armL', 'foreL', 'blade', 'shield', 'second']
+const blank = () => ({ ...Object.fromEntries(PARTS.map((k) => [k, new T.Quaternion()])), legs: [0, 0, 0, 0], out: 0 })
+const want = blank()
+function solve(P, whirl) {
+  const W = want
+  W.body.setFromEuler(e.set(P.lean || 0, P.twist || 0, P.tilt || 0, 'YXZ'))
+  // He looks at his man whatever his shoulders do.
+  W.look.setFromEuler(e.set((P.lean || 0) * 0.35 + (P.head || 0), 0, 0))
+  const limb = (up, fore, [u, l]) => {
+    up.setFromUnitVectors(DOWN, way(a, u))
+    fore.setFromUnitVectors(DOWN, way(a, l)).premultiply(inv.copy(up).invert())
+  }
+  limb(W.armR, W.foreR, P.R)
+  limb(W.armL, W.foreL, whirl ? [P.L[0], [P.L[1][0] + 0.75 * cos(whirl), P.L[1][1] * 0.8, P.L[1][2] + 0.75 * sin(whirl)]] : P.L)
+  // The blade lies along z in the hand, its flat to the side.
+  const along = (to, dir, up, fore) => {
+    way(c, dir)
+    b.set(0, 1, 0)
+    if (Math.abs(c.y) > 0.9) b.set(0, 0, -1)
+    a.crossVectors(b, c).normalize()
+    b.crossVectors(c, a)
+    to.setFromRotationMatrix(m.makeBasis(a, b, c)).premultiply(inv.copy(up).multiply(fore).invert())
+  }
+  along(W.blade, P.blade, W.armR, W.foreR)
+  along(W.second, P.second || [-P.blade[0], P.blade[1], P.blade[2]], W.armL, W.foreL)
+  // The shield looks along x, its top is y.
+  way(a, P.shield[0])
+  way(b, P.shield[1])
+  c.crossVectors(a, b).normalize()
+  b.crossVectors(c, a)
+  W.shield.setFromRotationMatrix(m.makeBasis(a, b, c)).premultiply(inv.copy(W.armL).multiply(W.foreL).invert())
+  W.legs = P.legs
+  W.out = P.out || 0
+  return W
+}
+
+// The red he is about to land, and when he lets go of it.
+const reds = (f) => [f.tele, ...(f.more || [])].filter(Boolean)
+const letGo = (t) => (t.key === 'cast' ? (t.thrown ? t.start : Infinity) : t.at - EARLY)
+export function windUp(rig, f, t, dt, { still = false, eye = SIDE_ON } = {}) {
+  const S = (rig.windup ||= { red: null, w: 0, at: 0, pose: blank(), turn: 0 })
+  const live = reds(f)
+  if (S.red) {
+    const gone = !live.includes(S.red)
+    if (!S.gone && letGo(S.red) <= t) (S.gone = t), (S.till = t + (S.shape.spin && !still ? 400 : 330))
+    if (S.gone ? t > S.till : gone) S.red = null // done; or he never meant it (a feint), or it is all over
+  }
+  if (!S.red && live.length) {
+    const next = live.sort((x, y) => x.at - y.at)[0]
+    // (The net is in the air: nothing more to show for it.)
+    if (!(next === S.last && S.gone)) (S.red = S.last = next), (S.gone = 0), (S.shape = SHAPES[shapeOf(next, f.style)]), (S.from = t)
+  }
+  // The swing that strikePose() starts for this red, and the arm the net man throws up, are both in here already.
+  if (S.gone && t - S.gone < 260) {
+    rig.action = ''
+    if (S.last?.key === 'cast') rig.pose = null
+  }
+  const held = S.net ??= rig.joints[2]?.children.find((o) => !o.isMesh && o.children.length === 2) || null
+  if (!S.red && S.w <= 0.001) {
+    if (S.w) {
+      S.w = 0
+      rig.rig.rotation.y = 0
+      for (const j of [rig.joints[0], rig.joints[2]]) j.rotation.y = j.rotation.z = 0
+      held?.scale.setScalar(1)
+    }
+    return false
+  }
+  const { shape } = S, hit = !!(S.red && S.gone), P = S.pose, fresh = S.w === 0
+  if (S.red) {
+    const whirl = shape.whirl && !hit ? (still ? PI * 1.4 : (t - S.from) / 105) : 0
+    const W = solve(hit ? shape.hit : shape.wind, whirl), k = fresh ? 1 : 1 - exp(-dt * (hit ? (still ? 14 : 34) : 13))
+    for (const n of PARTS) P[n].slerp(W[n], k)
+    P.legs = P.legs.map((x, i) => x + (W.legs[i] - x) * k)
+    P.out += (W.out - P.out) * k
+    const from = Math.atan2(sin(eye), cos(eye)), short = max(0, SIDE_ON - Math.abs(from))
+    if (fresh) S.side = from < 0 ? -1 : 1
+    if (Math.abs(from) > 0.15) S.side = from < 0 ? -1 : 1
+    S.turn += ((hit ? 0 : -S.side * min(TURN, short) * (shape.turn ?? 1)) - S.turn) * k
+    S.w = min(1, S.w + dt * 5)
+  } else S.w = max(0, S.w - dt * 5)
+  // ---- Laid over what animate() has done with him.
+  const w = ease(S.w), { body, limbs, joints, weapon, buckler, second } = rig
+  for (const j of [joints[0], joints[2]]) j.rotation.y = j.rotation.z = 0
+  body.quaternion.slerp(P.body, w)
+  // He bends at the hips, not at the feet.
+  const heights = [0, 2].map((i) => soleHeight(P.legs[i], P.legs[i + 1])), sink = (heights[0] + heights[1]) / 2 - 0.645
+  hip.set(0, HIP, 0).applyQuaternion(P.body)
+  body.position.lerp(a.set(-hip.x, HIP - hip.y + max(sink, -0.3), -hip.z), w)
+  rig.head?.quaternion.slerp(q.setFromAxisAngle(UP, -S.turn).premultiply(inv.copy(P.body).invert()).multiply(P.look), w)
+  limbs[0].quaternion.slerp(P.armR, w)
+  joints[0].quaternion.slerp(P.foreR, w)
+  limbs[2].quaternion.slerp(P.armL, w)
+  joints[2].quaternion.slerp(P.foreL, w)
+  weapon?.quaternion.slerp(P.blade, w)
+  second?.quaternion.slerp(P.second, w)
+  buckler?.quaternion.slerp(P.shield, w)
+  for (const i of [0, 1]) {
+    const thigh = limbs[i * 2 + 1], shin = joints[i * 2 + 1], [x, y] = [P.legs[i * 2], P.legs[i * 2 + 1]]
+    thigh.rotation.x += (x - thigh.rotation.x) * w
+    shin.rotation.x += (y - shin.rotation.x) * w
+    thigh.position.y += (min(heights[i], max(sink, -0.3) + 0.7) - thigh.position.y) * w
+  }
+  const since = S.gone ? (t - S.gone) / (S.till - S.gone) : 0
+  rig.rig.position.z += P.out * w
+  if (S.red && hit && shape.jump) rig.rig.position.y += (still ? 0.4 : 1) * shape.jump * sin(PI * min(1, since * 1.15))
+  rig.rig.rotation.y = S.turn * w + (S.red && hit && shape.spin && !still ? 2 * PI * ease(since * 1.1) : 0)
+  if (held) held.scale.setScalar(1 + (S.red && shape.whirl && !hit ? 0.7 * w : 0))
+  return true
+}
+// For Lucius, laid over animate() for as long as it is called (from rig.pose or his own frame); k: 0 to 1.
+const lay = (rig, shape, k, trunk) => {
+  const P = solve(shape, 0), { body, limbs, joints } = rig
+  for (const j of [joints[0], joints[2]]) j.rotation.y = j.rotation.z = 0
+  if (k <= 0) return
+  body.quaternion.slerp(P.body, k * trunk)
+  hip.set(0, HIP, 0).applyQuaternion(body.quaternion)
+  body.position.x -= hip.x * k
+  body.position.z -= hip.z * k
+  for (const [o, to] of [[limbs[0], P.armR], [joints[0], P.foreR], [limbs[2], P.armL], [joints[2], P.foreL], [rig.weapon, P.blade], [rig.buckler, P.shield]]) o?.quaternion.slerp(to, k)
+}
+// The secutor on his way back in: head down behind the shield, his legs his own (he runs).
+export const chargePose = (rig, k) => lay(rig, SHAPES.charge.wind, k, 0.7)
+// The Samnite's big shield, pushed out at the man.
+export const shovePose = (rig, k) => lay(rig, SHAPES.shove.hit, k, 0.8)

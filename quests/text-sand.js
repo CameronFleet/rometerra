@@ -193,15 +193,15 @@ export const text = {
     order: ['murmillo', 'thracian', 'secutor', 'retiarius', 'samnite', 'gaul', 'hoplomachus', 'provocator', 'dimachaerus'],
     samnite: {
       name: 'Samnite', say: '', means: '', older: true,
-      how: 'Big shield in front. Let him come to you.',
-      cost: '',
+      how: 'When your shield flashes, tap him to shove.',
+      cost: 'Tap too much and your shield slips.',
       beats: 'gaul', fears: 'thracian',
       joke: ['pontia', 'The oldest kind there is. That shield has had more paint than my ladder.'],
     },
     gaul: {
       name: 'Gaul', say: '', means: '', older: true,
-      how: 'Long sword, wide swings. Stay at arm’s length.',
-      cost: '',
+      how: 'Hit from the edge of your ring, then step back.',
+      cost: 'Too close, and there’s no room to swing.',
       beats: 'thracian', fears: 'samnite',
       joke: ['bucco', 'Mind the lamps with that. Mind the benches. Mind me.'],
     },
@@ -228,7 +228,7 @@ export const text = {
     },
     secutor: {
       name: 'Secutor', say: 'seh-KOO-tor', means: 'The Chaser',
-      how: 'Dodge, then charge. The first blow is heavy.',
+      how: 'Step well away, then tap him to charge.',
       cost: 'Small eyeholes: you see the red a moment late.',
       beats: 'retiarius', fears: 'murmillo',
       joke: ['bucco', 'Two little holes to see through. The last one bowed to a pillar.'],
