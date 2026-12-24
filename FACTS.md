@@ -259,7 +259,7 @@ Invented: Bucco, Ferox, Thallus, Pontia, Segomar, Rusticus, Bis, Florus, the let
 
 ### The types of gladiator
 
-Rows for choosing a type at the gate. Same marks; opened on 24 December 2026. “Known” in the source column means an ancient text or object says it; “likely” means modern reconstruction (mostly M. Junkelmann’s, read through the Encyclopaedia Romana and livius.org, not in his book); “ours” is invented. Objects were seen through descriptions, not in their scholarly publications. The figures follow the look of the first century AD, a century after Lucius. Two pairs are known as classic: murmillo against Thracian (Cicero, Philippics 6.13; Suetonius, Domitian 10) and net man against secutor (Suetonius, Caligula 30.3; Juvenal 8.210). Which type beats which in the game is invented, and so are Pacatus and Mox and the special move of each type.
+Rows for choosing a type at the gate. Same marks; opened on 24 December 2026. “Known” in the source column means an ancient text or object says it; “likely” means modern reconstruction (mostly M. Junkelmann’s, read through the Encyclopaedia Romana and livius.org, not in his book); “ours” is invented. Objects were seen through descriptions, not in their scholarly publications. The figures follow the look of the first century AD, a century after Lucius. Two pairs are known as classic: murmillo against Thracian (Cicero, Philippics 6.13; Suetonius, Domitian 10) and net man against secutor (Suetonius, Caligula 30.3; Juvenal 8.210). Which type beats which in the game is invented, and so are Pacatus, Mox, Callias, Constans and Gemellus and the special move of each type.
 
 | ID | Line | Mark | Source |
 | --- | --- | --- | --- |

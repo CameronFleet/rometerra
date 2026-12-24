@@ -38,6 +38,15 @@ test('races: what is said on the sand stays under 40 characters', async () => {
   for (const l of [text.moments, text.race, text.hint, text.thumb].flatMap(leaves)) assert.ok(l.length < 40, l.length + ' ' + l)
   for (const l of Object.values(text.hint)) assert.ok(l.split(' ').length <= 5, l)
 })
+test('sand: the men on the bill fit it', async () => {
+  const { text, cast } = await import('../quests/text-sand.js')
+  for (const [id, o] of Object.entries(text.opponents)) {
+    assert.ok(cast[id] && text.types[o.style], id)
+    assert.ok(o.manner.length <= 56 && o.turn.length <= 45 && (o.turnTip || '').length <= 75, id)
+    for (const k of ['enter', 'turn', 'beaten', 'victory', 'again']) assert.ok(o[k], id + ' ' + k)
+    assert.equal(o.warn.length, 4, id)
+  }
+})
 test('sand: the nine types fit a card, and beats and fears agree', async () => {
   const { types: T } = (await import('../quests/text-sand.js')).text
   for (const id of T.order) {
