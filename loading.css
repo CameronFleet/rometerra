@@ -45,3 +45,7 @@
 @media (prefers-reduced-motion:reduce){#dawn *,#tally *,#welcome.arrived .arrival{animation:none!important;transition:none!important}#dawn .flock,#dawn .rays{display:none}}
 #welcome .mast{position:relative}
 #built{position:absolute;left:50%;top:100%;translate:-50%;width:max-content;max-width:90vw;margin:14px 0 0;font:15px/1.35 Georgia,serif;color:#fff3d1;text-shadow:0 1px 6px #000}
+/* A soft dark ground for the numbers: they end up on sunlit roofs. */
+#tally{position:relative}
+#tally::before{content:'';position:absolute;inset:-34px -40px -26px;z-index:-1;background:radial-gradient(closest-side,#120d0bd9,#120d0b99 55%,#120d0b00)}
+#tally .num{text-shadow:0 0 3px #120d0b,0 2px 10px #120d0b}
