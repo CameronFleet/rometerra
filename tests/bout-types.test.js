@@ -198,6 +198,9 @@ test('what he goes in as is remembered; an old record has none, and rubbish ther
   assert.equal(seen(restore(JSON.stringify(old), null)).type, undefined)
   for (const bad of [{ type: 5 }, { as: 'x' }, { as: { gaul: -2 } }]) { const r = seen(restore(JSON.stringify({ ...s, games: { sand: bad } }), null)); assert.ok(r.type === undefined && !Object.keys(r.as || {}).length) }
 })
+test('which new moves he has been told of is remembered, and rubbish there is dropped', () => {
+  for (const [was, now] of [[['gaul'], ['gaul']], [7, undefined], [[3, 'samnite'], ['samnite']], [{}, undefined]]) { const s = fresh(); s.games = { sand: { hands: was } }; assert.deepEqual(seen(s).hands, now) }
+})
 test('every type has its words, its figure and its place at the gate', () => {
   assert.deepEqual([...text.types.now].sort(), [...ALL].sort())
   for (const k of ALL) assert.ok(typeOf(k) && text.types[k].how && text.types[k].name === STYLES[k].name, k)
