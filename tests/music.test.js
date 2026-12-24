@@ -150,6 +150,11 @@ test('the race: gates, laps on the bar and never two at once, the finish', async
   for (const [a, b, bar] of [['l1', 'l2', 0.75], ['l2', 'l3', 0.75], ['l3', 'fin', 0.375]]) { const k = (at[b] - at[a]) / bar; assert.ok(Math.abs(k - Math.round(k)) < 1e-6, b) }
   assert.ok(d.nodes[1].until <= at.l2 + 0.31 && d.nodes[3].until <= at.l3 + 0.31)
   assert.ok(d.box.unpacked.length <= 6)
+  // Our own race has two laps: the second has the last lap's music, and what is never played is never asked for.
+  const e = desk([race, win]), two = async (secs, st) => { const u = e.ctx.currentTime; for (; e.ctx.currentTime < u + secs; e.ctx.currentTime += 0.05) { e.box.racing({ go: 6 - (e.ctx.currentTime - e0), of: 2, ...st }); e.box.frame({ where: ['street'] }); assert.ok(!e.box.unpacked.includes('l2'), 'l2'); await settle() } }
+  await e.run(3, { where: ['nowhere'] }); const e0 = e.ctx.currentTime
+  await two(20, { lap: 1 }); assert.ok(e.box.unpacked.includes('l3'), 'the last lap is ready before it is needed'); await two(20, { lap: 2 })
+  assert.deepEqual(e.nodes.map((q) => q.buffer.file), ['ready', 'l1', 'gear', 'l3'])
 })
 test('two pieces of one place take turns, and rest together', async () => {
   const loop = (id) => ({ id, title: id, where: ['subura'], loop: [0.5, 20.5], plays: 1, rest: [10, 10], layers: [{ id: 'base', file: id }] })
