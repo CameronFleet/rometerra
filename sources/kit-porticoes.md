@@ -23,21 +23,23 @@
 | What | Real | Grade | Ours |
 |---|---|---|---|
 | Saepta: size | about 310 x 120 m [DS, WS] | K | 195 x 36 m |
-| Voters parted by tribe | wooden fencing and rope [WE] | K | planks laid between eight lanes, and a rope at each pen. The lanes lie flat because people walk there; that they ran lengthwise: L |
+| Voters parted by tribe | wooden fencing and rope [WE] | K | planks and low ropes between eight lanes, a rope at each pen, and a queue at two gangways. The lanes lie flat because people walk there; that they ran lengthwise: L |
 | Tribes | 35 since 241 BC, with these abbreviations [WT] | K | a board to each pen, 35 in all, 18 on one side and 17 on the other; the order is ours, by the alphabet |
 | Tablets | wax tablets, put in step by step after 139 BC [WE] | K | baskets. The raised gangway to the basket: from general knowledge, no page seen that says so, so L |
 | Caesar's plan | marble, roofed, a high portico a mile round [Att] | K | the stone piers and gable at the front: G |
-| Lists of candidates, painted queue, pennants, masts | none | G | |
-| Diribitorium: use | votes from the Saepta counted there by the *diribitores* [DD, WD] | K | tables, baskets, shelves, tallies of dots on boards: G |
+| Lists of candidates, painted queue, leaf garlands across the court, cloths on masts | none | G | |
+| Diribitorium: use | votes from the Saepta counted there by the *diribitores* [DD, WD] | K | tables, baskets, shelves, tallies of dots on boards, a counting mat, clerks at the columns: G |
 | Its roof | the largest building under one roof in Augustan Rome [DD]; a larch beam left over from it was 100 feet long and a foot and a half thick [Pl16, WD] | K | trusses across 47 m, far wider than a 30 m beam: our lot is that deep, and no column may stand inside. **Too wide to be true** |
+| Hatches in its roof | none found | G | two to a length, to let light in |
 | Its front | nothing found that shows it; the way in perhaps on the west [DD] | G | an open row of columns to the south, a gable with the basket |
 | Navalia: form | rows of ship-sheds, nothing left [DN]; probably gabled [WN] | L | 13 gables, two slips under each: L, after the Piraeus. The roofs cover only the ends of the slips: G, for want of supports |
 | Architect | Hermodorus of Salamis, later 2nd century BC [DN, WN] | L | not shown |
 | Place | left bank of the Tiber by the Campus; the exact place unknown [WN] | L | the game's lot |
-| Two warships on the stocks, painted eyes, beaks on posts, windlasses, pitch | general ship-building; no page opened | G | hulls 41 m long and very slender |
-| Salt | works made by the Tiber's mouth under King Ancus [L1]; a tax on its price, with the price fixed in Rome [L29]; the Via Salaria named for salt [WV] | K as told | vaults, heaps, sacks, a steelyard, mules and the sign SAL: G |
+| Two warships on the stocks, painted eyes, beaks on posts, windlasses, pitch, caulkers, a keel just laid | general ship-building; no page opened | G | hulls 41 m long and very slender |
+| Salt | works made by the Tiber's mouth under King Ancus [L1]; a tax on its price, with the price fixed in Rome [L29]; the Via Salaria named for salt [WV] | K as told | vaults, heaps, sacks, a steelyard, mules, a hoist and doors at the back, the sign SAL: G |
 | Portico of Livia: form | four-sided, a double colonnade on the marble plan, about 120 x 95 m [DL, WL] | K | 97.5 x 33.75 m; the second row of columns only along the front, because people walk everywhere else |
-| Its vine | one vine shaded the open walks and gave twelve amphorae of must a year [Pl14] | K | trellises over both ends of the court, two old stems; that it was trained on ropes: G |
+| Its vine | one vine shaded the open walks and gave twelve amphorae of must a year [Pl14] | K | trellises over both ends of the court, two old stems; that it was trained on ropes and hung over the front: G |
+| Its gable with a wreath and the name, the vinedresser, the bench | none | G | |
 | Old pictures | Ovid speaks of ancient pictures on its walls [WL]; which ones is not known | K / G | three simple scenes |
 | Concord | Livia gave a shrine or altar of Concord there; its place in the middle is debated [DL, WL] | L | an altar against the east side: moved, since the middle must stay open |
 | Fountains | the thing in the middle of the plan may be a fountain [DL]; four at its corners [WL] | L | one, against the west side |
