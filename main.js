@@ -476,7 +476,7 @@ function celebrate() {
     }
   }
   sound('level')
-  notices.push({ id: 'level ' + up.join(' '), secs: 2.8, show: () => showStamp(up), hide: () => (stamp.hidden = true) })
+  notices.push({ id: 'level ' + up.join(' '), secs: 2.8, show: () => showStamp(up), hide: () => (stamp.hidden = true), cover: () => (stamp.hidden = true) }) // (put away while a talk or a panel is open, and shown after it)
 }
 function showStamp(up) {
   const k = up[0],

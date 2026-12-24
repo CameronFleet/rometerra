@@ -158,6 +158,8 @@ export const text = {
   hint: {
     hold: 'Hold them in',
     lean: 'Lean in gently',
+    deep: 'Lean in', // from the third post on: the arrow fills as he reaches it
+    back: 'Come back in',
     in: 'Move in closer',
     free: 'Let them run',
     now: 'Now! Full gallop!',
@@ -178,7 +180,7 @@ export const text = {
   card1: {
     title: 'Two laps',
     touch: ['Put your thumb anywhere.', 'Slide sideways: lean.', 'Pull down: hold them in.', 'Push up: let them run.', 'Thumb in the middle: an easy gallop.'],
-    keys: ['A and D: lean.', 'S: hold them in.', 'W: let them run.', 'Keys up: an easy gallop.',],
+    keys: ['The arrow keys, or A, D, S and W.', 'Left and right: lean.', 'Down: hold them in.', 'Up: let them run.', 'Keys up: an easy gallop.'],
     loading: 'Bringing out the horses…',
   },
   pause: { title: 'Paused', on: 'Go on', again: 'Start again', soundOn: 'Sound on', soundOff: 'Sound off', settings: 'Settings' },
@@ -208,7 +210,7 @@ export const text = {
     shelter: { title: 'Out of the wind', sub: 'Easier to breathe, harder to see' },
     soft: { title: 'Deep sand', sub: 'It holds the wheels' },
     clip: { title: 'You clipped a wheel', sub: 'His. Ours are fine' },
-    missed: { title: 'Missed the spare', sub: 'There’s another further on' },
+    missed: { title: 'Missed the spare', sub: 'There’s another further on', none: 'That was the last one' },
     cracked: { title: 'A wheel is cracked', sub: 'One more knock and it goes' },
     shaved: { sub: 'Missed it by {cm} cm' }, // under a line from `shave`
     crashTitle: 'Hold on!',
@@ -432,6 +434,7 @@ export const text = {
     shavedNote: 'Shaved: less than half a metre from the post.',
     newBest: 'Your best yet',
     again: 'Race again',
+    on: 'Go on to the finish',
     out: 'Back to the street',
   },
 

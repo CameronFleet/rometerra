@@ -6,6 +6,8 @@
 - After it, Celsa outside the starting gates has a chariot for you whenever you like. Pick a colour: Red, White, Blue or Green. Two laps, four teams, one thumb: slide to lean, pull down to hold the horses in, push up to let them run. On a laptop, A, D, S and W.
 - Hold them in before a post, pass it close, and they fling you out of the turn. Touch it twice and the wheel goes, but the horses don't stop: hang on, and there's a spare chariot further round.
 - The other drivers learn. Win, and they're a little quicker next time. Lose twice, and they ease off. The race in the quest always stays the same.
+- You wear your colour's tunic until you leave the Circus. Three, eight and fifteen wins each hang a ribbon on your chariot.
+- Far behind and alone? "Go on to the finish" ends the race for you.
 - A small purse by place, Athletics for every race, a bonus for your first win, and your best time is kept. The horses are never hurt.
 - Other players see "racing" under your name.
 

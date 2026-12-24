@@ -21,6 +21,12 @@ export function edges(s) {
   return [FEEL.rail, FEEL.wall - (p.far ? 0 : kink(WEST + p.u)) - (!p.far && abs(WEST + p.u - murcia.x) < 7 ? 1.6 * clamp((7 - abs(WEST + p.u - murcia.x)) / 4) : 0)] // (Murcia's little shrine stands out from the wall)
 }
 
+// Where the lens may stand (the Circus's own axes): never in the wall round the track, nor behind it.
+export function inside(x, z, room = 1) {
+  const most = size.R - room - (z > 0 ? kink(x) : 0), u = x > size.bend ? x - size.bend : 0, l = sqrt(u * u + z * z)
+  return l > most ? [x - u + (u * most) / l, (z * most) / l] : [x, z]
+}
+
 // Everything that may be tuned, in one place. Metres, seconds.
 export const FEEL = {
   easy: 18.2, fast: 22.4, // speeds: an easy gallop, given their heads, held in
@@ -205,6 +211,17 @@ function touch(r, q, why) {
   q.v *= 0.74; q.w = 5; q.fling = 0; q.cracked = r.t
   say(r, 'crack', q, { why })
 }
+// His thumb: where it went down is the middle, and the ring stays with it (it gives a little, so that turning back is felt soon, but
+// never so far that the place where he began is no longer the middle). Within REST_IN of the middle they rest, whichever way he came back.
+export const REACH = 46, REST_IN = 21
+export function slide(t, x, y) {
+  const give = (at, from, c, most) => clamp(at > c + REACH ? at - REACH : at < c - REACH ? at + REACH : c, from - most, from + most)
+  t.x = give(x, t.x0, t.x, 6); t.y = give(y, t.y0, t.y, 12)
+  t.u = clamp(x - t.x, -REACH * 1.15, REACH * 1.15); t.v = clamp(y - t.y, -REACH * 1.15, REACH * 1.15)
+  const c = (v) => { const k = abs(v) / REACH; return k < 0.16 ? 0 : Math.sign(v) * min(1, (k - 0.16) / 0.84) ** 1.25 }
+  t.rest = abs(x - t.x) < REST_IN && abs(y - t.y) < REST_IN
+  return { lean: c(t.u), pull: t.rest ? 0 : -c(t.v), rest: t.rest }
+}
 // One gesture at a time is enough: what he asked for stays while he leans. Let run, they run until he holds them in or takes his hand
 // away; held in before a post, they stay held until he lets them run or the turn opens.
 function gait(r, q, hand) {
@@ -217,7 +234,7 @@ function gait(r, q, hand) {
   if (!q.hauls || near) q.spent = 0
   if (q.spent) pull = 0
   // The thumb back in the middle is an easy gallop, as good as lifted: they rest. (Sliding sideways it still lets them run.)
-  q.mid = on && abs(pull) < 0.12 && abs(hand.lean || 0) < 0.12 ? (q.mid || 0) + DT : 0
+  q.mid = on && (hand.rest ?? (abs(pull) < 0.12 && abs(hand.lean || 0) < 0.12)) ? (q.mid || 0) + DT : 0
   if (pull > 0.3) q.gait = 1
   else if (pull < -0.3) q.gait = -1
   else if (q.gait === -1 ? !near : !on || q.mid > 0.2) q.gait = 0
@@ -432,6 +449,7 @@ function drive(r, q, lean, pull) {
       { const k = grade === 'touched' ? 'stone' : !q.bent ? 'unheld' : late && slow ? 'late' : grade === 'wide' ? 'wide' : 'closer', more = q.for - PAR; if (q.you && !q.squeezed && more > 0.05) cost(q, k, more, 1) }
       q.erred = slow; if (slow && q.bent && grade !== 'touched' && told(r, 4, 'lean')) q.oops = null; else if (slow) (!q.bent ? (q.unhelds = (q.unhelds || 0) + 1) : grade === 'wide' && (q.wides = (q.wides || 0) + 1)), oops(r, q, !q.bent ? 'unheld' : late ? 'late' : 'wide'); else q.oops = null
       if (q.you && q.bent && (grade === 'shaved' || grade === 'close')) q.good = 1
+      q.shallow = q.you && q.bent && !q.squeezed && !boxed && (grade === 'fair' || grade === 'wide')
       if (grade === 'shaved') q.shaves = (q.shaves || 0) + 1
       if (q.you && r.knows && q.wheel === 1 && grade !== 'touched' && late && !q.hurt) knock(r, q, 'post')
       say(r, 'turn', q, { grade, spare, mean, late: q.came > F.bent + 2.2, held: !!q.bent, metres: Math.round((10.8 - mean) * PI) })
@@ -456,7 +474,7 @@ function dragged(r, q, lean, p) {
   }
   // The grooms, and a chariot that has all its wheels.
   if (q.goal != null && q.v < 1.2 && q.goal - q.s < 4) (q.state = 'mount'), (q.mounts = F.mounts), say(r, 'spare', q)
-  else if (q.goal != null && q.s > q.goal) (q.goal = nextSpare(r, q.s + 20)), (q.goalAt = [8.6, 13.4][Math.floor(r.roll() * 2)]), say(r, 'missed', q)
+  else if (q.goal != null && q.s > q.goal) (q.goal = nextSpare(r, q.s + 20)), (q.goalAt = [8.6, 13.4][Math.floor(r.roll() * 2)]), say(r, 'missed', q, { more: q.goal != null })
 }
 // Teams side by side push each other; one behind another tucks into his shelter, and into his dust.
 function meet(r) {
@@ -488,7 +506,7 @@ function meet(r) {
         const loser = push >= 0 ? b : a, by = loser === a ? b : a
         const T = r.threat, menace = T && (a.you || b.you) && T.by === (a.you ? b : a).colour && r.t - T.t >= WARNS
         if (menace) T.hit = 1
-        if ((menace || (hit > 1.1 && !loser.you)) && !loser.shoved && !(by.shoves > r.t) && !((loser.you || by.you) && r.rough > r.t) && !part(loser.s).arc && loser.state === 'drive') { const way = Math.sign(loser.d - by.d) || 1; loser.shoved = 1.1; by.shoves = r.t + 9; if (loser.you || by.you) r.rough = r.t + 7; loser.v -= 1.5; loser.w += way * 5; by.w -= way * 1.5; say(r, 'shove', loser, { by: by.colour, yours: by.you, ahead: loser.s - by.s }), oops(r, loser, 'shoved'), knock(r, loser, 'shove') }
+        if ((menace || (hit > 1.1 && !loser.you)) && !loser.shoved && !(by.shoves > r.t) && !((loser.you || by.you) && r.rough > r.t) && !part(loser.s).arc && loser.state === 'drive') { const way = Math.sign(loser.d - by.d) || 1; loser.shoved = 1.1; by.shoves = r.t + 9; if (loser.you || by.you) r.rough = r.t + 7; loser.v -= 1.5; loser.w += way * 5; by.w -= way * 1.5; say(r, 'shove', loser, { by: by.colour, yours: by.you && by.lean * way > 0.3, ahead: loser.s - by.s }), oops(r, loser, 'shoved'), knock(r, loser, 'shove') }
       }
     }
   }
@@ -510,9 +528,9 @@ export function tutor(r, q) {
   // Held back, or a full bar on an open straight: "Let them run" is said to everybody, however often, until it is done.
   const at = part(q.s), stuck = q.gait !== 1 && !(q.slump > 0) && (q.hauls || q.gait === -1 || q.breath > 0.9) && (at.arc ? at.u > 0.86 : at.to > 60)
   const give = (say, side = 0) => {
-    if (r.knows && !['hold', 'round', 'spare', 'hang', 'ease'].includes(say) && !(say === 'free' && stuck)) say = '', side = 0
+    if (r.knows && !['hold', 'round', 'spare', 'hang', 'ease', 'back', 'deep'].includes(say) && !(say === 'free' && stuck)) say = '', side = 0
     if (say === m.say && side === m.side) return m
-    if (m.n >= T.most && say && !['hold', 'lean', 'spare', 'hang', 'now', 'ease'].includes(say) && !(say === 'free' && !r.knows && !q.good) && !(say === 'free' && stuck)) say = '', side = 0
+    if (m.n >= T.most && say && !['hold', 'lean', 'spare', 'hang', 'now', 'ease', 'back', 'deep'].includes(say) && !(say === 'free' && !r.knows && !q.good) && !(say === 'free' && stuck)) say = '', side = 0
     if (say === '' && m.say === '') return m
     if (m.say) m.was[m.say] = r.t
     m.say = say; m.side = side; m.since = r.t
@@ -527,6 +545,8 @@ export function tutor(r, q) {
   // ---- A post
   if (p.arc) {
     if (p.u > T.opens) return runs && (m.say !== 'free' || age > T.stands) ? give('') : first || p.u > 0.97 ? give('free') : give('')
+    // Too shy at the last post: this time he is told to lean in properly.
+    if (!first && q.shallow && q.bent && (m.say === 'deep' ? age < T.stands || q.lean > -0.8 : m.say !== 'hold' && p.u < 0.4 && q.lean > -0.6)) return give('deep', -1)
     return m.say === 'hold' && age < T.stands ? m : first || m.say === 'lean' || (q.lean > -0.1 && p.u > 0.12) ? give('lean', -1) : give('')
   }
   if (m.say === 'free' && !(runs && age > T.stands + 0.3) && !(post && p.to < 60)) return m
@@ -534,6 +554,8 @@ export function tutor(r, q) {
   if (m.say === 'lean') return m
   if (post && p.to < (first || q.erred ? max(holdAt + 3, q.v * T.hold) : slowing(q.v) + 12)) return m.say === 'hold' || (!held && (age >= T.stands || !m.say || p.to < 26)) ? (first || q.erred || !held || age < T.stands ? give('hold') : give('')) : held && (first || q.erred) && age >= T.stands ? give('') : m
   if (m.say && age < T.stands) return m
+  // Out by the wall: back in, whoever he is.
+  if (post && q.d > (m.say === 'back' ? 15 : 18) && p.to > holdAt + q.v * 0.6 && !r.teams.some((o) => o !== q && o.state === 'drive' && abs(o.s - q.s) < 7.5 && o.d < q.d && q.d - o.d < F.wide + 2) && !r.things.some((w) => w.s + w.long > q.s - 2 && w.s - q.s < 34 && w.d < q.d && q.d - w.d < w.wide + 6)) return give('back', -1)
   // The last straight: the call comes when their breath lasts to the line, not before.
   if (!post) return m.say === 'now' ? (age > 2.5 ? give('') : m) : m.was.now === undefined && !(q.slump > 0) && last > 20 && q.breath > (last - 17 * max(0, q.fling || 0)) * LASTS * 1.06 ? give('now') : give('')
   // They would be out of breath before the next post: ease them now, and until they have recovered. (Never where it doesn't pay.)

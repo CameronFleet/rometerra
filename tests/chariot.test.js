@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { create, step, go, place, edges, dice, FEEL, LAP, START, COLOURS, LEVEL, tutor, part, reason } from '../chariot.js'
+import { slide, inside, create, step, go, place, edges, dice, FEEL, LAP, START, COLOURS, LEVEL, tutor, part, reason } from '../chariot.js'
 import * as bots from '../chariot-bots.js'
 import { floor, hands } from '../tools/street/plan/circus.js'
 import { run } from './chariot-sim.js'
@@ -80,3 +80,32 @@ test('a pill stands for a second and does not come back within two', () => {
     a.forEach(([t, say, side], k) => { const next = a[k + 1]; if (next && say !== 'spare' && next[1] !== 'spare') assert.ok(next[0] - t > 0.85, `race ${i}: ${say} at ${t}, ${next[1]} at ${next[0]}`); const back = a.slice(k + 1).find((q) => q[1] === say); if (back && say !== 'spare') assert.ok(back[0] - t > 1.9, `race ${i}: ${say} at ${t} and ${back[0]}`) }) }
 })
 void FEEL, edges, COLOURS
+test('the thumb back in the middle always rests them: every push from 30 to 120 px, every way, slow and quick, however often', () => {
+  for (const back of [4, 12, 40]) for (let far = 30; far <= 120; far += 5) for (let a = 0; a < 12; a++) {
+    const r = create({ seed: 5, you: 'white' }), q = r.you, x0 = 200, y0 = 500, t = { x: x0, y: y0, x0, y0 }, ux = Math.cos((a * Math.PI) / 6), uy = Math.sin((a * Math.PI) / 6)
+    go(r); r.teams.splice(0, 4, q); r.things = []; r.strips = []; Object.assign(q, { s: 40, d: 12, v: 18 })
+    const drive = (k, n) => { for (let i = 0; i < n; i++) step(r, { on: true, ...slide(t, x0 + ux * k, y0 + uy * k) }) }
+    for (let n = 0; n < 2; n++) {
+      for (let i = 1; i <= back; i++) drive((far * i) / back, 1)
+      drive(far, 40)
+      for (let i = back; i--; ) drive((far * i) / back, 1)
+      drive([0, 6, -6][a % 3], 20)
+      const had = q.breath
+      assert.equal(q.gait, 0, `${far} px, way ${a}, back in ${back}`); assert.ok(t.rest); assert.ok(Math.abs(slide(t, x0, y0).lean) < 0.05)
+      drive(0, 30); assert.ok(q.breath >= had, 'and their breath comes back')
+    }
+  }
+})
+test('the lens stays inside the wall', () => {
+  for (let x = -130; x < 175; x += 3) for (const z of [-40, -25, -10, 0, 10, 25, 40]) { const [u, v] = inside(x, z); assert.ok(Math.hypot(Math.max(0, u - 139), v) <= 23.01, `${x} ${z}`) }
+  assert.deepEqual(inside(20, 12), [20, 12])
+})
+test('out by the wall he is told to come back in, also when he knows the race; a spare is only promised when there is one', () => {
+  const r = create({ seed: 3, you: 'white' }), q = r.you; r.knows = true; go(r); r.teams.splice(0, 4, q); r.things = []; r.strips = []; Object.assign(q, { s: 480, d: 21, v: 20, turn: 2 })
+  let said = ''; for (let i = 0; i < 90; i++) step(r, { lean: 0, pull: 1, on: true }), (said ||= tutor(r, q).say)
+  assert.equal(said, 'back')
+  for (let seed = 1; seed < 40; seed++) {
+    const r = create({ seed, you: 'white' }), q = r.you; go(r); Object.assign(q, { s: 500 + seed * 8, d: 9, v: 20, turn: 2, wheel: 1, cracked: -9 }); r.wrecks.push({ s: q.s + 12, d: 9, colour: 'none', t: -9 })
+    for (let i = 0; i < 3600 && !r.over; i++) { step(r, { lean: 1, pull: 0, on: true }); for (const e of r.events.splice(0)) if (e.type === 'missed' && e.you) assert.equal(e.more, q.goal != null) }
+  }
+})

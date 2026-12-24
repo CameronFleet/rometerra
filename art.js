@@ -1426,10 +1426,10 @@ function figure(
     milonian: [0x303b79, 0x7297bf, 0x32180e, 0x9b5532],
     hero: [
       {
-        vest: 0xf1ad56, hide: 0x8d4334, bronze: 0xb07832, imperial: 0xc88c38, mail: 0x788890, pectorale: 0x923b32,
+        [kit.dyed && kit.armour]: kit.dyed, vest: 0xf1ad56, hide: 0x8d4334, bronze: 0xb07832, imperial: 0xc88c38, mail: 0x788890, pectorale: 0x923b32,
       }[kit.armour] ||
         (kit.armour ? ivory : 0xc5996c),
-      shroud ? 0xb9c8e2 : cloak ? 0x763197 : 0x37767b,
+      kit.dyed ? 0x7a4a2c : shroud ? 0xb9c8e2 : cloak ? 0x763197 : 0x37767b,
       0x432321,
       0xe2925f,
     ],

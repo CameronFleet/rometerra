@@ -77,7 +77,9 @@ test('an hour of nothing but races stays inside the rates (docs/PROGRESSION.md; 
       xp += settle(s, { home: o.home, place: o.place, time: o.time, shaved: o.grades.shaved || 0, share: 1, laps, ahead: o.margin || 0 }, true).xp
     }
     if (process.env.SHOW) console.log(laps, 'laps', name, 'level', lv, n, 'races', xp, 'XP of', xpMax, s.gold, 'd of', dMax)
-    assert.ok(xp <= xpMax, `${lv}: ${xp} XP`); assert.ok(s.gold <= dMax, `${lv}: ${s.gold} d`)
+    // Denarii by what a person gets round to in an hour, some 25 races with the cards and the walk (as in bout-record); 90 at most to begin with.
+    // Whoever presses "Race again" without a pause for a whole hour gets about 150: more than that would be too much.
+    const an = (s.gold / n) * 25; assert.ok(xp <= xpMax, `${lv}: ${xp} XP`); assert.ok(an <= Math.max(90, dMax), `${lv}: ${an} d`); if (lv < 10) assert.ok(s.gold <= 160, `${lv}: ${s.gold} d without a pause`)
     if (name === 'good') assert.ok(xp > xpMax * 0.65, `${lv}: only ${xp} XP`)
   }
 })

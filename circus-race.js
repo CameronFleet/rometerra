@@ -37,7 +37,7 @@ export function circusStage(ctx) {
       pay(result) { if (how.kind === 'rough') return null; const paid = settle(s, result, how.kind === 'free'); ctx.save(); return paid },
       settings: () => { document.body.classList.add('setting'); ctx.menu('Settings') },
       mute: () => ((s.sound = s.sound === false), ctx.save(), s.sound),
-      closed(status, result) { stage = null; busy.word = ''; busy.at = null; ctx.hud(); setTimeout(() => how.end?.(status, result), 700) }, // (the street has to be drawn again before anybody is framed in it)
+      closed(status, result) { stage = null; dress(how.kind === 'free' ? colourOf(s) : how.kind === 'white' ? 'white' : ''); look = 1; busy.word = ''; busy.at = null; ctx.hud(); setTimeout(() => how.end?.(status, result), 700) }, // (the street has to be drawn again before anybody is framed in it)
     })
   }
   registerBoss('race-ride', { name: text.title, start: ({ onEnd }) => (open({ kind: 'ride', colour: 'white', end: onEnd }), () => stage?.quit()) })
@@ -45,6 +45,20 @@ export function circusStage(ctx) {
     if (r) s.flags = { ...s.flags, 'race-end': r.state === 'loose' ? 'alone' : r.state === 'drag' ? 'dragged' : r.place === 1 ? 'first' : r.spares ? 'spare' : r.place < 4 ? 'placed' : 'last' }
     onEnd(status)
   } }), () => stage?.quit()) })
+
+  // His colour's tunic, from the race until he leaves the Circus; and the lens on the open side of him there, never behind the stable's roof.
+  const DYES = { red: 0xb3261f, white: 0xf3ead6, blue: 0x2468b4, green: 0x2f8f45 }
+  let worn = '', look = 0, talked = false
+  function dress(colour) { if (colour !== worn) (worn = colour), view.lend(colour ? { armour: 'dyed', dyed: DYES[colour] } : null) }
+  function face(dt) {
+    const near = hypot(p.x - door.x, p.z - door.z) < 5, talks = !!document.querySelector('#veil:not([hidden])')
+    if (talks) return void (talked = near)
+    if (talked) (talked = false), (look = 1)
+    if (!(look > 0)) return
+    const yaw = 0 // (looked at from all sides: only from the south is there open ground between the lens and him)
+    if ((look -= dt * 2) <= 0 || !near) return void ((look = 0), view.aimLens(null))
+    view.aimLens({ yaw, pitch: 0.3, zoom: 25, quick: true })
+  }
 
   // ---- Celsa
   label.id = 'circusLabel'
@@ -75,19 +89,21 @@ export function circusStage(ctx) {
     if (k === 'begin') return m1.begin(QUEST), ctx.close(), ctx.notify(text.hints.titus, 5000)
     if (k === 'race') return open({ kind: 'free', colour: colourOf(s) })
     if (k === 'colour') return menu(text.colour.note, text.colour.options.map((c) => ctx.btn(c.name, 'circus paint:' + c.id, c.id === colourOf(s))).join(''))
-    if (k?.startsWith('paint:')) return paint(s, k.slice(6)), ctx.save(), menu(text.colour.changed[1], ctx.btn(text.atCircus.button + ' · ' + text.atCircus.laps, 'circus race', true) + ctx.btn(text.atCircus.leave, 'close'))
+    if (k?.startsWith('paint:')) return paint(s, k.slice(6)), dress(k.slice(6)), ctx.save(), menu(text.colour.changed[1], ctx.btn(text.atCircus.button + ' · ' + text.atCircus.laps, 'circus race', true) + ctx.btn(text.atCircus.leave, 'close'))
   }
   function street(t) {
     const dt = Math.min(0.1, (t - last) / 1000)
     last = t
     // The colour he chose in the quest is his from then on.
-    if (s.flags?.['race-colour'] && !seen(s).colour) paint(s, s.flags['race-colour'])
+    if (s.flags?.['race-colour'] && !seen(s).colour) paint(s, s.flags['race-colour']), dress(s.flags['race-colour'])
     const d = hypot(p.x - at.x, p.z - at.z), near = d < 110 && !view.region
     if (near && !folk) {
       folk = standIn('celsa')
       folk.position.set(at.x, 0, at.z)
       view.scene.add(folk)
     }
+    if (worn && (d > 60 || view.region)) dress('')
+    if (near) face(dt); else look = 0
     label.hidden = true
     if (folk) folk.visible = near
     if (near && d < 26 && !ctx.busy() && !document.body.classList.contains('opening')) {

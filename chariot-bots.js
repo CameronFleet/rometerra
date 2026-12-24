@@ -77,7 +77,7 @@ export function bad(roll) {
 // A stranger, who has only what is on the screen: the pill (its arrow is the one gesture he makes), the band on the sand and the wall. He is
 // `late` ms behind everything, slides as far as he guesses, does the wrong thing now and then. On the second lap he remembers the posts.
 // see(r, q) gives the pill { say, way } or null: here from the rules, in the browser from the page (tests/chariot-drive.js).
-const WAY = { hold: 'down', lean: 'left', in: 'left', free: 'up', now: 'up', rest: 'off', ease: 'off' }
+const WAY = { hold: 'down', lean: 'left', back: 'left', deep: 'left', in: 'left', free: 'up', now: 'up', rest: 'off', ease: 'off' }
 export const shows = (r, q) => { const m = tutor(r, q); return m.say ? { say: m.say, way: WAY[m.say] ?? (m.side < 0 ? 'left' : m.side > 0 ? 'right' : '') } : null }
 export const reader = (late = 250, wrong = 0.06, see = shows) => (roll) => {
   const queue = [], slow = () => (late / 1000) * (0.8 + 0.5 * roll())

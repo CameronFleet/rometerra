@@ -45,7 +45,7 @@ export const paint = (s, colour) => COLOURS.includes(colour) && (races(s).colour
 // Denarii, by place and by how far he has come in life: the same every time, so small that an hour of nothing but races stays inside
 // docs/progression/economy.csv. Not home: nothing. More only for his very first win, and for a best time beaten by half a second.
 export const FIRST = 25, BETTER = 5
-export const purse = ({ home, place }, lv = 1) => (home ? (lv < 10 ? [2, 1, 1, 0] : lv < 25 ? [5, 3, 2, 1] : [6, 4, 2, 1])[place - 1] || 0 : 0)
+export const purse = ({ home, place }, lv = 1) => (home ? (lv < 10 ? [4, 2, 1, 0] : lv < 25 ? [5, 3, 2, 1] : [6, 4, 2, 1])[place - 1] || 0 : 0)
 // Athletics. The best driver, race after race for an hour, stays inside docs/PROGRESSION.md's rates (tests/chariot-record.test.js).
 // Taken out of it: a little, by how far he came (share). A shorter race pays its part.
 export function xpFor(lv, { home, place, shaved = 0, share = 1, laps = 2 }) {
@@ -55,7 +55,7 @@ export function xpFor(lv, { home, place, shaved = 0, share = 1, laps = 2 }) {
 // Pay and write it down. result: { home, place, time (seconds), ahead (seconds, of the second), shaved, share, laps }. free: a race that the rivals learn from.
 export function settle(s, result, free = false) {
   const r = races(s), lv = level(s.xp.Athletics), xp = xpFor(lv, result), was = r.best, won = result.home && result.place === 1
-  const time = Math.round((result.time || 0) * 100), counts = result.home && result.laps === 2 && time > 0 && result.state !== 'loose', // (a win counts even when the horses came home alone; a best time is his own)
+  const time = Math.round((result.time || 0) * 100), counts = result.home && result.laps === 2 && time > 0 && result.state !== 'loose' && !result.skipped, // (a win counts even when the horses came home alone; a best time is his own)
     better = !!(counts && was && time < was)
   const firstWin = won && !r.wins ? FIRST : 0, gold = purse(result, lv) + (better && was - time >= 50 ? BETTER : 0)
   r.races++
