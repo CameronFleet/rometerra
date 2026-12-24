@@ -15,7 +15,22 @@ const PLAN = '<script src="city-data.js"></script><script src="city-houses.js"><
 const files = new Map()
 for (const file of [...publicFiles, ...['three'].map((pkg) => 'node_modules/' + pkg + '/LICENSE')]) files.set(file, await readFile(file))
 files.set('voice-index.js', Buffer.from(manifest))
-files.set('music-list.js', Buffer.from(songs))
+// The recordings are not in here: all releases share one folder for them, /music/ on the server, each with its hash in its name, so
+// a changed one is a new file and a page left open keeps its own. The list names them so; music-files.txt says what has to be there.
+{
+  const sums = new Map()
+  const list = JSON.parse(songs.replace('export default ', ''), (k, v) => {
+    if (typeof v !== 'string' || !v.endsWith('.mp3')) return v
+    const bytes = files.get('music/' + v)
+    if (!bytes) throw Error('music.json names ' + v + ', which is not in music/')
+    const sum = createHash('sha256').update(bytes).digest('hex'), name = v.slice(0, -4) + '.' + sum.slice(0, 12) + '.mp3'
+    sums.set(name, sum)
+    return name
+  })
+  for (const f of [...files.keys()]) if (/^music\/.*\.mp3$/.test(f)) files.delete(f)
+  files.set('music-list.js', Buffer.from('export default ' + JSON.stringify(list)))
+  files.set('music-files.txt', Buffer.from([...sums].sort().map(([name, sum]) => sum + '  ' + name + '\n').join('')))
+}
 // The bigger city (extent.js: LIVE = 2, or ROME_LIVE=2 for a test build): its plan is read by the page before anything
 // else, and it loads by area from what tools/stream-bake.js made. Baked for another plan, or not at all: no build.
 const live = Number(process.env.ROME_LIVE) || LIVE

@@ -1,10 +1,12 @@
 // The races, seen from the street: Celsa and Tonsor outside the starting gates, and the way in. The race itself
 // (chariot-view.js and its models) is fetched when somebody first climbs in.
 // One main.js stage: circus = circusStage({...}); circus.frame(t) in the loop, .pick on a tap, .key on a key, .act for its buttons.
-import { great, without } from './great.js'
+import { great, without, inGreat, lowMiddle } from './great.js'
 import { registerBoss } from './registry.js'
+import { quests as registry } from './quests/index.js'
+import { missing } from './quests.js'
 import { standIn } from './cutscene-set.js'
-import { text } from './quests/text-races.js'
+import { text, cast } from './quests/text-races.js'
 import { STABLES, racePlaces } from './quests/races.js'
 import { seen, colourOf, paint, settle, levelOf, talkOf, starOf, ribbons, RIBBONS, skipRace } from './chariot-record.js'
 import { busy } from './presence.js'
@@ -44,7 +46,11 @@ export function circusStage(ctx) {
       closed(status, result) { stage = null; dress(how.kind === 'free' ? colourOf(s) : how.kind === 'white' ? 'white' : ''); look = 1; busy.word = ''; busy.at = null; ctx.hud(); setTimeout(() => how.end?.(status, result), 700) }, // (the street has to be drawn again before anybody is framed in it)
     })
   }
-  registerBoss('race-ride', { name: text.title, start: ({ onEnd }) => (open({ kind: 'ride', colour: 'white', end: onEnd }), () => stage?.quit()) })
+  registerBoss('race-ride', { name: text.title, start: ({ onEnd }) => (open({ kind: 'ride', colour: 'white', end(status) {
+    onEnd(status)
+    // Far from the stables (the button in the Circus) the race still follows the ride at once.
+    if (status === 'won' && s.quests?.[QUEST]?.at === 3 && !stage && !loading && document.querySelector('#veil').hidden) m1.run(QUEST, 'race-stables')
+  } }), () => stage?.quit()) })
   registerBoss('race-white', { name: text.title, skip: skipRace, start: ({ onEnd }) => (open({ kind: 'white', colour: 'white', end(status, r) {
     if (r) s.flags = { ...s.flags, 'race-end': (r.state === 'loose' ? 'alone' : r.state === 'drag' ? 'dragged' : r.place === 1 ? 'first' : r.spares ? 'spare' : r.place < 4 ? 'placed' : 'last') + (r.leant ? '' : '-shy') }
     onEnd(status)
@@ -74,24 +80,48 @@ export function circusStage(ctx) {
   document.head.append(style)
   const waits = () => s.quests?.[QUEST]?.at === 2 && !s.quests[QUEST].done // (the ride: it is Sura's chariot)
   const done = () => !!s.quests?.[QUEST]?.done, may = () => done() || !!seen(s).colour
+  // ---- "Race", wherever in the Circus he stands: never a walk first.
+  const inside = () => !view.region && inGreat(C, p)
+  function here() {
+    const st = s.quests?.[QUEST], G = text.atCircus
+    if (done() || (st && st.at > 3)) return open({ kind: 'free', colour: colourOf(s) })
+    if (st?.at >= 2) return s.focus = 'q:' + QUEST, m1.run(QUEST, 'race-stables')
+    const need = st ? [] : missing(s, registry[QUEST])
+    if (need.length || s.intro != null) return menu(G.locked + ' ' + G.first.replace('{name}', registry[need[0]?.id || 'prologue'].name), ctx.btn('Close', 'close', true), undefined, false)
+    ctx.display('circus', text.title, '')
+    ctx.speak(ctx.panel, G.short.map((l) => l[1]), cast.narrator.name, text.title, ctx.btn(G.climb, 'circus climb', true) + ctx.btn(G.leave, 'close'), '')
+  }
+  // The two talks before the ride (Titus, Sura) have just been told; they pay nothing, so nothing is lost or paid twice.
+  function climb() {
+    ctx.close()
+    if (!s.quests?.[QUEST]) m1.begin(QUEST)
+    const st = s.quests?.[QUEST]
+    if (!st || st.done) return
+    if (st.at < 2) st.at = 2
+    s.focus = 'q:' + QUEST
+    ctx.close(); ctx.save(); ctx.hud()
+    m1.run(QUEST, 'race-stables')
+  }
   const go = () => (hypot(p.x - door.x, p.z - door.z) < 4 ? greet() : ctx.travel({ x: door.x, z: door.z, arrival: greet }))
-  label.addEventListener('click', (e) => (e.stopPropagation(), go()))
+  label.addEventListener('click', (e) => (e.stopPropagation(), label.dataset.for === 'here' ? here() : go()))
   const nameOf = (c) => Object.values(text.rivals).find((q) => q.colour === c).name
   // Her board: how often he has won, and when the next ribbon comes.
   const board = () => { const n = seen(s).wins, G = text.atCircus, next = RIBBONS[ribbons(n)]; return n || next ? (n === 1 ? G.win1 : G.wins.replace('{n}', n)) + (next ? ' · ' + G.ribbonAt.replace('{n}', next) : '') : '' }
-  function menu(line, buttons, role = text.atCircus.role) {
+  function menu(line, buttons, role = text.atCircus.role, look = true) {
     ctx.display('circus', text.atCircus.name, '')
-    view.frameTalk?.('race-stables', p, 'celsa')
+    if (look) view.frameTalk?.('race-stables', p, 'celsa')
     ctx.speak(ctx.panel, [line], text.atCircus.name, role, buttons, '')
   }
   function greet() {
     const G = text.atCircus, st = s.quests?.[QUEST]
     if (st && !st.done && m1.act('m1', 'golog', QUEST)) return
-    if (!may()) return s.quests?.prologue?.done && s.intro == null ? menu(G.greet[0], ctx.btn('Begin · ' + text.title, 'circus begin', true) + ctx.btn(G.leave, 'close')) : menu(G.locked, ctx.btn(G.leave, 'close', true))
+    if (!may()) return s.quests?.prologue?.done && s.intro == null ? menu(G.greet[0], ctx.btn('Begin · ' + text.title, 'circus here', true) + ctx.btn(G.leave, 'close')) : menu(G.locked, ctx.btn(G.leave, 'close', true))
     menu(((talkOf(s) && G.learnt[talkOf(s)]) || G.greet[greeted++ % G.greet.length]) + ' ' + G.watch.replace('{name}', nameOf(starOf(s))), ctx.btn(G.button + ' · ' + G.laps, 'circus race', true) + ctx.btn(G.colourButton, 'circus colour') + ctx.btn(G.leave, 'close'), board())
   }
   function act(k) {
-    if (k === 'begin') return m1.begin(QUEST), ctx.close(), ctx.notify(text.hints.titus, 5000)
+    if (k === 'here') return ctx.close(), here()
+    if (k === 'climb') return climb()
+    if (k === 'door') return ctx.close(), inside() ? here() : go() // (the map's card, the errand)
     if (k === 'race') return open({ kind: 'free', colour: colourOf(s) })
     if (k === 'colour') return menu(text.colour.note, text.colour.options.map((c) => ctx.btn(c.name, 'circus paint:' + c.id, c.id === colourOf(s))).join(''))
     if (k?.startsWith('paint:')) return paint(s, k.slice(6)), dress(k.slice(6)), ctx.save(), menu(text.colour.changed[1], ctx.btn(text.atCircus.button + ' · ' + text.atCircus.laps, 'circus race', true) + ctx.btn(text.atCircus.leave, 'close'))
@@ -110,7 +140,8 @@ export function circusStage(ctx) {
     if (worn && (d > 60 || view.region)) dress('')
     if (near) face(dt); else look = 0
     label.hidden = true
-    { const now = waits() ? 'ride' : ''; if (label.dataset.for !== now) (label.dataset.for = now), (label.innerHTML = now ? '<b>' + text.atCircus.ride[0] + '</b><small>' + text.atCircus.ride[1] + '</small>' : '<b>' + text.atCircus.name + '</b><small>' + text.atCircus.button + '</small>') }
+    const name = (now) => {  if (label.dataset.for !== now) (label.dataset.for = now), (label.innerHTML = now === 'ride' ? '<b>' + text.atCircus.ride[0] + '</b><small>' + text.atCircus.ride[1] + '</small>' : '<b>' + (now ? text.atCircus.here : text.atCircus.name) + '</b><small>' + text.atCircus.button + '</small>') }
+    name(waits() ? 'ride' : '')
     if (folk) folk.visible = near
     if (near && d < 26 && !ctx.busy() && !document.body.classList.contains('opening')) {
       folk.rotation.y = atan2(door.x - at.x, door.z - at.z)
@@ -118,6 +149,12 @@ export function circusStage(ctx) {
       // Beside her there is always a way in, wherever the camera looks: the label then stays at the edge of the picture.
       const close = d < 9, X = seen1 ? x : innerWidth / 2, Y = seen1 ? y : foot
       if (close || (seen1 && x > 50 && x < innerWidth - 50 && y > top && y < foot)) (label.hidden = false), (label.style.transform = `translate(${round(Math.max(60, Math.min(innerWidth - 60, X)))}px,${round(Math.max(top, Math.min(foot, Y)))}px)`)
+    }
+    // Anywhere else in the Circus: low in the middle of the picture, where the thumb is.
+    if (label.hidden && inside() && !ctx.busy() && document.querySelector('#veil').hidden && !document.body.classList.contains('opening')) {
+      name('here')
+      label.hidden = false
+      label.style.transform = `translate(${lowMiddle().join('px,')}px) translate(calc(44px - 50%))`
     }
     // Once, in a quiet moment, that there is something at the Circus.
     if (s.flags?.['race-told'] || s.quests?.[QUEST]) return
@@ -147,6 +184,8 @@ export function circusStage(ctx) {
     act,
     open,
     greet,
+    inside,
+    doorWord: () => (inside() ? text.atCircus.button : text.atCircus.door), // the Circus's card on the map
     pick(x, y) {
       if (!folk?.visible || ctx.busy()) return false
       const [u, v, z] = view.screen({ x: at.x, z: at.z }, 1.1)

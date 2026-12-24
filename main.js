@@ -18,6 +18,8 @@ import { discard, pickup, expire, quantity } from './satchel.js'
 import { progress, promotions, destination } from './game.js'
 import { jobs, available, accept, deliver } from './jobs.js'
 import { errandsView } from './errands-view.js'
+import { witnessesLeft } from './errands.js'
+import { errandDone } from './done-view.js'
 import { streetEvents, ledger, posts, charter, episodes } from './civic.js'
 import { score } from './audio.js'
 import { jukebox } from './music.js' // the score
@@ -429,7 +431,7 @@ function celebrate() {
     function count(t) {
       const u = Math.min(1, Math.max(0, (t - start) / 440))
       const n = Math.round(from + (cash - from) * u)
-      label.textContent = n % 16 ? Math.floor(n / 16) + ' d ' + (n % 16) + ' as' : coins(n)
+      label.textContent = purse(n).text
       if (u < 1) coinFrame = requestAnimationFrame(count)
     }
     count(start)
@@ -1083,12 +1085,18 @@ function groundLabels() {
   }
 }
 
+// What he is at, [name, next step]: the line over the bottom bar, the title page and the top of the Quests page all say this.
+function doing() {
+  const quest = questResume(s), extra = quest ? null : trackedExtra(s)
+  if (quest) return quest // M1 hook: the followed story quest
+  if (extra) return [extra[0], 'Find ' + extra[1].name]
+  if (s.errand) return [jobs[s.errand][0], (({ type, name }) => (type === 'gather' ? 'Gather at ' : 'Deliver to ') + name)(sites[destination(s).id])]
+  return [task(s)[1], direction()]
+}
 function hud() {
   if (s.focus === 'bath' && s.bath.step >= 4) delete s.focus
   if (!mini.mapView) sizeMap()
   duel.sync()
-  const t = task(s)
-  const m = mission(s)
   const extra = trackedExtra(s)
   const active = (extra?.[1] || destination(s)).id
   meleeAction()
@@ -1099,17 +1107,7 @@ function hud() {
     xpbar(total(s) / 3) +
     (({ text, title }) => '<label title="' + title + '">' + text + '</label>')(purse(money(s))) // M1 hook: short purse for the phone header
   celebrate()
-  $('#quest').innerHTML = '<strong>' + t[1] + '</strong><span>' + direction(t) + '</span>'
-  if (s.errand)
-    $('#quest').innerHTML =
-      '<strong>' +
-      jobs[s.errand][0] +
-      '</strong><span>' +
-      (sites[active].type === 'gather' ? 'Gather at ' : 'Deliver to ') +
-      sites[active].name +
-      '</span>'
-  if (extra)
-    $('#quest').innerHTML = '<strong>' + extra[0] + '</strong><span>Find ' + extra[1].name + '</span>'
+  $('#quest').innerHTML = (([name, step]) => '<strong>' + name + '</strong><span>' + step + '</span>')(doing())
   $('#quest').insertAdjacentHTML('beforeend', '<small id="range"></small>')
   m1.hud($('#quest')) // M1 hook: the followed quest's step and the Fasti strip
   headed = pickedWay()
@@ -1167,14 +1165,17 @@ function showNotice(el, msg, duration) {
   el.style.opacity = 1
   if (duration !== 5200) noticeTimer = setTimeout(() => (el.style.opacity = 0), duration)
 }
-function change(fn) {
+// errand: the name of an errand that is over once this has been paid for (done-view.js).
+function change(fn, errand) {
   const before = rank(s),
+    gold = s.gold,
     xp = { ...s.xp }
   const result = fn()
   if (!result) return false
   const up = Object.keys(xp).find((k) => level(xp[k]) < level(s.xp[k]))
   // The stamp already announces skill levels. Keep the item or payment visible too.
-  notify(!up && rank(s) > before ? result + ' · Lucius reached level ' + rank(s) : result)
+  if (errand && s.gold > gold) errandDone(notices, errand, { gold, xp }, s)
+  else notify(!up && rank(s) > before ? result + ' · Lucius reached level ' + rank(s) : result)
   if (!up) sound([523, 659], 0.29)
   save()
   hud()
@@ -1268,7 +1269,7 @@ const feud = campaign(s, { btn, actions, display, close, travel, save, hud, soun
 const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel, travel }) // M2 hook: travel to the Ara Martis after the drill
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
-const m1 = questsStage(s, view, { feud: () => feud.parts(), errands: () => chores, p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))), pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
+const m1 = questsStage(s, view, { told: (skills) => [notices.current, ...notices.waiting].forEach((id) => id?.startsWith('level ') && id.slice(6).split(' ').every((k) => skills.includes(k)) && notices.drop(id)), feud: () => feud.parts(), errands: () => chores, doing: () => (isTracked(s) ? { said: doing(), at: currentGoal() } : null), onPage: () => (docked() ? dockPage : page) === 'Journal', p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))), pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
 const sk = skillsStage(s, view, { p, save, hud, notify, sound, close, display, btn, m1, travel, journey: (a, d) => journey(a, d, view.yaw), getPath: () => path, walk: (steps) => (stop(), (path = steps), document.body.classList.add('moving')) }) // M2 hook
 const questArena = arenaStage({ s, p, view, patrol, travel, save, hud, notify, sound, halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // quest arena hook: quest fights on the street's combat (arena.js)
 const sand = sandStage({ s, p, view, patrol, m1, travel, save, hud, notify, sound, audio, act: (k) => act(k), busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active(), halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // games
@@ -1401,7 +1402,8 @@ function grandCard(el, n) {
   if (!e || e.act === 'waypoint') waypoint = { x: n.x, z: n.z }
   const line = e ? cardLine(e) : ''
   el.innerHTML = '<button class="mcX" data-act="mapclear" aria-label="Close this card">×</button><strong>' + (e ? e.name : 'Open ground') + '</strong>' + (line ? '<p>' + line + '</p>' : '') +
-    '<small>' + (e ? (e.sub && e.sub !== 'Landmark' ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small>' + btn('Take me there', e && e.act !== 'waypoint' ? e.act : 'waypoint', true)
+    '<small>' + (e ? (e.sub && e.sub !== 'Landmark' ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small>' + btn('Take me there', e && e.act !== 'waypoint' ? e.act : 'waypoint', true) +
+    (e?.key === 'go:circus' ? btn(race.doorWord(), 'circus door', true) : '') // races
 }
 function mapFilters() {
   const el = $('#mapFilters')
@@ -1817,20 +1819,19 @@ function menu(name, auto = false) {
   const teachingSkills = !auto && name === 'Skills' && s.intro === 6
   if (teachingSkills) teach('skills')
   if (name === 'Inventory') {
+    const undo = undoDrop ? actions(btn('Undo drop · ' + title(undoDrop.k), 'recover', true)) : ''
+    const lesson = s.intro === 4 && (!spare(s, 'bread') || s.meal >= healing.bread) ? btn('Eat a practice ration', 'practiceFood', true) : ''
+    const full = grid(s, btn, !desk).replace('<span>', m1.door('papers') + '<span>') // (his papers, beside what he carries)
+    const notes = [...(s.laurel ? ['Laurel · ' + s.laurel + ' harvests left'] : []), ...(s.meal ? ['Prepared · +' + s.meal + ' HP'] : [])]
     display(
       name,
-      'Inventory',
-      (undoDrop ? actions(btn('Undo drop · ' + title(undoDrop.k), 'recover', true)) : '') +
-        (s.intro === 4 && (!spare(s, 'bread') || s.meal >= healing.bread)
-          ? btn('Eat a practice ration', 'practiceFood', true)
-          : '') +
-        (desk ? grid(s, btn).replace('Hold for actions', 'Right-click or hold for actions') : grid(s, btn)).replace('</b><span>', '</b>' + m1.door('papers') + '<span>') + // (his papers, beside what he carries)
-        (s.laurel ? '<p>Laurel · ' + s.laurel + ' harvests left</p>' : '') +
-        (s.meal ? '<p>Prepared · +' + s.meal + ' HP</p>' : ''),
+      desk ? 'Inventory' : 'Inventory <small>' + contents(s).length + ' / 30</small>',
+      desk ? undo + lesson + full.replace('Hold for actions', 'Right-click or hold for actions') + notes.map((n) => '<p>' + n + '</p>').join('')
+        : full.replace(/<small>.*?<\/small>/, (hint) => (undo || lesson || hint) + (notes.length ? '<small>' + notes.join(' · ') + '</small>' : '')), // (one screen: what he can do now stands where the hint was)
       'carry',
     )
   } else if (name === 'Equipment') {
-    display(name, 'Equipment', doll(s, fighter(s), btn), 'carry')
+    display(name, 'Equipment', doll(s, fighter(s), btn, !desk), 'carry')
     const host = $('.portrait')
     if (!(s.tips & 16)) {
       host.classList.add('teachTurn')
@@ -1917,7 +1918,7 @@ function menu(name, auto = false) {
     mountMap()
   } else if (name === 'Journal') {
     if (!auto) teach('journal')
-    const q = m1.journal(), box = docked() ? dockBody : panel, at = journalAt // (journal.js; the errands are on the map, errands.js)
+    const q = m1.journal(!auto), box = docked() ? dockBody : panel, at = journalAt // (journal.js; the errands are on the map, errands.js)
     if (at.key === '') at.y = box.dataset.page === name ? box.scrollTop : 0
     const on = box.contains(document.activeElement) && document.activeElement.dataset.act // (the keyboard stays on the button it pressed)
     display(name, q.title, q.html)
@@ -2318,7 +2319,7 @@ function arrive() {
         ' · ' +
         (school ? 'Training kit · Balearic sling and 24 glandes' : n.job) +
         (bathing ? '  +6 HP next fight' : '') +
-        (first ? '  +8 Oratory · +' + (s.survey.length % 4 === 0 ? 36 : 6) + ' d' : ''),
+        (first ? '  +8 Oratory · +' + (s.survey.length % 4 === 0 ? 36 : 6) + ' d · ' + witnessesLeft(s, p) : ''),
       5200,
     )
   }
@@ -2554,11 +2555,12 @@ function act(value) {
     return
   }
   if (a === 'tale') {
+    const was = { gold: s.gold, xp: { ...s.xp } }
     if (person && progressTale(s, +k, person.id)) {
       close()
       save()
       hud()
-      if (!taleStep(s, +k)) notify('Story complete · +6 denarii · +12 Oratory XP')
+      if (!taleStep(s, +k)) errandDone(notices, tales[+k][0], was, s)
     }
     return
   }
@@ -2750,7 +2752,7 @@ function act(value) {
     return
   }
   if (a === 'deliver' && person) {
-    if (change(() => deliver(s, person.id))) sound.tell('letter'), close()
+    if (change(() => deliver(s, person.id), jobs[s.errand]?.[0])) sound.tell('letter'), close()
     return
   }
 
@@ -2986,7 +2988,7 @@ function act(value) {
       break
     case 'finish': {
       const id = person.id
-      if (change(() => finish(s, id, k))) {
+      if (change(() => finish(s, id, k), k !== 'main' && task(s, k)?.[1])) {
         close()
         if (k === 'main' && s.step === 1) lesson(4, 'Hold a place to examine it · Pinch to zoom')
         if (k === 'main' && s.step === 2)
@@ -3923,9 +3925,9 @@ welcome.innerHTML =
       'm ' +
       (s.played % 60) +
       's</small><h2>' +
-      (lessonFor(s) ? 'First Day in Rome' : questResume(s)?.[0] || task(s)[1]) + // M1 hook: resume the followed story quest
+      (lessonFor(s) ? 'First Day in Rome' : doing()[0]) +
       '</h2><p>' +
-      ((lessonFor(s) && clicks(lessonFor(s)[1])) || questResume(s)?.[1] || (s.bath.inside ? 'Continue in the baths' : direction())) +
+      ((lessonFor(s) && clicks(lessonFor(s)[1])) || (s.bath.inside && !questResume(s) ? 'Continue in the baths' : doing()[1])) +
       '</p>' +
       ink.news() // M1 hook: a veteran's "New story · Ink and Wax"
     : '<h2>' + sliceText.prologue.title + '</h2><p>' + sliceText.wiring.prologue.welcome + '</p>') + // M1 hook
