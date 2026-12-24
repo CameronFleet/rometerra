@@ -9,6 +9,7 @@ import { models, POSES, UNIT } from './chariot-models.js'
 import { raceSound } from './chariot-sound.js'
 import { ribbons } from './chariot-record.js'
 import { figure, merge, M as at3 } from './hearth-view.js'
+import { dye, VOLUSIUS } from './cutscene-set.js'
 import { great, without } from './great.js'
 import { hands as RAKERS } from './tools/street/plan/circus.js'
 const { PI, sin, cos, min, max, abs, hypot, atan2, exp, floor } = Math
@@ -52,7 +53,7 @@ function stage() {
   // Volusius near by, while he speaks before the quest's race: his box, and himself with the cloth held out.
   const speaker = () => { if (kinds.speaker) return
     const g = geometry('starter'), y = g.attributes.position, ix = g.index.array, out = []; for (let i = 0; i < ix.length; i += 3) if (max(y.getY(ix[i]), y.getY(ix[i + 1]), y.getY(ix[i + 2])) < 2.9) out.push(ix[i], ix[i + 1], ix[i + 2]); g.setIndex(out); add('stand', 1, g)
-    const linen = new T.BoxGeometry(1, 1, 1), him = merge(figure('titus', 0, 0, 0, [[0xdaa031, 0xf6ecd8], [0xdaa032, 0xf6ecd8]], () => [[linen, 0xfffdf6, at3(0, -0.34, 0.02, 0.3, 0.66, 0.06)], [linen, 0xe9dfc9, at3(0.09, -0.3, -0.03, 0.2, 0.56, 0.05)]])); for (const k of Object.keys(him.attributes)) if (!['position', 'color'].includes(k)) him.deleteAttribute(k)
+    const linen = new T.BoxGeometry(1, 1, 1), him = merge(dye(figure('titus', 0, 0, 0, [], () => [[linen, 0xfffdf6, at3(0, -0.34, 0.02, 0.3, 0.66, 0.06)], [linen, 0xe9dfc9, at3(0.09, -0.3, -0.03, 0.2, 0.56, 0.05)]]), VOLUSIUS)); for (const k of Object.keys(him.attributes)) if (!['position', 'color'].includes(k)) him.deleteAttribute(k)
     add('speaker', 1, him) }
   for (const k of ['rake', 'groom']) add(k, 30), add(k + 'Dyed', 30)
   // Reins: a thin band from his hands to each horse's bit.
@@ -461,8 +462,8 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
         // Close behind on the straight and well to one side, he is seen beside the wheel (camera() makes room); anywhere else behind he would hide everything.
         back > (a.away ? 2.4 : 3) && back < 18 ? !(back < (a.away ? 7 : 8) && abs(q.d - race.you.d) > (a.away ? 3.7 : 3.3) && !part(race.you.s).arc && race.you.state === 'drive') : hypot(ax - lx, az - lz) < (a.away ? 8 : 7)) || (honour && !q.you && hypot(ax - lx, az - lz) < 17)
       a.veil = clamp((a.veil || 0) + (a.away ? 5 : -5) * dt)
-      if (a.away && back < 9 && q.colour === chaser(9)?.colour) { // not drawn, but close: the shadow of his four horses runs up beside him, one soft shape
-        const k = clamp((9 - back) / 4), in1 = clamp((race.you.d - q.d) * 0.3, -1.3, 1.3), long = 5.4 + 0.25 * sin(a.stride * 2 * PI), [sx, sz, sy] = place(q.s + 1.2 + long / 2, q.d + in1)
+      if (a.away && !honour && back < 9 && q.colour === chaser(9)?.colour) { // not drawn, but close: the shadow of his four horses runs up beside him, one soft shape
+        const k = clamp((9 - back) / 4), long = 5.4 + 0.25 * sin(a.stride * 2 * PI), [sx, sz, sy] = place(q.s + 1.2 + long / 2, q.d)
         sc.team.visible = true; sc.team.material.opacity = 0.62 * k; sc.team.position.set(sx, FLOOR + 0.035, sz); sc.team.rotation.set(0, sy, 0); sc.team.scale.set(4.6, 1, long)
         a.stride += (q.v / 5.7) * dt
       }
@@ -501,7 +502,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
         if (q.state !== 'loose' && q.state !== 'out' && !mount) {
           const bx = X + sin(turn) * 1.2, bz = Z + cos(turn) * 1.2, by = FLOOR + rise + 1.72, far = q.state === 'drag'
           const at = far ? a.man : null, side = off ? 0 : ride ? held2 : 0, hX = far ? at[0] : a.axle[0] + sin(a.yaw) * 0.45 + cos(a.yaw) * side, hZ = far ? at[1] : a.axle[1] + cos(a.yaw) * 0.45 - sin(a.yaw) * side, hY = far ? 0.55 : FLOOR + 1.62, t = 0.022, n = band++ * 12
-          if (hX !== undefined) bands.set([hX - cos(yaw) * t, hY, hZ + sin(yaw) * t, hX + cos(yaw) * t, hY, hZ - sin(yaw) * t, bx - cos(yaw) * t, by, bz + sin(yaw) * t, bx + cos(yaw) * t, by, bz - sin(yaw) * t], n)
+          if (hX !== undefined && veil < 0.4) bands.set([hX - cos(yaw) * t, hY, hZ + sin(yaw) * t, hX + cos(yaw) * t, hY, hZ - sin(yaw) * t, bx - cos(yaw) * t, by, bz + sin(yaw) * t, bx + cos(yaw) * t, by, bz - sin(yaw) * t], n)
         }
       })
       // The chariot, or what is left of it
@@ -672,7 +673,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
       $('.rush').style.opacity = quick.toFixed(2); if (quick > 0.02) $('.rush').style.transform = `rotate(${(floor(clockT * 14) * 47) % 360}deg)`
       $('.haze').style.opacity = on && q.tucked > 0 && !part(q.s).arc && part(q.s).to > 55 ? 0.3 : act.dusty > clockT && mode === 'run' ? 0.55 : 0; $('.wheel').hidden = !(q.wheel === 1 && q.state === 'drive' && q.done === null)
       const fills = on && (q.gait !== 1 || q.sheltered > 0) && !q.blown && q.breath < 0.97; $('.breath').classList.toggle('fills', fills); if (fills && q.breath < 0.7 && learns() && !part(q.s).arc && q.sheltered > 0 && once.has('shelter') && wait <= 0 && first('green')) tell(text.moments.green.title, false, touchy ? text.moments.green.sub : '', 2)
-      const tails = race.teams.filter((o) => o !== q); for (let i = 0; i < 3; i++) { const o = tails[i], el = $('.tail').children[i], far = o ? q.s - o.s : 99; el.hidden = !(on && o && o.state === 'drive' && far > 2.4 && far < 22); if (!el.hidden) (el.style.background = '#' + CLOTH[o.colour].toString(16).padStart(6, '0')), (el.style.left = clamp(50 + (o.d - q.d) * 6.5, 6, 94) + '%'), (el.style.opacity = clamp(1.25 - far / 22, 0.3, 1)) }
+      const tails = race.teams.filter((o) => o !== q); for (let i = 0; i < 3; i++) { const o = tails[i], el = $('.tail').children[i], far = o ? q.s - o.s : 99; el.hidden = !(on && o && o.state === 'drive' && far > 2.4 && far < 46); if (!el.hidden) (el.style.background = '#' + CLOTH[o.colour].toString(16).padStart(6, '0')), (el.style.left = clamp(50 + (o.d - q.d) * 6.5, 6, 94) + '%'), (el.style.opacity = clamp(1.2 - far / 40, 0.35, 1)), (el.style.scale = clamp(1.15 - far / 60, 0.5, 1)) }
     }
     if (key !== shown) { shown = key; const t = NTH[at]; $('.place').innerHTML = at ? t[0] + '<sup>' + t.slice(1) + '</sup>' : ''; $('.lap').textContent = text.race.laps.replace('{n}', n).replace('{of}', race.laps) }
     const drags = q.state === 'drag', name = drags ? text.race.grip : eased ? text.hint.ease : text.race.breath

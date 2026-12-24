@@ -107,6 +107,16 @@ function receiptPage(ox, oz, yaw) {
 
 // ---- Stand-ins: people a quest step speaks with who had no figure in the city (quest-cast.js: where they
 // stand, view.js: when). One merged mesh each, facing +z at the origin; the carter has his carriage and mules.
+// (races: the same as figure()'s own paint, but a shade that is not quite the one named is dyed too)
+export const VOLUSIUS = [[0xdaa031, 0xf6ecd8], [0xb62622, 0x7d2f52], [0x492222, 0x8f8a84]]
+export const dye = (parts, pairs) => {
+  const swaps = pairs.map(([f, t]) => [new T.Color(f), new T.Color(t)])
+  for (const [g] of parts) {
+    const c = g.attributes.color
+    if (c) for (let i = 0; i < c.count; i++) for (const [f, t] of swaps) if (Math.abs(c.getX(i) - f.r) + Math.abs(c.getY(i) - f.g) + Math.abs(c.getZ(i) - f.b) < 0.02) { c.setXYZ(i, t.r, t.g, t.b); break }
+  }
+  return parts
+}
 const looks = {
   vettia: () => figure('livia', 0, 0, 0, [[0xf9d192, 0xf3ead6], [0x99394d, 0x7d2f52]]),
   philo: () => figure('titus', 0, 0, 0, [[0xdaa031, 0x7f8f5a]]),
@@ -122,8 +132,8 @@ const looks = {
   ursus: () => figure('clodian', 0, 0, 0),
   // races: Celsa with Tonsor beside her, Sura and the man with the cloth.
   celsa: () => [...figure('livia', 0, 0, 0, [[0xf9d192, 0x8f9a5c], [0x99394d, 0x6b4a2e]]), ...horse('bay').map(([g, tint, m]) => [g, tint, M(-1.5, 0, -0.5, 1, 1, 1, 0, 0.35, 0).multiply(m)])],
-  sura: () => [...figure('fuller', 0, 0, 0, [[0x567868, 0xf6efe0], [0xfff1ce, 0xe4dac6], [0x322622, 0xa39e96]]), [box, 0xfffaf0, M(-0.47, 0.6, 0.06, 0.2, 0.16, 0.2)]], // (the driver of chariot-view.js: white tunic, grey, a rag round his hand)
-  volusius: () => figure('titus', 0, 0, 0, [[0xdaa031, 0xf6ecd8]]),
+  sura: () => [...dye(figure('fuller', 0, 0, 0), [[0x567868, 0xf6efe0], [0xfff1ce, 0xe4dac6], [0x322622, 0xa39e96], [0x944631, 0xb06a48]]), [box, 0xfffaf0, M(-0.47, 0.6, 0.06, 0.2, 0.16, 0.2)]], // (the driver of chariot-view.js: white tunic, grey, a rag round his hand)
+  volusius: () => dye(figure('titus', 0, 0, 0), VOLUSIUS),
   carter: () => [...figure('porter', 0, 0, 0, [[0xb1976d, 0x8a5a3a], [0x7f573c, 0x3d5a4a]]), ...carriage(-2.6, -1.2, Math.PI)],
 }
 // The hired carriage (a raeda): two mules, four wheels, a leather hood. Local +z is the way it goes.

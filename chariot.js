@@ -509,7 +509,7 @@ function meet(r) {
         a.v += (slow - 0.4 - a.v) * 0.25
       } else {
         const hit = max(0, side * (a.w - b.w)), swap = (a.w + b.w) / 2
-        a.d -= (side * over) / 2 * 0.4; b.d += (side * over) / 2 * 0.4
+        const give = side * min(over * 0.2, 0.09); a.d -= give; b.d += give // (they are pressed apart, never thrown: five metres a second)
         // Pressed against a post by a neighbour is not his own doing: he loses speed there, never a wheel, and the other gives way.
         const inner = side > 0 ? a : b, outer = inner === a ? b : a
         inner.pressed = 0.35; if (part(outer.s).arc) outer.boxed = (outer.boxed || 0) + DT
