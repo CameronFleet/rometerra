@@ -59,6 +59,7 @@ for (const k of ['berners.js', 'berner-model.js', 'otto.js', 'otto-view.js', 'ot
 for (const k of ['quest-status.js', 'dev-tools.js', 'quest-skip.js', 'journal.js', 'journal.css', 'errands.js', 'errands-view.js']) publicFiles.add(k)
 // One big notice at a time (clarity round, 21 Dec 2026).
 publicFiles.add('notices.js')
+for (const k of ['done-view.js', 'done.css']) publicFiles.add(k) // the end of a quest (24 Dec)
 // Mini-game guidance: first-time cards, ghost hand and hints (guide.js, guide-ui.js).
 for (const k of ['guide.js', 'guide-ui.js']) publicFiles.add(k)
 // M2-W11: the streets' lines and the houses' turns, and the open ground they keep clear.
