@@ -381,7 +381,7 @@ function drive(r, q, lean, pull) {
   if (q.state === 'loose') top = q.home ? F.alone + 3.4 * q.trust - (soon ? 1 : 0) : max(0, 11 - (r.t - q.cut.t) * 1.6)
   if (q.done !== null) top = 9
   if (q.state === 'loose' && !q.home && q.v < 0.4) return void (q.state = 'out', q.v = 0, say(r, 'stray', q))
-  if (driven && !p.arc) for (const w of r.things) if (q.s > w.s - 2 && q.s < w.s + w.long + 2 && abs(w.d - q.d) < w.wide + (w.kind === 'wheel' ? 1.5 : 0.6)) {
+  if (driven && !p.arc) for (const w of r.things) if (q.s > w.s - 2 && q.s < w.s + w.long + 2 && abs(w.d - q.d) < w.wide + (HITS[w.kind] || HITS.other)) {
     if (w.kind === 'soft') { top -= F.soft; if (!q.deep) say(r, 'soft', q), oops(r, q, 'soft'); q.deep = 0.4 }
     else if (!(q.clip > 0)) (q.clip = 2), (q.v *= 0.7), (q.w += q.d > w.d ? 4 : -4), (w.hit = r.t), say(r, 'clip', q), oops(r, q, 'clip'), knock(r, q, 'clip')
   }
@@ -539,6 +539,7 @@ export const TUTOR = { hold: 1.8, stands: 1, back: 2, most: 12, extras: 3, opens
 const LASTS = (F.spend * F.sprint) / (F.fast + 2) // breath a metre of the last straight takes
 export const holdAt = 36 // metres before a post where the band lies on the sand
 export const NEAR = [58, 1.1] // how far ahead a thing in his way is named, metres, and how near its side counts
+export const HITS = { wheel: 1.5, other: 0.6 } // how far beside it a team is still hit; it is named a hand's breadth farther out than that
 export function tutor(r, q) {
   const m = (r.tutor ||= { say: '', side: 0, since: -9, n: 0, extras: 0, was: {}, all: [] }), T = TUTOR, age = r.t - m.since
   // Held back, or a full bar on an open straight: "Let them run" is said to everybody, however often, until it is done.
@@ -554,7 +555,7 @@ export function tutor(r, q) {
     return m
   }
   if (!r.going || q.done !== null) return give('')
-  if (q.state === 'drag') return q.goal == null ? give('hang') : m.say === 'spare' && age < 1.3 ? m : give('spare', ((off) => (abs(off) > (m.say === 'spare' && m.side === Math.sign(off) ? 0.9 : 2) ? Math.sign(off) : 0))(q.goalAt - q.d)) // (each stands for a while, and doesn't flicker round the edge)
+  if (q.state === 'drag') return q.goal == null ? give('hang') : m.say === 'spare' && age < 1.3 ? m : give('spare', Math.sign(q.goalAt - F.line)) // (let go, they drift back to their own line: he leans to the spare's side until he has it, and the word changes only when the spare does)
   if (q.state !== 'drive') return give('')
   const p = part(q.s), last = r.end - q.s, post = last > p.to, first = r.teach || (!r.knows && !q.good), held = q.gait === -1, runs = q.gait === 1
   if (q.s < -20) return give(runs && age > 1.4 ? '' : m.say === '' && runs ? '' : 'free')
@@ -566,7 +567,7 @@ export function tutor(r, q) {
     return m.say === 'hold' && age < T.stands ? m : first || m.say === 'lean' || (q.lean > -0.1 && p.u > 0.12) ? give('lean', -1) : give('')
   }
   // What lies in his way comes before every other word, early enough for a slow thumb, as often as it lies there.
-  const w = r.things.concat(r.wrecks.filter((w) => !w.gone).map((w) => ({ ...w, wide: 2, long: 2 }))).filter((w) => w.s + w.long > q.s && w.s - q.s < NEAR[0] && abs(w.d - q.d) < w.wide + NEAR[1]).sort((a, b) => a.s - b.s)[0]
+  const w = r.things.concat(r.wrecks.filter((w) => !w.gone).map((w) => ({ ...w, wide: 2, long: 2 }))).filter((w) => w.s + w.long > q.s && w.s - q.s < NEAR[0] && abs(w.d - q.d) < w.wide + max(NEAR[1], (HITS[w.kind] || 0) + 0.1)).sort((a, b) => a.s - b.s)[0]
   if (w && q.s > 0 && !(m.say === 'free' && !runs && w.s - q.s > 42)) { const inside = w.d - w.wide - 2 > F.touch + 0.6, side = !inside ? 1 : q.d > 13 || w.d > q.d ? -1 : 1; m.what = w.kind || 'wreck'; return m.say === 'round' ? m : give('round', side) }
   if (m.say === 'free' && !(runs && age > T.stands + 0.3) && !(post && p.to < 60)) return m
   if (post && p.to < q.v * 0.5 && (held || p.to < 5) && (m.say !== 'hold' || age >= T.stands)) return first || m.say === 'lean' ? give('lean', -1) : give('')

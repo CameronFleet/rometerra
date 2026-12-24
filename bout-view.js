@@ -11,7 +11,7 @@ import { animate, strikePose, turn } from './animation.js'
 import { elevation as hill } from './geography.js'
 import { deck } from './landmarks.js'
 import { walkable, sites } from './world.js'
-import { great, within, without, shut } from './great.js'
+import { great, within, inGreat, lowMiddle, without, shut } from './great.js'
 import { inShape } from './foes.js'
 import { registerBoss } from './registry.js'
 import { fixedParts, keepClear, fightMarks, foeLabel, shake } from './fight-marks.js'
@@ -340,7 +340,7 @@ export function sandStage(ctx) {
     gate = { g, rig, tex, x: q.x, z: q.z }
   }
   function gateFrame(dt) {
-    const near = C && hypot(p.x - at(...GATE).x, p.z - at(...GATE).z) < 90 && !view.region
+    const inside = !view.region && inGreat(C, p), near = C && (inside || hypot(p.x - at(...GATE).x, p.z - at(...GATE).z) < 90) && !view.region
     if (near && !gate) buildGate()
     if (!gate) return
     gate.g.visible = near && !F
@@ -357,10 +357,13 @@ export function sandStage(ctx) {
     if (gate.show || clock < (gate.hush || 0)) return
     gate.rig.g.rotation.y = gate.show ? 2.2 : d < 14 ? atan2(p.x - gate.x, p.z - gate.z) - C.yaw : 0.5 * sin(clock * 0.4)
     animate(gate.rig, clock, dt, false)
-    if (d > 26 || document.body.classList.contains('opening') || document.querySelector('#veil:not([hidden])') || !bill.hidden || !scene.hidden) return
+    // Anywhere in the building, not only beside her: low in the middle of the picture, and the bill opens at once.
+    label.dataset.far = d > 26 && inside ? 1 : ''
+    if ((d > 26 && !inside) || document.body.classList.contains('opening') || document.querySelector('#veil:not([hidden])') || !bill.hidden || !scene.hidden) return
     let [x, y, z] = view.screen(gate, 2.75)
     // Clear of the plaque, the map and the bar below. Near her it is always there, at the edge if she is out of the picture.
     const flat = innerHeight < 480, x0 = 78, x1 = innerWidth - 78, y0 = flat ? 122 : 272, y1 = innerHeight - (flat ? 128 : 170), out = z < 0 || z > 1
+    if (d > 26) return (label.hidden = false), void (label.style.transform = 'translate(' + lowMiddle().join('px,') + 'px) translateY(24px)')
     if (d > 8.5 && (out || x < 40 || x > innerWidth - 40 || y < (flat ? 50 : 150) || y > innerHeight - (flat ? 50 : 150))) return
     if (out) (x = innerWidth / 2), (y = y1)
     if (d <= 8.5) (x = max(x0, min(x1, x))), (y = max(y0, min(y1, y)))
@@ -379,7 +382,7 @@ export function sandStage(ctx) {
     if (hypot(p.x - q.x, p.z - q.z) < 4) return atGate()
     ctx.travel({ x: q.x, z: q.z, arrival: atGate })
   }
-  label.addEventListener('click', (e) => (e.stopPropagation(), goGate()))
+  label.addEventListener('click', (e) => (e.stopPropagation(), label.dataset.far ? atGate() : goGate()))
   function atGate() {
     const G = text.atGate, st = s.quests?.[QUEST]
     if (m1.run && st && !st.done && m1.act('m1', 'golog', QUEST)) return
@@ -1302,6 +1305,7 @@ export function sandStage(ctx) {
     ctx.save()
     ctx.hud()
     F.result = { result, crowd: b.crowd, ...pay }
+    ctx.sound.tell?.(win ? 'win' : 'lose') // the score (music.js)
     globalThis.__sand.result = F.result
     if (win) {
       losses[o.id] = 0

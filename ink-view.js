@@ -135,7 +135,7 @@ export function inkStage(s, view, deps) {
   m1.on?.('deliver', (key) => {
     const d = deliveryLines(key)
     if (!d || delivering?.key !== key) return
-    sound?.([392, 494])
+    sound?.tell?.('letter') || sound?.([392, 494])
     display('quest', d.to, '')
     const end = d.choice ? d.choice.map((o) => btn(esc(o.label), 'm1 letter ' + key + ':' + o.id, true)).join('') : btn('Continue', 'm1 delivered ' + key, true)
     speak(panel, d.lines, d.to, letters(d), end, '', -1, d.who)
