@@ -9,10 +9,8 @@ import { baseKit, dressAs, typeOf } from './gladiator-kit.js'
 import { over } from './bout-types.js'
 
 export const isType = (k) => !!typeOf(k)
-// (Our Gaul fights without a shield: his words and his numbers say so.)
-export const wear = (rig, type, o = {}) => dressAs(rig, type, { ...o, shield: o.shield !== false && type !== 'gaul' })
 export function dressed(id, type, opts) {
-  const rig = wear(person(id, false, baseKit(type), true), type, opts)
+  const rig = dressAs(person(id, false, baseKit(type), true), type, opts)
   rig.g.traverse((m) => (m.frustumCulled = false))
   return rig
 }

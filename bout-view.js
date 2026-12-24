@@ -17,8 +17,8 @@ import { registerBoss } from './registry.js'
 import { fixedParts, keepClear, fightMarks, foeLabel, shake } from './fight-marks.js'
 import { shapesOf, safeSpot, safeBack, isOpen, gap, CLEAR } from './arena.js'
 import { over as redOver } from './bout-types.js'
-import { typeBoard, braceRing, dressed, wear } from './bout-types-view.js'
-import { baseKit } from './gladiator-kit.js'
+import { typeBoard, braceRing, dressed } from './bout-types-view.js'
+import { baseKit, dressAs } from './gladiator-kit.js'
 import { createBout, boutTick, boutSend, decide, giveUp, foeOf, bothMay, match, mood, man, lent, onSand, STYLES, styleOf, paceOf, wayBack, isRound, HALF, MOODS, CROWD, WORTH, TURN_SAY, deeds, worn } from './bout.js'
 import { netStage } from './bout-net-view.js'
 import { coins } from './game.js'
@@ -64,7 +64,7 @@ const WORDS = {
   red: 'Get off the red. It hurts more every time.',
   leaving: 'They’re leaving!',
   nothing: 'No purse, but a bun from the front row.',
-  who: { trainer: 'trains the men at the school', segomar: 'a Gaul: long sword, no shield', rusticus: 'a Samnite: big shield, short sword', bis: 'a Thracian: small shield, curved blade' },
+  who: { trainer: 'trains the men at the school', segomar: 'a Gaul: long sword, long flat shield', rusticus: 'a Samnite: big shield, short sword', bis: 'a Thracian: small shield, curved blade' },
   third: 'He strikes twice. Keep clear of both, then hit him.',
   feathers: ['', 'You get a feather for your helmet.', 'You get a second feather.', 'You get a third feather.', 'You get a gold one.'],
   taken: 'You kept them waiting, so they had you carried out.',
@@ -501,7 +501,7 @@ export function sandStage(ctx) {
   function lend(style, helmet = true) {
     F?.mine?.drop()
     view.lend(baseKit(style))
-    wear(view.hero, style, { helmet, shield: helmet, feathers: helmet && F?.kind === 'bout' ? rank(s) : 0, wood: F?.kind === 'spar' }) // (without the helmet he puts the shield down too: his face is to be seen)
+    dressAs(view.hero, style, { helmet, shield: helmet, feathers: helmet && F?.kind === 'bout' ? rank(s) : 0, wood: F?.kind === 'spar' }) // (without the helmet he puts the shield down too: his face is to be seen)
     view.hero.g.traverse((m) => (m.frustumCulled = false))
     if (STYLES[style].throws && helmet) F?.mine?.hold(view.hero)
     busy.kit = STYLES[style].kit
