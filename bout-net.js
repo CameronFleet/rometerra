@@ -46,8 +46,8 @@ export function ahead(b, me) {
     const d = Math.hypot(going.x - me.x, going.z - me.z)
     dx = (going.x - me.x) / d
     dz = (going.z - me.z) / d
-    far = b.mine !== false && run > 1.5 && dx * ax + dz * az > 0.6 * run ? stride : Math.min(d, stride)
-  } else if (b.mine !== false && run > 1.5 && net.vx * ax + net.vz * az >= 0) (dx = ax / run), (dz = az / run), (far = stride)
+    far = q.t - (net.own ?? -1e9) < 600 && run > 1.5 && dx * ax + dz * az > 0.6 * run ? stride : Math.min(d, stride)
+  } else if (q.t - (net.own ?? -1e9) < 600 && run > 1.5 && net.vx * ax + net.vz * az >= 0) (dx = ax / run), (dz = az / run), (far = stride)
   // (Never past the wall: there he can't be.)
   while (far > 0 && !q.open(me.x + dx * far, me.z + dz * far)) far -= 0.4
   far = Math.max(0, far)
@@ -63,6 +63,7 @@ export function netBefore(b, dt, me) {
     net.vx += ((me.x - net.px) / s - net.vx) * k
     net.vz += ((me.z - net.pz) / s - net.vz) * k
   }
+  if (b.mine !== false && (b.going || Math.hypot(net.vx, net.vz) > 1)) net.own = q.t // (his own steps; not the walk back to his man)
   net.px = me.x
   net.pz = me.z
   // A man who runs about to no purpose is what a net is for: he throws at once.

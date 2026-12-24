@@ -47,6 +47,7 @@ test('short taps one way are a run as well: the red is ahead of him, and running
       const walk = (b, me) => {
         if (Math.abs(to - me.x) < 0.01 && (wait += 50) > rest && far) (wait = 0), me.x * way > 18 && (way = -way), (to = me.x + far * way)
         b.going = Math.abs(to - me.x) > 0.01 ? { x: to, z: me.z } : null
+        b.mine = !!b.going // (between two taps the game starts him back to his man)
         me.x += Math.sign(to - me.x) * Math.min(0.23, Math.abs(to - me.x))
       }
       cast(b)
