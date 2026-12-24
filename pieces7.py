@@ -88,7 +88,7 @@ def greatbaths(part):
     for b in np.sort(r.uniform(0,47.5,26 if part==1 else 34)):
         c=GB[int(b//4)];T={'F':'F5 A5 C6 C5','G':'G5 B5 D5 G4','Am':'E5 A5 C5 C6','C':'C5 E5 G5 C6'}[c].split();drip(round(b*4)/4+.02*r.random(),N_(T[int(r.integers(4))]),r.uniform(.24,.46))
     for o,m,d in((29,53,.7),(29.7,53,.7),(30.4,60,1.6)): s.blow(o,d,m,.36,('horn',),pan=.7,att=.08,rel=.6)      # far off, at some other door
-    return s.out(GBM,GBW)
+    return s.out(GBM if part==1 else GBM|dict(organ=-25,voice=-24.5),GBW)       # in the second pass the organ only holds chords: keep it back
 GBM=dict(organ=-21.5,lyre=-25.5,pan=-31,voice=-22,bed=-29,horns=-33,claps=-31);GBW=dict(lyre=.6,organ=.5,voice=.6,pan=.8,horns=2.,claps=1.)
 # ---- BAD NEWS: one long thought, held by two low strings
 BN=parse('G3:3 A3:1|Bb3:4|A3:2 F3:2|G3:4|r:2 D3:2|Eb3:3 D3:1|Bb2:4|C3:2 D3:1 F3:1|G3:4|r:4')

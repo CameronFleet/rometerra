@@ -58,7 +58,7 @@ def shop(part):
             if part==1: s.pl(b,[m,m-12] if d>2 else [m],.66,tau=1.)
             else: s.pan(b,m,min(d,3)*.85,.5,-.3)
         if both or he: s.pipe([(b,d*.9,m-12 if both else m,.64)],'bsn' if part==1 else 'clar' if not both and m>54 else 'bsn','voice',.3,4,breathy=False)
-    if part==2: s.pipe([(b,2.4,m,.5) for b,m in((108,62),(114,65),(120,60),(126,57))],'clar','voice',.3,8)             # he walks away, slowly, so as to be called back
+    if part==2: s.pipe([(b,2.4,m,.5) for b,m in((108,62),(114,65),(120,60),(126,55))],'clar','voice',.3,8)             # he walks away, slowly, so as to be called back
     else:
         for b,m in((97,70),(99,74),(101,77),(109,69),(111,72),(113,77)): s.pl(b,[m],.4,tau=.9)
     return s.out(SPM)
