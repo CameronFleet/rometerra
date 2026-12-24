@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { ambient, barLine, jukebox, lapMusic, musicOn, musicVolume, nextPass, pieceFor, pieces, warm } from '../music.js'
+import { ambient, barLine, jukebox, lapMusic, musicOn, musicVolume, nextPass, piecesFor, pieces, warm } from '../music.js'
 import { placeWords } from '../music-place.js'
 import { musicPage } from '../music-view.js'
 import { fresh, replaceSave, restore } from '../game.js'
@@ -9,6 +9,7 @@ import { publicFiles } from '../files.js'
 
 const json = JSON.parse(readFileSync(new URL('../music/music.json', import.meta.url)))
 const list = pieces(json)
+const piece = (list, where) => piecesFor(list, where)[0] || null
 const settle = async () => { for (let i = 0; i < 20; i++) await null }
 
 test('music.json: every piece can be read, and every file is there and served', () => {
@@ -24,15 +25,15 @@ test('music.json: every piece can be read, and every file is there and served', 
 test('entries this build does not know are left out, and unknown places are silent', () => {
   assert.deepEqual(pieces({ pieces: [{ id: 'win', title: 'x', twice: 'win.mp3' }, null, 3] }), [])
   assert.deepEqual(pieces(null), [])
-  assert.equal(pieceFor(list, ['forum']), null)
-  assert.equal(pieceFor(list, ['nowhere', 'street']).id, 'street')
+  assert.equal(piece(list, ['forum']), null)
+  assert.equal(piece(list, ['nowhere', 'street']).id, 'street')
 })
 test('the words of a place', () => {
-  assert.equal(pieceFor(list, placeWords({ quarter: 'Subura' })).id, 'street')
-  assert.equal(pieceFor(list, placeWords({ bout: true, quarter: 'Subura' })).id, 'bout')
-  assert.equal(pieceFor(list, placeWords({ region: true, quarter: 'Ostia · The river quay', light: 'dusk' })).id, 'harbour')
-  for (const at of [{ bath: true }, { race: true }, { quarter: 'Forum Romanum' }, { quarter: 'Subura', light: 'night' }, { quarter: 'Subura', inside: true }, { region: true, quarter: 'Via Ostiensis', light: 'dusk' }])
-    assert.equal(pieceFor(list, placeWords(at)), null, JSON.stringify(at))
+  assert.equal(piece(list, placeWords({ quarter: 'Subura' })).id, 'street')
+  assert.equal(piece(list, placeWords({ bout: true, quarter: 'Subura' })).id, 'bout')
+  assert.equal(piece(list, placeWords({ region: true, quarter: 'Ostia · The river quay', light: 'dusk' })).id, 'harbour')
+  for (const at of [{ bath: true }, { race: true }, { quarter: 'Forum Romanum' }, { quarter: 'Subura', light: 'night' }, { quarter: 'Subura', inside: 'Templum Pacis' }, { region: true, quarter: 'Via Ostiensis', light: 'dusk' }])
+    assert.equal(piece(list, placeWords(at)), null, JSON.stringify(at))
 })
 test('passes never repeat, layers come in on a bar, the crowd does not flicker', () => {
   assert.equal(nextPass(4, null), 0)
@@ -149,4 +150,14 @@ test('the race: gates, laps on the bar and never two at once, the finish', async
   for (const [a, b, bar] of [['l1', 'l2', 0.75], ['l2', 'l3', 0.75], ['l3', 'fin', 0.375]]) { const k = (at[b] - at[a]) / bar; assert.ok(Math.abs(k - Math.round(k)) < 1e-6, b) }
   assert.ok(d.nodes[1].until <= at.l2 + 0.31 && d.nodes[3].until <= at.l3 + 0.31)
   assert.ok(d.box.unpacked.length <= 6)
+})
+test('two pieces of one place take turns, and rest together', async () => {
+  const loop = (id) => ({ id, title: id, where: ['subura'], loop: [0.5, 20.5], plays: 1, rest: [10, 10], layers: [{ id: 'base', file: id }] })
+  const d = desk([loop('a'), loop('b'), { ...loop('c'), where: ['street'] }])
+  await d.run(140, { where: placeWords({ quarter: 'Subura' }) })
+  assert.deepEqual(d.nodes.slice(0, 4).map((n) => n.buffer.file), ['a', 'b', 'a', 'b'])
+  assert.ok(d.nodes[1].at - d.nodes[0].at > 29)
+  assert.deepEqual(placeWords({ quarter: 'Subura', light: 'night' }), ['subura-night', 'street-night', 'night'])
+  assert.deepEqual(placeWords({ quarter: 'Subura', light: 'dusk' }), ['subura-dusk', 'street-dusk', 'dusk', 'subura', 'street'])
+  assert.deepEqual(placeWords({ region: true, quarter: 'Ostia · The river quay' }), ['ostia-the-river-quay', 'ostia'])
 })

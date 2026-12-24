@@ -25,13 +25,13 @@ export function pieces(json) {
   return list.map((q) => (q?.passes ? { ...q, passes: q.passes.map(file).filter(Boolean) } : q)).filter((q) => q && typeof q.id === 'string' && typeof q.title === 'string' && (q.song?.file || ambient(q) || q.once?.file || q.laps?.length))
 }
 export const ambient = (q) => (q.passes?.length && q.every > 0) || (q.layers?.length && num(q.loop?.[0]) && q.loop[1] > q.loop[0])
-// The piece for a place. where: its words, the closest first ('ostia-dusk', then 'ostia'); a word without music is silence.
-export function pieceFor(list, where) {
+// The pieces for a place: all that have its closest word. where: its words, the closest first ('ostia-dusk', then 'ostia'); a word without music is silence.
+export function piecesFor(list, where) {
   for (const w of where) {
-    const q = list.find((q) => q.where?.includes(w) && ambient(q))
-    if (q) return q
+    const some = list.filter((q) => q.where?.includes(w) && ambient(q))
+    if (some.length) return some
   }
-  return null
+  return []
 }
 // The next pass: the first one first, never the same twice running.
 export function nextPass(n, last, random = Math.random) {
@@ -58,7 +58,8 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     old = null, // the one that fades
     wish = null,
     since = 0,
-    resting = null, // { id, until }
+    resting = null, // { ids, until }: the pieces of a place rest together
+    heard = [], // what played, the last one last: pieces of the same place take turns
     floor = null, // the place's music and the songs go through it: lower while a short one plays
     R = null, // the race
     failed = {} // a piece that didn't load is asked for again after a minute
@@ -194,7 +195,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
   }
   function rest(m, it, fade) {
     const [a, b] = it.q.rest || [60, 120]
-    resting = { id: it.id, until: m.ctx.currentTime + a + random() * (b - a) }
+    resting = { ids: wish, until: m.ctx.currentTime + a + random() * (b - a) }
     leave(m, fade)
   }
   // ---- a short one: 'win', 'lose', 'letter', 'quest' (and its 'answer'). False: there is none, or no music now, so the game makes its old sound.
@@ -317,14 +318,20 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
       return
     }
     if (!list) return void ask(t)
-    const q = pieceFor(list, where),
+    const some = piecesFor(list, where),
+      ids = some.map((q) => q.id).join(' '),
       hot = URGENT.includes(where[0])
-    if (q !== wish) (wish = q), (since = t)
-    if (now && now.q !== q) {
+    if (ids !== wish) (wish = ids), (since = t)
+    if (now && !some.includes(now.q)) {
       if (t - since >= (hot ? 0 : WAIT)) leave(m, hot ? FIGHT : FADE)
       else keep(m, now, heat)
     } else if (now) keep(m, now, heat)
-    else if (q && !old && !(resting?.id === q.id && t < resting.until) && !(failed[q.id] > Date.now()) && t - since >= (hot ? 0 : 1)) begin(m, q, hot ? FIGHT : FADE)
+    else if (ids && !old && !(resting?.ids === ids && t < resting.until) && t - since >= (hot ? 0 : 1)) {
+      const q = some.filter((q) => !(failed[q.id] > Date.now())).sort((a, b) => heard.indexOf(a.id) - heard.indexOf(b.id))[0]
+      if (!q) return
+      heard = [...heard.filter((id) => id !== q.id), q.id]
+      begin(m, q, hot ? FIGHT : FADE)
+    }
   }
   // ---- a song he picks
   function hushSong() {
