@@ -31,7 +31,7 @@ test('two touches throw him; he is back in within seconds; after the last turn h
 })
 // What the driving must be worth (the PM's numbers, 24 Dec), for hands that have only the screen; the full table: node tests/chariot-sim.js 400.
 test('the pills are worth following, practice more, and hands off nothing', () => {
-  const n = 150, all = (make) => Array.from({ length: n }, (_, i) => run(i + 1, make, { level: LEVEL })), share = (list, f) => list.filter(f).length / n, won = (o) => o.place === 1, mean = (l) => l.reduce((a, b) => a + b, 0) / l.length
+  const n = 150, all = (make) => Array.from({ length: n }, (_, i) => run(i + 1, make, { level: LEVEL, you: 'white' })), share = (list, f) => list.filter(f).length / n, won = (o) => o.place === 1, mean = (l) => l.reduce((a, b) => a + b, 0) / l.length
   const still = all(bots.still), slow = all(bots.read450), quick = all(bots.read250), able = all(bots.practised)
   assert.ok(share(still, (o) => o.place === 4) === 1 && still.every((o) => o.home && !o.crash)); assert.ok(mean(still.map((o) => o.behind)) > 12)
   assert.ok(share(slow, (o) => o.place === 4) < 0.3, 'last ' + share(slow, (o) => o.place === 4)); assert.ok(share(quick, won) > 0.2 && share(quick, won) < 0.5, 'quick ' + share(quick, won)); assert.ok(share(quick, (o) => o.place < 3) > 0.5)

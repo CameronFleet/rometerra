@@ -29,7 +29,7 @@ export const FEEL = {
   late: 6, lateRein: 5, // steps until a hand is felt
   lean: 0.13, across: 6.4, // seconds until a lean bites; metres a second at full lean
   grip: 13.5, gripHeld: 5.5, swing: 0.34, own: 2.6, scrub: 0.9, // pull outwards they take without swinging; more when held in; how much of the rest they give way to; how much of that they answer themselves; what a skid costs
-  pack: 0.012, packs: 0.2, slack: 3, form: 18, // until the last lap's far straight the rivals keep near him, each in his own place: pull per metre, at most, metres left alone, metres his own driving moves them
+  pack: 0.012, packs: 0.2, slack: 3, form: 24, // until the last lap's far straight the rivals keep near him, each in his own place: pull per metre, at most, metres left alone, metres his own driving moves them
   spend: 0.066, sprint: 1.9, rest: 0.03, restHeld: 0.05, shelter: 0.06, blown: 0.22, tired: 17.6, slump: 2.2, spurt: 3.2, theirs: 1, // spurt: what saved breath adds on the last straight
   touch: 6.2, // nearer than this to the middle of the post, the inside wheel is on the stone (4.5 of stone, 1.7 of team)
   shaved: 0.45, close: 1.2, fair: 3.2, // metres to spare
@@ -52,10 +52,10 @@ export const slowing = (v) => max(0, (v * v - F.bent * F.bent) / (2 * F.brake))
 // spare: metres he leaves at a post; hand: how far he misses that by; nerve: speed he brings into a turn; spends: from which part of
 // the race on, and how freely, he gives them their heads.
 export const DRIVERS = {
-  red: { slot: 1, name: 'Red', spare: 1.5, hand: 0.35, nerve: 12.2, shoves: 1, plan: [0.5, 0.45, 0.6], quick: 1.012 },
-  white: { slot: 5, name: 'White', spare: 0.95, hand: 0.17, nerve: 11.7, shoves: 0, plan: [0.45, 0.45, 0.65], quick: 1.0 },
-  blue: { slot: -8, name: 'Blue', spare: 1.3, hand: 0.25, nerve: 11.8, shoves: 0, plan: [0.12, 0.2, 1], quick: 1.0, tucks: 1 },
-  green: { slot: 8, name: 'Green', spare: 0.42, hand: 0.3, nerve: 12.6, shoves: 0, plan: [0.75, 0.45, 0.4], quick: 0.992 },
+  red: { slot: 1, name: 'Red', spare: 1.5, hand: 0.35, nerve: 12.2, shoves: 1, plan: [0.5, 0.45, 0.6], quick: 1.024 },
+  white: { slot: 5, name: 'White', spare: 0.95, hand: 0.17, nerve: 11.7, shoves: 0, plan: [0.45, 0.45, 0.65], quick: 0.997 },
+  blue: { slot: -8, name: 'Blue', spare: 1.3, hand: 0.25, nerve: 11.8, shoves: 0, plan: [0.12, 0.2, 1], quick: 0.997, tucks: 1 },
+  green: { slot: 8, name: 'Green', spare: 0.42, hand: 0.3, nerve: 12.6, shoves: 0, plan: [0.75, 0.45, 0.4], quick: 0.98 },
 }
 
 export function dice(seed) {

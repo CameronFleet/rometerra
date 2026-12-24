@@ -40,7 +40,7 @@ if (process.argv[1].endsWith('chariot-sim.js')) {
   const list = process.env.LADDER ? Object.fromEntries([0.05, 0.14, 0.25, 0.4, 0.55, 0.8, 1.2, 1.8, 2.6].map((k) => ['gap ' + k, (roll) => bots.good(roll, { spare: k })])) : Object.fromEntries((only || bots.names).map((k) => [k, bots[k]]))
   console.log(n + ' races, ' + laps + ' laps, rivals ' + level)
   for (const [name, make] of Object.entries(list)) {
-    const all = Array.from({ length: n }, (_, i) => run(i + 1, make, { level, laps })), g = {}, home = all.filter((o) => o.home)
+    const all = Array.from({ length: n }, (_, i) => run(i + 1, make, { level, laps, you: process.env.YOU || 'white' })), g = {}, home = all.filter((o) => o.home)
     for (const o of all) for (const k in o.grades) g[k] = (g[k] || 0) + o.grades[k]
     const turns = Object.values(g).reduce((a, b) => a + b, 0) || 1
     console.log(name.padEnd(9), 'places', [1, 2, 3, 4].map((p) => pc(all.filter((o) => o.place === p).length / n)).join('/').padEnd(16), 'time', mean(home.map((o) => o.time)).toFixed(1), 'behind', mean(home.map((o) => o.behind)).toFixed(1), 'crack', mean(all.map((o) => o.crack)).toFixed(2), 'crash', mean(all.map((o) => o.crash)).toFixed(2),
