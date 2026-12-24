@@ -520,7 +520,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
         const up = q.place < act.place; act.place = q.place; act.steady = 0
         if (up) ears.knock(392, 0.25, 0.3, 0), setTimeout(() => ears.knock(587, 0.4, 0.3, 0), 110), (crowd.beat = max(crowd.beat, 0.75)); else ears.knock(196, 0.4, 0.3, 0.1)
         // Whoever it was has something to say about it, if he is near enough to be heard and no post is.
-        const him = race.teams.find((o) => o !== q && o.state === 'drive' && o.place === (up ? q.place + 1 : q.place - 1) && abs(o.s - q.s) < 14), says = him && wait <= 0 && !part(q.s).arc && part(q.s).to > 45 && driverOf(him.colour)
+        const him = race.teams.find((o) => o !== q && o.state === 'drive' && o.place === (up ? q.place + 1 : q.place - 1) && abs(o.s - q.s) < 14), says = him && !(him.colour === 'blue' && !up && q.s < (race.laps - 1) * LAP) && wait <= 0 && !part(q.s).arc && part(q.s).to > 45 && driverOf(him.colour)
         if (says) tell(says.name, false, '“' + (up ? says.passed : says.pass) + '”', 1.7)
         const el = $('.place'); el.classList.remove('up', 'down'); void el.offsetWidth; el.classList.add(up ? 'up' : 'down')
       }

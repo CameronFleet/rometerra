@@ -389,6 +389,9 @@ export function hint(r, q) {
   const him = r.teams.find((o) => o !== q && o.state === 'drive' && o.s - q.s > 5 && o.s - q.s < 18 && abs(o.d - q.d) < 2.8)
   if (q.slump > 0 || q.breath < reserve(r, q, p) + (q.easing ? 0.1 : 0)) return (q.easing = 1), { say: 'ease' }
   q.easing = 0
-  if (him) return q.breath > 0.6 && p.to > 70 ? { say: 'pass', side: him.d > 12 ? -1 : 1 } : q.breath < 0.75 ? { say: 'rest' } : { say: 'free' }
+  // Past him where there is room; boxed in, he waits in the dust.
+  const room = (d) => d > F.touch + 1.5 && d < F.wall - 2 && !r.teams.some((o) => o !== q && o !== him && o.state === 'drive' && o.s - q.s > -6 && o.s - q.s < 13 && abs(o.d - d) < F.wide - 0.2) && !r.things.some((w) => w.s + w.long > q.s && w.s - q.s < 55 && abs(w.d - d) < w.wide + 1.7)
+  const side = him && (room(him.d + 4.3) ? 1 : room(him.d - 4.3) ? -1 : 0)
+  if (him) return side && q.breath > 0.5 && p.to > 62 ? { say: 'pass', side } : q.breath < 0.7 ? { say: 'rest' } : { say: 'free' }
   return { say: 'free' }
 }
