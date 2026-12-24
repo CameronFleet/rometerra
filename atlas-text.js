@@ -35,7 +35,7 @@ export const PLACES = {
   moneta: ['Temple of Juno Moneta', 'Moneta', 'Rome’s coins are struck here. It’s where the word “money” comes from.'],
   consentes: ['Dei Consentes', 'Consentes', 'Twelve gods in one small portico.'],
   juturna: ['Spring of Juturna', 'Juturna', 'They say Castor and Pollux watered their horses here, straight from a battle.'],
-  mundus: ['Mundus', 'Mundus', 'A covered pit to the world below. It’s opened three days a year.'],
+  mundus: ['Mundus', 'Mundus', 'A covered pit to the world below, opened three days a year. Where it was is disputed, and how it looks here is our guess.'],
   argent: ['Bankers’ tables', 'Bankers', 'Leave your money here. They’ll remember you.'],
   baths: ['Balneum', 'Balneum', 'A small bath for the neighbourhood.'],
   maxima: ['Great Altar of Hercules', 'Altar', 'Hercules killed a cattle thief here, so the cattle traders are fond of him.'],
