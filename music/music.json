@@ -1,5 +1,5 @@
 {
- "version": 5,
+ "version": 6,
  "credit": "Music by Tiro. Recorded instruments: VSCO 2 CE and VCSL by Versilian Studios (CC0).",
  "pieces": [
   {
@@ -7,7 +7,8 @@
    "title": "Nobody Home",
    "line": "A letter, a long street, and the wrong door. Twice.",
    "where": [
-    "street"
+    "street",
+    "feud"
    ],
    "plays": 3,
    "rest": [
@@ -517,18 +518,18 @@
    ],
    "passes": [
     {
-     "file": "tavern-1.mp3",
+     "file": "tavern-1-v2.mp3",
      "kB": 521,
      "lufs": -18.1
     },
     {
-     "file": "tavern-2.mp3",
+     "file": "tavern-2-v2.mp3",
      "kB": 521,
-     "lufs": -18.2
+     "lufs": -18.3
     }
    ],
    "song": {
-    "file": "tavern-song.mp3",
+    "file": "tavern-song-v2.mp3",
     "kB": 1315,
     "seconds": 82.129,
     "lufs": -18.2
@@ -578,7 +579,8 @@
    "title": "Second Address on the Left",
    "line": "He whistles. Nothing else is happening.",
    "where": [
-    "street"
+    "street",
+    "feud"
    ],
    "plays": 2,
    "rest": [
@@ -780,6 +782,212 @@
    "every": 48.0,
    "lead": 0.3,
    "bar": 3.0
+  },
+  {
+   "id": "shutters",
+   "title": "Shutters",
+   "line": "Everybody has gone. One loose board has the street to itself.",
+   "where": [
+    "flight"
+   ],
+   "plays": 1,
+   "rest": [
+    90,
+    180
+   ],
+   "passes": [
+    {
+     "file": "shutters-1.mp3",
+     "kB": 770,
+     "lufs": -19.0
+    },
+    {
+     "file": "shutters-2.mp3",
+     "kB": 770,
+     "lufs": -20.5
+    }
+   ],
+   "song": {
+    "file": "shutters-song.mp3",
+    "kB": 1477,
+    "seconds": 122.977,
+    "lufs": -19.9
+   },
+   "every": 52.94,
+   "lead": 0.3,
+   "bar": 4.411667
+  },
+  {
+   "id": "legions",
+   "title": "Thirteen Miles of Dust",
+   "line": "They come, they pass, and one of them is out of step.",
+   "where": [
+    "legions"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "legions-1.mp3",
+     "kB": 707,
+     "lufs": -19.6
+    },
+    {
+     "file": "legions-2.mp3",
+     "kB": 706,
+     "lufs": -20.5
+    }
+   ],
+   "song": {
+    "file": "legions-song.mp3",
+    "kB": 1305,
+    "seconds": 108.696,
+    "lufs": -20.2
+   },
+   "every": 49.656667,
+   "lead": 0.3,
+   "bar": 2.069028
+  },
+  {
+   "id": "training",
+   "title": "Hold It Up Properly",
+   "line": "He shows them once. They all do something else.",
+   "where": [
+    "training"
+   ],
+   "plays": 2,
+   "rest": [
+    30,
+    60
+   ],
+   "passes": [
+    {
+     "file": "training-1.mp3",
+     "kB": 530,
+     "lufs": -18.1
+    },
+    {
+     "file": "training-2.mp3",
+     "kB": 530,
+     "lufs": -18.1
+    }
+   ],
+   "song": {
+    "file": "training-song.mp3",
+    "kB": 1324,
+    "seconds": 82.696,
+    "lufs": -18.3
+   },
+   "every": 36.923333,
+   "lead": 0.3,
+   "bar": 2.307708
+  },
+  {
+   "id": "feud",
+   "title": "One Street, Two Gangs",
+   "line": "Two tunes. Neither gang will be told it is the same one.",
+   "where": [
+    "feud"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "feud-1.mp3",
+     "kB": 420,
+     "lufs": -18.1
+    },
+    {
+     "file": "feud-2.mp3",
+     "kB": 420,
+     "lufs": -17.3
+    }
+   ],
+   "song": {
+    "file": "feud-song.mp3",
+    "kB": 1053,
+    "seconds": 65.706,
+    "lufs": -17.7
+   },
+   "every": 28.966667,
+   "lead": 0.3,
+   "bar": 1.810417
+  },
+  {
+   "id": "capitol",
+   "title": "Geese on Duty",
+   "line": "A horn on its dignity, and Juno’s geese, who heard something.",
+   "where": [
+    "capitoline"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "capitol-1.mp3",
+     "kB": 720,
+     "lufs": -18.1
+    },
+    {
+     "file": "capitol-2.mp3",
+     "kB": 722,
+     "lufs": -20.0
+    }
+   ],
+   "song": {
+    "file": "capitol-song.mp3",
+    "kB": 1354,
+    "seconds": 112.793,
+    "lufs": -18.9
+   },
+   "every": 49.09,
+   "lead": 0.3,
+   "bar": 2.045417
+  },
+  {
+   "id": "leftbank",
+   "title": "Left Bank",
+   "line": "The other side of the river, where the ferry takes its time.",
+   "where": [
+    "trans-tiberim",
+    "janiculum",
+    "insula-tiberina"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "leftbank-1.mp3",
+     "kB": 574,
+     "lufs": -18.1
+    },
+    {
+     "file": "leftbank-2.mp3",
+     "kB": 574,
+     "lufs": -19.2
+    }
+   ],
+   "song": {
+    "file": "leftbank-song.mp3",
+    "kB": 1286,
+    "seconds": 91.76,
+    "lufs": -18.7
+   },
+   "every": 39.623333,
+   "lead": 0.3,
+   "bar": 2.830238
   }
  ]
 }
