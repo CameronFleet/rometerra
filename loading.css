@@ -6,7 +6,8 @@
 #dawn .stars{inset:0 0 45%;background:radial-gradient(circle at 12% 18%,#fff 0 .8px,#0000 1.4px),radial-gradient(circle at 31% 62%,#ffeecf 0 .7px,#0000 1.3px),radial-gradient(circle at 58% 9%,#fff 0 .7px,#0000 1.2px),radial-gradient(circle at 79% 41%,#dfe6ff 0 1px,#0000 1.6px),radial-gradient(circle at 92% 77%,#fff 0 .6px,#0000 1.2px);background-size:173px 149px,211px 187px,139px 163px,257px 229px,191px 131px;opacity:.75}
 #dawn .cam{transform-origin:54% 60%}
 #dawn .city{left:50%;bottom:var(--b);width:var(--w);height:var(--h);margin-left:calc(var(--w)*-.485)}
-#dawn .sun{left:55%;top:31%;width:0;height:0}
+/* (The sun stands as show(0) puts it, for a page drawn before the script runs: below the hills.) */
+#dawn .sun{left:55%;top:31%;width:0;height:0;transform:translateY(calc(var(--h)*.2));opacity:.25}
 #dawn .sun b{width:calc(var(--w)*.075);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(#fffbe6 55%,#ffe3a0 66%,#ffc36a00 71%)}
 #dawn .sun u{width:calc(var(--w)*.95);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(#fff0b8d0,#ffc87890 9%,#ff9a5a55 24%,#ff7a4a22 45%,#ff7a4a00 68%)}
 #dawn .rays{width:calc(var(--w)*1.5);aspect-ratio:1;translate:-50% -50%;opacity:0;background:repeating-conic-gradient(from 4deg,#ffe2a000 0 7deg,#ffe2a03c 10deg,#ffe2a000 13deg 19deg,#ffe2a026 22deg,#ffe2a000 25deg 31deg);-webkit-mask:radial-gradient(#000 5%,#0000 62%);mask:radial-gradient(#000 5%,#0000 62%)}

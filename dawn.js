@@ -33,6 +33,9 @@ globalThis.romeDawn = (art) => {
     set($('.cam'), { transform: `scale(${(1 + 0.07 * p).toFixed(4)})` }, ms, how)
     if (!still && p > 0.6) $('.flock').classList.add('go')
   }
+  // It starts at night at once: eased in, the sun would first sink from where the page had it.
+  picture(still ? 1 : 0, 0)
+  root.offsetWidth
   return {
     show(p, words, ms = 900) {
       p = Math.max(last, Math.min(1, p))
