@@ -150,6 +150,11 @@ test('the race: gates, laps on the bar and never two at once, the finish', async
   for (const [a, b, bar] of [['l1', 'l2', 0.75], ['l2', 'l3', 0.75], ['l3', 'fin', 0.375]]) { const k = (at[b] - at[a]) / bar; assert.ok(Math.abs(k - Math.round(k)) < 1e-6, b) }
   assert.ok(d.nodes[1].until <= at.l2 + 0.31 && d.nodes[3].until <= at.l3 + 0.31)
   assert.ok(d.box.unpacked.length <= 6)
+  // Our own race has two laps: the second has the last lap's music, and what is never played is never asked for.
+  const e = desk([race, win]), two = async (secs, st) => { const u = e.ctx.currentTime; for (; e.ctx.currentTime < u + secs; e.ctx.currentTime += 0.05) { e.box.racing({ go: 6 - (e.ctx.currentTime - e0), of: 2, ...st }); e.box.frame({ where: ['street'] }); assert.ok(!e.box.unpacked.includes('l2'), 'l2'); await settle() } }
+  await e.run(3, { where: ['nowhere'] }); const e0 = e.ctx.currentTime
+  await two(20, { lap: 1 }); assert.ok(e.box.unpacked.includes('l3'), 'the last lap is ready before it is needed'); await two(20, { lap: 2 })
+  assert.deepEqual(e.nodes.map((q) => q.buffer.file), ['ready', 'l1', 'gear', 'l3'])
 })
 test('two pieces of one place take turns, and rest together', async () => {
   const loop = (id) => ({ id, title: id, where: ['subura'], loop: [0.5, 20.5], plays: 1, rest: [10, 10], layers: [{ id: 'base', file: id }] })
@@ -165,4 +170,30 @@ test('a temple or a house has a word of its own', () => {
   assert.deepEqual(placeWords({ inside: 'Temple of Saturn' }), ['temple-of-saturn', 'temple', 'inside'])
   assert.deepEqual(placeWords({ inside: 'Domus Augusti' }), ['domus-augusti', 'palatine', 'inside'])
   assert.deepEqual(placeWords({ inside: 'Curia' }), ['curia', 'inside'])
+})
+test('what has played lets go of its music: every player is played to its end before it is cut off from the speakers', async () => {
+  const race = { id: 'race', title: 'r', laps: ['l1', 'l2', 'l3'], loop: [0.5, 24.5], bar: 0.75, lead: 0.3, ready: 'ready', readyBeats: 3, gear: 'gear', finish: 'fin' }
+  const d = desk([...json.pieces.filter((q) => ['street', 'bout', 'win'].includes(q.id)), race]), cut = new Set()
+  const gain = (more) => { const g = { ...more, gain: { value: 1, cancelScheduledValues() {}, setTargetAtTime() {} }, connect: (to) => ((g.to = to), to), disconnect: () => cut.add(g) }; return g }
+  d.ctx.createGain = () => gain(); d.ctx.createBiquadFilter = () => gain({ frequency: { cancelScheduledValues() {}, setTargetAtTime() {} } })
+  // As a browser does it: a node ends only while it can still be heard.
+  const turn = () => { for (const n of d.nodes) { let g = n.to; while (g && !cut.has(g) && g.to) g = g.to; if (n.stopped && !n.gone && !cut.has(g) && d.ctx.currentTime >= (n.until || 0)) (n.gone = true), (n.disconnect = () => {}), n.onended() } }
+  const live = async (secs, at) => { for (let i = 0; i < secs * 4; i++) { await d.run(0.25, at); turn() } }
+  for (let i = 0; i < 4; i++) { await live(12, { where: ['street'] }); await live(12, { where: ['bout'], heat: 1 }) }
+  await live(12, { where: ['street'] })
+  for (const f of ['bout-calm.mp3', 'bout-crowd.mp3', 'street-1.mp3']) assert.equal(d.asked.filter((u) => u === f).length, 1, f + ' is unpacked once for all four')
+  const held = () => d.nodes.filter((n) => n.stopped && n.buffer).length
+  assert.ok(d.nodes.length > 12, d.nodes.length + ' players'); assert.equal(held(), 0, 'held after four bouts')
+  const t0 = d.ctx.currentTime
+  for (let i = 0; i < 400; i++) { d.box.racing({ go: 6 - (d.ctx.currentTime - t0), of: 2, lap: i > 200 ? 2 : 1 }); d.box.frame({ where: ['race'] }); await settle(); d.ctx.currentTime += 0.1; turn() }
+  await new Promise((r) => setTimeout(r, 1100)); await live(2, { where: ['nowhere'] }) // (nobody tells of the race any more: it is over)
+  assert.ok(d.nodes.some((n) => n.at > t0 && n.gone)); assert.equal(held(), 0, 'held after a race')
+  assert.ok(d.nodes.every((n) => n.gone || n.buffer.file !== 'l3'), 'the last lap too')
+})
+test('no more than 72 MB stays unpacked, the ones heard last, and none when the music is off', async () => {
+  const songs = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, title: id, where: [id], passes: [id], every: 50, lead: 0 })), d = desk(songs)
+  d.ctx.decodeAudioData = async (b) => ({ file: b, length: 2.5e6, numberOfChannels: 2 }) // 20 MB each
+  for (const id of ['a', 'b', 'c', 'd', 'e', 'f', 'e']) { await d.run(14, { where: [id] }); assert.ok(d.box.kept.length <= 4 && d.box.unpacked.join() === id, id + ' ' + d.box.kept) }
+  assert.deepEqual(d.box.kept, ['d', 'f', 'e'])
+  d.audio.on = false; await d.run(1, { where: ['a'] }); assert.equal(d.box.kept.length, 0)
 })
