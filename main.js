@@ -1457,16 +1457,21 @@ function mapSync() {
   mapList()
   cityMap?.redraw()
 }
+// A door to one kind of thing on the map: an old search must not hide it.
+function noSearch() {
+  if (mapQuery) $('#mapSearch').value = mapQuery = ''
+}
 // The errands' list, card and page (errands-view.js).
 const chores = errandsView({
   s, p, btn, actions, needs, display, menu, needsOf: (k) => goItem(k),
   map: () => cityMap, abroad: () => !!view.region, showing: () => mapSolo,
-  solo(kind) { mapSolo = kind; mapOn = new Set([kind]); cityMap?.refresh(); mapSync() },
+  solo(kind) { noSearch(); mapSolo = kind; mapOn = new Set([kind]); cityMap?.refresh(); mapSync() },
   drawer: mapDrawer, card: mapCard,
 })
 function layer(name) {
   if (page !== 'Map') menu('Map')
   if (!presets[name]) return
+  noSearch()
   mapOn = new Set(presets[name])
   if (grand()) (mapSolo = { Places: 'landmark', People: 'people', Voices: 'people', Trade: 'trade', Supplies: 'supplies', Rivals: 'rival', Gates: 'gate', Index: 'minor' }[name] || null), cityMap?.refresh()
   mapSync()
@@ -1563,7 +1568,7 @@ function mapAct(a, k) {
   if (a === 'mapkind') {
     mapSolo = k && k !== mapSolo ? k : null
     if (grand()) chores.under()
-    if (mapQuery) $('#mapSearch').value = mapQuery = ''
+    noSearch()
     cityMap.refresh()
     $('#mapList').scrollTop = 0
   } else if (a === 'mapwhole') {
