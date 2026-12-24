@@ -1,5 +1,19 @@
 // The picker's names, and what is new, newest first. tools/release.sh keeps only what has passed review.
 export const names = {
+  sacrabath: ['Bath house by the Sacra Via', 'new outside', 'Street buildings'],
+  saepta: ['Saepta', 'the voting pens', 'Monuments'],
+  diribitorium: ['Diribitorium', 'where votes were counted', 'Monuments'],
+  navalia: ['Navalia', 'the ship sheds', 'Monuments'],
+  saltportico: ['Salt merchants’ portico', 'a place of the game’s own', 'Monuments'],
+  liviawalk: ['Portico of Livia', 'garden walk under a vine', 'Monuments'],
+  gnoctavius: ['Portico of Gnaeus Octavius', 'with bronze capitals', 'Monuments'],
+  philippus: ['Portico of Philippus', 'Hercules and the Muses', 'Monuments'],
+  minucia: ['Portico of Minucius', 'the corn counters', 'Monuments'],
+  thermaetrajan: ['Baths of Trajan', 'new outside', 'Monuments'],
+  thermaeconstantine: ['Baths of Constantine', 'new outside', 'Monuments'],
+  thermaenero: ['Baths of Nero', 'new outside', 'Monuments'],
+  thermaeagrippa: ['Baths of Agrippa', 'new outside', 'Monuments'],
+  thermaephilip: ['Baths of Philip', 'new outside, our guess', 'Monuments'],
   street: ['A street in Rome', 'all together', 'Street buildings'],
   portunus: ['Temple of Portunus', 'by the river port', 'Monuments'], tabularium: ['Tabularium', 'above the Forum', 'Monuments'], round: ['Round temple', 'by the Tiber', 'Monuments'],
   insula: ['Insula', 'apartment block with shops', 'Street buildings'], domus: ['Domus', 'courtyard townhouse', 'Street buildings'],
@@ -23,7 +37,10 @@ export const names = {
 }
 // Kinds that are only scenes put together for the explorer (counted from 1): they have no badge of their own.
 export const scenes = { street: [1], insula: [8, 9], domus: [5, 6], thermopolium: [5, 6], bakery: [5], fullonica: [5], baths: [5], workshop: [5], horreum: [5, 6], aedes: [7, 8], taberna: [8], forica: [2, 5], vicus: [10, 11], scalae: [6], horti: [7, 8, 9] }
+// Shown before they stand in the game: a group of their own at the top, until live.js says that they are live.
+export const coming = ['sacrabath', 'saepta', 'diribitorium', 'navalia', 'saltportico', 'liviawalk', 'gnoctavius', 'philippus', 'minucia', 'thermaetrajan', 'thermaeconstantine', 'thermaenero', 'thermaeagrippa', 'thermaephilip']
 export const news = [ // [id, date, one line]
+  ['sacrabath', '24 Dec', 'Fourteen new ones to look at before they go into the game: this little bath house, eight porticoes and five great baths. They stand at the top of the list.'],
   ['tituspool', '23 Dec', 'Opened in AD 80 with the Colosseum, and built in a hurry. Nobody knows quite how they looked; ours follow a 16th-century architect’s plan.'],
   ['divi', '23 Dec', 'Hadrian’s temple for the emperor before him, with columns of grey Egyptian granite. Scholars still argue about where it stood.'],
   ['apollo', '23 Dec', 'Greeks fight Amazons in the gable, and laurel runs all round. There are no steps in front: you went up by a small stair on each side.'],

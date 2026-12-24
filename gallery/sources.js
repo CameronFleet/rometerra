@@ -1,6 +1,19 @@
 // Where each building's facts come from: [title, link]. Shown at the end of the notes.
 const PA = 'https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/'
 export default {
+  sacrabath: [['Smith’s Dictionary, Balneae', 'https://penelope.uchicago.edu/Thayer/E/Roman/Texts/secondary/SMIGRA*/Balneae.html'], ['Mau, Pompeii: Its Life and Art', 'https://www.gutenberg.org/ebooks/42715']],
+  saepta: [['Digital Augustan Rome, Saepta Iulia', 'https://www.digitalaugustanrome.org/records/saepta-iulia/'], ['Cicero, Letters to Atticus 4', 'https://www.thelatinlibrary.com/cicero/att4.shtml'], ['Roman tribes (Wikipedia)', 'https://en.wikipedia.org/wiki/Roman_tribe']],
+  diribitorium: [['Digital Augustan Rome, Diribitorium', 'https://www.digitalaugustanrome.org/records/diribitorium/'], ['Diribitorium (Wikipedia)', 'https://en.wikipedia.org/wiki/Diribitorium']],
+  navalia: [['Digital Augustan Rome, Navalia', 'https://www.digitalaugustanrome.org/records/navalia/'], ['Navalia (Wikipedia)', 'https://en.wikipedia.org/wiki/Navalia_(Rome)']],
+  saltportico: [['Livy 29, on the price of salt', 'https://www.thelatinlibrary.com/livy/liv.29.shtml'], ['Via Salaria (Wikipedia)', 'https://en.wikipedia.org/wiki/Via_Salaria']],
+  liviawalk: [['Digital Augustan Rome, Porticus Liviae', 'https://www.digitalaugustanrome.org/records/porticus-liviae/'], ['Pliny, Natural History 14.3', 'https://www.perseus.tufts.edu/hopper/text?doc=Perseus:text:1999.02.0137:book=14:chapter=3']],
+  gnoctavius: [['Digital Augustan Rome, Porticus Octavia', 'https://www.digitalaugustanrome.org/records/porticus-octavia/'], ['Porticus Octavia (Wikipedia)', 'https://en.wikipedia.org/wiki/Porticus_Octavia']],
+  philippus: [['Temple of Hercules Musarum (Wikipedia)', 'https://en.wikipedia.org/wiki/Temple_of_Hercules_Musarum'], ['Ovid, The Art of Love 3', 'https://www.thelatinlibrary.com/ovid/ovid.artis3.shtml']],
+  minucia: [['Digital Augustan Rome, Porticus Minucia', 'https://www.digitalaugustanrome.org/records/porticus-minucia/']],
+  thermaetrajan: [['Turismo Roma, Trajan’s Baths', 'https://www.turismoroma.it/en/places/trajans-baths'], ['Baths of Trajan (Wikipedia)', 'https://en.wikipedia.org/wiki/Baths_of_Trajan']],
+  thermaeconstantine: [['Baths of Constantine (Wikipedia)', 'https://en.wikipedia.org/wiki/Baths_of_Constantine_(Rome)'], ['Horse Tamers (Wikipedia)', 'https://en.wikipedia.org/wiki/Horse_Tamers']],
+  thermaenero: [['Baths of Nero (Wikipedia)', 'https://en.wikipedia.org/wiki/Baths_of_Nero'], ['Martial 7, 34', 'https://www.thelatinlibrary.com/martial/mart7.shtml']],
+  thermaeagrippa: [['Ancient Rome Live, Baths of Agrippa', 'https://ancientromelive.org/?p=106'], ['Baths of Agrippa (Wikipedia)', 'https://en.wikipedia.org/wiki/Baths_of_Agrippa']],
   portunus: [['Platner and Ashby, Mater Matuta', PA + 'Aedes_Matris_Matutae.html'], ['La Rome antique, Forum Boarium (Presses universitaires de Caen)', 'https://books.openedition.org/puc/39874'], ['Pagan Places: measurements', 'https://paganplaces.com/places/temple-of-portunus/'], ['World Monuments Fund', 'https://www.wmf.org/projects/temple-portunus']],
   tabularium: [['Platner and Ashby, Tabularium', PA + 'Tabularium.html'], ['Digital Augustan Rome', 'https://www.digitalaugustanrome.org/records/tabularium/'], ['Tabularium (Italian Wikipedia)', 'https://it.wikipedia.org/wiki/Tabularium']],
   round: [['Tempio di Ercole Vincitore (Italian Wikipedia)', 'https://it.wikipedia.org/wiki/Tempio_di_Ercole_Vincitore'], ['Temple of Hercules Victor (Wikipedia)', 'https://en.wikipedia.org/wiki/Temple_of_Hercules_Victor'], ['Soprintendenza Speciale di Roma', 'https://soprintendenzaspecialeroma.it/luoghi/tempio-rotondo-del-foro-boario/']],

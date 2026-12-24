@@ -1,6 +1,6 @@
 // What stands in the game: the list of buildings with its badges, and the city map. State and spots come from live.js, the map from city-map.js; both are
 // published beside this page with every update of the game, without a new release. Without them the explorer shows no badges.
-import { scenes } from './names.js'
+import { scenes, coming } from './names.js'
 const $ = (id) => document.getElementById(id)
 const GAME = 'https://rometerra.tirothepa.com/'
 const LOCAL = ['127.0.0.1', 'localhost'].includes(location.hostname)
@@ -11,6 +11,7 @@ const fetched = async (file) => { // always the newest: its address changes ever
   const m = (await import(`./${file}?t=${Date.now()}`)).default
   return m && typeof m === 'object' && (!m.sample || LOCAL) ? m : null
 }
+const SOON = { on: false, since: '', spots: [], kinds: {} } // in this explorer before it is in the game
 const point = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])
 function entry(q) {
   if (!q || !['live', 'test', 'done', 'building'].includes(q.state)) return null
@@ -45,7 +46,7 @@ function sign(name) {
 export function atlas({ list, names, go, pause }) {
   const title = (id) => names[id]?.[0] || list.find((q) => q.id === id)?.name || id
   let live = null, at = 0, only = false, here = { id: null, kind: 0 }
-  const state = (id, kind) => { const m = live?.models[id]; return m && kind !== undefined ? m.kinds[kind] : m }
+  const state = (id, kind) => { const m = live?.models[id] || (live && coming.includes(id) ? SOON : undefined); return m && kind !== undefined ? m.kinds[kind] : m }
 
   // The badge: a button to the map when it stands in the game, plain words when it doesn't.
   function badge(id, kind, full) {
@@ -81,7 +82,7 @@ export function atlas({ list, names, go, pause }) {
     for (const q of list) {
       const gaps = missing(q)
       if (only && !gaps.length) continue
-      const what = names[q.id]?.[1], group = names[q.id]?.[2] || 'Others', m = state(q.id)
+      const what = names[q.id]?.[1], m = state(q.id), group = coming.includes(q.id) && !m?.on ? 'New · not in the game yet' : names[q.id]?.[2] || 'Others'
       const row = el('li', 'row', goto(q.id, undefined, el('b', '', title(q.id)), ...(what ? [el('span', '', what)] : [])), badge(q.id) || '')
       if (q.kinds?.length > 1) {
         const known = m ? Object.values(m.kinds) : [], inside = known.filter((k) => k.on).length, some = q.kinds.map((name, k) => [name, k]).filter(([, k]) => !only || !m.on || gaps.includes(k))
