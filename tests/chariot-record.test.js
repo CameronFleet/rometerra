@@ -23,6 +23,10 @@ test('the best time is kept, a slower one is not, and a seven-lap time never cou
   settle(s, run({ time: 60, laps: 7 })); settle(s, run({ home: false, time: 0 }))
   { assert.deepEqual({ ...seen(s) }, { races: 5, wins: 1, best: 9550, shaves: 5 }) }
 })
+test('horses that finish alone: a win if they win, never a best time', () => {
+  const s = fresh(), a = settle(s, run({ place: 1, time: 40, state: 'loose' }))
+  assert.equal(seen(s).best, 0); assert.equal(seen(s).wins, 1); assert.equal(a.firstWin, 25); assert.equal(a.newBest, false)
+})
 test('the record goes through a save; a broken one costs only itself', () => {
   const s = fresh(); settle(s, run()); paint(s, 'blue')
   const back = restore(JSON.stringify(saveFile(s))); assert.equal(colourOf(back), 'blue'); assert.equal(seen(back).races, 1)

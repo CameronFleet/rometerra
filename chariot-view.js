@@ -395,6 +395,15 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
       const back = race.you.s - q.s, a = act[q.colour]
       const [ax, az] = place(q.s - 1.5, q.d), lx = seen ? seen.x - sin(seen.yaw) * seen.back : 1e4, lz = seen ? seen.z - cos(seen.yaw) * seen.back : 1e4
       a.away = !q.you && race.going && ((back > (a.away ? 2.4 : 3) && back < 18) || hypot(ax - lx, az - lz) < (a.away ? 8 : 7))
+      if (a.away && back < 14 && q === chaser(14)) { // not drawn, but his horses' shadows run ahead of them over the sand, longer the nearer he is
+        const k = clamp((14 - back) / 9), in1 = clamp((race.you.d - q.d) * 0.3, -1.3, 1.3)
+        const bit = (ds, dd, w, l) => { const [sx, sz, sy] = place(q.s + ds, q.d + dd + in1); shade1(sx, sz, sy, w, l) }
+        ACROSS.forEach((u, i) => { // body, neck, head and two ears, nodding as they gallop
+          const nod = 0.3 * sin((a.stride + a.legs[i]) * 2 * PI), from = 0.6, body = 1.6 + 1.8 * k, neck = 1.2 + 1.1 * k, top = from + body + neck + nod
+          bit(from + body / 2, -u, 0.95, body * 1.5); bit(from + body + neck / 2 + nod * 0.5, -u, 0.5, neck * 1.7); bit(top + 0.25, -u, 0.72, 1.15)
+        })
+        a.stride += (q.v / 5.7) * dt
+      }
       if (a.away) { const [, , y0] = place(q.s, q.d); a.axle = null; a.yaw = y0; continue }
       const cloth = CLOTH[q.colour], [x, z, yaw0] = place(q.s, q.d), mineToo = q.you
       if (q.state === 'out' && !a.gone) a.gone = 1
@@ -452,7 +461,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
       if (!gone && q.state !== 'mount') wagon(cloth, cx, cz, cyaw, tip, lift, pitch, a.spin, a.fall)
       // The driver
       if (q.state === 'drive') {
-        pose(M, -(a.look) * 0.13, 0.52, -0.05 - gather * 0.13 + stretch * 0.08, 0, gather * -0.2 + stretch * 0.14 + 0.03 * sin(a.stride * 2 * PI), -a.look * 0.3); M.premultiply(A)
+        pose(M, -(a.look) * 0.13, 0.52, -0.05 - gather * 0.13 + stretch * 0.08, (a.turned = (a.turned || 0) + ((a.back || 0) * 1.05 - (a.turned || 0)) * ease(11, dt)), gather * -0.2 + stretch * 0.14 + 0.03 * sin(a.stride * 2 * PI), -a.look * 0.3); M.premultiply(A)
         if (ride) { A.copy(M); M.copy(A).multiply(SIDE.makeTranslation(-0.3, 0, 0)); put1('stands', 0xffffff); put1('standsDyed', cloth); M.copy(A).multiply(SIDE.makeTranslation(0.3, 0, -0.08)) }
         put1('stands', 0xffffff); put1('standsDyed', cloth)
       } else if (q.state === 'drag') {
@@ -531,11 +540,17 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     el.className = 'hint ' + way; el.dataset.say = h.say; el.querySelector('span').textContent = h.say === 'spare' && !h.side ? text.hint.spareAhead : text.hint[h.say]; el.querySelector('small').textContent = thumbSays[way] || ''
   }
   // Somebody comes up behind him while he leads: his hooves are heard on that side, and once a straight he is named.
-  let hoof = 0
+  let hoofed = -1, snorts = 1, glance = 0
+  const chaser = (far) => race.teams.filter((o) => !o.you && o.state === 'drive' && race.you.s - o.s > 1 && race.you.s - o.s < far).sort((a, b) => b.s - a.s)[0]
   function chased(dt) {
-    const q = race.you, him = race.teams.filter((o) => o !== q && o.state === 'drive' && q.s - o.s > 1 && q.s - o.s < 13).sort((a, b) => b.s - a.s)[0]
+    const q = race.you, him = chaser(15); act[mine].back = 0
     if (!him || q.state !== 'drive' || q.s < 30) return
-    if ((hoof -= dt) <= 0) (hoof = 0.13), ears.knock(70 + 25 * Math.random(), 0.07, 0.34 * (1 - (q.s - him.s) / 14), 0.7, clamp((him.d - q.d) / 6, -0.8, 0.8))
+    const near = clamp(1 - (q.s - him.s - 2) / 13), pan = clamp((him.d - q.d) / 5, -0.8, 0.8), beat = floor(act[him.colour].stride * 4)
+    if (beat !== hoofed) { hoofed = beat; if (beat % 4 !== 3) ears.hooves(beat % 4, near, pan) }
+    if (near > 0.4 && (snorts -= dt) <= 0) (snorts = 2.2 + 1.6 * Math.random()), ears.snort(near, pan)
+    // He looks over that shoulder: a glance every few seconds, oftener the nearer the other is; never in a turn, where his eyes are on the post.
+    glance += dt; const every = 3.4 - 1.6 * near, on = glance % every
+    if (near > 0.15 && !part(q.s).arc && part(q.s).to > 22 && on < 0.85) act[mine].back = him.d < q.d - 0.6 ? 1 : him.d > q.d + 0.6 ? -1 : floor(glance / every) % 2 ? 1 : -1
     const p = part(q.s)
     if (q.place === 1 && !p.arc && p.to > 70 && p.to < 150 && act.named !== q.turn && learns()) (act.named = q.turn), tell(text.moments.inside.title.replace('{name}', driverOf(him.colour).name), false, text.moments.inside.sub, 1.6)
     else if (learns() && !p.arc && p.to > 90 && race.t > 9 && first('behind')) both('behind', 2)

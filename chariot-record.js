@@ -29,7 +29,8 @@ export function xpFor(lv, { home, place, shaved = 0, share = 1, laps = 2 }) {
 // Pay and write it down. result: { home, place, time (seconds), shaved, share, laps }.
 export function settle(s, result) {
   const r = races(s), lv = level(s.xp.Athletics), xp = xpFor(lv, result), was = r.best, won = result.home && result.place === 1
-  const time = Math.round((result.time || 0) * 100), counts = result.home && result.laps === 2 && time > 0, better = !!(counts && was && time < was)
+  const time = Math.round((result.time || 0) * 100), counts = result.home && result.laps === 2 && time > 0 && result.state !== 'loose', // (a win counts even when the horses came home alone; a best time is his own)
+    better = !!(counts && was && time < was)
   const firstWin = won && !r.wins ? FIRST : 0, gold = purse(result, lv) + (better && was - time >= 50 ? BETTER : 0)
   r.races++
   if (won) r.wins++
