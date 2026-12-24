@@ -1,0 +1,95 @@
+// The sunrise (sunrise.js) while the game loads: its count only rises and says 100 at Begin alone; and without it, or with
+// anything wrong with it, the title and the start are as they were.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import vm from 'node:vm'
+const [text, page, turns, main] = await Promise.all(['sunrise.js', 'index.html', 'turns.js', 'main.js'].map((f) => readFile(new URL('../' + f, import.meta.url), 'utf8')))
+const files = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['f' + i + '.js', 1000 + ((i * 7919) % 90000)])), list = { files, mb: 6, houses: 6178, greats: 72 }
+// Just enough of a page. pictures: they come; broken: something in drawing goes wrong.
+function stand({ search = '', withList = true, pictures = true } = {}) {
+  let t = 0, tick = null, observer = null, seen = null
+  const there = new Set(['#welcome', '#welcome #coming', '#coming']), log = []
+  const document = { body: { classList: { contains: (c) => c === 'opening' } }, querySelector: (q) => (q.split(', ').some((k) => there.has(k)) ? { textContent: '' } : null) }
+  const g = {
+    rome: { build: 'x' }, document, URL, URLSearchParams, console: { warn: (...a) => log.push(a.join(' ')) }, navigator: { onLine: true }, location: { href: 'https://r/', search },
+    performance: { now: () => t, setResourceTimingBufferSize() {} }, localStorage: { getItem: () => null, setItem: (k, v) => (g.kept = v) },
+    setInterval: (f) => ((tick = f), 1), clearInterval: () => (tick = null), setTimeout, matchMedia: () => ({ matches: false }), getComputedStyle: () => { throw Error('no such thing') },
+    PerformanceObserver: class { constructor(f) { observer = f } observe() {} disconnect() { observer = null } }, MutationObserver: class { constructor(f) { seen = f } observe() {} disconnect() { seen = null } },
+    Image: class { decode() { return pictures ? Promise.resolve() : Promise.reject(Error('gone')) } },
+  }
+  vm.runInNewContext(withList ? text.replace('const LIST = null', 'const LIST = ' + JSON.stringify(list)) : text, vm.createContext(g))
+  return { g, there, log, on: () => !!tick, wait: (ms) => { for (const end = t + ms; t < end; ) (t += 200), tick?.() }, file: (f) => observer?.({ getEntries: () => [{ name: 'https://r/b/x/' + f, responseEnd: t, transferSize: 900 }] }), change: () => seen?.() }
+}
+const { Count, builtIn, roman } = stand().g.romeSunrise
+function visit({ last, gap, kept, steps = last?.steps || 11500, jump = () => 1 }) {
+  const c = new Count(list, last), seen = []
+  let t = 40
+  const look = () => seen.push(c.at(t))
+  look()
+  Object.keys(files).forEach((f, i) => { t += gap * jump(i); c.file(f, t, kept); look() })
+  c.to('start', t); look()
+  const { from, to, ms } = c.creep(t)
+  assert.ok(from <= to && to < 0.99 && ms > 0)
+  look(); assert.equal(seen.at(-1), from, 'the creep itself is never counted')
+  t += 1600; c.to('city', t); look()
+  for (let i = 0; i < steps; i += 40) { t += 100000 / steps; c.built(i); look() }
+  return { c, seen, end: c.end(t), t }
+}
+const kinds = {
+  'a first visit': { gap: 90 },
+  'a first visit on a slow line': { gap: 900 },
+  'a line that slows down and picks up': { gap: 90, jump: (i) => (i > 10 && i < 20 ? 30 : 1) },
+  'everything kept from last time': { gap: 2, kept: true, last: { after: 5000, steps: 11000 } },
+  'more steps than last time': { gap: 90, steps: 9000, last: { after: 5000, steps: 4500 } },
+  'fewer steps than last time': { gap: 90, steps: 9000, last: { after: 5000, steps: 11000 } },
+}
+for (const [name, how] of Object.entries(kinds))
+  test(name + ': only rises, and 100 is said at Begin alone', () => {
+    const { c, seen, end, t } = visit(how)
+    seen.forEach((p, i) => assert.ok(p >= (seen[i - 1] ?? 0) && p <= 0.99, i + ': ' + p))
+    assert.ok(seen.at(-1) > 0.7, 'it does not stop far short: ' + seen.at(-1))
+    assert.equal(c.at(t), 1)
+    assert.equal(end.ms, t)
+  })
+test('a file counts once, one that is not on the list not at all; and what it says is true', () => {
+  const c = new Count(list, null)
+  assert.equal(c.words(), 'Fetching Rome. All 6 MB of it.')
+  c.file('f3.js', 10); const got = c.got
+  c.file('f3.js', 20); c.file('elsewhere.js', 30)
+  assert.equal(c.got, got)
+  for (const f in files) c.file(f, 6, true)
+  assert.doesNotMatch(c.words(), /MB/) // (nothing was fetched)
+  assert.equal(builtIn(8650), 'Rome, built in 9 seconds.'); assert.equal(builtIn(700), 'Rome, built in 1 second.')
+  assert.equal(roman(64), 'LXIV'); assert.equal(roman(100), 'C')
+})
+const tidy = () => new Promise((r) => setTimeout(r, 5))
+test('off, or without the build’s list: it does nothing at all', async () => {
+  for (const how of [{ search: '?sunrise=0' }, { search: '?hour=11&sunrise=0' }, { withList: false }]) { const s = stand(how); await tidy(); assert.ok(!s.on()); assert.deepEqual(s.log, []) }
+  assert.ok(stand({ search: '?hour=11' }).on())
+})
+test('its pictures missing, or a fault in the drawing: the old title stays, and nothing is thrown', async () => {
+  const s = stand({ pictures: false }); await tidy(); s.wait(1000); assert.deepEqual(s.log, [])
+  const f = stand(); await tidy()
+  assert.match(f.log[0], /stays away: no such thing/); assert.ok(!f.on())
+})
+test('with Begin there, or a start that is being tried again, it no longer comes in', async () => {
+  for (const spoil of [(s) => { s.there.add('#begin'); s.there.delete('#coming') }, (s) => { s.g.rome.asked = true }, (s) => { s.g.rome.steps = 9000 }]) { const s = stand(); spoil(s); await tidy(); assert.deepEqual(s.log, []) }
+})
+test('at Begin it stops, and remembers how long this browser took', () => {
+  const s = stand()
+  for (const f in files) s.file(f)
+  s.wait(1000); s.g.rome.on = true; s.g.rome.steps = 4000; s.wait(2000)
+  s.there.add('#begin'); s.change()
+  assert.ok(!s.on()); assert.equal(JSON.parse(s.g.kept).steps, 4000)
+})
+test('the page: the title first, then the sunrise, which nothing waits for and whose faults start nothing again', () => {
+  assert.ok(page.indexOf('id="coming"') < page.indexOf('<script async src="sunrise.js"></script>') && page.indexOf('<script async src="sunrise.js"></script>') < page.indexOf('<script src="city-data.js"'))
+  const [, line] = page.match(/addEventListener\('error', (\(e\) => e\.error instanceof SyntaxError.*)\)\n/), tries = (e) => { let n = 0; new Function('rome', 'location', 'URL', 'return ' + line)({ again: () => n++ }, { href: 'https://r/' }, URL)({ error: new SyntaxError('x'), message: 'x', ...e }); return n }
+  assert.equal(tries({ filename: 'https://r/b/x/sunrise.js' }), 0); assert.equal(tries({ filename: 'https://r/b/x/main.js' }), 1); assert.equal(tries({ filename: '', message: 'import' }), 1)
+  assert.doesNotMatch(main, /sunrise/)
+  assert.match(turns, /if \(globalThis\.rome\) rome\.steps = \(rome\.steps \|\| 0\) \+ 1/)
+})
+test('only transform and opacity move: those go on while the script is busy', () => {
+  for (const [, body] of text.matchAll(/@keyframes \w+\s*\{((?:[^{}]*\{[^{}]*\})*)\}/g)) for (const [, rules] of body.matchAll(/\{([^{}]*)\}/g)) for (const rule of rules.split(';').filter(Boolean)) assert.match(rule.trim(), /^(transform|opacity):/)
+})
