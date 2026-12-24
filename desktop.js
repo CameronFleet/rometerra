@@ -77,6 +77,7 @@ export const panelKeys = {
   k: 'Skills',
   j: 'Journal',
   l: 'Journal',
+  u: 'Music',
   m: 'Map',
   o: 'Settings',
 }
@@ -98,6 +99,7 @@ export const hints = {
   Equipment: 'C',
   Skills: 'K',
   Journal: 'J',
+  Music: 'U',
   Map: 'M',
   Settings: 'Esc',
 }
@@ -117,6 +119,7 @@ export const keyRows = [
   ['Equipment', 'C  or  P'],
   ['Skills', 'K'],
   ['Quests', 'J  or  L'],
+  ['Music', 'U'],
   ['City map', 'M'],
   ['Close · Settings', 'Esc'],
   ['These keys', 'H  or  ?'],

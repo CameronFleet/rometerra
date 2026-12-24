@@ -132,6 +132,8 @@ export function replaceSave(s, incoming) {
     'dock',
     'dockTab',
     'stick',
+    'music', // the score: false when off, and its own loudness (music.js; optional)
+    'musicVolume',
     'viae', // Round 14: named streets walked (optional)
     'intro',
     'untracked', // no quest followed in the street (quest-pill.js; optional)
@@ -169,6 +171,8 @@ export function restore(raw, fallback = fresh()) {
     if (s.dockTab != null && !['Inventory', 'Equipment', 'Skills', 'Journal'].includes(s.dockTab)) delete s.dockTab
     // Round 13: touch joystick on/off (absent = on for touch screens).
     if (s.stick != null && typeof s.stick !== 'boolean') delete s.stick
+    if (s.music != null && typeof s.music !== 'boolean') delete s.music
+    if (s.musicVolume != null && !(count(s.musicVolume) && s.musicVolume <= 100)) delete s.musicVolume
     if (s.untracked !== undefined && s.untracked !== true) delete s.untracked // (quest-pill.js)
     if (s.games !== undefined && (!s.games || typeof s.games !== 'object' || Array.isArray(s.games))) delete s.games // (each game sees to its own part)
     // Round 14: streets walked, by key (absent in older saves).

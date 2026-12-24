@@ -1205,11 +1205,11 @@ section a {
   font: 600 19px/20px system-ui;
 }
 .school {
-  padding: 16px;
+  --pad: 16px;
 }
 @media (max-width: 369px) {
   .school {
-    padding: 12px;
+    --pad: 12px;
   }
   .skills button {
     font-size: 12px;
@@ -2295,10 +2295,11 @@ body.desk #district {
 #veil section:not(.speech, .fight, .cityMap, .mgPanel) > .close + h1 {
   position: sticky;
   z-index: 2;
-  top: -20px;
+  top: calc(-1 * var(--pad));
   min-height: 60px;
-  margin: -20px -20px 0;
-  padding: 20px 66px 8px 20px;
+  /* (Exactly the panel's own padding: 3 px more on a phone made every panel wider than itself, and so draggable.) */
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+  padding: var(--pad) 66px 8px var(--pad);
   background: #141e26;
 }
 #veil.context section:not(.speech, .fight, .cityMap, .mgPanel) > .close + h1 {
@@ -2309,4 +2310,36 @@ body.desk #district {
 }
 #veil section:not(.speech, .fight, .cityMap, .mgPanel) {
   scroll-padding-top: 64px;
+}
+/* Panels, cards and lists only ever move up and down under a finger (24 Dec 2026: the Inventory could be pulled off
+   centre), and the page behind them not at all. Each scroller needs its own touch-action: WebKit starts afresh at every
+   one. What has gestures of its own (the maps, the figure, the stick, the games) says none for itself and keeps it; the
+   row of map filters goes sideways. (!important: some of these are styled later, or by the games' own style sheets.) */
+html,
+body {
+  overscroll-behavior: none;
+  touch-action: none;
+}
+:is(
+    #veil section,
+    #dock section,
+    #mapList,
+    #destination.many,
+    #questCard,
+    #questCard article,
+    .mgGuide,
+    #welcome,
+    #race .card,
+    #sandBill,
+    #legion .lg-card,
+    #lemures .lm-card-big
+  ) {
+  overflow-x: hidden !important;
+  overflow-x: clip !important;
+  overscroll-behavior: contain !important;
+  touch-action: pan-y;
+}
+.grand #mapFilters {
+  overscroll-behavior: contain;
+  touch-action: pan-x;
 }
