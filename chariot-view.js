@@ -153,7 +153,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   const buttons = (...list) => { const row = document.createElement('div'); row.className = 'row'; for (const [name, f, plain] of list) { const b = document.createElement('button'); b.textContent = name; if (plain) b.className = 'plain'; b.onclick = f; row.append(b) } card.append(row) }
   const touchy = matchMedia('(pointer: coarse)').matches, how = touchy ? 'touch' : 'keys'
   function rules() {
-    put(`<h2>Three laps</h2>${touchy ? '<p>Put your thumb anywhere.</p><dl><dt>Slide sideways</dt><dd>lean</dd><dt>Pull down</dt><dd>hold them in</dd><dt>Push up</dt><dd>give them their heads</dd><dt>Let go</dt><dd>an easy gallop</dd></dl>' : '<dl><dt>A, D</dt><dd>lean</dd><dt>S</dt><dd>hold them in</dd><dt>W</dt><dd>give them their heads</dd><dt>Space</dt><dd>cut the reins</dd></dl>'}<p style="margin-top:12px">Hold them in before the post, lean in close, and let them go as it opens.</p>`)
+    put(`<h2>${race.laps === 2 ? 'Two' : 'Three'} laps</h2>${touchy ? '<p>Put your thumb anywhere.</p><dl><dt>Slide sideways</dt><dd>lean</dd><dt>Pull down</dt><dd>hold them in</dd><dt>Push up</dt><dd>give them their heads</dd><dt>Let go</dt><dd>an easy gallop</dd></dl>' : '<dl><dt>A, D</dt><dd>lean</dd><dt>S</dt><dd>hold them in</dd><dt>W</dt><dd>give them their heads</dd><dt>Space</dt><dd>cut the reins</dd></dl>'}<p style="margin-top:12px">Hold them in before the post, lean in close, and let them go as it opens.</p>`)
     buttons(['Race', begin])
   }
   function pause(on) {
@@ -164,7 +164,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
 
   // ---- A race
   function line() {
-    race = create({ seed: seedFrom + round * 7, you: mine, level: LEVEL, ...(ride ? { crowd: [mine], laps: 7 } : {}) })
+    race = create({ seed: seedFrom + round * 7, you: mine, level: LEVEL, ...(kind === 'rough' && +new URLSearchParams(location.search).get('laps') === 2 ? { laps: 2 } : {}), ...(ride ? { crowd: [mine], laps: 7 } : {}) })
     if (ride) Object.assign(race.you, { s: 4, d: 9.2, v: 3 })
     act = {}
     for (const q of race.teams) act[q.colour] = { stride: race.roll(), legs: [0, 0.27, 0.55, 0.81].map((v) => v + race.roll() * 0.12), axle: null, yaw: PI / 2, roll: 0, spin: 0, jolt: 0, fall: null, was: null }
