@@ -39,3 +39,8 @@
 - **G** Colours; the chimney (Mau knows only flues); boilers in the open; steam from light-holes; clothes on pegs instead of niches; red floors of crushed tile (known at Pompeii, copied here); the garden and sky painted in our cold room (the Pompeian painting is later); the signs BALNEVM, QVADRANTE, VIRI, MVLIERES; vault crowns proud of flat roofs; laurels.
 - **G** The spot of sun painted on the wall of the cold room (its own piece, `sunlight`, by day only): the angle is about 48 degrees, Rome's noon sun in late March; never in January.
 - Bathers are wrapped in cloths or wear tunics. What Romans really wore varied; nobody is shown undressed.
+
+## The bath house by the Sacra Via (game id `baths`, kit-baths, 26 x 30 m)
+- **G** The building itself: no bath is known on this spot. It is the game's own, and its rooms and way in stay as the game has them.
+- **L** Its shape follows the small baths above: rooms in a row under vaults, a round sweating room under a cone, a domed cold room, small high windows, plastered walls, one furnace with three boilers.
+- **G** The chimney, the open furnace yard on the street, the painted red foot, the board BALNEVM, benches and laurels.
