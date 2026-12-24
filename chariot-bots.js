@@ -1,5 +1,5 @@
 // Hands for the race (chariot.js), to measure it with. Each looks at what a player sees and gives { lean, pull, cut }.
-import { FEEL, part, LAP, leanFor, slowing, reserve, tutor, holdAt } from './chariot.js'
+import { FEEL, part, LAP, leanFor, slowing, reserve, tutor, holdAt, keyLean } from './chariot.js'
 const { min, max, abs } = Math
 const clamp = (v, a = -1, b = 1) => min(b, max(a, v))
 const F = FEEL
@@ -115,3 +115,9 @@ export const bursts = () => (r) => ({ lean: 0, pull: r.t % 7 < 3 ? 1 : 0 })
 // Leans on the post whatever happens (for the crashes).
 export const reckless = () => (r, q) => ({ lean: q.state === 'drag' ? rolls(q) : -1, pull: part(q.s).arc || part(q.s).to < 20 ? -1 : 0.6 })
 export const names = ['good', 'practised', 'thumb', 'read250', 'read450', 'bold', 'careful', 'bad', 'still', 'up', 'down', 'left', 'halfleft', 'wall', 'bursts']
+// A driver with keys: down or up, nothing between, held as long as a hand holds one. How far a held key leans is chariot.js's business (keyLean).
+export const keyed = (make, holds = 0.3) => (roll) => {
+  const f = make(roll), held = { way: 0, up: -9 }
+  let way = 0, until = 0
+  return (r, q) => { const h = f(r, q), at = part(q.s); if (r.t > until) { const w = Math.abs(h.lean) > 0.25 ? Math.sign(h.lean) : 0; if (w !== way) (way = w), (until = r.t + holds) } const lean = keyLean(held, way, r.t, !!at.arc || at.to < 12); return { ...h, lean, soft: held.soft } }
+}

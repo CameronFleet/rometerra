@@ -122,7 +122,7 @@ const looks = {
   ursus: () => figure('clodian', 0, 0, 0),
   // races: Celsa with Tonsor beside her, Sura and the man with the cloth.
   celsa: () => [...figure('livia', 0, 0, 0, [[0xf9d192, 0x8f9a5c], [0x99394d, 0x6b4a2e]]), ...horse('bay').map(([g, tint, m]) => [g, tint, M(-1.5, 0, -0.5, 1, 1, 1, 0, 0.35, 0).multiply(m)])],
-  sura: () => figure('veteran', 0, 0, 0, [[0xf5dfbc, 0xfaf3e2], [0x92826a, 0xd9cbb0], [0xfff1ce, 0xb3261f]]),
+  sura: () => [...figure('porter', 0, 0, 0, [[0xb1976d, 0xf6efe0], [0x7f573c, 0x5a3322], [0x5c341f, 0xa39e96], [0xcd8554, 0xa8643e]]), [box, 0xfffaf0, M(-0.52, 0.86, 0.04, 0.2, 0.17, 0.2)]], // (the driver of chariot-view.js: white tunic, grey, a rag round his hand)
   volusius: () => figure('titus', 0, 0, 0, [[0xdaa031, 0xf6ecd8]]),
   carter: () => [...figure('porter', 0, 0, 0, [[0xb1976d, 0x8a5a3a], [0x7f573c, 0x3d5a4a]]), ...carriage(-2.6, -1.2, Math.PI)],
 }

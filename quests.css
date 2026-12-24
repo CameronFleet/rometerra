@@ -61,6 +61,11 @@ body.desk :is(#questCard, .diary) header {
 #questCard.page p {
   font-style: italic;
 }
+#questCard p.earned { /* games: what he has earned, and what is open now */
+  font: 600 15px/1.4 Georgia, serif;
+  color: #7b3a20;
+  margin: 8px 0 0;
+}
 #questCard button {
   width: 100%;
   margin-top: 8px;

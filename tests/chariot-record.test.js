@@ -27,7 +27,7 @@ test('horses that finish alone: a win if they win, never a best time', () => {
   const s = fresh(), a = settle(s, run({ place: 1, time: 40, state: 'loose' }))
   assert.equal(seen(s).best, 0); assert.equal(seen(s).wins, 1); assert.equal(a.firstWin, 25); assert.equal(a.newBest, false)
 })
-test('the rivals learn from his wins and ease after two losses, within the caps, and never from the quest', () => {
+test('the rivals learn from his wins and ease after two losses or a last place, within the caps, and never from the quest', () => {
   const s = fresh(), base = levelOf(s), go = (place, free = true) => settle(s, run({ place }), free).pace
   assert.equal(go(1, false), 0); assert.equal(levelOf(s), base); assert.equal(talkOf(s), '')
   assert.equal(go(1), 1); assert.ok(levelOf(s) > base); assert.equal(talkOf(s), 'quicker')
@@ -35,6 +35,7 @@ test('the rivals learn from his wins and ease after two losses, within the caps,
   for (let i = 0; i < 60; i++) go(1); assert.equal(seen(s).pace, QUICKEST); assert.equal(talkOf(s), 'top'); assert.equal(go(1), 0)
   const back = restore(JSON.stringify(saveFile(s))); assert.equal(seen(back).pace, QUICKEST)
   for (let i = 0; i < 30; i++) go(4); assert.equal(seen(s).pace, SLOWEST)
+  { const n = fresh(), one = (ahead, k = n) => settle(k, { ...run({ place: 1 }), ahead }, true) && seen(k).pace; assert.ok(one(3) > 10, 'a runaway first win'); const old = fresh(); for (let i = 0; i < 8; i++) settle(old, run({ place: 2 }), true); const was = seen(old).pace; assert.ok(one(3, old) - was <= 6); const l = fresh(); assert.equal(settle(l, run({ place: 4 }), true).pace, -1) }
   s.games.race.pace = 400; s.games.race.lost = 'x'; assert.equal(levelOf(s), base); assert.equal(races(s).lost, undefined)
 })
 test('a practised hand settles near 55 wins in a hundred; a slow follower is last less than once in four; better races are better places', async () => {
@@ -63,7 +64,7 @@ test('the record goes through a save; a broken one costs only itself', () => {
 test('Both Hands is a side quest with a word for every way the race can end', () => {
   const [q] = quests, step = q.steps.find((x) => x.id === 'celsa')
   assert.ok(q.side)
-  assert.deepEqual(Object.keys(step.byFlag.lines).sort(), ['alone', 'dragged', 'first', 'last', 'out', 'placed', 'spare'])
+  assert.deepEqual(Object.keys(step.byFlag.lines).filter((k) => !k.endsWith('-shy')).sort(), ['alone', 'dragged', 'first', 'last', 'out', 'placed', 'spare']); for (const [k, l] of Object.entries(step.byFlag.lines)) assert.equal(l.some(([, t]) => /Tonsor leant/.test(t)), !k.endsWith('-shy'), k)
 })
 test('an hour of nothing but races stays inside the rates (docs/PROGRESSION.md; economy.csv: Athletics)', async () => {
   // A practised hand, race after race; 20 s of gates, honours and card each time: nobody is quicker.
@@ -85,5 +86,5 @@ test('an hour of nothing but races stays inside the rates (docs/PROGRESSION.md; 
 })
 test('the race step finished from Settings > Testing: a win and its purse, no best time, and Celsa has her words', () => {
   const s = fresh(), gold = s.gold; skipRace(s)
-  assert.equal(seen(s).wins, 1); assert.equal(seen(s).best, 0); assert.ok(s.gold > gold); assert.equal(s.flags['race-end'], 'first'); assert.equal(levelOf(s), levelOf(fresh()), 'the free races stay as they are')
+  assert.equal(seen(s).wins, 1); assert.equal(seen(s).best, 0); assert.ok(s.gold > gold); assert.equal(s.flags['race-end'], 'first-shy'); assert.equal(levelOf(s), levelOf(fresh()), 'the free races stay as they are')
 })

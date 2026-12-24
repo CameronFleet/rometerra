@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { slide, inside, create, step, go, place, edges, dice, FEEL, LAP, START, COLOURS, LEVEL, tutor, part, reason } from '../chariot.js'
+import { slide, inside, create, step, go, place, edges, dice, FEEL, LAP, START, COLOURS, LEVEL, tutor, part, reason, keyLean, KEYED } from '../chariot.js'
 import * as bots from '../chariot-bots.js'
 import { floor, hands } from '../tools/street/plan/circus.js'
 import { run } from './chariot-sim.js'
@@ -35,7 +35,7 @@ test('two touches throw him; he is back in within seconds; after the last turn h
 const drives = (seed, f, more = {}) => { const r = create({ seed, you: 'white' }), said = []; Object.assign(r, more); go(r); while (!r.over && r.t < 200) { const m = tutor(r, r.you); step(r, f(r, r.you, m)); for (const e of r.events.splice(0)) said.push(e) } return { r, said } }
 test('a thumb left down after the post holds nobody back, and the pill asks for a run until it comes', () => {
   for (const knows of [false, true]) { let slow = 0, silent = 0
-    drives(5, (r, q, m) => { const p = part(q.s); if (q.s > 60 && !p.arc && p.to > 70 && p.to < 170 && q.turn > 0 && q.state === 'drive') { if (q.gait === -1 || q.v < 13) slow++; if (m.say !== 'free') silent++ } return { lean: p.arc ? -0.5 : 0, pull: -1, on: true } }, { knows })
+    drives(5, (r, q, m) => { const p = part(q.s); if (q.s > 60 && !p.arc && p.to > 70 && p.to < 170 && q.turn > 0 && q.state === 'drive') { if (q.gait === -1 || q.v < 13) slow++; if (!['free', 'round'].includes(m.say)) silent++ } return { lean: p.arc ? -0.5 : 0, pull: -1, on: true } }, { knows })
     assert.ok(slow < 30, 'held for ' + slow); assert.ok(silent < 60, 'silent for ' + silent) }
 })
 test('who does what the pills say never wears or breaks a wheel, however hard he leans', () => {
@@ -72,12 +72,12 @@ test('the pills are worth following, practice more, and hands off nothing', () =
   assert.ok(share(still, (o) => o.place === 4) >= 0.97 && /* (now and then a rival is wrecked) */ still.every((o) => o.home && !o.crash)); assert.ok(mean(still.map((o) => o.behind)) > 12)
   assert.ok(share(slow, (o) => o.place === 4) < 0.3, 'last ' + share(slow, (o) => o.place === 4)); assert.ok(share(quick, won) > 0.2 && share(quick, won) < 0.6, 'quick ' + share(quick, won)); assert.ok(share(quick, (o) => o.place < 3) > 0.5)
   assert.ok(share(able, won) > 0.85, 'practised, against beginners’ rivals ' + share(able, won))
-  for (const o of [...slow, ...quick]) assert.ok(o.pills <= 22, 'pills ' + o.pills)
+  for (const o of [...slow, ...quick]) assert.ok(o.pills <= 26, 'pills ' + o.pills)
   for (const k of ['up', 'down', 'left', 'halfleft', 'wall', 'bursts']) assert.ok(share(all(bots[k]), won) <= 0.05, k)
 })
 test('a pill stands for a second and does not come back within two', () => {
   for (let i = 1; i < 60; i++) { const { r, on } = race(i, bots.read250); while (!r.over && r.t < 200) on(); const a = r.tutor.all
-    a.forEach(([t, say, side], k) => { const next = a[k + 1]; if (next && say !== 'spare' && next[1] !== 'spare') assert.ok(next[0] - t > 0.85, `race ${i}: ${say} at ${t}, ${next[1]} at ${next[0]}`); const back = a.slice(k + 1).find((q) => q[1] === say); if (back && say !== 'spare') assert.ok(back[0] - t > 1.9, `race ${i}: ${say} at ${t} and ${back[0]}`) }) }
+    a.forEach(([t, say, side], k) => { const next = a[k + 1]; if (next && ![say, next[1]].some((q) => ['spare', 'round'].includes(q))) assert.ok(next[0] - t > 0.85, `race ${i}: ${say} at ${t}, ${next[1]} at ${next[0]}`); const back = a.slice(k + 1).find((q) => q[1] === say); if (back && !['spare', 'round'].includes(say) && !a.some(([u, x]) => x === 'round' && u >= t && u <= back[0])) assert.ok(back[0] - t > 1.9, `race ${i}: ${say} at ${t} and ${back[0]}`) }) }
 })
 void FEEL, edges, COLOURS
 test('the thumb back in the middle always rests them: every push from 30 to 120 px, every way, slow and quick, however often', () => {
@@ -108,4 +108,45 @@ test('out by the wall he is told to come back in, also when he knows the race; a
     const r = create({ seed, you: 'white' }), q = r.you; go(r); Object.assign(q, { s: 500 + seed * 8, d: 9, v: 20, turn: 2, wheel: 1, cracked: -9 }); r.wrecks.push({ s: q.s + 12, d: 9, colour: 'none', t: -9 })
     for (let i = 0; i < 3600 && !r.over; i++) { step(r, { lean: 1, pull: 0, on: true }); for (const e of r.events.splice(0)) if (e.type === 'missed' && e.you) assert.equal(e.more, q.goal != null) }
   }
+})
+test('the second wind: only the best placed rival behind a leading player, once, with an end, and out of his own breath', () => {
+  let seen = 0
+  for (let seed = 1; seed < 40; seed++) {
+    const { r, on } = race(seed, bots.practised); let winds = 0, spent = 0, whose = null, paid = 0
+    while (!r.over && r.t < 200) {
+      const before = r.teams.map((q) => q.breath), order = [...r.teams].sort((a, b) => b.s - a.s); on()
+      for (const e of r.events.splice(0)) if (e.type === 'wind') { winds++; whose = e.colour; assert.ok(order[0].you, 'he leads'); assert.ok(r.you.s > LAP) }
+      r.teams.forEach((q, i) => { if (!q.winds) return; assert.equal(q.colour, whose); assert.ok(!q.you); paid += before[i] - q.breath; assert.ok(!part(q.s).arc); spent += 1 / 60 })
+    }
+    assert.ok(winds <= 1); assert.ok(spent <= FEEL.wind + 0.1); if (spent > 3) assert.ok(paid > 0, 'it costs breath: ' + paid); seen += winds
+  }
+  assert.ok(seen > 15, 'it comes: ' + seen)
+})
+test('breath kept for the last lap holds him off far oftener than breath spent', () => {
+  const kept = (keep) => { let n = 0, won = 0; for (let i = 0; i < 90; i++) { let led = null; const o = run(i + 700, (roll) => { const f = bots.good(roll, { keep, spare: 0.62, late: 13, hand: 0.3 }); return (r, q) => { if (led === null && r.winded) led = r.winded.who && r.winded !== q && r.winded.s < q.s; return f(r, q) } }, { level: 0.95, you: 'white' }); if (led) n++, (won += o.place === 1) } return won / n }
+  const a = kept(1), b = kept(0); assert.ok(a > b + 0.15, `${a.toFixed(2)} against ${b.toFixed(2)}`)
+})
+test('what lies in his way is named before every other word, in good time, as often as it lies there, and never on the closed side', () => {
+  let met = 0, early = 0
+  for (let seed = 1; seed < 60; seed++) {
+    const { r, on } = race(seed, bots.read450), named = new Map()
+    while (!r.over && r.t < 200) {
+      on(); const q = r.you, m = tutor(r, q)
+      if (q.state !== 'drive' || q.s < 0 || part(q.s).arc) continue
+      for (const w of r.things) { const gap = w.s - q.s; if (gap > 0 && gap < 30 && Math.abs(w.d - q.d) < w.wide + 0.6 && !(q.fling > 0)) { if (!named.has(w)) named.set(w, m.say === 'round'); if (m.say === 'round' && w.d - w.wide - 2 <= FEEL.touch + 0.6) assert.equal(m.side, 1, 'nothing is open inside') } }
+    }
+    for (const ok of named.values()) met++, (early += ok)
+  }
+  assert.ok(met > 10, 'met ' + met); assert.ok(early / met > 0.9, `named 30 m before it: ${early} of ${met}`)
+})
+test('a held key never touches a post; a second press leans all the way; a driver with keys stays on his wheels', () => {
+  const k = { way: 0, up: -9 }
+  assert.equal(keyLean(k, -1, 1, true), -KEYED.safe); assert.equal(k.soft, true); assert.equal(keyLean(k, -1, 2.3, true), -KEYED.more); assert.equal(keyLean(k, 0, 2.4, true), 0); assert.equal(keyLean(k, -1, 2.6, true), -1); assert.equal(keyLean(k, 0, 3, true), 0); assert.equal(keyLean(k, -1, 4, true), -KEYED.safe)
+  let cracks = 0, crash = 0; for (let i = 1; i <= 60; i++) { const o = run(i, bots.keyed(bots.practised), { you: 'white' }); cracks += o.crack; crash += o.crash }
+  assert.ok(crash <= 6, `crashed ${crash} in 60 races, cracked ${cracks}`)
+})
+test('dragged behind them, a word stands for a second at least', () => {
+  let n = 0
+  for (let seed = 1; seed < 30; seed++) { const { r, on } = race(seed, bots.reckless); let was = '', since = 0; while (!r.over && r.t < 200) { on(); const q = r.you, m = tutor(r, q), now = q.state === 'drag' && m.say === 'spare' ? 'spare' + m.side : ''; if (now !== was) { if (was && now) n++, assert.ok(r.t - since > 1, `${was} for ${(r.t - since).toFixed(2)} s`); was = now; since = r.t } } }
+  assert.ok(n > 3, 'changes ' + n)
 })

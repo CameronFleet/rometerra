@@ -14,6 +14,9 @@ export function circusStage(ctx) {
   const { s, p, view, m1 } = ctx, C = great.circus
   if (!C) return { frame: () => false, pick: () => false, key: () => false, act() {}, active: () => false }
   const at = without(C, ...STABLES), door = racePlaces['race-stables'], label = document.createElement('button')
+  // The test link (?race=rough) is a new player's first race, and his second and third if he goes again: the same rules, the same rivals who
+  // learn; written down nowhere.
+  const trial = { games: {}, xp: { Athletics: 0 }, gold: 0, flags: {} }
   let stage = null, loading = false, folk = null, greeted = 0, quiet = 0, last = 0
 
   // ---- Into the sand and out again. how: { kind: 'free' | 'white' | 'ride' | 'rough', colour, end(status, result) }
@@ -27,14 +30,15 @@ export function circusStage(ctx) {
     if (!m) return ctx.notify('The gates are stuck. Try again in a moment'), how.end?.('later')
     if (how.kind !== 'ride') busy.word = 'racing'
     busy.at = { x: p.x, z: p.z }
+    const his = how.kind === 'rough' ? trial : s, open = how.kind === 'free' || how.kind === 'rough'
     stage = m.raceStage({
       s, p, view, ...how,
-      best: seen(s).best / 100,
-      first: !seen(s).races,
-      level: () => (how.kind === 'free' ? levelOf(s) : undefined), // (the quest's race stays as it is)
-      star: () => (how.kind === 'free' ? starOf(s) : undefined),
-      wins: () => (how.kind === 'rough' ? 0 : seen(s).wins),
-      pay(result) { if (how.kind === 'rough') return null; const paid = settle(s, result, how.kind === 'free'); ctx.save(); return paid },
+      best: seen(his).best / 100,
+      first: !seen(his).races,
+      level: () => (open ? levelOf(his) : undefined), // (the quest's race stays as it is)
+      star: () => (open ? starOf(his) : undefined),
+      wins: () => seen(his).wins,
+      pay(result) { const paid = settle(his, result, open); if (his === s) ctx.save(); return paid },
       settings: () => { document.body.classList.add('setting'); ctx.menu('Settings') },
       mute: () => ((s.sound = s.sound === false), ctx.save(), s.sound),
       closed(status, result) { stage = null; dress(how.kind === 'free' ? colourOf(s) : how.kind === 'white' ? 'white' : ''); look = 1; busy.word = ''; busy.at = null; ctx.hud(); setTimeout(() => how.end?.(status, result), 700) }, // (the street has to be drawn again before anybody is framed in it)
@@ -42,7 +46,7 @@ export function circusStage(ctx) {
   }
   registerBoss('race-ride', { name: text.title, start: ({ onEnd }) => (open({ kind: 'ride', colour: 'white', end: onEnd }), () => stage?.quit()) })
   registerBoss('race-white', { name: text.title, skip: skipRace, start: ({ onEnd }) => (open({ kind: 'white', colour: 'white', end(status, r) {
-    if (r) s.flags = { ...s.flags, 'race-end': r.state === 'loose' ? 'alone' : r.state === 'drag' ? 'dragged' : r.place === 1 ? 'first' : r.spares ? 'spare' : r.place < 4 ? 'placed' : 'last' }
+    if (r) s.flags = { ...s.flags, 'race-end': (r.state === 'loose' ? 'alone' : r.state === 'drag' ? 'dragged' : r.place === 1 ? 'first' : r.spares ? 'spare' : r.place < 4 ? 'placed' : 'last') + (r.leant ? '' : '-shy') }
     onEnd(status)
   } }), () => stage?.quit()) })
 
@@ -68,6 +72,7 @@ export function circusStage(ctx) {
   const style = document.createElement('style')
   style.textContent = '#circusLabel{position:fixed;left:0;top:0;z-index:20;margin:-24px 0 0 -44px;min-width:88px;min-height:48px;padding:5px 12px;border:1px solid #ffe3a1;border-radius:10px;background:#7b1f16e8;color:#fff6df;font:600 14px/1.2 Georgia,serif;text-align:center}#circusLabel b{display:block;font:700 15px/1.2 Cinzel,serif}#circusLabel small{font-size:13px}'
   document.head.append(style)
+  const waits = () => s.quests?.[QUEST]?.at === 2 && !s.quests[QUEST].done // (the ride: it is Sura's chariot)
   const done = () => !!s.quests?.[QUEST]?.done, may = () => done() || !!seen(s).colour
   const go = () => (hypot(p.x - door.x, p.z - door.z) < 4 ? greet() : ctx.travel({ x: door.x, z: door.z, arrival: greet }))
   label.addEventListener('click', (e) => (e.stopPropagation(), go()))
@@ -105,6 +110,7 @@ export function circusStage(ctx) {
     if (worn && (d > 60 || view.region)) dress('')
     if (near) face(dt); else look = 0
     label.hidden = true
+    { const now = waits() ? 'ride' : ''; if (label.dataset.for !== now) (label.dataset.for = now), (label.innerHTML = now ? '<b>' + text.atCircus.ride[0] + '</b><small>' + text.atCircus.ride[1] + '</small>' : '<b>' + text.atCircus.name + '</b><small>' + text.atCircus.button + '</small>') }
     if (folk) folk.visible = near
     if (near && d < 26 && !ctx.busy() && !document.body.classList.contains('opening')) {
       folk.rotation.y = atan2(door.x - at.x, door.z - at.z)

@@ -480,7 +480,7 @@ export function questsStage(s, view, deps) {
     ].filter(Boolean)
     close()
     sound([392, 523, 659])
-    notify(q.name + ' complete · ' + bits.join(' · '), 5200)
+    if (!q.after) notify(q.name + ' complete · ' + bits.join(' · '), 5200)
     // Chain: follow the next story quest at once (strip, Go and resume card stay on the story).
     chained = null
     // The opening's end card comes before any M2 chapter quest is chained (M2, W7).
@@ -491,7 +491,11 @@ export function questsStage(s, view, deps) {
       const rest = () => setTimeout(wait, 7000)
       if (!q.close) return rest(), true
       // (What he has earned is seen first.)
-      setTimeout(() => showCard({ title: 'Commentarii', text: Q.closeText(s, q), date: recalled(s, q) ? q.date : s.calendar, kind: 'page', recollection: recalled(s, q) }, 'Close', rest), 3200)
+      const last = () => showCard({ title: 'Commentarii', text: Q.closeText(s, q), date: recalled(s, q) ? q.date : s.calendar, kind: 'page', recollection: recalled(s, q) }, 'Close', rest)
+      // (or: the card at once with everything on it, and whatever comes next waits behind it)
+      if (!q.after) return setTimeout(last, 3200), true
+      last()
+      card.querySelector('article p').insertAdjacentHTML('afterend', '<p class="earned">' + esc(q.name + ' complete · ' + bits.join(' · ')) + '</p><p class="earned">' + esc(q.after) + '</p>')
       return true
     }
     if (s.intro == null && !s.focus && !endFirst) {

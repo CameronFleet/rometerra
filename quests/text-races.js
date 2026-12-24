@@ -35,6 +35,7 @@ export const text = {
     post: 'Take them round the post',
     race: 'Two laps. Stay in',
     celsa: 'Celsa wants a word at the stables',
+    sura2: 'Sura is back at the stables',
     colour: 'Choose your colour',
     done: 'Tell Titus how it went',
   },
@@ -55,16 +56,6 @@ export const text = {
       ['lucius', 'Which turn?'],
       ['sura', 'That one, down there. Climb in. Hold the rail, and nothing that’s breathing.'],
     ],
-    // A lap at a walk, beside him.
-    walk: [
-      ['sura', 'Three of them pull. The one on the inside thinks. That’s Tonsor.'],
-      ['lucius', 'Tonsor? The barber?'],
-      ['sura', 'He likes a close shave. Hold him in at the post and he’ll take you round it like a razor.'],
-      ['lucius', 'Why are the reins tied round you?'],
-      ['sura', 'So I can’t drop them.'],
-      ['lucius', 'And if you fall out?'],
-      ['sura', 'I’ve a knife to cut them. Or I hang on. You’d be surprised who has won on his stomach.'],
-    ],
     // A lap at a gallop. Short: these are shouted.
     gallop: [
       ['lucius', 'It’s from your sister!'],
@@ -80,12 +71,16 @@ export const text = {
       ['narrator', 'He held out the reins to take it. I’m a courier. When I’m handed a thing, I take it.'],
       ['sura', 'Round your waist. Tighter. There, you’re driving. Don’t let the horses find out.'],
     ],
-    // While he reads, until the next long straight.
-    reading: [
-      ['sura', '“Dear brother.” Dear? She wants something.'],
+    // While Lucius drives, after reins: never begun in a turn (chariot-view.js).
+    driving: [
       ['lucius', 'Should I be holding these?'],
       ['sura', 'Don’t look at me. Look at the horses. They’ve noticed.'],
-      ['sura', 'She writes the way Mother shouts. One moment.'],
+      ['sura', 'Three of them pull. The one on the inside thinks. That’s Tonsor.'],
+      ['lucius', 'Tonsor? The barber?'],
+      ['sura', 'He likes a close shave. Hold him in at the post and he’ll take you round it like a razor.'],
+      ['lucius', 'And if I fall out?'],
+      ['sura', 'Cut the reins, or hang on. You’d be surprised who has won on his stomach.'],
+      ['sura', '“Dear brother.” Dear? She wants something.'],
     ],
     // After Lucius takes one post on his own.
     letter: [
@@ -104,6 +99,8 @@ export const text = {
       ['lucius', 'No.'],
       ['starter', 'Nobody ever is. That’s what the cloth is for.'],
     ],
+    // Before `colour`, when he passed no post close.
+    shy: [['celsa', 'Tonsor’s been looking at you. He thinks you can be taught.']],
     // After the race, whatever the place: `after` first, then `colour`.
     colour: [
       ['celsa', 'Tonsor leant for you. He doesn’t lean for people. I saw his ears.'],
@@ -118,6 +115,8 @@ export const text = {
       ['sura', 'All of it. She says that White driver has a nice face and should learn a proper trade.'],
       ['sura', 'She wants four hundred rolls for my cousin’s wedding.'],
     ],
+    // Titus's third line, when he won and when he came last.
+    done3: { first: 'My book says Sura won. The whole Circus says it was my courier, holding on with his mouth open.', last: 'My book has Sura last. The whole Circus says it was my courier, holding on with his mouth open.' },
     done: [
       ['titus', 'Did he get the letter?'],
       ['lucius', 'He read it. Then he left.'],
@@ -183,7 +182,7 @@ export const text = {
     keys: ['The arrow keys, or A, D, S and W.', 'Left and right: lean.', 'Down: hold them in.', 'Up: let them run.', 'Keys up: an easy gallop.'],
     loading: 'Bringing out the horses…',
   },
-  pause: { title: 'Paused', on: 'Go on', again: 'Start again', soundOn: 'Sound on', soundOff: 'Sound off', settings: 'Settings' },
+  pause: { leaveRide: 'Leave the ride', title: 'Paused', on: 'Go on', again: 'Start again', soundOn: 'Sound on', soundOff: 'Sound off', settings: 'Settings' },
 
   // On-screen words in a race. One at a time; each stays under 40 characters.
   race: {
@@ -198,6 +197,7 @@ export const text = {
     cutLoose: 'Cut loose', // the button while dragged
     cutLooseNote: 'Ends your race',
     down: '{name} is down!',
+    tiredDo: { touch: 'Thumb in the middle', keys: 'Keys up' },
     tired: 'They’re tired. Let them gallop easy',
     dust: 'Dust. You can’t see the post',
     shelter: 'In his shelter. They’re resting',
@@ -209,7 +209,7 @@ export const text = {
     // A title with a small second line.
     shelter: { title: 'Out of the wind', sub: 'Easier to breathe, harder to see' },
     soft: { title: 'Deep sand', sub: 'It holds the wheels' },
-    clip: { title: 'You clipped a wheel', sub: 'His. Ours are fine' },
+    clip: { title: 'You clipped a wheel', sub: 'A loose wheel. Ours are fine' },
     missed: { title: 'Missed the spare', sub: 'There’s another further on', none: 'That was the last one' },
     cracked: { title: 'A wheel is cracked', sub: 'One more knock and it goes' },
     shaved: { sub: 'Missed it by {cm} cm' }, // under a line from `shave`
@@ -231,6 +231,7 @@ export const text = {
     wall: { title: 'Off the wall!', sub: 'It wears your wheel down' },
     broke: { title: 'Your wheel has gone', sub: 'One knock too many' },
     inside: { title: '{name} is coming', sub: 'Stay on the inside' },
+    wind: { title: '{name} is letting them run', inside: 'Keep inside', breath: 'Use your breath now', both: 'Keep inside. Use your breath now' }, // (each half only when it is true)
     reins: 'The reins are yours',
     watch: 'Watch {name} today',
     // Said once, the first time it is seen.
@@ -356,6 +357,7 @@ export const text = {
 
   // The person at the Circus for free races.
   atCircus: {
+    ride: ['Sura', 'Climb in'], // the button there while the ride waits
     name: 'Celsa',
     role: 'Keeper of the stables · Circus Maximus',
     greet: [
@@ -434,7 +436,7 @@ export const text = {
     shavedNote: 'Shaved: less than half a metre from the post.',
     newBest: 'Your best yet',
     again: 'Race again',
-    on: 'Go on to the finish',
+    on: 'Skip to the finish',
     out: 'Back to the street',
   },
 
@@ -444,6 +446,7 @@ export const text = {
     { id: 'first', name: 'First Driver', up: 'Your team’s names are on the stable door. Yours is underneath, smaller.' },
   ],
 
+  whenever: 'Race whenever you like. Celsa is at the stables.', // on the closing card, under it
   close: 'I have carried a great many letters. That was the only one that ever left me holding the horses.',
   commentarii:
     'Titus sent me to the Circus with a letter for a man who takes none. He read it with both hands, so I had to hold the reins with both of mine. His mother was in the front row, and he had told her he was a baker. He went to find an apron. I raced twice round the Circus Maximus. The inside horse is called Tonsor. He did most of it. I have the bruises.',
