@@ -5,6 +5,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { manifest, publicFiles, songs } from './files.js'
 import { LIVE } from './extent.js'
 import { fromSteps, toSteps } from './stream-steps.js'
+import { loadList } from './tools/load-list.js'
 
 // dist/ holds the page and the few files with fixed names, and everything else in b/<build>/, so that a page can only
 // ever load the files it was built with. The build's name comes from what is in it: the same files, the same name.
@@ -48,6 +49,17 @@ if (live === 2) {
     files.set('stream-baked/' + f, packed)
   }
 }
+// The sunrise (sunrise.js) has a list of what there is to fetch: true figures, counted here. SUNRISE=0: a build without it.
+const SUN = '    <script async src="sunrise.js"></script>\n', sun = process.env.SUNRISE !== '0'
+if (!files.get('index.html').toString().includes(SUN)) throw Error('index.html is not as build.js expects: ' + SUN)
+if (sun) {
+  const wanted = Object.entries(loadList(files)), list = { files: Object.fromEntries(wanted.filter(([f]) => f.endsWith('.js')).map(([f, n]) => [vendor(f), n])), mb: Math.round(wanted.reduce((n, [, b]) => n + b, 0) / 1e6) }
+  if (live === 2 && LIVE === 2) (list.houses = (await import('./houses.js')).homes.length), (list.greats = Object.keys((await import('./great.js')).greats).length)
+  files.set('sunrise.js', Buffer.from(files.get('sunrise.js').toString().replace('const LIST = null', () => 'const LIST = ' + JSON.stringify(list))))
+} else {
+  for (const f of [...files.keys()]) if (f === 'sunrise.js' || f.startsWith('assets/loading/')) files.delete(f)
+  files.set('index.html', Buffer.from(files.get('index.html').toString().replace(SUN, '')))
+}
 const hash = createHash('sha256').update(await readFile('build.js')) // (it changes what is written, too)
 for (const file of [...files.keys()].sort()) hash.update(file + '\0' + files.get(file).length + '\0').update(files.get(file))
 const build = hash.digest('hex').slice(0, 12)
@@ -63,6 +75,10 @@ const stamp = '(globalThis.romeFiles??=new Set()).add("' + build + '");'
 for (const [file, bytes] of files) {
   if (file === 'index.html') continue
   if (file === 'seal.png' || file === 'app.webmanifest') await put(file, bytes)
+  if (file === 'sunrise.js') { // (unstamped: the game doesn't wait for it, so it has no say in whether the files fit)
+    await put(folder + file, bytes.toString().replace("const ART = ''", () => "const ART = '" + folder + "'"))
+    continue
+  }
   const own = file.endsWith('.js') && !file.startsWith('node_modules/')
   await put(folder + vendor(file), own ? stamp + (file === 'three-core.js' ? vendor(bytes.toString()) : bytes) : file.endsWith('.css') ? vendor(bytes.toString()) : bytes)
 }

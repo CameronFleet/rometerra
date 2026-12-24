@@ -11,6 +11,7 @@ export const types = {
   css: 'text/css',
   woff2: 'font/woff2',
   png: 'image/png',
+  webp: 'image/webp',
   webmanifest: 'application/manifest+json',
   txt: 'text/plain',
   json: 'application/json',
@@ -142,6 +143,9 @@ publicFiles.add('corners.js') // 22 Dec: the bigger map's paving with shared cor
 publicFiles.add('loose.js') // 24 Dec: its loose triangles, in pieces used again
 publicFiles.add('thrift.js') // 22 Dec: what the city holds in memory, and for how long
 publicFiles.add('stats-panel.js') // ?stats=1: a readout for a test on a real phone; fetched only then
+// Sunrise over Rome while it loads, and its pictures (made by tools/dawn/ on the branch loading).
+publicFiles.add('sunrise.js')
+for (const m of ['night', 'dawn']) for (const k of 'RAHEBCD') publicFiles.add(`assets/loading/${m}-${k}.webp`)
 publicFiles.add('turns.js') // the city built in steps, so that the title goes on moving
 publicFiles.add('quest-pill.js') // the followed quest's line over the bottom bar
 publicFiles.add('walk-card.js') // the quest card on a walk to a place picked on the map

@@ -67,8 +67,9 @@
       // the first of its last lines (nothing before it waits for anything large).
       setTimeout(() => document.querySelector('script[src$="city-data.js"]') || ((rome.cut = true), rome.again()), 30000)
       // A script of ours that doesn't fit the others. (Not an add-on's, nor one an app's own browser puts in the page.)
+      // (Nor the sunrise: the game goes on without it.)
       // Safari names no file when a script lacks something another one imports.
-      addEventListener('error', (e) => e.error instanceof SyntaxError && (e.filename ? e.filename.startsWith(new URL('b/', location.href).href) : /import/i.test(e.message)) && rome.again())
+      addEventListener('error', (e) => e.error instanceof SyntaxError && !e.filename?.endsWith('/sunrise.js') && (e.filename ? e.filename.startsWith(new URL('b/', location.href).href) : /import/i.test(e.message)) && rome.again())
     </script>
     <script type="importmap">
       { "imports": { "three": "./node_modules/three/build/three.module.js" } }
@@ -88,6 +89,8 @@
     <canvas id="world" style="width: 100vw; height: 100dvh"></canvas>
     <!-- The title, there while the city loads; main.js writes the same words again with the rest of it (tests/title.test.js). -->
     <div id="welcome"><div class="mast"><img src="seal.png" alt=""><h1>Rometerra</h1><small>ROME OF LEGEND &nbsp; · &nbsp; 49 BC</small></div><div class="arrival"><div id="coming" role="status" aria-label="Loading"><i></i></div></div></div><div id="shade"></div>
+    <!-- Sunrise while it loads. It only watches; without it all is as it was. -->
+    <script async src="sunrise.js"></script>
     <header>
       <button id="profile" data-open="Skills" aria-label="Character and skills">
         <span id="face"></span><span id="info"></span>
