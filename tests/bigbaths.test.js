@@ -37,7 +37,7 @@ test('nothing solid between his feet and his head stands where he can walk round
         for (let a = 0; a <= m; a++) for (let b = 0; a + b <= m; b++) {
           const [x, y, z] = [0, 1, 2].map((h) => p[0][h] + ((p[1][h] - p[0][h]) * a + (p[2][h] - p[0][h]) * b) / (m || 1))
           // (inside the walls the old rooms are drawn, not this)
-          if (!(z > g.z + 0.22 || (level !== 'far' && Math.abs(x) < g.r - 0.25 && z > g.z - 1.6) || Math.abs(x) > lot.width / 2 - 0.4 || z < 0.4 - lot.depth / 2)) continue
+          if (!(z > g.z + 0.22 || (Math.abs(x) < g.r - 0.25 && z > g.z - 1.6) || Math.abs(x) > lot.width / 2 - 0.4 || z < 0.4 - lot.depth / 2)) continue
           const X = o.x + x * c + z * s, Z = o.z - x * s + z * c, ax = Math.round(X), az = Math.round(Z)
           const up = y + elevation(o.x, o.z) - elevation(ax, az)
           if (up > 0.35 && up < 2.1 && Math.hypot(X - ax, Z - az) < 0.3 && walkable(ax, az)) hit.add(`${level} ${x.toFixed(1)}, ${z.toFixed(1)}`)

@@ -184,7 +184,7 @@ const ALONG = {
   notice(b, d, k) {
     const m = faceTo(0, 0.14); pane(b, m, -2.5, 2.5, 1.5, 3.5, 0.03, 0xa8402f); pane(b, m, -2.35, 2.35, 1.65, 3.35, 0.05, 0xf4ead2); if (!b.level) return
     if (!near(b)) return pane(b, m, -1.8, 1.8, 2.3, 2.75, 0.08, 0xc07a68)
-    K.flatLetters(b, m, k % 2 ? 'SALVE' : 'BENE LAVA', 0, 2.5, 0.55, k % 2 ? 2.6 : 3.8, { color: 0xa8302a, h: 0.07 }); for (const [y, w] of [[2.2, 1.7], [1.95, 1.2]]) pane(b, m, -w, w, y, y + 0.09, 0.07, 0x5a3a34)
+    K.flatLetters(b, m, 'SALVE', 0, 2.5, 0.6, 2.8, { color: 0xa8302a, h: 0.07 }); for (const [y, w] of [[2.2, 1.7], [1.95, 1.2]]) pane(b, m, -w, w, y, y + 0.09, 0.07, 0x5a3a34)
   },
 }
 // list: [what, u, y, d]
@@ -215,7 +215,10 @@ function roof(b, M, u0, u1, H, D, rise, ends = 'lr', out = 0.5) {
 // z the wall's face, r half the gate, U half the hall behind it, D how deep, H how high.
 function porch(b, z, r, U, D, H, { wallC = 0xc9684a, foot = 0x7a3a34, back = 0xe7b676 } = {}) {
   const e = z - 1.6, w = z - D
-  if (!b.level) return b.lit(0.9, () => pane(b, faceTo(0, z - 0.6), -r - 0.3, r + 0.3, 0, H, 0, 0x8a4c30))
+  // (from far off too: an open gate, a light floor and the lit way on at the end of the hall, for he may be here before the finer versions are)
+  if (!b.level) { const M = faceTo(0, w), R = min(U * 0.42, H * 0.36)
+    b.lit(0.6, () => { flat(b, -U, U, w, z, 0.07, 0xdcc49a); b.quad([-U, H, w], [U, H, w], [U, H, z], [-U, H, z], 0xa06a48); for (const s of both) pane(b, faceTo(s * U, (z + w) / 2, (-s * pi) / 2), -D / 2, D / 2, 0, H, 0, wallC) })
+    b.lit(1, () => pane(b, M, -U, U, 0, H, 0, wallC)); return b.lit(1.5, () => pane(b, M, -R, R, 0.1, H - 1.2, 0.09, back)) }
   b.lit(0.55, () => {
     flat(b, -r, r, e, z + 0.02, 0.07, 0xdcc49a); flat(b, -U, U, w, e, 0.07, 0xdcc49a)
     if (near(b)) for (const i of range(5)) for (const s of both) flat(b, s * r * 0.52 - r * 0.2, s * r * 0.52 + r * 0.2, w + 0.8 + i * 2.6, w + 2.6 + i * 2.6, 0.09, i % 2 ? 0x8f4a3c : 0x3f7278)
