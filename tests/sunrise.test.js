@@ -10,13 +10,12 @@ const files = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['f' + i +
 function stand({ search = '', withList = true, pictures = true } = {}) {
   let t = 0, tick = null, observer = null, seen = null
   const there = new Set(['#welcome', '#welcome #coming', '#coming']), log = []
-  const document = { body: { classList: { contains: (c) => c === 'opening' } }, querySelector: (q) => (q.split(', ').some((k) => there.has(k)) ? { textContent: '' } : null) }
+  const document = { currentScript: { src: 'https://r/b/x/sunrise.js' }, createElement: () => ({ setAttribute: (k, v) => String(v).startsWith('https://r/b/x/assets/loading/') || log.push('odd: ' + v), decode: () => (pictures ? Promise.resolve() : Promise.reject(Error('gone'))) }), body: { classList: { contains: (c) => c === 'opening' } }, querySelector: (q) => (q.split(', ').some((k) => there.has(k)) ? { textContent: '' } : null) }
   const g = {
     rome: { build: 'x' }, document, URL, URLSearchParams, console: { warn: (...a) => log.push(a.join(' ')) }, navigator: { onLine: true }, location: { href: 'https://r/', search },
     performance: { now: () => t, setResourceTimingBufferSize() {} }, localStorage: { getItem: () => null, setItem: (k, v) => (g.kept = v) },
     setInterval: (f) => ((tick = f), 1), clearInterval: () => (tick = null), setTimeout, matchMedia: () => ({ matches: false }), getComputedStyle: () => { throw Error('no such thing') },
     PerformanceObserver: class { constructor(f) { observer = f } observe() {} disconnect() { observer = null } }, MutationObserver: class { constructor(f) { seen = f } observe() {} disconnect() { seen = null } },
-    Image: class { decode() { return pictures ? Promise.resolve() : Promise.reject(Error('gone')) } },
   }
   vm.runInNewContext(withList ? text.replace('const LIST = null', 'const LIST = ' + JSON.stringify(list)) : text, vm.createContext(g))
   return { g, there, log, on: () => !!tick, wait: (ms) => { for (const end = t + ms; t < end; ) (t += 200), tick?.() }, file: (f) => observer?.({ getEntries: () => [{ name: 'https://r/b/x/' + f, responseEnd: t, transferSize: 900 }] }), change: () => seen?.() }

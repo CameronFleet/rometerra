@@ -75,11 +75,8 @@ const stamp = '(globalThis.romeFiles??=new Set()).add("' + build + '");'
 for (const [file, bytes] of files) {
   if (file === 'index.html') continue
   if (file === 'seal.png' || file === 'app.webmanifest') await put(file, bytes)
-  if (file === 'sunrise.js') { // (unstamped: the game doesn't wait for it, so it has no say in whether the files fit)
-    await put(folder + file, bytes.toString().replace("const ART = ''", () => "const ART = '" + folder + "'"))
-    continue
-  }
-  const own = file.endsWith('.js') && !file.startsWith('node_modules/')
+  // (The sunrise unstamped: the game doesn't wait for it, so it has no say in whether the files fit.)
+  const own = file.endsWith('.js') && !file.startsWith('node_modules/') && file !== 'sunrise.js'
   await put(folder + vendor(file), own ? stamp + (file === 'three-core.js' ? vendor(bytes.toString()) : bytes) : file.endsWith('.css') ? vendor(bytes.toString()) : bytes)
 }
 let page = files.get('index.html').toString()

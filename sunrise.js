@@ -4,7 +4,7 @@
 // Off: ?sunrise=0 for one visit; SUNRISE=0 node build.js for good.
 ;(() => {
   const LIST = null // build.js: { files: { name: bytes as sent }, mb, houses, greats }
-  const ART = '' // build.js: the build's folder
+  const HERE = document.currentScript?.src // (its pictures lie beside it, in the build's own folder)
   const CSS = `#dawn{position:fixed;inset:0;z-index:3;overflow:hidden;background:#0d1024;contain:strict;--w:max(100vw,102vh);--h:calc(var(--w)*.56);--b:8vh;--climb:.4}
 #dawn *{position:absolute}
 #dawn .sky,#dawn .cam,#dawn .veil{inset:0}
@@ -232,10 +232,10 @@ body.opening > #dawn{display:block!important}
   if (over) return
   const art = {}
   Promise.all([...'RAHEBCD'].flatMap((k) => ['night', 'dawn'].map((m) => {
-    const i = (art[m + k] = new Image())
+    const i = (art[m + k] = document.createElement('img'))
     i.alt = ''
     i.fetchPriority = 'low'
-    i.src = ART + 'assets/loading/' + m + '-' + k + '.webp'
+    i.setAttribute('src', new URL('assets/loading/' + m + '-' + k + '.webp', HERE))
     return i.decode()
   }))).then(safe(() => {
     if (!wanted()) return // (too late to be worth it: the old title stays)

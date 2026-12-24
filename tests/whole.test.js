@@ -38,7 +38,8 @@ test('the build: fixed names for the page alone, the rest in a folder named afte
     const at = join(out, 'b', build)
     for (const f of publicFiles) if (f !== 'index.html') assert.ok(existsSync(join(at, f.replace('node_modules/', 'vendor/'))), f)
     for (const f of publicFiles)
-      if (f.endsWith('.js') && !f.startsWith('node_modules/')) assert.ok(readFileSync(join(at, f), 'utf8').startsWith('(globalThis.romeFiles??=new Set()).add("' + build + '");'), f)
+      if (f === 'sunrise.js') assert.doesNotMatch(readFileSync(join(at, f), 'utf8'), /romeFiles|LIST = null/) // (it only watches, and has its list)
+      else if (f.endsWith('.js') && !f.startsWith('node_modules/')) assert.ok(readFileSync(join(at, f), 'utf8').startsWith('(globalThis.romeFiles??=new Set()).add("' + build + '");'), f)
     const page = readFileSync(join(out, 'index.html'), 'utf8')
     for (const [, u] of page.matchAll(/(?:href|src)="([^"]+)"/g)) assert.ok(u.startsWith('b/' + build + '/') || ['seal.png', 'app.webmanifest'].includes(u), u)
     // The two old names only fetch the new page: no game, no save.
