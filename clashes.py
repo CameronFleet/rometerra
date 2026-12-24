@@ -10,7 +10,7 @@ for f in sys.argv[1:]:
             if e.type=='set_tempo':bpm=mido.tempo2bpm(e.tempo)
             if e.type=='note_on':on[e.note]=(k,e.velocity)
             if e.type=='note_off' and e.note in on:a,v=on.pop(e.note);N.append((a/480,k/480,e.note,name))
-    N=[n for n in N if n[3] in 'lyre kithara tibia tibia2 panpipes organ horns bass bed ostinato'.split() or '(' in n[3] and not any(q in n[3] for q in('drum','low'))]
+    P='drum low wood claps slap cymbal sistrum scabellum'.split();N=[n for n in N if not any(q in n[3] for q in P)]
     out=[]
     for i,a in enumerate(N):
         for b in N[i+1:]:

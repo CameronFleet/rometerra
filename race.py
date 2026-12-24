@@ -52,7 +52,9 @@ def lap(no,bars=range(32),tr=None,stumble=False):
         for i in bars:
             for m in N3[CH[i]][1:3]: note(tr['organ'],'org8',T(i*6),bar*.96,m+k,.5,rng,-.3,.02,.08,stem='organ',g=.6)
             note(tr['bass'],'cello',T(i*6),bar*.95,R0[CH[i]]+k+(12 if R0[CH[i]]<43 else 0),.6,rng,.2,.02,.12,.05,stem='bass')
-    return finish(s)
+    s=finish(s)
+    if no==3: s.dry=shelf(s.dry,3000,-3.2);s.send=shelf(s.send,3000,-3.2) # the last lap goes high: take the edge off a phone speaker
+    return s
 M=dict(kithara=-24,lyre=-21.5,tibia=-20.5,panpipes=-27,horns=-21,organ=-25,bass=-27,drum=-23.5,low=-27,claps=-27,cymbal=-28,sistrum=-33);W=dict(kithara=.15,lyre=.15,tibia=.25,panpipes=.4,horns=.35,organ=.25,bass=.05,drum=.14,low=.1,claps=.4,cymbal=.2,sistrum=.2)
 def finish(s,**kw):
     E=dict(kithara=lambda x:shelf(eq(hp(x,110),350,-3,.8),1500,8),lyre=lambda x:shelf(eq(hp(x,130),380,-2,.8),1800,8),tibia=lambda x:buzz(eq(hp(x,220),1400,-6,.8)),panpipes=lambda x:hp(x,500),horns=lambda x:shelf(hp(x,100),1200,5),organ=lambda x:shelf(eq(hp(x,140),350,-2,.8),1500,3),bass=lambda x:eq(eq(hp(x,50),220,-2,.8),800,4,.7),drum=lambda x:shelf(hp(x,65),1200,7),low=lambda x:eq(hp(x,45),240,-3,.8),claps=lambda x:hp(x,350),cymbal=lambda x:hp(x,300))
