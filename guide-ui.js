@@ -131,6 +131,7 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
     first = null, // the guided first move, while it is still to be made
     line = '', // and its one line of why
     over = false, // it has been made: the usual note comes back
+    broken = false, // a fault in drawing it: no more of it in this play
     turn = false, // he did something else: the note says it is his turn, until his next move
     pressing = false,
     lead = 0,
@@ -264,6 +265,40 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
       }
     }
   }
+  function overlay(ctx, s, w, h, opts) {
+    if (card || broken || s.status !== 'play') return publish(null)
+    // A frame carries the time it began, which can be just before the click on Start: the hand's time is never below 0
+    // (it threw there, and the game stood still for good: Cameron, 24 Dec 2026).
+    const now = opts.now ?? clock(),
+      t = now / 1000,
+      age = Math.max(0, now - ghostT0),
+      hint = nextHint(s)
+    if (first) {
+      const all = first.any?.map((id) => view(s, w, h, { ...first, id })).filter(Boolean)
+      // The hand visits each open choice in turn, favouring none.
+      const v = all ? all[Math.floor(age / 2400 + lead) % all.length] : view(s, w, h, hint)
+      state.hint = false
+      state.ghost = !!v && !pressing
+      publish(v)
+      if (!v) return
+      ctx.save()
+      for (const q of all || [v]) pulse(ctx, q, t, opts.still)
+      if (!first.from) v.from = null
+      if (!pressing) drawGhost(ctx, v, age / 1000, opts.still)
+      ctx.restore()
+      return
+    }
+    const on = tr.update(hint, s.score, now)
+    state.hint = on
+    state.why = on ? tr.why : ''
+    state.ghost = false
+    const v = view(s, w, h, hint)
+    publish(v)
+    if (!(v && on)) return
+    ctx.save()
+    for (const q of hint.any?.map((id) => view(s, w, h, { ...hint, id })).filter(Boolean) || [v]) pulse(ctx, q, t, opts.still)
+    ctx.restore()
+  }
   const engine = {
     ...E,
     tick(s, dt) {
@@ -273,34 +308,15 @@ export function guide(st, { mount, engine: E, help, nextHint, firstHint = nextHi
     },
     draw(ctx, s, w, h, opts) {
       E.draw(ctx, s, w, h, opts)
-      if (card || s.status !== 'play') return publish(null)
-      const now = opts.now ?? clock(),
-        t = now / 1000,
-        hint = nextHint(s)
-      if (first) {
-        const all = first.any?.map((id) => view(s, w, h, { ...first, id })).filter(Boolean)
-        // The hand visits each open choice in turn, favouring none.
-        const v = all ? all[Math.floor((now - ghostT0) / 2400 + lead) % all.length] : view(s, w, h, hint)
-        state.hint = false
-        state.ghost = !!v && !pressing
-        publish(v)
-        if (!v) return
-        ctx.save()
-        for (const q of all || [v]) pulse(ctx, q, t, opts.still)
-        if (!first.from) v.from = null
-        if (!pressing) drawGhost(ctx, v, (now - ghostT0) / 1000, opts.still)
-        ctx.restore()
-        return
-      }
-      const on = tr.update(hint, s.score, now)
-      state.hint = on
-      state.why = on ? tr.why : ''
-      state.ghost = false
-      const v = view(s, w, h, hint)
-      publish(v)
-      if (!(v && on)) return
+      // A fault in the guidance ends the guidance, never the game: thrown out of here it stops the game's frames for good.
       ctx.save()
-      for (const q of hint.any?.map((id) => view(s, w, h, { ...hint, id })).filter(Boolean) || [v]) pulse(ctx, q, t, opts.still)
+      try {
+        overlay(ctx, s, w, h, opts)
+      } catch (e) {
+        broken = true
+        ;(globalThis.reportError || console.error)(e) // (said once, as an error of the page: the tests see it)
+        if (first) ended()
+      }
       ctx.restore()
     },
     // The note under the game: the first move's why, then the controls, then what the game says.
