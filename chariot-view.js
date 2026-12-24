@@ -157,7 +157,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     buttons([text.atCircus.button, begin])
   }
   function pause(on) {
-    if (on && mode === 'run') { mode = 'pause'; thumb = null; stick.hidden = true; put(`<h2>${text.pause.title}</h2>`); buttons([text.pause.on, () => pause(false)], ...(kind === 'ride' ? [] : [[text.pause.again, begin, 1]]), ...(mute ? [[s.sound === false ? text.pause.soundOn : text.pause.soundOff, (e) => (e.target.textContent = mute() === false ? text.pause.soundOn : text.pause.soundOff), 1]] : []), ...(settings ? [[text.pause.settings, settings, 1]] : []), [text.race.quit, () => leave('later'), 1]) }
+    if (on && mode === 'run') { mode = 'pause'; thumb = null; stick.hidden = true; word.className = 'word'; $('.hint').hidden = true; shownHint = ''; put(`<h2>${text.pause.title}</h2>`); buttons([text.pause.on, () => pause(false)], ...(kind === 'ride' ? [] : [[text.pause.again, begin, 1]]), ...(mute ? [[s.sound === false ? text.pause.soundOn : text.pause.soundOff, (e) => (e.target.textContent = mute() === false ? text.pause.soundOn : text.pause.soundOff), 1]] : []), ...(settings ? [[text.pause.settings, settings, 1]] : []), [text.race.quit, () => leave('later'), 1]) }
     else if (!on && mode === 'pause') (mode = 'run'), put(''), (last = 0)
   }
   function tell(text, gold = false, small = '', secs = 1.5) { word.textContent = text; if (small) { const el = document.createElement('small'); el.textContent = small; word.append(el) } word.className = 'word on' + (gold ? ' gold' : '') + (text.length > 22 ? ' long' : ''); wait = secs }

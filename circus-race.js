@@ -19,7 +19,7 @@ export function circusStage(ctx) {
   // ---- Into the sand and out again. how: { kind: 'free' | 'white' | 'ride' | 'rough', colour, end(status, result) }
   async function open(how) {
     if (stage || loading) return
-    loading = true
+    loading = label.hidden = true
     ctx.halt()
     ctx.close()
     const m = await import('./chariot-view.js').catch(() => null)
