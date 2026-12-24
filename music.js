@@ -21,8 +21,6 @@ export const FADE = 3, // from one place's music to the next
   FIGHT = 0.5 // a fight does not wait
 const KEEP = 72e6 // bytes unpacked: a pass of the street (20 MB), a bout (24) and a race (23)
 const SLOW = 40 // seconds: a file that hasn't come by then isn't coming
-// All releases share one folder of recordings, where each has its hash in its name (build.js); from source it is music/ itself.
-const at = (file) => '/music/' + file
 const num = (n) => Number.isFinite(n) && n >= 0
 // What music.json says, without the entries this build can't play.
 export function pieces(json) {
@@ -57,7 +55,8 @@ const URGENT = ['bout', 'fight', 'race', 'cacus'] // these don't wait
 // The crowd: in when they are warm, out when they have cooled. The gap between the two keeps it from flickering.
 export const warm = (was, k) => (was ? k > 0.4 : k >= 0.58)
 
-export function jukebox({ audio, s, changed = () => {}, load = () => import('./music-list.js').then((m) => m.default), get = (file) => fetch(at(file), { signal: AbortSignal.timeout?.(SLOW * 1000) }), random = Math.random }) {
+// The recordings lie in one folder all releases share, /music/, each with its hash in its name (build.js); from source it is music/ itself.
+export function jukebox({ audio, s, changed = () => {}, load = () => import('./music-list.js').then((m) => m.default), get = (file) => fetch(new URL('/music/' + file, import.meta.url), { signal: AbortSignal.timeout?.(SLOW * 1000) }), random = Math.random }) {
   let list = null,
     asking = null,
     askAgain = 0,
@@ -460,7 +459,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
       const el = new Audio()
       el.preload = 'auto'
       el.loop = true
-      el.src = at(q.song.file)
+      el.src = new URL('/music/' + q.song.file, import.meta.url).href
       song = { el, gain: gain(m, 1) }
       song.from = m.ctx.createMediaElementSource(el)
       song.from.connect(song.gain).connect(under(m))
