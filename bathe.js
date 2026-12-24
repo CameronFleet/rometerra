@@ -1,4 +1,4 @@
-// What Lucius does in the great baths himself: he goes for a swim, he joins in the ball game. (The people round him: routines.js.)
+// What Lucius does in the great baths himself: he goes for a swim, he joins in the ball game or the wrestling. (The people round him: routines.js.)
 // One main.js stage: balnea = bathStage({...}); balnea.frame(dt) in the loop, balnea.pace() where his speed is worked out.
 // The open-air pool is closed ground to everybody else in the game: only while he is in it are its cells open (world.js `flood`),
 // and then he walks there as anywhere else, by a tap or the stick, at a swimmer's pace. He may climb out wherever the edge is.
@@ -6,7 +6,7 @@
 import { great, within, without, inGreat, lowMiddle } from './great.js'
 import { walkable, flood } from './world.js'
 import { busy } from './presence.js'
-import { POOL, TRIGON, D } from './tools/street/plan/caracalla.js'
+import { POOL, TRIGON, RING, D } from './tools/street/plan/caracalla.js'
 import { text } from './quests/text-bath.js'
 
 const { abs, sin, cos, min, max, hypot, round, PI } = Math
@@ -42,7 +42,7 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
   function act(k) {
     if (k === 'swim') getIn()
     else if (k === 'out') getOut()
-    else if (k === 'trigon') play('trigon')
+    else if (k in DOORS) play(k)
   }
   // The dry whole metre nearest a spot at the pool.
   function shore(q) {
@@ -98,8 +98,8 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
 
   // ---- The games at the side. Each has a file of its own, fetched when he first joins in; while one is on, he is in its hands.
   // OPEN: which of them have a button. A game not yet seen working has none (globalThis.__bathGames opens it for the tests).
-  const OPEN = { trigon: false }
-  const DOORS = { trigon: { ...TRIGON, file: () => import('./trigon-view.js').then((m) => m.trigonStage) } }
+  const OPEN = { trigon: false, wrestle: false }
+  const DOORS = { trigon: { ...TRIGON, file: () => import('./trigon-view.js').then((m) => m.trigonStage) }, wrestle: { ...RING, file: () => import('./wrestle-view.js').then((m) => m.wrestleStage) } }
   const byGame = () => { const [u, v] = uv(); return Object.keys(DOORS).find((k) => (OPEN[k] || globalThis.__bathGames) && hypot(u - DOORS[k].x, v - DOORS[k].z) < DOORS[k].r + 4.5) }
   async function play(k) {
     if (game || loading || swim || ctx.busy()) return

@@ -15,5 +15,16 @@ export const text = {
     over: { won: 'You win', level: 'A draw', lost: 'You lose' },
     count: 'Drops: you {you}, {a} {x}, {b} {y}', run: 'Longest run: {n} catches', record: 'your best yet', first: 'first win', tally: 'Won {won} of {played}',
   },
+  wrestle: {
+    door: ['Wrestle', 'Three falls wins'],
+    title: 'Wrestling',
+    how: ['Three falls wins. Nobody gets hurt.', 'When he reaches for you, tap <b>the other side</b> to slip past. The later you leave it, the more it costs him.', 'While you circle, tap the side where his <b>arm is low</b> to grab him.', 'Wear his balance down, then throw him.'],
+    begin: 'Wrestle', again: 'Again', leave: 'Leave', you: 'You', man: 'Milo', ready: 'Ready!',
+    reaches: 'He’s reaching', slip: 'Slip this way', open: 'Arm low', throwNow: 'Throw!', saveNow: 'Hold on!',
+    sharp: 'Just in time!', slipped: 'Slipped him', grip: 'Got him!', shove: 'His guard’s up', wrong: 'Into his arms', caught: 'He’s got you', feint: 'Other arm!', saved: 'Still standing!', away: 'He got away',
+    fell: 'He’s down! {n}', fellYou: 'You’re down! {n}',
+    over: { won: 'You win', level: 'A draw', lost: 'You lose' },
+    count: 'Falls: you {you}, {man} {x}', first: 'first win', tally: 'Won {won} of {played}',
+  },
   rested: 'Clean and rested · +6 HP next fight · Fresh legs',
 }

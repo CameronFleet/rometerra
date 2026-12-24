@@ -1,5 +1,5 @@
 // The living bath in WebKit at iPhone size: pictures of every part, a swim by its button, what its people cost.
-//   ROME_MAP=2 node tests/bath-shots.js <outdir> [only,these,places]     COST=1: the figures too   SWIM=1: the swim too
+//   ROME_MAP=2 node tests/bath-shots.js <outdir> [only,these,places]     COST=1: the figures too   SWIM=1: the swim too   GAMES=1: the ball game and the wrestling, played by a script
 import { once } from 'node:events'
 import { mkdir } from 'node:fs/promises'
 const out = process.argv[2], only = process.argv[3]?.split(',')
@@ -25,6 +25,7 @@ try {
   await page.route('**/main.js*', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()) + '\n;window.__t={p,s,travel,get path(){return path},get view(){return view}}' }) })
   const at = without(o, 0, -48.6), s = Object.assign(fresh(), { tips: 31, graduate: true, calendar: 7, x: Math.round(at.x), z: Math.round(at.z) })
   delete s.intro
+  if (process.env.GAMES) await page.addInitScript(() => (globalThis.__bathGames = true))
   await page.addInitScript(([k, s]) => { if (sessionStorage.been) return; sessionStorage.been = 1; localStorage.setItem(k, JSON.stringify(s)); localStorage.setItem('rometerra.guide', JSON.stringify({ off: true })) }, [saveKey, saveFile(s)])
   const open = async () => { await page.goto(`http://127.0.0.1:${server.address().port}/?dev=1&hour=11&map=2`); await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 }); await page.click('#begin'); await page.waitForTimeout(6000) }
   await open()
@@ -66,6 +67,23 @@ try {
     await page.click('#bathLabel'); await page.waitForTimeout(4000)
     await shot('out')
     console.log('out', JSON.stringify(await page.evaluate(() => ({ at: window.__t.p, swimming: window.__bath.active(), pose: !!window.__t.view.hero.pose }))))
+  }
+  if (process.env.GAMES) for (const [k, u, v] of [['trigon', 58.4, -34.6], ['wrestle', -57.2, -23.4]]) {
+    await go(u, v, 0, 0.35, 14)
+    for (const round of [1, 2]) { // (in, out by the cross, and in again: nothing may be left behind)
+      await page.click('#bathLabel')
+      await page.waitForSelector('#' + k, { timeout: 15000 })
+      if (round === 1) { await page.waitForTimeout(900); await shot(k + '-card'); await page.click(`#${k} [data-k=go]`); await page.waitForTimeout(3000); await page.click(`#${k} .leave`); await page.waitForTimeout(900) }
+    }
+    if (await page.locator(`#${k} [data-k=go]`).isVisible()) await page.click(`#${k} [data-k=go]`)
+    // Plays as a fair thumb would, and stops for pictures at set moments.
+    await page.evaluate((k) => { const it = setInterval(() => { const q = window.__bath.game, g = q?.game; if (!q) return clearInterval(it); if (!g || g.over) return; if (k === 'trigon') { const b = g.balls.find((b) => b.state === 'air' && b.to === 0); if (b && b.till - g.t < 0.08) q.press(b.from) } else if (g.state === 'circle' ? g.t - g.at > 0.6 : g.t - g.at > 0.4) q.press(g.state === 'circle' ? g.low : 3 - g.side) }, 40) }, k)
+    for (let n = 1; n <= 7; n++) { await page.waitForTimeout(1300); await shot(k + n) }
+    await page.waitForFunction((k) => document.querySelector(`#${k} .card`)?.hidden === false, k, { timeout: 130000 })
+    await shot(k + '-over')
+    console.log(k, JSON.stringify(await page.evaluate(() => ({ record: window.__t.s.games.bath, athletics: window.__t.s.xp.Athletics }))))
+    await page.click(`#${k} [data-k=leave]`); await page.waitForTimeout(1200)
+    console.log(k, 'left', JSON.stringify(await page.evaluate(() => ({ screens: document.querySelectorAll('.bathPlay').length, pose: !!window.__t.view.hero.pose, active: window.__bath.active() }))))
   }
 } finally { await browser.close(); server.close() }
 process.exit(bad ? 1 : 0)
