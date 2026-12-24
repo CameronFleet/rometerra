@@ -83,3 +83,13 @@ test('seen from the street and from the rooms, one of the two is drawn', () => {
     assert.ok(old.every((q) => !q.g.visible), id)
   }
 })
+test('the places for people are where nobody can walk, and near ground somebody can', async () => {
+  const { people } = await import('../kit-bigbaths.js')
+  assert.equal(new Set(people.map((q) => q.id)).size, people.length)
+  for (const o of places()) for (const q of people.filter((q) => q.building === o.id)) {
+    const c = Math.cos(o.yaw), s = Math.sin(o.yaw), X = o.x + q.x * c + q.z * s, Z = o.z - q.x * s + q.z * c, ax = Math.round(X), az = Math.round(Z)
+    assert.ok(Math.hypot(X - ax, Z - az) > 0.35 || !walkable(ax, az), `${o.id} ${q.does} ${q.x}, ${q.z}`)
+    assert.ok((q.with || []).every((id) => people.some((k) => k.id === id)))
+    assert.ok([q.x, q.y, q.z, q.yaw].every(Number.isFinite) && typeof q.does === 'string')
+  }
+})

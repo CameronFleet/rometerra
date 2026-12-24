@@ -35,6 +35,50 @@ export const places = () => PLAN.landmarks.filter((q) => has(q.id)).map(({ id, x
   if (/^(constantine|trajan)$/.test(id)) parts.push({ k: `bigbath-${id}-back`, small: 1.7 })
   return { id, name: id, x: Math.round(x), z: Math.round(z), yaw, parts, boxes: BOXES[id], taps: [[0, v - D / 2, 2 * U, D, 0, 0.08]] }
 })
+// Where people belong, for the figures that move: x, z, yaw in the lot's own metres and turn (yaw 0 looks out of the front), y the floor
+// or the seat above the lot's middle. Nothing is drawn for them here, and nobody who stands still may stand there.
+export const people = [
+  { id: 'constantine-guard-1', building: 'constantine', x: 7.8, z: 80.3, yaw: 0, y: 0, does: 'guard', look: 'tunic with a belt and a staff, red', first: true },
+  { id: 'constantine-sell-1', building: 'constantine', x: 9.3, z: 79.8, yaw: 0, y: 0, does: 'sell', look: 'tunic, ochre, a green cloak', first: true },
+  { id: 'constantine-wait-1', building: 'constantine', x: 10.7, z: 80.5, yaw: -0.9, y: 0, does: 'wait', look: 'long bathing wrap, cream, a pale blue cloth over it' },
+  { id: 'constantine-towels-1', building: 'constantine', x: 11.6, z: 79.9, yaw: 0.2, y: 0, does: 'towels', look: 'white tunic, folded towels on the arm' },
+  { id: 'constantine-serve-1', building: 'constantine', x: 69.06, z: 18.02, yaw: 1.67, y: 0, does: 'serve', look: 'work tunic', first: true },
+  { id: 'constantine-sit-1', building: 'constantine', x: 69, z: -5.64, yaw: 1.67, y: 0.56, does: 'sit', with: ['constantine-sit-2', 'constantine-sit-3'], look: 'tunic, blue' },
+  { id: 'constantine-sit-2', building: 'constantine', x: 69, z: -6.59, yaw: 1.22, y: 0.56, does: 'sit', with: ['constantine-sit-1', 'constantine-sit-3'], look: 'tunic, red' },
+  { id: 'constantine-sit-3', building: 'constantine', x: 69, z: -8.44, yaw: 1.67, y: 0.56, does: 'sit', with: ['constantine-sit-1', 'constantine-sit-2'], look: 'tunic, ochre, grey hair' },
+  { id: 'constantine-serve-2', building: 'constantine', x: 26.92, z: -81.46, yaw: 3.24, y: -7.9, does: 'serve', look: 'work tunic' },
+  { id: 'constantine-sit-4', building: 'constantine', x: -14.36, z: -81.4, yaw: 3.24, y: -7.44, does: 'sit', with: ['constantine-sit-5', 'constantine-sit-6'], look: 'tunic, green' },
+  { id: 'constantine-sit-5', building: 'constantine', x: -15.31, z: -81.4, yaw: 2.79, y: -7.44, does: 'sit', with: ['constantine-sit-4', 'constantine-sit-6'], look: 'tunic, plum' },
+  { id: 'constantine-sit-6', building: 'constantine', x: -17.16, z: -81.4, yaw: 3.24, y: -7.44, does: 'sit', with: ['constantine-sit-4', 'constantine-sit-5'], look: 'tunic, blue, grey hair' },
+  { id: 'constantine-serve-3', building: 'constantine', x: -69.06, z: -69.27, yaw: -1.47, y: -8.5, does: 'serve', look: 'work tunic' },
+  { id: 'trajan-guard-1', building: 'trajan', x: 8.3, z: 65.7, yaw: 0, y: 0, does: 'guard', look: 'tunic with a belt and a staff, red', first: true },
+  { id: 'trajan-wait-1', building: 'trajan', x: 9.3, z: 66.7, yaw: -0.8, y: 0, does: 'wait', look: 'long bathing wrap, cream, a pale blue cloth over it' },
+  { id: 'trajan-sell-1', building: 'trajan', x: -9.2, z: 65.4, yaw: 0, y: 0, does: 'sell', look: 'tunic, ochre, a green cloak', first: true },
+  { id: 'trajan-wait-2', building: 'trajan', x: -8.4, z: 66.9, yaw: 0.5, y: 0, does: 'wait', look: 'long bathing wrap, cream, a pale blue cloth over it' },
+  { id: 'trajan-towels-1', building: 'trajan', x: 9.4, z: 65.2, yaw: 0, y: 0, does: 'towels', look: 'white tunic, folded towels on the arm' },
+  { id: 'trajan-serve-1', building: 'trajan', x: 93.36, z: -1.88, yaw: 1.67, y: -1.7, does: 'serve', look: 'work tunic', first: true },
+  { id: 'trajan-serve-2', building: 'trajan', x: -93.36, z: -29.61, yaw: -1.47, y: -1.3, does: 'serve', look: 'work tunic' },
+  { id: 'trajan-sit-1', building: 'trajan', x: -3.96, z: -69.5, yaw: 3.24, y: -1.54, does: 'sit', with: ['trajan-sit-2', 'trajan-sit-3'], look: 'tunic, blue' },
+  { id: 'trajan-sit-2', building: 'trajan', x: -4.91, z: -69.5, yaw: 2.79, y: -1.54, does: 'sit', with: ['trajan-sit-1', 'trajan-sit-3'], look: 'tunic, red' },
+  { id: 'trajan-sit-3', building: 'trajan', x: -6.76, z: -69.5, yaw: 3.24, y: -1.54, does: 'sit', with: ['trajan-sit-1', 'trajan-sit-2'], look: 'tunic, ochre, grey hair' },
+  { id: 'neronis-guard-1', building: 'neronis', x: -11.5, z: 34.04, yaw: 0, y: 0, does: 'guard', look: 'tunic with a belt and a staff, red', first: true },
+  { id: 'neronis-sell-1', building: 'neronis', x: -15.7, z: 33.84, yaw: 0, y: 0, does: 'sell', look: 'tunic, ochre, a green cloak', first: true },
+  { id: 'neronis-wait-1', building: 'neronis', x: 15.6, z: 34.04, yaw: -0.3, y: 0, does: 'wait', look: 'long bathing wrap, cream, a pale blue cloth over it' },
+  { id: 'agrippa-guard-1', building: 'agrippa', x: -8.2, z: 36.48, yaw: 0, y: 0, does: 'guard', look: 'tunic with a belt and a staff, red', first: true },
+  { id: 'agrippa-wait-1', building: 'agrippa', x: -9.3, z: 36.43, yaw: 0.3, y: 0, does: 'wait', look: 'long bathing wrap, cream, a pale blue cloth over it' },
+  { id: 'agrippa-sell-1', building: 'agrippa', x: -10.4, z: 36.38, yaw: 0, y: 0, does: 'sell', look: 'tunic, ochre, a green cloak', first: true },
+  { id: 'agrippa-serve-1', building: 'agrippa', x: 27.81, z: 16.28, yaw: 1.67, y: 0, does: 'serve', look: 'work tunic', first: true },
+  { id: 'agrippa-sit-1', building: 'agrippa', x: 27.75, z: 1.08, yaw: 1.67, y: 0.46, does: 'sit', with: ['agrippa-sit-2', 'agrippa-sit-3'], look: 'tunic, blue' },
+  { id: 'agrippa-sit-2', building: 'agrippa', x: 27.75, z: 0.13, yaw: 1.22, y: 0.46, does: 'sit', with: ['agrippa-sit-1', 'agrippa-sit-3'], look: 'tunic, red' },
+  { id: 'agrippa-sit-3', building: 'agrippa', x: 27.75, z: -1.72, yaw: 1.67, y: 0.46, does: 'sit', with: ['agrippa-sit-1', 'agrippa-sit-2'], look: 'tunic, ochre, grey hair' },
+  { id: 'agrippa-serve-2', building: 'agrippa', x: -27.81, z: 15.35, yaw: -1.47, y: 0, does: 'serve', look: 'work tunic' },
+  { id: 'agrippa-sit-4', building: 'agrippa', x: -3.1, z: -37.1, yaw: 3.24, y: 0.46, does: 'sit', with: ['agrippa-sit-5', 'agrippa-sit-6'], look: 'tunic, green' },
+  { id: 'agrippa-sit-5', building: 'agrippa', x: -4.05, z: -37.1, yaw: 2.79, y: 0.46, does: 'sit', with: ['agrippa-sit-4', 'agrippa-sit-6'], look: 'tunic, plum' },
+  { id: 'agrippa-sit-6', building: 'agrippa', x: -5.9, z: -37.1, yaw: 3.24, y: 0.46, does: 'sit', with: ['agrippa-sit-4', 'agrippa-sit-5'], look: 'tunic, blue, grey hair' },
+  { id: 'philip-sell-1', building: 'philip', x: -6.1, z: 23.64, yaw: 0, y: 0, does: 'sell', look: 'tunic, ochre, a green cloak', first: true },
+  { id: 'philip-wait-1', building: 'philip', x: -7.3, z: 23.54, yaw: 0, y: 0, does: 'wait', look: 'long bathing wrap, cream, a pale blue cloth over it' },
+  { id: 'philip-guard-1', building: 'philip', x: 6.2, z: 23.54, yaw: 0, y: 0, does: 'guard', look: 'tunic with a belt and a staff, red', first: true },
+]
 // Is he to see the rooms (true) or the new house? He in the lot at (u, v), the lens at (eu, ev), all in its own metres; was: what he saw
 // a moment ago. The house keeps up a hall behind its gate, as deep as the lens can hang behind him, and it is changed for the rooms once
 // the lens itself has come in through the gate, or he has gone to that hall's end or side. Each border has half a metre of slack both ways.
