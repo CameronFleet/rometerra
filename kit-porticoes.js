@@ -113,7 +113,7 @@ function court(o, { name, column, h, side, back = [], colours }) {
 const ROBES = [0xf3dcb0, 0xd98a7a, 0x9fc0c4, 0xe3b45c, 0xb7c08a, 0xcaa3b8, 0xf0e6d2, 0x7fa3b8, 0xe0a083]
 function philippus(o) {
   let n = 0
-  const muses = (xs) => xs.map((x) => ({ k: 'port-muse-' + [0, 1, 2, 3][n % 4], x, colours: [PALE, PALE, ROBES[n++]] }))
+  const muses = (xs) => xs.map((x) => ({ k: 'port-muse-' + n, x, colours: [PALE, PALE, ROBES[n++]] }))
   return court(o, { name: 'phil', column: 'port-phil-column', h: 6.2, colours: [ROSE, TILE, BLUE], back: [{ k: 'port-phil-temple' }], side: (s) => (s < 0 ? [...muses([-9.2, -4.6, 0, 4.6, 9.2]), { k: 'port-player', x: 2.1, colours: [PALE, PALE, RED] }] : [...muses([-9.2, -4.6, 0, 9.2]), { k: 'port-wigs', x: 4.6, colours: [PALE, PALE, WINE] }]) })
 }
 function minucia(o) {
