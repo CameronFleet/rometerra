@@ -27,21 +27,23 @@ const garden = (p) => !!PLAN && (!!gardens[greatAt(p.x, p.z)?.id] || inSmall(p.x
 export const nearWord = (p) => spots.find(([, at, reach]) => Math.hypot(p.x - at.x, p.z - at.z) < reach)?.[0] || (garden(p) ? 'gardens' : tombs(p) ? 'tombs' : undefined)
 // What the story says: the city's mood ('flight' after the Rubicon, 'legions' while Caesar's men are in it), and whether he follows The Feud.
 export const storyWords = (s) => ({ mood: { flight: 'flight', arrival: 'legions' }[cityMood(s).id], feud: s.intro == null && tracked(s, FEUD) })
-//   at: { mood, near, feud, bout, race, spar, drill, cacus, fight, bath, region, quarter, inside, light }   light: 'day', 'dusk', 'night' (lighting.js: a quest sets it)
+//   at: { mood, near, feud, bout, race, spar, drill, cacus, fight, bath, region, quarter, inside, small, game, light }   light: 'day', 'dusk', 'night' (lighting.js: a quest sets it)
+//   game: the quest game on the table ('auction'), ahead of the place. small: a shop, where the street is still heard.
 //   inside: the name of the building he is in. A name becomes a word in small letters with dashes: 'Forum Boarium' → 'forum-boarium'.
 // At dusk each word is tried with '-dusk' first, then 'dusk', then by day; at night only the night's own words, or silence.
 const kinds = { 'Forum Romanum': 'forum', Palatium: 'palatine', Capitoline: 'temple' } // (these are quiet until they have their own; elsewhere it is the street's)
 export const slug = (name) => name.normalize('NFD').replace(/[\u0300-\u036f’']/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const indoors = (own) => (/^(templ|aedes|pantheon|dei-consentes)/.test(own) ? 'temple' : /(^|-)(domus|house)(-|$)/.test(own) ? 'palatine' : /^(baths|thermae)(-|$)/.test(own) ? 'baths' : '')
-export function placeWords({ mood, near, feud, bout, race, spar, drill, cacus, fight, bath, region, quarter = '', inside, light = 'day' } = {}) {
+export function placeWords({ mood, near, feud, bout, race, spar, drill, cacus, fight, bath, region, quarter = '', inside, small, game, light = 'day' } = {}) {
   if (bout) return ['bout']
   if (race) return ['race'] // (its music is told by the race itself: music.js racing())
   if (cacus) return ['cacus']
   if (spar) return ['training']
   if (drill) return ['legions']
   if (fight) return ['fight']
+  if (small) return [...new Set([game, slug(inside || ''), 'shop', ...placeWords({ mood, near, feud, region, quarter, light })].filter(Boolean))]
   const own = slug(inside || quarter)
   const words = bath ? ['baths'] : inside ? [own, indoors(own), 'inside'] : region ? [own, quarter.startsWith('Ostia') ? 'ostia' : 'road'] : [mood, near, own, ...(kinds[quarter] ? [kinds[quarter]] : [feud && 'feud', 'street'])]
   const list = light === 'dusk' ? [...words.filter(Boolean).map((w) => w + '-dusk'), 'dusk', ...words] : light === 'night' ? [...words.filter(Boolean).map((w) => w + '-night'), 'night', ...(words.includes('ostia') ? ['ostia-dusk'] : [])] : words
-  return [...new Set(list.filter(Boolean))]
+  return [...new Set([game, ...list].filter(Boolean))]
 }

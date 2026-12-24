@@ -308,7 +308,7 @@ export function questsStage(s, view, deps) {
     display(
       'quest',
       name + ' · ' + reg[id].name,
-      '<div class="mgStage"></div><div class="actions">' + btn('Leave', 'close') + '</div>',
+      '<div class="mgStage" data-game="' + step.game + '"></div><div class="actions">' + btn('Leave', 'close') + '</div>',
       'mgPanel',
     )
     const mount = document.querySelector('#veil .mgStage') || document.querySelector('.mgStage')

@@ -207,3 +207,9 @@ test('gardens, tombs, the school, and what the story says', async () => {
   assert.deepEqual(placeWords({ feud: true, quarter: 'Capitoline' }), ['capitoline', 'temple'])
   assert.deepEqual(placeWords({ spar: true }), ['training']); assert.deepEqual(placeWords({ drill: true }), ['legions'])
 })
+test('a quest game has a word ahead of the place; in a small room the street is still heard', () => {
+  assert.deepEqual(placeWords({ game: 'auction', quarter: 'Forum Romanum' }), ['auction', 'forum-romanum', 'forum'])
+  assert.deepEqual(placeWords({ small: true, inside: 'Bakery', quarter: 'Subura' }), ['bakery', 'shop', 'subura', 'street'])
+  assert.equal(piece(list, placeWords({ small: true, inside: 'Tavern', quarter: 'Subura' })).id, 'tavern')
+  assert.deepEqual(placeWords({ inside: 'Baths of Caracalla' }), ['baths-of-caracalla', 'baths', 'inside'])
+})
