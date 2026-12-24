@@ -122,10 +122,11 @@ export function typeBoard({ view, text, cast, still, pick, go }) {
       r.setScissorTest(true)
       set.cells.forEach(([x, y, w, h], i) => {
         const rig = set.rigs[i], on = W.now[i] === set.on, cam = set.camera
-        rig.g.rotation.y = still() ? -0.4 : on ? -0.4 + set.t * 1.1 : -0.4 + 0.55 * Math.sin(set.t * 0.7 + i * 0.9)
+        const [high, wide, face] = set.fit[i]
+        rig.g.rotation.y = face !== null ? face + (still() ? 0 : (on ? 0.42 : 0.3) * Math.sin(set.t * (on ? 1.3 : 0.7) + i * 0.9)) : still() ? -0.4 : on ? -0.4 + set.t * 1.1 : -0.4 + 0.55 * Math.sin(set.t * 0.7 + i * 0.9)
         animate(rig, set.t + i, dt, false)
         // The whole man and his weapon, whatever the window's shape.
-        const [high, wide] = set.fit[i], tan = Math.tan((cam.fov * Math.PI) / 360), far = Math.max(high / 2 / tan, wide / 2 / tan / (w / h))
+        const tan = Math.tan((cam.fov * Math.PI) / 360), far = Math.max(high / 2 / tan, wide / 2 / tan / (w / h))
         cam.aspect = w / h
         cam.position.set(i * 9, high / 2 + 0.35, far)
         cam.lookAt(i * 9, high / 2 - 0.04, 0)
@@ -150,16 +151,52 @@ export function typeBoard({ view, text, cast, still, pick, go }) {
     },
   }
 }
-// How high a figure stands and how wide it is as it turns, crest, plume and trident with it: [high, wide], with a little air.
+// The Gaul's reach: a thin pale-blue ring on the sand round him, always there and always the same size; bright when his man stands on it.
+export function reachRing(parent, ground, r) {
+  const geo = new T.RingGeometry(r - 0.045, r + 0.045, 56).rotateX(-Math.PI / 2), mat = new T.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.4, side: T.DoubleSide, depthWrite: false })
+  const ring = new T.Mesh(geo, mat)
+  ring.frustumCulled = false
+  ring.renderOrder = 11
+  parent.add(ring)
+  return {
+    frame(p, right) {
+      ring.visible = !!p
+      if (!p) return
+      ring.position.set(p.x, ground(p.x, p.z) + 0.07, p.z)
+      mat.opacity += ((right ? 1 : 0.42) - mat.opacity) * 0.25
+    },
+    free: () => (geo.dispose(), mat.dispose(), ring.removeFromParent()),
+  }
+}
+// His shield, for as long as a shove would answer the blow it stopped: it swells and shines.
+export function shieldFlash(rig, on) {
+  const g = rig?.buckler
+  if (!g) return
+  if (!on && !g.userData.flash) return
+  g.userData.flash = on
+  g.scale.setScalar(on ? 1.22 : 1)
+  g.traverse((m) => {
+    if (!m.isMesh || !m.material?.emissive) return
+    if (on && !m.userData.plain) (m.userData.plain = m.material), (m.material = m.material.clone()), m.material.emissive.set(0xfff0b0), (m.material.emissiveIntensity = 0.75)
+    else if (!on && m.userData.plain) m.material.dispose(), (m.material = m.userData.plain), delete m.userData.plain
+  })
+}
+// How high a figure stands and how wide it is as it turns, crest, plume and trident with it: [high, wide, face], with a little air.
+// One with a long weapon would be tiny if it turned right round: it only sways, about the side that shows him and the weapon best (face).
 function reach(rig) {
-  const v = new T.Vector3(), x = rig.g.position.x, z = rig.g.position.z
-  let high = 0, wide = 0
+  const v = new T.Vector3(), { x, z } = rig.g.position, P = []
+  let high = 0, round = 0
   rig.g.updateMatrixWorld(true)
   rig.g.traverse((m) => {
     const a = m.visible && m.isMesh && m.geometry.attributes.position
-    if (a) for (let i = 0; i < a.count; i += 2) v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld), (high = Math.max(high, v.y)), (wide = Math.max(wide, Math.hypot(v.x - x, v.z - z)))
+    if (a) for (let i = 0; i < a.count; i += 2) v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld), (high = Math.max(high, v.y)), (round = Math.max(round, Math.hypot(v.x - x, v.z - z))), P.push(v.x - x, v.z - z)
   })
-  return [Math.max(3.1, high) * 1.09, Math.min(4.2, Math.max(1.2, wide) * 2.02)]
+  high = Math.max(3.1, high) * 1.09
+  if (round < 1.55) return [high, Math.max(1.2, round) * 2.04, null]
+  const y0 = rig.g.rotation.y, across = (y) => { let w = 0; const c = Math.cos(y - y0), s = Math.sin(y - y0); for (let i = 0; i < P.length; i += 2) w = Math.max(w, Math.abs(P[i] * c + P[i + 1] * s)); return w }
+  let best = [9, 0]
+  for (let y = -0.9; y <= 0.9; y += 0.1) { const w = Math.max(across(y - 0.42), across(y), across(y + 0.42)); if (w < best[0] - 0.02) best = [w, y] }
+  return [high, best[0] * 2.06, best[1]]
 }
 const SHUT = 1000 // ms the ring takes to close
 export function braceRing(parent, ground) {
@@ -175,7 +212,16 @@ export function braceRing(parent, ground) {
     frame(b, p, dt) {
       if (warm > 0) return warm--, ring.position.set(p.x, ground(p.x, p.z) + 0.2, p.z), (ring.visible = true), false
       flash = Math.max(0, flash - dt)
-      const s = b?.wall && over(b, p), left = s && !s.held && !s.tried ? s.at - b.q.t : Infinity, now = left <= b?.wall?.ms
+      const s = b?.wall && over(b, p)
+      if (s?.held) { // it holds: the ring stays shut and bright on him till the blow has landed
+        ring.visible = true
+        ring.position.set(p.x, ground(p.x, p.z) + 0.2, p.z)
+        ring.scale.setScalar(1.05)
+        mat.color.set(0xffffff)
+        mat.opacity = 1
+        return false
+      }
+      const left = s && !s.held && !s.tried ? s.at - b.q.t : Infinity, now = left <= b?.wall?.ms
       ring.visible = left < SHUT + b?.wall?.ms || flash > 0
       if (!ring.visible) return false
       ring.position.set(p.x, ground(p.x, p.z) + 0.2, p.z)

@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { person } from '../art.js'
 import { animate, strikePose } from '../animation.js'
+import { windUp } from '../gladiator-poses.js'
 import { netStage } from '../bout-net-view.js'
 import { TYPES, baseKit, dressAs, undress } from '../gladiator-kit.js'
 
@@ -42,10 +43,24 @@ function add({ type, who = 'arena', x = 0, z = 0, yaw = 0, pose = 'guard', t = 1
   scene.add(a.g)
   if (type === 'retiarius' && o.net !== false) { a.net = netStage({ parent: scene, ground: () => 0, still: calm }); a.net.hold(a); for (let i = 0; i < 8; i++) a.net.frame(0.01, { x: 0, z: 90 }) }
   men.push(a)
+  a.red = o.red
+  a.still = o.still
   set(a, pose, t)
   return a
 }
 function set(a, pose, t = 1) {
+  if (pose === 'wind') { // red: { key, n, ms }, t: seconds since it appeared
+    const red = { n: '', ms: 2000, ...a.red, start: 0, at: a.red.ms || 2000 }, f = { tele: red, more: [], style: a.dress.type }
+    for (let ms = 0; ms <= t * 1000; ms += 16) {
+      if (red.key === 'cast') red.thrown = ms > red.at - 1050
+      if (ms > red.at) f.tele = null
+      animate(a, 1, 0.016, false, false, true)
+      windUp(a, f, ms, 0.016, { still: a.still })
+      if (red.key === 'cast' && a.net) { if (red.thrown && !a.cast) (a.cast = true), a.net.on({ at: 'air', x: a.g.position.x + 4, z: a.g.position.z, ms: 1050 }, a.g.position); a.net.frame(0.016, { x: 0, z: 90 }) }
+    }
+    a.g.updateMatrixWorld(true)
+    return
+  }
   const go = (n, walk, guard) => { for (let i = 0; i < n; i++) animate(a, t + i / 60, 1 / 60, walk, false, guard) }
   if (pose === 'walk' || pose === 'run') { const v = pose === 'run' ? 7 : 2.8, { x, z } = a.g.position, y = a.g.rotation.y, n = 40 + Math.round(t * 10); for (let i = 0; i < n; i++) (a.g.position.x += (Math.sin(y) * v) / 60), (a.g.position.z += (Math.cos(y) * v) / 60), animate(a, i / 60, 1 / 60, true); a.g.position.set(x, 0, z) }
   else if (pose === 'strike' || pose === 'slash' || pose === 'bash') {
