@@ -1,5 +1,5 @@
-// The race grounds and small arenas: the Stadium of Domitian, the Circus Flaminius, "Hadrian's Circus" and the amphitheatre of
-// Taurus, put together from the pieces of tools/street/models/kit-arenas.js (kit-view.js draws them). Lots, solid ground, names and
+// The race grounds and small arenas: the Stadium of Domitian, the Circus Flaminius, Nero's and "Hadrian's", the amphitheatre of
+// Taurus, the Castrense and the Ludus Magnus, put together from the pieces of tools/street/models/kit-arenas.js (kit-view.js draws them). Lots, solid ground, names and
 // taps are as before: the stands fill the ground that was closed, and the sand stays open to walk on.
 import { elevation } from './geography.js'
 const pi = Math.PI, S = [-1, 1], range = (n) => Array.from({ length: n }, (_, i) => i)
@@ -61,13 +61,52 @@ function taurus(o) {
   out.push(at('gate', 0, 0, 0, [{ k: 'arena-tau-gate' }], { thin: true, boxes: [[0, 25.8, 10.4, 2.4, 4.9, 11], ...S.map((s) => [s * 4.1, 25.8, 2.2, 2.4, 0, 4.9])] }))
   return out
 }
-const MAKE = { stadium, northcircus, hadriancircus, taurus }
+function nerocircus(o) {
+  const at = cut(o), X = o.w / 2, L = 24.6, z0 = -76.2, out = []
+  out.push(at('sand', 0, 0, 0, [{ k: 'arena-ner-end', z: z0 }, ...range(8).map((i) => ({ k: 'arena-ner-floor', z: z0 + 11 + 22 * i }))]))
+  for (const s of S) {
+    for (const i of range(7)) out.push(at(`side${s}${i}`, s * X, z0 + (i + 0.5) * L, inward(s), [{ k: 'arena-ner-side' }], { colours: [[PLASTER, OCHRE][i % 2], TILE, HUES[(i + (s > 0 ? 1 : 3)) % 5]], boxes: [[0, 4.9, L, 8.6, 0, 2.6], [0, 2.8, L, 4.4, 2.6, 4.8]] }))
+    out.push(at('cap' + s, s * X, z0 + 7 * L, inward(s), [{ k: 'arena-ner-cap', sx: s }], { boxes: [] }))
+    out.push(at('end' + s, 0, z0, 0, [{ k: 'arena-ner-apse', sx: s }], { colours: [PLASTER, TILE, s > 0 ? GOLD : WINE], boxes: half(s, roundBoxes(21.6, 14, 4.6)) }))
+    out.push(at('barrier' + s, -0.1, -42, s > 0 ? 0 : pi, [{ k: 'arena-ner-bar' }], { colours: [ROSE, TILE, RED], boxes: [[0, 17.5, 5.1, 34.6, 0, 1.2], [0, 33.4, 3.6, 2, 1, 5.6]] }))
+  }
+  out.push(at('obelisk', -0.1, -42, 0, [{ k: 'arena-ner-obelisk' }], { boxes: [[0, 0, 5, 5, 0, 1.6], [0, 0, 2.6, 2.6, 1.6, 24]] }))
+  out.push(at('gates', 0, 87.6, 0, [{ k: 'arena-ner-gates' }], { thin: true, boxes: [[0, 0, 26, 3.2, 4.2, 6], ...S.map((s) => [s * 7.2, 0, 3.3, 3, 0, 4.2])] }))
+  out.push(at('front', 0, o.d / 2, 0, [{ k: 'arena-ner-front' }], { thin: true, boxes: [...S.map((s) => [s * 12.7, -2.6, 18.2, 1, 0, 4.7]), [0, -2.6, 7, 0.6, 5, 6]] }))
+  return out
+}
+const LUD = { posts: S.flatMap((s) => [-6.25, 0, 6.25, 12.5].map((z) => [s * 16.1, z])), racks: S.map((s) => [s * 10.1, -9.3]), fountains: S.map((s) => [s * 6.7, 13.75]) }
+function ludus(o) {
+  const at = cut(o), X = o.w / 2, Z = o.d / 2, gallery = (l) => [[0, 0.8, l, 1.4, 0, 8.3], [0, 3.8, l, 6.6, 3.4, 7.6]]
+  return [at('ring', 0, 0, 0, [{ k: 'arena-lud-floor' }]),
+    at('back', 0, -Z, 0, [{ k: 'arena-lud-back' }], { colours: [PLASTER, TILE, RED], boxes: gallery(o.w) }),
+    ...S.map((s) => at('side' + s, s * X, 0, inward(s), [{ k: 'arena-lud-side', sx: s }], { colours: [OCHRE, OLD, s > 0 ? RED : BLUE], boxes: gallery(o.d - 1) })),
+    at('front', 0, Z, 0, [{ k: 'arena-lud-front' }], { thin: true, colours: [ROSE, TILE, RED], boxes: [...S.map((s) => [s * 15.9, -1.3, 24.2, 1.6, 0, 7.9]), [0, -1.3, 10, 2.1, 5, 9.5]] }),
+    at('gear', 0, 0, 0, [...LUD.posts.map(([x, z], i) => ({ k: 'arena-lud-post', x, z, yaw: x > 0 ? -pi / 2 : pi / 2 })), ...LUD.racks.map(([x, z]) => ({ k: 'arena-lud-rack', x, z })), ...LUD.fountains.map(([x, z]) => ({ k: 'arena-lud-fountain', x, z, yaw: pi }))], { small: 2, boxes: [...LUD.posts.map(([x, z]) => [x, z, 1.5, 1.5, 0, 3.3]), ...LUD.racks.map(([x, z]) => [x, z, 6.6, 1.6, 0, 2.4]), ...LUD.fountains.map(([x, z]) => [x, z, 1.8, 1.8, 0, 1.8])] })]
+}
+function castrense(o) {
+  const at = cut(o), out = [at('sand', 0, 0, 0, [{ k: 'arena-cas-floor' }]), at('door', 0, -20.2, 0, [{ k: 'arena-cas-door' }], { boxes: [[0, -0.2, 4.6, 0.9, 0, 3.7]] })]
+  for (const s of S) for (const [i, k] of ['back', 'front'].entries()) {
+    const list = half(s, roundBoxes(29, 16.6, 11, 33.4, 22.6))
+    out.push(at(k + s, 0, 0, 0, [{ k: 'arena-cas-' + k, sx: s }], { colours: [BRICK, TILE, s > 0 ? WINE : GOLD], boxes: i ? list.map(([x, z, w, d, ...h]) => { const l = Math.max(3.9, Math.abs(x) - w / 2), r = Math.abs(x) + w / 2; return [(s * (l + r)) / 2, -z, r - l, d, ...h] }).filter((q) => q[2] > 0.5) : list }))
+  }
+  out.push(at('gate', 0, 0, 0, [{ k: 'arena-cas-gate' }], { thin: true, boxes: [[0, 32.3, 11.2, 2, 5.3, 10.7], ...S.map((s) => [s * 4.5, 32.3, 2.1, 2, 0, 5.3])] }))
+  return out
+}
+// ---- What a race or a bout needs to know, plain, in the lot's own metres (x across, z along, the way in at +z). half: half-sizes
+// of the open sand; solid: [x, z, w, d] of whatever stands inside it; watch: spots by the edge with the whole sand in view.
+export const grounds = {
+  nerocircus: { kind: 'race', middle: [0, -42], half: [12.4, 46], bend: { z: -76.4, r: 12.4 }, barrier: { x: 0, z: -42, w: 6, d: 70 }, posts: [[0, -7], [0, -77]], gates: [{ x: -10.9, z: 87.6, w: 3.4 }, { x: 0, z: 87.6, w: 10.8 }, { x: 10.9, z: 87.6, w: 3.4 }], clear: { x: [-12, 12], z: [-6, 85] }, solid: [[-7.25, 87.6, 3.5, 3.4], [7.25, 87.6, 3.5, 3.4]], watch: [[0, 94], [-10.8, 60], [10.8, 60]] },
+  ludus: { kind: 'bout', middle: [0, 0], half: [14, 11.5], ring: 11.5, gates: [{ x: 0, z: 17.5, w: 6.4 }, { x: 0, z: -12.3, w: 5.8 }], solid: [...LUD.posts.map((p) => [...p, 1.7, 1.7]), ...LUD.racks.map((p) => [...p, 6.8, 2]), ...LUD.fountains.map((p) => [...p, 2.2, 3])], watch: [[-3, 15], [3, 15], [0, -14.5]] },
+  castrense: { kind: 'bout', middle: [0, 0], half: [13.4, 19], gates: [{ x: 0, z: 20, w: 7.2 }, { x: 0, z: -20.2, w: 3.2, shut: true }], start: [0, -17.5], solid: [], watch: [[-2, 22], [2, 22]] },
+}
+const MAKE = { nerocircus, ludus, castrense, stadium, northcircus, hadriancircus, taurus }
 export const OFF = [] // an id here gives that place its old drawing back
 export const takes = (mark) => mark.id in MAKE && !OFF.includes(mark.id)
 export const places = (asked) => asked.flatMap((o) => MAKE[o.id](o))
 // ---- For whoever fills the stands (tools/street/kit/crowd.js): every row of seats as a line in the lot's metres and the height of
 // its seat. One line runs down the left side, round the end and up the right. Flaminius has boards on the grass, and no more.
-const ROWS = { stadium: { n: 10, r: 1.7, y: 1.3, dr: 0.98, dy: 0.66, x: 17.52, c: 18, k: 0.93, z: -54, to: 80 }, hadriancircus: { n: 4, r: 1.4, y: 3.5, dr: 1.45, dy: 0.72, x: 13.88, c: 13.9, k: 1, z: -77, to: 97.3 }, taurus: { n: 7, r: 1.3, y: 2.2, dr: 1.15, dy: 0.86, x: 12.1, c: 16.7, k: 1, oval: 3.8 }, northcircus: { n: 3, r: 0.85, y: 0.69, dr: 1.05, dy: 0.58, x: 12, c: 11.5, k: 1, z: -67, to: 83 } }
+const ROWS = { nerocircus: { n: 5, r: 1, y: 1.15, dr: 0.85, dy: 0.5, x: 13, c: 13.4, k: 0.96, z: -76.2, to: 95.8 }, castrense: { n: 8, r: 1.2, y: 2.6, dr: 1.2, dy: 0.76, x: 14.5, c: 20.5, k: 0.88, oval: 4.3 }, stadium: { n: 10, r: 1.7, y: 1.3, dr: 0.98, dy: 0.66, x: 17.52, c: 18, k: 0.93, z: -54, to: 80 }, hadriancircus: { n: 4, r: 1.4, y: 3.5, dr: 1.45, dy: 0.72, x: 13.88, c: 13.9, k: 1, z: -77, to: 97.3 }, taurus: { n: 7, r: 1.3, y: 2.2, dr: 1.15, dy: 0.86, x: 12.1, c: 16.7, k: 1, oval: 3.8 }, northcircus: { n: 3, r: 0.85, y: 0.69, dr: 1.05, dy: 0.58, x: 12, c: 11.5, k: 1, z: -67, to: 83 } }
 export const seats = (id) => { const q = ROWS[id]; return !q ? [] : range(q.n).map((i) => {
   const board = id === 'northcircus', r = q.r + (i + (board ? 1 : 0.55)) * q.dr, a = q.x + r, c = q.c + r * q.k, y = q.y + (i + 1) * q.dy, end = q.oval ? pi - Math.asin(q.oval / a) : pi / 2, n = q.oval ? 40 : 20
   const bow = range(n + 1).map((j) => { const t = -end + (2 * end * j) / n; return [a * Math.sin(t), (q.z || 0) - c * Math.cos(t)] })
@@ -90,6 +129,12 @@ export const people = [
   // The basin: a gang clears the mud, two shipwrights, a man at the wheel
   ...range(3).map((i) => who('hadriancircus', 'mud' + (i + 1), [-9, 8.6, -7.6][i], [30, 12, -20][i], 'sweep', 'tunic', { yaw: i * 2, first: i === 0 })), ...pair('hadriancircus', 'wright', 5.6, -10, 'argue', 'tunic', { first: true }),
   who('hadriancircus', 'keeper', -5.4, 94, 'guard', 'tunic', { yaw: pi }), who('hadriancircus', 'walker', 7, 60, 'walk', 'tunic', { path: [[7, 80], [7, -76], [4, -82], [-4, -82], [-8, -76], [-8, 80]] }), who('hadriancircus', 'visitor', 1, 78, 'wait', 'long', { yaw: pi }),
+  // Nero's gardens: grooms and gardeners
+  ...pair('nerocircus', 'driver', -4, 76, 'argue', 'tunic', { first: true }), who('nerocircus', 'groom', 9.8, 72, 'sweep', 'tunic', { first: true }), who('nerocircus', 'gardener', -4.6, -30, 'sweep', 'tunic', { yaw: pi / 2 }), who('nerocircus', 'watcher', 10, 40, 'wait', 'long', { yaw: -pi / 2 }), who('nerocircus', 'keeper', -2.4, 94, 'guard', 'tunic'),
+  // The school: outside the ring, which belongs to Bucco
+  who('ludus', 'striker1', -14.2, 6.3, 'weights', 'tunic', { yaw: -pi / 2, first: true }), who('ludus', 'striker2', 14.2, -6, 'weights', 'tunic', { yaw: pi / 2 }), ...pair('ludus', 'resting', -18.8, 9.4, 'dice', 'tunic'), who('ludus', 'guard', 2.6, 15.2, 'guard', 'tunic'), who('ludus', 'smith', 10, -11.5, 'sweep', 'tunic'),
+  // Castrense
+  who('castrense', 'raker', -8, 6, 'sweep', 'tunic', { first: true }), ...pair('castrense', 'guards', 0, 18, 'argue', 'tunic'), who('castrense', 'keeper', 3.4, -17, 'guard', 'tunic', { first: true }),
   // Taurus: the morning before the show
   ...pair('taurus', 'fencer', 2, -4, 'wrestle', 'tunic', { first: true }), who('taurus', 'raker', -6, 5, 'sweep', 'tunic', { first: true }), who('taurus', 'porter', -1.6, 12, 'guard', 'tunic'), ...pair('taurus', 'bettor', 6.4, 7, 'argue', 'long'),
 ]

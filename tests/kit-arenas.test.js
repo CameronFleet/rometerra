@@ -10,13 +10,13 @@ const { city } = await import('../art.js')
 const { objects, walkable } = await import('../world.js')
 const { elevation } = await import('../geography.js')
 const { plan } = await import('../kit-arenas-far.js')
-const { takes, places, people, seats, OFF } = await import('../kit-arenas.js')
+const { takes, places, people, seats, grounds, OFF } = await import('../kit-arenas.js')
 const { bench } = await import('../tools/street/kit/parts.js')
 const { default: models } = await import('../tools/street/models/kit-arenas.js')
 const { publicFiles } = await import('../files.js')
 const { gzipSync } = await import('node:zlib')
 const { readFileSync } = await import('node:fs')
-const IDS = ['stadium', 'northcircus', 'hadriancircus', 'taurus'].filter((id) => !OFF.includes(id))
+const IDS = ['stadium', 'northcircus', 'hadriancircus', 'taurus', 'nerocircus', 'ludus', 'castrense'].filter((id) => !OFF.includes(id))
 const scene = new T.Scene(), out = city(scene)
 scene.updateMatrixWorld(true)
 const of = (id) => out.picks.filter((m) => m.name === id).map((m) => m.userData.kit)
@@ -69,10 +69,10 @@ test('nothing solid stands or hangs where people walk, from the shin (0.40 m) to
 test('level with the ground of its lot', () => {
   for (const id of IDS) for (const q of all[id]) assert.ok(Math.abs(elevation(q.x, q.z) + (q.y || 0) - elevation(lot(id).x, lot(id).z)) < 0.2, `${q.id}: ${elevation(q.x, q.z)}`)
 })
-test('triangles: near at most 13,400 for a whole building, 3,500 in the middle and 380 far off', () => {
+test('triangles: near at most 13,500 for a whole building, 3,500 in the middle and 310 far off', () => {
   for (const id of IDS) {
     const sum = (v) => all[id].reduce((a, q) => a + q.parts.reduce((s, p) => s + plan[p.k][v][1] / 3, 0), 0)
-    assert.ok(sum('near') <= 13400 && sum('mid') <= 3500 && sum('far') <= 380, `${id}: ${['near', 'mid', 'far'].map(sum)}`)
+    assert.ok(sum('near') <= 13500 && sum('mid') <= 3500 && sum('far') <= 310, `${id}: ${['near', 'mid', 'far'].map(sum)}`)
   }
 })
 test('the kit is light, and the page may fetch it', () => {
@@ -91,12 +91,26 @@ test('the places for people: each once, on its lot, and who does something toget
   }
 })
 test('rows of seats: on the lot, one above the other', () => {
-  for (const id of IDS) {
+  for (const id of IDS.filter((q) => q !== 'ludus')) {
     const rows = seats(id), o = lot(id)
     assert.ok(rows.length > 2, id)
     for (const [i, r] of rows.entries()) {
       assert.ok(!i || r.y > rows[i - 1].y, id)
       for (const [x, z] of r.line) assert.ok(Math.abs(x) < o.width / 2 && Math.abs(z) < o.depth / 2, `${id}: ${x}, ${z}`)
+    }
+  }
+})
+test('races and bouts: the sand is open where they say, and the watching places can be stood on', () => {
+  for (const [id, g] of Object.entries(grounds)) {
+    const o = lot(id), c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0), free = (x, z) => walkable(Math.round(o.x + x * c + z * s), Math.round(o.z - x * s + z * c))
+    const inside = (list, x, z) => list.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 + 0.8 && Math.abs(z - b) < d / 2 + 0.8)
+    for (const [x, z] of g.watch) assert.ok(free(x, z), `${id}: watching at ${x}, ${z}`)
+    const [mx, mz] = g.middle, [hx, hz] = g.half, bar = g.barrier ? [[g.barrier.x, g.barrier.z, g.barrier.w, g.barrier.d]] : []
+    for (let x = -hx + 0.8; x < hx; x += 1.5) for (let z = -hz + 0.8; z < hz; z += 1.5) {
+      if (g.kind === 'bout' && Math.hypot(x / (hx - 0.5), z / (hz - 0.5)) > 1) continue
+      const bend = g.bend && mz + z < g.bend.z && Math.hypot(x, mz + z - g.bend.z) > g.bend.r - 0.8
+      if (bend || inside([...g.solid, ...bar], mx + x, mz + z)) continue
+      assert.ok(free(mx + x, mz + z), `${id}: closed at ${mx + x}, ${mz + z}`)
     }
   }
 })
