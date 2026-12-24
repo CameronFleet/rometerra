@@ -128,14 +128,20 @@ export function beside(at, off = 3) {
 // ---- The page.
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const when = (at) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+// The time alone if it was today, else the day with it.
+export const since = (at, now = Date.now()) => (new Date(at).toDateString() === new Date(now).toDateString() ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : when(at))
 // ctx: { s, p, key, btn, m1, placeOf, stepHint, busy, stop, refresh, save, saved, hud, close, look, back }
 export function questSkip(ctx) {
   const { s, p, key, btn, m1 } = ctx
-  let said = ''
+  let said = '',
+    asking = false // the first tap on Put my game back: it changes nothing yet. (Keep playing comes to lie under the finger, so a double tap is harmless.)
   function html() {
     const copy = copyOf(localStorage, key)
     let out = '<p>Start any quest here, or skip through it. Your game is copied first, so you can put it back.</p>'
-    if (copy) out += '<div class="skipCopy"><small>Copy of your game from ' + when(copy.at) + '</small>' + btn('Put my game back', 'qskip back', true) + '</div>'
+    if (copy)
+      out += asking
+        ? '<div class="skipCopy" role="status"><b>This drops everything since ' + since(copy.at) + '.</b><div class="actions">' + btn('Keep playing', 'qskip backNo') + btn('Put it back', 'qskip backYes', true) + '</div></div>'
+        : '<div class="skipCopy"><small>Copy of your game from ' + when(copy.at) + '</small>' + btn('Put my game back', 'qskip back', true) + '</div>'
     if (said) out += '<p class="skipSaid" role="status">' + said + '</p>'
     for (const q of inOrder()) {
       const at = Q.state(s, q.id),
@@ -150,7 +156,10 @@ export function questSkip(ctx) {
   }
   // Opened, the section comes to the top of the page.
   document.addEventListener('toggle', (e) => e.target.id === 'testing' && e.target.open && e.target.scrollIntoView({ block: 'start' }), true)
-  const panel = () => '<div id="questSkip">' + html() + '</div>'
+  // Anything else touched in there takes the question away (its own buttons go through act).
+  document.addEventListener('click', (e) => asking && e.target.closest('#testing') && !e.target.closest('.skipCopy, [data-act]') && ((asking = false), show()))
+  // Drawn anew whenever Settings opens: without the question.
+  const panel = () => ((asking = false), '<div id="questSkip">' + html() + '</div>')
   function show(words = '') {
     said = words
     const el = document.querySelector('#questSkip')
@@ -169,7 +178,9 @@ export function questSkip(ctx) {
     ctx.look(at)
   }
   function act(k, id) {
-    if (k === 'back') {
+    asking = k === 'back'
+    if (asking || k === 'backNo') return show()
+    if (k === 'backYes') {
       const copy = copyOf(localStorage, key)
       if (copy && !ctx.back(copy.raw, () => dropCopy(localStorage, key))) show('There’s no room to put it back. Nothing was changed.')
       return

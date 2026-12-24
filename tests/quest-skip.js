@@ -100,7 +100,17 @@ const run = {
     ok(a.quests[NAME].at === 2 && a.page === 'Settings' && far(a.p, places['sand-school']) < 6, 'one step finished, he stands at the school')
     ok((await g.store(copyKey)) === copy, 'the copy stays the first one')
     await g.shot('new-4-step')
-    await g.press('[data-act="qskip back"]')
+    // One tap only asks; Keep playing and a tap elsewhere take the question away; nothing is written.
+    const same = async (what) => { const b = await g.at(); ok(b.quests[NAME]?.at === 2 && (await g.store(copyKey)) === copy && b.page === 'Settings', what) }
+    await g.press('[data-act="qskip back"]'); await wait(300)
+    ok(/^This drops everything since \d\d:\d\d\.$/.test(await g.page.locator('.skipCopy b').textContent()), 'the first tap asks'); await same('and changes nothing'); await g.shot('new-4b-ask')
+    await g.press('[data-act="qskip backNo"]'); await wait(300); ok(!(await g.seen('[data-act="qskip backYes"]')), 'Keep playing takes it away'); await same('and changes nothing')
+    const b0 = await g.page.locator('[data-act="qskip back"]').boundingBox()
+    for (let i = 0; i < 2; i++) await g.page.touchscreen.tap(b0.x + b0.width / 2, b0.y + b0.height / 2)
+    await wait(500); await same('a double tap changes nothing')
+    await g.press('[data-act="qskip back"]'); await g.press('.skipRow b'); await wait(300); ok(!(await g.seen('[data-act="qskip backYes"]')), 'so does a tap elsewhere in the panel')
+    await g.press('[data-act="qskip back"]'); await g.press('#veil .close'); await g.testing(); ok(!(await g.seen('[data-act="qskip backYes"]')), 'and leaving Settings'); await same('all of it changes nothing')
+    await g.press('[data-act="qskip back"]'); await g.press('[data-act="qskip backYes"]')
     await g.page.waitForFunction(() => !window.__t?.s?.focus?.includes('wall') && window.__t?.view, null, { timeout: 90000 }); await wait(4500)
     const raw = copy.slice(copy.indexOf('\n') + 1)
     ok((await g.page.evaluate(() => __first)) === raw, 'put back letter for letter')
@@ -170,6 +180,7 @@ const run = {
     const g = await open(some(), { w: 734, h: 343 })
     await g.testing(); await g.press('[data-act="qskip start vesta"]'); await wait(2500); await g.on(); await g.testing(); await g.shot('side-1')
     await g.press('[data-act="qskip step vesta"]'); await wait(500); await g.shot('side-2')
+    await g.press('[data-act="qskip back"]'); await wait(300); await g.shot('side-3-ask')
     ok((await g.page.evaluate(() => { const e = document.querySelector('#questSkip'); return e.scrollWidth <= e.clientWidth + 1 })), 'nothing hangs over the side')
     ok((await g.at()).quests.vesta.at >= 2, 'sideways: a step finished')
   },
@@ -178,7 +189,7 @@ const run = {
     await g.row('start', NAME); await g.shot('laptop-1-gaius'); await g.testing(); await g.shot('laptop-2')
     await g.press(`[data-act="qskip done ${NAME}"]`); await wait(600)
     ok((await g.at()).quests[NAME].done, 'laptop: marked as done')
-    await g.press('[data-act="qskip back"]'); await g.page.waitForFunction((n) => window.__t?.view && !__t.s.quests[n], NAME, { timeout: 90000 }); await wait(4500)
+    await g.press('[data-act="qskip back"]'); await wait(300); await g.shot('laptop-3-ask'); await g.press('[data-act="qskip backYes"]'); await g.page.waitForFunction((n) => window.__t?.view && !__t.s.quests[n], NAME, { timeout: 90000 }); await wait(4500)
     ok((await g.at()).gold === 50, 'laptop: put back')
   },
   // Two tabs: this one skipped, the other was begun after it and played on. Put back from there, the first tab writes nothing over it.
@@ -189,7 +200,7 @@ const run = {
     const b = await g.page.context().newPage()
     await b.goto(g.page.url()); await b.waitForSelector('#begin'); await b.tap('#begin'); await wait(5000)
     ok(await g.seen('#otherTab'), 'the first tab has stopped')
-    await b.tap('nav [data-open="Settings"]'); await b.tap('#testing summary'); await b.tap('[data-act="qskip back"]'); await wait(12000)
+    await b.tap('nav [data-open="Settings"]'); await b.tap('#testing summary'); await b.tap('[data-act="qskip back"]'); await b.tap('[data-act="qskip backYes"]'); await wait(12000)
     await g.page.close({ runBeforeUnload: true }); await wait(1500)
     const now = await b.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey), then = JSON.parse(raw)
     ok(!now.quests[NAME] && now.gold === then.gold && !now.test && JSON.stringify(now.quests) === JSON.stringify(then.quests), 'two tabs: put back, and it stays')

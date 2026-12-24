@@ -825,6 +825,10 @@ body:has(#trail[data-state='open']) :is(#repeat, #progress, #counter, #skillAct,
   justify-content: space-between;
   gap: 6px 10px;
 }
+.skipCopy .actions {
+  width: 100%;
+  margin: 0 0 6px;
+}
 .skipSaid {
   color: #fff1cc;
   font-weight: 650;

@@ -11,7 +11,7 @@ import { great } from '../great.js'
 import { level } from '../xp.js'
 import { isTracked } from '../quest-pill.js'
 import { regionOf } from '../regions.js'
-import { inOrder, startQuest, finishStep, finishQuest, beside, copyOf, keepCopy, dropCopy, copyKey } from '../quest-skip.js'
+import { inOrder, startQuest, finishStep, finishQuest, beside, copyOf, keepCopy, dropCopy, copyKey, since } from '../quest-skip.js'
 
 const all = Object.keys(quests)
 const past = () => {
@@ -135,4 +135,9 @@ test('the copy is the save letter for letter, kept until it is put back, and nev
   dropCopy(store, saveKey)
   assert.equal(copyOf(store, saveKey), null)
   assert.notEqual(copyKey(saveKey), saveKey)
+})
+test('the question names the time of the copy, and the day if it was another', () => {
+  const at = new Date(2026, 11, 24, 7, 34).getTime()
+  assert.equal(since(at, at + 3600e3), '07:34')
+  assert.match(since(at, at + 24 * 3600e3), /24 December.*07:34/)
 })
