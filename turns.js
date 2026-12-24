@@ -11,13 +11,16 @@ const turn = () => new Promise((done) => {
   requestAnimationFrame(() => setTimeout(done))
   setTimeout(done, 200)
 })
+// told(what): hears of every step, and what the builder says comes next.
 // ms: how long it works before the page gets a turn; a step that is longer than that is not cut.
-export async function inTurns(steps, ms = 40) {
+export async function inTurns(steps, ms = 40, told) {
   let q, from = performance.now()
-  while (!(q = steps.next()).done)
+  while (!(q = steps.next()).done) {
+    told?.(q.value)
     if (performance.now() - from >= ms) {
       await turn()
       from = performance.now()
     }
+  }
   return q.value
 }

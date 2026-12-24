@@ -5,6 +5,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { manifest, publicFiles } from './files.js'
 import { LIVE } from './extent.js'
 import { fromSteps, toSteps } from './stream-steps.js'
+import { loadList } from './tools/load-list.js'
 
 // dist/ holds the page and the few files with fixed names, and everything else in b/<build>/, so that a page can only
 // ever load the files it was built with. The build's name comes from what is in it: the same files, the same name.
@@ -66,6 +67,21 @@ for (const [file, bytes] of files) {
   await put(folder + vendor(file), own ? stamp + (file === 'three-core.js' ? vendor(bytes.toString()) : bytes) : file.endsWith('.css') ? vendor(bytes.toString()) : bytes)
 }
 let page = files.get('index.html').toString()
+// The loading screen goes into the page itself, so that it is there before anything is fetched, with what there is to fetch
+// and to build: true figures, counted here.
+const inline = (tag, text) => {
+  if (page.split(tag).length !== 2) throw Error('index.html is not as build.js expects: ' + tag)
+  page = page.replace(tag, () => text)
+}
+const list = { files: Object.fromEntries(Object.entries(loadList(files)).map(([f, n]) => [vendor(f), n])) }
+list.mb = Math.round(Object.values(list.files).reduce((n, b) => n + b, 0) / 1e6)
+if (live === 2 && LIVE === 2) {
+  list.houses = (await import('./houses.js')).homes.length
+  list.greats = Object.keys((await import('./great.js')).greats).length
+}
+inline('<link rel="stylesheet" href="loading.css" />', '<style>' + files.get('loading.css') + '</style>')
+inline('<script src="loading.js"></script><script src="dawn.js"></script>', '<script>rome.list=' + JSON.stringify(list) + '</script><script>' + files.get('loading.js') + '</script><script>' + files.get('dawn.js') + '</script>')
+inline("romeDawn('assets/loading/')", "romeDawn('" + folder + "assets/loading/')")
 page = page
   .replace(/(href|src)="([^"]+)"/g, (all, at, file) => (files.has(file) && !fixed.includes(file) ? at + '="' + folder + file + '"' : all))
   .replaceAll('./node_modules/', './' + folder + 'vendor/')
