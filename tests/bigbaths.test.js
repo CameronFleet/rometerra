@@ -10,6 +10,7 @@ const { city } = await import('../art.js'), { objects, walkable } = await import
 const { on, GATES, within, places } = await import('../kit-bigbaths.js'), { bigWalls } = await import('../kit-view.js')
 const { plan } = await import('../kit-bigbaths-far.js'), near = (await import('../kit-bigbaths-near.js')).take(), far = (await import('../kit-bigbaths-far.js')).take()
 const { room } = await import('../town-mesh.js')
+const { elevation } = await import('../geography.js')
 const kit = room(plan)
 kit.fill('far', far.far), kit.fill('mid', near.mid), kit.fill('near', near.near)
 const scene = new T.Scene(), out = city(scene), ids = Object.keys(on)
@@ -24,22 +25,22 @@ test('each stands once, can be tapped and can fade, and the old rooms are kept f
     for (const o of old) assert.ok(o.indoor && !o.g.visible && !o.shade.visible, id)
   }
 })
-test('nothing solid between his feet and his head stands where he can walk before a front, or in a gate', () => {
-  const v = new T.Vector3()
+test('nothing solid between his feet and his head stands where he can walk round the walls, or in a gate', () => {
   for (const o of places()) {
     const lot = of(o.id), g = GATES[o.id], c = Math.cos(o.yaw), s = Math.sin(o.yaw), hit = new Set()
     for (const { k } of o.parts) for (const level of ['near', 'mid', 'far']) {
       const [from, n] = kit.models[k][level], u = kit.models[k].u, at = (i) => { const j = kit.index[from + i] * 4; return [kit.pos[j] * u, kit.pos[j + 1] * u, kit.pos[j + 2] * u] }
       for (let i = 0; i < n; i += 3) {
         const p = [at(i), at(i + 1), at(i + 2)], low = Math.min(...p.map((q) => q[1])), high = Math.max(...p.map((q) => q[1]))
-        if (high < 0.35 || low > 2.1) continue
+        if (high < -15 || low > 2.4) continue
         const long = Math.max(...[0, 1, 2].map((e) => Math.hypot(...p[e].map((q, h) => q - p[(e + 1) % 3][h])))), m = Math.min(200, Math.ceil(long / 0.25))
         for (let a = 0; a <= m; a++) for (let b = 0; a + b <= m; b++) {
           const [x, y, z] = [0, 1, 2].map((h) => p[0][h] + ((p[1][h] - p[0][h]) * a + (p[2][h] - p[0][h]) * b) / (m || 1))
-          if (y < 0.35 || y > 2.1) continue
-          if (!(z > g.z + 0.05 || (Math.abs(x) < g.r - 0.25 && z > g.z - 1.6)) || Math.abs(x) > lot.width / 2 - 0.1) continue
+          // (inside the walls the old rooms are drawn, not this)
+          if (!(z > g.z + 0.22 || (level !== 'far' && Math.abs(x) < g.r - 0.25 && z > g.z - 1.6) || Math.abs(x) > lot.width / 2 - 0.4 || z < 0.4 - lot.depth / 2)) continue
           const X = o.x + x * c + z * s, Z = o.z - x * s + z * c, ax = Math.round(X), az = Math.round(Z)
-          if (Math.hypot(X - ax, Z - az) < 0.3 && walkable(ax, az)) hit.add(`${level} ${x.toFixed(1)}, ${z.toFixed(1)}`)
+          const up = y + elevation(o.x, o.z) - elevation(ax, az)
+          if (up > 0.35 && up < 2.1 && Math.hypot(X - ax, Z - az) < 0.3 && walkable(ax, az)) hit.add(`${level} ${x.toFixed(1)}, ${z.toFixed(1)}`)
         }
       }
     }
