@@ -18,7 +18,7 @@ const css = `
 #sandTypes{position:fixed;z-index:5;left:50%;bottom:max(10px,env(safe-area-inset-bottom));translate:-50%;width:min(calc(100vw - 16px),560px);box-sizing:border-box;color:#fff3dc;font:500 14px/1.32 system-ui;touch-action:manipulation}
 #sandTypes[hidden]{display:none}
 #sandTypes h2{margin:0 auto 6px;width:max-content;padding:5px 16px;border-radius:12px;background:#2b1a12e8;font:700 19px/1.15 Cinzel,serif;color:#f6d592}
-#sandTypes .six{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#sandTypes .six{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
 #sandTypes .six button{position:relative;display:flex;align-items:flex-end;height:122px;min-width:44px;padding:0;border:2px solid #7a5230;border-radius:10px;background:none;color:inherit;overflow:hidden}
 #sandTypes .six button b{width:100%;padding:3px 0 4px;background:#2b1a12;font:700 min(11.5px,2.75vw)/1.1 system-ui;text-align:center}
 #sandTypes .six button[aria-pressed=true]{border-color:#ffd062;box-shadow:0 0 0 2px #ffd06288}
@@ -30,8 +30,9 @@ const css = `
 #sandTypes .about .how{font-weight:700;font-size:15.5px}
 #sandTypes .about .cost,#sandTypes .about .match{font-size:13px;color:#e8dcc0}
 #sandTypes .about .joke{margin-top:5px;font-size:13px;font-style:italic;color:#ffd98a}
-@media (orientation:portrait) and (min-height:560px){#sandTypes.first .six{grid-template-columns:repeat(3,1fr);gap:6px}#sandTypes.first .six button{height:min(138px,19vh)}#sandTypes.first .six button b{font-size:13.5px;padding:4px 0 5px}}
-@media (max-height:480px){#sandTypes{width:min(calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)),700px)}#sandTypes h2{font-size:16px;padding:3px 14px;margin-bottom:4px}#sandTypes .six button{height:118px}#sandTypes.first .six button{height:104px}#sandTypes .go{position:absolute;right:0;top:-50px;width:auto;min-height:44px;margin:0;padding:0 26px}#sandTypes .about{padding:5px 12px 6px;margin-top:4px}#sandTypes .about .how{font-size:14.5px}#sandTypes .about p{display:inline}#sandTypes .about p:not(:last-child):after{content:' '}#sandTypes .about .joke{display:none}}
+@media (orientation:portrait){#sandTypes .six{grid-template-columns:repeat(5,1fr)}#sandTypes .six button{height:96px}}
+@media (orientation:portrait) and (min-height:560px){#sandTypes.first .six{grid-template-columns:repeat(3,1fr);gap:6px}#sandTypes.first .six button{height:min(112px,15.5vh)}#sandTypes.first .six button b{font-size:13.5px;padding:4px 0 5px}}
+@media (max-height:480px){#sandTypes{width:min(calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)),720px)}#sandTypes h2{font-size:16px;padding:3px 14px;margin-bottom:4px}#sandTypes .six button{height:118px}#sandTypes.first .six button{height:104px}#sandTypes .go{position:absolute;right:0;top:-50px;width:auto;min-height:44px;margin:0;padding:0 26px}#sandTypes .about{padding:5px 12px 6px;margin-top:4px}#sandTypes .about .how{font-size:14.5px}#sandTypes .about p{display:inline}#sandTypes .about p:not(:last-child):after{content:' '}#sandTypes .about .joke{display:none}}
 `
 // text: quests/text-sand.js; pick(type): he has tapped one; go: the button of the very first time.
 export function typeBoard({ view, text, cast, still, pick, go }) {

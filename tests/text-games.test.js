@@ -42,3 +42,12 @@ test('sand: the nine types fit a card, and beats and fears agree', async () => {
     if (t.beats) assert.ok(T.match.replace('{beats}', T[t.beats].name).replace('{fears}', T[t.fears].name).length <= 52, id)
   }
 })
+test('sand: the men on the bill fit it', async () => {
+  const { text, cast } = await import('../quests/text-sand.js')
+  for (const [id, o] of Object.entries(text.opponents)) {
+    assert.ok(cast[id] && text.types[o.style], id)
+    assert.ok(o.manner.length <= 56 && o.turn.length <= 45 && (o.turnTip || '').length <= 75, id)
+    for (const k of ['enter', 'turn', 'beaten', 'victory', 'again']) assert.ok(o[k], id + ' ' + k)
+    assert.equal(o.warn.length, 4, id)
+  }
+})
