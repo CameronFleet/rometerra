@@ -142,11 +142,15 @@ function data() {
 export const PLAN = SCALE === 1 ? null : read(data())
 // Is a place on one of the plan's paved squares (or within `more` metres of one)? { id, poly: four corners }
 const spans = PLAN?.paved.map(({ poly }) => [Math.min(...poly.map((p) => p[0])), Math.max(...poly.map((p) => p[0])), Math.min(...poly.map((p) => p[1])), Math.max(...poly.map((p) => p[1]))]) || []
-export const onSquare = (x, z, more = 0) => spans.some(([a, b, c, d], n) => {
-  if (x < a - more || x > b + more || z < c - more || z > d + more) return false
-  const { poly } = PLAN.paved[n], side = poly.map(([p, q], i) => { const [r, s] = poly[(i + 1) % 4]; return ((r - p) * (z - q) - (s - q) * (x - p)) / Math.hypot(r - p, s - q) })
-  return Math.min(...side) > -more || Math.max(...side) < more
-})
+export const onSquare = (x, z, more = 0) => {
+  for (let n = 0; n < spans.length; n++) {
+    const t = spans[n]
+    if (x < t[0] - more || x > t[1] + more || z < t[2] - more || z > t[3] + more) continue
+    const { poly } = PLAN.paved[n], side = poly.map(([p, q], i) => { const [r, s] = poly[(i + 1) % 4]; return ((r - p) * (z - q) - (s - q) * (x - p)) / Math.hypot(r - p, s - q) })
+    if (Math.min(...side) > -more || Math.max(...side) < more) return true
+  }
+  return false
+}
 // The plan's height at a place, in metres (before the game levels the ground under its buildings). Only while the
 // converter works: the page gets the finished ground instead (PLAN.ground, geography.js).
 export const planHeight = (x, z) => heightIn(PLAN.heights, x, z)
