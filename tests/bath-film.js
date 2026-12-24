@@ -8,7 +8,7 @@ await mkdir(out, { recursive: true })
 const { fresh, saveKey } = await import('../game.js'), { great, without } = await import('../great.js'), { nearest } = await import('../world.js'), { saveFile } = await import('../mapsave.js')
 const { webkit } = await import('playwright'), server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
-const o = great.caracalla, at = (u, v) => nearest(without(o, u, v)), s = Object.assign(fresh(), { tips: 31, graduate: true, calendar: 7, ...at(-1, -26) })
+const o = great.caracalla, at = (u, v) => nearest(without(o, u, v)), s = Object.assign(fresh(), { tips: 31, graduate: true, calendar: 7, ...at(0, -26) })
 delete s.intro
 const browser = await webkit.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
 page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
@@ -25,8 +25,10 @@ await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 })
 await page.click('#begin')
 await page.waitForTimeout(14000) // (the building is all there, and the first notices have gone)
 await page.addStyleTag({ content: '#notice,#dock,#bearing{display:none!important}' }) // (the open bag and the notices, for the film only)
-await page.evaluate((c) => { globalThis.__cam(...c); window.__own() }, [o.yaw, 0.36, 15])
+await page.evaluate((c) => { globalThis.__cam(...c); window.__own() }, [o.yaw, 0.5, 11])
 await page.waitForTimeout(300)
+// The bath runs on by itself until enough of them are walking between him and the pool.
+console.log('walking near his way in, after', await page.evaluate(() => { const { sim } = window.__t.view.folk.lot('caracalla'), about = () => sim.people.filter((q) => q.speed && q.z > -50 && q.z < -24 && Math.abs(q.x) < 14).length; let i = 0, best = [0, 0]; for (; i < 20 * 150 && about() < 5; i++) { sim.step(1 / 20, { think: 6 }); if (about() > best[0]) best = [about(), i / 20] } return about() + ' people, ' + i / 20 + ' s (most ' + best + ')' }))
 const go = (q) => page.evaluate((q) => window.__t.travel(q), q), press = () => page.evaluate(() => { const b = document.querySelector('#bathLabel'); return !b.hidden && (b.click(), b.textContent) })
 let step = 0, since = 0, n = 0
 for (let i = 0; i < 30 * 20 && step < 9; i++) {
@@ -34,8 +36,8 @@ for (let i = 0; i < 30 * 20 && step < 9; i++) {
   const near = (a, r) => Math.hypot(a.x - q.x, a.z - q.z) < r
   since += 1 / FPS
   const next = (what) => { console.log((i / FPS).toFixed(1) + ' s', what); step++; since = 0 }
-  if (step === 0 && i === 24) await go(at(0.5, -48.6)), next('walks to the pool')
-  else if (step === 1 && (near(at(0.5, -48.6), 0.3) || since > 6) && since > 0.3) next('at its edge')
+  if (step === 0 && i === 24) await go(at(0, -48.6)), next('walks to the pool')
+  else if (step === 1 && (near(at(0, -48.6), 0.3) || since > 6) && since > 0.3) next('at its edge')
   else if (step === 2 && since > 1.5) next('button: ' + (await press()))
   else if (step === 3 && q.wet && since > 1.9) await go(without(o, -4.5, -56.5)), next('swims')
   else if (step === 4 && (near(without(o, -4.5, -56.5), 1) || since > 5)) await go(without(o, 1, -54)), next('turns back')
