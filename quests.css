@@ -273,6 +273,13 @@ body.desk :is(#questCard, .diary) header {
     max-width: 290px;
   }
 }
+/* games: on its side, a line shown together with the banner stands under it and under the map. */
+@media (max-height: 480px) and (orientation: landscape) {
+  body:not(.desk):has(#dispatch:not([hidden])) #notice:not(.account) {
+    top: calc(var(--top) + 106px);
+    bottom: auto;
+  }
+}
 /* A street card never sits over a conversation. */
 body:has(#veil:not([hidden]) .speech) #viaCard {
   display: none;

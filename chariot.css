@@ -72,3 +72,5 @@ body.racing.setting #race { display: none !important; }
 #race .word, #race .top { z-index: 1; }
 @media (min-width: 900px) and (min-height: 560px) { #race .hint small { font-size: 20px; } #race .wheel { font-size: 21px; } #race .knife { font-size: 21px; min-height: 60px; } #race .knife small { font-size: 16px; } #race .tail i { width: 30px; height: 30px; margin-left: -15px; } }
 #race .hint.roll { padding-left: 15px; } #race .hint.roll i { display: none; }
+/* On its side: what they say stands beside the chariot, not over it. */
+@media (max-height: 460px) { #race .talk { left: max(16px, env(safe-area-inset-left)); transform: none; width: min(270px, 36vw); padding: 10px 14px; font-size: 17px; } }
