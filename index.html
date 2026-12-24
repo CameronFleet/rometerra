@@ -90,7 +90,7 @@
     <div id="log"></div>
     <div id="veil" hidden><section role="dialog" aria-modal="true"></section></div>
     <!-- (After the title, so that it need not wait for them.) -->
-    <script src="city-data.js"></script><script src="city-houses.js"></script>
+    <script src="city-data.js" onerror="rome.again()"></script><script src="city-houses.js" onerror="rome.again()"></script>
     <script src="voice-index.js"></script>
     <script type="module" src="main.js" onerror="rome.again()"></script>
   </body>
