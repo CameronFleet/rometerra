@@ -18,6 +18,7 @@ import { discard, pickup, expire, quantity } from './satchel.js'
 import { progress, promotions, destination } from './game.js'
 import { jobs, available, accept, deliver } from './jobs.js'
 import { errandsView } from './errands-view.js'
+import { errandDone } from './done-view.js'
 import { streetEvents, ledger, posts, charter, episodes } from './civic.js'
 import { score } from './audio.js'
 import { jukebox } from './music.js' // the score
@@ -1166,14 +1167,17 @@ function showNotice(el, msg, duration) {
   el.style.opacity = 1
   if (duration !== 5200) noticeTimer = setTimeout(() => (el.style.opacity = 0), duration)
 }
-function change(fn) {
+// errand: the name of an errand that is over once this has been paid for (done-view.js).
+function change(fn, errand) {
   const before = rank(s),
+    gold = s.gold,
     xp = { ...s.xp }
   const result = fn()
   if (!result) return false
   const up = Object.keys(xp).find((k) => level(xp[k]) < level(s.xp[k]))
   // The stamp already announces skill levels. Keep the item or payment visible too.
-  notify(!up && rank(s) > before ? result + ' · Lucius reached level ' + rank(s) : result)
+  if (errand && s.gold > gold) errandDone(notices, errand, { gold, xp }, s)
+  else notify(!up && rank(s) > before ? result + ' · Lucius reached level ' + rank(s) : result)
   if (!up) sound([523, 659], 0.29)
   save()
   hud()
@@ -1267,7 +1271,7 @@ const feud = campaign(s, { btn, actions, display, close, travel, save, hud, soun
 const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel, travel }) // M2 hook: travel to the Ara Martis after the drill
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
-const m1 = questsStage(s, view, { feud: () => feud.parts(), errands: () => chores, p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))), pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
+const m1 = questsStage(s, view, { told: (skills) => [notices.current, ...notices.waiting].forEach((id) => id?.startsWith('level ') && id.slice(6).split(' ').every((k) => skills.includes(k)) && notices.drop(id)), feud: () => feud.parts(), errands: () => chores, p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))), pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
 const sk = skillsStage(s, view, { p, save, hud, notify, sound, close, display, btn, m1, travel, journey: (a, d) => journey(a, d, view.yaw), getPath: () => path, walk: (steps) => (stop(), (path = steps), document.body.classList.add('moving')) }) // M2 hook
 const questArena = arenaStage({ s, p, view, patrol, travel, save, hud, notify, sound, halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // quest arena hook: quest fights on the street's combat (arena.js)
 const sand = sandStage({ s, p, view, patrol, m1, travel, save, hud, notify, sound, audio, act: (k) => act(k), busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active(), halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // games
@@ -2553,11 +2557,12 @@ function act(value) {
     return
   }
   if (a === 'tale') {
+    const was = { gold: s.gold, xp: { ...s.xp } }
     if (person && progressTale(s, +k, person.id)) {
       close()
       save()
       hud()
-      if (!taleStep(s, +k)) notify('Story complete · +6 denarii · +12 Oratory XP')
+      if (!taleStep(s, +k)) errandDone(notices, tales[+k][0], was, s)
     }
     return
   }
@@ -2749,7 +2754,7 @@ function act(value) {
     return
   }
   if (a === 'deliver' && person) {
-    if (change(() => deliver(s, person.id))) sound.tell('letter'), close()
+    if (change(() => deliver(s, person.id), jobs[s.errand]?.[0])) sound.tell('letter'), close()
     return
   }
 
@@ -2985,7 +2990,7 @@ function act(value) {
       break
     case 'finish': {
       const id = person.id
-      if (change(() => finish(s, id, k))) {
+      if (change(() => finish(s, id, k), k !== 'main' && task(s, k)?.[1])) {
         close()
         if (k === 'main' && s.step === 1) lesson(4, 'Hold a place to examine it · Pinch to zoom')
         if (k === 'main' && s.step === 2)
