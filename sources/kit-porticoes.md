@@ -53,11 +53,12 @@ Pages opened (24 December 2026): **[WO1]** https://en.wikipedia.org/wiki/Porticu
 | Its form | "double" (two aisles, or two- to four-sided), capitals of bronze [Pliny 34.13 in WO1, DO] | K | bronze capitals; one long roof with one open aisle, because people walk everywhere inside |
 | Sea fight on the wall, painter, shields, king's bow, man polishing a capital | none | G | |
 | Philippus: date | Fulvius Nobilior's temple about 187 BC [WH]; the portico of Philippus only about 33-29 BC [WH] | K | temple and walks together: the walks are **later than 49 BC** |
-| Hercules and the Muses | a group of the Muses brought from Ambracia [WH] | K | nine statues of painted marble along the walks; Hercules with a lyre in the temple door: from general knowledge, so L |
+| Hercules and the Muses | a group of the Muses brought from Ambracia [WH] | K | nine statues of painted marble along the walks. Their names on the plinths and what each one holds (lyre, scroll, masks, globe, pipes, tablet) follow the later custom, from general knowledge: G for this group; Hercules with a lyre in the temple door: from general knowledge, so L |
 | The temple's place | inside the portico [WP] | K | its front only, let into the back wall: moved, since the middle must stay open |
 | Hair for sale | women buy hair openly "before the eyes of Hercules and the maiden choir" [Ov] | K | a wig stall between two Muses. Ovid writes about 50 years later |
 | Pictures on its walls | named by the game's atlas; no page opened that says so | L | three simple scenes; a lyre player, a round floor with nine colours: G |
 | Minucia: date | M. Minucius Rufus, last ten years of the 2nd century BC [DM]; stood in 49 BC | K | shown |
 | Its form | roofed, four-sided, looking inward, a double colonnade [DM] | L | walks on braces round one court |
 | Hercules Custos | his bronze statue stood in it, with games on 4 June [DM] | K | at the back, with a club |
-| Corn against tickets, numbered counters | from the game's atlas; in general known only for the Empire, **later than 49 BC**; no page opened | G for 49 BC | eight counters, a clerk who pours, people who wait |
+| Corn given out here at all | the game's atlas says so; in general known only for the Empire, so probably **later than 49 BC**; no page opened | G for 49 BC | clerks, corn, people who wait |
+| Numbers over the counters | **guessed**: no source found | G | I to VIII over eight barred counters |
