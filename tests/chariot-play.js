@@ -17,7 +17,7 @@ page.on('pageerror', (e) => (bad++, console.log('PAGE ERROR', e.message, (e.stac
 page.on('console', (m) => m.type() === 'error' && console.log('console', m.text().slice(0, 300)))
 await page.route('**/chariot-bots.js', async (r) => r.fulfill({ contentType: 'text/javascript', body: await (await import('node:fs/promises')).readFile(new URL('../chariot-bots.js', import.meta.url), 'utf8') }))
 try {
-  await page.goto(`http://127.0.0.1:${server.address().port}/?map=2&race=rough&seed=${seed}${process.env.COLOUR ? '&colour=' + process.env.COLOUR : ''}`)
+  await page.goto(`http://127.0.0.1:${server.address().port}/?map=2&race=rough&seed=${seed}${process.env.MORE || ""}${process.env.COLOUR ? '&colour=' + process.env.COLOUR : ''}`)
   await page.waitForFunction(() => window.__race?.mode === 'card', null, { timeout: 120000 })
   console.log('ready after', ((Date.now() - t0) / 1000).toFixed(1) + 's')
   await page.waitForTimeout(700)
