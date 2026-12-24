@@ -387,7 +387,7 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
     const from = q.place, fits = (o) => o !== from && (q.home ? o.does === q.home : !o.R.keeps) && hypot(o.x - q.x, o.z - q.z) < 48
     if (!from.door) return void (q.until = q.t + 60) // (in the water for good)
     // Now and then somebody takes over from one of a group.
-    const swap = !q.home && rnd() < 0.3 && groups.filter((g) => !g.busy && g.places.every((o) => o.who?.settled && o.door && o.who.t > 40) && fits(g.places[0]))
+    const swap = !q.home && rnd() < 0.3 && groups.filter((g) => !g.busy && !g.first && g.places.every((o) => o.who?.settled && o.door && o.who.t > 40) && fits(g.places[0]))
     if (swap?.length) {
       const g = swap[floor(rnd() * swap.length)], o = g.places[floor(rnd() * g.n)], a = atan2(o.x - g.x, o.z - g.z), wait = land.by(o.x + sin(a) * 1.5, o.z + cos(a) * 1.5, 0.8)
       if (wait) return (g.busy = true), leave(q), (q.goal = { place: o, at: wait, swap: true }), ask(q, wait)
