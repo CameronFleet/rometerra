@@ -21,3 +21,6 @@ test('the line moves by transform or opacity alone, which go on while the script
 test('the city’s plan lost on the way: the page is loaded once more, as for any other script', () => {
   for (const f of ['city-data.js', 'city-houses.js', 'main.js']) assert.match(page, new RegExp('src="' + f.replace('.', '\\.') + '"[^>]* onerror="rome\\.again\\(\\)"'), f)
 })
+test('“didn’t load properly” can be seen: the title hides everything else in the page, but not that', () => {
+  assert.match(css, /\.opening > :not\([^)]*#sorry[^)]*\)/)
+})
