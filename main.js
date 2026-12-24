@@ -22,7 +22,7 @@ import { streetEvents, ledger, posts, charter, episodes } from './civic.js'
 import { score } from './audio.js'
 import { jukebox } from './music.js' // the score
 import { musicPage, musicPrefs, musicSwitch } from './music-view.js'
-import { placeWords } from './music-place.js'
+import { nearWord, placeWords } from './music-place.js'
 import { money, pay, coins, retail, provisions, provision } from './game.js'
 import { fighter } from './brawl.js'
 import { grid, doll, rating, pack, contents, stackable, title, glyph } from './satchel.js'
@@ -653,7 +653,7 @@ function musicNow(t) {
     racing = race.active(),
     phase = boss.phase()
   if (t - musicAt.t > 500 || bout !== musicAt.bout || fight !== musicAt.fight || racing !== musicAt.racing || !phase !== !musicAt.phase)
-    musicAt = { t, bout, fight, racing, phase, where: placeWords({ bout, fight, race: racing, cacus: phase > 0, bath: s.bath.inside, region: !!view.region, quarter: district(p.x, p.z), inside: view.place, light: view.lightLook }) }
+    musicAt = { t, bout, fight, racing, phase, where: placeWords({ near: nearWord(p), bout, fight, race: racing, cacus: phase > 0, bath: s.bath.inside, region: !!view.region, quarter: district(p.x, p.z), inside: view.place, light: view.lightLook }) }
   return { where: musicAt.where, talk: panel.classList.contains('speech') && !!page, hush: document.body.classList.contains('flying'), heat: audio.heat || 0, phase }
 }
 function musicShown() {

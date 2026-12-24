@@ -2,8 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { ambient, barLine, jukebox, lapMusic, musicOn, musicVolume, nextPass, piecesFor, singable, songLength, pieces, warm } from '../music.js'
-import { placeWords } from '../music-place.js'
+import { nearWord, placeWords } from '../music-place.js'
 import { musicPage } from '../music-view.js'
+import { sandPlaces } from '../quests/sand.js'
+import { racePlaces } from '../quests/races.js'
 import { fresh, replaceSave, restore } from '../game.js'
 import { publicFiles } from '../files.js'
 
@@ -15,7 +17,7 @@ const settle = async () => { for (let i = 0; i < 20; i++) await null }
 test('music.json: every piece can be read, and every file is there and served', () => {
   assert.equal(list.length, json.pieces.length)
   for (const q of list) {
-    assert.ok(q.title && q.line && (q.once || (q.song.file && (q.laps || ambient(q)))), q.id)
+    assert.ok(q.title && q.line && (q.once || (q.song.file && (q.laps || ambient(q) || !q.where))), q.id)
     for (const f of [q.song?.file, q.once?.file, q.answer?.file, q.ready, q.gear, q.finish, ...(q.laps || []).map((l) => l.file), ...(q.passes || []), ...(q.layers || []).map((l) => l.file), q.roll].filter(Boolean)) {
       assert.ok(existsSync(new URL('../music/' + f, import.meta.url)), f)
       assert.ok(publicFiles.has('music/' + f), f)
@@ -29,10 +31,11 @@ test('entries this build does not know are left out, and unknown places are sile
   assert.equal(piece(list, ['nowhere', 'street']).id, 'street')
 })
 test('the words of a place', () => {
-  assert.equal(piece(list, placeWords({ quarter: 'Subura' })).id, 'street')
+  assert.equal(piece(list, placeWords({ quarter: 'Esquiliae' })).id, 'street')
+  assert.equal(piece(list, placeWords({ quarter: 'Subura' })).id, 'subura')
   assert.equal(piece(list, placeWords({ bout: true, quarter: 'Subura' })).id, 'bout')
   assert.equal(piece(list, placeWords({ region: true, quarter: 'Ostia · The river quay', light: 'dusk' })).id, 'harbour')
-  for (const at of [{ race: true }, { quarter: 'Subura', light: 'night' }, { quarter: 'Subura', inside: 'Curia' }, { region: true, quarter: 'Via Ostiensis', light: 'dusk' }])
+  for (const at of [{ race: true }, { quarter: 'Subura', inside: 'Curia' }, { region: true, quarter: 'Via Ostiensis', light: 'dusk' }])
     assert.equal(piece(list, placeWords(at)), null, JSON.stringify(at))
 })
 test('passes never repeat, layers come in on a bar, the crowd does not flicker', () => {
@@ -185,4 +188,9 @@ test('a song from its passes: in order, then the ending, then again; two unpacke
   d.audio.on = false; await d.run(2, {}); assert.equal(d.box.playing, ''); assert.equal(d.box.picked, 'x')
   d.audio.on = true; await d.run(2, {}); assert.equal(d.nodes.at(-1).buffer.file, 'p3'); assert.equal(d.nodes.length, 6)
   d.box.pick('x'); await d.run(1, { where: ['nowhere'] }); assert.equal(d.box.playing, ''); assert.deepEqual(d.box.unpacked, [])
+})
+test('Pontia and the stables come before the quarter, within 25 m of them', () => {
+  const g = sandPlaces['sand-gate'], r = racePlaces['race-stables']
+  assert.equal(nearWord({ x: g.x + 20, z: g.z }), 'arena-gate'); assert.equal(nearWord({ x: r.x, z: r.z - 20 }), 'stable'); assert.equal(nearWord({ x: g.x + 26, z: g.z }), undefined)
+  assert.deepEqual(placeWords({ near: 'stable', quarter: 'Circus Maximus' }), ['stable', 'circus-maximus', 'street'])
 })

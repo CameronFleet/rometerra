@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 4,
  "credit": "Music by Tiro. Recorded instruments: VSCO 2 CE and VCSL by Versilian Studios (CC0).",
  "pieces": [
   {
@@ -382,6 +382,197 @@
    "every": 62.223333,
    "lead": 0.3,
    "bar": 4.444524
+  },
+  {
+   "id": "title",
+   "title": "All Roads",
+   "line": "The tune in its good cloak.",
+   "song": {
+    "file": "title-song.mp3",
+    "kB": 1254,
+    "seconds": 89.504,
+    "lufs": -17.0
+   },
+   "bar": 3.157917
+  },
+  {
+   "id": "velabrum",
+   "title": "Mind the Cart",
+   "line": "Six pipers, one note each, and a cart with a square wheel.",
+   "where": [
+    "velabrum",
+    "forum-boarium",
+    "forum-holitorium",
+    "forum-of-trajan"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "velabrum-1.mp3",
+     "kB": 588,
+     "lufs": -18.1
+    },
+    {
+     "file": "velabrum-2.mp3",
+     "kB": 587,
+     "lufs": -18.2
+    }
+   ],
+   "song": {
+    "file": "velabrum-song.mp3",
+    "kB": 1454,
+    "seconds": 90.813,
+    "lufs": -18.1
+   },
+   "every": 40.91,
+   "lead": 0.3,
+   "bar": 2.0455
+  },
+  {
+   "id": "subura",
+   "title": "Fourth Floor, No Stairs",
+   "line": "Every floor keeps its own time.",
+   "where": [
+    "subura",
+    "carinae"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "subura-1.mp3",
+     "kB": 593,
+     "lufs": -18.2
+    },
+    {
+     "file": "subura-2.mp3",
+     "kB": 593,
+     "lufs": -18.2
+    }
+   ],
+   "song": {
+    "file": "subura-song.mp3",
+    "kB": 1311,
+    "seconds": 93.567,
+    "lufs": -18.3
+   },
+   "every": 41.38,
+   "lead": 0.3,
+   "bar": 2.069
+  },
+  {
+   "id": "night",
+   "title": "The Baker Is Up",
+   "line": "One lit window, and dough.",
+   "where": [
+    "night"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "night-1.mp3",
+     "kB": 731,
+     "lufs": -18.0
+    },
+    {
+     "file": "night-2.mp3",
+     "kB": 731,
+     "lufs": -19.0
+    }
+   ],
+   "song": {
+    "file": "night-song.mp3",
+    "kB": 1379,
+    "seconds": 114.851,
+    "lufs": -18.5
+   },
+   "every": 49.656667,
+   "lead": 0.3,
+   "bar": 3.103542
+  },
+  {
+   "id": "tavern",
+   "title": "Fish Stew Again",
+   "line": "Everybody knows it, up to the second verse.",
+   "where": [
+    "tavern",
+    "salt-quay",
+    "tiber-bank",
+    "ripa-tiberis"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "tavern-1.mp3",
+     "kB": 521,
+     "lufs": -18.1
+    },
+    {
+     "file": "tavern-2.mp3",
+     "kB": 521,
+     "lufs": -18.2
+    }
+   ],
+   "song": {
+    "file": "tavern-song.mp3",
+    "kB": 1315,
+    "seconds": 82.129,
+    "lufs": -18.2
+   },
+   "every": 36.226667,
+   "lead": 0.3,
+   "bar": 1.132083
+  },
+  {
+   "id": "cacus",
+   "title": "What the Hill Ate",
+   "line": "It is under the Aventine, and it is awake.",
+   "where": [
+    "cacus"
+   ],
+   "phases": [
+    {
+     "file": "cacus-1.mp3",
+     "kB": 422,
+     "lufs": -18.5
+    },
+    {
+     "file": "cacus-2.mp3",
+     "kB": 422,
+     "lufs": -24.9
+    },
+    {
+     "file": "cacus-3.mp3",
+     "kB": 422,
+     "lufs": -23.1
+    }
+   ],
+   "song": {
+    "file": "cacus-song.mp3",
+    "kB": 1225,
+    "seconds": 102.048,
+    "lufs": -17.7
+   },
+   "loop": [
+    0.5,
+    29.59
+   ],
+   "bar": 3.63625
   }
  ]
 }
