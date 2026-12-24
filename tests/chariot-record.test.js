@@ -5,11 +5,15 @@ import { fresh, restore } from '../game.js'
 import { saveFile } from '../mapsave.js'
 import { settle, seen, purse, xpFor, paint, colourOf } from '../chariot-record.js'
 import { quests } from '../quests/races.js'
-const run = (o) => ({ home: true, place: 2, time: 97.31, shaved: 1, laps: 3, share: 1, ...o })
+const run = (o) => ({ home: true, place: 2, time: 97.31, shaved: 1, laps: 2, share: 1, ...o })
 test('a better place pays more; staying out pays no purse', () => {
-  for (const p of [1, 2, 3]) assert.ok(purse(run({ place: p })) > purse(run({ place: p + 1 }))), assert.ok(xpFor(8, run({ place: p })) > xpFor(8, run({ place: p + 1 })))
+  for (const p of [1, 2, 3]) assert.ok(purse(run({ place: p }), 12) > purse(run({ place: p + 1 }), 12)), assert.ok(xpFor(8, run({ place: p })) > xpFor(8, run({ place: p + 1 })))
   assert.equal(purse(run({ home: false })), 0)
   assert.equal(xpFor(8, run({ home: false, share: 0, shaved: 0 })), 0)
+})
+test('the first win pays once more, and a best time beaten by half a second', () => {
+  const s = fresh(), g = s.gold, a = settle(s, run({ place: 1 })), b = settle(s, run({ place: 1 })), c = settle(s, run({ place: 1, time: 97 })), d = settle(s, run({ place: 1, time: 95 }))
+  assert.deepEqual([a.firstWin, b.firstWin], [25, 0]); assert.equal(a.gold, b.gold); assert.equal(c.gold, b.gold); assert.ok(d.gold > c.gold); assert.equal(s.gold - g, 25 + a.gold + b.gold + c.gold + d.gold)
 })
 test('the best time is kept, a slower one is not, and a seven-lap time never counts', () => {
   const s = fresh()
@@ -17,13 +21,13 @@ test('the best time is kept, a slower one is not, and a seven-lap time never cou
   settle(s, run({ time: 99 })); assert.equal(seen(s).best, 9731)
   assert.ok(settle(s, run({ time: 95.5, place: 1 })).newBest)
   settle(s, run({ time: 60, laps: 7 })); settle(s, run({ home: false, time: 0 }))
-  { const { paid, ...rest } = seen(s); assert.deepEqual(rest, { races: 5, wins: 1, best: 9550, shaves: 5 }) }
+  { assert.deepEqual({ ...seen(s) }, { races: 5, wins: 1, best: 9550, shaves: 5 }) }
 })
 test('the record goes through a save; a broken one costs only itself', () => {
   const s = fresh(); settle(s, run()); paint(s, 'blue')
   const back = restore(JSON.stringify(saveFile(s))); assert.equal(colourOf(back), 'blue'); assert.equal(seen(back).races, 1)
   s.games.race = { races: -3, best: 'x', colour: 'pink' }; const b = restore(JSON.stringify(saveFile(s)))
-  assert.ok(b); assert.deepEqual({ ...seen(b) }, { races: 0, wins: 0, best: 0, shaves: 0, paid: [0, 0] }); assert.equal(colourOf(b), 'white')
+  assert.ok(b); assert.deepEqual({ ...seen(b) }, { races: 0, wins: 0, best: 0, shaves: 0 }); assert.equal(colourOf(b), 'white')
   assert.equal(seen(fresh()).races, 0); assert.equal(fresh().games, undefined)
 })
 test('Both Hands is a side quest with a word for every way the race can end', () => {
@@ -32,15 +36,15 @@ test('Both Hands is a side quest with a word for every way the race can end', ()
   assert.deepEqual(Object.keys(step.byFlag.lines).sort(), ['alone', 'dragged', 'first', 'last', 'out', 'placed', 'spare'])
 })
 test('an hour of nothing but races stays inside the rates (docs/PROGRESSION.md; economy.csv: Athletics)', async () => {
-  // The good bot, race after race; 12 s of loading, gates and card each time.
-  const { run } = await import('./chariot-sim.js'), { good, hints } = await import('../chariot-bots.js'), { LEVEL } = await import('../chariot.js'), { xpFor: xpAt } = await import('../xp.js')
-  for (const laps of [3, 2]) for (const [name, make] of [['good', good], ['hints', hints]]) for (const [lv, xpMax, dMax] of [[5, 2500, 80], [15, 4500, 200], [30, 7000, 250], [45, 10000, 250]]) {
+  // A practised hand, race after race; 14 s of gates, line and card each time.
+  const { run } = await import('./chariot-sim.js'), { practised, read450 } = await import('../chariot-bots.js'), { LEVEL } = await import('../chariot.js'), { xpFor: xpAt } = await import('../xp.js')
+  for (const laps of [2]) for (const [name, make] of [['good', practised], ['reader', read450]]) for (const [lv, xpMax, dMax] of [[5, 2500, 80], [15, 4500, 200], [30, 7000, 250], [45, 10000, 250]]) {
     const s = fresh(); s.gold = 0
-    let t = 0, xp = 0, n = 0
+    s.games = { race: { races: 9, wins: 1, best: 5500, shaves: 0 } }; let t = 0, xp = 0, n = 0
     while (t < 3600) {
       s.xp.Athletics = xpAt(lv)
-      const o = run(++n, make, { level: LEVEL, laps }); t += o.time + 12
-      xp += settle(s, { home: o.home, place: o.place, time: o.time, shaved: o.grades.shaved || 0, share: 1, laps }, 1e12 + t * 1000).xp
+      const o = run(++n, make, { level: LEVEL, laps }); t += o.time + 14
+      xp += settle(s, { home: o.home, place: o.place, time: o.time, shaved: o.grades.shaved || 0, share: 1, laps }).xp
     }
     if (process.env.SHOW) console.log(laps, 'laps', name, 'level', lv, n, 'races', xp, 'XP of', xpMax, s.gold, 'd of', dMax)
     assert.ok(xp <= xpMax, `${lv}: ${xp} XP`); assert.ok(s.gold <= dMax, `${lv}: ${s.gold} d`)

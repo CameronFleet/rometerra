@@ -553,6 +553,17 @@ export function flatten(name, inside, to) {
   }
   return () => { for (const q of back) Array.isArray(q) ? (q[0][q[1]] = q[2]) : (q.needsUpdate = true) }
 }
+// Chariot race hook: people of the held building who stand at these spots go below ground; returns the way back.
+export function clearMen(spots) {
+  const back = []
+  held?.crowd?.group.traverse((m) => {
+    const at = m.geometry?.attributes.place, a = at?.array
+    if (!a) return
+    for (let i = 0; i < a.length; i += 4) if (spots.some(([x, z]) => Math.hypot(a[i] - x, a[i + 2] - z) < 0.6)) back.push([a, i + 1, a[i + 1], at]), (a[i + 1] -= 60)
+    at.needsUpdate = true
+  })
+  return () => { for (const [a, i, y, at] of back) (a[i] = y), (at.needsUpdate = true) }
+}
 export function crowdMoves(full, cheer, t) { if (held?.crowd) held.crowd.share((held.full = full)), held.crowd.cheer(cheer), t === null || held.crowd.time(t % 3600) }
 // Is every outside in the picture here in full?
 export const greatsReady = () => all.every((q) => !q.ahead || outsides(q).every((k) => q.away >= from(q.o, k) || q.near[k] || (!q.asked[k] && sizes.has(q.o.id + '-' + k)))) // (or it waits for room)

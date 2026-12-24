@@ -11,7 +11,7 @@ body.racing:not(.setting) main > *:not(canvas) { display: none !important; }
 #race .breath b { display: block; height: 100%; width: 100%; transform-origin: 0 50%; background: #ffcf5e; }
 #race .breath.blown b { background: #d8563a; }
 #race .word { position: absolute; left: 0; right: 0; top: 19%; text-align: center; font: 700 24px/1.2 Cinzel, Georgia, serif; text-shadow: 0 2px 5px #2a1206, 0 0 18px #2a1206aa; opacity: 0; transition: opacity 0.18s; pointer-events: none; padding: 0 20px; }
-#race .word.on { opacity: 1; }
+#race .word { transition: none; } #race .word.on { opacity: 1; transition: opacity 0.18s; }
 #race .word.long { font-size: 19px; }
 #race .word.gold { color: #ffd56b; }
 #race .word small { display: block; font: 500 17px/1.3 Georgia, serif; color: #fff6df; }
@@ -19,7 +19,7 @@ body.racing:not(.setting) main > *:not(canvas) { display: none !important; }
 #race .stick i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: #fff6df55; }
 #race button { white-space: nowrap; font: 600 17px/1 Georgia, serif; min-height: 48px; padding: 0 22px; border-radius: 10px; border: 0; background: #b3261f; color: #fff6df; cursor: pointer; }
 #race button.plain { background: #fff6df22; border: 1px solid #fff6df88; }
-#race .stop { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); width: 48px; padding: 0; background: #2a120677; }
+#race .stop { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); width: 48px; padding: 0; background: #2a1206c9; border-color: #fff6df; }
 #race .knife { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(56px, calc(env(safe-area-inset-bottom) + 44px)); min-height: 52px; }
 #race .knife.right { left: auto; right: max(14px, env(safe-area-inset-right)); }
 #race .breath.low b { background: #ff9c4a; }
@@ -60,3 +60,7 @@ body.racing.setting #race { display: none !important; }
 #race .glow.on { animation: raceGlow 0.9s ease-out; } @keyframes raceGlow { 12% { opacity: 0.95; } } body.still #race .glow { animation: none; }
 @media (max-height: 460px) { #race .hint { top: 24%; } #race .card .row { margin-top: 8px; gap: 8px; } }
 #race .card .thin { margin: 10px 0 0; font-size: 15px; opacity: 0.85; }
+
+#race .word.huge { font-size: 62px; top: 24%; } #race .word.long.huge { font-size: 40px; }
+#race .card .gap { font: 700 19px/1.3 Georgia, serif; color: #ffd56b; } #race .card .why { font-style: italic; }
+@media (max-height: 460px) { #race .card { width: min(560px, calc(100vw - 32px)); padding: 12px 18px; } #race .card h2 { font-size: 21px; margin-bottom: 5px; } #race .card p { margin-bottom: 3px; font-size: 16px; line-height: 1.25; } #race .card dl.rows { grid-template-columns: auto auto auto auto; padding-top: 6px; gap: 3px 16px; } #race .card .row { position: sticky; bottom: -12px; padding: 6px 0; margin-top: 4px; background: #3a1c12; } #race .word.huge { top: 14%; } }

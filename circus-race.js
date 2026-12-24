@@ -62,13 +62,13 @@ export function circusStage(ctx) {
     const G = text.atCircus, st = s.quests?.[QUEST]
     if (st && !st.done && m1.act('m1', 'golog', QUEST)) return
     if (!may()) return s.quests?.prologue?.done && s.intro == null ? menu(G.greet[0], ctx.btn('Begin · ' + text.title, 'circus begin', true) + ctx.btn(G.leave, 'close')) : menu(G.locked, ctx.btn(G.leave, 'close', true))
-    menu(G.greet[greeted++ % G.greet.length], ctx.btn(G.button + ' · ' + G.three, 'circus race', true) + ctx.btn(G.colourButton, 'circus colour') + ctx.btn(G.leave, 'close'))
+    menu(G.greet[greeted++ % G.greet.length], ctx.btn(G.button + ' · ' + G.laps, 'circus race', true) + ctx.btn(G.colourButton, 'circus colour') + ctx.btn(G.leave, 'close'))
   }
   function act(k) {
     if (k === 'begin') return m1.begin(QUEST), ctx.close(), ctx.notify(text.hints.titus, 5000)
     if (k === 'race') return open({ kind: 'free', colour: colourOf(s) })
     if (k === 'colour') return menu(text.colour.note, text.colour.options.map((c) => ctx.btn(c.name, 'circus paint:' + c.id, c.id === colourOf(s))).join(''))
-    if (k?.startsWith('paint:')) return paint(s, k.slice(6)), ctx.save(), menu(text.colour.changed[1], ctx.btn(text.atCircus.button + ' · ' + text.atCircus.three, 'circus race', true) + ctx.btn(text.atCircus.leave, 'close'))
+    if (k?.startsWith('paint:')) return paint(s, k.slice(6)), ctx.save(), menu(text.colour.changed[1], ctx.btn(text.atCircus.button + ' · ' + text.atCircus.laps, 'circus race', true) + ctx.btn(text.atCircus.leave, 'close'))
   }
   function street(t) {
     const dt = Math.min(0.1, (t - last) / 1000)

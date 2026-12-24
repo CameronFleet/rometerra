@@ -28,16 +28,18 @@ test('two touches throw him; he is back in within seconds; after the last turn h
   }
   back.sort((a, b) => a - b); assert.ok(back.length > 15 && back[back.length >> 1] < 7, 'half of them within ' + back[back.length >> 1]); assert.ok(belly > 0)
 })
-// What the driving must be worth (the reviewers' numbers, 24 Dec; the full table: node tests/chariot-sim.js 400).
-test('hands on the reins are worth it, and the hints agree with the good driver', () => {
-  const n = 120, all = (make, more) => Array.from({ length: n }, (_, i) => run(i + 1, make, { level: LEVEL, ...more })), share = (list, f) => list.filter(f).length / n, won = (o) => o.place === 1, mean = (l) => l.reduce((a, b) => a + b, 0) / l.length
-  for (const laps of [3, 2]) {
-    const still = all(bots.still, { laps }), told = all(bots.hints, { laps }), good = all(bots.good, { laps })
-    assert.ok(share(still, (o) => o.place === 4) >= 0.9); assert.ok(still.every((o) => o.home && !o.crash)); const late = mean(still.map((o) => o.behind)); assert.ok(late > 6 && late < 15, 'hands off ' + late)
-    told.forEach((o, i) => assert.ok(o.time < still[i].time, 'race ' + (i + 1) + ': the hints beat nothing at all'))
-    assert.ok(share(told, (o) => o.place < 4) >= 0.55); assert.ok(share(told, won) > 0.06 && share(told, won) < 0.3, 'hints ' + share(told, won)); assert.ok(share(good, won) > 0.42 && share(good, won) < 0.67, 'good ' + share(good, won))
-  }
-  assert.ok(share(all(bots.thumb), won) < 0.55)
+// What the driving must be worth (the PM's numbers, 24 Dec), for hands that have only the screen; the full table: node tests/chariot-sim.js 400.
+test('the pills are worth following, practice more, and hands off nothing', () => {
+  const n = 150, all = (make) => Array.from({ length: n }, (_, i) => run(i + 1, make, { level: LEVEL })), share = (list, f) => list.filter(f).length / n, won = (o) => o.place === 1, mean = (l) => l.reduce((a, b) => a + b, 0) / l.length
+  const still = all(bots.still), slow = all(bots.read450), quick = all(bots.read250), able = all(bots.practised)
+  assert.ok(share(still, (o) => o.place === 4) === 1 && still.every((o) => o.home && !o.crash)); assert.ok(mean(still.map((o) => o.behind)) > 12)
+  assert.ok(share(slow, (o) => o.place === 4) < 0.3, 'last ' + share(slow, (o) => o.place === 4)); assert.ok(share(quick, won) > 0.2 && share(quick, won) < 0.42, 'quick ' + share(quick, won)); assert.ok(share(quick, (o) => o.place < 3) > 0.5)
+  assert.ok(share(able, won) > 0.48 && share(able, won) < 0.72, 'practised ' + share(able, won))
+  for (const o of [...slow, ...quick]) assert.ok(o.pills <= 14, 'pills ' + o.pills)
   for (const k of ['up', 'down', 'left', 'halfleft', 'wall', 'bursts']) assert.ok(share(all(bots[k]), won) <= 0.05, k)
+})
+test('a pill stands for a second and does not come back within two', () => {
+  for (let i = 1; i < 60; i++) { const { r, on } = race(i, bots.read250); while (!r.over && r.t < 200) on(); const a = r.tutor.all
+    a.forEach(([t, say, side], k) => { const next = a[k + 1]; if (next && say !== 'spare' && next[1] !== 'spare') assert.ok(next[0] - t > 0.85, `race ${i}: ${say} at ${t}, ${next[1]} at ${next[0]}`); const back = a.slice(k + 1).find((q) => q[1] === say); if (back && say !== 'spare') assert.ok(back[0] - t > 1.9, `race ${i}: ${say} at ${t} and ${back[0]}`) }) }
 })
 void FEEL, edges, COLOURS
