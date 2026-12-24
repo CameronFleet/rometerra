@@ -687,7 +687,7 @@ export function sandStage(ctx) {
     const f = foeOf(F.b)
     f.yaw = atan2(p.x - f.x, p.z - f.z)
     handle(boutTick(F.b, 0, p))
-    strike(foeOf(F.b))
+    strike(foeOf(F.b)), ctx.halt() // (his health is up; he has not gone for him yet)
     // He greets the stands first, and nobody strikes until his first red has been seen.
     if (!F.opts.quest) later(250, () => F?.mode === 'fight' && (raise(F.rig), noise.cheer(0.5)))
     later(500, () => engage())
@@ -734,7 +734,7 @@ export function sandStage(ctx) {
       doing()
       F.mode = 'fight'
       handle(boutTick(F.b, 0, p))
-      strike(foeOf(F.b))
+      strike(foeOf(F.b)), ctx.halt() // (his health is up; he has not gone for him yet)
       later(700, () => engage())
     }
     F.start = start
@@ -832,7 +832,7 @@ export function sandStage(ctx) {
     const to = !inRed && isOpen(b.q, f) && !sandAt(x, y - 24) ? null : sandAt(x, y)
     {
       const l = F.label?.getBoundingClientRect(), [u, v, z] = view.screen(f, 1.1)
-      if ((l && !F.label.hidden && x >= l.left && x <= l.right && y >= l.top && y <= l.bottom) || (z > 0 && z < 1 && hypot(x - u, (y - v) * 0.75) < 36)) {
+      if ((l && !F.label.hidden && x >= l.left && x <= l.right && y >= l.top && y <= l.bottom) || (z > 0 && z < 1 && hypot(x - u, (y - v) * 0.75) < (inRed ? 24 : 36))) {
         // On the man himself a tap is a blow, never a step out of the red. (In under the long swing: the sand at his feet.)
         if (!inRed) engage()
         return true
@@ -1091,6 +1091,8 @@ export function sandStage(ctx) {
       if (b.awayFor > 2600 && F.t - F.shoutAt > 5.5) shout(one(S.running))
       if (q.t - b.seen > CROWD.after + 500) shout(one(S.bored))
     }
+    // Walking back to a man who comes to meet him, he stops at arm's length: any nearer, and a tap beside him is a tap on the man.
+    if (F.auto && ctx.moving() && hypot(f.x - p.x, f.z - p.z) <= max(1.35, reach() * 0.8) + 5 * min(dt, 0.1)) ctx.halt(), strike(f)
     // Standing still again he goes back to his man, as in the street.
     const r = reach()
     if (!patrol.target && F.idle > 0.3 && safeBack(q, p, f, r)) engage()
