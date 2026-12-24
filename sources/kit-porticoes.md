@@ -43,3 +43,21 @@
 | Old pictures | Ovid speaks of ancient pictures on its walls [WL]; which ones is not known | K / G | three simple scenes |
 | Concord | Livia gave a shrine or altar of Concord there; its place in the middle is debated [DL, WL] | L | an altar against the east side: moved, since the middle must stay open |
 | Fountains | the thing in the middle of the plan may be a fountain [DL]; four at its corners [WL] | L | one, against the west side |
+
+## The second three: Octavius, Philippus, Minucia
+Pages opened (24 December 2026): **[WO1]** https://en.wikipedia.org/wiki/Porticus_Octavia · **[DO]** https://www.digitalaugustanrome.org/records/porticus-octavia/ · **[WP]** https://en.wikipedia.org/wiki/Porticus_Philippi · **[WH]** https://en.wikipedia.org/wiki/Temple_of_Hercules_Musarum · **[DM]** https://www.digitalaugustanrome.org/records/porticus-minucia/ · **[Ov]** Ovid, *Ars amatoria* 3.165-168: https://www.thelatinlibrary.com/ovid/ovid.artis3.shtml. Not found: the pages on Philippus at Digital Augustan Rome and on Minucia at Wikipedia, and Pliny book 35 at the Latin Library.
+
+| What | Real | Grade | Ours |
+|---|---|---|---|
+| Gnaeus Octavius: date | built between 168 and 163 BC after he took King Perseus [WO1, DO]; stood in 49 BC | K | shown |
+| Its form | "double" (two aisles, or two- to four-sided), capitals of bronze [Pliny 34.13 in WO1, DO] | K | bronze capitals; one long roof with one open aisle, because people walk everywhere inside |
+| Sea fight on the wall, painter, shields, king's bow, man polishing a capital | none | G | |
+| Philippus: date | Fulvius Nobilior's temple about 187 BC [WH]; the portico of Philippus only about 33-29 BC [WH] | K | temple and walks together: the walks are **later than 49 BC** |
+| Hercules and the Muses | a group of the Muses brought from Ambracia [WH] | K | nine statues of painted marble along the walks; Hercules with a lyre in the temple door: from general knowledge, so L |
+| The temple's place | inside the portico [WP] | K | its front only, let into the back wall: moved, since the middle must stay open |
+| Hair for sale | women buy hair openly "before the eyes of Hercules and the maiden choir" [Ov] | K | a wig stall between two Muses. Ovid writes about 50 years later |
+| Pictures on its walls | named by the game's atlas; no page opened that says so | L | three simple scenes; a lyre player, a round floor with nine colours: G |
+| Minucia: date | M. Minucius Rufus, last ten years of the 2nd century BC [DM]; stood in 49 BC | K | shown |
+| Its form | roofed, four-sided, looking inward, a double colonnade [DM] | L | walks on braces round one court |
+| Hercules Custos | his bronze statue stood in it, with games on 4 June [DM] | K | at the back, with a club |
+| Corn against tickets, numbered counters | from the game's atlas; in general known only for the Empire, **later than 49 BC**; no page opened | G for 49 BC | eight counters, a clerk who pours, people who wait |
