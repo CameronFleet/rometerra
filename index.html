@@ -20,8 +20,11 @@
           rome.asked = true
           let first = false
           try {
-            first = !sessionStorage.getItem('rometerra.reload')
-            sessionStorage.setItem('rometerra.reload', rome.build)
+            // The note says when. One from a start that went wrong long ago (he closed the page, or played on elsewhere) counts no
+            // more, nor does one from a clock that has been put back: that one is written anew, so it counts the next time.
+            const when = +(sessionStorage.getItem('rometerra.reload') || '').split(' ')[1]
+            first = !(Math.abs(Date.now() - when) < 600000)
+            sessionStorage.setItem('rometerra.reload', rome.build + ' ' + Date.now())
             first &&= !!sessionStorage.getItem('rometerra.reload')
           } catch { first = false }
           if (!first) return rome.sorry()
@@ -31,16 +34,23 @@
         },
         sorry() {
           if (rome.on || document.querySelector('#sorry')) return
-          if (!document.body) return addEventListener('DOMContentLoaded', rome.sorry)
+          if (!document.body && !rome.cut) return addEventListener('DOMContentLoaded', rome.sorry)
+          if (!document.body) document.documentElement.append(document.createElement('body')) // (cut before it: none will come)
           const box = document.createElement('div')
           box.id = 'sorry'
           box.role = 'alert'
           box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:#201a18;color:#f3e6c8;font:18px/1.5 Georgia,serif;text-align:center'
           box.innerHTML = '<div>Rometerra didn’t load properly.<br>Your journey is safe. Try again in a minute.</div><button style="font:inherit;padding:12px 24px;border:1px solid #c9a35a;background:#7a2a1e;color:inherit">Try again</button>'
-          box.querySelector('button').onclick = () => location.reload()
+          box.querySelector('button').onclick = () => {
+            try { sessionStorage.removeItem('rometerra.reload') } catch {} // (a start of its own, with a try of its own)
+            location.reload()
+          }
           document.body.append(box)
         },
       }
+      // The line lost while the page itself was coming: the browser leaves it half done, with no event to tell. The plan's tag is
+      // the first of its last lines (nothing before it waits for anything large).
+      setTimeout(() => document.querySelector('script[src$="city-data.js"]') || ((rome.cut = true), rome.again()), 30000)
       // A script of ours that doesn't fit the others. (Not an add-on's, nor one an app's own browser puts in the page.)
       // Safari names no file when a script lacks something another one imports.
       addEventListener('error', (e) => e.error instanceof SyntaxError && (e.filename ? e.filename.startsWith(new URL('b/', location.href).href) : /import/i.test(e.message)) && rome.again())
