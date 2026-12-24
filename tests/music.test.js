@@ -35,8 +35,8 @@ test('the words of a place', () => {
   assert.equal(piece(list, placeWords({ quarter: 'Subura' })).id, 'subura')
   assert.equal(piece(list, placeWords({ bout: true, quarter: 'Subura' })).id, 'bout')
   assert.equal(piece(list, placeWords({ region: true, quarter: 'Ostia · The river quay', light: 'dusk' })).id, 'harbour')
-  for (const at of [{ race: true }, { quarter: 'Subura', inside: 'Curia' }])
-    assert.equal(piece(list, placeWords(at)), null, JSON.stringify(at))
+  assert.equal(piece(list, placeWords({ quarter: 'Subura', inside: 'Curia' })).id, 'echo')
+  assert.equal(piece(list, placeWords({ race: true })), null)
 })
 test('passes never repeat, layers come in on a bar, the crowd does not flicker', () => {
   assert.equal(nextPass(4, null), 0)
@@ -210,6 +210,7 @@ test('gardens, tombs, the school, and what the story says', async () => {
 test('a quest game has a word ahead of the place; in a small room the street is still heard', () => {
   assert.deepEqual(placeWords({ game: 'auction', quarter: 'Forum Romanum' }), ['auction', 'forum-romanum', 'forum'])
   assert.deepEqual(placeWords({ small: true, inside: 'Bakery', quarter: 'Subura' }), ['bakery', 'shop', 'subura', 'street'])
+  assert.deepEqual(placeWords({ small: true, inside: 'Insula', quarter: 'Subura' }), ['insula', 'subura', 'street']) // (nobody haggles in a flat)
   assert.equal(piece(list, placeWords({ small: true, inside: 'Tavern', quarter: 'Subura' })).id, 'tavern')
   assert.deepEqual(placeWords({ inside: 'Baths of Caracalla' }), ['baths-of-caracalla', 'baths', 'inside'])
 })

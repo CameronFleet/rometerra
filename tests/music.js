@@ -32,7 +32,7 @@ for (const part of parts.length ? parts : Object.keys(looks)) {
     ok(words.every((w) => !w[1] && w[2] >= 44 && w[3] >= 44), 'the buttons at the bottom: ' + words.map((w) => w[0] + ' ' + w[2] + (w[1] ? ' CUT' : '')).join(', '))
     if (part !== 'laptop') await page.screenshot({ path: out + '/' + part + '-bar.jpg', type: 'jpeg', quality: 85 })
     await press(':is(nav [data-open="Music"], #dock [data-dock="Music"]):visible'); await wait(1500)
-    ok((await page.locator('.mr:visible').count()) === 10, 'Ambient and nine songs')
+    ok((await page.locator('.mr:visible').count()) === 41, 'Ambient and forty songs')
     await page.screenshot({ path: out + '/' + part + '-ambient.jpg', type: 'jpeg', quality: 85 })
     await press('.mr:nth-child(3)'); await wait(2500)
     ok((await page.evaluate(() => __t.music.playing)) === 'bout', 'the bout plays: ' + (await page.locator('.mr.on').innerText()).replace(/\n/g, ' · '))
