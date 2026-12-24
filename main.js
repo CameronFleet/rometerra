@@ -651,7 +651,7 @@ function musicNow(t) {
   const bout = sand.loud()
   if (t - musicAt.t > 500 || bout !== musicAt.bout)
     musicAt = { t, bout, where: placeWords({ bout, bath: s.bath.inside, region: !!view.region, quarter: district(p.x, p.z), inside: !!view.place, light: view.lightLook }) }
-  return { where: musicAt.where, talk: panel.classList.contains('speech') && !!page, hush: document.body.classList.contains('flying'), heat: audio.heat || 0 }
+  return { where: musicAt.where, talk: panel.classList.contains('speech') && !!page, hush: document.body.classList.contains('flying') || race.active(), heat: audio.heat || 0 }
 }
 function musicShown() {
   if (page === 'Music' && !panel.querySelector('#musicVolume:active')) menu('Music', true)
@@ -3617,6 +3617,7 @@ function loop(t) {
     drawn = false
     curtain.className = ''
   }
+  if (playing) music.frame(musicNow(t)) // (before the films, which have the street to themselves)
   if (race.frame(t)) return mp.frame(t / 1000, 0.016, true), (last = t), requestAnimationFrame(loop) // chariot race hook: its own lens, the city at rest
   hearth.cast() // the augur, Corax and the white hens stand where the Birds' step has them
   const shot = film.sample() || cutSample() || about.film.sample() // M2 hook: a quest cutscene borrows the flyover camera
@@ -3725,7 +3726,6 @@ function loop(t) {
       !!path.length || steering,
       steering ? steerRun : s.running,
     )
-  if (playing) music.frame(musicNow(t))
   patrol.position()
   guidance()
   groundLabels()
