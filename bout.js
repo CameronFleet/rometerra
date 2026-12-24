@@ -137,7 +137,7 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
   const fit = (list) => list.map((k) => (pocket ? k.replace('greatsweep', 'sweepover') : k))
   const me = { x: centre.x, z: centre.z }
   const b = {
-    style, foe, me, crowded: crowd, goal, met: 0,
+    style, foe, me, pace: S.pace || 1, crowded: crowd, goal, met: 0,
     crowd: CROWD.start + (match(style, foe.style) === 'bad' ? CROWD.brave : 0) + (known ? CROWD.known : 0),
     recent: [], seen: 0, call: null, nextCall: Infinity, bread: [], thrown: 0, armed: CROWD.bread.map(() => true), awayFor: 0,
     tally: { late: 0, hit: 0, round: 0, salute: 0, comeback: 0, out: 0, calls: 0, missed: 0, loaves: 0, peak: 0 },

@@ -113,9 +113,9 @@ test('after the turn there is no more net: two thrusts, the second where he has 
   assert.ok(second.length > 2 && second.every(([, , off]) => off < 0.05), second.join(' '))
 })
 test('he is the hardest of them, and fair: every kit, no trap, no blind way', () => {
-  const by = { good: 0, fair: 0 }
+  const by = { good: 0, fair: 0, thumbs: 0 } // (thumbs: the one whose figures real taps in the browser bear out)
   for (const style of Object.keys(STYLES)) {
-    for (const bot of ['good', 'fair']) by[bot] += many(bot, { style, foe: 'net', speed: 4.6 }, 60).won / 3
+    for (const bot of Object.keys(by)) by[bot] += many(bot, { style, foe: 'net', speed: 4.6 }, 60).won / 3
     let first = 0
     for (let seed = 1; seed <= 20; seed++) {
       const r = play('stays close', { style, foe: 'net', seed, speed: 4.6 })
@@ -124,7 +124,8 @@ test('he is the hardest of them, and fair: every kit, no trap, no blind way', ()
     }
     assert.ok(first < 7500, 'first opening ' + first)
   }
-  assert.ok(by.fair >= 38 && by.fair <= 58, 'fair ' + by.fair)
+  assert.ok(by.thumbs >= 33 && by.thumbs <= 52, 'thumbs ' + by.thumbs)
+  assert.ok(by.fair >= 25, 'fair ' + by.fair)
   assert.ok(by.good >= 75, 'good ' + by.good)
   for (const k of Object.keys(BLIND)) {
     let w = 0

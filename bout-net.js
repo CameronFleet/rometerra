@@ -14,7 +14,7 @@ export const NETTED = 2000 // ms of slow feet
 export const DRAG = 0.32 // how slow
 export const FLIGHT = 1050 // ms from the throw (the red stands still) to the sand
 const ROOM = 5.4, HOP = 4.4 // he springs back this far before he throws, this fast
-const FAR = 5.4, SLIDE = 14 // metres ahead of him at most; metres a second the red can slide
+const FAR = 4.5, SLIDE = 14 // metres ahead of a man on the move (times his kit's pace); metres a second the red can slide
 const KEEP = [3.6, 5], BACK = 1.9, FETCH = 2.1, LONG = 3600, STUCK = 5400 // he stands this far off; backs away; walks to his net; ms the opening lasts at most, and with Lucius standing on it
 
 Object.assign(MOVES, {
@@ -26,7 +26,7 @@ Object.assign(MOVES, {
 })
 WAVES['thrust+'] = { first: 'thrust', then: [{ m: 'thrust', n: 'And again', after: 2200, k: 0.9 }] }
 
-export const NETWAY = { turn: 2.8, walk: 2.6, max: 200, hit: 9, speed: 4, moves: ['cast', 'jab'], later: ['thrust+', 'spin'], turned: 3.4, heat: 1.15, pace: 1, bite: 1.42, kits: { gaul: 1.3 }, every: [2300, 3000] }
+export const NETWAY = { turn: 2.8, walk: 2.6, max: 232, hit: 9, speed: 4, moves: ['cast', 'jab'], later: ['thrust+', 'spin'], turned: 3.4, heat: 1.15, pace: 1, bite: 1.7, kits: { gaul: 1.3 }, every: [2300, 3000] }
 
 const step = (q, f, x, z, me) => {
   if (!q.open(x, z) || (Math.hypot(x - me.x, z - me.z) < 1.05 && Math.hypot(x - me.x, z - me.z) < Math.hypot(f.x - me.x, f.z - me.z))) return false
@@ -40,16 +40,14 @@ const go = (q, f, a, far, me) => [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9].some((o) =
 // all along; short steps one after the other are a run too. Standing, it is where he stands.
 export function ahead(b, me) {
   const { q, net } = b, [t0, x0, z0] = net.trail[0] || [q.t, me.x, me.z], span = Math.max(600, q.t - t0) / 1000
-  const ax = (me.x - x0) / span, az = (me.z - z0) / span, run = Math.hypot(ax, az), going = b.going, secs = FLIGHT / 1000
+  const ax = (me.x - x0) / span, az = (me.z - z0) / span, run = Math.hypot(ax, az), going = b.going, stride = FAR * (b.pace || 1) // what he covers before it lands
   let dx = 0, dz = 0, far = 0
   if (going && Math.hypot(going.x - me.x, going.z - me.z) > 0.3) {
     const d = Math.hypot(going.x - me.x, going.z - me.z)
     dx = (going.x - me.x) / d
     dz = (going.z - me.z) / d
-    far = Math.min(d, FAR)
-    if (dx * ax + dz * az > 0.6 * run) far = Math.max(far, 0.85 * run * secs)
-  } else if (run > 1.5 && net.vx * ax + net.vz * az >= 0) (dx = ax / run), (dz = az / run), (far = 0.85 * run * secs)
-  far = Math.min(far, FAR)
+    far = run > 1.5 && dx * ax + dz * az > 0.6 * run ? stride : Math.min(d, stride)
+  } else if (run > 1.5 && net.vx * ax + net.vz * az >= 0) (dx = ax / run), (dz = az / run), (far = stride)
   // (Never past the wall: there he can't be.)
   while (far > 0 && !q.open(me.x + dx * far, me.z + dz * far)) far -= 0.4
   far = Math.max(0, far)
