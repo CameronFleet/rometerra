@@ -90,6 +90,7 @@ export const text = {
       ['bucco', 'I am paying for the L because they want you back. Ferox never got bread thrown at him. Not soft bread.'],
       ['lucius', 'I’m a courier.'],
       ['bucco', 'And a good one. You came with a letter and left with a crowd. Any day you like, ask Pontia.'],
+      ['pontia', 'There are {kinds} kinds of gladiator. Tell me which to paint you as.'], // ({kinds}: how many he can be, counted below)
     ],
     murrius: [
       ['landlord', 'My tenant! On a wall! In red! Half of Rome has asked me what I charge for that room.'],
@@ -184,6 +185,10 @@ export const text = {
     older: 'One of the older kinds',
     match: 'Good against the {beats}. Fears the {fears}.',
     evenAll: 'An even match for everyone.',
+    // How he suits the man he is about to meet (bout-odds.js), on the card and on the bill; after a lost hard match, why, and who does better.
+    against: { good: 'Against {name} the {foe}: a good match for you', even: 'Against {name} the {foe}: an even match', bad: 'Against {name} the {foe}: a hard match' },
+    mark: { good: 'Good', bad: 'Hard' },
+    lost: { fears: 'A {type} fears the {foe}. Go in as a {best}.', hard: 'The {foe} is hard for a {type}. Go in as a {best}.' },
     now: ['murmillo', 'thracian', 'secutor', 'retiarius', 'samnite', 'gaul'],
     order: ['murmillo', 'thracian', 'secutor', 'retiarius', 'samnite', 'gaul', 'hoplomachus', 'provocator', 'dimachaerus'],
     samnite: {
@@ -209,7 +214,7 @@ export const text = {
     },
     murmillo: {
       name: 'Murmillo', say: 'mur-MIL-oh', means: 'The one with the fish',
-      how: 'Tap him as the red fills: your shield takes it.',
+      how: 'Wait for the gold ring to close, then tap him.',
       cost: 'Slow on his feet.',
       beats: 'secutor', fears: 'retiarius',
       joke: ['crowd', 'Look out! There’s a fish on your head!'],
@@ -230,7 +235,7 @@ export const text = {
     },
     retiarius: {
       name: 'Retiarius', say: 're-ti-AH-ri-us', means: 'The net man',
-      how: 'Throw when he wobbles. Then go and fetch it.',
+      how: 'Throw your net when he wobbles, then fetch it.',
       cost: 'No shield: the red hurts you most.',
       beats: 'murmillo', fears: 'secutor',
       joke: ['crowd', 'You’ve forgotten your helmet, love!'],
@@ -322,14 +327,22 @@ export const text = {
     florus: {
       name: 'Florus', style: 'retiarius', wins: 13,
       manner: 'Throws where you’re heading. Hates the walk.',
-      enter: 'It’s not you I want. It’s the fish on your helmet.',
+      enter: 'I’ve brought a net. You’ve brought yourself.',
+      as: { // to a man of each type; `beaten` too where he has one
+        murmillo: { enter: 'It’s not you I want. It’s the fish on your helmet.', beaten: 'Enough. You can keep the fish.' },
+        thracian: { enter: 'Careful with that. You’ll cut my net.' },
+        secutor: { enter: 'You can’t see me from in there, can you?' },
+        retiarius: { enter: 'Two nets. Nobody’s going to get any fish.' },
+        samnite: { enter: 'Lovely feathers. I’ll try not to tangle them.' },
+        gaul: { enter: 'That’s a long sword. This is a longer fork.' },
+      },
       warn: ['Fishing!', 'Stand still a moment.', 'Mind the net!', 'Over here!'],
       fetch: ['Nobody touch my net.', 'I meant to put it there.', 'Don’t look. I’m fetching.'],
       caught: ['Oh, you’re a big one.'],
       turn: 'Keep the net. I’ve still got the fork.',
-      beaten: 'Enough. You can keep the fish.',
+      beaten: 'Enough. Mind the hair.',
       victory: 'My smallest catch this week.',
-      again: 'You smell of fish. That’s my net.',
+      again: 'You still smell of my net.',
     },
   },
 
@@ -452,3 +465,5 @@ export const text = {
     'I took a letter to the fighting school and was sent into the arena as the man who had written it. I fought a Gaul who apologised. At the end I took off a very heavy helmet, and a woman in the top row knew me by her sister’s post. Bucco has forgiven me February’s rent. My name is on the arena wall, under Ferox’s. Gaius’s kiln has a cold.',
   retrospective: 0,
 }
+// Pontia counts them herself.
+for (const l of text.steps.wall) l[1] = l[1].replace('{kinds}', ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][text.types.now.length])

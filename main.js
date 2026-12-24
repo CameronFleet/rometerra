@@ -3424,6 +3424,7 @@ addEventListener('keydown', (e) => {
     held.clear()
     return
   }
+  if (/^[1-9]$/.test(k) && !page && sand.key(k)) return e.preventDefault() // games: the board of types
   if (/^[1-4]$/.test(k)) {
     const answers = page ? panel.querySelectorAll('.answers button') : []
     if (answers.length) return answers[k - 1]?.click()

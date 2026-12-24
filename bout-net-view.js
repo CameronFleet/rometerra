@@ -18,6 +18,16 @@ function weave() {
   cloth.wrapS = cloth.wrapT = T.RepeatWrapping
   return cloth
 }
+// Gathered, in his hand: for a picture of him (bout-types-view.js). On the left arm, as hold() puts the real one.
+export function netInHand(rig) {
+  const tex = weave(), mat = new T.MeshStandardMaterial({ map: tex, alphaTest: 0.4, side: T.DoubleSide, roughness: 1, emissive: 0xf3e4bd, emissiveMap: tex, emissiveIntensity: 0.25 })
+  const geo = new T.ConeGeometry(0.42, 1.15, 7, 1, true), a = geo.attributes.uv, m = new T.Mesh(geo, mat)
+  for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * 1.6, a.getY(i) * 1.4)
+  m.position.set(0, -0.86, 0)
+  m.frustumCulled = false
+  rig.joints[2]?.add(m)
+  return () => (geo.dispose(), tex.dispose(), mat.dispose())
+}
 // ground(x, z); parent: what the bout takes away again when it is over.
 export function netStage({ parent, ground, still }) {
   const own = [], tex = weave()

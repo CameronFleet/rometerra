@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createBout, boutTick, boutSend, foeOf, man, mood, onSand, wayBack, isRound, paceOf, STYLES, WAYS, TURN_SAY } from '../bout.js'
 import { BRACE, HELD } from '../bout-types.js'
+import { ODDS, suits, rather } from '../bout-odds.js'
 import { isOpen, shapesOf } from '../arena.js'
 import { lookOf, kitOf, busy, busyWith } from '../presence.js'
 import { settle, seen, sand } from '../bout-record.js'
@@ -169,4 +170,16 @@ test('the card tells the truth: better than his own average against the man he b
     const row = Object.fromEntries(ALL.map((foe) => [foe, rate(style, foe)])), mean = ALL.reduce((n, k) => n + row[k], 0) / ALL.length, { beats, loses } = STYLES[style]
     assert.ok(row[beats] > mean + 3 && row[loses] < mean - 3, style + ' ' + mean.toFixed(0) + ' ' + JSON.stringify(row))
   }
+})
+
+test('the match line and the advice after a loss agree with the bouts, for every type against every man', () => {
+  const rate = (style, foe) => (many('fair', { style, foe, speed: 4.6 }, 60).won + many('thumbs', { style, foe, speed: 4.6 }, 60).won) / 2
+  const now = Object.fromEntries(ALL.map((a) => [a, Object.fromEntries(ALL.map((b) => [b, rate(a, b)]))])), off = []
+  for (const a of ALL) for (const b of ALL) {
+    const n = now[a][b], word = suits(a, b), { beats, loses } = STYLES[a]
+    if (Math.abs(n - ODDS[a][b]) > 11) off.push(a + ' v ' + b + ' table ' + ODDS[a][b] + ', now ' + n.toFixed(0)) // (120 bouts here: give or take nine)
+    if (b === beats) assert.equal(word, 'good', a + ' beats ' + b); else if (b === loses) assert.equal(word, 'bad', a + ' fears ' + b)
+    if (word === 'bad') { const best = rather(a, b); assert.ok(best && suits(best, b) !== 'bad' && now[best][b] > n + 8, a + ' v ' + b + ': go in as ' + best) }
+  }
+  assert.deepEqual(off, [], 'tests/odds: count them again')
 })

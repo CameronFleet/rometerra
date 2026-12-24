@@ -1,5 +1,5 @@
 // What the types of gladiator (rules: bout-types.js, figures: gladiator-kit.js) look like on the way in and on the sand:
-//   typeBoard   the six, turning, along the foot of the screen while Lucius walks in. One tap changes him; nobody waits for it.
+//   typeBoard   the six, turning, along the foot of the screen while Lucius walks in. A tap changes him and he stops till "Go in"; nobody else waits.
 //   braceRing   the murmillo's moment: a gold ring closes on him as the red fills, and burns while the shield would hold.
 //   dressed     a figure of person() in a type's kit, for Lucius, his man and the other players.
 import * as T from 'three'
@@ -7,6 +7,7 @@ import { person } from './art.js'
 import { animate } from './animation.js'
 import { baseKit, dressAs, typeOf } from './gladiator-kit.js'
 import { over } from './bout-types.js'
+import { netInHand } from './bout-net-view.js'
 
 export const isType = (k) => !!typeOf(k)
 export function dressed(id, type, opts) {
@@ -25,13 +26,16 @@ const css = `
 #sandTypes .six button[aria-pressed=true] b{background:#8f2a1c;color:#fff6dc}
 #sandTypes .go{display:block;width:100%;min-height:48px;margin-top:6px;border:1px solid #d99a55;border-radius:12px;background:#b8461b;color:#fff3dc;font:700 17px/1.1 system-ui}
 #sandTypes.gone :is(h2,.go){display:none}
+#sandTypes .six u{position:absolute;left:3px;top:3px;padding:2px 5px 3px;border-radius:7px;font:700 11px/1 system-ui;text-decoration:none;color:#fff;background:#a4200f}
+#sandTypes .six u.good{background:#2c6b3a}
 #sandTypes .about{margin-top:6px;padding:9px 13px 10px;border-radius:12px;background:#2b1a12f0;text-align:center}
 #sandTypes .about p{margin:0}
 #sandTypes .about .who{color:#f0c987;font-size:13px}#sandTypes .about .who b{font:700 17px/1.2 Cinzel,serif;color:#ffe7a9}
 #sandTypes .about .how{font-weight:700;font-size:15.5px}
 #sandTypes .about .cost,#sandTypes .about .match{font-size:13px;color:#e8dcc0}
-#sandTypes .about .joke{margin-top:5px;font-size:13px;font-style:italic;color:#ffd98a}
-@media (orientation:portrait) and (min-height:560px){#sandTypes.first .six{grid-template-columns:repeat(3,1fr);gap:6px}#sandTypes.first .six button{height:min(138px,19vh)}#sandTypes.first .six button b{font-size:13.5px;padding:4px 0 5px}}
+#sandTypes .about .joke{font-size:13px;font-style:italic;color:#ffd98a}
+#sandTypes .about .live{font-weight:700;font-size:14px;color:#ffe7a9}#sandTypes .about .live.bad{color:#ffab94}#sandTypes .about .live.good{color:#b9e6a6}
+@media (orientation:portrait) and (min-height:560px){#sandTypes.first .six{grid-template-columns:repeat(3,1fr);gap:6px}#sandTypes.first .six button{height:min(112px,15.4vh)}#sandTypes.first .six button b{font-size:13.5px;padding:3px 0 4px}}
 @media (max-height:480px){#sandTypes{width:min(calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)),700px)}#sandTypes h2{font-size:16px;padding:3px 14px;margin-bottom:4px}#sandTypes .six button{height:118px}#sandTypes.first .six button{height:104px}#sandTypes .go{position:absolute;right:0;top:-50px;width:auto;min-height:44px;margin:0;padding:0 26px}#sandTypes .about{padding:5px 12px 6px;margin-top:4px}#sandTypes .about .how{font-size:14.5px}#sandTypes .about p{display:inline}#sandTypes .about p:not(:last-child):after{content:' '}#sandTypes .about .joke{display:none}}
 `
 // text: quests/text-sand.js; pick(type): he has tapped one; go: the button of the very first time.
@@ -46,14 +50,26 @@ export function typeBoard({ view, text, cast, still, pick, go }) {
   let set = null // { scene, camera, rigs, cells }
   const about = (k, foe, joke) => {
     const t = W[k], name = (id) => W[id].name
+    const fit = set.suits?.(k) || 'even'
     return '<p class="who"><b>' + t.name + '</b>' + (t.means ? ' · ' + t.means : t.older ? ' · ' + W.older : '') + '</p><p class="how">' + t.how + '</p>' + (t.cost ? '<p class="cost">' + t.cost + '</p>' : '') +
-      '<p class="match">' + W.match.replace('{beats}', name(t.beats)).replace('{fears}', name(t.fears)) + '</p>' + (joke ? '<p class="joke">“' + t.joke[1] + '”' + ' ' + (t.joke[0] === 'crowd' ? 'From the stands' : cast[t.joke[0]]?.name || '') + '</p>' : '')
+      (set.against ? '<p class="live ' + fit + '">' + set.against(k) + '.</p>' : '') +
+      // (his first time as one, somebody has something to say; after that, whom he is good against)
+      (joke ? '<p class="joke">“' + t.joke[1] + '”' + ' ' + (t.joke[0] === 'crowd' ? 'From the stands' : cast[t.joke[0]]?.name || '') + '</p>' : '<p class="match">' + W.match.replace('{beats}', name(t.beats)).replace('{fears}', name(t.fears)) + '</p>')
   }
   function show(k, joke = false) {
     set.on = k
     for (const b of el.querySelectorAll('.six button')) b.setAttribute('aria-pressed', b.dataset.type === k)
     el.querySelector('.about').innerHTML = about(k, set.foe, joke)
     set.cells = null // (the words may have moved them)
+  }
+  // The words stand in a box as high as the longest of them, so nothing jumps as he looks from one to the next.
+  function level() {
+    const box = el.querySelector('.about')
+    box.style.minHeight = ''
+    let high = 0
+    for (const k of W.now) for (const joke of [false, true]) (box.innerHTML = about(k, set.foe, joke)), (high = Math.max(high, box.offsetHeight))
+    box.style.minHeight = high + 'px'
+    set.wide = innerWidth
   }
   el.addEventListener('pointerdown', (e) => e.stopPropagation())
   el.addEventListener('click', (e) => {
@@ -66,15 +82,28 @@ export function typeBoard({ view, text, cast, still, pick, go }) {
   return {
     el,
     // first: he has never chosen, so they are bigger, with a question over them and a button under them, and nobody goes in till he says so.
-    open(on, { first = false } = {}) {
+    // suits(type): 'good', 'even' or 'bad' against the man he is about to meet; against(type): the same in words.
+    open(on, { first = false, suits = null, against = null } = {}) {
       if (set) this.close()
       const scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 1, 0.5, 30)
       scene.add(sun(), new T.HemisphereLight(0xe5f5ff, 0xffd2bf, 1.84))
-      set = { scene, camera, on, t: 0, rigs: W.now.map((k, i) => { const rig = dressed('arena', k); rig.g.position.x = i * 9; scene.add(rig.g); return rig }) }
+      set = { scene, camera, on, suits, against, t: 0, rigs: W.now.map((k, i) => { const rig = dressed('arena', k); rig.g.position.x = i * 9; scene.add(rig.g); return rig }) }
       el.className = first ? 'first' : ''
-      el.innerHTML = (first ? '<h2>' + W.title + '</h2>' : '') + '<div class="six">' + W.now.map((k) => '<button data-type="' + k + '"><b>' + W[k].name + '</b></button>').join('') + '</div><div class="about" aria-live="polite"></div>' + (first ? '<button class="go">' + text.bill.go + '</button>' : '')
+      el.innerHTML = (first ? '<h2>' + W.title + '</h2>' : '') + '<div class="six">' + W.now.map((k) => '<button data-type="' + k + '"><b>' + W[k].name + '</b>' + (W.mark[suits?.(k)] ? '<u class="' + suits(k) + '">' + W.mark[suits(k)] + '</u>' : '') + '</button>').join('') + '</div><div class="about" aria-live="polite"></div>' + (first ? '<button class="go">' + text.bill.go + '</button>' : '')
       el.hidden = false
+      const net = W.now.indexOf('retiarius')
+      if (net >= 0) set.net = netInHand(set.rigs[net])
+      set.fit = set.rigs.map(reach)
+      level()
       show(on)
+    },
+    choose: (k) => set && show(k, pick(k)),
+    // He has stopped to look: now it is his button that sends him in.
+    ask() {
+      if (!set) return
+      el.classList.remove('gone')
+      if (!el.querySelector('.go')) el.insertAdjacentHTML('beforeend', '<button class="go">' + text.bill.go + '</button>')
+      set.cells = null
     },
     // He is on his way: no question any more, and no button.
     going: () => (el.classList.add('gone'), set && (set.cells = null)),
@@ -82,6 +111,7 @@ export function typeBoard({ view, text, cast, still, pick, go }) {
     // Their own small pictures, over the city's: one for each window of the board. After the city is drawn.
     draw(dt) {
       if (!set) return
+      if (set.wide !== innerWidth) level(), show(set.on) // (the phone turned round)
       const r = view.renderer, size = r.getSize(new T.Vector2()), k = size.x / innerWidth
       set.t += dt
       set.cells ||= [...el.querySelectorAll('.six button')].map((b) => { const q = b.getBoundingClientRect(), foot = b.firstChild.getBoundingClientRect().height; return [q.left + 2, q.top + 2, q.width - 4, q.height - 4 - foot] })
@@ -95,10 +125,10 @@ export function typeBoard({ view, text, cast, still, pick, go }) {
         rig.g.rotation.y = still() ? -0.4 : on ? -0.4 + set.t * 1.1 : -0.4 + 0.55 * Math.sin(set.t * 0.7 + i * 0.9)
         animate(rig, set.t + i, dt, false)
         // The whole man and his weapon, whatever the window's shape.
-        const high = 3.4, wide = 2.6, tan = Math.tan((cam.fov * Math.PI) / 360), far = Math.max(high / 2 / tan, wide / 2 / tan / (w / h))
+        const [high, wide] = set.fit[i], tan = Math.tan((cam.fov * Math.PI) / 360), far = Math.max(high / 2 / tan, wide / 2 / tan / (w / h))
         cam.aspect = w / h
-        cam.position.set(i * 9, 1.95, far)
-        cam.lookAt(i * 9, 1.56, 0)
+        cam.position.set(i * 9, high / 2 + 0.35, far)
+        cam.lookAt(i * 9, high / 2 - 0.04, 0)
         cam.updateProjectionMatrix()
         r.setViewport(x * k, size.y - (y + h) * k, w * k, h * k)
         r.setScissor(x * k, size.y - (y + h) * k, w * k, h * k)
@@ -114,10 +144,22 @@ export function typeBoard({ view, text, cast, still, pick, go }) {
     close() {
       if (!set) return
       for (const rig of set.rigs) rig.g.traverse((m) => m.geometry?.dispose()), rig.g.fadeMaterial?.dispose()
+      set.net?.()
       set = null
       el.hidden = true
     },
   }
+}
+// How high a figure stands and how wide it is as it turns, crest, plume and trident with it: [high, wide], with a little air.
+function reach(rig) {
+  const v = new T.Vector3(), x = rig.g.position.x, z = rig.g.position.z
+  let high = 0, wide = 0
+  rig.g.updateMatrixWorld(true)
+  rig.g.traverse((m) => {
+    const a = m.visible && m.isMesh && m.geometry.attributes.position
+    if (a) for (let i = 0; i < a.count; i += 2) v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld), (high = Math.max(high, v.y)), (wide = Math.max(wide, Math.hypot(v.x - x, v.z - z)))
+  })
+  return [Math.max(3.1, high) * 1.09, Math.min(4.2, Math.max(1.2, wide) * 2.02)]
 }
 const SHUT = 1000 // ms the ring takes to close
 export function braceRing(parent, ground) {
