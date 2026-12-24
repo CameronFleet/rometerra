@@ -8,6 +8,7 @@ import { person } from '../art.js'
 import { animate } from '../animation.js'
 import { dressAs, baseKit } from '../gladiator-kit.js'
 import { windUp, wheelAt, shapeOf } from '../gladiator-poses.js'
+import { lensSpeed, TURN, SOFT } from '../bout-specials.js'
 
 const joints = (a) => [a.body, a.limbs[0], a.joints[0], a.limbs[2], a.joints[2], a.weapon, a.rig]
 const stand = (a) => joints(a).map((o) => [...o.quaternion.toArray(), ...o.position.toArray()].map((x) => x.toFixed(3)).join()).join('|')
@@ -101,5 +102,23 @@ test('along a line he is there as the red lands, on his feet, and the picture gi
       if (ms === 4500) assert.ok(Math.abs(a.rig.position.z) < 0.1, who + ': and where the rules have him')
     }
     if (key === 'leap') assert.ok(top > 1.2, 'he flies')
+  }
+})
+
+test('the lens goes half round at a pace he can follow: a soft start, never too fast, and it stops where it should', () => {
+  for (const fps of [60, 30, 10]) for (const rate of [2.4, 11.4]) for (const way of [-1, 1]) {
+    const dt = 1 / fps, to = 3 * way
+    let yaw = 0, v = 0, was = 0
+    for (let t = 0; t < 4; t += dt) {
+      v = lensSpeed(v, to - yaw, rate, dt)
+      const aimed = yaw + (v * dt) / (1 - Math.exp(-dt * rate)) // (what bout-view.js asks for)
+      yaw += (aimed - yaw) * (1 - Math.exp(-dt * rate)) // (what view.js does with it)
+      const speed = Math.abs(yaw - was) / dt
+      assert.ok(speed <= TURN + 1e-6, `${fps} fps: ${speed.toFixed(1)} rad/s`)
+      if (t === 0) assert.ok(speed <= SOFT * dt + 1e-6, 'a soft start')
+      assert.ok(yaw * way <= 3 + 1e-6, 'not past it')
+      was = yaw
+    }
+    assert.ok(Math.abs(yaw - to) < 0.02, `${fps} fps, ${rate}: all the way: ${yaw.toFixed(2)}`)
   }
 })

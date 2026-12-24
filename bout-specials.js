@@ -82,3 +82,10 @@ export function lineWake(parent, ground) {
     free: R.free,
   }
 }
+// How fast the lens may go round while they fight: never more than TURN radians a second, into it softly and out of it softly.
+// v: how fast it goes now; off: how far it still has to go; rate: how eagerly. Gives the new speed.
+export const TURN = 3.5, SOFT = 12
+export function lensSpeed(v, off, rate, dt) {
+  const want = Math.max(-TURN, Math.min(TURN, (off * (1 - Math.exp(-dt * rate))) / dt)), from = v * want > 0 ? v : 0
+  return Math.abs(want) <= Math.abs(from) ? want : from + Math.sign(want) * Math.min(Math.abs(want - from), SOFT * dt)
+}

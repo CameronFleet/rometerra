@@ -17,7 +17,7 @@ import { registerBoss } from './registry.js'
 import { fixedParts, keepClear, fightMarks, foeLabel, shake } from './fight-marks.js'
 import { shapesOf, safeSpot, safeBack, isOpen, gap, CLEAR } from './arena.js'
 import { over as redOver, mayCharge as canCharge, LONG } from './bout-types.js'
-import { sweepArc, lineWake } from './bout-specials.js'
+import { sweepArc, lineWake, lensSpeed } from './bout-specials.js'
 import { windUp, chargePose as lowRun, shovePose as shoulder, struckPose } from './gladiator-poses.js'
 import { typeBoard, braceRing, reachRing, shieldFlash, dressed } from './bout-types-view.js'
 import { baseKit, dressAs } from './gladiator-kit.js'
@@ -1314,7 +1314,7 @@ export function sandStage(ctx) {
     lens(dt)
   }
   // Both men in the picture, side by side, and the stands behind: the lens comes round only when one would hide the other.
-  function lens() {
+  function lens(dt) {
     const f = foeOf(F.b), wide = innerWidth > innerHeight, d = hypot(f.x - p.x, f.z - p.z)
     // The further off he is, the more the lens stands behind Lucius looking at him, and the further back.
     // (Close to, it looks across the two of them: side by side, neither behind the other.)
@@ -1328,8 +1328,12 @@ export function sandStage(ctx) {
     if (Math.abs(off) < aim - (show ? 0.05 : 0.3) || Math.abs(off) > aim + (F.out ? 0.05 : show ? 0.1 : 0.4)) F.lensYaw = to + (off < 0 ? -aim : aim)
     F.lensYaw ??= now
     const back = min(12, max(0, d - 3.4) * 1.9) + 4 * F.out, rate = 2.4 + 9 * F.out
-    if (spar) return view.aimLens({ yaw: F.lensYaw, pitch: 0.62, zoom: 17 + back * 0.6, ring: F.ring, rate })
-    view.aimLens({ yaw: F.lensYaw, pitch: (wide ? 0.58 : 0.72) + F.high, zoom: (wide ? 28 : 24.5) + back, fov: wide ? 62 : 74, lift: wide ? 0.13 : 0, rate })
+    // (A man who runs past him turns it half round: at a pace the player can follow. Each frame it is given only the next step of the way.)
+    const eye = view.yaw, left = atan2(sin(F.lensYaw - eye), cos(F.lensYaw - eye))
+    F.turning = lensSpeed(F.turning || 0, left, rate, dt)
+    const yaw = dt > 0 ? eye + (F.turning * dt) / (1 - Math.exp(-dt * rate)) : eye
+    if (spar) return view.aimLens({ yaw, pitch: 0.62, zoom: 17 + back * 0.6, ring: F.ring, rate })
+    view.aimLens({ yaw, pitch: (wide ? 0.58 : 0.72) + F.high, zoom: (wide ? 28 : 24.5) + back, fov: wide ? 62 : 74, lift: wide ? 0.13 : 0, rate })
   }
 
   // ---- The finger.
