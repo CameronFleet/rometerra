@@ -184,7 +184,7 @@ def leftbank(part):
     return s.out(LBM)
 LBM=dict(lyre=-20.5,voice=-22,kithara=-25.5,bass=-26.5,drum=-28,wood=-34,pan=-29)
 PIECES=dict(shutters=(shutters,R(61,1.6,.03,[(41,.24,-.8),(67,.2,.8),(109,.14,.1)],5000,.6),'Shutters',dict(lufs=-19)),
- legions=(legions,R(62,1.2,.025,[(38,.2,-.7),(70,.16,.7)],5500,.6),'Thirteen Miles of Dust'),
+ legions=(legions,R(62,1.2,.025,[(38,.2,-.7),(70,.16,.7)],5500,.6),'Thirteen Miles of Dust',dict(lufs=-19.5)),
  training=(training,R(63,.8,.014,[(18,.35,-.5),(33,.28,.7),(56,.2,-.2)],6500,.7),'Hold It Up Properly'),
  feud=(feud,R(64,.55,.009,[(12,.38,-.7),(19,.32,.8),(31,.22,.1)],6500,.8),'One Street, Two Gangs'),
  capitol=(capitol,R(65,1.8,.04,[(63,.14,-.7),(104,.1,.7)],6000,.5),'Geese on Duty'),
