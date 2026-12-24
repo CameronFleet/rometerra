@@ -8,14 +8,20 @@ vm.runInThisContext(text)
 const { Count, builtIn, roman } = globalThis.romeLoading
 const files = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['f' + i + '.js', 1000 + ((i * 7919) % 90000)]))
 const list = { files, mb: 6, houses: 6178, greats: 72 }
-function visit({ last, gap, kept, steps = 120, jump = () => 1 }) {
+// (last: 2,600 ms of reading, in which nothing can be shown, are one leap)
+function visit({ last, gap, kept, steps = last?.steps || 11053, jump = () => 1 }) {
   const c = new Count(list, last, 0), seen = []
   let t = 40
   const look = () => seen.push(c.at(t))
   look()
   Object.keys(files).forEach((f, i) => { t += gap * jump(i); c.file(f, t, kept); look() })
-  for (const [stage, ms] of [['plan', 300], ['city', 0]]) { c.to(stage, t); look(); t += ms }
-  for (let i = 0; i < steps; i++) { t += 25; c.built(i === 50 ? 'houses' : undefined); look() }
+  c.to('start', t); look()
+  const { from, to, ms } = c.creep(t)
+  assert.ok(from <= to && to < 0.99 && ms > 0)
+  t += 1600
+  look(); assert.equal(seen.at(-1), from, 'the creep itself is never counted')
+  for (const [stage, ms] of [['plan', 90], ['city', 0]]) { c.to(stage, t); look(); t += ms }
+  for (let i = 0; i < steps; i++) { t += 2000 / steps; c.built(i === 50 ? 'houses' : undefined); look() }
   for (const stage of ['ground', 'light']) { c.to(stage, t); look(); t += 400 }
   look()
   const end = c.end(t)
@@ -25,9 +31,9 @@ const kinds = {
   'a first visit': { gap: 90 },
   'a first visit on a slow line': { gap: 900 },
   'a line that slows down and picks up': { gap: 90, jump: (i) => (i > 10 && i < 20 ? 30 : 1) },
-  'everything kept from last time': { gap: 2, kept: true, last: { after: 4000, steps: 120 } },
-  'more steps than last time': { gap: 90, last: { after: 4000, steps: 60 } },
-  'fewer steps than last time': { gap: 90, last: { after: 4000, steps: 300 } },
+  'everything kept from last time': { gap: 2, kept: true, last: { after: 5000, steps: 11000 } },
+  'more steps than last time': { gap: 90, steps: 9000, last: { after: 5000, steps: 4500 } },
+  'fewer steps than last time': { gap: 90, steps: 9000, last: { after: 5000, steps: 20000 } },
 }
 for (const [name, how] of Object.entries(kinds))
   test(name + ': only rises, and 100 is said at Begin alone', () => {
@@ -38,8 +44,8 @@ for (const [name, how] of Object.entries(kinds))
     assert.equal(end.ms, t)
   })
 test('it is even: no part of a usual visit stands still or leaps', () => {
-  const { seen } = visit({ gap: 90, last: { after: 3700, steps: 120 } })
-  assert.ok(Math.max(...seen.map((p, i) => p - (seen[i - 1] ?? 0))) < 0.12)
+  const { seen } = visit({ gap: 90, last: { after: 5000, steps: 11053 } })
+  assert.ok(seen.reduce((m, p, i) => Math.max(m, p - (seen[i - 1] ?? 0)), 0) < 0.3)
 })
 test('a file counts once, and one that is not on the list not at all', () => {
   const c = new Count(list, null, 0)
@@ -117,5 +123,27 @@ test('at Begin: 100, the true time, and what it remembers for next time', () => 
   s.wait(3000); for (const k of ['plan', 'city', 'ground', 'light']) s.load.to(k), s.load.built()
   s.wait(5000); s.load.done(); s.load.done()
   assert.deepEqual(s.last(), [1, 'Rome, built in 8 seconds.']); assert.ok(s.view.finished)
-  assert.deepEqual(JSON.parse(s.g.kept), { after: 5000, steps: 4 })
+  assert.deepEqual(JSON.parse(s.g.kept), { after: 5000, steps: 1 })
+})
+test('the title\'s rule that hides everything else does not hide the picture', () => {
+  assert.match(css, /body\.opening > #dawn\s*\{\s*display:\s*block\s*!important/)
+})
+test('ten thousand steps at once are a few pictures, not ten thousand', () => {
+  const s = stand()
+  for (const f in files) s.file(f)
+  s.load.to('plan'); s.load.to('city')
+  const n = s.say.length
+  for (let i = 0; i < 10000; i++) s.load.built()
+  assert.ok(s.say.length - n < 3, String(s.say.length - n))
+})
+test('when the block is over the bar is past where it crept to, so it never goes back', () => {
+  for (const last of [undefined, { after: 900, steps: 11053 }, { after: 40000, steps: 11053 }]) {
+    const c = new Count(list, last, 0)
+    let t = 40
+    for (const f in files) c.file(f, (t += 90))
+    c.to('start', t)
+    const { to } = c.creep(t)
+    c.to('plan', t + 300)
+    assert.ok(c.at(t + 300) >= to, c.at(t + 300) + ' < ' + to)
+  }
 })

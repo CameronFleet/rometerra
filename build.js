@@ -73,8 +73,8 @@ const inline = (tag, text) => {
   if (page.split(tag).length !== 2) throw Error('index.html is not as build.js expects: ' + tag)
   page = page.replace(tag, () => text)
 }
-const list = { files: Object.fromEntries(Object.entries(loadList(files)).map(([f, n]) => [vendor(f), n])) }
-list.mb = Math.round(Object.values(list.files).reduce((n, b) => n + b, 0) / 1e6)
+const wanted = Object.entries(loadList(files)), scripts = wanted.filter(([f]) => f.endsWith('.js'))
+const list = { files: Object.fromEntries(scripts.map(([f, n]) => [vendor(f), n])), mb: Math.round(wanted.reduce((n, [, b]) => n + b, 0) / 1e6) }
 if (live === 2 && LIVE === 2) {
   list.houses = (await import('./houses.js')).homes.length
   list.greats = Object.keys((await import('./great.js')).greats).length
@@ -86,6 +86,26 @@ page = page
   .replace(/(href|src)="([^"]+)"/g, (all, at, file) => (files.has(file) && !fixed.includes(file) ? at + '="' + folder + file + '"' : all))
   .replaceAll('./node_modules/', './' + folder + 'vendor/')
   .replace("build: 'dev'", "build: '" + build + "'")
+// Every script is asked for at once, where otherwise each would only be found once the one that needs it is read; and the game
+// starts one drawn picture after the last is here (loading.js ready), for running them all holds up the page. A browser that
+// can't do this, or a file that won't come, starts it in the ordinary way, which knows what to do about a missing file.
+const ahead = scripts.map(([f]) => vendor(f)).filter((f) => !['city-data.js', 'city-houses.js', 'voice-index.js'].includes(f)) // (those three stand in the page)
+const hold = `<script>
+      rome.left = ${ahead.length}
+      rome.start = () => {
+        const tag = document.querySelector('script[data-src]')
+        if (!tag || rome.begun) return
+        rome.begun = true
+        const run = () => { const s = document.createElement('script'); s.type = 'module'; s.src = tag.dataset.src; s.onerror = () => rome.again(); tag.replaceWith(s) }
+        window.romeWait ? romeWait.then(run) : run()
+      }
+      rome.here = () => { if (rome.left < 1 && !rome.begun && document.querySelector('script[data-src]')) rome.load ? rome.load.ready(rome.start) : rome.start() }
+      rome.bad = () => { rome.left = -1e9; rome.start() }
+    </script>
+    ` + ahead.map((f) => `<link rel="modulepreload" href="${folder}${f}" onload="rome.left--;rome.here()" onerror="rome.bad()">`).join('') + '\n    '
+inline('<script src="' + folder + 'city-data.js">', hold + '<script src="' + folder + 'city-data.js">')
+inline('<script type="module" src="' + folder + 'main.js" onerror="rome.again()"></script>', `<script type="module-later" data-src="${folder}main.js"></script>
+    <script>rome.left < 0 || !rome.load || !document.createElement('link').relList?.supports?.('modulepreload') ? rome.start() : rome.here()</script>`)
 for (const need of ["build: '" + build + "'", 'src="' + folder + 'main.js"', 'src="' + folder + 'voice-index.js"', './' + folder + 'vendor/three/'])
   if (!page.includes(need)) throw Error('index.html is not as build.js expects: no ' + need)
 await put('index.html', page)
