@@ -5,6 +5,7 @@
 import { regionOf } from './regions.js'
 import { person, spot } from './art.js'
 import { animate, turn } from './animation.js'
+import { dressed, isType } from './bout-types-view.js' // games
 import { NAME_KEY, EMOTES, CHAT_MAX, nameProblem, tidyName, serverUrl, alone, SOON, lookOf, kitOf, busy, busyWith, packPos, readSnapshot, sample } from './presence.js'
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
@@ -260,7 +261,7 @@ export function multiplayer({ s, p, view, notify }) {
     }
   }
   function figure(look, cloak) {
-    const fig = person('hero', !!cloak, kitOf(look))
+    const type = busyWith(look) && look.find(isType), fig = type ? dressed('hero', type) : person('hero', !!cloak, kitOf(look)) // games: a gladiator is seen as one
     fig.g.rotation.order = 'YXZ'
     fig.g.traverse((m) => (m.frustumCulled = false))
     scene.add(fig.g)

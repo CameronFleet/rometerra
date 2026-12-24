@@ -306,6 +306,15 @@ export function animate(a, t, dt, walk, work = false, guard = false, marchPhase)
         elbow = -0.67 - 0.32 * block + 0.42 * (bash ? strike : 0)
         spread += 0.245
       }
+      if (a.second) {
+        // A blade in this hand too (gladiator-kit.js): held as the other is, and it follows the other in.
+        const after = act === 'thrust' || slash ? smooth((u - 0.26) / 0.13) * (1 - smooth((u - 0.42) / 0.19)) : 0
+        spread += 0.33 * (1 - 0.6 * after)
+        pitch = 0.52 * (-s * cycle * (0.497 + 0.18 * run) - 0.05 - 0.29 * brace - 0.28 * run) - 0.106 - 1.0 * after - 0.5 * block
+        elbow = (-0.387 - 0.37 * brace - moving * (0.18 + 0.22 * run + 0.15 * s * cycle) - 0.4 * block) * (1 - 0.8 * after)
+        yaw = -0.3 * after
+        a.second.rotation.set(-0.52 * (1 - after) - 0.183 * after - pitch - elbow, 0.34 * (1 - after) + 0.11 * after + 0.5 * block, 0)
+      }
     } else {
       if (weapon) {
         spread += pole ? 0.401 : a.held === 'gladius' ? 0.33 : 0.181

@@ -3307,6 +3307,7 @@ addEventListener('keydown', (e) => {
     held.clear()
     return
   }
+  if (/^[1-9]$/.test(k) && !page && sand.key(k)) return e.preventDefault() // games: the board of types
   if (/^[1-4]$/.test(k)) {
     const answers = page ? panel.querySelectorAll('.answers button') : []
     if (answers.length) return answers[k - 1]?.click()
@@ -3669,6 +3670,7 @@ function loop(t) {
   try { sand.frame(blocking() ? 0 : dt) } catch (e) { console.warn(e), sand.fail() } // games: a fault ends the bout, never the city
   mp.frame(t / 1000, dt, duel.active())
   view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.fighting?.e)
+  try { sand.after(dt) } catch (e) { console.warn(e), sand.fail() } // games: the figures to choose from, over the city's picture
   if (view.seeing) tellEyes()
   vitals()
   if (playing)

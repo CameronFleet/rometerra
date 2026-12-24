@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { createBout, boutTick, boutSend, foeOf, man, match, isRound, decide, giveUp, mood, CROWD, STYLES, WAYS, WORTH, TURN_SAY, deeds, worn, onSand } from '../bout.js'
 import { settle, amend, sand, purse, seen, again, wins, palms, xpFor, baseFor, bonusFor, over, owed } from '../bout-record.js'
 import { many, play, blind, fairHour, BLIND } from './bout-sim.js'
+import { text } from '../quests/text-sand.js'
 import { fresh, restore } from '../game.js'
 import { quests } from '../quests/sand.js'
 import { nextBest, available, start } from '../quests.js'
@@ -12,10 +13,13 @@ import { lookOf, kitOf, busy, busyWith } from '../presence.js'
 import { xpFor as xpAt } from '../xp.js'
 import { equipment } from '../kit.js'
 
+const THREE = ['samnite', 'gaul', 'thracian'] // (the types: bout-types.test.js)
+
 test('each kit beats one and loses to one; the lent kit is real kit', () => {
   for (const a of Object.keys(STYLES)) {
     assert.equal(match(a, a), 'even')
-    assert.deepEqual(Object.keys(STYLES).map((b) => match(a, b)).sort(), ['bad', 'even', 'good'])
+    assert.deepEqual(Object.keys(STYLES).map((b) => match(a, b)).filter((m) => m !== 'even').sort(), ['bad', 'good'])
+    assert.deepEqual([text.types[a].beats, text.types[a].fears], [STYLES[a].beats, STYLES[a].loses]) // the card says the same
     for (const k of Object.values(STYLES[a].kit)) assert.ok(equipment[k], a + ' ' + k)
   }
 })
@@ -58,7 +62,7 @@ test('at the finger he chooses; nobody dies', () => {
 })
 test('the numbers: a choice of kit matters, a salute is sometimes right, a poor player wins the first one', () => {
   const n = 24, kinds = { good: [], even: [], bad: [] }, secs = []
-  for (const style of Object.keys(STYLES)) for (const foe of Object.keys(STYLES)) {
+  for (const style of THREE) for (const foe of THREE) {
     const t = many('fair', { style, foe }, n)
     kinds[match(style, foe)].push(t.won)
     secs.push(t.secs)
@@ -132,7 +136,7 @@ test('nobody wins without looking', () => {
   }
 })
 test('each man changes once, at half health', () => {
-  for (const style of Object.keys(STYLES)) {
+  for (const style of THREE) {
     const b = bout({ man: man('x', 'X', style) }), me = { x: 0, z: 0 }, f = foeOf(b), was = f.moves.slice()
     boutTick(b, 0, me)
     f.hp = f.max * 0.45
@@ -143,9 +147,9 @@ test('each man changes once, at half health', () => {
   }
 })
 test('an hour of nothing but bouts stays inside the rates (docs/PROGRESSION.md, economy.csv: rivals)', () => {
-  // Round and round the three men with the kit that suits. A person gets through about 15 an hour: the walk in, the bout, the
+  // Round and round the men with the kit that suits (the net man too, from level 15). A person gets through about 15 an hour: the walk in, the bout, the
   // finger, the card and the bill are some four minutes. The bonuses are once ever and stand apart from the hour.
-  const kit = { segomar: ['samnite', 'gaul'], rusticus: ['thracian', 'samnite'], bis: ['gaul', 'thracian'] }, HOURS = 6
+  const kit = { segomar: ['samnite', 'gaul'], rusticus: ['thracian', 'samnite'], bis: ['gaul', 'thracian'], florus: ['samnite', 'retiarius'] }, HOURS = 6
   for (const [lv, xpMax, dMax] of [[5, 2500, 60], [15, 4500, 300], [30, 7000, 600], [45, 10000, 600]]) {
     const out = {}
     for (const bot of ['fair', 'good']) {
@@ -154,7 +158,7 @@ test('an hour of nothing but bouts stays inside the rates (docs/PROGRESSION.md, 
       let xp = 0
       for (let n = 0; n < 15 * HOURS; n++) {
         s.xp.Brawling = at
-        const id = Object.keys(kit)[n % 3], [style, foe] = kit[id], r = play(bot, { seed: n + 1, style, foe })
+        const id = Object.keys(kit)[n % (lv < 15 ? 3 : 4)], [style, foe] = kit[id], r = play(bot, { seed: n + 1, style, foe })
         xp += settle(s, { id, result: r.b.result, crowd: r.crowd, base: baseFor(lv), match: match(style, foe), share: worn(r.b), deeds: deeds(r.b), worth: WORTH[foe] }).xp
       }
       out[bot] = [xp / HOURS, (s.gold + s.asses / 16) / HOURS]
@@ -205,7 +209,7 @@ test('the win is written down when the finger goes up; his answer only moves it 
   }
 })
 test('a man who dodges and hits is never bored at; one who does nothing is warned, then taken off', () => {
-  for (const style of Object.keys(STYLES)) for (const foe of Object.keys(STYLES)) for (let seed = 1; seed < 9; seed++) {
+  for (const style of THREE) for (const foe of THREE) for (let seed = 1; seed < 9; seed++) {
     const r = play('hitter', { style, foe, seed })
     assert.ok(r.crowd >= CROWD.side, style + ' v ' + foe + ' ' + r.crowd)
   }
@@ -218,7 +222,7 @@ test('a man who dodges and hits is never bored at; one who does nothing is warne
   assert.ok(b.bored && at.over - at.enough >= 8000, JSON.stringify(at))
 })
 test('staying close and stepping to the nearest clear spot is good play against every man, with every kit', () => {
-  for (const style of Object.keys(STYLES)) for (const foe of Object.keys(STYLES)) {
+  for (const style of THREE) for (const foe of THREE) {
     let w = 0, opens = 0, crowd = 0
     for (let seed = 1; seed <= 20; seed++) {
       const r = play('stays close', { style, foe, seed }), who = style + ' v ' + foe + ' ' + seed
@@ -248,7 +252,7 @@ test('under the long swing is a clean dodge; and nobody does one thing three tim
   for (let i = 2; i < did.length; i++) assert.ok(did[i] !== did[i - 1] || did[i] !== did[i - 2], did.join(' '))
 })
 test('nobody is hurt before the first red has shown, and the first opening comes soon', () => {
-  for (const style of Object.keys(STYLES)) for (const foe of Object.keys(STYLES)) {
+  for (const style of THREE) for (const foe of THREE) {
     const b = createBout({ man: man('x', 'X', foe), style, centre: { x: 0, z: 0 }, open: () => true, spot: { x: 0, z: -1 } }), me = { x: 0, z: 0.5 }
     let red = 0
     for (let i = 0; i < 400 && !red; i++) {
