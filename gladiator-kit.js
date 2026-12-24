@@ -318,6 +318,11 @@ const chest = {
     b.cyl(0, 1.16, 0, [0.4, 0.4], 0.06, HIDE, { n: 12, open: true })
   },
   retiarius(b) {
+    // His dagger, through the belt at the right.
+    b.box(-0.31, 0.83, 0.42, 0.1, 0.34, 0.06, 0x5d2621, 0, -0.62, 0.2)
+    b.box(-0.325, 1.02, 0.42, 0.2, 0.05, 0.08, BRIGHT, 0, -0.62, 0.2)
+    b.box(-0.345, 1.12, 0.42, 0.065, 0.18, 0.065, 0x3a5a66, 0, -0.62, 0.2)
+    b.ball(-0.365, 1.22, 0.42, 0.055, 0.055, 0.055, BRIGHT, 6, 4)
     // The strap that carries the shoulder plate.
     b.box(0.0, 1.27, 0.425, 0.075, 0.66, 0.06, HIDE, 0.12, 0, -0.86)
     b.box(0.0, 1.27, -0.425, 0.075, 0.66, 0.06, HIDE, -0.12, 0, -0.86)
