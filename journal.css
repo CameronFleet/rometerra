@@ -1,17 +1,18 @@
 /* The Quests page (journal.js): a line to a quest, 44 px, its state by colour and by shape. */
 section[data-page='Journal'] h1 { white-space: nowrap }
-#veil section[data-page='Journal'][data-page] > .close + h1 { min-height: 54px; padding-bottom: 4px }
+#veil section[data-page='Journal'][data-page] > .close + h1 { min-height: 60px; padding-bottom: 10px }
 @media (max-width: 720px) { #veil section[data-page='Journal'][data-page] > .close + h1 { margin-inline: -17px; padding-left: 17px } } /* (as wide as the panel there) */
 section[data-page='Journal'] h1 small { display: inline; margin: 0 0 0 8px; font: 500 13px/1.2 system-ui, sans-serif; letter-spacing: 0; color: #ffe9c9d9; white-space: nowrap }
 section[data-page='Journal'] > hr { display: none }
 .jback { min-height: 44px; margin: 0 0 0 -4px; padding: 0 12px 0 4px; background: none; border: 0; color: #ffecd7; font: 600 16px/1 system-ui, sans-serif; letter-spacing: 0 }
 .jcs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 2px; clear: both }
 /* They stay in reach while he scrolls: under the title, or on its line on a phone on its side. */
-#veil .jcs { position: sticky; top: 34px; z-index: 2; background: #141e26; padding-bottom: 2px }
-#veil section[data-page='Journal'][data-page] { scroll-padding-top: 104px }
+#veil .jcs { position: sticky; top: 40px; z-index: 2; background: #141e26; padding-bottom: 2px }
+#veil section[data-page='Journal'][data-page] { scroll-padding-top: 110px }
 #dock .jcs { position: sticky; top: 0; z-index: 2; gap: 4px; background: #141e26; box-shadow: 0 -3px #141e26, 0 2px #141e26 }
 @media (max-height: 480px) and (orientation: landscape) {
   body:not(.desk) #veil section[data-page='Journal'][data-page] { width: min(94vw, 640px); scroll-padding-top: 58px }
+  #veil section[data-page='Journal'][data-page] > .close + h1 { min-height: 54px; padding-bottom: 4px }
   body:not(.desk) #veil .jcs { top: -10px; z-index: 3; clear: none; margin: -48px 58px 2px 216px }
 }
 .jc { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 44px; padding: 2px; border-radius: 12px; border: 1.5px solid #ffd396aa; background: #ffcf8a26; color: #fff }
@@ -19,8 +20,10 @@ section[data-page='Journal'] > hr { display: none }
 .jc b { font: 700 16px/1 system-ui, sans-serif }
 .jc small { margin: 0; font: 600 12.5px/1.1 system-ui, sans-serif; color: inherit; white-space: nowrap }
 .jc svg { width: 19px; height: 19px }
+.jc.on { border: 2px solid #f2cc55; background: #f2cc55; color: #141e26 }
+.jc.on svg { filter: brightness(0) }
 .jc.off { border: 1.5px dashed #ffdcac80; background: none; color: #ffecd7c4 }
-.jh { margin: 0; font: 600 14px/20px Cinzel, Georgia, serif; color: var(--gold, #ffd396) }
+.jh { margin: 0; padding-top: 7px; font: 600 14px/20px Cinzel, Georgia, serif; color: var(--gold, #ffd396) }
 .jr, .jf, .jw { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 4px 0; background: none; border: 0; border-radius: 0; border-bottom: 1px solid #ffffff17; color: inherit; font: 500 15.5px/1.2 system-ui, sans-serif; text-align: left }
 .jr svg { flex: 0 0 24px; width: 24px; height: 24px }
 .jr b { flex: 0 1 auto; font-weight: 620 }
@@ -32,10 +35,21 @@ section[data-page='Journal'] > hr { display: none }
 .jr .e, .jf span { flex: 1 1 0; min-width: 0; text-align: right; font-size: 13px; color: #ffecd7c4 }
 .jr.done b { color: #6fd37c }
 .jr.active b { color: #f2cc55 }
-.jr.ready b { color: #ff8a76 }
+.jr.ready b { color: #ffe3a0 }
 .jr.locked b { color: #b4bdc5; font-weight: 500 }
 .jr:is(.active, .ready) .e { color: #fff }
 .jr.fo { margin: 0 -10px; padding-inline: 10px; width: calc(100% + 20px); background: #f2cc5520; box-shadow: inset 4px 0 #ffd396 }
+.jr.near i { flex: 0 0 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #c8501c; font: 700 14px/1 Georgia, serif }
+.jr.near i.job { border-radius: 7px; background: #1f6283 }
+.jr.near i.task { background: #3f6a2c }
+.jr.near b { min-width: 0; overflow: hidden; text-overflow: ellipsis }
+.jr.near .e { flex: 1 0 auto }
+.jr.doing b { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #fff }
+.jr.doing b span { color: #f2cc55 }
+.jr.doing small { display: block; margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; font: 500 13px/1.15 system-ui, sans-serif; color: #ffecd7d0 }
+.jr.doing .e { flex: 0 0 auto }
+.jpay { margin: 8px 0 0; font-size: 14px; line-height: 1.4 }
+.jpay b { color: var(--gold, #ffd396) }
 .jf b { font: 600 14px/1.2 Cinzel, Georgia, serif; color: var(--gold, #ffd396) }
 .jf span::after { content: ' ⌄' }
 .jw { justify-content: space-between; margin: 2px 0 4px; padding: 4px 12px; border: 1px solid #f2cc5588; border-radius: 12px; background: #f2cc551c; font-size: 14px }

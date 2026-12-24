@@ -173,7 +173,11 @@ export function questsStage(s, view, deps) {
     // A followed story quest set later than the calendar shows its own day (the calendar catches up on completion).
     return { ...dateLabel(rec ? q.date : Math.max(s.calendar || 5, q?.date || 0)), rec }
   }
+  // The page of what he follows; none for an errand, which is shown on the map: the button says which.
+  const nowPage = () => (currentQuest(s, reg)?.id && s.focus?.startsWith('q:') ? currentQuest(s, reg).id : pages.tracked(FEUD) ? FEUD : s.focus === 'legion' ? 'muster' : null)
   function questStrip(el) {
+    const word = !nowPage() && deps.errands().mapped() ? 'Map' : 'Log'
+    if (now.textContent !== word) (now.textContent = word), now.setAttribute('aria-label', word === 'Map' ? 'Show it on the map' : 'Quest log')
     const q = followed(s, reg)
     if (!q || !el) return
     const step = Q.current(s, q.id, reg)
@@ -598,8 +602,9 @@ export function questsStage(s, view, deps) {
     }
     else if (k === 'begin') {
       const ran = begin(extra), q = reg[extra]
-      // games: a side quest that starts somewhere else: the journal closes, and a line says where to go.
-      if (!ran && q?.side && Q.started(s, extra)) close(), notify(q.name + ' · ' + Q.current(s, extra, reg).hint + '. The way is marked on the map.', 6000)
+      // From its own page: the page stays, says it has begun, and Begin has become Go. From elsewhere a line says where to go.
+      if (!ran && logId === extra && deps.onPage()) menu('Journal', true)
+      else if (!ran && q?.side && Q.started(s, extra)) close(), notify(q.name + ' · ' + Q.current(s, extra, reg).hint + '. The way is marked on the map.', 6000)
     }
     else if (k === 'walk' || k === 'litter') goTo(extra, k === 'litter')
     else if (handlers[k]) handlers[k](extra)
@@ -624,7 +629,7 @@ export function questsStage(s, view, deps) {
       menu('Journal', true)
     } else if (k === 'log' || k === 'now') {
       // The line over the bottom bar: the page of what he follows, whichever kind it is.
-      const id = k !== 'now' ? extra : currentQuest(s, reg)?.id && s.focus?.startsWith('q:') ? currentQuest(s, reg).id : pages.tracked(FEUD) ? FEUD : s.focus === 'legion' ? 'muster' : null
+      const id = k !== 'now' ? extra : nowPage()
       if (!id && k === 'now') return deps.errands().now() || ((logId = null), menu('Journal')), true
       if (!pages.has(id)) return true
       logId = id
@@ -835,8 +840,9 @@ export function questsStage(s, view, deps) {
     return out
   }
   // The Quests page: the list, or one quest's own page (journal.js draws both). On the First Day it is his one quest.
-  const pages = questPages({ s, reg, btn, actions, hintOf, placeOf, placeLine, stepLines, advice, beginner: () => beginner(s), roman: () => today().roman, lesson: () => lessonFor(s), feud: deps.feud, errands: () => deps.errands().count(), distance: (at) => distance(at, p) })
-  function journal() {
+  const pages = questPages({ s, reg, btn, actions, hintOf, placeOf, placeLine, stepLines, advice, beginner: () => beginner(s), roman: () => today().roman, lesson: () => lessonFor(s), feud: deps.feud, errands: () => deps.errands().count(), near: () => deps.errands().near(), doing: () => deps.doing(), distance: (at) => distance(at, p) })
+  function journal(anew) {
+    if (anew) pages.fresh()
     const date = '<small>' + today().english + ' · 49 BC' + (today().rec ? ' · recollection' : '') + '</small>'
     if (logId && !pages.has(logId)) logId = null
     if (logId) return { title: '<button class="jback" data-act="m1 list">' + (beginner(s) ? '‹ Back' : '‹ All quests') + '</button>', html: pages.page(logId), key: logId }

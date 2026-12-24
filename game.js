@@ -695,7 +695,7 @@ export function finish(s, npc, id) {
   s.gold += t[6] || 0
   s.xp.Oratory += t[6] ? 20 : 5
   s.track = task(s, id) ? id : task(s, 'watch') ? 'watch' : task(s, 'main') ? 'main' : 'orders'
-  return (t[6] ? 'Delivery complete · +20' : '+5') + ' Oratory XP'
+  return (t[6] ? 'Delivery complete · +' + t[6] + ' denarii · +20' : '+5') + ' Oratory XP'
 }
 export function ending(s) {
   return s.choice === 'rufus'

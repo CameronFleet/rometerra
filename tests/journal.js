@@ -54,13 +54,14 @@ const all = {
     await g.press('.jc.done'); await wait(200); await g.shot('list-hidden')
     ok(!(await g.seen('.jr.done')) && (await g.page.getAttribute('.jc.done', 'aria-pressed')) === 'false', 'one tap puts the done ones away: ' + (await g.text('.jc.done')))
     ok((await g.text('.jh')).length && !(await g.page.evaluate(() => [...document.querySelectorAll('.jh')].some((h) => !/jr|jdoor/.test(h.nextElementSibling?.className)))), 'no empty heading; folded: ' + (await g.text('.jf')).join(' | '))
-    await g.press('.jc.active'); await wait(200); await g.shot('list-started-off')
-    ok(await g.seen('.jw'), 'a line says the started one is hidden: ' + (await g.text('.jw')))
+    await g.press('.jc.ready'); await wait(200); await g.shot('list-only-ready')
+    ok((await g.page.evaluate(() => [...document.querySelectorAll('.jr')].every((r) => r.matches('.ready')))) && (await g.page.getAttribute('.jc.ready', 'aria-pressed')) === 'true', 'Ready shows only those: ' + (await g.text('.jr b')))
+    await g.press('.jc.ready'); await wait(200); ok(await g.seen('.jr.active'), 'a second tap shows all again')
     ok(save === (await g.page.evaluate((k) => Object.keys(JSON.parse(localStorage.getItem(k))).sort().join(), saveKey)), 'nothing new in the save')
     await g.press('#veil .close'); await g.quests()
     ok(!(await g.seen('.jr.done')), 'remembered when it opens again')
-    await g.press('.jc.locked'); await g.press('.jc.ready'); await wait(200); ok((await g.text('.jw')).join().includes('Every quest'), 'all four off: ' + (await g.text('.jw'))); await g.shot('list-all-off'); await g.press('.jw'); await wait(200)
-    await g.press('.jc.done'); await g.page.evaluate(() => { __t.s.quests.vesta = { at: 99, done: true }; __t.menu('Journal', true) }); await wait(200); ok((await g.text('.jw')).join().includes('Water for Vesta'), 'one finished meanwhile is told of: ' + (await g.text('.jw'))); await g.shot('list-finished-meanwhile'); await g.press('.jc.done'); await wait(200)
+    await g.press('.jc.locked'); await g.press('#veil .close'); await g.quests(); ok(await g.seen('.jr.active'), 'Locked is forgotten when it opens again')
+    await g.page.evaluate(() => { __t.s.quests.vesta = { at: 99, done: true }; __t.menu('Journal', true) }); await wait(200); ok((await g.text('.jw')).join().includes('Water for Vesta'), 'one finished meanwhile is told of: ' + (await g.text('.jw'))); await g.shot('list-finished-meanwhile'); await g.press('.jc.done'); await wait(200)
     ok((await g.seen('.jr.done')) && (await g.seen('.jr.active')), 'and back again')
     await g.close()
   },
@@ -76,6 +77,16 @@ const all = {
       ok((await g.seen('.jq')) && !s.length && (await g.wide()) <= 0, n + ': its page' + (s.length ? ' SMALL ' + s : ''))
     }
     await g.close()
+  },
+  async begin() { // Begin: the page says it has begun, the same button is Go, and Go closes it and walks
+    const g = await open('the middle'); await g.quests()
+    const first = await g.page.evaluate(() => { const box = document.querySelector('.jcs').closest('section').getBoundingClientRect(), h = [...document.querySelectorAll('.jh')]; return [h[0].textContent, document.querySelectorAll('.jh')[1].getBoundingClientRect().bottom < box.bottom, h[1].textContent] })
+    ok(first[0] === 'Near you' && first[1], 'Near you, and the first story line under it: ' + first)
+    const said = (await g.text('.jr.doing')).join().replace(/\n/g, ' '), pill = await g.page.evaluate(() => [...document.querySelectorAll('#quest strong, #quest span')].map((q) => q.textContent)); ok(said && pill.every((x) => said.includes(x)), 'what he does, as over the bottom bar: ' + said + ' | ' + pill)
+    const gap = await g.page.evaluate(() => { const x = document.querySelector('#veil .close').getBoundingClientRect(), d = document.querySelector('.jc.done').getBoundingClientRect(); return d.top - x.bottom }); ok(gap >= 2, 'the X stands clear of Hide done by ' + gap)
+    await g.press('.jr.ready[data-act="m1 log name-on-the-wall"]'); await wait(300); await g.shot('begin-before'); await g.press('.jb .primary'); await wait(400); await g.shot('begin-after')
+    ok((await g.text('.jb .primary'))[0] === 'Go' && (await g.seen('.jq.active')), 'begun: ' + (await g.text('.jq')).join().replace(/\n/g, ' '))
+    const at = await g.page.evaluate(() => [__t.p.x, __t.p.z]); await g.press('.jb .primary'); await wait(2500); const now = await g.page.evaluate(() => [__t.p.x, __t.p.z, __t.page]); ok(!now[2] && Math.hypot(now[0] - at[0], now[1] - at[1]) > 3, 'Go closes the page and he walks'); await g.close()
   },
   async tall() { const g = await open('the middle', { h: 852 }); await g.quests(); await g.shot('list-tall'); const n = await g.rows(); await g.page.evaluate(() => (document.querySelector('#veil section').scrollTop = 200)); await wait(200); await g.shot('list-scrolled'); ok(await g.page.evaluate(() => { const b = document.querySelector('.jc.done').getBoundingClientRect(); return b.top > 0 && !!document.elementFromPoint(b.x + 20, b.y + 20)?.closest('.jc.done') }), 'the buttons stay in reach'); ok(n >= 14, n + ' quests on a tall phone'); await g.close() },
   async narrow() {
@@ -98,7 +109,7 @@ const all = {
     await g.press('#destination .mcX'); await wait(700); ok((await g.text('#mapList .er')).length > 14 && (await g.seen('#mapList .er')), 'closing it brings the list back')
     await g.press('#mapList .er >> nth=3'); await wait(1500); await g.press('#destination [data-act^="follow"], #destination [data-act^="track"]'); await wait(700)
     const s = await g.page.evaluate(() => [__t.s.focus, __t.s.track, __t.page]); console.log('following', s); ok(!s[2], 'Track closes the map')
-    await g.on(); await g.press('#trail #quest'); await wait(500); await g.shot('errand-pill'); await g.press('#questNow'); await wait(1500); await g.shot('errand-log'); ok(await g.seen('#destination .erC'), 'Log on the card opens the errand')
+    await g.on(); await g.press('#trail #quest'); await wait(500); await g.shot('errand-pill'); ok((await g.text('#questNow'))[0] === 'Map', 'an errand has Map, not Log'); await g.press('#questNow'); await wait(1500); await g.shot('errand-log'); ok(await g.seen('#destination .erC'), 'Log on the card opens the errand')
     await g.close()
   },
   async doors() {
@@ -106,6 +117,11 @@ const all = {
     await g.on(); for (const [name, door] of [['Inventory', 'papers'], ['Skills', 'standing']]) { await g.press(`[data-open="${name}"]:visible`); await wait(500); ok(await g.page.evaluate((d) => { const b = document.querySelector('[data-act="m1 ' + d + '"]').getBoundingClientRect(); return b.bottom < innerHeight * 0.8 && b.height >= 44 }, door), name + ': its button is on the first screen'); await g.shot('door-' + door); await g.press(`[data-act="m1 ${door}"]`); await wait(400); await g.shot(door); await g.press('#veil .close') }
     await g.press('[data-open="Settings"]:visible'); await wait(400); ok(await g.seen('[data-act="movies"]'), 'replays in Settings'); await g.page.locator('[data-act="movies"]').scrollIntoViewIfNeeded(); await g.shot('settings')
     await g.close()
+  },
+  async title() { // the title page, the line over the bottom bar and the top of the Quests page name the same job
+    const g = await open('the middle', { change: { focus: 'story0', errand: undefined, untracked: undefined } })
+    const said = await g.page.evaluate(() => [...document.querySelectorAll('#quest strong, #quest span')].map((q) => q.textContent)); await g.page.reload(); await g.page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 })
+    const home = (await g.text('.arrival h2, .arrival p')).join(' | '); await g.shot('title'); ok(said.every((x) => home.includes(x)), 'title: ' + home + '; street: ' + said); await g.press('#begin'); await wait(2500); await g.quests(); await g.shot('top-followed'); ok((await g.text('.jr.doing')).join().includes(said[0]), 'Quests: ' + (await g.text('.jr.doing')).join().replace(/\n/g, ' ')); await g.close()
   },
   async lesson() { // the First Day's last lesson: Quests, the quest's log, close; then Go is there at once
     const { lessons } = await get('tutorial.js'), n = lessons.findIndex((l) => l[0] === 'track')
