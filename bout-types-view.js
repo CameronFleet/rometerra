@@ -58,7 +58,7 @@ export function typeBoard({ view, text, cast, still, pick, go }) {
   el.addEventListener('pointerdown', (e) => e.stopPropagation())
   el.addEventListener('click', (e) => {
     e.stopPropagation()
-    if (e.target.closest('.go')) return el.classList.add('gone'), set && (set.cells = null), go()
+    if (e.target.closest('.go')) return go()
     const k = e.target.closest('button')?.dataset.type
     if (k && set) show(k, pick(k))
   })
@@ -76,6 +76,8 @@ export function typeBoard({ view, text, cast, still, pick, go }) {
       el.hidden = false
       show(on)
     },
+    // He is on his way: no question any more, and no button.
+    going: () => (el.classList.add('gone'), set && (set.cells = null)),
     get shown() { return !!set },
     // Their own small pictures, over the city's: one for each window of the board. After the city is drawn.
     draw(dt) {

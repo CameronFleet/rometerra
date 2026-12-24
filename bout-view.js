@@ -624,7 +624,7 @@ export function sandStage(ctx) {
       if (!F.hold) walkOn()
     })
   }
-  const walkOn = () => ((F.hold = false), ctx.travel({ ...round(at(0, 5.5)), sand: 1 }))
+  const walkOn = () => ((F.hold = false), board6.going(), ctx.travel({ ...round(at(0, 5.5)), sand: 1 }))
   const board6 = typeBoard({ view, text, cast, still: calm, go: () => F?.hold && (ctx.sound('tap'), walkOn()), pick(k) {
     if (F?.mode !== 'walk' || k === F.b.style) return false
     ctx.sound('tap')
