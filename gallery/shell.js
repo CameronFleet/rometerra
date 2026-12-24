@@ -410,6 +410,7 @@ globalThis.study = {
 const book = atlas({ list, names, go: (id, k) => { spin = true; notes(false); whatsnew(false); show(id, k) }, pause: (on) => { covered = on; if (!on) wake() } })
 study.book = book
 resize()
+addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id !== now && list.some((q) => q.id === id)) { spin = true; notes(false); whatsnew(false); show(id) } })
 const first = location.hash.slice(1)
 if (list.length) await show(list.some((q) => q.id === first) ? first : list[0].id)
 else status.textContent = 'No buildings yet.'
