@@ -557,7 +557,7 @@ export function sandStage(ctx) {
     if (calm()) return
     F.puff ||= new T.IcosahedronGeometry(0.16, 0)
     for (let i = 0; i < n; i++) {
-      const m = board(F.puff, tint), a = random() * 2 * PI, v = 1 + random() * 2.2
+      const m = new T.Mesh(F.puff, ((F.sandy ||= {})[tint] ||= board(F.puff, tint).material)), a = random() * 2 * PI, v = 1 + random() * 2.2
       m.userData.kept = true
       stage.add(m)
       F.bits.push({ m, x, z, y: ground(x, z) + 0.1, vx: sin(a) * v, vz: cos(a) * v, vy: 1.4 + random() * 2, t: 0 })
@@ -1524,6 +1524,7 @@ export function sandStage(ctx) {
     for (const m of f.watch || []) m.geometry.dispose(), m.material.dispose(), m.removeFromParent()
     for (const g of [f.grille, f.door?.g, ...f.things.map((t) => t.m), ...f.bits.map((t) => t.m)]) g && free(g)
     f.puff?.dispose()
+    for (const m of Object.values(f.sandy || {})) m.dispose() // (one for all the dust of the bout)
     for (const e of [wave, callEl, shoutEl, sayEl, scene, todo, top, turnEl]) e.hidden = true
     scene.onclick = null
     document.body.classList.remove('onSand', 'questFight', 'sandQuiet', 'sandDone', 'sandIn')
