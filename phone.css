@@ -2349,7 +2349,8 @@ body:not(.desk) #veil section:is([data-page='Inventory'], [data-page='Equipment'
 }
 body:not(.desk) #veil section:is([data-page='Inventory'], [data-page='Equipment']) > .close {
   top: 0;
-  margin: 0 -4px 0 0;
+  /* (It floats: without the -12 px it reached below the title and pushed the numbers and the money 40 px to the left.) */
+  margin: 0 -4px -12px 0;
 }
 body:not(.desk) #veil section:is([data-page='Inventory'], [data-page='Equipment']) > .close + h1 {
   top: -8px;
@@ -2368,7 +2369,7 @@ body:not(.desk) #veil section:is([data-page='Inventory'], [data-page='Equipment'
   position: sticky;
   bottom: -10px;
   z-index: 1;
-  margin: 6px -12px -10px;
+  margin: 4px -12px -10px;
   padding: 4px 12px 10px;
   background: #141e26;
 }
@@ -2387,7 +2388,7 @@ body:not(.desk) #veil section[data-page='Inventory'] h1 small {
   letter-spacing: 0;
 }
 body:not(.desk) #veil section[data-page='Inventory'] .satHead {
-  margin: 0 2px 5px;
+  margin: 0 2px 3px;
   gap: 8px;
 }
 body:not(.desk) #veil section[data-page='Inventory'] .satHead > * {
@@ -2448,6 +2449,7 @@ body:not(.desk) #veil section[data-page='Equipment'] .stats div {
 }
 body:not(.desk) #veil section[data-page='Equipment'] .cadence {
   margin: 7px 0 0;
+  text-wrap: balance;
 }
 body:not(.desk) #veil section[data-page='Equipment'] .turnHint {
   grid-area: 3 / 2;
@@ -2488,13 +2490,19 @@ body:not(.desk) #veil section[data-page='Equipment'] .doll button span {
 /* Gear above his level: the level it asks for, on its picture. */
 body:not(.desk) #veil section[data-page='Equipment'] .doll button em {
   position: absolute;
-  left: 3px;
+  left: 2px;
   bottom: 3px;
-  padding: 0 3px;
+  padding: 0 2px;
   border-radius: 5px;
   background: #a3200f;
   color: #fff;
-  font: 700 10px/14px system-ui;
+  font: 700 9px/13px system-ui;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 389px) {
+  body:not(.desk) #veil section[data-page='Equipment'] .doll button span {
+    font-size: 11px;
+  }
 }
 body:not(.desk) #veil section[data-page='Equipment'] .doll button.under {
   grid-template-columns: 26px auto 1fr;
