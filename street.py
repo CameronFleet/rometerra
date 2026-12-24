@@ -5,8 +5,8 @@ spb0=60/104;BARS=24;N=nround(BARS*4*spb0);spb=N/SR/96
 def T(b): # swung eighths (57:43) and a phrase that breathes: a hair late towards the end of every fourth bar
     i=np.floor(b);f=b-i;f=f*1.14 if f<=.5 else .57+(f-.5)*.86;ph=(b/16)%1;return (i+f)*spb+.022*np.sin(np.pi*ph)**2*np.sign(ph-.35)*(ph>.35)
 # pass 3's own tune: it starts off the beat, like somebody who has just remembered something
-C=[[(.5,None),(.5,'G4'),(.5,'B4'),(.5,'A4'),(1,'G4'),(1,'D4')],[(.5,None),(.5,'E4'),(.5,'G4'),(.5,'F4'),(1,'C4'),(1,'E4')],[(.5,None),(.5,'E4'),(.5,'F4'),(.5,'G4'),(1,'A4'),(.5,'C5'),(.5,'A4')],[(2,'G4'),(2,None)],
-   [(.5,None),(.5,'G4'),(.5,'A4'),(.5,'G4'),(1,'B4'),(1,'D5')],[(.5,'C5'),(.5,'B4'),(.5,'A4'),(.5,'G4'),(1,'A4'),(1,'F4')],[(.5,'G4'),(.5,'F4'),(.5,'E4'),(.5,'D4'),(1,'C4'),(1,'E4')],[(3,'D4'),(1,None)]]
+C=[[(.5,None),(.5,'B4'),(.5,'C5'),(.5,'A4'),(1,'G4'),(1,'D4')],[(.5,None),(.5,'E4'),(.5,'G4'),(.5,'F4'),(1,'C4'),(1,'E4')],[(.5,None),(.5,'E4'),(.5,'F4'),(.5,'G4'),(1,'A4'),(.5,'C5'),(.5,'A4')],[(2,'G4'),(2,None)],
+   [(.5,None),(.5,'G4'),(.5,'A4'),(.5,'G4'),(1,'D5'),(1,'B4')],[(.5,'C5'),(.5,'B4'),(.5,'A4'),(.5,'G4'),(1,'A4'),(1,'F4')],[(.5,'G4'),(.5,'F4'),(.5,'E4'),(.5,'D4'),(1,'C4'),(1,'E4')],[(3,'D4'),(1,None)]]
 CHA=['D','C','D','F C','D','Am','G','F C','F Am','D'];CHB=['F','C F','C','Am','F','G Dm','F G','Am'];CHR=['D','F C','F Am','D']
 P={1:dict(A='lyre',B='tibia',R='both',ch=CHA+CHB+CHR+['D','F G'],stop=(9,21),seed=49),
    2:dict(A='pan',B='lyre',R='pan+tibia',ch=CHA+CHB+CHR+['D','F G'],stop=(9,21),seed=51),
