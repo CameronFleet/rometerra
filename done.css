@@ -32,13 +32,14 @@
 }
 #questCard.won h2 {
   margin: 0;
-  max-width: 100%;
+  width: max-content;
+  max-width: min(92vw, 700px);
   font: 700 clamp(26px, min(calc(124vw / var(--long)), 8.6vh), 64px)/1 Cinzel, Georgia, serif;
   color: #ffe9b8;
   text-shadow: 0 2px 0 #7a3a12, 0 4px 18px #000a;
   text-wrap: balance;
 }
-#questCard.won .moment { flex: 1 1 84px; min-height: 72px; max-height: 270px; width: 100%; z-index: 0; }
+#questCard.won .moment { flex: 1 1 84px; min-height: 72px; max-height: 270px; width: 100%; z-index: 0; display: grid; place-items: center; }
 #questCard.won .wreath { position: relative; width: 100%; height: 100%; overflow: visible; }
 #questCard.won .wreath .l path { fill: url(#dnL); }
 #questCard.won.main .wreath .l path { fill: url(#dnG); }
@@ -46,12 +47,9 @@
 #questCard.won.main .wreath .l path.stem { stroke: #c98a2c; }
 /* The light behind it: rays for the main story, a glow for the rest. */
 #questCard.won .glow {
-  position: absolute;
-  left: 50%;
-  top: 50%;
+  position: fixed; /* (centred by .moment's grid; so it neither ends at the column's edge nor makes the page scroll) */
   width: 760px;
   height: 760px;
-  margin: -380px;
   border-radius: 50%;
   background: radial-gradient(circle, #ffb84a55, #ffb84a18 34%, transparent 60%);
   pointer-events: none;
@@ -130,8 +128,7 @@
 @media (orientation: landscape) and (max-height: 520px) {
   #questCard.won article {
     display: grid;
-    grid-template: auto auto 1fr / 1fr 1.1fr;
-    align-content: center;
+    grid-template: auto auto 1fr auto / 1fr 1.1fr;
     gap: 4px 22px;
     width: min(800px, 100%);
     padding-inline: max(24px, env(safe-area-inset-left));
@@ -139,9 +136,10 @@
   #questCard.won .top { align-self: end; }
   #questCard.won h2 { font-size: clamp(22px, min(calc(54vw / var(--long)), 11vh), 44px); }
   #questCard.won .top, #questCard.won h2, #questCard.won .moment { grid-column: 1; justify-self: center; }
-  #questCard.won .moment { height: 44vh; }
-  #questCard.won ul { grid-area: 1 / 2 / 3; align-self: end; }
-  #questCard.won .foot { grid-area: 3 / 2; align-self: start; }
+  #questCard.won h2 { max-width: 100%; }
+  #questCard.won .moment { grid-row: 3 / 5; min-height: 0; max-height: none; height: 100%; }
+  #questCard.won ul { grid-area: 1 / 2 / 4; align-self: center; }
+  #questCard.won .foot { grid-area: 4 / 2; }
 }
 
 /* An errand done: small, at the top, gone by itself. */
