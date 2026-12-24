@@ -3266,7 +3266,7 @@ function* build(scene) {
       if (lies(-146 + ax + (j % 3) * 1.07, z + Math.floor(j / 3) * 1.03, 1, 1)) vase(-146 + ax + (j % 3) * 1.07, 0, z + Math.floor(j / 3) * 1.03, 0.46, j % 2 ? brick : trim)
   }
   batch(scene)
-  yield
+  yield 'land'
   const watch = yield* landscape(scene, cut, {
     vertexCount: () => placed() / 3,
     skip: () => pieces++, // (a streamed square keeps its number)
@@ -3518,7 +3518,7 @@ function* build(scene) {
   for (const q of lanes) q.splice(0, 4, ...q.map(metre))
   yield
   buildLandmarks(scene, cut, picks, spot)
-  yield
+  yield 'great'
   for (const { o, people: g } of buildGreats(scene, cut, picks, spot)) {
     // People who used to stand here and don't any more: their numbers stay free (five each), so whatever is built after them is
     // still the piece that was baked under its own number (stream-baked.js).
@@ -3534,7 +3534,7 @@ function* build(scene) {
   yield* buildTerraces(scene, cut)
   yield
   yield* buildKits(scene, cut, picks)
-  yield
+  yield 'houses'
   if (PLAN) for (const o of objects) if (o.style && !o.landmark) {
     base(scene, o)
     yield
@@ -3543,7 +3543,7 @@ function* build(scene) {
   dense = false
   yield
   yield* drapeSteps(scene, elevation, { level }) // before the crowd is added: floors, plazas and beds follow the hills
-  yield
+  yield 'people'
   watch.plant() // M3
   yield
   const life = yield* streetLife(scene, lanes)

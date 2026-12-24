@@ -1,0 +1,63 @@
+#dawn{position:fixed;inset:0;z-index:3;overflow:hidden;background:#0d1024;contain:strict;--w:max(100vw,102vh);--h:calc(var(--w)*.56);--b:8vh;--climb:.4}
+#dawn *{position:absolute}
+#dawn .sky,#dawn .cam,#dawn .veil{inset:0}
+#dawn .n{background:linear-gradient(#0a0e22,#161c3e 34%,#33305c 52%,#5b3f60 64%,#2a2036 78%)}
+#dawn .d{background:linear-gradient(#27396b,#6d6390 22%,#c98078 40%,#ffb066 54%,#ffd890 63%,#e8a26a 76%);opacity:0}
+#dawn .stars{inset:0 0 45%;background:radial-gradient(circle at 12% 18%,#fff 0 .8px,#0000 1.4px),radial-gradient(circle at 31% 62%,#ffeecf 0 .7px,#0000 1.3px),radial-gradient(circle at 58% 9%,#fff 0 .7px,#0000 1.2px),radial-gradient(circle at 79% 41%,#dfe6ff 0 1px,#0000 1.6px),radial-gradient(circle at 92% 77%,#fff 0 .6px,#0000 1.2px);background-size:173px 149px,211px 187px,139px 163px,257px 229px,191px 131px;opacity:.75}
+#dawn .cam{transform-origin:54% 60%}
+#dawn .city{left:50%;bottom:var(--b);width:var(--w);height:var(--h);margin-left:calc(var(--w)*-.485)}
+/* (The sun stands as show(0) puts it, for a page drawn before the script runs: below the hills.) */
+#dawn .sun{left:55%;top:31%;width:0;height:0;transform:translateY(calc(var(--h)*.2));opacity:.25}
+#dawn .sun b{width:calc(var(--w)*.075);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(#fffbe6 55%,#ffe3a0 66%,#ffc36a00 71%)}
+#dawn .sun u{width:calc(var(--w)*.95);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(#fff0b8d0,#ffc87890 9%,#ff9a5a55 24%,#ff7a4a22 45%,#ff7a4a00 68%)}
+#dawn .rays{width:calc(var(--w)*1.5);aspect-ratio:1;translate:-50% -50%;opacity:0;background:repeating-conic-gradient(from 4deg,#ffe2a000 0 7deg,#ffe2a03c 10deg,#ffe2a000 13deg 19deg,#ffe2a026 22deg,#ffe2a000 25deg 31deg);-webkit-mask:radial-gradient(#000 5%,#0000 62%);mask:radial-gradient(#000 5%,#0000 62%)}
+#dawn .lay,#dawn .lay img{inset:0;width:100%;height:100%}
+#dawn .lay img+img{opacity:0}
+#dawn .lay.off{opacity:0}
+#dawn .under{inset:92% 0 -60vh;background:#1b1520}
+#dawn .mist{left:-30%;width:160%;height:26%;background:radial-gradient(closest-side at 22% 60%,#8d86b080,#8d86b000),radial-gradient(closest-side at 55% 45%,#8d86b070,#8d86b000),radial-gradient(closest-side at 83% 65%,#8d86b080,#8d86b000);animation:drift 26s ease-in-out infinite alternate}
+#dawn .mist.g{background:radial-gradient(closest-side at 20% 55%,#ffd59a99,#ffd59a00),radial-gradient(closest-side at 50% 60%,#ffd59a88,#ffd59a00),radial-gradient(closest-side at 80% 50%,#ffd59a99,#ffd59a00);opacity:0;animation-duration:19s}
+#dawn .flock{left:44%;top:58%}
+#dawn .bird{opacity:0}
+#dawn .go .bird{animation:fly 5.5s cubic-bezier(.3,.1,.6,1) var(--t) both}
+#dawn .bird i{width:calc(var(--s)*9px);height:calc(var(--s)*5px);background:#2a1a24;animation:flap .34s ease-in-out infinite alternate}
+#dawn .bird i:first-child{right:0;clip-path:polygon(100% 100%,0 0,72% 38%);transform-origin:100% 100%}
+#dawn .bird i:last-child{left:0;clip-path:polygon(0 100%,100% 0,28% 38%);transform-origin:0 100%}
+#dawn .veil{background:linear-gradient(#0b0d1ecc,#0b0d1e00 34%,#14101400 77%,#1611149e 86%,#161412 92%)}
+#dawn .veil.low{background:linear-gradient(#14101400 58%,#161114cc 80%,#161412)}
+#dawn .flash{inset:-10%;background:radial-gradient(circle at 54% 42%,#fff6d8,#ffd993 34%,#ffb565 80%);opacity:0}
+#tally{width:min(78vw,330px,100%);margin:0 auto;font:400 15px/1.35 Georgia,serif;color:#f3e6c8;text-align:center;text-shadow:0 1px 6px #000}
+#tally .num{display:flex;justify-content:center;align-items:baseline;gap:12px;font:400 34px/1 Cinzel,Georgia,serif;color:#ffdf9e;letter-spacing:2px}
+#tally .num span{font:15px/1 Georgia,serif;letter-spacing:.5px;color:#f3e6c8;min-width:2.6em;text-align:left}
+#tally .road{position:relative;height:3px;margin:13px 0 12px;border-radius:2px;background:#f3e6c833;overflow:hidden}
+#tally .road i{position:absolute;inset:0;border-radius:2px;background:linear-gradient(90deg,#a8552a,#ffd88a);transform:translateX(-100%)}
+#tally p{margin:0;min-height:2.7em}
+@keyframes drift{to{transform:translateX(9%)}}
+@keyframes flap{to{transform:scaleY(-.55)}}
+@keyframes fly{0%{transform:none;opacity:0}10%{opacity:1}85%{opacity:.9}to{transform:translate(var(--x),var(--y)) scale(.45);opacity:0}}
+@media (orientation:landscape){#dawn{--climb:.235;--w:max(100vw,150vh);--b:min(0px,calc(100vh - var(--h) - 2vh))}}
+#welcome.loading{background:none}
+#welcome.arrived .arrival{animation:arrive .7s ease-out both}
+@keyframes arrive{from{opacity:0}}
+#tally button{margin-top:10px;font:inherit;padding:10px 22px;border:1px solid #c9a35a;border-radius:14px;background:#7a2a1e;color:#f3e6c8}
+#tally button[hidden]{display:none}
+#dawn.leaves{pointer-events:none}
+@media (prefers-reduced-motion:reduce){#dawn *,#tally *,#welcome.arrived .arrival{animation:none!important;transition:none!important}#dawn .flock,#dawn .rays{display:none}}
+#welcome .mast{position:relative}
+#built{position:absolute;left:50%;top:100%;translate:-50%;width:max-content;max-width:90vw;margin:14px 0 0;font:15px/1.35 Georgia,serif;color:#fff3d1;text-shadow:0 1px 6px #000}
+/* A soft dark ground for the numbers: they end up on sunlit roofs. */
+#tally{position:relative}
+#tally::before{content:'';position:absolute;inset:-34px -40px -26px;z-index:-1;background:radial-gradient(closest-side,#120d0bd9,#120d0b99 55%,#120d0b00)}
+#tally .num{text-shadow:0 0 3px #120d0b,0 2px 10px #120d0b}
+/* (Nothing but the city and the title is shown before Begin: phone.css and style.css. This is.) */
+body.opening > #dawn{display:block!important}
+body.opening > #sorry{display:grid!important}
+/* While it creeps, the numbers are a strip that slides past a window of one line. */
+#tally .num :is(b,span){position:relative;font-weight:400;line-height:1.2}
+#tally .num.creeps :is(b,span){color:transparent;text-shadow:none;clip-path:inset(0 -2em)}
+#tally .num i{position:absolute;top:0;font-style:normal;white-space:nowrap;text-shadow:0 0 3px #120d0b}
+#tally .num b i{right:0;text-align:right;color:#ffdf9e}
+#tally .num span i{left:0;color:#f3e6c8}
+/* Begin stands on sunlit roofs until the city is there. */
+#welcome.loading.arrived{background:linear-gradient(#120d0b00 48%,#120d0bb8 64%,#120d0be0 84%,#161412)}
+#dawn #lR{top:-2.6%}

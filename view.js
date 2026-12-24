@@ -180,6 +180,7 @@ export function* createView(canvas, state) {
   yield
   let { cut, actors, picks, life, watch } = yield* citySteps(rome) // M3: cut, actors and picks are swapped in a region
   for (const list of [yardCells, landmarkCells]) list.clear() // the trees are planted: nothing asks again
+  yield 'streets'
   // Round 14: paved, named Roman streets and the traffic on them.
   // (On the bigger map the footway is carried to the house fronts.)
   const fronts = PLAN ? frontsOf(homes) : []

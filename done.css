@@ -33,7 +33,7 @@
 #questCard.won h2 {
   margin: 0;
   width: max-content;
-  max-width: min(92vw, 700px);
+  max-width: min(100%, 700px); /* (of the column: 92vw was a few px more than a phone's) */
   font: 700 clamp(26px, min(calc(124vw / var(--long)), 8.6vh), 64px)/1 Cinzel, Georgia, serif;
   color: #ffe9b8;
   text-shadow: 0 2px 0 #7a3a12, 0 4px 18px #000a;

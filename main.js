@@ -106,6 +106,8 @@ if (!whole()) {
   throw Error('Files of two builds')
 }
 globalThis.rome?.started()
+const load = globalThis.rome?.load // the loading screen (loading.js)
+load?.to('plan')
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
   veil = $('#veil'),
@@ -238,7 +240,9 @@ if (streaming) await loadBaked()
 let wakeIn = null
 let view
 try {
-  view = await inTurns(createView(canvas, s))
+  load?.to('city')
+  view = await inTurns(createView(canvas, s), 100, load?.built) // (each turn waits for a picture to be drawn: ten a second are enough while nothing can be touched)
+  load?.to('ground')
   seal()
   if (!walkable(Math.round(p.x), Math.round(p.z))) Object.assign(p, nearest(p)) // the view adds a few walls of its own (old gates)
   // Saved in a great building's room, which has yet to be fetched: he waits on the step, and is back in as soon as it is there.
@@ -249,13 +253,14 @@ try {
     wakeIn = { from, out }
   }
 } catch (error) {
-  $('#coming')?.remove()
+  load?.drop()
   veil.hidden = false
   panel.innerHTML =
     '<h1>Rome needs WebGL 2</h1><p>Enable graphics acceleration and reload in a modern browser.</p>'
   throw error
 }
 if (!regionOf(p)) await inTurns(view.settle(p)) // the ground in sight, as part of loading: the title has the city behind it
+load?.to('light')
 // Round 13: other players (presence and chat only; saves stay here). Offline, nothing changes.
 const mp = multiplayer({ s, p, view, notify: (m) => notify(m) })
 // The quest-complete line, level-ups, storyline cards and street names take turns; a story card or an
@@ -1820,20 +1825,19 @@ function menu(name, auto = false) {
   const teachingSkills = !auto && name === 'Skills' && s.intro === 6
   if (teachingSkills) teach('skills')
   if (name === 'Inventory') {
+    const undo = undoDrop ? actions(btn('Undo drop · ' + title(undoDrop.k), 'recover', true)) : ''
+    const lesson = s.intro === 4 && (!spare(s, 'bread') || s.meal >= healing.bread) ? btn('Eat a practice ration', 'practiceFood', true) : ''
+    const full = grid(s, btn, !desk).replace('<span>', m1.door('papers') + '<span>') // (his papers, beside what he carries)
+    const notes = [...(s.laurel ? ['Laurel · ' + s.laurel + ' harvests left'] : []), ...(s.meal ? ['Prepared · +' + s.meal + ' HP'] : [])]
     display(
       name,
-      'Inventory',
-      (undoDrop ? actions(btn('Undo drop · ' + title(undoDrop.k), 'recover', true)) : '') +
-        (s.intro === 4 && (!spare(s, 'bread') || s.meal >= healing.bread)
-          ? btn('Eat a practice ration', 'practiceFood', true)
-          : '') +
-        (desk ? grid(s, btn).replace('Hold for actions', 'Right-click or hold for actions') : grid(s, btn)).replace('</b><span>', '</b>' + m1.door('papers') + '<span>') + // (his papers, beside what he carries)
-        (s.laurel ? '<p>Laurel · ' + s.laurel + ' harvests left</p>' : '') +
-        (s.meal ? '<p>Prepared · +' + s.meal + ' HP</p>' : ''),
+      desk ? 'Inventory' : 'Inventory <small>' + contents(s).length + ' / 30</small>',
+      desk ? undo + lesson + full.replace('Hold for actions', 'Right-click or hold for actions') + notes.map((n) => '<p>' + n + '</p>').join('')
+        : full.replace(/<small>.*?<\/small>/, (hint) => (undo || lesson || hint) + (notes.length ? '<small>' + notes.join(' · ') + '</small>' : '')), // (one screen: what he can do now stands where the hint was)
       'carry',
     )
   } else if (name === 'Equipment') {
-    display(name, 'Equipment', doll(s, fighter(s), btn), 'carry')
+    display(name, 'Equipment', doll(s, fighter(s), btn, !desk), 'carry')
     const host = $('.portrait')
     if (!(s.tips & 16)) {
       host.classList.add('teachTurn')
@@ -3989,4 +3993,5 @@ if (stats) stats.panel({ view, p })
 // Set the camera and hit regions before accepting the first pointer event.
 loop(performance.now())
 canvas.style.visibility = ''
+load?.done()
 if (goes(visit)) $('#begin').click() // (he chose to go on here, one-tab.js)
