@@ -16,7 +16,7 @@ const { default: models } = await import('../tools/street/models/kit-porticoes.j
 const { publicFiles } = await import('../files.js')
 const { gzipSync } = await import('node:zlib')
 const { readFileSync } = await import('node:fs')
-const IDS = ['northvote', 'diribitorium', 'navalia', 'southporticus', 'liviawalk'].filter((id) => !OFF.includes(id))
+const IDS = ['northvote', 'diribitorium', 'navalia', 'southporticus', 'liviawalk', 'octavius', 'philippus', 'minucia'].filter((id) => !OFF.includes(id))
 const scene = new T.Scene(), out = city(scene)
 scene.updateMatrixWorld(true)
 const of = (id) => out.picks.filter((m) => m.name === id).map((m) => m.userData.kit)
@@ -25,7 +25,8 @@ const all = Object.fromEntries(IDS.map((id) => { const { x, z, width: w, depth: 
 test('all stand, can be tapped and can fade, and no old drawing is left', () => {
   for (const id of IDS) {
     assert.ok(takes({ id }), id)
-    assert.ok(of(id).length > 8 && of(id).every(Boolean), id)
+    const taps = all[id].filter((q) => q.boxes?.length).length // (small ones are 4 or 5 parts)
+    assert.ok(taps > 3 && of(id).length === taps && of(id).every(Boolean), `${id}: ${of(id).length} of ${taps}`)
     assert.ok(!out.cut.some((o) => o.k === id), id + ': the old drawing still fades')
     assert.ok(out.cut.terraces.some((o) => o.kit && o.k.startsWith(id)), id + ': it cannot fade')
   }
