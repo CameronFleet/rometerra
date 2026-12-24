@@ -273,6 +273,13 @@ Rows for choosing a type at the gate. Same marks; opened on 24 December 2026. �
 | typeProvocator | The provocator, “the challenger”, was already known to Cicero. | H | Known: the name, in Cicero, Pro Sestio 134 (56 BC). A relief in Berlin (third century AD) shows a small breastplate, visored helmet without crest or brim, curved shield, short straight sword, padded right arm and greave on the left leg. Likely: he fought only other provocators. |
 | typeDimachaerus | The dimachaerus, “two knives”, is little more than a name. | A | Known: the name, in Artemidorus 2.32 (second century AD), as quoted in Greek in Rigault’s notes. An inscription from Lyon (CIL XIII 1997) is reported, not opened. No certain picture. Ours: nearly everything he wears, and how he fights. |
 
+**What the figures show** ([gladiator-kit.js](gladiator-kit.js)).
+
+- **From photographs** (Wikimedia Commons, as labelled there; nothing was measured): helmets in Naples labelled murmillo, secutor and provocator, and one in the Louvre labelled Thracian. They gave the murmillo’s arched brim and pierced grille; the secutor’s smooth egg shape, thin fin, two small eyeholes and flared collar; and the provocator’s rimmed round helmet with two large barred windows.
+- **From the rows above:** the Samnite’s shield, single greave and plumes; the Thracian’s griffin, bent blade and tall greaves; the hoplomachus’s spear, round shield and dagger; the net man’s bare head, padded left arm and shoulder plate; the provocator’s breastplate.
+- **From a description only:** the small trident on the net man’s shoulder plate, after one reported from the barracks at Pompeii. No photograph was seen.
+- **Invented:** all colours, shield devices and buckles; the shape and size of the murmillo’s fish (Festus gives only the word, and the bronzes seen have a tall box crest); the net man’s headband; the way the provocator’s feathers lie; the hoplomachus’s blue plume; the sandals (they probably fought barefoot); everything the Gaul wears and carries; everything the dimachaerus wears, and the shape of his blades.
+
 ## Sand and dust: the Circus
 
 For the quest Both Hands and the races after it ([quests/text-races.js](quests/text-races.js)). Marks as in the section above. Each source was opened for these rows on 23 December 2026, in Latin or in translation.
