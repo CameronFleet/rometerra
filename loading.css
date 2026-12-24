@@ -1,4 +1,4 @@
-#dawn{position:fixed;inset:0;z-index:3;overflow:hidden;background:#0d1024;contain:strict;--w:max(100vw,102vh);--h:calc(var(--w)*.56);--b:8vh}
+#dawn{position:fixed;inset:0;z-index:3;overflow:hidden;background:#0d1024;contain:strict;--w:max(100vw,102vh);--h:calc(var(--w)*.56);--b:8vh;--climb:.4}
 #dawn *{position:absolute}
 #dawn .sky,#dawn .cam,#dawn .veil{inset:0}
 #dawn .n{background:linear-gradient(#0a0e22,#161c3e 34%,#33305c 52%,#5b3f60 64%,#2a2036 78%)}
@@ -25,7 +25,7 @@
 #dawn .veil{background:linear-gradient(#0b0d1ecc,#0b0d1e00 34%,#14101400 77%,#1611149e 86%,#161412 92%)}
 #dawn .veil.low{background:linear-gradient(#14101400 58%,#161114cc 80%,#161412)}
 #dawn .flash{inset:-10%;background:radial-gradient(circle at 54% 42%,#fff6d8,#ffd993 34%,#ffb565 80%);opacity:0}
-#tally{width:min(78vw,330px);margin:0 auto;font:400 15px/1.35 Georgia,serif;color:#f3e6c8;text-align:center;text-shadow:0 1px 6px #000}
+#tally{width:min(78vw,330px,100%);margin:0 auto;font:400 15px/1.35 Georgia,serif;color:#f3e6c8;text-align:center;text-shadow:0 1px 6px #000}
 #tally .num{display:flex;justify-content:center;align-items:baseline;gap:12px;font:400 34px/1 Cinzel,Georgia,serif;color:#ffdf9e;letter-spacing:2px}
 #tally .num span{font:15px/1 Georgia,serif;letter-spacing:.5px;color:#f3e6c8;min-width:2.6em;text-align:left}
 #tally .road{position:relative;height:3px;margin:13px 0 12px;border-radius:2px;background:#f3e6c833;overflow:hidden}
@@ -35,7 +35,7 @@
 @keyframes turn{to{transform:rotate(1turn)}}
 @keyframes flap{to{transform:scaleY(-.55)}}
 @keyframes fly{0%{transform:none;opacity:0}10%{opacity:1}85%{opacity:.9}to{transform:translate(var(--x),var(--y)) scale(.45);opacity:0}}
-@media (orientation:landscape){#dawn{--w:max(100vw,150vh);--b:min(0px,calc(100vh - var(--h) - 2vh))}}
+@media (orientation:landscape){#dawn{--climb:.28;--w:max(100vw,150vh);--b:min(0px,calc(100vh - var(--h) - 2vh))}}
 #welcome.loading{background:none}
 #welcome.arrived .arrival{animation:arrive .7s ease-out both}
 @keyframes arrive{from{opacity:0}}

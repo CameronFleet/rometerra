@@ -27,7 +27,7 @@ globalThis.romeDawn = (art) => {
     set($('.sky.d'), { opacity: smooth(0.1, 0.85, p).toFixed(3) }, ms, how)
     set($('.low'), { opacity: (1 - smooth(0.7, 1, p)).toFixed(3) }, ms, how)
     set($('.stars'), { opacity: (0.75 * (1 - smooth(0.1, 0.5, p))).toFixed(3) }, ms, how)
-    set($('.sun'), { transform: `translateY(calc(var(--h)*${(0.2 - 0.4 * p).toFixed(4)}))`, opacity: (0.25 + 0.75 * smooth(0, 0.5, p)).toFixed(3) }, ms, how)
+    set($('.sun'), { transform: `translateY(calc(var(--h)*(.2 - var(--climb)*${p.toFixed(4)})))`, opacity: (0.25 + 0.75 * smooth(0, 0.5, p)).toFixed(3) }, ms, how)
     set($('.rays'), { opacity: smooth(0.55, 1, p).toFixed(3) }, ms, how)
     for (const m of all('.mist')) set(m, { opacity: (m.classList.contains('g') ? smooth(0.4, 0.9, p) * 0.9 : 1 - smooth(0.35, 0.85, p)).toFixed(3) }, ms, how)
     set($('.cam'), { transform: `scale(${(1 + 0.07 * p).toFixed(4)})` }, ms, how)
