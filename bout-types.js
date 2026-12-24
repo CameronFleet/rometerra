@@ -23,7 +23,7 @@ export const TYPES = {
   },
   hoplomachus: {
     name: 'Hoplomachus', gear: 'Long spear, small round shield', beats: 'dimachaerus', loses: 'provocator',
-    acc: 24, def: 19, hit: 9, speed: 3, reach: 3.4, guard: 0.14, toll: 1, max: 80, pace: 0.96,
+    acc: 24, def: 19, hit: 8.4, speed: 3, reach: 3.4, guard: 0.14, toll: 1, max: 80, pace: 0.96,
     kit: { weapon: 'hasta', shield: 'parma', head: 'coolus', legs: 'greaves' }, pole: true,
   },
   provocator: {
