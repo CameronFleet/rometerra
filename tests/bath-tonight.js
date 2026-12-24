@@ -55,6 +55,8 @@ try {
   await go(58.4, -33.4, 0.1, 0.3, 16); await shot('day-ball')
   await go(-57.2, -23, 0.1, 0.35, 15); await shot('day-wrestlers')
   await go(0, -48.6, 0, 0.42, 15); await shot('day-pool')
+  await page.evaluate((q) => window.__t.travel(q), at(15.6, -49)); await page.waitForTimeout(5000); await shot('day-corner') // (the corner by the painted wall, walked to, the lens where the game puts it)
+  await go(0, -48.6, 0, 0.42, 15)
   const count = () => page.evaluate(() => { const v = window.__t.view, m = v.renderer.info; let n = 0; v.scene.traverse(() => n++); return { geometries: m.memory.geometries, textures: m.memory.textures, objects: n, elements: document.querySelectorAll('*').length } })
   console.log('before', JSON.stringify(await count()), mine() + ' MB')
   for (let i = 1; i <= 5; i++) {
