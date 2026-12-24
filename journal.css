@@ -25,7 +25,7 @@ section[data-page='Journal'] > hr { display: none }
 .jc.on svg [fill='#141e26'] { fill: none }
 .jc.off { border: 1.5px dashed #ffdcac80; background: none; color: #ffecd7c4 }
 .jh { margin: 0; padding-top: 7px; font: 600 14px/20px Cinzel, Georgia, serif; color: var(--gold, #ffd396) }
-.jr, .jf, .jw { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 4px 0; background: none; border: 0; border-radius: 0; border-bottom: 1px solid #ffffff17; color: inherit; font: 500 15.5px/1.2 system-ui, sans-serif; text-align: left }
+.jr, .jw { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 4px 0; background: none; border: 0; border-radius: 0; border-bottom: 1px solid #ffffff17; color: inherit; font: 500 15.5px/1.2 system-ui, sans-serif; text-align: left }
 .jr svg { flex: 0 0 24px; width: 24px; height: 24px }
 .jr b { flex: 0 1 auto; font-weight: 620 }
 .jr b, .jr .e { white-space: nowrap }
@@ -33,7 +33,7 @@ section[data-page='Journal'] > hr { display: none }
 .jr.long .e { font-size: 12px }
 .jr.long b { font-size: 14.8px }
 .jr { position: relative; overflow: hidden }
-.jr .e, .jf span { flex: 1 1 0; min-width: 0; text-align: right; font-size: 13px; color: #ffecd7c4 }
+.jr .e { flex: 1 1 0; min-width: 0; text-align: right; font-size: 13px; color: #ffecd7c4 }
 .jr.done b { color: #6fd37c }
 .jr.active b { color: #f2cc55 }
 .jr.ready b { color: #ffe3a0 }
@@ -52,8 +52,11 @@ section[data-page='Journal'] > hr { display: none }
 .jr.doing .e { flex: 0 0 auto }
 .jpay { margin: 8px 0 0; font-size: 14px; line-height: 1.4 }
 .jpay b { color: var(--gold, #ffd396) }
-.jf b { font: 600 14px/1.2 Cinzel, Georgia, serif; color: var(--gold, #ffd396) }
+.jl { display: flex; align-items: center }
+.jl .jh { flex: 1 1 auto; min-width: 0; padding: 0 }
+.jf { flex: 0 0 auto; min-width: 88px; min-height: 44px; padding: 0 0 0 16px; background: none; border: 0; color: #ffecd7c4; font: 500 13px/1 system-ui, sans-serif; text-align: right }
 .jf span::after { content: ' ⌄' }
+.jf[aria-expanded='true'] span::after { content: ' ⌃' }
 .jw { justify-content: space-between; margin: 2px 0 4px; padding: 4px 12px; border: 1px solid #f2cc5588; border-radius: 12px; background: #f2cc551c; font-size: 14px }
 .jw b { color: #f2cc55 }
 /* One quest. */

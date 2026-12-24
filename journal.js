@@ -102,7 +102,9 @@ export function journal(ctx) {
   const { s, reg, btn, actions, placeOf, placeLine } = ctx
   const store = () => localStorage
   let only = '' // the one kind he asked to see: until he taps it again or opens the page anew
-  const unfolded = new Set() // story lines he has opened though all of it is put away
+  const unfolded = new Set() // story lines whose folded quests he has opened
+  let front = null // the story lines with something to do, as they stood when the page was opened: nothing jumps while he looks
+  const small = () => innerHeight < 600 // a small phone: two lines Near you, and the done ones folded like the locked
   const far = (step) => (step && step.type !== 'card' && placeOf(step) ? Math.round(ctx.distance(placeOf(step))) + ' m' : '')
   const where = (r) => far(r.step) || (r.status === 'ready' ? 'starts anywhere' : '') // (it opens with a page, wherever he is)
   const long = (r) => r.name.length + r.need.length > 38
@@ -126,7 +128,7 @@ export function journal(ctx) {
     const his = on ? '<button class="jr fo doing" data-act="m1 now"><b><span>You’re doing:</span> ' + esc(on.said[0]) + '<small>' + esc(on.said[1]) + '</small></b><span class="e">' + (jobs && on.at ? Math.round(ctx.distance(on.at)) + ' m ' : '') + '›</span></button>' : ''
     const some = !jobs ? [] : every.filter((r) => r.status === 'ready' && r.step && placeOf(r.step)).map((r) => ({ d: ctx.distance(placeOf(r.step)), html: () => row(r) }))
       .concat(jobs.map((e) => ({ d: e.d, html: () => '<button class="jr ready near" data-act="errand ' + e.id + '"><i class="' + e.kind + '" aria-hidden="true">' + sign[e.kind] + '</i><b>' + esc(e.name) + '</b><span class="sr">, errand</span><span class="e">' + Math.round(e.d) + ' m ›</span></button>' })))
-      .sort((a, b) => a.d - b.d).slice(0, his ? 2 : 3)
+      .sort((a, b) => a.d - b.d).slice(0, his || small() ? 2 : 3)
     return his || some.length ? '<h2 class="jh">Near you</h2>' + his + some.map((q) => q.html()).join('') : ''
   }
   function list() {
@@ -143,10 +145,15 @@ export function journal(ctx) {
     const fresh = off.has('done') ? every.filter((r) => r.status === 'done' && !known.has(r.id)) : []
     if (fresh.length) out += '<button class="jw" data-act="m1 show done"><span><i>✓</i> Finished: ' + esc(fresh[0].name) + (fresh.length > 1 ? ' and ' + (fresh.length - 1) + ' more' : '') + '</span><b>Show done</b></button>'
     out += near(every)
-    for (const g of all) {
-      const seen = unfolded.has(g.id) ? g.rows : g.rows.filter((r) => !off.has(r.status))
-      if (seen.length) out += '<h2 class="jh">' + esc(g.name) + '</h2>' + seen.map(row).join('')
-      else out += '<button class="jf" data-act="m1 unfold ' + g.id + '" aria-expanded="false"><b>' + esc(g.name) + '</b><span>' + g.rows.length + ' done</span></button>'
+    front ??= new Set(all.filter((g) => g.rows.some((r) => ['active', 'ready'].includes(r.status))).map((g) => g.id))
+    for (const g of [...all.filter((g) => front.has(g.id)), ...all.filter((g) => !front.has(g.id))]) {
+      // What he can do, then what is done, then what is locked. The locked ones lie folded in the heading's own line; the done ones too on a small
+      // phone, or when they are hidden and nothing else is there.
+      const by = (...k) => g.rows.filter((r) => k.includes(r.status)), open = unfolded.has(g.id), done = by('done'), locked = by('locked'), away = off.has('done')
+      const fold = away ? done.length === g.rows.length : small()
+      const folded = [...(fold ? done : []), ...locked], seen = [...by('active', 'ready'), ...(away || fold ? [] : done), ...(open ? folded : [])]
+      const says = [fold && done.length && done.length + ' done', locked.length && locked.length + ' locked'].filter(Boolean).join(' · ')
+      out += (says ? '<div class="jl"><h2 class="jh">' + esc(g.name) + '</h2><button class="jf" data-act="m1 unfold ' + g.id + '" aria-expanded="' + open + '" aria-label="' + esc(g.name) + ', ' + says + '"><span>' + says + '</span></button></div>' : '<h2 class="jh">' + esc(g.name) + '</h2>') + seen.map(row).join('')
     }
     const jobs = ctx.errands()
     return out + (jobs ? '<h2 class="jh">Work about town</h2><button class="jdoor" data-act="errands"><span>Errands · ' + jobs + '<small>Stories, odd jobs and contracts, on the map</small></span><span aria-hidden="true">›</span></button>' : '') + roman()
@@ -240,8 +247,8 @@ export function journal(ctx) {
       write(store, off, rows(s, reg).filter((r) => r.status === 'done').map((r) => r.id))
       unfolded.clear()
     },
-    fresh: () => (only = ''), // (the page is opened anew)
-    unfold: (id) => unfolded.add(id),
+    fresh: () => ((only = ''), (front = null), unfolded.clear()), // (the page is opened anew)
+    unfold: (id) => unfolded.delete(id) || unfolded.add(id),
     feudPlace: () => { const m = mission(s); return m && { at: m.site } },
   }
 }
