@@ -1976,9 +1976,9 @@ function figure(
     const shoe = id === 'rex' ? 0xa93229 : id === 'mettius' ? 0x573223 : kit.feet ? wood : skin
     cyl(0, k - 0.129, 0, 0.122, 0.268, shoe, 8)
     box(0, k - 0.251, 0.056, 0.257, 0.131, 0.398, shoe)
-    box(0, k - 0.315, 0.061, 0.271, 0.064, 0.415, dark)
+    box(0, k - 0.315, 0.061, 0.271, 0.064, 0.415, bare ? skin : dark) // (gladiators: bare feet)
     if (id === 'mettius') cyl(0, k - 0.026, 0, 0.154, 0.106, wood, 8)
-    else if (id !== 'rex')
+    else if (id !== 'rex' && !bare)
       for (const z of [0.046, 0.155]) box(0, k - 0.229, z, 0.269, 0.141, 0.055, kit.feet ? trim : wood)
     if (kit.feet) box(0, k - 0.279, 0.211, 0.267, 0.084, 0.129, 0x613427)
     if (kit.legs) {

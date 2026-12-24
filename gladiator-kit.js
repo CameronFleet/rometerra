@@ -98,8 +98,8 @@ function visor(b, c, edge, grille = 'wide') {
   b.slab([[0.5, 1.76], [0.565, 1.76], [0.535, 1.6], [0.385, 1.38], [0.32, 1.42], [0.47, 1.6]], 0.07, edge, { plane: 'zy' })
   if (grille === 'wide') {
     b.shell([[0.49, 2.06], [0.49, 1.74]], GAP, { a0: -1.32, a1: 1.32, n: 8 })
-    for (let i = -4; i <= 4; i++) { const a = i * 0.27; b.box(0.525 * sin(a), 1.9, 0.525 * cos(a), i ? 0.03 : 0.07, 0.32, 0.03, edge, 0, a) }
-    for (const y of [1.81, 1.89, 1.97]) b.shell([[0.54, y + 0.013], [0.54, y - 0.013]], edge, { a0: -1.32, a1: 1.32, n: 8 })
+    for (let i = -4; i <= 4; i++) { const a = i * 0.27; const top = min(2.05, 1.77 + 0.36 * ((1 + cos(a)) / 2) ** 1.2); b.box(0.525 * sin(a), (1.74 + top) / 2, 0.525 * cos(a), i ? 0.03 : 0.07, top - 1.74, 0.03, edge, 0, a) }
+    for (const y of [1.81, 1.89, 1.97]) b.shell([[0.54, y + 0.013], [0.54, y - 0.013]], edge, { a0: y > 1.9 ? -1 : -1.3, a1: y > 1.9 ? 1 : 1.3, n: 8 })
     b.shell([[0.535, 1.775], [0.555, 1.74]], edge, { a0: -1.35, a1: 1.35, n: 8 })
   } else {
     // Two round windows, barred.
@@ -318,6 +318,11 @@ const chest = {
     b.cyl(0, 1.16, 0, [0.4, 0.4], 0.06, HIDE, { n: 12, open: true })
   },
   retiarius(b) {
+    // His dagger, through the belt at the right.
+    b.box(-0.31, 0.83, 0.42, 0.1, 0.34, 0.06, 0x5d2621, 0, -0.62, 0.2)
+    b.box(-0.325, 1.02, 0.42, 0.2, 0.05, 0.08, BRIGHT, 0, -0.62, 0.2)
+    b.box(-0.345, 1.12, 0.42, 0.065, 0.18, 0.065, 0x3a5a66, 0, -0.62, 0.2)
+    b.ball(-0.365, 1.22, 0.42, 0.055, 0.055, 0.055, BRIGHT, 6, 4)
     // The strap that carries the shoulder plate.
     b.box(0.0, 1.27, 0.425, 0.075, 0.66, 0.06, HIDE, 0.12, 0, -0.86)
     b.box(0.0, 1.27, -0.425, 0.075, 0.66, 0.06, HIDE, -0.12, 0, -0.86)
@@ -627,7 +632,7 @@ export const packAway = () => { for (const g of arms.values()) g.dispose(); arms
 
 // ---- Known, likely and ours (FACTS.md has the sources). The look is the first century's, when the helmets of Pompeii begin.
 // Looked at in photographs: Naples (murmillo, secutor and provocator helmets), the Louvre (a Thracian's). Nothing was measured.
-//   All: bare chest, cloth, broad belt, padded sword arm: likely. Colours, buckles and devices on the shields: ours.
+//   All: bare chest and feet, cloth, broad belt, padded sword arm: likely. Colours, buckles and devices on the shields: ours.
 //   Brim arched over the brow and swept down at the sides, the face behind a pierced grille with a ridge: those bronzes.
 //   Murmillo: a fish on the helmet is Festus's word; its shape, size and colour are ours (the bronzes carry a tall box crest).
 //   Thracian: griffin crest, tall greaves over quilting, small squarish shield, a blade not straight. Its size is ours.
