@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { slide, inside, create, step, go, place, edges, dice, FEEL, LAP, START, COLOURS, LEVEL, tutor, part, reason, keyLean, KEYED } from '../chariot.js'
+import { slide, inside, create, step, go, place, edges, dice, FEEL, LAP, START, COLOURS, LEVEL, tutor, part, reason, keyLean, KEYED, HITS } from '../chariot.js'
 import * as bots from '../chariot-bots.js'
 import { floor, hands } from '../tools/street/plan/circus.js'
 import { run } from './chariot-sim.js'
@@ -145,8 +145,32 @@ test('a held key never touches a post; a second press leans all the way; a drive
   let cracks = 0, crash = 0; for (let i = 1; i <= 60; i++) { const o = run(i, bots.keyed(bots.practised), { you: 'white' }); cracks += o.crack; crash += o.crash }
   assert.ok(crash <= 6, `crashed ${crash} in 60 races, cracked ${cracks}`)
 })
-test('dragged behind them, a word stands for a second at least', () => {
-  let n = 0
-  for (let seed = 1; seed < 30; seed++) { const { r, on } = race(seed, bots.reckless); let was = '', since = 0; while (!r.over && r.t < 200) { on(); const q = r.you, m = tutor(r, q), now = q.state === 'drag' && m.say === 'spare' ? 'spare' + m.side : ''; if (now !== was) { if (was && now) n++, assert.ok(r.t - since > 1, `${was} for ${(r.t - since).toFixed(2)} s`); was = now; since = r.t } } }
-  assert.ok(n > 3, 'changes ' + n)
+test('dragged behind them, one word leads him to the spare: it changes only when the spare does', () => {
+  let drags = 0, got = 0
+  for (let seed = 1; seed < 60; seed++) for (const late of [0.25, 0.7]) {
+    const r = create({ seed, you: 'white', level: LEVEL }), f = bots.thumb(dice(seed)); go(r); const q = r.you
+    let was = '', goal = null, queue = [], lean = 0, fell = false
+    while (!r.over && r.t < 200) {
+      if (!fell && q.state === 'drive' && q.s > 300) q.wheel = 1, (q.cracked = r.t - 9)
+      if (q.state === 'drag') {
+        if (!fell) fell = true, drags++
+        const m = tutor(r, q), now = m.say === 'spare' ? 'spare' + m.side : ''
+        if (now && was && goal === q.goal) assert.equal(now, was, `race ${seed}`)
+        if (now) { if (now !== was) queue.push([r.t + late, m.side]); assert.notEqual(m.side, 0) }
+        was = now; goal = q.goal
+        while (queue.length && r.t >= queue[0][0]) lean = queue.shift()[1]
+        step(r, { lean, pull: 0, on: true })
+      } else { was = ''; queue = []; lean = 0; step(r, fell ? f(r, q) : q.s > 300 ? { lean: -1, pull: 0, on: true } : f(r, q)) }
+      for (const e of r.events.splice(0)) if (e.you && e.type === 'spare') got++
+    }
+  }
+  assert.ok(drags > 80, 'drags ' + drags); assert.ok(got / drags > 0.9, `${got} spares in ${drags}`)
+})
+test('a loose wheel is named as far out as it hits', () => {
+  for (const [kind, wide] of [['wheel', 1.7], ['soft', 2.5]]) for (const off of [0, 0.5, 1, 1.5]) {
+    const reach = wide + (HITS[kind] || HITS.other); if (off > reach - wide) continue
+    const r = create({ seed: 3, you: 'white', level: LEVEL }); go(r); r.things = [{ kind, s: 540, d: 13, wide, long: 1 }]; r.wrecks = []; const q = r.you
+    for (const o of r.teams) Object.assign(o, o === q ? { s: 500, d: 13 + wide + off - 0.01, v: 18, turn: 2 } : { s: 300, d: 12, turn: 1 })
+    r.t += 5; assert.equal(tutor(r, q).say, 'round', `${kind}, ${off} m beside it`)
+  }
 })

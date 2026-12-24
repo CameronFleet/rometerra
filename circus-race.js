@@ -32,7 +32,7 @@ export function circusStage(ctx) {
     busy.at = { x: p.x, z: p.z }
     const his = how.kind === 'rough' ? trial : s, open = how.kind === 'free' || how.kind === 'rough'
     stage = m.raceStage({
-      s, p, view, ...how,
+      s, p, view, ...how, tune: ctx.tune, // (the score follows the race: music.js racing())
       best: seen(his).best / 100,
       first: !seen(his).races,
       level: () => (open ? levelOf(his) : undefined), // (the quest's race stays as it is)

@@ -199,6 +199,7 @@ export function questsStage(s, view, deps) {
   function begin(id) {
     if (!Q.started(s, id) && !Q.start(s, id, reg)) return false
     s.focus = 'q:' + id
+    sound.tell?.('quest')
     save()
     hud()
     return run(id)
@@ -447,7 +448,7 @@ export function questsStage(s, view, deps) {
       ...(rewards.vows || []).map((k) => vows[k].name),
     ].filter(Boolean)
     close()
-    sound([392, 523, 659])
+    sound.tell?.('quest', 'answer') || sound([392, 523, 659])
     if (!q.after) notify(q.name + ' complete · ' + bits.join(' · '), 5200)
     // Chain: follow the next story quest at once (strip, Go and resume card stay on the story).
     chained = null
