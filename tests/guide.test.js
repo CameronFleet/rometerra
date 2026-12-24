@@ -284,3 +284,68 @@ test('the guided first move takes nothing but itself', () => {
   assert.equal(onFirstMove(null, 'x'), false)
   assert.equal(sameMove(null, null), false)
 })
+
+// Cameron, 24 Dec 2026: the card over the guests' puzzle had "no clear way to dismiss", and the guided move took no other click.
+test('the card always goes away, and any other click ends the guided first move', async () => {
+  const { guide } = await import('../guide-ui.js')
+  const made = [], heard = {}, kept = {}
+  const element = () => {
+    const parts = {}
+    return { dataset: {}, isConnected: false, setAttribute() {}, on: {}, addEventListener(k, f) { this.on[k] = f }, remove() { this.isConnected = false }, closest: () => null, classList: { add() {}, toggle() {} }, appendChild(c) { made.push(c); c.isConnected = true },
+      querySelectorAll() { return ['mgGuideGo', 'mgGuideX'].filter((k) => this.innerHTML.includes(k)).map((k) => (parts[k] ??= element())) }, querySelector: () => null }
+  }
+  const was = Object.fromEntries(['Path2D', 'document', 'localStorage', 'addEventListener', 'removeEventListener'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]))
+  const put = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true })
+  put('document', { createElement: element }); put('localStorage', { getItem: (k) => kept[k] ?? null, setItem: (k, v) => (kept[k] = v) })
+  put('addEventListener', (k, f) => (heard[k] = f)); put('removeEventListener', (k, f) => heard[k] === f && delete heard[k])
+  try {
+    const start = () => {
+      for (const k of Object.keys(kept)) delete kept[k]
+      const st = make('salutatio'), played = [], E = { tick() {}, draw() {}, hud: () => ({}), regions: () => [{ id: nextHint(st).id, x: 0, y: 0, w: 50, h: 50 }], down: (s, r) => played.push(r?.id), key: (s, k) => played.push(k) }
+      const g = guide(st, { mount: element(), engine: E, help, nextHint, why: firstWhy, wrongs })
+      g.attach()
+      return { st, g, E, played, card: made.at(-1) }
+    }
+    const ways = {
+      Start: (c) => c.querySelectorAll('button')[0].on.click(),
+      X: (c) => c.querySelectorAll('button')[1].on.click(),
+      'beside it': (c) => heard.click({ target: c, stopImmediatePropagation() {}, preventDefault() {} }),
+      'outside the panel': () => heard.click({ target: element(), stopImmediatePropagation() {}, preventDefault() {} }),
+      Escape: () => heard.keydown({ key: 'Escape', stopImmediatePropagation() {}, preventDefault() {} }),
+      Enter: (c, g, st) => g.engine.key(st, 'enter', true),
+    }
+    for (const [way, go] of Object.entries(ways)) {
+      const { st, g, card } = start()
+      assert.ok(g.state.card && card.isConnected, 'the card is open')
+      go(card, g, st)
+      assert.ok(!g.state.card && !card.isConnected, way + ' puts it away')
+      assert.ok(g.state.first, 'and the guided move follows'); assert.deepEqual(heard, {}, 'nothing goes on listening')
+    }
+    {
+      const { st, g, played } = start(), picked = nextHint(st).from
+      g.close(); g.engine.down(st, { id: picked }, 300, 300, 400, 400)
+      assert.ok(played.length === 1 && g.state.first, 'the guest the hand shows first is picked up, and the door is still to come')
+      g.engine.down(st, { id: picked }, 300, 300, 400, 400); assert.match(g.engine.hud(st).note, /^Your turn now/, 'a second time is not the move')
+    }
+    {
+      // A frame that began just before the click on Start: the hand is drawn all the same. And a fault in the guidance never stops the game.
+      put('Path2D', class {})
+      const { st, g } = start(), ctx = new Proxy({}, { get: (o, k) => o[k] ?? (() => {}), set: (o, k, v) => ((o[k] = v), true) })
+      g.close()
+      assert.doesNotThrow(() => g.engine.draw(ctx, st, 400, 400, { now: performance.now() - 16 })); assert.ok(g.state.first && g.state.ghost, 'the hand is there')
+      const said = [], real = console.error; console.error = (e) => said.push(e.message)
+      try { assert.doesNotThrow(() => g.engine.draw(new Proxy({}, { get: (o, k) => (k === 'stroke' ? () => { throw Error('no') } : () => {}), set: () => true }), st, 400, 400, { now: performance.now() })) } finally { console.error = real }
+      g.engine.draw(ctx, st, 400, 400, { now: performance.now() }); assert.equal(g.state.first, false, 'he plays on without it'); assert.deepEqual(said, ['no'], 'said once'); assert.match(g.engine.hud(st).note, /^Your turn now/)
+      const own = start(); own.g.close(); own.E.draw = () => { throw Error('own') }
+      assert.throws(() => own.g.engine.draw(ctx, own.st, 400, 400, {}), /own/, 'a fault in the game itself is not hidden')
+    }
+    for (const act of [(g, st) => g.engine.down(st, { id: 'caller 7' }, 300, 300, 400, 400), (g, st) => g.engine.down(st, undefined, 300, 300, 400, 400), (g, st) => g.engine.key(st, '3', true)]) {
+      const { st, g, played } = start()
+      g.close(); act(g, st)
+      assert.equal(played.length, 0, 'not played: it can cost no life'); assert.match(g.engine.hud(st).note, /^Your turn now/)
+      act(g, st); assert.equal(played.length, 1, 'the next one is'); assert.doesNotMatch(g.engine.hud(st).note, /Your turn/)
+    }
+  } finally {
+    for (const [k, d] of Object.entries(was)) d ? Object.defineProperty(globalThis, k, d) : delete globalThis[k]
+  }
+})
