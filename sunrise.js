@@ -231,17 +231,21 @@ body.opening > #dawn{display:block!important}
   })()
   if (over) return
   const art = {}
-  Promise.all([...'RAHEBCD'].flatMap((k) => ['night', 'dawn'].map((m) => {
-    const i = (art[m + k] = document.createElement('img'))
-    i.alt = ''
-    i.setAttribute('src', ART[m + k])
-    return i.decode()
-  }))).then(safe(() => {
-    if (!wanted()) return // (too late to be worth it: the old title stays)
+  for (const k of 'RAHEBCD')
+    for (const m of ['night', 'dawn']) {
+      const i = (art[m + k] = document.createElement('img'))
+      i.alt = ''
+      i.setAttribute('src', ART[m + k])
+      i.decode().catch(() => away()) // (a browser that can't show it: the old title comes back)
+    }
+  // At once, while the pictures are still being unpacked: with all scripts kept from last time, there is hardly a moment
+  // between two of them, and then none for seconds.
+  safe(() => {
+    if (!wanted()) return away() // (too late to be worth it: the old title stays)
     picture = draw(art)
     look()
     show(true)
-  }), () => {}) // (a picture that doesn't come: the old title stays)
+  })()
 
   // The picture that stands for the load. show(p): 0 to 1, never backwards. Only transform and opacity change, by transitions
   // that run on without the script, which is busy building the city.

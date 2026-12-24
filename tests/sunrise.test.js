@@ -7,7 +7,7 @@ import vm from 'node:vm'
 const [text, page, turns, main] = await Promise.all(['sunrise.js', 'index.html', 'turns.js', 'main.js'].map((f) => readFile(new URL('../' + f, import.meta.url), 'utf8')))
 const files = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['f' + i + '.js', 1000 + ((i * 7919) % 90000)])), list = { files, mb: 6, houses: 6178, greats: 72 }
 // Just enough of a page. pictures: they come; broken: something in drawing goes wrong.
-function stand({ search = '', withList = true, pictures = true } = {}) {
+function stand({ search = '', withList = true, pictures = true, broken = false, first = () => {} } = {}) {
   let t = 0, tick = null, observer = null, seen = null
   const there = new Set(['#welcome', '#welcome #coming', '#coming']), log = []
   const document = { createElement: () => ({ setAttribute: (k, v) => v === 'data:x' || log.push('odd: ' + v), decode: () => (pictures ? Promise.resolve() : Promise.reject(Error('gone'))) }), body: { classList: { contains: (c) => c === 'opening' } }, querySelector: (q) => (q.split(', ').some((k) => there.has(k)) ? { textContent: '' } : null) }
@@ -17,7 +17,12 @@ function stand({ search = '', withList = true, pictures = true } = {}) {
     setInterval: (f) => ((tick = f), 1), clearInterval: () => (tick = null), setTimeout, matchMedia: () => ({ matches: false }), getComputedStyle: () => { throw Error('no such thing') },
     PerformanceObserver: class { constructor(f) { observer = f } observe() {} disconnect() { observer = null } }, MutationObserver: class { constructor(f) { seen = f } observe() {} disconnect() { seen = null } },
   }
-  vm.runInNewContext(withList ? text.replace('const LIST = null', 'const LIST = ' + JSON.stringify(list)).replace('const ART = null', "const ART = new Proxy({}, { get: () => 'data:x' })") : text, vm.createContext(g))
+  const did = (g.did = [])
+  g.easel = { show: (p) => did.push(p), creep() {}, finish: () => did.push('finish'), remove: () => did.push('gone') }
+  first({ g, there })
+  const code = broken ? text : text.replace('picture = draw(art)', 'picture = easel')
+  assert.ok(broken || code !== text)
+  vm.runInNewContext(withList ? code.replace('const LIST = null', 'const LIST = ' + JSON.stringify(list)).replace('const ART = null', "const ART = new Proxy({}, { get: () => 'data:x' })") : code, vm.createContext(g))
   return { g, there, log, on: () => !!tick, wait: (ms) => { for (const end = t + ms; t < end; ) (t += 200), tick?.() }, file: (f) => observer?.({ getEntries: () => [{ name: 'https://r/b/x/' + f, responseEnd: t, transferSize: 900 }] }), change: () => seen?.() }
 }
 const { Count, builtIn, roman } = stand().g.romeSunrise
@@ -68,19 +73,20 @@ test('off, or without the build’s list: it does nothing at all', async () => {
   assert.ok(stand({ search: '?hour=11' }).on())
 })
 test('its pictures missing, or a fault in the drawing: the old title stays, and nothing is thrown', async () => {
-  const s = stand({ pictures: false }); await tidy(); s.wait(1000); assert.deepEqual(s.log, [])
-  const f = stand(); await tidy()
+  const s = stand({ pictures: false }); await tidy(); assert.ok(!s.on()); assert.equal(s.g.did.at(-1), 'gone'); assert.deepEqual(s.log, [])
+  const f = stand({ broken: true }); await tidy()
   assert.match(f.log[0], /stays away: no such thing/); assert.ok(!f.on())
 })
 test('with Begin there, or a start that is being tried again, it no longer comes in', async () => {
-  for (const spoil of [(s) => { s.there.add('#begin'); s.there.delete('#coming') }, (s) => { s.g.rome.asked = true }, (s) => { s.g.rome.steps = 9000 }]) { const s = stand(); spoil(s); await tidy(); assert.deepEqual(s.log, []) }
+  for (const first of [(s) => { s.there.add('#begin'); s.there.delete('#coming') }, (s) => { s.g.rome.asked = true }, (s) => { s.g.rome.steps = 9000 }]) { const s = stand({ first }); await tidy(); assert.deepEqual(s.g.did, []); assert.ok(!s.on()) }
+  const s = stand(); await tidy(); assert.ok(s.g.did.length && s.on())
 })
 test('at Begin it stops, and remembers how long this browser took', () => {
   const s = stand()
   for (const f in files) s.file(f)
   s.wait(1000); s.g.rome.on = true; s.g.rome.steps = 4000; s.wait(2000)
   s.there.add('#begin'); s.change()
-  assert.ok(!s.on()); assert.equal(JSON.parse(s.g.kept).steps, 4000)
+  assert.ok(!s.on()); assert.equal(JSON.parse(s.g.kept).steps, 4000); assert.deepEqual(s.g.did.slice(-2), [1, 'finish'])
 })
 test('the page: the title first, then the sunrise, which nothing waits for and whose faults start nothing again', () => {
   assert.ok(page.indexOf('id="coming"') < page.indexOf('<script async fetchpriority="high" src="sunrise.js"></script>') && page.indexOf('<script async fetchpriority="high" src="sunrise.js"></script>') < page.indexOf('<script src="city-data.js"'))
