@@ -28,9 +28,24 @@
             first &&= !!sessionStorage.getItem('rometerra.reload')
           } catch { first = false }
           if (!first) return rome.sorry()
+          // The line may still be gone. The page loaded anew now would stay as it is, with nothing said: so first its head alone is
+          // asked for, one at a time, until it can be had.
+          const tell = document.createElement('p'), pause = (ms) => new Promise((r) => setTimeout(r, ms)), until = performance.now() + 20000
+          tell.id = 'slow'
+          tell.role = 'status'
+          tell.style.cssText = 'margin:0;color:#f3e6c8;font:16px/1.4 Georgia,serif;text-align:center'
+          tell.textContent = 'Slow connection. Still fetching Rome.'
+          document.querySelector('#welcome .arrival')?.append(tell)
+          while (!(await Promise.race([fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok, () => false), pause(5000)]))) {
+            if (rome.on) return tell.remove() // (it has started meanwhile)
+            if (performance.now() > until) return rome.sorry()
+            await pause(1500)
+          }
           const mine = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(location.origin + '/') && u.includes('/b/'))
-          await Promise.race([Promise.allSettled(mine.map((u) => fetch(u, { cache: 'reload' }))), new Promise((r) => setTimeout(r, 8000))])
-          if (!rome.on) location.reload() // (it may have started meanwhile)
+          await Promise.race([Promise.allSettled(mine.map((u) => fetch(u, { cache: 'reload' }))), pause(8000)])
+          if (rome.on) return tell.remove()
+          location.reload()
+          setTimeout(rome.sorry, 20000) // (still here: that came to nothing)
         },
         sorry() {
           if (rome.on || document.querySelector('#sorry')) return

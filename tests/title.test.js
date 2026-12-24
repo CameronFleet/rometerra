@@ -27,14 +27,14 @@ test('“didn’t load properly” can be seen: the title hides everything else 
 
 // The page's own first script, with a tab's storage and a clock of the test's.
 const START = page.match(/<script>\s*(\/\/ The page and its scripts are one build[\s\S]*?)<\/script>/)[1]
-function tab({ note = null, now = 1e12, storage = true, tag = {}, body = true } = {}) {
+function tab({ note = null, now = 1e12, storage = true, tag = {}, body = true, gone = 0 } = {}) {
   const g = { note, now, loads: 0, said: 0, guard: null }
-  const box = () => ({ style: {}, querySelector: () => (g.button = {}) })
+  const box = () => ({ style: {}, remove() {}, querySelector: () => (g.button = {}) })
   g.open = async (what = (rome) => rome.again()) => {
     g.button = null
     const store = { getItem: () => g.note, setItem: (_, v) => (g.note = String(v)), removeItem: () => (g.note = null) }
-    const document = { body: body ? { append: () => g.said++ } : null, createElement: (n) => (n === 'body' ? { append: () => g.said++ } : box()), querySelector: (q) => (q.startsWith('script') ? tag : null), documentElement: { append: (b) => (document.body = b) } }
-    const window = {}, names = { window, document, performance: { getEntriesByType: () => [] }, location: { href: 'https://r/', origin: 'https://r', reload: () => g.loads++ }, addEventListener() {}, setTimeout: (f, ms) => { if (ms === 30000) g.guard = f }, Date: { now: () => g.now }, fetch: async () => {} }
+    const document = { body: body ? { append: () => g.said++ } : null, createElement: (n) => (n === 'body' ? { append: () => g.said++ } : box()), querySelector: (q) => (q.startsWith('script') ? tag : q.startsWith('#welcome') ? { append: (e) => (g.told = e.textContent) } : null), documentElement: { append: (b) => (document.body = b) } }
+    const window = {}, names = { window, document, performance: { getEntriesByType: () => [], now: () => g.now - 1e12 }, location: { href: 'https://r/', origin: 'https://r', reload: () => g.loads++ }, addEventListener() {}, setTimeout: (f, ms) => { if (ms === 30000) g.guard = f; if (ms === 20000) g.still = f; if (ms === 1500) (g.now += 1500), setImmediate(f) }, Date: { now: () => g.now }, fetch: async () => { g.tried = (g.tried || 0) + 1; if (gone-- > 0) throw Error('no line'); return { ok: true } } }
     Object.defineProperty(names, 'sessionStorage', { enumerable: true, get: () => { if (!storage) throw Error('denied'); return store } })
     const run = new Function('$', 'with ($) {' + START.replace(/\brome\./g, 'window.rome.') + '}')
     run(names)
@@ -62,6 +62,22 @@ test('a note from long ago, without a time or from a clock put back does not cou
     assert.deepEqual(await t.open(), [1, 1], note)
   }
   assert.deepEqual(await tab({ note: 'x ' + (1e12 - 5000) }).open(), [0, 1])
+})
+test('while the line is gone the page is not loaded anew; back again it is, and if it stays away that is said', async () => {
+  const settle = async () => { for (let i = 0; i < 60; i++) await new Promise((r) => setImmediate(r)) }
+  const back = tab({ gone: 5 })
+  await back.open(); await settle()
+  assert.equal(back.tried, 6)
+  assert.equal(back.told, 'Slow connection. Still fetching Rome.')
+  assert.deepEqual([back.loads, back.said], [1, 0])
+  back.still()
+  assert.equal(back.said, 1) // (loading it anew came to nothing)
+  const away = tab({ gone: 1e9 })
+  await away.open(); await settle()
+  assert.deepEqual([away.loads, away.said], [0, 1])
+  assert.ok(away.tried > 10 && away.tried < 17) // (some twenty seconds, one at a time)
+  away.button.onclick()
+  assert.deepEqual([away.loads, away.note], [1, null])
 })
 test('without storage it is said at once', async () => assert.deepEqual(await tab({ storage: false }).open(), [0, 1]))
 test('the page itself cut half way: once more, then said, even where it was cut before its body', async () => {
