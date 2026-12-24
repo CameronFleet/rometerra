@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { create, step, go, place, edges, dice, FEEL, LAP, START, COLOURS, LEVEL } from '../chariot.js'
+import { create, step, go, place, edges, dice, FEEL, LAP, START, COLOURS, LEVEL, tutor, part } from '../chariot.js'
 import * as bots from '../chariot-bots.js'
 import { floor, hands } from '../tools/street/plan/circus.js'
 import { run } from './chariot-sim.js'
@@ -30,13 +30,23 @@ test('two touches throw him; he is back in within seconds; after the last turn h
   back.sort((a, b) => a - b); assert.ok(back.length > 15 && back[back.length >> 1] < 7, 'half of them within ' + back[back.length >> 1]); assert.ok(belly > 0)
 })
 // What the driving must be worth (the PM's numbers, 24 Dec), for hands that have only the screen; the full table: node tests/chariot-sim.js 400.
+// A driver of one gesture, for the tests: what he does where. Returns the race and all that was said.
+const drives = (seed, f, more = {}) => { const r = create({ seed, you: 'white' }), said = []; Object.assign(r, more); go(r); while (!r.over && r.t < 200) { const m = tutor(r, r.you); step(r, f(r, r.you, m)); for (const e of r.events.splice(0)) said.push(e) } return { r, said } }
+test('a thumb left down after the post holds nobody back, and the pill asks for a run until it comes', () => {
+  for (const knows of [false, true]) { let slow = 0, silent = 0
+    drives(5, (r, q, m) => { const p = part(q.s); if (q.s > 60 && !p.arc && p.to > 70 && p.to < 170 && q.turn > 0 && q.state === 'drive') { if (q.gait === -1 || q.v < 13) slow++; if (m.say !== 'free') silent++ } return { lean: p.arc ? -0.5 : 0, pull: -1, on: true } }, { knows })
+    assert.ok(slow < 30, 'held for ' + slow); assert.ok(silent < 60, 'silent for ' + silent) }
+})
+test('who does what the pills say never wears or breaks a wheel, however hard he leans', () => {
+  for (let seed = 1; seed < 40; seed++) for (const knows of [false, true]) { const { said } = drives(seed, (r, q, m) => (m.say === 'hold' ? { lean: 0, pull: -1, on: true } : ['lean', 'in'].includes(m.say) ? { lean: -1, pull: 0, on: true } : { lean: 0, pull: m.say === 'free' || m.say === 'now' ? 1 : 0, on: true }), { knows }); assert.ok(!said.some((e) => e.you && (e.type === 'crack' || e.type === 'crash') && !['clip', 'wreck', 'shove'].includes(e.why)), 'seed ' + seed) }
+})
 test('the pills are worth following, practice more, and hands off nothing', () => {
   const n = 150, all = (make) => Array.from({ length: n }, (_, i) => run(i + 1, make, { level: LEVEL, you: 'white' })), share = (list, f) => list.filter(f).length / n, won = (o) => o.place === 1, mean = (l) => l.reduce((a, b) => a + b, 0) / l.length
   const still = all(bots.still), slow = all(bots.read450), quick = all(bots.read250), able = all(bots.practised)
   assert.ok(share(still, (o) => o.place === 4) >= 0.97 && /* (now and then a rival is wrecked) */ still.every((o) => o.home && !o.crash)); assert.ok(mean(still.map((o) => o.behind)) > 12)
   assert.ok(share(slow, (o) => o.place === 4) < 0.3, 'last ' + share(slow, (o) => o.place === 4)); assert.ok(share(quick, won) > 0.2 && share(quick, won) < 0.5, 'quick ' + share(quick, won)); assert.ok(share(quick, (o) => o.place < 3) > 0.5)
   assert.ok(share(able, won) > 0.48 && share(able, won) < 0.72, 'practised ' + share(able, won))
-  for (const o of [...slow, ...quick]) assert.ok(o.pills <= 15, 'pills ' + o.pills)
+  for (const o of [...slow, ...quick]) assert.ok(o.pills <= 17, 'pills ' + o.pills)
   for (const k of ['up', 'down', 'left', 'halfleft', 'wall', 'bursts']) assert.ok(share(all(bots[k]), won) <= 0.05, k)
 })
 test('a pill stands for a second and does not come back within two', () => {

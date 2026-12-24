@@ -34,7 +34,7 @@ for (let i = 0; i < +n; i++) {
     const log = (window.__log = { pills: [], words: [], both: 0, trace: [], near: 0, place: [] })
     const fire = (type, x, y) => ui.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, clientX: x, clientY: y })), inv = (v) => (Math.abs(v) < 0.02 ? 0 : Math.sign(v) * (0.16 + 0.84 * Math.abs(v) ** 0.8)) * 46
     window.__play = () => { const R = window.__race, r = R.race, q = r.you
-      if (R.mode !== 'run' || !r.going) return void (down && (fire('pointerup', ...base), (down = false)))
+      if (R.mode !== 'run' || !r.going || q.done !== null) return void (down && (fire('pointerup', ...base), (down = false)))
       const k = pill.hidden ? '' : pill.textContent, w = word.className.includes('on') ? word.textContent : ''
       if (k !== key) { if (key) log.pills.push([key, +(r.t - at).toFixed(2), +at.toFixed(1)]); key = k; at = r.t }
       if (k && w) log.both++

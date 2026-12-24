@@ -66,17 +66,17 @@ function stage() {
     fragmentShader: 'uniform sampler2D map;varying float thick;varying vec3 hue;void main(){float a=texture2D(map,gl_PointCoord).a*thick;if(a<.004)discard;gl_FragColor=vec4(hue,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }))
   cloud.frustumCulled = false; cloud.renderOrder = 8; root.add(cloud)
   let next = 0
-  const puff = (x, y, z, u, v, w, size, last, thick, spark = false) => { const q = life[(next = (next + 1) % N)]; Object.assign(q, { age: 0, last, x, y, z, u, v, w, size, thick, spark }) }
+  const puff = (x, y, z, u, v, w, size, last, thick, spark = false, tint = null) => { const q = life[(next = (next + 1) % N)]; Object.assign(q, { age: 0, last, x, y, z, u, v, w, size, thick, spark, tint }) }
   const drift = (dt) => {
     for (let i = 0; i < N; i++) {
       const q = life[i]; q.age += dt
       const k = q.age / q.last
       if (k >= 1) { look[i * 3 + 1] = look[i * 3] = 0; continue }
-      const slow = exp(-(q.spark ? 1 : 2.6) * dt); q.u *= slow; q.w *= slow; q.v = q.spark ? q.v - 9 * dt : q.v * slow
+      const slow = exp(-(q.spark ? 1 : 2.6) * dt); q.u *= slow; q.w *= slow; q.v = q.tint ? q.v + (-1.5 - q.v) * min(1, 3 * dt) : q.spark ? q.v - 9 * dt : q.v * slow
       q.x += q.u * dt; q.y = max(0.18, q.y + q.v * dt); q.z += q.w * dt
       at[i * 3] = q.x; at[i * 3 + 1] = q.y; at[i * 3 + 2] = q.z
-      look[i * 3] = q.spark ? q.size : q.size * (0.5 + 1.7 * k); look[i * 3 + 1] = q.thick * (q.spark ? 1 - k : min(1, k * 7) * (1 - k) ** 1.4)
-      tone[i * 3] = q.spark ? 1.6 : 1.0; tone[i * 3 + 1] = q.spark ? 1.15 : 0.86; tone[i * 3 + 2] = q.spark ? 0.45 : 0.66
+      look[i * 3] = q.spark || q.tint ? q.size : q.size * (0.5 + 1.7 * k); look[i * 3 + 1] = q.thick * (q.tint ? min(1, 4 - 4 * k) : q.spark ? 1 - k : min(1, k * 7) * (1 - k) ** 1.4)
+      tone[i * 3] = q.spark ? 1.6 : 1.0; tone[i * 3 + 1] = q.spark ? 1.15 : 0.86; tone[i * 3 + 2] = q.spark ? 0.45 : 0.66; if (q.tint) tone.set(q.tint, i * 3)
     }
     for (const k of ['position', 'look', 'tone']) dust.attributes[k].needsUpdate = true
   }
@@ -92,7 +92,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   const o = great.circus, R = view.racing, home = { x: p.x, z: p.z }
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = './chariot.css'; document.head.append(css)
   const ui = document.createElement('div'); ui.id = 'race'
-  ui.innerHTML = `<div class="top" hidden><div class="place"></div><div class="lap"></div></div><div class="breath" hidden><span></span><i><b></b></i></div><div class="word" role="status"></div><div class="hint" hidden><i></i><span></span><small></small></div><div class="rush"></div><div class="haze"></div><div class="glow"></div><div class="tail"><i></i><i></i><i></i></div><div class="talk" role="status" hidden><b></b><span></span></div><div class="stick" hidden><i></i></div><button class="knife" hidden>${text.race.cutLoose}<small>${text.race.cutLooseNote}${matchMedia('(pointer: coarse)').matches ? '' : ' · Space'}</small></button><button class="stop plain" aria-label="Pause" hidden>❚❚</button><div class="card"></div>`
+  ui.innerHTML = `<div class="top" hidden><div class="place"></div><div class="lap"></div><div class="wheel" hidden>${text.race.cracked}</div></div><div class="breath" hidden><span></span><i><b></b></i></div><div class="word" role="status"></div><div class="hint" hidden><i></i><span></span><small></small></div><div class="rush"></div><div class="haze"></div><div class="glow"></div><div class="tail"><i></i><i></i><i></i></div><div class="talk" role="status" hidden><b></b><span></span></div><div class="stick" hidden><i></i></div><button class="knife" hidden>${text.race.cutLoose}<small>${text.race.cutLooseNote}${matchMedia('(pointer: coarse)').matches ? '' : ' · Space'}</small></button><button class="stop plain" aria-label="Pause" hidden>❚❚</button><div class="card"></div>`
   document.body.append(ui)
   const $ = (q) => ui.querySelector(q), card = $('.card'), word = $('.word')
   const ears = raceSound(s), lens = new T.PerspectiveCamera(66, 1, 0.3, 700)
@@ -113,6 +113,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     ears.wake()
     if (e.target.closest('button, .card') || thumb || mode !== 'run') return
     if (talk) return void (talk.left = 0)
+    if (honour && clockT - honour > 4) return void (race.over = true) // (a tap goes on to the card)
     thumb = { id: e.pointerId, x: e.clientX, y: e.clientY, u: 0, v: 0 }
     try { ui.setPointerCapture(e.pointerId) } catch {}
     stick.hidden = false; feel()
@@ -136,7 +137,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     if (KEYS[e.code]) keys.add(KEYS[e.code]), e.preventDefault()
     if (e.code === 'Space') talk ? (talk.left = 0) : (hand.cut = true), e.preventDefault()
     if (e.code === 'Escape' && !e.repeat) pause(mode === 'run')
-    if (e.code === 'Enter') e.preventDefault(), card.hidden ? talk && (talk.left = 0) : card.querySelector('button')?.click()
+    if (e.code === 'Enter') e.preventDefault(), card.hidden ? talk ? (talk.left = 0) : honour && clockT - honour > 4 && (race.over = true) : card.querySelector('button')?.click()
   }, on)
   addEventListener('keyup', (e) => keys.delete(KEYS[e.code]), on)
   addEventListener('blur', () => keys.clear(), on)
@@ -174,7 +175,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     if (wait > 0 && ((wait -= dt) <= 0 || (urgent && !bigWord))) (wait = 0), (word.className = 'word')
     el.hidden = !shownHint || wait > 0 || !!talk
   }
-  let bigWord = false
+  let bigWord = false, honour = 0
 
   const both = (k, secs) => tell(text.moments[k].title, false, text.moments[k].sub, secs)
   const glow = () => { const el = $('.glow'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on') }
@@ -183,7 +184,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   function line() {
     race = create({ seed: seedFrom + round * 7, you: mine, level: LEVEL, ...(ride ? { crowd: [mine], laps: 7 } : {}) })
     if (ride) Object.assign(race.you, { s: 4, d: 9.2, v: 3 })
-    act = {}; race.teach = ride; race.knows = !(kind !== 'free' || (fresh && round < 3)); later = null; shownHint = ''; slow = 0; slowed = false
+    act = {}; honour = 0; race.teach = ride; race.knows = !(kind !== 'free' || (fresh && round < 3)); later = null; shownHint = ''; slow = 0; slowed = false
     for (const q of race.teams) act[q.colour] = { stride: race.roll(), legs: [0, 0.27, 0.55, 0.81].map((v) => v + race.roll() * 0.12), axle: null, yaw: PI / 2, roll: 0, spin: 0, jolt: 0, fall: null, was: null }
     owed = 0; seen = null; hold = 0; hand.lean = hand.pull = 0; hand.cut = false; crowd = { full: ride ? 0.12 : 0.75, cheer: 0.1, beat: 0 }; sc.clear()
     stats.last = null
@@ -228,11 +229,11 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     const result = { home, place: q.place, time: home ? q.done - race.t0 : 0, shaved, laps: race.laps, share: q.s / race.end, state: q.state, spares: q.spares || 0 }, paid = pay?.(result), R1 = w.rows
     const title = tail ? w.lines[tail].title.replace('{place}', text.race.places[q.place - 1]) : name
     const said = tail ? w.lines[tail].text : one('end', w.lines[q.place === 1 ? 'first' : q.spares ? 'spare' : q.place === 4 ? 'last' : 'placed'])
-    const gapName = race.teams.filter((o) => o !== q && (q.place > 1 ? o.place === 1 : o.place === 2))[0], why = home && q.state === 'drive' || q.spares ? reason(race, q) : null, tale = why && w.why[why.say]?.replace('{name}', why.by ? driverOf(why.by).name : '').replace('{n}', why.n)
+    const gapName = race.teams.filter((o) => o !== q && (q.place > 1 ? o.place === 1 : o.place === 2))[0], why = home && q.state === 'drive' || q.spares ? reason(race, q) : null, tale = why && w.why[why.say === 'wides' && why.n === 1 ? 'wides1' : why.say === 'shoved' && once.has('shover') ? 'shovedBack' : why.say]?.replace('{name}', why.by ? driverOf(why.by).name : '').replace('{n}', why.n)
     const gap = home && gapName && isFinite(q.gapTo) ? (q.place > 1 ? w.gap : w.ahead).replace('{s}', Math.max(0.1, q.gapTo).toFixed(1)).replace('{name}', driverOf(gapName.colour).name) : ''
-    const rows = [home && [R1.time, clock(result.time)], home && best > 0 && [R1.best, paid?.newBest ? w.newBest : clock(paid?.best || best)], shaved && [R1.shaved, shaved], paid?.gold && [R1.purse, paid.gold + (paid.gold === 1 ? ' denarius' : ' denarii')], paid?.firstWin && [w.firstWin, '+' + paid.firstWin + ' denarii'], paid?.xp && ['Athletics', '+' + paid.xp + ' XP']].filter(Boolean)
+    const rows = [home && [R1.time, clock(result.time)], home && best > 0 && [R1.best, paid?.newBest ? w.newBest : clock(paid?.best || best)], shaved && [R1.shaved, shaved], home && q.state === 'drive' && q.gain >= 1 && [R1.saved, R1.metres.replace('{n}', Math.round(q.gain))], paid?.gold && [R1.purse, paid.gold + (paid.gold === 1 ? ' denarius' : ' denarii')], paid?.firstWin && [w.firstWin, '+' + paid.firstWin + ' denarii'], paid?.xp && ['Athletics', '+' + paid.xp + ' XP']].filter(Boolean)
     best = paid?.best || best
-    put(`<h2>${title}</h2>${gap ? `<p class="gap">${gap}</p>` : ''}<p>${said}</p>${tale ? `<p class="why">${tale}</p>` : ''}${rows.length ? '<dl class="rows">' + rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('') + '</dl>' : ''}`)
+    put(`<h2>${title}</h2>${gap ? `<p class="gap">${gap}</p>` : ''}<p>${said}</p>${tale ? `<p class="why">${tale}</p>` : ''}${rows.length ? '<dl class="rows">' + rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('') + '</dl>' : ''}${shaved && first('shaves') ? `<p class="thin">${w.shavedNote}</p>` : ''}`)
     if (kind === 'white') home ? buttons(['Go on', () => leave('won', result)]) : buttons([w.again, begin], ['Leave', () => leave('lost'), 1])
     else buttons([w.again, begin], [w.out, () => leave('done', result), 1])
     stats.last = { place: q.place, home, time: q.done && q.done - race.t0, state: q.state }
@@ -257,7 +258,8 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     const q = race.teams.find((t) => t.colour === e.colour), a = q && act[q.colour]
     if (e.type === 'crack' || e.type === 'crash') { a.jolt = 1; const [x, z] = place(q.s, q.d - 1.6); for (let i = 0; i < 26; i++) sc.puff(x, 0.4 + 0.5 * Math.random(), z, (Math.random() - 0.5) * 9, 1 + Math.random() * 4, (Math.random() - 0.5) * 9, 0.8, 0.8, 0.5, i % 2) }
     if (e.type === 'crash') { const [, , yaw] = place(q.s, q.d); a.fall = { t: 0, x: a.axle[0], z: a.axle[1], yaw: a.yaw, u: sin(yaw) * q.v * 0.55, w: cos(yaw) * q.v * 0.55, side: race.roll() < 0.5 ? 1 : -1 } }
-    if (e.type === 'shove' && e.yours) { act[mine].jolt = 0.6; a.jolt = 1; crowd.beat = max(crowd.beat, 0.8); ears.knock(80, 0.35, 0.9, 0.7); if (e.ahead > -1.5 && !a.away) tell(text.moments.shoveHim.replace('{name}', driverOf(e.colour).name), true, '', 1.2); const [x, z] = place(q.s, q.d); for (let i = 0; i < 16; i++) sc.puff(x, 0.5, z, (Math.random() - 0.5) * 6, 1 + Math.random() * 2, (Math.random() - 0.5) * 6, 1.1, 0.9, 0.6) }
+    if (e.type === 'trouble') return tell(text.moments.trouble.title.replace('{name}', driverOf(e.colour).name), false, text.moments.trouble.sub, 1.8)
+    if (e.type === 'shove' && e.yours) { once.add('shover'); act[mine].jolt = 0.6; a.jolt = 1; crowd.beat = max(crowd.beat, 0.8); ears.knock(80, 0.35, 0.9, 0.7); if (e.ahead > -1.5 && !a.away) tell(text.moments.shoveHim.replace('{name}', driverOf(e.colour).name), true, '', 1.2); const [x, z] = place(q.s, q.d); for (let i = 0; i < 16; i++) sc.puff(x, 0.5, z, (Math.random() - 0.5) * 6, 1 + Math.random() * 2, (Math.random() - 0.5) * 6, 1.1, 0.9, 0.6) }
     if (!e.you) return void (e.type === 'crash' && ((crowd.beat = 1), tell(text.race.down.replace('{name}', driverOf(e.colour).name), false, '“' + driverOf(e.colour).crash + '”', 1.8)))
     if (e.type === 'shaving') { a.shave = 1; crowd.beat = max(crowd.beat, 0.8) }
     if (e.type === 'turn') {
@@ -266,7 +268,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
       else if (e.grade === 'close') act.best = min(act.best ?? 9, max(0, e.spare)), (crowd.beat = 0.7), tell(text.moments.close, false, '', 1)
       else if (e.grade === 'wide') tell(!e.held ? text.moments.unheld : e.late ? text.moments.wide[2] : text.moments.loose, false, '', 1.3)
     }
-    if (e.type === 'crack') both('cracked', 2.2), ears.knock(110, 0.4, 0.9, 0.9), ears.knock(420, 0.2, 0.6, 1)
+    if (e.type === 'crack') tell(text.moments.cracked.title, false, text.moments.cracked.sub, 2.2, true), ears.knock(110, 0.4, 0.9, 0.9), ears.knock(420, 0.2, 0.6, 1)
     if (e.type === 'crash') tell(text.moments.crashTitle, false, one(q.goal != null ? 'spare' : 'noSpare'), 1.9, true), (a.old = null), (crowd.beat = 1), ears.knock(70, 0.7, 1, 0.9), ears.knock(260, 0.35, 0.8, 1)
     if (e.type === 'fling') { // flung out of the turn: the closer, the harder
       a.kick = e.how; crowd.beat = max(crowd.beat, 0.35 + 0.65 * e.how); ears.whoosh(e.how)
@@ -299,9 +301,27 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     if (e.type === 'remount') tell(one('remount'), true, '', 1.7), (crowd.beat = 1), (a.man = null), ears.knock(140, 0.3, 0.6, 0.8), ears.knock(210, 0.3, 0.4, 0.3)
     if (e.type === 'lap' && e.laps === race.laps - 1) tell(text.race.lastLap, false, '', 1.6), (crowd.beat = 1), ears.horn()
     if (e.type === 'lap') ears.knock(880, 0.5, 0.12, 0), (act.passed = 0)
-    if (e.type === 'home') (crowd.beat = 1), ears.roar(e.place === 1 ? 1 : 0.6), ears.horn(), tell(e.place === 1 ? 'You won!' : NTH[e.place], e.place === 1, '', 3, 2)
+    if (e.type === 'home') (crowd.beat = 1), ears.roar(e.place === 1 ? 1 : 0.6), ears.horn(), homeward(q, e.place)
   }
 
+  // Over the line. The winner: slow time, the lens comes round to his face, the stands on their feet, petals, Celsa. The others: dust, and a word from who won.
+  function homeward(q, place) {
+    const won = place === 1, him = race.teams.find((o) => o !== q && o.place === 1 && o.done !== null)
+    tell(won ? text.moments.won : NTH[place], won, !won && him && driverOf(him.colour).win ? driverOf(him.colour).name + ': “' + driverOf(him.colour).win + '”' : '', won ? 2.4 : 3.2, 2)
+    if (!won) return void (act.dusty = clockT + 2.6)
+    if (q.state !== 'drive') return
+    honour = clockT; act.side = q.d > 13.5 ? -1 : 1; if (!calm()) slow = 1.3
+  }
+  const PETALS = [[1.5, 0.25, 0.22], [1.6, 0.75, 0.7], [1.6, 1.45, 1.2], [1.5, 1.05, 0.25]]
+  function cheers(dt) {
+    if (!honour) return
+    const q = race.you, since = clockT - honour, [x, z, yaw] = place(q.s, q.d)
+    if (mode === 'run' || since < 14) crowd.beat = 1
+    if (since > 2.6 && !act.praised && mode === 'run') (act.praised = 1), tell(castOf.celsa.name, true, '“' + one('honour') + '”', 3.4), ears.roar(1)
+    if (since < 12) for (act.fall = (act.fall || 0) + dt * (calm() ? 12 : 55); act.fall > 1; act.fall--) { const u = (Math.random() - 0.5) * 15, v = Math.random() * 13 - 6; sc.puff(x + cos(yaw) * u + sin(yaw) * v, 4.5 + 3 * Math.random(), z - sin(yaw) * u + cos(yaw) * v, sin(yaw) * 5 + Math.random() * 3 - 1.5, 0, cos(yaw) * 5 + Math.random() * 3 - 1.5, 0.2, 4, 1, false, PETALS[floor(Math.random() * 4)]) }
+    // Celsa and her grooms on the barrier, jumping.
+    for (let i = 0; i < 5; i++) { const [gx, gz, gy] = place(race.end + 12 + i * 9, 3.7); pose(M, gx, BASE - 0.05 + 0.5 * abs(sin(clockT * 6 + i * 1.7)), gz, gy - PI / 2, 0, 0.1 * sin(clockT * 6 + i)); put1('groom', 0xffffff); put1('groomDyed', i === 1 ? 0x8f9a5c : CLOTH[q.colour]) }
+  }
   const driverOf = (c) => Object.values(text.rivals).find((q) => q.colour === c)
   // ---- One picture
   // A chariot with its wheels. broken: the fall it lies in; one wheel has gone its own way.
@@ -328,10 +348,11 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     for (let n = floor(max(0, q.s) / (LAP / 2)), i = n; i < n + 2; i++) { const s = (i * LAP) / 2 + STRAIGHT - holdAt; if (i * LAP / 2 + LAP / 2 < race.end) { flat(s, 13.4, 16, 2.2, 0xb3261f); flat(s - 1.7, 13.4, 16, 0.6, 0xfff6e4); flat(s + 1.7, 13.4, 16, 0.6, 0xfff6e4) } }
     for (const w of race.things) if (w.s + w.long > q.s - 14 && w.s < q.s + 120) {
       if (w.kind === 'soft') {
-        flat(w.s + w.long / 2, w.d, w.wide * 2, w.long, 0xa9743f)
+        flat(w.s + w.long / 2, w.d, w.wide * 2 + 0.5, w.long + 0.8, 0xfff0cc); flat(w.s + w.long / 2, w.d, w.wide * 2, w.long, 0x9a6433); flat(w.s + w.long / 2, w.d, w.wide * 2, w.long, 0x9a6433)
         for (let k = -4; k <= 4; k++) flat(w.s + w.long / 2, w.d + (k * w.wide) / 4.6, 0.16, w.long - 0.6 * odd(k), 0x7d4f28)
       } else { // a loose wheel, still rolling about
         const [x, z, yaw] = place(w.s, w.d + 0.3 * sin(clockT * 1.3)), hit = w.hit ? race.t - w.hit : 0
+        if (!w.hit) flat(w.s, w.d, 3.9, 3.9, 0xfff6e4), flat(w.s, w.d, 3.1, 3.1, 0xb3261f), flat(w.s, w.d, 3.1, 3.1, 0xb3261f)
         pose(M, x + (w.hit ? sin(yaw) * 16 * min(1, hit) : 0), FLOOR + 0.72 + (w.hit ? 2 * abs(sin(hit * 5)) * exp(-1.5 * hit) : 0), z + (w.hit ? cos(yaw) * 16 * min(1, hit) : 0), yaw + 1.1 + 0.35 * sin(clockT * 2.1), clockT * 3, 0.16 * sin(clockT * 3.3), 1.65); put1('wheel', 0xffffff); shade1(x, z, yaw, 1.8, 1.8)
       }
     }
@@ -389,7 +410,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     const bands = sc.reins.attributes.position.array; bands.fill(0)
     let band = 0
     const shadow = shade1
-    shades = 0; dt1 = dt; sands(); ground(dt); started(dt)
+    shades = 0; dt1 = dt; sands(); ground(dt); started(dt); cheers(dt)
     for (const q of race.teams) {
       // Whoever would stand between the lens and him isn't drawn at all (the bottom of the screen shows where he is).
       const back = race.you.s - q.s, a = act[q.colour]
@@ -517,8 +538,10 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     const sn = sin(seen.yaw), cs = cos(seen.yaw), bx = seen.x - sn * seen.back + cs * jx, bz = seen.z - cs * seen.back - sn * jx, by = FLOOR + seen.high + jy
     const world = (x, z) => without(o, x, z), parade = mode === 'run' && hold > 1.7, k = parade ? hold / 4.6 : 0
     // The teams walk out of the gates towards the lens; then it stands behind his own.
-    const e = parade ? world(WALK + 15 - 3 * k, 7 - 5 * k) : world(bx, bz), t = parade ? world(WALK - 10, 4.9) : world(seen.x + sn * 5, seen.z + cs * 5)
-    lens.up.set(0, 1, 0); lens.position.set(e.x, o.base + (parade ? 2.6 : by), e.z); lens.lookAt(t.x, o.base + (parade ? 1.9 : wide ? 1.7 : 1.35), t.z); if (!parade) lens.rotateZ(seen.roll)
+    const h0 = honour && !still ? clamp((clockT - honour) / 3) : 0, h = h0 * h0 * (3 - 2 * h0), round = seen.yaw + act.side * h * PI * 0.82, near = seen.back * (1 - 0.18 * h), on5 = 5 * (1 - h)
+    seen.low = (seen.low || 0) + ((q.state === 'drag' ? 2.4 : 0) - (seen.low || 0)) * ease(3, dt) // (dragged, he is seen above the knife)
+    const e = parade ? world(WALK + 15 - 3 * k, 7 - 5 * k) : h ? world(seen.x - sin(round) * near, seen.z - cos(round) * near) : world(bx, bz), t = parade ? world(WALK - 10, 4.9) : world(seen.x + sn * on5, seen.z + cs * on5)
+    lens.up.set(0, 1, 0); lens.position.set(e.x, o.base + (parade ? 2.6 : by - 1.1 * h), e.z); lens.lookAt(t.x, o.base + (parade ? 1.9 : (wide ? 1.7 : 1.35) + 0.6 * h - seen.low), t.z); if (!parade) lens.rotateZ(seen.roll)
     if (parade) CLEAR.value = 1
     if (lens.fov !== seen.fov || lens.aspect !== innerWidth / innerHeight) (lens.fov = seen.fov), (lens.aspect = innerWidth / innerHeight), lens.updateProjectionMatrix()
     lens.updateMatrixWorld()
@@ -527,7 +550,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   // What a good driver would do now (chariot.js hint), in the first races; later only what lies in the way.
   let taught = 0, shownHint = '', hintAt = -9
   const thumbSays = text.thumb[how]
-  const SAY = { hold: 'down', lean: 'left', in: 'left', free: 'up', now: 'up', rest: 'off', pass: 'side', round: 'side', spare: 'side', hang: '' }
+  const SAY = { hold: 'down', lean: 'left', in: 'left', free: 'up', now: 'up', rest: 'off', save: 'off', pass: 'side', round: 'side', spare: 'side', hang: '' }
   const learns = () => kind !== 'free' || (fresh && round < 3)
   function teach() {
     const q = race.you, el = $('.hint')
@@ -537,7 +560,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     shownHint = key; hintAt = clockT
     if (!key) return
     const way0 = SAY[h.say], way = way0 === 'side' ? (h.side < 0 ? 'left' : h.side > 0 ? 'right' : '') : way0
-    el.className = 'hint ' + way; el.dataset.say = h.say; el.querySelector('span').textContent = h.say === 'spare' && !h.side ? text.hint.spareAhead : text.hint[h.say]; el.querySelector('small').textContent = thumbSays[way] || ''
+    el.className = 'hint ' + way; el.dataset.say = h.say; el.querySelector('span').textContent = h.say === 'spare' && !h.side ? text.hint.spareAhead : h.say === 'round' ? text.hint.around[h.what] || text.hint.round : text.hint[h.say]; el.querySelector('small').textContent = thumbSays[way] || ''
   }
   // Somebody comes up behind him while he leads: his hooves are heard on that side, and once a straight he is named.
   let hoofed = -1, snorts = 1, glance = 0
@@ -558,15 +581,15 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   let shown = ''
   const a0 = () => act[race.you.colour]
   function board() {
-    const q = race.you, n = min(race.laps, floor(max(0, q.s) / LAP) + 1), key = q.place + '/' + n
+    const q = race.you, n = min(race.laps, floor(max(0, q.s) / LAP) + 1), at = q.done !== null ? q.place : race.t - race.t0 < 5 ? 0 : q.stood || q.place, key = at + '/' + n // (no place until they have sorted themselves out)
     { // Speed, dust and who is behind him
       const on = mode === 'run' && race.going && q.state === 'drive', quick = on && !calm() ? clamp((q.v - 19.5) / 6) * 0.8 + 0.5 * (a0().kick || 0) : 0
       $('.rush').style.opacity = quick.toFixed(2); if (quick > 0.02) $('.rush').style.transform = `rotate(${(floor(clockT * 14) * 47) % 360}deg)`
-      $('.haze').style.opacity = on && q.tucked > 0 && !part(q.s).arc && part(q.s).to > 55 ? 0.3 : 0
+      $('.haze').style.opacity = on && q.tucked > 0 && !part(q.s).arc && part(q.s).to > 55 ? 0.3 : act.dusty > clockT && mode === 'run' ? 0.55 : 0; $('.wheel').hidden = !(q.wheel === 1 && q.state === 'drive' && q.done === null)
       const fills = on && (q.gait === -1 || q.sheltered > 0) && q.breath < 0.97; $('.breath').classList.toggle('fills', fills); if (fills && q.breath < 0.7 && learns() && !part(q.s).arc && q.sheltered > 0 && once.has('shelter') && wait <= 0 && first('green')) both('green', 2)
       const tails = race.teams.filter((o) => o !== q); for (let i = 0; i < 3; i++) { const o = tails[i], el = $('.tail').children[i], far = o ? q.s - o.s : 99; el.hidden = !(on && o && o.state === 'drive' && far > 2.4 && far < 22); if (!el.hidden) (el.style.background = '#' + CLOTH[o.colour].toString(16).padStart(6, '0')), (el.style.left = clamp(50 + (o.d - q.d) * 6.5, 6, 94) + '%'), (el.style.opacity = clamp(1.25 - far / 22, 0.3, 1)) }
     }
-    if (key !== shown) { shown = key; const t = NTH[q.place]; $('.place').innerHTML = t[0] + '<sup>' + t.slice(1) + '</sup>'; $('.lap').textContent = text.race.laps.replace('{n}', n).replace('{of}', race.laps) }
+    if (key !== shown) { shown = key; const t = NTH[at]; $('.place').innerHTML = at ? t[0] + '<sup>' + t.slice(1) + '</sup>' : ''; $('.lap').textContent = text.race.laps.replace('{n}', n).replace('{of}', race.laps) }
     const drags = q.state === 'drag', name = drags ? text.race.grip : text.race.breath
     if ($('.breath span').textContent !== name) $('.breath span').textContent = name
     $('.breath b').style.transform = `scaleX(${max(0, drags ? q.grip : q.breath).toFixed(3)})`
