@@ -14,7 +14,7 @@ export function multiplayer({ s, p, view, notify }) {
   const url = serverUrl()
   const scene = view.rootAt({ x: 0, z: 0 }) // M3: the others are all in Rome until M4's server
   // M3: this server only knows the city, so while he is in a region the others see him at the quay he left from.
-  const wire = () => busy.at || regionOf(p)?.city || p // games: racing, he stays at the stables for the others
+  const wire = () => busy.at || busy.shore || regionOf(p)?.city || p // games: racing, he stays at the stables for the others
   const others = new Map() // id -> { name, fig, shade, track, tag, bubble, emote }
   let ws = null,
     state = url ? 'off' : 'disabled', // off | connecting | online | offline | refused | full | disabled

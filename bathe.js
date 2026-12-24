@@ -59,7 +59,7 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
     if (!edge) return
     const [u, v] = uv(), to = at(max(POOL.x0 + 1.6, min(POOL.x1 - 1.6, u)), max(POOL.z0 + 2, min(POOL.z1 - 2.4, v)))
     flood.open = pond
-    busy.at = edge
+    busy.shore = edge
     swim = { edge, secs: 0, k: 0, phase: 0, rested: false, wet: false, left: 0, was: view.hero.pose }
     ctx.save()
     view.lend({ armour: 'dyed', dyed: 0xf6ead0 })
@@ -75,7 +75,7 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
     if (!swim) return
     const { rested } = swim
     flood.open = null
-    busy.at = null
+    busy.shore = null
     swim = null
     p.lift = 0
     if (view.hero.pose === stroke) view.hero.pose = null
