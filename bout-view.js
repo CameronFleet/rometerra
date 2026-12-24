@@ -67,6 +67,7 @@ const css = `
 #sandVeil.down{opacity:1}
 #sandLabel[hidden],#sandBill[hidden],#sandTop[hidden],#sandSalute[hidden],#sandShout[hidden],#sandSay[hidden],#sandScene[hidden],#sandDo[hidden],#sandTurn[hidden],#sandCall[hidden]{display:none!important}
 body.sandIn #walkFlag{display:none!important}
+body.sandIn #health{visibility:hidden}
 body.sandBoard :is(header,#radar,#expand,#resize,#health,#profile,#place,#stam,#trail,#mpBadge,#notice){visibility:hidden}
 body.sandShow :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place,#placeCard,#viaCard,#labels,#fieldEat,#stick,#mp,#mpLog,#mpChat,#mpBadge,#profile,#health,#progress,#repeat,#counter,#skillAct,#stam,#stamp,#dispatch,#tip,#piles,#notice,#walkFlag,#street,#turf,#sandLabel){display:none!important}
 /* On the sand the screen is the sand: his health, the crowd, Settings. */
@@ -165,7 +166,7 @@ body.still #sandTop em{animation:none}
 #sandBill h2,#sandBill .under{grid-column:1/3}#sandBill h2{font-size:19px}#sandBill .under{margin:2px 0 3px;font-size:12px}
 #sandBill .man{min-height:50px;margin:2px 0}#sandBill h3{margin:4px 0}#sandBill .kit{min-height:84px;padding:3px}#sandBill .odds{min-height:18px;margin:5px 0 0;font-size:12.5px}#sandBill .two{margin-top:6px}#sandBill .two button{min-height:44px}
 #sandScene{left:auto;translate:none;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:min(46vw,380px);padding:11px 13px}#sandScene .line{min-height:0;font-size:15px}#sandScene h2{font-size:18px}#sandScene dl{margin:7px 0 0}#sandScene .two{margin-top:8px}
-#sandSalute{top:84px;left:24%}
+#sandSalute{top:126px;left:24%}
 #sandTurn{top:auto;bottom:12px;left:max(12px,env(safe-area-inset-left));translate:none;width:270px;font-size:15px;padding:7px 12px}
 body.onSand #notice{left:max(14px,env(safe-area-inset-left))!important;translate:none!important;bottom:max(10px,env(safe-area-inset-bottom))!important;max-width:38vw!important}
 }
@@ -363,10 +364,21 @@ export function sandStage(ctx) {
     gate.rig.g.rotation.y = gate.show ? 2.2 : d < 14 ? atan2(p.x - gate.x, p.z - gate.z) - C.yaw : 0.5 * sin(clock * 0.4)
     animate(gate.rig, clock, dt, false)
     if (d > 26 || document.body.classList.contains('opening') || document.querySelector('#veil:not([hidden])') || !bill.hidden || !scene.hidden) return
-    const [x, y, z] = view.screen(gate, 2.75)
-    if (z < 0 || z > 1 || x < 40 || x > innerWidth - 40 || y < 150 || y > innerHeight - 150) return
+    let [x, y, z] = view.screen(gate, 2.75)
+    // Clear of the plaque, the map and the bar below. Near her it is always there, at the edge if she is out of the picture.
+    const flat = innerHeight < 480, x0 = 78, x1 = innerWidth - 78, y0 = flat ? 122 : 272, y1 = innerHeight - (flat ? 128 : 170), out = z < 0 || z > 1
+    if (d > 8.5 && (out || x < 40 || x > innerWidth - 40 || y < (flat ? 50 : 150) || y > innerHeight - (flat ? 50 : 150))) return
+    if (out) (x = innerWidth / 2), (y = y1)
+    if (d <= 8.5) (x = max(x0, min(x1, x))), (y = max(y0, min(y1, y)))
     label.hidden = false
     label.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)'
+  }
+  // A finger on the painted board.
+  function onBoard(x, y) {
+    const l = [[-0.4, 0.7], [3.4, 0.7], [-0.4, 3.6], [3.4, 3.6]].map(([a, h]) => { const q = gate.g.localToWorld(new T.Vector3(a, h, -1)); return view.screen(q, q.y - ground(q.x, q.z)) })
+    if (l.some(([, , z]) => z < 0 || z > 1)) return false
+    const xs = l.map((q) => q[0]), ys = l.map((q) => q[1])
+    return x > min(...xs) && x < max(...xs) && y > min(...ys) && y < max(...ys)
   }
   const goGate = () => {
     const q = sandPlaces['sand-gate']
@@ -658,7 +670,7 @@ export function sandStage(ctx) {
     const f = foeOf(F.b)
     f.yaw = atan2(p.x - f.x, p.z - f.z)
     handle(boutTick(F.b, 0, p))
-    patrol.bossHealth?.({ hp: F.b.q.you.hp, max: F.b.q.you.max })
+    strike(foeOf(F.b))
     // He greets the stands first, and nobody strikes until his first red has been seen.
     if (!F.opts.quest) later(250, () => F?.mode === 'fight' && (raise(F.rig), noise.cheer(0.5)))
     later(500, () => engage())
@@ -705,7 +717,7 @@ export function sandStage(ctx) {
       doing()
       F.mode = 'fight'
       handle(boutTick(F.b, 0, p))
-      patrol.bossHealth?.({ hp: F.b.q.you.hp, max: F.b.q.you.max })
+      strike(foeOf(F.b))
       later(700, () => engage())
     }
     F.start = start
@@ -747,11 +759,17 @@ export function sandStage(ctx) {
   // ---- The fight.
   const link = { local: true, hold: true, send: (m) => F?.b && boutSend(F.b, m) }
   const reach = () => STYLES[F.b.style].reach
+  // (startBoss begins from his street health; the bout's own goes up at once, so that is never drawn.)
+  function strike(f) {
+    const { hp, max } = F.b.q.you
+    patrol.startBoss(f, link)
+    patrol.bossHealth?.({ hp, max })
+  }
   function engage() {
     if (F?.mode !== 'fight') return
     const f = foeOf(F.b)
     if (patrol.target === f || F.b.q.status !== 'play') return
-    if (hypot(f.x - p.x, f.z - p.z) <= reach() + 0.35) return patrol.startBoss(f, link)
+    if (hypot(f.x - p.x, f.z - p.z) <= reach() + 0.35) return strike(f)
     approach(f)
   }
   function approach(f) {
@@ -762,7 +780,7 @@ export function sandStage(ctx) {
         const near = hypot(x - f.x, z - f.z), far = hypot(x - p.x, z - p.z)
         if (near <= reach() + 0.2 && near > 0.95 && far < best && open(x, z)) (best = far), (to = { x, z })
       }
-    if (to) (F.auto = true), ctx.travel({ ...to, sand: 1, arrival: () => F?.mode === 'fight' && patrol.startBoss(f, link) })
+    if (to) (F.auto = true), ctx.travel({ ...to, sand: 1, arrival: () => F?.mode === 'fight' && strike(f) })
   }
   // The ground he tapped, kept on the sand. Null above the wall: the stands.
   function sandAt(x, y) {
@@ -846,15 +864,17 @@ export function sandStage(ctx) {
     if (at.textContent !== words) at.textContent = words
     top.classList.toggle('leaving', leaving)
     const sum = F.pay ? 0 : purse({ ...terms(), result: 'won', again: F.owing })
-    if (k > (F.mood ?? k) && F.mode === 'fight') {
-      const up = document.createElement('em')
-      up.textContent = '+' + coin(sum - (F.sum || 0))
-      top.append(up)
-      setTimeout(() => up.remove(), 1500)
+    // Each step rings once, until they have truly cooled.
+    const step = [0, 28, CROWD.side, CROWD.roar], up = k > (F.rung ??= k) && F.mode === 'fight'
+    if (up) {
+      const more = document.createElement('em')
+      more.textContent = '+' + coin(sum - (F.sum || 0))
+      top.append(more)
+      setTimeout(() => more.remove(), 1500)
     }
     F.sum = sum
-    if (k > (F.mood ?? k) && F.mode === 'fight') ctx.sound('coin'), at.animate?.([{ scale: 1.25 }, { scale: 1 }], calm() ? 0 : 420)
-    F.mood = k
+    if (up) ctx.sound('coin'), at.animate?.([{ scale: 1.25 }, { scale: 1 }], calm() ? 0 : 420)
+    if (up || v < step[F.rung] - 10) F.rung = k
     top.querySelector('.bar i').style.width = v + '%'
     if (!flash) return
     top.classList.remove('up', 'off')
@@ -868,7 +888,8 @@ export function sandStage(ctx) {
     turnEl.textContent = line
     turnEl.hidden = false
     clearTimeout(F.bannerOff)
-    F.bannerOff = later(ms, () => (turnEl.hidden = true))
+    callEl.hidden = true // (one at a time: what they shout for waits for it)
+    F.bannerOff = later(ms, () => ((turnEl.hidden = true), (callEl.hidden = !F.b.call)))
   }
   function crowdSays(e) {
     bar(e.d >= 2 ? 1 : e.d < 0 ? -1 : 0)
@@ -999,7 +1020,7 @@ export function sandStage(ctx) {
         marks.drop(0)
         ctx.sound([392, 523])
       } else if (e.type === 'call') {
-        callEl.hidden = !e.kind
+        callEl.hidden = !e.kind || !turnEl.hidden
         if (e.kind) (callEl.textContent = CALL[e.kind]), (shoutEl.hidden = true), noise.laugh()
         bar(e.met === false ? -1 : 0)
         if (e.met === false) noise.boo()
@@ -1482,7 +1503,8 @@ export function sandStage(ctx) {
       if (gate?.show) return true
       if (!gate?.g.visible || ctx.busy()) return false
       const [u, v, z] = view.screen(gate, 1.1)
-      if (z < 0 || z > 1 || hypot(x - u, (y - v) * 0.7) > 34 || hypot(p.x - gate.x, p.z - gate.z) > 30) return false
+      const hit = (z > 0 && z < 1 && hypot(x - u, (y - v) * 0.7) < 34) || onBoard(x, y)
+      if (!hit || hypot(p.x - gate.x, p.z - gate.z) > 30) return false
       return goGate(), true
     },
     key(k) {
@@ -1520,6 +1542,7 @@ export function sandStage(ctx) {
     bill: openBill,
     bout: (id = 'segomar', style = 'samnite', o = {}) => bout({ id, style, ...o }),
     spar: (k) => spar(k, (st) => (globalThis.__sand.sparred = st)),
+    gatePoint: (w) => { const q = gate && gate.g.localToWorld(w === 'board' ? new T.Vector3(1.5, 2.2, -1) : new T.Vector3(0, 1.1, 0)); if (!q) return null; const [x, y, z] = view.screen(q, q.y - ground(q.x, q.z)); return z > 0 && z < 1 ? [x, y] : null },
     get mode() { return F?.mode || (bill.hidden ? '' : 'bill') },
     get b() { return F?.b },
     get rig() { return F?.rig },
