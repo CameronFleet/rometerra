@@ -134,7 +134,7 @@ export function circusStage(ctx) {
     const was = stage
     if (!was) return
     try { was.quit() } catch (e2) { console.warn(e2) }
-    if (stage) (stage = null), (busy.word = ''), (busy.at = null), document.querySelector('#race')?.remove(), document.body.classList.remove('racing', 'setting')
+    if (stage) busy.at && Object.assign(p, busy.at), (stage = null), (busy.word = ''), (busy.at = null), document.querySelector('#race')?.remove(), document.body.classList.remove('racing', 'setting')
     setTimeout(() => ctx.notify('The race is off. Nothing is lost.', 4000), 900)
   }
   return (globalThis.__circus = {

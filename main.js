@@ -81,6 +81,7 @@ import { questsStage, questGoal, followed as followedQuest, questIdle, questResu
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
 import { sandStage } from './bout-view.js' // games: bouts in the Colosseum
 import { arenaStage } from './arena-view.js' // quest arena hook: quest fights in the world (arena.js)
+import { savedAt } from './presence.js' // races: a save made in a race is made at the stables
 import { circusStage } from './circus-race.js' // races: the Circus Maximus
 import { ink2Stage } from './ink2-view.js' // M2 hook: Ink and Wax 1.4-1.8, Hearth 3.1-3.2, the Muster Line in the world (W7)
 import { cutSample, cutsceneActive } from './cutscene.js' // M2 hook: in-engine cutscene steps
@@ -268,7 +269,7 @@ function save(chosen) {
   if (tab.stopped || leaving) return
   if (pack(s) && playing) notify('Inventory full · Excess sent to the Forum bank', 4600)
   try {
-    Object.assign(s, wakeIn && distance(p, wakeIn.out) < 0.5 ? wakeIn.from : nearest(p))
+    Object.assign(s, wakeIn && distance(p, wakeIn.out) < 0.5 ? wakeIn.from : nearest(savedAt(p, chosen === 'chosen')))
     if (unread) throw Error('An unreadable save is still in place')
     if (chosen !== 'chosen') {
       if (!playing) return
@@ -286,7 +287,7 @@ function save(chosen) {
   $('#warning').hidden = storage
 }
 // The journey as it would be saved now, changing nothing.
-const asSaved = () => JSON.stringify(saveFile({ ...s, ...(wakeIn && distance(p, wakeIn.out) < 0.5 ? wakeIn.from : nearest(p)) }, stranded))
+const asSaved = () => JSON.stringify(saveFile({ ...s, ...(wakeIn && distance(p, wakeIn.out) < 0.5 ? wakeIn.from : nearest(savedAt(p))) }, stranded))
 // This tab loads again with what is stored, and begins by itself.
 let leaving = false,
   asking = false // which journey to go on with
@@ -1462,16 +1463,21 @@ function mapSync() {
   mapList()
   cityMap?.redraw()
 }
+// A door to one kind of thing on the map: an old search must not hide it.
+function noSearch() {
+  if (mapQuery) $('#mapSearch').value = mapQuery = ''
+}
 // The errands' list, card and page (errands-view.js).
 const chores = errandsView({
   s, p, btn, actions, needs, display, menu, needsOf: (k) => goItem(k),
   map: () => cityMap, abroad: () => !!view.region, showing: () => mapSolo,
-  solo(kind) { mapSolo = kind; mapOn = new Set([kind]); cityMap?.refresh(); mapSync() },
+  solo(kind) { noSearch(); mapSolo = kind; mapOn = new Set([kind]); cityMap?.refresh(); mapSync() },
   drawer: mapDrawer, card: mapCard,
 })
 function layer(name) {
   if (page !== 'Map') menu('Map')
   if (!presets[name]) return
+  noSearch()
   mapOn = new Set(presets[name])
   if (grand()) (mapSolo = { Places: 'landmark', People: 'people', Voices: 'people', Trade: 'trade', Supplies: 'supplies', Rivals: 'rival', Gates: 'gate', Index: 'minor' }[name] || null), cityMap?.refresh()
   mapSync()
@@ -1568,7 +1574,7 @@ function mapAct(a, k) {
   if (a === 'mapkind') {
     mapSolo = k && k !== mapSolo ? k : null
     if (grand()) chores.under()
-    if (mapQuery) $('#mapSearch').value = mapQuery = ''
+    noSearch()
     cityMap.refresh()
     $('#mapList').scrollTop = 0
   } else if (a === 'mapwhole') {
