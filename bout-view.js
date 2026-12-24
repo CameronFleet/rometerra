@@ -17,7 +17,8 @@ import { registerBoss } from './registry.js'
 import { fixedParts, keepClear, fightMarks, foeLabel, shake } from './fight-marks.js'
 import { shapesOf, safeSpot, safeBack, isOpen, gap, CLEAR } from './arena.js'
 import { over as redOver, mayCharge as canCharge, LONG } from './bout-types.js'
-import { windUp, chargePose as lowRun, shovePose as shoulder } from './gladiator-poses.js'
+import { sweepArc, lineWake } from './bout-specials.js'
+import { windUp, chargePose as lowRun, shovePose as shoulder, struckPose } from './gladiator-poses.js'
 import { typeBoard, braceRing, reachRing, shieldFlash, dressed } from './bout-types-view.js'
 import { baseKit, dressAs } from './gladiator-kit.js'
 import { createBout, boutTick, boutSend, decide, giveUp, foeOf, bothMay, match, mood, man, lent, onSand, STYLES, styleOf, paceOf, wayBack, isRound, HALF, MOODS, CROWD, WORTH, TURN_SAY, deeds, worn } from './bout.js'
@@ -552,11 +553,12 @@ export function sandStage(ctx) {
     F.things.push(t)
     return t
   }
-  function dust(x, z, n = 7, tint = 0xd9b06a) {
+  // out: the way it flies (else all round)
+  function dust(x, z, n = 7, tint = 0xd9b06a, out = null) {
     if (calm()) return
     F.puff ||= new T.IcosahedronGeometry(0.16, 0)
     for (let i = 0; i < n; i++) {
-      const m = board(F.puff, tint), a = random() * 2 * PI, v = 1 + random() * 2.2
+      const m = new T.Mesh(F.puff, ((F.sandy ||= {})[tint] ||= board(F.puff, tint).material)), a = out === null ? random() * 2 * PI : out + (random() - 0.5) * 0.7, v = (out === null ? 1 : 2.6) + random() * 2.2
       m.userData.kept = true
       stage.add(m)
       F.bits.push({ m, x, z, y: ground(x, z) + 0.1, vx: sin(a) * v, vz: cos(a) * v, vy: 1.4 + random() * 2, t: 0 })
@@ -813,6 +815,46 @@ export function sandStage(ctx) {
     patrol.startBoss(f, link)
     patrol.bossHealth?.({ hp, max })
   }
+  // How far along the line he will come: to Lucius, or to its end, or to the wall (as arena.js has it).
+  function run(f, t) {
+    const all = inShape(t, p.x, p.z) ? max(0, hypot(p.x - t.x, p.z - t.z) - 1) : t.r
+    let d = 0
+    while (d < all && F.b.q.open(f.x + sin(t.a) * (d + 0.25), f.z + cos(t.a) * (d + 0.25))) d += 0.25
+    return min(d, all)
+  }
+  // The big blows heard, and seen on the sand: what gladiator-poses.js has him doing just now.
+  function special(f, dt) {
+    const S = F.rig.windup, was = F.phase, t = F.b.q.t - (F.lag || 0), path = S?.shape?.path, on = S?.phase === 'strike'
+    if (!S) return
+    F.phase = S.phase
+    const back = (d) => [f.x - sin(f.yaw) * d, f.z - cos(f.yaw) * d]
+    if (S.phase !== was) {
+      if (path && (S.phase === 'gather' || (S.phase === 'hold' && was !== 'gather'))) noise.coil(max(0.3, (S.red.at - t) / 1000 - 0.25), path)
+      if (S.phase === 'cock') dust(...back(0.5), 5)
+      if (on) noise.go(path), dust(f.x, f.z, 6), (F.swept = S.blade), (F.come = 0), (F.blade0 = S.blade)
+    }
+    if (S.heave !== F.heave && (F.heave = S.heave)) noise.scuff(), dust(...back(0.7), 3) // (his back foot digs in)
+    const round = path === 'spin' || path === 'cut' || path === 'slam', show = on && !calm() && S.red
+    if ((show && round) || F.arc) (F.arc ||= sweepArc(stage, ground)).frame(round && show ? S.red : null, f.x, f.z, f.yaw + (S.blade || 0), (S.blade || 0) - (F.blade0 || 0), path !== 'cut', dt)
+    if ((show && !round) || F.wake) (F.wake ||= lineWake(stage, ground)).frame(!round && show ? S.red : null, path === 'chop' ? min(1, (S.k || 0) / 0.6) : S.run || 0, path === 'leap' && S.run < 0.97, dt)
+    // The sand goes up along the edge as the blade goes by.
+    if (show && round && S.blade - F.swept > 0.36) {
+      F.swept = S.blade
+      const a = f.yaw + S.blade, r = S.red.r * 0.94
+      dust(f.x + sin(a) * r, f.z + cos(a) * r, 2, undefined, a)
+    }
+    if (show && path === 'run' && (F.step = (F.step || 0) + dt) > 0.07) (F.step = 0), dust(f.x + sin(f.yaw) * S.ahead, f.z + cos(f.yaw) * S.ahead, 2)
+  }
+  // It lands: everything stands still for a moment (what is seen, never the rules), the ground jumps, the sand flies outwards.
+  function landed(t, hit) {
+    const near = hypot(p.x - t.x, p.z - t.z) < t.r + 1.5
+    if (F.kind !== 'spar' && (hit || near)) noise.gasp()
+    if (calm()) return
+    F.pause = 0.07
+    if (near) shake()
+    const line = t.sh === 'line', x = line ? t.x + sin(t.a) * t.r * 0.85 : t.x, z = line ? t.z + cos(t.a) * t.r * 0.85 : t.z
+    for (let i = 0; i < (line ? 5 : 8); i++) { const a = line ? t.a + (i - 2) * 0.45 : (PI * i) / 4, r = line ? 0.3 : t.r * 0.5; dust(x + sin(a) * r, z + cos(a) * r, 2, undefined, a) }
+  }
   const aiming = (t) => t?.key === 'cast' && !t.thrown // (the red still runs along with him)
   function engage() {
     if (F?.mode !== 'fight') return
@@ -1053,6 +1095,14 @@ export function sandStage(ctx) {
     if (a.joints[2]) a.joints[2].rotation.x = -0.25 * k
     a.body.rotation.x += lean * k
   }
+  // Struck by one of the big blows: a step back, or down on one knee. Only seen; the moment he walks he is up again.
+  function struck(a, dt) {
+    const s = F?.struck, secs = s?.down ? 0.85 : 0.5
+    if (!s || (s.t += dt) > secs || ctx.moving()) return void ((a.pose = null), F && (F.struck = null))
+    const k = min(1, s.t / 0.09) * min(1, (secs - s.t) / 0.22)
+    struckPose(a, k, s.down)
+    if (a.rig && a.rig !== a.g) a.rig.position.z -= 0.45 * k
+  }
   function holdPose(a) {
     const t = F?.holds
     if (!t || !F.b || F.b.q.t > t.at + 180) return void (a.pose = null)
@@ -1111,6 +1161,8 @@ export function sandStage(ctx) {
         const s0 = e.tele
         dust(s0.sh === 'line' ? s0.x + sin(s0.a) * s0.r * 0.6 : s0.x, s0.sh === 'line' ? s0.z + cos(s0.a) * s0.r * 0.6 : s0.z, 8)
         if (s0.key !== 'cast') strikePose(F.rig, view.hero, e.dmg, false)
+        if (!e.n && s0.key !== 'cast') landed(s0, e.hit)
+        if (e.hit && !ctx.moving()) (F.struck = { t: 0, down: e.dmg >= q.you.max * 0.22 }), (view.hero.pose = struck)
         noise.thump(0.4, 90)
         if (e.held) F.brace?.hit(), noise.shield(), patrol.giantHit(p, f, e.dmg, 'block', 0, -1), shake(), random() < 0.4 && shout(one(S.close))
         if (e.hit) {
@@ -1270,11 +1322,14 @@ export function sandStage(ctx) {
     const [x, y, z] = view.screen(f, 1.1), out = z < 0 || z > 1 || x < 64 || x > innerWidth - 64 || y < innerHeight * 0.26 || y > innerHeight - (wide ? 90 : 60)
     F.out = out ? min(1, (F.out || 0) + 0.2) : max(0, (F.out || 0) - 0.02)
     const to = atan2(f.x - p.x, f.z - p.z) + PI, now = F.lensYaw ?? view.yaw, off = Math.atan2(sin(now - to), cos(now - to)), aim = side * (1 - 0.7 * F.out)
-    if (Math.abs(off) < aim - 0.3 || Math.abs(off) > aim + (F.out ? 0.05 : 0.4)) F.lensYaw = to + (off < 0 ? -aim : aim)
+    // (While he winds up close by, a little further round and a little higher, so that Lucius's hat is not in front of him.)
+    const show = f.tele && d < 3.6 && !F.out && !calm()
+    F.high = (F.high || 0) + ((show ? 0.1 : 0) - (F.high || 0)) * 0.05
+    if (Math.abs(off) < aim - (show ? 0.05 : 0.3) || Math.abs(off) > aim + (F.out ? 0.05 : show ? 0.1 : 0.4)) F.lensYaw = to + (off < 0 ? -aim : aim)
     F.lensYaw ??= now
     const back = min(12, max(0, d - 3.4) * 1.9) + 4 * F.out, rate = 2.4 + 9 * F.out
     if (spar) return view.aimLens({ yaw: F.lensYaw, pitch: 0.62, zoom: 17 + back * 0.6, ring: F.ring, rate })
-    view.aimLens({ yaw: F.lensYaw, pitch: wide ? 0.58 : 0.72, zoom: (wide ? 28 : 24.5) + back, fov: wide ? 62 : 74, lift: wide ? 0.13 : 0, rate })
+    view.aimLens({ yaw: F.lensYaw, pitch: (wide ? 0.58 : 0.72) + F.high, zoom: (wide ? 28 : 24.5) + back, fov: wide ? 62 : 74, lift: wide ? 0.13 : 0, rate })
   }
 
   // ---- The finger.
@@ -1497,6 +1552,8 @@ export function sandStage(ctx) {
     f.mine?.free()
     f.brace?.free()
     f.edge?.free()
+    f.arc?.free()
+    f.wake?.free()
     shieldFlash(view.hero, false)
     F0.hidden = true
     board6.close()
@@ -1504,6 +1561,7 @@ export function sandStage(ctx) {
     for (const m of f.watch || []) m.geometry.dispose(), m.material.dispose(), m.removeFromParent()
     for (const g of [f.grille, f.door?.g, ...f.things.map((t) => t.m), ...f.bits.map((t) => t.m)]) g && free(g)
     f.puff?.dispose()
+    for (const m of Object.values(f.sandy || {})) m.dispose() // (one for all the dust of the bout)
     for (const e of [wave, callEl, shoutEl, sayEl, scene, todo, top, turnEl]) e.hidden = true
     scene.onclick = null
     document.body.classList.remove('onSand', 'questFight', 'sandQuiet', 'sandDone', 'sandIn')
@@ -1615,8 +1673,12 @@ export function sandStage(ctx) {
       if (F.mode === 'finger' || F.mode === 'end') !F.leave && turn(F.rig, F.pay ? F.front : atan2(p.x - f.x, p.z - f.z), dt || 0.016)
       else turn(F.rig, f.yaw, dt || 0.016)
       F.rig.gaze = 0
-      animate(F.rig, clock, dt, false, false, !!f.tele)
-      if (F.b) windUp(F.rig, f, F.b.q.t, dt, { still: calm(), eye: view.yaw - f.yaw })
+      // (The blow has landed: he hangs in it for a moment, and then catches up.)
+      const slow = F.pause > 0 ? 0 : F.lag > 0 ? 1.4 : 1
+      if (F.pause > 0) (F.pause -= dt), (F.lag = (F.lag || 0) + dt * 1000)
+      else if (F.lag > 0) F.lag = max(0, F.lag - dt * 400)
+      animate(F.rig, clock, dt * slow, false, false, !!f.tele)
+      if (F.b) windUp(F.rig, f, F.b.q.t - (F.lag || 0), dt * slow, { still: calm(), eye: view.yaw - f.yaw, far: f.tele?.sh === 'line' ? run(f, f.tele) : 0, aim: ((a) => atan2(sin(a), cos(a)))(atan2(p.x - f.x, p.z - f.z) - f.yaw) }), special(f, dt)
       nameplate(f)
     }
     if (F.door) {

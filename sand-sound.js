@@ -153,6 +153,40 @@ export function sandSound(audio) {
       const t = a.ctx.currentTime
       for (let i = 0; i < 4; i++) hiss(a, t + i * 0.11, 0.2, band(a, 700 + 260 * i, 1.4, env(a, t + i * 0.11, 0.04, 0.03, 0.13, 0.16 - i * 0.025)))
     },
+    // A big blow wound up: leather and breath, climbing as long as he holds it. A charge lower, a leap higher.
+    coil(secs = 1.6, path = 'spin') {
+      const a = live()
+      if (!a) return
+      const k = { run: 0.75, leap: 1.35, chop: 1.1 }[path] || 1, t = a.ctx.currentTime, g = env(a, t, secs * 0.85, 0.04, 0.12, 0.34), b = band(a, 170 * k, 2.2, g)
+      b.frequency.linearRampToValueAtTime(620 * k, t + secs)
+      hiss(a, t, secs + 0.15, b)
+      tone(a, t, secs, 58 * k, env(a, t, secs * 0.9, 0.02, 0.1, 0.11), 'triangle', 116 * k)
+    },
+    // A foot dug into the sand.
+    scuff() {
+      const a = live()
+      if (!a) return
+      const t = a.ctx.currentTime
+      hiss(a, t, 0.2, band(a, 1700, 0.8, env(a, t, 0.03, 0.03, 0.12, 0.2)))
+      hiss(a, t, 0.12, band(a, 380, 3, env(a, t, 0.01, 0.02, 0.09, 0.26)))
+    },
+    // And let go. spin: a long blade once round; cut and chop: a short one; run: feet and a rush of air; leap: up, a breath, and down; slam: a board into the sand.
+    go(path = 'spin') {
+      const a = live()
+      if (!a) return
+      const t = a.ctx.currentTime, air = (at, f, to, up, fall, q, v) => {
+        const b = band(a, f, q, env(a, t + at, up, 0.04, fall, v))
+        b.frequency.setValueAtTime(f, t + at)
+        b.frequency.exponentialRampToValueAtTime(to, t + at + up + 0.05)
+        b.frequency.exponentialRampToValueAtTime(f * 0.7, t + at + up + 0.05 + fall)
+        hiss(a, t + at, up + fall + 0.1, b)
+      }
+      if (path === 'run') { for (let i = 0; i < 5; i++) tone(a, t + i * 0.066, 0.12, 105, env(a, t + i * 0.066, 0.004, 0.015, 0.09, 0.16 + i * 0.035), 'sine', 55); air(0, 190, 760, 0.3, 0.16, 0.8, 0.5) }
+      else if (path === 'leap') air(0, 380, 900, 0.1, 0.16, 1.1, 0.34), air(0.3, 520, 2100, 0.14, 0.2, 1.1, 0.6)
+      else if (path === 'slam') air(0, 260, 700, 0.14, 0.12, 0.9, 0.4), tone(a, t + 0.23, 0.45, 82, env(a, t + 0.23, 0.004, 0.03, 0.38, 0.5), 'sine', 34)
+      else if (path === 'cut' || path === 'chop') air(0, path === 'cut' ? 560 : 330, path === 'cut' ? 1900 : 1150, 0.09, 0.17, 1.1, 0.6)
+      else air(0, 420, 1500, 0.15, 0.4, 1.1, 0.6), air(0, 240, 620, 0.16, 0.5, 0.8, 0.5)
+    },
     // His call, a little before the red: the Gaul long and low, the Samnite one short push, the Thracian always twice.
     call(style) {
       const a = live()
