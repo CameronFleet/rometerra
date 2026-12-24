@@ -105,7 +105,7 @@ export const CALLS = ['late', 'round', 'salute', 'hit']
 
 // The three men, the gentlest first: what they are of WAYS, and what a win over them is worth.
 export const LADDER = { gaul: 0.94, samnite: 1.1, thracian: 1.22, net: 1.2 }
-export const WORTH = { gaul: 1, samnite: 1.1, thracian: 1.22, net: 1.35 }
+export const WORTH = { gaul: 1, samnite: 1.1, thracian: 1.22, net: 1.6 } // (the net man: more than Bis even in a hard match)
 // What he did to be liked, whatever came of it (the purse of a man who lost: bout-record.js). Waving is not on the list.
 export const deeds = ({ tally: t }) => t.late + t.round + t.comeback + 2 * t.calls + 0.5 * t.hit
 // How far the other man was worn down, 0 to 1 (1 is the finger).
@@ -143,7 +143,7 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
     tally: { late: 0, hit: 0, round: 0, salute: 0, comeback: 0, out: 0, calls: 0, missed: 0, loaves: 0, peak: 0 },
     result: '', did: ['', ''], sets: [fit(W.moves), fit(W.later)],
     ev: [], patient, flat: 0, stood: 0, heat: patient ? 1 : W.heat || 1.25, opening: null, serial: 0,
-    net: foe.style === 'net' ? { at: 'hand', x: 0, z: 0, till: 0, vx: 0, vz: 0, px: me.x, pz: me.z } : null,
+    net: foe.style === 'net' ? { at: 'hand', x: 0, z: 0, till: 0, vx: 0, vz: 0, px: me.x, pz: me.z, trail: [] } : null,
   }
   const def = {
     title: foe.name, fair: true, slow, radius, flee: 1e9,
@@ -161,6 +161,8 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
       if (!off && !round && rnd() < guard) return { dmg: 0, kind: 'block' }
       let dmg = strike({ accuracy: a.acc, hit: a.hit }, { defence: d.def }, rnd, r)
       if (dmg && round) dmg = Math.round(dmg * 1.25 + 0.3)
+      // Fetching his net he has nothing between him and the blow: always a good one.
+      if (off && b.net?.at === 'sand') dmg = Math.max(dmg, Math.round(S.hit * 0.8))
       if (dmg && off && b.q.phase) dmg = Math.round(dmg * 1.45) // the second half goes quicker for a man who takes his openings
       return { dmg, kind: r.kind, round }
     }

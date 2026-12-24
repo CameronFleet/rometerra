@@ -14,8 +14,8 @@ export const NETTED = 2000 // ms of slow feet
 export const DRAG = 0.32 // how slow
 export const FLIGHT = 1050 // ms from the throw (the red stands still) to the sand
 const ROOM = 5.4, HOP = 4.4 // he springs back this far before he throws, this fast
-const LEAD = 0.6, SLIDE = 9 // seconds ahead of him the red runs; metres a second it can slide
-const KEEP = [3.6, 5], BACK = 1.9, FETCH = 2.5, LONG = 3400 // he stands this far off; backs away; walks to his net; ms the opening lasts at most
+const FAR = 5.4, SLIDE = 14 // metres ahead of him at most; metres a second the red can slide
+const KEEP = [3.6, 5], BACK = 1.9, FETCH = 2.1, LONG = 3600, STUCK = 5400 // he stands this far off; backs away; walks to his net; ms the opening lasts at most, and with Lucius standing on it
 
 Object.assign(MOVES, {
   cast: { n: 'Net', sh: 'circle', r: 1.9, at: 'you', ms: 2350, k: 0.35, range: 13 },
@@ -24,9 +24,9 @@ Object.assign(MOVES, {
   thrust: { n: 'Long thrust', sh: 'line', r: 7.5, w: 1.7, at: 'self', aim: true, ms: 1900, k: 1, range: 8 },
   spin: { n: 'Trident round', sh: 'circle', r: 3.4, at: 'self', ms: 2000, k: 1, range: 7 },
 })
-WAVES['thrust+'] = { first: 'thrust', then: [{ m: 'thrust', n: 'And again', after: 1950, k: 1 }] }
+WAVES['thrust+'] = { first: 'thrust', then: [{ m: 'thrust', n: 'And again', after: 2200, k: 0.9 }] }
 
-export const NETWAY = { turn: 2.8, walk: 2.6, max: 200, hit: 9, speed: 4, moves: ['cast', 'jab'], later: ['thrust+', 'spin'], turned: 3.4, heat: 1.5, pace: 0.8, bite: 1.17, kits: { gaul: 1.3 }, every: [2300, 3000] }
+export const NETWAY = { turn: 2.8, walk: 2.6, max: 200, hit: 9, speed: 4, moves: ['cast', 'jab'], later: ['thrust+', 'spin'], turned: 3.4, heat: 1.15, pace: 1, bite: 1.42, kits: { gaul: 1.3 }, every: [2300, 3000] }
 
 const step = (q, f, x, z, me) => {
   if (!q.open(x, z) || (Math.hypot(x - me.x, z - me.z) < 1.05 && Math.hypot(x - me.x, z - me.z) < Math.hypot(f.x - me.x, f.z - me.z))) return false
@@ -36,10 +36,31 @@ const step = (q, f, x, z, me) => {
 }
 const go = (q, f, a, far, me) => [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9].some((o) => step(q, f, f.x + Math.sin(a + o) * far, f.z + Math.cos(a + o) * far, me))
 
+// Where he will be when the net comes down: at the spot he is walking to (b.going), and beyond it if he has been running that way
+// all along; short steps one after the other are a run too. Standing, it is where he stands.
+export function ahead(b, me) {
+  const { q, net } = b, [t0, x0, z0] = net.trail[0] || [q.t, me.x, me.z], span = Math.max(600, q.t - t0) / 1000
+  const ax = (me.x - x0) / span, az = (me.z - z0) / span, run = Math.hypot(ax, az), going = b.going, secs = FLIGHT / 1000
+  let dx = 0, dz = 0, far = 0
+  if (going && Math.hypot(going.x - me.x, going.z - me.z) > 0.3) {
+    const d = Math.hypot(going.x - me.x, going.z - me.z)
+    dx = (going.x - me.x) / d
+    dz = (going.z - me.z) / d
+    far = Math.min(d, FAR)
+    if (dx * ax + dz * az > 0.6 * run) far = Math.max(far, 0.85 * run * secs)
+  } else if (run > 1.5 && net.vx * ax + net.vz * az >= 0) (dx = ax / run), (dz = az / run), (far = 0.85 * run * secs)
+  far = Math.min(far, FAR)
+  // (Never past the wall: there he can't be.)
+  while (far > 0 && !q.open(me.x + dx * far, me.z + dz * far)) far -= 0.4
+  far = Math.max(0, far)
+  return { x: me.x + dx * far, z: me.z + dz * far }
+}
 // Before arena.js has its step: where the red is going, and whether he may cast.
 export function netBefore(b, dt, me) {
   const { q, net } = b, f = q.foes[0], s = dt / 1000
   if (dt) {
+    net.trail.push([q.t, me.x, me.z])
+    while (net.trail.length > 2 && q.t - net.trail[1][0] >= 1200) net.trail.shift()
     const k = Math.min(1, s * 7)
     net.vx += ((me.x - net.px) / s - net.vx) * k
     net.vz += ((me.z - net.pz) / s - net.vz) * k
@@ -54,8 +75,7 @@ export function netBefore(b, dt, me) {
   const t = f.tele
   if (t?.key === 'cast') {
     if (q.t < t.at - FLIGHT) {
-      const v = Math.hypot(net.vx, net.vz), m = v > 1 ? Math.min(1, 6 / v) * LEAD : 0
-      const dx = me.x + net.vx * m - t.x, dz = me.z + net.vz * m - t.z, d = Math.hypot(dx, dz), far = Math.min(d, SLIDE * s)
+      const to = ahead(b, me), dx = to.x - t.x, dz = to.z - t.z, d = Math.hypot(dx, dz), far = Math.min(d, SLIDE * s)
       if (d > 0.01 && q.open(t.x + (dx / d) * far, t.z + (dz / d) * far)) (t.x += (dx / d) * far), (t.z += (dz / d) * far)
       f.yaw = Math.atan2(t.x - f.x, t.z - f.z)
       // He makes himself room for it: so the walk to fetch it is a walk.
@@ -76,11 +96,12 @@ export function netAfter(b, dt, me, events) {
     if (e.type === 'boom' && e.tele.key === 'cast') {
       if (q.phase) net.at = e.hit ? 'you' : 'gone'
       else net.at = e.hit ? 'you' : 'sand'
-      Object.assign(net, { x: e.tele.x, z: e.tele.z, till: q.t + (e.hit ? NETTED : 6000) })
+      Object.assign(net, { x: e.tele.x, z: e.tele.z, till: q.t + (e.hit ? NETTED : STUCK), from: q.t, told: false })
       b.ev.push({ type: 'net', at: net.at, x: net.x, z: net.z })
       if (e.hit) b.caught = (b.caught || 0) + 1
       if (e.hit) (f.moves = ['skewer']), (f.next = q.t + 150)
       else if (net.at === 'sand') {
+        q.you.cool = 0 // whoever goes at once strikes at once
         if (!isOpen(q, f)) q.stats.opens++, events.push({ type: 'open', i: 0, ms: LONG })
         f.open = q.t + LONG
       }
@@ -90,13 +111,17 @@ export function netAfter(b, dt, me, events) {
   if (!dt || q.status !== 'play' || f.wave || f.dash) return
   if (net.at === 'sand') {
     const d = Math.hypot(net.x - f.x, net.z - f.z), a = Math.atan2(net.x - f.x, net.z - f.z)
-    // (Lucius standing on it: he pulls it out from under him.)
-    if ((d < 1 && q.t > net.till - 4500) || (q.t > net.till && d < 4) || q.t > net.till + 3000) {
+    // Lucius standing on it: he can't get at it, and says so, until he pulls it out from under him.
+    const on = Math.hypot(me.x - net.x, me.z - net.z) < 1.5
+    if (on && d < 2.4 && !net.told) (net.told = true), b.ev.push({ type: 'net', at: 'stood' })
+    if (on && isOpen(q, f)) f.open = Math.max(f.open, net.from + STUCK)
+    q.you.cool = Math.min(q.you.cool, 2) // nothing in his hand to keep Lucius off with
+    if ((d < 1 && !on && q.t - net.from > 1500) || q.t > net.till + (d < 4 ? 0 : 3000)) {
       net.at = 'hand'
       f.open = Math.min(f.open, q.t)
       f.next = q.t + 1300
       b.ev.push({ type: 'net', at: 'hand' })
-    } else (f.yaw = a), go(q, f, a, Math.min(d, FETCH * s), me)
+    } else (f.yaw = a), d > 0.9 && go(q, f, a, Math.min(d, FETCH * s), me)
     return
   }
   if (isOpen(q, f)) return

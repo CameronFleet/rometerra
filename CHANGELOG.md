@@ -5,7 +5,7 @@
 - "A Name on the Wall": Gaius has a letter for the fighting school, Bucco is a man short, and you go in under another man's name. Three short spars, then the bout. It opens after The First Day at Brawling 5, and nothing waits for it.
 - After it, Pontia at the south gate has a bill with four men on it. Pick one, pick a kit from the rack (it's lent, so your own gear doesn't matter) and go in. It's the street's own fighting, with a crowd: they like nerve, variety and a wave, and they throw bread when they like you. Nobody dies.
 - Each man changes his way of fighting once, at half strength, and says so. Segomar swings twice, Rusticus shoves, Bis feints.
-- Florus the net man waits at the foot of the bill until you reach Third Post. He throws his net where you are going, so turn and it misses; then he has to walk over and fetch it. At half strength he leaves the net and thrusts twice.
+- Florus the net man waits at the foot of the bill until you reach Third Post. He throws his net where you are going, so turn and it misses; then he has to walk over and fetch it, unless you are standing on it. At half strength he leaves the net and thrusts twice.
 - The crowd decides the purse, and the bar shows it as you fight: a quarter when they are bored, half while they watch, all of it when they are with you, more when they roar. More, once, for the first win over each man and each step up.
 - Win enough and you move up a post in the school, with a feather for your helmet each time. Beat one man three times running and Pontia repaints the bill.
 - Other players see "in a bout" under your name.

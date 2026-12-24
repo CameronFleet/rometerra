@@ -37,6 +37,8 @@ const FIRST = 100 // asses for the quest's own bout, before the crowd (the other
 // Words of the builder's, in the writer's manner.
 const WORDS = {
   hard: { segomar: 'The gentlest.', rusticus: 'Harder.', bis: 'Harder still.', florus: 'The hardest.' },
+  fresh: 'New',
+  post: ', your rank at six wins',
   aiming: 'He’s aiming',
   fetch: 'Off to his net!',
   tip: { net: 'He throws where you’re going. Turn, and it misses.' },
@@ -145,6 +147,7 @@ body.onSand #notice{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 12px)!im
 #sandBill .man{display:grid;grid-template-columns:40px 1fr;gap:2px 10px;align-items:center;width:100%;min-height:50px;padding:5px 9px;margin:4px 0;border:2px solid transparent;border-bottom-color:#a4200f44;border-radius:5px;background:none;color:inherit;font:inherit;text-align:left}
 #sandBill .man.shut{opacity:.72;border-bottom-style:dashed;box-sizing:border-box}
 #sandBill .man b{font:700 18px/1.1 Cinzel,serif;color:#a4200f;text-transform:uppercase}
+#sandBill .man b u{text-decoration:none;font:700 11px/1 system-ui;letter-spacing:.04em;color:#fff6dc;background:#a4200f;border-radius:9px;padding:3px 7px;margin-right:4px;vertical-align:2px}
 #sandBill .man em{font-style:normal;font-size:13px;color:#7c4a2c}
 #sandBill .man small{font-size:12.5px;color:#6a4128}
 #sandBill .man i{font-style:normal;font-weight:700;color:#a4200f}
@@ -411,11 +414,15 @@ export function sandStage(ctx) {
     const last = seen(s).last
     // Suggest the man he has met least, and the kit that suits.
     pick.foe = MEN.filter(ready).sort((a, b) => again(s, a) - again(s, b) || last.indexOf(a) - last.indexOf(b) || MEN.indexOf(a) - MEN.indexOf(b))[0]
+    // A new man on the bill: he is the one shown, the first time.
+    const fresh = MEN.find(isNew)
+    if (fresh && !shown.has(fresh)) (pick.foe = fresh), shown.add(fresh)
     pick.style ||= 'samnite'
     greet = one(text.atGate.greet)
     drawBill()
   }
   let greet = ''
+  const shown = new Set(), isNew = (id) => !!FROM[id] && ready(id) && !record(s, id).some(Boolean)
   const rec = (id) => {
     const [w, l, st, bo] = record(s, id), won = w + st + bo
     if (!won && !l) return (FROM[id] ? '' : 'He has trained you. ') + 'No bouts yet.'
@@ -441,9 +448,9 @@ export function sandStage(ctx) {
     const B = text.bill
     bill.innerHTML = '<div class="wall">' + (big() ? '<h2 class="big">' + text.wall.you + '</h2><p class="under"><b>' + WORDS.anybody + '</b><br>' + WORDS.big + '</p>' : '<h2>' + B.head + '</h2><p class="under">' + esc(again(s, pick.foe) > 1 ? text.atGate.sameMan : greet) + '</p>') + '<div>' +
       MEN.map((id) => {
-        const o = text.opponents[id], on = pick.foe === id, open = ready(id), head = ICON[o.style] + '<span><b>' + o.name + '</b> <em>' + styleOf(o.style).name + '</em><br><small>'
+        const o = text.opponents[id], on = pick.foe === id, open = ready(id), head = ICON[o.style] + '<span><b>' + (isNew(id) ? '<u>' + WORDS.fresh + '</u> ' : '') + o.name + '</b> <em>' + styleOf(o.style).name + '</em><br><small>'
         // Not yet: he is there to be looked forward to, with how far it is.
-        if (!open) return '<div class="man shut">' + head + 'For ' + text.ranks[FROM[id]].name + ' and up. ' + count(STEPS[FROM[id]] - wins(s)) + '.</small></span></div>'
+        if (!open) return '<div class="man shut">' + head + 'For ' + text.ranks[FROM[id]].name + ' and up' + WORDS.post + '. ' + count(STEPS[FROM[id]] - wins(s)) + '.</small></span></div>'
         return '<button class="man" data-man="' + id + '" aria-pressed="' + on + '">' + head + (on ? o.manner + '<br>' : '') + '<i>' + WORDS.hard[id] + '</i> ' + (on ? rec(id) : '') + '</small></span></button>'
       }).join('') +
       '</div><div>' + rackHtml(pick.foe) + '<p class="stake">' + stake(pick.foe) + '</p><div class="two"><button data-b="leave">' + B.leave + '</button><button data-b="wall">' + text.atGate.wallButton + '</button><button class="primary" data-b="go">' + B.go + '</button></div></div></div>'
@@ -798,7 +805,7 @@ export function sandStage(ctx) {
         const near = hypot(x - f.x, z - f.z), far = hypot(x - p.x, z - p.z)
         if (near <= reach() + 0.2 && near > 0.95 && far < best && open(x, z)) (best = far), (to = { x, z })
       }
-    if (to) (F.auto = true), ctx.travel({ ...to, sand: 1, arrival: () => F?.mode === 'fight' && strike(f) })
+    if (to) (F.auto = true), (F.dest = to), ctx.travel({ ...to, sand: 1, arrival: () => F?.mode === 'fight' && strike(f) })
   }
   // The ground he tapped, kept on the sand. Null above the wall: the stands.
   function sandAt(x, y) {
@@ -850,7 +857,8 @@ export function sandStage(ctx) {
     // A loaf under his finger, and nothing worse: straight onto it.
     const l = b.bread.find((q) => { const [u, v] = view.screen(q, 0.2); return hypot(x - u, y - v) < 40 })
     F.auto = false
-    ctx.travel({ ...(l && !inRed ? { x: l.x, z: l.z } : to), sand: 1 })
+    F.dest = l && !inRed ? { x: l.x, z: l.z } : to
+    ctx.travel({ ...F.dest, sand: 1 })
     return true
   }
   function say(line, ms = 1800) {
@@ -870,6 +878,19 @@ export function sandStage(ctx) {
     void shoutEl.offsetWidth
     shoutEl.hidden = false
     F.shoutTill = F.t + 2.6
+  }
+  // Never one line on top of another: the crowd's moves down out of the way, or gives over to the man himself.
+  function apart() {
+    const box = (e) => e && !e.hidden && e.style.visibility !== 'hidden' && e.getBoundingClientRect()
+    const over = (a, b) => a.left < b.right + 4 && a.right > b.left - 4 && a.top < b.bottom + 4 && a.bottom > b.top - 4
+    const others = [callEl, turnEl, wave, F.label, sayEl]
+    for (let i = 0; i < 3; i++) {
+      const me = shoutEl.getBoundingClientRect(), r = others.map(box).find((r) => r && over(me, r))
+      if (!r) return
+      shoutEl.style.top = Math.round(r.bottom + 6) + 'px'
+    }
+    const me = shoutEl.getBoundingClientRect()
+    if (me.bottom > innerHeight * 0.45 || others.map(box).some((r) => r && over(me, r))) shoutEl.hidden = true
   }
   function bar(flash) {
     const v = F.b.crowd, k = mood(v)
@@ -1060,7 +1081,7 @@ export function sandStage(ctx) {
       else if (e.type === 'over') over(e.result)
     }
   }
-  addEventListener('keydown', (e) => F && /^(Arrow|Key[WASD]$)/.test(e.code) && (F.auto = false))
+  addEventListener('keydown', (e) => F && /^(Arrow|Key[WASD]$)/.test(e.code) && ((F.auto = false), (F.dest = null)))
   // The net's red goes where he is going, until it is thrown.
   function slide(t) {
     const g = root.children.find((g) => g.tele === t)
@@ -1070,10 +1091,11 @@ export function sandStage(ctx) {
     g.position.y = ground(t.x, t.z) + 0.09
   }
   function netSays(e) {
-    F.net?.on(e, foeOf(F.b))
+    if (e.at !== 'stood') F.net?.on(e, foeOf(F.b))
     if (e.at === 'air') noise.swish(), noise.gasp(), raise(F.rig, 0.6)
     else if (e.at === 'you') ctx.halt(), noise.thump(0.4, 120), say(one(text.opponents.florus.caught), 1700), ctx.notify(text.bout.netted, 1900)
-    else if (e.at === 'sand') noise.thump(0.2, 140), dust(e.x, e.z, 6), say(one(text.opponents.florus.fetch), 1900)
+    else if (e.at === 'stood') say(text.opponents.florus.fetch[0], 2400), noise.laugh()
+    else if (e.at === 'sand') noise.thump(0.2, 140), dust(e.x, e.z, 6), say(one(text.opponents.florus.fetch.slice(1)), 1900)
   }
   const engageSoon = () => (F.idle = max(F.idle, 0.2))
   function fightFrame(dt) {
@@ -1083,6 +1105,7 @@ export function sandStage(ctx) {
       if (k > 1) Object.assign(p, at(u / k, v / k)) // (the keys: no further than the wall)
     }
     b.mine = !F.auto // (his own step, or the walk back to his man, which may well cross behind him)
+    b.going = ctx.moving() ? F.dest : null // (what the net man goes by)
     handle(boutTick(b, min(dt, 0.1) * 1000, p))
     if (!F || F.mode !== 'fight') return
     if (F.kind === 'bout') {
@@ -1096,7 +1119,7 @@ export function sandStage(ctx) {
     // Standing still again he goes back to his man, as in the street.
     const r = reach()
     if (!patrol.target && F.idle > 0.3 && safeBack(q, p, f, r)) engage()
-    else if (patrol.target === f && F.idle > 0.6 && hypot(f.x - p.x, f.z - p.z) > r + 0.6 && safeBack(q, p, f, r)) (F.idle = 0), approach(f)
+    else if (patrol.target === f && F.idle > (b.net?.at === 'sand' ? 0.12 : 0.6) && hypot(f.x - p.x, f.z - p.z) > r + (b.net?.at === 'sand' ? 0.3 : 0.6) && safeBack(q, p, f, r)) (F.idle = 0), approach(f)
     for (const [id, t] of F.loaves) if (!b.bread.some((l) => l.id === id)) (t.gone = true), F.loaves.delete(id)
     lens(dt)
   }
@@ -1482,6 +1505,7 @@ export function sandStage(ctx) {
       }
     }
     if (F.shoutTill && F.t > F.shoutTill) shoutEl.hidden = true
+    if (!shoutEl.hidden) apart()
   }
   function walkInPlace(r, t) {
     const c = sin(t * 7)
@@ -1505,6 +1529,7 @@ export function sandStage(ctx) {
     const up = Math.abs(x - hx) < 84 && y > hy - 4 && y < hy + 60 ? hy - 4 : y
     room.read(clock * 1000)
     const k = keepClear(x, up, room.rects), q = k.moved <= 74 ? k : { x, y: up }
+    q.x = max(67, min(innerWidth - 67, q.x)) // (all of it on the screen)
     F.plate = q
     l.style.transform = 'translate(' + Math.round(q.x - 59) + 'px,' + Math.round(q.y - 46) + 'px)'
     let { text: t, cls } = foeLabel(F.b.q, f, p)
@@ -1596,6 +1621,8 @@ export function sandStage(ctx) {
       const { b } = F, q = b.q, f = foeOf(b), t = [f.tele, ...f.more].filter(Boolean)
       return { mode: F.mode, t: q.t, hp: q.you.hp, max: q.you.max, foe: f.hp, foeMax: f.max, x: f.x, z: f.z, me: { x: p.x, z: p.z }, open: isOpen(q, f), inside: t.some((s) => inShape(s, p.x, p.z)), left: t.length ? min(...t.map((s) => s.at)) - q.t : null, crowd: b.crowd, call: b.call?.kind || '', tally: { ...b.tally }, bread: b.bread.map((l) => ({ x: l.x, z: l.z })), engaged: !!patrol.target, style: b.style, yaw: f.yaw }
     },
+    // (a test: `d` metres on along the sand, one way or the other)
+    along: (w, d) => { const [u, v] = uv(p), to = at(u + w * d, v * 0.9), end = Math.abs(u + w * d) > 23; return { end, at: end ? null : ((q) => (q[2] > 0 && q[2] < 1 && q[0] > 8 && q[0] < innerWidth - 8 && q[1] > innerHeight * 0.3 && q[1] < innerHeight - 8 ? q.slice(0, 2) : null))(view.screen(to)) } },
     spot: () => F?.b && safeSpot(F.b.q, p, { react: 0 }),
     screen: (x, z, y = 0) => { const [u, v, d] = view.screen({ x, z }, y); return d > 0 && d < 1 ? [u, v] : null },
     set hp(n) { F.b.q.you.hp = n },

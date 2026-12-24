@@ -27,6 +27,8 @@ export const BOTS = {
   'fair, never salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => false },
   'fair, always salutes': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: () => true },
   'fair, salutes for bread': { react: 750, blind: 0.2, nerve: 0.25, round: 0.3, calls: false, salute: (b) => !last(b, 'salute') && b.q.you.hp < b.q.you.max * 0.75 && CROWD.bread.some((at, i) => b.armed[i] && at > b.crowd && at - b.crowd < 10) },
+  // A clumsy thumb: quick enough, but one red in five goes wrong, and no head start on the net.
+  thumbs: { react: 400, blind: 0.2, nerve: 0, round: 0.1, calls: false, salute: (b) => b.q.random() < 0.3, lock: 1 },
   poor: { react: 1000, blind: 0.4, nerve: 0, round: 0, calls: false, salute: (b) => b.q.random() < 0.15 },
   statue: { react: 1e9, blind: 1, nerve: 0, round: 0, calls: false, salute: () => false },
 }
@@ -84,6 +86,7 @@ export function mash(name, { style = 'samnite', foe = 'gaul', seed = 1, speed = 
       if (d - sp < 0.05 || (!goal.mine && Math.hypot(f.x - me.x, f.z - me.z) <= S.reach)) (goal = null), (still = 300)
     }
     b.mine = !!goal?.mine
+    b.going = goal
     boutTick(b, dt, me)
     if (q.status === 'finger') decide(b, true)
   }
@@ -123,7 +126,7 @@ export function play(bot, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6
     let goal = null
     for (const s of shapesOf(q)) if (!seen.has(s)) seen.set(s, { at: q.t + B.react * (0.8 + 0.5 * random()), blind: random() < B.blind, wait: random() < B.nerve || (B.calls && b.call?.kind === 'late') })
     // The net: nothing to do until it is in the air, and then he is ready for it.
-    for (const s of shapesOf(q)) if (s.key === 'cast') { const k = seen.get(s); if (!s.thrown) k.at = Infinity; else if (k.at === Infinity) k.at = q.t + B.react * 0.6 * (0.8 + 0.5 * random()) }
+    for (const s of shapesOf(q)) if (s.key === 'cast') { const k = seen.get(s); if (!s.thrown) k.at = Infinity; else if (k.at === Infinity) k.at = q.t + B.react * (B.lock || 0.6) * (0.8 + 0.5 * random()) }
     const red = shapesOf(q).filter((s) => !seen.get(s).blind && q.t >= seen.get(s).at)
     if (spot && red.some((s) => inShape(s, spot.x, spot.z))) spot = null
     const in_ = red.find((s) => inShape(s, me.x, me.z))
@@ -151,6 +154,7 @@ export function play(bot, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6
     if (!goal) goal = goRound
     if (!goal && !red.some((s) => inShape(s, me.x, me.z)) && Math.hypot(f.x - me.x, f.z - me.z) > reach && safeBack(q, me, f, reach)) goal = { x: f.x, z: f.z }
     if (!goal && B.close && !red.length && Math.hypot(f.x - me.x, f.z - me.z) > B.close + 0.1) { const d = Math.hypot(me.x - f.x, me.z - f.z) || 1; goal = { x: f.x + ((me.x - f.x) / d) * B.close, z: f.z + ((me.z - f.z) / d) * B.close } }
+    b.going = goal ? (goal.path?.at(-1) || goal) : null
     if (goal?.path) stroll(me, goal.path, (speed * paceOf(b) * dt) / 1000)
     else if (goal) {
       const d = Math.hypot(goal.x - me.x, goal.z - me.z), sp = Math.min(d, (speed * paceOf(b) * dt) / 1000)

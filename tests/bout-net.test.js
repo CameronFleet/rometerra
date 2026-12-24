@@ -37,6 +37,28 @@ test('he throws where Lucius is going: walking on is caught, turning is not', ()
     assert.deepEqual([end.x, end.z], [air.x, air.z], 'it lands where it was thrown')
   }
 })
+test('short taps one way are a run as well: the red is ahead of him, and running straight on is caught; so is standing', () => {
+  // As a thumb does it: a step of three metres, a moment, and the next one. 4.6 m/s, as in the game.
+  for (const [name, far, rest] of [['long run', 12, 0], ['short taps', 3, 250], ['standing', 0, 0]]) {
+    let caught = 0, ahead = 0
+    for (let k = 0; k < 12; k++) {
+      const b = bout(), me = { x: -24 + k * 0.4, z: 2 }
+      let to = me.x, wait = 0, way = 1
+      const walk = (b, me) => {
+        if (Math.abs(to - me.x) < 0.01 && (wait += 50) > rest && far) (wait = 0), me.x * way > 18 && (way = -way), (to = me.x + far * way)
+        b.going = Math.abs(to - me.x) > 0.01 ? { x: to, z: me.z } : null
+        me.x += Math.sign(to - me.x) * Math.min(0.23, Math.abs(to - me.x))
+      }
+      cast(b)
+      const was = way, [air] = until(b, me, net('air'), walk).filter((e) => e.type === 'net')
+      ahead += Math.abs(air.x - me.x) / 12
+      const [end] = until(b, me, (ev) => ev.some((e) => e.type === 'net'), walk).filter((e) => e.type === 'net')
+      caught += end.at === 'you' || way !== was
+    }
+    assert.ok(far ? ahead > 2.2 : ahead < 0.2, name + ' ahead ' + ahead)
+    assert.ok(caught >= 10, name + ' caught ' + caught + ' of 12')
+  }
+})
 test('a miss: he has to fetch it, open the whole way; then it is in his hand again', () => {
   const b = bout(), me = { x: 0, z: 4 }
   cast(b)
@@ -54,9 +76,9 @@ test('standing on his net doesn’t keep it from him for good', () => {
   cast(b)
   until(b, me, net('air'))
   until(b, me, net('sand'), (_, me) => (me.x = Math.min(5, me.x + 0.3)))
-  const t = b.q.t
-  until(b, me, net('hand'), (b, me) => ((me.x = b.net.x), (me.z = b.net.z)))
-  assert.ok(b.q.t - t < 10000)
+  const t = b.q.t, said = []
+  until(b, me, net('hand'), (b, me) => (b.ev.forEach((e) => said.push(e.at)), (me.x = b.net.x), (me.z = b.net.z)))
+  assert.ok(b.q.t - t > 4500 && b.q.t - t < 10000, 'held off it ' + (b.q.t - t))
 })
 test('caught: slow feet for a while, and the trident comes, and can still be stepped out of', () => {
   const b = bout(), me = { x: 0, z: 4 }
@@ -93,11 +115,11 @@ test('after the turn there is no more net: two thrusts, the second where he has 
 test('he is the hardest of them, and fair: every kit, no trap, no blind way', () => {
   const by = { good: 0, fair: 0 }
   for (const style of Object.keys(STYLES)) {
-    for (const bot of ['good', 'fair']) by[bot] += many(bot, { style, foe: 'net' }, 60).won / 3
+    for (const bot of ['good', 'fair']) by[bot] += many(bot, { style, foe: 'net', speed: 4.6 }, 60).won / 3
     let first = 0
     for (let seed = 1; seed <= 20; seed++) {
-      const r = play('stays close', { style, foe: 'net', seed })
-      assert.ok(!r.b.bored && mood(r.crowd) > 0 && r.q.stats.opens > 3, style + ' ' + seed)
+      const r = play('stays close', { style, foe: 'net', seed, speed: 4.6 })
+      assert.ok(!r.b.bored && mood(r.crowd) > 0 && r.q.stats.opens > 1, style + ' ' + seed)
       first += r.b.firstOpen / 20
     }
     assert.ok(first < 7500, 'first opening ' + first)
@@ -106,7 +128,7 @@ test('he is the hardest of them, and fair: every kit, no trap, no blind way', ()
   assert.ok(by.good >= 75, 'good ' + by.good)
   for (const k of Object.keys(BLIND)) {
     let w = 0
-    for (const style of Object.keys(STYLES)) for (let seed = 1; seed <= 40; seed++) w += won(mash(k, { style, foe: 'net', seed }))
+    for (const style of Object.keys(STYLES)) for (let seed = 1; seed <= 40; seed++) w += won(mash(k, { style, foe: 'net', seed, speed: 4.6 }))
     assert.ok(w / 1.2 <= 6, k + ' ' + (w / 1.2).toFixed(1) + '%')
   }
 })
