@@ -7,6 +7,15 @@ import { broken, block, flat, ground, dome, drum, eye, vault, furnace, wood, low
 const both = [-1, 1], FOOT = 0xa8452f, X = 13, B = -15, F = 14.9
 const raw = (u, v = 2.9) => win(u, v, 0.55, 0.6, 'lattice', RAW)
 const mid = ([a, c, d, e]) => [(a + c) / 2, (d + e) / 2, c - a, e - d]
+// Boards under a tiled roof's edges, seen from the street: the same measures as `pitched`.
+function soffit(b, x, z, w, d, y, { along = 'x', rise, out, end }) {
+  if (!b.level) return
+  b.at(x, 0, z, () => {
+    const L = (along === 'x' ? w : d) / 2, D = (along === 'x' ? d : w) / 2, e = L + end, Y = (q) => y + rise * (D - q) + 0.03, c = 0x8a5634
+    const under = (u0, u1, q0, q1, s) => { const p = [[u0, Y(q1), s * q1], [u1, Y(q1), s * q1], [u1, Y(q0), s * q0], [u0, Y(q0), s * q0]]; b.quad(...(s > 0 ? p.reverse() : p), c) }
+    for (const s of both) { under(-e, e, D - 0.02, D + out, s); under(-e, -L + 0.02, 0, D, s); under(L - 0.02, e, 0, D, s) }
+  }, along === 'x' ? 0 : Math.PI / 2)
+}
 function balneum(b) {
   const o = { foot: FOOT, line: MARBLE, sh: 1.2 }
   // ---- three rooms side by side, each roof higher than the one before: changing room, warm room, hot room
@@ -36,11 +45,11 @@ function balneum(b) {
   const L = [-X, -3.4, 8.8, F - 0.5], R = [3.4, X, 8.8, F - 0.5], gate = [-3.4, 3.4, 8.8, F], H = 3.8, GH = 4.9
   for (const [q, open] of [[L, { f: [raw(-2.6, 2.35), raw(2.6, 2.35)], l: [raw(0, 2.35)] }], [R, { f: [raw(-2.4, 2.35), raw(2.6, 2.35)], r: [raw(0, 2.35)] }]]) {
     block(b, q, H, q === L ? 'fl' : 'fr', open, o)
-    pitched(b, ...mid(q), H, { rise: 0.4, out: 0.5, end: 0.12, pitch: 1.3, row: 1.5 })
+    pitched(b, ...mid(q), H, { rise: 0.4, out: 0.5, end: 0.12, pitch: 1.3, row: 1.5 }); soffit(b, ...mid(q), H, { rise: 0.4, out: 0.5, end: 0.12 })
   }
   const V = faces(...mid(gate)), w = 2.35, t = 3.45
-  broken(b, V.f, 0, GH, t, [[-w, w]], [], { foot: 0.8 }); if (b.level) { for (const s of both) dado(b, [(u, v, h) => [s * 2.88 + u, v, F + h], 1.05], 0, 1.2, FOOT, [], MARBLE); for (const k of 'lr') oldFace(b, V[k], H - 0.6, GH, P.plaster); for (const s of both) { const x = s * 3.4, q = [[x, 0, F], [x, 0, F - 0.5], [x, H, F - 0.5], [x, H, F]], y = [[x, 0, F], [x, 0, F - 0.5], [x, 1.2, F - 0.5], [x, 1.2, F]].map(([a, c, d]) => [a + s * 0.03, c, d]), turn = (p) => (s > 0 ? p : [p[1], p[0], p[3], p[2]]); b.flag(1, () => b.quad(...turn(q), P.plaster)); b.quad(...turn(y), FOOT) } }
-  pitched(b, ...mid(gate), GH, { along: 'z', rise: 0.42, out: 0.5, end: 0.5, pitch: 1.2, row: 1.4 })
+  broken(b, V.f, 0, GH, t, [[-w, w]], [], { foot: 0.8 }); if (b.level) { for (const s of both) dado(b, [(u, v, h) => [s * 2.88 + u, v, F + h], 1.05], 0, 1.2, FOOT, [], MARBLE); for (const k of 'lr') oldFace(b, V[k], H - 0.6, GH, P.plaster); for (const s of both) { const x = s * 3.4, q = [[x, 0, F], [x, 0, F - 0.5], [x, H - 0.6, F - 0.5], [x, H - 0.6, F]], y = [[x, 0, F], [x, 0, F - 0.5], [x, 1.2, F - 0.5], [x, 1.2, F]].map(([a, c, d]) => [a + s * 0.03, c, d]), turn = (p) => (s > 0 ? p : [p[1], p[0], p[3], p[2]]); b.flag(1, () => b.quad(...turn(q), P.plaster)); b.quad(...turn(y), FOOT) } }
+  pitched(b, ...mid(gate), GH, { along: 'z', rise: 0.42, out: 0.5, end: 0.5, pitch: 1.2, row: 1.4 }); soffit(b, ...mid(gate), GH, { along: 'z', rise: 0.42, out: 0.5, end: 0.5 })
   if (!b.level) flat(b, 0, F + 0.03, 2 * w, 0, t, 0x5a2e20, 1)
   else {
     const z = F - 2.3, y = 0.06
