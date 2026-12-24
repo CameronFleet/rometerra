@@ -829,6 +829,49 @@ body:has(#trail[data-state='open']) :is(#repeat, #progress, #counter, #skillAct,
 .nextBest .action {
   min-height: 44px;
 }
+/* Settings > Testing: skip through the quests (quest-skip.js). */
+.skipCopy {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 8px 0;
+}
+.skipCopy .action {
+  min-height: 44px;
+}
+.skipCopy .actions {
+  width: 100%;
+  margin: 0 0 6px;
+}
+.skipSaid {
+  color: #fff1cc;
+  font-weight: 650;
+}
+.skipRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 0;
+  border-top: 1px solid #ffffff1f;
+}
+.skipRow small,
+.skipRow b {
+  display: block;
+}
+.skipRow .actions {
+  grid-column: 1 / -1;
+  margin: 2px 0 4px;
+}
+.skipRow .action {
+  min-height: 44px;
+}
+#testing {
+  scroll-margin-top: 70px;
+}
+#questSkip {
+  margin-bottom: 14px;
+}
 #devQuests {
   margin: 10px 0;
   padding: 8px 10px;

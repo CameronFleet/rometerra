@@ -980,6 +980,14 @@ export function questsStage(s, view, deps) {
     followed: () => followed(s, reg),
     card: showCard,
     placeName: () => placeLabel(p),
+    // quest-skip.js: whatever the quest has open (a fight, a game, a film, a page) is put away; nothing is won or lost.
+    fighting: () => !!bossOn,
+    drop() {
+      stopCutscene()
+      halt?.()
+      halt = bossOn = null
+      card.hidden = true
+    },
     on: (k, fn) => (handlers[k] = fn),
     endCard,
   }

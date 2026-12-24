@@ -16,7 +16,7 @@ const { greatAt } = await import('../great.js')
 const root = new URL('..', import.meta.url).pathname, dir = mkdtempSync(join(tmpdir(), 'rome-live2-'))
 test.after(() => rmSync(dir, { recursive: true, force: true }))
 execFileSync('sh', ['-c', 'git archive 132e38c -- "*.js" package.json | tar -x -C "$0"', dir], { cwd: root })
-const older = (jobs) => JSON.parse(execFileSync(process.execPath, ['tests/older-build.js', dir], { cwd: root, input: JSON.stringify(jobs), encoding: 'utf8', maxBuffer: 1e9, env: { ...process.env, ROME_MAP: '2' } }))
+const older = (jobs) => JSON.parse(execFileSync(process.execPath, ['tests/older-build.js', dir], { cwd: root, input: JSON.stringify(jobs), encoding: 'utf8', maxBuffer: 1e9, timeout: 60e3, env: { ...process.env, ROME_MAP: '2' } }))
 const open = (text) => restore(text, null), write = (s) => JSON.stringify(saveFile(s)), apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const moved = (p) => ['curia', 'aemilia', 'arch-severus'].includes(greatAt(p.x, p.z)?.id)
 const parked = older([{ park: [-120, 110, -140, 90, 23] }, { park: [-1500, 1500, -1100, 1100, 9973] }]) // all over the Forum, and here and there in the city

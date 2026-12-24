@@ -10,6 +10,7 @@ import { scene, listQuests, tales, trackedExtra, progressTale, taleStep } from '
 import { speak } from './conversation.js'
 import { purse } from './presentation.js' // M1 hook
 import { laboratory, badge } from './testing.js'
+import { questSkip, phoneThings, begun } from './quest-skip.js'
 import { walkCard, pickedPlace, walkHtml, walkRange, metresLeft } from './walk-card.js'
 import { journey, cancelPath, radarWidth, resizeGesture, radarZoom, clampZoom } from './roads.js'
 import { showKit } from './preview.js'
@@ -76,7 +77,7 @@ import { viaCard } from './viacard.js' // Round 14: street names and facts
 import { noticeQueue, readSecs } from './notices.js' // one big notice at a time
 import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
 import { isTracked, untrack, retrack, choosesQuest, pillState, pillClock, plainHint } from './quest-pill.js'
-import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
+import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip, placeOf, stepHint } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
 import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
 import { sandStage } from './bout-view.js' // games: bouts in the Colosseum
 import { arenaStage } from './arena-view.js' // quest arena hook: quest fights in the world (arena.js)
@@ -129,7 +130,7 @@ try {
   s = fresh()
   storage = false
 }
-if (!returning) s = newJourney()
+if (!returning) s = Object.assign(newJourney(), phoneThings(visit)) // (after Start fresh the sound and such are as they were: quest-skip.js)
 function teach(key) {
   if (!advanceLesson(s, key)) return
   save()
@@ -1976,7 +1977,9 @@ function menu(name, auto = false) {
         '<div class="restart">' +
         btn('Restart / New game', 'new') +
         '</div>' +
-        '<details id="testing"><summary>Testing</summary><small>Changes permanently mark this journey as a test save.</small><div class="actions">' +
+        '<details id="testing"><summary>Testing</summary>' +
+        skip.panel() + // any quest, from any save (quest-skip.js)
+        '<small>Changes permanently mark this journey as a test save.</small><div class="actions">' +
         btn('Item browser', 'browser') +
         btn('Skill editor', 'levels') +
         btn('Street events', 'eventTest') +
@@ -2503,11 +2506,64 @@ const tools = laboratory(s, {
     view.dress()
   },
 })
+// A new game, from the title page on: Restart / New game, and Start fresh.
+function beginAgain(next) {
+  stop()
+  unread = false
+  uncopied = null
+  replaceSave(s, next)
+  p.x = s.x
+  p.z = s.z
+  tab.claim()
+  tab.forget()
+  save('chosen')
+  erasing = true
+  if (storage) localStorage.removeItem(saveKey)
+  location.reload()
+}
+const skip = questSkip({
+  s, p, key: saveKey, btn, m1, placeOf, stepHint, save, hud, close,
+  busy: () => legion.active() || (sand.active() && !m1.fighting()),
+  // His game as it is now, in its place: what the copy is made of.
+  saved: () => (save(), storage && !leaving && !tab.stopped && !unread),
+  stop() {
+    m1.drop()
+    if (s.watch.board || duel.active()) act('retire')
+    events.clear(true)
+    callout.hidden = !(speaker = null)
+    s.bath.inside = false
+    stop()
+  },
+  refresh() {
+    previousXP = { ...s.xp }
+    view.dress()
+  },
+  look(at) {
+    view.face({ x: at.x, z: at.z }, p)
+    globalThis.__cam?.(Math.atan2(p.x - at.x, p.z - at.z), 0.3, 13)
+  },
+  fresh: () => beginAgain(newJourney()),
+  // The copy in the save's place, letter for letter, then the page loads again with it: from here on this tab writes nothing.
+  back(raw, done) {
+    tab.aside(asSaved())
+    tab.claim()
+    tab.forget()
+    try {
+      tab.write(raw)
+    } catch {
+      return false
+    }
+    done()
+    again()
+    return true
+  },
+})
 function act(value) {
   if (crossing) return // M3
   const [a, k, extra] = value.split(' ')
   if (about.riding && a !== 'retire') return
   if (about.handle(a, k)) return
+  if (a === 'qskip') return skip.act(k, extra)
   if (a === 'ferry') return void (stranded && cross(stranded.id, { x: stranded.x, z: stranded.z }))
   if (a === 'cross' && /[?&]dev=1/.test(location.search)) return void cross(k) // M3 spike: until the barge runs
   if (a === 'firepit') return travel({ ...arena, z: arena.z + 4 })
@@ -2978,18 +3034,7 @@ function act(value) {
     case 'erase': {
       const next = restart(page, a)
       if (!next) return
-      stop()
-      unread = false
-      uncopied = null
-      replaceSave(s, next)
-      p.x = s.x
-      p.z = s.z
-      tab.claim()
-      tab.forget()
-      save('chosen')
-      erasing = true
-      if (storage) localStorage.removeItem(saveKey)
-      location.reload()
+      beginAgain(next)
       break
     }
     case 'trade':
@@ -3976,6 +4021,7 @@ $('#begin').onclick = () => {
   if (tab.moved()) return goes(visit) < 3 ? goOnHere() : stepAside()
   setTimeout(() => arrived(visit), 3500) // (once nothing can come in late any more)
   playing = true
+  begun(visit)
   tab.claim()
   welcome.remove()
   document.body.classList.remove('opening')
