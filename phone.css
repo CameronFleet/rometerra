@@ -472,6 +472,22 @@ h2,
 #welcome[hidden] {
   display: none !important;
 }
+/* Night behind the title until the city can be seen, or the sunrise comes (sunrise.js). In the running game all is as it was;
+   the page's own pale colour comes back only when the city, which fades in for half a second, covers it. */
+body {
+  transition: background-color 0s 0.7s;
+}
+body:is(.opening, .unseen) {
+  background: #0d1024;
+  transition: none;
+}
+body:is(.opening, .unseen)::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#0a0e22, #161c3e 30%, #33305c 47%, #2a2036 58%, #161420 72%, #161412);
+}
 #welcome {
   position: fixed;
   inset: 0;

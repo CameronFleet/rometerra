@@ -88,3 +88,7 @@ test('the page itself cut half way: once more, then said, even where it was cut 
   }
   assert.deepEqual(await tab().open((_, g) => g.guard()), [0, 0])
 })
+test('night behind the title, and no pale page while the city fades in after it', () => {
+  assert.match(css, /body:is\(\.opening, \.unseen\) \{\s*background: #0d1024;\s*transition: none;/)
+  assert.match(css, /\nbody \{\s*transition: background-color 0s 0\.7s;/) // (longer than the city's own half second: style.css)
+})

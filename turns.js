@@ -14,10 +14,12 @@ const turn = () => new Promise((done) => {
 // ms: how long it works before the page gets a turn; a step that is longer than that is not cut.
 export async function inTurns(steps, ms = 40) {
   let q, from = performance.now()
-  while (!(q = steps.next()).done)
+  while (!(q = steps.next()).done) {
+    if (globalThis.rome) rome.steps = (rome.steps || 0) + 1 // (how far it is: sunrise.js looks)
     if (performance.now() - from >= ms) {
       await turn()
       from = performance.now()
     }
+  }
   return q.value
 }
