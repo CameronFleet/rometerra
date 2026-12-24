@@ -434,7 +434,8 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     let band = 0
     const shadow = shade1
     if (gives) held2 += (0.3 - held2) * ease(3, dt)
-    shades = 0; dt1 = dt; sc.team.visible = false; sands(); ground(dt); started(dt); cheers(dt)
+    shades = 0; dt1 = dt; sc.team.visible = !race.going; if (!race.going) (sc.team.material.opacity = 0.01), sc.team.position.set(seen?.x || 0, FLOOR + 0.035, seen?.z || 0) // (drawn once before the start, unseen, so that nothing has to be made ready in the race)
+    sands(); ground(dt); started(dt); cheers(dt)
     for (const q of race.teams) {
       // Whoever would stand between the lens and him isn't drawn at all (the bottom of the screen shows where he is).
       const back = race.you.s - q.s, a = act[q.colour]
