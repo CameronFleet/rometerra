@@ -94,8 +94,9 @@ export function journal(ctx) {
   const unfolded = new Set() // story lines he has opened though all of it is put away
   const far = (step) => (step && step.type !== 'card' && placeOf(step) ? Math.round(ctx.distance(placeOf(step))) + ' m' : '')
   const long = (r) => r.name.length + r.need.length > 38
+  const two = (r) => r.status === 'locked' && r.name.length * 1.25 + r.need.length > 50 // too long for one line on any phone: what it needs goes under the name
   const row = (r) =>
-    '<button class="jr ' + r.status + (long(r) ? ' long' : '') + (tracked(s, r.id) ? ' fo' : '') + '" data-act="m1 log ' + r.id + '">' + mark[r.status] + '<b>' + esc(r.name) + '</b><span class="sr">, ' + word[r.status] + '</span><span class="e">' +
+    '<button class="jr ' + r.status + (long(r) ? ' long' : '') + (two(r) ? ' two' : '') + (tracked(s, r.id) ? ' fo' : '') + '" data-act="m1 log ' + r.id + '">' + mark[r.status] + '<b>' + esc(r.name) + '</b><span class="sr">, ' + word[r.status] + '</span><span class="e">' +
     (r.status === 'locked' ? needs1(r) : r.status === 'done' ? (r.date && r.id !== FEUD ? short(r.date) : '') : far(r.step) + ' ›') + '</span></button>'
   // One line always: beside a long name the word is only for the screen reader (the lock says it), and the letters are a little smaller.
   const needs1 = (r) => (r.need.startsWith('needs ') && long(r) ? '<span class="sr">needs </span>' + esc(r.need.slice(6)) : esc(r.need))
