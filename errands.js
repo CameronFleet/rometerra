@@ -7,6 +7,7 @@ import { sites, residents, districts, distance } from './world.js'
 import { places } from './registry.js'
 import { stepPlace } from './quests.js'
 import { arena } from './boss-data.js'
+import { text as raceText } from './quests/text-races.js' // races
 import { isTracked } from './quest-pill.js'
 
 const rooms = ['Changing room', 'Cold plunge', 'Warm room', 'Hot room']
@@ -25,7 +26,7 @@ export function errands(s, p = s) {
     const more = id === 'main' && s.step === 6 ? [[sites.rufus.name, 'go rufus']] : []
     // What a need is made of, and where that is found.
     const made = Object.keys(t[5] || {}).map((k) => [k, (recipes.Cooking[k] || recipes.Pottery[k])?.[1]]).filter(([, r]) => r)
-    add({ id, kind: id === 'orders' ? 'job' : 'story', name: t[1], sub: { main: 'Story · step ' + (s.step + 1) + ' of ' + story.length, nia: 'Ferry errand', rufus: 'Courier errand', orders: 'Contract · ' + s.orders + ' filled' }[id] + ' · ' + sites[t[0]].name, text: t[2], at: sites[t[0]], need: t[5] || {}, made, past: id === 'main' ? story.slice(0, s.step).map((x) => x[2]) : s.side[id] ? ['Speak to ' + sites[id].name] : [], go: 'visit ' + id, track: 'track ' + id, on: free && s.track === id, more })
+    add({ id, kind: id === 'orders' ? 'job' : 'story', name: t[1], sub: { main: 'Story · step ' + (s.step + 1) + ' of ' + story.length, nia: 'Ferry errand', rufus: 'Courier errand', orders: 'Contract · ' + t[6] + ' d · ' + s.orders + ' filled' }[id] + ' · ' + sites[t[0]].name, text: t[2] + (t[6] ? '. It pays ' + t[6] + ' denarii and 20 XP in Oratory.' : ''), at: sites[t[0]], need: t[5] || {}, made, past: id === 'main' ? story.slice(0, s.step).map((x) => x[2]) : s.side[id] ? ['Speak to ' + sites[id].name] : [], go: 'visit ' + id, track: 'track ' + id, on: free && s.track === id, more })
   }
   if (s.bath.step < 4) add({ id: 'bath', kind: 'story', name: 'The double toll', sub: 'Story · ' + sites.baths.name, text: 'Search the baths for a collector’s missing list. Next: ' + rooms[s.bath.step] + '.', at: sites.baths, past: rooms.slice(0, s.bath.step), go: 'walk bath', track: 'follow bath', on: isTracked(s) && s.focus === 'bath' })
   tales.forEach(([name, steps], i) => {
@@ -47,8 +48,18 @@ export function errands(s, p = s) {
   const voices = near(Object.keys(residents).filter((id) => !s.heard.includes(id)))
   if (voices[0]) add({ id: 'voices', kind: 'task', name: 'Street voices', sub: s.heard.length + ' of ' + Object.keys(residents).length + ' neighbours heard · ' + voices[0].name, text: 'Seek out their stories to train Oratory.', at: voices[0], go: 'go ' + voices[0].id, more: [['Meet the neighbours', 'voices']] })
   add({ id: 'cacus', kind: 'task', name: 'Cacus of the Aventine', sub: 'Boss · the fire pit', text: 'A fire-breathing giant sleeps in the pit below the Aventine. Offer flame at his altar to wake him, alone or with other citizens, and step out of the red rings he paints. He drops 12 denarii, and sometimes Cacus’s mantle or Vulcan’s fang. Bring decent kit: about Brawling 12 and a spear, sword or sling.', at: arena, go: 'firepit' })
+  // races: a chariot waits at the Circus, for whoever has the First Day behind him.
+  if (places['race-stables'] && s.quests?.prologue?.done && s.intro == null) {
+    const [name, sub, free1, first] = raceText.atCircus.errand
+    add({ id: 'race', kind: 'task', name, sub, text: s.quests['both-hands']?.done ? free1 : first, at: places['race-stables'], go: 'circus door' })
+  }
   for (const e of out) e.d = distance(e.at, p)
   return out.sort((a, b) => a.d - b.d)
+}
+// After a witness: how many are left, and who is next.
+export function witnessesLeft(s, p) {
+  const left = districts.filter((n) => !s.survey.includes(n.id)).map((n) => sites[n.id]).filter(Boolean).sort((a, b) => distance(a, p) - distance(b, p))
+  return left.length ? 'Witnesses heard: ' + s.survey.length + ' of ' + districts.length + '. The next is at ' + left[0].name + ', ' + Math.round(distance(left[0], p)) + ' m' : 'That was the last of the ' + districts.length + ' witnesses'
 }
 // The old stories that are over: they stand under Done on the Quests page.
 export function finished(s) {

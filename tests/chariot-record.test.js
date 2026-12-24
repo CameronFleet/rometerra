@@ -104,3 +104,22 @@ test('a save made in a race puts him at the stables, one that takes its place ke
   const main = readFileSync(new URL('../main.js', import.meta.url), 'utf8'), race = readFileSync(new URL('../circus-race.js', import.meta.url), 'utf8')
   assert.ok(!/wakeIn\.from : nearest\(p\)/.test(main)); assert.equal(main.match(/wakeIn\.from : nearest\(savedAt\(p/g).length, 2); assert.ok(race.indexOf('busy.at = { x: p.x') < race.indexOf('m.raceStage('))
 })
+test('the button in the Circus is there on the sand, in the seats and in the gates, and nowhere else', async () => {
+  const { inGreat } = await import('../great.js'), C = great.circus, A = great.colosseum
+  if (!C) return
+  const on = (o, u, v) => inGreat(o, without(o, u, v))
+  for (const [u, v] of [[0, 14], [-20, -14], [0, 38], [120, -36], [-178, 0], [178, 0]]) assert.ok(on(C, u, v), `${u}, ${v}`)
+  for (const [u, v] of [[0, 60], [-230, 0], [0, -60]]) assert.ok(!on(C, u, v), `${u}, ${v}`)
+  assert.ok(on(A, 0, 0) && on(A, 60, 0) && on(A, 0, -52)); assert.ok(!on(A, 90, 0) && !on(A, 60, 50)); assert.equal(inGreat(null, { x: 0, z: 0 }), false)
+})
+test('begun from that button, the quest pays once: the two talks passed over pay nothing', () => {
+  const [q] = quests
+  assert.deepEqual(q.steps.slice(0, 4).map((x) => x.id), ['titus', 'sura', 'ride', 'race'])
+  for (const x of q.steps.slice(0, 2)) assert.ok(x.type === 'talk' && !x.grant && !x.keep && !x.flags && !x.reward, x.id)
+})
+test('the race stands among the errands once the First Day is over', async () => {
+  const { errands } = await import('../errands.js'), s = fresh(), at = { x: 0, z: 0 }
+  assert.ok(!errands(s, at).some((e) => e.id === 'race')); s.quests = { prologue: { at: 9, done: true } }; delete s.intro
+  const e = errands(s, at).find((q) => q.id === 'race'); assert.equal(e.go, 'circus door'); assert.match(e.text, /Titus/)
+  s.quests['both-hands'] = { at: 8, done: true }; assert.match(errands(s, at).find((q) => q.id === 'race').text, /Celsa/)
+})
