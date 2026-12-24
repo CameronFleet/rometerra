@@ -326,7 +326,8 @@ section {
   border: 1px solid var(--line);
   border-radius: 25px;
   width: min(94vw, 476px);
-  padding: 20px;
+  --pad: 20px;
+  padding: var(--pad);
   max-height: calc(98dvh - var(--top) - var(--safe));
   overflow: auto;
   overscroll-behavior: contain;
@@ -488,7 +489,7 @@ hr {
   }
   section {
     font-size: 16px;
-    padding: 17px;
+    --pad: 17px;
   }
 
   #quest strong {
