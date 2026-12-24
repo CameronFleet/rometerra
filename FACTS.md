@@ -246,7 +246,7 @@ For the quest A Name on the Wall and the bouts after it ([quests/text-sand.js](q
 | --- | --- | --- | --- |
 | bills | Sheets naming the gladiators were sold openly. Cicero scolds a friend for writing to him about gladiator matches. | H | Cicero, Philippics 2.97 (*gladiatorum libellos*, 44 BC); Letters to Friends 2.8.1 (51 BC). The painted bill, its wording and Pontia are invented. |
 | styles | The Samnite and the Thracian are known from the Republic. The Gaul is older than the fish-helmeted fighter who took his place. | H | Livy 9.40.17 (Samnite); Cicero, Pro Sestio 134 (Samnites), Philippics 6.13 (a Thracian). Paulus’s excerpt of Festus, under *Retiario*: *murmillones ante Galli appellabantur*. Their kit in the game is simplified; who beats whom is invented. |
-| net | People sang to the net man’s opponent: “It’s not you I want, it’s the fish. Why run from me, Gaul?” The fish was on the helmet. | A | Paulus’s excerpt of Festus, under *Retiario*. Five net men fight before Caligula in Suetonius, Caligula 30.3. One of them takes up his trident (*fuscina*). No net man is sourced for 49 BC, and Florus’s way of fighting in the game is invented. |
+| net | People sang to the net man’s opponent: “It’s not you I want, it’s the fish. Why run from me, Gaul?” The fish was on the helmet. | A | Paulus’s excerpt of Festus, under *Retiario*. Five net men fight before Caligula in Suetonius, Caligula 30.3. No net man is sourced for 49 BC. |
 | finger | A bout could be fought “to the finger”, until one man raised it to give in. | A | Martial, Spectacles 29 (AD 80): *ad digitum*. Quintilian 8.5.20 has a fighter say *ad digitum pugnavi*. |
 | plea | A beaten man could lower his weapon and test the people’s pity. | A | Seneca, Letters 37.2. In Cicero’s day a man who was down might be ordered to take the sword (Pro Sestio 80; Tusculan Disputations 2.41). In the game nobody dies: invented. |
 | bothWin | Priscus and Verus fought so evenly that both gave in together. Titus sent each a wooden sword and a palm. | A | Martial, Spectacles 29. The source of “Both standing”. |
@@ -272,6 +272,33 @@ Rows for choosing a type at the gate. Same marks; opened on 24 December 2026. �
 | typeSecutor | The secutor, “the chaser”, was made to fight the net man. | A | Known: Suetonius, Caligula 30.3; Juvenal 8.210; Isidore, Etymologies 18.55 on the name; the Nennig mosaic (about AD 200 or later). Likely: the murmillo’s kit with a smooth, closed helmet and two small eyeholes. The eyeholes are described on surviving helmets and a bronze figure; no ancient text we opened mentions them. Ours: that he sees danger late. |
 | typeProvocator | The provocator, “the challenger”, was already known to Cicero. | H | Known: the name, in Cicero, Pro Sestio 134 (56 BC). A relief in Berlin (third century AD) shows a small breastplate, visored helmet without crest or brim, curved shield, short straight sword, padded right arm and greave on the left leg. Likely: he fought only other provocators. |
 | typeDimachaerus | The dimachaerus, “two knives”, is little more than a name. | A | Known: the name, in Artemidorus 2.32 (second century AD), as quoted in Greek in Rigault’s notes. An inscription from Lyon (CIL XIII 1997) is reported, not opened. No certain picture. Ours: nearly everything he wears, and how he fights. |
+
+**What the figures show** ([gladiator-kit.js](gladiator-kit.js)).
+
+- **From photographs** (Wikimedia Commons, as labelled there; nothing was measured): helmets in Naples labelled murmillo, secutor and provocator, and one in the Louvre labelled Thracian. They gave the murmillo’s arched brim and pierced grille; the secutor’s smooth egg shape, thin fin, two small eyeholes and flared collar; and the provocator’s rimmed round helmet with two large barred windows.
+- **From the rows above:** the Samnite’s shield, single greave and plumes; the Thracian’s griffin, bent blade and tall greaves; the hoplomachus’s spear, round shield and dagger; the net man’s bare head, padded left arm and shoulder plate; the provocator’s breastplate; bare feet, after modern reconstructions.
+- **From a description only:** the small trident on the net man’s shoulder plate, after one reported from the barracks at Pompeii. No photograph was seen.
+- **Invented:** all colours, shield devices and buckles; the shape and size of the murmillo’s fish (Festus gives only the word, and the bronzes seen have a tall box crest); the net man’s headband; the way the provocator’s feathers lie; the hoplomachus’s blue plume; the net man’s dagger in his belt (mosaics put it in his left hand, which holds the net here); everything the Gaul wears and carries; everything the dimachaerus wears, and the shape of his blades.
+
+## Sand and dust: the Circus
+
+For the quest Both Hands and the races after it ([quests/text-races.js](quests/text-races.js)). Marks as in the section above. Each source was opened for these rows on 23 December 2026, in Latin or in translation.
+
+| ID | Line | Mark | Source |
+| --- | --- | --- | --- |
+| colours | At first there were only two colours, White and Red. Green and Blue came later. | H | Tertullian, On the Spectacles 9.5. A Red driver, Felix, is in the old records Pliny quotes: Natural History 7.186. No date is given for Green and Blue; they are marked **A** here. |
+| corax | At Claudius’s games the White driver Corax was thrown at the start. His horses took the lead, kept the others off and finished first without him. | A | Pliny, Natural History 8.160 (AD 47). Nobody in the game mentions it. The horses that finish alone rest on it. |
+| ratumenna | Ratumenna’s horses threw him after a win at Veii and ran to Rome with the palm and the wreath. A gate was named after him. | H | Pliny, Natural History 8.161. Traditional account. In the sentence before, another driverless team runs from the Circus to the Capitol. |
+| seven | The usual number of laps in the Circus was seven. | H | Varro, in Aulus Gellius, Attic Nights 3.10.16. Our three-lap race is invented. |
+| eggs | The censors of 174 BC had eggs made for the Circus to count the laps. | H | Livy 41.27.6. The text is damaged there, but the eggs and the counting are clear. |
+| dolphins | Agrippa set up dolphins and eggs because people lost count of the laps. | A | Cassius Dio 49.43.2 (33 BC), sixteen years after Lucius’s January. |
+| post | A good driver grazed the turning post with his near wheel. The crowd groaned at a wide turn. | H | Ovid, Amores 3.2 (a generation later, in the Circus). The skill is far older: Homer, Iliad 23.334–341; Sophocles, Electra 720–722. |
+| nearHorse | At the post the driver held in the inside horse and gave the outside one its head. | H | Homer, Iliad 23.336–341; Sophocles, Electra 721–722. Both Greek. That he has a mind of his own is ours. |
+| reins | Roman drivers raced with the reins passed tightly round the waist. | A | A terracotta relief of a four-horse race, British Museum 1805,0703.337, seen through the museum’s own description. Drivers dragged in the reins: Suetonius, Nero 22.1; Pliny, Natural History book 28 (chapter 72 in Bostock’s translation), on treating them. |
+| knife | Drivers carried a knife to cut themselves free. | unsourced | Modern handbooks say so. No ancient text or object was opened for it. Kept because the game needs it. |
+| cloth | A race began when a cloth was dropped. | A | Suetonius, Nero 22.2; Tertullian, On the Spectacles 16. In Ovid, Amores 3.2, a praetor starts the race, with no word of a cloth. |
+
+Invented: Sura, his mother and the bread, Celsa, Volusius, Macer, Lydus, Celer, Auctus, Tonsor, the letter, the spare chariot and its grooms, the rivals’ manners, and Titus’s book. Horses are never hurt. How the crowd felt about each colour is a joke.
 
 ## Cacus and the stolen herd
 
