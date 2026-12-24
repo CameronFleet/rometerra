@@ -61,3 +61,29 @@
 | Size | perhaps not very large [DT] | L | the game's lot |
 | Place | uncertain, southern Campus [WT, DT] | L | the game's lot |
 | The gilded bull and the bulls' heads | none; a play on his name | G | |
+
+## Circus of Nero
+| What | Real | Grade | Ours |
+|---|---|---|---|
+| Date and place | begun under Caligula, finished by Claudius, in the gardens of Agrippina across the river [WC] | K | a private course: garden walls, box and cypresses along the top of low stands: G |
+| The obelisk | red granite, 25.3 m, without Egyptian signs, two inscriptions at its foot; brought in AD 40, set up in the middle of the circus; a bronze globe on top [WO] | K | about 24.5 m with its base, plain, a gilded ball, lines of writing on the base |
+| Turning posts | two of them [WC] | K | gilded cones: G |
+| Water, roses, the column on the barrier | none | G | |
+| Three starting gates | no page says how many or what they looked like | G | set by the needs of the races in the game |
+
+## Ludus Magnus
+| What | Real | Grade | Ours |
+|---|---|---|---|
+| Form | a court with a two-storey portico, small cells behind it, a third floor possible [WL] | K | open sleeping bays below, cells with a gallery above |
+| Ring | about 63 x 42 m with seats for perhaps 3,000 [WL] | K | the game's ring; **no seats**, since the ground stays as it is |
+| Fountains | four three-sided ones in the corners [WL] | K | two |
+| Material | brick and concrete, travertine columns of the Tuscan order [WL] | K | so |
+| Practice posts, racks, pictures of fighters, the sign | general knowledge | L / G | on the spots that were closed already |
+
+## Amphitheatrum Castrense
+| What | Real | Grade | Ours |
+|---|---|---|---|
+| Form | brick with a little travertine, once three storeys, 88 x 76 m [WA] | K | three storeys, 67.5 x 58 m |
+| In the city's wall | taken into it AD 271-275, its arches bricked up [WA] | K | the lower arches walled up, the sand still in use: **the two states never went together** |
+| Beasts | bones of large animals under the sand [WA] | K | a barred gate at the back, which stays shut |
+| Half-columns below, pilasters above, brackets for masts | general knowledge; the page is silent on them | L | |
