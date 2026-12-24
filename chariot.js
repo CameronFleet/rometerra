@@ -8,7 +8,7 @@
 import { lane, lap as lapOf, size, race as course, murcia } from './tools/street/plan/circus.js'
 const { min, max, abs, PI, sqrt, sin } = Math
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v))
-export const DT = 1 / 60, LEVEL = 0.95 // LEVEL: how strong the rivals are
+export const DT = 1 / 60, LEVEL = 1.01 // LEVEL: how strong the rivals are
 export const INSIDE = 8.6, LAP = lapOf(0), TURN = PI * INSIDE, STRAIGHT = LAP / 2 - TURN
 const WEST = size.barrier.x0 - size.barrier.gap // where s = 0 lies: beside the turning post near the gates, on the Aventine side
 export const START = -88, FINISH = course.finish.x - WEST // the start before the gates; the judges' line, in metres of a lap
@@ -132,6 +132,12 @@ export function mind(r, q) {
     }
     for (const w of r.things) if (w.s + w.long > q.s && w.s - q.s < 42 && abs(w.d - q.d) < w.wide + 2) want = w.d - w.wide - 2.2 < F.touch + 0.5 ? w.d + w.wide + 2.2 : w.d < q.d || w.d - w.wide - 2.2 < F.touch + 0.5 ? w.d + w.wide + 2.2 : w.d - w.wide - 2.2
     for (const w of r.wrecks) if (w.s - q.s > 0 && w.s - q.s < 45 && abs(w.d - q.d) < 3.6) want = w.d > 13 ? w.d - 4.2 : w.d + 4.2
+  }
+  // The one who is to come past (duels): on the side with more room, flat out, whatever he had planned.
+  const D1 = r.duel, me = r.you
+  if (D1?.by === q.colour && D1.to > 0 && !D1.met && !p.arc && !q.blown) {
+    if (p.to > brakes + 4) pull = 1
+    if (me.s - q.s > -5 && me.s - q.s < 24 && p.to > 30) want = me.d - F.touch > F.wide + 2.5 ? me.d - F.wide - 0.9 : min(F.wall - 1, me.d + F.wide + 0.9)
   }
   // The first yards: each keeps his own line and only closes up as the barrier comes.
   if (q.s < -12) want = -1.6 + 4.3 * q.lot + (8.2 - 0.4 * q.lot) * clamp((q.s - START) / 74)
@@ -257,9 +263,9 @@ function duels(r, you) {
   if (D) { const o = r.teams.find((o) => o.colour === D.by); if (!D.met && (D.to > 0 ? o.s - you.s > 6 : o.s - you.s < -4)) (D.met = 1), (D.until = r.t + 7); if (r.t > D.until) (r.duel = null), (r.bare = -1.5); return } // (there he stays a while)
   const ahead = r.teams.some((o) => o !== you && o.s > you.s + 2), behind = r.teams.some((o) => o !== you && o.s < you.s - 2)
   r.bare = ahead && behind ? min(0, r.bare || 0) : (r.bare || 0) + DT
-  if (r.bare < 1.5) return
+  if (r.bare < 0.8) return
   const free = r.teams.filter((o) => o !== you && o.state === 'drive' && o.colour !== r.dueled).sort((a, b) => abs(a.s - you.s) - abs(b.s - you.s))[0]
-  if (free) (r.duel = { by: free.colour, to: ahead ? -9 : 12, until: r.t + 14 }), (r.dueled = free.colour)
+  if (free) (r.duel = { by: free.colour, to: ahead ? -9 : 12, until: r.t + 20 }), (r.dueled = free.colour)
 }
 function pack(r, q) {
   const you = r.you
@@ -427,7 +433,7 @@ function meet(r) {
         const inner = side > 0 ? a : b, outer = inner === a ? b : a
         inner.pressed = 0.35; if (part(outer.s).arc) outer.boxed = (outer.boxed || 0) + DT
         if (over > 0.7 && part(inner.s).arc && inner.d < F.touch + F.close) inner.squeezed = 1
-        if (inner.d < F.touch + 0.12 && part(inner.s).arc) (inner.v *= 1 - 0.5 * DT), (inner.d = F.touch + 0.12), (outer.d = max(outer.d, inner.d + F.wide - 0.3))
+        if (inner.d < F.touch + 0.12 && part(inner.s).arc) (inner.v *= 1 - 0.12 * DT), (inner.d = F.touch + 0.12), (outer.d = max(outer.d, inner.d + F.wide - 0.3))
         // Whoever leans harder drives the other off his line.
         const push = clamp(side * (a.lean + b.lean), -1, 1)
         a.w = swap + push * side * 0.8 - side * 0.5; b.w = swap + push * side * 0.8 + side * 0.5
