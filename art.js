@@ -440,6 +440,7 @@ function ashlar(m) {
   m.material = ashlarMat
   return m
 }
+export const freed = [] // [from, before]: numbers kept free for figures that aren't built any more (their baked pieces lie unused)
 let pieces = 0 // the city's meshes are numbered as they are built, for the baked ones (stream-baked.js)
 function batch(parent, x = 0, y = 0, z = 0, mat = material) {
   const piece = dense ? pieces++ : -1,
@@ -3523,7 +3524,7 @@ function* build(scene) {
   for (const { o, people: g } of buildGreats(scene, cut, picks, spot)) {
     // People who used to stand here and don't any more: their numbers stay free (five each), so whatever is built after them is
     // still the piece that was baked under its own number (stream-baked.js).
-    pieces += 5 * (o.gone || 0)
+    if (o.gone) freed.push([pieces, (pieces += 5 * o.gone)])
     for (const [u, v, facing, job, up] of o.people) {
       const a = local(job)
       a.g.position.set(u, (up ?? 0.05) - o.base, v) // (up: on a terrace. The ground's own height is added as he is drawn; the building's group has it already.)
