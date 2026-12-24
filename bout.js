@@ -22,7 +22,7 @@ export const onSand = (u, v, r = 0) => Math.hypot(u / (HALF[0] - r), v / (HALF[1
 export const STYLES = {
   samnite: {
     name: 'Samnite', gear: 'Big shield, short sword', beats: 'gaul', loses: 'thracian',
-    acc: 24, def: 19, hit: 8, speed: 3, reach: 1.6, guard: 0.42, toll: 0.9, max: 78, pace: 0.92,
+    acc: 24, def: 19, hit: 9, speed: 3, reach: 1.6, guard: 0.42, toll: 0.9, max: 78, pace: 0.92,
     kit: { weapon: 'gladius', shield: 'scutum', head: 'galea', legs: 'greaves' },
   },
   gaul: {
@@ -72,27 +72,27 @@ Object.assign(WAVES, {
 })
 // How a man of each style fights: before the turn, after it, and what he says with his body when it comes.
 export const WAYS = {
-  samnite: { turn: 1.8, walk: 2.3, max: 210, hit: 15, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, every: [3000, 3900] },
-  gaul: { turn: 1.9, walk: 2.4, max: 222, hit: 18, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'greatsweep+', 'longchop+'], pace: 0.85, every: [3200, 4200] },
-  thracian: { turn: 3.2, walk: 3.4, max: 222, hit: 13, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, every: [2700, 3500] },
+  samnite: { turn: 1.8, walk: 2.3, max: 190, hit: 16, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, every: [3000, 3900] },
+  gaul: { turn: 1.9, walk: 2.4, max: 202, hit: 19, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'greatsweep+', 'longchop+'], pace: 0.85, every: [3200, 4200] },
+  thracian: { turn: 3.2, walk: 3.4, max: 204, hit: 14.5, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, every: [2700, 3500] },
 }
 export const TURN_SAY = {
   samnite: 'He turns fast now, and he shoves. Step aside, then hit him.',
   gaul: 'He’s stopped saying sorry. Two sweeps now. Stay out for both.',
-  thracian: 'Now he feints. The first one is a lie. Watch for the second.',
+  thracian: 'Now he feints. The first cut is a fake. Move for the second.',
 }
 
 // ---- The crowd.
 export const CROWD = {
   start: 34, brave: 18, known: 8, // brave: the bad match on purpose; known: he let this man stand the last time
-  drift: [0.1, 1.45], bored: 2.6, after: 6000, far: 9, away: 4, // points a second; ms with nothing to see; metres; points a second
+  drift: [0.1, 1.7], bored: 2.6, after: 6000, far: 9, away: 4, // points a second; ms with nothing to see; metres; points a second
   late: 900, // ms before it lands: out of the red this late is nerve
-  gain: { late: 4.5, hit: 3.5, round: 2.5, salute: 9, comeback: 6, out: 1.5 },
-  fresh: [1, 0.62, 0.2, -0.3], // the same thing again among the last three
+  gain: { late: 6, hit: 4.5, round: 3, salute: 15, comeback: 7, out: 4 },
+  fresh: [1, 0.75, 0.5, 0.3], // the same thing again among the last three
   call: { first: 3000, gap: 8000, lasts: 13000, met: 5, missed: 4 },
   bread: [48, 68, 88], rearm: 20, loaves: 5, heal: 0.17, lies: 20000,
-  shout: 5000, out: 17000, // ms of an empty bar: they say so; they have him off
-  side: 50, roar: 85, // on his side (losing); roaring (both may stand)
+  shout: 4000, out: 16000, // ms of an empty bar: they say so; they have him off
+  won: 64, side: 50, roar: 85, // on his side (losing); roaring (both may stand)
 }
 export const MOODS = ['Bored', 'Watching', 'With you', 'Roaring']
 export const mood = (v) => (v < 28 ? 0 : v < CROWD.side ? 1 : v < CROWD.roar ? 2 : 3)
@@ -136,7 +136,7 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
     crowd: CROWD.start + (match(style, foe.style) === 'bad' ? CROWD.brave : 0) + (known ? CROWD.known : 0),
     recent: [], seen: 0, call: null, nextCall: Infinity, bread: [], thrown: 0, armed: CROWD.bread.map(() => true), awayFor: 0,
     tally: { late: 0, hit: 0, round: 0, salute: 0, comeback: 0, out: 0, calls: 0, missed: 0, loaves: 0, peak: 0 },
-    result: '', ev: [], patient, flat: 0, opening: null, serial: 0,
+    result: '', ev: [], patient, flat: 0, stood: 0, heat: patient ? 1 : W.heat || 1.25, opening: null, serial: 0,
   }
   const def = {
     title: foe.name, fair: true, slow, radius, flee: 1e9,
@@ -154,10 +154,11 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
       if (!off && !round && rnd() < guard) return { dmg: 0, kind: 'block' }
       let dmg = strike({ accuracy: a.acc, hit: a.hit }, { defence: d.def }, rnd, r)
       if (dmg && round) dmg = Math.round(dmg * 1.25 + 0.3)
+      if (dmg && off && b.q.phase) dmg = Math.round(dmg * 1.45) // the second half goes quicker for a man who takes his openings
       return { dmg, kind: r.kind, round }
     }
     // Walking off with nothing on the ground to walk out of: he is struck from behind, and it hurts.
-    if (b.q.back) return { dmg: Math.round(a.hit * (0.75 + 0.4 * rnd())), kind: 'hit' }
+    if (b.q.back) return { dmg: Math.round(a.hit * (0.95 + 0.4 * rnd())), kind: 'hit' }
     if (style === 'samnite' && !b.shown) return (b.shown = true), { dmg: 0, kind: 'block' } // the first blow always finds the big shield
     if (rnd() < S.guard * (beats(foe.style, style) && foe.style === 'thracian' ? 0.3 : 1)) return { dmg: 0, kind: 'block' }
     let dmg = strike({ accuracy: a.acc, hit: a.hit }, { defence: d.def }, rnd, r)
@@ -186,7 +187,7 @@ function shift(b, d, why = '') {
     }
   })
 }
-// Something for them to look at. The same thing among the last three is worth less each time, then less than nothing.
+// Something for them to look at. The same thing among the last three is worth less each time.
 function act(b, kind, gain) {
   b.tally[kind]++
   if (b.goal?.kind === kind) met(b)
@@ -195,7 +196,7 @@ function act(b, kind, gain) {
   const same = b.recent.filter((k) => k === kind).length
   b.recent.push(kind)
   if (b.recent.length > 3) b.recent.shift()
-  let d = gain * CROWD.fresh[same]
+  let d = gain * CROWD.fresh[same] * calmer(b, kind)
   if (b.call?.kind === kind) {
     b.call = null
     b.nextCall = b.q.t + CROWD.call.gap
@@ -206,6 +207,8 @@ function act(b, kind, gain) {
   }
   shift(b, d, d < 0 ? 'again' : kind)
 }
+// Good clean work wins them over; it takes a wave, what they shout for, or a man fighting back from nothing to make them roar.
+const calmer = (b, kind) => (b.crowd > CROWD.won && kind !== 'salute' && kind !== 'comeback' ? 0.2 : 1)
 function met(b) {
   if (b.met >= b.goal.n) return
   say(b, { type: 'goal', n: ++b.met, of: b.goal.n })
@@ -280,16 +283,19 @@ export function boutTick(b, dt, me) {
     say(b, { type: 'feint' })
   }
   const phase = q.phase
+  q.heat = (phase ? b.heat : 1) * Math.min(3.5, 1 + 0.45 * Math.max(0, b.stood - 1))
   for (const e of questTick(q, dt, me)) {
     say(b, e)
     if (b.result) continue
     if (e.type === 'tele' && !e.n && q.phase && WAYS[f.style].after && e.tele.key !== 'feint') f.moves = WAYS[f.style].later.slice()
     if (e.type === 'boom') {
-      if (e.hit) b.seen = q.t
+      // Struck in the red again and again without once walking out of it, he is hurt more each time.
+      if (e.hit) (b.seen = q.t), ++b.stood === 2 && say(b, { type: 'stood' })
       else if (e.tele.warned) {
+        b.stood = 0
         const nerve = e.tele.key !== 'sweepover' && e.tele.at - (e.tele.last ?? -1e9) < CROWD.late
         if (nerve) act(b, 'late', CROWD.gain.late)
-        else b.tally.out++, shift(b, CROWD.gain.out), (b.seen = Math.max(b.seen, q.t - 2500))
+        else b.tally.out++, shift(b, CROWD.gain.out * calmer(b)), (b.seen = q.t)
       }
     } else if (e.type === 'open') {
       b.opening = { hits: 0 }
@@ -315,7 +321,7 @@ export function boutTick(b, dt, me) {
     shift(b, -(CROWD.drift[0] + (CROWD.drift[1] * b.crowd) / 100) * s)
     if (q.t - b.seen > CROWD.after) shift(b, -CROWD.bored * s)
     // Nothing left of their patience: they have him taken off.
-    b.flat = b.crowd < 1 && !b.patient ? b.flat + dt : 0
+    b.flat = b.crowd < 1 && !b.patient && q.t - b.seen > 8000 ? b.flat + dt : 0 // (never a man who dodges and hits)
     if (b.flat && b.flat - dt < CROWD.shout && b.flat >= CROWD.shout) say(b, { type: 'enough', ms: CROWD.out - CROWD.shout })
     if (b.flat >= CROWD.out) return (b.thrown = 99), (b.bored = true), finish(b, 'door'), flush(b)
     b.awayFor = Math.hypot(f.x - me.x, f.z - me.z) > CROWD.far ? b.awayFor + dt : 0

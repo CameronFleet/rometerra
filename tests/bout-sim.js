@@ -1,7 +1,7 @@
 // Plays bouts (bout.js) by the hundred with players of several kinds, and prints what it says about the game:
 //   node tests/bout-sim.js [bouts for each line]      tests/bout.test.js holds the numbers that must stay true.
 import { createBout, boutTick, boutSend, decide, bothMay, foeOf, isRound, man, STYLES, match, mood, CROWD, onSand, deeds, worn, WORTH } from '../bout.js'
-import { shapesOf, safeSpot, safeBack, stepOut, stroll, isOpen, OPEN } from '../arena.js'
+import { shapesOf, gap, CLEAR, safeSpot, safeBack, stepOut, stroll, isOpen, OPEN } from '../arena.js'
 import { inShape } from '../foes.js'
 import { purse } from '../bout-record.js'
 
@@ -44,6 +44,8 @@ export const BLIND = {
   'circles, with rests': { every: 1100, tap: (b, me, rnd, n) => ring(n * 0.9, 5) },
   'at the wall': { every: 1e9, tap: () => ({ x: 0, z: 17 }) },
   'does nothing': { every: 1e9, tap: () => null },
+  'taps only his man': { every: 500, tap: () => 'him' }, // a blow, never a step: he stands in all the red
+  'taps only his man, slowly': { every: 1700, tap: () => 'him' },
 }
 export function mash(name, { style = 'samnite', foe = 'gaul', seed = 1, speed = 6, ...opts } = {}) {
   const B = BLIND[name]
@@ -58,6 +60,11 @@ export function mash(name, { style = 'samnite', foe = 'gaul', seed = 1, speed = 
       next += B.every
       const to = B.tap(b, me, random, n++)
       if (to === 'stands') boutSend(b, { t: 'salute' })
+      else if (to === 'him') {
+        const red = shapesOf(q), inRed = red.some((s) => gap(s, me.x, me.z) < CLEAR)
+        if (!inRed) q.you.fight < 0 && (Math.hypot(f.x - me.x, f.z - me.z) <= S.reach + 0.35 ? boutSend(b, { t: 'fight', k: f.id }) : (goal = { x: f.x, z: f.z }))
+        else if (red.some((s) => s.sh === 'ring')) { const g = safeSpot(q, me, { react: 0 }); if (g && Math.hypot(g.x - f.x, g.z - f.z) < 1.4) (goal = { x: Math.round(g.x), z: Math.round(g.z), mine: true }), boutSend(b, { t: 'flee' }) }
+      }
       else if (to) {
         const k = Math.hypot(to.x / 29, to.z / 17)
         goal = k > 0.97 ? { x: (to.x * 0.97) / k, z: (to.z * 0.97) / k } : to
@@ -194,5 +201,5 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   console.log('\nplayers who don\u2019t look (all nine pairings)')
   for (const k of Object.keys(BLIND)) { const t = blind(k, n); console.log('  ' + k.padEnd(30), 'best chance', t.worst.toFixed(0).padStart(3) + '%', t.worst ? '(' + t.at + '; one pairing ' + t.pair.toFixed(0) + '%)' : '', ' secs', t.secs.toFixed(0), ' an hour', t.hour.toFixed(1), 'd') }
   console.log('\nthe first quest bout')
-  for (const bot of ['good', 'fair', 'poor', 'statue']) for (const steady of [false, true]) show('  ' + bot + (steady ? ', steadier' : ''), many(bot, { style: 'samnite', foe: 'gaul', grade: 0.7, bite: 0.075, slow: 1.2, patient: true, steady }, n))
+  for (const bot of ['good', 'fair', 'poor', 'statue']) for (const steady of [false, true]) show('  ' + bot + (steady ? ', steadier' : ''), many(bot, { style: 'samnite', foe: 'gaul', grade: 0.7, bite: 0.09, slow: 1.2, patient: true, steady }, n))
 }

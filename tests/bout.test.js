@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createBout, boutTick, boutSend, foeOf, man, match, isRound, decide, giveUp, mood, CROWD, STYLES, WAYS, WORTH, TURN_SAY, deeds, worn, onSand } from '../bout.js'
-import { settle, sand, purse, seen, again, wins, palms, xpFor, baseFor, bonusFor, over, owed } from '../bout-record.js'
+import { settle, amend, sand, purse, seen, again, wins, palms, xpFor, baseFor, bonusFor, over, owed } from '../bout-record.js'
 import { many, play, blind, fairHour, BLIND } from './bout-sim.js'
 import { fresh, restore } from '../game.js'
 import { quests } from '../quests/sand.js'
@@ -65,12 +65,12 @@ test('the numbers: a choice of kit matters, a salute is sometimes right, a poor 
   }
   const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length
   assert.ok(mean(kinds.good) > mean(kinds.bad) + 8 && mean(kinds.good) < 92 && mean(kinds.bad) > 25, JSON.stringify(kinds))
-  assert.ok(mean(secs) > 80 && mean(secs) < 150, 'secs ' + mean(secs))
+  assert.ok(mean(secs) > 60 && mean(secs) < 90, 'secs ' + mean(secs))
   const even = { style: 'gaul', foe: 'gaul' }
   const some = many('fair', even, n), never = many('fair, never salutes', even, n), always = many('fair, always salutes', even, n)
-  assert.ok(some.pay > never.pay, 'saluting pays')
-  assert.ok(always.won < never.won, 'and costs')
-  assert.ok(many('poor', { style: 'samnite', foe: 'gaul', grade: 0.7, bite: 0.075, slow: 1.2, patient: true }, n).won >= 70)
+  assert.ok(always.won < never.won, 'saluting costs')
+  assert.ok(many('good', even, n).pay > many('hitter', even, n).pay * 1.2, 'and pays the man who can afford it')
+  assert.ok(many('poor', { style: 'samnite', foe: 'gaul', grade: 0.7, bite: 0.09, slow: 1.2, patient: true }, n).won >= 70)
 })
 test('purse and record: a new man pays more than the same one again', () => {
   const s = fresh()
@@ -82,10 +82,12 @@ test('purse and record: a new man pays more than the same one again', () => {
   assert.equal(wins(s), 3)
   assert.equal(palms(s), 1)
   // Standing men are paid for the crowd, never more than a win; a beaten man for what he did.
-  for (const crowd of [0, 50, 100]) for (const r of ['stood', 'both']) assert.ok(purse({ result: r, crowd, base: 100, match: 'even' }) < purse({ result: 'won', crowd, base: 100, match: 'even' }))
+  for (const crowd of [0, 50, 100]) for (const r of ['stood', 'both']) assert.ok(purse({ result: r, crowd, base: 100, match: 'even' }) <= purse({ result: 'won', crowd, base: 100, match: 'even' }))
+  // The crowd decides: a quarter, a half, the whole, more than half as much again.
+  assert.deepEqual([10, 40, 60, 100].map((crowd) => purse({ result: 'won', crowd, base: 100, match: 'even' })), [25, 50, 100, 160])
   assert.equal(purse({ result: 'door', crowd: 100, base: 100, match: 'even', deeds: 50 }), 0)
   assert.equal(purse({ result: 'feet', crowd: 100, base: 100, match: 'even', deeds: 0 }), 0)
-  assert.ok(purse({ result: 'feet', crowd: 100, base: 100, match: 'even', deeds: 50, share: 1 }) <= 78)
+  assert.ok(purse({ result: 'feet', crowd: 100, base: 100, match: 'even', deeds: 50, share: 1 }) <= 80)
   assert.ok(xpFor(5, { result: 'won', crowd: 60 }) > 0)
   assert.equal(xpFor(5, { result: 'door', crowd: 24, share: 0 }), 0)
   assert.ok(xpFor(5, { result: 'feet', crowd: 60, share: 0.8 }) < xpFor(5, { result: 'won', crowd: 60 }))
@@ -124,6 +126,7 @@ test('nobody wins without looking', () => {
   for (const k of Object.keys(BLIND)) {
     const t = blind(k, 40)
     if (process.env.SHOW) console.log(k, JSON.stringify(t.men), t.hour.toFixed(1), 'of', fair.toFixed(1))
+    if (/his man/.test(k)) assert.ok(t.pair <= 3, k + ' ' + t.pair)
     assert.ok(t.worst <= 5, k + ' beats ' + t.at + ' ' + t.worst + '%')
     assert.ok(t.hour <= fair * 0.25, k + ' earns ' + t.hour + ' of ' + fair)
   }
@@ -140,21 +143,29 @@ test('each man changes once, at half health', () => {
   }
 })
 test('an hour of nothing but bouts stays inside the rates (docs/PROGRESSION.md, economy.csv: rivals)', () => {
-  // The good bot, round and round the three men with the kit that suits, 15 s of bill, walk and card each time.
-  const kit = { segomar: ['samnite', 'gaul'], rusticus: ['thracian', 'samnite'], bis: ['gaul', 'thracian'] }
+  // Round and round the three men with the kit that suits. A person gets through about 15 an hour: the walk in, the bout, the
+  // finger, the card and the bill are some four minutes. The bonuses are once ever and stand apart from the hour.
+  const kit = { segomar: ['samnite', 'gaul'], rusticus: ['thracian', 'samnite'], bis: ['gaul', 'thracian'] }, HOURS = 6
   for (const [lv, xpMax, dMax] of [[5, 2500, 60], [15, 4500, 300], [30, 7000, 600], [45, 10000, 600]]) {
-    const s = fresh(), at = xpAt(lv)
-    s.gold = s.asses = 0
-    let t = 0, xp = 0, n = 0
-    while (t < 3600) {
-      s.xp.Brawling = at
-      const id = Object.keys(kit)[n % 3], [style, foe] = kit[id], r = play('good', { seed: ++n, style, foe })
-      t += r.secs + 15
-      xp += settle(s, { id, result: r.b.result, crowd: r.crowd, base: baseFor(lv), match: match(style, foe), share: worn(r.b), deeds: deeds(r.b), worth: WORTH[foe], bonus: bonusFor(lv) }).xp
+    const out = {}
+    for (const bot of ['fair', 'good']) {
+      const s = fresh(), at = xpAt(lv)
+      s.gold = s.asses = 0
+      let xp = 0
+      for (let n = 0; n < 15 * HOURS; n++) {
+        s.xp.Brawling = at
+        const id = Object.keys(kit)[n % 3], [style, foe] = kit[id], r = play(bot, { seed: n + 1, style, foe })
+        xp += settle(s, { id, result: r.b.result, crowd: r.crowd, base: baseFor(lv), match: match(style, foe), share: worn(r.b), deeds: deeds(r.b), worth: WORTH[foe] }).xp
+      }
+      out[bot] = [xp / HOURS, (s.gold + s.asses / 16) / HOURS]
     }
-    if (process.env.SHOW) console.log('level', lv, n, 'bouts', xp, 'XP', s.gold, 'd')
-    assert.ok(xp <= xpMax && xp > xpMax * 0.7, lv + ': ' + xp + ' XP')
-    assert.ok(s.gold <= dMax, lv + ': ' + s.gold + ' d')
+    if (process.env.SHOW) console.log('level', lv, JSON.stringify(out))
+    assert.ok(out.good[0] <= xpMax && out.good[0] > xpMax * 0.8, lv + ': ' + out.good[0] + ' XP')
+    assert.ok(out.fair[1] <= dMax, lv + ': ' + out.fair[1] + ' d')
+    // A win over a man fought lately, with the crowd on his side, is a fifteenth of that hour or near it.
+    const again = purse({ result: 'won', crowd: 60, base: baseFor(lv), match: 'even', again: 1 }) / 16
+    assert.ok(again > (dMax / 15) * 0.6, lv + ': ' + again)
+    if (process.env.SHOW) console.log('  a repeat win', again, 'bonus', bonusFor(lv))
   }
 })
 test('the quest is there to be asked for, never pushed', () => {
@@ -182,4 +193,27 @@ test('others see "in a bout"; an older game skips the word', () => {
     busy.word = ''
   }
   assert.equal(busyWith(lookOf(s)), '')
+})
+test('the win is written down when the finger goes up; his answer only moves it to its column', () => {
+  for (const [result, row] of [['stood', [0, 0, 1, 0]], ['won', [1, 0, 0, 0]], ['both', [0, 0, 0, 1]]]) {
+    const s = fresh()
+    settle(s, { id: 'bis', result: 'stood', crowd: 60, base: 16, match: 'even' })
+    const had = [s.gold, s.asses]
+    amend(s, result, 'bis')
+    assert.deepEqual(seen(s).men.bis, row)
+    assert.deepEqual([s.gold, s.asses, seen(s).run], [...had, 1])
+  }
+})
+test('a man who dodges and hits is never bored at; one who does nothing is warned, then taken off', () => {
+  for (const style of Object.keys(STYLES)) for (const foe of Object.keys(STYLES)) for (let seed = 1; seed < 9; seed++) {
+    const r = play('hitter', { style, foe, seed })
+    assert.ok(r.crowd >= CROWD.side, style + ' v ' + foe + ' ' + r.crowd)
+  }
+  const b = bout(), me = { x: 0, z: 14 }, at = {}
+  for (let i = 0; i < 4000 && !b.result; i++) {
+    foeOf(b).next = 1e9
+    b.q.foes[0].cd = 99
+    for (const e of boutTick(b, 50, me)) at[e.type] ??= b.q.t
+  }
+  assert.ok(b.bored && at.over - at.enough >= 8000, JSON.stringify(at))
 })

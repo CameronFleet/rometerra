@@ -18,7 +18,7 @@ import { fixedParts, keepClear, fightMarks, foeLabel, shake } from './fight-mark
 import { shapesOf, safeSpot, safeBack, isOpen, gap, CLEAR } from './arena.js'
 import { createBout, boutTick, boutSend, decide, giveUp, foeOf, bothMay, match, mood, man, lent, onSand, STYLES, HALF, MOODS, CROWD, WORTH, TURN_SAY, deeds, worn } from './bout.js'
 import { coins } from './game.js'
-import { settle, baseFor, bonusFor, owed, over as streakOver, record, again, known, wins, palms, seen, isWin, purse, rank, toNext } from './bout-record.js'
+import { settle, amend, baseFor, bonusFor, owed, over as streakOver, record, again, known, wins, palms, seen, isWin, purse, rank, toNext } from './bout-record.js'
 import { level } from './xp.js'
 import { busy } from './presence.js'
 import { text, cast } from './quests/text-sand.js'
@@ -31,21 +31,26 @@ const one = (list) => list[Math.floor(random() * list.length)]
 const fill = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => o[k])
 const ease = (x) => { x = max(0, min(1, x)); return x * x * (3 - 2 * x) }
 const MEN = ['segomar', 'rusticus', 'bis'] // on the bill now
-const FIRST = 160 // asses for the quest's own bout, before the crowd (the others: baseFor)
+const FIRST = 100 // asses for the quest's own bout, before the crowd (the others: baseFor)
 // Words of the builder's, in the writer's manner.
 const WORDS = {
-  hard: { segomar: 'The gentlest of the three.', rusticus: 'Hard work.', bis: 'The hardest of the three.' },
+  hard: { segomar: 'The gentlest of the three.', rusticus: 'Harder.', bis: 'The hardest of the three.' },
   kit: { samnite: 'Shield stops front blows', gaul: 'Hits from further away', thracian: 'Quick feet, quick cuts' },
   start: { samnite: 'Your shield stops blows from the front.', gaul: 'You reach further than he does. Use it.', thracian: 'You’re quicker than he is. Keep moving.' },
   dry: ['Not now! Look at him!', 'We’re up here. He’s down there.', 'Wave when he’s wobbling!', 'Very nice. Behind you!'],
-  enough: 'Do something! We paid for this!',
+  enough: 'They’re leaving! Do something!',
+  dark: 'The gate opens.',
+  red: 'Get off the red. It hurts more every time.',
+  leaving: 'They’re leaving!',
+  nothing: 'No purse, but a bun from the front row.',
   who: { trainer: 'trains the men at the school', segomar: 'a Gaul: long sword, no shield', rusticus: 'a Samnite: big shield, short sword', bis: 'a Thracian: small shield, curved blade' },
   third: 'He strikes twice. Keep clear of both, then hit him.',
   feathers: ['', 'You get a feather for your helmet.', 'You get a second feather.', 'You get a third feather.', 'You get a gold one.'],
-  taken: 'They got tired of waiting. Four men and a door.',
+  taken: 'You kept them waiting, so they had you carried out.',
   big: 'I’ve run out of small letters for you.',
-  anybody: 'against anybody brave enough',
+  anybody: 'against anyone who dares',
 }
+const roman = (n) => [[100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].reduce((t, [k, c]) => { while (n >= k) (t += c), (n -= k); return t }, '')
 const times = (n) => ['', 'once', 'twice', 'three times', 'four times', 'five times', 'six times'][n] || n + ' times'
 const coin = (as) => [Math.floor(as / 16) && Math.floor(as / 16) + ' d', as % 16 && (as % 16) + ' as'].filter(Boolean).join(' ') || 'Nothing'
 const QUEST = 'name-on-the-wall'
@@ -62,6 +67,7 @@ const css = `
 #sandVeil.down{opacity:1}
 #sandLabel[hidden],#sandBill[hidden],#sandTop[hidden],#sandSalute[hidden],#sandShout[hidden],#sandSay[hidden],#sandScene[hidden],#sandDo[hidden],#sandTurn[hidden],#sandCall[hidden]{display:none!important}
 body.sandIn #walkFlag{display:none!important}
+body.sandBoard :is(header,#radar,#expand,#resize,#health,#profile,#place,#stam,#trail,#mpBadge,#notice){visibility:hidden}
 body.sandShow :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place,#placeCard,#viaCard,#labels,#fieldEat,#stick,#mp,#mpLog,#mpChat,#mpBadge,#profile,#health,#progress,#repeat,#counter,#skillAct,#stam,#stamp,#dispatch,#tip,#piles,#notice,#walkFlag,#street,#turf,#sandLabel){display:none!important}
 /* On the sand the screen is the sand: his health, the crowd, Settings. */
 body.onSand :is(header,#radar,#expand,#resize,#trail,#bearing,#place,#placeCard,#viaCard,#labels,#fieldEat,#stick,#mp,#mpLog,#repeat,#counter,#skillAct,#stam,#stamp,#dispatch,#tip,#piles,#sandLabel){display:none!important}
@@ -149,13 +155,15 @@ body.onSand #notice{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 12px)!im
 #sandBill .two button.primary{color:#fff6dc;background:#a4200f}
 #sandBill table{width:100%;border-collapse:collapse;margin:8px 0}#sandBill td{padding:7px 4px;border-bottom:1px solid #a4200f33;font-size:14px}
 #sandBill .scratch{opacity:.55;font-size:13px;text-align:center;letter-spacing:.04em}
+@media (min-aspect-ratio:1/1){#sandSalute{left:24%}}
+#sandTop.leaving .row b{color:#ff9c84}
 @media (max-height:480px){
 #sandBill .wall{width:min(100%,760px);display:grid;grid-template-columns:1fr 1fr;gap:0 18px;padding:11px 14px}
 #sandBill h2,#sandBill .under{grid-column:1/3}#sandBill h2{font-size:19px}#sandBill .under{margin:2px 0 3px;font-size:12px}
 #sandBill .man{min-height:50px;margin:2px 0}#sandBill h3{margin:4px 0}#sandBill .kit{min-height:84px;padding:3px}#sandBill .odds{min-height:18px;margin:5px 0 0;font-size:12.5px}#sandBill .two{margin-top:6px}#sandBill .two button{min-height:44px}
 #sandScene{left:auto;translate:none;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:min(46vw,380px);padding:11px 13px}#sandScene .line{min-height:0;font-size:15px}#sandScene h2{font-size:18px}#sandScene dl{margin:7px 0 0}#sandScene .two{margin-top:8px}
 #sandSalute{top:84px;left:24%}
-#sandTurn{top:70px;left:63%;width:300px;font-size:15px;padding:7px 12px}
+#sandTurn{top:auto;bottom:12px;left:max(12px,env(safe-area-inset-left));translate:none;width:270px;font-size:15px;padding:7px 12px}
 body.onSand #notice{left:max(14px,env(safe-area-inset-left))!important;translate:none!important;bottom:max(10px,env(safe-area-inset-bottom))!important;max-width:38vw!important}
 }
 @media (min-width:900px) and (min-height:481px){#sandScene{left:auto;translate:none;right:5vw;bottom:14vh}}
@@ -193,9 +201,10 @@ function hook() {
   return bucket
 }
 // The lent kit on a figure: the Gaul's sword is long, the Thracian's bent.
-function arm(rig, style) {
+function arm(rig, style, wood = false) {
   const S = STYLES[style]
   if (!rig.weapon) return rig
+  if (wood) (rig.weapon.material = rig.weapon.material.clone()), rig.weapon.material.color.set(0x9a6233), (rig.weapon.material.userData = { own: true })
   if (S.long) rig.weapon.scale.set(1.15, 1.1, S.long)
   if (S.curved) {
     rig.weapon.geometry = hook().clone() // (his own: view.js lets go of a figure's meshes when he changes)
@@ -294,7 +303,7 @@ export function sandStage(ctx) {
     g.font = '700 27px Cinzel, serif'
     const mine = m1Done() || wins(s)
     ;['SEGOMAR · VIII', 'RUSTICUS · XI', 'BIS · X', mine ? W.ferox : 'FEROX · IX'].forEach((t, i) => g.fillText(t, 256, (big() ? 146 : 100) + i * (big() ? 34 : 42), 470))
-    if (mine && !big()) (g.font = '700 74px Cinzel, serif'), brush(g, W.you, 296, letters), (g.font = '600 24px Cinzel, serif'), letters > 5 && g.fillText(wins(s) + (wins(s) === 1 ? ' WIN' : ' WINS') + (palms(s) ? ' · ' + palms(s) + ' BOTH STANDING' : ''), 256, 328, 470)
+    if (mine && !big()) (g.font = '700 74px Cinzel, serif'), brush(g, W.you, 296, letters), (g.font = '600 24px Cinzel, serif'), letters > 5 && g.fillText('WINS · ' + roman(wins(s)) + (palms(s) ? '   BOTH STANDING · ' + roman(palms(s)) : ''), 256, 328, 470)
     g.fillStyle = '#7a553b99'
     g.font = 'italic 18px Georgia, serif'
     g.fillText(W.scratched[0], 130, 366)
@@ -341,6 +350,7 @@ export function sandStage(ctx) {
     if (!gate.g.visible) return
     const d = hypot(p.x - gate.x, p.z - gate.z)
     // While she says so, the board stays in the picture over her words; then the talk is a talk again, and her own label waits.
+    document.body.classList.toggle('sandBoard', !!gate.held)
     if (gate.held) {
       const open = document.querySelector('#veil:not([hidden])')
       if (gate.held === 'talk' && open) gate.held = 'open'
@@ -384,7 +394,7 @@ export function sandStage(ctx) {
   let greet = ''
   const rec = (id) => {
     const [w, l, st, bo] = record(s, id), won = w + st + bo
-    if (!won && !l) return 'You haven’t met.'
+    if (!won && !l) return 'He has trained you. No bouts yet.'
     if (streakOver(s, id) > 2) return 'You have beaten him ' + times(streakOver(s, id)) + ' running.'
     return (won ? 'You have beaten him ' + times(won) : '') + (won && l ? '. ' : '') + (l ? 'He has beaten you ' + times(l) : '') + '.'
   }
@@ -392,8 +402,9 @@ export function sandStage(ctx) {
   const big = () => MEN.some((id) => streakOver(s, id) > 2)
   function stake(id) {
     const o = text.opponents[id], lv = level(s.xp.Brawling)
-    const about = purse({ result: 'won', crowd: 60, base: baseFor(lv), match: match(pick.style, o.style), again: again(s, id), worth: WORTH[o.style] })
-    return 'Purse: about ' + coins(about) + (owed(s, id) ? ', and ' + coins(bonusFor(lv) * 16) + ' more for your first win over him' : '')
+    const whole = (n) => (n < 16 ? n + ' as' : Math.floor(n / 16) + ' d') // (never more than it will be)
+    const pay = (crowd) => whole(purse({ result: 'won', crowd, base: baseFor(lv), match: match(pick.style, o.style), again: again(s, id), worth: WORTH[o.style] }))
+    return 'Purse: ' + pay(CROWD.side - 1) + ' if they watch, ' + pay(CROWD.side) + ' if they like you, ' + pay(100) + ' if they roar.' + (owed(s, id) ? ' First win over him: ' + coin(bonusFor(lv) * 16) + ' more.' : '')
   }
   const rackHtml = (foe) =>
     '<h3>' + text.rack.title + '</h3><div class="rack">' + Object.entries(text.rack.styles).map(([k, r]) => '<button class="kit" data-kit="' + k + '" aria-pressed="' + (pick.style === k) + '">' + ICON[k] + '<b>' + r.name + '</b><small>' + WORDS.kit[k] + '</small></button>').join('') +
@@ -462,7 +473,7 @@ export function sandStage(ctx) {
   function figure(id, style) {
     const look = id === 'segomar' ? ['arena', 1.12] : id === 'rusticus' ? ['arena', 1] : ['arena', 0.94]
     const kit = { ...STYLES[style].kit }
-    const rig = arm(person(look[0], false, kit, true), style)
+    const rig = arm(person(look[0], false, kit, true), style, F?.kind === 'spar')
     rig.g.scale.setScalar(look[1])
     rig.g.traverse((m) => (m.frustumCulled = false))
     stage.add(rig.g)
@@ -482,9 +493,9 @@ export function sandStage(ctx) {
   }
   function lend(style, helmet = true) {
     const kit = { ...STYLES[style].kit, armour: 'hide' }
-    if (!helmet) delete kit.head
+    if (!helmet) delete kit.head, delete kit.shield // (he puts both down: his face is to be seen)
     view.lend(kit)
-    arm(view.hero, style)
+    arm(view.hero, style, F?.kind === 'spar')
     if (helmet && F?.kind === 'bout') feathers(view.hero, rank(s))
     busy.kit = kit
   }
@@ -550,10 +561,13 @@ export function sandStage(ctx) {
   }
   const dark = (fn, ms = 300) => {
     veil.classList.add('down')
+    // (It is short; should the room take longer to fetch, the dark says what it is.)
+    const t0 = performance.now(), slow = setTimeout(() => ((veil.textContent = WORDS.dark), noise.trumpets(true)), 1300)
     later(calm() ? 30 : ms, async () => {
       const f = F
       await fn()
-      if (F === f) veil.classList.remove('down')
+      clearTimeout(slow)
+      if (F === f) veil.classList.remove('down'), (globalThis.__sand.dark = Math.round(performance.now() - t0)), later(400, () => (veil.textContent = ''))
     })
   }
   const settled = async () => {
@@ -584,7 +598,7 @@ export function sandStage(ctx) {
       view.arenaCrowd({ full: 1, cheer: 0.25, cleared: true })
       view.aimLens({ yaw: C.yaw, pitch: 0.3, zoom: 17, fov: 84, bare: true, quick: true })
       const spot = at(0, -3.5)
-      F.b = createBout({ man: foe, style: o.style, centre: at(0, 0), spot, steady: !!o.steady, known: !o.quest && known(s, o.id), open: (x, z) => onSand(...within(C, x, z)) && walkable(Math.round(x), Math.round(z)), ...(o.quest ? { bite: 0.075, slow: 1.2, patient: true } : {}) })
+      F.b = createBout({ man: foe, style: o.style, centre: at(0, 0), spot, steady: !!o.steady, known: !o.quest && known(s, o.id), open: (x, z) => onSand(...within(C, x, z)) && walkable(Math.round(x), Math.round(z)), ...(o.quest ? { bite: 0.09, slow: 1.2, patient: true } : {}) })
       F.rig = figure(o.id, who.style)
       F.grille = portcullis()
       if (label) label.hidden = true
@@ -607,6 +621,7 @@ export function sandStage(ctx) {
       noise.cheer(0.6)
       F.cheer = 0.8
       const q = text.opponents[F.opts.id]
+      view.aimLens({ yaw: C.yaw + 0.62, pitch: 0.42, zoom: 19, fov: 80, bare: true, rate: 3 }) // a step to the side: the man who greets him
       if (F.opts.quest) shout(text.bout.questEnter, true)
       later(500, () => noise.trumpets(seen(s).bouts > 0))
       later(900, () => say(F.opts.quest || !record(s, F.opts.id).some(Boolean) ? q.enter : q.again, 2600))
@@ -663,9 +678,9 @@ export function sandStage(ctx) {
     F.early = him
     const face = (i, who) => {
       const q = who === 'trainer' ? F.watch[0].position : him.g.position, dx = p.x - q.x, dz = p.z - q.z, a = atan2(dx, dz) + 0.35, low = innerHeight > innerWidth
-      const back = low ? 5.4 : 5, g = ground(q.x, q.z)
+      const back = low ? 6.1 : 5.2, g = ground(q.x, q.z)
       if (who === 'trainer') F.watch[0].rotation.y = atan2(dx, dz)
-      view.aimLens({ id: who, eye: [q.x + sin(a) * back, g + 2.5, q.z + cos(a) * back], at: [q.x, g + 1.55, q.z], fov: low ? 46 : 40, lift: LIFT(), ring: F.ring })
+      view.aimLens({ id: who, eye: [q.x + sin(a) * back, g + 2.5, q.z + cos(a) * back], at: [q.x, g + 1.7, q.z], fov: low ? 46 : 40, lift: LIFT(), ring: F.ring })
     }
     const start = (style) => {
       onBill = null
@@ -772,9 +787,17 @@ export function sandStage(ctx) {
     const inRed = shapesOf(b.q).some((q) => gap(q, p.x, p.z) < CLEAR)
     // (While he is off balance a finger just under the wall means the stands: sideways they are a thin strip.)
     const to = !inRed && isOpen(b.q, f) && !sandAt(x, y - 24) ? null : sandAt(x, y)
-    if (!inRed) {
+    {
       const l = F.label?.getBoundingClientRect(), [u, v, z] = view.screen(f, 1.1)
-      if ((l && !F.label.hidden && x >= l.left && x <= l.right && y >= l.top && y <= l.bottom) || (z > 0 && z < 1 && hypot(x - u, (y - v) * 0.75) < 36)) return engage(), true
+      if ((l && !F.label.hidden && x >= l.left && x <= l.right && y >= l.top && y <= l.bottom) || (z > 0 && z < 1 && hypot(x - u, (y - v) * 0.75) < 36)) {
+        // On the man himself a tap is a blow, never a step out of the red. (Only the long swing with room under it is answered by going in.)
+        if (!inRed) engage()
+        else if (shapesOf(b.q).some((q) => q.sh === 'ring')) {
+          const in_ = safeSpot(b.q, p, { react: 0 })
+          if (in_ && hypot(in_.x - f.x, in_.z - f.z) < 1.4) ctx.travel({ ...round(in_), sand: 1 })
+        }
+        return true
+      }
     }
     // The stands: a wave if his man is off balance. If not he stays where he is, red or no red, and they tell him so.
     if (!to) {
@@ -802,7 +825,7 @@ export function sandStage(ctx) {
     F.shoutAt = F.t
     shoutEl.textContent = line
     shoutEl.style.left = 31 + random() * 38 + '%'
-    shoutEl.style.top = (innerHeight < 480 ? 24 : 16 + random() * 7) + '%'
+    shoutEl.style.top = (innerHeight < 480 ? 24 : F.pay ? 12.5 : 16 + random() * 7) + '%'
     shoutEl.hidden = true
     void shoutEl.offsetWidth
     shoutEl.hidden = false
@@ -811,7 +834,15 @@ export function sandStage(ctx) {
   function bar(flash) {
     const v = F.b.crowd, k = mood(v)
     top.dataset.mood = k
-    top.querySelector('.row b').textContent = MOODS[k]
+    if (F.kind !== 'bout') return
+    // What a win pays as they feel now, beside how they feel: it grows with them, a coin at each step up.
+    F.owing ??= again(s, F.opts.id)
+    const leaving = F.b.flat >= CROWD.shout
+    const words = leaving ? WORDS.leaving : MOODS[k] + ' · ' + coin(F.pay ? F.pay.asses : purse({ ...terms(), result: 'won', again: F.owing })), at = top.querySelector('.row b')
+    if (at.textContent !== words) at.textContent = words
+    top.classList.toggle('leaving', leaving)
+    if (k > (F.mood ?? k) && F.mode === 'fight') ctx.sound('coin'), at.animate?.([{ scale: 1.25 }, { scale: 1 }], calm() ? 0 : 420)
+    F.mood = k
     top.querySelector('.bar i').style.width = v + '%'
     if (!flash) return
     top.classList.remove('up', 'off')
@@ -821,6 +852,12 @@ export function sandStage(ctx) {
     F.flash = setTimeout(() => top.classList.remove('up', 'off'), 420)
   }
   const S = text.shouts
+  function banner(line, ms) {
+    turnEl.textContent = line
+    turnEl.hidden = false
+    clearTimeout(F.bannerOff)
+    F.bannerOff = later(ms, () => (turnEl.hidden = true))
+  }
   function crowdSays(e) {
     bar(e.d >= 2 ? 1 : e.d < 0 ? -1 : 0)
     const k = F.b.crowd / 100
@@ -851,6 +888,13 @@ export function sandStage(ctx) {
     if (a.head) a.head.rotation.x = -0.35 * k
   }
   function kneelPose(a, dt) {
+    const n = F.side < 0 && a !== view.hero ? 2 : 0, out = n ? -1 : 1
+    if (!a.finger && a.joints[n]) { // one finger, long enough to be seen from the seats
+      a.finger = board(new T.BoxGeometry(0.12, 0.42, 0.12), 0xb87348)
+      a.finger.position.set(0, -0.46, 0)
+      a.joints[n].add(a.finger)
+      if (n && a.buckler) a.buckler.visible = false
+    }
     a.knee = min(1, (a.knee || 0) + dt * 2.4)
     const k = ease(a.knee)
     a.rig.position.y = -0.33 * k
@@ -860,10 +904,11 @@ export function sandStage(ctx) {
     if (a.joints[1]) a.joints[1].rotation.x = 1.35 * k
     if (a.joints[3]) a.joints[3].rotation.x = 1.35 * k
     a.body.rotation.x += 0.16 * k
-    a.limbs[0].rotation.set(-2.9 * k + 0.05 * sin(clock * 3), 0, -0.62 * k, 'YXZ') // the finger, and the whole arm with it, clear of his helmet
-    if (a.joints[0]) a.joints[0].rotation.x = -0.05
+    a.limbs[n].rotation.set(-2.9 * k + 0.05 * sin(clock * 3), 0, -0.4 * k * out, 'YXZ') // the finger, and the whole arm with it, clear of his helmet
+    if (a.joints[n]) a.joints[n].rotation.x = -0.05
     if (a.weapon) a.weapon.visible = false
   }
+  const plain = (e) => (e.dmg && e.dmg < 4 && /crit|max/.test(e.kind) ? 'hit' : e.kind) // (nobody shouts about a scratch)
   function handle(events) {
     const { b } = F, q = b.q, f = foeOf(b)
     for (const e of events) {
@@ -906,7 +951,7 @@ export function sandStage(ctx) {
       } else if (e.type === 'fx') {
         if (e.from === -1) {
           const delay = strikePose(view.hero, F.rig, e.dmg, false)
-          patrol.giantHit(f, p, e.dmg, e.kind, delay)
+          patrol.giantHit(f, p, e.dmg, plain(e), delay)
           later(delay, () => {
             e.kind === 'block' ? noise.shield() : e.dmg ? noise.blow(e.open) : ctx.sound('miss')
             if (e.dmg && e.open) shake(), dust(f.x, f.z, 4)
@@ -914,7 +959,7 @@ export function sandStage(ctx) {
           if (e.kind === 'block' && f.style === 'samnite' && ++told.shield % 6 === 1) ctx.notify(F.kind === 'spar' ? text.spars.samnite.tooSoon : text.bout.shield, 2200)
         } else {
           const delay = strikePose(F.rig, view.hero, e.dmg, false)
-          patrol.giantHit(p, f, e.dmg, e.kind, delay, -1)
+          patrol.giantHit(p, f, e.dmg, plain(e), delay, -1)
           later(delay, () => (e.kind === 'block' ? noise.shield() : e.dmg ? noise.blow(false) : ctx.sound('miss')))
         }
       } else if (e.type === 'hp') patrol.bossHealth?.({ hp: e.hp, max: e.max })
@@ -922,9 +967,7 @@ export function sandStage(ctx) {
         noise.drums(0.62)
         say(text.opponents[F.opts.id].turn, 2600)
         shoutEl.hidden = true
-        turnEl.textContent = TURN_SAY[f.style]
-        turnEl.hidden = false
-        later(3800, () => (turnEl.hidden = true))
+        banner(TURN_SAY[f.style], 3800)
         noise.gasp()
         noise.thump(0.5, 70)
         shake()
@@ -936,8 +979,9 @@ export function sandStage(ctx) {
         marks.drop(0)
         noise.gasp()
         F.rig.wind = 0
-      } else if (e.type === 'enough') shout(WORDS.enough, true), noise.boo()
+      } else if (e.type === 'enough') banner(WORDS.enough, 5000), noise.boo()
       else if (e.type === 'crowd') crowdSays(e)
+      else if (e.type === 'stood') ctx.notify(WORDS.red, 3200)
       else if (e.type === 'salute') {
         raise(view.hero)
         marks.drop(0)
@@ -997,15 +1041,27 @@ export function sandStage(ctx) {
     F.lensYaw ??= now
     const back = min(12, max(0, d - 3.4) * 1.9) + 4 * F.out, rate = 2.4 + 9 * F.out
     if (spar) return view.aimLens({ yaw: F.lensYaw, pitch: 0.62, zoom: 17 + back * 0.6, ring: F.ring, rate })
-    view.aimLens({ yaw: F.lensYaw, pitch: wide ? 0.6 : 0.78, zoom: (wide ? 30 : 27) + back, fov: wide ? 62 : 74, lift: wide ? 0.15 : 0, rate })
+    view.aimLens({ yaw: F.lensYaw, pitch: wide ? 0.58 : 0.72, zoom: (wide ? 28 : 24.5) + back, fov: wide ? 62 : 74, lift: wide ? 0.13 : -0.05, rate })
   }
 
   // ---- The finger.
+  // The two of them side by side, seen from the front: `on` 0 is Lucius, 1 the other man; turn: from the line between them.
+  function pairLens(id, { on = 0.5, turn = 1.35, back = 5.4, up = 2.3, look = 1.5, fov = 48, facing = min(turn * 0.8, 1.2) } = {}) {
+    const f = foeOf(F.b), him = atan2(f.x - p.x, f.z - p.z), x = p.x + (f.x - p.x) * on, z = p.z + (f.z - p.z) * on, g = ground(x, z)
+    // Whichever side has more sand behind the lens.
+    const off = (c) => { const [u, v] = uv({ x: x + sin(him + c * turn) * 8, z: z + cos(him + c * turn) * 8 }); return hypot(u / HALF[0], v / HALF[1]) }
+    // (from there his raised arm is the outer one; with the wall in the way, from the other side, and he raises the other)
+    F.side ||= off(1) < 0.95 || off(1) < off(-1) ? 1 : -1
+    const a = him + F.side * turn, wide = innerWidth > innerHeight
+    F.front = a
+    // (On a wide screen the card stands at the right: they stand to the left of it.)
+    const by = wide ? back * 0.17 : 0, X = x + cos(a) * by, Z = z - sin(a) * by
+    return { id, eye: [X + sin(a) * back, g + up, Z + cos(a) * back], at: [X, g + look, Z], fov: wide ? fov - 6 : fov, lift: LIFT(), face: him + F.side * facing }
+  }
   function finger() {
-    F.asked = F.b.crowd
     const { b } = F, f = foeOf(b), O = text.opponents[F.opts.id]
     F.mode = 'finger'
-    wave.hidden = callEl.hidden = shoutEl.hidden = sayEl.hidden = true
+    wave.hidden = callEl.hidden = shoutEl.hidden = sayEl.hidden = turnEl.hidden = true
     marks.clear()
     patrol.endBoss(f)
     ctx.halt()
@@ -1014,12 +1070,14 @@ export function sandStage(ctx) {
     F.hush = 0.55
     if (F.kind === 'spar') return decide(b, false), handle(boutTick(b, 0, p))
     noise.gasp()
-    const side = atan2(f.x - p.x, f.z - p.z) + PI - 1.35
-    view.aimLens({ yaw: side, pitch: 0.62, zoom: 15, fov: 62, lift: LIFT() })
+    bank()
+    F.side = 0
+    const asks = () => view.aimLens({ ...pairLens('finger', { on: 0.72, back: 7.6, up: 2.2, look: 2 }), face: undefined })
+    asks()
     document.body.classList.add('sandDone')
     const ask = () => {
       const love = b.crowd >= CROWD.side
-      F.asked = b.crowd // (the purse goes by it, whatever he answers)
+      if (F.opts.quest) asks()
       bar()
       F.hush = 0.3
       shout(love ? text.finger.crowdStand : text.finger.crowdWin, true)
@@ -1051,21 +1109,34 @@ export function sandStage(ctx) {
     }, { button: 'Continue', onLine(i, who, line) {
       if (/helmet off/.test(line)) {
         F.hush = 0.97
-        // His face, with the other man at the edge of the picture.
-        const him = atan2(f.x - p.x, f.z - p.z)
-        view.aimLens({ yaw: him - 1.2, face: him - 0.85, pitch: 0.36, zoom: 11.5, fov: 60, lift: LIFT() })
+        // His face, the stands behind it, and the other man at the edge of the picture.
+        view.aimLens(pairLens('face', { on: 0.05, turn: 1.8, back: 4.8, up: 1.75, look: 1.7, fov: 50, facing: 1.6 }))
         later(500, () => { lend(F.b.style, false); F.bare = true; ctx.sound([196]) })
       } else if (/That’s Lucius/.test(line)) (F.hush = 0.7), noise.gasp()
       else if (/LUCIUS/.test(line)) {
         F.hush = 0
         F.cheer = 1
-        F.b.crowd = max(F.b.crowd, 78)
         noise.cheer(1)
         later(600, () => noise.cheer(1))
         raise(view.hero, 2)
-        view.aimLens({ yaw: C.yaw + 0.3, face: C.yaw + 0.75, pitch: 0.5, zoom: 20, fov: 80, lift: LIFT() })
+        view.aimLens(pairLens('name', { on: 0.05, turn: 1.8, back: 7.2, up: 1.5, look: 2.3, fov: 58, facing: 1.7 }))
       } else if (/bread/.test(line)) rain(16)
     } }))
+  }
+  // What a win pays as the crowd stands now.
+  const terms = () => {
+    const o = F.opts, b = F.b, f = foeOf(b)
+    return { crowd: b.crowd, base: o.quest ? FIRST : (F.pays ??= baseFor(level(s.xp.Brawling))), worth: o.quest ? 1 : WORTH[f.style], match: match(b.style, f.style) }
+  }
+  // The bout is won when the finger goes up: written down and saved there and then.
+  function bank() {
+    if (F.kind !== 'bout') return
+    const { b } = F, o = F.opts
+    if (o.quest) b.crowd = max(b.crowd, 78) // (they are about to learn his name)
+    F.felt = mood(b.crowd) // (what the purse went by)
+    F.pay = settle(s, { ...terms(), id: o.id, result: 'stood', deeds: deeds(b), bonus: o.quest ? 0 : bonusFor(level(s.xp.Brawling)) })
+    if (o.quest && o.id === 'segomar' && s.quests?.[QUEST]) s.flags = { ...s.flags, 'sand-won': true }
+    ctx.save()
   }
   function rain(n) {
     for (let i = 0; i < n; i++) later(i * 110, () => { const a = random() * 2 * PI, r = 1.6 + random() * 4.5; loaf(p.x + sin(a) * r, p.z + cos(a) * r, 0.9) })
@@ -1079,13 +1150,14 @@ export function sandStage(ctx) {
     F.mode = 'end'
     document.body.classList.add('sandDone')
     wave.hidden = callEl.hidden = true
-    top.hidden = true
+    top.hidden = shoutEl.hidden = true
     marks.clear()
     patrol.endBoss(f)
     ctx.halt()
     noise.drums(0)
     F.hush = 0
-    const pay = settle(s, { id: o.id, result, crowd: F.asked ?? b.crowd, base: o.quest ? FIRST : baseFor(level(s.xp.Brawling)), worth: o.quest ? 1 : WORTH[f.style], deeds: deeds(b), bonus: o.quest ? 0 : bonusFor(level(s.xp.Brawling)), match: match(b.style, f.style), share: worn(b) })
+    if (F.pay) amend(s, result, o.id)
+    const pay = F.pay || settle(s, { ...terms(), id: o.id, result, deeds: deeds(b), share: worn(b) })
     ctx.save()
     ctx.hud()
     F.result = { result, crowd: b.crowd, ...pay }
@@ -1110,7 +1182,8 @@ export function sandStage(ctx) {
       if (result === 'feet') noise.cheer(0.6), (view.hero.pose = kneelPose), later(1500, () => (view.hero.pose = null, raise(view.hero, 1.4)))
       else noise.laugh(), carry()
     }
-    view.aimLens({ yaw: view.yaw, pitch: 0.66, zoom: 17, fov: 66, lift: LIFT() })
+    if (win) view.aimLens(pairLens('end', { on: 0.45, back: 8.4, up: 2.3, look: innerHeight > innerWidth ? 1.5 : 1.7 }))
+    else view.aimLens({ yaw: view.yaw, pitch: 0.66, zoom: 17, fov: 66, lift: LIFT() })
     later(win ? 1500 : result === 'door' ? 3000 : 1900, () => card(result, pay))
   }
   // Four men and a door.
@@ -1136,19 +1209,19 @@ export function sandStage(ctx) {
   function stepLine(pay, o) {
     if (o.quest) return ''
     const R = text.ranks, n = toNext(s), next = R[rank(s) + 1]
-    return (pay.up ? '<div class="up"><b>You move up: ' + R[pay.up].name + '</b><p>Thallus: “' + R[pay.up].up + '”</p><p>' + WORDS.feathers[pay.up] + '</p></div>' : '') +
+    return (pay.up ? '<div class="up"><b>You move up: ' + R[pay.up].name + '</b>' + (pay.up === 1 ? '<p>The fourth rank of the school. First Post is the best.</p>' : '') + '<p>Thallus: “' + R[pay.up].up + '”</p><p>' + WORDS.feathers[pay.up] + '</p></div>' : '') +
       (n ? '<p class="step">' + (n === 1 ? 'One more win' : (['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'][n] || n) + ' more wins') + ' and you move up to ' + next.name + '.</p>' : '')
   }
   function card(result, pay) {
     if (pay.up && !F.opts.quest) lend(F.b.style), raise(view.hero, 2) // (the new feather, there and then)
     const o = F.opts, win = isWin(result), dull = result === 'won' && F.b.crowd < 28
     const E = text.end[result === 'both' ? 'both' : win ? (dull ? 'dull' : 'win') : result]
-    const lead = F.b.bored ? [WORDS.taken] : result === 'stood' ? [one(text.finger.stand)] : result === 'won' && !dull ? [one(text.finger.win)] : E.lines
+    const lead = F.b.bored ? [WORDS.taken] : result === 'stood' ? [one(text.finger.stand)] : result === 'won' && !dull ? [one(text.finger.win)] : result === 'feet' && !pay.asses ? [E.lines[0], WORDS.nothing] : E.lines
     const steady = losses[o.id] >= 2
     scene.className = 'end'
     scene.innerHTML = '<h2>' + E.title + '</h2>' + (o.quest && !win ? lines(text.questLose.slice(0, 1)).map(([w, l]) => '<p><b>' + w + ':</b> ' + esc(l) + '</p>').join('') : lead.map((l) => '<p>' + esc(l) + '</p>').join('')) +
-      '<dl><div><dt>' + text.end.purse + '</dt><dd>' + coin(pay.asses + pay.bonus * 16) + '</dd></div><div><dt>Brawling</dt><dd>+' + pay.xp + ' XP</dd></div><div><dt>' + text.bout.crowdBar + '</dt><dd>' + MOODS[mood(F.b.crowd)] + '</dd></div></dl>' +
-      (win && pay.run > 1 ? '<p class="who">' + pay.run + ' wins in a row' + (pay.best > pay.run ? '. Your best is ' + pay.best : pay.run > 2 ? ', your best yet' : '') + (pay.over === 3 ? '. Pontia is up her ladder.' : '') + '</p>' : !win && seen(s).bouts > 1 && !o.quest ? '<p class="who">' + text.end.run + '</p>' : '') +
+      '<dl><div><dt>' + text.end.purse + '</dt><dd>' + coin(pay.asses + pay.bonus * 16) + '</dd></div><div><dt>Brawling</dt><dd>+' + pay.xp + ' XP</dd></div><div><dt>' + text.bout.crowdBar + '</dt><dd>' + MOODS[F.felt ?? mood(F.b.crowd)] + '</dd></div></dl>' +
+      (win && pay.run > 1 ? '<p class="who">' + pay.run + ' wins in a row' + (pay.best > pay.run ? '. Your best is ' + pay.best : pay.run > 2 ? ', your best yet' : '') + (pay.over === 3 ? '. Pontia paints you bigger.' : '') + '</p>' : !win && seen(s).bouts > 1 && !o.quest ? '<p class="who">' + text.end.run + '</p>' : '') +
       (pay.bonus ? '<p class="who">' + coins(pay.bonus * 16) + ' of that for ' + [pay.fresh && 'your first win over ' + text.opponents[o.id].name, pay.up && 'moving up'].filter(Boolean).join(' and ') + '</p>' : '') +
       stepLine(pay, o) +
       '<div class="two">' + (o.quest ? (win ? '<button class="primary" data-e="won">Continue</button>' : '<button data-e="lost">Later</button><button class="primary" data-e="' + (steady ? 'steady' : 'again') + '">' + (steady ? text.end.steadier : text.end.retry) + '</button>') : '<button data-e="out">' + text.end.out + '</button><button class="primary" data-e="' + (!win && steady ? 'steady">' + text.end.steadier : 'bill">' + text.end.again) + '</button>') + '</div>'
@@ -1166,7 +1239,7 @@ export function sandStage(ctx) {
           const end = o.onEnd
           o.onEnd = null
           quit('won')
-          return showBoard(() => end?.('won'))
+          return showBoard(() => (delete s.flags?.['sand-won'], end?.('won')))
         }
         quit('lost')
         if (k === 'bill') openBill()
@@ -1254,6 +1327,8 @@ export function sandStage(ctx) {
   function frame(dt) {
     if (faults > 3) return // (it breaks every time: no more of it until the page is opened again)
     clock += dt
+    // Closed on the sand after the win: he starts again beside Pontia.
+    if (!F && s.flags?.['sand-won'] && !gate?.show && hypot(...uv(p)) < 45) ctx.halt(), Object.assign(p, { x: sandPlaces['sand-gate'].x, z: sandPlaces['sand-gate'].z })
     tell(dt)
     gateFrame(dt)
     if (!F) return
@@ -1283,7 +1358,7 @@ export function sandStage(ctx) {
         }
       }
       F.rig.g.position.set(f.x, ground(f.x, f.z), f.z)
-      if (F.mode === 'finger' || F.mode === 'end') !F.leave && turn(F.rig, atan2(p.x - f.x, p.z - f.z), dt || 0.016)
+      if (F.mode === 'finger' || F.mode === 'end') !F.leave && turn(F.rig, F.pay ? F.front : atan2(p.x - f.x, p.z - f.z), dt || 0.016)
       else turn(F.rig, f.yaw, dt || 0.016)
       F.rig.gaze = 0
       animate(F.rig, clock, dt, false, false, !!f.tele)
@@ -1318,8 +1393,13 @@ export function sandStage(ctx) {
       else {
         const [x, y, z] = view.screen(f, 2.72)
         sayEl.style.visibility = z > 0 && z < 1 ? '' : 'hidden'
-        const lift = F.label && !F.label.hidden ? 52 : 8
-        sayEl.style.transform = 'translate(' + Math.round(max(sayEl.offsetWidth / 2 + 8, min(innerWidth - sayEl.offsetWidth / 2 - 8, F.plate?.x ?? x))) + 'px,' + Math.round(max(innerHeight < 480 ? 74 : 112, (F.plate?.y ?? y) - lift)) + 'px)'
+        // Over his name; where that would cover the crowd's bar or the wave, beside him instead.
+        const w = sayEl.offsetWidth / 2, h = sayEl.offsetHeight, over = (F.plate?.y ?? y) - (F.label && !F.label.hidden ? 52 : 8), cx = F.plate?.x ?? x
+        const wr = !wave.hidden && wave.getBoundingClientRect(), roof = top.hidden ? 8 : top.getBoundingClientRect().bottom + 6
+        const hit = over - h < roof || (wr && cx + w > wr.left - 6 && cx - w < wr.right + 6 && over - h < wr.bottom + 6 && over > wr.top - 6)
+        const side = cx + 66 + 2 * w < innerWidth - 8 ? 1 : -1
+        const X = hit ? cx + side * (66 + w) : cx, Y = hit ? max(roof + h, over + 40) : over
+        sayEl.style.transform = 'translate(' + Math.round(max(w + 8, min(innerWidth - w - 8, X))) + 'px,' + Math.round(Y) + 'px)'
       }
     }
     if (F.shoutTill && F.t > F.shoutTill) shoutEl.hidden = true
@@ -1364,6 +1444,8 @@ export function sandStage(ctx) {
   registerBoss('sand-ferox', {
     name: text.title,
     start({ onEnd }) {
+      // Won already, and the game closed before the end of it: straight to the wall.
+      if (s.flags?.['sand-won']) return veil.classList.add('down'), setTimeout(() => showBoard(() => (delete s.flags['sand-won'], onEnd('won'))), 300), () => {}
       const B = text.bill, side = ([n, st, w]) => '<p style="margin:7px 0;text-align:center"><b style="font:700 27px/1 Cinzel,serif;color:#a4200f">' + n + '</b><br>' + st + ' · ' + w + '</p>'
       bill.innerHTML = '<div class="wall"><h2>' + B.head + '</h2><div>' + side(B.quest.a) + '<p class="under">' + B.versus + '</p>' + side(B.quest.b) + '</div><div><p class="under">' + B.foot + '<br><small>' + B.small + '</small></p><p class="odds">' + text.rack.styles.samnite.kit + '<br>' + text.rack.good + '</p><div class="two"><button data-b="leave">' + B.leave + '</button><button class="primary" data-b="go">' + B.go + '</button></div></div></div>'
       bill.hidden = false
