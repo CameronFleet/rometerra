@@ -37,14 +37,18 @@
           box.id = 'sorry'
           box.role = 'alert'
           box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:#201a18;color:#f3e6c8;font:18px/1.5 Georgia,serif;text-align:center'
-          box.innerHTML = '<div>Rometerra didn’t load properly.<br>Your journey is safe. Try again in a minute.</div><button style="font:inherit;padding:12px 24px;border:1px solid #c9a35a;background:#7a2a1e;color:inherit">Try again</button>'
+          box.innerHTML = '<div>Rometerra didn’t load properly.<br>Your journey is safe. Try again in a minute.</div><button style="font:inherit;padding:12px 24px;border:1px solid #c9a35a;background:#7a2a1e;color:inherit">Try again</button><small style="font-size:12px;opacity:.7;overflow-wrap:anywhere"></small>'
+          // (For a photo of it: which build, and which files came with an error, where the browser says so.)
+          let odd = []
+          try { odd = performance.getEntriesByType('resource').filter((r) => r.name.includes('/b/') && (r.responseStatus === 0 || r.responseStatus > 399)).map((r) => r.name.split('/b/')[1].replace(/^[^/]*\//, '') + ' ' + r.responseStatus) } catch {}
+          box.querySelector('small').textContent = ['Build ' + rome.build, rome.why, ...new Set(odd)].filter(Boolean).slice(0, 5).join(' · ')
           box.querySelector('button').onclick = () => location.reload()
           document.body.append(box)
         },
       }
       // A script of ours that doesn't fit the others. (Not an add-on's, nor one an app's own browser puts in the page.)
       // Safari names no file when a script lacks something another one imports.
-      addEventListener('error', (e) => e.error instanceof SyntaxError && (e.filename ? e.filename.startsWith(new URL('b/', location.href).href) : /import/i.test(e.message)) && rome.again())
+      addEventListener('error', (e) => e.error instanceof SyntaxError && (e.filename ? e.filename.startsWith(new URL('b/', location.href).href) : /import/i.test(e.message)) && ((rome.why ||= (e.filename || '').split('/').pop() + ' ' + e.message.slice(0, 90)), rome.again()))
     </script>
     <script type="importmap">
       { "imports": { "three": "./node_modules/three/build/three.module.js" } }
