@@ -61,3 +61,6 @@ body.opening > #sorry{display:grid!important}
 /* Begin stands on sunlit roofs until the city is there. */
 #welcome.loading.arrived{background:linear-gradient(#120d0b00 48%,#120d0bb8 64%,#120d0be0 84%,#161412)}
 #dawn #lR{top:-2.6%}
+/* On a wide window the city sits lower, so the sun rises under the words and not behind them; and the words have a soft dark ground. */
+@media (orientation:landscape) and (min-height:481px){#dawn{--b:calc(100vh - var(--h) - 17vh)}}
+#welcome.loading .mast::before{content:'';position:absolute;inset:38% -60px -56px;z-index:-1;background:radial-gradient(closest-side,#120d0bb0,#120d0b80 55%,#120d0b00)}
