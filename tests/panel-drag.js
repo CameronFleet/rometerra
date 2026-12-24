@@ -80,7 +80,9 @@ for (let i = 0; i < 20; i++) { // the cards of the day, first
 ok(await page.evaluate(() => __t.s.bag.olives === 15), 'the save is in the game')
 // `fit`: the Inventory and the Equipment on one screen, with everything in them that can be: a full bag, the vest under the armour, a drop to undo.
 const fit = async () => {
-  const measure = () => page.evaluate(() => { const p = document.querySelector('#veil section'), b = p.getBoundingClientRect(); return { over: p.scrollHeight - p.clientHeight, room: Math.round(innerHeight - b.height), small: [...p.querySelectorAll('button')].filter((q) => q.offsetWidth < 43.5 || q.offsetHeight < 43.5).map((q) => q.innerText.replace(/\n/g, ' ') + ' ' + q.offsetWidth + 'x' + q.offsetHeight), cut: [...p.querySelectorAll('button,.stats div')].filter((q) => q.scrollWidth > q.clientWidth + 1 || q.scrollHeight > q.clientHeight + 1).map((q) => (q.getAttribute('aria-label') || q.innerText).replace(/\n/g, ' ') + ' ' + q.scrollWidth + 'x' + q.scrollHeight + ' in ' + q.clientWidth + 'x' + q.clientHeight) } })
+  const measure = () => page.evaluate(() => { const p = document.querySelector('#veil section'), b = p.getBoundingClientRect(); const words = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }
+    const over = [...p.querySelectorAll('.doll button')].filter((q) => { const m = q.querySelector('em'), w = [...q.querySelectorAll('small,span')].map(words), e = q.getBoundingClientRect(); return w.some((x) => x.right > e.right - 2 || (m && m.getBoundingClientRect().right > x.left)) }).map((q) => q.innerText.replace(/\n/g, ' '))
+    return { on: over, over: p.scrollHeight - p.clientHeight, room: Math.round(innerHeight - b.height), small: [...p.querySelectorAll('button')].filter((q) => q.offsetWidth < 43.5 || q.offsetHeight < 43.5).map((q) => q.innerText.replace(/\n/g, ' ') + ' ' + q.offsetWidth + 'x' + q.offsetHeight), cut: [...p.querySelectorAll('button,.stats div')].filter((q) => q.scrollWidth > q.clientWidth + 1 || q.scrollHeight > q.clientHeight + 1).map((q) => (q.getAttribute('aria-label') || q.innerText).replace(/\n/g, ' ') + ' ' + q.scrollWidth + 'x' + q.scrollHeight + ' in ' + q.clientWidth + 'x' + q.clientHeight) } })
   for (const full of [false, true]) {
     if (full) await page.evaluate(() => { const { s } = __t; Object.assign(s.kit, { weapon: 'gladius', shield: 'scutum', armour: 'mail', head: 'coolus', under: 'subarmalis' }); s.kit.owned.push('gladius', 'scutum', 'mail', 'coolus', 'subarmalis'); s.bag.vase = 14; s.gold = 158000; s.meal = 6; s.laurel = 3 })
     for (const [w, h, must] of [[375, 553, true], [390, 664, true], [393, 659, true], [430, 739, true], [320, 460, false], [844, 343, false]]) {
@@ -91,7 +93,7 @@ const fit = async () => {
         await wait(500); const m = await measure(), what = name + (full ? ', full, ' : ', ') + w + 'x' + h + ': '
         await page.screenshot({ path: out + '/fit-' + name + (full ? '-full-' : '-') + w + 'x' + h + '.jpg', type: 'jpeg', quality: 86 })
         must ? ok(m.over <= 0, what + 'no scrolling, ' + m.over + ' px over, ' + m.room + ' px of the screen left') : console.log(what + m.over + ' px over')
-        if (must) ok(!m.small.length, what + 'touch targets of 44 px ' + m.small.join(' | ')), ok(!m.cut.length, what + 'no words cut off ' + m.cut.join(' | '))
+        if (must) ok(!m.small.length, what + 'touch targets of 44 px ' + m.small.join(' | ')), ok(!m.cut.length, what + 'no words cut off ' + m.cut.join(' | ')), ok(!m.on.length, what + 'no level mark over a name, no name at the edge ' + m.on.join(' | '))
       }
     }
   }
