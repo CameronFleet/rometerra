@@ -82,14 +82,17 @@ test('the great sweep: once right round, and the blade goes past Lucius on the f
 })
 
 test('along a line he is there as the red lands, on his feet, and the picture gives way to the rules without a jump', () => {
-  for (const [style, key] of [['samnite', 'shieldrush'], ['samnite', 'shove'], ['thraex', 'leap'], ['secutor', 'hunt'], ['murmillo', 'forward']]) for (const len of [1.2, MOVES[key].r]) for (const wall of [false, true]) {
-    const a = make(style), at = 2000, t = { ...MOVES[key], key, start: 0, at }, f = { tele: t, more: [], style, open: 0, x: 0, z: 0 }, who = `${style} ${key} ${len}${wall ? ' by a wall' : ''}`
-    let was = 0, top = 0
+  for (const [style, key] of [['samnite', 'shieldrush'], ['samnite', 'shove'], ['thraex', 'leap'], ['secutor', 'hunt'], ['murmillo', 'forward']]) for (const len of [1.2, MOVES[key].r]) for (const wall of [false, true]) for (const pause of [0, 70]) {
+    const a = make(style), at = 2000, t = { ...MOVES[key], key, start: 0, at }, f = { tele: t, more: [], style, open: 0, x: 0, z: 0 }, who = `${style} ${key} ${len}${wall ? ' by a wall' : ''}${pause ? ', with the pause' : ''}`
+    let was = 0, top = 0, lag = 0
     for (let ms = 0; ms <= 5200; ms += 10) {
       if (ms >= at && f.tele) (f.tele = null), (f.open = 4400)
       if (ms > at) f.z = Math.min(wall ? len * 0.85 : len, (len * (ms - at)) / 280) // (arena.js moves him only now)
-      animate(a, 1, 0.01, false, false, true)
-      windUp(a, f, ms, 0.01, { eye: 0.4, far: len })
+      // (as bout-view.js has it: what is seen stands still for a moment and catches up, and the red has gone by then)
+      const held = ms >= at && ms < at + pause, dt = held ? 0 : lag > 0 ? 0.014 : 0.01
+      lag = held ? lag + 10 : Math.max(0, lag - 4)
+      animate(a, 1, dt, false, false, true)
+      windUp(a, f, ms - lag, dt, { eye: 0.4, far: f.tele ? len : 0 })
       const z = f.z + a.rig.position.z
       if (ms) assert.ok(Math.abs(z - was) < 0.42, `${who}: ${(z - was).toFixed(2)} m in a hundredth of a second at ${ms}`)
       was = z

@@ -240,7 +240,7 @@ export function windUp(rig, f, t, dt, { still = false, eye = SIDE_ON, aim = 0, f
   const { shape } = S, hit = !!(S.red && S.gone), P = S.pose, fresh = S.w === 0
   let round = 0 // the wheel's own turn
   S.eye = eye
-  if (S.red && t < S.red.at) S.far = far // (how far he will get: to Lucius, or the whole line)
+  if (S.red && t < S.red.at && live.includes(S.red)) S.far = far // (how far he will get: to Lucius, or the whole line; in the pause as it lands the red has gone, and he stays where he is)
   if (S.red ? shape.path : S.reel) round = act(S, f, t, dt, still, eye)
   else if (S.red) {
     const whirl = shape.whirl && !hit ? (still ? PI * 1.4 : (t - S.from) / 105) : 0
