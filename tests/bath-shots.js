@@ -1,5 +1,5 @@
 // The living bath in WebKit at iPhone size: pictures of every part, a swim by its button, what its people cost.
-//   ROME_MAP=2 node tests/bath-shots.js <outdir> [only,these,places]     COST=1: the figures too   SWIM=1: the swim too   GAMES=1: the ball game and the wrestling, played by a script
+//   ROME_MAP=2 node tests/bath-shots.js <outdir> [only,these,places]     COST=1: the figures too   SWIM=1: the swim too   LOOP=8: in and out so many times   GAMES=1: the ball game and the wrestling, played by a script
 import { once } from 'node:events'
 import { mkdir } from 'node:fs/promises'
 const out = process.argv[2], only = process.argv[3]?.split(',')
@@ -67,6 +67,16 @@ try {
     await page.click('#bathLabel'); await page.waitForTimeout(4000)
     await shot('out')
     console.log('out', JSON.stringify(await page.evaluate(() => ({ at: window.__t.p, swimming: window.__bath.active(), pose: !!window.__t.view.hero.pose }))))
+  }
+  if (process.env.LOOP) {
+    await go(0, -48.6, 0, 0.42, 15)
+    const count = () => page.evaluate(() => { const v = window.__t.view, m = v.renderer.info; let n = 0; v.scene.traverse(() => n++); return { geometries: m.memory.geometries, textures: m.memory.textures, programs: m.programs.length, objects: n, elements: document.querySelectorAll('*').length } })
+    console.log('before', JSON.stringify(await count()))
+    for (let i = 1; i <= +process.env.LOOP; i++) {
+      await page.click('#bathLabel'); await page.waitForFunction(() => window.__bath.state?.wet, null, { timeout: 15000 }); await page.waitForTimeout(1500)
+      await page.click('#bathLabel'); await page.waitForFunction(() => !window.__bath.active(), null, { timeout: 25000 }); await page.waitForTimeout(500)
+      console.log('round', i, JSON.stringify(await count()), JSON.stringify(await page.evaluate(() => ({ lift: window.__t.p.lift, meal: window.__t.s.meal }))))
+    }
   }
   if (process.env.GAMES) for (const [k, u, v] of [['trigon', 58.4, -34.6], ['wrestle', -57.2, -23.4]]) {
     await go(u, v, 0, 0.35, 14)
