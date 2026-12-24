@@ -181,6 +181,19 @@ const run = {
     await g.press('[data-act="qskip back"]'); await g.page.waitForFunction((n) => window.__t?.view && !__t.s.quests[n], NAME, { timeout: 90000 }); await wait(4500)
     ok((await g.at()).gold === 50, 'laptop: put back')
   },
+  // Two tabs: this one skipped, the other was begun after it and played on. Put back from there, the first tab writes nothing over it.
+  async tabs() {
+    const g = await open(some())
+    await g.row('start', NAME)
+    const copy = await g.store(copyKey), raw = copy.slice(copy.indexOf('\n') + 1)
+    const b = await g.page.context().newPage()
+    await b.goto(g.page.url()); await b.waitForSelector('#begin'); await b.tap('#begin'); await wait(5000)
+    ok(await g.seen('#otherTab'), 'the first tab has stopped')
+    await b.tap('nav [data-open="Settings"]'); await b.tap('#testing summary'); await b.tap('[data-act="qskip back"]'); await wait(12000)
+    await g.page.close({ runBeforeUnload: true }); await wait(1500)
+    const now = await b.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey), then = JSON.parse(raw)
+    ok(!now.quests[NAME] && now.gold === then.gold && !now.test && JSON.stringify(now.quests) === JSON.stringify(then.quests), 'two tabs: put back, and it stays')
+  },
   // The whole store after a skip, for the release checks.
   async store() {
     const g = await open(some())
