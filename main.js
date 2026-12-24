@@ -105,6 +105,8 @@ if (!whole()) {
   throw Error('Files of two builds')
 }
 globalThis.rome?.started()
+const load = globalThis.rome?.load // the loading screen (loading.js)
+load?.to('plan')
 const $ = (selector) => document.querySelector(selector)
 const canvas = $('#world'),
   veil = $('#veil'),
@@ -237,7 +239,9 @@ if (streaming) await loadBaked()
 let wakeIn = null
 let view
 try {
-  view = await inTurns(createView(canvas, s))
+  load?.to('city')
+  view = await inTurns(createView(canvas, s), 100, load?.built) // (each turn waits for a picture to be drawn: ten a second are enough while nothing can be touched)
+  load?.to('ground')
   seal()
   if (!walkable(Math.round(p.x), Math.round(p.z))) Object.assign(p, nearest(p)) // the view adds a few walls of its own (old gates)
   // Saved in a great building's room, which has yet to be fetched: he waits on the step, and is back in as soon as it is there.
@@ -248,13 +252,14 @@ try {
     wakeIn = { from, out }
   }
 } catch (error) {
-  $('#coming')?.remove()
+  load?.drop()
   veil.hidden = false
   panel.innerHTML =
     '<h1>Rome needs WebGL 2</h1><p>Enable graphics acceleration and reload in a modern browser.</p>'
   throw error
 }
 if (!regionOf(p)) await inTurns(view.settle(p)) // the ground in sight, as part of loading: the title has the city behind it
+load?.to('light')
 // Round 13: other players (presence and chat only; saves stay here). Offline, nothing changes.
 const mp = multiplayer({ s, p, view, notify: (m) => notify(m) })
 // The quest-complete line, level-ups, storyline cards and street names take turns; a story card or an
@@ -3983,4 +3988,5 @@ if (stats) stats.panel({ view, p })
 // Set the camera and hit regions before accepting the first pointer event.
 loop(performance.now())
 canvas.style.visibility = ''
+load?.done()
 if (goes(visit)) $('#begin').click() // (he chose to go on here, one-tab.js)

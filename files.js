@@ -11,6 +11,7 @@ export const types = {
   css: 'text/css',
   woff2: 'font/woff2',
   png: 'image/png',
+  webp: 'image/webp',
   webmanifest: 'application/manifest+json',
   txt: 'text/plain',
   json: 'application/json',
@@ -23,6 +24,9 @@ export const publicFiles = new Set(
 )
 
 for (const k of narration) publicFiles.add(k)
+// The loading screen: its count, its picture, and the pictures that make it (made by tools/dawn/).
+for (const k of ['loading.js', 'dawn.js', 'loading.css']) publicFiles.add(k)
+for (const m of ['night', 'dawn']) for (const k of 'RAHEBCD') publicFiles.add(`assets/loading/${m}-${k}.webp`)
 // The score: its code, and whatever lies in music/ (a new batch is only new files there).
 for (const k of ['music.js', 'music-view.js', 'music-place.js', 'music.css', ...readdirSync(new URL('music/', import.meta.url)).filter((f) => /\.mp3$/.test(f)).sort().map((f) => 'music/' + f)]) publicFiles.add(k)
 publicFiles.add('quarters.js') // what each part of the bigger city is called

@@ -32,6 +32,7 @@
         sorry() {
           if (rome.on || document.querySelector('#sorry')) return
           if (!document.body) return addEventListener('DOMContentLoaded', rome.sorry)
+          rome.load?.drop()
           const box = document.createElement('div')
           box.id = 'sorry'
           box.role = 'alert'
@@ -48,6 +49,7 @@
     <script type="importmap">
       { "imports": { "three": "./node_modules/three/build/three.module.js" } }
     </script>
+    <link rel="stylesheet" href="loading.css" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="phone.css" />
     <link rel="stylesheet" href="desktop.css" />
@@ -62,7 +64,9 @@
   <body class="opening" style="margin: 0; overflow: hidden">
     <canvas id="world" style="width: 100vw; height: 100dvh"></canvas>
     <!-- The title, there while the city loads; main.js writes the same words again with the rest of it (tests/title.test.js). -->
-    <div id="welcome"><div class="mast"><img src="seal.png" alt=""><h1>Rometerra</h1><small>ROME OF LEGEND &nbsp; · &nbsp; 49 BC</small></div><div class="arrival"><div id="coming" role="status" aria-label="Loading"><i></i></div></div></div><div id="shade"></div>
+    <div id="dawn" aria-hidden="true"><div class="sky n"></div><div class="sky d"></div><div class="stars"></div><div class="cam"><div class="city"><div class="sun"><div class="rays"></div><u></u><b></b></div><div class="lay" id="lR"></div><div class="mist" style="top:26%"></div><div class="lay off" id="lA"></div><div class="lay" id="lH"></div><div class="lay off" id="lE"></div><div class="lay off" id="lB"></div><div class="mist" style="top:47%;animation-delay:-9s"></div><div class="mist g" style="top:42%"></div><div class="lay off" id="lC"></div><div class="flock"></div><div class="mist" style="top:68%;animation-delay:-17s"></div><div class="mist g" style="top:66%;animation-delay:-7s"></div><div class="under"></div><div class="lay" id="lD"></div></div></div><div class="veil low"></div><div class="veil"></div><div class="flash"></div></div>
+    <div id="welcome" class="loading"><div class="mast"><img src="seal.png" alt=""><h1>Rometerra</h1><small>ROME OF LEGEND &nbsp; · &nbsp; 49 BC</small></div><div class="arrival"><div id="tally" role="progressbar" aria-label="Loading Rome" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div></div><div id="shade"></div>
+    <script src="loading.js"></script><script src="dawn.js"></script><script>try { romeLoading.start(() => romeDawn('assets/loading/')) } catch {}</script>
     <header>
       <button id="profile" data-open="Skills" aria-label="Character and skills">
         <span id="face"></span><span id="info"></span>

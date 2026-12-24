@@ -1235,7 +1235,8 @@ export function roomIn(x, z) {
 }
 // Whole-metre cells nobody can stand on: walls, and the brink of a floor that is a jump above the ground beside it.
 export function greatCells(o) {
-  const out = [], r = Math.ceil(o.reach), jump = o.jump ?? 0.8, walled = new Set()
+  const out = [], r = Math.ceil(o.reach), jump = o.jump ?? 0.8, walled = new Set(), floors = new Map()
+  const metre = (x, z) => (x + 8192) * 16384 + z + 8192
   // (The plan leaves the thickness of a wall's flat faces to its boxes, where the wall itself is round.)
   for (const [u, v, w, d, from, to, turn = 0] of o.boxes) {
     const m = without(o, u, v), c = Math.cos(o.yaw + turn), s = Math.sin(o.yaw + turn), e = Math.hypot(w, d) / 2
@@ -1243,12 +1244,23 @@ export function greatCells(o) {
       for (let z = Math.ceil(m.z - e); z <= m.z + e; z++) {
         const a = x - m.x, b = z - m.z
         if (Math.abs(a * c - b * s) > w / 2 || Math.abs(a * s + b * c) > d / 2) continue
-        const h = floorAt(o, ...within(o, x, z))
-        if (from < h + 1.6 && to > h + 0.6) walled.add(x + ',' + z)
+        const k = metre(x, z)
+        if (walled.has(k)) continue
+        let h = floors.get(k)
+        if (h === undefined) floors.set(k, (h = floorAt(o, ...within(o, x, z))))
+        if (from < h + 1.6 && to > h + 0.6) walled.add(k)
       }
   }
   // In the narrow places (`tight`) a metre can fall just beside the way through: there a spot half a step off counts.
+  // (Every metre is asked for up to nine times, for itself and for its neighbours: each is worked out once.)
+  const known = new Map()
   const at = (x, z) => {
+    const k = metre(x, z)
+    let h = known.get(k)
+    if (h === undefined) known.set(k, (h = work(x, z)))
+    return h
+  }
+  const work = (x, z) => {
     const [u, v] = within(o, x, z), h = o.slope(u, v) ?? o.height(u, v)
     if (h !== null || !o.tight?.(u, v)) return h
     for (let i = 0; i < 8; i++) {
@@ -1262,7 +1274,7 @@ export function greatCells(o) {
       const [u, v] = within(o, x, z)
       if (!on(o, u, v, 1)) continue
       const own = at(x, z), h = own ?? (on(o, u, v, 0) ? null : 0) // (just past the lot's edge is the street, unless a wall stands there)
-      if (h === null || walled.has(x + ',' + z) || NEXT.some(([a, b]) => { const n = at(x + a, z + b); return n !== null && h - n > jump })) out.push([x, z])
+      if (h === null || walled.has(metre(x, z)) || NEXT.some(([a, b]) => { const n = at(x + a, z + b); return n !== null && h - n > jump })) out.push([x, z])
     }
   return out
 }
