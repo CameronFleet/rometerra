@@ -96,13 +96,13 @@ test('the list holds what main.js needs from the start, each file once, and noth
 // ---- a page made of nothing but what the screen needs, for what happens when files come, and when they don't
 function stand() {
   let t = 0, tick = null, observer = null
-  const say = [], on = {}
+  const say = [], on = {}, links = ['a.js', 'b.js'].map((f) => ({ f, remove() { links.gone = (links.gone || 0) + 1 } }))
   const nav = { onLine: true }
-  const g = { rome: { build: 'x', list }, performance: { now: () => t }, localStorage: { getItem: () => null, setItem: (k, v) => (g.kept = v) }, location: { href: 'https://r/' }, navigator: nav, URL, console, setInterval: (f) => ((tick = f), 1), clearInterval: () => (tick = null), addEventListener: (k, f) => (on[k] = f), document: { body: { classList: { contains: () => false } } }, PerformanceObserver: class { constructor(f) { observer = f } observe() {} disconnect() { observer = null } } }
+  const g = { rome: { build: 'x', list }, performance: { now: () => t }, localStorage: { getItem: () => null, setItem: (k, v) => (g.kept = v) }, location: { href: 'https://r/' }, navigator: nav, URL, console, setInterval: (f) => ((tick = f), 1), clearInterval: () => (tick = null), addEventListener: (k, f) => (on[k] = f), removeEventListener: (k, f) => on[k] === f && delete on[k], document: { querySelectorAll: (q) => (q === 'link[rel=modulepreload]' ? links : []), body: { classList: { contains: () => false } } }, PerformanceObserver: class { constructor(f) { observer = f } observe() {} disconnect() { observer = null } } }
   vm.runInNewContext(text, vm.createContext(g))
   const view = { show: (p, words) => say.push([p, words]), trouble: (is) => (view.bad = is), finish: () => (view.finished = true), remove: () => (view.removed = true) }
   const load = g.romeLoading.start(() => view)
-  return { g, load, view, say, nav, on, wait: (ms) => { for (const end = t + ms; t < end; ) (t += 1000), tick?.() }, file: (f) => observer?.({ getEntries: () => [{ name: 'https://r/b/x/' + f, responseEnd: t, transferSize: 900 }] }), last: () => say.at(-1) }
+  return { g, load, view, say, nav, on, links, wait: (ms) => { for (const end = t + ms; t < end; ) (t += 1000), tick?.() }, file: (f) => observer?.({ getEntries: () => [{ name: 'https://r/b/x/' + f, responseEnd: t, transferSize: 900 }] }), last: () => say.at(-1) }
 }
 test('a file that never comes: it says so and offers another try, and never reaches 100', () => {
   const s = stand()
@@ -124,6 +124,15 @@ test('at Begin: 100, the true time, and what it remembers for next time', () => 
   s.wait(5000); s.load.done(); s.load.done()
   assert.deepEqual(s.last(), [1, 'Rome, built in 8 seconds.']); assert.ok(s.view.finished)
   assert.deepEqual(JSON.parse(s.g.kept), { after: 5000, steps: 1 })
+})
+test('once Begin is there nothing listens or watches any more, and the list of scripts is gone from the page', () => {
+  const s = stand()
+  assert.deepEqual(Object.keys(s.on).sort(), ['offline', 'online'])
+  s.load.done()
+  assert.deepEqual(Object.keys(s.on), []); assert.equal(s.links.gone, 2)
+  const n = s.say.length
+  s.wait(20000); s.file('a.js')
+  assert.equal(s.say.length, n)
 })
 test('the title\'s rule that hides everything else does not hide the picture', () => {
   assert.match(css, /body\.opening > #dawn\s*\{\s*display:\s*block\s*!important/)

@@ -175,16 +175,16 @@ test('before a fresh start the game is always copied: the older copy stays, the 
   assert.equal(copyOf(store, saveKey, freshKey).raw, 'third')
 })
 test('a fresh start forgets what a new player is shown, and keeps what belongs to the phone', () => {
-  const local = shop(Object.fromEntries([...onceOnly, 'via-sacra-name', 'rometerra.detail'].map((k) => [k, 'x']))), session = shop()
+  const local = shop(Object.fromEntries([...onceOnly, 'via-sacra-name', 'rometerra.detail', 'rometerra.loading'].map((k) => [k, 'x']))), session = shop()
   forgetPlayer(local, session, { ...rich(), sound: false, volume: 20, stick: false })
-  assert.deepEqual([...local.kept.keys()], ['via-sacra-name', 'rometerra.detail'])
+  assert.deepEqual([...local.kept.keys()], ['via-sacra-name', 'rometerra.detail', 'rometerra.loading'])
   const s = Object.assign(newJourney(), phoneThings(() => session))
   assert.deepEqual([s.sound, s.volume, s.stick], [false, 20, false])
   assert.deepEqual({ ...s, sound: true, volume: 65, stick: undefined }, { ...newJourney(), stick: undefined }, 'and nothing else')
   begun(() => session)
   assert.deepEqual(phoneThings(() => session), {})
   // Every key the game keeps in the browser is in one of the lists: a new one has to be put in its place.
-  const known = [...onceOnly, 'via-sacra-name', 'rometerra.detail', 'rometerra.reload', 'rometerra.stats', 'rometerra.fresh', 'rometerra.go']
+  const known = [...onceOnly, 'via-sacra-name', 'rometerra.detail', 'rometerra.loading', 'rometerra.reload', 'rometerra.stats', 'rometerra.fresh', 'rometerra.go']
   const root = new URL('..', import.meta.url)
   for (const f of readdirSync(root).filter((f) => f.endsWith('.js') && !f.startsWith('build')))
     for (const [, k] of readFileSync(new URL(f, root), 'utf8').matchAll(/'((?:rometerra[.-]|via-sacra-)[a-z-]+)'/g)) assert.ok(known.includes(k) || /^via-sacra-1/.test(k), f + ': ' + k)
