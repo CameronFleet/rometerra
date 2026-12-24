@@ -875,7 +875,7 @@ const fold = (t) =>
     .toLowerCase()
 export const matches = (e, q) => !q || fold(e.name + ' ' + (e.sub || '') + (e.also ? ' ' + e.also : '')).includes(fold(q).trim())
 export const shown = (list, on, tier, selected) =>
-  list.filter((e) => e === selected || (on.has(e.f) && e.tier <= tier))
+  list.filter((e) => e === selected || (on.has(e.f) && e.tier <= tier && !(e.under && on.has('errand'))))
 
 // M3: a region's own list, the goal, and whatever a quest has put on the map there.
 function abroadList(chart, goal, extras) {
@@ -891,7 +891,8 @@ function abroadList(chart, goal, extras) {
 // action that walks there (the same actions the old tabs used).
 export function catalogue({ state, goal, others = [], extras = mapExtras, chart = rome, p = state } = {}) {
   const out = [],
-    seen = new Set()
+    seen = new Set(),
+    under = new Set()
   if (chart !== rome) return abroadList(chart, goal, extras)
   const add = (e) => Number.isFinite(e.x) && Number.isFinite(e.z) && out.push(e)
   const target = typeof goal === 'string' ? sites[goal] : goal
@@ -900,11 +901,12 @@ export function catalogue({ state, goal, others = [], extras = mapExtras, chart 
     if (target.id) seen.add(target.id)
   }
   if (state) {
-    // The errands: one entry to each, at its place. The people they begin with are not listed again; the one he follows is the goal itself.
+    // The errands: one entry to each, at its place. The mark stands on the person it begins with,
+    // whose own pin waits while the errands show (`under`); the one he follows is the goal itself.
     const people = new Set(nodes.filter((n) => n.type !== 'land').map((n) => n.id))
     for (const e of errands(state, p)) {
       const n = e.at, same = e.on && out[0]?.key === 'goal' && out[0]
-      if (e.kind !== 'task' && people.has(n.id)) seen.add(n.id)
+      if (people.has(n.id)) under.add(n.id)
       if (same) Object.assign(same, { f: 'errand', errand: e, also: e.name })
       else add({ key: 'errand:' + e.id, f: 'errand', kind: e.id === 'cacus' ? 'boss' : e.kind, name: e.name, sub: e.sub, also: n.name, x: n.x, z: n.z, tier: 0, pri: 2, n: { id: n.id, x: n.x, z: n.z, name: e.name }, act: e.go, errand: e })
     }
@@ -953,6 +955,7 @@ export function catalogue({ state, goal, others = [], extras = mapExtras, chart 
       z: n.z,
       tier: big ? 0 : 1,
       pri: big ? 3 : f === 'landmark' ? 6 : 5,
+      ...(under.has(n.id) && { under: true }),
       n,
       act: 'go ' + n.id,
     })

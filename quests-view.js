@@ -827,7 +827,7 @@ export function questsStage(s, view, deps) {
     return out
   }
   // The Quests page: the list, or one quest's own page (journal.js draws both). On the First Day it is his one quest.
-  const pages = questPages({ s, reg, btn, actions, hintOf, placeOf, placeLine, stepLines, advice, roman: () => today().roman, lesson: () => lessonFor(s), feud: deps.feud, errands: () => deps.errands().count(), distance: (at) => distance(at, p) })
+  const pages = questPages({ s, reg, btn, actions, hintOf, placeOf, placeLine, stepLines, advice, beginner: () => beginner(s), roman: () => today().roman, lesson: () => lessonFor(s), feud: deps.feud, errands: () => deps.errands().count(), distance: (at) => distance(at, p) })
   function journal() {
     const date = '<small>' + today().english + ' · 49 BC' + (today().rec ? ' · recollection' : '') + '</small>'
     if (logId && !pages.has(logId)) logId = null

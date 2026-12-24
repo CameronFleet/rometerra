@@ -135,6 +135,7 @@ export function journal(ctx) {
     '<h3>Steps</h3><ol class="qSteps">' + lines.map((l) => '<li class="' + l.state + '"><i aria-hidden="true">' + (l.state === 'done' ? '✓' : l.state === 'current' ? '▶' : '·') + '</i>' + esc(l.text) + '</li>').join('') + '</ol>'
   const line = (id) => { const r = rows(s, reg).find((r) => r.id === id); return r ? row(r.status === 'locked' ? { ...r, need: '›' } : r) : '' }
   function opens(id) {
+    if (ctx.beginner()) return '' // (the First Day names no other quest)
     const ids = Object.values(reg).filter((q) => q.requires?.quests?.includes(id)).map((q) => q.id)
     if (unlockedBy('feud', reg)?.id === id) ids.unshift(FEUD)
     return ids.length ? '<h3>This opens</h3>' + ids.map(line).join('') : ''

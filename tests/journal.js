@@ -12,7 +12,7 @@ const { webkit, devices } = await get('node_modules/playwright/index.mjs')
 const server = (await get('server.js')).default
 if (!server.listening) await once(server, 'listening')
 const browser = await webkit.launch(), wait = (ms) => new Promise((r) => setTimeout(r, ms))
-let bad = 0
+let bad = 0, last = null
 const ok = (yes, what) => (console.log((yes ? 'OK ' : 'FAIL ') + what), yes || bad++, yes)
 async function open(name, { w = 393, h = 659, touch = true, change = {}, more = {} } = {}) {
   const ctx = await browser.newContext({ ...(touch ? devices['iPhone 13'] : {}), viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1 }), page = await ctx.newPage()
@@ -25,7 +25,7 @@ async function open(name, { w = 393, h = 659, touch = true, change = {}, more = 
   const press = async (sel) => { const el = page.locator(sel).first(); await el.scrollIntoViewIfNeeded(); touch ? await el.tap({ timeout: 8000 }) : await el.click({ timeout: 8000 }) }
   const seen = (sel) => page.locator(sel).first().isVisible().catch(() => false)
   await press('#begin'); await wait(2500)
-  const g = {
+  const g = last = {
     page, press, seen, body: touch ? '#veil section' : '#dock section',
     shot: (n) => page.screenshot({ path: out + '/' + n + '.jpg', type: 'jpeg', quality: 84 }),
     text: (sel) => page.locator(sel).allInnerTexts(),
@@ -116,6 +116,6 @@ const all = {
     console.log('opens in', n.toFixed(1), 'ms'); await g.close()
   },
 }
-for (const k of parts.length ? parts : Object.keys(all).filter((k) => k !== 'old')) { console.log('-- ' + k); try { await all[k]() } catch (e) { ok(false, k + ' ' + e.message.slice(0, 400)) } }
+for (const k of parts.length ? parts : Object.keys(all).filter((k) => k !== 'old')) { console.log('-- ' + k); try { await all[k]() } catch (e) { await last?.shot('failed-' + k).catch(() => {}); ok(false, k + ' ' + e.message.slice(0, 1600)) } }
 await browser.close(); server.close()
 console.log(bad ? bad + ' BAD' : 'ALL OK'); process.exit(bad ? 1 : 0)

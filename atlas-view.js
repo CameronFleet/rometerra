@@ -75,7 +75,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     if (!sprites.has(k)) sprites.set(k, sprite(q, dpr, how))
     return sprites.get(k)
   }
-  const pinned = (e, on) => e.f !== 'landmark' && e.f !== 'gate' && e.f !== 'road' && e.f !== 'region' && e.f !== 'minor' && e.f !== 'hill' && e.f !== 'water' && (e.kind !== 'shop' || on.has('shops')) && !e.key.startsWith('go:barge') && (on.has(e.f) || e.key === 'goal') && !(e.errand?.wait > 0) && PINS[e.kind] !== undefined
+  const pinned = (e, on) => e.f !== 'landmark' && e.f !== 'gate' && e.f !== 'road' && e.f !== 'region' && e.f !== 'minor' && e.f !== 'hill' && e.f !== 'water' && (e.kind !== 'shop' || on.has('shops')) && !e.key.startsWith('go:barge') && (on.has(e.f) || e.key === 'goal') && !(e.errand?.wait > 0) && !(e.under && on.has('errand')) && PINS[e.kind] !== undefined
   // Everything there is to name or keep clear of, and from which zoom each shows.
   function settle({ list, on, p, solo, whole }, far = false) {
     const extra = []

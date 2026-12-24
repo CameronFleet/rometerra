@@ -1354,7 +1354,8 @@ function grandList(el) {
   const q = mapQuery.trim()
   let html = ''
   if (mapSolo === 'errand' && !q) return void (el.innerHTML = chores.list(cityMap.list.filter((e) => e.errand).map((e) => e.errand)))
-  for (const [kind, label] of mapKinds) {
+  // (A search finds the place or the person first, then what there is to do there.)
+  for (const [kind, label] of q ? [...mapKinds].sort((a, b) => (a[0] === 'errand') - (b[0] === 'errand')) : mapKinds) {
     if (mapSolo && !q && mapSolo !== kind && !(mapSolo === 'training' && kind === 'rival')) continue
     if (!mapSolo && !q && kind === 'minor') continue
     const group = cityMap.list.filter((e) => mapGroup(e) === kind && matches(e, q))
@@ -1408,7 +1409,7 @@ function mapList() {
   const pool = cityMap.list.filter((e) => (q ? matches(e, q) : mapOn.has(e.f)))
   const cap = q ? 40 : 30
   let html = ''
-  for (const f of filters) {
+  for (const f of q ? [...filters].sort((a, b) => (a.key === 'errand') - (b.key === 'errand')) : filters) {
     const group = pool.filter((e) => e.f === f.key)
     if (!group.length) continue
     group.sort((a, b) => (f.key === 'quest' ? a.pri - b.pri : 0) || distance(p, a) - distance(p, b))
