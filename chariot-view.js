@@ -518,7 +518,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
         a.sit ||= [...(a.man || [x, z, yaw])]
         pose(M, a.sit[0], FLOOR, a.sit[1], a.sit[2] + 0.06 * sin(clockT * 3)); put1('sits', 0xffffff); put1('sitsDyed', cloth); shadow(a.sit[0], a.sit[1], 0, 1.2, 1.4)
       }
-      if (q.you && hung && q.state === 'drive' && !a.fall) for (let i = 0; i < hung; i++) { pose(M, [0, -0.55, 0.55][i], 0.98, -0.62, 0.25 * sin(clockT * 7 + i), -0.5 - 0.35 * clamp(q.v / 20) + 0.15 * sin(clockT * 11 + i * 2), 0.1 * sin(clockT * 9 + i), 0.62); M.premultiply(A); put1('cloth', q.colour === 'white' ? 0xffc93c : cloth) }
+      if (q.you && hung && q.state === 'drive' && !a.fall) for (let i = 0; i < hung; i++) { pose(M, [0, -0.55, 0.55][i], 0.98, -0.62, 0.25 * sin(clockT * 7 + i), -0.5 - 0.35 * clamp(q.v / 20) + 0.15 * sin(clockT * 11 + i * 2), 0.1 * sin(clockT * 9 + i), 0.62); M.premultiply(A); put1('cloth', { white: 0xffc93c, red: 0xff7a5c, blue: 0x7fc4ff, green: 0x8fe08a }[q.colour]) }
       dustOf(q, a, dt, cx, cz, yaw)
     }
     sc.shade.count = shades; sc.shade.instanceMatrix.needsUpdate = true; sc.reins.attributes.position.needsUpdate = true
@@ -610,7 +610,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
       const on = mode === 'run' && race.going && q.state === 'drive', quick = on && !calm() ? clamp((q.v - 19.5) / 6) * 0.8 + 0.5 * (a0().kick || 0) : 0
       $('.rush').style.opacity = quick.toFixed(2); if (quick > 0.02) $('.rush').style.transform = `rotate(${(floor(clockT * 14) * 47) % 360}deg)`
       $('.haze').style.opacity = on && q.tucked > 0 && !part(q.s).arc && part(q.s).to > 55 ? 0.3 : act.dusty > clockT && mode === 'run' ? 0.55 : 0; $('.wheel').hidden = !(q.wheel === 1 && q.state === 'drive' && q.done === null)
-      const fills = on && (q.gait === -1 || q.sheltered > 0) && q.breath < 0.97; $('.breath').classList.toggle('fills', fills); if (fills && q.breath < 0.7 && learns() && !part(q.s).arc && q.sheltered > 0 && once.has('shelter') && wait <= 0 && first('green')) both('green', 2)
+      const fills = on && (q.gait !== 1 || q.sheltered > 0) && !q.blown && q.breath < 0.97; $('.breath').classList.toggle('fills', fills); if (fills && q.breath < 0.7 && learns() && !part(q.s).arc && q.sheltered > 0 && once.has('shelter') && wait <= 0 && first('green')) tell(text.moments.green.title, false, touchy ? text.moments.green.sub : '', 2)
       const tails = race.teams.filter((o) => o !== q); for (let i = 0; i < 3; i++) { const o = tails[i], el = $('.tail').children[i], far = o ? q.s - o.s : 99; el.hidden = !(on && o && o.state === 'drive' && far > 2.4 && far < 22); if (!el.hidden) (el.style.background = '#' + CLOTH[o.colour].toString(16).padStart(6, '0')), (el.style.left = clamp(50 + (o.d - q.d) * 6.5, 6, 94) + '%'), (el.style.opacity = clamp(1.25 - far / 22, 0.3, 1)) }
     }
     if (key !== shown) { shown = key; const t = NTH[at]; $('.place').innerHTML = at ? t[0] + '<sup>' + t.slice(1) + '</sup>' : ''; $('.lap').textContent = text.race.laps.replace('{n}', n).replace('{of}', race.laps) }
@@ -674,7 +674,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
         if (race.lesson === 1) {
           const q = race.you, m = race.tutor
           if (m?.was.ease !== undefined || m?.say === 'ease') race.eased ||= race.t
-          if (race.eased && q.gait !== 1 && first('green')) both('green', 2.4)
+          if (race.eased && q.gait !== 1 && first('green')) tell(text.moments.green.title, false, '', 2.4)
           if ((race.eased && q.gait !== 1 && q.breath > 0.5) || race.t - race.lessonAt > 16) (race.lesson = 2), (mood = 'walk'), speech(text.steps.letter, () => leave('won'))
         }
         if (!ride) { const q = race.you, left = race.end - q.s; if (!slowed && q.done === null && left < 9 && left > 0 && !calm() && race.teams.some((o) => o !== q && abs(o.s - q.s) < 7)) (slowed = true), (slow = 0.5) }

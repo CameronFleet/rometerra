@@ -232,7 +232,7 @@ export const text = {
     reins: 'The reins are yours',
     watch: 'Watch {name} today',
     // Said once, the first time it is seen.
-    green: { title: 'Green: breath coming back', sub: 'Hold them in, or tuck in behind a rival' },
+    green: { title: 'Green: breath coming back', sub: 'Thumb in the middle, or behind a rival' },
     dust: { title: 'In his dust', sub: 'Hard to see, easy to breathe' },
     behind: { title: 'Colours at the bottom', sub: 'Those teams are right behind you' },
     close: 'Close',
