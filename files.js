@@ -153,3 +153,6 @@ for (const k of ['gardens.js', 'garden-paths.js', 'garden-view.js', 'gardens-far
 for (const k of ['small-gardens.js', ...['court', 'grove', 'walk', 'nook'].map((q) => 'tools/street/plan/garden-small-' + q + '.js')]) publicFiles.add(k)
 // The chariot races in the Circus.
 for (const k of ['circus-race.js', 'chariot-record.js', 'quests/races.js', 'chariot.js', 'chariot-bots.js', 'chariot-view.js', 'chariot-models.js', 'chariot-sound.js', 'chariot.css', 'quests/text-races.js', 'tools/street/plan/circus.js']) publicFiles.add(k)
+
+// The people of the great baths, and what Lucius does there with them.
+for (const k of ['routines.js', 'routines-view.js', 'routines-lot.js']) publicFiles.add(k)
