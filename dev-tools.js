@@ -94,6 +94,15 @@ export function devMeet(s, q, reg = registry) {
   for (const [k, lv] of Object.entries(r.skills || {}))
     if (Object.hasOwn(s.xp, k) && level(s.xp[k]) < lv) s.xp[k] = xpFor(lv)
   for (const k of r.open || []) unlock(s, k)
+  if (r.feud) {
+    // So many chapters of The Feud, eight stops each, settled the second way (no trust to account for).
+    unlock(s, 'feud')
+    if (s.watch.index < 8 * r.feud) {
+      s.watch.index = 8 * r.feud
+      s.watch.board = null
+      while (s.watch.decisions.length < r.feud) s.watch.decisions.push(1)
+    }
+  }
   if (r.date) s.calendar = Math.max(s.calendar || 1, r.date)
   if (r.dignitas && Q.dignitas(s) < r.dignitas) s.dignitas = (s.dignitas || 0) + r.dignitas - Q.dignitas(s)
   if (q.advised)
