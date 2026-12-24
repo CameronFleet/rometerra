@@ -118,7 +118,8 @@ function minucia(o) {
   return court(o, { name: 'min', column: 'port-min-column', h: 5.8, colours: [OCHRE, OLD, GREEN], back: [{ k: 'port-min-back' }], side: (s) => range(4).flatMap((i) => { const k = i + (s > 0 ? 4 : 0), x = -7.2 + 4.8 * i; return [{ k: 'port-number-' + NUM[k], x, y: 3.2, z: 1.13 }, { k: 'port-min-' + what[k], x, colours: [PALE, PALE, HUES[k % 5]] }] }) })
 }
 const ALL = { northvote, diribitorium, navalia, southporticus, liviawalk, octavius, philippus, minucia }
-export const OFF = ['octavius', 'philippus', 'minucia'] // ids that keep their old drawing (these three: until they have been seen)
+const ON2 = true // Octavius, Philippus and Minucia at once
+export const OFF = ON2 ? [] : ['octavius', 'philippus', 'minucia'] // ids that keep their old drawing
 export const takes = (mark) => mark.id in ALL && !OFF.includes(mark.id)
 export const places = (asked) => asked.flatMap((o) => ALL[o.id](o))
 // Where people belong, in the lot's own metres and turn (y: the floor or the seat). Drawn as nothing here: whoever draws the city's
