@@ -1,6 +1,6 @@
 import {streetFov} from './roads.js'
 import { architectureCamera, slicedKinds, arrival, roomAt, roomName, sightline } from './camera.js'
-import { kitOf } from './kit-view.js'
+import { kitOf, bathWalls, bathOut } from './kit-view.js'
 import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
@@ -1893,6 +1893,12 @@ export function* createView(canvas, state) {
     }
     drops.instanceMatrix.needsUpdate = true
     vault(t, indoor, intercept)
+    if (!region) { // the small bath house: its own outside, or the hall round its rooms (kit-baths.js)
+      const within = indoor || room?.kind === 'baths'
+      if (bathWalls(within)) renderer.shadowMap.needsUpdate = true
+      rooms.visible = within || !bathOut()
+      for (const m of rooms.children) m.visible = rooms.visible // (stream.js asks the mesh itself)
+    }
     collector.g.visible = collector.shade.visible = !intercept(86.8, 12)
     street.animate(t, intercept)
     mist(t, dt)
