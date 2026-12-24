@@ -16,7 +16,7 @@ const { default: models } = await import('../tools/street/models/kit-porticoes.j
 const { publicFiles } = await import('../files.js')
 const { gzipSync } = await import('node:zlib')
 const { readFileSync } = await import('node:fs')
-const IDS = ['northvote', 'diribitorium', 'navalia', 'southporticus', 'liviawalk'].filter((id) => !OFF.includes(id))
+const IDS = ['northvote', 'diribitorium', 'navalia', 'southporticus', 'liviawalk', 'octavius', 'philippus', 'minucia'].filter((id) => !OFF.includes(id))
 const scene = new T.Scene(), out = city(scene)
 scene.updateMatrixWorld(true)
 const of = (id) => out.picks.filter((m) => m.name === id).map((m) => m.userData.kit)

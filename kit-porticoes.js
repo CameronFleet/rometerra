@@ -89,7 +89,38 @@ function liviawalk(o) {
   for (const s of S) out.push(at('side' + s, s * X, 0, inward(s), [{ k: 'port-livia-side' }, { k: s > 0 ? 'port-concord' : 'port-fountain' }, { k: 'port-vine-stem', x: s * 5.4 }, s > 0 ? { k: 'port-vinedresser', x: 6.35, z: 1.7, yaw: -0.5 } : { k: 'port-bench', x: 5.4, z: 1.7 }], { colours: [ROSE, TILE, RED], boxes: [[0, 0.45, 2 * Z, 0.9, 0, 6.4], [0, 1.8, 2 * Z, 4.2, 5, 6.7]] }))
   return out
 }
-const ALL = { northvote, diribitorium, navalia, southporticus, liviawalk }
-export const OFF = [] // ids that keep their old drawing, e.g. ['northvote', 'navalia']
+// ---- the three by the Circus Flaminius
+function octavius(o) {
+  const at = cut(o), X = o.w / 2, Z = o.d / 2, L = o.w / 8, us = row(o.w), out = []
+  for (const i of range(8)) {
+    const m = (i - 3.5) * L, mine = us.filter((u) => Math.abs(u - m) <= L / 2)
+    const parts = [{ k: i % 2 ? 'port-oct-bay-b' : 'port-oct-bay' }, ...mine.flatMap((u) => [{ k: 'port-oct-column', x: u - m, z: Z - 1 }, { k: 'port-oct-half', x: u - m, z: 1 - Z }]), ...mine.filter((u) => us.includes(u + 4) && Math.abs(u + 2) > 6 && u + 2 < m + L / 2 + 1).map((u) => ({ k: 'port-oct-shield', x: u + 2 - m }))]
+    if (i === 3) parts.push({ k: 'port-oct-gate', x: -m })
+    if (i === 2 || i === 5) parts.push({ k: 'port-polisher', x: mine[1] - m, z: Z - 1, colours: [PALE, PALE, i > 3 ? RED : BLUE] })
+    out.push(at(i, m, 0, 0, parts, { colours: [i % 2 ? 0xffe6c4 : PLASTER, i % 2 ? OLD : TILE, BLUE], thin: true, boxes: [[0, 0, L, o.d + 0.6, 6.2, 9.4], [0, 0.25 - Z, L, 0.5, 0, 6.9], ...mine.map((u) => [u - m, Z - 1, 0.9, 0.9, 0, 6.2]), ...(i === 3 ? [[-m, 6.6, 9, 1.2, 6.6, 8.9]] : [])] }))
+  }
+  for (const s of S) out.push(at('end' + s, s * X, 0, inward(s), [{ k: 'port-oct-end' }, s > 0 ? { k: 'port-oct-prow' } : { k: 'port-oct-painter', colours: [PALE, PALE, GOLD] }], { colours: [PLASTER, TILE, BLUE], boxes: [[0, 0.45, o.d, 0.9, 0, 6.9], [0, 0.45, 7, 0.9, 6.9, 9.2]] }))
+  return out
+}
+// What a walled court is made of: a floor, two sides, a back and a front.
+function court(o, { name, column, h, side, back = [], colours }) {
+  const at = cut(o), X = o.w / 2, Z = o.d / 2, us = row(o.w), roof = (l) => [[0, 0.45, l, 0.9, 0, h], [0, 1.8, l, 4.2, h - 0.8, h + 0.8]]
+  return [at('court', 0, 0, 0, [{ k: `port-${name}-floor` }]),
+    ...S.map((s) => at('side' + s, s * X, 0, inward(s), [{ k: `port-${name}-side` }, ...side(s)], { colours, boxes: roof(o.d) })),
+    at('back', 0, -Z, 0, back, { colours, boxes: [...roof(o.w), [0, 0.6, 7, 1.3, h, h + 2.5]] }),
+    at('front', 0, Z, 0, [{ k: `port-${name}-front` }, ...us.map((u) => ({ k: column, x: u, z: -1 }))], { colours, thin: true, boxes: [[0, -1.9, o.w, 4.6, h - 1, h + 0.7], [0.2, -0.8, 7.2, 1.4, h, h + 2.3], ...us.map((u) => [u, -1, 0.9, 0.9, 0, h - 0.6])] })]
+}
+const ROBES = [0xf3dcb0, 0xd98a7a, 0x9fc0c4, 0xe3b45c, 0xb7c08a, 0xcaa3b8, 0xf0e6d2, 0x7fa3b8, 0xe0a083]
+function philippus(o) {
+  let n = 0
+  const muses = (xs) => xs.map((x) => ({ k: 'port-muse-' + [0, 1, 2, 3][n % 4], x, colours: [PALE, PALE, ROBES[n++]] }))
+  return court(o, { name: 'phil', column: 'port-phil-column', h: 6.2, colours: [ROSE, TILE, BLUE], back: [{ k: 'port-phil-temple' }], side: (s) => (s < 0 ? [...muses([-9.2, -4.6, 0, 4.6, 9.2]), { k: 'port-player', x: 2.1, colours: [PALE, PALE, RED] }] : [...muses([-9.2, -4.6, 0, 9.2]), { k: 'port-wigs', x: 4.6, colours: [PALE, PALE, WINE] }]) })
+}
+function minucia(o) {
+  const NUM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'], what = ['serve', 'wait', 'corn', 'serve', 'wait', 'serve', 'corn', 'wait']
+  return court(o, { name: 'min', column: 'port-min-column', h: 5.8, colours: [OCHRE, OLD, GREEN], back: [{ k: 'port-min-back' }], side: (s) => range(4).flatMap((i) => { const k = i + (s > 0 ? 4 : 0), x = -7.2 + 4.8 * i; return [{ k: 'port-number-' + NUM[k], x, y: 3.2, z: 1.13 }, { k: 'port-min-' + what[k], x, colours: [PALE, PALE, HUES[k % 5]] }] }) })
+}
+const ALL = { northvote, diribitorium, navalia, southporticus, liviawalk, octavius, philippus, minucia }
+export const OFF = ['octavius', 'philippus', 'minucia'] // ids that keep their old drawing (these three: until they have been seen)
 export const takes = (mark) => mark.id in ALL && !OFF.includes(mark.id)
 export const places = (asked) => asked.flatMap((o) => ALL[o.id](o))

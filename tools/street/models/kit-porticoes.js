@@ -520,6 +520,173 @@ function liviaFloor(b) { // 12 m of the court: a paved walk round grass and clip
   for (const s of both) { const a = s > 0 ? 1.9 : -11, c = s > 0 ? 11 : -1.9; flat(b, -4.9, 4.9, a, c, FLOOR + 0.03, 0x93a552); if (!near(b)) continue; flat(b, -3.6, 3.6, a + 1.2, c - 1.2, FLOOR + 0.05, 0x809848)
     for (const t of both) { b.box(t * 4.9, FLOOR, (a + c) / 2, 0.3, 0.17, c - a, GREEN, 'lrt'); b.box(0, FLOOR, t > 0 ? c : a, 9.8, 0.17, 0.3, GREEN, 'fbt') } for (const i of range(4)) { const x = -2.7 + i * 1.8, z = (a + c) / 2 + (i % 2 ? 2 : -2), k = [0xd4553c, 0xf0dfbc, 0xc7588a][(i + (s > 0 ? 1 : 0)) % 3]; for (const j of range(6)) { const u = x + 1.5 * (fleck(i, j) - 0.5), v = z + 1.7 * (fleck(j, i + 7) - 0.5), e = 0.13 + 0.07 * (j % 2); b.quad([u - e, FLOOR + 0.1, v], [u, FLOOR + 0.13, v + e], [u + e, FLOOR + 0.1, v], [u, FLOOR + 0.13, v - e], j % 3 ? k : 0xf0dfbc) } } }
 }
+// ---------------------------------------------------------------- three smaller ones by the Circus Flaminius
+const UNDER = 0xe2b684 // roofs seen from below: pale boards
+// A length of a walk that looks inward: z = 0 the lot's edge, the court at +z. The wall has two good sides: pilasters, a red foot,
+// windows and painted fields towards the street, pictures or plain colour towards the court. The roof hangs on braces.
+function walk(b, L, { h = 6, deep = 3.9, inside = 0.9, field = [RED, TEAL, OCHRE], bay = 4.6, ends = [0, 0] } = {}) {
+  const X = L / 2, n = max(1, round(L / bay)), w = L / n
+  b.flag(1, () => sheet(b, -X, X, 0, h, 0, 0xffffff, -1, 0.82)); slope(b, -X + 0.07, X - 0.07, deep, h - 0.75, -0.35, h + 0.85, { ends, under: UNDER }); if (!b.level) return
+  b.flag(1, () => sheet(b, -X, X, 0, h, inside, 0xffffff, 1, 0.85)); sheet(b, -X, X, 0, 1, inside + 0.03, WINE); sheet(b, -X, X, 0, 1, -0.03, WINE, -1); b.box(0, h - 1.02, deep - 1.2, L, 0.28, 0.3, MARBLE, near(b) ? 'fbd' : 'f')
+  for (const i of range(n)) {
+    const x = -X + w * (i + 0.5); panel(b, x, 1.5, 0, w * 0.62, 1.9, field[i % field.length], -1, i % 2 ? 1 : 2); b.lit(1, () => sheet(b, x - 0.5, x + 0.5, h - 1.9, h - 0.8, -0.04, DARK, -1))
+    if (near(b)) { b.box(x - w / 2, 0, -0.06, 0.6, h, 0.2, TUFA, 'blr'); beam(b, [x, h - 2.1, inside + 0.1], [x, h - 0.95, deep - 1.2], 0.09); b.box(x, h - 2.1, -0.08, 1.3, 0.16, 0.24, TRAV, 'btd') }
+  }
+}
+// A figure of painted marble on its plinth: gear 0 a lyre, 1 a scroll, 2 a mask, 3 a globe.
+function statue(b, gear, { y = 0.95, robe = 0xffffff, skin = MARBLE, s = 1.12, plinth = 1.05 } = {}) {
+  if (!b.level) return
+  if (y) { b.box(0, 0, 0, plinth, y - 0.12, plinth, TRAV, 'fblr'); b.box(0, y - 0.12, 0, plinth + 0.16, 0.12, plinth + 0.16, MARBLE, near(b) ? 'fblrtd' : 'ft') }
+  b.at(0, y, 0, () => {
+    b.flag(3, () => b.lathe([[0.42, 0, 0.8], [0.33, 0.9], [0.38, 1.45], [0.14, 1.62]], near(b) ? 6 : 4, robe)); b.lathe([[0.14, 1.58], [0.22, 1.82], [0.24, 1.96], [0.17, 2.14], [0, 2.2]], near(b) ? 6 : 4, [skin, 0xb5763a, 0xb5763a, 0xb5763a]); if (!near(b)) return
+    const o = [[[-0.3, 1.2, 0.42], [0.12, 1.3, 0.46]], [[-0.3, 1.1, 0.4], [0.32, 1.1, 0.4]], [[-0.42, 0.75, 0.15], [0.45, 1.5, 0.35]], [[-0.36, 1.35, 0.4], [0.3, 1.25, 0.45]]][gear]
+    for (const [i, q] of o.entries()) b.limb([(i ? 1 : -1) * 0.34, 1.42, 0], q, 0.11, 0.08, skin, 4)
+    if (gear === 0) lyre(b, -0.05, 1.12, 0.52, 0.62); if (gear === 1) b.box(0, 1.02, 0.44, 0.62, 0.36, 0.06, CREAM, 'fblrt'); if (gear === 2) b.at(0.46, 1.45, 0.42, () => { b.lathe([[0.24, 0], [0.2, 0.12], [0, 0.18]], 6, OCHRE); for (const t of both) b.box(t * 0.08, 0.17, 0.05, 0.06, 0.02, 0.06, INK, 't') }, 0, 1, pi / 2); if (gear === 3) b.lathe([[0, 1.28], [0.2, 1.46], [0, 1.66]], 6, 0x3f7f94)
+  }, 0, s)
+}
+function lyre(b, x, y, z, h, c = C.gold) { b.at(x, y, z, () => { b.box(0, 0, 0, 0.62, 0.26, 0.12, c, 'fblrtd'); for (const t of both) { b.limb([t * 0.24, 0.2, 0], [t * 0.4, 0.6, 0], 0.06, 0.05, c, 3, false); b.limb([t * 0.4, 0.6, 0], [t * 0.26, 1, 0], 0.05, 0.04, c, 3, false) } b.box(0, 0.92, 0, 0.72, 0.07, 0.07, c, 'fbtd'); for (const i of range(3)) b.box(-0.12 + i * 0.12, 0.24, 0, 0.025, 0.7, 0.025, CREAM, 'fb') }, 0, h) }
+const slab = (b, x0, x1, z0, z1, i, c) => flat(b, x0, x1, z0, z1, FLOOR + 0.02 + 0.01 * i, c)
+// ---- Gnaeus Octavius: one long roof, bronze capitals, shields, and the sea fight he won
+const OL = 11.09375
+function octBay(b, odd) {
+  const X = OL / 2, h = 6.9, top = 9.6
+  slope(b, -X, X, 7.85, h, 0, top, { ends: [0, 0], under: UNDER }); slope(b, -X, X, -7.85, h, 0, top, { ends: [0, 0], under: UNDER }); b.box(0, top - 0.04, 0, OL, 0.28, 0.5, 0xe67f49, b.level ? 'fbt' : 't')
+  b.box(0, h - 0.95, 6.5, OL, 0.8, 0.9, MARBLE, b.level ? 'fbd' : 'f'); b.flag(1, () => sheet(b, -X, X, 0, h, -7.5, 0xffffff, -1, 0.82)); if (!b.level) return flat(b, -X, X, -7.5, 7.5, FLOOR, 0xd9c7a2)
+  sheet(b, -X, X, h - 0.62, h - 0.4, 6.97, TEAL)
+  for (const x of [-X / 2, X / 2]) { b.box(x, h - 0.1, 0, 0.4, 0.42, 13.4, 0xc48f5c, near(b) ? 'lrd' : 'd'); if (near(b)) { b.box(x, h + 0.3, 0, 0.3, top - h - 0.7, 0.3, 0xc48f5c, 'fblr'); for (const t of both) beam(b, [x, h + 0.35, t * 0.3], [x, h + 1.25, t * 3.6], 0.11, 0xb98050) } }
+  // The back wall, outside: pilasters, high windows, and ships painted in the fields.
+  sheet(b, -X, X, 0, 1.1, -7.54, 0x2f5f78, -1)
+  for (const i of range(2)) { const x = -X / 2 + i * X; panel(b, x, 1.7, -7.5, 3.6, 2, i ? OCHRE : RED, -1, 1); b.lit(1, () => sheet(b, x - 0.7, x + 0.7, 4.5, 5.9, -7.54, DARK, -1)); if (near(b)) { b.box(x - X / 2, 0, -7.56, 0.7, h, 0.2, TUFA, 'blr'); b.box(x, 4.3, -7.58, 1.7, 0.18, 0.26, TRAV, 'btd') } }
+  // Inside: the sea fight, one long picture.
+  const z = -6.98, q = (x0, x1, y0, y1, o, c) => sheet(b, x0, x1, y0, y1, z + o, c)
+  b.flag(1, () => q(-X, X, 0, h, 0, 0xffffff)); q(-X, X, 0, 1.1, 0.03, WINE); q(-X, X, 1.3, 3.3, 0.03, 0x3f8696); q(-X, X, 3.3, 5.2, 0.03, odd ? 0xe9c98c : 0xe8b88e); q(-X, X, 5.2, 5.5, 0.04, OCHRE)
+  for (const [i, x] of (odd ? [-3.6, 1.2] : [-2.2, 3.4]).entries()) {
+    const c = i ^ odd ? 0x9c3b2b : 0x3b3f66, t = (p, k, o = 0.08) => b.tri(...p.map(([u, v]) => [x + u, v, z + o]), k); b.quad([x - 1.7, 2.7, z + 0.07], [x + 1.6, 2.7, z + 0.07], [x + 2, 3.5, z + 0.07], [x - 2.1, 3.5, z + 0.07], c)
+    if (!near(b)) continue
+    t([[-2.1, 3.5], [-1.5, 3.5], [-2.3, 4.5]], c); t([[1.6, 2.7], [2.6, 2.75], [1.8, 3.1]], C.gold); t([[0, 3.6], [1.3, 3.8], [0, 5]], CREAM); t([[-0.1, 3.6], [-0.1, 4.9], [-1.1, 3.8]], i ? CREAM : 0xd98a5a); for (const j of range(6)) b.quad([x - 1.5 + j * 0.5, 2.1, z + 0.06], [x - 1.42 + j * 0.5, 2.1, z + 0.06], [x - 1.2 + j * 0.5, 2.9, z + 0.06], [x - 1.28 + j * 0.5, 2.9, z + 0.06], CREAM)
+  }
+  // The floor: a strip of waves along each side of a pale walk, and squares in it.
+  flat(b, -X, X, -7, 7.5, FLOOR, 0xe9d8b4); for (const s of both) slab(b, -X, X, s * 5.1 - 0.75, s * 5.1 + 0.75, 0, 0x4a5560)
+  if (near(b)) { for (const s of both) for (const i of range(9)) { const x = -X + (OL * (i + 0.5)) / 9; b.tri([x - 0.62, FLOOR + 0.04, s * 5.1 + 0.5], [x + 0.62, FLOOR + 0.04, s * 5.1 + 0.5], [x + 0.25, FLOOR + 0.04, s * 5.1 - 0.55], CREAM) } for (const i of range(4)) for (const j of range(3)) { const x = -X + (OL * (i + 0.5)) / 4, v = -2.7 + j * 2.7; b.quad([x - 1.05, FLOOR + 0.03, v], [x, FLOOR + 0.03, v + 1.05], [x + 1.05, FLOOR + 0.03, v], [x, FLOOR + 0.03, v - 1.05], (i + j) % 2 ? 0xc98a68 : 0x9fb0a6) } }
+}
+const octColumn = (b) => column(b, 0, 0, 5.9, 0.4, { cap: b.level ? 0xd08a3a : MARBLE, kind: 'leafy', n: 7 })
+const octHalf = (b) => { if (!b.level) return; b.box(0, 0, -0.12, 0.62, 5.2, 0.45, MARBLE, 'flr'); b.box(0, 5.2, -0.12, 0.9, 0.55, 0.65, 0xd08a3a, near(b) ? 'flrd' : 'f') }
+function shield(b) { // a round shield of the king's guard, hung between two columns
+  if (!b.level) return
+  b.at(0, 5.05, 6.98, () => { b.lathe([[0.86, 0], [0.8, 0.1], [0.5, 0.2], [0, 0.26]], near(b) ? 10 : 6, [0xd9a13c, 0xb8762f, 0xe6b950]) }, 0, 1, pi / 2)
+}
+function octGate(b) { // over the way in: the name on a raised block, and a ship's bow to each side
+  b.box(0, 6.6, 6.6, 9, 2.1, 1.1, MARBLE, b.level ? 'fblrt' : 'f'); if (!b.level) return
+  b.box(0, 8.7, 6.6, 9.5, 0.26, 1.5, TRAV, near(b) ? 'fblrtd' : 'ft'); letters(b, (u, v, h) => [u, v, 7.16 + h], 'CN OCTAVIVS', 0, 7.6, 0.8, 7.6, { color: 0xa8702f })
+  for (const s of both) b.at(s * 5.6, 7.1, 6.9, () => beak(b, 0.9), 0, 1.5)
+}
+function octEnd(b) { // 15 m, z = 0 the lot's edge
+  const X = 7.5, h = 6.9, t = 9.4
+  const skin = (z, s) => b.flag(1, () => { sheet(b, -X, X, 0, h, z, 0xffffff, s, 0.84); const q = [[-X, h, z], [X, h, z], [0, t, z]]; b.tri(...(s > 0 ? q : [q[1], q[0], q[2]]), 0xffffff) })
+  skin(0.05, -1); if (!b.level) return
+  skin(0.9, 1); for (const s of both) { sheet(b, -X, X, 0, 1.1, s > 0 ? 0.94 : 0.01, s > 0 ? WINE : 0x2f5f78, s); b.quad(...((q) => (s > 0 ? q : [q[1], q[0], q[3], q[2]]))([[-7.95 * s, 6.7, -0.12], [0, 9.42, -0.12], [0, 9.8, -0.12], [-7.95 * s, 7.08, -0.12]]), MARBLE) }
+  panel(b, 0, 2, 0.05, 4.4, 3, RED, -1, 2); for (const s of both) panel(b, s * 5, 2, 0.05, 2.6, 3, TEAL, -1, 1); if (near(b)) for (const s of both) for (const x of [2.9, 7]) b.box(s * x, 0, 0, 0.7, h, 0.2, TUFA, 'blr')
+}
+function octProw(b) { // the bow of the king's ship on its cradle; z = 0 the wall's edge
+  if (!b.level) return
+  const P = [[0.15, 0.7, 3], [0.9, 1.5, 2.9], [1.15, 2.5, 3.05]], z0 = 0.95
+  for (const s of both) for (const i of range(2)) { const [w, y, z] = P[i], [W, Y, Z] = P[i + 1], q = [[s * w, y, z0], [0, y, z - 0.1], [0, Y, Z - 0.1], [s * W, Y, z0]]; b.quad(...(s < 0 ? q : q.reverse()), i ? 0x9c3b2b : 0x4a2f38) }
+  b.tri([-1.15, 2.5, z0], [0, 2.5, 2.95], [1.15, 2.5, z0], PLANK); beam(b, [0, 1, 2.75], [0, 4, 2.7], 0.15, OCHRE); b.at(0, 1.15, 2.2, () => beak(b, 0.7), 0, 1.1); for (const s of both) { b.box(s * 0.7, 0, 1.7, 0.3, 1.2, 1.5, PLANK2, near(b) ? 'fblrt' : 'f') }
+  if (near(b)) for (const s of both) { b.at(s * 0.86, 2, 1.75, () => { b.quad([-0.42, 0, 0], [0, -0.24, 0], [0.42, 0, 0], [0, 0.24, 0], CREAM); b.quad([-0.14, 0, 0.02], [0, -0.14, 0.02], [0.14, 0, 0.02], [0, 0.14, 0.02], INK) }, s * 0.98); b.box(s * 5, 1.9, 0.95, 2.6, 3, 0.05, s > 0 ? RED : OCHRE, 'f'); b.at(s * 5, 3.4, 0.99, () => b.lathe([[0.95, 0], [0.86, 0.1], [0.4, 0.2], [0, 0.26]], 9, [0xd9a13c, 0xb8762f, 0xe6b950]), 0, 1, pi / 2) }
+}
+function octPainter(b) { // a painter at the picture that is not done yet, his pots on the plank
+  if (!b.level) return
+  sheet(b, -3.6, 3.6, 1.4, 5.2, 0.97, CREAM); sheet(b, -3.6, 0.6, 1.4, 3.1, 0.99, 0x3f8696); sheet(b, -3.6, -0.4, 3.1, 5.2, 0.99, 0xe9c98c); b.quad([-3, 2.6, 1.01], [0.2, 2.6, 1.01], [0.6, 3.4, 1.01], [-3.4, 3.4, 1.01], 0x9c3b2b)
+  if (near(b)) for (const [p, q] of [[[0.8, 2.6], [2.4, 2.6]], [[2.4, 2.6], [2.9, 3.4]], [[0.8, 3.4], [2.9, 3.4]], [[1.5, 3.4], [1.5, 4.8]]]) b.limb([...p, 1.0], [...q, 1.0], 0.025, 0.025, 0x9c6b52, 3, false)
+  b.box(0.5, 1.1, 2, 3.6, 0.12, 0.9, PLANK, near(b) ? 'fblrtd' : 'f'); for (const x of near(b) ? [-1, 2] : []) for (const s of both) beam(b, [x, FLOOR, 2 + s * 0.5], [x, 1.1, 2], 0.07); man(b, 0.7, 2, pi, { y: 1.22, hands: [[-0.28, 1.1, 0.45], [0.26, 1.6, 0.62]] })
+  if (near(b)) for (const [i, c] of [0x9c3b2b, 0x3f8696, OCHRE].entries()) b.at(1.35 + i * 0.32, 1.22, 2.1, () => b.lathe([[0.1, 0], [0.13, 0.22], [0, 0.2]], 5, [P.clay, c]))
+}
+function polisher(b) { // on a ladder at a column, rubbing the bronze till it shines; the column stands at the origin
+  if (!b.level) return
+  for (const t of both) beam(b, [0.95, FLOOR, t * 0.25], [0.5, 4.9, t * 0.25], 0.06, PINE); if (near(b)) for (const i of range(9)) { const k = (i + 0.7) / 9.6; b.box(0.95 - 0.45 * k, FLOOR + 4.74 * k, 0, 0.07, 0.07, 0.5, PLANK, 'lrt') }
+  man(b, 0.95, 0, -pi / 2, { y: 3.15, hands: [[-0.24, 1.75, 0.55], [0.24, 1.95, 0.5]] })
+}
+// ---- Philippus: the Muses round their Hercules
+const PW = 26.25, PD = 37.5
+function philSide(b) { // one long side, 37.5 m, with pictures between the statues
+  walk(b, PD, { h: 6.2, field: [TEAL, RED], ends: [1, 1] }); if (b.level) for (const i of range(6)) picture(b, -11.5 + i * 4.6, 1.7, 0.9, 2.5, 2.5, i)
+}
+const muse = (gear) => (b) => b.at(0, 0, 2.05, () => statue(b, gear))
+function philTemple(b) { // the temple's front, let into the back wall: Hercules with the lyre of the Muses
+  const W = 6.4, h = 6.6, z = 1.9
+  walk(b, PW, { h: 6.2, field: [OCHRE, TEAL], inside: 0.5, ends: [1, 1] }); b.box(0, 0, 0.44, 2 * W, h + 0.9, 0.2, MARBLE, b.level ? 'fblrt' : 'f'); b.tri([-W - 0.5, h + 0.9, z], [W + 0.5, h + 0.9, z], [0, h + 4, z], b.level ? 0x2f5f78 : 0xc9b8a0); if (!b.level) return
+  b.box(0, h, z - 0.7, 2 * W + 0.7, 0.9, 1.5, MARBLE, near(b) ? 'fblrd' : 'f'); b.tri([W + 0.5, h + 0.9, 0], [-W - 0.5, h + 0.9, 0], [0, h + 4, 0], MARBLE); for (const s of both) b.at(0, 0, 0.95, () => slope(b, -1.15, 1.15, W + 0.8, h + 0.75, 0, h + 4.25, { step: 1.15 }), (s * pi) / 2)
+  letters(b, (u, v, e) => [u, v, z + 0.07 + e], 'HERCVLI MVSARVM', 0, h + 0.3, 0.5, 9.6, { color: RED }); b.at(0, h + 1.35, z + 0.08, () => lyre(b, 0, 0, 0, 1.8))
+  sheet(b, -W + 0.2, W - 0.2, 0.3, h, 0.57, RED); sheet(b, -1.7, 1.7, 0.6, 5.3, 0.6, DARK, 1, 0.8); b.box(0, 5.3, 0.62, 4, 0.36, 0.3, MARBLE, 'flrd'); for (const s of both) { b.box(s * 1.85, 0.3, 0.64, 0.3, 5, 0.2, MARBLE, 'flr'); for (const x of [2.9, 5.8]) { b.at(s * x, 0, 0.6, () => column(b, 0, 0, h - FLOOR, 0.34, { kind: 'leafy', n: 6, half: 1 })) } panel(b, s * 4.35, 1.6, 0.56, 1.7, 2.8, OCHRE, 1, 1) }
+  b.box(0, 0, 0.75, 2 * W, 0.32, 0.5, TRAV, near(b) ? 'ftlr' : 'f'); b.at(0, 0.3, 0.74, () => { statue(b, 0, { y: 0.9, robe: 0xc9a06a, skin: 0xb8813a, s: 1.4, plinth: 0.62 }) }); lamp(b, 0, 3.6, 1.6, 4)
+}
+function philFront(b) { // the street side: a walk between two rows of nothing but light, and the lyre over the gate
+  const X = PW / 2, h = 5.4
+  b.box(0, h, -1, PW, 0.62, 0.9, MARBLE, b.level ? 'fbd' : 'f'); slope(b, -X, X, 0.4, h + 0.55, -2, h + 1.75, { under: UNDER }); slope(b, -X, X, -4.3, h + 0.4, -2, h + 1.75, { under: UNDER })
+  b.box(0.4, h + 0.5, -0.85, 7, 1.15, 1.3, MARBLE, b.level ? 'fblr' : 'f'); b.tri([-3.3, h + 1.65, -0.15], [4.1, h + 1.65, -0.15], [0.4, h + 3.7, -0.15], b.level ? 0x2f5f78 : 0xb9b0a0); if (!b.level) return
+  b.box(0, h - 0.1, -3.7, PW, 0.24, 0.24, CREAM, near(b) ? 'fbd' : 'b'); for (const s of both) b.at(0.4, 0, -1, () => slope(b, -1.2, 1.2, 4, h + 1.55, 0, h + 3.9, { step: 1.2, under: UNDER }), (s * pi) / 2); b.tri([4.1, h + 1.65, -1.7], [-3.3, h + 1.65, -1.7], [0.4, h + 3.7, -1.7], CREAM)
+  letters(b, (u, v, e) => [0.4 + u, v, -0.19 + e], 'PHILIPPI', 0, h + 1.08, 0.5, 5.2, { color: RED }); lyre(b, 0.4, h + 1.8, -0.05, 1.35); if (near(b)) for (const x of [-9.625, -5.625, 6.375, 10.375]) beam(b, [x, h - 1.1, -1.3], [x, h, -3.6], 0.1, CREAM)
+}
+function philFloor(b) { // the court: a great round in the paving with nine rays, one to a Muse
+  const X = 12.4, Z = 18.2; flat(b, -X, X, -Z, Z, FLOOR, b.level ? 0xe9d8b4 : 0xd3c29c); if (!b.level) return
+  const n = near(b) ? 18 : 9, ring = (r, i, c) => { for (const j of range(n)) { const a = (j * tau) / n, e = ((j + 1) * tau) / n; b.tri([0, FLOOR + 0.02 * i, 0], [cos(e) * r, FLOOR + 0.02 * i, sin(e) * r], [cos(a) * r, FLOOR + 0.02 * i, sin(a) * r], c(j)) } }
+  ring(7.4, 1, () => 0x7f4a40); ring(6.9, 2, (j) => (near(b) ? j % 2 : 0) ? 0xf0dfbc : [0xc98a68, 0x8fa89c, 0xd9b36a][floor(j / (near(b) ? 2 : 1)) % 3]); ring(2, 3, () => 0x2f5f78)
+  if (!near(b)) return
+  b.quad([-0.9, FLOOR + 0.08, 1], [-0.45, FLOOR + 0.08, 1.2], [-0.45, FLOOR + 0.08, -1.2], [-1.1, FLOOR + 0.08, -0.9], OCHRE); b.quad([0.45, FLOOR + 0.08, 1.2], [0.9, FLOOR + 0.08, 1], [1.1, FLOOR + 0.08, -0.9], [0.45, FLOOR + 0.08, -1.2], OCHRE); flat(b, -0.6, 0.6, 0.9, 1.3, FLOOR + 0.09, OCHRE)
+  for (const s of both) { for (const t of both) { flat(b, s * 8.8 - 1.7, s * 8.8 + 1.7, t * 13.2 - 3.4, t * 13.2 + 3.4, FLOOR + 0.02, 0x7f4a40); flat(b, s * 8.8 - 1.45, s * 8.8 + 1.45, t * 13.2 - 3.15, t * 13.2 + 3.15, FLOOR + 0.03, 0xd9b36a); for (const j of range(3)) b.quad([s * 8.8 - 1, FLOOR + 0.05, t * 13.2 - 2.1 + j * 2.1], [s * 8.8, FLOOR + 0.05, t * 13.2 - 1.2 + j * 2.1], [s * 8.8 + 1, FLOOR + 0.05, t * 13.2 - 2.1 + j * 2.1], [s * 8.8, FLOOR + 0.05, t * 13.2 - 3 + j * 2.1], j % 2 ? 0xf0dfbc : 0xc98a68) } }
+}
+function wigs(b) { // Ovid: hair is bought openly, before the eyes of Hercules and the Muses
+  if (!b.level) return
+  b.box(0, 0.85, 2.5, 2.6, 0.1, 0.8, PLANK, near(b) ? 'fblrtd' : 'ft'); b.flag(3, () => sheet(b, -1.3, 1.3, 0.2, 0.86, 2.88, 0xffffff)); for (const t of both) b.box(t * 1.2, 0, 1.2, 0.12, 2.5, 0.12, P.wood, 'fblr'); b.box(0, 2.4, 1.2, 2.6, 0.1, 0.1, P.wood, 'fbd')
+  for (const [i, x] of [-0.95, -0.32, 0.32, 0.95].entries()) { const c = [0xd9a441, 0x3a1f1c, 0xa8482a, 0xe3c27a][i]; b.at(x, 0.95, 2.5, () => { b.lathe([[0.07, 0], [0.09, 0.2]], 4, PLANK2); b.lathe([[0.17, 0.18], [0.24, 0.42], [0, 0.62]], near(b) ? 6 : 4, c) }); if (near(b)) b.quad([x - 0.14, 1.6, 1.28], [x + 0.14, 1.6, 1.28], [x + 0.08, 2.4, 1.28], [x - 0.08, 2.4, 1.28], [0xa8482a, 0xe3c27a, 0xd9a441, 0x3a1f1c][i]) }
+  man(b, -0.4, 1.75, 0, { hands: [[-0.26, 1.15, 0.45], [0.34, 1.35, 0.5]], c: CREAM })
+}
+function player(b) { // on a stool, playing; a boy stands and listens
+  if (!b.level) return
+  b.box(0, 0, 2, 0.6, 0.55, 0.55, PLANK2, near(b) ? 'fblrt' : 'f'); man(b, 0, 2, 0, { sit: 0.28, hands: [[-0.2, 1.2, 0.42], [0.18, 1.35, 0.46]] }); if (near(b)) { lyre(b, -0.02, 0.82, 2.5, 0.72); for (const e of both) b.limb([e * 0.15, 0.6, 2.2], [e * 0.17, FLOOR, 2.6], 0.13, 0.1, SKIN, 4) }
+  b.at(1.25, FLOOR, 2.2, () => man(b, 0, 0, 0, { y: 0, c: OCHRE, hands: [[-0.2, 1, 0.3], [0.2, 1, 0.3]] }), -0.9, 0.72)
+}
+// ---- Minucia: corn against tickets
+const MW = 18.75, MD = 28.75, GRAIN = 0xe0b24a
+function minSide(b) { // 28.75 m: four counters with numbers over them
+  walk(b, MD, { h: 5.8, deep: 3.7, field: [OCHRE, RED], ends: [1, 1] }); if (!b.level) return
+  for (const i of range(4)) { const x = -7.2 + i * 4.8; sheet(b, x - 1.35, x + 1.35, 1.05, 3.1, 0.94, DARK); b.box(x, 0.9, 1.15, 3, 0.16, 0.8, TRAV, near(b) ? 'fblrt' : 'ft'); b.box(x, 3.1, 1, 3.1, 0.62, 0.22, CREAM, near(b) ? 'fblrtd' : 'f'); if (near(b)) for (const j of range(4)) b.box(x - 1 + j * 0.66, 1.05, 0.98, 0.07, 2.05, 0.07, 0x5b5a5e, 'flr') }
+}
+const NUMBERS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']
+const number = (t) => (b) => { if (b.level) flatLetters(b, (u, v, h) => [u, v, h], t, 0, 0, 0.42, 0.34 * t.length, { color: RED, h: 0 }) }
+function minServe(b) { // one clerk pours a measure of corn into a sack, one man holds it open
+  if (!b.level) return
+  man(b, -0.75, 1.9, 0.9, { hands: [[-0.2, 1.4, 0.5], [0.24, 1.4, 0.52]] }); b.at(-0.28, 1.5, 2.25, () => b.lathe([[0.24, 0], [0.26, 0.42], [0.1, 0.4]], near(b) ? 7 : 4, [PLANK2, GRAIN]), 0, 1, 0, -0.9)
+  if (near(b)) b.quad([0.02, 0.85, 2.35], [0.2, 0.85, 2.35], [0.16, 1.6, 2.32], [0.04, 1.6, 2.32], GRAIN); b.at(0.12, FLOOR, 2.35, () => b.lathe([[0.3, 0], [0.42, 0.3], [0.34, 0.66], [0, 0.6]], near(b) ? 7 : 4, [P.sack, P.sack, GRAIN]))
+  man(b, 0.95, 2.1, -1.2, { c: 0xb5623a, hands: [[-0.2, 0.85, 0.5], [0.2, 0.85, 0.5]] })
+}
+function minWait(b) { // two who wait their turn, tickets in hand
+  if (!b.level) return
+  for (const [i, x] of [-0.55, 0.6].entries()) { man(b, x, 2.1, pi / 2 - 0.3 * i, { c: i ? 0x6f8d42 : 0xffffff, hands: [[-0.26, 0.8, 0.12], [0.22, 1.25, 0.4]] }); if (near(b)) b.box(x + 0.42, 1.36, 1.88 - 0.05 * i, 0.03, 0.22, 0.16, CREAM, 'fblrt') }
+}
+function minCorn(b) { heap(b, 0, 2, 0.95, 1.15, FLOOR, GRAIN); if (!b.level) return; b.at(1.25, FLOOR, 2.1, () => b.lathe([[0.34, 0], [0.38, 0.55], [0.3, 0.5]], near(b) ? 7 : 4, [PLANK2, GRAIN])); if (near(b)) for (const i of range(2)) b.at(-1.4, FLOOR + 0.05 + i * 0.5, 1.7 + 0.1 * i, () => bag(b, P.sack), 0.2, 0.85) }
+function minBack(b) { // Hercules the Guardian in bronze, before a painted wall
+  walk(b, MW, { h: 5.8, deep: 3.7, field: [RED, OCHRE], inside: 0.5, ends: [1, 1] }); b.box(0, 0, 0.29, 5.6, 8, 0.5, CREAM, b.level ? 'fblrt' : 'f'); if (!b.level) return
+  sheet(b, -2.5, 2.5, 0.4, 7.4, 0.57, 0x2f5f78); b.box(0, 7.9, 0.5, 6.1, 0.4, 1.3, MARBLE, near(b) ? 'fblrtd' : 'ft'); for (const s of both) { b.box(s * 2.65, 0, 0.55, 0.5, 7.9, 0.4, MARBLE, 'flr'); panel(b, s * 5.8, 1.5, 0.5, 4, 2.4, OCHRE, 1, 1) }
+  b.at(0, 0, 0.8, () => { b.box(0, 0, 0, 1.2, 1.5, 0.6, TRAV, near(b) ? 'fblrt' : 'f'); b.at(0, 1.5, 0, () => { const c = 0xb8813a, d = 0x8f5f2a; for (const s of both) b.limb([s * 0.2, 0, 0], [s * 0.17, 1.3, 0], 0.15, 0.2, c, near(b) ? 6 : 4); b.lathe([[0.3, 1.15, 0.9], [0.27, 1.5], [0.44, 2.05], [0.2, 2.3]], near(b) ? 7 : 4, c); b.lathe([[0.15, 2.25], [0.25, 2.5], [0.2, 2.75], [0, 2.86]], near(b) ? 6 : 4, c); b.limb([0.42, 2.1, 0], [0.62, 1.3, 0.1], 0.14, 0.1, c, 4); b.limb([0.62, 1.35, 0.1], [0.72, 0, 0.12], 0.08, 0.17, d, 5); b.limb([-0.42, 2.1, 0], [-0.55, 1.25, 0.25], 0.14, 0.1, c, 4); b.quad([-0.75, 0.6, 0.26], [-0.4, 0.5, 0.26], [-0.38, 1.4, 0.26], [-0.72, 1.4, 0.26], d) }) })
+  if (near(b)) flatLetters(b, (u, v, e) => [u, v, 1.2 + e], 'CVSTODI', 0, 0.85, 0.26, 1.05, { color: RED, h: 0.01 }); lamp(b, 0, 3.4, 1.6, 4)
+}
+function minFront(b) { // the street side: ears of corn over the gate, awnings, a measure hung out as the sign
+  const X = MW / 2, h = 5
+  b.box(0, h, -1, MW, 0.6, 0.85, CREAM, b.level ? 'fbd' : 'f'); slope(b, -X, X, 0.4, h + 0.5, -1.9, h + 1.6, { under: UNDER }); slope(b, -X, X, -4, h + 0.35, -1.9, h + 1.6, { under: UNDER }); b.box(0, h + 0.5, -0.8, 7.4, 2.3, 1.1, CREAM, b.level ? 'fblrt' : 'f'); if (!b.level) return
+  b.box(0, h + 2.8, -0.8, 7.9, 0.24, 1.5, MARBLE, near(b) ? 'fblrtd' : 'ft'); b.box(0, h - 0.05, -3.45, MW, 0.24, 0.24, CREAM, near(b) ? 'fbd' : 'b'); letters(b, (u, v, e) => [u, v, -0.24 + e], 'MINVCIA', 0, h + 1.4, 0.9, 4.4, { color: RED })
+  for (const s of both) { const n = near(b) ? 5 : 2; for (const i of range(n)) { const y = h + 0.8 + (i * 1.5) / n; for (const t of both) b.quad([s * 3.05, y, -0.22], [s * 3.05 + t * 0.34, y + 0.22, -0.2], [s * 3.05 + t * 0.3, y + 0.52, -0.2], [s * 3.05, y + 0.3, -0.22], GRAIN) } } // an ear of corn at each side
+  b.sway(0.03, () => { for (const s of both) { const x = s * 7.5; b.flag(3, () => b.quad([x - 1.5, 3.4, 0.5], [x + 1.5, 3.4, 0.5], [x + 1.5, 4.7, -0.7], [x - 1.5, 4.7, -0.7], 0xffffff)); if (near(b)) b.quad([x - 1.5, 3.1, 0.52], [x + 1.5, 3.1, 0.52], [x + 1.5, 3.4, 0.5], [x - 1.5, 3.4, 0.5], CREAM) } })
+}
+function minFloor(b) { // rough paving in two tones, spilt corn, chalk numbers where the lines form
+  const X = 8.7, Z = 13.8; flat(b, -X, X, -Z, Z, FLOOR, b.level ? 0xd8c39a : 0xcbb58a); if (!near(b)) return
+  for (const i of range(5)) for (const j of range(8)) if ((i + j) % 2) flat(b, -X + i * 3.48 + 0.06, -X + (i + 1) * 3.48 - 0.06, -Z + j * 3.45 + 0.06, -Z + (j + 1) * 3.45 - 0.06, FLOOR + 0.02, (i * 2 + j) % 3 ? 0xc8ab7d : 0xbf9a72)
+  for (const s of both) for (const i of range(4)) { const x = s * 4.6, z = -7.2 + i * 4.8; flat(b, x - 1.5, x + 1.5, z - 0.62, z - 0.52, FLOOR + 0.04, CREAM); flat(b, x - 1.5, x + 1.5, z + 0.52, z + 0.62, FLOOR + 0.04, CREAM) }
+  for (const i of range(14)) { const x = -5.6 + 11 * fleck(i, 3), z = -9 + 18 * fleck(i, 8), k = 0.2 + 0.25 * fleck(i, 1); b.quad([x - k, FLOOR + 0.05, z], [x, FLOOR + 0.05, z + k * 0.7], [x + k * 1.3, FLOOR + 0.05, z], [x, FLOOR + 0.05, z - k * 0.8], GRAIN) }
+  coil(b, 2.6, -11, 0.45); tray(b, -2.8, 9.6, GRAIN)
+}
+const minColumn = (b) => column(b, 0, 0, h5, 0.36, { stone: CREAM, foot: 0xc85a3c, n: 7 }), h5 = 4.85
+const philColumn = (b) => column(b, 0, 0, 5.25, 0.36, { stone: MARBLE, kind: 'leafy', n: 7 })
 // ---------------------------------------------------------------- somebody at work, and a bench
 const teller = (b) => man(b, 0, 0, 0, { hands: [[-0.26, 1.15, 0.5], [0.22, 1.32, 0.44]], y: 0 })
 const place = (draw) => ({ step: 0.006, draw })
@@ -532,6 +699,9 @@ export default {
     'ship-front': shipFront, 'ship-back': shipBack, windlass, 'ship-tall': shipTall, 'ship-low': shipLow, 'ship-post': shipPost, 'ship-ram': shipRam, 'ship-slip': shipSlip, 'ship-keel': shipKeel, 'ship-gear': shipGear, caulker, 'ship-new': (b) => ship(b, true), 'ship-old': (b) => ship(b, false), 'ship-wall': shipWall, 'ship-tools': shipTools,
     'salt-bay': saltBay, 'salt-end': saltEnd, 'salt-patch': saltPatch, 'salt-hoist': saltHoist, 'salt-heap': saltHeap, 'salt-sacks': saltSacks, 'salt-scale': saltScale, 'salt-door': saltDoor, 'salt-sign': saltSign, mule,
     'livia-front': liviaFront, 'livia-column': liviaColumn, 'livia-inner': liviaInner, 'livia-half': liviaHalf, 'livia-rail': liviaRail, 'livia-back': liviaBack, 'livia-side': liviaSide, concord, fountain, vine, 'vine-stem': vineStem, 'livia-floor': liviaFloor, 'livia-gate': liviaGate, vinedresser, bench: benchSeat,
+    'oct-bay': (b) => octBay(b, 0), 'oct-bay-b': (b) => octBay(b, 1), 'oct-column': octColumn, 'oct-half': octHalf, 'oct-shield': shield, 'oct-gate': octGate, 'oct-end': octEnd, 'oct-prow': octProw, 'oct-painter': octPainter, polisher,
+    'phil-side': philSide, 'phil-temple': philTemple, 'phil-front': philFront, 'phil-floor': philFloor, 'phil-column': philColumn, ...Object.fromEntries(range(4).map((i) => ['muse-' + i, muse(i)])), wigs, player,
+    'min-side': minSide, 'min-back': minBack, 'min-front': minFront, 'min-floor': minFloor, 'min-column': minColumn, 'min-serve': minServe, 'min-wait': minWait, 'min-corn': minCorn, ...Object.fromEntries(NUMBERS.map((t) => ['number-' + t, { step: 0.004, draw: number(t) }])),
     teller,
   }),
 }
