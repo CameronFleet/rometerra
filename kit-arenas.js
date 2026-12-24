@@ -97,7 +97,7 @@ function castrense(o) {
 // of the open sand; solid: [x, z, w, d] of whatever stands inside it; watch: spots by the edge with the whole sand in view.
 export const grounds = {
   nerocircus: { kind: 'race', middle: [0, -42], half: [12.4, 46], bend: { z: -76.4, r: 12.4 }, barrier: { x: 0, z: -42, w: 6, d: 70 }, posts: [[0, -7], [0, -77]], gates: [{ x: -10.9, z: 87.6, w: 3.4 }, { x: 0, z: 87.6, w: 10.8 }, { x: 10.9, z: 87.6, w: 3.4 }], clear: { x: [-12, 12], z: [-6, 85] }, solid: [[-7.25, 87.6, 3.5, 3.4], [7.25, 87.6, 3.5, 3.4]], watch: [[0, 94], [-10.8, 60], [10.8, 60]] },
-  ludus: { kind: 'bout', middle: [0, 0], half: [14, 11.5], ring: 11.5, gates: [{ x: 0, z: 17.5, w: 6.4 }, { x: 0, z: -12.3, w: 5.8 }], solid: [...LUD.posts.map((p) => [...p, 1.7, 1.7]), ...LUD.racks.map((p) => [...p, 6.8, 2]), ...LUD.fountains.map((p) => [...p, 2.2, 3])], watch: [[-3, 15], [3, 15], [0, -14.5]] },
+  ludus: { kind: 'bout', middle: [0, 0], half: [17.7, 11.8], ring: 11.5, gates: [{ x: 0, z: 17.5, w: 6.4 }, { x: 0, z: -12.3, w: 5.8 }], solid: [[0, -12.3, 1.7, 1.7], ...LUD.posts.map((p) => [...p, 1.7, 1.7]), ...LUD.racks.map((p) => [...p, 6.8, 2]), ...LUD.fountains.map((p) => [...p, 2.2, 3])], watch: [[-3, 15], [3, 15], [0, -14.5]] },
   castrense: { kind: 'bout', middle: [0, 0], half: [13.4, 19], gates: [{ x: 0, z: 20, w: 7.2 }, { x: 0, z: -20.2, w: 3.2, shut: true }], start: [0, -17.5], solid: [], watch: [[-2, 22], [2, 22]] },
 }
 const MAKE = { nerocircus, ludus, castrense, stadium, northcircus, hadriancircus, taurus }

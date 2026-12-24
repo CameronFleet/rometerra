@@ -655,10 +655,19 @@ function ludFountain(b) { // one of the corner fountains: a three-sided basin
   ring(R, 0.75, R - 0.2, 0.75, MARBLE); b.tri(...T(R - 0.2, 0.66), POOL); b.lathe([[0.2, 0.6], [0.14, 1.5], [0.42, 1.75], [0.36, 1.8]], near(b) ? 7 : 4, [TRAV, TRAV, MARBLE])
   if (near(b)) { b.at(0, 1.78, 0, () => b.lathe([[0.07, 0], [0.03, 0.4], [0, 0.45]], 4, [1.35, 1.5, 1.5])); for (const i of range(3)) { const a = (i * tau) / 3 + pi / 3; b.limb([0.38 * sin(a), 1.74, 0.38 * cos(a)], [0.46 * sin(a), 0.68, 0.46 * cos(a)], 0.03, 0.05, [1.35, 1.5, 1.5], 3, false) } }
 }
-function ludFloor(b) { // brown earth round it, the ring of paler sand in the middle
-  flat(b, -27.5, 27.5, -18, 18, FLOOR - 0.03, b.level ? 0xcfb283 : SAND2); flat(b, -3.6, 3.6, 18, 18.7, FLOOR - 0.03, TRAV); if (!b.level) return
-  const n = near(b) ? 24 : 12, p = (i, k) => [14.2 * k * sin((i * tau) / n), FLOOR, 11.9 * k * cos((i * tau) / n)]; for (const i of range(n)) { b.tri([0, FLOOR, 0], p(i, 0.8), p(i + 1, 0.8), 0xe8cb98); b.quad(p(i, 0.8), p(i, 1), p(i + 1, 1), p(i + 1, 0.8), SAND) }
-  if (near(b)) for (const i of range(6)) patch(b, (fleck(i, 3) - 0.5) * 18, (fleck(i, 8) - 0.5) * 15, 1.1 + fleck(i, 2), 0.7, FLOOR + 0.02, i % 2 ? SAND2 : 0xecd3a6)
+// The arena in the middle is an oval, three to two like the lot (and like the real one, 63 by 42 m): pale sand inside a low kerb
+// one steps over. It is as wide as the ground allows between the colonnade and the way in.
+const LA = 17.7, LO = 11.8
+function ludFloor(b) {
+  flat(b, -27.5, 27.5, -18, 18, FLOOR - 0.03, 0xc4a373); flat(b, -3.6, 3.6, 18, 18.7, FLOOR - 0.03, TRAV)
+  const n = near(b) ? 32 : b.level ? 16 : 10, p = (i, o = 0, y = FLOOR) => [(LA + o) * sin((i * tau) / n), y, (LO + o) * cos((i * tau) / n)], c = (i, k) => p(i).map((q, j) => (j === 1 ? q : q * k))
+  for (const i of range(n)) { if (!b.level) { b.tri([0, FLOOR, 0], p(i), p(i + 1), 0xe8cb98); continue } b.tri([0, FLOOR, 0], c(i, 0.82), c(i + 1, 0.82), 0xe8cb98); b.quad(c(i, 0.82), p(i), p(i + 1), c(i + 1, 0.82), 0xe1c08a) }
+  if (!b.level) return
+  for (const i of range(n)) { // the kerb, red on its inner face, open towards the way in
+    const m = p(i + 0.5); if (m[2] > 0 && Math.abs(m[0]) < 3.3) continue
+    const y = FLOOR + 0.17; b.quad(p(i, 0, y), p(i, 0.55, y), p(i + 1, 0.55, y), p(i + 1, 0, y), TRAV); b.quad(p(i), p(i, 0, y), p(i + 1, 0, y), p(i + 1), RED); b.quad(p(i, 0.55, y), p(i, 0.55, FLOOR - 0.03), p(i + 1, 0.55, FLOOR - 0.03), p(i + 1, 0.55, y), dim(TRAV, 0.85))
+  }
+  if (near(b)) for (const i of range(6)) patch(b, (fleck(i, 3) - 0.5) * 20, (fleck(i, 8) - 0.5) * 15, 1.1 + fleck(i, 2), 0.7, FLOOR + 0.02, i % 2 ? SAND2 : 0xecd3a6)
 }
 // ---------------------------------------------------------------- the Amphitheatrum Castrense: red brick, three storeys, built into the city's wall
 const CA = 14.5, CB = 20.5, CO = 14.4, CK = 0.88, CW = 4.05, CH = 12.6, CQ = [8, 1.2, 2.6, 1.2, 0.76], cov = round_(CA, CB, CK)
