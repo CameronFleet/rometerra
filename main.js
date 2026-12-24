@@ -10,7 +10,7 @@ import { scene, listQuests, tales, trackedExtra, progressTale, taleStep } from '
 import { speak } from './conversation.js'
 import { purse } from './presentation.js' // M1 hook
 import { laboratory, badge } from './testing.js'
-import { questSkip } from './quest-skip.js'
+import { questSkip, phoneThings, begun } from './quest-skip.js'
 import { walkCard, pickedPlace, walkHtml, walkRange, metresLeft } from './walk-card.js'
 import { journey, cancelPath, radarWidth, resizeGesture, radarZoom, clampZoom } from './roads.js'
 import { showKit } from './preview.js'
@@ -129,7 +129,7 @@ try {
   s = fresh()
   storage = false
 }
-if (!returning) s = newJourney()
+if (!returning) s = Object.assign(newJourney(), phoneThings(visit)) // (after Start fresh the sound and such are as they were: quest-skip.js)
 function teach(key) {
   if (!advanceLesson(s, key)) return
   save()
@@ -2504,6 +2504,21 @@ const tools = laboratory(s, {
     view.dress()
   },
 })
+// A new game, from the title page on: Restart / New game, and Start fresh.
+function beginAgain(next) {
+  stop()
+  unread = false
+  uncopied = null
+  replaceSave(s, next)
+  p.x = s.x
+  p.z = s.z
+  tab.claim()
+  tab.forget()
+  save('chosen')
+  erasing = true
+  if (storage) localStorage.removeItem(saveKey)
+  location.reload()
+}
 const skip = questSkip({
   s, p, key: saveKey, btn, m1, placeOf, stepHint, save, hud, close,
   busy: () => legion.active() || (sand.active() && !m1.fighting()),
@@ -2525,6 +2540,7 @@ const skip = questSkip({
     view.face({ x: at.x, z: at.z }, p)
     globalThis.__cam?.(Math.atan2(p.x - at.x, p.z - at.z), 0.3, 13)
   },
+  fresh: () => beginAgain(newJourney()),
   // The copy in the save's place, letter for letter, then the page loads again with it: from here on this tab writes nothing.
   back(raw, done) {
     tab.aside(asSaved())
@@ -3015,18 +3031,7 @@ function act(value) {
     case 'erase': {
       const next = restart(page, a)
       if (!next) return
-      stop()
-      unread = false
-      uncopied = null
-      replaceSave(s, next)
-      p.x = s.x
-      p.z = s.z
-      tab.claim()
-      tab.forget()
-      save('chosen')
-      erasing = true
-      if (storage) localStorage.removeItem(saveKey)
-      location.reload()
+      beginAgain(next)
       break
     }
     case 'trade':
@@ -4010,6 +4015,7 @@ $('#begin').onclick = () => {
   if (tab.moved()) return goes(visit) < 3 ? goOnHere() : stepAside()
   setTimeout(() => arrived(visit), 3500) // (once nothing can come in late any more)
   playing = true
+  begun(visit)
   tab.claim()
   welcome.remove()
   document.body.classList.remove('opening')

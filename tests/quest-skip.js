@@ -16,7 +16,7 @@ const browser = await webkit.launch()
 let bad = 0
 const ok = (yes, what) => (console.log((yes ? 'OK ' : 'FAIL ') + what), yes || bad++, yes)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-const copyKey = saveKey + ':before-skip'
+const copyKey = saveKey + ':before-skip', freshKey = saveKey + ':before-fresh'
 // A game some way on: quests done, money, a bout on record.
 export function some() {
   const s = fresh()
@@ -26,13 +26,13 @@ export function some() {
   delete s.intro
   return s
 }
-async function open(save, { w = 393, h = 659, touch = true } = {}) {
+async function open(save, { w = 393, h = 659, touch = true, more = {}, begin = true } = {}) {
   const ctx = await browser.newContext({ ...(touch ? devices['iPhone 13'] : {}), viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1 })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => ok(false, 'page error ' + e.message))
   await page.route('**/main.js*', async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()) + '\n;window.__t={p,s,m1,patrol,sand,travel,get view(){return view},get page(){return page}}' }) })
   // __first: what was in the store as the page began to load, before the game touched it.
-  await page.addInitScript(([k, text]) => { if (!localStorage.getItem('rometerra.guide')) { localStorage.setItem('rometerra.guide', '{"off":true}'); if (text) localStorage.setItem(k, text) } window.__first = localStorage.getItem(k) }, [saveKey, save && JSON.stringify(saveFile(save))])
+  await page.addInitScript(([k, text, more]) => { if (!sessionStorage.getItem('put')) { sessionStorage.setItem('put', 1); for (const [q, v] of Object.entries(more)) localStorage.setItem(q, v); localStorage.setItem('rometerra.guide', '{"off":true}'); if (text) localStorage.setItem(k, text) } window.__first = localStorage.getItem(k) }, [saveKey, save && JSON.stringify(saveFile(save)), more])
   await page.goto('http://127.0.0.1:' + server.address().port + '/?hour=11')
   await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 })
   const press = async (sel) => { const el = page.locator(sel).first(); await el.scrollIntoViewIfNeeded(); touch ? await el.tap() : await el.click() }
@@ -60,6 +60,10 @@ async function open(save, { w = 393, h = 659, touch = true } = {}) {
       }
       return false
     },
+    ready: async () => { await wait(1200); await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 }) },
+    async fresh() { await g.testing(); await press('[data-act="qskip fresh"]'); await wait(300); await press('[data-act="qskip freshYes"]'); await g.ready() },
+    async back(n) { await g.testing(); await press(`[data-act="qskip back ${n}"]`); await wait(200); await press(`[data-act="qskip backYes ${n}"]`); await g.ready(); await wait(4500) },
+    copies: () => page.evaluate((ks) => ks.map((k) => localStorage.getItem(k)?.replace(/^\d+\n/, '') ?? null), [copyKey, freshKey]),
     // Talk, pages and films: on to the end of what is open.
     async on() {
       for (let i = 0; i < 40; i++) {
@@ -71,7 +75,7 @@ async function open(save, { w = 393, h = 659, touch = true } = {}) {
       }
     },
   }
-  await press('#begin'); await wait(3500)
+  if (begin) { await press('#begin'); await wait(3500) }
   return g
 }
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -83,7 +87,7 @@ const run = {
     await g.on()
     await g.testing(); await g.shot('new-1-testing')
     ok((await g.page.locator('.skipRow b').first().textContent()) === quests[NAME].name, 'the games stand first')
-    ok(!(await g.seen('.skipCopy')), 'no copy before the first use')
+    ok(!(await g.seen('[data-act^="qskip back "]')), 'no copy before the first use')
     const t = Date.now()
     await g.press(`[data-act="qskip start ${NAME}"]`); await wait(2800)
     let a = await g.at()
@@ -102,15 +106,15 @@ const run = {
     await g.shot('new-4-step')
     // One tap only asks; Keep playing and a tap elsewhere take the question away; nothing is written.
     const same = async (what) => { const b = await g.at(); ok(b.quests[NAME]?.at === 2 && (await g.store(copyKey)) === copy && b.page === 'Settings', what) }
-    await g.press('[data-act="qskip back"]'); await wait(300)
+    await g.press('[data-act^="qskip back "]'); await wait(300)
     ok(/^This drops everything since \d\d:\d\d\.$/.test(await g.page.locator('.skipCopy b').textContent()), 'the first tap asks'); await same('and changes nothing'); await g.shot('new-4b-ask')
-    await g.press('[data-act="qskip backNo"]'); await wait(300); ok(!(await g.seen('[data-act="qskip backYes"]')), 'Keep playing takes it away'); await same('and changes nothing')
-    const b0 = await g.page.locator('[data-act="qskip back"]').boundingBox()
+    await g.press('[data-act="qskip no"]'); await wait(300); ok(!(await g.seen('[data-act^="qskip backYes"]')), 'Keep playing takes it away'); await same('and changes nothing')
+    const b0 = await g.page.locator('[data-act^="qskip back "]').boundingBox()
     for (let i = 0; i < 2; i++) await g.page.touchscreen.tap(b0.x + b0.width / 2, b0.y + b0.height / 2)
     await wait(500); await same('a double tap changes nothing')
-    await g.press('[data-act="qskip back"]'); await g.press('.skipRow b'); await wait(300); ok(!(await g.seen('[data-act="qskip backYes"]')), 'so does a tap elsewhere in the panel')
-    await g.press('[data-act="qskip back"]'); await g.press('#veil .close'); await g.testing(); ok(!(await g.seen('[data-act="qskip backYes"]')), 'and leaving Settings'); await same('all of it changes nothing')
-    await g.press('[data-act="qskip back"]'); await g.press('[data-act="qskip backYes"]')
+    await g.press('[data-act^="qskip back "]'); await g.press('.skipRow b'); await wait(300); ok(!(await g.seen('[data-act^="qskip backYes"]')), 'so does a tap elsewhere in the panel')
+    await g.press('[data-act^="qskip back "]'); await g.press('#veil .close'); await g.testing(); ok(!(await g.seen('[data-act^="qskip backYes"]')), 'and leaving Settings'); await same('all of it changes nothing')
+    await g.press('[data-act^="qskip back "]'); await g.press('[data-act^="qskip backYes"]')
     await g.page.waitForFunction(() => !window.__t?.s?.focus?.includes('wall') && window.__t?.view, null, { timeout: 90000 }); await wait(4500)
     const raw = copy.slice(copy.indexOf('\n') + 1)
     ok((await g.page.evaluate(() => __first)) === raw, 'put back letter for letter')
@@ -180,7 +184,7 @@ const run = {
     const g = await open(some(), { w: 734, h: 343 })
     await g.testing(); await g.press('[data-act="qskip start vesta"]'); await wait(2500); await g.on(); await g.testing(); await g.shot('side-1')
     await g.press('[data-act="qskip step vesta"]'); await wait(500); await g.shot('side-2')
-    await g.press('[data-act="qskip back"]'); await wait(300); await g.shot('side-3-ask')
+    await g.press('[data-act^="qskip back "]'); await wait(300); await g.shot('side-3-ask')
     ok((await g.page.evaluate(() => { const e = document.querySelector('#questSkip'); return e.scrollWidth <= e.clientWidth + 1 })), 'nothing hangs over the side')
     ok((await g.at()).quests.vesta.at >= 2, 'sideways: a step finished')
   },
@@ -189,7 +193,7 @@ const run = {
     await g.row('start', NAME); await g.shot('laptop-1-gaius'); await g.testing(); await g.shot('laptop-2')
     await g.press(`[data-act="qskip done ${NAME}"]`); await wait(600)
     ok((await g.at()).quests[NAME].done, 'laptop: marked as done')
-    await g.press('[data-act="qskip back"]'); await wait(300); await g.shot('laptop-3-ask'); await g.press('[data-act="qskip backYes"]'); await g.page.waitForFunction((n) => window.__t?.view && !__t.s.quests[n], NAME, { timeout: 90000 }); await wait(4500)
+    await g.press('[data-act^="qskip back "]'); await wait(300); await g.shot('laptop-3-ask'); await g.press('[data-act^="qskip backYes"]'); await g.page.waitForFunction((n) => window.__t?.view && !__t.s.quests[n], NAME, { timeout: 90000 }); await wait(4500)
     ok((await g.at()).gold === 50, 'laptop: put back')
   },
   // Two tabs: this one skipped, the other was begun after it and played on. Put back from there, the first tab writes nothing over it.
@@ -200,17 +204,110 @@ const run = {
     const b = await g.page.context().newPage()
     await b.goto(g.page.url()); await b.waitForSelector('#begin'); await b.tap('#begin'); await wait(5000)
     ok(await g.seen('#otherTab'), 'the first tab has stopped')
-    await b.tap('nav [data-open="Settings"]'); await b.tap('#testing summary'); await b.tap('[data-act="qskip back"]'); await b.tap('[data-act="qskip backYes"]'); await wait(12000)
+    await b.tap('nav [data-open="Settings"]'); await b.tap('#testing summary'); await b.tap('[data-act^="qskip back "]'); await b.tap('[data-act^="qskip backYes"]'); await wait(12000)
     await g.page.close({ runBeforeUnload: true }); await wait(1500)
     const now = await b.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey), then = JSON.parse(raw)
     ok(!now.quests[NAME] && now.gold === then.gold && !now.test && JSON.stringify(now.quests) === JSON.stringify(then.quests), 'two tabs: put back, and it stays')
   },
+  // Start fresh, from a game far on: the very game a first visit gets, through the first lessons; and back.
+  async fresh() {
+    const old = some(); Object.assign(old, { sound: false, volume: 30, gold: 900 })
+    const g = await open(old, { more: { 'via-sacra-name': 'Marcus', 'rometerra-eyes': '1' } }), first = await open(null, { begin: false })
+    await g.testing(); await g.shot('fresh-1-none')
+    const before = await g.at(), box = await g.page.locator('[data-act="qskip fresh"]').boundingBox()
+    await g.press('[data-act="qskip fresh"]'); await wait(300); await g.shot('fresh-2-ask')
+    ok(/Your game is copied first\.$/.test(await g.page.locator('.skipCopy b').textContent()), 'the first tap asks')
+    await g.press('[data-act="qskip no"]'); await wait(300)
+    const again = await g.page.locator('[data-act="qskip fresh"]').boundingBox(); ok(Math.abs(again.y - box.y) < 2, 'Keep playing: the row is as it was')
+    for (let i = 0; i < 2; i++) await g.page.touchscreen.tap(again.x + again.width / 2, again.y + again.height / 2)
+    await wait(1500)
+    let a = await g.at()
+    ok(a.gold === before.gold && a.page === 'Settings' && JSON.stringify(a.quests) === JSON.stringify(before.quests) && !(await g.copies())[0], 'nor does a double tap change anything')
+    if (await g.seen('[data-act="qskip no"]')) await g.press('[data-act="qskip no"]') // (the second tap fell on the words)
+    // No room at all for a copy.
+    await g.page.evaluate(() => { let n = 1 << 22, i = 0; while (n >= 1) { try { localStorage.setItem('fill' + i++, 'x'.repeat(n)) } catch { n >>= 1 } } })
+    await g.press('[data-act="qskip fresh"]'); await g.press('[data-act="qskip freshYes"]'); await wait(500); await g.shot('fresh-3-full')
+    a = await g.at()
+    ok(/no room/.test(await g.page.locator('.skipSaid').textContent()) && a.gold === 900 && !(await g.copies())[0], 'the store is full: it says so and nothing is changed')
+    await g.page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('fill')) localStorage.removeItem(k) })
+    await g.press('[data-act="qskip fresh"]'); await g.press('[data-act="qskip freshYes"]'); await g.ready()
+    const [copy] = await g.copies()
+    ok(JSON.parse(copy).gold === 900 && (await g.page.evaluate(() => __first)) === null, 'the game is copied, and no save is left')
+    const all = (g) => g.page.evaluate(() => ({ ...__t.s })), but = (o) => { const { played, x, z, ...rest } = structuredClone(o); delete rest.sound; delete rest.volume; return JSON.stringify(rest, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((q) => [q, v[q]])) : v)) }
+    const same = async (what) => { const [x, y] = [but(await all(g)), but(await all(first))]; ok(x === y, what); if (x !== y) console.log('note', x, '\nnote', y) }
+    await same('the title: as on a first visit')
+    a = await all(g); ok(a.sound === false && a.volume === 30, 'the sound is as he had it')
+    ok(await g.page.evaluate(() => localStorage.getItem('via-sacra-name') === 'Marcus' && !localStorage.getItem('rometerra-eyes') && !localStorage.getItem('rometerra.guide')), 'his name stays, the hints come again')
+    ok((await g.page.locator('#begin').textContent()) === 'Begin', 'Begin, not Continue'); await g.shot('fresh-4-title')
+    for (const q of [g, first]) { await q.press('#begin'); await wait(3500) }
+    ok(await g.seen('#questCard:not([hidden])'), 'the opening begins'); await g.shot('fresh-5-opening')
+    for (const q of [g, first]) { await q.on(); await wait(500) }
+    await same('after the first page and the rent'); const at = (await g.at()).p, at1 = (await first.at()).p; ok(far(at, at1) < 1, 'in the same place')
+    await g.page.reload(); await g.ready(); await g.press('#begin'); await first.page.reload(); await first.ready(); await first.press('#begin'); await wait(3500)
+    await same('the same after a reload')
+    for (const q of [g, first]) { await q.on(); for (let i = 0; i < 12 && (await q.at()).intro === 0; i++) { await q.page.touchscreen.tap(300, 430); await wait(1500) } }
+    ok((await g.at()).intro === 1 && (await first.at()).intro === 1, 'and the first lesson is learnt in both'); await wait(6000)
+    a = await all(g); const b = await all(first); a.xp.Athletics = b.xp.Athletics = 0
+    ok(but(a) === but(b), 'still the same after the first minute')
+    // A skip leaves the copy alone; then it goes back.
+    await g.row('start', NAME); ok((await g.copies())[0] === copy && !(await g.copies())[1], 'a skip leaves the copy alone')
+    await g.back(0); ok((await g.page.evaluate(() => __first)) === copy, 'put back letter for letter'); ok((await g.at()).gold === 900, 'the old game is there')
+  },
+  // Two copies. The older one is as drop61 left it, from the day before.
+  async two() {
+    const older = some(); older.gold = 777
+    const text = JSON.stringify(saveFile(older)), now = some(); now.gold = 888
+    const start = async () => open(now, { more: { [copyKey]: Date.now() - 864e5 + '\n' + text } })
+    let g = await start()
+    await g.testing(); ok(/777 denarii/.test(await g.page.locator('.skipCopy small').first().textContent()), 'a copy from drop61 is shown')
+    await g.fresh(); await g.press('#begin'); await wait(3500); await g.on()
+    let [one, two] = await g.copies()
+    ok(one === text && JSON.parse(two).gold === 888, 'it stays, and this game is the second')
+    await g.testing(); await g.shot('two-1-both')
+    await g.press('[data-act="qskip back 1"]'); await wait(300); await g.shot('two-2-back'); await g.press('[data-act="qskip no"]')
+    await g.press('[data-act="qskip fresh"]'); await wait(300); await g.shot('two-3-fresh')
+    ok(/in place of the copy from .*888 denarii/.test(await g.page.locator('.skipCopy b').textContent()), 'a third fresh start says which copy goes'); await g.press('[data-act="qskip no"]')
+    await g.page.evaluate(() => (__t.s.gold = 5)); await g.fresh()
+    let c = await g.copies(); ok(c[0] === text && JSON.parse(c[1]).gold === 5, 'the older copy stays, the newer is replaced')
+    await g.press('#begin'); await wait(3500); await g.on()
+    await g.back(0); c = await g.copies()
+    ok((await g.page.evaluate(() => __first)) === text && c[0] === null && JSON.parse(c[1]).gold === 5, 'the older put back letter for letter, the other stays')
+    two = c[1]; await g.back(1); c = await g.copies()
+    ok((await g.page.evaluate(() => __first)) === two && !c[0] && !c[1], 'then the newer, letter for letter')
+    await g.page.context().close()
+    // The other way round.
+    g = await start(); await g.fresh(); await g.press('#begin'); await wait(3500); await g.on(); two = (await g.copies())[1]
+    await g.back(1); ok((await g.page.evaluate(() => __first)) === two && (await g.copies())[0] === text, 'the newer first, the older stays')
+    await g.back(0); ok((await g.page.evaluate(() => __first)) === text && (await g.at()).gold === 777, 'and then the older')
+  },
+  // The other tab is open while this one starts fresh.
+  async freshtabs() {
+    const g = await open(some()), b = await g.page.context().newPage(); b.setDefaultTimeout(30000)
+    await b.goto(g.page.url()); await b.waitForSelector('#begin'); await b.tap('#begin'); await wait(5000)
+    ok(await g.seen('#otherTab'), 'the first tab has stopped')
+    await b.tap('nav [data-open="Settings"]'); await b.tap('#testing summary'); await b.tap('[data-act="qskip fresh"]'); await b.tap('[data-act="qskip freshYes"]'); await wait(5000)
+    await b.waitForSelector('#begin'); await b.tap('#begin'); await wait(5000); await g.page.close({ runBeforeUnload: true }); await wait(16000)
+    const now = await b.evaluate((k) => [localStorage.getItem(k), localStorage.getItem(k + ':before-skip')], saveKey)
+    ok(JSON.parse(now[0]).gold === fresh().gold && JSON.parse(now[0]).intro === 0 && /"gold":50/.test(now[1]), 'two tabs: the new game stays, and so does the copy')
+  },
+  // It fits, and works, sideways and on a laptop.
+  async freshwide() {
+    for (const [n, o] of [['side', { w: 734, h: 343 }], ['laptop', { w: 1280, h: 800, touch: false }]]) {
+      const g = await open(some(), { ...o, more: { [copyKey]: Date.now() - 864e5 + '\n' + JSON.stringify(saveFile(some())) } })
+      await g.testing(); await g.press('[data-act="qskip fresh"]'); await wait(300); await g.shot('fresh-' + n)
+      ok(await g.page.evaluate(() => { const e = document.querySelector('#questSkip'); return e.scrollWidth <= e.clientWidth + 1 }), n + ': nothing hangs over')
+      await g.press('[data-act="qskip freshYes"]'); await g.ready(); await g.press('#begin'); await wait(3500)
+      ok((await g.at()).intro === 0 && !!(await g.copies())[1], n + ': started fresh'); await g.on(); await g.testing(); await g.press('[data-act="qskip back 1"]'); await wait(300); await g.shot('two-' + n)
+    }
+  },
   // The whole store after a skip, for the release checks.
   async store() {
-    const g = await open(some())
-    await g.row('start', NAME); await g.row('step', NAME)
+    const older = some(); older.gold = 777
+    const g = await open(some(), { more: { [copyKey]: Date.now() - 864e5 + '\n' + JSON.stringify(saveFile(older)) } })
+    await g.fresh(); await g.press('#begin'); await wait(3500); await g.on()
+    await g.row('start', NAME); await g.row('done', NAME); await g.row('start', 'morning-call'); await g.on(); await g.row('step', 'morning-call')
     writeFileSync(out + '/skip.storage.json', await g.page.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage)))))
-    ok(!!(await g.store(copyKey)), 'the store is written')
+    ok((await g.copies()).every(Boolean), 'the store is written, with two copies')
   },
 }
 try {
