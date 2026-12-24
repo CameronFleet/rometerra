@@ -2,7 +2,7 @@
 // A plain city bath of the last century BC: three rosy vaults side by side, a domed cold room, a round sweating room, a furnace
 // yard at the back corner with its chimney and its wood, and a low tiled front range with the way in. The rooms inside are the
 // game's own (art.js vaults). Sources: sources/baths.md
-import { P, C, lamp, faces, pitched, wallLamp, casement as win, oldFace, dado, patch, worn, amphora, slope } from '../kit/parts.js'
+import { P, C, mix, lamp, faces, pitched, wallLamp, casement as win, oldFace, dado, patch, worn, amphora, slope } from '../kit/parts.js'
 import { broken, block, flat, ground, dome, drum, eye, vault, furnace, wood, low, seat, laurel, bucket, person, SKINS, MARBLE, TILE, TUFA, SAFFRON, SEA, RAW, RED_FLOOR } from './baths.js'
 const both = [-1, 1], FOOT = 0xa8452f, X = 13, B = -15, F = 14.9
 const raw = (u, v = 2.9) => win(u, v, 0.55, 0.6, 'lattice', RAW)
@@ -16,7 +16,17 @@ function soffit(b, x, z, w, d, y, { along = 'x', rise, out, end }) {
     for (const s of both) { under(-e, e, D - 0.02, D + out, s); under(-e, -L + 0.02, 0, D, s); under(L - 0.02, e, 0, D, s) }
   }, along === 'x' ? 0 : Math.PI / 2)
 }
+// Smoke and steam as round puffs, one above the other, drifting off and thinning out: grey over the fire, paler over the hot rooms.
+function cloud(b, x, y, z, s, w, smoke, lean) {
+  if (!b.level || (!b.fine && !smoke)) return
+  const n = b.fine ? (smoke ? 7 : 4) : 3, [from, to] = smoke ? [0x6a625c, 0xa89f96] : [0xc9beb0, 0xd8cfc3], H = (smoke ? 3.1 : 1.7) * s
+  b.sway(0.05, () => b.lit(smoke ? 0 : 0.08, () => { for (let i = 0; i < n; i++) {
+    const t = (i + 0.35) / n, r = s * (smoke ? 0.34 : 0.26) * Math.sin(Math.PI * (0.22 + 0.7 * t)) ** 0.8 + w * 0.35 * (1 - t), k = i % 2 ? 1 : -1
+    b.blob(x + lean[0] * s * 2.1 * t ** 1.4 + k * r * 0.3, y - r * 0.3 + H * t, z + lean[1] * s * 2.1 * t ** 1.4 - k * r * 0.22, r, r * 0.86, r * 0.95, mix(from, to, t), b.fine ? 8 : 5)
+  } }))
+}
 function balneum(b) {
+  b.cloud = (...q) => cloud(b, ...q)
   const o = { foot: FOOT, line: MARBLE, sh: 1.2 }
   // ---- three rooms side by side, each roof higher than the one before: changing room, warm room, hot room
   const dress = [-4, X, 1.6, 8.8], warm = [-4, X, -6, 1.6], hot = [-4, X, B, -6]
