@@ -1165,10 +1165,10 @@ export function screened(eye, solid = () => true) {
   }
 }
 export const great = Object.fromEntries(greats.map((o) => [o.id, o]))
-// Where a button for the whole building stands: in the middle, under him, and always clear of the quest's strip, open or shut.
+// Where a button for the whole building stands: in the middle (on a phone a little to the right, off the stick), under him, and always clear of the quest's strip, open or shut.
 export function lowMiddle() {
   const strip = document.querySelector('#dispatch')?.getBoundingClientRect(), side = innerHeight < 460
-  return [Math.round(innerWidth / 2), Math.round(Math.max(150, Math.min(innerHeight - (side ? 118 : 172), strip?.height ? strip.top - 32 : 9999)))]
+  return [Math.round(innerWidth / 2) + (innerWidth < 500 ? 16 : 0), Math.round(Math.max(150, Math.min(innerHeight - (side ? 118 : 172), strip?.height ? strip.top - 32 : 9999)))]
 }
 // Whether he is in one of them: on its floor, in its seats or in its gates.
 export function inGreat(o, p, more = 8) {
