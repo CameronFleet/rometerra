@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { ambient, barLine, jukebox, lapMusic, musicOn, musicVolume, nextPass, piecesFor, pieces, warm } from '../music.js'
+import { ambient, barLine, jukebox, lapMusic, musicOn, musicVolume, nextPass, piecesFor, singable, songLength, pieces, warm } from '../music.js'
 import { placeWords } from '../music-place.js'
 import { musicPage } from '../music-view.js'
 import { fresh, replaceSave, restore } from '../game.js'
@@ -172,4 +172,17 @@ test('a temple or a house has a word of its own; Cacus gets a layer more for eac
   await d.run(3, { ...at, phase: 2 }); assert.deepEqual(d.nodes.map((n) => n.to.gain.value), [1, 1, 0])
   await d.run(3, { ...at, phase: 3 }); assert.deepEqual(d.nodes.map((n) => n.to.gain.value), [1, 1, 1])
   await d.run(3, { where: ['aventinus', 'street'] }); assert.equal(d.box.playing, '')
+})
+test('a song from its passes: in order, then the ending, then again; two unpacked at most; it goes on after the page was hidden', async () => {
+  const q = { id: 'x', title: 'x', passes: ['p1', 'p2', 'p3'], every: 40, song: { passes: [0, 2], end: { file: 'end', seconds: 6 } } }
+  assert.equal(songLength(q), 86); assert.ok(!singable({ ...q, song: { passes: [0, 7], end: { file: 'end' } } }))
+  const d = desk([q]); await d.run(2, { where: ['nowhere'] })
+  d.box.pick('x'); let most = 0
+  for (let i = 0; i < 130; i++) { await d.run(1, {}); most = Math.max(most, d.box.unpacked.length) }
+  assert.deepEqual(d.nodes.map((n) => n.buffer.file), ['p1', 'p3', 'end', 'p1', 'p3'].slice(0, d.nodes.length)); assert.equal(d.nodes.length, 5)
+  assert.deepEqual(d.nodes.slice(1).map((n, i) => Math.round(n.at - d.nodes[i].at)), [40, 40, 6, 40])
+  assert.ok(most <= 2, most + ' unpacked'); assert.equal(d.box.playing, 'x')
+  d.audio.on = false; await d.run(2, {}); assert.equal(d.box.playing, ''); assert.equal(d.box.picked, 'x')
+  d.audio.on = true; await d.run(2, {}); assert.equal(d.nodes.at(-1).buffer.file, 'p3'); assert.equal(d.nodes.length, 6)
+  d.box.pick('x'); await d.run(1, { where: ['nowhere'] }); assert.equal(d.box.playing, ''); assert.deepEqual(d.box.unpacked, [])
 })

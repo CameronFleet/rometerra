@@ -5,6 +5,7 @@
 //   A piece: { id, title, line, where: ['street'], song: { file, seconds }, and for Ambient one of
 //     loop: [from, to], layers: [{ id, file }], bar, roll, rollLead   layers of one length that start together; only their loudness moves
 //     passes: [files], every, lead                                    the same tune played several ways, one after another
+//   song may also be { passes: [0, 1], end: { file, seconds } }     the piece's own passes in that order, then an ending
 //     phases: [3 files], loop, bar                                  Cacus: a layer more for each of his phases
 //     laps: [3 files], loop, bar, lead, ready, gear, finish          the race: see racing()
 //   or once: { file, seconds }, answer                              a short one: see tell()
@@ -25,8 +26,10 @@ export function pieces(json) {
   const file = (p) => (typeof p === 'string' ? p : p?.file)
   return list
     .map((q) => (q?.passes ? { ...q, passes: q.passes.map(file).filter(Boolean) } : q?.phases ? { ...q, layers: q.phases.map((l, i) => ({ id: 'phase' + (i + 1), file: file(l) })) } : q))
-    .filter((q) => q && typeof q.id === 'string' && typeof q.title === 'string' && (q.song?.file || ambient(q) || q.once?.file || q.laps?.length))
+    .filter((q) => q && typeof q.id === 'string' && typeof q.title === 'string' && (singable(q) || ambient(q) || q.once?.file || q.laps?.length))
 }
+export const singable = (q) => !!q?.song?.file || !!(q?.song?.end?.file && q.every > 0 && q.song.passes?.length && q.song.passes.every((k) => q.passes?.[k]))
+export const songLength = (q) => (q.song.file ? q.song.seconds : q.song.passes.length * q.every + (q.song.end.seconds || 0))
 export const ambient = (q) => (q.passes?.length && q.every > 0) || (q.layers?.length && num(q.loop?.[0]) && q.loop[1] > q.loop[0])
 // The pieces for a place: all that have its closest word. where: its words, the closest first ('ostia-dusk', then 'ostia'); a word without music is silence.
 export function piecesFor(list, where) {
@@ -56,7 +59,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     askAgain = 0,
     picked = '',
     trouble = '',
-    song = null, // { el, gain }
+    song = null, // { el, gain }, or { tape, gain } when it is put together from its passes
     now = null, // the Ambient piece that plays
     old = null, // the one that fades
     wish = null,
@@ -79,7 +82,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     return packed.get(file)
   }
   function tidy() {
-    const keep = new Set([now, old, R].flatMap((q) => (q ? [...q.files] : [])))
+    const keep = new Set([now, old, R, song?.tape].flatMap((q) => (q ? [...q.files] : [])))
     for (const f of shorts) keep.add(f)
     for (const f of packed.keys()) if (!keep.has(f)) packed.delete(f)
   }
@@ -306,7 +309,8 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     const m = audio.music()
     if (!m) {
       if (now || old || R) still()
-      if (song && !song.el.paused) song.el.pause()
+      if (song?.el && !song.el.paused) song.el.pause()
+      if (song?.tape) halt(song.tape)
       return
     }
     const t = m.ctx.currentTime
@@ -317,7 +321,8 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     if (R) return
     if (picked) {
       if (now) leave(m, 0.5)
-      if (song?.el.paused && !song.asked && !trouble) sing()
+      if (song?.tape) !trouble && wind(m, song.tape)
+      else if (song?.el.paused && !song.asked && !trouble) sing()
       return
     }
     if (!list) return void ask(t)
@@ -339,11 +344,49 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
   // ---- a song he picks
   function hushSong() {
     if (!song) return
-    song.el.pause()
-    song.el.removeAttribute('src')
-    song.el.load()
+    if (song.tape) halt(song.tape)
+    else {
+      song.el.pause()
+      song.el.removeAttribute('src')
+      song.el.load()
+    }
     song.gain.disconnect()
     song = null
+  }
+  // A song from its passes: each starts `every` after the one before, which rings out over it; then the ending, then once more.
+  // While the page is hidden it stands still, and goes on from the beginning of the pass it was in.
+  function halt(it) {
+    for (const n of it.nodes)
+      try {
+        n.stop()
+      } catch {}
+    if (it.due != null) it.i = (it.i + it.list.length - 1) % it.list.length // (the one that was playing)
+    it.nodes = []
+    it.due = it.asked = it.b = null
+  }
+  function wind(m, it) {
+    const t = m.ctx.currentTime,
+      file = it.list[it.i]
+    if (it.due != null && t < it.due - 8) return // (unpacked shortly before its turn)
+    it.files = new Set([it.on, file].filter(Boolean))
+    if (it.asked !== file) {
+      it.asked = file
+      it.b = null
+      buffer(m.ctx, file).then(
+        (b) => it.asked === file && (it.b = b),
+        () => (packed.delete(file), song?.tape === it && (halt(it), (trouble = picked), changed())),
+      )
+    }
+    if (!it.b || (it.due != null && t < it.due - 1)) return
+    const at = Math.max(it.due ?? 0, t + 0.03),
+      first = it.due == null
+    it.nodes = [...it.nodes.slice(-1), play(m, song.gain, it.b, at)]
+    it.on = file
+    it.files = new Set([file])
+    it.asked = it.b = null
+    it.due = at + (it.i === it.list.length - 1 ? it.end : it.every)
+    it.i = (it.i + 1) % it.list.length
+    if (first) changed()
   }
   function sing() {
     const it = song
@@ -364,7 +407,10 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     wish = null
     const q = picked && list?.find((q) => q.id === picked),
       m = audio.music()
-    if (q && m) {
+    if (q && m && q.song.end) {
+      song = { gain: gain(m, 1), tape: { list: [...q.song.passes.map((k) => q.passes[k]), q.song.end.file], every: q.every, end: q.song.end.seconds || 8, i: 0, due: null, nodes: [], files: new Set() } }
+      song.gain.connect(under(m))
+    } else if (q && m) {
       const el = new Audio()
       el.preload = 'auto'
       el.loop = true
@@ -382,7 +428,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     get list() { return list },
     get picked() { return picked },
     get trouble() { return trouble },
-    get playing() { return picked ? (song && !song.el.paused && !trouble ? picked : '') : now?.ready ? now.id : '' },
+    get playing() { return picked ? (song && !trouble && (song.tape ? song.tape.due != null : !song.el.paused) ? picked : '') : now?.ready ? now.id : '' },
     get unpacked() { return [...packed.keys()] },
   }
 }
