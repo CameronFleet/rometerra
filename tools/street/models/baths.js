@@ -56,6 +56,7 @@ const skin = (b, i, j, k = 1) => (b.fine ? dim(b.jit(SKINS[Math.floor(fleck(i * 
 // A plume of steam or smoke from (x, y, z), inside its hole: one leaning shape, swelling and narrowing like piled-up clouds, thin at the top. s metres big, w wide where it starts.
 const PLUME = [[0, 0.5], [0.16, 0.95], [0.3, 0.74], [0.5, 1.15], [0.66, 0.78], [0.82, 0.78], [0.95, 0.5], [1, 0]] // how high, how wide
 function puffs(b, x, y, z, s, w, color = STEAM, lean = [0.5, 0.12]) {
+  if (b.cloud) return b.cloud(x, y, z, s, w, color === SMOKE, lean) // (a model with clouds of its own)
   if (!b.level || (!b.fine && s < 0.5)) return
   const p = b.fine ? PLUME : [PLUME[0], [0.55, 1.15], [1, 0]], n = b.fine ? 6 : 4, H = 2.3 * s
   const on = (k, i) => { const [t, r] = p[k], a = ((i + (b.fine ? k * 0.5 : 0)) * tau) / n, R = r * lerp(w, 0.34 * s, Math.min(1, t * 2)); return [x + lean[0] * s * 1.5 * t ** 1.5 + Math.sin(a) * R, y + H * t, z + lean[1] * s * 1.5 * t ** 1.5 + Math.cos(a) * R] }
@@ -592,3 +593,4 @@ export default {
   ],
   pieces: { round: { w: 14, d: 12, draw: round }, four: { w: 10, d: 12, draw: four }, court: { w: 14, d: 12, draw: court }, great: { w: 27, d: 24, draw: great }, sunlight: { versions: ['near'], strength: 0.001, draw: sunlight } },
 }
+export { broken, block, flat, ground, dome, drum, eye, vault, furnace, wood, low, seat, laurel, bucket, pegs, folded, person, lintel, SKINS, LIME, MARBLE, TILE, TUFA, WHITE, SAFFRON, CRIMSON, SEA, RAW, RED_FLOOR }
