@@ -139,7 +139,7 @@ export const people = [
   { id: 'southporticus-shovel-7', building: 'southporticus', x: -48, z: 6.5, yaw: -3.14, y: 0.5, does: 'shovel', look: { dress: 'tunic', c: 0xf3e6c4 } },
   { id: 'southporticus-shovel-8', building: 'southporticus', x: -3, z: 6.5, yaw: -3.14, y: 0.5, does: 'shovel', look: { dress: 'tunic', c: 0xe8a938 } },
   { id: 'liviawalk-prune-1', building: 'liviawalk', x: 47.05, z: 6.35, yaw: -2.07, y: 0.7, does: 'prune', look: { dress: 'tunic', c: 0x6f8a45 }, first: true },
-  { id: 'liviawalk-sit-2', building: 'liviawalk', x: -47.05, z: -5.95, yaw: 0.97, y: 0.71, does: 'sit', with: ['liviawalk-sit-3'], look: { dress: 'long', c: 0xc7588a }, first: true },
+  { id: 'liviawalk-sit-2', building: 'liviawalk', x: -47.05, z: -5.95, yaw: 0.97, y: 0.81, does: 'sit', with: ['liviawalk-sit-3'], look: { dress: 'long', c: 0xc7588a }, first: true },
   { id: 'liviawalk-sit-3', building: 'liviawalk', x: -47.05, z: -4.85, yaw: 2.17, y: 0.71, does: 'sit', with: ['liviawalk-sit-2'], look: { dress: 'long', c: 0xf3e6c4 }, first: true },
   { id: 'liviawalk-sweep-4', building: 'liviawalk', x: 24, z: -1, yaw: 1.57, y: 0.16, does: 'sweep', path: [[24, 0], [36, 0]], look: { dress: 'tunic', c: 0x8d2c3a } },
   { id: 'liviawalk-walk-5', building: 'liviawalk', x: 0, z: 12.6, yaw: 1.57, y: 0.16, does: 'walk', path: [[-20, 12.6], [20, 12.6]], look: { dress: 'long', c: 0x2f7391 } },

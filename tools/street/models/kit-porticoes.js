@@ -216,7 +216,7 @@ function countBay(b) { // 20 m of the hall, from front to back
 const countColumn = (b) => column(b, 0, 0, 8.3, 0.44, { stone: MARBLE, foot: 0xc85a3c, cap: CREAM, kind: 'leafy', n: 6 })
 function countPost(b) { // beside a front column, where a clerk reads the tablets out: a stool, a pile, the basket
   if (!b.level) return
-  stool(b, 0, 0); basket(b, 0.72, FLOOR, 0.25, 0.9); if (near(b)) for (const i of range(3)) b.box(0.04 * i, FLOOR + 0.5 + 0.08 * i, 0, 0.36, 0.07, 0.28, i % 2 ? 0xc79a5a : CREAM, 'fblrt', 0.3 * i)
+  stool(b, 0, 0); basket(b, 0.72, FLOOR, 0.25, 0.9); if (near(b)) for (const i of range(3)) b.box(-0.55 + 0.04 * i, FLOOR + 0.08 * i, 0.1, 0.36, 0.07, 0.28, i % 2 ? 0xc79a5a : CREAM, 'fblrt', 0.3 * i)
 }
 const countHalf = (b) => { if (!b.level) return; b.box(0, 0, -0.1, 0.8, 3.1, 0.5, 0xc85a3c, 'flr'); b.box(0, 3.1, -0.1, 0.72, 5, 0.42, CREAM, 'flr'); b.box(0, 8.1, -0.1, 1.05, 0.5, 0.7, OCHRE, near(b) ? 'flrd' : 'f') } // square, against the back wall
 function table(b, x, z, w, i = 0) { // tablets in piles of ten
@@ -502,7 +502,7 @@ function vinePlace(b) { // beside the old stem: a block to stand on, the basket 
 function benchSeat(b) { // a marble bench for two
   if (!b.level) return
   b.box(0, 0.55, 0, 2.5, 0.16, 0.75, MARBLE, near(b) ? 'fblrtd' : 'ft'); if (near(b)) for (const t of both) b.box(t * 0.95, FLOOR, 0, 0.24, 0.4, 0.6, SHADE, 'fblr')
-  if (near(b)) { b.box(0.5, 0.71, 0, 0.8, 0.1, 0.6, 0xc7588a, 'fblrt'); b.limb([-0.75, 0.77, 0.05], [-0.3, 0.77, -0.08], 0.06, 0.06, CREAM, 5) } // a cushion, a book left lying
+  if (near(b)) { b.box(0.5, 0.71, 0, 0.8, 0.1, 0.6, 0xc7588a, 'fblrt'); b.limb([-0.2, 0.77, 0.12], [0.02, 0.77, -0.2], 0.06, 0.06, CREAM, 5) } // a cushion, a book left lying
 }
 function liviaFloor(b) { // 12 m of the court: a paved walk round grass and clipped box
   const X = 6, z0 = -16.3, z1 = 16.3
