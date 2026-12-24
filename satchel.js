@@ -4,7 +4,7 @@ import { nearest } from './world.js'
 import { items, upgrades, money, coins, pay, task } from './game.js'
 import { slots, equipment, carried, unworn } from './kit.js'
 import { icon } from './icons.js'
-import { tierNote, warnings } from './gear.js' // M1: gear tiers
+import { tierNote, warnings, meets, requirement } from './gear.js' // M1: gear tiers
 export const stackable = (k) => !equipment[k] && !upgrades[k] && !['kit', 'vase', 'feast', 'sail'].includes(k)
 export const title = (k) => items[k]?.[0] || upgrades[k]?.[0] || equipment[k]?.name || 'Coin purse'
 export const glyph = (k) =>
@@ -58,13 +58,15 @@ export function rating(k, s = null) {
   if (e.slot === 'weapon') parts.push((e.reach || 1.6) + ' reach', (e.speed || 3) + ' ticks')
   return (parts.join(' · ') || 'Starting kit') + ' · ' + tierNote(k, s)
 }
-export function grid(s, btn) {
+// On a phone the count of slots is in the heading, and the money is written short: 551 d · 2 as.
+export const short = (n) => [n >= 16 || !n ? Math.floor(n / 16) + ' d' : '', n % 16 ? (n % 16) + ' as' : ''].filter(Boolean).join(' · ')
+export function grid(s, btn, phone = false) {
   const list = contents(s)
   return (
-    '<div class="satHead"><b>' +
-    list.length +
-    ' / 30</b><span>' +
-    coins(money(s)) +
+    '<div class="satHead">' +
+    (phone ? '' : '<b>' + list.length + ' / 30</b>') +
+    '<span>' +
+    (phone ? short(money(s)) : coins(money(s))) +
     '</span></div><div class="satchel">' +
     Array.from({ length: 30 }, (_, i) => {
       const k = list[i]
@@ -82,7 +84,7 @@ export function grid(s, btn) {
         (extra ? ' spare' : '') +
         '">' +
         glyph(k) +
-        (n > 1 ? '<b>' + brief(n) + (k === 'coin' ? ' as' : '') + '</b>' : '') +
+        (phone && k === 'coin' ? '<b>' + (n < 16 ? n + ' as' : brief(Math.floor(n / 16)) + ' d') + '</b>' : n > 1 ? '<b>' + brief(n) + (k === 'coin' ? ' as' : '') + '</b>' : '') +
         (worn ? '<em>✓</em>' : '') +
         '</button>'
       )
@@ -96,10 +98,12 @@ export function grid(s, btn) {
     '</div>'
   )
 }
-export function doll(s, f, btn) {
+// On a phone (`phone`) a piece above his level has its level on its slot, in red; its own page says the rest (rating).
+export function doll(s, f, btn, phone = false) {
+  const high = (k) => (phone && k && !meets(s, k) ? '<em>Lv ' + requirement(k).level + '</em>' : '')
   const order = ['cape', 'head', 'ring', 'weapon', 'armour', 'shield', 'hands', 'legs', 'feet']
   return (
-    '<div class="outfit">' +
+    '<div class="fit"><div class="outfit">' + // (.fit: on a phone the two lines stand beside the figure too, phone.css)
     '<div class="portrait" aria-label="Lucius in current kit"></div>' +
     '<div class="stats">' +
     [
@@ -112,13 +116,13 @@ export function doll(s, f, btn) {
     ]
       .map(([k, v]) => '<div><strong>' + v + '</strong>' + k + '</div>')
       .join('') +
-    '</div></div><div class="turnHint">Drag to turn · Double-tap to reset</div><div class="cadence">Attack every ' +
+    '</div></div><div class="turnHint">Drag to turn' + (phone ? '' : ' · Double-tap to reset') + '</div><div class="cadence">Attack every ' +
     f.speed +
     ' ticks · ' +
     (f.speed * 0.6).toFixed(1) +
     ' s' +
     (s.kit.weapon === 'sling' ? ' · ' + (s.bag.glandes ? s.bag.glandes + ' shot' : 'Pebbles') : '') +
-    '</div><div class="doll">' +
+    '</div></div><div class="doll">' +
     order
       .map((slot) => {
         const k = s.kit[slot]
@@ -129,8 +133,9 @@ export function doll(s, f, btn) {
           (k ? 'worn' : '') +
           '">' +
           (k ? glyph(k) : icon(slot)) +
+          high(k) +
           '<small>' +
-          slots[slot] +
+          (phone && slot === 'cape' ? 'Cape' : slots[slot]) +
           '</small><span>' +
           (k ? title(k) : 'Empty') +
           '</span></button>'
@@ -143,6 +148,7 @@ export function doll(s, f, btn) {
         (s.kit.under ? 'worn' : '') +
         '">' +
         icon(s.kit.under || 'subarmalis') +
+        high(s.kit.under) +
         '<small>' +
         slots.under +
         '</small><span>' +
@@ -150,13 +156,13 @@ export function doll(s, f, btn) {
         '</span></button>'
       : '') +
     '</div>' +
-    warnings(s)
+    (phone ? [] : warnings(s))
       .map((w) => '<small class="gearWarn">Above your level · ' + w + '</small>')
       .join('') +
     '<div class="actions">' +
     btn('Equip best', 'best', true) +
     btn('Find rivals', 'danger') +
-    (s.survey.includes('ludus') ? '' : btn('Claim sling · Ludus Magnus', 'go ludus')) +
+    (s.survey.includes('ludus') ? '' : btn(phone ? 'Claim sling' : 'Claim sling · Ludus Magnus', 'go ludus')) +
     btn('Visit Titus', 'go titus') +
     '</div>'
   )

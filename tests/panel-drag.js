@@ -1,5 +1,5 @@
 // Panels must not be draggable sideways (Cameron, 24 Dec 2026: the Inventory could be pulled 60 px off centre).
-//   node tests/panel-drag.js <pictures folder> [Inventory | Equipment | ... names below]     ROOT=<another build's folder>  W=375 H=553
+//   node tests/panel-drag.js <pictures folder> [Inventory | Equipment | ... names below | fit]     ROOT=<another build's folder>  W=375 H=553
 //
 // In a phone-sized touch WebKit each panel is opened and then:
 //  1. nothing that scrolls has contents wider than itself, and nothing in it reaches past the panel's edges;
@@ -43,7 +43,8 @@ const panels = {
   Quest: async () => { await menu('Journal'); await page.evaluate(() => document.querySelector('#veil .jr.active, #veil .jr').click()) },
   Music: () => menu('Music'), Settings: async () => { await menu('Settings'); await page.evaluate(() => document.querySelectorAll('#veil details').forEach((d) => (d.open = true))) },
   Papers: () => page.evaluate(() => __t.act('m1 papers')), Speech: () => page.evaluate(() => __t.talk(__t.sites.flavia || Object.values(__t.sites).find((n) => n.type === 'person'))),
-  Shop: () => page.evaluate(() => __t.talk(__t.sites.titus)), Bank: () => page.evaluate(() => __t.bank()),
+  // (Titus has a quest to offer before he shows his goods, so it is done here.)
+  Shop: async () => { await page.evaluate(() => { __t.s.quests['both-hands'] = { at: 99, done: true }; __t.talk(__t.sites.titus) }); if ((await page.locator('#veil .row button').count()) < 3) throw new Error('no goods to be seen') }, Bank: () => page.evaluate(() => __t.bank()),
   MapList: async () => { await menu('Map'); await wait(1200); await page.evaluate(() => __t.act('drawer')) },
 }
 const look = () => page.evaluate(() => {
@@ -77,6 +78,25 @@ for (let i = 0; i < 20; i++) { // the cards of the day, first
   await b.tap(); await wait(400)
 }
 ok(await page.evaluate(() => __t.s.bag.olives === 15), 'the save is in the game')
+// `fit`: the Inventory and the Equipment on one screen, with everything in them that can be: a full bag, the vest under the armour, a drop to undo.
+const fit = async () => {
+  const measure = () => page.evaluate(() => { const p = document.querySelector('#veil section'), b = p.getBoundingClientRect(); return { over: p.scrollHeight - p.clientHeight, room: Math.round(innerHeight - b.height), small: [...p.querySelectorAll('button')].filter((q) => q.offsetWidth < 43.5 || q.offsetHeight < 43.5).map((q) => q.innerText.replace(/\n/g, ' ') + ' ' + q.offsetWidth + 'x' + q.offsetHeight), cut: [...p.querySelectorAll('button,.stats div')].filter((q) => q.scrollWidth > q.clientWidth + 1 || q.scrollHeight > q.clientHeight + 1).map((q) => (q.getAttribute('aria-label') || q.innerText).replace(/\n/g, ' ') + ' ' + q.scrollWidth + 'x' + q.scrollHeight + ' in ' + q.clientWidth + 'x' + q.clientHeight) } })
+  for (const full of [false, true]) {
+    if (full) await page.evaluate(() => { const { s } = __t; Object.assign(s.kit, { weapon: 'gladius', shield: 'scutum', armour: 'mail', head: 'coolus', under: 'subarmalis' }); s.kit.owned.push('gladius', 'scutum', 'mail', 'coolus', 'subarmalis'); s.bag.vase = 14; s.gold = 158000; s.meal = 6; s.laurel = 3 })
+    for (const [w, h, must] of [[375, 553, true], [390, 664, true], [393, 659, true], [430, 739, true], [320, 460, false], [844, 343, false]]) {
+      await page.setViewportSize({ width: w, height: h })
+      for (const name of ['Inventory', 'Equipment']) {
+        await page.evaluate(() => __t.close()); await menu(name)
+        if (full && name === 'Inventory') { await page.evaluate(() => __t.act('drop bread')); if ((await page.evaluate(() => __t.page)) !== name) await menu(name) }
+        await wait(500); const m = await measure(), what = name + (full ? ', full, ' : ', ') + w + 'x' + h + ': '
+        await page.screenshot({ path: out + '/fit-' + name + (full ? '-full-' : '-') + w + 'x' + h + '.jpg', type: 'jpeg', quality: 86 })
+        must ? ok(m.over <= 0, what + 'no scrolling, ' + m.over + ' px over, ' + m.room + ' px of the screen left') : console.log(what + m.over + ' px over')
+        if (must) ok(!m.small.length, what + 'touch targets of 44 px ' + m.small.join(' | ')), ok(!m.cut.length, what + 'no words cut off ' + m.cut.join(' | '))
+      }
+    }
+  }
+}
+if (only.includes('fit')) await fit()
 for (const [name, open] of Object.entries(panels)) {
   if (only.length && !only.includes(name)) continue
   try {
