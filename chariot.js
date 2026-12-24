@@ -8,7 +8,7 @@
 import { lane, lap as lapOf, size, race as course, murcia } from './tools/street/plan/circus.js'
 const { min, max, abs, PI, sqrt, sin } = Math
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v))
-export const DT = 1 / 60, LEVEL = 1.02 // LEVEL: how strong the rivals are
+export const DT = 1 / 60, LEVEL = 0.88 // LEVEL: the rivals' pace for somebody new (chariot-record.js: his record makes it quicker)
 export const INSIDE = 8.6, LAP = lapOf(0), TURN = PI * INSIDE, STRAIGHT = LAP / 2 - TURN
 const WEST = size.barrier.x0 - size.barrier.gap // where s = 0 lies: beside the turning post near the gates, on the Aventine side
 export const START = -88, FINISH = course.finish.x - WEST // the start before the gates; the judges' line, in metres of a lap
@@ -29,8 +29,8 @@ export const FEEL = {
   late: 6, lateRein: 5, // steps until a hand is felt
   lean: 0.13, across: 6.4, // seconds until a lean bites; metres a second at full lean
   grip: 13.5, gripHeld: 5.5, swing: 0.34, own: 2.6, scrub: 0.9, // pull outwards they take without swinging; more when held in; how much of the rest they give way to; how much of that they answer themselves; what a skid costs
-  pack: 0.012, packs: 0.2, slack: 3, form: 24, // until the last lap's far straight the rivals keep near him, each in his own place: pull per metre, at most, metres left alone, metres his own driving moves them
-  spend: 0.066, sprint: 1.9, rest: 0.03, restHeld: 0.05, shelter: 0.06, blown: 0.22, tired: 17.6, slump: 2.2, spurt: 3.2, theirs: 1, // spurt: what saved breath adds on the last straight
+  gains: 0.015, waits4: 0.04, // the pull towards him, at most (pack)
+  spend: 0.066, sprint: 1.6, rest: 0.03, restHeld: 0.05, shelter: 0.06, blown: 0.08, tired: 13, slump: 3, spurt: 5, theirs: 1, // spurt: what saved breath adds on the last straight
   touch: 6.2, // nearer than this to the middle of the post, the inside wheel is on the stone (4.5 of stone, 1.7 of team)
   shaved: 0.45, close: 1.2, fair: 3.2, // metres to spare
   wall: 22.1, rail: 6.2, wide: 3.9, long: 6.4, // outer wall; along the barrier; what a team fills
@@ -52,10 +52,10 @@ export const slowing = (v) => max(0, (v * v - F.bent * F.bent) / (2 * F.brake))
 // spare: metres he leaves at a post; hand: how far he misses that by; nerve: speed he brings into a turn; spends: from which part of
 // the race on, and how freely, he gives them their heads.
 export const DRIVERS = {
-  red: { slot: 1, name: 'Red', spare: 1.5, hand: 0.35, nerve: 12.2, shoves: 1, plan: [0.5, 0.45, 0.6], quick: 1.024 },
-  white: { slot: 5, name: 'White', spare: 0.95, hand: 0.17, nerve: 11.7, shoves: 0, plan: [0.45, 0.45, 0.65], quick: 0.997 },
-  blue: { slot: -8, name: 'Blue', spare: 1.3, hand: 0.25, nerve: 11.8, shoves: 0, plan: [0.12, 0.2, 1], quick: 0.997, tucks: 1 },
-  green: { slot: 8, name: 'Green', spare: 0.42, hand: 0.3, nerve: 12.6, shoves: 0, plan: [0.75, 0.45, 0.4], quick: 0.98 },
+  red: { name: 'Red', spare: 1.5, hand: 0.35, nerve: 12.2, shoves: 1, plan: [0.5, 0.45, 0.6], quick: 1.024 },
+  white: { name: 'White', spare: 0.95, hand: 0.17, nerve: 11.7, shoves: 0, plan: [0.45, 0.45, 0.65], quick: 0.997 },
+  blue: { name: 'Blue', spare: 1.3, hand: 0.25, nerve: 11.8, shoves: 0, plan: [0.12, 0.2, 1], quick: 0.997, tucks: 1 },
+  green: { name: 'Green', spare: 0.42, hand: 0.3, nerve: 12.6, shoves: 0, plan: [0.75, 0.45, 0.4], quick: 0.98 },
 }
 
 export function dice(seed) {
@@ -135,12 +135,6 @@ export function mind(r, q) {
     }
     for (const w of r.things) if (w.s + w.long > q.s && w.s - q.s < 42 && abs(w.d - q.d) < w.wide + 2) want = w.d - w.wide - 2.2 < F.touch + 0.5 ? w.d + w.wide + 2.2 : w.d < q.d || w.d - w.wide - 2.2 < F.touch + 0.5 ? w.d + w.wide + 2.2 : w.d - w.wide - 2.2
     for (const w of r.wrecks) if (w.s - q.s > 0 && w.s - q.s < 45 && abs(w.d - q.d) < 3.6) want = w.d > 13 ? w.d - 4.2 : w.d + 4.2
-  }
-  // The one who is to come past (duels): on the side with more room, flat out, whatever he had planned.
-  const D1 = r.duel, me = r.you
-  if (D1?.by === q.colour && D1.to > 0 && !D1.met && !p.arc && !q.blown) {
-    if (p.to > brakes + 4) pull = 1
-    if (me.s - q.s > -5 && me.s - q.s < 24 && p.to > 30) want = me.d - F.touch > F.wide + 2.5 ? me.d - F.wide - 0.9 : min(F.wall - 1, me.d + F.wide + 0.9)
   }
   // The first yards: each keeps his own line and only closes up as the barrier comes.
   if (q.s < -12) want = -1.6 + 4.3 * q.lot + (8.2 - 0.4 * q.lot) * clamp((q.s - START) / 74)
@@ -229,7 +223,7 @@ const cause = (r, q) => (q.slump > 0 ? 'tired' : q.oops && r.t - q.oops.t < 7 ? 
 const told = (r, secs, ...ks) => !!r.tutor && ks.some((k) => r.tutor.say === k || r.t - (r.tutor.was[k] ?? -99) < secs)
 const why = (r, q) => {
   const w = cause(r, q)
-  if ((w === 'rested' && told(r, 6, 'rest', 'save', 'ease', 'hold')) || (w === 'tired' && told(r, 8, 'now', 'free')) || (w === 'scrape' && told(r, 4, 'in', 'lean', 'round'))) return 'faster'
+  if ((w === 'rested' && told(r, 6, 'rest', 'ease', 'hold')) || (w === 'tired' && told(r, 8, 'now', 'free')) || (w === 'scrape' && told(r, 4, 'in', 'lean', 'round'))) return 'faster'
   return (w === 'shoved' || w === 'rested') && q.hauls ? 'held' : w
 }
 const oops = (r, q, w) => (q.oops = { t: r.t, why: w })
@@ -241,20 +235,23 @@ function places(r, q) {
   q.stood = q.place; q.moving = 0
   if (him) say(r, lost ? 'lost' : 'took', q, { by: him.colour, why: lost ? why(r, q) : '', post: q.turn, near: abs(him.s - q.s) < 14 }), (lost ? (q.lost ||= []) : (q.took ||= [])).push({ by: him.colour, why: lost ? why(r, q) : '', s: q.s })
 }
-// The one thing to tell him afterwards. { say, name colour?, n? }
+// What each thing cost him, in seconds: at a post against a close one (PAR), on a straight against a full gallop.
+export const PAR = 1.62, KEPT = 2.8 // seconds a close post takes; seconds that a full bar of breath is worth
+const cost = (q, k, secs, once = 0) => { const c = ((q.costs ||= {})[k] ||= { s: 0, n: 0 }); c.s += secs; c.n += once }
+function costs(r, q, p) {
+  if (q.done !== null || q.s < 20) return
+  const gone = 1 - min(1, q.v / F.fast), oops = q.oops && r.t - q.oops.t < 2.2 ? q.oops.why : ''
+  if (q.state !== 'drive' || q.spares && r.t - q.back < 2) return cost(q, 'wheel', gone * DT)
+  if (p.arc) return
+  const k = r.t - (q.cracked ?? -9) < 2 ? 'stone' : q.deep > 0 ? 'soft' : q.slump > 0 ? 'tired' : ['clip', 'shoved', 'scrape'].includes(oops) ? oops : q.rubs ? 'scrape' : (q.hauls || q.gait === -1) && p.to > 60 ? 'held' : ''
+  if (k) cost(q, k, gone * DT)
+}
+// The one thing to tell him afterwards: { say, by?, n?, s? }. After a loss it is whatever cost him most.
 export function reason(r, q) {
-  const last = q.lost?.at(-1), late = last && r.end - last.s < LAP * 0.62
-  if (q.spares || q.state !== 'drive') return { say: 'wheel' }
-  if (q.place === 1) { const t = q.took?.at(-1); return t && r.end - t.s < 230 ? { say: 'wonLate', by: t.by } : q.shaves > max(...r.teams.filter((o) => o !== q).map((o) => o.shaves || 0)) ? { say: 'wonPosts', n: q.shaves } : { say: 'won' } }
-  if (!q.held) return { say: 'neverHeld' }
-  if (late && last.why !== 'faster') return { say: last.why, by: last.by }
-  if (q.kept > 0.35) return { say: 'kept' }
-  if (q.unhelds) return { say: 'unhelds', n: q.unhelds }
-  if (q.wides) return { say: 'wides', n: q.wides }
-  if (q.blowns) return { say: 'blown' }
-  if (late && r.teams.some((o) => o.colour === last.by && o.kept > q.kept + 0.05)) return { say: 'faster', by: last.by }
-  if (!q.shaves && q.passes && q.spares1 / q.passes > F.close) return { say: 'closer' }
-  return { say: 'quicker', by: lineUp(r)[0].colour }
+  if (q.place === 1 && !q.spares && q.state === 'drive') { const t = q.took?.at(-1); return t && r.end - t.s < 230 ? { say: 'wonLate', by: t.by } : q.shaves > max(...r.teams.filter((o) => o !== q).map((o) => o.shaves || 0)) ? { say: 'wonPosts', n: q.shaves } : { say: 'won' } }
+  if (!q.held && !q.spares && q.state === 'drive') return { say: 'neverHeld' }
+  const all = Object.entries({ ...q.costs, kept: { s: max(0, (q.kept || 0) - 0.08) * KEPT, n: 1 } }).sort((a, b) => b[1].s - a[1].s)[0]
+  return all && all[1].s >= 0.1 ? { say: all[0], n: all[1].n, s: all[1].s } : { say: 'clean' }
 }
 export function step(r, hand = {}) {
   r.t += DT
@@ -277,7 +274,7 @@ export function step(r, hand = {}) {
     drive(r, q, heard(F.late)[0], heard(F.lateRein)[1])
   }
   meet(r)
-  if (r.you) places(r, r.you), duels(r, r.you), trouble(r, r.you), threats(r, r.you)
+  if (r.you) places(r, r.you), trouble(r, r.you), threats(r, r.you)
   for (const q of r.teams) if (q.done === null && q.s >= r.end && q.state !== 'out') {
     q.done = r.t - (q.s - r.end) / max(1, q.v)
     q.place = 1 + r.teams.filter((o) => o !== q && o.done !== null && o.done <= q.done).length
@@ -291,20 +288,10 @@ export function step(r, hand = {}) {
 }
 export function go(r) { r.going = true; r.t0 = r.t; r.events.push({ type: 'go', t: r.t }) }
 
-// Until the last lap's far straight the rivals keep near him, ahead and behind, each at his own distance; what he does at the posts moves
-// them back or on. From there they race for themselves. They wait for nobody who takes his hands away.
-export const honest = (r) => r.end - FINISH - LAP / 2 + 100 // (half way down it)
-// Never alone on the sand: has he led for some seconds, one of them comes past; has he been last as long, one falls back to him. They take turns.
-function duels(r, you) {
-  if (you.state !== 'drive' || you.idle > 5 || you.s < 60 || you.s > honest(r) - 190) return void (r.duel = null)
-  const D = r.duel
-  if (D) { const o = r.teams.find((o) => o.colour === D.by); if (!D.met && (D.to > 0 ? o.s - you.s > 6 : o.s - you.s < -4)) (D.met = 1), (D.until = r.t + 7); if (r.t > D.until) (r.duel = null), (r.bare = -1.5); return } // (there he stays a while)
-  const ahead = r.teams.some((o) => o !== you && o.s > you.s + 2), behind = r.teams.some((o) => o !== you && o.s < you.s - 2)
-  r.bare = ahead && behind ? min(0, r.bare || 0) : (r.bare || 0) + DT
-  if (r.bare < 0.8) return
-  const free = r.teams.filter((o) => o !== you && o.state === 'drive' && o.colour !== r.dueled).sort((a, b) => abs(a.s - you.s) - abs(b.s - you.s))[0]
-  if (free) (r.duel = { by: free.colour, to: ahead ? -9 : 12, until: r.t + 20 }), (r.dueled = free.colour)
-}
+// The rivals drive to the pace of this race (r.level, drawn at the start from his record), not to his: a better race of his is a better
+// place. Only a weak pull keeps them together until the last lap's far straight: whoever is behind him gains at most a hundredth and a
+// half, whoever is ahead of him waits a little when he is last. From there on nobody waits for anybody.
+export const honest = (r) => r.end - FINISH - LAP / 2
 // Back in the race on a spare, alone on the sand: the last of them has trouble of his own, and slows until he is in reach.
 function trouble(r, you) {
   const him = r.teams.find((o) => o.trouble)
@@ -316,18 +303,19 @@ function trouble(r, you) {
 function pack(r, q) {
   const you = r.you
   if (!you || you.state === 'out' || you.done !== null) return 1
-  if (you.spares || you.goal != null) return 0.9
   if (you.s > honest(r) || you.idle > 5) return 1
-  const off = q.s - you.s - (r.duel?.by === q.colour ? r.duel.to : q.who.slot - F.form * (you.form || 0)), far = max(0, abs(off) - F.slack) * Math.sign(off)
-  return 1 - clamp(far * F.pack, -F.packs * (r.duel?.by === q.colour ? 0.95 : 0.6), F.packs)
+  const off = q.s - you.s
+  if (you.spares || you.goal != null) return off > 0 ? 0.92 : 1
+  return off < 0 ? 1 + min(F.gains, max(0, -off - 10) * 0.001) : you.place === r.teams.length ? 1 - min(F.waits4, max(0, off - 12) * 0.002) : 1
 }
 function drive(r, q, lean, pull) {
   const p = part(q.s), before = q.d, driven = q.state === 'drive'
+  if (q.you) costs(r, q, p)
   if (q.state === 'drag') dragged(r, q, lean, p)
   if (!driven) (pull = 0), (lean = 0)
   if (q.state === 'mount' && (q.mounts -= DT) <= 0) { // off again: sound wheels, and horses that have had a breather
     Object.assign(q, { state: 'drive', wheel: 0, hurt: 1, goal: null, breath: max(q.breath, 0.5), low: 0, slump: 0, blown: false, v: 7, spares: (q.spares || 0) + 1, heard: [[0, 0]], spare: 99, near: 99 })
-    q.was = q.fell; q.fell = null
+    q.was = q.fell; q.fell = null; q.back = r.t
     say(r, 'remount', q)
   }
   q.lean += (lean - q.lean) * min(1, DT / (F.lean * (1.3 - 0.6 * q.trust)))
@@ -434,9 +422,8 @@ function drive(r, q, lean, pull) {
       else if (grade === 'fair') q.trust = min(1, q.trust + 0.02)
       else q.clean = 0
       const slow = grade === 'wide' || grade === 'touched' || !q.bent, late = q.came > F.bent + 2.2
-      q.form = clamp((q.form || 0) * 0.5 + (!q.bent ? -0.8 : grade === 'shaved' ? 1 : grade === 'close' ? 0.4 : boxed ? 0.1 : grade === 'fair' ? 0.1 : -0.5), -1, 1)
+      { const k = grade === 'touched' ? 'stone' : !q.bent ? 'unheld' : late && slow ? 'late' : grade === 'wide' ? 'wide' : 'closer', more = q.for - PAR; if (q.you && !q.squeezed && more > 0.05) cost(q, k, more, 1) }
       q.erred = slow; if (slow && q.bent && grade !== 'touched' && told(r, 4, 'lean')) q.oops = null; else if (slow) (!q.bent ? (q.unhelds = (q.unhelds || 0) + 1) : grade === 'wide' && (q.wides = (q.wides || 0) + 1)), oops(r, q, !q.bent ? 'unheld' : late ? 'late' : 'wide'); else q.oops = null
-      q.passes = (q.passes || 0) + 1; q.spares1 = (q.spares1 || 0) + max(0, spare) // (metres to spare, all posts together)
       if (grade === 'shaved') q.shaves = (q.shaves || 0) + 1
       if (q.you && r.knows && q.wheel === 1 && grade !== 'touched' && late && !q.hurt) knock(r, q, 'post')
       say(r, 'turn', q, { grade, spare, mean, late: q.came > F.bent + 2.2, held: !!q.bent, metres: Math.round((10.8 - mean) * PI) })
@@ -515,9 +502,9 @@ export function tutor(r, q) {
   // Held back, or a full bar on an open straight: "Let them run" is said to everybody, however often, until it is done.
   const at = part(q.s), stuck = q.gait !== 1 && !(q.slump > 0) && (q.hauls || q.gait === -1 || q.breath > 0.9) && (at.arc ? at.u > 0.86 : at.to > 60)
   const give = (say, side = 0) => {
-    if (r.knows && !['hold', 'round', 'spare', 'hang', 'save', 'ease'].includes(say) && !(say === 'free' && stuck)) say = '', side = 0
+    if (r.knows && !['hold', 'round', 'spare', 'hang', 'ease'].includes(say) && !(say === 'free' && stuck)) say = '', side = 0
     if (say === m.say && side === m.side) return m
-    if (m.n >= T.most && say && !['hold', 'spare', 'hang', 'now', 'save', 'ease'].includes(say) && !(say === 'free' && stuck)) say = '', side = 0
+    if (m.n >= T.most && say && !['hold', 'spare', 'hang', 'now', 'ease'].includes(say) && !(say === 'free' && stuck)) say = '', side = 0
     if (say === '' && m.say === '') return m
     if (m.say) m.was[m.say] = r.t
     m.say = say; m.side = side; m.since = r.t
@@ -527,7 +514,7 @@ export function tutor(r, q) {
   if (!r.going || q.done !== null) return give('')
   if (q.state === 'drag') return q.goal == null ? give('hang') : give('spare', q.goalAt - q.d > 2 ? 1 : q.goalAt - q.d < -2 ? -1 : 0)
   if (q.state !== 'drive') return give('')
-  const fresh0 = (k, secs) => r.t - (m.was[k] ?? -99) > secs, p = part(q.s), last = r.end - q.s, post = last > p.to, first = r.teach || (q.turn < 2 && !r.knows), held = q.gait === -1, runs = q.gait === 1
+  const p = part(q.s), last = r.end - q.s, post = last > p.to, first = r.teach || (q.turn < 2 && !r.knows), held = q.gait === -1, runs = q.gait === 1
   if (q.s < -20) return give(runs && age > 1.4 ? '' : m.say === '' && runs ? '' : 'free')
   // ---- A post
   if (p.arc) {
@@ -541,12 +528,9 @@ export function tutor(r, q) {
   if (m.say && age < T.stands) return m
   // The last straight: the call comes when their breath lasts to the line, not before.
   if (!post) return m.say === 'now' ? (age > 2.5 ? give('') : m) : m.was.now === undefined && !(q.slump > 0) && last > 20 && q.breath > (last - 17 * max(0, q.fling || 0)) * LASTS * 1.06 ? give('now') : give('')
-  // They would be out of breath before the next post: ease them now. (Never where it doesn't pay.)
-  if (m.say === 'ease') return age < 1.2 || (runs && age < 2.4) ? m : give('')
-  if (runs && (m.eased || 0) < 3 && fresh0('ease', 5) && q.breath < 0.3 && p.to > 85 && q.breath < ((p.to - holdAt) / 22) * F.spend) return (m.eased = (m.eased || 0) + 1), give('ease')
-  // The far straight of the last lap: once, while the rivals still keep near him (honest): later on that straight it would cost him places (measured).
-  if (m.say === 'save') return age < 2.4 ? m : give('')
-  if (last < p.to + LAP / 2 && !m.was.save && q.breath < 0.62 && q.breath > 0.08 && runs && p.to > 110) return give('save')
+  // They would be out of breath before the next post: ease them now, and until they have recovered. (Never where it doesn't pay.)
+  if (m.say === 'ease' && (runs || q.breath < 0.36 || age < T.stands)) return m
+  if (runs && q.breath < 0.3 && p.to > 60 && q.breath < ((p.to - holdAt) / 22) * F.spend) return give('ease')
   // ---- The straight: only what is worth a word
   const quiet = r.knows && q.d < 1e9 && m.extras >= 2 || m.n >= T.most || m.extras >= T.extras || (post && p.to < holdAt + q.v * 1.9)
   const fresh = (k) => r.t - (m.was[k] ?? -9) > T.back

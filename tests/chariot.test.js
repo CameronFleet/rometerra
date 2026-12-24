@@ -47,26 +47,26 @@ test('the thumb in the middle rests them like a lifted one', () => {
 })
 test('nobody shoves him without a warning of half a second, in sight, after the first seconds; steering away dodges it', () => {
   let shoves = 0, warned = 0, dodged = 0, races = 0
-  for (let seed = 1; seed < 80; seed++) { const { r, said } = drives(seed, (r, q, m) => { const T = seed % 2 && r.threat, p = part(q.s); return T ? { lean: -T.side, pull: 1, on: true } : bots.read250(dice(seed)) && (q.hand1 ||= bots.practised(dice(seed)))(r, q) }); races++
+  for (let seed = 1; seed < 80; seed++) { const { r, said } = drives(seed, (r, q, m) => { const T = seed % 2 && r.threat, p = part(q.s); return T ? { lean: -T.side, pull: 1, on: true } : (q.hand1 ||= bots.read450(dice(seed)))(r, q) }); races++
     let at = -9
     for (const e of said) { if (e.type === 'leaning') (at = e.t), warned++; if (e.type === 'dodged') dodged++; if (e.type === 'shove' && e.you) shoves++, assert.ok(e.t - at >= 0.5 && e.t - at < 2.5 && e.t - r.t0 > 5, 'seed ' + seed) } }
   assert.ok(warned > 10 && shoves > 0 && dodged > 0 && warned / races < 2, [warned, shoves, dodged].join())
 })
 test('each reason on the card is true of the race it is said of', () => {
   const card = (you, more = {}, them = {}) => { const r = create({ seed: 2, you: 'white' }), q = r.you; go(r); r.teams.filter((o) => o !== q).forEach((o, i) => Object.assign(o, { done: 50 + i, kept: 0.1, shaves: 0 }, them)); Object.assign(q, { done: 55, place: 4, kept: 0.1, held: 1, passes: 4, spares1: 2 }, you); return { ...reason(r, q), r } }
-  const lost = (why) => [{ by: 'red', why, s: LAP * 2 }], says = (want, ...a) => assert.equal(card(...a).say, want)
-  says('wheel', { spares: 1 }); says('neverHeld', { held: 0 }); says('won', { place: 1 }); says('wonPosts', { place: 1, shaves: 2 }); says('wonLate', { place: 1, took: lost('') })
-  for (const w of ['tired', 'rested', 'late', 'unheld', 'wide', 'soft', 'clip', 'shoved', 'held', 'scrape']) says(w, { lost: lost(w) })
-  says('kept', { kept: 0.5 }); says('unhelds', { unhelds: 1 }); says('wides', { wides: 2 }); says('blown', { blowns: 1 }); says('faster', { lost: lost('faster') }, {}, { kept: 0.3 })
-  says('closer', { spares1: 9 }); says('quicker', { shaves: 3, spares1: 9 }); says('quicker', {})
-  for (const k of ['won', 'wonPosts', 'wonLate', 'tired', 'rested', 'late', 'unheld', 'wide', 'soft', 'clip', 'shoved', 'shovedBack', 'held', 'scrape', 'faster', 'kept', 'wides', 'wides1', 'unhelds', 'unhelds1', 'blown', 'quicker', 'neverHeld', 'wheel', 'closer']) assert.ok(text.result.why[k], k)
+  const cost = (k, s = 1, n = 1) => ({ costs: { [k]: { s, n } } }), says = (want, ...a) => assert.equal(card(...a).say, want), took = [{ by: 'red', why: '', s: LAP * 2 }]
+  says('neverHeld', { held: 0 }); says('won', { place: 1 }); says('wonPosts', { place: 1, shaves: 2 }); says('wonLate', { place: 1, took })
+  const keys = ['wide', 'late', 'unheld', 'stone', 'closer', 'tired', 'held', 'soft', 'clip', 'shoved', 'scrape', 'wheel']
+  for (const k of keys) says(k, cost(k)); says('kept', { kept: 0.5 }); says('clean', {}); says('clean', { ...cost('wide', 0.04), shaves: 3 })
+  says('soft', { costs: { wide: { s: 0.4, n: 2 }, soft: { s: 0.9, n: 0 } } }); assert.deepEqual([card(cost('wide', 1.4, 2)).n, card(cost('wide', 1.4, 2)).s], [2, 1.4])
+  for (const k of [...keys, 'kept', 'clean', 'won', 'wonPosts', 'wonLate', 'neverHeld', 'wide1', 'late1', 'unheld1']) assert.ok(text.result.why[k], k)
 })
 test('the pills are worth following, practice more, and hands off nothing', () => {
   const n = 150, all = (make) => Array.from({ length: n }, (_, i) => run(i + 1, make, { level: LEVEL, you: 'white' })), share = (list, f) => list.filter(f).length / n, won = (o) => o.place === 1, mean = (l) => l.reduce((a, b) => a + b, 0) / l.length
   const still = all(bots.still), slow = all(bots.read450), quick = all(bots.read250), able = all(bots.practised)
   assert.ok(share(still, (o) => o.place === 4) >= 0.97 && /* (now and then a rival is wrecked) */ still.every((o) => o.home && !o.crash)); assert.ok(mean(still.map((o) => o.behind)) > 12)
-  assert.ok(share(slow, (o) => o.place === 4) < 0.3, 'last ' + share(slow, (o) => o.place === 4)); assert.ok(share(quick, won) > 0.2 && share(quick, won) < 0.5, 'quick ' + share(quick, won)); assert.ok(share(quick, (o) => o.place < 3) > 0.5)
-  assert.ok(share(able, won) > 0.48 && share(able, won) < 0.72, 'practised ' + share(able, won))
+  assert.ok(share(slow, (o) => o.place === 4) < 0.3, 'last ' + share(slow, (o) => o.place === 4)); assert.ok(share(quick, won) > 0.2 && share(quick, won) < 0.6, 'quick ' + share(quick, won)); assert.ok(share(quick, (o) => o.place < 3) > 0.5)
+  assert.ok(share(able, won) > 0.85, 'practised, against beginners’ rivals ' + share(able, won))
   for (const o of [...slow, ...quick]) assert.ok(o.pills <= 18, 'pills ' + o.pills)
   for (const k of ['up', 'down', 'left', 'halfleft', 'wall', 'bursts']) assert.ok(share(all(bots[k]), won) <= 0.05, k)
 })

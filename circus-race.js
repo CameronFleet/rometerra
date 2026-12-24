@@ -87,8 +87,10 @@ export function circusStage(ctx) {
     if (folk) folk.visible = near
     if (near && d < 26 && !ctx.busy() && !document.body.classList.contains('opening')) {
       folk.rotation.y = atan2(door.x - at.x, door.z - at.z)
-      const [x, y, z] = view.screen({ x: at.x, z: at.z }, 2.7)
-      if (z > 0 && z < 1 && x > 50 && x < innerWidth - 50 && y > 130 && y < innerHeight - 130) (label.hidden = false), (label.style.transform = `translate(${round(x)}px,${round(y)}px)`)
+      const [x, y, z] = view.screen({ x: at.x, z: at.z }, 2.7), low = innerHeight < 460, top = low ? innerHeight * 0.4 : 130, foot = innerHeight - (low ? 110 : 130), seen1 = z > 0 && z < 1
+      // Beside her there is always a way in, wherever the camera looks: the label then stays at the edge of the picture.
+      const close = d < 9, X = seen1 ? x : innerWidth / 2, Y = seen1 ? y : foot
+      if (close || (seen1 && x > 50 && x < innerWidth - 50 && y > top && y < foot)) (label.hidden = false), (label.style.transform = `translate(${round(Math.max(60, Math.min(innerWidth - 60, X)))}px,${round(Math.max(top, Math.min(foot, Y)))}px)`)
     }
     // Once, in a quiet moment, that there is something at the Circus.
     if (s.flags?.['race-told'] || s.quests?.[QUEST]) return

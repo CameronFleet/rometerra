@@ -54,6 +54,14 @@ function stage() {
   const soft = new T.CanvasTexture(dot)
   const shade = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), Object.assign(new T.MeshBasicMaterial({ map: soft, color: 0x3a2012, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), { defines: { RIGID_BODY: 1 } }), 64)
   shade.frustumCulled = false; shade.renderOrder = 1; root.add(shade)
+  // The shadow of a team that is just behind him: four horses, necks and ears, as one shape.
+  const sheet = document.createElement('canvas'); sheet.width = 184; sheet.height = 216
+  { const g = sheet.getContext('2d'); g.fillStyle = g.shadowColor = '#fff'; g.shadowBlur = 9; g.shadowOffsetY = 400; g.translate(0, -400)
+    for (let i = 0; i < 4; i++) { const x = 32 + i * 40, y = [20, 8, 12, 24][i], el = (cx, cy, a, b, turn = 0) => { g.beginPath(); g.ellipse(cx, cy, a, b, turn, 0, 2 * PI); g.fill() }
+      el(x, y + 146, 19, 62); el(x, y + 74, 10, 34); el(x, y + 38, 8, 17); el(x - 7, y + 20, 2.6, 9, -0.25); el(x + 7, y + 20, 2.6, 9, 0.25) }
+    g.shadowBlur = 0; g.shadowOffsetY = 0; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-in'; const f = g.createLinearGradient(0, 120, 0, 216); f.addColorStop(0, '#fff'); f.addColorStop(1, '#fff0'); g.fillStyle = f; g.fillRect(0, 0, 184, 216) }
+  const print = new T.CanvasTexture(sheet), team = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2).rotateY(PI), Object.assign(new T.MeshBasicMaterial({ map: print, color: 0x3a2012, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), { defines: { RIGID_BODY: 1 } }))
+  team.frustumCulled = false; team.renderOrder = 1; root.add(team)
   // Flat marks on the sand: grit that rushes past, the lines before the posts, freshly raked ground.
   const mark = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), Object.assign(new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), { defines: { RIGID_BODY: 1 } }), 240)
   mark.frustumCulled = false; mark.renderOrder = 0; mark.setColorAt(0, new T.Color(1, 1, 1)); mark.count = 0; root.add(mark)
@@ -80,7 +88,7 @@ function stage() {
     }
     for (const k of ['position', 'look', 'tone']) dust.attributes[k].needsUpdate = true
   }
-  return { root, kinds, reins, shade, mark, puff, drift, tall, clear: () => life.forEach((q) => (q.age = 9)), dispose() { root.removeFromParent(); root.traverse((m) => { m.geometry?.dispose(); m.isInstancedMesh && m.dispose() }); stone.dispose(); soft.dispose(); cloud.material.dispose(); shade.material.dispose(); bands.material.dispose() } }
+  return { root, kinds, reins, shade, team, mark, puff, drift, tall, clear: () => life.forEach((q) => (q.age = 9)), dispose() { root.removeFromParent(); root.traverse((m) => { m.geometry?.dispose(); m.isInstancedMesh && m.dispose() }); stone.dispose(); soft.dispose(); print.dispose(); team.material.dispose(); cloud.material.dispose(); shade.material.dispose(); bands.material.dispose() } }
 }
 
 const SIDE = new T.Matrix4(), M = new T.Matrix4(), A = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), V = new T.Vector3(), W = new T.Vector3(), HUE = new T.Color()
@@ -223,16 +231,20 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     })
   }
   function start() { hold = 0; go(race); tell(text.starter.drop, false, '', 0.8); crowd.beat = 1; ears.horn(); ears.knock(140, 0.3, 0.5, 0.8) }
+  function tell1(why) {
+    const w = text.result, line = (why.n === 1 && w.why[why.say + '1']) || w.why[why.say], n = String(w.count[why.n] || why.n), start = line.startsWith('{n}')
+    return line.replace('{name}', why.by ? driverOf(why.by).name : '').replace('{n}', start ? n[0].toUpperCase() + n.slice(1) : n).replace('{s}', (why.s || 0).toFixed(1))
+  }
   function ended() {
     const q = race.you, home = q.done !== null
     mode = 'done'
     $('.knife').hidden = $('.breath').hidden = $('.stop').hidden = $('.top').hidden = true
     if (ride) return
     const w = text.result, name = w.titles[q.place - 1], tail = home && q.state === 'loose' ? 'alone' : home && q.state === 'drag' ? 'dragged' : home ? null : 'out'
-    const result = { home, place: q.place, time: home ? q.done - race.t0 : 0, shaved, laps: race.laps, share: q.s / race.end, state: q.state, spares: q.spares || 0 }, paid = pay?.(result), R1 = w.rows
+    const result = { home, place: q.place, time: home ? q.done - race.t0 : 0, shaved, laps: race.laps, ahead: home && q.place === 1 && isFinite(q.gapTo) ? max(0, q.gapTo) : 0, share: q.s / race.end, state: q.state, spares: q.spares || 0 }, paid = pay?.(result), R1 = w.rows
     const title = tail ? w.lines[tail].title.replace('{place}', text.race.places[q.place - 1]) : name
     const said = tail ? w.lines[tail].text : one('end', w.lines[q.place === 1 ? 'first' : q.spares ? 'spare' : q.place === 4 ? 'last' : 'placed'])
-    const gapName = race.teams.filter((o) => o !== q && (q.place > 1 ? o.place === 1 : o.place === 2))[0], why = home && q.state === 'drive' || q.spares ? reason(race, q) : null, tale = why && w.why[['wides', 'unhelds'].includes(why.say) && why.n === 1 ? why.say + '1' : why.say === 'shoved' && once.has('shover') ? 'shovedBack' : why.say]?.replace('{name}', why.by ? driverOf(why.by).name : '').replace('{n}', why.n)
+    const gapName = race.teams.filter((o) => o !== q && (q.place > 1 ? o.place === 1 : o.place === 2))[0], why = home && q.state === 'drive' || q.spares ? reason(race, q) : null, tale = why && tell1(why)
     const gap = home && gapName && isFinite(q.gapTo) ? (q.place > 1 ? w.gap : w.ahead).replace('{s}', Math.max(0.1, q.gapTo).toFixed(1)).replace('{name}', driverOf(gapName.colour).name) : ''
     const rows = [home && [R1.time, clock(result.time)], home && best > 0 && [paid?.newBest ? w.newBest : R1.best, clock(paid?.best || best)], shaved && [R1.shaved, shaved], home && q.state === 'drive' && q.gain >= 1 && [R1.saved, R1.metres.replace('{n}', Math.round(q.gain))], paid?.gold && [R1.purse, paid.gold + (paid.gold === 1 ? ' denarius' : ' denarii')], paid?.firstWin && [w.firstWin, '+' + paid.firstWin + ' denarii'], paid?.xp && ['Athletics', '+' + paid.xp + ' XP']].filter(Boolean)
     best = paid?.best || best
@@ -418,19 +430,15 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     const bands = sc.reins.attributes.position.array; bands.fill(0)
     let band = 0
     const shadow = shade1
-    shades = 0; dt1 = dt; sands(); ground(dt); started(dt); cheers(dt)
+    shades = 0; dt1 = dt; sc.team.visible = false; sands(); ground(dt); started(dt); cheers(dt)
     for (const q of race.teams) {
       // Whoever would stand between the lens and him isn't drawn at all (the bottom of the screen shows where he is).
       const back = race.you.s - q.s, a = act[q.colour]
       const [ax, az] = place(q.s - 1.5, q.d), lx = seen ? seen.x - sin(seen.yaw) * seen.back : 1e4, lz = seen ? seen.z - cos(seen.yaw) * seen.back : 1e4
       a.away = !q.you && race.going && ((back > (a.away ? 2.4 : 3) && back < 18) || hypot(ax - lx, az - lz) < (a.away ? 8 : 7))
-      if (a.away && back < 14 && q === chaser(14)) { // not drawn, but his horses' shadows run ahead of them over the sand, longer the nearer he is
-        const k = clamp((14 - back) / 9), in1 = clamp((race.you.d - q.d) * 0.3, -1.3, 1.3)
-        const bit = (ds, dd, w, l) => { const [sx, sz, sy] = place(q.s + ds, q.d + dd + in1); shade1(sx, sz, sy, w, l) }
-        ACROSS.forEach((u, i) => { // body, neck, head and two ears, nodding as they gallop
-          const nod = 0.3 * sin((a.stride + a.legs[i]) * 2 * PI), from = 0.6, body = 1.6 + 1.8 * k, neck = 1.2 + 1.1 * k, top = from + body + neck + nod
-          bit(from + body / 2, -u, 0.95, body * 1.5); bit(from + body + neck / 2 + nod * 0.5, -u, 0.5, neck * 1.7); bit(top + 0.25, -u, 0.72, 1.15)
-        })
+      if (a.away && back < 9 && q === chaser(9)) { // not drawn, but close: the shadow of his four horses runs up beside him, one soft shape
+        const k = clamp((9 - back) / 4), in1 = clamp((race.you.d - q.d) * 0.3, -1.3, 1.3), long = 5.4 + 0.25 * sin(a.stride * 2 * PI), [sx, sz, sy] = place(q.s + 1.2 + long / 2, q.d + in1)
+        sc.team.visible = true; sc.team.material.opacity = 0.62 * k; sc.team.position.set(sx, FLOOR + 0.035, sz); sc.team.rotation.set(0, sy, 0); sc.team.scale.set(4.6, 1, long)
         a.stride += (q.v / 5.7) * dt
       }
       if (a.away) { const [, , y0] = place(q.s, q.d); a.axle = null; a.yaw = y0; continue }
@@ -531,7 +539,8 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     const q = race.you, a = act[q.colour], still = calm(), wide = innerWidth > innerHeight
     let S = q.s, D = q.d
     if (q.cut && race.t - q.cut.t < 1.6) S = q.cut.s + 1
-    const now = place(S, D), on = place(S + (still ? 6 : clamp(q.v * 0.42, 0, 7)), D), first = !seen
+    seen && (seen.man = (seen.man || 0) + ((q.state === 'drag' ? 1 : 0) - (seen.man || 0)) * ease(4, dt)); if (seen?.man > 0.01 && !q.cut) (S -= 4 * seen.man), (D += (q.roll || 0) * 0.7 * seen.man) // (dragged: the lens goes with the man, not with his horses)
+    const now = place(S, D), on = place(S + (still ? 6 : clamp(q.v * 0.42, 0, 7) * (1 - 0.6 * (seen?.man || 0))), D), first = !seen
     seen ||= { x: now[0], z: now[1], yaw: now[2], roll: 0, fov: 62, back: 8.4, high: 3.5, D }
     seen.x = now[0]; seen.z = now[1]
     seen.yaw += (on[2] - seen.yaw) * (first ? 1 : ease(still ? 5 : 10, dt))
@@ -560,7 +569,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
   // What a good driver would do now (chariot.js hint), in the first races; later only what lies in the way.
   let taught = 0, shownHint = '', hintAt = -9
   const thumbSays = text.thumb[how]
-  const SAY = { hold: 'down', lean: 'left', in: 'left', free: 'up', now: 'up', rest: 'off', save: 'off', ease: 'mid', pass: 'side', round: 'side', spare: 'side', hang: '' }
+  const SAY = { hold: 'down', lean: 'left', in: 'left', free: 'up', now: 'up', rest: 'off', ease: 'mid', pass: 'side', round: 'side', spare: 'side', hang: '' }
   const learns = () => kind !== 'free' || (fresh && round < 3)
   function teach() {
     const q = race.you, el = $('.hint')
@@ -608,7 +617,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     $('.top').hidden = ride || !race.going || mode === 'done' || !!honour; $('.tail').hidden = !!honour
     $('.breath').hidden = !race.going || (ride && mood !== 'his') || !(drags || q.state === 'drive') || mode !== 'run' || q.done !== null
     const knife = $('.knife'), was = knife.hidden
-    knife.hidden = !(drags && race.t - q.fell.t > 1.5) || mode !== 'run'
+    knife.hidden = !(drags && race.t - q.fell.t > 1.5) || mode !== 'run' || q.done !== null || race.end - q.s < 12
     if (was && !knife.hidden) knife.classList.toggle('right', !!thumb && thumb.x < innerWidth / 2) // (the corner his thumb is not in)
   }
   $('.knife').onclick = () => (hand.cut = true)

@@ -15,14 +15,14 @@ export function races(s) {
   if (r.lost !== undefined && ![0, 1, 2].includes(r.lost)) delete r.lost
   return r
 }
-// The rivals learn: a win makes them a step quicker, two races in a row without one make them slower again, never beyond the caps. A practised
+// The rivals learn: a win makes them quicker, the more the farther he was ahead, two races in a row without one make them slower again, never beyond the caps. A practised
 // hand settles near 55 wins in a hundred (tests/chariot-record.test.js). Only the free races: the quest's race is always the same.
-export const SLOWEST = -6, QUICKEST = 9, STEP = 0.01, EASED = 4
+export const SLOWEST = -8, QUICKEST = 40, STEP = 0.01, EASED = 5
 export const levelOf = (s) => LEVEL + STEP * (seen(s).pace || 0)
-function learn(r, won) {
+function learn(r, won, ahead = 0) {
   const was = r.pace || 0
   r.lost = won ? 0 : (r.lost || 0) % 2 + 1
-  r.pace = won ? Math.min(QUICKEST, was + 1) : r.lost === 2 ? Math.max(SLOWEST, was - EASED) : was
+  r.pace = won ? Math.min(QUICKEST, was + 1 + Math.min(5, Math.round(1.5 * ahead))) : r.lost === 2 ? Math.max(SLOWEST, was - EASED) : was
   return Math.sign(r.pace - was)
 }
 // What Celsa knows of it: quicker, slower, top (they can't do more), or nothing.
@@ -41,7 +41,7 @@ export function xpFor(lv, { home, place, shaved = 0, share = 1, laps = 2 }) {
   const full = lv < 10 ? 55 : lv < 25 ? 104 : lv < 40 ? 165 : 240
   return Math.round(((home ? full * [1.1, 1, 0.9, 0.75][place - 1] : full * 0.35 * Math.max(0, Math.min(1, share))) + 0.05 * full * Math.min(4, shaved)) * Math.min(1, laps / 3))
 }
-// Pay and write it down. result: { home, place, time (seconds), shaved, share, laps }. free: a race that the rivals learn from.
+// Pay and write it down. result: { home, place, time (seconds), ahead (seconds, of the second), shaved, share, laps }. free: a race that the rivals learn from.
 export function settle(s, result, free = false) {
   const r = races(s), lv = level(s.xp.Athletics), xp = xpFor(lv, result), was = r.best, won = result.home && result.place === 1
   const time = Math.round((result.time || 0) * 100), counts = result.home && result.laps === 2 && time > 0 && result.state !== 'loose', // (a win counts even when the horses came home alone; a best time is his own)
@@ -51,7 +51,7 @@ export function settle(s, result, free = false) {
   if (won) r.wins++
   r.shaves += result.shaved || 0
   if (counts && (!was || time < was)) r.best = time
-  const pace = free ? learn(r, won) : 0
+  const pace = free ? learn(r, won, result.ahead) : 0
   s.gold += gold + firstWin
   s.xp.Athletics += xp
   return { gold, firstWin, xp, best: r.best / 100, newBest: better, pace }

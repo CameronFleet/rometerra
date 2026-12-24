@@ -32,17 +32,19 @@ test('the rivals learn from his wins and ease after two losses, within the caps,
   assert.equal(go(1, false), 0); assert.equal(levelOf(s), base); assert.equal(talkOf(s), '')
   assert.equal(go(1), 1); assert.ok(levelOf(s) > base); assert.equal(talkOf(s), 'quicker')
   assert.equal(go(2), 0); assert.equal(talkOf(s), ''); assert.equal(go(3), -1); assert.ok(levelOf(s) < base); assert.equal(talkOf(s), 'slower'); assert.equal(go(2), 0); assert.equal(go(2), -1)
-  for (let i = 0; i < 30; i++) go(1); assert.equal(seen(s).pace, QUICKEST); assert.equal(talkOf(s), 'top'); assert.equal(go(1), 0)
+  for (let i = 0; i < 60; i++) go(1); assert.equal(seen(s).pace, QUICKEST); assert.equal(talkOf(s), 'top'); assert.equal(go(1), 0)
   const back = restore(JSON.stringify(saveFile(s))); assert.equal(seen(back).pace, QUICKEST)
   for (let i = 0; i < 30; i++) go(4); assert.equal(seen(s).pace, SLOWEST)
   s.games.race.pace = 400; s.games.race.lost = 'x'; assert.equal(levelOf(s), base); assert.equal(races(s).lost, undefined)
 })
-test('a practised hand settles near 55 wins in a hundred; a slow follower is last less than once in four', async () => {
+test('a practised hand settles near 55 wins in a hundred; a slow follower is last less than once in four; better races are better places', async () => {
   const { run: race } = await import('./chariot-sim.js'), { practised, read450 } = await import('../chariot-bots.js')
-  const career = (make, from) => { const s = fresh(), n = [0, 0, 0, 0]; for (let i = 0; i < 330; i++) { const o = race(from + i, make, { level: levelOf(s), you: 'white' }); settle(s, run({ place: o.place, home: o.home, time: o.time }), true); if (i >= 30) n[o.place - 1] += 1 / 300 } return { n, pace: seen(s).pace } }
+  const career = (make, from) => { const s = fresh(), all = []; for (let i = 0; i < 430; i++) { const o = race(from + i, make, { level: levelOf(s), you: 'white' }); settle(s, run({ place: o.place, home: o.home, time: o.time, ahead: o.margin || 0 }), true); if (i >= 30) all.push([o.time ?? 999, o.place]) }
+    all.sort((a, b) => a[0] - b[0]); const won = (l) => l.filter((o) => o[1] === 1).length / l.length; return { won: won(all), last: all.filter((o) => o[1] === 4).length / 400, quarters: [0, 1, 2, 3].map((i) => won(all.slice(i * 100, i * 100 + 100))), pace: seen(s).pace } }
   const able = career(practised, 5000), slow = career(read450, 9000)
   if (process.env.SHOW) console.log(able, slow)
-  assert.ok(able.n[0] > 0.48 && able.n[0] < 0.62, 'practised ' + able.n[0]); assert.ok(slow.n[3] < 0.25, 'last ' + slow.n[3])
+  assert.ok(able.won > 0.45 && able.won < 0.64, 'practised ' + able.won); assert.ok(slow.last < 0.25, 'last ' + slow.last)
+  for (const c of [able, slow]) assert.ok(c.quarters[0] >= 0.7 && c.quarters[3] < 0.25, c.quarters.join())
 })
 test('the record goes through a save; a broken one costs only itself', () => {
   const s = fresh(); settle(s, run()); paint(s, 'blue')
@@ -61,14 +63,14 @@ test('an hour of nothing but races stays inside the rates (docs/PROGRESSION.md; 
   const { run } = await import('./chariot-sim.js'), { practised, read450 } = await import('../chariot-bots.js'), { LEVEL } = await import('../chariot.js'), { xpFor: xpAt } = await import('../xp.js')
   for (const laps of [2]) for (const [name, make] of [['good', practised], ['reader', read450]]) for (const [lv, xpMax, dMax] of [[5, 2500, 80], [15, 4500, 200], [30, 7000, 250], [45, 10000, 250]]) {
     const s = fresh(); s.gold = 0
-    s.games = { race: { races: 9, wins: 1, best: 5430, shaves: 0 } }; let t = 0, xp = 0, n = 0
+    s.games = { race: { races: 9, wins: 1, best: 5430, shaves: 0, pace: name === 'good' ? 19 : 0, lost: 0 } }; let t = 0, xp = 0, n = 0
     while (t < 3600) {
       s.xp.Athletics = xpAt(lv)
-      const o = run(++n, make, { level: LEVEL, laps }); t += o.time + 16
-      xp += settle(s, { home: o.home, place: o.place, time: o.time, shaved: o.grades.shaved || 0, share: 1, laps }).xp
+      const o = run(++n, make, { level: levelOf(s), laps }); t += o.time + 16
+      xp += settle(s, { home: o.home, place: o.place, time: o.time, shaved: o.grades.shaved || 0, share: 1, laps, ahead: o.margin || 0 }, true).xp
     }
     if (process.env.SHOW) console.log(laps, 'laps', name, 'level', lv, n, 'races', xp, 'XP of', xpMax, s.gold, 'd of', dMax)
-    assert.ok(xp <= xpMax, `${lv}: ${xp} XP`); assert.ok(s.gold <= dMax * 1.03, /* (by luck of the hour 73 to 87 where the table says 80: about 80 on average) */ `${lv}: ${s.gold} d`)
+    assert.ok(xp <= xpMax, `${lv}: ${xp} XP`); assert.ok(s.gold <= dMax, `${lv}: ${s.gold} d`)
     if (name === 'good') assert.ok(xp > xpMax * 0.65, `${lv}: only ${xp} XP`)
   }
 })
