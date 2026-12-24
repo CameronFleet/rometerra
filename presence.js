@@ -41,6 +41,12 @@ export function serverUrl(loc = location, by = alone) {
 // (kitOf). `busy.kit`: the lent kit he is seen in meanwhile. bout-view.js and the races set it.
 export const BUSY = { inabout: 'in a bout', racing: 'racing' }
 export const busy = { word: '', kit: null, type: '', at: null } // at: where the others see him meanwhile (a race moves him into the Circus)
+// Where a save puts him: in a race that is where he stood at the stables, never the track. `chosen`: another save has just taken this one's
+// place (a backup, a new game), and its own place holds from now on.
+export function savedAt(p, chosen = false) {
+  if (chosen && busy.at) busy.at = { x: p.x, z: p.z }
+  return busy.at || p
+}
 export const busyWith = (list) => BUSY[(list || []).find((k) => Object.hasOwn(BUSY, k))] || ''
 export const lookOf = (s) =>
   Object.keys(slots)
