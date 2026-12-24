@@ -76,28 +76,56 @@ const SHAPES = {
     wind: { twist: 1.15, lean: 0.3, head: -0.1, legs: [-1.15, 1.7, 0.75, 0.75], splay: 0.4, R: [[-0.45, -0.1, 0.9], [0.1, 0.35, 0.92]], blade: [0.05, 0.75, 0.65], L: [[0.55, -0.2, -0.8], [0.2, 0.7, 0.65]], shield: [[-0.55, 0.05, 0.83], [0, 1, 0]] },
     hit: { twist: -0.75, lean: 0.62, head: -0.2, legs: LUNGE, splay: 0.3, R: [[-0.6, -0.4, -0.7], [-0.5, 0, -0.85]], blade: [-0.3, 0.5, -0.8], L: [[-0.1, 0.1, 1], [-0.3, 0.15, 0.95]], shield: [[0.4, 0.1, 0.9], [0, 1, 0]] },
   },
+  // The murmillo's: everything behind the great shield. bash: drawn right back past his hip and rammed out; drop: up over his head
+  // with both hands, a jump, and its rim into the sand; march: at him behind it, the sword high, and over the top of it comes the chop.
+  bash: {
+    path: 'run', turn: 0, gather: { ...ROOM, twist: -0.5, lean: 0.2 }, reel: OVER,
+    wind: { twist: 1.4, lean: 0.4, tilt: 0.1, head: -0.15, legs: [-1.3, 1.8, 0.85, 0.8], splay: 0.45, R: [[-0.6, 0.35, 0.7], [-0.25, 0.75, 0.6]], blade: [0.1, 0.9, -0.4], L: [[0.8, -0.25, -0.5], [0.45, 0.35, 0.8]], shield: [[-0.45, 0.05, 0.9], [0, 1, 0]] },
+    hit: { twist: -0.85, lean: 0.75, head: -0.3, legs: LUNGE, splay: 0.35, R: [[-0.7, -0.3, -0.65], [-0.6, 0.1, -0.8]], blade: [-0.4, 0.5, -0.75], L: [[-0.05, 0.2, 0.98], [-0.25, 0.25, 0.93]], shield: [[0.45, 0.05, 0.9], [0, 1, 0]] },
+  },
   drop: {
-    turn: 0,
-    wind: { twist: 0.1, lean: -0.22, head: -0.1, legs: STAND, R: [[-0.88, 0.35, 0.1], [-0.6, 0.78, 0.1]], blade: [-0.45, 0.88, 0], L: [[0.6, 0.72, 0.35], [-0.2, 0.96, 0.2]], shield: [[0, 0.3, 0.95], [0, 1, -0.3]] },
-    hit: { twist: -0.1, lean: 0.45, out: 0.1, legs: LOW, R: [[-0.8, -0.3, -0.4], [-0.75, 0.2, -0.5]], blade: [-0.5, 0.75, -0.4], L: [[0.1, -0.6, 0.8], [-0.15, -0.9, 0.4]], shield: [[0, 0.25, 0.97], [0, 1, -0.2]] },
+    path: 'slam', turn: 0, gather: { ...ROOM, lean: 0.2 }, reel: { ...OVER, lean: 0.6, twist: 0.1 },
+    wind: { twist: 0.25, lean: 0.55, tilt: 0.1, head: -0.35, legs: CROUCH, splay: 0.55, R: [[-0.65, -0.2, 0.73], [0.3, 0.1, 0.95]], blade: [0.5, 0.75, 0.4], L: [[0.55, -0.35, 0.75], [-0.35, 0.3, 0.88]], shield: [[0, 0.75, 0.66], [0, 0.66, -0.75]] },
+    air: { twist: 0, lean: -0.42, head: 0.2, legs: [-0.7, 1.6, -0.4, 1.5], splay: 0.4, R: [[-0.35, 0.93, 0.1], [0.25, 0.95, 0.15]], blade: [0.2, 0.9, -0.4], L: [[0.35, 0.93, 0.1], [-0.2, 0.97, 0.1]], shield: [[0, 0.3, 0.95], [0, 0.95, -0.3]] },
+    hit: { twist: 0, lean: 0.85, out: 0.15, head: -0.45, legs: [-1.0, 1.9, -1.2, 1.9], splay: 0.6, R: [[-0.4, -0.45, 0.8], [0.3, -0.6, 0.74]], blade: [0.3, 0.6, 0.7], L: [[0.3, -0.45, 0.84], [-0.3, -0.7, 0.65]], shield: [[0, 0.15, 0.99], [0, 0.99, -0.15]] },
+  },
+  march: {
+    path: 'run', turn: 0.3, gather: { ...ROOM, twist: 0.2 }, reel: OVER,
+    wind: { twist: -0.35, lean: 0.35, out: -0.4, head: -0.2, legs: [1.0, 0.75, -1.3, 1.7], splay: 0.4, R: [[-0.6, 0.75, -0.25], [-0.35, 0.85, -0.4]], blade: [-0.1, 0.55, -0.83], L: [[0.2, -0.15, 0.97], [-0.45, 0.15, 0.88]], shield: [[0.1, 0, 0.99], [0, 1, 0]] },
+    air: { twist: -0.3, lean: 0.55, head: -0.35, legs: STEP, R: [[-0.5, 0.85, -0.1], [-0.25, 0.92, -0.25]], blade: [0, 0.75, -0.66], L: [[0.1, 0, 0.99], [-0.45, 0.15, 0.88]], shield: [[0, 0, 1], [0, 1, 0]] },
+    hit: { twist: 0.45, lean: 0.75, head: -0.35, legs: LUNGE, splay: 0.3, R: [[-0.1, -0.1, 0.99], [0.05, -0.5, 0.86]], blade: [0.05, -0.55, 0.83], L: [[0.75, -0.2, 0.6], [0.6, 0.1, 0.8]], shield: [[0.75, 0, 0.66], [0, 1, 0]] },
+  },
+  // The secutor's: head first, always. rush: folded in two, the smooth helmet the first thing to arrive; headlong: the head swung through the wedge like a bull's.
+  rush: {
+    path: 'run', turn: 0.35, gather: { ...ROOM, twist: 0, lean: -0.3, head: -0.1 }, reel: { ...OVER, lean: 0.3, tilt: 0.1 },
+    wind: { twist: -0.2, lean: 1.0, out: -0.55, head: -0.35, legs: [1.25, 0.8, -1.45, 1.85], splay: 0.4, R: [[-0.65, 0.35, -0.7], [-0.55, 0.25, -0.8]], blade: [-0.5, 0.2, -0.85], L: [[0.65, 0.1, -0.75], [0.6, 0.05, -0.8]], shield: [[0.95, 0.1, 0.25], [0, 0.6, -0.8]] },
+    hit: { twist: 0, lean: 1.15, head: -0.15, legs: [0.95, 0.5, -1.05, 0.9], R: [[-0.6, 0.15, -0.78], [-0.5, 0.1, -0.86]], blade: [-0.45, 0.1, -0.9], L: [[0.6, 0.15, -0.78], [0.5, 0.1, -0.86]], shield: [[0.95, 0.1, 0.25], [0, 0.6, -0.8]] },
   },
   headlong: {
-    wind: { twist: 0, lean: 0.8, out: -0.65, head: 0.25, legs: [0.85, 0.35, -0.8, 1.1], R: [[-0.6, -0.25, -0.75], [-0.5, -0.2, -0.85]], blade: [-0.45, -0.1, -0.9], L: [[0.6, -0.25, -0.75], [0.5, -0.15, -0.85]], shield: [[1, 0.1, 0.1], [0, 0.58, -0.81]] },
-    hit: { twist: 0, lean: 1.1, out: -0.4, head: 0.1, legs: [1.0, 0.3, -1.1, 0.9], R: [[-0.6, -0.2, -0.75], [-0.5, -0.1, -0.85]], blade: [-0.45, 0, -0.9], L: [[0.6, -0.2, -0.75], [0.5, -0.1, -0.85]], shield: [[1, 0.1, 0.1], [0, 0.58, -0.81]] },
+    path: 'cut', lunge: 0.9, turn: 0.3, gather: { ...ROOM, lean: -0.35 }, reel: REEL,
+    wind: { twist: -1.1, lean: 0.85, tilt: -0.35, out: -0.35, head: -0.2, legs: [0.95, 0.8, -1.35, 1.75], splay: 0.45, R: [[-0.6, 0.1, -0.8], [-0.5, 0, -0.86]], blade: [-0.45, -0.1, -0.9], L: [[0.6, -0.25, 0.75], [0.1, 0, 0.99]], shield: [[0.5, 0.1, 0.86], [0, 1, 0]] },
+    hit: { twist: 0.95, lean: 1.05, tilt: 0.35, head: 0.05, legs: LUNGE, splay: 0.4, R: [[-0.7, 0.2, -0.68], [-0.6, 0.15, -0.78]], blade: [-0.5, 0.2, -0.85], L: [[0.8, 0.1, -0.6], [0.7, 0.1, -0.7]], shield: [[0.95, 0.1, 0.25], [0, 0.6, -0.8]] },
   },
   thrust: {
     wind: { twist: -0.7, lean: -0.26, legs: STEP, R: [[-0.85, 0.42, -0.35], [-0.2, 0.75, -0.6]], blade: [0.63, -0.1, 0.77], L: [[0.75, 0.05, 0.68], [0.63, 0.05, 0.77]], shield: [[0.6, 0, 0.8], [0, 1, 0]] },
     hit: { twist: 0.45, lean: 0.42, out: 0.4, legs: WIDE, R: [[-0.45, -0.02, 0.9], [-0.43, -0.05, 0.9]], blade: [-0.43, -0.1, 0.9], L: [[0.6, -0.5, -0.55], [0.6, -0.4, -0.6]], shield: [[1, 0, 0], [0, 1, 0]] },
   },
-  // Both hands on it, low and as far back as it goes.
+  // The net man's: long and light. spear: both hands, the three points drawn back past his hip, and his whole length behind them; round: the trident at arm's length.
   spear: {
-    wind: { twist: -1.05, lean: -0.1, legs: [0.7, 0.75, -1.1, 1.25], R: [[-0.7, -0.35, -0.4], [-0.75, -0.2, -0.45]], blade: [0.86, 0.12, 0.5], L: [[0.55, -0.45, 0.65], [0.6, -0.45, 0.6]], shield: [[0.8, 0, 0.6], [0, 1, 0]] },
-    hit: { twist: 0.3, lean: 0.45, out: 0.45, legs: WIDE, R: [[-0.3, -0.1, 0.95], [-0.3, -0.05, 0.95]], blade: [-0.3, -0.05, 0.95], L: [[0.1, -0.3, 0.95], [-0.5, -0.2, 0.85]], shield: [[0.8, 0, 0.6], [0, 1, 0]] },
+    path: 'chop', lunge: 1.5, land: 0.96, // (a thrust is all the way out as it lands)
+    turn: 1, gather: { ...ROOM, twist: 0.1, lean: -0.15 }, reel: { ...REEL, lean: 0.35 },
+    wind: { twist: -1.25, lean: 0.12, out: -0.3, legs: [0.6, 1.25, -1.35, 1.75], splay: 0.45, R: [[-0.7, -0.1, -0.6], [-0.75, 0.05, -0.6]], blade: [0.86, 0.1, 0.5], L: [[0.55, -0.4, 0.7], [0.6, -0.4, 0.65]], shield: [[0.8, 0, 0.6], [0, 1, 0]] },
+    hit: { twist: 0.45, lean: 0.75, out: 0.5, head: -0.4, legs: [1.15, 0.3, -1.3, 1.25], splay: 0.25, R: [[-0.25, 0.05, 0.97], [-0.2, 0.05, 0.98]], blade: [-0.2, 0, 0.98], L: [[0.5, -0.2, -0.8], [0.6, 0.1, -0.75]], shield: [[0.8, 0, 0.6], [0, 1, 0]] },
+  },
+  round: {
+    path: 'spin', turn: 0, gather: ROOM, reel: REEL,
+    wind: { twist: -1.3, lean: 0.45, tilt: -0.2, head: -0.3, legs: CROUCH, splay: 0.5, R: [[-0.9, -0.1, -0.4], [-0.9, 0.05, -0.45]], blade: [-0.85, 0.15, -0.5], L: [[0.1, -0.2, 0.97], [-0.6, 0, 0.8]], shield: [[0.2, 0, 0.98], [0, 1, 0]] },
+    hit: { twist: 0.1, lean: -0.05, tilt: 0.2, legs: [0.4, 0.2, -1.0, 1.7], splay: 0.15, R: [[-1, 0.12, 0.05], [-1, 0.08, 0]], blade: [-1, 0.03, 0], L: [[0.95, 0.35, 0], [0.9, 0.45, -0.1]], shield: [[0.2, 0.3, 0.9], [0, 0.95, -0.3]] },
   },
   net: {
-    whirl: 1,
-    wind: { twist: 0.35, lean: -0.18, tilt: 0.1, head: -0.1, legs: STAND, L: [[0.6, 0.8, 0.05], [0.1, 0.98, -0.2]], R: [[-0.75, -0.55, 0.3], [-0.65, -0.1, 0.75]], blade: [-0.2, 0.95, 0.2], shield: [[0, 0, 1], [0, 1, 0]] },
-    hit: { twist: -0.45, lean: 0.42, out: 0.2, legs: WIDE, L: [[0.3, 0.3, 0.9], [0.3, 0.05, 0.95]], R: [[-0.7, -0.5, -0.5], [-0.7, -0.2, -0.65]], blade: [-0.35, 0.85, -0.35], shield: [[0, 0, 1], [0, 1, 0]] },
+    whirl: 1, turn: 0.4,
+    wind: { twist: 0.75, lean: -0.3, tilt: 0.2, head: -0.1, legs: [-0.75, 1.5, 0.7, 0.8], splay: 0.45, L: [[0.6, 0.8, -0.1], [0.1, 0.98, -0.2]], R: [[-0.75, -0.4, 0.5], [-0.55, 0, 0.83]], blade: [-0.2, 0.55, 0.8], shield: [[0, 0, 1], [0, 1, 0]] },
+    hit: { twist: -0.9, lean: 0.7, out: 0.45, head: -0.3, legs: [0.95, 0.35, -1.25, 1.3], splay: 0.25, L: [[0.15, 0.25, 0.95], [-0.05, 0.1, 1]], R: [[-0.75, -0.2, -0.65], [-0.7, 0.1, -0.7]], blade: [-0.4, 0.75, -0.5], shield: [[0, 0, 1], [0, 1, 0]] },
   },
   rim: {
     wind: { twist: 0.7, lean: -0.08, tilt: 0.1, legs: STAND, L: [[0.85, 0.5, -0.05], [0.55, 0.82, 0]], shield: [[0.2, 0.92, 0.3], [0.95, -0.2, 0]], R: [[-0.5, -0.5, 0.7], [-0.4, 0, 0.9]], blade: [-0.3, 0.55, 0.78] },
@@ -110,6 +138,7 @@ const SHAPES = {
 }
 // Which shape each red has. One man's own way with a move: 'style move'. A move nobody has named goes by its red.
 const KIND = {
+  'murmillo answer': 'bash', 'murmillo forward': 'march', 'secutor hunt': 'rush', 'retiarius jab': 'spear', 'retiarius thrust': 'spear', 'retiarius spin': 'round',
   'gaul greatsweep': 'wheel', 'gaul sweepover': 'wheel', 'gaul widesweep': 'wheel',
   greatsweep: 'sweep', sweepover: 'sweep', widesweep: 'sweep', spin: 'sweep', longchop: 'chop',
   shieldrush: 'charge', forward: 'charge', hunt: 'charge', shove: 'shove', answer: 'shove', drop: 'drop', headlong: 'headlong',
@@ -127,6 +156,15 @@ const way = (to, d) => to.fromArray(d).normalize()
 const PARTS = ['body', 'look', 'armR', 'foreR', 'armL', 'foreL', 'blade', 'shield', 'second']
 const blank = () => ({ ...Object.fromEntries(PARTS.map((k) => [k, new T.Quaternion()])), legs: [0, 0, 0, 0], out: 0, splay: 0 })
 const want = blank()
+// The blade lies along z in the hand, its flat to the side.
+const along = (to, dir, up, fore) => {
+  way(c, dir)
+  b.set(0, 1, 0)
+  if (Math.abs(c.y) > 0.9) b.set(0, 0, -1)
+  a.crossVectors(b, c).normalize()
+  b.crossVectors(c, a)
+  to.setFromRotationMatrix(m.makeBasis(a, b, c)).premultiply(inv.copy(up).multiply(fore).invert())
+}
 function solve(P, whirl) {
   const W = want
   W.body.setFromEuler(e.set(P.lean || 0, P.twist || 0, P.tilt || 0, 'YXZ'))
@@ -138,15 +176,6 @@ function solve(P, whirl) {
   }
   limb(W.armR, W.foreR, P.R)
   limb(W.armL, W.foreL, whirl ? [P.L[0], [P.L[1][0] + 0.75 * cos(whirl), P.L[1][1] * 0.8, P.L[1][2] + 0.75 * sin(whirl)]] : P.L)
-  // The blade lies along z in the hand, its flat to the side.
-  const along = (to, dir, up, fore) => {
-    way(c, dir)
-    b.set(0, 1, 0)
-    if (Math.abs(c.y) > 0.9) b.set(0, 0, -1)
-    a.crossVectors(b, c).normalize()
-    b.crossVectors(c, a)
-    to.setFromRotationMatrix(m.makeBasis(a, b, c)).premultiply(inv.copy(up).multiply(fore).invert())
-  }
   along(W.blade, P.blade, W.armR, W.foreR)
   along(W.second, P.second || [-P.blade[0], P.blade[1], P.blade[2]], W.armL, W.foreL)
   // The shield looks along x, its top is y.
@@ -173,7 +202,9 @@ export function wheelAt(t, at, aim = 0) {
   if (t < at) return -COCK + (past + COCK) * u ** 1.4
   return past + (2 * PI - past) * (1 - (1 - min(1, (t - at) / secs)) ** 1.8)
 }
-const letGo = (t, shape) => (shape?.path ? t.at - PATHS[shape.path].from : t.key === 'cast' ? (t.thrown ? t.start : Infinity) : t.at - EARLY)
+// (A long run takes longer than a short one.)
+const times = (t, shape) => (shape.path === 'run' ? { ...PATHS.run, from: min(520, 250 + 35 * (t.r || 5)) } : PATHS[shape.path])
+const letGo = (t, shape) => (shape?.path ? t.at - times(t, shape).from : t.key === 'cast' ? (t.thrown ? t.start : Infinity) : t.at - EARLY)
 export function windUp(rig, f, t, dt, { still = false, eye = SIDE_ON, aim = 0, far = 0 } = {}) {
   const S = (rig.windup ||= { red: null, w: 0, at: 0, pose: blank(), turn: 0 })
   const live = reds(f)
@@ -191,7 +222,7 @@ export function windUp(rig, f, t, dt, { still = false, eye = SIDE_ON, aim = 0, f
   // The swing that strikePose() starts for this red, and the arm the net man throws up, are both in here already.
   if (S.reel && (t > (f.open || 0) - 260 && t - S.from > 220)) S.reel = null // on his feet again just before the next blow can come
   S.phase = ''
-  if (S.gone && t - S.gone < (S.shape.path ? PATHS[S.shape.path].from + 260 : 260)) {
+  if (S.gone && t - S.gone < (S.shape.path ? times(S.last, S.shape).from + 260 : 260)) {
     rig.action = ''
     if (S.last?.key === 'cast') rig.pose = null
   }
@@ -213,7 +244,10 @@ export function windUp(rig, f, t, dt, { still = false, eye = SIDE_ON, aim = 0, f
   if (S.red ? shape.path : S.reel) round = act(S, f, t, dt, still, eye)
   else if (S.red) {
     const whirl = shape.whirl && !hit ? (still ? PI * 1.4 : (t - S.from) / 105) : 0
-    const W = solve(hit ? shape.hit : shape.wind, whirl), k = fresh ? 1 : 1 - exp(-dt * (hit ? (still ? 14 : 34) : 13))
+    const W = solve(hit ? shape.hit : shape.wind, whirl)
+    // (With the net going round over his head all of him goes round with it.)
+    if (whirl && !still) (W.body.multiply(q.setFromEuler(e.set(0.16 * sin(whirl), 0.28 * cos(whirl), 0.16 * cos(whirl))))), (W.legs = W.legs.map((x, i) => x + (i % 2 ? 0.28 : -0.16) * sin(whirl + (i > 1 ? PI : 0))))
+    const k = fresh ? 1 : 1 - exp(-dt * (hit ? (still ? 14 : 34) : 13))
     for (const n of PARTS) P[n].slerp(W[n], k)
     P.legs = P.legs.map((x, i) => x + (W.legs[i] - x) * k)
     P.out += (W.out - P.out) * k
@@ -260,7 +294,7 @@ export function windUp(rig, f, t, dt, { still = false, eye = SIDE_ON, aim = 0, f
 }
 // The parts of a special, one after the other: gather, hold (three heaves), cock, strike, reel. Sets the pose and says how far round he is.
 function act(S, f, t, dt, still, eye) {
-  const P = S.pose, left = S.red ? S.red.at - t : 0, since = t - S.from, path = S.red && PATHS[S.shape.path], whole = S.red ? S.red.at - S.from : 0
+  const P = S.pose, left = S.red ? S.red.at - t : 0, since = t - S.from, path = S.red && times(S.red, S.shape), whole = S.red ? S.red.at - S.from : 0
   let rate = 11, shape, sway = 0, round = 0, mix = null
   if (S.reel && !S.red) (S.phase = 'reel'), (shape = S.reel.reel), (rate = 9), (sway = still ? 0 : exp(-since / 2200))
   else if (S.gone) (S.phase = 'strike'), (shape = S.shape.hit), (rate = 42)
@@ -277,13 +311,14 @@ function act(S, f, t, dt, still, eye) {
     if (kind === 'spin') (round = still ? 0 : wheelAt(t, S.red.at, S.aim)), (S.blade = round - PI / 2), (S.up = 0.28 * sin(PI * S.spun))
     else if (kind === 'cut' || kind === 'chop') {
       // Straight from the one shape to the other, so that the middle of the swing is on him as it lands.
-      const k = u < 1 ? 0.62 * u ** 1.7 : 0.62 + 0.38 * (1 - (1 - v) ** 2), half = (S.red.w || 1.9) / 2 + 0.15
-      ;(mix = [S.shape.wind, k]), (S.blade = kind === 'cut' ? half * (k / 0.62 - 1) * (k > 0.62 ? 1.63 : 1) : 0), (S.k = k), (S.ahead = (still ? 0.4 : 1) * 0.5 * sin(PI * min(1, k * 0.8)))
-    } else if (kind === 'slam') (S.up = 0.5 * sin(PI * u)), u < 0.72 && (shape = S.shape.air)
+      const land = S.shape.land || 0.62, k = u < 1 ? land * u ** 1.7 : land + (1 - land) * (1 - (1 - v) ** 2), half = (S.red.w || 1.9) / 2 + 0.15
+      ;(mix = [S.shape.wind, k]), (S.blade = kind === 'cut' ? half * (k / 0.62 - 1) * (k > 0.62 ? 1.63 : 1) : 0), (S.k = k), (S.ahead = (still ? 0.4 : 1) * (S.shape.lunge || 0.5) * sin(PI * min(1, k * 0.8)))
+    } else if (kind === 'slam') (S.up = 0.7 * sin(PI * u)), (S.blade = 2 * PI * v), u < 0.78 && ((shape = S.shape.air), (rate = 26))
     else {
-      const there = u < 1 ? (kind === 'leap' ? u ** 1.15 : u ** 1.8) : 1, gone = Math.hypot((f.x || 0) - S.x0, (f.z || 0) - S.z0)
+      const there = u < 1 ? (kind === 'leap' ? u ** 1.15 : u ** 1.5) : 1, gone = Math.hypot((f.x || 0) - S.x0, (f.z || 0) - S.z0)
       S.ahead = still ? 0 : max(0, (S.far || 0) * there - gone) * (1 - ease((v - 0.35) * 1.55)) // (a wall stopped him short: no further than that)
       S.run = there
+      if (kind === 'run' && u < 0.78 && S.shape.air) (shape = S.shape.air), (rate = 26)
       if (kind === 'leap') (S.up = 1.55 * sin(PI * u ** 0.9)), u < 0.8 && ((shape = S.shape.air), (rate = 24))
     }
   }
@@ -316,6 +351,8 @@ function between(A, B, k) {
   const { legs, out, splay } = want
   solve(B, 0)
   for (const n of PARTS) want[n].copy(first[n].slerp(want[n], k))
+  // (The point goes the short way, whatever the arm does.)
+  along(want.blade, [0, 1, 2].map((i) => A.blade[i] + (B.blade[i] - A.blade[i]) * k), want.armR, want.foreR)
   want.legs = want.legs.map((x, i) => legs[i] + (x - legs[i]) * k)
   want.out = out + (want.out - out) * k
   want.splay = splay + (want.splay - splay) * k

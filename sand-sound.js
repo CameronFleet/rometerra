@@ -170,7 +170,7 @@ export function sandSound(audio) {
       hiss(a, t, 0.2, band(a, 1700, 0.8, env(a, t, 0.03, 0.03, 0.12, 0.2)))
       hiss(a, t, 0.12, band(a, 380, 3, env(a, t, 0.01, 0.02, 0.09, 0.26)))
     },
-    // And let go. spin: a long blade once round; cut and chop: a short one; run: feet and a rush of air; leap: up, a breath, and down.
+    // And let go. spin: a long blade once round; cut and chop: a short one; run: feet and a rush of air; leap: up, a breath, and down; slam: a board into the sand.
     go(path = 'spin') {
       const a = live()
       if (!a) return
@@ -183,6 +183,7 @@ export function sandSound(audio) {
       }
       if (path === 'run') { for (let i = 0; i < 5; i++) tone(a, t + i * 0.066, 0.12, 105, env(a, t + i * 0.066, 0.004, 0.015, 0.09, 0.16 + i * 0.035), 'sine', 55); air(0, 190, 760, 0.3, 0.16, 0.8, 0.5) }
       else if (path === 'leap') air(0, 380, 900, 0.1, 0.16, 1.1, 0.34), air(0.3, 520, 2100, 0.14, 0.2, 1.1, 0.6)
+      else if (path === 'slam') air(0, 260, 700, 0.14, 0.12, 0.9, 0.4), tone(a, t + 0.23, 0.45, 82, env(a, t + 0.23, 0.004, 0.03, 0.38, 0.5), 'sine', 34)
       else if (path === 'cut' || path === 'chop') air(0, path === 'cut' ? 560 : 330, path === 'cut' ? 1900 : 1150, 0.09, 0.17, 1.1, 0.6)
       else air(0, 420, 1500, 0.15, 0.4, 1.1, 0.6), air(0, 240, 620, 0.16, 0.5, 0.8, 0.5)
     },

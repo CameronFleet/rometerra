@@ -834,8 +834,8 @@ export function sandStage(ctx) {
       if (on) noise.go(path), dust(f.x, f.z, 6), (F.swept = S.blade), (F.come = 0), (F.blade0 = S.blade)
     }
     if (S.heave !== F.heave && (F.heave = S.heave)) noise.scuff(), dust(...back(0.7), 3) // (his back foot digs in)
-    const round = path === 'spin' || path === 'cut', show = on && !calm() && S.red
-    if ((show && round) || F.arc) (F.arc ||= sweepArc(stage, ground)).frame(round && show ? S.red : null, f.x, f.z, f.yaw + (S.blade || 0), (S.blade || 0) - (F.blade0 || 0), path === 'spin', dt)
+    const round = path === 'spin' || path === 'cut' || path === 'slam', show = on && !calm() && S.red
+    if ((show && round) || F.arc) (F.arc ||= sweepArc(stage, ground)).frame(round && show ? S.red : null, f.x, f.z, f.yaw + (S.blade || 0), (S.blade || 0) - (F.blade0 || 0), path !== 'cut', dt)
     if ((show && !round) || F.wake) (F.wake ||= lineWake(stage, ground)).frame(!round && show ? S.red : null, path === 'chop' ? min(1, (S.k || 0) / 0.6) : S.run || 0, path === 'leap' && S.run < 0.97, dt)
     // The sand goes up along the edge as the blade goes by.
     if (show && round && S.blade - F.swept > 0.36) {
@@ -1323,7 +1323,7 @@ export function sandStage(ctx) {
     F.out = out ? min(1, (F.out || 0) + 0.2) : max(0, (F.out || 0) - 0.02)
     const to = atan2(f.x - p.x, f.z - p.z) + PI, now = F.lensYaw ?? view.yaw, off = Math.atan2(sin(now - to), cos(now - to)), aim = side * (1 - 0.7 * F.out)
     // (While he winds up close by, a little further round and a little higher, so that Lucius's hat is not in front of him.)
-    const show = f.tele && d < 3.6 && !F.out
+    const show = f.tele && d < 3.6 && !F.out && !calm()
     F.high = (F.high || 0) + ((show ? 0.1 : 0) - (F.high || 0)) * 0.05
     if (Math.abs(off) < aim - (show ? 0.05 : 0.3) || Math.abs(off) > aim + (F.out ? 0.05 : show ? 0.1 : 0.4)) F.lensYaw = to + (off < 0 ? -aim : aim)
     F.lensYaw ??= now
