@@ -308,3 +308,13 @@ Invented: the dry strip of sand along the barrier, the deep sand and the loose w
 | herd | In Livy’s version Cacus is a strong shepherd. He pulls the cattle backwards to disguise their tracks. The story connects Hercules’ victory with the Great Altar. | [Livy, History of Rome 1.7.5–12](https://adfonteslibrary.org/work-livy-history-1-10) |
 
 The encounter follows Virgil. Its fire pit, horned mask, ritual, weapons and return from death are inventions for the game. The map marks the pit separately from the Ara Maxima.
+
+## The great baths: games and swimming
+
+| ID | Line | Source |
+| --- | --- | --- |
+| trigon | Trigon was a ball game Romans played before the bath. | Horace, Satires 1.6.125–126: when the sun gets too hot he leaves the Campus and the game of trigon (*lusumque trigonem*) and goes to bathe. Horace wrote this about ten years after Lucius’s time. |
+| drops | Drops are counted, not catches. | Petronius, Satyricon 27: at the baths a servant counts the balls, but not those flying from hand to hand. Petronius never calls the game trigon; that is a modern guess. About a century later. |
+| falls | Three falls decide a wrestling match. | Seneca, On Benefits 5.3.1: *luctator ter abiectus perdidit palmam*, a wrestler thrown three times has lost the palm. About a century later. |
+
+Invented: Carpus, Bassus and Milo; the left and right of both games, the second ball, the time limits, balance and the saved fall; the yards they are played in; the steps and rails of the pool; and what a swim gives (+6 HP at the next fight, fresh legs). No rules of trigon survive. The Baths of Caracalla themselves are far later than Lucius (see above).
