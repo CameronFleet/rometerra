@@ -19,7 +19,7 @@ export const paint = (s, colour) => COLOURS.includes(colour) && (races(s).colour
 // Denarii, by place and by how far he has come in life: the same every time, so small that an hour of nothing but races stays inside
 // docs/progression/economy.csv. Not home: nothing. More only for his very first win, and for a best time beaten by half a second.
 export const FIRST = 25, BETTER = 5
-export const purse = ({ home, place }, lv = 1) => (home ? (lv < 10 ? [2, 1, 1, 0] : lv < 25 ? [4, 3, 2, 1] : [5, 4, 2, 1])[place - 1] || 0 : 0)
+export const purse = ({ home, place }, lv = 1) => (home ? (lv < 10 ? [2, 1, 0, 0] : lv < 25 ? [4, 3, 2, 1] : [5, 4, 2, 1])[place - 1] || 0 : 0)
 // Athletics. The best driver, race after race for an hour, stays inside docs/PROGRESSION.md's rates (tests/chariot-record.test.js).
 // Taken out of it: a little, by how far he came (share). A shorter race pays its part.
 export function xpFor(lv, { home, place, shaved = 0, share = 1, laps = 2 }) {
