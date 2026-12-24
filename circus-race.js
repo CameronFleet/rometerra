@@ -26,6 +26,7 @@ export function circusStage(ctx) {
     loading = false
     if (!m) return ctx.notify('The gates are stuck. Try again in a moment'), how.end?.('later')
     if (how.kind !== 'ride') busy.word = 'racing'
+    busy.at = { x: p.x, z: p.z }
     stage = m.raceStage({
       s, p, view, ...how,
       best: seen(s).best / 100,
@@ -33,7 +34,7 @@ export function circusStage(ctx) {
       pay(result) { if (how.kind === 'rough') return null; const paid = settle(s, result); ctx.save(); return paid },
       settings: () => { document.body.classList.add('setting'); ctx.menu('Settings') },
       mute: () => ((s.sound = s.sound === false), ctx.save(), s.sound),
-      closed(status, result) { stage = null; busy.word = ''; ctx.hud(); setTimeout(() => how.end?.(status, result), 700) }, // (the street has to be drawn again before anybody is framed in it)
+      closed(status, result) { stage = null; busy.word = ''; busy.at = null; ctx.hud(); setTimeout(() => how.end?.(status, result), 700) }, // (the street has to be drawn again before anybody is framed in it)
     })
   }
   registerBoss('race-ride', { name: text.title, start: ({ onEnd }) => (open({ kind: 'ride', colour: 'white', end: onEnd }), () => stage?.quit()) })
@@ -103,7 +104,7 @@ export function circusStage(ctx) {
     const was = stage
     if (!was) return
     try { was.quit() } catch (e2) { console.warn(e2) }
-    if (stage) (stage = null), (busy.word = ''), document.querySelector('#race')?.remove(), document.body.classList.remove('racing', 'setting')
+    if (stage) (stage = null), (busy.word = ''), (busy.at = null), document.querySelector('#race')?.remove(), document.body.classList.remove('racing', 'setting')
     setTimeout(() => ctx.notify('The race is off. Nothing is lost.', 4000), 900)
   }
   return (globalThis.__circus = {

@@ -3657,7 +3657,7 @@ function loop(t) {
     drawn = false
     curtain.className = ''
   }
-  if (race.frame(t)) return (last = t), requestAnimationFrame(loop) // chariot race hook: its own lens, the city at rest
+  if (race.frame(t)) return mp.frame(t / 1000, 0.016, true), (last = t), requestAnimationFrame(loop) // chariot race hook: its own lens, the city at rest
   hearth.cast() // the augur, Corax and the white hens stand where the Birds' step has them
   const shot = film.sample() || cutSample() || about.film.sample() // M2 hook: a quest cutscene borrows the flyover camera
   if (shot) {
