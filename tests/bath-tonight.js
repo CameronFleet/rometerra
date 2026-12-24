@@ -33,7 +33,7 @@ async function open(name, query, [u, v], more = {}) {
   await page.waitForTimeout(6000)
 }
 const shot = (n) => page.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 80 })
-const go = async (u, v, yaw, pitch, zoom, wait = 3500) => { const q = at(u, v); await page.evaluate(([x, z]) => { window.__t.travel(null); Object.assign(window.__t.p, { x, z }) }, [q.x, q.z]); await page.waitForTimeout(wait); await page.evaluate((c) => globalThis.__cam(...c), [o.yaw + yaw, pitch, zoom]); await page.waitForTimeout(700) }
+const go = async (u, v, yaw, pitch, zoom, wait = 2500) => { const q = at(u, v); await page.evaluate(([x, z]) => { window.__t.travel(null); Object.assign(window.__t.p, { x, z }) }, [q.x, q.z]); await page.waitForTimeout(wait); await page.evaluate((c) => globalThis.__cam(...c), [o.yaw + yaw, pitch, zoom]); await page.waitForTimeout(700) }
 const frames = () => page.evaluate(() => new Promise((done) => { let n = 0, last = 0, worst = 0, t0; const f = (t) => { t0 ??= t; if (last) worst = Math.max(worst, t - last); last = t; n++; t - t0 < 4000 ? requestAnimationFrame(f) : done({ perSecond: +((n - 1) / (t - t0) * 1000).toFixed(1), worstMs: Math.round(worst) }) }; requestAnimationFrame(f) }))
 const where = () => page.evaluate(() => { const l = window.__t.view.folk.lot('caracalla'); return l.sim?.people.map((q) => [q.x, q.z]) })
 const moved = (a, b) => a.filter(([x, z], i) => Math.hypot(b[i][0] - x, b[i][1] - z) > 0.05).length
