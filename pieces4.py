@@ -112,7 +112,7 @@ def subura(part):
     for b in((45.5,66.5) if part==1 else (30.5,61.5) if part==2 else ()): ans(b)
     if part!=3: # washing-line tune, thumbed on two strings
         for k0 in((24,56) if part==1 else (40,)):
-            for o,m in((0,64),(.5,67),(1,69),(2,67),(2.5,64),(3.5,62),(4,60),(5,62),(5.5,64),(6,57),(8,64),(8.5,67),(9,72),(10,69),(10.5,67),(11.5,69),(12,64),(13,62),(13.5,60),(14,57)): s.pl(k0+o,[m],.62,'lyre',.15,tau=.5,dur=1.2)
+            for o,m in((0,64),(.5,67),(1,69),(2,67),(2.5,64),(3.5,62),(4,60),(5,62),(5.5,64),(6,57),(8,64),(8.5,67),(9,72),(10,69),(10.5,67),(11.5,69),(12,64),(13,62),(13.5,59),(14,57)): s.pl(k0+o,[m],.62,'lyre',.15,tau=.5,dur=1.2)
     else: call(12,79,.9);ans(14.5,.7);s.whack(17.4,.9,-6);s.bs(17.5,45,.8,2)
     return s.out(dict(bass=-24,kithara=-26,drum=-25.5,wood=-25,voice=-24,voice2=-23.5,lyre=-23.5),dict(bass=.1,wood=.45,voice2=.6))
 # ---- THE BAKER IS UP: one lyre, one lit window
@@ -141,7 +141,7 @@ def night(part):
     return s.out(NM,NW)
 NM=dict(lyre=-20.5,kithara=-24.5,drum=-30,pan=-33);NW=dict(lyre=.6,kithara=.5,drum=.6,pan=1.2)
 # ---- FISH STEW AGAIN: a song everyone knows until the second verse
-DK=parse('E4:2 D4:1 C4:2 D4:1|A3:2 C4:1 A3:3|E4:2 D4:1 C4:2 E4:1|F4:1 E4:1 C4:1 D4:3|G4:3 E4:2 C4:1|F4:2 D4:1 B3:3|C4:1 B3:1 A3:1 G3:2 F3:1|G3:2 B3:1 C4:3')
+DK=parse('E4:2 C4:1 C4:2 D4:1|A3:2 C4:1 A3:3|E4:2 C4:1 C4:2 E4:1|F4:1 E4:1 C4:1 D4:3|G4:3 E4:2 C4:1|F4:2 D4:1 B3:3|C4:1 B3:1 A3:1 G3:2 F3:1|G3:2 B3:1 C4:3')
 DV=parse('A3:2 A3:1 C4:2 A3:1|E4:3 r:3|A3:2 A3:1 C4:2 A3:1|r:6|D4:2 D4:1 F4:2 D4:1|G4:6|r:6|G4:1 F4:1 E4:1 D4:3')
 DC='C F C G C G F C|Am C Am Am Dm G G G'.split('|')
 def tavern(part):
@@ -216,7 +216,7 @@ def cacus(layer):
 R=lambda seed,rt,pre,e,br,low:lambda:room(np.random.default_rng(seed),rt,pre,e,br,low)
 PIECES=dict(title=(title,R(41,1.9,.03,[(37,.25,-.8),(59,.22,.8),(93,.15,-.3)],7000,.6),'All Roads'),
  velabrum=(velabrum,R(42,.6,.01,[(13,.35,-.7),(22,.3,.8),(37,.2,.2)],7500,.8),'Mind the Cart'),
- subura=(subura,R(43,.9,.012,[(16,.4,-.6),(27,.36,.7),(45,.3,-.2),(71,.2,.5)],6500,.7),'Fourth Floor, No Stairs'),
+ subura=(subura,R(43,.9,.012,[(16,.4,-.6),(27,.36,.7),(45,.3,-.2),(71,.2,.5)],6500,.7),'Fourth Floor, No Stairs',dict(v='-v2')),
  night=(night,R(44,2.2,.04,[(58,.16,-.7),(97,.12,.7)],4500,.6),'The Baker Is Up'),
- tavern=(tavern,R(45,.45,.007,[(10,.4,-.6),(16,.36,.7),(24,.28,-.1)],6000,.8),'Fish Stew Again'),
+ tavern=(tavern,R(45,.45,.007,[(10,.4,-.6),(16,.36,.7),(24,.28,-.1)],6000,.8),'Fish Stew Again',dict(v='-v2')),
  cacus=(cacus,R(46,2.8,.03,[(44,.3,-.8),(71,.28,.8),(115,.2,-.2)],5000,.7),'What the Hill Ate'))

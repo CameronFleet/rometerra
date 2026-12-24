@@ -4,7 +4,7 @@ CH={'F':(41,'A3 C4 F4'),'Bb':(46,'Bb3 D4 F4'),'C':(36,'G3 C4 E4'),'Em':(40,'E3 B
  'Cm':(36,'C3 G3 C4 Eb4'),'Eb':(39,'Eb3 Bb3 Eb4 G4'),'Ab':(44,'Ab3 C4 Eb4'),'Fm':(41,'F3 C4 F4 Ab4'),'Gm':(43,'G3 Bb3 D4'),'Dm':(38,'D3 A3 D4 F4')}
 def R(seed,rt,pre,e,br,low): return lambda:room(np.random.default_rng(seed),rt,pre,e,br,low)
 # ---- SECOND ADDRESS ON THE LEFT: he whistles. Nothing else is happening, and that is the point
-WT=parse('C5:1 F5:.5 E5:.5 D5:1 C5:1|A4:1.5 Bb4:.5 C5:2|Bb4:1 D5:.5 C5:.5 Bb4:1 A4:1|C5:3 r:1|F5:1 A5:.5 G5:.5 F5:1 D5:1|E5:1.5 C5:.5 D5:2|Bb4:.5 C5:.5 D5:.5 E5:.5 F5:1 A4:1|C5:1 F5:1 r:2|r:4|A5:.5 A5:.5 r:1 F5:.5 F5:.5 r:1|G5:1.5 E5:.5 C5:2|r:2 D5:.5 E5:.5 F5:.5 G5:.5|A5:2 G5:1 F5:1|D5:1 F5:1 C5:2|Bb4:1 A4:.5 Bb4:.5 C5:1 E5:1|F5:3 r:1')
+WT=parse('C5:1 F5:.5 E5:.5 D5:1 C5:1|A4:1.5 G4:.5 C5:2|Bb4:1 D5:.5 C5:.5 Bb4:1 A4:1|C5:3 r:1|F5:1 A5:.5 G5:.5 F5:1 D5:1|E5:1.5 C5:.5 D5:2|Bb4:.5 C5:.5 D5:.5 E5:.5 F5:1 A4:1|C5:1 F5:1 r:2|r:4|A5:.5 A5:.5 r:1 F5:.5 F5:.5 r:1|G5:1.5 E5:.5 C5:2|r:2 D5:.5 E5:.5 F5:.5 G5:.5|A5:2 G5:1 F5:1|D5:1 F5:1 C5:2|Bb4:1 A4:.5 Bb4:.5 C5:1 E5:1|F5:3 r:1')
 WC='F F Bb F Bb C Bb F F F C Bb F Bb C F'.split()
 def whistle(s,b,d,m,v,pan=.05,slide=.6,vib=22):
     t=s.t(b)+s.rng.normal(0,.012);D=(s.t(b+d)-s.t(b))*.92;note(s.tr['pan'],'oc',t,D,m,v,s.rng,pan,.035,.09,.03,slide,vib if d>=1 else 0,.15,'pan');breath(s.tr['pan'],t,min(D,.4),s.rng,.0022,pan,2500,7000)
@@ -80,7 +80,7 @@ def pontia(part):
         breath(s.tr['pan'],s.t(b),d*s.u,r,.05,.3,1500 if up else 900,7000 if up else 4200)
     def line(n,b,lead):
         t=b
-        for j,(m,d) in enumerate(PN[:n]):
+        for j,(m,d) in enumerate(PN[:n] if part!=2 else PN[8-n:]):
             m=N_(m);last=j==n-1
             if lead=='horn': s.blow(t,d if not last else max(d,1.5),m-12,.62+.045*n,pan=-.3,scoop=.3)
             else: s.pipe([(t,d if not last else max(d,1.4),m,.6+.04*n)],'oboe','voice2',.15,14,double='clar',breathy=j==0)
@@ -97,7 +97,7 @@ def pontia(part):
         if n==8: line(8,b,'pipe')
         brush(e+.15,.9+.08*n,k%2==0)
         for q in range(2):
-            c=b+4*q;s.bs(c,lo,.66);s.bs(c+2,lo+7 if lo<42 else lo-5,.5);s.dr(c+1,'k',.4);s.dr(c+3,'k',.45);s.dr(c,'m',.5)
+            lo,v4=W['G' if q==0 else L[k]];c=b+4*q;s.bs(c,lo,.66);s.bs(c+2,lo+7 if lo<42 else lo-5,.5);s.dr(c+1,'k',.4);s.dr(c+3,'k',.45);s.dr(c,'m',.5)
             for p in(1.5,3): s.pl(c+p,V(v4),.36+.03*k,'kithara',.35,tau=.3,sp=.006,dur=.6)
         if n<6: # up a rung
             for j in range(3): s.wd(b+6+.5*j,.45,-10+1.4*k+j*.8,-.35)
@@ -105,7 +105,7 @@ def pontia(part):
     return s.out(PM)
 PM=dict(voice2=-21.5,horns=-22,lyre=-25,pan=-31,bass=-26,kithara=-28.5,drum=-27.5,wood=-29.5,low=-27,cymbal=-32)
 # ---- TONSOR IS THINKING: four horses. Three of them walk
-ST_=parse('D3:1 A3:1.5 G3:.5 F#3:1|E3:1 r:3|D3:1 A3:1.5 B3:.5 C4:1|A3:1 r:3|G3:1 B3:1 A3:.5 G3:.5 E3:1|F#3:1.5 D3:.5 E3:2|r:4|A3:.5 G3:.5 E3:1 D3:2')
+ST_=parse('F#3:1 D3:1.5 E3:.5 G3:1|E3:1 r:3|F#3:1 D3:1.5 A3:.5 C4:1|A3:1 r:3|G3:1 D3:1 E3:.5 G3:.5 B3:1|A3:1.5 F#3:.5 E3:2|r:4|A3:.5 G3:.5 E3:1 D3:2')
 def stable(part):
     nb=16 if part<3 else 4;s=Band(nb,4,88,830+part,.8,.1);r=s.rng
     def clop(b,v,p,pan): s.wd(b,v,p,pan,'wood_click_pp*|wood_click_mp*',3500)
@@ -130,13 +130,13 @@ def stable(part):
         if i%8 in(1,3): # they try to hurry him
             for q,m in enumerate(V('D4 E4 F#4 A4 D5 A4') if i%8==1 else V('C4 D4 E4 G4 A4 E4')): s.pl(b+1.5+q*.25,[m],.5,tau=.4,dur=.8)
     horse(ST_,0)
-    if part==1: horse(ST_[:4],8,.72);s.pipe([(48+b,d,m,.62) for b,d,m in((0,1,67),(1,1,71),(2,.5,69),(2.5,.5,67),(3,1,64),(4,1.5,66),(5.5,.5,62),(6,2,64))],'clar','voice2',.4,8);horse([ST_[7]],15)
+    if part==1: horse(ST_[:4],8,.72);s.pipe([(48+b,d,m,.62) for b,d,m in((0,1,67),(1,1,62),(2,.5,64),(2.5,.5,67),(3,1,71),(4,1.5,69),(5.5,.5,66),(6,2,64))],'clar','voice2',.4,8);horse([ST_[7]],15)
     else:
         for b,d,m,i,p in s.tune(ST_,8): s.pl(b,[m,m+12],.6,tau=1.) if i!=7 else s.pipe([(b,d*.94,m,.76)],'bsn','voice',-.1,10,breathy=False)
     return s.out(SM)
 SM=dict(voice=-20.5,voice2=-26,lyre=-25.5,bass=-27,wood=-26,pan=-31)
 # ---- SOMEBODY ELSE'S GARDEN: two pan pipes that can't see each other, a low lyre, bees
-GT=parse('E5:3 F#5:1 E5:2|C#5:6|r:3 B4:1 C#5:1 D5:1|E5:6|A5:3 G#5:1 F#5:2|E5:4 C#5:2|D5:2 C#5:1 B4:3|A4:6|F#5:3 E5:3|D5:3 B4:3|C#5:1 D5:1 E5:1 A5:3|G#5:6|F#5:2 A5:1 E5:3|D5:2 F#5:1 C#5:3|B4:3 E5:3|A4:6')
+GT=parse('C#5:3 F#5:1 E5:2|A4:6|r:3 B4:1 C#5:1 D5:1|E5:6|F#5:3 A5:1 D5:2|C#5:4 E5:2|D5:2 C#5:1 B4:3|A4:6|F#5:3 E5:3|D5:3 B4:3|C#5:1 D5:1 E5:1 A5:3|G#5:6|F#5:2 A5:1 E5:3|D5:2 F#5:1 C#5:3|B4:3 E5:3|A4:6')
 GC='A|A|E|A|D|A|D|A|D|Bm|A|E|D,A|D,A|E|A'.split('|')
 def gardens(part):
     s=Band(16 if part<3 else 4,6,156,840+part,1.,tail=6,warp=lambda b:.06*np.sin(b*np.pi/12));r=s.rng
@@ -144,7 +144,7 @@ def gardens(part):
     def bees(b,d,m=81):
         for j,mm in enumerate((m,m+7)): note(s.tr['strings'],'vla',s.t(b),d*s.u,mm-0,.25,r,-.6+1.2*j,.9,1.,.2,0,30,.5,'strings')
     if part==3:
-        py(0,3,76,.55,-.45);py(3,1,78,.5,-.45);py(4,2,76,.5,-.45);py(8,4,73,.42,.5);s.pl(0,'A2 E3 A3',.5,tau=2.4);s.pl(12,'A2 E3 A3 C#4 E4 B4',.5,tau=2.8,sp=.06,down=True,dur=6)
+        py(0,3,73,.55,-.45);py(3,1,78,.5,-.45);py(4,2,76,.5,-.45);py(8,4,69,.42,.5);s.pl(0,'A2 E3 A3',.5,tau=2.4);s.pl(12,'A2 E3 A3 C#4 E4 B4',.5,tau=2.8,sp=.06,down=True,dur=6)
         s.wd(17,.4,-8,.3);s.wd(17.6,.45,-8,.3);s.dr(19,'k',.4);[s.dr(19.8+.55*k,'k',.4-.05*k,0,.3+.1*k) for k in range(6)]            # the gardener. Run
         return s.out(GM,GW)
     for i,c in enumerate(GC):
@@ -157,14 +157,14 @@ def gardens(part):
         if part==1: py(b,d,m,.55 if d>=3 else .48,-.45)
         elif i%4<2 or i>=12: py(b+.0,d,m,.5,.5)
         else: s.pipe([(b,d*.95,m-12,.5)],'clar','voice',-.3,10)
-    ec=((9,3,73),(21,2,69),(45,2.5,73),(69,2,76),(93,3,73)) if part==1 else ((9,2.5,69),(33,3,73),(57,2,74))
+    ec=((9,3,69),(21,2,69),(45,2.5,73),(69,2,76),(93,3,73)) if part==1 else ((9,2.5,69),(33,3,73),(57,2,74))
     for b,d,m in ec: py(b,d,m,.34,.6 if part==1 else -.6)
-    for b,d in((6,12),(42,10),(66,10)): bees(b,d)
+    for b,d in((6,12),(42,10),(66,6)): bees(b,d,76)
     return s.out(GM,GW)
 GM=dict(pan=-20.5,kithara=-24.5,voice=-24,strings=-38,wood=-33,drum=-34,lyre=-24);GW=dict(pan=.5,kithara=.4,strings=.6)
 # ---- THE LONG WAY TO BOVILLAE: two pipes walking behind somebody, not in a hurry, telling stories about him
 RU=parse('G4:2 Ab4:1|G4:3|F4:2 G4:1|Eb4:3|C5:2 Bb4:1|Ab4:2 G4:1|F4:1.5 Eb4:.5 D4:1|C4:3|Bb4:2 C5:1|Bb4:1 G4:2|Ab4:2 Bb4:1|C5:3|D5:2 Eb5:1|C5:2 Ab4:1|G4:2 D4:1|C4:3')
-RL=parse('Eb4:2 C4:1|Eb4:3|D4:3|C4:3|Eb4:2 D4:1|C4:3|D4:1.5 C4:.5 Bb3:1|G3:3|G4:2 Ab4:1|G4:1 Eb4:2|F4:3|Eb4:3|F4:2 G4:1|Eb4:3|Bb3:3|G3:3')
+RL=parse('Eb4:2 C4:1|Eb4:3|D4:3|C4:3|Eb4:2 D4:1|C4:3|D4:1.5 C4:.5 Bb3:1|G3:3|G4:3|G4:1 Eb4:2|F4:3|Eb4:3|F4:2 G4:1|Eb4:3|Bb3:3|G3:3')
 RC='Cm Cm Bb Cm Ab Fm Bb Cm Eb Eb Fm Ab Bb Ab Gm Cm'.split()
 def tombs(part):
     s=Band(16 if part<3 else 6,3,60,850+part,1.,tail=7,warp=lambda b:.08*np.sin(b*np.pi/12))
@@ -184,7 +184,7 @@ def tombs(part):
         for b,d,m,i,p in U:
             if i<8: s.pl(b,[m] if d<2 else [m-12,m],.58,tau=2.2,dur=4)
         s.pipe([(b,d,m-12,.6) for b,d,m,i,p in U if i>=8],'bsn','voice',-.2,14);s.pipe([(b,d,m,.5) for b,d,m,i,p in L if i>=8],'clar','voice2',.3,8)
-        s.pipe([(b,d*.95,m,.44) for b,d,m,i,p in L if i in(3,4,5,6,7)],'clar','voice2',.3,8)
+        s.pipe([(b,d*.95,m,.44) for b,d,m,i,p in L if i<8],'clar','voice2',.3,8)
     return s.out(TMx,TWx)
 TMx=dict(voice2=-21,voice=-22.5,lyre=-22,kithara=-28,bed=-30,drum=-29,cymbal=-37,bass=-28);TWx=dict(voice=.45,voice2=.45,lyre=.4,drum=.4)
 PIECES=dict(street2=(street2,R(51,.8,.012,[(19,.35,-.7),(31,.28,.8),(52,.2,-.3)],7500,.8),'Second Address on the Left'),
