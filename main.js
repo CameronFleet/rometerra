@@ -1816,20 +1816,19 @@ function menu(name, auto = false) {
   const teachingSkills = !auto && name === 'Skills' && s.intro === 6
   if (teachingSkills) teach('skills')
   if (name === 'Inventory') {
+    const undo = undoDrop ? actions(btn('Undo drop · ' + title(undoDrop.k), 'recover', true)) : ''
+    const lesson = s.intro === 4 && (!spare(s, 'bread') || s.meal >= healing.bread) ? btn('Eat a practice ration', 'practiceFood', true) : ''
+    const full = grid(s, btn, !desk).replace('<span>', m1.door('papers') + '<span>') // (his papers, beside what he carries)
+    const notes = [...(s.laurel ? ['Laurel · ' + s.laurel + ' harvests left'] : []), ...(s.meal ? ['Prepared · +' + s.meal + ' HP'] : [])]
     display(
       name,
-      'Inventory',
-      (undoDrop ? actions(btn('Undo drop · ' + title(undoDrop.k), 'recover', true)) : '') +
-        (s.intro === 4 && (!spare(s, 'bread') || s.meal >= healing.bread)
-          ? btn('Eat a practice ration', 'practiceFood', true)
-          : '') +
-        (desk ? grid(s, btn).replace('Hold for actions', 'Right-click or hold for actions') : grid(s, btn)).replace('</b><span>', '</b>' + m1.door('papers') + '<span>') + // (his papers, beside what he carries)
-        (s.laurel ? '<p>Laurel · ' + s.laurel + ' harvests left</p>' : '') +
-        (s.meal ? '<p>Prepared · +' + s.meal + ' HP</p>' : ''),
+      desk ? 'Inventory' : 'Inventory <small>' + contents(s).length + ' / 30</small>',
+      desk ? undo + lesson + full.replace('Hold for actions', 'Right-click or hold for actions') + notes.map((n) => '<p>' + n + '</p>').join('')
+        : full.replace(/<small>.*?<\/small>/, (hint) => (undo || lesson || hint) + (notes.length ? '<small>' + notes.join(' · ') + '</small>' : '')), // (one screen: what he can do now stands where the hint was)
       'carry',
     )
   } else if (name === 'Equipment') {
-    display(name, 'Equipment', doll(s, fighter(s), btn), 'carry')
+    display(name, 'Equipment', doll(s, fighter(s), btn, !desk), 'carry')
     const host = $('.portrait')
     if (!(s.tips & 16)) {
       host.classList.add('teachTurn')
