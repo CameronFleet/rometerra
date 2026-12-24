@@ -1,6 +1,6 @@
 import {streetFov} from './roads.js'
 import { architectureCamera, slicedKinds, arrival, roomAt, roomName, sightline } from './camera.js'
-import { kitOf, bathWalls, bathOut } from './kit-view.js'
+import { kitOf, bathWalls, bathOut, bigWalls } from './kit-view.js'
 import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
@@ -1896,6 +1896,7 @@ export function* createView(canvas, state) {
     if (!region) { // the small bath house: its own outside, or the hall round its rooms (kit-baths.js)
       const within = indoor || room?.kind === 'baths'
       if (bathWalls(within)) renderer.shadowMap.needsUpdate = true
+      if (bigWalls(p, camera.position)) renderer.shadowMap.needsUpdate = true // the five great ones (kit-bigbaths.js)
       rooms.visible = within || !bathOut()
       for (const m of rooms.children) m.visible = rooms.visible // (stream.js asks the mesh itself)
     }

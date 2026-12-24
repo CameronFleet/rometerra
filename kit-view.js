@@ -11,7 +11,7 @@
 // A place, in its own metres (x to its right, z out of its front), standing level at its true height:
 //   { id, x, z, yaw, scale: 1 or [x, y, z], y: metres above the ground at (x, z),
 //     parts: [{ k: piece, x, y, z, yaw, s or sx, sy, sz, lean, colours }],
-//     colours: [walls, roofs, cloth], multiplied with what is tagged so in the piece; a part may have its own three,
+//     colours: [walls, roofs, cloth], multiplied with what is tagged so in the piece; a part may have its own three, and its own `small`,
 //     boxes: [[x, z, w, d, from, to]], what stops the lens and a tap, and makes the place fade when it hides him,
 //     thin: he may stand against or under them and they still hide him (a gate's piers),
 //     wide: a gate so wide that the lens stays in it with him (view.js wideGate),
@@ -32,6 +32,7 @@ import * as fountains from './kit-fountains.js'
 import * as bridges from './kit-bridges.js'
 import * as baths from './kit-baths.js'
 import * as arenas from './kit-arenas.js'
+import * as bigbaths from './kit-bigbaths.js'
 import * as gatesFar from './kit-gates-far.js'
 import * as wallFar from './kit-wall-far.js'
 import * as templesFar from './kit-temples-far.js'
@@ -40,6 +41,7 @@ import * as fountainsFar from './kit-fountains-far.js'
 import * as bridgesFar from './kit-bridges-far.js'
 import * as bathsFar from './kit-baths-far.js'
 import * as arenasFar from './kit-arenas-far.js'
+import * as bigbathsFar from './kit-bigbaths-far.js'
 const KITS = [
   [gates, gatesFar, () => import('./kit-gates-near.js')],
   [wall, wallFar, () => import('./kit-wall-near.js')],
@@ -49,6 +51,7 @@ const KITS = [
   [bridges, bridgesFar, () => import('./kit-bridges-near.js')],
   [baths, bathsFar, () => import('./kit-baths-near.js')],
   [arenas, arenasFar, () => import('./kit-arenas-near.js')],
+  [bigbaths, bigbathsFar, () => import('./kit-bigbaths-near.js')],
 ]
 const PLAIN = [0xffffff, 0xffffff, 0xffffff], MID = 300, flat = { visible: true }
 const unseen = new T.MeshBasicMaterial({ visible: false })
@@ -63,11 +66,11 @@ export function thingsOf(o, models) {
   const [sx, sy, sz] = triple(o.scale), yaw = o.yaw || 0, c = Math.cos(yaw), n = Math.sin(yaw), base = (o.ground = elevation(o.x, o.z)) + (o.y || 0)
   const sets = new Map(), v = new T.Vector3()
   for (const p of o.parts) {
-    const colours = p.colours || o.colours || PLAIN, id = colours.join(), u = (p.x || 0) * sx, w = (p.z || 0) * sz, [a, b, d] = triple(p.s)
+    const colours = p.colours || o.colours || PLAIN, id = [colours, p.small].join(), u = (p.x || 0) * sx, w = (p.z || 0) * sz, [a, b, d] = triple(p.s)
     if (!models[p.k]) throw Error(`${o.id}: no piece ${p.k}`)
     // (Turned a quarter, a part's own width lies along the place's depth.)
     const side = Math.abs(Math.sin(p.yaw || 0)) > 0.7, part = { k: p.k, x: o.x + u * c + w * n, y: base + (p.y || 0) * sy, z: o.z - u * n + w * c, yaw: yaw + (p.yaw || 0), sx: (p.sx ?? a) * (side ? sz : sx), sy: (p.sy ?? b) * sy, sz: (p.sz ?? d) * (side ? sx : sz), ...(p.lean && { lean: p.lean }) }
-    if (!sets.has(id)) sets.set(id, { x: o.x, y: base, z: o.z, r: 0, parts: [], tint: colours, ...(o.small && { small: o.small }) })
+    if (!sets.has(id)) sets.set(id, { x: o.x, y: base, z: o.z, r: 0, parts: [], tint: colours, ...((p.small || o.small) && { small: p.small || o.small }) })
     sets.get(id).parts.push(part)
   }
   for (const q of sets.values()) {
@@ -93,7 +96,7 @@ export function boxesOf(o) {
 // looks a mark up there finds it.
 function tapped(o, entry) {
   const [sx, sy, sz] = triple(o.scale), pos = []
-  for (const [u, v, w, d, from, to] of o.boxes) {
+  for (const [u, v, w, d, from, to] of [...o.boxes, ...(o.taps || [])]) { // (taps: more that only a tap meets)
     const g = new T.BoxGeometry(w * sx, (to - from) * sy, d * sz).toNonIndexed()
     g.translate(u * sx, ((from + to) / 2) * sy + (o.y || 0), v * sz)
     pos.push(...g.attributes.position.array)
@@ -144,7 +147,7 @@ export function* buildKits(scene, cut, picks) {
     for (const q of mine) q.entry = entry
     cut.terraces.push(entry)
     if (raw || !(o.mark || o.name)) continue
-    const m = tapped(o, entry)
+    const m = (entry.tap = tapped(o, entry))
     scene.add(m)
     picks.push(m)
   }
@@ -192,5 +195,36 @@ export function bathWalls(inside) {
     for (const p of o.parts) town.batch.setMatrixAt(p.id, inside ? AWAY : p.matrix) // (its shadow is cast even while it is hidden: so it goes under the ground, or its roof would darken the rooms)
   }
   return !first || inside
+}
+// The five great baths, the same way (kit-bigbaths.js): art.js hands over the two old parts of each, and they are drawn only while he is in.
+const HALLED = [bigbaths], halls = new Map()
+export const hallOf = (id) => HALLED.find((k) => k.has(id))
+export function bigHall(id, part) {
+  const kit = hallOf(id)
+  if (!kit) return false
+  if (part.shell) halls.set(id, { parts: [], plan: part.plan, gate: kit.GATES[id], inside: null })
+  halls.get(id).parts.push(part)
+  part.indoor = true
+  part.g.visible = part.shade.visible = false
+  return true
+}
+export function bigWalls(p, eye) {
+  let changed = false
+  if (town) for (const [id, h] of halls) {
+    const { x, z, w, d, yaw } = h.plan, c = Math.cos(yaw), s = Math.sin(yaw), at = (q) => [(q.x - x) * c - (q.z - z) * s, (q.x - x) * s + (q.z - z) * c], [u, v] = at(p)
+    const inside = bigbaths.within(h.plan, h.gate, u, v, ...at(eye), h.inside)
+    h.mine ??= town.things.filter((o) => o.entry?.k === id)
+    // (In the lot, a tap on its walls means the ground, as it does on the old ones.)
+    h.mine[0].entry.tap.layers[Math.abs(u) < w / 2 && Math.abs(v) < d / 2 ? 'disableAll' : 'enableAll']()
+    for (const o of h.parts) o.g.visible = inside
+    if (h.inside === inside) continue
+    changed ||= h.inside !== null || inside
+    h.inside = inside
+    for (const o of h.mine) {
+      o.hidden = inside
+      for (const q of o.parts) town.batch.setMatrixAt(q.id, inside ? AWAY : q.matrix)
+    }
+  }
+  return changed
 }
 export const kitsState = () => town && { ...town.drawn, all: town.things.length, parts: town.things.reduce((a, o) => a + o.parts.length, 0), full: town.ready === 2 }
