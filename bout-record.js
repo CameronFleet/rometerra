@@ -24,6 +24,7 @@ export function sand(s) {
   if (typeof r.type !== 'string') delete r.type
   if (r.as !== undefined && !plain(r.as)) delete r.as
   for (const [k, v] of Object.entries(r.as || {})) if (!count(v)) delete r.as[k]
+  if (r.hands !== undefined) (r.hands = Array.isArray(r.hands) ? r.hands.filter((k) => typeof k === 'string').slice(0, 9) : []), r.hands.length || delete r.hands // (whose new move he has been told of)
   return r
 }
 // The same without writing to a save that has none yet.

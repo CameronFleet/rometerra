@@ -14,7 +14,7 @@ import { MOVES, WAVES, OPEN, createQuestFight, questTick, questSend, isOpen, sha
 import { inShape } from './foes.js'
 import { strike } from './brawl.js'
 import { NET, NETWAY, DRAG, netBefore, netAfter, netted } from './bout-net.js'
-import { TYPES, TYPEWAYS, TYPESAY, HELD, HALF_UP, ANSWER, CHARGE, own, ownTick, brace, throwNet } from './bout-types.js'
+import { TYPES, TYPEWAYS, TYPESAY, HELD, HALF_UP, ANSWER, CHARGE, LONG, own, ownTick, brace, throwNet, charge, shove, fetching } from './bout-types.js'
 
 export const HALF = [29.4, 17.4] // the sand he can use: half-axes, a step inside the wall (great.js colosseum)
 export const onSand = (u, v, r = 0) => Math.hypot(u / (HALF[0] - r), v / (HALF[1] - r)) <= 1
@@ -24,12 +24,12 @@ export const onSand = (u, v, r = 0) => Math.hypot(u / (HALF[0] - r), v / (HALF[1
 export const STYLES = {
   samnite: {
     name: 'Samnite', gear: 'Big shield, short sword', beats: 'gaul', loses: 'thracian',
-    acc: 24, def: 19, hit: 9, speed: 3, reach: 1.6, guard: 0.42, toll: 0.9, max: 78, pace: 0.92,
+    acc: 24, def: 19, hit: 8, speed: 3, reach: 1.6, guard: 0.36, toll: 1.04, max: 78, pace: 0.92, shoves: true,
     kit: { weapon: 'gladius', shield: 'scutum', head: 'galea', legs: 'greaves' },
   },
   gaul: {
     name: 'Gaul', gear: 'Long sword, long reach', beats: 'thracian', loses: 'samnite',
-    acc: 24, def: 18, hit: 14, speed: 4, reach: 3, guard: 0.12, toll: 1, max: 86,
+    acc: 24, def: 18, hit: 12, speed: 4, reach: 3, guard: 0.12, toll: 1, max: 86,
     kit: { weapon: 'gladius', head: 'coolus', hands: 'guards' }, long: 1.5,
   },
   thracian: {
@@ -77,9 +77,9 @@ Object.assign(WAVES, {
 })
 // How a man of each style fights: before the turn, after it, and what he says with his body when it comes.
 export const WAYS = {
-  samnite: { turn: 2, walk: 2.3, max: 204, hit: 9.5, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, kits: { gaul: 1.3, secutor: 1.25 }, every: [3000, 3900] },
-  gaul: { turn: 1.9, walk: 2.4, max: 202, hit: 11, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'greatsweep+', 'longchop+'], pace: 0.85, kits: { thracian: 1.55, secutor: 1.35 }, every: [3200, 4200] },
-  thracian: { turn: 3.2, walk: 3.4, max: 208, hit: 9.5, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, bite: 1.05, kits: { samnite: 1.3, secutor: 1.25 }, every: [2700, 3500] },
+  samnite: { turn: 2, walk: 2.3, max: 204, hit: 9.5, speed: 4, moves: ['shieldrush', 'shortcut'], later: ['shove+', 'shove', 'shieldrush+'], turned: 3.6, heat: 1.5, pace: 0.72, kits: { gaul: 1.3, secutor: 1.02 }, every: [3000, 3900] },
+  gaul: { turn: 1.9, walk: 2.4, max: 202, hit: 11, speed: 5, moves: ['longchop', 'greatsweep'], later: ['greatsweep+', 'greatsweep+', 'longchop+'], pace: 0.85, kits: { thracian: 1.65, secutor: 1.3, samnite: 1.25 }, every: [3200, 4200] },
+  thracian: { turn: 3.2, walk: 3.4, max: 208, hit: 9.5, speed: 3, moves: ['hook', 'leap'], later: ['feint', 'feint', 'hook+'], after: ['leap+', 'hook+', 'leap'], pace: 0.75, bite: 1.05, kits: { samnite: 1.3, secutor: 1.05, gaul: 0.8 }, every: [2700, 3500] },
   ...TYPEWAYS,
   retiarius: NETWAY,
 }
@@ -109,7 +109,7 @@ export const CALLS = ['late', 'round', 'salute', 'hit']
 
 // The three men, the gentlest first: what they are of WAYS, and what a win over them is worth.
 export const LADDER = { gaul: 0.94, samnite: 1.1, thracian: 1.22, murmillo: 1.1, secutor: 1.18, retiarius: 1.2 }
-export const WORTH = { gaul: 1, samnite: 1.1, thracian: 1.22, murmillo: 1.2, secutor: 1.3, retiarius: 1.6 } // (the net man: more than Bis even in a hard match)
+export const WORTH = { gaul: 0.97, samnite: 1.06, thracian: 1.18, murmillo: 1.2, secutor: 1.3, retiarius: 1.6 } // (the net man: more than Bis even in a hard match)
 // What he did to be liked, whatever came of it (the purse of a man who lost: bout-record.js). Waving is not on the list.
 export const deeds = ({ tally: t }) => t.late + t.round + t.comeback + 2 * t.calls + 0.5 * t.hit
 // How far the other man was worn down, 0 to 1 (1 is the finger).
@@ -136,8 +136,9 @@ export const isRound = (f, me) => Math.abs(angle(Math.atan2(me.x - f.x, me.z - f
 
 // opts: man (above), style (Lucius's), centre, open(x, z), spot (where his man starts), random, now, steady, known,
 // bite, slow, crowd: false for a spar (nobody watches), goal: { kind, n } for a spar that teaches one thing.
-export function createBout({ man: foe, style, centre, open = () => true, spot, random = Math.random, steady = false, known = false, bite = 0.19, slow = 1, crowd = true, patient = false, goal = null, radius = 28, plain = false, practised = true }) {
-  const S = STYLES[style], F = styleOf(foe.style), W = WAYS[foe.style], pocket = style === 'samnite' && !plain
+export function createBout({ man: foe, style, centre, open = () => true, spot, random = Math.random, steady = false, known = false, bite = 0.2, slow = 1, crowd = true, patient = false, goal = null, radius = 28, plain = false, practised = true, inView = null }) {
+  // (No shove in the first quest and its spars, so there the big shield does all its own work.)
+  const S = style === 'samnite' && (patient || goal) ? { ...STYLES.samnite, hit: 9, guard: 0.42, toll: 0.9 } : STYLES[style], F = styleOf(foe.style), W = WAYS[foe.style], pocket = style === 'samnite' && !plain
   const fit = (list) => list.map((k) => (pocket ? k.replace('greatsweep', 'sweepover') : k))
   const me = { x: centre.x, z: centre.z }
   const b = {
@@ -146,6 +147,7 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
     recent: [], seen: 0, call: null, nextCall: Infinity, bread: [], thrown: 0, armed: CROWD.bread.map(() => true), awayFor: 0,
     tally: { late: 0, hit: 0, round: 0, salute: 0, comeback: 0, out: 0, held: 0, cast: 0, calls: 0, missed: 0, loaves: 0, peak: 0 },
     result: '', did: ['', ''], sets: [fit(W.moves), fit(W.later)],
+    inView, // (x, z): is that on the player's screen? Loaves are thrown where he can see them.
     ev: [], patient, flat: 0, stood: 0, heat: patient ? 1 : W.heat || 1.25, opening: null, serial: 0,
     dim: [], practised, // (false: his first bouts with this kit, and the shield's moment is wider)
     net: foe.style === 'retiarius' ? { at: 'hand', x: 0, z: 0, till: 0, vx: 0, vz: 0, px: me.x, pz: me.z, trail: [] } : null,
@@ -169,14 +171,17 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
       // Fetching his net he has nothing between him and the blow: always a good one.
       if (off && b.net?.at === 'sand') dmg = Math.max(dmg, Math.round(S.hit * 0.8))
       if (dmg && off && b.wall?.heavy) (dmg = Math.round(dmg * ANSWER.heavy)), (b.wall.heavy = false)
-      if (dmg && off && b.hunt?.heavy) (dmg = Math.round(dmg * CHARGE.heavy)), (b.hunt.heavy = false)
+      // The long sword: all of it, or no room for it.
+      const far = Math.hypot(me.x - f.x, me.z - f.z), long = !!b.gives && (far >= LONG.far || b.q.t < b.gives.set) // (or it catches him walking in, after a step back)
+      if (dmg && b.gives) dmg = Math.max(1, Math.round(dmg * (b.q.t < b.gives.set ? LONG.more * (beats(style, foe.style) ? LONG.small : 1) : long ? LONG.edge : far < LONG.close ? LONG.less : 1)))
       if (dmg && off && b.q.phase) dmg = Math.round(dmg * 1.45) // the second half goes quicker for a man who takes his openings
-      return { dmg, kind: r.kind, round }
+      return { dmg, kind: r.kind, round, long: long && dmg > 0 }
     }
     // Walking off with nothing on the ground to walk out of: he is struck from behind, and it hurts.
     if (b.q.back) return { dmg: Math.round(a.hit * (1.5 + 0.4 * rnd())), kind: 'hit' }
     if (style === 'samnite' && !b.shown) return (b.shown = true), { dmg: 0, kind: 'block' } // the first blow always finds the big shield
-    if (rnd() < S.guard * (beats(foe.style, style) && foe.style === 'thracian' ? 0.3 : 1)) return { dmg: 0, kind: 'block' }
+    // (The big shield: out of place after a tap from habit; ready for the next shove, it takes nearly every blow.)
+    if (rnd() < (!b.shove ? S.guard : b.q.t < b.shove.loose ? 0 : b.q.t >= b.shove.next ? 0.9 : S.guard) * (beats(foe.style, style) && foe.style === 'thracian' ? 0.3 : 1)) return { dmg: 0, kind: 'block' }
     let dmg = strike({ accuracy: a.acc, hit: a.hit }, { defence: d.def }, rnd, r)
     if (dmg && beats(style, foe.style) && style === 'samnite') dmg = Math.max(1, Math.round(dmg * 0.8)) // inside the long swing
     if (dmg && foe.style === 'samnite' && style === 'gaul') dmg += 1 // and the other way about
@@ -184,6 +189,7 @@ export function createBout({ man: foe, style, centre, open = () => true, spot, r
     return { dmg, kind: r.kind }
   }
   b.q = createQuestFight(def, { hero: lent(style), centre, open, spots: [spot || { x: centre.x, z: centre.z - 6 }], strike: dice, random, steady })
+  b.kit = S
   own(b, S)
   if (b.wall) b.q.guard = (t) => (t.held ? HELD : t.tried ? HALF_UP : 1)
   b.q.foes[0].yaw = Math.atan2(me.x - b.q.foes[0].x, me.z - b.q.foes[0].z)
@@ -247,6 +253,7 @@ function toss(b) {
   const { q, me } = b
   for (let i = 0; i < 24; i++) {
     const a = q.random() * 2 * Math.PI, r = 2.5 + q.random() * 2.5, x = me.x + Math.sin(a) * r, z = me.z + Math.cos(a) * r
+    if (i < 18 && b.inView && !b.inView(x, z)) continue
     if (!q.open(x, z) || shapesOf(q).some((s) => inShape(s, x, z)) || Math.hypot(x - foeOf(b).x, z - foeOf(b).z) < 1.4) continue
     const loaf = { id: ++b.serial, x, z, at: q.t + 700, till: q.t + CROWD.lies }
     b.thrown++
@@ -259,6 +266,8 @@ export function boutSend(b, m) {
   if (b.result) return false
   if (m.t === 'eat') return false // his own bag is at the gate
   if (m.t === 'brace') return brace(b)
+  if (m.t === 'charge') return charge(b, m.me)
+  if (m.t === 'shove') return shove(b, m.me)
   if (m.t === 'throw') return throwNet(b) && (act(b, 'cast', CROWD.gain.cast), true)
   if (m.t !== 'salute') return questSend(b.q, m.t === 'fight' ? { t: 'fight', k: m.k } : m), true
   const { q } = b, f = foeOf(b)
@@ -297,7 +306,7 @@ export function boutTick(b, dt, me) {
   if (b.result || q.status !== 'play') return flush(b)
   const gone = (me.x - b.me.x) * (me.x - f.x) + (me.z - b.me.z) * (me.z - f.z), far = Math.hypot(me.x - f.x, me.z - f.z)
   // (Only a step of his own choosing: on his way back to his man he may well cross behind him. And never before the first red.)
-  if (dt && !b.goal && b.net?.at !== 'sand' && b.mine !== false && b.began && gone / Math.max(far, 0.1) > 0.0012 * dt && far > 1.9) b.away = q.t
+  if (dt && !b.goal && b.net?.at !== 'sand' && b.mine !== false && b.began && gone / Math.max(far, 0.1) > 0.0012 * dt && far > (b.gives && q.t - (b.swung ?? -1e9) < LONG.free ? LONG.back : 1.9) && !fetching(b)) b.away = q.t // (the Gaul may give ground, after a blow of his own)
   if (!b.began) f.cd = Math.max(f.cd, 2) // no blow at all until the first red has been seen
   q.back = q.t - (b.away ?? -1e9) < 350 && !shapesOf(q).length && !isOpen(q, f) && q.t - (b.red ?? -1e9) > 500
   if (q.back) (f.cd = Math.min(f.cd, 1)), (q.you.cool = Math.max(q.you.cool, 3)) // and he has to turn round again
@@ -325,6 +334,7 @@ export function boutTick(b, dt, me) {
   const events = questTick(q, dt, me)
   if (b.net) netAfter(b, dt, me, events)
   ownTick(b, me, events)
+  if (q.finger && q.status === 'play') (q.status = 'finger'), events.push({ type: 'finger' })
   // A man who only answers: so many blows on his shield, and he shoves.
   if (WAYS[f.style].answers && !q.phase && !f.wave && !isOpen(q, f)) {
     b.knocks = (b.knocks || 0) + events.filter((e) => e.type === 'fx' && e.from === -1 && e.kind === 'block').length
@@ -335,6 +345,7 @@ export function boutTick(b, dt, me) {
     if (e.type === 'tele' && STYLES[b.style].dim) b.dim.push({ e, t: q.t + STYLES[b.style].dim }) // small eye holes
     else say(b, e)
     if (b.result) continue
+    if (e.type === 'fx' && e.from === -1) b.swung = q.t
     if (e.type === 'fx' && e.from >= 0 && e.dmg) (b.blows = (b.blows || 0) + 1), (b.blowDmg = (b.blowDmg || 0) + e.dmg)
     if (e.type === 'tele' && !b.began) (b.began = true), (e.tele.at += 500), (e.tele.ms += 500) // the first one comes slowly
     if (e.type === 'tele' && !e.n && e.tele.key === 'skewer') f.moves = b.sets[q.phase ? 1 : 0].slice()
