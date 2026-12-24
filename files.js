@@ -54,7 +54,7 @@ for (const k of ['ink2-view.js', 'quest-fights.js', 'cutscene.js', 'cutscene-set
 for (const k of ['arena.js', 'arena-view.js', 'fight-marks.js', 'roadends.js', 'junctions.js']) publicFiles.add(k) // quest arena (20 Dec)
 for (const k of ['berners.js', 'berner-model.js', 'otto.js', 'otto-view.js', 'otto-model.js']) publicFiles.add(k)
 // Questlog round: the quest list/log (quest-status.js) and the ?dev=1 testing tools (dev-tools.js).
-for (const k of ['quest-status.js', 'dev-tools.js']) publicFiles.add(k)
+for (const k of ['quest-status.js', 'dev-tools.js', 'quest-skip.js']) publicFiles.add(k)
 // One big notice at a time (clarity round, 21 Dec 2026).
 publicFiles.add('notices.js')
 // Mini-game guidance: first-time cards, ghost hand and hints (guide.js, guide-ui.js).
