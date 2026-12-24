@@ -1,6 +1,7 @@
 // Settings > Testing: every quest started and skipped through, from a new game, from one that is past the First Day and from a rich old one.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
 import * as Q from '../quests.js'
 import { quests } from '../quests/index.js'
 import { restore, replaceSave, saveKey } from '../game.js'
@@ -11,7 +12,7 @@ import { great } from '../great.js'
 import { level } from '../xp.js'
 import { isTracked } from '../quest-pill.js'
 import { regionOf } from '../regions.js'
-import { inOrder, startQuest, finishStep, finishQuest, beside, copyOf, keepCopy, dropCopy, copyKey } from '../quest-skip.js'
+import { inOrder, startQuest, finishStep, finishQuest, beside, copyOf, keepCopy, dropCopy, copyKey, since, freshKey, copies, keepForFresh, replaced, onceOnly, forgetPlayer, phoneThings, begun } from '../quest-skip.js'
 
 const all = Object.keys(quests)
 const past = () => {
@@ -131,8 +132,60 @@ test('the copy is the save letter for letter, kept until it is put back, and nev
   assert.ok(keepCopy(store, saveKey, 1000))
   store.setItem(saveKey, 'later')
   assert.ok(keepCopy(store, saveKey, 2000))
-  assert.deepEqual(copyOf(store, saveKey), { at: 1000, raw })
+  assert.deepEqual(copyOf(store, saveKey), { at: 1000, raw, place: copyKey })
   dropCopy(store, saveKey)
   assert.equal(copyOf(store, saveKey), null)
   assert.notEqual(copyKey(saveKey), saveKey)
+})
+test('the question names the time of the copy, and the day if it was another', () => {
+  const at = new Date(2026, 11, 24, 7, 34).getTime()
+  assert.equal(since(at, at + 3600e3), '07:34')
+  assert.match(since(at, at + 24 * 3600e3), /24 December.*07:34/)
+})
+const shop = (first = {}) => {
+  const kept = new Map(Object.entries(first))
+  return { kept, room: Infinity, getItem: (k) => kept.get(k) ?? null, removeItem: (k) => kept.delete(k), setItem(k, v) { if (v.length > this.room) throw Error('full'); kept.set(k, String(v)) } }
+}
+test('before a fresh start the game is always copied: the older copy stays, the newer makes way, a skip touches neither', () => {
+  const store = shop({ [saveKey]: 'real' })
+  assert.ok(keepForFresh(store, saveKey, 1))
+  assert.equal(store.getItem(copyKey(saveKey)), '1\nreal', 'into the free place that drop61 knows')
+  store.setItem(saveKey, 'second')
+  assert.ok(keepCopy(store, saveKey, 2), 'a skip: the copy there is will do')
+  assert.equal(replaced(store, saveKey), null)
+  assert.ok(keepForFresh(store, saveKey, 3))
+  assert.deepEqual(copies(store, saveKey).map((c) => c.raw), ['real', 'second'])
+  store.setItem(saveKey, 'third')
+  assert.ok(keepCopy(store, saveKey, 4))
+  assert.deepEqual(copies(store, saveKey).map((c) => c.raw), ['real', 'second'])
+  assert.equal(replaced(store, saveKey).raw, 'second')
+  store.room = 3
+  assert.equal(keepForFresh(store, saveKey, 5), false)
+  assert.deepEqual(copies(store, saveKey).map((c) => c.raw), ['real', 'second'], 'no room: both as they were')
+  store.room = Infinity
+  assert.ok(keepForFresh(store, saveKey, 5))
+  assert.deepEqual(copies(store, saveKey).map((c) => c.raw), ['real', 'third'])
+  // One put back: the other stays, and is then the older of the two.
+  dropCopy(store, saveKey)
+  assert.deepEqual(copies(store, saveKey).map((c) => c.raw), ['third'])
+  store.setItem(saveKey, 'fourth')
+  assert.ok(keepForFresh(store, saveKey, 6))
+  assert.deepEqual(copies(store, saveKey).map((c) => c.raw), ['third', 'fourth'])
+  assert.equal(replaced(store, saveKey).raw, 'fourth')
+  assert.equal(copyOf(store, saveKey, freshKey).raw, 'third')
+})
+test('a fresh start forgets what a new player is shown, and keeps what belongs to the phone', () => {
+  const local = shop(Object.fromEntries([...onceOnly, 'via-sacra-name', 'rometerra.detail'].map((k) => [k, 'x']))), session = shop()
+  forgetPlayer(local, session, { ...rich(), sound: false, volume: 20, stick: false })
+  assert.deepEqual([...local.kept.keys()], ['via-sacra-name', 'rometerra.detail'])
+  const s = Object.assign(newJourney(), phoneThings(() => session))
+  assert.deepEqual([s.sound, s.volume, s.stick], [false, 20, false])
+  assert.deepEqual({ ...s, sound: true, volume: 65, stick: undefined }, { ...newJourney(), stick: undefined }, 'and nothing else')
+  begun(() => session)
+  assert.deepEqual(phoneThings(() => session), {})
+  // Every key the game keeps in the browser is in one of the lists: a new one has to be put in its place.
+  const known = [...onceOnly, 'via-sacra-name', 'rometerra.detail', 'rometerra.reload', 'rometerra.stats', 'rometerra.fresh', 'rometerra.go']
+  const root = new URL('..', import.meta.url)
+  for (const f of readdirSync(root).filter((f) => f.endsWith('.js') && !f.startsWith('build')))
+    for (const [, k] of readFileSync(new URL(f, root), 'utf8').matchAll(/'((?:rometerra[.-]|via-sacra-)[a-z-]+)'/g)) assert.ok(known.includes(k) || /^via-sacra-1/.test(k), f + ': ' + k)
 })
