@@ -153,6 +153,28 @@ export function sandSound(audio) {
       const t = a.ctx.currentTime
       for (let i = 0; i < 4; i++) hiss(a, t + i * 0.11, 0.2, band(a, 700 + 260 * i, 1.4, env(a, t + i * 0.11, 0.04, 0.03, 0.13, 0.16 - i * 0.025)))
     },
+    // A big blow wound up: leather and breath, climbing as long as he holds it.
+    coil(secs = 1.6) {
+      const a = live()
+      if (!a) return
+      const t = a.ctx.currentTime, g = env(a, t, secs * 0.85, 0.04, 0.12, 0.2), b = band(a, 170, 2.2, g)
+      b.frequency.linearRampToValueAtTime(620, t + secs)
+      hiss(a, t, secs + 0.15, b)
+      tone(a, t, secs, 58, env(a, t, secs * 0.9, 0.02, 0.1, 0.09), 'triangle', 116)
+      for (let i = 0; i < 4; i++) hiss(a, t + secs * (0.2 + 0.19 * i), 0.05, band(a, 420 + 90 * i, 9, env(a, t + secs * (0.2 + 0.19 * i), 0.004, 0.01, 0.05, 0.16)))
+    },
+    // And let go: a long blade through the air, once round.
+    wheel() {
+      const a = live()
+      if (!a) return
+      const t = a.ctx.currentTime
+      for (const [f, to, q, v, d] of [[420, 1500, 1.1, 0.55, 0.2], [240, 620, 0.8, 0.5, 0.34]]) {
+        const b = band(a, f, q, env(a, t, 0.1, 0.04, d + 0.2, v))
+        b.frequency.exponentialRampToValueAtTime(to, t + 0.17)
+        b.frequency.exponentialRampToValueAtTime(f * 0.7, t + 0.2 + d)
+        hiss(a, t, 0.5 + d, b)
+      }
+    },
     // His call, a little before the red: the Gaul long and low, the Samnite one short push, the Thracian always twice.
     call(style) {
       const a = live()

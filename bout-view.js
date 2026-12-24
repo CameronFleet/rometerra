@@ -17,6 +17,7 @@ import { registerBoss } from './registry.js'
 import { fixedParts, keepClear, fightMarks, foeLabel, shake } from './fight-marks.js'
 import { shapesOf, safeSpot, safeBack, isOpen, gap, CLEAR } from './arena.js'
 import { over as redOver, mayCharge as canCharge, LONG } from './bout-types.js'
+import { sweepArc } from './bout-specials.js'
 import { windUp, chargePose as lowRun, shovePose as shoulder } from './gladiator-poses.js'
 import { typeBoard, braceRing, reachRing, shieldFlash, dressed } from './bout-types-view.js'
 import { baseKit, dressAs } from './gladiator-kit.js'
@@ -813,6 +814,24 @@ export function sandStage(ctx) {
     patrol.startBoss(f, link)
     patrol.bossHealth?.({ hp, max })
   }
+  // The big blows heard, and seen on the sand: what gladiator-poses.js has him doing just now.
+  function special(f) {
+    const S = F.rig.windup, was = F.phase, t = F.b.q.t, on = S?.phase === 'strike'
+    if (!S) return
+    F.phase = S.phase
+    if (S.phase !== was) {
+      if (S.phase === 'gather' || (S.phase === 'hold' && was !== 'gather')) noise.coil(max(0.3, (S.red.at - t) / 1000 - 0.2))
+      if (S.phase === 'cock') dust(f.x, f.z, 5)
+      if (on) noise.wheel(), dust(f.x, f.z, 6), (F.swept = S.blade)
+    }
+    if (on || F.arc) (F.arc ||= sweepArc(stage, ground)).frame(on && !calm() ? S.red : null, f.x, f.z, f.yaw + (S.blade || 0), S.spun || 0)
+    // The sand goes up along the edge as the blade goes by.
+    if (on && !calm() && S.blade - F.swept > 0.55) {
+      F.swept = S.blade
+      const a = f.yaw + S.blade, r = S.red.r * 0.86
+      dust(f.x + sin(a) * r, f.z + cos(a) * r, 2)
+    }
+  }
   const aiming = (t) => t?.key === 'cast' && !t.thrown // (the red still runs along with him)
   function engage() {
     if (F?.mode !== 'fight') return
@@ -1497,6 +1516,7 @@ export function sandStage(ctx) {
     f.mine?.free()
     f.brace?.free()
     f.edge?.free()
+    f.arc?.free()
     shieldFlash(view.hero, false)
     F0.hidden = true
     board6.close()
@@ -1616,7 +1636,7 @@ export function sandStage(ctx) {
       else turn(F.rig, f.yaw, dt || 0.016)
       F.rig.gaze = 0
       animate(F.rig, clock, dt, false, false, !!f.tele)
-      if (F.b) windUp(F.rig, f, F.b.q.t, dt, { still: calm(), eye: view.yaw - f.yaw })
+      if (F.b) windUp(F.rig, f, F.b.q.t, dt, { still: calm(), eye: view.yaw - f.yaw, aim: ((a) => atan2(sin(a), cos(a)))(atan2(p.x - f.x, p.z - f.z) - f.yaw) }), special(f)
       nameplate(f)
     }
     if (F.door) {

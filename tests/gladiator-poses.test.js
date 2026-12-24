@@ -1,3 +1,4 @@
+import { Vector3 } from 'three'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { MOVES } from '../arena.js'
@@ -6,7 +7,7 @@ import '../bout-net.js'
 import { person } from '../art.js'
 import { animate } from '../animation.js'
 import { dressAs, baseKit } from '../gladiator-kit.js'
-import { windUp, shapeOf } from '../gladiator-poses.js'
+import { windUp, wheelAt, shapeOf } from '../gladiator-poses.js'
 
 const joints = (a) => [a.body, a.limbs[0], a.joints[0], a.limbs[2], a.joints[2], a.weapon, a.rig]
 const stand = (a) => joints(a).map((o) => [...o.quaternion.toArray(), ...o.position.toArray()].map((x) => x.toFixed(3)).join()).join('|')
@@ -50,4 +51,29 @@ test('a feint looks like the hook until he drops it, and strikes nothing', () =>
 
 test('a blow nobody has named yet still gets a shape', () => {
   for (const sh of ['line', 'cone', 'circle', 'ring']) assert.ok(shapeOf({ key: 'later', sh }))
+})
+
+test('the great sweep: once right round, and the blade goes past Lucius on the frame the red lands', () => {
+  for (const aim of [-0.4, 0, 0.4]) {
+    const a = make('gaul'), t = { ...MOVES.greatsweep, key: 'greatsweep', start: 0, at: 2000 }, f = { tele: t, more: [], style: 'gaul', open: 0 }, seen = [], v = new Vector3(), o = new Vector3()
+    let was = 0, round = 0
+    for (let ms = 0; ms <= 5600; ms += 10) {
+      if (ms >= 2000 && f.tele) (f.tele = null), (f.open = 4400)
+      animate(a, 1, 0.01, false, false, true)
+      windUp(a, f, ms, 0.01, { eye: 0.3, aim })
+      const { phase } = a.windup
+      if (seen.at(-1) !== phase) seen.push(phase)
+      if (phase === 'strike') { if (was) round += Math.max(0, a.rig.rotation.y - was); was = a.rig.rotation.y }
+      if (ms === 2000) {
+        a.g.updateMatrixWorld(true)
+        a.weapon.getWorldPosition(o), a.weapon.getWorldDirection(v)
+        assert.ok(Math.abs(Math.atan2(v.x, v.z) - aim) < 0.3, 'aim ' + aim + ': it points ' + Math.atan2(v.x, v.z).toFixed(2))
+        assert.ok(Math.abs(v.y) < 0.3, 'and level')
+      }
+      if (ms === 3200) assert.equal(phase, 'reel', 'off balance for as long as the opening lasts')
+    }
+    assert.deepEqual(seen, ['gather', 'hold', 'cock', 'strike', 'reel', ''])
+    assert.ok(round > 6, 'all the way round: ' + round)
+  }
+  assert.ok(wheelAt(1999, 2000) <= wheelAt(2000, 2000) && Math.abs(wheelAt(2440, 2000) - 2 * Math.PI) < 1e-9)
 })
