@@ -18,12 +18,12 @@ export function races(s) {
 // The rivals learn: a win makes them quicker, the more the farther he was ahead, two races in a row without one make them slower again, never beyond the caps. In his first races a
 // runaway win (more than NEW.from seconds) teaches them faster, so that somebody good is soon in company; whoever is last gets easier ones at once. A practised
 // hand settles near 55 wins in a hundred (tests/chariot-record.test.js). Only the free races: the quest's race is always the same.
-export const SLOWEST = -8, QUICKEST = 40, STEP = 0.01, EASED = 5, NEW = { races: 6, from: 1.6, by: 9, most: 16 }
+export const SLOWEST = -12, QUICKEST = 40, STEP = 0.01, EASED = 5, LAST = 10, NEW = { races: 6, from: 2, by: 11, most: 16 }
 export const levelOf = (s) => LEVEL + STEP * (seen(s).pace || 0)
 function learn(r, won, ahead = 0, last = false) {
   const was = r.pace || 0
   r.lost = won ? 0 : last ? 2 : (r.lost || 0) % 2 + 1
-  r.pace = won ? Math.min(QUICKEST, was + 1 + Math.min(5, Math.round(1.5 * ahead)) + (r.races > NEW.races ? 0 : Math.min(NEW.most, Math.round(NEW.by * Math.max(0, ahead - NEW.from))))) : r.lost === 2 ? Math.max(SLOWEST, was - EASED) : was
+  r.pace = won ? Math.min(QUICKEST, was + 1 + Math.min(5, Math.round(1.5 * ahead)) + (r.races > NEW.races ? 0 : Math.min(NEW.most, Math.round(NEW.by * Math.max(0, ahead - NEW.from))))) : r.lost === 2 ? Math.max(SLOWEST, was - (last ? LAST : EASED)) : was
   return Math.sign(r.pace - was)
 }
 // What Celsa knows of it: quicker, slower, top (they can't do more), or nothing.
