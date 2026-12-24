@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fresh, restore } from '../game.js'
 import { saveFile } from '../mapsave.js'
-import { settle, seen, purse, xpFor, paint, colourOf, levelOf, talkOf, races, starOf, ribbons, SLOWEST, QUICKEST } from '../chariot-record.js'
+import { settle, seen, purse, xpFor, paint, colourOf, levelOf, talkOf, races, starOf, ribbons, SLOWEST, QUICKEST, skipRace } from '../chariot-record.js'
 import { quests } from '../quests/races.js'
 const run = (o) => ({ home: true, place: 2, time: 97.31, shaved: 1, laps: 2, share: 1, ...o })
 test('a better place pays more; staying out pays no purse', () => {
@@ -82,4 +82,8 @@ test('an hour of nothing but races stays inside the rates (docs/PROGRESSION.md; 
     const an = (s.gold / n) * 25; assert.ok(xp <= xpMax, `${lv}: ${xp} XP`); assert.ok(an <= Math.max(90, dMax), `${lv}: ${an} d`); if (lv < 10) assert.ok(s.gold <= 160, `${lv}: ${s.gold} d without a pause`)
     if (name === 'good') assert.ok(xp > xpMax * 0.65, `${lv}: only ${xp} XP`)
   }
+})
+test('the race step finished from Settings > Testing: a win and its purse, no best time, and Celsa has her words', () => {
+  const s = fresh(), gold = s.gold; skipRace(s)
+  assert.equal(seen(s).wins, 1); assert.equal(seen(s).best, 0); assert.ok(s.gold > gold); assert.equal(s.flags['race-end'], 'first'); assert.equal(levelOf(s), levelOf(fresh()), 'the free races stay as they are')
 })

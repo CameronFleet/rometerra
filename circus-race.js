@@ -6,7 +6,7 @@ import { registerBoss } from './registry.js'
 import { standIn } from './cutscene-set.js'
 import { text } from './quests/text-races.js'
 import { STABLES, racePlaces } from './quests/races.js'
-import { seen, colourOf, paint, settle, levelOf, talkOf, starOf, ribbons, RIBBONS } from './chariot-record.js'
+import { seen, colourOf, paint, settle, levelOf, talkOf, starOf, ribbons, RIBBONS, skipRace } from './chariot-record.js'
 import { busy } from './presence.js'
 const { hypot, atan2, round } = Math, QUEST = 'both-hands'
 
@@ -41,7 +41,7 @@ export function circusStage(ctx) {
     })
   }
   registerBoss('race-ride', { name: text.title, start: ({ onEnd }) => (open({ kind: 'ride', colour: 'white', end: onEnd }), () => stage?.quit()) })
-  registerBoss('race-white', { name: text.title, start: ({ onEnd }) => (open({ kind: 'white', colour: 'white', end(status, r) {
+  registerBoss('race-white', { name: text.title, skip: skipRace, start: ({ onEnd }) => (open({ kind: 'white', colour: 'white', end(status, r) {
     if (r) s.flags = { ...s.flags, 'race-end': r.state === 'loose' ? 'alone' : r.state === 'drag' ? 'dragged' : r.place === 1 ? 'first' : r.spares ? 'spare' : r.place < 4 ? 'placed' : 'last' }
     onEnd(status)
   } }), () => stage?.quit()) })

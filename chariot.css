@@ -81,3 +81,4 @@ body.racing.setting #race { display: none !important; }
 #race .hint.roll { padding-left: 15px; } #race .hint.roll i { display: none; }
 /* On its side: what they say stands beside the chariot, not over it. */
 @media (max-height: 460px) { #race .talk { left: max(16px, env(safe-area-inset-left)); transform: none; width: min(270px, 36vw); padding: 10px 14px; font-size: 17px; } }
+@media (max-height: 460px) { #race.his .talk { width: min(262px, 34vw); font-size: 15px; } #race.his .word { top: 33%; } }

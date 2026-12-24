@@ -67,3 +67,9 @@ export function settle(s, result, free = false) {
   s.xp.Athletics += xp
   return { gold, firstWin, xp, best: r.best / 100, newBest: better, pace, wins: r.wins, ribbon: won && RIBBONS.includes(r.wins) }
 }
+// Settings > Testing (quest-skip.js) finishes the quest's race: what winning it writes down, the purse and the word for Celsa. No time: a best
+// time is only ever one he drove.
+export function skipRace(s) {
+  settle(s, { home: true, place: 1, time: 0, ahead: 0, shaved: 0, share: 1, laps: 2, state: 'drive' })
+  s.flags = { ...s.flags, 'race-end': 'first' }
+}
