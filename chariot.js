@@ -8,7 +8,7 @@
 import { lane, lap as lapOf, size, race as course, murcia } from './tools/street/plan/circus.js'
 const { min, max, abs, PI, sqrt, sin } = Math
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v))
-export const DT = 1 / 60, LEVEL = 0.965 // LEVEL: how strong the rivals are
+export const DT = 1 / 60, LEVEL = 0.95 // LEVEL: how strong the rivals are
 export const INSIDE = 8.6, LAP = lapOf(0), TURN = PI * INSIDE, STRAIGHT = LAP / 2 - TURN
 const WEST = size.barrier.x0 - size.barrier.gap // where s = 0 lies: beside the turning post near the gates, on the Aventine side
 export const START = -88, FINISH = course.finish.x - WEST // the start before the gates; the judges' line, in metres of a lap
@@ -29,7 +29,7 @@ export const FEEL = {
   late: 6, lateRein: 5, // steps until a hand is felt
   lean: 0.13, across: 6.4, // seconds until a lean bites; metres a second at full lean
   grip: 13.5, gripHeld: 5.5, swing: 0.34, own: 2.6, scrub: 0.9, // pull outwards they take without swinging; more when held in; how much of the rest they give way to; how much of that they answer themselves; what a skid costs
-  pack: 0.012, packs: 0.2, slack: 3, form: 24, // until the last lap's far straight the rivals keep near him, each in his own place: pull per metre, at most, metres left alone, metres his own driving moves them
+  pack: 0.012, packs: 0.2, slack: 3, form: 18, // until the last lap's far straight the rivals keep near him, each in his own place: pull per metre, at most, metres left alone, metres his own driving moves them
   spend: 0.066, sprint: 1.9, rest: 0.03, restHeld: 0.05, shelter: 0.06, blown: 0.22, tired: 17.6, slump: 2.2, spurt: 3.2, theirs: 1, // spurt: what saved breath adds on the last straight
   touch: 6.2, // nearer than this to the middle of the post, the inside wheel is on the stone (4.5 of stone, 1.7 of team)
   shaved: 0.45, close: 1.2, fair: 3.2, // metres to spare
@@ -204,12 +204,12 @@ function places(r, q) {
 export function reason(r, q) {
   const last = q.lost?.at(-1), late = last && r.end - last.s < LAP * 0.62
   if (q.spares || q.state !== 'drive') return { say: 'wheel' }
-  if (q.place === 1) { const t = q.took?.at(-1); return t && r.end - t.s < 230 ? { say: 'wonLate', by: t.by } : q.shaves ? { say: 'wonPosts', n: q.shaves } : { say: 'won' } }
+  if (q.place === 1) { const t = q.took?.at(-1); return t && r.end - t.s < 230 ? { say: 'wonLate', by: t.by } : q.shaves > max(...r.teams.filter((o) => o !== q).map((o) => o.shaves || 0)) ? { say: 'wonPosts', n: q.shaves } : { say: 'won' } }
   if (!q.held) return { say: 'neverHeld' }
   if (late && last.why !== 'faster') return { say: last.why, by: last.by }
   if (q.kept > 0.35) return { say: 'kept' }
   if (q.wides) return { say: 'wides', n: q.wides }
-  if (late) return { say: 'faster', by: last.by }
+  if (late && r.teams.some((o) => o.colour === last.by && o.kept > q.kept)) return { say: 'faster', by: last.by }
   return { say: 'closer' }
 }
 export function step(r, hand = {}) {
@@ -233,11 +233,11 @@ export function step(r, hand = {}) {
     drive(r, q, heard(F.late)[0], heard(F.lateRein)[1])
   }
   meet(r)
-  if (r.you) places(r, r.you)
+  if (r.you) places(r, r.you), duels(r, r.you)
   for (const q of r.teams) if (q.done === null && q.s >= r.end && q.state !== 'out') {
     q.done = r.t - (q.s - r.end) / max(1, q.v)
     q.place = 1 + r.teams.filter((o) => o !== q && o.done !== null && o.done <= q.done).length
-    if (q.you) { const o = lineUp(r).filter((o) => o !== q); q.kept = q.breath; q.gapTo = q.place > 1 ? q.done - Math.min(...o.filter((o) => o.done !== null).map((o) => o.done)) : o.length ? (q.s - o[0].s) / max(8, o[0].v) : 0 }
+    q.kept = q.breath; if (q.you) { const o = lineUp(r).filter((o) => o !== q); q.gapTo = q.place > 1 ? q.done - Math.min(...o.filter((o) => o.done !== null).map((o) => o.done)) : o.length ? (q.s - o[0].s) / max(8, o[0].v) : 0 }
     say(r, 'home', q, { place: q.place, time: q.done - r.t0 })
   }
   // Over once he is home (or can't come home any more) and a moment has passed.
@@ -250,13 +250,24 @@ export function go(r) { r.going = true; r.t0 = r.t; r.events.push({ type: 'go', 
 // Until the last lap's far straight the rivals keep near him, ahead and behind, each at his own distance; what he does at the posts moves
 // them back or on. From there they race for themselves. They wait for nobody who takes his hands away.
 export const honest = (r) => r.end - FINISH - LAP / 2 + 100 // (half way down it)
+// Never alone on the sand: has he led for some seconds, one of them comes past; has he been last as long, one falls back to him. They take turns.
+function duels(r, you) {
+  if (you.state !== 'drive' || you.idle > 5 || you.s < 60 || you.s > honest(r) - 190) return void (r.duel = null)
+  const D = r.duel
+  if (D) { const o = r.teams.find((o) => o.colour === D.by); if (!D.met && (D.to > 0 ? o.s - you.s > 6 : o.s - you.s < -4)) (D.met = 1), (D.until = r.t + 7); if (r.t > D.until) (r.duel = null), (r.bare = -1.5); return } // (there he stays a while)
+  const ahead = r.teams.some((o) => o !== you && o.s > you.s + 2), behind = r.teams.some((o) => o !== you && o.s < you.s - 2)
+  r.bare = ahead && behind ? min(0, r.bare || 0) : (r.bare || 0) + DT
+  if (r.bare < 1.5) return
+  const free = r.teams.filter((o) => o !== you && o.state === 'drive' && o.colour !== r.dueled).sort((a, b) => abs(a.s - you.s) - abs(b.s - you.s))[0]
+  if (free) (r.duel = { by: free.colour, to: ahead ? -9 : 12, until: r.t + 14 }), (r.dueled = free.colour)
+}
 function pack(r, q) {
   const you = r.you
   if (!you || you.state === 'out' || you.done !== null) return 1
   if (you.spares || you.goal != null) return 0.9
   if (you.s > honest(r) || you.idle > 5) return 1
-  const off = q.s - you.s - q.who.slot + F.form * (you.form || 0), far = max(0, abs(off) - F.slack) * Math.sign(off)
-  return 1 - clamp(far * F.pack, -F.packs * 0.6, F.packs)
+  const off = q.s - you.s - (r.duel?.by === q.colour ? r.duel.to : q.who.slot - F.form * (you.form || 0)), far = max(0, abs(off) - F.slack) * Math.sign(off)
+  return 1 - clamp(far * F.pack, -F.packs * (r.duel?.by === q.colour ? 0.95 : 0.6), F.packs)
 }
 function drive(r, q, lean, pull) {
   const p = part(q.s), before = q.d, driven = q.state === 'drive'
@@ -279,7 +290,7 @@ function drive(r, q, lean, pull) {
   if (q.fling > 0) (q.fling -= DT), (top = max(top, F.easy) + F.flingBy * q.flingHow)
   if (q.sheltered > 0) top += 0.7
   if (q.wheel === 1) top -= 0.35
-  if (q.who && q.done === null) top *= (q.who.quick - (1 - r.level) * 0.05) * pack(r, q)
+  if (q.who && q.done === null) top *= (q.who.quick - (1 - r.level) * 0.25) * pack(r, q)
   if (q.state === 'drag') top = F.drag - (soon ? 1.2 : 0)
   if (q.goal != null && q.state === 'drag' && caught(q) && q.goal - q.s < (q.v * q.v) / (2 * F.brake) + 1.5) top = 0
   if (q.state === 'mount') top = 0
@@ -356,22 +367,22 @@ function drive(r, q, lean, pull) {
   // ---- Out of a turn: what he made of it
   if (p.arc && !now.arc) {
     if (driven && q.done === null) {
-      const spare = q.spare, mean = q.ran / q.for, grade = q.hurt > 0 ? 'touched' : spare < F.shaved && !q.squeezed && q.meant ? 'shaved' : spare < F.close && !q.squeezed && q.meant ? 'close' : mean < F.touch + F.fair + 1 && spare < F.fair ? 'fair' : 'wide'
+      const spare = q.spare, mean = q.ran / q.for, boxed = q.boxed > 0.4 && q.bent, grade = q.hurt > 0 ? 'touched' : spare < F.shaved && !q.squeezed && q.meant ? 'shaved' : spare < F.close && !q.squeezed && q.meant ? 'close' : mean < F.touch + F.fair + 1 && spare < F.fair || boxed ? 'fair' : 'wide'
       // Held in, close, and let go: flung out of it, the harder the closer it was.
-      if (q.bent && grade !== 'touched') q.flings = clamp(1 - max(0, spare) / F.flung) * (q.who ? 1 : 1), q.ready = 0.9
+      if (q.bent && grade !== 'touched') q.flings = clamp(1.12 - max(0, spare) / F.flung) ** 1.6, q.ready = 0.9
       if (q.bent && grade !== 'touched') q.breath = min(1, q.breath + F.shaveBreath * q.flings)
       if (grade === 'shaved') (q.trust = min(1, q.trust + 0.1)), q.clean++
       else if (grade === 'close') (q.trust = min(1, q.trust + 0.05)), q.clean++
       else if (grade === 'fair') q.trust = min(1, q.trust + 0.02)
       else q.clean = 0
       const slow = grade === 'wide' || grade === 'touched' || !q.bent, late = q.came > F.bent + 2.2
-      q.form = clamp((q.form || 0) * 0.5 + (!q.bent ? -0.8 : grade === 'shaved' ? 0.75 : grade === 'close' ? 0.6 : grade === 'fair' ? 0.2 : -0.5), -1, 1)
+      q.form = clamp((q.form || 0) * 0.5 + (!q.bent ? -0.8 : grade === 'shaved' ? 1 : grade === 'close' ? 0.4 : boxed ? 0.1 : grade === 'fair' ? 0.1 : -0.5), -1, 1)
       q.erred = slow; if (slow) (q.wides = (q.wides || 0) + 1), oops(r, q, !q.bent ? 'unheld' : late ? 'late' : 'wide'); else q.oops = null
       if (grade === 'shaved') q.shaves = (q.shaves || 0) + 1
       if (q.you && q.wheel === 1 && grade !== 'touched' && late && !q.hurt) knock(r, q, 'post')
       say(r, 'turn', q, { grade, spare, mean, late: q.came > F.bent + 2.2, held: !!q.bent, metres: Math.round((10.8 - mean) * PI) })
     }
-    q.turn++; q.mood = r.roll() * 2 - 1; q.spare = 99; q.ran = q.for = 0; q.told = 0; q.squeezed = q.meant = q.bent = 0; q.came = undefined
+    q.turn++; q.mood = r.roll() * 2 - 1; q.spare = 99; q.ran = q.for = 0; q.boxed = q.told = 0; q.squeezed = q.meant = q.bent = 0; q.came = undefined
     if (q.who) newLine(r, q)
     if (q.turn % 2 === 0) say(r, 'lap', q, { laps: q.turn / 2 })
   }
@@ -414,7 +425,7 @@ function meet(r) {
         a.d -= (side * over) / 2 * 0.4; b.d += (side * over) / 2 * 0.4
         // Pressed against a post by a neighbour is not his own doing: he loses speed there, never a wheel, and the other gives way.
         const inner = side > 0 ? a : b, outer = inner === a ? b : a
-        inner.pressed = 0.35
+        inner.pressed = 0.35; if (part(outer.s).arc) outer.boxed = (outer.boxed || 0) + DT
         if (over > 0.7 && part(inner.s).arc && inner.d < F.touch + F.close) inner.squeezed = 1
         if (inner.d < F.touch + 0.12 && part(inner.s).arc) (inner.v *= 1 - 0.5 * DT), (inner.d = F.touch + 0.12), (outer.d = max(outer.d, inner.d + F.wide - 0.3))
         // Whoever leans harder drives the other off his line.

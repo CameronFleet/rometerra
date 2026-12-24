@@ -103,7 +103,7 @@ export const reader = (late = 250, wrong = 0.06, see = shows) => (roll) => {
   }
 }
 export const read250 = reader(250, 0.04), read450 = reader(450, 0.08)
-export const practised = (roll) => thumb(roll, { spare: 0.8, late: 13, hand: 0.35 })
+export const practised = (roll) => thumb(roll, { spare: 0.62, late: 13, hand: 0.3 })
 // ---- Hands that must not win
 export const still = () => () => ({ lean: 0, pull: 0 })
 export const up = () => () => ({ lean: 0, pull: 1 })
