@@ -789,13 +789,12 @@ export function sandStage(ctx) {
   // With the curved blade, and his man off balance in front of him: round to his side.
   const beside = (f) => F.kind === 'bout' && STYLES[F.b.style].flanks && isOpen(F.b.q, f) && !isRound(f, p) && f.open - F.b.q.t > 500
   function approach(f) {
-    const r = Math.ceil(reach()), open = F.b.q.open, side = beside(f) && wayBack(F.b, p)
-    if (side) return (F.auto = true), (F.dest = side), ctx.travel({ x: side.x, z: side.z, sand: 1, arrival: () => F?.mode === 'fight' && strike(f) })
+    const r = Math.ceil(reach()), open = F.b.q.open, round = beside(f) && wayBack(F.b, p)
     let to = null, best = Infinity
     for (let x = Math.round(f.x) - r; x <= f.x + r; x++)
       for (let z = Math.round(f.z) - r; z <= f.z + r; z++) {
-        const near = hypot(x - f.x, z - f.z), far = hypot(x - p.x, z - p.z)
-        if (near <= reach() + 0.2 && near > 0.95 && far < best && open(x, z)) (best = far), (to = { x, z })
+        const near = hypot(x - f.x, z - f.z), far = round ? hypot(x - round.x, z - round.z) : hypot(x - p.x, z - p.z)
+        if (near <= reach() + 0.2 && near > 0.95 && far < best && open(x, z) && (!round || isRound(f, { x, z }))) (best = far), (to = { x, z })
       }
     if (to) (F.auto = true), (F.dest = to), ctx.travel({ ...to, sand: 1, arrival: () => F?.mode === 'fight' && strike(f) })
   }
