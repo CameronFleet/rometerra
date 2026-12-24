@@ -1041,7 +1041,7 @@ export function sandStage(ctx) {
     F.lensYaw ??= now
     const back = min(12, max(0, d - 3.4) * 1.9) + 4 * F.out, rate = 2.4 + 9 * F.out
     if (spar) return view.aimLens({ yaw: F.lensYaw, pitch: 0.62, zoom: 17 + back * 0.6, ring: F.ring, rate })
-    view.aimLens({ yaw: F.lensYaw, pitch: wide ? 0.58 : 0.72, zoom: (wide ? 28 : 24.5) + back, fov: wide ? 62 : 74, lift: wide ? 0.13 : -0.05, rate })
+    view.aimLens({ yaw: F.lensYaw, pitch: wide ? 0.58 : 0.72, zoom: (wide ? 28 : 24.5) + back, fov: wide ? 62 : 74, lift: wide ? 0.13 : 0, rate })
   }
 
   // ---- The finger.
