@@ -379,8 +379,10 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
   // ---- Where next?
   function ask(q, to) {
     q.asked = {}
-    const token = q.asked, shun = (x, z) => near(x, z, 0.85, q)
-    queue.push({ q, token, work: land.route(q.was?.door || { x: q.x, z: q.z }, to, shun) })
+    const token = q.asked, from = q.was?.door || { x: q.x, z: q.z }
+    // Round whoever stands on the way; but the first steps out from among people who stand close are always open to him.
+    const shun = (x, z) => hypot(x - from.x, z - from.z) > 1.4 && near(x, z, 0.85, q)
+    queue.push({ q, token, work: land.route(from, to, shun) })
   }
   const free = (o) => !o.who && !o.held && o.door && !o.R.group
   function next(q) {
@@ -403,6 +405,7 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
     q.was = o
     q.state = 'wait'
     q.settled = false
+    q.spot = null
   }
   // A walker without a beat: anywhere open, ten to thirty metres off, and he looks about him there.
   function stroll(q) {
@@ -434,9 +437,9 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
     q.asked = null
     q.stuck = 0
   }
-  function reconsider(q) {
+  function reconsider(q, lost = false) { // lost: no way was found to where he meant to go. Then a few steps from here first
     drop(q)
-    const all = places.filter((o) => free(o) && !!o.R.keeps === !!q.home && (!q.home || o.does === q.home)).sort((a, b) => hypot(a.x - q.x, a.z - q.z) - hypot(b.x - q.x, b.z - q.z)).slice(0, 4)
+    const all = lost ? [] : places.filter((o) => free(o) && hypot(o.x - q.x, o.z - q.z) < 48 && !!o.R.keeps === !!q.home && (!q.home || o.does === q.home)).sort((a, b) => hypot(a.x - q.x, a.z - q.z) - hypot(b.x - q.x, b.z - q.z)).slice(0, 4)
     if (all.length) { const o = all[floor(rnd() * all.length)]; o.held = q; q.goal = { place: o, at: o.door }; q.state = 'wait'; return ask(q, o.door) }
     for (let i = 0; i < 10; i++) { const a = rnd() * 6.283, to = land.by(q.x + sin(a) * 6, q.z + cos(a) * 6, 1.5); if (to) return (q.goal = { at: to, rest: true }), (q.state = 'wait'), ask(q, to) }
   }
@@ -445,6 +448,10 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
   function walk(q, dt) {
     const w = q.path[0]
     if (!w) return true
+    // How long he has been about one spot: in a jam people let each other by, closer the longer it lasts.
+    if (!q.spot || hypot(q.x - q.spot.x, q.z - q.spot.z) > 0.8) (q.spot = { x: q.x, z: q.z }), (q.jam = 0)
+    else q.jam += dt
+    const room = q.jam > 9 ? 0.12 : q.jam > 5 ? 0.36 : q.stuck > 1.2 ? 0.6 : 0.72
     const dx = w.x - q.x, dz = w.z - q.z, l = hypot(dx, dz)
     if (l < 0.12) { q.path.shift(); return !q.path.length }
     let a = atan2(dx, dz), turn = 0, stop = false
@@ -465,7 +472,7 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
     for (const d of turn ? [q.side * -turn * 1.25, q.side * turn * 1.25, -1.9 * q.side, 1.9 * q.side] : [0]) {
       const b = a + d, x = q.x + sin(b) * s, z = q.z + cos(b) * s, on = !d || land.at(x + sin(b) * 0.2, z + cos(b) * 0.2) || l < 0.6 // (the way itself was looked at when it was found)
       let close = false
-      others(q, (o, r) => { const now = hypot(o.x - q.x, o.z - q.z), then = hypot(o.x - x, o.z - z); if (then < r * (q.stuck > 1.2 ? 0.6 : 0.72) && then < now) close = true })
+      others(q, (o, r) => { const now = hypot(o.x - q.x, o.z - q.z), then = hypot(o.x - x, o.z - z); if (then < r * (o === him ? max(room, 0.6) : room) && then < now) close = true })
       if (on && !close) { q.x = x; q.z = z; a = b; go = true; break }
     }
     q.speed = go ? pace : 0
@@ -491,7 +498,7 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
       q.asked = null
       if (r.value) (q.path = r.value), (q.state = q.was ? 'unsettle' : 'go'), (q.from = { x: q.x, z: q.z, y: q.y }), (q.k = 0)
       else if (q.was && q.was.who === null && !q.was.held && !q.was.group) { const o = q.was; drop(q); o.who = q; q.place = o; q.was = null; q.state = 'do'; q.settled = true; q.until = q.t + between(o.R.stay) } // no way there: he stays where he is
-      else q.was ? ((q.path = [q.was.door || { x: q.x, z: q.z }]), (q.state = 'unsettle'), (q.from = { x: q.x, z: q.z, y: q.y }), (q.k = 0)) : reconsider(q)
+      else q.was ? ((q.path = [q.was.door || { x: q.x, z: q.z }]), (q.state = 'unsettle'), (q.from = { x: q.x, z: q.z, y: q.y }), (q.k = 0)) : reconsider(q, true)
     }
     for (const g of groups) {
       if (!g.places.every((o) => o.who?.settled && !o.who.puppet)) continue
