@@ -819,11 +819,17 @@ body:has(#trail[data-state='open']) :is(#repeat, #progress, #counter, #skillAct,
 }
 /* Settings > Testing: skip through the quests (quest-skip.js). */
 .skipCopy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 10px;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 8px 0;
+}
+.skipCopy .action {
+  min-height: 44px;
+}
+.skipCopy .actions {
+  width: 100%;
+  margin: 0 0 6px;
 }
 .skipSaid {
   color: #fff1cc;

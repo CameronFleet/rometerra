@@ -3,42 +3,84 @@
 // so flags, choices, items and rewards arrive as if they had been played. Rules first, the page at the end.
 // Before the first use the save is copied, once, under a key of its own (`:before-skip`): the time, a line break, and the text of the save
 // exactly as it stood. It goes when it has been put back. The save itself knows nothing of it.
+// Start fresh (Cameron, 24 Dec) is the game's own new game (main.js begin again). The game before it is copied too: into the same place if that
+// is free, else into a second one (`:before-fresh`). With both taken the older stays and the newer is replaced, and he is told which.
 // A boss may bring `skip(s)` with its registerBoss: what its own fight writes down besides the step (quests.js does the rest).
 import * as Q from './quests.js'
 import { quests as registry } from './quests/index.js'
 import { devSkipTo } from './dev-tools.js'
 import { bosses } from './registry.js'
 import { settle } from './bout-record.js'
-import { items } from './game.js'
+import { items, restore, rank } from './game.js'
 import { retrack } from './quest-pill.js'
 import { lineClear } from './movement.js'
 import { walkable, nearest, distance } from './world.js'
 
 // ---- The copy.
 export const copyKey = (key) => key + ':before-skip'
-export function copyOf(store, key) {
+export const freshKey = (key) => key + ':before-fresh'
+export const places = [copyKey, freshKey]
+export function copyOf(store, key, place = copyKey) {
   let text = null
   try {
-    text = store.getItem(copyKey(key))
+    text = store.getItem(place(key))
   } catch {}
   const cut = text ? text.indexOf('\n') : -1
-  return cut > 0 ? { at: +text.slice(0, cut), raw: text.slice(cut + 1) } : null
+  return cut > 0 ? { at: +text.slice(0, cut), raw: text.slice(cut + 1), place } : null
 }
-// true: there is a copy, an earlier one or this. false: it would not fit, and nothing is left behind.
-export function keepCopy(store, key, now = Date.now()) {
-  if (copyOf(store, key)) return true
+// Every copy there is, the oldest first.
+export const copies = (store, key) => places.map((place) => copyOf(store, key, place)).filter(Boolean).sort((a, b) => a.at - b.at)
+// Written whole or not at all: what stood there before stays if it does not fit.
+function put(store, key, place, now) {
+  const before = copyOf(store, key, place)
   try {
     const raw = store.getItem(key)
     if (!raw) return false
-    store.setItem(copyKey(key), now + '\n' + raw)
-    if (copyOf(store, key)?.raw === raw) return true
+    store.setItem(place(key), now + '\n' + raw)
+    if (copyOf(store, key, place)?.raw === raw) return true
   } catch {}
-  dropCopy(store, key)
+  if (!before) dropCopy(store, key, place)
   return false
 }
-export function dropCopy(store, key) {
+// Before a skip. true: there is a copy, an earlier one or this. false: it would not fit, and nothing is left behind.
+export const keepCopy = (store, key, now = Date.now()) => !!copyOf(store, key) || put(store, key, copyKey, now)
+// Before a fresh start: always a copy of its own. replaced(): the copy that has to go for it, if both places are taken.
+export const replaced = (store, key) => copies(store, key)[1] || null
+export function keepForFresh(store, key, now = Date.now()) {
+  const place = replaced(store, key)?.place || places.find((k) => !copyOf(store, key, k))
+  return put(store, key, place, now)
+}
+export function dropCopy(store, key, place = copyKey) {
   try {
-    store.removeItem(copyKey(key))
+    store.removeItem(place(key))
+  } catch {}
+}
+
+// ---- What is not in the save. Shown once to a new player, or remembered of his Quests page: forgotten with a fresh start.
+export const onceOnly = ['rometerra.guide', 'rometerra-eyes', 'rometerra-quests-hide', 'rometerra-quests-other']
+// These lie in the save but belong to the phone: they come along, by way of the tab's own store, until the new game has been begun.
+const settings = ['sound', 'volume', 'size', 'motion', 'uiScale', 'dock', 'stick'],
+  CARRY = 'rometerra.fresh'
+export function forgetPlayer(local, session, s) {
+  try {
+    session.setItem(CARRY, JSON.stringify(Object.fromEntries(settings.filter((k) => s[k] !== undefined).map((k) => [k, s[k]]))))
+  } catch {}
+  for (const k of onceOnly)
+    try {
+      local.removeItem(k)
+    } catch {}
+}
+export function phoneThings(session) {
+  try {
+    const o = JSON.parse(session().getItem(CARRY)) || {}
+    return Object.fromEntries(settings.filter((k) => k in o).map((k) => [k, o[k]]))
+  } catch {
+    return {}
+  }
+}
+export function begun(session) {
+  try {
+    session().removeItem(CARRY)
   } catch {}
 }
 
@@ -128,14 +170,38 @@ export function beside(at, off = 3) {
 // ---- The page.
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const when = (at) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+// The time alone if it was today, else the day with it.
+export const since = (at, now = Date.now()) => (new Date(at).toDateString() === new Date(now).toDateString() ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : when(at))
 // ctx: { s, p, key, btn, m1, placeOf, stepHint, busy, stop, refresh, save, saved, hud, close, look, back }
 export function questSkip(ctx) {
   const { s, p, key, btn, m1 } = ctx
-  let said = ''
+  let said = '',
+    asking = '' // which question stands: 'back 0', 'back 1' (places) or 'fresh'. The first tap changes nothing yet. (Keep playing comes to lie under the finger, so a double tap is harmless.)
+  // Level and money tell two copies apart.
+  const told = new Map()
+  function tell({ raw }) {
+    if (!told.has(raw)) {
+      const o = restore(raw, null)
+      told.set(raw, o ? 'level ' + rank(o) + ', ' + o.gold.toLocaleString('en-GB') + (o.gold === 1 ? ' denarius' : ' denarii') : '')
+    }
+    return told.get(raw)
+  }
+  const question = (words, yes, k) => '<div class="skipCopy" role="status"><b>' + words + '</b><div class="actions">' + btn('Keep playing', 'qskip no') + btn(yes, 'qskip ' + k, true) + '</div></div>'
   function html() {
-    const copy = copyOf(localStorage, key)
+    const all = copies(localStorage, key)
     let out = '<p>Start any quest here, or skip through it. Your game is copied first, so you can put it back.</p>'
-    if (copy) out += '<div class="skipCopy"><small>Copy of your game from ' + when(copy.at) + '</small>' + btn('Put my game back', 'qskip back', true) + '</div>'
+    for (const copy of all) {
+      const k = 'back ' + places.indexOf(copy.place)
+      out +=
+        asking === k
+          ? question('This drops everything since ' + since(copy.at) + '.', 'Put it back', 'backYes ' + places.indexOf(copy.place))
+          : '<div class="skipCopy"><small>Copy of your game from ' + when(copy.at) + (tell(copy) && ' · ' + tell(copy)) + '</small>' + btn(all[1] ? 'Put this one back' : 'Put my game back', 'qskip ' + k, true) + '</div>'
+    }
+    const gone = all[1]
+    out +=
+      asking === 'fresh'
+        ? question('Lucius goes back to the very beginning. Your game is copied first' + (gone ? ', in place of the copy from ' + since(gone.at) + (tell(gone) && ' (' + tell(gone) + ')') : '') + '.', 'Start fresh', 'freshYes')
+        : '<div class="skipCopy"><small>Begin again as a new player</small>' + btn('Start fresh', 'qskip fresh') + '</div>'
     if (said) out += '<p class="skipSaid" role="status">' + said + '</p>'
     for (const q of inOrder()) {
       const at = Q.state(s, q.id),
@@ -150,7 +216,10 @@ export function questSkip(ctx) {
   }
   // Opened, the section comes to the top of the page.
   document.addEventListener('toggle', (e) => e.target.id === 'testing' && e.target.open && e.target.scrollIntoView({ block: 'start' }), true)
-  const panel = () => '<div id="questSkip">' + html() + '</div>'
+  // Anything else touched in there takes the question away (its own buttons go through act).
+  document.addEventListener('click', (e) => asking && e.target.closest('#testing') && !e.target.closest('.skipCopy, [data-act]') && ((asking = ''), show()))
+  // Drawn anew whenever Settings opens: without the question.
+  const panel = () => ((asking = ''), '<div id="questSkip">' + html() + '</div>')
   function show(words = '') {
     said = words
     const el = document.querySelector('#questSkip')
@@ -158,7 +227,7 @@ export function questSkip(ctx) {
     said = ''
   }
   // Beside the quest's step, or the next one that has a place.
-  function put(id) {
+  function place(id) {
     const q = registry[id],
       from = Q.state(s, id).at
     const step = [Q.current(s, id), ...q.steps.slice(from + 1)].find((x) => x && ctx.placeOf(x))
@@ -169,14 +238,25 @@ export function questSkip(ctx) {
     ctx.look(at)
   }
   function act(k, id) {
-    if (k === 'back') {
-      const copy = copyOf(localStorage, key)
-      if (copy && !ctx.back(copy.raw, () => dropCopy(localStorage, key))) show('There’s no room to put it back. Nothing was changed.')
+    asking = k === 'back' ? 'back ' + id : k === 'fresh' ? k : ''
+    if (asking || k === 'no') return show()
+    if (k === 'backYes') {
+      const place = places[id],
+        copy = place && copyOf(localStorage, key, place)
+      if (copy && !ctx.back(copy.raw, () => dropCopy(localStorage, key, place))) show('There’s no room to put it back. Nothing was changed.')
       return
+    }
+    const none = 'There’s no room for a copy of your game, so nothing was changed.'
+    if (k === 'freshYes') {
+      if (ctx.busy()) return show('Finish or leave the fight first.')
+      if (!ctx.saved() || !keepForFresh(localStorage, key)) return show(none)
+      forgetPlayer(localStorage, sessionStorage, s)
+      ctx.stop()
+      return ctx.fresh()
     }
     if (!registry[id]) return
     if (ctx.busy()) return show('Finish or leave the fight first.')
-    if (!ctx.saved() || !keepCopy(localStorage, key)) return show('There’s no room for a copy of your game, so nothing was changed.')
+    if (!ctx.saved() || !keepCopy(localStorage, key)) return show(none)
     ctx.stop()
     if (k === 'start') startQuest(s, id)
     else if (k === 'step') finishStep(s, id)
@@ -185,7 +265,7 @@ export function questSkip(ctx) {
     if (going) {
       s.focus = 'q:' + id
       retrack(s)
-      put(id)
+      place(id)
     }
     ctx.refresh()
     ctx.save()
