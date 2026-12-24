@@ -178,7 +178,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     if (big !== 2 && big !== 3 && race && mode === 'run' && race.going && !ride && (race.you.done !== null || (race.end - race.you.s < 30 && race.you.state === 'drive'))) return
     later = { text, gold, small, secs, big, at: clockT } }
   function arrange(dt) {
-    const el = $('.hint'), m = race?.tutor, urgent = shownHint && (clockT - hintAt < 1.15 || ['hold', 'lean', 'round', 'spare', 'now'].includes(m?.say))
+    const el = $('.hint'), m = race?.tutor, urgent = shownHint && (clockT - hintAt < 1.15 || ['hold', 'lean', 'round', 'spare', 'now', 'ease'].includes(m?.say))
     if (later && (!urgent || later.big)) {
       const w = later; later = null; word.textContent = w.text
       if (w.small) { const s1 = document.createElement('small'); s1.textContent = w.small; word.append(s1) }
