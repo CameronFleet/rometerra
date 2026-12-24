@@ -101,8 +101,12 @@ export function attach(roots, tell, scale) {
     by.setAttribute('aria-describedby', el.id)
     stand(q)
   }
+  // (When the keyboard scrolls a list, another item comes to lie under a mouse that nobody moved: that is not hovering.)
+  let mx = 0, my = 0
+  const still = (e) => { const same = e.screenX === mx && e.screenY === my; mx = e.screenX; my = e.screenY; return same && told?.matches(':focus-visible') }
   for (const root of roots) {
-    root.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse' || e.buttons) return; const q = find(e); q ? show(q) : hide() })
+    root.addEventListener('pointermove', still, { passive: true })
+    root.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse' || still(e) || e.buttons) return; const q = find(e); q ? show(q) : hide() })
     root.addEventListener('pointerleave', hide)
     root.addEventListener('focusin', (e) => { const q = find(e); q && e.target.matches(':focus-visible') ? show(q, e.target) : hide() })
     root.addEventListener('focusout', hide)

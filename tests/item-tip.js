@@ -63,7 +63,8 @@ await step('shop', async () => {
     await size(w, h); await page.evaluate(() => { __t.s.quests['both-hands'] = { at: 99, done: true }; __t.talk(__t.sites.titus) }); await wait(400); await sweep('#veil section', 'Titus’s shop ' + w + 'x' + h)
     const g = await over('#veil [data-item="hasta"]'); await shot('shop-hasta-' + w); ok(/Instead of Gladius/.test(g.text) && !/lick:/.test(g.text), 'in the shop: ' + g.text)
   }
-  await page.locator('#veil [data-item] button:not(:disabled)').first().focus(); await page.keyboard.press('Tab'); await wait(100); const k = await tip(); ok(k.open && k.on, 'by keyboard, from its button: ' + k.on); await shot('shop-keyboard')
+  // (Tab is the fight's key beside an open shop too, and closes it; so the button gets the focus here from the script, after a key.)
+  await off(); await page.keyboard.press('Shift'); await page.locator('#veil [data-item="hasta"] button').focus(); await wait(150); const k = await tip(); ok(k.open && k.on === 'hasta' && k.inside && k.clear, 'with the focus on its button: ' + k.on); await shot('shop-focus')
   await page.evaluate(() => __t.act('slot weapon')); await wait(300); await off(); const g = await over('#veil [data-item="pugio"]'); ok(/Instead of Gladius/.test(g.text), 'a slot’s page too'); await shot('slot-page')
   await size(1440, 820); await page.evaluate(() => { __t.close(); __t.bank() }); await wait(300); await sweep('#veil section', 'the bank'); await page.evaluate(() => __t.close())
 })
@@ -90,6 +91,20 @@ await step('not docked', async () => {
   await shot('keyboard'); ok(k.open && k.on.startsWith('item ') && k.inside && k.clear, 'the keyboard brings it too, after ' + n + ' tabs: ' + k.on)
   for (let i = 0; i < 24; i++) await page.keyboard.press('Tab'); await wait(200); const next = await tip(); await shot('keyboard-low'); ok(next.open && next.on !== k.on && next.inside && next.clear, 'and it follows down the page: ' + next.on)
   await page.keyboard.press('Escape'); ok(!(await tip()).open && (await page.evaluate(() => __t.page)) === 'Inventory', 'Escape puts it away and leaves the Inventory open'); await page.keyboard.press('Escape'); await wait(100); ok(!(await page.evaluate(() => __t.page)), 'a second Escape closes that')
+})
+// The title of a game from before Ink and Wax: its two lines about the new story in the middle, clear of the button; and as it was before (.newStory margin 4px 0 0).
+await step('title', async () => {
+  await page.context().close()
+  const old = JSON.stringify(saveFile(saves['just past the First Day']()))
+  for (const [w, h, phone] of [[1440, 900], [1280, 680], [393, 659, true], [734, 343, true]]) {
+    const c = await browser.newContext({ viewport: { width: w, height: h }, ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) }), q = await c.newPage(), name = 'title-' + w + 'x' + h
+    await q.addInitScript(([k, t]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, t) }, [saveKey, old])
+    await q.goto('http://127.0.0.1:' + server.address().port + '/?hour=11'); await q.waitForSelector('.newStory', { timeout: 60000 }); await q.waitForFunction(() => !document.body.classList.contains('unseen'), null, { timeout: 30000 }).catch(() => {}); await wait(1500)
+    const look = () => q.evaluate(() => { const [n, b, m] = ['.newStory', '#begin', '.arrival .more'].map((x) => document.querySelector(x).getBoundingClientRect()); return { off: Math.round((n.left + n.right - b.left - b.right) / 2), gap: Math.round(b.top - n.bottom), low: Math.round(innerHeight - m.bottom), top: Math.round(document.querySelector('.arrival').getBoundingClientRect().top) } })
+    const now = await look(); await q.screenshot({ path: out + '/' + name + '.jpg', type: 'jpeg', quality: 86 })
+    await q.addStyleTag({ content: '.arrival .newStory{margin:4px 0 0}' }); const was = await look(); await q.screenshot({ path: out + '/' + name + '-before.jpg', type: 'jpeg', quality: 86 })
+    ok(Math.abs(now.off) <= 1 && now.gap >= 11 && now.gap <= 14 && now.low >= 0 && now.top >= 0, name + ': ' + JSON.stringify(now) + ' before: ' + JSON.stringify(was)); await c.close()
+  }
 })
 await browser.close(); server.close()
 console.log(bad ? bad + ' BAD' : 'ALL OK'); process.exit(bad ? 1 : 0)
