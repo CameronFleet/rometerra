@@ -77,7 +77,7 @@ test('what it says is true', () => {
 // ---- the page and the build
 const [page, dawn, css, main] = await Promise.all(['index.html', 'dawn.js', 'loading.css', 'main.js'].map((f) => readFile(new URL('../' + f, import.meta.url), 'utf8')))
 test('the picture comes before every script of the game, and says how far it is to a screen reader', () => {
-  assert.ok(page.indexOf('id="dawn"') < page.indexOf('loading.js') && page.indexOf('dawn.js') < page.indexOf('city-data.js'))
+  assert.ok(page.indexOf('id="dawn"') < page.indexOf('loading.js') && page.indexOf('dawn.js') < page.indexOf('<script src="city-data.js"'))
   assert.match(page, /id="tally" role="progressbar"[^>]*aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"/)
   assert.match(dawn, /aria-valuenow/)
 })
