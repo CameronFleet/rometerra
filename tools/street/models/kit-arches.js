@@ -59,6 +59,24 @@ const shield = (b, r, field, rim = GILT) => { const n = near(b) ? 16 : b.level ?
 const victories = (b, r, p, z, o) => { if (b.level) faces((yaw) => { const m = faceTo(0, yaw ? -z : z, yaw); for (const s of both) put(b, m, 0, p, 0.03, () => K.spandrelVictory(b, o), [s * r * 1.12, r * 1.12, r * 1.12]) }) }
 const block = (b, y, w, d, h, c = PALE) => { b.box(0, y, 0, w, h, d, c, 'fblr'); b.box(0, y + h, 0, w + 0.3, 0.25, d + 0.3, WHITE, b.level ? 'fblrtd' : 'fblrt') }
 
+// A large arch from more than 300 m away: the same outline and colours in few surfaces, the columns as strips, the attic with `field` on it.
+function distant(b, o, z, { color, foot, footH, inside, vault, ring, frieze, shaft, at, attic, field, wide, back }) {
+  const { r, X, D, p, H, A } = o, ends = [[faceTo(X, 0, pi / 2), z], [faceTo(-X, 0, -pi / 2), z]]
+  faces((yaw) => {
+    const m = faceTo(0, yaw ? -z : z, yaw), q = faceTo(0, yaw ? -(z - back) : z - back, yaw)
+    for (const e of both) { const a = e > 0 ? r : -X, c = e > 0 ? X : -r; pane(b, m, a, c, 0, H, 0, color); pane(b, m, a, c, 0, footH, 0.05, foot) }
+    K.overArch(b, m, r, p, r, H, color, { n: 8 }); pane(b, m, -X, X, H - 1.9, H - 0.8, 0.05, frieze); pane(b, m, -0.6, 0.6, p + r, p + r + 1.5, 0.08, ring)
+    pane(b, q, -X + back, X - back, H, A, 0, attic); pane(b, q, -X * wide, X * wide, H + (A - H) * 0.2, A - (A - H) * 0.26, 0.08, field)
+    b.at(0, 0, 0, () => { for (const u of at) for (const s of both) b.box(s * u, 0, (z + D) / 2 - 0.2, 1.05, H, D - z - 0.4, shaft, 'flr') }, yaw)
+  })
+  K.archWay(b, faceTo(0, z), r, p, 2 * z, inside, vault, 8)
+  for (const [m, w] of ends) { pane(b, m, -w, w, 0, H, 0, color); pane(b, m, -w, w, H - 1.9, H - 0.8, 0.05, frieze); pane(b, m, -w + back, w - back, H, A, -back, attic) }
+  b.box(0, H - 0.45, 0, 2 * X + 0.9, 0.5, 2 * D, WHITE, 'fblrtd'); b.box(0, A - 0.4, 0, 2 * (X - back) + 0.7, 0.4, 2 * (z - back) + 0.7, WHITE, 'fblrt')
+}
+
+// A captured suit of arms, 1 m tall as K.trophy is: from far away a cloth on a pole, a helmet, a shield.
+const arms = (b, o) => { if (b.level) return K.trophy(b, o); b.box(0, 0, 0, 0.07, 0.95, 0.07, 0x7a5230, 'fblr'); b.box(0, 0.4, 0, 0.36, 0.36, 0.2, o.cloth, 'fblrt'); b.box(0, 0.82, 0, 0.17, 0.18, 0.17, GILT, 'fblrt'); for (const s of both) b.box(s * 0.27, 0.36, 0.05, 0.24, 0.34, 0.06, o.shield, 'fb') }
+
 // ================================================================ Marcus Aurelius: a gallery of great painted pictures of his war and his return
 const MEN = [
   [0x3f6f8c, [[-0.24, 0.72, 'toga', PALE, RED], [0.1, 0.62, 'tunic', RED], [0.32, 0.6, 'tunic', YELLOW]]], // he speaks to his soldiers
@@ -68,34 +86,45 @@ const MEN = [
 ]
 function marcus(b) {
   const o = SIZE.marcus, { r, X, D, p, H, A } = o, z = D - 1.35
+  if (!b.level) {
+    distant(b, o, z, { color: WHITE, foot: 0x5a4a6a, footH: 1.7, inside: 0xead6b8, vault: BLUE, ring: PALE, frieze: WINE, shaft: 0xb88aa0, at: [r + 0.85, X - 0.85], attic: PALE, field: 0x7a2f2c, wide: 0.36, back: 0.3 })
+    faces((yaw) => { const m = faceTo(0, yaw ? -z : z, yaw); for (const [i, s] of both.entries()) { for (const [j, v] of [2.9, 8.3].entries()) pane(b, m, s * (r + X) / 2 - 1.2, s * (r + X) / 2 + 1.2, v, v + 3.7, 0.08, MEN[((yaw ? 2 : 0) + i + j) % 4][0]); pane(b, m, s * 8.3 - 2.2, s * 8.3 + 2.2, H + 0.9, A - 1.2, -0.2, MEN[(i + (yaw ? 0 : 2) + 1) % 4][0]) } })
+  } else {
   body(b, o, z, { color: WHITE, foot: 0x5a4a6a, footH: 1.7, inside: 0xead6b8, vault: BLUE, ring: PALE, other: YELLOW, frieze: WINE })
   columns(b, [r + 0.85, X - 0.85], D, z, H, 0.5, 0xb88aa0, { base: 1.9, foot: PALE, panel: WINE })
   faces((yaw) => { const m = faceTo(0, yaw ? -z : z, yaw), q = yaw ? 2 : 0; for (const [i, s] of [-1, 1].entries()) { const u = s * ((r + X) / 2); picture(b, m, u, 2.5, 2.9, 4.6, ...MEN[(q + i) % 4]); const [ground, who] = MEN[(q + i + 1) % 4]; picture(b, m, u, 7.9, 2.9, 4.6, ground, who.slice(0, 2)) } })
   victories(b, r, p, z, { dress: PALE, skin: FLESH, wings: GILT, cloth: RED })
   const Z = z - 0.2; attic(b, X - 0.4, Z, H, A, { color: PALE, k: 1.1, field: 0x7a2f2c, wide: 0.36 })
   faces((yaw) => { const m = faceTo(0, yaw ? -Z : Z, yaw); for (const [i, s] of [-1, 1].entries()) { const [ground, who] = MEN[(i + (yaw ? 0 : 2) + 1) % 4]; picture(b, m, s * 8.3, H + 0.55, 5.4, 3.75, ground, who.slice(0, 2)) } })
+  }
   // he and his son on top, and the arms they took heaped at the corners
   block(b, A, 7, 3.2, 0.8); for (const [x, h, c] of [[-1.35, 5.2, 0xc98f34], [1.35, 4.7, RED]]) b.at(x, A + 1.05, 0, () => K.figure(b, 'toga', { stone: 0xd9a441, robe: 0xe8bd5a, cloak: c, fine: 1 }), 0, h)
-  for (const s of both) b.at(s * 9.6, A, 0, () => { const n = near(b) ? 6 : b.level ? 3 : 0; b.lathe([[1.9, 0], [1.3, 0.9], [0, 1.6]], near(b) ? 7 : 4, 0x8a6a3a); for (const i of range(n)) { const a = (i * tau) / n; b.at(1.35 * sin(a), 0.85, 1.35 * cos(a), () => shield(b, 0.95, [RED, BLUE, GREEN][i % 3]), a, 1, -0.6) } b.at(0, 1.1, 0, () => K.trophy(b, { cloth: RED, shield: BLUE }), 0, 2.9) })
+  for (const s of both) b.at(s * 9.6, A, 0, () => { const n = near(b) ? 6 : b.level ? 3 : 0; b.lathe([[1.9, 0], [1.3, 0.9], [0, 1.6]], near(b) ? 7 : 4, 0x8a6a3a); for (const i of range(n)) { const a = (i * tau) / n; b.at(1.35 * sin(a), 0.85, 1.35 * cos(a), () => shield(b, 0.95, [RED, BLUE, GREEN][i % 3]), a, 1, -0.6) } b.at(0, 1.1, 0, () => arms(b, { cloth: RED, shield: BLUE }), 0, 2.9) })
 }
 
 // ================================================================ Claudius: the street's arch carries the Virgo's water across, open to the sky
 function claudius(b) {
   const o = SIZE.claudius, { r, X, D, p, H, A } = o, z = D - 1.3, W = 0x3fa0b0, N = near(b)
+  const y1 = A - 0.9
+  if (!b.level) {
+    distant(b, o, z, { color: 0xe6cfa2, foot: 0x9a7a58, footH: 1.6, inside: 0xd9b98a, vault: 0xc88a62, ring: WHITE, frieze: 0x2f6f8c, shaft: 0x7fa8a0, at: [r + 1, X - 1], attic: 0xe6cfa2, field: 0x2f6f8c, wide: 0.9, back: 0.25 })
+    faces((yaw) => { for (const s of both) pane(b, faceTo(0, yaw ? -z : z, yaw), s * (r + X) / 2 - 1.1, s * (r + X) / 2 + 1.1, 2.6, 6.1, 0.08, 0x2f6f8c) }); flat(b, -X + 0.7, X - 0.7, -z + 0.9, z - 0.9, A + 0.03, W) // the water
+  } else {
   body(b, o, z, { color: 0xe6cfa2, foot: 0x9a7a58, footH: 1.6, inside: 0xd9b98a, vault: 0xc88a62, ring: WHITE, other: 0x3f8a98, frieze: 0x2f6f8c })
   columns(b, [r + 1, X - 1], D, z, H, 0.52, 0x7fa8a0, { base: 1.6, foot: 0xead9b8, panel: 0x3f8a98 })
   // ship's beaks on the piers, for the crossing to Britain
   faces((yaw) => { const m = faceTo(0, yaw ? -z : z, yaw); for (const s of both) { const u = s * ((r + X) / 2); picture(b, m, u, 2.4, 2.4, 3.9, 0x2f6f8c, [[-0.12, 0.66, 'tunic', RED], [0.24, 0.62, 'tunic', PALE, PALE, -1]]); if (b.level) put(b, m, u, 8.4, 0.05, () => { b.limb([0, 0, 0], [0, 0.35, 1.0], 0.5, 0.16, BRONZE, N ? 6 : 4); b.box(0, -0.45, 0, 1.4, 1.1, 0.25, 0x7a4a2a, 'fblrtd'); if (N) { for (const e of [0.05, -0.2]) b.limb([0, e, 0.4], [0, e + 0.1, 1.15], 0.1, 0.03, GILT, 4); put(b, faceTo(0, 0), 0, 1.35, 0.02, () => wreath(b, 0.55)) } }) } })
   // the channel: a row of small arches, and the water lying between two walls
-  const y1 = A - 0.9, Z = z - 0.25; for (const [m, w, n] of [[faceTo(0, Z), X, 7], [faceTo(0, -Z, pi), X, 7]]) {
+  const Z = z - 0.25; for (const [m, w, n] of [[faceTo(0, Z), X, 7], [faceTo(0, -Z, pi), X, 7]]) {
     pane(b, m, -w, w, H, A, 0, 0xe6cfa2); if (b.level) for (const i of range(n)) { const u = -w + ((i + 0.5) * 2 * w) / n, q = (a, R) => m(u - cos(a) * R, H + 1.7 + sin(a) * R, 0.06), k = N ? 7 : 4; pane(b, m, u - 1.05, u + 1.05, H + 0.35, H + 1.7, 0.06, i % 2 ? 0x2f6f8c : 0xb8674a); for (const j of range(k)) { b.tri(m(u, H + 1.7, 0.06), q(((j + 1) * pi) / k, 1.05), q((j * pi) / k, 1.05), i % 2 ? 0x2f6f8c : 0xb8674a); b.quad(q((j * pi) / k, 1.05), q(((j + 1) * pi) / k, 1.05), q(((j + 1) * pi) / k, 1.4), q((j * pi) / k, 1.4), WHITE) } } else pane(b, m, -w * 0.9, w * 0.9, H + 0.6, H + 2.6, 0.05, 0x2f6f8c); crown(b, m, -w, w, A, 0.9)
     if (b.level) pane(b, m, -w, w, A - 1.25, A - 0.85, 0.05, W) }
   for (const s of both) { const m = faceTo(s * X, 0, (s * pi) / 2); pane(b, m, -Z, Z, H, A, 0, 0xe6cfa2); if (b.level) { pane(b, m, -1.15, 1.15, H + 2.2, A - 0.5, 0.05, WHITE); pane(b, m, -0.9, 0.9, H + 2.4, A - 0.75, 0.08, 0x2a5a68); pane(b, m, -0.9, 0.9, H + 2.4, H + 3.1, 0.1, W) } }
   for (const s of both) { flat(b, -X, X, s * (Z - 0.35) - 0.35, s * (Z - 0.35) + 0.35, A, WHITE); pane(b, faceTo(0, s * (Z - 0.7), s > 0 ? pi : 0), -X, X, y1 - 0.1, A, 0, 0x9ac0bc); flat(b, s > 0 ? X - 0.5 : -X, s > 0 ? X : 0.5 - X, -Z + 0.7, Z - 0.7, A, WHITE); pane(b, faceTo(s * (X - 0.5), 0, (-s * pi) / 2), -Z + 0.7, Z - 0.7, y1 - 0.1, A, 0, 0x9ac0bc) }
   flat(b, -X + 0.5, X - 0.5, -Z + 0.7, Z - 0.7, y1, W); if (N) for (const i of range(9)) flat(b, -X + 1.4 + i * 2.4, -X + 2.7 + i * 2.4, -0.5 + (i % 3) * 0.35, -0.38 + (i % 3) * 0.35, y1 + 0.02, 0xbfe4e2)
+  }
   // as on his coins: he on a horse, between two suits of captured arms
   block(b, y1 - 0.1, 2.3, 1.9, 1.9, WHITE); b.at(0, y1 + 2.05, 0, () => { K.horse(b, { coat: GILT, cloth: RED }); b.at(0, 0.5, 0, () => K.rider(b, { metal: 0xe8bd5a, cloak: RED })) }, 0, 2.5)
-  for (const s of both) { b.at(s * 5.4, 0, 0, () => block(b, y1 - 0.1, 1.5, 1.5, 1.3, WHITE)); b.at(s * 5.4, y1 + 1.45, 0, () => K.trophy(b, { cloth: 0x2f6f8c, shield: RED }), 0, 3.2) }
+  for (const s of both) { b.at(s * 5.4, 0, 0, () => block(b, y1 - 0.1, 1.5, 1.5, 1.3, WHITE)); b.at(s * 5.4, y1 + 1.45, 0, () => arms(b, { cloth: 0x2f6f8c, shield: RED }), 0, 3.2) }
 }
 
 // ================================================================ Diocletian: small, rich, put together from older pieces; two gilded Victories hold up his shield
