@@ -1400,7 +1400,8 @@ function grandCard(el, n) {
   if (!e || e.act === 'waypoint') waypoint = { x: n.x, z: n.z }
   const line = e ? cardLine(e) : ''
   el.innerHTML = '<button class="mcX" data-act="mapclear" aria-label="Close this card">×</button><strong>' + (e ? e.name : 'Open ground') + '</strong>' + (line ? '<p>' + line + '</p>' : '') +
-    '<small>' + (e ? (e.sub && e.sub !== 'Landmark' ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small>' + btn('Take me there', e && e.act !== 'waypoint' ? e.act : 'waypoint', true)
+    '<small>' + (e ? (e.sub && e.sub !== 'Landmark' ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small>' + btn('Take me there', e && e.act !== 'waypoint' ? e.act : 'waypoint', true) +
+    (e?.key === 'go:circus' ? btn(race.doorWord(), 'circus door', true) : '') // races
 }
 function mapFilters() {
   const el = $('#mapFilters')

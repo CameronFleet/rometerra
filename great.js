@@ -1165,6 +1165,12 @@ export function screened(eye, solid = () => true) {
   }
 }
 export const great = Object.fromEntries(greats.map((o) => [o.id, o]))
+// Whether he is in one of them: on its floor, in its seats or in its gates.
+export function inGreat(o, p, more = 8) {
+  if (!o) return false
+  const [u, v] = within(o, p.x, p.z), a = o.w / 2 + more, b = o.d / 2 + more
+  return o.round ? (u / a) ** 2 + (v / b) ** 2 < 1 : Math.abs(u) < a && Math.abs(v) < b
+}
 export const within = (o, x, z) => [(x - o.x) * o.c - (z - o.z) * o.s, (x - o.x) * o.s + (z - o.z) * o.c]
 export const without = (o, u, v) => ({ x: o.x + u * o.c + v * o.s, z: o.z + v * o.c - u * o.s })
 const on = (o, u, v, r) => (o.lot ? o.lot(u, v, r) : o.round ? Math.hypot(u / (o.plot[0] + r), v / (o.plot[1] + r)) < 1 : Math.abs(u) < o.plot[0] + r && Math.abs(v - o.mid) < o.plot[1] + r)
