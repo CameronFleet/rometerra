@@ -16,3 +16,8 @@ test('nothing large comes before the title, and the plan comes before the game',
 test('the line moves by transform or opacity alone, which go on while the script is busy', () => {
   for (const [, body] of css.matchAll(/@keyframes coming[^{]*\{([^}]*)\}/g)) assert.match(body, /to \{\s*(transform|opacity):[^;]*;\s*$/)
 })
+
+// Unlike a module, an ordinary script that got lost is never asked for again by itself: the city had no plan, and nobody was told.
+test('the city’s plan lost on the way: the page is loaded once more, as for any other script', () => {
+  for (const f of ['city-data.js', 'city-houses.js', 'main.js']) assert.match(page, new RegExp('src="' + f.replace('.', '\\.') + '"[^>]* onerror="rome\\.again\\(\\)"'), f)
+})
