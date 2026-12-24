@@ -474,7 +474,7 @@ export function jukebox({ audio, s, changed = () => {}, load = () => import('./m
     get list() { return list },
     get picked() { return picked },
     get trouble() { return trouble },
-    get playing() { return picked ? (song && !trouble && (song.tape ? song.tape.due != null : !song.el.paused) ? picked : '') : now?.ready ? now.id : '' },
+    get playing() { return picked ? (song && !trouble && (song.tape ? song.tape.due != null : song.played && !song.el.paused) ? picked : '') : now?.ready ? now.id : '' },
     get unpacked() { return [...packed.keys()].filter((f) => using.has(f)) }, // (for now or next)
     get kept() { return [...packed.keys()] },
   }

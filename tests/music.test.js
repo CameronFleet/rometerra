@@ -262,3 +262,18 @@ test('a folder that is not there is asked a few times and then left alone; what 
     assert.match(again.playing, /^street/)
   } finally { Date.now = real }
 })
+test('a song he picks says Loading till it is heard, then Playing', async () => {
+  const d = desk([{ id: 'x', title: 'X', song: { file: 'x.mp3', seconds: 60 } }]), was = globalThis.Audio
+  let begin
+  d.ctx.createMediaElementSource = () => ({ connect: (to) => to, disconnect() {} })
+  // (As browsers do: not paused from the moment play() is called, long before the first sound.)
+  globalThis.Audio = class { paused = true; addEventListener() {} play() { this.paused = false; return new Promise((r) => (begin = r)) } pause() { this.paused = true } load() {} removeAttribute() {} }
+  try {
+    await d.run(1, { where: ['nowhere'] }); d.box.pick('x'); await settle()
+    const s = { ...fresh(), sound: true }
+    assert.equal(d.box.playing, ''); assert.match(musicPage(s, d.box), /Loading/)
+    begin(); await settle(); await settle()
+    assert.equal(d.box.playing, 'x'); assert.match(musicPage(s, d.box), /Playing/)
+    d.box.pick('x')
+  } finally { globalThis.Audio = was }
+})
