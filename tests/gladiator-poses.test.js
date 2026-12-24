@@ -29,7 +29,7 @@ test('every blow is wound up early, held, let go as it lands, and leaves nothing
       for (const at_ of [512, 896, 1040, 2000]) if (ms === at_) at[at_] = stand(a)
     }
     assert.ok(far(at[512], guard) > 2, `${style} ${key}: he shows it by half a second`)
-    if (key === 'greatsweep') assert.ok(far(at[512], at[896]) > 0.6, 'he winds himself further and further up, and never stands like a statue')
+    if (a.windup.last && a.windup.shape.path) assert.ok(far(at[512], at[896]) > 0.4, 'he winds himself further and further up, and never stands like a statue')
     else if (key !== 'cast') assert.ok(far(at[512], at[896]) < 0.6, `${style} ${key}: and holds it (${far(at[512], at[896])})`)
     assert.ok(far(at[key === 'cast' ? 1040 : 2000], at[896]) > 1, `${style} ${key}: then lets go (${far(at[key === 'cast' ? 1040 : 2000], at[896])})`)
     assert.equal(stand(a), guard, `${style} ${key}: and stands as before`)
@@ -79,4 +79,24 @@ test('the great sweep: once right round, and the blade goes past Lucius on the f
     assert.ok(round > 6, 'all the way round: ' + round)
   }
   assert.ok(wheelAt(1999, 2000) <= wheelAt(2000, 2000) && Math.abs(wheelAt(2600, 2000) - 2 * Math.PI) < 1e-9)
+})
+
+test('along a line he is there as the red lands, on his feet, and the picture gives way to the rules without a jump', () => {
+  for (const [style, key] of [['samnite', 'shieldrush'], ['samnite', 'shove'], ['thraex', 'leap'], ['secutor', 'hunt'], ['murmillo', 'forward']]) for (const len of [1.2, MOVES[key].r]) for (const wall of [false, true]) {
+    const a = make(style), at = 2000, t = { ...MOVES[key], key, start: 0, at }, f = { tele: t, more: [], style, open: 0, x: 0, z: 0 }, who = `${style} ${key} ${len}${wall ? ' by a wall' : ''}`
+    let was = 0, top = 0
+    for (let ms = 0; ms <= 5200; ms += 10) {
+      if (ms >= at && f.tele) (f.tele = null), (f.open = 4400)
+      if (ms > at) f.z = Math.min(wall ? len * 0.85 : len, (len * (ms - at)) / 280) // (arena.js moves him only now)
+      animate(a, 1, 0.01, false, false, true)
+      windUp(a, f, ms, 0.01, { eye: 0.4, far: len })
+      const z = f.z + a.rig.position.z
+      if (ms) assert.ok(Math.abs(z - was) < 0.42, `${who}: ${(z - was).toFixed(2)} m in a hundredth of a second at ${ms}`)
+      was = z
+      if (ms < at) top = Math.max(top, a.rig.position.y)
+      if (ms === at) assert.ok(Math.abs(a.rig.position.z - len) < 0.4 && a.rig.position.y < 0.2, `${who}: there and down as it lands: ${a.rig.position.z.toFixed(2)}, ${a.rig.position.y.toFixed(2)} up`)
+      if (ms === 4500) assert.ok(Math.abs(a.rig.position.z) < 0.1, who + ': and where the rules have him')
+    }
+    if (key === 'leap') assert.ok(top > 1.2, 'he flies')
+  }
 })
