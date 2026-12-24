@@ -37,7 +37,7 @@ export function good(roll, { spare = 0.55, hand = 0.16, tuck = true, late = 7, k
       const budget = keep * reserve(r, q, p)
       pull = left > p.to && p.to < need ? -1 : q.breath > budget && !q.blown && !(tuck && q.sheltered > 0 && q.breath < 0.6 && left > 260) ? 1 : 0
     }
-    seen.push({ lean: towards(q, want), pull, on: pull !== 0 })
+    { const lean = towards(q, want), on = pull !== 0 || abs(lean) > 0.2; seen.push({ lean: on ? lean : 0, pull, on }) } // (thumb off, he can't lean either)
     if (seen.length > late) seen.shift()
     return seen[0]
   }
@@ -55,7 +55,7 @@ export function thumb(roll, { spare = 1.3, late = 18, hand = 0.5 } = {}) {
     if (turn !== q.turn) (turn = q.turn), (early = roll() * 19) // (he never brakes twice at the same place)
     if (!p.arc && r.end - q.s > p.to && p.to < slowing(q.v) + 5 + early) now.pull = -1
     if (p.arc && now.pull > 0 && p.u < 0.62 + early * 0.02) now.pull = 0
-    if (r.t >= next) (next = r.t + 0.1 + roll() * 0.09), (goal = { lean: Math.round(clamp(now.lean + (roll() - 0.5) * 0.14) * 6) / 6, pull: now.pull, on: now.pull !== 0 })
+    if (r.t >= next) (next = r.t + 0.1 + roll() * 0.09), (goal = { lean: now.on ? Math.round(clamp(now.lean + (roll() - 0.5) * 0.14) * 6) / 6 : 0, pull: now.pull, on: now.on })
     at = { lean: at.lean + clamp(goal.lean - at.lean, -0.16, 0.16), pull: at.pull + clamp(goal.pull - at.pull, -0.17, 0.17), on: goal.on }
     return { ...at }
   }
