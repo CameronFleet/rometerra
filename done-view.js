@@ -22,11 +22,11 @@ export function rewardRows(r, s, names = {}) {
   for (const [k, n] of Object.entries(r.items || {})) rows.push({ icon: k, n, text: say('item', k) })
   for (const k of r.kit || []) rows.push({ icon: k, text: say('kit', k) })
   if (r.dignitas) rows.push({ icon: 'medal', n: r.dignitas, text: 'Dignitas' })
-  if (r.papers?.length) rows.push({ icon: 'scroll', text: r.papers.length > 1 ? r.papers.length + ' new papers' : 'New paper', more: r.papers.map((k) => say('paper', k)).join(' · ') })
+  if (r.papers?.length) rows.push({ icon: 'scroll', text: r.papers.length > 1 ? r.papers.length + ' new papers' : 'New paper', more: r.papers.length > 1 ? '' : say('paper', r.papers[0]) })
   for (const k of r.vows || []) rows.push({ icon: 'Pietas', text: 'New vow', more: say('vow', k) })
   // (An older save had the grain story and the Feud from the start.)
   const open = (r.unlocks || []).filter((k) => OPENS[k] && (s.opening || !['feud', 'grain'].includes(k)))
-  if (open.length) rows.push({ icon: 'map', text: 'Now open', whole: true, more: open.map((k) => OPENS[k]).join(' · ') })
+  if (open.length) rows.push({ icon: 'map', text: 'Now open', more: open.map((k) => OPENS[k]).join(' · ') })
   return rows
 }
 // The closing words, short: all of them if they are, else as many of the last sentences as fit (the Journal has the rest).
@@ -39,6 +39,9 @@ export function closing(text, most = 170) {
   return out.trim()
 }
 
+// What stands on the medallion: the skill he was paid most in, or the quest's own sign.
+const spokes = [0, 45, 90, 135].map((a) => `<path d="M32 9V55" transform="rotate(${a} 32 32)"/>`).join('')
+const SIGNS = { 'both-hands': `<g fill="none" stroke="#7a3f14" stroke-width="9"><circle cx="32" cy="32" r="24"/><g stroke-width="7">${spokes}</g></g><g fill="none" stroke="#ffd27a" stroke-width="5"><circle cx="32" cy="32" r="24"/><g stroke-width="3.4">${spokes}</g></g><circle cx="32" cy="32" r="7" fill="#ffd27a" stroke="#7a3f14" stroke-width="2"/>` } // a racing chariot's wheel
 // ---- The picture. One laurel branch, its leaves in pairs from the foot to the tip; the other is its mirror image.
 const leaf = (x, y, a, i, big) => `<path style="--i:${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${big.toFixed(2)})" d="M0 0C4-7 13-9 21-3 14 4 5 5 0 0Z"/>`
 function branch() {
@@ -63,7 +66,7 @@ const fall = (many) =>
   }).join('')
 
 const rowHtml = (r, i) =>
-  `<li style="--i:${i}"${r.up ? ' class="up"' : r.whole ? ' class="whole"' : ''}><span class="ic">${icon(r.icon).replace('undefined', '')}</span><span class="tx"><b>${r.n ? `+<span data-n="${r.n}">${r.n}</span> ` : ''}${esc(r.text)}</b>${r.up ? '' : r.more ? `<small>${esc(r.more)}</small>` : ''}${r.bar != null && !r.up ? `<em><i style="width:${Math.round(r.bar * 100)}%"></i></em>` : ''}</span>${r.up ? `<strong>Level ${r.up}!</strong>` : ''}</li>`
+  `<li style="--i:${i}"${r.up ? ' class="up"' : ''}><span class="ic">${icon(r.icon).replace('undefined', '')}</span><span class="tx"><b>${r.n ? `+<span data-n="${r.n}">${r.n}</span> ` : ''}${esc(r.text)}</b>${r.up ? '' : r.more ? `<small>${esc(r.more)}</small>` : ''}${r.bar != null && !r.up ? `<em><i style="width:${Math.round(r.bar * 100)}%"></i></em>` : ''}</span>${r.up ? `<strong>Level ${r.up}!</strong>` : ''}</li>`
 
 // How many letters the longest line of the name has, on one line or on two: its size goes by that (done.css).
 export function longest(name) {
@@ -74,8 +77,8 @@ export function longest(name) {
   return Math.max(9, best)
 }
 const LASTS = 1700, COUNT = 560
-// Fills `card` and shows it. { name, rows, words, open, button, main } ; onDone once, when he goes on.
-export function showDone(card, { name, rows, words = '', open = '', button = 'Continue', main = true }, onDone) {
+// Fills `card` and shows it. { id, name, rows, words, open, button, main } ; onDone once, when he goes on.
+export function showDone(card, { id, name, rows, words = '', open = '', button = 'Continue', main = true }, onDone) {
   const still = document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches
   const best = rows.find((r) => r.skill)?.icon || 'medal'
   card.className = 'won' + (main ? ' main' : '') + (still ? ' end' : '')
@@ -83,7 +86,7 @@ export function showDone(card, { name, rows, words = '', open = '', button = 'Co
   card.innerHTML =
     `<article class="${rows.length > 5 ? 'many' : ''}" aria-label="Quest complete: ${esc(name)}" style="--long:${longest(name)}">` +
     (still ? '' : `<div class="fall" aria-hidden="true">${fall(main ? 34 : 16)}</div>`) +
-    `<p class="top">Quest complete</p><h2>${esc(name)}</h2><div class="moment" aria-hidden="true"><div class="glow"></div>${wreath(icon(best).replace(/^<svg[^>]*>|<\/svg>$/g, ''))}</div>` +
+    `<p class="top">Quest complete</p><h2>${esc(name)}</h2><div class="moment" aria-hidden="true"><div class="glow"></div>${wreath(SIGNS[id] || icon(best).replace(/^<svg[^>]*>|<\/svg>$/g, ''))}</div>` +
     `<ul>${rows.map(rowHtml).join('')}</ul>` +
     `<div class="foot">${words ? `<p class="words">${esc(words)}</p>` : ''}${open ? `<p class="open">${esc(open)}</p>` : ''}<button class="action primary">${esc(button)}</button></div></article>`
   card.hidden = false

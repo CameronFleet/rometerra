@@ -444,7 +444,7 @@ export function questsStage(s, view, deps) {
     // The page of a finished quest (done-view.js): all of it is paid and saved by now. The level stamp's news is on it.
     const rows = rewardRows(rewards, s, { item: (k) => items[k]?.[0], kit: (k) => equipment[k]?.name, paper: (k) => paperBook[k]?.name, vow: (k) => vows[k]?.name })
     deps.told?.(rows.filter((r) => r.up).map((r) => r.skill))
-    const won = (button, then) => showDone(card, { name: q.name, rows, words: closing(Q.closeText(s, q)), open: q.after, button, main: !q.side }, then)
+    const won = (button, then) => showDone(card, { id, name: q.name, rows, words: closing(Q.closeText(s, q)), open: q.after, button, main: !q.side }, then)
     // Chain: follow the next story quest at once (strip, Go and resume card stay on the story).
     chained = null
     // The opening's end card comes before any M2 chapter quest is chained (M2, W7).
