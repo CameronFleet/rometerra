@@ -180,7 +180,7 @@ const ALONG = {
     for (const [i, x] of [-1.5, -0.55, 1.3].entries()) b.at(x, 0.46, 0.3, () => W.bather(b, 0, 0, 0, 0, { pose: 'sit', dress: 'tunic', c: TUNICS[(k + i) % 5], hair: i === 2 ? 0x9a9088 : 0x2a1610, light: true }), i === 1 ? -0.35 : 0.1, 0.8)
     b.box(0.4, 0.44, 0.45, 0.5, 0.22, 0.34, WHITE, 'flrt'); b.at(2.1, 0.44, 0.45, () => b.lathe([[0.1, 0], [0.18, 0.16], [0.06, 0.34], [0.1, 0.4]], 6, 0xc9744a))
   },
-  // painted on the wall: nothing of it stands out. The greeting is one the bathers' floors have.
+  // painted on the wall: nothing of it stands out..
   notice(b, d, k) {
     const m = faceTo(0, 0.14); pane(b, m, -2.5, 2.5, 1.5, 3.5, 0.03, 0xa8402f); pane(b, m, -2.35, 2.35, 1.65, 3.35, 0.05, 0xf4ead2); if (!b.level) return
     if (!near(b)) return pane(b, m, -1.8, 1.8, 2.3, 2.75, 0.08, 0xc07a68)
