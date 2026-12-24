@@ -1,8 +1,9 @@
 // The Mundus, the Sessorium and the Naumachia of Augustus (tools/street/models/kit-oneoffs.js, kit-view.js). Lots, solid ground and
 // taps are as before. In the Naumachia one walks everywhere but round the ships, on the seats and at the ends, as always: what he
 // can wade through looks shallow. If its deep part is ever closed, that is world.js's to do; nothing here depends on it.
+const ON = true // all of them here at once
 // One line for each: false gives the old drawing back.
-export const on = { mundus: true, sessorium: true, naumachia: true }
+export const on = { mundus: ON, sessorium: ON, naumachia: ON }
 export const takes = (o) => !!on[o.id]
 const pi = Math.PI, both = [-1, 1]
 // What stops the lens and a tap: [x, z, w, d, from, to], in the thing's own metres.
