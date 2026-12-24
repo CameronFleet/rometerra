@@ -1006,7 +1006,7 @@ export function sandStage(ctx) {
         if (!e.n) {
           // (After the turn the Gaul gives no more warning; the other two still can't help it.)
           if (!(q.phase && f.style === 'gaul')) noise.call(f.style), say(one(text.opponents[F.opts.id].warn.filter((l) => !F.b.net || !q.phase || !/net|fish/i.test(l))), 1500)
-          F.rig.wind = e.tele.ms / 1000
+          F.rig.wind = (e.tele.at - q.t) / 1000
           if (e.tele.key === 'cast' && !F.tipped && !seen(s).men.florus) (F.tipped = true), ctx.notify(WORDS.tip.net, 4200)
         }
       } else if (e.type === 'boom') {
@@ -1480,8 +1480,8 @@ export function sandStage(ctx) {
       if (t?.key === 'cast') slide(t)
       F.net?.frame(dt, p)
     }
-    if (F.mine && F.b) F.mode === 'fight' || F.mode === 'walk' ? F.mine.frame(dt, foeOf(F.b)) : F.mine.drop()
-    if (F.mode === 'walk') F.brace?.frame(null, p, dt)
+    if (F.mine && F.b) F.mode === 'fight' || F.mode === 'walk' ? F.mine.frame(dt, foeOf(F.b)) : F.mine.hide()
+    if (F.mode !== 'fight') F.brace?.frame(null, p, dt)
     const f = F.b && foeOf(F.b)
     if (F.rig && f) {
       if (F.leave && F.rig.knee) { // up again, and off with him

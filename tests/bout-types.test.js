@@ -4,6 +4,12 @@ import assert from 'node:assert/strict'
 import { createBout, boutTick, boutSend, foeOf, man, mood, onSand, wayBack, isRound, paceOf, STYLES, WAYS, TURN_SAY } from '../bout.js'
 import { BRACE, HELD } from '../bout-types.js'
 import { isOpen, shapesOf } from '../arena.js'
+import { lookOf, kitOf, busy, busyWith } from '../presence.js'
+import { settle, seen, sand } from '../bout-record.js'
+import { fresh, restore } from '../game.js'
+import { text } from '../quests/text-sand.js'
+import { typeOf } from '../gladiator-kit.js'
+import { equipment } from '../kit.js'
 import { play, won, many, mash, BLIND } from './bout-sim.js'
 
 const ALL = Object.keys(STYLES)
@@ -127,4 +133,33 @@ test('nobody is hurt before the first red, and the first opening comes soon, wit
     for (let seed = 1; seed <= 15; seed++) first += (play('fair', { style, foe, seed, speed: 4.6 }).b.firstOpen || 30000) / 15
     assert.ok(first < 9500, style + ' v ' + foe + ' ' + first)
   }
+})
+test('others see his type; an older game skips the word and shows the nearest kit', () => {
+  const s = fresh()
+  try {
+    for (const k of ALL) {
+      Object.assign(busy, { word: 'inabout', kit: STYLES[k].kit, type: k })
+      const l = lookOf(s), theirs = kitOf(l)
+      assert.ok(l.length <= 10 && l.every((w) => /^[a-z]{2,12}$/.test(w)), k + ' ' + l) // (the server's own rule)
+      assert.equal(l.find((w) => typeOf(w)), k)
+      assert.equal(busyWith(l), 'in a bout')
+      assert.ok(Object.values(theirs).length && Object.values(theirs).every((w) => equipment[w]), k)
+    }
+  } finally {
+    Object.assign(busy, { word: '', kit: null, type: '' })
+  }
+  assert.ok(!lookOf(s).some((w) => typeOf(w)))
+})
+test('what he goes in as is remembered; an old record has none, and rubbish there is dropped', () => {
+  const s = fresh()
+  settle(s, { id: 'bis', as: 'murmillo', result: 'won', crowd: 60, base: 10, match: 'even' })
+  sand(s).type = 'murmillo'
+  assert.deepEqual([seen(restore(JSON.stringify(s), null)).type, seen(s).as], ['murmillo', { murmillo: 1 }])
+  const old = { ...s, games: { sand: { bouts: 3, run: 1, best: 2, men: { segomar: [2, 1, 0, 0] }, last: ['segomar'], streak: {} } } }
+  assert.equal(seen(restore(JSON.stringify(old), null)).type, undefined)
+  for (const bad of [{ type: 5 }, { as: 'x' }, { as: { gaul: -2 } }]) { const r = seen(restore(JSON.stringify({ ...s, games: { sand: bad } }), null)); assert.ok(r.type === undefined && !Object.keys(r.as || {}).length) }
+})
+test('every type has its words, its figure and its place at the gate', () => {
+  assert.deepEqual([...text.types.now].sort(), [...ALL].sort())
+  for (const k of ALL) assert.ok(typeOf(k) && text.types[k].how && text.types[k].name === STYLES[k].name, k)
 })

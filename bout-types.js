@@ -90,9 +90,14 @@ export function ownTick(b, me, events) {
   }
   if (hunt) {
     const d = Math.hypot(f.x - me.x, f.z - me.z)
-    if (events.some((e) => e.type === 'open')) (hunt.heavy = true), (q.you.cool = 0), d <= CHARGE.far && d > 2 && !b.mine && ((hunt.till = q.t + CHARGE.ms), (b.charges = (b.charges || 0) + 1), b.ev.push({ type: 'charge' }))
-    if (hunt.till && (b.mine || q.t > hunt.till || d < 2 || shapesOf(q).length)) hunt.till = 0
-    if (!isOpen(q, f)) hunt.heavy = false
+    const step = b.mine && b.going // (a step of his own choosing comes first)
+    if (events.some((e) => e.type === 'open')) (hunt.heavy = true), (hunt.due = true), (q.you.cool = 0)
+    if (hunt.due && !step) {
+      hunt.due = false
+      if (isOpen(q, f) && d <= CHARGE.far && d > 2) (hunt.till = q.t + CHARGE.ms), (b.charges = (b.charges || 0) + 1), b.ev.push({ type: 'charge' })
+    }
+    if (hunt.till && (step || q.t > hunt.till || d < 2 || shapesOf(q).length)) hunt.till = 0
+    if (!isOpen(q, f)) hunt.heavy = hunt.due = false
   }
   if (cast?.at === 'him' && (q.t >= cast.till || !isOpen(q, f))) {
     // He throws it off, to one side: clear of him, on the sand, never right at Lucius's feet.

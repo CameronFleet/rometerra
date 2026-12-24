@@ -1,4 +1,4 @@
-// What the net man (rules: bout-net.js) looks like: the trident, and the net in his hand, in the air, on the sand and round Lucius's
+// What the net man (rules: bout-net.js) looks like: the net in his hand, in the air, on the sand and round Lucius's
 // feet. bout-view.js makes one for his bouts, tells it each 'net' event and calls frame(). No lines: a woven sheet with holes in it.
 import * as T from 'three'
 
@@ -17,26 +17,6 @@ function weave() {
   cloth.colorSpace = T.SRGBColorSpace
   cloth.wrapS = cloth.wrapT = T.RepeatWrapping
   return cloth
-}
-// A trident along +z, as a sword lies in the hand; the grip at 0. Coloured by corner, like every blade.
-export function trident() {
-  const pos = [], col = [], c = new T.Color()
-  const box = (x, z, w, h, d, turn, tint) => {
-    const g = new T.BoxGeometry(w, h, d).toNonIndexed()
-    g.applyMatrix4(new T.Matrix4().makeRotationY(turn).setPosition(x, 0, z))
-    pos.push(...g.attributes.position.array)
-    c.set(tint)
-    for (let i = 0; i < 36; i++) col.push(c.r, c.g, c.b)
-    g.dispose()
-  }
-  box(0, 0.35, 0.09, 0.09, 2.5, 0, 0x8a5a34)
-  box(0, 1.62, 0.52, 0.08, 0.09, 0, 0xb1ccdb)
-  for (const x of [-0.23, 0, 0.23]) box(x, 1.88 + (x ? 0 : 0.08), 0.07, 0.06, 0.5, 0, 0xd2e2ec), box(x, 2.16 + (x ? 0 : 0.08), 0.12, 0.05, 0.09, PI / 4, 0xe6f1f7)
-  const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-  g.setAttribute('color', new T.Float32BufferAttribute(col, 3))
-  g.computeVertexNormals()
-  return g
 }
 // ground(x, z); parent: what the bout takes away again when it is over.
 export function netStage({ parent, ground, still }) {
@@ -85,6 +65,7 @@ export function netStage({ parent, ground, still }) {
       at = e.at
       t = 0
     },
+    hide: () => (held.visible = over.visible = wide.visible = false),
     // Lets go of him before his figure is thrown away.
     drop: () => held.removeFromParent(),
     frame(dt, p) {
