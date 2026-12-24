@@ -59,6 +59,13 @@ test('short taps one way are a run as well: the red is ahead of him, and running
     assert.ok(caught >= 10, name + ' caught ' + caught + ' of 12')
   }
 })
+test('back beside his man by himself, he stands: the red comes under him, not beyond', () => {
+  const b = bout(), me = { x: -5, z: 2 }
+  cast(b)
+  b.mine = false
+  const [air] = until(b, me, net('air'), (b, me) => { b.mine = false; if (b.q.t > 1200) me.x = Math.min(0, me.x + 0.23) }).filter((e) => e.type === 'net')
+  assert.ok(Math.hypot(air.x - me.x, air.z - me.z) < 0.5)
+})
 test('a miss: he has to fetch it, open the whole way; then it is in his hand again', () => {
   const b = bout(), me = { x: 0, z: 4 }
   cast(b)

@@ -37,7 +37,7 @@ const step = (q, f, x, z, me) => {
 const go = (q, f, a, far, me) => [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9].some((o) => step(q, f, f.x + Math.sin(a + o) * far, f.z + Math.cos(a + o) * far, me))
 
 // Where he will be when the net comes down: at the spot he is walking to (b.going), and beyond it if he has been running that way
-// all along; short steps one after the other are a run too. Standing, it is where he stands.
+// all along; short steps one after the other are a run too. Standing, or back beside his man by himself, it is where he stands.
 export function ahead(b, me) {
   const { q, net } = b, [t0, x0, z0] = net.trail[0] || [q.t, me.x, me.z], span = Math.max(600, q.t - t0) / 1000
   const ax = (me.x - x0) / span, az = (me.z - z0) / span, run = Math.hypot(ax, az), going = b.going, stride = FAR * (b.pace || 1) // what he covers before it lands
@@ -46,8 +46,8 @@ export function ahead(b, me) {
     const d = Math.hypot(going.x - me.x, going.z - me.z)
     dx = (going.x - me.x) / d
     dz = (going.z - me.z) / d
-    far = run > 1.5 && dx * ax + dz * az > 0.6 * run ? stride : Math.min(d, stride)
-  } else if (run > 1.5 && net.vx * ax + net.vz * az >= 0) (dx = ax / run), (dz = az / run), (far = stride)
+    far = b.mine !== false && run > 1.5 && dx * ax + dz * az > 0.6 * run ? stride : Math.min(d, stride)
+  } else if (b.mine !== false && run > 1.5 && net.vx * ax + net.vz * az >= 0) (dx = ax / run), (dz = az / run), (far = stride)
   // (Never past the wall: there he can't be.)
   while (far > 0 && !q.open(me.x + dx * far, me.z + dz * far)) far -= 0.4
   far = Math.max(0, far)
