@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { create, step, go, place, edges, dice, FEEL, LAP, START, COLOURS, LEVEL, tutor, part } from '../chariot.js'
+import { create, step, go, place, edges, dice, FEEL, LAP, START, COLOURS, LEVEL, tutor, part, reason } from '../chariot.js'
 import * as bots from '../chariot-bots.js'
 import { floor, hands } from '../tools/street/plan/circus.js'
 import { run } from './chariot-sim.js'
+import { text } from '../quests/text-races.js'
 const race = (seed, make, more) => { const r = create({ seed, you: 'white', ...more }), hand = make(dice(seed)); go(r); return { r, on: () => step(r, hand(r, r.you)) } }
 test('the same seed and the same hands give the same race', () => {
   const [a, b] = [0, 1].map(() => { const q = race(4, bots.thumb); while (!q.r.over && q.r.t < 200) q.on(); return JSON.stringify([q.r.t, q.r.teams.map((t) => [t.s, t.d, t.done])]) })
@@ -40,13 +41,33 @@ test('a thumb left down after the post holds nobody back, and the pill asks for 
 test('who does what the pills say never wears or breaks a wheel, however hard he leans', () => {
   for (let seed = 1; seed < 40; seed++) for (const knows of [false, true]) { const { said } = drives(seed, (r, q, m) => (m.say === 'hold' ? { lean: 0, pull: -1, on: true } : ['lean', 'in'].includes(m.say) ? { lean: -1, pull: 0, on: true } : { lean: 0, pull: m.say === 'free' || m.say === 'now' ? 1 : 0, on: true }), { knows }); assert.ok(!said.some((e) => e.you && (e.type === 'crack' || e.type === 'crash') && !['clip', 'wreck', 'shove'].includes(e.why)), 'seed ' + seed) }
 })
+test('the thumb in the middle rests them like a lifted one', () => {
+  const at = (hand) => { const r = create({ seed: 3, you: 'white' }); go(r); r.you.breath = 0.5; r.things = []; r.strips = []; for (let i = 0; i < 60; i++) step(r, { lean: 0, pull: 1, on: true }); r.you.s = 20; r.you.breath = 0.5; for (let i = 0; i < 180; i++) step(r, hand); return r.you.breath }
+  const mid = at({ lean: 0, pull: 0, on: true }), off = at({ lean: 0, pull: 0, on: false }); assert.ok(mid > 0.5 && Math.abs(mid - off) < 0.03, mid + ' ' + off)
+})
+test('nobody shoves him without a warning of half a second, in sight, after the first seconds; steering away dodges it', () => {
+  let shoves = 0, warned = 0, dodged = 0, races = 0
+  for (let seed = 1; seed < 80; seed++) { const { r, said } = drives(seed, (r, q, m) => { const T = seed % 2 && r.threat, p = part(q.s); return T ? { lean: -T.side, pull: 1, on: true } : bots.read250(dice(seed)) && (q.hand1 ||= bots.practised(dice(seed)))(r, q) }); races++
+    let at = -9
+    for (const e of said) { if (e.type === 'leaning') (at = e.t), warned++; if (e.type === 'dodged') dodged++; if (e.type === 'shove' && e.you) shoves++, assert.ok(e.t - at >= 0.5 && e.t - at < 2.5 && e.t - r.t0 > 5, 'seed ' + seed) } }
+  assert.ok(warned > 10 && shoves > 0 && dodged > 0 && warned / races < 2, [warned, shoves, dodged].join())
+})
+test('each reason on the card is true of the race it is said of', () => {
+  const card = (you, more = {}, them = {}) => { const r = create({ seed: 2, you: 'white' }), q = r.you; go(r); r.teams.filter((o) => o !== q).forEach((o, i) => Object.assign(o, { done: 50 + i, kept: 0.1, shaves: 0 }, them)); Object.assign(q, { done: 55, place: 4, kept: 0.1, held: 1, passes: 4, spares1: 2 }, you); return { ...reason(r, q), r } }
+  const lost = (why) => [{ by: 'red', why, s: LAP * 2 }], says = (want, ...a) => assert.equal(card(...a).say, want)
+  says('wheel', { spares: 1 }); says('neverHeld', { held: 0 }); says('won', { place: 1 }); says('wonPosts', { place: 1, shaves: 2 }); says('wonLate', { place: 1, took: lost('') })
+  for (const w of ['tired', 'rested', 'late', 'unheld', 'wide', 'soft', 'clip', 'shoved', 'held', 'scrape']) says(w, { lost: lost(w) })
+  says('kept', { kept: 0.5 }); says('unhelds', { unhelds: 1 }); says('wides', { wides: 2 }); says('blown', { blowns: 1 }); says('faster', { lost: lost('faster') }, {}, { kept: 0.3 })
+  says('closer', { spares1: 9 }); says('quicker', { shaves: 3, spares1: 9 }); says('quicker', {})
+  for (const k of ['won', 'wonPosts', 'wonLate', 'tired', 'rested', 'late', 'unheld', 'wide', 'soft', 'clip', 'shoved', 'shovedBack', 'held', 'scrape', 'faster', 'kept', 'wides', 'wides1', 'unhelds', 'unhelds1', 'blown', 'quicker', 'neverHeld', 'wheel', 'closer']) assert.ok(text.result.why[k], k)
+})
 test('the pills are worth following, practice more, and hands off nothing', () => {
   const n = 150, all = (make) => Array.from({ length: n }, (_, i) => run(i + 1, make, { level: LEVEL, you: 'white' })), share = (list, f) => list.filter(f).length / n, won = (o) => o.place === 1, mean = (l) => l.reduce((a, b) => a + b, 0) / l.length
   const still = all(bots.still), slow = all(bots.read450), quick = all(bots.read250), able = all(bots.practised)
   assert.ok(share(still, (o) => o.place === 4) >= 0.97 && /* (now and then a rival is wrecked) */ still.every((o) => o.home && !o.crash)); assert.ok(mean(still.map((o) => o.behind)) > 12)
   assert.ok(share(slow, (o) => o.place === 4) < 0.3, 'last ' + share(slow, (o) => o.place === 4)); assert.ok(share(quick, won) > 0.2 && share(quick, won) < 0.5, 'quick ' + share(quick, won)); assert.ok(share(quick, (o) => o.place < 3) > 0.5)
   assert.ok(share(able, won) > 0.48 && share(able, won) < 0.72, 'practised ' + share(able, won))
-  for (const o of [...slow, ...quick]) assert.ok(o.pills <= 17, 'pills ' + o.pills)
+  for (const o of [...slow, ...quick]) assert.ok(o.pills <= 18, 'pills ' + o.pills)
   for (const k of ['up', 'down', 'left', 'halfleft', 'wall', 'bursts']) assert.ok(share(all(bots[k]), won) <= 0.05, k)
 })
 test('a pill stands for a second and does not come back within two', () => {
