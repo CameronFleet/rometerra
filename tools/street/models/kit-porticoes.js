@@ -3,7 +3,7 @@
 // Where a column stands is given by the city's solid ground (kit-porticoes.js), so roofs over open ground hang on braces.
 import { P, C, dim, pi, lamp, fleck, amphora } from '../kit/parts.js'
 import { flatLetters, letters, beak } from '../kit/forum.js'
-const tau = 2 * pi, both = [-1, 1], range = (n) => Array.from({ length: n }, (_, i) => i), { sin, cos, hypot, abs, max, min, round } = Math
+const tau = 2 * pi, both = [-1, 1], range = (n) => Array.from({ length: n }, (_, i) => i), { sin, cos, hypot, abs, max, min, round, floor } = Math
 const TRAV = [0.98, 0.84, 0.56], MARBLE = [1.1, 1.05, 0.86], SHADE = [0.9, 0.8, 0.58], TUFA = 0xb9925f, TUFA2 = 0xa67c4e, SAND = 0xe3cda2, SAND2 = 0xd8bd8c, PLANK = 0xc08f58, PLANK2 = 0xa9763f, PINE = 0xb07a4a, DARK = 0x4a2c20, CEIL = 0x7a4a2c
 const RED = 0xa8322a, WINE = 0x7c2320, OCHRE = 0xe0a13a, TEAL = 0x2b7280, INK = 0x33211c, SKIN = 0xc9814f, HAIR = 0x3a1f1c, CREAM = [1.06, 0.98, 0.76], GREEN = 0x5f7a3c, GREEN2 = 0x7f9a48, BRONZE = 0xa8702f, SALT = [1.2, 1.18, 1.1], PITCH = 0x3a2c28, ROPE = 0xd8b67c, WATER = 0x3f93a0
 const FLOOR = 0.16 // as high as the old paving lay
@@ -77,6 +77,9 @@ function man(b, x, z, ry = 0, { hands = [[-0.3, 1.2, 0.42], [0.3, 1.2, 0.42]], y
 }
 // The basket for the tablets.
 const basket = (b, x, y, z, s = 1) => b.level && b.at(x, y, z, () => { b.lathe([[0.26, 0], [0.34, 0.36], [0.3, 0.7]], near(b) ? 7 : 4, [0xb98444, 0xd0a05c]); if (near(b)) { flat(b, -0.2, 0.2, -0.2, 0.2, 0.62, CREAM); for (const i of range(3)) b.box(-0.1 + i * 0.1, 0.6, 0.06 * (i - 1), 0.05, 0.24, 0.16, i % 2 ? CREAM : PLANK, 'fblrt') } }, 0, s)
+// What may lie on open ground, where people walk: nothing higher than the shin.
+const coil = (b, x, z, r = 0.55) => b.at(x, FLOOR, z, () => b.lathe([[r, 0], [r * 1.1, 0.16], [r * 0.85, 0.34], [r * 0.35, 0.3]], near(b) ? 7 : 4, ROPE))
+const tray = (b, x, z, c = 0xd0a05c) => b.at(x, FLOOR, z, () => { b.lathe([[0.42, 0], [0.54, 0.3]], 6, [c]); flat(b, -0.36, 0.36, -0.36, 0.36, 0.26, CREAM); for (const i of range(2)) b.box(-0.12 + i * 0.26, 0.26, 0.1 - i * 0.2, 0.2, 0.1, 0.34, i ? PLANK : CREAM, 'fblrt', i) })
 const signboard = (b, x, y, z, w, h) => { if (!b.level) return; b.box(x, y, z, w, h, 0.09, CREAM, near(b) ? 'fblrd' : 'f') }
 // ---------------------------------------------------------------- the Saepta: planks, rope and the pens of the thirty-five tribes
 // A length of 22 m along one long side, seen from the court; z = 0 is the lot's edge. Three pens.
@@ -91,10 +94,10 @@ const palisade = (b, l, h, inner = true) => {
 function voteSide(b) {
   const L = 22, h = 5.1
   palisade(b, L, h)
-  slope(b, -L / 2, L / 2, 3.95, 4.3, -0.25, 5.75, { ends: [0, 0] })
+  slope(b, -L / 2, L / 2, 3.95, 4.3, -0.25, 5.75, { ends: [0, 0], step: 2.6 })
   if (!b.level) return
   b.box(0, 4, 2.35, L, 0.3, 0.3, P.wood, near(b) ? 'fbd' : 'f')
-  for (const i of range(6)) { const x = -L / 2 + (L * (i + 0.5)) / 6; post(b, x, 2.35, FLOOR, 4.05); if (near(b)) beam(b, [x, 3.1, 2.4], [x, 4.15, 3.7], 0.08) }
+  for (const i of range(6)) { const x = -L / 2 + (L * (i + 0.5)) / 6; post(b, x, 2.35, FLOOR, 4.05, 0.3, PINE, i % 2 > 0); if (near(b) && i % 2) beam(b, [x, 3.1, 2.4], [x, 4.15, 3.7], 0.08) }
   for (const i of range(3)) {
     const x = (i - 1) * (L / 3)
     panel(b, x, 1.4, 0.8, 3.1, 2.3, [RED, TEAL, OCHRE][i], 1, i === 1 ? 1 : 2)
@@ -104,6 +107,11 @@ function voteSide(b) {
   // The gangway each voter crosses, and the basket at its end.
   b.box(1.4, 0.95, 1.7, 2.2, 0.12, 1.25, PLANK, near(b) ? 'fblrt' : 'ft'); for (const t of [0.4, 2.4]) if (near(b)) for (const s of both) b.box(t, FLOOR, 1.7 + s * 0.5, 0.14, 0.8, 0.14, PLANK2, 'fblr')
   b.quad([-2.6, 0.2, 2.32], [0.3, 1.05, 2.32], [0.3, 1.05, 1.08], [-2.6, 0.2, 1.08], PLANK2); basket(b, 2.1, 1.07, 1.7)
+}
+function voteQueue(b) { // at one gangway: three wait on the ramp, one drops his tablet in, a warden watches the basket
+  if (!b.level) return
+  for (const [i, x, y] of [[0, -3.3, FLOOR], [1, -1.7, 0.5], [2, -0.3, 0.98]]) man(b, x, 1.7, pi / 2, { y, c: [CREAM, 0xb5623a, 0x7f9a48][i], hands: [[-0.26, 1, 0.3], [0.2, 1.25, 0.42]] })
+  man(b, 1.25, 1.7, pi / 2, { y: 1.07, c: CREAM, hands: [[-0.3, 0.8, 0.1], [0.12, 1.15, 0.62]] }); if (near(b)) b.box(1.9, 2.15, 1.6, 0.2, 0.28, 0.05, PLANK, 'fblrt')
 }
 function voteWall(b) { // the ends of the long sides: palisade only, 15.75 m
   const L = 15.75, h = 3.7
@@ -145,26 +153,31 @@ function voteBack(b) { // z = 0 is the lot's back edge; the lists of those who s
   }
   sheet(b, -5.6, 4.4, 1.1, 4.2, 0.56, RED); if (near(b)) { sheet(b, -5.4, 4.2, 1.3, 4, 0.58, OCHRE); sheet(b, -5.25, 4.05, 1.45, 3.85, 0.6, 0xf0d8a6); for (const i of range(7)) { const x = -4.6 + i * 1.33, k = [0x8d2c3a, CREAM, 0x2f5f78, CREAM, 0x6f8a45, CREAM, 0xb5623a][i]; b.tri([x - 0.42, 1.6, 0.62], [x + 0.42, 1.6, 0.62], [x, 3.2, 0.62], k); b.quad([x - 0.17, 3.05, 0.63], [x + 0.17, 3.05, 0.63], [x + 0.17, 3.45, 0.63], [x - 0.17, 3.45, 0.63], SKIN) } } // the queue, painted
 }
-function voteFloor(b) { // 39 m of the court: eight lanes, with a plank laid between each two
+function voteFloor(b) { // 39 m of the court: eight lanes, parted by planks and by ropes on low pegs
   const L = 39, X = 17.2, n = 8
   if (!b.level) return flat(b, -X, X, -L / 2, L / 2, FLOOR, SAND)
   for (const i of range(n)) flat(b, -X + (2 * X * i) / n, -X + (2 * X * (i + 1)) / n, -L / 2, L / 2, FLOOR, i % 2 ? SAND : SAND2)
-  if (near(b)) for (const i of range(2 * n)) { const l = i % n, x = -X + (2 * X * (l + 0.5)) / n, z = (i < n ? -11 : 9) + 7 * fleck(i, 4), w = 0.7 + 0.5 * fleck(i, 2); b.quad([x - w, FLOOR + 0.02, z], [x - w * 0.5, FLOOR + 0.02, z + 6], [x + w, FLOOR + 0.02, z + 4], [x + w * 0.6, FLOOR + 0.02, z - 4], l % 2 ? 0xd6bd8e : 0xcaae7c) } // where the queue has worn the sand
-  if (near(b)) for (const i of range(n - 1)) b.box(-X + (2 * X * (i + 1)) / n, FLOOR, 0, 0.34, 0.1, L - 1.2, i % 2 ? PLANK : 0xcfa067, 'tlr')
-  else for (const i of range(n - 1)) { const x = -X + (2 * X * (i + 1)) / n; flat(b, x - 0.17, x + 0.17, -L / 2, L / 2, FLOOR + 0.03, PLANK) }
+  if (!near(b)) { for (const i of range(n - 1)) { const x = -X + (2 * X * (i + 1)) / n; flat(b, x - 0.17, x + 0.17, -L / 2, L / 2, FLOOR + 0.03, PLANK) } return }
+  for (const i of range(3 * n)) { const l = i % n, x = -X + (2 * X * (l + 0.5)) / n, z = -13 + 13 * floor(i / n) + 5 * fleck(i, 4), w = 0.8 + 0.6 * fleck(i, 2); b.quad([x - w, FLOOR + 0.02, z], [x - w * 0.5, FLOOR + 0.02, z + 5], [x + w, FLOOR + 0.02, z + 3], [x + w * 0.6, FLOOR + 0.02, z - 4], l % 2 ? 0xd2b682 : 0xc6a974) } // where the queue has worn the sand
+  for (const i of range(n - 1)) {
+    const x = -X + (2 * X * (i + 1)) / n
+    if (i % 2) { b.box(x, FLOOR, 0, 0.34, 0.1, L - 1.2, PLANK, 'tlr'); continue }
+    for (const j of range(6)) { const z = -L / 2 + (L * (j + 0.5)) / 6; b.limb([x, FLOOR, z], [x, FLOOR + 0.38, z], 0.13, 0.11, j % 2 ? P.wood : PLANK2, 3); for (const k of range(2)) { const h = [0.33, 0.1, 0.33], u = z + (L / 12) * k; if (j > 4) continue; b.quad([x - 0.05, FLOOR + h[k], u], [x + 0.05, FLOOR + h[k], u], [x + 0.05, FLOOR + h[k + 1], u + L / 12], [x - 0.05, FLOOR + h[k + 1], u + L / 12], CREAM) } }
+  }
+  for (const [x, z] of [[-6.4, -9]]) tray(b, x, z) // tablets, given out to those who queue
 }
 function voteRopes(b) { // two masts in the side walks, and a rope of pennants high over the court
   const X = 15.77
   for (const s of both) { if (!b.level) { sheet(b, s * X - 0.13, s * X + 0.13, 0, 9.4, 0, P.wood); continue } b.limb([s * X, 0, 0], [s * X, 9.4, 0], 0.17, 0.1, P.wood, near(b) ? 6 : 3, false); b.at(s * X, 9.3, 0, () => b.lathe([[0.2, 0], [0.26, 0.2], [0, 0.42]], near(b) ? 6 : 4, C.gold)) }
   if (!b.level) return
-  const y = (t) => 8.7 - 4 * 1.9 * t * (1 - t), n = near(b) ? 14 : 7
-  for (const i of range(n)) {
-    const t = i / n, q = (i + 1) / n, x = -X + 2 * X * t, u = -X + 2 * X * q
-    b.quad([x, y(t), 0], [u, y(q), 0], [u, y(q) + 0.09, 0], [x, y(t) + 0.09, 0], ROPE)
-    const m = (x + u) / 2, d = () => b.tri([m - 0.62, y((t + q) / 2) + 0.04, 0], [m + 0.62, y((t + q) / 2) + 0.04, 0], [m, y((t + q) / 2) - 1.35, 0.1], i % 2 ? CREAM : 0xffffff)
-    b.sway(0.06, () => (i % 2 ? d() : b.flag(3, d)))
-  }
-  for (const s of both) b.sway(0.05, () => b.flag(3, () => b.quad([s * X, 7.1, 0.02], [s * (X - 1.5), 7.25, 0.02], [s * (X - 1.5), 9, 0.02], [s * X, 9.1, 0.02], 0xffffff)))
+  const y = (t) => 8.7 - 4 * 1.9 * t * (1 - t), n = near(b) ? 8 : 4
+  b.sway(0.04, () => { for (const i of range(n)) { // leaves bound to the rope, thickest between two ties
+    const t = i / n, q = (i + 1) / n, w = near(b) ? [0.13, 0.27, 0.13][i % 2 ? 1 : 0] : 0.18, e = near(b) ? (i % 2 ? 0.13 : 0.27) : 0.18
+    b.limb([-X + 2 * X * t, y(t), 0], [-X + 2 * X * q, y(q), 0], w, e, i % 4 < 2 ? GREEN : GREEN2, 3, false)
+    if (near(b) && i % 2) { const x = -X + 2 * X * q, h = y(q); b.flag(3, () => b.quad([x - 0.14, h - 1.1, 0.05], [x + 0.14, h - 1, 0.05], [x + 0.1, h, 0.05], [x - 0.1, h, 0.05], 0xffffff)) }
+  } })
+  // A cloth on a cross-bar at each mast, as the companies carry theirs.
+  for (const s of both) { b.box(s * (X - 0.1), 8.75, 0.14, 1.9, 0.1, 0.1, P.wood, near(b) ? 'fblrtd' : 'f'); b.sway(0.04, () => { b.flag(3, () => b.quad([s * (X - 0.1) - 0.85, 6.8, 0.16], [s * (X - 0.1) + 0.85, 6.8, 0.16], [s * (X - 0.1) + 0.85, 8.75, 0.16], [s * (X - 0.1) - 0.85, 8.75, 0.16], 0xffffff)); if (near(b)) b.quad([s * (X - 0.1) - 0.85, 6.8, 0.18], [s * (X - 0.1) + 0.85, 6.8, 0.18], [s * (X - 0.1) + 0.85, 7.05, 0.18], [s * (X - 0.1) - 0.85, 7.05, 0.18], OCHRE) }) }
 }
 export const TRIBES = 'AEM ANI ARN CAM CLA CLV COL COR ESQ FAB FAL GAL HOR LEM MAE MEN OVF PAL PAP POB POL POM PVP QVI ROM SAB SCA SER STE SVC TER TRO VEL VET VOL'.split(' ')
 const tribe = (t) => ({ step: 0.004, draw: (b) => { if (b.level) flatLetters(b, (u, v, h) => [u, v, h], t, 0, 0, 0.5, 1.45, { color: RED, h: 0 }) } })
@@ -172,16 +185,17 @@ const tribe = (t) => ({ step: 0.004, draw: (b) => { if (b.level) flatLetters(b, 
 const HZ = 24.375, EAVE = 9.4, RIDGE = 17.2
 function countBay(b) { // 20 m of the hall, from front to back
   const X = 10, Z = 23.375
-  slope(b, -X, X, HZ + 0.45, EAVE, 0, RIDGE, { rows: 2, step: 2, ends: [0, 0], under: 0xc08a5a }); slope(b, -X, X, -HZ - 0.45, EAVE, 0, RIDGE, { rows: 2, step: 2, ends: [0, 0], under: 0xc08a5a })
+  slope(b, -X, X, HZ + 0.45, EAVE, 0, RIDGE, { step: 2, ends: [0, 0], under: 0xe2b684 }); slope(b, -X, X, -HZ - 0.45, EAVE, 0, RIDGE, { step: 2, ends: [0, 0], under: 0xe2b684 })
   b.box(0, EAVE - 0.95, Z, 2 * X, 0.85, 0.95, TRAV, b.level ? 'fbd' : 'f'); b.flag(1, () => sheet(b, -X, X, 0, EAVE, -HZ, 0xffffff, -1, 0.85))
   if (!b.level) return
   b.box(0, RIDGE - 0.05, 0, 2 * X, 0.36, 0.7, 0xe67f49, 'fbt')
   // The famous beams: two trusses to a length.
   for (const x of [-X / 2, X / 2]) {
-    b.box(x, EAVE - 0.05, 0, 0.6, 0.75, 43.2, 0xb27a4a, near(b) ? 'lrdt' : 'd'); if (near(b)) b.box(x, EAVE - 0.05, 0, 0.56, 0.28, 2 * Z, 0xb27a4a, 'lrd') /* (thin at its ends, under the slope) */; b.box(x, EAVE + 0.7, 0, 0.5, RIDGE - EAVE - 1.2, 0.5, 0xb27a4a, near(b) ? 'fblr' : 'lr')
-    for (const s of both) { const c = 0xa56d42; b.limb([x, EAVE + 0.1, s * (Z - 1.2)], [x, RIDGE - 0.95, 0], 0.28, 0.28, c, near(b) ? 4 : 3, false); if (near(b)) b.limb([x, EAVE + 0.9, s * 1], [x, EAVE + 3.2, s * 11.6], 0.22, 0.22, c, 4, false) }
+    b.box(x, EAVE - 0.05, 0, 0.6, 0.75, 43.2, 0xc48f5c, near(b) ? 'lrdt' : 'd'); if (near(b)) b.box(x, EAVE - 0.05, 0, 0.56, 0.28, 2 * Z, 0xc48f5c, 'lrd') /* (thin at its ends, under the slope) */; b.box(x, EAVE + 0.7, 0, 0.5, RIDGE - EAVE - 1.2, 0.5, 0xc48f5c, near(b) ? 'fblr' : 'lr')
+    for (const s of both) { const c = 0xb98050; b.limb([x, EAVE + 0.1, s * (Z - 1.2)], [x, RIDGE - 0.95, 0], 0.28, 0.28, c, near(b) ? 4 : 3, false); if (near(b)) b.limb([x, EAVE + 0.9, s * 1], [x, EAVE + 3.2, s * 11.6], 0.22, 0.22, c, 4, false) }
   }
-  if (near(b)) for (const s of both) for (const k of [0.33, 0.67]) b.box(0, EAVE + (RIDGE - EAVE) * k - 0.62, s * HZ * (1 - k), 2 * X, 0.26, 0.26, P.wood, 'fbd')
+  // Hatches in the roof to count by (a guess): the sky below, a raised lid above.
+  for (const s of both) { const q = (u, v, h) => [u, EAVE + (RIDGE - EAVE) * v + h, s * (HZ + 0.45) * (1 - v)], f = (h, c, e = 0) => { const Q = [q(-2.6 - e, 0.42 - e / 9, h), q(2.6 + e, 0.42 - e / 9, h), q(2.6 + e, 0.6 + e / 9, h), q(-2.6 - e, 0.6 + e / 9, h)]; b.quad(...((s > 0) === (h > 0) ? Q : Q.reverse()), c) }; f(-0.24, [1.2, 1.2, 1.12]); if (near(b)) { f(0.55, 0xb4532f, 0.25); b.quad(q(-2.85, 0.39, 0), q(2.85, 0.39, 0), q(2.85, 0.39, 0.55), q(-2.85, 0.39, 0.55), DARK); for (const t of both) b.quad(q(t * 2.85, 0.39, 0), q(t * 2.85, 0.63, 0), q(t * 2.85, 0.63, 0.55), q(t * 2.85, 0.39, 0.55), P.wood) } }
   if (near(b)) for (const s of both) b.box(0, EAVE - 0.1, s * Z, 2 * X, 0.16, 1.25, CREAM, 'fbd')
   // The back wall: windows high up, painted fields, shelves of tablets below.
   const w = -HZ + 0.5
@@ -193,17 +207,25 @@ function countBay(b) { // 20 m of the hall, from front to back
     if (near(b)) for (const s of both) { sheet(b, x - 0.05, x + 0.05, 5.9, 8.1, s > 0 ? w + 0.06 : -HZ - 0.06, TRAV, s); sheet(b, x - 0.75, x + 0.75, 6.95, 7.05, s > 0 ? w + 0.06 : -HZ - 0.06, TRAV, s) }
     panel(b, x, 3.5, w, 2.7, 1.9, [TEAL, RED][i % 2], 1, 2)
   }
-  for (const y of [1.25, 2.3]) { b.box(0, y, w + 0.28, 2 * X, 0.08, 0.5, PLANK2, near(b) ? 'ftd' : 'f'); const n = near(b) ? 6 : 3; for (const i of range(n)) { const k = fleck(i, y), x = -X + (2 * X * (i + 0.5)) / n; b.box(x, y + 0.08, w + 0.28, near(b) ? 1.2 + 1.4 * k : 4.4, 0.34 + 0.4 * fleck(y, i), 0.4, [CREAM, 0xc79a5a, PLANK, 0xb98444][i % 4], near(b) ? 'frt' : 'f') } }
+  for (const y of [1.25, 2.3]) { b.box(0, y, w + 0.28, 2 * X, 0.08, 0.5, PLANK2, near(b) ? 'ftd' : 'f'); const n = near(b) ? 4 : 3; for (const i of range(n)) { const k = fleck(i, y), x = -X + (2 * X * (i + 0.5)) / n; b.box(x, y + 0.08, w + 0.28, near(b) ? 2 + 1.8 * k : 4.4, 0.34 + 0.4 * fleck(y, i), 0.4, [CREAM, 0xc79a5a, PLANK, 0xb98444][i % 4], near(b) ? 'frt' : 'f') } }
   // The tally, hung from a beam where all can read it: ten dots to a row.
   for (const t of near(b) ? both : []) b.box(t * 1.9, 6.9, 14, 0.07, 2.5, 0.07, ROPE, 'fblr')
   b.box(0, 4.3, 14, 4.6, 2.7, 0.14, CREAM, near(b) ? 'fblrtd' : 'fb')
-  if (near(b)) for (const s of [1]) { const z = 14 + s * 0.08; sheet(b, -2.3, 2.3, 6.72, 7, z, RED, s); for (const j of range(4)) for (const i of range(10)) if (i < 10 - ((j * 7 + (s > 0 ? 3 : 1)) % 6)) { const x = -1.95 + i * 0.43, y = 6.3 - j * 0.52; b.tri([x - s * 0.13, y - 0.1, z + s * 0.01], [x + s * 0.13, y - 0.1, z + s * 0.01], [x, y + 0.14, z + s * 0.01], j === 1 ? RED : INK) } }
-  // The floor: pale slabs in a dark net.
-  flat(b, -X, X, -HZ + 0.5, HZ, FLOOR, 0xcdb48c)
-  const n = near(b) ? 4 : 2, m = near(b) ? 7 : 3
-  for (const i of range(n)) for (const j of range(m)) { const p = 2 * X / n, q = 46 / m, x = -X + p * i, z = -23 + q * j; flat(b, x + 0.22, x + p - 0.22, z + 0.22, z + q - 0.22, FLOOR + 0.03, (i + j) % 2 ? 0xf0dfbc : 0xe2c594); if (near(b) && (i + j) % 2) { const u = x + p / 2, v = z + q / 2; b.quad([u - 1.5, FLOOR + 0.05, v], [u, FLOOR + 0.05, v + 1.9], [u + 1.5, FLOOR + 0.05, v], [u, FLOOR + 0.05, v - 1.9], 0xc98a68) } }
+  if (near(b)) for (const s of [1]) { const z = 14 + s * 0.08; sheet(b, -2.3, 2.3, 6.72, 7, z, RED, s); for (const j of range(3)) for (const i of range(10)) if (i < 10 - ((j * 7 + (s > 0 ? 3 : 1)) % 6)) { const x = -1.95 + i * 0.43, y = 6.2 - j * 0.68; b.tri([x - s * 0.13, y - 0.1, z + s * 0.01], [x + s * 0.13, y - 0.1, z + s * 0.01], [x, y + 0.14, z + s * 0.01], j === 1 ? RED : INK) } }
+  // The floor: small slabs, two tones; and the count itself, on mats: trays, and tablets in tens.
+  flat(b, -X, X, -HZ + 0.5, HZ, FLOOR, near(b) ? 0xeedcb8 : 0xe6d0a8); if (!near(b)) return
+  const n = 7, m = 12, p = (2 * X) / n, q = 46 / m
+  for (const i of range(n)) for (const j of range(m)) if ((i + j) % 2) flat(b, -X + p * i + 0.07, -X + p * (i + 1) - 0.07, -23 + q * j + 0.07, -23 + q * (j + 1) - 0.07, FLOOR + 0.02, (i * 3 + j) % 5 ? 0xdfc298 : 0xd0a27c)
+  for (const [x, z, c] of [[-5.6, 6, 0x4f7a7c]]) {
+    flat(b, x - 1.9, x + 1.9, z - 1.25, z + 1.25, FLOOR + 0.05, c); flat(b, x - 1.7, x + 1.7, z - 1.05, z + 1.05, FLOOR + 0.06, 0xd9bd8a); tray(b, x - 1.2, z + 0.3)
+    for (const k of range(5)) b.box(x - 0.3 + 0.45 * k, FLOOR + 0.06, z + (k % 2 ? 0.4 : -0.35), 0.32, 0.1 + 0.22 * fleck(k, x), 0.5, k % 3 ? CREAM : 0xc79a5a, 'fblrt')
+  }
 }
-const countColumn = (b) => column(b, 0, 0, 8.3, 0.44, { stone: MARBLE, foot: 0xc85a3c, cap: CREAM, kind: 'leafy', n: 7 })
+const countColumn = (b) => column(b, 0, 0, 8.3, 0.44, { stone: MARBLE, foot: 0xc85a3c, cap: CREAM, kind: 'leafy', n: 6 })
+function countClerk(b) { // beside a front column: he reads the tablets out and drops them in the basket
+  if (!b.level) return
+  man(b, 0, 0, 0, { hands: [[-0.2, 1.25, 0.46], [0.24, 1.05, 0.5]] }); if (near(b)) { b.box(-0.12, 1.2, 0.52, 0.34, 0.4, 0.05, CREAM, 'fblrt', 0.2); basket(b, 0.75, FLOOR, 0.25, 0.9) }
+}
 const countHalf = (b) => { if (!b.level) return; b.box(0, 0, -0.1, 0.8, 3.1, 0.5, 0xc85a3c, 'flr'); b.box(0, 3.1, -0.1, 0.72, 5, 0.42, CREAM, 'flr'); b.box(0, 8.1, -0.1, 1.05, 0.5, 0.7, OCHRE, near(b) ? 'flrd' : 'f') } // square, against the back wall
 function table(b, x, z, w, i = 0) { // tablets in piles of ten
   if (!b.level) return
@@ -242,7 +264,7 @@ function shed(b, back) {
   b.flag(3, () => { if (!back) face(g, 1); if (b.level) face(z1 + 0.25, -1) })
   if (!b.level) return
   b.box(0, y - 0.55, g - 0.15, 2 * W, 0.4, 0.4, P.wood, near(b) ? 'fbd' : 'f'); b.box(0, y - 0.5, z1 + 0.4, 2 * W, 0.32, 0.32, P.wood, near(b) ? 'fbd' : 'b')
-  if (near(b)) { b.box(0, top - 0.55, (z0 + z1) / 2, 0.3, 0.34, z0 - z1 - 0.3, P.wood, 'lrd'); for (const x of [-W, 0]) beam(b, [x, x ? 3.9 : 6.2, -1.2], [x, x ? 5.4 : 8.3, -5.4], 0.13); for (const u of both) beam(b, [0, 4.4, -1], [u * 2.1, 5.3, -1], 0.09) }
+  if (near(b)) { for (const x of [-W, 0]) beam(b, [x, x ? 3.9 : 6.2, -1.2], [x, x ? 5.4 : 8.3, -5.4], 0.13); for (const u of both) beam(b, [0, 4.4, -1], [u * 2.1, 5.3, -1], 0.09) }
   if (back) return
   for (const s of near(b) ? both : []) b.quad([s * (W + 0.2), y - 0.35, z0 + 0.04], [0, top - 0.2, z0 + 0.04], [0, top + 0.22, z0 + 0.04], [s * (W + 0.2), y + 0.08, z0 + 0.04], CREAM)
   // An eye looks out of the gable, as from a ship's bow.
@@ -270,7 +292,27 @@ function shipSlip(b) { // two slips, 8 m wide, from front to back: greased runne
   const Z = 31.2
   if (!b.level) return flat(b, -4, 4, -Z, Z, FLOOR, 0xc9a877)
   flat(b, -4, 4, -Z, Z, FLOOR, 0xd8bb8a)
-  for (const x of [-2, 2]) { flat(b, x - 1.35, x + 1.35, -Z, Z, FLOOR + 0.03, 0xb08c62); if (near(b)) for (const j of range(8)) b.box(x, FLOOR, -Z + 3.9 + j * 7.8, 2.5, 0.12, 0.5, j % 3 ? PLANK2 : PLANK, 'fbt'); for (const s of both) flat(b, x + s * 0.55 - 0.14, x + s * 0.55 + 0.14, -Z, Z, FLOOR + 0.14, 0x7d5a42) }
+  for (const x of [-2, 2]) { flat(b, x - 1.35, x + 1.35, -Z, Z, FLOOR + 0.03, 0xb08c62); if (near(b)) for (const j of range(5)) b.box(x, FLOOR, -Z + 6.2 + j * 12.4, 2.5, 0.12, 0.5, j % 3 ? PLANK2 : PLANK, 'fbt'); for (const s of both) flat(b, x + s * 0.55 - 0.14, x + s * 0.55 + 0.14, -Z, Z, FLOOR + 0.14, 0x9a7350) }
+}
+function shipKeel(b) { // a new ship begun: keel on its blocks, the first floor timbers across it; along z, 22 m
+  if (!b.level) return
+  b.box(0, FLOOR + 0.12, 0, 0.42, 0.24, 22, 0xcfa067, near(b) ? 'fblrt' : 't'); if (!near(b)) return
+  for (const i of range(5)) b.box(0, FLOOR, -10 + i * 5, 1.1, 0.13, 0.5, PLANK2, 'fblrt')
+  for (const i of range(9)) { const z = -8 + i * 2, w = 1.65 - 0.012 * z * z; for (const s of both) b.quad([s * 0.1, FLOOR + 0.24, z + s * 0.13], [s * 0.1, FLOOR + 0.24, z - s * 0.13], [s * w, FLOOR + 0.37, z - s * 0.13], [s * w, FLOOR + 0.37, z + s * 0.13], 0xe0b67a) }
+}
+function caulker(b) { // on a low stool under the turn of the hull, driving tow into a seam; the hull at +z
+  if (!b.level) return
+  man(b, 0, 0, 0, { sit: 0.55, hands: [[-0.24, 1.62, 0.52], [0.3, 1.45, 0.5]] }); b.box(0, 0, -0.05, 0.5, 0.34, 0.5, PLANK2, near(b) ? 'fblrt' : 'f'); if (!near(b)) return
+  for (const t of both) b.limb([t * 0.16, 0.42, 0.1], [t * 0.2, 0.1, 0.62], 0.12, 0.1, SKIN, 4)
+  beam(b, [0.32, 1.02, 0.5], [0.1, 1.24, 0.66], 0.035, PINE); b.box(0.06, 1.16, 0.62, 0.16, 0.18, 0.26, P.wood, 'fblrtd')
+}
+function shipGear(b) { // what the yard leaves lying: timber, a coil, oars, an adze and its chips
+  if (!near(b)) return
+  for (const i of range(near(b) ? 4 : 1)) b.box(-0.9 + 0.36 * (i % 3), FLOOR + (i > 2 ? 0.18 : 0), 0.3 * (i % 2), near(b) ? 0.32 : 1.1, 0.17, 5.4 - 0.5 * i, i % 2 ? PLANK : 0xcfa067, 'fblrt', 0.03 * i)
+  coil(b, 1.2, 1.6); if (!near(b)) return
+  coil(b, 1.5, 0.2, 0.42)
+  for (const i of range(2)) { b.limb([0.7 + i * 0.4, FLOOR + 0.08, -4.2], [0.9 + i * 0.4, FLOOR + 0.08, -0.8], 0.05, 0.05, PINE, 3, false); flat(b, 0.52 + i * 0.4, 0.86 + i * 0.4, -5.2, -4.1, FLOOR + 0.1, i ? 0xa8322a : 0xe0b67a) }
+  for (const i of range(6)) { const x = -2.1 + 0.9 * fleck(i, 1), z = -1.4 + 2.4 * fleck(i, 2); b.tri([x, FLOOR + 0.05, z], [x + 0.3, FLOOR + 0.05, z + 0.1], [x + 0.08, FLOOR + 0.05, z - 0.26], 0xf0d8a6) }
 }
 // A warship on the stocks, 41 m long, along x with her bow at +x; z = 0 the lot's edge, the yard at +z. Her sides are hidden under
 // the turn of the hull below head height, because the wall and the solid ground leave only 2 m there.
@@ -319,7 +361,7 @@ function saltBay(b) { // z from -12.3 (back) to 12.3; the front at +z
   const W = SB / 2, zb = -12, zv = 4.2, spring = 4.6, r = 4.05, n = near(b) ? 9 : b.level ? 5 : 3
   const V = (a, R, z) => [-cos(a) * R, spring + sin(a) * R * 0.92, z]
   // The vault's back, white as what lies under it.
-  b.flag(1, () => { for (const i of range(n)) { const a = (pi * i) / n, c = (pi * (i + 1)) / n, k = 0.55; b.quad(V(a, r + k, zv), V(a, r + k, zb), V(c, r + k, zb), V(c, r + k, zv), near(b) ? b.jit(0xffffff, 0.025) : 0xffffff) } })
+  b.flag(1, () => { for (const i of range(n)) { const a = (pi * i) / n, c = (pi * (i + 1)) / n, k = 0.55; b.quad(V(a, r + k, zv), V(a, r + k, zb), V(c, r + k, zb), V(c, r + k, zv), near(b) ? b.jit(0xffffff, 0.06) : 0xffffff) } })
   const wall = (z, s, open) => { const R = r + 0.55, o = open ? 2.5 : 0; b.flag(1, () => { // the end wall, round-topped, with its opening
     for (const i of range(n)) { const a = (pi * i) / n, c = (pi * (i + 1)) / n, A = V(a, R, z), D = V(c, R, z), lo = open ? (p) => [max(-o, min(o, p[0])), abs(p[0]) >= o ? spring - 0.4 : spring - 0.4 + sqrt0(o * o - p[0] * p[0]) * 0.92, z] : (p) => [p[0], spring, z]; const q = [lo(A), lo(D), D, A]; b.quad(...(s > 0 ? q : [q[1], q[0], q[3], q[2]]), 0xffffff) }
     if (open) for (const t of both) sheet(b, min(t * W, t * o), max(t * W, t * o), 0, spring - 0.4, z, 0xffffff, s, 0.85); else sheet(b, -W, W, 0, spring + 0.02, z, 0xffffff, s, 0.85) }) }
@@ -338,6 +380,22 @@ function saltBay(b) { // z from -12.3 (back) to 12.3; the front at +z
   for (const [z, s] of near(b) ? [[zf, 1], [zf - D, -1]] : [[zf, 1]]) { const k = near(b) ? 8 : 4; for (const i of range(k)) { const a = pi * (i / k), c = pi * ((i + 1) / k), q = (t) => [-cos(t) * ao, as + sin(t) * 1.75, z], A = q(a), E = q(c), Q = [A, E, [E[0], top - 0.2, z], [A[0], top - 0.2, z]]; b.quad(...(s > 0 ? Q : [Q[1], Q[0], Q[3], Q[2]]), TUFA); if (s > 0) { b.quad(E, A, [A[0], A[1], zf - D], [E[0], E[1], zf - D], TUFA2); if (near(b)) { const f = 1.13, g = (t) => [-cos(t) * ao * f, as + sin(t) * 1.75 * f, z + 0.05], G = g(a), H = g(c), y = (p) => [p[0], min(p[1], top - 0.22), p[2]]; b.quad([A[0], A[1], z + 0.05], [E[0], E[1], z + 0.05], y(H), y(G), i % 2 ? TRAV : MARBLE) } } } }
   for (const t of both) { b.box(t * (W - 0.65), 0, zf - D / 2, 1.3, top - 0.2, D, TUFA, near(b) ? 'fblr' : 'fr'); if (near(b)) { b.box(t * (W - 0.7), as - 0.25, zf - D / 2, 1.4, 0.25, D + 0.2, TRAV, 'fblrd'); b.box(t * (W - 0.69), 0, zf - D / 2, 1.38, 1, D + 0.12, WINE, 'fblrt') } }
   flat(b, -W, W, z2, 11.8, 0.5, 0xd9bd8e); sheet(b, -W, W, 0, 0.5, 11.8, TRAV); if (near(b)) b.box(0, 0, 12, 2 * W, 0.26, 0.4, TRAV, 'ft') // the loading floor
+}
+function saltPatch(b) { // the back wall has seen weather: damp from the ground, drips from the valley, new plaster, bare brick
+  if (!near(b)) return
+  const z = zBack - 0.04, q = (p, c) => b.quad(...p.map(([x, y]) => [x, y, z]), c)
+  q([[4.4, 1.1], [-4, 1.1], [-3.1, 1.9], [3.6, 1.6]], 0xcdb088); q([[-3.7, 1.8], [-4.4, 1.8], [-4.4, 5], [-3.9, 5]], 0xc9ab82); q([[3.4, 2.3], [1.7, 2.1], [1.9, 3.4], [3.1, 3.6]], 0xf4e6cc)
+  q([[-1.6, 1.3], [-3.2, 1.2], [-2.9, 2.5], [-1.9, 2.2]], 0xb9674a); for (const i of range(3)) b.quad([-1.8 - 0.1 * i, 1.55 + i * 0.3, z - 0.01], [-3 + 0.05 * i, 1.55 + i * 0.3, z - 0.01], [-3 + 0.05 * i, 1.6 + i * 0.3, z - 0.01], [-1.8 - 0.1 * i, 1.6 + i * 0.3, z - 0.01], 0xe6cba0)
+}
+const zBack = -12.03
+function saltHoist(b) { // at the back: a loading door above, a sack on its rope, a barred door below
+  if (!b.level) return
+  const z = zBack - 0.03
+  sheet(b, -1.15, 1.15, 0, 2.9, z - 0.05, P.wood, -1); sheet(b, -1, 1, 4, 5.9, z - 0.05, DARK, -1); b.box(0, 5.95, z - 0.5, 0.26, 0.26, 1.3, P.wood, near(b) ? 'fblrtd' : 'lr')
+  if (!near(b)) return
+  for (const t of both) { b.box(t * 1.25, 0, z - 0.06, 0.24, 3, 0.16, TRAV, 'blr'); b.box(t * 1.12, 3.9, z - 0.06, 0.2, 2.1, 0.14, TUFA, 'blr') }
+  b.box(0, 3, z - 0.08, 2.9, 0.26, 0.24, TRAV, 'blrtd'); b.box(0, 3.72, z - 0.1, 2.5, 0.2, 0.3, PLANK2, 'blrtd'); for (const y of [0.8, 2]) b.box(0, y, z - 0.08, 2.1, 0.16, 0.08, 0x5b5a5e, 'btd')
+  b.limb([0, 4.1, z - 0.85], [0, 6, z - 0.85], 0.04, 0.04, ROPE, 3, false); b.at(0, 2.75, z - 0.85, () => bag(b, P.sack), 0, 0.95)
 }
 function saltEnd(b) { // the walk's end, closed: x = 0 the outside
   if (!b.level) return
@@ -379,13 +437,13 @@ function liviaFront(b) { // 12 m; z = 0 is the lot's front edge
   for (const i of range(4)) { const x = -X + 1.5 + i * 3; b.at(x, FLOOR + 5.31, -0.08, () => { b.quad([-1.2, 0.1, 0], [0, -0.2, 0], [1.2, 0.1, 0], [0, 0, 0], GREEN) }) } // garlands on the beam
 }
 const liviaColumn = (b) => column(b, 0, 0, 5, 0.3, { stone: MARBLE, cap: MARBLE, kind: 'leafy', n: 6 })
-const liviaInner = (b) => column(b, 0, 0, 5, 0.27, { stone: CREAM, cap: CREAM, n: 4 }) // the second row
+const liviaInner = (b) => { if (!b.level) return; b.box(0, FLOOR, 0, 0.44, 4.7, 0.44, CREAM, 'fblr'); if (near(b)) b.box(0, FLOOR + 4.6, 0, 0.7, 0.4, 0.7, CREAM, 'fblrd') } // the second row
 const liviaHalf = (b) => { if (!b.level) return; b.box(0, 0, -0.2, 0.62, 4.75, 0.55, MARBLE, 'flr'); b.box(0, 4.75, -0.2, 0.85, 0.3, 0.75, MARBLE, near(b) ? 'flrd' : 'f'); if (near(b)) b.box(0, 0, -0.2, 0.8, 0.4, 0.7, SHADE, 'flrt') }
 function liviaRail(b) { // a lattice between two columns, 3.2 m, with flowers behind it
   if (!b.level) return
   b.box(0, 0.95, 0, 3.2, 0.14, 0.2, MARBLE, near(b) ? 'fbt' : 'ft'); b.box(0, 0, 0, 3.2, 0.3, 0.2, MARBLE, near(b) ? 'fbt' : 'f'); if (!near(b)) return sheet(b, -1.6, 1.6, 0.3, 0.95, 0, SHADE)
   for (const i of range(3)) for (const s of both) { const x = -1.07 + i * 1.07, w = 0.06; b.quad([x - s * 0.5 - w, 0.3, 0.03 * s], [x - s * 0.5 + w, 0.3, 0.03 * s], [x + s * 0.5 + w, 0.95, 0.03 * s], [x + s * 0.5 - w, 0.95, 0.03 * s], MARBLE) }
-  for (const i of range(2)) b.at(-0.8 + i * 1.6, 0.95, 0.25, () => { b.lathe([[0.4, -0.2], [0.55, 0.12], [0, 0.55]], 4, i % 2 ? GREEN : GREEN2); b.lathe([[0.17, 0.3], [0, 0.62]], 3, [0xd4553c, 0xf0dfbc][i]) })
+  for (const i of [round(fleck(1, 2))]) b.at(0, 0.95, 0.25, () => { b.lathe([[0.4, -0.2], [0.55, 0.12], [0, 0.55]], 4, i % 2 ? GREEN : GREEN2); b.lathe([[0.17, 0.3], [0, 0.62]], 3, [0xd4553c, 0xf0dfbc][i]) })
 }
 function liviaBack(b) { // 12 m; z = 0 is the lot's back edge, the court at +z
   const X = 6, h = 6.2
@@ -414,18 +472,31 @@ function fountain(b) {
   sheet(b, -2.5, 2.5, 1.15, 5, 0.96, TEAL); b.box(0, 0, 1.95, 4.8, 0.9, 1.9, MARBLE, 'flr'); for (const [x, z, w, d] of [[0, 2.8, 4.8, 0.24], [-2.28, 1.95, 0.24, 1.9], [2.28, 1.95, 0.24, 1.9]]) flat(b, x - w / 2, x + w / 2, z - d / 2, z + d / 2, 0.9, MARBLE); flat(b, -2.2, 2.2, 1, 2.7, 0.78, WATER)
   for (const x of near(b) ? [-1.2, 0, 1.2] : [0]) { b.at(x, 2.1, 0.98, () => b.lathe([[0.36, 0], [0.32, 0.2], [0.12, 0.34]], near(b) ? 7 : 5, C.gold), 0, 1, pi / 2); if (near(b)) for (const k of range(2)) b.quad([x - 0.06, 2.05 - k * 0.55, 1.3 + k * 0.28], [x + 0.06, 2.05 - k * 0.55, 1.3 + k * 0.28], [x + 0.07, 1.5 - k * 0.7, 1.58 + k * 0.1], [x - 0.07, 1.5 - k * 0.7, 1.58 + k * 0.1], 0xcfe6e2) }
 }
+const leaf = (b, x, y, z, a, l, c) => { const u = cos(a), v = -sin(a), w = l * 0.36, q = (e, f, h) => [x + u * e * l + v * f * w, y + h, z + v * e * l - u * f * w]; b.quad(q(0.06, 0, 0.05), q(0.55, 1, -0.1), q(1, 0, -0.14), q(0.55, -1, -0.1), c) }
+function liviaGate(b) { // over the way in: a gable with a wreath, and the old vine come over the roof; z = 0 the lot's front edge
+  const W = 4.6, y = 6.1, top = 8.5
+  b.box(0, 5.2, -0.6, 2 * W, 0.95, 1.5, MARBLE, b.level ? 'fblrd' : 'f'); b.tri([-W, y, 0.1], [W, y, 0.1], [0, top, 0.1], b.level ? RED : 0xd9a58a); if (!b.level) return
+  b.tri([W, y, -2.2], [-W, y, -2.2], [0, top, -2.2], CREAM); for (const s of both) b.at(0, 0, -1, () => slope(b, -1.3, 1.3, W + 0.3, y, 0, top + 0.2, { step: 1.3 }), (s * pi) / 2)
+  letters(b, (u, v, h) => [u, v, 0.16 + h], 'PORTICVS LIVIAE', 0, 5.45, 0.44, 7.6, { color: RED })
+  const k = near(b) ? 10 : 5; for (const i of range(k)) { const e = (i / k) * tau, f = ((i + 0.8) / k) * tau, o = 0.62, n = 0.36; b.quad([cos(e) * n, 7 + sin(e) * n, 0.14], [cos(e) * o, 7 + sin(e) * o, 0.14], [cos(f) * o, 7 + sin(f) * o, 0.14], [cos(f) * n, 7 + sin(f) * n, 0.14], C.gold) }
+  const n = near(b) ? 26 : 8; b.sway(0.03, () => { for (const s of both) for (const i of range(n / 2)) { // down over the eave on both sides, and hanging
+    const t = fleck(i, s + 3), x = s * (W + 0.3 + 3.4 * fleck(i, s + 9)), z = 0.55 - 2.3 * t, h = 6.05 + 1.05 * t, c = [GREEN2, 0x6f8d42, 0x93aa52][i % 3]
+    if (!near(b)) { b.quad([x - 0.9, h, z + 0.5], [x + 0.9, h, z + 0.5], [x + 0.9, h + 0.3, z - 0.5], [x - 0.9, h + 0.3, z - 0.5], c); continue }
+    for (const j of range(3)) leaf(b, x, h + 0.12, z, i + j * 2.1, 0.95, c); if (i % 3 === 0) { const l = 1 + 1.2 * fleck(i, 4); for (const j of range(2)) b.quad([x - 0.34, 5.9 - l * (j + 1) * 0.5, 0.62], [x, 5.6 - l * (j + 1) * 0.5, 0.66], [x + 0.34, 5.9 - l * (j + 1) * 0.5, 0.62], [x, 6.25 - l * j * 0.5, 0.62], c) }
+  } })
+}
 function vine(b) { // 8 m of trellis hung over the court from one walk's eave to the other's: x along the walk, z across
   const z0 = -12.1, z1 = 11.7, y = (t) => 5.45 - 0.9 * 4 * t * (1 - t) * 0.75, X = 3.5
   if (!b.level) { for (const x of [-1.9, 1.9]) b.quad([x - 1, 4.9, z1], [x + 1, 4.9, z1], [x + 1, 4.9, z0], [x - 1, 4.9, z0], GREEN); return }
   const at = (x, t) => [x, y(t), z1 + (z0 - z1) * t], n = near(b) ? 6 : 3
   for (const x of near(b) ? [-X, 0, X] : [-X, X]) for (const i of range(n)) { const p = at(x, i / n), q = at(x, (i + 1) / n); b.quad([x - 0.05, p[1], p[2]], [x + 0.05, p[1], p[2]], [x + 0.05, q[1], q[2]], [x - 0.05, q[1], q[2]], P.wood) }
   if (near(b)) for (const i of range(7)) { const p = at(0, (i + 0.5) / 7); b.box(0, p[1] + 0.03, p[2], 2 * X + 0.4, 0.09, 0.1, P.wood, 'fbd') }
-  // Leaves in small round pads that overlap, each a little tilted.
-  const m = near(b) ? 46 : 18, k = near(b) ? 6 : 4, r = near(b) ? 0.76 : 1.35
+  // Leaves in clusters: three small ones, folded along the middle, round one stalk.
+  const m = near(b) ? 38 : 18
   b.sway(0.03, () => { for (const i of range(m)) {
-    const t = (i + 0.5) / m, x = (((i * 0.618) % 1) * 2 - 1) * X, p = at(x, t), a = fleck(i, 7) * tau, R = r * (0.8 + 0.45 * fleck(i, 5)), T = 0.22 * R
-    const q = (j) => { const e = a + (j * tau) / k; return [p[0] + cos(e) * R, p[1] + 0.16 + 0.12 * (i % 3) + T * sin(e + a), p[2] - sin(e) * R] }, c = b.jit([GREEN2, 0x6f8d42, 0x93aa52][i % 3], 0.08)
-    for (let j = 1; j < k - 1; j++) b.tri(q(0), q(j), q(j + 1), c)
+    const t = (i + 0.5) / m, x = (((i * 0.618) % 1) * 2 - 1) * X, p = at(x, t), a = fleck(i, 7) * tau, c = [GREEN2, 0x6f8d42, 0x93aa52][i % 3], y0 = p[1] + 0.14 + 0.1 * (i % 3)
+    if (!near(b)) { const e = 1.1; b.quad([x - e, y0, p[2]], [x, y0, p[2] + e], [x + e, y0, p[2]], [x, y0, p[2] - e], c); continue }
+    for (const j of range(3)) leaf(b, x, y0, p[2], a + j * 2.1 + 0.4 * fleck(i, j), 0.95 + 0.3 * fleck(j, i), b.jit(c, 0.09))
   } })
   if (near(b)) for (const i of range(6)) { const p = at((fleck(i, 1) * 2 - 1) * (X - 0.4), (i + 0.7) / 6.6); b.at(p[0], p[1] - 0.42, p[2], () => b.lathe([[0, 0], [0.13, 0.24], [0.09, 0.44]], 4, i % 3 ? 0x5b2f52 : 0x7b3f63)) }
 }
@@ -433,11 +504,21 @@ function vineStem(b) { // where it grows from the ground: one old stem, thick as
   if (!b.level) return
   for (const [p, q, r, e] of [[[0, 0, 2], [0.5, 1.7, 2.1], 0.34, 0.26], [[0.5, 1.7, 2.1], [0, 3.4, 2], 0.26, 0.22], [[0, 3.4, 2], [0.7, 5.2, 3.6], 0.22, 0.14], [[0.2, 3, 2], [-1.6, 5, 3.6], 0.17, 0.1]]) b.limb(p, q, r, e, 0x7a5a3c, near(b) ? 6 : 4, false)
 }
+function vinedresser(b) { // on a block beside the old stem, cutting grapes, his basket below
+  if (!b.level) return
+  b.box(0, 0, 0, 0.8, 0.7, 0.7, TRAV, near(b) ? 'fblrt' : 'f'); man(b, 0, 0, 0, { y: 0.7, hands: [[-0.34, 2, 0.4], [0.3, 1.9, 0.45]] }); if (!near(b)) return
+  basket(b, 0.85, FLOOR, 0.1, 1.1); for (const [x, y] of [[0.32, 2.35], [0.75, 0.95], [0.95, 0.98]]) b.at(x, y, x < 0.5 ? 0.5 : 0.1, () => b.lathe([[0, 0], [0.14, 0.2], [0.08, 0.4]], 5, 0x5b2f52))
+}
+function benchSeat(b) { // two on a marble bench, talking
+  if (!b.level) return
+  b.box(0, 0.55, 0, 2.5, 0.16, 0.75, MARBLE, near(b) ? 'fblrtd' : 'ft'); if (near(b)) for (const t of both) b.box(t * 0.95, FLOOR, 0, 0.24, 0.4, 0.6, SHADE, 'fblr')
+  for (const t of both) { man(b, t * 0.55, 0, -t * 0.6, { sit: 0.05, c: t > 0 ? 0xc7588a : CREAM, hands: [[-0.24, 0.95, 0.36], t > 0 ? [0.3, 1.45, 0.5] : [0.24, 0.95, 0.36]] }); if (near(b)) for (const e of both) b.limb([t * 0.55 + e * 0.15, 0.7, 0.2], [t * 0.55 + e * 0.15, FLOOR, 0.55], 0.13, 0.1, SKIN, 4) }
+}
 function liviaFloor(b) { // 12 m of the court: a paved walk round grass and clipped box
   const X = 6, z0 = -16.3, z1 = 16.3
   flat(b, -X, X, z0, z1, FLOOR, b.level ? 0xe9d8b4 : 0xa9a86a); if (!b.level) return
   for (const s of both) { const a = s > 0 ? 1.9 : -11, c = s > 0 ? 11 : -1.9; flat(b, -4.9, 4.9, a, c, FLOOR + 0.03, 0x93a552); if (!near(b)) continue; flat(b, -3.6, 3.6, a + 1.2, c - 1.2, FLOOR + 0.05, 0x809848)
-    for (const t of both) { b.box(t * 4.9, FLOOR, (a + c) / 2, 0.3, 0.17, c - a, GREEN, 'lrt'); b.box(0, FLOOR, t > 0 ? c : a, 9.8, 0.17, 0.3, GREEN, 'fbt') } for (const i of range(4)) { const x = -3 + i * 2, z = (a + c) / 2 + (i % 2 ? 1.6 : -1.6); for (const j of range(2)) b.at(x + 0.3 * cos(j * 2.6 + i), FLOOR + 0.05, z + 0.3 * sin(j * 2.6 + i), () => b.lathe([[0.11, 0], [0, 0.13]], 3, [0xd4553c, 0xf0dfbc, 0xc7588a][i % 3])) } }
+    for (const t of both) { b.box(t * 4.9, FLOOR, (a + c) / 2, 0.3, 0.17, c - a, GREEN, 'lrt'); b.box(0, FLOOR, t > 0 ? c : a, 9.8, 0.17, 0.3, GREEN, 'fbt') } for (const i of range(4)) { const x = -2.7 + i * 1.8, z = (a + c) / 2 + (i % 2 ? 2 : -2), k = [0xd4553c, 0xf0dfbc, 0xc7588a][(i + (s > 0 ? 1 : 0)) % 3]; b.at(x, FLOOR + 0.05, z, () => { b.lathe([[0.75, 0], [0, 0.2]], 5, k) }, i) } }
 }
 // ---------------------------------------------------------------- somebody at work, and a bench
 const teller = (b) => man(b, 0, 0, 0, { hands: [[-0.26, 1.15, 0.5], [0.22, 1.32, 0.44]], y: 0 })
@@ -446,11 +527,11 @@ const named = (list) => Object.fromEntries(Object.entries(list).map(([k, p]) => 
 export default {
   id: 'porticoes', kind: 'street', name: 'Porticoes and halls', sub: 'Voting pens, a counting hall, ship-sheds, a salt store, a garden walk', notes: [],
   pieces: named({
-    'vote-side': voteSide, 'vote-wall': voteWall, 'vote-front': voteFront, 'vote-back': voteBack, 'vote-floor': voteFloor, 'vote-ropes': voteRopes, ...Object.fromEntries(TRIBES.map((t) => ['tribe-' + t, tribe(t)])),
-    'count-bay': countBay, 'count-column': countColumn, 'count-half': countHalf, 'count-end': countEnd, 'count-gate': countGate,
-    'ship-front': shipFront, 'ship-back': shipBack, windlass, 'ship-tall': shipTall, 'ship-low': shipLow, 'ship-post': shipPost, 'ship-ram': shipRam, 'ship-slip': shipSlip, 'ship-new': (b) => ship(b, true), 'ship-old': (b) => ship(b, false), 'ship-wall': shipWall, 'ship-tools': shipTools,
-    'salt-bay': saltBay, 'salt-end': saltEnd, 'salt-heap': saltHeap, 'salt-sacks': saltSacks, 'salt-scale': saltScale, 'salt-door': saltDoor, 'salt-sign': saltSign, mule,
-    'livia-front': liviaFront, 'livia-column': liviaColumn, 'livia-inner': liviaInner, 'livia-half': liviaHalf, 'livia-rail': liviaRail, 'livia-back': liviaBack, 'livia-side': liviaSide, concord, fountain, vine, 'vine-stem': vineStem, 'livia-floor': liviaFloor,
+    'vote-side': voteSide, 'vote-wall': voteWall, 'vote-queue': voteQueue, 'vote-front': voteFront, 'vote-back': voteBack, 'vote-floor': voteFloor, 'vote-ropes': voteRopes, ...Object.fromEntries(TRIBES.map((t) => ['tribe-' + t, tribe(t)])),
+    'count-bay': countBay, 'count-column': countColumn, 'count-half': countHalf, 'count-clerk': countClerk, 'count-end': countEnd, 'count-gate': countGate,
+    'ship-front': shipFront, 'ship-back': shipBack, windlass, 'ship-tall': shipTall, 'ship-low': shipLow, 'ship-post': shipPost, 'ship-ram': shipRam, 'ship-slip': shipSlip, 'ship-keel': shipKeel, 'ship-gear': shipGear, caulker, 'ship-new': (b) => ship(b, true), 'ship-old': (b) => ship(b, false), 'ship-wall': shipWall, 'ship-tools': shipTools,
+    'salt-bay': saltBay, 'salt-end': saltEnd, 'salt-patch': saltPatch, 'salt-hoist': saltHoist, 'salt-heap': saltHeap, 'salt-sacks': saltSacks, 'salt-scale': saltScale, 'salt-door': saltDoor, 'salt-sign': saltSign, mule,
+    'livia-front': liviaFront, 'livia-column': liviaColumn, 'livia-inner': liviaInner, 'livia-half': liviaHalf, 'livia-rail': liviaRail, 'livia-back': liviaBack, 'livia-side': liviaSide, concord, fountain, vine, 'vine-stem': vineStem, 'livia-floor': liviaFloor, 'livia-gate': liviaGate, vinedresser, bench: benchSeat,
     teller,
   }),
 }
