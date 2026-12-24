@@ -194,10 +194,12 @@ export function bathWalls(inside) {
   return !first || inside
 }
 // The five great baths, the same way (kit-bigbaths.js): art.js hands over the two old parts of each, and they are drawn only while he is in.
-const halls = new Map()
+const HALLED = [bigbaths], halls = new Map()
+export const hallOf = (id) => HALLED.find((k) => k.has(id))
 export function bigHall(id, part) {
-  if (!bigbaths.has(id)) return false
-  if (part.shell) halls.set(id, { parts: [], plan: part.plan, inside: null })
+  const kit = hallOf(id)
+  if (!kit) return false
+  if (part.shell) halls.set(id, { parts: [], plan: part.plan, gate: kit.GATES[id], inside: null })
   halls.get(id).parts.push(part)
   part.indoor = true
   part.g.visible = part.shade.visible = false
@@ -207,7 +209,7 @@ export function bigWalls(p, eye) {
   let changed = false
   if (town) for (const [id, h] of halls) {
     const { x, z, w, d, yaw } = h.plan, c = Math.cos(yaw), s = Math.sin(yaw), at = (q) => [(q.x - x) * c - (q.z - z) * s, (q.x - x) * s + (q.z - z) * c], [u, v] = at(p)
-    const inside = bigbaths.within(h.plan, bigbaths.GATES[id], u, v, ...at(eye), h.inside)
+    const inside = bigbaths.within(h.plan, h.gate, u, v, ...at(eye), h.inside)
     h.mine ??= town.things.filter((o) => o.entry?.k === id)
     // (In the lot, a tap on its walls means the ground, as it does on the old ones.)
     h.mine[0].entry.tap.layers[Math.abs(u) < w / 2 && Math.abs(v) < d / 2 ? 'disableAll' : 'enableAll']()
