@@ -383,7 +383,7 @@ test('the words are plain, the file is served, and nothing else in the game writ
   assert.ok(publicFiles.has('one-tab.js'))
   const main = readFileSync(new URL('../main.js', import.meta.url), 'utf8')
   assert.equal(main.match(/setItem\(saveKey/g), null)
-  assert.equal(main.match(/tab\.write\(/g).length, 2)
+  assert.equal(main.match(/tab\.write\(/g).length, 3) // save(), the older tab's question at the title, and a copy put back (quest-skip.js)
   assert.equal(main.match(/removeItem\(saveKey/g).length, 1)
 })
 test('what he has chosen against at the title is not asked about again, though the older tab is still open', () => {
