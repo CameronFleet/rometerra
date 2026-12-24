@@ -1897,6 +1897,7 @@ export function* createView(canvas, state) {
       const within = indoor || room?.kind === 'baths'
       if (bathWalls(within)) renderer.shadowMap.needsUpdate = true
       rooms.visible = within || !bathOut()
+      for (const m of rooms.children) m.visible = rooms.visible // (stream.js asks the mesh itself)
     }
     collector.g.visible = collector.shade.visible = !intercept(86.8, 12)
     street.animate(t, intercept)
