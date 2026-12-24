@@ -421,13 +421,13 @@ function vine(b) { // 8 m of trellis hung over the court from one walk's eave to
   for (const x of near(b) ? [-X, 0, X] : [-X, X]) for (const i of range(n)) { const p = at(x, i / n), q = at(x, (i + 1) / n); b.quad([x - 0.05, p[1], p[2]], [x + 0.05, p[1], p[2]], [x + 0.05, q[1], q[2]], [x - 0.05, q[1], q[2]], P.wood) }
   if (near(b)) for (const i of range(7)) { const p = at(0, (i + 0.5) / 7); b.box(0, p[1] + 0.03, p[2], 2 * X + 0.4, 0.09, 0.1, P.wood, 'fbd') }
   // Leaves in small round pads that overlap, each a little tilted.
-  const m = near(b) ? 66 : 18, k = near(b) ? 6 : 4, r = near(b) ? 0.62 : 1.35
+  const m = near(b) ? 46 : 18, k = near(b) ? 6 : 4, r = near(b) ? 0.76 : 1.35
   b.sway(0.03, () => { for (const i of range(m)) {
     const t = (i + 0.5) / m, x = (((i * 0.618) % 1) * 2 - 1) * X, p = at(x, t), a = fleck(i, 7) * tau, R = r * (0.8 + 0.45 * fleck(i, 5)), T = 0.22 * R
     const q = (j) => { const e = a + (j * tau) / k; return [p[0] + cos(e) * R, p[1] + 0.16 + 0.12 * (i % 3) + T * sin(e + a), p[2] - sin(e) * R] }, c = b.jit([GREEN2, 0x6f8d42, 0x93aa52][i % 3], 0.08)
     for (let j = 1; j < k - 1; j++) b.tri(q(0), q(j), q(j + 1), c)
   } })
-  if (near(b)) for (const i of range(7)) { const p = at((fleck(i, 1) * 2 - 1) * (X - 0.4), (i + 0.7) / 7.6); b.at(p[0], p[1] - 0.42, p[2], () => b.lathe([[0, 0], [0.13, 0.24], [0.09, 0.44]], 5, i % 3 ? 0x5b2f52 : 0x7b3f63)) }
+  if (near(b)) for (const i of range(6)) { const p = at((fleck(i, 1) * 2 - 1) * (X - 0.4), (i + 0.7) / 6.6); b.at(p[0], p[1] - 0.42, p[2], () => b.lathe([[0, 0], [0.13, 0.24], [0.09, 0.44]], 4, i % 3 ? 0x5b2f52 : 0x7b3f63)) }
 }
 function vineStem(b) { // where it grows from the ground: one old stem, thick as a man
   if (!b.level) return
@@ -437,7 +437,7 @@ function liviaFloor(b) { // 12 m of the court: a paved walk round grass and clip
   const X = 6, z0 = -16.3, z1 = 16.3
   flat(b, -X, X, z0, z1, FLOOR, b.level ? 0xe9d8b4 : 0xa9a86a); if (!b.level) return
   for (const s of both) { const a = s > 0 ? 1.9 : -11, c = s > 0 ? 11 : -1.9; flat(b, -4.9, 4.9, a, c, FLOOR + 0.03, 0x93a552); if (!near(b)) continue; flat(b, -3.6, 3.6, a + 1.2, c - 1.2, FLOOR + 0.05, 0x809848)
-    for (const t of both) { b.box(t * 4.9, FLOOR, (a + c) / 2, 0.3, 0.17, c - a, GREEN, 'lrt'); b.box(0, FLOOR, t > 0 ? c : a, 9.8, 0.17, 0.3, GREEN, 'fbt') } for (const i of range(4)) { const x = -3 + i * 2, z = (a + c) / 2 + (i % 2 ? 1.6 : -1.6); for (const j of range(3)) b.at(x + 0.34 * cos(j * 2.1 + i), FLOOR + 0.05, z + 0.34 * sin(j * 2.1 + i), () => b.lathe([[0.11, 0], [0, 0.13]], 3, [0xd4553c, 0xf0dfbc, 0xc7588a][i % 3])) } }
+    for (const t of both) { b.box(t * 4.9, FLOOR, (a + c) / 2, 0.3, 0.17, c - a, GREEN, 'lrt'); b.box(0, FLOOR, t > 0 ? c : a, 9.8, 0.17, 0.3, GREEN, 'fbt') } for (const i of range(4)) { const x = -3 + i * 2, z = (a + c) / 2 + (i % 2 ? 1.6 : -1.6); for (const j of range(2)) b.at(x + 0.3 * cos(j * 2.6 + i), FLOOR + 0.05, z + 0.3 * sin(j * 2.6 + i), () => b.lathe([[0.11, 0], [0, 0.13]], 3, [0xd4553c, 0xf0dfbc, 0xc7588a][i % 3])) } }
 }
 // ---------------------------------------------------------------- somebody at work, and a bench
 const teller = (b) => man(b, 0, 0, 0, { hands: [[-0.26, 1.15, 0.5], [0.22, 1.32, 0.44]], y: 0 })
