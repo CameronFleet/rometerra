@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 8,
  "credit": "Music by Tiro. Recorded instruments: VSCO 2 CE and VCSL by Versilian Studios (CC0).",
  "pieces": [
   {
@@ -7,7 +7,8 @@
    "title": "Nobody Home",
    "line": "A letter, a long street, and the wrong door. Twice.",
    "where": [
-    "street"
+    "street",
+    "feud"
    ],
    "plays": 3,
    "rest": [
@@ -86,8 +87,7 @@
    "title": "Last Boat Out",
    "line": "He knocks once. The sea doesn't answer.",
    "where": [
-    "ostia-dusk",
-    "ostia"
+    "ostia-dusk"
    ],
    "plays": 2,
    "rest": [
@@ -382,6 +382,930 @@
    "every": 62.223333,
    "lead": 0.3,
    "bar": 4.444524
+  },
+  {
+   "id": "title",
+   "title": "All Roads",
+   "line": "The tune in its good cloak.",
+   "song": {
+    "file": "title-song.mp3",
+    "kB": 1254,
+    "seconds": 89.504,
+    "lufs": -17.0
+   },
+   "bar": 3.157917
+  },
+  {
+   "id": "velabrum",
+   "title": "Mind the Cart",
+   "line": "Six pipers, one note each, and a cart with a square wheel.",
+   "where": [
+    "velabrum",
+    "forum-boarium",
+    "forum-holitorium",
+    "forum-of-trajan"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "velabrum-1.mp3",
+     "kB": 588,
+     "lufs": -18.1
+    },
+    {
+     "file": "velabrum-2.mp3",
+     "kB": 587,
+     "lufs": -18.2
+    }
+   ],
+   "song": {
+    "file": "velabrum-song.mp3",
+    "kB": 1454,
+    "seconds": 90.813,
+    "lufs": -18.1
+   },
+   "every": 40.91,
+   "lead": 0.3,
+   "bar": 2.0455
+  },
+  {
+   "id": "subura",
+   "title": "Fourth Floor, No Stairs",
+   "line": "Every floor keeps its own time.",
+   "where": [
+    "subura",
+    "carinae"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "subura-1-v2.mp3",
+     "kB": 593,
+     "lufs": -18.2
+    },
+    {
+     "file": "subura-2-v2.mp3",
+     "kB": 593,
+     "lufs": -18.2
+    }
+   ],
+   "song": {
+    "file": "subura-song-v2.mp3",
+    "kB": 1311,
+    "seconds": 93.567,
+    "lufs": -18.3
+   },
+   "every": 41.38,
+   "lead": 0.3,
+   "bar": 2.069
+  },
+  {
+   "id": "night",
+   "title": "The Baker Is Up",
+   "line": "One lit window, and dough.",
+   "where": [
+    "night"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "night-1.mp3",
+     "kB": 731,
+     "lufs": -18.0
+    },
+    {
+     "file": "night-2.mp3",
+     "kB": 731,
+     "lufs": -19.0
+    }
+   ],
+   "song": {
+    "file": "night-song.mp3",
+    "kB": 1379,
+    "seconds": 114.851,
+    "lufs": -18.5
+   },
+   "every": 49.656667,
+   "lead": 0.3,
+   "bar": 3.103542
+  },
+  {
+   "id": "tavern",
+   "title": "Fish Stew Again",
+   "line": "Everybody knows it, up to the second verse.",
+   "where": [
+    "tavern",
+    "salt-quay",
+    "tiber-bank",
+    "ripa-tiberis"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "tavern-1-v2.mp3",
+     "kB": 521,
+     "lufs": -18.1
+    },
+    {
+     "file": "tavern-2-v2.mp3",
+     "kB": 521,
+     "lufs": -18.3
+    }
+   ],
+   "song": {
+    "file": "tavern-song-v2.mp3",
+    "kB": 1315,
+    "seconds": 82.129,
+    "lufs": -18.2
+   },
+   "every": 36.226667,
+   "lead": 0.3,
+   "bar": 1.132083
+  },
+  {
+   "id": "cacus",
+   "title": "What the Hill Ate",
+   "line": "It is under the Aventine, and it is awake.",
+   "where": [
+    "cacus"
+   ],
+   "phases": [
+    {
+     "file": "cacus-1.mp3",
+     "kB": 422,
+     "lufs": -18.5
+    },
+    {
+     "file": "cacus-2.mp3",
+     "kB": 422,
+     "lufs": -24.9
+    },
+    {
+     "file": "cacus-3.mp3",
+     "kB": 422,
+     "lufs": -23.1
+    }
+   ],
+   "song": {
+    "file": "cacus-song.mp3",
+    "kB": 1225,
+    "seconds": 102.048,
+    "lufs": -17.7
+   },
+   "loop": [
+    0.5,
+    29.59
+   ],
+   "bar": 3.63625
+  },
+  {
+   "id": "street2",
+   "title": "Second Address on the Left",
+   "line": "He whistles. Nothing else is happening.",
+   "where": [
+    "street",
+    "feud"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "street2-1.mp3",
+     "kB": 551,
+     "lufs": -18.1
+    },
+    {
+     "file": "street2-2.mp3",
+     "kB": 548,
+     "lufs": -19.1
+    }
+   ],
+   "song": {
+    "file": "street2-song.mp3",
+    "kB": 1409,
+    "seconds": 87.987,
+    "lufs": -18.6
+   },
+   "every": 38.4,
+   "lead": 0.3,
+   "bar": 2.4
+  },
+  {
+   "id": "ostia",
+   "title": "Pull, You Dogs",
+   "line": "One man sings, a ship’s length of men answers.",
+   "where": [
+    "ostia"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "ostia-1.mp3",
+     "kB": 729,
+     "lufs": -18.1
+    },
+    {
+     "file": "ostia-2.mp3",
+     "kB": 732,
+     "lufs": -17.5
+    }
+   ],
+   "song": {
+    "file": "ostia-song.mp3",
+    "kB": 1374,
+    "seconds": 114.4,
+    "lufs": -17.9
+   },
+   "every": 50.526667,
+   "lead": 0.3,
+   "bar": 3.157917
+  },
+  {
+   "id": "pontia",
+   "title": "Bigger Letters",
+   "line": "Pontia paints the bill: one letter, two letters, three.",
+   "where": [
+    "arena-gate"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "pontia-1.mp3",
+     "kB": 497,
+     "lufs": -18.1
+    },
+    {
+     "file": "pontia-2.mp3",
+     "kB": 497,
+     "lufs": -18.1
+    }
+   ],
+   "song": {
+    "file": "pontia-song.mp3",
+    "kB": 1250,
+    "seconds": 78.079,
+    "lufs": -18.1
+   },
+   "every": 34.286667,
+   "lead": 0.3,
+   "bar": 2.142917
+  },
+  {
+   "id": "stable",
+   "title": "Tonsor Is Thinking",
+   "line": "Four horses. Three of them walk.",
+   "where": [
+    "stable",
+    "circus-maximus"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "stable-1.mp3",
+     "kB": 621,
+     "lufs": -18.1
+    },
+    {
+     "file": "stable-2.mp3",
+     "kB": 621,
+     "lufs": -18.7
+    }
+   ],
+   "song": {
+    "file": "stable-song.mp3",
+    "kB": 1387,
+    "seconds": 98.993,
+    "lufs": -18.5
+   },
+   "every": 43.636667,
+   "lead": 0.3,
+   "bar": 2.727292
+  },
+  {
+   "id": "gardens",
+   "title": "Somebody Else’s Garden",
+   "line": "Shade, bees, and a gardener.",
+   "where": [
+    "gardens"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "gardens-1.mp3",
+     "kB": 545,
+     "lufs": -18.0
+    },
+    {
+     "file": "gardens-2.mp3",
+     "kB": 545,
+     "lufs": -19.6
+    }
+   ],
+   "song": {
+    "file": "gardens-song.mp3",
+    "kB": 1341,
+    "seconds": 83.758,
+    "lufs": -18.7
+   },
+   "every": 36.923333,
+   "lead": 0.3,
+   "bar": 2.307708
+  },
+  {
+   "id": "tombs",
+   "title": "The Long Way to Bovillae",
+   "line": "Two pipes walk behind somebody, telling stories about him.",
+   "where": [
+    "tombs",
+    "porta-capena",
+    "via-latina",
+    "via-ostiensis"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "tombs-1.mp3",
+     "kB": 704,
+     "lufs": -18.1
+    },
+    {
+     "file": "tombs-2.mp3",
+     "kB": 704,
+     "lufs": -18.4
+    }
+   ],
+   "song": {
+    "file": "tombs-song.mp3",
+    "kB": 1335,
+    "seconds": 111.156,
+    "lufs": -18.3
+   },
+   "every": 48.0,
+   "lead": 0.3,
+   "bar": 3.0
+  },
+  {
+   "id": "shutters",
+   "title": "Shutters",
+   "line": "Everybody has gone. One loose board has the street to itself.",
+   "where": [
+    "flight"
+   ],
+   "plays": 1,
+   "rest": [
+    90,
+    180
+   ],
+   "passes": [
+    {
+     "file": "shutters-1.mp3",
+     "kB": 770,
+     "lufs": -19.0
+    },
+    {
+     "file": "shutters-2.mp3",
+     "kB": 770,
+     "lufs": -20.5
+    }
+   ],
+   "song": {
+    "file": "shutters-song.mp3",
+    "kB": 1477,
+    "seconds": 122.977,
+    "lufs": -19.9
+   },
+   "every": 52.94,
+   "lead": 0.3,
+   "bar": 4.411667
+  },
+  {
+   "id": "legions",
+   "title": "Thirteen Miles of Dust",
+   "line": "They come, they pass, and one of them is out of step.",
+   "where": [
+    "legions"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "legions-1.mp3",
+     "kB": 707,
+     "lufs": -19.6
+    },
+    {
+     "file": "legions-2.mp3",
+     "kB": 706,
+     "lufs": -20.5
+    }
+   ],
+   "song": {
+    "file": "legions-song.mp3",
+    "kB": 1305,
+    "seconds": 108.696,
+    "lufs": -20.2
+   },
+   "every": 49.656667,
+   "lead": 0.3,
+   "bar": 2.069028
+  },
+  {
+   "id": "training",
+   "title": "Hold It Up Properly",
+   "line": "He shows them once. They all do something else.",
+   "where": [
+    "training"
+   ],
+   "plays": 2,
+   "rest": [
+    30,
+    60
+   ],
+   "passes": [
+    {
+     "file": "training-1.mp3",
+     "kB": 530,
+     "lufs": -18.1
+    },
+    {
+     "file": "training-2.mp3",
+     "kB": 530,
+     "lufs": -18.1
+    }
+   ],
+   "song": {
+    "file": "training-song.mp3",
+    "kB": 1324,
+    "seconds": 82.696,
+    "lufs": -18.3
+   },
+   "every": 36.923333,
+   "lead": 0.3,
+   "bar": 2.307708
+  },
+  {
+   "id": "feud",
+   "title": "One Street, Two Gangs",
+   "line": "Two tunes. Neither gang will be told it is the same one.",
+   "where": [
+    "feud"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "feud-1.mp3",
+     "kB": 420,
+     "lufs": -18.1
+    },
+    {
+     "file": "feud-2.mp3",
+     "kB": 420,
+     "lufs": -17.3
+    }
+   ],
+   "song": {
+    "file": "feud-song.mp3",
+    "kB": 1053,
+    "seconds": 65.706,
+    "lufs": -17.7
+   },
+   "every": 28.966667,
+   "lead": 0.3,
+   "bar": 1.810417
+  },
+  {
+   "id": "capitol",
+   "title": "Geese on Duty",
+   "line": "A horn on its dignity, and Juno’s geese, who heard something.",
+   "where": [
+    "capitoline"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "capitol-1.mp3",
+     "kB": 720,
+     "lufs": -18.1
+    },
+    {
+     "file": "capitol-2.mp3",
+     "kB": 722,
+     "lufs": -20.0
+    }
+   ],
+   "song": {
+    "file": "capitol-song.mp3",
+    "kB": 1354,
+    "seconds": 112.793,
+    "lufs": -18.9
+   },
+   "every": 49.09,
+   "lead": 0.3,
+   "bar": 2.045417
+  },
+  {
+   "id": "leftbank",
+   "title": "Left Bank",
+   "line": "The other side of the river, where the ferry takes its time.",
+   "where": [
+    "trans-tiberim",
+    "janiculum",
+    "insula-tiberina"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "leftbank-1.mp3",
+     "kB": 574,
+     "lufs": -18.1
+    },
+    {
+     "file": "leftbank-2.mp3",
+     "kB": 574,
+     "lufs": -19.2
+    }
+   ],
+   "song": {
+    "file": "leftbank-song.mp3",
+    "kB": 1286,
+    "seconds": 91.76,
+    "lufs": -18.7
+   },
+   "every": 39.623333,
+   "lead": 0.3,
+   "bar": 2.830238
+  },
+  {
+   "id": "aventine",
+   "title": "Twelve Trades and a Hill",
+   "line": "Everybody hammers for himself. For ten seconds it is music.",
+   "where": [
+    "aventinus",
+    "piscina-publica"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "aventine-1.mp3",
+     "kB": 597,
+     "lufs": -18.1
+    },
+    {
+     "file": "aventine-2.mp3",
+     "kB": 594,
+     "lufs": -17.3
+    }
+   ],
+   "song": {
+    "file": "aventine-song.mp3",
+    "kB": 1311,
+    "seconds": 93.571,
+    "lufs": -17.7
+   },
+   "every": 41.38,
+   "lead": 0.3,
+   "bar": 2.069
+  },
+  {
+   "id": "campus",
+   "title": "Lap of the Field",
+   "line": "One runner, open air, and a stitch.",
+   "where": [
+    "campus-martius",
+    "circus-flaminius",
+    "via-lata"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "campus-1.mp3",
+     "kB": 552,
+     "lufs": -18.1
+    },
+    {
+     "file": "campus-2.mp3",
+     "kB": 552,
+     "lufs": -19.1
+    }
+   ],
+   "song": {
+    "file": "campus-song.mp3",
+    "kB": 1360,
+    "seconds": 84.901,
+    "lufs": -18.6
+   },
+   "every": 37.893333,
+   "lead": 0.3,
+   "bar": 1.184167
+  },
+  {
+   "id": "greatbaths",
+   "title": "Plenty of Hot Water",
+   "line": "An organ, two rooms away, and drips.",
+   "where": [
+    "baths-of-caracalla",
+    "baths-of-diocletian",
+    "baths-of-trajan",
+    "baths-of-nero",
+    "baths-of-constantine",
+    "baths-of-agrippa"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "greatbaths-1.mp3",
+     "kB": 684,
+     "lufs": -19.1
+    },
+    {
+     "file": "greatbaths-2.mp3",
+     "kB": 685,
+     "lufs": -18.2
+    }
+   ],
+   "song": {
+    "file": "greatbaths-song.mp3",
+    "kB": 1259,
+    "seconds": 104.84,
+    "lufs": -18.6
+   },
+   "every": 45.0,
+   "lead": 0.3,
+   "bar": 3.75
+  },
+  {
+   "id": "badnews",
+   "title": "Bad News",
+   "line": "One long thought.",
+   "where": [
+    "flight"
+   ],
+   "plays": 1,
+   "rest": [
+    90,
+    180
+   ],
+   "passes": [
+    {
+     "file": "badnews-1.mp3",
+     "kB": 616,
+     "lufs": -20.0
+    },
+    {
+     "file": "badnews-2.mp3",
+     "kB": 617,
+     "lufs": -19.4
+    }
+   ],
+   "song": {
+    "file": "badnews-song.mp3",
+    "kB": 1392,
+    "seconds": 99.347,
+    "lufs": -19.7
+   },
+   "every": 42.856667,
+   "lead": 0.3,
+   "bar": 4.285667
+  },
+  {
+   "id": "echo",
+   "title": "Mind the Echo",
+   "line": "He tries a phrase. The hall repeats it. He tries a cough.",
+   "where": [
+    "inside"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "echo-1.mp3",
+     "kB": 627,
+     "lufs": -19.2
+    },
+    {
+     "file": "echo-2.mp3",
+     "kB": 628,
+     "lufs": -19.8
+    }
+   ],
+   "song": {
+    "file": "echo-song.mp3",
+    "kB": 1321,
+    "seconds": 94.312,
+    "lufs": -19.5
+   },
+   "every": 41.74,
+   "lead": 0.3,
+   "bar": 2.60875
+  },
+  {
+   "id": "shore",
+   "title": "Boat Without a Captain",
+   "line": "Swell, gulls, and nobody aboard.",
+   "where": [
+    "ostia-the-beach",
+    "ostia-the-cove",
+    "ostia-the-river-mouth",
+    "ostia-the-pine-woods",
+    "ostia-the-salt-marsh"
+   ],
+   "plays": 2,
+   "rest": [
+    60,
+    120
+   ],
+   "passes": [
+    {
+     "file": "shore-1.mp3",
+     "kB": 614,
+     "lufs": -19.1
+    },
+    {
+     "file": "shore-2.mp3",
+     "kB": 614,
+     "lufs": -19.9
+    }
+   ],
+   "song": {
+    "file": "shore-song.mp3",
+    "kB": 1296,
+    "seconds": 92.489,
+    "lufs": -19.7
+   },
+   "every": 41.74,
+   "lead": 0.3,
+   "bar": 2.60875
+  },
+  {
+   "id": "auction",
+   "title": "Going, Going",
+   "line": "He talks on one note. Every bid is one step higher.",
+   "where": [
+    "auction"
+   ],
+   "plays": 2,
+   "rest": [
+    20,
+    40
+   ],
+   "passes": [
+    {
+     "file": "auction-1.mp3",
+     "kB": 400,
+     "lufs": -18.1
+    },
+    {
+     "file": "auction-2.mp3",
+     "kB": 400,
+     "lufs": -18.0
+    }
+   ],
+   "song": {
+    "file": "auction-song.mp3",
+    "kB": 971,
+    "seconds": 60.648,
+    "lufs": -18.1
+   },
+   "every": 27.43,
+   "lead": 0.3,
+   "bar": 1.714375
+  },
+  {
+   "id": "tavern2",
+   "title": "Whose Round Is It",
+   "line": "Four men, one bill, and suddenly everybody looks at the ceiling.",
+   "where": [
+    "tavern"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "tavern2-1.mp3",
+     "kB": 455,
+     "lufs": -18.1
+    },
+    {
+     "file": "tavern2-2.mp3",
+     "kB": 455,
+     "lufs": -18.2
+    }
+   ],
+   "song": {
+    "file": "tavern2-song.mp3",
+    "kB": 1132,
+    "seconds": 70.68,
+    "lufs": -18.2
+   },
+   "every": 32.0,
+   "lead": 0.3,
+   "bar": 2.0
+  },
+  {
+   "id": "shop",
+   "title": "Three for Two",
+   "line": "He names a price. The other one names a lower price.",
+   "where": [
+    "shop"
+   ],
+   "plays": 2,
+   "rest": [
+    45,
+    90
+   ],
+   "passes": [
+    {
+     "file": "shop-1.mp3",
+     "kB": 572,
+     "lufs": -18.1
+    },
+    {
+     "file": "shop-2.mp3",
+     "kB": 572,
+     "lufs": -18.3
+    }
+   ],
+   "song": {
+    "file": "shop-song.mp3",
+    "kB": 1386,
+    "seconds": 86.573,
+    "lufs": -18.2
+   },
+   "every": 40.0,
+   "lead": 0.3,
+   "bar": 1.666667
   }
  ]
 }
