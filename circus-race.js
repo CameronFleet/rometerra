@@ -1,7 +1,7 @@
 // The races, seen from the street: Celsa and Tonsor outside the starting gates, and the way in. The race itself
 // (chariot-view.js and its models) is fetched when somebody first climbs in.
 // One main.js stage: circus = circusStage({...}); circus.frame(t) in the loop, .pick on a tap, .key on a key, .act for its buttons.
-import { great, without, inGreat } from './great.js'
+import { great, without, inGreat, lowMiddle } from './great.js'
 import { registerBoss } from './registry.js'
 import { quests as registry } from './quests/index.js'
 import { missing } from './quests.js'
@@ -154,7 +154,7 @@ export function circusStage(ctx) {
     if (label.hidden && inside() && !ctx.busy() && document.querySelector('#veil').hidden && !document.body.classList.contains('opening')) {
       name('here')
       label.hidden = false
-      label.style.transform = `translate(${round(innerWidth / 2)}px,${round(innerHeight - (innerHeight < 460 ? 118 : 236))}px)`
+      label.style.transform = `translate(${lowMiddle().join('px,')}px) translate(calc(44px - 50%))`
     }
     // Once, in a quiet moment, that there is something at the Circus.
     if (s.flags?.['race-told'] || s.quests?.[QUEST]) return

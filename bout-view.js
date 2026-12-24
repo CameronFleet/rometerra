@@ -11,7 +11,7 @@ import { animate, strikePose, turn } from './animation.js'
 import { elevation as hill } from './geography.js'
 import { deck } from './landmarks.js'
 import { walkable, sites } from './world.js'
-import { great, within, inGreat, without, shut } from './great.js'
+import { great, within, inGreat, lowMiddle, without, shut } from './great.js'
 import { inShape } from './foes.js'
 import { registerBoss } from './registry.js'
 import { fixedParts, keepClear, fightMarks, foeLabel, shake } from './fight-marks.js'
@@ -363,7 +363,7 @@ export function sandStage(ctx) {
     let [x, y, z] = view.screen(gate, 2.75)
     // Clear of the plaque, the map and the bar below. Near her it is always there, at the edge if she is out of the picture.
     const flat = innerHeight < 480, x0 = 78, x1 = innerWidth - 78, y0 = flat ? 122 : 272, y1 = innerHeight - (flat ? 128 : 170), out = z < 0 || z > 1
-    if (d > 26) return (label.hidden = false), void (label.style.transform = 'translate(' + Math.round(innerWidth / 2) + 'px,' + Math.round(innerHeight - (flat ? 118 : 236)) + 'px)')
+    if (d > 26) return (label.hidden = false), void (label.style.transform = 'translate(' + lowMiddle().join('px,') + 'px) translateY(24px)')
     if (d > 8.5 && (out || x < 40 || x > innerWidth - 40 || y < (flat ? 50 : 150) || y > innerHeight - (flat ? 50 : 150))) return
     if (out) (x = innerWidth / 2), (y = y1)
     if (d <= 8.5) (x = max(x0, min(x1, x))), (y = max(y0, min(y1, y)))
