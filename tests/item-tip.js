@@ -1,5 +1,6 @@
 // The panel beside an item, with a real mouse and keyboard in Chrome at laptop size (item-tip.js; its words: item-tip.test.js).
-//   node tests/item-tip.js <pictures folder>       The most important first; one browser, about two minutes.
+//   node tests/item-tip.js <pictures folder> [inventory | equipment | shop | hands | scales | 'not docked' | title]
+//       The most important first; one browser, about two minutes.
 import { once } from 'node:events'
 import { mkdirSync } from 'node:fs'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'; process.env.PORT = '0'; process.env.ROME_MAP ??= '2'
@@ -26,7 +27,7 @@ await page.waitForFunction(() => window.__t?.view, null, { timeout: 90000 })
 await page.locator('#begin').click(); await wait(2500)
 for (let i = 0; i < 20; i++) { const b = page.locator('#questCard:not([hidden]) button, #skipLine:not([disabled])').first(); if (!(await b.isVisible().catch(() => false))) break; await b.click(); await wait(300) }
 const shot = (n) => page.screenshot({ path: out + '/' + n + '.jpg', type: 'jpeg', quality: 88 })
-const tip = () => page.evaluate(() => { const e = document.querySelector('#itemTip'), r = e.getBoundingClientRect(), q = document.querySelector('[aria-describedby="itemTip"]'), i = q?.getBoundingClientRect(); return { n: document.querySelectorAll('#itemTip').length, open: !e.hidden, text: e.innerText.replace(/\s+/g, ' '), inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, clear: !i || r.right <= i.left || r.left >= i.right || r.bottom <= i.top || r.top >= i.bottom, cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, on: q ? q.dataset.act || q.dataset.item || q.closest('[data-item]')?.dataset.item : '', size: Math.round(r.width) + 'x' + Math.round(r.height), font: getComputedStyle(e).fontSize } })
+const tip = () => page.evaluate(() => { const e = document.querySelector('#itemTip'), r = e.getBoundingClientRect(), q = document.querySelector('[aria-describedby="itemTip"]'), i = q?.getBoundingClientRect(); return { n: document.querySelectorAll('#itemTip').length, open: !e.hidden, text: e.innerText.replace(/\s+/g, ' '), inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, clear: !i || r.right <= i.left || r.left >= i.right || r.bottom <= i.top || r.top >= i.bottom, cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, on: q ? q.closest('[data-item]')?.dataset.item || q.dataset.act : '', size: Math.round(r.width) + 'x' + Math.round(r.height), font: getComputedStyle(e).fontSize } })
 const off = () => page.mouse.move(300, 400)
 // Every item in the open panel, one after another under the mouse.
 async function sweep(root, what) {
@@ -41,7 +42,8 @@ async function sweep(root, what) {
   await off(); ok(!(await tip()).open, what + ': gone when the mouse leaves')
 }
 const over = async (sel) => { const q = page.locator(sel).first(); await q.scrollIntoViewIfNeeded(); await q.hover(); await wait(60); return tip() }
-const step = async (name, f) => { try { await f() } catch (e) { ok(false, name + ' ' + e.message.slice(0, 400)); await shot('failed-' + name).catch(() => {}) } console.log('  ' + name + ', ' + Math.round((Date.now() - t0) / 1000) + ' s') }
+const only = process.argv.slice(3) // (names of steps; none: all of them)
+const step = async (name, f) => { if (only.length && !only.includes(name)) return; try { await f() } catch (e) { ok(false, name + ' ' + e.message.slice(0, 400)); await shot('failed-' + name).catch(() => {}) } console.log('  ' + name + ', ' + Math.round((Date.now() - t0) / 1000) + ' s') }
 const size = async (w, h, scale) => { await page.setViewportSize({ width: w, height: h }); await page.evaluate((v) => { v === 100 ? delete __t.s.uiScale : (__t.s.uiScale = v); __t.relayout() }, scale || 100); await wait(500) }
 const D = '#dock [data-act="'
 await step('inventory', async () => {
@@ -95,7 +97,9 @@ await step('not docked', async () => {
 // The title of a game from before Ink and Wax: its two lines about the new story in the middle, clear of the button; and as it was before (.newStory margin 4px 0 0).
 await step('title', async () => {
   await page.context().close()
-  const old = JSON.stringify(saveFile(saves['just past the First Day']()))
+  const before = saves['the middle']()
+  before.quests = {}; delete before.opening; delete before.focus // (a journey from before Ink and Wax)
+  const old = JSON.stringify(saveFile(before))
   for (const [w, h, phone] of [[1440, 900], [1280, 680], [393, 659, true], [734, 343, true]]) {
     const c = await browser.newContext({ viewport: { width: w, height: h }, ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) }), q = await c.newPage(), name = 'title-' + w + 'x' + h
     await q.addInitScript(([k, t]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, t) }, [saveKey, old])
