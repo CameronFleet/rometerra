@@ -80,6 +80,7 @@ for (const k of ['kit-bigbaths.js', 'kit-bigbaths-far.js', 'kit-bigbaths-near.js
 for (const k of ['kit-tombs.js', 'kit-tombs-far.js', 'kit-tombs-near.js']) publicFiles.add(k)
 for (const k of ['kit-arches.js', 'kit-arches-far.js', 'kit-arches-near.js']) publicFiles.add(k)
 for (const k of ['kit-theatres.js', 'kit-theatres-far.js', 'kit-theatres-near.js']) publicFiles.add(k)
+for (const k of ['kit-oneoffs.js', 'kit-oneoffs-far.js', 'kit-oneoffs-near.js']) publicFiles.add(k)
 for (const k of ['kit-view.js', ...['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges'].flatMap((q) => ['kit-' + q + '.js', 'kit-' + q + '-far.js', 'kit-' + q + '-near.js'])]) publicFiles.add(k)
 for (const k of ['bout.js', 'bout-net.js', 'bout-net-view.js', 'bout-odds.js', 'bout-types.js', 'bout-types-view.js', 'gladiator-kit.js', 'bout-record.js', 'bout-view.js', 'sand-sound.js', 'quests/sand.js', 'quests/text-sand.js']) publicFiles.add(k) // games: bouts in the Colosseum
 publicFiles.add('detail.js') // the sliders for how far and how finely the city is drawn
