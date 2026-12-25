@@ -44,7 +44,7 @@ makers.push(({ T, to, pace, noise, lotOf, leave, finish, ease, mix }) => ({ haul
 
 // ---- The javelin range: three javelins stand beside him; he takes one, draws back, steps and throws, three times. No score.
 stations.push({ id: 'javelins', kind: 'javelins', lot: 'northtargets', u: RANGE.mine, v: RANGE.v, y: FIELD, yaw: PI, near: (u, v) => abs(u - RANGE.mine) < 3.2 && v > 6 && v < 14.5 })
-Object.assign(lookFrom, { javelins: [0.55, 0.24, 10.5] })
+Object.assign(lookFrom, { javelins: [-0.42, 0.2, 11.5] })
 Object.assign(noise, { javelinfly: [1300, 0.25, 0.12, 0], javelinhit: [330, 0.12, 0.4, 95] })
 makers.push(({ T, to, pace, noise, handAt, lotOf, still, thing, finish, ease, mix }) => ({ javelins: {
   start(c) { const th = thing(c.q.id); if (th.m >= 3) th.m = 0; c.g = still() ? null : lotOf(c.o.id)?.sim.groups.find((g) => g.does === 'rangethrow'); c.g?.R.join(c.g); to('wait') },

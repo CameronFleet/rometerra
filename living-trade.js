@@ -151,7 +151,7 @@ const D1 = {}
 
 // ---------------------------------------------------------------- The javelin range: five marks before a bank of earth, straw men and round butts (kit-farms.js `targets`). Three men throw,
 // two each, on the word; then all of them go and pull theirs out. While Lucius throws nobody walks forward.
-export const RANGE = { v: 10.2, lanes: [-8.4, 0, 8.4], mine: -4.2, T: 4.4, go: 1.95, fly: 0.72, marks: [[0.26, 2.02, 1.14], [0.04, 1.72, 1.12]], butt: [[0.42, 2.38, 1.2], [-0.4, 1.78, 1.22], [0.1, 2.12, 1.24]] }
+export const RANGE = { v: 10.2, lanes: [-8.4, 0, 8.4], mine: 4.2, T: 4.4, go: 1.95, fly: 0.72, marks: [[0.26, 2.02, 1.14], [0.04, 1.72, 1.12]], butt: [[0.42, 2.38, 1.2], [-0.4, 1.78, 1.22], [0.1, 2.12, 1.24]] }
 places.northtargets = { laid: FIELD, list: () => [
   ...RANGE.lanes.map((x, i) => ({ id: 'northtargets-throw-' + (i + 1), x, z: RANGE.v, y: FIELD, yaw: PI, does: 'rangethrow', role: 'man', i, stays: true, with: 'northtargets-throw-4', look: man([RED, WINE, RUST][i]), first: true })),
   { id: 'northtargets-throw-4', x: 11.6, z: 8.6, y: FIELD, yaw: -PI / 2 - 0.4, does: 'rangethrow', role: 'word', stays: true, look: man(WOOL, { hair: 0xb8b4aa }), first: true },
