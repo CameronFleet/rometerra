@@ -165,9 +165,15 @@ const high = () => {
   for (let i = climb.first; i <= climb.bay; i++) for (let d = 10.9; d < 25; d += 0.9) for (const u of [0.06, 0.28, 0.5, 0.72, 0.94]) out.push(on(edge[i] + (edge[i + 1] - edge[i]) * u, d))
   return out.filter(([x, z]) => floor(x, z) > 3.9)
 }
+// Who walks the steps between the rows: out of a door on the level walk, along to the steps, and down among the knights or up among the citizens.
+const paths = () => [4, 12, 28, 36, 44, 52, 68, 76].map((i, k) => {
+  const m = mid(i), door = mid(i + 2), d0 = 20, [from, to] = k % 2 ? [19.2, 11.6] : [20.7, 30.2], put = (a, d, y) => { const p = on(a, d); return [p[0], y, p[1]] }
+  const soft = (d) => [-0.36, -0.12, 0.12, 0.36].reduce((s, u) => s + seatY(d + u, true) / 4, 0)
+  return [put(door, 19.45, walks[1].y), ...[0, 1, 2, 3, 4].map((n) => put(door + ((m - door) * n) / 4, d0, walks[1].y)), ...Array.from({ length: 13 }, (_, n) => { const d = from + ((to - from) * n) / 12; return put(m, d, soft(d)) })]
+})
 // Shares for the dial: `ordinary` looks as full as the arena in the game before this one. Far crowd from `far` metres off the middle, none past `none`.
 export const crowd = {
-  empty: 0, tenth: 0.1, ordinary: 0.88, full: 1, far: 170, none: 270, rows,
+  empty: 0, tenth: 0.1, ordinary: 0.88, full: 1, far: 170, none: 270, rows, paths,
   options: { seed: 80, turn: 1, clusters: 0.4, triangles: 40000, extra,
     favour: (x, y, z) => 0.15 - 0.15 * (z / B),
     views: [

@@ -2,7 +2,7 @@
 // Three separate parts. No three.js is loaded here: crowd() is handed the one the page already has.
 //   fill(rows, options)  who sits where: plain data, the same every time for the same seed
 //   figures              the meshes: seated and standing, seated ones in three grades (fine, plain, slight); and `clump`, a few neighbours from far off
-//   crowd(T, people)     draws them: at most 5 draws near and 1 far. .share(0..1) .cheer(0..1) .wave(0..1) .time(seconds) .lamp(0..1) .version('near' | 'far' | 'none')
+//   crowd(T, people)     draws them: at most 6 draws near and 1 far. { paths }: who walks the steps between the rows, selling, or late. .share(0..1) .cheer(0..1) .wave(0..1) .time(seconds) .lamp(0..1) .version('near' | 'far' | 'none')
 //     .leap(0..1) up from their seats all at once; .boo(0..1) fists and leaning forward; .look(x, z, 0..1) where heads turn; .stir(x, z, reach, 0..1) those round a
 //     spot are the loudest, so a race draws a wave of people along with it. By themselves they sway, clap, look about and lean over to a neighbour.
 // Reduced motion: the crowd moves only when it is told to. For people who ask for less motion, hold the clock still, leave the wave at 0 and
@@ -16,7 +16,7 @@
 //   keep: true if the row must not be thinned out to meet `triangles` }
 // Everyone has a number `when`: they are there once the share reaches it. So turning the dial only changes how many are drawn, never who sits where.
 
-const pi = Math.PI, { sin, cos, hypot, min, max, floor, round, atan2 } = Math
+const pi = Math.PI, { sin, cos, hypot, min, max, floor, round, atan2, abs, sign } = Math
 
 // ---- Who: dress, hair and the marks the shader paints. Colours as the game's citizens wear them.
 const WHITE = [0xf6eedd, 0xefe4cd, 0xf3e9d6, 0xe9dcc2], WOOL = [0xe2d0ad, 0xd6bf97, 0xcbb089, 0xeadcc0], DYED = [0xb8432f, 0xd9892f, 0x2f7f7c, 0x35588c, 0xc4604a, 0x8d2f33, 0xe0a53c, 0x6d8a4a]
@@ -108,7 +108,7 @@ export function fill(rows, { seed = 1, room = 1.02, packed = 0.6, clusters = 0.6
   return people.sort((a, b) => a.when - b.when)
 }
 const kindOf = (p) => (p.stand ? 'standing' : ['slight', 'plain', 'seated'][p.grade])
-const price = (p) => figures[kindOf(p)].n
+const price = (p) => (kindOf(p) === 'slight' ? 4 : figures[kindOf(p)].n) // (their arms, added later, are not counted: or fewer would come)
 
 // ---- The meshes. A person faces +z; y = 0 is the seat, or the ground for those on their feet. part: 0 cloth, 1 skin, 2 hair.
 // up: how far a corner moves when the arms go up. Corners that are not shared keep the flat, faceted look.
@@ -152,9 +152,15 @@ export const figures = {
     quad([-w, y, f], [w, y, f], [w, t, f - 0.02], [-w, t, f - 0.02], 1); quad([-w, t, f - 0.02], [w, t, f - 0.02], [n, t - 0.03, k], [-n, t - 0.03, k], 2, 1.15)
     quad([w, y, f], [0, y, k], [n, t - 0.03, k], [w, t, f - 0.02], 2, 0.75, 0.95); quad([0, y, k], [-w, y, f], [-w, t, f - 0.02], [-n, t - 0.03, k], 2, 0.75, 0.95); tri([[0, y, k], [-n, t - 0.03, k], [n, t - 0.03, k]], 2, [0.75, 0.95, 0.95])
   }),
+  walker: mesh((tri, quad) => { // on his feet, with a tray before him (hair.a 1) or empty-handed (0)
+    trunk(quad, 0, 1.5, 0.42, 0.36, 0.28, 0.2, 0.55); head(quad, 1.52); for (const s of [-1, 1]) arm(tri, quad, s, 1.45, 0.9)
+    quad([-0.42, 0.96, 0.86], [0.42, 0.96, 0.86], [0.42, 0.96, 0.4], [-0.42, 0.96, 0.4], 3, 0.9); quad([-0.42, 0.84, 0.86], [0.42, 0.84, 0.86], [0.42, 1.0, 0.86], [-0.42, 1.0, 0.86], 3, 0.7)
+    for (const s of [-1, 1]) quad([s * 0.42, 0.84, 0.86], [s * 0.42, 0.84, 0.4], [s * 0.42, 1.0, 0.4], [s * 0.42, 1.0, 0.86], 3, 0.6)
+    for (const [x, z, k] of [[-0.24, 0.56, 1.5], [0.02, 0.7, 1.9], [0.25, 0.54, 1.6]]) { quad([x - 0.11, 0.96, z + 0.1], [x + 0.11, 0.96, z + 0.1], [x + 0.07, 1.1, z], [x - 0.07, 1.1, z], 3, k); tri([[x - 0.11, 0.96, z - 0.1], [x + 0.07, 1.1, z], [x - 0.07, 1.1, z]], 3, [k, k, k]) }
+  }),
   slight: mesh((tri, quad) => { // six triangles for the far stands: a robe, a head whose hair is painted on, and two arms, which show when they go up
     quad([-0.43, -0.05, 0.5], [0.43, -0.05, 0.5], [0.37, 0.8, 0.06], [-0.37, 0.8, 0.06], 0, 0.62, 1); quad([-0.25, 0.8, 0.24], [0.25, 0.8, 0.24], [0.23, 1.31, -0.06], [-0.23, 1.31, -0.06], 1)
-    for (const s of [-1, 1]) tri([[s * 0.26, 0.74, 0.1], [s * 0.44, 0.62, 0.16], [s * 0.3, 0.5, 0.34]], 1, [0.9, 0.9, 1.05], [null, null, [s * 0.2, 1.42, -0.3]])
+    for (const s of [-1, 1]) tri([[s * 0.27, 0.74, 0.02], [s * 0.3, 0.62, 0.05], [s * 0.22, 0.62, 0.05]], 1, [0.85, 1.05, 1.05], [null, [s * 0.24, 1.0, -0.02], [s * 0.18, 1.06, -0.02]])
   }),
   cloth: mesh((tri) => { // what some of them wave: a leaf in the raised right hand
     const at = [0.3, 0.8, 0.12]
@@ -164,6 +170,32 @@ export const figures = {
     quad([-0.5, 0.16, 0.42], [0.5, 0.16, 0.42], [0.5, 0.98, 0.02], [-0.5, 0.98, 0.02], 0, 0.75, 1)
     quad([-0.5, 0.94, 0.12], [0.5, 0.94, 0.12], [0.5, 1.42, -0.02], [-0.5, 1.42, -0.02], 2) // a strip of heads: the shader cuts the gaps between them
   }),
+}
+
+// ---- On the steps. A path runs from a doorway, [x, y, z] by [x, y, z]; he walks it, stops here and there to sell or to look for a seat, and goes back in.
+const PACE = 1.05, turned = (a) => atan2(sin(a), cos(a))
+export function stroll(path, k) {
+  const far = [0], sells = k % 3 !== 2, plan = []
+  for (let i = 1; i < path.length; i++) far.push(far[i - 1] + hypot(...path[i].map((v, j) => v - path[i - 1][j])))
+  const L = far.at(-1), rnd = (i) => { const v = sin((k + 1) * 12.9898 + i * 78.233) * 43758.5; return v - floor(v) }, stops = []
+  for (let s = 4 + 2 * rnd(0), i = 1; s < L - 0.3; s += (sells ? 3 : 6) + 2 * rnd(i++)) stops.push(s)
+  stops.push(L)
+  let t = 0, at = 0
+  const go = (s) => { const d = abs(s - at) / PACE; plan.push([t, t + d, at, s, 0]); t += d; at = s }, stay = (d, side) => { plan.push([t, t + d, at, at, side]); t += d }
+  stops.forEach((s, i) => { go(s); stay((sells ? 3.5 : 1.6) + 3 * rnd(20 + i), rnd(40 + i) < 0.5 ? 1 : -1) }); go(0)
+  const all = t + 6 + 14 * rnd(9), start = all * rnd(3)
+  let yaw = null, was = 0
+  return { sells, all, at(time) { // [x, y, z, yaw, arms 0..1, there 0 or 1]
+    const u = (time + start) % all, q = plan.find((q) => u < q[1])
+    if (!q) return (yaw = null), [...path[0], 0, 0, 0]
+    const s = q[2] + (q[3] - q[2]) * ((u - q[0]) / (q[1] - q[0])), back = q[4] ? 1 : sign(q[3] - q[2]) || 1
+    let i = 1; while (i < far.length - 1 && far[i] < s) i++
+    const a = path[i - 1], b = path[i], m = max(0, min(1, (s - far[i - 1]) / (far[i] - far[i - 1] || 1))), want = atan2((b[0] - a[0]) * back, (b[2] - a[2]) * back) + q[4] * 1.45
+    const dt = min(0.2, max(0, time - was)); was = time
+    yaw = yaw === null ? want : yaw + turned(want - yaw) * min(1, dt * 6)
+    const into = min(1, (u - q[0]) * 2, (q[1] - u) * 2)
+    return [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m + (q[4] ? 0 : 0.05 * abs(sin(s * 4.2))), a[2] + (b[2] - a[2]) * m, yaw, q[4] && sells ? into * (0.75 + 0.2 * sin(time * 5)) : 0, 1]
+  } }
 }
 
 // ---- From far off: neighbours of one row together, each clump with two of its people's own colours.
@@ -207,7 +239,13 @@ float jump=leap*step(own,.86)*smoothstep(own*.35,own*.35+.3,leap);
 float fist=boo*step(.3,own)*(.62+.26*sin(clock*9.+ph));
 float claps=joins*step(.52,own)*(1.-smoothstep(.55,.8,heat));
 shout=mix(shout,.4+.1*sin(clock*13.+ph),claps)*(1.-boo);
+#ifdef WALK
+jump=0.;fist=0.;claps=0.;shout=0.;joins=0.;
+#endif
 float high=max(max(max(shout,crest),jump*.9),max(fist,mood.z));
+#ifdef WALK
+high*=step(0.,position.x);
+#endif
 q+=up*high;
 #ifdef CLOTH
 vec3 hand=vec3(.3,1.38,-.2);float out1=smoothstep(.5,.75,max(max(shout,crest),jump))*(1.-boo);
@@ -225,11 +263,14 @@ float rise=max(max(shout*.75*(1.-claps),crest),max(jump,.35*fist))*body;
 q.y+=.6*rise+.12*joins*(1.-claps)*body*abs(sin(clock*6.+ph))+.3*jump*body*leap*(1.-leap)*4.;q.z+=.22*rise*position.y;
 float tall=max(q.y,0.);q.z+=tall*(mood.y-.5)*.55;q.x+=tall*.035*sin(clock*1.1+ph)+tall*.17*quiet*smoothstep(.72,.95,sin(clock*.17+ph*3.));q.z+=tall*.2*fist;
 if(position.y<.42)q.z=min(q.z,hair.a);
+#ifdef WALK
+if(look.x>2.5)q=mix(vec3(0.,.95,0.),q,hair.a);
+#endif
 q*=mood.w*2.;
 #endif
 float c0=cos(place.w),s0=sin(place.w);
 vec3 transformed=vec3(q.x*c0+q.z*s0,q.y,q.z*c0-q.x*s0)+place.xyz;
-vec3 ink=look.x<.5?cloth.rgb:look.x<1.5?skin.rgb:hair.rgb;
+vec3 ink=look.x>2.5?vec3(.74,.55,.33):look.x<.5?cloth.rgb:look.x<1.5?skin.rgb:hair.rgb;
 vCloth=ink*ink*look.y;vAt=vec4(position,look.x);vOther=(look.x<.5||(look.x>1.5&&distance(cloth.rgb,hair.rgb)>.01)?skin.rgb*skin.rgb:hair.rgb*hair.rgb)*(look.x>.5&&look.x<1.5?1.:look.y);float m=floor(cloth.a*255.+.5);vMark=vec3(mod(m,16.),floor(m/16.)/15.,floor(mood.x*255.+.5));`
 const PAINT = `
 #ifndef CLUMP
@@ -250,7 +291,7 @@ if(gap>(vAt.w>1.5?.25:.43))discard;
 if(vAt.w<.5)diffuseColor.rgb*=(mod(floor(who)+seed,2.)<.5?vCloth:vOther)*(.8+.35*fract(roll*7.));
 else diffuseColor.rgb*=vAt.y<1.17?vec3(.5,.19,.09)*(.7+.5*roll):vCloth;
 #endif`
-export function crowd(T, people, { far = 4000, ready } = {}) { // ready: clumps(people, far) worked out beforehand
+export function crowd(T, people, { far = 4000, ready, paths = [] } = {}) { // ready: clumps(people, far) worked out beforehand
   const shared = { cheer: { value: 0 }, wave: { value: 0 }, clock: { value: 0 }, leap: { value: 0 }, boo: { value: 0 }, stir: { value: new T.Vector4(0, 0, 1, 0) }, look0: { value: new T.Vector3() }, lamp: { value: new T.Color(0, 0, 0) } }, group = new T.Group(), sets = []
   const add = (name, list, version) => {
     if (!list.length) return
@@ -267,7 +308,7 @@ export function crowd(T, people, { far = 4000, ready } = {}) { // ready: clumps(
     g.setAttribute('place', new T.InstancedBufferAttribute(place, 4))
     for (const [k, a] of Object.entries({ cloth, skin, hair, mood })) g.setAttribute(k, new T.InstancedBufferAttribute(a, 4, true))
     const m = new T.MeshStandardMaterial({ flatShading: true, roughness: 1, side: T.DoubleSide })
-    m.defines = { ...m.defines, HEAD: { seated: '.82', standing: '1.52', plain: '.8' }[name] || '0.', EYE: name === 'standing' ? '1.64' : '.95', HAIRLINE: { plain: '1.06', slight: '1.02' }[name] || '9.', ...(clump ? { CLUMP: 1 } : {}), ...(name === 'cloth' ? { CLOTH: 1 } : {}) }
+    m.defines = { ...m.defines, HEAD: { seated: '.82', standing: '1.52', walker: '1.52', plain: '.8' }[name] || '0.', EYE: name === 'standing' || name === 'walker' ? '1.64' : '.95', HAIRLINE: { plain: '1.06', slight: '1.02' }[name] || '9.', ...(clump ? { CLUMP: 1 } : {}), ...(name === 'cloth' ? { CLOTH: 1 } : {}), ...(name === 'walker' ? { WALK: 1 } : {}) }
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, shared)
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VERTEX).replace('#include <begin_vertex>', MOVE)
@@ -281,6 +322,15 @@ export function crowd(T, people, { far = 4000, ready } = {}) { // ready: clumps(
   }
   for (const k of ['seated', 'standing', 'plain', 'slight']) add(k, people.filter((p) => kindOf(p) === k), 'near')
   add('cloth', people.filter((p, i) => !p.stand && i % 7 === 4).map((p, i) => ({ ...p, cloth: [0xfaf0da, 0xb8432f, 0xfaf0da, 0xe0a53c, 0x2f7f7c, 0x6d8a4a][i % 6], mark: 0, glow: 0.4 * p.glow })), 'near') // (red, white, blue and green among them, as the teams)
+  const DRESS = [0xd9a04a, 0xb8432f, 0xe7dcc6, 0x2f7f7c, 0x8a5a3a, 0x35588c], strolls = paths.map(stroll)
+  add('walker', strolls.map((q, k) => ({ x: 0, y: 0, z: 0, yaw: 0, cloth: DRESS[k % 6], skin: [0xc98d63, 0x8a5636, 0xb87850][k % 3], hair: [0x2a1a14, 0x4a2c1c][k % 2], phase: (k * 0.37) % 1, round: 0, knee: q.sells ? 1 : 0, glow: 0.1, lean: 0.5, arms: 0, size: 1, when: 0.1 })), 'near')
+  const steps = sets.find((q) => q.o.name === 'crowd walker')
+  const walk = (t) => {
+    if (!steps?.o.visible) return
+    const { place, mood } = steps.g.attributes
+    strolls.forEach((q, k) => { const [x, y, z, yaw, arms, there] = q.at(t); place.setXYZW(k, x, y, z, yaw); mood.array[k * 4 + 2] = byte(arms); mood.array[k * 4 + 3] = there ? 128 : 0 })
+    place.needsUpdate = mood.needsUpdate = true
+  }
   if (far) add('clump', ready || clumps(people, far), 'far')
   let level = 'near', share = 1
   const upTo = (a, v) => { let l = 0, h = a.length; while (l < h) { const m = (l + h) >> 1; a[m] <= v + 1e-6 ? (l = m + 1) : (h = m) } return l }
@@ -288,9 +338,9 @@ export function crowd(T, people, { far = 4000, ready } = {}) { // ready: clumps(
   set()
   return {
     group,
-    share(v) { share = v; set() }, version(v) { level = v; set() },
+    share(v) { share = v; set() }, version(v) { if (v === level) return; level = v; set(); walk(shared.clock.value) },
     cheer(v) { shared.cheer.value = v }, leap(v) { shared.leap.value = v }, boo(v) { shared.boo.value = v }, look(x, z, v) { shared.look0.value.set(x, z, v) }, stir(x, z, reach, v) { shared.stir.value.set(x, z, reach, v) },
-    wave(v) { shared.wave.value = v }, time(v) { shared.clock.value = v },
+    wave(v) { shared.wave.value = v }, time(v) { shared.clock.value = v; walk(v) },
     someone: (k) => { const p = people[floor(k * upTo(people.map((p) => p.when), share))]; return p && [p.x, p.z] }, // one of those who are there
     lamp(v) { shared.lamp.value.setRGB(1.75 * v, 0.78 * v, 0.27 * v) }, // 0 by day to about 1 after dark, as the lamps of the buildings
     dispose() { for (const q of sets) { q.g.dispose(); q.o.material.dispose() } },

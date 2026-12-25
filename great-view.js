@@ -345,7 +345,7 @@ function sign(q, name, s) {
 function* seat(q, take) {
   const { people, clumps } = take()
   yield 'frame'
-  const c = (q.crowd = crowd(T, people, { ready: clumps }))
+  const c = (q.crowd = crowd(T, people, { ready: clumps, paths: q.o.plan.crowd.paths?.() }))
   c.group.traverse((m) => { if (m.material) m.material.defines.RIGID_BODY = 1 })
   c.group.userData.depthTwin = true // (never faded or doubled with the walls)
   c.share(q.full)

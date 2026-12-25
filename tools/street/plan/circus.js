@@ -209,9 +209,20 @@ const extra = [...stay,
   ...[[-0.72, -0.95], [0.72, -0.95], [-0.72, 0.95], [0.72, 0.95]].map(([u, v]) => ({ x: LITTER.x + u, y: 4.75, z: LITTER.z + v, yaw: 0, rank: 'attendant', stand: true, when: 0.05 })), // four men with a god's image on a litter, just come in with the procession
   ...[-1.6, 0, 1.6].map((u) => ({ x: 64.4 + u, y: 3.25, z: SUN, yaw: pi, rank: 'senator', when: 0.1 })), // the judges
 ]
+// Who walks the steps between the rows: up out of the seats, along the lower walk to the next steps, up them, and back.
+const paths = () => {
+  const out = []
+  for (let i = 5; i < N; i += 6) {
+    const e = vomit(i - 3) ? -1 : vomit(i + 3) ? 1 : 0
+    if (!aisle(i) || !e || out.length > 15 || [0, 1, 2, 3].some((n) => i + e * n === ARCH)) continue
+    const put = (b, t, y) => { const p = off(b, 0, 0, t); return [p[0], y, p[2]] }
+    out.push([put(i + 3 * e, B.t + 0.35, Y1 - 0.5), ...[3, 2, 1, 0].map((n) => put(i + n * e, 4.1, Y1)), ...Array.from({ length: 6 }, (_, n) => { const t = 4.7 + 1.5 * n; return put(i, t, aisleY(t)) })])
+  }
+  return out
+}
 // Shares for the dial: a race day looks full. Far crowd from `far` metres off the middle, none past `none`.
 export const crowd = {
-  empty: 0, tenth: 0.1, ordinary: 0.85, full: 1, far: 260, none: 520, rows,
+  empty: 0, tenth: 0.1, ordinary: 0.85, full: 1, far: 260, none: 520, rows, paths,
   options: { seed: 103, turn: 1, room: 1.06, packed: 0.75, triangles: 38500, extra, round: (x, z) => ((atan2(x - 27, z) / (2 * pi) + 0.5) * 3) % 1,
     favour: (x) => 0.2 * (1 - abs(x) / 180), views: [{ at: reach(), close: 2.6, middle: 5, side: 12 }, { at: [...Array(30)].map((_, k) => lane((k * lap(2)) / 30, 2.7).slice(0, 2)), close: 1, middle: 2, side: 4 }] },
 }
