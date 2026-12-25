@@ -3859,7 +3859,7 @@ function* streetLife(scene, lanes) {
     }),
   )
   const people = []
-  let clearance = 0,
+  let gathering, clearance = 0,
     density = 1 // M1 city mood: the share of the street crowd out of doors
   // A fixed, even spread of who stays indoors (golden-ratio hash of the route).
   routes.forEach((q, j) => (q.out = (j * 0.6180339887) % 1))
@@ -3945,16 +3945,19 @@ function* streetLife(scene, lanes) {
         const size = q.height * (1 - T.MathUtils.smoothstep(dist, 69 * sight.folk, 82 * sight.folk))
         a.g.scale.setScalar(size)
         a.g.position.set(x + step * (x - p.x), 0.067, z + step * (z - p.z))
+        const watching = gathering?.watch(q, a.g.position.x, a.g.position.z)
+        if (watching === false) continue
+        if (watching) a.g.position.set(watching.x, .067, watching.z)
         dot(a.g.position.x, a.g.position.z)
         if (intercept(a.g.position.x, a.g.position.z)) continue
-        a.g.rotation.y = q.yaw
+        a.g.rotation.y = watching?.yaw ?? q.yaw
         q.phase += dt * 7.4 * q.speed
         if (cull) {
           const { x: X, z: Z } = a.g.position
           ball.center.set(X, elevation(X, Z) + deck(X, Z) + 1, Z)
           if (!frustum.intersectsSphere(ball)) { left++; continue }
         }
-        const stride = Math.sin(q.phase) * 0.51 * q.speed
+        const stride = watching ? 0 : Math.sin(q.phase) * 0.51 * q.speed
         a.body.position.y = 0.06 * Math.abs(stride) + 0.018 * Math.sin(2 * t + q.phase)
         a.limbs.forEach((l, j) => (l.rotation.x = (j === 1 || j === 2 ? stride : -stride) - 0.05))
         a.g.updateMatrixWorld(true)
@@ -4035,6 +4038,7 @@ function* streetLife(scene, lanes) {
     pool,
     whole,
     again,
+    set gathering(value) { gathering = value; again(true) },
     get density() {
       return density
     },

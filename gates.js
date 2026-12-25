@@ -9,9 +9,10 @@
 //   open when a quest reward lists them in `unlocks` (W6: News from the Rubicon and
 //   The Open Door).
 // - Every other key is open only once unlocked (s.unlocks).
+import { creditedGate } from './stories/old.js'
 export const gates = { feud: 'opening', grain: 'opening' }
 export function isOpen(s, key) {
-  if (s?.unlocks?.includes(key)) return true
+  if (s?.unlocks?.includes(key) || creditedGate(s, key)) return true
   if (gates[key] === 'opening') return !s?.opening
   return false
 }

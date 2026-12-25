@@ -5,7 +5,7 @@ import { tales, taleStep } from './stories.js'
 import { task, story, sides, ending, isOpen, recipes } from './game.js'
 import { sites, residents, districts, distance } from './world.js'
 import { places } from './registry.js'
-import { stepPlace } from './quests.js'
+import { fulfilled, stepPlace } from './quests.js'
 import { arena } from './boss-data.js'
 import { text as raceText } from './quests/text-races.js' // races
 import { isTracked } from './quest-pill.js'
@@ -49,7 +49,7 @@ export function errands(s, p = s) {
   if (voices[0]) add({ id: 'voices', kind: 'task', name: 'Street voices', sub: s.heard.length + ' of ' + Object.keys(residents).length + ' neighbours heard · ' + voices[0].name, text: 'Seek out their stories to train Oratory.', at: voices[0], go: 'go ' + voices[0].id, more: [['Meet the neighbours', 'voices']] })
   add({ id: 'cacus', kind: 'task', name: 'Cacus of the Aventine', sub: 'Boss · the fire pit', text: 'A fire-breathing giant sleeps in the pit below the Aventine. Offer flame at his altar to wake him, alone or with other citizens, and step out of the red rings he paints. He drops 12 denarii, and sometimes Cacus’s mantle or Vulcan’s fang. Bring decent kit: about Brawling 12 and a spear, sword or sling.', at: arena, go: 'firepit' })
   // races: a chariot waits at the Circus, for whoever has the First Day behind him.
-  if (places['race-stables'] && s.quests?.prologue?.done && s.intro == null) {
+  if (places['race-stables'] && fulfilled(s, 'prologue') && s.intro == null) {
     const [name, sub, free1, first] = raceText.atCircus.errand
     add({ id: 'race', kind: 'task', name, sub, text: s.quests['both-hands']?.done ? free1 : first, at: places['race-stables'], go: 'circus door' })
   }
@@ -64,9 +64,9 @@ export function witnessesLeft(s, p) {
 // The old stories that are over: they stand under Done on the Quests page.
 export function finished(s) {
   const out = [], past = (key, i) => (key === 'main' ? story.map((x) => x[2]) : i !== undefined ? tales[i][1].map((r) => 'Speak to ' + sites[r[0]].name) : [])
-  if (isOpen(s, 'grain') && !task(s, 'main')) out.push({ id: 'main', name: 'A City Divided', text: ending(s), past: past('main') })
-  for (const id of ['nia', 'rufus']) if (!task(s, id)) out.push({ id, name: sides[id][0], text: sides[id][2], past: ['Speak to ' + sites[id].name] })
+  if (isOpen(s, 'grain') && s.step === story.length) out.push({ id: 'main', name: 'A City Divided', text: ending(s), past: past('main') })
+  for (const id of ['nia', 'rufus']) if (s.side[id] === 2) out.push({ id, name: sides[id][0], text: sides[id][2], past: ['Speak to ' + sites[id].name] })
   if (s.bath.step >= 4) out.push({ id: 'bath', name: 'The double toll', text: 'The tally is settled.', past: rooms })
-  tales.forEach(([name], i) => taleStep(s, i) || out.push({ id: 'tale' + i, name, text: '', past: past('tale', i) }))
+  tales.forEach(([name, steps], i) => s.tales?.[i] === steps.length && out.push({ id: 'tale' + i, name, text: '', past: past('tale', i) }))
   return out
 }

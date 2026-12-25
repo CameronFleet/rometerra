@@ -1,25 +1,49 @@
 import * as T from 'three'
 import { regionOf } from '../regions.js'
-import { person } from '../art.js'
+import { person, crowdGround } from '../art.js'
 import { elevation } from '../geography.js'
 import { distance, nearest, walkable } from '../world.js'
 import { startArena } from '../arena-view.js'
+import { companions } from './follow.js'
+import { ring, report } from './ring.js'
+import { playable, hasWages } from './old.js'
+import { goods } from './store.js'
 import { context } from './ctx.js'
-import { registerStories, current, finished, follow, checkpoint, act } from './engine.js'
+import { registerStories, current, finished, follow, checkpoint, act, skip, replay, replaying, playing, waiting } from './engine.js'
 
 // The build validates the full registry. The shipped game only imports enabled slots.
-export async function load(host, switches) {
-  const specs = await Promise.all(Object.keys(switches).filter(k => switches[k]).map(async id => {
-    const { story } = await import('./' + id + '/story.js')
-    if (story?.id !== id) throw Error('Wrong story in ' + id)
-    return story
-  }))
-  return runtime(host, registerStories(specs))
+export async function load(host, switches, specs) {
+  return runtime(host, registerStories(specs ?? await playable(switches)))
 }
 
+const cues = { hit: 'hit', miss: 'miss', snap: 'tap', tap: 'tap', coin: 'coin', door: 'hit', water: 'miss', fire: 'tap' }
 const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+// A verb on an object describes the gesture. It never authorises a button.
+const speech = verb => /^(talk|ask|say|speak|tell|discuss|reply|listen|answer|greet|thank)\b/i.test(verb)
+const allowed = (verb, kind) => ['speech', 'leave', 'menu'].includes(kind) || speech(verb) || verb === 'Leave'
 const point = v => Array.isArray(v) ? [...v] : [v.x, v.y, v.z]
 const floor = (x, z) => Number.isFinite(x) && Number.isFinite(z) && walkable(Math.round(x), Math.round(z)) ? elevation(x, z) : null
+
+// Keep the underlying routes intact. Each passer has a stable viewing
+// position until the clearing is released, including under the film lens.
+export function clearing({ x, z }, radius, open = crowdGround) {
+  const watchers = new WeakMap()
+  function watch(actor, u, v) {
+    if (watchers.has(actor)) return watchers.get(actor)
+    if (Math.hypot(u - x, v - z) >= radius) return null
+    const base = Math.atan2(u - x, v - z)
+    for (let i = 0; i < 16; i++) {
+      const a = base + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * Math.PI / 8
+      const X = x + Math.sin(a) * (radius + .45), Z = z + Math.cos(a) * (radius + .45)
+      if (!open(Math.round(X), Math.round(Z))) continue
+      const place = { x: X, z: Z, yaw: a + Math.PI }
+      watchers.set(actor, place)
+      return place
+    }
+    return false
+  }
+  return { x, z, r: radius, watch }
+}
 
 // One action owns one world. Every callback, including one from a late import,
 // belongs to that visit and the token it started with.
@@ -35,30 +59,61 @@ export function runtime(host, stories) {
     if (!Number.isFinite(at?.x) || !Number.isFinite(at?.z)) throw Error('No street position for ' + key)
     return { ...nearest(at), name: at.name || spec.name, radius: at.radius ?? 1.5 }
   }
+  let opening = s.intro !== undefined
   for (const spec of stories) {
-    if (finished(s, spec.id)) continue
+    const done = finished(s, spec.id)
+    if (done && spec.id === 'post') continue
     const at = place(spec, spec.start.place)
     const actor = spec.actors[spec.start.contact]
     const { g } = person(actor.model || 'porter')
+    g.updateMatrix = T.Object3D.prototype.updateMatrix // ground() already includes the street height
     const name = actor.name || spec.name
     const pin = { ...at, id: 'story:' + spec.id, type: 'quest', name: escape(name), sub: escape(spec.name), act: 'storyContact ' + spec.id }
-    pins.push(pin)
+    g.visible = !done && !waiting(s, spec.id)
+    if (g.visible) pins.push(pin)
     contacts.push({ spec, at, g, name, pin })
   }
+  const slot = id => s.receipts?.stories?.slots?.[id]
+  function tracked() {
+    const id = !opening && replaying(s)
+    return contacts.find(c => !waiting(s, c.spec.id) && (id ? c.spec.id === id :
+      slot(c.spec.id)?.data?.followed === true && !finished(s, c.spec.id)))
+  }
+  function show(c) {
+    c.g.visible = true
+    if (!local(c.at) || c.g.parent === root) return
+    c.g.position.set(c.at.x, ground(c.at.x, c.at.z), c.at.z)
+    root.add(c.g)
+  }
+  // First Day can also end outside the runtime, in the old lessons.
+  function graduated() {
+    if (!opening || s.intro !== undefined) return false
+    opening = false
+    for (const c of contacts) {
+      if (c.spec.id === 'post' || finished(s, c.spec.id)) continue
+      show(c)
+      pins.push(c.pin)
+    }
+    return true
+  }
   const near = at => local(at) && distance(p, at) <= at.radius + 1.5
-  const visible = () => !!visit && !bout
+  const visible = () => !!visit && (!bout || !!bout.custom)
+  const hands = () => !bout && !!visit && !visit.button && near(visit.at) &&
+    (visit.spoken || ['object', 'count', 'choose'].includes(visit.step.type) ||
+      visit.world?.hands === true || visit.people?.active)
   function removePin(c) {
     const i = pins.indexOf(c.pin)
     if (i >= 0) pins.splice(i, 1)
   }
   function contact(id) {
     const c = contacts.find(c => c.spec.id === id && c.g.visible)
-    if (!c || bout || film) return false
+    if (!c || waiting(s, id) || bout || film) return false
     function offer() {
       if (!near(c.at) || !c.g.visible || bout || film) return
       host.close()
       const verb = current(s, id) ? 'Resume' : 'Talk'
       host.display('quest', escape(c.spec.name), '<p>' + escape(c.name) + '</p>' +
+        (c.spec.start.line ? '<p>' + escape(c.spec.start.line) + '</p>' : '') +
         host.actions(host.btn(verb, 'storyStart ' + id, true)))
     }
     if (near(c.at)) offer()
@@ -67,71 +122,202 @@ export function runtime(host, stories) {
   }
   function start(id) {
     const c = contacts.find(c => c.spec.id === id && c.g.visible)
-    if (!c || bout || film || !near(c.at)) return false
+    if (!c || waiting(s, id) || bout || film || !near(c.at)) return false
     host.close()
-    if (!follow(s, id, current(s, id) ? null : source())) {
+    // The lessons may be over while the prologue still keeps the barge shut.
+    if (c.spec.canStart && !guard(c, () => c.spec.canStart(s), false)) {
+      notify('Finish the First Day to open the barge route.')
+      return false
+    }
+    if (!follow(s, id, s.receipts?.stories?.slots?.[id] ? null : source())) {
       notify('Could not protect this save. Story paused.')
       return false
     }
     save()
-    select(c)
+    if (current(s, id)) select(c)
+    else moveOn(c, {})
     return true
+  }
+  // Retire all callbacks before cleanup. Even a broken leave or dispose
+  // must let the city take the next frame and leave the last save playable.
+  function fault(v, error) {
+    if (!v || v.failed) return
+    v.failed = true
+    console.warn(error)
+    if (visit !== v) return
+    release()
+    try { notify('Story paused. Speak to the contact to retry.') } catch {}
+    hud()
+  }
+  function guard(v, fn, fallback) {
+    try {
+      const result = fn()
+      if (result?.then) result.catch(error => fault(v, error))
+      return result
+    } catch (error) {
+      fault(v, error)
+      return fallback
+    }
   }
   function release() {
     const old = visit
     // Leaving can fire callbacks synchronously. Retire their token first.
     visit = pending = film = shot = null
+    if (old && finished(s, old.contact.spec.id)) old.contact.g.visible = false
     if (old?.contact.g.visible && !pins.includes(old.contact.pin)) pins.push(old.contact.pin)
-    old?.world?.leave?.()
+    old?.people?.clear()
+    guard(old, () => old?.clear?.())
+    guard(old, () => old?.world?.leave?.())
     if (bout) {
       const fight = bout
-      bout = null
-      fight.stop()
-      fight.end('left')
+      if (fight.custom) guard(old, () => fight.ring?.leave())
+      else {
+        bout = null
+        guard(old, () => fight.stop())
+        guard(old, () => fight.end('left', report()))
+      }
     }
-    old?.world?.dispose()
+    guard(old, () => old?.world?.dispose())
     old?.ctx?.scene.removeFromParent()
   }
-  function select(contact) {
+  function finish(c, result, after) {
+    save()
+    if (after && visit?.contact === c) {
+      const scene = after.run ? after : { seconds: after.seconds ?? 3,
+        lines: [{ at: 0, who: after.who, text: after.text }], run() {} }
+      film = { scene, t: 0, line: null, closing: visit, onEnd: () => moveOn(c, result) }
+      host.stop()
+      play(0)
+      return hud()
+    }
+    moveOn(c, result)
+  }
+  function moveOn(c, result) {
+    if (!result.next) {
+      c.g.visible = false
+      removePin(c)
+    }
+    const opened = graduated()
+    if (opened && !result.next) {
+      release()
+      resume()
+      hud()
+    } else if (visit?.contact === c) select(result.next ? c : tracked(), !!result.next)
+    else hud()
+    if (result.rejoined) notify("From here it's new")
+    if (result.exitOpening) host.exitOpening?.()
+  }
+  const skippable = c => c?.spec.skip && !visit?.retry && !replaying(s) && current(s, c.spec.id) && !bout && !film
+  const legacy = spec => spec.replaces.some(key => key === 'main' ? !!s.choice : key === 'nia' ? s.side?.nia === 2 :
+    key === 'story0' ? s.tales?.[0] === 3 : s.quests?.[key]?.done)
+  const canReplay = spec => spec.id !== 'post' && !replaying(s) && !bout && !film && (slot(spec.id) || legacy(spec))
+  function replayStory(id, token) {
+    const c = contacts.find(c => c.spec.id === id)
+    if (!c || waiting(s, id) || !canReplay(c.spec)) return false
+    if (token === undefined) {
+      host.stop()
+      host.display('quest', escape(c.spec.name), "<p>Play it again from the start? You keep everything you've earned.</p>" +
+        host.actions(host.btn('Cancel', 'close') + host.btn('Play from the start', 'storyReplay ' + id + ' ' + (slot(id)?.token ?? -1), true)))
+      return true
+    }
+    host.close()
+    if (!replay(s, id, Number(token), slot(id) ? null : source())) {
+      notify('Could not start the replay.')
+      return false
+    }
+    save()
+    if (current(s, id)) select(c)
+    else moveOn(c, {})
+    return true
+  }
+  function skipStory(id, token) {
+    const c = contacts.find(c => c.spec.id === id)
+    if (!skippable(c)) return false
+    if (token === undefined) {
+      host.stop()
+      host.display('quest', escape(c.spec.name), '<p>Skip the rest of this story?</p>' +
+        host.actions(host.btn('Keep playing', 'close', true) +
+          host.btn('Skip story', 'storySkip ' + id + ' ' + s.receipts.stories.slots[id].token)))
+      return true
+    }
+    const result = guard(visit, () => skip(s, id, Number(token)), { ok: false })
+    host.close()
+    if (result.ok) finish(c, result)
+    else notify('Could not skip this story.')
+    return result.ok
+  }
+  function select(contact, movingOn = false) {
     release()
     if (!contact) return hud()
     const { spec } = contact, { id } = spec
+    show(contact)
     removePin(contact) // the tracked marker now owns this place
     const step = current(s, id)
     const at = place(spec, step.goal.place)
     const v = visit = { contact, step, at, verb: step.goal.verb, text: step.goal.text }
+    v.button = step.type === 'talk' && speech(v.verb) || step.type === 'scene' ||
+      step.type === 'choose' && step.menu === true || v.verb === 'Leave'
+    // Keep the last touch clear even after the tracker changes to Go.
+    if (movingOn && !near(at)) v.walkFrom = { x: p.x, z: p.z }
     // The real goal remains available to leg() and the barge on either bank.
     // Build its world only after the right scenery has arrived.
     if (!local(at)) return hud()
-    const { token, data: { followed, ...data } } = s.receipts.stories.slots[id]
-    const live = () => visit === v && local(at) && s.receipts?.stories?.slots[id]?.token === token
-    function perform(action, evidence) {
+    const run = playing(s, id)
+    const { token, data: { followed, ...data } } = run.receipts.stories.slots[id]
+    const live = () => visit === v && local(at) && (replaying(s) === id ? s.receipts.storyReplay.slot : slot(id))?.token === token
+    function perform(action, evidence, after) {
       if (!live() || !near(at) && step.type !== 'fight') return { ok: false, stale: true }
       const result = act(s, id, action, token, evidence)
-      if (result.ok) {
-        // The existing tutorial exit owns graduation and its normal save.
-        if (id === 'post' && step.exitOpening && s.intro != null) host.exitOpening()
-        else save()
-        if (result.next) select(contact)
-        else {
-          contact.g.visible = false
-          select(null)
-        }
-      }
+      if (result.ok) finish(contact, result, after)
       return result
     }
     const camera = {
-      hold(pos, look, seconds) {
-        if (live()) shot = { eye: point(pos), aim: point(look), left: seconds || Infinity }
+      hold(pos, look, seconds, { fov = 49, hideHero = false } = {}) {
+        if (live() || film?.closing === v) shot = { eye: point(pos), aim: point(look), left: seconds || Infinity, fov, pov: hideHero }
       },
-      release() { if (live()) shot = null },
+      release() { if (live() || film?.closing === v) shot = null },
     }
     const ctx = v.ctx = context({
-      ...host, camera, data, act: perform,
-      floor: (x, z) => live() && local({ x, z }) ? ground(x, z) : null,
-      prompt(verb, fn) {
+      ...host, s: run, camera, data, act: perform,
+      say(who, text) {
         if (!live()) return
+        // A world can speak in mount, before it has returned its hands flag.
+        if (!film && !bout && !v.button && near(at)) {
+          v.spoken = true
+          v.who = who
+          v.text = text
+          return hud()
+        }
+        if (host.say) return host.say(who, text)
+        return host.notify([who, text].filter(Boolean).join(' · '))
+      },
+      sound(value, duration) {
+        if (!live()) return
+        const values = Array.isArray(value) ? value : [value]
+        if (values.length && values.every(Number.isFinite)) return host.sound?.(values, duration)
+        for (const key of values)
+          if (typeof key === 'string' && Object.hasOwn(cues, key)) host.sound?.(cues[key])
+      },
+      floor: (x, z) => live() && local({ x, z }) ? ground(x, z) : null,
+      clearing(at, radius) {
+        if (!live() || !Number.isFinite(at?.x) || !Number.isFinite(at.z) || !Number.isFinite(radius) || radius <= 0) return false
+        v.clear?.()
+        const circle = clearing(at, radius, view.region ? walkable : crowdGround)
+        view.storyClearing?.(circle, p)
+        const stop = v.clear = () => {
+          if (v.clear !== stop) return
+          v.clear = null
+          view.storyClearing?.(null, p)
+        }
+        return stop
+      },
+      prompt(verb, fn, { who, text, kind } = {}) {
+        if (!live()) return
+        v.who = who
+        v.text = text || step.goal.text
+        v.button = typeof fn === 'function' && allowed(verb, kind)
         v.verb = verb
+        if (typeof fn === 'function' && /^(retry|try again)$/i.test(verb)) v.retry = fn
         v.run = fn
         hud()
       },
@@ -145,24 +331,55 @@ export function runtime(host, stories) {
         film = { scene, onEnd, t: 0, line: null }
         host.stop()
         play(0)
+        hud()
         return true
       },
-      fight(def, { onEnd }) {
-        if (!live() || bout || film || !def) return false
-        const fight = bout = { end: onEnd }
-        fight.stop = (host.startArena || startArena)(def, {
-          story: id + ':' + step.id,
-          onEnd(status) {
-            if (bout !== fight) return
-            bout = null
-            onEnd(status)
-            hud()
-          },
-        })
+      fight(def, { mount, onEnd, commit, after, ...options }) {
+        if (!live() || bout || film || !def || typeof onEnd !== 'function') return false
+        v.retry = null
+        const fight = bout = { end: onEnd, custom: !!mount }
+        const end = (status, extra, q) => {
+          if (bout !== fight) return
+          bout = shot = null
+          guard(v, () => {
+            const stats = report(q, extra)
+            if (status === 'won' && (commit || after)) {
+              const evidence = { ...stats, ...(commit === true ? {} : commit), status }
+              const result = perform(step.id, evidence, after)
+              return onEnd(status, stats, result)
+            }
+            if (status === 'lost' && options.retry !== false && live()) {
+              v.retry = () => ctx.fight(def, { ...options, mount, onEnd, commit, after, phase: stats.phase })
+              host.stop()
+            }
+            return onEnd(status, stats)
+          })
+          hud()
+        }
+        try {
+          if (mount) {
+            host.stop()
+            fight.ring = ring(ctx, def, { ...options, mount, onEnd: end })
+          } else {
+            fight.stop = (host.startArena || startArena)(def, { story: id + ':' + step.id, phase: options.phase, onEnd: end })
+          }
+        } catch (error) {
+          fault(v, error)
+          end('left')
+          return false
+        }
         hud()
         return true
       },
     })
+    for (const key of ['sound', 'say', 'prompt', 'play', 'fight', 'act', 'checkpoint']) {
+      const fn = ctx[key]
+      ctx[key] = (...args) => guard(v, () => fn(...args), key === 'act' ? { ok: false } : false)
+    }
+    ctx.commit = ctx.act
+    Object.assign(ctx, goods(s))
+    v.people = companions(ctx)
+    ctx.follow = (actor, options) => live() && v.people.follow(actor, options)
     root.add(ctx.scene)
     v.run = () => {
       if (step.type === 'choose') {
@@ -184,14 +401,7 @@ export function runtime(host, stories) {
       if (!live()) return world.dispose()
       v.world = world
       hud()
-    }).catch(error => {
-      console.warn(error)
-      if (live()) {
-        release()
-        notify('Could not load this part. Speak to the contact to retry.')
-        hud()
-      }
-    })
+    }).catch(error => fault(v, error))
   }
   function play(dt, skip = false) {
     const f = film
@@ -199,21 +409,29 @@ export function runtime(host, stories) {
     f.t = skip ? scene.seconds : Math.min(scene.seconds, f.t + dt)
     scene.run(visit.ctx, f.t)
     if (film !== f) return
-    const line = scene.lines.findLast(l => l.at <= f.t) ?? null
+    const line = scene.lines?.findLast(l => l.at <= f.t) ?? null
     if (line !== f.line) {
       f.line = line
       hud()
     }
     if (f.t === scene.seconds) {
       film = shot = null
-      onEnd()
+      guard(visit, onEnd)
       hud()
     }
   }
   function advance() {
     if (!visible()) return false
-    if (film) { play(0, true); return true }
+    if (bout?.ring) { bout.ring.leave(); return true }
+    if (film) { guard(visit, () => play(0, true)); return true }
     const v = visit
+    if (v.retry) {
+      const retry = v.retry
+      v.retry = null
+      guard(v, retry)
+      hud()
+      return true
+    }
     if (!near(v.at)) {
       // Use Rome's conversation distance so Lucius stops beside the speaker.
       const talk = v.step.type === 'talk' ? { id: v.contact.spec.start.contact, type: 'talk' } : {}
@@ -223,21 +441,84 @@ export function runtime(host, stories) {
         if (here?.contact !== v.contact || here.step !== v.step || !near(v.at)) return
         hud()
         if (here.step.type === 'reach') here.ready?.then(() => {
-          if (here === visit && near(here.at)) advance()
+          if (here === visit && near(here.at)) here.ctx.act(here.step.id)
         })
       } })
-    } else if (v.world) v.run()
+    } else if (v.world) {
+      if (v.button) guard(v, () => v.run())
+      else v.ctx.say(v.who || v.contact.spec.name, v.text)
+    }
     return true
   }
-  function tap(x, y) {
-    if (bout || !root.parent) return false
-    if (film) return true
-    if (visit?.world?.tap && near(visit.at)) {
-      const ray = new T.Raycaster()
-      ray.setFromCamera(new T.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), view.camera)
-      const hit = ray.intersectObject(visit.ctx.scene)[0]
-      if (hit && visit.world.tap(hit) !== false) return true
+  const pick = (x, y) => guard(visit, () => cast(x, y))
+  function cast(x, y) {
+    if (!root.parent || !visit?.world || visit.retry || film || !bout?.ring && (bout || !near(visit.at))) return
+    const { ctx, world } = visit
+    if (!bout && !ctx.tap && !world.tap) return
+    const camera = view.drawnCamera || view.camera
+    if (!camera) return
+    const canvas = view.renderer.domElement
+    const { left, top, width, height } = canvas.getBoundingClientRect?.() ||
+      { left: 0, top: 0, width: canvas.clientWidth, height: canvas.clientHeight }
+    const ray = new T.Raycaster()
+    ray.setFromCamera(new T.Vector2((x - left) / width * 2 - 1, 1 - (y - top) / height * 2), camera)
+    const scene = bout?.ring?.scene || ctx.scene
+    scene.updateWorldMatrix(true, true)
+    const hit = ray.intersectObject(scene).find(({ object }) => {
+      for (let o = object; o; o = o.parent) if (!o.visible) return false
+      return true
+    })
+    if (!hit && bout?.ring) {
+      const plane = new T.Plane(new T.Vector3(0, 1, 0), -(ground(p.x, p.z) ?? 0))
+      const point = ray.ray.intersectPlane(plane, new T.Vector3())
+      if (point) return { hit: { point, object: null }, ray }
     }
+    return { hit, ray }
+  }
+  function dispatch(hit) {
+    if (bout?.ring) {
+      guard(visit, () => bout.ring.tap(hit))
+      return true
+    }
+    const { ctx, world } = visit
+    visit.touched = true
+    return guard(visit, () => ctx.tap ? ctx.tap(hit) : world.tap(hit), true) !== false
+  }
+  // Claim a single pointer only over a real story object. Capture its point
+  // before it moves, and retire the gesture with the visit that received it.
+  function press(x, y) {
+    const from = pick(x, y)?.hit
+    if (!from) return
+    const owner = visit, fight = bout
+    return (x, y, drag, seconds) => {
+      if (visit !== owner || fight !== bout) return true
+      const end = pick(x, y)
+      if (!end) return true
+      const hit = end.hit || (drag ? { object: null } : { ...from })
+      if (drag) {
+        hit.dragFrom = from.point.clone()
+        hit.dragObject = from.object
+        if (!end.hit) {
+          const plane = new T.Plane(new T.Vector3(0, 1, 0), -from.point.y)
+          hit.point = end.ray.ray.intersectPlane(plane, new T.Vector3())
+          if (!hit.point) {
+            // Above the horizon, project through the release at the start's depth.
+            plane.setFromNormalAndCoplanarPoint(end.ray.camera.getWorldDirection(new T.Vector3()), from.point)
+            hit.point = end.ray.ray.intersectPlane(plane, new T.Vector3())
+            if (!hit.point) return true
+          }
+        }
+      }
+      if (seconds >= .47) hit.held = seconds
+      return dispatch(hit)
+    }
+  }
+  function tap(x, y) {
+    if (bout && !bout.ring || !root.parent) return false
+    if (film || visit?.retry) return true
+    const hit = pick(x, y)?.hit
+    if (hit && dispatch(hit)) return true
+    if (shot || bout) return true
     for (const c of contacts) {
       if (c.g.parent !== root || !c.g.visible || distance(p, c.at) > 30) continue
       const [u, v, depth] = view.screen(c.at, 1)
@@ -255,23 +536,46 @@ export function runtime(host, stories) {
   function arrive() {
     if (root.parent || host.crossing?.()) return
     view.rootAt().add(root)
-    for (const { g, at } of contacts) if (g.visible && local(at)) {
-      g.position.set(at.x, ground(at.x, at.z), at.z)
-      root.add(g)
+    for (const c of contacts) if (c.g.visible) show(c)
+    resume()
+  }
+  function resume() {
+    const active = tracked()
+    if (!active) return
+    const { id } = active.spec
+    if (replaying(s) !== id && hasWages(id)) {
+      if (!follow(s, id)) return notify('Could not reconcile this save. Story paused.')
+      save()
     }
-    const active = contacts.find(c => current(s, c.spec.id) && s.receipts.stories.slots[c.spec.id].data.followed === true)
-    if (active) select(active)
+    if (current(s, id)) select(active)
+    else if (finished(s, id)) moveOn(active, {})
   }
   arrive()
   return {
     depart, arrive,
     get ready() { return visit?.ready },
+    get atGoal() { return visible() && near(visit.at) },
     get goal() { return visible() ? visit.at : null },
+    get holdNotices() {
+      return !!(this.presentation || visit?.walkFrom || visit && !visit.world && near(visit.at))
+    },
+    get filming() { return !!film },
+    get presentation() {
+      if (film) return !film.closing && !visit.touched && hands() ? 'hands' : 'scene'
+      if (bout) return bout.custom ? 'ring' : 'street'
+      if (visit?.retry) return 'retry'
+      return (visit?.world || visit?.spoken) && hands() ? 'hands' : ''
+    },
+    get health() { return guard(visit, () => bout?.ring?.health, '') },
+    get ring() { return bout?.ring },
     get shot() { return visible() ? shot : null },
     get line() {
       if (!visible()) return null
-      return film ? [film.line?.who || visit.contact.spec.name, film.line?.text || '', 'Skip'] :
-        [visit.contact.spec.name, visit.text, !near(visit.at) ? 'Go' : visit.world ? visit.verb : '…']
+      if (visit.retry && !film && !bout) return ['', '', 'Retry']
+      if (bout?.ring) return [visit.who || visit.contact.spec.name, visit.text, 'Leave']
+      if (film && !film.line?.text?.trim()) return ['', '', '']
+      return film ? [film.line.who || visit.contact.spec.name, film.line.text, 'Skip'] :
+        [visit.who || visit.contact.spec.name, visit.text, !near(visit.at) ? 'Go' : !visit.world ? '…' : visit.button ? visit.verb : 'Hint']
     },
     strip(el, button) {
       const line = this.line
@@ -287,26 +591,48 @@ export function runtime(host, stories) {
       host.close()
       choose?.(key)
     },
-    contact, start, advance, tap,
+    contact, start, advance, tap, press, skipStory, replayStory,
+    get skipId() { return skippable(visit?.contact) ? visit.contact.spec.id : null },
+    journal() {
+      return contacts.map(c => {
+        const { spec } = c, { id } = spec
+        if (waiting(s, id)) return ''
+        if (replaying(s) === id) return host.actions(host.btn('Leave replay', 'storyLeave'))
+        let buttons = skippable(c) ? host.btn('Skip ' + escape(spec.name), 'storySkip ' + id) : ''
+        if (!canReplay(spec)) return buttons ? host.actions(buttons) : ''
+        const note = slot(id) ? '' : "<p>New story: you've done the old version. Play from the start to see all of it.</p>"
+        buttons += host.btn('Play from the start', 'storyReplay ' + id)
+        return '<strong>' + escape(spec.name) + '</strong>' + note + host.actions(buttons)
+      }).join('')
+    },
     frame(dt) {
+      if (graduated() && !visit) resume()
       if (!visible()) return
       for (const { g, at } of contacts) if (g.parent === root) g.rotation.y = Math.atan2(p.x - at.x, p.z - at.z)
       if (shot && (shot.left -= dt) <= 0) shot = null
-      if (film) play(dt)
+      if (bout?.ring) guard(visit, () => bout.ring.tick(dt))
+      else if (film) guard(visit, () => play(dt))
+      else if (visit.retry) return
       else {
         const here = near(visit.at)
-        if (here !== visit.here) {
+        const walked = visit.walkFrom && (here || distance(p, visit.walkFrom) > .2)
+        if (here !== visit.here || walked) {
+          if (walked) visit.walkFrom = null
           visit.here = here
           hud()
         }
-        visit.world?.tick?.(dt)
+        const v = visit, following = v.people?.active
+        guard(v, () => {
+          v.people?.tick(dt)
+          return v.world?.tick?.(dt)
+        })
+        if (visit === v && following !== v.people?.active) hud()
       }
     },
     pause() {
       if (!visit || !follow(s, null)) return
-      release()
       save()
-      hud()
+      select(tracked())
     },
     dispose() {
       depart()

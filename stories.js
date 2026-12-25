@@ -1,3 +1,4 @@
+import { resting, trailPaid } from './stories/old.js'
 import { facts } from './facts.js'
 import { jobs } from './jobs.js'
 import { story } from './game.js'
@@ -86,6 +87,7 @@ export const tales = [
   ],
 ]
 export function taleStep(s, i) {
+  if (i === 0 && resting(s, 'story0')) return
   return tales[i]?.[1][s.tales?.[i] || 0]
 }
 export function progressTale(s, i, id) {
@@ -98,8 +100,10 @@ export function progressTale(s, i, id) {
     else delete s.unclePending
   }
   if (!taleStep(s, i)) {
-    s.gold += 6
-    s.xp.Oratory += 12
+    if (i !== 0 || !trailPaid(s, 'story0', s.tales[i] - 1)) {
+      s.gold += 6
+      s.xp.Oratory += 12
+    }
     delete s.focus
   } else s.focus = 'story' + i
   return true

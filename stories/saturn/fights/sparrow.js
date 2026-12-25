@@ -5,12 +5,12 @@ import { inShape } from '../../../foes.js'
 
 const sequences = [['slash'], ['coins', 'dart', 'slash'], ['sack', 'dart', 'coins', 'dart']]
 const thief = {
-  ...FOES.thief, name: 'The Sparrow', look: 'nia', max: 520, acc: 17, hit: 3, def: 20,
-  walk: 3.7, first: 2400, every: [3200, 3850], moves: sequences[0]
+  ...FOES.thief, name: 'The Sparrow', look: 'nia', max: 455, acc: 17, hit: 3, def: 20,
+  walk: 3.7, first: 2400, every: [1800, 2300], moves: sequences[0]
 }
 export const sparrow = {
   title: 'The Sparrow', fair: true, radius: 12, flee: 15,
-  slow: 1.15, bite: 0.26, foes: [thief], phases: [
+  slow: 1, bite: 0.26, foes: [thief], phases: [
     { at: 0.56, moves: sequences[1], pace: 0.95, say: 'Silver spills from the purse.' },
     { at: 1/3, moves: sequences[2], pace: 0.9, say: 'The seam splits.' }
   ]
@@ -36,16 +36,16 @@ export function cue(q, me) {
 
 // Stand-alone adapter for the same fight link, movement and street commands.
 // questTick owns every roll, cast, collision, dash, opening, phase and outcome.
-export function encounter({ hero, phase = 0, losses = 0, random, scale, onEnd, onPhase, takeFood }) {
+export function encounter({ hero, still = false, phase = 0, losses = 0, random, scale, onEnd, onPhase, takeFood }) {
   const me = { x: -1, z: 1.45 }
   const centre = { x: 0, z: 0 }
-  const open = (x, z) => Math.hypot(x,z) <= 12
+  const open = (x, z) => z >= -4.55 && Math.hypot(x,z) <= 12
   // Even a veteran must wrong-foot her once. Only a deliberate step out
   // of danger and arena's own clean opening can lower the finishing guard.
   let step = false, outplayed = false, guarding = false
   function blow(a,d,rng,ours,target,open) {
     const hit = roll(a,d,rng)
-    if (ours && !outplayed && Math.round(hit.dmg * (open ? OPEN_HIT : 1)) >= target.hp) {
+    if (ours && !outplayed && Math.round(Math.max(1,hit.dmg) * (open ? OPEN_HIT : 1)) >= target.hp) {
       guarding = true
       return { dmg:0, kind:'block' }
     }
@@ -60,6 +60,12 @@ export function encounter({ hero, phase = 0, losses = 0, random, scale, onEnd, o
     f.pace = start.pace
   }
   let index = 0, walking, started = false, ended = false, food = 3
+  let slowUntil = 0, moment = ''
+  function slow(reason,ms) {
+    if (still || (moment === 'split' && q.t < slowUntil)) return
+    moment = reason
+    slowUntil = q.t + ms
+  }
   let chasing = false
   let opening = false, lunge = false, tell = ''
   const move = () => sequences[q.phase][index % sequences[q.phase].length]
@@ -82,10 +88,11 @@ export function encounter({ hero, phase = 0, losses = 0, random, scale, onEnd, o
     questSend(q, { t: 'fight', k: f.id })
   }
   function walk(point) {
-    if (!started || ended || !open(point.x, point.z)) return false
+    const z = Math.max(-4.55,point.z)
+    if (!started || ended || !open(point.x, z)) return false
     if (f.tele && inShape(f.tele,me.x,me.z)) step = true
     chasing = false
-    walking = { x: point.x, z: point.z }
+    walking = { x: point.x, z }
     questSend(q, { t: 'flee' })
     lunge = false
     return true
@@ -132,6 +139,7 @@ export function encounter({ hero, phase = 0, losses = 0, random, scale, onEnd, o
     for (const e of events) {
       if (e.type === 'phase') {
         index = 0
+        if (q.phase === 2) slow('split',300)
         onPhase?.(q.phase)
       }
       if (e.type === 'tele' && !f.chain) {
@@ -141,6 +149,7 @@ export function encounter({ hero, phase = 0, losses = 0, random, scale, onEnd, o
       if (e.type === 'open') {
         opening = true
         if (step) {
+          slow('dodge',160)
           outplayed = true
           guarding = false
         }
@@ -154,6 +163,8 @@ export function encounter({ hero, phase = 0, losses = 0, random, scale, onEnd, o
     return events
   }
   return { q, me, f, attack, walk, eat, tick, leave: () => end('left'),
+    get slow() { return !ended && q.t < slowUntil ? moment : '' },
+    get frameMs() { return this.slow ? 40 : 20 },
     get food() { return food }, get started() { return started }, get ended() { return ended },
     get hint() {
       if (guarding && !f.tele && !ended) return 'Dodge to open her guard.'
@@ -165,7 +176,7 @@ export function encounter({ hero, phase = 0, losses = 0, random, scale, onEnd, o
 // advancement and XP. Never register a second global arena or render loop.
 export function mount(ctx) {
   const fight = encounter({
-    hero:ctx.stats || fighter(ctx.s), phase:ctx.phase, losses:ctx.losses,
+    hero:ctx.stats || fighter(ctx.s), still:ctx.still, phase:ctx.phase, losses:ctx.losses,
     random:ctx.random, scale:ctx.scale, onPhase:ctx.onPhase,
     takeFood:ctx.takeFood, onEnd:status => ctx.onEnd?.(status)
   })

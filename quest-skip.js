@@ -106,7 +106,7 @@ const test = (s) => ((s.test = true), (s.testSince ??= Date.now()))
 // Running, followed and on the line, whatever the save was: what it needs is given, nothing is taken. One already done begins again.
 export function startQuest(s, id, reg = registry) {
   const q = reg[id]
-  if (!q) return false
+  if (!q || Q.resting(s, id)) return false
   test(s)
   if (id !== 'prologue') graduate(s)
   if (Q.done(s, id)) s.quests[id] = { at: 0 }

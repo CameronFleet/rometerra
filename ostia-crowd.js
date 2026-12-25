@@ -276,7 +276,9 @@ export function crowd(root, gullLook, loads) {
         }
         const heading = Math.atan2(a.dx * w.way, a.dz * w.way)
         w.yaw += Math.atan2(Math.sin(heading - w.yaw), Math.cos(heading - w.yaw)) * Math.min(1, dt * 6)
-        show(w, gx, gz, w.yaw, speed ? 0.5 : 0, w.load ? POSES.carry : POSES.walk, d)
+        const edge = clearView?.watch?.(w, gx, gz)
+        if (edge) show(w, edge.x, edge.z, edge.yaw, 0, POSES.stand, d)
+        else if (edge !== false) show(w, gx, gz, w.yaw, speed ? 0.5 : 0, w.load ? POSES.carry : POSES.walk, d)
       }
       for (const q of still) {
         const d = Math.hypot(q.x - p.x, q.z - p.z)

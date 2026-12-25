@@ -106,6 +106,13 @@ test('play on in the archived reader', { skip: !dir && 'set OLD_GAME to the arch
     assert.ok(control)
     assert.deepEqual(control, original)
     assert.equal(write(restore(raw, null)), writeOld(control))
+    if (original.intro !== undefined) {
+      const s = restore(raw, null)
+      for (const q of [reed, clay]) assert.equal(engine.begin(s, q.id), false)
+      assert.deepEqual(s, control)
+      play(s)
+      return
+    }
     for (const route of [[reed], [clay], [reed, clay], [clay, reed]]) {
       let s = restore(raw, null)
       const key = old.saveKey, data = new Map([[key, raw]])
@@ -135,11 +142,7 @@ test('play on in the archived reader', { skip: !dir && 'set OLD_GAME to the arch
         assert.ok(engine.act(s, q.id, 'collect', 3).stale)
         assert.equal(s.receipts.stories.paid[q.id + ':fee'], 1)
         const record = s.quests['st-' + q.id]
-        if (s.intro !== undefined) {
-          assert.equal(record.at, 0)
-          assert.equal(record.done, undefined)
-          assert.equal(s.receipts.stories.slots[q.id].data.done, true)
-        } else assert.equal(record.done, true)
+        assert.equal(record.done, true)
       }
     }
   })

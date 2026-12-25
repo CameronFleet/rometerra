@@ -4,6 +4,7 @@
 // The fight is the street's: a tap on the man attacks, the blows follow by themselves, a tap on the sand walks out of the red.
 // New here: a tap on the stands while he is off balance is a salute (Space on a keyboard).
 // Quests: bosses 'sand-spar' (three lessons in Bucco's yard) and 'sand-ferox'. Tests: window.__sand.
+import { fulfilled } from './quests.js'
 import * as T from 'three'
 import { person } from './art.js'
 import { standIn } from './cutscene-set.js'
@@ -225,6 +226,21 @@ const ICON = {
 
 const board = (geo, tint) => new T.Mesh(geo, new T.MeshStandardMaterial({ color: tint, flatShading: true, roughness: 1 }))
 
+// Require both ends of a stationary hold on Lucius in the same free bout.
+export function stopHold(fight, { s, view, p }, x, y) {
+  if (fight?.mode !== 'fight' || fight.kind !== 'bout' || fight.opts.quest || !s.unlocks?.includes('wall:free-bouts')) return
+  const b = fight.b
+  const onSelf = (x, y) => {
+    const [u, v, z] = view.screen(p, 1.1)
+    return z > 0 && z < 1 && hypot(x - u, y - v) < 19
+  }
+  if (onSelf(x, y)) return (live, x, y, ms) => {
+    if (live !== b || b.q.status !== 'play' || !(ms >= 470) || !onSelf(x, y)) return false
+    giveUp(b)
+    return true
+  }
+}
+
 export function sandStage(ctx) {
   const { s, p, view, patrol, m1 } = ctx
   const C = great.colosseum
@@ -400,7 +416,7 @@ export function sandStage(ctx) {
     const G = text.atGate, st = s.quests?.[QUEST]
     if (m1.run && st && !st.done && m1.act('m1', 'golog', QUEST)) return
     if (!m1Done() && !seen(s).bouts) {
-      const ready = level(s.xp.Brawling) >= 5 && s.quests?.prologue?.done
+      const ready = level(s.xp.Brawling) >= 5 && fulfilled(s, 'prologue')
       return caption([['pontia', ready ? G.greet[1] : G.locked]], () => ready && (m1.begin(QUEST), ctx.notify('Gaius has a letter for the fighting school', 4000)), { name: ready ? text.title : G.lockedHint, button: ready ? 'Begin' : 'Close', skip: ready ? 'Later' : '' })
     }
     openBill()
@@ -949,7 +965,7 @@ export function sandStage(ctx) {
     handle(boutTick(F.b, 0, p))
     return true
   }
-  function tap(x, y) {
+  function tap(x, y, stop, ms) {
     if (!F) return false
     if (F.mode === 'walk') return hurry(y), true
     if (F.mode !== 'fight') return true
@@ -974,6 +990,11 @@ export function sandStage(ctx) {
       }
     }
     if (inRed && b.wall) { const [u, v, z] = view.screen(p, 1.1); if (z > 0 && z < 1 && hypot(x - u, (y - v) * 0.75) < (out ? 16 : 30) && shield()) return true }
+    // Opponent and shield taps above retain priority.
+    if (stop?.(b, x, y, ms)) {
+      handle(boutTick(b, 0, p))
+      return true
+    }
     // The stands: a wave if his man is off balance. If not he stays where he is, red or no red, and they tell him so.
     if (!to) {
       if (!salute() && F.t - (F.dry ?? -9) > 4) {
@@ -1774,7 +1795,7 @@ export function sandStage(ctx) {
   let quiet = 0
   function tell(dt) {
     if (F || s.flags?.['sand-told'] || s.quests?.[QUEST]) return
-    if (!s.quests?.prologue?.done || s.intro != null || level(s.xp.Brawling) < 5 || ctx.busy() || ctx.moving() || view.region) return void (quiet = 0)
+    if (!fulfilled(s, 'prologue') || s.intro != null || level(s.xp.Brawling) < 5 || ctx.busy() || ctx.moving() || view.region) return void (quiet = 0)
     if ((quiet += dt) < 4) return
     s.flags = { ...s.flags, 'sand-told': true }
     ctx.save()
@@ -1799,8 +1820,9 @@ export function sandStage(ctx) {
     frame,
     after: (dt) => board6.draw(dt),
     fail,
-    pick(x, y) {
-      if (F) return tap(x, y)
+    press: (x, y) => stopHold(F, ctx, x, y),
+    pick(x, y, stop, ms) {
+      if (F) return tap(x, y, stop, ms)
       if (gate?.show) return true
       if (!gate?.g.visible || ctx.busy()) return false
       const [u, v, z] = view.screen(gate, 1.1)

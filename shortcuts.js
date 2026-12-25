@@ -9,7 +9,7 @@ import { placed } from './city-turn.js'
 import { moved } from './places-2.js'
 import { TUNE } from './tuning.js'
 import { level } from './xp.js'
-import { done as questDone } from './quests.js'
+import { fulfilled as questDone, knownAs } from './quests.js'
 import { text } from './quests/text-ink2.js'
 
 // Ids as W1's docs/progression/shortcuts.csv; names and lines from W2 (quests/text-ink2.js
@@ -47,11 +47,13 @@ export function missing(s, c) {
   const out = []
   const lv = level(s?.xp?.Athletics || 0)
   if (lv < c.athletics) out.push({ kind: 'athletics', need: c.athletics, text: 'Athletics ' + c.athletics })
-  for (const q of c.quests || []) if (!questDone(s, q)) out.push({ kind: 'quest', need: q, text: questNames[q] || q })
+  for (const q of c.quests || []) if (!questDone(s, q)) out.push({ kind: 'quest', need: q, text: knownAs(q) || questNames[q] || q })
   return out
 }
+// The locked line names the quest as the Journal does.
+export const lockedText = (c) => (c.quests || []).reduce((t, q) => (knownAs(q) ? t.replace((questNames[q] || '').split(': ').at(-1) || q, knownAs(q)) : t), c.lockedText)
 export const open = (s, c) => missing(s, c).length === 0
-export const requirement = (c) => ['Athletics ' + c.athletics, ...(c.quests || []).map((q) => questNames[q] || q)].join(' + ')
+export const requirement = (c) => ['Athletics ' + c.athletics, ...(c.quests || []).map((q) => knownAs(q) || questNames[q] || q)].join(' + ')
 // The line from end `from` (0 or 1) to the other end, as points.
 export const directed = (c, from = 0) => (from ? [...c.line].reverse() : c.line).map(pt)
 // The end of a shortcut Lucius is standing at (within r metres): { c, from } or null.
