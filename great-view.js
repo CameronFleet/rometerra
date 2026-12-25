@@ -284,6 +284,7 @@ function* arrive(q, name, parts, wanted) {
       yield
       if (!wanted()) return
     }
+    q.o.carve?.(name, parts[0], step.value.attributes.position.data.array, step.value.index.array) // (still figures whose place living people have taken: great-baths.js)
     made.push([parts.shift(), step.value])
     doing = 'unpacked ' + name
   }
