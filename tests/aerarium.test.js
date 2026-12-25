@@ -1,6 +1,7 @@
 // M2 (W6): the Aerarium vaults, The Doors of Saturn (1.7) and the 'arrival' city mood. Pure logic only:
 // the mood, who is out, the quest's steps (when/keep), the vault plan and beats, the fallback games.
 // The 3D scene and the set piece played through are in tests/m2-doors.js (WebKit).
+import { on } from '../stories/switch.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -40,6 +41,9 @@ function until(s, id, results = {}) {
   }
   return at(s)
 }
+
+// These are the older quests. Dust at Saturn replaces them while it is switched on.
+on.saturn = false
 
 test('arrival mood: from the start of The Doors of Saturn until it is done; flight still wins over it', () => {
   const s = ready()

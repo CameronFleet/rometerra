@@ -175,7 +175,7 @@ export function skillsStage(s, view, deps) {
         id: 'sc:' + c.id,
         type: 'shortcut',
         name: c.name,
-        sub: locked ? 'Locked · ' + c.lockedText : 'Shortcut · ' + c.saves + ' · ' + c.text,
+        sub: locked ? 'Locked · ' + SC.lockedText(c) : 'Shortcut · ' + c.saves + ' · ' + c.text,
         x: mid.x,
         z: mid.z,
         locked,

@@ -37,3 +37,20 @@ export function storyFiles(registered, shared, root = new URL('../', import.meta
   }
   return out
 }
+
+// The off build needs only the pure wage calculations and their imports.
+// Never follow a lazy world import or copy a private stage.
+export function wageFiles(file, shared, root = new URL('../', import.meta.url)) {
+  const dir = posix.dirname(file) + '/', seen = new Set()
+  function include(path) {
+    if (shared.has(path) || seen.has(path)) return
+    if (!path.startsWith(dir) || !path.endsWith('.js') || path.endsWith('/stage.js'))
+      throw Error('Invalid wage dependency: ' + path)
+    seen.add(path)
+    const code = readFileSync(new URL(path, root), 'utf8')
+    for (const [, ref] of code.matchAll(/\b(?:from|import)\s*['"]([.][^'"\n]+)['"]/g))
+      include(posix.join(posix.dirname(path), ref))
+  }
+  include(file)
+  return seen
+}

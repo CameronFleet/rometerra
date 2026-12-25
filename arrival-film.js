@@ -3,6 +3,7 @@
 // Five shots, each with its own voiceover clip and caption (text-ink2 arrival.film): the news riding in,
 // the city emptying up the Via Flaminia, the Thirteenth marching in through the Porta Capena arch, Caesar
 // on foot with his lictors in the Forum, and his pickets on the treasury steps.
+import { resting } from './stories/old.js'
 import { city } from './extent.js'
 import { direction, placed, turned } from './city-turn.js'
 import { PLAN } from './city-plan.js'
@@ -27,7 +28,7 @@ export const lines = Object.fromEntries(text2.arrival.film.map((f) => [f.id, f.l
 // the quest's flags so a reload does not play it again.
 export const seen = (s) => !!s.quests?.[FILM_QUEST]?.flags?.film
 // Only at the very start of 1.7 (its card or the summons), so an old save part-way through is not interrupted.
-export const wanted = (s) => cityMood(s).id === 'arrival' && !seen(s) && (s.quests?.[FILM_QUEST]?.at ?? 0) <= 1
+export const wanted = (s) => cityMood(s).id === 'arrival' && !seen(s) && (s.quests?.[FILM_QUEST]?.at ?? 0) <= 1 && !resting(s, FILM_QUEST)
 export function markSeen(s) {
   const q = s.quests?.[FILM_QUEST]
   if (q) q.flags = { ...(q.flags || {}), film: 'seen' }

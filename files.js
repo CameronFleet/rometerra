@@ -49,7 +49,7 @@ publicFiles.add('senate.js')
 for (const k of ['atlas-text.js', 'atlas-names.js', 'atlas-paint.js', 'atlas-view.js']) publicFiles.add(k)
 // M2 W6: the Aerarium vaults and The Doors of Saturn (and the M2 text they read).
 for (const k of ['aerarium.js', 'aerarium-view.js', 'doors-games.js', 'doors-games-ui.js', 'quests/text-ink2.js', 'arrival-film.js', 'arrival-film-view.js', 'horse-model.js']) publicFiles.add(k)
-for (const k of ['switch', 'runtime', 'engine', 'store', 'ctx', 'count', 'saturn/rules', 'saturn/props', 'saturn/count', 'sparrow', 'saturn/fights/sparrow', 'saturn/fights/paving']) publicFiles.add('stories/' + k + '.js')
+for (const k of ['switch', 'old', 'runtime', 'ring', 'follow', 'engine', 'store', 'ctx', 'count', 'saturn/rules', 'saturn/props', 'saturn/count', 'sparrow', 'saturn/fights/sparrow', 'saturn/fights/paving']) publicFiles.add('stories/' + k + '.js')
 // The arrival film's voiceover (Gemini TTS, Charon, recorded 19 Dec 2026 from text-ink2 arrival.film).
 for (const id of ['news', 'exodus', 'march', 'caesar', 'treasury']) publicFiles.add('assets/narration/arrival-' + id + '.mp3')
 // M2 (W7): the series wiring (quest fights, cutscenes, the M2 places and jobs, The Muster Line record).
@@ -173,8 +173,22 @@ for (const k of ['lend-door.js', 'lend.js', 'quests/text-living.js', 'living-qua
 
 // Only enabled story registrations ship. Doors uses the shared adapters above.
 import { on } from './stories/switch.js'
-import { storyFiles } from './tools/story-files.js'
+import { storyFiles, wageFiles } from './tools/story-files.js'
+export const oldStories = {}
 if (Object.values(on).some(Boolean)) {
   const { registered } = await import('./stories/index.js')
   for (const file of storyFiles(registered, publicFiles)) publicFiles.add(file)
+  for (const { id, replaces } of registered) oldStories[id] = replaces
+}
+
+// Retain replacement IDs and pure wage code when a slot is switched off.
+for (const id of Object.keys(on)) {
+  if (on[id]) continue
+  const path = 'stories/' + id + '/wages.js'
+  if (!existsSync(new URL(path, import.meta.url))) continue
+  const { story } = await import('./stories/' + id + '/story.js')
+  if (!story) continue
+  if (story.id !== id || !story.files.includes(path)) throw Error('Undeclared wages: ' + path)
+  oldStories[id] = story.replaces
+  for (const file of wageFiles(path, publicFiles)) publicFiles.add(file)
 }

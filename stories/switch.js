@@ -1,7 +1,7 @@
 export const on = {
   post: false,
   breakfast: false,
-  saturn: false,
+  saturn: true,
   feud: false,
   water: false,
   widow: false,

@@ -10,11 +10,12 @@ import { bargeFilm, folk, moored } from './barge-view.js'
 import { places } from './registry.js'
 import { spots } from './quest-cast.js'
 import { importsHtml } from './workshop-view.js'
+import { items, coins, salePrice, trade } from './game.js'
 import { text } from './quests/text-ostia.js'
 
 export const METALS = ['copper', 'tin', 'bloom']
 const NEAR = 4.6 // metres: the button at the quay, a stall or a neighbour
-export function abroad({ s, p, view, notices, save, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank, busy, goal }) {
+export function abroad({ s, p, view, notices, save, change, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank, busy, goal }) {
   const film = bargeFilm({ s, view, sound })
   let riding = false,
     sailing = null, // the ride whose film hides the download
@@ -172,12 +173,18 @@ export function abroad({ s, p, view, notices, save, hud, notify, sound, display,
   }
 
   // ---- Neighbours, the stall and the bank ----
+  const buys = id => id === 'ostia-clerk' && s.unlocks.includes('water-buyer')
   function open(id) {
     const o = text.people[id]
     view.frameTalk?.(id, p)
     if (o.kind === 'bank') return bank()
     const line = o.lines[(said[id] = (said[id] ?? -1) + 1) % o.lines.length]
     if (o.kind === 'trade') return display(id, 'The metal seller', '<small>' + o.name + '</small><p>“' + line + '”</p>' + importsHtml(s, { row, btn }, { only: METALS, title: 'Copper, tin and iron', note: 'For the Velabrum forge. The same price as Titus asks, without Titus.' }))
+    if (buys(id)) {
+      const list = Object.entries(s.bag).filter(([, n]) => n).map(([k, n]) =>
+        row(k, items[k][0] + ' × ' + n, '', btn('Sell · ' + coins(salePrice(s, k)), 'sellPort ' + k), k))
+      return display(id, o.name, '<p>“What have you brought me?”</p>' + (list.join('') || '<small>Your bag is empty.</small>') + actions(btn('Farewell', 'close')))
+    }
     display(id, o.name, '')
     speak(panel, [line], o.name + ' · ' + o.role, 'Ostia', btn('Farewell', 'close', true), '', -1)
   }
@@ -265,8 +272,10 @@ export function abroad({ s, p, view, notices, save, hud, notify, sound, display,
       }
       return best
     },
-    handle(a, k) {
-      if (a === 'aboard') ride()
+    handle(a, k, page) {
+      if (a === 'sellPort') {
+        if (buys(page) && Object.hasOwn(items, k) && s.bag[k] && change(() => trade(s, k))) open(page)
+      } else if (a === 'aboard') ride()
       else if (a === 'spot') find(k)?.open()
       else if (a === 'abroad') travel(find(k) || QUAYS[k] || (PLACES[k] ? { x: PLACES[k].x, z: PLACES[k].z } : null))
       else return false

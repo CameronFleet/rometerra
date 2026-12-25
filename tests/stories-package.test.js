@@ -12,18 +12,19 @@ import { saveFile } from '../mapsave.js'
 import * as legacy from '../quests.js'
 
 // Existing quests can ship a world without registering its story.
-const doors = ['switch', 'runtime', 'engine', 'store', 'ctx', 'count', 'saturn/rules', 'saturn/props', 'saturn/count', 'sparrow', 'saturn/fights/sparrow', 'saturn/fights/paving'].map(k => 'stories/' + k + '.js')
+const doors = ['switch', 'old', 'runtime', 'ring', 'follow', 'engine', 'store', 'ctx', 'count', 'saturn/rules', 'saturn/props', 'saturn/count', 'sparrow', 'saturn/fights/sparrow', 'saturn/fights/paving'].map(k => 'stories/' + k + '.js')
 
-test('empty slots are ordered, switched off and absent from the package', () => {
+test('slots are ordered, only stories switched on are registered and packaged', () => {
   const ids = 'post breakfast saturn feud water widow jupiter beans horse baths wall hands'.split(' ')
   assert.deepEqual(Object.keys(slots), ids)
   assert.deepEqual(Object.keys(on), ids)
-  assert.ok(ids.every((id) => slots[id] === null && on[id] === false))
-  assert.deepEqual(registered, [])
+  assert.ok(ids.every((id) => slots[id] || on[id] === false))
+  assert.deepEqual(registered.map((q) => q.id), ids.filter((id) => on[id]))
   const s = fresh()
   assert.ok(legacy.start(s, 'prologue'))
   assert.equal(legacy.current(s, 'prologue').id, 'card')
-  assert.deepEqual([...publicFiles].filter((k) => /^(stories|tests)\//.test(k)), doors)
+  const expected = new Set([...doors, ...registered.flatMap((q) => q.files)])
+  assert.deepEqual([...publicFiles].filter((k) => /^(stories|tests)\//.test(k)).sort(), [...expected].sort())
 })
 
 test('no disabled call changes a byte on the real save round trip', () => {
@@ -32,7 +33,7 @@ test('no disabled call changes a byte on the real save round trip', () => {
     const raw = JSON.stringify(saveFile(s))
     const copy = restore(raw, null)
     assert.ok(copy)
-    for (const id of Object.keys(on)) {
+    for (const id of Object.keys(on).filter((id) => !on[id])) {
       assert.equal(begin(copy, id), false)
       assert.equal(goal(copy, id), null)
       assert.equal(current(copy, id), null)
@@ -81,8 +82,11 @@ test('files.js includes only the enabled declaration and rejects an incomplete b
   put('music/music.json', '{}')
   put('flyovers.js', "export { flights } from '../../flyovers.js'")
   put('stories/engine.js', "export { registerStories } from '../../../stories/engine.js?build'")
-  put('stories/switch.js', 'export const on = ' + JSON.stringify({ ...on, post: true }))
+  put('stories/switch.js', 'export const on = ' + JSON.stringify({ ...Object.fromEntries(Object.keys(on).map((k) => [k, false])), post: true }))
   for (const id of Object.keys(slots)) put('stories/' + id + '/story.js', 'export const story = null')
+  put('stories/water/story.js', `export const story = {
+    id: 'water', replaces: ['well'], files: ['stories/water/wages.js'], world: () => import('./world.js')
+  }`)
   const paths = ['stories/post/story.js', 'stories/post/world.js']
   put(paths[0], `export const story = {
     id: 'post', v: 1, name: 'Package check', start: { contact: 'a', place: 'p' },
@@ -95,6 +99,13 @@ test('files.js includes only the enabled declaration and rejects an incomplete b
   put(paths[1], "throw Error('must stay lazy')")
   const built = await import(at('files.js?complete'))
   assert.deepEqual([...built.publicFiles].filter((k) => k.startsWith('stories/')), [...doors, ...paths])
+  put('stories/water/wages.js', "import './convert.js'\nimport '../store.js'")
+  put('stories/water/convert.js', "export const convert = () => ({})")
+  put('stories/water/world.js', "throw Error('must stay lazy')")
+  const off = await import(at('files.js?wages'))
+  assert.deepEqual(off.oldStories, { post: [], water: ['well'] })
+  assert.deepEqual([...off.publicFiles].filter(k => k.startsWith('stories/water/')),
+    ['stories/water/wages.js', 'stories/water/convert.js'])
   put('stories/post/forgotten.js', '')
   await assert.rejects(import(at('files.js?extra')), /Undeclared.*forgotten.js/)
 })

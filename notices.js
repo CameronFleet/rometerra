@@ -83,3 +83,22 @@ export function noticeQueue({ blocked = () => false } = {}) {
     },
   }
 }
+
+// Keep short messages and chat in the same order as cards while a story
+// owns the screen. Give each delivery its own ID, even for identical words.
+export function storyNotices(presenting, blocked = () => false) {
+  const queue = noticeQueue({ blocked: () => presenting() || blocked() })
+  let serial = 0
+  queue.defer = (show, hide = () => {}, secs = .01) => {
+    if (!presenting()) return false
+    let shown = false
+    queue.push({ id: 'story ' + ++serial, secs, hide, show() {
+      if (!shown) {
+        shown = true
+        show()
+      }
+    } })
+    return true
+  }
+  return queue
+}

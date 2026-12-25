@@ -4,6 +4,7 @@ import { Group } from 'three'
 import { catalogue } from '../map.js'
 import { journey } from '../roads.js'
 import { distance } from '../world.js'
+import { markObject } from './fixtures/stories/touch.js'
 import { runtime } from '../stories/runtime.js'
 import { registerStories, registerStory } from '../stories/engine.js'
 import { settleOnce } from '../stories/store.js'
@@ -54,9 +55,11 @@ test('both street contacts, one strip, a played and a skipped scene, object, rel
       r.frame(3)
     } else r.advance()
     await r.ready
-    assert.equal(r.shot, null)
-    assert.equal(r.line[2], 'Mark')
+    assert.equal(r.shot.fov, 40)
+    assert.equal(r.line[2], 'Hint')
     r.advance()
+    assert.equal(r.line[2], 'Hint')
+    markObject(r, host.view)
     await r.ready
     const copy = restore(host.files.get('tab'), null)
     assert.equal(copy.receipts.stories.slots[spec.id].data.mark, spec.actions[1].needs.object)
@@ -71,7 +74,7 @@ test('both street contacts, one strip, a played and a skipped scene, object, rel
     r.choice('blue')
     await r.ready
     r.choice('red')
-    assert.equal(r.line[2], 'Sell')
+    assert.equal(r.line[2], 'Tell')
     r.advance()
     await r.ready
     assert.equal(r.line[2], 'Leave')
@@ -103,7 +106,7 @@ test('late imports, retained prompts and a cancelled arena cannot complete the w
       mounts++
       assert.throws(() => { ctx.s.xp.Scribing++ })
       stale = () => ctx.act('ask')
-      ctx.prompt('Test', () => ctx.fight('vault-thief', { onEnd: status => ended.push(status) }))
+      ctx.prompt('Talk', () => ctx.fight('vault-thief', { onEnd: status => ended.push(status) }))
       return { leave() { leaving = ctx.checkpoint({ abandoned: true }) }, dispose() {} }
     },
   }) })
@@ -137,14 +140,14 @@ test('the street arena restarts at the reached threshold, with later moves', () 
 
 test('Dignitas is integral, once only and inside the live reader limit', () => {
   const s = fresh()
-  for (const dignitas of [-1, 0.5, 1001, '2']) assert.equal(settleOnce(s, 'reed:invalid', { dignitas }).paid, false)
+  for (const dignitas of [-1, 0.5, '2']) assert.equal(settleOnce(s, 'reed:invalid', { dignitas }).paid, false)
   assert.ok(settleOnce(s, 'reed:honour', { dignitas: 1000 }).paid)
   assert.ok(settleOnce(s, 'reed:honour', { dignitas: 1 }).before)
-  assert.equal(settleOnce(s, 'clay:extra', { dignitas: 1 }).paid, false)
+  assert.equal(settleOnce(s, 'clay:extra', { dignitas: 1 }).paid, true)
   assert.equal(restore(raw(s), null).dignitas, 1000)
 })
 
-test('a Post exit delegates graduation once, keeping the First Day private until the next act', async () => {
+test('a Post exit publishes graduation and the next position together', async () => {
   const spec = registerStory({
     ...reed, id: 'post', files: ['stories/post/story.js'],
     actions: reed.actions.map(a => a.id === 'ask' ? { ...a, exitOpening: true } : a),
@@ -152,7 +155,7 @@ test('a Post exit delegates graduation once, keeping the First Day private until
   })
   const host = game({ ...fresh(), intro: 3 })
   let exits = 0
-  host.exitOpening = () => { exits++; delete host.s.intro; host.save() }
+  host.exitOpening = () => { exits++; assert.equal(host.s.intro, undefined) }
   const r = runtime(host, [spec])
   r.start('post')
   await r.ready
@@ -162,7 +165,7 @@ test('a Post exit delegates graduation once, keeping the First Day private until
   assert.equal(exits, 1)
   const s = restore(host.files.get('tab'), null)
   assert.equal(s.intro, undefined)
-  assert.equal(s.receipts.stories.slots.post.data.at, 10)
+  assert.equal(s.quests['st-post'].at, 10)
   r.dispose()
 })
 
@@ -221,13 +224,13 @@ test('a veteran keeps the old quest, two open stories switch and untrack across 
   r.advance()
   r.advance()
   await r.ready
-  assert.equal(r.line[2], 'Mark')
+  assert.equal(r.line[2], 'Hint')
   r.pause() // safe tracking preference even on an unsafe step
   await reload()
   assert.equal(r.line, null)
   assert.ok(r.start('reed'))
   await r.ready
-  r.advance()
+  markObject(r, host.view)
   await r.ready
   await reload()
   assert.equal(r.line[2], 'Colour')
@@ -250,4 +253,60 @@ test('a veteran keeps the old quest, two open stories switch and untrack across 
   assert.equal(r.goal, null)
   assert.equal(host.mapExtras.length, 2)
   r.dispose()
+})
+
+test('manager route hits the held object and real practice rig, then skips after both fees', async t => {
+  const previous = globalThis.window
+  globalThis.window = {}
+  t.after(() => { if (previous) globalThis.window = previous; else delete globalThis.window })
+  for (const story of [reed, clay]) {
+    const host = game()
+    Object.assign(host.p, story.places.stall)
+    const r = runtime(host, specs)
+    assert.ok(r.start(story.id))
+    await r.ready
+    r.advance()
+    r.advance()
+    await r.ready
+    r.frame(.1)
+    assert.equal(r.line[2], 'Hint')
+    assert.equal(r.presentation, 'hands')
+    const start = { ...host.p }
+    host.p.x += 12
+    r.frame(.1)
+    assert.equal(r.presentation, '')
+    Object.assign(host.p, start)
+    r.frame(.1)
+    assert.equal(r.presentation, 'hands')
+    assert.equal(window.companionDistances().length, 2)
+    markObject(r, host.view)
+    assert.equal(r.presentation, 'ring')
+    window.trialDefeat = true
+    markObject(r, host.view)
+    assert.equal(r.presentation, 'retry')
+    assert.equal(host.s.quests['st-' + story.id].at, 10)
+    r.advance()
+    assert.equal(r.presentation, 'ring')
+    markObject(r, host.view)
+    for (let i = 0; i < 100 && r.ring; i++) r.frame(.1)
+    await r.ready
+    assert.equal(r.line[2], 'Colour')
+    r.advance()
+    r.choice('blue')
+    await r.ready
+    r.advance()
+    await r.ready
+    const gold = host.s.gold
+    assert.ok(r.skipStory(story.id, 4))
+    assert.equal(host.s.gold, gold)
+    assert.equal(host.s.bag.clay, 1)
+    assert.equal(host.s.bag.grain, undefined)
+    r.dispose()
+  }
+})
+
+test('the manager’s street trial begins over a live shop offer', async () => {
+  const { marketClay } = await import('./fixtures/stories/play.js')
+  const { shopAt } = await import('../world.js')
+  assert.ok(shopAt(marketClay.places.stall)?.item)
 })

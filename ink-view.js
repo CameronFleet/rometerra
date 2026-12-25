@@ -9,6 +9,7 @@
 //   done. Real players, server rivals and Cacus are never touched.
 // - The crew on the steps of Saturn (boss 'red-crew'): an Oratory check or a
 //   short fight on the brawl engine's strike().
+import { titleOf } from './stories/old.js'
 import * as Q from './quests.js'
 import { registerBoss } from './registry.js'
 import { cityMood, stallOpen } from './city-mood.js'
@@ -252,7 +253,7 @@ export function inkStage(s, view, deps) {
     notify(l[1], 5600)
   }
   const shut = (shop) => shopShut(s, shop)
-  const title = () => (s.flags?.title === 'junior-scriba' ? W.title : s.flags?.title === 'scriba' ? ink2Title : '') // M2 (W7): Scriba of the treasury after Under Lepidus
+  const title = () => (titleOf(s) === 'junior-scriba' ? W.title : titleOf(s) === 'scriba' ? ink2Title : '') // M2 (W7): Scriba of the treasury after Under Lepidus
   // ---- the crew on the steps (boss 'red-crew') -------------------------------------------------
   registerBoss('red-crew', {
     name: 'Ursus and the Red crew',

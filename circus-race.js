@@ -4,7 +4,7 @@
 import { great, without, inGreat, lowMiddle } from './great.js'
 import { registerBoss } from './registry.js'
 import { quests as registry } from './quests/index.js'
-import { missing } from './quests.js'
+import { fulfilled, missing } from './quests.js'
 import { standIn } from './cutscene-set.js'
 import { text, cast } from './quests/text-races.js'
 import { STABLES, racePlaces } from './quests/races.js'
@@ -115,7 +115,7 @@ export function circusStage(ctx) {
   function greet() {
     const G = text.atCircus, st = s.quests?.[QUEST]
     if (st && !st.done && m1.act('m1', 'golog', QUEST)) return
-    if (!may()) return s.quests?.prologue?.done && s.intro == null ? menu(G.greet[0], ctx.btn('Begin · ' + text.title, 'circus here', true) + ctx.btn(G.leave, 'close')) : menu(G.locked, ctx.btn(G.leave, 'close', true))
+    if (!may()) return fulfilled(s, 'prologue') && s.intro == null ? menu(G.greet[0], ctx.btn('Begin · ' + text.title, 'circus here', true) + ctx.btn(G.leave, 'close')) : menu(G.locked, ctx.btn(G.leave, 'close', true))
     menu(((talkOf(s) && G.learnt[talkOf(s)]) || G.greet[greeted++ % G.greet.length]) + ' ' + G.watch.replace('{name}', nameOf(starOf(s))), ctx.btn(G.button + ' · ' + G.laps, 'circus race', true) + ctx.btn(G.colourButton, 'circus colour') + ctx.btn(G.leave, 'close'), board())
   }
   function act(k) {
@@ -158,7 +158,7 @@ export function circusStage(ctx) {
     }
     // Once, in a quiet moment, that there is something at the Circus.
     if (s.flags?.['race-told'] || s.quests?.[QUEST]) return
-    if (!s.quests?.prologue?.done || s.intro != null || ctx.busy() || ctx.moving() || view.region) return void (quiet = 0)
+    if (!fulfilled(s, 'prologue') || s.intro != null || ctx.busy() || ctx.moving() || view.region) return void (quiet = 0)
     if ((quiet += dt) < 12) return
     s.flags = { ...s.flags, 'race-told': true }
     ctx.save()

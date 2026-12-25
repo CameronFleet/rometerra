@@ -1,0 +1,258 @@
+// Run only through the build's try.sh. Local transient profile, no service
+// workers, account, remote assets or edits to the shipped modules.
+import {createServer} from 'node:http'
+import {once} from 'node:events'
+import {readFile} from 'node:fs/promises'
+import {writeFileSync,mkdirSync} from 'node:fs'
+import {createRequire} from 'node:module'
+import {types,publicFiles,devFiles,manifest,songs} from '../../files.js'
+import {fresh,restore,saveKey} from '../../game.js'
+import {saveFile} from '../../mapsave.js'
+import {slots} from '../../stories/index.js'
+import {fixture,adapters} from './fixture.mjs'
+mkdirSync('captures',{recursive:true})
+
+const start=Date.now()
+const elapsed=()=>Math.round((Date.now()-start)/1000)
+const id=process.argv[2] || 'saturn'
+// A long story gets one browser run per device: FEEL_DEVICE=phone, then laptop (which adds to the phone's samples).
+const only=process.env.FEEL_DEVICE
+const story=Object.hasOwn(slots,id) && slots[id]
+if (!story) throw Error('Empty or unknown story slot '+id)
+const adapter=adapters[id] || {}
+const game=new URL('../../',import.meta.url)
+const extras=new Set(['tools/feel/foreground.mjs','tools/feel/probe.mjs','tools/feel/frame.mjs','tools/feel/fair.mjs','tests/fixtures/stories/aim.js'])
+const server=createServer(async(req,res)=>{
+  const file=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html'
+  try {
+    let data
+    if (file==='voice-index.js') data=manifest
+    else if (file==='music-list.js') data=songs
+    else {
+      if (!publicFiles.has(file) && !devFiles.has(file) && !story.files.includes(file) &&
+          !/^stream-baked\/[\w-]+\.(bin|json)$/.test(file) && !extras.has(file)) return res.writeHead(404).end()
+      data=fixture(file,await readFile(new URL(file,game)),id)
+    }
+    const mime=file.endsWith('.mjs') ? types.js : types[file.split('.').pop()]
+    res.writeHead(200,{'Content-Type':mime || 'application/octet-stream','Cache-Control':'no-cache'}).end(data)
+  } catch(e) {
+    if (file.endsWith('.js') || extras.has(file)) console.error(file,e.message)
+    res.writeHead(404).end()
+  }
+})
+let service,browser,url,closing
+function close() {
+  return closing??=(async()=>{
+    clearTimeout(timer)
+    if (server.listening) server.close()
+    server.closeAllConnections()
+    const force=setTimeout(()=>service?.kill().catch(()=>{}),5000)
+    try {
+      await browser?.close().catch(()=>{})
+      await service?.close().catch(()=>service.kill())
+    } finally {clearTimeout(force)}
+  })()
+}
+const timer=setTimeout(()=>{process.exitCode=1 ; void close()},only?285000:221000)
+
+const result={id,name:story.name,profiles:[],seconds:0}
+if (only==='laptop') {
+  const earlier=JSON.parse(await readFile('samples.json','utf8'))
+  if (earlier.id!==id) throw Error('samples.json belongs to '+earlier.id)
+  result.profiles=earlier.profiles.filter(p=>p.device==='phone')
+  result.seconds=earlier.seconds
+}
+const before=result.seconds
+
+// This runs in the test tab. Targets can be supplied by any mounted
+// world. If a world provides no target coordinates, try its real button.
+function decision([key,id,second]) {
+  const s=JSON.parse(localStorage.getItem(key))
+  if (s?.quests?.['st-'+id]?.done || s?.receipts?.stories?.slots?.[id]?.data?.done) return {done:true}
+  const action=['#bargeFilm button','#veil [data-act=aboard]','#veil #nextLine'].find(k=>document.querySelector(k)?.getClientRects().length)
+  if (action) return {action}
+  const f=window.__feel, v=f?.visit
+  if (!v || f.guide && document.body.classList.contains('moving') && !v.busy) return
+  if (!v.here && !v.busy && !v.film) return {id:v.id,key:'go'}
+  if (v.film) return {id:v.id,key:'skip',film:true}
+  const world=v.world
+  if (!world) return
+  if (v.verb==='Retry' && !v.busy) return {id:v.id,key:'button'}
+  const d=f.decide?.(world,v,second,f.guide?.(v,second)) || world.decision
+  if (d) {
+    if (d.kind==='wait' || d.kind==='won') return
+    if (d.kind==='button') return {id:v.id,key:'button'}
+    if (d.targets) return {id:v.id,key:d.key,targets:d.targets,point:d.point,options:Object.keys(d.targets).length}
+    return {id:v.id,key:d.kind,point:d,targets:{[d.kind]:d},fight:true}
+  }
+  const targets=world.targets || {}
+  const keys=Object.keys(targets)
+  if (keys.length) {
+    const k=keys.at(second ? -1 : 0)
+    return {id:v.id,key:k,point:targets[k],targets,options:keys.length}
+  }
+  if (v.button && !('targets' in world)) return {id:v.id,key:'button'}
+}
+async function play(width,height) {
+  const phone=width===390, device=phone?'phone':'laptop'
+  const profile={device,width,height,scale:phone?3:1,reducedMotion:phone,complete:false,errors:[],steps:[]}
+  result.profiles.push(profile)
+  const context=await browser.newContext({viewport:{width,height},isMobile:phone,hasTouch:true,
+    deviceScaleFactor:profile.scale,reducedMotion:phone?'reduce':'no-preference'})
+  const page=await context.newPage()
+  page.on('pageerror',e=>{console.error(device,e.message) ; profile.errors.push(String(e))})
+  page.setDefaultTimeout(9500)
+  const tap=s=>page.locator(s).first().tap()
+  const advance=async()=>{
+    const strip = await page.locator('#storyCaption [data-act="advance"]').isVisible()
+    if (!strip && !await page.locator('#advance').isVisible()) {
+      // Inside a ring only Leave is shown. A tap on the picture brings the next line.
+      if (!await page.locator('#quest').isVisible()) return page.touchscreen.tap(width/2,height*.6)
+      await tap('#quest')
+    }
+    await tap(strip ? '#storyCaption [data-act="advance"]' : '#advance')
+  }
+  const shot=async f=>{
+    const jpeg=await page.screenshot({type:'jpeg',quality:78,scale:'css',timeout:5000})
+    const path='captures/'+device+'-'+f.step.replace(/[^a-z0-9_-]/gi,'_')+'-'+f.index+'.jpg'
+    writeFileSync(path,jpeg)
+  }
+
+  const go=async()=>{
+    await advance()
+    if (adapter.crossing) {
+      await page.waitForTimeout(550)
+      return
+    }
+    await page.waitForFunction(()=>window.__feel?.visit?.here,null,{timeout:18000})
+    await page.waitForFunction(()=>!document.body.classList.contains('moving'))
+  }
+  const {x,z}=story.places?.[story.start?.place] || {}
+  const save=adapter.seed?.({x,z}) || {...fresh(),x,z,tips:255}
+  if (!adapters[id]) delete save.intro
+  let last='',stale='',repeat=0,progress=Date.now(),rows=[]
+  const collect=async()=>{
+    const data=await page.evaluate(()=>({rows:window.__feel?.rows,errors:window.__feel?.errors}))
+    rows=data.rows || []
+    for (const error of data.errors || []) if (!profile.errors.includes(error)) profile.errors.push(error)
+  }
+  try {
+    if (!adapter.unseeded) {
+      const raw=JSON.stringify(saveFile(save))
+      if (!restore(raw,null)) throw Error('Invalid starting save')
+      await page.addInitScript(([key,raw])=>{
+        if (!sessionStorage.seeded) {
+          localStorage.setItem(key,raw)
+          sessionStorage.seeded='yes'
+        }
+      },[saveKey,raw])
+    }
+    await page.goto(url+'/?hour=11&map=2',{waitUntil:'domcontentloaded'})
+    await page.locator(adapter.start || '#begin').tap({timeout:28000})
+    await page.waitForSelector('#welcome',{state:'detached'})
+    if (adapter.follow) await page.waitForFunction(()=>!!window.__feel?.visit)
+    else {
+      await page.waitForFunction(async id=>(await import(new URL('map.js',location.href).href)).mapExtras.some(p=>p.id==='story:'+id),id)
+      await tap('#expand')
+      await page.waitForSelector('#city')
+      if (!await page.locator('#mapSearch').isVisible()) await tap('#mapHandle')
+      await page.locator('#mapSearch').fill(story.actors[story.start.contact].name || story.name)
+      await tap('[data-act="mapfocus extra:story:'+id+'"]')
+      await tap('[data-act="storyContact '+id+'"]')
+      await page.locator('[data-act="storyStart '+id+'"]').first().waitFor({timeout:45000}) // (the walk there)
+      await tap('[data-act="storyStart '+id+'"]')
+    }
+    progress=Date.now()
+    for (let i=0;!closing;i++) {
+      if (Date.now()-progress>19000 || elapsed()>(only?277:214)) throw Error('No more progress after '+last)
+      const state=await page.evaluate(decision,[saveKey,id,!phone])
+      if (state?.action) { await tap(state.action) ; await page.waitForTimeout(90) ; continue }
+      if (state?.done) { profile.complete=true ; break }
+      if (!state) { await page.waitForTimeout(45) ; continue }
+      const {id:step,key,targets,film,fight,point}=state
+      if (last!==step) {
+        last=step
+        console.log(elapsed(),device,last,key)
+        if (i%3===0) await collect()
+      }
+      const label=step+' '+key
+      repeat=label===stale ? repeat+1 : 0
+      if (repeat>14) throw Error('Stalled on '+label)
+      stale=label
+      progress=Date.now()
+      if (key==='go') { await go() ; continue }
+      if (key==='lost') throw Error('Fight lost')
+      const f=await page.evaluate(({id,targets,film})=>{
+        const p=window.__feel,v=p.visit
+        if (!v || v.id!==id || !!v.film!==!!film) return
+        p.freeze=true
+        return p.measure(targets,film)
+      },{id:step,targets,film})
+      if (!f) continue
+      await shot(f)
+      if (film) {
+        const skip=page.locator('#storyCaption button:first-of-type',{hasText:'Skip'})
+        if (await skip.isVisible() && (await skip.innerText())==='Skip') await skip.tap({timeout:2500}).catch(()=>{})
+        else if (await page.locator('#advance').innerText()==='Skip') await advance()
+        await page.evaluate(()=>window.__feel.freeze=false)
+        continue
+      }
+      const target=f.points.find(p=>p.role==='target' && p.name===key)
+      const input={key,kind:key==='button'?'button':fight?'fight':'aim',options:state.options,frame:f.index}
+      await page.evaluate(input=>{
+        window.__feel.plan(input)
+        window.__feel.freeze=false
+      },input)
+      if (key==='button') {
+        await advance()
+        const choice=page.locator('[data-act^="storyChoice "]')
+        if (await choice.count()) await (phone?choice.first():choice.last()).tap()
+      } else {
+        if (!point || !Number.isFinite(point.x+point.y) || target?.off) throw Error('No reachable point for '+label)
+        // Always try the advertised spot first. A covered centre may still
+        // have a reachable edge. Never hide the element or call world.tap.
+        const [dx,dy]=repeat && target?.covers.length ? [[0,-21],[0,21],[-21,0],[21,0]][(repeat-1)%4] : [0,0]
+        await page.touchscreen.tap(Math.round(point.x+dx),Math.round(point.y+dy))
+        if (fight) await page.waitForTimeout(100)
+        // The story's clock stands still for each picture. Let it run before the same touch again.
+        else if (repeat) await page.waitForTimeout(220)
+      }
+    }
+    if (!profile.complete) throw Error('Unfinished after '+last)
+  } catch(e) {
+    console.error(device,last,e.stack)
+    profile.errors.push(last+' '+String(e.stack || e).slice(0,650))
+  } finally {
+    await collect().catch(()=>{})
+    await context.close().catch(()=>{})
+    profile.rows=[]
+    for (const r of rows) {
+      const prior=profile.rows.find(x=>x.id===r.id)
+      if (!prior) profile.rows.push(r)
+      else if (!prior.finished && !prior.taps.length && !prior.frames.length) {
+        // A crossing remounts the same visit when the shore changes.
+        const time=prior.time
+        Object.assign(prior,r)
+        for (const k in time) prior.time[k]+=time[k]
+      } else profile.errors.push('Repeated active visit '+r.id)
+    }
+    writeFileSync('samples.json',JSON.stringify(result))
+    if (!profile.complete || profile.errors.length) process.exitCode=1
+    console.log(elapsed(),device,'finished',rows.filter(r=>r.finished).length,'steps, errors',profile.errors)
+  }
+}
+try {
+  process.env.PLAYWRIGHT_BROWSERS_PATH='0'
+  const {webkit}=createRequire(new URL('package.json',game))('playwright')
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  url='http://127.0.0.1:'+server.address().port
+  service=await webkit.launchServer({headless:true,host:'127.0.0.1'})
+  browser=await webkit.connect(service.wsEndpoint())
+  for (const [w,h] of [[390,844],[1280,800]]) if (!closing && (!only || (only==='phone')===(w===390))) await play(w,h)
+} finally {
+  await close()
+  result.seconds=before+elapsed()
+  if (result.profiles.length) writeFileSync('samples.json',JSON.stringify(result))
+  console.log(elapsed(),'s in browser')
+}

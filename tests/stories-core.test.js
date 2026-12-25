@@ -49,7 +49,7 @@ test('validate the batch first, prefix local IDs and freeze a detached registrat
 test('wrong callback, unsafe checkpoint and late award failure leave every byte in place', () => {
   registerStory(spec('atomic'))
   const s = fresh()
-  s.unlocks = Array.from({ length: 200 }, (_, i) => 'gate-' + i)
+  s.unlocks = Array.from({ length: 201 }, (_, i) => 'gate-' + i)
   const old = s.quests.orders = { at: 3 }
   s.receipts = { old: [{ unknown: [1, 2] }] }
   assert.ok(begin(s, 'atomic'))

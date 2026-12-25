@@ -1,7 +1,8 @@
 // Only this namespace belongs to stories. An unreadable ledger might contain
 // an earned payment, so never repair it by silently starting another one.
-import { items, skills, money, pay } from '../game.js'
-import { equipment } from '../kit.js'
+import { items, skills, money, pay, add, has, consume, spare, healing } from '../game.js'
+import { honour, promote, validTitle } from './old.js'
+import { equipment, equip } from '../kit.js'
 
 export const plain = (v) => !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype
 export const name = (k) => typeof k === 'string' && /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(k) && !Object.hasOwn(Object.prototype, k)
@@ -45,6 +46,13 @@ export function section(s) {
   if (!Object.entries(book.paid).every(([k, v]) => receipt(k) && v === 1)) return null
   for (const [k, slot] of Object.entries(book.slots))
     if (!name(k) || k.length > 61 || !validSlot(s.quests?.['st-' + k], slot)) return null
+  // Version 1 accepts only three slot keys and each checkpoint needs its
+  // own 2 KB allowance. Keep the temporary run beside the closed ledger.
+  if (s.receipts && Object.hasOwn(s.receipts, 'storyReplay')) {
+    const r = s.receipts.storyReplay
+    if (!only(r, ['id', 'quest', 'slot']) || !name(r.id) || r.id === 'post' || !book.slots[r.id] ||
+      !validSlot(r.quest, r.slot) || r.slot.token <= book.slots[r.id].token || r.quest.done || r.slot.data.done) return null
+  }
   for (const k of Object.keys(s.quests || {}))
     if (k.startsWith('st-') && !Object.hasOwn(book.slots, k.slice(3))) return null
   return book
@@ -53,12 +61,61 @@ export function section(s) {
 const ids = (a, known) => Array.isArray(a) && a.every(known) && new Set(a).size === a.length
 const amounts = (o, table) => plain(o) && Object.entries(o).every(([k, n]) => Object.hasOwn(table, k) && count(n))
 export function validAward(a) {
-  return only(a, ['denarii', 'asses', 'dignitas', 'items', 'kit', 'xp', 'papers', 'unlocks']) &&
+  return only(a, ['denarii', 'asses', 'dignitas', 'items', 'kit', 'xp', 'papers', 'unlocks', 'title']) &&
+    (a.title === undefined || validTitle(a.title)) &&
     Object.values(a).every((v) => v != null) &&
     count(a.denarii ?? 0) && count(a.asses ?? 0) && count(a.dignitas ?? 0) &&
     amounts(a.items ?? {}, items) && amounts(a.xp ?? {}, skills) &&
     ids(a.kit ?? [], (k) => name(k) && Object.hasOwn(equipment, k)) &&
     ids(a.papers ?? [], id) && ids(a.unlocks ?? [], id)
+}
+
+const stack = (item, n) => typeof item === 'string' && Object.hasOwn(items, item) && count(n) && n > 0
+
+// Commands describe the player's gesture. Only act may spend anything.
+export function goods(s) {
+  return {
+    has: (item, n = 1) => stack(item, n) && has(s, { [item]: n }),
+    pay: asses => ({ op: 'pay', asses }),
+    take: (item, n = 1) => ({ op: 'take', item, n }),
+    give: (item, n = 1) => ({ op: 'give', item, n }),
+    eat: () => ({ op: 'eat' }),
+    equip: kit => ({ op: 'equip', kit }),
+  }
+}
+
+// Called only on the step draft. The game mutates bag and kit in place.
+export function applyGoods(copy, effects, replay = false) {
+  if (!Array.isArray(effects)) return false
+  const gifts = {}
+  copy.bag = { ...copy.bag }
+  copy.kit = { ...copy.kit }
+  for (const command of effects) {
+    if (!plain(command)) return false
+    const { op, asses, item, n, kit } = command
+    if (op === 'pay') {
+      if (!count(asses) || !pay(copy, -asses)) return false
+    } else if (op === 'take' || op === 'give') {
+      if (!stack(item, n)) return false
+      // A replay can hand a prop straight back in this gesture, but cannot
+      // put it in the bag or use a free meal. Other costs are real.
+      if (replay && op === 'give') {
+        gifts[item] = (gifts[item] || 0) + n
+        continue
+      }
+      const returned = Math.min(gifts[item] || 0, n)
+      if (returned) gifts[item] -= returned
+      if (op === 'take' && !has(copy, { [item]: n - returned })) return false
+      add(copy, item, op === 'take' ? returned - n : n)
+      if (!count(copy.bag[item] ?? 0)) return false
+    } else if (op === 'eat') {
+      const food = Object.keys(healing).find(k => spare(copy, k) && Math.min(12, healing[k]) > copy.meal)
+      if (!food || !consume(copy, food)) return false
+    } else if (op === 'equip') {
+      if (typeof kit !== 'string' || !Object.hasOwn(equipment, kit) || !equip(copy.kit, kit)) return false
+    } else return false
+  }
+  return true
 }
 
 // Return whether the key was already paid, separately from a refused grant.
@@ -68,24 +125,30 @@ export function settleOnce(s, key, award, source = undefined) {
   if (!book || !receipt(key)) return refused
   if (book.paid[key]) return { paid: false, before: true }
   if (!validAward(award)) return refused
-  const patch = {}
-  if (award.dignitas) {
-    patch.dignitas = s.dignitas + award.dignitas
-    if (!count(patch.dignitas) || patch.dignitas > 1000) return refused
+  const paid = { ...book.paid, [key]: 1 }
+  const patch = { receipts: { ...s.receipts, stories: { ...book, paid } } }
+  if (award.title && ('title' in s.flags || Object.keys(s.flags).length < 200)) {
+    patch.flags = s.flags
+    promote(patch, award.title)
+  }
+  const dignity = award.dignitas ?? honour(s, { ...s, ...patch }, key)
+  if (dignity) {
+    if (!count(s.dignitas) || s.dignitas > 1000 || !count(dignity)) return refused
+    patch.dignitas = Math.min(1000, s.dignitas + dignity)
   }
   const coins = (award.denarii || 0) * 16 + (award.asses || 0)
   if (coins) {
-    if (!count(money(s) + coins)) return refused
+    if (!count(money(s))) return refused
     Object.assign(patch, { gold: s.gold, asses: s.asses })
-    pay(patch, coins)
+    pay(patch, Math.min(coins, Number.MAX_SAFE_INTEGER - money(s)))
   }
   for (const [field, gains] of [['bag', award.items], ['xp', award.xp]]) {
     if (!gains) continue
     patch[field] = { ...s[field] }
     for (const [k, n] of Object.entries(gains)) {
-      const total = (s[field][k] ?? 0) + n
-      if (!count(total)) return refused
-      patch[field][k] = total
+      const before = s[field][k] ?? 0
+      if (!count(before)) return refused
+      patch[field][k] = Math.min(Number.MAX_SAFE_INTEGER, before + n)
     }
   }
   // A stored piece and another worn copy can share an ID (kit.js).
@@ -93,10 +156,9 @@ export function settleOnce(s, key, award, source = undefined) {
   if (award.kit) patch.kit = { ...s.kit, owned: addNew(s.kit.owned, award.kit) }
   for (const [field, max] of [['papers', 500], ['unlocks', 200]]) {
     if (!award[field]) continue
-    patch[field] = addNew(s[field], award[field])
-    if (patch[field].length > max) return refused
+    if (s[field].length > max) return refused
+    patch[field] = addNew(s[field], award[field]).slice(0, max)
   }
-  patch.receipts = { ...s.receipts, stories: { ...book, paid: { ...book.paid, [key]: 1 } } }
   if (!beforeWrite(s, source)) return refused
   Object.assign(s, patch)
   return { paid: true, before: false }
