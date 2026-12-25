@@ -26,7 +26,7 @@ const bathing = {
 const FIGURES = {
   garden: players.map(([u, v]) => [u, v, Z.G - 0.02, 1.35]),
   back: watchers.map(([a, k]) => [...curvePoint(a, Z.curve.seat - (Z.curve.rows - k + 0.55) * Z.curve.t), Z.G + k * Z.curve.h - 0.52, 0.95]),
-  ...Object.fromEntries([['pool', (v) => v > 25], ['cold', (v) => v > 1 && v < 25], ['round', (v) => v < 1]].map(([k, here]) => [k, bathers.filter((q) => here(q[1])).map(([u, v, , pose, , , y]) => [u, v, pose === 'wade' ? Z.F + 0.31 : pose === 'sit' ? y - 0.52 : Z.F - 0.02, 0.95])])),
+  ...Object.fromEntries([['pool', (v) => v > 25], ['cold', (v) => v > 1 && v < 25], ['round', (v) => v < 1]].map(([k, here]) => [k, bathers.filter((q) => here(q[1])).map(([u, v, , pose, , , y]) => [u, v, pose === 'wade' ? Z.F + 0.28 : pose === 'sit' ? y - 0.52 : Z.F - 0.02, 0.95])])),
 }
 // m: the piece as it was baked; pos, index: its corners and triangles, unpacked. Returns how many went.
 export function carve(name, m, pos, index) {
