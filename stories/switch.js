@@ -3,7 +3,7 @@ export const on = {
   breakfast: false,
   saturn: true,
   feud: false,
-  water: false,
+  water: true,
   widow: false,
   jupiter: false,
   beans: false,
