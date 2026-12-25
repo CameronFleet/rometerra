@@ -1,5 +1,5 @@
 // What Lucius does at the great houses, the Villa Publica and the gardens: see lend.js, which takes these in.
-import { SQUARE, T0, at0 } from './living-homes.js'
+import { F, SQUARE, T0, at0, BOARD, WAY, TABLE } from './living-homes.js'
 export { text } from './quests/text-homes.js'
 const { sin, cos, abs, min, max, hypot, atan2, PI } = Math
 export const stations = [], lookFrom = {}, noise = {}
@@ -44,3 +44,33 @@ parts.push(({ T, REST, to, pace, swing, turnTo, noise, lotOf, leave, finish, eas
     },
   },
 }))
+
+// ---- Clodia: he takes a dish from the sideboard, carries it out between the columns and in again, and sets it on the table before the guests.
+stations.push({ id: 'bringdish', kind: 'bringdish', lot: 'house-clodia', u: BOARD[0], v: BOARD[1] - 0.95, y: SQUARE, yaw: 0, near: (u, v) => u > -14.9 && u < -7.6 && v > -9.8 && v < -7.3 })
+lookFrom.bringdish = [PI / 2, 0.42, 8.5]
+noise.plate = [2300, 0.09, 0.2, 700]
+parts.push(({ T, REST, to, pace, turnTo, noise, handAt, thing, finish, ease, mix }) => {
+  const TOP = F + 0.98, bear = (k, down) => { T.rx = mix(REST.rx, -0.2, k); T.lx = -T.rx; T.ry = T.ly = mix(REST.ry, mix(1.12, 0.94, down), k); T.rz = T.lz = mix(REST.rz, mix(0.42, 0.62, down), k); T.lean = 0.26 * down * k - 0.03 * k }
+  return { bringdish: {
+    start(c) { thing(c.q.id).m = 0; c.leg = 0; to('take') },
+    step(c, dt) {
+      const th = thing(c.q.id), t = c.t
+      Object.assign(T, REST); c.quick = 18
+      if (c.at === 'take') { const dn = ease(t / 0.6) * (1 - ease((t - 0.8) / 0.6)); turnTo(0, dt); bear(ease(t / 0.4), dn); if (t > 0.7 && !c.has) (c.has = true), noise('plate', 0.6); if (t > 1.5) to('walk'); return }
+      if (c.at === 'walk') {
+        const [u, v] = WAY[c.leg], last = c.leg === WAY.length - 1
+        if (pace(u, v, dt, 1.45) || (!last && hypot(u - c.u, v - c.v) < 0.25)) { if (last) to('give'); else c.leg++ }
+        bear(1, 0); T.ry = T.ly = 1.12 + 0.012 * sin(c.phase * 2); return
+      }
+      if (c.at === 'give') {
+        const dn = ease((t - 0.3) / 0.6) * (1 - ease((t - 1.2) / 0.6))
+        turnTo(atan2(TABLE[0] - c.u, TABLE[1] - c.v), dt); bear(1 - ease((t - 1.1) / 0.5), dn)
+        if (t > 1.05 && c.has) (c.has = false), (th.m = 1), noise('plate')
+        if (t > 1.9) to('look'); return
+      }
+      pace(WAY.at(-1)[0] + 0.35, WAY.at(-1)[1], dt, 0.9, true); T.look = 0.6 * sin(t * 2.2); T.nod = 0.1; if (t > 1.5) finish()
+    },
+    props(c, put) { if (!c.has) return; const l = { ...handAt(1) }, r = handAt(-1); put('hdish', (l.x + r.x) / 2, (l.y + r.y) / 2 + 0.03, (l.z + r.z) / 2, c.yaw) },
+    scene(put, q, th, c) { if (th.m) put('hdish', TABLE[0], F + 0.72, TABLE[1], 1); if (!c?.has && !(c && th.m)) put('hdish', BOARD[0], TOP - 0.03, BOARD[1], 0) },
+  } }
+})

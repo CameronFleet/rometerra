@@ -243,3 +243,19 @@ places['house-cicero'] = { ...about('house-cicero'), list: () => [
   { id: 'house-cicero-copy-2', x: -12.9, z: 4.55, y: F + 0.5, yaw: PI, does: 'copy', stays: true, look: man(WOOL), first: true },
   { id: 'house-cicero-porter-3', x: -3, z: 9.6, y: F, yaw: 0, does: 'porter', path: [[-3, 9.6], [-2.6, 12.3], [1.8, 12.3]], look: man(WINE, GREY), first: true },
 ] }
+
+// ---------------------------------------------------------------- Clodia's house. Eight at table (they took the place of the eight still ones; the ninth place stays free), a lyre and a
+// singer on the stage across the water, a cook, and a girl who brings the dishes from the kitchen through the garden.
+{ const [A, B, C] = [[-9.75, -16], [-12.4, -13.4], [-9.75, -10.8]], K = 0.05, robe = [gown(0xf6ead8), man(0x5a8aa0), man(GOLD), gown(0xf0d8c0, { hair: 0x5a2a20 }), man(RED, GREY), man(0x8aa05a), null, gown(0xa86a9a), man(0xe8c890)]
+  const at = (i) => { const a = 1.25 * (i % 3 - 1); return i < 3 ? [A[0] + a, A[1] + K, 0] : i < 6 ? [B[0] + K, B[1] - a, PI / 2] : [C[0] - a, C[1] - K, PI] }
+  places['house-clodia'] = { ...about('house-clodia'), list: () => [
+    ...robe.flatMap((look, i) => { if (!look) return []; const [x, z, yaw] = at(i); return [{ id: 'house-clodia-dine-' + (i + 1), x, z, y: F + 0.64, yaw, does: 'dine', role: 'lie', stays: true, with: i ? 'house-clodia-dine-1' : undefined, look, first: true }] }),
+    { id: 'house-clodia-rehearse-10', x: 14, z: -12.1, y: 2 * F, yaw: -PI / 2, does: 'rehearse', role: 'lyre', stays: true, look: gown(0x4f9aa0), first: true },
+    { id: 'house-clodia-rehearse-11', x: 14, z: -14.6, y: 2 * F, yaw: -PI / 2, does: 'rehearse', role: 'sing', stays: true, with: 'house-clodia-rehearse-10', look: gown(0xd8604a), first: true },
+    { id: 'house-clodia-serve-12', x: 9.4, z: 7.15, y: F, yaw: PI, does: 'serve', path: [[9.4, 7.15], [-8.5, -12.2]], look: gown(GREEN), first: true },
+    { id: 'house-clodia-hchop-13', x: 11.3, z: 7.45, y: F, yaw: 0, does: 'hchop', stays: true, desk: F + 0.95, look: man(RUST) },
+  ] }
+  great['house-clodia'].carve = carving('guests', () => true)
+}
+// What Lucius carries there (lend-homes.js): from the sideboard, out between the columns and in again, to the open side of the table.
+export const BOARD = [-12.7, -7.4], WAY = [[-8.3, -8.75], [-6.65, -9.95], [-5.75, -10.7], [-5.75, -12.9], [-6.9, -13.4], [-8.3, -13.75]], TABLE = [-9.12, -13.6]
