@@ -172,13 +172,16 @@ export const figures = {
       const k = y > 1.2 ? 0.8 : 1, m = [0.27 * k * sin(g), y, -0.018 + 0.252 * k * cos(g)], side = [cos(g) * w, 0, -sin(g) * w], tip = [m[0] + dx + 0.03 * sin(g), y + dy, m[2] + dz + 0.03 * cos(g)], l = [m[0] - side[0], y, m[2] - side[2]], r = [m[0] + side[0], y, m[2] + side[2]], o = [m[0] + 0.035 * sin(g), y + (dy > 0 ? -0.05 : 0.055), m[2] + 0.035 * cos(g)]
       if (dy > 0) { tri([l, o, tip], 2.25, [1, 1.1, 1.25]); tri([o, r, tip], 2.25, [0.9, 1, 1.15]); tri([r, l, tip], 2.25, [0.75, 0.75, 0.85]) } else { tri([l, tip, o], 2.25, [1, 1.2, 1.1]); tri([tip, r, o], 2.25, [1.1, 0.85, 0.95]) }
     }
+    { const strip = (n, from, to, up, low, part) => { for (let i = 0; i < n; i++) { const p = (q, i) => { const g = from + ((to - from) * i) / n; return [q[1] * sin(g), q[0] + (q[4] || 0) * abs(sin(g)), (q[3] || 0) + q[2] * cos(g)] }, a = p(up, i), b = p(up, i + 1), c = p(low, i + 1), d = p(low, i), l = i % 2 ? 0.88 : 1.06; tri([d, c, b], part, [l * 0.8, l * 0.8, l]); tri([d, b, a], part, [l * 0.8, l, l]) } }
+      strip(6, -1.4, 1.4, [0.895, 0.252, 0.232, 0.01, 0.07], [0.76, 0.17, 0.2, 0.05], 2.3); strip(2, -0.4, 0.4, [0.925, 0.24, 0.24], [0.9, 0.25, 0.25], 2.3) // a beard, for some of the men
+      strip(8, 1.3, 2 * pi - 1.3, [1.1, 0.29, 0.262, -0.02], [0.74, 0.27, 0.26, -0.06], 2.4) } // and a woman's hair, down to the shoulders
     tri([[-0.035, 0.97, 0.21], [0.035, 0.97, 0.21], [0, 0.945, 0.28]], 1, [1.1, 1.1, 1.1]); for (const s of [-1, 1]) tri([[s * 0.035, 0.97, 0.21], [0, 1.05, 0.215], [0, 0.945, 0.28]], 1, [1, 1, 1])
     for (const s of [-1, 1]) {
       tri([[s * 0.24, 0.93, 0.03], [s * 0.285, 1.03, -0.02], [s * 0.24, 1.04, 0.04]], 1, [0.9, 1.05, 1]) // an ear
       // Thigh, knee and shin under the cloth, in two folds; the foot under its hem.
       const x = s * 0.19, leg = (r, a, b) => { const n = 6; for (let i = 0; i < n; i++) { const p = (c, j) => { const g = ((j + 0.5) / n) * 2 * pi; return [c[0] + r * cos(g), c[1] + r * c[3] * sin(g), c[2] + r * c[4] * sin(g)] }, l = 0.72 + 0.28 * ((i * 2) % 3) / 2; tri([p(a, i), p(a, i + 1), p(b, i + 1)], 0, [l, l, l]); tri([p(a, i), p(b, i + 1), p(b, i)], 0, [l, l, l]) } }
-      leg(0.17, [x, 0.13, 0.1, 1, 0], [x, 0.12, 0.6, 0.8, 0.6]); leg(0.17, [x, 0.12, 0.6, 0.8, 0.6], [x, -0.36, 0.56, 0, 0.8])
-      for (const [a, b, c] of [[[-0.07, -0.46, 0.5], [0.07, -0.46, 0.5], [0, -0.36, 0.52]], [[-0.07, -0.46, 0.76], [0.07, -0.46, 0.76], [0, -0.36, 0.52]], [[-0.07, -0.46, 0.5], [-0.07, -0.46, 0.76], [0, -0.36, 0.52]], [[0.07, -0.46, 0.5], [0.07, -0.46, 0.76], [0, -0.36, 0.52]]]) tri([a, b, c].map((v) => [v[0] + x, v[1], v[2]]), 1, [0.7, 0.8, 0.95])
+      leg(0.17, [x, 0.13, 0.1, 1, 0], [x, 0.12, 0.49, 0.8, 0.6]); leg(0.17, [x, 0.12, 0.5, 0.8, 0.6], [x, -0.36, 0.59, 0, 0.25])
+      for (const [a, b, c] of [[[-0.07, -0.46, 0.5], [0.07, -0.46, 0.5], [0, -0.36, 0.52]], [[-0.07, -0.46, 0.76], [0.07, -0.46, 0.76], [0, -0.36, 0.52]], [[-0.07, -0.46, 0.5], [-0.07, -0.46, 0.76], [0, -0.36, 0.52]], [[0.07, -0.46, 0.5], [0.07, -0.46, 0.76], [0, -0.36, 0.52]]]) tri([a, b, c].map((v) => [v[0] + x, v[1], v[2] - 0.08]), 1, [0.7, 0.8, 0.95])
       // The arm: a sleeve, the forearm, a hand with its thumb. How far each goes when it is raised.
       const S = [s * 0.36, 0.7, 0.02], E = [s * 0.43, 0.42, 0.14], H = [s * 0.26, 0.33, 0.44], F = [s * 0.2, 0.33, 0.54], up = { S: [0, 0.03, 0], E: [s * 0.1, 0.5, -0.1], H: [s * 0.26, 0.98, -0.34], F: [s * 0.32, 1.08, -0.42] }
       // Raised, a limb points another way: its rings turn with it, or it would be drawn inside out.
@@ -260,6 +263,9 @@ const linear = (c) => [lin((c >> 16) / 255), lin(((c >> 8) & 255) / 255), lin((c
 const byte = (v) => max(0, min(255, round(v * 255)))
 const VERTEX = `
 attribute vec3 up;attribute vec2 look;attribute vec4 place;attribute vec4 cloth;attribute vec4 skin;attribute vec4 hair;attribute vec4 mood;
+#ifdef FINE
+attribute vec2 face;
+#endif
 uniform float cheer,wave,clock,leap,boo;uniform vec4 stir;uniform vec3 look0;varying vec3 vCloth,vOther;varying vec4 vAt;varying vec3 vMark;`
 const MOVE = `
 vec3 q=position;float ph=mood.x*6.2832;
@@ -279,7 +285,10 @@ float high=max(max(max(shout,crest),jump*.9),max(fist,mood.z));
 #ifdef WALK
 high*=step(0.,position.x);
 #endif
-if(look.x>2.1&&look.x<2.4&&distance(cloth.rgb,hair.rgb)<.01)q=vec3(0.,1.15,-.02); // (a covered head has no locks)
+#ifdef FINE
+if(look.x>1.5&&look.x<2.1&&distance(skin.rgb,hair.rgb)<.01){q.xz*=.88;q.y=min(max(q.y-.015,1.06),1.29);}
+if(look.x>2.1&&(look.x<2.28?min(distance(cloth.rgb,hair.rgb),distance(skin.rgb,hair.rgb))<.01:look.x<2.35?face.x<.5:face.y<.5))q=vec3(0.,1.15,-.02); // (a covered or a bald head has no locks, not every man a beard)
+#endif
 q+=up*high;
 #ifdef CLOTH
 vec3 hand=vec3(.3,1.38,-.2);float out1=smoothstep(.5,.75,max(max(shout,crest),jump))*(1.-boo);
@@ -315,7 +324,7 @@ if(vAt.w<.5&&vMark.x>.5){
  diffuseColor.rgb*=c;
 }else if(vAt.w>.5&&vAt.w<1.5&&vAt.y>HAIRLINE)diffuseColor.rgb*=vOther;
 else if(vAt.w>.5&&vAt.w<1.5&&vAt.z>.2&&ax>.075&&ax<.145&&abs(vAt.y-EYE)<.045)diffuseColor.rgb*=mix(vCloth,vec3(.03,.015,.01),soft);
-else if(vAt.w>1.5&&HEAD>0.&&(vAt.y<HEAD+.1+.05*step(.5,fract(ax*7.+.25))||(ax>.215&&vAt.z>-.06&&vAt.z<.06&&vAt.y<HEAD+.25)))diffuseColor.rgb*=vOther; // a nape and two ears
+else if(vAt.w>1.5&&vAt.w<2.28&&HEAD>0.&&(vAt.y<HEAD+.1+.05*step(.5,fract(ax*7.+.25))||(ax>.215&&vAt.z>-.06&&vAt.z<.06&&vAt.y<HEAD+.25)))diffuseColor.rgb*=vOther; // a nape and two ears
 else if(vAt.w>1.5)diffuseColor.rgb*=vCloth*(1.-.14*soft*step(.6,fract((vAt.x+vAt.z*.6)*9.))); // and locks
 else diffuseColor.rgb*=vCloth;}
 #else
@@ -342,6 +351,7 @@ export function crowd(T, people, { far = 4000, ready, paths = [], fine = 0 } = {
     g.setAttribute('place', new T.InstancedBufferAttribute(place, 4))
     for (const [k, a] of Object.entries({ cloth, skin, hair, mood })) g.setAttribute(k, new T.InstancedBufferAttribute(a, 4, true))
     const m = new T.MeshStandardMaterial({ flatShading: true, roughness: 1, side: T.DoubleSide })
+    if (name === 'fine') m.defines = { ...m.defines, FINE: 1 }
     m.defines = { ...m.defines, HEAD: { seated: '.82', standing: '1.52', walker: '1.52', plain: '.8', fine: '.82' }[name] || '0.', EYE: name === 'standing' || name === 'walker' ? '1.64' : '.95', HAIRLINE: { plain: '1.06', slight: '1.02' }[name] || '9.', ...(clump ? { CLUMP: 1 } : {}), ...(name === 'cloth' ? { CLOTH: 1 } : {}), ...(name === 'walker' ? { WALK: 1 } : {}) }
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, shared)
@@ -353,6 +363,12 @@ export function crowd(T, people, { far = 4000, ready, paths = [], fine = 0 } = {
     o.name = 'crowd ' + name; o.frustumCulled = false; o.castShadow = false; o.receiveShadow = true
     group.add(o)
     sets.push({ o, g, when, version, tris: f.n, bytes: n * 32 })
+  }
+  // Close up no two are alike: a few are bald, some of the men have a beard, women wear their hair long unless it is covered. (Women: by the colours only they wear.)
+  if (fine) for (const p of people) {
+    const woman = !p.mark && STOLA.includes(p.cloth), covered = p.hair === p.cloth, k = (p.phase * 97.3) % 1
+    p.long = woman && !covered; p.beard = !woman && !covered && k > 0.72
+    if (!woman && !covered && k < 0.07) p.hair = p.skin
   }
   for (const k of ['seated', 'standing', 'plain', 'slight']) add(k, people.filter((p) => kindOf(p) === k), 'near')
   add('cloth', people.filter((p, i) => !p.stand && i % 7 === 4).map((p, i) => ({ ...p, cloth: [0xfaf0da, 0xb8432f, 0xfaf0da, 0xe0a53c, 0x2f7f7c, 0x6d8a4a][i % 6], mark: 0, glow: 0.4 * p.glow })), 'near') // (red, white, blue and green among them, as the teams)
@@ -371,7 +387,8 @@ export function crowd(T, people, { far = 4000, ready, paths = [], fine = 0 } = {
   if (fine && sitting.length) add('fine', sitting.slice(0, fine), 'near')
   const best = sets.find((q) => q.o.name === 'crowd fine'), home = new Map()
   if (best) { best.when.fill(0); for (let k = 0; k < fine; k++) best.g.attributes.mood.array[k * 4 + 3] = 0; for (const q of sets) if (['crowd seated', 'crowd plain', 'crowd slight'].includes(q.o.name)) people.filter((p) => kindOf(p) === q.o.name.slice(6)).forEach((p, i) => home.set(p, [q, i])) }
-  const now = new Array(best ? fine : 0).fill(null), key = new Float32Array(sitting.length), last = [1e9, 0, 0], KEEP = ['place', 'cloth', 'skin', 'hair', 'mood']
+  if (best) { const face = new T.InstancedBufferAttribute(new Uint8Array(fine * 2), 2, true); face.setUsage(T.DynamicDrawUsage); best.g.setAttribute('face', face) }
+  const now = new Array(best ? fine : 0).fill(null), key = new Float32Array(sitting.length), last = [1e9, 0, 0], KEEP = ['place', 'cloth', 'skin', 'hair', 'mood', 'face']
   let shown = 0
   const plainly = (p, on) => { const [q, i] = home.get(p), a = q.g.attributes.mood; a.array[i * 4 + 3] = on ? byte(p.size / 2) : 0; a.needsUpdate = true }
   function nearest(x, y, z) {
@@ -389,6 +406,7 @@ export function crowd(T, people, { far = 4000, ready, paths = [], fine = 0 } = {
       const put = (name, c, w) => { const a = best.g.attributes[name].array; for (let j = 0; j < 3; j++) a[k * 4 + j] = byte(Math.sqrt(c[j])); a[k * 4 + 3] = w }
       put('cloth', linear(p.cloth), (p.mark || 0) + 16 * round(15 * p.glow)); put('skin', linear(p.skin), byte(p.round)); put('hair', linear(p.hair), byte(p.knee ?? 1))
       best.g.attributes.mood.array.set([byte(p.phase), byte(p.lean), byte(p.arms), byte(p.size / 2)], k * 4) })
+    now.forEach((p, k) => p && best.g.attributes.face.array.set([p.beard ? 255 : 0, p.long ? 255 : 0], k * 2))
     for (const n of KEEP) best.g.attributes[n].needsUpdate = true
     shown = want.size
   }
