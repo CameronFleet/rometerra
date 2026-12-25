@@ -13,10 +13,10 @@ const REST = { lean: 0, twist: 0, nod: 0, look: 0, rx: -0.53, ry: 0.77, rz: 0.05
 // rope goes through three pairs of hands at one speed.
 stations.push({ id: 'haulin', kind: 'haulin', lot: 'westferry', u: SLIP.mine, v: SLIP.v, y: YARD, yaw: PI / 2, near: (u, v) => u > -2.5 && u < 5 && v > 6 && v < 12.5 })
 Object.assign(lookFrom, { haulin: [-2.1, 0.24, 10.5] })
-Object.assign(noise, { rumble: [170, 0.5, 0.2, 60], strain: [260, 0.3, 0.07, 0] })
+Object.assign(noise, { skiffroll: [170, 0.5, 0.2, 60], ropestrain: [260, 0.3, 0.07, 0] })
 makers.push(({ T, to, pace, noise, lotOf, leave, finish, ease, mix }) => ({ haulin: {
   moves: true,
-  start(c) { const g = lotOf(c.o.id)?.sim.groups.find((g) => g.does === 'haul'); if (!g) return leave(); c.g = g; to('take') },
+  start(c) { const g = lotOf(c.o.id)?.sim.groups.find((g) => g.does === 'ferryhaul'); if (!g) return leave(); c.g = g; to('take') },
   end(c) { if (c.held) c.g.R.quit(c.g) },
   step(c, dt) {
     const g = c.g
@@ -37,17 +37,17 @@ makers.push(({ T, to, pace, noise, lotOf, leave, finish, ease, mix }) => ({ haul
     const { a, w } = (c.h = g.R.at(g, c.h)), back = 1 - (a - 0.23) / 0.45
     Object.assign(T, { lean: mix(0.24, -0.28, back) - 0.08 * w, nod: 0.05 * w, hipL: -0.6 + 0.16 * back, kneeL: 0.42 + 0.3 * (1 - back), hipR: 0.32 - 0.28 * back, kneeR: 0.22 + 0.34 * back, rx: -0.03, lx: 0.03, ry: SLIP.y, ly: SLIP.y - 0.02, rz: a + 0.12, lz: a - 0.12 })
     c.quick = 22
-    if (g.mode === 'haul') { if (c.n !== g.n) (c.n = g.n), noise('rumble', 0.9), noise('strain'); c.hauled = true }
+    if (g.mode === 'haul') { if (c.n !== g.n) (c.n = g.n), noise('skiffroll', 0.9), noise('ropestrain'); c.hauled = true }
     if (g.mode === 'rest' && c.hauled) to('look')
   },
 } }))
 
 // ---- The javelin range: three javelins stand beside him; he takes one, draws back, steps and throws, three times. No score.
-stations.push({ id: 'javelin', kind: 'javelin', lot: 'northtargets', u: RANGE.mine, v: RANGE.v, y: FIELD, yaw: PI, near: (u, v) => abs(u - RANGE.mine) < 3.2 && v > 6 && v < 14.5 })
-Object.assign(lookFrom, { javelin: [-0.42, 0.2, 11.5] })
-Object.assign(noise, { whoosh: [1300, 0.25, 0.12, 0], thud: [330, 0.12, 0.4, 95] })
-makers.push(({ T, to, pace, noise, handAt, lotOf, still, thing, finish, ease, mix }) => ({ javelin: {
-  start(c) { const th = thing(c.q.id); if (th.m >= 3) th.m = 0; c.g = still() ? null : lotOf(c.o.id)?.sim.groups.find((g) => g.does === 'throw'); c.g?.R.join(c.g); to('wait') },
+stations.push({ id: 'javelins', kind: 'javelins', lot: 'northtargets', u: RANGE.mine, v: RANGE.v, y: FIELD, yaw: PI, near: (u, v) => abs(u - RANGE.mine) < 3.2 && v > 6 && v < 14.5 })
+Object.assign(lookFrom, { javelins: [-0.42, 0.2, 11.5] })
+Object.assign(noise, { javelinfly: [1300, 0.25, 0.12, 0], javelinhit: [330, 0.12, 0.4, 95] })
+makers.push(({ T, to, pace, noise, handAt, lotOf, still, thing, finish, ease, mix }) => ({ javelins: {
+  start(c) { const th = thing(c.q.id); if (th.m >= 3) th.m = 0; c.g = still() ? null : lotOf(c.o.id)?.sim.groups.find((g) => g.does === 'rangethrow'); c.g?.R.join(c.g); to('wait') },
   end(c) { c.g?.R.quit(c.g) },
   step(c, dt) {
     const th = thing(c.q.id)
@@ -65,16 +65,16 @@ makers.push(({ T, to, pace, noise, handAt, lotOf, still, thing, finish, ease, mi
     Object.assign(T, { lean: 0.42 * take - 0.2 * back + 0.36 * cast, twist: -0.2 * take - 0.5 * back + 0.45 * cast, nod: -0.05, hipL: -0.3 * take - 0.5 * back - 0.65 * cast, kneeL: 0.5 * take + 0.35 * back + 0.5 * cast, hipR: -0.3 * take + 0.12 * back + 0.42 * cast, kneeR: 0.5 * take + 0.45 * back + 0.12 * cast })
     T.rx = mix(mix(mix(-0.5, -0.74, take), -0.5, back), -0.14, cast); T.ry = mix(mix(mix(0.95, 0.8, take), 1.72, back), 1.42, cast); T.rz = mix(mix(mix(0.14, 0.12, take), -0.36, back), 0.64, cast)
     T.lx = mix(0.5, 0.16, back); T.ly = mix(0.8, 1.5, back); T.lz = mix(0.05, 0.56, back)
-    if (c.t > RANGE.go && c.beat < 0) (c.beat = 0), noise('whoosh')
-    if (c.t > RANGE.go + RANGE.fly && c.beat === 0) { c.beat = 1; th.m++; noise('thud') }
+    if (c.t > RANGE.go && c.beat < 0) (c.beat = 0), noise('javelinfly')
+    if (c.t > RANGE.go + RANGE.fly && c.beat === 0) { c.beat = 1; th.m++; noise('javelinhit') }
     if (c.t > 3.7) th.m >= 3 ? to('look') : to('cast')
   },
-  props(c, put) { if (c.at === 'cast' && c.c?.held) { const h = handAt(-1, 0.33); c.x = h.x; c.z = h.z; c.h = h.y; put('javelin', h.x, h.y, h.z, c.yaw, -0.12 - 0.1 * c.c.back + 0.3 * c.c.cast) } },
+  props(c, put) { if (c.at === 'cast' && c.c?.held) { const h = handAt(-1, 0.33); c.x = h.x; c.z = h.z; c.h = h.y; put('rangejavelin', h.x, h.y, h.z, c.yaw, -0.12 - 0.1 * c.c.back + 0.3 * c.c.cast) } },
   scene(put, q, th, c) {
     const fly = c?.at === 'cast' && c.c ? c.c.fly : -1, taken = c?.at === 'cast' && c.c && (c.c.held || (fly >= 0) || (c.t > 1 && c.beat < 1))
     for (let i = 0; i < 3; i++) {
       if (i < th.m) stuck(put, RANGE.mine, RANGE.butt[i], i)
-      else if (!(i === th.m && taken)) put('javelin', RANGE.mine - 0.72 - 0.17 * i, 0.9, RANGE.v + 0.05 + 0.1 * i, PI, PI / 2 - 0.07)
+      else if (!(i === th.m && taken)) put('rangejavelin', RANGE.mine - 0.72 - 0.17 * i, 0.9, RANGE.v + 0.05 + 0.1 * i, PI, PI / 2 - 0.07)
     }
     if (fly >= 0 && th.m < 3) { const m = RANGE.butt[th.m]; flight(put, fly, c.x ?? q.u, c.h ?? 1.8, c.z ?? q.v, [RANGE.mine + m[0], m[1], m[2]]) }
   },
@@ -83,9 +83,9 @@ makers.push(({ T, to, pace, noise, handAt, lotOf, still, thing, finish, ease, mi
 // ---- The steelyard at the vegetable market: three cabbages into the pan, then the weight along the beam, notch by notch, till it hangs level.
 // Nothing is bought.
 const LOADS = 3, { x: SX, y: SY, z: SZ } = SCALE, TICK = 0.62, WANT = SCALE.zero + LOADS * SCALE.notch
-stations.push({ id: 'greens', kind: 'greens', lot: 'janus', u: GREENS.x, v: GREENS.stand, y: FIELD, yaw: PI, near: (u, v) => abs(u - GREENS.x) < 2.8 && v > 14.9 && v < 19 })
-Object.assign(lookFrom, { greens: [-2.15, 0.2, 8.5] })
-Object.assign(noise, { leaf: [1500, 0.09, 0.12, 0], tick: [2600, 0.03, 0.22, 700] })
+stations.push({ id: 'steelweigh', kind: 'steelweigh', lot: 'janus', u: GREENS.x, v: GREENS.stand, y: FIELD, yaw: PI, near: (u, v) => abs(u - GREENS.x) < 2.8 && v > 14.9 && v < 19 })
+Object.assign(lookFrom, { steelweigh: [-2.15, 0.2, 8.5] })
+Object.assign(noise, { cabbagedrop: [1500, 0.09, 0.12, 0], steelnotch: [2600, 0.03, 0.22, 700] })
 makers.push(({ T, to, pace, noise, handAt, lotOf, thing, finish, ease, mix }) => {
   const swing = (th, dt) => { // how the beam hangs: up on the long side while the pan is too heavy
     const want = max(-0.3, min(0.3, (SCALE.zero + (th.n || 0) * SCALE.notch - (th.d ?? SCALE.zero)) * 0.95))
@@ -93,7 +93,7 @@ makers.push(({ T, to, pace, noise, handAt, lotOf, thing, finish, ease, mix }) =>
   }
   const pan = (th) => [SX - SCALE.short * cos(th.tilt || 0), FIELD + SY - SCALE.short * sin(th.tilt || 0) - SCALE.hang, SZ], bob = (th) => { const d = th.d ?? SCALE.zero; return [SX + d * cos(th.tilt || 0), FIELD + SY + d * sin(th.tilt || 0), SZ] }
   const reachFor = (c, side, [x, y, z], k, dy = 0) => { const s = side > 0 ? 'l' : 'r'; T[s + 'x'] = mix(T[s + 'x'], c.u - x, k); T[s + 'y'] = mix(T[s + 'y'], y - FIELD + dy, k); T[s + 'z'] = mix(T[s + 'z'], c.v - z, k) } // (he looks along -z: his left is -x)
-  return { greens: {
+  return { steelweigh: {
     start(c) { const th = thing(c.q.id); Object.assign(th, { n: 0, d: SCALE.zero, held: false }); const g = lotOf(c.o.id)?.sim.groups?.find((g) => g.does === 'greens' && g.places[0].id === 'janus-greens-1'); if (g) (c.g = g), (c.me = g.R.join(g)); to('load') },
     end(c) { const th = thing(c.q.id); th.held = false; if (c.me && c.g.guest === c.me) c.g.R.quit(c.g) },
     step(c, dt) {
@@ -105,8 +105,8 @@ makers.push(({ T, to, pace, noise, handAt, lotOf, thing, finish, ease, mix }) =>
         T.lean = 0.12 + 0.3 * down + 0.1 * over; T.twist = -0.3 * down + 0.42 * over; T.nod = 0.1
         const from = [GREENS.x + 0.42, GREENS.top + FIELD + 0.2, 14.86]
         reachFor(c, -1, from, down); const p = pan(th); reachFor(c, -1, [p[0] + 0.05, p[1] + 0.24, p[2]], over); T.lx = 0.34; T.ly = 1; T.lz = 0.4
-        if (u > 0.3 && c.beat < 0) (c.beat = 0), (th.held = true), noise('leaf')
-        if (u > 0.76 && c.beat === 0) (c.beat = 1), (th.held = false), th.n++, noise('leaf', 1.4)
+        if (u > 0.3 && c.beat < 0) (c.beat = 0), (th.held = true), noise('cabbagedrop')
+        if (u > 0.76 && c.beat === 0) (c.beat = 1), (th.held = false), th.n++, noise('cabbagedrop', 1.4)
         if (u >= 1) th.n >= LOADS ? to('slide') : to('load')
         return
       }
@@ -115,7 +115,7 @@ makers.push(({ T, to, pace, noise, handAt, lotOf, thing, finish, ease, mix }) =>
       if (c.at === 'slide') {
         const u = max(0, c.t - 0.6), n = floor(u / TICK), f = (u % TICK) / TICK, steps = 6, one = (WANT - SCALE.zero) / steps
         if (u > 0) th.d = SCALE.zero + one * min(steps, n + ease(f / 0.55))
-        if (u > 0 && n !== c.beat && n < steps) (c.beat = n), noise('tick', 0.8 + 0.1 * n)
+        if (u > 0 && n !== c.beat && n < steps) (c.beat = n), noise('steelnotch', 0.8 + 0.1 * n)
         reachFor(c, -1, bob(th), reach1, -0.14); T.look = -0.12
         if (n >= steps && u > steps * TICK + 0.5) to('look')
         return
@@ -125,23 +125,23 @@ makers.push(({ T, to, pace, noise, handAt, lotOf, thing, finish, ease, mix }) =>
       if (c.me) c.me.level = c.t
       if (c.t > 2.5) finish()
     },
-    props(c, put) { if (thing(c.q.id).held) { const h = handAt(-1, 0.4); put('cabbage', h.x, h.y - 0.05, h.z) } },
+    props(c, put) { if (thing(c.q.id).held) { const h = handAt(-1, 0.4); put('marketcabbage', h.x, h.y - 0.05, h.z) } },
     scene(put, q, th, c) {
       const n = th.n || 0, p = pan(th), b = bob(th)
-      put('scaleframe', SX, FIELD, SZ); put('steelyard', SX, FIELD + SY, SZ, 0, 0, 1, th.tilt || 0); put('greenpan', ...p); put('bob', ...b)
-      for (let i = 0; i < n; i++) put('cabbage', p[0] + [-0.11, 0.12, 0][i], p[1] + [0.14, 0.14, 0.33][i], p[2] + [0.02, 0, 0.03][i], i * 1.3, 0, 0.82)
+      put('scaleframe', SX, FIELD, SZ); put('steelyard', SX, FIELD + SY, SZ, 0, 0, 1, th.tilt || 0); put('greenpan', ...p); put('steelbob', ...b)
+      for (let i = 0; i < n; i++) put('marketcabbage', p[0] + [-0.11, 0.12, 0][i], p[1] + [0.14, 0.14, 0.33][i], p[2] + [0.02, 0, 0.03][i], i * 1.3, 0, 0.82)
       heap(put, GREENS.x - 0.62, GREENS.top + FIELD, GREENS.z - 0.1, 5)
-      for (let i = 0; i < LOADS - n - (th.held ? 1 : 0); i++) put('cabbage', GREENS.x + [0.42, 0.78, 0.6][i], GREENS.top + FIELD + 0.13, [14.8, 14.76, 14.42][i], i)
+      for (let i = 0; i < LOADS - n - (th.held ? 1 : 0); i++) put('marketcabbage', GREENS.x + [0.42, 0.78, 0.6][i], GREENS.top + FIELD + 0.13, [14.8, 14.76, 14.42][i], i)
     },
   } }
 })
 
 // ---- A mule's flank: nine long strokes from the neck to the rump; the dust goes where the brush has been. Then a pat on the neck.
 const STROKES = 9, STROKE = 1.25, FAR = MULE.off - MULE.side, DUST = [[-0.4, 0.06], [0.1, 0.1], [0.42, 0.04], [-0.2, -0.05], [0.26, -0.06], [-0.44, -0.16], [0.02, -0.17], [0.44, -0.15]] // along him to his right, and up from the middle of the flank
-stations.push({ id: 'brush', kind: 'brush', lot: 'eastrelay', u: MYPLACE.x, v: MYPLACE.z, y: YARD, yaw: MYPLACE.yaw, near: (u, v) => u > -3.5 && u < 2.6 && v > 2.4 && v < 10 })
-Object.assign(lookFrom, { brush: [-1.75, 0.2, 8.5] })
-Object.assign(noise, { brush: [1900, 0.32, 0.1, 0], pat: [240, 0.09, 0.3, 90] })
-makers.push(({ T, to, pace, noise, handAt, thing, finish, ease, mix }) => ({ brush: {
+stations.push({ id: 'mulerub', kind: 'mulerub', lot: 'eastrelay', u: MYPLACE.x, v: MYPLACE.z, y: YARD, yaw: MYPLACE.yaw, near: (u, v) => u > -3.5 && u < 2.6 && v > 2.4 && v < 10 })
+Object.assign(lookFrom, { mulerub: [-1.75, 0.2, 8.5] })
+Object.assign(noise, { mulestroke: [1900, 0.32, 0.1, 0], mulepat: [240, 0.09, 0.3, 90] })
+makers.push(({ T, to, pace, noise, handAt, thing, finish, ease, mix }) => ({ mulerub: {
   start(c) { const th = thing(c.q.id); if (th.m >= STROKES) th.m = 0; to('work') },
   step(c, dt) {
     const th = thing(c.q.id)
@@ -149,7 +149,7 @@ makers.push(({ T, to, pace, noise, handAt, thing, finish, ease, mix }) => ({ bru
     if (c.at === 'look') { // the brush down; a pat on the neck, on his left
       const k = ease(c.t / 0.4) * (1 - ease((c.t - 1.7) / 0.4)), b = abs(sin(c.t * 6))
       Object.assign(T, { lean: 0.1 * k, twist: 0.3 * k, look: 0.45 * k, lx: mix(0.53, 0.42, k), ly: mix(0.77, 1.72, k), lz: mix(0.05, FAR - 0.08 * b, k) })
-      if (c.t > 0.4 && floor((c.t * 6) / PI) !== c.beat && c.t < 1.7) (c.beat = floor((c.t * 6) / PI)), noise('pat')
+      if (c.t > 0.4 && floor((c.t * 6) / PI) !== c.beat && c.t < 1.7) (c.beat = floor((c.t * 6) / PI)), noise('mulepat')
       if (c.t > 2.1) finish()
       return
     }
@@ -158,21 +158,21 @@ makers.push(({ T, to, pace, noise, handAt, thing, finish, ease, mix }) => ({ bru
     Object.assign(T, { lean: 0.12 + 0.06 * sin(PI * go), twist: 0.22 - 0.5 * go, nod: 0.04, hipL: -0.24, kneeL: 0.26, hipR: 0.18, kneeR: 0.05 + 0.1 * go })
     T.rx = mix(0.4, -0.52, go); T.ry = mix(0.9, MULE.y - YARD + 0.06 - 0.11 * (th.m % 3), into); T.rz = mix(0.2, FAR - 0.06 - 0.16 * off, into)
     T.lx = 0.3; T.ly = 1.76; T.lz = FAR - 0.02
-    if (on && c.beat !== n) (c.beat = n), noise('brush', 0.9)
+    if (on && c.beat !== n) (c.beat = n), noise('mulestroke', 0.9)
     if (!on && c.did !== n) { c.did = n; if (++th.m >= STROKES) to('look') }
   },
-  props(c, put) { if (c.at !== 'work') return; const h = handAt(-1, 0.33); put('curry', h.x, h.y, h.z, c.yaw) },
+  props(c, put) { if (c.at !== 'work') return; const h = handAt(-1, 0.33); put('mulebrush', h.x, h.y, h.z, c.yaw) },
   scene(put, q, th, c) {
     const s = sin(q.yaw), o = cos(q.yaw)
-    if (c?.at !== 'work') put('curry', q.u - 0.5 * o + 0.1 * s, YARD + 0.05, q.v + 0.5 * s + 0.1 * o, q.yaw, -PI / 2)
-    for (const [i, [a, y]] of DUST.entries()) if (i >= th.m - 1) { const f = FAR + 0.02 - 0.1 * abs(a) ** 2; put('dust', q.u + f * s - a * o, MULE.y + y, q.v + f * o + a * s, q.yaw + PI) }
+    if (c?.at !== 'work') put('mulebrush', q.u - 0.5 * o + 0.1 * s, YARD + 0.05, q.v + 0.5 * s + 0.1 * o, q.yaw, -PI / 2)
+    for (const [i, [a, y]] of DUST.entries()) if (i >= th.m - 1) { const f = FAR + 0.02 - 0.1 * abs(a) ** 2; put('muledust', q.u + f * s - a * o, MULE.y + y, q.v + f * o + a * s, q.yaw + PI) }
   },
 } }))
 
 // ---- The granary: a sack onto his shoulder, up the ramp between the men, and down by the door; and back to the yard.
-stations.push({ id: 'sack', kind: 'sack', lot: 'eastgranary', u: SACKS.stand, v: SACKS.mine[1], y: YARD, yaw: PI / 2, near: (u, v) => u > 1.5 && u < 9 && v > 7.6 && v < 13.5 })
-Object.assign(lookFrom, { sack: [-2.4, 0.26, 9.5], sackup: [-PI / 2 - 1.35, 0.26, 12.5], sacklay: [-1.35, 0.24, 10.5], sackback: [-PI / 2 - 1.35, 0.26, 12.5] })
-Object.assign(noise, { heft: [300, 0.2, 0.22, 0], drop: [200, 0.16, 0.5, 62], tread: [260, 0.08, 0.2, 85] })
+stations.push({ id: 'cornsack', kind: 'cornsack', lot: 'eastgranary', u: SACKS.stand, v: SACKS.mine[1], y: YARD, yaw: PI / 2, near: (u, v) => u > 1.5 && u < 9 && v > 7.6 && v < 13.5 })
+Object.assign(lookFrom, { cornsack: [-2.4, 0.26, 9.5], sackup: [-PI / 2 - 1.35, 0.26, 12.5], sacklay: [-1.35, 0.24, 10.5], sackback: [-PI / 2 - 1.35, 0.26, 12.5] })
+Object.assign(noise, { sackheft: [300, 0.2, 0.22, 0], sackdrop: [200, 0.16, 0.5, 62], ramptread: [260, 0.08, 0.2, 85] })
 makers.push(({ T, to, pace, swing, turnTo, noise, handAt, lotOf, still, thing, finish, ease, mix }) => {
   const [X, Z] = SACKS.mine, [LX, LZ] = SACKS.lay, UP = [[3.4, 9.75], [SACKS.up, 9.5], [SACKS.up, 4.2], [0.98, LZ]], BACK = [[SACKS.up, 4.4], [SACKS.up, 9.5], [2.6, 10.6]]
   const up = (c) => ({ x: c.u + 0.02 * sin(c.yaw) - 0.47 * cos(c.yaw), y: c.y + 1.72, z: c.v + 0.02 * cos(c.yaw) + 0.47 * sin(c.yaw) })
@@ -180,11 +180,11 @@ makers.push(({ T, to, pace, swing, turnTo, noise, handAt, lotOf, still, thing, f
   const walk = (c, way, dt, speed) => {
     const [x, z] = way[c.leg], there = pace(x, z, dt, speed)
     swing(); const want = abs(c.u) < 1.25 ? rampY(c.v) : YARD; c.y += (want - c.y) * min(1, dt * 14)
-    const n = floor(c.phase / PI); if (n !== c.beat) (c.beat = n), noise('tread', c.y > 0.12 ? 1.2 : 0.7)
+    const n = floor(c.phase / PI); if (n !== c.beat) (c.beat = n), noise('ramptread', c.y > 0.12 ? 1.2 : 0.7)
     return there && ++c.leg >= way.length
   }
-  return { sack: {
-    start(c) { thing(c.q.id).m = 0; const g = still() ? null : lotOf(c.o.id)?.sim.groups?.find((g) => g.does === 'sacks'); if (g) (c.g = g), g.R.join(g); to('lift') },
+  return { cornsack: {
+    start(c) { thing(c.q.id).m = 0; const g = still() ? null : lotOf(c.o.id)?.sim.groups?.find((g) => g.does === 'cornsacks'); if (g) (c.g = g), g.R.join(g); to('lift') },
     end(c) { const th = thing(c.q.id); if (th.m === 1) th.m = 0; c.g?.R.quit(c.g) },
     step(c, dt) {
       const th = thing(c.q.id)
@@ -196,8 +196,8 @@ makers.push(({ T, to, pace, swing, turnTo, noise, handAt, lotOf, still, thing, f
         T.rx = -0.26; T.lx = 0.26; T.ry = T.ly = mix(mix(0.8, 0.42, down), 1.12, chest); T.rz = T.lz = mix(0.46, 0.5, down)
         under(over); T.lx = mix(T.lx, 0.1, over); T.ly = mix(T.ly, 1.4, over); T.lz = mix(T.lz, 0.42, over)
         c.chest = chest; c.over = over
-        if (u > 0.7 && th.m === 0) (th.m = 1), noise('heft')
-        if (u > 1.85 && c.beat < 1) (c.beat = 1), noise('heft', 1.3)
+        if (u > 0.7 && th.m === 0) (th.m = 1), noise('sackheft')
+        if (u > 1.85 && c.beat < 1) (c.beat = 1), noise('sackheft', 1.3)
         if (u > 2.6) (c.leg = 0), to('sackup')
         return
       }
@@ -214,7 +214,7 @@ makers.push(({ T, to, pace, swing, turnTo, noise, handAt, lotOf, still, thing, f
         under(1 - k)
         for (const s of ['r', 'l']) { T[s + 'x'] = mix(T[s + 'x'], s === 'r' ? -0.26 : 0.26, low); T[s + 'y'] = mix(T[s + 'y'], 0.42, low); T[s + 'z'] = mix(T[s + 'z'], 0.6, low) }
         c.lay = k
-        if (u > 1.3 && th.m < 2) (th.m = 2), noise('drop')
+        if (u > 1.3 && th.m < 2) (th.m = 2), noise('sackdrop')
         if (u > 2.4) (c.leg = 0), to('sackback')
         return
       }

@@ -72,7 +72,7 @@ if (F.places.westferry) test('the ferry: the hands stay on the rope, the skiff o
 
 if (F.places.northtargets) test('the range: a javelin leaves the hand where it was, flies point first, and nobody is out there while Lucius throws', () => {
   const w = make(lot('northtargets')), g = w.groups[0], R = g.R
-  const draw = () => { const out = []; for (const q of w.people) { w.poseOf(q); w.hold(q, (k, ...n) => { assert.ok(n.every(Number.isFinite), k); if (k === 'javelin') out.push(n) }) } return out }
+  const draw = () => { const out = []; for (const q of w.people) { w.poseOf(q); w.hold(q, (k, ...n) => { assert.ok(n.every(Number.isFinite), k); if (k === 'rangejavelin') out.push(n) }) } return out }
   run(w, 60, () => assert.equal(draw().length, 6, 'a javelin lost or doubled at ' + g.u))
   run(w, 40, () => { const o = w.people[0]; assert.ok(R.out(g) || o.z > F.RANGE.v - 0.4) })
   R.join(g); run(w, 10); assert.ok(!R.out(g), 'still out')

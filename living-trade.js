@@ -17,9 +17,9 @@ export const things = (one, hue) => { for (const f of goods) f(one, hue) }
 // ---------------------------------------------------------------- The ferryman's shed: the ferry inside is part of the model, so what moves is a skiff, along the front of
 // the yard, over rollers. Two men haul her in hand over hand, get their breath, and let her down again. The place between them is free for Lucius.
 export const SLIP = { v: 7.5, far: 9.1, near: 5.5, long: 3.2, pull: 0.45, men: [2.6, -0.2], mine: 1.2, coil: -1.35, y: 1.02 }
-places.westferry = { laid: YARD, list: () => SLIP.men.map((x, i) => ({ id: 'westferry-haul-' + (i + 1), x, z: SLIP.v, y: YARD, yaw: PI / 2, does: 'haul', stays: true, with: 'westferry-haul-' + (2 - i), look: man([GREEN, BLUE][i], i ? { hair: 0xb8b4aa } : {}), first: true })) }
+places.westferry = { laid: YARD, list: () => SLIP.men.map((x, i) => ({ id: 'westferry-haul-' + (i + 1), x, z: SLIP.v, y: YARD, yaw: PI / 2, does: 'ferryhaul', stays: true, with: 'westferry-haul-' + (2 - i), look: man([GREEN, BLUE][i], i ? { hair: 0xb8b4aa } : {}), first: true })) }
 const LONGWAY = SLIP.far - SLIP.near, HEAVE = 1.7, AHEAD = [0.68, 0.23]
-routines.haul = { // g.s: metres she has come; g.f: how far through this heave. join(g): Lucius takes hold, and it begins; quit(g)
+routines.ferryhaul = { // g.s: metres she has come; g.f: how far through this heave. join(g): Lucius takes hold, and it begins; quit(g)
   stay: [600, 900], group: 2, most: 2, works: true,
   start(g) { Object.assign(g, { mode: 'haul', clock: 0, s: (g.k % 5) * SLIP.pull, f: 0, n: 0, grip: 1, guest: false, mates: true }) },
   join(g) { g.guest = true; if (g.mode !== 'haul' || g.s > LONGWAY * 0.35) (g.mode = g.s > 0.1 ? 'down' : 'haul'), (g.clock = 0); return g },
@@ -50,7 +50,7 @@ routines.haul = { // g.s: metres she has come; g.f: how far through this heave. 
     return out
   },
   pose(q, o, g) {
-    const { a, w } = routines.haul.at(g, H), k = ease(g.grip), S = q.size, back = (AHEAD[0] - a) / (AHEAD[0] - AHEAD[1])
+    const { a, w } = routines.ferryhaul.at(g, H), k = ease(g.grip), S = q.size, back = (AHEAD[0] - a) / (AHEAD[0] - AHEAD[1])
     idle(q, o)
     if (k < 1) { // out of breath: the back of his hand over his brow, or both on his hips
       if (q.place.x > 0) hand(o, 1, from(o, 0.16, 0.05 + 0.1 * sin(q.t * 3), o.y + 1.72 * S), S)
@@ -62,11 +62,11 @@ routines.haul = { // g.s: metres she has come; g.f: how far through this heave. 
     if (k < 1) for (const l of BENDS) o[l] = mix(r[l], o[l], k)
   },
   props(g, put) {
-    const { a } = routines.haul.at(g, H), bow = SLIP.far - g.s - SLIP.long / 2, k = ease(g.grip), y = mix(0.2, YARD + SLIP.y, k), x1 = SLIP.men[0] + a
-    put('skiff', SLIP.far - g.s, YARD + 0.17, SLIP.v, -PI / 2, 0.012 * sin(g.s * 9))
-    for (let x = 4.3; x < 11; x += 1.45) put('roller', x, YARD + 0.09, SLIP.v, 0, 0, 1, -g.s / 0.09)
+    const { a } = routines.ferryhaul.at(g, H), bow = SLIP.far - g.s - SLIP.long / 2, k = ease(g.grip), y = mix(0.2, YARD + SLIP.y, k), x1 = SLIP.men[0] + a
+    put('ferryskiff', SLIP.far - g.s, YARD + 0.17, SLIP.v, -PI / 2, 0.012 * sin(g.s * 9))
+    for (let x = 4.3; x < 11; x += 1.45) put('ferryroller', x, YARD + 0.09, SLIP.v, 0, 0, 1, -g.s / 0.09)
     cord(put, bow + 0.06, YARD + 0.62, SLIP.v, x1 + 0.1, y, SLIP.v, 0.25 * (1 - k)); cord(put, x1 + 0.1, y, SLIP.v, SLIP.men[1] + 0.1, y, SLIP.v, 0.05); cord(put, SLIP.men[1] + 0.1, y, SLIP.v, SLIP.coil + 0.3, YARD + 0.1, SLIP.v, 0.1)
-    put('coil', SLIP.coil, YARD, SLIP.v, 0.4, 0, 0.8 + 0.2 * (g.s / LONGWAY))
+    put('ferrycoil', SLIP.coil, YARD, SLIP.v, 0.4, 0, 0.8 + 0.2 * (g.s / LONGWAY))
   },
 }
 const H = {}, BENDS = ['armR', 'armL', 'elbR', 'elbL', 'outR', 'outL', 'hipR', 'hipL', 'kneeR', 'kneeL', 'lean', 'head', 'y']
@@ -81,7 +81,7 @@ export function cord(put, x0, y0, z0, x1, y1, z1, sag = 0) {
   }
 }
 goods.push((one, { W, PALE, HEMP }) => {
-  one('skiff', (m) => { // her bow to +z, 3.2 m, flat below: the ribs' half width, the keel's height and the side's
+  one('ferryskiff', (m) => { // her bow to +z, 3.2 m, flat below: the ribs' half width, the keel's height and the side's
     const R = [[-1.6, 0.36, 0.1, 0.52], [-0.7, 0.52, 0, 0.46], [0.6, 0.5, 0, 0.48], [1.25, 0.28, 0.12, 0.58], [1.6, 0.04, 0.3, 0.72]], C = 0x9a5a34, IN = 0x6d3f26, RIMC = 0x2b7f9a
     const p = (r, s, up) => [s * r[1] * (up ? 1 : 0.72), up ? r[3] : r[2], r[0]]
     for (let i = 0; i < R.length - 1; i++) {
@@ -92,8 +92,8 @@ goods.push((one, { W, PALE, HEMP }) => {
     const e = R[0]; m.quad(p(e, 1, 0), p(e, -1, 0), p(e, -1, 1), p(e, 1, 1), 0, 0.95, C); m.quad(p(e, -1, 0), p(e, 1, 0), p(e, 1, 1), p(e, -1, 1), 0, 0.85, IN)
     for (const z of [-0.8, 0.45]) m.box(0, 0.36, z, 0.92, 0.05, 0.24, 0, 1, PALE)
   })
-  one('roller', (m) => { m.box(0, 0, 0, 0.15, 0.15, 1.5, 0, 1, PALE); for (const s of [-1, 1]) m.box(0, 0, s * 0.752, 0.12, 0.12, 0.01, 0, 1.15, PALE); m.box(0, 0, 0, 0.19, 0.08, 1.48, 0, 0.92, W) })
-  one('coil', (m) => { m.lathe([[0.42, 0, 0, 0.85, HEMP], [0.46, 0.07, 0, 1, HEMP], [0.4, 0.14, 0, 0.85, HEMP], [0.42, 0.2, 0, 1, HEMP], [0.3, 0.26, 0, 1.05, HEMP], [0.17, 0.24, 0, 0.7, W], [0.15, 0.1, 0, 0.5, W], [0, 0.1]], 9) })
+  one('ferryroller', (m) => { m.box(0, 0, 0, 0.15, 0.15, 1.5, 0, 1, PALE); for (const s of [-1, 1]) m.box(0, 0, s * 0.752, 0.12, 0.12, 0.01, 0, 1.15, PALE); m.box(0, 0, 0, 0.19, 0.08, 1.48, 0, 0.92, W) })
+  one('ferrycoil', (m) => { m.lathe([[0.42, 0, 0, 0.85, HEMP], [0.46, 0.07, 0, 1, HEMP], [0.4, 0.14, 0, 0.85, HEMP], [0.42, 0.2, 0, 1, HEMP], [0.3, 0.26, 0, 1.05, HEMP], [0.17, 0.24, 0, 0.7, W], [0.15, 0.1, 0, 0.5, W], [0, 0.1]], 9) })
 })
 
 // ---------------------------------------------------------------- The muster field: eight men of the levy in two ranks before the platform, and one who gives the word. Forward, the
@@ -101,11 +101,11 @@ goods.push((one, { W, PALE, HEMP }) => {
 const FIELD = 0.09
 export const DRILL = { rank: [13.6, 15.4], file: 1.7, forward: 2.1, T: 34 }
 places.northmuster = { laid: FIELD, list: () => [
-  ...[0, 1].flatMap((r) => [0, 1, 2, 3].map((f) => ({ id: `northmuster-drill-${1 + r * 4 + f}`, x: (f - 1.5) * DRILL.file, z: DRILL.rank[r], y: FIELD, yaw: PI, does: 'drill', role: 'man', r, f, stays: true, with: 'northmuster-drill-9', look: man([RED, WINE, RUST, RED, WINE, RED, RED, RUST][r * 4 + f]), first: r === 0 }))),
-  { id: 'northmuster-drill-9', x: 4.9, z: 13.2, y: FIELD, yaw: -PI / 2, does: 'drill', role: 'word', stays: true, look: man(WOOL), first: true },
+  ...[0, 1].flatMap((r) => [0, 1, 2, 3].map((f) => ({ id: `northmuster-drill-${1 + r * 4 + f}`, x: (f - 1.5) * DRILL.file, z: DRILL.rank[r], y: FIELD, yaw: PI, does: 'fielddrill', role: 'man', r, f, stays: true, with: 'northmuster-drill-9', look: man([RED, WINE, RUST, RED, WINE, RED, RED, RUST][r * 4 + f]), first: r === 0 }))),
+  { id: 'northmuster-drill-9', x: 4.9, z: 13.2, y: FIELD, yaw: -PI / 2, does: 'fielddrill', role: 'word', stays: true, look: man(WOOL), first: true },
 ] }
 const span = (u, a, b) => ease((u - a) / (b - a)) // from 0 at second a to 1 at second b
-routines.drill = {
+routines.fielddrill = {
   stay: [600, 900], group: 9, most: 9, works: true,
   // Where a man of rank r stands at second u: how far forward, how far into the gap, how far turned about; low: spear and shield.
   at(u, r, out = {}) {
@@ -117,7 +117,7 @@ routines.drill = {
     const u = g.t % DRILL.T
     for (const m of g.members) {
       if (m.place.role !== 'man') continue
-      const { r } = m.place, k = routines.drill.at(u, r, D1), x = m.place.x + 0.85 * ease(k.gap * 2.2), z = m.place.z - DRILL.forward * k.on - (DRILL.rank[1] - DRILL.rank[0]) * k.gap
+      const { r } = m.place, k = routines.fielddrill.at(u, r, D1), x = m.place.x + 0.85 * ease(k.gap * 2.2), z = m.place.z - DRILL.forward * k.on - (DRILL.rank[1] - DRILL.rank[0]) * k.gap
       const l = hypot(x - m.x, z - m.z)
       m.gait = dt > 0 ? min(1, l / dt / 0.75) : 0; m.phase += (l / 0.66) * PI * (k.gap && u > 18 && u < 22 ? -1 : 1)
       m.x = x; m.z = z; m.yaw = PI + PI * k.turn; m.low = k.low
@@ -143,8 +143,8 @@ routines.drill = {
   prop(q, o, put) {
     if (q.place.role === 'word') { const l = handOf(o, -1, q.size); return put('stick', l.x, l.y, l.z, o.yaw, 1.2, 1.5) }
     const r = handOf(o, 1, q.size), l = handOf(o, -1, q.size), low = q.low || 0
-    put('javelin', r.x, r.y, r.z, o.yaw, mix(-PI / 2 + 0.05, 0.04, low), 1.12)
-    put('scutum', l.x + 0.09 * sin(o.yaw), l.y, l.z + 0.09 * cos(o.yaw), o.yaw)
+    put('rangejavelin', r.x, r.y, r.z, o.yaw, mix(-PI / 2 + 0.05, 0.04, low), 1.12)
+    put('drillshield', l.x + 0.09 * sin(o.yaw), l.y, l.z + 0.09 * cos(o.yaw), o.yaw)
   },
 }
 const D1 = {}
@@ -153,15 +153,15 @@ const D1 = {}
 // two each, on the word; then all of them go and pull theirs out. While Lucius throws nobody walks forward.
 export const RANGE = { v: 10.2, lanes: [-8.4, 0, 8.4], mine: -4.2, T: 4.4, go: 1.95, fly: 0.72, marks: [[0.26, 2.02, 1.14], [0.04, 1.72, 1.12]], butt: [[0.42, 2.38, 1.2], [-0.4, 1.78, 1.22], [0.1, 2.12, 1.24]] }
 places.northtargets = { laid: FIELD, list: () => [
-  ...RANGE.lanes.map((x, i) => ({ id: 'northtargets-throw-' + (i + 1), x, z: RANGE.v, y: FIELD, yaw: PI, does: 'throw', role: 'man', i, stays: true, with: 'northtargets-throw-4', look: man([RED, WINE, RUST][i]), first: true })),
-  { id: 'northtargets-throw-4', x: 11.6, z: 8.6, y: FIELD, yaw: -PI / 2 - 0.4, does: 'throw', role: 'word', stays: true, look: man(WOOL, { hair: 0xb8b4aa }), first: true },
+  ...RANGE.lanes.map((x, i) => ({ id: 'northtargets-throw-' + (i + 1), x, z: RANGE.v, y: FIELD, yaw: PI, does: 'rangethrow', role: 'man', i, stays: true, with: 'northtargets-throw-4', look: man([RED, WINE, RUST][i]), first: true })),
+  { id: 'northtargets-throw-4', x: 11.6, z: 8.6, y: FIELD, yaw: -PI / 2 - 0.4, does: 'rangethrow', role: 'word', stays: true, look: man(WOOL, { hair: 0xb8b4aa }), first: true },
 ] }
 // A throw, u seconds in: take (down for the next one), back (behind his head), cast (over his shoulder), and what the javelin does.
 export const castAt = (u, out = {}) => { const { go } = RANGE; out.take = span(u, 0.1, 0.5) * (1 - span(u, 0.7, 1.15)); out.back = span(u, 0.95, 1.6) * (1 - span(u, go - 0.16, go)); out.cast = span(u, go - 0.16, go + 0.04) * (1 - span(u, go + 0.5, go + 1.2)); out.held = u > 0.6 && u < go; out.fly = u >= go && u < go + RANGE.fly ? (u - go) / RANGE.fly : -1; return out }
 // The javelin on its way: k 0 to 1, from the hand at (x, y, z) to its mark. Its point goes first and dips.
-export function flight(put, k, x, y, z, to, yaw = 0) { const X = to[0] - x, Z = to[2] + 0.85 - z, Y = to[1] + 0.08 - y, up = 1.5, w = atan2(X, Z); put('javelin', x + X * k, y + Y * k + 4 * up * k * (1 - k), z + Z * k, w, -atan2(Y + 4 * up * (1 - 2 * k), hypot(X, Z))) }
-export const stuck = (put, u, [a, b, c], i) => put('javelin', u + a + 0.05 * (i - 1), b + 0.12 + 0.03 * i, c + 0.8, PI + 0.06 * (1 - i), 0.15 + 0.04 * i)
-routines.throw = {
+export function flight(put, k, x, y, z, to, yaw = 0) { const X = to[0] - x, Z = to[2] + 0.85 - z, Y = to[1] + 0.08 - y, up = 1.5, w = atan2(X, Z); put('rangejavelin', x + X * k, y + Y * k + 4 * up * k * (1 - k), z + Z * k, w, -atan2(Y + 4 * up * (1 - 2 * k), hypot(X, Z))) }
+export const stuck = (put, u, [a, b, c], i) => put('rangejavelin', u + a + 0.05 * (i - 1), b + 0.12 + 0.03 * i, c + 0.8, PI + 0.06 * (1 - i), 0.15 + 0.04 * i)
+routines.rangethrow = {
   stay: [600, 900], group: 4, most: 4, works: true, T: 4.4 * 2 + 15,
   start(g) { g.u = g.k % 5; g.guest = false },
   join(g) { g.guest = true; return g },
@@ -172,7 +172,7 @@ routines.throw = {
     const { T, v } = RANGE, all = T * 2, was = g.u
     g.u += dt * (g.guest && g.u > all + 0.6 ? 2 : 1)
     if (g.guest && was <= all + 0.6 && g.u > all + 0.6) g.u = all + 0.6 // (they stand and watch him)
-    if (g.u > routines.throw.T) g.u = 0
+    if (g.u > routines.rangethrow.T) g.u = 0
     const w = g.u - all
     for (const m of g.members) {
       if (m.place.role !== 'man') continue
@@ -198,16 +198,16 @@ routines.throw = {
     const { T, v, marks } = RANGE, w = g.u - T * 2, x = q.place.x, at = floor(g.u / T), h = handOf(o, 1, q.size)
     if (w > 0) {
       if (w < 6.6) for (let i = 0; i < 2; i++) stuck(put, x, marks[i], i)
-      else if (w < 14.3) for (let i = 0; i < 2; i++) put('javelin', h.x + 0.05 * i, h.y, h.z, o.yaw + 0.05 * i, -1.25 + 0.06 * i)
-      else for (let i = 0; i < 2; i++) put('javelin', x - 0.75 - 0.2 * i, 0.9, v + 0.1, PI, PI / 2 - 0.08)
+      else if (w < 14.3) for (let i = 0; i < 2; i++) put('rangejavelin', h.x + 0.05 * i, h.y, h.z, o.yaw + 0.05 * i, -1.25 + 0.06 * i)
+      else for (let i = 0; i < 2; i++) put('rangejavelin', x - 0.75 - 0.2 * i, 0.9, v + 0.1, PI, PI / 2 - 0.08)
       return
     }
     const c = castAt(g.u % T, C1)
     for (let i = 0; i < 2; i++) {
-      if (i > at || (i === at && !c.held && c.fly < 0 && g.u % T < 1)) put('javelin', x - 0.75 - 0.2 * i, 0.9, v + 0.1, PI, PI / 2 - 0.08) // (its point in the ground beside him)
+      if (i > at || (i === at && !c.held && c.fly < 0 && g.u % T < 1)) put('rangejavelin', x - 0.75 - 0.2 * i, 0.9, v + 0.1, PI, PI / 2 - 0.08) // (its point in the ground beside him)
       else if (i < at || (g.u % T > RANGE.go && c.fly < 0)) stuck(put, x, marks[i], i)
     }
-    if (c.held) put('javelin', h.x, h.y, h.z, o.yaw, -0.12 - 0.1 * c.back + 0.25 * c.cast)
+    if (c.held) put('rangejavelin', h.x, h.y, h.z, o.yaw, -0.12 - 0.1 * c.back + 0.25 * c.cast)
     else if (c.fly >= 0) flight(put, c.fly, x - 0.2, 2, v - 0.6, [x + marks[min(at, 1)][0], marks[min(at, 1)][1], marks[min(at, 1)][2]])
   },
 }
@@ -238,16 +238,16 @@ routines.pell = { // two cuts and a thrust, the shield always up; then he steps 
     hand(o, 1, between3(between3(ready, cocked, back, {}), struck, hit), S)
     hand(o, -1, between3(from(o, 0.44, -0.2, o.y + 1.2 * S, {}), from(o, 0.22, -0.34, o.y + 0.95 * S, {}), rest), S)
   },
-  prop(q, o, put) { const { n, back, hit } = routines.pell.aim(q), r = handOf(o, 1, q.size), l = handOf(o, -1, q.size); put('woodsword', r.x, r.y, r.z, o.yaw, n === 2 ? -0.05 : -0.75 - 1.0 * back + 0.75 * hit); put('scutum', l.x + 0.09 * sin(o.yaw), l.y, l.z + 0.09 * cos(o.yaw), o.yaw) },
+  prop(q, o, put) { const { n, back, hit } = routines.pell.aim(q), r = handOf(o, 1, q.size), l = handOf(o, -1, q.size); put('pellsword', r.x, r.y, r.z, o.yaw, n === 2 ? -0.05 : -0.75 - 1.0 * back + 0.75 * hit); put('drillshield', l.x + 0.09 * sin(o.yaw), l.y, l.z + 0.09 * cos(o.yaw), o.yaw) },
 }
 goods.push((one, { W, PALE, IRON, BRONZE }) => {
-  one('javelin', (m) => { m.box(0, 0, -0.1, 0.034, 0.034, 1.5, 0, 1, PALE); m.box(0, 0, 0.76, 0.022, 0.022, 0.26, 0, 1, IRON); m.box(0, 0, 0.9, 0.05, 0.03, 0.09, 0, 1.25, IRON); m.box(0, 0, 0, 0.044, 0.044, 0.18, 0, 0.85, W) }) // (his grip at its middle)
-  one('scutum', (m) => { // bent about a man, 1.1 m high; its back to who holds it
+  one('rangejavelin', (m) => { m.box(0, 0, -0.1, 0.034, 0.034, 1.5, 0, 1, PALE); m.box(0, 0, 0.76, 0.022, 0.022, 0.26, 0, 1, IRON); m.box(0, 0, 0.9, 0.05, 0.03, 0.09, 0, 1.25, IRON); m.box(0, 0, 0, 0.044, 0.044, 0.18, 0, 0.85, W) }) // (his grip at its middle)
+  one('drillshield', (m) => { // bent about a man, 1.1 m high; its back to who holds it
     const X = [-0.33, -0.17, 0.17, 0.33], Z = [-0.09, 0.02, 0.02, -0.09], H = [0.42, 0.55, 0.55, 0.42]
     for (let i = 0; i < 3; i++) { const a = [X[i], -H[i], Z[i]], b = [X[i + 1], -H[i + 1], Z[i + 1]], c = [X[i + 1], H[i + 1], Z[i + 1]], d = [X[i], H[i], Z[i]]; m.quad(a, b, c, d, 0, i === 1 ? 1.05 : 0.95, 0xb62a1e); m.quad(b, a, d, c, 0, 0.8, PALE) }
     m.box(0, 0, 0.05, 0.05, 0.9, 0.05, 0, 1.05, 0xe2b45c); m.box(0, 0, 0.08, 0.17, 0.2, 0.08, 0, 1.1, BRONZE)
   })
-  one('woodsword', (m) => { m.box(0, 0, 0.36, 0.055, 0.03, 0.56, 0, 1, PALE); m.box(0, 0, 0.07, 0.14, 0.05, 0.05, 0, 0.9, W); m.box(0, 0, -0.08, 0.07, 0.06, 0.06, 0, 0.9, W) })
+  one('pellsword', (m) => { m.box(0, 0, 0.36, 0.055, 0.03, 0.56, 0, 1, PALE); m.box(0, 0, 0.07, 0.14, 0.05, 0.05, 0, 0.9, W); m.box(0, 0, -0.08, 0.07, 0.06, 0.06, 0, 0.9, W) })
 })
 
 // ---------------------------------------------------------------- The vegetable market, before the Temple of Janus: a stall where two bargain by their fingers (living-games.js has the
@@ -273,26 +273,26 @@ routines.greens = {
   prop(q, o, put, g = q.place.group) {
     if (q.place.role !== 'seller') return digitsOf(q, o, put, g)
     const x = q.place.x, t = haggling.now(g), T = GREENS
-    put('greentable', x, FIELD, T.z)
+    put('markettable', x, FIELD, T.z)
     if (x === T.x) return // (what lies on that one belongs to Lucius: lend-trade.js)
-    heap(put, x - 0.55, T.top + FIELD, T.z, 5); for (let i = 0; i < 4; i++) put('leek', x + 0.35 + 0.13 * i, T.top + FIELD + 0.05, T.z, 0.1 * (i - 1.5))
+    heap(put, x - 0.55, T.top + FIELD, T.z, 5); for (let i = 0; i < 4; i++) put('marketleek', x + 0.35 + 0.13 * i, T.top + FIELD + 0.05, T.z, 0.1 * (i - 1.5))
     const b = t < 0 ? null : turnAt(t, C2)
-    if (b?.what === 'look') { const r = handOf(o, 1, q.size), l = handOf(o, -1, q.size); put('cabbage', (r.x + l.x) / 2, (r.y + l.y) / 2 + 0.04, (r.z + l.z) / 2) } else put('cabbage', x, T.top + FIELD + 0.13, T.z + 0.2)
+    if (b?.what === 'look') { const r = handOf(o, 1, q.size), l = handOf(o, -1, q.size); put('marketcabbage', (r.x + l.x) / 2, (r.y + l.y) / 2 + 0.04, (r.z + l.z) / 2) } else put('marketcabbage', x, T.top + FIELD + 0.13, T.z + 0.2)
     digitsOf(q, o, put, g)
   },
 }
 const C2 = {}, digitsOf = (q, o, put, g) => { const t = haggling.now(g); if (t < 0) return; const b = turnAt(t, C2); if (b.n && b.who === q.place.role && b.k > 0.6) { const h = handOf(o, 1, q.size); digits(put, b.n, h.x, h.y + 0.02, h.z, o.yaw, 1.5 * b.k) } }
 const PILE = [[-0.2, 0, -0.08], [0.2, 0, -0.08], [0, 0, 0.22], [0, 0.27, 0.02], [0.38, 0, 0.2]]
-export const heap = (put, x, y, z, n) => { for (let i = 0; i < n; i++) put('cabbage', x + PILE[i][0], y + 0.13 + PILE[i][1], z + PILE[i][2], i * 1.7) }
+export const heap = (put, x, y, z, n) => { for (let i = 0; i < n; i++) put('marketcabbage', x + PILE[i][0], y + 0.13 + PILE[i][1], z + PILE[i][2], i * 1.7) }
 goods.push((one, { W, PALE, IRON, BRONZE }) => {
   const LEAF = 0x7fa04a, INNER = 0xb9cc7a
-  one('cabbage', (m) => { m.lathe([[0.05, -0.13, 0, 0.8, INNER], [0.17, -0.05, 0, 0.9, LEAF], [0.18, 0.05, 0, 1, LEAF], [0.1, 0.14, 0, 1.05, INNER], [0, 0.16]], 7); for (const a of [0.4, 2.5, 4.6]) { const s = sin(a), c = cos(a); m.tri([0.13 * s - 0.09 * c, -0.08, 0.13 * c + 0.09 * s], [0.13 * s + 0.09 * c, -0.08, 0.13 * c - 0.09 * s], [0.25 * s, 0.07, 0.25 * c], 0, 1, 0x5f8a45) } })
-  one('leek', (m) => { m.box(0, 0, 0.12, 0.055, 0.055, 0.34, 0, 1.1, 0xf3efd8); m.box(0, 0, -0.17, 0.06, 0.05, 0.26, 0, 1, LEAF); m.quad([-0.09, 0.02, -0.42], [0.09, 0.02, -0.42], [0.03, 0.02, -0.28], [-0.03, 0.02, -0.28], 0, 1, 0x5f8a45) })
-  one('greentable', (m) => { m.box(0, 0.88, 0, 2.3, 0.08, 0.86, 0, 1, PALE); for (const x of [-1.02, 1.02]) for (const z of [-0.32, 0.32]) m.box(x, 0.42, z, 0.1, 0.84, 0.1, 0, 0.85, W); m.box(0, 0.7, 0.42, 2.2, 0.26, 0.04, 0, 0.9, 0x6f8a45) })
+  one('marketcabbage', (m) => { m.lathe([[0.05, -0.13, 0, 0.8, INNER], [0.17, -0.05, 0, 0.9, LEAF], [0.18, 0.05, 0, 1, LEAF], [0.1, 0.14, 0, 1.05, INNER], [0, 0.16]], 7); for (const a of [0.4, 2.5, 4.6]) { const s = sin(a), c = cos(a); m.tri([0.13 * s - 0.09 * c, -0.08, 0.13 * c + 0.09 * s], [0.13 * s + 0.09 * c, -0.08, 0.13 * c - 0.09 * s], [0.25 * s, 0.07, 0.25 * c], 0, 1, 0x5f8a45) } })
+  one('marketleek', (m) => { m.box(0, 0, 0.12, 0.055, 0.055, 0.34, 0, 1.1, 0xf3efd8); m.box(0, 0, -0.17, 0.06, 0.05, 0.26, 0, 1, LEAF); m.quad([-0.09, 0.02, -0.42], [0.09, 0.02, -0.42], [0.03, 0.02, -0.28], [-0.03, 0.02, -0.28], 0, 1, 0x5f8a45) })
+  one('markettable', (m) => { m.box(0, 0.88, 0, 2.3, 0.08, 0.86, 0, 1, PALE); for (const x of [-1.02, 1.02]) for (const z of [-0.32, 0.32]) m.box(x, 0.42, z, 0.1, 0.84, 0.1, 0, 0.85, W); m.box(0, 0.7, 0.42, 2.2, 0.26, 0.04, 0, 0.9, 0x6f8a45) })
   one('scaleframe', (m) => { for (const x of [-0.85, 0.95]) { m.box(x, 1.06, 0, 0.075, 2.12, 0.075, 0, 1, W); m.box(x, 0.05, 0, 0.1, 0.1, 0.5, 0, 0.85, W) } m.box(0.05, 2.12, 0, 1.96, 0.09, 0.09, 0, 1, W) }) // (its middle under the pivot)
   one('steelyard', (m) => { m.box(0.24, 0, 0, 1.24, 0.034, 0.026, 0, 1.2, IRON); for (let i = 0; i < 6; i++) m.box(0.1 + 0.13 * i, 0.02, 0, 0.012, 0.03, 0.03, 0, 0.5, IRON); m.box(-0.36, -0.02, 0, 0.04, 0.09, 0.04, 0, 1.1, IRON); m.box(0.86, 0, 0, 0.05, 0.06, 0.05, 0, 1.2, IRON); m.box(0, 0.17, 0, 0.025, 0.34, 0.025, 0, 1.1, IRON) })
   one('greenpan', (m) => { m.lathe([[0.1, -0.03, 0, 0.8, BRONZE], [0.3, 0.05, 0, 1.2, BRONZE], [0, 0]], 9); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5, c = cos(a) * 0.29, s = sin(a) * 0.29; m.quad([c - 0.008, 0.05, s], [c + 0.008, 0.05, s], [0.008, 0.6, 0], [-0.008, 0.6, 0], 0, 1, W) } })
-  one('bob', (m) => { m.box(0, -0.08, 0, 0.014, 0.18, 0.014, 0, 1, IRON); m.lathe([[0.03, -0.32, 0, 0.8, BRONZE], [0.075, -0.25, 0, 1.1, BRONZE], [0.05, -0.17, 0, 1.2, BRONZE], [0, -0.15]], 6) })
+  one('steelbob', (m) => { m.box(0, -0.08, 0, 0.014, 0.18, 0.014, 0, 1, IRON); m.lathe([[0.03, -0.32, 0, 0.8, BRONZE], [0.075, -0.25, 0, 1.1, BRONZE], [0.05, -0.17, 0, 1.2, BRONZE], [0, -0.15]], 6) })
 })
 
 // ---------------------------------------------------------------- The cattle market by the river: two drovers bargain at the head of the ox that is being led in (part of the model); a third
@@ -301,7 +301,7 @@ const OX = [-9.6, 9.6] // its middle; it looks along +z
 places.southmarket = { ...about('southmarket', 30), list: () => [
   { id: 'southmarket-drover-1', x: -8.3, z: 13, y: FIELD, yaw: -PI / 2, does: 'drover', role: 'seller', stays: true, look: man(RUST), first: true },
   { id: 'southmarket-drover-2', x: -11, z: 13, y: FIELD, yaw: PI / 2, does: 'drover', role: 'buyer', stays: true, with: 'southmarket-drover-1', look: man(BLUE), first: true },
-  { id: 'southmarket-feel-3', x: -10.95, z: 9.3, y: FIELD, yaw: PI / 2, does: 'feel', stays: true, look: man(GREEN, { hair: 0xb8b4aa }), first: true },
+  { id: 'southmarket-feel-3', x: -10.95, z: 9.3, y: FIELD, yaw: PI / 2, does: 'oxfeel', stays: true, look: man(GREEN, { hair: 0xb8b4aa }), first: true },
   { id: 'southmarket-wait-4', x: -7.6, z: -2.2, y: FIELD, yaw: PI - 0.2, does: 'wait', stays: true, look: man(GOLD) },
   { id: 'southmarket-wait-5', x: -8.7, z: -2.1, y: FIELD, yaw: PI + 0.25, does: 'wait', stays: true, look: man(WOOL) },
   { id: 'southmarket-carry-6', x: 2, z: 10.6, y: FIELD, yaw: PI, does: 'carry', load: 'basket', path: [[2, 10.6], [2, -1], [-10, -1.4]], look: man(WINE) },
@@ -317,7 +317,7 @@ routines.drover = { ...haggling,
   },
   prop(q, o, put, g = q.place.group) { digitsOf(q, o, put, g) },
 }
-routines.feel = { // his palm along the beast's back and down its shoulder; then he stands back and thinks
+routines.oxfeel = { // his palm along the beast's back and down its shoulder; then he stands back and thinks
   stay: [600, 900], works: true, T: 12,
   pose(q, o) {
     const u = (q.t + q.seed) % 12, on = span(u, 0.4, 1.2) * (1 - span(u, 7.6, 8.4)), along1 = 0.42 * sin(u * 1.15), S = q.size
@@ -333,26 +333,26 @@ const beside = ([x, z], s, turn = MULE.turn) => ({ x: x + s * MULE.off * cos(tur
 export const MYPLACE = beside(MULE.mine, 1)
 const yardOf = (open) => ({ laid: YARD, ground: () => ({ open, floor: () => YARD }) }) // (a yard Lucius can't enter, or only a part of it: its people have their own ground)
 places.eastrelay = { ...yardOf((u, v) => u > -2.2 && u < 7.4 && v > -4.2 && v < 8 && !(u > 0.5 && u < 5.9 && v > -2.7 && v < -0.5) && !(u > 5 && v > 4.6)), list: () => [
-  { id: 'eastrelay-groom-1', ...beside(MULE.his, -1), y: YARD, does: 'groom', s: -1, stays: true, look: man(GREEN), first: true },
-  { id: 'eastrelay-groom-2', ...beside([1.6, -7], 1, 0), y: YARD, does: 'groom', s: 1, stays: true, look: man(GOLD), first: true },
+  { id: 'eastrelay-groom-1', ...beside(MULE.his, -1), y: YARD, does: 'mulegroom', s: -1, stays: true, look: man(GREEN), first: true },
+  { id: 'eastrelay-groom-2', ...beside([1.6, -7], 1, 0), y: YARD, does: 'mulegroom', s: 1, stays: true, look: man(GOLD), first: true },
   { id: 'eastrelay-carry-3', x: 4.4, z: 6.4, y: YARD, yaw: PI, does: 'carry', load: 'basket', path: [[4.4, 6.4], [0, 1.4], [-0.6, -3.6]], look: man(BLUE) },
 ] }
-routines.groom = { // long strokes from the neck to the rump, the other hand on its back; now and then the brush is knocked out, and it gets a pat
+routines.mulegroom = { // long strokes from the neck to the rump, the other hand on its back; now and then the brush is knocked out, and it gets a pat
   stay: [600, 900], works: true, T: 13, BEAT: 1.3,
   aim(q) { const u = (q.t + q.seed) % 13, n = 8 * 1.3, f = u < n ? (u % 1.3) / 1.3 : 0, on = f < 0.68; return { u, n: floor(u / 1.3), go: on ? ease(f / 0.68) : 1 - ease((f - 0.68) / 0.32), off: on ? 0 : sin((PI * (f - 0.68)) / 0.32), knock: span(u, n, n + 0.4) * (1 - span(u, 12.4, 12.9)) } },
   pose(q, o) {
-    const { u, n, go, off, knock } = routines.groom.aim(q), S = q.size, s = q.place.s, reach = MULE.off - MULE.side - 0.02, y = MULE.y + 0.1 - 0.13 * (n % 3)
+    const { u, n, go, off, knock } = routines.mulegroom.aim(q), S = q.size, s = q.place.s, reach = MULE.off - MULE.side - 0.02, y = MULE.y + 0.1 - 0.13 * (n % 3)
     idle(q, o); o.head = 0; o.X += 0.12 * s * (go - 0.5) * cos(o.yaw) * -1; o.Z += 0.12 * s * (go - 0.5) * sin(o.yaw)
     o.lean = 0.12 + 0.05 * sin(PI * go); o.hipL = -0.2; o.kneeL = 0.2; o.hipR = 0.14
     const at = mix(-0.42, 0.5, go) * s // to his right: the tail's side for who stands on its left
     const brush = from(o, reach - 0.14 * off, at, y, {}), tap = from(o, 0.34, 0.06 + 0.09 * abs(sin(u * 9)), o.y + 1.12 * S, {})
     hand(o, 1, between3(brush, tap, knock), S); hand(o, -1, between3(from(o, reach + 0.05, -0.3, 1.86, {}), from(o, 0.34, -0.08, o.y + 1.1 * S, {}), knock), S)
   },
-  prop(q, o, put) { const h = handOf(o, 1, q.size); put('curry', h.x, h.y, h.z, o.yaw) },
+  prop(q, o, put) { const h = handOf(o, 1, q.size); put('mulebrush', h.x, h.y, h.z, o.yaw) },
 }
 goods.push((one, { W, HEMP }) => {
-  one('curry', (m) => { m.box(0, 0, 0.03, 0.2, 0.09, 0.05, 0, 1, W); m.box(0, 0, 0.075, 0.18, 0.075, 0.05, 0, 1, HEMP) }) // (bristles away from him)
-  one('dust', (m) => { const N = 7, p = (i) => [0.13 * sin((i * 2 * PI) / N) * (i % 2 ? 1 : 0.78), 0.1 * cos((i * 2 * PI) / N) * (i % 2 ? 0.8 : 1), 0]; for (let i = 0; i < N; i++) m.tri([0, 0, 0.012], p(i + 1), p(i), 0, 1, 0xa9855a) })
+  one('mulebrush', (m) => { m.box(0, 0, 0.03, 0.2, 0.09, 0.05, 0, 1, W); m.box(0, 0, 0.075, 0.18, 0.075, 0.05, 0, 1, HEMP) }) // (bristles away from him)
+  one('muledust', (m) => { const N = 7, p = (i) => [0.13 * sin((i * 2 * PI) / N) * (i % 2 ? 1 : 0.78), 0.1 * cos((i * 2 * PI) / N) * (i % 2 ? 0.8 : 1), 0]; for (let i = 0; i < N; i++) m.tri([0, 0, 0.012], p(i + 1), p(i), 0, 1, 0xa9855a) })
 })
 
 // ---------------------------------------------------------------- The stables on the Appian Way: fodder from the hay cart to the mangers, and a broom.
@@ -371,10 +371,10 @@ const LANE = 0.52, LOOP = [[-4, 7.4], [-2.3, 7.5], [-1.7, 9.3], [-LANE, 9.42], [
 const LAP = [0]; for (const [i, a] of LOOP.entries()) { const b = LOOP[(i + 1) % LOOP.length]; LAP.push(LAP[i] + hypot(b[0] - a[0], b[1] - a[1])) }
 const IN = LAP[5], ROUNDWAY = LAP[LOOP.length]
 places.eastgranary = { ...yardOf(() => false), list: () => [
-  ...[0, 1, 2].map((i) => ({ id: 'eastgranary-sacks-' + (i + 1), x: LOOP[0][0], z: LOOP[0][1], y: YARD, yaw: -PI / 2, does: 'sacks', stays: true, with: 'eastgranary-sacks-1', look: man([RUST, BLUE, GREEN][i]), first: true })),
+  ...[0, 1, 2].map((i) => ({ id: 'eastgranary-sacks-' + (i + 1), x: LOOP[0][0], z: LOOP[0][1], y: YARD, yaw: -PI / 2, does: 'cornsacks', stays: true, with: 'eastgranary-sacks-1', look: man([RUST, BLUE, GREEN][i]), first: true })),
   { id: 'eastgranary-write-4', x: 2.15, z: 9.55, y: YARD, yaw: -PI / 2 - 0.5, does: 'write', stays: true, stands: true, look: man(WOOL), first: true },
 ] }
-routines.sacks = {
+routines.cornsacks = {
   stay: [600, 900], group: 3, most: 3, works: true, PICK: 3.2, INSIDE: 2.2,
   start(g) { g.guest = false; g.ring = null },
   join(g) { g.guest = true; return g },
@@ -382,7 +382,7 @@ routines.sacks = {
   busy: (g) => !!g.ring?.some((m) => !m.at && abs(m.x) < 1.6), // is anybody on the ramp or at its foot?
   set(m) { let i = 0; while (i < LOOP.length - 1 && m.s >= LAP[i + 1]) i++; const a = LOOP[i], b = LOOP[(i + 1) % LOOP.length], k = (m.s - LAP[i]) / (LAP[i + 1] - LAP[i]); m.x = mix(a[0], b[0], k); m.z = mix(a[1], b[1], k); m.y = abs(m.x) < 1.1 ? rampY(m.z) : YARD; return atan2(b[0] - a[0], b[1] - a[1]) },
   step(g, dt, him) {
-    const R = routines.sacks
+    const R = routines.cornsacks
     if (!g.ring) { g.ring = g.members; g.ring.forEach((m, i) => { m.s = [0, LAP[9] + 1.6, LAP[3] + 1.2][i]; m.v = 0; m.has = i === 2; m.at = i ? '' : 'pile'; m.gait = 0; m.held = 0; m.yaw = R.set(m) }) }
     for (const m of g.ring) {
       m.gait = 0
@@ -417,7 +417,7 @@ routines.sacks = {
     if (q.has) holdUp(o, S)
   },
   props(g, put) {
-    put('doorway', 0, 2.38, 2.72, 0); put('sack', SACKS.pile[0], 0.16, SACKS.pile[1], 0, 0, 0.8)
+    put('cornstoredoor', 0, 2.38, 2.72, 0); put('sack', SACKS.pile[0], 0.16, SACKS.pile[1], 0, 0, 0.8)
     for (const m of g.ring || []) {
       const o = m.pose, S = m.size; if (!o) continue
       const on = from(o, 0.02, 0.42, o.y + 1.68 * S, {})
@@ -427,7 +427,7 @@ routines.sacks = {
   },
 }
 const holdUp = (o, S) => { hand(o, 1, from(o, 0.3, 0.44, o.y + 1.62 * S, {}), S); o.lean = 0.07; o.outL = 0.16 }
-goods.push((one, { W }) => one('doorway', (m) => { m.quad([-1.02, 0, 0], [1.02, 0, 0], [1.02, 2.62, 0], [-1.02, 2.62, 0], 0, 1, 0x1f1512); for (const s of [-1, 1]) m.box(s * 1.32, 1.3, 0.32, 0.07, 2.6, 0.66, 0, 1, W) }))
+goods.push((one, { W }) => one('cornstoredoor', (m) => { m.quad([-1.02, 0, 0], [1.02, 0, 0], [1.02, 2.62, 0], [-1.02, 2.62, 0], 0, 1, 0x1f1512); for (const s of [-1, 1]) m.box(s * 1.32, 1.3, 0.32, 0.07, 2.6, 0.66, 0, 1, W) }))
 
 // ---------------------------------------------------------------- The southern warehouses: a man with baskets to the loading steps, and a clerk.
 places.southwarehouses = { ...yardOf((u, v) => u > 2.6 && u < 11.4 && v > 9.6 && v < 15 && !(u > 4.6 && v > 11.2)), list: () => [
