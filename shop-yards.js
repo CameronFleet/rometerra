@@ -1,0 +1,40 @@
+// The yards of the workshops whose people really work (living-shops.js): eastpress, northviminal, westkiln, eastkilns. Pure, no imports.
+//   yards  { id: (u, v) => may one stand there? }, whole metres from the lot's middle, z to the street. Everything else on these lots
+//          stays closed. world.js opens this ground, on the big map only; the lots aren't turned.
+//   carve  takes out of the baked pieces (kit-farms-near.js) the still figures, the bar and stones of the mill, the bars in the presses'
+//          drums and the pot on the wheel: living people and moving things stand there now. kit-view.js calls it once.
+const { abs, hypot, cos, sin } = Math
+export const MILL = { x: 0, z: 3.4, turn: 0.5, size: 1.05 } // as tools/street/models/kit-farms.js `presses` has it
+export const RING = 2.8 // metres round the mill's middle where its bar goes
+const within = (v, a, b) => v >= a && v <= b, gate = (u, v) => abs(u) <= 1 && within(v, 9, 10)
+export const yards = {
+  eastpress: (u, v) => gate(u, v) || (abs(u) <= 4 && within(v, -1, 8) && hypot(u - MILL.x, v - MILL.z) > RING),
+  // (before the tubs and the basins; round the posts of the washing lines, the cages and the basket)
+  northviminal: (u, v) => gate(u, v) || (abs(u) <= 1 && within(v, 1, 4)) || (abs(u) <= 10 && within(v, 5, 8) && !(abs(u) === 4 && within(v, 6, 7)) && hypot(u - 1.6, v - 6.6) > 1.1 && hypot(u - 6.2, v - 6.4) > 1.5 && hypot(u - 9.6, v - 6.4) > 1.5),
+  // (the front, the way between the jars, and the ground before the fire)
+  westkiln: (u, v) => (abs(u) <= 11 && within(v, 8, 9)) || (within(u, -2, -1) && within(v, 3, 9)) || (within(u, 5, 8) && within(v, 5, 9)),
+}
+const c = cos(MILL.turn), s = sin(MILL.turn)
+const mill = (x, y, z) => { const a = x - MILL.x, b = z - MILL.z, X = abs(a * c - b * s), Z = a * s + b * c; return (X > 2.3 && abs(Z) < 0.2 && abs(y - 1.34) < 0.2) || (within(X, 0.5, 1.2) && hypot(y - 1.215, Z) < 0.72) }
+// A man at (X, 7.4) before a press; edge: where the post beside him ends; his hands lie past it.
+const presser = (X, edge) => (x, y, z) => within(z, 6.8, 8) && ((within(x, edge, X + 0.55) && within(y, 0, 2.5)) || (within(x, X - 1, edge) && within(y, 1.55, 1.95)))
+const spikes = (x, y, z) => abs(abs(x) - 6.6) < 0.93 && within(y, 0.75, 2.1) && within(z, 7.2, 8.15)
+const CUT = {
+  'farm-presses': [mill, presser(-5, -5.46), presser(8.2, 7.73), spikes],
+  'farm-fullery': [-10.2, -7.3, -4.4].map((X) => (x, y, z) => abs(x - X) < 0.95 && abs(z - 2.1) < 0.5 && y > 0.5 && (y > 0.83 || hypot(x - X, z - 2.1) < 0.45)),
+  'farm-pottery': [(x, y, z) => { const r = hypot(x + 7.4, z - 1.4); return r < 0.37 ? y > 0.7 && y < 1.5 : abs(x + 7.4) < 0.6 && within(z, 0, 1.3) && within(y, 0.05, 1.85) && !(abs(r - 0.75) < 0.02 && y < 0.35) && abs(r - 0.4) > 0.02 }],
+  'farm-twins': [(x, y, z) => abs(x - 4.2) < 0.6 && within(z, 3.4, 4.95) && within(y, 0, 2.5), (x, y, z) => hypot(x - 4.1, y - 1.1, z - 3.8) < 0.13 || hypot(x - 4.2, y - 0.5, z - 2) < 0.13],
+}
+// kit: a filled `room` (town-mesh.js). A triangle goes when all of it lies in one of the parts above. Returns how many went.
+export function carve({ pos, index, models }) {
+  const gone = {}
+  for (const [id, parts] of Object.entries(CUT)) for (const v of ['mid', 'near']) {
+    const m = models[id]
+    if (!m?.[v]) continue
+    const [first, n] = m[v], inside = (i, f) => f(pos[i * 4] * m.u, pos[i * 4 + 1] * m.u, pos[i * 4 + 2] * m.u)
+    let k = 0
+    for (let i = first; i < first + n; i += 3) if (index[i] !== index[i + 1] && parts.some((f) => inside(index[i], f) && inside(index[i + 1], f) && inside(index[i + 2], f))) (index[i + 1] = index[i + 2] = index[i]), k++
+    gone[id + ' ' + v] = k
+  }
+  return gone
+}

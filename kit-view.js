@@ -24,6 +24,7 @@ import { elevation } from './geography.js'
 import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
+import { carve } from './shop-yards.js'
 import * as gates from './kit-gates.js'
 import * as wall from './kit-wall.js'
 import * as temples from './kit-temples.js'
@@ -179,6 +180,7 @@ async function fetchNear(mine) {
     const p = m.take()
     if (p) mine.kit.fill('mid', p.mid), mine.kit.fill('near', p.near)
   }
+  carve(mine.kit) // (the workshops' still figures: living people stand there)
   mine.fill('near', {})
   mine.mid.reach = MID
 }

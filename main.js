@@ -969,7 +969,7 @@ function guidance() {
   const to = pickedWay()
   if (to !== headed) hud()
   pillSync()
-  if (!to && (!currentGoal() || (isTracked(s) && !lessonFor(s) && questIdle(s)))) return ($('#bearing').hidden = true), $('#range') && ($('#range').textContent = '') // M1 hook: a page step has no place
+  if (lend.active() || (!to && (!currentGoal() || (isTracked(s) && !lessonFor(s) && questIdle(s))))) return ($('#bearing').hidden = true), $('#range') && ($('#range').textContent = '') // M1 hook: a page step has no place; and no arrow over his hands while he lends one
   const goal = to || currentGoal(),
     clue = $('#clueRange')
   if (clue) {
