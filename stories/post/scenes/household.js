@@ -130,7 +130,7 @@ export function baths({ root, actor, party, ctx }) {
       a.g.position.set(s * (2.44 - approach * 1.18), 0, -.81 + .42 * approach)
       a.limbs[s < 0 ? 2 : 0].rotation.x = -1.38 * approach
     }
-    if (narrow) ctx.frame(0, 1.15, entering ? .6 : .27, entering ? 8.36 : 6.03, entering ? .69 : .81)
+    if (narrow) ctx.frame(0, 1.15, entering ? .6 : .27, entering ? 8.36 : 6.03, entering ? .83 : .81)
     else if (ctx.city && (id === 'eel' || signing || landscape))
       ctx.frame(0, 1.27, 0, 5.35, .51)
     else if (id === 'eel' && u > .5 && !ctx.still) ctx.frame?.(0, 1.38, -.11, 7.02 - u * 3.37, .32)
