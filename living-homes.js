@@ -188,7 +188,7 @@ goods.push((one, { W, BRONZE, PALE, HEMP, IRON }) => {
 // ---------------------------------------------------------------- The Villa Publica. A clerk with his lists at the table before the house; men called up for
 // the consul come before him one by one, give their names and go round to the back of the line. (They took the place of four still figures.)
 export const T0 = VILLA.table, at0 = (a, b) => atTable(a, b)
-export const LINE = [[0.1, 1.5], [-1.5, 2.1], [-2.1, 3.3], [-2, 9], [0.1, 9.3], [0.1, 3]] // his round, in the table's metres: before the clerk, away to the left, and up again from behind
+export const LINE = [[0.1, 1.5], [-1.5, 1.6], [-2.1, 2.9], [-2, 9], [0.1, 9.3], [0.1, 3]] // his round, in the table's metres: before the clerk, away to the left, and up again from behind
 const HEIGHT = 0.86 // of the table
 routines.enlist = { // place.line and join, quit, turn, done for Lucius: as `vote` in routines.js, which moves them on
   stay: [600, 900], group: 2, most: 9, works: true,
@@ -208,12 +208,12 @@ routines.enrol = { // the clerk: he looks up at who stands before him, writes th
   stay: [600, 900], works: true,
   aim(q, o) {
     const m = q.place.show?.ring?.find((m) => m.at), v = m ? m.v : -1, k = m ? pulse(v, 1.1, 1.6, 8, 9) : 0, w = q.t * 0.55
-    return { m, k, call: m ? 0 : 1, p: from(o, 0.56, 0.04 - 0.16 + 0.2 * (w % 1), q.place.desk + 0.1 + 0.012 * sin(q.t * 21) * k, {}) }
+    return { m, k, call: m ? 0 : 1, p: from(o, 0.67, 0.04 - 0.16 + 0.2 * (w % 1), q.place.desk + 0.1 + 0.012 * sin(q.t * 21) * k, {}) }
   },
   pose(q, o) {
     const { m, k, call, p } = routines.enrol.aim(q, o), S = q.size, b = sin(q.t * 4)
     seated(o)
-    o.lean = 0.1 + 0.22 * k
+    o.lean = 0.1 + 0.34 * k
     hand(o, -1, from(o, 0.5, -0.22, q.place.desk + 0.05, {}), S)
     hand(o, 1, call ? from(o, 0.5, 0.26, o.y + (1.42 + 0.07 * b) * S, {}) : between3(from(o, 0.46, 0.2, q.place.desk + 0.16, {}), p, k), S)
     o.head = m ? clamp(wrap(atan2(m.x - o.X, m.z - o.Z) - o.yaw), -0.8, 0.8) * (1 - 0.7 * k) : 0.2 * sin(q.t * 0.6)
