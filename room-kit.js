@@ -93,7 +93,7 @@ function shell(b, R, L, front, rear) {
     const l = c - a
     if (l < 0.1) return
     b.plate(a, c, floor, L.foot[1], 0.014, L.foot[0], 0.8, 1)
-    b.box((a + c) / 2, L.foot[1], 0.02, l, 0.07, 0.04, L.line, 'ft', 1)
+    b.box((a + c) / 2, L.foot[1], 0.02, l, 0.07, 0.04, L.line, 'f', 1)
     b.plate(a, c, 4.02, 4.3, 0.014, L.frieze ?? L.foot[0])
     b.plate(a, c, 3.95, 4.02, 0.02, L.line)
     if (!fields || !L.fields || l < 1.1) return
