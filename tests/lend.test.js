@@ -129,3 +129,9 @@ test('an arm puts the hand where it is wanted', () => {
     assert.ok(Math.hypot(v[0] - x, v[1] - y, v[2] - z) < 0.02, v.map((n) => n.toFixed(2)) + ' for ' + [x, y, z])
   }
 })
+
+test('Stop says how: every work he can stop has its own words, short enough for the button', async () => {
+  const all = Object.assign({}, ...(await Promise.all(['living', 'shops', 'quay'].map(async (k) => (await import(`../quests/text-${k}.js`)).text.halt))))
+  for (const kind of new Set(stations.map((q) => q.kind))) if (kind !== 'sit') assert.ok(all[kind], kind)
+  for (const [kind, line] of Object.entries(all)) assert.ok(line.length <= 16, `${kind}: ${line}`)
+})

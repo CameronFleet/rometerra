@@ -21,7 +21,7 @@ const { sin, cos, abs, min, max, hypot, atan2, acos, asin, sqrt, floor, round, P
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v)), ease = (v) => { const t = clamp(v); return t * t * (3 - 2 * t) }, mix = (a, b, k) => a + (b - a) * k, wrap = (a) => atan2(sin(a), cos(a))
 const FLOOR = 0.16 // the floor of these lots, and how high his soles stand on common ground (view.js):
 const SOLE = 0.09
-const MORE = [quay, shops], text = Object.assign({}, words, ...MORE.map((m) => m.text), { done: Object.assign({}, words.done, ...MORE.map((m) => m.text.done)) })
+const MORE = [quay, shops], text = Object.assign({}, words, ...MORE.map((m) => m.text), { done: Object.assign({}, words.done, ...MORE.map((m) => m.text.done)), halt: Object.assign({}, words.halt, ...MORE.map((m) => m.text.halt)) })
 const plan = Object.fromEntries(living.map((o) => [o.id, { id: o.id, x: o.x, z: o.z, yaw: o.yaw || 0, c: cos(o.yaw || 0), s: sin(o.yaw || 0), r: o.reach - 1 }]))
 const all = Object.values(plan)
 export const within = (o, x, z) => [(x - o.x) * o.c - (z - o.z) * o.s, (x - o.x) * o.s + (z - o.z) * o.c]
@@ -90,8 +90,8 @@ export function lendStage(ctx) {
   document.head.append(style)
   label.addEventListener('click', (e) => (e.stopPropagation(), act(label.dataset.for)))
   const show = (kind) => {
-    const [title, note] = text[kind]
-    if (label.dataset.for !== kind) (label.dataset.for = kind), (label.innerHTML = '<b></b><small></small>'), (label.firstChild.textContent = title), (label.lastChild.textContent = note)
+    const title = text[kind][0], note = (cur && text.halt[cur.kind]) || text[kind][1]
+    if (label.dataset.for !== kind || label.lastChild.textContent !== note) (label.dataset.for = kind), (label.innerHTML = '<b></b><small></small>'), (label.firstChild.textContent = title), (label.lastChild.textContent = note)
     label.hidden = false
     const y = lowMiddle()[1]
     label.style.transform = innerWidth > 500 ? `translate(${round(innerWidth * 0.62)}px,${y}px)` : `translate(${innerWidth - 12}px,${y}px) translate(-100%)`
