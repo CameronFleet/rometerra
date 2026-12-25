@@ -81,4 +81,4 @@ bench('marcellus', SEATED, (u, v) => hypot(u - SEATED.x, v - SEATED.z) < 5)
 lookFrom.marcellus = [3.2, 0.34, 10] // (over his head to the altar)
 // The Theatre of Pompey.
 bench('theatre', LOOKS, (u, v) => hypot(u - LOOKS.x, v - LOOKS.z) < 5)
-lookFrom.theatre = [2.62, 0.3, 7.5, -0.08]
+lookFrom.theatre = [3.22, 0.34, 10] // (over his head to the dancers)
