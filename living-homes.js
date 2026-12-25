@@ -35,7 +35,7 @@ const carving = (piece, out) => (name, m, pos, index) => {
 // Two hands under a dish held before him; k: how far down he sets it.
 const bearing = (o, S, k = 0) => { for (const s of [1, -1]) hand(o, s, from(o, 0.42 + 0.08 * k, s * 0.17, o.y + mix(1.14, 1.0, k) * S, {}), S) }
 Object.assign(routines, {
-  serve: { // a full dish there, the empty one back; path: [where it is filled, where it is wanted]
+  hserve: { // a full dish there, the empty one back; path: [where it is filled, where it is wanted]
     ...ROUTINES.carry,
     pose(q, o) {
       const k = q.going || !q.settled ? 0 : sin(PI * clamp((q.t - 0.6) / 2.6))
@@ -76,7 +76,7 @@ Object.assign(routines, {
       put('hblock', p.x, p.y, p.z, o.yaw); put('hcabbage', p.x, p.y + 0.05, p.z, o.yaw, 0, u > 7.6 ? 0.9 : 1 - 0.09 * bits); put('hknife', h.x, h.y, h.z, o.yaw - 0.1, 0.12)
     },
   },
-  porter: { // the doorman: up and down before his door with his staff, a look out at each end
+  hporter: { // the doorman: up and down before his door with his staff, a look out at each end
     stay: [30, 90], stand: true, keeps: true, rest: 6.5, pace: 0.72,
     pose(q, o) {
       if (!q.going) idle(q, o), (o.head = 0.8 * sin(q.t * 0.9)), (o.hipL = -0.1), (o.kneeL = 0.1)
@@ -84,14 +84,14 @@ Object.assign(routines, {
     },
     prop(q, o, put) { const h = handOf(o, 1, q.size); put('hstaff', h.x, q.y + (q.going ? 0.05 * max(0, sin(q.phase)) : 0), h.z, o.yaw) },
   },
-  copy: { ...ROUTINES.write, // a copyist on a stool of his own, his book box beside him
+  hcopy: { ...ROUTINES.write, // a copyist on a stool of his own, his book box beside him
     prop(q, o, put) { ROUTINES.write.prop(q, o, put); const p = from(o, -0.06, 0, q.place.y - 0.5, {}); put('hstool', p.x, p.y, p.z, o.yaw); const b = from(o, 0.1, 0.62, q.place.y - 0.5, {}); put('hbooks', b.x, b.y, b.z, o.yaw) },
   },
-  dine: { // guests who eat, drink and talk by turns. role: 'lie' (y: the couch's top; the head towards the table), 'sit' (y: the seat) or 'stand' (he recites)
+  hdine: { // guests who eat, drink and talk by turns. role: 'lie' (y: the couch's top; the head towards the table), 'sit' (y: the seat) or 'stand' (he recites)
     stay: [600, 900], group: 2, most: 9, works: true, always: true, T: 6.4,
     turn(g) { const k = floor(g.t / 6.4), who = (i) => floor(hash(i * 1.7 + g.seed) * g.n), a = who(k); return a === who(k - 1) ? (a + 1) % g.n : a },
     pose(q, o, g) {
-      const me = g.members.indexOf(q), now = routines.dine.turn(g), u = g.t % 6.4, { role } = q.place, S = q.size, lies = role === 'lie', main = g.places.findIndex((b) => b.role === 'stand')
+      const me = g.members.indexOf(q), now = routines.hdine.turn(g), u = g.t % 6.4, { role } = q.place, S = q.size, lies = role === 'lie', main = g.places.findIndex((b) => b.role === 'stand')
       const says = main >= 0 && floor(g.t / 6.4) % 4 < 2 ? main : now, talk = me === says ? pulse(u, 0.2, 0.9, 5.4, 6.2) : 0, b = sin(g.t * 5.3 + q.seed)
       if (lies) { // on his front, up on his left elbow, his feet away from the table
         o.y += 0.2 - 0.95; o.pitch = 1.5; o.lean = -0.72 - 0.12 * talk + 0.025 * sin(q.t * 1.3 + q.seed); o.hipR = -0.05; o.kneeR = 0.3 + 0.5 * ease(sin(q.t * 0.5 + q.seed) * 3 - 1.6); o.kneeL = q.place.bent || 0.12; if (q.place.bent) o.kneeR += q.place.bent
@@ -240,8 +240,8 @@ goods.push((one) => one('hlist', (m) => { m.box(0, 0, 0, 0.62, 0.02, 0.36, 0, 1,
 // the hall. It is a house of quests: they keep off its study, its hall's shrine, the garden and the gate room, and Lucius has nothing to do with them.
 places['house-cicero'] = { ...about('house-cicero'), list: () => [
   { id: 'house-cicero-hstir-1', x: 15.45, z: -14, y: F, yaw: PI / 2, does: 'hstir', stays: true, on: [[16.35, F + 1.3, -14]], look: man(RUST), first: true },
-  { id: 'house-cicero-copy-2', x: -12.9, z: 4.55, y: F + 0.5, yaw: PI, does: 'copy', stays: true, look: man(WOOL), first: true },
-  { id: 'house-cicero-porter-3', x: -3, z: 9.6, y: F, yaw: 0, does: 'porter', path: [[-3, 9.6], [-2.6, 12.3], [1.8, 12.3]], look: man(WINE, GREY), first: true },
+  { id: 'house-cicero-copy-2', x: -12.9, z: 4.55, y: F + 0.5, yaw: PI, does: 'hcopy', stays: true, look: man(WOOL), first: true },
+  { id: 'house-cicero-porter-3', x: -3, z: 9.6, y: F, yaw: 0, does: 'hporter', path: [[-3, 9.6], [-2.6, 12.3], [1.8, 12.3]], look: man(WINE, GREY), first: true },
 ] }
 
 // ---------------------------------------------------------------- Clodia's house. Eight at table (they took the place of the eight still ones; the ninth place stays free), a lyre and a
@@ -249,10 +249,10 @@ places['house-cicero'] = { ...about('house-cicero'), list: () => [
 { const [A, B, C] = [[-9.75, -16], [-12.4, -13.4], [-9.75, -10.8]], K = 0.05, robe = [gown(0xf6ead8), man(0x5a8aa0), man(GOLD), gown(0xf0d8c0, { hair: 0x5a2a20 }), man(RED, GREY), man(0x8aa05a), null, gown(0xa86a9a), man(0xe8c890)]
   const at = (i) => { const a = 1.25 * (i % 3 - 1); return i < 3 ? [A[0] + a, A[1] + K, 0] : i < 6 ? [B[0] + K, B[1] - a, PI / 2] : [C[0] - a, C[1] - K, PI] }
   places['house-clodia'] = { ...about('house-clodia'), list: () => [
-    ...robe.flatMap((look, i) => { if (!look) return []; const [x, z, yaw] = at(i); return [{ id: 'house-clodia-dine-' + (i + 1), x, z, y: F + 0.64, yaw, does: 'dine', role: 'lie', stays: true, with: i ? 'house-clodia-dine-1' : undefined, look, first: true }] }),
+    ...robe.flatMap((look, i) => { if (!look) return []; const [x, z, yaw] = at(i); return [{ id: 'house-clodia-dine-' + (i + 1), x, z, y: F + 0.64, yaw, does: 'hdine', role: 'lie', stays: true, with: i ? 'house-clodia-dine-1' : undefined, look, first: true }] }),
     { id: 'house-clodia-rehearse-10', x: 14, z: -12.1, y: 2 * F, yaw: -PI / 2, does: 'rehearse', role: 'lyre', stays: true, look: gown(0x4f9aa0), first: true },
     { id: 'house-clodia-rehearse-11', x: 14, z: -14.6, y: 2 * F, yaw: -PI / 2, does: 'rehearse', role: 'sing', stays: true, with: 'house-clodia-rehearse-10', look: gown(0xd8604a), first: true },
-    { id: 'house-clodia-serve-12', x: 9.4, z: 7.15, y: F, yaw: PI, does: 'serve', path: [[9.4, 7.15], [-8.5, -12.2]], look: gown(GREEN), first: true },
+    { id: 'house-clodia-serve-12', x: 9.4, z: 7.15, y: F, yaw: PI, does: 'hserve', path: [[9.4, 7.15], [-8.5, -12.2]], look: gown(GREEN), first: true },
     { id: 'house-clodia-hchop-13', x: 11.3, z: 7.45, y: F, yaw: 0, does: 'hchop', stays: true, desk: F + 0.95, look: man(RUST) },
   ] }
   great['house-clodia'].carve = carving('guests', () => true)
@@ -264,19 +264,19 @@ export const BOARD = [-12.7, -7.4], WAY = [[-8.3, -8.75], [-6.65, -9.95], [-5.75
 // hands; a boy carries dishes from the kitchen to the dining room, where the places lie ready and nobody is yet (that room is kept for a quest); a sweeper by the pool.
 { const P = F + 0.4875, bench = (a) => [-16 + 2.62 * sin(a), -23.7 + 2.62 * cos(a), a + PI], list = [[PI / 2 + 0.2, man(GOLD)], [PI / 2 + 0.72, gown(0xa86a9a)], [1.5 * PI - 0.2, man(BLUE, GREY)], [1.5 * PI - 0.74, man(GREEN)]]
   places['house-catulus'] = { ...about('house-catulus'), list: () => [
-    { id: 'house-catulus-dine-1', x: -16, z: -22.15, y: P, yaw: PI, does: 'dine', role: 'stand', stays: true, look: man(WOOL), first: true },
-    ...list.map(([a, look], i) => { const [x, z, yaw] = bench(a); return { id: 'house-catulus-dine-' + (i + 2), x, z, y: P + 0.6, yaw, does: 'dine', role: 'sit', stays: true, with: 'house-catulus-dine-1', look: { ...look, dress: 'tunic' }, first: true } }),
-    { id: 'house-catulus-serve-6', x: 9.2, z: 21.4, y: F, yaw: PI, does: 'serve', path: [[9.2, 21.4], [10, -1.7]], look: man(RUST), first: true },
+    { id: 'house-catulus-dine-1', x: -16, z: -22.15, y: P, yaw: PI, does: 'hdine', role: 'stand', stays: true, look: man(WOOL), first: true },
+    ...list.map(([a, look], i) => { const [x, z, yaw] = bench(a); return { id: 'house-catulus-dine-' + (i + 2), x, z, y: P + 0.6, yaw, does: 'hdine', role: 'sit', stays: true, with: 'house-catulus-dine-1', look: { ...look, dress: 'tunic' }, first: true } }),
+    { id: 'house-catulus-serve-6', x: 9.2, z: 21.4, y: F, yaw: PI, does: 'hserve', path: [[9.2, 21.4], [10, -1.7]], look: man(RUST), first: true },
     { id: 'house-catulus-sweep-7', x: 4.8, z: 2.4, y: F, yaw: PI, does: 'sweep', path: [[4.8, 2.4], [4.8, -6.2]], look: man(WINE) },
   ] }
 }
 
 // ---------------------------------------------------------------- The rented house of Caelius. The party isn't quite over: three guests are left on the couches, and somebody brings them the last of the food.
 places['house-caelius'] = { ...about('house-caelius'), list: () => [
-  { id: 'house-caelius-dine-1', x: 2.95, z: -7.7, y: F + 0.65, yaw: -0.25, does: 'dine', role: 'lie', bent: 0.9, stays: true, look: man(BLUE), first: true },
-  { id: 'house-caelius-dine-2', x: -3.45, z: -7.4, y: F + 0.62, yaw: 0.2, does: 'dine', role: 'sit', stays: true, with: 'house-caelius-dine-1', look: man(GOLD), first: true },
-  { id: 'house-caelius-dine-3', x: -2.5, z: -7.4, y: F + 0.62, yaw: 0.3, does: 'dine', role: 'sit', stays: true, with: 'house-caelius-dine-1', look: man(0xd98a7a), first: true },
-  { id: 'house-caelius-serve-4', x: 2.6, z: -2.6, y: F, yaw: PI, does: 'serve', path: [[2.6, -2.6], [-1, -5.6]], look: man(GREEN), first: true },
+  { id: 'house-caelius-dine-1', x: 2.95, z: -7.7, y: F + 0.65, yaw: -0.25, does: 'hdine', role: 'lie', bent: 0.9, stays: true, look: man(BLUE), first: true },
+  { id: 'house-caelius-dine-2', x: -3.45, z: -7.4, y: F + 0.62, yaw: 0.2, does: 'hdine', role: 'sit', stays: true, with: 'house-caelius-dine-1', look: man(GOLD), first: true },
+  { id: 'house-caelius-dine-3', x: -2.5, z: -7.4, y: F + 0.62, yaw: 0.3, does: 'hdine', role: 'sit', stays: true, with: 'house-caelius-dine-1', look: man(0xd98a7a), first: true },
+  { id: 'house-caelius-serve-4', x: 2.6, z: -2.6, y: F, yaw: PI, does: 'hserve', path: [[2.6, -2.6], [-1, -5.6]], look: man(GREEN), first: true },
 ] }
 
 // ---------------------------------------------------------------- The household at work in four more houses: one sweeps the great hall of Scaurus, and one does the washing in his yard.

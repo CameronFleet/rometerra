@@ -11,7 +11,7 @@ export const jobs = (kit) => Object.assign({}, ...parts.map((f) => f(kit)))
 { const [u, v] = at0(1.1, 7.3), c = cos(T0.yaw), s = sin(T0.yaw)
   stations.push({ id: 'enrol', kind: 'enrol', lot: 'villa', u, v, y: SQUARE, yaw: T0.yaw + PI, near: (x, z) => { const a = (x - T0.x) * c - (z - T0.z) * s, b = (x - T0.x) * s + (z - T0.z) * c; return abs(a) < 3.6 && b > 0.6 && b < 11 } }) }
 lookFrom.enrol = [2.2, 0.36, 10] // (from the side of the table: the clerk and the line, nobody before the lens)
-noise.scratch = [3200, 0.18, 0.06, 0]
+noise.hscratch = [3200, 0.18, 0.06, 0]
 parts.push(({ T, REST, to, pace, swing, turnTo, noise, lotOf, leave, finish, ease, mix }) => ({
   enrol: {
     moves: true,
@@ -35,7 +35,7 @@ parts.push(({ T, REST, to, pace, swing, turnTo, noise, lotOf, leave, finish, eas
         turnTo(c.q.yaw, dt, 6); c.quick = 18
         T.rx = mix(REST.rx, -0.5, up); T.ry = mix(REST.ry, 1.84, up); T.rz = mix(REST.rz, 0.22, up)
         T.lean = 0.3 * see - 0.04 * up; T.nod = 0.16 * see - 0.08 * up; T.lx = mix(REST.lx, 0.4, see); T.ly = mix(REST.ly, 0.86, see); T.lz = mix(REST.lz, 0.4, see)
-        if (u > 1.3 + 0.4 * (c.beat + 1) && c.beat < 4) c.beat++, noise('scratch')
+        if (u > 1.3 + 0.4 * (c.beat + 1) && c.beat < 4) c.beat++, noise('hscratch')
         if (u > 4) (m.done = true), to('off')
         return
       }
@@ -48,7 +48,7 @@ parts.push(({ T, REST, to, pace, swing, turnTo, noise, lotOf, leave, finish, eas
 // ---- Clodia: he takes a dish from the sideboard, carries it out between the columns and in again, and sets it on the table before the guests.
 stations.push({ id: 'bringdish', kind: 'bringdish', lot: 'house-clodia', u: BOARD[0], v: BOARD[1] - 0.95, y: SQUARE, yaw: 0, near: (u, v) => u > -14.9 && u < -7.6 && v > -9.8 && v < -7.3 })
 lookFrom.bringdish = [PI / 2, 0.42, 8.5]
-noise.plate = [2300, 0.09, 0.2, 700]
+noise.hplate = [2300, 0.09, 0.2, 700]
 parts.push(({ T, REST, to, pace, turnTo, noise, handAt, thing, finish, ease, mix }) => {
   const TOP = F + 0.98, bear = (k, down) => { T.rx = mix(REST.rx, -0.2, k); T.lx = -T.rx; T.ry = T.ly = mix(REST.ry, mix(1.12, 0.94, down), k); T.rz = T.lz = mix(REST.rz, mix(0.42, 0.62, down), k); T.lean = 0.26 * down * k - 0.03 * k }
   return { bringdish: {
@@ -56,7 +56,7 @@ parts.push(({ T, REST, to, pace, turnTo, noise, handAt, thing, finish, ease, mix
     step(c, dt) {
       const th = thing(c.q.id), t = c.t
       Object.assign(T, REST); c.quick = 18
-      if (c.at === 'take') { const dn = ease(t / 0.6) * (1 - ease((t - 0.8) / 0.6)); turnTo(0, dt); bear(ease(t / 0.4), dn); if (t > 0.7 && !c.has) (c.has = true), noise('plate', 0.6); if (t > 1.5) to('walk'); return }
+      if (c.at === 'take') { const dn = ease(t / 0.6) * (1 - ease((t - 0.8) / 0.6)); turnTo(0, dt); bear(ease(t / 0.4), dn); if (t > 0.7 && !c.has) (c.has = true), noise('hplate', 0.6); if (t > 1.5) to('walk'); return }
       if (c.at === 'walk') {
         const [u, v] = WAY[c.leg], last = c.leg === WAY.length - 1
         if (pace(u, v, dt, 1.45) || (!last && hypot(u - c.u, v - c.v) < 0.25)) { if (last) to('give'); else c.leg++ }
@@ -65,7 +65,7 @@ parts.push(({ T, REST, to, pace, turnTo, noise, handAt, thing, finish, ease, mix
       if (c.at === 'give') {
         const dn = ease((t - 0.3) / 0.6) * (1 - ease((t - 1.2) / 0.6))
         turnTo(atan2(TABLE[0] - c.u, TABLE[1] - c.v), dt); bear(1 - ease((t - 1.1) / 0.5), dn)
-        if (t > 1.05 && c.has) (c.has = false), (th.m = 1), noise('plate')
+        if (t > 1.05 && c.has) (c.has = false), (th.m = 1), noise('hplate')
         if (t > 1.9) to('look'); return
       }
       pace(WAY.at(-1)[0] + 0.35, WAY.at(-1)[1], dt, 0.9, true); T.look = 0.6 * sin(t * 2.2); T.nod = 0.1; if (t > 1.5) finish()
@@ -78,7 +78,7 @@ parts.push(({ T, REST, to, pace, turnTo, noise, handAt, thing, finish, ease, mix
 // ---- The garden of Lucullus: he takes up the jug, waters three plants of the bed by the way, and sets it down.
 stations.push({ id: 'wetbed', kind: 'wetbed', lot: 'lucullus', u: BED.x[0], v: BED.stand, y: SQUARE, yaw: 0, near: (u, v) => u > 9.5 && u < 21 && v > 6 && v < 10.4 })
 lookFrom.wetbed = [2.35, 0.3, 8.5] // (from behind him, on his left: the bed before him)
-noise.pour = [1700, 0.45, 0.07, 0]
+noise.hpour = [1700, 0.45, 0.07, 0]
 parts.push(({ T, REST, to, pace, turnTo, noise, handAt, thing, finish, ease, mix }) => ({ wetbed: {
   start(c) { thing(c.q.id).m = 0; c.i = 0; c.tilt = 0; to('take') },
   step(c, dt) {
@@ -94,7 +94,7 @@ parts.push(({ T, REST, to, pace, turnTo, noise, handAt, thing, finish, ease, mix
     if (c.at === 'go') { const there = pace(BED.x[c.i], BED.stand, dt, 1.3); const legs = [T.hipR, T.hipL, T.kneeR, T.kneeL]; hold(1); [T.hipR, T.hipL, T.kneeR, T.kneeL] = legs; if (there) to('pour'); return }
     if (c.at === 'pour') {
       const out = ease(t / 0.5) * (1 - ease((t - 3) / 0.5)); c.tilt = ease((t - 0.4) / 0.6) * (1 - ease((t - 2.5) / 0.5)); turnTo(0.45 * sin((t - 0.6) * 1.9) * out, dt, 4); hold(1, 0, out)
-      const n = Math.floor((t - 0.9) / 0.35); if (t > 0.9 && t < 2.6 && n !== c.beat) (c.beat = n), noise('pour')
+      const n = Math.floor((t - 0.9) / 0.35); if (t > 0.9 && t < 2.6 && n !== c.beat) (c.beat = n), noise('hpour')
       if (t > 3.5) (thing(c.q.id).m = ++c.i), to(c.i < BED.x.length ? 'go' : 'set'); return
     }
     pace(c.u, BED.stand - 0.7, dt, 1, true); T.look = 0.6 * sin(t * 2); T.lean = -0.04; if (t > 1.7) finish()
