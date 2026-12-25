@@ -1258,7 +1258,7 @@ const working = new Set()
 export const atWorkshop = (x, z) => working.has(Math.round(x) * 8192 + Math.round(z)) // (the street's crowd keeps out: art.js crowdGround)
 if (PLAN) for (const [id, open] of Object.entries(workshops)) {
   const o = objects.find((q) => q.kind === id)
-  if (o) for (let u = -14; u <= 14; u++) for (let v = -10; v <= 10; v++) if (open(u, v)) (cells[key(o.x + u, o.z + v)] = 1), working.add((o.x + u) * 8192 + o.z + v)
+  if (o) for (let u = -14; u <= 14; u++) for (let v = -11; v <= 11; v++) if (open(u, v)) (cells[key(o.x + u, o.z + v)] = 1), working.add((o.x + u) * 8192 + o.z + v)
 }
 // Closed to walking on the bigger city's hills: the side walls of the stairs, the terrace walls with their caps and the
 // bank behind them, cliffs, and planted or steep ground. Never a cell of a street or a stair.
@@ -1266,7 +1266,7 @@ if (PLAN) {
   const street = (x, z) => [...streetLines.around(x, z, 2)].some((r) => { const t = Math.max(0, Math.min(r.l, (x - r.x) * r.dx + (z - r.z) * r.dz)); return Math.hypot(x - r.x - t * r.dx, z - r.z - t * r.dz) <= r.half })
   // (A great building's own floor stands above the slope under it: Cicero's lookout.)
   const floored = (x, z) => { const o = greatAt(x, z); return !!o && o.height(...within(o, x, z)) !== null }
-  const shut = (x, z) => x >= bounds[0] && x <= bounds[1] && z >= bounds[2] && z <= bounds[3] && cells[key(x, z)] && !street(x, z) && !floored(x, z) && (cells[key(x, z)] = 0)
+  const shut = (x, z) => x >= bounds[0] && x <= bounds[1] && z >= bounds[2] && z <= bounds[3] && cells[key(x, z)] && !street(x, z) && !floored(x, z) && !atWorkshop(x, z) && (cells[key(x, z)] = 0)
   for (const o of stairs) for (const q of o.segs)
     for (let x = Math.floor(Math.min(q.x, q.x + q.dx * q.l) - 4); x <= Math.max(q.x, q.x + q.dx * q.l) + 4; x++)
       for (let z = Math.floor(Math.min(q.z, q.z + q.dz * q.l) - 4); z <= Math.max(q.z, q.z + q.dz * q.l) + 4; z++) {
