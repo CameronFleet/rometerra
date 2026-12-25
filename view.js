@@ -2121,6 +2121,8 @@ export function* createView(canvas, state) {
      o.far=true
     }
     lens.updateMatrixWorld()
+    // A great building opens before him for THIS lens, and not at all while another figure plays him (it cut a hole in the floor).
+    openTo(lens, hero.g.position.x, pov ? 1e6 : hero.g.position.y + 1.4, hero.g.position.z)
     if (!region) {
       stream?.update({ x: aim[0], z: aim[2] }, lens, 1 / 60)
       updateLandmarks(lens.position, 1 / 30, lights.lamp)

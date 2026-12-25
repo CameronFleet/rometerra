@@ -59,6 +59,7 @@ test('both street contacts, one strip, a played and a skipped scene, object, rel
     assert.equal(r.line[2], 'Hint')
     r.advance()
     assert.equal(r.line[2], 'Hint')
+    assert.ok(r.said[0] && r.said[1], 'the Journal names the story he follows')
     markObject(r, host.view)
     await r.ready
     const copy = restore(host.files.get('tab'), null)

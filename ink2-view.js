@@ -25,6 +25,7 @@ import { FIGHTS } from './quest-fights.js'
 import { startArena } from './arena-view.js' // quest arena: the Appian ambush and the Red crew in the street
 import { jobs, jobReward } from './ink2-jobs.js'
 import { figure, merge, M, face } from './hearth-view.js'
+import { on } from './stories/switch.js'
 import { ink2Places, lines7 as lines2 } from './quests/ink-and-wax.js'
 import { hearthPlaces, CARRY } from './quests/hearth.js'
 import { roadPlaces } from './quests/road.js'
@@ -103,12 +104,14 @@ function props() {
     plank(0, 2.295, 0, 1.16, 0.11, 2.29, dye)
     plank(0, 2.22, 0, 1.12, 0.045, 2.25, 0xe7ac55)
   }
-  // The spear by the Rostra, the crier and Calca.
+  // The spear by the Rostra, the crier and Calca. (The Widow's story brings its own.)
+  if (!on.widow) {
   const sp = at('auction-spear', 1.6, 0)
   parts.push([cyl, 0x5a4330, M(sp.x, 1.4, sp.z, 0.04, 2.8, 0.04)], [new T.ConeGeometry(0.09, 0.32, 6), 0x9aa3a8, M(sp.x, 2.95, sp.z)])
   // The praeco (crier): a man in a plain white tunic (W10: he was drawn as the fruit seller).
   stand('fuller', 'auction-spear', 0.6, -1.4, [[0x567868, 0xe9e1cc]])
   stand('eques', 'auction-spear', -1.8, -0.6)
+  }
   // The praetor's table and Philargyrus; the clerks' table at the Aerarium.
   for (const id of ['praetor-table', 'clerks-table']) {
     const t = at(id, 0, -1.2)
