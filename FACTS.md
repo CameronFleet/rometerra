@@ -499,3 +499,4 @@ Cicero’s house. It is kept for the story: nobody of these stands near one of i
 | houseTrades | A cook and secretaries belong to a rich house. | Known in general | [Slavery in ancient Rome](https://en.wikipedia.org/wiki/Slavery_in_ancient_Rome) lists cook and secretary among household jobs |
 | ciceroCopyist | A copyist works in this house in January 49 BC. | Guessed. That Cicero trained quick writers is in the house’s own notes | None |
 | doorman | A doorman with a staff walks up and down in the hall. | Guessed | None |
+Also invented: the one who says verses in Catulus’s poets’ room and the four who listen (no line is quoted); that three are still at table in the rented house.

@@ -259,3 +259,14 @@ places['house-cicero'] = { ...about('house-cicero'), list: () => [
 }
 // What Lucius carries there (lend-homes.js): from the sideboard, out between the columns and in again, to the open side of the table.
 export const BOARD = [-12.7, -7.4], WAY = [[-8.3, -8.75], [-6.65, -9.95], [-5.75, -10.7], [-5.75, -12.9], [-6.9, -13.4], [-8.3, -13.75]], TABLE = [-9.12, -13.6]
+
+// ---------------------------------------------------------------- The house Catulus built. In the poets' room by the long water one says verses and four listen from the round bench, their cups in their
+// hands; a boy carries dishes from the kitchen to the dining room, where the places lie ready and nobody is yet (that room is kept for a quest); a sweeper by the pool.
+{ const P = F + 0.4875, bench = (a) => [-16 + 2.62 * sin(a), -23.7 + 2.62 * cos(a), a + PI], list = [[PI / 2 + 0.2, man(GOLD)], [PI / 2 + 0.72, gown(0xa86a9a)], [1.5 * PI - 0.2, man(BLUE, GREY)], [1.5 * PI - 0.74, man(GREEN)]]
+  places['house-catulus'] = { ...about('house-catulus'), list: () => [
+    { id: 'house-catulus-dine-1', x: -16, z: -22.15, y: P, yaw: PI, does: 'dine', role: 'stand', stays: true, look: man(WOOL), first: true },
+    ...list.map(([a, look], i) => { const [x, z, yaw] = bench(a); return { id: 'house-catulus-dine-' + (i + 2), x, z, y: P + 0.6, yaw, does: 'dine', role: 'sit', stays: true, with: 'house-catulus-dine-1', look: { ...look, dress: 'tunic' }, first: true } }),
+    { id: 'house-catulus-serve-6', x: 9.2, z: 21.4, y: F, yaw: PI, does: 'serve', path: [[9.2, 21.4], [10, -1.7]], look: man(RUST), first: true },
+    { id: 'house-catulus-sweep-7', x: 4.8, z: 2.4, y: F, yaw: PI, does: 'sweep', path: [[4.8, 2.4], [4.8, -6.2]], look: man(WINE) },
+  ] }
+}
