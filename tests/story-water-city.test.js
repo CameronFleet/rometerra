@@ -5,6 +5,7 @@ import { saveFile } from '../mapsave.js'
 import { doorsSave } from './m2-doors-fixture.js'
 import { xpFor } from '../xp.js'
 import { story } from '../stories/water/story.js'
+import { registered } from '../stories/index.js'
 import { mount } from '../stories/water/world.js'
 import { pick } from '../stories/water/kit.js'
 import { runtime } from '../stories/runtime.js'
@@ -17,7 +18,7 @@ import { sites, walkable } from '../world.js'
 import { safeSpot } from '../arena.js'
 
 let world,seed
-const spec=registerStory({...story,world:async()=>({mount(ctx){
+const spec=({...(registered.find(q=>q.id==='water') ?? registerStory(story)),world:async()=>({mount(ctx){
   ctx.random=()=>(seed=seed*16807%2147483647)/2147483647
   return world=mount(ctx)
 }})})

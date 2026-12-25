@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { begin, current, registerStory, finished, act } from '../stories/engine.js'
 import { story } from '../stories/water/story.js'
+import { registered } from '../stories/index.js'
 import { work } from '../stories/water/rules.js'
 import { doorsSave } from './m2-doors-fixture.js'
 import { restore } from '../game.js'
@@ -9,7 +10,7 @@ import { saveFile } from '../mapsave.js'
 import { walkable } from '../world.js'
 import { canRide, leg } from '../barge.js'
 
-const spec = registerStory(story)
+const spec = registered.find(q => q.id === 'water') ?? registerStory(story)
 const reload = s => restore(JSON.stringify(saveFile(s)),null)
 test('all old grain steps, both rolls, both lamps and both versions of the second visit', () => {
   for (let step=0; step<=7; step++) for (const nia of [0,1,2])

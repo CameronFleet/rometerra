@@ -9,8 +9,9 @@ import { act, begin, checkpoint, current, follow, registerStory, skip } from '..
 import { legacy } from '../stories/wall/convert.js'
 import { wageFiles } from '../tools/story-files.js'
 import { publicFiles } from '../files.js'
+import { registered } from '../stories/index.js'
 
-const spec=registerStory(await readStory('wall'))
+const spec=registered.find(s=>s.id==='wall') ?? registerStory(await readStory('wall'))
 const switches={wall:true}
 bind(spec,spec.wages,switches)
 const reload=s=>restore(JSON.stringify(saveFile(s)),null)

@@ -5,6 +5,7 @@ import { xpFor } from '../../xp.js'
 import { safeSpot } from '../../arena.js'
 import { inShape } from '../../foes.js'
 import { begin,registerStory,current,checkpoint,act } from '../engine.js'
+import { registered as live } from '../index.js'
 import { story } from './story.js'
 import { companions } from '../follow.js'
 import { ring } from '../ring.js'
@@ -13,7 +14,8 @@ import { batches,free,group,pick } from './kit.js'
 
 let registered=false
 export function rehearsal({width=390,height=844,still=false,start,choice='flavia',seed=32,save,legacy=false}={}) {
-  if (!registered) { registerStory(story); registered=true }
+  // (with the switch on, index.js has registered it already)
+  if (!registered) { if (!live.some(q=>q.id==='water')) registerStory(story) ; registered=true }
   const s=save||fresh()
   if (!save) {
     s.xp.Brawling=xpFor(20)

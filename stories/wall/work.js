@@ -373,7 +373,7 @@ export function workshop({ id,root,flags,frame,spot,still }) {
   }
   if (id==='fees') {
     view=[0,1.45,0,4.5,0.22]
-    const men=[man('hero',-0.87,0),partner('gaul',0.92,true)]
+    const men=[man('hero',-1.05,0),partner('gaul',1.06,true)]
     men[1].weapon.visible=men[1].buckler.visible=false
     men[1].g.scale.setScalar(1.4)
     const purses=men.map((m,i)=>{

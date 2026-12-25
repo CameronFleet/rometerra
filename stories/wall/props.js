@@ -71,6 +71,7 @@ export function gladiator(parent,style,giant = false,wood = false,rival = false)
     if (blade) p.weapon.scale.z = 1.13
   }
   if (giant) {
+    p.g.name='Segomar'
     // A head is 0.8 in the 2.3 m art rig, before either helmet.
     p.g.scale.setScalar((2.3+1.5*0.8)/2.3)
     box(p.head,red,0,0.95,0,0.15,0.22,0.72)

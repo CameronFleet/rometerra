@@ -140,10 +140,7 @@ for(const [width,height] of sizes) test('Lucius clears the city at all 19 steps 
     for(let j=0;j<4;j++)v.tick()
     const {root,match}=v.world
     const triangles=nearby(stone,root)
-    const check=()=>{
-      v.scene.updateMatrixWorld(true)
-      let hero=match?.hero.g
-      if(!hero)root.traverseVisible(o=>{if(o.name==='Lucius')hero=o})
+    const checkActor=hero=>{
       assert.ok(hero,step.id)
       const box=new T.Box3()
       const inv=root.matrixWorld.clone().invert()
@@ -159,9 +156,24 @@ for(const [width,height] of sizes) test('Lucius clears the city at all 19 steps 
         assert.ok(triangles.length>0)
         visible(box,v.world,triangles)
       }
-      if(triangles.some(t=>box.intersectsTriangle(t))) cuts.push(step.id)
+      if(triangles.some(t=>box.intersectsTriangle(t))) cuts.push(step.id+' '+hero.name)
+    }
+    const check=()=>{
+      v.scene.updateMatrixWorld(true)
+      let hero=match?.hero.g
+      if(!hero)root.traverseVisible(o=>{if(o.name==='Lucius')hero=o})
+      checkActor(hero)
+      // Both began as hero rigs. Give each man his own clearance check.
+      if(step.id==='fees' || step.id==='reveal') checkActor(root.getObjectByName('Segomar'))
     }
     check()
+    if(step.id==='fees'){
+      while(v.world.speaking)v.world.tap({})
+      for(const key of ['tie','purse']){
+        v.touch(key)
+        for(let j=0;j<11;j++){v.tick();check()}
+      }
+    }
     if(step.id==='passage' || step.id==='fresh'){
       while(v.world.speaking)v.world.tap({})
       if(step.id==='passage'){
@@ -178,6 +190,23 @@ for(const [width,height] of sizes) test('Lucius clears the city at all 19 steps 
     v.stop()
   }
   assert.deepEqual([...new Set(cuts)],[])
+})
+
+for(const [width,height] of sizes) test('palm opens on Lucius and the umpire before the first frame at '+width,()=>{
+  globalThis.innerWidth=width
+  globalThis.innerHeight=height
+  const v=visit(actions.find(a=>a.id==='palm'))
+  const {root,camera,spots}=v.world
+  assert.ok(v.lines.length && v.lines[0].shot)
+  assert.ok(v.lines[0].shot.distanceTo(root.position)<7)
+  assert.ok(root.visible)
+  const hero=root.getObjectByName('Lucius')
+  const wrist=spots.get('wrist').anchor
+  for(const [object,height] of [[hero,1.8],[wrist,0]]){
+    const p=object.localToWorld(new T.Vector3(0,height,0)).project(camera)
+    assert.ok(Math.abs(p.x)<1 && p.y>-.5 && p.y<.8 && Math.abs(p.z)<1)
+  }
+  v.stop()
 })
 
 for(const [width,height] of sizes) test('the practice offer stays inside the yard at '+width,()=>{

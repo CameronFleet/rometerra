@@ -9,7 +9,8 @@ import { story,places } from '../stories/wall/story.js'
 import { mount } from '../stories/wall/world.js'
 import { storyFiles } from '../tools/story-files.js'
 import { publicFiles } from '../files.js'
-const spec=registerStory(story)
+import { registered } from '../stories/index.js'
+const spec=registered.find(s=>s.id==='wall') ?? registerStory(story)
 
 test('all game imports declared and the rehearsal stays private',()=>{
   assert.deepEqual(storyFiles([spec],publicFiles),story.files)

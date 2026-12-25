@@ -10,7 +10,7 @@ export function freshPaint(ctx) {
   const strokes=[]
   const names=both ? ['LUCIUS','SEGOMAR'] : ['FEROX']
   names.forEach((name,i)=>{
-    const row=lettering(g,name,0,3.96-i*0.67,-0.42,both ? 3.84 : 4.39,red)
+    const row=lettering(g,name,0,(both ? 4.12 : 3.96)-i*0.64,-0.42,both ? 3.84 : 4.39,red)
     for(const m of row.strokes) {
       const x=m.position.x+row.title.position.x, y=m.position.y+row.title.position.y
       strokes.push({m,x,y})
@@ -22,7 +22,7 @@ export function freshPaint(ctx) {
   const men=[person(g,'hero',0,0.65),person(g,'arena',0,0.5)]
   men[0].g.name='Lucius'
   men[0].head.name='Lucius head'
-  men[1].g.scale.setScalar(1.29)
+  men[1].g.scale.setScalar(1.24)
   const brush=group(g)
   const handle=box(brush,ink,0,-0.45,0,0.06,1,0.07)
   box(brush,red,0,0,0,0.16,0.19,0.08)
@@ -60,7 +60,7 @@ export function freshPaint(ctx) {
       brush.visible=p<1 && !changing
       men.forEach((m,i)=>{
         const side=(i===0)===left ? -1 : 1
-        m.g.position.x=centre+side*1.05
+        m.g.position.x=centre-0.36*lower+side*(1.05+lower*0.67)
         m.g.rotation.y=-side*(1.71+lower*0.98)
         animate(m,t,0.04,true)
         m.head.rotation.x=-0.42

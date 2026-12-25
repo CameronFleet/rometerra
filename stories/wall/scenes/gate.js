@@ -14,12 +14,13 @@ export function grille(root,z) {
 export function gate(ctx) {
   const g = group(ctx.root)
   const bars = grille(g,1)
-  const hero=person(g,'hero',-1.65,1.96)
+  const hero=person(g,'hero',-1.34,1.96)
   hero.g.name='Lucius'
   hero.head.name='Lucius head'
   hero.g.rotation.y=2.58
   const p = gladiator(g,'gaul',true)
-  p.g.position.z = -1
+  // Keep the sword and the turning shield inside the curve of the vault.
+  p.g.position.set(-0.07,0,-1)
   const sig = mark(p.board.g,0,0,-0.088,ink)
   sig.g.rotation.y = Math.PI
   return {
@@ -36,13 +37,14 @@ export function gate(ctx) {
       animate(p,t,0.04,false)
       p.limbs[2].rotation.x = -0.95
       p.board.g.rotation.y = Math.PI/2 + Math.PI*(1-greet)
-      p.weapon.rotation.x += 1.44*greet
+      p.weapon.rotation.y = 0
+      p.weapon.rotation.x += 0.85*greet
       p.head.rotation.x = 0.26*Math.sin(greet*Math.PI)
       p.board.straps[0].rotation.z = -0.37*greet
       if (t>=4 && t<9) {
         const spot = g.worldToLocal(sig.g.getWorldPosition(p.g.position.clone()))
         ctx.frame(spot.x-0.32,spot.y,spot.z,3.28,0)
-      } else ctx.frame(-0.25,1.73,0,5.32,0.09)
+      } else ctx.frame(0,1.73,0,5.32,0.09)
     },
     dispose:()=>release(g,p)
   }

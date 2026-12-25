@@ -247,8 +247,10 @@ export function mount(ctx) {
         pos=without(arena,0,29)
         root.rotation.y=arena.yaw
       } else if (arena && place===places.gate) {
-        const outside=['ladder','wall','fresh','sign'].includes(id)
-        pos=without(arena,8,southEdge+(outside ? 0.65 : 7.2))
+        // The south paving ends in a row of stone posts. Share the fee
+        // and signal from the street side, paint against the facade.
+        const facade=['ladder','wall','fresh','sign'].includes(id)
+        pos=without(arena,8,southEdge+(facade ? 0.65 : 9.6))
         root.rotation.y=arena.yaw
       }
       const y = ctx.floor(pos.x,pos.z)
@@ -273,7 +275,7 @@ export function mount(ctx) {
       }
       return fight(id)
     } else work = workshop(config)
-    if (id==='practice') work.draw(trace,clock,1,0)
+    if (id==='practice' || id==='palm') work.draw(trace,clock,1,0)
     repeat()
   }
   function choice() {
@@ -388,7 +390,11 @@ export function mount(ctx) {
     return true
   }
   root.visible=false
-  if (id==='practice' && Math.hypot(ctx.hero.x-place.x,ctx.hero.z-place.z)<=3) {
+  // Palm follows the signing film at this same gate. Frame the wrist
+  // before publishing the umpire’s line, including on a cold resume.
+  const here=Math.hypot(ctx.hero.x-place.x,ctx.hero.z-place.z)<=3
+  if (id==='palm' && here) tick(0)
+  else if (id==='practice' && here) {
     if (clearedYards.delete(ctx.scene.parent)) {
       position()
       settling=0
