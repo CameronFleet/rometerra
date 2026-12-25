@@ -270,3 +270,11 @@ export const BOARD = [-12.7, -7.4], WAY = [[-8.3, -8.75], [-6.65, -9.95], [-5.75
     { id: 'house-catulus-sweep-7', x: 4.8, z: 2.4, y: F, yaw: PI, does: 'sweep', path: [[4.8, 2.4], [4.8, -6.2]], look: man(WINE) },
   ] }
 }
+
+// ---------------------------------------------------------------- The rented house of Caelius. The party isn't quite over: three guests are left on the couches, and somebody brings them the last of the food.
+places['house-caelius'] = { ...about('house-caelius'), list: () => [
+  { id: 'house-caelius-dine-1', x: 2.95, z: -7.7, y: F + 0.65, yaw: -0.25, does: 'dine', role: 'lie', bent: 0.9, stays: true, look: man(BLUE), first: true },
+  { id: 'house-caelius-dine-2', x: -3.45, z: -7.4, y: F + 0.62, yaw: 0.2, does: 'dine', role: 'sit', stays: true, with: 'house-caelius-dine-1', look: man(GOLD), first: true },
+  { id: 'house-caelius-dine-3', x: -2.5, z: -7.4, y: F + 0.62, yaw: 0.3, does: 'dine', role: 'sit', stays: true, with: 'house-caelius-dine-1', look: man(0xd98a7a), first: true },
+  { id: 'house-caelius-serve-4', x: 2.6, z: -2.6, y: F, yaw: PI, does: 'serve', path: [[2.6, -2.6], [-1, -5.6]], look: man(GREEN), first: true },
+] }
