@@ -173,7 +173,7 @@ function guideLesson() {
   notify(text)
 }
 const welcome = $('#welcome')
-let playing = false, stories = null
+let playing = false, stories = null, streetOffer
 function accessibility() {
   document.body.dataset.size = s.size
   const reduced =
@@ -1160,13 +1160,17 @@ function hud() {
     b.classList.toggle('waiting', waiting)
     b.setAttribute('aria-label', waiting ? 'Quests, the First Day is not finished' : 'Quests')
   }
+  streetOffer?.()
   document.body.toggleAttribute('data-story-here', !!stories?.atGoal)
   document.body.toggleAttribute('data-story-wait', !!stories?.holdNotices)
-  const mode = stories?.presentation || ''
+  // The baths hide the street strip, including Go on the way back out.
+  const room = stories?.goal && !stories.presentation && (s.bath.inside || stories.atGoal && view.place)
+  const mode = stories?.presentation || (room ? 'hands' : '')
+  $('#storyCaption button:last-child').style.display = room ? 'block' : ''
   if (document.body.dataset.story !== mode) document.body.dataset.story = mode
   if (mode && mode !== 'street') {
     const [who, text, verb] = stories.line
-    const hands = mode === 'hands' && !stories.filming
+    const hands = mode === 'hands' && !stories.filming && !room
     $('#storyCaption').hidden = !verb
     $('#storyCaption span').textContent = hands ? text : [who, text].filter(Boolean).join(' · ')
     $('#storyCaption button').textContent = hands ? 'Leave' : verb
@@ -1317,7 +1321,10 @@ view.stage = (q, i) => {
   const k = mapExtras.findIndex((e) => e.id === 'street')
   if (k >= 0) mapExtras.splice(k, 1)
   if (q) mapExtras.push({ id: 'street', type: 'event', name: episodes[i]?.[0] || 'Street event', x: q.x, z: q.z, act: 'encounter' })
-  return stageEvent(q, i)
+  // The offer and pin stay live. Rest the actual stall and its people
+  // with the Join button, even if the offer arrived after the shot began.
+  streetOffer = q && (() => stageEvent(stories?.atGoal ? null : q, i))
+  return streetOffer ? streetOffer() : stageEvent(null)
 }
 const feud = campaign(s, { btn, actions, display, close, travel, save, hud, sound, change, stop, needs })
 // Round 13 legion hook: the drill battle set piece (legion.js, legion-view.js).
@@ -3841,7 +3848,9 @@ function loop(t) {
   }
   about.frame(dt) // M3
   shopSync()
+  const indoors = s.bath.inside
   bath.sync()
+  if (stories?.goal && indoors !== s.bath.inside) hud()
   boss.frame()
   try { questArena.frame(blocking() ? 0 : dt) } catch (e) { console.warn(e) } // quest arena hook (never stops the city loop)
   try { sand.frame(blocking() ? 0 : dt) } catch (e) { console.warn(e), sand.fail() } // games: a fault ends the bout, never the city

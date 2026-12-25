@@ -15,6 +15,8 @@ mkdirSync('captures',{recursive:true})
 const start=Date.now()
 const elapsed=()=>Math.round((Date.now()-start)/1000)
 const id=process.argv[2] || 'saturn'
+// A long story gets one browser run per device: FEEL_DEVICE=phone, then laptop (which adds to the phone's samples).
+const only=process.env.FEEL_DEVICE
 const story=Object.hasOwn(slots,id) && slots[id]
 if (!story) throw Error('Empty or unknown story slot '+id)
 const adapter=adapters[id] || {}
@@ -51,9 +53,16 @@ function close() {
     } finally {clearTimeout(force)}
   })()
 }
-const timer=setTimeout(()=>{process.exitCode=1 ; void close()},221000)
+const timer=setTimeout(()=>{process.exitCode=1 ; void close()},only?285000:221000)
 
 const result={id,name:story.name,profiles:[],seconds:0}
+if (only==='laptop') {
+  const earlier=JSON.parse(await readFile('samples.json','utf8'))
+  if (earlier.id!==id) throw Error('samples.json belongs to '+earlier.id)
+  result.profiles=earlier.profiles.filter(p=>p.device==='phone')
+  result.seconds=earlier.seconds
+}
+const before=result.seconds
 
 // This runs in the test tab. Targets can be supplied by any mounted
 // world. If a world provides no target coordinates, try its real button.
@@ -95,8 +104,9 @@ async function play(width,height) {
   page.setDefaultTimeout(9500)
   const tap=s=>page.locator(s).first().tap()
   const advance=async()=>{
-    if (!await page.locator('#advance').isVisible()) await tap('#quest')
-    await tap('#advance')
+    const strip = await page.locator('#storyCaption [data-act="advance"]').isVisible()
+    if (!strip && !await page.locator('#advance').isVisible()) await tap('#quest')
+    await tap(strip ? '#storyCaption [data-act="advance"]' : '#advance')
   }
   const shot=async f=>{
     const jpeg=await page.screenshot({type:'jpeg',quality:78,scale:'css',timeout:5000})
@@ -145,11 +155,12 @@ async function play(width,height) {
       await page.locator('#mapSearch').fill(story.actors[story.start.contact].name || story.name)
       await tap('[data-act="mapfocus extra:story:'+id+'"]')
       await tap('[data-act="storyContact '+id+'"]')
+      await page.locator('[data-act="storyStart '+id+'"]').first().waitFor({timeout:45000}) // (the walk there)
       await tap('[data-act="storyStart '+id+'"]')
     }
     progress=Date.now()
-    for (let i=0;i<1500 && !closing;i++) {
-      if (Date.now()-progress>19000 || elapsed()>214) throw Error('No more progress after '+last)
+    for (let i=0;!closing;i++) {
+      if (Date.now()-progress>19000 || elapsed()>(only?277:214)) throw Error('No more progress after '+last)
       const state=await page.evaluate(decision,[saveKey,id,!phone])
       if (state?.action) { await tap(state.action) ; await page.waitForTimeout(90) ; continue }
       if (state?.done) { profile.complete=true ; break }
@@ -176,7 +187,7 @@ async function play(width,height) {
       if (!f) continue
       await shot(f)
       if (film) {
-        const skip=page.locator('#storyCaption button')
+        const skip=page.locator('#storyCaption button:first-of-type')
         if (await skip.isVisible() && (await skip.innerText())==='Skip') await skip.tap()
         else if (await page.locator('#advance').innerText()==='Skip') await advance()
         await page.evaluate(()=>window.__feel.freeze=false)
@@ -232,10 +243,10 @@ try {
   url='http://127.0.0.1:'+server.address().port
   service=await webkit.launchServer({headless:true,host:'127.0.0.1'})
   browser=await webkit.connect(service.wsEndpoint())
-  for (const [w,h] of [[390,844],[1280,800]]) if (!closing) await play(w,h)
+  for (const [w,h] of [[390,844],[1280,800]]) if (!closing && (!only || (only==='phone')===(w===390))) await play(w,h)
 } finally {
   await close()
-  result.seconds=elapsed()
+  result.seconds=before+elapsed()
   if (result.profiles.length) writeFileSync('samples.json',JSON.stringify(result))
   console.log(elapsed(),'s in browser')
 }

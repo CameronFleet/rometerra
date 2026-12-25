@@ -7,6 +7,7 @@ export function actor(parent, id, x, z, kit = {}, flex = false) {
   const p = person(id, false, kit, flex)
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.84 })
   p.g.traverse(m => { if (m.isMesh) m.material = mat })
+  if(id==='hero') p.g.name='Lucius'
   p.g.position.set(x, 0, z)
   parent.add(p.g)
   return p
@@ -16,6 +17,7 @@ export function batches(root) {
   const types = new Map()
   const make = {
     block: () => new T.BoxGeometry(),
+    tile: () => new T.PlaneGeometry().rotateX(-Math.PI/2),
     pot: () => new T.SphereGeometry(0.5, 10, 7),
     post: () => new T.CylinderGeometry(0.5, 0.5, 1, 12),
     cone: () => new T.CylinderGeometry(0.26, 0.5, 1, 12),
@@ -37,16 +39,22 @@ export function batches(root) {
     dummy.scale.set(w, h, d)
     dummy.rotation.set(rx, ry, rz)
     dummy.updateMatrix()
-    types.get(key).instances.push([dummy.matrix.clone(), new T.Color(colour)])
+    const part = { matrix:dummy.matrix.clone(), colour:new T.Color(colour) }
+    types.get(key).instances.push(part)
+    return part
   }
   function build() {
     for (const { type, finish, instances } of types.values()) {
       const material = finish === 'lit' ? new T.MeshBasicMaterial() :
         new T.MeshStandardMaterial(finish === 'gold' ? { metalness: 0.26, roughness: 0.46 } : { roughness: 0.95 })
       const mesh = new T.InstancedMesh(make[type](), material, instances.length)
-      instances.forEach(([m, c], i) => {
-        mesh.setMatrixAt(i, m)
-        mesh.setColorAt(i, c)
+      instances.forEach((part, i) => {
+        // A caller can keep the handle for a breakable piece. The
+        // finished batch needn't keep the handles for static objects.
+        part.mesh = mesh
+        part.index = i
+        mesh.setMatrixAt(i, part.matrix)
+        mesh.setColorAt(i, part.colour)
       })
       root.add(mesh)
     }

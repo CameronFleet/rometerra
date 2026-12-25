@@ -181,8 +181,8 @@ export function mount(ctx) {
   let shot
   let reveal = 0
   let data = restoreCount(january ? ctx.data : ctx.rails)
-  let kind = reported(data, 'bars') && !data.dust ? 'sacks' : 'bars'
-  if (data.dust && film) reveal = film.seconds
+  let kind = data.gaps===1 ? 'sacks' : 'bars'
+  if (data.dust && film) reveal = ctx.replay ? 0.001 : film.seconds
   let width, heightPx, elapsed = 0, writing = 0, lit = data.dust ? 4 : 0, sweep = 2, direction = 1
   stonework(root)
   const walls = racks.map(k => {
@@ -190,6 +190,18 @@ export function mount(ctx) {
     rack(wall, k)
     return wall
   })
+  // An oblique sliver of the opposite wall. Once the shortage is
+  // recorded its lit brass edge leads the eye away from the chalk.
+  const edge=group(root,2.59,4.38,0.88)
+  edge.rotation.y=-0.83
+  const lip=batches(edge)
+  lip.add('block',oak,0,0,0,0.87,4.82,0.16)
+  for(let i=-2;i<=2;i++) {
+    lip.add('block',brass,0,i,0.17,0.91,0.08,0.33)
+    lip.add('pot',0xc99153,0,i+0.34,0.18,0.54,0.58,0.34)
+  }
+  lip.add('block',0xffd16c,-0.39,0,0.14,0.078,4.8,0.1,0,0,0,'lit')
+  lip.build()
   const chalk = stock.bars.map((_, i) => {
     const mark = group(root, 0, height(i), 0.69)
     const c = batches(mark)
@@ -197,10 +209,11 @@ export function mount(ctx) {
     c.build()
     return mark
   })
-  const hero = actor(root, 'hero', -1.94, 5.9, { armour: 'tunic' }, true)
+  const hero = actor(root, 'hero', -1.94, ctx.lens ? 4.12 : 5.9, { armour: 'tunic' }, true)
   hero.g.rotation.y = 2.78
   hero.limbs[0].rotation.x = -1.12
-  const { clerk, marks } = writingDesk(root)
+  const writingStand=group(root)
+  const { clerk, marks } = writingDesk(writingStand)
   const lamp = group(root)
   const pole = new T.Mesh(new T.CylinderGeometry(0.027, 0.048, 1, 8), new T.MeshStandardMaterial({ color: bronze }))
   root.add(pole)
@@ -234,6 +247,7 @@ export function mount(ctx) {
     const wide = w >= 1.5*h
     const frame = Math.max(6.55*h/w, wide ? Math.max(8.4,Math.min(9.8,h/46)) : 9.8)
     const zoom = shot?.zoom || 0
+    if(ctx.lens) writingStand.visible=zoom<0.1
     const span = zoom ? frame*(1-zoom)+zoom*Math.max(shot.span*h/w,shot.span*0.78) : frame
     // Cut past the clerk and his stand for the shelf insert.
     if (film) camera.near = zoom === 1 ? 16.65*unit : 0.1
@@ -250,13 +264,24 @@ export function mount(ctx) {
     camera.updateMatrixWorld()
   }
   function refresh() {
+    edge.visible=!!ctx.lens && data.gaps!==3 && reported(data,kind)
     walls.forEach((w, i) => { w.visible = kind === racks[i] })
     chalk.forEach((m, i) => { m.visible = marked(data, kind, i) })
     marks.forEach((m, i) => { m.visible = reported(data, racks[i]) })
   }
+  const examining = () => january && data.gaps === 3 && !data.dust
+  let stroke = 1
   function tick(dt) {
     if (disposed) return
     elapsed += dt
+    if (examining()) {
+      stroke = Math.min(1,stroke+dt/0.4)
+      const next = film.inspect(data.trace,stroke,ctx.still,elapsed)
+      if (next !== shot) {
+        shot = next
+        resize(width,heightPx)
+      }
+    }
     if (film && reveal && (!shot || reveal < film.seconds)) {
       reveal = Math.min(film.seconds,reveal+dt)
       shot = film.run(ctx,reveal)
@@ -287,9 +312,8 @@ export function mount(ctx) {
     }
   }
   function prompt() {
-    if (outcome || data.dust) return
-    if (data.gaps === 3) ctx.prompt?.('Rub the shelf', () => tap({ type: 'rub' }))
-    else ctx.prompt?.(kind === 'bars' ? 'Sacks' : 'Bars', () => tap({ type: 'turn' }))
+    if (outcome || january) return
+    ctx.prompt?.(kind === 'bars' ? 'Sacks' : 'Bars', () => tap({ type: 'turn' }))
   }
   function tap(input) {
     if (disposed || !input) return
@@ -305,6 +329,7 @@ export function mount(ctx) {
     if (!input.type) input = pick(input.x, input.y)
     if (!input) return
     if (input.type === 'leave') return finish('left')
+    if (examining() && (input.type !== 'touch' || stroke < 1)) return
     if (input.type === 'book') {
       const line = 'Stamped bars ' + expected('bars') + ' · Plain bars ' + expected('plain') + ' · Sealed sacks ' + expected('sacks')
       ctx.say?.('Mixed bay', line)
@@ -314,7 +339,7 @@ export function mount(ctx) {
       ctx.say?.('Corax', 'Plain bars stay apart.')
       return { plain: true, amount: expected('plain') }
     }
-    if (input.type === 'skip' || (!january && input.type === 'rub')) return
+    if (input.type === 'skip') return
     if (input.type === 'turn') {
       kind = kind === 'bars' ? 'sacks' : 'bars'
       sweep = 2
@@ -327,7 +352,7 @@ export function mount(ctx) {
     // A repeat just relights the wood. Commit the real gesture before
     // showing chalk, writing wax or requesting a film on this mount.
     if (january && r.ok && !r.repeat) {
-      const ack = ctx.act?.(r.scene || 'rack', evidence)
+      const ack = ctx.act?.(examining() ? 'dust' : 'rack', evidence)
       if (ack?.ok === false || disposed) return { ok:false, stale:!!ack?.stale }
     }
     if (r.light) {
@@ -335,6 +360,7 @@ export function mount(ctx) {
       sweep = 0
       direction = input.x > 0 ? 1 : -1
     }
+    if (r.miss) ctx.say?.('Corax', data.trace>=4 ? 'Easy. It’ll tear.' : 'Low down. Where the light falls.')
     if (r.wrong) ctx.say?.('Corax', kind === 'bars'
       ? 'That one’s stamped. Look along the wood.'
       : 'There’s a seal on that one. Try again.')
@@ -349,24 +375,39 @@ export function mount(ctx) {
       if (r.scene) {
         kind = 'bars'
         reveal = 0.001
+        shot = null
+        tick(0)
         sweep = 2
         writing = 1.4
         lit = 4
         refresh()
         finish('won')
       } else if (data.gaps === 3) {
-        if (january) prompt()
-        else finish('won')
+        if (!january) finish('won')
+        else {
+          kind = 'bars'
+          lit = 4
+          sweep = 2
+          stroke = data.trace ? 0 : 1
+          refresh()
+          tick(0)
+        }
       }
     }
     return r
   }
   function pick(px, py) {
     const ray = new T.Raycaster()
-    ray.setFromCamera(new T.Vector2(2*px/width-1, 1-2*py/heightPx), camera)
+    ray.setFromCamera(new T.Vector2(2*px/width-1, 1-2*py/heightPx), ctx.lens || camera)
     ray.ray.applyMatrix4(new T.Matrix4().copy(root.matrixWorld).invert())
+    if (examining()) {
+      const hit = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1), -0.61), new T.Vector3())
+      return hit && { type:'touch',x:hit.x,y:hit.y }
+    }
     const { x, y } = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1), -0.42), new T.Vector3())
     const row = Math.floor(height(0)-y+0.5)
+    // The shoulder behind the lamp pole turns with the player.
+    if (Math.abs(x+1.94)<0.54 && y > -1.53 && y < 0.4) return { type:'turn' }
     if (y < 0.52 && y > -0.56 && Math.abs(x-deskX) < 0.83) return { type: 'book' }
     if (Math.abs(x) > 3.24 || row < 0 || row > 5) return null
     if (row === 5) return kind === 'bars' ? { type: 'plain' } : null
@@ -381,11 +422,14 @@ export function mount(ctx) {
   prompt()
   return {
     scene, camera, film, resize, tick, tap, pick, dispose, leave: () => finish('left'),
+    get settled() { return stroke >= 1 },
     get kind() { return kind },
     get data() { return { ...data } },
     get outcome() { return outcome },
     get goal() {
       if (!january && outcome === 'won') return 'Both shortages recorded.'
+      if (january && data.gaps !== 3 && reported(data,kind))
+        return kind === 'bars' ? 'Tap the sack wall on the right.' : 'Tap the bar wall on the right.'
       return instruction(data, kind)
     }
   }

@@ -111,7 +111,9 @@ function waterStep(w,v,second,g) {
   }
   const f=w.bout?.fight
   if (!f) {
-    const keys=w.cue()
+    // (between a fight and its next phase the cue has no point yet)
+    const keys=w.cue().filter(k=>{ try { return w.currentPoint(k) } catch { return false } })
+    if (!keys.length) return wait
     const targets=Object.fromEntries(keys.map(k=>[k,aim(g.project(w.currentPoint(k)),k)]))
     return g.select(targets,[second?'rufus':'flavia'])
   }

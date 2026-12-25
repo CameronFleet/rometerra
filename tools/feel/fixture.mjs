@@ -14,7 +14,7 @@ export function fixture(file,bytes,id) {
   if (file==='main.js') {
     swap('const d = distance(p, path[0])\n      const k = Math.min(1, remaining / (d || 1))',
       'const d = distance(p, path[0])\n      const k = Math.min(1, remaining / (d || 1))\n      if(stories?.goal && strideSpeed>0) window.__feel?.pace(d*k/strideSpeed)')
-    swap('return dt * strideSpeed','return dt * strideSpeed * (stories?.goal && !window.__arena?.state ? 34 : 1)')
+    swap('return dt * strideSpeed','return Math.min(9, dt * strideSpeed * (!window.__arena?.state && (stories?.goal || !window.__feel?.visit) ? 34 : 1))')
     const rate=adapters[id]?.decide && id!=='saturn' ? 'window.__feel?.visit?.busy ? Math.min(.08,dt) : Math.min(.28,dt*5)' : 'Math.min(.45,dt*9)'
     s=s.replaceAll('stories.frame(dt)','stories.frame('+rate+')')
     swap('questArena.frame(blocking() ? 0 : dt)','questArena.frame(blocking() ? 0 : dt*2)')
