@@ -35,7 +35,7 @@ export function levelVault(root) {
 }
 
 export function podium(ctx,root) {
-  const room=buildVaults(ctx.s)
+  const room=buildVaults(ctx.s,true)
   const wall=group(root,0,0,-1.16)
   wall.add(room.stone,room.furniture,...room.doors,...room.lamps)
   return {right:room.doors[0],dispose:()=>release(room)}
@@ -87,7 +87,7 @@ export function inspection(root,metal) {
 // turn in at the openings. A tap behind Lucius retraces the last leg.
 export function passage(ctx,view,state,id,arrive) {
   const path=aisle[id]
-  const room=buildVaults(ctx.s)
+  const room=buildVaults(ctx.s,true)
   const root=group(ctx.scene,ctx.hero.x,-74,ctx.hero.z)
   for(const key of ['furniture','gold','silver','sacks','flames','hemi','sun', 'doorLight'])
     root.add(room[key])

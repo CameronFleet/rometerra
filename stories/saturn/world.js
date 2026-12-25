@@ -107,7 +107,7 @@ export function mount(ctx) {
     if(below && !insert) {
       const { THREE:T }=ctx
       const stone=new T.Mesh(new T.BoxGeometry(32,0.24,32),new T.MeshStandardMaterial({color:0x684639}))
-      stone.position.y=id==='enter'?-0.16:-0.12
+      stone.position.y=['watch','crew','defend','threshold','enter'].includes(id)?-0.16:-0.12
       root.add(stone,new T.HemisphereLight(0xffe1ad,0x876450,1.5))
     }
     part=(insert?close:id==='runner'?chase:work)(ctx,view,root,state,action,finish)

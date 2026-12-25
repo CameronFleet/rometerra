@@ -563,8 +563,9 @@ function finished() {
   models = asked = null
   return made
 }
-export function buildVaults(s) {
-  const real = models && finished()
+// (`simple`: always the simple walls, whatever has been fetched. Dust at Saturn stages its scenes against those.)
+export function buildVaults(s, simple = false) {
+  const real = !simple && models && finished()
   const scene = new T.Scene()
   scene.background = new T.Color(0x07060a)
   scene.fog = new T.Fog(0x0b0908, 14, 34)
