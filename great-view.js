@@ -532,7 +532,8 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
 }
 // ---- Chariot race hook (chariot-view.js): one building kept whole for as long as a race lasts, whatever the lens's distance, and
 // nothing else of them: a lap crosses it from end to end every half a minute, and nothing may be fetched or let go meanwhile.
-let held = null, toFetch = []
+let held = null, toFetch = [], needs = [], alone = 0
+const PATIENCE = 6000 // ms: if only the spectators are missing then, it goes on without them (they come when it is over)
 export function holdGreat(id, skip = () => false) {
   held = id ? all.find((q) => q.o.id === id) : null
   if (!held) return
@@ -541,7 +542,9 @@ export function holdGreat(id, skip = () => false) {
     if (q !== held) { release(q); for (const m of Object.values(q.low).flat()) (m.visible = true), (m.userData.share.value = 1); continue }
     for (const k of Object.keys(q.asked)) if (!q.near[k] || skip(k)) { const all = q.near[k]; all?.forEach(drop); for (const part of [q.near, q.mix, q.asked]) delete part[k] } // (what was on its way is asked for again)
     q.close = true
-    toFetch = [...Object.keys(q.o.draw), ...Object.keys(q.o.doors || {}), 'crowd'].filter((k) => !skip(k) && !q.asked[k])
+    needs = [...new Set([...Object.keys(q.o.draw), ...Object.keys(q.o.doors || {}), 'crowd'])].filter((k) => !skip(k))
+    toFetch = needs.filter((k) => !q.asked[k])
+    alone = 0
   }
 }
 // A few milliseconds of unpacking a frame; the share that is here, 1 when all of it is, and then it is shown.
@@ -549,12 +552,18 @@ export function heldGreat(ms = 8) {
   if (!held) return 0
   pump(ms)
   const here = Object.keys(held.asked).filter((k) => held.near[k]).length
+  for (const k of needs) if (!held.asked[k] && !toFetch.includes(k)) toFetch.push(k) // (it did not come: once more)
   while (toFetch.length && Object.keys(held.asked).length - here < 2) fetchPiece(held, toFetch.shift()) // (two at a time: each is text first, and all of them at once would lie in memory together)
-  const want = Object.keys(held.asked) // (counted now: what was asked for a moment ago is not here yet, and the spectators come last)
-  if (here < want.length || toFetch.length || jobs.length) return Math.min(0.99, here / (want.length + toFetch.length))
+  const late = needs.filter((k) => !held.near[k])
+  if (late.length || jobs.length) {
+    if (jobs.length || late.some((k) => k !== 'crowd')) alone = 0
+    else alone ||= performance.now()
+    if (!alone || performance.now() - alone < PATIENCE) return Math.min(0.99, here / (here + late.length))
+  }
+  const want = Object.keys(held.near)
   for (const k of want) for (const m of held.near[k]) (m.visible = true), (m.userData.share.value = 1)
   for (const [k, low] of Object.entries(held.low)) { const on = !held.near[k]; for (const m of low) (m.visible = on), (m.userData.share.value = 1); if (!on) held.mix[k] = 1 }
-  held.crowd.version('near')
+  held.crowd?.version('near')
   return 1
 }
 // Presses flat what of a piece lies in a box (the egg and dolphin counters, which move while a race runs); returns the way back.
