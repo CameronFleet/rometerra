@@ -342,7 +342,7 @@ function sign(q, name, s) {
   q.g.add(m)
   return m
 }
-const FINE = 48 // how many of the nearest on the seats are whole people (tools/street/kit/crowd.js)
+const FINE = 96 // how many of the nearest on the seats are whole people (tools/street/kit/crowd.js)
 function* seat(q, take) {
   const { people, clumps } = take()
   yield 'frame'
