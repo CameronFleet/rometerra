@@ -115,6 +115,7 @@ class Bodies extends T.MeshStandardMaterial {
         }else if(k==10){
           float a=mix(max(legsAt.x,legsAt.y),min(legsAt.x,legsAt.y),smoothstep(-.12,.12,q.z));
           q=bendX(q,${f(B.hip)},a*smoothstep(${f(B.hip)}+.03,${f(B.hip)}-.12,q.y));
+          q.y=mix(q.y,max(q.y,${f(B.hip)}-.09),smoothstep(1.1,1.4,-a)*(1.-smoothstep(1.6,1.8,-a))); // (on a seat the cloth lies under his thighs, no open pipe)
         }else if(k==9){float c=cos(trunkAt.w),s=sin(trunkAt.w);q.xz=vec2(q.x*c+q.z*s,q.z*c-q.x*s);}
         if(k<=4||k==9)if(q.y>${f(B.hip)}-.1)q=bendX(q,${f(B.hip)},trunkAt.x);
         return q;
