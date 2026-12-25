@@ -55,7 +55,7 @@ parts.push(({ T, REST, to, noise, lotOf, leave, finish, ease, mix }) => {
 
 // ---- The Basilica Julia: he sits on his heels at the side of the board, and moves the red stones three times (living-forum.js `latro`).
 stations.push({ id: 'latro', kind: 'latro', lot: 'works', u: BOARD[0] + 0.88, v: BOARD[1], y: SQUARE, yaw: -PI / 2, near: (u, v) => abs(u - BOARD[0] - 0.4) < 2.4 && abs(v - BOARD[1]) < 2.8 })
-lookFrom.latro = [2.45, 0.5, 8.5]
+lookFrom.latro = [1.4, 0.62, 7, 0.12]
 noise.stone = [2100, 0.03, 0.28, 520]
 parts.push(({ T, REST, to, pace, turnTo, noise, lotOf, leave, finish, clamp, ease, mix }) => ({
   latro: {
