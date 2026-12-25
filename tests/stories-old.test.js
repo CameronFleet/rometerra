@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url'
 import { fresh, restore, replaceSave } from '../game.js'
 import { saveFile } from '../mapsave.js'
 import * as engine from '../stories/engine.js'
+import { beforeKey } from '../stories/store.js'
 import { reed, clay } from './fixtures/stories/dummies.js'
 import { halfway, finish } from './fixtures/stories/route.js'
 
@@ -107,7 +108,11 @@ test('play on in the archived reader', { skip: !dir && 'set OLD_GAME to the arch
     assert.equal(write(restore(raw, null)), writeOld(control))
     for (const route of [[reed], [clay], [reed, clay], [clay, reed]]) {
       let s = restore(raw, null)
-      for (const q of route) halfway(engine, s, q)
+      const key = old.saveKey, data = new Map([[key, raw]])
+      const store = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) }
+      for (const q of route) halfway(engine, s, q, { store, key, raw })
+      assert.deepEqual(data, new Map([[key, raw], [beforeKey(key), raw]]))
+      assert.deepEqual(old.restore(data.get(beforeKey(key)), null), control)
       const before = structuredClone(control)
       const compareOld = () => {
         const copy = structuredClone(s)

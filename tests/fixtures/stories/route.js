@@ -10,9 +10,9 @@ export function reload(s) {
   return back
 }
 
-export function halfway(engine, s, { id, actions }) {
+export function halfway(engine, s, { id, actions }, source) {
   const { begin, current, goal, act, checkpoint } = engine
-  assert.equal(begin(s, id), true)
+  assert.equal(begin(s, id, source), true)
   assert.equal(current(s, id).id, 'ask')
   assert.equal(goal(s, id).place, id + ':stall')
   assert.ok(act(s, id, 'ask', 0).ok)
