@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { publicFiles } from '../files.js'
 import { slots, registered } from '../stories/index.js'
@@ -9,6 +9,7 @@ import { storyFiles } from '../tools/story-files.js'
 import { begin, current, goal, act, checkpoint } from '../stories/engine.js'
 import { fresh, restore } from '../game.js'
 import { saveFile } from '../mapsave.js'
+import * as legacy from '../quests.js'
 
 test('empty slots are ordered, switched off and absent from the package', () => {
   const ids = 'post breakfast saturn feud water widow jupiter beans horse baths wall hands'.split(' ')
@@ -16,6 +17,9 @@ test('empty slots are ordered, switched off and absent from the package', () => 
   assert.deepEqual(Object.keys(on), ids)
   assert.ok(ids.every((id) => slots[id] === null && on[id] === false))
   assert.deepEqual(registered, [])
+  const s = fresh()
+  assert.ok(legacy.start(s, 'prologue'))
+  assert.equal(legacy.current(s, 'prologue').id, 'card')
   assert.deepEqual([...publicFiles].filter((k) => /^(stories|tests)\//.test(k)), [])
 })
 
@@ -57,4 +61,37 @@ test('package only a complete manifest, including a lazy dependency', (t) => {
   assert.throws(() => pack([...files, 'tests/fixtures/stories/other.js']), /private/)
   put('extra.mp3')
   assert.throws(() => pack(files), /Undeclared story file.*extra.mp3/)
+})
+
+test('files.js includes only the enabled declaration and rejects an incomplete build', async (t) => {
+  // Use an isolated copy of the real packaging entry points. No switch or
+  // registration is edited in the game, even if the test is interrupted.
+  const dir = mkdtempSync(new URL('./story-build-', import.meta.url))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const root = pathToFileURL(dir + '/')
+  const at = (path) => new URL(path, root)
+  const put = (path, body) => writeFileSync(at(path), body)
+  for (const sub of ['tools', 'music', ...Object.keys(slots).map((k) => 'stories/' + k)])
+    mkdirSync(at(sub), { recursive: true })
+  for (const path of ['files.js', 'tools/story-files.js', 'stories/index.js'])
+    copyFileSync(new URL('../' + path, import.meta.url), at(path))
+  put('music/music.json', '{}')
+  put('flyovers.js', "export { flights } from '../../flyovers.js'")
+  put('stories/engine.js', "export { registerStories } from '../../../stories/engine.js?build'")
+  put('stories/switch.js', 'export const on = ' + JSON.stringify({ ...on, post: true }))
+  for (const id of Object.keys(slots)) put('stories/' + id + '/story.js', 'export const story = null')
+  const paths = ['stories/post/story.js', 'stories/post/world.js']
+  put(paths[0], `export const story = {
+    id: 'post', v: 1, name: 'Package check', start: { contact: 'a', place: 'p' },
+    actors: { a: {} }, places: { p: {} }, replaces: [], convert: () => ({}),
+    actions: [{ id: 'ask', at: 0, safe: true, type: 'talk', goal: { verb: 'Ask', text: 'Ask', place: 'p' } }],
+    files: ${JSON.stringify(paths)}, world: () => import('./world.js')
+  }`)
+  put('stories/saturn/story.js', "export const story = { id: 'saturn' }")
+  await assert.rejects(import(at('files.js?missing')), /Missing.*world.js/)
+  put(paths[1], "throw Error('must stay lazy')")
+  const built = await import(at('files.js?complete'))
+  assert.deepEqual([...built.publicFiles].filter((k) => k.startsWith('stories/')), paths)
+  put('stories/post/forgotten.js', '')
+  await assert.rejects(import(at('files.js?extra')), /Undeclared.*forgotten.js/)
 })
