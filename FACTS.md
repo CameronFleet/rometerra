@@ -474,3 +474,18 @@ The temple of Castor.
 | castorScales | A weight is tried against the standard in a balance with two pans. | Likely | The balance itself is general knowledge; we found no page that tells how weights were tried here. |
 
 Invented: the keeper, his table before the door, that every third weight is too light, and that Lucius steadies the pans. The temple shown is the one of AD 6; an older one stood here in 49 BC (see the building’s own notes).
+
+## People at work: the Curia and two theatres
+
+What the people in the Curia do, and what Lucius can do there ([living-halls.js](living-halls.js), [lend-halls.js](lend-halls.js)). Nothing is told in words but the buttons and one short line at the end. The house shown is the later one of Caesar and Augustus; in January 49 BC the old one had burned three years before (see the building’s own notes).
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| senateDivision | Senators vote by going over to one side of the house. | Known: “the members who voted on the same side joined together, and thus separated from those who voted otherwise” | [Smith’s Dictionary, Senatus](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/secondary/SMIGRA*/Senatus.html) |
+| senateClerks | Clerks are in the house and write. | Likely for 49 BC. The same page: the consuls had a decree written down by a clerk in the presence of some senators; regular minutes by clerks only “from the time of Caesar”. That clerks and public servants were sent out only for a secret sitting is told of the third century AD, by a source that is often not to be trusted | The same page; [Historia Augusta, The Three Gordians 12](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Historia_Augusta/Gordiani_tres*.html) |
+| senateCount | Heads are counted on both sides. | That votes were counted is known (the same page in Smith). Who did the counting is guessed; the page gives it to the president | Smith, as above |
+| senateHands | A speaker’s hands. | Known about 140 years later | Quintilian, as at the Rostra |
+
+Lucius is a scribe and no senator, so he has no vote: he carries the tablets over with those who cross, counts heads and writes it down.
+
+Invented: the senators and the man in the chair (none has a name, and nothing says what they vote on or that it is a sitting of a certain day); the arm that shows the two sides; who goes over; that those who sat on the right side already stay where they are; the scribe’s stool; that Lucius helps him.
