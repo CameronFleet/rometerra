@@ -18,6 +18,10 @@ import { PLAN } from './city-plan.js'
 import { ROUTINES, THINGS } from './routines.js'
 import * as quay from './living-quay.js'
 import * as shops from './living-shops.js'
+import * as forum from './living-forum.js'
+import * as baths from './living-baths.js'
+import * as walks from './living-walks.js'
+import * as games from './living-games.js'
 
 const { sin, cos, PI, max, round } = Math
 const RED = 0xc8402c, BLUE = 0x2f7391, GOLD = 0xe8a938, GREEN = 0x6f8a45, WINE = 0x8d2c3a, WOOL = 0xf3e6c4, HUES = [WOOL, GREEN, RED, BLUE, GOLD, WINE, 0xb5623a]
@@ -102,7 +106,7 @@ const balbus = () => [
 
 // ---- The lots themselves, as the city holds them, and the ground there: the game's own whole metres, so that nobody of these
 // people walks where Lucius can't. Worked out when somebody first comes near (routines-view.js).
-const MORE = [quay, shops]
+const MORE = [quay, shops, forum, baths, walks, games]
 const PLACES = Object.assign({ navalia: { list: navalia }, diribitorium: { list: diribitorium }, northvote: { list: northvote }, odeum: { list: odeum, laid: 0.09 }, balbus: { list: balbus, laid: 0.09 } }, ...MORE.map((m) => m.places))
 for (const m of MORE) Object.assign(ROUTINES, m.routines), THINGS.push(m.things)
 export const groundOf = (o, base, laid) => {
