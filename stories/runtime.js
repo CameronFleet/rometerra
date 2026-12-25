@@ -469,21 +469,36 @@ export function runtime(host, stories, switches = {}) {
     }
     if (!near(v.at)) {
       // Use Rome's conversation distance so Lucius stops beside the speaker.
-      const talk = v.step.type === 'talk' ? { id: v.contact.spec.start.contact, type: 'talk' } : {}
-      travel({ ...v.at, ...talk, arrival: () => {
-        // A barge trip remounts the visit before resuming this walk.
-        const here = visit
-        if (here?.contact !== v.contact || here.step !== v.step || !near(v.at)) return
-        hud()
-        if (here.step.type === 'reach') here.ready?.then(() => {
-          if (here === visit && near(here.at)) here.ctx.act(here.step.id)
+      // Between two scenes of one errand Go cuts across town; he walks the last few steps himself.
+      // Free walking stays as it was, and so do the walks that are a scene of their own.
+      // `cuts` holds the card's line per step. A walk with a scene of its own is cut only when it is named there.
+      const { cuts } = v.contact.spec, line = cuts?.[v.step.id]
+      if (cuts && host.cut && local(v.at) && distance(p, v.at) > 150 &&
+        (line || v.step.type !== 'reach' && v.world && !v.world.road)) {
+        host.cut(v.at, v.at.name, line || 'Across the city').then(ok => {
+          const here = visit
+          if (here?.contact === v.contact && here.step === v.step && !near(here.at)) ok ? here.ready?.then(() => here === visit && walkOn(here)) : walkOn(here)
         })
-      } })
+        return true
+      }
+      walkOn(v)
     } else if (v.world) {
       if (v.button) guard(v, () => v.run())
       else v.ctx.say(v.who || v.contact.spec.name, v.text)
     }
     return true
+  }
+  function walkOn(v) {
+    const talk = v.step.type === 'talk' ? { id: v.contact.spec.start.contact, type: 'talk' } : {}
+    travel({ ...v.at, ...talk, arrival: () => {
+      // A barge trip remounts the visit before resuming this walk.
+      const here = visit
+      if (here?.contact !== v.contact || here.step !== v.step || !near(v.at)) return
+      hud()
+      if (here.step.type === 'reach') here.ready?.then(() => {
+        if (here === visit && near(here.at)) here.ctx.act(here.step.id)
+      })
+    } })
   }
   const pick = (x, y) => guard(visit, () => cast(x, y))
   function cast(x, y) {
