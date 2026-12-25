@@ -63,7 +63,7 @@ parts.push(({ T, to, pace, swing, turnTo, noise, handAt, thing, finish, ease, mi
 // beside him, and goes on to the next: six, and the vine is ready for spring.
 const PLACE = 45.52
 stations.push({ id: 'prune', kind: 'prune', lot: 'liviawalk', u: 44.9, v: ROW.v + ROW.at[0], yaw: PI / 2, near: (u, v) => abs(v - ROW.v) < 3.2 && u > 41.5 })
-lookFrom.prune = [PI + 0.75, 0.2, 7.5]
+lookFrom.prune = [-1.5, 0.22, 8] // (from his right: the knife and the shoot against the wall)
 Object.assign(noise, { snip: [1900, 0.09, 0.4, 0], drop: [900, 0.12, 0.13, 0] })
 parts.push(({ T, to, pace, turnTo, noise, handAt, thing, finish, ease, mix }) => {
   const HEAP = [45.55, 0.16, ROW.v + 2.2], N = ROW.at.length
@@ -113,7 +113,7 @@ parts.push(({ T, to, pace, turnTo, noise, handAt, thing, finish, ease, mix }) =>
 const COLUMN = -12.875, RUBS = 4 // the capital that is his, and how many rubs a patch takes
 const PATCHES = [[0.75, 5.36], [0.3, 5.56], [-0.05, 5.3], [-0.4, 5.55], [-0.75, 5.36]] // round the capital from the side he stands on, and how high
 stations.push({ id: 'polish', kind: 'polish', lot: 'octavius', u: COLUMN + 2, v: 6.1, yaw: -PI / 2, near: (u, v) => hypot(u - COLUMN - 1.6, v - 6) < 3.4 })
-lookFrom.polish = [1.05, 0.12, 8.5]
+lookFrom.polish = [1.05, 0.1, 15, -0.1] // (from far: he is up at the capital)
 Object.assign(noise, { rub: [2900, 0.16, 0.12, 0], rung: [330, 0.07, 0.3, 105] })
 parts.push(({ T, to, pace, swing, turnTo, noise, handAt, thing, finish, ease, mix }) => {
   const N = PATCHES.length * RUBS, rail = (y) => COLUMN + 0.95 - (0.45 * (y - 0.16)) / 4.74 + 0.22
@@ -165,7 +165,7 @@ parts.push(({ T, to, pace, swing, turnTo, noise, handAt, thing, finish, ease, mi
 
 // ---- Philippus: a place on the listeners' bench, and a pair of hands: the work is lend.js's own `sit`, as in the theatres.
 { const u = BENCH.u, v = BENCH.v + 0.6; stations.push({ id: 'sit-philippus', kind: 'sit', lot: 'philippus', u: u - 0.8, v, yaw: -PI / 2, on: { u: u + 0.02, v, y: BENCH.y }, near: (a, b) => hypot(a - u, b - v) < 3.6 }) }
-lookFrom.philippus = [-2.5, 0.3, 7.5]
+lookFrom.philippus = [2.45, 0.32, 9.5] // (past his left shoulder, so that he doesn’t hide the player)
 
 // ---- Minucius: a full sack from the counter onto his shoulder, down the length of the court, and onto the hand cart by the street.
 stations.push({ id: 'corn', kind: 'corn', lot: 'minucia', u: 5.2, v: DOLE.full[1] + 0.1, yaw: PI / 2, near: (u, v) => hypot(u - 4.9, v - DOLE.full[1]) < 3.2 })

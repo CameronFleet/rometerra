@@ -1,11 +1,11 @@
 // The words of what Lucius does at the porticoes: Salt, Livia, Octavius, Philippus, Minucius (lend-walks.js). Nothing here is spoken aloud.
 export const text = {
   salt: ['Shovel salt', 'Into the sack'],
-  prune: ['Prune the vine', 'Hooked knife'],
+  prune: ['Prune vines', 'Hooked knife'],
   polish: ['Polish bronze', 'Up the ladder'],
   corn: ['Carry corn', 'To the cart'],
   halt: {
-    salt: 'Leave the shovel',
+    salt: 'Shovel down',
     prune: 'Leave the vine',
     polish: 'Off the ladder',
     corn: 'Leave the sack',
