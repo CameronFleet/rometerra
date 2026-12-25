@@ -1,6 +1,6 @@
 // What Lucius does at the markets, the granaries, the stables, the ferry and the camp of the Guard: see lend.js, which takes these in.
 // Each place stands by itself, in a block of its own.
-import { SLIP, RANGE, castAt, flight, stuck, GREENS, SCALE, heap } from './living-trade.js'
+import { SLIP, RANGE, castAt, flight, stuck, GREENS, SCALE, heap, MULE, MYPLACE, SACKS, rampY } from './living-trade.js'
 export { text } from './quests/text-trade.js'
 const { sin, cos, abs, min, max, PI, floor } = Math
 const YARD = 0.06, FIELD = 0.09
@@ -132,6 +132,106 @@ makers.push(({ T, to, pace, noise, handAt, lotOf, thing, finish, ease, mix }) =>
       for (let i = 0; i < n; i++) put('cabbage', p[0] + [-0.11, 0.12, 0][i], p[1] + [0.14, 0.14, 0.33][i], p[2] + [0.02, 0, 0.03][i], i * 1.3, 0, 0.82)
       heap(put, GREENS.x - 0.62, GREENS.top + FIELD, GREENS.z - 0.1, 5)
       for (let i = 0; i < LOADS - n - (th.held ? 1 : 0); i++) put('cabbage', GREENS.x + [0.42, 0.78, 0.6][i], GREENS.top + FIELD + 0.13, [14.8, 14.76, 14.42][i], i)
+    },
+  } }
+})
+
+// ---- A mule's flank: nine long strokes from the neck to the rump; the dust goes where the brush has been. Then a pat on the neck.
+const STROKES = 9, STROKE = 1.25, FAR = MULE.off - MULE.side, DUST = [[-0.4, 0.06], [0.1, 0.1], [0.42, 0.04], [-0.2, -0.05], [0.26, -0.06], [-0.44, -0.16], [0.02, -0.17], [0.44, -0.15]] // along him to his right, and up from the middle of the flank
+stations.push({ id: 'brush', kind: 'brush', lot: 'eastrelay', u: MYPLACE.x, v: MYPLACE.z, y: YARD, yaw: MYPLACE.yaw, near: (u, v) => u > -3.5 && u < 2.6 && v > 2.4 && v < 10 })
+Object.assign(lookFrom, { brush: [-1.75, 0.2, 8.5] })
+Object.assign(noise, { brush: [1900, 0.32, 0.1, 0], pat: [240, 0.09, 0.3, 90] })
+makers.push(({ T, to, pace, noise, handAt, thing, finish, ease, mix }) => ({ brush: {
+  start(c) { const th = thing(c.q.id); if (th.m >= STROKES) th.m = 0; to('work') },
+  step(c, dt) {
+    const th = thing(c.q.id)
+    Object.assign(T, REST); pace(c.q.u, c.q.v, dt, 1, true)
+    if (c.at === 'look') { // the brush down; a pat on the neck, on his left
+      const k = ease(c.t / 0.4) * (1 - ease((c.t - 1.7) / 0.4)), b = abs(sin(c.t * 6))
+      Object.assign(T, { lean: 0.1 * k, twist: 0.3 * k, look: 0.45 * k, lx: mix(0.53, 0.42, k), ly: mix(0.77, 1.72, k), lz: mix(0.05, FAR - 0.08 * b, k) })
+      if (c.t > 0.4 && floor((c.t * 6) / PI) !== c.beat && c.t < 1.7) (c.beat = floor((c.t * 6) / PI)), noise('pat')
+      if (c.t > 2.1) finish()
+      return
+    }
+    const f = (c.t % STROKE) / STROKE, n = floor(c.t / STROKE), on = f < 0.66, go = on ? ease(f / 0.66) : 1 - ease((f - 0.66) / 0.34), off = on ? 0 : sin((PI * (f - 0.66)) / 0.34), into = ease(c.t / 0.5)
+    c.quick = 20
+    Object.assign(T, { lean: 0.12 + 0.06 * sin(PI * go), twist: 0.22 - 0.5 * go, nod: 0.04, hipL: -0.24, kneeL: 0.26, hipR: 0.18, kneeR: 0.05 + 0.1 * go })
+    T.rx = mix(0.4, -0.52, go); T.ry = mix(0.9, MULE.y - YARD + 0.06 - 0.11 * (th.m % 3), into); T.rz = mix(0.2, FAR - 0.06 - 0.16 * off, into)
+    T.lx = 0.3; T.ly = 1.76; T.lz = FAR - 0.02
+    if (on && c.beat !== n) (c.beat = n), noise('brush', 0.9)
+    if (!on && c.did !== n) { c.did = n; if (++th.m >= STROKES) to('look') }
+  },
+  props(c, put) { if (c.at !== 'work') return; const h = handAt(-1, 0.33); put('curry', h.x, h.y, h.z, c.yaw) },
+  scene(put, q, th, c) {
+    const s = sin(q.yaw), o = cos(q.yaw)
+    if (c?.at !== 'work') put('curry', q.u - 0.5 * o + 0.1 * s, YARD + 0.05, q.v + 0.5 * s + 0.1 * o, q.yaw, -PI / 2)
+    for (const [i, [a, y]] of DUST.entries()) if (i >= th.m - 1) { const f = FAR + 0.02 - 0.1 * abs(a) ** 2; put('dust', q.u + f * s - a * o, MULE.y + y, q.v + f * o + a * s, q.yaw + PI) }
+  },
+} }))
+
+// ---- The granary: a sack onto his shoulder, up the ramp between the men, and down by the door; and back to the yard.
+stations.push({ id: 'sack', kind: 'sack', lot: 'eastgranary', u: SACKS.stand, v: SACKS.mine[1], y: YARD, yaw: PI / 2, near: (u, v) => u > 1.5 && u < 9 && v > 7.6 && v < 13.5 })
+Object.assign(lookFrom, { sack: [-2.4, 0.26, 9.5], sackup: [-PI / 2 - 1.35, 0.26, 12.5], sacklay: [-1.35, 0.24, 10.5], sackback: [-PI / 2 - 1.35, 0.26, 12.5] })
+Object.assign(noise, { heft: [300, 0.2, 0.22, 0], drop: [200, 0.16, 0.5, 62], tread: [260, 0.08, 0.2, 85] })
+makers.push(({ T, to, pace, swing, turnTo, noise, handAt, lotOf, still, thing, finish, ease, mix }) => {
+  const [X, Z] = SACKS.mine, [LX, LZ] = SACKS.lay, UP = [[3.4, 9.75], [SACKS.up, 9.5], [SACKS.up, 4.2], [0.98, LZ]], BACK = [[SACKS.up, 4.4], [SACKS.up, 9.5], [2.6, 10.6]]
+  const up = (c) => ({ x: c.u + 0.02 * sin(c.yaw) - 0.47 * cos(c.yaw), y: c.y + 1.72, z: c.v + 0.02 * cos(c.yaw) + 0.47 * sin(c.yaw) })
+  const under = (k = 1) => { T.rx = mix(T.rx, -0.46, k); T.ry = mix(T.ry, 1.62, k); T.rz = mix(T.rz, 0.3, k) }
+  const walk = (c, way, dt, speed) => {
+    const [x, z] = way[c.leg], there = pace(x, z, dt, speed)
+    swing(); const want = abs(c.u) < 1.25 ? rampY(c.v) : YARD; c.y += (want - c.y) * min(1, dt * 14)
+    const n = floor(c.phase / PI); if (n !== c.beat) (c.beat = n), noise('tread', c.y > 0.12 ? 1.2 : 0.7)
+    return there && ++c.leg >= way.length
+  }
+  return { sack: {
+    start(c) { thing(c.q.id).m = 0; const g = still() ? null : lotOf(c.o.id)?.sim.groups?.find((g) => g.does === 'sacks'); if (g) (c.g = g), g.R.join(g); to('lift') },
+    end(c) { const th = thing(c.q.id); if (th.m === 1) th.m = 0; c.g?.R.quit(c.g) },
+    step(c, dt) {
+      const th = thing(c.q.id)
+      Object.assign(T, REST)
+      if (c.at === 'lift') { // knees, arms round it, up against his chest, and with a heave onto the shoulder
+        const u = c.t, down = ease(u / 0.6) * (1 - ease((u - 0.95) / 0.7)), chest = ease((u - 0.9) / 0.7), over = ease((u - 1.8) / 0.55), dip = ease((u - 1.6) / 0.2) * (1 - ease((u - 1.82) / 0.25))
+        pace(X - 0.58, Z, dt, 0.8, true); turnTo(PI / 2, dt)
+        T.lean = 0.85 * down + 0.05 - 0.14 * chest * (1 - over); T.hipR = T.hipL = -0.8 * down - 0.35 * dip; T.kneeR = T.kneeL = 1.3 * down + 0.7 * dip
+        T.rx = -0.26; T.lx = 0.26; T.ry = T.ly = mix(mix(0.8, 0.42, down), 1.12, chest); T.rz = T.lz = mix(0.46, 0.5, down)
+        under(over); T.lx = mix(T.lx, 0.1, over); T.ly = mix(T.ly, 1.4, over); T.lz = mix(T.lz, 0.42, over)
+        c.chest = chest; c.over = over
+        if (u > 0.7 && th.m === 0) (th.m = 1), noise('heft')
+        if (u > 1.85 && c.beat < 1) (c.beat = 1), noise('heft', 1.3)
+        if (u > 2.6) (c.leg = 0), to('sackup')
+        return
+      }
+      if (c.at === 'sackup') {
+        if (c.leg === 1 && c.g?.R.busy(c.g) && c.t < 20) { under(); turnTo(-PI / 2, dt); T.lean = 0.08; return } // (whoever is on the ramp comes down first)
+        const done = walk(c, UP, dt, 1.4); under(); T.lean = c.y > 0.12 && c.v > 4.8 ? 0.24 : 0.12; T.lx = 0.55; T.ly = 0.9
+        if (done) to('sacklay')
+        return
+      }
+      if (c.at === 'sacklay') {
+        const u = c.t, k = ease((u - 0.5) / 0.8), off = ease((u - 1.7) / 0.5), low = k * (1 - off)
+        turnTo(PI / 2, dt, 6)
+        T.lean = 0.7 * low; T.hipR = T.hipL = -0.6 * low; T.kneeR = T.kneeL = 1.05 * low
+        under(1 - k)
+        for (const s of ['r', 'l']) { T[s + 'x'] = mix(T[s + 'x'], s === 'r' ? -0.26 : 0.26, low); T[s + 'y'] = mix(T[s + 'y'], 0.42, low); T[s + 'z'] = mix(T[s + 'z'], 0.6, low) }
+        c.lay = k
+        if (u > 1.3 && th.m < 2) (th.m = 2), noise('drop')
+        if (u > 2.4) (c.leg = 0), to('sackback')
+        return
+      }
+      if (walk(c, BACK, dt, 1.7)) finish()
+    },
+    props(c, put) {
+      if (thing(c.q.id).m !== 1) return
+      const a = up(c)
+      if (c.at === 'lift') {
+        const r = { ...handAt(-1) }, l = handAt(1), h = { x: (r.x + l.x) / 2 + 0.12, y: max(0.52, (r.y + l.y) / 2 + 0.02), z: (r.z + l.z) / 2 }, j = ease(c.chest * 1.6), k = c.over
+        put('sack', mix(mix(X, h.x, j), a.x, k), mix(mix(0.52, h.y, j), a.y, k) + 0.12 * sin(PI * k), mix(mix(Z, h.z, j), a.z, k), c.yaw, mix(-PI / 2, 0.06, k), 0.8)
+      } else if (c.at === 'sacklay') { const k = c.lay || 0; put('sack', mix(a.x, LX, k), mix(a.y, 2.54, k) + 0.1 * sin(PI * k), mix(a.z, LZ, k), mix(c.yaw, 0, k), 0.06 * (1 - k), 0.8) }
+      else put('sack', a.x, a.y, a.z, c.yaw, 0.06, 0.8)
+    },
+    scene(put, q, th) {
+      if (th.m === 0) put('sack', X, 0.52, Z, PI / 2, -PI / 2, 0.8)
+      if (th.m === 2) put('sack', LX, 2.54, LZ, 0, 0, 0.8)
     },
   } }
 })

@@ -85,3 +85,12 @@ if (F.places.northmuster) test('the drill: two ranks, one line, two ranks again,
   run(w, 80, () => { for (const a of m) for (const b of m) if (a.i < b.i) least = Math.min(least, Math.hypot(a.x - b.x, a.z - b.z)); line ||= m.every((q) => Math.abs(q.z - m[0].z) < 0.02) })
   assert.ok(line, 'never one line'); assert.ok(least > 0.8, 'shoulder in shoulder: ' + least)
 })
+
+if (F.places.eastgranary) test('the granary: a sack goes in at the door and comes from the pile, nobody meets another on the ramp, and all wait below while Lucius carries', () => {
+  const w = make(lot('eastgranary')), g = w.groups[0], R = g.R
+  let least = 9, went = 0, was = null
+  const each = () => { for (const a of g.ring) for (const b of g.ring) if (a.i < b.i) least = Math.min(least, Math.hypot(a.x - b.x, a.z - b.z)); const now = g.ring.filter((m) => m.at === 'in').length; if (now && !was) went++; was = now; w.props(g, (k, ...n) => assert.ok(n.every(Number.isFinite), k)) }
+  run(w, 200, each); assert.ok(went > 8, 'only ' + went); assert.ok(least > 0.8, 'too close: ' + least)
+  R.join(g); run(w, 40, each); assert.ok(!R.busy(g) && g.ring.every((m) => m.at), 'one is on the ramp ' + g.ring.map((m) => [m.at, m.x])); R.quit(g)
+  went = 0; run(w, 60, each); assert.ok(went, 'nobody works after he left')
+})

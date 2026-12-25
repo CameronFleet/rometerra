@@ -326,3 +326,111 @@ routines.feel = { // his palm along the beast's back and down its shoulder; then
     if (on > 0) { const A = { ...o }; o.lean = 0.24; o.hipL = -0.25; o.kneeL = 0.25; hand(o, 1, from(o, 0.62, 0.1 - along1, 1.52 + 0.04 * sin(u * 3), {}), S); hand(o, -1, from(o, 0.6, -0.34, 1.44, {}), S); for (const l of BENDS) o[l] = mix(A[l], o[l], on) }
   },
 }
+
+// ---------------------------------------------------------------- The mule station: grooms rub the mules down. The two in the yard stand harnessed (kit-farms.js `relay`); the right one is Lucius's.
+export const MULE = { turn: 0.5, mine: [-3.6, 6.05], his: [-5, 6.75], off: 0.98, side: 0.47, y: 1.68 } // the middle of each, how far off a groom stands, how far out its flank is, and how high he brushes
+const beside = ([x, z], s, turn = MULE.turn) => ({ x: x + s * MULE.off * cos(turn), z: z - s * MULE.off * sin(turn), yaw: turn - (s * PI) / 2 }) // s 1: on its left, where +x is when it looks along +z
+export const MYPLACE = beside(MULE.mine, 1)
+const yardOf = (open) => ({ laid: YARD, ground: () => ({ open, floor: () => YARD }) }) // (a yard Lucius can't enter, or only a part of it: its people have their own ground)
+places.eastrelay = { ...yardOf((u, v) => u > -2.2 && u < 7.4 && v > -4.2 && v < 8 && !(u > 0.5 && u < 5.9 && v > -2.7 && v < -0.5) && !(u > 5 && v > 4.6)), list: () => [
+  { id: 'eastrelay-groom-1', ...beside(MULE.his, -1), y: YARD, does: 'groom', s: -1, stays: true, look: man(GREEN), first: true },
+  { id: 'eastrelay-groom-2', ...beside([1.6, -7], 1, 0), y: YARD, does: 'groom', s: 1, stays: true, look: man(GOLD), first: true },
+  { id: 'eastrelay-carry-3', x: 4.4, z: 6.4, y: YARD, yaw: PI, does: 'carry', load: 'basket', path: [[4.4, 6.4], [0, 1.4], [-0.6, -3.6]], look: man(BLUE) },
+] }
+routines.groom = { // long strokes from the neck to the rump, the other hand on its back; now and then the brush is knocked out, and it gets a pat
+  stay: [600, 900], works: true, T: 13, BEAT: 1.3,
+  aim(q) { const u = (q.t + q.seed) % 13, n = 8 * 1.3, f = u < n ? (u % 1.3) / 1.3 : 0, on = f < 0.68; return { u, n: floor(u / 1.3), go: on ? ease(f / 0.68) : 1 - ease((f - 0.68) / 0.32), off: on ? 0 : sin((PI * (f - 0.68)) / 0.32), knock: span(u, n, n + 0.4) * (1 - span(u, 12.4, 12.9)) } },
+  pose(q, o) {
+    const { u, n, go, off, knock } = routines.groom.aim(q), S = q.size, s = q.place.s, reach = MULE.off - MULE.side - 0.02, y = MULE.y + 0.1 - 0.13 * (n % 3)
+    idle(q, o); o.head = 0; o.X += 0.12 * s * (go - 0.5) * cos(o.yaw) * -1; o.Z += 0.12 * s * (go - 0.5) * sin(o.yaw)
+    o.lean = 0.12 + 0.05 * sin(PI * go); o.hipL = -0.2; o.kneeL = 0.2; o.hipR = 0.14
+    const at = mix(-0.42, 0.5, go) * s // to his right: the tail's side for who stands on its left
+    const brush = from(o, reach - 0.14 * off, at, y, {}), tap = from(o, 0.34, 0.06 + 0.09 * abs(sin(u * 9)), o.y + 1.12 * S, {})
+    hand(o, 1, between3(brush, tap, knock), S); hand(o, -1, between3(from(o, reach + 0.05, -0.3, 1.86, {}), from(o, 0.34, -0.08, o.y + 1.1 * S, {}), knock), S)
+  },
+  prop(q, o, put) { const h = handOf(o, 1, q.size); put('curry', h.x, h.y, h.z, o.yaw) },
+}
+goods.push((one, { W, HEMP }) => {
+  one('curry', (m) => { m.box(0, 0, 0.03, 0.2, 0.09, 0.05, 0, 1, W); m.box(0, 0, 0.075, 0.18, 0.075, 0.05, 0, 1, HEMP) }) // (bristles away from him)
+  one('dust', (m) => { const N = 7, p = (i) => [0.13 * sin((i * 2 * PI) / N) * (i % 2 ? 1 : 0.78), 0.1 * cos((i * 2 * PI) / N) * (i % 2 ? 0.8 : 1), 0]; for (let i = 0; i < N; i++) m.tri([0, 0, 0.012], p(i + 1), p(i), 0, 1, 0xa9855a) })
+})
+
+// ---------------------------------------------------------------- The stables on the Appian Way: fodder from the hay cart to the mangers, and a broom.
+places.southappia = { ...yardOf((u, v) => u > -3 && u < 16.6 && v > -0.6 && v < 10.6 && !(u > 8.6 && v > 3.4 && v < 8) && hypot(u - 1.6, v - 2.2) > 0.9 && hypot(u + 2.4, v - 9.4) > 1), list: () => [
+  { id: 'southappia-carry-1', x: 8, z: 7, y: YARD, yaw: PI, does: 'carry', load: 'basket', path: [[8, 7], [4.4, 1.6], [4.1, -0.2]], look: man(GREEN), first: true },
+  { id: 'southappia-carry-2', x: 9.4, z: 9, y: YARD, yaw: PI, does: 'carry', load: 'basket', path: [[9.4, 9], [15.2, 8.6], [15.4, 1.4], [14.1, -0.2]], look: man(BLUE) },
+  { id: 'southappia-sweep-3', x: 0, z: 6, y: YARD, yaw: PI / 2, does: 'sweep', path: [[0, 6], [5, 8.6]], look: man(WINE) },
+] }
+
+// ---------------------------------------------------------------- The raised granary: three men carry sacks up the ramp and in at the door, by turns; a clerk keeps the tally at its foot.
+// The door of the model is shut; a dark doorway is hung before it, and whoever goes in is behind that.
+const RAMP = { foot: 9, top: 4.8, low: 0.1, high: 2.37 }
+export const rampY = (v) => (v > RAMP.foot ? YARD : v < RAMP.top ? RAMP.high : mix(RAMP.high, RAMP.low, (v - RAMP.top) / (RAMP.foot - RAMP.top)))
+export const SACKS = { mine: [5.05, 8.75], stand: 4.3, up: 0.25, lay: [1.78, 3.65], pile: [-4.75, 7.35] }
+const LANE = 0.52, LOOP = [[-4, 7.4], [-2.3, 7.5], [-LANE, 9.35], [-LANE, 4.8], [-LANE, 1.8], [LANE, 1.8], [LANE, 4.8], [LANE, 9.3], [0.3, 10.6], [-3.9, 10.4]] // (up on the left, down on the right, and round outside back to the pile)
+const LAP = [0]; for (const [i, a] of LOOP.entries()) { const b = LOOP[(i + 1) % LOOP.length]; LAP.push(LAP[i] + hypot(b[0] - a[0], b[1] - a[1])) }
+const IN = LAP[4], ROUNDWAY = LAP[LOOP.length]
+places.eastgranary = { ...yardOf(() => false), list: () => [
+  ...[0, 1, 2].map((i) => ({ id: 'eastgranary-sacks-' + (i + 1), x: LOOP[0][0], z: LOOP[0][1], y: YARD, yaw: -PI / 2, does: 'sacks', stays: true, with: 'eastgranary-sacks-1', look: man([RUST, BLUE, GREEN][i]), first: true })),
+  { id: 'eastgranary-write-4', x: 2.15, z: 9.55, y: YARD, yaw: -PI / 2 - 0.5, does: 'write', stays: true, stands: true, look: man(WOOL), first: true },
+] }
+routines.sacks = {
+  stay: [600, 900], group: 3, most: 3, works: true, PICK: 3.2, INSIDE: 2.2,
+  start(g) { g.guest = false; g.ring = null },
+  join(g) { g.guest = true; return g },
+  quit(g) { g.guest = false },
+  busy: (g) => !!g.ring?.some((m) => !m.at && abs(m.x) < 1.6), // is anybody on the ramp or at its foot?
+  set(m) { let i = 0; while (i < LOOP.length - 1 && m.s >= LAP[i + 1]) i++; const a = LOOP[i], b = LOOP[(i + 1) % LOOP.length], k = (m.s - LAP[i]) / (LAP[i + 1] - LAP[i]); m.x = mix(a[0], b[0], k); m.z = mix(a[1], b[1], k); m.y = abs(m.x) < 1.2 ? rampY(m.z) : YARD; return atan2(b[0] - a[0], b[1] - a[1]) },
+  step(g, dt, him) {
+    const R = routines.sacks
+    if (!g.ring) { g.ring = g.members; g.ring.forEach((m, i) => { m.s = [0, LAP[8] + 1.6, LAP[2] + 1.2][i]; m.v = 0; m.has = i === 2; m.at = i ? '' : 'pile'; m.gait = 0; m.held = 0; m.yaw = R.set(m) }) }
+    for (const m of g.ring) {
+      m.gait = 0
+      if (m.at) {
+        m.v += dt; if (m.at === 'pile') m.yaw += wrap(-PI / 2 - m.yaw) * min(1, dt * 6)
+        if (g.guest && m.v > 0.25 && (m.at === 'in' || m.v < 0.8)) m.v = 0.25 // (the ramp is his: they wait at the pile and inside)
+        if (m.v < (m.at === 'pile' ? R.PICK : R.INSIDE) || (g.guest && m.at === 'pile')) continue
+        m.has = m.at === 'pile'; m.at = ''
+      }
+      let gap = 99; for (const n of g.ring) if (n !== m) gap = min(gap, (n.s - m.s + ROUNDWAY) % ROUNDWAY || 99) // to the next man on the way round
+      const stop = m.has ? IN - m.s : ROUNDWAY - m.s, go = min((m.has ? 0.95 : 1.15) * dt, stop, max(0, gap - 1.15))
+      if (go <= 0 && stop > 0) continue
+      const a = R.set(m)
+      if (him && hypot(m.x + 0.6 * sin(a) - him.x, m.z + 0.6 * cos(a) - him.z) < 0.6) { if ((m.held += dt) < 3) continue } else m.held = 0
+      m.s += go; m.gait = dt > 0 ? go / dt : 0; m.phase += (go / 0.66) * PI
+      if (m.has && m.s >= IN - 1e-6) (m.at = 'in'), (m.v = 0)
+      else if (!m.has && m.s >= ROUNDWAY - 1e-6) (m.s = 0), (m.at = 'pile'), (m.v = 0)
+      const to = R.set(m); m.yaw += wrap(to - m.yaw) * min(1, dt * 7)
+    }
+  },
+  pose(q, o) {
+    const S = q.size, v = q.at === 'pile' ? q.v : 0
+    idle(q, o)
+    if (q.gait > 0.05) stride(o, q.phase, min(1, q.gait))
+    if (q.at === 'pile') { // down to it, up against his chest, and round onto the shoulder
+      const low = span(v, 0.3, 1) * (1 - span(v, 1.3, 2)), arms1 = span(v, 0.3, 0.9), over = span(v, 2, 2.8), side = from(o, 0.3, 0.44, o.y + 1.62 * S, {})
+      o.lean = 0.75 * low; o.hipR = o.hipL = -0.5 * low; o.kneeR = o.kneeL = 0.8 * low; o.y -= 0.07 * low; o.head = 0
+      const y = mix(1.15, 0.78, low)
+      if (arms1 > 0) for (const s of [1, -1]) hand(o, s, between3(from(o, 0.2, s * 0.3, o.y + 0.95, {}), between3(from(o, 0.5, s * 0.24, y, {}), s > 0 ? side : from(o, 0.28, 0.1, o.y + 1.4 * S, {}), over, {}), arms1), S)
+      return
+    }
+    if (q.has) holdUp(o, S)
+  },
+  props(g, put) {
+    put('doorway', 0, 2.38, 2.72, 0); put('sack', SACKS.pile[0], 0.16, SACKS.pile[1], 0, 0, 0.8)
+    for (const m of g.ring || []) {
+      const o = m.pose, S = m.size; if (!o) continue
+      const on = from(o, 0.02, 0.42, o.y + 1.68 * S, {})
+      if (m.at === 'pile') { if (m.v < 0.95) { put('sack', SACKS.pile[0], 0.46, SACKS.pile[1], 0, 0, 0.8); continue } const r = handOf(o, 1, S), l = handOf(o, -1, S), k = span(m.v, 2, 2.8), c = { x: (r.x + l.x) / 2 + 0.05 * sin(o.yaw), y: (r.y + l.y) / 2 - 0.1, z: (r.z + l.z) / 2 + 0.05 * cos(o.yaw) }, p = between3(c, on, k); put('sack', p.x, p.y + 0.1 * sin(PI * k), p.z, mix(0, o.yaw, k), 0.06 * k, 0.8) }
+      else if (m.has && m.at !== 'in') put('sack', on.x, on.y, on.z, o.yaw, 0.06, 0.8)
+    }
+  },
+}
+const holdUp = (o, S) => { hand(o, 1, from(o, 0.3, 0.44, o.y + 1.62 * S, {}), S); o.lean = 0.07; o.outL = 0.16 }
+goods.push((one, { W }) => one('doorway', (m) => { m.quad([-1.02, 0, 0], [1.02, 0, 0], [1.02, 2.62, 0], [-1.02, 2.62, 0], 0, 1, 0x1f1512); for (const s of [-1, 1]) m.box(s * 1.32, 1.3, 0.32, 0.07, 2.6, 0.66, 0, 1, W) }))
+
+// ---------------------------------------------------------------- The southern warehouses: a man with baskets to the loading steps, and a clerk.
+places.southwarehouses = { ...yardOf((u, v) => u > 2.6 && u < 11.4 && v > 9.6 && v < 15 && !(u > 4.6 && v > 11.2)), list: () => [
+  { id: 'southwarehouses-carry-1', x: 3.7, z: 14, y: YARD, yaw: PI, does: 'carry', load: 'basket', path: [[3.7, 14], [3.9, 10.4], [9.8, 10.4]], look: man(GOLD), first: true },
+  { id: 'southwarehouses-write-2', x: 2.6, z: 12, y: YARD, yaw: PI / 2, does: 'write', stays: true, stands: true, look: man(WOOL), first: true },
+] }

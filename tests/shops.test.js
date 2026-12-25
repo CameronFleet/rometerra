@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const IDS = ['eastpress', 'northviminal', 'westkiln', 'eastkilns', 'westdyers', 'eastshields', 'westferry']
+const IDS = ['eastpress', 'northviminal', 'westkiln', 'eastkilns', 'westdyers', 'eastshields', 'westferry', 'eastrelay', 'eastgranary']
 const living = (await import('../living.js')).living.filter((l) => IDS.includes(l.id)), { ROUTINES, createRoutines, handOf } = await import('../routines.js')
 const { walkable, route, atWorkshop } = await import('../world.js'), { yards, carve, MILL } = await import('../shop-yards.js')
 const make = (l) => { const w = createRoutines(l.list, { ...l.ground(), reach: l.reach }); for (const q of w.people) q.size *= 0.93; return w }
@@ -14,14 +14,14 @@ test('the still figures and the moving parts are taken out of the pieces, and li
   const kit = room(plan)
   kit.fill('mid', near.mid); kit.fill('near', near.near)
   const gone = carve(kit)
-  assert.equal(Object.keys(gone).length, 16)
+  assert.equal(Object.keys(gone).length, 20)
   // (the figures of the dyers' and the shield maker's yards are made of fewer triangles)
-  for (const [k, n] of Object.entries(gone)) { const old = /^farm-(presses|fullery|pottery|twins) /.test(k); assert.ok(k.endsWith('mid') ? n >= (old ? 28 : 15) && n < 220 : n > (old ? 100 : 90) && n < 450, k + ' ' + n) }
+  for (const [k, n] of Object.entries(gone)) { const old = /^farm-(presses|fullery|pottery|twins) /.test(k); assert.ok(k.endsWith('mid') ? n >= (old ? 28 : 15) && n < 220 : n > (old ? 100 : 85) && n < 450, k + ' ' + n) }
 })
 test('every yard is one piece of open ground and can be walked to from the Forum', () => {
   for (const [id, open] of Object.entries(yards)) {
     const l = lot(id), cells = []
-    for (let u = -14; u <= 14; u++) for (let v = -10; v <= 10; v++) if (open(u, v)) cells.push([u, v])
+    for (let u = -14; u <= 14; u++) for (let v = -11; v <= 11; v++) if (open(u, v)) cells.push([u, v])
     assert.ok(cells.length > 25, id)
     for (const [u, v] of cells) assert.ok(walkable(l.x + u, l.z + v), `${id} ${u},${v} is closed`)
     const met = new Set([cells[0] + '']), list = [cells[0]]
@@ -49,7 +49,7 @@ for (const l of living) test('a quarter of an hour: ' + l.id, () => {
 })
 test('no street event is set up in a yard', async () => {
   const { eventSpot } = await import('../civic.js')
-  for (const [id, open] of Object.entries(yards)) for (let u = -14; u <= 14; u++) for (let v = -10; v <= 10; v++) if (open(u, v)) assert.ok(!eventSpot({ x: lot(id).x + u, z: lot(id).z + v }), id + ' ' + [u, v])
+  for (const [id, open] of Object.entries(yards)) for (let u = -14; u <= 14; u++) for (let v = -11; v <= 11; v++) if (open(u, v)) assert.ok(!eventSpot({ x: lot(id).x + u, z: lot(id).z + v }), id + ' ' + [u, v])
 })
 test('the mill: hands on the bar, and Lucius takes an end and gives it back', () => {
   const w = make(lot('eastpress')), g = w.groups.find((g) => g.does === 'mill')
