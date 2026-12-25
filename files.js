@@ -96,7 +96,7 @@ publicFiles.add('whole.js') // 22 Dec: one build's files only
 // Streaming spike (?stream=1).
 for (const k of ['three-core.js', 'yards-draw.js', 'stream-plan.js', 'stream-make.js', 'stream-worker.js', 'stream-baked.js', 'stream-early.js', 'stream-steps.js', 'stream.js']) publicFiles.add(k)
 // The great buildings of the bigger city: what they are, how they are drawn, their distant versions and their full pieces.
-for (const k of ['great.js', 'great-view.js', 'great-far.js', 'tools/street/plan/pantheon.js', 'tools/street/plan/colosseum.js', 'tools/street/kit/crowd.js', ...['outside', 'inside', 'awning', 'shut', 'crowd'].map((q) => 'great-colosseum-' + q + '.js'), ...['outside', 'within', 'shut', 'sunlight', 'shaft'].map((q) => 'great-pantheon-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['great.js', 'crowd-mood.js', 'great-view.js', 'great-far.js', 'tools/street/plan/pantheon.js', 'tools/street/plan/colosseum.js', 'tools/street/kit/crowd.js', ...['outside', 'inside', 'awning', 'shut', 'crowd'].map((q) => 'great-colosseum-' + q + '.js'), ...['outside', 'within', 'shut', 'sunlight', 'shaft'].map((q) => 'great-pantheon-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/augustus.js', ...['temple', 'court', 'cliff', 'wall-caesar', 'wall-trajan', 'wall-nerva', 'halls', 'colossus', 'cella', 'shut'].map((q) => 'great-forumaugustus-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/nerva.js', ...['colonnade', 'temple', 'ends', 'wall-peace', 'halls', 'cella', 'shut'].map((q) => 'great-nerva-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/caesar.js', ...['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'].map((q) => 'great-caesarforum-' + q + '.js')]) publicFiles.add(k)

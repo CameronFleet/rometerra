@@ -2,7 +2,9 @@
 // Three separate parts. No three.js is loaded here: crowd() is handed the one the page already has.
 //   fill(rows, options)  who sits where: plain data, the same every time for the same seed
 //   figures              the meshes: seated and standing, seated ones in three grades (fine, plain, slight); and `clump`, a few neighbours from far off
-//   crowd(T, people)     draws them: at most 4 draws near and 1 far. .share(0..1) .cheer(0..1) .wave(0..1) .time(seconds) .lamp(0..1) .version('near' | 'far' | 'none')
+//   crowd(T, people)     draws them: at most 5 draws near and 1 far. .share(0..1) .cheer(0..1) .wave(0..1) .time(seconds) .lamp(0..1) .version('near' | 'far' | 'none')
+//     .leap(0..1) up from their seats all at once; .boo(0..1) fists and leaning forward; .look(x, z, 0..1) where heads turn; .stir(x, z, reach, 0..1) those round a
+//     spot are the loudest, so a race draws a wave of people along with it. By themselves they sway, clap, look about and lean over to a neighbour.
 // Reduced motion: the crowd moves only when it is told to. For people who ask for less motion, hold the clock still, leave the wave at 0 and
 //   set the cheer without easing. The kit cannot know, so the page has to do this.
 //
@@ -150,8 +152,13 @@ export const figures = {
     quad([-w, y, f], [w, y, f], [w, t, f - 0.02], [-w, t, f - 0.02], 1); quad([-w, t, f - 0.02], [w, t, f - 0.02], [n, t - 0.03, k], [-n, t - 0.03, k], 2, 1.15)
     quad([w, y, f], [0, y, k], [n, t - 0.03, k], [w, t, f - 0.02], 2, 0.75, 0.95); quad([0, y, k], [-w, y, f], [-w, t, f - 0.02], [-n, t - 0.03, k], 2, 0.75, 0.95); tri([[0, y, k], [-n, t - 0.03, k], [n, t - 0.03, k]], 2, [0.75, 0.95, 0.95])
   }),
-  slight: mesh((tri, quad) => { // four triangles for the far stands: a robe, and a head whose hair is painted on
+  slight: mesh((tri, quad) => { // six triangles for the far stands: a robe, a head whose hair is painted on, and two arms, which show when they go up
     quad([-0.43, -0.05, 0.5], [0.43, -0.05, 0.5], [0.37, 0.8, 0.06], [-0.37, 0.8, 0.06], 0, 0.62, 1); quad([-0.25, 0.8, 0.24], [0.25, 0.8, 0.24], [0.23, 1.31, -0.06], [-0.23, 1.31, -0.06], 1)
+    for (const s of [-1, 1]) tri([[s * 0.26, 0.74, 0.1], [s * 0.44, 0.62, 0.16], [s * 0.3, 0.5, 0.34]], 1, [0.9, 0.9, 1.05], [null, null, [s * 0.2, 1.42, -0.3]])
+  }),
+  cloth: mesh((tri) => { // what some of them wave: a leaf in the raised right hand
+    const at = [0.3, 0.8, 0.12]
+    for (const [a, b, c] of [[[0, 0, 0], [0.5, 0.2, 0.05], [0.44, -0.26, 0.1]], [[0, 0, 0], [0.44, -0.26, 0.1], [0.06, -0.34, 0.05]]]) tri([a, b, c].map((v) => v.map((q, i) => q + at[i])), 0, [0.9, 1.05, 0.95], [0, 0, 0].map(() => [0, 0.58, -0.32]))
   }),
   clump: mesh((tri, quad) => { // one metre wide: stretched over its people. Lifted clear of the far version's smooth slope
     quad([-0.5, 0.16, 0.42], [0.5, 0.16, 0.42], [0.5, 0.98, 0.02], [-0.5, 0.98, 0.02], 0, 0.75, 1)
@@ -188,20 +195,35 @@ const linear = (c) => [lin((c >> 16) / 255), lin(((c >> 8) & 255) / 255), lin((c
 const byte = (v) => max(0, min(255, round(v * 255)))
 const VERTEX = `
 attribute vec3 up;attribute vec2 look;attribute vec4 place;attribute vec4 cloth;attribute vec4 skin;attribute vec4 hair;attribute vec4 mood;
-uniform float cheer,wave,clock;varying vec3 vCloth,vOther;varying vec4 vAt;varying vec3 vMark;`
+uniform float cheer,wave,clock,leap,boo;uniform vec4 stir;uniform vec3 look0;varying vec3 vCloth,vOther;varying vec4 vAt;varying vec3 vMark;`
 const MOVE = `
 vec3 q=position;float ph=mood.x*6.2832;
-float joins=smoothstep(mood.x*.75,mood.x*.75+.25,cheer)*step(.001,cheer);
+float own=fract(mood.x*7.31),about=stir.w*(1.-smoothstep(stir.z*.3,stir.z,distance(place.xz,stir.xy)));
+float heat=min(1.,max(cheer,about)+.35*min(cheer,about));
+float joins=smoothstep(mood.x*.75,mood.x*.75+.25,heat)*step(.001,heat);
 float shout=joins*(.8+.2*sin(clock*5.+ph));
 float crest=wave*pow(max(0.,cos(skin.a*6.2832-clock*1.1+(mood.x-.5)*.35)),14.);
-float high=max(max(shout,crest),mood.z);
+float jump=leap*step(own,.86)*smoothstep(own*.35,own*.35+.3,leap);
+float fist=boo*step(.3,own)*(.62+.26*sin(clock*9.+ph));
+float claps=joins*step(.52,own)*(1.-smoothstep(.55,.8,heat));
+shout=mix(shout,.4+.1*sin(clock*13.+ph),claps)*(1.-boo);
+float high=max(max(max(shout,crest),jump*.9),max(fist,mood.z));
 q+=up*high;
-#ifdef CLUMP
-q.x*=mood.w*20.;q.y+=.45*max(shout,crest);
+#ifdef CLOTH
+vec3 hand=vec3(.3,1.38,-.2);float out1=smoothstep(.5,.75,max(max(shout,crest),jump))*(1.-boo);
+vec3 leaf=position-vec3(.3,.8,.12);float fl=clock*8.+ph;leaf.y+=leaf.x*.55*sin(fl-leaf.x*5.);leaf.z+=leaf.x*.5*cos(fl*.8-leaf.x*4.);
+q=hand+vec3(.22*sin(clock*5.+ph),.6*max(shout*.75,max(crest,jump)),0.)+leaf*1.7*out1;q.z+=q.y*(mood.y-.5)*.55;q*=mood.w*2.*step(.01,out1);
+#elif defined(CLUMP)
+q.x*=mood.w*20.;q.y+=.45*max(max(shout,crest),jump);
 #else
-float rise=max(shout*.75,crest)*step(.01,position.y);
-q.y+=.6*rise+.12*joins*step(.01,position.y)*abs(sin(clock*6.+ph));q.z+=.22*rise*position.y;
-float tall=max(q.y,0.);q.z+=tall*(mood.y-.5)*.55;q.x+=tall*.035*sin(clock*1.1+ph);
+float body=step(.01,position.y),quiet=1.-max(joins,boo);
+if(HEAD>0.&&look.x>.5&&position.y>HEAD-.01&&position.y<HEAD+.6&&dot(up,up)<.001){ // the head: towards what goes on, else now here, now there
+ vec2 to=look0.xy-place.xz;float turn=atan(to.x,to.y)-place.w;turn=clamp(atan(sin(turn),cos(turn)),-.95,.95)*look0.z;
+ turn+=(1.-.75*look0.z)*.75*sin(clock*.21+ph*5.)*smoothstep(.2,.8,sin(clock*.33+ph*2.));
+ float ct=cos(turn),st=sin(turn);q.xz=vec2(q.x*ct+q.z*st,q.z*ct-q.x*st);}
+float rise=max(max(shout*.75*(1.-claps),crest),max(jump,.35*fist))*body;
+q.y+=.6*rise+.12*joins*(1.-claps)*body*abs(sin(clock*6.+ph))+.3*jump*body*leap*(1.-leap)*4.;q.z+=.22*rise*position.y;
+float tall=max(q.y,0.);q.z+=tall*(mood.y-.5)*.55;q.x+=tall*.035*sin(clock*1.1+ph)+tall*.17*quiet*smoothstep(.72,.95,sin(clock*.17+ph*3.));q.z+=tall*.2*fist;
 if(position.y<.42)q.z=min(q.z,hair.a);
 q*=mood.w*2.;
 #endif
@@ -229,7 +251,7 @@ if(vAt.w<.5)diffuseColor.rgb*=(mod(floor(who)+seed,2.)<.5?vCloth:vOther)*(.8+.35
 else diffuseColor.rgb*=vAt.y<1.17?vec3(.5,.19,.09)*(.7+.5*roll):vCloth;
 #endif`
 export function crowd(T, people, { far = 4000, ready } = {}) { // ready: clumps(people, far) worked out beforehand
-  const shared = { cheer: { value: 0 }, wave: { value: 0 }, clock: { value: 0 }, lamp: { value: new T.Color(0, 0, 0) } }, group = new T.Group(), sets = []
+  const shared = { cheer: { value: 0 }, wave: { value: 0 }, clock: { value: 0 }, leap: { value: 0 }, boo: { value: 0 }, stir: { value: new T.Vector4(0, 0, 1, 0) }, look0: { value: new T.Vector3() }, lamp: { value: new T.Color(0, 0, 0) } }, group = new T.Group(), sets = []
   const add = (name, list, version) => {
     if (!list.length) return
     const f = figures[name], n = list.length, g = new T.InstancedBufferGeometry(), clump = name === 'clump'
@@ -245,7 +267,7 @@ export function crowd(T, people, { far = 4000, ready } = {}) { // ready: clumps(
     g.setAttribute('place', new T.InstancedBufferAttribute(place, 4))
     for (const [k, a] of Object.entries({ cloth, skin, hair, mood })) g.setAttribute(k, new T.InstancedBufferAttribute(a, 4, true))
     const m = new T.MeshStandardMaterial({ flatShading: true, roughness: 1, side: T.DoubleSide })
-    m.defines = { ...m.defines, HEAD: { seated: '.82', standing: '1.52', plain: '.8' }[name] || '0.', EYE: name === 'standing' ? '1.64' : '.95', HAIRLINE: { plain: '1.06', slight: '1.02' }[name] || '9.', ...(clump ? { CLUMP: 1 } : {}) }
+    m.defines = { ...m.defines, HEAD: { seated: '.82', standing: '1.52', plain: '.8' }[name] || '0.', EYE: name === 'standing' ? '1.64' : '.95', HAIRLINE: { plain: '1.06', slight: '1.02' }[name] || '9.', ...(clump ? { CLUMP: 1 } : {}), ...(name === 'cloth' ? { CLOTH: 1 } : {}) }
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, shared)
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VERTEX).replace('#include <begin_vertex>', MOVE)
@@ -258,6 +280,7 @@ export function crowd(T, people, { far = 4000, ready } = {}) { // ready: clumps(
     sets.push({ o, g, when, version, tris: f.n, bytes: n * 32 })
   }
   for (const k of ['seated', 'standing', 'plain', 'slight']) add(k, people.filter((p) => kindOf(p) === k), 'near')
+  add('cloth', people.filter((p, i) => !p.stand && i % 7 === 4).map((p, i) => ({ ...p, cloth: [0xfaf0da, 0xb8432f, 0xfaf0da, 0xe0a53c, 0x2f7f7c, 0x6d8a4a][i % 6], mark: 0, glow: 0.4 * p.glow })), 'near') // (red, white, blue and green among them, as the teams)
   if (far) add('clump', ready || clumps(people, far), 'far')
   let level = 'near', share = 1
   const upTo = (a, v) => { let l = 0, h = a.length; while (l < h) { const m = (l + h) >> 1; a[m] <= v + 1e-6 ? (l = m + 1) : (h = m) } return l }
@@ -266,7 +289,9 @@ export function crowd(T, people, { far = 4000, ready } = {}) { // ready: clumps(
   return {
     group,
     share(v) { share = v; set() }, version(v) { level = v; set() },
-    cheer(v) { shared.cheer.value = v }, wave(v) { shared.wave.value = v }, time(v) { shared.clock.value = v },
+    cheer(v) { shared.cheer.value = v }, leap(v) { shared.leap.value = v }, boo(v) { shared.boo.value = v }, look(x, z, v) { shared.look0.value.set(x, z, v) }, stir(x, z, reach, v) { shared.stir.value.set(x, z, reach, v) },
+    wave(v) { shared.wave.value = v }, time(v) { shared.clock.value = v },
+    someone: (k) => { const p = people[floor(k * upTo(people.map((p) => p.when), share))]; return p && [p.x, p.z] }, // one of those who are there
     lamp(v) { shared.lamp.value.setRGB(1.75 * v, 0.78 * v, 0.27 * v) }, // 0 by day to about 1 after dark, as the lamps of the buildings
     dispose() { for (const q of sets) { q.g.dispose(); q.o.material.dispose() } },
     cost: () => ({ people: level === 'near' ? upTo(people.map((p) => p.when), share) * (share > 0) : sets.filter((q) => q.version === level).reduce((n, q) => n + q.g.instanceCount, 0), triangles: group.children.reduce((n, o) => n + (o.userData.triangles || 0), 0), draws: group.children.filter((o) => o.visible).length, bytes: sets.reduce((n, q) => n + q.bytes, 0) }),
