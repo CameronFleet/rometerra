@@ -1344,7 +1344,7 @@ export function* createView(canvas, state) {
       else {
         rig.resolve(p, eye, ease)
         // (Zoomed right out in a shop it stood over the room, between its walls and the roof, and saw nothing but a wall's top.)
-        if (room?.type === 'shop') eye.y = Math.min(eye.y, feetAt(p.x, p.z) + 2.9)
+        if (room?.type === 'shop') eye.y = Math.min(eye.y, feetAt(p.x, p.z) + 3.6)
         // (An open court of the simpler kind: not into the houses and walls next to it either.)
         if (room?.style === 'court' || room?.style === 'precinct') {
           const free = Math.max(reach(blockers, origin, eye), Math.min(1, 1.2 / eye.distanceTo(origin)))
