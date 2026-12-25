@@ -1,4 +1,6 @@
-import { questSend, shapesOf } from '../../arena.js'
+import { Vector3 } from 'three'
+import { questSend, safeSpot, shapesOf } from '../../arena.js'
+import { inShape } from '../../foes.js'
 import { applyGoods } from '../store.js'
 import { bout, careful, definition, radius } from './bout.js'
 import { paving } from './paving.js'
@@ -53,9 +55,11 @@ export function fight(ctx, spec) {
     }
     function tap({point,object}) {
       if (disposed || !point) return
-      const p = project(view.lens,point)
-      const near = f => {
-        const a = view.target(f)
+      // A story may film the ring through a lens of its own: measure the touch in the picture he sees.
+      const lens = spec.lens?.() || view.lens
+      const p = project(lens,point)
+      const near = (f,y=1.14) => {
+        const a = project(lens,view.root.localToWorld(new Vector3(f.x,y,f.z)))
         return Math.hypot(p.x-a.x,p.y-a.y)
       }
       const live = q.foes.filter(f => f.hp>0).sort((a,b)=>near(a)-near(b))
@@ -71,9 +75,12 @@ export function fight(ctx, spec) {
       let owner = object
       while (owner && owner.parent !== view.root) owner = owner.parent
       const f = live.find(f=>f.name===owner?.name)
+      // Someone standing in front of the way out must not swallow the step that saves him.
+      const out = warning && shapesOf(q).some(t=>inShape(t,me.x,me.z)) && safeSpot(q,me,{react:0})
+      if (out && near(out,0)<=30 && near(out,0)<=near(live[0])) return game.walk(out)
       if (near(live[0])<=22 || f && !warning) return game.attack(f || live[0])
       // Project back through clothing or paint onto the local paving.
-      const eye = view.root.worldToLocal(view.lens.position.clone())
+      const eye = view.root.worldToLocal(lens.position.clone())
       const hit = view.root.worldToLocal(point.clone())
       if (eye.y<=hit.y) return
       const dest = eye.clone().lerp(hit,eye.y/(eye.y-hit.y))

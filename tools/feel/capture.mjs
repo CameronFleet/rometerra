@@ -101,7 +101,7 @@ function decision([key,id,second]) {
   if (v.film) return {id:v.id,key:'skip',film:true}
   const world=v.world
   if (!world) return
-  if (v.verb==='Retry' && !v.busy) return {id:v.id,key:'button'}
+  if ((v.verb==='Retry' || v.retry) && !v.busy) return {id:v.id,key:'button'}
   const d=f.decide?.(world,v,second,f.guide?.(v,second)) || world.decision
   if (d) {
     if (d.kind==='wait' || d.kind==='won') return
