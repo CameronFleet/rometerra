@@ -11,7 +11,7 @@ export const stations = [
   { id: 'jar', kind: 'jar', lot: 'emporium', u: PILE.u, v: PILE.v + 1.05, y: F, yaw: PI, near: (u, v) => abs(u - PILE.u) < 2.6 && v > PILE.v - 2 && v < PILE.v + 4 },
   { id: 'coin', kind: 'coin', lot: 'moneta', u: ANVILS.b[0], v: ANVILS.b[1] - 0.95, y: F, yaw: 0, near: (u, v) => hypot(u - ANVILS.b[0], v - ANVILS.b[1]) < 3 && u > 4.8 },
 ]
-export const lookFrom = { crane: [2.18, 0.42, 17, 0.12], jar: [-2.69, 0.3, 12], coin: [0.4, 0.3, 10.5] }
+export const lookFrom = { crane: [2.18, 0.42, 17, 0.12], jar: [-2.69, 0.3, 12], coin: [0.12, 0.36, 10.5] }
 export const noise = { jar: [900, 0.06, 0.25, 210], clang: [2300, 0.16, 0.5, 620] }
 
 export const jobs = ({ T, REST, to, pace, swing, turnTo, bendDown, noise, handAt, ahead, thing, lotOf, finish, leave, clamp, ease, mix, wrap }) => {
@@ -65,9 +65,10 @@ export const jobs = ({ T, REST, to, pace, swing, turnTo, bendDown, noise, handAt
     start(c) {
       c.g = lotOf('moneta')?.sim.groups.find((g) => g.does === 'mint' && g.free)
       if (!c.g) return leave()
+      c.g.mates = true
       to('take')
     },
-    end(c) { if (c.g) c.g.guest = false },
+    end(c) { if (c.g) c.g.guest = c.g.mates = false },
     step(c, dt) {
       const at = c.at, g = c.g
       if (at === 'take' || at === 'down') {

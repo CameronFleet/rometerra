@@ -266,7 +266,7 @@ export function peopleView(root) {
     for (const { l, q, d } of list) {
       const e = l.sim.poseOf(q), [X, Z] = world(l, e.X, e.Z)
       q.drawn = false
-      if (!q.puppet && clear(X, Z)) continue // (between the lens and him)
+      if (!q.puppet && !q.place.group?.mates && clear(X, Z)) continue // (between the lens and him; mates: they work with him, and stay)
       const near = d < LIMITS.close && full < most, set = (sets[q.dress] || sets.tunic)[near ? 0 : 1], size = q.size * Math.min(1, (reach - d) / 6)
       if (set.n >= set.max) continue
       if (near) full++

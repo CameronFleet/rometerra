@@ -2,7 +2,7 @@
 export const text = {
   crane: ['Turn the crane', 'Lean on a bar'],
   jar: ['Carry jars', 'To the store'],
-  coin: ['Strike coins', 'Take the hammer'],
+  coin: ['Strike coins', 'Take a hammer'],
   done: {
     crane: 'Six jars down, none broken.',
     coin: 'Three new denarii, for the treasury.',

@@ -201,8 +201,8 @@ const HOLDER = [0.98, 0.05, -PI / 2], FEEDER = [-1.0, 0.0, PI / 2]
 const moneta = () => [
   ...crew('a', 1, [['strike', 0, -0.95, 0, RUST], ['hold', ...HOLDER, BLUE, F + 0.32], ['feed', ...FEEDER, GREEN]]),
   ...crew('b', 4, [['hold', ...HOLDER, GOLD, F + 0.32], ['feed', ...FEEDER, WINE]]),
-  { id: 'moneta-write-6', x: 9.7, z: 3.1, y: F, yaw: -PI / 2 - 0.5, does: 'write', stays: true, stands: true, look: man(WOOL), first: true },
-  { id: 'moneta-carry-7', x: 10.9, z: -1.2, y: F, yaw: 0, does: 'carry', load: 'basket', path: [[10.9, -1.2], [10.9, 5.5]], look: man(BLUE) },
+  { id: 'moneta-write-6', x: 9.9, z: -0.3, y: F, yaw: -PI / 2 + 0.6, does: 'write', stays: true, stands: true, look: man(WOOL), first: true },
+  { id: 'moneta-carry-7', x: 10.9, z: -1.2, y: F, yaw: 0, does: 'carry', load: 'basket', path: [[10.9, -1.2], [10.9, 1.8]], look: man(BLUE) },
 ]
 export const places = { emporium: { list: emporium, laid: F }, moneta: { list: moneta, laid: F } }
 
