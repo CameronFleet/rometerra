@@ -156,7 +156,7 @@ async function play(width,height) {
   const {x,z}=story.places?.[story.start?.place] || {}
   const save=adapter.seed?.({x,z}) || {...fresh(),x,z,tips:255}
   if (!adapters[id]) delete save.intro
-  let last='',stale='',silent=0,repeat=0,progress=Date.now(),rows=[]
+  let last='',stale='',silent=0,repeat=0,progress=Date.now(),since=Date.now(),rows=[]
   const collect=async()=>{
     const data=await page.evaluate(()=>({rows:window.__feel?.rows,errors:window.__feel?.errors}))
     rows=data.rows || []
@@ -218,12 +218,15 @@ async function play(width,height) {
           break
         }
         last=step
+        since=Date.now()
         console.log(elapsed(),device,last,key)
         if (i%3===0) await collect()
       }
       const label=step+' '+key
       repeat=label===stale ? repeat+1 : 0
-      if (repeat>14) throw Error('Stalled on '+label)
+      // Walking out of a wide mark takes many taps on the same spot. A fight has its own limit.
+      if (repeat>14 && !fight) throw Error('Stalled on '+label)
+      if (fight && Date.now()-since>(process.env.FEEL_SLOW ? 200000 : 130000)) throw Error('The fight does not end: '+label)
       stale=label
       progress=Date.now()
       if (key==='go') { await go() ; continue }
