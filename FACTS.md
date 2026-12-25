@@ -492,3 +492,13 @@ The Basilica Ulpia with its libraries, and the round court of Trajan's forum.
 | schoolAnywhere | Lessons in colonnades and other public places; pupils write on tablets, show their work, are praised or corrected. | Known | [Education in ancient Rome](https://en.wikipedia.org/wiki/Education_in_ancient_Rome) |
 
 Invented: all the people, the order in which the boys stand up, the old man who waits, that Lucius may take a roll himself.
+
+The Forum of Caesar.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| caesarShops | Shops on the west side; a pillared hall called Basilica Argentaria. | Known, but later than 49 BC; the forum was dedicated in 46 BC | [Forum of Caesar](https://en.wikipedia.org/wiki/Forum_of_Caesar) |
+| moneyChangers | Money changers worked at stalls and shops in the forum and judged coins by sight and touch. | Known; that one had his table in this hall is likely from its name | [Banking in ancient Rome](https://en.wikipedia.org/wiki/Banking_in_ancient_Rome) |
+| coinRing | A coin is looked at, thrown down and listened to. | Known, about AD 100 | Epictetus, Discourses 1.20: the assayer uses sight, touch, smell and last hearing; "He throws the coin down, and observes the sound": [English text](http://classics.mit.edu/Epictetus/discourses.mb.txt) |
+
+Invented: the changer, those who bargain and what they bargain about, that they shake hands on it, that one of Lucius's three coins is bad.

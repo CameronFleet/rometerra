@@ -168,3 +168,74 @@ places.forumtrajan = { ...about('forumtrajan', 60), list: () => [
   { id: 'forumtrajan-wait-7', x: 40.4, z: -19.2, y: COURT, yaw: 0.9, does: 'wait', stays: true, look: man(RUST, { hair: GREY }) }, // (who brought a boy, and takes him home)
   { id: 'forumtrajan-sweep-8', x: 33, z: -34.6, y: COURT, yaw: PI, does: 'sweep', path: [[31, -26], [31, -38]], look: man(GREEN) },
 ] }
+
+// ---- The Forum of Caesar: a money changer at his table in the pillared hall tries coin after coin by its ring; across tables and in the
+// shops people bargain. What it costs is not told.
+const WALK = 0.51, BANK = 1.36
+export const BENCH = [-11.35, -32], TOPS = BANK + 0.95, RING = 9 // the changer's table (hallThings, caesar.js), its height, seconds to a coin
+const OLD = -32.36, NEW = -31.76, DROP = -32.04, NEAR = -11.16 // along the table: the two heaps, and where a coin is let fall; how far across, on the changer's side
+export const ACROSS = -11.58 // and on Lucius's
+const V = (x, y, z) => ({ x, y, z })
+// Along a list of [second, point]: where a thing is at second t.
+const along = (keys, t, p = {}) => { let i = 0; while (i < keys.length - 2 && t >= keys[i + 1][0]) i++; const [a, A] = keys[i], [b, B] = keys[i + 1], k = ease((t - a) / (b - a)); p.x = mix(A.x, B.x, k); p.y = mix(A.y, B.y, k); p.z = mix(A.z, B.z, k); return p }
+// The way of one coin: off the first heap, up before his eyes, let fall, and onto the other. x: whose side of the table.
+export const coinWay = (t, eye, x, p = {}) => {
+  if (t > 4.3 && t < 5.6) { const u = t - 4.3; p.x = x; p.z = DROP; p.y = TOPS + 0.05 + (u < 0.28 ? 0.34 * (1 - (u / 0.28) ** 2) : 0.11 * abs(sin((u - 0.28) * 9)) * max(0, 1 - (u - 0.28) / 0.8)); return p }
+  const at = (z, y) => V(x, TOPS + y, z)
+  return along([[0.9, at(OLD, 0.05)], [1.8, eye], [3.3, eye], [4.2, at(DROP, 0.36)], [4.3, at(DROP, 0.36)], [5.6, at(DROP, 0.05)], [6.2, at(DROP, 0.05)], [7.2, at(NEW, 0.05)], [9, at(NEW, 0.05)]], max(0.9, t), p)
+}
+export const heaps = (put, x) => { put('foracoins', x, TOPS, OLD); put('foracoins', x, TOPS, NEW, 1.2) }
+routines.changer = {
+  stay: [600, 900], works: true,
+  coin(q, o) { const e = from(o, 0.34, 0.04, o.y + 1.42 * q.size, {}); return coinWay(q.t % RING, e, NEAR) },
+  pose(q, o) {
+    idle(q, o); const t = q.t % RING, S = q.size
+    o.lean = 0.36 - 0.24 * pulse(t, 1.4, 3.6); arms(o, -0.62, -0.75, 0.05)
+    if (q.place.guest) { o.lean = 0.1; o.head = 0.3 * sin(q.t); arms(o, -0.55, -1.7, -0.2); return } // (he lets Lucius try)
+    const A = { ...o }, p = routines.changer.coin(q, o), k = t < 4.4 || t > 5.4 ? ease((t - 0.1) / 0.6) * (1 - ease((t - 7.5) / 0.6)) : 1
+    hand(o, 1, t > 4.3 && t < 5.7 ? V(NEAR, TOPS + 0.4, DROP) : V(p.x, p.y + 0.05, p.z), S); for (const l of ['armR', 'elbR', 'outR']) o[l] = mix(A[l], o[l], k)
+    o.head = 0.42 * pulse(t, 4.5, 5.7, 0.25) // (an ear to it)
+  },
+  prop(q, o, put) {
+    heaps(put, NEAR)
+    if (!q.place.guest) { const p = routines.changer.coin(q, o); put('foracoin', p.x, p.y, p.z, 0, pulse(q.t % RING, 1.4, 3.8) * 1.2) }
+  },
+}
+// Two face each other over a price: one names it, the other will not have it, and at last they shake hands. The first is the seller; item: what he shows.
+export const DEAL = 26
+routines.bargain = {
+  stay: [600, 900], group: 2, most: 2, works: true,
+  start(g) { g.q = 0 },
+  step(g, dt) { g.q = (g.q + dt) % DEAL },
+  pose(q, o, g) {
+    const me = g.places.indexOf(q.place), other = g.places[1 - me], u = g.q, turn = floor(u / 4.4), v = u % 4.4, S = q.size
+    idle(q, o); o.yaw = atan2(other.x - o.X, other.z - o.Z); o.head = 0.1 * sin(q.t); o.armR = o.armL = 0; o.elbR = o.elbL = -0.15; o.outR = o.outL = 0.08
+    const talk = turn < 5, mine = talk && turn % 2 === me, b = sin(u * 6.5)
+    if (mine) { const k = pulse(v, 0.2, 3.5); blend(o, me ? { armR: -1.25 + 0.12 * b, elbR: -0.75, outR: 0.15, lean: 0.14 } : { armR: -0.85 + 0.15 * b, elbR: -1.0, outR: 0.55, lean: 0.08 }, k) }
+    else if (talk) { o.head += 0.36 * sin(u * 6) * pulse(v, 1.6, 3, 0.3); if (me) blend(o, { armR: -0.55, armL: -0.55, elbR: -1.75, elbL: -1.75, outR: -0.25, outL: -0.25, lean: -0.05 }, pulse(v, 0.3, 3.9)); else blend(o, { armR: -0.9, elbR: -1.5, outR: 0.6, lean: -0.08 }, pulse(v, 1.8, 3.4)) }
+    const deal = pulse(u, 22.2, 24.6, 0.6)
+    if (deal > 0) {
+      const A = { ...o }, gap = hypot(other.x - q.x, other.z - q.z), near = max(0, gap - 1.12) / 2
+      o.lean = 0.12 + min(0.3, near * 0.9); o.X += min(near, q.place.table ? 0 : near) * sin(o.yaw); o.Z += min(near, q.place.table ? 0 : near) * cos(o.yaw)
+      const A2 = { ...o }; hand(o, 1, V((q.x + other.x) / 2, o.y + 1.02 + 0.05 * sin(u * 11), (q.z + other.z) / 2), S)
+      for (const l of ['armR', 'elbR', 'outR']) o[l] = mix(A[l], o[l], deal); o.lean = mix(A.lean, A2.lean, deal); o.X = mix(A.X, A2.X, deal); o.Z = mix(A.Z, A2.Z, deal)
+    }
+    if (!me && q.place.item) { const A = { ...o }; hand(o, -1, from(o, 0.42, -0.12, o.y + (1.05 + 0.3 * pulse(v, 0.4, 3.2) * (talk && !turn % 2 ? 1 : 0.4)) * S, {}), S); void A }
+  },
+  prop(q, o, put) { if (!q.place.item) return; const h = handOf(o, -1, q.size); put(q.place.item, h.x, h.y + 0.05, h.z, o.yaw, -1.1) },
+}
+const deal = (id, i, a, b, y, looks, more) => [a, b].map(([x, z], k) => ({ id: `${id}-bargain-${i + k}`, x, z, y, yaw: atan2([a, b][1 - k][0] - x, [a, b][1 - k][1] - z), does: 'bargain', with: `${id}-bargain-${i + 1 - k}`, stays: true, first: true, look: looks[k], ...(k ? {} : more), table: more?.table }))
+places.caesarforum = { ...about('caesarforum', 45), list: () => [
+  { id: 'caesarforum-changer-1', x: -10.76, z: -32, y: BANK, yaw: -PI / 2, does: 'changer', stays: true, first: true, look: man(WOOL, { hair: GREY }) },
+  ...deal('caesarforum', 2, [-15.7, -30.62], [-15.7, -29.15], BANK, [man(GREEN), man(RED)], { table: true }),
+  ...deal('caesarforum', 4, [-20.2, 7.7], [-18.95, 7.9], WALK, [man(BLUE), man(GOLD)], { item: 'foracoin' }), // the gem cutter's
+  ...deal('caesarforum', 6, [-20.1, -1.55], [-18.85, -1.75], WALK, [man(WINE), { dress: 'long', c: 0x9fc0c4, hair: 0x3a1f1c }], { item: 'rosewreath' }),
+  { id: 'caesarforum-carry-8', x: -11.8, z: 24, y: WALK, yaw: PI, does: 'carry', load: 'basket', path: [[-11.8, 24], [-11.8, 10]], look: man(RUST) },
+  { id: 'caesarforum-sweep-9', x: 17.5, z: 24, y: WALK, yaw: PI, does: 'sweep', path: [[17.5, 24], [17.5, 14]], look: man(GREEN) },
+] }
+makers.push((one, { BRONZE }) => {
+  const SILVER = 0xd8d4c8, LEAFY = 0x5f7a3a, ROSE = 0xc4566a
+  one('foracoin', (m) => m.lathe([[0.034, 0, 0, 0.85, SILVER], [0.034, 0.012, 0, 1.15, SILVER], [0, 0.012]], 7))
+  one('foracoins', (m) => { for (const [x, z, h] of [[0, 0, 0.07], [0.09, 0.03, 0.05], [-0.07, 0.07, 0.035], [0.03, -0.09, 0.055]]) m.lathe([[0.036, 0, 0, 0.8, h > 0.05 ? SILVER : BRONZE], [0.036, h, 0, 1.1, h > 0.05 ? SILVER : BRONZE], [0, h]], 6, { x, z }) })
+  one('rosewreath', (m) => { for (let i = 0; i < 9; i++) { const a = (i * 2 * PI) / 9; m.box(0.19 * cos(a), 0, 0.19 * sin(a), 0.1, 0.08, 0.1, 0, 1, i % 3 ? LEAFY : ROSE) } })
+})

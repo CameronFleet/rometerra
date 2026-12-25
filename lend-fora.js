@@ -1,5 +1,5 @@
 // What Lucius does at the forums of Trajan, Augustus, Nerva, Caesar and Peace, the Basilica Ulpia and its libraries: see lend.js, which takes these in.
-import { CASE, LEAF, openRoll } from './living-fora.js'
+import { CASE, LEAF, openRoll, BENCH, TOPS, coinWay, heaps, ACROSS, RING } from './living-fora.js'
 export { text } from './quests/text-fora.js'
 const { sin, cos, abs, min, max, PI } = Math
 export const stations = [], lookFrom = {}, noise = {}
@@ -46,5 +46,36 @@ parts.push(({ T, REST, to, pace, turnTo, noise, ahead, finish, ease, mix }) => {
       const q = ahead(...BOOK, c); openRoll(put, q.x, q.y + UP, q.z, c.yaw, 0.75, c.wide)
     },
     scene(put, q, th, c) { put('rollcase', CASE[0], 0.85, CASE[1], 0.4); if (!c?.held) put('bookroll', CASE[0], 0.85 + IN[1], CASE[1], 0, -PI / 2) },
+  } }
+})
+
+// ---- The Forum of Caesar: across the changer's table he tries three coins: a close look, let fall on the wood, an ear to it.
+stations.push({ id: 'ringcoin', kind: 'ringcoin', lot: 'caesarforum', u: BENCH[0] - 0.82, v: BENCH[1], y: SOLE, yaw: PI / 2, near: (u, v) => u > -15 && u < -11 && abs(v - BENCH[1]) < 2.3 })
+lookFrom.ringcoin = [1.0, 0.32, 6.5]
+noise.coinsilver = [4200, 0.35, 0.16, 0]
+noise.coindull = [900, 0.06, 0.3, 210]
+parts.push(({ T, REST, to, pace, turnTo, noise, lotOf, leave, finish, ease, mix }) => {
+  const BANK = 1.36, P = {}, E = {}, SECS = 7.4, eye = (c) => { E.x = c.q.u + 0.36; E.y = BANK + 1.3; E.z = c.q.v + 0.06; return E }
+  return { ringcoin: {
+    moves: true,
+    start(c) { c.man = lotOf('caesarforum')?.sim.people.find((q) => q.place.does === 'changer'); if (!c.man) return leave(); to('wait') },
+    end(c) { if (c.man) c.man.place.guest = false },
+    step(c, dt) {
+      const m = c.man, t = c.t % SECS, n = Math.floor(c.t / SECS)
+      pace(c.q.u, c.q.v, dt, 1, true); turnTo(c.q.yaw, dt); c.quick = 22
+      Object.assign(T, REST, { lean: 0.12, nod: 0.1 }); T.lx = 0.3; T.ly = 1.02; T.lz = 0.4
+      if (c.at === 'wait') { T.look = 0.2 * sin(c.t); if (m.t % RING > 7.3 || m.t % RING < 0.4) (m.place.guest = true), to('work'); return } // (until the man has laid his own coin down)
+      if (c.at === 'look') { T.look = -0.35; T.nod = 0; if (c.t > 1.2) finish(); return }
+      if (n > 2) return to('look')
+      const p = coinWay(t, eye(c), ACROSS, P), falls = t > 4.25 && t < 5.7, k = ease(t / 0.7) * (1 - ease((t - 6.9) / 0.5))
+      const x = p.x - c.u, z = p.z - c.v, y = falls ? TOPS + 0.4 : p.y + 0.05 // (he looks along +u: to his left is -v)
+      T.rx = mix(-0.35, -z, k); T.ry = mix(1.0, y - BANK, k); T.rz = mix(0.35, x - 0.03, k)
+      const look = ease((t - 1.4) / 0.4) * (1 - ease((t - 3.6) / 0.4)), ear = ease((t - 4.4) / 0.2) * (1 - ease((t - 5.7) / 0.3))
+      T.lean = 0.3 - 0.18 * look; T.nod = 0.18 - 0.05 * look; T.look = -0.45 * ear
+      if (n === 1) T.look += 0.3 * sin(t * 8) * ease((t - 5.4) / 0.2) * (1 - ease((t - 6.4) / 0.3)) // (that one is no good)
+      if (t > 4.58 && c.beat < n) (c.beat = n), noise(n === 1 ? 'coindull' : 'coinsilver')
+    },
+    props(c, put) { if (c.at !== 'work') return; const p = coinWay(c.t % SECS, eye(c), ACROSS, P), t = c.t % SECS; put('foracoin', p.x, p.y, p.z, 0, ease((t - 1.2) / 0.5) * (1 - ease((t - 3.4) / 0.6)) * 1.2) },
+    scene: (put) => heaps(put, ACROSS),
   } }
 })

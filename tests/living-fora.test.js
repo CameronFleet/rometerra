@@ -80,3 +80,11 @@ if (F.places.forumtrajan) test('the school: every boy has his turn, one at a tim
   assert.equal(had.size, 5)
   for (const q of g.members.slice(1)) assert.ok(q.size < g.members[0].size * 0.9)
 })
+if (F.places.caesarforum) test('the Forum of Caesar: the coin is in his fingers, and the hands that close a bargain meet', () => {
+  const { w, each } = swing('caesarforum', 120), gap = {}
+  let off = 0
+  each((q, o) => { const t = q.t % F.RING; if (q.place.does === 'changer' && ((t > 0.9 && t < 4.2) || (t > 6 && t < 7.1))) { const p = q.place.R.coin(q, o); off = Math.max(off, far(handOf(o, 1, q.size), { ...p, y: p.y + 0.05 })) } })
+  run(w, 60, () => { for (const g of w.groups) if (g.does === 'bargain' && g.q > 23 && g.q < 24.4) { const [a, b] = g.members.map((q) => handOf(w.poseOf(q), 1, q.size)); gap[g.places[0].id] = Math.max(gap[g.places[0].id] || 0, far(a, b)) } })
+  console.log({ off, gap })
+  assert.ok(off < 0.12, 'off the coin ' + off); assert.equal(Object.keys(gap).length, 3); assert.ok(Object.values(gap).every((d) => d < 0.25))
+})
