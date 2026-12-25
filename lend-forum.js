@@ -1,5 +1,5 @@
 // What Lucius does at the Forum: the Rostra, the Basilica Julia, Castor and the spring of Juturna: see lend.js, which takes these in.
-import { SPEAKER, HEARD, answerOf, BOARD } from './living-forum.js'
+import { SPEAKER, HEARD, answerOf, BOARD, KERB } from './living-forum.js'
 export { text } from './quests/text-forum.js'
 const { sin, cos, abs, min, max, hypot, atan2, floor, PI } = Math
 const SQUARE = 0.09
@@ -83,3 +83,41 @@ parts.push(({ T, REST, to, pace, turnTo, noise, lotOf, leave, finish, clamp, eas
     },
   },
 }))
+
+// ---- The spring of Juturna: he dips a jar over the kerb and sets it down full.
+stations.push({ id: 'water', kind: 'water', lot: 'juturna', u: 1.55, v: KERB, y: SQUARE, yaw: 0, near: (u, v) => abs(u - 1.7) < 2 && v < -2.9 && v > -6.4 })
+lookFrom.water = [2.4, 0.42, 9]
+noise.dip = [620, 0.5, 0.2, 0]
+noise.drip = [1500, 0.25, 0.08, 0]
+parts.push(({ T, REST, to, pace, turnTo, noise, ahead, lotOf, finish, ease, mix, clamp }) => {
+  const SIDE = [0.6, 0.02, 0.06], pot = (c, a, b, k) => { c.px = mix(a[0], b[0], k); c.py = mix(a[1], b[1], k) + 0.12 * Math.sin(PI * k); c.pz = mix(a[2], b[2], k) }
+  const HIGH = [0, 0.92, 0.42], WET = [0, 0.13, 0.98]
+  return { water: {
+    start(c) { c.px = SIDE[0]; c.py = SIDE[1]; c.pz = SIDE[2]; c.tilt = 0; to('take') },
+    step(c, dt) {
+      const t = c.t, grab = (k, low, side) => { // both hands on the pot (k), his back bent by low, turned to the side
+        Object.assign(T, REST, { lean: 0.98 * low, hipR: -1.0 * low, hipL: -0.8 * low, kneeR: 1.5 * low, kneeL: 1.4 * low, twist: 0.75 * side, nod: 0.12 * low })
+        T.rx = mix(REST.rx, c.px - 0.16, k); T.lx = mix(REST.lx, c.px + 0.16, k); T.ry = T.ly = mix(REST.ry, c.py + 0.27, k); T.rz = T.lz = mix(REST.rz, c.pz, k)
+      }
+      pace(c.q.u, c.q.v, dt, 1, true); turnTo(c.q.yaw, dt); c.quick = 18
+      if (c.at === 'take') { const up = ease((t - 0.7) / 0.7), low = ease(t / 0.6) * (1 - up); pot(c, SIDE, HIGH, up); grab(ease(t / 0.5), low, low); if (t > 1.5) to('dip'); return }
+      if (c.at === 'dip') {
+        const down = ease(t / 1) * (1 - ease((t - 2.2) / 1.1)); pot(c, HIGH, WET, down); c.tilt = 0.75 * ease((t - 0.3) / 0.7) * (1 - ease((t - 1.4) / 0.8))
+        grab(1, 1.08 * down, 0)
+        if (t > 0.9 && c.beat < 0) (c.beat = 0), noise('dip'); if (t > 2.5 && c.beat < 1) (c.beat = 1), noise('drip')
+        if (t > 3.5) to('look'); return
+      }
+      if (c.at === 'look') { const k = ease(t / 0.5) * (1 - ease((t - 1.5) / 0.5)); pot(c, HIGH, [-0.1, 1.05, 0.36], k); grab(1, 0, 0); T.nod = 0.22 * k; T.lean = -0.06; if (t > 2) to('set'); return }
+      const dn = ease(t / 0.8), low = dn * (1 - ease((t - 1.1) / 0.6)); pot(c, HIGH, SIDE, dn); grab(1 - ease((t - 1) / 0.4), low, low)
+      if (t > 0.8 && c.beat < 0) (c.beat = 0), noise('log1', 0.6)
+      if (t > 1.9) finish()
+    },
+    props(c, put) { const q = ahead(c.px, c.py, c.pz, c); put('waterpot', q.x, q.y, q.z, c.yaw, c.tilt, 0.85) },
+    scene(put, q, th, c) {
+      if (!c || !c.at || c.at === 'settle') put('waterpot', q.u + SIDE[0], SQUARE + SIDE[1], q.v + SIDE[2], 0, 0, 0.85)
+      const w = lotOf('juturna')?.sim.people.find((a) => a.home === 'fetch') // (her pot stays with her between standing and walking)
+      if (w?.drawn && !w.going && !(w.settled && w.blend > 0.5)) w.place.R.prop(w, w.pose, put)
+    },
+  } }
+})
+noise.log1 = [420, 0.06, 0.3, 130]

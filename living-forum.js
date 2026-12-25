@@ -205,3 +205,83 @@ makers.push((one, { W, PALE }) => {
   one('redman', (m) => m.lathe([[0.042, 0, 0, 0.85, 0x9a2f30], [0.042, 0.022, 0, 1, 0x9a2f30], [0.02, 0.036, 0, 1.1, 0x9a2f30], [0, 0.037]], 7))
   one('settle', (m) => { m.box(0, 0.46, 0, 0.42, 0.07, 0.38, 0, 1, PALE); for (const x of [-0.16, 0.16]) for (const z of [-0.14, 0.14]) m.box(x, 0.21, z, 0.055, 0.43, 0.055, 0, 0.9, W) })
 })
+
+// ---- The spring of Juturna. One woman dips a jug over the kerb and fills the big pot beside her; another comes and goes with a pot on
+// her head. The place at the edge that the city's own map leads to, 1.2 m left of the middle, stays free.
+export const KERB = -3.4, DIP = -2.4 // how near they stand to the kerb, and where the water is dipped
+const JUG = 0.8, GRIP = 0.3, STORE = [0.8, -3.75], HOME = [-6.9, -9.0]
+// Along a list of [second, point, tilt]: where the pot's foot is at second u, and how far it is tipped.
+const along3 = (keys, u, p) => { let i = 0; while (i < keys.length - 2 && u >= keys[i + 1][0]) i++; const [t0, a, r] = keys[i], [t1, b, s] = keys[i + 1], k = ease((u - t0) / (t1 - t0)); between3(a, b, k, p); p.tilt = mix(r, s, k); return p }
+const V = (x, y, z) => ({ x, y, z })
+const holdPot = (o, p, S, wide = 0.17, sides = [1, -1]) => { for (const s of sides) hand(o, s, { x: p.x - s * wide * cos(o.yaw), y: p.y + GRIP * JUG, z: p.z + s * wide * sin(o.yaw) }, S) }
+routines.draw = {
+  stay: [600, 900], works: true, T: 15.5,
+  aim(q) {
+    const { x } = q.place, A = V(x + 0.1, 0.57, -2.86), B = V(x, 0.2, DIP), D = V(STORE[0] - 0.06, 0.82, STORE[1] + 0.3)
+    const u = q.t % 15.5, p = along3([[0.6, A, 0], [1.7, V(x, 0.62, -2.5), 0.3], [2.4, B, 0.7], [3.4, B, 0], [4.7, V(x, 0.98, -2.95), 0], [6.1, D, 0], [7, D, -1.5], [8.2, D, -1.5], [8.9, D, 0], [10.4, A, 0]], u, {})
+    p.u = u; p.k = ease(u / 0.6) * (1 - ease((u - 10.4) / 0.6)); p.low = ease((u - 0.7) / 1.4) * (1 - ease((u - 3.3) / 1.3)); p.turn = ease((u - 4.6) / 1.3) * (1 - ease((u - 8.9) / 1.3))
+    return p
+  },
+  pose(q, o) {
+    const p = routines.draw.aim(q), S = q.size
+    idle(q, o)
+    o.yaw = q.place.yaw + 1.75 * p.turn
+    const A = { ...o }
+    o.lean = 0.16 + 0.85 * p.low; o.y -= 0.24 * p.low; o.hipR = o.hipL = -0.75 * p.low; o.kneeR = o.kneeL = 1.15 * p.low; o.head = 0
+    holdPot(o, p, S)
+    for (const l of ['armR', 'armL', 'elbR', 'elbL', 'outR', 'outL', 'lean', 'head']) o[l] = mix(A[l], o[l], p.k)
+    blend(o, { armR: -2.15, elbR: -1.95, outR: -0.2, lean: -0.08 }, ease((p.u - 11.3) / 0.6) * (1 - ease((p.u - 13) / 0.6))) // the back of her hand over her brow
+  },
+  prop(q, o, put) {
+    const p = routines.draw.aim(q)
+    put('waterpot', STORE[0], SQUARE, STORE[1], 0.4, 0, 1.25); put('waterpot', HOME[0], SQUARE, HOME[1], 1, 0, 1.25) // (and the other woman's)
+    put('waterpot', p.x, p.y, p.z, p.turn ? 1.75 * p.turn : 0, p.tilt < 0 ? -p.tilt : p.tilt, JUG)
+    if (p.tilt < -1.1) put('trickle', STORE[0], 0.72, STORE[1], 0)
+  },
+}
+// To and fro with one pot: dipped at the spring, on her head to the big pot, tipped out there, and back under her arm.
+routines.fetch = {
+  stay: [30, 90], stand: true, keeps: true, rest: 9.6, pace: 0.85,
+  aim(q, o) {
+    const S = q.size, spring = q.z > -6.4, u = q.going || !q.settled ? -1 : q.t, hip = from(o, 0.08, -0.42, o.y + 0.82 * S, {}), head = from(o, 0, 0, o.y + 2.03 * S, {}), high = from(o, 0.42, 0, o.y + 1.62 * S, {}), mid = from(o, 0.5, 0, o.y + 0.95 * S, {})
+    let p
+    if (u < 0) p = { ...(q.full ? head : hip), tilt: 0 }
+    else if (spring) p = along3([[0.5, q.full ? head : hip, 0], [1.4, mid, 0], [2.4, V(o.X, 0.2, DIP), 0.7], [3.4, V(o.X, 0.2, DIP), 0], [4.7, mid, 0], [5.5, high, 0], [6.4, head, 0]], u, {}), (q.full = u > 5)
+    else p = along3([[0.6, head, 0], [1.5, high, 0], [2.6, V(HOME[0], 0.8, HOME[1] - 0.28), 0], [3.4, V(HOME[0], 0.8, HOME[1] - 0.28), 1.5], [4.8, V(HOME[0], 0.8, HOME[1] - 0.28), 1.5], [5.6, mid, 0], [6.6, hip, 0]], u, {}), (q.full = u < 4)
+    p.u = u; p.spring = spring; p.low = spring && u > 0 ? ease((u - 1.2) / 1.2) * (1 - ease((u - 3.4) / 1.2)) : 0
+    p.both = u < 0 ? 0 : ease((u - 0.5) / 0.6) * (1 - ease((u - (spring ? 6.6 : 5.9)) / 0.6))
+    return p
+  },
+  stepTo(q, o) { // up to the kerb, or to the big pot, and back
+    const u = q.going || !q.settled ? 0 : q.t, k = ease(u / 1.2) * (1 - ease((u - 7) / 1.3)), spring = q.z > -6.4
+    const yaw = spring ? 0 : atan2(HOME[0] - q.x, HOME[1] - q.z), far = spring ? KERB - q.z : hypot(HOME[0] - q.x, HOME[1] - q.z) - 0.62
+    o.yaw += wrap(yaw - o.yaw) * ease(u / 0.8) * (u ? 1 : 0)
+    o.X += far * k * (spring ? 0 : sin(yaw)); o.Z += far * k * (spring ? 1 : cos(yaw))
+    if (u && ((u < 1.2) || (u > 7 && u < 8.3))) stride(o, u * 5, 0.5)
+  },
+  pose(q, o) {
+    routines.fetch.stepTo(q, o)
+    const p = routines.fetch.aim(q, { ...o }), S = q.size, legs = { hipR: o.hipR, hipL: o.hipL, kneeR: o.kneeR, kneeL: o.kneeL }
+    o.lean = 0.02 + 0.98 * p.low; o.y -= 0.24 * p.low
+    o.hipR = legs.hipR - 0.75 * p.low; o.hipL = legs.hipL - 0.75 * p.low; o.kneeR = legs.kneeR + 1.15 * p.low; o.kneeL = legs.kneeL + 1.15 * p.low
+    o.head = p.both || q.going ? 0 : 0.5 * sin(q.t * 0.7)
+    // One hand steadies it on her head; under her arm the left holds it.
+    if (q.full) hand(o, 1, from(o, 0.06, 0.16, o.y + 2.16 * S, {}), S); else hand(o, -1, from(o, 0.3, -0.42, o.y + 1.02 * S, {}), S)
+    if (p.both > 0) { const A = { ...o }; holdPot(o, p, S); for (const l of ['armR', 'armL', 'elbR', 'elbL', 'outR', 'outL']) o[l] = mix(A[l], o[l], p.both) }
+  },
+  prop(q, o, put) {
+    const p = routines.fetch.aim(q, { ...o })
+    put('waterpot', p.x, p.y, p.z, o.yaw, p.tilt, JUG)
+    if (p.tilt > 1.2) put('trickle', HOME[0], 0.72, HOME[1], 0)
+  },
+}
+const woman = (c, hair) => ({ dress: 'long', c, hair })
+places.juturna = { ...about('juturna', 14), list: () => [
+  { id: 'juturna-draw-1', x: 0.12, z: KERB, y: SQUARE, yaw: 0, does: 'draw', stays: true, first: true, look: woman(0x3b8a86, 0x3a1f1c) },
+  { id: 'juturna-fetch-2', x: -2.75, z: -4.6, y: SQUARE, yaw: 0, does: 'fetch', path: [[-2.75, -4.6], [-6.4, -8.4]], first: true, look: woman(0xd98a7a, 0x6a4028) },
+] }
+makers.push((one, { BRONZE }) => {
+  const CLAY = 0xc56b3c, PALE = 0xe0a06a
+  one('waterpot', (m) => { m.lathe([[0.1, 0, 0, 0.8, CLAY], [0.19, 0.2, 0, 1, CLAY], [0.2, 0.3, 0, 1.05, PALE], [0.17, 0.37, 0, 1, CLAY], [0.075, 0.45, 0, 1, CLAY], [0.12, 0.54, 0, 0.5, 0x2f6f78], [0, 0.5]], 8); for (const s of [-1, 1]) m.quad([s * 0.08, 0.5, 0.025], [s * 0.22, 0.44, 0.025], [s * 0.2, 0.3, 0.025], [s * 0.17, 0.33, 0.025], 0, 0.85, CLAY) })
+  one('trickle', (m) => { m.box(0, 0.06, 0, 0.05, 0.26, 0.05, 0, 1.1, 0x8fd2d6) })
+})

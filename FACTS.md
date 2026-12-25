@@ -392,3 +392,12 @@ The Basilica Julia. The hall shown is the one Augustus finished; in January 49 B
 | latrunculi | A game of small stones on a grid, the “little soldiers”. | The game is known in Varro’s time; that this board was for it is likely | [Ludus latrunculorum](https://en.wikipedia.org/wiki/Ludus_latrunculorum): Varro, a contemporary of Lucius, mentions it and its grid. Its rules are lost. A step to the next square is one modern idea. |
 
 Invented: the pleaders, what they argue about (never told), the scribes and the clerk with his basket; the two players, their colours, each keeping to his own side of the board; that Lucius may move for one of them. Nobody plays for money, and nobody wins.
+
+The spring of Juturna.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| juturnaWater | People fetch water at this spring. | Its water was held to be especially wholesome: known. That people drew it at the basin’s edge is likely | [Platner and Ashby, Lacus Iuturnae](https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Lacus_Juturnae.html), citing Frontinus 4. |
+| jarOnHead | A woman carries an earthenware jar of water on her head. | Known from a poem, about 16 BC | Propertius 4.4: Tarpeia draws water and the jar weighs on her head: [English text](https://www.poetryintranslation.com/PITBR/Latin/PropertiusBkFour.php). |
+
+Invented: the two women, their big pots and where these stand; that the jug is tipped out into them; that Lucius dips a jar. Men fetched water too; that it is women here is our choice.

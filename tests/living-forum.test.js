@@ -80,3 +80,19 @@ if (F.places.works) test('the Basilica Julia: the hand is on the stone, no two o
   console.log('latro', off, turns)
   assert.ok(Math.max(...off) < 0.12, off + ''); assert.ok(Math.min(...turns) > 20)
 })
+if (F.places.juturna) test('the spring: hands on the pot, it is dipped into the basin, carried on her head, and never jumps', () => {
+  const w = make(lot('juturna')), off = {}, last = new Map(), wet = new Set(), on = new Set()
+  let jump = 0
+  run(w, 300, () => {
+    for (const q of w.people) {
+      const o = w.poseOf(q), R = q.place.R; if (!q.settled || q.blend < 1) { last.delete(q); continue }
+      const p = R.aim(q, { ...o }), was = last.get(q); if (was) jump = Math.max(jump, far(p, was)); last.set(q, { ...p })
+      if (p.y < 0.25 && p.z > F.KERB + 0.8) wet.add(q.id)
+      if (p.y > 1.8) on.add(q.id)
+      const k = p.k ?? p.both; if (k > 0.98) off[q.id] = Math.max(off[q.id] || 0, ...[1, -1].map((s) => Math.abs(Math.hypot(handOf(o, s, q.size).x - p.x, handOf(o, s, q.size).z - p.z) - 0.17)))
+    }
+  })
+  console.log({ off, jump: +jump.toFixed(3), wet: [...wet], on: [...on] })
+  assert.equal(wet.size, 2); assert.deepEqual([...on], ['juturna-fetch-2']); assert.ok(jump < 0.25, 'jump ' + jump)
+  for (const [k, d] of Object.entries(off)) assert.ok(d < 0.17, k + ' ' + d)
+})
