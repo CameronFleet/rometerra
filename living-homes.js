@@ -94,7 +94,7 @@ Object.assign(routines, {
       const me = g.members.indexOf(q), now = routines.hdine.turn(g), u = g.t % 6.4, { role } = q.place, S = q.size, lies = role === 'lie', main = g.places.findIndex((b) => b.role === 'stand')
       const says = main >= 0 && floor(g.t / 6.4) % 4 < 2 ? main : now, talk = me === says ? pulse(u, 0.2, 0.9, 5.4, 6.2) : 0, b = sin(g.t * 5.3 + q.seed)
       if (lies) { // on his front, up on his left elbow, his feet away from the table
-        o.y += 0.2 - 0.95; o.pitch = 1.5; o.lean = -0.72 - 0.12 * talk + 0.025 * sin(q.t * 1.3 + q.seed); o.hipR = -0.05; o.kneeR = 0.3 + 0.5 * ease(sin(q.t * 0.5 + q.seed) * 3 - 1.6); o.kneeL = q.place.bent || 0.12; if (q.place.bent) o.kneeR += q.place.bent
+        o.y += 0.2 - 0.95; o.pitch = 1.5; o.lean = -0.72 - 0.12 * talk + 0.025 * sin(q.t * 1.3 + q.seed); o.hipR = -0.05; o.kneeR = 0.3 + 0.5 * ease(sin(q.t * 0.5 + q.seed) * 3 - 1.6); o.kneeL = 0.12
       } else if (role === 'sit') seated(o), (o.lean = 0.04 + 0.12 * talk)
       else idle(q, o)
       const other = g.members[me === says ? (me + 1 + floor(g.t / 2.1) % max(1, g.n - 1)) % g.n : says], face = other && other !== q ? clamp(wrap(atan2(other.x - o.X, other.z - o.Z) - o.yaw), -1.05, 1.05) : 0
@@ -271,9 +271,9 @@ export const BOARD = [-12.7, -7.4], WAY = [[-8.3, -8.75], [-6.65, -9.95], [-5.75
   ] }
 }
 
-// ---------------------------------------------------------------- The rented house of Caelius. The party isn't quite over: three guests are left on the couches, and somebody brings them the last of the food.
+// ---------------------------------------------------------------- The rented house of Caelius. The party isn't quite over: three guests still sit on the couches, and somebody brings them the last of the food.
 places['house-caelius'] = { ...about('house-caelius'), list: () => [
-  { id: 'house-caelius-dine-1', x: 2.95, z: -7.7, y: F + 0.65, yaw: -0.25, does: 'hdine', role: 'lie', bent: 0.9, stays: true, look: man(BLUE), first: true },
+  { id: 'house-caelius-dine-1', x: 2.88, z: -7.42, y: F + 0.62, yaw: -0.25, does: 'hdine', role: 'sit', stays: true, look: man(BLUE), first: true },
   { id: 'house-caelius-dine-2', x: -3.45, z: -7.4, y: F + 0.62, yaw: 0.2, does: 'hdine', role: 'sit', stays: true, with: 'house-caelius-dine-1', look: man(GOLD), first: true },
   { id: 'house-caelius-dine-3', x: -2.5, z: -7.4, y: F + 0.62, yaw: 0.3, does: 'hdine', role: 'sit', stays: true, with: 'house-caelius-dine-1', look: man(0xd98a7a), first: true },
   { id: 'house-caelius-serve-4', x: 2.6, z: -2.6, y: F, yaw: PI, does: 'hserve', path: [[2.6, -2.6], [-1, -5.6]], look: man(GREEN), first: true },
