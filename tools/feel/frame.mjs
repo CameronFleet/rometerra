@@ -144,7 +144,10 @@ export function inspect({ctx,scene,camera,hero,people,targets,test,film,feel={},
   const below=o=>o.matrixWorld.elements[13]<-30
   const indoors=feel.room || document.body?.hasAttribute?.('data-story-room') || below(camera) ||
     below(ctx.scene) || ctx.scene.children.some(o=>o.visible && o.isGroup && below(o))
-  const room=indoors ? roomGrid(T,meshes.filter(o=>where(o)==='story'),camera,boxes,w,h) : undefined
+  // A room built for the story lies far below the street: only its own walls count there. A scene in one of the
+  // city's great rooms (a bath, the passage of the Colosseum) is closed by the walls of that building.
+  const cityRoom=!below(camera) && !below(ctx.scene) && !ctx.scene.children.some(o=>o.visible && o.isGroup && below(o))
+  const room=indoors ? roomGrid(T,meshes.filter(o=>where(o)==='story' || cityRoom),camera,boxes,w,h) : undefined
   const cells=grid && !indoors ? foreground(T,meshes,camera,points,ctx) : []
   return {w,h,film:!!film,feel,pitch,cells,room,boxes,hints,points,eye:camera.position.toArray(),lens:camera.fov,meshes:meshes.length}
 }

@@ -4,7 +4,7 @@ export const on = {
   saturn: true,
   feud: false,
   water: true,
-  widow: false,
+  widow: true,
   jupiter: false,
   beans: false,
   horse: false,
