@@ -9,6 +9,7 @@
 //   text      { kind: [title, note], done: { kind: line } }
 //   jobs(kit) { kind: { start(c), step(c, dt), props(c, put), end(c), scene(put, q, th, c), moves } }; scene: what lies there, each
 //             frame, c: he, if he is at it; moves: true: only where the people move too, so not with less motion. kit: see `kit`.
+//             button: the text of its own button instead of `stop`; tap(c, kind) -> true: what a press of it does
 import { walkable, nearest } from './world.js'
 import { busy } from './presence.js'
 import { lowMiddle } from './great.js'
@@ -94,7 +95,7 @@ export function lendStage(ctx) {
   document.head.append(style)
   label.addEventListener('click', (e) => (e.stopPropagation(), act(label.dataset.for)))
   const show = (kind) => {
-    const title = text[kind][0], note = (cur && text.halt[cur.kind]) || text[kind][1]
+    const title = text[kind][0], note = (cur && (kind === 'stop' || kind === 'leave') && text.halt[cur.kind]) || text[kind][1]
     if (label.dataset.for !== kind || label.lastChild.textContent !== note) (label.dataset.for = kind), (label.innerHTML = '<b></b><small></small>'), (label.firstChild.textContent = title), (label.lastChild.textContent = note)
     label.hidden = false
     const y = lowMiddle()[1]
@@ -177,6 +178,7 @@ export function lendStage(ctx) {
   function act(kind) {
     if (kind === 'stop' || kind === 'leave') return leave()
     if (kind === 'clap') return clap()
+    if (cur && JOBS[cur.kind].tap?.(cur, kind)) return // (a button that belongs to the work itself)
     if (cur || ctx.busy()) return
     const q = here(kind)
     if (!q) return
