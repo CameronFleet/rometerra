@@ -314,3 +314,59 @@ makers.push((one, { W, PALE, IRON }) => {
   one('rosehook', (m) => { m.box(0, 0, 0.02, 0.035, 0.035, 0.14, 0, 1, W); m.box(0, 0, 0.16, 0.012, 0.05, 0.16, 0, 1.3, IRON); m.box(0, -0.04, 0.24, 0.012, 0.09, 0.04, 0, 1.3, IRON) })
   one('rosesprig', (m) => { m.box(0, 0.1, 0, 0.02, 0.32, 0.02, 0, 1, 0x4f6a34); for (const [x, y, z] of [[0.05, 0.12, 0], [-0.05, 0.18, 0.02], [0, 0.05, 0.05]]) m.box(x, y, z, 0.09, 0.05, 0.07, 0, 1, 0x5f7a3a); m.box(0, 0.28, 0, 0.09, 0.08, 0.09, 0, 1.1, 0xc4566a) })
 })
+
+// ---- The Forum of Augustus: a man who cannot write well has a scribe put his request on paper. He tells it, the scribe asks, the sheet changes hands.
+export const PLEA = 26
+const level = (id, u, v) => great[id].height(u, v) ?? SQUARE
+routines.petition = { // the first place is the scribe's
+  stay: [600, 900], group: 2, most: 2, works: true,
+  start(g) { g.q = 0 },
+  step(g, dt) { g.q = (g.q + dt) % PLEA },
+  sheet(g) { const u = g.q; return u < 18.6 ? 'scribe' : u < 24.6 ? 'client' : null },
+  meet: (g, S, p = {}) => { const [a, b] = g.places; p.x = mix(a.x, b.x, 0.5); p.z = mix(a.z, b.z, 0.5); p.y = b.y + 1.12; return p },
+  pose(q, o, g) {
+    const u = g.q, me = g.places.indexOf(q.place), give = me ? pulse(u, 18, 19, 0.6) : pulse(u, 17.2, 18.9, 0.6), S = q.size
+    if (!me) {
+      ROUTINES.write.pose(q, o)
+      const ask = pulse(u, 7.6, 10.4) + pulse(u, 13.4, 14.8), idleNow = pulse(u, 19.4, 25.4)
+      blend(o, { armR: -1.5, elbR: -0.9, outR: 0.2, lean: 0.04, head: 0.12 * sin(u * 3) }, min(1, ask))
+      blend(o, { armR: -0.55, elbR: -0.8, armL: -0.55, elbL: -0.8, lean: 0.1, head: 0 }, idleNow)
+    } else {
+      idle(q, o); o.head = 0
+      const T = 2.6, n = floor(u / T), v = u % T, kind = floor(hash(n * 1.7 + g.seed) * 3), tell = pulse(u, 0.4, 7.4) + pulse(u, 9.6, 15.6), b = sin(u * 6)
+      const how = [{ armR: -1.15 + 0.14 * b, elbR: -0.6, outR: 0.2 }, { armR: -0.8 + 0.12 * b, armL: -0.8 + 0.12 * b, elbR: -1, elbL: -1, outR: 0.55, outL: 0.55 }, { armR: -0.85, elbR: -2.0, outR: -0.25, lean: 0.12 }][kind]
+      blend(o, how, min(1, tell) * pulse(v, 0, 2.1, 0.45))
+      o.lean += 0.08 * abs(sin(u * 4)) * pulse(u, 24, 25.6, 0.4) // (thanks)
+      const read = pulse(u, 19.8, 23.8)
+      if (read > 0) { const A = { ...o }, p = from(o, 0.4, 0, o.y + 1.16 * S, {}); for (const s of [1, -1]) hand(o, s, from(o, 0.38, s * 0.2, p.y, {}), S); for (const l of LIMBS) o[l] = mix(A[l], o[l], read); o.head = 0.2 * sin(u * 2.4) * read }
+    }
+    if (give > 0) { const A = { ...o }; o.lean = me ? 0.16 : 0.34; hand(o, 1, routines.petition.meet(g, S), S); for (const l of ['armR', 'elbR', 'outR', 'lean']) o[l] = mix(A[l], o[l], give) }
+  },
+  prop(q, o, put) {
+    const g = q.place.group, me = g.places.indexOf(q.place), u = g.q, has = routines.petition.sheet(g)
+    if (!me) {
+      put('readstool', q.x, q.place.y - 0.5, q.z, q.place.yaw); put('rollcase', q.place.box[0], q.place.y - 0.5, q.place.box[1], 0.7)
+      if (u < 16.8 && has) return routines.copyroll.prop({ ...q, place: { ...q.place, stands: true } }, o, put)
+    } else if (has === 'scribe') return
+    if (!has || (me ? has !== 'client' : has !== 'scribe')) return
+    const r = handOf(o, 1, q.size), l = handOf(o, -1, q.size), two = me && u > 20.1 && u < 23.8
+    put('bookleaf2', two ? (r.x + l.x) / 2 : r.x, (two ? (r.y + l.y) / 2 : r.y) + 0.02, two ? (r.z + l.z) / 2 : r.z, o.yaw, -0.75)
+  },
+}
+const PLACE = [-24.6, 26.4]
+places.forumaugustus = { ...about('forumaugustus', 45), list: () => [
+  { id: 'forumaugustus-petition-1', x: PLACE[0], z: PLACE[1], y: level('forumaugustus', ...PLACE) + 0.5, yaw: PI / 2, does: 'petition', box: [PLACE[0] - 0.1, PLACE[1] + 0.62], stays: true, first: true, look: man(BLUE) },
+  { id: 'forumaugustus-petition-2', x: PLACE[0] + 1.3, z: PLACE[1] + 0.05, yaw: -PI / 2, does: 'petition', with: 'forumaugustus-petition-1', stays: true, first: true, look: man(RUST) },
+  { id: 'forumaugustus-wait-3', x: PLACE[0] + 1.75, z: PLACE[1] + 1.6, yaw: -2.2, does: 'wait', stays: true, first: true, look: man(GREEN, { hair: GREY }) },
+  { id: 'forumaugustus-sweep-4', x: 23, z: 28, yaw: PI, does: 'sweep', path: [[23, 28], [23, 14]], look: man(WINE) },
+  { id: 'forumaugustus-carry-5', x: -22.5, z: 12, yaw: PI, does: 'carry', load: 'basket', path: [[-22.5, 12], [-22.5, -2]], look: man(GOLD) },
+] }
+
+// ---- The Forum of Nerva, the way through to the Subura: people pass with their loads, one sweeps, and the bookseller looks over a roll.
+places.nerva = { ...about('nerva', 47), list: () => [
+  { id: 'nerva-readroll-1', x: 14.28, z: -31.9, yaw: -PI / 2, does: 'readroll', stays: true, first: true, look: man(WINE) },
+  { id: 'nerva-carry-2', x: -4, z: 36, yaw: PI, does: 'carry', load: 'basket', path: [[-4, 36], [-10.5, -18]], first: true, look: man(GREEN) },
+  { id: 'nerva-carry-3', x: 10, z: 6, yaw: 0, does: 'carry', load: 'plank', path: [[10, 6], [4, 34]], look: man(BLUE) },
+  { id: 'nerva-sweep-4', x: -9, z: 20, yaw: PI, does: 'sweep', path: [[-9, 20], [-9, 10]], first: true, look: man(RUST) },
+  { id: 'nerva-walk-5', x: 2, z: 38, yaw: PI, does: 'walk', path: [[2, 38], [10.5, -6]], look: { dress: 'long', c: WOOL, hair: 0x5c341f } },
+] }

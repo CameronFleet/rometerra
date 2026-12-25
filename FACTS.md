@@ -512,3 +512,11 @@ The Forum of Peace.
 | gardenJar | Beds are hoed, cut and watered from a jar. | Likely; the tools' shapes are guessed | No page opened. |
 
 Invented: the gardeners, where they work, that Lucius waters a bed. Roses do not flower in January; the garden is shown as in summer.
+
+The Forums of Augustus and Nerva.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| petition | Somebody who writes badly has another write his request on a single sheet. | That a request could be a single sheet (*libellus*), and that one man wrote for another: known, from Egypt under Roman rule. A scribe who sits for it in this forum: guessed | [Libellus](https://en.wikipedia.org/wiki/Libellus) |
+
+Invented: the scribe, his client, what is asked (never told), the next in the queue, the carriers and sweepers, the man who looks over a roll in the bookseller's hall.

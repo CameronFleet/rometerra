@@ -98,3 +98,10 @@ if (F.places.peace) test('the Forum of Peace: both hands on the hoe and on the j
   console.log(off, held)
   assert.ok(held.hoe && held.waterbed && off.hoe < 0.1 && off.waterbed < 0.1)
 })
+if (F.places.forumaugustus) test('the Forum of Augustus: the sheet goes from the scribe\'s hand into the other\'s', () => {
+  const w = make(lot('forumaugustus')), g = w.groups.find((g) => g.does === 'petition'), R = g.R
+  let gap = 9, seen = new Set()
+  run(w, 60, () => { seen.add(R.sheet(g)); if (g.q > 18.4 && g.q < 18.8) { const [a, b] = g.members.map((q) => handOf(w.poseOf(q), 1, q.size)); gap = Math.min(gap, far(a, b)) } })
+  console.log({ gap })
+  assert.equal(seen.size, 3); assert.ok(gap < 0.15)
+})
