@@ -2399,6 +2399,7 @@ export function* createView(canvas, state) {
     street: housesState, // tests/street-shots.js
     greats: greatState,
     arenaCrowd: (knobs) => setCrowd('colosseum', knobs), // { full, cheer }, each 0 to 1
+    fillSeats: (id, full = greats[id]?.ordinary ?? greats[id]?.plan.crowd?.ordinary) => setCrowd(id, { full }), // a full house for a story, and back to an ordinary day
     landmarks: landmarkState, // tests/landmark-shots.js
     get overhead() {
       return range > 65

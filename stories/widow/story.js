@@ -19,7 +19,7 @@ export const places = {
   sale:large ? open('The sale ring',-12,-13) : open('The sale ring',11,-34),
   rug:large ? open('The rug seller',-131,-217) : open('The rug seller',-188,-62),
   cups:large ? open('The cup stall',-390,-222) : open('The cup stall',-347,-89),
-  rows:inside('Pompey’s reserved rows',lot('theatre'),large?-44:2,0,Math.PI/2),
+  rows:{ ...inside('Pompey’s reserved rows',lot('theatre'),large?-44:2,0,Math.PI/2),house:['theatre',.7] },
   garden:large ? inside('Pompey’s garden',lot('theatre'),28,0) : open('Pompey’s garden',-446,-118),
   // Out in front of the gate. Inside, a column always stood in the fight.
   court:inside('Portico of Octavia',lot('octavia'),large?4:0,large?30:0),
