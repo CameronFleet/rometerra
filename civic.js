@@ -1,6 +1,6 @@
 import { arena } from './boss-data.js'
 import { nearStair } from './stairs.js'
-import { bathOrigin, sites, walkable, route, distance, shopAt } from './world.js'
+import { atWorkshop, bathOrigin, sites, walkable, route, distance, shopAt } from './world.js'
 import { roomAt } from './camera.js'
 import { landmarkAt } from './landmarks.js'
 import { greatNear } from './great.js'
@@ -29,7 +29,7 @@ export const posts = [
 ]
 // May a street event be set up here? On open, dry ground, and never inside anything he can enter: a shop or a hall, a
 // temple, the arena's sand and its passages. Its people stand up to two metres round the spot.
-const within = (x, z) => roomAt({ x, z }) || landmarkAt(x, z) || greatNear(x, z, 0) // (the last: the bigger city's)
+const within = (x, z) => roomAt({ x, z }) || landmarkAt(x, z) || greatNear(x, z, 0) || atWorkshop(x, z) // (the last two: the bigger city's)
 export const eventSpot = (q) =>
   walkable(q.x, q.z) &&
   walkable(q.x + 1, q.z) &&

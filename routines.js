@@ -542,6 +542,9 @@ export const ROUTINES = {
     },
   },
 }
+// For places in files of their own (living.js MORE): what the routines above are made of, and the things to be drawn with them.
+export const tools = { clamp, ease, mix, wrap, hash, arms, crouch, seated, hand, from, between3, along, spotOf, facing, idle, stride, handOf, reachTo, ROUTINES }
+export const THINGS = []
 export const SHOW = 36, SONG = 28.5 // seconds from one beginning to the next, and how long they play
 function idle(q, o) {
   const u = q.t * 0.5 + q.seed

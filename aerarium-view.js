@@ -11,6 +11,9 @@
 // save edit: prerequisites, gates, the dev unlock) and follows it. window.__aerarium for tests.
 // Cheap on a phone: static stone, props and each metal are one mesh each; people are art.js persons baked
 // into one mesh each; about 25 draw calls, three point lamps and one door light, no shadows.
+import { sparrowFight } from './stories/sparrow.js'
+import { stageFrame } from './stories/ctx.js'
+import { rackGame } from './stories/count.js'
 import { city } from './extent.js'
 import { at as inCity, placed, yawAt } from './city-turn.js'
 import { PLAN } from './city-plan.js'
@@ -655,7 +658,11 @@ export function buildVaults(s) {
     ),
   }
   const carriers = [0, 1, 2].map((i) => fig(soldier(i === 1 ? sackCarry : barCarry)))
-  people.thief = fig(figure('porter', { carry: sackCarry, paint: [[0xb1976d, 0x6a5a48]] }))
+  const sparrow = Q.quest(QUEST).steps.find(st => st.id === 'fight').sparrow
+  const purse = () => [[sackGeo, 0x9c3725, M(0, -0.2, 0.22, 0.4, 0.42, 0.34)]]
+  people.thief = fig(sparrow ? figure('nia', { carry: purse, paint: [[0x257883, 0x92334e]] }) :
+    figure('porter', { carry: sackCarry, paint: [[0xb1976d, 0x6a5a48]] }))
+  if (sparrow) people.thief.scale.setScalar(0.78)
   // Lights: lamps (warm), the light through the forced doors (cool), daylight outside.
   const hemi = new T.HemisphereLight(0xffd7a0, 0x2a1e14, 0.5)
   const sun = new T.DirectionalLight(0xfff2d8, 0)
@@ -791,7 +798,10 @@ export function aerariumStage({ s, p, view, m1, save, hud, notify, sound, audio,
   css.textContent = `
 body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#notice):not(#vaultFight):not(script):not(style){display:none!important}
 #aerarium{position:fixed;inset:0;z-index:4;pointer-events:none;color:#f4ead2;font-family:inherit}
-#aerarium[hidden]{display:none}
+#aerarium[hidden],#aerarium.counting > :not(.rack-game){display:none}
+#aerarium .rack-game{position:absolute;inset:0;pointer-events:auto;touch-action:manipulation}
+#aerarium .rack-game .aer-top{pointer-events:none}
+#aerarium .rack-game small,#aerarium .rack-game p{font-size:16px}
 #aerarium::before,#aerarium::after{content:'';position:absolute;left:0;right:0;height:0;background:#000;transition:height .5s}
 #aerarium::before{top:0}#aerarium::after{bottom:0}
 #aerarium.cut::before,#aerarium.cut::after{height:7vh}
@@ -864,7 +874,18 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     if (m === 'visit') want = true
     return true
   }
+  let rack = null
+  m1.on('game:inventory', done => {
+    enter('quest')
+    rack = { done }
+    return () => {
+      const closing = rack
+      rack = null
+      closing?.dispose?.()
+    }
+  })
   function leave() {
+    if (rack) m1.drop()
     if (mode === 'quest') left = true
     mode = null
     want = false
@@ -906,6 +927,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     } else if (mode === 'quest') mode = null
     const on = mode === 'visit' ? want : mode === 'quest' && !left
     if (!built && !asked && (isOpen(s, 'aerarium') || questHere) && distance(p, PLACE) < 12 && !view.region) askModels() // (he stands at the door, and may go in)
+    if (rack && (!on || !st?.inWorld)) m1.drop()
     activate(on)
     // Keep Lucius at the door while he is inside (a stray key must not walk him off).
     if (on && distance(p, PLACE) > 3) Object.assign(p, { x: PLACE.x, z: PLACE.z })
@@ -957,7 +979,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     const glide = u * u * (3 - 2 * u)
     let eye = sh.eye2 ? sh.eye.map((v, i) => v + (sh.eye2[i] - v) * glide) : sh.eye
     if (b.shot === 'tour') eye = [0.8 + sin(t * 0.00012) * 1.1, 2.3, -1.2 + cos(t * 0.00012) * 0.6]
-    const hard = !cam.set || (fresh && (outdoors.has(b.shot) || outdoors.has(fx.lastShot) || ['over', 'found', 'bay3'].includes(b.shot)))
+    const hard = !cam.set || (fresh && (outdoors.has(b.shot) || outdoors.has(fx.lastShot) || fx.lastShot === 'drain' || ['over', 'found', 'bay3', 'drain'].includes(b.shot)))
     const k = hard ? 1 : 1 - Math.exp(-dt * 2.6)
     fx.lastShot = b.shot
     cam.eye.lerp(at.set(...eye), k)
@@ -1117,6 +1139,10 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     }
     const dtReal = min(0.1, (t0 - realAt) / 1000)
     realAt = t0
+    if (rack) return stageFrame(() => {
+      if (rack.done) rack = rackGame({ s, p, view, save, sound, notify, vault: built }, root, rack.done)
+      rack.frame(dtReal)
+    }, leave)
     clock += dtReal * 1000
     const b = current()
     if (b.id !== last.step) last = { step: b.id, line: -1 }
@@ -1157,14 +1183,14 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     enter('visit')
   })
 
-  // ---- the fight in the third bay (boss 'vault-thief'): turn by turn, no clock; a skip after two losses ----
+  // The thief breaks for the stair. Both versions keep the old boss key.
   const F = D.fight
-  let losses = 0
+  const chase = Q.quest(QUEST).steps.find(st => st.id === 'fight')
   const speakLines = (list) => list.map(([k, line]) => [k === 'narrator' ? text1.wiring.narrator : k === 'smith' ? 'A smith' : k, line])
   registerBoss('vault-thief', {
-    name: F.title,
-    // 20 Dec: in the street (arena.js). He breaks for the stair with the sack and Lucius catches him in the Forum.
+    name: chase.hint,
     start({ onEnd }) {
+      if (chase.sparrow) return sparrowFight({ s, p, view, sound, save, notify, onEnd })
       return startArena('vault-thief', {
         kicker: 'The Doors of Saturn',
         title: F.title,

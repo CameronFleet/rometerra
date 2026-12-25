@@ -2,7 +2,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { living } = await import('../living.js'), { ROUTINES, createRoutines, handOf } = await import('../routines.js')
+const FIVE = ['navalia', 'diribitorium', 'northvote', 'odeum', 'balbus'] // (the others have tests of their own)
+const living = (await import('../living.js')).living.filter((l) => FIVE.includes(l.id))
+const { ROUTINES, createRoutines, handOf } = await import('../routines.js')
 const { walkable, nearest } = await import('../world.js')
 const porticoes = await import('../kit-porticoes.js'), theatres = await import('../kit-theatres.js')
 const make = (l, more) => { const w = createRoutines(l.list, { ...l.ground(), reach: l.reach, ...more }); for (const q of w.people) q.size *= 0.93; return w } // (as routines-view.js does)
@@ -13,7 +15,7 @@ const solids = new Map(living.map((l) => { const kit = porticoes.takes(l) ? port
 const solid = (l, u, v, y) => { const [x, z] = city(l, u, v); return solids.get(l.id).some((p) => { const c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0), a = (x - p.x) * c - (z - p.z) * s, b = (x - p.x) * s + (z - p.z) * c; return (p.boxes || []).some(([bx, bz, w, d, from, to]) => from < y + 1.4 && to > y + 0.4 && Math.abs(a - bx) < w / 2 && Math.abs(b - bz) < d / 2) }) }
 
 test('five lots, and everybody on their lists has work and comes', () => {
-  assert.deepEqual(living.map((l) => l.id), ['navalia', 'diribitorium', 'northvote', 'odeum', 'balbus'])
+  assert.deepEqual(living.map((l) => l.id), FIVE)
   for (const l of living) {
     const ids = new Set(l.list.map((q) => q.id)), w = make(l)
     assert.equal(ids.size, l.list.length, l.id)

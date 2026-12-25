@@ -94,7 +94,10 @@ function makeStage() {
   }
   function clearScene() {
     if (!F) return
-    for (const r of F.rigs) r && group.remove(r.g)
+    for (const r of F.rigs) if (r) {
+      group.remove(r.g)
+      if (F.opts.story) r.g.traverse(m => m.geometry?.dispose())
+    }
     marks.clear()
     for (const el of F.labels) el?.remove()
     for (const f of F.q?.foes || []) patrol.endBoss(f)
@@ -106,7 +109,9 @@ function makeStage() {
     if (F.home) Object.assign(p, F.home)
     F.home = { x: p.x, z: p.z }
     F.steady = steady
+    const phase = F.opts.story ? F.q?.phase || 0 : 0
     F.q = createQuestFight(F.id, {
+      phase,
       hero: fighter(s),
       centre: p,
       open,
@@ -125,7 +130,7 @@ function makeStage() {
   }
   function start(id, opts = {}) {
     if (F) stop()
-    const def = FIGHTS[id]
+    const def = typeof id === 'object' ? id : FIGHTS[id]
     view.fightCamera?.(true)
     document.body.classList.add('questFight') // the notice stays off the red even before his first blow
     F = { id, def, opts, rigs: [], labels: [], home: null }
@@ -161,7 +166,7 @@ function makeStage() {
       C.sound?.([294, 440, 587])
       card.innerHTML = '<h2>' + esc(F.opts.title || F.def.title) + '</h2>' + lines(F.opts.win) + '<div class="row"><button class="primary" data-qf="won">Continue</button></div>'
     } else {
-      const n = (losses[F.id] = (losses[F.id] || 0) + 1)
+      const n = (losses[F.opts.story || F.id] = (losses[F.opts.story || F.id] || 0) + 1)
       C.save?.()
       card.innerHTML =
         '<h2>' + (q.fled ? 'You backed off' : 'Driven back') + '</h2>' + lines(F.opts.lose) +

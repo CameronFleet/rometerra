@@ -325,7 +325,7 @@ registerPaper('centurion-tally', {
   note: T2.papers.centurionTally.note,
 })
 // [castKey, line] with M2's cast → [display name, line] (the names the speech panel and aerarium.js read).
-const short2 = { metellus: 'Metellus', centurion: 'Herennius', aquila: 'Aquila' }
+const short2 = { corax: 'Corax', metellus: 'Metellus', centurion: 'Herennius', aquila: 'Aquila' }
 export const lines2 = (list) =>
   list.map(([k, line]) => [k === 'lucius' ? 'Lucius' : k === 'narrator' ? W.narrator : short2[k] || cap(cast2[k]?.name || cast[k]?.name || k), line])
 // The two games' data: W5's games and the fallbacks read the same shapes (docs/QUESTS.md).
@@ -341,6 +341,8 @@ export const doorsCount = {
   wrong: D.steps.countWrong[0][1],
   ledger: { gold3: m1Ledger('gold'), sacks3: m1Ledger('sacks') }, // the third bay: what the ledger says
 }
+const sparrow = false
+const chase = sparrow ? 'The Sparrow' : D.fight.title
 const H = D.hints
 const vault = { at: AERARIUM.id }
 quests.push({
@@ -365,13 +367,12 @@ quests.push({
     { id: 'inventory', type: 'talk', ...vault, hint: H.count, lines: lines2(D.steps.inventory) },
     { id: 'told', type: 'scene', ...vault, hint: H.count, when: { flag: 'tribunes', in: ['told'] }, lines: lines2(D.consequences.tribunes.told) },
     { id: 'silent', type: 'scene', ...vault, hint: H.count, when: { flag: 'tribunes', in: ['silent'] }, lines: lines2(D.consequences.tribunes.silent) },
-    { id: 'count', type: 'minigame', game: 'inventory', ...vault, skill: 'Scribing', hint: H.count, data: doorsCount, xp: { Scribing: 1000 }, lose: lines2(D.steps.countWrong) },
-    { id: 'search', type: 'scene', ...vault, hint: H.count, when: { step: 'hide', not: doorsUnsafe }, lines: lines2(D.steps.search) },
-    { id: 'found', type: 'scene', ...vault, hint: H.count, when: { step: 'hide', in: doorsUnsafe }, lines: lines2(D.steps.found) },
-    // A fight (Cameron's playtest: more action): the man with the sack, turn by turn (aerarium-view.js boss).
-    { id: 'thief', type: 'scene', ...vault, hint: D.fight.title, lines: lines2(D.steps.thief) },
-    // 20 Dec: he breaks for the stair; the fight is in the Forum below (arena.js), then back down to the vaults.
-    { id: 'fight', type: 'boss', boss: 'vault-thief', at: 'aerarium-stair', hint: D.fight.title, xp: { Brawling: 200 } },
+    { id: 'count', type: 'minigame', game: 'inventory', inWorld: true, ...vault, skill: 'Scribing', hint: H.count, data: doorsCount, xp: { Scribing: 1000 }, lose: lines2(D.steps.countWrong) },
+    { id: 'search', type: 'scene', ...vault, hint: 'Watch the search', when: { step: 'hide', not: doorsUnsafe }, lines: lines2(D.steps.search) },
+    { id: 'found', type: 'scene', ...vault, hint: 'Watch the search', when: { step: 'hide', in: doorsUnsafe }, lines: lines2(D.steps.found) },
+    // The thief runs up the stair. Keep the old locations for saves on either side.
+    { id: 'thief', type: 'scene', ...vault, hint: chase, lines: lines2(sparrow ? D.steps.sparrow : D.steps.thief) },
+    { id: 'fight', type: 'boss', boss: 'vault-thief', at: 'aerarium-stair', sparrow, hint: chase, xp: { Brawling: 200 } },
     // Phase 3: the drain, the missing clerk and the choice.
     { id: 'drain', type: 'scene', ...vault, hint: H.drain, lines: lines2(D.steps.drain) },
     { id: 'missed', type: 'talk', ...vault, hint: H.choice, lines: lines2(D.steps.missed) },

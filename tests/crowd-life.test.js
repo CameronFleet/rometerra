@@ -35,3 +35,14 @@ test('leaping and jeering pass; with less movement nobody stirs; between shows s
   assert.equal(now.leap, 0); assert.equal(now.boo, 0); assert.ok(most > 0.5)
 })
 test('the far seats stay cheap', () => { assert.ok(figures.slight.n <= 6 && figures.cloth.n <= 2); assert.ok(fill) })
+test('the nearest are drawn in full, everyone once, and all plainly again when the lens is gone', async () => {
+  const T = await import('three'), { crowd } = await import('../tools/street/kit/crowd.js'), { crowd: plan } = colosseum
+  const people = fill(plan.rows(), plan.options), c = crowd(T, people, { far: 0, fine: 48 }), get = (n) => c.group.children.find((o) => o.name === 'crowd ' + n)
+  c.share(0.88); c.version('near')
+  const sizes = (n) => { const o = get(n), a = o.geometry.attributes.mood.array; let k = 0; for (let i = 0; i < o.geometry.instanceCount; i++) if (a[i * 4 + 3]) k++; return k }, all = () => ['seated', 'plain', 'slight', 'fine'].reduce((s, n) => s + sizes(n), 0)
+  c.eye(0, 60, 0); const none = all(); assert.equal(sizes('fine'), 0)
+  const near = people.find((p) => !p.stand && p.when < 0.5)
+  c.eye(near.x, near.y + 1, near.z); assert.equal(sizes('fine'), 48); assert.equal(all(), none)
+  for (let i = 0; i < 40; i++) c.eye(near.x * (1 - i / 60), near.y + 1, near.z * (1 - i / 60)), assert.equal(all(), none)
+  c.eye(0, 60, 0); assert.equal(sizes('fine'), 0); assert.equal(all(), none)
+})

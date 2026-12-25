@@ -299,6 +299,18 @@ export function questsStage(s, view, deps) {
     return btn(esc(o.label) + ' · ' + vows[o.vow].cost + ' d' + (why ? ' · ' + esc(why) : ''), 'm1 choose ' + id + ':' + o.id, !why, !why)
   }
   function minigame(id, step, name) {
+    if (step.inWorld) {
+      const start = handlers['game:' + step.game]
+      if (!start) return notify('The room is still loading'), true
+      halt?.()
+      close()
+      halt = start(() => {
+        halt?.()
+        halt = null
+        if (Q.current(s, id, reg) === step) next(id, { status: 'won' })
+      })
+      return true
+    }
     const ext = minigames[step.game]
     if (!ext && !builtIn[step.game]) {
       notify('This part of the story is still being written')
@@ -374,6 +386,7 @@ export function questsStage(s, view, deps) {
       onEnd(status, extra) {
         halt = null
         bossOn = null
+        if (step.sparrow && (status === 'left' || Q.current(s, id, reg) !== step)) return
         if (status === 'won') next(id, { status, ...(extra || {}) })
         // Hotfix rule for story bosses too (M2, W7): after two lost tries the fight can be skipped.
         else if ((fails[id] = (fails[id] || 0) + 1) >= 2 && Q.current(s, id, reg) === step)
