@@ -546,8 +546,9 @@ export function holdGreat(id, skip = () => false) {
 export function heldGreat(ms = 8) {
   if (!held) return 0
   pump(ms)
-  const want = Object.keys(held.asked), here = want.filter((k) => held.near[k]).length
+  const here = Object.keys(held.asked).filter((k) => held.near[k]).length
   while (toFetch.length && Object.keys(held.asked).length - here < 2) fetchPiece(held, toFetch.shift()) // (two at a time: each is text first, and all of them at once would lie in memory together)
+  const want = Object.keys(held.asked) // (counted now: what was asked for a moment ago is not here yet, and the spectators come last)
   if (here < want.length || toFetch.length || jobs.length) return Math.min(0.99, here / (want.length + toFetch.length))
   for (const k of want) for (const m of held.near[k]) (m.visible = true), (m.userData.share.value = 1)
   for (const [k, low] of Object.entries(held.low)) { const on = !held.near[k]; for (const m of low) (m.visible = on), (m.userData.share.value = 1); if (!on) held.mix[k] = 1 }
