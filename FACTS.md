@@ -475,7 +475,6 @@ The temple of Castor.
 
 Invented: the keeper, his table before the door, that every third weight is too light, and that Lucius steadies the pans. The temple shown is the one of AD 6; an older one stood here in 49 BC (see the building’s own notes).
 
-
 ## People at work: the Villa Publica, the great houses and the gardens
 
 What people do there, and what Lucius can do ([living-homes.js](living-homes.js), [lend-homes.js](lend-homes.js)). As above, nothing is told in words but the buttons and one short line at the end.
@@ -499,6 +498,16 @@ Cicero’s house. It is kept for the story: nobody of these stands near one of i
 | houseTrades | A cook and secretaries belong to a rich house. | Known in general | [Slavery in ancient Rome](https://en.wikipedia.org/wiki/Slavery_in_ancient_Rome) lists cook and secretary among household jobs |
 | ciceroCopyist | A copyist works in this house in January 49 BC. | Guessed. That Cicero trained quick writers is in the house’s own notes | None |
 | doorman | A doorman with a staff walks up and down in the hall. | Guessed | None |
+
+Guests at table: Clodia’s house, the house Catulus built, the rented house of Caelius. Who had these houses in January 49 BC, and whether anybody dined there, isn’t known (the houses’ own notes say so).
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| threeCouches | Guests lie on three couches round a table; the fourth side is open for those who serve; music is played. | Known | [Triclinium](https://en.wikipedia.org/wiki/Triclinium): they lay on their left side. Ours lie more on their front, on the left elbow, because the game’s figures can’t turn on their side |
+| womenDine | Women lie at table with the men. | Likely | No page opened |
+| januaryDish | Bread, eggs, cheese and olives on the dish. | Guessed for the day: nothing on it needs summer | None |
+
+Invented: every guest, the player and the singer at Clodia’s, that Lucius may carry a dish there.
 Also invented: the one who says verses in Catulus’s poets’ room and the four who listen (no line is quoted); that three are still at table in the rented house.
 
 The households of Scaurus, Hortensius, Quintus Cicero and the House of the Griffins.
