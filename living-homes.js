@@ -278,3 +278,24 @@ places['house-caelius'] = { ...about('house-caelius'), list: () => [
   { id: 'house-caelius-dine-3', x: -2.5, z: -7.4, y: F + 0.62, yaw: 0.3, does: 'dine', role: 'sit', stays: true, with: 'house-caelius-dine-1', look: man(0xd98a7a), first: true },
   { id: 'house-caelius-serve-4', x: 2.6, z: -2.6, y: F, yaw: PI, does: 'serve', path: [[2.6, -2.6], [-1, -5.6]], look: man(GREEN), first: true },
 ] }
+
+// ---------------------------------------------------------------- The household at work in four more houses: one sweeps the great hall of Scaurus, and one does the washing in his yard.
+routines.hscrub = { // the cloth goes up and down in the tub; then it is lifted out and wrung. on: the water's face
+  stay: [600, 900], works: true,
+  aim(q) { const u = (q.t + q.seed) % 10, out = pulse(u, 5.8, 6.6, 8.9, 9.7); return { out, rub: (1 - out) * sin(q.t * 6.5), wring: pulse(u, 6.7, 7.2, 8.3, 8.8) } },
+  pose(q, o) {
+    const { out, rub, wring } = routines.hscrub.aim(q), [x, y, z] = q.place.on[0], S = q.size
+    o.lean = 0.62 - 0.42 * out + 0.05 * rub; o.hipL = -0.3; o.kneeL = 0.3; o.hipR = 0.12
+    for (const s of [1, -1]) { const w = s * (0.13 + 0.09 * out); hand(o, s, between3({ x: x - w * cos(o.yaw), y: y + 0.06 + 0.07 * s * rub, z: z + w * sin(o.yaw) }, from(o, 0.46, w, o.y + (1.2 + 0.07 * s * wring * sin(q.t * 5)) * S, {}), out), S) }
+    o.head = 0.3 * out * sin(q.t * 0.8)
+  },
+  prop(q, o, put) { const r = handOf(o, 1, q.size), l = handOf(o, -1, q.size), { out } = routines.hscrub.aim(q); put(out > 0.5 ? 'hroll' : 'hcloth', (r.x + l.x) / 2, (r.y + l.y) / 2 - 0.05, (r.z + l.z) / 2, o.yaw) },
+}
+goods.push((one) => {
+  one('hroll', (m) => { for (let i = 0; i < 4; i++) m.box(-0.18 + 0.12 * i, 0.01 * (i % 2), 0, 0.13, 0.1, 0.1, 0.25 * (i % 2 ? 1 : -1), i % 2 ? 0.92 : 1, 0xf3e6c4) })
+  one('hcloth', (m) => { m.box(0, 0, 0, 0.36, 0.09, 0.26, 0.2, 1, 0xf3e6c4); m.box(0.05, -0.05, 0.05, 0.42, 0.08, 0.2, -0.3, 0.9, 0xf3e6c4) })
+})
+places['house-scaurus'] = { ...about('house-scaurus'), list: () => [
+  { id: 'house-scaurus-sweep-1', x: -4.4, z: 3.5, y: F, yaw: PI / 2, does: 'sweep', path: [[-4.4, 3.5], [4, 3.5]], look: man(GREEN), first: true },
+  { id: 'house-scaurus-hscrub-2', x: 16.4, z: -3.72, y: F, yaw: PI, does: 'hscrub', stays: true, on: [[16.4, F + 0.78, -4.5]], look: gown(BLUE), first: true },
+] }

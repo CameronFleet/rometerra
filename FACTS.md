@@ -500,3 +500,10 @@ Cicero’s house. It is kept for the story: nobody of these stands near one of i
 | ciceroCopyist | A copyist works in this house in January 49 BC. | Guessed. That Cicero trained quick writers is in the house’s own notes | None |
 | doorman | A doorman with a staff walks up and down in the hall. | Guessed | None |
 Also invented: the one who says verses in Catulus’s poets’ room and the four who listen (no line is quoted); that three are still at table in the rented house.
+
+The households of Scaurus, Hortensius, Quintus Cicero and the House of the Griffins.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| houseWork | One sweeps, one washes cloth in a tub, one wipes a table, one cuts cabbage. | Guessed as scenes; the work itself is a matter of course. A launderer is among the household jobs listed | [Slavery in ancient Rome](https://en.wikipedia.org/wiki/Slavery_in_ancient_Rome) |
+| spindle | Thread is spun by hand with distaff and spindle, long before the wheel. | Known in general; the page doesn’t speak of Rome | [Distaff](https://en.wikipedia.org/wiki/Distaff) |
