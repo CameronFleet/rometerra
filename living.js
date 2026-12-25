@@ -1,6 +1,10 @@
 // The kit buildings whose people really do their work: the ship-sheds, the counting hall, the Saepta, the Odeum and the Theatre
 // of Balbus. Pure: which lots, who belongs there and on what ground (routines.js moves them, routines-view.js draws them).
 //   living: [{ id, x, z, yaw, base, reach, list, ground }]   for folk.add in view.js
+// More places come from files of their own, listed in MORE below: living-quay.js, living-shops.js. Each exports
+//   places    { id: { list: () => [people], laid: height of its floor over the ground, ground(o, base), base(o) } }, the last two optional
+//   routines  { name: routine }, added to ROUTINES (routines.js; what they share is in its `tools`)
+//   things    (one, colours) => { one('jar', (m) => ...) }: what they hold (routines-view.js `things`)
 // The marks in kit-porticoes.js and kit-theatres.js were the start of these lists; here they are placed to the hand's breadth.
 //
 // A place may say more than routines.js asks for:
@@ -11,6 +15,9 @@
 import { objects, walkable } from './world.js'
 import { elevation } from './geography.js'
 import { PLAN } from './city-plan.js'
+import { ROUTINES, THINGS } from './routines.js'
+import * as quay from './living-quay.js'
+import * as shops from './living-shops.js'
 
 const { sin, cos, PI, max, round } = Math
 const RED = 0xc8402c, BLUE = 0x2f7391, GOLD = 0xe8a938, GREEN = 0x6f8a45, WINE = 0x8d2c3a, WOOL = 0xf3e6c4, HUES = [WOOL, GREEN, RED, BLUE, GOLD, WINE, 0xb5623a]
@@ -90,14 +97,16 @@ const balbus = () => [
 
 // ---- The lots themselves, as the city holds them, and the ground there: the game's own whole metres, so that nobody of these
 // people walks where Lucius can't. Worked out when somebody first comes near (routines-view.js).
-const LISTS = { navalia, diribitorium, northvote, odeum, balbus }, LAID = { navalia: FLOOR, diribitorium: FLOOR, northvote: FLOOR, odeum: 0.09, balbus: 0.09 }
+const MORE = [quay, shops]
+const PLACES = Object.assign({ navalia: { list: navalia }, diribitorium: { list: diribitorium }, northvote: { list: northvote }, odeum: { list: odeum, laid: 0.09 }, balbus: { list: balbus, laid: 0.09 } }, ...MORE.map((m) => m.places))
+for (const m of MORE) Object.assign(ROUTINES, m.routines), THINGS.push(m.things)
 export const groundOf = (o, base, laid) => {
   const c = cos(o.yaw), s = sin(o.yaw), X = (u, v) => o.x + u * c + v * s, Z = (u, v) => o.z + v * c - u * s
   return { open: (u, v) => walkable(round(X(u, v)), round(Z(u, v))), floor: (u, v) => max(laid, elevation(X(u, v), Z(u, v)) - base + 0.09) }
 }
-export const living = Object.keys(LISTS).flatMap((id) => {
+export const living = Object.entries(PLACES).flatMap(([id, { list, laid = FLOOR, ground = (o, base) => groundOf(o, base, laid), base: height = (o) => elevation(o.x, o.z) }]) => {
   const o = PLAN && objects.find((q) => q.kind === id)
   if (!o) return [] // (on the first, small map these buildings are smaller and drawn another way: nobody there)
-  const base = elevation(o.x, o.z)
-  return [{ id, x: o.x, z: o.z, yaw: o.yaw, base, reach: max(o.w, o.d) / 2 + 1, list: LISTS[id](), ground: () => groundOf(o, base, LAID[id]) }]
+  const base = height(o)
+  return [{ id, x: o.x, z: o.z, yaw: o.yaw, base, reach: max(o.w, o.d) / 2 + 1, list: list(), ground: () => ground(o, base) }]
 })
