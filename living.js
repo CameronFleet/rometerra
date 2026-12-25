@@ -44,7 +44,7 @@ const diribitorium = () => [
   // on the mats: one counts, one keeps the tally
   ...[-55.6, -15.6, 24.4, 64.4].flatMap((x, i) => [
     { id: 'diribitorium-count-' + (9 + i), x: x + 0.1, z: 7.2, y: FLOOR + 0.05, yaw: PI, does: 'count', stays: true, low: true, on: [[x - 0.35, 0.36, 6.66], [x + 0.55, 0.36, 6.66]], look: man([RED, BLUE, GOLD, GREEN][i]), first: i === 1 },
-    { id: 'diribitorium-write-' + (15 + i), x: x + 2.35, z: 6.3, y: FLOOR, yaw: -PI / 2, does: 'write', stays: true, stands: true, look: gown([WOOL, 0x9fc0c4, WOOL, 0xd98a7a][i]), first: i === 1 },
+    { id: 'diribitorium-write-' + (15 + i), x: x + 2.35, z: 6.3, y: FLOOR, yaw: -PI / 2, does: 'write', stays: true, stands: true, look: man([WOOL, GREEN, GOLD, WINE][i]), first: i === 1 },
   ]),
   ...[-45.4, 14.6].map((x, i) => ({ id: 'diribitorium-count-' + (19 + i), x: x - 0.1, z: -3.3, y: FLOOR + 0.05, yaw: PI, does: 'count', stays: true, low: true, on: [[x - 0.55, 0.36, -3.85], [x + 0.35, 0.36, -3.85]], look: man([WINE, 0xb5623a][i]) })),
   // baskets full of tablets, from the front to the tables
