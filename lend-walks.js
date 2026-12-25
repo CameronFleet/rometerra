@@ -1,5 +1,5 @@
 // What Lucius does at the porticoes: Salt, Livia, Octavius, Philippus, Minucius: see lend.js, which takes these in.
-import { SALT, MINE, bay, pit, NEAR, ROW, vineRow, LADDER, RUNG, BENCH } from './living-walks.js'
+import { SALT, MINE, bay, pit, NEAR, ROW, vineRow, LADDER, RUNG, BENCH, DOLE, cartOf } from './living-walks.js'
 export { text } from './quests/text-walks.js'
 const { sin, cos, abs, min, max, hypot, atan2, floor, PI } = Math
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v))
@@ -166,3 +166,65 @@ parts.push(({ T, to, pace, swing, turnTo, noise, handAt, thing, finish, ease, mi
 // ---- Philippus: a place on the listeners' bench, and a pair of hands: the work is lend.js's own `sit`, as in the theatres.
 { const u = BENCH.u, v = BENCH.v + 0.6; stations.push({ id: 'sit-philippus', kind: 'sit', lot: 'philippus', u: u - 0.8, v, yaw: -PI / 2, on: { u: u + 0.02, v, y: BENCH.y }, near: (a, b) => hypot(a - u, b - v) < 3.6 }) }
 lookFrom.philippus = [-2.5, 0.3, 7.5]
+
+// ---- Minucius: a full sack from the counter onto his shoulder, down the length of the court, and onto the hand cart by the street.
+stations.push({ id: 'corn', kind: 'corn', lot: 'minucia', u: 5.2, v: DOLE.full[1] + 0.1, yaw: PI / 2, near: (u, v) => hypot(u - 4.9, v - DOLE.full[1]) < 3.2 })
+Object.assign(lookFrom, { corn: [-2.5, 0.28, 9], cornwalk: [-PI / 2 - 0.55, 0.3, 11], cornset: [-2.3, 0.28, 9] })
+Object.assign(noise, { heave: [300, 0.2, 0.22, 0], thud: [200, 0.16, 0.55, 62] })
+parts.push(({ T, to, pace, swing, turnTo, noise, handAt, thing, finish, ease, mix }) => {
+  const [X, Z] = DOLE.full, [CX, CZ] = DOLE.cart, WAY = [[4.5, -1.2], [4.4, 8.4], [5.95, CZ]], up = (c) => ({ x: c.u + 0.02 * sin(c.yaw) - 0.47 * cos(c.yaw), y: c.y + 1.72, z: c.v + 0.02 * cos(c.yaw) + 0.47 * sin(c.yaw) })
+  const under = (k = 1) => { T.rx = mix(T.rx, -0.46, k); T.ry = mix(T.ry, 1.62, k); T.rz = mix(T.rz, 0.3, k) }
+  return { corn: {
+    start(c) { thing(c.q.id).m = 0; calm(T); to('lift') },
+    step(c, dt) {
+      const th = thing(c.q.id)
+      calm(T)
+      if (c.at === 'lift') { // knees, arms round it, up against his chest, and with a heave onto the shoulder
+        const u = c.t, down = ease(u / 0.6) * (1 - ease((u - 0.95) / 0.7)), chest = ease((u - 0.9) / 0.7), over = ease((u - 1.8) / 0.55), dip = ease((u - 1.6) / 0.2) * (1 - ease((u - 1.82) / 0.25))
+        pace(5.45, Z, dt, 0.8, true); if (c.t < 1.6) turnTo(PI / 2, dt)
+        T.lean = 0.85 * down + 0.05 - 0.14 * chest * (1 - over); T.hipR = T.hipL = -0.8 * down - 0.35 * dip; T.kneeR = T.kneeL = 1.3 * down + 0.7 * dip
+        T.rx = -0.26; T.lx = 0.26; T.ry = T.ly = mix(mix(0.8, 0.42, down), 1.12, chest); T.rz = T.lz = mix(0.46, 0.5, down)
+        under(over); T.lx = mix(T.lx, 0.1, over); T.ly = mix(T.ly, 1.4, over); T.lz = mix(T.lz, 0.42, over)
+        c.k = Math.max(c.k, 0); c.chest = chest; c.over = over
+        if (u > 0.7 && th.m === 0) (th.m = 1), noise('heave')
+        if (u > 1.85 && c.beat < 1) (c.beat = 1), noise('heave', 1.3)
+        if (u > 2.6) (c.leg = 0), to('cornwalk')
+        return
+      }
+      if (c.at === 'cornwalk') {
+        const [x, z] = WAY[c.leg], there = pace(x, z, dt, 1.55)
+        swing(); under(); T.lean = 0.12; T.look = 0.15; T.hipR *= 0.9; T.hipL *= 0.9
+        const n = floor(c.phase / PI); if (n !== c.beat) (c.beat = n), noise('step', 0.6)
+        if (there && ++c.leg >= WAY.length) to('cornset')
+        return
+      }
+      if (c.at === 'cornset') { // over the side, and pressed down between the others
+        const u = c.t, turned = turnTo(PI / 2, dt, 6), k = ease((u - 0.5) / 0.8), press = ease((u - 1.35) / 0.8), off = ease((u - 2.3) / 0.5)
+        void turned
+        T.lean = 0.42 * k * (1 - off); T.hipL = -0.35 * k * (1 - off); T.kneeL = 0.4 * k * (1 - off); T.kneeR = 0.15 * k * (1 - off)
+        under(1 - k); const h = mix(1.32, 1.06, press)
+        for (const s of ['r', 'l']) { T[s + 'x'] = mix(T[s + 'x'], s === 'r' ? -0.28 : 0.28, k * (1 - off)); T[s + 'y'] = mix(T[s + 'y'], h, k * (1 - off)); T[s + 'z'] = mix(T[s + 'z'], 0.72, k * (1 - off)) }
+        c.lay = k; c.press = press
+        if (u > 1.25 && th.m < 2) (th.m = 2), noise('thud')
+        if (u > 3) to('look')
+        return
+      }
+      T.rx = -0.12; T.ry = 1.48; T.rz = 0.3; T.lean = -0.06; T.nod = 0.1 // (the back of his hand over his brow)
+      turnTo(-PI / 2 - 0.4, dt, 4)
+      if (c.t > 1.5) finish()
+    },
+    props(c, put) {
+      if (c.at === 'lift') {
+        if (!thing(c.q.id).m) return
+        const r = { ...handAt(-1) }, l = handAt(1), a = up(c), h = { x: (r.x + l.x) / 2 + 0.12 * sin(c.yaw), y: Math.max(0.62, (r.y + l.y) / 2 + 0.02), z: (r.z + l.z) / 2 + 0.12 * cos(c.yaw) }, j = ease(c.chest * 1.6), k = c.over
+        const x = mix(mix(X, h.x, j), a.x, k), y = mix(mix(0.62, h.y, j), a.y, k), z = mix(mix(Z, h.z, j), a.z, k)
+        put('sack', x, y + 0.12 * sin(PI * k), z, c.yaw, mix(-PI / 2, 0.06, k), 0.8)
+      } else if (c.at === 'cornwalk') { const a = up(c); put('sack', a.x, a.y, a.z, c.yaw, 0.06, 0.8) }
+      else if (c.at === 'cornset') { const a = up(c), k = c.lay || 0; put('sack', mix(a.x, CX, k), mix(a.y, 1.5, k) + 0.08 * sin(PI * k) - 0.33 * (c.press || 0), mix(a.z, CZ, k), mix(c.yaw, 0, k), 0.06 * (1 - k), 0.8) }
+    },
+    scene(put, q, th, c) {
+      cartOf(put, DOLE.cart, 1)
+      if (!c?.at || th.m === 0) put('sack', X, 0.62, Z, PI / 2, -PI / 2, 0.8) // (the next one stands there when he has gone)
+    },
+  } }
+})

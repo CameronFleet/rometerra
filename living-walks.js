@@ -358,3 +358,131 @@ goods.push((one, { W, PALE, BRONZE }) => {
   one('mirror', (m) => { m.box(0, 0.02, 0, 0.035, 0.2, 0.03, 0, 1, BRONZE); const N = 8; for (let i = 0; i < N; i++) { const p = (j, r, z) => [r * sin((j * 2 * PI) / N), 0.25 + r * cos((j * 2 * PI) / N), z]; m.tri([0, 0.25, 0.02], p(i, 0.13, 0.015), p(i + 1, 0.13, 0.015), 0, 1.1, 0xf6e9b8); m.tri([0, 0.25, -0.02], p(i, 0.15, -0.01), p(i + 1, 0.15, -0.01), 0, 1, BRONZE) } })
   one('settle', (m) => { m.box(0, 0.38, 0, 0.5, 0.08, 2.3, 0, 1, PALE); for (const z of [-0.95, 0.95]) for (const x of [-0.17, 0.17]) m.box(x, 0.17, z, 0.07, 0.34, 0.07, 0, 0.85, W) })
 })
+
+// ---- The Portico of Minucius: corn against a ticket. At counter I a line of citizens: five measures each, the sack on the shoulder, over to
+// the hand cart, and round to the end of the line. Over the way a full sack waits for Lucius (lend-walks.js).
+export const DOLE = { full: [6.15, -2.95], cart: [7.35, 10.7], other: [-7.4, 10.7] } // the sack for Lucius, his cart, theirs
+const ROUND = [[-5.5, 7.3], [-5.0, 9], [-6.05, 10.7], [-4.2, 9.6], [-3.8, 1.6], [-5.5, 1.1]] // from the counter to the cart, and back behind the last
+const FRAME = [-7.08, 0.8, 7.08], OPEN = [-6.2, 1, 7.72] // the big sack the corn comes from; the citizen's own
+places.minucia = { list: () => [
+  { id: 'minucia-dole-1', x: -7.12, z: 8.05, y: FLOOR, yaw: 2.4, does: 'dole', stays: true, look: man(RED), first: true },
+  ...[BLUE, WOOL, GREEN, RUST, GOLD].map((c, i) => ({ id: 'minucia-dole-' + (2 + i), x: -5.5, z: 7.3 - 0.95 * i, y: FLOOR, yaw: 0, does: 'dole', stays: true, with: 'minucia-dole-1', look: man(c), first: true })),
+  { id: 'minucia-sit-3', x: -7.42, z: 3, y: 0.67, yaw: 1.77, does: 'sit', stays: true, look: man(BLUE) },
+  { id: 'minucia-sit-4', x: -7.42, z: 1.95, y: 0.67, yaw: 1.27, does: 'sit', stays: true, look: man(GREEN) },
+  { id: 'minucia-shovel-15', x: -5.72, z: -2.75, y: FLOOR, yaw: -PI / 2, does: 'shovel', stays: true, stuff: 'corn', on: [[-6.75, 0.44, -2.45], [-5.95, 0.96, -3.95]], look: man(WINE), first: true },
+  { id: 'minucia-hold-16', x: -5.32, z: -4.4, y: FLOOR, yaw: -1, does: 'hold', stays: true, stuff: 'corn', on: [[-5.95, 0.96, -3.95]], look: man(GOLD), first: true },
+  { id: 'minucia-write-5', x: -7.3, z: -6.9, y: FLOOR, yaw: PI / 2, does: 'write', stays: true, stands: true, look: man(WINE) },
+  { id: 'minucia-wait-6', x: -6, z: -7.1, y: FLOOR, yaw: -PI / 2, does: 'wait', stays: true, look: man(RUST) },
+  { id: 'minucia-wait-17', x: -4.95, z: -7.3, y: FLOOR, yaw: -PI / 2, does: 'wait', stays: true, look: man(WOOL) },
+  { id: 'minucia-measure-9', x: 7.12, z: -3.25, y: FLOOR, yaw: -0.4, does: 'measure', stays: true, look: man(RED), first: true },
+  { id: 'minucia-sit-7', x: 7.42, z: -7.8, y: 0.67, yaw: -1.37, does: 'sit', stays: true, look: man(GREEN) },
+  { id: 'minucia-sit-8', x: 7.42, z: -6.75, y: 0.67, yaw: -1.87, does: 'sit', stays: true, look: man(GOLD) },
+  { id: 'minucia-sit-11', x: 7.42, z: 6.6, y: 0.67, yaw: -1.37, does: 'sit', stays: true, look: man(GOLD) },
+  { id: 'minucia-sit-12', x: 7.42, z: 7.65, y: 0.67, yaw: -1.87, does: 'sit', stays: true, look: man(GREEN) },
+  { id: 'minucia-sweep-13', x: -2, z: -9, y: FLOOR, yaw: PI / 2, does: 'sweep', path: [[-2, -9], [3, -9]], look: man(WINE) },
+  { id: 'minucia-walk-14', x: 0, z: 12, y: FLOOR, yaw: PI, does: 'walk', path: [[0, 12], [0, -7]], look: gown() },
+] }
+// The measure in both hands: dipped at a, struck level, poured out over b. w: 0 to 1, once. Returns how far it is tipped, and the pour.
+const POUR = 2.4, MODII = 5 // seconds to a measure, and how many a citizen gets
+function measure(q, o, w, a, b) {
+  const S = q.size, dip = pulse(w, 0.02, 0.18, 0.26, 0.42), over = pulse(w, 0.42, 0.56, 0.78, 0.94), tip = pulse(w, 0.54, 0.62, 0.76, 0.84), yaw = toward(o, a), to = wrap(toward(o, b) - yaw)
+  o.yaw = yaw + to * ease((w - 0.3) / 0.22) * (1 - ease((w - 0.84) / 0.16))
+  o.lean = 0.1 + 0.42 * dip + 0.16 * over; o.hipL = -0.15 - 0.3 * dip; o.kneeL = 0.15 + 0.35 * dip; o.hipR = 0.06
+  const at = (p) => clamp(hypot(p[0] - o.X, p[2] - o.Z), 0.4, 0.92), c = from(o, mix(mix(0.42, at(a), dip), at(b) - 0.14, over), 0, mix(mix(o.y + 1.02 * S, a[1] + 0.12, dip), b[1] + 0.34, over), {})
+  for (const s of [1, -1]) hand(o, s, from({ X: c.x, Z: c.z, yaw: o.yaw }, -0.04, s * 0.2, c.y, {}), S)
+  return { tip, pour: clamp((w - 0.6) / 0.2), full: w > 0.22 && w < 0.7, dip }
+}
+const drawMeasure = (q, o, m, b, put) => {
+  const r = handOf(o, 1, q.size), l = handOf(o, -1, q.size), x = (r.x + l.x) / 2, y = (r.y + l.y) / 2, z = (r.z + l.z) / 2
+  put(m.full ? 'modius' : 'modiusempty', x, y, z, o.yaw, 1.9 * m.tip + 0.7 * m.dip)
+  if (m.pour > 0 && m.pour < 1) for (const k of [0, 0.5]) { const f = (m.pour * 2 + k) % 1; put('cornlump', mix(x + 0.16 * sin(o.yaw), b[0], f), mix(y, b[1] - 0.2, f * f), mix(z + 0.16 * cos(o.yaw), b[2], f), k * 5, 0, 0.7) }
+}
+Object.assign(routines, {
+  measure: { // alone at his counter: he dips, strikes it level, and pours it back to see that the measure is true; and he looks at the sack that waits
+    stay: [600, 900], works: true,
+    aim: (q) => clamp(((q.t + q.seed) % 8) / POUR),
+    pose(q, o) { const w = routines.measure.aim(q); q.m = measure(q, o, w, [7.08, 0.8, -2.28], [7.0, 0.8, -2.42]); if (w >= 1) o.head = 0.8 * sin(q.t * 0.8) },
+    prop(q, o, put) { if (q.m) drawMeasure(q, o, q.m, [7.0, 0.8, -2.42], put) },
+  },
+  dole: { // the first measures out the corn; the others are the line. ring: who stands where on ROUND, in metres from the counter
+    stay: [600, 900], group: 2, most: 9, works: true, GAP: 0.95, SERVED: MODII * POUR + 2.3, SET: 3.4,
+    start(g) { g.long = [0]; for (const [i, a] of ROUND.entries()) { const b = ROUND[(i + 1) % ROUND.length]; g.long.push(g.long[i] + hypot(b[0] - a[0], b[1] - a[1])) } g.ring = null; g.sunk = 1 },
+    put(g, m) { let i = 0; while (i < ROUND.length - 1 && m.s >= g.long[i + 1]) i++; const a = ROUND[i], b = ROUND[(i + 1) % ROUND.length], k = (m.s - g.long[i]) / (g.long[i + 1] - g.long[i]); m.x = mix(a[0], b[0], k); m.z = mix(a[1], b[1], k); return atan2(b[0] - a[0], b[1] - a[1]) },
+    step(g, dt, him) {
+      const D = routines.dole, L = g.long.at(-1), cart = g.long[2]
+      if (!g.ring) { g.ring = g.members.slice(1); g.ring.forEach((m, i) => { m.s = (L - i * D.GAP) % L; m.at = i ? '' : 'counter'; m.v = 0; m.gait = 0; m.has = false; m.held = 0; m.yaw = D.put(g, m) }) }
+      for (const [i, m] of g.ring.entries()) {
+        const next = g.ring[(i + g.ring.length - 1) % g.ring.length]
+        m.gait = 0
+        if (m.at) {
+          m.v += dt
+          m.yaw += wrap((m.at === 'counter' ? atan2(OPEN[0] - m.x, OPEN[2] - m.z) : -PI / 2) - m.yaw) * min(1, dt * 7)
+          if (m.v < (m.at === 'counter' ? D.SERVED : D.SET)) continue
+          m.has = m.at === 'counter'; m.at = ''
+        }
+        const gap = (next.s - m.s + L) % L || L, stop = m.has && m.s < cart ? cart - m.s : L - m.s, go = min(1.05 * dt, max(0, gap - D.GAP), stop)
+        if (go < 0.2 * dt && go < stop) continue
+        const a = D.put(g, m)
+        if (him && hypot(m.x + 0.6 * sin(a) - him.x, m.z + 0.6 * cos(a) - him.z) < 0.75) { if ((m.held += dt) < 3) continue } else m.held = 0 // (he waits for Lucius, but not for ever)
+        m.s += go; m.gait = go / dt; m.phase += (go / 0.72) * PI
+        if (m.has && m.s >= cart - 1e-6) (m.at = 'cart'), (m.v = 0)
+        else if (m.s >= L - 1e-6) (m.s = 0), (m.at = 'counter'), (m.v = 0)
+        const to = D.put(g, m); if (!m.at) m.yaw += wrap(to - m.yaw) * min(1, dt * 7)
+      }
+    },
+    pose(q, o, g) {
+      const D = routines.dole, S = q.size, head = g.ring?.find((m) => m.at === 'counter')
+      if (q === g.members[0]) {
+        const u = head ? head.v - 0.5 : -1, w = u > 0 && u < MODII * POUR ? (u % POUR) / POUR : 0
+        q.m = measure(q, o, w, FRAME, OPEN); if (!w) o.head = 0.5 * sin(q.t * 0.7)
+        return
+      }
+      if (q.gait > 0.05) stride(o, q.phase, min(1, q.gait))
+      else if (!q.at) { ROUTINES.wait.pose(q, o); o.X = q.x; o.Z = q.z }
+      if (q.has && !q.at) return holdUp(o, S)
+      if (!q.at) { hand(o, -1, from(o, 0.3, -0.24, o.y + 0.98 * S, {}), S); return } // (the empty sack over his arm)
+      const v = q.v, FULL = MODII * POUR + 0.5
+      if (q.at === 'counter') {
+        const lift = ease((v - FULL - 0.5) / 1), low = pulse(v, 0, 0.4, FULL + 0.4, FULL + 1.1) , b = 0.03 * sin(v * 16) * pulse(v % POUR, 2, 2.2, 2.6, 2.8)
+        o.lean = 0.42 * low + 0.2 * pulse(v, FULL, FULL + 0.4, FULL + 0.7, FULL + 1.3); o.hipL = -0.3 * low; o.kneeL = 0.35 * low; o.hipR = -0.1 * low; o.kneeR = 0.2 * low
+        const up = from(o, 0.3, 0.44, o.y + 1.62 * S, {})
+        for (const s of [1, -1]) hand(o, s, between3(from({ X: OPEN[0], Z: OPEN[2], yaw: o.yaw }, -0.08, s * 0.27, OPEN[1] - 0.05 + b, {}), s > 0 ? up : from(o, 0.36, 0.1, o.y + 1.4 * S, {}), lift), S)
+      } else {
+        const down = pulse(v, 0.2, 1.1, 2.3, 3.1), press = ease((v - 1.2) / 1)
+        o.lean = 0.4 * down; o.hipL = -0.3 * down; o.kneeL = 0.35 * down
+        for (const s of [1, -1]) hand(o, s, between3(s > 0 && v < 1 ? from(o, 0.3, 0.44, o.y + 1.62 * S, {}) : from(o, 0.32, s * 0.24, o.y + 1 * S, {}), from(o, 0.78, s * 0.3, 1.42 - 0.24 * press, {}), down), S)
+      }
+    },
+    props(g, put) {
+      if (!g.ring) return
+      const me = g.members[0], [cx, cz] = DOLE.other
+      cartOf(put, DOLE.other, 1)
+      if (me.pose && me.m) drawMeasure(me, me.pose, me.m, OPEN, put)
+      for (const m of g.ring) {
+        const o = m.pose, S = m.size, v = m.v, FULL = MODII * POUR + 0.5; if (!o) continue
+        const on = from(o, 0.02, 0.42, o.y + 1.68 * S, {})
+        if (m.has && !m.at) shouldered(o, S, put)
+        else if (!m.at) { const l = handOf(o, -1, S); put('emptysack', l.x, l.y, l.z, o.yaw) }
+        else if (m.at === 'counter') {
+          if (v < FULL + 0.5) { put('opensack', OPEN[0], FLOOR, OPEN[2], 0.4, 0, 0.3 + 0.7 * ease(v / 0.45)); if (v > 0.5) put('corntop', OPEN[0], FLOOR + 0.18 + 0.5 * clamp((v - 0.5) / (MODII * POUR)), OPEN[2], 0.4, 0, 0.95) }
+          else { const k = ease((v - FULL - 0.5) / 1.1), p = between3({ x: OPEN[0], y: FLOOR + 0.45, z: OPEN[2] }, on, k); put('sack', p.x, p.y + 0.1 * sin(PI * k), p.z, o.yaw, mix(-PI / 2, 0.06, k), 0.8) }
+        } else { const k = ease((v - 0.2) / 0.9), p = between3(on, { x: cx, y: 1.5, z: cz }, k); put('sack', p.x, p.y + 0.08 * sin(PI * k) - 0.33 * ease((v - 1.2) / 1), p.z, mix(o.yaw, -PI / 2 + PI / 2, k), 0, 0.8) }
+      }
+    },
+  },
+})
+// A hand cart along the court, and the sacks on it; whoever puts one on top presses it down between them.
+export const cartOf = (put, [x, z], full = 1) => { put('handcart', x, FLOOR, z, 0); if (full) for (const [d, a] of [[-0.42, 0.15], [0.42, -0.2]]) put('sack', x + 0.02, FLOOR + 0.98, z + d, PI / 2 + a, 0, 0.72); if (full) put('sack', x, 1.17, z, 0, 0, 0.78) }
+goods.push((one, { W, PALE, HEMP }) => {
+  const GRAIN = 0xe0b24a, DEEP = 0xc2913a
+  one('cornlump', (m) => m.lathe([[0, -0.05, 0, 0.9, DEEP], [0.12, -0.03, 0, 1, DEEP], [0.1, 0.05, 0, 1, GRAIN], [0, 0.1]], 6, { sz: 1.2 }))
+  one('corntop', (m) => m.lathe([[0.27, 0, 0, 1, DEEP], [0.15, 0.08, 0, 1, GRAIN], [0, 0.12]], 8))
+  const tub = (m, full) => { m.lathe([[0, -0.14, 0, 0.7, W], [0.15, -0.14, 0, 0.9, W], [0.17, -0.04, 0, 1, 0x6d7478], [0.172, 0, 0, 1, W], [0.18, 0.13, 0, 0.6, W], [0.15, 0.12, 0, 0.6, W], [0, full ? 0.13 : -0.08]], 8); if (full) m.lathe([[0.155, 0.12, 0, 1, GRAIN], [0, 0.16]], 8) }
+  one('modius', (m) => tub(m, true)); one('modiusempty', (m) => tub(m, false))
+  one('emptysack', (m) => { m.box(0, -0.16, 0, 0.3, 0.4, 0.07, 0, 1, 0xcdb088); m.box(0, 0.03, 0.03, 0.31, 0.06, 0.14, 0, 0.9, 0xb1946c) })
+  one('handcart', (m) => { // 1.9 m along z, its shafts to -z
+    m.box(0, 0.58, 0, 1.0, 0.08, 1.8, 0, 1, PALE); for (const s of [-1, 1]) { m.box(s * 0.5, 0.75, 0, 0.06, 0.28, 1.8, 0, 1, W); m.box(s * 0.36, 0.5, -1.35, 0.06, 0.06, 1.1, 0, 1, PALE); const N = 8, X = s * 0.6, p = (i) => [X, 0.44 + 0.44 * cos((i * 2 * PI) / N), 0.1 + 0.44 * sin((i * 2 * PI) / N)]; for (let i = 0; i < N; i++) { m.tri([X, 0.44, 0.1], p(i), p(i + 1), 0, i % 2 ? 1 : 0.86, W) } }
+    m.box(0, 0.75, 0.9, 1.0, 0.28, 0.06, 0, 1, W); m.box(0, 0.28, -0.75, 0.07, 0.56, 0.07, 0, 0.9, W)
+  })
+  void HEMP
+})
