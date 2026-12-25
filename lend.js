@@ -61,7 +61,7 @@ export const stations = [
   ...WAYS.map(({ s, m, group }) => ({ id: 'vote' + s, kind: 'vote', lot: 'northvote', s, m, group, u: s * 13.7, v: m - 5 * s, yaw: s > 0 ? 0 : PI, near: (u, v) => abs(u - s * 14) < 3.4 && abs(v - m + 3.4 * s) < 6 })),
   ...Object.entries(SEATS).flatMap(([lot, list]) => list.map((at) => { const q = seat(lot, 0, at), back = 0.33, c = cos(q.yaw), n = sin(q.yaw), u = q.x + n * 1.1, v = q.z + c * 1.1; return { id: `sit-${lot}-${at}`, kind: 'sit', lot, u, v, yaw: q.yaw, on: { u: q.x + n * back, v: q.z + c * back, y: q.y }, near: (a, b) => hypot(a - u, b - v) < 4 } })),
 ]
-const lookFrom = { caulk: [-1.75, 0.22, 9], windlass: [2.6, 0.5, 13, 0.15], sort: [-1.95, 0.42, 10.5], vote: [-0.3, 0.3, 11], sit: [0.5, 0.2, 11] } // the lens: turned from the way he looks (minus: on his right), tilt, distance, and how far the picture moves up
+const lookFrom = { caulk: [-1.75, 0.22, 9], windlass: [2.2, 0.5, 13, 0.15], sort: [-1.95, 0.42, 10.5], vote: [-2.35, 0.34, 11], cast: [-2.2, 0.08, 11.5], sit: [0.5, 0.2, 11] } // the lens: turned from the way he looks (minus: on his right), tilt, distance, and how far the picture moves up
 
 export function lendStage(ctx) {
   const { p, view } = ctx
@@ -430,7 +430,7 @@ export function lendStage(ctx) {
           if (u >= 1) (c.u = e.u), (c.v = e.v), (c.y = e.y), to('sat')
           return
         }
-        const a = c.t * 0.5, lean = ease(sin(a * 0.7) * 2 - 0.5), kick = sin(c.t * 1.9)
+        const a = c.t * 0.5, calm = still() ? 0 : 1, lean = calm * ease(sin(a * 0.7) * 2 - 0.5), kick = calm * sin(c.t * 1.9)
         Object.assign(T, { seat: 1, lean: 0.03 + 0.2 * lean, twist: 0, nod: 0, look: 0.45 * sin(c.t * 0.37) * (1 - lean), hipR: -1.5, hipL: -1.5, kneeR: 1.32 + 0.12 * kick, kneeL: 1.32 - 0.12 * kick })
         T.rx = -0.2; T.lx = 0.2; T.ry = T.ly = 0.3; T.rz = T.lz = 0.24
         c.quick = 0
@@ -492,7 +492,7 @@ export function lendStage(ctx) {
       if (hypot(p.x - o.x, p.z - o.z) > o.r + 40) continue
       if (!lotOf(o.id)) continue
       const [u, v] = within(o, p.x, p.z)
-      const q = stations.find((q) => q.lot === o.id && (!kind || q.kind === kind) && JOBS[q.kind] && q.near(u, v))
+      const q = stations.find((q) => q.lot === o.id && (!kind || q.kind === kind) && JOBS[q.kind] && !(q.kind === 'vote' && still()) && q.near(u, v)) // (with less motion the line of voters stands still)
       if (q) return q
     }
     return null
@@ -548,8 +548,9 @@ export function lendStage(ctx) {
         c.last = w
         p.lift = c.y - SOLE
         if (view.hero && view.hero.pose !== him) view.hero.pose = him
-        const [turn, tilt, far, lift] = lookFrom[c.kind], face = c.o.yaw + c.yaw
-        view.aimLens?.({ yaw: c.o.yaw + c.q.yaw + turn * (c.q.lens || 1), pitch: tilt, zoom: innerWidth > innerHeight ? far * 1.1 : far, rate: 1.8, lift: innerWidth > innerHeight ? 0.14 : lift || 0, face })
+        const [turn, tilt, far, lift] = lookFrom[c.at] || lookFrom[c.kind], face = c.o.yaw + c.yaw
+        if (still()) view.aimLens?.({ yaw: view.yaw ?? 0, pitch: home?.[1] ?? 0.28, zoom: view.distance ?? 14, face }) // (less motion asked for: the lens stays where he has it)
+        else view.aimLens?.({ yaw: c.o.yaw + c.q.yaw + turn * (c.q.lens || 1), pitch: tilt, zoom: innerWidth > innerHeight ? far * 1.1 : far, rate: 1.8, lift: innerWidth > innerHeight ? 0.14 : lift || 0, face })
       }
     }
     if (page || ctx.busy() || !document.querySelector('#veil').hidden || document.body.classList.contains('opening')) return

@@ -3609,6 +3609,7 @@ function strideDistance(dt) {
 // for the followed quest's step.
 function questQuiet() {
   if (sand.active()) return true // games
+  if (lend.active()) return true // (he is at work, or in his seat)
   if (patrol.fighting) return true // F3: no street cards or encounters over a fight, even while stepping out
   if (cutsceneActive() || document.querySelector('#inkFight, .mgCanvas, #cutscene, .dg, #lemures')) return true
   if (sk.traversing()) return true // over a wall or across the river: one toast (the crossing's) at a time

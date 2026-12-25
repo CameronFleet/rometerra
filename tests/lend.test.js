@@ -107,6 +107,15 @@ test('he votes in his turn: up the plank behind the others, and the line goes on
   const r = begin('vote-1'), h = r.view.folk.lot('northvote').sim.groups.find((g) => g.places.some((b) => b.id === 'northvote-vote-21'))
   assert.ok(h.guest); r.lend.key('escape'); assert.ok(!h.guest, 'his place in the line is kept after he left')
 })
+test('less motion asked for: the lens stays, the work goes on, and no waiting in a line that stands still', () => {
+  document.body.classList.contains = (k) => k === 'still'
+  const q = begin(stations[0].id)
+  assert.equal(q.view.aimed.zoom, 16)
+  q.walk(40); free(q, 'still')
+  const v = setUp('vote1'); v.lend.act('vote'); v.walk(4)
+  assert.ok(!v.lend.active())
+  document.body.classList.contains = () => false
+})
 test('an arm puts the hand where it is wanted', () => {
   for (const [x, y, z, lean, twist] of [[0.1, 1.4, 0.5, 0.1, 0], [0.3, 1.1, 0.4, 0.4, 0.3], [0.5, 0.8, 0.1, 0, -0.4], [0.2, 1.8, 0.3, 0.2, 0]]) {
     const q = { ...reach(1, x, y, z, lean, twist) }, { sin, cos } = Math
