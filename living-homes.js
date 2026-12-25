@@ -349,3 +349,25 @@ places['house-quintus'] = { ...about('house-quintus'), list: () => [
   { id: 'house-quintus-sweep-1', x: -2.8, z: 9.5, y: F, yaw: PI / 2, does: 'sweep', path: [[-2.8, 9.5], [2.7, 9.5]], look: man(GOLD), first: true },
   { id: 'house-quintus-hwipe-2', x: 3.6, z: 5.9, y: F, yaw: PI / 2, does: 'hwipe', stays: true, on: [[4.3, F + 0.93, 5.9]], look: man(BLUE), first: true },
 ] }
+
+// ---------------------------------------------------------------- The gardens. It is January: nothing is picked and little is in flower. One prunes, one waters what stays green. They took the place of the still
+// figures of the gardens' own tables; where such a one stood (that spot stays closed) there is now his basket or his water. [x, z, yaw, [where the old one stood]]
+const TEND = {
+  lucullus: { hprune: [-13.6, 16, 0, [-13, 14]], hwater: [-10, 9.6, 0, [-12, 9.4]] },
+  sallust: { hprune: [-38.75, 19, PI, [-40, 20]], hwater: [13, 3.4, -PI / 2, [12, 5]] },
+  maecenas: { hprune: [16, 22.6, PI, [14, 24.6]], hwater: [-25.2, 10.6, PI, [-16, 11]] },
+  hortipompey: { hprune: [-19, 18, PI, [-20, 16]] },
+  agrippina: { hprune: [15.2, -9.8, PI, [13, -10]], hwater: [36.8, -0.6, PI, [40, -1.4]] },
+  domitia: { hprune: [26, -2.8, PI, [28, 3.2]] },
+  pallas: { hprune: [-15, 12, PI / 2, [-14, 14]], hwater: [21, 10.4, 0, [21.5, 3.6]] },
+  westvilla: { hprune: [-12, 14.4, -PI / 2, [-10.6, 12.2]], hwater: [16, 13.4, 0, [13.8, 6.6]] },
+  westgardens: { hprune: [-6, 7.6, PI, [-4.6, 5.4]] },
+}
+for (const [id, who] of Object.entries(TEND)) {
+  const o = great[id]
+  if (!o?.laid) continue // (a garden that is switched off in gardens.js)
+  places[id] = { ...about(id, { walks: true, up: 0.06 }), list: () => Object.entries(who).map(([does, [x, z, yaw, basket]], i) => ({ id: `${id}-${does}-${i + 1}`, x, z, y: o.height(x, z) + 0.06, yaw, does, stays: true, basket, look: man([GREEN, RUST, BLUE, GOLD, WINE][(id.length + 2 * i) % 5]), first: true })) }
+  const l = o.laid.pieces
+  for (let i = l.length - 1; i >= 0; i--) if (l[i].k === 'gardener' || l[i].k === 'waterer') l.splice(i, 1)
+}
+export const BED = { z: 10.6, x: [13, 16, 19], stand: 9.6 } // in the garden of Lucullus: the plants that Lucius waters

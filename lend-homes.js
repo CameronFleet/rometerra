@@ -1,5 +1,5 @@
 // What Lucius does at the great houses, the Villa Publica and the gardens: see lend.js, which takes these in.
-import { F, SQUARE, T0, at0, BOARD, WAY, TABLE } from './living-homes.js'
+import { F, SQUARE, T0, at0, BOARD, WAY, TABLE, BED, jugAt } from './living-homes.js'
 export { text } from './quests/text-homes.js'
 const { sin, cos, abs, min, max, hypot, atan2, PI } = Math
 export const stations = [], lookFrom = {}, noise = {}
@@ -74,3 +74,31 @@ parts.push(({ T, REST, to, pace, turnTo, noise, handAt, thing, finish, ease, mix
     scene(put, q, th, c) { if (th.m) put('hdish', TABLE[0], F + 0.72, TABLE[1], 1); if (!c?.has && !(c && th.m)) put('hdish', BOARD[0], TOP - 0.03, BOARD[1], 0) },
   } }
 })
+
+// ---- The garden of Lucullus: he takes up the jug, waters three plants of the bed by the way, and sets it down.
+stations.push({ id: 'wetbed', kind: 'wetbed', lot: 'lucullus', u: BED.x[0], v: BED.stand, y: SQUARE, yaw: 0, near: (u, v) => u > 9.5 && u < 21 && v > 6 && v < 10.4 })
+lookFrom.wetbed = [2.35, 0.3, 8.5] // (from behind him, on his left: the bed before him)
+noise.pour = [1700, 0.45, 0.07, 0]
+parts.push(({ T, REST, to, pace, turnTo, noise, handAt, thing, finish, ease, mix }) => ({ wetbed: {
+  start(c) { thing(c.q.id).m = 0; c.i = 0; c.tilt = 0; to('take') },
+  step(c, dt) {
+    const t = c.t
+    Object.assign(T, REST); c.quick = 18
+    const hold = (k, low = 0, out = 0) => { T.rx = mix(REST.rx, -0.16, k); T.lx = mix(REST.lx, 0.15, k); T.ry = mix(REST.ry, mix(mix(1.02, 1.08, out), 0.42, low), k); T.ly = mix(REST.ly, mix(mix(0.9, 0.9, out), 0.3, low), k); T.rz = mix(REST.rz, mix(0.34, 0.44, out), k); T.lz = mix(REST.lz, mix(0.42, 0.6, out), k); T.lean = 0.85 * low + 0.2 * out; T.hipR = -0.85 * low - 0.1 * out; T.hipL = -0.65 * low - 0.25 * out; T.kneeR = 1.35 * low + 0.1 * out; T.kneeL = 1.25 * low + 0.25 * out; T.nod = 0.15 * out }
+    if (c.at === 'take' || c.at === 'set') { // it stands before his feet
+      const up = c.at === 'take', low = ease(t / 0.6) * (1 - ease((t - 0.8) / 0.6)); turnTo(0, dt); hold(up ? ease(t / 0.4) : 1 - ease((t - 0.8) / 0.4), low)
+      c.has = up ? t > 0.7 : t < 0.7
+      if (c.at === 'set' && t > 0.7 && c.beat < 0) (c.beat = 0), noise('step', 0.7)
+      if (t > 1.5) to(up ? 'pour' : 'look'); return
+    }
+    if (c.at === 'go') { const there = pace(BED.x[c.i], BED.stand, dt, 1.3); const legs = [T.hipR, T.hipL, T.kneeR, T.kneeL]; hold(1); [T.hipR, T.hipL, T.kneeR, T.kneeL] = legs; if (there) to('pour'); return }
+    if (c.at === 'pour') {
+      const out = ease(t / 0.5) * (1 - ease((t - 3) / 0.5)); c.tilt = ease((t - 0.4) / 0.6) * (1 - ease((t - 2.5) / 0.5)); turnTo(0.45 * sin((t - 0.6) * 1.9) * out, dt, 4); hold(1, 0, out)
+      const n = Math.floor((t - 0.9) / 0.35); if (t > 0.9 && t < 2.6 && n !== c.beat) (c.beat = n), noise('pour')
+      if (t > 3.5) (thing(c.q.id).m = ++c.i), to(c.i < BED.x.length ? 'go' : 'set'); return
+    }
+    pace(c.u, BED.stand - 0.7, dt, 1, true); T.look = 0.6 * sin(t * 2); T.lean = -0.04; if (t > 1.7) finish()
+  },
+  props(c, put) { if (!c.has) return; const l = { ...handAt(1) }, r = handAt(-1); jugAt(put, (l.x + r.x) / 2, (l.y + r.y) / 2 - 0.12, (l.z + r.z) / 2, c.yaw, c.at === 'pour' ? c.tilt : 0, 0.06) },
+  scene(put, q, th, c) { if (c?.has) return; const x = c && c.at !== 'settle' && c.at !== '' && c.at !== 'take' ? c.u : BED.x[th.m >= BED.x.length ? BED.x.length - 1 : 0]; put('hjug', x, 0.06, BED.stand + 0.42, 0) },
+} }))

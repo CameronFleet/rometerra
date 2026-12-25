@@ -507,3 +507,13 @@ The households of Scaurus, Hortensius, Quintus Cicero and the House of the Griff
 | --- | --- | --- | --- |
 | houseWork | One sweeps, one washes cloth in a tub, one wipes a table, one cuts cabbage. | Guessed as scenes; the work itself is a matter of course. A launderer is among the household jobs listed | [Slavery in ancient Rome](https://en.wikipedia.org/wiki/Slavery_in_ancient_Rome) |
 | spindle | Thread is spun by hand with distaff and spindle, long before the wheel. | Known in general; the page doesn’t speak of Rome | [Distaff](https://en.wikipedia.org/wiki/Distaff) |
+
+The gardens.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| topiarius | A house’s ornamental gardener had a name of his own, *topiarius*. | Known | [Topiary](https://en.wikipedia.org/wiki/Topiary). That Quintus Cicero had one is in his house’s notes |
+| winterPruning | Shrubs are pruned in January; nothing is picked. | Likely | No page opened |
+| winterWatering | Beds are watered from a jug in January. | Guessed: a dry spell. Roman winters are wet | None |
+
+Invented: every gardener; the hooked knife’s, basket’s and jug’s look; that Lucius waters a bed in the garden of Lucullus.
