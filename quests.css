@@ -797,7 +797,8 @@ body:has(#viaCard:not([hidden])) #encounter {
 #storyCaption { display: none }
 body[data-story-wait] :is(#notice, #stamp, #questCard, #dispatch, #mpLog),
 body[data-story-here] :is(#counter, #skillAct, #vowChoose, #skillsHud, #callout, #encounter, #viaCard),
-body:is([data-story=scene], [data-story=ring], [data-story=retry], [data-story=hands]) > :not(#world, #storyCaption, script, style),
+body:is([data-story=scene], [data-story=ring], [data-story=retry], [data-story=hands]:not([data-story-room])) > :not(#world, #storyCaption, script, style),
+body[data-story-room] > :not(#world, #storyCaption, #veil, script, style),
 body[data-story=street] > :not(#world, #turf, #health, #fieldEat, #questFight, script, style) {
   display: none !important;
 }

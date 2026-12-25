@@ -374,7 +374,8 @@ async function run(width, height, mode) {
           pass(id + ' checkpoint and both companions resume after reload')
         }
         if (first && !port) {
-          await tap('#untrack')
+          // (in a room the strip offers Leave instead)
+          await tap(await visible('#untrack') ? '#untrack' : '#storyCaption [data-act="storyLeave"]')
           await page.reload({ waitUntil: 'domcontentloaded' })
           await begin()
           await open()
@@ -665,10 +666,10 @@ try {
   service = await webkit.launchServer({ headless: true, host: '127.0.0.1' })
   sample = setInterval(memory, 2000)
   browser = await webkit.connect(service.wsEndpoint())
-  for (const mode of ['', 'sparrow'])
-    for (const [w, h] of [[390, 844], [1280, 800]]) await run(w, h, mode)
-  await run(390, 844, 'fixtures')
-  await run(1280, 800, 'port')
+  // ONLY=0,1 … picks journeys, so that each browser run stays short.
+  const journeys = [[390, 844, ''], [1280, 800, ''], [390, 844, 'sparrow'], [1280, 800, 'sparrow'], [390, 844, 'fixtures'], [1280, 800, 'port']]
+  const chosen = process.env.ONLY?.split(',')
+  for (const [i, [w, h, mode]] of journeys.entries()) if (!chosen || chosen.includes(String(i))) await run(w, h, mode)
 } catch (e) {
   record(false, String(e.stack || e))
 } finally {

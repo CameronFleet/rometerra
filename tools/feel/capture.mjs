@@ -105,7 +105,11 @@ async function play(width,height) {
   const tap=s=>page.locator(s).first().tap()
   const advance=async()=>{
     const strip = await page.locator('#storyCaption [data-act="advance"]').isVisible()
-    if (!strip && !await page.locator('#advance').isVisible()) await tap('#quest')
+    if (!strip && !await page.locator('#advance').isVisible()) {
+      // Inside a ring only Leave is shown. A tap on the picture brings the next line.
+      if (!await page.locator('#quest').isVisible()) return page.touchscreen.tap(width/2,height*.6)
+      await tap('#quest')
+    }
     await tap(strip ? '#storyCaption [data-act="advance"]' : '#advance')
   }
   const shot=async f=>{

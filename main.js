@@ -1168,6 +1168,7 @@ function hud() {
   const mode = stories?.presentation || (room ? 'hands' : '')
   $('#storyCaption button:last-child').style.display = room ? 'block' : ''
   if (document.body.dataset.story !== mode) document.body.dataset.story = mode
+  document.body.toggleAttribute('data-story-room', !!room) // (a page or a choice may open there)
   if (mode && mode !== 'street') {
     const [who, text, verb] = stories.line
     const hands = mode === 'hands' && !stories.filming && !room
