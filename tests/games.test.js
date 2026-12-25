@@ -61,3 +61,10 @@ test('the carpenters stand by their nails, hammer in reach', () => {
   run(w, 30, () => { for (const q of w.people) if (q.place.does === 'nail') { const a = w.poseOf(q), { p, back } = q.place.R.aim(q); if (back > 0.02) continue; const h = handOf(a, 1, q.size); far = Math.max(far, Math.hypot(h.x - p[0], h.y - p[1], h.z - p[2])); n++ } })
   assert.ok(n > 20 && far < 0.45, 'the hammer misses by ' + far)
 })
+
+// ---- The dyers and the shield maker (their yards: tests/shops.test.js)
+test('the dyers keep their hands on the paddle, and lift the cloth clear of the vat', () => {
+  const w = make(lot('westdyers')); let far = 0, high = 0
+  run(w, 40, () => { for (const q of w.people) if (q.place.does === 'vat') { const o = w.poseOf(q), { tip, top } = q.place.R.aim(q, o), h = handOf(o, 1, q.size); far = Math.max(far, Math.hypot(h.x - top.x, h.y - top.y, h.z - top.z)); high = Math.max(high, tip.y) } })
+  assert.ok(far < 0.3, 'a hand off the paddle: ' + far); assert.ok(high > 2.6)
+})

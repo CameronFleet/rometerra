@@ -1,4 +1,4 @@
-// The yards of the workshops whose people really work (living-shops.js): eastpress, northviminal, westkiln, eastkilns. Pure, no imports.
+// The yards of the workshops whose people really work (living-shops.js): eastpress, northviminal, westkiln, eastkilns, and one of living-games.js. Pure, no imports.
 //   yards  { id: (u, v) => may one stand there? }, whole metres from the lot's middle, z to the street. Everything else on these lots
 //          stays closed. world.js opens this ground, on the big map only; the lots aren't turned.
 //   carve  takes out of the baked pieces (kit-farms-near.js) the still figures, the bar and stones of the mill, the bars in the presses'
@@ -13,13 +13,17 @@ export const yards = {
   northviminal: (u, v) => gate(u, v) || (abs(u) <= 1 && within(v, 1, 4)) || (abs(u) <= 10 && within(v, 5, 8) && !(abs(u) === 4 && within(v, 6, 7)) && hypot(u - 1.6, v - 6.6) > 1.1 && hypot(u - 6.2, v - 6.4) > 1.5 && hypot(u - 9.6, v - 6.4) > 1.5),
   // (the front, the way between the jars, and the ground before the fire)
   westkiln: (u, v) => (abs(u) <= 11 && within(v, 8, 9)) || (within(u, -2, -1) && within(v, 3, 9)) || (within(u, 5, 8) && within(v, 5, 9)),
+  // (between the vats and the house, and in by the gaps beside the baskets)
+  westdyers: (u, v) => gate(u, v) || (within(u, -8, 11) && v === 8) || (abs(u) === 4 && within(v, 5, 8)) || (abs(u) <= 4 && within(v, 1, 5) && hypot(u, v - 3) > 0.9) || (abs(u) <= 11 && within(v, 1, 2)),
 }
 const c = cos(MILL.turn), s = sin(MILL.turn)
 const mill = (x, y, z) => { const a = x - MILL.x, b = z - MILL.z, X = abs(a * c - b * s), Z = a * s + b * c; return (X > 2.3 && abs(Z) < 0.2 && abs(y - 1.34) < 0.2) || (within(X, 0.5, 1.2) && hypot(y - 1.215, Z) < 0.72) }
 // A man at (X, 7.4) before a press; edge: where the post beside him ends; his hands lie past it.
 const presser = (X, edge) => (x, y, z) => within(z, 6.8, 8) && ((within(x, edge, X + 0.55) && within(y, 0, 2.5)) || (within(x, X - 1, edge) && within(y, 1.55, 1.95)))
 const spikes = (x, y, z) => abs(abs(x) - 6.6) < 0.93 && within(y, 0.75, 2.1) && within(z, 7.2, 8.15)
+const pole = (x, y, z) => { const t = (4 - z) / 1.1; return z > 2.75 && z < 4.15 && hypot(x + 6.1 - 0.4 * t, y - 1.9 + 0.5 * t) < 0.13 }
 const CUT = {
+  'farm-dyers': [(x, y, z) => abs(x + 6) < 0.9 && within(z, 1.7, 3.09) && within(y, 0.04, 2.3), pole],
   'farm-presses': [mill, presser(-5, -5.46), presser(8.2, 7.73), spikes],
   'farm-fullery': [-10.2, -7.3, -4.4].map((X) => (x, y, z) => abs(x - X) < 0.95 && abs(z - 2.1) < 0.5 && y > 0.5 && (y > 0.83 || hypot(x - X, z - 2.1) < 0.45)),
   'farm-pottery': [(x, y, z) => { const r = hypot(x + 7.4, z - 1.4); return r < 0.37 ? y > 0.7 && y < 1.5 : abs(x + 7.4) < 0.6 && within(z, 0, 1.3) && within(y, 0.05, 1.85) && !(abs(r - 0.75) < 0.02 && y < 0.35) && abs(r - 0.4) > 0.02 }],

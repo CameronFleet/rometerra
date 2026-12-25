@@ -1,6 +1,6 @@
 // What Lucius does at the Stadium of Domitian, the Circus Flaminius and the Amphitheatre of Taurus: see lend.js, which takes these
 // in. Each place stands by itself, in a block of its own.
-import { TRACK, STALLS, LONG, turnAt, digits, FENCE } from './living-games.js'
+import { TRACK, STALLS, LONG, turnAt, digits, FENCE, VATS } from './living-games.js'
 export { text } from './quests/text-games.js'
 const { sin, cos, abs, min, max, PI, floor } = Math
 const FLOOR = 0.16
@@ -176,3 +176,53 @@ makers.push(({ T, to, pace, turnTo, noise, handAt, thing, finish, ease, mix }) =
     if (!c?.tool) put('maul', x - 0.75, FLOOR + 0.06, q.v + 0.3, 0.6, 0, 1, PI / 2)
   },
 } }))
+
+// ---- The dyers: up on the step, ten times round with the paddle, the cloth out to see its colour, and down again.
+const YARD = 0.06, ROUNDS = 10, VAT = VATS.x[1]
+stations.push({ id: 'stir', kind: 'stir', lot: 'westdyers', u: VAT, v: 1.6, y: YARD, yaw: 0, near: (u, v) => abs(u - VAT) < 3 && v > 0.4 && v < 2.9 })
+Object.assign(lookFrom, { stir: [1.64, 0.3, 9] })
+Object.assign(noise, { slosh: [640, 0.3, 0.13, 0], tread: [260, 0.08, 0.22, 85] })
+makers.push(({ T, to, turnTo, noise, handAt, thing, finish, ease, mix }) => {
+  const tipOf = (c) => { const a = c.phase, k = c.lift || 0; return [VAT + 0.5 * sin(a) * (1 - k), mix(VATS.water - 0.12, 2.8, k), mix(4.2 + 0.42 * cos(a), 4.1, k)] }
+  return { stir: {
+    start(c) { const th = thing(c.q.id); if (th.m >= ROUNDS) th.m = 0; to('climb') },
+    step(c, dt) {
+      const th = thing(c.q.id)
+      Object.assign(T, REST); c.u = c.q.u
+      if (c.at === 'climb' || c.at === 'down') { // two treads up, and later two down
+        const u = clamp01(c.t / 1.3), k = c.at === 'climb' ? u : 1 - u, a = sin(PI * clamp01(u * 2)), b = sin(PI * clamp01(u * 2 - 1))
+        turnTo(0, dt, 7)
+        c.v = mix(c.q.v - 0.05, VATS.stand - 0.05, k); c.y = mix(YARD, YARD + 0.7, k < 0.5 ? ease(k * 2) * 0.5 : 0.5 + 0.5 * ease(k * 2 - 1))
+        Object.assign(T, { hipR: -1 * a, kneeR: 1.2 * a, hipL: -1 * b, kneeL: 1.2 * b, lean: 0.14, rx: -0.6, lx: 0.6, ry: 0.95, ly: 0.95, rz: 0.15, lz: 0.15 })
+        if (c.t > 0.65 && c.beat < 0) (c.beat = 0), noise('tread')
+        if (u >= 1) c.at === 'climb' ? (noise('tread'), (c.phase = 0), to('work')) : finish()
+        return
+      }
+      if (c.at === 'work') {
+        c.phase += dt * 3.3 * ease(c.t / 0.8); th.m = min(ROUNDS, th.m + (dt * 3.3 * ease(c.t / 0.8)) / (2 * PI)); c.lift = 0
+        const n = floor(c.phase / PI); if (n !== c.beat) (c.beat = n), noise('slosh', 0.7 + 0.3 * (n % 2))
+        if (th.m >= ROUNDS) to('raise')
+      } else { // 'raise': the cloth hangs from the paddle, and drips
+        c.lift = ease(c.t / 0.8) * (1 - ease((c.t - 2.6) / 0.7))
+        if (c.t > 3.4) return to('down')
+      }
+      const a = c.phase, k = c.lift
+      Object.assign(T, { lean: mix(0.2 + 0.1 * cos(a), -0.06, k), twist: 0.2 * sin(a) * (1 - k), nod: mix(0.1, -0.2, k), hipR: 0.18, hipL: -0.32, kneeL: 0.32, kneeR: 0.05,
+        rx: mix(-0.3 + 0.1 * sin(a), -0.24, k), ry: mix(1.42, 0.86, k), rz: mix(0.34 + 0.12 * cos(a), 0.3, k), lx: mix(0.06 + 0.12 * sin(a), 0.02, k), ly: mix(1.2, 1.12, k), lz: mix(0.6 + 0.08 * cos(a), 0.58, k) })
+      c.quick = 14
+    },
+    props(c, put) {
+      if (c.at !== 'work' && c.at !== 'raise') return
+      const [x, y, z] = tipOf(c), h = handAt(-1, 0.34), X = x - h.x, Y = y - h.y, Z = z - h.z, l = Math.hypot(X, Y, Z), f = 0.02 * l - 0.3
+      put('paddle', h.x + (X / l) * f, h.y + (Y / l) * f, h.z + (Z / l) * f, Math.atan2(X, Z), -Math.atan2(Y, Math.hypot(X, Z)))
+      if (c.lift > 0.25) put('dipgold', x, y, z - 0.05, 0.1 * sin(c.t * 3))
+    },
+    scene(put, q, th, c) { // pale at first; it takes the colour as he stirs
+      put('stair', VAT, YARD, VATS.stand, 0)
+      if (!c || (c.at !== 'work' && c.at !== 'raise')) put('paddle', VAT - 0.95, 1.9, VATS.z + 0.5, PI / 2) // (across the rim)
+      if (c?.lift > 0.25) return
+      const a = c ? c.phase : 0.8
+      for (let i = 0; i < 3; i++) put(th.m > 2.5 * (i + 1) ? 'dipgoldwad' : 'dippalewad', VAT + 0.55 * sin(a - 0.7 - i * 1.7), VATS.water, VATS.z + 0.55 * cos(a - 0.7 - i * 1.7), a + i)
+    },
+  } }
+})

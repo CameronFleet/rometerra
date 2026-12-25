@@ -279,3 +279,38 @@ goods.push((one, { PALE, IRON }) => {
   one('nail', (m) => { m.box(0, -0.04, 0, 0.018, 0.12, 0.018, 0, 1, IRON); m.box(0, 0.02, 0, 0.05, 0.016, 0.05, 0, 1.3, IRON) }) // (its head up)
   one('board1', (m) => m.box(0, 0, 0, 0.32, 0.07, 3, 0, 1, 0xb0733a))
 })
+
+// ---------------------------------------------------------------- The dyers across the Tiber: a step behind every vat, a paddle, and cloth in the hot dye. The yard: shop-yards.js.
+export const VATS = { x: [-10.2, -6, 6, 10.2], z: 4.4, water: 1.76, step: 0.76, stand: 2.5 } // the second one is free for Lucius
+const YARD = 0.06, DIPS = ['dipwine', 'dipgold', 'dipblue', 'dipred']
+places.westdyers = { laid: YARD, list: () => [
+  ...[0, 2, 3].map((k, i) => ({ id: 'westdyers-vat-' + (i + 1), x: VATS.x[k], z: VATS.stand, y: VATS.step, yaw: 0, does: 'vat', k, stays: true, look: man([RUST, WOOL, GREEN][i]), first: i < 2 })),
+  { id: 'westdyers-carry-4', x: 4, z: 8, y: YARD, yaw: PI, does: 'carry', load: 'basket', path: [[4, 8], [4, 5.6], [2.6, 1.6], [-8.4, 1.2]], look: man(BLUE) },
+] }
+routines.vat = { // round and round with the paddle; then the cloth is lifted out to see how far it is, and let down again
+  stay: [600, 900], works: true, T: 19,
+  aim(q, o) {
+    const u = (q.t + q.seed) % 19, up = ease((u - 13) / 1) * (1 - ease((u - 17) / 1)), a = q.t * 1.9, S = q.size
+    const tip = { x: q.place.x + 0.5 * sin(a) * (1 - up), y: mix(VATS.water - 0.12, 2.75, up), z: mix(4.2 + 0.42 * cos(a), 4.1, up) }
+    return { up, a, tip, top: between3(from(o, 0.28 + 0.09 * cos(a), 0.34, o.y + 1.5 * S, {}), from(o, 0.22, 0.26, o.y + 0.95 * S, {}), up) }
+  },
+  pose(q, o) {
+    const { up, a, tip, top } = routines.vat.aim(q, o), l = hypot(tip.x - top.x, tip.y - top.y, tip.z - top.z)
+    o.lean = mix(0.16 + 0.08 * cos(a), -0.08, up); o.hipL = -0.3; o.kneeL = 0.3; o.hipR = 0.14
+    hand(o, 1, top, q.size); hand(o, -1, between3(top, tip, 0.42 / l), q.size); o.head = 0.12 * sin(q.t * 0.7)
+  },
+  prop(q, o, put) {
+    const { up, a, tip } = routines.vat.aim(q, o), r = handOf(o, 1, q.size), { x, k } = q.place
+    along(put, 'paddle', r, tip, -0.3)
+    if (up > 0.25) put(DIPS[k], tip.x, tip.y, tip.z - 0.05, 0.1 * sin(q.t * 2)); else for (const s of [0, 2.4]) put(DIPS[k] + 'wad', x + 0.55 * sin(a - 0.7 - s), VATS.water, VATS.z + 0.55 * cos(a - 0.7 - s), a + s)
+    put('stair', x, YARD, VATS.stand, 0)
+  },
+}
+goods.push((one, { W, PALE }) => {
+  one('paddle', (m) => { m.box(0, 0, 0.75, 0.055, 0.055, 1.9, 0, 1, PALE); m.box(0, 0, 1.75, 0.2, 0.04, 0.34, 0, 1, PALE) })
+  one('stair', (m) => { m.box(0, 0.35, 0.05, 1.5, 0.7, 0.9, 0, 0.9, PALE); m.box(0, 0.68, 0.05, 1.56, 0.05, 0.96, 0, 1.05, PALE); m.box(0, 0.17, -0.6, 1.1, 0.34, 0.36, 0, 0.85, W) }) // (0.7 high, the lower tread to the house)
+  for (const [k, c] of [['dipwine', 0x8a2c4c], ['dipgold', 0xe09a30], ['dipblue', 0x347c96], ['dipred', 0xc23c30], ['dippale', 0xf3e6c4]]) {
+    one(k, (m) => { for (let i = 0; i < 3; i++) { const x = -0.33 + i * 0.22, y = 0.06 * (i % 2); m.quad([x, -0.85 - y, 0.06 * (i - 1)], [x + 0.22, -0.85 + y, 0.05], [x + 0.22, 0.04, 0], [x, 0.04, 0], 0, i % 2 ? 0.88 : 1, c) } })
+    one(k + 'wad', (m) => { m.lathe([[0.24, -0.05, 0, 0.85, c], [0.32, 0.02, 0, 1, c], [0.14, 0.12, 0, 1.08, c], [0, 0.13]], 6, { sz: 0.75 }) })
+  }
+})

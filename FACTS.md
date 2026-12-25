@@ -385,3 +385,14 @@ What the people there do, and what Lucius can do with them ([living-games.js](li
 | ironNails | Nails by the bagful. | Known: an army camp of AD 86–87 left seven tons behind | [Nail](https://en.wikipedia.org/wiki/Nail_(fastener)) |
 
 Invented: everybody shown there; that a passer-by may run, haggle or lend a hand; the posts and the white line at the finish; the cloth, the three offers and the shrug at the end; what the speaker speaks about (he is never quoted); the boards before the stone and the loose one among them.
+
+## People at work: the dyers and the shield maker
+
+The Tiber dyers and the shield maker outside the eastern gates ([living-games.js](living-games.js), [lend-games.js](lend-games.js)). Both places are the game’s own invention.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| dyeBath | Cloth lies in a hot bath and is stirred now and then till the colour is even. | Known as the way of dyeing with plants; the page doesn’t speak of Roman vats | [Natural dye](https://en.wikipedia.org/wiki/Natural_dye) |
+| dyeSteps | Steps behind the vats, long paddles, the cloth lifted out to see its colour. | Guessed | None |
+
+Invented: everybody shown at work; that a passer-by may lend a hand; ten rounds with the paddle; three blows to each piece of the rim; the round shield on the block.
