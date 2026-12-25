@@ -1,5 +1,5 @@
 // What Lucius does at the porticoes: Salt, Livia, Octavius, Philippus, Minucius: see lend.js, which takes these in.
-import { SALT, MINE, bay, pit, NEAR, ROW, vineRow, LADDER, RUNG } from './living-walks.js'
+import { SALT, MINE, bay, pit, NEAR, ROW, vineRow, LADDER, RUNG, BENCH } from './living-walks.js'
 export { text } from './quests/text-walks.js'
 const { sin, cos, abs, min, max, hypot, atan2, floor, PI } = Math
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v))
@@ -162,3 +162,7 @@ parts.push(({ T, to, pace, swing, turnTo, noise, handAt, thing, finish, ease, mi
     },
   } }
 })
+
+// ---- Philippus: a place on the listeners' bench, and a pair of hands: the work is lend.js's own `sit`, as in the theatres.
+{ const u = BENCH.u, v = BENCH.v + 0.6; stations.push({ id: 'sit-philippus', kind: 'sit', lot: 'philippus', u: u - 0.8, v, yaw: -PI / 2, on: { u: u + 0.02, v, y: BENCH.y }, near: (a, b) => hypot(a - u, b - v) < 3.6 }) }
+lookFrom.philippus = [-2.5, 0.3, 7.5]

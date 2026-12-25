@@ -1,6 +1,6 @@
 // The people of the porticoes: Salt, Livia, Octavius, Philippus, Minucius: see living.js, which takes these in. Pure, but for `things`.
 // Each portico is a part of its own below: its places, its routines and its things; none needs another.
-import { tools } from './routines.js'
+import { tools, SHOW, SONG } from './routines.js'
 const { ease, mix, wrap, clamp, seated, hand, from, between3, along, stride, idle, handOf, ROUTINES } = tools
 const { sin, cos, abs, min, max, hypot, atan2, PI, floor } = Math
 const RED = 0xc8402c, BLUE = 0x2f7391, GOLD = 0xe8a938, GREEN = 0x6f8a45, WINE = 0x8d2c3a, WOOL = 0xf3e6c4, RUST = 0xb5623a
@@ -279,4 +279,82 @@ goods.push((one, { W, PALE, CREAM }) => {
   })
   one('tarnish', (m) => { m.box(0, 0, 0, 0.2, 0.19, 0.03, 0, 1, 0x4f6b52); m.box(0.07, 0.08, 0, 0.12, 0.12, 0.026, 0, 1, 0x5c7a5e) })
   one('gleam', (m) => { for (const a of [0, PI / 4]) for (const [w, h] of [[0.02, 0.17], [0.17, 0.02]]) { const k = a ? 0.55 : 1, c = cos(a), s = sin(a), v = (x, y) => [(x * c - y * s) * k, (x * s + y * c) * k, 0.02]; m.quad(v(-w, -h), v(w, -h), v(w, h), v(-w, h), 0, 1, 0xfff6d0) } })
+})
+
+// ---- The Portico of Philippus: false hair for sale before the eyes of Hercules and the Muses (Ovid), and a lyre with its listeners.
+export const BENCH = { u: -8.15, v: -1.65, y: FLOOR + 0.42 } // the listeners' bench: Lucius sits at its end towards the street
+places.philippus = { list: () => [
+  { id: 'philippus-strum-1', x: -11.12, z: -2.1, y: 0.72, yaw: PI / 2, does: 'strum', stays: true, look: man(RED), first: true },
+  { id: 'philippus-sit-2', x: -10.93, z: -3.35, y: 0.52, yaw: 0.67, does: 'sit', stays: true, hears: 'philippus-strum-1', look: man(GOLD), first: true },
+  { id: 'philippus-sit-9', x: BENCH.u + 0.05, z: BENCH.v - 0.55, y: BENCH.y, yaw: -PI / 2, does: 'sit', stays: true, hears: 'philippus-strum-1', look: man(GREEN), first: true },
+  { id: 'philippus-hark-10', x: -7.3, z: -4.1, y: FLOOR, yaw: -1.0, does: 'hark', stays: true, hears: 'philippus-strum-1', look: gown(BLUE), first: true },
+  { id: 'philippus-hark-11', x: -8.3, z: 1.2, y: FLOOR, yaw: -2.4, does: 'hark', stays: true, hears: 'philippus-strum-1', look: man(WOOL) },
+  { id: 'philippus-wig-3', x: 11.3, z: 4.6, y: FLOOR, yaw: -PI / 2, does: 'wig', stays: true, role: 'sell', with: 'philippus-wig-4', look: man(WOOL), first: true },
+  { id: 'philippus-wig-4', x: 9.78, z: 4.6, y: FLOOR, yaw: PI / 2, does: 'wig', stays: true, role: 'buy', look: gown(WINE, { hair: 0x3a1f1c }), first: true },
+  { id: 'philippus-wait-12', x: 8.7, z: 6, y: FLOOR, yaw: 1.9, does: 'wait', stays: true, look: gown(GOLD, { hair: 0x5c341f }) },
+  { id: 'philippus-argue-5', x: -2.5, z: -11, y: FLOOR, yaw: 0.8, does: 'argue', stays: true, with: 'philippus-argue-6', look: gown() },
+  { id: 'philippus-argue-6', x: -1, z: -10, y: FLOOR, yaw: -2.3, does: 'argue', stays: true, with: 'philippus-argue-5', look: man(GREEN) },
+  { id: 'philippus-walk-7', x: 1, z: 14, y: FLOOR, yaw: PI, does: 'walk', path: [[1, 14], [2.5, -11]], look: gown(BLUE) },
+  { id: 'philippus-sweep-8', x: 4, z: 10, y: FLOOR, yaw: PI / 2, does: 'sweep', path: [[4, 10], [8, 10]], look: man(WINE) },
+] }
+const TUNE = { SHOW, SONG } // as `rehearse` in routines.js: he plays, ends, bows, and begins again
+Object.assign(routines, {
+  strum: { // on a stool, the lyre on his left knee
+    stay: [600, 900], group: 1, most: 1, works: true,
+    pose(q, o, g) {
+      const u = g.t % TUNE.SHOW, play = 1 - ease((u - TUNE.SONG + 0.6) / 0.8) + ease((u - TUNE.SHOW + 0.9) / 0.9), bow = pulse(u, TUNE.SONG + 1, TUNE.SONG + 1.7, TUNE.SONG + 2.6, TUNE.SONG + 3.4), t = g.t, S = q.size, sway = sin(t * 1.55) * play
+      seated(o); o.hipR = -1.42 - 0.1 * max(0, sin(t * 3.1)) * play; o.kneeR = 1.42 // (his foot beats the time)
+      o.lean = 0.06 + 0.05 * sway + 0.5 * bow; o.head = 0.2 * sway + 0.12 * (1 - bow)
+      hand(o, -1, from(o, 0.36, -0.3, o.y + 1.2 * S, {}), S)
+      hand(o, 1, from(o, 0.46, -0.06 + 0.13 * sin(t * 6.2) * play, o.y + (1.27 + 0.05 * sin(t * 12.4) * play - 0.12 * (1 - play)) * S, {}), S)
+    },
+    props(g, put) { const q = g.members[0], o = q?.pose; if (!o) return; const h = handOf(o, -1, q.size); put('lyre', h.x + 0.05 * sin(o.yaw) - 0.19 * cos(o.yaw), h.y - 0.26, h.z + 0.05 * cos(o.yaw) + 0.19 * sin(o.yaw), o.yaw, o.lean * 0.6); put('settle', BENCH.u, FLOOR, BENCH.v, 0) },
+  },
+  hark: { // he stands and listens, his weight now on one foot, now on the other; and claps when it ends
+    stay: [600, 900],
+    pose(q, o) {
+      const g = q.place.show, u = g ? g.t % TUNE.SHOW : 0, sway = sin((g?.t || 0) * 1.55) * (u < TUNE.SONG ? 1 : 0), side = ease(sin(q.t * 0.3 + q.seed) * 2.5 + 0.5) * 2 - 1
+      idle(q, o); o.lean += 0.02 * sway; o.hipL = -0.14 * max(0, side); o.kneeL = 0.3 * max(0, side); o.hipR = -0.14 * max(0, -side); o.kneeR = 0.3 * max(0, -side)
+      o.head = 0.14 * sway + 0.1 * sin(q.t * 0.4)
+      if (u > TUNE.SONG + 0.4 + (q.seed % 1) && u < TUNE.SHOW - 2.2) { const b = abs(sin(q.t * 10 + q.seed)); o.lean = 0.08; for (const s of [1, -1]) hand(o, s, from(o, 0.42, s * (0.03 + 0.14 * b), o.y + 1.26 * q.size, {}), q.size) }
+    },
+  },
+  wig: { // he combs one out on his fist and holds it over the table; she tries it on, turns before the mirror, and gives it back
+    stay: [600, 900], group: 2, most: 2, works: true, T: 19,
+    aim(g) { const u = g.t % 19; return { u, offer: pulse(u, 4.4, 5.2, 5.9, 6.6), take: ease((u - 5.4) / 0.5), don: pulse(u, 6, 6.9, 7.3, 8), wear: u > 6.95 && u < 13, look: pulse(u, 7.6, 8.3, 11.8, 12.4), doff: pulse(u, 12.4, 13, 13.1, 13.9), give: pulse(u, 13.3, 14.1, 14.6, 15.3), seen: u >= 5.6 && u < 14.3 } },
+    pose(q, o, g) {
+      const { u, offer, don, look, doff, give } = routines.wig.aim(g), S = q.size, t = g.t, crown = Math.max(don, doff)
+      if (q.place.role === 'sell') {
+        const mine = u < 5.6 || u > 14.3, out = max(offer, pulse(u, 13.4, 14.1, 14.5, 15.3)), comb = mine ? 1 - out : 0, b = (t * 0.9) % 1
+        idle(q, o); o.head = 0.15 * sin(t * 0.7); o.lean = 0.08 + 0.2 * out
+        hand(o, -1, between3(from(o, 0.36, -0.12, o.y + 1.28 * S, {}), from(o, 0.68, 0, o.y + 1.62, {}), out), S)
+        if (comb > 0.01) hand(o, 1, from(o, 0.44 + 0.04 * comb, 0.12, o.y + (1.62 - 0.34 * ease(b * 1.5) * (b < 0.8 ? 1 : 5 * (1 - b))) * S, {}), S)
+        else if (look) (o.armR = -0.9 - 0.25 * sin(t * 3.2)), (o.elbR = -1.1), (o.outR = 0.35) // (it suits her, he says)
+        return
+      }
+      idle(q, o); o.lean = 0.12 * max(offer, give)
+      const rest = from(o, 0.28, 0.2, o.y + 1.0 * S, {}), out = from(o, 0.66, 0, o.y + 1.62, {}), top = o.y + 1.86 * S
+      if (crown > 0.01 || offer > 0.01 || give > 0.01) for (const s of [1, -1]) {
+        const base = from(o, 0.28, s * 0.2, rest.y, {}), a = between3(base, from({ X: out.x, Z: out.z, yaw: o.yaw }, 0, s * 0.16, out.y, {}), max(offer, give))
+        hand(o, s, between3(a, from(o, 0.08, s * 0.34, top, {}), crown), S)
+      }
+      if (look > 0.01) { hand(o, -1, between3(from(o, 0.28, -0.2, rest.y, {}), from(o, 0.5, -0.1, o.y + 1.62 * S, {}), look), S); hand(o, 1, between3(from(o, 0.28, 0.2, rest.y, {}), from(o, 0.12, 0.36, o.y + 1.8 * S, {}), look * (sin(t * 1.4) > 0 ? 1 : 0.55)), S) }
+      o.head = 0.6 * look * sin(t * 1.5)
+    },
+    props(g, put) {
+      const [a, b] = g.places[0].role === 'sell' ? g.members : [g.members[1], g.members[0]]; if (!a?.pose || !b?.pose) return
+      const { wear, look, seen, u } = routines.wig.aim(g), l = handOf(a.pose, -1, a.size), h = { ...handOf(b.pose, 1, b.size) }, k = handOf(b.pose, -1, b.size)
+      if (wear) { const o = b.pose, p = from(o, 1.86 * b.size * sin(o.lean) * 0.5 - 0.02, 0, o.y + 1.78 * b.size, {}); put('wig', p.x, p.y, p.z, o.yaw - o.head) }
+      else if (seen) put('wig', (h.x + k.x) / 2, (h.y + k.y) / 2 - 0.06, (h.z + k.z) / 2, u < 7 ? -PI / 2 + PI * ease((u - 6) / 0.8) : PI / 2)
+      else put('wig', l.x, l.y - 0.02, l.z, a.pose.yaw)
+      if (look > 0.5) put('mirror', k.x, k.y, k.z, b.pose.yaw + PI)
+      else put('mirror', 10.45, 0.965, 4.6, 0.4, -PI / 2)
+    },
+  },
+})
+goods.push((one, { W, PALE, BRONZE }) => {
+  const HAIR = 0xe0ac46, DARK = 0xb9812e
+  one('wig', (m) => { m.lathe([[0.29, 0, 0, 0.9, DARK], [0.315, 0.1, 0, 1, HAIR], [0.27, 0.25, 0, 1.05, HAIR], [0.15, 0.34, 0, 1, DARK], [0, 0.37]], 8, { z: -0.03 }); m.box(0, -0.08, -0.2, 0.44, 0.26, 0.14, 0, 1, DARK); for (const s of [-1, 1]) m.lathe([[0.03, -0.22, 0, 1, DARK], [0.065, -0.1, 0, 1, HAIR], [0.05, 0.04]], 5, { x: s * 0.27, z: 0.02 }) })
+  one('mirror', (m) => { m.box(0, 0.02, 0, 0.035, 0.2, 0.03, 0, 1, BRONZE); const N = 8; for (let i = 0; i < N; i++) { const p = (j, r, z) => [r * sin((j * 2 * PI) / N), 0.25 + r * cos((j * 2 * PI) / N), z]; m.tri([0, 0.25, 0.02], p(i, 0.13, 0.015), p(i + 1, 0.13, 0.015), 0, 1.1, 0xf6e9b8); m.tri([0, 0.25, -0.02], p(i, 0.15, -0.01), p(i + 1, 0.15, -0.01), 0, 1, BRONZE) } })
+  one('settle', (m) => { m.box(0, 0.38, 0, 0.5, 0.08, 2.3, 0, 1, PALE); for (const z of [-0.95, 0.95]) for (const x of [-0.17, 0.17]) m.box(x, 0.17, z, 0.07, 0.34, 0.07, 0, 0.85, W) })
 })
