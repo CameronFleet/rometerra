@@ -245,3 +245,37 @@ goods.push((one) => {
   one('finger', (m) => m.box(0, 0.06, 0, 0.032, 0.13, 0.035, 0, 1, 0xd99a68))
   one('bolt', (m) => { m.box(0, 0, 0, 0.62, 0.13, 0.34, 0, 1, 0x2f7391); m.box(0, 0.075, 0, 0.62, 0.02, 0.34, 0, 1.1, 0x3f8aa8); m.quad([-0.31, 0.02, 0.18], [0.31, 0.02, 0.18], [0.31, -0.22, 0.2], [-0.31, -0.2, 0.2], 0, 1, 0x2f7391); m.box(0, -0.2, 0.2, 0.62, 0.05, 0.015, 0, 1, 0xe8a938) }) // (a folded cloth, one end hanging)
 })
+
+// ---------------------------------------------------------------- The Amphitheatre of Taurus: stone below, the carpenters' timber above.
+// Round the oval: a from the back (0) by the right (PI / 2); r metres out from the edge of the sand.
+const oval = (a, r) => [(12.1 + r) * sin(a), -(16.7 + r) * cos(a)]
+export const FENCE = { x: 11.93, z: 0.4, long: 3, row: [0.5, 0.85, 1.2] } // the boards before the stone, on the right; the upper one is loose
+const nailer = (n, a, c) => { const [x, z] = oval(a, 0.86), at = (d, r) => { const [u, v] = oval(a + d, r); return [u, 3.1, v] }; return { id: 'taurus-nail-' + n, x, z, y: 2.2, yaw: PI - a, does: 'nail', stays: true, on: [at(0, 1.42), at(0.018, 1.46), at(-0.018, 1.44)], look: man(c), first: true } }
+places.taurus = { list: () => [
+  nailer(1, 1.96, RUST), nailer(2, -1.2, GREEN), nailer(3, 0.62, BLUE),
+  ...[-1, 1].map((s, i) => ({ id: 'taurus-saw-' + (4 + i), x: -6 + s * 1.22, z: -5, y: FLOOR, yaw: (-s * PI) / 2, does: 'saw', stays: true, with: 'taurus-saw-' + (5 - i), look: man([GOLD, WINE][i]), first: true })),
+  { id: 'taurus-sweep-6', x: 6.4, z: -9, y: FLOOR, yaw: 0, does: 'sweep', path: [[6.4, -9], [7.4, -3.6]], look: man(WOOL), first: true },
+  { id: 'taurus-sweep-7', x: -4.6, z: 9.4, y: FLOOR, yaw: PI, does: 'sweep', path: [[-4.6, 9.4], [-7.4, 3.4]], look: man(BLUE) },
+  { id: 'taurus-carry-8', x: 1.4, z: 20, y: FLOOR, yaw: PI, does: 'carry', load: 'plank', path: [[1.4, 20], [0.4, 10.6], [-3, -1.6]], look: man(RUST) },
+] }
+routines.nail = { // on his feet before a board: five blows, and the next nail out of the bag at his belt. place.on: where the nails go
+  stay: [600, 900], works: true, T: 6.4, BEAT: 0.78,
+  aim(q) {
+    const { T, BEAT } = routines.nail, u = (q.t + q.seed) % T, n = 5 * BEAT, v = (u % BEAT) / BEAT, i = floor((q.t + q.seed) / T), on = q.place.on
+    if (u < n) return { p: on[i % on.length], back: v < 0.6 ? ease(v / 0.6) : 1 - ((v - 0.6) / 0.4) ** 2, bag: 0, in: (u / n) * 0.09, i }
+    const k = (u - n) / (T - n); return { p: on[(k > 0.5 ? i + 1 : i) % on.length], back: 0.35, bag: sin(PI * k), in: k > 0.5 ? 0 : 0.09, i, k }
+  },
+  pose(q, o) {
+    const { p, back, bag } = routines.nail.aim(q), S = q.size, d = max(0.3, hypot(p[0] - o.X, p[2] - o.Z)), hit = 1 - back
+    o.lean = 0.42 + 0.08 * hit - 0.25 * bag; o.hipL = -0.42; o.kneeL = 0.5; o.hipR = 0.22; o.kneeR = 0.12; o.y -= 0.06
+    hand(o, 1, between3(from(o, d - 0.3, 0.05, p[1] + 0.12, {}), from(o, 0.16, 0.42, o.y + 1.5 * S, {}), back), S)
+    hand(o, -1, between3(from(o, d - 0.08, -0.05, p[1] + 0.09, {}), from(o, 0.14, -0.34, o.y + 0.98 * S, {}), bag), S)
+    o.head = -0.3 * bag
+  },
+  prop(q, o, put) { const { p, back, bag, in: deep, k } = routines.nail.aim(q), r = handOf(o, 1, q.size); put('maul', r.x, r.y, r.z, o.yaw, -1.3 * back); if (bag < 0.3 || k > 0.8) put('nail', p[0], p[1] + 0.1 - deep, p[2], 0) },
+}
+goods.push((one, { PALE, IRON }) => {
+  one('maul', (m) => { m.box(0, 0, 0.12, 0.04, 0.04, 0.38, 0, 1, PALE); m.box(0, 0, 0.3, 0.085, 0.22, 0.09, 0, 1, IRON); m.box(0, -0.1, 0.3, 0.1, 0.04, 0.105, 0, 1.25, IRON) }) // (its faces up and down)
+  one('nail', (m) => { m.box(0, -0.04, 0, 0.018, 0.12, 0.018, 0, 1, IRON); m.box(0, 0.02, 0, 0.05, 0.016, 0.05, 0, 1.3, IRON) }) // (its head up)
+  one('board1', (m) => m.box(0, 0, 0, 0.32, 0.07, 3, 0, 1, 0xb0733a))
+})

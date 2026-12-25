@@ -1,6 +1,6 @@
 // What Lucius does at the Stadium of Domitian, the Circus Flaminius and the Amphitheatre of Taurus: see lend.js, which takes these
 // in. Each place stands by itself, in a block of its own.
-import { TRACK, STALLS, LONG, turnAt, digits } from './living-games.js'
+import { TRACK, STALLS, LONG, turnAt, digits, FENCE } from './living-games.js'
 export { text } from './quests/text-games.js'
 const { sin, cos, abs, min, max, PI, floor } = Math
 const FLOOR = 0.16
@@ -121,4 +121,58 @@ makers.push(({ T, to, pace, turnTo, noise, handAt, lotOf, leave, finish, ease, m
     if (c.t >= LONG) finish()
   },
   props(c, put) { if (c.at === 'deal' && c.b?.n && c.b.who === 'buyer' && c.b.k > 0.6) { const h = handAt(-1, 0.42); digits(put, c.b.n, h.x, h.y + 0.04, h.z, c.yaw, 2 * c.b.k) } },
+} }))
+
+// ---- The Amphitheatre of Taurus: a board before the stone has come loose at one end. He lifts it and drives three nails.
+const FACE = FENCE.x - 0.04, NAILS = [1.22, 0.98, 0.3], HANG = 0.21, BLOW = 0.68, BLOWS = 4 // the boards' face; where the nails go, from the boards' middle; how far it hangs; seconds, and blows to a nail
+const REACH = 0.7, LEVEL = FENCE.row[2]
+stations.push({ id: 'board', kind: 'board', lot: 'taurus', u: FACE - REACH, v: FENCE.z + NAILS[0] - 0.1, y: FLOOR, yaw: PI / 2, near: (u, v) => u > 7 && u < 13 && abs(v - FENCE.z - 1) < 4 })
+Object.assign(lookFrom, { board: [-1.95, 0.18, 8.5] })
+Object.assign(noise, { nail: [1700, 0.05, 0.4, 420], plankdown: [420, 0.1, 0.35, 120] })
+makers.push(({ T, to, pace, turnTo, noise, handAt, thing, finish, ease, mix }) => ({ board: {
+  start(c) { const th = thing(c.q.id); if (th.m >= 3) Object.assign(th, { m: 0, deep: 0, up: 0 }); to('take') },
+  end(c) { const th = thing(c.q.id); if (!th.m) (th.up = 0), (th.deep = 0) }, // (without a nail in it the end comes down again)
+  step(c, dt) {
+    const th = thing(c.q.id), n = c.at, stand = FENCE.z + NAILS[min(2, th.m)] - 0.1
+    Object.assign(T, REST)
+    if (n === 'take' || n === 'down') { // the hammer lies at his feet
+      const k = ease(sin(PI * clamp01(c.t / 1.1)) * 1.15)
+      Object.assign(T, { lean: 0.95 * k, hipR: -0.75 * k, hipL: -0.75 * k, kneeR: 1.25 * k, kneeL: 1.25 * k, rx: mix(-0.5, -0.26, k), ry: mix(0.77, 0.2, k), rz: mix(0.1, 0.5, k) })
+      c.tool = n === 'take' ? c.t > 0.55 : c.t < 0.55
+      if (c.t >= 1.1) n === 'take' ? to(th.m ? 'work' : 'lift') : to('look')
+      return
+    }
+    if (n === 'lift') { // he reaches down for the loose end, and up it comes
+      const down = ease(c.t / 0.5) * (1 - ease((c.t - 0.6) / 0.7)), y = LEVEL - FLOOR - 0.12 - 0.36 * (1 - (th.up || 0))
+      th.up = Math.max(th.up || 0, ease((c.t - 0.6) / 0.7))
+      Object.assign(T, { lean: 0.12 + 0.45 * down, hipR: -0.35 * down, hipL: -0.35 * down, kneeR: 0.6 * down, kneeL: 0.6 * down, lx: 0.18, ly: y, lz: 0.6, rx: -0.4, ry: 0.95, rz: 0.2 })
+      if (c.t > 1.4) noise('plankdown', 0.6), to('work')
+      return
+    }
+    if (n === 'look') { // a step back, and he tries it with his palm first
+      const k = ease(c.t / 0.3) * (1 - ease((c.t - 0.9) / 0.3))
+      if (c.t < 1) Object.assign(T, { lean: 0.12, rx: -0.1, ry: mix(0.8, 1.06, k), rz: mix(0.2, 0.62 + 0.04 * sin(c.t * 18), k) })
+      else pace(FACE - REACH - 0.5, c.v, dt, 1, true), Object.assign(T, { rx: -0.44, ry: 0.96, rz: 0.1, look: 0.4 * sin(c.t * 2) })
+      if (c.t > 0.4 && c.beat < 0) (c.beat = 0), noise('plankdown', 0.5)
+      if (c.t > 2.2) finish()
+      return
+    }
+    // Four blows to a nail; then along to the next.
+    if (abs(c.v - stand) > 0.05 && !(th.deep > 0)) { pace(FACE - REACH, stand, dt, 0.9, true); Object.assign(T, { rx: -0.3, ry: 1, rz: 0.25, lx: 0.16, ly: 1.02, lz: 0.58 }); c.t = 0; c.beat = -1; c.cock = 0.3; return }
+    const f = (c.t % BLOW) / BLOW, b = floor(c.t / BLOW), back = ease(f / 0.5) * (1 - ease((f - 0.5) / 0.16)), hit = ease((f - 0.5) / 0.16) * (1 - ease((f - 0.72) / 0.28))
+    c.cock = back - 0.3 * hit; c.quick = 24
+    Object.assign(T, { lean: 0.1 + 0.07 * hit - 0.04 * back, twist: -0.34 * back + 0.12 * hit, nod: -0.02, hipR: 0.2, hipL: -0.28 - 0.06 * hit, kneeR: 0.08, kneeL: 0.32 + 0.1 * hit })
+    T.lx = 0.14; T.ly = LEVEL - FLOOR; T.lz = 0.62
+    T.rx = mix(-0.1, -0.5, back); T.ry = mix(LEVEL - FLOOR - 0.28, 1.16, back); T.rz = mix(0.52, 0.02, back)
+    if (f > 0.62 && b !== c.beat) { c.beat = b; th.deep = (th.deep || 0) + 1; noise('nail', 0.8 + 0.08 * th.deep); if (th.deep >= BLOWS) { th.m++; th.deep = 0; if (th.m >= 3) to('down') } }
+  },
+  props(c, put) { if (!c.tool) return; const h = handAt(-1, 0.41); put('maul', h.x, h.y, h.z, c.yaw, c.at === 'work' ? -PI / 2 + 0.1 - 0.9 * (c.cock || 0) : 0.2) },
+  scene(put, q, th, c) {
+    const { x, z, long, row } = FENCE, a = HANG * (1 - (th.up || 0)), l = long / 2 - 0.1
+    for (const y of row.slice(0, 2)) put('board1', x, y, z, 0, 0, 1, PI / 2)
+    put('board1', x - 0.02, LEVEL - l * sin(a), z - l + l * cos(a), 0, a, 1, PI / 2)
+    for (const d of [-1.3, 1.3]) for (const y of d < 0 ? row : row.slice(0, 2)) put('nail', FACE - 0.05, y, z + d, 0, 0, 1, PI / 2)
+    for (let i = 0; i < 3; i++) if (i < th.m || (i === th.m && c?.at === 'work' && (th.up || 0) > 0.9)) put('nail', FACE - 0.03 - (i < th.m ? 0.02 : 0.1 - 0.02 * (th.deep || 0)), LEVEL, z + NAILS[i], 0, 0, 1, PI / 2)
+    if (!c?.tool) put('maul', x - 0.75, FLOOR + 0.06, q.v + 0.3, 0.6, 0, 1, PI / 2)
+  },
 } }))

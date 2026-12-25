@@ -53,3 +53,11 @@ test('every stall has its seller; two are free for Lucius, and he waves after hi
   run(w, LONG, (t) => { me.t = t; const o = w.poseOf(q); g.R.prop(q, o, (k) => (kinds[k] = (kinds[k] || 0) + 1)) })
   assert.ok(kinds.bolt && kinds.finger, 'no cloth or no fingers'); g.R.quit(g); run(w, 1); assert.ok(handOf(w.poseOf(q), 1, q.size).y > 1.7, 'he does not wave')
 })
+
+// ---- The Amphitheatre of Taurus
+test('the carpenters stand by their nails, hammer in reach', () => {
+  const w = make(lot('taurus'))
+  let far = 0, n = 0
+  run(w, 30, () => { for (const q of w.people) if (q.place.does === 'nail') { const a = w.poseOf(q), { p, back } = q.place.R.aim(q); if (back > 0.02) continue; const h = handOf(a, 1, q.size); far = Math.max(far, Math.hypot(h.x - p[0], h.y - p[1], h.z - p[2])); n++ } })
+  assert.ok(n > 20 && far < 0.45, 'the hammer misses by ' + far)
+})
