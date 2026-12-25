@@ -91,6 +91,6 @@ if (F.places.eastgranary) test('the granary: a sack goes in at the door and come
   let least = 9, went = 0, was = null
   const each = () => { for (const a of g.ring) for (const b of g.ring) if (a.i < b.i) least = Math.min(least, Math.hypot(a.x - b.x, a.z - b.z)); const now = g.ring.filter((m) => m.at === 'in').length; if (now && !was) went++; was = now; w.props(g, (k, ...n) => assert.ok(n.every(Number.isFinite), k)) }
   run(w, 200, each); assert.ok(went > 8, 'only ' + went); assert.ok(least > 0.8, 'too close: ' + least)
-  R.join(g); run(w, 40, each); assert.ok(!R.busy(g) && g.ring.every((m) => m.at), 'one is on the ramp ' + g.ring.map((m) => [m.at, m.x])); R.quit(g)
+  R.join(g); run(w, 40, each); assert.ok(!R.busy(g), 'one is on the ramp ' + g.ring.map((m) => [m.at, m.x])); R.quit(g)
   went = 0; run(w, 60, each); assert.ok(went, 'nobody works after he left')
 })

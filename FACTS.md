@@ -474,3 +474,26 @@ The temple of Castor.
 | castorScales | A weight is tried against the standard in a balance with two pans. | Likely | The balance itself is general knowledge; we found no page that tells how weights were tried here. |
 
 Invented: the keeper, his table before the door, that every third weight is too light, and that Lucius steadies the pans. The temple shown is the one of AD 6; an older one stood here in 49 BC (see the building’s own notes).
+
+## People at work: the ferry, the drill ground, the markets, the stables and the granaries
+
+What the people do there and what Lucius can do with them ([living-trade.js](living-trade.js), [lend-trade.js](lend-trade.js)). As above, nothing is told in words but the buttons and one short line at the end.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| ferryHaul | Men haul a boat by a rope, hand over hand. | That boats on the Tiber were hauled along slowly is known, about 28 BC. A skiff on rollers in a yard is likely; the yard is guessed | Propertius 1.14: small boats slip past, barges are towed: [English text](https://www.poetryintranslation.com/PITBR/Latin/PropertiusBkOne.php) |
+| drillRanks | Recruits learn to keep their ranks: one long line, then a double one, on a word. | Known; the book is from the late 4th century AD | Vegetius 1.26: [Latin text](https://www.thelatinlibrary.com/vegetius1.html) |
+| drillJavelin | Recruits throw javelins at a post, over and over, with shafts heavier than the real ones. | Known, same book | Vegetius 1.14, same page. Straw men and round butts are guessed. |
+| drillPost | Recruits fight a post with a wooden weapon and a wicker shield. | Known, same book | Vegetius 1.11, same page. Our shields are painted, not wicker: our choice. |
+| holitorium | Vegetables are sold beside the temples of Janus, Juno and Hope. | Known | [Forum Holitorium](https://en.wikipedia.org/wiki/Forum_Holitorium) |
+| steelyard | A balance with one short and one long arm; the weight is slid along the long one. | Known from about 200 BC | [Steelyard balance](https://en.wikipedia.org/wiki/Steelyard_balance) |
+| boarium | Cattle are sold by the river. | Known | [Forum Boarium](https://en.wikipedia.org/wiki/Forum_Boarium) |
+| oxenSale | A buyer has the seller promise that the beasts are healthy. | Known, 37 BC | Varro, On Farming 2.5: [English text](https://www.gutenberg.org/cache/epub/12140/pg12140.txt). Shown without words: one feels the ox’s back, two bargain. |
+| rubDown | Horses and mules are rubbed down every day. | Known, about AD 60 | Columella 6.30: [Latin text](https://www.thelatinlibrary.com/columella/columella.rr6.shtml). The brush itself is guessed. |
+| raisedStore | A grain store stands off the ground, against the damp; ramps lead up. | Known | [Horreum](https://en.wikipedia.org/wiki/Horreum). That page gives ramps for upper floors; one at the door is likely. |
+
+The finger bargaining is the one of the Circus Flaminius (see there). The camp shown is the Guard’s, built under Tiberius; in January 49 BC there was no Guard. No line says who drills.
+
+The city’s pig market (Forum Suarium) is first named about AD 200: [Forum Suarium](https://en.wikipedia.org/wiki/Forum_Suarium). Nobody is shown there.
+
+Invented: everybody shown at work; that the skiff is let down again and hauled in once more; three men throwing two javelins each and going to fetch them together; the cabbages, three to a pan; the ox’s price (never told); nine strokes to a mule; the clerk at the ramp; that Lucius lends a hand at any of it.

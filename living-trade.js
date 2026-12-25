@@ -367,9 +367,9 @@ places.southappia = { ...yardOf((u, v) => u > -3 && u < 16.6 && v > -0.6 && v < 
 const RAMP = { foot: 9, top: 4.8, low: 0.1, high: 2.37 }
 export const rampY = (v) => (v > RAMP.foot ? YARD : v < RAMP.top ? RAMP.high : mix(RAMP.high, RAMP.low, (v - RAMP.top) / (RAMP.foot - RAMP.top)))
 export const SACKS = { mine: [5.05, 8.75], stand: 4.3, up: 0.25, lay: [1.78, 3.65], pile: [-4.75, 7.35] }
-const LANE = 0.52, LOOP = [[-4, 7.4], [-2.3, 7.5], [-LANE, 9.35], [-LANE, 4.8], [-LANE, 1.8], [LANE, 1.8], [LANE, 4.8], [LANE, 9.3], [0.3, 10.6], [-3.9, 10.4]] // (up on the left, down on the right, and round outside back to the pile)
+const LANE = 0.52, LOOP = [[-4, 7.4], [-2.3, 7.5], [-1.7, 9.3], [-LANE, 9.42], [-LANE, 4.8], [-LANE, 1.8], [LANE, 1.8], [LANE, 4.8], [LANE, 9.3], [0.3, 10.6], [-3.9, 10.4]] // (up on the left, down on the right, and round outside back to the pile)
 const LAP = [0]; for (const [i, a] of LOOP.entries()) { const b = LOOP[(i + 1) % LOOP.length]; LAP.push(LAP[i] + hypot(b[0] - a[0], b[1] - a[1])) }
-const IN = LAP[4], ROUNDWAY = LAP[LOOP.length]
+const IN = LAP[5], ROUNDWAY = LAP[LOOP.length]
 places.eastgranary = { ...yardOf(() => false), list: () => [
   ...[0, 1, 2].map((i) => ({ id: 'eastgranary-sacks-' + (i + 1), x: LOOP[0][0], z: LOOP[0][1], y: YARD, yaw: -PI / 2, does: 'sacks', stays: true, with: 'eastgranary-sacks-1', look: man([RUST, BLUE, GREEN][i]), first: true })),
   { id: 'eastgranary-write-4', x: 2.15, z: 9.55, y: YARD, yaw: -PI / 2 - 0.5, does: 'write', stays: true, stands: true, look: man(WOOL), first: true },
@@ -380,15 +380,15 @@ routines.sacks = {
   join(g) { g.guest = true; return g },
   quit(g) { g.guest = false },
   busy: (g) => !!g.ring?.some((m) => !m.at && abs(m.x) < 1.6), // is anybody on the ramp or at its foot?
-  set(m) { let i = 0; while (i < LOOP.length - 1 && m.s >= LAP[i + 1]) i++; const a = LOOP[i], b = LOOP[(i + 1) % LOOP.length], k = (m.s - LAP[i]) / (LAP[i + 1] - LAP[i]); m.x = mix(a[0], b[0], k); m.z = mix(a[1], b[1], k); m.y = abs(m.x) < 1.2 ? rampY(m.z) : YARD; return atan2(b[0] - a[0], b[1] - a[1]) },
+  set(m) { let i = 0; while (i < LOOP.length - 1 && m.s >= LAP[i + 1]) i++; const a = LOOP[i], b = LOOP[(i + 1) % LOOP.length], k = (m.s - LAP[i]) / (LAP[i + 1] - LAP[i]); m.x = mix(a[0], b[0], k); m.z = mix(a[1], b[1], k); m.y = abs(m.x) < 1.1 ? rampY(m.z) : YARD; return atan2(b[0] - a[0], b[1] - a[1]) },
   step(g, dt, him) {
     const R = routines.sacks
-    if (!g.ring) { g.ring = g.members; g.ring.forEach((m, i) => { m.s = [0, LAP[8] + 1.6, LAP[2] + 1.2][i]; m.v = 0; m.has = i === 2; m.at = i ? '' : 'pile'; m.gait = 0; m.held = 0; m.yaw = R.set(m) }) }
+    if (!g.ring) { g.ring = g.members; g.ring.forEach((m, i) => { m.s = [0, LAP[9] + 1.6, LAP[3] + 1.2][i]; m.v = 0; m.has = i === 2; m.at = i ? '' : 'pile'; m.gait = 0; m.held = 0; m.yaw = R.set(m) }) }
     for (const m of g.ring) {
       m.gait = 0
       if (m.at) {
         m.v += dt; if (m.at === 'pile') m.yaw += wrap(-PI / 2 - m.yaw) * min(1, dt * 6)
-        if (g.guest && m.v > 0.25 && (m.at === 'in' || m.v < 0.8)) m.v = 0.25 // (the ramp is his: they wait at the pile and inside)
+        if (g.guest && m.v > 0.25 && (m.at === 'in' ? !g.ring.some((n) => n.has && !n.at) : m.v < 0.8)) m.v = 0.25 // (the ramp is his: they wait at the pile and inside)
         if (m.v < (m.at === 'pile' ? R.PICK : R.INSIDE) || (g.guest && m.at === 'pile')) continue
         m.has = m.at === 'pile'; m.at = ''
       }
