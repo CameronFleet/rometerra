@@ -589,3 +589,55 @@ The finger bargaining is the one of the Circus Flaminius (see there). The camp s
 The city’s pig market (Forum Suarium) is first named about AD 200: [Forum Suarium](https://en.wikipedia.org/wiki/Forum_Suarium). Nobody is shown there.
 
 Invented: everybody shown at work; that the skiff is let down again and hauled in once more; three men throwing two javelins each and going to fetch them together; the cabbages, three to a pan; the ox’s price (never told); nine strokes to a mule; the clerk at the ramp; that Lucius lends a hand at any of it.
+
+## People at work: the Villa Publica, the great houses and the gardens
+
+What people do there, and what Lucius can do ([living-homes.js](living-homes.js), [lend-homes.js](lend-homes.js)). As above, nothing is told in words but the buttons and one short line at the end.
+
+**Who did this work.** Most of those shown at work in these houses and gardens, the cooks, the doorman, the copyist, those who carry dishes, sweep, wash, spin and prune, would have been enslaved: people whom the law treated as somebody’s property ([Slavery in ancient Rome](https://en.wikipedia.org/wiki/Slavery_in_ancient_Rome): “slaves were property (*res*)”; the household’s slaves, the *familia urbana*, belonged to the house). The game shows them at their work, without a joke about it, and nobody in it says that they were content. Some of the same work was done by freed and free people; who is which can’t be seen, and isn’t told.
+
+The Villa Publica.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| villaLevy | Men called up for the consul gather at the Villa Publica; the censors count the people there. | Known | Varro, On Agriculture 3.2.4: [English text](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Varro/de_Re_Rustica/3*.html) |
+| levyJanuary | Troops are being levied in Rome in January 49 BC. | Known: ordered by the Senate, and broken off round the city when the consuls fled | Caesar, Civil War 1.6 and 1.14: [English text](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Caesar/Civil_Wars/1A*.html) |
+| clerkList | A clerk writes the names on a roll, another on a tablet; each man raises his right hand as he says his name. | Guessed | None |
+
+Invented: the clerk, the scribe and the six men; that Lucius’s name is written down (it binds him to nothing in the game).
+
+Cicero’s house. It is kept for the story: nobody of these stands near one of its marked spots, and Lucius does nothing there.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| houseTrades | A cook and secretaries belong to a rich house. | Known in general | [Slavery in ancient Rome](https://en.wikipedia.org/wiki/Slavery_in_ancient_Rome) lists cook and secretary among household jobs |
+| ciceroCopyist | A copyist works in this house in January 49 BC. | Guessed. That Cicero trained quick writers is in the house’s own notes | None |
+| doorman | A doorman with a staff walks up and down in the hall. | Guessed | None |
+
+Guests at table: Clodia’s house, the house Catulus built, the rented house of Caelius. Who had these houses in January 49 BC, and whether anybody dined there, isn’t known (the houses’ own notes say so).
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| threeCouches | Guests lie on three couches round a table; the fourth side is open for those who serve; music is played. | Known | [Triclinium](https://en.wikipedia.org/wiki/Triclinium): they lay on their left side. Ours lie more on their front, on the left elbow, because the game’s figures can’t turn on their side |
+| womenDine | Women lie at table with the men. | Likely | No page opened |
+| januaryDish | Bread, eggs, cheese and olives on the dish. | Guessed for the day: nothing on it needs summer | None |
+
+Invented: every guest, the player and the singer at Clodia’s, that Lucius may carry a dish there.
+Also invented: the one who says verses in Catulus’s poets’ room and the four who listen (no line is quoted); that three are still at table in the rented house.
+
+The households of Scaurus, Hortensius, Quintus Cicero and the House of the Griffins.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| houseWork | One sweeps, one washes cloth in a tub, one wipes a table, one cuts cabbage. | Guessed as scenes; the work itself is a matter of course. A launderer is among the household jobs listed | [Slavery in ancient Rome](https://en.wikipedia.org/wiki/Slavery_in_ancient_Rome) |
+| spindle | Thread is spun by hand with distaff and spindle, long before the wheel. | Known in general; the page doesn’t speak of Rome | [Distaff](https://en.wikipedia.org/wiki/Distaff) |
+
+The gardens.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| topiarius | A house’s ornamental gardener had a name of his own, *topiarius*. | Known | [Topiary](https://en.wikipedia.org/wiki/Topiary). That Quintus Cicero had one is in his house’s notes |
+| winterPruning | Shrubs are pruned in January; nothing is picked. | Likely | No page opened |
+| winterWatering | Beds are watered from a jug in January. | Guessed: a dry spell. Roman winters are wet | None |
+
+Invented: every gardener; the hooked knife’s, basket’s and jug’s look; that Lucius waters a bed in the garden of Lucullus.
