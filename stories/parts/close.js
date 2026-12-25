@@ -7,7 +7,7 @@ import { neighbourhood, obstruction } from './sight.js'
 export function close(ctx, kind = 'table', at = ctx.hero) {
   const root = group(ctx.scene, at.x, ctx.floor(at.x, at.z) ?? 0, at.z)
   const yaw = at.yaw || 0
-  const stop = ctx.clearing(at, 3.6)
+  const stop = ctx.clearing(at, 3.6) || undefined
   const lens = new PerspectiveCamera(49,1,1,470)
   const table = kind === 'table', held = kind === 'hands'
   const hero = person(root, 'hero', table || held ? 0 : -.68, table || held ? -.49 : .14)

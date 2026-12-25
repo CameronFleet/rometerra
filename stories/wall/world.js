@@ -393,20 +393,22 @@ export function mount(ctx) {
   // Palm follows the signing film at this same gate. Frame the wrist
   // before publishing the umpire’s line, including on a cold resume.
   const here=Math.hypot(ctx.hero.x-place.x,ctx.hero.z-place.z)<=3
-  if (id==='palm' && here) tick(0)
-  else if (id==='practice' && here) {
-    if (clearedYards.delete(ctx.scene.parent)) {
-      position()
-      settling=0
-      tick(0)
-    } else ctx.prompt('Hint',null,{who:'Lucius',text:'…'})
-  } else ctx.prompt('Hint',null,{who:'Lucius',text:goal.text})
+  // The next step in the same yard takes over its cleared ground, so the
+  // lens never swings out to the street and back in between.
+  const cleared=clearedYards.delete(ctx.scene.parent) && here && school && !prior.judged
+  if (cleared) {
+    position()
+    settling=0
+    tick(0)
+  } else if (id==='palm' && here) tick(0)
+  else if (id==='practice' && here) ctx.prompt('Hint',null,{who:'Lucius',text:'…'})
+  else ctx.prompt('Hint',null,{who:'Lucius',text:goal.text})
   return { tick,tap,camera,root,spots,allowed,get match(){return match},get movie(){return movie},
     get speaking(){return !!speech[line]},get trace(){return [...trace]},
     leave(){ effect(ctx.camera.release) },
     dispose(){
       if (!live) return
-      if (id==='kit' && done===true && ctx.scene.parent) clearedYards.add(ctx.scene.parent)
+      if (school && done===true && ctx.scene.parent) clearedYards.add(ctx.scene.parent)
       live=false
       effect(clear)
       if (companion) {

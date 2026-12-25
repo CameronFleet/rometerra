@@ -47,8 +47,10 @@ export function wages(id, rows) {
       else if (step === 'final') copy.rewards = { dignitas: 0 }
       else if (q.steps) copy.steps = q.steps.map((a, i) => {
         if (i !== step) return a
-        const clean = { ...a, xp: {} }
+        const { grant, ...rest } = a, clean = { ...rest, xp: {} }
         if (a.choices) clean.choices = a.choices.map(c => ({ ...c, xp: {} }))
+        // A choice made on the way in keeps what it gives in its options.
+        if (a.options) clean.options = a.options.map(o => typeof o === 'object' ? { ...o, xp: {} } : o)
         return clean
       })
       out = { ...out, [quest]: copy }
