@@ -53,7 +53,7 @@ export const story = {
   places,
   actions, replaces: ['open-door', 'doors', 'lepidus'], convert,
   world: () => import('./world.js'),
-  files: ['story', 'places', 'wages', 'objects', 'scenes/work', 'scenes/hem', 'scenes/desk', 'close', 'vault', 'hands', 'rules', 'convert', 'world', 'stand', 'count', 'props', 'scenes/dust', 'fights/cord', 'fights/sparrow', 'fights/paving'].map(name => 'stories/saturn/' + name + '.js').concat('stories/saturn/stage-check.mjs')
+  files: ['story', 'places', 'wages', 'objects', 'scenes/work', 'scenes/hem', 'scenes/desk', 'close', 'vault', 'hands', 'rules', 'convert', 'world', 'stand', 'count', 'props', 'scenes/dust', 'fights/cord', 'fights/sparrow', 'fights/paving'].map(name => 'stories/saturn/' + name + '.js')
 }
 
 // Resolve local gestures for the registered position and saved decisions.

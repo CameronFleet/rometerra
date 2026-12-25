@@ -3,7 +3,7 @@ import { mount as mountApril } from './count.js'
 import { mount as mountJanuary } from './world.js'
 import { mount as mountFight } from './fights/sparrow.js'
 import { score } from '../../audio.js'
-import { rehearsal as demoSave, fightProof } from './stage-check.mjs'
+import { rehearsal as demoSave, fightProof } from '../../tests/fixtures/stories/saturn-check.mjs'
 import { advance } from './story.js'
 import { expected } from './rules.js'
 

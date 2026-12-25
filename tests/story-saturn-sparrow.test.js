@@ -6,7 +6,7 @@ import { xpFor } from '../xp.js'
 import { advance, current } from '../quests.js'
 import { mount, encounter } from '../stories/saturn/fights/sparrow.js'
 import { safeSpot } from '../arena.js'
-import { evade, measure, fightProof } from '../stories/saturn/stage-check.mjs'
+import { evade, measure, fightProof } from './fixtures/stories/saturn-check.mjs'
 import { heroAt } from './arena-sim.js'
 import { inShape } from '../foes.js'
 
