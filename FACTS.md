@@ -383,3 +383,21 @@ Who is in the two baths, and what Lucius can do there (the people are marked in 
 | streetBall | Young men throw a ball in the street. | Likely; before these baths it is guessed | A legal case about a ball that hits a barber’s hand while he shaves somebody: Digest 9.2.11, Ulpian quoting Mela, [Scott’s translation](https://droitromain.univ-grenoble-alpes.fr/Anglica/D9_Scott.htm). |
 
 Invented: everybody shown there; the food carriers and sweepers; the bench and the game of dice on the bank beside the stair; that Lucius may join in, the order of the throws and the six catches; that nobody drops the ball.
+
+## People at work: five porticoes
+
+What the people of the porticoes do, and what Lucius can do with them (living-walks.js, lend-walks.js). Nothing of it is told in words but the buttons and one short line at the end. Pages were read through a reader that sums up and quotes.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| saltPorters | Porters carry sacks of salt on their shoulders. | Known under the emperors (a stone of AD 197–211 for the guild of Rome’s salt porters); likely for 49 BC | [Ostia Antica, salt](https://ostia-antica.org/vie/vie1.htm). It has them at Portus and the salt pans; here they work in a store in Rome, which is guessed. |
+| saltScales | A load hangs from the short arm of a beam, and a weight is moved along the long arm. | Known | [Steelyard balance](https://en.wikipedia.org/wiki/Steelyard_balance), also called a Roman balance. One this big, and salt weighed on it, are guessed. |
+| winterPrune | The vine is pruned in winter; nobody picks grapes. | Likely for January | Columella 4.10 and 4.23: autumn is best where winters are mild; a vine that faces south can be pruned even at midwinter: [English text](https://topostext.org/work/799). |
+| vineKnife | A hooked knife, drawn towards the pruner. | Known, about AD 60 | Columella 4.25, same page. |
+| octBronze | The capitals of the Portico of Octavius were bronze. | Known | Pliny, Natural History 34.13: [Attalus](https://www.attalus.org/pliny/hn34a.html). |
+| octRub | Bronze is rubbed clean. | Known (Pliny warns that it tarnishes sooner for it, unless it is oiled); on these capitals, from ladders, guessed | Pliny 34.99: [Attalus](https://www.attalus.org/pliny/hn34b.html). |
+| wigSale | False hair is bought openly, before Hercules and the Muses. | Known, about 2 BC | Ovid, Art of Love 3.165–168: [translation](https://www.poetryintranslation.com/PITBR/Latin/ArtofLoveBkIII.php). The temple of Hercules of the Muses stood about 187 BC, the Philippus portico round it only after 33 BC: [Porticus Philippi](https://en.wikipedia.org/wiki/Porticus_Philippi). |
+| doleFive | Male citizens fetch corn, five measures (*modii*) each. | Known: five a month, free since the law of Clodius, 58 BC | [Cura annonae](https://en.wikipedia.org/wiki/Cura_annonae). |
+| dolePlace | Corn is handed out at the Portico of Minucius. | Known for the emperors’ time only; for 49 BC that page puts it at or near the temple of Ceres | The portico itself is of 109 BC; corn tickets there “under the empire”: [Encyclopedia Ichnographica](https://www.quondam.com/e28/2884.htm). |
+
+Invented: everybody shown at work; that a passer-by may lend a hand. Salt: the wooden shovels, the man who holds the sack open, eight shovels to a sack. Livia: the low vine between two columns and its six shoots (the big old vine grows overhead). Octavius: the painter and his boy, the green patches, twenty rubs. Philippus: the seller, his customer and the mirror; the lyre player and his bench. Minucius: the line, the hand carts, the sacks on men’s shoulders, and that the measurer takes the corn from an open sack.
