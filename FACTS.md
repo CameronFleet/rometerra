@@ -499,3 +499,12 @@ The Theatre of Marcellus. It was finished long after 49 BC (see the building’s
 | comedyMasks | The players wear masks. | Likely for this time; the shape and colours are guessed | Masks of comedy on Roman lamps, in the pictures of the same page |
 
 Invented: the scene with the purse, the stick and the altar, which is from no known play; that there is a play at this hour; the bench on the floor before the stage, and that Lucius may sit there.
+
+The Theatre of Pompey.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| rehearsal | Players make ready with a piper and their masks, under the eye of an older man. | Known from a mosaic at Pompeii, made later than 49 BC: one dresses, one plays the pipes, others stand round a box of masks. That it is a rehearsal is how it is often read | [House of the Tragic Poet](https://en.wikipedia.org/wiki/House_of_the_Tragic_Poet) |
+| stageDance | Dancing belonged to the stage. | Known; the steps are ours | [Theatre of ancient Rome](https://en.wikipedia.org/wiki/Theatre_of_ancient_Rome) |
+
+Invented: the dancers, their master and his staff, the wrong turn; the two who learn a scene; that there is a rehearsal on Lucius’s day, with a few looking on from the rows; the bench on the floor, where at a show the senators’ chairs begin.

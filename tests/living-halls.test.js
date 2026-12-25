@@ -100,3 +100,7 @@ const waits = (id, does) => {
 if (F.places.marcellus) test('the Theatre of Marcellus: the comedy, and the still players are out of the stone', () => {
   waits('marcellus', 'comedy'); const [n, all] = carved('marcellus', 'show'); console.log('marcellus', n, all); assert.ok(n > 500 && n < 900)
 })
+if (F.places.theatre) test('the Theatre of Pompey: the rehearsal, the still players are out, and few look on', () => {
+  waits('theatre', 'troupe'); const [n, all] = carved('theatre', 'seats'); console.log('theatre', n, all); assert.ok(n > 1600 && n < 2800)
+  assert.ok(great.theatre.ordinary < 0.2 && great.theatre.vacant({ x: -50, y: 0.45, z: 3 }) && !great.theatre.vacant({ x: -66, y: 9, z: 20 }))
+})

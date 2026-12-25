@@ -6,6 +6,7 @@ import { walkable } from './world.js'
 import { groundOf } from './routines-lot.js'
 import { D as CURIA, seats as BENCHES, tierTop, platformTop } from './tools/street/plan/curia.js'
 import { T as ROUND, PLAYERS } from './tools/street/plan/marcellus.js'
+import { PLAYERS as CAST } from './tools/street/plan/pompey.js'
 const { clamp, ease, mix, wrap, hash, arms, seated, hand, from, stride, idle, handOf } = tools
 const { sin, cos, abs, max, min, hypot, atan2, floor, round, sign, PI } = Math
 const RED = 0xc8402c, BLUE = 0x2f7391, GOLD = 0xe8a938, GREEN = 0x6f8a45, WINE = 0x8d2c3a, WOOL = 0xf3e6c4, RUST = 0xb5623a, GREY = 0xb8b4aa
@@ -290,4 +291,114 @@ makers.push((one, { W, BRONZE, PALE }) => {
   one('altar', (m) => { m.lathe([[0.42, 0, 0, 0.9, 0xe9dcc0], [0.42, 0.12, 0, 1, 0xfff4dc], [0.33, 0.16, 0, 1, 0xe9dcc0], [0.33, 0.78, 0, 1.05, 0xfff4dc], [0.43, 0.84, 0, 1, 0xfff4dc], [0.43, 0.94, 0, 1.05, 0xe9dcc0], [0, 0.95]], 9); m.lathe([[0.36, 0.52, 0, 1, 0x6f8a45], [0.36, 0.62, 0, 1.1, 0x6f8a45], [0.32, 0.64]], 9) })
   one('stick', (m) => { m.box(0, 0, 0.42, 0.045, 0.045, 1.0, 0, 1, W); m.box(0, 0.05, -0.12, 0.045, 0.14, 0.05, 0, 1, W) })
   one('purse', (m) => { m.lathe([[0, -0.13, 0, 0.8, 0x7a3a22], [0.1, -0.08, 0, 1, 0x8d4a2a], [0.09, 0.02, 0, 1, 0x8d4a2a], [0.03, 0.07, 0, 1, 0x8d4a2a], [0.07, 0.13]], 7); m.lathe([[0.045, 0.05, 0, 1, 0xe8a938], [0.045, 0.085, 0, 1, 0xe8a938], [0, 0.09]], 5) })
+})
+
+// ---- The Theatre of Pompey: a rehearsal. Four dance to the pipes, their master beats time with his staff; one turns the wrong way,
+// all stop, the master shows him the turn, he does it after him, and then it goes as it should. Across the stage two learn a scene.
+const front = (X, z) => [-40 - X, z], TIME = 0.62, BAR = 8 * TIME, WRONG = 2 // (X: from the stage line towards the seats; WRONG: which dancer)
+const TROUPE = [[-33.2, -5.4], [-32.5, -7.5], [-33.2, -9.6], [-32.5, -11.7]], MASTER = [-34.5, -3.1], SHOWS = [-34.8, -7.2], HOUSE = -PI / 2
+const STOP = 2 * BAR - 1.3 * TIME, AGAIN = 18.6
+export const LOOKS = bench(...front(2.6, -6.2), atan2(-32.8 + 42.6, -8.4 + 6.2))
+// One bar: a step to his left and back, a knee up on every beat, then once round with both arms up. b: the beat, 0 to 8; way: which way round.
+const dance = (o, b, way, k) => {
+  const side = ease(b / 1.6) * (1 - ease((b - 2) / 1.6)), round2 = ease((b - 4.2) / 3.2), lift = abs(sin(PI * b)), left = floor(b) % 2, high = ease((b - 3.7) / 0.5) * (1 - ease((b - 7.4) / 0.6)), A = {}
+  for (const l of LIMBS) A[l] = 0
+  A[left ? 'hipL' : 'hipR'] = -1.05 * lift; A[left ? 'kneeL' : 'kneeR'] = 1.25 * lift; A[left ? 'hipR' : 'hipL'] = 0.08
+  const sway = sin((PI * b) / 2)
+  A.armR = mix(-1.0 - 0.7 * sway, -2.7, high); A.armL = mix(-1.0 + 0.7 * sway, -2.7, high); A.elbR = A.elbL = -0.5; A.outR = mix(0.7, 0.25, high); A.outL = mix(0.7, 0.25, high); A.head = 0.4 * sway * (1 - high)
+  o.X += 0.25 * side * k * sin(o.yaw + PI / 2); o.Z += 0.62 * side * k * cos(o.yaw + PI / 2); o.y += 0.09 * lift * k
+  o.yaw += way * 2 * PI * round2 * (k > 0 ? 1 : 0)
+  blend(o, A, k)
+}
+routines.troupe = { // role: 'dance' (n: which), 'master', 'piper'
+  stay: [600, 900], group: 2, most: 6,
+  start(g) { g.t = 0; g.halt = 0; g.him = null },
+  step(g, dt, him) {
+    const near = him && him.x > -36 && him.x < -28.8 && him.z > -16 && him.z < -2 && g.members.some((q) => hypot(q.x - him.x, q.z - him.z) < 1.2)
+    g.him = him; g.halt = near1(g.halt, near ? 1 : 0, dt * 2.5); g.t -= dt * g.halt
+  },
+  pose(q, o, g) {
+    const u = g.t % SHOW, S = q.size, role = q.place.role, bow = pulse(u, 29.2, 29.8, 30.3, 30.9), on = u < STOP ? ease(u / 0.4) * (1 - ease((u - STOP + 0.3) / 0.3)) : ease((u - AGAIN) / 0.4) * (1 - ease((u - AGAIN - 2 * BAR + 0.1) / 0.4))
+    const b = ((u < STOP ? u : u - AGAIN) / TIME + 80) % 8, bar = floor((u < STOP ? u : u - AGAIN) / BAR)
+    o.X = q.place.x; o.Z = q.place.z // (q.x, q.z: where he was a moment ago)
+    idle(q, o); o.head *= 0.4; o.armR = 0; o.elbR = -0.15; o.outR = 0.08
+    if (role === 'piper') { q.plays = 1 - pulse(u, STOP, STOP + 0.4, AGAIN - 0.7, AGAIN - 0.2) - pulse(u, 28.7, 29.1, 34, 34.6); pipes(q, o, S, g.t, q.plays) }
+    else if (role === 'dance') {
+      const n = q.place.n, wrong = n === WRONG, a = pulse(u, STOP - 0.1, STOP + 0.4, AGAIN - 0.8, AGAIN - 0.2)
+      if (on > 0) dance(o, b, wrong && u < STOP && bar === 1 ? 1 : -1, on)
+      if (u > STOP - 0.4 && u < STOP + 0.8) o.yaw = q.place.yaw + wrap(o.yaw - q.place.yaw) * (1 - ease((u - STOP) / 0.6)) // (they turn back to the house)
+      const other = TROUPE[WRONG]
+      if (wrong) {
+        blend(o, { armR: -2.45, elbR: -2.1, outR: 0.1, lean: 0.16 }, pulse(u, STOP + 0.5, STOP + 0.9, 11.4, 11.9)) // a hand on his head
+        if (u > 11 && u < AGAIN) { o.head = clamp(wrap(atan2(SHOWS[0] - o.X, SHOWS[1] - o.Z) - o.yaw), -1, 1) * pulse(u, 11, 11.5, 13.6, 14); const k = pulse(u, 13.9, 14.2, 17, 17.4); if (k > 0) dance(o, 4 + 4 * clamp((u - 14.1) / 2.9), -1, k) }
+      } else {
+        o.head += clamp(wrap(atan2(other[0] - o.X, other[1] - o.Z) - o.yaw), -1.1, 1.1) * a
+        blend(o, n % 2 ? { armR: -0.35, armL: -0.35, elbR: -1.35, elbL: -1.35, outR: 0.42, outL: 0.42 } : { armR: -0.55, armL: -0.55, elbR: -1.75, elbL: -1.75, outR: -0.25, outL: -0.25 }, a) // hands on the hips, or arms folded
+        blend(o, { armR: -1.2, armL: -1.2, elbR: -1.0, elbL: -1.0, outR: -0.2 + 0.12 * sin(u * 20), outL: -0.2 + 0.12 * sin(u * 20) }, pulse(u, 17, 17.2, 17.9, 18.2)) // he can do it: they clap
+      }
+      blend(o, { armR: -2.8, armL: -2.8, outR: 0.35, outL: 0.35 }, pulse(u, AGAIN + 2 * BAR, AGAIN + 2 * BAR + 0.3, 29, 29.4))
+      blend(o, { lean: 0.8, armR: -0.7, armL: -0.7, elbR: -1.2, elbL: -1.2 }, bow)
+    } else { // the master
+      const there = ease((u - STOP - 0.9) / 2.5) * (1 - ease((u - 16.1) / 2.5)), v = pulse(u, STOP + 0.9, STOP + 1.3, STOP + 3, STOP + 3.4) + pulse(u, 16.1, 16.5, 18.2, 18.6), way = u < 15 ? 1 : -1, home = q.place.yaw
+      o.X = mix(MASTER[0], SHOWS[0], there); o.Z = mix(MASTER[1], SHOWS[1], there)
+      const looks = atan2(TROUPE[WRONG][0] - o.X, TROUPE[WRONG][1] - o.Z), walk = atan2((SHOWS[0] - MASTER[0]) * way, (SHOWS[1] - MASTER[1]) * way)
+      o.yaw = home + wrap(looks - home) * there; o.yaw += wrap(walk - o.yaw) * v
+      if (v > 0) { const l = blankLegs(); stride(l, (there * 4.8) / 0.72 * PI, 0.9 * v); for (const n of ['hipR', 'hipL', 'kneeR', 'kneeL']) o[n] = l[n] }
+      const turn = pulse(u, 12.4, 12.7, 14.6, 14.9); if (u > 12.4 && u < 15) dance(o, 4 + 4 * clamp((u - 12.5) / 2.2), 1, turn) // so
+      const cross2 = pulse(u, STOP + 0.1, STOP + 0.3, STOP + 1, STOP + 1.4); blend(o, { armL: -2.6, elbL: -0.2, outL: 0.2, lean: 0.12 }, cross2) // stop!
+      o.head += 0.3 * sin(u * 9) * pulse(u, STOP + 1, STOP + 1.3, 11.6, 12) + 0.15 * sin(u * 3)
+      const beat = abs(sin((PI * b) / 2 + 0.3)) ** 0.7; q.tap = 0.24 * beat * on + 0.3 * abs(sin((u - STOP) * 8)) * cross2; q.staff = 1 - turn
+      handTo(o, 1, from(o, 0.36, 0.34, o.y + (1.16 + q.tap) * S, {}), S, 1 - turn)
+      o.hipL -= 0.3 * beat * on; o.kneeL += 0.4 * beat * on
+      blend(o, { armL: -0.9, elbL: -1.2, outL: 0.3 }, pulse(u, 28.6, 29, 31, 31.6)) // like that
+    }
+    if (g.halt && g.him) o.head = mix(o.head, clamp(wrap(atan2(g.him.x - o.X, g.him.z - o.Z) - o.yaw), -1.2, 1.2), ease(g.halt))
+    q.x = o.X; q.z = o.Z
+  },
+  prop(q, o, put) {
+    if (q.place.role === 'piper') return pipesAt(put, q, o, q.plays)
+    if (q.place.role === 'master') { const h = handOf(o, 1, q.size); put('timestaff', h.x, h.y - 1.1, h.z, o.yaw, q.staff < 0.5 ? 0.2 : 0) }
+  },
+  props(g, put) { put('showbench', LOOKS.x, 0, LOOKS.z, LOOKS.yaw) },
+}
+// Two learn a scene: she plays it, mask on; he holds the scroll, follows with his finger, looks up, and now and then puts her right.
+routines.lines = {
+  stay: [600, 900], group: 2, most: 2, works: true,
+  pose(q, o, g) {
+    const T = 13, u = g.t % T, S = q.size, stuck = pulse(u, 7.6, 8, 10.4, 10.9), n = floor(g.t / 2.4), w = ease((g.t % 2.4) / 0.6), now = {}
+    idle(q, o); o.head *= 0.3; o.armR = 0; o.elbR = -0.15; o.outR = 0.08
+    if (q.place.role === 'play') {
+      const a = GESTURES[(n + 3) % 4], b = GESTURES[n % 4]; for (const l in a) now[l] = mix(a[l], b[l], w)
+      blend(o, { ...now, armL: -1.2 - 0.5 * sin(g.t * 0.8), elbL: -0.5, outL: 0.5 }, 1 - stuck); o.X += 0.22 * sin(g.t * 0.7); o.yaw += 0.3 * sin(g.t * 0.5)
+      const him = g.places[0].role === 'play' ? g.places[1] : g.places[0]
+      o.yaw += wrap(atan2(him.x - o.X, him.z - o.Z) - o.yaw) * 0.8 * stuck; blend(o, { armR: -0.9, armL: -0.9, elbR: -1.0, elbL: -1.0, outR: 0.7, outL: 0.7, head: 0 }, stuck) // how does it go on?
+    } else {
+      o.lean = 0.12
+      for (const s of [1, -1]) hand(o, s, from(o, 0.44, 0.17 * s, o.y + 1.2 * S, {}), S)
+      handTo(o, 1, from(o, 0.5, 0.12 - 0.2 * ((g.t * 0.4) % 1), o.y + 1.3 * S, {}), S, 0.7 * (1 - stuck))
+      const her = g.places[0].role === 'play' ? g.places[0] : g.places[1], a = clamp(wrap(atan2(her.x - o.X, her.z - o.Z) - o.yaw), -1.2, 1.2); o.head = a * max(stuck, pulse(u, 3, 3.4, 5, 5.4))
+      blend(o, { armR: -1.4 + 0.16 * sin(u * 7), elbR: -0.6, outR: 0.3 }, stuck)
+    }
+  },
+  prop(q, o, put) { if (q.place.role === 'play') return maskAt(put, 'masktragic', q, o); const p = from(o, 0.46, 0, o.y + 1.19 * q.size, {}); put('script', p.x, p.y, p.z, o.yaw, -0.5) },
+}
+const RED2 = 0xc4506a, SKY = 0x9fc7bd
+places.theatre = { ...about('theatre', 100), list: () => [
+  { id: 'theatre-troupe-1', x: MASTER[0], z: MASTER[1], y: DECK, yaw: atan2(-32.8 - MASTER[0], -8.5 - MASTER[1]), does: 'troupe', role: 'master', stays: true, first: true, look: { dress: 'long', c: WOOL, hair: GREY } },
+  ...TROUPE.map(([x, z], n) => ({ id: 'theatre-troupe-' + (n + 2), x, z, y: DECK, yaw: HOUSE, does: 'troupe', role: 'dance', n, with: 'theatre-troupe-1', stays: true, first: true, look: man([RED2, GOLD, SKY, 0xe07a5a][n]) })),
+  { id: 'theatre-troupe-6', x: -31.2, z: -14.2, y: DECK, yaw: HOUSE + 0.5, does: 'troupe', role: 'piper', with: 'theatre-troupe-1', stays: true, first: true, look: { dress: 'long', c: RED } },
+  { id: 'theatre-lines-7', x: -32.6, z: 5.0, y: DECK, yaw: HOUSE + 0.35, does: 'lines', role: 'play', stays: true, first: true, look: { dress: 'long', c: 0x8c2f4a, hair: 0x5a2f1c } },
+  { id: 'theatre-lines-8', x: -31.8, z: 7.6, y: DECK, yaw: HOUSE - 0.5, does: 'lines', role: 'read', with: 'theatre-lines-7', stays: true, first: true, look: man(GREEN) },
+  { id: 'theatre-argue-9', x: -31, z: 14.4, y: DECK, yaw: 0, does: 'argue', stays: true, with: 'theatre-argue-10', look: man(BLUE) },
+  { id: 'theatre-argue-10', x: -31.5, z: 16.1, y: DECK, yaw: PI, does: 'argue', stays: true, with: 'theatre-argue-9', look: man(WINE) },
+  onBench(LOOKS, 'theatre-sit-11', 1.05, GOLD, 'theatre-troupe-1'), onBench(LOOKS, 'theatre-sit-12', 0.02, WINE, 'theatre-troupe-1', { hair: GREY }),
+] }
+great.theatre.carve = ((out) => (name, m, pos, index) => (name === 'seats' ? out(m, pos, index) : 0))(takeOut(CAST.map(([who, X, z]) => [-40 - X, z, DECK, who === 'dancer' ? 1.25 : 1.15])))
+// It is a rehearsal, no show: a few look on from the rows, the senators' chairs on the floor stand empty, and nobody sits where the lens looks over his shoulder.
+great.theatre.ordinary = 0.12
+great.theatre.vacant = ({ x, z }) => { const X = -40 - x, r = hypot(X, z); return X > -3 && (r < 13.6 || (r < 24 && z > -13 && z < 3)) }
+makers.push((one, { W, PALE, CREAM }) => {
+  one('masktragic', maskOf(0xf0cfa4, 0x5a2f1c, { sad: true, roll: 0.24 }))
+  one('timestaff', (m) => { m.box(0, 0.85, 0, 0.05, 1.7, 0.05, 0, 1, W); m.box(0, 1.72, 0, 0.09, 0.09, 0.09, 0, 1, 0xb07a34) })
+  one('script', (m) => { m.box(0, 0, 0, 0.3, 0.012, 0.24, 0, 1, CREAM); for (const s of [-1, 1]) { m.box(s * 0.17, 0.01, 0, 0.055, 0.055, 0.26, 0, 0.95, CREAM); m.box(s * 0.17, 0.01, 0, 0.025, 0.025, 0.36, 0, 1, W) } })
 })

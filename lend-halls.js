@@ -1,5 +1,5 @@
 // What Lucius does at the Curia and the theatres of Marcellus and Pompey: see lend.js, which takes these in.
-import { FLOOR as HOUSE, PILE, SEAT, SEATED } from './living-halls.js'
+import { FLOOR as HOUSE, PILE, SEAT, SEATED, LOOKS } from './living-halls.js'
 export { text } from './quests/text-halls.js'
 const { sin, cos, abs, min, max, hypot, atan2, floor, PI } = Math
 const SOLE = 0.09 // (c.y: over the building's own floor there, landmarks.js deck)
@@ -79,3 +79,6 @@ const bench = (lot, b, near) => { const [u, v] = b.place(-1.02), s = sin(b.yaw),
 // The Theatre of Marcellus.
 bench('marcellus', SEATED, (u, v) => hypot(u - SEATED.x, v - SEATED.z) < 5)
 lookFrom.marcellus = [2.62, 0.3, 7.5, -0.08]
+// The Theatre of Pompey.
+bench('theatre', LOOKS, (u, v) => hypot(u - LOOKS.x, v - LOOKS.z) < 5)
+lookFrom.theatre = [2.62, 0.3, 7.5, -0.08]
