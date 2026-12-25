@@ -89,6 +89,7 @@ import { sandStage } from './bout-view.js' // games: bouts in the Colosseum
 import { arenaStage } from './arena-view.js' // quest arena hook: quest fights in the world (arena.js)
 import { savedAt } from './presence.js' // races: a save made in a race is made at the stables
 import { bathStage } from './bathe.js' // the great baths: a swim
+import { lendDoor } from './lend-door.js' // the ship-sheds, the counting hall, the Saepta, two theatres: he lends a hand
 import { circusStage } from './circus-race.js' // races: the Circus Maximus
 import { ink2Stage } from './ink2-view.js' // M2 hook: Ink and Wax 1.4-1.8, Hearth 3.1-3.2, the Muster Line in the world (W7)
 import { cutSample, cutsceneActive } from './cutscene.js' // M2 hook: in-engine cutscene steps
@@ -1285,6 +1286,7 @@ const ink2 = ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, displ
 import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, hud, notify, sound, audio, close, display, btn, actions })) // M2 hook (W6): the Aerarium vaults, The Doors of Saturn, the arrival film, pickets and Caesar
 const race = circusStage({ tune: music.racing, s, p, menu: (k) => menu(k), view, m1, travel, save, hud, notify, display, speak, panel, btn, close, busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active(), halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // races: the Circus Maximus
 const balnea = bathStage({ s, p, view, travel, save, hud, notify, sound, refresh: () => sk.refresh(), busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active() || sand.active() || !!cutsceneActive(), moving: () => path.length > 0 || steering }) // the great baths
+const lend = lendDoor({ p, view, travel, hud, notify, sound, audio, busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active() || sand.active() || !!cutsceneActive() || balnea.active(), page: () => !!page && playing, fight: () => !!patrol.fighting || !!work || duel.active() || legion.active() || sand.active() || !!cutsceneActive() || balnea.active(), moving: () => path.length > 0 || steering }) // (fetched when he first comes near)
 // M3: getting about between Rome and Ostia. busy(): a fight he cannot leave by barge.
 const about = gettingAbout({
   s, p, view, notices, save, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank,
@@ -3367,6 +3369,7 @@ addEventListener('keydown', (e) => {
   // Enter (or /) opens the chat bar when other players are connected.
   if (race.key(k)) return e.preventDefault() // races
   if (balnea.key(k)) return e.preventDefault() // the great baths
+  if (lend.key(k)) return e.preventDefault()
   if ((k === 'enter' || k === '/') && !blocking() && mp.openChat()) {
     e.preventDefault()
     held.clear()
@@ -3736,6 +3739,7 @@ function loop(t) {
   try { questArena.frame(blocking() ? 0 : dt) } catch (e) { console.warn(e) } // quest arena hook (never stops the city loop)
   try { sand.frame(blocking() ? 0 : dt) } catch (e) { console.warn(e), sand.fail() } // games: a fault ends the bout, never the city
   try { balnea.frame(dt) } catch (e) { console.warn(e), balnea.end() } // the great baths: a fault puts him back on dry land
+  try { lend.frame(dt) } catch (e) { console.warn(e), lend.end() }
   mp.frame(t / 1000, dt, duel.active())
   view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.fighting?.e)
   try { sand.after(dt) } catch (e) { console.warn(e), sand.fail() } // games: the figures to choose from, over the city's picture
