@@ -9,7 +9,7 @@ const { beat: BEAT, flight: FLIGHT } = tools.ROUTINES.ball
 export const stations = [
   { id: 'toss', kind: 'toss', lot: 'tituspool', u: FOURTH.x, v: FOURTH.z, y: SOLE, yaw: PI, near: (u, v) => Math.hypot(u - FOURTH.x, v - 41.8) < 5.5 },
 ]
-export const lookFrom = { toss: [PI - 0.5, 0.3, 13] }
+export const lookFrom = { toss: [PI + 0.45, 0.32, 11.5] }
 export const noise = { palm: [520, 0.05, 0.3, 130], whisk: [900, 0.12, 0.1, 0] }
 export const jobs = ({ T, to, pace, turnTo, noise, handAt, lotOf, leave, finish, ease, mix }) => {
   const ready = () => Object.assign(T, { rx: -0.3, ry: 1.1, rz: 0.36, lx: 0.3, ly: 1.1, lz: 0.36, lean: 0.14, twist: 0, nod: 0, look: 0, hipR: -0.3, hipL: -0.3, kneeR: 0.55, kneeL: 0.55 })
