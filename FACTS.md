@@ -368,3 +368,280 @@ What the people of the Eastern Olive Press, the Viminal Fullery, the Potters’ 
 | stoking | Wood goes in at a hole in front of the kiln, and the embers are raked. | Known | [The Roman kiln, Peterborough](https://peterborougharchaeology.org/the-roman-kiln/), a rebuilt kiln from Britain, later than our date. |
 
 Invented: everybody shown at work; that a passer-by may lend a hand; how many rounds, treads and logs it takes; that olives are crushed whenever Lucius comes by; the fire that grows with six logs.
+
+## People at the Baths of Diocletian and of Titus
+
+Who is in the two baths, and what Lucius can do there (the people are marked in tools/street/plan/diocletian.js and in living-baths.js; what he does: bathe.js, lend-baths.js). Nothing of it is told in words but the buttons and one short line at the end. Both baths are far later than January 49 BC: Titus’s were opened in AD 80, Diocletian’s were built from AD 298 to 306.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| bathNoise | Weights, ball games, rubbing down, swimmers who jump in, and sellers of cakes and sausages, all in one bath house. | Known, about AD 60, at a private bath | Seneca, Letter 56.1–2: [Wikisource](https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_56). |
+| diocletianPool | An open-air pool. Its wall, built like a stage, has niches, columns and statues. | Known; who swims there and how is guessed | Pool of 4,000 square metres and wall: the museum’s own pages, seen in a search result only, not opened. The plan: Lanciani’s survey (tools/street/models/diocletian.js). |
+| diocletianCold | People bathe in smaller cold pools off the cold hall. | Known that there were smaller pools; ours are placed by guess | [Baths of Diocletian](https://en.wikipedia.org/wiki/Baths_of_Diocletian). |
+| diocletianExercise | Wrestling, ball, weights and running before the great curve, with people on its seats. | Guessed | The curve is known, and the outline of the Piazza della Repubblica today (same page). The two exercise yards beside the cold hall are known too, but closed in the game, so the games are out here. |
+| titusNoPool | Nobody swims at the Baths of Titus. | Known | They had no open-air pool, only cold plunge baths indoors: [Baths of Titus](https://en.wikipedia.org/wiki/Baths_of_Titus). In the game nobody goes in, so people wait, play and rest outside. |
+| streetBall | Young men throw a ball in the street. | Likely; before these baths it is guessed | A legal case about a ball that hits a barber’s hand while he shaves somebody: Digest 9.2.11, Ulpian quoting Mela, [Scott’s translation](https://droitromain.univ-grenoble-alpes.fr/Anglica/D9_Scott.htm). |
+
+Invented: everybody shown there; the food carriers and sweepers; the bench and the game of dice on the bank beside the stair; that Lucius may join in, the order of the throws and the six catches; that nobody drops the ball.
+
+## People at work: five porticoes
+
+What the people of the porticoes do, and what Lucius can do with them (living-walks.js, lend-walks.js). Nothing of it is told in words but the buttons and one short line at the end. Pages were read through a reader that sums up and quotes.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| saltPorters | Porters carry sacks of salt on their shoulders. | Known under the emperors (a stone of AD 197–211 for the guild of Rome’s salt porters); likely for 49 BC | [Ostia Antica, salt](https://ostia-antica.org/vie/vie1.htm). It has them at Portus and the salt pans; here they work in a store in Rome, which is guessed. |
+| saltScales | A load hangs from the short arm of a beam, and a weight is moved along the long arm. | Known | [Steelyard balance](https://en.wikipedia.org/wiki/Steelyard_balance), also called a Roman balance. One this big, and salt weighed on it, are guessed. |
+| winterPrune | The vine is pruned in winter; nobody picks grapes. | Likely for January | Columella 4.10 and 4.23: autumn is best where winters are mild; a vine that faces south can be pruned even at midwinter: [English text](https://topostext.org/work/799). |
+| vineKnife | A hooked knife, drawn towards the pruner. | Known, about AD 60 | Columella 4.25, same page. |
+| octBronze | The capitals of the Portico of Octavius were bronze. | Known | Pliny, Natural History 34.13: [Attalus](https://www.attalus.org/pliny/hn34a.html). |
+| octRub | Bronze is rubbed clean. | Known (Pliny warns that it tarnishes sooner for it, unless it is oiled); on these capitals, from ladders, guessed | Pliny 34.99: [Attalus](https://www.attalus.org/pliny/hn34b.html). |
+| wigSale | False hair is bought openly, before Hercules and the Muses. | Known, about 2 BC | Ovid, Art of Love 3.165–168: [translation](https://www.poetryintranslation.com/PITBR/Latin/ArtofLoveBkIII.php). The temple of Hercules of the Muses stood about 187 BC, the Philippus portico round it only after 33 BC: [Porticus Philippi](https://en.wikipedia.org/wiki/Porticus_Philippi). |
+| doleFive | Male citizens fetch corn, five measures (*modii*) each. | Known: five a month, free since the law of Clodius, 58 BC | [Cura annonae](https://en.wikipedia.org/wiki/Cura_annonae). |
+| dolePlace | Corn is handed out at the Portico of Minucius. | Known for the emperors’ time only; for 49 BC that page puts it at or near the temple of Ceres | The portico itself is of 109 BC; corn tickets there “under the empire”: [Encyclopedia Ichnographica](https://www.quondam.com/e28/2884.htm). |
+
+Invented: everybody shown at work; that a passer-by may lend a hand. Salt: the wooden shovels, the man who holds the sack open, eight shovels to a sack. Livia: the low vine between two columns and its six shoots (the big old vine grows overhead). Octavius: the painter and his boy, the green patches, twenty rubs. Philippus: the seller, his customer and the mirror; the lyre player and his bench. Minucius: the line, the hand carts, the sacks on men’s shoulders, and that the measurer takes the corn from an open sack.
+
+## People at work: the stadium, the Circus Flaminius and the amphitheatre of Taurus
+
+What the people there do, and what Lucius can do with them ([living-games.js](living-games.js), [lend-games.js](lend-games.js)). Nothing of it is told in words but the buttons and one short line at the end. In January 49 BC neither the stadium (dedicated in AD 86) nor the amphitheatre (29 BC) stood yet; see the places’ own notes.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| raceStart | A trumpet starts the race; the runners stand, toes in the grooves of a stone sill, arms stretched forward. | The trumpet, the sill and the standing start are known for Greek races; the arms are likely. That Rome’s stadium did it so is guessed; it was modelled on Greek ones | [Stadion race](https://en.wikipedia.org/wiki/Stadion_(running_race)), [Stadium of Domitian](https://en.wikipedia.org/wiki/Stadium_of_Domitian) |
+| raceJudges | Officials at the start, others at the finish. | Known for Greek races; one at each end, and his palm branch, are guessed | The same page. |
+| raceRunners | Three run one length, a little over 100 m. | Guessed; a Greek track had room for up to twenty, and was longer | The same page. |
+| jumpWeights | The jumper swings a weight in each hand forward as he leaps and back before he lands. | Known for Greek athletes | [Halteres](https://en.wikipedia.org/wiki/Halteres_(ancient_Greece)) |
+| flaminiusMarket | A market and public meetings in the Circus Flaminius. | Known; these stalls and this platform are guessed | [Circus Flaminius](https://en.wikipedia.org/wiki/Circus_Flaminius) |
+| haggleFingers | Buyer and seller show prices with their fingers. | Guessed. Known is a Roman finger game, *micatio*, which that page says also settled quarrels over sales | [Morra](https://en.wikipedia.org/wiki/Morra_(game)) (the page itself asks for more sources) |
+| taurusCarpenters | Carpenters at work on timber seats. | Guessed. The page opened gives the date (29 BC) and the end (the fire of AD 64), not the material | [Amphitheatre of Statilius Taurus](https://en.wikipedia.org/wiki/Amphitheater_of_Statilius_Taurus) |
+| ironNails | Nails by the bagful. | Known: an army camp of AD 86–87 left seven tons behind | [Nail](https://en.wikipedia.org/wiki/Nail_(fastener)) |
+
+Invented: everybody shown there; that a passer-by may run, haggle or lend a hand; the posts and the white line at the finish; the cloth, the three offers and the shrug at the end; what the speaker speaks about (he is never quoted); the boards before the stone and the loose one among them.
+
+## People at work: the dyers, the shield maker, the weavers and the cartwright
+
+The Tiber dyers, the shield maker, the weavers and the cartwright ([living-games.js](living-games.js), [lend-games.js](lend-games.js)). All four places are the game’s own invention.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| dyeBath | Cloth lies in a hot bath and is stirred now and then till the colour is even. | Known as the way of dyeing with plants; the page doesn’t speak of Roman vats | [Natural dye](https://en.wikipedia.org/wiki/Natural_dye) |
+| dyeSteps | Steps behind the vats, long paddles, the cloth lifted out to see its colour. | Guessed | None |
+| weavers | Weavers, usually women, work side by side at upright looms and beat the thread upwards. | Known from Greek vases; the page shows a Roman loom rebuilt, without a date. Four in one loft is guessed | [Warp-weighted loom](https://en.wikipedia.org/wiki/Warp-weighted_loom) |
+| cartwrightSaw | Two men saw planks before the shed. | Guessed | None |
+| shieldRim | Metal is beaten round the rim of a wooden shield. | Known: iron strips on the top and bottom rims of the long shield. A rim all round on a round shield, in six pieces, is guessed | [Scutum](https://en.wikipedia.org/wiki/Scutum) |
+
+Invented: everybody shown at work; that a passer-by may lend a hand; ten rounds with the paddle; three blows to each piece of the rim; the round shield on the block.
+
+## People at work: the Forum
+
+What the people at the Rostra do, and what Lucius can do there ([living-forum.js](living-forum.js), [lend-forum.js](lend-forum.js)). As above, nothing is told in words but the buttons and one short line at the end.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| contioCrowd | A crowd in the Forum answers a speaker with shouts, for him and against him. | Known, 56 BC | Cicero, Letters to his brother Quintus 2.3: Clodius’s men shouted Pompey down through his whole speech, and answered Clodius’s questions in chorus: [English text](https://pages.pomona.edu/~cmc24747/sources/cic_web/cic_qfr_2.htm). Speakers worked for shouts and cheers: [Contio](https://en.wikipedia.org/wiki/Contio). |
+| oratorHands | The speaker’s right hand is held out, hollowed before the breast, raised in exhortation, points, or strikes the thigh. | Known about 140 years later | Quintilian, Institutio Oratoria 11.3.92–123: [English text](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Quintilian/Institutio_Oratoria/11C*.html). That his left arm holds the toga’s fold is general knowledge. |
+
+The Rostra shown is the later one of Augustus; in January 49 BC speakers used the old one beside the Comitium (see the building’s own notes). So no line says who speaks, on what, or that it is an assembly with a name.
+
+Invented: the speaker and his listeners; that he stands to the left of the gap in the rail (it is kept free for the story); when they cheer, boo or murmur; the one who always disagrees; that Lucius joins in.
+
+The Basilica Julia. The hall shown is the one Augustus finished; in January 49 BC it was a building site (the building’s own notes say so), and one bay still stands in scaffolding. No line says that a case was heard in it on Lucius’s day.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| juliaCourt | Men plead before judges in this hall. | Known for the finished hall, from the 1st century AD | [Basilica Julia](https://en.wikipedia.org/wiki/Basilica_Julia): civil courts and the seat of the *centumviri*. The gestures: Quintilian, as at the Rostra. |
+| juliaScribes | Scribes at the court write on wax tablets. | Likely | No page opened for this hall; writing on wax is well known. |
+| juliaBoard | A board of eight by eight squares scratched into the marble. | Known | The same page: one such stone, on the upper tier facing the Curia. Ours lies in the end aisle; its place is guessed. |
+| latrunculi | A game of small stones on a grid, the “little soldiers”. | The game is known in Varro’s time; that this board was for it is likely | [Ludus latrunculorum](https://en.wikipedia.org/wiki/Ludus_latrunculorum): Varro, a contemporary of Lucius, mentions it and its grid. Its rules are lost. A step to the next square is one modern idea. |
+
+Invented: the pleaders, what they argue about (never told), the scribes and the clerk with his basket; the two players, their colours, each keeping to his own side of the board; that Lucius may move for one of them. Nobody plays for money, and nobody wins.
+
+The spring of Juturna.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| juturnaWater | People fetch water at this spring. | Its water was held to be especially wholesome: known. That people drew it at the basin’s edge is likely | [Platner and Ashby, Lacus Iuturnae](https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Lacus_Juturnae.html), citing Frontinus 4. |
+| jarOnHead | A woman carries an earthenware jar of water on her head. | Known from a poem, about 16 BC | Propertius 4.4: Tarpeia draws water and the jar weighs on her head: [English text](https://www.poetryintranslation.com/PITBR/Latin/PropertiusBkFour.php). |
+
+Invented: the two women, their big pots and where these stand; that the jug is tipped out into them; that Lucius dips a jar. Men fetched water too; that it is women here is our choice.
+
+The temple of Castor.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| castorWeights | The standards of weights and measures are kept in this temple. | Known; the room and its place are guessed | [Platner and Ashby, Aedes Castoris](https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Aedes_Castoris.html), citing inscriptions. |
+| castorScales | A weight is tried against the standard in a balance with two pans. | Likely | The balance itself is general knowledge; we found no page that tells how weights were tried here. |
+
+Invented: the keeper, his table before the door, that every third weight is too light, and that Lucius steadies the pans. The temple shown is the one of AD 6; an older one stood here in 49 BC (see the building’s own notes).
+
+## In the streets: stalls, statues, fountains, shrines, workplaces
+
+What stands about between the buildings ([kit-street.js](kit-street.js)). No game text tells any of it; the stall keepers call two or three words.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| stallGoods | Stalls in the open that sell cloth, pots and bread | Known from a painting at Pompeii, before AD 79 | A panel from the house of Julia Felix (Naples, inv. 9063): cloth, pots and pans, and bread sold before a colonnade, [Pompeii in Pictures, II.4.3](https://pompeii.pictures/R2/2%2004%2003%20quickie.htm). |
+
+General knowledge, no page opened for it: round loaves marked in wedges, as found at Pompeii; street fountains made of a few stone slabs held by iron, with a stone at the back and a face or jug that spouts (Pompeii, and later than 49 BC in most cases); the two dancing Lares with drinking horns and the painted snakes; what the gods hold (Jupiter his bolt and sceptre, Hercules club and lion’s skin, Isis her rattle, the Mother of the Gods her crown of towers and lions, Hope a bud); a loom with clay weights.
+
+Invented: where each stall stands, what it sells, its keeper and his call; the silver on the bankers’ stall; the look of every statue (a temple’s god stands for it in the street where the building itself isn’t drawn); which spout a fountain has; the red writing on the boundary stones and the notice board (lines, no words); the gangs’ walls and the name boards; the banners. The statue of the deified Caesar with his star is far later than January 49 BC, like his temple.
+
+## People at work: the Curia and two theatres
+
+What the people in the Curia do, and what Lucius can do there ([living-halls.js](living-halls.js), [lend-halls.js](lend-halls.js)). Nothing is told in words but the buttons and one short line at the end. The house shown is the later one of Caesar and Augustus; in January 49 BC the old one had burned three years before (see the building’s own notes).
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| senateDivision | Senators vote by going over to one side of the house. | Known: “the members who voted on the same side joined together, and thus separated from those who voted otherwise” | [Smith’s Dictionary, Senatus](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/secondary/SMIGRA*/Senatus.html) |
+| senateClerks | Clerks are in the house and write. | Likely for 49 BC. The same page: the consuls had a decree written down by a clerk in the presence of some senators; regular minutes by clerks only “from the time of Caesar”. That clerks and public servants were sent out only for a secret sitting is told of the third century AD, by a source that is often not to be trusted | The same page; [Historia Augusta, The Three Gordians 12](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Historia_Augusta/Gordiani_tres*.html) |
+| senateCount | Heads are counted on both sides. | That votes were counted is known (the same page in Smith). Who did the counting is guessed; the page gives it to the president | Smith, as above |
+| senateHands | A speaker’s hands. | Known about 140 years later | Quintilian, as at the Rostra |
+
+Lucius is a scribe and no senator, so he has no vote: he carries the tablets over with those who cross, counts heads and writes it down.
+
+Invented: the senators and the man in the chair (none has a name, and nothing says what they vote on or that it is a sitting of a certain day); the arm that shows the two sides; who goes over; that those who sat on the right side already stay where they are; the scribe’s stool; that Lucius helps him.
+
+The Theatre of Marcellus. It was finished long after 49 BC (see the building’s own notes).
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| stockSlave | In a comedy a slave runs and an old man is angry. | Known: Terence has “the servant everlastingly running about, the angry old man” as parts that every play had | Terence, The Self-Tormentor, prologue: [English text](https://www.gutenberg.org/ebooks/22188) |
+| comedyPipes | A piper plays on the stage. | That music went with the words is known; that he stands among the players is likely | [Theatre of ancient Rome](https://en.wikipedia.org/wiki/Theatre_of_ancient_Rome) |
+| comedyMasks | The players wear masks. | Likely for this time; the shape and colours are guessed | Masks of comedy on Roman lamps, in the pictures of the same page |
+
+Invented: the scene with the purse, the stick and the altar, which is from no known play; that there is a play at this hour; the bench on the floor before the stage, and that Lucius may sit there.
+
+The Theatre of Pompey.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| rehearsal | Players make ready with a piper and their masks, under the eye of an older man. | Known from a mosaic at Pompeii, made later than 49 BC: one dresses, one plays the pipes, others stand round a box of masks. That it is a rehearsal is how it is often read | [House of the Tragic Poet](https://en.wikipedia.org/wiki/House_of_the_Tragic_Poet) |
+| stageDance | Dancing belonged to the stage. | Known; the steps are ours | [Theatre of ancient Rome](https://en.wikipedia.org/wiki/Theatre_of_ancient_Rome) |
+
+Invented: the dancers, their master and his staff, the wrong turn; the two who learn a scene; that there is a rehearsal on Lucius’s day, with a few looking on from the rows; the bench on the floor, where at a show the senators’ chairs begin.
+
+## People at work: the great forums
+
+What the people in Trajan's, Caesar's, Augustus's and Nerva's forums and the Forum of Peace do, and what Lucius can do there ([living-fora.js](living-fora.js), [lend-fora.js](lend-fora.js)). Nothing is told in words but the buttons and one short line at the end. **None of these buildings stood in January 49 BC as shown**: Caesar's forum was being built, the others are 50 to 160 years later (see the buildings' own notes). So no line says that something happened here on Lucius's day.
+
+The Basilica Ulpia with its libraries, and the round court of Trajan's forum.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| rollRead | A reader holds the roll in both hands and winds it on; one column or two are open, the rest is rolled up on either side. | Known | [Scroll](https://en.wikipedia.org/wiki/Scroll) |
+| rollCase | Rolls stand upright in a round wooden case with a lid. | Known; that one stood by this table is invented | Search extracts only (Smith's Dictionary, Capsa; its pages would not open for us). |
+| rollCupboard | Rolls lie in cupboards three steps up, and staff fetch them. | The cupboards: likely, see the building's own notes. The attendant: guessed | tools/street/sources/ulpia.md |
+| copyist | One reads out, another writes it down. | Guessed for this place; copying by hand is general knowledge | No page opened. |
+| ennius | The roll Lucius reads is the Annals of Ennius. | Likely that a Roman library had it in 49 BC: a famous poem, over a century old by then | General knowledge, no page opened. Not a line of it is quoted. |
+| traianiSchool | A master teaches boys in Trajan's forum. | Known only much later and for older pupils: about AD 380 a well-known school of rhetoric, the *schola Traiani*, was in this forum. That it met in a round court is a scholar's view we know from a search extract (Marrou) | [Medievalists.net](https://www.medievalists.net/2021/09/book-production-circulation-antiquity-middle-ages/) |
+| schoolAnywhere | Lessons in colonnades and other public places; pupils write on tablets, show their work, are praised or corrected. | Known | [Education in ancient Rome](https://en.wikipedia.org/wiki/Education_in_ancient_Rome) |
+
+Invented: all the people, the order in which the boys stand up, the old man who waits, that Lucius may take a roll himself.
+
+The Forum of Caesar.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| caesarShops | Shops on the west side; a pillared hall called Basilica Argentaria. | Known, but later than 49 BC; the forum was dedicated in 46 BC | [Forum of Caesar](https://en.wikipedia.org/wiki/Forum_of_Caesar) |
+| moneyChangers | Money changers worked at stalls and shops in the forum and judged coins by sight and touch. | Known; that one had his table in this hall is likely from its name | [Banking in ancient Rome](https://en.wikipedia.org/wiki/Banking_in_ancient_Rome) |
+| coinRing | A coin is looked at, thrown down and listened to. | Known, about AD 100 | Epictetus, Discourses 1.20: the assayer uses sight, touch, smell and last hearing; "He throws the coin down, and observes the sound": [English text](http://classics.mit.edu/Epictetus/discourses.mb.txt) |
+
+Invented: the changer, those who bargain and what they bargain about, that they shake hands on it, that one of Lucius's three coins is bad.
+
+The Forum of Peace.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| peaceBeds | A planted open middle. The beds of roses. | The garden: probable. The roses: see the building's own notes | [Temple of Peace](https://en.wikipedia.org/wiki/Temple_of_Peace,_Rome), tools/street/sources/peace.md |
+| gardeners | Trained gardeners, *topiarii*, kept ornamental gardens. | Known | [Topiary](https://en.wikipedia.org/wiki/Topiary) |
+| gardenJar | Beds are hoed, cut and watered from a jar. | Likely; the tools' shapes are guessed | No page opened. |
+
+Invented: the gardeners, where they work, that Lucius waters a bed. Roses do not flower in January; the garden is shown as in summer.
+
+The Forums of Augustus and Nerva.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| petition | Somebody who writes badly has another write his request on a single sheet. | That a request could be a single sheet (*libellus*), and that one man wrote for another: known, from Egypt under Roman rule. A scribe who sits for it in this forum: guessed | [Libellus](https://en.wikipedia.org/wiki/Libellus) |
+
+Invented: the scribe, his client, what is asked (never told), the next in the queue, the carriers and sweepers, the man who looks over a roll in the bookseller's hall.
+
+## People at work: the ferry, the drill ground, the markets, the stables and the granaries
+
+What the people do there and what Lucius can do with them ([living-trade.js](living-trade.js), [lend-trade.js](lend-trade.js)). As above, nothing is told in words but the buttons and one short line at the end.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| ferryHaul | Men haul a boat by a rope, hand over hand. | That boats on the Tiber were hauled along slowly is known, about 28 BC. A skiff on rollers in a yard is likely; the yard is guessed | Propertius 1.14: small boats slip past, barges are towed: [English text](https://www.poetryintranslation.com/PITBR/Latin/PropertiusBkOne.php) |
+| drillRanks | Recruits learn to keep their ranks: one long line, then a double one, on a word. | Known; the book is from the late 4th century AD | Vegetius 1.26: [Latin text](https://www.thelatinlibrary.com/vegetius1.html) |
+| drillJavelin | Recruits throw javelins at a post, over and over, with shafts heavier than the real ones. | Known, same book | Vegetius 1.14, same page. Straw men and round butts are guessed. |
+| drillPost | Recruits fight a post with a wooden weapon and a wicker shield. | Known, same book | Vegetius 1.11, same page. Our shields are painted, not wicker: our choice. |
+| holitorium | Vegetables are sold beside the temples of Janus, Juno and Hope. | Known | [Forum Holitorium](https://en.wikipedia.org/wiki/Forum_Holitorium) |
+| steelyard | A balance with one short and one long arm; the weight is slid along the long one. | Known from about 200 BC | [Steelyard balance](https://en.wikipedia.org/wiki/Steelyard_balance) |
+| boarium | Cattle are sold by the river. | Known | [Forum Boarium](https://en.wikipedia.org/wiki/Forum_Boarium) |
+| oxenSale | A buyer has the seller promise that the beasts are healthy. | Known, 37 BC | Varro, On Farming 2.5: [English text](https://www.gutenberg.org/cache/epub/12140/pg12140.txt). Shown without words: one feels the ox’s back, two bargain. |
+| rubDown | Horses and mules are rubbed down every day. | Known, about AD 60 | Columella 6.30: [Latin text](https://www.thelatinlibrary.com/columella/columella.rr6.shtml). The brush itself is guessed. |
+| raisedStore | A grain store stands off the ground, against the damp; ramps lead up. | Known | [Horreum](https://en.wikipedia.org/wiki/Horreum). That page gives ramps for upper floors; one at the door is likely. |
+
+The finger bargaining is the one of the Circus Flaminius (see there). The camp shown is the Guard’s, built under Tiberius; in January 49 BC there was no Guard. No line says who drills.
+
+The city’s pig market (Forum Suarium) is first named about AD 200: [Forum Suarium](https://en.wikipedia.org/wiki/Forum_Suarium). Nobody is shown there.
+
+Invented: everybody shown at work; that the skiff is let down again and hauled in once more; three men throwing two javelins each and going to fetch them together; the cabbages, three to a pan; the ox’s price (never told); nine strokes to a mule; the clerk at the ramp; that Lucius lends a hand at any of it.
+
+## People at work: the Villa Publica, the great houses and the gardens
+
+What people do there, and what Lucius can do ([living-homes.js](living-homes.js), [lend-homes.js](lend-homes.js)). As above, nothing is told in words but the buttons and one short line at the end.
+
+**Who did this work.** Most of those shown at work in these houses and gardens, the cooks, the doorman, the copyist, those who carry dishes, sweep, wash, spin and prune, would have been enslaved: people whom the law treated as somebody’s property ([Slavery in ancient Rome](https://en.wikipedia.org/wiki/Slavery_in_ancient_Rome): “slaves were property (*res*)”; the household’s slaves, the *familia urbana*, belonged to the house). The game shows them at their work, without a joke about it, and nobody in it says that they were content. Some of the same work was done by freed and free people; who is which can’t be seen, and isn’t told.
+
+The Villa Publica.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| villaLevy | Men called up for the consul gather at the Villa Publica; the censors count the people there. | Known | Varro, On Agriculture 3.2.4: [English text](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Varro/de_Re_Rustica/3*.html) |
+| levyJanuary | Troops are being levied in Rome in January 49 BC. | Known: ordered by the Senate, and broken off round the city when the consuls fled | Caesar, Civil War 1.6 and 1.14: [English text](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Caesar/Civil_Wars/1A*.html) |
+| clerkList | A clerk writes the names on a roll, another on a tablet; each man raises his right hand as he says his name. | Guessed | None |
+
+Invented: the clerk, the scribe and the six men; that Lucius’s name is written down (it binds him to nothing in the game).
+
+Cicero’s house. It is kept for the story: nobody of these stands near one of its marked spots, and Lucius does nothing there.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| houseTrades | A cook and secretaries belong to a rich house. | Known in general | [Slavery in ancient Rome](https://en.wikipedia.org/wiki/Slavery_in_ancient_Rome) lists cook and secretary among household jobs |
+| ciceroCopyist | A copyist works in this house in January 49 BC. | Guessed. That Cicero trained quick writers is in the house’s own notes | None |
+| doorman | A doorman with a staff walks up and down in the hall. | Guessed | None |
+
+Guests at table: Clodia’s house, the house Catulus built, the rented house of Caelius. Who had these houses in January 49 BC, and whether anybody dined there, isn’t known (the houses’ own notes say so).
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| threeCouches | Guests lie on three couches round a table; the fourth side is open for those who serve; music is played. | Known | [Triclinium](https://en.wikipedia.org/wiki/Triclinium): they lay on their left side. Ours lie more on their front, on the left elbow, because the game’s figures can’t turn on their side |
+| womenDine | Women lie at table with the men. | Likely | No page opened |
+| januaryDish | Bread, eggs, cheese and olives on the dish. | Guessed for the day: nothing on it needs summer | None |
+
+Invented: every guest, the player and the singer at Clodia’s, that Lucius may carry a dish there.
+Also invented: the one who says verses in Catulus’s poets’ room and the four who listen (no line is quoted); that three are still at table in the rented house.
+
+The households of Scaurus, Hortensius, Quintus Cicero and the House of the Griffins.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| houseWork | One sweeps, one washes cloth in a tub, one wipes a table, one cuts cabbage. | Guessed as scenes; the work itself is a matter of course. A launderer is among the household jobs listed | [Slavery in ancient Rome](https://en.wikipedia.org/wiki/Slavery_in_ancient_Rome) |
+| spindle | Thread is spun by hand with distaff and spindle, long before the wheel. | Known in general; the page doesn’t speak of Rome | [Distaff](https://en.wikipedia.org/wiki/Distaff) |
+
+The gardens.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| topiarius | A house’s ornamental gardener had a name of his own, *topiarius*. | Known | [Topiary](https://en.wikipedia.org/wiki/Topiary). That Quintus Cicero had one is in his house’s notes |
+| winterPruning | Shrubs are pruned in January; nothing is picked. | Likely | No page opened |
+| winterWatering | Beds are watered from a jug in January. | Guessed: a dry spell. Roman winters are wet | None |
+
+Invented: every gardener; the hooked knife’s, basket’s and jug’s look; that Lucius waters a bed in the garden of Lucullus.
+
+The names on the statues' blocks are ours, in the plain form of a dedication (“to Jupiter”). The plants in the pots (box, bay, a young olive) are a choice; that Romans clipped box is general knowledge.
+
+The boats, wagons, carts and the litter, and the props of the chance scenes (the split axle, the potter's table under the auction spear, the herald's board, the burning awning, the bier) are drawn from general knowledge, with no page opened for them. Invented: their colours and loads, the eyes on the bows, the sails set on boats that lie still, and which goods go on which cart.

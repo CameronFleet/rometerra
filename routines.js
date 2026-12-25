@@ -784,7 +784,7 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
       q.asked = null
       if (r.value) (q.path = r.value), (q.state = q.was ? 'unsettle' : 'go'), (q.from = { x: q.x, z: q.z, y: q.y }), (q.k = 0)
       else if (q.was && q.was.who === null && !q.was.held && !q.was.group) { const o = q.was; drop(q); o.who = q; q.place = o; q.was = null; q.state = 'do'; q.settled = true; q.until = q.t + between(o.R.stay) } // no way there: he stays where he is
-      else q.was ? ((q.path = [q.was.door || { x: q.x, z: q.z }]), (q.state = 'unsettle'), (q.from = { x: q.x, z: q.z, y: q.y }), (q.k = 0)) : reconsider(q, true)
+      else q.was ? (drop(q), (q.goal = { at: q.was.door || { x: q.x, z: q.z }, rest: true }), (q.path = [q.goal.at]), (q.state = 'unsettle'), (q.from = { x: q.x, z: q.z, y: q.y }), (q.k = 0)) : reconsider(q, true) // (no way found: up from here, and then he looks for something else. With the old goal kept he went there in a straight line, through walls)
     }
     for (const g of groups) {
       if (!g.places.every((o) => o.who?.settled && !o.who.puppet)) continue
