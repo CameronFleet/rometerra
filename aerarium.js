@@ -115,7 +115,7 @@ export function beat(step, { line = 0, speaker = '', hid = '', mode = 'quest', e
       break
     case 'thief':
     case 'fight':
-      Object.assign(b, { shot: 'bay3', lucius: 'fight', thief: step === 'fight' ? 'fight' : 'bay', carriers: true })
+      Object.assign(b, { shot: 'bay3', lucius: 'fight', thief: step === 'fight' ? 'fight' : 'bay' })
       break
     case 'drain':
       Object.assign(b, { shot: 'drain', lucius: 'drain', aquila: line >= 4 ? 'sinking' : 'drain' })
@@ -142,13 +142,13 @@ export const shots = {
   summons: { eye: [5.2, 2.2, 9.5], eye2: [2.6, 1.8, 5.6], at: [0, 1.55, 1.6], fov: [52, 42] },
   'doors-in': { eye: [0.2, 2.1, -10.2], eye2: [0.1, 1.8, -8], at: [0, 1.6, 0], fov: [52, 42] },
   'doors-out': { eye: [1.6, 3.4, 11.5], eye2: [0.8, 2.5, 8.2], at: [0, 1.5, 1], fov: [50, 40] },
-  bay3: { eye: [-6.3, 2.3, -12.7], at: [-4.2, 1.1, -15.2], fov: [74, 50] }, // side on to Lucius and the thief
+  bay3: { eye: [-0.65, 2.25, -14.9], at: [-4.7, 1, -15.33], fov: [76, 52] }, // side on to Lucius and the thief
   over: { eye: [0, 15.5, -6.5], at: [0, 0, -14.2], fov: [62, 50] },
   count: { eye: [-1.7, 2.8, -3], at: [-4.5, 0.8, -9.5], fov: [64, 52] },
   centurion: { eye: [2.3, 1.8, -5.5], at: [0.6, 1.35, -8.8], fov: [54, 44] },
   decrees: { eye: [1.2, 2, -10.4], at: [5.6, 1.2, -15.6], fov: [60, 48] },
   found: { eye: [0, 2.2, -9], at: [0, 0.8, -14], fov: [60, 48] },
-  drain: { eye: [-7.7, 2.5, -12.9], at: [-4, 0.5, -15.4], fov: [62, 50] },
+  drain: { eye: [-6.95, 2.45, -13.62], at: [-3.96, 1, -14.9], fov: [78, 56] },
   tour: { eye: [0.8, 2.3, -1.2], at: [-1, 1, -12], fov: [64, 52] },
 }
 // Where the clerks stand: in the vestibule before the doors give (flanking the view of the doors), facing
@@ -157,7 +157,7 @@ export const stands = {
   lucius: { vestibule: [1.25, -4.6], centurion: [-0.6, -6.6], drain: [-3.1, -14.3], tour: [-1.1, -7.4], outside: [0.9, 2.4], fight: [-3.75, -14.8] },
   aquila: { vestibule: [-1.05, -4.3], centurion: [-1.6, -6.0], drain: [-4.3, -15.45], outside: [-0.7, 2.0] },
   centurion: { here: [0.7, -8.8], decrees: [5, -14.8] },
-  thief: { bay: [-6.4, -17.2], fight: [-4.7, -15.6] },
+  thief: { bay: [-5.05, -16.05], fight: [-4.7, -15.6] },
 }
 // A found-beat shot looks at the hiding place from the corridor.
 export function shotFor(name, hid) {
