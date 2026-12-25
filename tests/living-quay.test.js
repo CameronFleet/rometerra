@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const lots = (await import('../living.js')).living.filter((l) => ['emporium', 'mint'].includes(l.id))
+const lots = (await import('../living.js')).living.filter((l) => ['emporium', 'moneta'].includes(l.id))
 const { ROUTINES, createRoutines, handOf } = await import('../routines.js')
 const { walkable, nearest } = await import('../world.js')
 const Q = await import('../living-quay.js')
@@ -58,4 +58,20 @@ test('the crane: hands on the bars and the jars, no jar jumps, and none is lost 
   console.log({ jump: +jump.toFixed(2), off })
   assert.ok(jump < 0.25, 'a jar jumps ' + jump)
   for (const [k, d] of Object.entries(off)) assert.ok(d < 0.14, k + ' ' + d)
+})
+test('the mint: hands on hammer, punch and tongs; the second anvil waits for Lucius and strikes with him', () => {
+  const w = make(lots.find((l) => l.id === 'moneta')), [a, b] = w.groups.filter((g) => g.does === 'mint')
+  assert.ok(!a.free && b.free)
+  const off = {}, look = () => { for (const g of [a, b]) { for (const q of g.members) w.poseOf(q); w.props(g, (kind, x, y, z) => {
+    assert.ok([x, y, z].every(Number.isFinite), kind)
+    const who = { hammer: ['strike', 1], punch: ['hold', 1], tongs: ['feed', 1] }[kind]; if (!who) return
+    const q = g.members[g.places.findIndex((p) => p.role === who[0])], h = handOf(q.pose, who[1], q.size)
+    off[kind] = Math.max(off[kind] || 0, far(h, { x, y, z })) }) } }
+  run(w, 20, look)
+  assert.equal(b.n, 0); assert.ok(a.n >= 3)
+  b.guest = true; b.q = 0
+  run(w, 3 * Q.ROUND + 0.2, look); assert.equal(b.n, 3)
+  b.guest = false; run(w, 8, look); assert.equal(b.n, 4); run(w, 10); assert.equal(b.n, 4)
+  console.log(off)
+  assert.ok(off.hammer < 0.1 && off.tongs < 0.12 && off.punch < 0.25, JSON.stringify(off)) // (the punch is held half way up)
 })

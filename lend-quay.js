@@ -1,6 +1,6 @@
-// What Lucius does at the Emporium: see lend.js, which takes these in. He walks the capstan round with the gang (living-quay.js), and
-// carries jars from the landing to the store.
-import { QUAY, state, atBar } from './living-quay.js'
+// What Lucius does at the Emporium and the mint: see lend.js, which takes these in. He walks the capstan round with the gang (living-quay.js), and
+// carries jars from the landing to the store; at the mint he takes the hammer at the second anvil.
+import { QUAY, state, atBar, ANVILS, BLOWS, ROUND, TOP, swung } from './living-quay.js'
 export { text } from './quests/text-quay.js'
 
 const { sin, cos, abs, hypot, floor, PI } = Math
@@ -9,11 +9,12 @@ const PILE = { u: -4.3, v: -34.2 }, STORE = { u: -4.7, v: -25.4 }, TIMES = 3 // 
 export const stations = [
   { id: 'crane', kind: 'crane', lot: 'emporium', u: DX - 2.5, v: DZ + 0.2, y: F, yaw: PI / 2, near: (u, v) => hypot(u - DX, v - DZ) < 4 },
   { id: 'jar', kind: 'jar', lot: 'emporium', u: PILE.u, v: PILE.v + 1.05, y: F, yaw: PI, near: (u, v) => abs(u - PILE.u) < 2.6 && v > PILE.v - 2 && v < PILE.v + 4 },
+  { id: 'coin', kind: 'coin', lot: 'moneta', u: ANVILS.b[0], v: ANVILS.b[1] - 0.95, y: F, yaw: 0, near: (u, v) => hypot(u - ANVILS.b[0], v - ANVILS.b[1]) < 3 && u > 4.8 },
 ]
-export const lookFrom = { crane: [2.18, 0.42, 17, 0.12], jar: [-2.69, 0.3, 12] }
-export const noise = { jar: [900, 0.06, 0.25, 210] }
+export const lookFrom = { crane: [2.18, 0.42, 17, 0.12], jar: [-2.69, 0.3, 12], coin: [0.4, 0.3, 10.5] }
+export const noise = { jar: [900, 0.06, 0.25, 210], clang: [2300, 0.16, 0.5, 620] }
 
-export const jobs = ({ T, REST, to, pace, swing, turnTo, noise, ahead, thing, lotOf, finish, leave, clamp, ease, mix, wrap }) => {
+export const jobs = ({ T, REST, to, pace, swing, turnTo, bendDown, noise, handAt, ahead, thing, lotOf, finish, leave, clamp, ease, mix, wrap }) => {
   // Both hands on the jar before him; free: they let go of it.
   const hold = (c, free) => { T.rx = mix(-0.2, -0.5, free); T.lx = -T.rx; T.ry = T.ly = mix(c.y1 + 0.42, 0.78, free); T.rz = T.lz = mix(c.z1, 0.08, free) }
   return {
@@ -57,6 +58,45 @@ export const jobs = ({ T, REST, to, pace, swing, turnTo, noise, ahead, thing, lo
       c.part = s.part
       if (c.n >= 2) { c.away = c.v - DZ < DX - c.u ? (c.u < DX ? { u: DX - 2.4, v: DZ - 0.6 } : { u: DX - 0.3, v: DZ - 2.4 }) : { u: DX - 2.3, v: DZ + 1 }; to('look') }
     },
+  },
+  // He takes the hammer from beside the anvil; the two men who waited lay the blank and hold the punch, and he strikes (living-quay.js `mint`).
+  coin: {
+    moves: true,
+    start(c) {
+      c.g = lotOf('moneta')?.sim.groups.find((g) => g.does === 'mint' && g.free)
+      if (!c.g) return leave()
+      to('take')
+    },
+    end(c) { if (c.g) c.g.guest = false },
+    step(c, dt) {
+      const at = c.at, g = c.g
+      if (at === 'take' || at === 'down') {
+        const L = 1.1, k = sin(PI * clamp(c.t / L))
+        c.quick = 0
+        bendDown(ease(k * 1.15), -0.4)
+        T.rx = mix(-0.5, -0.42, k); T.ry = mix(0.77, 0.16, k); T.rz = mix(0.1, 0.5, k); T.lx = mix(0.53, 0.35, k); T.ly = mix(0.77, 0.5, k); T.lz = mix(0.05, 0.35, k)
+        c.has = at === 'take' ? c.t > L / 2 : c.t < L / 2
+        c.k1 = 0.1
+        if (c.t >= L) at === 'take' ? ((g.guest = true), g.q >= ROUND && (g.q = 0), (c.n0 = g.n), to('work')) : to('look')
+        return
+      }
+      if (at === 'look') { // he bends over what he has made
+        Object.assign(T, REST, { lean: 0.28, nod: 0.15, look: 0.35 })
+        if (c.t > 1.5) finish()
+        return
+      }
+      const k = (c.k1 = swung(g.q)), hit = clamp(1 - k * 1.2)
+      c.quick = 34
+      T.lean = mix(0.3, -0.06, k); T.twist = -0.35 * k; T.nod = 0.05; T.look = 0
+      T.rx = mix(-0.08, -0.42, k); T.ry = mix(TOP - F + 0.31, 1.72, k); T.rz = mix(0.5, 0.1, k)
+      T.lx = mix(0.02, -0.18, k); T.ly = T.ry + mix(0.02, 0.05, k); T.lz = T.rz + mix(0.16, 0.12, k)
+      T.hipR = 0.24; T.kneeR = 0.08; T.hipL = -0.32 - 0.12 * hit; T.kneeL = 0.3 + 0.16 * hit
+      const s = g.n * 9 + BLOWS.filter((b) => g.q >= b).length
+      if (s !== c.beat) { if (c.beat >= 0 && s > c.beat && s % 9) noise('clang', 0.9); c.beat = s }
+      if (g.n - c.n0 >= 3) (g.guest = false), (g.q = ROUND), to('down')
+    },
+    props(c, put) { if (!c.has) return; const h = handAt(-1); put('hammer', h.x, h.y, h.z, c.yaw - 0.1, c.at === 'work' ? 0.05 - 2.1 * (c.k1 || 0) : 0.2) },
+    scene(put, q, th, c) { if (!c?.has) put('hammer', q.u - 0.45, F + 0.08, q.v + 0.3, 0.5, 0, 1, PI / 2) },
   },
   // One after another, in both arms, from the landing to the store.
   jar: {

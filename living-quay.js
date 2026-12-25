@@ -1,4 +1,4 @@
-// The people of the Emporium: see living.js, which takes these in. Pure, but for `things`.
+// The people of the Emporium and of the mint beside Juno Moneta: see living.js, which takes these in. Pure, but for `things`.
 // One long haulway runs through the middle of the lot (kit-farms.js, x -5.2 to 5.2). North of its middle a gang unloads jars: two men
 // walk a capstan round and the crane lifts six jars out of a high wagon, a third swings its arm over by the tail, four pass the jars
 // from hand to hand into a crate of straw, and a clerk keeps the tally. All seven go by one clock, g.q (see `state`).
@@ -123,7 +123,64 @@ export function line(put, x, y, z, X, Y, Z) {
   const l = hypot(X - x, Y - y, Z - z), n = max(1, ceil(l / 1.2)), yaw = atan2(X - x, Z - z), pitch = -Math.asin((Y - y) / (l || 1))
   for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; put('rope', mix(x, X, k), mix(y, Y, k), mix(z, Z, k), yaw, pitch, l / n) }
 }
-export const routines = { quay }
+
+// ---- The mint. An anvil and three men: one lays the hot blank on the die with his tongs, one holds the punch on it, one strikes twice.
+// At the second anvil the striker's place is empty: there they wait, until Lucius takes the hammer (lend-quay.js; g.guest).
+export const ANVILS = { a: [7.8, 1.1], b: [7.8, 5.3] }, ROUND = 5.2, BLOWS = [2.2, 3.1], TOP = F + 0.8 // seconds for one coin; when the hammer falls; the lower die's face
+// A point by an anvil as its striker sees it, who looks along +z: l to his left, y up, f beyond it.
+const by = ([x, z], l, y, f, p = {}) => { p.x = x + l; p.y = y; p.z = z + f; return p }
+// How far the hammer is drawn back at second t of a round: 0 on the punch, 1 up behind his shoulder.
+export const swung = (t) => { let k = 0.12; for (const b of BLOWS) { const u = t - b; if (u > -0.72 && u <= 0) k = u < -0.2 ? mix(0.12, 1, ease((u + 0.72) / 0.5)) : 1 - ((u + 0.2) / 0.2) ** 2; else if (u > 0 && u < 0.18) k = 0.12 * (u / 0.18) } return k }
+const FIRE = [-1.55, F + 0.68, 0.62], DISH = [-0.8, F + 0.56, 0.72], DIE = [0, TOP + 0.02, 0], NEAR = [-0.42, TOP + 0.3, 0.12]
+const WAY = [[0, FIRE], [0.75, DIE], [0.95, DIE], [1.3, NEAR], [3.5, NEAR], [3.9, DIE], [4.05, DIE], [4.6, DISH], [4.75, DISH], [ROUND, FIRE]]
+const tip = (at, t, p) => { let i = 0; while (i < WAY.length - 2 && t >= WAY[i + 1][0]) i++; const [t0, a] = WAY[i], [t1, b] = WAY[i + 1], k = ease((t - t0) / (t1 - t0)); return by(at, mix(a[0], b[0], k), mix(a[1], b[1], k) + 0.22 * sin(PI * k) * hypot(a[0] - b[0], a[2] - b[2]), mix(a[2], b[2], k), p) }
+const punchAt = (at, t, p) => { const k = ease((t - 1.15) / 0.4) * (1 - ease((t - 3.3) / 0.35)); return by(at, mix(0.42, 0, k), mix(TOP + 0.16, TOP + 0.03, k), mix(0.1, 0, k), p) }
+const T1 = {}, T2 = {}
+const mint = { // place.role: 'strike', 'hold', 'feed'; place.at: which anvil
+  stay: [600, 900], group: 2, most: 3, works: true,
+  start(g) { g.free = !g.places.some((b) => b.role === 'strike'); g.q = g.free ? ROUND : g.seed % ROUND; g.guest = false; g.n = 0; g.struck = 0 },
+  step(g, dt) {
+    if (g.free && !g.guest && g.q >= ROUND) return
+    const was = g.q
+    g.q += dt
+    if (was < BLOWS[0] && g.q >= BLOWS[0]) g.struck = !g.free || g.guest
+    if (g.q >= ROUND) { g.n++; g.q = g.free && !g.guest ? ROUND : g.q - ROUND; g.struck = false }
+  },
+  pose(q, o, g) {
+    const at = ANVILS[q.place.at], t = g.q, S1 = q.size, role = q.place.role, rest = g.free && t >= ROUND
+    if (role === 'strike') {
+      const k = swung(t), { grip } = hammer(at, k), c = cos(o.yaw)
+      o.lean = mix(0.3, -0.1, k); o.hipR = 0.22; o.kneeR = 0.1; o.hipL = mix(-0.42, -0.3, k); o.kneeL = mix(0.4, 0.2, k); o.y -= 0.03
+      hand(o, 1, grip, S1); T1.x = grip.x + 0.03 * c; T1.y = mix(grip.y, grip.y + 0.17, k); T1.z = grip.z + mix(0.2, 0.05, k); hand(o, -1, T1, S1)
+      o.head = 0
+    } else if (role === 'hold') {
+      const p = punchAt(at, rest ? 0 : t, T1)
+      tools.seated(o, 0.35)
+      o.lean = 0.3 + (rest ? 0.05 * sin(q.t * 0.8) : 0)
+      hand(o, 1, { x: p.x + 0.07, y: p.y + 0.1, z: p.z + 0.06 }, S1); hand(o, -1, { x: p.x + 0.1, y: p.y + (rest ? 0.02 : 0.12), z: p.z - 0.08 }, S1)
+      o.head = rest ? 0.7 * sin(q.t * 0.4) : 0
+    } else {
+      const p = feed(at, g, q.t, T1), a = atan2(p.x - o.X, p.z - o.Z), e = grab(o, p)
+      o.yaw += clamp(wrap(a - o.yaw), -1.6, 1.6) * 0.8
+      o.lean = 0.2 + 0.14 * clamp((1.1 - p.y) * 2); o.hipL = -0.25; o.kneeL = 0.2; o.hipR = 0.12
+      hand(o, 1, e, S1); hand(o, -1, { x: e.x + 0.1 * cos(o.yaw), y: e.y - 0.02, z: e.z - 0.1 * sin(o.yaw) }, S1)
+      o.head = rest ? 0.5 * sin(q.t * 0.5 + 1) : 0
+    }
+  },
+  props(g, put) {
+    const at = ANVILS[g.places[0].at], t = g.q, rest = g.free && t >= ROUND, [x, z] = at
+    put('anvil', x, F, z); put('stool', x + 0.98, F, z + 0.05); put('brazier', x + FIRE[0], F, z + FIRE[2]); put('dish', x + DISH[0], F, z + DISH[2])
+    const p = punchAt(at, rest ? 0 : t, T1); put('punch', p.x, p.y, p.z)
+    const f = g.members[g.places.findIndex((b) => b.role === 'feed')], s = g.members[g.places.findIndex((b) => b.role === 'strike')]
+    if (s) { const h = hammer(at, swung(t)); put('hammer', h.grip.x, h.grip.y, h.grip.z, 0, h.pitch) }
+    if (f?.pose) { const e = feed(at, g, f.t, T1), h = grab(f.pose, e); tools.along(put, 'tongs', h, e) ; if (!rest && (t < 0.85 || (t > 3.95 && t < 4.65))) put(t < 1 || !g.struck ? 'blank' : 'coin', e.x, e.y - 0.02, e.z) }
+    if (!rest && t >= 0.85 && t <= 3.95) put(g.struck && t > BLOWS[1] ? 'coin' : 'blank', x, TOP + 0.005, z)
+  },
+}
+const feed = (at, g, t, p) => { const q = g.free && g.q >= ROUND ? tip(at, 0, p) : tip(at, g.q % ROUND, p); if (g.free && g.q >= ROUND) (q.x += 0.1 * sin(t * 1.4)), (q.z += 0.07 * cos(t * 1.9)); return q } // (at rest he stirs the coals)
+const grab = (o, p) => { const dx = o.X - p.x, dz = o.Z - p.z, l = hypot(dx, dz) || 1; return { x: p.x + (dx / l) * 0.5, y: p.y + 0.28, z: p.z + (dz / l) * 0.5 } }
+const hammer = (at, k) => ({ grip: by(at, -0.06 - 0.24 * k, mix(TOP + 0.33, F + 1.62, k), mix(-0.44, -0.8, k), T2), pitch: -2.25 * k })
+export const routines = { quay, mint }
 
 const turn = (off, i, c) => ({ id: 'emporium-quay-' + i, ...(({ x, z, yaw }) => ({ x: +x.toFixed(2), z: +z.toFixed(2), yaw: +yaw.toFixed(3) }))(atBar(0, off)), role: 'turn', off, look: man(c) })
 const emporium = () => [
@@ -139,9 +196,17 @@ const emporium = () => [
   { id: 'emporium-carry-13', x: -1.2, z: -62, y: F, yaw: 0, does: 'carry', load: 'basket', path: [[-1.2, -62], [-1.2, -92]], look: man(RED) },
   { id: 'emporium-walk-14', x: 0, z: 90, y: F, yaw: PI, does: 'walk', path: [[0, 90], [0, 120]], look: { dress: 'long', c: WOOL } },
 ]
-export const places = { emporium: { list: emporium, laid: F } }
+const crew = (at, from, list) => list.map(([role, l, f, yaw, c, y = F], i) => ({ id: 'moneta-mint-' + (from + i), x: ANVILS[at][0] + l, z: ANVILS[at][1] + f, y, yaw, does: 'mint', role, at, stays: true, first: true, with: i ? 'moneta-mint-' + from : undefined, look: man(c) }))
+const HOLDER = [0.98, 0.05, -PI / 2], FEEDER = [-1.0, 0.0, PI / 2]
+const moneta = () => [
+  ...crew('a', 1, [['strike', 0, -0.95, 0, RUST], ['hold', ...HOLDER, BLUE, F + 0.32], ['feed', ...FEEDER, GREEN]]),
+  ...crew('b', 4, [['hold', ...HOLDER, GOLD, F + 0.32], ['feed', ...FEEDER, WINE]]),
+  { id: 'moneta-write-6', x: 9.7, z: 3.1, y: F, yaw: -PI / 2 - 0.5, does: 'write', stays: true, stands: true, look: man(WOOL), first: true },
+  { id: 'moneta-carry-7', x: 10.9, z: -1.2, y: F, yaw: 0, does: 'carry', load: 'basket', path: [[10.9, -1.2], [10.9, 5.5]], look: man(BLUE) },
+]
+export const places = { emporium: { list: emporium, laid: F }, moneta: { list: moneta, laid: F } }
 
-export const things = (one, { W, PALE, HEMP, IRON }) => {
+export const things = (one, { W, BRONZE, PALE, HEMP, IRON }) => {
   const CLAY = 0xc56b3c, STRAW = 0xe3c06a
   one('jar', (m) => { m.lathe([[0.04, 0, 0, 0.8, CLAY], [0.14, 0.2, 0, 0.95, CLAY], [0.18, 0.44, 0, 1.05, CLAY], [0.15, 0.62, 0, 1, CLAY], [0.065, 0.72, 0, 0.95, CLAY], [0.065, 0.87, 0, 1.1, 0xe0a06a], [0.09, 0.9, 0, 0.45, W], [0, 0.89]], 7); for (const s of [-1, 1]) m.quad([s * 0.07, 0.86, 0.02], [s * 0.15, 0.82, 0.02], [s * 0.15, 0.62, 0.02], [s * 0.12, 0.62, 0.02], 0, 0.85, CLAY) })
   one('sling', (m) => { m.box(0, 0, 0, 1.15, 0.09, 1.15, 0, 1, PALE); for (const x of [-1, 1]) for (const z of [-1, 1]) m.quad([x * 0.54, 0.04, z * 0.5], [x * 0.5, 0.04, z * 0.54], [-0.02 * z, 1.55, 0.02 * x], [0.02 * z, 1.55, -0.02 * x], 0, 1, HEMP); m.box(0, 1.52, 0, 0.1, 0.18, 0.1, 0, 1, IRON) })
@@ -153,5 +218,15 @@ export const things = (one, { W, PALE, HEMP, IRON }) => {
     for (const s of [-1, 1]) { m.box(s * 0.83, 1.3, 0, 0.07, 1.36, 2.36, 0, 1, HEMP); m.box(0, 1.3, s * 1.15, 1.66, 1.36, 0.07, 0, 0.92, HEMP); m.box(s * 0.84, 1.98, 0, 0.12, 0.09, 2.44, 0, 1, W); m.box(0, 1.98, s * 1.16, 1.76, 0.09, 0.12, 0, 1, W); for (const z of [-0.75, 0, 0.75]) m.box(s * 0.875, 1.3, z, 0.04, 1.3, 0.09, 0, 1, W) }
     for (const x of [-1, 1]) for (const z of [-0.68, 0.68]) for (let i = 0; i < 9; i++) { const a = (i * 2 * PI) / 9, b = ((i + 1) * 2 * PI) / 9, r = 0.46, q = (w, R) => [x * 1.0, 0.46 + R * cos(w), z + R * sin(w)]; m.tri(q(a, r), q(b, r), [x * 1.0, 0.46, z], 0, i % 3 ? 0.8 : 1, PALE); m.quad(q(a, r), q(b, r), [x * 0.9, 0.46 + r * cos(b), z + r * sin(b)], [x * 0.9, 0.46 + r * cos(a), z + r * sin(a)], 0, 0.8, IRON) }
   })
+  const EMBER = 0xff8a3c, SILVER = 0xf4f6f8
+  one('anvil', (m) => { m.lathe([[0.34, 0, 0, 0.85, W], [0.3, 0.52, 0, 1.1, PALE], [0, 0.52]], 8); m.box(0, 0.63, 0, 0.36, 0.22, 0.36, 0, 1, IRON); m.lathe([[0.1, 0.74, 0, 1.2, IRON], [0.1, 0.8, 0, 1.4, IRON], [0, 0.8]], 7) })
+  one('stool', (m) => { m.box(0, 0.29, 0, 0.4, 0.07, 0.4, 0, 1, PALE); for (const x of [-0.14, 0.14]) for (const z of [-0.14, 0.14]) m.box(x, 0.13, z, 0.06, 0.26, 0.06, 0, 0.9, W) })
+  one('punch', (m) => { m.lathe([[0.075, 0, 0, 1.2, IRON], [0.075, 0.2, 0, 1, IRON], [0.095, 0.24, 0, 1.3, IRON], [0, 0.25]], 7) })
+  one('hammer', (m) => { m.box(0, 0, 0.2, 0.05, 0.05, 0.62, 0, 1, PALE); m.box(0, 0, 0.44, 0.15, 0.3, 0.15, 0, 1.05, IRON) })
+  one('tongs', (m) => { for (const s of [-1, 1]) { m.quad([s * 0.06, 0.015, -0.12], [s * 0.035, 0.015, -0.12], [-s * 0.01, 0.015, 0.34], [s * 0.015, 0.015, 0.34], 0, 1, IRON); m.quad([s * 0.015, 0.015, 0.34], [-s * 0.01, 0.015, 0.34], [s * 0.045, 0.015, 0.42], [s * 0.07, 0.015, 0.42], 0, 1.1, IRON); m.quad([s * 0.07, 0.015, 0.42], [s * 0.045, 0.015, 0.42], [s * 0.02, 0.015, 0.52], [s * 0.045, 0.015, 0.52], 0, 1.2, IRON) } })
+  one('blank', (m) => m.lathe([[0.07, 0, 0, 1, EMBER], [0.07, 0.03, 0, 1.2, EMBER], [0, 0.03]], 8))
+  one('coin', (m) => m.lathe([[0.075, 0, 0, 0.8, SILVER], [0.075, 0.022, 0, 1, SILVER], [0, 0.022]], 8))
+  one('dish', (m) => { m.lathe([[0.2, 0, 0, 0.85, W], [0.17, 0.38, 0, 1, W], [0.3, 0.52, 0, 1.1, BRONZE], [0.27, 0.53, 0, 0.8, BRONZE], [0.1, 0.45]], 8); for (let i = 0; i < 7; i++) { const a = i * 2.4, r = i ? 0.15 : 0; m.box(r * cos(a), 0.49 + 0.012 * i, r * sin(a), 0.11, 0.025, 0.11, 0, 0.9 + 0.03 * i, SILVER) } })
+  one('brazier', (m) => { for (let i = 0; i < 3; i++) { const a = i * 2.094; m.box(0.2 * cos(a), 0.2, 0.2 * sin(a), 0.05, 0.42, 0.05, 0, 0.9, IRON) } m.lathe([[0.16, 0.38, 0, 0.8, IRON], [0.34, 0.6, 0, 1, IRON], [0.3, 0.61, 0, 0.7, IRON], [0.24, 0.55, 0, 1, 0xd9421c], [0.1, 0.62, 0, 1.15, EMBER], [0, 0.66]], 8) })
   one('crate', (m) => { for (const s of [-1, 1]) { m.box(s * 0.72, 0.4, 0, 0.08, 0.8, 1.5, 0, 1, PALE); m.box(0, 0.4, s * 0.72, 1.4, 0.8, 0.08, 0, 0.92, PALE); m.box(s * 0.77, 0.42, 0, 0.04, 0.12, 1.5, 0, 1, W); m.box(0, 0.42, s * 0.77, 1.5, 0.12, 0.04, 0, 1, W) } m.lathe([[1.0, 0.66, 0, 1, STRAW], [0.4, 0.78, 0, 1.08, STRAW], [0, 0.74]], 4, { turn: PI / 4 }); for (const [x, z, a] of [[0.4, 0.4, 0.3], [-0.45, 0.35, -0.2], [0.1, 0.5, 0.1]]) m.lathe([[0.14, 0.6, 0, 1, CLAY], [0.06, 0.78, 0, 1, CLAY], [0.06, 0.9, 0, 1.1, 0xe0a06a], [0.09, 0.93, 0, 0.45, W], [0, 0.92]], 6, { x, z, turn: a }) })
 }
