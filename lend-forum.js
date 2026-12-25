@@ -10,7 +10,7 @@ export const jobs = (kit) => Object.assign({}, ...parts.map((f) => f(kit)))
 // ---- The Rostra: among those on the left he cheers, on the right he boos. Clear of the platform, the stair and the spear.
 const heard = (kind, u, v, near) => ({ id: kind, kind, lot: 'rostra', u, v, y: SQUARE, yaw: atan2(SPEAKER[0] - u, SPEAKER[1] - v), near: (a, b) => b > 5.2 && b < 9.2 && near(a) })
 stations.push(heard('cheer', -4.35, 6.25, (a) => a > -7.5 && a <= -2.8), heard('boo', -1.05, 6.7, (a) => a > -2.8 && a < 1.6))
-Object.assign(lookFrom, { cheer: [2.55, 0.16, 11], boo: [-2.5, 0.16, 11] })
+Object.assign(lookFrom, { cheer: [1.5, 0.14, 9.5], boo: [-1.6, 0.14, 9.5] })
 Object.assign(noise, { roar1: [950, 0.95, 0.13, 0], jeer: [430, 0.85, 0.2, 0], murmur: [560, 1.3, 0.05, 0], hands: [1250, 0.05, 0.3, 0] })
 parts.push(({ T, REST, to, noise, lotOf, leave, finish, ease, mix }) => {
   const group = () => lotOf('rostra')?.sim.groups.find((g) => g.does === 'contio')
@@ -25,15 +25,15 @@ parts.push(({ T, REST, to, noise, lotOf, leave, finish, ease, mix }) => {
       if (t < L) c.g.R.stir(c.g, kind, c.u, c.v)
       if (kind === 'cheer') { // arms up and off the ground; then he claps; then up again
         const claps = ease((t - 1.9) / 0.3) * (1 - ease((t - 3.5) / 0.3)), hop = abs(sin(t * 5.4)), b = abs(sin(t * 9)), up = k * (1 - claps)
-        T.rx = mix(mix(REST.rx, -0.5, k), -0.03 - 0.2 * b, claps); T.lx = -T.rx
-        T.ry = mix(mix(REST.ry, 1.8 + 0.16 * hop, k), 1.55, claps); T.ly = mix(mix(REST.ry, 1.96 - 0.16 * hop, k), 1.6, claps)
-        T.rz = T.lz = mix(mix(REST.rz, 0.14, k), 0.4, claps)
+        T.rx = mix(mix(REST.rx, -0.68, k), -0.03 - 0.2 * b, claps); T.lx = -T.rx
+        T.ry = mix(mix(REST.ry, 1.86 + 0.13 * hop, k), 1.55, claps); T.ly = mix(mix(REST.ry, 1.99 - 0.13 * hop, k), 1.6, claps)
+        T.rz = T.lz = mix(mix(REST.rz, 0.04, k), 0.4, claps)
         T.lean = -0.08 * k; T.nod = -0.15 * k
         c.y += 0.13 * up * hop; T.hipR = T.hipL = -0.3 * up * (1 - hop); T.kneeR = T.kneeL = 0.55 * up * (1 - hop)
         const n = floor((t * 9) / PI); if (claps > 0.5 && n !== c.clapped) (c.clapped = n), noise('hands', 0.9)
       } else { // a hand at his mouth, and the fist
         const b = sin(t * 8.5)
-        T.rx = mix(REST.rx, -0.42, k); T.ry = mix(REST.ry, 1.7 + 0.13 * b, k); T.rz = mix(REST.rz, 0.32 + 0.1 * b, k)
+        T.rx = mix(REST.rx, -0.64, k); T.ry = mix(REST.ry, 1.88 + 0.1 * b, k); T.rz = mix(REST.rz, 0.2 + 0.16 * b, k)
         T.lx = mix(REST.lx, 0.17, k); T.ly = mix(REST.ly, 1.5, k); T.lz = mix(REST.lz, 0.36, k)
         T.lean = (0.12 + 0.05 * b) * k; T.twist = (0.1 + 0.08 * b) * k; T.nod = -0.12 * k; T.hipL = -0.34 * k; T.kneeL = 0.24 * k; T.hipR = 0.16 * k
       }
