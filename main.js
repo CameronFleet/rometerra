@@ -4130,7 +4130,7 @@ $('#begin').onclick = () => {
         if (!steps?.length || crossing || about.riding) return false
         // (A straight leg can be long: the spot lies on it, at most seven steps from its end.)
         const b = steps.at(-1), a = steps.at(-2) || p, d = Math.hypot(a.x - b.x, a.z - b.z), k = Math.min(1, 7 / (d || 1))
-        return cross('rome', { x: b.x + (a.x - b.x) * k, z: b.z + (a.z - b.z) * k }, { name, line, hold: 700, quiet: true })
+        return cross(regionOf(p)?.id || 'rome', { x: b.x + (a.x - b.x) * k, z: b.z + (a.z - b.z) * k }, { name, line, hold: 700, quiet: true })
       },
       exitOpening: () => announce(true),
       source() {

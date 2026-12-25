@@ -22,7 +22,7 @@ export const places = {
   pits:by('The Puticuli',arena,0,0)
 }
 export const story = {
-  id:'beans',v:1,cuts:true,name:'Nine Black Beans',
+  id:'beans',v:1,cuts:{ rinse:'You take the reins. The vats are across town.' },name:'Nine Black Beans',
   start:{contact:'minucius',place:'road',line:'I’ve washed it three times. Every night, another name.'},
   actors:{minucius:{name:'Minucius',model:'fuller'}}, places, actions, skip,
   replaces:wages.replaces,wages,convert,

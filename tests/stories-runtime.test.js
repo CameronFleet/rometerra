@@ -322,7 +322,7 @@ test('Go cuts across town between two scenes, walks the last steps, and walks it
     const at = r.goal
     Object.assign(host.p, { x: at.x + off, z: at.z })
     host.cut = async (dest, name, line) => {
-      log.push('cut ' + name + ' ' + !!line)
+      log.push('cut ' + name + ' · ' + line)
       if (fails) return false
       r.depart()
       Object.assign(host.p, { x: dest.x + 7, z: dest.z })
@@ -338,8 +338,8 @@ test('Go cuts across town between two scenes, walks the last steps, and walks it
     return log
   }
   const { name } = reed.places.stall
-  assert.deepEqual(await run(true), ['cut ' + name + ' true', 'walk 7'])
-  assert.deepEqual(await run(true, { fails: true }), ['cut ' + name + ' true', 'walk 300'])
+  assert.deepEqual(await run({ [reed.actions[0].id]: 'A line of its own' }), ['cut ' + name + ' · ' + 'A line of its own', 'walk 7'])
+  assert.deepEqual(await run(true, { fails: true }), ['cut ' + name + ' · Across the city', 'walk 300'])
   assert.deepEqual(await run(true, { off: 100 }), ['walk 100'])
   assert.deepEqual(await run(undefined), ['walk 300'])
 })

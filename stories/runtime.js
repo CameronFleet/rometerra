@@ -471,10 +471,11 @@ export function runtime(host, stories, switches = {}) {
       // Use Rome's conversation distance so Lucius stops beside the speaker.
       // Between two scenes of one errand Go cuts across town; he walks the last few steps himself.
       // Free walking stays as it was, and so do the walks that are a scene of their own.
-      const { cuts } = v.contact.spec, { walk } = v.step
-      if (cuts && host.cut && local(v.at) && distance(p, v.at) > 150 && walk !== true &&
-        (walk || v.step.type !== 'reach' && v.world && !v.world.road)) {
-        host.cut(v.at, v.at.name, walk || 'Across the city').then(ok => {
+      // `cuts` holds the card's line per step. A walk with a scene of its own is cut only when it is named there.
+      const { cuts } = v.contact.spec, line = cuts?.[v.step.id]
+      if (cuts && host.cut && local(v.at) && distance(p, v.at) > 150 &&
+        (line || v.step.type !== 'reach' && v.world && !v.world.road)) {
+        host.cut(v.at, v.at.name, line || 'Across the city').then(ok => {
           const here = visit
           if (here?.contact === v.contact && here.step === v.step && !near(here.at)) ok ? here.ready?.then(() => here === visit && walkOn(here)) : walkOn(here)
         })

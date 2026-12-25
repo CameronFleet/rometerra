@@ -48,7 +48,7 @@ const actions = steps.map(([id, type, place, verb, text, key, labels], i) => ({
 }))
 const names = ids => Object.fromEntries(ids.split(' ').map(id => [id, { name: id.replaceAll('-', ' ').replace(/\b[a-z]/g, c => c.toUpperCase()) }]))
 export const story = {
-  id: 'saturn', v: 1, cuts: true, name: 'Dust at Saturn', start: { contact: 'corax', place: 'saturn-steps' },
+  id: 'saturn', v: 1, cuts: { slip: 'One loose slip, on its way to the counting table' }, name: 'Dust at Saturn', start: { contact: 'corax', place: 'saturn-steps' },
   actors: names('corax aquila ursus sparrow paccius philargyrus guard runner'),
   places,
   actions, replaces: ['open-door', 'doors', 'lepidus'], convert,
