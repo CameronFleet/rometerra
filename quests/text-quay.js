@@ -1,4 +1,9 @@
-// The words of what Lucius does at the Emporium and the mint of Juno Moneta (lend-quay.js). Nothing here is spoken aloud.
+// The words of what Lucius does at the Emporium and the mint (lend-quay.js). Nothing here is spoken aloud.
 export const text = {
-  done: {},
+  crane: ['Turn the crane', 'Lean on a bar'],
+  jar: ['Carry jars', 'To the store'],
+  done: {
+    crane: 'Six jars down, none broken.',
+    jar: 'Three jars in the store.',
+  },
 }
