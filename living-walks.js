@@ -1,5 +1,5 @@
 // The people of the porticoes: Salt, Livia, Octavius, Philippus, Minucius: see living.js, which takes these in. Pure, but for `things`.
-// Each portico is a part of its own below: its places, its routines and its things; none needs another.
+// Each portico is a part of its own below: its places, its routines and its things; none needs another, only the common part before them.
 import { tools, SHOW, SONG } from './routines.js'
 const { ease, mix, wrap, clamp, seated, hand, from, between3, along, stride, idle, handOf, ROUTINES } = tools
 const { sin, cos, abs, min, max, hypot, atan2, PI, floor } = Math
@@ -16,31 +16,8 @@ export const things = (one, hues) => { for (const f of goods) f(one, hues) }
 const shouldered = (o, S, put) => { const p = from(o, 0.02, 0.42, o.y + 1.68 * S, {}); put('sack', p.x, p.y, p.z, o.yaw, 0.06, 0.8) }
 const holdUp = (o, S) => { hand(o, 1, from(o, 0.3, 0.44, o.y + 1.62 * S, {}), S); o.lean = 0.07; o.outL = 0.16 }
 
-// ---- The Salt Portico: twelve vaults, 9 m each; the loading floor before them lies half a metre high, open to the street through
-// an arch to each vault (kit-porticoes.js southporticus). Nobody but its own people walks there.
-export const SALT = 0.5, bay = (i) => (i - 5.5) * 9
-export const MINE = 5 // the vault where Lucius shovels: its man holds the sack for him
-// By a heap: where the shovel goes in, where the sack stands, where its two men stand.
-// out: how much nearer the street. Lucius's is near the arch, at a small heap of its own: whoever leaves it is in the street with a step or two.
-export const pit = (m, out = 0) => ({ heap: [m + 1.6, 5.25 + out], dig: [m + 1.6, 0.78, 6.2 + out], sack: [m + 0.42, 1.3, 7.72 + out], digger: [m + 1.62, 7.35 + out], holder: [m - 0.28, 7.98 + out] })
-export const NEAR = 2.6
-const team = (lot, i, m, a, b, first, out) => { const p = pit(m, out); return [
-  { id: `${lot}-shovel-${i}`, x: p.digger[0], z: p.digger[1], y: SALT, yaw: PI, does: 'shovel', stays: true, on: [p.dig, p.sack], look: man(a), first },
-  { id: `${lot}-hold-${i + 1}`, x: p.holder[0], z: p.holder[1], y: SALT, yaw: PI / 2 + 0.35, does: 'hold', stays: true, on: [p.sack], look: man(b), first },
-] }
-places.southporticus = { laid: 0, list: () => [
-  ...team('southporticus', 1, bay(0), WOOL, RUST), ...team('southporticus', 3, bay(7), GOLD, BLUE, true), ...team('southporticus', 5, bay(11), GREEN, WINE),
-  { ...team('southporticus', 7, bay(MINE), WOOL, RED, true, NEAR)[1], role: 'mine' },
-  // the big steelyard: one steadies the sack on its pan and reads the beam, the other notes it down
-  ...[4, 9].flatMap((i, k) => [
-    { id: 'southporticus-weigh-' + (9 + 2 * k), x: bay(i) - 1.1, z: 7.62, y: SALT, yaw: PI, does: 'weigh', stays: true, look: man([GOLD, BLUE][k]), first: !k },
-    { id: 'southporticus-write-' + (10 + 2 * k), x: bay(i) - 2.55, z: 7.9, y: SALT, yaw: PI / 2 + 0.5, does: 'write', stays: true, stands: true, look: man([WOOL, GREEN][k]), first: !k },
-  ]),
-  { id: 'southporticus-load-13', x: bay(10), z: 6.85, y: SALT, yaw: PI, does: 'load', stays: true, track: [[bay(10), 6.8], [bay(10) - 1.9, 7.25], [bay(9) + 3, 6.95], [bay(9) + 0.65, 6.9]], on: [[bay(10), 1.9, 5.7], [bay(9) + 0.6, 1.5, 8.2]], look: man(RED) },
-  // out in the street: sacks on their shoulders, to and fro
-  { id: 'southporticus-lug-14', x: -20, z: 14.5, y: 0.09, yaw: PI / 2, does: 'lug', path: [[-20, 14.5], [-1, 15.5]], look: man(RED) },
-  { id: 'southporticus-lug-15', x: 14, z: 14.5, y: 0.09, yaw: PI / 2, does: 'lug', path: [[14, 14.5], [31, 15]], look: man(GREEN) },
-] }
+// ---- What more than one portico needs: sacks, and men who fill them with a shovel. on: where the shovel goes in, and the mouth of the sack;
+// stuff: 'salt' or 'corn'.
 const ROD = 1.3 // a shovel, from the upper hand to the edge of its blade
 Object.assign(routines, {
   shovel: { // into the heap, up, round to the sack, over with it, and back. The long way of the shovel: from his upper hand to its edge
@@ -78,8 +55,48 @@ Object.assign(routines, {
       for (const s of [1, -1]) { const p = from({ X: x, Z: z, yaw: o.yaw }, -0.06, s * 0.27, y - 0.02 + b, {}); hand(o, s, p, S) }
       o.head = 0.3 * sin(q.t * 0.4 + q.seed) * (1 - k)
     },
-    prop(q, o, put) { if (q.place.role === 'mine') { const [u, v] = pit(bay(MINE), NEAR).heap; return put('saltheap', u, SALT, v, 0.5) } const [x, y, z] = q.place.on[0], floorY = q.place.y; put('opensack', x, floorY, z, o.yaw); put((q.place.stuff || 'salt') + 'top', x, y - 0.2, z, 0.4) },
+    prop(q, o, put) { if (q.place.role === 'mine') return put('saltheap', q.place.heap[0], q.place.y, q.place.heap[1], 0.5); const [x, y, z] = q.place.on[0], floorY = q.place.y; put('opensack', x, floorY, z, o.yaw); put((q.place.stuff || 'salt') + 'top', x, y - 0.2, z, 0.4) },
   },
+})
+goods.push((one, { PALE, IRON }) => {
+  const CLOTH = 0xcdb088, DIM = 0xb1946c, SALTY = 0xfbf7ea, SHADY = 0xe3dcc8
+  const shape = [[0, -0.6], [0.2, -0.56], [0.3, -0.3], [0.31, 0.25], [0.12, 0.5], [0.17, 0.62], [0, 0.63]]
+  one('sack', (m) => { // (a full one, tied: lying along z)
+    const N = 7, p = ([r, z], i) => [sin((i * 2 * PI) / N) * r, cos((i * 2 * PI) / N) * r * 0.8, z]
+    for (let k = 0; k + 1 < shape.length; k++) for (let i = 0; i < N; i++) { const a = p(shape[k], i), b = p(shape[k], i + 1), c = p(shape[k + 1], i + 1), d = p(shape[k + 1], i), hue = k === 3 ? DIM : (i + k) % 3 ? CLOTH : 0xc3a57c; if (shape[k][0]) m.tri(a, b, c, 0, 1, hue); if (shape[k + 1][0]) m.tri(a, c, d, 0, 1, hue) }
+  })
+  one('opensack', (m) => { m.lathe([[0.24, 0, 0, 0.9, DIM], [0.33, 0.22, 0, 1, CLOTH], [0.29, 0.6, 0, 1, CLOTH], [0.31, 0.78, 0, 1.1, 0xdcc299], [0.27, 0.8, 0, 0.6, DIM], [0.24, 0.45]], 8) })
+  const heaps = (k, a, b) => { one(k + 'lump', (m) => m.lathe([[0, -0.05, 0, 0.9, b], [0.13, -0.03, 0, 1, b], [0.1, 0.05, 0, 1, a], [0, 0.1]], 6, { sz: 1.2 })); one(k + 'top', (m) => m.lathe([[0.27, 0, 0, 1, b], [0.15, 0.09, 0, 1, a], [0, 0.13]], 8)) }
+  heaps('salt', SALTY, SHADY); heaps('corn', 0xe0b24a, 0xc2913a)
+  one('shovel', (m) => { m.box(0, 0, 0.45, 0.05, 0.05, 1.0, 0, 1, PALE); m.box(0, 0, -0.06, 0.2, 0.05, 0.05, 0, 1, PALE); m.box(0, -0.015, 1.12, 0.27, 0.03, 0.36, 0, 1, 0xb98a56); m.box(0, -0.015, 1.31, 0.27, 0.035, 0.04, 0, 1, IRON); for (const s of [-1, 1]) m.box(s * 0.135, 0.02, 1.1, 0.03, 0.08, 0.34, 0, 0.9, 0xa87a48) })
+})
+
+// ---- The Salt Portico: twelve vaults, 9 m each; the loading floor before them lies half a metre high, open to the street through
+// an arch to each vault (kit-porticoes.js southporticus). Nobody but its own people walks there.
+export const SALT = 0.5, bay = (i) => (i - 5.5) * 9
+export const MINE = 5 // the vault where Lucius shovels: its man holds the sack for him
+// By a heap: where the shovel goes in, where the sack stands, where its two men stand.
+// out: how much nearer the street. Lucius's is near the arch, at a small heap of its own: whoever leaves it is in the street with a step or two.
+export const pit = (m, out = 0) => ({ heap: [m + 1.6, 5.25 + out], dig: [m + 1.6, 0.78, 6.2 + out], sack: [m + 0.42, 1.3, 7.72 + out], digger: [m + 1.62, 7.35 + out], holder: [m - 0.28, 7.98 + out] })
+export const NEAR = 2.6
+const team = (lot, i, m, a, b, first, out) => { const p = pit(m, out); return [
+  { id: `${lot}-shovel-${i}`, x: p.digger[0], z: p.digger[1], y: SALT, yaw: PI, does: 'shovel', stays: true, on: [p.dig, p.sack], look: man(a), first },
+  { id: `${lot}-hold-${i + 1}`, x: p.holder[0], z: p.holder[1], y: SALT, yaw: PI / 2 + 0.35, does: 'hold', stays: true, on: [p.sack], look: man(b), first },
+] }
+places.southporticus = { laid: 0, list: () => [
+  ...team('southporticus', 1, bay(0), WOOL, RUST), ...team('southporticus', 3, bay(7), GOLD, BLUE, true), ...team('southporticus', 5, bay(11), GREEN, WINE),
+  { ...team('southporticus', 7, bay(MINE), WOOL, RED, true, NEAR)[1], role: 'mine', heap: pit(bay(MINE), NEAR).heap },
+  // the big steelyard: one steadies the sack on its pan and reads the beam, the other notes it down
+  ...[4, 9].flatMap((i, k) => [
+    { id: 'southporticus-weigh-' + (9 + 2 * k), x: bay(i) - 1.1, z: 7.62, y: SALT, yaw: PI, does: 'weigh', stays: true, look: man([GOLD, BLUE][k]), first: !k },
+    { id: 'southporticus-write-' + (10 + 2 * k), x: bay(i) - 2.55, z: 7.9, y: SALT, yaw: PI / 2 + 0.5, does: 'write', stays: true, stands: true, look: man([WOOL, GREEN][k]), first: !k },
+  ]),
+  { id: 'southporticus-load-13', x: bay(10), z: 6.85, y: SALT, yaw: PI, does: 'load', stays: true, track: [[bay(10), 6.8], [bay(10) - 1.9, 7.25], [bay(9) + 3, 6.95], [bay(9) + 0.65, 6.9]], on: [[bay(10), 1.9, 5.7], [bay(9) + 0.6, 1.5, 8.2]], look: man(RED) },
+  // out in the street: sacks on their shoulders, to and fro
+  { id: 'southporticus-lug-14', x: -20, z: 14.5, y: 0.09, yaw: PI / 2, does: 'lug', path: [[-20, 14.5], [-1, 15.5]], look: man(RED) },
+  { id: 'southporticus-lug-15', x: 14, z: 14.5, y: 0.09, yaw: PI / 2, does: 'lug', path: [[14, 14.5], [31, 15]], look: man(GREEN) },
+] }
+Object.assign(routines, {
   weigh: { // both hands on the sack till it hangs still; off, a look up at the beam, and he calls the weight with a raised hand
     stay: [600, 900], works: true,
     pose(q, o) {
@@ -125,18 +142,8 @@ Object.assign(routines, {
     prop(q, o, put) { shouldered(o, q.size, put) },
   },
 })
-goods.push((one, { PALE, IRON }) => {
-  const CLOTH = 0xcdb088, DIM = 0xb1946c, SALTY = 0xfbf7ea, SHADY = 0xe3dcc8
-  const shape = [[0, -0.6], [0.2, -0.56], [0.3, -0.3], [0.31, 0.25], [0.12, 0.5], [0.17, 0.62], [0, 0.63]]
-  one('sack', (m) => { // (a full one, tied: lying along z)
-    const N = 7, p = ([r, z], i) => [sin((i * 2 * PI) / N) * r, cos((i * 2 * PI) / N) * r * 0.8, z]
-    for (let k = 0; k + 1 < shape.length; k++) for (let i = 0; i < N; i++) { const a = p(shape[k], i), b = p(shape[k], i + 1), c = p(shape[k + 1], i + 1), d = p(shape[k + 1], i), hue = k === 3 ? DIM : (i + k) % 3 ? CLOTH : 0xc3a57c; if (shape[k][0]) m.tri(a, b, c, 0, 1, hue); if (shape[k + 1][0]) m.tri(a, c, d, 0, 1, hue) }
-  })
-  one('opensack', (m) => { m.lathe([[0.24, 0, 0, 0.9, DIM], [0.33, 0.22, 0, 1, CLOTH], [0.29, 0.6, 0, 1, CLOTH], [0.31, 0.78, 0, 1.1, 0xdcc299], [0.27, 0.8, 0, 0.6, DIM], [0.24, 0.45]], 8) })
-  const heaps = (k, a, b) => { one(k + 'lump', (m) => m.lathe([[0, -0.05, 0, 0.9, b], [0.13, -0.03, 0, 1, b], [0.1, 0.05, 0, 1, a], [0, 0.1]], 6, { sz: 1.2 })); one(k + 'top', (m) => m.lathe([[0.27, 0, 0, 1, b], [0.15, 0.09, 0, 1, a], [0, 0.13]], 8)) }
-  heaps('salt', SALTY, SHADY)
-  one('saltheap', (m) => m.lathe([[1.0, 0, 0, 0.9, SHADY], [0.7, 0.34, 0, 1, SALTY], [0.3, 0.72, 0, 1, SALTY], [0, 0.85]], 9))
-  one('shovel', (m) => { m.box(0, 0, 0.45, 0.05, 0.05, 1.0, 0, 1, PALE); m.box(0, 0, -0.06, 0.2, 0.05, 0.05, 0, 1, PALE); m.box(0, -0.015, 1.12, 0.27, 0.03, 0.36, 0, 1, 0xb98a56); m.box(0, -0.015, 1.31, 0.27, 0.035, 0.04, 0, 1, IRON); for (const s of [-1, 1]) m.box(s * 0.135, 0.02, 1.1, 0.03, 0.08, 0.34, 0, 0.9, 0xa87a48) })
+goods.push((one) => {
+  one('saltheap', (m) => m.lathe([[1.0, 0, 0, 0.9, 0xe3dcc8], [0.7, 0.34, 0, 1, 0xfbf7ea], [0.3, 0.72, 0, 1, 0xfbf7ea], [0, 0.85]], 9))
 })
 
 // ---- The Portico of Livia. January: the vine is bare work, no harvest. One man on the block by the old stem, one at the low vine
@@ -473,10 +480,8 @@ Object.assign(routines, {
 })
 // A hand cart along the court, and the sacks on it; whoever puts one on top presses it down between them.
 export const cartOf = (put, [x, z], full = 1) => { put('handcart', x, FLOOR, z, 0); if (full) for (const [d, a] of [[-0.42, 0.15], [0.42, -0.2]]) put('sack', x + 0.02, FLOOR + 0.98, z + d, PI / 2 + a, 0, 0.72); if (full) put('sack', x, 1.17, z, 0, 0, 0.78) }
-goods.push((one, { W, PALE, HEMP }) => {
-  const GRAIN = 0xe0b24a, DEEP = 0xc2913a
-  one('cornlump', (m) => m.lathe([[0, -0.05, 0, 0.9, DEEP], [0.12, -0.03, 0, 1, DEEP], [0.1, 0.05, 0, 1, GRAIN], [0, 0.1]], 6, { sz: 1.2 }))
-  one('corntop', (m) => m.lathe([[0.27, 0, 0, 1, DEEP], [0.15, 0.08, 0, 1, GRAIN], [0, 0.12]], 8))
+goods.push((one, { W, PALE }) => {
+  const GRAIN = 0xe0b24a
   const tub = (m, full) => { m.lathe([[0, -0.14, 0, 0.7, W], [0.15, -0.14, 0, 0.9, W], [0.17, -0.04, 0, 1, 0x6d7478], [0.172, 0, 0, 1, W], [0.18, 0.13, 0, 0.6, W], [0.15, 0.12, 0, 0.6, W], [0, full ? 0.13 : -0.08]], 8); if (full) m.lathe([[0.155, 0.12, 0, 1, GRAIN], [0, 0.16]], 8) }
   one('modius', (m) => tub(m, true)); one('modiusempty', (m) => tub(m, false))
   one('emptysack', (m) => { m.box(0, -0.16, 0, 0.3, 0.4, 0.07, 0, 1, 0xcdb088); m.box(0, 0.03, 0.03, 0.31, 0.06, 0.14, 0, 0.9, 0xb1946c) })
@@ -484,5 +489,4 @@ goods.push((one, { W, PALE, HEMP }) => {
     m.box(0, 0.58, 0, 1.0, 0.08, 1.8, 0, 1, PALE); for (const s of [-1, 1]) { m.box(s * 0.5, 0.75, 0, 0.06, 0.28, 1.8, 0, 1, W); m.box(s * 0.36, 0.5, -1.35, 0.06, 0.06, 1.1, 0, 1, PALE); const N = 8, X = s * 0.6, p = (i) => [X, 0.44 + 0.44 * cos((i * 2 * PI) / N), 0.1 + 0.44 * sin((i * 2 * PI) / N)]; for (let i = 0; i < N; i++) { m.tri([X, 0.44, 0.1], p(i), p(i + 1), 0, i % 2 ? 1 : 0.86, W) } }
     m.box(0, 0.75, 0.9, 1.0, 0.28, 0.06, 0, 1, W); m.box(0, 0.28, -0.75, 0.07, 0.56, 0.07, 0, 0.9, W)
   })
-  void HEMP
 })
