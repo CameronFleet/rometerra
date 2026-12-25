@@ -2,6 +2,7 @@
 export const text = {
   haulin: ['Haul', 'Take the rope'],
   javelin: ['Throw', 'A javelin'],
-  halt: { javelin: 'Leave the range', haulin: 'Drop the rope' },
-  done: { javelin: 'Three thrown, and nobody hurt.', haulin: 'The skiff is in the yard.' },
+  greens: ['Weigh', 'Cabbages'],
+  halt: { greens: 'Leave the scales', javelin: 'Leave the range', haulin: 'Drop the rope' },
+  done: { greens: 'Level. A fair weight.', javelin: 'Three thrown, and nobody hurt.', haulin: 'The skiff is in the yard.' },
 }

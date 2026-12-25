@@ -1,6 +1,6 @@
 // What Lucius does at the markets, the granaries, the stables, the ferry and the camp of the Guard: see lend.js, which takes these in.
 // Each place stands by itself, in a block of its own.
-import { SLIP, RANGE, castAt, flight, stuck } from './living-trade.js'
+import { SLIP, RANGE, castAt, flight, stuck, GREENS, SCALE, heap } from './living-trade.js'
 export { text } from './quests/text-trade.js'
 const { sin, cos, abs, min, max, PI, floor } = Math
 const YARD = 0.06, FIELD = 0.09
@@ -79,3 +79,59 @@ makers.push(({ T, to, pace, noise, handAt, lotOf, still, thing, finish, ease, mi
     if (fly >= 0 && th.m < 3) { const m = RANGE.butt[th.m]; flight(put, fly, c.x ?? q.u, c.h ?? 1.8, c.z ?? q.v, [RANGE.mine + m[0], m[1], m[2]]) }
   },
 } }))
+
+// ---- The steelyard at the vegetable market: three cabbages into the pan, then the weight along the beam, notch by notch, till it hangs level.
+// Nothing is bought.
+const LOADS = 3, { x: SX, y: SY, z: SZ } = SCALE, TICK = 0.62, WANT = SCALE.zero + LOADS * SCALE.notch
+stations.push({ id: 'greens', kind: 'greens', lot: 'janus', u: GREENS.x, v: GREENS.stand, y: FIELD, yaw: PI, near: (u, v) => abs(u - GREENS.x) < 2.8 && v > 14.9 && v < 19 })
+Object.assign(lookFrom, { greens: [-2.15, 0.2, 8.5] })
+Object.assign(noise, { leaf: [1500, 0.09, 0.12, 0], tick: [2600, 0.03, 0.22, 700] })
+makers.push(({ T, to, pace, noise, handAt, lotOf, thing, finish, ease, mix }) => {
+  const swing = (th, dt) => { // how the beam hangs: up on the long side while the pan is too heavy
+    const want = max(-0.3, min(0.3, (SCALE.zero + (th.n || 0) * SCALE.notch - (th.d ?? SCALE.zero)) * 0.95))
+    dt = min(dt, 0.05); th.v = (th.v || 0) + (-((th.tilt || 0) - want) * 40 - (th.v || 0) * 3.2) * dt; th.tilt = (th.tilt || 0) + th.v * dt
+  }
+  const pan = (th) => [SX - SCALE.short * cos(th.tilt || 0), FIELD + SY - SCALE.short * sin(th.tilt || 0) - SCALE.hang, SZ], bob = (th) => { const d = th.d ?? SCALE.zero; return [SX + d * cos(th.tilt || 0), FIELD + SY + d * sin(th.tilt || 0), SZ] }
+  const reachFor = (c, side, [x, y, z], k, dy = 0) => { const s = side > 0 ? 'l' : 'r'; T[s + 'x'] = mix(T[s + 'x'], c.u - x, k); T[s + 'y'] = mix(T[s + 'y'], y - FIELD + dy, k); T[s + 'z'] = mix(T[s + 'z'], c.v - z, k) } // (he looks along -z: his left is -x)
+  return { greens: {
+    start(c) { const th = thing(c.q.id); Object.assign(th, { n: 0, d: SCALE.zero, held: false }); const g = lotOf(c.o.id)?.sim.groups?.find((g) => g.does === 'greens' && g.places[0].id === 'janus-greens-1'); if (g) (c.g = g), (c.me = g.R.join(g)); to('load') },
+    end(c) { const th = thing(c.q.id); th.held = false; if (c.me && c.g.guest === c.me) c.g.R.quit(c.g) },
+    step(c, dt) {
+      const th = thing(c.q.id)
+      Object.assign(T, REST); pace(c.q.u, c.q.v, dt, 1, true)
+      swing(th, dt)
+      if (c.at === 'load') { // one from the heap on his right, across, and down into the pan
+        const u = c.t / 1.5, down = ease(u / 0.3) * (1 - ease((u - 0.34) / 0.2)), over = ease((u - 0.36) / 0.34) * (1 - ease((u - 0.84) / 0.16))
+        T.lean = 0.12 + 0.3 * down + 0.1 * over; T.twist = -0.3 * down + 0.42 * over; T.nod = 0.1
+        const from = [GREENS.x + 0.42, GREENS.top + FIELD + 0.2, 14.86]
+        reachFor(c, -1, from, down); const p = pan(th); reachFor(c, -1, [p[0] + 0.05, p[1] + 0.24, p[2]], over); T.lx = 0.34; T.ly = 1; T.lz = 0.4
+        if (u > 0.3 && c.beat < 0) (c.beat = 0), (th.held = true), noise('leaf')
+        if (u > 0.76 && c.beat === 0) (c.beat = 1), (th.held = false), th.n++, noise('leaf', 1.4)
+        if (u >= 1) th.n >= LOADS ? to('slide') : to('load')
+        return
+      }
+      const reach1 = ease(c.t / 0.5)
+      T.lean = 0.12; T.lx = 0.3; T.ly = 0.98; T.lz = 0.36
+      if (c.at === 'slide') {
+        const u = max(0, c.t - 0.6), n = floor(u / TICK), f = (u % TICK) / TICK, steps = 6, one = (WANT - SCALE.zero) / steps
+        if (u > 0) th.d = SCALE.zero + one * min(steps, n + ease(f / 0.55))
+        if (u > 0 && n !== c.beat && n < steps) (c.beat = n), noise('tick', 0.8 + 0.1 * n)
+        reachFor(c, -1, bob(th), reach1, -0.14); T.look = -0.12
+        if (n >= steps && u > steps * TICK + 0.5) to('look')
+        return
+      }
+      reachFor(c, -1, bob(th), 1 - ease(c.t / 0.4), -0.14) // it hangs level: he shows it to the seller with an open hand
+      const show = ease((c.t - 0.3) / 0.4) * (1 - ease((c.t - 1.9) / 0.4)); T.rx = mix(T.rx, -0.42, show); T.ry = mix(T.ry, 1.12, show); T.rz = mix(T.rz, 0.42, show); T.look = 0.1; T.nod = 0.1 * abs(sin(c.t * 4)) * show
+      if (c.me) c.me.level = c.t
+      if (c.t > 2.5) finish()
+    },
+    props(c, put) { if (thing(c.q.id).held) { const h = handAt(-1, 0.4); put('cabbage', h.x, h.y - 0.05, h.z) } },
+    scene(put, q, th, c) {
+      const n = th.n || 0, p = pan(th), b = bob(th)
+      put('scaleframe', SX, FIELD, SZ); put('steelyard', SX, FIELD + SY, SZ, 0, 0, 1, th.tilt || 0); put('greenpan', ...p); put('bob', ...b)
+      for (let i = 0; i < n; i++) put('cabbage', p[0] + [-0.11, 0.12, 0][i], p[1] + [0.14, 0.14, 0.33][i], p[2] + [0.02, 0, 0.03][i], i * 1.3, 0, 0.82)
+      heap(put, GREENS.x - 0.62, GREENS.top + FIELD, GREENS.z - 0.1, 5)
+      for (let i = 0; i < LOADS - n - (th.held ? 1 : 0); i++) put('cabbage', GREENS.x + [0.42, 0.78, 0.6][i], GREENS.top + FIELD + 0.13, [14.8, 14.76, 14.42][i], i)
+    },
+  } }
+})

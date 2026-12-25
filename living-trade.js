@@ -1,6 +1,10 @@
 // The people of the markets, the granaries, the stables, the ferry and the camp of the Guard: see living.js, which takes these in. Pure, but for `things`.
 // Each place stands by itself: its list, its routines, its things.
 import { tools } from './routines.js'
+import { great } from './great.js'
+import { walkable } from './world.js'
+import { routines as games, turnAt, digits } from './living-games.js'
+const haggling = games.haggle
 const { clamp, ease, mix, wrap, arms, hand, from, between3, along, stride, idle, handOf } = tools
 const { sin, cos, abs, min, max, hypot, atan2, PI, floor, round } = Math
 const RED = 0xc8402c, BLUE = 0x2f7391, GOLD = 0xe8a938, GREEN = 0x6f8a45, WINE = 0x8d2c3a, WOOL = 0xf3e6c4, RUST = 0xb5623a
@@ -244,4 +248,49 @@ goods.push((one, { W, PALE, IRON, BRONZE }) => {
     m.box(0, 0, 0.05, 0.05, 0.9, 0.05, 0, 1.05, 0xe2b45c); m.box(0, 0, 0.08, 0.17, 0.2, 0.08, 0, 1.1, BRONZE)
   })
   one('woodsword', (m) => { m.box(0, 0, 0.36, 0.055, 0.03, 0.56, 0, 1, PALE); m.box(0, 0, 0.07, 0.14, 0.05, 0.05, 0, 0.9, W); m.box(0, 0, -0.08, 0.07, 0.06, 0.06, 0, 0.9, W) })
+})
+
+// ---------------------------------------------------------------- The vegetable market, before the Temple of Janus: a stall where two bargain by their fingers (living-games.js has the
+// turns of it), and one with a steelyard, where the seller waits for Lucius.
+const BASE = (id) => great[id]?.base ?? 0
+// The open ground round a great building that isn't walked in: the game's own whole metres, `reach` metres each way.
+const about = (id, reach, laid = FIELD) => ({ laid, base: () => BASE(id), ground: (o) => { const c = cos(o.yaw || 0), s = sin(o.yaw || 0); return { reach, open: (u, v) => walkable(round(o.x + u * c + v * s), round(o.z + v * c - u * s)), floor: () => laid } } })
+export const GREENS = { x: 5.5, z: 14.45, sell: 13.1, buy: 15.8, stand: 15.52, top: 0.92, pairs: -1.6 }
+export const SCALE = { x: 5.32, y: 1.74, z: 15, short: 0.36, hang: 0.62, zero: 0.1, notch: 0.13 } // the steelyard: its pivot, the short arm, how far the pan hangs, where the weight stands for nothing and how far for each cabbage
+places.janus = { ...about('janus', 26), list: () => [
+  { id: 'janus-greens-1', x: GREENS.x, z: GREENS.sell, y: FIELD, yaw: 0, does: 'greens', role: 'seller', stays: true, look: man(GREEN), first: true },
+  { id: 'janus-greens-2', x: GREENS.pairs, z: GREENS.sell, y: FIELD, yaw: 0, does: 'greens', role: 'seller', stays: true, look: man(GOLD), first: true },
+  { id: 'janus-greens-3', x: GREENS.pairs, z: GREENS.buy, y: FIELD, yaw: PI, does: 'greens', role: 'buyer', stays: true, with: 'janus-greens-2', look: man(BLUE), first: true },
+  { id: 'janus-carry-4', x: 10, z: 19, y: FIELD, yaw: PI, does: 'carry', load: 'basket', path: [[10, 19], [8.6, 13.4]], look: man(RUST) },
+] }
+routines.greens = {
+  ...haggling, join(g) { return (g.guest = { t: -1 }) },
+  pose(q, o, g) {
+    if (!g.guest) return haggling.pose(q, o, g)
+    const u = g.guest.level ? g.guest.level : 0 // he follows the beam, arms folded; and nods when it is level
+    idle(q, o); arms(o, -0.55, -1.75, -0.25); o.lean = 0.16 + 0.1 * abs(sin(u * 4)) * (u < 1.6 ? ease(u * 3) : 0); o.head = -0.15
+  },
+  prop(q, o, put, g = q.place.group) {
+    if (q.place.role !== 'seller') return digitsOf(q, o, put, g)
+    const x = q.place.x, t = haggling.now(g), T = GREENS
+    put('greentable', x, FIELD, T.z)
+    if (x === T.x) return // (what lies on that one belongs to Lucius: lend-trade.js)
+    heap(put, x - 0.55, T.top + FIELD, T.z, 5); for (let i = 0; i < 4; i++) put('leek', x + 0.35 + 0.13 * i, T.top + FIELD + 0.05, T.z, 0.1 * (i - 1.5))
+    const b = t < 0 ? null : turnAt(t, C2)
+    if (b?.what === 'look') { const r = handOf(o, 1, q.size), l = handOf(o, -1, q.size); put('cabbage', (r.x + l.x) / 2, (r.y + l.y) / 2 + 0.04, (r.z + l.z) / 2) } else put('cabbage', x, T.top + FIELD + 0.13, T.z + 0.2)
+    digitsOf(q, o, put, g)
+  },
+}
+const C2 = {}, digitsOf = (q, o, put, g) => { const t = haggling.now(g); if (t < 0) return; const b = turnAt(t, C2); if (b.n && b.who === q.place.role && b.k > 0.6) { const h = handOf(o, 1, q.size); digits(put, b.n, h.x, h.y + 0.02, h.z, o.yaw, 1.5 * b.k) } }
+const PILE = [[-0.2, 0, -0.08], [0.2, 0, -0.08], [0, 0, 0.22], [0, 0.27, 0.02], [0.38, 0, 0.2]]
+export const heap = (put, x, y, z, n) => { for (let i = 0; i < n; i++) put('cabbage', x + PILE[i][0], y + 0.13 + PILE[i][1], z + PILE[i][2], i * 1.7) }
+goods.push((one, { W, PALE, IRON, BRONZE }) => {
+  const LEAF = 0x7fa04a, INNER = 0xb9cc7a
+  one('cabbage', (m) => { m.lathe([[0.05, -0.13, 0, 0.8, INNER], [0.17, -0.05, 0, 0.9, LEAF], [0.18, 0.05, 0, 1, LEAF], [0.1, 0.14, 0, 1.05, INNER], [0, 0.16]], 7); for (const a of [0.4, 2.5, 4.6]) { const s = sin(a), c = cos(a); m.tri([0.13 * s - 0.09 * c, -0.08, 0.13 * c + 0.09 * s], [0.13 * s + 0.09 * c, -0.08, 0.13 * c - 0.09 * s], [0.25 * s, 0.07, 0.25 * c], 0, 1, 0x5f8a45) } })
+  one('leek', (m) => { m.box(0, 0, 0.12, 0.055, 0.055, 0.34, 0, 1.1, 0xf3efd8); m.box(0, 0, -0.17, 0.06, 0.05, 0.26, 0, 1, LEAF); m.quad([-0.09, 0.02, -0.42], [0.09, 0.02, -0.42], [0.03, 0.02, -0.28], [-0.03, 0.02, -0.28], 0, 1, 0x5f8a45) })
+  one('greentable', (m) => { m.box(0, 0.88, 0, 2.3, 0.08, 0.86, 0, 1, PALE); for (const x of [-1.02, 1.02]) for (const z of [-0.32, 0.32]) m.box(x, 0.42, z, 0.1, 0.84, 0.1, 0, 0.85, W); m.box(0, 0.7, 0.42, 2.2, 0.26, 0.04, 0, 0.9, 0x6f8a45) })
+  one('scaleframe', (m) => { for (const x of [-0.85, 0.95]) { m.box(x, 1.06, 0, 0.075, 2.12, 0.075, 0, 1, W); m.box(x, 0.05, 0, 0.1, 0.1, 0.5, 0, 0.85, W) } m.box(0.05, 2.12, 0, 1.96, 0.09, 0.09, 0, 1, W) }) // (its middle under the pivot)
+  one('steelyard', (m) => { m.box(0.24, 0, 0, 1.24, 0.034, 0.026, 0, 1.2, IRON); for (let i = 0; i < 6; i++) m.box(0.1 + 0.13 * i, 0.02, 0, 0.012, 0.03, 0.03, 0, 0.5, IRON); m.box(-0.36, -0.02, 0, 0.04, 0.09, 0.04, 0, 1.1, IRON); m.box(0.86, 0, 0, 0.05, 0.06, 0.05, 0, 1.2, IRON); m.box(0, 0.17, 0, 0.025, 0.34, 0.025, 0, 1.1, IRON) })
+  one('greenpan', (m) => { m.lathe([[0.1, -0.03, 0, 0.8, BRONZE], [0.3, 0.05, 0, 1.2, BRONZE], [0, 0]], 9); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5, c = cos(a) * 0.29, s = sin(a) * 0.29; m.quad([c - 0.008, 0.05, s], [c + 0.008, 0.05, s], [0.008, 0.6, 0], [-0.008, 0.6, 0], 0, 1, W) } })
+  one('bob', (m) => { m.box(0, -0.08, 0, 0.014, 0.18, 0.014, 0, 1, IRON); m.lathe([[0.03, -0.32, 0, 0.8, BRONZE], [0.075, -0.25, 0, 1.1, BRONZE], [0.05, -0.17, 0, 1.2, BRONZE], [0, -0.15]], 6) })
 })
