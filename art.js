@@ -443,6 +443,7 @@ function ashlar(m) {
   return m
 }
 export const freed = [] // [from, before]: numbers kept free for figures that aren't built any more (their baked pieces lie unused)
+const passed = () => freed.push([pieces, ++pieces]) // (a kit draws this one)
 let pieces = 0 // the city's meshes are numbered as they are built, for the baked ones (stream-baked.js)
 function batch(parent, x = 0, y = 0, z = 0, mat = material) {
   const piece = dense ? pieces++ : -1,
@@ -658,7 +659,8 @@ function vase(x, y, z, r, col = brick) {
 }
 function flowers() {
   vase(0, 0, 0, 0.5)
-  if (grow) (mute = true), grow('bouquet', 0, 0.86, 0)
+  const was = mute // (a kit's pot: nothing is drawn, and nothing planted)
+  if (grow && !was) (mute = true), grow('bouquet', 0, 0.86, 0)
   for (let i = 0; i < 21; i++) {
     const a = rand() * tau,
       r = rand() * 0.54
@@ -673,7 +675,7 @@ function flowers() {
       pick([0xf93525, 0xffb722, 0xff734b, 0xfff3cd]),
     )
   }
-  mute = false
+  mute = was
 }
 function tree(kind) {
   if (kind === 'cypress') {
@@ -2800,7 +2802,7 @@ function votives(scene, picks, cut) {
     }
     if (kitted) {
       mute = false
-      pieces++
+      passed()
       ask(kitted, { mark, id, ...(thing && { thing: thing.kind }), x: g.position.x, z: g.position.z, yaw: g.rotation.y, scale: g.scale.x, road, stubs: porta && road ? oldWall(null, null, road) : [] })
       continue
     }
@@ -3274,7 +3276,8 @@ function* build(scene) {
     for (let j = 0; j < 6; j++)
       if (lies(-146 + ax + (j % 3) * 1.07, z + Math.floor(j / 3) * 1.03, 1, 1)) vase(-146 + ax + (j % 3) * 1.07, 0, z + Math.floor(j / 3) * 1.03, 0.46, j % 2 ? brick : trim)
   }
-  batch(scene)
+  if (jars && !bench.corners()) passed()
+  else batch(scene)
   yield
   const watch = yield* landscape(scene, cut, {
     vertexCount: () => placed() / 3,
@@ -3308,7 +3311,7 @@ function* build(scene) {
     g.rotation.y = q.yaw
     const kitted = kitOf({ id: q.kind })
     if (kitted) {
-      pieces++
+      passed()
       ask(kitted, { id: q.kind, x: q.x, z: q.z, yaw: q.yaw, scale: 1 })
       continue
     }
@@ -3451,7 +3454,7 @@ function* build(scene) {
     together()
     if (kitted) { // what one taps is the kit's own (kit-view.js: name)
       mute = false
-      pieces++
+      passed()
       bench.share(false)
       scene.remove(g)
       ask(kitted, { id: k, place: o, x, z, yaw: g.rotation.y, scale: g.scale.x, w: o.width, d: o.depth, site: s })
@@ -3499,7 +3502,7 @@ function* build(scene) {
     const gang = !zone.model
     const kitted = kitOf({ id: 'zone', zone })
     if (kitted) {
-      pieces++
+      passed()
       ask(kitted, { id: 'zone', zone, x: zone.x + sx, z: zone.z + sz, yaw: 0, scale: 1 })
       continue
     }
