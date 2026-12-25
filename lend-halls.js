@@ -78,7 +78,7 @@ parts.push(({ T, REST, to, pace, turnTo, noise, ahead, lotOf, leave, finish, eas
 const bench = (lot, b, near) => { const [u, v] = b.place(-1.02), s = sin(b.yaw), c = cos(b.yaw); stations.push({ id: 'sit-' + lot, kind: 'sit', lot, u: u + 0.85 * s, v: v + 0.85 * c, y: SOLE, yaw: b.yaw, on: { u: u + 0.02 * s, v: v + 0.02 * c, y: SEAT }, near }) }
 // The Theatre of Marcellus.
 bench('marcellus', SEATED, (u, v) => hypot(u - SEATED.x, v - SEATED.z) < 5)
-lookFrom.marcellus = [2.62, 0.3, 7.5, -0.08]
+lookFrom.marcellus = [3.2, 0.34, 10] // (over his head to the altar)
 // The Theatre of Pompey.
 bench('theatre', LOOKS, (u, v) => hypot(u - LOOKS.x, v - LOOKS.z) < 5)
 lookFrom.theatre = [2.62, 0.3, 7.5, -0.08]
