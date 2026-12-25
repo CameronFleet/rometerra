@@ -69,3 +69,19 @@ if (F.places.westferry) test('the ferry: the hands stay on the rope, the skiff o
   assert.ok(off < 0.16, 'a hand off the rope: ' + off); assert.ok(jump < 0.09, 'the skiff hops ' + jump)
   for (let i = 0; i < 12; i++) { R.join(g); let t = 0; while (!(g.mode === 'rest') && t < 40) run(w, 0.05, each), (t += 0.05); if (i) assert.ok(t < 40 && g.s > SLIP.far - SLIP.near - 0.05, 'never in: ' + g.s); R.quit(g); run(w, 5 * i, each) }
 })
+
+if (F.places.northtargets) test('the range: a javelin leaves the hand where it was, flies point first, and nobody is out there while Lucius throws', () => {
+  const w = make(lot('northtargets')), g = w.groups[0], R = g.R
+  const draw = () => { const out = []; for (const q of w.people) { w.poseOf(q); w.hold(q, (k, ...n) => { assert.ok(n.every(Number.isFinite), k); if (k === 'javelin') out.push(n) }) } return out }
+  run(w, 60, () => assert.equal(draw().length, 6, 'a javelin lost or doubled at ' + g.u))
+  run(w, 40, () => { const o = w.people[0]; assert.ok(R.out(g) || o.z > F.RANGE.v - 0.4) })
+  R.join(g); run(w, 10); assert.ok(!R.out(g), 'still out')
+  run(w, 60, () => assert.ok(!R.out(g) && w.people.every((q) => q.z > 8), 'somebody walks forward'))
+  R.quit(g); run(w, 10); assert.ok(R.out(g))
+})
+if (F.places.northmuster) test('the drill: two ranks, one line, two ranks again, and nobody through another', () => {
+  const w = make(lot('northmuster')), g = w.groups[0], m = g.members.filter((q) => q.place.role === 'man')
+  let least = 9, line = false
+  run(w, 80, () => { for (const a of m) for (const b of m) if (a.i < b.i) least = Math.min(least, Math.hypot(a.x - b.x, a.z - b.z)); line ||= m.every((q) => Math.abs(q.z - m[0].z) < 0.02) })
+  assert.ok(line, 'never one line'); assert.ok(least > 0.8, 'shoulder in shoulder: ' + least)
+})
