@@ -405,6 +405,29 @@ function solid(points, color) {
   if (dense) return bench.loose([points[0], points[2], points[1]].flatMap(([x, z, y]) => [x, y, z]), c)
   for (const [x, z, y] of [points[0], points[2], points[1]]) pos.push(x, y, z), colors.push(c.r, c.g, c.b)
 }
+// Triangles by hand: corners [x, y, z], seen from outside counter-clockwise.
+const tri = (a, b, c, col) => solid([a, c, b].map(([x, y, z]) => [x, z, y]), col)
+const quad = (a, b, c, d, col) => (tri(a, b, c, col), tri(a, c, d, col))
+// A body from rings along it, hind end first: [y, z, half width, half height, lean]; col: one colour, or one for each stretch.
+function loft(rings, col, n = 8) {
+  const P = rings.map(([y, z, w, h, lean = 0]) => Array.from({ length: n }, (_, k) => { const a = ((k + 0.5) / n) * 2 * pi; return [Math.cos(a) * w, y + Math.sin(a) * h * Math.cos(lean), z - Math.sin(a) * h * Math.sin(lean)] }))
+  const of = (k) => (Array.isArray(col) ? col[Math.min(k, col.length - 1)] : col)
+  for (let k = 0; k + 1 < P.length; k++) for (let m = 0; m < n; m++) quad(P[k][m], P[k][(m + 1) % n], P[k + 1][(m + 1) % n], P[k + 1][m], of(k))
+  for (let m = 1; m + 1 < n; m++) tri(P[0][0], P[0][m + 1], P[0][m], of(0)), tri(P.at(-1)[0], P.at(-1)[m], P.at(-1)[m + 1], of(P.length))
+}
+// A wheel of radius r about the x axis: a rim of `n` felloes with an iron tyre, spokes, a hub.
+function wheel(r, w, spokes, rim, hub) {
+  const n = r > 0.4 ? 14 : 10, q = r - rim, at = (k, R, x) => [x, Math.sin((k / n) * 2 * pi) * R, Math.cos((k / n) * 2 * pi) * R]
+  for (let k = 0; k < n; k++) {
+    quad(at(k, r, w), at(k, r, -w), at(k + 1, r, -w), at(k + 1, r, w), 0x4a4540)
+    quad(at(k + 1, q, w), at(k + 1, q, -w), at(k, q, -w), at(k, q, w), shadow)
+    const c = k % 2 ? wood : 0x8a4a30
+    quad(at(k, q, w), at(k, r, w), at(k + 1, r, w), at(k + 1, q, w), c)
+    quad(at(k + 1, q, -w), at(k + 1, r, -w), at(k, r, -w), at(k, q, -w), c)
+  }
+  for (let j = 0; j < spokes / 2; j++) box(0, 0, 0, w * 0.9, 0.055, q * 1.93, trim, 0, 0, (j * 2 * pi) / spokes)
+  cyl(0, 0, 0, hub, w * 3.4, wood, 7, 0.85, pi / 2)
+}
 // City walls and old gates: squared tufa blocks with staggered joints, from one small texture instead of geometry.
 let ashlarMat
 function ashlar(m) {
@@ -3790,34 +3813,57 @@ function* streetLife(scene, lanes) {
         coat = kind ? 0x956950 : pick([0xb36936, ivory, 0x59392d])
       const feet = [],
         wheels = []
-      rock(0, 0.88, 0, 0.34, 0.37, 0.84, coat)
-      rock(0, 1.16, 0.59, 0.29, 0.57, 0.32, coat)
-      rock(0, 1.58, 0.75, 0.31, 0.31, 0.39, coat)
-      rock(0, 1.44, 1.04, 0.237, 0.2, 0.22, stone)
-      box(0, 0.77, -0.87, 0.09, 0.67, 0.12, dark, 0, 0, -0.37)
-      for (const s of [-1, 1]) {
-        rock(s * 0.15, kind ? 2 : 1.84, 0.7, 0.08, kind ? 0.33 : 0.15, 0.1, coat, -s * 0.24)
-        rock(s * 0.235, 1.61, 0.96, 0.046, 0.052, 0.052, dark)
+      const pale = kind ? 0xc6ac89 : coat === ivory ? 0xe2cfae : 0xd8b48a
+      if (kind) { // a pack ass before its cart
+        loft([[0.98, -0.82, 0.12, 0.14], [0.95, -0.72, 0.25, 0.28], [0.91, -0.25, 0.31, 0.33], [0.92, 0.25, 0.3, 0.34], [0.98, 0.52, 0.23, 0.3], [1.16, 0.68, 0.15, 0.24, 0.7], [1.4, 0.76, 0.12, 0.17, 0.9]], coat)
+        loft([[1.58, 0.66, 0.08, 0.08], [1.58, 0.76, 0.13, 0.145, -0.3], [1.48, 0.93, 0.11, 0.12, -0.5], [1.36, 1.09, 0.09, 0.09, -0.5], [1.32, 1.16, 0.07, 0.065, -0.4]], [coat, coat, 0xa5876a, pale])
+        for (const s of [-1, 1]) {
+          cyl(s * 0.1, 1.85, 0.68, 0.055, 0.38, coat, 5, 0.3, -s * 0.26, 0, -0.16)
+          box(s * 0.118, 1.6, 0.86, 0.025, 0.045, 0.06, dark)
+          box(s * 0.31, 1.05, 0.1, 0.045, 0.3, 0.1, wood, s * 0.2)
+        }
+        for (let j = 0; j < 4; j++) box(0, 1.28 + j * 0.105, 0.47 + j * 0.055, 0.045, 0.15, 0.11, dark, 0, 0, 0.5)
+        box(0, 1.27, 0.1, 0.44, 0.07, 0.42, wine)
+        box(0, 1, 0.74, 0.44, 0.08, 0.05, dark)
+        box(0, 0.76, -0.84, 0.05, 0.5, 0.05, coat, 0, 0, 0.3)
+        box(0, 0.5, -0.92, 0.09, 0.18, 0.09, dark, 0, 0, 0.3)
+      } else { // a street dog: lean, tail up, one ear down
+        loft([[0.95, -0.72, 0.11, 0.13], [0.94, -0.62, 0.2, 0.22], [0.92, -0.2, 0.2, 0.21], [0.89, 0.25, 0.25, 0.29], [0.95, 0.52, 0.21, 0.26], [1.15, 0.66, 0.15, 0.2, 0.6], [1.33, 0.74, 0.14, 0.17, 0.7]], coat)
+        loft([[1.47, 0.62, 0.12, 0.11], [1.47, 0.74, 0.2, 0.19], [1.44, 0.92, 0.17, 0.16], [1.36, 1.03, 0.095, 0.095], [1.33, 1.24, 0.075, 0.07], [1.34, 1.28, 0.04, 0.035]], [coat, coat, coat, pale, dark])
+        tri([-0.17, 0.96, 0.62], [0.17, 0.96, 0.62], [0, 0.7, 0.5], pale)
+        for (const s of [-1, 1]) {
+          cyl(s * 0.13, 1.7, 0.7, 0.075, 0.24, coat, 4, 0.1, -s * 0.2)
+          box(s * 0.13, 1.49, 0.93, 0.045, 0.05, 0.04, dark)
+        }
+        cyl(0, 1.13, -0.83, 0.06, 0.42, coat, 5, 0.75, 0, 0, -0.75)
+        cyl(0, 1.39, -0.9, 0.05, 0.26, pale, 5, 0.3, 0, 0, 0.35)
       }
       if (kind) {
-        box(0, 0.86, -2.28, 1.64, 0.21, 1.86, wood)
-        for (let j = -1; j <= 1; j++) vase(j * 0.45, 1, -2.26, 0.28)
+        for (let j = 0; j < 5; j++) box((j - 2) * 0.33, 0.87, -2.28, 0.315, 0.1, 1.86, j % 2 ? wood : 0x8a4a30)
+        box(0, 0.62, -2.28, 1.8, 0.14, 0.14, wood)
         for (const s of [-1, 1]) {
-          box(s * 0.56, 0.8, -0.55, 0.08, 0.09, 2.56, wood)
-          box(s * 0.8, 1.15, -2.28, 0.09, 0.49, 1.9, brick)
-          box(0, 1.15, -2.28 + s * 0.88, 1.59, 0.49, 0.1, trim)
+          box(s * 0.5, 0.92, -0.62, 0.07, 0.07, 2.7, wood)
+          for (const y of [1.02, 1.24]) box(s * 0.8, y, -2.28, 0.05, 0.13, 1.86, y > 1.1 ? 0xc98a2c : brick)
+          for (const z of [-0.84, 0, 0.84]) box(s * 0.835, 1.12, -2.28 + z, 0.05, 0.48, 0.08, wood)
+          box(0, 1.1, -2.28 + s * 0.9, 1.56, 0.32, 0.05, brick)
         }
+        for (let j = -1; j <= 1; j++) for (const z of [-1.86, -2.66]) {
+          cyl(j * 0.45, 1.15, z, 0.09, 0.46, j ? brick : 0xd08a5a, 7, 2)
+          cyl(j * 0.45, 1.47, z, 0.18, 0.18, j ? brick : 0xd08a5a, 7, 0.4)
+          cyl(j * 0.45, 1.63, z, 0.07, 0.15, j ? brick : 0xd08a5a, 7, 1.25)
+        }
+        for (const x of [-0.4, 0.35]) rock(x, 1.08, -2.27, 0.33, 0.18, 0.24, 0xd9c08d, 0, x)
       }
       batch(g)
       for (const side of [-1, 1]) {
         for (const end of [-1, 1]) {
-          box(0, -0.36, 0, 0.136, 0.74, 0.15, coat)
-          box(0, -0.72, 0, 0.14, 0.14, 0.19, dark)
+          cyl(0, -0.2, 0, kind ? 0.075 : 0.07, 0.42, coat, 5, 1.5)
+          cyl(0, -0.54, 0.01, kind ? 0.06 : 0.055, 0.34, coat, 5, 1.2)
+          box(0, -0.75, kind ? 0.01 : 0.04, 0.13, 0.09, kind ? 0.16 : 0.2, kind ? dark : pale)
           feet.push(batch(g, side * 0.2, 0.81, end * 0.49))
         }
         if (kind) {
-          cyl(0, 0, 0, 0.58, 0.14, wood, 14, 1, pi / 2)
-          for (let j = 0; j < 4; j++) box(0, 0, 0, 0.18, 0.07, 1.08, trim, 0, 0, (j * pi) / 4)
+          wheel(0.58, 0.05, 8, 0.09, 0.11)
           wheels.push(batch(g, side * 0.92, 0.6, -2.28))
         }
       }
@@ -3854,12 +3900,14 @@ function* streetLife(scene, lanes) {
   const flock = [0, 1, 2].map(() => null)
   for (let j = 0; j < 45; j++) {
     const g = new T.Group()
-    rock(0, 0, 0, 0.11, 0.1, 0.34, shadow)
+    loft([[0.02, -0.46, 0.1, 0.012], [0, -0.26, 0.05, 0.04], [0, -0.02, 0.1, 0.09], [0.02, 0.16, 0.075, 0.075], [0.05, 0.27, 0.06, 0.06], [0.04, 0.33, 0.025, 0.025], [0.03, 0.4, 0.01, 0.01]], [0x59626b, 0x8f949c, 0x8f949c, 0x8f949c, 0x6f7a80, 0xe0a13a], 6)
     batch(g)
     const wings = []
     for (const side of [-1, 1]) {
-      box(0.31 * side, 0, 0, 0.68, 0.045, 0.24, stone)
-      box(0.64 * side, 0, -0.08, 0.27, 0.042, 0.15, shadow, 0, 0.36 * side)
+      const W = (x, y, z) => [x * side, y, z], wing = (p, q, r, s, c) => (side > 0 ? (quad(p, q, r, s, c), quad(s, r, q, p, c)) : (quad(s, r, q, p, c), quad(p, q, r, s, c)))
+      wing(W(0.05, 0.02, -0.12), W(0.05, 0.02, 0.12), W(0.4, 0.03, 0.17), W(0.4, 0.03, -0.12), stone) // from the shoulder to the wrist, then the long feathers
+      wing(W(0.4, 0.03, -0.12), W(0.4, 0.03, 0.17), W(0.78, 0.02, -0.06), W(0.62, 0.02, -0.24), 0x9aa0a8)
+      wing(W(0.62, 0.02, -0.24), W(0.78, 0.02, -0.06), W(0.84, 0.02, -0.26), W(0.72, 0.02, -0.33), 0x59626b)
       wings.push(batch(g))
     }
     g.children.forEach((m, k) => (j ? m.geometry.dispose() : (flock[k] = instances(m, 45))))
@@ -4919,4 +4967,4 @@ function legSection(x, y, z, topY, topZ, width, depth, coat) {
     pos[i + 1] += top ? topZ : z
   }
 }
-export const kit = { box, solid, prism, statue, rock, cyl, yardHorse, legSection, vase, batch, person, rigid, material, spot, shade, colours: { stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf } }
+export const kit = { box, solid, tri, quad, loft, wheel, prism, statue, rock, cyl, yardHorse, legSection, vase, batch, person, rigid, material, spot, shade, colours: { stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf } }

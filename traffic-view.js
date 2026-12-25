@@ -113,16 +113,7 @@ function shoulderJar(a) {
   const jar = batch(a.body, 0.55, 1.43, 0.03)
   jar.rotation.z = -0.6
 }
-// Triangles by hand: corners [x, y, z], seen from outside counter-clockwise.
-const tri = (a, b, c, col) => kit.solid([a, c, b].map(([x, y, z]) => [x, z, y]), col)
-const quad = (a, b, c, d, col) => (tri(a, b, c, col), tri(a, c, d, col))
-// A body from rings along it, hind end first: [y, z, half width, half height, lean]; col: one colour, or one for each stretch.
-function loft(rings, col, n = 8) {
-  const P = rings.map(([y, z, w, h, lean = 0]) => Array.from({ length: n }, (_, k) => { const a = ((k + 0.5) / n) * 2 * pi; return [Math.cos(a) * w, y + Math.sin(a) * h * Math.cos(lean), z - Math.sin(a) * h * Math.sin(lean)] }))
-  const of = (k) => (Array.isArray(col) ? col[Math.min(k, col.length - 1)] : col)
-  for (let k = 0; k + 1 < P.length; k++) for (let m = 0; m < n; m++) quad(P[k][m], P[k][(m + 1) % n], P[k + 1][(m + 1) % n], P[k + 1][m], of(k))
-  for (let m = 1; m + 1 < n; m++) tri(P[0][0], P[0][m + 1], P[0][m], of(0)), tri(P.at(-1)[0], P.at(-1)[m], P.at(-1)[m + 1], of(P.length))
-}
+const { quad, tri, loft, wheel } = kit
 export function beast(ox) {
   // Local +Z is forward. The yoke travels with the cart, the pad with the mule.
   const coat = ox ? 0xd8c7a6 : 0x87654d
@@ -185,18 +176,6 @@ export function beast(ox) {
 // What rolls and what is carried, each as one shape; the origin is on the ground under the bed (wheels: their hub).
 export function vehicles() {
   const pale = 0xa3784a, rope = 0xc9a868, iron = 0x4a4540, sides = [-1, 1]
-  const wheel = (r, w, spokes, rim, hub) => { // a rim of `n` felloes with an iron tyre, spokes, a hub
-    const n = r > 0.4 ? 14 : 10, q = r - rim, at = (k, R, x) => [x, Math.sin((k / n) * 2 * pi) * R, Math.cos((k / n) * 2 * pi) * R]
-    for (let k = 0; k < n; k++) {
-      quad(at(k, r, w), at(k, r, -w), at(k + 1, r, -w), at(k + 1, r, w), iron)
-      quad(at(k + 1, q, w), at(k + 1, q, -w), at(k, q, -w), at(k, q, w), shadow)
-      const c = k % 2 ? wood : 0x8a4a30
-      quad(at(k, q, w), at(k, r, w), at(k + 1, r, w), at(k + 1, q, w), c)
-      quad(at(k + 1, q, -w), at(k + 1, r, -w), at(k, r, -w), at(k, q, -w), c)
-    }
-    for (let j = 0; j < spokes / 2; j++) box(0, 0, 0, w * 0.9, 0.055, q * 1.93, trim, 0, 0, (j * 2 * pi) / spokes)
-    cyl(0, 0, 0, hub, w * 3.4, wood, 7, 0.85, pi / 2)
-  }
   return {
     plaustrum: built(() => { // the ox wagon with squared tufa for a temple (exempt from the day ban)
       for (let i = 0; i < 5; i++) box((i - 2) * 0.35, 1.02, 0, 0.335, 0.11, 3, i % 2 ? wood : 0x8a4a30)
