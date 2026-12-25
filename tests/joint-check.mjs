@@ -15,6 +15,7 @@ import { nearest } from '../world.js'
 import { PLACE } from '../aerarium.js'
 import { quests } from '../quests/index.js'
 import { doorsSave } from './m2-doors-fixture.js'
+import { arenaPlay } from './arena-bot.js'
 import { reed, clay, quayReed, harbourClay } from './fixtures/stories/play.js'
 
 const game = new URL('../', import.meta.url)
@@ -144,7 +145,7 @@ async function run(width, height, mode) {
   const visible = selector => el(selector).isVisible()
   const state = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), saveKey)
   const waitStep = id => page.waitForFunction(([key, i]) => JSON.parse(localStorage.getItem(key)).quests.doors.at === i, [saveKey, at(id)])
-  const verb = text => page.waitForFunction(t => document.querySelector('#advance')?.textContent === t, text, { timeout: ['Mark', 'Go', 'Colour'].includes(t) ? 25000 : 9000 })
+  const verb = text => page.waitForFunction(t => document.querySelector('#advance')?.textContent === t, text, { timeout: ['Mark', 'Go', 'Colour'].includes(text) ? 25000 : 9000 })
   const go = async () => {
     if (!await visible('#advance')) await tap('#quest')
     await tap('#advance')
@@ -321,10 +322,15 @@ async function run(width, height, mode) {
         await page.touchscreen.tap(box.x + box.width/2, box.y + box.height/2)
         await page.waitForFunction(() => window.__arena.state.engaged || window.__arena.state.foes[0].tele)
         await shot('thief')
-        await page.waitForSelector('#questFight [data-qf=won]', { timeout: 45000 })
-        // Street damage gives its own XP. Measure the quest grant at Continue.
-        beforeFight = (await state()).xp.Brawling
-        await tap('#questFight [data-qf=won]')
+        // The careful player of the arena's own tests: he steps out of what is coming, and tries again.
+        // Street damage gives its own XP: the quest's grant is measured from the moment Continue is pressed.
+        await page.evaluate(key => document.addEventListener('click', e => {
+          if (e.target.closest?.('[data-qf=won]')) window.brawlBefore = JSON.parse(localStorage.getItem(key)).xp.Brawling
+        }, true), saveKey)
+        const fought = await arenaPlay(page, { maxMs: 100000 })
+        assert.notEqual(fought.result, 'timeout')
+        beforeFight = await page.evaluate(() => window.brawlBefore)
+        pass('thief beaten in try ' + fought.tries + ' after ' + Math.round(fought.ms / 1000) + ' s and ' + fought.steps + ' steps aside')
       } else {
         if (!await visible('#vaultFight')) await go()
         await page.waitForSelector('#vaultFight')
@@ -396,7 +402,7 @@ try {
   service = await webkit.launchServer({ headless: true, host: '127.0.0.1' })
   sample = setInterval(memory, 2000)
   browser = await webkit.connect(service.wsEndpoint())
-  for (const mode of ['', 'sparrow'])
+  for (const mode of process.env.MODES === 'live' ? [''] : ['', 'sparrow'])
     for (const [w, h] of [[390, 844], [1280, 800]]) await run(w, h, mode)
   await run(390, 844, 'fixtures')
   await run(1280, 800, 'port')
