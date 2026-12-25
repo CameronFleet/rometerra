@@ -34,7 +34,7 @@ export function feudStatus(s) {
 function need(s, q, reg) {
   const m = Q.missing(s, q, reg)[0]
   if (!m) return ''
-  if (m.kind === 'quest') return 'needs ' + (reg[m.id]?.name || m.id)
+  if (m.kind === 'quest') return 'needs ' + (Q.knownAs(m.id) || reg[m.id]?.name || m.id)
   if (m.kind === 'feud') return 'needs The Feud, part ' + m.need
   if (m.kind === 'date') return 'from ' + dateLabel(m.need).english
   if (m.kind === 'open') return 'needs ' + (unlockedBy(m.id, reg)?.name || m.id)

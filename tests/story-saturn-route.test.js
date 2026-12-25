@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { on } from '../stories/switch.js'
 import assert from 'node:assert/strict'
 import { story } from '../stories/saturn/story.js'
 import { route, nearest } from '../world.js'
@@ -137,8 +138,12 @@ for (const [width,height,old] of [[390,844,false],[1280,800,false],[390,844,true
       s.quests.lepidus={at:3}
     }
     if(journal) {
+      // Finished before the story was switched on.
+      const live=on.saturn
+      on.saturn=false
       assert.ok(complete(s,'doors'))
       assert.ok(complete(s,'lepidus'))
+      on.saturn=live
       Object.assign(s.flags,{title:'scriba',aquila:'covered'})
       s.quests.doors.flags={hide:'oil',aquila:'cover'}
     }

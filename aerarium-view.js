@@ -868,7 +868,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
   // ... or one of its story cards (quests-view.js names the quest on the card).
   const cardHere = () => card()?.hidden === false && card().dataset.quest === QUEST
   function enter(m) {
-    if (m === 'visit' && !isOpen(s, 'aerarium') && !Q.done(s, QUEST)) return notify(text1.wiring.openDoor.aerarium.title + ' · after The Open Door'), false
+    if (m === 'visit' && !isOpen(s, 'aerarium') && !Q.done(s, QUEST)) return notify(text1.wiring.openDoor.aerarium.title + ' · after ' + (Q.knownAs('open-door') || 'The Open Door')), false
     mode = m
     left = false
     if (m === 'visit') want = true
@@ -949,7 +949,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
 
   // ---- the beat on screen ----
   function current() {
-    if (mode === 'visit') return beat(null, { mode: 'visit', emptied: Q.done(s, QUEST) })
+    if (mode === 'visit') return beat(null, { mode: 'visit', emptied: Q.fulfilled(s, QUEST) })
     const st = step()
     const id = st?.id || ''
     let line = 0,
@@ -1126,7 +1126,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     $('.aer-top small').textContent = PLACE.sub
     const cont = $('[data-aer="continue"]')
     cont.hidden = mode !== 'quest'
-    const say = mode === 'visit' && Q.done(s, QUEST) ? D.vault.empty : ''
+    const say = mode === 'visit' && Q.fulfilled(s, QUEST) ? D.vault.empty : ''
     if ($('.aer-bar p').textContent !== say) $('.aer-bar p').textContent = say
   }
   function frame() {

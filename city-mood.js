@@ -30,9 +30,11 @@ export const moods = {
 }
 // The quest whose run sets the 'arrival' mood (kept in one place for W7).
 export const ARRIVAL_QUEST = 'doors'
-export const arriving = (s) => !!s?.quests?.[ARRIVAL_QUEST] && !s.quests[ARRIVAL_QUEST].done
+// Dust at Saturn tells the same days. Its receipts end the old quests' moods, whether the story is on or paused.
+const settled = (s, key) => s?.receipts?.stories?.paid?.['saturn:' + key] === 1
+export const arriving = (s) => !!s?.quests?.[ARRIVAL_QUEST] && !s.quests[ARRIVAL_QUEST].done && !settled(s, 'book')
 export function cityMood(s) {
-  const flight = !!s?.flags?.['rubicon-news'] && !s?.quests?.['open-door']?.done
+  const flight = !!s?.flags?.['rubicon-news'] && !s?.quests?.['open-door']?.done && !settled(s, 'junior')
   if (flight) return moods.flight
   return moods[arriving(s) ? 'arrival' : 'normal']
 }

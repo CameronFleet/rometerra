@@ -1,6 +1,7 @@
 import * as engine from '../stories/engine.js'
 import {section} from '../stories/store.js'
 import { test } from 'node:test'
+import { on } from '../stories/switch.js'
 import assert from 'node:assert/strict'
 import { count, total, expected, restoreCount, stock, dustLine } from '../stories/saturn/rules.js'
 import { contact } from '../stories/saturn/hands.js'
@@ -167,7 +168,7 @@ test('live save reader preserves scalar story progress, April evidence and recei
   const s = fresh()
   delete s.intro
   s.quests = { ...april, lepidus: { at: 2, flags: { sort: 'routine' } } }
-  engine.registerStory(story)
+  if (!on.saturn) engine.registerStory(story) // (the switch registers it by itself)
   assert.ok(engine.begin(s,'saturn'))
   const file = saveFile(s)
   const reloaded = restore(typeof file === 'string' ? file : JSON.stringify(file), null)

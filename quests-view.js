@@ -124,7 +124,7 @@ export const veteran = (s) => !s.opening
 export const recalled = (s, q) => !!q && (!!q.recollection || (veteran(s) && !!q.date && q.date < (s.calendar || 1)))
 // The slice, in story order; when all of it is done the opening's end card shows once.
 export const sliceIds = ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door', 'beans']
-export const sliceOver = (s, reg = registry) => sliceIds.every((id) => !reg[id] || Q.done(s, id))
+export const sliceOver = (s, reg = registry) => sliceIds.every((id) => !reg[id] || Q.fulfilled(s, id))
 // Long Go walks inside the walls during a story step: offer a hired litter (1 d, 2 d past 800 m).
 // Settings → Testing (quests) shows only with ?dev=1 in the URL.
 export const devMode = () => {

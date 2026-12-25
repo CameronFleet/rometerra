@@ -210,6 +210,8 @@ async function play(width,height) {
         const [dx,dy]=repeat && target?.covers.length ? [[0,-21],[0,21],[-21,0],[21,0]][(repeat-1)%4] : [0,0]
         await page.touchscreen.tap(Math.round(point.x+dx),Math.round(point.y+dy))
         if (fight) await page.waitForTimeout(100)
+        // The story's clock stands still for each picture. Let it run before the same touch again.
+        else if (repeat) await page.waitForTimeout(220)
       }
     }
     if (!profile.complete) throw Error('Unfinished after '+last)

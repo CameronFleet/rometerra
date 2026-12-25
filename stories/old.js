@@ -13,7 +13,12 @@ export function useQuests(registry, tierDignitas) {
 export function bind(story, wages = story.wages, switches = on) {
   const { id, replaces } = story
   if (!replaces.length && !wages) return
-  contracts.set(id, { id, replaces, switches, wages })
+  contracts.set(id, { id, replaces, switches, wages, name: story.name })
+}
+// What the player now knows a replaced quest as, for "needs …" lines.
+export function knownAs(key) {
+  for (const { id, name, switches, replaces } of contracts.values())
+    if (name && switches?.[id] && replaces.includes(key)) return name
 }
 
 let warning = false

@@ -1,3 +1,4 @@
+import { fulfilled } from './quests.js'
 import { fresh } from './game.js'
 import { text, cast } from './quests/text-slice.js'
 // M1: the First Day is Lucius's courier round on the Nones of January (text-slice.js
@@ -62,7 +63,7 @@ export const lessonNumber = (s) => lessons.slice(0, live(s.intro)).filter((l) =>
 // Still in the First Day: his first quest, letter included. The Journal and the map show only what it needs
 // (quests-view.js, main.js) and the streets keep their names to themselves. Older saves are never beginners.
 export const beginner = (s) =>
-  !!s.opening && !s.quests?.prologue?.done && (s.intro != null || (!s.errand && !s.parked && !s.orders && !Object.keys(s.rests || {}).length && !s.legion?.runs && !Object.values(s.xp || {}).some((v) => v > 400))) && !Object.entries(s.quests || {}).some(([k, q]) => k !== 'prologue' && (q?.done || q?.at > 0))
+  !!s.opening && !fulfilled(s, 'prologue') && (s.intro != null || (!s.errand && !s.parked && !s.orders && !Object.keys(s.rests || {}).length && !s.legion?.runs && !Object.values(s.xp || {}).some((v) => v > 400))) && !Object.entries(s.quests || {}).some(([k, q]) => k !== 'prologue' && (q?.done || q?.at > 0))
 // M1: a new journey begins with the M1 opening (5 January): the grain story and
 // The Feud stay closed until the opening quests unlock 'grain' and 'feud'
 // (gates.js), so the strip follows the public contracts meanwhile.

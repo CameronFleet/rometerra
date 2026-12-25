@@ -167,6 +167,8 @@ async function run(width, height, mode) {
   const waitStep = id => page.waitForFunction(([key, i]) => JSON.parse(localStorage.getItem(key)).quests.doors.at === i, [saveKey, at(id)])
   const verb = text => page.waitForFunction(t => document.querySelector('#advance')?.textContent === t, text, { timeout: ['Hint', 'Go', 'Colour'].includes(text) ? 25000 : 9000 })
   const go = async () => {
+    const strip = '#storyCaption [data-act="advance"]'
+    if (await visible(strip)) return tap(strip)
     if (!await visible('#advance')) await tap('#quest')
     await tap('#advance')
   }
@@ -275,7 +277,7 @@ async function run(width, height, mode) {
         const delivered = async () => {
           await page.waitForFunction(() => window.batches.every(batch => batch.length >= 5), null, { timeout: 18000 })
           for (const batch of await page.evaluate(() => window.batches))
-            assert.deepEqual(batch, ['contract', 'level', 'quest', 'title', 'chat'])
+            assert.deepEqual(batch.filter((k, i) => k !== batch[i - 1]), ['contract', 'level', 'quest', 'title', 'chat']) // (an action may earn a level of its own)
         }
         if (first) await quiet()
         await shot(id + '-scene')

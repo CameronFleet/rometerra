@@ -46,7 +46,7 @@ export function requirements(s, q, reg = registry) {
   const r = q.requires || {},
     out = []
   for (const id of r.quests || [])
-    out.push({ kind: 'quest', id, text: 'Finish ' + (reg[id]?.name || id), ok: Q.fulfilled(s, id) })
+    out.push({ kind: 'quest', id, text: 'Finish ' + (Q.knownAs(id) || reg[id]?.name || id), ok: Q.fulfilled(s, id) })
   for (const [k, lv] of Object.entries(r.skills || {})) {
     const have = level(s.xp?.[k] || 0)
     out.push({ kind: 'skill', id: k, need: lv, have, text: k + ' ' + lv + ' (you have ' + have + ')', ok: have >= lv })

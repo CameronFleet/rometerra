@@ -4,6 +4,7 @@
 // The fight is the street's: a tap on the man attacks, the blows follow by themselves, a tap on the sand walks out of the red.
 // New here: a tap on the stands while he is off balance is a salute (Space on a keyboard).
 // Quests: bosses 'sand-spar' (three lessons in Bucco's yard) and 'sand-ferox'. Tests: window.__sand.
+import { fulfilled } from './quests.js'
 import * as T from 'three'
 import { person } from './art.js'
 import { standIn } from './cutscene-set.js'
@@ -415,7 +416,7 @@ export function sandStage(ctx) {
     const G = text.atGate, st = s.quests?.[QUEST]
     if (m1.run && st && !st.done && m1.act('m1', 'golog', QUEST)) return
     if (!m1Done() && !seen(s).bouts) {
-      const ready = level(s.xp.Brawling) >= 5 && s.quests?.prologue?.done
+      const ready = level(s.xp.Brawling) >= 5 && fulfilled(s, 'prologue')
       return caption([['pontia', ready ? G.greet[1] : G.locked]], () => ready && (m1.begin(QUEST), ctx.notify('Gaius has a letter for the fighting school', 4000)), { name: ready ? text.title : G.lockedHint, button: ready ? 'Begin' : 'Close', skip: ready ? 'Later' : '' })
     }
     openBill()
@@ -1794,7 +1795,7 @@ export function sandStage(ctx) {
   let quiet = 0
   function tell(dt) {
     if (F || s.flags?.['sand-told'] || s.quests?.[QUEST]) return
-    if (!s.quests?.prologue?.done || s.intro != null || level(s.xp.Brawling) < 5 || ctx.busy() || ctx.moving() || view.region) return void (quiet = 0)
+    if (!fulfilled(s, 'prologue') || s.intro != null || level(s.xp.Brawling) < 5 || ctx.busy() || ctx.moving() || view.region) return void (quiet = 0)
     if ((quiet += dt) < 4) return
     s.flags = { ...s.flags, 'sand-told': true }
     ctx.save()

@@ -5,7 +5,7 @@
 //   s.quests[id] = { at: stepIndex, done?: true, flags?: { [stepId]: choice } }
 //   s.flags (global story flags), s.unlocks, s.papers, s.rep, s.dignitas, s.calendar
 // See docs/QUESTS.md for the schema.
-import { useQuests, view, credits, resting, promote, validTitle, trailPaid } from './stories/old.js'
+import { useQuests, view, knownAs, credits, resting, promote, validTitle, trailPaid } from './stories/old.js'
 import { items, pay } from './game.js'
 import { equipment } from './kit.js'
 import { level } from './xp.js'
@@ -37,13 +37,13 @@ export const state = (s, id) => s.quests?.[id]
 export const done = (s, id) => !!s.quests?.[id]?.done
 export const started = (s, id) => !!s.quests?.[id] && !s.quests[id].done && !resting(s, id)
 export const fulfilled = (s, id) => done(s, id) || credits(s).has(id)
-export { resting }
+export { resting, knownAs }
 // Story-gate keys a quest needs open (gates.js) as well as the other requirements.
 export function missing(s, q, reg = registry) {
   const r = q.requires || {},
     out = []
   for (const id of r.quests || [])
-    if (!fulfilled(s, id)) out.push({ kind: 'quest', id, text: 'Finish ' + (reg[id]?.name || id) })
+    if (!fulfilled(s, id)) out.push({ kind: 'quest', id, text: 'Finish ' + (knownAs(id) || reg[id]?.name || id) })
   for (const [k, lv] of Object.entries(r.skills || {}))
     if (level(s.xp?.[k] || 0) < lv) out.push({ kind: 'skill', id: k, need: lv, text: k + ' ' + lv })
   if (r.dignitas && dignitas(s) < r.dignitas)
