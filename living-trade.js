@@ -294,3 +294,35 @@ goods.push((one, { W, PALE, IRON, BRONZE }) => {
   one('greenpan', (m) => { m.lathe([[0.1, -0.03, 0, 0.8, BRONZE], [0.3, 0.05, 0, 1.2, BRONZE], [0, 0]], 9); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5, c = cos(a) * 0.29, s = sin(a) * 0.29; m.quad([c - 0.008, 0.05, s], [c + 0.008, 0.05, s], [0.008, 0.6, 0], [-0.008, 0.6, 0], 0, 1, W) } })
   one('bob', (m) => { m.box(0, -0.08, 0, 0.014, 0.18, 0.014, 0, 1, IRON); m.lathe([[0.03, -0.32, 0, 0.8, BRONZE], [0.075, -0.25, 0, 1.1, BRONZE], [0.05, -0.17, 0, 1.2, BRONZE], [0, -0.15]], 6) })
 })
+
+// ---------------------------------------------------------------- The cattle market by the river: two drovers bargain at the head of the ox that is being led in (part of the model); a third
+// feels along its back; another looks the beasts in the pens over.
+const OX = [-9.6, 9.6] // its middle; it looks along +z
+places.southmarket = { ...about('southmarket', 30), list: () => [
+  { id: 'southmarket-drover-1', x: -8.3, z: 13, y: FIELD, yaw: -PI / 2, does: 'drover', role: 'seller', stays: true, look: man(RUST), first: true },
+  { id: 'southmarket-drover-2', x: -11, z: 13, y: FIELD, yaw: PI / 2, does: 'drover', role: 'buyer', stays: true, with: 'southmarket-drover-1', look: man(BLUE), first: true },
+  { id: 'southmarket-feel-3', x: -10.95, z: 9.3, y: FIELD, yaw: PI / 2, does: 'feel', stays: true, look: man(GREEN, { hair: 0xb8b4aa }), first: true },
+  { id: 'southmarket-wait-4', x: -7.6, z: -2.2, y: FIELD, yaw: PI - 0.2, does: 'wait', stays: true, look: man(GOLD) },
+  { id: 'southmarket-wait-5', x: -8.7, z: -2.1, y: FIELD, yaw: PI + 0.25, does: 'wait', stays: true, look: man(WOOL) },
+  { id: 'southmarket-carry-6', x: 2, z: 10.6, y: FIELD, yaw: PI, does: 'carry', load: 'basket', path: [[2, 10.6], [2, -1], [-10, -1.4]], look: man(WINE) },
+  { id: 'southmarket-sweep-7', x: 12, z: -0.6, y: FIELD, yaw: PI / 2, does: 'sweep', path: [[12, -0.6], [18, -1]], look: man(RED) },
+] }
+const OXWARD = -0.95 // from each other round to the beast
+routines.drover = { ...haggling,
+  pose(q, o, g) {
+    haggling.pose(q, o, g)
+    const t = haggling.now(g), b = t < 0 ? null : turnAt(t, C2)
+    if (t < 0) { idle(q, o); if (q.place.role === 'seller') o.head = 0.5 } // (nothing to tidy here: they stand and look at the beast)
+    else if (b.what === 'look') { const k = b.k, s = q.place.role === 'seller' ? 1 : -1; idle(q, o); o.yaw += s * OXWARD * k; o.lean = 0.12 * k; hand(o, s > 0 ? -1 : 1, from(o, 0.3 + 0.32 * k, 0, o.y + (1 + 0.42 * k) * q.size), q.size); o.head = 0 } // both turn to it, and a hand goes out towards it
+  },
+  prop(q, o, put, g = q.place.group) { digitsOf(q, o, put, g) },
+}
+routines.feel = { // his palm along the beast's back and down its shoulder; then he stands back and thinks
+  stay: [600, 900], works: true, T: 12,
+  pose(q, o) {
+    const u = (q.t + q.seed) % 12, on = span(u, 0.4, 1.2) * (1 - span(u, 7.6, 8.4)), along1 = 0.42 * sin(u * 1.15), S = q.size
+    idle(q, o); o.head = 0
+    const chin = { ...o }; hand(chin, 1, from(o, 0.24, 0.02, o.y + 1.5 * S, {}), S); arms(o, -0.55, -1.5, -0.25); o.armR = chin.armR; o.elbR = chin.elbR; o.outR = chin.outR
+    if (on > 0) { const A = { ...o }; o.lean = 0.24; o.hipL = -0.25; o.kneeL = 0.25; hand(o, 1, from(o, 0.62, 0.1 - along1, 1.52 + 0.04 * sin(u * 3), {}), S); hand(o, -1, from(o, 0.6, -0.34, 1.44, {}), S); for (const l of BENDS) o[l] = mix(A[l], o[l], on) }
+  },
+}
