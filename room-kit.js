@@ -131,6 +131,19 @@ function shell(b, R, L, front, rear) {
   b.to(rear)
   return on
 }
+// The light in a shop. The ceiling keeps the sun out, and what the sky gives in a shadow is blue and a third as strong: the room lay
+// under a grey veil. So in there it is warm and strong, and less of the sun's own, so that a street seen through the door stays as it was
+// (lighting.js room, as in the great buildings: nothing outside changes for anyone who isn't in a shop).
+const LIGHT = {
+  day: { sun: 0xfff0d4, sunI: 1.5, hemiSky: 0xfff1dc, hemiGround: 0xffd8b0, hemiI: 2.75 },
+  dusk: { sun: 0xff8f56, sunI: 0.9, hemiSky: 0xffd9ae, hemiGround: 0xd99a6c, hemiI: 1.9 },
+  night: { sun: 0x9db6f2, sunI: 0.5, hemiSky: 0xffcf98, hemiGround: 0xb87a50, hemiI: 1.55 },
+}
+let lit = 0
+export function shopLight(inside, dt) {
+  lit = inside ? Math.min(1, lit + dt * 3) : Math.max(0, lit - dt * 3)
+  return lit ? { looks: LIGHT, k: lit * lit * (3 - 2 * lit) } : null
+}
 // Each shop's own colours and order of goods. No two neighbours of a kind look alike: a shop differs in two things at least
 // from each of the shops of its kind that are nearest to it (tests/rooms.test.js). Worked out for a kind the first time one is entered.
 const NEXT = 3, kindOf = (s) => (DRAW[s.item || s.name] ? s.item || s.name : 'Domus'), styles = new Map()

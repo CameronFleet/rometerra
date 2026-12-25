@@ -23,6 +23,7 @@ import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds, openTo } from './landmark-view.js'
 import { senators } from './senate.js'
+import { shopLight } from './room-kit.js'
 import { updateGreats, greatsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
 relief()
 import * as T from 'three'
@@ -1076,7 +1077,7 @@ export function* createView(canvas, state) {
     here = p
     tune()
     if (absent) present(true)
-    const own = region ? null : roomLight(p) // a great building's room has its own light
+    const own = region ? null : roomLight(p) || shopLight(room?.type === 'shop', dt) // a great building's room has its own light, and so has a shop
     lights.room(own?.looks, own?.k)
     lights.tick(dt)
     sunOn(own?.sun || 0, dt)
