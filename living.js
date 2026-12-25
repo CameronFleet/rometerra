@@ -21,7 +21,7 @@ const both = [-1, 1]
 const HULL = 2.1, SHIP = 41, HALF = 111.25 / 2
 // Her side, d metres from the wall's edge, at height y: the lowest strakes, where a man on a stool gets at them.
 const skin = (z, y) => { const t = (2 * z) / SHIP, w = (1 - Math.abs(t) ** 3.2) ** 0.7, keel = 0.95 + 1.2 * Math.abs(t) ** 7, k = (y - keel) / (4.5 - keel) / 0.36; return HULL + (0.1 + 0.56 * k) * w }
-const seam = (s, z) => [-0.3, -0.15, 0, 0.15, 0.3].map((d) => { const y = 1.42 + 0.05 * d; return [s * (HALF - skin(z + d, y)), y, z + d] })
+const seam = (s, z) => [-0.3, -0.15, 0, 0.15, 0.3].map((d) => { const y = 1.2 + 0.05 * d; return [s * (HALF - skin(z + d, y)), y, z + d] })
 const navalia = () => [
   ...[[-1, 6.5, GOLD, 1], [-1, -6.8, BLUE], [1, -6.5, GOLD, 1], [1, 6.8, BLUE]].map(([s, z, c, first], i) => ({ id: 'navalia-caulk-' + [1, 2, 4, 5][i], x: s * 52.62, z, y: 0.36, yaw: (s * PI) / 2, does: 'caulk', stays: true, on: seam(s, z), look: man(c), first: !!first })),
   ...both.map((s, i) => ({ id: 'navalia-stoke-' + [3, 6][i], x: s * 52.4, z: 1.5, y: FLOOR, yaw: (s * PI) / 2, does: 'stoke', stays: true, on: [[s * 53.62, 1.56, 1.5], [s * 53.25, 0.42, 1.5]], look: man(WINE) })),
@@ -42,10 +42,10 @@ const diribitorium = () => [
   ...[[-1, 10.9, BLUE], [-1, -5.6, GOLD], [1, -10.9, BLUE], [1, 5.6, GOLD]].map(([s, z, c], i) => ({ id: 'diribitorium-count-' + (5 + i), x: s * 78.85, z, y: FLOOR, yaw: (-s * PI) / 2, does: 'count', stays: true, on: table(s, z), look: man(c) })),
   // on the mats: one counts, one keeps the tally
   ...[-55.6, -15.6, 24.4, 64.4].flatMap((x, i) => [
-    { id: 'diribitorium-count-' + (9 + i), x: x + 0.1, z: 7.2, y: FLOOR + 0.05, yaw: PI, does: 'count', stays: true, low: true, on: [[x + 0.6, 0.32, 6.66], [x - 0.35, 0.32, 6.66]], look: man([RED, BLUE, GOLD, GREEN][i]), first: i === 1 },
+    { id: 'diribitorium-count-' + (9 + i), x: x + 0.1, z: 7.2, y: FLOOR + 0.05, yaw: PI, does: 'count', stays: true, low: true, on: [[x - 0.35, 0.36, 6.66], [x + 0.55, 0.36, 6.66]], look: man([RED, BLUE, GOLD, GREEN][i]), first: i === 1 },
     { id: 'diribitorium-write-' + (15 + i), x: x + 2.35, z: 6.3, y: FLOOR, yaw: -PI / 2, does: 'write', stays: true, stands: true, look: gown([WOOL, 0x9fc0c4, WOOL, 0xd98a7a][i]), first: i === 1 },
   ]),
-  ...[-45.4, 14.6].map((x, i) => ({ id: 'diribitorium-count-' + (19 + i), x: x - 0.1, z: -3.3, y: FLOOR + 0.05, yaw: PI, does: 'count', stays: true, low: true, on: [[x + 0.45, 0.32, -3.85], [x - 0.45, 0.32, -3.85]], look: man([WINE, 0xb5623a][i]) })),
+  ...[-45.4, 14.6].map((x, i) => ({ id: 'diribitorium-count-' + (19 + i), x: x - 0.1, z: -3.3, y: FLOOR + 0.05, yaw: PI, does: 'count', stays: true, low: true, on: [[x - 0.55, 0.36, -3.85], [x + 0.35, 0.36, -3.85]], look: man([WINE, 0xb5623a][i]) })),
   // baskets full of tablets, from the front to the tables
   ...[[-32, 20, -74, 0, GREEN], [-12, 20, -36, -14, RED], [14, 20, 40, -15, BLUE], [34, 20, 74, -1, GOLD]].map(([a, b, c, d, hue], i) => ({ id: 'diribitorium-carry-' + (21 + i), x: a, z: b, y: FLOOR, yaw: PI, does: 'carry', load: 'basket', path: [[a, b], [c, d]], look: man(hue) })),
   ...[[30, -10, 54, -10], [-30, -16, -62, -16], [-6, 15, 8, 15]].map(([a, b, c, d], i) => ({ id: 'diribitorium-sweep-' + [13, 25, 26][i], x: a, z: b, y: FLOOR, yaw: PI / 2, does: 'sweep', path: [[a, b], [c, d]], look: man([WINE, BLUE, GREEN][i]) })),

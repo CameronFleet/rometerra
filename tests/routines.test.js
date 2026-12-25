@@ -12,7 +12,7 @@ const solid = ({ x, z, y }) => o.boxes.some(([a, b, w, d, from, to, turn = 0]) =
 const run = (w, seconds, each, dt = 1 / 20, about) => { for (let t = 0; t < seconds; t += dt) w.step(dt, about?.(t)), each?.(t) }
 
 test('a routine nobody knows draws nobody, and a bad list is no error', () => {
-  const w = make([{ id: 'a', does: 'caulk', x: 0, z: -30 }, { id: 'b', does: 'constructor', x: 0, z: -30 }, null, { id: 'c', does: 'sit' }, { id: 'd', does: 'ball', x: 1, z: -30 }, { id: 'e', does: 'sit', x: 0, z: -30, y: 1.8 }])
+  const w = make([{ id: 'a', does: 'weigh', x: 0, z: -30 }, { id: 'b', does: 'constructor', x: 0, z: -30 }, null, { id: 'c', does: 'sit' }, { id: 'd', does: 'ball', x: 1, z: -30 }, { id: 'e', does: 'sit', x: 0, z: -30, y: 1.8 }])
   assert.deepEqual(w.people.map((q) => q.id), ['e'])
   assert.equal(make(null).people.length, 0)
   run(w, 5)

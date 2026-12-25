@@ -147,7 +147,7 @@ function things() {
   one('basket', (m) => { m.lathe([[0, 0.02, 0, 0.7, W], [0.22, 0, 0, 0.8, HEMP], [0.29, 0.25, 0, 1, HEMP], [0.27, 0.5, 0, 1, W]], 7); m.lathe([[0.27, 0.44, 0, 0.55, W], [0, 0.42]], 7) })
   one('pitch', (m) => { m.lathe([[0.17, 0, 0, 0.9, 0x3a3533], [0.23, 0.18, 0, 1, 0x4a4340], [0.19, 0.34]], 7); m.lathe([[0.19, 0.31, 0, 1, PITCH], [0, 0.31]], 7); m.quad([-0.02, 0.32, 0.2], [0.02, 0.32, 0.2], [0.02, 0.55, 0], [-0.02, 0.55, 0], 0, 1, IRON); m.quad([-0.02, 0.55, 0], [0.02, 0.55, 0], [0.02, 0.32, -0.2], [-0.02, 0.32, -0.2], 0, 1, IRON) })
   one('brush', (m) => { m.box(0, 0, 0.1, 0.04, 0.04, 0.36, 0, 1, PALE); m.box(0, 0, 0.33, 0.12, 0.06, 0.13, 0, 1, PITCH) })
-  one('tar', (m) => { m.box(0, 0, 0, 0.075, 0.018, 0.5, 0, 1, PITCH) })
+  one('tar', (m) => m.box(0, 0, 0, 0.05, 0.08, 0.5, 0, 1, PITCH)) // (half of it in the planks)
   // (a lyre stands: its foot at the origin, 0.7 m high, the strings towards +z)
   one('lyre', (m) => { m.box(0, 0.1, 0, 0.34, 0.2, 0.09, 0, 1, W); m.box(0, 0.1, 0.05, 0.24, 0.12, 0.02, 0, 1, HEMP); for (const s of [-1, 1]) { m.box(s * 0.19, 0.3, 0, 0.05, 0.26, 0.06, 0, 1, 0xe8a938); m.box(s * 0.155, 0.53, 0, 0.05, 0.24, 0.06, 0, 1, 0xe8a938) } m.box(0, 0.62, 0, 0.5, 0.045, 0.06, 0, 1, 0xe8a938); for (const x of [-0.08, 0, 0.08]) m.box(x, 0.4, 0.03, 0.012, 0.42, 0.012, 0, 1.1, CREAM) })
   return out
@@ -186,11 +186,11 @@ export function peopleView(root) {
   const world = (l, x, z) => [l.x + x * l.c + z * l.s, l.z + z * l.c - x * l.s]
   const local = (l, x, z) => [(x - l.x) * l.c - (z - l.z) * l.s, (x - l.x) * l.s + (z - l.z) * l.c]
   function thing(l) {
-    return (kind, x, y, z, yaw = 0, pitch = 0, size = 1) => {
+    return (kind, x, y, z, yaw = 0, pitch = 0, size = 1, roll = 0) => {
       const s = props[kind]
       if (!s || s.n >= s.max) return
       const [X, Z] = world(l, x, z)
-      o.position.set(X, l.base + y, Z); o.rotation.set(pitch, l.yaw + yaw, 0, 'YXZ'); o.scale.setScalar(size); o.updateMatrix()
+      o.position.set(X, l.base + y, Z); o.rotation.set(pitch, l.yaw + yaw, roll, 'YXZ'); o.scale.setScalar(size); o.updateMatrix()
       s.m.setMatrixAt(s.n++, o.matrix)
     }
   }
@@ -242,7 +242,7 @@ export function peopleView(root) {
       if (off > LIMITS.gone) { l.sim = null; continue }
       if (off > LIMITS.awake) continue
       if (!l.sim) wake(l)
-      l.sim.step(still ? 0 : Math.min(dt, 0.1), { him: { x: u, z: v } })
+      l.sim.step(still ? 0 : Math.min(dt, 0.1), { him: { x: u, z: v }, clap: began - view.clap < 4000 })
       const keep = new Map()
       for (const q of l.sim.people) {
         const d = Math.hypot(q.x - u, q.z - v)
@@ -297,8 +297,9 @@ export function peopleView(root) {
     steam(still ? 3 : t, p, day)
     ms += (performance.now() - began - ms) * 0.05
   }
-  return {
+  const view = {
     limits: LIMITS,
+    clap: -1e9, // performance.now() when Lucius last clapped: those on the seats join in
     add({ id, list, x = 0, z = 0, yaw = 0, base = 0, ...more }) { lots.set(id, { id, list, x, z, yaw, base, c: Math.cos(yaw), s: Math.sin(yaw), reach: 130, seed: 1 + lots.size, ...more, sim: null }) },
     remove: (id) => lots.delete(id),
     lot: (id) => { const l = lots.get(id); return l?.sim ? l : null },
@@ -308,4 +309,5 @@ export function peopleView(root) {
     kinds: () => [sets.towel[0].m, props.ball.m, shade.m, ripple.m].map((m) => [m, false]),
     stats: () => ({ out: [...lots.values()].reduce((n, l) => n + (l.sim?.people.length || 0), 0), drawn, full, triangles: [...Object.values(sets).flat(), ...Object.values(props), shade, ripple].reduce((n, s) => n + s.n * s.each, 0), draws: all.filter((m) => m.visible).length + (mist?.visible ? 1 : 0), ms: +ms.toFixed(2), each: Object.fromEntries(DRESS.map((d) => [d, sets[d].map((s) => s.each)])) }),
   }
+  return view
 }
