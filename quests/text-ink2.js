@@ -745,22 +745,25 @@ export const text = {
       ],
       // Phase 2: soldiers in, the inventory. Lucius calls each line to the centurion’s scribe.
       inventory: [
-        ['centurion', 'Clerks. Good. I have five hundred men, a hundred carts, and no one who can count past his pay.'],
-        ['centurion', 'You call the count. My man writes it. If your count and his carts disagree, I will want to know whose arithmetic is wrong.'],
-        ['aquila', 'Ours never is.'],
-        ['centurion', 'Then we will get on. Bay by bay. Gold first.'],
+        ['centurion', 'Five hundred men. Two who can count.'],
+        ['aquila', 'You flatter your men.'],
+        ['centurion', 'I meant you two.'],
+        ['centurion', 'Lucius, take the third bay. Corax, write.'],
+        ['corax', 'Hold the lamp up to each rail. I’ll chalk the wood.'],
       ],
       countHelp: 'Call each line as the soldiers carry it out. Read the number off the stack, not off the ledger. Keep away from the hiding place.',
       countWrong: [['centurion', 'My carts say otherwise. Count it again, clerk, and slower.']],
       search: [
+        ['corax', 'Forty-five stamped. Twelve plain. Twenty-four sacks.'],
         ['centurion', 'What is in this corner?'],
         ['lucius', 'Old decrees of the Senate, lodged here. Two hundred years of them.'],
         ['centurion', 'Paper. Leave it. Caesar can’t spend paper.'],
       ],
       found: [
+        ['corax', 'Forty-five stamped. Twelve plain. Twenty-four sacks.'],
         ['centurion', 'A book, hidden. In a treasury. That is either a ledger or a confession.'],
         ['aquila', 'It is a ledger. Of oil. For the priests.'],
-        ['centurion', 'Put it down. I want the silver first. Then I want you somewhere I can see you.'],
+        ['centurion', 'Leave it there. Stay where I can see you.'],
       ],
       // W6 (Cameron's playtest, more action): while the soldiers count, a man who came in with the smiths goes for a sack.
       thief: [
@@ -769,9 +772,16 @@ export const text = {
         ['lucius', 'That shelf has been one sack short for years. It is not going to be two. Put it down.'],
         ['narrator', 'He did not put it down. He went up the stair with it, two steps at a time, and out into the Forum. I went after him.'],
       ],
+      sparrow: [
+        ['narrator', 'The Sparrow slipped a sack off the last peg.'],
+        ['The Sparrow', 'All this fuss over one little bag.'],
+        ['lucius', 'That makes two missing. Put it down.'],
+        ['The Sparrow', 'Gladly.'],
+        ['narrator', 'She took the steps two at a time. I followed her into the Forum.'],
+      ],
       // Phase 3: the drain.
       drain: [
-        ['narrator', 'When the soldiers were busy with the silver, Aquila touched my arm and looked at the grating in the floor of the third bay.'],
+        ['narrator', 'Back in the third bay, the sack was on its peg. Aquila pointed at the grate.'],
         ['aquila', 'The water goes to the great drain. So can a thin man. Give me the ledger, Lucius.'],
         ['lucius', 'Where will you go?'],
         ['aquila', 'Somewhere that keeps better books. Count the silver. Count it exactly. That is all they will ever ask you.'],
@@ -870,7 +880,7 @@ export const text = {
       standoff: 'Listen at the doors of Saturn',
       hide: 'Hide Aquila’s ledger in the vaults',
       doors: 'The doors of Saturn',
-      count: 'Call the count for the centurion',
+      count: 'Check the third bay with Corax',
       drain: 'The grating in the third bay',
       choice: 'Herennius is waiting for a name',
     },
@@ -883,7 +893,7 @@ export const text = {
       'The poet Lucan, a century later, has the Tarpeian rock resound as the treasury doors are forced. That is poetry, not report. Plutarch tells the standoff with Metellus; Cicero heard Caesar wanted him killed; Caesar’s own account leaves it out. Whether Caesar stood at the doors is uncertain, so he is only a voice here. Dio says the consuls had the key; that they took it to Capua is our invention.',
     papers: ['centurionTally'],
     commentarii:
-      'Early April. The day is not certain. Metellus the tribune stood in the doorway of Saturn with the law. A voice told him arms and laws have their seasons, then that it was harder to say than to do. Smiths broke the doors. I called the count: fifteen thousand gold bars, thirty thousand silver, thirty million sesterces in coin. Aquila went down the drain with his ledger. I did not know then that I would see him once more.',
+      'Early April. The day is not certain. Metellus the tribune stood in the doorway of Saturn with the law. A voice told him arms and laws have their seasons, then that it was harder to say than to do. Smiths broke the doors. I checked the third bay. Corax wrote down the gaps. Aquila went down the drain with his ledger. I did not know then that I would see him once more.',
     retrospective: 1,
   },
 
@@ -1179,13 +1189,13 @@ export const text = {
     centurionTally: {
       title: 'The centurion’s tally',
       kind: 'tablet',
-      from: 'Herennius, centurion, by his scribe, called by Lucius',
+      from: 'Herennius, from the clerks’ returns',
       date: 'Early April',
       text: [
         'Taken from the treasury in the Temple of Saturn, for Caesar:',
         'Gold bars: XV milia. Silver bars: XXX milia.',
         'Coin, in sealed sacks: sestertium trecentiens (thirty million sesterces).',
-        'Counted aloud by the clerk Lucius. Agreed by the carts.',
+        'Third bay checked by Lucius. Corax entered the shortages.',
       ],
       note: 'No line for ledgers, oil or old decrees. The centurion only wrote down what Caesar could spend.',
     },

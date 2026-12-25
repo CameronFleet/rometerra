@@ -6,6 +6,8 @@ import { inkStage, onDuty } from './ink-view.js' // M1 hook: the opening, Ink an
 import { text as sliceText } from './quests/text-slice.js' // M1 hook: the First Day's words
 import { cinema, flights } from './flyovers.js'
 import { replaceSave } from './game.js'
+import { stageFrame } from './stories/ctx.js'
+import { on as storySwitches } from './stories/switch.js'
 import { scene, tales, trackedExtra, progressTale, taleStep } from './stories.js'
 import { speak } from './conversation.js'
 import { purse } from './presentation.js' // M1 hook
@@ -168,7 +170,7 @@ function guideLesson() {
   notify(text)
 }
 const welcome = $('#welcome')
-let playing = false
+let playing = false, stories = null
 function accessibility() {
   document.body.dataset.size = s.size
   const reduced =
@@ -809,6 +811,7 @@ bearingButton.setAttribute('role', 'button')
 bearingButton.setAttribute('aria-label', 'Walk to objective')
 bearingButton.onclick = () => pickedWay() || followObjective() // (on a walk picked on the map it shows that place: he is on his way)
 function followObjective() {
+  if (stories?.advance()) return
   if (lessonFor(s)) return guideLesson()
   const goal = realGoal()
   if (courseGate() || goal.inspect || s.focus || s.errand) return travel(goal) // M2-W10 hook: a course's gate
@@ -936,6 +939,7 @@ function currentGoal() {
 }
 // (null: nothing is tracked.)
 function realGoal() {
+  if (stories?.goal) return stories.goal
   if (!isTracked(s)) return courseGate() || (s.bath.inside && clues[s.bath.step]) || null
   if (lessonFor(s)?.[3]) return sites[lessonFor(s)[3]]
   return courseGate() || (s.bath.inside && clues[s.bath.step]) || questGoal(s) || tracked // M1 hook: the followed quest's step; M2-W10 hook: a course's next gate first
@@ -956,20 +960,21 @@ function pillSync() {
   const el = $('#trail')
   const busy = !playing || !!page || inFight() || $('#questCard')?.hidden === false
   const fight = patrol.over || duel.active() // the bar over his head and this line take turns, on the one condition
-  const state = pillState({ tracked: isTracked(s), walk: !!headed, open: pill.open(performance.now(), busy, fight), fight })
+  const state = pillState({ tracked: !!stories?.goal || isTracked(s), walk: !!headed, open: !!stories?.goal || pill.open(performance.now(), busy, fight), fight })
   pad.fight = fight
   if (el.dataset.state !== state) {
     el.dataset.state = state
     el.hidden = !state
     $('#quest').setAttribute('aria-expanded', String(state === 'open'))
   }
-  if ($('#untrack').hidden === isTracked(s)) $('#untrack').hidden = !isTracked(s)
+  const tracked = !!stories?.goal || isTracked(s)
+  if ($('#untrack').hidden === tracked) $('#untrack').hidden = !tracked
 }
 function guidance() {
   const to = pickedWay()
   if (to !== headed) hud()
   pillSync()
-  if (!to && (!currentGoal() || (isTracked(s) && !lessonFor(s) && questIdle(s)))) return ($('#bearing').hidden = true), $('#range') && ($('#range').textContent = '') // M1 hook: a page step has no place
+  if (!to && (!currentGoal() || (!stories?.goal && isTracked(s) && !lessonFor(s) && questIdle(s)))) return ($('#bearing').hidden = true), $('#range') && ($('#range').textContent = '') // M1 hook: a page step has no place
   const goal = to || currentGoal(),
     clue = $('#clueRange')
   if (clue) {
@@ -983,7 +988,7 @@ function guidance() {
     const text = to ? walkRange(d) : goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z)) + ' · ' + Math.round(d) + ' m'
     if (range.textContent !== text) range.textContent = text
   }
-  marker.hidden = !!((!to && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6 || lend.active())
+  marker.hidden = !!((!to && !stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6 || lend.active())
   if (marker.hidden) return
   const [x, y, z] = view.screen(goal, goal.inspect ? 1.2 : 3.6)
   const cx = innerWidth / 2,
@@ -1139,7 +1144,12 @@ function hud() {
     b.classList.toggle('waiting', waiting)
     b.setAttribute('aria-label', waiting ? 'Quests, the First Day is not finished' : 'Quests')
   }
-  const ids = !isTracked(s) ? [] : !s.focus && !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
+  if (stories?.goal) {
+    stories.strip($('#quest'), $('#advance'))
+    $('#questNow').textContent = 'Map'
+    $('#questNow').setAttribute('aria-label', 'Show it on the map')
+  }
+  const ids = stories?.goal || !isTracked(s) ? [] : !s.focus && !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
     .map(
       (id) => '<button data-go="' + id + '">' + (id === 'board' ? 'Notices' : sites[id].name) + '</button>',
@@ -1365,7 +1375,7 @@ const metres = (e) => Math.round(distance(p, e)) + ' m'
 const mapShort = () => beginner(s) && !mapAll
 const dayPlaces = ['flavia', 'gaius', 'baths', 'capitol']
 // (With them, on the bigger map, the few great places nearest to him: he lives among them.)
-const dayOnly = (e) => ['goal', 'extra:m1:show'].includes(e.key) || dayPlaces.includes(e.n?.id) || greatNearby(p, 5).includes(e.n?.id)
+const dayOnly = (e) => e.key?.startsWith('extra:story:') || ['goal', 'extra:m1:show'].includes(e.key) || dayPlaces.includes(e.n?.id) || greatNearby(p, 5).includes(e.n?.id)
 // The bigger city's map: names on the map itself, and one sheet to look things up in. `mapSolo`: the one kind of thing
 // shown, when he asks for one (rivals, say).
 const grand = () => !!PLAN && !view.region
@@ -1527,7 +1537,7 @@ function mountMap() {
   document.body.classList.add('mapOpen')
   const el = $('#city')
   cityMap = cityChart(el, {
-    data: () => ({ state: s, goal: isTracked(s) && lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: PLAN ? view.faces : view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
+    data: () => ({ state: s, goal: !stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: PLAN ? view.faces : view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
     filtersOn: () => (grand() ? grandOn() : mapOn),
     solo: () => mapSolo,
     pick: (n) => {
@@ -2232,6 +2242,7 @@ async function cross(to, at, { line, hold = 0, quiet = false } = {}) {
   events.clear(true) // nor does whatever was going on in the street
   callout.hidden = !(speaker = null)
   crossing = true
+  stories?.depart()
   close()
   stop()
   crossCard.innerHTML = '<b>' + (def?.name || 'Rome') + '</b><span>' + (line || (def ? 'Down the Tiber' : 'Up the Tiber, on the tow rope')) + '</span>'
@@ -2263,6 +2274,7 @@ async function cross(to, at, { line, hold = 0, quiet = false } = {}) {
   if (playing) save()
   last = performance.now()
   crossing = false
+  stories?.arrive()
   await painted()
   crossCard.hidden = true
   if (stranded) playing && outOfReach()
@@ -2522,6 +2534,15 @@ function act(value) {
   if (a === 'movie') {
     close()
     return film.play(+k)
+  }
+  if (a === 'm1' && k === 'now' && stories?.goal) return mapAct('questpin', currentGoal())
+  if (a === 'storyContact') return stories?.contact(k)
+  if (a === 'storyStart') return stories?.start(k)
+  if (a === 'storyChoice') return stories?.choice(k)
+  if (a === 'advance' && stories?.advance()) return
+  if (stories?.goal && (a === 'untrack' || choosesQuest(a, k))) {
+    stories.pause()
+    if (a === 'untrack') return
   }
   if (a === 'untrack') {
     untrack(s)
@@ -3195,6 +3216,7 @@ canvas.onpointerup = (e) => {
       }
     if (view.otto.tap(e.clientX, e.clientY)) return sound('bark') // M1 hook: pet Otto
     if (questArena.pick(e.clientX, e.clientY)) return // quest arena hook: tap a foe to choose him
+    if (stories?.tap(e.clientX, e.clientY)) return
     if (race.pick(e.clientX, e.clientY)) return // races
     const folk = about.pick(e.clientX, e.clientY) // M3
     if (folk) return travel(folk)
@@ -3324,6 +3346,7 @@ function enterButton() {
   return main.length === 1 ? main[0] : null
 }
 addEventListener('keydown', (e) => {
+  if (view?.storyStage || document.querySelector('#aerarium.counting')) return
   if (e.key === 'Enter' && !e.repeat && !typing(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey && !document.body.classList.contains('flying') && !legion.active()) {
     const b = enterButton()
     if (b) {
@@ -3676,8 +3699,9 @@ function loop(t) {
   notices.tick(Math.min(1, (t - noticeAt) / 1000))
   noticeAt = t
   // Round 13 legion hook: the drill battle draws its own scene instead of the city.
-  if (legion.active()) {
-    legion.frame(t / 1000, dt)
+  if (view.storyStage || legion.active()) {
+    if (view.storyStage) stageFrame(() => view.storyStage.frame(dt), view.storyStage.leave)
+    else legion.frame(t / 1000, dt)
     mp.frame(t / 1000, dt, true) // keep the multiplayer link alive (pings) while drilling
     requestAnimationFrame(loop)
     return
@@ -3746,7 +3770,9 @@ function loop(t) {
   try { lend.frame(dt) } catch (e) { console.warn(e), lend.end() }
   if (waiting.length && !handsFull()) notify(...waiting.shift())
   mp.frame(t / 1000, dt, duel.active())
-  view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.fighting?.e)
+  if (stories && !page) stories.frame(dt)
+  if (stories?.shot) view.sweep(stories.shot)
+  else view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.fighting?.e)
   try { sand.after(dt) } catch (e) { console.warn(e), sand.fail() } // games: the figures to choose from, over the city's picture
   if (view.seeing) tellEyes()
   vitals()
@@ -3992,6 +4018,19 @@ $('#begin').onclick = () => {
   navigator.storage?.persist?.().catch(() => {})
   save()
   if (!returning && !ink.opening()) film.play(0) // M1 hook: a new journey opens on the First Day's card
+  if (Object.values(storySwitches).some(Boolean)) import('./stories/runtime.js').then(async ({ load }) => {
+    stories = await load({
+      s, p, view, hud, save, stop, sound, notify, travel, display, close, btn, actions, mapExtras,
+      crossing: () => crossing,
+      exitOpening: () => act('tutorial'),
+      source() {
+        if (!storage || tab.stopped || leaving || tab.other(asSaved)) return null
+        const raw = tab.stored()
+        return raw && { get store() { return localStorage }, key: saveKey, raw }
+      },
+    }, storySwitches)
+    hud()
+  })
   mp.start()
   if (trial.fell) notify(`The highest quality was too much for this ${sight.small && Math.min(innerWidth, innerHeight) < 600 ? 'phone' : 'device'}, so it’s back to Standard.`, 7000)
   if (stranded) outOfReach()

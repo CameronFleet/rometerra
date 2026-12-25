@@ -99,7 +99,11 @@ function move(s, q, slot, at, done = false) {
   const opening = s.intro !== undefined
   q.at = opening ? 0 : at
   if (opening) slot.data.at = at
-  if (done) (opening ? slot.data : q).done = true
+  if (done) {
+    delete slot.data.followed
+    if (opening) slot.data.done = true
+    else q.done = true
+  }
 }
 
 export function begin(s, id, source = undefined) {
@@ -126,9 +130,32 @@ export function begin(s, id, source = undefined) {
 }
 export { begin as start }
 
+// Tracking is a player preference, independent of safe action checkpoints.
+// Start and switch on a draft so a failed backup or size check changes neither.
+export function follow(s, id, source) {
+  const copy = { ...s }
+  if (id && !current(copy, id) && (!source || !begin(copy, id, source))) return false
+  const book = section(copy)
+  if (!book) return false
+  const slots = { ...book.slots }
+  for (const [key, slot] of Object.entries(slots)) {
+    if (key !== id && slot.data.followed !== true) continue
+    const data = { ...slot.data }
+    if (key === id) data.followed = true
+    else delete data.followed
+    if (!small(data)) return false
+    slots[key] = { ...slot, data }
+  }
+  copy.receipts = { ...copy.receipts, stories: { ...book, slots } }
+  publish(s, copy)
+  return true
+}
+
 function park(s, q, slot, action, data) {
-  if (!action.safe || !small(data) || 'at' in data || 'done' in data) return false
+  if (!action.safe || !small(data) || 'at' in data || 'done' in data || 'followed' in data) return false
+  const followed = slot.data.followed === true
   slot.data = structuredClone(data)
+  if (followed) slot.data.followed = true
   slot.check = action.at
   move(s, q, slot, action.at)
   return true

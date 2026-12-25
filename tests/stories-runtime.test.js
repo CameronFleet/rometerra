@@ -1,0 +1,253 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Group } from 'three'
+import { catalogue } from '../map.js'
+import { journey } from '../roads.js'
+import { distance } from '../world.js'
+import { runtime } from '../stories/runtime.js'
+import { registerStories, registerStory } from '../stories/engine.js'
+import { settleOnce } from '../stories/store.js'
+import { fresh, restore } from '../game.js'
+import { saveFile } from '../mapsave.js'
+import { reed, clay } from './fixtures/stories/play.js'
+import { createQuestFight, FIGHTS } from '../arena.js'
+import { heroAt, dice } from './arena-sim.js'
+
+const specs = registerStories([reed, clay])
+const raw = s => JSON.stringify(saveFile(s))
+function game(s = fresh()) {
+  const root = new Group()
+  const files = new Map([['tab', raw(s)]])
+  const store = { getItem: k => files.get(k) ?? null, setItem: (k, v) => files.set(k, v) }
+  const p = { ...reed.places.stall }
+  return {
+    s, p, files, store, root, mapExtras: [],
+    view: { rootAt: () => root, renderer: { domElement: { clientWidth: 390 } } },
+    source: () => ({ store, key: 'tab', raw: files.get('tab') }),
+    save: () => files.set('tab', raw(s)),
+    hud() {}, notify() {}, close() {}, stop() {}, btn: t => t, actions: a => a, display() {},
+    travel(to) { Object.assign(p, { x: to.x, z: to.z }); to.arrival() },
+  }
+}
+
+test('both street contacts, one strip, a played and a skipped scene, object, reload, choice and fees', async () => {
+  let host = game()
+  const first = host.files.get('tab')
+  const coins = host.s.gold
+  let r = runtime(host, specs)
+  for (const spec of [reed, clay]) {
+    assert.equal(r.goal, null)
+    const pin = catalogue({ state: host.s, extras: host.mapExtras }).find(e => e.act === 'storyContact ' + spec.id)
+    assert.equal(pin.name, spec.actors.maker.name)
+    assert.ok(r.contact(spec.id))
+    assert.equal(r.line, null)
+    assert.ok(r.start(spec.id))
+    await r.ready
+    if (spec === reed) assert.equal(host.files.get('tab.before-stories'), first)
+    assert.deepEqual(r.line, [spec.name, spec.actions[0].goal.text, 'Discuss'])
+    r.advance()
+    assert.equal(r.line[2], 'Skip')
+    assert.ok(r.shot)
+    if (spec === reed) {
+      r.frame(3)
+      assert.equal(r.line[0], 'Lucius')
+      r.frame(3)
+    } else r.advance()
+    await r.ready
+    assert.equal(r.shot, null)
+    assert.equal(r.line[2], 'Mark')
+    r.advance()
+    await r.ready
+    const copy = restore(host.files.get('tab'), null)
+    assert.equal(copy.receipts.stories.slots[spec.id].data.mark, spec.actions[1].needs.object)
+    r.dispose()
+    assert.equal(host.root.children.length, 0)
+    host = game(copy)
+    Object.assign(host.p, spec.places.stall)
+    r = runtime(host, specs)
+    await r.ready
+    assert.equal(r.line[2], 'Colour')
+    r.advance()
+    r.choice('blue')
+    await r.ready
+    r.choice('red')
+    assert.equal(r.line[2], 'Sell')
+    r.advance()
+    await r.ready
+    assert.equal(r.line[2], 'Leave')
+    r.advance()
+    assert.equal(host.s.quests['st-' + spec.id].flags.colour, 'blue')
+    assert.ok(host.s.quests['st-' + spec.id].done)
+  }
+  assert.equal(r.goal, null)
+  assert.equal(host.s.gold, coins + 7)
+  assert.equal(host.s.focus, undefined)
+  r.dispose()
+})
+
+test('a failed backup refuses the contact without a game save', () => {
+  const host = game()
+  host.store.setItem = () => {}
+  host.save = () => assert.fail('unexpected save')
+  const r = runtime(host, specs)
+  assert.equal(r.start('reed'), false)
+  assert.equal(r.line, null)
+  assert.equal(host.s.receipts, undefined)
+  r.dispose()
+})
+
+test('late imports, retained prompts and a cancelled arena cannot complete the wrong action', async () => {
+  let mounts = 0, stale, close, leaving, ended = []
+  const spec = registerStory({ ...reed, id: 'guest', files: ['stories/guest/story.js'], world: async () => ({
+    mount(ctx) {
+      mounts++
+      assert.throws(() => { ctx.s.xp.Scribing++ })
+      stale = () => ctx.act('ask')
+      ctx.prompt('Test', () => ctx.fight('vault-thief', { onEnd: status => ended.push(status) }))
+      return { leave() { leaving = ctx.checkpoint({ abandoned: true }) }, dispose() {} }
+    },
+  }) })
+  const host = game()
+  host.startArena = (def, { onEnd }) => { close = onEnd; return () => {} }
+  let r = runtime(host, [spec])
+  r.start('guest')
+  const ready = r.ready
+  r.dispose()
+  await ready
+  assert.equal(mounts, 0)
+  r = runtime(host, [spec])
+  await r.ready
+  r.advance()
+  r.dispose()
+  close('won')
+  assert.deepEqual(ended, ['left'])
+  assert.equal(leaving, false)
+  assert.deepEqual(host.s.receipts.stories.slots.guest.data, { followed: true })
+  assert.ok(stale().stale)
+  assert.equal(host.s.quests['st-guest'].at, 0)
+})
+
+test('the street arena restarts at the reached threshold, with later moves', () => {
+  const def = Object.values(FIGHTS).find(d => d.phases?.[0].moves)
+  const q = createQuestFight(def, { centre: { x: 0, z: 0 }, hero: heroAt(20), strike: dice, phase: 1 })
+  assert.equal(q.phase, 1)
+  assert.deepEqual(q.foes[0].moves, def.phases[0].moves)
+  assert.equal(q.foes[0].hp, Math.floor(q.foes[0].max * def.phases[0].at))
+})
+
+test('Dignitas is integral, once only and inside the live reader limit', () => {
+  const s = fresh()
+  for (const dignitas of [-1, 0.5, 1001, '2']) assert.equal(settleOnce(s, 'reed:invalid', { dignitas }).paid, false)
+  assert.ok(settleOnce(s, 'reed:honour', { dignitas: 1000 }).paid)
+  assert.ok(settleOnce(s, 'reed:honour', { dignitas: 1 }).before)
+  assert.equal(settleOnce(s, 'clay:extra', { dignitas: 1 }).paid, false)
+  assert.equal(restore(raw(s), null).dignitas, 1000)
+})
+
+test('a Post exit delegates graduation once, keeping the First Day private until the next act', async () => {
+  const spec = registerStory({
+    ...reed, id: 'post', files: ['stories/post/story.js'],
+    actions: reed.actions.map(a => a.id === 'ask' ? { ...a, exitOpening: true } : a),
+    world: async () => ({ mount: () => ({ dispose() {} }) }),
+  })
+  const host = game({ ...fresh(), intro: 3 })
+  let exits = 0
+  host.exitOpening = () => { exits++; delete host.s.intro; host.save() }
+  const r = runtime(host, [spec])
+  r.start('post')
+  await r.ready
+  assert.equal(restore(host.files.get('tab'), null).intro, 3)
+  r.advance()
+  await r.ready
+  assert.equal(exits, 1)
+  const s = restore(host.files.get('tab'), null)
+  assert.equal(s.intro, undefined)
+  assert.equal(s.receipts.stories.slots.post.data.at, 10)
+  r.dispose()
+})
+
+test('only a followed story resumes in either order, even beside the other contact', async () => {
+  for (const [here, there] of [[reed, clay], [clay, reed]]) {
+    const host = game()
+    Object.assign(host.p, here.places.stall)
+    const reversed = here === reed ? [...specs].reverse() : specs
+    let r = runtime(host, reversed)
+    assert.equal(r.line, null)
+    assert.ok(r.start(here.id))
+    await r.ready
+    r.dispose()
+    Object.assign(host.p, there.places.stall)
+    r = runtime(host, reversed)
+    await r.ready
+    assert.equal(r.goal.name, here.places.stall.name)
+    assert.equal(r.line[2], 'Go')
+    host.travel = to => {
+      const end = journey(host.p, to).at(-1)
+      assert.ok(distance(end, to) > 0 && distance(end, to) <= to.radius)
+      Object.assign(host.p, end)
+      to.arrival()
+    }
+    r.advance()
+    assert.equal(r.line[2], 'Discuss')
+    r.dispose()
+  }
+})
+
+test('a veteran keeps the old quest, two open stories switch and untrack across reloads', async () => {
+  const old = { at: 3, flags: { hide: 'oil' } }
+  let host = game({ ...fresh(), focus: 'q:doors', quests: { doors: old } })
+  let r = runtime(host, specs)
+  const reload = async () => {
+    const save = restore(host.files.get('tab'), null)
+    assert.equal(save.focus, 'q:doors')
+    assert.deepEqual(save.quests.doors, old)
+    r.dispose()
+    assert.equal(host.mapExtras.length, 0)
+    host = game(save)
+    r = runtime(host, specs)
+    await r.ready
+  }
+  assert.equal(r.advance(), false)
+  assert.equal(r.goal, null)
+  assert.equal(host.mapExtras.length, 2)
+  host.view.screen = () => [42, 43, 0.5]
+  let title
+  host.display = (_, text) => { title = text }
+  assert.ok(r.tap(42, 43))
+  assert.equal(title, reed.name)
+  assert.equal(host.s.receipts, undefined)
+  assert.ok(r.start('reed'))
+  await r.ready
+  r.advance()
+  r.advance()
+  await r.ready
+  assert.equal(r.line[2], 'Mark')
+  r.pause() // safe tracking preference even on an unsafe step
+  await reload()
+  assert.equal(r.line, null)
+  assert.ok(r.start('reed'))
+  await r.ready
+  r.advance()
+  await r.ready
+  await reload()
+  assert.equal(r.line[2], 'Colour')
+  assert.ok(r.contact('clay'))
+  assert.ok(r.start('clay'))
+  await r.ready
+  await reload()
+  const { slots } = host.s.receipts.stories
+  assert.equal(slots.clay.data.followed, true)
+  assert.deepEqual(host.mapExtras.map(pin => pin.act), ['storyContact reed'])
+  assert.deepEqual(slots.reed.data, { mark: 'basket' })
+  assert.equal(r.line[0], clay.name)
+  assert.ok(r.start('reed'))
+  await r.ready
+  await reload()
+  assert.equal(r.line[2], 'Colour')
+  assert.equal(host.s.receipts.stories.slots.clay.data.followed, undefined)
+  r.pause()
+  await reload()
+  assert.equal(r.goal, null)
+  assert.equal(host.mapExtras.length, 2)
+  r.dispose()
+})

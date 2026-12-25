@@ -49,6 +49,7 @@ publicFiles.add('senate.js')
 for (const k of ['atlas-text.js', 'atlas-names.js', 'atlas-paint.js', 'atlas-view.js']) publicFiles.add(k)
 // M2 W6: the Aerarium vaults and The Doors of Saturn (and the M2 text they read).
 for (const k of ['aerarium.js', 'aerarium-view.js', 'doors-games.js', 'doors-games-ui.js', 'quests/text-ink2.js', 'arrival-film.js', 'arrival-film-view.js', 'horse-model.js']) publicFiles.add(k)
+for (const k of ['switch', 'runtime', 'engine', 'store', 'ctx', 'count', 'saturn/rules', 'saturn/props', 'saturn/count', 'sparrow', 'saturn/fights/sparrow', 'saturn/fights/paving']) publicFiles.add('stories/' + k + '.js')
 // The arrival film's voiceover (Gemini TTS, Charon, recorded 19 Dec 2026 from text-ink2 arrival.film).
 for (const id of ['news', 'exodus', 'march', 'caesar', 'treasury']) publicFiles.add('assets/narration/arrival-' + id + '.mp3')
 // M2 (W7): the series wiring (quest fights, cutscenes, the M2 places and jobs, The Muster Line record).
@@ -170,7 +171,7 @@ for (const k of ['routines.js', 'routines-view.js', 'routines-lot.js', 'living.j
 // What Lucius does himself in the ship-sheds, the counting hall, the Saepta and two theatres.
 for (const k of ['lend-door.js', 'lend.js', 'quests/text-living.js']) publicFiles.add(k)
 
-// Only enabled registrations ship. The empty game keeps its original file list.
+// Only enabled story registrations ship. Doors uses the shared adapters above.
 import { on } from './stories/switch.js'
 import { storyFiles } from './tools/story-files.js'
 if (Object.values(on).some(Boolean)) {

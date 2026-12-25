@@ -53,9 +53,9 @@ export function section(s) {
 const ids = (a, known) => Array.isArray(a) && a.every(known) && new Set(a).size === a.length
 const amounts = (o, table) => plain(o) && Object.entries(o).every(([k, n]) => Object.hasOwn(table, k) && count(n))
 export function validAward(a) {
-  return only(a, ['denarii', 'asses', 'items', 'kit', 'xp', 'papers', 'unlocks']) &&
+  return only(a, ['denarii', 'asses', 'dignitas', 'items', 'kit', 'xp', 'papers', 'unlocks']) &&
     Object.values(a).every((v) => v != null) &&
-    count(a.denarii ?? 0) && count(a.asses ?? 0) &&
+    count(a.denarii ?? 0) && count(a.asses ?? 0) && count(a.dignitas ?? 0) &&
     amounts(a.items ?? {}, items) && amounts(a.xp ?? {}, skills) &&
     ids(a.kit ?? [], (k) => name(k) && Object.hasOwn(equipment, k)) &&
     ids(a.papers ?? [], id) && ids(a.unlocks ?? [], id)
@@ -69,6 +69,10 @@ export function settleOnce(s, key, award, source = undefined) {
   if (book.paid[key]) return { paid: false, before: true }
   if (!validAward(award)) return refused
   const patch = {}
+  if (award.dignitas) {
+    patch.dignitas = s.dignitas + award.dignitas
+    if (!count(patch.dignitas) || patch.dignitas > 1000) return refused
+  }
   const coins = (award.denarii || 0) * 16 + (award.asses || 0)
   if (coins) {
     if (!count(money(s) + coins)) return refused

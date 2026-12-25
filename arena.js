@@ -191,7 +191,7 @@ export const FOE_ID = 2000 // ids for field.js (turf keys are below 1000, Cacus 
 // id: a FIGHTS key. hero: brawl.js fighter(s) (his health and his defence before he first attacks).
 // id may also be a fight itself (streetFight). strike(att, def, random, hero) -> { dmg, kind } (the street's dice;
 // hero: true for Lucius's own blow). scale(dmg) -> the damage he takes (a vow's protection). open(x, z): may a foe stand there?
-export function createQuestFight(id, { hero, centre, spots = [], open = () => true, strike, scale = null, random = Math.random, steady = false, now = 0 }) {
+export function createQuestFight(id, { hero, centre, spots = [], open = () => true, strike, scale = null, random = Math.random, steady = false, now = 0, phase = 0 }) {
   const def = typeof id === 'object' ? id : FIGHTS[id]
   if (!def) throw new Error('No fight ' + id)
   const q = {
@@ -215,6 +215,11 @@ export function createQuestFight(id, { hero, centre, spots = [], open = () => tr
     stats: { dealt: 0, taken: 0, boomHits: 0, booms: 0, blowsTaken: 0, misses: 0, opens: 0 },
   }
   def.foes.forEach((k) => addFoe(q, k))
+  // A story retry replays the normal threshold changes, including adds and pace.
+  if (phase && def.phases?.[phase - 1]) {
+    q.foes[0].hp = Math.floor(q.foes[0].max * def.phases[phase - 1].at)
+    phases(q)
+  }
   return q
 }
 function addFoe(q, kind) {

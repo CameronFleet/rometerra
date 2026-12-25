@@ -11,6 +11,9 @@ import { fresh, restore } from '../game.js'
 import { saveFile } from '../mapsave.js'
 import * as legacy from '../quests.js'
 
+// Existing quests can ship a world without registering its story.
+const doors = ['switch', 'runtime', 'engine', 'store', 'ctx', 'count', 'saturn/rules', 'saturn/props', 'saturn/count', 'sparrow', 'saturn/fights/sparrow', 'saturn/fights/paving'].map(k => 'stories/' + k + '.js')
+
 test('empty slots are ordered, switched off and absent from the package', () => {
   const ids = 'post breakfast saturn feud water widow jupiter beans horse baths wall hands'.split(' ')
   assert.deepEqual(Object.keys(slots), ids)
@@ -20,7 +23,7 @@ test('empty slots are ordered, switched off and absent from the package', () => 
   const s = fresh()
   assert.ok(legacy.start(s, 'prologue'))
   assert.equal(legacy.current(s, 'prologue').id, 'card')
-  assert.deepEqual([...publicFiles].filter((k) => /^(stories|tests)\//.test(k)), [])
+  assert.deepEqual([...publicFiles].filter((k) => /^(stories|tests)\//.test(k)), doors)
 })
 
 test('no disabled call changes a byte on the real save round trip', () => {
@@ -91,7 +94,7 @@ test('files.js includes only the enabled declaration and rejects an incomplete b
   await assert.rejects(import(at('files.js?missing')), /Missing.*world.js/)
   put(paths[1], "throw Error('must stay lazy')")
   const built = await import(at('files.js?complete'))
-  assert.deepEqual([...built.publicFiles].filter((k) => k.startsWith('stories/')), paths)
+  assert.deepEqual([...built.publicFiles].filter((k) => k.startsWith('stories/')), [...doors, ...paths])
   put('stories/post/forgotten.js', '')
   await assert.rejects(import(at('files.js?extra')), /Undeclared.*forgotten.js/)
 })

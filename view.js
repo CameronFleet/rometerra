@@ -2234,6 +2234,7 @@ export function* createView(canvas, state) {
     get lightLook() {
       return lights.current
     },
+    floor: feetAt,
     showActor, // M1 hook
     get crowdDrawn() {
       return life.drawn
