@@ -53,6 +53,7 @@ for (const id of Object.keys(F.places)) {
       const [x, z] = city(l, q.u, q.v), p = nearest({ x, z }), t = L.text, k = q.kind
       assert.ok(Math.hypot(p.x - x, p.z - z) < 1.7, q.id + ' too far from open ground')
       for (const r of l.list) assert.ok(Math.hypot(r.x - q.u, r.z - q.v) > 0.8, q.id + ' in ' + r.id)
+      if (k === 'sit') { assert.ok(L.lookFrom[id]); continue } // (its words: text-living.js)
       assert.ok(t[k] && t.done[k] && /^[A-Za-z ]{1,16}$/.test(t.halt[k]), k); assert.ok(L.lookFrom[k], k)
     }
   })
@@ -92,9 +93,9 @@ const carved = (id, name) => {
 }
 // They play in the time of those who sit there (SHOW), and wait for whoever stands in their way.
 const waits = (id, does) => {
-  const w = make(lot(id)), g = w.groups.find((g) => g.does === does); run(w, 5)
-  const q = g.members[0], him = { x: q.pose.X, z: q.pose.Z }; w.step(0.05, { him }); run(w, 2, null, him); const t = g.t; run(w, 2, null, him)
-  assert.ok(g.t - t < 0.01, 'they play on through him'); run(w, 2); assert.ok(g.t > t + 1)
+  const w = make(lot(id)), g = w.groups.find((g) => g.does === does), pose = () => w.people.forEach((q) => w.poseOf(q)); run(w, 5, pose)
+  const q = g.members[0], him = { x: q.pose.X, z: q.pose.Z }; run(w, 2, pose, him); const t = g.t; run(w, 2, pose, him)
+  assert.ok(g.t - t < 0.01, 'they play on through him'); run(w, 2, pose); assert.ok(g.t > t + 1)
   const sit = w.people.find((q) => q.place.does === 'sit'); assert.equal(sit.place.show, g)
 }
 if (F.places.marcellus) test('the Theatre of Marcellus: the comedy, and the still players are out of the stone', () => {
