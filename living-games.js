@@ -109,7 +109,7 @@ routines.race = {
     if (q.place.role === 'horn') { const g = q.place.group, r = handOf(o, 1, q.size), k = ease(g.horn); put('tuba', r.x, r.y, r.z, o.yaw, mix(-1.45, -0.12, k)) }
     if (q.place.role === 'end') { const r = handOf(o, 1, q.size); put('palm', r.x, r.y, r.z, o.yaw, -PI / 2 + 0.15) }
   },
-  props(g, put) { for (const x of [3.6, 10.9]) put('goal', x, FLOOR, TRACK.to, 0); for (let i = 0; i < 5; i++) put('chalk', 4.2 + 1.5 * i, FLOOR + 0.035, TRACK.to, 0) },
+  props(g, put) { put('goal', 10.9, FLOOR, TRACK.to, 0); for (let i = 0; i < 5; i++) put('chalk', 4.2 + 1.5 * i, FLOOR + 0.035, TRACK.to, 0) },
 }
 // The long jump: weights in both hands, a run, off, the weights thrown forward and drawn back, and down in the dug earth.
 const JUMP = { T: 17, start: 49, off: 38.2, land: 33.6 }
