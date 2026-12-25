@@ -338,3 +338,19 @@ What the people in these five buildings do, and what Lucius can do with them (li
 The voters, the sorters and the clerks are men: only male citizens voted (general knowledge, no page opened).
 
 Invented: everybody shown at work; the listeners on the rows and how many come; that a passer-by may lend a hand; the timber on the windlass and how far it comes; the three heaps, the number of tablets and the piles; the clerks with tally boards; holding the tablet up before it goes into the basket, and the way down from the plank; the rehearsals, the bowing and what is played; sitting on the front row, which had its own rules about who might.
+
+## People at work: the Emporium and the mint
+
+What the people there do, and what Lucius can do with them (living-quay.js, lend-quay.js). As above, nothing of it is told in words but the buttons and one short line at the end. Pages were read through a reader that sums up and quotes.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| quayCrane | A single upright timber with a rope and a capstan, whose load can be set down to one side; such machines also loaded and unloaded ships. | Known; one in this hall, its turning arm and its size are guessed | Vitruvius, On Architecture 10.2.7-10: [Wikisource](https://en.wikisource.org/wiki/Ten_Books_on_Architecture/Book_X). Cranes for heavy goods in the river ports: [Ostia Antica](https://ostia-antica.org/introduction/rome-mooring-unloading.htm). |
+| quayPorters | Porters carry jars (*amphorae*) from ship to store. | Known; handing them along in a row is guessed | [Ostia Antica](https://ostia-antica.org/introduction/rome-mooring-unloading.htm), and a relief from Portus: [Some reliefs of the harbour](https://ostia-antica.org/portus/portus-topics-depictions.htm). |
+| quayClerk | A clerk notes the cargo on wax tablets. | Known from that relief, where three sit; the page gives no date for it. Ours stands | The same page. |
+| mintStrike | A blank lies on a die set in an anvil; a man holds a second die on it and a hammer strikes it, usually twice. Blanks were usually hot. | Known | [Striking the coins](http://www2.lawrence.edu/dept/art/BUERGER/ESSAYS/PRODUCTION7.HTML), Lawrence University. |
+| mintTeam | Three men at an anvil. | Likely | “Three or four people” at an anvil for some Roman bronze issues (same page). The Latin names of the jobs are known from inscriptions of Trajan’s time, about 150 years later (seen in a search result only, page not opened). |
+| mintPlace | The mint beside Juno Moneta. | Likely; the yard is guessed | Livy 6.20, see the temple’s own notes. |
+
+Invented: everybody shown at work; that a passer-by may lend a hand; the high wagon, the six jars to a load, the crate of straw and the size of the jars; two anvils out in the yard, the stool, the bowl and the brazier; that one striker’s place stands empty.
+

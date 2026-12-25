@@ -168,4 +168,4 @@ for (const k of ['circus-race.js', 'chariot-record.js', 'quests/races.js', 'char
 // The people of the great baths, and what Lucius does there with them.
 for (const k of ['routines.js', 'routines-view.js', 'routines-lot.js', 'living.js', 'seated.js', 'bathe.js', 'bath-record.js', 'trigon.js', 'trigon-view.js', 'wrestle.js', 'wrestle-view.js', 'bath-game.js', 'quests/text-bath.js']) publicFiles.add(k)
 // What Lucius does himself in the ship-sheds, the counting hall, the Saepta and two theatres.
-for (const k of ['lend-door.js', 'lend.js', 'quests/text-living.js']) publicFiles.add(k)
+for (const k of ['lend-door.js', 'lend.js', 'quests/text-living.js', 'living-quay.js', 'lend-quay.js', 'quests/text-quay.js', 'living-shops.js', 'lend-shops.js', 'quests/text-shops.js']) publicFiles.add(k)

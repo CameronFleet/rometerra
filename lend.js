@@ -4,18 +4,25 @@
 // A tap on the ground, the stick, a key or the button ends it at once. He is put on open ground in that same frame, and only the
 // picture of him takes a third of a second to follow. Where he is on ground closed to everybody (a seat, the gangway) a save is made
 // on the open ground beside it (presence.js savedAt).
-import { walkable, nearest, districts } from './world.js'
+// More jobs come from files of their own, listed in MORE: lend-quay.js, lend-shops.js. Each exports
+//   stations  as below (y: the height he stands at, if it isn't FLOOR)    lookFrom, noise: lines for the lists of those names
+//   text      { kind: [title, note], done: { kind: line } }
+//   jobs(kit) { kind: { start(c), step(c, dt), props(c, put), end(c), scene(put, q, th, c), moves } }; scene: what lies there, each
+//             frame, c: he, if he is at it; moves: true: only where the people move too, so not with less motion. kit: see `kit`.
+import { walkable, nearest } from './world.js'
 import { busy } from './presence.js'
 import { lowMiddle } from './great.js'
-import { seat } from './living.js'
-import { text } from './quests/text-living.js'
+import { seat, living } from './living.js'
+import { text as words } from './quests/text-living.js'
+import * as quay from './lend-quay.js'
+import * as shops from './lend-shops.js'
 
 const { sin, cos, abs, min, max, hypot, atan2, acos, asin, sqrt, floor, round, PI } = Math
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v)), ease = (v) => { const t = clamp(v); return t * t * (3 - 2 * t) }, mix = (a, b, k) => a + (b - a) * k, wrap = (a) => atan2(sin(a), cos(a))
 const FLOOR = 0.16 // the floor of these lots, and how high his soles stand on common ground (view.js):
 const SOLE = 0.09
-export const KINDS = { caulk: 'navalia', windlass: 'navalia', sort: 'diribitorium', vote: 'northvote', sit: 'odeum' }
-const plan = Object.fromEntries(districts.filter((o) => ['navalia', 'diribitorium', 'northvote', 'odeum', 'balbus'].includes(o.id)).map((o) => [o.id, { id: o.id, x: o.x, z: o.z, yaw: o.yaw || 0, c: cos(o.yaw || 0), s: sin(o.yaw || 0), r: max(o.w, o.d) / 2 }]))
+const MORE = [quay, shops], text = Object.assign({}, words, ...MORE.map((m) => m.text), { done: Object.assign({}, words.done, ...MORE.map((m) => m.text.done)) })
+const plan = Object.fromEntries(living.map((o) => [o.id, { id: o.id, x: o.x, z: o.z, yaw: o.yaw || 0, c: cos(o.yaw || 0), s: sin(o.yaw || 0), r: o.reach - 1 }]))
 const all = Object.values(plan)
 export const within = (o, x, z) => [(x - o.x) * o.c - (z - o.z) * o.s, (x - o.x) * o.s + (z - o.z) * o.c]
 export const without = (o, u, v) => ({ x: o.x + u * o.c + v * o.s, z: o.z + v * o.c - u * o.s })
@@ -62,8 +69,9 @@ export const stations = [
   ...TABLES.map(([s, v], i) => ({ id: 'sort' + i, kind: 'sort', lot: 'diribitorium', s, u: s * 76.98, v, yaw: (s * PI) / 2, near: (a, b) => abs(b - v) < 3 && abs(a - s * 76.2) < 2.6 })),
   ...WAYS.map(({ s, m, group }) => ({ id: 'vote' + s, kind: 'vote', lot: 'northvote', s, m, group, u: s * 13.7, v: m - 5 * s, yaw: s > 0 ? 0 : PI, near: (u, v) => abs(u - s * 14) < 3.4 && abs(v - m + 3.4 * s) < 6 })),
   ...Object.entries(SEATS).flatMap(([lot, list]) => list.map((at) => { const q = seat(lot, 0, at), back = 0.08, c = cos(q.yaw), n = sin(q.yaw), u = q.x + n * 0.85, v = q.z + c * 0.85; return { id: `sit-${lot}-${at}`, kind: 'sit', lot, u, v, yaw: q.yaw, lens: at > 0.6 ? -1 : 1, on: { u: q.x + n * back, v: q.z + c * back, y: q.y }, near: (a, b) => hypot(a - u, b - v) < 4 } })),
+  ...MORE.flatMap((m) => m.stations),
 ]
-export const lookFrom = { caulk: [-2, 0.3, 7], windlass: [2.2, 0.5, 13, 0.15], sort: [-1.95, 0.42, 10.5], vote: [-2.35, 0.34, 11], cast: [-2.2, 0.08, 11.5], sit: [-2.65, 0.5, 8], balbus: [-2.85, 0.74, 8.5, -0.1] } // the lens: turned from the way he looks (minus: on his right), tilt, distance, and how far the picture moves up
+export const lookFrom = { caulk: [-2, 0.3, 7], windlass: [2.2, 0.5, 13, 0.15], sort: [-1.95, 0.42, 10.5], vote: [-2.35, 0.34, 11], cast: [-2.2, 0.08, 11.5], sit: [-2.65, 0.5, 8], balbus: [-2.85, 0.74, 8.5, -0.1], ...quay.lookFrom, ...shops.lookFrom } // the lens: turned from the way he looks (minus: on his right), tilt, distance, and how far the picture moves up
 
 export function lendStage(ctx) {
   const { p, view } = ctx
@@ -90,7 +98,7 @@ export function lendStage(ctx) {
   }
 
   // ---- Sounds, made in code on the game's own mixer (audio.js tap): wood on iron, a pawl, a tablet, a pair of hands.
-  const NOISE = { mallet: [700, 0.05, 0.5, 165], pawl: [420, 0.06, 0.35, 95], creak: [310, 0.4, 0.09, 0], tablet: [1500, 0.035, 0.2, 340], clap: [1150, 0.05, 0.42, 0], step: [240, 0.08, 0.2, 80] }
+  const NOISE = { mallet: [700, 0.05, 0.5, 165], pawl: [420, 0.06, 0.35, 95], creak: [310, 0.4, 0.09, 0], tablet: [1500, 0.035, 0.2, 340], clap: [1150, 0.05, 0.42, 0], step: [240, 0.08, 0.2, 80], ...quay.noise, ...shops.noise }
   function noise(kind, loud = 1) {
     const a = ctx.audio?.tap?.()
     if (!a) return
@@ -168,7 +176,7 @@ export function lendStage(ctx) {
     if (cur || ctx.busy()) return
     const q = here(kind)
     if (!q) return
-    cur = { q, kind, o: plan[q.lot], at: '', t: 0, n: 0, k: 0, u: q.u, v: q.v, yaw: q.yaw, y: FLOOR, phase: 0, waited: 0, quick: 0 }
+    cur = { q, kind, o: plan[q.lot], at: '', t: 0, n: 0, k: 0, u: q.u, v: q.v, yaw: q.yaw, y: q.y ?? FLOOR, phase: 0, waited: 0, quick: 0 }
     ctx.travel(without(cur.o, q.u, q.v))
     ctx.sound([294], 0.1)
   }
@@ -359,7 +367,7 @@ export function lendStage(ctx) {
     // He joins the end of the line and goes up the plank with it (routines.js `vote`), holds his tablet up, drops it in the basket, and
     // steps down on the court's side.
     vote: {
-      button: 'leave',
+      button: 'leave', moves: true,
       start(c) {
         const g = lotOf(c.o.id)?.sim.groups?.find((g) => g.places.some((b) => b.id === c.q.group))
         if (!g?.R.join) return leave()
@@ -449,6 +457,9 @@ export function lendStage(ctx) {
     },
   }
 
+  const kit = { T, P, REST, FLOOR, to, pace, swing, turnTo, bendDown, near, noise, handAt, ahead, thing: (id) => thing(id), lotOf, still, leave, finish, clamp, ease, mix, wrap, get cur() { return cur } }
+  for (const m of MORE) Object.assign(JOBS, m.jobs(kit))
+
   // ---- What lies there, and what he has changed. Drawn for as long as the lot's people are awake.
   const thing = (id) => things.get(id) || (things.set(id, { m: 0, n: 0 }), things.get(id))
   function scene(put, id) {
@@ -478,6 +489,7 @@ export function lendStage(ctx) {
           for (let i = 0; i < Math.ceil(left / 3); i++) put('tablet', B.x + 0.07 * sin(i * 2.4), FLOOR + 0.44 + 0.045 * i, B.z + 0.07 * cos(i * 2.4), i * 1.3, 0.12 * sin(i * 1.7), 0.8)
           heaps.forEach((h, j) => { for (let i = 0; i < h; i++) put('tablet', q.u + n * 0.74, 1.1 + 0.047 * i, q.v - n * HEAPS[j], q.yaw + 0.22 * sin(i * 2.1 + j), 0, 0.95) })
         }
+        JOBS[q.kind].scene?.(put, q, th, busyHere)
       }
       if (cur && cur.at && cur.q.lot === id) JOBS[cur.kind].props?.(cur, put)
     } catch (e) { console.warn(e); drop() }
@@ -496,7 +508,7 @@ export function lendStage(ctx) {
       if (hypot(p.x - o.x, p.z - o.z) > o.r + 40) continue
       if (!lotOf(o.id)) continue
       const [u, v] = within(o, p.x, p.z)
-      const q = stations.find((q) => q.lot === o.id && (!kind || q.kind === kind) && JOBS[q.kind] && !(q.kind === 'vote' && still()) && q.near(u, v)) // (with less motion the line of voters stands still)
+      const q = stations.find((q) => q.lot === o.id && (!kind || q.kind === kind) && JOBS[q.kind] && !(JOBS[q.kind].moves && still()) && q.near(u, v)) // (with less motion the line of voters stands still)
       if (q) return q
     }
     return null
