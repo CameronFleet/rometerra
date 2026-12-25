@@ -189,3 +189,24 @@ export const baths={
     return p?g.select({[key]:p}):g.wait
   }
 }
+export const widow={
+  follow:true,
+  seed({x,z}){
+    const s=doorsSave({x,z})
+    delete s.intro
+    s.xp.Brawling=xpFor(12)
+    s.bag.bread=3
+    return s
+  },
+  ready:(w,v)=>!!(w?.game || w?.targets?.[w.expected]),
+  decide:(w,v,second,g)=>{
+    if (v.ring) {
+      const d=w.decision
+      return d?.kind==='walk'?{...d,kind:'dodge',ground:true}:d||g.wait
+    }
+    const other={rope:'script',speech:'slip'}
+    const key=second && other[w.expected] || w.expected
+    const p=w.targets?.[key]
+    return p?g.select({[key]:p}):g.wait
+  }
+}

@@ -6,7 +6,7 @@ import { V, group, person, box, shape, hold, project, viewport, free } from './p
 export function door(ctx, id, at) {
   const root = group(ctx.scene,at.x,ctx.floor(at.x,at.z) ?? 0,at.z)
   root.rotation.y = at.yaw || 0
-  const stop = ctx.clearing(at,4)
+  const stop = ctx.clearing(at,4) || undefined
   const lens = new PerspectiveCamera(49,1,1,470)
   const hero = person(root,'hero',-.84,1.48)
   hero.g.rotation.y = 2.8

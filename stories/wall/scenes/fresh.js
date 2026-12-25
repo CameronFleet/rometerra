@@ -6,7 +6,14 @@ export function freshPaint(ctx) {
   const g=group(ctx.root)
   const both=ctx.flags.wall==='both'
   const left=ctx.side!=='right'
-  box(g,ivory,0,2.24,-0.56,6.2,4.48,0.14)
+  // Courses of travertine, with the whitewashed patch the sign painters work on.
+  box(g,0xb89b74,0,2.24,-0.58,6.2,4.48,0.1)
+  for(let y=0;y<5;y++) for(let x=-3;x<=2;x++) {
+    const shift=y%2 ? 0.5 : 0, w=1.0
+    if (x+shift+w/2>3.1) continue
+    box(g,[0xd9c29a,0xd0b78d,0xdfcaa4][(x*2+y*5+30)%3],x+shift+w/2,0.28+y*0.56,-0.54,w-0.04,0.52,0.1)
+  }
+  box(g,ivory,0,3.66,-0.54,both ? 4.5 : 5,1.56,0.12)
   const strokes=[]
   const names=both ? ['LUCIUS','SEGOMAR'] : ['FEROX']
   names.forEach((name,i)=>{
