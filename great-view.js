@@ -163,7 +163,7 @@ export function greatKinds() {
   const one = { ...at, cloth: 0, mark: 0, skin: 0, hair: 0, phase: 0, lean: 0, arms: 0, size: 1, round: 0, knee: 1, glow: 0, when: 0 }
   const list = [true, false].map((shaft) => new T.Mesh(g, sunlight(shaft, { value: 1 })))
   if (greats.some((o) => o.plan.crowd)) {
-    const c = crowd(T, [2, 1, 0].map((grade) => ({ ...one, grade })).concat({ ...one, grade: 2, stand: true }), { ready: [{ ...one, width: 1, heads: 1, rgb: [0, 0, 0], top: [0, 0, 0], other: [0, 0, 0] }] })
+    const c = crowd(T, [2, 1, 0, 2, 2].map((grade) => ({ ...one, grade })).concat({ ...one, grade: 2, stand: true }), { fine: 1, paths: [[[0, 0, 0], [9, 0, 0]]], ready: [{ ...one, width: 1, heads: 1, rgb: [0, 0, 0], top: [0, 0, 0], other: [0, 0, 0] }] })
     c.group.traverse((m) => m.material && list.push(m))
   }
   list.push(new T.Points(g, haloMaterial()))
@@ -342,10 +342,11 @@ function sign(q, name, s) {
   q.g.add(m)
   return m
 }
+const FINE = 48 // how many of the nearest on the seats are whole people (tools/street/kit/crowd.js)
 function* seat(q, take) {
   const { people, clumps } = take()
   yield 'frame'
-  const c = (q.crowd = crowd(T, people, { ready: clumps, paths: q.o.plan.crowd.paths?.() }))
+  const c = (q.crowd = crowd(T, people, { ready: clumps, paths: q.o.plan.crowd.paths?.(), fine: FINE }))
   c.group.traverse((m) => { if (m.material) m.material.defines.RIGID_BODY = 1 })
   c.group.userData.depthTwin = true // (never faded or doubled with the walls)
   c.share(q.full)
@@ -503,6 +504,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
       const [u, v] = within(o, eye.x, eye.z), [cu, cv] = o.crowdAt || [0, 0], off = Math.hypot(u - cu, v - cv), { far, none } = o.plan.crowd
       q.crowd.version(faded || off > none ? 'none' : off < far && sees(main) && (q.away <= (o.callers || 0) || eye.y > o.base + o.h * 0.75) ? 'near' : 'far')
       q.crowd.share(q.full)
+      q.crowd.eye(u, eye.y - o.base, v)
       q.crowd.cheer(q.cheer)
       q.crowd.lamp?.(Math.min(1, lamp))
       // A show (setCrowd) says where it is; else they look at him, if he is down there where shows are given.
@@ -582,6 +584,7 @@ export function crowdMoves(full, cheer, t, show) {
   if (!held?.crowd) return
   held.crowd.share((held.full = full)); held.crowd.cheer(cheer)
   const m = (held.mood ??= crowdMood())
+  if (show?.eye) held.crowd.eye(...show.eye)
   if (show?.jump) m.jump(show.jump)
   if (show?.jeer) m.jeer(show.jeer)
   m.frame(t === null ? 0 : Math.min(0.1, Math.max(0, t - moved)), held.crowd, { ...show, still: t === null })
