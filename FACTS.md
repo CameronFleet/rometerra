@@ -520,3 +520,49 @@ The Theatre of Pompey.
 | stageDance | Dancing belonged to the stage. | Known; the steps are ours | [Theatre of ancient Rome](https://en.wikipedia.org/wiki/Theatre_of_ancient_Rome) |
 
 Invented: the dancers, their master and his staff, the wrong turn; the two who learn a scene; that there is a rehearsal on Lucius’s day, with a few looking on from the rows; the bench on the floor, where at a show the senators’ chairs begin.
+
+## People at work: the great forums
+
+What the people in Trajan's, Caesar's, Augustus's and Nerva's forums and the Forum of Peace do, and what Lucius can do there ([living-fora.js](living-fora.js), [lend-fora.js](lend-fora.js)). Nothing is told in words but the buttons and one short line at the end. **None of these buildings stood in January 49 BC as shown**: Caesar's forum was being built, the others are 50 to 160 years later (see the buildings' own notes). So no line says that something happened here on Lucius's day.
+
+The Basilica Ulpia with its libraries, and the round court of Trajan's forum.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| rollRead | A reader holds the roll in both hands and winds it on; one column or two are open, the rest is rolled up on either side. | Known | [Scroll](https://en.wikipedia.org/wiki/Scroll) |
+| rollCase | Rolls stand upright in a round wooden case with a lid. | Known; that one stood by this table is invented | Search extracts only (Smith's Dictionary, Capsa; its pages would not open for us). |
+| rollCupboard | Rolls lie in cupboards three steps up, and staff fetch them. | The cupboards: likely, see the building's own notes. The attendant: guessed | tools/street/sources/ulpia.md |
+| copyist | One reads out, another writes it down. | Guessed for this place; copying by hand is general knowledge | No page opened. |
+| ennius | The roll Lucius reads is the Annals of Ennius. | Likely that a Roman library had it in 49 BC: a famous poem, over a century old by then | General knowledge, no page opened. Not a line of it is quoted. |
+| traianiSchool | A master teaches boys in Trajan's forum. | Known only much later and for older pupils: about AD 380 a well-known school of rhetoric, the *schola Traiani*, was in this forum. That it met in a round court is a scholar's view we know from a search extract (Marrou) | [Medievalists.net](https://www.medievalists.net/2021/09/book-production-circulation-antiquity-middle-ages/) |
+| schoolAnywhere | Lessons in colonnades and other public places; pupils write on tablets, show their work, are praised or corrected. | Known | [Education in ancient Rome](https://en.wikipedia.org/wiki/Education_in_ancient_Rome) |
+
+Invented: all the people, the order in which the boys stand up, the old man who waits, that Lucius may take a roll himself.
+
+The Forum of Caesar.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| caesarShops | Shops on the west side; a pillared hall called Basilica Argentaria. | Known, but later than 49 BC; the forum was dedicated in 46 BC | [Forum of Caesar](https://en.wikipedia.org/wiki/Forum_of_Caesar) |
+| moneyChangers | Money changers worked at stalls and shops in the forum and judged coins by sight and touch. | Known; that one had his table in this hall is likely from its name | [Banking in ancient Rome](https://en.wikipedia.org/wiki/Banking_in_ancient_Rome) |
+| coinRing | A coin is looked at, thrown down and listened to. | Known, about AD 100 | Epictetus, Discourses 1.20: the assayer uses sight, touch, smell and last hearing; "He throws the coin down, and observes the sound": [English text](http://classics.mit.edu/Epictetus/discourses.mb.txt) |
+
+Invented: the changer, those who bargain and what they bargain about, that they shake hands on it, that one of Lucius's three coins is bad.
+
+The Forum of Peace.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| peaceBeds | A planted open middle. The beds of roses. | The garden: probable. The roses: see the building's own notes | [Temple of Peace](https://en.wikipedia.org/wiki/Temple_of_Peace,_Rome), tools/street/sources/peace.md |
+| gardeners | Trained gardeners, *topiarii*, kept ornamental gardens. | Known | [Topiary](https://en.wikipedia.org/wiki/Topiary) |
+| gardenJar | Beds are hoed, cut and watered from a jar. | Likely; the tools' shapes are guessed | No page opened. |
+
+Invented: the gardeners, where they work, that Lucius waters a bed. Roses do not flower in January; the garden is shown as in summer.
+
+The Forums of Augustus and Nerva.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| petition | Somebody who writes badly has another write his request on a single sheet. | That a request could be a single sheet (*libellus*), and that one man wrote for another: known, from Egypt under Roman rule. A scribe who sits for it in this forum: guessed | [Libellus](https://en.wikipedia.org/wiki/Libellus) |
+
+Invented: the scribe, his client, what is asked (never told), the next in the queue, the carriers and sweepers, the man who looks over a roll in the bookseller's hall.
