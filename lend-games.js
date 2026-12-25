@@ -1,6 +1,6 @@
 // What Lucius does at the Stadium of Domitian, the Circus Flaminius and the Amphitheatre of Taurus: see lend.js, which takes these
 // in. Each place stands by itself, in a block of its own.
-import { TRACK } from './living-games.js'
+import { TRACK, STALLS, LONG, turnAt, digits } from './living-games.js'
 export { text } from './quests/text-games.js'
 const { sin, cos, abs, min, max, PI, floor } = Math
 const FLOOR = 0.16
@@ -89,3 +89,36 @@ makers.push(({ T, to, pace, turnTo, noise, lotOf, still, finish, ease, mix }) =>
     },
   } }
 })
+
+// ---- The Circus Flaminius: he bargains over a cloth, by fingers and faces, three rounds; no money, and nothing is bought.
+const AT = 11.7, NEAR = 12.7 // where he walks to, and where he stands, close to the counter
+STALLS.forEach(({ s, v, free }, i) => { if (free) stations.push({ id: 'haggle' + i, kind: 'haggle', lot: 'northcircus', s, stall: `northcircus-haggle-${2 * i + 1}`, u: s * AT, v, y: FLOOR, yaw: (s * PI) / 2, near: (a, b) => abs(b - v) < 3.2 && s * a > 7.5 && s * a < 14 }) })
+Object.assign(lookFrom, { haggle: [-2.4, 0.17, 10] })
+Object.assign(noise, { rustle: [2100, 0.16, 0.09, 0] })
+makers.push(({ T, to, pace, turnTo, noise, handAt, lotOf, leave, finish, ease, mix }) => ({ haggle: {
+  start(c) {
+    const g = lotOf(c.o.id)?.sim.groups.find((g) => g.does === 'haggle' && g.places[0].id === c.q.stall)
+    if (!g) return leave()
+    c.g = g; to('up')
+  },
+  end(c) { if (c.me && c.g.guest === c.me) c.g.R.quit(c.g) },
+  step(c, dt) {
+    Object.assign(T, REST)
+    if (c.at === 'up') { if (pace(c.q.s * NEAR, c.q.v, dt, 1.2, true) || c.t > 2) (c.me = c.g.R.join(c.g)), to('deal'); return }
+    c.me.t = min(LONG, c.t)
+    const b = (c.b = turnAt(c.t, c.b)), k = b.k, w = sin(c.t * 9), mine = b.who === 'buyer'
+    if (b.i !== c.beat) { c.beat = b.i; if (b.what === 'look' || b.what === 'offer') noise('rustle') }
+    if (b.what === 'look') Object.assign(T, { lean: 0.32 * k, nod: 0.12, rx: mix(-0.5, -0.08 + 0.08 * sin(c.t * 5), k), ry: mix(0.77, 1.04, k), rz: mix(0.05, 0.8, k) })
+    else if (b.what === 'offer') Object.assign(T, { lean: 0.1 * k, rx: mix(-0.5, -0.34, k), ry: mix(0.77, 1.62 + 0.03 * w, k), rz: mix(0.05, 0.42, k), lx: 0.44, ly: 0.86, lz: 0.12, nod: -0.05 * k })
+    else if (b.what === 'shock') Object.assign(T, { lean: -0.12 * k, rx: mix(-0.53, -0.72, k), lx: mix(0.53, 0.72, k), ry: mix(0.77, 1.75, k), ly: mix(0.77, 1.75, k), rz: 0.2 * k, lz: 0.2 * k, look: 0.35 * k * sin(c.t * 7) })
+    else if (b.what === 'away') T.look = -0.7 * ease((b.f - 0.45) / 0.2) * (1 - ease((b.f - 0.85) / 0.15))
+    else if (b.what === 'call') Object.assign(T, { rx: -0.2, lx: 0.2, ry: 1.08, ly: 1.02, rz: 0.26, lz: 0.28, lean: -0.05 }) // (arms folded: he lets him talk)
+    else if (b.what === 'end') Object.assign(T, { rx: mix(-0.53, -0.62, k), lx: mix(0.53, 0.62, k), ry: mix(0.77, 1.2, k), ly: mix(0.77, 1.2, k), rz: 0.05 + 0.3 * k, lz: 0.05 + 0.3 * k, look: 0.25 * k * sin(c.t * 5) })
+    else if (!mine) Object.assign(T, { lx: 0.44, ly: 0.86, lz: 0.12, lean: 0.03, nod: 0.05 * sin(c.t * 3) })
+    // Half a turn and two steps away, till he is called back.
+    if (b.what === 'away' && b.f < 0.8) { turnTo(c.q.yaw + c.q.s * 2.2 * (b.f < 0.4 ? 1 : 0.8), dt, 6); if (b.f < 0.45) pace(c.q.s * (NEAR - 0.8), c.q.v, dt, 1.1, true) }
+    else { pace(c.q.s * NEAR, c.q.v, dt, 1.1, true); turnTo(c.q.yaw, dt, 6) }
+    if (c.t >= LONG) finish()
+  },
+  props(c, put) { if (c.at === 'deal' && c.b?.n && c.b.who === 'buyer' && c.b.k > 0.6) { const h = handAt(-1, 0.42); digits(put, c.b.n, h.x, h.y + 0.04, h.z, c.yaw, 2 * c.b.k) } },
+} }))

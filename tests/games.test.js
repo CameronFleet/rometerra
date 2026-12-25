@@ -44,3 +44,12 @@ test('the jumper lands in the dug earth', () => {
   run(w, 40, () => { const o = w.poseOf(q); high = Math.max(high, o.y); low = Math.min(low, q.z) })
   assert.ok(high > 0.8 && high < 1.4, 'he leaps ' + high); assert.ok(low > 22.5 && low < 37.5, 'he lands at ' + low)
 })
+
+// ---- The Circus Flaminius
+test('every stall has its seller; two are free for Lucius, and he waves after him', async () => {
+  const { STALLS, LONG } = await import('../living-games.js'), w = make(lot('northcircus')), all = w.groups.filter((g) => g.does === 'haggle')
+  assert.equal(all.length, STALLS.length); assert.equal(all.filter((g) => g.free).length, 2)
+  const g = all.find((g) => g.free), q = g.members[0], me = g.R.join(g), kinds = {}
+  run(w, LONG, (t) => { me.t = t; const o = w.poseOf(q); g.R.prop(q, o, (k) => (kinds[k] = (kinds[k] || 0) + 1)) })
+  assert.ok(kinds.bolt && kinds.finger, 'no cloth or no fingers'); g.R.quit(g); run(w, 1); assert.ok(handOf(w.poseOf(q), 1, q.size).y > 1.7, 'he does not wave')
+})

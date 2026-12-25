@@ -2,10 +2,13 @@
 export const text = {
   race: ['Run a length', 'Against two'],
   stride: ['Stride', 'Tap in time'],
+  haggle: ['Haggle', 'With your hands'],
   halt: {
     race: 'Leave the race',
+    haggle: 'Walk off',
   },
   done: {
     race: 'A full length. You’ll feel that tomorrow.',
+    haggle: 'No sale. He enjoyed that as much as you did.',
   },
 }

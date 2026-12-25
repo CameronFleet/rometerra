@@ -150,3 +150,98 @@ goods.push((one, { W, PALE, BRONZE }) => {
   one('goal', (m) => { m.box(0, 0.95, 0, 0.12, 1.9, 0.12, 0, 1, PALE); m.box(0, 1.96, 0, 0.2, 0.12, 0.2, 0, 1, 0xe2b45c); for (const y of [0.5, 1.15]) m.box(0, y, 0, 0.14, 0.26, 0.14, 0, 1, 0xc8402c); m.box(0, 0.05, 0, 0.4, 0.1, 0.4, 0, 0.9, W) })
   one('chalk', (m) => m.quad([-0.75, 0, 0.09], [0.75, 0, 0.09], [0.75, 0, -0.09], [-0.75, 0, -0.09], 0, 1, 0xfffaf0))
 })
+
+// ---------------------------------------------------------------- The Circus Flaminius: stalls along both edges, a platform for speakers.
+// A bargain by hands and fingers, T seconds long: who, what, how many fingers. The buyer is one of the people, or Lucius (lend-games.js).
+export const BARGAIN = [[1.4, 'both', 'look'], [2, 'buyer', 'offer', 2], [2.1, 'seller', 'no', 5], [1.5, 'buyer', 'shock'], [1.9, 'buyer', 'offer', 3], [2.1, 'seller', 'heart', 4], [2, 'buyer', 'away'], [1.7, 'seller', 'call'], [2.3, 'both', 'end']]
+export const LONG = BARGAIN.reduce((n, b) => n + b[0], 0)
+// What goes on at second t: k rises and falls over the turn, f runs from 0 to 1.
+export const turnAt = (t, out = {}) => { let u = clamp(t, 0, LONG - 0.001), i = 0; while (u >= BARGAIN[i][0]) u -= BARGAIN[i++][0]; const [T, who, what, n = 0] = BARGAIN[i]; return Object.assign(out, { i, who, what, n, f: u / T, k: ease(u / 0.35) * (1 - ease((u - T + 0.35) / 0.35)) }) }
+// n fingers up from a hand at (x, y, z); yaw: the way he looks who shows them; k: how big.
+export const digits = (put, n, x, y, z, yaw, k = 1) => { for (let i = 0; i < n; i++) { const d = i - (n - 1) / 2; put('finger', x + 0.045 * k * d * cos(yaw), y, z - 0.045 * k * d * sin(yaw), yaw, 0, k, -0.16 * d) } }
+// The stalls: s the side, v along it. free: nobody buys there, he waits for Lucius.
+export const STALLS = [{ s: 1, v: 3.1, free: true }, { s: 1, v: 62.9 }, { s: 1, v: 78.1, free: true }, { s: -1, v: 28.1 }, { s: -1, v: -46.9 }]
+const SELL = 15.45, BUY = 12.75, TOP = 0.92 // how far from the middle they stand; the counter's top
+places.northcircus = { list: () => [
+  ...STALLS.flatMap(({ s, v, free }, i) => [
+    { id: 'northcircus-haggle-' + (2 * i + 1), x: s * SELL, z: v, y: FLOOR, yaw: (-s * PI) / 2, does: 'haggle', role: 'seller', stays: true, look: man([GREEN, BLUE, GOLD, WINE, RED][i]), first: i < 3 },
+    ...(free ? [] : [{ id: 'northcircus-haggle-' + (2 * i + 2), x: s * BUY, z: v, y: FLOOR, yaw: (s * PI) / 2, does: 'haggle', role: 'buyer', stays: true, with: 'northcircus-haggle-' + (2 * i + 1), look: man([WOOL, WOOL, GOLD, GREEN, BLUE][i]), first: i === 1 }]),
+  ]),
+  { id: 'northcircus-speak-20', x: 14.7, z: -29.5, y: 1.97, yaw: -PI / 2, does: 'speak', role: 'speaker', stays: true, look: gown(), first: true },
+  ...[[8.4, -32.6], [7.2, -30.9], [8.6, -29], [7, -27.4], [8.3, -26]].map(([x, z], i) => ({ id: 'northcircus-speak-' + (21 + i), x, z, y: FLOOR, yaw: PI / 2, does: 'speak', role: 'hears', stays: true, with: 'northcircus-speak-20', look: i % 2 ? gown([0, WOOL, 0, 0xf4ead2][i]) : man([BLUE, 0, GOLD, 0, GREEN][i]), first: i < 3 })),
+  { id: 'northcircus-carry-30', x: 0, z: 66, y: FLOOR, yaw: PI, does: 'carry', load: 'basket', path: [[0, 66], [2, 22], [9.4, 7.4]], look: man(RUST) },
+  { id: 'northcircus-sweep-31', x: -9.4, z: 38, y: FLOOR, yaw: PI, does: 'sweep', path: [[-9.4, 38], [-9.4, 33]], look: man(WINE) },
+  ...[-1, 1].map((s, i) => ({ id: 'northcircus-argue-' + (32 + i), x: -3.6 + s * 0.65, z: 52, y: FLOOR, yaw: (-s * PI) / 2, does: 'argue', stays: true, with: 'northcircus-argue-' + (33 - i), look: man([BLUE, GOLD][i]) })),
+  { id: 'northcircus-walk-34', x: -8.6, z: -20, y: FLOOR, yaw: 0, does: 'walk', path: [[-8.6, -40], [-8.4, 22], [-9, 60]], look: gown() },
+] }
+const b0 = {}
+routines.haggle = { // place.role: 'seller', 'buyer'. join(g): Lucius bargains with a seller who stands alone; he moves g.guest.t on, up to LONG. quit(g)
+  stay: [600, 900], group: 1, most: 2, works: true,
+  start(g) { g.free = g.places.length < 2; g.u = g.t % (LONG + 6); g.guest = null; g.bye = 9; g.mates = true },
+  join(g) { return (g.guest = { t: 0 }) },
+  quit(g) { g.guest = null; g.bye = 0; g.u = LONG },
+  step(g, dt) { g.bye += dt; g.u = (g.u + dt) % (LONG + 6) },
+  now: (g) => (g.guest ? g.guest.t : g.free ? -1 : g.u < LONG ? g.u : -1),
+  pose(q, o, g) {
+    const S = q.size, seller = q.place.role === 'seller', t = routines.haggle.now(g)
+    idle(q, o)
+    if (t < 0) { // between two customers
+      if (!seller) { o.lean = 0.24; hand(o, 1, from(o, 0.62, 0.15 + 0.2 * sin(q.t * 0.7), o.y + 0.96), S); o.head = 0.4 * sin(q.t * 0.7); return }
+      if (g.bye < 2.2) { const k = ease(g.bye / 0.3) * (1 - ease((g.bye - 1.7) / 0.5)); o.armR = mix(o.armR, -2.5, k); o.elbR = -0.5 + 0.35 * k * sin(q.t * 9); o.outR = 0.25; return } // (a wave after him)
+      const u = q.t % 13, cry = ease((u - 7.5) / 0.4) * (1 - ease((u - 11) / 0.5)), tidy = 1 - ease((u - 6.6) / 0.6) + ease((u - 12) / 0.8)
+      if (tidy > 0.02) { o.lean = 0.3 * tidy; for (const s of [1, -1]) hand(o, s, from(o, 0.6, s * 0.2 + 0.34 * sin(q.t * 0.9), TOP + 0.24 + 0.05 * sin(q.t * 3.6 + s)), S) }
+      else { arms(o, -1.1 - 0.25 * sin(q.t * 4), -0.6, 0.55 * cry); o.armL = mix(-0.2, -2.1, cry); o.elbL = mix(-0.2, -1.5, cry); o.head = 0.6 * sin(q.t * 0.9) } // (calls his wares, a hand by his mouth)
+      return
+    }
+    const b = turnAt(t, b0), mine = b.who === q.place.role, k = b.k, w = sin(q.t * 9)
+    if (b.what === 'look') { // the cloth across his arms; the other feels it
+      if (seller) { o.lean = 0.12 + 0.12 * k; for (const s of [1, -1]) hand(o, s, from(o, 0.5 + 0.2 * k, s * 0.24, o.y + 1.12 * S), S) }
+      else { o.lean = 0.3 * k; hand(o, 1, from(o, 0.45 + 0.3 * k, 0.1 + 0.08 * sin(q.t * 4), o.y + 1.12 * S), S) }
+    } else if (b.what === 'offer' || b.what === 'no' || b.what === 'heart') {
+      if (mine) {
+        o.lean = 0.1 * k; hand(o, 1, between3(from(o, 0.3, 0.3, o.y + 1 * S, {}), from(o, 0.45, 0.24, o.y + (1.62 + 0.03 * w) * S, {}), k), S)
+        if (b.what === 'heart') hand(o, -1, from(o, 0.24, 0.02, o.y + 1.3 * S), S)
+        if (b.what === 'no') (o.head = 0.45 * k * sin(q.t * 8)), (o.lean = -0.08 * k), (o.armL = -0.5 * k), (o.elbL = -1), (o.outL = 0.5 * k)
+      } else { o.head = 0; if (seller) arms(o, -0.55, -1.75, -0.25); else (o.armL = -0.35), (o.elbL = -1.35), (o.outL = 0.42) }
+    } else if (b.what === 'shock' && mine) { arms(o, mix(-0.1, -2.35, k), mix(-0.15, -0.5, k), 0.45 * k); o.lean = -0.14 * k; o.head = 0.2 * sin(q.t * 7) }
+    else if (b.what === 'away' && mine) { const a = ease(b.f / 0.35) * (1 - ease((b.f - 0.85) / 0.15)); o.yaw += 2.3 * a; o.X += 0.35 * a * sin(o.yaw); o.Z += 0.35 * a * cos(o.yaw); stride(o, q.t * 5, b.f < 0.4 ? 0.7 : 0); o.head = -0.6 * ease((b.f - 0.5) / 0.2) }
+    else if (b.what === 'call' && mine) { o.lean = 0.3 * k; hand(o, 1, from(o, 0.62, 0.2, o.y + (1.5 + 0.14 * sin(q.t * 8)) * S), S); o.armL = mix(o.armL, -1.2, k); o.elbL = -0.5 }
+    else if (b.what === 'end') {
+      if (g.guest) (seller ? (arms(o, mix(-0.1, -0.75, k), -1.15, 0.75 * k), (o.head = 0.3 * sin(q.t * 6))) : 0) // (no deal: a shrug)
+      else { o.lean = 0.42 * k; hand(o, 1, from(o, 1.05, 0.02, o.y + (1.18 + 0.05 * w * k) * S), S) } // (hand in hand over the counter)
+    }
+  },
+  prop(q, o, put, g = q.place.group) {
+    const t = routines.haggle.now(g), S = q.size, seller = q.place.role === 'seller'
+    if (t < 0) return void (seller && put('bolt', o.X + 0.95 * sin(o.yaw), TOP + 0.1, o.Z + 0.95 * cos(o.yaw), o.yaw))
+    const b = turnAt(t, b0)
+    if (seller) { if (b.what === 'look') { const r = handOf(o, 1, S), l = handOf(o, -1, S); put('bolt', (r.x + l.x) / 2, (r.y + l.y) / 2 + 0.08, (r.z + l.z) / 2, o.yaw) } else put('bolt', o.X + 0.95 * sin(o.yaw), TOP + 0.1, o.Z + 0.95 * cos(o.yaw), o.yaw) }
+    if (b.n && b.who === q.place.role && b.k > 0.6) { const h = handOf(o, 1, S); digits(put, b.n, h.x, h.y + 0.02, h.z, o.yaw, 1.5 * b.k) }
+  },
+}
+routines.speak = { // one speaks from the platform, the others hear him: they nod, and now and then an arm goes up or they clap
+  stay: [600, 900], group: 2, most: 9, works: true, T: 21,
+  pose(q, o, g) {
+    const u = g.t % 21, S = q.size, cheer = ease((u - 15.5) / 0.5) * (1 - ease((u - 19.5) / 0.7))
+    idle(q, o)
+    if (q.place.role === 'speaker') {
+      const n = floor(g.t / 4.2) % 4, v = (g.t % 4.2) / 4.2, k = ease(v * 5) * (1 - ease(v * 5 - 4)) * (1 - cheer), b = sin(g.t * 4.6), at = from(o, 0.3, -0.12, o.y + 1.12 * S, {})
+      o.yaw += 0.4 * sin(g.t * 0.35); o.head = 0.35 * sin(g.t * 0.6); hand(o, -1, at, S) // (his left holds the gown's fold)
+      if (n === 0) (o.armR = mix(-0.3, -1.5 + 0.12 * b, k)), (o.elbR = mix(-0.4, -0.25, k)), (o.outR = 0.45 * k)
+      else if (n === 1) (o.armR = mix(-0.3, -2.6 + 0.14 * b, k)), (o.elbR = mix(-0.4, -0.3, k)), (o.lean = -0.08 * k)
+      else if (n === 2) (o.armR = mix(-0.3, -1.05 + 0.3 * b, k)), (o.elbR = mix(-0.4, -0.7, k)), (o.lean = 0.16 * k)
+      else { const l = from(o, 0.24, 0.05, o.y + 1.32 * S, {}); hand(o, 1, between3(from(o, 0.2, 0.32, o.y + 0.95 * S, {}), l, k), S) }
+      return
+    }
+    const me = g.members.indexOf(q), a = g.places[0]
+    o.yaw = atan2(a.x - o.X, a.z - o.Z); o.head = 0.12 * sin(q.t * 0.5 + q.seed)
+    const nod = ease(sin(q.t * 0.8 + me * 2) * 4 - 2.6); o.lean += 0.07 * nod * (1 + sin(q.t * 6))
+    if (!cheer) return
+    if (me % 2) (o.armR = mix(o.armR, -2.75 + 0.15 * sin(q.t * 7), cheer)), (o.elbR = mix(o.elbR, -0.2, cheer))
+    else { const w = abs(sin(q.t * 9 + me)); o.lean = 0.1; for (const s of [1, -1]) hand(o, s, from(o, 0.42, s * (0.03 + 0.14 * w * cheer), o.y + 1.24 * S), S) }
+  },
+}
+goods.push((one) => {
+  one('finger', (m) => m.box(0, 0.06, 0, 0.032, 0.13, 0.035, 0, 1, 0xd99a68))
+  one('bolt', (m) => { m.box(0, 0, 0, 0.62, 0.13, 0.34, 0, 1, 0x2f7391); m.box(0, 0.075, 0, 0.62, 0.02, 0.34, 0, 1.1, 0x3f8aa8); m.quad([-0.31, 0.02, 0.18], [0.31, 0.02, 0.18], [0.31, -0.22, 0.2], [-0.31, -0.2, 0.2], 0, 1, 0x2f7391); m.box(0, -0.2, 0.2, 0.62, 0.05, 0.015, 0, 1, 0xe8a938) }) // (a folded cloth, one end hanging)
+})
