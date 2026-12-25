@@ -114,12 +114,12 @@ const MORE = [quay, shops, forum, baths, walks, games, halls, fora, trade, homes
 const PLACES = Object.assign({ navalia: { list: navalia }, diribitorium: { list: diribitorium }, northvote: { list: northvote }, odeum: { list: odeum, laid: 0.09 }, balbus: { list: balbus, laid: 0.09 } }, ...MORE.map((m) => m.places))
 for (const m of MORE) Object.assign(ROUTINES, m.routines), THINGS.push(m.things)
 export const groundOf = (o, base, laid) => {
-  const c = cos(o.yaw), s = sin(o.yaw), X = (u, v) => o.x + u * c + v * s, Z = (u, v) => o.z + v * c - u * s
+  const c = cos(o.yaw || 0), s = sin(o.yaw || 0), X = (u, v) => o.x + u * c + v * s, Z = (u, v) => o.z + v * c - u * s
   return { open: (u, v) => walkable(round(X(u, v)), round(Z(u, v))), floor: (u, v) => max(laid, elevation(X(u, v), Z(u, v)) - base + 0.09) }
 }
 export const living = Object.entries(PLACES).flatMap(([id, { list, laid = FLOOR, ground = (o, base) => groundOf(o, base, laid), base: height = (o) => elevation(o.x, o.z) }]) => {
   const o = PLAN && objects.find((q) => q.kind === id)
   if (!o) return [] // (on the first, small map these buildings are smaller and drawn another way: nobody there)
   const base = height(o)
-  return [{ id, x: o.x, z: o.z, yaw: o.yaw, base, reach: max(o.w, o.d) / 2 + 1, list: list(), ground: () => ground(o, base) }]
+  return [{ id, x: o.x, z: o.z, yaw: o.yaw || 0, base, reach: max(o.w, o.d) / 2 + 1, list: list(), ground: () => ground(o, base) }]
 })

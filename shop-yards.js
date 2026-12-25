@@ -1,4 +1,4 @@
-// The yards of the workshops whose people really work (living-shops.js): eastpress, northviminal, westkiln, eastkilns, and two of living-games.js. Pure, no imports.
+// The yards of the workshops whose people really work (living-shops.js): eastpress, northviminal, westkiln, eastkilns, two of living-games.js and those of living-trade.js. Pure, no imports.
 //   yards  { id: (u, v) => may one stand there? }, whole metres from the lot's middle, z to the street. Everything else on these lots
 //          stays closed. world.js opens this ground, on the big map only; the lots aren't turned.
 //   carve  takes out of the baked pieces (kit-farms-near.js) the still figures, the bar and stones of the mill, the bars in the presses'
@@ -17,6 +17,12 @@ export const yards = {
   westdyers: (u, v) => gate(u, v) || (within(u, -8, 11) && v === 8) || (abs(u) === 4 && within(v, 5, 8)) || (abs(u) <= 4 && within(v, 1, 5) && hypot(u, v - 3) > 0.9) || (abs(u) <= 11 && within(v, 1, 2)),
   // (between the two racks of shields; round the lamp, the paint pots and the two blocks)
   eastshields: (u, v) => (abs(u) <= 8 && within(v, 7, 8)) || (abs(u) <= 3 && within(v, 5, 8) && !(within(u, -2, 0) && v === 6)),
+  // (the front of the ferryman's yard, up to where the skiff comes in)
+  westferry: (u, v) => within(u, -1, 6) && within(v, 5, 8) && !(u > 3 && v > 6),
+  // (in by the wagon gate, beside the two harnessed mules)
+  eastrelay: (u, v) => (abs(u) <= 2 && within(v, 9, 11)) || (within(u, -2, 4) && within(v, 3, 8)),
+  // (the front edge of the granary's yard, round the foot of the ramp)
+  eastgranary: (u, v) => within(u, -6, 8) && within(v, 9, 10),
 }
 // Open street and square where living people stand for good: the passers-by walk round them. { a great building's id: [[u, v, metres round it]] }
 export const kept = {
@@ -30,7 +36,11 @@ const mill = (x, y, z) => { const a = x - MILL.x, b = z - MILL.z, X = abs(a * c 
 const presser = (X, edge) => (x, y, z) => within(z, 6.8, 8) && ((within(x, edge, X + 0.55) && within(y, 0, 2.5)) || (within(x, X - 1, edge) && within(y, 1.55, 1.95)))
 const spikes = (x, y, z) => abs(abs(x) - 6.6) < 0.93 && within(y, 0.75, 2.1) && within(z, 7.2, 8.15)
 const pole = (x, y, z) => { const t = (4 - z) / 1.1; return z > 2.75 && z < 4.15 && hypot(x + 6.1 - 0.4 * t, y - 1.9 + 0.5 * t) < 0.13 }
+const ramp = (z) => 2.34 - (z - 4.8) * 0.533
 const CUT = {
+  'farm-relay': [(x, y, z) => hypot(x - 1.8, z - 3) < 0.85 && within(y, 0.07, 2.6)],
+  'farm-granary': [(x, y, z) => abs(x) < 0.95 && within(z, 5.7, 7.5) && y > ramp(z) + 0.15 && y < 4.2],
+  'farm-ferry': [(x, y, z) => hypot(x - 2.4, z - 5.2) < 0.85 && within(y, 0.07, 2.6)],
   'farm-weavers': [-7.4, 3.4].map((X) => (x, y, z) => abs(x - X) < 0.9 && within(z, -1.35, 0.35) && within(y, 3.82, 5.95)),
   'farm-dyers': [(x, y, z) => abs(x + 6) < 0.9 && within(z, 1.7, 3.09) && within(y, 0.04, 2.3), pole],
   'farm-shields': [(x, y, z) => within(x, 1.1, 2.95) && within(z, 2.75, 4.35) && within(y, 0.04, 2.3)],
