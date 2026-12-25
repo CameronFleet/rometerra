@@ -15,8 +15,8 @@ const { saveFile } = await import('../mapsave.js')
 const { smooth } = await import('../movement.js')
 const { living } = await import('../living.js')
 const { createRoutines } = await import('../routines.js')
-const lotAt = (id) => { const o = districts.find((q) => q.id === id); return { ...o, c: Math.cos(o.yaw), s: Math.sin(o.yaw) } }
-const awake = (id) => { const l = living.find((o) => o.id === id), g = l.ground(); return { sim: createRoutines(l.list, { open: g.open, floor: g.floor, reach: l.reach, seed: 1 }), base: 0, extra: null } }
+const lotAt = (id) => { const o = districts.find((q) => q.id === id) || living.find((q) => q.id === id); return { ...o, c: Math.cos(o.yaw), s: Math.sin(o.yaw) } }
+const awake = (id) => { const l = living.find((o) => o.id === id), g = l.ground(); return { sim: createRoutines(l.list, { open: g.open, floor: g.floor, reach: g.reach || l.reach, seed: 1 }), base: 0, extra: null } }
 const joint = () => ({ rotation: { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }) } }, position: { x: 0, y: 0, z: 0 } })
 function figure() { const limbs = [0, 1, 2, 3].map(joint); return { g: joint(), rig: joint(), body: joint(), head: joint(), limbs, joints: [0, 1, 2, 3].map(joint), weapon: { visible: true }, buckler: { visible: true } } }
 function setUp(id, seed = 0) {
@@ -131,7 +131,7 @@ test('an arm puts the hand where it is wanted', () => {
 })
 
 test('Stop says how: every work he can stop has its own words, short enough for the button', async () => {
-  const all = Object.assign({}, ...(await Promise.all(['living', 'shops', 'quay'].map(async (k) => (await import(`../quests/text-${k}.js`)).text.halt))))
+  const all = Object.assign({}, ...(await Promise.all(['living', 'shops', 'quay', 'forum', 'baths', 'walks', 'games'].map(async (k) => (await import(`../quests/text-${k}.js`)).text.halt))))
   for (const kind of new Set(stations.map((q) => q.kind))) if (kind !== 'sit') assert.ok(all[kind], kind)
   for (const [kind, line] of Object.entries(all)) assert.ok(line.length <= 16, `${kind}: ${line}`)
 })
