@@ -77,7 +77,7 @@ export function work(ctx,view,root,state,action,finish) {
       }
     })
   }
-  const bay=id==='gold' || id==='silver' || id==='sack'
+  const bay=['gold','silver','recover','sack'].includes(id)
   if(bay) inspection(root,id)
   if(table) {
     desk()
