@@ -59,7 +59,7 @@ export const stations = [
   ...[5, 7].map((i) => { const m = -48.125 + 8 * i; return { id: 'windlass' + i, kind: 'windlass', lot: 'navalia', m, u: m + 1, v: HUB.z + 1.1, yaw: PI, near: (u, v) => abs(u - m - 0.8) < 3 && v < -NAV.z + 5.4 && v > -NAV.z } }),
   ...TABLES.map(([s, v], i) => ({ id: 'sort' + i, kind: 'sort', lot: 'diribitorium', s, u: s * 76.98, v, yaw: (s * PI) / 2, near: (a, b) => abs(b - v) < 3 && abs(a - s * 76.2) < 2.6 })),
   ...WAYS.map(({ s, m, group }) => ({ id: 'vote' + s, kind: 'vote', lot: 'northvote', s, m, group, u: s * 13.7, v: m - 5 * s, yaw: s > 0 ? 0 : PI, near: (u, v) => abs(u - s * 14) < 3.4 && abs(v - m + 3.4 * s) < 6 })),
-  ...Object.entries(SEATS).flatMap(([lot, list]) => list.map((at) => { const q = seat(lot, 0, at), back = 0.33, c = cos(q.yaw), n = sin(q.yaw), u = q.x + n * 1.1, v = q.z + c * 1.1; return { id: `sit-${lot}-${at}`, kind: 'sit', lot, u, v, yaw: q.yaw, on: { u: q.x + n * back, v: q.z + c * back, y: q.y }, near: (a, b) => hypot(a - u, b - v) < 4 } })),
+  ...Object.entries(SEATS).flatMap(([lot, list]) => list.map((at) => { const q = seat(lot, 0, at), back = 0.08, c = cos(q.yaw), n = sin(q.yaw), u = q.x + n * 0.85, v = q.z + c * 0.85; return { id: `sit-${lot}-${at}`, kind: 'sit', lot, u, v, yaw: q.yaw, on: { u: q.x + n * back, v: q.z + c * back, y: q.y }, near: (a, b) => hypot(a - u, b - v) < 4 } })),
 ]
 const lookFrom = { caulk: [-1.75, 0.22, 9], windlass: [2.2, 0.5, 13, 0.15], sort: [-1.95, 0.42, 10.5], vote: [-2.35, 0.34, 11], cast: [-2.2, 0.08, 11.5], sit: [0.5, 0.2, 11] } // the lens: turned from the way he looks (minus: on his right), tilt, distance, and how far the picture moves up
 
