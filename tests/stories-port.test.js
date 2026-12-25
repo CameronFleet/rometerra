@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Group } from 'three'
+import { markObject } from './fixtures/stories/touch.js'
 import { runtime } from '../stories/runtime.js'
 import { registerStories } from '../stories/engine.js'
 import { doorsSave } from './m2-doors-fixture.js'
@@ -82,10 +83,11 @@ test('Rome and Ostia share a goal, never a live scene or a stale crossing callba
   Object.assign(p,path.at(-1))
   destination.arrival()
   assert.equal(leg(p,r.goal), null)
-  assert.equal(r.line[2], 'Mark')
+  assert.equal(r.line[2], 'Hint')
   assert.ok(last.scene.parent && last.scene.children.length)
   assert.ok(Number.isFinite(last.floor(port.x,port.z)))
-  r.advance()
+  r.frame(.1)
+  markObject(r, host.view)
   await r.ready
   const before = restore(files.get('save'), null)
   assert.equal(before.receipts.stories.slots.reed.data.mark, 'basket')

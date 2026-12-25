@@ -1,4 +1,4 @@
-// Run via joint/check.mjs. The two fixture slots and the accelerated arena
+// Run via joint2/check.mjs. The fixture slots and the accelerated arena
 // clock exist only in responses from this loopback server.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -8,15 +8,15 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { types, publicFiles, devFiles, manifest, songs } from '../files.js'
-import { restore, saveKey } from '../game.js'
+import { restore, saveKey, money, salePrice } from '../game.js'
 import { saveFile } from '../mapsave.js'
 import { xpFor } from '../xp.js'
 import { nearest } from '../world.js'
 import { PLACE } from '../aerarium.js'
 import { quests } from '../quests/index.js'
-import { doorsSave } from './m2-doors-fixture.js'
 import { arenaPlay } from './arena-bot.js'
-import { reed, clay, quayReed, harbourClay } from './fixtures/stories/play.js'
+import { doorsSave } from './m2-doors-fixture.js'
+import { marketReed, marketClay, quayReed, harbourClay, treasury, convertedTreasury } from './fixtures/stories/play.js'
 
 const game = new URL('../', import.meta.url)
 const lane = new URL('../', game)
@@ -53,15 +53,35 @@ const server = createServer(async (req, res) => {
     let data
     if (file === 'voice-index.js') data = manifest
     else if (file === 'music-list.js') data = songs
-    else if (test && /^stories\/(reed|clay)\/story\.js$/.test(file)) {
+    else if (test && /^stories\/(reed|clay|treasury)\/story\.js$/.test(file)) {
       const id = file.split('/')[1]
-      const key = port ? { reed: 'quayReed', clay: 'harbourClay' }[id] : id
+      const key = id === 'treasury' ? id : port ? { reed: 'quayReed', clay: 'harbourClay' }[id] : { reed: 'marketReed', clay: 'marketClay' }[id]
       data = "export { " + key + " as story } from '../../" + trial + "play.js'"
     } else {
       if (!publicFiles.has(file) && !devFiles.has(file) && !/^stream-baked\/[\w-]+\.(bin|json)$/.test(file) &&
           file !== trial + 'aim.js' && !(test && ['play.js', 'dummies.js'].some(f => file === trial + f))) throw Error()
       data = await readFile(new URL(file, game))
-      if (test && file === 'stories/switch.js') data += '\nObject.assign(on, { clay: true, reed: true })\n'
+      if (test && file === 'main.js') data += `
+window.questTrial = () => notify('New quest · The old seal')
+window.batches = []
+window.deliveryTrial = () => {
+  const shown = window.shown = []
+  const batch = window.batches.push(shown)
+  for (const id of ['contract', 'level', 'quest', 'title', 'chat']) {
+    const el = document.querySelector(({ contract: '#dispatch', level: '#stamp', quest: '#notice', title: '#notice', chat: '#mpLog' })[id])
+    const show = () => {
+      shown.push(id)
+      if (id === 'level') showStamp(['Scribing'])
+      else if (id === 'quest' || id === 'title') showNotice(el, 'New ' + id + ' · Trial', 250)
+      else if (id === 'contract') { el.textContent = 'New contract'; el.hidden = false }
+    }
+    const hide = () => { if (id === 'level' || id === 'contract') el.hidden = true }
+    if (id === 'quest' || id === 'title' || id === 'chat') notices.defer(show, hide, .25)
+    else notices.push({ id: id + batch, show, hide, secs: .25 })
+  }
+}
+`
+      if (test && file === 'stories/switch.js') data += '\nObject.assign(on, { clay: true, reed: true, treasury: ' + !port + ' })\n'
       if (sparrow && file === 'quests/ink-and-wax.js') data = String(data).replace('const sparrow = false', 'const sparrow = true')
       if (sparrow && file === 'stories/sparrow.js') data = fightClock(String(data))
     }
@@ -107,7 +127,7 @@ async function run(width, height, mode) {
   const port = mode === 'port'
   const fixtures = port || mode === 'fixtures', sparrow = mode === 'sparrow'
   const phone = width === 390
-  const route = port ? [quayReed, harbourClay] : [clay, reed]
+  const route = port ? [quayReed, harbourClay] : [marketClay, marketReed]
   const name = width + (fixtures ? '-stories' : sparrow ? '-sparrow' : '-doors')
   const ctx = await browser.newContext({
     viewport: { width, height }, hasTouch: true, isMobile: phone,
@@ -145,7 +165,7 @@ async function run(width, height, mode) {
   const visible = selector => el(selector).isVisible()
   const state = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), saveKey)
   const waitStep = id => page.waitForFunction(([key, i]) => JSON.parse(localStorage.getItem(key)).quests.doors.at === i, [saveKey, at(id)])
-  const verb = text => page.waitForFunction(t => document.querySelector('#advance')?.textContent === t, text, { timeout: ['Mark', 'Go', 'Colour'].includes(text) ? 25000 : 9000 })
+  const verb = text => page.waitForFunction(t => document.querySelector('#advance')?.textContent === t, text, { timeout: ['Hint', 'Go', 'Colour'].includes(text) ? 25000 : 9000 })
   const go = async () => {
     if (!await visible('#advance')) await tap('#quest')
     await tap('#advance')
@@ -173,7 +193,20 @@ async function run(width, height, mode) {
   try {
     const stall = route[0].places.stall
     const save = doorsSave({ ...nearest(fixtures ? { x: stall.x - 1, z: stall.z + 1 } : PLACE), motion: 'auto' })
-    if (port) save.flags['barge-down'] = true // use the normal repeat crossing
+    if (fixtures && !port) {
+      Object.assign(save, { x: stall.x, z: stall.z })
+      save.unlocks.push('wall:free-bouts')
+      for (const key of treasury.replaces) save.quests[key] = { at: quests[key].steps.length, done: true }
+      save.flags.title = 'scriba'
+    }
+    if (port) {
+      save.flags['barge-down'] = true
+      save.unlocks.push('water-buyer')
+      save.quests.doors = { at: 3 }
+      save.quests['st-reed'] = { at: 0 }
+      save.receipts = { stories: { v: 1, paid: { 'reed:prior': 1 },
+        slots: { reed: { token: 0, check: 0, data: {} } } } }
+    }
     if (!fixtures) {
       save.bag.tonic = 3
       if (!sparrow) save.xp.Brawling = xpFor(60) // A veteran can win the street bout in the check budget.
@@ -207,37 +240,136 @@ async function run(width, height, mode) {
           await page.waitForSelector('[data-act="storyStart ' + id + '"]')
         }
         await open()
+        assert.ok((await el('#veil').textContent()).includes(spec.start.line))
         await shot(id + '-contact')
         const before = await page.evaluate(k => localStorage.getItem(k), saveKey)
         await tap('[data-act="storyStart ' + id + '"]')
         await page.waitForFunction(who => document.querySelector('#quest strong')?.textContent === who, spec.name)
         await verb('Discuss')
-        if (first) {
+        if (first && port) {
+          const paid = await page.evaluate(async key => {
+            const [{ view }, Q, { quests }] = await Promise.all([
+              import(new URL('stories/old.js', location.href).href), import(new URL('quests.js', location.href).href), import(new URL('quests/index.js', location.href).href),
+            ])
+            const s = JSON.parse(localStorage.getItem(key))
+            const old = view(s, quests).doors.rewards
+            return [old.gold, old.dignitas, Q.started(s, 'doors'), s.quests.doors.at]
+          }, saveKey)
+          assert.deepEqual(paid, [0, 0, false, 3])
+          pass('old save retains the Doors record and cannot draw the paid wage or tier')
+        }
+        if (first && !port) {
           const copy = await page.evaluate(k => localStorage.getItem(k + '.before-stories'), saveKey)
           assert.ok(copy === before && !JSON.parse(copy).receipts?.stories)
           pass('verified pre-story recovery copy')
         }
         await go()
         await verb('Skip')
+        await page.waitForSelector('#storyCaption button:visible')
+        const quiet = async () => {
+          await page.evaluate(() => window.deliveryTrial())
+          for (const sel of ['#trail', '#radar', '#stick', '#notice', '#stamp', '#mpLog', '#questCard', '#dispatch', 'nav', '#dock'])
+            assert.equal(await visible(sel), false, sel + ' covers the story')
+          assert.deepEqual(await page.evaluate(() => window.shown), [])
+        }
+        const delivered = async () => {
+          await page.waitForFunction(() => window.batches.every(batch => batch.length >= 5), null, { timeout: 18000 })
+          for (const batch of await page.evaluate(() => window.batches))
+            assert.deepEqual(batch, ['contract', 'level', 'quest', 'title', 'chat'])
+        }
+        if (first) await quiet()
         await shot(id + '-scene')
-        if (!first) await go()
+        if (!first) await tap('#storyCaption button')
+        if (first && !port) {
+          await page.waitForSelector('body[data-story=hands] #storyCaption button')
+          assert.equal(await el('#counter').evaluate(node => node.hidden), false)
+          assert.equal(await visible('#counter'), false)
+          await tap('#storyCaption button')
+          await page.waitForSelector('#counter:visible')
+          pass('the live shop offer waits until Leave')
+          await page.waitForSelector('#quest:visible')
+          await delivered()
+          assert.equal((await state()).quests['st-' + id].at, 10)
+          await open()
+          await tap('[data-act="storyStart ' + id + '"]')
+          pass('Leave restores the controls and keeps the step')
+        }
         if (port && first) {
           await verb('Go')
+          assert.deepEqual(await page.evaluate(() => window.shown), [])
           await go()
           await tap('#veil [data-act=aboard]')
-          await verb('Mark')
+          await verb('Hint')
           await page.waitForFunction(() => !document.body.classList.contains('moving'))
           await shot('ostia')
           pass('barge and onward walk to the basket in Ostia')
-        } else await verb('Mark')
-        await go()
+        } else await verb('Hint')
+        await page.waitForSelector('body[data-story=hands][data-story-here]')
+        assert.equal(await el('#storyCaption button').textContent(), 'Leave')
+        for (const [w, h] of [[390, 844], [699, 600], [700, 600], [844, 390], [1280, 800], [width, height]]) {
+          await page.setViewportSize({ width: w, height: h })
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+          assert.equal(await page.evaluate(() => window.coveredTarget()), null)
+          assert.ok(await el('#storyCaption').evaluate(bar => {
+            const line = bar.querySelector('div'), box = bar.getBoundingClientRect()
+            if (innerWidth < 700) return bar.clientWidth >= innerWidth - 2 &&
+              line.clientHeight <= Math.ceil(2 * parseFloat(getComputedStyle(line).lineHeight))
+            return Math.abs(box.left + box.right - innerWidth) < 2 && box.width <= 560 &&
+              box.width - line.offsetWidth - bar.querySelector('button').offsetWidth < 32
+          }), 'hint width and alignment at ' + w)
+          for (const sel of ['#trail', '#radar', '#stick', '#counter', '#skillAct', '#vowChoose', 'nav', '#dock'])
+            assert.equal(await visible(sel), false, sel + ' covers hands')
+          if (w !== width) await shot(id + '-hands-' + w)
+          pass(id + ' clear touch at ' + w + 'x' + h)
+        }
+        for (const sel of ['#skillAct', '#counter', '#vowChoose']) {
+          const hidden = await el(sel).evaluate(node => {
+            const before = node.hidden
+            node.hidden = false
+            const quiet = getComputedStyle(node).display === 'none'
+            node.hidden = before
+            return quiet
+          })
+          assert.ok(hidden, sel + ' covered the step')
+        }
+        pass('shop, temple and shrine prompts held at the step')
+        await shot(id + '-object')
+        assert.equal((await state()).quests['st-' + id].at, 10)
+        const together = async () => {
+          const gaps = await page.evaluate(() => window.companionDistances())
+          assert.equal(gaps.length, 2)
+          assert.ok(gaps.every(d => d < 4))
+        }
+        await together()
+        await page.touchscreen.tap(width / 2, height / 2)
+        await page.waitForSelector('body[data-story=ring] #storyCaption button:visible')
+        if (first) await quiet()
+        await shot(id + '-practice')
+        if (first) {
+          await page.evaluate(() => { window.trialDefeat = true })
+          await page.touchscreen.tap(width / 2, height / 2)
+          await page.waitForSelector('body[data-story=retry]')
+          assert.deepEqual(await page.locator('button:visible').allTextContents(), ['Retry', 'Leave'])
+          assert.equal((await state()).quests['st-' + id].at, 10)
+          await shot(id + '-retry')
+          await tap('#storyCaption button')
+          await page.waitForSelector('body[data-story=ring]')
+          pass('defeat offers only Retry and Leave, retry returns to the ring')
+        }
+        await page.touchscreen.tap(width / 2, height / 2)
         await verb('Colour')
+        if (first) {
+          await delivered()
+          pass('notices and cards held during scene and ring, each released once')
+        }
+        pass(id + ' hint leaves the object for a tap through the held lens')
         assert.equal((await state()).receipts.stories.slots[id].data.mark, spec.actions[1].needs.object)
         if (first) {
           await page.reload({ waitUntil: 'domcontentloaded' })
           await begin()
           await verb('Colour')
-          pass(id + ' checkpoint resumes after reload')
+          await together()
+          pass(id + ' checkpoint and both companions resume after reload')
         }
         if (first && !port) {
           await tap('#untrack')
@@ -250,18 +382,147 @@ async function run(width, height, mode) {
         }
         await go()
         await tap('#veil [data-act="storyChoice blue"]')
-        await verb('Sell')
+        await verb('Tell')
         await go()
         await verb('Leave')
-        await go()
+        if (first) await go()
+        else {
+          if (phone) await tap('#storySkip')
+          else {
+            await tap('[data-dock="Journal"]:visible, [data-open="Journal"]:visible')
+            await tap('[data-act="storySkip ' + id + '"]:visible:not(#storySkip)')
+          }
+          await tap('#veil [data-act^="storySkip ' + id + ' "]')
+        }
         const s = await state()
         assert.ok(s.quests['st-' + id].done)
         assert.equal(s.quests['st-' + id].flags.colour, 'blue')
         assert.equal(s.receipts.stories.paid[id + ':fee'], 1)
+        assert.equal(s.receipts.stories.paid[id + ':chalk'], 1)
         pass(id + ' contact, scene, checkpoint, choice and fee')
       }
       assert.equal((await state()).gold, save.gold + 7)
       pass('two fees total seven denarii')
+      const id = route.at(-1).id, before = await state()
+      await tap('[data-dock="Journal"]:visible, [data-open="Journal"]:visible')
+      await tap('[data-act="storyReplay ' + id + '"]:visible')
+      assert.match(await el('#veil').textContent(), /Play it again from the start\? You keep everything you've earned\./)
+      await shot('confirm-replay')
+      await tap('#veil [data-act^="storyReplay ' + id + ' "]')
+      await verb('Discuss')
+      await go()
+      await verb('Skip')
+      await tap('#storyCaption button')
+      await page.waitForSelector('body[data-story=hands] #storyCaption button')
+      const during = await state()
+      assert.deepEqual(during.quests['st-' + id], before.quests['st-' + id])
+      assert.equal(during.receipts.storyReplay.quest.at, 10)
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await begin()
+      await page.waitForSelector('body[data-story=hands] #storyCaption button')
+      await shot('replay-reload')
+      await tap('#storyCaption button')
+      await page.waitForSelector('body[data-story=hands]', { state: 'detached' })
+      const after = await state()
+      for (const key of ['quests', 'receipts', 'flags', 'gold', 'asses', 'xp', 'dignitas', 'kit', 'bag', 'papers'])
+        assert.deepEqual(after[key], before[key], key)
+      pass('confirmed replay resumes independently and Leave restores the original story and pay')
+      if (port) {
+        await tap('#expand')
+        await page.waitForSelector('#city')
+        if (!await visible('#mapSearch')) await tap('#mapHandle')
+        await el('#mapSearch').fill('Philippus')
+        await tap('#mapList [data-act="abroad ostia-clerk"]')
+        const sell = '#veil [data-act="sellPort clay"]'
+        await page.waitForSelector(sell, { timeout: 25000 })
+        await shot('port-buyer')
+        await tap(sell)
+        const sold = await state()
+        assert.equal(sold.bag.clay, after.bag.clay - 1)
+        assert.equal(money(sold), money(after) + salePrice(after, 'clay'))
+        assert.ok(await visible(sell))
+        pass('Philippus buys a single clay and refreshes the bag and purse')
+      } else {
+        const expected = convertedTreasury(after)
+        const sameJourney = async () => {
+          const actual = await state()
+          assert.ok(actual.played >= expected.played)
+          assert.deepEqual(actual, { ...expected, played: actual.played })
+        }
+        const restart = async first => {
+          await tap('[data-dock="Journal"]:visible, [data-open="Journal"]:visible')
+          const note = "New story: you've done the old version. Play from the start to see all of it."
+          const invitation = page.locator('p:visible').filter({ hasText: note })
+          assert.equal(await invitation.count(), first ? 1 : 0)
+          if (first) {
+            await invitation.scrollIntoViewIfNeeded()
+            await shot('old-treasury')
+          }
+          await tap('[data-act="storyReplay treasury"]:visible')
+          assert.ok((await el('#veil').textContent()).includes("Play it again from the start? You keep everything you've earned."))
+          await tap('#veil [data-act^="storyReplay treasury "]')
+          await verb('Discuss')
+          assert.equal((await state()).receipts.storyReplay.quest.at, 0)
+          await go()
+          await page.waitForSelector('body[data-story=hands] #storyCaption button')
+          assert.equal((await state()).receipts.storyReplay.quest.at, 10)
+        }
+        await restart(true)
+        await tap('#storyCaption button')
+        await page.waitForSelector('body[data-story=hands]', { state: 'detached' })
+        await sameJourney()
+        pass('three old treasury quests, invitation, confirmation, first step and Leave preserve every field')
+        await restart(false)
+        await page.reload({ waitUntil: 'domcontentloaded' })
+        await begin()
+        await page.waitForSelector('body[data-story=hands] #storyCaption button')
+        assert.equal((await state()).receipts.storyReplay.quest.at, 10)
+        const bar = 'body[data-story=hands] #storyCaption span'
+        assert.equal(await el(bar).textContent(), 'This was the last seal.')
+        for (const sel of ['#trail', '#radar', '#stick', 'nav', '#dock']) assert.equal(await visible(sel), false)
+        await shot('treasury-resumed')
+        await page.waitForFunction(bar => document.querySelector(bar)?.textContent === 'Tap the seal.', bar)
+        pass('the opening line and touch hint share the hands bar')
+        await page.evaluate(() => window.questTrial())
+        await page.touchscreen.tap(width / 2, height / 2)
+        await page.waitForSelector('body[data-story=scene]')
+        assert.equal(await visible('#storyCaption'), false)
+        assert.equal(await visible('#storySkip'), false)
+        assert.equal(await visible('#notice'), false)
+        await shot('silent-seal')
+        await page.waitForSelector('body[data-story=scene]', { state: 'detached' })
+        await page.waitForFunction(() => {
+          const el = document.querySelector('#notice')
+          return el.textContent.includes('The old seal') && el.style.opacity === '1'
+        })
+        pass('no bar or Skip during the silent end of a touch, quest delivered afterwards')
+        await page.waitForFunction(k => !JSON.parse(localStorage.getItem(k)).receipts.storyReplay, saveKey)
+        await sameJourney()
+        pass('treasury replay resumes after reload, finishes and never pays again')
+        await page.evaluate(() => window.__sand.bout('segomar', 'samnite', { again: true }))
+        await page.waitForFunction(() => window.__sand.mode === 'walk', null, { timeout: 18000 })
+        await page.touchscreen.tap(width / 2, height / 2)
+        const lucius = async () => (await page.waitForFunction(() => {
+          const { mode, state, screen } = window.__sand
+          if (mode !== 'fight' || !state.engaged) return
+          const at = screen(state.me.x, state.me.z, 1.1), foe = screen(state.x, state.z, 1.1)
+          if (!at || !foe || Math.hypot(at[0] - foe[0], at[1] - foe[1]) < 55 ||
+              document.elementFromPoint(...at)?.id !== 'world') return
+          const last = window.selfPoint
+          if (!last || Math.hypot(at[0] - last.x, at[1] - last.y) > 3)
+            window.selfPoint = { x: at[0], y: at[1], t: performance.now() }
+          else if (performance.now() - last.t > 200) return at
+        })).jsonValue()
+        await page.touchscreen.tap(...await lucius())
+        assert.equal(await page.evaluate(() => window.__sand.mode), 'fight')
+        await shot('free-bout')
+        await page.mouse.move(...await lucius())
+        await page.mouse.down()
+        await page.waitForTimeout(560)
+        await page.mouse.up()
+        await page.waitForFunction(() => window.__sand.b?.gaveUp)
+        pass('a tap on Lucius keeps the free bout going, a short hold stops it')
+      }
     } else {
       await enter()
       if (!playable) {
@@ -402,7 +663,7 @@ try {
   service = await webkit.launchServer({ headless: true, host: '127.0.0.1' })
   sample = setInterval(memory, 2000)
   browser = await webkit.connect(service.wsEndpoint())
-  for (const mode of process.env.MODES === 'live' ? [''] : ['', 'sparrow'])
+  for (const mode of ['', 'sparrow'])
     for (const [w, h] of [[390, 844], [1280, 800]]) await run(w, h, mode)
   await run(390, 844, 'fixtures')
   await run(1280, 800, 'port')

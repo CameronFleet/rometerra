@@ -1,3 +1,4 @@
+import { resting, trailPaid, readReplay } from './stories/old.js'
 import { LIVE, MAP } from './extent.js'
 import { openFile } from './mapsave.js'
 import { jobs } from './jobs.js'
@@ -195,6 +196,7 @@ export function restore(raw, fallback = fresh()) {
     // validate the new keys: a malformed one is reset, never the whole save.
     migrate(s)
     if (s.version === SAVE_VERSION) cleanV3(s)
+    readReplay(s)
     // A gated storyline can't be tracked: follow the public contracts instead.
     if (s.track === 'main' ? !isOpen(s, 'grain') : s.track === 'watch' && !isOpen(s, 'feud')) s.track = 'orders'
     if (
@@ -232,7 +234,7 @@ export function restore(raw, fallback = fresh()) {
     if (!count(s.intro) || s.intro >= 13) delete s.intro
     // 20 Dec (Cameron's Lv 12 save still showed "First Day in Rome 13/13"): a save that has moved on past the First
     // Day (any later quest begun or done) has finished its lessons; the strip clears and it graduates.
-    if (s.intro !== undefined && s.quests && typeof s.quests === 'object' && Object.entries(s.quests).some(([k, v]) => k !== 'prologue' && v && (v.done || v.at > 0))) {
+    if (s.intro !== undefined && s.quests && typeof s.quests === 'object' && Object.entries(s.quests).some(([k, v]) => k !== 'prologue' && !k.startsWith('st-') && v && (v.done || v.at > 0))) {
       delete s.intro
       s.graduate = true
     }
@@ -489,7 +491,7 @@ export const list = (cost) =>
     .join(' · ')
 // M2: a display name for any recipe output (goods or a piece of kit).
 export const named = (k) => items[k]?.[0] || equipment[k]?.name || k
-function add(s, k, n) {
+export function add(s, k, n) {
   s.bag[k] = (s.bag[k] || 0) + n
   if (!s.bag[k]) delete s.bag[k]
 }
@@ -661,7 +663,14 @@ export function order(s) {
     Math.ceil(Object.entries(cost).reduce((t, [k, v]) => t + items[k][1] * v, 0) * 1.8),
   ]
 }
+function instalment(s, id, row, at) {
+  if (!row || !trailPaid(s, id, at)) return row
+  const copy = [...row]
+  copy[6] = 0
+  return copy
+}
 export function task(s, id = s.track) {
+  if ((id === 'main' || id === 'nia') && resting(s, id)) return arguments.length === 1 ? order(s) : undefined
   // M1: the grain story and The Feud are closed until the opening quests open them.
   if ((id === 'main' && !isOpen(s, 'grain')) || (id === 'watch' && !isOpen(s, 'feud'))) return
   if (id === 'watch') {
@@ -670,19 +679,20 @@ export function task(s, id = s.track) {
       ? [m.site, m.c[0], m.name + ' · ' + sites[m.site].name, m.c[2], 'Enter', m.need, m.pay]
       : undefined
   }
-  if (id === 'main') return story[s.step]
+  if (id === 'main') return instalment(s, id, story[s.step], s.step)
   if (id === 'orders') return order(s)
   const [title, ask, thanks, cost, gold] = sides[id]
   if (s.side[id] === 2) return
   const name = sites[id].name
   return s.side[id]
-    ? [id, title, 'Deliver to ' + name, thanks, 'Hand over goods.', cost, gold]
+    ? instalment(s, id, [id, title, 'Deliver to ' + name, thanks, 'Hand over goods.', cost, gold], s.side[id])
     : [id, title, 'Speak to ' + name, ask, 'I’ll help.']
 }
 export function options(s, npc) {
   const rows = []
-  if (story[s.step]?.[0] === npc && isOpen(s, 'grain')) rows.push(['main', story[s.step]])
-  if (npc === 'rufus' && s.step === 6 && isOpen(s, 'grain')) rows.push(['main', privateEnding])
+  const grain = task(s, 'main')
+  if (grain?.[0] === npc) rows.push(['main', grain])
+  if (npc === 'rufus' && s.step === 6 && grain) rows.push(['main', instalment(s, 'main', privateEnding, 6)])
   if (sides[npc] && task(s, npc)) rows.push([npc, task(s, npc)])
   if (npc === 'board') rows.push(['orders', order(s)])
   return rows
@@ -690,6 +700,7 @@ export function options(s, npc) {
 export function finish(s, npc, id) {
   const t = options(s, npc).find(([key]) => key === id)?.[1]
   if (!t || !has(s, t[5] || {})) return false
+  const paid = trailPaid(s, id, id === 'main' ? s.step : s.side[id])
   spend(s, t[5] || {})
   if (id === 'main') {
     s.step++
@@ -697,8 +708,9 @@ export function finish(s, npc, id) {
   } else if (id === 'orders') s.orders++
   else s.side[id]++
   s.gold += t[6] || 0
-  s.xp.Oratory += t[6] ? 20 : 5
+  if (!paid) s.xp.Oratory += t[6] ? 20 : 5
   s.track = task(s, id) ? id : task(s, 'watch') ? 'watch' : task(s, 'main') ? 'main' : 'orders'
+  if (paid) return 'Already paid'
   return (t[6] ? 'Delivery complete · +' + t[6] + ' denarii · +20' : '+5') + ' Oratory XP'
 }
 export function ending(s) {

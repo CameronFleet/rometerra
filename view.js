@@ -573,8 +573,8 @@ export function* createView(canvas, state) {
   }
   resize()
   addEventListener('resize', resize)
-  function paving(x, y, level = elevation) {
-    ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
+  function paving(x, y, level = elevation, lens = camera) {
+    ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), lens)
     if (PLAN) return spotOf(struck(level === elevation ? feetAt : level))
     let pt
     floor.constant = -level(hero.g.position.x, hero.g.position.z)
@@ -670,7 +670,7 @@ export function* createView(canvas, state) {
   }
   // The person who offered a street mission may be standing between the crews.
   // Step aside along clear paving, then return to the same conversation spot.
-  let currentBout = null
+  let currentBout = null, gathering = null
   // Where someone belongs: their place in world.js, or (M3) someone of a region with none there, where they were put.
   const home = (id, a) => (sites[id] && inWorld(sites[id]) ? sites[id] : (a.home ??= { x: a.g.position.x, z: a.g.position.z }))
   function clearStreet(fight, p) {
@@ -1858,7 +1858,7 @@ export function* createView(canvas, state) {
     const calm = PLAN && state.intro === 0 && Math.hypot(p.x, p.z - 3) < 12
     const [awayX, awayZ] = [Math.sin(bearing), Math.cos(bearing)], behindHim = (x, z) => { const back = (p.x - x) * awayX + (p.z - z) * awayZ; return back > 0 && back < 10 && Math.abs((x - p.x) * awayZ - (z - p.z) * awayX) < 1.3 }
     const toFeet = calm && sightline(p, eye, null, 0.1), others = clearView
-    const ring = aimed?.ring // games: { x, z, r }: nobody strolls through a spar
+    const ring = gathering || aimed?.ring // games: { x, z, r }: nobody strolls through a spar
     const others0 = calm ? (x, z, r = 0.64, h) => Math.hypot(x - p.x, z - p.z) < (r > 1 ? 24 : 5) || toFeet(x, z, r + 0.5, 2.2) || behindHim(x, z) || others(x, z, r, h) : clearView
     const passers = ring ? (x, z, r, h) => Math.hypot(x - ring.x, z - ring.z) < ring.r || others0(x, z, r, h) : others0
     flow.sim.calm = calm
@@ -1888,7 +1888,8 @@ export function* createView(canvas, state) {
     // Make the same small opening in the crowd used for a street bout.
     const collecting = state.ground.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 3.4)
     otto.update(p, t, dt, { away: !!(fight || enemy || calm), indoor: !!(state.bath.inside || room), flight: flow.sim.density < 1, intercept: clearView }) // M1 hook
-    if (region) region.update(p, t, dt, clearView)
+    if (gathering) passers.watch = gathering.watch
+    if (region) region.update(p, t, dt, gathering ? passers : clearView)
     else {
     life.update(p, t, dt, !!(fight || enemy || collecting || calm), state.bath.step === 4, passers, camera)
     roadway.update(p, dt, range)
@@ -1933,6 +1934,7 @@ export function* createView(canvas, state) {
     bake()
     warm.step(scene, camera)
     renderer.render(scene, camera)
+    drawnCamera = camera
     if (!region) keep.update(p, camera, spread + sight.reach + 200 * airing) // what is far behind him leaves the GPU (thrift.js)
   }
   const keep = keeper(rome, cut)
@@ -2098,7 +2100,9 @@ export function* createView(canvas, state) {
     absent=!on
     for(const o of [hero.g,shadow,halo,border])o.visible=on
   }
-  function sweep({eye,aim,pov}){
+  let drawnCamera = camera
+  function sweep({eye,aim,pov,fov=49}){
+    lens.fov = fov
     if(absent!==!!pov)present(!pov)
     life.whole() // (this lens looks elsewhere)
     if (!region) roadway.showAll({ x: aim[0], z: aim[2] }), stream || groundLaying?.step({ x: aim[0], z: aim[2] }, 320) // Round 14: all road tiles for the flyover
@@ -2126,6 +2130,7 @@ export function* createView(canvas, state) {
     bake()
     warm.step(scene, lens)
     renderer.render(scene,lens)
+    drawnCamera = lens
     if (!region) keep.again() // drawn far from him: to be let go of afterwards
   }
   // M2-W10: cutscene cameras. Is the line eye→aim through a building (boom.js boxes)? And a tiny
@@ -2141,6 +2146,7 @@ export function* createView(canvas, state) {
     probeTarget ??= new T.WebGLRenderTarget(PROBE, PROBE)
     const fog = [scene.fog.near, scene.fog.far]
     lens.aspect = camera.aspect
+    lens.fov = 49
     lens.updateProjectionMatrix()
     lens.position.fromArray(pose.eye)
     lens.lookAt(...pose.aim)
@@ -2212,6 +2218,18 @@ export function* createView(canvas, state) {
     probe,
     strikeGiant(giant, dmg) { return strikePose(hero, giant, dmg, false) },
     sweep,
+    storyClearing(circle, p) {
+      gathering = circle
+      const blocked = (x, z) => !!circle && Math.hypot(x - circle.x, z - circle.z) < circle.r
+      blocked.watch = circle?.watch
+      const t = performance.now() / 1000
+      if (region) region.update(p, t, 0, blocked)
+      else {
+        life.gathering = circle
+        flow.update(p, t, 0, false, blocked)
+      }
+    },
+    get drawnCamera() { return drawnCamera },
     fightCamera,
     aimLens(o) { if (o?.quick) handled = 9; aimed = o || null }, // games
     lend(kit) { lentKit = kit || null; dress() }, // games

@@ -7,6 +7,7 @@ import { text as sliceText } from './quests/text-slice.js' // M1 hook: the First
 import { cinema, flights } from './flyovers.js'
 import { replaceSave } from './game.js'
 import { stageFrame } from './stories/ctx.js'
+import { prepare as prepareWages, playable, reportUnavailable } from './stories/old.js'
 import { on as storySwitches } from './stories/switch.js'
 import { scene, tales, trackedExtra, progressTale, taleStep } from './stories.js'
 import { speak } from './conversation.js'
@@ -82,7 +83,7 @@ import { multiplayer } from './multiplayer.js'
 import { barred, doorstep } from './great.js'
 import { stick as stickReading, stickHeading } from './movement.js'
 import { viaCard } from './viacard.js' // Round 14: street names and facts
-import { noticeQueue, readSecs } from './notices.js' // one big notice at a time
+import { storyNotices, readSecs } from './notices.js' // one big notice at a time
 import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
 import { isTracked, untrack, retrack, choosesQuest, pillState, pillClock, plainHint } from './quest-pill.js'
 import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip, placeOf, stepHint } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
@@ -142,6 +143,8 @@ try {
   storage = false
 }
 if (!returning) s = Object.assign(newJourney(), phoneThings(visit)) // (after Start fresh the sound and such are as they were: quest-skip.js)
+if (s.receipts?.stories) await prepareWages(s)
+const storySpecs = Object.values(storySwitches).some(Boolean) ? await playable(storySwitches) : []
 function teach(key) {
   if (!advanceLesson(s, key)) return
   save()
@@ -261,10 +264,10 @@ try {
 }
 if (!regionOf(p)) await inTurns(view.settle(p)) // the ground in sight, as part of loading: the title has the city behind it
 // Round 13: other players (presence and chat only; saves stay here). Offline, nothing changes.
-const mp = multiplayer({ s, p, view, notify: (m) => notify(m) })
+const mp = multiplayer({ s, p, view, notify: (m) => notify(m), defer: fn => notices.defer(fn) })
 // The quest-complete line, level-ups, storyline cards and street names take turns; a story card or an
 // open panel holds them back.
-const notices = noticeQueue({ blocked: () => !veil.hidden || $('#questCard')?.hidden === false })
+const notices = storyNotices(() => !!stories?.holdNotices, () => !veil.hidden || $('#questCard')?.hidden === false)
 const streetCard = viaCard(notices)
 // M3: { id, x, z }, his place in a region that would not load. He waits at its quay; it is forgotten when he walks on.
 let stranded = null
@@ -417,6 +420,7 @@ audio.playing = () => !!music.playing
 sound.tell = music.tell // the short ones: sound.tell('quest') || sound([...])
 let lastCoins = money(s),
   previousXP = { ...s.xp },
+  previousTitle = s.flags?.title,
   coinFrame
 const stamp = document.createElement('div')
 stamp.id = 'stamp'
@@ -441,10 +445,23 @@ function celebrate() {
     }
     count(start)
   }
+  if (previousTitle !== s.flags?.title) {
+    previousTitle = s.flags?.title
+    if (stories && ink.title()) notify('New title · ' + ink.title())
+  }
   const up = promotions(previousXP, s.xp)
   previousXP = { ...s.xp }
   if (!up.length) return
   for (const name of up) newLevels.add(name)
+  const xp = { ...s.xp }
+  if (notices.defer(() => {
+    celebrateLevel()
+    showStamp(up, xp)
+  }, () => { stamp.hidden = true }, 2.8)) return
+  celebrateLevel()
+  notices.push({ id: 'level ' + up.join(' '), secs: 2.8, show: () => showStamp(up, xp), hide: () => (stamp.hidden = true), cover: () => (stamp.hidden = true) })
+}
+function celebrateLevel() {
   if (!document.body.classList.contains('still')) {
     const [x, y] = view.screen(p, 0.1)
     const ring = document.createElement('i')
@@ -491,16 +508,15 @@ function celebrate() {
     }
   }
   sound('level')
-  notices.push({ id: 'level ' + up.join(' '), secs: 2.8, show: () => showStamp(up), hide: () => (stamp.hidden = true), cover: () => (stamp.hidden = true) }) // (put away while a talk or a panel is open, and shown after it)
 }
-function showStamp(up) {
+function showStamp(up, xp = s.xp) {
   const k = up[0],
-    lv = level(s.xp[k])
+    lv = level(xp[k])
   const unlocked = Object.entries(recipes[k] || {}).find(([, r]) => r[0] === lv)
   stamp.innerHTML =
     icon(k) +
     '<div><b>' +
-    up.map((x) => x + ' level ' + level(s.xp[x]) + '!').join(' · ') +
+    up.map((x) => x + ' level ' + level(xp[x]) + '!').join(' · ') +
     '</b><small>' +
     (unlocked ? named(unlocked[0]) + ' unlocked' : 'Civic level ' + rank(s)) +
     '</small></div>'
@@ -1144,7 +1160,22 @@ function hud() {
     b.classList.toggle('waiting', waiting)
     b.setAttribute('aria-label', waiting ? 'Quests, the First Day is not finished' : 'Quests')
   }
+  document.body.toggleAttribute('data-story-here', !!stories?.atGoal)
+  document.body.toggleAttribute('data-story-wait', !!stories?.holdNotices)
+  const mode = stories?.presentation || ''
+  if (document.body.dataset.story !== mode) document.body.dataset.story = mode
+  if (mode && mode !== 'street') {
+    const [who, text, verb] = stories.line
+    const hands = mode === 'hands' && !stories.filming
+    $('#storyCaption').hidden = !verb
+    $('#storyCaption span').textContent = hands ? text : [who, text].filter(Boolean).join(' · ')
+    $('#storyCaption button').textContent = hands ? 'Leave' : verb
+    $('#storyCaption button').dataset.act = hands ? 'storyLeave' : 'advance'
+    $('#storyCaption b').textContent = stories.health || ''
+  }
+  $('#storySkip').hidden = !stories?.skipId
   if (stories?.goal) {
+    $('#storySkip').dataset.act = 'storySkip ' + stories.skipId
     stories.strip($('#quest'), $('#advance'))
     $('#questNow').textContent = 'Map'
     $('#questNow').setAttribute('aria-label', 'Show it on the map')
@@ -1166,6 +1197,11 @@ function log(msg) {
 }
 let handsFull = () => false, waiting = [] // a new quest is told when his hands are free (lend.js)
 function notify(msg, duration = 2900) {
+  if (stories?.holdNotices) {
+    const el = $('#notice')
+    notices.defer(() => { showNotice(el, msg, duration); log(msg) }, () => { el.style.opacity = 0 }, duration / 1000)
+    return
+  }
   if (/^New quest/.test(msg) && handsFull()) return void waiting.push([msg, duration])
   const el = $('#notice')
   // The long one (a quest's rewards) takes its turn at the top; a small one waits for it to finish.
@@ -1302,7 +1338,7 @@ const lend = lendDoor({ p, view, travel, hud, notify, sound, audio, busy: () => 
 handsFull = lend.active
 // M3: getting about between Rome and Ostia. busy(): a fight he cannot leave by barge.
 const about = gettingAbout({
-  s, p, view, notices, save, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank,
+  s, p, view, notices, save, change, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank,
   busy: () => !!(patrol.target || patrol.fighting || s.watch.board || duel.active() || legion.active() || document.querySelector('#inkFight, #lemures')),
   goal: realGoal,
 })
@@ -1950,7 +1986,7 @@ function menu(name, auto = false) {
     const q = m1.journal(!auto), box = docked() ? dockBody : panel, at = journalAt // (journal.js; the errands are on the map, errands.js)
     if (at.key === '') at.y = box.dataset.page === name ? box.scrollTop : 0
     const on = box.contains(document.activeElement) && document.activeElement.dataset.act // (the keyboard stays on the button it pressed)
-    display(name, q.title, q.html)
+    display(name, q.title, (q.key ? '' : stories?.journal() || '') + q.html)
     if (on) box.querySelector('[data-act="' + on + '"]')?.focus({ preventScroll: true })
     // A quest's page opens at its top; back at the list he is where he was.
     if (at.key !== q.key) box.scrollTop = q.key || !auto ? 0 : at.y
@@ -2506,7 +2542,7 @@ function act(value) {
   if (crossing) return // M3
   const [a, k, extra] = value.split(' ')
   if (about.riding && a !== 'retire') return
-  if (about.handle(a, k)) return
+  if (about.handle(a, k, page)) return
   if (a === 'qskip') return skip.act(k, extra)
   if (a === 'ferry') return void (stranded && cross(stranded.id, { x: stranded.x, z: stranded.z }))
   if (a === 'cross' && /[?&]dev=1/.test(location.search)) return void cross(k) // M3 spike: until the barge runs
@@ -2536,7 +2572,13 @@ function act(value) {
     return film.play(+k)
   }
   if (a === 'm1' && k === 'now' && stories?.goal) return mapAct('questpin', currentGoal())
+  if (a === 'storyLeave') {
+    if (page) close()
+    return stories?.pause()
+  }
+  if (a === 'storyReplay') return stories?.replayStory(k, extra)
   if (a === 'storyContact') return stories?.contact(k)
+  if (a === 'storySkip') return stories?.skipStory(k, extra)
   if (a === 'storyStart') return stories?.start(k)
   if (a === 'storyChoice') return stories?.choice(k)
   if (a === 'advance' && stories?.advance()) return
@@ -3136,13 +3178,17 @@ function examine(x, y) {
 }
 let waypoint
 const pointers = new Map()
+let storyPress, sandPress, pressedAt
 let moved = false,
   lastGap = 0
 canvas.onpointerdown = (e) => {
   clearTimeout(hold)
   if (page && veil.classList.contains('context')) close()
   canvas.setPointerCapture(e.pointerId)
-  if (!pointers.size && !duel.active()) hold = setTimeout(() => examine(e.clientX, e.clientY), 470)
+  storyPress = !pointers.size && e.button === 0 && !duel.active() && stories?.press(e.clientX, e.clientY)
+  sandPress = !pointers.size && e.button === 0 ? sand.press?.(e.clientX, e.clientY) : null
+  pressedAt = e.timeStamp
+  if (!stories?.presentation && !storyPress && !sandPress && !pointers.size && !duel.active()) hold = setTimeout(() => examine(e.clientX, e.clientY), 470)
   pointers.set(e.pointerId, [e.clientX, e.clientY])
   moved = pointers.size > 1 || e.button !== 0
   lastGap = 0
@@ -3171,7 +3217,7 @@ canvas.onpointermove = (e) => {
     } else if (moved || Math.hypot(dx, dy) > (e.pointerType === 'touch' ? 11 : 5)) {
       clearTimeout(hold)
       moved = true
-      view.orbit(dx, dy)
+      if (!storyPress) view.orbit(dx, dy)
       pointers.set(e.pointerId, [x, y])
     }
   } else if (e.pointerType !== 'touch' && !duel.active()) {
@@ -3204,10 +3250,21 @@ canvas.onpointerup = (e) => {
   if (!pointers.has(e.pointerId)) return
   clearTimeout(hold)
   pointers.delete(e.pointerId)
+  const gesture = storyPress, stopBout = sandPress
+  storyPress = sandPress = null
+  if (gesture && gesture(e.clientX, e.clientY, moved, (e.timeStamp - pressedAt) / 1000)) return
+  if (stories?.filming || stories?.presentation === 'retry') return
+  if (stories?.ring) return stories.tap(e.clientX, e.clientY)
+  if (stories?.presentation === 'hands') {
+    if (moved || gesture) return
+    const to = view.paving(e.clientX, e.clientY, undefined, view.drawnCamera)
+    if (to && distance(to, stories.goal) > stories.goal.radius + 1.5) travel(to)
+    return
+  }
   if (!moved) {
     feedback(e.clientX, e.clientY)
     if (duel.active()) return duel.tap(e.clientX, e.clientY)
-    if (sand.pick(e.clientX, e.clientY)) return // games
+    if (sand.pick(e.clientX, e.clientY, stopBout, e.timeStamp - pressedAt)) return // games
     if (!patrol.target)
       for (const [q, g] of view.finds) {
         const [x, y, z] = view.screen(g.position, 0.26)
@@ -3216,7 +3273,7 @@ canvas.onpointerup = (e) => {
       }
     if (view.otto.tap(e.clientX, e.clientY)) return sound('bark') // M1 hook: pet Otto
     if (questArena.pick(e.clientX, e.clientY)) return // quest arena hook: tap a foe to choose him
-    if (stories?.tap(e.clientX, e.clientY)) return
+    if (!gesture && stories?.tap(e.clientX, e.clientY)) return
     if (race.pick(e.clientX, e.clientY)) return // races
     const folk = about.pick(e.clientX, e.clientY) // M3
     if (folk) return travel(folk)
@@ -3261,6 +3318,7 @@ canvas.onpointerup = (e) => {
   }
 }
 canvas.onpointercancel = (e) => {
+  storyPress = sandPress = null
   clearTimeout(hold)
   moved = true
   pointers.delete(e.pointerId)
@@ -3346,7 +3404,12 @@ function enterButton() {
   return main.length === 1 ? main[0] : null
 }
 addEventListener('keydown', (e) => {
-  if (view?.storyStage || document.querySelector('#aerarium.counting')) return
+  if (stories?.filming) return
+  if (stories?.presentation === 'hands') {
+    const key = e.key.toLowerCase()
+    if (key === 'escape') return stories.pause()
+    if (!(key in moveKeys || key in lookKeys || key === 'shift')) return
+  } else if (stories?.presentation || view?.storyStage || document.querySelector('#aerarium.counting')) return
   if (e.key === 'Enter' && !e.repeat && !typing(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey && !document.body.classList.contains('flying') && !legion.active()) {
     const b = enterButton()
     if (b) {
@@ -3634,6 +3697,7 @@ function strideDistance(dt) {
 // fights): quiet while a quest's fight, mini-game, rite or cutscene is open, and on the walk Go started
 // for the followed quest's step.
 function questQuiet() {
+  if (stories?.atGoal) return true
   if (sand.active()) return true // games
   if (lend.active()) return true // (he is at work, or in his seat)
   if (patrol.fighting) return true // F3: no street cards or encounters over a fight, even while stepping out
@@ -3699,6 +3763,21 @@ function loop(t) {
   notices.tick(Math.min(1, (t - noticeAt) / 1000))
   noticeAt = t
   // Round 13 legion hook: the drill battle draws its own scene instead of the city.
+  if (stories?.ring || stories?.filming || stories?.presentation === 'retry') {
+    const ring = stories.ring
+    stageFrame(() => {
+      if (!page) stories.frame(dt)
+      if (ring) {
+        const health = $('#storyCaption b'), line = stories.health || ''
+        if (health.textContent !== line) health.textContent = line
+      }
+      if (stories.shot) view.sweep(stories.shot)
+      else view.render(p, [], null, null, t / 1000, dt)
+    }, () => ring ? ring.leave() : stories.pause())
+    mp.frame(t / 1000, dt, true)
+    requestAnimationFrame(loop)
+    return
+  }
   if (view.storyStage || legion.active()) {
     if (view.storyStage) stageFrame(() => view.storyStage.frame(dt), view.storyStage.leave)
     else legion.frame(t / 1000, dt)
@@ -4018,17 +4097,18 @@ $('#begin').onclick = () => {
   navigator.storage?.persist?.().catch(() => {})
   save()
   if (!returning && !ink.opening()) film.play(0) // M1 hook: a new journey opens on the First Day's card
-  if (Object.values(storySwitches).some(Boolean)) import('./stories/runtime.js').then(async ({ load }) => {
+  reportUnavailable(notify)
+  if (storySpecs.length) import('./stories/runtime.js').then(async ({ load }) => {
     stories = await load({
       s, p, view, hud, save, stop, sound, notify, travel, display, close, btn, actions, mapExtras,
       crossing: () => crossing,
-      exitOpening: () => act('tutorial'),
+      exitOpening: () => announce(true),
       source() {
         if (!storage || tab.stopped || leaving || tab.other(asSaved)) return null
         const raw = tab.stored()
         return raw && { get store() { return localStorage }, key: saveKey, raw }
       },
-    }, storySwitches)
+    }, storySwitches, storySpecs)
     hud()
   })
   mp.start()

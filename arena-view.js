@@ -109,7 +109,7 @@ function makeStage() {
     if (F.home) Object.assign(p, F.home)
     F.home = { x: p.x, z: p.z }
     F.steady = steady
-    const phase = F.opts.story ? F.q?.phase || 0 : 0
+    const phase = F.opts.story ? F.q?.phase ?? F.opts.phase ?? 0 : 0
     F.q = createQuestFight(F.id, {
       phase,
       hero: fighter(s),
@@ -153,13 +153,18 @@ function makeStage() {
     C.hud?.()
   }
   function finish(status, extra) {
-    const done = F.opts.onEnd
+    const done = F.opts.onEnd, round = F.opts.story && F.q
     stop()
-    done?.(status, extra)
+    if (round) done?.(round.fled ? 'left' : status, extra, round)
+    else done?.(status, extra)
   }
   const lines = (list) => (list || []).map(([who, line]) => '<p>' + (who ? '<b>' + esc(who) + ':</b> ' : '') + esc(line) + '</p>').join('')
   function result(status) {
     const q = F.q
+    if (F.opts.story && status === 'lost') {
+      C.save?.()
+      return finish(status) // the story owns Retry and Leave
+    }
     if (status === 'won') {
       C.save?.()
       C.hud?.()

@@ -10,7 +10,7 @@ import { NAME_KEY, EMOTES, CHAT_MAX, nameProblem, tidyName, serverUrl, alone, SO
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
 
-export function multiplayer({ s, p, view, notify }) {
+export function multiplayer({ s, p, view, notify, defer }) {
   const url = serverUrl()
   const scene = view.rootAt({ x: 0, z: 0 }) // M3: the others are all in Rome until M4's server
   // M3: this server only knows the city, so while he is in a region the others see him at the quay he left from.
@@ -246,6 +246,7 @@ export function multiplayer({ s, p, view, notify }) {
       const o = others.get(m.id)
       if (o) dress(o, m.k, m.c)
     } else if (m.t === 'say') {
+      if (defer?.(() => line(m.n, m.m, m.id === me?.id))) return
       line(m.n, m.m, m.id === me?.id)
       bubble(m.id, m.m)
     } else if (m.t === 'emote') {

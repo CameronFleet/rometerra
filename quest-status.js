@@ -22,6 +22,7 @@ export const look = {
 }
 export function questStatus(s, q, reg = registry) {
   if (Q.done(s, q.id)) return 'done'
+  if (Q.resting(s, q.id)) return 'locked'
   if (Q.started(s, q.id)) return 'active'
   return Q.missing(s, q, reg).length ? 'locked' : 'ready'
 }
@@ -45,7 +46,7 @@ export function requirements(s, q, reg = registry) {
   const r = q.requires || {},
     out = []
   for (const id of r.quests || [])
-    out.push({ kind: 'quest', id, text: 'Finish ' + (reg[id]?.name || id), ok: Q.done(s, id) })
+    out.push({ kind: 'quest', id, text: 'Finish ' + (reg[id]?.name || id), ok: Q.fulfilled(s, id) })
   for (const [k, lv] of Object.entries(r.skills || {})) {
     const have = level(s.xp?.[k] || 0)
     out.push({ kind: 'skill', id: k, need: lv, have, text: k + ' ' + lv + ' (you have ' + have + ')', ok: have >= lv })
@@ -81,6 +82,7 @@ export const canStart = (s, q, reg = registry) => questStatus(s, q, reg) === 're
 export function questList(s, { hideLocked = false } = {}, reg = registry) {
   const groups = {}
   for (const q of Object.values(reg)) {
+    if (Q.resting(s, q.id)) continue
     const status = questStatus(s, q, reg)
     if (hideLocked && status === 'locked') continue
     const g = (groups[q.series] ??= { id: q.series, name: seriesInfo[q.series]?.name || q.series, order: seriesInfo[q.series]?.order ?? 99, quests: [] })
@@ -94,6 +96,7 @@ export function questList(s, { hideLocked = false } = {}, reg = registry) {
 export function tally(s, reg = registry) {
   const out = { done: 0, active: 0, ready: 0, locked: 0, total: 0 }
   for (const q of Object.values(reg)) {
+    if (Q.resting(s, q.id)) continue
     out[questStatus(s, q, reg)]++
     out.total++
   }

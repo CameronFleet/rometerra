@@ -12,7 +12,7 @@ import { saveFile } from '../mapsave.js'
 import * as legacy from '../quests.js'
 
 // Existing quests can ship a world without registering its story.
-const doors = ['switch', 'runtime', 'engine', 'store', 'ctx', 'count', 'saturn/rules', 'saturn/props', 'saturn/count', 'sparrow', 'saturn/fights/sparrow', 'saturn/fights/paving'].map(k => 'stories/' + k + '.js')
+const doors = ['switch', 'old', 'runtime', 'ring', 'follow', 'engine', 'store', 'ctx', 'count', 'saturn/rules', 'saturn/props', 'saturn/count', 'sparrow', 'saturn/fights/sparrow', 'saturn/fights/paving'].map(k => 'stories/' + k + '.js')
 
 test('empty slots are ordered, switched off and absent from the package', () => {
   const ids = 'post breakfast saturn feud water widow jupiter beans horse baths wall hands'.split(' ')
@@ -83,6 +83,9 @@ test('files.js includes only the enabled declaration and rejects an incomplete b
   put('stories/engine.js', "export { registerStories } from '../../../stories/engine.js?build'")
   put('stories/switch.js', 'export const on = ' + JSON.stringify({ ...on, post: true }))
   for (const id of Object.keys(slots)) put('stories/' + id + '/story.js', 'export const story = null')
+  put('stories/water/story.js', `export const story = {
+    id: 'water', replaces: ['well'], files: ['stories/water/wages.js'], world: () => import('./world.js')
+  }`)
   const paths = ['stories/post/story.js', 'stories/post/world.js']
   put(paths[0], `export const story = {
     id: 'post', v: 1, name: 'Package check', start: { contact: 'a', place: 'p' },
@@ -95,6 +98,13 @@ test('files.js includes only the enabled declaration and rejects an incomplete b
   put(paths[1], "throw Error('must stay lazy')")
   const built = await import(at('files.js?complete'))
   assert.deepEqual([...built.publicFiles].filter((k) => k.startsWith('stories/')), [...doors, ...paths])
+  put('stories/water/wages.js', "import './convert.js'\nimport '../store.js'")
+  put('stories/water/convert.js', "export const convert = () => ({})")
+  put('stories/water/world.js', "throw Error('must stay lazy')")
+  const off = await import(at('files.js?wages'))
+  assert.deepEqual(off.oldStories, { post: [], water: ['well'] })
+  assert.deepEqual([...off.publicFiles].filter(k => k.startsWith('stories/water/')),
+    ['stories/water/wages.js', 'stories/water/convert.js'])
   put('stories/post/forgotten.js', '')
   await assert.rejects(import(at('files.js?extra')), /Undeclared.*forgotten.js/)
 })

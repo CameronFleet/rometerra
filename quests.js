@@ -5,6 +5,7 @@
 //   s.quests[id] = { at: stepIndex, done?: true, flags?: { [stepId]: choice } }
 //   s.flags (global story flags), s.unlocks, s.papers, s.rep, s.dignitas, s.calendar
 // See docs/QUESTS.md for the schema.
+import { useQuests, view, credits, resting, promote, validTitle, trailPaid } from './stories/old.js'
 import { items, pay } from './game.js'
 import { equipment } from './kit.js'
 import { level } from './xp.js'
@@ -24,6 +25,7 @@ export const tierXp = {
 }
 // Prologue and interludes use tier 'none': no XP band, no Dignitas (M0 model).
 export const tierDignitas = { none: 0, Tiro: 1, Miles: 2, Optio: 3, Centurio: 4, Legatus: 5 }
+useQuests(registry, tierDignitas)
 export const stepTypes = ['talk', 'reach', 'item', 'minigame', 'boss', 'choose', 'card', 'scene', 'cutscene']
 // M2 (W7): chapters of The Feud finished (eight dispatches each), for requires.feud.
 export const feudChapters = (s) => Math.floor((s.watch?.index || 0) / 8)
@@ -33,13 +35,15 @@ export const plainLine = (line) => String(line).replace(/^\[H(:[\w-]+)?\]\s*/, '
 export const quest = (id, reg = registry) => reg[id]
 export const state = (s, id) => s.quests?.[id]
 export const done = (s, id) => !!s.quests?.[id]?.done
-export const started = (s, id) => !!s.quests?.[id] && !s.quests[id].done
+export const started = (s, id) => !!s.quests?.[id] && !s.quests[id].done && !resting(s, id)
+export const fulfilled = (s, id) => done(s, id) || credits(s).has(id)
+export { resting }
 // Story-gate keys a quest needs open (gates.js) as well as the other requirements.
 export function missing(s, q, reg = registry) {
   const r = q.requires || {},
     out = []
   for (const id of r.quests || [])
-    if (!done(s, id)) out.push({ kind: 'quest', id, text: 'Finish ' + (reg[id]?.name || id) })
+    if (!fulfilled(s, id)) out.push({ kind: 'quest', id, text: 'Finish ' + (reg[id]?.name || id) })
   for (const [k, lv] of Object.entries(r.skills || {}))
     if (level(s.xp?.[k] || 0) < lv) out.push({ kind: 'skill', id: k, need: lv, text: k + ' ' + lv })
   if (r.dignitas && dignitas(s) < r.dignitas)
@@ -54,10 +58,13 @@ export function missing(s, q, reg = registry) {
 }
 // Quests that can be started now (not started, not done, requirements met).
 export const available = (s, reg = registry) =>
-  Object.values(reg).filter((q) => !state(s, q.id) && !missing(s, q, reg).length)
+  Object.values(reg).filter((q) => !state(s, q.id) && !resting(s, q.id) && !missing(s, q, reg).length)
 export function start(s, id, reg = registry) {
+  return openQuest(s, id, view(s, reg))
+}
+function openQuest(s, id, reg) {
   const q = reg[id]
-  if (!q || state(s, id) || missing(s, q, reg).length) return false
+  if (!q || resting(s, id) || state(s, id) || missing(s, q, reg).length) return false
   ;(s.quests ??= {})[id] = { at: 0 }
   skip(s, id, reg)
   return true
@@ -85,13 +92,20 @@ function skip(s, id, reg) {
 const halfway = (step) => step.id + '-done'
 // The step the player is on, or null (not started or finished).
 export function current(s, id, reg = registry) {
+  return currentStep(s, id, view(s, reg))
+}
+function currentStep(s, id, reg) {
   const st = state(s, id),
     q = reg[id]
-  if (!q || !st || st.done) return null
+  if (!q || !st || st.done || resting(s, id)) return null
   const step = q.steps[st.at]
   return (step?.then && st.flags?.[halfway(step)] ? step.then : step) || null
 }
 export function flag(s, key, value = true) {
+  if (key === 'title' && validTitle(value)) {
+    promote(s, value)
+    return s.flags.title
+  }
   s.flags ??= {}
   if (value === undefined || value === null || value === false) delete s.flags[key]
   else s.flags[key] = value
@@ -136,8 +150,9 @@ export function grant(s, g) {
 export const closeText = (s, q) => plainLine((typeof q.close === 'function' ? q.close(s) : q.close) || '')
 // Report a step's result. Returns { ok, done, step, next, rewards? }.
 export function advance(s, id, result = {}, reg = registry) {
-  if (!state(s, id) && !start(s, id, reg)) return { ok: false }
-  const step = current(s, id, reg)
+  reg = view(s, reg)
+  if (!state(s, id) && !openQuest(s, id, reg)) return { ok: false }
+  const step = currentStep(s, id, reg)
   if (!step || !satisfied(s, step, result)) return { ok: false, step }
   const st = s.quests[id]
   if (step.type === 'item' && step.consume !== false)
@@ -169,14 +184,17 @@ export function advance(s, id, result = {}, reg = registry) {
   if (whole.then === step) delete st.flags[halfway(whole)]
   st.at++
   skip(s, id, reg)
-  if (st.at >= reg[id].steps.length) return { ok: true, done: true, step, rewards: complete(s, id, reg) }
+  if (st.at >= reg[id].steps.length) return { ok: true, done: true, step, rewards: finishQuest(s, id, reg) }
   return { ok: true, done: false, step, next: reg[id].steps[st.at] }
 }
 // Finish a quest and pay its rewards. The calendar moves only at a milestone
 // (rewards.calendar or quest.milestone) and never for a recollection.
 export function complete(s, id, reg = registry) {
+  return finishQuest(s, id, view(s, reg))
+}
+function finishQuest(s, id, reg) {
   const q = reg[id]
-  if (!q || done(s, id)) return null
+  if (!q || done(s, id) || resting(s, id)) return null
   const st = ((s.quests ??= {})[id] ??= { at: 0 })
   st.at = q.steps.length
   st.done = true
@@ -221,7 +239,7 @@ export function complete(s, id, reg = registry) {
 }
 // Legacy Act I progress counts towards Dignitas: the grain story is a Tiro quest
 // and each finished Feud chapter is worth 1 (spec §6.1, Act I = 13).
-export const legacyDignitas = (s) => (s.choice ? 1 : 0) + Math.floor((s.watch?.index || 0) / 8)
+export const legacyDignitas = (s) => (s.choice || trailPaid(s, 'main', 6) ? 1 : 0) + Math.floor((s.watch?.index || 0) / 8)
 export const dignitas = (s) => (s.dignitas || 0) + legacyDignitas(s)
 // How many other quests list this one as a requirement (for the recommended order).
 const opens = (id, reg) => Object.values(reg).filter((q) => q.requires?.quests?.includes(id)).length
@@ -254,6 +272,7 @@ export const commentarii = (s, reg = registry) =>
 export function bySeries(s, reg = registry) {
   const groups = {}
   for (const q of Object.values(reg)) {
+    if (resting(s, q.id)) continue
     const g = (groups[q.series] ??= { id: q.series, name: seriesInfo[q.series]?.name || q.series, order: seriesInfo[q.series]?.order ?? 99, quests: [] })
     const miss = missing(s, q, reg)
     g.quests.push({ q, status: done(s, q.id) ? 'done' : started(s, q.id) ? 'active' : miss.length ? 'locked' : 'open', missing: miss })

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, writeFile, rm } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { manifest, publicFiles, songs } from './files.js'
+import { manifest, publicFiles, songs, oldStories } from './files.js'
 import { LIVE } from './extent.js'
 import { fromSteps, toSteps } from './stream-steps.js'
 import { greatBuildings } from './tools/great-count.js'
@@ -17,6 +17,8 @@ const PLAN = '<script src="city-data.js" onerror="rome.again()"></script><script
 const files = new Map()
 for (const file of [...publicFiles, ...['three'].map((pkg) => 'node_modules/' + pkg + '/LICENSE')]) files.set(file, await readFile(file))
 files.set('voice-index.js', Buffer.from(manifest))
+const bridge = 'stories/old.js'
+files.set(bridge, Buffer.from(files.get(bridge).toString().replace('const archived = null', () => 'const archived = ' + JSON.stringify(oldStories))))
 // The recordings are not in here: all releases share one folder for them, /music/ on the server, each with its hash in its name, so
 // a changed one is a new file and a page left open keeps its own. The list names them so; music-files.txt says what has to be there.
 {

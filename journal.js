@@ -1,6 +1,7 @@
 // The Quests page (design A, Cameron, 24 Dec 2026): one line to a quest, by story line, its state told by colour and by shape; four buttons
 // that are key and count: a tap on Started, Ready or Locked shows only those, Hide done puts the finished ones away; and a page to each quest. quests-view.js keeps the engine's side (what a step says, where it is)
 // and draws this. Pure but for journal(): rows() and groups() are tested in node. The errands are on the map (errands.js).
+import { view } from './stories/old.js'
 import * as Q from './quests.js'
 import { quests as registry, series } from './quests/index.js'
 import { questStatus, requirements, startStep, unlockedBy } from './quest-status.js'
@@ -42,7 +43,7 @@ function need(s, q, reg) {
 const names = { sand: 'The Games' }
 // Every line of the page: { id, name, group, order, status, date, need, step }.
 export function rows(s, reg = registry) {
-  const out = Object.values(reg).map((q) => {
+  const out = Object.values(reg).filter(q => !Q.resting(s, q.id)).map((q) => {
     const status = questStatus(s, q, reg)
     return { id: q.id, name: q.name, group: q.series, status, date: q.date || 0, then: q.dayOrder || 0, need: status === 'locked' ? need(s, q, reg) : '', step: status === 'active' ? Q.current(s, q.id, reg) : status === 'ready' ? startStep(q) : null }
   })
@@ -197,7 +198,7 @@ export function journal(ctx) {
     const status = questStatus(s, q, reg), step = Q.current(s, q.id, reg), lesson = q.id === 'prologue' && ctx.lesson()
     const meta = [names[q.series] || series[q.series]?.name, { active: 'In progress', ready: 'Ready', locked: 'Locked', done: 'Done' }[status], q.tier !== 'none' && q.tier, q.recollection && 'Recollection', (status === 'done' ? '' : 'takes place ') + dateLabel(q.date || 1).english, status !== 'done' && q.advised && 'Advised combat ' + q.advised]
     let out = head(status, q.name, meta) + ctx.advice(q, status)
-    const map = btn('Map', 'm1 map ' + q.id), pay = pays(q)
+    const map = btn('Map', 'm1 map ' + q.id), pay = pays(view(s, reg)[q.id])
     if (status !== 'done') out += (about(q) ? '<p class="jv">' + esc(about(q)) + '</p>' : '') + (pay ? '<p class="jpay"><b>Pays</b> ' + esc(pay) + '</p>' : '')
     if (status === 'active') {
       out += next('Next:', ctx.hintOf(q, step), lesson ? '' : placeLine(step)) + three(btn('Go', 'm1 golog ' + q.id, true), !lesson && placeOf(step) && step.type !== 'card' ? map : '', tracked(s, q.id) ? btn('Untrack', 'untrack') : btn('Track', 'm1 follow ' + q.id))
@@ -232,7 +233,7 @@ export function journal(ctx) {
     const o = finished(s).find((x) => x.id === id)
     return o ? head('done', o.name, ['Stories of the street', 'Done']) + (o.text ? '<p class="jv">' + esc(o.text) + '</p>' : '') + (o.past.length ? steps(o.past.map((text) => ({ state: 'done', text }))) : '') : null
   }
-  const has = (id) => id === FEUD || !!reg[id] || !!(id?.startsWith('story-') && story(id.slice(6)))
+  const has = (id) => id === FEUD || (!!reg[id] && !Q.resting(s, id)) || !!(id?.startsWith('story-') && story(id.slice(6)))
   return {
     has,
     roman,

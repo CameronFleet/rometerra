@@ -64,9 +64,9 @@ export function witnessesLeft(s, p) {
 // The old stories that are over: they stand under Done on the Quests page.
 export function finished(s) {
   const out = [], past = (key, i) => (key === 'main' ? story.map((x) => x[2]) : i !== undefined ? tales[i][1].map((r) => 'Speak to ' + sites[r[0]].name) : [])
-  if (isOpen(s, 'grain') && !task(s, 'main')) out.push({ id: 'main', name: 'A City Divided', text: ending(s), past: past('main') })
-  for (const id of ['nia', 'rufus']) if (!task(s, id)) out.push({ id, name: sides[id][0], text: sides[id][2], past: ['Speak to ' + sites[id].name] })
+  if (isOpen(s, 'grain') && s.step === story.length) out.push({ id: 'main', name: 'A City Divided', text: ending(s), past: past('main') })
+  for (const id of ['nia', 'rufus']) if (s.side[id] === 2) out.push({ id, name: sides[id][0], text: sides[id][2], past: ['Speak to ' + sites[id].name] })
   if (s.bath.step >= 4) out.push({ id: 'bath', name: 'The double toll', text: 'The tally is settled.', past: rooms })
-  tales.forEach(([name], i) => taleStep(s, i) || out.push({ id: 'tale' + i, name, text: '', past: past('tale', i) }))
+  tales.forEach(([name, steps], i) => s.tales?.[i] === steps.length && out.push({ id: 'tale' + i, name, text: '', past: past('tale', i) }))
   return out
 }
