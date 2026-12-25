@@ -1,0 +1,46 @@
+// The Stadium of Domitian, the Circus Flaminius and the Amphitheatre of Taurus: a quarter of an hour of their people, and what Lucius
+// does there. Each place has a block of its own.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+process.env.ROME_MAP = '2'
+const { living } = await import('../living.js'), { places } = await import('../living-games.js'), { createRoutines, handOf } = await import('../routines.js')
+const { walkable } = await import('../world.js')
+const lot = (id) => living.find((l) => l.id === id), city = (l, u, v) => [l.x + u * Math.cos(l.yaw) + v * Math.sin(l.yaw), l.z + v * Math.cos(l.yaw) - u * Math.sin(l.yaw)].map(Math.round)
+const make = (l) => { const w = createRoutines(l.list, { ...l.ground(), reach: l.reach }); for (const q of w.people) q.size *= 0.93; return w }
+const run = (w, secs, each, about, dt = 1 / 20) => { for (let t = 0; t < secs; t += dt) w.step(dt, about?.(t)), each?.(t) }
+const drawn = (w) => { const put = (k, ...n) => assert.ok(n.every((v) => v === undefined || Number.isFinite(v)), k + ' ' + n); for (const g of w.groups) g.R.props?.(g, put); for (const q of w.people) w.hold(q, put) }
+
+for (const id of Object.keys(places)) test('a quarter of an hour: ' + id, () => {
+  const l = lot(id), w = make(l), was = new Map(), wait = new Map()
+  let hop = 0, worst = 0, who = ''
+  assert.equal(new Set(l.list.map((q) => q.id)).size, l.list.length); assert.equal(w.people.length, l.list.length)
+  for (const q of w.places) { for (const [x, z] of q.path || []) assert.ok(w.land.by(x, z), q.id + ' path ' + [x, z]); if (!q.stays) assert.ok(walkable(...city(l, q.x, q.z)), q.id + ' on closed ground') }
+  run(w, 900, (t) => { for (const q of w.people) {
+    const p = was.get(q), o = w.poseOf(q)
+    if (p) hop = Math.max(hop, Math.hypot(q.x - p[0], q.z - p[1])); was.set(q, [q.x, q.z])
+    for (const k in o) assert.ok(Number.isFinite(o[k]), q.id + ' ' + k)
+    const s = q.state === 'do' || q.speed ? 0 : (wait.get(q) || 0) + 1 / 20; wait.set(q, s); if (s > worst) (worst = s), (who = q.id + ' ' + q.state)
+  } if (Math.round(t * 20) % 40 === 0) drawn(w) })
+  assert.ok(hop < 0.42, 'a hop of ' + hop); assert.ok(worst < 30, who + ' ' + worst)
+})
+
+// ---- The Stadium
+test('the race: the two run with him, turn back, and stand at the sill again', () => {
+  const w = make(lot('stadium')), g = w.groups.find((g) => g.does === 'race'), two = g.members.filter((m) => m.place.role === 'run')
+  for (const v of [5.3, 6.6]) {
+    const me = g.R.join(g); let t = 0
+    run(w, 6, () => { if (!me.ready) t += 0.05 }); assert.ok(me.ready && t < 5, 'he waits ' + t)
+    me.set = true; run(w, 1); me.go = true
+    let gap = 0; run(w, 102.2 / v, (s) => { me.s = Math.min(102.2, s * v); gap = Math.max(gap, ...two.map((m) => Math.abs(m.s - me.s))) })
+    assert.ok(gap > 0.5 && gap < 16, 'they are ' + gap + ' m apart')
+    run(w, 6); g.R.quit(g)
+    let back = 0; run(w, 45, () => { if (g.mode !== 'ready') back += 0.05 }); assert.ok(back < 40, 'back after ' + back)
+  }
+  const me = g.R.join(g); run(w, 4); me.set = me.go = true; run(w, 5); g.R.quit(g)
+  run(w, 25); assert.equal(g.mode, 'ready', 'he left in the middle and they never came back')
+})
+test('the jumper lands in the dug earth', () => {
+  const w = make(lot('stadium')), q = w.people.find((q) => q.place.does === 'jump'); let high = 0, low = 99
+  run(w, 40, () => { const o = w.poseOf(q); high = Math.max(high, o.y); low = Math.min(low, q.z) })
+  assert.ok(high > 0.8 && high < 1.4, 'he leaps ' + high); assert.ok(low > 22.5 && low < 37.5, 'he lands at ' + low)
+})

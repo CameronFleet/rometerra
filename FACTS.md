@@ -368,3 +368,20 @@ What the people of the Eastern Olive Press, the Viminal Fullery, the Potters’ 
 | stoking | Wood goes in at a hole in front of the kiln, and the embers are raked. | Known | [The Roman kiln, Peterborough](https://peterborougharchaeology.org/the-roman-kiln/), a rebuilt kiln from Britain, later than our date. |
 
 Invented: everybody shown at work; that a passer-by may lend a hand; how many rounds, treads and logs it takes; that olives are crushed whenever Lucius comes by; the fire that grows with six logs.
+
+## People at work: the stadium, the Circus Flaminius and the amphitheatre of Taurus
+
+What the people there do, and what Lucius can do with them ([living-games.js](living-games.js), [lend-games.js](lend-games.js)). Nothing of it is told in words but the buttons and one short line at the end. In January 49 BC neither the stadium (dedicated in AD 86) nor the amphitheatre (29 BC) stood yet; see the places’ own notes.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| raceStart | A trumpet starts the race; the runners stand, toes in the grooves of a stone sill, arms stretched forward. | The trumpet, the sill and the standing start are known for Greek races; the arms are likely. That Rome’s stadium did it so is guessed; it was modelled on Greek ones | [Stadion race](https://en.wikipedia.org/wiki/Stadion_(running_race)), [Stadium of Domitian](https://en.wikipedia.org/wiki/Stadium_of_Domitian) |
+| raceJudges | Officials at the start, others at the finish. | Known for Greek races; one at each end, and his palm branch, are guessed | The same page. |
+| raceRunners | Three run one length, a little over 100 m. | Guessed; a Greek track had room for up to twenty, and was longer | The same page. |
+| jumpWeights | The jumper swings a weight in each hand forward as he leaps and back before he lands. | Known for Greek athletes | [Halteres](https://en.wikipedia.org/wiki/Halteres_(ancient_Greece)) |
+| flaminiusMarket | A market and public meetings in the Circus Flaminius. | Known; these stalls and this platform are guessed | [Circus Flaminius](https://en.wikipedia.org/wiki/Circus_Flaminius) |
+| haggleFingers | Buyer and seller show prices with their fingers. | Guessed. Known is a Roman finger game, *micatio*, which that page says also settled quarrels over sales | [Morra](https://en.wikipedia.org/wiki/Morra_(game)) (the page itself asks for more sources) |
+| taurusCarpenters | Carpenters at work on timber seats. | Guessed. The page opened gives the date (29 BC) and the end (the fire of AD 64), not the material | [Amphitheatre of Statilius Taurus](https://en.wikipedia.org/wiki/Amphitheater_of_Statilius_Taurus) |
+| ironNails | Nails by the bagful. | Known: an army camp of AD 86–87 left seven tons behind | [Nail](https://en.wikipedia.org/wiki/Nail_(fastener)) |
+
+Invented: everybody shown there; that a passer-by may run, haggle or lend a hand; the posts and the white line at the finish; the cloth, the three offers and the shrug at the end; what the speaker speaks about (he is never quoted); the boards before the stone and the loose one among them.
