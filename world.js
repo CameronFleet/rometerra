@@ -27,6 +27,7 @@ import { stairs, onStair, nearStair } from './stairs.js'
 import { walls as terraceWalls, byWall, closedBy } from './retaining.js'
 import { clearings } from './clearings.js'
 import { moved } from './places-2.js'
+import { yards as workshops } from './shop-yards.js'
 import { placed, turned, YAW } from './city-turn.js'
 import { greats, great, without, greatCells, greatAt, within } from './great.js'
 import { landmarks as buildings, landmark, outside, solidCells, grade, deck } from './landmarks.js'
@@ -1252,6 +1253,13 @@ for (const [x, z, w, d] of solids)
   for (let i = Math.ceil(x - w / 2 - 0.4); i <= x + w / 2 + 0.4; i++)
     for (let j = Math.ceil(z - d / 2 - 0.4); j <= z + d / 2 + 0.4; j++) cells[key(i, j)] = 0
 for (const k of turnedCells) cells[k] = 0
+// The yards of the workshops whose people work are open ground (shop-yards.js).
+const working = new Set()
+export const atWorkshop = (x, z) => working.has(Math.round(x) * 8192 + Math.round(z)) // (the street's crowd keeps out: art.js crowdGround)
+if (PLAN) for (const [id, open] of Object.entries(workshops)) {
+  const o = objects.find((q) => q.kind === id)
+  if (o) for (let u = -14; u <= 14; u++) for (let v = -10; v <= 10; v++) if (open(u, v)) (cells[key(o.x + u, o.z + v)] = 1), working.add((o.x + u) * 8192 + o.z + v)
+}
 // Closed to walking on the bigger city's hills: the side walls of the stairs, the terrace walls with their caps and the
 // bank behind them, cliffs, and planted or steep ground. Never a cell of a street or a stair.
 if (PLAN) {

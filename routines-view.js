@@ -9,7 +9,7 @@
 import * as T from 'three'
 import { kit, spot, peopleLift } from './art.js'
 import { sight } from './detail.js'
-import { BODY as B, createRoutines } from './routines.js'
+import { BODY as B, createRoutines, THINGS } from './routines.js'
 
 // How many are drawn at once in one view, and from how far. tests/crowd-cost.js: PLACES=baths measured them.
 export const LIMITS = { near: 12, all: 56, close: 24, reach: 76, awake: 120, gone: 200 } // people in full, people at all; metres: in full, drawn, moving, forgotten
@@ -151,6 +151,7 @@ function things() {
   one('tar', (m) => m.box(0, 0, 0, 0.05, 0.08, 0.5, 0, 1, PITCH)) // (half of it in the planks)
   // (a lyre stands: its foot at the origin, 0.7 m high, the strings towards +z)
   one('lyre', (m) => { m.box(0, 0.1, 0, 0.34, 0.2, 0.09, 0, 1, W); m.box(0, 0.1, 0.05, 0.24, 0.12, 0.02, 0, 1, HEMP); for (const s of [-1, 1]) { m.box(s * 0.19, 0.3, 0, 0.05, 0.26, 0.06, 0, 1, 0xe8a938); m.box(s * 0.155, 0.53, 0, 0.05, 0.24, 0.06, 0, 1, 0xe8a938) } m.box(0, 0.62, 0, 0.5, 0.045, 0.06, 0, 1, 0xe8a938); for (const x of [-0.08, 0, 0.08]) m.box(x, 0.4, 0.03, 0.012, 0.42, 0.012, 0, 1.1, CREAM) })
+  for (const f of THINGS) f(one, { W, BRONZE, PALE, HEMP, IRON, PITCH, WAX, CREAM }) // (living.js)
   return out
 }
 const soft = (draw) => { const el = document.createElement('canvas'); el.width = el.height = 64; draw(el.getContext('2d')); const t = new T.CanvasTexture(el); return t }
@@ -265,7 +266,7 @@ export function peopleView(root) {
     for (const { l, q, d } of list) {
       const e = l.sim.poseOf(q), [X, Z] = world(l, e.X, e.Z)
       q.drawn = false
-      if (!q.puppet && clear(X, Z)) continue // (between the lens and him)
+      if (!q.puppet && !q.place.group?.mates && clear(X, Z)) continue // (between the lens and him; mates: they work with him, and stay)
       const near = d < LIMITS.close && full < most, set = (sets[q.dress] || sets.tunic)[near ? 0 : 1], size = q.size * Math.min(1, (reach - d) / 6)
       if (set.n >= set.max) continue
       if (near) full++
@@ -283,7 +284,7 @@ export function peopleView(root) {
     for (const l of lots.values()) if (l.sim) {
       const put = thing(l)
       for (const q of l.sim.people) if (q.drawn && q.gone !== true) l.sim.hold(q, put)
-      for (const g of l.sim.groups) if (g.R.works ? g.places.some((b) => b.who?.drawn) : g.places.every((b) => b.who?.drawn)) l.sim.props(g, put) // (a saw stays in the plank, whoever is hidden before the lens)
+      for (const g of l.sim.groups) if (g.R.always || (g.R.works ? g.places.some((b) => b.who?.drawn) : g.places.every((b) => b.who?.drawn))) l.sim.props(g, put) // (a saw stays in the plank, whoever is hidden before the lens)
       l.extra?.(put, (x, y, z, size, k) => { const [X, Z] = world(l, x, z); ring(X, l.base + y, Z, size, k) })
       for (const q of l.sim.people) q.drawn = false
     }

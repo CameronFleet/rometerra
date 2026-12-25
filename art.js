@@ -32,7 +32,7 @@ import * as bench from './dense.js'
 import { bakedPiece } from './stream-baked.js'
 import { things, STREET_FOUNTAIN } from './marks.js'
 import { shrines as compita, draw as drawShrine } from './compita.js'
-import { bathOrigin, objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateSites, gateWalls, blockProp, freeLot } from './world.js'
+import { bathOrigin, objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateSites, gateWalls, blockProp, freeLot, atWorkshop } from './world.js'
 import { roomAt } from './camera.js'
 import { viae, roadwayAt } from './viae.js'
 import { padAt } from './junctions.js'
@@ -164,6 +164,7 @@ for (const m of shrines)
 export const crowdGround = (x, z) =>
   !(Math.abs(x - bathOrigin.x) < 13 && z > bathOrigin.z - 26 && z < bathOrigin.z + 6) &&
   walkable(x, z) &&
+  !atWorkshop(x, z) &&
   !shopAt({ x, z }) &&
   !landmarkAt(x, z) &&
   !roomAt({ x, z }) &&
