@@ -322,7 +322,7 @@ export const ROUTINES = {
     },
   },
   stoke: { // he stirs the pitch with a long pole, then bends and rakes the fire under it
-    stay: [60, 200], works: true, T: 17,
+    stay: [60, 200], works: true, marked: true, T: 17,
     aim(q, o) {
       const u = q.t % 17, low = ease((u - 9.2) / 1.3) * (1 - ease((u - 15.4) / 1.4)), a = q.t * 1.9, pot = spotOf(q, 0, 1.2, 0, 1.4), fire = spotOf(q, 1, 0.85, 0, 0.26), push = 0.5 + 0.5 * sin(q.t * 3.3)
       const tip = between3({ x: pot.x + 0.26 * sin(a), y: pot.y, z: pot.z + 0.26 * cos(a) }, from(o, hypot(fire.x - o.X, fire.z - o.Z) - 0.22 + 0.3 * push, 0, fire.y, {}), low)
@@ -528,9 +528,10 @@ export const ROUTINES = {
       if (!q.going) (o.hipR = 0.03), (o.hipL = -0.06)
       if (plank) { // (he shifts it on his shoulder)
         o.lean = 0.06 + 0.1 * bend; o.hipL -= 0.3 * bend; o.kneeL += 0.4 * bend; o.armL = min(o.armL, 0.2); o.outL = 0.12
-        hand(o, 1, from(o, 0.3, 0.42, o.y + (1.44 - 0.04 * bend) * S, {}), S)
+        hand(o, 1, from(o, 0.3, 0.42, o.y + (1.6 - 0.04 * bend) * S, {}), S)
       } else {
-        crouch(o, 0.55 * bend); o.lean = -0.05 + 0.75 * bend
+        if (bend) crouch(o, 0.55 * bend) // (walking, his legs have their stride)
+        o.lean = -0.05 + 0.75 * bend
         for (const s of [1, -1]) hand(o, s, from(o, 0.4 + 0.1 * bend, s * 0.25, o.y + mix(1.06, 0.98, bend) * S, {}), S)
       }
     },
@@ -609,7 +610,7 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
   const land = ground(open, reach), places = [], groups = [], people = [], queue = []
   const seen = new Set()
   for (const [i, q] of (Array.isArray(list) ? list : []).entries()) {
-    if (!q || !Object.hasOwn(ROUTINES, q.does) || !Number.isFinite(q.x) || !Number.isFinite(q.z)) continue
+    if (!q || !Object.hasOwn(ROUTINES, q.does) || !Number.isFinite(q.x) || !Number.isFinite(q.z) || (ROUTINES[q.does].marked && !q.on)) continue // (marked: only where `on` says what he works at)
     const id = q.id ?? 'p' + i
     if (seen.has(id)) continue
     seen.add(id)

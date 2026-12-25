@@ -80,6 +80,9 @@ test('hands are on the tools, and the tools on the work', () => {
   console.log(Object.fromEntries(Object.entries(far).map(([k, v]) => [k, +v.toFixed(3)])))
   for (const [k, v] of Object.entries(far)) assert.ok(v < 0.14, k + ' ' + v) // (straight ahead at shoulder height this figure's arm can't go sideways: 13 cm for a moment)
 })
+test('who walks moves his legs', () => {
+  for (const l of living) { const w = make(l), swing = new Map(); run(w, 120, () => { for (const q of w.people) if (q.state === 'go' && q.speed > 0.5 && q.blend === 0) { const o = w.poseOf(q), s = swing.get(q.id) || [9, -9]; swing.set(q.id, [Math.min(s[0], o.hipR), Math.max(s[1], o.hipR)]) } }); for (const [id, [a, b]] of swing) assert.ok(b - a > 0.5, id + ' glides') }
+})
 test('the line at the basket moves: everybody votes, and Lucius can take his turn or walk off', () => {
   const w = make(lot('northvote')), g = w.groups.find((g) => g.places.some((b) => b.id === 'northvote-vote-31')), done = new Set()
   run(w, 200, () => { for (const q of g.members) if (q.at && q.empty) done.add(q.id) })
