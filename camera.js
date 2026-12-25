@@ -79,7 +79,7 @@ const A = new T.Vector3(),
   hit = new T.Vector3()
 export function index(m) {
   const grid = new Map(),
-    shape = m.userData.far || m.geometry, // (a streamed building keeps only its distant version on this side: stream.js)
+    shape = m.hull || m.userData.far || m.geometry, // (a shop's room goes by its plain hull: room-kit.js; a streamed building keeps only its distant version on this side: stream.js)
     positions = shape.attributes.position
   // Every triangle's three corners in full, though the mesh may share them (dense.js).
   const list = shape.index,

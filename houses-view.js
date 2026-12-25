@@ -1,6 +1,6 @@
 // Draws the houses with shops (houses.js) through town-batch.js: the houses and what shows their trade, the painted
 // boards, the shopkeepers behind the nearest counters. The near versions are fetched once the game is running.
-// Inside a shop the room is the one it always was (art.js taberna); from the street only the new house is seen.
+// Inside a shop the room's own walls are seen (art.js taberna), furnished as he steps in (room-kit.js); from the street only the house.
 import * as T from 'three'
 import { homes, bridges, words, models, shrineHouses, props, washing } from './houses.js'
 import { plan, take, near as fetchNear } from './house-kit.js'
@@ -12,6 +12,7 @@ import { elevation } from './geography.js'
 import { PLAN } from './city-plan.js'
 import { Squares } from './squares.js'
 import { sight } from './detail.js'
+import { furnish, strip } from './room-kit.js'
 const flat = { visible: true } // these stand on their own shading: no soft spot under them
 const [KEEPERS, KEPT] = PLAN ? [10, 95] : [4, 34] // shopkeepers seen from the street at a time, and how far off (metres)
 let town = null,
@@ -239,7 +240,8 @@ function keeper(h, out) {
   h.clerk.rotation.y = out ? 0 : 0.46
 }
 function enter(h, inside) {
-  const [front, back] = roomsOf(h)
+  const [front, back] = roomsOf(h), walls = [front.mesh, back.mesh]
+  inside ? furnish(walls, h.shop) : strip(walls)
   front.g.visible = back.g.visible = inside
   for (const m of back.g.children) m.visible = inside
   if (inside) keeper(h, false)

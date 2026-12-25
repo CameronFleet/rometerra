@@ -2213,7 +2213,8 @@ function theatre(g, scene, cut, picks) {
     shade: spot(scene, g.position.x + 12, g.position.z, 10, 42),
   })
 }
-// `rooms`: only what is inside (the house round it is drawn by houses-view.js).
+// `rooms`: only what is inside (the house round it is drawn by houses-view.js). It is the room's hull: what the lens keeps out of,
+// and the numbers the baked pieces go by. What is seen of it is drawn by room-kit.js while he is in it.
 function taberna(g, shop, scene, cut, picks, rooms = false) {
   const { x, z, w, d, item } = shop
   const accent = { bread: brick, olives: 0x43775a, fish: 0x236583, herbs: wine }[item]
@@ -3325,6 +3326,7 @@ function* build(scene) {
       part.position.set(x, 0, z)
       part.rotation.y = yaw
       const mesh = part.children[a.g.children.indexOf(a.mesh)]
+      if (a.mesh.hull) for (const m of [mesh, ...mesh.children]) m.geometry = a.mesh.hull // (he is in the first of them: its furniture stays there, room-kit.js)
       mesh.userData.shop = shop
       for (const m of part.children)
         if (m !== mesh && m.userData.shop) {

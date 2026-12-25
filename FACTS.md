@@ -474,3 +474,11 @@ The temple of Castor.
 | castorScales | A weight is tried against the standard in a balance with two pans. | Likely | The balance itself is general knowledge; we found no page that tells how weights were tried here. |
 
 Invented: the keeper, his table before the door, that every third weight is too light, and that Lucius steadies the pans. The temple shown is the one of AD 6; an older one stood here in 49 BC (see the building’s own notes).
+
+## The insides of the shops
+
+What stands in the rooms one can walk into ([room-kit.js](room-kit.js), [room-goods.js](room-goods.js)). No page was opened for these; all of it is general knowledge or guesswork, and nothing here is told to the player as a fact.
+
+General knowledge: tavern counters of masonry with big jars let into them, round loaves scored into eight, brick bread ovens with an arched mouth, amphorae in racks, walls painted with a dark foot and fields in frames, the ancestors' faces in cupboards in a great house, a little temple for the Lares, upright looms with clay weights.
+
+Invented: which goods lie where, all colours and patterns of floors and walls, that every tavern has the same two counters, the fishmonger's sloping slab and his net on the wall, the herbalist's shelves and hanging bunches, what a rented room holds (bed, hearth or loom, chest), the oil merchant's flasks, the strongbox on a marble table. The painted fields are the same in rich and plain shops because it looks well, not because it is known.
