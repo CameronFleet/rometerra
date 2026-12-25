@@ -299,3 +299,9 @@ places['house-scaurus'] = { ...about('house-scaurus'), list: () => [
   { id: 'house-scaurus-sweep-1', x: -4.4, z: 3.5, y: F, yaw: PI / 2, does: 'sweep', path: [[-4.4, 3.5], [4, 3.5]], look: man(GREEN), first: true },
   { id: 'house-scaurus-hscrub-2', x: 16.4, z: -3.72, y: F, yaw: PI, does: 'hscrub', stays: true, on: [[16.4, F + 0.78, -4.5]], look: gown(BLUE), first: true },
 ] }
+
+// ---- Hortensius: one sweeps under the plane tree, one waters the laurel in its tub.
+places['house-hortensius'] = { ...about('house-hortensius'), list: () => [
+  { id: 'house-hortensius-sweep-1', x: 10.8, z: 16.7, y: F, yaw: PI / 2, does: 'sweep', path: [[10.8, 16.7], [13.8, 16.7]], look: man(RUST), first: true },
+  { id: 'house-hortensius-hwater-2', x: 15.45, z: 17.35, y: F, yaw: 1.1, does: 'hwater', stays: true, look: man(GREEN), first: true },
+] }
