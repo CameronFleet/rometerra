@@ -595,6 +595,7 @@ export function runtime(host, stories, switches = {}) {
     get ready() { return visit?.ready },
     get atGoal() { return visible() && near(visit.at) },
     get goal() { return visible() ? visit.at : null },
+    get said() { return visible() ? [visit.contact.spec.name, visit.text] : null },
     get holdNotices() {
       return !!(this.presentation || visit?.walkFrom || visit && !visit.world && near(visit.at))
     },

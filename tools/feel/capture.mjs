@@ -150,7 +150,7 @@ async function play(width,height) {
       await page.waitForTimeout(550)
       return
     }
-    await page.waitForFunction(()=>window.__feel?.visit?.here,null,{timeout:18000})
+    await page.waitForFunction(()=>window.__feel?.visit?.here,null,{timeout:process.env.FEEL_SLOW ? 120000 : 18000})
     await page.waitForFunction(()=>!document.body.classList.contains('moving'))
   }
   const {x,z}=story.places?.[story.start?.place] || {}
@@ -203,14 +203,14 @@ async function play(width,height) {
     }
     progress=Date.now()
     for (let i=0;!closing;i++) {
-      if (Date.now()-progress>19000 || elapsed()>(only?277:214)) throw Error('No more progress after '+last)
+      if (Date.now()-progress>(process.env.FEEL_SLOW ? 60000 : 19000) || elapsed()>(only?277:214)) throw Error('No more progress after '+last)
       const state=await page.evaluate(decision,[saveKey,id,!phone])
       if (state?.action) { await tap(state.action) ; await page.waitForTimeout(90) ; continue }
       if (state?.done) { profile.complete=true ; break }
       if (!state) { await page.waitForTimeout(45) ; continue }
       const {id:step,key,targets,film,fight,point}=state
       if (last!==step) {
-        if (only && last && elapsed()>235) {
+        if (only && last && elapsed()>(process.env.FEEL_SLOW ? 170 : 235)) {
           await page.waitForTimeout(700)
           writeFileSync(rest,await page.evaluate(k=>localStorage.getItem(k),saveKey))
           profile.rest=true
@@ -236,6 +236,14 @@ async function play(width,height) {
       },{id:step,targets,film})
       if (!f) continue
       await shot(f)
+      if (film && process.env.FEEL_SLOW) {
+        // Watch it to the end, as someone who never presses Skip.
+        await page.evaluate(()=>window.__feel.freeze=false)
+        await page.waitForTimeout(1500)
+        repeat=0
+        stale=''
+        continue
+      }
       if (film) {
         const skip=page.locator('#storyCaption button:first-of-type',{hasText:'Skip'})
         if (await skip.isVisible()) await page.evaluate(()=>{const b=document.querySelector('#storyCaption button') ; if (b.textContent==='Skip') b.click()}) // (in one go: the film can end just now)
