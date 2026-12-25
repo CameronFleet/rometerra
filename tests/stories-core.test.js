@@ -69,7 +69,7 @@ test('wrong callback, unsafe checkpoint and late award failure leave every byte 
   assert.ok(act(s, 'atomic', 'pick', 0, evidence).stale)
   assert.equal(act(s, 'atomic', 'pick', 1, { choice: 'green' }).ok, false)
   assert.equal(act(s, 'atomic', 'pick', 1, evidence).ok, false)
-  for (const bad of [[], { row: Infinity }, { row: undefined }, { row: 'é'.repeat(1020) }, { at: 30 }, { done: true }])
+  for (const bad of [[], { row: new Date(0) }, { row: new Set() }, { row: Infinity }, { row: undefined }, { row: 'é'.repeat(1020) }, { at: 30 }, { done: true }])
     assert.equal(checkpoint(s, 'atomic', bad), false)
   assert.equal(JSON.stringify(s), saved)
   s.unlocks.pop()
@@ -176,4 +176,28 @@ test('a First Day checkpoint resumes after graduation without writing to old fie
   assert.ok(act(back, 'post', 'pick', 1, { choice: 'blue' }).ok)
   assert.deepEqual(back.quests['st-post'], { at: 20, flags: { pick: 'blue' }, done: true })
   assert.deepEqual(back.receipts.stories.slots.post.data, { note: 'parked' })
+})
+
+test('reject malformed conversion flags or positions before writing a ledger', () => {
+  const many = Object.fromEntries(Array.from({ length: 201 }, (_, i) => ['k' + i, true]))
+  for (const [i, entry] of [
+    { at: 15 }, { flags: { row: [1] } }, { flags: many }, { flags: { ['a'.repeat(65)]: 1 } },
+    { paid: ['bad:id'] }, { recap: new Date(0) },
+  ].entries()) {
+    const id = 'bad' + i, s = fresh(), raw = JSON.stringify(s)
+    registerStory({ ...spec(id), convert: () => entry })
+    assert.equal(begin(s, id), false)
+    assert.equal(JSON.stringify(s), raw)
+  }
+})
+
+test('the checkpoint limit counts UTF-8 bytes including the JSON envelope', () => {
+  registerStory(spec('limit'))
+  const s = fresh()
+  assert.ok(begin(s, 'limit'))
+  assert.ok(act(s, 'limit', 'ask', 0).ok)
+  const exact = { x: 'é'.repeat(1020) }
+  assert.equal(Buffer.byteLength(JSON.stringify(exact)), 2048)
+  assert.equal(checkpoint(s, 'limit', exact), false)
+  assert.ok(checkpoint(s, 'limit', { x: exact.x.slice(1) + 'x' }))
 })

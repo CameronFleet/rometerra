@@ -7,7 +7,7 @@ export const plain = (v) => !!v && typeof v === 'object' && Object.getPrototypeO
 export const name = (k) => typeof k === 'string' && /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(k) && !Object.hasOwn(Object.prototype, k)
 const id = (k) => typeof k === 'string' && /^[a-z0-9][a-z0-9:._-]{0,63}$/i.test(k)
 const count = (n) => Number.isSafeInteger(n) && n >= 0
-const position = (n) => count(n) && n <= 999
+const position = (n) => count(n) && n <= 999 && n % 10 === 0
 const scalar = (v) => typeof v === 'string' || typeof v === 'boolean' || Number.isFinite(v)
 const only = (o, keys) => plain(o) && Object.keys(o).every((k) => keys.includes(k))
 const receipt = (k) => typeof k === 'string' && k.split(':').length === 2 && k.split(':').every(name)
@@ -17,8 +17,9 @@ const flags = (o) => plain(o) && Object.keys(o).length <= 200 && Object.entries(
 export function small(data) {
   if (!plain(data)) return false
   try {
-    const raw = JSON.stringify(data, (_, v) => {
-      if (v !== null && !scalar(v) && !Array.isArray(v) && !plain(v)) throw Error('Invalid checkpoint')
+    const raw = JSON.stringify(data, function (k, v) {
+      // Dates and custom toJSON methods can otherwise disguise a non-plain value.
+      if (this[k] !== v || (v !== null && !scalar(v) && !Array.isArray(v) && !plain(v))) throw Error('Invalid checkpoint')
       return v
     })
     return new TextEncoder().encode(raw).length < 2048
@@ -37,12 +38,13 @@ function validSlot(q, slot) {
 }
 
 export function section(s) {
+  if (s.quests !== undefined && !plain(s.quests)) return null
   if (s.receipts !== undefined && !plain(s.receipts)) return null
   const book = s.receipts && Object.hasOwn(s.receipts, 'stories') ? s.receipts.stories : { v: 1, paid: {}, slots: {} }
   if (!only(book, ['v', 'paid', 'slots']) || book.v !== 1 || !plain(book.paid) || !plain(book.slots)) return null
   if (!Object.entries(book.paid).every(([k, v]) => receipt(k) && v === 1)) return null
   for (const [k, slot] of Object.entries(book.slots))
-    if (!name(k) || !validSlot(s.quests?.['st-' + k], slot)) return null
+    if (!name(k) || k.length > 61 || !validSlot(s.quests?.['st-' + k], slot)) return null
   for (const k of Object.keys(s.quests || {}))
     if (k.startsWith('st-') && !Object.hasOwn(book.slots, k.slice(3))) return null
   return book

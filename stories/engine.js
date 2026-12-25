@@ -110,7 +110,10 @@ export function begin(s, id, source = undefined) {
   const paid = entry.paid === undefined ? [] : entry.paid
   if (!first || !Array.isArray(paid) || !paid.every(name)) return false
   if (entry.flags !== undefined) q.flags = structuredClone(entry.flags)
-  if (entry.recap !== undefined) slot.data.recap = entry.recap
+  if (entry.recap !== undefined) {
+    if (!small({ recap: entry.recap })) return false
+    slot.data.recap = structuredClone(entry.recap)
+  }
   ledger.paid = { ...book.paid }
   for (const key of paid) ledger.paid[id + ':' + key] = 1
   move(s, q, slot, first.at)
