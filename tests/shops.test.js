@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const IDS = ['eastpress', 'northviminal', 'westkiln', 'eastkilns', 'westdyers']
+const IDS = ['eastpress', 'northviminal', 'westkiln', 'eastkilns', 'westdyers', 'eastshields']
 const living = (await import('../living.js')).living.filter((l) => IDS.includes(l.id)), { ROUTINES, createRoutines, handOf } = await import('../routines.js')
 const { walkable, route, atWorkshop } = await import('../world.js'), { yards, carve, MILL } = await import('../shop-yards.js')
 const make = (l) => { const w = createRoutines(l.list, { ...l.ground(), reach: l.reach }); for (const q of w.people) q.size *= 0.93; return w }
@@ -14,7 +14,7 @@ test('the still figures and the moving parts are taken out of the pieces, and li
   const kit = room(plan)
   kit.fill('mid', near.mid); kit.fill('near', near.near)
   const gone = carve(kit)
-  assert.equal(Object.keys(gone).length, 10)
+  assert.equal(Object.keys(gone).length, 12)
   for (const [k, n] of Object.entries(gone)) assert.ok(k.endsWith('mid') ? n >= 15 && n < 220 : n > 90 && n < 450, k + ' ' + n)
 })
 test('every yard is one piece of open ground and can be walked to from the Forum', () => {

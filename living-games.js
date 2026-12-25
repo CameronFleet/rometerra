@@ -314,3 +314,28 @@ goods.push((one, { W, PALE }) => {
     one(k + 'wad', (m) => { m.lathe([[0.24, -0.05, 0, 0.85, c], [0.32, 0.02, 0, 1, c], [0.14, 0.12, 0, 1.08, c], [0, 0.13]], 6, { sz: 0.75 }) })
   }
 })
+
+// ---------------------------------------------------------------- The shield maker: a round shield flat on the block, and the metal of its rim beaten down piece by piece.
+export const BLOCK = { mine: [2.2, 3.3], his: [-2, 3.5], top: 0.94, bits: 6 } // the top: the shield's upper face at the rim
+const RIM = 0.78
+places.eastshields = { laid: YARD, list: () => [
+  { id: 'eastshields-rim-1', x: BLOCK.his[0], z: BLOCK.his[1] + 1.32, y: YARD, yaw: PI, does: 'rim', stays: true, on: [-0.12, 0.1, 0].map((d) => [BLOCK.his[0] + d, BLOCK.top, BLOCK.his[1] + RIM - 0.05]), look: man(BLUE), first: true },
+  { id: 'eastshields-carry-2', x: 7, z: 7.6, y: YARD, yaw: PI, does: 'carry', load: 'plank', path: [[7, 7.6], [1, 7.6], [-7, 7.4]], look: man(GOLD) },
+] }
+routines.rim = {
+  stay: [600, 900], works: true,
+  aim: (q) => routines.nail.aim(q),
+  pose(q, o) { routines.nail.pose(q, o) },
+  prop(q, o, put) {
+    routines.nail.prop(q, o, put)
+    const [x, z] = BLOCK.his
+    put('block', x, YARD, z, 0); put('parma', x, BLOCK.top - 0.06, z, 0); for (let i = 0; i < BLOCK.bits; i++) rimAt(put, BLOCK.his, i)
+  },
+}
+// A piece of the rim, k sixths of the way round from who stands at it; up: how far it still stands off.
+export const rimAt = (put, [x, z], k, up = 0) => { const a = (k * 2 * PI) / BLOCK.bits; put('rimbit', x + RIM * sin(a), BLOCK.top + up, z + RIM * cos(a), a) }
+goods.push((one, { W, PALE, BRONZE }) => {
+  one('block', (m) => { m.lathe([[0.42, 0, 0, 0.85, W], [0.36, 0.4, 0, 0.95, W], [0.4, 0.78, 0, 1, W], [0, 0.78]], 8); m.box(0, 0.79, 0, 0.5, 0.05, 0.9, 0, 1, PALE) })
+  one('parma', (m) => { const N = 12, p = (i, k, y) => [0.78 * k * sin((i * 2 * PI) / N), y, 0.78 * k * cos((i * 2 * PI) / N)]; for (let i = 0; i < N; i++) { m.quad(p(i, 1, 0.03), p(i + 1, 1, 0.03), p(i + 1, 0.5, 0.1), p(i, 0.5, 0.1), 0, i % 2 ? 1 : 0.94, 0xb8342a); m.tri(p(i, 0.5, 0.1), p(i + 1, 0.5, 0.1), [0, 0.13, 0], 0, 1, i % 2 ? 0xe8a938 : 0xc8402c); m.quad(p(i, 1, -0.02), p(i + 1, 1, -0.02), p(i + 1, 1, 0.03), p(i, 1, 0.03), 0, 1, PALE) } m.box(0, 0.15, 0, 0.24, 0.12, 0.24, 0, 1, BRONZE) })
+  one('rimbit', (m) => { m.box(0, 0, -0.01, 0.62, 0.05, 0.09, 0, 1.1, 0xe2b45c); for (const s of [-1, 1]) m.box(s * 0.33, 0, -0.05, 0.16, 0.05, 0.08, 0, 1, 0xd0a045) }) // (across his way of looking; the middle of its outer edge at the origin)
+})

@@ -1,6 +1,6 @@
 // What Lucius does at the Stadium of Domitian, the Circus Flaminius and the Amphitheatre of Taurus: see lend.js, which takes these
 // in. Each place stands by itself, in a block of its own.
-import { TRACK, STALLS, LONG, turnAt, digits, FENCE, VATS } from './living-games.js'
+import { TRACK, STALLS, LONG, turnAt, digits, FENCE, VATS, BLOCK, rimAt } from './living-games.js'
 export { text } from './quests/text-games.js'
 const { sin, cos, abs, min, max, PI, floor } = Math
 const FLOOR = 0.16
@@ -226,3 +226,47 @@ makers.push(({ T, to, turnTo, noise, handAt, thing, finish, ease, mix }) => {
     },
   } }
 })
+
+// ---- The shield maker: the rim goes on in six pieces, three blows to each, and the shield is turned after every one.
+const PIECES = BLOCK.bits, KNOCK = 0.62, HITS = 3, [BX, BZ] = BLOCK.mine
+stations.push({ id: 'rim', kind: 'rim', lot: 'eastshields', u: BX, v: BZ + 1.46, y: YARD, yaw: PI, near: (u, v) => abs(u - BX) < 2.6 && v > 3.6 && v < 7.6 })
+Object.assign(lookFrom, { rim: [1.3, 0.32, 9] })
+Object.assign(noise, { rim: [2300, 0.07, 0.34, 520], scrape: [900, 0.3, 0.08, 0] })
+makers.push(({ T, to, pace, noise, handAt, thing, finish, ease, mix }) => ({ rim: {
+  start(c) { const th = thing(c.q.id); if (th.m >= PIECES) th.m = 0; th.off = 1; to('take') },
+  step(c, dt) {
+    const th = thing(c.q.id), top = BLOCK.top - YARD
+    Object.assign(T, REST)
+    pace(c.q.u, c.q.v, dt, 1, true); T.hipR = 0.16; T.hipL = -0.3; T.kneeL = 0.34; T.kneeR = 0.06
+    if (c.at === 'take') { // the hammer lies on the shield
+      const k = ease(sin(PI * clamp01(c.t / 0.9)) * 1.15); c.tool = c.t > 0.45
+      Object.assign(T, { lean: 0.42 * k, rx: mix(-0.5, -0.2, k), ry: mix(0.8, top + 0.12, k), rz: mix(0.1, 0.72, k) })
+      if (c.t > 0.9) to('work')
+      return
+    }
+    if (c.at === 'look') { // both hands on it: it sits
+      const k = ease(c.t / 0.3); c.tool = c.t < 0.2
+      Object.assign(T, { lean: 0.34 * k, rx: mix(-0.5, -0.34, k), lx: mix(0.5, 0.34, k), ry: mix(0.8, top + 0.1, k), ly: mix(0.8, top + 0.1, k), rz: mix(0.1, 0.72, k), lz: mix(0.1, 0.72, k), look: 0.35 * sin(c.t * 3) })
+      if (c.t > 1.5) finish()
+      return
+    }
+    const L = HITS * KNOCK + 0.75, u = c.t % L, on = u < HITS * KNOCK, f = (u % KNOCK) / KNOCK, b = floor(c.t / L) * HITS + min(HITS - 1, floor(u / KNOCK))
+    const back = on ? ease(f / 0.5) * (1 - ease((f - 0.5) / 0.17)) : 0.25, hit = on ? ease((f - 0.5) / 0.17) * (1 - ease((f - 0.74) / 0.26)) : 0, turn = on ? 0 : ease((u - HITS * KNOCK - 0.08) / 0.55)
+    c.cock = back; c.quick = 24
+    Object.assign(T, { lean: 0.32 + 0.08 * hit - 0.06 * back, twist: -0.22 * back, nod: 0.14 })
+    T.rx = mix(-0.08, -0.4, back); T.ry = mix(top + 0.12, 1.5, back); T.rz = mix(0.34, 0.16, back)
+    T.lx = mix(0.3, 0.06, turn); T.ly = top + 0.09; T.lz = mix(0.62, 0.74, turn) // (the left holds the piece, and turns the shield)
+    if (on && f > 0.64 && b !== c.beat) { c.beat = b; th.n = (b % HITS) + 1; noise('rim', 0.75 + 0.12 * (b % HITS)); if (th.n === HITS) th.m = min(PIECES, th.m + 1), (th.n = 0), (th.off = 0) }
+    if (!on && th.m >= PIECES) return to('look')
+    if (turn > 0 && !(th.off > 0)) noise('scrape')
+    if (!on) th.off = max(turn, th.off || 0)
+  },
+  props(c, put) { if (!c.tool) return; const h = handAt(-1, 0.41); put('maul', h.x, h.y, h.z, c.yaw, c.at === 'work' ? -1.25 * (c.cock || 0) : 0) },
+  scene(put, q, th, c) {
+    const n = th.m, off = th.off ?? 1
+    put('block', BX, YARD, BZ, 0); put('parma', BX, BLOCK.top - 0.06, BZ, (off * 2 * PI) / PIECES)
+    for (let i = 0; i < n; i++) rimAt(put, BLOCK.mine, off + i)
+    if (c?.at === 'work' && n < PIECES && off >= 1) rimAt(put, BLOCK.mine, 0, 0.05 - 0.016 * (th.n || 0)) // (the next one, still loose)
+    if (!c?.tool) put('maul', BX - 0.1, BLOCK.top + 0.1, BZ + 0.1, 2.6)
+  },
+} }))

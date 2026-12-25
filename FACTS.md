@@ -394,5 +394,6 @@ The Tiber dyers and the shield maker outside the eastern gates ([living-games.js
 | --- | --- | --- | --- |
 | dyeBath | Cloth lies in a hot bath and is stirred now and then till the colour is even. | Known as the way of dyeing with plants; the page doesn’t speak of Roman vats | [Natural dye](https://en.wikipedia.org/wiki/Natural_dye) |
 | dyeSteps | Steps behind the vats, long paddles, the cloth lifted out to see its colour. | Guessed | None |
+| shieldRim | Metal is beaten round the rim of a wooden shield. | Known: iron strips on the top and bottom rims of the long shield. A rim all round on a round shield, in six pieces, is guessed | [Scutum](https://en.wikipedia.org/wiki/Scutum) |
 
 Invented: everybody shown at work; that a passer-by may lend a hand; ten rounds with the paddle; three blows to each piece of the rim; the round shield on the block.
