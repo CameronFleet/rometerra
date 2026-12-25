@@ -339,3 +339,24 @@ goods.push((one, { W, PALE, BRONZE }) => {
   one('parma', (m) => { const N = 12, p = (i, k, y) => [0.78 * k * sin((i * 2 * PI) / N), y, 0.78 * k * cos((i * 2 * PI) / N)]; for (let i = 0; i < N; i++) { m.quad(p(i, 1, 0.03), p(i + 1, 1, 0.03), p(i + 1, 0.5, 0.1), p(i, 0.5, 0.1), 0, i % 2 ? 1 : 0.94, 0xb8342a); m.tri(p(i, 0.5, 0.1), p(i + 1, 0.5, 0.1), [0, 0.13, 0], 0, 1, i % 2 ? 0xe8a938 : 0xc8402c); m.quad(p(i, 1, -0.02), p(i + 1, 1, -0.02), p(i + 1, 1, 0.03), p(i, 1, 0.03), 0, 1, PALE) } m.box(0, 0.15, 0, 0.24, 0.12, 0.24, 0, 1, BRONZE) })
   one('rimbit', (m) => { m.box(0, 0, -0.01, 0.62, 0.05, 0.09, 0, 1.1, 0xe2b45c); for (const s of [-1, 1]) m.box(s * 0.33, 0, -0.05, 0.16, 0.05, 0.08, 0, 1, 0xd0a045) }) // (across his way of looking; the middle of its outer edge at the origin)
 })
+
+// ---------------------------------------------------------------- The weavers, on the open upper floor, and two sawyers before the cartwright's shed. Nobody comes in there; one sees them from the street.
+const LOFT = 3.86
+places.eastweavers = { laid: YARD, list: () => [-10.1, -6.05, 2.05, 6.1].map((x, i) => ({ id: 'eastweavers-weave-' + (i + 1), x, z: -1.24, y: LOFT, yaw: PI, does: 'weave', stays: true, look: gown([BLUE, GOLD, WINE, GREEN][i]), first: i === 1 || i === 2 })) }
+places.eastcartwright = { laid: YARD, list: () => [-1, 1].map((s, i) => ({ id: 'eastcartwright-saw-' + (1 + i), x: 0.4 + s * 1.22, z: 5, y: YARD, yaw: (-s * PI) / 2, does: 'saw', stays: true, with: 'eastcartwright-saw-' + (2 - i), look: man([RED, BLUE][i]), first: true })) }
+routines.weave = { // the thread from hand to hand across the loom, and back; then it is beaten up, twice
+  stay: [600, 900], works: true, T: 5.6,
+  aim(q) { const u = (q.t + q.seed) % 5.6, over = ease((u - 0.2) / 1.5) - ease((u - 2.1) / 1.5), beat = u > 3.8 ? abs(sin(((u - 3.8) / 1.8) * 2 * PI)) : 0; return { over, beat, up: ease((u - 3.6) / 0.3) * (1 - ease((u - 5.3) / 0.3)) } },
+  pose(q, o) {
+    const { over, beat, up } = routines.weave.aim(q), S = q.size, x = mix(-0.42, 0.42, over)
+    o.lean = 0.12 - 0.05 * up; o.hipL = -0.1; o.kneeL = 0.14; o.yaw += 0.14 * (over - 0.5) * (1 - up)
+    hand(o, 1, from(o, 0.56, mix(max(0.08, x), 0.16, up), o.y + mix(1.34, 1.42 + 0.24 * beat, up) * S), S)
+    hand(o, -1, from(o, 0.56, mix(min(-0.08, x), -0.16, up), o.y + mix(1.3, 1.42 + 0.24 * beat, up) * S), S)
+    o.head = 0.3 * (over - 0.5) * -1
+  },
+  prop(q, o, put) { const { over, up } = routines.weave.aim(q), h = handOf(o, over > 0.5 || up > 0.5 ? 1 : -1, q.size); up > 0.5 ? put('batten', h.x, h.y, h.z, o.yaw + PI / 2) : put('bobbin', h.x, h.y, h.z, o.yaw + PI / 2) },
+}
+goods.push((one, { PALE, HEMP }) => {
+  one('batten', (m) => m.box(0, 0, 0.1, 0.03, 0.09, 0.75, 0, 1, PALE))
+  one('bobbin', (m) => { m.box(0, 0, 0, 0.03, 0.03, 0.34, 0, 1, PALE); m.box(0, 0, 0, 0.075, 0.075, 0.17, 0, 1, HEMP) })
+})

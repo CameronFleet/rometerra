@@ -14,7 +14,7 @@ test('the still figures and the moving parts are taken out of the pieces, and li
   const kit = room(plan)
   kit.fill('mid', near.mid); kit.fill('near', near.near)
   const gone = carve(kit)
-  assert.equal(Object.keys(gone).length, 12)
+  assert.equal(Object.keys(gone).length, 14)
   for (const [k, n] of Object.entries(gone)) assert.ok(k.endsWith('mid') ? n >= 15 && n < 220 : n > 90 && n < 450, k + ' ' + n)
 })
 test('every yard is one piece of open ground and can be walked to from the Forum', () => {

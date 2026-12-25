@@ -25,6 +25,7 @@ const presser = (X, edge) => (x, y, z) => within(z, 6.8, 8) && ((within(x, edge,
 const spikes = (x, y, z) => abs(abs(x) - 6.6) < 0.93 && within(y, 0.75, 2.1) && within(z, 7.2, 8.15)
 const pole = (x, y, z) => { const t = (4 - z) / 1.1; return z > 2.75 && z < 4.15 && hypot(x + 6.1 - 0.4 * t, y - 1.9 + 0.5 * t) < 0.13 }
 const CUT = {
+  'farm-weavers': [-7.4, 3.4].map((X) => (x, y, z) => abs(x - X) < 0.9 && within(z, -1.35, 0.35) && within(y, 3.82, 5.95)),
   'farm-dyers': [(x, y, z) => abs(x + 6) < 0.9 && within(z, 1.7, 3.09) && within(y, 0.04, 2.3), pole],
   'farm-shields': [(x, y, z) => within(x, 1.1, 2.95) && within(z, 2.75, 4.35) && within(y, 0.04, 2.3)],
   'farm-presses': [mill, presser(-5, -5.46), presser(8.2, 7.73), spikes],

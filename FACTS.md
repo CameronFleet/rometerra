@@ -386,14 +386,16 @@ What the people there do, and what Lucius can do with them ([living-games.js](li
 
 Invented: everybody shown there; that a passer-by may run, haggle or lend a hand; the posts and the white line at the finish; the cloth, the three offers and the shrug at the end; what the speaker speaks about (he is never quoted); the boards before the stone and the loose one among them.
 
-## People at work: the dyers and the shield maker
+## People at work: the dyers, the shield maker, the weavers and the cartwright
 
-The Tiber dyers and the shield maker outside the eastern gates ([living-games.js](living-games.js), [lend-games.js](lend-games.js)). Both places are the game’s own invention.
+The Tiber dyers, the shield maker, the weavers and the cartwright ([living-games.js](living-games.js), [lend-games.js](lend-games.js)). All four places are the game’s own invention.
 
 | ID | What is shown | Known, likely or guessed | Source |
 | --- | --- | --- | --- |
 | dyeBath | Cloth lies in a hot bath and is stirred now and then till the colour is even. | Known as the way of dyeing with plants; the page doesn’t speak of Roman vats | [Natural dye](https://en.wikipedia.org/wiki/Natural_dye) |
 | dyeSteps | Steps behind the vats, long paddles, the cloth lifted out to see its colour. | Guessed | None |
+| weavers | Weavers, usually women, work side by side at upright looms and beat the thread upwards. | Known from Greek vases; the page shows a Roman loom rebuilt, without a date. Four in one loft is guessed | [Warp-weighted loom](https://en.wikipedia.org/wiki/Warp-weighted_loom) |
+| cartwrightSaw | Two men saw planks before the shed. | Guessed | None |
 | shieldRim | Metal is beaten round the rim of a wooden shield. | Known: iron strips on the top and bottom rims of the long shield. A rim all round on a round shield, in six pieces, is guessed | [Scutum](https://en.wikipedia.org/wiki/Scutum) |
 
 Invented: everybody shown at work; that a passer-by may lend a hand; ten rounds with the paddle; three blows to each piece of the rim; the round shield on the block.
