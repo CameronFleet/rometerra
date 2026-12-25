@@ -8,15 +8,15 @@ const veil = { ...el(), hidden: true }
 globalThis.document = { createElement: el, body: el(), head: el(), querySelector: (k) => (k === '#veil' ? veil : null) }
 Object.assign(globalThis, { innerWidth: 390, innerHeight: 660 })
 const { lendStage, stations, without, reach } = await import('../lend.js')
-const { walkable, route, nearest, districts } = await import('../world.js')
+const { walkable, route, nearest } = await import('../world.js')
 const { savedAt, busy } = await import('../presence.js')
 const { fresh, restore } = await import('../game.js')
 const { saveFile } = await import('../mapsave.js')
 const { smooth } = await import('../movement.js')
 const { living } = await import('../living.js')
 const { createRoutines } = await import('../routines.js')
-const lotAt = (id) => { const o = districts.find((q) => q.id === id); return { ...o, c: Math.cos(o.yaw), s: Math.sin(o.yaw) } }
-const awake = (id) => { const l = living.find((o) => o.id === id), g = l.ground(); return { sim: createRoutines(l.list, { open: g.open, floor: g.floor, reach: l.reach, seed: 1 }), base: 0, extra: null } }
+const lotAt = (id) => { const o = living.find((q) => q.id === id); return { ...o, c: Math.cos(o.yaw), s: Math.sin(o.yaw) } }
+const awake = (id) => { const l = living.find((o) => o.id === id), g = l.ground(); return { sim: createRoutines(l.list, { open: g.open, floor: g.floor, reach: g.reach || l.reach, seed: 1 }), base: 0, extra: null } }
 const joint = () => ({ rotation: { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }) } }, position: { x: 0, y: 0, z: 0 } })
 function figure() { const limbs = [0, 1, 2, 3].map(joint); return { g: joint(), rig: joint(), body: joint(), head: joint(), limbs, joints: [0, 1, 2, 3].map(joint), weapon: { visible: true }, buckler: { visible: true } } }
 function setUp(id, seed = 0) {

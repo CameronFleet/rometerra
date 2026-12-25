@@ -432,3 +432,45 @@ The Tiber dyers, the shield maker, the weavers and the cartwright ([living-games
 | shieldRim | Metal is beaten round the rim of a wooden shield. | Known: iron strips on the top and bottom rims of the long shield. A rim all round on a round shield, in six pieces, is guessed | [Scutum](https://en.wikipedia.org/wiki/Scutum) |
 
 Invented: everybody shown at work; that a passer-by may lend a hand; ten rounds with the paddle; three blows to each piece of the rim; the round shield on the block.
+
+## People at work: the Forum
+
+What the people at the Rostra do, and what Lucius can do there ([living-forum.js](living-forum.js), [lend-forum.js](lend-forum.js)). As above, nothing is told in words but the buttons and one short line at the end.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| contioCrowd | A crowd in the Forum answers a speaker with shouts, for him and against him. | Known, 56 BC | Cicero, Letters to his brother Quintus 2.3: Clodius’s men shouted Pompey down through his whole speech, and answered Clodius’s questions in chorus: [English text](https://pages.pomona.edu/~cmc24747/sources/cic_web/cic_qfr_2.htm). Speakers worked for shouts and cheers: [Contio](https://en.wikipedia.org/wiki/Contio). |
+| oratorHands | The speaker’s right hand is held out, hollowed before the breast, raised in exhortation, points, or strikes the thigh. | Known about 140 years later | Quintilian, Institutio Oratoria 11.3.92–123: [English text](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Quintilian/Institutio_Oratoria/11C*.html). That his left arm holds the toga’s fold is general knowledge. |
+
+The Rostra shown is the later one of Augustus; in January 49 BC speakers used the old one beside the Comitium (see the building’s own notes). So no line says who speaks, on what, or that it is an assembly with a name.
+
+Invented: the speaker and his listeners; that he stands to the left of the gap in the rail (it is kept free for the story); when they cheer, boo or murmur; the one who always disagrees; that Lucius joins in.
+
+The Basilica Julia. The hall shown is the one Augustus finished; in January 49 BC it was a building site (the building’s own notes say so), and one bay still stands in scaffolding. No line says that a case was heard in it on Lucius’s day.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| juliaCourt | Men plead before judges in this hall. | Known for the finished hall, from the 1st century AD | [Basilica Julia](https://en.wikipedia.org/wiki/Basilica_Julia): civil courts and the seat of the *centumviri*. The gestures: Quintilian, as at the Rostra. |
+| juliaScribes | Scribes at the court write on wax tablets. | Likely | No page opened for this hall; writing on wax is well known. |
+| juliaBoard | A board of eight by eight squares scratched into the marble. | Known | The same page: one such stone, on the upper tier facing the Curia. Ours lies in the end aisle; its place is guessed. |
+| latrunculi | A game of small stones on a grid, the “little soldiers”. | The game is known in Varro’s time; that this board was for it is likely | [Ludus latrunculorum](https://en.wikipedia.org/wiki/Ludus_latrunculorum): Varro, a contemporary of Lucius, mentions it and its grid. Its rules are lost. A step to the next square is one modern idea. |
+
+Invented: the pleaders, what they argue about (never told), the scribes and the clerk with his basket; the two players, their colours, each keeping to his own side of the board; that Lucius may move for one of them. Nobody plays for money, and nobody wins.
+
+The spring of Juturna.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| juturnaWater | People fetch water at this spring. | Its water was held to be especially wholesome: known. That people drew it at the basin’s edge is likely | [Platner and Ashby, Lacus Iuturnae](https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Lacus_Juturnae.html), citing Frontinus 4. |
+| jarOnHead | A woman carries an earthenware jar of water on her head. | Known from a poem, about 16 BC | Propertius 4.4: Tarpeia draws water and the jar weighs on her head: [English text](https://www.poetryintranslation.com/PITBR/Latin/PropertiusBkFour.php). |
+
+Invented: the two women, their big pots and where these stand; that the jug is tipped out into them; that Lucius dips a jar. Men fetched water too; that it is women here is our choice.
+
+The temple of Castor.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| castorWeights | The standards of weights and measures are kept in this temple. | Known; the room and its place are guessed | [Platner and Ashby, Aedes Castoris](https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Aedes_Castoris.html), citing inscriptions. |
+| castorScales | A weight is tried against the standard in a balance with two pans. | Likely | The balance itself is general knowledge; we found no page that tells how weights were tried here. |
+
+Invented: the keeper, his table before the door, that every third weight is too light, and that Lucius steadies the pans. The temple shown is the one of AD 6; an older one stood here in 49 BC (see the building’s own notes).
