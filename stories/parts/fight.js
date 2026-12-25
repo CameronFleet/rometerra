@@ -76,8 +76,12 @@ export function fight(ctx, spec) {
       while (owner && owner.parent !== view.root) owner = owner.parent
       const f = live.find(f=>f.name===owner?.name)
       // Someone standing in front of the way out must not swallow the step that saves him.
-      const out = warning && shapesOf(q).some(t=>inShape(t,me.x,me.z)) && safeSpot(q,me,{react:0})
-      if (out && near(out,0)<=30 && near(out,0)<=near(live[0])) return game.walk(out)
+      // The picture frames the way out as it was when the red began; he may since have moved.
+      if (warning && shapesOf(q).some(t=>inShape(t,me.x,me.z))) {
+        const [out] = [spec.escape?.() || view.escape,safeSpot(q,me,{react:0})]
+          .filter(o=>o && !shapesOf(q).some(t=>inShape(t,o.x,o.z)) && near(o,0)<=30).sort((a,b)=>near(a,0)-near(b,0))
+        if (out && near(out,0)<=near(live[0])) return game.walk(out)
+      }
       if (near(live[0])<=22 || f && !warning) return game.attack(f || live[0])
       // Project back through clothing or paint onto the local paving.
       const eye = view.root.worldToLocal(lens.position.clone())

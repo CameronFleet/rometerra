@@ -256,7 +256,7 @@ export function contest(ctx,id,dark) {
         }
       }
     } })
-  } }),{ ...spec,lens:()=>lens })
+  } }),{ ...spec,lens:()=>lens,escape:()=>escape })
   return {
     get game() { return part.game }, get light() { return light },
     get targets() {
