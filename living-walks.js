@@ -138,3 +138,73 @@ goods.push((one, { PALE, IRON }) => {
   one('saltheap', (m) => m.lathe([[1.0, 0, 0, 0.9, SHADY], [0.7, 0.34, 0, 1, SALTY], [0.3, 0.72, 0, 1, SALTY], [0, 0.85]], 9))
   one('shovel', (m) => { m.box(0, 0, 0.45, 0.05, 0.05, 1.0, 0, 1, PALE); m.box(0, 0, -0.06, 0.2, 0.05, 0.05, 0, 1, PALE); m.box(0, -0.015, 1.12, 0.27, 0.03, 0.36, 0, 1, 0xb98a56); m.box(0, -0.015, 1.31, 0.27, 0.035, 0.04, 0, 1, IRON); for (const s of [-1, 1]) m.box(s * 0.135, 0.02, 1.1, 0.03, 0.08, 0.34, 0, 0.9, 0xa87a48) })
 })
+
+// ---- The Portico of Livia. January: the vine is bare work, no harvest. One man on the block by the old stem, one at the low vine
+// between two columns on the other short side; the same low vine on this side is left for Lucius (lend-walks.js).
+export const ROW = { u: 46.2, v: 9.25, y: 1.1, at: [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5] } // the low vine: its arm, and where its shoots come out
+const row = (s) => ROW.at.map((d) => [s * ROW.u, ROW.y + 0.04, s * (ROW.v + d), s > 0 ? -PI / 2 : PI / 2, -1.38])
+export const vineRow = (put, s) => put('lowvine', s * ROW.u, 0, s * ROW.v, 0)
+places.liviawalk = { list: () => [
+  { id: 'liviawalk-prune-1', x: 47.05, z: 6.35, y: 0.7, yaw: -2.6, does: 'prune', stays: true, on: [[46.5, 2.15, 5.85, -1.2, -0.7], [46.6, 2.4, 5.8, -2.3, -0.9], [46.55, 2.55, 5.65, -1.7, -0.8], [46.7, 1.95, 5.95, -0.6, -0.8]], heap: [46.55, 0.86, 7.05], look: man(GREEN), first: true },
+  { id: 'liviawalk-prune-8', x: -45.5, z: -ROW.v + 1.5, y: FLOOR, yaw: -PI / 2, does: 'prune', stays: true, along: true, on: row(-1), heap: [-45.6, 0.16, -ROW.v - 2.35], look: man(RUST), first: true },
+  { id: 'liviawalk-sit-2', x: -47.05, z: -5.95, y: 0.81, yaw: 0.97, does: 'sit', stays: true, look: man(0xc7588a), first: true },
+  { id: 'liviawalk-sit-3', x: -47.05, z: -4.85, y: 0.71, yaw: 2.17, does: 'sit', stays: true, look: man(WOOL), first: true },
+  { id: 'liviawalk-sweep-4', x: 24, z: 0, y: FLOOR, yaw: PI / 2, does: 'sweep', path: [[24, 0], [36, 0]], look: man(WINE) },
+  { id: 'liviawalk-carry-9', x: 41, z: 12.6, y: FLOOR, yaw: PI, does: 'carry', load: 'basket', path: [[41, 12.6], [22, 12.6]], look: man(GOLD) },
+  { id: 'liviawalk-walk-5', x: 0, z: 13.4, y: FLOOR, yaw: PI / 2, does: 'walk', path: [[-20, 13.4], [16, 13.4]], look: gown(BLUE) },
+  { id: 'liviawalk-walk-10', x: -30, z: 0, y: FLOOR, yaw: PI / 2, does: 'walk', path: [[-40, 0], [-6, 0], [-6, -12], [-40, -12]], look: gown(GOLD) },
+  { id: 'liviawalk-argue-6', x: -1, z: -3, y: FLOOR, yaw: 0.9, does: 'argue', stays: true, with: 'liviawalk-argue-7', look: gown() },
+  { id: 'liviawalk-argue-7', x: 0.6, z: -2.4, y: FLOOR, yaw: -2.2, does: 'argue', stays: true, with: 'liviawalk-argue-6', look: man(RED) },
+] }
+// A shoot [x, y, z, yaw, pitch] and a spot k metres up it.
+const upon = (s, k) => ({ x: s[0] + k * cos(s[4]) * sin(s[3]), y: s[1] - k * sin(s[4]), z: s[2] + k * cos(s[4]) * cos(s[3]) })
+routines.prune = { // the left hand takes a shoot, the hooked knife goes to its foot and is drawn towards him; the shoot goes on the heap. on: the
+  // shoots; along: he moves from one to the next; heap: where they go. What is cut stays cut till Lucius is far away
+  stay: [600, 900], group: 1, most: 1, works: true, always: true, T: 6,
+  start(g) { g.t = 0; g.cut = 0 },
+  step(g, dt, him) {
+    const m = g.members[0], P = g.places[0], n = floor(g.t / 6), at = P.on[n % P.on.length]
+    if (n >= g.cut && g.t % 6 > 2.2 && g.cut < P.on.length) g.cut = n + 1
+    if (!him || hypot(him.x - g.x, him.z - g.z) > 40) (g.t %= 6 * P.on.length), g.t < 1 && (g.cut = 0)
+    if (P.along) { const d = at[2] - m.z, s = min(abs(d), 0.75 * dt); m.z += s * (d < 0 ? -1 : 1); m.step = abs(d) > 0.02 ? min(1, (m.step || 0) + 5 * dt) : max(0, (m.step || 0) - 5 * dt); m.phase += s / 0.23 }
+  },
+  aim(g) { const u = g.t % 6, P = g.places[0], n = floor(g.t / 6), k = n % P.on.length; return { u, s: P.on[k], fresh: n < P.on.length && n >= g.cut - 1, take: pulse(u, 0.9, 1.5, 3.9, 4.6), knife: pulse(u, 1.3, 1.8, 2.3, 2.9), draw: ease((u - 1.95) / 0.3), off: ease((u - 2.8) / 0.9) } },
+  hold(q, o, g) { // where his left hand has the shoot
+    const { s, off, draw } = routines.prune.aim(g), h = q.place.heap
+    return between3(between3(upon(s, 0.42), from(o, 0.42, -0.2, o.y + 1.3, {}), 0.35 * draw), from(o, 0.42, h ? -0.45 : 0, o.y + 0.95, {}), off)
+  },
+  pose(q, o, g) {
+    const { s, take, knife, draw, off } = routines.prune.aim(g), S = q.size, w = q.step || 0
+    o.yaw += 0.35 * off * take
+    if (w) { const b = sin(q.phase) * w; o.hipR = -0.18 * max(0, b); o.kneeR = 0.4 * max(0, b); o.hipL = -0.18 * max(0, -b); o.kneeL = 0.4 * max(0, -b) }
+    o.lean = 0.06 + 0.1 * take + 0.05 * knife
+    hand(o, -1, between3(from(o, 0.28, -0.26, o.y + 0.98 * S, {}), routines.prune.hold(q, o, g), take), S)
+    const foot = upon(s, 0.1), pull = from({ X: foot.x, Z: foot.z, yaw: o.yaw }, -0.16 - 0.2 * draw, 0.1, foot.y - 0.02, {})
+    hand(o, 1, between3(from(o, 0.3, 0.24, o.y + 1.02 * S, {}), pull, knife), S)
+    o.head = 0.3 * (1 - take) * sin(g.t * 0.9)
+  },
+  props(g, put) {
+    const q = g.members[0], P = g.places[0], o = q?.pose, { u, s, fresh, take, off } = routines.prune.aim(g), n = floor(g.t / 6)
+    if (P.along) vineRow(put, P.x < 0 ? -1 : 1)
+    for (const [i, a] of P.on.entries()) put(i < g.cut ? 'spur' : 'shoot', a[0], a[1], a[2], a[3], a[4])
+    if (P.heap) put('cuttings', P.heap[0], P.heap[1], P.heap[2], 0.6, 0, P.along ? 0.75 + 0.06 * g.cut : 1.6)
+    if (!o) return
+    const r = handOf(o, 1, q.size); put('hook', r.x, r.y, r.z, o.yaw + 0.25, -0.2)
+    if (!fresh || g.cut !== n + 1) return
+    const h = handOf(o, -1, q.size), y = mix(s[3], o.yaw + 0.6, off), p = mix(s[4], -0.1, off)
+    if (u < 3.9 && take > 0.5) put('shoot', h.x - 0.42 * cos(p) * sin(y), h.y + 0.42 * sin(p), h.z - 0.42 * cos(p) * cos(y), y, p)
+    else if (u < 4.4 && P.heap) { const k = ease((u - 3.9) / 0.5); put('shoot', mix(h.x, P.heap[0], k), mix(h.y, P.heap[1] + 0.2, k * k), mix(h.z, P.heap[2], k), y, p, 1 - 0.3 * k) }
+  },
+}
+goods.push((one, { W, PALE, IRON }) => {
+  const CANE = 0xa06a3c, OLD = 0x7a5a3c, BUD = 0xd8b98a
+  one('shoot', (m) => { m.box(0, 0, 0.2, 0.035, 0.035, 0.4, 0, 1, CANE); m.box(0.02, 0.012, 0.56, 0.028, 0.028, 0.36, 0, 1.1, CANE); m.box(0.035, 0.03, 0.8, 0.02, 0.02, 0.2, 0, 1.1, CANE); for (const [i, z] of [0.12, 0.3, 0.48, 0.66].entries()) m.box(i % 2 ? 0.035 : -0.02, 0.01, z, 0.04, 0.035, 0.05, 0, 1, BUD) })
+  one('spur', (m) => { m.box(0, 0, 0.05, 0.04, 0.04, 0.1, 0, 1, CANE); m.box(0, 0, 0.103, 0.036, 0.036, 0.01, 0, 1, 0xf0dcae) })
+  one('lowvine', (m) => { // one old arm on a rail between two columns, 3.6 m along z, its stem from the ground in the middle; a second rail above
+    for (const y of [1.02, 1.78]) m.box(0.06, y, 0, 0.06, 0.06, 3.7, 0, 1, W)
+    for (let i = 0; i < 6; i++) m.box(0, 1.1 + 0.02 * (i % 2), -1.5 + i * 0.6, 0.1 + 0.02 * (i % 2), 0.1, 0.62, 0, i % 2 ? 1 : 0.9, OLD)
+    m.lathe([[0.15, 0.1, 0, 0.9, OLD], [0.1, 0.5, 0, 1, OLD], [0.09, 1.1]], 6, { x: 0.02 }); m.lathe([[0.42, 0.14, 0, 1, 0x6b4a34], [0.2, 0.28, 0, 1, 0x7a5640], [0, 0.3]], 7)
+  })
+  one('hook', (m) => { m.box(0, 0, 0.02, 0.045, 0.045, 0.18, 0, 1, W); m.box(0, 0, 0.18, 0.02, 0.06, 0.16, 0, 1, IRON); m.box(0, -0.035, 0.28, 0.02, 0.09, 0.07, 0, 1.2, IRON); m.box(0, -0.09, 0.27, 0.02, 0.06, 0.035, 0, 1.3, IRON) })
+  one('cuttings', (m) => { m.lathe([[0.42, 0, 0, 0.75, OLD], [0.34, 0.2, 0, 0.9, CANE], [0, 0.3]], 7); for (let i = 0; i < 9; i++) { const a = i * 0.7, c = cos(a), s = sin(a), y = 0.12 + 0.05 * (i % 4), e = 0.02; m.quad([-c * 0.5 - s * e, y, s * 0.5 - c * e], [-c * 0.5 + s * e, y, s * 0.5 + c * e], [c * 0.5 + s * e, y + 0.16, -s * 0.5 + c * e], [c * 0.5 - s * e, y + 0.16, -s * 0.5 - c * e], 0, 1, i % 2 ? CANE : 0xb98050) } })
+})
