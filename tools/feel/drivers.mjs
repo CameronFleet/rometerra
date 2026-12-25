@@ -44,11 +44,23 @@ function postStep(world,v,second,g) {
     if (foe && !foe.userData.falling && !hero?.userData.attacking) return {kind:'attack',...local(foe,1.15)}
     return wait
   }
-  if (v.step.at===20) return select({street:{...local(root,0,{x:.91,z:-.42}),ground:true}})
+  if (v.step.at===20) {
+    // The previous ring's lens can survive until the first street draw.
+    // Wait for Flavia's station, then let Lucius finish the walk.
+    if (!v.shot || !root.children.some(o=>o.userData.postActor==='flavia')) return wait
+    if (g.camera.position.distanceTo(new g.T.Vector3(...v.shot.eye))>.01) return wait
+    const now=performance.now()
+    if (now-state.walk<900) return wait
+    const p=local(root,0,{x:.91,z:-.42})
+    if (p.clipped || p.x<1 || p.x>=innerWidth || p.y<1 || p.y>=innerHeight) return wait
+    if (!v.cast(Math.round(p.x),Math.round(p.y))?.hit) return wait
+    state.walk=now
+    return select({street:{...p,ground:true}})
+  }
   const d=select(spots,['Eel','Blue tail',second?'Keeper':'Prima',second?'Boys':'Lamp',second?'Seal':'Nysa'])
   if(d.key?.includes('Lift the golden')) {
-    state.lift ??= performance.now()
-    if (performance.now()-state.lift<2180) return wait
+    // The oven runs on the accelerated story clock. Wait for Felix's cue.
+    if (!document.querySelector('#storyCaption span')?.textContent.includes('Golden!')) return wait
   }
   return d
 }
@@ -156,3 +168,24 @@ export const water={decide:waterStep,ready:waterReady,follow:true,crossing:true,
   return 'let dice=32\n'+s.replace('v.people = companions(ctx)',
     'ctx.random=()=> (dice=dice*16807%2147483647)/2147483647\n    v.people = companions(ctx)')
 }}
+
+export const baths={
+  follow:true,
+  seed({x,z}){
+    const s=doorsSave({x,z})
+    delete s.intro
+    s.xp.Brawling=xpFor(12)
+    s.bag.bread=3
+    return s
+  },
+  ready:(w,v)=>!!(w?.game || w?.targets?.[w.expected]),
+  decide:(w,v,second,g)=>{
+    if (v.ring) {
+      const d=w.decision
+      return d?.kind==='walk'?{...d,kind:'dodge',ground:true}:d||g.wait
+    }
+    const key=second && w.expected==='warn'?'sell':w.expected
+    const p=w.targets?.[key]
+    return p?g.select({[key]:p}):g.wait
+  }
+}

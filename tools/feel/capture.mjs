@@ -29,7 +29,7 @@ const server=createServer(async(req,res)=>{
     if (file==='voice-index.js') data=manifest
     else if (file==='music-list.js') data=songs
     else {
-      if (!publicFiles.has(file) && !devFiles.has(file) && !story.files.includes(file) &&
+      if (!publicFiles.has(file) && !devFiles.has(file) && !story.files.includes(file) && !/^stories\/parts\/[\w-]+\.js$/.test(file) &&
           !/^stream-baked\/[\w-]+\.(bin|json)$/.test(file) && !extras.has(file)) return res.writeHead(404).end()
       data=fixture(file,await readFile(new URL(file,game)),id)
     }
@@ -101,6 +101,8 @@ async function play(width,height) {
     deviceScaleFactor:profile.scale,reducedMotion:phone?'reduce':'no-preference'})
   const page=await context.newPage()
   page.on('pageerror',e=>{console.error(device,e.message) ; profile.errors.push(String(e))})
+  // A story that breaks pauses with a console warning only. Say so in the log.
+  page.on('console',m=>{ if (['warning','error'].includes(m.type())) console.error(device,'console',m.text().slice(0,400)) })
   page.setDefaultTimeout(9500)
   const tap=s=>page.locator(s).first().tap()
   const advance=async()=>{
@@ -192,7 +194,7 @@ async function play(width,height) {
       await shot(f)
       if (film) {
         const skip=page.locator('#storyCaption button:first-of-type',{hasText:'Skip'})
-        if (await skip.isVisible() && (await skip.innerText())==='Skip') await skip.tap({timeout:2500}).catch(()=>{})
+        if (await skip.isVisible()) await page.evaluate(()=>{const b=document.querySelector('#storyCaption button') ; if (b.textContent==='Skip') b.click()}) // (in one go: the film can end just now)
         else if (await page.locator('#advance').innerText()==='Skip') await advance()
         await page.evaluate(()=>window.__feel.freeze=false)
         continue
@@ -208,7 +210,13 @@ async function play(width,height) {
         const choice=page.locator('[data-act^="storyChoice "]')
         if (await choice.count()) await (phone?choice.first():choice.last()).tap()
       } else {
-        if (!point || !Number.isFinite(point.x+point.y) || target?.off) throw Error('No reachable point for '+label)
+        if (!point || !Number.isFinite(point.x+point.y) || target?.off) {
+          // The picture may still be on its way to the new place.
+          if (repeat>7) throw Error('No reachable point for '+label)
+          await page.evaluate(()=>{window.__feel.freeze=false})
+          await page.waitForTimeout(260)
+          continue
+        }
         // Always try the advertised spot first. A covered centre may still
         // have a reachable edge. Never hide the element or call world.tap.
         const [dx,dy]=repeat && target?.covers.length ? [[0,-21],[0,21],[-21,0],[21,0]][(repeat-1)%4] : [0,0]

@@ -842,3 +842,13 @@ body[data-story=hands] #storyCaption div { max-height: 2.7em; overflow: auto }
 body:not([data-story=retry]) #storyCaption button:last-child,
 body[data-story=retry] #storyCaption div { display: none }
 body[data-story=retry] #storyCaption { justify-content: center; width: fit-content }
+/* A spoken line of a story is read, not cut: two lines on a phone held sideways. */
+@media (orientation: landscape) {
+  body[data-story-line]:not(.desk) #trail[data-state='open'] #quest span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow: hidden;
+  }
+}
