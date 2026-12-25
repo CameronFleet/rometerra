@@ -187,8 +187,8 @@ async function play(width,height) {
       if (!f) continue
       await shot(f)
       if (film) {
-        const skip=page.locator('#storyCaption button:first-of-type')
-        if (await skip.isVisible() && (await skip.innerText())==='Skip') await skip.tap()
+        const skip=page.locator('#storyCaption button:first-of-type',{hasText:'Skip'})
+        if (await skip.isVisible() && (await skip.innerText())==='Skip') await skip.tap({timeout:2500}).catch(()=>{})
         else if (await page.locator('#advance').innerText()==='Skip') await advance()
         await page.evaluate(()=>window.__feel.freeze=false)
         continue

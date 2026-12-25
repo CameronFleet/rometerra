@@ -1173,7 +1173,10 @@ function hud() {
     const hands = mode === 'hands' && !stories.filming && !room
     $('#storyCaption').hidden = !verb
     $('#storyCaption span').textContent = hands ? text : [who, text].filter(Boolean).join(' · ')
-    $('#storyCaption button').textContent = hands ? 'Leave' : verb
+    const label = hands ? 'Leave' : verb, before = $('#storyCaption button').textContent
+    // A film can end by itself just as Skip is pressed. That press must not leave the story.
+    if (label === 'Leave' && before === 'Skip') skipUntil = performance.now() + 700
+    $('#storyCaption button').textContent = label
     $('#storyCaption button').dataset.act = hands ? 'storyLeave' : 'advance'
     $('#storyCaption b').textContent = stories.health || ''
   }
@@ -3116,6 +3119,10 @@ function act(value) {
       break
   }
 }
+let skipUntil = 0
+$('#storyCaption').addEventListener('click', (e) => {
+  if (performance.now() < skipUntil && e.target.closest('#storyCaption button')) e.stopPropagation()
+})
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (b) sound('tap')
