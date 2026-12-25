@@ -106,8 +106,9 @@ function shell(b, R, L, front, rear) {
     }
   }
   b.to(rear)
-  for (const s of [-1, 1]) b.box((s * w) / 2, 0, 0, 0.48, 4.8, d, L.wall, 'fblrt', 0.9)
-  b.box(0, 0, -d / 2, w, 4.8, 0.6, L.wall, 'fbt', 0.9)
+  // (The walls have only their inner faces: with his back to one the lens stands behind it, and used to see nothing but its outside.)
+  for (const s of [-1, 1]) b.box((s * w) / 2, 0, 0, 0.48, 4.8, d, L.wall, s < 0 ? 'r' : 'l', 0.9)
+  b.box(0, 0, -d / 2, w, 4.8, 0.6, L.wall, 'f', 0.9)
   on('back', () => paint(-X, X))
   on('left', () => paint(-zf, -back))
   on('right', () => paint(back, zf))
@@ -117,8 +118,7 @@ function shell(b, R, L, front, rear) {
   for (const s of [-1, 1]) {
     const from = bay + s * 2, to = (s * w) / 2, l = Math.abs(to - from)
     if ((to - from) * s < 0.05) continue
-    b.box((from + to) / 2, 0, d / 2, l, 4.7, 0.62, L.wall, 'fblr', 0.9)
-    b.box((from + to) / 2, 0, d / 2 + 0.31, l, 1.2, 0.03, L.foot[0], 'fblrt')
+    b.box((from + to) / 2, 0, d / 2, l, 4.7, 0.62, L.wall, s < 0 ? 'br' : 'bl', 0.9)
     on('front', () => { const p = -from, q = -s * X; paint(Math.min(p, q), Math.max(p, q)) })
     b.box(from + s * 0.09, floor, zf - 0.02, 0.18, 4.4, 0.09, PLANK, 'blr') // the door posts
   }

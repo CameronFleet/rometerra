@@ -120,7 +120,8 @@ export const DRAW = {
       for (const s of both) b.box(s * 0.95, 0.95, 0, 0.7, 1.25, 1.2, BRICK, 'flr')
       b.box(0, 2.2, 0, 2.6, 0.2, 1.2, BRICK, 'flrt')
       for (const h of [0.3, 0.62, 0.93, 1.35, 1.75, 2.18]) b.plate(-1.3, h > 0.93 && h < 2 ? -0.62 : 1.3, h, h + 0.03, 0.608, 0xe9c79c), h > 0.93 && h < 2 && b.plate(0.62, 1.3, h, h + 0.03, 0.608, 0xe9c79c)
-      for (const i of range(7)) { const a = (i / 6 - 0.5) * 2.7; b.at(Math.sin(a) * 0.68, 1.42 + Math.cos(a) * 0.62, 0.6, () => b.box(0, -0.14, 0, 0.26, 0.28, 0.12, dim(BRICK, i % 2 ? 1.25 : 0.8), 'flrt', 1), 0, 1, 0, -a) }
+      for (const i of range(7)) { const a = (i / 6 - 0.5) * 2.7; b.at(Math.sin(a) * 0.7, 1.4 + Math.cos(a) * 0.7, 0.6, () => b.box(0, -0.14, 0, 0.26, 0.28, 0.12, dim(BRICK, i % 2 ? 1.25 : 0.8), 'flrt', 1), 0, 1, 0, -a) }
+      for (const i of range(6)) { const P = (k) => { const a = (k / 6 - 0.5) * Math.PI; return [Math.sin(a) * 0.6, 1.4 + Math.cos(a) * 0.6, 0.597] }, p = P(i), q = P(i + 1); b.quad(p, q, [q[0], 2.21, 0.597], [p[0], 2.21, 0.597], BRICK) }
       b.box(0, 0.95, -0.5, 1.2, 1.25, 0.1, 0x2c1a1a, 'f'); b.quad([-0.6, 0.955, 0.6], [0.6, 0.955, 0.6], [0.6, 0.955, -0.45], [-0.6, 0.955, -0.45], 0x5a2a20)
       for (const s of both) b.quad(...(s < 0 ? [[-0.6, 0.95, 0.6], [-0.6, 0.95, -0.45], [-0.6, 2.2, -0.45], [-0.6, 2.2, 0.6]] : [[0.6, 0.95, -0.45], [0.6, 0.95, 0.6], [0.6, 2.2, 0.6], [0.6, 2.2, -0.45]]), 0x7a3a26)
       for (const i of range(5)) b.ball(-0.32 + i * 0.16, 1.02, -0.1 - (i % 2) * 0.16, 0.13, 0.08, 0.12, i % 2 ? EMBER : 0x9c2a1a, 5)
@@ -131,7 +132,7 @@ export const DRAW = {
     R.on('back', () => { const u = Math.max(-X + 1.15, -3.1); for (const [h, k] of [[1.35, 0], [2.0, 1], [2.65, 2]]) { shelf(b, u, h, 0, 1.9, 0.42); for (const i of range(3)) loaf(b, u - 0.62 + i * 0.62, h + 0.06, 0.22, 0.9, brown[(i + k) % 3]) } })
     for (const s of both) { sack(b, s * (X - 0.36), 0.067, -1.0 + s * 0.3, 1, s < 0 ? 0xf7ecd2 : 0xe0ad4c); sack(b, s * (X - 0.34), 0.067, -0.3 + s * 0.3, 0.9, 0xe0ad4c, 0xcda66c) }
     R.on(R.style.order % 2 ? 'left' : 'right', () => { b.stick([-1.4, 0.1, 0.12], [-1.25, 2.9, 0.06], 0.03, PALE); b.box(-1.24, 2.75, 0.07, 0.42, 0.5, 0.04, PALE, 'fblrt') }) // the long shovel for the oven
-    R.above(() => hanging(b, -0.6, -2.3))
+    R.above(() => hanging(b, -2.7, -1.2))
   },
   // The oil merchant: amphorae in racks, great jars sunk in the counter, measures and olives.
   olives(b, R) {
@@ -148,7 +149,7 @@ export const DRAW = {
     R.on('back', () => { const W = Math.min(X * 2 - 0.5, 9.6), n = Math.floor(W / 0.82); for (const t of [0, 1]) { const h = 0.12 + t * 1.42; for (const i of range(n)) (t ? amphora : necks)(b, (i - (n - 1) / 2) * 0.82, h, 0.34, [CLAY, BUFF, 0xb85c36][(i * 2 + t + k) % 3], 1.08); b.box(0, h + 0.5, 0.62, W, 0.09, 0.07, OAK, 'ftd'); b.box(0, h - 0.07, 0.34, W, 0.07, 0.6, PALE, 'ftd') } for (const s of [-1, 0, 1]) b.box((s * W) / 2, 0.067, 0.62, 0.11, 2.65, 0.11, OAK, 'flrt') })
     // Large jars by the side walls, with their lids and a ladle.
     for (const s of both) for (const i of range(2)) { const x = s * (X - 0.44), z = -1.1 + i * 0.95; b.turned(x, 0.067, z, [[0.2, 0, 0.75], [0.4, 0.38, 0.9], [0.38, 0.72], [0.24, 0.92], [0.28, 0.98]], 9, i ? BUFF : CLAY); b.turned(x, 1.02, z, [[0.29, 0], [0.28, 0.05], [0, 0.07]], 9, PALE); b.box(x, 1.08, z, 0.2, 0.06, 0.07, OAK) }
-    R.above(() => hanging(b, 0.4, -2.2))
+    R.above(() => hanging(b, 2.7, -1.4))
   },
   // The fishmonger: a sloping slab of wet stone, fish in rows, tubs, nets on the wall.
   fish(b, R) {
@@ -174,7 +175,7 @@ export const DRAW = {
     const s = b.rand() < 0.5 ? 'left' : 'right'
     R.on(s, () => { const P = (i, j) => [-0.6 + (i - 2.5) * 0.42, 3.55 - j * 0.42 - 0.24 * (1 - ((i - 2.5) / 2.5) ** 2), 0.07]; for (const i of range(6)) for (const j of range(4)) { if (i < 5) b.stick(P(i, j), P(i + 1, j + 1), 0.012, SACK, 3); if (i) b.stick(P(i, j), P(i - 1, j + 1), 0.012, SACK, 3) } for (const i of range(6)) b.ball(...P(i, 0), 0.09, 0.07, 0.07, 0xc98a4c, 4) })
     for (const q of both) { const x = q * (X - 0.46); tub(b, x, 0.067, -1.15, 0.95, 0x58a3ad); fish(b, x, 0.46, -1.1, 1.2 * q, 0.7, 0xd9735a); fish(b, x + 0.03, 0.46, -1.3, -0.6, 0.62, 0x5f93a8); basket(b, x, 0.067, -0.25, 1.1); for (const i of range(5)) b.ball(x + Math.sin(i * 1.3) * 0.17, 0.32, -0.25 + Math.cos(i * 1.3) * 0.17, 0.09, 0.06, 0.07, i % 2 ? 0x34435a : 0xe6cdb0, 4) }
-    R.above(() => hanging(b, 0.5, -2.2, 3.3, 2))
+    R.above(() => hanging(b, -2.6, -1.4, 3.3, 2))
   },
   // The herbalist: bunches drying under the beams, little pots by the dozen, powders, a mortar.
   herbs(b, R) {
@@ -194,8 +195,8 @@ export const DRAW = {
     R.above(() => { // a pole along the room with bunches hung up to dry
       const W = Math.min(2 * X - 0.8, 9); b.stick([-W / 2, 3.98, -1.95], [W / 2, 3.98, -1.95], 0.035, PALE)
       for (const s of both) b.stick([s * W * 0.4, 3.98, -1.95], [s * W * 0.4, 4.5, -1.95], 0.015, SACK, 3)
-      const n = Math.round(W / 0.66); for (const i of range(n)) Math.abs(i - (n - 1) / 2) > 0.6 && bunch(b, (i - (n - 1) / 2) * 0.66, 3.96, -1.95, hues[(i * 2 + k) % 5], 1.15 + (i % 3) * 0.14)
-      hanging(b, 0, -1.95, 3.3, 2)
+      const n = Math.round(W / 0.66); for (const i of range(n)) Math.abs(i - (n - 1) / 2) * 0.66 > 2.1 && bunch(b, (i - (n - 1) / 2) * 0.66, 3.96, -1.95, hues[(i * 2 + k) % 5], 1.15 + (i % 3) * 0.14)
+      hanging(b, 2.6, -0.9, 3.3, 2)
     })
     for (const s of both) { plant(b, s * (X - 0.32), 0.067, -1.05, 0x6f8a3c, 1.15); plant(b, s * (X - 0.3), 0.067, -0.45, s < 0 ? 0x8a9c6a : 0x5f8a3c, 0.9); basket(b, s * (X - 0.36), 0.067, 0.2, 0.95); for (const i of range(4)) b.ball(s * (X - 0.36) + Math.sin(i * 1.6) * 0.14, 0.33, 0.2 + Math.cos(i * 1.6) * 0.14, 0.12, 0.09, 0.12, hues[(i + k) % 5], 5) }
   },
@@ -215,7 +216,7 @@ export const DRAW = {
       stool(b, x - 0.1, -0.42); stool(b, x + 0.12, 1.5); if (x > 0) stool(b, x - 0.95, 0.6)
     }
     R.on('back', () => { for (const s of both) { const u = s * Math.min(X - 1.2, 3.3); for (const i of range(3)) amphora(b, u - 0.62 + i * 0.62, 0.1, 0.42, clay[i % 3], 1.05, -0.2); b.box(u, 1.02, 0.24, 2.1, 0.08, 0.08, OAK, 'ftd'); shelf(b, u, 1.95, 0, 1.9, 0.32); for (const i of range(4)) i % 2 ? cup(b, u - 0.66 + i * 0.44, 2.01, 0.17, clay[i % 3], 1.35) : jug(b, u - 0.66 + i * 0.44, 2.01, 0.17, clay[i % 3], 0.85) } })
-    R.above(() => { hanging(b, 0, -1.6, 3.2); const s = pots, W = 2.2; b.stick([s * 2.54 - W / 2, 3.9, -2.6], [s * 2.54 + W / 2, 3.9, -2.6], 0.035, OAK); for (const q of both) b.stick([s * 2.54 + q, 3.9, -2.6], [s * 2.54 + q, 4.5, -2.6], 0.015, SACK, 3); for (const i of range(5)) { const u = s * 2.54 - 0.85 + i * 0.42; i % 2 ? b.turned(u, 3.3, -2.6, [[0.02, 0], [0.09, 0.05], [0.08, 0.3], [0.03, 0.52], [0.015, 0.6]], 6, 0xa2453a) : bunch(b, u, 3.9, -2.6, 0xd8c68c, 0.95) } }) // sausages and garlic
+    R.above(() => { hanging(b, -pots * 2.7, -0.9, 3.2); const s = pots, W = 2.2; b.stick([s * 2.54 - W / 2, 3.9, -2.6], [s * 2.54 + W / 2, 3.9, -2.6], 0.035, OAK); for (const q of both) b.stick([s * 2.54 + q, 3.9, -2.6], [s * 2.54 + q, 4.5, -2.6], 0.015, SACK, 3); for (const i of range(5)) { const u = s * 2.54 - 0.85 + i * 0.42; i % 2 ? b.turned(u, 3.3, -2.6, [[0.02, 0], [0.09, 0.05], [0.08, 0.3], [0.03, 0.52], [0.015, 0.6]], 6, 0xa2453a) : bunch(b, u, 3.9, -2.6, 0xd8c68c, 0.95) } }) // sausages and garlic
   },
   // Rooms to let: a bed, a hearth or a loom, a chest, a table with stools and a jug. No painted fields, a floor of boards.
   Insula(b, R) {
@@ -253,7 +254,7 @@ export const DRAW = {
       b.box(0, 1.55, 0.03, 0.72, 0.95, 0.06, L.foot[0], 'flrt'); b.plate(-0.26, 0.26, 1.67, 2.35, 0.066, 0x4a2c26); b.box(0, 1.55, 0.1, 0.8, 0.07, 0.24, STONE, 'flrtd'); clayLamp(b, 0, 1.62, 0.1, 1.2)
     })
     for (const s of both) { jar(b, s * (X - 0.28), 0.067, -0.95, s < 0 ? CLAY : BUFF, 1.15); if (s === side) basket(b, s * (X - 0.34), 0.067, -0.3, 0.9) }
-    R.above(() => hanging(b, 0, -0.9, 3.4, 1))
+    R.above(() => hanging(b, side * 2.6, -0.6, 3.4, 1))
   },
   // A great house: painted fields, a basin with its rim, a marble table, the strongbox, silver on three-legged tables.
   Domus(b, R) {
@@ -272,7 +273,7 @@ export const DRAW = {
     }
     R.on('back', () => { for (const s of both) { const u = s * Math.min(X - 1, 3.2); b.box(u, 1.5, 0.12, 1.7, 1.15, 0.24, OAK, 'flrtd'); for (const i of range(3)) { const x = u - 0.52 + i * 0.52; b.plate(x - 0.21, x + 0.21, 1.62, 2.52, 0.246, 0x2a1b1a); b.ball(x, 2.05, 0.27, 0.14, 0.2, 0.09, 0xe9cf9e, 7); b.box(x, 2.0, 0.35, 0.03, 0.09, 0.03, 0xe0c08c, 'flrt'); for (const q of both) b.box(x + q * 0.055, 2.09, 0.345, 0.04, 0.02, 0.02, BLACK, 'f') } } }) // the ancestors' faces in their cupboards
     for (const s of both) for (const z of [-1.0, 2.7]) plant(b, s * (X - 0.34), 0.067, z, 0x4f7a3a, 1.3)
-    R.above(() => hanging(b, 0, -1.1, 3.1, 4))
+    R.above(() => { for (const s of both) hanging(b, s * 2.8, -0.9, 3.1, 4) })
   },
   // The house of the Lares: the god in his little temple, an altar with its fire, lamps and garlands.
   Temple(b, R) {

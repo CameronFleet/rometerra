@@ -197,6 +197,10 @@ const material = new T.MeshStandardMaterial({
   roughness: 1,
   side: T.DoubleSide,
 })
+// A shop's inside is seen from within only: a lens behind its wall looks through it (room-kit.js).
+const indoors = material.clone()
+indoors.side = T.FrontSide
+indoors.shadowSide = T.DoubleSide
 // Sample the ground once at the root, before cloning limbs into instance buffers.
 const rigid=material.clone()
 // A whole building set on the ground at its middle, its floor's height, not each corner on the ground below it (level-base.js).
@@ -3315,6 +3319,7 @@ function* build(scene) {
     rooms.set(shop, both)
     for (const q of both) {
       q.indoor = true
+      q.mesh.material = indoors
       q.g.visible = false
     }
     return both
