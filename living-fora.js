@@ -239,3 +239,78 @@ makers.push((one, { BRONZE }) => {
   one('foracoins', (m) => { for (const [x, z, h] of [[0, 0, 0.07], [0.09, 0.03, 0.05], [-0.07, 0.07, 0.035], [0.03, -0.09, 0.055]]) m.lathe([[0.036, 0, 0, 0.8, h > 0.05 ? SILVER : BRONZE], [0.036, h, 0, 1.1, h > 0.05 ? SILVER : BRONZE], [0, h]], 6, { x, z }) })
   one('rosewreath', (m) => { for (let i = 0; i < 9; i++) { const a = (i * 2 * PI) / 9; m.box(0.19 * cos(a), 0, 0.19 * sin(a), 0.1, 0.08, 0.1, 0, 1, i % 3 ? LEAFY : ROSE) } })
 })
+
+// ---- The Forum of Peace: gardeners among the rose beds. One hoes, one cuts, one sets out the potted plants, one goes along with the jar.
+export const JAR = 0.5, BED = 11.85 // how high the jar is; where the bed begins that Lucius waters
+const jarHands = (o, p, S) => { for (const s of [1, -1]) hand(o, s, { x: p.x - s * 0.17 * cos(o.yaw), y: p.y + 0.24, z: p.z + s * 0.17 * sin(o.yaw) }, S) }
+routines.bedhoe = {
+  stay: [600, 900], works: true, T: 1.5,
+  aim(q, o) {
+    const t = q.t % 24, rest = pulse(t, 19, 22.6, 0.7), u = (q.t % 1.5) / 1.5, up = (ease(u / 0.5) * (1 - ease((u - 0.55) / 0.16))) * (1 - rest), side = 0.16 * sin(floor(q.t / 1.5) * 1.9)
+    const top = from(o, 0.26 - 0.06 * up, 0.12, o.y + (1.06 + 0.3 * up) * q.size, {}), tip = from(o, 0.84, side, o.y + 0.04 + 0.75 * up, {})
+    return { top, tip, up, rest }
+  },
+  pose(q, o) {
+    const { top, tip, up, rest } = routines.bedhoe.aim(q, o), l = hypot(tip.x - top.x, tip.y - top.y, tip.z - top.z), p = {}
+    o.lean = mix(0.48 - 0.3 * up, 0.06, rest); o.hipL = -0.3; o.kneeL = 0.32; o.hipR = 0.2; o.kneeR = 0.08
+    for (const k of ['x', 'y', 'z']) p[k] = mix(top[k], tip[k], 0.46 / l)
+    hand(o, 1, top, q.size); hand(o, -1, p, q.size)
+    if (rest > 0) blend(o, { armL: -2.1, elbL: -1.95, outL: -0.2 }, rest) // (the back of his hand over his brow)
+    o.head = 0.4 * rest * sin(q.t)
+  },
+  prop(q, o, put) { const { tip } = routines.bedhoe.aim(q, { ...o }), h = handOf(o, 1, q.size); tools.along(put, 'gardenhoe', h, tip, -0.12) },
+}
+routines.rosecut = { // place.basket: where the cuttings go
+  stay: [600, 900], works: true, T: 6,
+  pose(q, o) {
+    const u = q.t % 6, n = floor(q.t / 6), side = 0.22 * sin(n * 2.3), S = q.size, k = 1 - pulse(u, 3.7, 5.1, 0.6)
+    idle(q, o); o.lean = 0.12 + 0.24 * k; o.yaw += -1.1 * (1 - k); o.head = 0
+    const at = from({ X: q.x, Z: q.z, yaw: q.place.yaw }, 0.6, side, q.place.y + 0.86, {}), b = q.place.basket
+    if (k > 0.5) { hand(o, -1, at, S); hand(o, 1, { x: at.x, y: at.y - 0.1 + 0.05 * abs(sin(q.t * 6)) * pulse(u, 1.4, 3.1), z: at.z }, S) } else hand(o, -1, { x: b[0], y: q.place.y + 0.78, z: b[1] }, S)
+  },
+  prop(q, o, put) {
+    const r = handOf(o, 1, q.size), l = handOf(o, -1, q.size), b = q.place.basket
+    put('rosehook', r.x, r.y, r.z, o.yaw, -0.3); put('basket', b[0], q.place.y, b[1], 0.3, 0, 0.9)
+    if (q.t % 6 > 3.2 && q.t % 6 < 4.7) put('rosesprig', l.x, l.y, l.z, o.yaw, 0.3)
+  },
+}
+routines.potplant = { // on his heels before the pots, pressing the earth down round one after another
+  stay: [600, 900], works: true,
+  pose(q, o) {
+    const u = q.t % 7, n = floor(q.t / 7), side = 0.24 * sin(n * 2.7), b = sin(q.t * 5) * pulse(u, 0.8, 4.6)
+    tools.crouch(o, 1); o.lean = 0.5; o.head = 0.15 * sin(q.t * 0.8)
+    for (const s of [1, -1]) hand(o, s, from(o, 0.62, side + s * 0.14, q.place.y + 0.6 + 0.05 * s * b + 0.12 * (1 - pulse(u, 0.4, 5.4)), {}), q.size)
+  },
+}
+routines.waterbed = { // along his path with the jar; at each end he pours it over the bed (place.bed: which way that lies)
+  stay: [30, 90], stand: true, keeps: true, rest: 5.6, pace: 0.7,
+  aim(q, o) {
+    const u = q.going || !q.settled ? 0 : q.t, k = u ? pulse(u, 0.9, 3.7, 0.7) : 0, p = from(o, 0.42 + 0.14 * k, 0, o.y + (0.86 + 0.16 * k) * q.size, {})
+    p.k = k; p.tilt = 1.15 * k; return p
+  },
+  pose(q, o) {
+    if (!q.going) idle(q, o)
+    const u = q.going || !q.settled ? 0 : q.t, m = u ? pulse(u, 0.1, 4.4, 0.8) : 0
+    o.yaw += wrap(q.place.bed - o.yaw) * m; o.X += 0.45 * m * sin(q.place.bed); o.Z += 0.45 * m * cos(q.place.bed)
+    const p = routines.waterbed.aim(q, o)
+    o.lean = 0.06 + 0.12 * p.k; o.head = 0; jarHands(o, p, q.size)
+  },
+  prop(q, o, put) { const p = routines.waterbed.aim(q, o); put('gardenjar', p.x, p.y, p.z, o.yaw, p.tilt); if (p.k > 0.85) { const s = from(o, 1.1, 0, q.place.y + 0.72, {}); put('gardenpour', s.x, s.y, s.z, o.yaw) } },
+}
+places.peace = { ...about('peace', 41), list: () => [
+  { id: 'peace-bedhoe-1', x: 15.55, z: 11.4, y: SQUARE, yaw: -PI / 2, does: 'bedhoe', stays: true, first: true, look: man(GREEN) },
+  { id: 'peace-rosecut-2', x: 11.2, z: 1.2, y: SQUARE, yaw: PI / 2, does: 'rosecut', basket: [11.35, 2.05], stays: true, first: true, look: man(RED) },
+  { id: 'peace-rosecut-3', x: -15.3, z: 24.2, y: SQUARE, yaw: PI / 2, does: 'rosecut', basket: [-15.4, 25.05], stays: true, look: man(BLUE) },
+  { id: 'peace-bedhoe-4', x: -11.1, z: 10.6, y: SQUARE, yaw: -PI / 2, does: 'bedhoe', stays: true, look: man(GOLD) },
+  { id: 'peace-potplant-5', x: 20.7, z: 31.05, y: SQUARE, yaw: PI, does: 'potplant', stays: true, first: true, look: man(WINE) },
+  { id: 'peace-waterbed-6', x: 21, z: 25.5, y: SQUARE, yaw: PI, does: 'waterbed', bed: PI / 2, path: [[21, 25.5], [21, 20]], first: true, look: man(RUST) },
+] }
+makers.push((one, { W, PALE, IRON }) => {
+  const CLAY = 0xc56b3c, WATER = 0x8fd2d6
+  one('gardenjar', (m) => { m.lathe([[0.09, 0, 0, 0.8, CLAY], [0.17, 0.16, 0, 1, CLAY], [0.18, 0.28, 0, 1.08, CLAY], [0.08, 0.4, 0, 1, CLAY], [0.12, JAR, 0, 0.5, 0x2f6f78], [0, JAR - 0.05]], 8); for (const s of [-1, 1]) m.quad([s * 0.08, 0.46, 0.025], [s * 0.2, 0.4, 0.025], [s * 0.19, 0.27, 0.025], [s * 0.16, 0.3, 0.025], 0, 0.85, CLAY) })
+  one('gardenpour', (m) => { for (const [x, z, h] of [[0, 0, 0.3], [0.05, 0.05, 0.22], [-0.05, 0.07, 0.24]]) m.box(x, 0.12, z, 0.03, h, 0.03, 0, 1.1, WATER) })
+  one('wetsoil', (m) => m.lathe([[0.26, 0, 0, 1, 0x4a3324], [0, 0.012, 0, 1, 0x4a3324]], 8))
+  one('gardenhoe', (m) => { m.box(0, 0, 0.62, 0.045, 0.045, 1.3, 0, 1, PALE); m.box(0, -0.07, 1.26, 0.2, 0.2, 0.03, 0, 1.1, IRON) })
+  one('rosehook', (m) => { m.box(0, 0, 0.02, 0.035, 0.035, 0.14, 0, 1, W); m.box(0, 0, 0.16, 0.012, 0.05, 0.16, 0, 1.3, IRON); m.box(0, -0.04, 0.24, 0.012, 0.09, 0.04, 0, 1.3, IRON) })
+  one('rosesprig', (m) => { m.box(0, 0.1, 0, 0.02, 0.32, 0.02, 0, 1, 0x4f6a34); for (const [x, y, z] of [[0.05, 0.12, 0], [-0.05, 0.18, 0.02], [0, 0.05, 0.05]]) m.box(x, y, z, 0.09, 0.05, 0.07, 0, 1, 0x5f7a3a); m.box(0, 0.28, 0, 0.09, 0.08, 0.09, 0, 1.1, 0xc4566a) })
+})

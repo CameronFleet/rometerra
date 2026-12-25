@@ -502,3 +502,13 @@ The Forum of Caesar.
 | coinRing | A coin is looked at, thrown down and listened to. | Known, about AD 100 | Epictetus, Discourses 1.20: the assayer uses sight, touch, smell and last hearing; "He throws the coin down, and observes the sound": [English text](http://classics.mit.edu/Epictetus/discourses.mb.txt) |
 
 Invented: the changer, those who bargain and what they bargain about, that they shake hands on it, that one of Lucius's three coins is bad.
+
+The Forum of Peace.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| peaceBeds | A planted open middle. The beds of roses. | The garden: probable. The roses: see the building's own notes | [Temple of Peace](https://en.wikipedia.org/wiki/Temple_of_Peace,_Rome), tools/street/sources/peace.md |
+| gardeners | Trained gardeners, *topiarii*, kept ornamental gardens. | Known | [Topiary](https://en.wikipedia.org/wiki/Topiary) |
+| gardenJar | Beds are hoed, cut and watered from a jar. | Likely; the tools' shapes are guessed | No page opened. |
+
+Invented: the gardeners, where they work, that Lucius waters a bed. Roses do not flower in January; the garden is shown as in summer.

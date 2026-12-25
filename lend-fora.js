@@ -1,5 +1,5 @@
 // What Lucius does at the forums of Trajan, Augustus, Nerva, Caesar and Peace, the Basilica Ulpia and its libraries: see lend.js, which takes these in.
-import { CASE, LEAF, openRoll, BENCH, TOPS, coinWay, heaps, ACROSS, RING } from './living-fora.js'
+import { CASE, LEAF, openRoll, BENCH, TOPS, coinWay, heaps, ACROSS, RING, BED } from './living-fora.js'
 export { text } from './quests/text-fora.js'
 const { sin, cos, abs, min, max, PI } = Math
 export const stations = [], lookFrom = {}, noise = {}
@@ -77,5 +77,50 @@ parts.push(({ T, REST, to, pace, turnTo, noise, lotOf, leave, finish, ease, mix 
     },
     props(c, put) { if (c.at !== 'work') return; const p = coinWay(c.t % SECS, eye(c), ACROSS, P), t = c.t % SECS; put('foracoin', p.x, p.y, p.z, 0, ease((t - 1.2) / 0.5) * (1 - ease((t - 3.4) / 0.6)) * 1.2) },
     scene: (put) => heaps(put, ACROSS),
+  } }
+})
+
+// ---- The Forum of Peace: he goes along a bed of roses with a full jar and waters it in three places. The earth stays dark there.
+stations.push({ id: 'roses', kind: 'roses', lot: 'peace', u: 11.12, v: 19.7, y: 0.09, yaw: PI / 2, near: (u, v) => u > 8.6 && u < 11.9 && v > 17.4 && v < 22.2 })
+lookFrom.roses = [0.75, 0.3, 8]
+noise.bedwater = [900, 0.9, 0.12, 0]
+noise.jardown = [420, 0.06, 0.3, 130]
+parts.push(({ T, REST, to, pace, turnTo, noise, ahead, thing, finish, ease, mix }) => {
+  const SIDE = [0.5, 0.01, 0.12], HIGH = [0, 0.8, 0.42], OVER = [0, 0.98, 0.52], STEP = 0.8, SECS = 2.9
+  const set = (c, a, b, k) => { c.px = mix(a[0], b[0], k); c.py = mix(a[1], b[1], k); c.pz = mix(a[2], b[2], k) }
+  return { roses: {
+    start(c) { set(c, SIDE, SIDE, 0); c.tilt = 0; to('take') },
+    step(c, dt) {
+      const t = c.t, hold = (k, low, side) => { // both hands on the jar (k), his back bent by low, turned to the side
+        T.lean = 0.98 * low + 0.04; if (low > 0.01) (T.hipR = -1.0 * low), (T.hipL = -0.8 * low), (T.kneeR = 1.5 * low), (T.kneeL = 1.4 * low)
+        T.twist = 0.7 * side; T.nod = 0.12
+        T.rx = mix(REST.rx, c.px - 0.17, k); T.lx = mix(REST.lx, c.px + 0.17, k); T.ry = T.ly = mix(REST.ry, c.py + 0.24, k); T.rz = T.lz = mix(REST.rz, c.pz, k)
+      }
+      Object.assign(T, REST); c.quick = 18
+      if (c.at === 'take') { pace(c.q.u, c.q.v, dt, 1, true); turnTo(c.q.yaw, dt); const up = ease((t - 0.7) / 0.7), low = ease(t / 0.6) * (1 - up); set(c, SIDE, HIGH, up); hold(ease(t / 0.5), low, low); if (t > 1.5) to('pour'); return }
+      if (c.at === 'pour') {
+        const n = Math.floor(t / SECS), u = t % SECS, k = ease((u - 0.8) / 0.5) * (1 - ease((u - 2.3) / 0.45))
+        if (n > 2) return to('back')
+        pace(c.q.u, c.q.v + n * STEP, dt, 1.1, true); turnTo(c.q.yaw, dt)
+        set(c, HIGH, OVER, k); c.tilt = 1.15 * k; c.flow = k > 0.85; hold(1, 0, 0); T.lean = 0.04 + 0.14 * k
+        if (c.flow && c.beat < n) { c.beat = n; noise('bedwater'); const th = thing(c.q.id); th.wet = Math.max(th.wet || 0, n + 1) }
+        return
+      }
+      c.flow = false; c.tilt = 0
+      if (c.at === 'back') { set(c, HIGH, HIGH, 0); hold(1, 0, 0); const there = pace(c.q.u, c.q.v, dt, 1.1, true); T.look = 0.3; if (there || t > 4) to('set'); return }
+      pace(c.q.u, c.q.v, dt, 1, true); turnTo(c.q.yaw, dt)
+      const dn = ease(t / 0.8), low = dn * (1 - ease((t - 1.1) / 0.6)); set(c, HIGH, SIDE, dn); hold(1 - ease((t - 1) / 0.4), low, low)
+      if (t > 0.8 && c.beat < 0) (c.beat = 0), noise('jardown', 0.6)
+      if (t > 1.9) finish()
+    },
+    props(c, put) {
+      if (c.px === undefined) return
+      let q = ahead(c.px, c.py, c.pz, c); put('gardenjar', q.x, q.y, q.z, c.yaw, c.tilt)
+      if (c.flow) (q = ahead(0, 0.72, 1.06, c)), put('gardenpour', q.x, q.y, q.z, c.yaw)
+    },
+    scene(put, q, th, c) {
+      if (!c || !c.at || c.at === 'settle') put('gardenjar', q.u + SIDE[2], q.y + SIDE[1], q.v - SIDE[0], 0) // (he looks along +u: his left is -v)
+      for (let i = 0; i < (th.wet || 0); i++) put('wetsoil', BED - 0.1, 0.095, q.v + i * STEP)
+    },
   } }
 })

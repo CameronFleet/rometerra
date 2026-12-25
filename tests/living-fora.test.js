@@ -88,3 +88,13 @@ if (F.places.caesarforum) test('the Forum of Caesar: the coin is in his fingers,
   console.log({ off, gap })
   assert.ok(off < 0.12, 'off the coin ' + off); assert.equal(Object.keys(gap).length, 3); assert.ok(Object.values(gap).every((d) => d < 0.25))
 })
+if (F.places.peace) test('the Forum of Peace: both hands on the hoe and on the jar', () => {
+  const { each } = swing('peace', 120), off = { hoe: 0, waterbed: 0 }, held = { hoe: 0, waterbed: 0 }
+  each((q, o) => {
+    const k = q.place.does, R = q.place.R
+    if (k === 'bedhoe') { const p = R.aim(q, { ...o }); off.hoe = Math.max(off.hoe, far(handOf(o, 1, q.size), p.top)); held.hoe++ }
+    if (k === 'waterbed' && q.settled && q.blend >= 1) { const p = R.aim(q, o); held.waterbed++; for (const s of [1, -1]) off.waterbed = Math.max(off.waterbed, Math.abs(Math.hypot(handOf(o, s, q.size).x - p.x, handOf(o, s, q.size).z - p.z) - 0.17)) }
+  })
+  console.log(off, held)
+  assert.ok(held.hoe && held.waterbed && off.hoe < 0.1 && off.waterbed < 0.1)
+})
