@@ -381,3 +381,14 @@ What the people at the Rostra do, and what Lucius can do there ([living-forum.js
 The Rostra shown is the later one of Augustus; in January 49 BC speakers used the old one beside the Comitium (see the building’s own notes). So no line says who speaks, on what, or that it is an assembly with a name.
 
 Invented: the speaker and his listeners; that he stands to the left of the gap in the rail (it is kept free for the story); when they cheer, boo or murmur; the one who always disagrees; that Lucius joins in.
+
+The Basilica Julia. The hall shown is the one Augustus finished; in January 49 BC it was a building site (the building’s own notes say so), and one bay still stands in scaffolding. No line says that a case was heard in it on Lucius’s day.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| juliaCourt | Men plead before judges in this hall. | Known for the finished hall, from the 1st century AD | [Basilica Julia](https://en.wikipedia.org/wiki/Basilica_Julia): civil courts and the seat of the *centumviri*. The gestures: Quintilian, as at the Rostra. |
+| juliaScribes | Scribes at the court write on wax tablets. | Likely | No page opened for this hall; writing on wax is well known. |
+| juliaBoard | A board of eight by eight squares scratched into the marble. | Known | The same page: one such stone, on the upper tier facing the Curia. Ours lies in the end aisle; its place is guessed. |
+| latrunculi | A game of small stones on a grid, the “little soldiers”. | The game is known in Varro’s time; that this board was for it is likely | [Ludus latrunculorum](https://en.wikipedia.org/wiki/Ludus_latrunculorum): Varro, a contemporary of Lucius, mentions it and its grid. Its rules are lost. A step to the next square is one modern idea. |
+
+Invented: the pleaders, what they argue about (never told), the scribes and the clerk with his basket; the two players, their colours, each keeping to his own side of the board; that Lucius may move for one of them. Nobody plays for money, and nobody wins.

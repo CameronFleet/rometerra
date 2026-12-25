@@ -66,3 +66,17 @@ if (F.places.rostra) test('the Rostra: the crowd answers the speaker, and Lucius
   assert.ok(doing.every((d) => d.k > 0.9) && doing.filter((d) => d.kind === 'boo').length > 4 && doing.some((d) => d.kind === 'cross'), JSON.stringify(doing))
   run(w, 6); assert.equal(g.stir, null)
 })
+if (F.places.works) test('the Basilica Julia: the hand is on the stone, no two on one square, and Lucius takes over red', () => {
+  const l = lot('works'), w = make(l), g = w.groups.find((g) => g.does === 'latro'), off = [0, 0], turns = [0, 0]
+  let n = -1
+  run(w, 400, (t) => {
+    if (t > 200) g.guest = true
+    for (const q of g.members) w.poseOf(q)
+    assert.equal(new Set(g.men.map((m) => m.i + ',' + m.j)).size, g.men.length); assert.ok(g.move, 'no move left')
+    if (g.n !== n) (n = g.n), turns[n % 2]++
+    if (g.guest && g.n % 2) return
+    const p = g.R.aim(g, {}); if (p.k > 0.98) { const q = g.members[g.n % 2]; off[g.n % 2] = Math.max(off[g.n % 2], far(handOf(q.pose, 1, q.size), { ...p, y: p.y + 0.05 })) }
+  })
+  console.log('latro', off, turns)
+  assert.ok(Math.max(...off) < 0.12, off + ''); assert.ok(Math.min(...turns) > 20)
+})

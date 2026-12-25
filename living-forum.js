@@ -112,3 +112,96 @@ makers.push((one) => { // a toga over the tunic: the skirt of it, the fold over 
     m.quad([0.24, 0.24, 0.16], [0.4, 0.24, 0.16], [0.4, 0.22, 0.52], [0.24, 0.22, 0.52], 0, 1, T); m.quad([0.41, 0.24, 0.14], [0.41, 0.22, 0.52], [0.41, -0.5, 0.46], [0.41, -0.55, 0.16], 0, 0.94, D); m.quad([0.24, 0.22, 0.53], [0.41, 0.22, 0.53], [0.41, -0.5, 0.47], [0.27, -0.46, 0.47], 0, 1, T)
   })
 })
+
+// ---- The Basilica Julia. In the green court, the emptiest of the four, two men plead by turns before those on the platform (seated in
+// the building's own crowd, julia.js), and scribes take it down. In the end aisle two squat over the board of squares scratched there.
+const COURT = 6.84, HALL = 1.625, AISLE = 1.1375, TURN = 9.5
+routines.plead = {
+  stay: [600, 900], group: 2, most: 2, works: true,
+  start(g) { g.q = 0 },
+  step(g, dt) { g.q += dt },
+  pose(q, o, g) {
+    const me = g.members.indexOf(q), n = floor(g.q / TURN), u = g.q % TURN, other = g.places[1 - me], judge = atan2(COURT - o.X, -3.8 - o.Z), rival = atan2(other.x - o.X, other.z - o.Z)
+    const mine = n % 2 === me, k = mine ? ease(u / 0.8) * (1 - ease((u - TURN + 0.7) / 0.7)) : 0, side = ease(sin(g.q * 0.55 + me * 2) * 3 - 0.8)
+    idle(q, o)
+    o.yaw = judge + wrap(rival - judge) * (mine ? 0.85 * side * k : 0.45 + 0.4 * side)
+    const T = 1.9, i = floor(u / T), v = u % T, at = (j) => HANDS[floor(hash(j * 2.9 + n + g.seed) * HANDS.length)], a = at(max(0, i - 1)), b = at(i), m = i ? ease(v / 0.45) : 1
+    if (mine) {
+      const now = {}; for (const l of ['armR', 'elbR', 'outR', 'lean']) now[l] = mix(a[l], b[l], m)
+      now.armR += 0.14 * sin(g.q * 6) * ease(v)
+      blend(o, { ...now, armL: -0.45, elbL: -1.35, outL: 0.06, hipR: -0.14, kneeR: 0.14, hipL: 0.06, head: 0.25 * sin(g.q * 1.1) }, k)
+    } else { // he listens: no, no; and near the end up goes his finger
+      const no = ease(sin(g.q * 0.9 + me) * 3 - 1.4), up = ease((u - TURN + 2.4) / 0.4) * (1 - ease((u - TURN + 0.4) / 0.4))
+      blend(o, { armR: -0.55, armL: -0.55, elbR: -1.75, elbL: -1.75, outR: -0.25, outL: -0.25 }, ease((u - 0.8) / 0.6) * (1 - ease((u - TURN + 2.6) / 0.4)))
+      o.head = 0.32 * sin(g.q * 5.5) * no; blend(o, { armR: -2.2, elbR: -0.7, outR: 0.15, lean: 0.12 }, up)
+    }
+  },
+  prop(q, o, put) { put('toga', o.X, o.y + 0.95 * q.size, o.Z, o.yaw, o.lean * 0.6, q.size) },
+  props(g, put) { put('settle', SCRIBE[0], HALL, SCRIBE[1], SCRIBE[2]) },
+}
+const SCRIBE = [COURT - 1.85, -1.45, 0.75]
+
+// The board: eight by eight, a hand's breadth to a square. White has the half towards the square, red a quarter at the other side, and
+// each moves one stone one step by turns. (The rules are lost; more than this is not shown.) join(g): from now on Lucius moves for red.
+export const BOARD = [-27.9, 3.5], STEP = 0.12, MOVE = 5.4
+const taken = new Set(['4,5', '5,5', '1,4', '2,4', '6,1', '6,2']) // (the counters that lie in the marble's own picture, julia.js)
+const field = (i, j, p = {}) => { p.x = BOARD[0] - 0.42 + STEP * i; p.z = BOARD[1] - 0.42 + STEP * j; p.y = AISLE + 0.03; return p }
+const D1 = {}, D2 = {}
+routines.latro = {
+  stay: [600, 900], group: 2, most: 2, works: true,
+  start(g) { g.q = 0; g.n = 0; g.guest = false; g.men = [[0, 1, 5], [0, 3, 4], [0, 4, 6], [0, 6, 5], [0, 7, 6], [1, 4, 2], [1, 5, 3], [1, 7, 1], [1, 5, 0]].map(([side, i, j]) => ({ side, i, j })); routines.latro.choose(g) },
+  choose(g) {
+    const side = g.n % 2, can = []
+    for (const m of g.men) if (m.side === side && m !== g.last?.[side]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const i = m.i + a, j = m.j + b
+      if (i < (side ? 4 : 0) || i > 7 || j < (side ? 0 : 4) || j > (side ? 3 : 7) || taken.has(i + ',' + j) || g.men.some((o) => o.i === i && o.j === j)) continue
+      can.push({ m, i, j })
+    }
+    g.move = can[floor(hash(g.n * 1.9 + g.seed) * can.length)] || null
+    ;(g.last ||= [])[side] = g.move?.m
+  },
+  step(g, dt) {
+    g.q += dt
+    if (g.q < MOVE) return
+    if (g.move) (g.move.m.i = g.move.i), (g.move.m.j = g.move.j)
+    g.q -= MOVE; g.n++; routines.latro.choose(g)
+  },
+  // Where the hand of whoever is to move goes, and how far it is on its way there (k).
+  aim(g, p = {}) {
+    const { m, i, j } = g.move, go = ease((g.q - 2.5) / 0.7); field(m.i, m.j, D1); field(i, j, D2)
+    between3(D1, D2, go, p); p.y += 0.05 * sin(PI * go)
+    p.k = ease((g.q - 1.5) / 0.7) * (1 - ease((g.q - 3.4) / 0.7))
+    return p
+  },
+  pose(q, o, g) {
+    const me = g.members.indexOf(q), mine = g.move && g.n % 2 === me && !(me && g.guest), S = q.size
+    crouch(o, 1); o.lean = 0.5; arms(o, -0.75, -1.15, 0.1)
+    o.head = 0.18 * sin(q.t * 0.7 + q.seed)
+    if (me && g.guest) { arms(o, -0.55, -1.75, -0.2); o.lean = 0.3; o.head = 0.5 + 0.12 * sin(q.t); return } // (he has made room, and watches Lucius)
+    if (mine) {
+      const p = routines.latro.aim(g, {}), A = { ...o }, d = (p.x - o.X) * sin(o.yaw) + (p.z - o.Z) * cos(o.yaw)
+      o.X += 0.7 * (p.x + 0.2 * cos(o.yaw) - o.X) * p.k // (he shifts over on his heels: the stone is before his right hand)
+      o.lean = mix(0.95, 1.35, clamp((d - 0.4) / 0.4)); hand(o, 1, { x: p.x, y: p.y + 0.05, z: p.z }, S)
+      for (const l of ['armR', 'elbR', 'outR', 'lean']) o[l] = mix(A[l], o[l], p.k)
+      blend(o, { armR: -1.5, elbR: -2.15, outR: -0.25 }, ease((g.q - 0.2) / 0.5) * (1 - ease((g.q - 1.3) / 0.5))) // (a hand at his chin)
+    } else if (g.q > 3.9) blend(o, { head: 0.35 * sin(q.t * 6) }, ease((g.q - 3.9) / 0.3) * (1 - ease((g.q - 4.9) / 0.4))) // he sees what that means
+  },
+  props(g, put) {
+    for (const m of g.men) { if (m === g.move?.m) continue; const p = field(m.i, m.j, D1); put(m.side ? 'redman' : 'whiteman', p.x, AISLE + 0.012, p.z) }
+    if (g.move) { const p = routines.latro.aim(g, {}); put(g.move.m.side ? 'redman' : 'whiteman', p.x, p.y - 0.018, p.z) }
+  },
+}
+places.works = { ...about('works', 34), list: () => [
+  { id: 'works-plead-1', x: COURT - 1.2, z: -0.35, y: HALL, yaw: PI, does: 'plead', stays: true, first: true, look: man(WOOL) },
+  { id: 'works-plead-2', x: COURT + 1.3, z: -0.2, y: HALL, yaw: PI, does: 'plead', with: 'works-plead-1', stays: true, first: true, look: man(WINE) },
+  { id: 'works-write-3', x: SCRIBE[0], z: SCRIBE[1], y: HALL + 0.5, yaw: SCRIBE[2], does: 'write', stays: true, first: true, look: man(BLUE) },
+  { id: 'works-write-4', x: COURT + 1.95, z: 0.95, y: HALL, yaw: -2.3, does: 'write', stays: true, stands: true, look: man(GREEN) },
+  { id: 'works-latro-5', x: BOARD[0] - 0.05, z: BOARD[1] + 0.86, y: AISLE, yaw: PI, does: 'latro', stays: true, first: true, look: man(GOLD) },
+  { id: 'works-latro-6', x: BOARD[0] + 0.2, z: BOARD[1] - 0.86, y: AISLE, yaw: 0, does: 'latro', with: 'works-latro-5', stays: true, first: true, look: man(RUST) },
+  { id: 'works-carry-7', x: -4.4, z: 6.7, y: HALL, yaw: PI / 2, does: 'carry', load: 'basket', path: [[-4.4, 6.7], [5.6, 6.7]], look: man(RED) },
+] }
+makers.push((one, { W, PALE }) => {
+  one('whiteman', (m) => m.lathe([[0.042, 0, 0, 0.85, 0xfff6e0], [0.042, 0.022, 0, 1, 0xfff6e0], [0.02, 0.036, 0, 1.05, 0xfff6e0], [0, 0.037]], 7))
+  one('redman', (m) => m.lathe([[0.042, 0, 0, 0.85, 0x9a2f30], [0.042, 0.022, 0, 1, 0x9a2f30], [0.02, 0.036, 0, 1.1, 0x9a2f30], [0, 0.037]], 7))
+  one('settle', (m) => { m.box(0, 0.46, 0, 0.42, 0.07, 0.38, 0, 1, PALE); for (const x of [-0.16, 0.16]) for (const z of [-0.14, 0.14]) m.box(x, 0.21, z, 0.055, 0.43, 0.055, 0, 0.9, W) })
+})

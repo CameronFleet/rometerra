@@ -1,5 +1,5 @@
 // What Lucius does at the Forum: the Rostra, the Basilica Julia, Castor and the spring of Juturna: see lend.js, which takes these in.
-import { SPEAKER, HEARD, answerOf } from './living-forum.js'
+import { SPEAKER, HEARD, answerOf, BOARD } from './living-forum.js'
 export { text } from './quests/text-forum.js'
 const { sin, cos, abs, min, max, hypot, atan2, floor, PI } = Math
 const SQUARE = 0.09
@@ -52,3 +52,34 @@ parts.push(({ T, REST, to, noise, lotOf, leave, finish, ease, mix }) => {
     boo: job('boo'),
   }
 })
+
+// ---- The Basilica Julia: he sits on his heels at the side of the board, and moves the red stones three times (living-forum.js `latro`).
+stations.push({ id: 'latro', kind: 'latro', lot: 'works', u: BOARD[0] + 0.88, v: BOARD[1], y: SQUARE, yaw: -PI / 2, near: (u, v) => abs(u - BOARD[0] - 0.4) < 2.4 && abs(v - BOARD[1]) < 2.8 })
+lookFrom.latro = [2.45, 0.5, 8.5]
+noise.stone = [2100, 0.03, 0.28, 520]
+parts.push(({ T, REST, to, pace, turnTo, noise, lotOf, leave, finish, clamp, ease, mix }) => ({
+  latro: {
+    moves: true,
+    start(c) { c.g = lotOf('works')?.sim.groups.find((g) => g.does === 'latro'); if (!c.g) return leave(); to('squat') },
+    end(c) { if (c.g) c.g.guest = false },
+    step(c, dt) {
+      const g = c.g, down = c.at === 'squat' ? ease(c.t / 0.8) : c.at === 'rise' ? 1 - ease(c.t / 0.8) : 1
+      pace(c.q.u, c.q.v, dt, 1, true); turnTo(c.q.yaw, dt)
+      Object.assign(T, REST, { hipR: -1.95 * down, hipL: -1.8 * down, kneeR: 2.4 * down, kneeL: 2.3 * down, lean: 0.55 * down, nod: 0.12 * down })
+      for (const [x, s] of [['rx', -1], ['lx', 1]]) T[x] = mix(REST[x], s * 0.3, down)
+      T.ry = T.ly = mix(REST.ry, 0.52, down); T.rz = T.lz = mix(REST.rz, 0.62, down)
+      if (c.at === 'squat') { if (c.t > 0.8) (c.n0 = -1), to('work'); return }
+      if (c.at === 'rise') { if (c.t > 0.8) finish(); return }
+      // He takes over when red is not just moving a stone.
+      if (!g.guest) { if (g.n % 2 && g.q > 1.2) return void (T.look = 0.4 * sin(c.t)); g.guest = true; c.n0 = g.n + (g.n % 2 ? 0 : 1) }
+      T.look = 0.35 * sin(c.t * 0.7) * (g.n % 2 ? 0 : 1)
+      if (g.n >= c.n0 + 4 && g.q > 4.3) return to('rise')
+      if (!(g.n % 2) || !g.move) return
+      const p = g.R.aim(g, {}), dx = p.x - c.u, dz = p.z - c.v, z = dx * sin(c.yaw) + dz * cos(c.yaw), x = dx * cos(c.yaw) - dz * sin(c.yaw), chin = ease((g.q - 0.2) / 0.5) * (1 - ease((g.q - 1.3) / 0.5))
+      c.quick = 24
+      T.lean = mix(0.55, mix(0.8, 1.12, clamp((z - 0.42) / 0.35)), p.k)
+      T.rx = mix(mix(T.rx, -0.08, chin), x, p.k); T.ry = mix(mix(T.ry, 1.02, chin), 0.1, p.k); T.rz = mix(mix(T.rz, 0.68, chin), z, p.k)
+      if (g.q > 3.15 && c.beat !== g.n) (c.beat = g.n), noise('stone')
+    },
+  },
+}))
