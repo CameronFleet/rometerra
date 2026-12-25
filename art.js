@@ -4881,4 +4881,4 @@ function legSection(x, y, z, topY, topZ, width, depth, coat) {
     pos[i + 1] += top ? topZ : z
   }
 }
-export const kit = { box, prism, statue, rock, cyl, yardHorse, legSection, vase, batch, person, rigid, material, spot, shade, colours: { stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf } }
+export const kit = { box, solid, prism, statue, rock, cyl, yardHorse, legSection, vase, batch, person, rigid, material, spot, shade, colours: { stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf } }
