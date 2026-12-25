@@ -12,8 +12,8 @@ export const jobs = (kit) => Object.assign({}, ...parts.map((f) => f(kit)))
 const ACROSS = [2.2, -0.9], TILES = 4
 stations.push({ id: 'divide', kind: 'divide', lot: 'curia', u: PILE[0] + 0.86, v: PILE[1], y: SOLE, yaw: -PI / 2, near: (u, v) => abs(u) < 2.65 && v > -3.4 && v < 4.7 })
 lookFrom.divide = [1.42, 0.52, 9.5]
-noise.wax = [1700, 0.05, 0.1, 0]
-noise.wood = [900, 0.05, 0.25, 240]
+noise.curiawax = [1700, 0.05, 0.1, 0]
+noise.curiawood = [900, 0.05, 0.25, 240]
 parts.push(({ T, REST, to, pace, turnTo, noise, ahead, lotOf, leave, finish, ease, mix }) => {
   const stack = (put, x, y, z, yaw) => { for (let i = 0; i < TILES; i++) put('tablet', x, y + 0.025 + 0.05 * i, z, yaw + 0.12 * sin(i * 2.2), 0, 0.9) }
   return { divide: {
@@ -27,7 +27,7 @@ parts.push(({ T, REST, to, pace, turnTo, noise, ahead, lotOf, leave, finish, eas
       if (c.at === 'take') { // from the edge of the step, with both hands
         const k = ease(t / 0.65) * (1 - ease((t - 0.8) / 0.65))
         turnTo(c.q.yaw, dt)
-        if (t > 0.72 && !c.has) (c.has = true), noise('wood', 0.7)
+        if (t > 0.72 && !c.has) (c.has = true), noise('curiawood', 0.7)
         down(k, c.has)
         if (t > 1.5) (g.ready = true), to('wait')
       } else if (c.at === 'wait') { // he turns to the house, and waits for the sign
@@ -51,7 +51,7 @@ parts.push(({ T, REST, to, pace, turnTo, noise, ahead, lotOf, leave, finish, eas
         } else {
           const w = t - 2 * S, k = ease(w / 0.3) * (1 - ease((w - 1.7) / 0.3))
           T.nod = 0.3 * k; T.rx = mix(-0.2, 0.1 + 0.07 * sin(w * 3), k); T.ry = mix(1.0, 1.16 + 0.012 * sin(w * 24), k); T.rz = 0.42
-          const n = 50 + floor(w * 4); if (k > 0.5 && n !== c.beat) (c.beat = n), noise('wax')
+          const n = 50 + floor(w * 4); if (k > 0.5 && n !== c.beat) (c.beat = n), noise('curiawax')
           if (w > 2) (g.done = true), to('rest')
         }
       } else if (c.at === 'rest') { arms(); T.look = 0.4 * sin(t * 2); if (t > 1.1) to('home') } // (they rise: back with them)
@@ -59,7 +59,7 @@ parts.push(({ T, REST, to, pace, turnTo, noise, ahead, lotOf, leave, finish, eas
         const k = ease(t / 0.65) * (1 - ease((t - 0.85) / 0.6))
         if (turnTo(c.q.yaw, dt)) c.set = true
         if (!c.set) return void ((c.t = 0), arms())
-        if (t > 0.75 && c.has) (c.has = false), noise('wood', 0.8)
+        if (t > 0.75 && c.has) (c.has = false), noise('curiawood', 0.8)
         down(k, c.has || t < 0.75)
         if (t > 1.5) finish()
       }

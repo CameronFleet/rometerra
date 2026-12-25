@@ -173,10 +173,10 @@ const pipes = (q, o, S, t, k) => { // the two pipes at his mouth, and his finger
   for (const s of [1, -1]) handTo(o, s, from(o, 0.5, 0.13 * s, o.y + (1.44 + 0.02 * sin(t * 9 + s)) * S, {}), S, k)
   o.lean = 0.04 + 0.05 * sin(t * 1.7); o.hipL = -0.1 - 0.12 * abs(sin(t * 3.4)) * k; o.kneeL = 0.16 + 0.2 * abs(sin(t * 3.4)) * k; o.head = 0.18 * sin(t * 0.85)
 }
-const pipesAt = (put, q, o, k) => { const S = q.size, p = k > 0.5 ? from(o, 0.27, 0, o.y + 1.66 * S, {}) : from(o, 0.2, 0.36, o.y + 0.95 * S, {}); put('pipes', p.x, p.y, p.z, o.yaw + o.head * (k > 0.5 ? 1 : 0), k > 0.5 ? 0.42 : 1.35, S) }
+const pipesAt = (put, q, o, k) => { const S = q.size, p = k > 0.5 ? from(o, 0.27, 0, o.y + 1.66 * S, {}) : from(o, 0.2, 0.36, o.y + 0.95 * S, {}); put('playpipes', p.x, p.y, p.z, o.yaw + o.head * (k > 0.5 ? 1 : 0), k > 0.5 ? 0.42 : 1.35, S) }
 makers.push((one, { W, PALE, CREAM }) => {
   one('showbench', (m) => { m.box(0, 0.46, 0, 3, 0.08, 0.42, 0, 1, PALE); for (const x of [-1.25, 1.25]) m.box(x, 0.21, 0, 0.1, 0.42, 0.34, 0, 0.9, W); m.box(0, 0.2, 0, 2.5, 0.06, 0.05, 0, 0.85, W) })
-  one('pipes', (m) => { for (const s of [-1, 1]) { const a = s * 0.02, b = s * 0.2; m.quad([a - 0.022, 0.02, 0], [a + 0.022, 0.02, 0], [b + 0.032, 0.02, 0.72], [b - 0.032, 0.02, 0.72], 0, 1.1, CREAM); m.quad([a - 0.022, -0.02, 0], [a, 0.03, 0], [b, 0.045, 0.72], [b - 0.032, -0.03, 0.72], 0, 0.85, CREAM); m.quad([a, 0.03, 0], [a + 0.022, -0.02, 0], [b + 0.032, -0.03, 0.72], [b, 0.045, 0.72], 0, 0.7, CREAM); m.box(b * 0.62, 0, 0.44, 0.07, 0.07, 0.04, 0, 1, 0xb07a34) } })
+  one('playpipes', (m) => { for (const s of [-1, 1]) { const a = s * 0.02, b = s * 0.2; m.quad([a - 0.022, 0.02, 0], [a + 0.022, 0.02, 0], [b + 0.032, 0.02, 0.72], [b - 0.032, 0.02, 0.72], 0, 1.1, CREAM); m.quad([a - 0.022, -0.02, 0], [a, 0.03, 0], [b, 0.045, 0.72], [b - 0.032, -0.03, 0.72], 0, 0.85, CREAM); m.quad([a, 0.03, 0], [a + 0.022, -0.02, 0], [b + 0.032, -0.03, 0.72], [b, 0.045, 0.72], 0, 0.7, CREAM); m.box(b * 0.62, 0, 0.44, 0.07, 0.07, 0.04, 0, 1, 0xb07a34) } })
 })
 // A mask, its lower edge at the origin: a face with brows, eyes, nose and a great open mouth, and the hair round it.
 const maskOf = (skin, hair, { sad = false, beard = false, roll = 0.1 } = {}) => (m) => {
@@ -268,10 +268,10 @@ routines.comedy = { // role: 'slave', 'old', 'piper'. They wait while Lucius sta
     const u = g.t % SHOW, S = q.size, role = q.place.role
     if (role === 'piper') return pipesAt(put, q, o, q.plays)
     maskAt(put, role === 'old' ? 'maskold' : 'maskslave', q, o)
-    if (role === 'old') { const h = handOf(o, 1, S), up = o.armR < -1.6; const tip = from(o, up ? 0.25 : 0.75, 0.42, up ? h.y + 0.8 : o.y + 0.03, {}); const dx = tip.x - h.x, dz = tip.z - h.z; put('stick', h.x, h.y, h.z, atan2(dx, dz), -atan2(tip.y - h.y, hypot(dx, dz)), 1) }
-    if ((u < 26.9) === (role === 'slave')) { const h = handOf(o, role === 'old' ? -1 : 1, S); put('purse', h.x, h.y - 0.04, h.z, o.yaw) }
+    if (role === 'old') { const h = handOf(o, 1, S), up = o.armR < -1.6; const tip = from(o, up ? 0.25 : 0.75, 0.42, up ? h.y + 0.8 : o.y + 0.03, {}); const dx = tip.x - h.x, dz = tip.z - h.z; put('playstick', h.x, h.y, h.z, atan2(dx, dz), -atan2(tip.y - h.y, hypot(dx, dz)), 1) }
+    if ((u < 26.9) === (role === 'slave')) { const h = handOf(o, role === 'old' ? -1 : 1, S); put('playpurse', h.x, h.y - 0.04, h.z, o.yaw) }
   },
-  props(g, put) { put('altar', ALTAR[0], DECK, ALTAR[1]); put('showbench', SEATED.x, 0, SEATED.z, SEATED.yaw) },
+  props(g, put) { put('playaltar', ALTAR[0], DECK, ALTAR[1]); put('showbench', SEATED.x, 0, SEATED.z, SEATED.yaw) },
 }
 const blankLegs = () => ({ hipR: 0, hipL: 0, kneeR: 0, kneeL: 0, armR: 0, armL: 0 })
 // A hand over his eyes: this way, that way, and never behind him.
@@ -288,9 +288,9 @@ places.marcellus = { ...about('marcellus', 42), list: () => [
 great.marcellus.carve = ((out) => (name, m, pos, index) => (name === 'show' ? out(m, pos, index) : 0))(takeOut(PLAYERS.map(([X, Z]) => [-X, ROUND.cz - Z, DECK, 1.35])))
 makers.push((one, { W, BRONZE, PALE }) => {
   one('maskslave', maskOf(0xc9713f, 0xb5432a, { roll: 0.16 })); one('maskold', maskOf(0xe0a070, 0xe9e3d6, { sad: true, beard: true }))
-  one('altar', (m) => { m.lathe([[0.42, 0, 0, 0.9, 0xe9dcc0], [0.42, 0.12, 0, 1, 0xfff4dc], [0.33, 0.16, 0, 1, 0xe9dcc0], [0.33, 0.78, 0, 1.05, 0xfff4dc], [0.43, 0.84, 0, 1, 0xfff4dc], [0.43, 0.94, 0, 1.05, 0xe9dcc0], [0, 0.95]], 9); m.lathe([[0.36, 0.52, 0, 1, 0x6f8a45], [0.36, 0.62, 0, 1.1, 0x6f8a45], [0.32, 0.64]], 9) })
-  one('stick', (m) => { m.box(0, 0, 0.42, 0.045, 0.045, 1.0, 0, 1, W); m.box(0, 0.05, -0.12, 0.045, 0.14, 0.05, 0, 1, W) })
-  one('purse', (m) => { m.lathe([[0, -0.13, 0, 0.8, 0x7a3a22], [0.1, -0.08, 0, 1, 0x8d4a2a], [0.09, 0.02, 0, 1, 0x8d4a2a], [0.03, 0.07, 0, 1, 0x8d4a2a], [0.07, 0.13]], 7); m.lathe([[0.045, 0.05, 0, 1, 0xe8a938], [0.045, 0.085, 0, 1, 0xe8a938], [0, 0.09]], 5) })
+  one('playaltar', (m) => { m.lathe([[0.42, 0, 0, 0.9, 0xe9dcc0], [0.42, 0.12, 0, 1, 0xfff4dc], [0.33, 0.16, 0, 1, 0xe9dcc0], [0.33, 0.78, 0, 1.05, 0xfff4dc], [0.43, 0.84, 0, 1, 0xfff4dc], [0.43, 0.94, 0, 1.05, 0xe9dcc0], [0, 0.95]], 9); m.lathe([[0.36, 0.52, 0, 1, 0x6f8a45], [0.36, 0.62, 0, 1.1, 0x6f8a45], [0.32, 0.64]], 9) })
+  one('playstick', (m) => { m.box(0, 0, 0.42, 0.045, 0.045, 1.0, 0, 1, W); m.box(0, 0.05, -0.12, 0.045, 0.14, 0.05, 0, 1, W) })
+  one('playpurse', (m) => { m.lathe([[0, -0.13, 0, 0.8, 0x7a3a22], [0.1, -0.08, 0, 1, 0x8d4a2a], [0.09, 0.02, 0, 1, 0x8d4a2a], [0.03, 0.07, 0, 1, 0x8d4a2a], [0.07, 0.13]], 7); m.lathe([[0.045, 0.05, 0, 1, 0xe8a938], [0.045, 0.085, 0, 1, 0xe8a938], [0, 0.09]], 5) })
 })
 
 // ---- The Theatre of Pompey: a rehearsal. Four dance to the pipes, their master beats time with his staff; one turns the wrong way,
@@ -362,7 +362,7 @@ routines.troupe = { // role: 'dance' (n: which), 'master', 'piper'
   props(g, put) { put('showbench', LOOKS.x, 0, LOOKS.z, LOOKS.yaw) },
 }
 // Two learn a scene: she plays it, mask on; he holds the scroll, follows with his finger, looks up, and now and then puts her right.
-routines.lines = {
+routines.playlines = {
   stay: [600, 900], group: 2, most: 2, works: true,
   pose(q, o, g) {
     const T = 13, u = g.t % T, S = q.size, stuck = pulse(u, 7.6, 8, 10.4, 10.9), n = floor(g.t / 2.4), w = ease((g.t % 2.4) / 0.6), now = {}
@@ -380,15 +380,15 @@ routines.lines = {
       blend(o, { armR: -1.4 + 0.16 * sin(u * 7), elbR: -0.6, outR: 0.3 }, stuck)
     }
   },
-  prop(q, o, put) { if (q.place.role === 'play') return maskAt(put, 'masktragic', q, o); const p = from(o, 0.46, 0, o.y + 1.19 * q.size, {}); put('script', p.x, p.y, p.z, o.yaw, -0.5) },
+  prop(q, o, put) { if (q.place.role === 'play') return maskAt(put, 'masktragic', q, o); const p = from(o, 0.46, 0, o.y + 1.19 * q.size, {}); put('playscript', p.x, p.y, p.z, o.yaw, -0.5) },
 }
 const RED2 = 0xc4506a, SKY = 0x9fc7bd
 places.theatre = { ...about('theatre', 100), list: () => [
   { id: 'theatre-troupe-1', x: MASTER[0], z: MASTER[1], y: DECK, yaw: atan2(-32.8 - MASTER[0], -8.5 - MASTER[1]), does: 'troupe', role: 'master', stays: true, first: true, look: { dress: 'long', c: WOOL, hair: GREY } },
   ...TROUPE.map(([x, z], n) => ({ id: 'theatre-troupe-' + (n + 2), x, z, y: DECK, yaw: HOUSE, does: 'troupe', role: 'dance', n, with: 'theatre-troupe-1', stays: true, first: true, look: man([RED2, GOLD, SKY, 0xe07a5a][n]) })),
   { id: 'theatre-troupe-6', x: -31.2, z: -14.2, y: DECK, yaw: HOUSE + 0.5, does: 'troupe', role: 'piper', with: 'theatre-troupe-1', stays: true, first: true, look: { dress: 'long', c: RED } },
-  { id: 'theatre-lines-7', x: -32.6, z: 5.0, y: DECK, yaw: HOUSE + 0.35, does: 'lines', role: 'play', stays: true, first: true, look: { dress: 'long', c: 0x8c2f4a, hair: 0x5a2f1c } },
-  { id: 'theatre-lines-8', x: -31.8, z: 7.6, y: DECK, yaw: HOUSE - 0.5, does: 'lines', role: 'read', with: 'theatre-lines-7', stays: true, first: true, look: man(GREEN) },
+  { id: 'theatre-playlines-7', x: -32.6, z: 5.0, y: DECK, yaw: HOUSE + 0.35, does: 'playlines', role: 'play', stays: true, first: true, look: { dress: 'long', c: 0x8c2f4a, hair: 0x5a2f1c } },
+  { id: 'theatre-playlines-8', x: -31.8, z: 7.6, y: DECK, yaw: HOUSE - 0.5, does: 'playlines', role: 'read', with: 'theatre-playlines-7', stays: true, first: true, look: man(GREEN) },
   { id: 'theatre-argue-9', x: -31, z: 14.4, y: DECK, yaw: 0, does: 'argue', stays: true, with: 'theatre-argue-10', look: man(BLUE) },
   { id: 'theatre-argue-10', x: -31.5, z: 16.1, y: DECK, yaw: PI, does: 'argue', stays: true, with: 'theatre-argue-9', look: man(WINE) },
   onBench(LOOKS, 'theatre-sit-11', 1.05, GOLD, 'theatre-troupe-1'), onBench(LOOKS, 'theatre-sit-12', 0.02, WINE, 'theatre-troupe-1', { hair: GREY }),
@@ -400,5 +400,5 @@ great.theatre.vacant = ({ x, z }) => { const X = -40 - x, r = hypot(X, z); retur
 makers.push((one, { W, PALE, CREAM }) => {
   one('masktragic', maskOf(0xf0cfa4, 0x5a2f1c, { sad: true, roll: 0.24 }))
   one('timestaff', (m) => { m.box(0, 0.85, 0, 0.05, 1.7, 0.05, 0, 1, W); m.box(0, 1.72, 0, 0.09, 0.09, 0.09, 0, 1, 0xb07a34) })
-  one('script', (m) => { m.box(0, 0, 0, 0.3, 0.012, 0.24, 0, 1, CREAM); for (const s of [-1, 1]) { m.box(s * 0.17, 0.01, 0, 0.055, 0.055, 0.26, 0, 0.95, CREAM); m.box(s * 0.17, 0.01, 0, 0.025, 0.025, 0.36, 0, 1, W) } })
+  one('playscript', (m) => { m.box(0, 0, 0, 0.3, 0.012, 0.24, 0, 1, CREAM); for (const s of [-1, 1]) { m.box(s * 0.17, 0.01, 0, 0.055, 0.055, 0.26, 0, 0.95, CREAM); m.box(s * 0.17, 0.01, 0, 0.025, 0.025, 0.36, 0, 1, W) } })
 })
