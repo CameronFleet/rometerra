@@ -284,7 +284,7 @@ export function peopleView(root) {
     for (const l of lots.values()) if (l.sim) {
       const put = thing(l)
       for (const q of l.sim.people) if (q.drawn && q.gone !== true) l.sim.hold(q, put)
-      for (const g of l.sim.groups) if (g.R.works ? g.places.some((b) => b.who?.drawn) : g.places.every((b) => b.who?.drawn)) l.sim.props(g, put) // (a saw stays in the plank, whoever is hidden before the lens)
+      for (const g of l.sim.groups) if (g.R.always || (g.R.works ? g.places.some((b) => b.who?.drawn) : g.places.every((b) => b.who?.drawn))) l.sim.props(g, put) // (a saw stays in the plank, whoever is hidden before the lens)
       l.extra?.(put, (x, y, z, size, k) => { const [X, Z] = world(l, x, z); ring(X, l.base + y, Z, size, k) })
       for (const q of l.sim.people) q.drawn = false
     }

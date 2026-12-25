@@ -354,3 +354,17 @@ What the people there do, and what Lucius can do with them (living-quay.js, lend
 
 Invented: everybody shown at work; that a passer-by may lend a hand; the high wagon, the six jars to a load, the crate of straw and the size of the jars; two anvils out in the yard, the stool, the bowl and the brazier; that one striker’s place stands empty.
 
+## People at work: olive press, fullery, kilns
+
+What the people of the Eastern Olive Press, the Viminal Fullery, the Potters’ Kiln and the Esquiline Pottery do, and what Lucius can do with them ([living-shops.js](living-shops.js), [lend-shops.js](lend-shops.js)). The four places themselves are the game’s own invention. All the workers shown are men. The painted fullers in the tubs are men; for the rest it is a guess, and a painted pottery at Pompeii also has a woman handing over pots.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| trapetum | Two half-round stones on a beam go round in a stone basin. Workers or slaves push the beam. | Known | [Reconstruction of a Roman olive mill](https://imperiumromanum.pl/en/curiosities/reconstruction-of-roman-mill-for-production-of-olive-oil-trapetum/). That it took two men is guessed. |
+| pressCrew | Press workers with levers in the slots of a windlass. | Known, about 160 BC | Cato, On Farming 12, 19 (six slots in each windlass) and 66 (the press workers use the levers): [English text](https://soilandhealth.org/wp-content/uploads/01aglibrary/010121cato/catofarmtext.htm). One man at each drum is guessed. |
+| treading | Fullers stand in tubs and tread the cloth, then wring it out. | Known; finds up to AD 79 | [Fullo](https://en.wikipedia.org/wiki/Fullo). A painted pier from Pompeii shows men in tubs: Mau, Pompeii, chapter 48, [Gutenberg](https://www.gutenberg.org/ebooks/42715). There they lean on low walls; ours have none and hold their arms out. |
+| rinsing | The cloth is rinsed in linked basins, from the dirtiest water to the cleanest. | Known | The same page. |
+| potterWheel | A potter sits on a stool at a low wheel and sets it going with a stick. | Likely | A painting at Pompeii shows potters on stools at turntables, each with a pole that may have turned it: McCallum and Peña, [RCRF](https://archaeopresspublishing.com/ojs/index.php/RCRF/article/download/2576/2181/16788), opened earlier for the workshop models. |
+| stoking | Wood goes in at a hole in front of the kiln, and the embers are raked. | Known | [The Roman kiln, Peterborough](https://peterborougharchaeology.org/the-roman-kiln/), a rebuilt kiln from Britain, later than our date. |
+
+Invented: everybody shown at work; that a passer-by may lend a hand; how many rounds, treads and logs it takes; that olives are crushed whenever Lucius comes by; the fire that grows with six logs.
