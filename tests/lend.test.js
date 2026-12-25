@@ -14,18 +14,21 @@ const { fresh, restore } = await import('../game.js')
 const { saveFile } = await import('../mapsave.js')
 const { smooth } = await import('../movement.js')
 const { living } = await import('../living.js')
+const { createRoutines } = await import('../routines.js')
 const lotAt = (id) => { const o = districts.find((q) => q.id === id); return { ...o, c: Math.cos(o.yaw), s: Math.sin(o.yaw) } }
+const awake = (id) => { const l = living.find((o) => o.id === id), g = l.ground(); return { sim: createRoutines(l.list, { open: g.open, floor: g.floor, reach: l.reach, seed: 1 }), base: 0, extra: null } }
 const joint = () => ({ rotation: { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }) } }, position: { x: 0, y: 0, z: 0 } })
 function figure() { const limbs = [0, 1, 2, 3].map(joint); return { g: joint(), rig: joint(), body: joint(), head: joint(), limbs, joints: [0, 1, 2, 3].map(joint), weapon: { visible: true }, buckler: { visible: true } } }
 function setUp(id, seed = 0) {
   const q = stations.find((q) => q.id === id), o = lotAt(q.lot), w = without(o, q.u, q.v), p = { ...nearest(w) }, s = Object.assign(fresh(), p), told = [], hero = figure()
   let path = [], busyNow = false
-  const lots = {}, view = { hero, yaw: 0, distance: 16, lens: { pitch: 0.3 }, region: null, aimLens: (v) => (view.aimed = v), folk: { lot: (k) => (lots[k] ||= { sim: { people: [], groups: [] }, base: 0, extra: null }) } }
+  const lots = {}, view = { hero, yaw: 0, distance: 16, lens: { pitch: 0.3 }, region: null, aimLens: (v) => (view.aimed = v), folk: { lot: (k) => (lots[k] ||= awake(k)) } }
   const ctx = { p, view, hud() {}, notify: (m) => told.push(m), sound() {}, audio: null, busy: () => busyNow, fight: () => busyNow, page: () => false, moving: () => path.length > 0, travel(to) { path = []; if (!to) return; const r = route(p, to); assert.ok(r, 'no way there'); path = smooth(p, r, walkable) } }
   const lend = lendStage(ctx), drawn = {}
   const frame = (dt) => {
     let left = 4.5 * dt
     while (path.length && left > 0) { const d = Math.hypot(path[0].x - p.x, path[0].z - p.z); if (d <= left) (left -= d), Object.assign(p, path.shift()); else (p.x += ((path[0].x - p.x) * left) / d), (p.z += ((path[0].z - p.z) * left) / d), (left = 0) }
+    { const o = lots[q.lot]; if (o) { const l = lotAt(q.lot), a = p.x - l.x, b = p.z - l.z; o.sim.step(dt, { him: { x: a * l.c - b * l.s, z: a * l.s + b * l.c } }); for (const m of o.sim.people) o.sim.poseOf(m) } }
     lend.frame(dt)
     Object.assign(hero.rig.position, { x: 0, y: 0, z: 0 })
     hero.pose?.(hero, dt)
@@ -43,7 +46,6 @@ const free = (q, how) => {
   assert.ok(!q.hero.pose, how + ': his body is still ours')
   assert.ok(q.hero.weapon.visible && q.hero.buckler.visible, how + ': his arms are gone')
 }
-const kinds = [...new Set(stations.map((q) => q.kind))]
 const begin = (id) => { const q = setUp(id); q.lend.act(q.q.kind); q.walk(4); assert.ok(q.lend.active(), id + ': never began ' + JSON.stringify(q.lend.state)); return q }
 test('every place can be walked to, and nobody of the building stands on it', () => {
   for (const q of stations) {
@@ -56,7 +58,7 @@ test('every place can be walked to, and nobody of the building stands on it', ()
 for (const { id, kind } of stations.filter((q, i) => stations.findIndex((o) => o.kind === q.kind && o.lot === q.lot) === i)) {
   test(`${id}: begun, done to the end or till he leaves, his body his own again`, () => {
     const q = begin(id)
-    q.walk(60)
+    q.walk(kind === 'vote' ? 110 : 60)
     if (kind === 'sit') { assert.ok(q.lend.active()); q.lend.act('clap'); q.walk(0.5); assert.ok(q.lend.clapped > 0 && q.view.folk.clap); q.lend.key('escape') } else assert.equal(q.told.length, 1)
     free(q, 'at the end')
   })
@@ -92,6 +94,19 @@ test('he changes his mind on the way: nothing begins', () => {
   q.ctx.travel(nearest(without(q.o, 20, 0))); q.walk(12)
   assert.ok(!q.lend.active() && !q.hero.pose && !q.told.length)
 })
+test('he votes in his turn: up the plank behind the others, and the line goes on without him', () => {
+  const q = begin('vote1'), g = q.view.folk.lot('northvote').sim.groups.find((g) => g.places.some((b) => b.id === 'northvote-vote-31')), n = g.members.length
+  let high = 0, cast = false, close = 9
+  for (let i = 0; i < 110 * 30 && q.lend.active(); i++) { q.frame(1 / 30); const t = q.lend.state; if (!t) break; high = Math.max(high, t.y); cast ||= t.at === 'cast'; if (t.at === 'line' && t.t > 1) for (const m of g.ring) if (m !== g.guest) close = Math.min(close, Math.hypot(m.x - t.u, m.z - t.v)) }
+  assert.ok(cast && high > 1, 'never at the basket')
+  assert.ok(close > 0.6, 'he walks through a voter: ' + close)
+  assert.ok(!g.guest && g.ring.length === n, 'the line has not closed up')
+  const at = g.ring.map((m) => m.s)
+  q.walk(8)
+  assert.ok(g.ring.some((m, i) => m.s !== at[i]), 'the line stands still')
+  const r = begin('vote-1'), h = r.view.folk.lot('northvote').sim.groups.find((g) => g.places.some((b) => b.id === 'northvote-vote-21'))
+  assert.ok(h.guest); r.lend.key('escape'); assert.ok(!h.guest, 'his place in the line is kept after he left')
+})
 test('an arm puts the hand where it is wanted', () => {
   for (const [x, y, z, lean, twist] of [[0.1, 1.4, 0.5, 0.1, 0], [0.3, 1.1, 0.4, 0.4, 0.3], [0.5, 0.8, 0.1, 0, -0.4], [0.2, 1.8, 0.3, 0.2, 0]]) {
     const q = { ...reach(1, x, y, z, lean, twist) }, { sin, cos } = Math
@@ -105,4 +120,3 @@ test('an arm puts the hand where it is wanted', () => {
     assert.ok(Math.hypot(v[0] - x, v[1] - y, v[2] - z) < 0.02, v.map((n) => n.toFixed(2)) + ' for ' + [x, y, z])
   }
 })
-void kinds

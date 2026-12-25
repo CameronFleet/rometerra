@@ -318,3 +318,21 @@ The encounter follows Virgil. Its fire pit, horned mask, ritual, weapons and ret
 | falls | Three falls decide a wrestling match. | Seneca, On Benefits 5.3.1: *luctator ter abiectus perdidit palmam*, a wrestler thrown three times has lost the palm. About a century later. |
 
 Invented: Carpus, Bassus and Milo; the left and right of both games, the second ball, the time limits, balance and the saved fall; the yards they are played in; the steps and rails of the pool; and what a swim gives (+6 HP at the next fight, fresh legs). No rules of trigon survive. The Baths of Caracalla themselves are far later than Lucius (see above).
+
+## People at work: ship-sheds, counting hall, Saepta, two theatres
+
+What the people in these five buildings do, and what Lucius can do with them (living.js, routines.js, lend.js). Nothing of it is told in words in the game, apart from the buttons and one short line at the end. The buildings combine periods: the counting hall, the stone Saepta and both theatres are later than January 49 BC.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| pitchHull | Hulls are payed with hot pitch. | Known | Scientists found conifer pitch, and pitch with beeswax, on a Roman wreck in the Adriatic, put on in four or five goes: [Frontiers](https://www.frontiersin.org/news/2026/04/24/roman-shipwreck-repairs-throughout-adriatic). |
+| caulk | Tow is driven into a seam with an iron and a mallet. | Guessed for Rome | The way of later wooden ships: [Caulking](https://en.wikipedia.org/wiki/Caulking). We found no Roman source for it. Many ancient hulls were held by joints inside the planks and needed little of it (general knowledge, no page opened). |
+| windlass | A bar set in a drum turns it. Ropes and blocks also bring ships ashore. | Known; one in these sheds is guessed | Vitruvius, On Architecture 10.2: [Wikisource](https://en.wikisource.org/wiki/Ten_Books_on_Architecture/Book_X). |
+| saw | Two men with a long saw. | Likely; the trestles are guessed | A caption to a relief of a woodworkers’ shop in Rome, 1st century AD, with a small pit saw: [a woodworker’s blog](https://thomasguild.blogspot.com/2019/07). A weak source. |
+| ponsVote | A voter goes up a plank, one at a time, and drops a small wax tablet in a container that others watch over. | Known | [Elections in the ancient Roman Republic](https://brewminate.com/elections-in-the-ancient-roman-republic/). Wooden fences and rope: [Elections in the Roman Republic](https://en.wikipedia.org/wiki/Elections_in_the_Roman_Republic). |
+| saeptaVote | Voting here belongs to January 49 BC, in the old wooden enclosure. | Known | The Saepta Julia opened in 26 BC (same page). So no line says that this hall itself was voted in at that time, and no vote, name or office is given. |
+| diribitores | Votes were sorted and counted by the *diribitores*. | Known; how they did it is guessed | [Diribitorium](https://en.wikipedia.org/wiki/Diribitorium), finished 7 BC. |
+| odeumShow | Music and contests in the Odeum. | Known | [Odeon of Domitian](https://en.wikipedia.org/wiki/Odeon_of_Domitian). Beating time with the foot: [Scabellum](https://en.wikipedia.org/wiki/Scabellum); ours has no instrument. |
+| clapping | An audience claps, even in rhythm. | Known a century later | Suetonius, Nero 20: groups called the Bees, the Tiles and the Bricks learned the Alexandrian ways of clapping. [Translation](https://www.poetryintranslation.com/PITBR/Latin/Suetonius6.php). |
+
+Invented: everybody shown at work; that a passer-by may lend a hand; the timber on the windlass and how far it comes; the three heaps, the number of tablets and the piles; the clerks with tally boards; holding the tablet up before it goes into the basket, and the way down from the plank; the rehearsals, the bowing and what is played; sitting on the front row, which had its own rules about who might.

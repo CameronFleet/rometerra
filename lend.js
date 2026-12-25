@@ -50,7 +50,7 @@ const NAV = { x: 55.625, z: 31.875 }
 export const hull = (y, v) => { const a = min(0.98, abs(v) / 20.5), w = (1 - a ** 3.2) ** 0.7; return 2.1 + w * (0.1 + (0.56 * (y - 0.95)) / 1.28) }
 const LONG = 3.3 // metres of seam
 const seamV = (q, m) => q.e * (9.5 + m)
-const HUB = { y: 1.05, z: -NAV.z + 0.9 }, GRIP = 0.66, HAUL = 4.8, HEAVES = 12 // the windlass: its axle, where on the bar he holds it, metres the timber comes
+const HUB = { y: 1.05, z: -NAV.z + 0.9 }, GRIP = 0.66, HAUL = 2, HEAVES = 7 // the windlass: its axle, where on the bar he holds it, metres the timber comes
 const TABLES = [[1, -4.15], [1, 12.35], [-1, 4.15], [-1, -12.35]]
 const WAYS = [{ s: 1, m: 55, group: 'northvote-vote-31' }, { s: -1, m: 33, group: 'northvote-vote-21' }] // the gangways with a line of voters: the side, the bay's middle, who is in the line (living.js)
 const SEATS = { odeum: [0.55, 0.3, 0.78], balbus: [0.5, 0.27, 0.76] } // free places on the front rows (living.js has the taken ones)
@@ -61,7 +61,7 @@ export const stations = [
   ...WAYS.map(({ s, m, group }) => ({ id: 'vote' + s, kind: 'vote', lot: 'northvote', s, m, group, u: s * 13.7, v: m - 5 * s, yaw: s > 0 ? 0 : PI, near: (u, v) => abs(u - s * 14) < 3.4 && abs(v - m + 3.4 * s) < 6 })),
   ...Object.entries(SEATS).flatMap(([lot, list]) => list.map((at) => { const q = seat(lot, 0, at), back = 0.33, c = cos(q.yaw), n = sin(q.yaw), u = q.x + n * 1.1, v = q.z + c * 1.1; return { id: `sit-${lot}-${at}`, kind: 'sit', lot, u, v, yaw: q.yaw, on: { u: q.x + n * back, v: q.z + c * back, y: q.y }, near: (a, b) => hypot(a - u, b - v) < 4 } })),
 ]
-const lookFrom = { caulk: [-1.5, 0.2, 8.5], windlass: [2.6, 0.5, 13], sort: [-1.95, 0.42, 10.5], vote: [-1.45, 0.3, 11], sit: [0.5, 0.2, 11] } // the lens: turned from the way he looks (minus: on his right), tilt, distance
+const lookFrom = { caulk: [-1.75, 0.22, 9], windlass: [2.6, 0.5, 13, 0.15], sort: [-1.95, 0.42, 10.5], vote: [-0.3, 0.3, 11], sit: [0.5, 0.2, 11] } // the lens: turned from the way he looks (minus: on his right), tilt, distance, and how far the picture moves up
 
 export function lendStage(ctx) {
   const { p, view } = ctx
@@ -261,7 +261,7 @@ export function lendStage(ctx) {
         const back = on ? ease(f / 0.5) * (1 - ease((f - 0.5) / 0.16)) : 0, hit = on ? ease((f - 0.5) / 0.16) * (1 - ease((f - 0.72) / 0.28)) : 0
         T.lean = 0.12 + 0.07 * hit - 0.05 * back; T.twist = 0.1 - 0.42 * back + 0.14 * hit; T.nod = -0.12; T.look = 0
         T.lx = 0.1; T.ly = 1.4; T.lz = 0.52 + 0.015 * hit
-        T.rx = mix(-0.2, -0.52, back) + 0.1 * hit; T.ry = mix(1.08, 1.2, back); T.rz = mix(0.28, 0.02, back) + 0.1 * hit
+        T.rx = mix(-0.2, -0.66, back) + 0.1 * hit; T.ry = mix(1.08, 1.46, back); T.rz = mix(0.28, -0.12, back) + 0.1 * hit
         T.hipR = 0.22 + 0.05 * hit; T.hipL = -0.3 - 0.08 * hit; T.kneeR = 0.08; T.kneeL = 0.34 + 0.12 * hit
         c.cock = back - 0.35 * hit
         const s = floor(c.t / round4) * 5 + (on ? b + (f > 0.6 ? 1 : 0) : 4)
@@ -355,6 +355,7 @@ export function lendStage(ctx) {
     // He joins the end of the line and goes up the plank with it (routines.js `vote`), holds his tablet up, drops it in the basket, and
     // steps down on the court's side.
     vote: {
+      button: 'leave',
       start(c) {
         const g = lotOf(c.o.id)?.sim.groups?.find((g) => g.places.some((b) => b.id === c.q.group))
         if (!g?.R.join) return leave()
@@ -454,11 +455,12 @@ export function lendStage(ctx) {
         if (q.kind === 'caulk') {
           const Y = 1.5
           for (let a = 0; a < th.m; a += 0.4) { const w = min(0.5, th.m - a), v = seamV(q, a + w / 2 - 0.25); put('tar', q.s * (NAV.x - hull(Y, v) - 0.02), Y, v, 0, 0, w < 0.5 ? max(0.12, w / 0.5) : 1) }
+          for (let a = th.m; a < LONG - 0.05; a += 0.96) { const w = min(1, LONG - a), v = seamV(q, a + w / 2); put('rope', q.s * (NAV.x - hull(Y, v) - 0.01), Y, v, 0, 0, w) } // (the tow that waits in the open seam)
           if (!busyHere?.tools) put('mallet', q.s * (NAV.x - 2.75), FLOOR + 0.07, seamV(q, 0) - 0.14, q.yaw + 0.5, 0), put('iron', q.s * (NAV.x - 2.78), FLOOR + 0.04, seamV(q, 0) + 0.2, q.yaw - 0.3, 0)
           put('pitch', q.s * (NAV.x - 2.7), FLOOR, seamV(q, -0.75), 0, 0)
         }
         if (q.kind === 'windlass') {
-          const a = th.a ?? 1.1, U = q.m - 2.2, V = -23.7 - (th.m || 0), taut = th.taut || 0, n = 11, x0 = q.m - 0.45, y0 = 1.24, z0 = HUB.z + 0.12, y1 = 0.42
+          const a = th.a ?? 1.1, U = q.m - 1.6, V = -27.6 - (th.m || 0), taut = th.taut || 0, n = 11, x0 = q.m - 0.45, y0 = 1.24, z0 = HUB.z + 0.12, y1 = 0.42
           put('bar', q.m + 0.95, HUB.y, HUB.z, 0, a - PI / 2, 0.86)
           for (const [x, y] of [[-0.17, 0.22], [0.17, 0.22], [-0.17, 0.31], [0.17, 0.31]]) put('plank', U + x, FLOOR + y, V + 1.5 + 0.1 * x, 0, 0)
           for (const z of [0.5, 2.4]) put('rope', U, FLOOR + 0.37, V + z, PI / 2, 0, 0.72), put('rope', U, FLOOR + 0.09, V + z + 0.2, PI / 2, 0, 1.15)
@@ -546,8 +548,8 @@ export function lendStage(ctx) {
         c.last = w
         p.lift = c.y - SOLE
         if (view.hero && view.hero.pose !== him) view.hero.pose = him
-        const [turn, tilt, far] = lookFrom[c.kind], face = c.o.yaw + c.yaw
-        view.aimLens?.({ yaw: c.o.yaw + c.q.yaw + turn * (c.q.lens || 1), pitch: tilt, zoom: innerWidth > innerHeight ? far * 0.85 : far, rate: 1.8, face })
+        const [turn, tilt, far, lift] = lookFrom[c.kind], face = c.o.yaw + c.yaw
+        view.aimLens?.({ yaw: c.o.yaw + c.q.yaw + turn * (c.q.lens || 1), pitch: tilt, zoom: innerWidth > innerHeight ? far * 1.1 : far, rate: 1.8, lift: innerWidth > innerHeight ? 0.14 : lift || 0, face })
       }
     }
     if (page || ctx.busy() || !document.querySelector('#veil').hidden || document.body.classList.contains('opening')) return

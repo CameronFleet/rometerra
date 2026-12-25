@@ -7,7 +7,7 @@ export const text = {
   sit: ['Sit down', 'Front row'],
   clap: ['Clap', 'Walk to get up'],
   stop: ['Stop', 'Put it down'],
-  leave: ['Leave', 'Step down'],
+  leave: ['Leave', 'Step out'],
   done: {
     caulk: 'That seam won’t let the river in.',
     windlass: 'The timber’s up.',
