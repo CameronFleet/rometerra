@@ -32,7 +32,7 @@ function court(ctx) {
 export function paving(ctx, game, props = {}, portraitMargin = 1) {
   const { q, me } = game
   const centre = court(ctx)
-  const stop = ctx.clearing(centre,6.5)
+  const stop = ctx.clearing(centre,6.5) || undefined
   const root = group(ctx.scene,centre.x,centre.y+.16,centre.z)
   const lens = new PerspectiveCamera(49,1,1,470)
   const rigs = new Map(), warnings = new Map()
