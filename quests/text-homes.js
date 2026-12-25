@@ -1,6 +1,6 @@
 // The words of what Lucius does at the great houses, the Villa Publica and the gardens (lend-homes.js). Nothing here is spoken aloud.
 export const text = {
-  enrol: ['Give your name', 'To the clerk'],
+  enrol: ['Enrol', 'With the clerk'],
   bringdish: ['Carry a dish', 'To the table'],
   wetbed: ['Water a bed', 'With the jug'],
   halt: {

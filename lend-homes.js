@@ -77,7 +77,7 @@ parts.push(({ T, REST, to, pace, turnTo, noise, handAt, thing, finish, ease, mix
 
 // ---- The garden of Lucullus: he takes up the jug, waters three plants of the bed by the way, and sets it down.
 stations.push({ id: 'wetbed', kind: 'wetbed', lot: 'lucullus', u: BED.x[0], v: BED.stand, y: SQUARE, yaw: 0, near: (u, v) => u > 9.5 && u < 21 && v > 6 && v < 10.4 })
-lookFrom.wetbed = [2.35, 0.3, 8.5] // (from behind him, on his left: the bed before him)
+lookFrom.wetbed = [1.35, 0.32, 8] // (from the side: from behind, his cloak hides the jug)
 noise.hpour = [1700, 0.45, 0.07, 0]
 parts.push(({ T, REST, to, pace, turnTo, noise, handAt, thing, finish, ease, mix }) => ({ wetbed: {
   start(c) { thing(c.q.id).m = 0; c.i = 0; c.tilt = 0; to('take') },
