@@ -1,4 +1,15 @@
 import { bathOrigin as O } from './world.js'
+import { resting, trailPaid } from './stories/old.js'
+
+// The room stays open even when the old investigation is at rest.
+export function bathStep(s) {
+  if (!resting(s, 'bath')) return s.bath?.step ?? 0
+  const q = s.quests?.['st-baths']
+  if (q?.done && q.flags?.list === 'warn') return 4
+  if (q?.done && q.flags?.list === 'sell') return 5
+  if (s.bath?.step >= 4) return s.bath.step
+}
+
 const rooms = [
   [
     'Apodyterium',
@@ -40,26 +51,28 @@ export function baths(s, p, { travel, close, display, save, btn, actions, hud, s
     b.inside = Math.abs(p.x - O.x) < 12.6 && p.z <= O.z + 5 && p.z >= O.z - 25
     b.z = Math.max(-23, Math.min(3, p.z - O.z))
     const i = Math.max(0, Math.min(3, Math.round((O.z - p.z) / 7)))
-    const key = [b.inside, i, b.step].join()
+    const step = bathStep(s)
+    const key = [b.inside, i, step].join()
     if (last === key) return
     last = key
     document.body.classList.toggle('inside', b.inside)
     el.innerHTML = b.inside
       ? '<div id="chamber">' +
         rooms[i][0] +
-        '<small id="clueRange"></small>' +
+        (step == null ? '' : '<small id="clueRange"></small>') +
         '</div><div id="bathActions">' +
-        btn(
-          b.step >= 4 ? 'Read tally' : i === b.step ? rooms[i][2] : 'Follow clue · ' + rooms[b.step][0],
+        (step == null ? '' : btn(
+          step >= 4 ? 'Read tally' : i === step ? rooms[i][2] : 'Follow clue · ' + rooms[step][0],
           'search',
           true,
-        ) +
+        )) +
         btn('Street', 'leave') +
         '</div>'
       : ''
   }
   function show() {
-    const step = s.bath.step
+    const step = bathStep(s)
+    if (step == null) return
     if (step >= 4) {
       display(
         'tally',
@@ -93,7 +106,8 @@ export function baths(s, p, { travel, close, display, save, btn, actions, hud, s
   }
 
   function search() {
-    const i = s.bath.step
+    const i = bathStep(s)
+    if (i == null) return
     if (i >= 4) return show()
     travel(clues[i])
   }
@@ -101,16 +115,17 @@ export function baths(s, p, { travel, close, display, save, btn, actions, hud, s
     if (!s.bath.inside) return false
     const b = s.bath
     if (a === 'leave') travel({ x: O.x, z: O.z + 10 })
-    else if (a === 'search') search()
-    else if (a === 'trace' && b.step < 4) {
+    else if (a === 'search' && bathStep(s) != null) search()
+    else if (a === 'trace' && b.step < 4 && !resting(s, 'bath')) {
       b.step = Number(k)
       close()
       sound([392, 494, 587])
-      if (b.step === 4) {
+      const paid = trailPaid(s, 'bath', 3)
+      if (!paid && b.step === 4) {
         s.xp.Oratory += 24
         s.bag.tonic = (s.bag.tonic || 0) + 2
       }
-      if (b.step === 5) {
+      if (!paid && b.step === 5) {
         s.gold += 20
         s.xp.Streetwise += 16
       }

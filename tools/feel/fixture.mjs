@@ -1,8 +1,8 @@
 // Changes exist only in the bytes served on this ephemeral loopback port.
 // Fail a preflight if the frozen driver and game drift apart.
 import {saturn} from './saturn.mjs'
-import {post,wall,water,guide} from './drivers.mjs'
-export const adapters={saturn,post,wall,water}
+import {post,wall,water,baths,guide} from './drivers.mjs'
+export const adapters={saturn,post,wall,water,baths}
 export function fixture(file,bytes,id) {
   if (!file.endsWith('.js')) return bytes
   let s=String(bytes)
@@ -20,11 +20,11 @@ export function fixture(file,bytes,id) {
     swap('questArena.frame(blocking() ? 0 : dt)','questArena.frame(blocking() ? 0 : dt*2)')
   }
   if (file==='stories/runtime.js') {
-    if (adapters[id]?.follow) swap('return runtime(host, registerStories(specs ?? await playable(switches)))',`
+    if (adapters[id]?.follow) swap('return runtime(host, registerStories(specs ?? await playable(switches))',`
       const registered=registerStories(specs ?? await playable(switches))
       if (!follow(host.s,'${id}',host.source())) throw Error('Story could not start')
       host.save()
-      return runtime(host,registered)`)
+      return runtime(host,registered`)
     if (adapters[id]?.decide && id!=='saturn') {
       s=`import {inShape as feelIn} from '../foes.js'
 import {safeSpot as feelSafe} from '../arena.js'

@@ -1,5 +1,6 @@
 // The errands: the older stories, odd jobs, contracts and city tasks that stood at the foot of the journal until 24 Dec 2026. They are a layer
 // of the city map now ("Errands"), nearest first. Pure: what there is, where, and what its buttons do (the same actions as before).
+import { resting } from './stories/old.js'
 import { jobs } from './jobs.js'
 import { tales, taleStep } from './stories.js'
 import { task, story, sides, ending, isOpen, recipes } from './game.js'
@@ -28,7 +29,7 @@ export function errands(s, p = s) {
     const made = Object.keys(t[5] || {}).map((k) => [k, (recipes.Cooking[k] || recipes.Pottery[k])?.[1]]).filter(([, r]) => r)
     add({ id, kind: id === 'orders' ? 'job' : 'story', name: t[1], sub: { main: 'Story · step ' + (s.step + 1) + ' of ' + story.length, nia: 'Ferry errand', rufus: 'Courier errand', orders: 'Contract · ' + t[6] + ' d · ' + s.orders + ' filled' }[id] + ' · ' + sites[t[0]].name, text: t[2] + (t[6] ? '. It pays ' + t[6] + ' denarii and 20 XP in Oratory.' : ''), at: sites[t[0]], need: t[5] || {}, made, past: id === 'main' ? story.slice(0, s.step).map((x) => x[2]) : s.side[id] ? ['Speak to ' + sites[id].name] : [], go: 'visit ' + id, track: 'track ' + id, on: free && s.track === id, more })
   }
-  if (s.bath.step < 4) add({ id: 'bath', kind: 'story', name: 'The double toll', sub: 'Story · ' + sites.baths.name, text: 'Search the baths for a collector’s missing list. Next: ' + rooms[s.bath.step] + '.', at: sites.baths, past: rooms.slice(0, s.bath.step), go: 'walk bath', track: 'follow bath', on: isTracked(s) && s.focus === 'bath' })
+  if (s.bath.step < 4 && !resting(s, 'bath')) add({ id: 'bath', kind: 'story', name: 'The double toll', sub: 'Story · ' + sites.baths.name, text: 'Search the baths for a collector’s missing list. Next: ' + rooms[s.bath.step] + '.', at: sites.baths, past: rooms.slice(0, s.bath.step), go: 'walk bath', track: 'follow bath', on: isTracked(s) && s.focus === 'bath' })
   tales.forEach(([name, steps], i) => {
     const q = taleStep(s, i)
     if (q) add({ id: 'story' + i, kind: 'story', name, sub: 'Story · part ' + ((s.tales?.[i] || 0) + 1) + ' of ' + steps.length, text: 'Speak to ' + sites[q[0]].name, at: sites[q[0]], past: steps.slice(0, s.tales?.[i] || 0).map((r) => 'Speak to ' + sites[r[0]].name), go: 'walk story' + i, track: 'follow story' + i, on: isTracked(s) && s.focus === 'story' + i })

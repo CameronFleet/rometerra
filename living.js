@@ -22,6 +22,10 @@ import * as forum from './living-forum.js'
 import * as baths from './living-baths.js'
 import * as walks from './living-walks.js'
 import * as games from './living-games.js'
+import * as halls from './living-halls.js'
+import * as fora from './living-fora.js'
+import * as trade from './living-trade.js'
+import * as homes from './living-homes.js'
 
 const { sin, cos, PI, max, round } = Math
 const RED = 0xc8402c, BLUE = 0x2f7391, GOLD = 0xe8a938, GREEN = 0x6f8a45, WINE = 0x8d2c3a, WOOL = 0xf3e6c4, HUES = [WOOL, GREEN, RED, BLUE, GOLD, WINE, 0xb5623a]
@@ -106,16 +110,16 @@ const balbus = () => [
 
 // ---- The lots themselves, as the city holds them, and the ground there: the game's own whole metres, so that nobody of these
 // people walks where Lucius can't. Worked out when somebody first comes near (routines-view.js).
-const MORE = [quay, shops, forum, baths, walks, games]
+const MORE = [quay, shops, forum, baths, walks, games, halls, fora, trade, homes]
 const PLACES = Object.assign({ navalia: { list: navalia }, diribitorium: { list: diribitorium }, northvote: { list: northvote }, odeum: { list: odeum, laid: 0.09 }, balbus: { list: balbus, laid: 0.09 } }, ...MORE.map((m) => m.places))
 for (const m of MORE) Object.assign(ROUTINES, m.routines), THINGS.push(m.things)
 export const groundOf = (o, base, laid) => {
-  const c = cos(o.yaw), s = sin(o.yaw), X = (u, v) => o.x + u * c + v * s, Z = (u, v) => o.z + v * c - u * s
+  const c = cos(o.yaw || 0), s = sin(o.yaw || 0), X = (u, v) => o.x + u * c + v * s, Z = (u, v) => o.z + v * c - u * s
   return { open: (u, v) => walkable(round(X(u, v)), round(Z(u, v))), floor: (u, v) => max(laid, elevation(X(u, v), Z(u, v)) - base + 0.09) }
 }
 export const living = Object.entries(PLACES).flatMap(([id, { list, laid = FLOOR, ground = (o, base) => groundOf(o, base, laid), base: height = (o) => elevation(o.x, o.z) }]) => {
   const o = PLAN && objects.find((q) => q.kind === id)
   if (!o) return [] // (on the first, small map these buildings are smaller and drawn another way: nobody there)
   const base = height(o)
-  return [{ id, x: o.x, z: o.z, yaw: o.yaw, base, reach: max(o.w, o.d) / 2 + 1, list: list(), ground: () => ground(o, base) }]
+  return [{ id, x: o.x, z: o.z, yaw: o.yaw || 0, base, reach: max(o.w, o.d) / 2 + 1, list: list(), ground: () => ground(o, base) }]
 })

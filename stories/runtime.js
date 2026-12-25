@@ -13,7 +13,7 @@ import { registerStories, current, finished, follow, checkpoint, act, skip, repl
 
 // The build validates the full registry. The shipped game only imports enabled slots.
 export async function load(host, switches, specs) {
-  return runtime(host, registerStories(specs ?? await playable(switches)))
+  return runtime(host, registerStories(specs ?? await playable(switches)), switches)
 }
 
 const cues = { hit: 'hit', miss: 'miss', snap: 'tap', tap: 'tap', coin: 'coin', door: 'hit', water: 'miss', fire: 'tap' }
@@ -47,7 +47,7 @@ export function clearing({ x, z }, radius, open = crowdGround) {
 
 // One action owns one world. Every callback, including one from a late import,
 // belongs to that visit and the token it started with.
-export function runtime(host, stories) {
+export function runtime(host, stories, switches = {}) {
   const { s, p, view, save, hud, notify, travel, source } = host
   const contacts = [], pins = host.mapExtras || []
   const ground = (x, z) => floor(x, z) == null ? null : (view.floor?.(x, z) ?? elevation(x, z))
@@ -159,6 +159,39 @@ export function runtime(host, stories) {
       return fallback
     }
   }
+  // A finished story can dress its street without owning the camera or input.
+  // The entry itself reserves the place during import and cancels late arrivals.
+  const revisits = stories.filter(spec => spec.revisit).map(({ id, places, revisit }) =>
+    ({ id, at: places[id + ':' + revisit.place], load: revisit.load }))
+  function dropRevisit(site) {
+    const v = site.live
+    if (!v) return
+    site.live = null
+    guard(v, () => v.scene?.removeFromParent())
+    guard(v, () => v.world?.dispose?.())
+  }
+  function revisitNearby() {
+    if (!revisits.length) return
+    const busy = visit || bout || !root.parent || host.inFight?.()
+    for (const site of revisits) {
+      const { id, at } = site
+      if (busy || switches[id] === false || !at || !local(at) || !s.quests?.['st-' + id]?.done || distance(p, at) >= 24) {
+        dropRevisit(site)
+        continue
+      }
+      if (site.live || distance(p, at) > 16) continue
+      const v = site.live = {}
+      guard(v, async () => {
+        const module = await site.load()
+        if (site.live !== v) return
+        const ctx = context({ s, p, view, floor: ground })
+        v.scene = ctx.scene
+        v.world = await module.revisit(ctx)
+        if (site.live !== v) return v.world?.dispose?.()
+        root.add(v.scene)
+      })
+    }
+  }
   function release() {
     const old = visit
     // Leaving can fire callbacks synchronously. Retire their token first.
@@ -209,7 +242,7 @@ export function runtime(host, stories) {
   }
   const skippable = c => c?.spec.skip && !visit?.retry && !replaying(s) && current(s, c.spec.id) && !bout && !film
   const legacy = spec => spec.replaces.some(key => key === 'main' ? !!s.choice : key === 'nia' ? s.side?.nia === 2 :
-    key === 'story0' ? s.tales?.[0] === 3 : s.quests?.[key]?.done)
+    key === 'story0' ? s.tales?.[0] === 3 : key === 'bath' ? s.bath?.step >= 4 : s.quests?.[key]?.done)
   const canReplay = spec => spec.id !== 'post' && !replaying(s) && !bout && !film && (slot(spec.id) || legacy(spec))
   function replayStory(id, token) {
     const c = contacts.find(c => c.spec.id === id)
@@ -249,6 +282,7 @@ export function runtime(host, stories) {
   function select(contact, movingOn = false) {
     release()
     if (!contact) return hud()
+    revisits.forEach(dropRevisit)
     const { spec } = contact, { id } = spec
     show(contact)
     removePin(contact) // the tracked marker now owns this place
@@ -452,9 +486,12 @@ export function runtime(host, stories) {
   }
   const pick = (x, y) => guard(visit, () => cast(x, y))
   function cast(x, y) {
-    if (!root.parent || !visit?.world || visit.retry || film || !bout?.ring && (bout || !near(visit.at))) return
+    if (!root.parent || !visit?.world || visit.retry || film || bout && !bout.ring) return
     const { ctx, world } = visit
+    // On a walk, only the reachable find can claim street input.
+    const find = !bout && world.road && world.find
     if (!bout && !ctx.tap && !world.tap) return
+    if (!bout && (world.road ? !find : !near(visit.at))) return
     const camera = view.drawnCamera || view.camera
     if (!camera) return
     const canvas = view.renderer.domElement
@@ -464,7 +501,7 @@ export function runtime(host, stories) {
     ray.setFromCamera(new T.Vector2((x - left) / width * 2 - 1, 1 - (y - top) / height * 2), camera)
     const scene = bout?.ring?.scene || ctx.scene
     scene.updateWorldMatrix(true, true)
-    const hit = ray.intersectObject(scene).find(({ object }) => {
+    const hit = ray.intersectObject(find || scene).find(({ object }) => {
       for (let o = object; o; o = o.parent) if (!o.visible) return false
       return true
     })
@@ -529,6 +566,7 @@ export function runtime(host, stories) {
   }
   // Detach before view.enter frees the old root, including on a failed trip.
   function depart() {
+    revisits.forEach(dropRevisit)
     release()
     root.removeFromParent()
     root.clear()
@@ -538,6 +576,7 @@ export function runtime(host, stories) {
     view.rootAt().add(root)
     for (const c of contacts) if (c.g.visible) show(c)
     resume()
+    revisitNearby()
   }
   function resume() {
     const active = tracked()
@@ -607,6 +646,7 @@ export function runtime(host, stories) {
     },
     frame(dt) {
       if (graduated() && !visit) resume()
+      revisitNearby()
       if (!visible()) return
       for (const { g, at } of contacts) if (g.parent === root) g.rotation.y = Math.atan2(p.x - at.x, p.z - at.z)
       if (shot && (shot.left -= dt) <= 0) shot = null

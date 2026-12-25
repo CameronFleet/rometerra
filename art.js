@@ -21,6 +21,7 @@ import { poolSteps, poolSize } from './crowd-pool.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
 import { kitOf, ask, buildKits, bathHall, bigHall, hallOf } from './kit-view.js'
+import { KEEPER, stallAt } from './kit-street.js'
 import { grow, plant, rootIn, bed } from './plants.js'
 import { sprout } from './sprouts.js'
 import { homeOf } from './houses.js'
@@ -408,6 +409,29 @@ function solid(points, color) {
   if (dense) return bench.loose([points[0], points[2], points[1]].flatMap(([x, z, y]) => [x, y, z]), c)
   for (const [x, z, y] of [points[0], points[2], points[1]]) pos.push(x, y, z), colors.push(c.r, c.g, c.b)
 }
+// Triangles by hand: corners [x, y, z], seen from outside counter-clockwise.
+const tri = (a, b, c, col) => solid([a, c, b].map(([x, y, z]) => [x, z, y]), col)
+const quad = (a, b, c, d, col) => (tri(a, b, c, col), tri(a, c, d, col))
+// A body from rings along it, hind end first: [y, z, half width, half height, lean]; col: one colour, or one for each stretch.
+function loft(rings, col, n = 8) {
+  const P = rings.map(([y, z, w, h, lean = 0]) => Array.from({ length: n }, (_, k) => { const a = ((k + 0.5) / n) * 2 * pi; return [Math.cos(a) * w, y + Math.sin(a) * h * Math.cos(lean), z - Math.sin(a) * h * Math.sin(lean)] }))
+  const of = (k) => (Array.isArray(col) ? col[Math.min(k, col.length - 1)] : col)
+  for (let k = 0; k + 1 < P.length; k++) for (let m = 0; m < n; m++) quad(P[k][m], P[k][(m + 1) % n], P[k + 1][(m + 1) % n], P[k + 1][m], of(k))
+  for (let m = 1; m + 1 < n; m++) tri(P[0][0], P[0][m + 1], P[0][m], of(0)), tri(P.at(-1)[0], P.at(-1)[m], P.at(-1)[m + 1], of(P.length))
+}
+// A wheel of radius r about the x axis: a rim of `n` felloes with an iron tyre, spokes, a hub.
+function wheel(r, w, spokes, rim, hub) {
+  const n = r > 0.4 ? 14 : 10, q = r - rim, at = (k, R, x) => [x, Math.sin((k / n) * 2 * pi) * R, Math.cos((k / n) * 2 * pi) * R]
+  for (let k = 0; k < n; k++) {
+    quad(at(k, r, w), at(k, r, -w), at(k + 1, r, -w), at(k + 1, r, w), 0x4a4540)
+    quad(at(k + 1, q, w), at(k + 1, q, -w), at(k, q, -w), at(k, q, w), shadow)
+    const c = k % 2 ? wood : 0x8a4a30
+    quad(at(k, q, w), at(k, r, w), at(k + 1, r, w), at(k + 1, q, w), c)
+    quad(at(k + 1, q, -w), at(k + 1, r, -w), at(k, r, -w), at(k, q, -w), c)
+  }
+  for (let j = 0; j < spokes / 2; j++) box(0, 0, 0, w * 0.9, 0.055, q * 1.93, trim, 0, 0, (j * 2 * pi) / spokes)
+  cyl(0, 0, 0, hub, w * 3.4, wood, 7, 0.85, pi / 2)
+}
 // City walls and old gates: squared tufa blocks with staggered joints, from one small texture instead of geometry.
 let ashlarMat
 function ashlar(m) {
@@ -446,6 +470,7 @@ function ashlar(m) {
   return m
 }
 export const freed = [] // [from, before]: numbers kept free for figures that aren't built any more (their baked pieces lie unused)
+const passed = () => freed.push([pieces, ++pieces]) // (a kit draws this one)
 let pieces = 0 // the city's meshes are numbered as they are built, for the baked ones (stream-baked.js)
 function batch(parent, x = 0, y = 0, z = 0, mat = material) {
   const piece = dense ? pieces++ : -1,
@@ -661,7 +686,8 @@ function vase(x, y, z, r, col = brick) {
 }
 function flowers() {
   vase(0, 0, 0, 0.5)
-  if (grow) (mute = true), grow('bouquet', 0, 0.86, 0)
+  const was = mute // (a kit's pot: nothing is drawn, and nothing planted)
+  if (grow && !was) (mute = true), grow('bouquet', 0, 0.86, 0)
   for (let i = 0; i < 21; i++) {
     const a = rand() * tau,
       r = rand() * 0.54
@@ -676,7 +702,7 @@ function flowers() {
       pick([0xf93525, 0xffb722, 0xff734b, 0xfff3cd]),
     )
   }
-  mute = false
+  mute = was
 }
 function tree(kind) {
   if (kind === 'cypress') {
@@ -2729,7 +2755,7 @@ function votives(scene, picks, cut) {
     const col = name.includes('Colossus')
     const metal = name.length % 3 ? 0x3b8071 : gold
     // A kit draws it (kit-view.js): the old drawing still takes its turns (statues' poses, numbered pieces), so nothing after it changes.
-    const kitted = !thing && kitOf(mark)
+    const kitted = kitOf(thing ? { id, thing: thing.kind } : mark)
     if (kitted) mute = true
     if (thing) {
       statues++ // (as above)
@@ -2804,8 +2830,8 @@ function votives(scene, picks, cut) {
     }
     if (kitted) {
       mute = false
-      pieces++
-      ask(kitted, { mark, id, x: g.position.x, z: g.position.z, yaw: g.rotation.y, scale: g.scale.x, road, stubs: porta && road ? oldWall(null, null, road) : [] })
+      passed()
+      ask(kitted, { mark, id, ...(thing && { thing: thing.kind }), x: g.position.x, z: g.position.z, yaw: g.rotation.y, scale: g.scale.x, road, stubs: porta && road ? oldWall(null, null, road) : [] })
       continue
     }
     const m = porta ? ashlar(batch(g)) : batch(g)
@@ -3268,12 +3294,18 @@ function* build(scene) {
     box(-149, 1.15, z, 4.45, 0.094, 0.094, trim, 0.18)
     prop(new T.Group(), 'bollard', -149, z, 4.75, 0.7, 2)
   }
+  const jars = kitOf({ id: 'jars' })
   for (let i = 0; i < 14; i++) {
     const z = i * 4 + 66 + az
+    if (jars) { // (a row of six where all six have room)
+      if ([0, 1, 2, 3, 4, 5].every((j) => lies(-146 + ax + (j % 3) * 1.07, z + Math.floor(j / 3) * 1.03, 1, 1))) ask(jars, { id: 'jars', x: -145 + ax, z, yaw: 0, scale: 1 })
+      continue
+    }
     for (let j = 0; j < 6; j++)
       if (lies(-146 + ax + (j % 3) * 1.07, z + Math.floor(j / 3) * 1.03, 1, 1)) vase(-146 + ax + (j % 3) * 1.07, 0, z + Math.floor(j / 3) * 1.03, 0.46, j % 2 ? brick : trim)
   }
-  batch(scene)
+  if (jars && !bench.corners()) passed()
+  else batch(scene)
   yield
   const watch = yield* landscape(scene, cut, {
     vertexCount: () => placed() / 3,
@@ -3305,6 +3337,12 @@ function* build(scene) {
     const g = new T.Group()
     g.position.set(q.x, 0, q.z)
     g.rotation.y = q.yaw
+    const kitted = kitOf({ id: q.kind })
+    if (kitted) {
+      passed()
+      ask(kitted, { id: q.kind, x: q.x, z: q.z, yaw: q.yaw, scale: 1 })
+      continue
+    }
     drawShrine({ ...kit, ...kit.colours }, q.kind)
     const lares = q.kind === 'lares',
       mesh = batch(g)
@@ -3446,7 +3484,7 @@ function* build(scene) {
     together()
     if (kitted) { // what one taps is the kit's own (kit-view.js: name)
       mute = false
-      pieces++
+      passed()
       bench.share(false)
       scene.remove(g)
       ask(kitted, { id: k, place: o, x, z, yaw: g.rotation.y, scale: g.scale.x, w: o.width, d: o.depth, site: s })
@@ -3492,6 +3530,12 @@ function* build(scene) {
     // B2: the gang's patch is marked as it was: a daubed slogan on a stub of plastered wall, their colour on a pole and
     // a brazier. Places outside the gangs keep a name board. The fighter's own label says who he is.
     const gang = !zone.model
+    const kitted = kitOf({ id: 'zone', zone })
+    if (kitted) {
+      passed()
+      ask(kitted, { id: 'zone', zone, x: zone.x + sx, z: zone.z + sz, yaw: 0, scale: 1 })
+      continue
+    }
     const tint = zone.side ? 0x2c6e8c : 0xa8322a
     if (gang) {
       box(0, 0.95, 0, 4.6, 1.9, 0.4, 0xd9c3a0)
@@ -3662,14 +3706,15 @@ function* streetLife(scene, lanes) {
     }
     if (q.kind === 'stall') {
       const vendor = local('vendor')
-      vendor.g.position.set(x + 0.83, 0.067, z + 1.69)
-      vendor.g.rotation.y = -0.54
+      const sells = kitOf({ id: 'stall' }) && stallAt(x, z)
+      vendor.g.position.set(x + (sells ? KEEPER[0] : 0.83), 0.067, z + (sells ? KEEPER[1] : 1.69))
+      vendor.g.rotation.y = sells ? 0 : -0.54
       scene.add(vendor.g)
       workers.push({ a: vendor, x, z, job: 'vendor' })
       calls.push({
         x,
         z: z + 1.45,
-        text: ['Fresh figs!', 'Sweet dates!', 'Try the pears!'][calls.length % 3],
+        text: sells ? sells[3] : ['Fresh figs!', 'Sweet dates!', 'Try the pears!'][calls.length % 3],
       })
     }
     if (['oven', 'kiln', 'still', 'forge'].includes(q.kind)) smoke.push([x, 3.1, z]) // M2: the forge smokes
@@ -3775,34 +3820,58 @@ function* streetLife(scene, lanes) {
         coat = kind ? 0x956950 : pick([0xb36936, ivory, 0x59392d])
       const feet = [],
         wheels = []
-      rock(0, 0.88, 0, 0.34, 0.37, 0.84, coat)
-      rock(0, 1.16, 0.59, 0.29, 0.57, 0.32, coat)
-      rock(0, 1.58, 0.75, 0.31, 0.31, 0.39, coat)
-      rock(0, 1.44, 1.04, 0.237, 0.2, 0.22, stone)
-      box(0, 0.77, -0.87, 0.09, 0.67, 0.12, dark, 0, 0, -0.37)
-      for (const s of [-1, 1]) {
-        rock(s * 0.15, kind ? 2 : 1.84, 0.7, 0.08, kind ? 0.33 : 0.15, 0.1, coat, -s * 0.24)
-        rock(s * 0.235, 1.61, 0.96, 0.046, 0.052, 0.052, dark)
+      const pale = kind ? 0xc6ac89 : coat === ivory ? 0xe2cfae : 0xd8b48a
+      if (kind) { // a pack ass before its cart
+        loft([[0.98, -0.82, 0.12, 0.14], [0.95, -0.72, 0.25, 0.28], [0.91, -0.25, 0.31, 0.33], [0.92, 0.25, 0.3, 0.34], [0.98, 0.52, 0.23, 0.3], [1.16, 0.68, 0.15, 0.24, 0.7], [1.4, 0.76, 0.12, 0.17, 0.9]], coat)
+        loft([[1.58, 0.66, 0.08, 0.08], [1.58, 0.76, 0.13, 0.145, -0.3], [1.48, 0.93, 0.11, 0.12, -0.5], [1.36, 1.09, 0.09, 0.09, -0.5], [1.32, 1.16, 0.07, 0.065, -0.4]], [coat, coat, 0xa5876a, pale])
+        for (const s of [-1, 1]) {
+          cyl(s * 0.1, 1.85, 0.68, 0.055, 0.38, coat, 5, 0.3, -s * 0.26, 0, -0.16)
+          box(s * 0.118, 1.6, 0.86, 0.025, 0.045, 0.06, dark)
+          box(s * 0.31, 1.05, 0.1, 0.045, 0.3, 0.1, wood, s * 0.2)
+        }
+        for (let j = 0; j < 4; j++) box(0, 1.28 + j * 0.105, 0.47 + j * 0.055, 0.045, 0.15, 0.11, dark, 0, 0, 0.5)
+        box(0, 1.27, 0.1, 0.44, 0.07, 0.42, wine)
+        box(0, 1, 0.74, 0.44, 0.08, 0.05, dark)
+        box(0, 0.76, -0.84, 0.05, 0.5, 0.05, coat, 0, 0, 0.3)
+        box(0, 0.5, -0.92, 0.09, 0.18, 0.09, dark, 0, 0, 0.3)
+      } else { // a street dog: lean, tail up, one ear down
+        loft([[0.95, -0.72, 0.11, 0.13], [0.94, -0.62, 0.2, 0.22], [0.92, -0.2, 0.2, 0.21], [0.89, 0.25, 0.25, 0.29], [0.95, 0.52, 0.21, 0.26], [1.15, 0.66, 0.15, 0.2, 0.6], [1.33, 0.74, 0.14, 0.17, 0.7]], coat)
+        loft([[1.47, 0.62, 0.12, 0.11], [1.47, 0.74, 0.2, 0.19], [1.44, 0.92, 0.17, 0.16], [1.36, 1.03, 0.095, 0.095], [1.33, 1.24, 0.075, 0.07], [1.34, 1.28, 0.04, 0.035]], [coat, coat, coat, pale, dark])
+        tri([-0.17, 0.96, 0.62], [0.17, 0.96, 0.62], [0, 0.7, 0.5], pale)
+        for (const s of [-1, 1]) {
+          cyl(s * 0.13, 1.7, 0.7, 0.075, 0.24, coat, 4, 0.1, -s * 0.2)
+          box(s * 0.13, 1.49, 0.93, 0.045, 0.05, 0.04, dark)
+        }
+        cyl(0, 1.13, -0.83, 0.06, 0.42, coat, 5, 0.75, 0, 0, -0.75)
+        cyl(0, 1.39, -0.9, 0.05, 0.26, pale, 5, 0.3, 0, 0, 0.35)
       }
       if (kind) {
-        box(0, 0.86, -2.28, 1.64, 0.21, 1.86, wood)
-        for (let j = -1; j <= 1; j++) vase(j * 0.45, 1, -2.26, 0.28)
+        for (let j = 0; j < 5; j++) box((j - 2) * 0.33, 0.87, -2.28, 0.315, 0.1, 1.86, j % 2 ? wood : 0x8a4a30)
+        box(0, 0.62, -2.28, 1.8, 0.14, 0.14, wood)
         for (const s of [-1, 1]) {
-          box(s * 0.56, 0.8, -0.55, 0.08, 0.09, 2.56, wood)
-          box(s * 0.8, 1.15, -2.28, 0.09, 0.49, 1.9, brick)
-          box(0, 1.15, -2.28 + s * 0.88, 1.59, 0.49, 0.1, trim)
+          box(s * 0.5, 0.92, -0.62, 0.07, 0.07, 2.7, wood)
+          for (const y of [1.02, 1.24]) box(s * 0.8, y, -2.28, 0.05, 0.13, 1.86, y > 1.1 ? 0xc98a2c : brick)
+          for (const z of [-0.84, 0, 0.84]) box(s * 0.835, 1.12, -2.28 + z, 0.05, 0.48, 0.08, wood)
+          box(0, 1.1, -2.28 + s * 0.9, 1.56, 0.32, 0.05, brick)
         }
+        for (let j = -1; j <= 1; j++) for (const z of [-1.86, -2.66]) {
+          cyl(j * 0.45, 1.15, z, 0.09, 0.46, j ? brick : 0xd08a5a, 7, 2)
+          cyl(j * 0.45, 1.47, z, 0.18, 0.18, j ? brick : 0xd08a5a, 7, 0.4)
+          cyl(j * 0.45, 1.63, z, 0.07, 0.15, j ? brick : 0xd08a5a, 7, 1.25)
+        }
+        for (const x of [-0.4, 0.35]) rock(x, 1.08, -2.27, 0.33, 0.18, 0.24, 0xd9c08d, 0, x)
       }
       batch(g)
       for (const side of [-1, 1]) {
         for (const end of [-1, 1]) {
-          box(0, -0.36, 0, 0.136, 0.74, 0.15, coat)
-          box(0, -0.72, 0, 0.14, 0.14, 0.19, dark)
+          cyl(0, -0.2, 0, kind ? 0.075 : 0.07, 0.42, coat, 5, 1.5)
+          cyl(0, -0.54, 0.01, kind ? 0.06 : 0.055, 0.34, coat, 5, 1.2)
+          if (kind) box(0, -0.75, 0.01, 0.13, 0.09, 0.16, dark)
+          else rock(0, -0.755, 0.035, 0.068, 0.05, 0.095, coat)
           feet.push(batch(g, side * 0.2, 0.81, end * 0.49))
         }
         if (kind) {
-          cyl(0, 0, 0, 0.58, 0.14, wood, 14, 1, pi / 2)
-          for (let j = 0; j < 4; j++) box(0, 0, 0, 0.18, 0.07, 1.08, trim, 0, 0, (j * pi) / 4)
+          wheel(0.58, 0.05, 8, 0.09, 0.11)
           wheels.push(batch(g, side * 0.92, 0.6, -2.28))
         }
       }
@@ -3839,12 +3908,14 @@ function* streetLife(scene, lanes) {
   const flock = [0, 1, 2].map(() => null)
   for (let j = 0; j < 45; j++) {
     const g = new T.Group()
-    rock(0, 0, 0, 0.11, 0.1, 0.34, shadow)
+    loft([[0.02, -0.46, 0.1, 0.012], [0, -0.26, 0.05, 0.04], [0, -0.02, 0.1, 0.09], [0.02, 0.16, 0.075, 0.075], [0.05, 0.27, 0.06, 0.06], [0.04, 0.33, 0.025, 0.025], [0.03, 0.4, 0.01, 0.01]], [0x59626b, 0x8f949c, 0x8f949c, 0x8f949c, 0x6f7a80, 0xe0a13a], 6)
     batch(g)
     const wings = []
     for (const side of [-1, 1]) {
-      box(0.31 * side, 0, 0, 0.68, 0.045, 0.24, stone)
-      box(0.64 * side, 0, -0.08, 0.27, 0.042, 0.15, shadow, 0, 0.36 * side)
+      const W = (x, y, z) => [x * side, y, z], wing = (p, q, r, s, c) => (side > 0 ? (quad(p, q, r, s, c), quad(s, r, q, p, c)) : (quad(s, r, q, p, c), quad(p, q, r, s, c)))
+      wing(W(0.05, 0.02, -0.12), W(0.05, 0.02, 0.12), W(0.4, 0.03, 0.17), W(0.4, 0.03, -0.12), stone) // from the shoulder to the wrist, then the long feathers
+      wing(W(0.4, 0.03, -0.12), W(0.4, 0.03, 0.17), W(0.78, 0.02, -0.06), W(0.62, 0.02, -0.24), 0x9aa0a8)
+      wing(W(0.62, 0.02, -0.24), W(0.78, 0.02, -0.06), W(0.84, 0.02, -0.26), W(0.72, 0.02, -0.33), 0x59626b)
       wings.push(batch(g))
     }
     g.children.forEach((m, k) => (j ? m.geometry.dispose() : (flock[k] = instances(m, 45))))
@@ -4058,43 +4129,83 @@ function* streetLife(scene, lanes) {
     },
   }
 }
-// The ferryman's skiff stays in the river. Grain barges return with the ledger resolved.
+// Three boats on the river: the ferryman's own, which stays, and two that carry goods up from the sea (the one with the grain comes
+// back when the ledger is settled). Drawn plank by plank from sections
+// along the hull: keel, bilge, a painted strake, the rail; bow to +z.
 export function boats(scene) {
-  const fleet = []
+  const fleet = [], { sin, cos, abs, min } = Math
+  const tri = (a, b, c, col) => solid([a, c, b].map(([x, y, z]) => [x, z, y]), col)
+  const quad = (a, b, c, d, col) => (tri(a, b, c, col), tri(a, c, d, col))
+  const both = (a, b, c, d, col) => (quad(a, b, c, d, col), quad(d, c, b, a, col))
+  const beam = (a, b, r, col, n = 5) => { // a round spar from a to b
+    const v = new T.Vector3(...b).sub(new T.Vector3(...a)), l = v.length(), e = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), v.divideScalar(l)), 'YXZ')
+    cyl((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, r, l, col, n, 0.85, e.z, e.y, e.x)
+  }
+  const jar = (x, y, z, col) => { cyl(x, y + 0.13, z, 0.05, 0.26, col, 6, 3.4); cyl(x, y + 0.38, z, 0.17, 0.24, col, 6, 0.45); cyl(x, y + 0.6, z, 0.07, 0.22, col, 6, 1.2) }
   for (let i = 0; i < 3; i++) {
-    const hull = new T.Group()
+    const hull = new T.Group(), cargo = i > 0, N = 12, wide = cargo ? 1.36 : 1.16, paint = [0x1f6f74, 0xa8322a, 0xc98a2c][i]
     scene.add(hull)
-    for (let j = -7; j <= 7; j++) {
-      const taper = 1 - j * j * 0.016
-      box(0, 0.14, j * 0.46, taper * 2.47, 0.41, 0.48, wood)
-      for (const sign of [-1, 1]) {
-        box(sign * taper * 1.22, 0.41 + j * j * 0.006, j * 0.46, 0.15, 0.68, 0.51, i ? red : 0x295a56)
-        box(sign * taper * 1.22, 0.78 + j * j * 0.006, j * 0.46, 0.18, 0.081, 0.51, 0xe9b56b)
+    const at = (k) => { // one section: the points from keel to rail outside, then down inside
+      const t = (k / N) * 2 - 1, b = wide * (1 - abs(t) ** 2.7) + 0.05 * (1 - abs(t)), up = t * t, z = t * 3.45, rail = 0.78 + 0.5 * up * up + (t > 0 ? 0.14 : 0.3) * up ** 3
+      return [[0, -0.3 + 0.62 * up ** 3, z * 0.95], [b * 0.7, -0.12 + 0.55 * up ** 3, z * 0.97], [b * 0.96, rail - 0.36, z], [b, rail - 0.12, z], [b * 1.04, rail, z], [b * 0.9, rail, z], [b * 0.68, 0.2 + 0.7 * up ** 3, z * 0.96], [0, 0.18 + 0.7 * up ** 3, z * 0.96]]
+    }
+    const skin = [0x3b2a22, 0x7d4e30, paint, 0xe2b36a, 0xe2b36a, 0x8a5a38, 0x9a6a42]
+    for (let k = 0; k < N; k++) {
+      const p = at(k), q = at(k + 1), flip = ([x, y, z]) => [-x, y, z]
+      for (let j = 0; j < 7; j++) {
+        const c = j === 6 && k % 2 ? 0x8c5e3a : skin[j]
+        quad(p[j], p[j + 1], q[j + 1], q[j], c)
+        quad(...[q[j], q[j + 1], p[j + 1], p[j]].map(flip), c)
       }
+      if (k && k % 2 === 0) for (const s of [-1, 1]) beam([s * p[6][0], p[6][1], p[6][2]], [s * p[5][0] * 0.98, p[5][1] - 0.03, p[5][2]], 0.045, 0x6a4028, 4) // ribs
     }
-    for (let j of [-1, 1]) {
-      box(0, 0.84, j * 2.4, 1.57, 0.13, 0.6, shadow)
-      box(0, 0.87, j * 3.36, 0.47, 1.15, 0.18, wood)
+    // Stem and stern: a post at the bow with an eye on either side, a stern that curls over like a goose's neck.
+    beam([0, 0.2, 3.28], [0, 1.62, 3.62], 0.09, wood)
+    const neck = [[0, 0.3, -3.28], [0, 1.4, -3.62], [0, 1.95, -3.5], [0, 2.2, -3.16], [0, 2.1, -2.86]]
+    for (let k = 1; k < neck.length; k++) beam(neck[k - 1], neck[k], 0.11 - k * 0.014, k > 2 ? 0xe2b36a : wood, 6)
+    for (const s of [-1, 1]) {
+      const eye = wide * (1 - 0.8 ** 2.7) + 0.02 // (where the painted strake is at z 2.76)
+      cyl(s * eye, 0.86, 2.77, 0.13, 0.03, ivory, 9, 1, 0, s * 0.95, pi / 2)
+      cyl(s * (eye + 0.012), 0.86, 2.78, 0.06, 0.03, dark, 7, 1, 0, s * 0.95, pi / 2)
+      beam([s * (wide * 0.72), 1.35, -2.45], [s * (wide * 1.02), -0.25, -3.05], 0.05, 0x9a6a42) // the two steering oars
+      box(s * wide * 1.0, -0.1, -3, 0.06, 0.62, 0.3, 0x9a6a42, 0, 0, 0.35)
     }
-    if (i) {
-      for (let x of [-0.48, 0.48])
-        for (let j = -2; j <= 2; j++) {
-          const z = j * 0.83
-          rock(x, 0.92, z, 0.51, 0.68, 0.5, 0xe9bc79)
-          cyl(x, 1.47, z, 0.18, 0.2, wood)
-          cyl(x, 1.62, z, 0.16, 0.24, stone, 8, 1.6)
-        }
+    beam([-wide * 0.95, 1.2, -2.4], [wide * 0.95, 1.2, -2.4], 0.06, wood)
+    // What it carries.
+    if (cargo) {
+      box(0, 0.3, 0.1, 1.7, 0.06, 3.5, 0xc9a070)
+      if (i === 1) {
+        for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) jar((c - 1.5) * 0.4, 0.34, 1.5 - r * 0.42 + (c % 2) * 0.08, [brick, 0xd08a5a, 0xb5653f][(r + c) % 3])
+        for (let c = 0; c < 3; c++) jar((c - 1) * 0.42, 0.92, 0.55 - c * 0.3, [0xd08a5a, brick, 0xb5653f][c])
+      } else {
+        for (const [x, y, z, a] of [[-0.4, 0.55, 1.3, 0.2], [0.42, 0.55, 1.2, -0.2], [-0.42, 0.55, 0.4, -0.1], [0.4, 0.55, 0.3, 0.15], [0, 0.95, 0.85, 0.5]]) rock(x, y, z, 0.42, 0.26, 0.34, 0xe0bf86, 0, a)
+        for (const [x, z, h] of [[-0.42, -0.65, 0.62], [0.42, -0.7, 0.5]]) { box(x, 0.33 + h / 2, z, 0.68, h, 0.62, 0xa3784a); for (const y of [0.2, 0.75]) box(x, 0.33 + h * y, z, 0.71, 0.06, 0.65, 0x6a4028) }
+      }
     } else {
-      for (let z of [-1, 0, 1]) box(0, 0.72, z, 2.27, 0.16, 0.36, shadow)
-      vase(0.12, 0.81, 1, 0.39)
+      for (const z of [-1.5, 0.35, 1.6]) box(0, 0.62, z, 1.95 - abs(z) * 0.22, 0.08, 0.34, 0xa3784a)
+      vase(0.32, 0.24, 1.05, 0.3, brick)
+      cyl(-0.32, 0.4, 0.95, 0.3, 0.3, 0xc8a05e, 8, 1.25) // a basket, a net thrown down, two oars
+      for (let k = 0; k < 6; k++) rock(-0.1 + sin(k * 1.1) * 0.24, 0.32, -0.55 + cos(k * 1.1) * 0.26, 0.2, 0.12, 0.2, k % 2 ? 0x8f9f8a : 0x7a8a76)
+      for (const s of [-1, 1]) { beam([s * 0.72, 0.72, -1.6], [s * 0.66, 0.78, 1.7], 0.035, 0xc9a070, 4); box(s * 0.655, 0.785, 2, 0.17, 0.03, 0.62, 0xc9a070) }
     }
-    cyl(0, 1.98, -1.93, 0.077, 3.5, wood)
-    box(0, 3.59, -1.96, 2.59, 0.093, 0.092, wood)
-    for (let j = -3; j <= 3; j++)
-      box(j * 0.337, 2.77, -1.93, 0.34, 1.57, 0.074, j % 2 ? ivory : i ? red : 0x188b91)
+    // Mast, yard and a square sail, full of wind, sewn from strips.
+    const mz = -0.95, top = cargo ? 4.15 : 3.75, half = cargo ? 1.45 : 1.2, low = cargo ? 1.75 : 1.55
+    cyl(0, top / 2 + 0.3, mz, 0.085, top, wood, 7, 0.7)
+    beam([-half - 0.15, top - 0.25, mz + 0.08], [half + 0.15, top - 0.25, mz + 0.08], 0.055, wood)
+    const C = 7, R = 4, sail = (c, r) => { const u = c / C, v = r / R; return [(u - 0.5) * 2 * half * (1 - 0.05 * sin(v * pi)), top - 0.3 - (top - low) * v + 0.08 * cos((u - 0.5) * pi) * (r === R ? 1 : 0), mz + 0.12 + 0.62 * sin(min(1, v * 0.62 + 0.08) * pi) * (0.35 + 0.65 * cos((u - 0.5) * pi)) + (c % 2 ? 0.05 : 0)] }
+    for (let c = 0; c < C; c++) for (let r = 0; r < R; r++) both(sail(c, r + 1), sail(c + 1, r + 1), sail(c + 1, r), sail(c, r), c % 2 ? 0xf3e7cb : [0x1f8086, 0xb5382c, 0xd99a35][i])
+    for (const s of [-1, 1]) {
+      beam([0, top + 0.1, mz], [s * wide * 0.95, 0.85, mz - 0.5], 0.018, 0xb89a5a, 3)
+      const [x, y, z] = sail(s > 0 ? C : 0, R)
+      beam([x, y, z], [s * wide * 0.72, 1.05, -2.2], 0.015, 0xb89a5a, 3)
+    }
+    beam([0, top + 0.1, mz], [0, 1.55, 3.55], 0.018, 0xb89a5a, 3)
     batch(hull)
     hull.scale.setScalar(i ? 2.2 : 1.8)
-    hull.position.set(metre([-229, -236, -250][i]), 0, metre([126, 198, 290][i]))
+    // (on the bigger map the bank runs across where the small one lay: it floats beside it, along the bank)
+    const off = PLAN && !i
+    hull.userData.yaw = i ? 0.08 : off ? 0.75 : 0.38
+    hull.position.set(metre([-229, -236, -250][i]) - (off ? 8.5 : 0), 0, metre([126, 198, 290][i]))
     fleet.push(hull)
   }
   return fleet
@@ -4361,27 +4472,65 @@ export function tableaux(scene) {
   for (let i = 0; i < 6; i++) {
     const g = new T.Group()
     stage.add(g)
-    if (i === 0) {
-      for (let j = 0; j < 9; j++)
-        rock(Math.sin(j * 2) * 0.7, 0.16, j * 0.19 - 0.7, 0.24, 0.22, 0.39, 0xf0bb52)
-      cyl(0, 0.78, -0.7, 0.61, 0.14, wood, 12, 1, 0, 0, pi / 2)
-    } else if (i === 1) {
-      box(0, 0.41, 0, 1.6, 0.82, 1, wood)
-      for (let j = -1; j <= 1; j++) vase(j * 0.52, 0.85, 0, 0.22, j ? trim : brick)
-    } else if (i === 2) {
-      box(0, 1.43, 0, 0.12, 2.86, 0.14, wood)
-      box(0, 2.15, 0, 1.59, 1.17, 0.1, ivory)
-      for (let j = 0; j < 5; j++) box(0, 1.95 + 0.13 * j, 0.07, 1.15 - j * 0.08, 0.04, 0.03, red)
-    } else if (i === 3) {
-      for (let j = 0; j < 7; j++) cyl(Math.sin(j) * 0.63, 0.11, Math.cos(j) * 0.63, 0.12, 0.063, gold)
-    } else if (i === 4) {
-      box(0, 0.27, 0, 1.32, 0.54, 0.92, wood)
-      for (let j = -3; j <= 3; j++)
-        rock(j * 0.16, 0.69, Math.sin(j) * 0.21, 0.22, 0.45 + 0.14 * j, 0.25, j % 2 ? gold : brick)
-    } else {
-      box(0, 0.72, 0, 1.62, 0.39, 0.91, wood)
-      box(0, 0.97, 0, 1.66, 0.18, 0.95, wine)
-      vase(0, 1.06, 0, 0.43, ivory)
+    const pale = 0xa3784a, both = [-1, 1], { sin, cos } = Math
+    const wheel = (x, y, z, r, rx, rz) => { cyl(x, y, z, r, 0.07, dark, 12, 1, rz, 0, rx); cyl(x, y, z, r * 0.86, 0.09, wood, 12, 1, rz, 0, rx); cyl(x, y, z, r * 0.2, 0.2, trim, 7, 1, rz, 0, rx) }
+    const bucket = (x, z, water) => { cyl(x, 0.16, z, 0.13, 0.32, wood, 8, 1.3); cyl(x, 0.2, z, 0.152, 0.04, dark, 8, 1.05); cyl(x, 0.325, z, 0.15, 0.01, water ? 0x4fb0c2 : dark, 8) }
+    const flame = (x, y, z, s) => { cyl(x, y + 0.12 * s, z, 0.1 * s, 0.26 * s, 0xff8a24, 5, 0.1); cyl(x + 0.04 * s, y + 0.09 * s, z + 0.05 * s, 0.06 * s, 0.17 * s, 0xffd35a, 4, 0.1) }
+    const sack = (x, y, z, a, c = 0xd9c08d) => { rock(x, y + 0.2, z, 0.3, 0.22, 0.26, c, 0, a); box(x, y + 0.43, z, 0.1, 0.1, 0.1, 0xc9a868, 0, a) }
+    if (i === 0) { // the cart has gone down on one side; the grain has run out, a modius stands ready
+      box(0, 0.5, -0.72, 1.5, 0.08, 0.95, wood, -0.3)
+      for (const s of both) box(0.03, 0.63, -0.72 + s * 0.46, 1.5, 0.2, 0.05, brick, -0.3)
+      for (let k = 0; k < 4; k++) box(-0.6 + k * 0.4, 0.72 - k * 0.12, -0.245, 0.06, 0.32, 0.04, wood, -0.3)
+      wheel(-0.62, 0.42, -0.14, 0.42, pi / 2, 0)
+      wheel(0.92, 0.08, 0.25, 0.42, 0.1, 0.05)
+      box(0.5, 0.12, -0.2, 0.62, 0.08, 0.08, trim, 0.25, 0.4) // the split axle
+      cyl(0.42, 0.16, 0.12, 0.62, 0.32, 0xe0b04a, 10, 0.12)
+      cyl(0.1, 0.09, 0.42, 0.42, 0.18, 0xd2a03e, 9, 0.12)
+      for (let k = 0; k < 9; k++) rock(sin(k * 2.2) * 0.72 + 0.2, 0.025, 0.35 + cos(k * 1.7) * 0.42, 0.05, 0.03, 0.05, 0xf0c868)
+      cyl(-0.5, 0.17, 0.5, 0.2, 0.34, pale, 10, 0.95); cyl(-0.5, 0.32, 0.5, 0.205, 0.05, dark, 10); cyl(-0.5, 0.35, 0.5, 0.17, 0.02, 0xe0b04a, 10)
+      sack(-0.35, 0.55, -0.72, 0.3); sack(0.95, 0, -0.5, -0.4)
+    } else if (i === 1) { // the potter's table under the spear of the auction
+      for (const s of both) for (const e of both) box(s * 0.68, 0.38, e * 0.32, 0.08, 0.76, 0.08, wood, s * 0.07)
+      for (let k = 0; k < 3; k++) box(0, 0.79, (k - 1) * 0.29, 1.6, 0.06, 0.28, k % 2 ? pale : 0xb98a58)
+      for (let k = 0; k < 5; k++) { const x = -0.62 + k * 0.17; cyl(x, 0.86, 0.26, 0.055, 0.07, 0xc8623a, 7, 1.25); box(x, 0.88, 0.35, 0.045, 0.035, 0.09, 0xc8623a) } // lamps
+      for (const [x, z, s, c] of [[-0.5, -0.15, 1, brick], [-0.12, -0.2, 1.25, 0xd08a5a], [0.28, -0.12, 0.95, 0x3a3430], [0.6, -0.18, 1.1, brick]]) { cyl(x, 0.82 + 0.1 * s, z, 0.07 * s, 0.2 * s, c, 8, 1.8); cyl(x, 0.82 + 0.26 * s, z, 0.126 * s, 0.12 * s, c, 8, 0.45); cyl(x, 0.82 + 0.36 * s, z, 0.055 * s, 0.09 * s, c, 8, 1.35) }
+      for (let k = 0; k < 4; k++) cyl(0.5, 0.84 + k * 0.035, 0.22, 0.1, 0.035, k % 2 ? 0xb0432a : 0xc8623a, 9, 1.35)
+      cyl(0.98, 1.35, -0.5, 0.026, 2.7, pale, 6); cyl(0.98, 2.82, -0.5, 0.06, 0.32, 0x9aa0a4, 4, 0.05); cyl(0.98, 2.66, -0.5, 0.04, 0.08, gold, 6)
+      box(0.98, 2.3, -0.36, 0.03, 0.42, 0.26, wine)
+      vase(-0.95, 0, -0.45, 0.3, brick)
+    } else if (i === 2) { // the herald's board; the letter lies by the gutter
+      for (const s of both) { box(s * 0.78, 1.3, -0.3, 0.12, 2.6, 0.12, wood); cyl(s * 0.78, 0.08, -0.3, 0.2, 0.16, stone, 7, 0.8) }
+      box(0, 1.72, -0.3, 1.46, 1.16, 0.07, ivory)
+      for (const y of [1.12, 2.32]) box(0, y, -0.3, 1.66, 0.09, 0.12, red)
+      prism(0, 2.6, -0.3, 1.9, 0.34, 0.42, 0xb5533a)
+      for (let k = 0; k < 7; k++) box((k % 3) * -0.03, 2.14 - k * 0.14, -0.255, [1.1, 1.16, 0.94, 1.12, 1.04, 1.14, 0.6][k], 0.035, 0.012, k ? 0x4a3830 : red)
+      box(0.15, 0.02, 0.45, 1.5, 0.04, 0.3, 0x7a7268) // gutter
+      cyl(0.1, 0.13, 0.42, 0.05, 0.42, 0xf3e4c0, 8, 1, pi / 2, 0.35); cyl(0.1, 0.13, 0.42, 0.056, 0.05, wine, 8, 1, pi / 2, 0.35)
+      cyl(-0.45, 0.17, 0.02, 0.22, 0.34, stone, 7, 0.9)
+    } else if (i === 3) { // a handcart rolled across the gap, the purse and its coins on the paving
+      box(0, 0.6, -0.55, 1.5, 0.08, 0.8, wood)
+      for (const s of both) { box(0, 0.75, -0.55 + s * 0.38, 1.5, 0.24, 0.05, pale); wheel(0, 0.34, -0.55 + s * 0.5, 0.34, pi / 2, 0); box(-0.95, 0.68, -0.55 + s * 0.32, 0.8, 0.055, 0.055, pale, 0.16) }
+      box(0.72, 0.75, -0.55, 0.05, 0.24, 0.76, pale)
+      for (let k = 0; k < 7; k++) rock(-0.45 + (k % 4) * 0.3, 0.78 + (k > 3 ? 0.17 : 0), -0.6 + (k % 2) * 0.2, 0.17, 0.15, 0.17, [0x7f9a48, 0x6a8a3c, 0x94ad5a][k % 3])
+      rock(0.25, 0.1, 0.35, 0.16, 0.11, 0.13, 0x7a4a2c, 0, 0.5); cyl(0.4, 0.11, 0.42, 0.05, 0.12, 0x7a4a2c, 7, 1.6, -1.2)
+      for (let k = 0; k < 11; k++) cyl(0.35 + sin(k * 2.4) * 0.06 * k, 0.018 + (k % 3) * 0.008, 0.55 + cos(k * 2.4) * 0.045 * k, 0.045, 0.014, k % 3 ? 0xc9ccd0 : gold, 8)
+    } else if (i === 4) { // the awning has caught: poles, a burnt cloth, buckets
+      for (const s of both) { cyl(s * 0.85, 1.15, -0.65, 0.045, 2.3, wood, 6); cyl(s * 0.85, 0.95, 0.15, 0.04, 1.9, wood, 6) }
+      for (let k = 0; k < 6; k++) { const x = -0.85 + k * 0.34, burnt = k > 2; if (k === 4) continue; box(x, burnt ? 2.16 : 2.06, burnt ? -0.5 : -0.25, 0.33, 0.035, burnt ? 0.4 : 0.92, burnt ? 0x2f2824 : k % 2 ? ivory : brick, 0, 0, 0.45) }
+      for (const [x, y, z, s] of [[0.2, 2, -0.3, 1.5], [0.5, 2.15, -0.5, 1.9], [0.82, 2, -0.35, 1.4], [0.36, 1.92, -0.1, 0.9]]) flame(x, y, z, s)
+      box(0, 0.62, -0.5, 1.5, 0.07, 0.5, pale); for (const s of both) box(s * 0.62, 0.3, -0.5, 0.09, 0.6, 0.42, wood)
+      for (let k = 0; k < 4; k++) { cyl(-0.5 + k * 0.33, 0.7, -0.5, 0.14, 0.09, 0xc98a4a, 9, 0.8) }
+      bucket(-0.55, 0.42, true); bucket(-0.18, 0.55, true); bucket(0.5, 0.45, false)
+      cyl(0.18, 0.012, 0.4, 0.4, 0.02, 0x7fb8c0, 9)
+    } else { // the bier: a couch on poles under its pall, a wreath, two torches
+      for (const s of both) { box(s * 0.36, 0.72, -0.25, 0.07, 0.07, 2.1, wood); for (const e of both) cyl(s * 0.36, 0.36, -0.25 + e * 0.72, 0.045, 0.72, trim, 6, 1.3) }
+      box(0, 0.79, -0.25, 0.84, 0.1, 1.7, wine)
+      for (const s of both) for (let k = 0; k < 7; k++) box(s * (0.43 + (k % 2) * 0.025), 0.6, -0.97 + k * 0.24, 0.04, 0.4, 0.235, k % 2 ? 0x7a2333 : wine)
+      for (let k = 0; k < 4; k++) box((k - 1.5) * 0.21, 0.6, 0.61 + (k % 2) * 0.02, 0.205, 0.4, 0.04, k % 2 ? 0x7a2333 : wine)
+      for (const s of both) box(s * 0.37, 0.85, -0.25, 0.08, 0.03, 1.72, gold)
+      vase(0, 0.84, -0.6, 0.3, ivory)
+      for (let k = 0; k < 12; k++) { const a = (k / 12) * tau; rock(sin(a) * 0.23, 0.88, 0.12 + cos(a) * 0.23, 0.075, 0.05, 0.075, k % 3 ? 0x5f7f3a : 0xe9dcc0) }
+      for (const s of both) { cyl(s * 0.78, 0.8, -1.05, 0.035, 1.6, wood, 6, 1.5); cyl(s * 0.78, 1.62, -1.05, 0.06, 0.12, dark, 7, 1.4); flame(s * 0.78, 1.66, -1.05, 1.2) }
     }
     const prop = batch(g)
     const cast = [
@@ -4829,4 +4978,4 @@ function legSection(x, y, z, topY, topZ, width, depth, coat) {
     pos[i + 1] += top ? topZ : z
   }
 }
-export const kit = { box, prism, statue, rock, cyl, yardHorse, legSection, vase, batch, person, rigid, material, spot, shade, colours: { stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf } }
+export const kit = { box, solid, tri, quad, loft, wheel, prism, statue, rock, cyl, yardHorse, legSection, vase, batch, person, rigid, material, spot, shade, colours: { stone, ivory, trim, shadow, brick, red, wine, gold, wood, dark, leaf } }

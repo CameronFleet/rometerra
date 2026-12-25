@@ -32,3 +32,34 @@ export function foreground(T,meshes,camera,points,ctx) {
   }
   return cells
 }
+
+// The street can be visible through missing scenery, even underground.
+// Only an opaque triangle in this visit can close a ray.
+export function roomGrid(T,meshes,camera,boxes,w,h) {
+  const ray=new T.Raycaster(), forward=camera.getWorldDirection(new T.Vector3())
+  ray.layers.mask=camera.layers.mask
+  const opaque=m=>m?.visible && m.colorWrite!==false && !m.wireframe && m.opacity>=.98
+  const solid=({object:o,face})=>opaque(Array.isArray(o.material) ? o.material[face?.materialIndex || 0] : o.material)
+  const room={samples:0,holes:0,top:0,left:0,middle:0,right:0}
+  const sky=new Set(), rows=new Set()
+  for (let j=0;j<12;j++) for (let i=0;i<18;i++) {
+    const x=(i+.5)/18,y=(j+.5)/12
+    if (boxes.some(b=>x*w>=b.x && x*w<b.x+b.w && y*h>=b.y && y*h<b.y+b.h)) continue
+    room.samples++
+    ray.setFromCamera({x:x*2-1,y:1-y*2},camera)
+    const z=ray.ray.direction.dot(forward)
+    ray.near=camera.near/z
+    ray.far=camera.far/z
+    if (meshes.some(o=>ray.intersectObject(o,false).some(solid))) continue
+    room.holes++
+    rows.add(j)
+    if (j<4) {
+      room.top++
+      sky.add(i)
+    }
+    room[i<6?'left':i<12?'middle':'right']++
+  }
+  room.topColumns=sky.size
+  room.rows=rows.size
+  return room
+}

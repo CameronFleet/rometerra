@@ -21,12 +21,16 @@ import * as forum from './lend-forum.js'
 import * as baths from './lend-baths.js'
 import * as walks from './lend-walks.js'
 import * as games from './lend-games.js'
+import * as halls from './lend-halls.js'
+import * as fora from './lend-fora.js'
+import * as trade from './lend-trade.js'
+import * as homes from './lend-homes.js'
 
 const { sin, cos, abs, min, max, hypot, atan2, acos, asin, sqrt, floor, round, PI } = Math
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v)), ease = (v) => { const t = clamp(v); return t * t * (3 - 2 * t) }, mix = (a, b, k) => a + (b - a) * k, wrap = (a) => atan2(sin(a), cos(a))
 const FLOOR = 0.16 // the floor of these lots, and how high his soles stand on common ground (view.js):
 const SOLE = 0.09
-const MORE = [quay, shops, forum, baths, walks, games], text = Object.assign({}, words, ...MORE.map((m) => m.text), { done: Object.assign({}, words.done, ...MORE.map((m) => m.text.done)), halt: Object.assign({}, words.halt, ...MORE.map((m) => m.text.halt)) })
+const MORE = [quay, shops, forum, baths, walks, games, halls, fora, trade, homes], text = Object.assign({}, words, ...MORE.map((m) => m.text), { done: Object.assign({}, words.done, ...MORE.map((m) => m.text.done)), halt: Object.assign({}, words.halt, ...MORE.map((m) => m.text.halt)) })
 const plan = Object.fromEntries(living.map((o) => [o.id, { id: o.id, x: o.x, z: o.z, yaw: o.yaw || 0, c: cos(o.yaw || 0), s: sin(o.yaw || 0), r: o.reach - 1 }]))
 const all = Object.values(plan)
 export const within = (o, x, z) => [(x - o.x) * o.c - (z - o.z) * o.s, (x - o.x) * o.s + (z - o.z) * o.c]

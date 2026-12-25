@@ -5,6 +5,7 @@ import { turf } from './world.js'
 import { EARTH, WORN, parks } from './ground.js'
 import { mission } from './chronicle.js'
 import { available, jobs } from './jobs.js'
+import { resting } from './stories/old.js'
 import { errands } from './errands.js'
 import { isOpen } from './game.js'
 import { nodes, sites, objects, zones, shops } from './world.js'
@@ -441,7 +442,7 @@ export const storyStarts = (state) =>
       !state.side?.rufus && 'rufus',
       !state.side?.nia && 'nia',
       !state.watch?.index && mission(state)?.site,
-      !state.bath?.step && 'baths',
+      !state.bath?.step && !resting(state, 'bath') && 'baths',
       !legionDone(state) && contact, // Round 14: Decimus starts The Muster Line
     ].filter(Boolean),
   )

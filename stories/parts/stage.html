@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rom et Terra · Story rehearsal</title>
+<style>
+body { margin:0; font:17px/1.3 system-ui; background:#201b24; color:#fff2c6 }
+canvas { width:100vw; height:100dvh; display:block; touch-action:none }
+header { position:fixed; inset:env(safe-area-inset-top) 0 auto; display:flex; align-items:center; justify-content:center; gap:8px; padding:8px; background:#201b24eb }
+button,a { font:inherit; padding:10px; min-height:44px; background:#ffe2a1; color:#2a1828; border:0; border-radius:5px }
+aside { position:fixed; top:20%; left:8%; right:8%; line-height:3 }
+</style>
+<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js"}}</script>
+<canvas id="world"></canvas>
+<header><span id="line">Opening Rome…</span><button hidden id="go"></button><button hidden id="leave">Leave</button></header>
+<aside hidden id="shots"></aside>
+<script type="module">
+import { stage } from './stage.js'
+import { story } from '../../tests/fixtures/stories/parts/story.js'
+import { recommended } from '../../tests/fixtures/stories/parts/bout.js'
+window.rehearsal = stage(story,recommended())
+</script>
+</html>

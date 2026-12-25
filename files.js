@@ -91,6 +91,7 @@ for (const k of ['kit-oneoffs.js', 'kit-oneoffs-far.js', 'kit-oneoffs-near.js'])
 for (const k of ['kit-view.js', ...['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges'].flatMap((q) => ['kit-' + q + '.js', 'kit-' + q + '-far.js', 'kit-' + q + '-near.js'])]) publicFiles.add(k)
 for (const k of ['bout.js', 'bout-net.js', 'bout-net-view.js', 'gladiator-poses.js', 'bout-specials.js', 'bout-types.js', 'bout-types-view.js', 'bout-odds.js', 'gladiator-kit.js', 'bout-record.js', 'bout-view.js', 'sand-sound.js', 'quests/sand.js', 'quests/text-sand.js']) publicFiles.add(k) // games: bouts in the Colosseum
 for (const q of ['', '-far', '-near']) publicFiles.add('kit-porticoes' + q + '.js')
+for (const q of ['', '-far', '-near']) publicFiles.add('kit-street' + q + '.js') // (stalls, statues, street fountains, shrines, workplaces)
 publicFiles.add('detail.js') // the sliders for how far and how finely the city is drawn
 publicFiles.add('whole.js') // 22 Dec: one build's files only
 
@@ -169,13 +170,23 @@ for (const k of ['circus-race.js', 'chariot-record.js', 'quests/races.js', 'char
 // The people of the great baths, and what Lucius does there with them.
 for (const k of ['routines.js', 'routines-view.js', 'routines-lot.js', 'living.js', 'seated.js', 'bathe.js', 'bath-record.js', 'trigon.js', 'trigon-view.js', 'wrestle.js', 'wrestle-view.js', 'bath-game.js', 'quests/text-bath.js']) publicFiles.add(k)
 // What Lucius does himself in the ship-sheds, the counting hall, the Saepta and two theatres.
-for (const k of ['lend-door.js', 'lend.js', 'quests/text-living.js', 'living-quay.js', 'lend-quay.js', 'quests/text-quay.js', 'living-shops.js', 'shop-yards.js', 'lend-shops.js', 'quests/text-shops.js', ...['forum', 'baths', 'walks', 'games'].flatMap((k) => ['living-' + k + '.js', 'lend-' + k + '.js', 'quests/text-' + k + '.js'])]) publicFiles.add(k)
+for (const k of ['lend-door.js', 'lend.js', 'quests/text-living.js', 'living-quay.js', 'lend-quay.js', 'quests/text-quay.js', 'living-shops.js', 'shop-yards.js', 'lend-shops.js', 'quests/text-shops.js', ...['forum', 'baths', 'walks', 'games', 'halls', 'fora', 'trade', 'homes'].flatMap((k) => ['living-' + k + '.js', 'lend-' + k + '.js', 'quests/text-' + k + '.js'])]) publicFiles.add(k)
 
 // Only enabled story registrations ship. Doors uses the shared adapters above.
 import { on } from './stories/switch.js'
 import { storyFiles, wageFiles } from './tools/story-files.js'
 export const oldStories = {}
+if (Object.keys(on).some(id => on[id] || existsSync(new URL('stories/' + id + '/wages.js', import.meta.url)))) publicFiles.add('stories/parts/wages.js')
 if (Object.values(on).some(Boolean)) {
+  publicFiles.add('stories/parts/props.js')
+  publicFiles.add('stories/parts/sight.js')
+  publicFiles.add('stories/parts/close.js')
+  publicFiles.add('stories/parts/touch.js')
+  publicFiles.add('stories/parts/door.js')
+  publicFiles.add('stories/parts/along.js')
+  publicFiles.add('stories/parts/bout.js')
+  publicFiles.add('stories/parts/paving.js')
+  publicFiles.add('stories/parts/fight.js')
   const { registered } = await import('./stories/index.js')
   for (const file of storyFiles(registered, publicFiles)) publicFiles.add(file)
   for (const { id, replaces } of registered) oldStories[id] = replaces
