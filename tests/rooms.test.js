@@ -15,7 +15,7 @@ test('every room is drawn, light enough, and inside its walls', () => {
     const { front, rear, kind } = draw(s), all = [...front.pos, ...rear.pos], id = [kindOf(s), s.w, s.d].join(' ')
     assert.equal(kind, kindOf(s), id)
     assert.ok(all.every(Number.isFinite), id)
-    assert.ok(all.length / 9 < (s.w > 20 ? 4200 : 3400), `${id}: ${all.length / 9} triangles`)
+    assert.ok(all.length / 9 < (s.w > 20 ? 4200 : 3500), `${id}: ${all.length / 9} triangles`)
     for (let i = 0; i < all.length; i += 3) if (Math.abs(all[i]) > s.w / 2 + 0.35 || Math.abs(all[i + 2]) > s.d / 2 + 0.4 || all[i + 1] < -0.01 || all[i + 1] > 4.95) assert.fail(`${id}: ${all.slice(i, i + 3)}`)
   }
 })

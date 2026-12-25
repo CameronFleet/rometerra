@@ -68,7 +68,9 @@ export function pen(seed) {
   const plate = (a, b, y0, y1, z, c, low = 1, high = low) => quad([a, y0, z], [b, y0, z], [b, y1, z], [a, y1, z], c, low, high)
   const tile = (x, z, w, d, y, c, ry = 0) => { // ... and one lying on the floor
     const C = Math.cos(ry), S = Math.sin(ry), P = (u, v) => [x + u * C + v * S, y, z - u * S + v * C]
-    quad(P(-w / 2, d / 2), P(w / 2, d / 2), P(w / 2, -d / 2), P(-w / 2, -d / 2), c)
+    // (In pieces: every corner is set on the ground below it, and between two far corners a bump would come through the floor.)
+    const e = Math.max(1.6, Math.sqrt((w * d) / 110)), n = Math.ceil(w / e), m = Math.ceil(d / e), U = (i) => -w / 2 + (w * i) / n, V = (j) => -d / 2 + (d * j) / m
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) quad(P(U(i), V(j + 1)), P(U(i + 1), V(j + 1)), P(U(i + 1), V(j)), P(U(i), V(j)), c)
   }
   const two = (a, b, c, color) => { tri(a, b, c, color); tri(a, c, b, color, 0.9) } // (seen from both sides)
   const stick = (a, b, r, c, n = 4) => { // a pole from one point to another

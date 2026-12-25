@@ -68,11 +68,11 @@ const step = (b, x0, x1) => { b.box((x0 + x1) / 2, 0, -3.52, x1 - x0, 0.66, 0.86
 
 // ---- floors: a simple pattern, over the middle of a very large hall only
 const spread = ({ w, d }, e) => { const n = Math.floor(Math.min(w - 1, 15) / e), m = Math.floor(Math.min(d - 1, 13) / e); return range(n).flatMap((i) => range(m).map((j) => [(i - (n - 1) / 2) * e, (j - (m - 1) / 2) * e, i, j])) }
-const F = 0.074
+const F = 0.088
 const diamonds = (c, e = 1.5, c2 = c) => (b, R) => { for (const [x, z, i, j] of spread(R, e)) b.tile(x, z, e * 0.44, e * 0.44, F, (i + j) % 2 ? c : c2, Math.PI / 4) }
 const checks = (c, e = 1) => (b, R) => { for (const [x, z, i, j] of spread(R, e)) if ((i + j) % 2) b.tile(x, z, e, e, F, dim(c, 0.95 + 0.1 * ((i * 7 + j * 3) % 3) / 2)) }
 const bricks = (c, l = 1.45, t = 0.72) => (b, R) => { const W = Math.min(R.w - 1.1, 15), n = Math.ceil(W / l) + 1, m = Math.floor(Math.min(R.d - 0.9, 13) / t); for (const j of range(m)) for (const i of range(n)) { const p = Math.max(-W / 2, -W / 2 + (i - (j % 2) / 2) * l), q = Math.min(W / 2, -W / 2 + (i + 1 - (j % 2) / 2) * l); if (q - p > 0.1) b.tile((p + q) / 2, (j - (m - 1) / 2) * t, q - p - 0.06, t - 0.06, F, dim(c, 0.88 + 0.07 * ((i * 5 + j * 3) % 5))) } }
-const planks = (c) => (b, { X, back, front }) => { const n = Math.min(24, Math.round(X * 2.4)); for (const i of range(n)) { const p = -X + (2 * X * i) / n; b.quad([p, F, front], [p + (2 * X) / n - 0.035, F, front], [p + (2 * X) / n - 0.035, F, back], [p, F, back], dim(c, 0.86 + 0.24 * ((i * 7) % 5) / 4)) } }
+const planks = (c) => (b, { X, back, front }) => { const n = Math.min(24, Math.round(X * 2.4)); for (const i of range(n)) { const p = -X + (2 * X * i) / n; b.tile(p + X / n - 0.018, (front + back) / 2, (2 * X) / n - 0.035, front - back, F, dim(c, 0.86 + 0.24 * ((i * 7) % 5) / 4)) } }
 const border = (b, R, c, o = 0.55, t = 0.2) => { const x = R.X - o, a = R.back + o, f = R.front - o; for (const s of both) b.tile(s * x, (a + f) / 2, t, f - a, F + 0.004, c); b.tile(0, a, 2 * x + t, t, F + 0.006, c); b.tile(0, f, 2 * x + t, t, F + 0.006, c) }
 const waves = (c) => (b, R) => { // black tesserae in running waves on white
   border(b, R, dim(c, 0.7), 0.5, 0.22)
