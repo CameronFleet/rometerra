@@ -10,6 +10,7 @@ import { greats, shut, within, without, sunlit, floorAt, screened } from './grea
 import { far } from './great-far.js'
 import { Stone, four, haloMap, LAMP } from './landmark-view.js'
 import { crowd } from './tools/street/kit/crowd.js'
+import { crowdMood } from './crowd-mood.js'
 import { sight } from './detail.js'
 const files = {
   'pantheon-outside': (q) => import('./great-pantheon-outside.js' + q),
@@ -344,7 +345,7 @@ function sign(q, name, s) {
 function* seat(q, take) {
   const { people, clumps } = take()
   yield 'frame'
-  const c = (q.crowd = crowd(T, people, { ready: clumps }))
+  const c = (q.crowd = crowd(T, people, { ready: clumps, paths: q.o.plan.crowd.paths?.() }))
   c.group.traverse((m) => { if (m.material) m.material.defines.RIGID_BODY = 1 })
   c.group.userData.depthTwin = true // (never faded or doubled with the walls)
   c.share(q.full)
@@ -504,6 +505,9 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
       q.crowd.share(q.full)
       q.crowd.cheer(q.cheer)
       q.crowd.lamp?.(Math.min(1, lamp))
+      // A show (setCrowd) says where it is; else they look at him, if he is down there where shows are given.
+      const his = p && SHOWS.has(o.id) ? within(o, p.x, p.z) : null, down = his && Math.hypot(his[0] / o.plot[0], his[1] / o.plot[1]) < 1
+      ;(q.mood ??= crowdMood()).frame(dt, q.crowd, { at: q.show || (down ? his : null), gaze: q.show ? 1 : 0.6, hot: q.show ? 0.25 : 0, reach: 30, quiet: !q.show && q.cheer < 0.2, still })
       if (!still) q.crowd.time((clock += dt) % 3600) // (nobody stirs for a player who asked for less movement)
     }
     // Lamps: the outside's with the city's, the room's by its own light.
@@ -572,7 +576,17 @@ export function clearMen(spots) {
   })
   return () => { for (const [a, i, y, at] of back) (a[i] = y), (at.needsUpdate = true) }
 }
-export function crowdMoves(full, cheer, t) { if (held?.crowd) held.crowd.share((held.full = full)), held.crowd.cheer(cheer), t === null || held.crowd.time(t % 3600) }
+// show: { at: [x, z] in the building's metres, hot, reach, jump, jeer }: the wave that goes round with the teams
+let moved = 0
+export function crowdMoves(full, cheer, t, show) {
+  if (!held?.crowd) return
+  held.crowd.share((held.full = full)); held.crowd.cheer(cheer)
+  const m = (held.mood ??= crowdMood())
+  if (show?.jump) m.jump(show.jump)
+  if (show?.jeer) m.jeer(show.jeer)
+  m.frame(t === null ? 0 : Math.min(0.1, Math.max(0, t - moved)), held.crowd, { ...show, still: t === null })
+  if (t !== null) held.crowd.time((moved = t) % 3600)
+}
 // Is every outside in the picture here in full?
 export const greatsReady = () => all.every((q) => !q.ahead || outsides(q).every((k) => q.away >= from(q.o, k) || q.near[k] || (!q.asked[k] && sizes.has(q.o.id + '-' + k)))) // (or it waits for room)
 // While the city's shadows are drawn, the distant versions stand for all.
@@ -592,12 +606,17 @@ export function roomLight(p) {
   return null
 }
 // How full the seats of a building are, and how loud, each from 0 to 1.
-export function setCrowd(id, { full, cheer, cleared }) { // (cleared: the few on the floor leave it to a bout)
+const SHOWS = new Set(['colosseum', 'circus', 'theatre'])
+// at: [x, z] in the city, where the show is now, or null when it is over; jump, jeer: 0 to 1, once
+export function setCrowd(id, { full, cheer, cleared, at, jump, jeer }) { // (cleared: the few on the floor leave it to a bout)
   const q = all.find((q) => q.o.id === id)
   if (!q) return
   q.full = full ?? q.full
   q.cheer = cheer ?? q.cheer
   q.cleared = cleared ?? q.cleared
+  if (at !== undefined) q.show = at && within(q.o, at[0], at[1])
+  if (jump) (q.mood ??= crowdMood()).jump(jump)
+  if (jeer) (q.mood ??= crowdMood()).jeer(jeer)
 }
 // What the forum round the lens hides (great.js), but for a building that is faded.
 export const hiddenFrom = (eye) => screened(eye, (o) => { const q = all.find((q) => q.o === o); return (q?.entry.ghost ?? 1) > 0.999 && !q?.opens.value })
