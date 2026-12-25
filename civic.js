@@ -1,6 +1,6 @@
 import { arena } from './boss-data.js'
 import { nearStair } from './stairs.js'
-import { bathOrigin, sites, walkable, route, distance, shopAt } from './world.js'
+import { atWorkshop, bathOrigin, sites, walkable, route, distance, shopAt } from './world.js'
 import { roomAt } from './camera.js'
 import { landmarkAt } from './landmarks.js'
 import { greatNear } from './great.js'
@@ -32,6 +32,7 @@ export const posts = [
 const within = (x, z) => roomAt({ x, z }) || landmarkAt(x, z) || greatNear(x, z, 0) // (the last: the bigger city's)
 export const eventSpot = (q) =>
   walkable(q.x, q.z) &&
+  !atWorkshop(q.x, q.z) &&
   walkable(q.x + 1, q.z) &&
   walkable(q.x - 1, q.z) &&
   !nearStair(q.x, q.z) && // (nobody sets up a board on a stair)
