@@ -1180,10 +1180,13 @@ export const within = (o, x, z) => [(x - o.x) * o.c - (z - o.z) * o.s, (x - o.x)
 export const without = (o, u, v) => ({ x: o.x + u * o.c + v * o.s, z: o.z + v * o.c - u * o.s })
 const on = (o, u, v, r) => (o.lot ? o.lot(u, v, r) : o.round ? Math.hypot(u / (o.plot[0] + r), v / (o.plot[1] + r)) < 1 : Math.abs(u) < o.plot[0] + r && Math.abs(v - o.mid) < o.plot[1] + r)
 // Whose plot is this?
+// (Asked thousands of times a second: the numbers lie in plain rows, so that asking makes nothing that has to be cleared away.)
+let rows = null
 export function greatAt(x, z) {
-  for (const o of greats) {
-    if (Math.abs(x - o.x) > o.reach || Math.abs(z - o.z) > o.reach) continue
-    const [u, v] = within(o, x, z)
+  rows ??= new Float64Array(greats.flatMap((o) => [o.x - o.reach, o.x + o.reach, o.z - o.reach, o.z + o.reach]))
+  for (let i = 0, k = 0; i < greats.length; i++, k += 4) {
+    if (x < rows[k] || x > rows[k + 1] || z < rows[k + 2] || z > rows[k + 3]) continue
+    const o = greats[i], [u, v] = within(o, x, z)
     if (on(o, u, v, 0)) return o
   }
   return null

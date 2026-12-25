@@ -96,7 +96,7 @@ publicFiles.add('whole.js') // 22 Dec: one build's files only
 // Streaming spike (?stream=1).
 for (const k of ['three-core.js', 'yards-draw.js', 'stream-plan.js', 'stream-make.js', 'stream-worker.js', 'stream-baked.js', 'stream-early.js', 'stream-steps.js', 'stream.js']) publicFiles.add(k)
 // The great buildings of the bigger city: what they are, how they are drawn, their distant versions and their full pieces.
-for (const k of ['great.js', 'great-view.js', 'great-far.js', 'tools/street/plan/pantheon.js', 'tools/street/plan/colosseum.js', 'tools/street/kit/crowd.js', ...['outside', 'inside', 'awning', 'shut', 'crowd'].map((q) => 'great-colosseum-' + q + '.js'), ...['outside', 'within', 'shut', 'sunlight', 'shaft'].map((q) => 'great-pantheon-' + q + '.js')]) publicFiles.add(k)
+for (const k of ['great.js', 'crowd-mood.js', 'great-view.js', 'great-far.js', 'tools/street/plan/pantheon.js', 'tools/street/plan/colosseum.js', 'tools/street/kit/crowd.js', ...['outside', 'inside', 'awning', 'shut', 'crowd'].map((q) => 'great-colosseum-' + q + '.js'), ...['outside', 'within', 'shut', 'sunlight', 'shaft'].map((q) => 'great-pantheon-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/augustus.js', ...['temple', 'court', 'cliff', 'wall-caesar', 'wall-trajan', 'wall-nerva', 'halls', 'colossus', 'cella', 'shut'].map((q) => 'great-forumaugustus-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/nerva.js', ...['colonnade', 'temple', 'ends', 'wall-peace', 'halls', 'cella', 'shut'].map((q) => 'great-nerva-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/caesar.js', ...['temple', 'court', 'side', 'wall-trajan', 'halls', 'cella', 'shut'].map((q) => 'great-caesarforum-' + q + '.js')]) publicFiles.add(k)
@@ -166,4 +166,6 @@ for (const k of ['small-gardens.js', ...['court', 'grove', 'walk', 'nook'].map((
 for (const k of ['circus-race.js', 'chariot-record.js', 'quests/races.js', 'chariot.js', 'chariot-bots.js', 'chariot-view.js', 'chariot-models.js', 'chariot-sound.js', 'chariot.css', 'quests/text-races.js', 'tools/street/plan/circus.js']) publicFiles.add(k)
 
 // The people of the great baths, and what Lucius does there with them.
-for (const k of ['routines.js', 'routines-view.js', 'routines-lot.js', 'bathe.js', 'bath-record.js', 'trigon.js', 'trigon-view.js', 'wrestle.js', 'wrestle-view.js', 'bath-game.js', 'quests/text-bath.js']) publicFiles.add(k)
+for (const k of ['routines.js', 'routines-view.js', 'routines-lot.js', 'living.js', 'seated.js', 'bathe.js', 'bath-record.js', 'trigon.js', 'trigon-view.js', 'wrestle.js', 'wrestle-view.js', 'bath-game.js', 'quests/text-bath.js']) publicFiles.add(k)
+// What Lucius does himself in the ship-sheds, the counting hall, the Saepta and two theatres.
+for (const k of ['lend-door.js', 'lend.js', 'quests/text-living.js']) publicFiles.add(k)

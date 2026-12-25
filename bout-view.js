@@ -1065,6 +1065,7 @@ export function sandStage(ctx) {
     const k = F.b.crowd / 100
     if (e.d < 0) {
       noise.boo()
+      view.arenaCrowd({ jeer: 0.7 })
       F.cheer = 0.1
       if (e.why === 'again') shout(one(S.same))
       return
@@ -1072,7 +1073,7 @@ export function sandStage(ctx) {
     if (e.why === 'late') noise.gasp(), later(260, () => noise.cheer(0.3 + 0.4 * k)), random() < 0.5 && shout(one(S.close))
     else if (e.why === 'salute') noise.cheer(0.45 + 0.5 * k), random() < 0.5 && later(500, () => shout(one(S.salute)))
     else if (e.why === 'call') noise.cheer(0.9), noise.laugh()
-    else if (e.why === 'comeback') noise.cheer(1), shout(one(S.warm), true)
+    else if (e.why === 'comeback') noise.cheer(1), view.arenaCrowd({ jump: 1 }), shout(one(S.warm), true)
     else if (e.why !== 'turn') noise.cheer(0.2 + 0.35 * k), random() < 0.18 && shout(k > 0.8 ? one(S.roar) : one(F.opts.quest || random() < 0.6 ? S.warm : S.lucius))
     F.cheer = max(F.cheer, 0.5 + 0.5 * k)
   }
@@ -1210,6 +1211,7 @@ export function sandStage(ctx) {
         shake()
         noise.trumpets(true)
         noise.cheer(0.8)
+        view.arenaCrowd({ jump: 0.9 })
         F.cheer = 1
         F.rig.stamp = 0.8
       } else if (e.type === 'net') netSays(e)
@@ -1234,7 +1236,7 @@ export function sandStage(ctx) {
         marks.drop(0)
         noise.gasp()
         F.rig.wind = 0
-      } else if (e.type === 'enough') banner(WORDS.enough, 5000), noise.boo()
+      } else if (e.type === 'enough') banner(WORDS.enough, 5000), noise.boo(), view.arenaCrowd({ jeer: 1 })
       else if (e.type === 'crowd') crowdSays(e)
       else if (e.type === 'stood') ctx.notify(WORDS.red, 3200)
       else if (e.type === 'salute') {
@@ -1245,7 +1247,7 @@ export function sandStage(ctx) {
         callEl.hidden = !e.kind || !turnEl.hidden
         if (e.kind) (callEl.textContent = CALL[e.kind]), (shoutEl.hidden = true), noise.laugh()
         bar(e.met === false ? -1 : 0)
-        if (e.met === false) noise.boo()
+        if (e.met === false) noise.boo(), view.arenaCrowd({ jeer: 0.8 })
       } else if (e.type === 'bread') {
         F.loaves.set(e.loaf.id, loaf(e.loaf.x, e.loaf.z, 0.7))
         noise.cheer(0.7)
@@ -1408,6 +1410,7 @@ export function sandStage(ctx) {
       else if (/LUCIUS/.test(line)) {
         F.hush = 0
         F.cheer = 1
+        view.arenaCrowd({ jump: 1 })
         noise.cheer(1)
         later(600, () => noise.cheer(1))
         raise(view.hero, 2)
@@ -1459,6 +1462,7 @@ export function sandStage(ctx) {
       losses[o.id] = 0
       ctx.sound('level')
       noise.cheer(result === 'both' ? 1 : 0.4 + b.crowd / 170)
+      view.arenaCrowd({ jump: 1 })
       F.cheer = 1
       raise(view.hero, 3)
       if (result !== 'won') F.rig.pose = null, F.rig.weapon && (F.rig.weapon.visible = true), raise(F.rig, 3)
@@ -1572,7 +1576,7 @@ export function sandStage(ctx) {
     view.fightCamera?.(false)
     view.aimLens(null)
     view.lend(null)
-    view.arenaCrowd({ full: C.plan.crowd.ordinary, cheer: 0, cleared: false })
+    view.arenaCrowd({ full: C.plan.crowd.ordinary, cheer: 0, cleared: false, at: null })
     busy.word = ''
     busy.kit = null
     busy.type = ''
@@ -1617,7 +1621,7 @@ export function sandStage(ctx) {
       () => view.fightCamera?.(false),
       () => view.aimLens(null),
       () => view.lend(null),
-      () => view.arenaCrowd({ full: C.plan.crowd.ordinary, cheer: 0, cleared: false }),
+      () => view.arenaCrowd({ full: C.plan.crowd.ordinary, cheer: 0, cleared: false, at: null }),
       () => ((busy.word = ''), (busy.kit = null), (busy.type = '')),
       () => noise.stop(),
       () => patrol.endBoss(null),
@@ -1653,7 +1657,7 @@ export function sandStage(ctx) {
     if (F.kind === 'bout' && F.b) {
       const k = min(1, 0.12 + (0.75 * F.b.crowd) / 100 + 0.35 * F.cheer)
       noise.level(k * (F.near ?? 0.1) + 0.06, dt, dt ? F.hush : 0.6)
-      view.arenaCrowd({ cheer: min(1, max(F.cheer, F.b.crowd > CROWD.roar ? 0.9 : (0.7 * F.b.crowd) / 100)) * (1 - F.hush) })
+      view.arenaCrowd({ cheer: min(1, max(F.cheer, F.b.crowd > CROWD.roar ? 0.9 : (0.7 * F.b.crowd) / 100)) * (1 - F.hush), at: [(p.x + foeOf(F.b).x) / 2, (p.z + foeOf(F.b).z) / 2] })
     }
     if (F.b) marks.frame(F.b.q, () => 0)
     if (F.b?.net) {

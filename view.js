@@ -29,6 +29,8 @@ import { readiness } from './ready.js'
 import { figureKinds, tableaux, vaults, citySteps, person, purse, spot, boats, balneum } from './art.js'
 import { peopleView } from './routines-view.js' // the people of the baths: they swim, play and walk about
 import { groundOf } from './routines-lot.js'
+import { living } from './living.js'
+import { seatedView } from './seated.js' // the listeners in two theatres
 import { bathOrigin, sites, turf, walkable, shops, landmarkCells } from './world.js'
 import { yardCells } from './yards.js'
 import { shrines } from './monuments.js'
@@ -233,6 +235,8 @@ export function* createView(canvas, state) {
   const fleet = boats(rome)
   const folk = peopleView(rome)
   for (const o of Object.values(greats)) if (o.places) folk.add({ id: o.id, list: o.places, x: o.x, z: o.z, yaw: o.yaw, base: o.base, reach: Math.max(...o.plot) + 1, ground: () => groundOf(o), steam: o.steam, hidden: (u, v) => shut.has(o.id) && o.gate(u, v) })
+  const seated = seatedView(T, rome, folk)
+  for (const o of living) folk.add(o) // the ship-sheds, the counting hall, the Saepta and two theatres
   let hero,
     lentKit = null // games: another man's kit for as long as a bout lasts; the save's own is never touched (bout-view.js)
   function dress() {
@@ -1919,6 +1923,7 @@ export function* createView(canvas, state) {
       setCrowd('curia', { full: senators(state) }) // the Senate on its benches, or a few of it
       updateGreats(camera.position, p, dt, lights.lamp, still, camera, unseen ? 'unseen' : opening || calm)
       folk.update(p, t, dt, { camera, clear: passers, still, day: Math.max(0, 1 - lights.lamp) })
+      seated.update(p, dt, { still, lamp: lights.lamp })
       updateHouses(camera, t, dt, lights.lamp, room?.type === 'shop' ? room : null, still || first, scene.fog.far)
       updateHills(camera, t, dt, lights.lamp, still || first, scene.fog.far)
     }

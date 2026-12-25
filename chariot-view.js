@@ -753,7 +753,10 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     crowd.beat = max(0, (crowd.beat || 0) - dt * 0.45)
     const cheer = clamp((ride ? 0.02 : 0.12) + 0.25 * (!ride && q.s > LAP * (race.laps - 1)) + 0.75 * crowd.beat + 0.2 * near)
     crowd.cheer += (cheer - crowd.cheer) * ease(5, dt)
-    R.crowd(crowd.full, crowd.cheer, calm() ? null : clockT)
+    // Heads turn after the first of them, and the noise goes round the track with him; they are up at a fall, and when it is over.
+    const lead = race.teams.reduce((a, o) => (o.done === null && o.s > (a?.done === null ? a.s : -1) ? o : a), null) || q, [lx, lz] = place(ride ? q.s : lead.s, 12), up = crowd.beat > 0.97 && !(crowd.was > 0.9)
+    crowd.was = crowd.beat
+    R.crowd(crowd.full, crowd.cheer, calm() ? null : clockT, { at: [lx, lz], hot: ride ? 0.1 : race.going ? 0.85 : 0.3, reach: 46, jump: up && !ride ? 1 : 0 })
     ears.frame({ v: q.v, stride: act[q.colour].stride, near, full: crowd.cheer, state: q.state, quiet: mode === 'pause' || mode === 'card' || mode === 'load' })
     if (!ride) tune?.({ go: hold > 0 ? (talk ? Infinity : hold) : race.going ? -1 : Infinity, lap: floor(max(0, q.s) / LAP) + 1, of: race.laps, down: q.state === 'drag' || mode === 'pause', done: q.done !== null || mode === 'done', won: q.done !== null && q.place < 4, hit: act[q.colour].jolt || 0 }) // the score
     board()
