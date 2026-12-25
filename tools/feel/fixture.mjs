@@ -20,7 +20,8 @@ export function fixture(file,bytes,id) {
     swap('questArena.frame(blocking() ? 0 : dt)','questArena.frame(blocking() ? 0 : dt*2)')
   }
   if (file==='stories/runtime.js') {
-    if (adapters[id]?.follow) swap('return runtime(host, registerStories(specs ?? await playable(switches))',`
+    // FEEL_REPLAY=1: the story starts from the Journal ("Play from the start") of an old finished save, never by itself.
+    if (adapters[id]?.follow && !process.env.FEEL_REPLAY) swap('return runtime(host, registerStories(specs ?? await playable(switches))',`
       const registered=registerStories(specs ?? await playable(switches))
       if (!follow(host.s,'${id}',host.source())) throw Error('Story could not start')
       host.save()

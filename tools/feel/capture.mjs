@@ -3,13 +3,18 @@
 import {createServer} from 'node:http'
 import {once} from 'node:events'
 import {readFile} from 'node:fs/promises'
-import {writeFileSync,mkdirSync} from 'node:fs'
+import {writeFileSync,mkdirSync,existsSync,readFileSync,rmSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {types,publicFiles,devFiles,manifest,songs} from '../../files.js'
 import {fresh,restore,saveKey} from '../../game.js'
 import {saveFile} from '../../mapsave.js'
 import {slots} from '../../stories/index.js'
 import {fixture,adapters} from './fixture.mjs'
+import {doorsSave} from '../../tests/m2-doors-fixture.js'
+import {complete} from '../../quests.js'
+import {quests} from '../../quests/index.js'
+import {on} from '../../stories/switch.js'
+import {xpFor} from '../../xp.js'
 mkdirSync('captures',{recursive:true})
 
 const start=Date.now()
@@ -19,7 +24,22 @@ const id=process.argv[2] || 'saturn'
 const only=process.env.FEEL_DEVICE
 const story=Object.hasOwn(slots,id) && slots[id]
 if (!story) throw Error('Empty or unknown story slot '+id)
-const adapter=adapters[id] || {}
+const replay=!!process.env.FEEL_REPLAY
+const adapter=replay ? {...adapters[id],unseeded:false,follow:false,start:'#begin',seed:finished} : adapters[id] || {}
+// Every old quest this story replaces, finished and paid while the story was still switched off.
+function finished({x,z}) {
+  const olds=story.replaces
+  const s=doorsSave({x,z,...(olds.includes('main') ? {step:7,choice:'flavia'} : {}),...(olds.includes('nia') ? {side:{nia:2,rufus:0}} : {}),...(olds.includes('story0') ? {tales:[3,0,0]} : {})})
+  if (olds.includes('bath')) s.bath.step=4
+  delete s.intro
+  const live=on[id]
+  on[id]=false
+  for (const k of story.replaces) if (quests[k] && !s.quests[k]?.done && !complete(s,k)) console.log('could not finish',k)
+  on[id]=live
+  s.xp.Brawling=Math.max(s.xp.Brawling||0,xpFor(20))
+  s.tips=255
+  return s
+}
 const game=new URL('../../',import.meta.url)
 const extras=new Set(['tools/feel/foreground.mjs','tools/feel/probe.mjs','tools/feel/frame.mjs','tools/feel/fair.mjs','tests/fixtures/stories/aim.js'])
 const server=createServer(async(req,res)=>{
@@ -62,13 +82,17 @@ if (only==='laptop') {
   result.profiles=earlier.profiles.filter(p=>p.device==='phone')
   result.seconds=earlier.seconds
 }
+// A story longer than one browser run stops between two steps, leaves its save, and goes on from there with FEEL_RESUME=1.
+const rest='resume-'+only+'.json'
+const resumed=process.env.FEEL_RESUME && existsSync(rest) ? {save:readFileSync(rest,'utf8'),rows:JSON.parse(readFileSync('samples.json','utf8')).profiles.find(p=>p.device===only)?.rows || []} : null
+if (only) rmSync(rest,{force:true})
 const before=result.seconds
 
 // This runs in the test tab. Targets can be supplied by any mounted
 // world. If a world provides no target coordinates, try its real button.
 function decision([key,id,second]) {
   const s=JSON.parse(localStorage.getItem(key))
-  if (s?.quests?.['st-'+id]?.done || s?.receipts?.stories?.slots?.[id]?.data?.done) return {done:true}
+  if (!s?.receipts?.storyReplay && (s?.quests?.['st-'+id]?.done || s?.receipts?.stories?.slots?.[id]?.data?.done)) return {done:true}
   const action=['#bargeFilm button','#veil [data-act=aboard]','#veil #nextLine'].find(k=>document.querySelector(k)?.getClientRects().length)
   if (action) return {action}
   const f=window.__feel, v=f?.visit
@@ -132,15 +156,15 @@ async function play(width,height) {
   const {x,z}=story.places?.[story.start?.place] || {}
   const save=adapter.seed?.({x,z}) || {...fresh(),x,z,tips:255}
   if (!adapters[id]) delete save.intro
-  let last='',stale='',repeat=0,progress=Date.now(),rows=[]
+  let last='',stale='',silent=0,repeat=0,progress=Date.now(),rows=[]
   const collect=async()=>{
     const data=await page.evaluate(()=>({rows:window.__feel?.rows,errors:window.__feel?.errors}))
     rows=data.rows || []
     for (const error of data.errors || []) if (!profile.errors.includes(error)) profile.errors.push(error)
   }
   try {
-    if (!adapter.unseeded) {
-      const raw=JSON.stringify(saveFile(save))
+    if (resumed || !adapter.unseeded) {
+      const raw=resumed?.save ?? JSON.stringify(saveFile(save))
       if (!restore(raw,null)) throw Error('Invalid starting save')
       await page.addInitScript(([key,raw])=>{
         if (!sessionStorage.seeded) {
@@ -150,9 +174,22 @@ async function play(width,height) {
       },[saveKey,raw])
     }
     await page.goto(url+'/?hour=11&map=2',{waitUntil:'domcontentloaded'})
-    await page.locator(adapter.start || '#begin').tap({timeout:28000})
+    await page.locator(resumed ? '#begin' : adapter.start || '#begin').tap({timeout:28000})
     await page.waitForSelector('#welcome',{state:'detached'})
-    if (adapter.follow) await page.waitForFunction(()=>!!window.__feel?.visit)
+    if (resumed) await page.waitForFunction(()=>!!window.__feel?.visit)
+    else if (replay) {
+      const purse=await page.evaluate(k=>{ const s=JSON.parse(localStorage.getItem(k)); return JSON.stringify([s.gold,s.quests]) },saveKey)
+      console.log(device,'before the replay, gold',JSON.parse(purse)[0])
+      await page.waitForFunction(()=>!!window.__feel)
+      await page.locator('nav [data-open="Journal"]:visible, #dock [data-dock="Journal"]:visible').first().tap()
+      const button=page.locator('[data-act="storyReplay '+id+'"]:visible').first()
+      await button.waitFor()
+      await button.scrollIntoViewIfNeeded()
+      writeFileSync('captures/'+device+'-0-journal.jpg',await page.screenshot({type:'jpeg',quality:78,scale:'css'}))
+      await button.tap()
+      await page.locator('[data-act^="storyReplay '+id+' "]:visible').first().tap()
+      await page.waitForFunction(()=>!!window.__feel?.visit)
+    } else if (adapter.follow) await page.waitForFunction(()=>!!window.__feel?.visit)
     else {
       await page.waitForFunction(async id=>(await import(new URL('map.js',location.href).href)).mapExtras.some(p=>p.id==='story:'+id),id)
       await tap('#expand')
@@ -173,6 +210,13 @@ async function play(width,height) {
       if (!state) { await page.waitForTimeout(45) ; continue }
       const {id:step,key,targets,film,fight,point}=state
       if (last!==step) {
+        if (only && last && elapsed()>235) {
+          await page.waitForTimeout(700)
+          writeFileSync(rest,await page.evaluate(k=>localStorage.getItem(k),saveKey))
+          profile.rest=true
+          console.log(elapsed(),device,'goes on from',step,'in a second run')
+          break
+        }
         last=step
         console.log(elapsed(),device,last,key)
         if (i%3===0) await collect()
@@ -195,8 +239,15 @@ async function play(width,height) {
       if (film) {
         const skip=page.locator('#storyCaption button:first-of-type',{hasText:'Skip'})
         if (await skip.isVisible()) await page.evaluate(()=>{const b=document.querySelector('#storyCaption button') ; if (b.textContent==='Skip') b.click()}) // (in one go: the film can end just now)
-        else if (await page.locator('#advance').innerText()==='Skip') await advance()
+        else if (await page.locator('#advance').isVisible() && await page.locator('#advance').innerText()==='Skip') await advance()
         await page.evaluate(()=>window.__feel.freeze=false)
+        // A silent movement has no Skip: let it run. It still has to end within 19 s.
+        if (!await skip.isVisible() && repeat>3) {
+          silent ||= Date.now()
+          if (Date.now()-silent>19000) throw Error('A film without Skip does not end in '+step)
+          repeat=3
+          await page.waitForTimeout(150)
+        } else silent=0
         continue
       }
       const target=f.points.find(p=>p.role==='target' && p.name===key)
@@ -226,14 +277,15 @@ async function play(width,height) {
         else if (repeat) await page.waitForTimeout(220)
       }
     }
-    if (!profile.complete) throw Error('Unfinished after '+last)
+    if (replay) console.log(device,'after the replay, gold',await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).gold,saveKey))
+    if (!profile.complete && !profile.rest) throw Error('Unfinished after '+last)
   } catch(e) {
     console.error(device,last,e.stack)
     profile.errors.push(last+' '+String(e.stack || e).slice(0,650))
   } finally {
     await collect().catch(()=>{})
     await context.close().catch(()=>{})
-    profile.rows=[]
+    profile.rows=resumed ? [...resumed.rows] : []
     for (const r of rows) {
       const prior=profile.rows.find(x=>x.id===r.id)
       if (!prior) profile.rows.push(r)
