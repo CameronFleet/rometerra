@@ -1,4 +1,4 @@
-import { name, plain, section, settleOnce, small, validAward } from './store.js'
+import { beforeWrite, name, plain, section, settleOnce, small, validAward } from './store.js'
 
 const stories = new Map()
 const types = ['talk', 'reach', 'object', 'count', 'choose', 'fight', 'scene']
@@ -96,7 +96,7 @@ function move(s, q, slot, at, done = false) {
   if (done) (opening ? slot.data : q).done = true
 }
 
-export function begin(s, id) {
+export function begin(s, id, source = undefined) {
   const story = stories.get(id), book = section(s)
   if (!story || !book || book.slots[id] || quest(s, id)) return false
   const { copy, ledger, slot, q } = draft(s, id, book)
@@ -111,7 +111,7 @@ export function begin(s, id) {
   for (const key of paid) ledger.paid[id + ':' + key] = 1
   move(s, q, slot, first.at)
   if (first.safe) slot.check = first.at
-  if (!section(copy)) return false
+  if (!section(copy) || !beforeWrite(s, source)) return false
   Object.assign(s, copy)
   return true
 }

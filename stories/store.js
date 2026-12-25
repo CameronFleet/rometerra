@@ -60,7 +60,7 @@ export function validAward(a) {
 
 // Return whether the key was already paid, separately from a refused grant.
 // Prepare only the changed fields. The live inventory must survive a late failure.
-export function settleOnce(s, key, award) {
+export function settleOnce(s, key, award, source = undefined) {
   const book = section(s), refused = { paid: false, before: false }
   if (!book || !receipt(key)) return refused
   if (book.paid[key]) return { paid: false, before: true }
@@ -89,6 +89,49 @@ export function settleOnce(s, key, award) {
     if (patch[field].length > max) return refused
   }
   patch.receipts = { ...s.receipts, stories: { ...book, paid: { ...book.paid, [key]: 1 } } }
+  if (!beforeWrite(s, source)) return refused
   Object.assign(s, patch)
   return { paid: true, before: false }
+}
+
+// The caller owns the tab and the normal save. Only the recovery copy is
+// written here. Never serialise a decoded save in place of its original text.
+export const beforeKey = (key) => key + '.before-stories'
+export function keepBefore(store, key, raw) {
+  if (raw === null) return true
+  try {
+    const original = JSON.parse(raw)
+    if (!plain(original) || !section(original)) return false
+    if (original.receipts?.stories) return true
+    const seen = new Set()
+    for (let n = 1; ; n++) {
+      const copy = beforeKey(key) + (n === 1 ? '' : n)
+      const previous = store.getItem(copy)
+      if (previous === raw) return true
+      if (previous == null) {
+        store.setItem(copy, raw)
+        return store.getItem(copy) === raw
+      }
+      // A store returning the same unrelated text for every key cannot
+      // be trusted to keep a separate copy.
+      if (seen.has(previous)) return false
+      seen.add(previous)
+    }
+  } catch {
+    return false
+  }
+}
+
+// Pure in-memory callers have no storage. For a persisted journey pass the
+// tab's { store, key, raw } to its first begin or stand-alone settlement.
+export function beforeWrite(s, source) {
+  if (source === undefined || s.receipts?.stories) return true
+  try {
+    const { store, key } = source
+    if (typeof key !== 'string' || !key) return false
+    const raw = Object.hasOwn(source, 'raw') ? source.raw : store.getItem(key)
+    return keepBefore(store, key, raw)
+  } catch {
+    return false
+  }
 }
