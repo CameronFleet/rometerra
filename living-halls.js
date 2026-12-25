@@ -65,7 +65,7 @@ routines.divide = { // role: 'chair', 'stay' or none. g.guest: Lucius is at it; 
       m.gait = 0
       if (m.role === 'stay') continue
       if (m.role === 'chair') { const to = phase === 'call' || over ? 1 : 0; m.up = near1(m.up, to, dt / 1.1); if (m.up !== to) still = false; continue }
-      const at = (over && m.goes ? -m.home : m.home) * STAND, far = abs(at - m.x) > 0.01, wait = 0.3 + 0.34 * m.i, sits = !far && m !== g.speaker
+      const at = (over && m.goes ? -m.home : m.home) * STAND, far = abs(at - m.x) > 0.01, wait = 0.3 + 0.2 * m.i, sits = !far && m !== g.speaker
       const want = far ? sign(at - m.x) * (PI / 2) : -sign(m.x) * (PI / 2) // (over the floor, or facing it)
       if (far || !sits || m.up > 0) m.yaw += clamp(wrap(want - m.yaw), -3.6 * dt, 3.6 * dt)
       const faces = abs(wrap(want - m.yaw)) < 0.25
@@ -74,7 +74,7 @@ routines.divide = { // role: 'chair', 'stay' or none. g.guest: Lucius is at it; 
       if (far && m.up === 1 && faces) { // over he goes; he lets Lucius by, but doesn't wait for ever
         const s = sign(at - m.x)
         if (him && (him.x - m.x) * s > 0 && (him.x - m.x) * s < 1 && abs(him.z - m.z) < 0.62 && (m.held += dt) < 3) { still = false; continue }
-        m.x = near1(m.x, at, 1.25 * dt); m.gait = 1; m.phase += (1.25 * dt / 0.72) * PI
+        m.x = near1(m.x, at, 1.45 * dt); m.gait = 1; m.phase += (1.45 * dt / 0.72) * PI
         if (abs(at - m.x) <= 0.01) (m.x = at), (m.held = 0)
       }
       if (far || (sits && m.up > 0)) still = false

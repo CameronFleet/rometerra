@@ -32,7 +32,7 @@ parts.push(({ T, REST, to, pace, turnTo, noise, ahead, lotOf, leave, finish, eas
         if (t > 1.5) (g.ready = true), to('wait')
       } else if (c.at === 'wait') { // he turns to the house, and waits for the sign
         arms(); turnTo(PI * 0.82, dt, 4); T.look = 0.45 * sin(t * 1.1)
-        if (g.phase === 'cross' && g.u > 1.2) to('over')
+        if (g.phase === 'cross' && g.u > 2.6) to('over')
         else if (g.phase === 'count') to('over')
       } else if (c.at === 'over' || c.at === 'home') { // over the open floor, in the gap between their lanes
         const end = c.at === 'over' ? ACROSS : [c.q.u, c.q.v]
