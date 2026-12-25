@@ -9,6 +9,8 @@
 //   look       { dress: 'towel' | 'tunic' | 'long', c: colour, skin, hair }, all optional
 //   path       [[x, z], ...]: a walker's or sweeper's beat, a swimmer's lap
 //   first      true: kept when people are thinned out
+//   stays      true: he never leaves it: a table, a gangway or a row of seats is in his way
+//   on, desk, low, stands, role, hears, load, line: for the routines of living.js, see there
 //   out        [x, z]: only for places in water: dry floor where he climbs out. Without it he stays in the water
 // People walk to a thing, do it for a while and go on to something else. Nobody walks through a wall, a column or another.
 //
@@ -42,6 +44,27 @@ export function handOf(o, side, size = 1, reach = 0.08) {
   x = side * (B.arm + x) * -1 // (looking along +z his right is -x)
   return { x: o.X + (x * cos(o.yaw) + z * sin(o.yaw)) * size, y: o.y + (B.hip + y) * size, z: o.Z + (z * cos(o.yaw) - x * sin(o.yaw)) * size }
 }
+// The arm that puts his hand on a point of the lot, as near as it goes: the sum of handOf the other way round.
+export function reachTo(o, side, x, y, z, size = 1, reach = 0.08) {
+  const B = BODY, l1 = B.shoulder - B.elbow, l2 = B.elbow - B.hand + reach, dx = (x - o.X) / size, dz = (z - o.Z) / size
+  let v = (y - o.y) / size - B.hip, w = dx * sin(o.yaw) + dz * cos(o.yaw), u = -side * (dx * cos(o.yaw) - dz * sin(o.yaw)) - B.arm
+  for (const a of [-o.pitch, -o.lean]) [v, w] = [v * cos(a) - w * sin(a), v * sin(a) + w * cos(a)]
+  v -= B.shoulder - B.hip
+  const out = clamp(v < 0 ? atan2(u, -v) : atan2(-u, v), -1.1, 1.3), flat = v < 0 ? -hypot(u, v) : hypot(u, v), far = clamp(hypot(flat, w), 0.2, l1 + l2 - 0.005)
+  const e = -Math.acos(clamp((far * far - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1)), a = wrap(atan2(w, flat) - atan2(-l2 * sin(e), -l1 - l2 * cos(e)))
+  if (side > 0) (o.armR = a), (o.elbR = e), (o.outR = out)
+  else (o.armL = a), (o.elbL = e), (o.outL = out)
+}
+// A point from where he stands: metres ahead, to his right, and over his feet.
+const P1 = { x: 0, y: 0, z: 0 }, from = (o, ahead, right, y, p = P1) => { p.x = o.X + ahead * sin(o.yaw) - right * cos(o.yaw); p.z = o.Z + ahead * cos(o.yaw) + right * sin(o.yaw); p.y = y; return p }
+const hand = (o, side, p, size) => reachTo(o, side, p.x, p.y, p.z, size)
+const between3 = (a, b, k, out = {}) => { out.x = mix(a.x, b.x, k); out.y = mix(a.y, b.y, k); out.z = mix(a.z, b.z, k); return out }
+// A thing with its grip at a, pointing to b. off: metres it is pushed on along that way.
+const along = (put, kind, a, b, off = 0, size = 1) => { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = hypot(dx, dy, dz) || 1; put(kind, a.x + (dx / l) * off, a.y + (dy / l) * off, a.z + (dz / l) * off, atan2(dx, dz), -atan2(dy, hypot(dx, dz)), size) }
+const spotOf = (q, i, ahead, right, y) => { const p = q.place.on?.[i % q.place.on.length]; return p ? { x: p[0], y: p[1], z: p[2] } : { ...from({ X: q.place.x, Z: q.place.z, yaw: q.place.yaw }, ahead, right, q.place.y + y) } }
+const seated = (o, low = 0) => { o.y += 0.09 - BODY.hip; o.hipR = o.hipL = -1.5 - 0.5 * low; o.kneeR = o.kneeL = 1.5 + 0.6 * low }
+const clap = (q, o) => { const b = abs(sin(q.t * 10 + q.seed)), y = o.y + 1.24 * q.size; o.lean = 0.12; for (const s of [1, -1]) hand(o, s, from(o, 0.42, s * (0.03 + 0.14 * b), y), q.size) }
+
 export const stride = (o, phase, k) => {
   const s = sin(phase) * k
   o.hipR = 0.55 * s; o.hipL = -0.55 * s
@@ -83,6 +106,10 @@ export const ROUTINES = {
       o.lean = 0.32 * lean + 0.02 * sin(q.t * 1.4 + q.seed)
       o.head = 0.7 * sin(q.t * 0.23 + q.seed * 3) * (1 - lean)
       if (sin(u * 1.7 + 2) > 0.9) (o.armR = -1.35), (o.elbR = -0.7 + 0.25 * sin(q.t * 6)) // (tells somebody something)
+      const show = q.place.show // he came to hear something: while it lasts he looks that way, and he claps when it ends
+      if (!show && !q.clap) return
+      if (show && !q.clap) o.head = clamp(wrap(atan2(show.x - o.X, show.z - o.Z) - o.yaw), -0.9, 0.9) + 0.12 * sin(q.t * 0.4 + q.seed)
+      if (q.clap || (show.t % SHOW > SONG + 0.3 + (q.seed % 1) && show.t % SHOW < SHOW - 1.4 + (q.seed % 1.3))) clap(q, o)
     },
   },
   water: {
@@ -266,7 +293,251 @@ export const ROUTINES = {
     },
     prop(q, o, put) { const h = handOf(o, 1, q.size); put('broom', h.x, h.y, h.z, o.yaw, -0.42) },
   },
+  // ---- The trades of living.js. works: one of them looks up when Lucius comes near.
+  caulk: { // on a low stool under the hull: the iron in his left hand, the mallet in his right, along the seam
+    stay: [60, 200], works: true, T: 8.2, beat: 0.68, E: 0.7,
+    aim(q) { // where the iron stands, how far the mallet is drawn back (0: on the iron)
+      const { T, beat } = ROUTINES.caulk, u = q.t % T, i = floor(q.t / T), n = 9 * beat, p = spotOf(q, i, 0.68, 0, 0.84), v = (u % beat) / beat
+      if (u < n) return { p, back: v < 0.6 ? ease(v / 0.6) : 1 - ((v - 0.6) / 0.4) ** 2, rest: ease(1 - u / 0.4) }
+      const k = ease((u - n) / (T - n - 0.2)); return { p: between3(p, spotOf(q, i + 1, 0.68, 0, 0.84), k), back: 0.5, rest: 1 }
+    },
+    pose(q, o) {
+      const { p, back, rest } = ROUTINES.caulk.aim(q), { E } = ROUTINES.caulk, c = cos(E), e = sin(E), f = (d, r) => { const w = { x: p.x - d * c * sin(o.yaw) - r * cos(o.yaw), y: p.y - d * e, z: p.z - d * c * cos(o.yaw) + r * sin(o.yaw) }; return w }
+      seated(o, 1)
+      o.lean = 0.16 + 0.05 * (1 - back) + 0.05 * rest
+      hand(o, -1, f(0.25, -0.02), q.size)
+      const b = 0.95 * back * (1 - 0.5 * rest)
+      hand(o, 1, f(0.47 + 0.14 * back + 0.05 * rest, 0.3 * cos(b)), q.size)
+      o.head = 0.08 * rest * sin(q.t * 3)
+    },
+    prop(q, o, put) {
+      const { p, back, rest } = ROUTINES.caulk.aim(q), { E } = ROUTINES.caulk, l = handOf(o, -1, q.size), r = handOf(o, 1, q.size), b = 0.95 * back * (1 - 0.5 * rest)
+      along(put, 'iron', l, p)
+      const c = cos(E) * sin(b), e = sin(E) * sin(b), s = cos(b) // to his left, and drawn back along the iron
+      put('mallet', r.x, r.y, r.z, atan2(s * cos(o.yaw) - c * sin(o.yaw), -s * sin(o.yaw) - c * cos(o.yaw)), Math.asin(e), 1, PI / 2 - E)
+    },
+  },
+  stoke: { // he stirs the pitch with a long pole, then bends and rakes the fire under it
+    stay: [60, 200], works: true, T: 17,
+    aim(q, o) {
+      const u = q.t % 17, low = ease((u - 9.2) / 1.3) * (1 - ease((u - 15.4) / 1.4)), a = q.t * 1.9, pot = spotOf(q, 0, 1.2, 0, 1.4), fire = spotOf(q, 1, 0.85, 0, 0.26), push = 0.5 + 0.5 * sin(q.t * 3.3)
+      const tip = between3({ x: pot.x + 0.26 * sin(a), y: pot.y, z: pot.z + 0.26 * cos(a) }, from(o, hypot(fire.x - o.X, fire.z - o.Z) - 0.22 + 0.3 * push, 0, fire.y, {}), low)
+      const top = between3(from(o, 0.2 + 0.09 * cos(a - o.yaw), 0.36 + 0.07 * sin(a - o.yaw), o.y + 1.72, {}), from(o, -0.12 + 0.28 * push, 0.32, o.y + 0.98, {}), low)
+      return { tip, top, low, push, a }
+    },
+    pose(q, o) {
+      const { tip, top, low, push, a } = ROUTINES.stoke.aim(q, o), l = hypot(tip.x - top.x, tip.y - top.y, tip.z - top.z)
+      o.lean = mix(0.12 + 0.07 * cos(a - o.yaw), 0.5 + 0.16 * push, low)
+      o.hipR = mix(0.15, 0.25, low); o.hipL = mix(-0.25, -0.85, low); o.kneeL = mix(0.25, 0.95, low); o.kneeR = mix(0.05, 0.35, low); o.y -= 0.1 * low
+      hand(o, 1, top, q.size); hand(o, -1, between3(top, tip, 0.42 / l), q.size)
+      o.head = 0.1 * sin(q.t * 0.7) * (1 - low)
+    },
+    prop(q, o, put) { const { tip } = ROUTINES.stoke.aim(q, { ...o, y: o.y + (o.hipL < -0.3 ? 0.1 * clamp((-o.hipL - 0.25) / 0.6) : 0) }), r = handOf(o, 1, q.size); along(put, 'bar', r, tip, -0.2, 1.45) },
+  },
+  saw: { // two men, a plank on trestles between them, and the long saw going to and fro
+    stay: [80, 200], group: 2, most: 2, works: true, T: 18,
+    at(g) { const u = g.t % 18, cut = clamp(u / 14.5), lift = ease((u - 14.5) / 0.8) * (1 - ease((u - 17.2) / 0.8)), on = 1 - ease((u - 14.3) / 0.4) + ease((u - 17.6) / 0.4); return { off: 0.27 * sin(g.t * 4.1) * clamp(on), y: g.y + 0.92 - 0.1 * cut * (1 - lift) + 0.22 * lift, lift } },
+    pose(q, o, g) {
+      const w = ROUTINES.saw.at(g), dx = q.place.x - g.x, dz = q.place.z - g.z, l = hypot(dx, dz) || 1, X = dx / l, Z = dz / l, me = (g.places[0].x - g.x) * X + (g.places[0].z - g.z) * Z > 0 ? 1 : -1, pull = (me * w.off) / 0.27 // 1: drawn to him
+      facing(q, g, o)
+      o.X += X * 0.09 * pull; o.Z += Z * 0.09 * pull
+      o.lean = 0.34 - 0.2 * pull - 0.15 * w.lift
+      o.hipR = 0.34; o.kneeR = 0.18 + 0.12 * pull; o.hipL = -0.52 - 0.1 * pull; o.kneeL = 0.62 - 0.2 * pull; o.y -= 0.07
+      const h = 0.78 + me * w.off
+      reachTo(o, 1, g.x + X * h, w.y + 0.15, g.z + Z * h, q.size); reachTo(o, -1, g.x + X * h, w.y + 0.02, g.z + Z * h, q.size)
+      o.head = 0.1 * w.lift * sin(g.t * 2)
+    },
+    props(g, put) {
+      const w = ROUTINES.saw.at(g), a = g.places[0], dx = a.x - g.x, dz = a.z - g.z, l = hypot(dx, dz) || 1, yaw = atan2(dx, dz), X = dx / l, Z = dz / l, on = (floor(g.t / 18) % 3) * 0.3 - 0.3, k = mix(on, ((floor(g.t / 18) + 1) % 3) * 0.3 - 0.3, w.lift > 0.9 || g.t % 18 > 17 ? 1 : 0)
+      put('saw', g.x + X * w.off, w.y, g.z + Z * w.off, yaw)
+      put('plank', g.x - Z * k, g.y + 0.69, g.z + X * k, yaw + PI / 2)
+      for (const s of [-0.95, 0.95]) put('trestle', g.x - Z * s, g.y, g.z + X * s, yaw + PI / 2)
+    },
+  },
+  windlass: { // handspikes, in and out of the drum: pulled over from the top, taken out, put in again; the two by turns
+    stay: [80, 200], group: 2, most: 2, works: true,
+    at(q, g) { const T = 3.4, u = (g.t + (g.members.indexOf(q) ? T / 2 : 0)) % T, down = ease(u / 1.9), back = ease((u - 2.05) / 1.2); return { a: mix(mix(1.3, 0.1, down), 1.3, back), out: 0.2 * sin(PI * clamp((u - 1.95) / 1.4)), work: u < 1.95 ? sin(PI * clamp(u / 1.95)) : 0 } },
+    pose(q, o, g) {
+      const { a, out, work } = ROUTINES.windlass.at(q, g), hub = spotOf(q, 0, 0.95, 0, 0.89), r = 0.88 + out, h = (l) => ({ x: hub.x - sin(o.yaw) * l * cos(a), y: hub.y + l * sin(a), z: hub.z - cos(o.yaw) * l * cos(a) }), off = r * cos(a) + 0.42 - 0.1 * cos(a)
+      o.X = hub.x - sin(o.yaw) * off; o.Z = hub.z - cos(o.yaw) * off
+      const low = ease(1 - a / 0.8)
+      o.lean = 0.08 - 0.26 * work + 0.2 * low; o.y -= 0.12 * low
+      o.hipR = 0.12 - 0.5 * work - 0.35 * low; o.kneeR = 0.4 * work + 0.6 * low; o.hipL = -0.1 + 0.25 * work - 0.5 * low; o.kneeL = 0.15 + 0.65 * low
+      for (const [s, l] of [[1, r + 0.13], [-1, r - 0.13]]) { const p = h(l); hand(o, s, p, q.size) }
+    },
+    prop(q, o, put) { const g = q.place.group, { a, out } = ROUTINES.windlass.at(q, g), hub = spotOf(q, 0, 0.95, 0, 0.89); put('bar', hub.x - sin(o.yaw) * out * cos(a), hub.y + out * sin(a), hub.z - cos(o.yaw) * out * cos(a), o.yaw + PI, -a) },
+  },
+  count: { // a tablet from the left-hand pile, a look at it, and onto the right-hand one
+    stay: [60, 200], works: true, T: 2.7,
+    aim(q, o) {
+      const u = q.t % 2.7, low = q.place.low, y = low ? 0.1 : 1.04, a = spotOf(q, 0, 0.75, -0.45, y), b = spotOf(q, 1, 0.75, 0.45, y), eye = from(o, low ? 0.5 : 0.42, 0, low ? o.y + 1.12 : o.y + 1.3, {})
+      const L = between3(eye, a, sin(PI * clamp((u + 0.35) / 1.1)) ** 0.8 || 0), n = floor(q.t / 2.7) % 4, R = between3(eye, { ...b, y: b.y + 0.05 * n }, sin(PI * clamp((u - 1.35) / 1.1)) ** 0.8 || 0)
+      return { u, L, R, a, b, n, eye }
+    },
+    pose(q, o) {
+      const low = q.place.low
+      if (low) crouch(o, 1.08), (o.lean = 0.62)
+      else (o.lean = 0.24), (o.hipL = -0.12)
+      const { u, L, R } = ROUTINES.count.aim(q, { ...o, y: o.y })
+      hand(o, -1, L, q.size); hand(o, 1, R, q.size)
+      o.head = 0.45 * (sin(PI * clamp((u + 0.35) / 1.1)) - sin(PI * clamp((u - 1.35) / 1.1)))
+    },
+    prop(q, o, put) {
+      const { u, b, n } = ROUTINES.count.aim(q, o), h = u > 0.2 && u < 1.3 ? handOf(o, -1, q.size) : u >= 1.3 && u < 1.9 ? handOf(o, 1, q.size) : null
+      if (h) put('tablet', h.x, h.y + 0.02, h.z, o.yaw, u > 0.7 && u < 1.6 ? -0.7 : 0, 0.85)
+      for (let i = 0; i < n; i++) put('tablet', b.x, b.y - 0.02 + 0.05 * i, b.z, o.yaw + 0.2 * (hash(i + q.seed) - 0.5), 0, 0.85)
+    },
+  },
+  write: { // the stylus over the wax; now and then he reads it over. desk: at a table; stands: on his feet; otherwise on his knees
+    stay: [60, 200], works: true,
+    aim(q, o) {
+      const { desk, stands } = q.place, u = q.t % 11, read = ease((u - 7.6) / 0.6) * (1 - ease((u - 10.3) / 0.6)), v = (q.t * 0.55) % 1, S = q.size
+      const p = desk ? from(o, 0.56, 0.02, desk + 0.03, {}) : from(o, 0.44, -0.02, o.y + (stands ? 1.2 : 1.12) * S, {})
+      p.y += read * (desk ? 0.3 : 0.12)
+      const w = from({ X: p.x, Z: p.z, yaw: o.yaw }, 0.09 - 0.045 * (floor(q.t * 0.55) % 5), -0.09 + 0.18 * min(1, v * 1.15) + 0.2 * read, p.y + 0.06 + 0.012 * sin(q.t * 21) * (1 - read) + 0.1 * read, {})
+      return { p, w, read }
+    },
+    pose(q, o) {
+      if (q.place.stands) (o.hipR = 0.04), (o.hipL = -0.14), (o.kneeL = 0.12)
+      else seated(o)
+      const { p, w, read } = ROUTINES.write.aim(q, o)
+      o.lean = (q.place.desk ? 0.3 : 0.14) - 0.12 * read
+      const l = from({ X: p.x, Z: p.z, yaw: o.yaw }, -0.06, -0.15, p.y - 0.02, {})
+      hand(o, -1, l, q.size); hand(o, 1, from({ X: w.x, Z: w.z, yaw: o.yaw }, -0.07, 0.07, w.y + 0.05, {}), q.size)
+      o.head = -0.05 + 0.35 * read * sin(q.t * 1.1)
+    },
+    prop(q, o, put) {
+      const { p, w } = ROUTINES.write.aim(q, o), h = handOf(o, 1, q.size)
+      put('tablet', p.x, p.y, p.z, o.yaw, q.place.desk ? -0.1 : -0.3); along(put, 'stylus', h, w)
+    },
+  },
+  wait: { // in a queue: from one foot to the other, a look round, up on his toes to see how long it still takes
+    stay: [60, 200],
+    pose(q, o) {
+      const u = q.t * 0.42 + q.seed, side = ease(sin(u) * 2.5 + 0.5) * 2 - 1, toes = ease(sin(u * 0.63 + q.seed) * 9 - 7.6), step = ease(sin(u * 0.51 + 1) * 3)
+      idle(q, o)
+      o.X -= 0.05 * side * cos(o.yaw) - 0.16 * step * sin(o.yaw); o.Z += 0.05 * side * sin(o.yaw) + 0.16 * step * cos(o.yaw)
+      o.hipR = -0.16 * max(0, -side); o.kneeR = 0.34 * max(0, -side); o.hipL = -0.16 * max(0, side); o.kneeL = 0.34 * max(0, side)
+      o.y += 0.05 * toes
+      o.head = mix(0.9 * sin(u * 1.3 + q.seed * 2) * ease(sin(u * 0.8) * 2), 0.35, toes)
+      if (q.seed % 1 > 0.7) (o.armR = o.armL = -0.55), (o.elbR = o.elbL = -1.75), (o.outR = o.outL = -0.25) // arms folded
+    },
+  },
+  vote: { // up the gangway one by one, the tablet into the basket, down on the other side and round to the end of the line
+    // place.line: the round, from the basket [[x, z, y], ...]. join(g) puts Lucius behind the last: { x, y, z, yaw, turn }, moved
+    // on like the others; `turn` once he stands at the basket, and they wait until done = true; quit(g) when he walks off.
+    stay: [600, 900], group: 2, most: 9, works: true, T: 3.6, GAP: 0.95,
+    start(g) {
+      const line = g.places.find((o) => o.line)?.line || [[g.x, g.z, g.y], [g.x + 3, g.z, g.y], [g.x, g.z + 3, g.y]]
+      g.track = line.map(([x, z, y]) => ({ x, z, y })); g.long = [0]
+      for (let i = 0; i < line.length; i++) { const a = g.track[i], b = g.track[(i + 1) % line.length]; g.long.push(g.long[i] + hypot(b.x - a.x, b.z - a.z)) }
+      g.ring = null; g.guest = null
+    },
+    set(g, m) { let i = 0; while (i < g.track.length - 1 && m.s >= g.long[i + 1]) i++; const a = g.track[i], b = g.track[(i + 1) % g.track.length], k = clamp((m.s - g.long[i]) / (g.long[i + 1] - g.long[i])); m.x = mix(a.x, b.x, k); m.z = mix(a.z, b.z, k); m.y = i ? mix(a.y, b.y, k) : mix(a.y, b.y, k) + 0.12 * sin(PI * k); return atan2(b.x - a.x, b.z - a.z) },
+    ready(g) { if (g.ring) return; const L = g.long.at(-1); g.ring = [...g.members]; g.ring.forEach((m, i) => { m.s = (L - i * 0.95) % L; m.at = !i; m.v = 0; m.gait = 0; m.empty = false; m.held = 0; ROUTINES.vote.set(g, m) }) },
+    join(g) {
+      const V = ROUTINES.vote; V.ready(g)
+      if (g.guest) return g.guest
+      const L = g.long.at(-1), by = [...g.ring].sort((a, b) => (b.s || L) - (a.s || L))
+      let i = 0
+      while (i + 1 < by.length && (by[i].s || L) - by[i + 1].s < 2 * V.GAP) i++
+      const m = (g.guest = { s: (by[i].s || L) - V.GAP, at: false, v: 0, gait: 0, phase: 0, held: 0, yaw: 0, turn: false, done: false, guest: true })
+      g.ring.splice(g.ring.indexOf(by[i]) + 1, 0, m)
+      m.yaw = V.set(g, m)
+      return m
+    },
+    quit(g) { if (g.guest) g.ring.splice(g.ring.indexOf(g.guest), 1); g.guest = null },
+    step(g, dt, him) {
+      const V = ROUTINES.vote, L = g.long.at(-1); V.ready(g)
+      for (let i = 0; i < g.ring.length; i++) {
+        const m = g.ring[i], next = g.ring[(i + g.ring.length - 1) % g.ring.length]
+        m.gait = 0
+        if (m.at) {
+          m.v += dt
+          m.yaw += wrap(V.set(g, { ...m, s: L - 0.01 }) - m.yaw) * min(1, dt * 7)
+          if (m.guest) { m.turn = !m.done; if (!m.done) continue; g.ring.splice(i--, 1); g.guest = null; m.over = true; continue }
+          if (m.v > 1.9) m.empty = true
+          if (m.v < V.T) continue
+          m.at = false
+        }
+        const gap = g.ring.length > 1 ? (next.s - m.s + L) % L || L : L, go = min(1.05 * dt, max(0, gap - V.GAP))
+        if (go < 0.2 * dt) continue
+        const a = V.set(g, m)
+        if (him && !g.guest && hypot(m.x + 0.6 * sin(a) - him.x, m.z + 0.6 * cos(a) - him.z) < 0.75) { if ((m.held += dt) < 3) continue } else m.held = 0 // (he waits for Lucius, but not for ever)
+        m.s += go; m.gait = go / dt; m.phase += (go / 0.72) * PI
+        if (m.s >= L - 1e-6) (m.s = 0), (m.at = true), (m.v = 0)
+        else if (m.empty && m.s > g.long[3]) m.empty = false // (the next tablet)
+        const to = V.set(g, m)
+        if (!m.at) m.yaw += wrap(to - m.yaw) * min(1, dt * 7)
+      }
+    },
+    pose(q, o) {
+      if (q.gait > 0.05) stride(o, q.phase, min(1, q.gait))
+      else ROUTINES.wait.pose(q, o), (o.X = q.x), (o.Z = q.z)
+      const S = q.size, rest = from(o, 0.34, -0.12, o.y + 1.12 * S, {})
+      if (!q.at) { if (!q.empty) (o.outL = 0.1), hand(o, -1, rest, S); return }
+      const v = q.v, up = ease((v - 0.3) / 0.6) * (1 - ease((v - 1.2) / 0.5)), over = ease((v - 1.2) / 0.5) * (1 - ease((v - 2.3) / 0.7)) // held up for all to see, then into the basket
+      o.hipR = o.hipL = o.kneeR = o.kneeL = 0
+      o.lean = 0.24 * over
+      const p = between3(between3(rest, from(o, 0.34, 0.22, o.y + 1.78 * S, {}), up), from(o, 0.66, 0, o.y + 0.98, {}), over)
+      if (v < 2.9) hand(o, 1, p, S)
+    },
+    prop(q, o, put) { if (q.empty) return; const h = handOf(o, q.at && q.v > 0.15 ? 1 : -1, q.size), up = q.at ? ease((q.v - 0.3) / 0.6) * (1 - ease((q.v - 1.2) / 0.5)) : 0; put('tablet', h.x + 0.05 * sin(o.yaw), h.y + 0.02, h.z + 0.05 * cos(o.yaw), o.yaw, -0.5 - 0.9 * up, 0.75) },
+  },
+  rehearse: { // place.role: the lyre, the singer, one who beats time, two who act. They end, bow, and begin again
+    stay: [600, 900], group: 2, most: 9, works: true,
+    pose(q, o, g) {
+      const u = g.t % SHOW, play = 1 - ease((u - SONG + 0.6) / 0.8) + ease((u - SHOW + 0.9) / 0.9), t = g.t, S = q.size, role = q.place.role, bow = ease((u - SONG - 0.6) / 0.6) * (1 - ease((u - SONG - 2) / 0.8)) + ease((u - SONG - 3.4) / 0.6) * (1 - ease((u - SONG - 4.6) / 0.8))
+      idle(q, o); o.head *= 0.3; o.armR = 0; o.elbR = -0.15; o.outR = 0.08
+      if (role === 'lyre') {
+        const sway = sin(t * 1.55)
+        o.lean = -0.04 + 0.05 * sway; o.head = 0.22 * sway + 0.15; o.hipL = -0.12 - 0.08 * abs(sway); o.kneeL = 0.2 + 0.12 * abs(sway)
+        hand(o, -1, from(o, 0.3, -0.3, o.y + 1.2 * S, {}), S)
+        hand(o, 1, from(o, 0.42, -0.08 + 0.13 * sin(t * 6.2) * play, o.y + (1.3 + 0.05 * sin(t * 12.4) * play) * S, {}), S)
+      } else if (role === 'sing') {
+        const w = 0.5 + 0.5 * sin(t * 0.78), big = ease(sin(t * 0.39) * 2.4 - 0.7) * play
+        o.lean = -0.1 * w * play; o.armR = mix(o.armR, -1.1 - 0.7 * big, play * w); o.elbR = -0.45; o.outR = 0.25 + 0.5 * w * play
+        o.armL = mix(o.armL, -0.95 - 1.1 * big, play * big); o.elbL = -0.5; o.outL = 0.2 + 0.6 * big; o.head = 0.35 * sin(t * 0.4)
+      } else if (role === 'time') { // the arm and the foot
+        const b = abs(sin(t * 3.1)), k = play
+        o.armR = mix(-0.2, -1.0 - 0.75 * b, k); o.elbR = mix(-0.2, -0.75, k); o.outR = 0.12; o.hipL = -0.42 * b * k; o.kneeL = 0.5 * b * k; o.lean = 0.1 * (1 - b) * k; o.head = 0.45 * sin(t * 0.5)
+      } else {
+        const me = g.members.indexOf(q), T = 5.2, mine = floor(t / T) % 2 === me % 2, v = (t % T) / T, on = ease(v * 5) * (1 - ease(v * 5 - 4)) * play, kind = floor(hash(floor(t / T) * 3.1 + g.seed) * 3), b = sin(t * 4.4)
+        const go = 0.45 * on * (mine ? 1 : -0.6)
+        o.X += go * sin(o.yaw); o.Z += go * cos(o.yaw)
+        if (on > 0.02 && on < 0.98) stride(o, t * 5, 0.6 * play)
+        if (mine) {
+          if (kind === 0) (o.armR = mix(o.armR, -2.75 + 0.15 * b, on)), (o.elbR = mix(o.elbR, -0.25, on)), (o.outR = 0.3 * on), (o.armL = mix(o.armL, -0.5, on)), (o.outL = 0.7 * on), (o.lean = -0.12 * on)
+          else if (kind === 1) (o.armR = o.armL = mix(o.armL, -1.5 + 0.18 * b, on)), (o.elbR = o.elbL = mix(-0.15, -0.35, on)), (o.outR = o.outL = mix(0.09, 0.55, on)), (o.lean = 0.2 * on), (o.hipL = -0.55 * on), (o.kneeL = 0.5 * on)
+          else (o.armR = mix(o.armR, -1.35 + 0.3 * b, on)), (o.elbR = mix(o.elbR, -0.3, on)), (o.armL = mix(o.armL, -0.5, on)), (o.elbL = mix(o.elbL, -1.9, on)), (o.outL = 0.3 * on), (o.lean = 0.14 * on)
+        } else if (kind === 0) (o.armR = mix(o.armR, -2.1, on)), (o.elbR = mix(o.elbR, -2.0, on)), (o.lean = 0.24 * on), (o.head = -0.5 * on) // a hand before his eyes
+        else (o.armR = o.armL = mix(o.armL, -1.1, on)), (o.elbR = o.elbL = mix(-0.15, -1.2, on)), (o.outR = o.outL = 0.35 * on), (o.lean = -0.16 * on)
+      }
+      if (bow) (o.lean = mix(o.lean, 0.85, bow)), role !== 'lyre' && ((o.armR = mix(o.armR, -0.75, bow)), (o.elbR = mix(o.elbR, -1.5, bow)), (o.outR = mix(o.outR, -0.3, bow)))
+    },
+    prop(q, o, put) { if (q.place.role !== 'lyre') return; const h = handOf(o, -1, q.size); put('lyre', h.x + 0.05 * sin(o.yaw) - 0.19 * cos(o.yaw), h.y - 0.28, h.z + 0.05 * cos(o.yaw) + 0.19 * sin(o.yaw), o.yaw, o.lean * 0.6) },
+  },
+  carry: { // to and fro along his path with a basket before him or a plank on his shoulder; set down at each end, and up again
+    stay: [30, 90], stand: true, keeps: true, rest: 4.4, pace: 0.9,
+    pose(q, o) {
+      const plank = q.place.load === 'plank', bend = q.going || !q.settled ? 0 : sin(PI * clamp((q.t - 0.5) / 3)), S = q.size
+      if (!q.going) (o.hipR = 0.03), (o.hipL = -0.06)
+      if (plank) { // (he shifts it on his shoulder)
+        o.lean = 0.06 + 0.1 * bend; o.hipL -= 0.3 * bend; o.kneeL += 0.4 * bend; o.armL = min(o.armL, 0.2); o.outL = 0.12
+        hand(o, 1, from(o, 0.3, 0.42, o.y + (1.44 - 0.04 * bend) * S, {}), S)
+      } else {
+        crouch(o, 0.55 * bend); o.lean = -0.05 + 0.75 * bend
+        for (const s of [1, -1]) hand(o, s, from(o, 0.4 + 0.1 * bend, s * 0.25, o.y + mix(1.06, 0.98, bend) * S, {}), S)
+      }
+    },
+    prop(q, o, put) {
+      const h = handOf(o, 1, q.size)
+      if (q.place.load === 'plank') return put('plank', h.x - 0.25 * sin(o.yaw) - 0.04 * cos(o.yaw), h.y + 0.07, h.z - 0.25 * cos(o.yaw) + 0.04 * sin(o.yaw), o.yaw, 0.03)
+      const l = handOf(o, -1, q.size); put('basket', (h.x + l.x) / 2, (h.y + l.y) / 2 - 0.36, (h.z + l.z) / 2, o.yaw, 0, 0.95)
+    },
+  },
 }
+const SHOW = 36, SONG = 28.5 // seconds from one beginning to the next, and how long they play
 function idle(q, o) {
   const u = q.t * 0.5 + q.seed
   o.hipR = 0.03; o.hipL = -0.03
@@ -338,7 +609,7 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
     const id = q.id ?? 'p' + i
     if (seen.has(id)) continue
     seen.add(id)
-    const R = ROUTINES[q.does], door = R.wet ? (q.out ? { x: q.out[0], z: q.out[1] } : null) : land.by(q.x, q.z)
+    const R = ROUTINES[q.does], door = q.stays ? null : R.wet ? (q.out ? { x: q.out[0], z: q.out[1] } : null) : land.by(q.x, q.z)
     places.push({ ...q, id, yaw: q.yaw || 0, y: q.y ?? heightAt(q.x, q.z) ?? 0, R, door, who: null, held: null, group: null })
   }
   const byId = new Map(places.map((q) => [q.id, q]))
@@ -355,6 +626,7 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
     groups.push(g)
     q.R.start?.(g)
   }
+  for (const q of places) if (q.hears) q.show = byId.get(q.hears)?.group || null
   const spare = places.filter((q) => !q.group && !q.R.group && q.door && !q.first && !q.R.keeps && !q.R.stand)
   // Every seventh or so begins empty.
   const empty = new Set(spare.filter((_, i) => (i + 1) % max(2, round(1 / max(0.01, 1 - share))) === 0))
@@ -365,7 +637,7 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
       id: q.id, place: q, x: q.x, z: q.z, y: q.y, yaw: q.yaw, t: rnd() * 30, seed: rnd() * 20, until: 0, state: 'do', settled: true, blend: 1,
       path: [], goal: null, asked: null, phase: rnd() * 6, speed: 0, pace: 1.0 + rnd() * 0.45, stuck: 0, side: 1, leg: floor(rnd() * 9), way: 1, going: false, home: q.R.keeps ? q.does : null,
       size: 0.93 + rnd() * 0.11, dress, cloth: q.look?.c ?? (dress === 'towel' ? TOWELS : TUNICS)[floor(rnd() * 6)], skin: q.look?.skin ?? SKINS[floor(rnd() * 6)], hair: q.look?.hair ?? HAIRS[floor(rnd() * 5)],
-      first: !!q.first, pose: blank(), puppet: null, i, deep: q.R.wet ? DEEP : 0,
+      first: !!q.first, pose: blank(), puppet: null, look: 0, clap: false, i, deep: q.R.wet ? DEEP : 0,
     }
     a.until = a.t + between(q.R.stay) * (0.3 + rnd())
     q.who = a
@@ -373,7 +645,7 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
     if (q.group) q.group.members[q.group.places.indexOf(q)] = a
     if (q.path?.length > 1 && q.R.wet) (a.lap = q.path.map(([x, z]) => ({ x, z }))), (a.leg = floor(rnd() * a.lap.length)), Object.assign(a, a.lap[a.leg])
   }
-  let him = null
+  let him = null, clock = 0
   const others = (q, f) => { for (const o of people) if (o !== q && abs(o.x - q.x) < 2.4 && abs(o.z - q.z) < 2.4) f(o, 0.86); if (him) f(him, 1.15) }
   const near = (x, z, r, but) => people.some((o) => o !== but && o.state === 'do' && hypot(o.x - x, o.z - z) < r)
 
@@ -488,6 +760,11 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
   function step(dt, about = {}) {
     if (!dt) return // (less motion asked for: they stand as they are)
     him = about.him || null
+    // One of those at work looks up when Lucius stands by them, now and then, and goes on.
+    let eyes = null
+    clock += dt
+    if (him && clock % 6.5 < 2.4) for (const q of people) { if (!q.settled || q.puppet || !q.place.R.works) continue; const d = hypot(q.x - him.x, q.z - him.z); if (d < 2.6 && (!eyes || d < eyes.d)) eyes = { q, d } }
+    for (const q of people) { q.look = clamp(q.look + (q === eyes?.q ? 2.6 : -2.2) * dt); q.clap = !!about.clap && q.settled && q.place.does === 'sit' }
     for (let n = about.think ?? 6; n > 0 && queue.length;) { // ways are found a little in every step
       const job = queue[0]
       if (job.q.asked !== job.token) { queue.shift(); continue }
@@ -503,12 +780,12 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
     }
     for (const g of groups) {
       if (!g.places.every((o) => o.who?.settled && !o.who.puppet)) continue
-      g.t += dt
-      g.R.step?.(g, dt)
+      g.t += dt * (g.R.works && g.does !== 'rehearse' ? 1 - max(...g.members.map((q) => ease(q.look))) : 1)
+      g.R.step?.(g, dt, him)
     }
     for (const q of people) {
       if (q.puppet) continue
-      q.t += dt
+      q.t += dt * (1 - ease(q.look)) // (while he looks up, his hands rest)
       q.speed = 0
       q.going = false
       const o = q.place
@@ -597,12 +874,13 @@ export function createRoutines(list, { open = () => true, floor: heightAt = () =
     if (k < 1) { q.speed > 0.05 ? stride(A, q.phase, min(1, q.speed)) : idle(q, A); A.y -= q.deep; // (on his feet in the water: the marked height is its face)
       if (q.home && R.pose && q.going) R.pose(q, A) }
     const g = q.place.group, whole = !g || g.places.every((b) => b.who?.settled)
-    if (k > 0) { if (whole) R.pose(q, B, g); else idle(q, B); if (R.stand && q.speed > 0.05) stride(B, q.phase, min(1, q.speed)) }
+    if (k > 0) { if (whole) R.pose(q, B, g), him && q.look > 0 && glance(q, B); else idle(q, B); if (R.stand && q.speed > 0.05) stride(B, q.phase, min(1, q.speed)) }
     if (k >= 1) Object.assign(o, B)
     else if (k <= 0) Object.assign(o, A)
     else { for (const l of [...LIMBS, 'X', 'Z', 'y']) o[l] = mix(A[l], B[l], k); o.yaw = A.yaw + wrap(B.yaw - A.yaw) * k }
     return o
   }
+  function glance(q, o) { const k = ease(q.look); o.head = mix(o.head, clamp(wrap(atan2(him.x - o.X, him.z - o.Z) - o.yaw), -1.25, 1.25), k); o.lean *= 1 - 0.45 * k }
   function hold(q, put) { // after every pose is made
     if (!q.puppet && q.settled && q.blend > 0.5) q.place.R.prop?.(q, q.pose, put)
     else if (q.home && q.going) ROUTINES[q.home].prop?.(q, q.pose, put)
