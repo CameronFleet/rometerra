@@ -368,3 +368,16 @@ What the people of the Eastern Olive Press, the Viminal Fullery, the Potters’ 
 | stoking | Wood goes in at a hole in front of the kiln, and the embers are raked. | Known | [The Roman kiln, Peterborough](https://peterborougharchaeology.org/the-roman-kiln/), a rebuilt kiln from Britain, later than our date. |
 
 Invented: everybody shown at work; that a passer-by may lend a hand; how many rounds, treads and logs it takes; that olives are crushed whenever Lucius comes by; the fire that grows with six logs.
+
+## People at work: the Forum
+
+What the people at the Rostra do, and what Lucius can do there ([living-forum.js](living-forum.js), [lend-forum.js](lend-forum.js)). As above, nothing is told in words but the buttons and one short line at the end.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| contioCrowd | A crowd in the Forum answers a speaker with shouts, for him and against him. | Known, 56 BC | Cicero, Letters to his brother Quintus 2.3: Clodius’s men shouted Pompey down through his whole speech, and answered Clodius’s questions in chorus: [English text](https://pages.pomona.edu/~cmc24747/sources/cic_web/cic_qfr_2.htm). Speakers worked for shouts and cheers: [Contio](https://en.wikipedia.org/wiki/Contio). |
+| oratorHands | The speaker’s right hand is held out, hollowed before the breast, raised in exhortation, points, or strikes the thigh. | Known about 140 years later | Quintilian, Institutio Oratoria 11.3.92–123: [English text](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Quintilian/Institutio_Oratoria/11C*.html). That his left arm holds the toga’s fold is general knowledge. |
+
+The Rostra shown is the later one of Augustus; in January 49 BC speakers used the old one beside the Comitium (see the building’s own notes). So no line says who speaks, on what, or that it is an assembly with a name.
+
+Invented: the speaker and his listeners; that he stands to the left of the gap in the rail (it is kept free for the story); when they cheer, boo or murmur; the one who always disagrees; that Lucius joins in.
