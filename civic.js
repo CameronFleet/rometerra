@@ -29,10 +29,9 @@ export const posts = [
 ]
 // May a street event be set up here? On open, dry ground, and never inside anything he can enter: a shop or a hall, a
 // temple, the arena's sand and its passages. Its people stand up to two metres round the spot.
-const within = (x, z) => roomAt({ x, z }) || landmarkAt(x, z) || greatNear(x, z, 0) // (the last: the bigger city's)
+const within = (x, z) => roomAt({ x, z }) || landmarkAt(x, z) || greatNear(x, z, 0) || atWorkshop(x, z) // (the last two: the bigger city's)
 export const eventSpot = (q) =>
   walkable(q.x, q.z) &&
-  !atWorkshop(q.x, q.z) &&
   walkable(q.x + 1, q.z) &&
   walkable(q.x - 1, q.z) &&
   !nearStair(q.x, q.z) && // (nobody sets up a board on a stair)

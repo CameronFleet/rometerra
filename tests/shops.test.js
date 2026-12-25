@@ -46,6 +46,10 @@ for (const l of living) test('a quarter of an hour: ' + l.id, () => {
   for (const g of w.groups) w.props(g, (k, ...n) => assert.ok(n.every(Number.isFinite), k))
   for (const q of w.people) w.hold(q, (k, ...n) => assert.ok(n.every((v) => v === undefined || Number.isFinite(v)), k))
 })
+test('no street event is set up in a yard', async () => {
+  const { eventSpot } = await import('../civic.js')
+  for (const [id, open] of Object.entries(yards)) for (let u = -14; u <= 14; u++) for (let v = -10; v <= 10; v++) if (open(u, v)) assert.ok(!eventSpot({ x: lot(id).x + u, z: lot(id).z + v }), id + ' ' + [u, v])
+})
 test('the mill: hands on the bar, and Lucius takes an end and gives it back', () => {
   const w = make(lot('eastpress')), g = w.groups.find((g) => g.does === 'mill')
   let far = 0
