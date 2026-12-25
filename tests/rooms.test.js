@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { draw, furnish, strip } from '../room-kit.js'
+import { draw, furnish, strip, styleOf, unlike } from '../room-kit.js'
 import { shops } from '../world.js'
 import { publicFiles } from '../files.js'
 const kindOf = (s) => s.item || s.name, kinds = new Map()
@@ -55,4 +55,13 @@ test('a room is furnished while he is in it, and the plain hull is back when he 
   assert.equal(twin.geometry, hull[1])
   assert.equal(gone, 2)
   for (const f of ['room-kit.js', 'room-goods.js']) assert.ok(publicFiles.has(f))
+})
+test('no two neighbours of a kind look alike: two of wall, foot, floor, counter and order of goods differ at least', () => {
+  for (const s of shops) {
+    let next = null, far = Infinity
+    for (const o of shops) if (o !== s && kindOf(o) === kindOf(s)) { const q = Math.hypot(o.x - s.x, o.z - s.z); if (q < far) (far = q), (next = o) }
+    if (next) assert.ok(unlike(styleOf(s), styleOf(next)) >= 2, `${kindOf(s)} at ${s.x}, ${s.z}`)
+  }
+  // ... and what is chosen is what is drawn: a shop with another style has other colours on the same spot.
+  for (const kind of new Set(shops.map(kindOf))) { const s = shops.find((q) => kindOf(q) === kind); assert.equal(draw(s).style, styleOf(s)) }
 })

@@ -9,7 +9,8 @@
 // goods lies between z -3.6 and -2, two blocks at x 2.54 either side of a gap elsewhere, tables at x 3.4, z 0.5.
 import * as T from 'three'
 import { packGeometry } from './pack.js'
-import { DRAW, looks } from './room-goods.js'
+import { DRAW, CHOICES, looks } from './room-goods.js'
+import { shops } from './world.js'
 const linear = new Map()
 export const rgb = (c) => {
   if (Array.isArray(c)) return c
@@ -130,13 +131,44 @@ function shell(b, R, L, front, rear) {
   b.to(rear)
   return on
 }
+// Each shop's own colours and order of goods. No two neighbours of a kind look alike: a shop differs in two things at least
+// from each of the shops of its kind that are nearest to it (tests/rooms.test.js). Worked out for a kind the first time one is entered.
+const NEXT = 3, kindOf = (s) => (DRAW[s.item || s.name] ? s.item || s.name : 'Domus'), styles = new Map()
+const hash = (s) => (Math.imul(Math.round(s.x * 7.3 + 9000), 73856093) ^ Math.imul(Math.round(s.z * 7.3 + 9000), 19349663)) >>> 0
+const styleFor = (kind, n) => { const c = CHOICES[kind], of = (list, k) => list[Math.floor(n / k) % list.length]; return { wall: of(c.wall, 1), foot: of(c.foot, 5), floor: of(c.floor, 23), counter: of(c.counter, 71), order: Math.floor(n / 331) % 4 } }
+export const unlike = (a, b) => Object.keys(a).filter((k) => a[k] !== b[k]).length
+export function styleOf(shop) {
+  const kind = kindOf(shop)
+  if (!styles.has(kind)) {
+    const list = shops.filter((s) => kindOf(s) === kind), chosen = new Map(), by = new Map(list.map((s) => [s, new Set()]))
+    for (const s of list) { // its nearest ones, and those it is one of the nearest to
+      const best = []
+      for (const o of list) {
+        const far = (o.x - s.x) ** 2 + (o.z - s.z) ** 2
+        if (o === s || (best.length === NEXT && far >= best[NEXT - 1][0])) continue
+        best.push([far, o])
+        best.sort((a, b) => a[0] - b[0])
+        if (best.length > NEXT) best.pop()
+      }
+      for (const [, o] of best) by.get(s).add(o), by.get(o).add(s)
+    }
+    for (const s of list) {
+      const near = [...by.get(s)].map((o) => chosen.get(o)).filter(Boolean)
+      let n = hash(s) % 100003, style = styleFor(kind, n)
+      for (let i = 0; i < 400 && near.some((o) => unlike(style, o) < 2); i++) style = styleFor(kind, (n += 7919))
+      chosen.set(s, style)
+    }
+    styles.set(kind, chosen)
+  }
+  return styles.get(kind).get(shop) || styleFor(kind, hash(shop) % 100003)
+}
 export function draw(shop) {
   const b = pen(Math.round(shop.x * 7.3 + 5000) * 7919 + Math.round(shop.z * 7.3 + 5000)), front = { pos: [], col: [] }, rear = { pos: [], col: [] }
   for (const _ of range(3)) b.rand()
-  const kind = DRAW[shop.item || shop.name] ? shop.item || shop.name : 'Domus', L = looks[kind](b), R = roomOf(shop)
+  const kind = kindOf(shop), style = styleOf(shop), L = looks[kind](style), R = { ...roomOf(shop), style }
   const on = shell(b, R, L, front, rear)
   DRAW[kind](b, { ...R, L, on, above: (fn) => { b.to(front); fn(); b.to(rear) } })
-  return { front, rear, kind }
+  return { front, rear, kind, style }
 }
 const solid = ({ pos, col }) => {
   const g = new T.BufferGeometry()

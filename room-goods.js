@@ -74,25 +74,37 @@ const checks = (c, e = 1) => (b, R) => { for (const [x, z, i, j] of spread(R, e)
 const bricks = (c, l = 1.45, t = 0.72) => (b, R) => { const W = Math.min(R.w - 1.1, 15), n = Math.ceil(W / l) + 1, m = Math.floor(Math.min(R.d - 0.9, 13) / t); for (const j of range(m)) for (const i of range(n)) { const p = Math.max(-W / 2, -W / 2 + (i - (j % 2) / 2) * l), q = Math.min(W / 2, -W / 2 + (i + 1 - (j % 2) / 2) * l); if (q - p > 0.1) b.tile((p + q) / 2, (j - (m - 1) / 2) * t, q - p - 0.06, t - 0.06, F, dim(c, 0.88 + 0.07 * ((i * 5 + j * 3) % 5))) } }
 const planks = (c) => (b, { X, back, front }) => { const n = Math.min(24, Math.round(X * 2.4)); for (const i of range(n)) { const p = -X + (2 * X * i) / n; b.quad([p, F, front], [p + (2 * X) / n - 0.035, F, front], [p + (2 * X) / n - 0.035, F, back], [p, F, back], dim(c, 0.86 + 0.24 * ((i * 7) % 5) / 4)) } }
 const border = (b, R, c, o = 0.55, t = 0.2) => { const x = R.X - o, a = R.back + o, f = R.front - o; for (const s of both) b.tile(s * x, (a + f) / 2, t, f - a, F + 0.004, c); b.tile(0, a, 2 * x + t, t, F + 0.006, c); b.tile(0, f, 2 * x + t, t, F + 0.006, c) }
-const waves = (b, R) => { // black tesserae in running waves on white
-  border(b, R, 0x39525c, 0.5, 0.22)
-  for (const [x, z, i, j] of spread(R, 1.25)) { const s = j % 2 ? 1 : -1, y = F; b.tri([x - 0.55, y, z + 0.16], [x + 0.55, y, z + 0.16], [x + s * 0.1, y, z - 0.2], 0x4e7480); b.tri([x + s * 0.1, y, z - 0.2], [x + 0.35 + s * 0.12, y, z - 0.02], [x + s * 0.42, y, z - 0.3], 0x4e7480) }
+const waves = (c) => (b, R) => { // black tesserae in running waves on white
+  border(b, R, dim(c, 0.7), 0.5, 0.22)
+  for (const [x, z, i, j] of spread(R, 1.25)) { const s = j % 2 ? 1 : -1, y = F; b.tri([x - 0.55, y, z + 0.16], [x + 0.55, y, z + 0.16], [x + s * 0.1, y, z - 0.2], c); b.tri([x + s * 0.1, y, z - 0.2], [x + 0.35 + s * 0.12, y, z - 0.02], [x + s * 0.42, y, z - 0.3], c) }
 }
 // Little pictures in the middle of a painted field.
 const sprig = (c) => (b) => { b.box(0, -0.4, 0, 0.02, 0.8, 0.01, c, 'f', 1); for (const i of range(4)) { const s = i % 2 ? 1 : -1, y = -0.25 + i * 0.17; const p = [s * 0.2, y + 0.16, 0.004], q = [0, y + 0.12, 0.004]; b.tri([0, y, 0.004], ...(s > 0 ? [p, q] : [q, p]), c) } }
 const roundel = (c, d) => (b, i) => b.at(0, 0, 0, () => { b.turned(0, 0, 0, [[0.28, 0], [0, 0.004]], 10, i % 2 ? d : c) }, 0, 1, Math.PI / 2)
 const swimmer = (c) => (b, i) => { const s = i % 2 ? 1 : -1, t = (a, q, r) => (s > 0 ? b.tri(a, q, r, c) : b.tri(a, r, q, c)); t([s * 0.34, 0, 0], [0, 0.13, 0], [0, -0.13, 0]); t([0, 0.13, 0], [s * -0.28, 0, 0], [0, -0.13, 0]); t([s * -0.24, 0, 0], [s * -0.42, 0.13, 0], [s * -0.42, -0.13, 0]) }
 
-// ---- colours
-export const looks = {
-  bread: (b) => ({ wall: b.pick([0xf3cf8c, 0xf7dcaa, 0xf0c27c]), foot: [b.pick([RED, 0x8f3a24]), 1.05], line: CREAM, fields: null, wide: 2, edge: CREAM, boards: 0xd7a66c, ground: 0xe0b083, floor: bricks(b.pick([0xb9603a, 0xc77648])) }),
-  olives: (b) => ({ wall: 0xf4e3bd, foot: [b.pick([GREEN, 0x5b7a3a, 0x35604f]), 1.35], line: OCHRE, fields: [b.pick([0xe9c987, 0xdcd09a])], wide: 2.4, edge: b.pick([GREEN, 0x7c6a2e]), mark: sprig(0x4d6b34), boards: 0xcf9e66, ground: 0xe7c99a, floor: checks(b.pick([0xcfa371, 0xc6ad7c]), 1.2) }),
-  fish: (b) => ({ wall: b.pick([0xdcefe9, 0xf6ecd4]), foot: [b.pick([TEAL, NAVY]), 1.2], line: WHITE, fields: [b.pick([0x7dbcc0, 0x9fd0cc])], wide: 2.3, edge: WHITE, mark: swimmer(b.pick([0xd9694a, NAVY])), boards: 0xe2c79c, ground: 0xf3ead6, floor: waves }),
-  herbs: (b) => ({ wall: 0xfaeccd, foot: [b.pick([WINE, 0x7a2f3c]), 0.95], line: b.pick([GREEN, GOLD]), fields: b.pick([[0xe9b7a0, 0xf0d28e], [0xd9d7a0, 0xe9b7a0]]), wide: 1.8, edge: 0x9c4a42, mark: sprig(0x5f7a3c), boards: 0xc4905c, ground: 0xecd0a4, floor: diamonds(b.pick([0x9c4a42, 0x7e8c52]), 1.4, 0xd59a62) }),
-  Tavern: (b) => ({ wall: b.pick([0xf2c56b, 0xf0b35c, 0xe99a62]), foot: [b.pick([WINE, BLACK, 0x7c2320]), 1.1], line: GOLD, fields: b.pick([[RED, OCHRE], [RED, 0xc65a34], [OCHRE, RED]]), wide: 1.9, edge: CREAM, mark: roundel(GOLD, CREAM), boards: 0xa9683c, beams: OAK, ground: 0xd9a06c, floor: diamonds(b.pick([0x8f3a24, 0x5d4038]), 1.25, CREAM) }),
-  Insula: (b) => ({ wall: b.pick([0xf8ead0, 0xf3dfc0, 0xf6e2cf, 0xe9e6d2]), foot: [b.pick([0xb8604a, 0x37737a, 0xc98a3c, 0x7d8a52]), 0.8], frieze: 0xeedcbc, line: b.pick([RED, 0x37636a, WOOD]), fields: null, wide: 2, edge: CREAM, boards: 0xc08a58, ground: 0xb9794e, floor: planks(b.pick([0xc78c58, 0xb57a4a, 0xd19c68])) }),
-  Domus: (b) => ({ wall: CREAM, foot: [BLACK, 0.95], line: GOLD, fields: b.pick([[RED, BLACK, OCHRE], [NAVY, OCHRE, RED]]), wide: 1.7, edge: GOLD, mark: sprig(GOLD), boards: 0xdcae70, ground: 0xfbf1dc, floor: (q, R) => { border(q, R, BLACK); border(q, R, RED, 0.95, 0.08); diamonds(BLACK, 1.5, 0xb8604a)(q, { w: R.w - 2, d: R.d - 2 }) } }),
-  Temple: () => ({ wall: 0xf3e2c4, foot: [WINE, 1.3], line: GOLD, fields: [0x8f2530, 0xa93a34], wide: 2.1, edge: GOLD, mark: roundel(GOLD, WINE), boards: 0xe0b878, beams: WINE, ground: 0xfaf0dc, floor: (q, R) => { border(q, R, WINE, 0.6, 0.26); checks(0xe4c49a, 1.1)(q, { w: R.w - 2, d: R.d - 2 }) } }),
+// ---- colours: for each kind the walls, their foot, the floor and the counter (or what else is large) that a shop can have.
+// room-kit.js chooses one of each for a shop (`styleOf`), so that no two near each other look alike.
+export const CHOICES = {
+  bread: { wall: [0xf0c27c, 0xf8e8c8, 0xe9a98a, 0xc9d0a4], foot: [RED, 0x35604f, NAVY, 0x8a5a2c], floor: [0xb9603a, 0xd0a066, 0x8c6a5a], counter: [RED, OCHRE, 0x3f7f86, 0x6d7a34] },
+  olives: { wall: [0xe9c987, 0xc9d69a, 0xe8b59a, 0xf6ead0], foot: [GREEN, 0x7c5a2e, WINE, 0x2f5d6c], floor: [0xcfa371, 0x9fae74, 0xb9705a], counter: [0x9a6238, 0x6f8052, 0x5d4038, 0xc08a4a] },
+  fish: { wall: [0x7dbcc0, 0xf0d9a0, 0xe6a78e, 0xb8d4b0], foot: [TEAL, NAVY, 0x9c4632, 0x4a6b52], floor: [0x4e7480, 0x9c4a42, 0x54483f], counter: [TEAL, 0xc65a34, NAVY, OCHRE] },
+  herbs: { wall: [0xe9b7a0, 0xd9d7a0, 0xb9d0c4, 0xf0d28e], foot: [WINE, 0x4f6b3a, 0x2f5d6c, 0x8a5a2c], floor: [0x9c4a42, 0x7e8c52, 0x5b7f8a], counter: [0xb07a4a, 0x7c4630, 0x87905c, 0xd0a870] },
+  Tavern: { wall: [0xf2c56b, 0xe99a62, 0xf6e3bd, 0xa9c4b4], foot: [WINE, BLACK, 0x2f5d6c, 0x4f5f34], floor: [0x8f3a24, 0x5d4038, 0x557a72], counter: [RED, OCHRE, 0x2f6f74, 0x5a3a34] },
+  Insula: { wall: [0xf8ead0, 0xeec79a, 0xcddcd0, 0xeebfae, 0xe6dc9c], foot: [0xb8604a, 0x37737a, 0xc98a3c, 0x7d8a52, 0x6b4a3a], floor: [0xc78c58, 0x9a6242, 0xdcb27c], counter: [0xb8443a, 0x3f7f86, 0xd39a3c, 0x7c5a86, 0x6d8a4c] },
+  Domus: { wall: [RED, NAVY, 0x35604f], foot: [BLACK, WINE, NAVY], floor: [BLACK, 0x8f3a24, 0x2f6f74], counter: [0x7a4326, IRON, 0x5a6a3a] },
+  Temple: { wall: [0x8f2530, 0x2f5d6c, 0xb8763a], foot: [WINE, NAVY, 0x4f5f34], floor: [0xe4c49a, 0xd99a7c, 0xb4c4a4], counter: [WINE, NAVY, 0x4f6b3a] },
+}
+const inlaid = (c, one) => (q, R) => { border(q, R, c); border(q, R, RED, 0.95, 0.08); one(q, { w: R.w - 2, d: R.d - 2 }) }
+export const looks = { // of a shop's own colours: s.wall, s.foot, s.floor, s.counter
+  bread: (s) => ({ wall: s.wall, foot: [s.foot, 1.05], line: CREAM, fields: null, wide: 2, edge: CREAM, boards: 0xd7a66c, ground: dim(s.floor, 1.6), floor: bricks(s.floor) }),
+  olives: (s) => ({ wall: 0xf4e3bd, foot: [s.foot, 1.35], line: OCHRE, fields: [s.wall], wide: 2.4, edge: s.foot, mark: sprig(0x4d6b34), boards: 0xcf9e66, ground: 0xe7c99a, floor: checks(s.floor, 1.2) }),
+  fish: (s) => ({ wall: 0xf6f0de, foot: [s.foot, 1.2], line: WHITE, fields: [s.wall], wide: 2.3, edge: WHITE, mark: swimmer(s.foot === NAVY ? 0xd9694a : NAVY), boards: 0xe2c79c, ground: 0xf3ead6, floor: waves(s.floor) }),
+  herbs: (s) => ({ wall: 0xfaeccd, foot: [s.foot, 0.95], line: GOLD, fields: [s.wall, mix(s.wall, CREAM, 0.6)], wide: 1.8, edge: s.foot, mark: sprig(0x5f7a3c), boards: 0xc4905c, ground: 0xecd0a4, floor: diamonds(s.floor, 1.4, mix(s.floor, OCHRE, 0.6)) }),
+  Tavern: (s) => ({ wall: s.wall, foot: [s.foot, 1.1], line: GOLD, fields: [s.counter, s.counter === OCHRE ? RED : OCHRE], wide: 1.9, edge: CREAM, mark: roundel(GOLD, CREAM), boards: 0xa9683c, beams: OAK, ground: 0xd9a06c, floor: diamonds(s.floor, 1.25, CREAM) }),
+  Insula: (s) => ({ wall: s.wall, foot: [s.foot, 0.8], frieze: mix(s.wall, WHITE, 0.4), line: s.foot, fields: null, wide: 2, edge: CREAM, boards: 0xc08a58, ground: dim(s.floor, 0.8), floor: planks(s.floor) }),
+  Domus: (s) => ({ wall: CREAM, foot: [s.foot, 0.95], line: GOLD, fields: [s.wall, BLACK, OCHRE], wide: 1.7, edge: GOLD, mark: sprig(GOLD), boards: 0xdcae70, ground: 0xfbf1dc, floor: inlaid(s.floor, diamonds(s.floor, 1.5, 0xb8604a)) }),
+  Temple: (s) => ({ wall: 0xf3e2c4, foot: [s.foot, 1.3], line: GOLD, fields: [s.wall, mix(s.wall, RED, 0.3)], wide: 2.1, edge: GOLD, mark: roundel(GOLD, CREAM), boards: 0xe0b878, beams: WINE, ground: 0xfaf0dc, floor: inlaid(s.floor, checks(s.floor, 1.1)) }),
 }
 
 // ---- the rooms
@@ -100,8 +112,8 @@ const wide = (R) => Math.min(R.w - 1, 13), along = (R, n, m = 0.7) => { const W 
 export const DRAW = {
   // The baker: round scored loaves, the oven with its fire, flour and grain.
   bread(b, R) {
-    const { L, X, back } = R, y = masonry(b, 0, -2.55, R.w - 1, 1, 1.12, 0xf6e3bb, [L.foot[0]], CREAM, [STONE, 0xe4c79a]), brown = [0xd98f43, 0xc97a35, 0xe5a75a]
-    along(R, 9).forEach((x, i) => { if (i % 4 === 2) return basket(b, x, y, -2.55, 1.05), range(4).forEach((k) => loaf(b, x + Math.sin(k * 2.1) * 0.13, y + 0.2 + k * 0.045, -2.55 + Math.cos(k * 2.1) * 0.13, 0.55, brown[k % 3])); for (const k of [0, 1]) loaf(b, x + (k - 0.5) * 0.12, y, -2.3 - k * 0.5, 0.9 + 0.12 * b.rand(), b.pick(brown)) })
+    const { X } = R, y = masonry(b, 0, -2.55, R.w - 1, 1, 1.12, 0xf6e3bb, [R.style.counter], CREAM, [STONE, 0xe4c79a]), brown = [0xd98f43, 0xc97a35, 0xe5a75a]
+    along(R, 9).forEach((x, i) => { if ((i + R.style.order) % 4 === 2) return basket(b, x, y, -2.55, 1.05), range(4).forEach((k) => loaf(b, x + Math.sin(k * 2.1) * 0.13, y + 0.2 + k * 0.045, -2.55 + Math.cos(k * 2.1) * 0.13, 0.55, brown[k % 3])); for (const k of [0, 1]) loaf(b, x + (k - 0.5) * 0.12, y, -2.3 - k * 0.5, 0.9 + 0.12 * b.rand(), b.pick(brown)) })
     step(b, Math.max(-X, -4.2), -0.4)
     b.at(2.1, 0, -4.1, () => { // the oven: a brick front with an arched mouth, a dome behind it
       b.box(0, 0, 0, 2.6, 0.95, 1.2, BRICK, 'flr')
@@ -118,12 +130,12 @@ export const DRAW = {
     })
     R.on('back', () => { const u = Math.max(-X + 1.15, -3.1); for (const [h, k] of [[1.35, 0], [2.0, 1], [2.65, 2]]) { shelf(b, u, h, 0, 1.9, 0.42); for (const i of range(3)) loaf(b, u - 0.62 + i * 0.62, h + 0.06, 0.22, 0.9, brown[(i + k) % 3]) } })
     for (const s of both) { sack(b, s * (X - 0.36), 0.067, -1.0 + s * 0.3, 1, s < 0 ? 0xf7ecd2 : 0xe0ad4c); sack(b, s * (X - 0.34), 0.067, -0.3 + s * 0.3, 0.9, 0xe0ad4c, 0xcda66c) }
-    R.on(b.rand() < 0.5 ? 'left' : 'right', () => { b.stick([-1.4, 0.1, 0.12], [-1.25, 2.9, 0.06], 0.03, PALE); b.box(-1.24, 2.75, 0.07, 0.42, 0.5, 0.04, PALE, 'fblrt') }) // the long shovel for the oven
+    R.on(R.style.order % 2 ? 'left' : 'right', () => { b.stick([-1.4, 0.1, 0.12], [-1.25, 2.9, 0.06], 0.03, PALE); b.box(-1.24, 2.75, 0.07, 0.42, 0.5, 0.04, PALE, 'fblrt') }) // the long shovel for the oven
     R.above(() => hanging(b, -0.6, -2.3))
   },
   // The oil merchant: amphorae in racks, great jars sunk in the counter, measures and olives.
   olives(b, R) {
-    const { X, back, w } = R, y = boards(b, 0, -2.55, w - 1, 1, 1.12, 0x9a6238, 0xc4935a), k = Math.floor(b.rand() * 3)
+    const { X, w } = R, y = boards(b, 0, -2.55, w - 1, 1, 1.12, R.style.counter, 0xc4935a), k = R.style.order
     const list = turnOf(['olive', 'jugs', 'scales', 'olive', 'flask', 'jugs', 'flask'], k)
     along(R, 7).forEach((x, i) => ({
       olive: () => { bowl(b, x - 0.25, y, -2.3, BUFF, 0x55622c, 1.25); bowl(b, x + 0.3, y, -2.55, CLAY, 0x3a2b36, 1.15) },
@@ -140,14 +152,14 @@ export const DRAW = {
   },
   // The fishmonger: a sloping slab of wet stone, fish in rows, tubs, nets on the wall.
   fish(b, R) {
-    const { L, X, w } = R, W = w - 1
-    masonry(b, 0, -2.55, W, 1, 0.92, MARBLE, [L.foot[0]], WHITE, [MARBLE, 0xd9e6e2])
+    const { X, w } = R, W = w - 1
+    masonry(b, 0, -2.55, W, 1, 0.92, MARBLE, [R.style.counter], WHITE, [MARBLE, 0xd9e6e2])
     const y = (z) => 1.05 + (-2.05 - z) * 0.32, S = 0.31 // the slab rises towards the keeper
     b.quad([-W / 2, y(-2.02), -2.02], [W / 2, y(-2.02), -2.02], [W / 2, y(-3.05), -3.05], [-W / 2, y(-3.05), -3.05], 0xe3efec)
     b.quad([W / 2, 1.0, -3.05], [-W / 2, 1.0, -3.05], [-W / 2, y(-3.05), -3.05], [W / 2, y(-3.05), -3.05], 0xc9d8d4)
     for (const s of both) { const p = [(s * W) / 2, 1, -2.02], q = [(s * W) / 2, 1, -3.05], r = [(s * W) / 2, y(-3.05), -3.05]; s > 0 ? b.tri(p, q, r, 0xc9d8d4) : b.tri(p, r, q, 0xc9d8d4) }
     b.box(0, 1.0, -2.0, W, 0.09, 0.05, 0xc9d8d4)
-    const kinds = turnOf([[0x5f93a8, 1, 4], [0xd9735a, 0.82, 4], [0x7f9a94, 1.15, 3], [0xc9a24e, 0.72, 5], [0x4f7a96, 1, 4]], Math.floor(b.rand() * 5))
+    const kinds = turnOf([[0x5f93a8, 1, 4], [0xd9735a, 0.82, 4], [0x7f9a94, 1.15, 3], [0xc9a24e, 0.72, 5], [0x4f7a96, 1, 4]], R.style.order)
     const spots = along(R, 5, 1)
     spots.forEach((x, i) => { const [c, s, n] = kinds[i]; for (const q of range(n)) b.at(x + (q - (n - 1) / 2) * 0.33 * s, y(-2.52) + 0.012, -2.52, () => fish(b, 0, 0, 0, 0.35 + 0.12 * b.rand(), s * 1.05, dim(c, 0.92 + 0.16 * b.rand())), 0, 1, S) })
     spots.slice(1).forEach((x, i) => { const u = (x + spots[i]) / 2; for (const q of range(3)) b.two([u - 0.14 + q * 0.14, y(-2.3) + 0.03, -2.2], [u - 0.02 + q * 0.12, y(-2.5) + 0.03, -2.42], [u - 0.18 + q * 0.13, y(-2.75) + 0.05, -2.8], q % 2 ? 0x6d8f45 : 0x4f7a3a) }) // green leaves between them
@@ -166,7 +178,7 @@ export const DRAW = {
   },
   // The herbalist: bunches drying under the beams, little pots by the dozen, powders, a mortar.
   herbs(b, R) {
-    const { X, w } = R, y = boards(b, 0, -2.55, w - 1, 1, 1.12, 0xb07a4a, 0xd1a06a), k = Math.floor(b.rand() * 5), hues = [0x7f9446, 0x5f7a3c, 0xa08cb0, 0xc9a24e, 0x8a9c6a]
+    const { X, w } = R, y = boards(b, 0, -2.55, w - 1, 1, 1.12, R.style.counter, 0xd1a06a), k = R.style.order, hues = [0x7f9446, 0x5f7a3c, 0xa08cb0, 0xc9a24e, 0x8a9c6a]
     const heaps = turnOf([0xd9a02c, 0xb4452c, 0x7f9446, 0x8a5a3a, 0xe8d6a8, 0x9c7ab0], k)
     along(R, 7).forEach((x, i) => {
       if (i === (2 + k) % 7) { b.turned(x, y, -2.45, [[0.16, 0, 0.8], [0.13, 0.08], [0.23, 0.34], [0.25, 0.36]], 9, MARBLE, 1.1); b.turned(x, y + 0.36, -2.45, [[0.22, 0], [0, 0.001]], 9, 0x7f9446); b.stick([x - 0.04, y + 0.22, -2.45], [x + 0.2, y + 0.72, -2.35], 0.045, 0xe0d2b4, 5) } // mortar and pestle
@@ -189,7 +201,7 @@ export const DRAW = {
   },
   // The tavern: counters with jars let into them, steps of cups, a hearth, tables with jugs and a game of dice.
   Tavern(b, R) {
-    const { L, X } = R, pots = b.rand() < 0.5 ? 1 : -1, clay = turnOf([CLAY, BUFF, 0xb85c36], Math.floor(b.rand() * 3))
+    const { L, X } = R, pots = R.style.order % 2 ? 1 : -1, clay = turnOf([CLAY, BUFF, 0xb85c36], R.style.order % 3)
     for (const s of both) {
       const x = s * 2.54, y = masonry(b, x, -2.92, 2.64, 1.36, 1, CREAM, L.fields, GOLD, turnOf([MARBLE, 0xe2b7a0, 0xb9cbbd, STONE], s + 1))
       for (const i of range(3)) { const u = x + (i - 1) * 0.84, z = -2.72 // the mouths of the big jars, some with a lid
@@ -207,7 +219,7 @@ export const DRAW = {
   },
   // Rooms to let: a bed, a hearth or a loom, a chest, a table with stools and a jug. No painted fields, a floor of boards.
   Insula(b, R) {
-    const { L, X } = R, side = b.rand() < 0.5 ? 1 : -1, loom = b.rand() < 0.45, cloth = b.pick([0xb8443a, 0x3f7f86, 0xd39a3c, 0x7c5a86, 0x6d8a4c]), other = b.pick([OCHRE, 0xd98a70, 0x86a7a0])
+    const { L, X } = R, side = R.style.order % 2 ? 1 : -1, loom = R.style.order % 4 > 1, cloth = R.style.counter, other = b.pick([OCHRE, 0xd98a70, 0x86a7a0])
     b.at(side * 2.54, 0, -2.95, () => { // the bed: posts, a mattress, a blanket with stripes, a cushion
       for (const p of both) for (const q of both) b.box(p * 1.26, 0.067, q * 0.62, 0.11, p === side ? 1.05 : 0.62, 0.11, OAK)
       b.box(0, 0.4, 0, 2.5, 0.16, 1.3, WOOD, 'fblrd'); b.box(side * 1.26, 0.75, 0, 0.06, 0.32, 1.2, WOOD, 'fblrt')
@@ -253,7 +265,7 @@ export const DRAW = {
       for (const q of both) { b.box(x + q * 0.82, 0.067, -2.95, 0.2, 0.78, 0.94, STONE); b.box(x + q * 0.82, 0.067, -2.95, 0.3, 0.16, 1.1, MARBLE); b.ball(x + q * 0.82, 0.62, -2.44, 0.13, 0.17, 0.12, GOLD, 6) }
     }
     jar(b, -3.4, 1.02, -2.9, NAVY, 1.15); bowl(b, -2.6, 1.02, -2.75, 0xd9dde0, 0x7c2348, 1.25, 0.14); jug(b, -1.95, 1.02, -3.0, 0xd9dde0, 1.05)
-    b.box(2.95, 1.02, -3.0, 1.0, 0.5, 0.62, 0x7a4326); b.box(2.95, 1.52, -3.0, 1.08, 0.09, 0.7, WOOD); for (const q of [-0.35, 0, 0.35]) b.box(2.95 + q, 1.02, -3.0, 0.07, 0.6, 0.66, BRONZE, 'fbt'); clayLamp(b, 2.0, 1.02, -2.8, 1.5)
+    b.box(2.95, 1.02, -3.0, 1.0, 0.5, 0.62, R.style.counter); b.box(2.95, 1.52, -3.0, 1.08, 0.09, 0.7, WOOD); for (const q of [-0.35, 0, 0.35]) b.box(2.95 + q, 1.02, -3.0, 0.07, 0.6, 0.66, BRONZE, 'fbt'); clayLamp(b, 2.0, 1.02, -2.8, 1.5)
     for (const x of [-3.4, 3.4]) { // tables on three bronze legs
       b.turned(x, 0.82, 0.52, [[0.5, 0, 0.8], [0.56, 0.03], [0.56, 0.08]], 12, BRONZE); b.turned(x, 0.9, 0.52, [[0.56, 0], [0.4, 0.004], [0, 0.005]], 12, (_, j) => (j ? NAVY : GOLD)); for (const i of range(3)) { const a = i * 2.094; b.stick([x + Math.sin(a) * 0.5, 0.067, 0.52 + Math.cos(a) * 0.5], [x + Math.sin(a) * 0.38, 0.84, 0.52 + Math.cos(a) * 0.38], 0.035, BRONZE, 5) }
       x < 0 ? (jug(b, x - 0.1, 0.9, 0.5, 0xd9dde0, 1.1), cup(b, x + 0.25, 0.9, 0.7, 0xd9dde0, 1.2), cup(b, x + 0.2, 0.9, 0.3, 0xd9dde0, 1.2)) : bowl(b, x, 0.9, 0.52, BRONZE, 0xc9462c, 1.3, 0.16)
@@ -265,7 +277,7 @@ export const DRAW = {
   // The house of the Lares: the god in his little temple, an altar with its fire, lamps and garlands.
   Temple(b, R) {
     const { X } = R
-    b.box(0, 0.067, -2.95, 2.6, 0.34, 1.6, MARBLE); b.box(0, 0.4, -3.05, 2.3, 0.86, 1.3, STONE); for (const q of [-0.72, 0, 0.72]) { b.plate(q - 0.31, q + 0.31, 0.5, 1.14, -2.394, GOLD); b.plate(q - 0.27, q + 0.27, 0.54, 1.1, -2.386, WINE) } b.box(0, 1.26, -3.05, 2.5, 0.14, 1.48, MARBLE, 'fblrtd')
+    b.box(0, 0.067, -2.95, 2.6, 0.34, 1.6, MARBLE); b.box(0, 0.4, -3.05, 2.3, 0.86, 1.3, STONE); for (const q of [-0.72, 0, 0.72]) { b.plate(q - 0.31, q + 0.31, 0.5, 1.14, -2.394, GOLD); b.plate(q - 0.27, q + 0.27, 0.54, 1.1, -2.386, R.style.counter) } b.box(0, 1.26, -3.05, 2.5, 0.14, 1.48, MARBLE, 'fblrtd')
     for (const s of both) for (const z of [-2.55, -3.55]) column(b, s * 1.02, z, 3.1, 0.1, 1.4)
     b.box(0, 3.1, -3.05, 2.44, 0.2, 1.36, MARBLE, 'fblrtd'); b.box(0, 3.3, -3.05, 2.56, 0.07, 1.46, GOLD, 'fblrtd')
     for (const z of [-2.33, -3.77]) z > -3 ? b.tri([-1.28, 3.37, z], [1.28, 3.37, z], [0, 3.95, z], MARBLE) : b.tri([1.28, 3.37, z], [-1.28, 3.37, z], [0, 3.95, z], MARBLE)
