@@ -331,3 +331,21 @@ places['house-griffins'] = { ...about('house-griffins'), list: () => [
   { id: 'house-griffins-hspin-1', x: -3, z: 9.9, y: F, yaw: 0.9, does: 'hspin', stays: true, look: gown(WINE), first: true },
   { id: 'house-griffins-hchop-2', x: -7.4, z: 5.6, y: F, yaw: 0, does: 'hchop', stays: true, desk: F + 0.9, look: man(RUST), first: true },
 ] }
+
+// ---- Quintus Cicero: one sweeps the new hall, one wipes the table with the plans.
+routines.hwipe = { // round and round with a cloth, a breath on it, and on. on: the table's top, its far edge is out of reach
+  stay: [600, 900], works: true,
+  aim(q) { const u = (q.t + q.seed) % 9, stop = pulse(u, 6.6, 7.1, 8.2, 8.8), [x, y, z] = q.place.on[0], a = q.t * 4.2, slow = 0.34 * sin(q.t * 0.5), c = cos(q.place.yaw), s = sin(q.place.yaw), i = slow + 0.13 * sin(a), j = 0.1 * cos(a); return { stop, p: { x: x + i * c + j * s, y, z: z - i * s + j * c } } },
+  pose(q, o) {
+    const { stop, p } = routines.hwipe.aim(q), S = q.size
+    o.lean = 0.42 - 0.26 * stop; o.hipL = -0.2; o.kneeL = 0.18; o.hipR = 0.1
+    hand(o, 1, between3({ ...p, y: p.y + 0.06 }, from(o, 0.36, 0.22, o.y + 1.15 * S, {}), stop), S); hand(o, -1, from(o, 0.4, -0.34, q.place.on[0][1] + 0.05, {}), S)
+    o.head = 0.4 * stop * sin(q.t * 1.2)
+  },
+  prop(q, o, put) { const h = handOf(o, 1, q.size); put('hrag', h.x, h.y - 0.03, h.z, o.yaw) },
+}
+goods.push((one) => one('hrag', (m) => m.box(0, 0, 0.02, 0.2, 0.035, 0.18, 0.3, 1, 0xf3e6c4)))
+places['house-quintus'] = { ...about('house-quintus'), list: () => [
+  { id: 'house-quintus-sweep-1', x: -2.8, z: 9.5, y: F, yaw: PI / 2, does: 'sweep', path: [[-2.8, 9.5], [2.7, 9.5]], look: man(GOLD), first: true },
+  { id: 'house-quintus-hwipe-2', x: 3.6, z: 5.9, y: F, yaw: PI / 2, does: 'hwipe', stays: true, on: [[4.3, F + 0.93, 5.9]], look: man(BLUE), first: true },
+] }
