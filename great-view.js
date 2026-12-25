@@ -345,7 +345,7 @@ function sign(q, name, s) {
 }
 const FINE = 96 // how many of the nearest on the seats are whole people (tools/street/kit/crowd.js)
 function* seat(q, take) {
-  const { people, clumps } = take()
+  const { people: all, clumps } = take(), people = q.o.vacant ? all.filter((p) => !q.o.vacant(p)) : all // (vacant: places that living people have taken: living-halls.js)
   yield 'frame'
   const c = (q.crowd = crowd(T, people, { ready: clumps, paths: q.o.plan.crowd.paths?.(), fine: FINE }))
   c.group.traverse((m) => { if (m.material) m.material.defines.RIGID_BODY = 1 })
