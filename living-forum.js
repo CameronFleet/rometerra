@@ -285,3 +285,55 @@ makers.push((one, { BRONZE }) => {
   one('waterpot', (m) => { m.lathe([[0.1, 0, 0, 0.8, CLAY], [0.19, 0.2, 0, 1, CLAY], [0.2, 0.3, 0, 1.05, PALE], [0.17, 0.37, 0, 1, CLAY], [0.075, 0.45, 0, 1, CLAY], [0.12, 0.54, 0, 0.5, 0x2f6f78], [0, 0.5]], 8); for (const s of [-1, 1]) m.quad([s * 0.08, 0.5, 0.025], [s * 0.22, 0.44, 0.025], [s * 0.2, 0.3, 0.025], [s * 0.17, 0.33, 0.025], 0, 0.85, CLAY) })
   one('trickle', (m) => { m.box(0, 0.06, 0, 0.05, 0.26, 0.05, 0, 1.1, 0x8fd2d6) })
 })
+
+// ---- The temple of Castor: before the room where the standards lie, their keeper tries a weight that was brought to him: the standard
+// in one pan, the other in the other, and he waits until the beam stands still. The table stands just clear of the open door.
+export const SCALES = [10.95, -2.95], TRY = 13, PIVOT = 1.66, ARM = 0.36
+const HANG = 0.42, REST_X = 0.46, light = (n) => n % 3 === 1
+routines.weigh = {
+  stay: [600, 900], works: true,
+  at(q) { // the beam, moved on by q.t itself (a man alone has no group): what lies in the pans, and how it swings
+    const w = (q.scales ||= { q: 0, n: 0, tilt: 0, v: 0, t: q.t, guest: false, held: false }), dt = clamp(q.t - w.t, 0, 0.1)
+    w.t = q.t; w.q += dt * (w.guest && (w.q < 5.2 || w.q > 9) ? 1.7 : 1)
+    if (w.q >= TRY) (w.q -= TRY), w.n++
+    const a = w.q > 2.2 && w.q < 11, b = w.q > 5 && w.q < 11, to = (a ? 0.26 : 0) - (b ? (light(w.n) ? 0.17 : 0.26) : 0)
+    for (let i = 0; i < 2; i++) { w.v += (-(w.tilt - (w.held ? to * 0.2 : to)) * 26 - w.v * (w.held ? 9 : 1.15)) * (dt / 2); w.tilt = clamp(w.tilt + (w.v * dt) / 2, -0.4, 0.4) }
+    return w
+  },
+  pan(w, s, p = {}) { p.x = SCALES[0] + s * ARM * cos(w.tilt); p.y = PIVOT + s * ARM * sin(w.tilt) - HANG; p.z = SCALES[1]; return p }, // s -1: the standard's, 1: the other
+  lies(w, s, p = {}) { // where the weight of that side is
+    const [on, off] = s < 0 ? [2.2, 11] : [5, 11], k = ease((w.q - on + 1) / 1) * (1 - ease((w.q - off) / 1)), pan = routines.weigh.pan(w, s)
+    p.x = mix(SCALES[0] + s * REST_X, pan.x, k); p.y = mix(0.92, pan.y + 0.02, k) + 0.12 * sin(PI * k); p.z = SCALES[1] + 0.2 * (1 - k); return p
+  },
+  pose(q, o) {
+    const w = routines.weigh.at(q), S = q.size
+    idle(q, o); o.lean = 0.16; o.armR = o.armL = -0.55; o.elbR = o.elbL = -0.7; o.outR = o.outL = 0.05
+    for (const [s, on] of [[-1, 2.2], [1, 5]]) { // (his right hand serves the pan at -x: he looks along -z)
+      const k = max(ease((w.q - on + 1.7) / 0.6) * (1 - ease((w.q - on - 0.15) / 0.6)), ease((w.q - 10.3) / 0.6) * (1 - ease((w.q - 12.1) / 0.6))), side = s < 0 ? -1 : 1
+      if (k <= 0) continue
+      const p = routines.weigh.lies(w, s), A = { ...o }
+      hand(o, side, { x: p.x, y: p.y + 0.14, z: p.z + 0.05 }, S)
+      const m = { ...o }; Object.assign(o, A)
+      for (const l of side > 0 ? ['armR', 'elbR', 'outR'] : ['armL', 'elbL', 'outL']) o[l] = mix(A[l], m[l], k)
+    }
+    const eye = ease((w.q - 5.8) / 0.6) * (1 - ease((w.q - 9.8) / 0.5)), told = ease((w.q - 8.2) / 0.4) * (1 - ease((w.q - 9.7) / 0.4))
+    o.lean += 0.16 * eye; o.head = 0.12 * sin(q.t * 0.7) * (1 - eye)
+    if (light(w.n)) (o.head += 0.38 * sin(w.q * 7) * told), blend(o, { armR: -1.5, elbR: -1.1, outR: 0.1 }, told) // too light: no, no, and up goes the finger
+    else o.lean += 0.09 * abs(sin(w.q * 4)) * told // it will do
+  },
+  prop(q, o, put) {
+    const w = routines.weigh.at(q), [x, z] = SCALES
+    put('trytable', x, SQUARE, z); put('beam', x, PIVOT, z, 0, 0, 1, w.tilt)
+    for (const s of [-1, 1]) { const p = routines.weigh.pan(w, s), g = routines.weigh.lies(w, s); put('pan', p.x, p.y, p.z); put(s < 0 ? 'standard' : 'brought', g.x, g.y, g.z) }
+  },
+}
+places.castor = { ...about('castor', 24), list: () => [
+  { id: 'castor-weigh-1', x: SCALES[0] + 0.05, z: SCALES[1] + 0.82, y: SQUARE, yaw: PI, does: 'weigh', stays: true, first: true, look: man(WOOL, { hair: 0x8f8a84 }) },
+] }
+makers.push((one, { W, BRONZE, PALE }) => {
+  one('trytable', (m) => { m.box(0, 0.79, 0, 1.24, 0.07, 0.52, 0, 1, PALE); for (const x of [-0.54, 0.54]) for (const z of [-0.2, 0.2]) m.box(x, 0.38, z, 0.08, 0.76, 0.08, 0, 0.85, W); m.box(0, 0.86, 0, 0.26, 0.06, 0.2, 0, 1, BRONZE); m.box(0, 1.25, 0, 0.045, 0.86, 0.045, 0, 1.05, BRONZE) })
+  one('beam', (m) => { m.box(0, 0, 0, 0.76, 0.035, 0.035, 0, 1.25, BRONZE); m.box(0, 0.07, 0, 0.025, 0.16, 0.025, 0, 1.4, BRONZE) })
+  one('pan', (m) => { m.lathe([[0.03, -0.02, 0, 0.9, BRONZE], [0.15, 0.035, 0, 1.3, BRONZE], [0, 0]], 8); for (let i = 0; i < 3; i++) { const a = i * 2.094, c = cos(a) * 0.14, s = sin(a) * 0.14; m.quad([c - 0.006, 0.03, s], [c + 0.006, 0.03, s], [0.006, 0.42, 0], [-0.006, 0.42, 0], 0, 1, W) } })
+  one('standard', (m) => m.lathe([[0.055, 0, 0, 0.9, 0x3d3a3c], [0.09, 0.055, 0, 1.1, 0x3d3a3c], [0.055, 0.12, 0, 1.25, 0x3d3a3c], [0, 0.12]], 8))
+  one('brought', (m) => { m.box(0, 0.055, 0, 0.15, 0.11, 0.13, 0, 1, 0xcfc4ae); m.box(0, 0.125, 0, 0.07, 0.03, 0.03, 0, 1, 0x6d7478) })
+})

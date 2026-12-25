@@ -401,3 +401,12 @@ The spring of Juturna.
 | jarOnHead | A woman carries an earthenware jar of water on her head. | Known from a poem, about 16 BC | Propertius 4.4: Tarpeia draws water and the jar weighs on her head: [English text](https://www.poetryintranslation.com/PITBR/Latin/PropertiusBkFour.php). |
 
 Invented: the two women, their big pots and where these stand; that the jug is tipped out into them; that Lucius dips a jar. Men fetched water too; that it is women here is our choice.
+
+The temple of Castor.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| castorWeights | The standards of weights and measures are kept in this temple. | Known; the room and its place are guessed | [Platner and Ashby, Aedes Castoris](https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Aedes_Castoris.html), citing inscriptions. |
+| castorScales | A weight is tried against the standard in a balance with two pans. | Likely | The balance itself is general knowledge; we found no page that tells how weights were tried here. |
+
+Invented: the keeper, his table before the door, that every third weight is too light, and that Lucius steadies the pans. The temple shown is the one of AD 6; an older one stood here in 49 BC (see the building’s own notes).

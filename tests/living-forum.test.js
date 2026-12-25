@@ -96,3 +96,16 @@ if (F.places.juturna) test('the spring: hands on the pot, it is dipped into the 
   assert.equal(wet.size, 2); assert.deepEqual([...on], ['juturna-fetch-2']); assert.ok(jump < 0.25, 'jump ' + jump)
   for (const [k, d] of Object.entries(off)) assert.ok(d < 0.17, k + ' ' + d)
 })
+if (F.places.castor) test('the scales: the weights go into the pans by hand, and hang stiller when Lucius holds them', () => {
+  const w = make(lot('castor')), q = w.people[0], R = q.place.R, off = [0, 0]
+  let swing = 0, still = 0
+  run(w, 130, () => {
+    const o = w.poseOf(q), s = R.at(q)
+    for (const [i, side, on] of [[0, -1, 2.2], [1, 1, 5]]) if (s.q > on - 0.95 && s.q < on - 0.05) { const p = R.lies(s, side); off[i] = Math.max(off[i], far(handOf(o, side < 0 ? -1 : 1, q.size), { x: p.x, y: p.y + 0.14, z: p.z + 0.05 })) }
+    if (s.q > 5.6 && s.q < 7) swing = Math.max(swing, Math.abs(s.tilt))
+  })
+  const s = R.at(q); while (s.q < 5.6 || s.q > 6) { w.step(0.05, {}); R.at(q) }
+  s.held = true; run(w, 1, (t) => { R.at(q); if (t > 0.6) still = Math.max(still, Math.abs(s.tilt)) })
+  console.log({ off, swing, still })
+  assert.ok(Math.max(...off) < 0.12, off + ''); assert.ok(swing > 0.08 && still < 0.04)
+})

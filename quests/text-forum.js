@@ -4,16 +4,19 @@ export const text = {
   boo: ['Boo', 'At the speaker'],
   latro: ['Make a move', 'Red, for fun'],
   water: ['Draw water', 'Fill a jar'],
+  steady: ['Steady the pans', 'Help him weigh'],
   halt: {
     cheer: 'Arms down',
     boo: 'That will do',
     latro: 'Leave the game',
     water: 'Leave the jar',
+    steady: 'Hands off',
   },
   done: {
     cheer: 'Half the square cheered with you.',
     boo: 'He has heard you. So has everybody.',
     latro: 'Three moves, and nobody has won.',
     water: 'A full jar, cold from the spring.',
+    steady: 'You held the pans until they hung still.',
   },
 }

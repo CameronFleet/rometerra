@@ -1,5 +1,5 @@
 // What Lucius does at the Forum: the Rostra, the Basilica Julia, Castor and the spring of Juturna: see lend.js, which takes these in.
-import { SPEAKER, HEARD, answerOf, BOARD, KERB } from './living-forum.js'
+import { SPEAKER, HEARD, answerOf, BOARD, KERB, SCALES } from './living-forum.js'
 export { text } from './quests/text-forum.js'
 const { sin, cos, abs, min, max, hypot, atan2, floor, PI } = Math
 const SQUARE = 0.09
@@ -121,3 +121,28 @@ parts.push(({ T, REST, to, pace, turnTo, noise, ahead, lotOf, finish, ease, mix,
   } }
 })
 noise.log1 = [420, 0.06, 0.3, 130]
+
+// ---- Castor: across the table from the keeper he takes the two pans between his fingers until they hang still.
+stations.push({ id: 'steady', kind: 'steady', lot: 'castor', u: SCALES[0] + 0.05, v: SCALES[1] - 0.8, y: SQUARE, yaw: 0, near: (u, v) => abs(u - 11.8) < 2 && v > -6.2 && v < -0.8 && u > 10.4 })
+lookFrom.steady = [1.25, 0.3, 8.5]
+noise.pan = [2600, 0.12, 0.12, 0]
+parts.push(({ T, REST, to, pace, turnTo, noise, lotOf, leave, finish, ease, mix }) => ({
+  steady: {
+    moves: true,
+    start(c) { c.q1 = lotOf('castor')?.sim.people.find((q) => q.place.does === 'weigh'); if (!c.q1) return leave(); c.w = c.q1.place.R.at(c.q1); c.w.guest = true; to('work') },
+    end(c) { if (c.w) c.w.guest = c.w.held = false },
+    step(c, dt) {
+      const w = c.w, R = c.q1.place.R
+      pace(c.q.u, c.q.v, dt, 1, true); turnTo(c.q.yaw, dt)
+      Object.assign(T, REST, { lean: 0.14, nod: 0.12 }); c.quick = 22
+      if (c.at === 'look') { T.look = 0.25 * Math.sin(c.t * 2); if (c.t > 1.4) finish(); return }
+      if (!c.on && w.q > 5.4 && w.q < 8) (c.on = true), (c.t = 0) // (both weights lie there, and the beam swings)
+      if (!c.on) { T.rx = -0.3; T.lx = 0.3; T.ry = T.ly = 0.98; T.rz = T.lz = 0.4; return }
+      const k = ease(c.t / 0.5) * (1 - ease((c.t - 2.3) / 0.5)); w.held = k > 0.8
+      if (w.held && c.beat < 0) (c.beat = 0), noise('pan')
+      T.lean = mix(0.14, 0.42, k)
+      for (const s of [-1, 1]) { const p = R.pan(w, s), x = p.x - c.u + s * 0.13, n = s < 0 ? 'r' : 'l'; T[n + 'x'] = mix(s * 0.3, x, k); T[n + 'y'] = mix(0.98, p.y - SQUARE + 0.02, k); T[n + 'z'] = mix(0.4, p.z - c.v - 0.04, k) }
+      if (c.t > 3) to('look')
+    },
+  },
+}))
