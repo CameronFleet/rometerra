@@ -169,3 +169,11 @@ for (const k of ['circus-race.js', 'chariot-record.js', 'quests/races.js', 'char
 for (const k of ['routines.js', 'routines-view.js', 'routines-lot.js', 'living.js', 'seated.js', 'bathe.js', 'bath-record.js', 'trigon.js', 'trigon-view.js', 'wrestle.js', 'wrestle-view.js', 'bath-game.js', 'quests/text-bath.js']) publicFiles.add(k)
 // What Lucius does himself in the ship-sheds, the counting hall, the Saepta and two theatres.
 for (const k of ['lend-door.js', 'lend.js', 'quests/text-living.js']) publicFiles.add(k)
+
+// Only enabled registrations ship. The empty game keeps its original file list.
+import { on } from './stories/switch.js'
+import { storyFiles } from './tools/story-files.js'
+if (Object.values(on).some(Boolean)) {
+  const { registered } = await import('./stories/index.js')
+  for (const file of storyFiles(registered, publicFiles)) publicFiles.add(file)
+}
