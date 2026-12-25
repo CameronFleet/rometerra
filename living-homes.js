@@ -305,3 +305,29 @@ places['house-hortensius'] = { ...about('house-hortensius'), list: () => [
   { id: 'house-hortensius-sweep-1', x: 10.8, z: 16.7, y: F, yaw: PI / 2, does: 'sweep', path: [[10.8, 16.7], [13.8, 16.7]], look: man(RUST), first: true },
   { id: 'house-hortensius-hwater-2', x: 15.45, z: 17.35, y: F, yaw: 1.1, does: 'hwater', stays: true, look: man(GREEN), first: true },
 ] }
+
+// ---- The House of the Griffins: a woman spins by the loom, and one cuts cabbage in the kitchen.
+routines.hspin = { // the distaff in the crook of her left arm; the right hand twirls the spindle, it sinks, turning, and is wound up again
+  stay: [600, 900], works: true,
+  aim(q) { const u = (q.t + q.seed) % 7; return { twirl: pulse(u, 0, 0.3, 0.5, 0.9), drop: ease((u - 0.5) / 4) * (1 - ease((u - 5) / 1.4)), draw: 0.5 + 0.5 * sin(q.t * 2.4) } },
+  pose(q, o) {
+    const { twirl, drop, draw } = routines.hspin.aim(q), S = q.size, y = o.y
+    o.hipL = -0.1; o.kneeL = 0.14; o.lean = 0.04
+    hand(o, -1, from(o, 0.3, -0.2, y + 1.3 * S, {}), S)
+    hand(o, 1, between3(from(o, 0.42, 0.12, y + (1.24 + 0.05 * draw) * S, {}), from(o, 0.44, 0.12, y + 0.98 * S, {}), twirl), S)
+    o.head = 0.35 * sin(q.t * 0.4) * drop
+  },
+  prop(q, o, put) {
+    const { drop } = routines.hspin.aim(q), S = q.size, l = handOf(o, -1, S), p = from(o, 0.45, 0.12, o.y, {}), y = o.y + mix(0.86, 0.34, drop)
+    put('hdistaff', l.x, l.y, l.z, o.yaw, -0.15); put('hspindle', p.x, y, p.z, q.t * 9); put('hthread', p.x, o.y + 1.22 * S, p.z, 0, 0, o.y + 1.22 * S - y - 0.1)
+  },
+}
+goods.push((one, { W, PALE }) => {
+  one('hdistaff', (m) => { m.box(0, 0.08, 0, 0.025, 0.62, 0.025, 0, 1, W); m.lathe([[0.03, 0.22, 0, 0.9, 0xf6ecd4], [0.09, 0.32, 0, 1, 0xf6ecd4], [0.06, 0.46, 0, 1.05, 0xf6ecd4], [0, 0.52]], 7) })
+  one('hspindle', (m) => { m.box(0, 0, 0, 0.018, 0.26, 0.018, 0, 1, PALE); m.lathe([[0.02, -0.02, 0, 1, 0xf6ecd4], [0.045, 0.03, 0, 1, 0xf6ecd4], [0, 0.09]], 6); m.box(0, -0.09, 0, 0.1, 0.03, 0.1, 0, 0.9, 0xb8623a) })
+  one('hthread', (m) => m.box(0, -0.5, 0, 0.01, 1, 0.01, 0, 1.1, 0xf6ecd4))
+})
+places['house-griffins'] = { ...about('house-griffins'), list: () => [
+  { id: 'house-griffins-hspin-1', x: -3, z: 9.9, y: F, yaw: 0.9, does: 'hspin', stays: true, look: gown(WINE), first: true },
+  { id: 'house-griffins-hchop-2', x: -7.4, z: 5.6, y: F, yaw: 0, does: 'hchop', stays: true, desk: F + 0.9, look: man(RUST), first: true },
+] }
