@@ -54,7 +54,7 @@ export function ottoView(scene, camera, { doc = globalThis.document } = {}) {
   shade.visible = false
   scene.add(shade)
   for (const m of [root, ground, shade]) m.userData.travels = true // M3: he comes to Ostia too
-  let tag = null, bar = null, asked = 0 // bar: the menu at the foot, whose place is asked for now and then; his name never lies over it
+  let tag = null, bars = [], asked = 0 // bars: the menu and the lines above it, whose places are asked for now and then; his name never lies over them
   if (doc?.body) {
     const style = doc.createElement('style')
     style.textContent = css
@@ -145,9 +145,9 @@ export function ottoView(scene, camera, { doc = globalThis.document } = {}) {
       const show = seen && d < OTTO.tag
       if (show) {
         const [sx, sy, z] = screen(1.35)
-        if (asked++ % 90 === 0) bar = doc.querySelector('nav')?.getBoundingClientRect()
+        if (asked++ % 60 === 0) bars = [...doc.querySelectorAll('nav,#tip,#trail,#lendLabel')].map((e) => e.getBoundingClientRect()).filter((b) => b.width)
         const [x, y] = clear(sx, sy)
-        tag.hidden = !(z > 0 && z < 1) || (!!bar?.width && y > bar.top - 2 && y < bar.bottom + 24 && x > bar.left - half && x < bar.right + half)
+        tag.hidden = !(z > 0 && z < 1) || bars.some((b) => y > b.top - 2 && y < b.bottom + 24 && x > b.left - half && x < b.right + half)
         tag.style.left = x.toFixed(1) + 'px'
         tag.style.top = y.toFixed(1) + 'px'
       } else tag.hidden = true
