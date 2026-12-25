@@ -3859,7 +3859,8 @@ function* streetLife(scene, lanes) {
         for (const end of [-1, 1]) {
           cyl(0, -0.2, 0, kind ? 0.075 : 0.07, 0.42, coat, 5, 1.5)
           cyl(0, -0.54, 0.01, kind ? 0.06 : 0.055, 0.34, coat, 5, 1.2)
-          box(0, -0.75, kind ? 0.01 : 0.04, 0.13, 0.09, kind ? 0.16 : 0.2, kind ? dark : pale)
+          if (kind) box(0, -0.75, 0.01, 0.13, 0.09, 0.16, dark)
+          else rock(0, -0.755, 0.035, 0.068, 0.05, 0.095, coat)
           feet.push(batch(g, side * 0.2, 0.81, end * 0.49))
         }
         if (kind) {
