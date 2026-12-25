@@ -23,7 +23,7 @@ export const places = {
   yard:large ? hall('Wrestlers’ yard',RING.x-3,RING.z-8) : hall('Wrestlers’ yard',-44,53)
 }
 export const story = {
-  id:'baths',v:1,name:'The Double Toll',
+  id:'baths',v:1,cuts:true,name:'The Double Toll',
   start:{contact:'syrus',place:'door',line:'Lost my tunic twice. Paid for it three times.'},
   actors:{syrus:{name:'Syrus',model:'fuller'}}, places, actions, skip,
   replaces:wages.replaces,wages,convert,

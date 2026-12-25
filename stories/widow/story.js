@@ -29,7 +29,7 @@ export const places = {
   stage:inside('The stage of Marcellus',river,0,large?10.5:8,Math.PI)
 }
 export const story = {
-  id:'widow',v:1,name:'The Widow Takes a Bow',
+  id:'widow',v:1,cuts:true,name:'The Widow Takes a Bow',
   start:{ contact:'clerk',place:'rostra',line:'One widow buys everything. Find out who pays her.' },
   actors:{ clerk:{ name:'Treasury clerk',model:'scribe' } }, places, actions, skip,
   replaces:wages.replaces,wages,convert,

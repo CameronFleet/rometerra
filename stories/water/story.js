@@ -22,7 +22,7 @@ const places = {
 }
 
 export const story = {
-  id:'water', v:1, name:'The Weight of Water',
+  id:'water', v:1, cuts:true, name:'The Weight of Water',
   start:{ contact:'prima',place:'stall' },
   actors:{ prima:{ name:'Prima',model:'vendor' } },
   places, actions, canStart:canRide, skip,

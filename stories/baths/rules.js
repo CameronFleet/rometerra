@@ -11,6 +11,7 @@ export const paths = {
   list:'money tally'
 }
 export const roads = { chase:3, trail:32, pool:5, yard:5, home:32 }
+const walks = { trail:'Wet red towels, all the way to Caracalla’s baths', home:'Back across town with the coin jar' }
 export const fees = [
   { key:'warn', choice:'warn', items:{tonic:2}, xp:{Oratory:24} },
   { key:'sell', choice:'sell', denarii:20, xp:{Streetwise:16} }
@@ -43,6 +44,8 @@ export const actions = steps.map(([id,place,text],i)=>{
     e=>e.touched===true && Array.isArray(e.path) &&
       e.path.join(' ')===paths[id]+(id==='list' ? ' '+e.choice : '')
   return {id,at:i*10,type,safe:true,goal:{place,text,verb:'Hint'},needs,
+    // Go cuts these two across town. The road stays there for anyone who would rather walk.
+    ...(walks[id] && {walk:walks[id]}),
     ...(id==='list' && {options:['warn','sell'],awards})}
 })
 export function skip({flags={},paid=[]}) {

@@ -311,3 +311,35 @@ test('the manager’s street trial begins over a live shop offer', async () => {
   const { shopAt } = await import('../world.js')
   assert.ok(shopAt(marketClay.places.stall)?.item)
 })
+
+test('Go cuts across town between two scenes, walks the last steps, and walks it all where it should', async () => {
+  const run = async (cuts, { fails = false, off = 300 } = {}) => {
+    const spec = { ...specs.find(q => q.id === 'reed'), cuts }, host = game(), log = []
+    host.travel = to => { log.push('walk ' + Math.round(distance(host.p, to))); Object.assign(host.p, { x: to.x, z: to.z }); to.arrival() }
+    const r = runtime(host, [spec])
+    assert.ok(r.start(spec.id))
+    await r.ready
+    const at = r.goal
+    Object.assign(host.p, { x: at.x + off, z: at.z })
+    host.cut = async (dest, name, line) => {
+      log.push('cut ' + name + ' ' + !!line)
+      if (fails) return false
+      r.depart()
+      Object.assign(host.p, { x: dest.x + 7, z: dest.z })
+      r.arrive()
+      return true
+    }
+    r.frame(.1)
+    assert.equal(r.line[2], 'Go')
+    r.advance()
+    for (let i = 0; i < 9; i++) await new Promise(done => setImmediate(done))
+    assert.ok(r.atGoal)
+    r.dispose()
+    return log
+  }
+  const { name } = reed.places.stall
+  assert.deepEqual(await run(true), ['cut ' + name + ' true', 'walk 7'])
+  assert.deepEqual(await run(true, { fails: true }), ['cut ' + name + ' true', 'walk 300'])
+  assert.deepEqual(await run(true, { off: 100 }), ['walk 100'])
+  assert.deepEqual(await run(undefined), ['walk 300'])
+})
