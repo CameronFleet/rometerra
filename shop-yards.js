@@ -18,6 +18,12 @@ export const yards = {
   // (between the two racks of shields; round the lamp, the paint pots and the two blocks)
   eastshields: (u, v) => (abs(u) <= 8 && within(v, 7, 8)) || (abs(u) <= 3 && within(v, 5, 8) && !(within(u, -2, 0) && v === 6)),
 }
+// Open street and square where living people stand for good: the passers-by walk round them. { a great building's id: [[u, v, metres round it]] }
+export const kept = {
+  rostra: [[-3.2, 7.2, 4.8]], // the listeners before the speaker (living-forum.js)
+  castor: [[10.95, -2.6, 1.8]], // the scales
+  tituspool: [[-11.5, 41.2, 3.4]], // the ball players
+}
 const c = cos(MILL.turn), s = sin(MILL.turn)
 const mill = (x, y, z) => { const a = x - MILL.x, b = z - MILL.z, X = abs(a * c - b * s), Z = a * s + b * c; return (X > 2.3 && abs(Z) < 0.2 && abs(y - 1.34) < 0.2) || (within(X, 0.5, 1.2) && hypot(y - 1.215, Z) < 0.72) }
 // A man at (X, 7.4) before a press; edge: where the post beside him ends; his hands lie past it.
@@ -32,6 +38,19 @@ const CUT = {
   'farm-fullery': [-10.2, -7.3, -4.4].map((X) => (x, y, z) => abs(x - X) < 0.95 && abs(z - 2.1) < 0.5 && y > 0.5 && (y > 0.83 || hypot(x - X, z - 2.1) < 0.45)),
   'farm-pottery': [(x, y, z) => { const r = hypot(x + 7.4, z - 1.4); return r < 0.37 ? y > 0.7 && y < 1.5 : abs(x + 7.4) < 0.6 && within(z, 0, 1.3) && within(y, 0.05, 1.85) && !(abs(r - 0.75) < 0.02 && y < 0.35) && abs(r - 0.4) > 0.02 }],
   'farm-twins': [(x, y, z) => abs(x - 4.2) < 0.6 && within(z, 3.4, 4.95) && within(y, 0, 2.5), (x, y, z) => hypot(x - 4.1, y - 1.1, z - 3.8) < 0.13 || hypot(x - 4.2, y - 0.5, z - 2) < 0.13],
+}
+// The vine of the Portico of Livia is bare in January: all of it that sways (its leaves) and the grapes go; stems and trellis stay.
+export const BARE = ['port-vine', 'port-livia-gate']
+export function bare({ tint, index, models }, versions) {
+  let k = 0
+  for (const id of BARE) for (const v of versions) {
+    const m = models[id]
+    if (!m?.[v]) continue
+    const [first, n] = m[v], leaf = (i) => ((tint[i * 4] | tint[i * 4 + 1] | tint[i * 4 + 2]) & 3) > 0
+    const grape = (i) => id === 'port-vine' && tint[i * 4 + 2] > tint[i * 4 + 1] + 12 && tint[i * 4] > tint[i * 4 + 1] + 12
+    for (let i = first; i < first + n; i += 3) if (index[i] !== index[i + 1] && (v === 'far' ? id === 'port-vine' : leaf(index[i]) || grape(index[i]))) (index[i + 1] = index[i + 2] = index[i]), k++
+  }
+  return k
 }
 // kit: a filled `room` (town-mesh.js). A triangle goes when all of it lies in one of the parts above. Returns how many went.
 export function carve({ pos, index, models }) {

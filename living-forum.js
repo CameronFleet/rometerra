@@ -137,7 +137,7 @@ routines.plead = {
     }
   },
   prop(q, o, put) { put('toga', o.X, o.y + 0.95 * q.size, o.Z, o.yaw, o.lean * 0.6, q.size) },
-  props(g, put) { put('settle', SCRIBE[0], HALL, SCRIBE[1], SCRIBE[2]) },
+  props(g, put) { put('scribeseat', SCRIBE[0], HALL, SCRIBE[1], SCRIBE[2]) },
 }
 const SCRIBE = [COURT - 1.85, -1.45, 0.75]
 
@@ -203,7 +203,7 @@ places.works = { ...about('works', 34), list: () => [
 makers.push((one, { W, PALE }) => {
   one('whiteman', (m) => m.lathe([[0.042, 0, 0, 0.85, 0xfff6e0], [0.042, 0.022, 0, 1, 0xfff6e0], [0.02, 0.036, 0, 1.05, 0xfff6e0], [0, 0.037]], 7))
   one('redman', (m) => m.lathe([[0.042, 0, 0, 0.85, 0x9a2f30], [0.042, 0.022, 0, 1, 0x9a2f30], [0.02, 0.036, 0, 1.1, 0x9a2f30], [0, 0.037]], 7))
-  one('settle', (m) => { m.box(0, 0.46, 0, 0.42, 0.07, 0.38, 0, 1, PALE); for (const x of [-0.16, 0.16]) for (const z of [-0.14, 0.14]) m.box(x, 0.21, z, 0.055, 0.43, 0.055, 0, 0.9, W) })
+  one('scribeseat', (m) => { m.box(0, 0.46, 0, 0.42, 0.07, 0.38, 0, 1, PALE); for (const x of [-0.16, 0.16]) for (const z of [-0.14, 0.14]) m.box(x, 0.21, z, 0.055, 0.43, 0.055, 0, 0.9, W) })
 })
 
 // ---- The spring of Juturna. One woman dips a jug over the kerb and fills the big pot beside her; another comes and goes with a pot on
@@ -290,7 +290,7 @@ makers.push((one, { BRONZE }) => {
 // in one pan, the other in the other, and he waits until the beam stands still. The table stands just clear of the open door.
 export const SCALES = [10.95, -2.95], TRY = 13, PIVOT = 1.66, ARM = 0.36
 const HANG = 0.42, REST_X = 0.46, light = (n) => n % 3 === 1
-routines.weigh = {
+routines.standard = {
   stay: [600, 900], works: true,
   at(q) { // the beam, moved on by q.t itself (a man alone has no group): what lies in the pans, and how it swings
     const w = (q.scales ||= { q: 0, n: 0, tilt: 0, v: 0, t: q.t, guest: false, held: false }), dt = clamp(q.t - w.t, 0, 0.1)
@@ -302,16 +302,16 @@ routines.weigh = {
   },
   pan(w, s, p = {}) { p.x = SCALES[0] + s * ARM * cos(w.tilt); p.y = PIVOT + s * ARM * sin(w.tilt) - HANG; p.z = SCALES[1]; return p }, // s -1: the standard's, 1: the other
   lies(w, s, p = {}) { // where the weight of that side is
-    const [on, off] = s < 0 ? [2.2, 11] : [5, 11], k = ease((w.q - on + 1) / 1) * (1 - ease((w.q - off) / 1)), pan = routines.weigh.pan(w, s)
+    const [on, off] = s < 0 ? [2.2, 11] : [5, 11], k = ease((w.q - on + 1) / 1) * (1 - ease((w.q - off) / 1)), pan = routines.standard.pan(w, s)
     p.x = mix(SCALES[0] + s * REST_X, pan.x, k); p.y = mix(0.92, pan.y + 0.02, k) + 0.12 * sin(PI * k); p.z = SCALES[1] + 0.2 * (1 - k); return p
   },
   pose(q, o) {
-    const w = routines.weigh.at(q), S = q.size
+    const w = routines.standard.at(q), S = q.size
     idle(q, o); o.lean = 0.16; o.armR = o.armL = -0.55; o.elbR = o.elbL = -0.7; o.outR = o.outL = 0.05
     for (const [s, on] of [[-1, 2.2], [1, 5]]) { // (his right hand serves the pan at -x: he looks along -z)
       const k = max(ease((w.q - on + 1.7) / 0.6) * (1 - ease((w.q - on - 0.15) / 0.6)), ease((w.q - 10.3) / 0.6) * (1 - ease((w.q - 12.1) / 0.6))), side = s < 0 ? -1 : 1
       if (k <= 0) continue
-      const p = routines.weigh.lies(w, s), A = { ...o }
+      const p = routines.standard.lies(w, s), A = { ...o }
       hand(o, side, { x: p.x, y: p.y + 0.14, z: p.z + 0.05 }, S)
       const m = { ...o }; Object.assign(o, A)
       for (const l of side > 0 ? ['armR', 'elbR', 'outR'] : ['armL', 'elbL', 'outL']) o[l] = mix(A[l], m[l], k)
@@ -322,13 +322,13 @@ routines.weigh = {
     else o.lean += 0.09 * abs(sin(w.q * 4)) * told // it will do
   },
   prop(q, o, put) {
-    const w = routines.weigh.at(q), [x, z] = SCALES
+    const w = routines.standard.at(q), [x, z] = SCALES
     put('trytable', x, SQUARE, z); put('beam', x, PIVOT, z, 0, 0, 1, w.tilt)
-    for (const s of [-1, 1]) { const p = routines.weigh.pan(w, s), g = routines.weigh.lies(w, s); put('pan', p.x, p.y, p.z); put(s < 0 ? 'standard' : 'brought', g.x, g.y, g.z) }
+    for (const s of [-1, 1]) { const p = routines.standard.pan(w, s), g = routines.standard.lies(w, s); put('pan', p.x, p.y, p.z); put(s < 0 ? 'standard' : 'brought', g.x, g.y, g.z) }
   },
 }
 places.castor = { ...about('castor', 24), list: () => [
-  { id: 'castor-weigh-1', x: SCALES[0] + 0.05, z: SCALES[1] + 0.82, y: SQUARE, yaw: PI, does: 'weigh', stays: true, first: true, look: man(WOOL, { hair: 0x8f8a84 }) },
+  { id: 'castor-weigh-1', x: SCALES[0] + 0.05, z: SCALES[1] + 0.82, y: SQUARE, yaw: PI, does: 'standard', stays: true, first: true, look: man(WOOL, { hair: 0x8f8a84 }) },
 ] }
 makers.push((one, { W, BRONZE, PALE }) => {
   one('trytable', (m) => { m.box(0, 0.79, 0, 1.24, 0.07, 0.52, 0, 1, PALE); for (const x of [-0.54, 0.54]) for (const z of [-0.2, 0.2]) m.box(x, 0.38, z, 0.08, 0.76, 0.08, 0, 0.85, W); m.box(0, 0.86, 0, 0.26, 0.06, 0.2, 0, 1, BRONZE); m.box(0, 1.25, 0, 0.045, 0.86, 0.045, 0, 1.05, BRONZE) })

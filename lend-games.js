@@ -231,7 +231,7 @@ makers.push(({ T, to, turnTo, noise, handAt, thing, finish, ease, mix }) => {
 const PIECES = BLOCK.bits, KNOCK = 0.62, HITS = 3, [BX, BZ] = BLOCK.mine
 stations.push({ id: 'rim', kind: 'rim', lot: 'eastshields', u: BX, v: BZ + 1.46, y: YARD, yaw: PI, near: (u, v) => abs(u - BX) < 2.6 && v > 3.6 && v < 7.6 })
 Object.assign(lookFrom, { rim: [1.3, 0.32, 9] })
-Object.assign(noise, { rim: [2300, 0.07, 0.34, 520], scrape: [900, 0.3, 0.08, 0] })
+Object.assign(noise, { rim: [2300, 0.07, 0.34, 520], boardslide: [900, 0.3, 0.08, 0] })
 makers.push(({ T, to, pace, noise, handAt, thing, finish, ease, mix }) => ({ rim: {
   start(c) { const th = thing(c.q.id); if (th.m >= PIECES) th.m = 0; th.off = 1; to('take') },
   step(c, dt) {
@@ -258,7 +258,7 @@ makers.push(({ T, to, pace, noise, handAt, thing, finish, ease, mix }) => ({ rim
     T.lx = mix(0.3, 0.06, turn); T.ly = top + 0.09; T.lz = mix(0.62, 0.74, turn) // (the left holds the piece, and turns the shield)
     if (on && f > 0.64 && b !== c.beat) { c.beat = b; th.n = (b % HITS) + 1; noise('rim', 0.75 + 0.12 * (b % HITS)); if (th.n === HITS) th.m = min(PIECES, th.m + 1), (th.n = 0), (th.off = 0) }
     if (!on && th.m >= PIECES) return to('look')
-    if (turn > 0 && !(th.off > 0)) noise('scrape')
+    if (turn > 0 && !(th.off > 0)) noise('boardslide')
     if (!on) th.off = max(turn, th.off || 0)
   },
   props(c, put) { if (!c.tool) return; const h = handAt(-1, 0.41); put('maul', h.x, h.y, h.z, c.yaw, c.at === 'work' ? -1.25 * (c.cock || 0) : 0) },

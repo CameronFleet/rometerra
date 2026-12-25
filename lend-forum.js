@@ -129,7 +129,7 @@ noise.pan = [2600, 0.12, 0.12, 0]
 parts.push(({ T, REST, to, pace, turnTo, noise, lotOf, leave, finish, ease, mix }) => ({
   steady: {
     moves: true,
-    start(c) { c.q1 = lotOf('castor')?.sim.people.find((q) => q.place.does === 'weigh'); if (!c.q1) return leave(); c.w = c.q1.place.R.at(c.q1); c.w.guest = true; to('work') },
+    start(c) { c.q1 = lotOf('castor')?.sim.people.find((q) => q.place.does === 'standard'); if (!c.q1) return leave(); c.w = c.q1.place.R.at(c.q1); c.w.guest = true; to('work') },
     end(c) { if (c.w) c.w.guest = c.w.held = false },
     step(c, dt) {
       const w = c.w, R = c.q1.place.R

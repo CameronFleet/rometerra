@@ -24,7 +24,7 @@ import { elevation } from './geography.js'
 import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
-import { carve } from './shop-yards.js'
+import { bare, carve } from './shop-yards.js'
 import * as gates from './kit-gates.js'
 import * as wall from './kit-wall.js'
 import * as temples from './kit-temples.js'
@@ -168,6 +168,7 @@ export function* buildKits(scene, cut, picks) {
     picks.push(m)
   }
   yield
+  bare(kit, ['far'])
   town = new Town({ root: scene, kit, things, near: { most: 16, reach: 110 }, mid: { reach: 0 }, triangles: 60000, name: 'kits', rigid: true, sights: true, dots: 60 })
   yield
 }
@@ -180,6 +181,7 @@ async function fetchNear(mine) {
     const p = m.take()
     if (p) mine.kit.fill('mid', p.mid), mine.kit.fill('near', p.near)
   }
+  bare(mine.kit, ['mid', 'near']) // (Livia's vine in January)
   carve(mine.kit) // (the workshops' still figures: living people stand there)
   mine.fill('near', {})
   mine.mid.reach = MID
