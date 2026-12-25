@@ -21,6 +21,7 @@ import { poolSteps, poolSize } from './crowd-pool.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
 import { kitOf, ask, buildKits, bathHall, bigHall, hallOf } from './kit-view.js'
+import { KEEPER, stallAt } from './kit-street.js'
 import { grow, plant, rootIn, bed } from './plants.js'
 import { sprout } from './sprouts.js'
 import { homeOf } from './houses.js'
@@ -2724,7 +2725,7 @@ function votives(scene, picks, cut) {
     const col = name.includes('Colossus')
     const metal = name.length % 3 ? 0x3b8071 : gold
     // A kit draws it (kit-view.js): the old drawing still takes its turns (statues' poses, numbered pieces), so nothing after it changes.
-    const kitted = !thing && kitOf(mark)
+    const kitted = kitOf(thing ? { id, thing: thing.kind } : mark)
     if (kitted) mute = true
     if (thing) {
       statues++ // (as above)
@@ -2800,7 +2801,7 @@ function votives(scene, picks, cut) {
     if (kitted) {
       mute = false
       pieces++
-      ask(kitted, { mark, id, x: g.position.x, z: g.position.z, yaw: g.rotation.y, scale: g.scale.x, road, stubs: porta && road ? oldWall(null, null, road) : [] })
+      ask(kitted, { mark, id, ...(thing && { thing: thing.kind }), x: g.position.x, z: g.position.z, yaw: g.rotation.y, scale: g.scale.x, road, stubs: porta && road ? oldWall(null, null, road) : [] })
       continue
     }
     const m = porta ? ashlar(batch(g)) : batch(g)
@@ -3263,8 +3264,13 @@ function* build(scene) {
     box(-149, 1.15, z, 4.45, 0.094, 0.094, trim, 0.18)
     prop(new T.Group(), 'bollard', -149, z, 4.75, 0.7, 2)
   }
+  const jars = kitOf({ id: 'jars' })
   for (let i = 0; i < 14; i++) {
     const z = i * 4 + 66 + az
+    if (jars) { // (a row of six where all six have room)
+      if ([0, 1, 2, 3, 4, 5].every((j) => lies(-146 + ax + (j % 3) * 1.07, z + Math.floor(j / 3) * 1.03, 1, 1))) ask(jars, { id: 'jars', x: -145 + ax, z, yaw: 0, scale: 1 })
+      continue
+    }
     for (let j = 0; j < 6; j++)
       if (lies(-146 + ax + (j % 3) * 1.07, z + Math.floor(j / 3) * 1.03, 1, 1)) vase(-146 + ax + (j % 3) * 1.07, 0, z + Math.floor(j / 3) * 1.03, 0.46, j % 2 ? brick : trim)
   }
@@ -3300,6 +3306,12 @@ function* build(scene) {
     const g = new T.Group()
     g.position.set(q.x, 0, q.z)
     g.rotation.y = q.yaw
+    const kitted = kitOf({ id: q.kind })
+    if (kitted) {
+      pieces++
+      ask(kitted, { id: q.kind, x: q.x, z: q.z, yaw: q.yaw, scale: 1 })
+      continue
+    }
     drawShrine({ ...kit, ...kit.colours }, q.kind)
     const lares = q.kind === 'lares',
       mesh = batch(g)
@@ -3485,6 +3497,12 @@ function* build(scene) {
     // B2: the gang's patch is marked as it was: a daubed slogan on a stub of plastered wall, their colour on a pole and
     // a brazier. Places outside the gangs keep a name board. The fighter's own label says who he is.
     const gang = !zone.model
+    const kitted = kitOf({ id: 'zone', zone })
+    if (kitted) {
+      pieces++
+      ask(kitted, { id: 'zone', zone, x: zone.x + sx, z: zone.z + sz, yaw: 0, scale: 1 })
+      continue
+    }
     const tint = zone.side ? 0x2c6e8c : 0xa8322a
     if (gang) {
       box(0, 0.95, 0, 4.6, 1.9, 0.4, 0xd9c3a0)
@@ -3655,14 +3673,15 @@ function* streetLife(scene, lanes) {
     }
     if (q.kind === 'stall') {
       const vendor = local('vendor')
-      vendor.g.position.set(x + 0.83, 0.067, z + 1.69)
-      vendor.g.rotation.y = -0.54
+      const sells = kitOf({ id: 'stall' }) && stallAt(x, z)
+      vendor.g.position.set(x + (sells ? KEEPER[0] : 0.83), 0.067, z + (sells ? KEEPER[1] : 1.69))
+      vendor.g.rotation.y = sells ? 0 : -0.54
       scene.add(vendor.g)
       workers.push({ a: vendor, x, z, job: 'vendor' })
       calls.push({
         x,
         z: z + 1.45,
-        text: ['Fresh figs!', 'Sweet dates!', 'Try the pears!'][calls.length % 3],
+        text: sells ? sells[3] : ['Fresh figs!', 'Sweet dates!', 'Try the pears!'][calls.length % 3],
       })
     }
     if (['oven', 'kiln', 'still', 'forge'].includes(q.kind)) smoke.push([x, 3.1, z]) // M2: the forge smokes

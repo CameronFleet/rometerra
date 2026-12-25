@@ -474,3 +474,15 @@ The temple of Castor.
 | castorScales | A weight is tried against the standard in a balance with two pans. | Likely | The balance itself is general knowledge; we found no page that tells how weights were tried here. |
 
 Invented: the keeper, his table before the door, that every third weight is too light, and that Lucius steadies the pans. The temple shown is the one of AD 6; an older one stood here in 49 BC (see the building’s own notes).
+
+## In the streets: stalls, statues, fountains, shrines, workplaces
+
+What stands about between the buildings ([kit-street.js](kit-street.js)). No game text tells any of it; the stall keepers call two or three words.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| stallGoods | Stalls in the open that sell cloth, pots and bread | Known from a painting at Pompeii, before AD 79 | A panel from the house of Julia Felix (Naples, inv. 9063): cloth, pots and pans, and bread sold before a colonnade, [Pompeii in Pictures, II.4.3](https://pompeii.pictures/R2/2%2004%2003%20quickie.htm). |
+
+General knowledge, no page opened for it: round loaves marked in wedges, as found at Pompeii; street fountains made of a few stone slabs held by iron, with a stone at the back and a face or jug that spouts (Pompeii, and later than 49 BC in most cases); the two dancing Lares with drinking horns and the painted snakes; what the gods hold (Jupiter his bolt and sceptre, Hercules club and lion’s skin, Isis her rattle, the Mother of the Gods her crown of towers and lions, Hope a bud); a loom with clay weights.
+
+Invented: where each stall stands, what it sells, its keeper and his call; the silver on the bankers’ stall; the look of every statue (a temple’s god stands for it in the street where the building itself isn’t drawn); which spout a fountain has; the red writing on the boundary stones and the notice board (lines, no words); the gangs’ walls and the name boards; the banners. The statue of the deified Caesar with his star is far later than January 49 BC, like his temple.
