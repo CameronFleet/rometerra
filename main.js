@@ -983,7 +983,7 @@ function guidance() {
     const text = to ? walkRange(d) : goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z)) + ' · ' + Math.round(d) + ' m'
     if (range.textContent !== text) range.textContent = text
   }
-  marker.hidden = !!((!to && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6)
+  marker.hidden = !!((!to && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6 || lend.active())
   if (marker.hidden) return
   const [x, y, z] = view.screen(goal, goal.inspect ? 1.2 : 3.6)
   const cx = innerWidth / 2,
@@ -1154,7 +1154,9 @@ function log(msg) {
   el.append(row)
   while (el.children.length > 2) el.firstChild.remove()
 }
+let handsFull = () => false, waiting = [] // a new quest is told when his hands are free (lend.js)
 function notify(msg, duration = 2900) {
+  if (/^New quest/.test(msg) && handsFull()) return void waiting.push([msg, duration])
   const el = $('#notice')
   // The long one (a quest's rewards) takes its turn at the top; a small one waits for it to finish.
   // The long one stays for as long as its words take to read; after 5.2 seconds it goes when he walks on.
@@ -1287,6 +1289,7 @@ import('./aerarium-view.js').then((m) => m.aerariumHook({ s, p, view, m1, save, 
 const race = circusStage({ tune: music.racing, s, p, menu: (k) => menu(k), view, m1, travel, save, hud, notify, display, speak, panel, btn, close, busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active(), halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // races: the Circus Maximus
 const balnea = bathStage({ s, p, view, travel, save, hud, notify, sound, refresh: () => sk.refresh(), busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active() || sand.active() || !!cutsceneActive(), moving: () => path.length > 0 || steering }) // the great baths
 const lend = lendDoor({ p, view, travel, hud, notify, sound, audio, busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active() || sand.active() || !!cutsceneActive() || balnea.active(), page: () => !!page && playing, fight: () => !!patrol.fighting || !!work || duel.active() || legion.active() || sand.active() || !!cutsceneActive() || balnea.active(), moving: () => path.length > 0 || steering }) // (fetched when he first comes near)
+handsFull = lend.active
 // M3: getting about between Rome and Ostia. busy(): a fight he cannot leave by barge.
 const about = gettingAbout({
   s, p, view, notices, save, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank,
@@ -3741,6 +3744,7 @@ function loop(t) {
   try { sand.frame(blocking() ? 0 : dt) } catch (e) { console.warn(e), sand.fail() } // games: a fault ends the bout, never the city
   try { balnea.frame(dt) } catch (e) { console.warn(e), balnea.end() } // the great baths: a fault puts him back on dry land
   try { lend.frame(dt) } catch (e) { console.warn(e), lend.end() }
+  if (waiting.length && !handsFull()) notify(...waiting.shift())
   mp.frame(t / 1000, dt, duel.active())
   view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.fighting?.e)
   try { sand.after(dt) } catch (e) { console.warn(e), sand.fail() } // games: the figures to choose from, over the city's picture

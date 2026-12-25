@@ -47,7 +47,9 @@ export function reach(side, x, y, z, lean, twist) { // side: 1 the left, -1 the 
 // ---- The places. u, v: where he stands, in the lot's metres; yaw: the way he looks there; near(u, v): may he start from here?
 const NAV = { x: 55.625, z: 31.875 }
 // How far from the lot's edge the hull is at height y, and v along it (kit-porticoes.js `ship`, its lower planks).
-export const hull = (y, v) => { const a = min(0.98, abs(v) / 20.5), w = (1 - a ** 3.2) ** 0.7; return 2.1 + w * (0.1 + (0.56 * (y - 0.95)) / 1.28) }
+// Its planks run straight from rib to rib, 14 to a side (41 m): [how far, how much it turns there].
+const RIB = 41 / 14, rib = (y, v) => { const a = min(1, abs(v) / 20.5), keel = 0.95 + 2.2 * a ** 7, top = 4.5 + 2.3 * a ** 5; return 2.1 + (1 - a ** 3.2) ** 0.7 * (0.1 + (0.56 * (y - keel)) / (top - keel) / 0.36) }
+export const hull = (y, v) => { const i = floor((v + 20.5) / RIB) * RIB - 20.5, g = rib(y, i), h = rib(y, i + RIB); return [g + ((h - g) * (v - i)) / RIB, (h - g) / RIB] }
 const LONG = 3.3 // metres of seam
 const seamV = (q, m) => q.e * (9.5 + m)
 const HUB = { y: 1.05, z: -NAV.z + 0.9 }, GRIP = 0.66, HAUL = 2, HEAVES = 7 // the windlass: its axle, where on the bar he holds it, metres the timber comes
@@ -59,9 +61,9 @@ export const stations = [
   ...[5, 7].map((i) => { const m = -48.125 + 8 * i; return { id: 'windlass' + i, kind: 'windlass', lot: 'navalia', m, u: m + 1, v: HUB.z + 1.1, yaw: PI, near: (u, v) => abs(u - m - 0.8) < 3 && v < -NAV.z + 5.4 && v > -NAV.z } }),
   ...TABLES.map(([s, v], i) => ({ id: 'sort' + i, kind: 'sort', lot: 'diribitorium', s, u: s * 76.98, v, yaw: (s * PI) / 2, near: (a, b) => abs(b - v) < 3 && abs(a - s * 76.2) < 2.6 })),
   ...WAYS.map(({ s, m, group }) => ({ id: 'vote' + s, kind: 'vote', lot: 'northvote', s, m, group, u: s * 13.7, v: m - 5 * s, yaw: s > 0 ? 0 : PI, near: (u, v) => abs(u - s * 14) < 3.4 && abs(v - m + 3.4 * s) < 6 })),
-  ...Object.entries(SEATS).flatMap(([lot, list]) => list.map((at) => { const q = seat(lot, 0, at), back = 0.08, c = cos(q.yaw), n = sin(q.yaw), u = q.x + n * 0.85, v = q.z + c * 0.85; return { id: `sit-${lot}-${at}`, kind: 'sit', lot, u, v, yaw: q.yaw, on: { u: q.x + n * back, v: q.z + c * back, y: q.y }, near: (a, b) => hypot(a - u, b - v) < 4 } })),
+  ...Object.entries(SEATS).flatMap(([lot, list]) => list.map((at) => { const q = seat(lot, 0, at), back = 0.08, c = cos(q.yaw), n = sin(q.yaw), u = q.x + n * 0.85, v = q.z + c * 0.85; return { id: `sit-${lot}-${at}`, kind: 'sit', lot, u, v, yaw: q.yaw, lens: at > 0.6 ? -1 : 1, on: { u: q.x + n * back, v: q.z + c * back, y: q.y }, near: (a, b) => hypot(a - u, b - v) < 4 } })),
 ]
-const lookFrom = { caulk: [-1.75, 0.22, 9], windlass: [2.2, 0.5, 13, 0.15], sort: [-1.95, 0.42, 10.5], vote: [-2.35, 0.34, 11], cast: [-2.2, 0.08, 11.5], sit: [0.5, 0.2, 11] } // the lens: turned from the way he looks (minus: on his right), tilt, distance, and how far the picture moves up
+export const lookFrom = { caulk: [-2, 0.3, 7], windlass: [2.2, 0.5, 13, 0.15], sort: [-1.95, 0.42, 10.5], vote: [-2.35, 0.34, 11], cast: [-2.2, 0.08, 11.5], sit: [-2.65, 0.5, 8], balbus: [-2.85, 0.74, 8.5, -0.1] } // the lens: turned from the way he looks (minus: on his right), tilt, distance, and how far the picture moves up
 
 export function lendStage(ctx) {
   const { p, view } = ctx
@@ -222,12 +224,14 @@ export function lendStage(ctx) {
   const bendDown = (k, side = 0) => { T.lean = 0.95 * k; T.hipR = T.hipL = -0.75 * k; T.kneeR = T.kneeL = 1.25 * k; T.twist = side * 0.5 * k; T.nod = 0.1 * k }
   const near = (u, v, r, but) => lotOf(cur?.o.id)?.sim.people.some((q) => q !== but && hypot(q.x - u, q.z - v) < r)
 
-  // Where a hand is, in the lot's metres, as it was drawn last: the lens' picture and the tool agree to a frame.
+  // Where a hand is, in the lot's metres, as it is now.
   const hand = { x: 0, y: 0, z: 0 }
-  function handAt(side) {
-    const j = view.hero?.joints?.[side > 0 ? 2 : 0], e = j?.matrixWorld?.elements, o = lotOf(cur.o.id)
+  function handAt(side, far = 0.3) {
+    const j = view.hero?.joints?.[side > 0 ? 2 : 0]
+    j?.updateWorldMatrix?.(true, false) // (this frame's arm, not the last one's: the mallet swings fast)
+    const e = j?.matrixWorld?.elements, o = lotOf(cur.o.id)
     let X = p.x, Y = 1.2, Z = p.z
-    if (e) (X = e[12] - 0.3 * e[4]), (Y = e[13] - 0.3 * e[5]), (Z = e[14] - 0.3 * e[6])
+    if (e) (X = e[12] - far * e[4]), (Y = e[13] - far * e[5]), (Z = e[14] - far * e[6])
     ;[hand.x, hand.z] = within(cur.o, X, Z)
     hand.y = Y - (o?.base || 0)
     return hand
@@ -274,7 +278,7 @@ export function lendStage(ctx) {
         if (!c.tools) return
         const h = handAt(1), d = c.yaw
         put('iron', h.x, h.y, h.z, d, c.at === 'work' ? -0.35 : 0.3)
-        const r = handAt(-1)
+        const r = handAt(-1, 0.41)
         put('mallet', r.x, r.y, r.z, d, c.at === 'work' ? -PI / 2 + 0.1 - 0.85 * (c.cock || 0) : 0.2)
       },
     },
@@ -453,9 +457,9 @@ export function lendStage(ctx) {
         if (q.lot !== id) continue
         const th = thing(q.id), busyHere = cur?.q === q ? cur : null
         if (q.kind === 'caulk') {
-          const Y = 1.5
-          for (let a = 0; a < th.m; a += 0.4) { const w = min(0.5, th.m - a), v = seamV(q, a + w / 2 - 0.25); put('tar', q.s * (NAV.x - hull(Y, v) - 0.02), Y, v, 0, 0, w < 0.5 ? max(0.12, w / 0.5) : 1) }
-          for (let a = th.m; a < LONG - 0.05; a += 0.96) { const w = min(1, LONG - a), v = seamV(q, a + w / 2); put('rope', q.s * (NAV.x - hull(Y, v) - 0.01), Y, v, 0, 0, w) } // (the tow that waits in the open seam)
+          const Y = 1.5, seam = (kind, y, v, w) => { const [far, turn] = hull(y, v); put(kind, q.s * (NAV.x - far + 0.005), y, v, -q.s * atan2(turn, 1), 0, w) } // (they lie in the planks, a finger proud)
+          for (let a = 0; a < th.m; a += 0.4) { const w = min(0.5, th.m - a), v = seamV(q, a + w / 2 - 0.25); seam('tar', Y, v, w < 0.5 ? max(0.12, w / 0.5) : 1) }
+          for (let a = th.m; a < LONG - 0.05; a += 0.48) { const w = min(0.5, LONG - a), v = seamV(q, a + w / 2); seam('rope', Y, v, w) } // (the tow that waits in the open seam)
           if (!busyHere?.tools) put('mallet', q.s * (NAV.x - 2.75), FLOOR + 0.07, seamV(q, 0) - 0.14, q.yaw + 0.5, 0), put('iron', q.s * (NAV.x - 2.78), FLOOR + 0.04, seamV(q, 0) + 0.2, q.yaw - 0.3, 0)
           put('pitch', q.s * (NAV.x - 2.7), FLOOR, seamV(q, -0.75), 0, 0)
         }
@@ -548,7 +552,7 @@ export function lendStage(ctx) {
         c.last = w
         p.lift = c.y - SOLE
         if (view.hero && view.hero.pose !== him) view.hero.pose = him
-        const [turn, tilt, far, lift] = lookFrom[c.at] || lookFrom[c.kind], face = c.o.yaw + c.yaw
+        const [turn, tilt, far, lift] = lookFrom[c.at] || lookFrom[c.q.lot] || lookFrom[c.kind], face = c.o.yaw + c.yaw
         if (still()) view.aimLens?.({ yaw: view.yaw ?? 0, pitch: home?.[1] ?? 0.28, zoom: view.distance ?? 14, face }) // (less motion asked for: the lens stays where he has it)
         else view.aimLens?.({ yaw: c.o.yaw + c.q.yaw + turn * (c.q.lens || 1), pitch: tilt, zoom: innerWidth > innerHeight ? far * 1.1 : far, rate: 1.8, lift: innerWidth > innerHeight ? 0.14 : lift || 0, face })
       }

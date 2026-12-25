@@ -542,7 +542,7 @@ export const ROUTINES = {
     },
   },
 }
-const SHOW = 36, SONG = 28.5 // seconds from one beginning to the next, and how long they play
+export const SHOW = 36, SONG = 28.5 // seconds from one beginning to the next, and how long they play
 function idle(q, o) {
   const u = q.t * 0.5 + q.seed
   o.hipR = 0.03; o.hipL = -0.03

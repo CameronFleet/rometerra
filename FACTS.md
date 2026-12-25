@@ -335,4 +335,6 @@ What the people in these five buildings do, and what Lucius can do with them (li
 | odeumShow | Music and contests in the Odeum. | Known | [Odeon of Domitian](https://en.wikipedia.org/wiki/Odeon_of_Domitian). Beating time with the foot: [Scabellum](https://en.wikipedia.org/wiki/Scabellum); ours has no instrument. |
 | clapping | An audience claps, even in rhythm. | Known a century later | Suetonius, Nero 20: groups called the Bees, the Tiles and the Bricks learned the Alexandrian ways of clapping. [Translation](https://www.poetryintranslation.com/PITBR/Latin/Suetonius6.php). |
 
-Invented: everybody shown at work; that a passer-by may lend a hand; the timber on the windlass and how far it comes; the three heaps, the number of tablets and the piles; the clerks with tally boards; holding the tablet up before it goes into the basket, and the way down from the plank; the rehearsals, the bowing and what is played; sitting on the front row, which had its own rules about who might.
+The voters, the sorters and the clerks are men: only male citizens voted (general knowledge, no page opened).
+
+Invented: everybody shown at work; the listeners on the rows and how many come; that a passer-by may lend a hand; the timber on the windlass and how far it comes; the three heaps, the number of tablets and the piles; the clerks with tally boards; holding the tablet up before it goes into the basket, and the way down from the plank; the rehearsals, the bowing and what is played; sitting on the front row, which had its own rules about who might.

@@ -47,6 +47,11 @@ const diribitorium = () => [
     { id: 'diribitorium-write-' + (15 + i), x: x + 2.35, z: 6.3, y: FLOOR, yaw: -PI / 2, does: 'write', stays: true, stands: true, look: man([WOOL, GREEN, GOLD, WINE][i]), first: i === 1 },
   ]),
   ...[-45.4, 14.6].map((x, i) => ({ id: 'diribitorium-count-' + (19 + i), x: x - 0.1, z: -3.3, y: FLOOR + 0.05, yaw: PI, does: 'count', stays: true, low: true, on: [[x - 0.55, 0.36, -3.85], [x + 0.35, 0.36, -3.85]], look: man([WINE, 0xb5623a][i]) })),
+  ...[-35.6, 4.4, 44.4].flatMap((x, i) => [
+    { id: 'diribitorium-count-' + (31 + i), x: x + 0.1, z: 7.2, y: FLOOR + 0.05, yaw: PI, does: 'count', stays: true, low: true, on: [[x - 0.35, 0.36, 6.66], [x + 0.55, 0.36, 6.66]], look: man([GOLD, WINE, BLUE][i]) },
+    { id: 'diribitorium-write-' + (41 + i), x: x + 2.35, z: 6.3, y: FLOOR, yaw: -PI / 2, does: 'write', stays: true, stands: true, look: man([RED, WOOL, GREEN][i]) },
+  ]),
+  ...[-25.4, -5.4, 34.6, 54.6].map((x, i) => ({ id: 'diribitorium-count-' + (51 + i), x: x - 0.1, z: -3.3, y: FLOOR + 0.05, yaw: PI, does: 'count', stays: true, low: true, on: [[x - 0.55, 0.36, -3.85], [x + 0.35, 0.36, -3.85]], look: man([GREEN, RED, GOLD, BLUE][i]) })),
   // baskets full of tablets, from the front to the tables
   ...[[-32, 20, -74, 0, GREEN], [-12, 20, -36, -14, RED], [14, 20, 40, -15, BLUE], [34, 20, 74, -1, GOLD]].map(([a, b, c, d, hue], i) => ({ id: 'diribitorium-carry-' + (21 + i), x: a, z: b, y: FLOOR, yaw: PI, does: 'carry', load: 'basket', path: [[a, b], [c, d]], look: man(hue) })),
   ...[[30, -10, 54, -10], [-30, -16, -62, -16], [-6, 15, 8, 15]].map(([a, b, c, d], i) => ({ id: 'diribitorium-sweep-' + [13, 25, 26][i], x: a, z: b, y: FLOOR, yaw: PI / 2, does: 'sweep', path: [[a, b], [c, d]], look: man([WINE, BLUE, GREEN][i]) })),
@@ -58,14 +63,14 @@ const diribitorium = () => [
 const pens = (s, m) => (u, d, y = FLOOR) => [s * (18.125 - d), +(m + s * u).toFixed(2), y]
 const voters = (s, m, n, from) => {
   const p = pens(s, m), line = [p(1.3, 1.7, 1.07), p(1.45, 3.1), p(-0.6, 3.5), p(-7.4, 3.5), p(-7.9, 1.75), p(-2.6, 1.7, 0.2), p(0.3, 1.7, 1.05)]
-  return Array.from({ length: n }, (_, i) => { const [x, z, y] = pens(s, m)(1.3 - 0.95 * i, 1.7, i === 0 ? 1.07 : max(FLOOR, 1.07 - 0.29 * 0.95 * i)); return { id: `northvote-vote-${from + i}`, x, z, y, yaw: s > 0 ? 0 : PI, does: 'vote', stays: true, with: i ? `northvote-vote-${from}` : undefined, line, look: i % 3 === 1 ? gown(HUES[i % 7]) : man(HUES[(i + s + 7) % 7]), first: i < 3 } })
+  return Array.from({ length: n }, (_, i) => { const [x, z, y] = pens(s, m)(1.3 - 0.95 * i, 1.7, i === 0 ? 1.07 : max(FLOOR, 1.07 - 0.29 * 0.95 * i)); return { id: `northvote-vote-${from + i}`, x, z, y, yaw: s > 0 ? 0 : PI, does: 'vote', stays: true, with: i ? `northvote-vote-${from}` : undefined, line, look: man(HUES[(i + s + 7 + from) % 7]), first: i < 3 } })
 }
 const northvote = () => [
   ...[[-1, -33], [-1, 33], [1, -33], [1, 33]].map(([s, m], i) => { const [x, z] = pens(s, m)(4.1, 1.7); return { id: 'northvote-write-' + [1, 2, 7, 8][i], x, z, y: 0.66, yaw: s > 0 ? PI : 0, does: 'write', stays: true, desk: 1.08, look: man(WOOL), first: i === 1 } }),
-  ...voters(-1, 33, 7, 21), ...voters(1, 55, 7, 31),
+  ...voters(-1, 33, 7, 21), ...voters(1, 55, 7, 31), ...voters(-1, -11, 6, 61), ...voters(1, -33, 6, 71), // (citizens: men)
   // the next in their lanes
-  ...[62, 63.1, 64.3, 65.3, 66.5].map((z, i) => ({ id: 'northvote-wait-' + (41 + i), x: -6.4 + 0.12 * (i % 2), z, y: FLOOR, yaw: PI, does: 'wait', stays: true, look: i === 2 ? gown(0x9fc0c4) : man(HUES[(i + 2) % 7]) })),
-  ...[38, 39.2, 40.2, 41.4].map((z, i) => ({ id: 'northvote-wait-' + (51 + i), x: 6.4 - 0.12 * (i % 2), z, y: FLOOR, yaw: PI, does: 'wait', stays: true, look: i === 1 ? gown() : man(HUES[(i + 4) % 7]) })),
+  ...[62, 63.1, 64.3, 65.3, 66.5].map((z, i) => ({ id: 'northvote-wait-' + (41 + i), x: -6.4 + 0.12 * (i % 2), z, y: FLOOR, yaw: PI, does: 'wait', stays: true, look: man(HUES[(i + 2) % 7]) })),
+  ...[38, 39.2, 40.2, 41.4].map((z, i) => ({ id: 'northvote-wait-' + (51 + i), x: 6.4 - 0.12 * (i % 2), z, y: FLOOR, yaw: PI, does: 'wait', stays: true, look: man(HUES[(i + 4) % 7]) })),
   { id: 'northvote-walk-13', x: 0.2, z: 40, y: FLOOR, yaw: PI, does: 'walk', path: [[0.2, 40], [0.2, -60]], look: gown() },
   { id: 'northvote-walk-14', x: -9.6, z: -60, y: FLOOR, yaw: 0, does: 'walk', path: [[-9.6, -60], [-9.6, 30]], look: man(BLUE) },
   { id: 'northvote-sweep-15', x: 10.8, z: 74, y: FLOOR, yaw: PI, does: 'sweep', path: [[10.8, 74], [10.8, 64]], look: man(WINE) },
