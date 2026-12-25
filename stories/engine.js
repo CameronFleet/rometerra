@@ -85,6 +85,10 @@ function draft(s, id, book) {
   return { copy, ledger, slot, q }
 }
 
+function publish(s, copy) {
+  for (const [k, v] of Object.entries(copy)) if (v !== s[k]) s[k] = v
+}
+
 // The old reader graduates on either a positive position OR a done marker.
 // Keep both private until the player has actually left the First Day.
 function move(s, q, slot, at, done = false) {
@@ -112,7 +116,7 @@ export function begin(s, id, source = undefined) {
   move(s, q, slot, first.at)
   if (first.safe) slot.check = first.at
   if (!section(copy) || !beforeWrite(s, source)) return false
-  Object.assign(s, copy)
+  publish(s, copy)
   return true
 }
 export { begin as start }
@@ -129,7 +133,7 @@ export function checkpoint(s, id, data) {
   if (!action) return false
   const { copy, slot, q } = draft(s, id, book)
   if (!park(s, q, slot, action, data) || !section(copy)) return false
-  Object.assign(s, copy)
+  publish(s, copy)
   return true
 }
 
@@ -165,6 +169,6 @@ export function act(s, id, action, token, evidence = {}) {
     if (paid) result.award = a.award
     else result.repeat = true
   }
-  Object.assign(s, copy)
+  publish(s, copy)
   return result
 }

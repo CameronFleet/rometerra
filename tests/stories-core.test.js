@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh } from '../game.js'
+import { fresh, restore } from '../game.js'
+import { saveFile } from '../mapsave.js'
 import { registerStories, registerStory, begin, current, goal, act, checkpoint } from '../stories/engine.js'
 import { settleOnce } from '../stories/store.js'
 
@@ -93,7 +94,7 @@ test('settleOnce carries change and pays each part once without replacing unrela
   const award = { denarii: 5, asses: 5, items: { bread: 2 }, kit: ['cap', 'linen'], xp: { Oratory: 12 },
     papers: ['letter'], unlocks: ['door'] }
   const raw = JSON.stringify(s)
-  for (const bad of [{ items: { other: 2 } }, { kit: ['no'] }, { xp: { Other: 1 } }, { asses: -1 }, { denarii: 1e17 }, { gold: 1 }]) {
+  for (const bad of [{ items: { other: 2 } }, { kit: ['no'] }, { kit: null }, { xp: { Other: 1 } }, { asses: -1 }, { denarii: 1e17 }, { gold: 1 }]) {
     assert.equal(settleOnce(s, 'job:fee', { ...award, ...bad }).paid, false)
     assert.equal(JSON.stringify(s), raw)
   }
@@ -144,4 +145,35 @@ test('broken ledgers and orphaned records are refused, including on payment', ()
   delete s.receipts
   assert.equal(begin(s, 'broken'), false)
   assert.equal(s.receipts, undefined)
+})
+
+test('a kit grant keeps every stored and worn copy, including identical pieces', () => {
+  const s = fresh()
+  s.kit.owned.push('linen')
+  s.kit.stored = ['linen']
+  assert.ok(settleOnce(s, 'job:kit', { kit: ['linen', 'boots'] }).paid)
+  assert.deepEqual(s.kit.owned, ['linen', 'tunic', 'linen', 'boots'])
+  const back = restore(JSON.stringify(saveFile(s)), null)
+  assert.deepEqual(back.kit, s.kit)
+  assert.equal(back.receipts.stories.paid['job:kit'], 1)
+})
+
+test('a First Day checkpoint resumes after graduation without writing to old fields', () => {
+  registerStory(spec('post'))
+  const s = fresh()
+  Object.defineProperty(s, 'watch', { writable: false })
+  Object.defineProperty(s, 'intro', { value: 4, enumerable: true, configurable: true, writable: false })
+  assert.ok(begin(s, 'post'))
+  assert.ok(act(s, 'post', 'ask', 0).ok)
+  assert.ok(checkpoint(s, 'post', { note: 'parked' }))
+  assert.equal(s.quests['st-post'].at, 0)
+  assert.equal(s.receipts.stories.slots.post.data.at, 20)
+  const back = restore(JSON.stringify(saveFile(s)), null)
+  assert.equal(back.intro, 4)
+  delete back.intro
+  back.graduate = true
+  assert.equal(current(back, 'post').id, 'pick')
+  assert.ok(act(back, 'post', 'pick', 1, { choice: 'blue' }).ok)
+  assert.deepEqual(back.quests['st-post'], { at: 20, flags: { pick: 'blue' }, done: true })
+  assert.deepEqual(back.receipts.stories.slots.post.data, { note: 'parked' })
 })

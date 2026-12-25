@@ -52,6 +52,7 @@ const ids = (a, known) => Array.isArray(a) && a.every(known) && new Set(a).size 
 const amounts = (o, table) => plain(o) && Object.entries(o).every(([k, n]) => Object.hasOwn(table, k) && count(n))
 export function validAward(a) {
   return only(a, ['denarii', 'asses', 'items', 'kit', 'xp', 'papers', 'unlocks']) &&
+    Object.values(a).every((v) => v != null) &&
     count(a.denarii ?? 0) && count(a.asses ?? 0) &&
     amounts(a.items ?? {}, items) && amounts(a.xp ?? {}, skills) &&
     ids(a.kit ?? [], (k) => name(k) && Object.hasOwn(equipment, k)) &&
@@ -81,11 +82,12 @@ export function settleOnce(s, key, award, source = undefined) {
       patch[field][k] = total
     }
   }
-  const union = (a, b) => [...new Set([...a, ...b])]
-  if (award.kit) patch.kit = { ...s.kit, owned: union(s.kit.owned, award.kit) }
+  // A stored piece and another worn copy can share an ID (kit.js).
+  const addNew = (a, b) => [...a, ...b.filter((k) => !a.includes(k))]
+  if (award.kit) patch.kit = { ...s.kit, owned: addNew(s.kit.owned, award.kit) }
   for (const [field, max] of [['papers', 500], ['unlocks', 200]]) {
     if (!award[field]) continue
-    patch[field] = union(s[field], award[field])
+    patch[field] = addNew(s[field], award[field])
     if (patch[field].length > max) return refused
   }
   patch.receipts = { ...s.receipts, stories: { ...book, paid: { ...book.paid, [key]: 1 } } }
