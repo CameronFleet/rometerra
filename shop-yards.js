@@ -29,6 +29,7 @@ export const kept = {
   rostra: [[-3.2, 7.2, 4.8]], // the listeners before the speaker (living-forum.js)
   castor: [[10.95, -2.6, 1.8]], // the scales
   tituspool: [[-11.5, 41.2, 3.4]], // the ball players
+  villa: [[-7.3, 0.9, 2.4], [-4.6, 4.2, 2.6]], // the recruits' line before the clerk's table (living-homes.js)
 }
 const c = cos(MILL.turn), s = sin(MILL.turn)
 const mill = (x, y, z) => { const a = x - MILL.x, b = z - MILL.z, X = abs(a * c - b * s), Z = a * s + b * c; return (X > 2.3 && abs(Z) < 0.2 && abs(y - 1.34) < 0.2) || (within(X, 0.5, 1.2) && hypot(y - 1.215, Z) < 0.72) }
