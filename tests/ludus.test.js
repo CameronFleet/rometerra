@@ -44,7 +44,8 @@ test('nothing else of the city has changed: plan, server’s table, and every ot
   for (let x = Math.ceil(x0); x <= x1; x++) for (let z = Math.ceil(z0); z <= z1; z++) if (now.walkable(x, z) !== old.walkable(x, z) && !here.has(x + ',' + z)) bad.push([x, z])
   // (but for where the standing figures of Caracalla's baths stood: exactly those metres, and every one of them open now)
   const bath = new Set(opened85.map(String))
-  assert.deepEqual(bad.filter((q) => !bath.has(String(q)) || !now.walkable(...q)), [])
+  // (and the yards of the workshops whose people work, shop-yards.js: open ground now)
+  assert.deepEqual(bad.filter((q) => !(bath.has(String(q)) || now.atWorkshop(...q)) || !now.walkable(...q)), [])
 })
 test('all of it can be reached: the sand, the four corner courts and their covered ways', () => {
   for (const q of cells) if (q.is) assert.ok(way(now, q, now.sites.gaius), `${q.x},${q.z}`)
