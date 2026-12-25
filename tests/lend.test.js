@@ -131,7 +131,7 @@ test('an arm puts the hand where it is wanted', () => {
 })
 
 test('Stop says how: every work he can stop has its own words, short enough for the button', async () => {
-  const all = Object.assign({}, ...(await Promise.all(['living', 'shops', 'quay'].map(async (k) => (await import(`../quests/text-${k}.js`)).text.halt))))
+  const all = Object.assign({}, ...(await Promise.all(['living', 'shops', 'quay', 'forum', 'baths', 'walks', 'games'].map(async (k) => (await import(`../quests/text-${k}.js`)).text.halt))))
   for (const kind of new Set(stations.map((q) => q.kind))) if (kind !== 'sit') assert.ok(all[kind], kind)
   for (const [kind, line] of Object.entries(all)) assert.ok(line.length <= 16, `${kind}: ${line}`)
 })
