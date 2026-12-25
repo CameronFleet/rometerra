@@ -4194,7 +4194,10 @@ export function boats(scene) {
     beam([0, top + 0.1, mz], [0, 1.55, 3.55], 0.018, 0xb89a5a, 3)
     batch(hull)
     hull.scale.setScalar(i ? 2.2 : 1.8)
-    hull.position.set(metre([-229, -236, -250][i]), 0, metre([126, 198, 290][i]))
+    // (on the bigger map the bank runs across where the small one lay: it floats beside it, along the bank)
+    const off = PLAN && !i
+    hull.userData.yaw = i ? 0.08 : off ? 0.75 : 0.38
+    hull.position.set(metre([-229, -236, -250][i]) - (off ? 8.5 : 0), 0, metre([126, 198, 290][i]))
     fleet.push(hull)
   }
   return fleet
