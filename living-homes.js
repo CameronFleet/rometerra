@@ -235,3 +235,11 @@ goods.push((one) => one('hlist', (m) => { m.box(0, 0, 0, 0.62, 0.02, 0.36, 0, 1,
     return four.some(([p, q], i) => (abs(a) < T0.w / 2 + 0.05 && abs(b) < T0.d / 2 + 0.05 ? y > 1.02 && !i && a < 0.3 : hypot(a - p, b - q) < 0.8))
   })
 }
+
+// ---------------------------------------------------------------- Cicero's house. A cook at the hearth, a copyist in the left wing by the way to the terrace, a doorman in
+// the hall. It is a house of quests: they keep off its study, its hall's shrine, the garden and the gate room, and Lucius has nothing to do with them.
+places['house-cicero'] = { ...about('house-cicero'), list: () => [
+  { id: 'house-cicero-hstir-1', x: 15.45, z: -14, y: F, yaw: PI / 2, does: 'hstir', stays: true, on: [[16.35, F + 1.3, -14]], look: man(RUST), first: true },
+  { id: 'house-cicero-copy-2', x: -12.9, z: 4.55, y: F + 0.5, yaw: PI, does: 'copy', stays: true, look: man(WOOL), first: true },
+  { id: 'house-cicero-porter-3', x: -3, z: 9.6, y: F, yaw: 0, does: 'porter', path: [[-3, 9.6], [-2.6, 12.3], [1.8, 12.3]], look: man(WINE, GREY), first: true },
+] }

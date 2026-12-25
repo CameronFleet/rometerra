@@ -491,3 +491,11 @@ The Villa Publica.
 | clerkList | A clerk writes the names on a roll, another on a tablet; each man raises his right hand as he says his name. | Guessed | None |
 
 Invented: the clerk, the scribe and the six men; that Lucius’s name is written down (it binds him to nothing in the game).
+
+Cicero’s house. It is kept for the story: nobody of these stands near one of its marked spots, and Lucius does nothing there.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| houseTrades | A cook and secretaries belong to a rich house. | Known in general | [Slavery in ancient Rome](https://en.wikipedia.org/wiki/Slavery_in_ancient_Rome) lists cook and secretary among household jobs |
+| ciceroCopyist | A copyist works in this house in January 49 BC. | Guessed. That Cicero trained quick writers is in the house’s own notes | None |
+| doorman | A doorman with a staff walks up and down in the hall. | Guessed | None |
