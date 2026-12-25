@@ -486,3 +486,37 @@ What stands about between the buildings ([kit-street.js](kit-street.js)). No gam
 General knowledge, no page opened for it: round loaves marked in wedges, as found at Pompeii; street fountains made of a few stone slabs held by iron, with a stone at the back and a face or jug that spouts (Pompeii, and later than 49 BC in most cases); the two dancing Lares with drinking horns and the painted snakes; what the gods hold (Jupiter his bolt and sceptre, Hercules club and lion’s skin, Isis her rattle, the Mother of the Gods her crown of towers and lions, Hope a bud); a loom with clay weights.
 
 Invented: where each stall stands, what it sells, its keeper and his call; the silver on the bankers’ stall; the look of every statue (a temple’s god stands for it in the street where the building itself isn’t drawn); which spout a fountain has; the red writing on the boundary stones and the notice board (lines, no words); the gangs’ walls and the name boards; the banners. The statue of the deified Caesar with his star is far later than January 49 BC, like his temple.
+
+## People at work: the Curia and two theatres
+
+What the people in the Curia do, and what Lucius can do there ([living-halls.js](living-halls.js), [lend-halls.js](lend-halls.js)). Nothing is told in words but the buttons and one short line at the end. The house shown is the later one of Caesar and Augustus; in January 49 BC the old one had burned three years before (see the building’s own notes).
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| senateDivision | Senators vote by going over to one side of the house. | Known: “the members who voted on the same side joined together, and thus separated from those who voted otherwise” | [Smith’s Dictionary, Senatus](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/secondary/SMIGRA*/Senatus.html) |
+| senateClerks | Clerks are in the house and write. | Likely for 49 BC. The same page: the consuls had a decree written down by a clerk in the presence of some senators; regular minutes by clerks only “from the time of Caesar”. That clerks and public servants were sent out only for a secret sitting is told of the third century AD, by a source that is often not to be trusted | The same page; [Historia Augusta, The Three Gordians 12](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Historia_Augusta/Gordiani_tres*.html) |
+| senateCount | Heads are counted on both sides. | That votes were counted is known (the same page in Smith). Who did the counting is guessed; the page gives it to the president | Smith, as above |
+| senateHands | A speaker’s hands. | Known about 140 years later | Quintilian, as at the Rostra |
+
+Lucius is a scribe and no senator, so he has no vote: he carries the tablets over with those who cross, counts heads and writes it down.
+
+Invented: the senators and the man in the chair (none has a name, and nothing says what they vote on or that it is a sitting of a certain day); the arm that shows the two sides; who goes over; that those who sat on the right side already stay where they are; the scribe’s stool; that Lucius helps him.
+
+The Theatre of Marcellus. It was finished long after 49 BC (see the building’s own notes).
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| stockSlave | In a comedy a slave runs and an old man is angry. | Known: Terence has “the servant everlastingly running about, the angry old man” as parts that every play had | Terence, The Self-Tormentor, prologue: [English text](https://www.gutenberg.org/ebooks/22188) |
+| comedyPipes | A piper plays on the stage. | That music went with the words is known; that he stands among the players is likely | [Theatre of ancient Rome](https://en.wikipedia.org/wiki/Theatre_of_ancient_Rome) |
+| comedyMasks | The players wear masks. | Likely for this time; the shape and colours are guessed | Masks of comedy on Roman lamps, in the pictures of the same page |
+
+Invented: the scene with the purse, the stick and the altar, which is from no known play; that there is a play at this hour; the bench on the floor before the stage, and that Lucius may sit there.
+
+The Theatre of Pompey.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| rehearsal | Players make ready with a piper and their masks, under the eye of an older man. | Known from a mosaic at Pompeii, made later than 49 BC: one dresses, one plays the pipes, others stand round a box of masks. That it is a rehearsal is how it is often read | [House of the Tragic Poet](https://en.wikipedia.org/wiki/House_of_the_Tragic_Poet) |
+| stageDance | Dancing belonged to the stage. | Known; the steps are ours | [Theatre of ancient Rome](https://en.wikipedia.org/wiki/Theatre_of_ancient_Rome) |
+
+Invented: the dancers, their master and his staff, the wrong turn; the two who learn a scene; that there is a rehearsal on Lucius’s day, with a few looking on from the rows; the bench on the floor, where at a show the senators’ chairs begin.
