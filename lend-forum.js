@@ -86,7 +86,7 @@ parts.push(({ T, REST, to, pace, turnTo, noise, lotOf, leave, finish, clamp, eas
 
 // ---- The spring of Juturna: he dips a jar over the kerb and sets it down full.
 stations.push({ id: 'water', kind: 'water', lot: 'juturna', u: 1.55, v: KERB, y: SQUARE, yaw: 0, near: (u, v) => abs(u - 1.7) < 2 && v < -2.9 && v > -6.4 })
-lookFrom.water = [2.4, 0.42, 9]
+lookFrom.water = [0.5, 0.5, 9]
 noise.dip = [620, 0.5, 0.2, 0]
 noise.drip = [1500, 0.25, 0.08, 0]
 parts.push(({ T, REST, to, pace, turnTo, noise, ahead, lotOf, finish, ease, mix, clamp }) => {
@@ -112,7 +112,7 @@ parts.push(({ T, REST, to, pace, turnTo, noise, ahead, lotOf, finish, ease, mix,
       if (t > 0.8 && c.beat < 0) (c.beat = 0), noise('log1', 0.6)
       if (t > 1.9) finish()
     },
-    props(c, put) { const q = ahead(c.px, c.py, c.pz, c); put('waterpot', q.x, q.y, q.z, c.yaw, c.tilt, 0.85) },
+    props(c, put) { if (c.px === undefined) return; const q = ahead(c.px, c.py, c.pz, c); put('waterpot', q.x, q.y, q.z, c.yaw, c.tilt, 0.85) },
     scene(put, q, th, c) {
       if (!c || !c.at || c.at === 'settle') put('waterpot', q.u + SIDE[0], SQUARE + SIDE[1], q.v + SIDE[2], 0, 0, 0.85)
       const w = lotOf('juturna')?.sim.people.find((a) => a.home === 'fetch') // (her pot stays with her between standing and walking)
