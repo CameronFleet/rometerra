@@ -246,7 +246,10 @@ function enter(h, inside) {
   for (const m of back.g.children) m.visible = inside
   if (inside) keeper(h, false)
   h.hidden = inside
+  if (inside) within = h
+  else if (within === h) within = null
 }
+let within = null // the house he is in, whose room is furnished
 const near = []
 // The bigger map: in full as far down a street as one can tell the difference, and never the far version short of the haze.
 const FINE = { near: { most: 80, reach: 170 }, mid: { reach: 300 }, triangles: 520000, sights: true, dots: 60 }
@@ -262,6 +265,7 @@ export function updateHouses(camera, now, dt, lamp, inside, still, haze = 400) {
         if (packed) town.fill('near', packed)
       })
       .catch(() => setTimeout(() => (waiting = null), 20000)), 250)
+  if (within && within.shop !== inside) enter(within, false) // (also when he is suddenly far away)
   near.length = 0
   town.out = Math.min(haze, sight.out)
   const round = PLAN ? town.squares.near(camera.position.x, camera.position.z, 120, 'close') : town.things

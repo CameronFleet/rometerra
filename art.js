@@ -3367,7 +3367,7 @@ function* build(scene) {
     for (const a of shopsCache.get(id)) {
       const part = a.g.clone()
       part.position.set(x, 0, z)
-      part.rotation.y = yaw
+      part.rotation.set(0, yaw, 0) // (all three: a copy of a room turned more than a quarter comes with half turns about x and z, and stood askew in its house)
       const mesh = part.children[a.g.children.indexOf(a.mesh)]
       if (a.mesh.hull) for (const m of [mesh, ...mesh.children]) m.geometry = a.mesh.hull // (he is in the first of them: its furniture stays there, room-kit.js)
       mesh.userData.shop = shop

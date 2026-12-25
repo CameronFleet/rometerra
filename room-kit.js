@@ -135,7 +135,7 @@ function shell(b, R, L, front, rear) {
 // under a grey veil. So in there it is warm and strong, and less of the sun's own, so that a street seen through the door stays as it was
 // (lighting.js room, as in the great buildings: nothing outside changes for anyone who isn't in a shop).
 const LIGHT = {
-  day: { sun: 0xfff0d4, sunI: 1.5, hemiSky: 0xfff1dc, hemiGround: 0xffd8b0, hemiI: 2.75 },
+  day: { sun: 0xfff0d4, sunI: 1.5, hemiSky: 0xfff1dc, hemiGround: 0xffd8b0, hemiI: 2.3 },
   dusk: { sun: 0xff8f56, sunI: 0.9, hemiSky: 0xffd9ae, hemiGround: 0xd99a6c, hemiI: 1.9 },
   night: { sun: 0x9db6f2, sunI: 0.5, hemiSky: 0xffcf98, hemiGround: 0xb87a50, hemiI: 1.55 },
 }

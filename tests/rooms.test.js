@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { readFileSync } from 'node:fs'
 import { draw, furnish, strip, styleOf, unlike } from '../room-kit.js'
 import { shops } from '../world.js'
 import { publicFiles } from '../files.js'
@@ -64,4 +65,14 @@ test('no two neighbours of a kind look alike: two of wall, foot, floor, counter 
   }
   // ... and what is chosen is what is drawn: a shop with another style has other colours on the same spot.
   for (const kind of new Set(shops.map(kindOf))) { const s = shops.find((q) => kindOf(q) === kind); assert.equal(draw(s).style, styleOf(s)) }
+})
+test('a copied room stands as its shop does, however the first of its kind is turned', () => {
+  for (const first of [0.4, -1.88, 3]) for (const yaw of [-2.2839, 0.5]) {
+    const g = new T.Group()
+    g.rotation.y = first
+    const part = g.clone()
+    part.rotation.set(0, yaw, 0)
+    assert.ok(Math.abs(new T.Vector3(0, 0, 1).applyQuaternion(part.quaternion).x - Math.sin(yaw)) < 1e-9)
+  }
+  assert.match(readFileSync(new URL('../art.js', import.meta.url), 'utf8'), /part\.rotation\.set\(0, yaw, 0\)/)
 })
