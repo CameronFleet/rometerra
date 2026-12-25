@@ -43,13 +43,14 @@ test('packaged opening on → off → on: brand-new, unfinished, finished and ol
       assert.ok(off.quests.advance(s, 'prologue', { choice }).ok, a?.id)
     }
   }
-  const once = (s, base, why) => {
+  const once = (s, base, why, open = true) => {
     assert.equal(s.gold, base.gold + 10, 'gold: ' + why)
     const wage = s.xp.Streetwise - (base.xp.Streetwise || 0)
     assert.ok(wage === 150 || wage === 154, 'Streetwise ' + wage + ': ' + why)
     assert.ok(parma(s) <= 1, 'shields: ' + why)
     assert.ok(!off.tutorial.lessonFor(s), 'still in the lessons: ' + why)
-    assert.ok(s.unlocks.includes('barge') && s.unlocks.includes('grain'), 'Rome closed: ' + why)
+    // (the old day opens Rome later, errand by errand)
+    if (open) assert.ok(s.unlocks.includes('barge') && s.unlocks.includes('grain'), 'Rome closed: ' + why)
   }
   const fresh = () => on.read(on.write(on.tutorial.newJourney()))
   const base = await fresh()
@@ -71,7 +72,7 @@ test('packaged opening on → off → on: brand-new, unfinished, finished and ol
     once(back, base, 'back on after ' + n)
     // Or the old day is finished while it is off, and then it comes back.
     lessons(away); letter(away)
-    once(away, base, 'old end after ' + n)
+    once(away, base, 'old end after ' + n, false)
     const again = await on.read(off.write(away))
     play(again, pick)
     once(again, base, 'both after ' + n)
@@ -93,7 +94,7 @@ test('packaged opening on → off → on: brand-new, unfinished, finished and ol
     if (n === 12) letter(s)
     const story = await on.read(off.write(s))
     if (!story.quests['st-post']?.done && !story.quests.prologue?.done) { begin(story, id); play(story) }
-    once(story, base, 'old day, lesson ' + n)
-    once(await off.read(on.write(story)), base, 'old day, home, lesson ' + n)
+    once(story, base, 'old day, lesson ' + n, n < 12)
+    once(await off.read(on.write(story)), base, 'old day, home, lesson ' + n, n < 12)
   }
 })
