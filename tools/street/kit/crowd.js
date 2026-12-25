@@ -2,7 +2,7 @@
 // Three separate parts. No three.js is loaded here: crowd() is handed the one the page already has.
 //   fill(rows, options)  who sits where: plain data, the same every time for the same seed
 //   figures              the meshes: seated and standing, seated ones in three grades (fine, plain, slight); and `clump`, a few neighbours from far off
-//   crowd(T, people)     draws them: at most 6 draws near and 1 far. { paths }: who walks the steps between the rows, selling, or late. .share(0..1) .cheer(0..1) .wave(0..1) .time(seconds) .lamp(0..1) .version('near' | 'far' | 'none')
+//   crowd(T, people)     draws them: at most 7 draws near and 1 far. { fine }: how many of the nearest are drawn in full, .eye(x, y, z) from where. { paths }: who walks the steps between the rows, selling, or late. .share(0..1) .cheer(0..1) .wave(0..1) .time(seconds) .lamp(0..1) .version('near' | 'far' | 'none')
 //     .leap(0..1) up from their seats all at once; .boo(0..1) fists and leaning forward; .look(x, z, 0..1) where heads turn; .stir(x, z, reach, 0..1) those round a
 //     spot are the loudest, so a race draws a wave of people along with it. By themselves they sway, clap, look about and lean over to a neighbour.
 // Reduced motion: the crowd moves only when it is told to. For people who ask for less motion, hold the clock still, leave the wave at 0 and
@@ -108,6 +108,7 @@ export function fill(rows, { seed = 1, room = 1.02, packed = 0.6, clusters = 0.6
   return people.sort((a, b) => a.when - b.when)
 }
 const kindOf = (p) => (p.stand ? 'standing' : ['slight', 'plain', 'seated'][p.grade])
+const FINE = 28 // metres: nobody beyond that is drawn in full
 const price = (p) => (kindOf(p) === 'slight' ? 4 : figures[kindOf(p)].n) // (their arms, added later, are not counted: or fewer would come)
 
 // ---- The meshes. A person faces +z; y = 0 is the seat, or the ground for those on their feet. part: 0 cloth, 1 skin, 2 hair.
@@ -157,6 +158,38 @@ export const figures = {
     quad([-0.42, 0.96, 0.86], [0.42, 0.96, 0.86], [0.42, 0.96, 0.4], [-0.42, 0.96, 0.4], 3, 0.9); quad([-0.42, 0.84, 0.86], [0.42, 0.84, 0.86], [0.42, 1.0, 0.86], [-0.42, 1.0, 0.86], 3, 0.7)
     for (const s of [-1, 1]) quad([s * 0.42, 0.84, 0.86], [s * 0.42, 0.84, 0.4], [s * 0.42, 1.0, 0.4], [s * 0.42, 1.0, 0.86], 3, 0.6)
     for (const [x, z, k] of [[-0.24, 0.56, 1.5], [0.02, 0.7, 1.9], [0.25, 0.54, 1.6]]) { quad([x - 0.11, 0.96, z + 0.1], [x + 0.11, 0.96, z + 0.1], [x + 0.07, 1.1, z], [x - 0.07, 1.1, z], 3, k); tri([[x - 0.11, 0.96, z - 0.1], [x + 0.07, 1.1, z], [x - 0.07, 1.1, z]], 3, [k, k, k]) }
+  }),
+  fine: mesh((tri) => { // the nearest: a face with nose and ears, locks, hands with a thumb, a robe in folds, feet
+    const at = (r, n, i) => { const a = ((i + 0.5) / n) * 2 * pi; return [r[1] * sin(a), r[0], (r[3] || 0) + r[2] * cos(a)] } // r: height, half width, half depth, how far forward
+    const tube = (rings, n, part, shade, wave = 0) => { for (let k = 0; k + 1 < rings.length; k++) for (let i = 0; i < n; i++) { const w = (j) => 1 + (j % 2 ? wave : -wave), p = (r, j) => { const q = at(r, n, j); return [q[0] * w(j), q[1], (r[3] || 0) + (q[2] - (r[3] || 0)) * w(j)] }, a = p(rings[k], i), b = p(rings[k], i + 1), c = p(rings[k + 1], i + 1), d = p(rings[k + 1], i), l = shade * (0.8 + 0.2 * (k + 1) / rings.length) * (i % 2 ? 1 : 1 - wave * 1.6); tri([a, b, c], part, [l, l, l]); tri([a, c, d], part, [l, l, l]) } }
+    tube([[0, 0.43, 0.3], [0.42, 0.39, 0.26], [0.7, 0.36, 0.21], [0.8, 0.2, 0.15]], 12, 0, 1, 0.045) // the robe, to the shoulders
+    { const band = [[-0.4, 0.2, 0.2], [-0.27, 0.36, 0.265], [0.02, 0.56, 0.255], [0.24, 0.74, 0.17], [0.27, 0.83, 0.02], [0.24, 0.7, -0.2]] // the fold of the cloth, from the hip over the left shoulder
+      for (let i = 0; i + 1 < band.length; i++) { const [a, b] = [band[i], band[i + 1]], d = 0.075, A = [a[0] - d, a[1] + d, a[2]], B = [b[0] - d, b[1] + d * (i > 2 ? 0.2 : 1), b[2]], C = [b[0] + d, b[1] - d * (i > 2 ? 0.2 : 1), b[2]], D = [a[0] + d, a[1] - d, a[2]], l = i % 2 ? 0.93 : 1.06; tri([D, C, B], 0, [l * 0.82, l * 0.82, l]); tri([D, B, A], 0, [l * 0.82, l, l]) } }
+    tube([[0.78, 0.12, 0.11], [0.86, 0.12, 0.11]], 6, 1, 0.8)
+    tube([[0.82, 0.15, 0.17, 0.03], [0.88, 0.235, 0.215, 0.01], [1.06, 0.25, 0.225], [1.14, 0.24, 0.215]], 8, 1, 1) // jaw, cheeks, brow
+    tube([[1.02, 0.262, 0.2, -0.07], [1.12, 0.285, 0.265, -0.015], [1.23, 0.26, 0.245, -0.02], [1.31, 0.14, 0.13, -0.03], [1.325, 0.01, 0.01, -0.03]], 9, 2, 1.05, 0.03) // the hair, in locks
+    for (const [g, y, w, dx, dy, dz] of [[-0.75, 1.15, 0.075, -0.02, -0.075, 0.03], [-0.38, 1.15, 0.08, 0.03, -0.07, 0.04], [0, 1.16, 0.085, -0.03, -0.06, 0.05], [0.38, 1.15, 0.08, 0.02, -0.075, 0.04], [0.75, 1.15, 0.075, 0.03, -0.07, 0.03], [-1.35, 1.12, 0.08, -0.03, -0.06, 0], [1.35, 1.12, 0.08, 0.03, -0.06, 0], [-2.2, 1.1, 0.09, -0.03, -0.05, -0.03], [2.2, 1.1, 0.09, 0.03, -0.05, -0.03], [-0.5, 1.26, 0.09, -0.02, 0.06, 0.03], [0.55, 1.27, 0.09, 0.03, 0.055, 0.02], [1.9, 1.27, 0.09, 0.03, 0.05, -0.02], [-1.9, 1.26, 0.09, -0.04, 0.05, -0.02], [3.1, 1.24, 0.1, 0, 0.05, -0.05]]) { // the locks that stand off it
+      const k = y > 1.2 ? 0.8 : 1, m = [0.27 * k * sin(g), y, -0.018 + 0.252 * k * cos(g)], side = [cos(g) * w, 0, -sin(g) * w], tip = [m[0] + dx + 0.03 * sin(g), y + dy, m[2] + dz + 0.03 * cos(g)], l = [m[0] - side[0], y, m[2] - side[2]], r = [m[0] + side[0], y, m[2] + side[2]], o = [m[0] + 0.035 * sin(g), y + (dy > 0 ? -0.05 : 0.055), m[2] + 0.035 * cos(g)]
+      if (dy > 0) { tri([l, o, tip], 2, [1, 1.1, 1.25]); tri([o, r, tip], 2, [0.9, 1, 1.15]); tri([r, l, tip], 2, [0.75, 0.75, 0.85]) } else { tri([l, tip, o], 2, [1, 1.2, 1.1]); tri([tip, r, o], 2, [1.1, 0.85, 0.95]) }
+    }
+    tri([[-0.035, 0.97, 0.21], [0.035, 0.97, 0.21], [0, 0.945, 0.28]], 1, [1.1, 1.1, 1.1]); for (const s of [-1, 1]) tri([[s * 0.035, 0.97, 0.21], [0, 1.05, 0.215], [0, 0.945, 0.28]], 1, [1, 1, 1])
+    for (const s of [-1, 1]) {
+      tri([[s * 0.24, 0.93, 0.03], [s * 0.285, 1.03, -0.02], [s * 0.24, 1.04, 0.04]], 1, [0.9, 1.05, 1]) // an ear
+      // Thigh, knee and shin under the cloth, in two folds; the foot under its hem.
+      const x = s * 0.19, leg = (r, a, b) => { const n = 6; for (let i = 0; i < n; i++) { const p = (c, j) => { const g = ((j + 0.5) / n) * 2 * pi; return [c[0] + r * cos(g), c[1] + r * c[3] * sin(g), c[2] + r * c[4] * sin(g)] }, l = 0.72 + 0.28 * ((i * 2) % 3) / 2; tri([p(a, i), p(a, i + 1), p(b, i + 1)], 0, [l, l, l]); tri([p(a, i), p(b, i + 1), p(b, i)], 0, [l, l, l]) } }
+      leg(0.17, [x, 0.13, 0.1, 1, 0], [x, 0.12, 0.6, 0.8, 0.6]); leg(0.17, [x, 0.12, 0.6, 0.8, 0.6], [x, -0.36, 0.56, 0, 0.8])
+      for (const [a, b, c] of [[[-0.07, -0.46, 0.5], [0.07, -0.46, 0.5], [0, -0.36, 0.52]], [[-0.07, -0.46, 0.76], [0.07, -0.46, 0.76], [0, -0.36, 0.52]], [[-0.07, -0.46, 0.5], [-0.07, -0.46, 0.76], [0, -0.36, 0.52]], [[0.07, -0.46, 0.5], [0.07, -0.46, 0.76], [0, -0.36, 0.52]]]) tri([a, b, c].map((v) => [v[0] + x, v[1], v[2]]), 1, [0.7, 0.8, 0.95])
+      // The arm: a sleeve, the forearm, a hand with its thumb. How far each goes when it is raised.
+      const S = [s * 0.36, 0.7, 0.02], E = [s * 0.43, 0.42, 0.14], H = [s * 0.26, 0.33, 0.44], F = [s * 0.2, 0.33, 0.54], up = { S: [0, 0.03, 0], E: [s * 0.1, 0.5, -0.1], H: [s * 0.26, 0.98, -0.34], F: [s * 0.32, 1.08, -0.42] }
+      // Raised, a limb points another way: its rings turn with it, or it would be drawn inside out.
+      const limb = (a, b, ra, rb, ua, ub, part, l) => { const n = 5, unit = (v) => { const m = hypot(...v); return v.map((c) => c / m) }, cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]
+        const e = unit(b.map((v, k) => v - a[k])), h2 = b.map((v, k) => v + ub[k] - a[k] - ua[k]), e2 = unit(h2), f = hypot(e[2], e[0]) > 0.2 ? unit([e[2], 0, -e[0]]) : [1, 0, 0], g = cross(e, f)
+        const w = cross(e, e2), c = e[0] * e2[0] + e[1] * e2[1] + e[2] * e2[2], turn = (v) => { const wv = cross(w, v), wwv = cross(w, wv); return v.map((q, k) => q + wv[k] + wwv[k] / (1 + c)) }, f2 = turn(f), g2 = turn(g)
+        const p = (o, r, i, f, g) => { const q = (i / n) * 2 * pi; return o.map((v, k) => v + r * (cos(q) * f[k] + sin(q) * g[k])) }, at = (o, u, r, i) => { const p0 = p(o, r, i, f, g), p1 = p(o.map((v, k) => v + u[k]), r, i, f2, g2); return [p0, p1.map((v, k) => v - p0[k])] }
+        for (let i = 0; i < n; i++) { const h = l * (0.82 + 0.18 * (i % 2)), A = at(a, ua, ra, i), B = at(a, ua, ra, i + 1), C = at(b, ub, rb, i + 1), D = at(b, ub, rb, i); tri([A[0], B[0], C[0]], part, [h, h, h], [A[1], B[1], C[1]]); tri([A[0], C[0], D[0]], part, [h, h, h], [A[1], C[1], D[1]]) } }
+      limb(S, E, 0.12, 0.125, up.S, up.E, 0, 1.02); limb(E, H, 0.08, 0.062, up.E, up.H, 1, 1); limb(H, F, 0.075, 0.05, up.H, up.F, 1, 1.06)
+      tri([[H[0] - s * 0.05, H[1] + 0.05, H[2]], [H[0] - s * 0.11, H[1] + 0.05, H[2] + 0.07], [H[0] - s * 0.03, H[1] + 0.03, H[2] + 0.06]], 1, [1, 1.1, 1], [up.H, up.H, up.H])
+    }
   }),
   slight: mesh((tri, quad) => { // six triangles for the far stands: a robe, a head whose hair is painted on, and two arms, which show when they go up
     quad([-0.43, -0.05, 0.5], [0.43, -0.05, 0.5], [0.37, 0.8, 0.06], [-0.37, 0.8, 0.06], 0, 0.62, 1); quad([-0.25, 0.8, 0.24], [0.25, 0.8, 0.24], [0.23, 1.31, -0.06], [-0.23, 1.31, -0.06], 1)
@@ -291,7 +324,7 @@ if(gap>(vAt.w>1.5?.25:.43))discard;
 if(vAt.w<.5)diffuseColor.rgb*=(mod(floor(who)+seed,2.)<.5?vCloth:vOther)*(.8+.35*fract(roll*7.));
 else diffuseColor.rgb*=vAt.y<1.17?vec3(.5,.19,.09)*(.7+.5*roll):vCloth;
 #endif`
-export function crowd(T, people, { far = 4000, ready, paths = [] } = {}) { // ready: clumps(people, far) worked out beforehand
+export function crowd(T, people, { far = 4000, ready, paths = [], fine = 0 } = {}) { // ready: clumps(people, far) worked out beforehand
   const shared = { cheer: { value: 0 }, wave: { value: 0 }, clock: { value: 0 }, leap: { value: 0 }, boo: { value: 0 }, stir: { value: new T.Vector4(0, 0, 1, 0) }, look0: { value: new T.Vector3() }, lamp: { value: new T.Color(0, 0, 0) } }, group = new T.Group(), sets = []
   const add = (name, list, version) => {
     if (!list.length) return
@@ -308,7 +341,7 @@ export function crowd(T, people, { far = 4000, ready, paths = [] } = {}) { // re
     g.setAttribute('place', new T.InstancedBufferAttribute(place, 4))
     for (const [k, a] of Object.entries({ cloth, skin, hair, mood })) g.setAttribute(k, new T.InstancedBufferAttribute(a, 4, true))
     const m = new T.MeshStandardMaterial({ flatShading: true, roughness: 1, side: T.DoubleSide })
-    m.defines = { ...m.defines, HEAD: { seated: '.82', standing: '1.52', walker: '1.52', plain: '.8' }[name] || '0.', EYE: name === 'standing' || name === 'walker' ? '1.64' : '.95', HAIRLINE: { plain: '1.06', slight: '1.02' }[name] || '9.', ...(clump ? { CLUMP: 1 } : {}), ...(name === 'cloth' ? { CLOTH: 1 } : {}), ...(name === 'walker' ? { WALK: 1 } : {}) }
+    m.defines = { ...m.defines, HEAD: { seated: '.82', standing: '1.52', walker: '1.52', plain: '.8', fine: '.82' }[name] || '0.', EYE: name === 'standing' || name === 'walker' ? '1.64' : '.95', HAIRLINE: { plain: '1.06', slight: '1.02' }[name] || '9.', ...(clump ? { CLUMP: 1 } : {}), ...(name === 'cloth' ? { CLOTH: 1 } : {}), ...(name === 'walker' ? { WALK: 1 } : {}) }
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, shared)
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VERTEX).replace('#include <begin_vertex>', MOVE)
@@ -322,6 +355,7 @@ export function crowd(T, people, { far = 4000, ready, paths = [] } = {}) { // re
   }
   for (const k of ['seated', 'standing', 'plain', 'slight']) add(k, people.filter((p) => kindOf(p) === k), 'near')
   add('cloth', people.filter((p, i) => !p.stand && i % 7 === 4).map((p, i) => ({ ...p, cloth: [0xfaf0da, 0xb8432f, 0xfaf0da, 0xe0a53c, 0x2f7f7c, 0x6d8a4a][i % 6], mark: 0, glow: 0.4 * p.glow })), 'near') // (red, white, blue and green among them, as the teams)
+  let level = 'near', share = 1
   const DRESS = [0xd9a04a, 0xb8432f, 0xe7dcc6, 0x2f7f7c, 0x8a5a3a, 0x35588c], strolls = paths.map(stroll)
   add('walker', strolls.map((q, k) => ({ x: 0, y: 0, z: 0, yaw: 0, cloth: DRESS[k % 6], skin: [0xc98d63, 0x8a5636, 0xb87850][k % 3], hair: [0x2a1a14, 0x4a2c1c][k % 2], phase: (k * 0.37) % 1, round: 0, knee: q.sells ? 1 : 0, glow: 0.1, lean: 0.5, arms: 0, size: 1, when: 0.1 })), 'near')
   const steps = sets.find((q) => q.o.name === 'crowd walker')
@@ -331,16 +365,43 @@ export function crowd(T, people, { far = 4000, ready, paths = [] } = {}) { // re
     strolls.forEach((q, k) => { const [x, y, z, yaw, arms, there] = q.at(t); place.setXYZW(k, x, y, z, yaw); mood.array[k * 4 + 2] = byte(arms); mood.array[k * 4 + 3] = there ? 128 : 0 })
     place.needsUpdate = mood.needsUpdate = true
   }
+  // The nearest `fine` of those seated are drawn in full, in place of their plain selves (eye()). They keep their number, their dress and their time, so only the shape changes.
+  const sitting = people.filter((p) => !p.stand)
+  if (fine && sitting.length) add('fine', sitting.slice(0, fine), 'near')
+  const best = sets.find((q) => q.o.name === 'crowd fine'), home = new Map()
+  if (best) { best.when.fill(0); for (let k = 0; k < fine; k++) best.g.attributes.mood.array[k * 4 + 3] = 0; for (const q of sets) if (['crowd seated', 'crowd plain', 'crowd slight'].includes(q.o.name)) people.filter((p) => kindOf(p) === q.o.name.slice(6)).forEach((p, i) => home.set(p, [q, i])) }
+  const now = new Array(best ? fine : 0).fill(null), key = new Float32Array(sitting.length), last = [1e9, 0, 0], KEEP = ['place', 'cloth', 'skin', 'hair', 'mood']
+  let shown = 0
+  const plainly = (p, on) => { const [q, i] = home.get(p), a = q.g.attributes.mood; a.array[i * 4 + 3] = on ? byte(p.size / 2) : 0; a.needsUpdate = true }
+  function nearest(x, y, z) {
+    if (!best || level !== 'near' || hypot(x - last[0], y - last[1], z - last[2]) < 0.6) return
+    last[0] = x; last[1] = y; last[2] = z
+    const near = []
+    for (let i = 0; i < sitting.length; i++) { const p = sitting[i]; if (p.when > share) break; key[i] = hypot(p.x - x, p.y + 0.7 - y, p.z - z) - (p.fine !== undefined ? 1.5 : 0); if (key[i] < FINE) near.push(i) } // (who is in full stays so until another is a good step nearer)
+    near.sort((a, b) => key[a] - key[b]); near.length = min(near.length, fine)
+    const want = new Set(near.map((i) => sitting[i]))
+    for (let k = 0; k < fine; k++) if (now[k] && !want.has(now[k])) { plainly(now[k], true); delete now[k].fine; now[k] = null }
+    const free = []; for (let k = 0; k < fine; k++) if (!now[k]) free.push(k)
+    for (const p of want) if (p.fine === undefined) { now[(p.fine = free.shift())] = p; plainly(p, false) }
+    now.forEach((p, k) => { if (!p) return void (best.g.attributes.mood.array[k * 4 + 3] = 0)
+      best.g.attributes.place.setXYZW(k, p.x, p.y, p.z, p.yaw)
+      const put = (name, c, w) => { const a = best.g.attributes[name].array; for (let j = 0; j < 3; j++) a[k * 4 + j] = byte(Math.sqrt(c[j])); a[k * 4 + 3] = w }
+      put('cloth', linear(p.cloth), (p.mark || 0) + 16 * round(15 * p.glow)); put('skin', linear(p.skin), byte(p.round)); put('hair', linear(p.hair), byte(p.knee ?? 1))
+      best.g.attributes.mood.array.set([byte(p.phase), byte(p.lean), byte(p.arms), byte(p.size / 2)], k * 4) })
+    for (const n of KEEP) best.g.attributes[n].needsUpdate = true
+    shown = want.size
+  }
   if (far) add('clump', ready || clumps(people, far), 'far')
-  let level = 'near', share = 1
   const upTo = (a, v) => { let l = 0, h = a.length; while (l < h) { const m = (l + h) >> 1; a[m] <= v + 1e-6 ? (l = m + 1) : (h = m) } return l }
   const set = () => { for (const q of sets) { q.g.instanceCount = share > 0 ? upTo(q.when, share) : 0; q.o.visible = q.version === level && q.g.instanceCount > 0; q.o.userData.triangles = q.o.visible ? q.g.instanceCount * q.tris : 0 } }
   set()
   return {
     group,
-    share(v) { share = v; set() }, version(v) { if (v === level) return; level = v; set(); walk(shared.clock.value) },
+    share(v) { if (v !== share) last[0] = 1e9; share = v; set() }, version(v) { if (v === level) return; level = v; set(); walk(shared.clock.value) },
     cheer(v) { shared.cheer.value = v }, leap(v) { shared.leap.value = v }, boo(v) { shared.boo.value = v }, look(x, z, v) { shared.look0.value.set(x, z, v) }, stir(x, z, reach, v) { shared.stir.value.set(x, z, reach, v) },
     wave(v) { shared.wave.value = v }, time(v) { shared.clock.value = v; walk(v) },
+    eye: nearest, // where the lens is, in the lot's metres
+    get fine() { return shown },
     someone: (k) => { const p = people[floor(k * upTo(people.map((p) => p.when), share))]; return p && [p.x, p.z] }, // one of those who are there
     lamp(v) { shared.lamp.value.setRGB(1.75 * v, 0.78 * v, 0.27 * v) }, // 0 by day to about 1 after dark, as the lamps of the buildings
     dispose() { for (const q of sets) { q.g.dispose(); q.o.material.dispose() } },

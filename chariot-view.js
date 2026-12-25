@@ -10,7 +10,7 @@ import { raceSound } from './chariot-sound.js'
 import { ribbons } from './chariot-record.js'
 import { figure, merge, M as at3 } from './hearth-view.js'
 import { dye, VOLUSIUS } from './cutscene-set.js'
-import { great, without } from './great.js'
+import { great, within, without } from './great.js'
 import { hands as RAKERS } from './tools/street/plan/circus.js'
 const { PI, sin, cos, min, max, abs, hypot, atan2, exp, floor } = Math
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v)), ease = (rate, dt) => 1 - exp(-rate * dt)
@@ -756,7 +756,8 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     // Heads turn after the first of them, and the noise goes round the track with him; they are up at a fall, and when it is over.
     const lead = race.teams.reduce((a, o) => (o.done === null && o.s > (a?.done === null ? a.s : -1) ? o : a), null) || q, [lx, lz] = place(ride ? q.s : lead.s, 12), up = crowd.beat > 0.97 && !(crowd.was > 0.9)
     crowd.was = crowd.beat
-    R.crowd(crowd.full, crowd.cheer, calm() ? null : clockT, { at: [lx, lz], hot: ride ? 0.1 : race.going ? 0.85 : 0.3, reach: 46, jump: up && !ride ? 1 : 0 })
+    const seat3 = () => { const [u, v] = within(o, lens.position.x, lens.position.z); return [u, lens.position.y - o.base, v] } // (the nearest on the seats are drawn in full)
+    R.crowd(crowd.full, crowd.cheer, calm() ? null : clockT, { at: [lx, lz], hot: ride ? 0.1 : race.going ? 0.85 : 0.3, reach: 46, jump: up && !ride ? 1 : 0, eye: seat3() })
     ears.frame({ v: q.v, stride: act[q.colour].stride, near, full: crowd.cheer, state: q.state, quiet: mode === 'pause' || mode === 'card' || mode === 'load' })
     if (!ride) tune?.({ go: hold > 0 ? (talk ? Infinity : hold) : race.going ? -1 : Infinity, lap: floor(max(0, q.s) / LAP) + 1, of: race.laps, down: q.state === 'drag' || mode === 'pause', done: q.done !== null || mode === 'done', won: q.done !== null && q.place < 4, hit: act[q.colour].jolt || 0 }) // the score
     board()
