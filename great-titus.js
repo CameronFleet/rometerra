@@ -28,6 +28,7 @@ export const hillBaths = {
     court: true, // people stand about in the open
     draw: { front: 110, block: 110, terrace: 110 },
     sooner: 45,
-    people: [[-2.4, 38, 2.8, 'citizen'], [5.4, 31.95, 0.1, 'eques'], [2.6, 37.4, -2.4, 'vendor']],
+    people: [], // (living-baths.js)
+    gone: 3, // (standing figures until then: art.js keeps their numbers free)
   },
 }
