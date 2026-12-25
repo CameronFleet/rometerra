@@ -21,12 +21,12 @@ const both = [-1, 1]
 const HULL = 2.1, SHIP = 41, HALF = 111.25 / 2
 // Her side, d metres from the wall's edge, at height y: the lowest strakes, where a man on a stool gets at them.
 const skin = (z, y) => { const t = (2 * z) / SHIP, w = (1 - Math.abs(t) ** 3.2) ** 0.7, keel = 0.95 + 1.2 * Math.abs(t) ** 7, k = (y - keel) / (4.5 - keel) / 0.36; return HULL + (0.1 + 0.56 * k) * w }
-const seam = (s, z) => [-0.3, -0.15, 0, 0.15, 0.3].map((d) => { const y = 1.2 + 0.05 * d; return [s * (HALF - skin(z + d, y)), y, z + d] })
+const seam = (s, z) => [-0.2, -0.1, 0, 0.1, 0.2].map((d) => { const y = 1.2 + 0.05 * d; return [s * (HALF - skin(z + d, y)), y, z + d] })
 const navalia = () => [
   ...[[-1, 6.5, GOLD, 1], [-1, -6.8, BLUE], [1, -6.5, GOLD, 1], [1, 6.8, BLUE]].map(([s, z, c, first], i) => ({ id: 'navalia-caulk-' + [1, 2, 4, 5][i], x: s * 52.62, z, y: 0.36, yaw: (s * PI) / 2, does: 'caulk', stays: true, on: seam(s, z), look: man(c), first: !!first })),
   ...both.map((s, i) => ({ id: 'navalia-stoke-' + [3, 6][i], x: s * 52.4, z: 1.5, y: FLOOR, yaw: (s * PI) / 2, does: 'stoke', stays: true, on: [[s * 53.62, 1.56, 1.5], [s * 53.25, 0.42, 1.5]], look: man(WINE) })),
   // two pairs with a long saw, each in the middle of an empty slip
-  ...[[-32.12, 11, GREEN, RED], [31.88, 4, BLUE, GOLD]].flatMap(([x, z, a, b], k) => both.map((s, i) => ({ id: `navalia-saw-${7 + 2 * k + i}`, x: x + s * 1.3, z, y: FLOOR, yaw: (-s * PI) / 2, does: 'saw', stays: true, with: `navalia-saw-${8 + 2 * k - i}`, look: man(i ? a : b), first: !k }))),
+  ...[[-32.12, 11, GREEN, RED], [31.88, 4, BLUE, GOLD]].flatMap(([x, z, a, b], k) => both.map((s, i) => ({ id: `navalia-saw-${7 + 2 * k + i}`, x: x + s * 1.22, z, y: FLOOR, yaw: (-s * PI) / 2, does: 'saw', stays: true, with: `navalia-saw-${8 + 2 * k - i}`, look: man(i ? a : b), first: !k }))),
   // a windlass and its two men; those by the middle of the yard stand empty
   ...[-24.12, 23.88].flatMap((x, k) => both.map((s, i) => ({ id: `navalia-windlass-${11 + 2 * k + i}`, x: x + s * 0.42, z: -30.05, y: FLOOR, yaw: PI, does: 'windlass', stays: true, with: `navalia-windlass-${12 + 2 * k - i}`, on: [[x + s * 0.42, 1.05, -31]], look: man(HUES[2 + k + i]), first: !k }))),
   { id: 'navalia-carry-15', x: -16.1, z: 16, y: FLOOR, yaw: 0, does: 'carry', load: 'plank', path: [[-16.1, 16], [-16.1, -18]], look: man(GREEN) },

@@ -299,22 +299,26 @@ export const ROUTINES = {
     aim(q) { // where the iron stands, how far the mallet is drawn back (0: on the iron)
       const { T, beat } = ROUTINES.caulk, u = q.t % T, i = floor(q.t / T), n = 9 * beat, p = spotOf(q, i, 0.68, 0, 0.84), v = (u % beat) / beat
       if (u < n) return { p, back: v < 0.6 ? ease(v / 0.6) : 1 - ((v - 0.6) / 0.4) ** 2, rest: ease(1 - u / 0.4) }
-      const k = ease((u - n) / (T - n - 0.2)); return { p: between3(p, spotOf(q, i + 1, 0.68, 0, 0.84), k), back: 0.5, rest: 1 }
+      const k = ease((u - n) / (T - n - 0.2)); return { p: between3(p, spotOf(q, i + 1, 0.68, 0, 0.84), k), back: 0.45, rest: 1 }
     },
     pose(q, o) {
-      const { p, back, rest } = ROUTINES.caulk.aim(q), { E } = ROUTINES.caulk, c = cos(E), e = sin(E), f = (d, r) => { const w = { x: p.x - d * c * sin(o.yaw) - r * cos(o.yaw), y: p.y - d * e, z: p.z - d * c * cos(o.yaw) + r * sin(o.yaw) }; return w }
+      const { p, back, rest } = ROUTINES.caulk.aim(q)
       seated(o, 1)
-      o.lean = 0.16 + 0.05 * (1 - back) + 0.05 * rest
-      hand(o, -1, f(0.25, -0.02), q.size)
-      const b = 0.95 * back * (1 - 0.5 * rest)
-      hand(o, 1, f(0.47 + 0.14 * back + 0.05 * rest, 0.3 * cos(b)), q.size)
+      o.lean = 0.24 + 0.05 * (1 - back) + 0.05 * rest
+      const { l, r } = ROUTINES.caulk.grip(q, o, p, back)
+      hand(o, -1, l, q.size); hand(o, 1, r, q.size)
       o.head = 0.08 * rest * sin(q.t * 3)
     },
+    // Where his hands belong: behind the iron's head, and the mallet beside it or, drawn back, up by his right shoulder. way: its handle.
+    grip(q, o, p, back) {
+      const { E } = ROUTINES.caulk, c = cos(E), e = sin(E), S = sin(o.yaw), C = cos(o.yaw), f = (d, r) => ({ x: p.x - d * c * S - r * C, y: p.y - d * e, z: p.z - d * c * C + r * S })
+      const r = between3(f(0.47, 0.3), from(o, 0.2, 0.46, o.y + 1.42 * q.size, {}), back), k = back * 1.35 // (a quarter turn and a little more, from his left to upright)
+      return { l: f(0.25, -0.02), r, way: { x: C * cos(k) - 0.3 * S * sin(k), y: 0.95 * sin(k), z: -S * cos(k) - 0.3 * C * sin(k) } }
+    },
     prop(q, o, put) {
-      const { p, back, rest } = ROUTINES.caulk.aim(q), { E } = ROUTINES.caulk, l = handOf(o, -1, q.size), r = handOf(o, 1, q.size), b = 0.95 * back * (1 - 0.5 * rest)
+      const { p, back } = ROUTINES.caulk.aim(q), l = handOf(o, -1, q.size), r = handOf(o, 1, q.size), { way } = ROUTINES.caulk.grip(q, o, p, back)
       along(put, 'iron', l, p)
-      const c = cos(E) * sin(b), e = sin(E) * sin(b), s = cos(b) // to his left, and drawn back along the iron
-      put('mallet', r.x, r.y, r.z, atan2(s * cos(o.yaw) - c * sin(o.yaw), -s * sin(o.yaw) - c * cos(o.yaw)), Math.asin(e), 1, PI / 2 - E)
+      put('mallet', r.x, r.y, r.z, atan2(way.x, way.z), -atan2(way.y, hypot(way.x, way.z)), 1, (PI / 2 - ROUTINES.caulk.E) * (1 - back))
     },
   },
   stoke: { // he stirs the pitch with a long pole, then bends and rakes the fire under it
@@ -358,7 +362,7 @@ export const ROUTINES = {
     stay: [80, 200], group: 2, most: 2, works: true,
     at(q, g) { const T = 3.4, u = (g.t + (g.members.indexOf(q) ? T / 2 : 0)) % T, down = ease(u / 1.9), back = ease((u - 2.05) / 1.2); return { a: mix(mix(1.3, 0.1, down), 1.3, back), out: 0.2 * sin(PI * clamp((u - 1.95) / 1.4)), work: u < 1.95 ? sin(PI * clamp(u / 1.95)) : 0 } },
     pose(q, o, g) {
-      const { a, out, work } = ROUTINES.windlass.at(q, g), hub = spotOf(q, 0, 0.95, 0, 0.89), r = 0.88 + out, h = (l) => ({ x: hub.x - sin(o.yaw) * l * cos(a), y: hub.y + l * sin(a), z: hub.z - cos(o.yaw) * l * cos(a) }), off = r * cos(a) + 0.42 - 0.1 * cos(a)
+      const { a, out, work } = ROUTINES.windlass.at(q, g), hub = spotOf(q, 0, 0.95, 0, 0.89), r = 0.88 + out, h = (l) => ({ x: hub.x - sin(o.yaw) * l * cos(a), y: hub.y + l * sin(a), z: hub.z - cos(o.yaw) * l * cos(a) }), off = r * cos(a) + 0.36 - 0.1 * cos(a)
       o.X = hub.x - sin(o.yaw) * off; o.Z = hub.z - cos(o.yaw) * off
       const low = ease(1 - a / 0.8)
       o.lean = 0.08 - 0.26 * work + 0.2 * low; o.y -= 0.12 * low
@@ -376,8 +380,8 @@ export const ROUTINES = {
     },
     pose(q, o) {
       const low = q.place.low
-      if (low) crouch(o, 1.08), (o.lean = 0.62)
-      else (o.lean = 0.24), (o.hipL = -0.12)
+      if (low) crouch(o, 1.08), (o.lean = 0.7)
+      else (o.lean = 0.32), (o.hipL = -0.16)
       const { u, L, R } = ROUTINES.count.aim(q, { ...o, y: o.y })
       hand(o, -1, L, q.size); hand(o, 1, R, q.size)
       o.head = 0.45 * (sin(PI * clamp((u + 0.35) / 1.1)) - sin(PI * clamp((u - 1.35) / 1.1)))
