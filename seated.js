@@ -13,7 +13,7 @@ export const theatres = ['odeum', 'balbus']
 export function listeners(id) {
   const taken = living.find((o) => o.id === id)?.list.filter((q) => q.does === 'sit') || []
   const rows = [1, 2, 3, 4, 5, 6].map((row) => ({
-    line: Array.from({ length: 41 }, (_, i) => { const q = seat(id, row, 0.97 - (i / 40) * 0.94); return [q.x, q.z] }), y: seat(id, row, 0.5).y, rank: 'citizen', first: row / 6, full: 0.34, mix: 0.5,
+    line: Array.from({ length: 41 }, (_, i) => { const q = seat(id, row, 0.97 - (i / 40) * 0.94); return [q.x, q.z] }), y: seat(id, row, 0.5).y, rank: 'citizen', first: row / 6, full: 0.46, mix: 0.5,
     free: (x, z) => !FREE[id].some((at) => { const s = seat(id, row, at); return hypot(s.x - x, s.z - z) < 1.9 }) && !taken.some((q) => hypot(q.x - x, q.z - z) < 0.95) && [0, 1, 2, 3, 4, 5].every((j) => { const s = seat(id, row, (j + 0.5) / 6); return hypot(s.x - x, s.z - z) > 1.05 }),
   }))
   const list = fill(rows, { seed: id === 'odeum' ? 21 : 34, triangles: 9000 })

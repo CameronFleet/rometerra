@@ -1181,10 +1181,11 @@ export const without = (o, u, v) => ({ x: o.x + u * o.c + v * o.s, z: o.z + v * 
 const on = (o, u, v, r) => (o.lot ? o.lot(u, v, r) : o.round ? Math.hypot(u / (o.plot[0] + r), v / (o.plot[1] + r)) < 1 : Math.abs(u) < o.plot[0] + r && Math.abs(v - o.mid) < o.plot[1] + r)
 // Whose plot is this?
 export function greatAt(x, z) {
-  for (const o of greats) {
-    if (Math.abs(x - o.x) > o.reach || Math.abs(z - o.z) > o.reach) continue
-    const [u, v] = within(o, x, z)
-    if (on(o, u, v, 0)) return o
+  // (Asked thousands of times a second: it makes nothing that has to be cleared away, not even the pair of `within`.)
+  for (let i = 0; i < greats.length; i++) {
+    const o = greats[i], X = x - o.x, Z = z - o.z
+    if (X > o.reach || X < -o.reach || Z > o.reach || Z < -o.reach) continue
+    if (on(o, X * o.c - Z * o.s, X * o.s + Z * o.c, 0)) return o
   }
   return null
 }
