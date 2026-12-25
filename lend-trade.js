@@ -12,7 +12,7 @@ const REST = { lean: 0, twist: 0, nod: 0, look: 0, rx: -0.53, ry: 0.77, rz: 0.05
 // ---- The ferryman's rope: he takes the free place between the two, and they haul the skiff in together. His pull is theirs, so the
 // rope goes through three pairs of hands at one speed.
 stations.push({ id: 'haulin', kind: 'haulin', lot: 'westferry', u: SLIP.mine, v: SLIP.v, y: YARD, yaw: PI / 2, near: (u, v) => u > -2.5 && u < 5 && v > 6 && v < 12.5 })
-Object.assign(lookFrom, { haulin: [-2.1, 0.24, 10.5] })
+Object.assign(lookFrom, { haulin: [-0.95, 0.3, 14] })
 Object.assign(noise, { skiffroll: [170, 0.5, 0.2, 60], ropestrain: [260, 0.3, 0.07, 0] })
 makers.push(({ T, to, pace, noise, lotOf, leave, finish, ease, mix }) => ({ haulin: {
   moves: true,
