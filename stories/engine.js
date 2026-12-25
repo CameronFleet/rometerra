@@ -37,7 +37,7 @@ function prepare(spec) {
   unique(actions.map((a) => a.id), 'action IDs')
   unique(actions.filter((a) => a.award).map((a) => a.award.key), 'award IDs')
   const steps = actions.map((a, i) => {
-    requireThat(Number.isInteger(a.at) && a.at >= 0 && a.at <= 999 && a.at % 10 === 0 &&
+    requireThat(Number.isInteger(a.at) && a.at >= 0 && a.at <= 999 && // (written ten apart, so that a later version can put one in between)
       (!i || a.at > actions[i - 1].at), a.id + ' position')
     requireThat(types.includes(a.type) && typeof a.safe === 'boolean', a.id + ' action')
     const { verb, text: line, place } = a.goal || {}
@@ -70,9 +70,11 @@ const quest = (s, id) => s.quests?.['st-' + id]
 const position = (s, id, slot) => slot.data.at ?? quest(s, id).at
 function step(s, id, slot) {
   if (!stories.has(id) || !slot || quest(s, id).done || slot.data.done) return null
-  return stories.get(id)?.actions.find((a) => a.at === position(s, id, slot)) ?? null
+  return stories.get(id)?.actions.find((a) => a.at >= position(s, id, slot)) ?? null // (an action taken out later: the one after it)
 }
 export const current = (s, id) => step(s, id, section(s)?.slots[id])
+// Finished, also while the First Day still keeps it private.
+export const finished = (s, id) => !!(quest(s, id)?.done || section(s)?.slots[id]?.data.done)
 export const goal = (s, id) => current(s, id)?.goal ?? null
 
 // Copy only our two records. Awards prepare their own replacement fields.

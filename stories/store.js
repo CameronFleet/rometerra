@@ -7,7 +7,7 @@ export const plain = (v) => !!v && typeof v === 'object' && Object.getPrototypeO
 export const name = (k) => typeof k === 'string' && /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(k) && !Object.hasOwn(Object.prototype, k)
 const id = (k) => typeof k === 'string' && /^[a-z0-9][a-z0-9:._-]{0,63}$/i.test(k)
 const count = (n) => Number.isSafeInteger(n) && n >= 0
-const position = (n) => count(n) && n <= 999 && n % 10 === 0
+const position = (n) => count(n) && n <= 999
 const scalar = (v) => typeof v === 'string' || typeof v === 'boolean' || Number.isFinite(v)
 const only = (o, keys) => plain(o) && Object.keys(o).every((k) => keys.includes(k))
 const receipt = (k) => typeof k === 'string' && k.split(':').length === 2 && k.split(':').every(name)

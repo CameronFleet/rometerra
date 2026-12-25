@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fresh, restore } from '../game.js'
 import { saveFile } from '../mapsave.js'
-import { registerStories, registerStory, begin, current, goal, act, checkpoint } from '../stories/engine.js'
+import { finished, registerStories, registerStory, begin, current, goal, act, checkpoint } from '../stories/engine.js'
 import { settleOnce } from '../stories/store.js'
 
 const spec = (id) => ({
@@ -31,7 +31,7 @@ test('validate the batch first, prefix local IDs and freeze a detached registrat
     (q) => q.actions[0].safe = 1,
     (q) => q.actions[0].type = 'unknown',
     (q) => q.actions[1].award.items = { bogus: 1 },
-    ...[-10, 1.5, 15, 20, 30, 1000].map((at) => (q) => q.actions[0].at = at),
+    ...[-10, 1.5, 20, 30, 1000].map((at) => (q) => q.actions[0].at = at),
   ]) {
     const broken = spec('two')
     breakIt(broken)
@@ -181,7 +181,7 @@ test('a First Day checkpoint resumes after graduation without writing to old fie
 test('reject malformed conversion flags or positions before writing a ledger', () => {
   const many = Object.fromEntries(Array.from({ length: 201 }, (_, i) => ['k' + i, true]))
   for (const [i, entry] of [
-    { at: 15 }, { flags: { row: [1] } }, { flags: many }, { flags: { ['a'.repeat(65)]: 1 } },
+    { at: 1.5 }, { flags: { row: [1] } }, { flags: many }, { flags: { ['a'.repeat(65)]: 1 } },
     { paid: ['bad:id'] }, { recap: new Date(0) },
   ].entries()) {
     const id = 'bad' + i, s = fresh(), raw = JSON.stringify(s)
@@ -200,4 +200,13 @@ test('the checkpoint limit counts UTF-8 bytes including the JSON envelope', () =
   assert.equal(Buffer.byteLength(JSON.stringify(exact)), 2048)
   assert.equal(checkpoint(s, 'limit', exact), false)
   assert.ok(checkpoint(s, 'limit', { x: exact.x.slice(1) + 'x' }))
+})
+
+test('a later version may put an action between two old ones, or take one out', () => {
+  const s = fresh(), q = spec('moved')
+  registerStory(q)
+  assert.ok(begin(s, 'moved'))
+  s.quests['st-moved'].at = q.actions[0].at + 1 // (written by a version that still had an action there)
+  assert.equal(current(s, 'moved').id, q.actions[1].id)
+  assert.equal(finished(s, 'moved'), false)
 })
