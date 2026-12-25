@@ -474,3 +474,20 @@ The temple of Castor.
 | castorScales | A weight is tried against the standard in a balance with two pans. | Likely | The balance itself is general knowledge; we found no page that tells how weights were tried here. |
 
 Invented: the keeper, his table before the door, that every third weight is too light, and that Lucius steadies the pans. The temple shown is the one of AD 6; an older one stood here in 49 BC (see the building’s own notes).
+
+
+## People at work: the Villa Publica, the great houses and the gardens
+
+What people do there, and what Lucius can do ([living-homes.js](living-homes.js), [lend-homes.js](lend-homes.js)). As above, nothing is told in words but the buttons and one short line at the end.
+
+**Who did this work.** Most of those shown at work in these houses and gardens, the cooks, the doorman, the copyist, those who carry dishes, sweep, wash, spin and prune, would have been enslaved: people whom the law treated as somebody’s property ([Slavery in ancient Rome](https://en.wikipedia.org/wiki/Slavery_in_ancient_Rome): “slaves were property (*res*)”; the household’s slaves, the *familia urbana*, belonged to the house). The game shows them at their work, without a joke about it, and nobody in it says that they were content. Some of the same work was done by freed and free people; who is which can’t be seen, and isn’t told.
+
+The Villa Publica.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| villaLevy | Men called up for the consul gather at the Villa Publica; the censors count the people there. | Known | Varro, On Agriculture 3.2.4: [English text](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Varro/de_Re_Rustica/3*.html) |
+| levyJanuary | Troops are being levied in Rome in January 49 BC. | Known: ordered by the Senate, and broken off round the city when the consuls fled | Caesar, Civil War 1.6 and 1.14: [English text](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Caesar/Civil_Wars/1A*.html) |
+| clerkList | A clerk writes the names on a roll, another on a tablet; each man raises his right hand as he says his name. | Guessed | None |
+
+Invented: the clerk, the scribe and the six men; that Lucius’s name is written down (it binds him to nothing in the game).
