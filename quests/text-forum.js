@@ -4,7 +4,7 @@ export const text = {
   boo: ['Boo', 'At the speaker'],
   latro: ['Make a move', 'Red, for fun'],
   water: ['Draw water', 'Fill a jar'],
-  steady: ['Steady the pans', 'Help him weigh'],
+  steady: ['Weigh', 'Steady the pans'],
   halt: {
     cheer: 'Arms down',
     boo: 'That will do',
