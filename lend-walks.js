@@ -1,5 +1,5 @@
 // What Lucius does at the porticoes: Salt, Livia, Octavius, Philippus, Minucius: see lend.js, which takes these in.
-import { SALT, MINE, bay, pit, NEAR, ROW, vineRow } from './living-walks.js'
+import { SALT, MINE, bay, pit, NEAR, ROW, vineRow, LADDER, RUNG } from './living-walks.js'
 export { text } from './quests/text-walks.js'
 const { sin, cos, abs, min, max, hypot, atan2, floor, PI } = Math
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v))
@@ -105,6 +105,60 @@ parts.push(({ T, to, pace, turnTo, noise, handAt, thing, finish, ease, mix }) =>
       vineRow(put, 1)
       for (const [i, d] of ROW.at.entries()) put(i < th.m ? 'spur' : 'shoot', ROW.u, ROW.y + 0.04, ROW.v + d, -PI / 2, -1.38)
       if (th.m) put('cuttings', HEAP[0], HEAP[1], HEAP[2], 0.4, 0, 0.45 + 0.09 * th.m)
+    },
+  } }
+})
+
+// ---- Octavius: up a ladder, and the green comes off a bronze capital patch by patch.
+const COLUMN = -12.875, RUBS = 4 // the capital that is his, and how many rubs a patch takes
+const PATCHES = [[0.75, 5.36], [0.3, 5.56], [-0.05, 5.3], [-0.4, 5.55], [-0.75, 5.36]] // round the capital from the side he stands on, and how high
+stations.push({ id: 'polish', kind: 'polish', lot: 'octavius', u: COLUMN + 2, v: 6.1, yaw: -PI / 2, near: (u, v) => hypot(u - COLUMN - 1.6, v - 6) < 3.4 })
+lookFrom.polish = [1.05, 0.12, 8.5]
+Object.assign(noise, { rub: [2900, 0.16, 0.12, 0], rung: [330, 0.07, 0.3, 105] })
+parts.push(({ T, to, pace, swing, turnTo, noise, handAt, thing, finish, ease, mix }) => {
+  const N = PATCHES.length * RUBS, rail = (y) => COLUMN + 0.95 - (0.45 * (y - 0.16)) / 4.74 + 0.22
+  const spot = ([a, y]) => { const r = 0.43 + 0.13 * max(0, y - 5.3); return { x: COLUMN + r * cos(a), y, z: LADDER.z + r * sin(a), a } }
+  return { polish: {
+    start(c) { const th = thing(c.q.id); if (th.m >= N) th.m = 0; calm(T); to('go') },
+    step(c, dt) {
+      const th = thing(c.q.id), H = RUNG - 0.16
+      if (c.at === 'go' || c.at === 'off') { // to its foot, and away from it
+        calm(T); swing()
+        const there = c.at === 'go' ? pace(rail(0.16), LADDER.z, dt, 1.2) : pace(c.q.u, c.q.v, dt, 1.2), turned = turnTo(-PI / 2, dt, c.at === 'go' && there ? 8 : 0)
+        c.y = 0.16
+        if (there && (turned || c.at === 'off')) c.at === 'go' ? to('climb') : finish()
+        return
+      }
+      calm(T); turnTo(-PI / 2, dt)
+      if (c.at === 'climb' || c.at === 'descend') { // hand over hand, a rung for each foot
+        const L = 3.6, k = clamp(c.t / L), s = c.at === 'climb' ? k : 1 - k, n = s * 7, f = n % 1, odd = floor(n) % 2, a = sin(PI * f)
+        c.y = 0.16 + (H * (floor(n) + ease(f))) / 7; if (s >= 1) c.y = RUNG
+        c.u = rail(c.y); c.v = LADDER.z
+        T.hipR = odd ? -0.25 : -0.3 - 0.95 * a; T.kneeR = odd ? 0.35 : 0.4 + 1.1 * a; T.hipL = odd ? -0.3 - 0.95 * a : -0.25; T.kneeL = odd ? 0.4 + 1.1 * a : 0.35
+        T.lean = 0.05; T.nod = c.at === 'climb' ? -0.2 : 0.25
+        T.rx = -0.25; T.lx = 0.25; T.ry = 1.35 + (odd ? 0.28 * f : 0.28 * (1 - f)); T.ly = 1.35 + (odd ? 0.28 * (1 - f) : 0.28 * f); T.rz = T.lz = 0.3
+        c.quick = 20
+        if (floor(n) !== c.beat) (c.beat = floor(n)), noise('rung', 0.7)
+        if (k >= 1) to(c.at === 'climb' ? 'work' : 'off')
+        return
+      }
+      c.y = RUNG; c.u = rail(RUNG); c.v = LADDER.z
+      T.hipL = -0.85; T.kneeL = 1.2; T.lx = 0.25; T.ly = 1.3; T.lz = 0.26 // (one foot a rung higher, his left hand on the ladder)
+      if (c.at === 'look') { T.lean = -0.16; T.rx = -0.45; T.ry = 1.1; T.rz = 0.25; T.nod = -0.15; if (c.t > 1.5) to('descend'); return }
+      const B = 0.62, n = floor(c.t / B), a = (c.t / B) * 2 * PI, p = spot(PATCHES[min(PATCHES.length - 1, floor(th.m / RUBS))])
+      c.quick = 26
+      T.rx = clamp(-(p.z - c.v) * -1, -0.5, 0.45) + 0.075 * cos(a); T.ry = p.y - c.y + 0.07 * sin(a); T.rz = c.u - p.x - 0.04
+      T.lean = 0.06 + 0.03 * sin(a); T.twist = 0.05 * sin(a); T.nod = -0.2; T.look = 0.4 * T.rx
+      if (n !== c.beat) { if (c.beat >= 0) th.m = min(N, th.m + 1); c.beat = n; noise('rub', 0.8 + 0.3 * (n % 2)); if (th.m >= N) to('look') }
+    },
+    props(c, put) { if (c.at === 'work' || c.at === 'look') { const h = handAt(-1); put('cloth', h.x, h.y, h.z, c.yaw) } },
+    scene(put, q, th, c) {
+      put('ladder', COLUMN, 0.16, LADDER.z, 0)
+      for (const [i, s] of PATCHES.entries()) {
+        const p = spot(s), left = clamp(1 - (th.m - i * RUBS) / RUBS), done = th.m - (i + 1) * RUBS
+        if (left > 0.05) put('tarnish', p.x, p.y, p.z, PI / 2 - p.a, 0.25, 0.35 + 0.65 * left)
+        else if (c && (done < 3 || c.at === 'look')) put('gleam', COLUMN + (p.x - COLUMN) * 1.12, p.y, LADDER.z + (p.z - LADDER.z) * 1.12, PI / 2 - p.a, 0.2, 0.7 + 0.3 * sin(c.t * 5 + i))
+      }
     },
   } }
 })

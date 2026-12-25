@@ -208,3 +208,75 @@ goods.push((one, { W, PALE, IRON }) => {
   one('hook', (m) => { m.box(0, 0, 0.02, 0.045, 0.045, 0.18, 0, 1, W); m.box(0, 0, 0.18, 0.02, 0.06, 0.16, 0, 1, IRON); m.box(0, -0.035, 0.28, 0.02, 0.09, 0.07, 0, 1.2, IRON); m.box(0, -0.09, 0.27, 0.02, 0.06, 0.035, 0, 1.3, IRON) })
   one('cuttings', (m) => { m.lathe([[0.42, 0, 0, 0.75, OLD], [0.34, 0.2, 0, 0.9, CANE], [0, 0.3]], 7); for (let i = 0; i < 9; i++) { const a = i * 0.7, c = cos(a), s = sin(a), y = 0.12 + 0.05 * (i % 4), e = 0.02; m.quad([-c * 0.5 - s * e, y, s * 0.5 - c * e], [-c * 0.5 + s * e, y, s * 0.5 + c * e], [c * 0.5 + s * e, y + 0.16, -s * 0.5 + c * e], [c * 0.5 - s * e, y + 0.16, -s * 0.5 - c * e], 0, 1, i % 2 ? CANE : 0xb98050) } })
 })
+
+// ---- The Portico of Octavius. A painter on his plank before the picture that isn't done, a boy grinding his colours, and two men on
+// ladders who rub the bronze capitals. A third capital waits for Lucius (lend-walks.js), with a ladder of its own.
+export const RUNG = 3.54, LADDER = { x: 0.84, z: 6.5 } // how high they stand, and where: metres from the column, and along the court
+const COLUMNS = [-16.875, 15.125]
+places.octavius = { list: () => [
+  { id: 'octavius-paint-1', x: -42.55, z: -0.75, y: 1.22, yaw: -PI / 2, does: 'paint', stays: true, on: [[-43.33, 2.95, -1.05], [-43.33, 2.6, -0.6], [-43.33, 3.05, -0.55]], look: man(GOLD), first: true },
+  { id: 'octavius-grind-8', x: -41.1, z: 1.9, y: FLOOR, yaw: -2.2, does: 'grind', stays: true, look: man(GREEN), first: true },
+  ...COLUMNS.map((u, i) => ({ id: 'octavius-polish-' + (2 + i), x: u + LADDER.x, z: LADDER.z, y: RUNG, yaw: -PI / 2, does: 'polish', stays: true, on: [[u + 0.5, 5.4, LADDER.z - 0.12]], look: man([BLUE, RED][i]), first: true })),
+  { id: 'octavius-argue-4', x: -8, z: -3.4, y: FLOOR, yaw: 2.84, does: 'argue', stays: true, with: 'octavius-argue-5', look: gown() },
+  { id: 'octavius-argue-5', x: -6.4, z: -3.2, y: FLOOR, yaw: -2.54, does: 'argue', stays: true, with: 'octavius-argue-4', look: gown(BLUE) },
+  { id: 'octavius-walk-6', x: 12, z: 1, y: FLOOR, yaw: PI / 2, does: 'walk', path: [[-34, 1], [34, 1]], look: gown() },
+  { id: 'octavius-walk-9', x: 30, z: 3.6, y: FLOOR, yaw: -PI / 2, does: 'walk', path: [[36, 3.6], [-28, 3.4]], look: man(RUST) },
+  { id: 'octavius-sweep-7', x: 18, z: -2, y: FLOOR, yaw: PI / 2, does: 'sweep', path: [[18, -2], [32, -2]], look: man(WINE) },
+  { id: 'octavius-wait-10', x: 3.2, z: -4.7, y: FLOOR, yaw: PI, does: 'wait', stays: true, look: man(GREEN) }, // (before the sea fight)
+  { id: 'octavius-wait-11', x: 4.4, z: -4.5, y: FLOOR, yaw: PI + 0.2, does: 'wait', stays: true, look: gown(GOLD) },
+] }
+Object.assign(routines, {
+  paint: { // the pot in his left hand: a dip, five strokes with his whole arm, a step back on the plank with his head to one side
+    stay: [600, 900], works: true,
+    aim(q) { const u = q.t % 11, n = floor(q.t / 11), p = spot3(q.place.on[n % q.place.on.length]), on = pulse(u, 1.2, 1.8, 7.2, 7.9), dip = pulse(u, 0, 0.4, 0.8, 1.3), b = sin(u * 3.4); return { u, on, dip, back: pulse(u, 7.8, 8.6, 10, 10.8), p: { x: p.x, y: p.y + 0.05 * sin(u * 1.1), z: p.z + 0.26 * b } } },
+    pose(q, o) {
+      const { on, dip, back, p } = routines.paint.aim(q), S = q.size
+      o.X += 0.12 * back; o.lean = 0.1 * on - 0.12 * back; o.hipL = -0.12 - 0.1 * on; o.kneeL = 0.16; o.hipR = 0.08
+      const pot = from(o, 0.36, -0.22, o.y + 1.12 * S, {}); hand(o, -1, pot, S)
+      hand(o, 1, between3(between3(from(o, 0.36, 0.26, o.y + 1.15 * S, {}), { x: pot.x, y: pot.y + 0.34, z: pot.z - 0.06 }, dip), { x: p.x + 0.3, y: p.y - 0.04, z: p.z }, on), S)
+      o.head = 0.3 * back * sin(q.t * 1.3)
+    },
+    prop(q, o, put) {
+      const { on, dip, p } = routines.paint.aim(q), l = handOf(o, -1, q.size), r = handOf(o, 1, q.size)
+      put('paintpot', l.x, l.y - 0.06, l.z, 0)
+      along(put, 'paintbrush', r, on > 0.5 ? p : dip > 0.4 ? { x: l.x, y: l.y, z: l.z } : from(o, 0.7, 0.1, o.y + 1.5, {}))
+    },
+  },
+  grind: { // on his heels before a slab: the stone round and round on the colour
+    stay: [600, 900], works: true,
+    pose(q, o) {
+      const a = q.t * 3.1, rest = pulse(q.t % 14, 11, 11.6, 13.2, 13.8), S = q.size
+      tools.crouch(o, 1.05); o.lean = 0.62 - 0.3 * rest
+      const c = from({ X: q.place.x, Z: q.place.z, yaw: q.place.yaw }, 0.62 + 0.09 * cos(a) * (1 - rest), 0.09 * sin(a) * (1 - rest), q.place.y + 0.36, {})
+      for (const s of [1, -1]) hand(o, s, from({ X: c.x, Z: c.z, yaw: o.yaw }, -0.02, s * 0.07, c.y, {}), S)
+      o.head = 0.5 * rest * sin(q.t * 1.2)
+    },
+    prop(q, o, put) { const at = { X: q.place.x, Z: q.place.z, yaw: q.place.yaw }, s = from(at, 0.62, 0, 0, {}), r = handOf(o, 1, q.size), l = handOf(o, -1, q.size); put('slab', s.x, q.place.y, s.z, q.place.yaw); put('rubber', (r.x + l.x) / 2, q.place.y + 0.25, (r.z + l.z) / 2, 0); for (const [i, w] of [[0, 0.62], [1, 0.85]]) { const p = from(at, 0.75 - 0.3 * i, w, 0, {}); put('paintpot', p.x, q.place.y, p.z, i, 0, 1.3) } },
+  },
+  polish: { // one hand on the ladder, the other with the cloth round and round on the bronze; now and then he leans back to see it shine
+    stay: [600, 900], works: true,
+    pose(q, o) {
+      const u = (q.t + q.seed) % 9, rub = 1 - pulse(u, 6, 6.6, 8.1, 8.7), a = q.t * 5.4, [x, y, z] = q.place.on[0], S = q.size, slow = 0.1 * sin(q.t * 0.5)
+      o.hipL = -0.75; o.kneeL = 1.05; o.lean = 0.06 + 0.02 * sin(a) - 0.16 * (1 - rub) // (one foot a rung higher)
+      hand(o, -1, { x: x + 0.05, y: 4.72, z: LADDER.z + 0.25 }, S)
+      hand(o, 1, between3(from(o, 0.3, 0.32, o.y + 1.35, {}), { x: x + 0.05, y: y + 0.09 * sin(a), z: z + slow + 0.11 * cos(a) }, rub), S)
+      o.head = 0.25 * (1 - rub)
+    },
+    prop(q, o, put) { const h = handOf(o, 1, q.size); put('cloth', h.x, h.y, h.z, o.yaw) },
+  },
+})
+const spot3 = ([x, y, z]) => ({ x, y, z })
+goods.push((one, { W, PALE, CREAM }) => {
+  one('paintpot', (m) => { m.lathe([[0.07, 0, 0, 0.9, 0xb5623a], [0.11, 0.1, 0, 1, 0xb5623a], [0.1, 0.2, 0, 1, 0x3f8696], [0, 0.18]], 6) })
+  one('paintbrush', (m) => { m.box(0, 0, 0.1, 0.025, 0.025, 0.34, 0, 1, PALE); m.box(0, 0, 0.3, 0.05, 0.03, 0.09, 0, 1, 0x3f8696) })
+  one('slab', (m) => { m.box(0, 0.1, 0, 0.62, 0.2, 0.5, 0, 1, 0xd8cdb8); m.lathe([[0.2, 0.205, 0, 1, 0x3f8696], [0, 0.22]], 7) })
+  one('rubber', (m) => m.lathe([[0.1, -0.03, 0, 0.9, 0x8c8a86], [0.08, 0.1, 0, 1, 0xa3a09a], [0, 0.13]], 6))
+  one('cloth', (m) => { m.box(0, 0, 0.03, 0.2, 0.17, 0.06, 0, 1, CREAM); m.quad([-0.1, -0.07, 0.03], [0.08, -0.07, 0.03], [0.05, -0.27, 0], [-0.07, -0.24, 0.02], 0, 0.92, CREAM) })
+  one('ladder', (m) => { // against a column: its foot to +x
+    const at = (y) => 0.95 - (0.45 * y) / 4.74
+    for (const z of [-0.25, 0.25]) { m.quad([at(0) - 0.04, 0, z], [at(0) + 0.04, 0, z], [at(4.74) + 0.04, 4.74, z], [at(4.74) - 0.04, 4.74, z], 0, 1, PALE); m.quad([at(0), 0, z - 0.035], [at(0), 0, z + 0.035], [at(4.74), 4.74, z + 0.035], [at(4.74), 4.74, z - 0.035], 0, 0.88, PALE) }
+    for (let i = 0; i < 9; i++) { const y = (4.74 * (i + 0.7)) / 9.6; m.box(at(y), y + 0.035, 0, 0.07, 0.07, 0.5, 0, 0.95, W) }
+  })
+  one('tarnish', (m) => { m.box(0, 0, 0, 0.2, 0.19, 0.03, 0, 1, 0x4f6b52); m.box(0.07, 0.08, 0, 0.12, 0.12, 0.026, 0, 1, 0x5c7a5e) })
+  one('gleam', (m) => { for (const a of [0, PI / 4]) for (const [w, h] of [[0.02, 0.17], [0.17, 0.02]]) { const k = a ? 0.55 : 1, c = cos(a), s = sin(a), v = (x, y) => [(x * c - y * s) * k, (x * s + y * c) * k, 0.02]; m.quad(v(-w, -h), v(w, -h), v(w, h), v(-w, h), 0, 1, 0xfff6d0) } })
+})
