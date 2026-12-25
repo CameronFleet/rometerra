@@ -641,3 +641,7 @@ The gardens.
 | winterWatering | Beds are watered from a jug in January. | Guessed: a dry spell. Roman winters are wet | None |
 
 Invented: every gardener; the hooked knife’s, basket’s and jug’s look; that Lucius waters a bed in the garden of Lucullus.
+
+The names on the statues' blocks are ours, in the plain form of a dedication (“to Jupiter”). The plants in the pots (box, bay, a young olive) are a choice; that Romans clipped box is general knowledge.
+
+The boats, wagons, carts and the litter, and the props of the chance scenes (the split axle, the potter's table under the auction spear, the herald's board, the burning awning, the bier) are drawn from general knowledge, with no page opened for them. Invented: their colours and loads, the eyes on the bows, the sails set on boats that lie still, and which goods go on which cart.
