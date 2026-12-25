@@ -1,3 +1,4 @@
+import { bathStep } from './baths.js'
 import {streetFov} from './roads.js'
 import { architectureCamera, slicedKinds, arrival, roomAt, roomName, sightline } from './camera.js'
 import { kitOf, bathWalls, bathOut, bigWalls } from './kit-view.js'
@@ -1891,7 +1892,7 @@ export function* createView(canvas, state) {
     if (gathering) passers.watch = gathering.watch
     if (region) region.update(p, t, dt, gathering ? passers : clearView)
     else {
-    life.update(p, t, dt, !!(fight || enemy || collecting || calm), state.bath.step === 4, passers, camera)
+    life.update(p, t, dt, !!(fight || enemy || collecting || calm), bathStep(state) === 4, passers, camera)
     roadway.update(p, dt, range)
     if (!stream) groundLaying?.step(p, Math.max(sight.ground, scene.fog.far))
     flow.update(p, t, dt, !!(fight || enemy || collecting || calm), passers, !!(state.bath.inside || room))

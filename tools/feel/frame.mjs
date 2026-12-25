@@ -1,4 +1,4 @@
-import {foreground} from './foreground.mjs'
+import {foreground,roomGrid} from './foreground.mjs'
 // The camera and scene are taken from renderer.render, never the world's
 // rehearsal lens. CSS coordinates, including when the canvas is at 3x.
 const round = Math.round
@@ -139,6 +139,12 @@ export function inspect({ctx,scene,camera,hero,people,targets,test,film,feel={},
     points.push(point)
   }
   const pitch=Math.round(Math.asin(-camera.getWorldDirection(V()).y)*180/Math.PI)
-  const cells=grid && !feel.room ? foreground(T,meshes,camera,points,ctx) : []
-  return {w,h,film:!!film,feel,pitch,cells,boxes,hints,points,eye:camera.position.toArray(),lens:camera.fov,meshes:meshes.length}
+  // The visit group is usually at the origin. Its room is a child at
+  // street coordinates in a separate layer well below the city.
+  const below=o=>o.matrixWorld.elements[13]<-30
+  const indoors=feel.room || document.body?.hasAttribute?.('data-story-room') || below(camera) ||
+    below(ctx.scene) || ctx.scene.children.some(o=>o.visible && o.isGroup && below(o))
+  const room=indoors ? roomGrid(T,meshes.filter(o=>where(o)==='story'),camera,boxes,w,h) : undefined
+  const cells=grid && !indoors ? foreground(T,meshes,camera,points,ctx) : []
+  return {w,h,film:!!film,feel,pitch,cells,room,boxes,hints,points,eye:camera.position.toArray(),lens:camera.fov,meshes:meshes.length}
 }

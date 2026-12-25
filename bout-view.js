@@ -6,6 +6,7 @@
 // Quests: bosses 'sand-spar' (three lessons in Bucco's yard) and 'sand-ferox'. Tests: window.__sand.
 import { fulfilled } from './quests.js'
 import * as T from 'three'
+import { resting } from './stories/old.js'
 import { person } from './art.js'
 import { standIn } from './cutscene-set.js'
 import { animate, strikePose, turn } from './animation.js'
@@ -87,6 +88,7 @@ const roman = (n) => [[100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], 
 const times = (n) => ['', 'once', 'twice', 'three times', 'four times', 'five times', 'six times'][n] || n + ' times'
 const coin = (as) => [Math.floor(as / 16) && Math.floor(as / 16) + ' d', as % 16 && (as % 16) + ' as'].filter(Boolean).join(' ') || 'Nothing'
 const QUEST = 'name-on-the-wall'
+export const freeBouts = s => !!(s.quests?.[QUEST]?.done || s.unlocks?.includes('wall:free-bouts'))
 // What they shout for after the turn, and what it asks of him.
 const CALL = { late: 'Let it nearly hit you!', round: 'Get behind him!', salute: 'Wave to us!', hit: 'Now hit him!' }
 const ground = (x, z) => hill(x, z) + deck(x, z)
@@ -330,7 +332,9 @@ export function sandStage(ctx) {
     const mine = m1Done() || wins(s)
     g.font = '700 ' + (mine && !big() ? 22 : 26) + 'px Cinzel, serif'
     ;[...MEN.map((id) => (text.opponents[id].name + ' · ' + roman(text.opponents[id].wins)).toUpperCase()), mine ? W.ferox : 'FEROX · IX'].forEach((t, i) => g.fillText(t, 256, (big() ? 132 : mine ? 82 : 92) + i * (big() ? 29 : mine ? 25 : 34), 470))
-    if (mine && !big()) (g.font = '700 74px Cinzel, serif'), brush(g, W.you, 296, letters), (g.font = '600 24px Cinzel, serif'), letters > 5 && g.fillText('WINS · ' + roman(wins(s)) + (palms(s) ? '   BOTH STANDING · ' + roman(palms(s)) : ''), 256, 328, 470)
+    const names = s.quests?.['st-wall']?.flags?.wall
+    if (names && m1Done() && !big()) (g.font = '700 44px Cinzel, serif'), g.fillText(names === 'both' ? 'LUCIUS · SEGOMAR' : 'FEROX', 256, 296, 480)
+    else if (mine && !big()) (g.font = '700 74px Cinzel, serif'), brush(g, W.you, 296, letters), (g.font = '600 24px Cinzel, serif'), letters > 5 && g.fillText('WINS · ' + roman(wins(s)) + (palms(s) ? '   BOTH STANDING · ' + roman(palms(s)) : ''), 256, 328, 470)
     g.fillStyle = '#7a553b99'
     g.font = 'italic 18px Georgia, serif'
     g.fillText(W.scratched[0], 130, 366)
@@ -339,7 +343,8 @@ export function sandStage(ctx) {
     tex.needsUpdate = true
     return tex
   }
-  const m1Done = () => !!s.quests?.[QUEST]?.done
+  const m1Done = () => freeBouts(s)
+  const retired = () => m1Done() || resting(s, QUEST)
   function buildGate() {
     const g = new T.Group(), q = at(...GATE)
     const rig = person('gellia', false, {}, true)
@@ -372,9 +377,13 @@ export function sandStage(ctx) {
     const inside = !view.region && inGreat(C, p), near = C && (inside || hypot(p.x - at(...GATE).x, p.z - at(...GATE).z) < 90) && !view.region
     if (near && !gate) buildGate()
     if (!gate) return
-    gate.g.visible = near && !F
+    gate.g.visible = near && !F && (!resting(s, QUEST) || (!s.receipts?.stories?.slots?.wall?.data.followed && (m1Done() || !!seen(s).bouts)))
     label.hidden = true
     if (!gate.g.visible) return
+    if (gate.name !== s.quests?.['st-wall']?.flags?.wall) {
+      gate.name = s.quests?.['st-wall']?.flags?.wall
+      wallTexture(gate.tex)
+    }
     const d = hypot(p.x - gate.x, p.z - gate.z)
     // While she says so, the board stays in the picture over her words; then the talk is a talk again, and her own label waits.
     document.body.classList.toggle('sandBoard', !!gate.held)
@@ -414,8 +423,9 @@ export function sandStage(ctx) {
   label.addEventListener('click', (e) => (e.stopPropagation(), label.dataset.far ? atGate() : goGate()))
   function atGate() {
     const G = text.atGate, st = s.quests?.[QUEST]
-    if (m1.run && st && !st.done && m1.act('m1', 'golog', QUEST)) return
+    if (!retired() && m1.run && st && !st.done && m1.act('m1', 'golog', QUEST)) return
     if (!m1Done() && !seen(s).bouts) {
+      if (resting(s, QUEST)) return
       const ready = level(s.xp.Brawling) >= 5 && fulfilled(s, 'prologue')
       return caption([['pontia', ready ? G.greet[1] : G.locked]], () => ready && (m1.begin(QUEST), ctx.notify('Gaius has a letter for the fighting school', 4000)), { name: ready ? text.title : G.lockedHint, button: ready ? 'Begin' : 'Close', skip: ready ? 'Later' : '' })
     }
@@ -432,7 +442,7 @@ export function sandStage(ctx) {
     const fresh = MEN.find(isNew)
     if (fresh && !shown.has(fresh)) (pick.foe = fresh), shown.add(fresh)
     pick.style = mine()
-    greet = one(text.atGate.greet)
+    greet = s.unlocks?.includes('wall:february-rent') && !seen(s).bouts ? 'February’s rent is paid. Pick your next opponent.' : one(text.atGate.greet)
     drawBill()
   }
   let greet = ''
@@ -1662,7 +1672,7 @@ export function sandStage(ctx) {
     if (faults > 3) return // (it breaks every time: no more of it until the page is opened again)
     clock += dt
     // Closed on the sand after the win: he starts again beside Pontia.
-    if (!F && s.flags?.['sand-won'] && !gate?.show && hypot(...uv(p)) < 45) ctx.halt(), Object.assign(p, { x: sandPlaces['sand-gate'].x, z: sandPlaces['sand-gate'].z })
+    if (!F && s.flags?.['sand-won'] && !retired() && !gate?.show && hypot(...uv(p)) < 45) ctx.halt(), Object.assign(p, { x: sandPlaces['sand-gate'].x, z: sandPlaces['sand-gate'].z })
     tell(dt)
     gateFrame(dt)
     if (!F) return
@@ -1794,7 +1804,7 @@ export function sandStage(ctx) {
   // Once, in a quiet moment, when it opens: where the letter is.
   let quiet = 0
   function tell(dt) {
-    if (F || s.flags?.['sand-told'] || s.quests?.[QUEST]) return
+    if (F || s.flags?.['sand-told'] || s.quests?.[QUEST] || retired()) return
     if (!fulfilled(s, 'prologue') || s.intro != null || level(s.xp.Brawling) < 5 || ctx.busy() || ctx.moving() || view.region) return void (quiet = 0)
     if ((quiet += dt) < 4) return
     s.flags = { ...s.flags, 'sand-told': true }
