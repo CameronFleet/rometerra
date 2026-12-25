@@ -34,6 +34,7 @@ export const quests = [
     // M2 model: Brawling 1,500, Missile 500, Athletics 500 on the first win (legion.js pays its own
     // ~180 Brawling in the drill). The Vow to Mars (Pietas 10) is learned at the altar.
     rewards: { xp: { Brawling: 1500, Missile: 500, Athletics: 500 }, gold: 60, unlocks: ['vow-mars'], vows: ['mars'] },
+    paidBefore: (s) => !!s.legion?.paid, // the drill's first win pays the same award on the field (legion.js reward)
     milestone: day(1, 16),
     close: M.close,
     page: M.commentarii,

@@ -180,7 +180,8 @@ export function complete(s, id, reg = registry) {
   const st = ((s.quests ??= {})[id] ??= { at: 0 })
   st.at = q.steps.length
   st.done = true
-  const r = q.rewards || {}
+  // paidBefore: a view of its own has already paid the award (The Muster Line's drill): only the rest is given here.
+  const r = { ...q.rewards, ...(q.paidBefore?.(s) ? { xp: {}, gold: 0, dignitas: 0 } : {}) }
   const out = { xp: {}, gold: 0, items: {}, kit: [], papers: [], unlocks: [], vows: [], close: closeText(s, q), hook: q.hook }
   for (const k of r.unlocks || []) if (unlock(s, k)) out.unlocks.push(k)
   for (const k of r.vows || []) if (learn(s, k)) out.vows.push(k)
