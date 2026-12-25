@@ -77,3 +77,26 @@ if (F.places.curia) test('the Curia: they rise, cross over and come back, never 
   console.log('benches', crowd.length, 'left', left.length); assert.ok(left.length > crowd.length * 0.6)
   for (const q of l.list) for (const p of left) assert.ok(Math.hypot(q.x - p.x, q.z - p.z) > 0.6, q.id + ' in ' + JSON.stringify(p))
 })
+// The same unpacking as great-view.js, then what `carve` takes out: [how many triangles, of how many].
+const carved = (id, name) => {
+  const t = readFileSync(new URL(`../great-${id}-${name}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12, parts = JSON.parse(t.slice(a, t.indexOf('\n', a)))
+  let n = 0, all = 0
+  for (const m of parts) {
+    const b = Buffer.from(m.data, 'base64'), c = m.corners, pos = new Int16Array(c * 4), index = new Uint16Array(m.count); let at = 0
+    for (let k = 0; k < 3; k++, at += 2 * c) for (let i = 0, v = 0; i < c; i++) pos[i * 4 + k] = v += b[at + i] | (b[at + c + i] << 8)
+    at += 4 * c
+    for (let i = 0, top = -1; i < m.count; i++) { let back = 0, s = 0, q; do { q = b[at++]; back |= (q & 127) << s; s += 7 } while (q & 128); const v = top + 1 - back; if (v > top) top = v; index[i] = v }
+    n += great[id].carve(name, m, pos, index); all += m.count / 3
+  }
+  return [n, all]
+}
+// They play in the time of those who sit there (SHOW), and wait for whoever stands in their way.
+const waits = (id, does) => {
+  const w = make(lot(id)), g = w.groups.find((g) => g.does === does); run(w, 5)
+  const q = g.members[0], him = { x: q.pose.X, z: q.pose.Z }; w.step(0.05, { him }); run(w, 2, null, him); const t = g.t; run(w, 2, null, him)
+  assert.ok(g.t - t < 0.01, 'they play on through him'); run(w, 2); assert.ok(g.t > t + 1)
+  const sit = w.people.find((q) => q.place.does === 'sit'); assert.equal(sit.place.show, g)
+}
+if (F.places.marcellus) test('the Theatre of Marcellus: the comedy, and the still players are out of the stone', () => {
+  waits('marcellus', 'comedy'); const [n, all] = carved('marcellus', 'show'); console.log('marcellus', n, all); assert.ok(n > 500 && n < 900)
+})

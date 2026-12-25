@@ -1,11 +1,12 @@
 // The people of the Curia and the theatres of Marcellus and Pompey: see living.js, which takes these in. Pure, but for `things`.
 // These are great buildings (great.js): their floor and walls come from there, their people stand in the building's own metres.
-import { tools } from './routines.js'
+import { tools, SHOW, SONG } from './routines.js'
 import { great } from './great.js'
 import { walkable } from './world.js'
 import { groundOf } from './routines-lot.js'
 import { D as CURIA, seats as BENCHES, tierTop, platformTop } from './tools/street/plan/curia.js'
-const { clamp, ease, mix, wrap, hash, arms, seated, hand, from, stride, idle } = tools
+import { T as ROUND, PLAYERS } from './tools/street/plan/marcellus.js'
+const { clamp, ease, mix, wrap, hash, arms, seated, hand, from, stride, idle, handOf } = tools
 const { sin, cos, abs, max, min, hypot, atan2, floor, round, sign, PI } = Math
 const RED = 0xc8402c, BLUE = 0x2f7391, GOLD = 0xe8a938, GREEN = 0x6f8a45, WINE = 0x8d2c3a, WOOL = 0xf3e6c4, RUST = 0xb5623a, GREY = 0xb8b4aa
 const man = (c, more) => ({ dress: 'tunic', c, ...more })
@@ -149,4 +150,144 @@ makers.push((one, { W, PALE }) => { // a senator's toga, in three parts: the ori
     for (const s of [-1, 1]) { m.quad([s * w, 0.16, -0.12], [s * w, 0.13, 0.62], [s * (w + 0.03), -0.45, 0.68], [s * w, -0.1, 0.0], 0, 0.86, D) }
   })
   one('scribestool', (m) => { m.box(0, 0.46, 0, 0.42, 0.07, 0.38, 0, 1, PALE); for (const x of [-0.16, 0.16]) for (const z of [-0.14, 0.14]) m.box(x, 0.21, z, 0.055, 0.43, 0.055, 0, 0.9, W) })
+})
+
+// ---- What both theatres need: a thing carved out of a baked piece (great-view.js), a bench before the stage, masks, two pipes.
+// at: [[u, v, how low, how wide, how high], ...]: a triangle goes when all of it is in one of them and it doesn't lie flat on the floor.
+export const takeOut = (at) => (m, pos, index) => {
+  let n = 0
+  for (const [u, v, low, wide, high = 2.9] of at) {
+    const [a, y, b] = m.mid, k = m.unit
+    let top = 0
+    const inside = (i) => { const h = pos[i * 4 + 1] * k + y; top = max(top, h); return h > low - 0.02 && h < low + high && hypot(pos[i * 4] * k + a - u, pos[i * 4 + 2] * k + b - v) < wide }
+    for (let i = 0; i < m.count; i += 3) if (((top = 0), index[i] !== index[i + 1]) && inside(index[i]) && inside(index[i + 1]) && inside(index[i + 2]) && top > low + 0.08) (index[i + 1] = index[i + 2] = index[i]), n++
+  }
+  return n
+}
+export const SEAT = 0.5 // how high the benches before the stages are
+// A bench: its middle, the way who sits there looks; place(s): metres to their left of the middle.
+const bench = (x, z, yaw) => ({ x, z, yaw, place: (s) => [+(x + s * cos(yaw)).toFixed(3), +(z - s * sin(yaw)).toFixed(3)] })
+const maskAt = (put, kind, q, o) => { const p = from(o, 0.62 * q.size * sin(o.lean), 0, o.y + (0.95 + 0.62 * cos(o.lean)) * q.size, {}); put(kind, p.x, p.y, p.z, o.yaw + o.head, o.lean * 0.9, q.size) }
+const pipes = (q, o, S, t, k) => { // the two pipes at his mouth, and his fingers on them
+  for (const s of [1, -1]) handTo(o, s, from(o, 0.5, 0.13 * s, o.y + (1.44 + 0.02 * sin(t * 9 + s)) * S, {}), S, k)
+  o.lean = 0.04 + 0.05 * sin(t * 1.7); o.hipL = -0.1 - 0.12 * abs(sin(t * 3.4)) * k; o.kneeL = 0.16 + 0.2 * abs(sin(t * 3.4)) * k; o.head = 0.18 * sin(t * 0.85)
+}
+const pipesAt = (put, q, o, k) => { const S = q.size, p = k > 0.5 ? from(o, 0.27, 0, o.y + 1.66 * S, {}) : from(o, 0.2, 0.36, o.y + 0.95 * S, {}); put('pipes', p.x, p.y, p.z, o.yaw + o.head * (k > 0.5 ? 1 : 0), k > 0.5 ? 0.42 : 1.35, S) }
+makers.push((one, { W, PALE, CREAM }) => {
+  one('showbench', (m) => { m.box(0, 0.46, 0, 3, 0.08, 0.42, 0, 1, PALE); for (const x of [-1.25, 1.25]) m.box(x, 0.21, 0, 0.1, 0.42, 0.34, 0, 0.9, W); m.box(0, 0.2, 0, 2.5, 0.06, 0.05, 0, 0.85, W) })
+  one('pipes', (m) => { for (const s of [-1, 1]) { const a = s * 0.02, b = s * 0.2; m.quad([a - 0.022, 0.02, 0], [a + 0.022, 0.02, 0], [b + 0.032, 0.02, 0.72], [b - 0.032, 0.02, 0.72], 0, 1.1, CREAM); m.quad([a - 0.022, -0.02, 0], [a, 0.03, 0], [b, 0.045, 0.72], [b - 0.032, -0.03, 0.72], 0, 0.85, CREAM); m.quad([a, 0.03, 0], [a + 0.022, -0.02, 0], [b + 0.032, -0.03, 0.72], [b, 0.045, 0.72], 0, 0.7, CREAM); m.box(b * 0.62, 0, 0.44, 0.07, 0.07, 0.04, 0, 1, 0xb07a34) } })
+})
+// A mask, its lower edge at the origin: a face with brows, eyes, nose and a great open mouth, and the hair round it.
+const maskOf = (skin, hair, { sad = false, beard = false, roll = 0.1 } = {}) => (m) => {
+  const Z = 0.3, D = 0x24110d, w = 0.26
+  m.quad([-0.17, -0.02, Z - 0.03], [0.17, -0.02, Z - 0.03], [w, 0.2, Z], [-w, 0.2, Z], 0, 0.96, skin); m.quad([-w, 0.2, Z], [w, 0.2, Z], [w - 0.02, 0.46, Z], [-w + 0.02, 0.46, Z], 0, 1.04, skin)
+  for (const s of [-1, 1]) {
+    m.quad([s * w, 0.2, Z], [s * 0.29, 0.18, 0.02], [s * 0.28, 0.46, 0.02], [s * (w - 0.02), 0.46, Z], 0, 0.85, skin); m.quad([s * 0.17, -0.02, Z - 0.03], [s * 0.24, 0, 0.02], [s * 0.29, 0.18, 0.02], [s * w, 0.2, Z], 0, 0.8, skin)
+    m.quad([s * 0.06, 0.28, Z + 0.012], [s * 0.19, 0.27 - (sad ? 0.03 : 0), Z + 0.012], [s * 0.18, 0.35 - (sad ? 0.03 : 0), Z + 0.012], [s * 0.07, 0.36, Z + 0.012], 0, 1, D)
+    m.quad([s * 0.04, 0.39 + (sad ? 0.03 : -0.02), Z + 0.03], [s * 0.22, 0.38 + (sad ? -0.03 : 0.05), Z + 0.03], [s * 0.21, 0.42 + (sad ? -0.03 : 0.05), Z + 0.015], [s * 0.05, 0.44 + (sad ? 0.03 : -0.02), Z + 0.015], 0, 1, hair)
+    m.box(s * 0.29, 0.28, 0.02, 0.06, 0.42, 0.24, 0, 0.9, hair)
+  }
+  m.tri([-0.05, 0.2, Z + 0.01], [0.05, 0.2, Z + 0.01], [0, 0.23, Z + 0.12], 0, 0.8, skin); m.tri([-0.05, 0.2, Z + 0.01], [0, 0.23, Z + 0.12], [0, 0.37, Z + 0.02], 0, 0.95, skin); m.tri([0, 0.23, Z + 0.12], [0.05, 0.2, Z + 0.01], [0, 0.37, Z + 0.02], 0, 0.75, skin)
+  sad ? m.quad([-0.14, 0.03, Z + 0.012], [0.14, 0.03, Z + 0.012], [0.07, 0.15, Z + 0.012], [-0.07, 0.15, Z + 0.012], 0, 1, D) : m.quad([-0.08, 0.02, Z + 0.012], [0.08, 0.02, Z + 0.012], [0.18, 0.16, Z + 0.012], [-0.18, 0.16, Z + 0.012], 0, 1, D)
+  m.box(0, 0.5, 0.05, 0.6, roll, 0.52, 0, 1, hair); m.box(0, 0.32, -0.24, 0.52, 0.42, 0.1, 0, 0.85, hair)
+  if (beard) m.quad([-0.17, 0.0, Z], [0.17, 0.0, Z], [0.07, -0.24, Z + 0.04], [-0.07, -0.24, Z + 0.04], 0, 1, hair), m.quad([-0.17, 0.0, Z], [-0.07, -0.24, Z + 0.04], [0, -0.18, Z - 0.1], [-0.2, 0.04, Z - 0.14], 0, 0.8, hair), m.quad([0.17, 0.0, Z], [0.2, 0.04, Z - 0.14], [0, -0.18, Z - 0.1], [0.07, -0.24, Z + 0.04], 0, 0.8, hair)
+}
+
+// ---- The Theatre of Marcellus. A comedy without words, for half a minute: the running slave has his master's purse, the angry old man is
+// after him with a stick, round the altar; he hides behind the piper, creeps up behind the old man and does as he does; then he is
+// caught, begs, and gives it back. They bow, and begin again (SHOW and SONG as in the smaller theatres: who sits there claps at the end).
+const DECK = 1.19, ALTAR = [-12.6, 11.3], WAITS = [-16.2, 12.5]
+export const SEATED = bench(-7.9, 2.0, atan2(ALTAR[0] + 7.9, ALTAR[1] - 2.2))
+const RING = 1.5, about2 = (a) => [ALTAR[0] + RING * sin(a), ALTAR[1] + RING * cos(a)]
+// The way of each: [second, x, z]; `ring` between two seconds: round the altar, from one angle to another.
+const ways = (list) => { // sampled ten times a second: where he is, which way he goes, how fast, and how far he has come
+  const n = SHOW * 10 + 1, w = { x: [], z: [], yaw: [], v: [], s: [0] }
+  for (let i = 0; i < n; i++) {
+    const t = i / 10; let k = 0
+    while (k < list.length - 2 && t >= list[k + 1][0]) k++
+    const a = list[k], b = list[k + 1], u = clamp((t - a[0]) / (b[0] - a[0]))
+    if (b[3]) { const [p, q] = b[3], c = about2(p + (q - p) * (0.5 * u + 0.5 * ease(u))); w.x.push(c[0]); w.z.push(c[1]) } else { const e = ease(u); w.x.push(mix(a[1], b[1], e)); w.z.push(mix(a[2], b[2], e)) }
+  }
+  for (let i = 0; i < n; i++) { const a = max(0, i - 1), b = min(n - 1, i + 1), dx = w.x[b] - w.x[a], dz = w.z[b] - w.z[a], l = hypot(dx, dz); w.v.push(l / (b - a) * 10); w.yaw.push(l > 0.02 ? atan2(dx, dz) : i ? w.yaw[i - 1] : PI); if (i) w.s.push(w.s[i - 1] + hypot(w.x[i] - w.x[i - 1], w.z[i] - w.z[i - 1])) }
+  return (t, p) => { const i = min(n - 2, floor(t * 10)), k = t * 10 - i; p.x = mix(w.x[i], w.x[i + 1], k); p.z = mix(w.z[i], w.z[i + 1], k); p.v = mix(w.v[i], w.v[i + 1], k); p.s = mix(w.s[i], w.s[i + 1], k); p.yaw = w.yaw[i] + wrap(w.yaw[i + 1] - w.yaw[i]) * k; return p }
+}
+const ring = (t, a, b) => [t, ...about2(b), [a, b]], A0 = 1.6, LAPS = 4 * PI
+const CAUGHT = [-12.3, 9.5]
+const WAY = {
+  slave: ways([[0, -9.5, 11.2], [0.3, -9.5, 11.2], [1.9, ...about2(A0)], [3.6, ...about2(A0)], ring(11, A0, A0 + LAPS), [11.6, ...about2(A0)], ring(13.4, A0, A0 - 3.4), [14.8, WAITS[0] + 0.1, WAITS[1] + 0.85], [18.4, WAITS[0] + 0.1, WAITS[1] + 0.85], [19.1, -15, 12.7], [20, -14.5, 10.8], [21.6, CAUGHT[0] - 0.05, CAUGHT[1] + 1.05], [31, CAUGHT[0] - 0.05, CAUGHT[1] + 1.05], [34, -9.5, 11.2], [36, -9.5, 11.2]]),
+  old: ways([[0, -9.4, 12.9], [1.7, -9.4, 12.9], [3.5, ...about2(A0 - 2.5)], ring(11.1, A0 - 2.5, A0 - 2.5 + LAPS - 0.4), [11.9, ...about2(A0 - 2.9)], ring(13.3, A0 - 2.9, A0 - 4.4), [15.4, CAUGHT[0], CAUGHT[1]], [32.2, CAUGHT[0], CAUGHT[1]], [35.6, -9.4, 12.9], [36, -9.4, 12.9]]),
+}
+const p1 = {}
+routines.comedy = { // role: 'slave', 'old', 'piper'. They wait while Lucius stands in their way.
+  stay: [600, 900], group: 2, most: 3,
+  start(g) { g.halt = 0; g.him = null; g.t = 0 },
+  step(g, dt, him) {
+    const near = him && him.y === undefined && him.x > -18 && him.x < -8.4 && him.z > 8.6 && him.z < 14 && g.members.some((q) => hypot(q.x - him.x, q.z - him.z) < 1.35)
+    g.him = him; g.halt = near1(g.halt, near ? 1 : 0, dt * 2.5); g.t -= dt * g.halt
+  },
+  pose(q, o, g) {
+    const u = g.t % SHOW, S = q.size, t = g.t, role = q.place.role, bow = pulse(u, 29.1, 29.7, 30.2, 30.8)
+    idle(q, o); o.head *= 0.3; o.armR = 0; o.elbR = -0.15; o.outR = 0.08
+    q.kneels = 0
+    if (role === 'piper') { const k = 1 - pulse(u, 28.6, 29, 30.9, 31.6); q.plays = k; pipes(q, o, S, t, k); o.head += 0.5 * pulse(u, 14.6, 15.4, 17.8, 18.6); blend(o, { lean: 0.75, head: 0 }, bow) } else {
+      const w = WAY[role](u, p1), run = clamp(w.v / 2.4), going = clamp(w.v / 0.5), sneak = role === 'slave' ? pulse(u, 18.3, 18.7, 21.5, 21.9) : 0
+      o.X = w.x; o.Z = w.z; o.yaw = w.yaw
+      if (going > 0) { const legs = blankLegs(); stride(legs, (w.s / mix(0.7, 1.05, run)) * PI, mix(0.75, 1.3, run) * going); for (const l of ['hipR', 'hipL', 'kneeR', 'kneeL']) o[l] = legs[l]; blend(o, { armR: legs.armR, armL: legs.armL, elbR: -0.2 - 1.2 * run, elbL: -0.2 - 1.2 * run, lean: 0.06 + 0.2 * run }, going) }
+      const turned = (yaw, k) => (o.yaw += wrap(yaw - o.yaw) * k), rival = WAY[role === 'old' ? 'slave' : 'old'](u, {}), toHim = atan2(rival.x - o.X, rival.z - o.Z), house = PI
+      if (role === 'slave') {
+        turned(toHim, pulse(u, 2, 2.3, 3.4, 3.8)); o.head += 0.9 * sin(u * 7) * pulse(u, 2, 2.4, 3.2, 3.6)
+        if (u > 4 && u < 11) o.head = -0.75 * max(0, sin(u * 2.1)) // (over his shoulder)
+        turned(toHim, pulse(u, 11, 11.2, 11.6, 11.8)); blend(o, { lean: 0.6, armL: -0.7, elbL: -0.5 }, pulse(u, 11, 11.2, 11.6, 11.8)) // out of breath
+        const hide = pulse(u, 14.4, 14.9, 18, 18.5) // small behind the piper
+        turned(house, hide); if (hide) { const c = { ...o }; o.hipR = o.hipL = -1.95; o.kneeR = o.kneeL = 2.25; for (const l of ['hipR', 'hipL', 'kneeR', 'kneeL']) o[l] = mix(c[l], o[l], hide); o.y -= 0.5 * hide; o.lean = mix(o.lean, 0.5, hide); o.head = 0.8 * sin(u * 2.6) * hide }
+        if (sneak) blend(o, { lean: 0.42, armR: -1.2 + 0.25 * sin(u * 7), armL: -1.2 - 0.25 * sin(u * 7), elbR: -1.5, elbL: -1.5, outR: 0.1, outL: 0.1 }, sneak), (o.hipR *= 1.7), (o.hipL *= 1.7), (o.kneeR *= 1.6), (o.kneeL *= 1.6) // on tiptoe, high knees
+        if (u > 21.4) turned(house, ease((u - 21.4) / 0.4) * (1 - ease((u - 31) / 0.3)))
+        search(o, u - 0.35, pulse(u, 21.8, 22.2, 24, 24.2)) // as the old man does, a moment later
+        const caught = ease((u - 24.3) / 0.25), hop = sin(PI * clamp((u - 24.25) / 0.4)); o.y += 0.28 * hop
+        const knee = ease((u - 24.6) / 0.4) * (1 - ease((u - 28) / 0.5)); q.kneels = knee
+        blend(o, { armR: -2.5, armL: -2.5, outR: 0.4, outL: 0.4, elbR: -0.3, elbL: -0.3 }, caught * (1 - ease((u - 24.7) / 0.3)))
+        if (knee) { blend(o, { hipR: 0, hipL: 0, kneeR: 1.52, kneeL: 1.52, lean: 0.12 }, knee); o.y -= 0.42 * knee; const give = ease((u - 25.6) / 0.5); for (const s of [1, -1]) handTo(o, s, from(o, mix(0.42, 0.55, give), 0.07 * s, o.y + mix(1.32, 1.45, give) * S + 0.03 * sin(u * 17) * (1 - give), {}), S, knee * (1 - ease((u - 27.1) / 0.4))) }
+      } else {
+        const shake = max(pulse(u, 1.7, 2, 3.2, 3.6), pulse(u, 5, 5.3, 10.6, 11), pulse(u, 12, 12.2, 13, 13.4))
+        blend(o, { armR: -2.3 + 0.4 * sin(u * 9), elbR: -0.5, outR: 0.15 }, shake)
+        blend(o, { lean: 0.65, armL: -0.7, elbL: -0.5 }, pulse(u, 11, 11.3, 11.9, 12.1))
+        if (u > 15) turned(house, ease((u - 15) / 0.5) * (1 - ease((u - 24) / 0.3)) + ease((u - 28.4) / 0.5) * (1 - ease((u - 31) / 0.3)))
+        search(o, u, pulse(u, 15.4, 16, 23.6, 24))
+        if (u > 24) turned(toHim, ease((u - 24) / 0.3) * (1 - ease((u - 28.4) / 0.5)))
+        blend(o, { armR: -2.75 + 0.1 * sin(u * 11), elbR: -0.35, outR: 0.1, lean: -0.1 }, pulse(u, 24.2, 24.6, 26.1, 26.5)) // up goes the stick
+        handTo(o, -1, from(o, 0.55, -0.02, o.y + 1.12 * S, {}), S, pulse(u, 26.2, 26.7, 27.1, 27.5)) // and he has his purse
+        const laugh = pulse(u, 27.3, 27.6, 28.3, 28.7); blend(o, { armL: -0.5, elbL: -1.5, outL: -0.2, lean: -0.16 + 0.07 * sin(u * 16) }, laugh)
+      }
+      blend(o, { lean: 0.85, armR: -0.75, elbR: -1.5, outR: -0.3, head: 0 }, bow)
+    }
+    if (g.halt && g.him) { const k = ease(g.halt), a = wrap(atan2(g.him.x - o.X, g.him.z - o.Z) - o.yaw); o.head = mix(o.head, clamp(a, -1.2, 1.2), k) } // (well? He is standing in their play)
+    o.y += 0; q.x = o.X; q.z = o.Z
+  },
+  prop(q, o, put, g = q.place.group) {
+    const u = g.t % SHOW, S = q.size, role = q.place.role
+    if (role === 'piper') return pipesAt(put, q, o, q.plays)
+    maskAt(put, role === 'old' ? 'maskold' : 'maskslave', q, o)
+    if (role === 'old') { const h = handOf(o, 1, S), up = o.armR < -1.6; const tip = from(o, up ? 0.25 : 0.75, 0.42, up ? h.y + 0.8 : o.y + 0.03, {}); const dx = tip.x - h.x, dz = tip.z - h.z; put('stick', h.x, h.y, h.z, atan2(dx, dz), -atan2(tip.y - h.y, hypot(dx, dz)), 1) }
+    if ((u < 26.9) === (role === 'slave')) { const h = handOf(o, role === 'old' ? -1 : 1, S); put('purse', h.x, h.y - 0.04, h.z, o.yaw) }
+  },
+  props(g, put) { put('altar', ALTAR[0], DECK, ALTAR[1]); put('showbench', SEATED.x, 0, SEATED.z, SEATED.yaw) },
+}
+const blankLegs = () => ({ hipR: 0, hipL: 0, kneeR: 0, kneeL: 0, armR: 0, armL: 0 })
+// A hand over his eyes: this way, that way, and never behind him.
+const search = (o, u, k) => { if (k > 0) blend(o, { armR: -1.95, elbR: -1.75, outR: -0.1, armL: 0.35, elbL: -0.9, outL: 0.35, lean: 0.16, head: 0.95 * sin(u * 1.5) }, k) }
+const rowSeat = (k, a) => { const T = ROUND; const r = T.seats1.r + T.deep * k + 0.36, x = -r * sin(a), z = T.cz - r * cos(a), stage = atan2(ALTAR[0] - x, ALTAR[1] - z); return { x: +x.toFixed(2), z: +z.toFixed(2), y: +(T.seats1.y + T.rise * k).toFixed(2), yaw: +(a + wrap(stage - a) * 0.55).toFixed(2) } }
+const onBench = (b, id, s, c, hears, more) => { const [x, z] = b.place(s); return { id, x, z, y: SEAT, yaw: b.yaw, does: 'sit', stays: true, hears, look: man(c, more), first: true } }
+places.marcellus = { ...about('marcellus', 42), list: () => [
+  { id: 'marcellus-comedy-1', x: ALTAR[0] + 1, z: ALTAR[1], y: DECK, yaw: PI, does: 'comedy', role: 'slave', stays: true, first: true, look: man(GOLD, { hair: 0xb5532a }) },
+  { id: 'marcellus-comedy-2', x: ALTAR[0] - 1, z: ALTAR[1] + 0.5, y: DECK, yaw: PI, does: 'comedy', role: 'old', with: 'marcellus-comedy-1', stays: true, first: true, look: { dress: 'long', c: WOOL, hair: GREY } },
+  { id: 'marcellus-comedy-3', x: WAITS[0], z: WAITS[1], y: DECK, yaw: PI - 0.35, does: 'comedy', role: 'piper', with: 'marcellus-comedy-1', stays: true, first: true, look: { dress: 'long', c: BLUE } },
+  onBench(SEATED, 'marcellus-sit-4', 1.05, RED, 'marcellus-comedy-1'), onBench(SEATED, 'marcellus-sit-5', 0.02, GREEN, 'marcellus-comedy-1', { hair: GREY }),
+  ...[[1, 0.5, GOLD], [1, 0.59, WINE], [2, 0.95, BLUE], [0, 0.3, WOOL], [1, -0.4, RUST], [3, 0.35, GREEN], [3, -0.2, RED], [2, 0.5, WOOL]].map(([k, a, c], i) => ({ id: 'marcellus-sit-' + (i + 6), ...rowSeat(k, a), does: 'sit', stays: true, hears: 'marcellus-comedy-1', look: man(c) })),
+] }
+great.marcellus.carve = ((out) => (name, m, pos, index) => (name === 'show' ? out(m, pos, index) : 0))(takeOut(PLAYERS.map(([X, Z]) => [-X, ROUND.cz - Z, DECK, 1.35])))
+makers.push((one, { W, BRONZE, PALE }) => {
+  one('maskslave', maskOf(0xc9713f, 0xb5432a, { roll: 0.16 })); one('maskold', maskOf(0xe0a070, 0xe9e3d6, { sad: true, beard: true }))
+  one('altar', (m) => { m.lathe([[0.42, 0, 0, 0.9, 0xe9dcc0], [0.42, 0.12, 0, 1, 0xfff4dc], [0.33, 0.16, 0, 1, 0xe9dcc0], [0.33, 0.78, 0, 1.05, 0xfff4dc], [0.43, 0.84, 0, 1, 0xfff4dc], [0.43, 0.94, 0, 1.05, 0xe9dcc0], [0, 0.95]], 9); m.lathe([[0.36, 0.52, 0, 1, 0x6f8a45], [0.36, 0.62, 0, 1.1, 0x6f8a45], [0.32, 0.64]], 9) })
+  one('stick', (m) => { m.box(0, 0, 0.42, 0.045, 0.045, 1.0, 0, 1, W); m.box(0, 0.05, -0.12, 0.045, 0.14, 0.05, 0, 1, W) })
+  one('purse', (m) => { m.lathe([[0, -0.13, 0, 0.8, 0x7a3a22], [0.1, -0.08, 0, 1, 0x8d4a2a], [0.09, 0.02, 0, 1, 0x8d4a2a], [0.03, 0.07, 0, 1, 0x8d4a2a], [0.07, 0.13]], 7); m.lathe([[0.045, 0.05, 0, 1, 0xe8a938], [0.045, 0.085, 0, 1, 0xe8a938], [0, 0.09]], 5) })
 })
