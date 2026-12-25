@@ -401,3 +401,34 @@ What the people of the porticoes do, and what Lucius can do with them (living-wa
 | dolePlace | Corn is handed out at the Portico of Minucius. | Known for the emperors’ time only; for 49 BC that page puts it at or near the temple of Ceres | The portico itself is of 109 BC; corn tickets there “under the empire”: [Encyclopedia Ichnographica](https://www.quondam.com/e28/2884.htm). |
 
 Invented: everybody shown at work; that a passer-by may lend a hand. Salt: the wooden shovels, the man who holds the sack open, eight shovels to a sack. Livia: the low vine between two columns and its six shoots (the big old vine grows overhead). Octavius: the painter and his boy, the green patches, twenty rubs. Philippus: the seller, his customer and the mirror; the lyre player and his bench. Minucius: the line, the hand carts, the sacks on men’s shoulders, and that the measurer takes the corn from an open sack.
+
+## People at work: the stadium, the Circus Flaminius and the amphitheatre of Taurus
+
+What the people there do, and what Lucius can do with them ([living-games.js](living-games.js), [lend-games.js](lend-games.js)). Nothing of it is told in words but the buttons and one short line at the end. In January 49 BC neither the stadium (dedicated in AD 86) nor the amphitheatre (29 BC) stood yet; see the places’ own notes.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| raceStart | A trumpet starts the race; the runners stand, toes in the grooves of a stone sill, arms stretched forward. | The trumpet, the sill and the standing start are known for Greek races; the arms are likely. That Rome’s stadium did it so is guessed; it was modelled on Greek ones | [Stadion race](https://en.wikipedia.org/wiki/Stadion_(running_race)), [Stadium of Domitian](https://en.wikipedia.org/wiki/Stadium_of_Domitian) |
+| raceJudges | Officials at the start, others at the finish. | Known for Greek races; one at each end, and his palm branch, are guessed | The same page. |
+| raceRunners | Three run one length, a little over 100 m. | Guessed; a Greek track had room for up to twenty, and was longer | The same page. |
+| jumpWeights | The jumper swings a weight in each hand forward as he leaps and back before he lands. | Known for Greek athletes | [Halteres](https://en.wikipedia.org/wiki/Halteres_(ancient_Greece)) |
+| flaminiusMarket | A market and public meetings in the Circus Flaminius. | Known; these stalls and this platform are guessed | [Circus Flaminius](https://en.wikipedia.org/wiki/Circus_Flaminius) |
+| haggleFingers | Buyer and seller show prices with their fingers. | Guessed. Known is a Roman finger game, *micatio*, which that page says also settled quarrels over sales | [Morra](https://en.wikipedia.org/wiki/Morra_(game)) (the page itself asks for more sources) |
+| taurusCarpenters | Carpenters at work on timber seats. | Guessed. The page opened gives the date (29 BC) and the end (the fire of AD 64), not the material | [Amphitheatre of Statilius Taurus](https://en.wikipedia.org/wiki/Amphitheater_of_Statilius_Taurus) |
+| ironNails | Nails by the bagful. | Known: an army camp of AD 86–87 left seven tons behind | [Nail](https://en.wikipedia.org/wiki/Nail_(fastener)) |
+
+Invented: everybody shown there; that a passer-by may run, haggle or lend a hand; the posts and the white line at the finish; the cloth, the three offers and the shrug at the end; what the speaker speaks about (he is never quoted); the boards before the stone and the loose one among them.
+
+## People at work: the dyers, the shield maker, the weavers and the cartwright
+
+The Tiber dyers, the shield maker, the weavers and the cartwright ([living-games.js](living-games.js), [lend-games.js](lend-games.js)). All four places are the game’s own invention.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| dyeBath | Cloth lies in a hot bath and is stirred now and then till the colour is even. | Known as the way of dyeing with plants; the page doesn’t speak of Roman vats | [Natural dye](https://en.wikipedia.org/wiki/Natural_dye) |
+| dyeSteps | Steps behind the vats, long paddles, the cloth lifted out to see its colour. | Guessed | None |
+| weavers | Weavers, usually women, work side by side at upright looms and beat the thread upwards. | Known from Greek vases; the page shows a Roman loom rebuilt, without a date. Four in one loft is guessed | [Warp-weighted loom](https://en.wikipedia.org/wiki/Warp-weighted_loom) |
+| cartwrightSaw | Two men saw planks before the shed. | Guessed | None |
+| shieldRim | Metal is beaten round the rim of a wooden shield. | Known: iron strips on the top and bottom rims of the long shield. A rim all round on a round shield, in six pieces, is guessed | [Scutum](https://en.wikipedia.org/wiki/Scutum) |
+
+Invented: everybody shown at work; that a passer-by may lend a hand; ten rounds with the paddle; three blows to each piece of the rim; the round shield on the block.
