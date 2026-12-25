@@ -1,7 +1,44 @@
 // The great imperial baths, as great.js takes its buildings. Measures, floors and walls are the models' own plans.
-import caracalla, { D, ROOMS, DOORS, POOL, places, hotPoint, doorsOut, inBlock, height as floor } from './tools/street/plan/caracalla.js'
-import diocletian, { D as Z, FRONT, SIDE, curveAt, inBlock as inHouse, height as ground } from './tools/street/plan/diocletian.js'
+import caracalla, { D, ROOMS, DOORS, POOL, TRIGON, RING, places, hotPoint, doorsOut, inBlock, height as floor } from './tools/street/plan/caracalla.js'
+import diocletian, { D as Z, FRONT, SIDE, curveAt, inBlock as inHouse, height as ground, players, watchers, bathers, curvePoint, places as marked } from './tools/street/plan/diocletian.js'
+import { POOL as WATER, TRIGON as THREE, RING as SAND } from './tools/street/plan/diocletian.js'
 const { abs, hypot, min, max } = Math
+// What Lucius's own bath (bathe.js) needs to know of a building, in its metres:
+//   water  what he swims in; wall: its z0 side is a wall, no edge; face: how far the water's face, and rim: how far its stone rim, stand
+//          over the floor beside it (0, 0: the building's `under` has the face already)
+//   to     where he goes when he gets in: at least this far from x0, x1, z0, z1      open(u, v): ground that is his only while he bathes
+//   side   from where he can get in, and court: where he keeps the towel on: [how far to either side, from v, to v]
+//   far    metres from where he got in; past that something has taken him away       trigon, ring: the two games
+const bathing = {
+  caracalla: {
+    water: { x0: POOL.x0, x1: POOL.x1, z0: POOL.z0, z1: D.pool.z1, y: POOL.y, wall: true, face: 0, rim: 0 }, to: [1.6, 1.6, 2, 2.7], far: 45,
+    open: (u, v) => u > POOL.x0 && u < POOL.x1 && v > POOL.z0 && v < D.pool.z1 + 0.75,
+    side: [D.pool.x + 3.4, POOL.z0, D.pool.z1 + 3.2], court: [D.pool.x + 6, -Infinity, D.pool.z1 + 5], trigon: TRIGON, ring: RING,
+  },
+  diocletian: {
+    water: { ...WATER, wall: false, face: WATER.y - Z.F }, to: [1.6, 1.6, 2, 2], far: 60,
+    open: (u, v) => abs(u) < WATER.x1 + 0.95 && v > WATER.z0 - 0.95 && v < WATER.z1 + 0.95 && !(abs(u) > WATER.x1 - 0.1 && abs(v - 45.1) < 2.05), // (there a step stands before the rim)
+    side: [WATER.x1 + 4, WATER.z0 - 4, WATER.z1 + 4], court: [Z.pool.x + 3.4, Z.pool.z0 - 0.5, Z.pool.z1], trigon: THREE, ring: SAND,
+  },
+}
+// The still figures in the baked pieces of Diocletian's baths, [u, v, how low, how wide]: a triangle goes when all of it is in one of them
+// and it doesn't lie flat on the floor, as the paving does.
+const FIGURES = {
+  garden: players.map(([u, v]) => [u, v, Z.G - 0.02, 1.35]),
+  back: watchers.map(([a, k]) => [...curvePoint(a, Z.curve.seat - (Z.curve.rows - k + 0.55) * Z.curve.t), Z.G + k * Z.curve.h - 0.52, 0.95]),
+  ...Object.fromEntries([['pool', (v) => v > 25], ['cold', (v) => v > 1 && v < 25], ['round', (v) => v < 1]].map(([k, here]) => [k, bathers.filter((q) => here(q[1])).map(([u, v, , pose, , , y]) => [u, v, pose === 'wade' ? Z.F + 0.31 : pose === 'sit' ? y - 0.52 : Z.F - 0.02, 0.95])])),
+}
+// m: the piece as it was baked; pos, index: its corners and triangles, unpacked. Returns how many went.
+export function carve(name, m, pos, index) {
+  let n = 0
+  for (const [u, v, low, wide] of FIGURES[name] || []) {
+    const [a, y, b] = m.mid, k = m.unit
+    let top = 0
+    const inside = (i) => { const h = pos[i * 4 + 1] * k + y; top = max(top, h); return h > low && h < low + 2.9 && hypot(pos[i * 4] * k + a - u, pos[i * 4 + 2] * k + b - v) < wide }
+    for (let i = 0; i < m.count; i += 3) if (((top = 0), index[i] !== index[i + 1]) && inside(index[i]) && inside(index[i + 1]) && inside(index[i + 2]) && top > low + 0.08) (index[i + 1] = index[i + 2] = index[i]), n++
+  }
+  return n
+}
 const inside = ([a, b, c, d], u, v, r = 0) => u > a - r && u < b + r && v > c - r && v < d + r
 const T = D.front, S = D.side, B = D.back, L = D.library, H = D.halls, Y = D.yard, F = D.F
 const lot = (u, v) => abs(u) < 119.8 && abs(v) < 116.4
@@ -105,6 +142,7 @@ export const baths = {
     people: [], // (they are all in its marked places: routines.js)
     gone: 14, // (standing figures until then: art.js keeps their numbers free)
     places,
+    bathing: bathing.caracalla,
     steam: [[0, F, 15.5], ...[2, 3, 4, 5, 6].map((k) => { const [x, z] = hotPoint(k, 0, 13.4); return [x, F, z] })],
     // Under the open-air pool's water the floor is a man's chest lower than its face: only for who bathes (bathe.js).
     under: (u, v) => (abs(u) < D.pool.x && v > D.pool.z0 && v < D.pool.z1 ? POOL.y : 0),
@@ -142,6 +180,12 @@ export const baths = {
     draw: { block: 110, front: 110, sides: 110, back: 110, garden: 110, pool: 1, cold: 1, round: 1 },
     sooner: 45,
     court: true, // people stand about in the open
-    people: diocletian.inside.people.map(([u, v, facing], i) => [u, v, facing, ['citizen', 'eques', 'vendor', 'scribe', 'citizen', 'vestal'][i % 6]]),
+    people: [], // (they are all in its marked places: routines.js)
+    gone: 29, // (standing figures until then: art.js keeps their numbers free)
+    places: marked,
+    bathing: bathing.diocletian,
+    carve,
+    steam: [[-6.8, Z.F, -9], [-7.6, Z.F, -9], ...Array.from({ length: 4 }, () => [0, Z.F, -30])], // the warm pool, and the shut hot room, where nobody sees it (as many as Caracalla's: the two share one mist)
+    under: (u, v) => (abs(u) < WATER.x1 + 0.6 && v > WATER.z0 - 0.6 && v < WATER.z1 + 0.6 ? Z.F : 0), // (bathe.js lifts and sinks him from there)
   },
 }

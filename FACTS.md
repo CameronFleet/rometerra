@@ -368,3 +368,16 @@ What the people of the Eastern Olive Press, the Viminal Fullery, the Potters’ 
 | stoking | Wood goes in at a hole in front of the kiln, and the embers are raked. | Known | [The Roman kiln, Peterborough](https://peterborougharchaeology.org/the-roman-kiln/), a rebuilt kiln from Britain, later than our date. |
 
 Invented: everybody shown at work; that a passer-by may lend a hand; how many rounds, treads and logs it takes; that olives are crushed whenever Lucius comes by; the fire that grows with six logs.
+
+## People at the Baths of Diocletian and of Titus
+
+Who is in the two baths, and what Lucius can do there (the people are marked in tools/street/plan/diocletian.js and in living-baths.js; what he does: bathe.js, lend-baths.js). Nothing of it is told in words but the buttons and one short line at the end. Both baths are far later than January 49 BC: Titus’s were opened in AD 80, Diocletian’s were built from AD 298 to 306.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| bathNoise | Weights, ball games, rubbing down, swimmers who jump in, and sellers of cakes and sausages, all in one bath house. | Known, about AD 60, at a private bath | Seneca, Letter 56.1–2: [Wikisource](https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_56). |
+| diocletianPool | An open-air pool. Its wall, built like a stage, has niches, columns and statues. | Known; who swims there and how is guessed | Pool of 4,000 square metres and wall: the museum’s own pages, seen in a search result only, not opened. The plan: Lanciani’s survey (tools/street/models/diocletian.js). |
+| diocletianCold | People bathe in smaller cold pools off the cold hall. | Known that there were smaller pools; ours are placed by guess | [Baths of Diocletian](https://en.wikipedia.org/wiki/Baths_of_Diocletian). |
+| diocletianExercise | Wrestling, ball, weights and running before the great curve, with people on its seats. | Guessed | The curve is known, and the outline of the Piazza della Repubblica today (same page). The two exercise yards beside the cold hall are known too, but closed in the game, so the games are out here. |
+
+Invented: everybody shown there; the food carriers and sweepers.

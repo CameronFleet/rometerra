@@ -14,8 +14,8 @@ const more = `
 #wrestle .big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 30px;border-radius:16px;background:#c8892cf2;border:2px solid #fff1c4;font:700 26px/1.1 Cinzel,serif;pointer-events:none}`
 
 export function wrestleStage(ctx, { place }) {
-  const { s, p, view, folk, uv, world } = ctx
-  const lot = folk.lot('caracalla'), sim = lot?.sim, group = sim?.groups.find((g) => g.places[0].id === 'wrestle0')
+  const { s, p, view, folk, uv, world, lot: house = 'caracalla' } = ctx
+  const lot = folk.lot(house), sim = lot?.sim, group = sim?.groups.find((g) => g.places[0].id === 'wrestle0')
   const foe = group?.places[0].who, other = group?.places[1].who
   if (!foe || !other) return null
   let g = null, gone = false, clock = 0, act = { kind: '', at: -9, side: 0 }
@@ -126,7 +126,7 @@ export function wrestleStage(ctx, { place }) {
   }
   function frame(dt) {
     if (gone) return
-    if (folk.lot('caracalla')?.sim !== sim || view.region) return quit()
+    if (folk.lot(house)?.sim !== sim || view.region) return quit()
     const at = world(place.x, place.z + home[0]), to = world(place.x, place.z + home[1]), wide = innerWidth > innerHeight
     p.x = mix(p.x, at.x, min(1, dt * 6)); p.z = mix(p.z, at.z, min(1, dt * 6))
     view.aimLens({ yaw: ctx.yaw, pitch: wide ? 0.26 : 0.3, zoom: wide ? 8 : 9.5, quick: true, bare: true, face: atan2(to.x - at.x, to.z - at.z), ring: { ...world(place.x, place.z), r: 5 } })
