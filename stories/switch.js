@@ -9,6 +9,6 @@ export const on = {
   beans: false,
   horse: false,
   baths: false,
-  wall: false,
+  wall: true,
   hands: false,
 }

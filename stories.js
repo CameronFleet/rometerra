@@ -112,7 +112,7 @@ export function trackedExtra(s) {
   const i = tales.findIndex((_, i) => s.focus === 'story' + i)
   const row = taleStep(s, i)
   if (row) return [tales[i][0], sites[row[0]]]
-  if (s.focus === 'bath' && s.bath.step < 4) return ['The double toll', sites.baths]
+  if (s.focus === 'bath' && s.bath.step < 4 && !resting(s, 'bath')) return ['The double toll', sites.baths]
   if (s.focus === 'legion' && !legionDone(s)) return [questName, sites[contact]] // Round 13 legion
   // M1: a followed quest whose step happens at a world site.
   if (s.focus?.startsWith('q:')) {

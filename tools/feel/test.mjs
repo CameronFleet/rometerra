@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import * as T from 'three'
-import {slots} from '../../stories/index.js'
+import {saturn,treasury} from './room-test.mjs'
 import * as arena from '../../arena.js'
 import {fixture,adapters} from './fixture.mjs'
 import {inspect} from './frame.mjs'
@@ -16,9 +16,10 @@ import {saveFile} from '../../mapsave.js'
 const game=new URL('../../',import.meta.url)
 test('served modules parse, with hooks present on this snapshot',()=>{
   const files=['stories/runtime.js','stories/switch.js','view.js','main.js','art.js','arena.js','tests/fixtures/stories/aim.js',
-    ...slots.saturn.files.filter(f=>f.endsWith('.js')), ...['frame','probe','run','capture','foreground','build','drivers','pixels','report','score','saturn','fixture','fair'].map(n=>'tools/feel/'+n+'.mjs')]
+    ...(saturn?.files || []).filter(f=>f.endsWith('.js')), ...['frame','probe','run','capture','foreground','build','drivers','pixels','report','score','saturn','fixture','fair'].map(n=>'tools/feel/'+n+'.mjs')]
   for (const file of files) {
-    const input=String(fixture(file,readFileSync(new URL(file,game)),'saturn'))
+    const root=file.startsWith('stories/saturn/') ? treasury : game
+    const input=String(fixture(file,readFileSync(new URL(file,root)),'saturn'))
     const parse=spawnSync(process.execPath,['--input-type=module','--check'],{input})
     assert.equal(parse.status,0,file+' '+parse.stderr)
     if (file.endsWith('/cord.js') || file.endsWith('/paving.js') || file.endsWith('/work.js') || file.endsWith('/stand.js') || file.endsWith('/vault.js') || file.endsWith('/hem.js')) assert.match(input,/hitTest/,file)
@@ -28,7 +29,7 @@ test('served modules parse, with hooks present on this snapshot',()=>{
     }
     if (file==='arena.js') assert.equal(input.split('return flush(q,me,dt)').length,7)
   }
-  assert.ok(restore(JSON.stringify(saveFile(adapters.saturn.seed(slots.saturn.places[slots.saturn.start.place]))),null))
+  if (saturn) assert.ok(restore(JSON.stringify(saveFile(adapters.saturn.seed(saturn.places[saturn.start.place]))),null))
 })
 test('one unknown slot cannot be mistaken for a completed journey',()=>{
   const [miss]=assess({actions:[{id:'test',goal:{text:'Start here'}}]},[])

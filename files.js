@@ -175,7 +175,17 @@ for (const k of ['lend-door.js', 'lend.js', 'quests/text-living.js', 'living-qua
 import { on } from './stories/switch.js'
 import { storyFiles, wageFiles } from './tools/story-files.js'
 export const oldStories = {}
+if (Object.keys(on).some(id => on[id] || existsSync(new URL('stories/' + id + '/wages.js', import.meta.url)))) publicFiles.add('stories/parts/wages.js')
 if (Object.values(on).some(Boolean)) {
+  publicFiles.add('stories/parts/props.js')
+  publicFiles.add('stories/parts/sight.js')
+  publicFiles.add('stories/parts/close.js')
+  publicFiles.add('stories/parts/touch.js')
+  publicFiles.add('stories/parts/door.js')
+  publicFiles.add('stories/parts/along.js')
+  publicFiles.add('stories/parts/bout.js')
+  publicFiles.add('stories/parts/paving.js')
+  publicFiles.add('stories/parts/fight.js')
   const { registered } = await import('./stories/index.js')
   for (const file of storyFiles(registered, publicFiles)) publicFiles.add(file)
   for (const { id, replaces } of registered) oldStories[id] = replaces

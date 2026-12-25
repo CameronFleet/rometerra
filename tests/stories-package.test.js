@@ -24,7 +24,7 @@ test('slots are ordered, only stories switched on are registered and packaged', 
   assert.ok(legacy.start(s, 'prologue'))
   assert.equal(legacy.current(s, 'prologue').id, 'card')
   const expected = new Set([...doors, ...registered.flatMap((q) => q.files)])
-  assert.deepEqual([...publicFiles].filter((k) => /^(stories|tests)\//.test(k)).sort(), [...expected].sort())
+  assert.deepEqual([...publicFiles].filter((k) => /^(stories|tests)\//.test(k) && !k.startsWith('stories/parts/')).sort(), [...expected].sort())
 })
 
 test('no disabled call changes a byte on the real save round trip', () => {
@@ -98,7 +98,7 @@ test('files.js includes only the enabled declaration and rejects an incomplete b
   await assert.rejects(import(at('files.js?missing')), /Missing.*world.js/)
   put(paths[1], "throw Error('must stay lazy')")
   const built = await import(at('files.js?complete'))
-  assert.deepEqual([...built.publicFiles].filter((k) => k.startsWith('stories/')), [...doors, ...paths])
+  assert.deepEqual([...built.publicFiles].filter((k) => k.startsWith('stories/') && !k.startsWith('stories/parts/')), [...doors, ...paths])
   put('stories/water/wages.js', "import './convert.js'\nimport '../store.js'")
   put('stories/water/convert.js', "export const convert = () => ({})")
   put('stories/water/world.js', "throw Error('must stay lazy')")

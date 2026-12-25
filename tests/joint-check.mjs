@@ -390,7 +390,7 @@ async function run(width, height, mode) {
         await verb('Leave')
         if (first) await go()
         else {
-          if (phone) await tap('#storySkip')
+          if (phone) await (await visible('#storySkip') ? tap('#storySkip') : el('#storySkip').evaluate(b => b.click())) /* (a room hides the street strip) */
           else {
             await tap('[data-dock="Journal"]:visible, [data-open="Journal"]:visible')
             await tap('[data-act="storySkip ' + id + '"]:visible:not(#storySkip)')

@@ -38,7 +38,7 @@ import { arena } from './boss-data.js'
 import { field } from './field.js'
 import { zones, zoneAt, shopAt, shops, walkable, turf } from './world.js'
 import { deskQuery, uiScale, heading, step, panelKeys, moveKeys, lookKeys, lookAxes, typing, hints, keyRows } from './desktop.js'
-import { baths, clues } from './baths.js'
+import { baths, bathStep, clues } from './baths.js'
 import { streetView } from './street-view.js'
 import { campaign } from './campaign.js'
 import { mission } from './chronicle.js'
@@ -956,9 +956,10 @@ function currentGoal() {
 // (null: nothing is tracked.)
 function realGoal() {
   if (stories?.goal) return stories.goal
-  if (!isTracked(s)) return courseGate() || (s.bath.inside && clues[s.bath.step]) || null
+  const clue = s.bath.inside && clues[bathStep(s)]
+  if (!isTracked(s)) return courseGate() || clue || null
   if (lessonFor(s)?.[3]) return sites[lessonFor(s)[3]]
-  return courseGate() || (s.bath.inside && clues[s.bath.step]) || questGoal(s) || tracked // M1 hook: the followed quest's step; M2-W10 hook: a course's next gate first
+  return courseGate() || clue || questGoal(s) || tracked // M1 hook: the followed quest's step; M2-W10 hook: a course's next gate first
 }
 // The right edge of the street that's not under the docked panel.
 function dockLeft() {
@@ -1182,6 +1183,7 @@ function hud() {
     $('#storyCaption b').textContent = stories.health || ''
   }
   $('#storySkip').hidden = !stories?.skipId
+  document.body.toggleAttribute('data-story-line', !!stories?.goal)
   if (stories?.goal) {
     $('#storySkip').dataset.act = 'storySkip ' + stories.skipId
     stories.strip($('#quest'), $('#advance'))
@@ -1372,7 +1374,7 @@ function display(name, title, html, cls = '') {
   panel.innerHTML =
     '<button class="close" aria-label="Close" data-act="close">×</button><h1>' + title + '</h1><hr>' + html
   panel.scrollTop = y
-  if (name === 'tally' && s.bath.step < 4)
+  if (name === 'tally' && bathStep(s) < 4)
     speak(panel, scene(s, 'bath'), s.bath.step === 3 ? 'Pylades · porter' : 'Syrus · attendant', title, html, 'water')
   if (name === 'result' && mission(s)?.leg === 7)
     speak(
@@ -2634,6 +2636,7 @@ function act(value) {
     return
   }
   if (a === 'follow' || a === 'walk') {
+    if (k === 'bath' && !(bathStep(s) < 4)) return
     if (a === 'follow') teach('track')
     delete s.focus
     if (k.startsWith('story') || k === 'bath' || k.startsWith('job') || k === 'legion' || k.startsWith('q:')) s.focus = k // M1 hook: q:<id>
@@ -3122,7 +3125,8 @@ function act(value) {
 }
 let skipUntil = 0
 $('#storyCaption').addEventListener('click', (e) => {
-  if (performance.now() < skipUntil && e.target.closest('#storyCaption button')) e.stopPropagation()
+  // (Only while it says Leave: the next film's Skip works at once.)
+  if (performance.now() < skipUntil && e.target.closest('#storyCaption button')?.dataset.act === 'storyLeave') e.stopPropagation()
 })
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button')
@@ -3308,7 +3312,8 @@ canvas.onpointerup = (e) => {
     }
     if (s.bath.inside) {
       target = view.paving(e.clientX, e.clientY)
-      if (target && Math.abs(target.x - bathOrigin.x) > 3 && Math.abs(target.z - (bathOrigin.z - s.bath.step * 7)) < 3)
+      const clue = clues[bathStep(s)]
+      if (target && clue && Math.abs(target.x - bathOrigin.x) > 3 && Math.abs(target.z - clue.z) < 3)
         return bath.search()
       // Above the horizon or beyond a wall, choose the nearest part of the
       // projected aisle. A tap on a vault mustn't route outside the building.
@@ -3373,7 +3378,7 @@ function keysHelp() {
   )
 }
 function interact() {
-  if (s.bath.inside) return notify('Click a niche beside you to search it')
+  if (s.bath.inside && bathStep(s) != null) return notify('Click a niche beside you to search it')
   if (nearby?.open) return act('spot ' + nearby.id) // M3
   const near = (list, r) =>
     list.filter((q) => distance(p, q) < r).sort((a, b) => distance(p, a) - distance(p, b))[0]
@@ -4079,7 +4084,7 @@ welcome.innerHTML =
       's</small><h2>' +
       (lessonFor(s) ? 'First Day in Rome' : doing()[0]) +
       '</h2><p>' +
-      ((lessonFor(s) && clicks(lessonFor(s)[1])) || (s.bath.inside && !questResume(s) ? 'Continue in the baths' : doing()[1])) +
+      ((lessonFor(s) && clicks(lessonFor(s)[1])) || (s.bath.inside && bathStep(s) != null && !questResume(s) ? 'Continue in the baths' : doing()[1])) +
       '</p>' +
       ink.news() // M1 hook: a veteran's "New story · Ink and Wax"
     : '<h2>' + sliceText.prologue.title + '</h2><p>' + sliceText.wiring.prologue.welcome + '</p>') + // M1 hook
@@ -4117,7 +4122,7 @@ $('#begin').onclick = () => {
   reportUnavailable(notify)
   if (storySpecs.length) import('./stories/runtime.js').then(async ({ load }) => {
     stories = await load({
-      s, p, view, hud, save, stop, sound, notify, travel, display, close, btn, actions, mapExtras,
+      s, p, view, hud, save, stop, sound, notify, travel, display, close, btn, actions, mapExtras, inFight,
       crossing: () => crossing,
       exitOpening: () => announce(true),
       source() {

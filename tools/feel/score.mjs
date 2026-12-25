@@ -1,9 +1,26 @@
 export const colour=issues=>issues.some(f=>f.level==='red') ? 'red' : issues.length ? 'amber' : 'green'
 export const matters=(p,f)=>!p.extra && !(p.role==='face' && p.name==='Lucius' && f.feel?.view==='hand')
 const issue=(rule,code,text,weight,frame)=>({rule,code,text,weight,frame,level:weight>=90?'red':'amber'})
+function roomChecks({room:r,pitch,index}) {
+  if (!r?.samples || r.rows<2) return []
+  const issues=[]
+  const share=n=>Math.round(100*n/r.samples)+'%'
+  const sides=['left','middle','right'].map(k=>k+' '+share(r[k])).join(', ')
+  const detail=share(r.holes)+' of the free picture is open ('+sides+'). The top third accounts for '+share(r.top)+' of the picture.'
+  // A cutaway viewed from above can legitimately end along the far rim.
+  const overhead=pitch>=45
+  if (!overhead && r.top>=.08*r.samples && r.topColumns>=9)
+    issues.push(issue(3,'room-sky','Sky inside a room. '+detail,96,index))
+  const gap=overhead ? r.holes-r.top : r.holes
+  const both=Math.min(r.left,r.right)>=.03*r.samples
+  const side=Math.max(r.left,r.right)>=.12*r.samples
+  if (gap>=.20*r.samples || gap>=.08*r.samples && (both || side))
+    issues.push(issue(3,'room-wall','Wall missing behind an indoor scene. '+detail,97,index))
+  return issues
+}
 export function frameChecks(f) {
   const {boxes,hints,film,w,h,pixels:a}=f
-  const issues=[],points=f.points.filter(p=>matters(p,f))
+  const issues=roomChecks(f),points=f.points.filter(p=>matters(p,f))
   const flag=(...args)=>issues.push(issue(...args,f.index))
   if (f.error) flag(3,'probe','This view could not be checked.',70)
   if (!film && f.feel?.view!=='hand' && !points.some(p=>p.role==='face' && p.name==='Lucius'))
@@ -77,7 +94,7 @@ export function score(row,prev) {
   const {taps,frames,casts,moves}=row
   const title=(row.goal || row.id || 'Step').split(/[.!?](?: |$)/)[0]
   const gesture=classify(row)
-  if (row.finished && !taps.length) return {...row,title,gesture,bookkeeping:true,colour:'automatic',weight:0,issues:[],doing:0}
+  if (row.finished && !taps.length && !frames?.some(f=>roomChecks(f).length)) return {...row,title,gesture,bookkeeping:true,colour:'automatic',weight:0,issues:[],doing:0}
   const issues=frames.flatMap(frameChecks)
   const flag=(...args)=>issues.push(issue(...args))
   const last=taps.at(-1)
