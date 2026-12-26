@@ -1,4 +1,5 @@
 export {history} from './facts.js'
+import { resting, feudPaid } from './stories/old.js'
 export const chapters = [
   [
     'The road out of Rome',
@@ -63,14 +64,14 @@ export const chapters = [
   [
     'The missing lap',
     'Titus',
-    'Two men want my betting book. One swears a chariot ran a lap short. The other knows it did. Find the stable hands before the crowd does.',
+    'Two men want my lap book. One swears a chariot ran a lap short. The other knows it did. Find the stable hands before the crowd does.',
     'titus circus palatine sacra circus aventine herbs titus',
-    'The betting book|Inside the rail|A patron’s box|Painted numbers|The last turn|Walk the horses|Treat the groom|Settle the race',
+    'The lap book|Inside the rail|A patron’s box|Painted numbers|The last turn|Walk the horses|Treat the groom|Settle the race',
     'The stable boy was paid to miscount. His master paid him. Who should hear his confession?',
     'Tell the drivers',
-    'Tell the bookies',
+    'Tell the stewards',
     'The drivers make the boy count out every lap in the sand.',
-    'Titus voids the bets and sends you his fee.',
+    'The stewards strike the race and Titus sends you his fee.',
   ],
   [
     'An empty treasury',
@@ -168,7 +169,9 @@ const supplies = [
   'sail',
   'kit',
 ]
-export function mission(s) {
+// The old dispatches rest while the story that replaces them runs (stories/feud): then there is none to offer.
+export const mission = (s) => (resting(s, 'feud') ? undefined : dispatch(s))
+export function dispatch(s) {
   const index = s.watch.index
   if (index >= count) return
   const chapter = Math.floor(index / 8),
@@ -179,7 +182,7 @@ export function mission(s) {
   const mode = (chapter + leg) % 6
   const puzzle = leg === 3 || leg === 6
   const need = {}
-  if (index > 1) {
+  if (index > 1 && !feudPaid(s, 'fee-' + (index + 1))) { // (paid for in the story: played again, it costs no goods)
     const unlocked = Math.min(12, 2 + chapter * 2)
     const key = supplies[(chapter * 5 + leg) % unlocked]
     need[key] = chapter > 7 && leg % 3 === 0 ? 2 : 1

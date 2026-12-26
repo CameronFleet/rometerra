@@ -7,6 +7,7 @@ import { greatNear } from './great.js'
 import { equipment } from './kit.js'
 import { level, items } from './game.js'
 import { chapters } from './chronicle.js'
+import { addPost, feudTier, hasPost, knownAs } from './stories/old.js'
 import { create, info } from './minigames.js'
 import { play } from './minigames-ui.js'
 import { cityMood } from './city-mood.js' // M1: city mood
@@ -44,14 +45,14 @@ export function charter(s, i) {
   if (
     !Number.isInteger(i) ||
     !posts[i] ||
-    s.posts.includes(i) ||
-    s.watch.index < (i + 1) * 8 ||
+    hasPost(s, i) ||
+    !feudTier(s, i + 1) ||
     s.gold < fee(i)
   )
     return false
   const [name, , skill, lv, k, n] = posts[i]
   if (level(s.xp[skill]) < lv) return false
-  s.posts.push(i)
+  addPost(s, i)
   s.gold -= fee(i)
   if (n) s.bag[k] = (s.bag[k] || 0) + n
   else if (!s.kit.owned.includes(k)) s.kit.owned.push(k)
@@ -59,15 +60,15 @@ export function charter(s, i) {
   return name + ' post opened · ' + reward(i)
 }
 export function ledger(s, btn) {
-  const complete = Math.floor(s.watch.index / 8)
+  const told = knownAs('feud') // (the story: two posts a job for the first five, then one each)
   return (
     '<h2>Courier posts · ' +
-    s.posts.length +
-    ' / 12</h2><p>Finish eight dispatches in each chapter to earn a charter. Fund a post to unlock a marked route and collect its goods. Duplicate kit returns 35 denarii.</p>' +
+    posts.filter((_, i) => hasPost(s, i)).length +
+    ' / 12</h2><p>' + (told ? 'Each job of ' + told + ' earns a charter or two.' : 'Finish eight dispatches in each chapter to earn a charter.') + ' Fund a post to unlock a marked route and collect its goods. Duplicate kit returns 35 denarii.</p>' +
     posts
       .map(([name, , skill, lv], i) => {
-        const done = s.posts.includes(i),
-          ready = i < complete,
+        const done = hasPost(s, i),
+          ready = feudTier(s, i + 1),
           have = level(s.xp[skill])
         return (
           '<div class="row"><div><b>' +
@@ -75,10 +76,8 @@ export function ledger(s, btn) {
           ' · ' +
           name +
           '</b><small>' +
-          chapters[i][0] +
-          ' · ' +
-          Math.max(0, Math.min(8, s.watch.index - i * 8)) +
-          '/8</small>' +
+          (told ? (ready ? 'Charter earned' : 'Job ' + (i < 10 ? (i >> 1) + 1 : i - 4)) : chapters[i][0] + ' · ' + Math.max(0, Math.min(8, s.watch.index - i * 8)) + '/8') +
+          '</small>' +
           (done ? '' : '<small>' + skill + ' ' + have + '/' + lv + ' · ' + reward(i) + '</small>') +
           '</div>' +
           (done

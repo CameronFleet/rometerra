@@ -245,7 +245,7 @@ export function runtime(host, stories, switches = {}) {
   }
   const skippable = c => c?.spec.skip && !visit?.retry && !replaying(s) && current(s, c.spec.id) && !bout && !film
   const legacy = spec => spec.replaces.some(key => key === 'main' ? !!s.choice : key === 'nia' ? s.side?.nia === 2 :
-    key === 'story0' ? s.tales?.[0] === 3 : key === 'bath' ? s.bath?.step >= 4 : s.quests?.[key]?.done)
+    key === 'story0' ? s.tales?.[0] === 3 : key === 'bath' ? s.bath?.step >= 4 : key === 'feud' ? false : s.quests?.[key]?.done)
   const canReplay = spec => spec.id !== 'post' && !replaying(s) && !bout && !film && (slot(spec.id) || legacy(spec))
   function replayStory(id, token) {
     const c = contacts.find(c => c.spec.id === id)

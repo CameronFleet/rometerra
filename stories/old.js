@@ -174,8 +174,11 @@ export function creditedGate(s, key) {
   return false
 }
 
+// The Feud's old dispatches lie in s.watch, a number and a board, without a quest record. An open board is
+// played or left the old way first: nothing of it is lost while the story waits for its first Talk.
 export function resting(s, key) {
-  const at = key === 'main' ? s.step : key === 'nia' ? s.side?.nia : key === 'story0' ? s.tales?.[0] : key === 'bath' ? s.bath?.step : 0
+  if (key === 'feud' && s.watch?.board) return false
+  const at = key === 'main' ? s.step : key === 'nia' ? s.side?.nia : key === 'story0' ? s.tales?.[0] : key === 'bath' ? s.bath?.step : key === 'feud' ? s.watch?.index : 0
   const record = at || s.quests?.[key]
   if (record?.done) return false
   for (const { id, switches, replaces, failed } of contracts.values())
@@ -204,6 +207,8 @@ export function reconcile(draft, id) {
     draft.quests = { ...draft.quests, [key]: copy.quests[key] }
     for (const field of ['gold', 'asses', 'dignitas', 'xp', 'bag', 'kit', 'papers', 'unlocks'])
       if (JSON.stringify(copy[field]) !== JSON.stringify(draft[field])) draft[field] = copy[field]
+    // The old board is settled in the ledger. It leaves the street with that very write, never before.
+    if (id === 'feud' && draft.watch?.board && copy.watch?.board === null) draft.watch = { ...draft.watch, board: null }
     promote(draft, titleOf(copy))
     return true
   } catch (error) {
@@ -222,6 +227,18 @@ export function trailPaid(s, key, at) {
     if (receipt && book.paid[id + ':' + receipt] === 1) return true
   }
   return false
+}
+
+// The Feud's charters. A chapter finished the old way or a tier earned in the new story opens the same post, and a
+// post bought on a tier of the story lies in the ledger: the old list only takes what the old count allows.
+const paidFeud = (s, key) => ledger(s)?.paid?.['feud:' + key] === 1
+export const feudPaid = paidFeud
+export const feudTier = (s, n) => (s.watch?.index || 0) >= n * 8 || paidFeud(s, 'tier-' + n)
+export const feudTiers = s => Array.from({ length: 12 }, (_, i) => feudTier(s, i + 1)).filter(Boolean).length
+export const hasPost = (s, i) => !!s.posts?.includes(i) || paidFeud(s, 'post-' + i)
+export function addPost(s, i) {
+  if ((i + 1) * 8 <= s.watch.index) s.posts.push(i)
+  else s.receipts.stories = { ...s.receipts.stories, paid: { ...s.receipts.stories.paid, ['feud:post-' + i]: 1 } }
 }
 
 // Titles have one home, including on saves that predate stories.

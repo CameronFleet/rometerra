@@ -498,7 +498,7 @@ export function questsStage(s, view, deps) {
     card.innerHTML =
       '<article><h2>' + esc(e.title) + '</h2><p>' + esc(e.text.join('\n\n')) + '</p>' +
       '<button class="action primary" data-act="follow main">' + esc(e.grain) + '</button>' +
-      '<button class="action" data-act="follow watch">' + esc(e.feud) + '</button>' +
+      (Q.resting(s, FEUD) ? '' : '<button class="action" data-act="follow watch">' + esc(e.feud) + '</button>') +
       '<button class="action" data-end="close">' + esc(e.close) + '</button></article>'
     card.hidden = false
     for (const b of card.querySelectorAll('button')) b.addEventListener('click', () => (card.hidden = true))
