@@ -1,4 +1,4 @@
-import { ConeGeometry, Object3D, PerspectiveCamera, TorusGeometry } from 'three'
+import { ConeGeometry, CylinderGeometry, Object3D, PerspectiveCamera, SphereGeometry } from 'three'
 import { box, group, person, shape, hold, project, viewport, free, V } from '../parts/props.js'
 import { answer, deciding, doorways, guests, options } from './rules.js'
 import { bearing, doors, entry, large, lot, open, queue, stop } from './house.js'
@@ -6,25 +6,64 @@ import { flow } from './flow.js'
 import { ease, mix } from './set.js'
 import { arms, curtain, eyes, gold, guest, names, oak, steam } from './cast.js'
 
-// The heart of the story: a guest says what he needs and looks at a doorway. He comes in from
-// the hall, so the first picture is his face and which way his eyes go. Lucius walks round him
-// that way until he sees what the guest sees, then taps the real doorway.
+// The heart of the story: a guest asks for a place and looks at its doorway. The first picture
+// is his face, with no doorway in it, and which way his eyes go. Lucius walks round him that way
+// until the doorway he looks at stands clear above them both, then taps it.
+// [what he asks for, what he says at a wrong doorway, on his way]
 const words = {
-  rex:['Somewhere my brother can’t hear me.','He’d hear me in there.','And shut the curtain.'],
-  phyllis:['Hot! Hot! Where can I put this down?','They’d eat it raw in there.','Mind your backs!'],
-  varus:['Any bench. I’ll get up when I have to.','Too far for this knee.','That’ll do. Wake me for the food.'],
-  calca:['Put me anywhere. I never listen.','','I’ll be quiet as a sandal.'],
-  nepos:['I’ve an offer for Vettia. Just for her.','Not with everybody there.','Send her in when she’s ready.'],
-  vinnius:['Six mornings. Six bills. I can’t see a thing.','That’s not where they’re eating.','Watch the top one!'],
-  eros:['My ink’s frozen. Somewhere warm?','It’d freeze again in there.','I’ll thaw it by the pots.'],
-  pamphilus:['I’m Rex. Well. I’m the other Rex.','That’s not the way out, is it?','I only came for the bread.'],
-  spurius:['Rex. Delighted. They’re expecting me.','No, no. In there.','']
+  rex:['A quiet room, please. My brother mustn’t hear.','Not there. I’m looking at the scrolls.','And shut the curtain.'],
+  phyllis:['Hot! Hot! Which way’s the kitchen fire?','Not there! The pot, over the fire!','Mind your backs!'],
+  varus:['A seat by the front door. This knee won’t go far.','No, the front door. I’m looking right at it.','That’ll do. Wake me for the food.'],
+  calca:['The table, or the front door? You choose for me.','I looked at the table and the front door. Not that.','I’ll be quiet as a sandal.'],
+  nepos:['Somewhere private. This is for Vettia’s ears.','No, the quiet room. Where the scrolls are.','Send her in when she’s ready.'],
+  vinnius:['Six bills to settle. Where are they eating?','No, the dining table. I’m facing it, aren’t I?','Watch the top one!'],
+  eros:['My ink’s frozen. I need the kitchen fire.','No, the fire. Look, where the pot is.','I’ll thaw it by the pots.'],
+  pamphilus:['I’m the wrong Rex. Which way’s the front door?','No, the front door. I’m going home.','I only came for the bread.'],
+  spurius:['I’m Rex. The dining table, please. With cushions.','No, the table. I can see the cushions.','']
 }
 const spurius = { hall:'After all these years!',dining:'So many cushions.' }
 const wrap = a=>Math.atan2(Math.sin(a),Math.cos(a))
-const order = [...doorways].sort((a,b)=>bearing(a)-bearing(b))
+// Where Lucius begins with every guest: the garden behind him, none of the doorways.
+const front = 1.9, facing = id=>id==='front' ? front : bearing(id)
+const order = [...doorways,'front'].sort((a,b)=>facing(a)-facing(b))
+const looks = g=>[g.eyes].flat()
 
-// The four doorways, marked alike. On the smaller map the frames are all there is.
+// Every doorway has a colour and a sign of its own, for what is behind it.
+const colours = { dining:0x9a4fb0,quiet:0x3f86d8,hall:0x35a06a,kitchen:0xf08a2a }
+function sign(parent,id,d) {
+  const g = group(parent,0,d.h+.05,.3), c = 0x2b1d18
+  const disc = (r,z,colour)=>{ const m = shape(g,new CylinderGeometry(r,r,.05,28),colour,0,0,z); m.rotation.x = Math.PI/2; return m }
+  g.name = 'sign '+id
+  disc(.47,0,colours[id]).material.emissive.setHex(colours[id]).multiplyScalar(.35)
+  disc(.39,.03,0xfff3d0).material.emissive.setHex(0x6a5a38)
+  for (const s of [-1,1]) box(g,c,s*.25,.48,0,.025,.3,.025)
+  if (id==='quiet') {
+    // A scroll, half open.
+    box(g,0xe2bd72,0,0,.07,.36,.3,.03)
+    for (const s of [-1,1]) shape(g,new CylinderGeometry(.05,.05,.44,10),0xb3312b,s*.2,0,.09)
+    for (const y of [-.07,0,.07]) box(g,c,0,y,.09,.22,.022,.01)
+  }
+  if (id==='kitchen') {
+    // A pot on the fire.
+    const pot = shape(g,new SphereGeometry(.18,14,10),c,0,.06,.08); pot.scale.set(1.1,.8,.4)
+    box(g,c,0,.18,.08,.42,.05,.05)
+    for (const x of [-.13,0,.13]) { const f = shape(g,new ConeGeometry(.07,.2,8),0xe0421c,x,-.19,.09); f.scale.z = .4; f.material.emissive.setHex(0xa02a08) }
+  }
+  if (id==='dining') {
+    // A laid table.
+    box(g,0x8a4a2a,0,-.03,.08,.56,.06,.05)
+    for (const x of [-.2,.2]) box(g,0x8a4a2a,x,-.15,.08,.05,.22,.05)
+    const loaf = shape(g,new SphereGeometry(.12,12,8),0xd08a2c,-.1,.05,.09); loaf.scale.set(1,.7,.5)
+    shape(g,new CylinderGeometry(.075,.04,.15,10),0xb3312b,.15,.08,.09)
+  }
+  if (id==='hall') {
+    // The front door, both leaves.
+    for (const s of [-1,1]) { box(g,0x7a4326,s*.105,-.02,.08,.19,.5,.05); shape(g,new SphereGeometry(.028,8,6),gold,s*.04,-.03,.12) }
+    box(g,0xb0573a,0,.26,.08,.46,.06,.06)
+  }
+  return g
+}
+// On the smaller map the frames are all there is.
 function frames(root) {
   const lights = []
   let plume
@@ -40,10 +79,20 @@ function frames(root) {
       if (id==='dining') { box(g,0x8c2f4b,0,.55,-1.7,1.9,.3,.7); box(g,gold,0,.38,-1.7,2,.06,.74) }
       if (id==='kitchen') box(g,0x6d5b50,0,.5,-1.7,1.7,1,.7)
     }
-    // A lamplit edge that shows from the far side of the garden.
-    const edge = [box(g,gold,0,.03,.12,d.w,.05,.18),box(g,gold,0,d.h-.05,.12,d.w,.17,.07)]
-    for (const s of [-1,1]) edge.push(box(g,gold,s*(d.w/2-.07),d.h/2,.12,.15,d.h-.06,.07))
-    for (const m of edge) m.material.emissive.setHex(0xc07a18)
+    const board = sign(g,id,d)
+    board.scale.setScalar(1.35)
+    if (large) {
+      // In the real house it hangs out in the garden, where neither eaves nor garlands cover it.
+      const near = id==='dining' ? .2 : (d.v-1.75)/(d.v-stop[1])
+      board.position.set(d.u+(stop[0]-d.u)*near,id==='dining' ? 2.75 : 2.45,d.v+(stop[1]-d.v)*near)
+      board.rotation.y = bearing(id)+Math.PI
+      board.scale.setScalar(id==='dining' ? 1.3 : 1)
+      root.add(board)
+    }
+    // A lit edge in its colour that shows from the far side of the garden.
+    const edge = [box(g,colours[id],0,.03,.12,d.w,.05,.18),box(g,colours[id],0,d.h-.05,.12,d.w,.17,.07)]
+    for (const s of [-1,1]) edge.push(box(g,colours[id],s*(d.w/2-.07),d.h/2,.12,.15,d.h-.06,.07))
+    for (const m of edge) m.material.emissive.setHex(colours[id])
     lights.push(...edge)
     if (id==='quiet') { const c = curtain(g,d.w,d.h-.12); c.position.z = -.12; c.draw(.12) }
     if (id==='kitchen') { plume = steam(g,8,1.5,.3); plume.position.set(-.35,1.5,.3) }
@@ -82,21 +131,19 @@ export function court(ctx,id,at) {
   let n = mine.length
   row.slice(n).forEach((g,i)=>join(g.id,i ? [queue[i-1][0],queue[i-1][1]] : [stop[0],stop[1]+.9]))
   if (row[n]) walk.send(row[n].id,stop)
-  // The arrow heads at his feet: this way round.
+  // Two big arrows below everybody's feet: this way round.
   const arrows = [-1,1].map(s=>{
     const g = group(root)
     g.name = s<0 ? 'left' : 'right'
-    g.renderOrder = 6
-    const m = shape(g,new ConeGeometry(.15,.34,4),0xffc859,s*.2,0,0)
-    m.rotation.z = -s*Math.PI/2
-    m.scale.z = .35
-    m.material.emissive.setHex(0xb06a10)
-    const arc = shape(g,new TorusGeometry(.36,.035,6,14,.8),0xffc859,-s*.13,-.34,0)
-    arc.rotation.z = s<0 ? Math.PI/2 : Math.PI/2-.8
-    arc.material.emissive.setHex(0xb06a10)
+    for (const [k,colour,z] of [[1.24,0x3a2016,0],[1,0xffcf5e,.02]]) {
+      const head = shape(g,new ConeGeometry(.22*k,.3*k,3),colour,s*.13,0,z), tail = box(g,colour,-s*.13,0,z,.28+(k-1)*.3,.15*k+(k-1)*.1,.03)
+      head.rotation.set(0,0,-s*Math.PI/2)
+      head.scale.z = .08
+      for (const m of [head,tail]) { m.material.depthTest = false; m.material.emissive.setHex(k>1 ? 0x1c0e08 : 0xb87514); m.renderOrder = k>1 ? 6 : 7 }
+    }
     return g
   })
-  let view = 'hall', turn = bearing('hall'), from = turn, swing = 1
+  let view = 'front', turn = front, from = turn, swing = 1
   let t = 0, looked = 0, misses = 0, shake = 0, quiet = 0, said = '', turned = !!mine.length, leaving = null, closed = false, arrived = false, bill = 0
   const pad = new Object3D()
   root.add(pad)
@@ -108,16 +155,18 @@ export function court(ctx,id,at) {
     const g = now()
     if (!g) return
     if (id==='first' && !n && !misses && !turned) return tell('Hilarus','Where’s he looking? Tap an arrow to walk round him.')
-    if (id==='first' && !n && view===g.eyes) return tell('Hilarus','That’s where he’s looking. Tap the doorway.')
-    if (g.id==='calca') return tell('Hilarus','His eyes are on the quiet room. Anywhere but there.')
-    if (g.id==='spurius' && misses) return tell('Hilarus','He’s eyeing the cushions. Show him the hall, or watch him at the table.')
+    if (id==='first' && !n && view===g.eyes) return tell('Hilarus','That’s the doorway he’s looking at. Tap it.')
+    // He is no Rex. This one is Lucius's to decide.
+    if (g.id==='spurius' && (turned || misses)) return tell('Hilarus','He isn’t Rex. Seat him at the table, or send him out by the front door?')
     tell(names[g.id],words[g.id][0])
   }
   // ---- The lens. Lucius keeps to its left, the guest to its right, the doorway above them.
   function shoot() {
     const [w,h] = viewport(), wide = w>h, c = Math.cos(turn), s = Math.sin(turn)
     const place = (deep,side,y)=>V(stop[0]+s*deep-c*side,y,stop[1]+c*deep+s*side)
-    const back = wide ? 3.7 : 3.75, across = wide ? -.95 : -.42, eye = place(-back,across,wide?2.45:2.6), aim = place(3,across,wide?1.6:1.38)
+    // High enough for the whole doorway to stand above their heads.
+    const back = wide ? 3.9 : 4.2, across = wide ? -.95 : -.42, high = wide ? 3.1 : 3.35, down = wide ? .213 : .323
+    const eye = place(-back,across,high), aim = place(3,across,high-down*(3+back))
     root.updateMatrixWorld(true)
     hold(ctx,lens,root.localToWorld(eye),root.localToWorld(aim),wide ? 47 : 54)
     const l = wide ? place(-.1,-2.1,0) : place(.1,-1.02,0), me = hero.g
@@ -125,9 +174,9 @@ export function court(ctx,id,at) {
     me.rotation.y = Math.atan2(stop[0]-l.x,stop[1]-l.z)+.35*(1-Math.abs(2*swing-1))
     arrows.forEach((a,i)=>{
       // At the edges of the picture, always the same size, whatever the screen.
-      const x = wide ? 64 : 50, y = wide ? h*.62 : h-64
+      const x = wide ? 72 : 62, y = wide ? h*.7 : h-58
       const p = V((i?w-x:x)/w*2-1,1-y/h*2,.5).unproject(lens).sub(lens.position).normalize()
-      const far = 2.1, size = 58/h*2*Math.tan(lens.fov*Math.PI/360)*far/.55
+      const far = 2.1, size = 92/h*2*Math.tan(lens.fov*Math.PI/360)*far/.55
       a.position.copy(root.worldToLocal(p.multiplyScalar(far/p.dot(lens.getWorldDirection(V()))).add(lens.position)))
       a.size = size
       a.quaternion.copy(root.quaternion).invert().multiply(lens.quaternion)
@@ -151,8 +200,8 @@ export function court(ctx,id,at) {
   function targets() {
     if (!ready()) return {}
     const out = {}, [w] = viewport()
-    for (const door of doorways) { const b = box2(door); if (b && b.x>24 && b.x<w-24) out[door] = b }
-    arrows.forEach((a,i)=>{ out[i?'right':'left'] = { ...project(lens,a.getWorldPosition(V())),w:34,h:34 } })
+    if (view!=='front') for (const door of doorways) { const b = box2(door); if (b && b.x>24 && b.x<w-24) out[door] = b }
+    arrows.forEach((a,i)=>{ out[i?'right':'left'] = { ...project(lens,a.getWorldPosition(V())),w:50,h:44 } })
     return out
   }
   function pick(p) {
@@ -180,8 +229,7 @@ export function court(ctx,id,at) {
       shake = ctx.still ? .5 : 1.1
       ctx.sound('miss')
       if (view!==door) look(door)
-      const no = g.id==='calca' ? ['Hilarus','Not in there. He listens for a living.'] : [names[g.id],words[g.id][1]]
-      tell(...no,2.2)
+      tell(names[g.id],words[g.id][1],3)
       looked = -.2
       return
     }
@@ -246,26 +294,28 @@ export function court(ctx,id,at) {
   // First the eyes, then the head, then the shoulders. Every few seconds he looks back at us.
   function gaze(rig,g,dt) {
     looked += dt
+    const list = looks(g), match = list.includes(view), eyes = match ? view : list[Math.floor(Math.max(0,looked)/4.2)%list.length]
     const c = ((looked%4.2)+4.2)%4.2, still = ctx.still
-    const you = turn+Math.PI, want = bearing(g.eyes), away = still || view===g.eyes && swing>=1 ? 1 : ease((c-.3)/.55)*(1-ease((c-3.5)/.35))
+    const you = turn+Math.PI, want = bearing(eyes), away = still || match && swing>=1 ? 1 : ease((c-.3)/.55)*(1-ease((c-3.5)/.35))
     const face = still || looked>.3 || looked<0 ? 1 : 0
     // The shoulders stay half way round, so that neither look is a full turn.
-    // Unless he is looking straight at the doorway in the picture, enough of his face shows to
-    // read his eyes.
-    const all = wrap(want-you), off = view===g.eyes ? all : limit(all,1.42)
-    const body = you+Math.sign(off || 1)*Math.max(0,Math.abs(off)-.95)*face
+    // The doorway he means stands in the middle of the picture, to the left of him: he turns
+    // to it as far as his eye still shows, and looks up at it. Any other way enough of his face stays in
+    // sight to read his eyes.
+    const off = match ? -1.65 : limit(wrap(want-you),1.15)
+    const body = you+Math.sign(off || 1)*Math.max(0,Math.abs(off)-.75)*face
     rig.g.rotation.y += wrap(body-rig.g.rotation.y)*(still ? 1 : 1-Math.exp(-dt*7))
     const head = limit(wrap(mix(0,off,away)+you-rig.g.rotation.y),1.2)
     const no = shake>0 && !still ? .42*Math.sin(shake*17)*Math.min(1,shake*2) : 0
     // (His breathing moves the head as well: keep the turn of it apart.)
     rig.neck = (rig.neck || 0)+(head-(rig.neck || 0))*(still ? 1 : 1-Math.exp(-dt*11))
     rig.head.rotation.y = rig.neck+no
-    rig.head.rotation.x = shake>0 ? .12 : 0
+    rig.head.rotation.x = shake>0 ? .12 : match ? -.16*away : 0
     // The eyes get there before the head has moved at all.
     const lead = still ? 1 : c<3.4 ? ease((c-.05)/.2) : 1-ease((c-3.4)/.2)
-    rig.look(limit(wrap(want-rig.g.rotation.y-rig.head.rotation.y)*1.6+Math.sign(off)*.5*away,1)*lead,.1)
-    // After a wrong doorway he also points.
-    if (misses) { rig.limbs[off<0?2:0].rotation.set(-1.45,0,0); rig.joints[off<0?2:0].rotation.x = -.1; rig.g.rotation.y += wrap(want-rig.g.rotation.y)*(1-Math.exp(-dt*5)) }
+    rig.look(match ? -.8*lead : limit(wrap(want-rig.g.rotation.y-rig.head.rotation.y)*1.6+Math.sign(off)*.5*away,1)*lead,match ? .8 : .1)
+    // After a wrong doorway he points the way as well.
+    if (misses && !match && !(shake>0)) { const k = off<0 ? 0 : 2; rig.limbs[k].rotation.set(-.5,0,k ? 1.3 : -1.3); rig.joints[k].rotation.x = -.1 }
   }
   const limit = (a,m)=>Math.max(-m,Math.min(m,a))
   function carry(rig,who,tt) {
@@ -290,7 +340,7 @@ export function court(ctx,id,at) {
     walk.tick(dt)
     if (swing<1) {
       swing = Math.min(1,swing+(ctx.still ? 1 : dt/.5))
-      const to = bearing(view)
+      const to = facing(view)
       turn = wrap(from+wrap(to-from)*ease(swing))
     }
     if (shake>0) shake = Math.max(0,shake-dt)
@@ -301,7 +351,7 @@ export function court(ctx,id,at) {
     if (closed) return
     if (leaving && (leaving.left -= dt)<=0) {
       leaving = null
-      if (view!=='hall') { view = 'hall'; from = turn; swing = 0 }
+      if (view!=='front') { view = 'front'; from = turn; swing = 0 }
     }
     const p = now() && cast[now().id].person
     if (!arrived && !leaving && p && !p.way.length) { arrived = true; looked = 0; hint(); quiet = 0 }
@@ -322,8 +372,7 @@ export function court(ctx,id,at) {
     toward(door) {
       if (!ready()) return undefined
       if (targets()[door]) return door
-      const a = order.indexOf(view), b = order.indexOf(door), l = (b-a+order.length)%order.length
-      return l===order.length/2 ? (wrap(bearing(door)-turn-Math.PI)>0 ? 'right' : 'left') : l<order.length/2 ? 'left' : 'right'
+      return wrap(bearing(door)-turn)>0 ? 'left' : 'right'
     },
     get guest() { return now()?.id }, get facing() { return view }, get cast() { return cast }, get lens() { return lens }, get root() { return root }, flow:walk,
     hitTest:(name,p)=>pick(p)===name,

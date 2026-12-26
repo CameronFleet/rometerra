@@ -81,8 +81,8 @@ export function letter(ctx,place) {
       say:['Bithus','No breakfast, no litter. Do we eat standing up as well?',2.6] },
     { name:'fold',pin:()=>at(wrap[1],V(-.24,0,.04)),line:'Open it out.',time:.9,sound:'miss',
       say:['Vettia','Aloud, and I’m held to it. Quietly, and he owes me one.',2.8] },
-    { name:'aloud',pin:()=>at(note,V(.02,.06,.06)),line:'Read it out to all of them, or take it to Bithus’s ear?',time:1.2 },
-    { name:'private',pin:()=>at(bithus.g,V(-.05,1.72,.44)),line:'Read it out to all of them, or take it to Bithus’s ear?',time:1.2 }
+    { name:'aloud',pin:()=>at(note,V(.02,-.02,.06)),line:'Tap the letter to read it out to everybody, or Bithus to tell only him.',time:1.2 },
+    { name:'private',pin:()=>at(bithus.g,V(.12,1.62,.44)),line:'Tap the letter to read it out to everybody, or Bithus to tell only him.',time:1.2 }
   ],{ who:'Vettia',opening:['Bithus','We’ve carried our last litter till we get fed.'],
     draw(n,t) {
       const a = part(n,1), b = part(n,2), c = part(n,3), loud = choice==='aloud' ? c : 0, low = choice==='private' ? c : 0
@@ -99,7 +99,7 @@ export function letter(ctx,place) {
         arms(m,-.9-.9*loud*(i?1:0),-1.3*(1-loud))
         m.g.position.y = loud && !ctx.still ? .07*Math.max(0,Math.sin(t*9+i)) : 0
       })
-      bithus.g.position.set(mix(.16,-.2,low),0,mix(-.75,-.4,low))
+      bithus.g.position.set(mix(.3,-.1,low),0,mix(-.75,-.4,low))
       bithus.head.rotation.z = -.22*low
       bithus.look(-.6,low?.3:-.2)
       bithus.head.rotation.y = -.25
@@ -130,7 +130,7 @@ export function settle(ctx,place) {
   bill.position.set(-.25,.93,.02)
   bill.rotation.set(-1.15,0,.05)
   return acts(ctx,'bench',view,[
-    { name:'bench',pin:()=>at(seat,V(-.55,.5,.1)),line:'Pull the bench up. They’ll sit.',time:1.1,sound:'miss',
+    { name:'bench',pin:()=>at(seat,V(0,.6,.28)),line:'The bench is on the wrong side. Take it round to them.',time:1.1,sound:'miss',
       say:['Eros','One bill for the cushions. None for breakfast.',2.4] },
     { name:'promise',pin:()=>at(promise,V(.02,0,.05)),line:'Lay her promise next to the bill.',time:.9,sound:'tap',
       say:['Eros','Six meals owing. She’s signed.',2] },
@@ -139,11 +139,12 @@ export function settle(ctx,place) {
       const a = part(n,1), b = part(n,2), c = part(n,3)
       hero.g.rotation.y = mix(2.4,2.25,b)
       arms(hero,-.95-.45*Math.sin(Math.PI*(n%1)),-.5)
-      // In from the side, scraping over the tiles, and down they sit.
-      seat.position.set(mix(1.0,.4,a),0,mix(-1.9,-.95,a))
-      seat.rotation.y = mix(-.5,0,a)
+      // From this side of the table, round its end, and down they sit.
+      const way = Math.PI*(.5-Math.min(1,a*1.6))
+      seat.position.set(.4+1.95*Math.cos(way),0,-.1+.85*Math.sin(way))
+      seat.rotation.y = Math.PI/2-way
       men.forEach((m,i)=>{
-        const down = Math.max(0,Math.min(1,a*2-1))
+        const down = Math.max(0,Math.min(1,a*2.6-1.6))
         m.g.position.set(-.17+.62*i,.02*down,mix(-1.45,-.98,down))
         m.g.rotation.y = -.06*i
         for (const k of [1,3]) { m.limbs[k].rotation.x = -1.45*down; m.joints[k].rotation.x = 1.4*down }

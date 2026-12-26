@@ -45,8 +45,12 @@ for (const [w,h] of [[390,844],[844,390]]) test('his eyes and head lead to his d
         for (const door of doorways) {
           await turnTo(t,door)
           const rig = await (async()=>{ await run(t,1.6); return null })() || find(t,g.id)
-          const off = wrap(bearing(g.eyes)-gaze(rig)), side = wrap(bearing(g.eyes)-bearing(door)-Math.PI)
-          if (door===g.eyes) assert.ok(Math.abs(off)<.35,g.id+' looks '+off.toFixed(2)+' past '+door)
+          const eyes = [g.eyes].flat(), side = wrap(bearing(eyes[0])-bearing(door)-Math.PI)
+          if (eyes.includes(door)) {
+            // The doorway stands above him, he turns to it and his eye still shows.
+            const seen = wrap(gaze(rig)-bearing(door)-Math.PI)
+            assert.ok(seen<-1.3 && seen>-1.95,g.id+' at '+door+': '+seen.toFixed(2))
+          } else if (eyes.length>1) continue
           else if (Math.abs(side)>.25) {
             // His face stays in the picture and is turned to the right side.
             const seen = wrap(gaze(rig)-bearing(door)-Math.PI)
@@ -126,7 +130,7 @@ test('pulling the picture sideways walks round him too, a tap on him only repeat
       assert.ok(await run(t,3,()=>t.world.expected))
       assert.notEqual(t.world.facing,was)
     }
-    assert.equal(t.world.facing,'hall')
+    assert.equal(t.world.facing,'front')
     t.draw(.05)
     t.city.press(255,600)(255,600,false,.1)
     await run(t,.5)
