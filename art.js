@@ -471,11 +471,12 @@ function ashlar(m) {
 }
 export const freed = [] // [from, before]: numbers kept free for figures that aren't built any more (their baked pieces lie unused)
 const passed = () => freed.push([pieces, ++pieces]) // (a kit draws this one)
+let own = false // while a shop's room is made: its copies all over the city share its shapes, so they are never the distant versions, which are filled in only near the first room
 let pieces = 0 // the city's meshes are numbered as they are built, for the baked ones (stream-baked.js)
 function batch(parent, x = 0, y = 0, z = 0, mat = material) {
   const piece = dense ? pieces++ : -1,
     built = dense ? bench.corners() : 0
-  const geom = dense ? bakedPiece(piece, bench) || bench.finish() : new T.BufferGeometry()
+  const geom = dense ? (!own && bakedPiece(piece, bench)) || bench.finish() : new T.BufferGeometry()
   if (!dense) {
     geom.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
     geom.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
@@ -2426,6 +2427,10 @@ function taberna(g, shop, scene, cut, picks, rooms = false) {
     guest.g.position.set(-2.36, 0.08, 0.64)
     guest.g.rotation.y = -1.63
     g.add(guest.g)
+    // (Known as somebody, and by his parts, like the keeper: his doubles used to be left out, stiff and with no ground under them.)
+    guest.body.name = 'torso'
+    guest.limbs.forEach((l, i) => (l.name = 'hand' + i))
+    guest.g.userData.person = 'guest'
     workers.push({ a: guest, x, z, job: 'guest' })
   }
   if ((flats || inn) && !rooms) {
@@ -3362,6 +3367,15 @@ function* build(scene) {
     }
     return both
   }
+  // Whoever is copied may at that moment be drawn in one piece (far off), half faded, or be at his counter's front: his double begins whole, solid and at home.
+  function asNew(m, from) {
+    const { one, aside } = workers.find((q) => q.a.body.parent === from)?.a || {}, all = [...m.children]
+    if (aside) for (const q of aside) all[from.children.indexOf(q)].visible = true
+    if (one) m.remove(all[from.children.indexOf(one)])
+    if (from.fadeMaterial) m.traverse((q) => q.material === from.fadeMaterial && (q.material = rigid))
+    if (from.home) m.position.copy(from.home), (m.rotation.y = 0.46)
+    m.visible = true
+  }
   function copy(shop, id, home) {
     const { x, z, w, d, yaw = 0 } = shop
     for (const a of shopsCache.get(id)) {
@@ -3383,6 +3397,7 @@ function* build(scene) {
       if (a.shell)
         for (const m of part.children)
           if (m.userData.person) {
+            asNew(m, a.g.children[part.children.indexOf(m)])
             stand(m) // (a clone forgets how to find the ground)
             const body = m.getObjectByName('torso')
             workers.push({
@@ -3435,7 +3450,9 @@ function* build(scene) {
         if (PLAN) continue
       } else {
         apart()
+        own = true
         taberna(g, o.shop, scene, cut, picks, !!home)
+        own = false
         together()
         shopsCache.set(id, cut.slice(-2))
       }
@@ -3988,7 +4005,7 @@ function* streetLife(scene, lanes) {
       }
       inOne(a, false)
       a.body.getWorldPosition(loc)
-      dot(loc.x, loc.z, a.body.parent.userData.person ? 'shop' : undefined)
+      dot(loc.x, loc.z, job !== 'guest' && a.body.parent.userData.person ? 'shop' : undefined)
       fadeFigure(a.body.parent, !intercept(loc.x, loc.z), dt)
       const u = t * (job === 'scribe' ? 5 : 2.38) + x + z
       a.body.rotation.x = 0.13 + 0.13 * Math.sin(u)
