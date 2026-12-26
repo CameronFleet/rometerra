@@ -1030,7 +1030,8 @@ function pillSync() {
     $('#quest').setAttribute('aria-expanded', String(state === 'open'))
   }
   const tracked = !!stories?.goal || isTracked(s) || !!headed
-  $('#untrack').textContent = headed ? 'Clear' : 'Untrack'
+  const word = headed ? 'Clear' : 'Untrack'
+  if ($('#untrack').textContent !== word) $('#untrack').textContent = word // (written anew each frame, Safari lost the click that was on it)
   if ($('#untrack').hidden === tracked) $('#untrack').hidden = !tracked
 }
 // The arrow shows the way he has to walk (way.js): round the wall, over the bridge, out by the door; then the place itself.
