@@ -67,7 +67,7 @@ test('every model is whole, keeps to its ground and stays small; its distant ver
     assert.ok(near.idx.length / 3 < 950 && far.idx.length / 3 < 25, kind + ' ' + v)
     for (const m of [near, far]) {
       assert.ok(m.at.every(Number.isFinite) && m.col.every((c) => c >= 0) && m.idx.every((i) => i < m.slot.length), kind + ' ' + v)
-      for (let i = 0; i < m.at.length; i += 3) assert.ok(Math.abs(m.at[i]) < 1.85 && Math.abs(m.at[i + 2]) < 1.55 && m.at[i + 1] > -0.1 && m.at[i + 1] < 2.75, kind + ' ' + v + ' ' + m.at.slice(i, i + 3))
+      for (let i = 0; i < m.at.length; i += 3) assert.ok(Math.abs(m.at[i]) < (kind === 'line' ? 2.8 : 2.05) && Math.abs(m.at[i + 2]) < 1.55 && m.at[i + 1] > -0.25 && m.at[i + 1] < 2.75, kind + ' ' + v + ' ' + m.at.slice(i, i + 3))
     }
   }
 })

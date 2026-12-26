@@ -1,4 +1,4 @@
-// The market stalls, sheds, kitchen beds and woodpiles of yards.js, in the manner of the street's own (tools/street/models/kit-street.js).
+// The market stalls, sheds, handcarts, timber, jars, washing lines, kitchen beds and woodpiles of yards.js, in the manner of the street's own (tools/street/models/kit-street.js).
 // Each variant is made once, as triangles in its own frame (metres, y = 0 the ground, +z the front), and then stamped into the square
 // of ground it stands in (dense.js `stamp`, stream-make.js): no draw call, no file and no buffer of its own. Pure: no imports.
 // What is known and what is guessed: FACTS.md, "In the streets".
@@ -31,6 +31,8 @@ function bench() {
     jit(hex, a = 0.1) { const k = 1 + (flake(++made) - 0.5) * 2 * a; return [16, 8, 0].reduce((n, o) => n + (min(255, Math.round(((hex >> o) & 255) * k)) << o), 0) },
     cloth(n, fn) { slot = n; fn(); slot = 0 },
     at(x, y, z, fn, yaw = 0, k = 1) { const was = frame, [X, Y, Z] = at([x, y, z]), a = yaw + (was ? was[6] : 0), K = k * (was ? was[5] : 1); frame = [X, Y, Z, cos(a), sin(a), K, a]; fn(); frame = was },
+    // What fn draws, tipped about the line y = Y, x = X (a cart let down on its shafts).
+    tip(X, Y, a, fn) { const from = faces.length; fn(); const c = cos(a), s = sin(a); for (const f of faces.slice(from)) for (const p of f) { const u = p[0] - X, v = p[1] - Y; p[0] = X + u * c - v * s; p[1] = Y + u * s + v * c } },
     // Standing on y, centred on x and z. sides: any of f b l r t d.
     box(x, y, z, w, h, d, col, sides = 'fblrt', low = 1) {
       const a = x - w / 2, A = x + w / 2, B = y + h, c = z - d / 2, C = z + d / 2, up = [low, low, 1, 1]
@@ -80,6 +82,8 @@ function tray(b, x, y, z, w, d, fill, lump = 0.09) {
 }
 const jug = (b, x, y, z, s, c) => b.lathe(x, y, z, [[0.09 * s, 0], [0.17 * s, 0.18 * s], [0.06 * s, 0.36 * s], [0.1 * s, 0.46 * s]], 6, [c, c, c], x * 3)
 const amphora = (b, x, z, s, c, lean = 0) => { for (const [r, y, R, Y] of [[0.05, 0, 0.19, 0.42], [0.19, 0.42, 0.17, 0.68], [0.17, 0.68, 0.06, 0.86], [0.06, 0.86, 0.075, 1.02]]) b.limb([x + lean * y * s, y * s, z - 0.12 * y], [x + lean * Y * s, Y * s, z - 0.12 * Y], r * s, R * s, c, 6) }
+// Pointed jars can't stand by themselves: a low stand of boards holds them by the foot.
+const stand = (b, x, z, w, d = 0.3) => { b.box(x, 0, z, w, 0.17, d, 0x8a5a34, 'fblr', 0.75); b.face([[x - w / 2, 0.12, z + d / 2], [x + w / 2, 0.12, z + d / 2], [x + w / 2, 0.12, z - d / 2], [x - w / 2, 0.12, z - d / 2]], SOIL, [0.7, 0.7, 0.7, 0.7]) }
 const sack = (b, x, y, z, s, c = SACK, top = 0) => b.lathe(x, y, z, [[0.2 * s, 0], [0.27 * s, 0.2 * s], [0.22 * s, 0.42 * s], ...(top ? [[0.26 * s, 0.48 * s], [0, 0.56 * s]] : [[0.07 * s, 0.52 * s], [0.12 * s, 0.6 * s]])], 6, [c, c, 0xe3c48e, top || c], x * 4)
 const crate = (b, x, y, z, w, h, d, yaw = 0) => b.at(x, y, z, () => { b.box(0, 0, 0, w - 0.05, h - 0.03, d - 0.05, 0x5a3826, 'fblrt'); for (const i of range(2)) b.box(0, 0.03 + i * h * 0.52, 0, w, h * 0.38, d, b.jit(PALE), 'fblr') }, yaw)
 
@@ -158,7 +162,7 @@ const stalls = {
     for (const i of range(4)) { for (const j of range(2)) b.lathe(-0.95 + i * 0.32, TOP + j * 0.06, 0.24, [[0.06, 0], [0.14, 0.06]], 7, 0xb0432a); b.lathe(-0.95 + i * 0.32, TOP + 0.115, 0.24, [[0.13, 0], [0, -0.04]], 7, 0x7e2f1e) }
     for (const i of range(3)) jug(b, 0.4 + i * 0.34, TOP, 0.26 + (i % 2) * 0.14, 0.95 - 0.1 * (i % 2), [CLAY, 0x5a4a42, CLAY2][i]); for (const i of range(5)) jug(b, -1 + i * 0.5, 1.295, -0.78, 0.8 + 0.2 * flake(i), [CLAY2, CLAY, 0x5a4a42][i % 3])
     for (const i of range(3)) b.lathe(-0.7 + i * 0.3, TOP, 0.62, [[0.05, 0], [0.09, 0.09], [0, 0.07]], 5, 0xb0432a)
-    for (const i of range(3)) amphora(b, -1.0 + i * 0.36, 1.08 + (i % 2) * 0.05, 0.72, [CLAY, CLAY2][i % 2], (i - 1) * 0.06); b.lathe(0.92, 0, 1.02, [[0.13, 0], [0.29, 0.22], [0.27, 0.42], [0.2, 0.5], [0.25, 0.56], [0, 0.44]], 7, [0x5a4a42, 0x6a564a, 0x5a4a42, 0x4a3a34, DARK])
+    stand(b, -0.64, 1.06, 1.05); for (const i of range(3)) amphora(b, -1.0 + i * 0.36, 1.09, 0.72, [CLAY, CLAY2][i % 2], (i - 1) * 0.06); b.lathe(0.92, 0, 1.02, [[0.13, 0], [0.29, 0.22], [0.27, 0.42], [0.2, 0.5], [0.25, 0.56], [0, 0.44]], 7, [0x5a4a42, 0x6a564a, 0x5a4a42, 0x4a3a34, DARK])
   }, farStall(0xb0532f, true)],
   cloth: [(b) => {
     frame(b, 2.45, 2.15); canvas(b, 2.45, 2.15, 5); counter(b, 0x7a3560)
@@ -211,7 +215,7 @@ const logs = (b, x, y, z, n, l, r = 0.095, rows = 3) => { for (const j of range(
 // The side away from the door, seen as often as the front: what stands or hangs there. z: how far back the wall is.
 const behind = (b, z, what) => b.at(0, 0, 0, () => {
   if (what === 'poles') { for (const i of range(4)) b.limb([0.35 + i * 0.13, 0, z + 0.26 + 0.05 * (i % 2)], [0.5 + i * 0.1, 1.45 + 0.12 * (i % 2), z + 0.05], 0.028, 0.02, b.jit(PALE, 0.15), 3); crate(b, -0.65, 0, z + 0.24, 0.6, 0.36, 0.36, 0.06); basket(b, -0.05, 0, z + 0.22, 0.19, 0.22) }
-  if (what === 'jars') { for (const i of range(3)) amphora(b, -0.85 + i * 0.36, z + 0.24, 0.72 + 0.05 * (i % 2), [CLAY, CLAY2][i % 2], (i - 1) * 0.05); b.box(0.62, 0.85, z + 0.02, 0.5, 0.42, 0.05, OAK, 'flrtd'); b.face([[0.43, 0.91, z + 0.05], [0.81, 0.91, z + 0.05], [0.81, 1.21, z + 0.05], [0.43, 1.21, z + 0.05]], DARK) }
+  if (what === 'jars') { stand(b, -0.49, z + 0.2, 1.05); for (const i of range(3)) amphora(b, -0.85 + i * 0.36, z + 0.24, 0.72 + 0.05 * (i % 2), [CLAY, CLAY2][i % 2], (i - 1) * 0.05); b.box(0.62, 0.85, z + 0.02, 0.5, 0.42, 0.05, OAK, 'flrtd'); b.face([[0.43, 0.91, z + 0.05], [0.81, 0.91, z + 0.05], [0.81, 1.21, z + 0.05], [0.43, 1.21, z + 0.05]], DARK) }
   if (what === 'logs') { for (const j of range(3)) for (const i of range(5 - j)) b.limb([-1.0 + i * 0.2 + j * 0.1, 0.1 + j * 0.17, z + 0.02], [-1.0 + i * 0.2 + j * 0.1, 0.1 + j * 0.17, z + 0.38 - 0.05 * flake(i, j)], 0.098, 0.095, b.jit(BARK, 0.14), 5, CUT); b.limb([0.2, 0, z + 0.02], [0.2, 1.5, z + 0.02], 0.06, 0.055, OAK, 4); spade(b, 0.75, z, 1.2) }
 }, PI)
 const sheds = {
@@ -222,7 +226,7 @@ const sheds = {
     for (const s of both) b.face([[s * 1.25, H - 0.02, 0.97], [s * 1.25, H - 0.02, -0.97], [s * 1.25, H + 0.4, -0.97]], PLANK, [0.8, 0.8, 0.8]), b.box(s * 1.24, 0, 0.96, 0.12, H, 0.12, OAK, 'flrb'), b.box(s * 1.24, 0, -0.96, 0.12, H + 0.38, 0.12, OAK, 'blrf')
     b.box(0, 0, -0.97, 2.5, H + 0.38, 0.02, b.jit(PLANK), 'b', 0.75); tiles(b, 1.45, H - 0.02, 1.25, H + 0.46, -1.15); b.box(0, H - 0.1, 1.2, 2.86, 0.08, 0.08, OAK, 'fblrd')
     behind(b, 0.98, 'poles'); door(b, -0.35, 0.98); spade(b, 0.62, 0.97); rake(b, 0.95, 0.97); basket(b, 0.4, 0, 1.18, 0.17, 0.2, [0xb06a3a, 0xc7843f], 0.06)
-    b.at(1.27, 0, -0.2, () => { amphora(b, -0.35, 0.22, 0.75, CLAY); amphora(b, 0, 0.24, 0.8, CLAY2, 0.05) }, PI / 2)
+    b.at(1.27, 0, -0.2, () => { stand(b, -0.17, 0.2, 0.7); amphora(b, -0.35, 0.23, 0.75, CLAY); amphora(b, 0, 0.23, 0.8, CLAY2, 0.05) }, PI / 2)
   }, farShed(PLANK, TILE)],
   stone: [(b) => { // rough tufa under a small gable, a shuttered opening
     const H = 1.7
@@ -274,7 +278,79 @@ const piles = {
   logs: [(b) => { for (const s of both) for (const z of [-0.36, 0.36]) b.limb([s * 1.08, 0, z], [s * 1.12, 1.02, z], 0.04, 0.035, OAK, 4); logs(b, 0, 0, 0, 8, 0.95, 0.128, 4); b.lathe(-0.85, 0, 0.78, [[0.2, 0], [0.18, 0.3], [0, 0.3]], 7, [BARK, CUT]); b.limb([-0.85, 0.36, 0.8], [-0.52, 0.7, 0.74], 0.018, 0.02, PALE, 3); b.box(-0.87, 0.29, 0.8, 0.06, 0.13, 0.16, IRON, 'fblrt') },
     (b) => { b.box(0, 0, 0, 2.05, 0.95, 0.95, 0xa8825a, 'fblrt') }],
 }
-const KINDS = { stall: stalls, shed: sheds, bed: beds, logs: piles }
+// ---- Handcarts: 1.7 long, the shafts to the left, two wheels of boards.
+function wheel(b, x, z, s) { // s: which side of the cart
+  const n = 10, r = 0.45, R = r * cos(PI / n), rim = (r, Z) => range(n).map((i) => [x + cos((i / n) * tau) * r, R + sin((i / n) * tau) * r, Z]), A = rim(r, z + s * 0.045), B = rim(r, z - s * 0.045)
+  b.face(A, 0x7d5638); b.face(B, 0x5f3f2a)
+  for (const i of range(n)) b.face([A[i], A[(i + 1) % n], B[(i + 1) % n], B[i]], 0x54504a)
+  for (const u of [-0.17, 0.17]) b.face([[x + u - 0.04, R - 0.4, z + s * 0.055], [x + u + 0.04, R - 0.4, z + s * 0.055], [x + u + 0.04, R + 0.4, z + s * 0.055], [x + u - 0.04, R + 0.4, z + s * 0.055]], PALE)
+  b.limb([x, R, z], [x, R, z + s * 0.13], 0.075, 0.06, DARK, 5, IRON)
+}
+function handcart(b, load, { sides = 0.3, tipped = 0.0 } = {}) {
+  b.tip(0.2, 0.45, tipped, () => {
+    b.box(0, 0.56, 0, 1.7, 0.08, 0.92, PALE, 'fblrtd'); b.limb([0.2, 0.45, -0.5], [0.2, 0.45, 0.5], 0.04, 0.04, OAK, 4)
+    for (const s of both) {
+      b.limb([0.85, 0.54, s * 0.4], [-1.15, 0.54, s * 0.4], 0.045, 0.045, OAK); b.limb([-1.15, 0.54, s * 0.4], [-1.95, 0.6, s * 0.34], 0.045, 0.035, OAK)
+      for (const i of range(2)) b.box(0, 0.68 + i * sides * 0.5, s * 0.45, 1.7, sides * 0.38, 0.04, b.jit(PLANK, 0.12), 'fbt'); for (const x of [-0.8, 0.8]) b.box(x, 0.6, s * 0.48, 0.07, sides + 0.12, 0.05, OAK, 'fblrt')
+    }
+    b.box(0.84, 0.64, 0, 0.04, sides, 0.86, b.jit(PLANK, 0.12), 'lrt'); b.limb([-1.88, 0.595, -0.36], [-1.88, 0.595, 0.36], 0.03, 0.03, OAK, 3)
+    load?.()
+  })
+  for (const s of both) wheel(b, 0.2, s * 0.56, s)
+  if (!tipped) for (const s of both) b.limb([-0.98, 0, s * 0.36], [-0.94, 0.52, s * 0.4], 0.035, 0.04, OAK, 3) // the props it rests on
+}
+const farCart = (load, high = 0.3) => (b) => { b.box(0, 0.56, 0, 1.7, high, 0.92, PLANK, 'fblr'); b.face([[-0.85, 0.6 + high, 0.46], [0.85, 0.6 + high, 0.46], [0.85, 0.6 + high, -0.46], [-0.85, 0.6 + high, -0.46]], load); for (const s of both) b.face(range(6).map((i) => [0.2 + cos((i / 6) * tau) * 0.45, 0.45 + sin((i / 6) * tau) * 0.45, s * 0.6]), 0x6b4730) }
+const carts = {
+  hay: [(b) => handcart(b, () => { for (const [x, y, r, c] of [[-0.38, 0.62, 0.52, STRAW], [0.36, 0.62, 0.54, STRAW2], [0, 0.86, 0.46, STRAW]]) b.lathe(x, y, 0, [[r * 0.9, 0], [r, r * 0.45], [r * 0.62, r * 0.95], [0, r * 1.12]], 6, [b.jit(c), b.jit(c), 0xdcbc68], x * 4); b.limb([0.2, 1.2, 0.2], [-0.75, 1.62, 0.34], 0.022, 0.022, PALE, 3) }), farCart(STRAW, 0.75)],
+  sacks: [(b) => handcart(b, () => { sack(b, -0.5, 0.64, 0.02, 1, SACK); sack(b, 0, 0.64, -0.08, 0.95, 0xcfa86c, 0xc8a24a); crate(b, 0.52, 0.64, 0, 0.52, 0.4, 0.62, 0.05); basket(b, 0.5, 1.02, 0, 0.2, 0.17, [0xb6362a, 0xc9502e], 0.07) }), farCart(SACK, 0.55)],
+  jars: [(b) => handcart(b, () => { b.box(0, 0.62, 0, 1.6, 0.16, 0.84, STRAW2, 't'); for (const i of range(4)) { const x = -0.6 + i * 0.4, e = i % 2 ? 1 : -1; b.limb([x, 0.92, -e * 0.38], [x, 0.92, e * 0.14], 0.07, 0.18, [CLAY, CLAY2][i % 2], 6); b.limb([x, 0.92, e * 0.14], [x, 0.92, e * 0.34], 0.18, 0.06, [CLAY, CLAY2][i % 2], 6); b.limb([x, 0.92, e * 0.34], [x, 0.92, e * 0.5], 0.055, 0.075, 0xb5653f, 5, DARK) } }), farCart(CLAY, 0.42)],
+  empty: [(b) => handcart(b, () => { b.limb([-0.5, 0.67, 0.1], [0.55, 0.67, -0.12], 0.06, 0.06, 0xd8b67c, 5, 0xc4a068) }, { tipped: 0.255 }), farCart(0x8a6240, 0.24)],
+}
+// ---- Timber: 2.6 long, 1.2 deep
+const chocks = (b, y = 0.12) => { for (const x of [-0.85, 0.85]) b.box(x, 0, 0, 0.12, y, 1.02, OAK, 'fblr', 0.8) }
+const farPile = (c, w, h, d) => (b) => b.box(0, 0, 0, w, h, d, c, 'fblrt')
+const woods = {
+  beams: [(b) => { chocks(b); for (const j of range(3)) for (const i of range(4 - j)) { const l = 2.5 - 0.35 * flake(i, j), z = (i - (3 - j) / 2) * 0.27, x = 0.08 * (flake(j, i) - 0.5); b.box(x, 0.12 + j * 0.235, z, l, 0.22, 0.235, b.jit([0xb08a5e, 0x9c754c, 0xc19b6c][(i + j) % 3], 0.05), i === 0 && i === 3 - j ? 'fbt' : i === 0 ? 'bt' : i === 3 - j ? 'ft' : 't'); for (const s of both) b.face([[x + (s * l) / 2, 0.12 + j * 0.235, z - 0.118], [x + (s * l) / 2, 0.12 + j * 0.235, z + 0.118], [x + (s * l) / 2, 0.34 + j * 0.235, z + 0.118], [x + (s * l) / 2, 0.34 + j * 0.235, z - 0.118]], CUT) } }, farPile(0xb08a5e, 2.3, 0.75, 0.9)],
+  boards: [(b) => { chocks(b); for (const j of range(6)) { const l = 2.45 - 0.2 * flake(j), o = 0.06 * (flake(j, 2) - 0.5); b.box(o, 0.12 + j * 0.1, 0, l, 0.055, 0.94 - 0.06 * flake(j, 3), b.jit(0xc19b6c, 0.1), j === 5 ? 'fblrt' : 'fblr'); if (j < 5) for (const x of [-0.8, 0.8]) b.box(x, 0.175 + j * 0.1, 0, 0.07, 0.045, 0.9, OAK, 'fb') } for (const [i, z] of [-0.24, 0.06, 0.3].entries()) b.face([[-1.15 + i * 0.1, 0.7, z - 0.1], [1.1, 0.7 + 0.01 * i, z - 0.13], [1.1, 0.7 + 0.01 * i, z + 0.12], [-1.15 + i * 0.1, 0.7, z + 0.1]], b.jit(0xb08a5e, 0.12)); for (const i of range(3)) b.limb([1.28, 0, 0.12 + i * 0.13], [1.18, 1.1 + 0.1 * i, 0.02 + i * 0.1], 0.03, 0.03, PALE, 3) }, farPile(0xc19b6c, 2.4, 0.7, 0.9)],
+  trunks: [(b) => { for (const x of [-0.8, 0.8]) b.box(x, 0, 0, 0.14, 0.1, 1.15, OAK, 'fblr', 0.8); for (const [y, z, k] of [[0.27, -0.37, 0], [0.27, 0, 1], [0.27, 0.37, 2], [0.58, -0.18, 3], [0.58, 0.19, 4]]) { const l = 1.25 - 0.14 * flake(k); b.limb([-l, y, z], [l, y, z], 0.185, 0.16, b.jit(0x6f5038, 0.12), 7, CUT) } b.limb([-0.5, 0.75, 0.1], [-0.62, 0.98, 0.16], 0.05, 0.035, 0x6f5038, 4, CUT); b.limb([0.55, 0, 0.72], [0.35, 0.86, 0.36], 0.02, 0.02, PALE, 3); b.box(0.33, 0.8, 0.36, 0.07, 0.14, 0.2, IRON, 'fblrt') }, farPile(0x7a5a40, 2.4, 0.7, 1)],
+  sawing: [(b) => { // two trestles with a beam half sawn, the saw in it, boards and sawdust below
+    for (const x of [-0.75, 0.75]) { for (const s of both) for (const e of both) b.limb([x + e * 0.16, 0, s * 0.38], [x, 0.72, s * 0.06], 0.035, 0.03, OAK, 3); b.box(x, 0.68, 0, 0.12, 0.09, 0.62, OAK, 'fblrt') }
+    b.box(0, 0.77, 0, 2.5, 0.2, 0.24, 0xb08a5e, 'fbtd'); for (const s of both) b.box(s * 1.25, 0.77, 0, 0.004, 0.2, 0.24, CUT, 'lr'); b.box(0.22, 0.6, 0, 0.012, 0.34, 0.9, 0x8f8c86, 'lr'); for (const s of both) b.limb([0.22, 0.6, s * 0.46], [0.22, 1.12, s * 0.46], 0.022, 0.022, OAK, 3); b.limb([0.22, 1.04, -0.46], [0.22, 1.04, 0.46], 0.02, 0.02, OAK, 3)
+    b.lathe(0.22, 0, 0.02, [[0.3, 0], [0, 0.1]], 6, 0xe0c48e); for (const i of range(3)) b.box(-0.35 - i * 0.05, i * 0.05, 0.42 - i * 0.03, 1.5 - i * 0.15, 0.05, 0.24, b.jit(0xc19b6c, 0.12), 'fblrt') }, farPile(0xb08a5e, 2.4, 0.9, 0.3)],
+}
+// ---- Jars: 1.8 wide, 1.2 deep
+const big = (b, x, z, s, c, lid) => b.lathe(x, 0, z, [[0.16 * s, 0], [0.4 * s, 0.36 * s], [0.38 * s, 0.66 * s], [0.22 * s, 0.86 * s], [0.28 * s, 0.94 * s], [lid ? 0.24 * s : 0.2 * s, lid ? 0.98 * s : 0.9 * s], [0, lid ? 1.02 * s : 0.84 * s]], 8, [c, dimmer(c, 1.05), c, dimmer(c, 0.85), lid ? BOARD : dimmer(c, 0.7), lid ? BOARD : DARK], x * 3)
+const dimmer = (hex, k) => [16, 8, 0].reduce((n, o) => n + (min(255, Math.round(((hex >> o) & 255) * k)) << o), 0)
+const pots = {
+  row: [(b) => { // wine jars in their stand, leaning on a rail
+    stand(b, 0, 0.02, 1.62, 0.32); for (const s of both) b.limb([s * 0.84, 0, -0.26], [s * 0.84, 0.72, -0.26], 0.035, 0.03, OAK, 3); b.limb([-0.92, 0.66, -0.26], [0.92, 0.66, -0.26], 0.03, 0.03, OAK, 3)
+    for (const i of range(5)) amphora(b, -0.64 + i * 0.32, 0.04, 0.82 + 0.05 * (i % 2), [CLAY, CLAY2, 0xb5653f][i % 3], 0.05 * (flake(i) - 0.5)) }, (b) => b.box(0, 0, 0, 1.6, 0.75, 0.32, CLAY, 'fblrt')],
+  dolia: [(b) => { big(b, -0.46, -0.08, 0.98, CLAY, true); big(b, 0.4, 0.02, 0.84, 0xb5653f); jug(b, -0.02, 0, 0.46, 0.95, CLAY2); b.limb([0.4, 0.55, 0.05], [0.62, 1.06, 0.1], 0.018, 0.018, PALE, 3) }, (b) => { b.box(-0.46, 0, -0.08, 0.68, 0.94, 0.68, CLAY, 'fblrt'); b.box(0.4, 0, 0.02, 0.58, 0.8, 0.58, 0xb5653f, 'fblrt') }],
+  crated: [(b) => { crate(b, -0.36, 0, 0, 0.94, 0.42, 0.82); b.box(-0.36, 0.36, 0, 0.84, 0.06, 0.72, STRAW2, 't'); for (const i of range(4)) jug(b, -0.58 + (i % 2) * 0.42, 0.36, -0.19 + (i >> 1) * 0.38, 0.86, [CLAY2, CLAY, 0x5a4a42, CLAY2][i]); crate(b, 0.5, 0, -0.12, 0.56, 0.36, 0.56, 0.2); basket(b, 0.5, 0.34, -0.12, 0.2, 0.2); jug(b, 0.42, 0, 0.42, 1, CLAY) }, (b) => { b.box(-0.36, 0, 0, 0.94, 0.62, 0.82, PALE, 'fblrt'); b.box(0.5, 0, -0.1, 0.56, 0.45, 0.56, PALE, 'fblrt') }],
+  stacked: [(b) => { // bowls and cooking pots, on boards
+    b.box(0, 0.08, 0, 1.5, 0.05, 0.7, BOARD, 'fblrt'); for (const x of [-0.55, 0.55]) b.box(x, 0, 0, 0.12, 0.08, 0.66, OAK, 'fblr')
+    for (const [x, z, n, r, c] of [[-0.5, -0.12, 5, 0.17, 0xb0432a], [-0.1, 0.12, 4, 0.19, CLAY], [-0.46, 0.22, 3, 0.13, CLAY2]]) { for (const i of range(n)) b.lathe(x, 0.13 + i * 0.075, z, [[r * 0.55, 0], [r, 0.075]], 6, b.jit(c, 0.08), x * 3); b.face(range(6).map((i) => [x + sin((i / 6) * tau + x * 3) * r, 0.13 + n * 0.075 - 0.02, z + cos((i / 6) * tau + x * 3) * r]), c, Array(6).fill(0.55)) }
+    for (const [x, z, y] of [[0.36, -0.12, 0.13], [0.6, 0.16, 0.13], [0.28, 0.2, 0.13], [0.42, 0.02, 0.44]]) b.lathe(x, y, z, [[0.09, 0], [0.18, 0.13], [0.13, 0.26], [0.17, 0.31], [0, 0.24]], 6, [0x5a4a42, 0x6a564a, 0x5a4a42, DARK], x * 5) }, (b) => b.box(0, 0.05, 0, 1.4, 0.45, 0.6, 0x9a5640, 'fblrt')],
+}
+// ---- Washing between two posts, 5 long. It hangs a little to one side, in folds.
+const HANG = 1.96
+const lineY = (x, sag = 0.12) => HANG - sag * (1 - (x / 2.5) ** 2)
+function posts(b, fork = true) { for (const s of both) { b.limb([s * 2.5, 0, 0], [s * 2.5, 2.06, 0], 0.06, 0.045, OAK, 5); if (fork) b.limb([s * 2.5, 2.02, -0.26], [s * 2.5, 2.02, 0.26], 0.035, 0.035, OAK, 3); b.limb([s * 2.5, 1.5, 0], [s * 2.72, 0, 0], 0.012, 0.012, 0xd8b67c, 3) } }
+const cord = (b, z = 0) => { for (const i of range(4)) { const a = -2.5 + i * 1.25, c = a + 1.25; b.limb([a, lineY(a), z], [c, lineY(c), z], 0.012, 0.012, 0xe8dcc0, 3) } }
+function sheet(b, x, w, h, col, slot = 0, n = 3, z = 0) { // folded over the line: a long side and a short one
+  const draw = () => { for (const i of range(n)) { const a = x - w / 2 + (w * i) / n, c = a + w / n, o = (k) => z + 0.05 + (k % 2) * 0.09, e = (k) => 0.05 * flake(k, x); b.face([[a, lineY(a) - h - e(i), o(i)], [c, lineY(c) - h - e(i + 1), o(i + 1)], [c, lineY(c) + 0.015, z], [a, lineY(a) + 0.015, z]], col, i % 2 ? [0.84, 0.76, 0.96, 1] : [0.76, 0.86, 1, 0.94]) } b.face([[x - w / 2, lineY(x) - h * 0.4, z - 0.05], [x + w / 2, lineY(x) - h * 0.4, z - 0.05], [x + w / 2, lineY(x + w / 2) + 0.015, z], [x - w / 2, lineY(x - w / 2) + 0.015, z]], col, [0.8, 0.8, 0.95, 0.95]) }
+  slot ? b.cloth(slot, draw) : draw()
+}
+function tunic(b, x, col, slot = 0, k = 1) { const y = lineY(x), draw = () => { b.face([[x - 0.3 * k, y - 0.98 * k, 0.07], [x + 0.02, y - 1.02 * k, 0.12], [x + 0.02, y, 0.02], [x - 0.22 * k, y, 0]], col, [0.78, 0.88, 1, 1]); b.face([[x + 0.02, y - 1.02 * k, 0.12], [x + 0.3 * k, y - 0.98 * k, 0.05], [x + 0.22 * k, y, 0], [x + 0.02, y, 0.02]], col, [0.84, 0.72, 0.95, 1]); for (const s of both) b.face([[x + s * 0.22 * k, y, 0], [x + s * 0.47 * k, y + 0.01, 0], [x + s * 0.45 * k, y - 0.33 * k, 0.04], [x + s * 0.23 * k, y - 0.36 * k, 0.03]], col, [1, 0.95, 0.8, 0.85]) }; slot ? b.cloth(slot, draw) : draw() }
+const farLine = (b) => { for (const [x, w, h, n] of [[-1.3, 1.5, 0.9, 1], [0.6, 1.5, 0.8, 2]]) b.cloth(n, () => b.face([[x - w / 2, 1.88 - h, 0], [x + w / 2, 1.88 - h, 0], [x + w / 2, 1.88, 0], [x - w / 2, 1.88, 0]], 0)); for (const s of both) b.face([[s * 2.5 - 0.06, 0, 0], [s * 2.5 + 0.06, 0, 0], [s * 2.5 + 0.06, 2.05, 0], [s * 2.5 - 0.06, 2.05, 0]], OAK) }
+const lines = {
+  tunics: [(b) => { posts(b); cord(b); tunic(b, -1.85, LINEN); tunic(b, -0.85, 0, 1); tunic(b, 0.1, 0xe6d5a8, 0, 0.8); tunic(b, 1.05, 0, 2); tunic(b, 1.95, 0x3d7f8a, 0, 0.72); basket(b, 0.5, 0, 0.12, 0.3, 0.26, [LINEN, 0xe6d5a8], 0.11) }, farLine],
+  sheets: [(b) => { posts(b); cord(b); sheet(b, -1.45, 1.5, 1.25, LINEN, 0, 4); sheet(b, 0.12, 1.1, 0.95, 0, 1, 3); sheet(b, 1.5, 1.2, 1.15, 0xf5ecd8, 0, 4); basket(b, 2.02, 0, 0.12, 0.28, 0.24) }, farLine],
+  dyed: [(b) => { posts(b); cord(b); for (const [x, w, h, c, n] of [[-1.9, 0.6, 1.4, 0, 1], [-1.15, 0.62, 1.25, 0xe0a13a, 0], [-0.35, 0.66, 1.45, 0, 1], [0.5, 0.6, 1.2, 0x7a3560, 0], [1.25, 0.6, 1.4, 0, 2], [1.95, 0.55, 1.3, 0x2b7280, 0]]) sheet(b, x, w, h, c, n, 2) }, farLine],
+}
+const KINDS = { stall: stalls, shed: sheds, bed: beds, logs: piles, cart: carts, timber: woods, jars: pots, line: lines }
+// (the drawn ground lies 8 cm under the heights everything is built on, landscape.js: what stands on it goes down as far, and a finger deeper)
+export const GROUND = -0.09, FOOT = 0.15
 export const VARIANTS = Object.fromEntries(Object.entries(KINDS).map(([k, list]) => [k, Object.keys(list)]))
 
 // ---- Made once each: corners one for each face they are on, and (where the sun's shadow box never reaches) one for all faces of a colour.
@@ -286,6 +362,8 @@ export function model(kind, variant, far = false) {
   KINDS[kind][variant][far ? 1 : 0](b)
   // Soft shade: under a stall's cloth and near the ground it is darker.
   for (const f of b.faces) for (const p of f) if (kind === 'stall' && !p[6] && !far) { const s = p[1] < 1.9 ? 0.8 + 0.2 * max(0, min(1, (p[2] + 0.9) / 1.3)) : 0.9; p[3] *= s; p[4] *= s; p[5] *= s }
+  // What stands on the ground goes a hand's breadth into it: on a slope or by a hollow nothing hangs in the air.
+  if (!far) for (const f of b.faces) for (const p of f) if (p[1] < 0.013) p[1] -= FOOT
   const pack = (joined) => {
     const at = [], col = [], slot = [], idx = [], seen = new Map()
     for (const f of b.faces) {

@@ -49,11 +49,7 @@ const NAMES = ['box', 'slab', 'prism', 'rock']
 // The distant version of a square: what still reads at 150 m and more (its ground, crowns, roofs), in a tenth of the corners.
 const FAR = {
   garden: (y, B) => (B(0, 0.12, 0, y.w, 0.3, y.d, 0x9a8f62), B(0, 0.3, 0.1, y.w - 1.6, 0.2, y.d - 1.4, PLAN ? 0x8a6a48 : 0x7f9450)),
-  cart: (y, B) => B(0, 0.8, 0, 1.7, 0.5, 0.95, 0x9a7650),
-  timber: (y, B) => B(0, 0.36, 0, 2.3, 0.6, 0.8, 0xb08a5e),
-  line: (y, B) => B(0, 1.5, 0, 3.6, 0.8, 0.04, 0xdcc0a0),
   well: (y, B) => B(0, 0.45, 0, 1.6, 0.9, 1.6, 0xb8aa86),
-  jars: (y, B) => B(0, 0.3, 0, 1.4, 0.6, 0.7, 0xb86a44),
   weeds() {},
 }
 export function make(area, far = false) {

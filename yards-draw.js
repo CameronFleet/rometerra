@@ -1,5 +1,5 @@
 // How the pieces yards.js chooses are drawn. No three.js: the streaming worker (stream-worker.js) uses it too.
-import { stamped } from './yards-models.js'
+import { stamped, GROUND } from './yards-models.js'
 const hash = (i, j, k = 0) => {
   let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1442695041)
   h = Math.imul(h ^ (h >>> 13), 1274126177)
@@ -7,10 +7,10 @@ const hash = (i, j, k = 0) => {
 }
 const own = (y) => (k) => hash(Math.round(y.x * 10), Math.round(y.z * 10), k)
 // The kinds that are made once and stamped (yards-models.js). far: as seen from 150 m and more.
-export const STAMPED = ['stall', 'shed', 'bed', 'logs']
+export const STAMPED = ['stall', 'shed', 'cart', 'timber', 'line', 'jars', 'bed', 'logs']
 export function stampYard(y, stamp, far = false) {
   const [m, side, paints] = stamped(y.kind, own(y), far)
-  stamp(m, y.x, 0, y.z, y.yaw, side, paints)
+  stamp(m, y.x, GROUND, y.z, y.yaw, side, paints)
 }
 // Drawing: each piece in its own frame. `put` places a part at (u, y, v) of the piece.
 export function drawYard(y, kit) {
@@ -50,33 +50,6 @@ export function drawYard(y, kit) {
       }
       break
     }
-    case 'cart':
-      B(0, 0.72, 0, 1.7, 0.12, 0.95, pale)
-      for (const v of [-0.5, 0.5]) {
-        B(0, 0.92, v, 1.7, 0.3, 0.06, oak)
-        B(-1.35, 0.6, v * 0.8, 1.2, 0.07, 0.07, oak, 0.16)
-      }
-      cylWheel(kit, X(0.25, 0.62), Z(0.25, 0.62), y.yaw)
-      cylWheel(kit, X(0.25, -0.62), Z(0.25, -0.62), y.yaw)
-      for (let i = 0; i < 3; i++) R(-0.45 + i * 0.45, 1, (n(i) - 0.5) * 0.4, 0.34, 0.26, 0.32, [0xd6bd8b, 0xb5895a, 0x8c9a55][(n(5) * 3) | 0])
-      break
-    case 'timber':
-      for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) B(0, 0.12 + r * 0.24, (i - (3 - r) / 2) * 0.28, 2.5 - n(r * 4 + i) * 0.4, 0.22, 0.24, [0xb08a5e, 0x9c754c, 0xc19b6c][(r + i) % 3])
-      for (const u of [-0.9, 0.9]) B(u, 0.42, 0.62, 0.1, 0.9, 0.1, oak)
-      break
-    case 'line': {
-      for (const u of [-2.5, 2.5]) {
-        B(u, 1.05, 0, 0.12, 2.1, 0.12, oak)
-        B(u, 2.05, 0, 0.1, 0.09, 0.5, oak)
-      }
-      B(0, 1.98, 0, 5, 0.03, 0.03, 0xe8dcc0)
-      for (let i = 0; i < 5; i++) {
-        if (n(i) < 0.15) continue
-        const h = 0.7 + n(i + 6) * 0.45
-        B((i - 2) * 0.92, 1.96 - h / 2, 0, 0.7, h, 0.04, [0xf0e6d0, 0xb0473a, 0xe6d5a8, 0x3d7f8a, 0xf5ecd8, 0xc58a3c][(n(i + 12) * 6) | 0])
-      }
-      break
-    }
     case 'well':
       C(0, 0.4, 0, 0.85, 0.84, tufa[0], 10)
       C(0, 0.84, 0, 0.92, 0.1, tufa[2], 10)
@@ -85,16 +58,6 @@ export function drawYard(y, kit) {
       B(0, 2.02, 0, 1.9, 0.14, 0.14, oak)
       B(0, 1.65, 0, 0.03, 0.7, 0.03, 0xd8c49a)
       C(0, 1.2, 0, 0.17, 0.28, 0x8a6040, 8, 1.2)
-      break
-    case 'jars':
-      for (let i = 0; i < 5; i++) {
-        const u = ((i % 3) - 1) * 0.55 + (i > 2 ? 0.27 : 0),
-          v = i > 2 ? 0.34 : -0.2,
-          h = 0.62 + n(i) * 0.3
-        C(u, h * 0.42, v, 0.24, h * 0.84, i % 2 ? 0xb5653f : 0xc98a5c, 8, 1.25)
-        C(u, h * 0.9, v, 0.13, 0.14, 0xa5563a, 8)
-      }
-      if (n(7) < 0.5) B(1, 0.3, -0.1, 0.6, 0.6, 0.6, 0xad8455, 0, 0.3)
       break
     case 'weeds':
       if (kit.sprout) {
@@ -110,10 +73,6 @@ export function drawYard(y, kit) {
       if (n(20) < 0.5) R(0.5, 0.06, 0.3, 0.3, 0.2, 0.26, 0xa5977c)
       break
   }
-}
-function cylWheel({ cyl }, x, z, yaw) {
-  cyl(x, 0.45, z, 0.45, 0.1, 0x6b4730, 10, 1, 0, yaw, Math.PI / 2)
-  cyl(x, 0.45, z, 0.12, 0.16, 0x3d2a1d, 6, 1, 0, yaw, Math.PI / 2)
 }
 // A worn strip on the ground, in short lengths that follow the slope, its edges uneven.
 export function drawPath([a, b, w], { box }) {
