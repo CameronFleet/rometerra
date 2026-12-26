@@ -3,6 +3,8 @@ import { places } from './places.js'
 import { contact } from './hands.js'
 import { convert, awards } from './convert.js'
 import { count, instruction, reported } from './rules.js'
+import { street } from '../switch.js'
+import { script } from './street.js'
 
 const steps = [
   ['watch', 'object', 'saturn-steps', 'Light', 'Light both watch lamps.', 'lamps'],
@@ -53,7 +55,8 @@ export const story = {
   places,
   actions, replaces: ['open-door', 'doors', 'lepidus'], convert,
   world: () => import('./world.js'),
-  files: ['story', 'places', 'wages', 'objects', 'scenes/work', 'scenes/hem', 'scenes/desk', 'close', 'vault', 'hands', 'rules', 'convert', 'world', 'stand', 'count', 'props', 'scenes/dust', 'fights/cord', 'fights/sparrow', 'fights/paving'].map(name => 'stories/saturn/' + name + '.js')
+  ...(street.saturn && { street: script }),
+  files: ['story', 'street', 'places', 'wages', 'objects', 'scenes/work', 'scenes/hem', 'scenes/desk', 'close', 'vault', 'hands', 'rules', 'convert', 'world', 'stand', 'count', 'props', 'scenes/dust', 'fights/cord', 'fights/sparrow', 'fights/paving'].map(name => 'stories/saturn/' + name + '.js')
 }
 
 // Resolve local gestures for the registered position and saved decisions.
