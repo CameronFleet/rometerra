@@ -2,6 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { drill,near,rounds } from '../stories/horse/roof.js'
 import { volleys } from '../stories/horse/rules.js'
+import { places,story } from '../stories/horse/story.js'
+import { rehearse } from '../stories/parts/rehearse.js'
+import { begin,follow } from '../stories/engine.js'
+import { recommended } from './fixtures/stories/parts/bout.js'
 
 const columns = [-1.16,0,1.16]
 const to = r => ({ u:columns[r.gap[0]],v:r.gap[1] })
@@ -72,4 +76,38 @@ test('the double load knocks it loose, and he has to go back',()=>{
   assert.equal(knocks,1)
   assert.equal(g.done,5)
   assert.equal(g.bruises,0)
+})
+test('through the real runtime: dragged to the light, then let go, and tapped',async()=>{
+  globalThis.innerWidth = 390
+  globalThis.innerHeight = 844
+  const s = recommended()
+  rehearse(story,s).dispose() // register with the real engine
+  assert.ok(begin(s,'horse'))
+  const a = story.actions.find(a=>a.id==='roof'), to = places.range
+  s.quests['st-horse'].at = a.at
+  s.receipts.stories.slots.horse.check = a.at
+  assert.ok(follow(s,'horse'))
+  Object.assign(s,{ x:to.x,z:to.z })
+  const trial = rehearse(story,s), { city } = trial
+  try {
+    await city.ready
+    let drags = 0, held = 0
+    for (let n=0;n<4000 && trial.action?.id==='roof' && !city.filming;n++) {
+      trial.step(.05)
+      const w = trial.world, p = w?.expected && w.targets.gap
+      if (!p || n%6) continue
+      trial.draw(.05)
+      if (w.drill.done%2) { city.press(p.x,p.y)(p.x,p.y,false,.1); continue }
+      const up = city.press(195,p.y+30)
+      assert.equal(typeof up.move,'function')
+      for (let i=1;i<=8;i++) { up.move(195+(p.x-195)*i/8,p.y+30-30*i/8); trial.step(.05) }
+      // The shield already follows while the finger is still down.
+      if (near(w.drill.to,w.drill.gap())) held++
+      up(p.x,p.y,true,.4)
+      drags++
+    }
+    assert.ok(drags>=3 && held>=3,drags+' '+held)
+    assert.ok(city.filming)
+    assert.equal(trial.world.drill.bruises,0)
+  } finally { trial.dispose() }
 })

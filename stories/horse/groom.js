@@ -29,7 +29,7 @@ export function swim(ctx,place) {
   return acts(ctx,'swim',view,[
     { name:'steps',flat:true,pin:()=>[.8,.12,2.1],line:'Down the steps. It’s January.',time:1.1,sound:'water' },
     { name:'buoy',pin:()=>at(buoy,V(-.1,.35,.1)),line:'Swim to the red marker.',time:1.5,sound:'water' },
-    { name:'raft',flat:true,pin:()=>at(raft,V(-.8,.15,.55)),line:'He’s on the raft. Climb up.',time:1.5,sound:'water',
+    { name:'raft',flat:true,pin:()=>at(raft,V(-1.0,.15,.2)),line:'He’s on the raft. Climb up.',time:1.5,sound:'water',
       say:['Groom','Have they sent you to fetch me?'] },
     { name:'cloak',pin:()=>at(lad.g,V(0,1.25,.4)),line:'He’s blue. Put his cloak round him.',time:.9,sound:'miss',
       say:['Lucius','I was sent for the horse.'] },
