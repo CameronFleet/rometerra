@@ -2108,6 +2108,7 @@ export function* createView(canvas, state) {
     if (unseen) (unseen = 0), document.body.classList.remove('unseen') // (a picture of its own: it does not wait for the street's)
     lens.fov = fov
     if(absent!==!!pov)present(!pov)
+    for (const m of [goal, hover, ...dots]) m.visible = false // (the street's own marks: only render() moves them on)
     life.whole() // (this lens looks elsewhere)
     if (!region) roadway.showAll({ x: aim[0], z: aim[2] }), stream || groundLaying?.step({ x: aim[0], z: aim[2] }, 320) // Round 14: all road tiles for the flyover
     lights.tick(1 / 30) // M2-W10: a cutscene's dusk fades in while it plays
