@@ -32,6 +32,7 @@ import { placed, turned, YAW } from './city-turn.js'
 import { greats, great, without, greatCells, greatAt, within } from './great.js'
 import { landmarks as buildings, landmark, outside, solidCells, grade, deck } from './landmarks.js'
 import { tidyEnds, bridgeApproaches, onToBridges } from './roadends.js'
+performance.mark?.('rome:city') // (how long the city's numbers take: stats-panel.js)
 export { bounds, district }
 export const objects = []
 // The city's ground, a cell a metre.
@@ -1687,3 +1688,4 @@ for (const [name, x, z, level, role, model] of [
 if (PLAN) for (const e of turf) if (!walkable(e.x, e.z)) Object.assign(e, nearest(e))
 // (A tree or a stall of the old city does not stay standing in a great building that has come over it.)
 if (PLAN) for (let i = objects.length; i--; ) if (LOOSE.has(objects[i].kind) && objects[i].kind !== 'house' && greats.some((o) => { const [u, v] = within(o, objects[i].x, objects[i].z); return Math.abs(u) < o.w / 2 && Math.abs(v) < o.d / 2 })) objects.splice(i, 1)
+performance.mark?.('rome:city done')

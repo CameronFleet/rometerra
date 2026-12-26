@@ -32,6 +32,38 @@ export function meter(G = globalThis.WebGL2RenderingContext?.prototype) {
   wrap('deleteVertexArray', ([b]) => live.arrays.delete(b))
   return live
 }
+// The start, for a report he can copy: when each part of it was done, and how long the picture stood still. In milliseconds
+// since the page was opened.
+const marks = [], gaps = [], begun = { at: 0 }
+export function mark(name) {
+  marks.push([name, Math.round(performance.now())])
+  if (marks.length > 1) return
+  let last = 0
+  const look = (t) => {
+    const now = performance.now()
+    if (last && !document.hidden) gaps.push([now, now - last])
+    last = document.hidden ? 0 : now
+    if (!begun.at || now < begun.at + 20000) requestAnimationFrame(look)
+  }
+  requestAnimationFrame(look)
+  addEventListener('click', (e) => e.target?.id === 'begin' && (begun.at ||= performance.now()), true)
+}
+// files: performance.getEntriesByType('resource'). What came out of the browser's own store was not sent (transferSize 0).
+export function report({ marks, gaps, begun = 0, files = [], city = 0, lines = [], about = '' }) {
+  const sent = files.filter((f) => f.transferSize > 0), sum = (l, k) => l.reduce((n, f) => n + (f[k] || 0), 0), ready = marks.at(-1)?.[1] || 0
+  const before = (l) => l.filter((f) => f.startTime < ready), still = (a, b) => { const l = gaps.filter(([t]) => t >= a && t < b).map((g) => g[1]); return `longest ${Math.round(Math.max(0, ...l))} ms, ${l.filter((g) => g > 50).length} over 50 ms` }
+  return [
+    'Rometerra start report', about,
+    ...marks.map(([name, t]) => `${(t / 1000).toFixed(1)} s  ${name}`),
+    ...(city ? [`city numbers alone: ${(city / 1000).toFixed(1)} s`] : []),
+    `files until ready: ${before(files).length}, sent ${MB(sum(before(sent), 'transferSize'))} MB; in all ${files.length}, sent ${MB(sum(sent, 'transferSize'))} MB`,
+    sent.length < files.length / 2 ? 'NOT a first visit: most files were already on the device' : 'first visit: files came over the network',
+    `pictures while loading: ${still(0, ready)}`,
+    begun ? `first 5 s after the tap: ${still(begun, begun + 5000)}` : 'not begun yet',
+    ...(begun ? [`5 to 20 s after the tap: ${still(begun + 5000, begun + 20000)}`] : []),
+    ...lines,
+  ].filter(Boolean).join('\n')
+}
 // Vertex data held in JavaScript, each array once.
 export function arrayBytes(scene) {
   const seen = new Set()
@@ -67,6 +99,31 @@ export function panel({ view, p }) {
   el.style.cssText =
     'position:fixed;left:calc(env(safe-area-inset-left) + 6px);top:calc(env(safe-area-inset-top) + 96px);z-index:9999;margin:0;padding:6px 8px;max-width:66vw;white-space:pre-wrap;background:#000b;color:#dfe;font:10px/1.35 ui-monospace,Menlo,monospace;border-radius:6px;user-select:none;-webkit-user-select:none'
   document.body.append(el)
+  mark('ready')
+  const copy = document.createElement('button')
+  copy.id = 'statsCopy'
+  copy.textContent = 'Copy report'
+  copy.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 44px);z-index:9999;padding:12px 20px;border:0;border-radius:10px;background:#8c1f14;color:#fff;font:600 16px system-ui'
+  copy.onclick = async () => {
+    const [a, b] = ['rome:city', 'rome:city done'].map((n) => performance.getEntriesByName(n)[0]?.startTime || 0)
+    const text = report({
+      marks, gaps, begun: begun.at, city: b - a, files: performance.getEntriesByType('resource'), lines: el.textContent.split('\n'),
+      about: `build ${globalThis.rome?.build}, ${innerWidth} x ${innerHeight} at ${devicePixelRatio}, ${navigator.userAgent}`,
+    })
+    let ok = true
+    await navigator.clipboard.writeText(text).catch(() => (ok = false))
+    if (!ok) { // (no leave to copy: it is laid out to be marked by hand)
+      const box = document.createElement('textarea')
+      box.value = text
+      box.style.cssText = 'position:fixed;inset:15% 5%;z-index:10000;font:14px ui-monospace,monospace'
+      box.onblur = () => box.remove()
+      document.body.append(box)
+      box.select()
+    }
+    copy.textContent = ok ? 'Copied' : 'Mark and copy'
+    setTimeout(() => (copy.textContent = 'Copy report'), 2500)
+  }
+  document.body.append(copy)
   let open = true
   el.addEventListener('click', () => ((open = !open), show()))
   let before = null

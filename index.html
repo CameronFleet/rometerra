@@ -8,6 +8,7 @@
     <script>
       // The page and its scripts are one build (whole.js). If they aren't, or a script won't load: fetch them afresh and
       // reload once, then say so. This never touches the save.
+      if (/[?&]stats=1(&|$)/.test(location.search)) performance.setResourceTimingBufferSize?.(3000) // (stats-panel.js counts the files)
       window.rome = {
         build: 'dev',
         started() {
