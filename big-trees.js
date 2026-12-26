@@ -4,7 +4,7 @@
 // stairs, places and heights, always with the same result. hill-view.js asks for it once, before it draws what grows.
 import { PLAN, onSquare } from './city-plan.js'
 import { bounds, elevation, near, water, onBridge, onFlags, hills, gates, aqueducts, segments } from './geography.js'
-import { streetLines, freeLot, shops, sites, walkable, zones, opens } from './world.js'
+import { streetLines, freeLot, shops, sites, walkable, wasStall, zones, opens } from './world.js'
 import { toLocal, insidePoly } from './streetplan.js'
 import { byKey, along, milestones, boards } from './viae.js'
 import { nearStair } from './stairs.js'
@@ -82,7 +82,7 @@ export function clear(x, z, wide = 2.4) {
   const { places, ways, gateways, doors, lots, great, fronts, beds, walls } = ready()
   if (x < bounds[0] + 6 || x > bounds[1] - 6 || z < bounds[2] + 6 || z > bounds[3] - 6) return false
   if (inFan(x, z, 6) || Math.hypot(x - FAN.x, z - FAN.z) < 90 || lots.some((o) => onLot(o, x, z, EDGE + 1.5)) || great.some((o) => onLot(o, x, z, 1.5)) || fronts.some((o) => inFront(o, x, z))) return false
-  if (!freeLot(x, z, wide, wide, 0.8) || !walkable(Math.round(x), Math.round(z))) return false
+  if (!freeLot(x, z, wide, wide, 0.8) || !walkable(Math.round(x), Math.round(z)) || wasStall(Math.round(x), Math.round(z))) return false
   if ((streetLines.nearestPoint(x, z, 8)?.d ?? 9) < 1.1 || padAt(x, z, 2)) return false
   if (near(water, x, z, 21) || near(AQUA, x, z, 7) || onBridge(x, z, 5) || onSquare(x, z, 3) || onFlags(x, z, 6)) return false
   if (greatNear(x, z, 2) || greatWay(x, z, 3) || nearStair(x, z, 3.5)) return false
