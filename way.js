@@ -59,28 +59,42 @@ function beside(p, way) {
   return best
 }
 // His push on the stick, helped round a corner. Only when it runs into something, and only when it goes more or less where the arrow points: then
-// he takes the few metres round it as he would on a tap on the street, for as long as he pushes on. In the open his push is his own. It is looked
-// at in every frame, so it doesn't matter how slow the phone is, or how late he sees the arrow turn.
-export function helper(journey, open) {
+// he takes the few metres round it as he would on a tap on the street, for as long as he pushes that way. In the open his push is his own, and he
+// is never taken against it. It is looked at in every frame, so it doesn't matter how slow the phone is, or how late he sees the arrow turn.
+// wet(x, z): is that metre river? At the water's edge nobody is taken anywhere.
+export function helper(journey, open, wet = () => false) {
   let route = null, first = null
   const along = (a, b) => a.x * b.x + a.z * b.z
-  // dir: his push; to: where the arrow points now; join: some metres on along the way (both from the wayfinder). The new spot after d metres, or null.
+  // What a push would run into within a metre and a half: 'river', 'wall' or ''.
+  const block = (p, dir) => {
+    if (lineClear(p, { x: p.x + dir.x * 1.5, z: p.z + dir.z * 1.5 }, open, 0.1)) return ''
+    for (let m = 0.5; m <= 2.5; m += 0.5) { const x = Math.round(p.x + dir.x * m), z = Math.round(p.z + dir.z * m) ; if (!open(x, z)) return wet(x, z) ? 'river' : 'wall' }
+    return 'wall'
+  }
+  // dir: his push, null when he lets go; to: where the arrow points now, null when nothing may help him (helps, below); join: some metres on along
+  // the way (both from the wayfinder). The new spot after d metres, or null: then his own step counts.
   return (p, dir, d, to, join) => {
+    if (!dir || !to || !join) return (route = null)
     const leg = (q) => { const l = far(p, q) || 1 ; return { x: (q.x - p.x) / l, z: (q.z - p.z) / l } }
     if (route) while (route.length && far(p, route[0]) < 0.05) route.shift()
-    if (route && (!route.length || !to || (along(dir, first) < 0.2 && along(dir, leg(route[0])) < 0.2))) route = null
+    if (route && (!route.length || along(dir, first) < 0.5 || along(dir, leg(route[0])) < LIMIT)) route = null
     if (!route) {
-      if (!to || along(dir, leg(to)) < 0.2 || lineClear(p, { x: p.x + dir.x * 1.5, z: p.z + dir.z * 1.5 }, open, 0.1)) return null
+      if (along(dir, leg(to)) < 0.5 || block(p, dir) !== 'wall') return null
       const steps = journey({ x: p.x, z: p.z }, join)
-      if (!steps?.length) return null
+      if (!steps?.length || along(dir, leg(steps[0])) < LIMIT) return null
       ;(route = steps.map(({ x, z }) => ({ x, z }))), (first = dir)
     }
     let q = { x: p.x, z: p.z }
     while (d > 0 && route.length) {
       const l = far(q, route[0])
+      if (l && along(dir, { x: (route[0].x - q.x) / l, z: (route[0].z - q.z) / l }) < LIMIT) break
       if (l <= d) (q = route.shift()), (d -= l)
       else (q = { x: q.x + ((route[0].x - q.x) * d) / l, z: q.z + ((route[0].z - q.z) * d) / l }), (d = 0)
     }
-    return { x: q.x, z: q.z }
+    return q.x === p.x && q.z === p.z ? null : { x: q.x, z: q.z }
   }
 }
+const LIMIT = 0 // he is never taken back against his push: straight to the side of it is as far as it goes
+// Whether anything of this is for him now: not in a fight, a race or a game, not while his hands are busy with a puzzle or a scene, not in the baths,
+// and not while he rides or is being carried off.
+export const mayHelp = ({ fight, race, game, hands, bath, away } = {}) => !(fight || race || game || hands || bath || away)

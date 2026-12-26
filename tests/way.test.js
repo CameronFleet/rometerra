@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { wayfinder, helper } from '../way.js'
+import { readFileSync } from 'node:fs'
+import { wayfinder, helper, mayHelp } from '../way.js'
 import { step as stickStep } from '../desktop.js'
 const go = (p, q, m) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d <= m ? { ...q } : { x: p.x + ((q.x - p.x) * m) / d, z: p.z + ((q.z - p.z) * m) / d } }
 test('round a wall the arrow leads to its end first, then to the place', () => {
@@ -27,7 +28,7 @@ test('a straight way needs no detour; near the place, and without a way, the pla
 for (const stride of [0.7, 1.5, 3]) test('the real city: following the arrow alone leads to every place of every story, looking up every ' + stride + ' metres', async () => {
   globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} }
   globalThis.location ??= { hostname: 'localhost', search: '?map=' + (process.env.ROME_MAP || 2), href: 'http://localhost/' }
-  const { journey } = await import('../roads.js'), { walkable } = await import('../world.js'), { on } = await import('../stories/switch.js'), { worldOf } = await import('../barge.js')
+  const { water, near, onBridge } = await import('../geography.js'), { journey } = await import('../roads.js'), { walkable } = await import('../world.js'), { on } = await import('../stories/switch.js'), { worldOf } = await import('../barge.js')
   const lost = []
   let walks = 0, tries = 0
   const places = []
@@ -37,7 +38,7 @@ for (const stride of [0.7, 1.5, 3]) test('the real city: following the arrow alo
     for (const step of story.actions) {
       const b = story.places[step.goal.place]
       if (b === a || worldOf(a) !== worldOf(b)) { a = b; continue }
-      const help = helper((p, q) => journey(p, q, 0.39), walkable)
+      const help = helper((p, q) => journey(p, q, 0.39), walkable, (x, z) => near(water, x, z, 17) && !onBridge(x, z))
       const w = wayfinder((p, q) => journey(p, q, 0.39), walkable), all = Math.hypot(a.x - b.x, a.z - b.z)
       let p = { x: a.x, z: a.z }, now = 0
       walks++
@@ -67,3 +68,72 @@ for (const stride of [0.7, 1.5, 3]) test('the real city: following the arrow alo
   assert.deepEqual(lost, [])
   assert.ok(tries < 4, 'held up too often: ' + tries)
 })
+
+// The help round a corner. A house stands from x -5 to 5 and z 5 to 9; the place is behind it, and the way goes round its east end.
+const house = (x, z) => !(x >= -5 && x <= 5 && z >= 5 && z <= 9), way = () => [{ x: 6, z: 4 }, { x: 6, z: 10 }, { x: 0, z: 14 }]
+const at = { x: 3, z: 4 }, arrow = { x: 6, z: 4 }, join = { x: 6, z: 10 }, norm = (x, z) => ({ x: x / Math.hypot(x, z), z: z / Math.hypot(x, z) })
+const set = (wet) => { let asked = 0 ; const help = helper(() => (asked++, way()), house, wet) ; return { help, asked: () => asked } }
+test('help: pushing into the wall where the arrow points, he is taken along it and round it', () => {
+  const { help } = set(), push = norm(1, 0.8)
+  const q = help(at, push, 0.5, arrow, join)
+  assert.ok(q.x > at.x && Math.abs(q.z - at.z) < 0.01, JSON.stringify(q))
+})
+test('help: never with the stick let go, and nothing is left over from before', () => {
+  const { help } = set()
+  assert.ok(help(at, norm(1, 0.8), 0.5, arrow, join))
+  assert.equal(help(at, null, 0.5, arrow, join), null)
+  assert.equal(help(at, norm(-1, 0), 0.5, arrow, join), null, 'the short way from before is forgotten')
+})
+test('help: never where nothing stands before him', () => {
+  const { help, asked } = set()
+  assert.equal(help(at, norm(1, 0), 0.5, arrow, join), null)
+  assert.equal(help({ x: 3, z: -10 }, norm(0.5, 1), 0.5, arrow, join), null)
+  assert.equal(asked(), 0, 'no way is even looked for')
+})
+test('help: only when he pushes more or less where the arrow points', () => {
+  const { help } = set()
+  assert.equal(help(at, norm(-0.4, 1), 0.5, arrow, join), null)
+  assert.equal(help(at, norm(0.3, 1), 0.5, arrow, join), null)
+})
+test('help: never against his push, whichever way he pushes, also when he changes his mind on the way', () => {
+  let taken = 0
+  for (let a = 0; a < 360; a += 5) for (let b = 0; b < 360; b += 5) {
+    const { help } = set()
+    let p = { ...at }
+    for (const t of [a, a, b, b, b]) {
+      const push = { x: Math.sin((t * Math.PI) / 180), z: Math.cos((t * Math.PI) / 180) }, q = help(p, push, 0.4, arrow, join)
+      if (!q) continue
+      taken++
+      assert.ok((q.x - p.x) * push.x + (q.z - p.z) * push.z > -1e-9, 'push ' + t + ' and taken ' + JSON.stringify([p, q]))
+      p = q
+    }
+  }
+  assert.ok(taken > 100)
+})
+test('help: never at the water’s edge', () => {
+  const { help } = set(() => true)
+  assert.equal(help(at, norm(1, 0.8), 0.5, arrow, join), null)
+})
+test('help: never on the real river’s bank, pushing at the water', async () => {
+  const { water, near, onBridge } = await import('../geography.js'), { walkable } = await import('../world.js')
+  const wet = (x, z) => near(water, x, z, 17) && !onBridge(x, z)
+  let banks = 0
+  for (let x = -420; x < -100; x += 3) for (let z = -200; z < 300; z += 3) {
+    if (!walkable(x, z)) continue
+    for (const push of [{ x: 1, z: 0 }, { x: -1, z: 0 }, { x: 0, z: 1 }, { x: 0, z: -1 }]) {
+      if (walkable(x + push.x, z + push.z) || !wet(x + push.x, z + push.z)) continue
+      banks++
+      const help = helper(() => [{ x: x + push.z * 3, z: z + push.x * 3 }], walkable, wet)
+      assert.equal(help({ x, z }, push, 0.5, { x: x + push.x * 9, z: z + push.z * 9 }, { x: x + push.x * 9, z: z + push.z * 9 }), null)
+    }
+  }
+  assert.ok(banks > 5, 'places on the bank tried: ' + banks)
+})
+for (const [what, words] of Object.entries({ fight: ['inFight()', 'patrol.target', 'duel.active()'], race: ['courseGate()', 'race.active()'], game: ['legion', 'sand', 'balnea', 'questArena'], hands: ['lend.active()', 'work', 'stories?.presentation'], bath: ['s.bath.inside'], away: ['crossing', 'about.riding'] }))
+  test('help: never in this: ' + what, () => {
+    assert.equal(mayHelp({}), true)
+    assert.equal(mayHelp({ [what]: true }), false)
+    const main = readFileSync(new URL('../main.js', import.meta.url), 'utf8'), call = main.slice(main.indexOf('const helped = mayHelp({'), main.indexOf('const goal = helped'))
+    const part = call.slice(call.indexOf(what + ':'))
+    for (const w of words) assert.ok(part.includes(w), what + ' looks at ' + w)
+  })
