@@ -11,9 +11,18 @@ const from = (n, spot) => at => at >= n ? spot : null
 // Comes along from step n on, having stood at the spot before it. At the quay (from 290) they wait by Nysa.
 const joins = (n, spot) => at => at >= n ? 'with' : spot
 
-const flame = (g, x, y, z, r) => {
-  shape(g, new T.ConeGeometry(r, r * 3.2, 7), 0xff6a1e, x, y + r * 1.6, z).material.emissive.setHex(0xd84408)
-  shape(g, new T.ConeGeometry(r * .55, r * 2.1, 6), 0xffd257, x, y + r * 1.1, z + .05).material.emissive.setHex(0xd89a20)
+// A flame: a long crystal, orange outside and yellow within, standing on its foot (it licks and leans in street.js).
+const tongue = (r, up, tall) => new T.OctahedronGeometry(r, 0).scale(1, tall, 1).translate(0, up, 0)
+const flame = (g, x, y, z, r, tall = 2.2) => {
+  for (const [k, color, glow, dz] of [[1, 0xff7a1c, 0xe04a08, 0], [.58, 0xffd860, 0xe8a820, r * .45]]) {
+    const m = shape(g, tongue(r * k, r * k * tall * .8, tall), color, x, y, z + dz)
+    m.material.emissive.setHex(glow)
+  }
+}
+const smoke = (g, x, y, z) => {
+  const m = shape(g, new T.IcosahedronGeometry(.42, 0), 0x4a4440, x, y, z)
+  Object.assign(m.material, { transparent: true, opacity: .35, depthWrite: false })
+  m.userData.smoke = true
 }
 
 // Flavia's red bag, on whoever has it: one sees at once whom to stop.
@@ -26,13 +35,13 @@ function satchel({ body }) {
 
 export const script = {
   name: 'A Dead Man’s Post',
-  start: { x: 9, z: 9 },
+  start: { x: 9, z: 20 },
   flags: (kept, data) => {
     const f = { ...kept, ...data?.post }
     return { ...f, witness: f.witness || f.sign, ate: f.ate || f.meal === 'eat' }
   },
   people: {
-    thief: { name: 'Cutpurse', look: 'fuller:cutpurse', wear: satchel, stays: at => at < 20 ? { x: 13, z: 5 } : 'gone' },
+    thief: { name: 'Cutpurse', look: 'fuller:cutpurse', wear: satchel, stays: at => at < 20 ? { x: 12, z: 13 } : 'gone' },
     felix: { name: 'Felix', look: 'runner:felix', size: .8, stays: joins(90, { x: 32, z: -48 }) },
     prima: { name: 'Prima', look: 'livia:prima', stays: (at, f) => at >= 190 && !keeper(f) ? 'with' : { x: 107.7, z: 29 } },
     keeper: { name: 'Bathkeeper', look: 'porter:bathkeeper', stays: (at, f) => at >= 190 && keeper(f) ? 'with' : { x: 104.4, z: 27 } },
@@ -41,7 +50,7 @@ export const script = {
     attendant: { name: 'Attendant', look: 'attendant', stays: from(0, { x: -139, z: 16 }) },
     boy: { name: 'Boys', look: 'runner:felix', size: .66, stays: joins(290, { x: -142.6, z: 19 }) },
     brother: { name: 'Brother', look: 'runner', size: .7, stays: joins(290, { x: -143, z: 21.4 }) },
-    mettius: { name: 'Mettius', look: 'mettius', stays: from(270, { x: -239, z: 115 }) },
+    mettius: { name: 'Mettius', look: 'mettius', stays: from(270, { x: -236.4, z: 113.4 }) },
     // Flavia waits at the quay with his pay. (In the Forum she is the city's own Flavia, who never leaves her place.)
     payer: { name: 'Flavia', look: 'flavia', stays: from(270, { x: -230.6, z: 113.4 }) },
     flavia: { name: 'Flavia', city: 'flavia' },
@@ -60,7 +69,10 @@ export const script = {
     ] },
     fire: { at: { x: 127, z: -156.6 }, face: { x: 127, z: -159 }, parts: [
       { until: 240, draw(g) { shape(g, new T.CylinderGeometry(.24, .18, .36, 12), 0x8a5a2c, .7, .18, 0); shape(g, new T.CylinderGeometry(.21, .21, .03, 12), 0x4aa8c9, .7, .34, 0) } },
-      { until: 240, flame: true, draw(g) { for (const [x, r] of [[-.75, .26], [-.2, .36], [.35, .3], [.85, .22]]) flame(g, x, .5, -1.25, r) } },
+      { until: 240, flame: true, draw(g) {
+        for (const [x, y, r] of [[-1, .1, .3], [-.62, .5, .42], [-.2, .9, .5], [.2, .35, .46], [.55, .85, .44], [.95, .25, .34], [-.4, 1.35, .3], [.35, 1.45, .28]]) flame(g, x, y, -1.5 + (y > .6 ? -.2 : .1), r)
+        for (const x of [-.5, .1, .6]) smoke(g, x, 1.9, -1.7)
+      } },
     ] },
     bundle: { at: { x: -141, z: 20.6 }, parts: [
       { until: 290, draw(g) { shape(g, new T.SphereGeometry(.34, 10, 8), 0xb98a52, 0, .3, 0).scale.set(1.25, .85, 1); box(g, 0x2c7fb8, 0, .36, .3, .5, .09, .06) } },

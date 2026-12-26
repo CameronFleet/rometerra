@@ -1022,7 +1022,7 @@ function pillSync() {
   const el = $('#trail')
   const busy = !playing || !!page || inFight() || $('#questCard')?.hidden === false
   const fight = patrol.over || duel.active() // the bar over his head and this line take turns, on the one condition
-  const state = pillState({ tracked: !!stories?.goal || isTracked(s), walk: !!headed, open: !!stories?.goal && !(stories.street && work) || pill.open(performance.now(), busy, fight), fight })
+  const state = pillState({ tracked: !!stories?.goal || isTracked(s), walk: !!headed, open: !!stories?.goal || pill.open(performance.now(), busy, fight), fight })
   pad.fight = fight
   if (el.dataset.state !== state) {
     el.dataset.state = state

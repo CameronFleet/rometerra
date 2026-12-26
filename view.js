@@ -772,6 +772,7 @@ export function* createView(canvas, state) {
     if (!at) return false
     const key = name === undefined ? undefined : at !== 'story' ? speakerKey(name) : name === 'Lucius' || name === 'History' ? null : name
     const same = duo?.at === at && Math.hypot(p.x - duo.px, p.z - duo.pz) < 0.6
+    if (same && at === 'story') return true // (one picture for the whole talk, whoever speaks)
     if (key === null && (same || talkShot)) return true
     for (const q of standInsAt(at)) if (q.near) standNear(q.look, p, at)
     const spot = castNow(at, key ?? undefined) || castNow(at)
@@ -855,6 +856,8 @@ export function* createView(canvas, state) {
     return true
   }
   // Ease between two poses, or cut when the way is long, turns far or runs through a wall.
+  // Whether the way to that picture is a jump: too far round, too far off, or through a house.
+  const far = (pose) => camera.quaternion.angleTo(pose.quat) > 1.3 || camera.position.distanceTo(pose.pos ?? pose.eye) > 45 || crosses(blockers, camera.position, pose.pos ?? pose.eye, 0.3)
   function blend(pose, still) {
     const from = { pos: camera.position.clone(), quat: camera.quaternion.clone(), left: 1 }
     const cut = still || from.quat.angleTo(pose.quat) > 1.3 || from.pos.distanceTo(pose.pos) > 45 || crosses(blockers, from.pos, pose.pos, 0.3)
@@ -1111,7 +1114,10 @@ export function* createView(canvas, state) {
           key = [Math.round(b.left / 12), Math.round(b.top / 12), Math.round(b.width / 12), innerWidth, innerHeight, camera.view?.enabled ? camera.view.offsetX : 0].join()
         if (key !== duo.key) {
           duo.key = key
-          if (solveTalk(p) && blend({ pos: duo.eye, quat: duo.quat }, still || initial)) {
+          const had = duo.eye, solved = solveTalk(p)
+          // In a story nothing cuts: where the lens could only jump to the pair (a house in between), the player's own view stays.
+          if (solved && duo.at === 'story' && !had && far(duo)) duo.eye = null
+          else if (solved && blend({ pos: duo.eye, quat: duo.quat }, still || initial)) {
             camera.fov = TALK_FOV
             camera.updateProjectionMatrix() // or a cut kept the street's narrower lens, and wide shots fell off the edge
           }

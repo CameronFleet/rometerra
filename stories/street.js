@@ -200,7 +200,20 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       }
       for (const part of t.parts) {
         part.o.visible = state.at >= (part.from ?? 0) && state.at < (part.until ?? Infinity)
-        if (part.flame && !still()) part.o.scale.set(1, 1 + .13 * sin(time * 11 + q.at.x), 1)
+        // Flames lick up and lean, each in its own time; smoke goes up and thins out.
+        if (part.flame && !still()) part.o.children.forEach((c, i) => {
+          const f = c.userData.flame ||= { y: c.scale.y, at: c.position.y, x: c.position.x }
+          if (c.userData.smoke) {
+            const k = (time * .35 + i * .37) % 1
+            c.position.y = f.at + k * 2.6
+            c.position.x = f.x + sin(time + i) * .2 * k
+            c.scale.setScalar(.5 + k * 1.2)
+            c.material.opacity = .42 * (1 - k)
+          } else {
+            c.scale.y = f.y * (1 + .22 * sin(time * 9 + i * 2.3) + .1 * sin(time * 17 + i))
+            c.rotation.z = .13 * sin(time * 5 + i * 1.7)
+          }
+        })
       }
     }
     const beat = step && beatOf(step.id), at = beat?.thing && !fighting && !state.done && goal()
@@ -237,7 +250,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     const beat = step && beatOf(step.id), at = goal()
     if (!at) return null
     const { radius, name } = at, thing = beat.thing && script.things[beat.thing]
-    if (thing?.face && !thing.parts || beat.who && spec(beat.who).city) return at
+    if (thing?.face && !thing.parts) return at
     const way = atan2(p.x - at.x, p.z - at.z), r = beat.who ? 1.7 : 1.15
     for (let i = 0; i < 16; i++) {
       const a = way + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * PI / 8
