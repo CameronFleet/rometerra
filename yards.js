@@ -196,7 +196,7 @@ for (let i = Math.ceil((-960 * SCALE) / STEP); i <= (1290 * SCALE) / STEP; i++)
   }
 // A stall wants buyers: it stays where it stands at a street's edge and by houses. Elsewhere, near a house, a kitchen bed or a
 // woodpile stands in its place, or a fruit tree; further off a tree, weeds or nothing. The woodpile is solid where the stall
-// was; the others open that ground again. (Chosen last, so that no other piece moves: each still kept the place of a stall.)
+// was; the others open that ground again. On the first map every stall stays. (Chosen last, so that no other piece moves: each still kept the place of a stall.)
 const STREET = 5, HOUSE = 16
 export const emptied = [] // where nothing stands now (no tree of landscape.js comes back there either)
 function instead(y) {
@@ -206,7 +206,7 @@ function instead(y) {
 }
 for (let i = yards.length - 1; i >= 0; i--) {
   const y = yards[i], { way, home } = y
-  if (y.kind === 'stall' && (way > STREET || home >= HOUSE)) {
+  if (PLAN && y.kind === 'stall' && (way > STREET || home >= HOUSE)) {
     const kind = instead(y), c = Math.cos(y.yaw), s = Math.sin(y.yaw)
     // (the cells blockProp would have closed for it)
     if (kind !== 'logs') for (let u = -1.15; u <= 1.151; u += 0.25) for (let v = -0.65; v <= 0.651; v += 0.25) vacate(Math.round(y.x + u * c + v * s), Math.round(y.z - u * s + v * c))

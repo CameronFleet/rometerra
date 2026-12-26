@@ -7,6 +7,7 @@ import { arena } from '../boss-data.js'
 import { clearings } from '../clearings.js'
 import { shrines } from '../compita.js'
 import { fresh, restore } from '../game.js'
+import { PLAN } from '../city-plan.js'
 function flood() {
   const seen = new Set(['0,12'])
   let edge = [[0, 12]]
@@ -51,7 +52,7 @@ test('a save parked on any yard loads whole, moved a step or two', smaller, () =
   }
 })
 // 26 Dec 2026: the stalls and sheds drawn like the street's own.
-test('a stall stands at a street by houses; what took the place of the others closes no new ground', async () => {
+test('a stall stands at a street by houses; what took the place of the others closes no new ground', { skip: !PLAN }, async () => {
   const { streetLines, wasStall } = await import('../world.js'), { emptied } = await import('../yards.js')
   const stalls = yards.filter((y) => y.kind === 'stall')
   assert.ok(stalls.length > 150)
