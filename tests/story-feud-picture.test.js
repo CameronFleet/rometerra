@@ -45,6 +45,13 @@ for (const [w,h] of sizes) test('every touch in the picture '+w+'x'+h,async()=>{
       if (trial.walking && !run.shot) continue
       if (run.presentation==='retry') { run.advance(); continue }
       if (!world) continue
+      // At the cart the warning goes before every other line.
+      if (world.creak && !world.creak.won) {
+        const g = world.creak, red = g.pulling && (['turn','look'].includes(g.phase) || g.creak>.62)
+        if (g.phase!=='back' && red!==/Let go!/.test(world.says)) errors.add(action.id+' says '+world.says+' at '+g.phase+' '+g.creak.toFixed(2))
+        if (!g.pulling && g.phase!=='back' && (g.phase!=='away' || g.creak>.3) && /Pull!|Hold|One|Next/.test(world.says)) errors.add(action.id+' says '+world.says+' too early')
+        if (!seen.has('says '+world.says)) { seen.add('says '+world.says); if (process.env.FEUD_SAYS) console.log('says',action.id,g.phase,g.creak.toFixed(2),world.says) }
+      }
       if (world.creak && ['turn','look','back'].includes(world.creak.phase)) { const k = action.id+'/'+world.creak.phase; if (!seen.has(k)) { seen.add(k); trial.draw(.1); save(k) } }
       if (world.game) {
         const d = world.decision

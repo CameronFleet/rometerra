@@ -42,6 +42,7 @@ export function mount(ctx) {
     get decision() { return part?.decision },
     get game() { return part?.game },
     get creak() { return part?.creak },
+    get says() { return part?.says },
     get view() { return part?.view },
     hitTest:(name,p)=>part?.hitTest?.(name,p),
     tick(dt) {

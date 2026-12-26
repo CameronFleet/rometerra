@@ -95,7 +95,7 @@ export function haul(ctx,id,place) {
   const danger = () => g.pulling && (g.phase!=='away' || g.creak>.62)
   const safe = () => g.phase==='away' && !danger() && (g.pulling || g.creak<.3)
   const held = () => root.localToWorld(V(...at(wagon.body,V(...grip))))
-  let looked = false, t = 0, hint, closed = false, said = 0, jolt = 0, rolled = g.s, squeak = 0
+  let looked = false, news, t = 0, hint, closed = false, said = 0, jolt = 0, rolled = g.s, squeak = 0
   const input = hand(g,()=>!closed)
   const tell = (who,text,seconds=0) => {
     if (!seconds && said>0) return
@@ -104,10 +104,15 @@ export function haul(ctx,id,place) {
     hint = text
   }
   const w = words[id]
+  // A warning goes before any other line, and cuts one short.
   function speak() {
-    if (g.phase==='look') tell(w.who,w.look)
-    else if (g.phase==='turn') tell(w.who,g.pulling ? w.turn : w.look)
-    else if (g.phase==='away') tell(w.who,g.pulling && g.creak>.62 ? w.loud : g.pulling ? (input.held ? 'Let go when he turns.' : 'Tap again to let go.') : ctx.data.recap && !g.s ? ctx.data.recap : g.creak>.3 ? 'Wait till it’s quiet.' : looked ? 'He’s counting again. Pull!' : w.go)
+    if (g.phase==='back') return
+    if (danger()) { said = 0; return tell(w.who,g.phase==='away' ? w.loud : w.turn) }
+    if (g.phase!=='away') { said = 0; return tell(w.who,w.look) }
+    if (!g.pulling && g.creak>.3) { said = 0; return tell(w.who,'Wait till it’s quiet.') }
+    // Who is behind him is said once it is safe to listen.
+    if (news && (!g.pulling || g.creak<.4)) { const line = news; news = undefined; return tell(w.who,line,1.6) }
+    tell(w.who,g.pulling ? (input.held ? 'Let go when he turns.' : 'Tap again to let go.') : ctx.data.recap && !g.s ? ctx.data.recap : looked ? 'He’s counting again. Pull!' : w.go)
   }
   const height = (u,v) => { const p = root.localToWorld(V(u,0,v)), y = ctx.floor(p.x,p.z); return y==null ? 0 : y-root.position.y+.03 }
   function draw(dt=0) {
@@ -215,7 +220,7 @@ export function haul(ctx,id,place) {
   draw(0)
   speak()
   return {
-    hands:true,view,creak:g,
+    hands:true,view,creak:g,get says() { return hint },
     get expected() { return !closed && g.wise()!==undefined ? 'cart' : undefined },
     get targets() { return !closed ? { cart:view.project(held()) } : {} },
     hitTest(name,p) { const a = view.project(held()); return name==='cart' && Math.hypot(a.x-p.x,a.y-p.y)<=40 },
@@ -229,10 +234,10 @@ export function haul(ctx,id,place) {
       for (let left=dt;left>1e-6 && !g.won;left-=.05) g.tick(Math.min(.05,left))
       for (const e of g.events.splice(0)) {
         if (e==='seen') { ctx.sound('hit'); tell(...w.seen,1.7); ctx.checkpoint({ ...ctx.data,past:g.done,seen:g.seen }) }
-        if (e==='past') { ctx.sound('coin'); tell(w.who,w.past[g.done-1],1.6); ctx.checkpoint({ ...ctx.data,past:g.done,seen:g.seen }) }
+        if (e==='past') { ctx.sound('coin'); news = w.past[g.done-1]; ctx.checkpoint({ ...ctx.data,past:g.done,seen:g.seen }) }
         if (e==='away') { looked = true; ctx.sound('coin') }
         if (e==='pull') looked = false
-        if (e==='turn') { said = 0; ctx.sound('tap') }
+        if (e==='turn') ctx.sound('tap')
       }
       // Heard as well: a dry note that climbs while he pulls.
       if (g.v>.1 && (squeak -= dt)<=0) { squeak = .5-.25*g.creak; ctx.sound([170+260*g.creak,150+210*g.creak],.09+.08*g.creak) }
