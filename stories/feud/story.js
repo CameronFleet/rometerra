@@ -12,7 +12,8 @@ const open = (name,one,two,yaw=0,radius=1.5) => {
 }
 // The Fabrician bridge. The cart runs down the middle of its deck, from the island to the city.
 const deck = decks[3], island = [deck.x-deck.dx*(deck.length/2+10),deck.z-deck.dz*(deck.length/2+10)].map(Math.round)
-// Every scene has level ground for at least seven metres round (work/spots.mjs).
+// Every scene has level ground for at least seven metres round and nothing of the city in front of it
+// at any size (tests/story-feud-scenery.test.js).
 export const places = {
   // She waits a few steps away. The scenes need the paving, and only one Flavia.
   flavia:open('Flavia at the Comitium',[8,-17],[-31,-6]),
@@ -23,8 +24,8 @@ export const places = {
   island:open('The island end of the bridge',island,island),
   bridge:{ name:'The Fabrician bridge',...nearest({ x:Math.round(deck.x),z:Math.round(deck.z) }),yaw:Math.atan2(-deck.dx,-deck.dz),radius:1.5 },
   sheds:open('The ship sheds',[-645,-165],[-806,-206]),
-  stair:open('The Aventine stair',[-126,536],[-202,528]),
-  market:open('The River Cattle Market',[-114,214],[-162,256])
+  stair:open('The Aventine stair',[-126,521],[-193,528]),
+  market:open('The River Cattle Market',[-114,230],[-162,256])
 }
 export const story = {
   id:'feud',v:1,name:'The Feud',
