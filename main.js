@@ -2324,7 +2324,7 @@ const walksOn = (name) => name === 'Map' && grand() && path.length > 0 && !work 
 // somebody beside him, a fight and the games' own steps are walks as ever.
 let pressed = false
 function marks(dest) {
-  if (!dest || globalThis.__go || !(pressed || dest.mark) || dest.sand || dest.shortcut || page === 'inspect' || inFight() || patrol.target) return false
+  if (!dest || globalThis.__go || !(pressed || dest.mark) || dest.sand || dest.across || page === 'inspect' || inFight() || patrol.target) return false
   const at = Number.isFinite(dest.x) ? dest : null
   if (!at || (!leg(p, at) && distance(p, at) <= SPOT + 3)) return false
   close()
