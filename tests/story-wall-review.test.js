@@ -217,7 +217,7 @@ test('the rematch keeps its guard on Leave and reload',async()=>{
   v.talk()
   v.tap('rematch')
   const {q,f}=v.w.match.fight
-  f.hp=311
+  f.hp=Math.floor(f.max*0.58) // (just under the first guard change)
   v.tick(14)
   assert.equal(q.phase,1)
   v.r.advance()
