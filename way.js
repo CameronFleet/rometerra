@@ -9,6 +9,8 @@ export const AHEAD = [16, 12, 8, 6, 4, 3, 2], // how far along the way he is sho
 export function wayfinder(journey, open) {
   let to = null, way = null, at = -1e9, patched = -1e9
   return {
+    // A point some metres on along the way he is shown.
+    join(p) { const on = way && beside(p, way) ; return on && lookAhead(on.at, way.slice(on.next), JOIN) },
     // The point to make for, or null: he can walk straight to the place, or no way to be found.
     aim(p, goal, now) {
       if (far(p, goal) < 40 && lineClear(p, goal, open)) return (to = null) // (a way from before is forgotten, or he'd be sent back round the other side)
@@ -55,4 +57,30 @@ function beside(p, way) {
     if (gap < best.gap + 0.3) best = { gap, at, next: i }
   }
   return best
+}
+// His push on the stick, helped round a corner. Only when it runs into something, and only when it goes more or less where the arrow points: then
+// he takes the few metres round it as he would on a tap on the street, for as long as he pushes on. In the open his push is his own. It is looked
+// at in every frame, so it doesn't matter how slow the phone is, or how late he sees the arrow turn.
+export function helper(journey, open) {
+  let route = null, first = null
+  const along = (a, b) => a.x * b.x + a.z * b.z
+  // dir: his push; to: where the arrow points now; join: some metres on along the way (both from the wayfinder). The new spot after d metres, or null.
+  return (p, dir, d, to, join) => {
+    const leg = (q) => { const l = far(p, q) || 1 ; return { x: (q.x - p.x) / l, z: (q.z - p.z) / l } }
+    if (route) while (route.length && far(p, route[0]) < 0.05) route.shift()
+    if (route && (!route.length || !to || (along(dir, first) < 0.2 && along(dir, leg(route[0])) < 0.2))) route = null
+    if (!route) {
+      if (!to || along(dir, leg(to)) < 0.2 || lineClear(p, { x: p.x + dir.x * 1.5, z: p.z + dir.z * 1.5 }, open, 0.1)) return null
+      const steps = journey({ x: p.x, z: p.z }, join)
+      if (!steps?.length) return null
+      ;(route = steps.map(({ x, z }) => ({ x, z }))), (first = dir)
+    }
+    let q = { x: p.x, z: p.z }
+    while (d > 0 && route.length) {
+      const l = far(q, route[0])
+      if (l <= d) (q = route.shift()), (d -= l)
+      else (q = { x: q.x + ((route[0].x - q.x) * d) / l, z: q.z + ((route[0].z - q.z) * d) / l }), (d = 0)
+    }
+    return { x: q.x, z: q.z }
+  }
 }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { wayfinder } from '../way.js'
+import { wayfinder, helper } from '../way.js'
 import { step as stickStep } from '../desktop.js'
 const go = (p, q, m) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d <= m ? { ...q } : { x: p.x + ((q.x - p.x) * m) / d, z: p.z + ((q.z - p.z) * m) / d } }
 test('round a wall the arrow leads to its end first, then to the place', () => {
@@ -24,7 +24,7 @@ test('a straight way needs no detour; near the place, and without a way, the pla
   assert.equal(wayfinder(() => [{ x: 0, z: 50 }, { x: 5, z: 0 }], () => true).aim({ x: 0, z: 0 }, { x: 5, z: 0 }, 0), null)
   assert.equal(wayfinder(() => null).aim({ x: 0, z: 0 }, goal, 0), null)
 })
-test('the real city: following the arrow alone leads to every place of every story', async () => {
+for (const stride of [0.7, 1.5, 3]) test('the real city: following the arrow alone leads to every place of every story, looking up every ' + stride + ' metres', async () => {
   globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} }
   globalThis.location ??= { hostname: 'localhost', search: '?map=' + (process.env.ROME_MAP || 2), href: 'http://localhost/' }
   const { journey } = await import('../roads.js'), { walkable } = await import('../world.js'), { on } = await import('../stories/switch.js'), { worldOf } = await import('../barge.js')
@@ -37,19 +37,26 @@ test('the real city: following the arrow alone leads to every place of every sto
     for (const step of story.actions) {
       const b = story.places[step.goal.place]
       if (b === a || worldOf(a) !== worldOf(b)) { a = b; continue }
+      const help = helper((p, q) => journey(p, q, 0.39), walkable)
       const w = wayfinder((p, q) => journey(p, q, 0.39), walkable), all = Math.hypot(a.x - b.x, a.z - b.z)
       let p = { x: a.x, z: a.z }, now = 0
       walks++
       // (He sees the arrow a moment late, and runs a good step before he looks again.)
-      let seen = b, stood = p, side = 1, aside = 0
+      let seen = b, stood = p
       for (let i = 0; i < 4000 && Math.hypot(p.x - b.x, p.z - b.z) > (b.radius ?? 1.5) + 0.3; i++) {
         const q = seen
         seen = w.aim(p, b, (now += 150)) || b
         // (Two seconds in one place are counted. Nobody helps him out here.)
-        if (i % 14 === 13) { if (Math.hypot(p.x - stood.x, p.z - stood.z) < 4 && Math.hypot(p.x - b.x, p.z - b.z) > 5) (aside = +(process.env.WAY_ASIDE ?? 0)), (side = -side), tries++, places.push(id + ' ' + step.id + ' at ' + Math.round(p.x) + ',' + Math.round(p.z)); stood = p }
-        const h = Math.atan2(q.x - p.x, q.z - p.z) + (aside-- > 0 ? side * 1.2 : 0)
+        if (i % 14 === 13) { if (Math.hypot(p.x - stood.x, p.z - stood.z) < 4 && Math.hypot(p.x - b.x, p.z - b.z) > 5) tries++, places.push(id + ' ' + step.id + ' at ' + Math.round(p.x) + ',' + Math.round(p.z)); stood = p }
+        const h = Math.atan2(q.x - p.x, q.z - p.z)
         // (The same step as the stick's: against a wall he slides along it. Close by he goes slowly.)
-        p = { ...p, ...stickStep(p, { x: Math.sin(h), z: Math.cos(h) }, Math.hypot(p.x - b.x, p.z - b.z) < 5 ? 0.6 : +(process.env.WAY_STEP ?? 1.5), walkable) }
+        // (And he doesn't hit the direction: up to twenty degrees off, now left, now right.)
+        const off = [0.35, -0.2, 0.1, -0.35, 0.25][i % 5]
+        const push = { x: Math.sin(h + off), z: Math.cos(h + off) }, go = Math.hypot(p.x - b.x, p.z - b.z) < 5 ? 0.6 : stride
+        for (let k = 0; k < go; k += 0.3) {
+          const m = Math.min(0.3, go - k), to = w.aim(p, b, now)
+          p = { ...p, ...(help(p, push, m, to, to && w.join(p)) || stickStep(p, push, m, walkable)) }
+        }
       }
       const left = Math.hypot(p.x - b.x, p.z - b.z)
       if (left > (b.radius ?? 1.5) + 0.3) lost.push(id + ' ' + step.id + ': ' + Math.round(left) + ' of ' + Math.round(all) + ' m left at ' + Math.round(p.x) + ',' + Math.round(p.z))

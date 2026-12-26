@@ -15,7 +15,7 @@ import { speak } from './conversation.js'
 import { purse } from './presentation.js' // M1 hook
 import { laboratory, badge } from './testing.js'
 import { questSkip, phoneThings, begun } from './quest-skip.js'
-import { wayfinder } from './way.js'
+import { wayfinder, helper } from './way.js'
 import { walkCard, pickedPlace, walkHtml, walkRange } from './walk-card.js'
 import { journey, cancelPath, radarWidth, resizeGesture, radarZoom, clampZoom } from './roads.js'
 import { showKit } from './preview.js'
@@ -1032,15 +1032,17 @@ function pillSync() {
   if ($('#untrack').hidden === tracked) $('#untrack').hidden = !tracked
 }
 // The arrow shows the way he has to walk (way.js): round the wall, over the bridge, out by the door; then the place itself.
-const finder = wayfinder((a, b) => journey(a, b, view.yaw), walkable)
-let ahead = null
+const finder = wayfinder((a, b) => journey(a, b, view.yaw), walkable), round = helper((a, b) => journey(a, b, view.yaw), walkable)
+const wayAt = (goal) => (courseGate() || about.riding || crossing ? null : finder.aim(p, goal, performance.now()))
+let ahead = null, aheadAt = 0
 function wayOut(goal) {
-  const at = courseGate() || about.riding || crossing ? null : finder.aim(p, goal, performance.now())
+  const at = wayAt(goal), now = performance.now(), ease = 1 - Math.exp((aheadAt - now) / 90)
+  aheadAt = now
   if (!at) return (ahead = null)
   // (It glides to where the way goes on, and doesn't jump.)
   if (!ahead || distance(ahead, at) > 30) return (ahead = { ...at })
-  ahead.x += (at.x - ahead.x) * 0.12
-  ahead.z += (at.z - ahead.z) * 0.12
+  ahead.x += (at.x - ahead.x) * ease
+  ahead.z += (at.z - ahead.z) * ease
   return ahead
 }
 function guidance() {
@@ -3657,7 +3659,9 @@ function steer(dt) {
   const pace = keys || reading.running ? 1 : Math.max(0.45, Math.min(1, reading.magnitude / 0.86))
   const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? stride() : 0.5 * pace) * sand.pace() * balnea.pace() // M2 hook: stamina; games: the kit he carries
   steerSpeed = Math.min(cruise, steerSpeed + dt * 48)
-  let q = step(p, dir, steerSpeed * dt, open)
+  // (Pushing where the arrow points, he is helped round the corner he would rub along: way.js.)
+  const goal = s.bath.inside || inFight() ? null : pickedWay() || currentGoal(), to = goal && wayAt(goal)
+  let q = round(p, dir, steerSpeed * dt, to, to && finder.join(p)) || step(p, dir, steerSpeed * dt, open)
   if (q && barred(p, q)) q = null // a great building's doors, shut until its room is there
   if (q) {
     // Walking is walking: the first lesson counts the keyboard and the joystick too.
