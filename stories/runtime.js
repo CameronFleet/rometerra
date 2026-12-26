@@ -657,6 +657,10 @@ export function runtime(host, stories, switches = {}) {
         if (waiting(s, id)) return ''
         if (replaying(s) === id) return host.actions(host.btn('Leave replay', 'storyLeave'))
         let buttons = skippable(c) ? host.btn('Skip ' + escape(spec.name), 'storySkip ' + id) : ''
+        // The way to a story he hasn't finished and isn't in: its contact, as on the map.
+        const open = id !== 'post' && c.g.visible && visit?.contact !== c && !finished(s, id) && !legacy(spec) && !replaying(s)
+        if (open) return '<strong>' + escape(spec.name) + '</strong><p>' + (slot(id) ? 'Started' : 'New story') + ' · ' + escape(c.name) + '</p>' +
+          host.actions(host.btn('Take me there', 'storyContact ' + id, true) + buttons + (canReplay(spec) ? host.btn('Play from the start', 'storyReplay ' + id) : ''))
         if (!canReplay(spec)) return buttons ? host.actions(buttons) : ''
         const note = slot(id) ? '' : "<p>New story: you've done the old version. Play from the start to see all of it.</p>"
         buttons += host.btn('Play from the start', 'storyReplay ' + id)

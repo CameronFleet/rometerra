@@ -115,6 +115,17 @@ function street(s, stories = [spec], backup = source) {
   return { host, r: runtime(host, stories), saved, messages }
 }
 
+test('the Quests page shows the way to a story not yet begun, and drops it once he is in it', async () => {
+  const { host, r } = street(reload(fresh()), [spec])
+  assert.match(r.journal(), /New story · /)
+  assert.match(r.journal(), /Take me there\[storyContact reed\]/)
+  assert.ok(r.contact('reed'))
+  assert.match(host.body, /Talk\[storyStart reed\]/)
+  assert.ok(r.start('reed'))
+  await r.ready
+  assert.ok(!r.journal().includes('storyContact'))
+})
+
 test('Journal confirmation, finished contact on reload, world view, Leave and return to the prior tracker', async () => {
   let s = seed(true)
   assert.ok(follow(s, 'clay', source))
