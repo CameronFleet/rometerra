@@ -27,7 +27,7 @@ import { shopLight, before } from './room-kit.js'
 import { updateGreats, greatsReady, roomsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
 relief()
 import * as T from 'three'
-import { readiness } from './ready.js'
+import { brokenShaders, readiness } from './ready.js'
 import { figureKinds, tableaux, vaults, citySteps, person, purse, spot, boats, balneum } from './art.js'
 import { peopleView } from './routines-view.js' // the people of the baths: they swim, play and walk about
 import { groundOf } from './routines-lot.js'
@@ -136,10 +136,12 @@ export const hallAt = (p) => {
 // In steps (turns.js), so that the title goes on moving while the city is built. Nothing is drawn until the last.
 export function* createView(canvas, state) {
   canvas.style.visibility = 'hidden' // (it would be black behind the title; main.js shows it with the first frame)
+  let checked = false
   let unseen = PLAN ? 1e-6 : 0 // seconds the title page has waited for its picture (style.css)
   if (unseen) document.body.classList.add('unseen')
   const phone = innerWidth < 720
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
+  renderer.debug.checkShaderErrors = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) // (it asks for four reports on each new shader, and Chrome waits for each)
   renderer.localClippingEnabled = true
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
@@ -2051,6 +2053,7 @@ export function* createView(canvas, state) {
     bake()
     warm.step(scene, camera)
     renderer.render(scene, camera)
+    if (!checked) (checked = true), renderer.debug.checkShaderErrors || brokenShaders(renderer)
     drawnCamera = camera
     if (!region) keep.update(p, camera, spread + sight.reach + 200 * airing) // what is far behind him leaves the GPU (thrift.js)
   }

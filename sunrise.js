@@ -399,8 +399,9 @@ body.opening > #dawn{display:block!important}
       picture(still ? 1 : 0, 0)
       root.offsetWidth
       const how = { duration: still ? 300 : 700, easing: 'ease-out', fill: 'both' }
-      for (const e of [root, T]) e.animate([{ opacity: 0 }, { opacity: 1 }], { ...how, fill: 'backwards' })
-      for (const e of [old, coming]) e.animate([{ opacity: 1 }, { opacity: 0 }], how)
+      // The page's own small bar lies where the words come: it goes first, and only then the count comes in.
+      for (const [e, delay] of [[root, 0], [T, 200]]) e.animate([{ opacity: 0 }, { opacity: 1 }], { ...how, delay, fill: 'backwards' })
+      for (const [e, duration] of [[old, how.duration], [coming, 200]]) e.animate([{ opacity: 1 }, { opacity: 0 }], { ...how, duration })
     } catch (e) { remove(); throw e }
     return {
       came,

@@ -5,7 +5,7 @@ import * as T from 'three'
 
 // Big buildings take turns with the same GPU buffers. One that held directions (signed bytes) and now holds colours
 // (unsigned) must be read as colours: read the old way, cream is black and the rest is neon (Janus, 22 December 2026).
-const gl = { createBuffer: () => ({}), bindBuffer() {}, bufferData() {}, deleteBuffer() {}, getParameter: () => null, createVertexArray: () => ({}), isVertexArray: () => true, bindVertexArray() {} }
+const gl = { createBuffer: () => ({}), bindBuffer() {}, bufferData() {}, deleteBuffer() {}, getParameter: () => null, createVertexArray: () => ({}), isContextLost: () => false, canvas: { addEventListener() {} }, isVertexArray: () => true, bindVertexArray() {} }
 const COLOUR = 0x1401, DIRECTION = 0x1400
 const parts = (order) => order.map((k) => [k, k === 'pos' ? 120000 : k === 'index' ? 60000 : 40000])
 const read = (held) => { const g = view(Object.fromEntries(Object.entries(held).map(([k, q]) => [k, q.b])), 10000, 15000, { float: true }); return [g.attributes.color.data.type, g.attributes.normal.data.type] }
@@ -60,4 +60,14 @@ test('leaving Rome takes the ground out of the picture before anything is drawn 
     globalThis.Worker = was
     if (!place) delete globalThis.location
   }
+})
+test('our own vertex array is made once and again after the graphics were taken away, and nobody is asked whether it lives', () => {
+  let made = 0, lose = null
+  const own = { ...gl, createVertexArray: () => (made++, {}), isVertexArray() { throw Error('Chrome waits for that') }, canvas: { addEventListener: (k, f) => k === 'webglcontextlost' && (lose = f) } }
+  const shelf = new Shelf(own, 1e9), some = () => shelf.take(parts(['pos', 'color', 'normal', 'index']))
+  for (let i = 0; i < 4; i++) some()
+  assert.equal(made, 1)
+  lose()
+  for (let i = 0; i < 4; i++) some()
+  assert.equal(made, 2)
 })

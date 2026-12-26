@@ -49,6 +49,15 @@ function ours(q, o) {
   q.userData.depthTwin = q.userData.ready = true // (nothing else in the game takes it for a part of a building)
   return q
 }
+// Looked at once, after the first picture and still behind the title: a shader this device cannot run. three.js would ask at every
+// new one, for four reports each (view.js switches that off for players); this is one note in the log, however many there are.
+export function brokenShaders(renderer, note = console.error) {
+  const gl = renderer.getContext()
+  if (gl.isContextLost()) return []
+  const bad = (renderer.info.programs || []).filter((q) => q.program && gl.getProgramParameter(q.program, gl.LINK_STATUS) === false)
+  if (bad.length) note('Shaders that do not run here: ' + bad.length + ' of ' + renderer.info.programs.length + ', first ' + (bad[0].name || bad[0].type) + ': ' + (gl.getProgramInfoLog(bad[0].program) || 'no report').trim().slice(0, 300))
+  return bad
+}
 // faded(), extras(): more surfaces, [object, its material, true if it is to be made see-through].
 export function readiness(renderer, { faded, extras = () => [] }) {
   let known = new Set(), queue = [], last = null, frames = 0, home = null, made = []
