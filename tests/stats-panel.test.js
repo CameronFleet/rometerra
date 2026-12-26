@@ -1,6 +1,7 @@
 // The ?stats=1 readout (stats-panel.js): when does it say the phone took the page away, and does it count the GPU's bytes right?
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { device, heartbeat, lineFor, meter, ownFigure, report } from '../stats-panel.js'
 
 test('a page that said goodbye was not taken away; one that fell silent was', () => {
@@ -59,4 +60,9 @@ test('the device: what an iPhone tells, and that it does not name its connection
   const G = { rome: { build: 'abc' }, screen: { width: 393, height: 852 }, innerWidth: 393, innerHeight: 659, devicePixelRatio: 3, navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1' } }
   assert.equal(device(G), 'build abc\niPhone, says iOS 18.7, Safari 26.2\nscreen 393 x 852 at 3, window 393 x 659\nconnection: this browser does not say')
   assert.match(device({ ...G, navigator: { userAgent: 'Android', connection: { effectiveType: '4g', downlink: 9 } } }), /Android\n[^]*connection: 4g, 9 Mbit/)
+})
+test('without the link there is no panel, and nothing is asked of it', () => {
+  // `stats` is false then, not missing: false?.mark() stops the whole start.
+  const main = readFileSync(new URL('../main.js', import.meta.url), 'utf8')
+  for (const l of main.split('\n').filter((l) => /\bstats\??\./.test(l))) assert.match(l, /^\s*if \(stats\) /, l)
 })

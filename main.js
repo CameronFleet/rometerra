@@ -261,7 +261,7 @@ let wakeIn = null
 let view
 try {
   view = await inTurns(createView(canvas, s))
-  stats?.mark('city built')
+  if (stats) stats.mark('city built')
   if (PLAN) await inTurns(mapSteps())
   seal()
   if (!walkable(Math.round(p.x), Math.round(p.z))) Object.assign(p, nearest(p)) // the view adds a few walls of its own (old gates)
@@ -280,7 +280,7 @@ try {
   throw error
 }
 if (!regionOf(p)) await inTurns(view.settle(p)) // the ground in sight, as part of loading: the title has the city behind it
-stats?.mark('ground in sight')
+if (stats) stats.mark('ground in sight')
 // Round 13: other players (presence and chat only; saves stay here). Offline, nothing changes.
 const mp = multiplayer({ s, p, view, notify: (m) => notify(m), defer: fn => notices.defer(fn) })
 // The quest-complete line, level-ups, storyline cards and street names take turns; a story card or an
