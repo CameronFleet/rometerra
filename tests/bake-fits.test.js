@@ -50,7 +50,7 @@ test('everybody who stands in the city is whole, and nobody is packed with the b
 // here when their heads are the same shape; colours and clothes don't count (two bearers with the same face wore a green and a brown shawl). Most of
 // them are merged into one mesh (hearth-view.js figure), so they are counted where they are placed.
 const SIGHT = 35 // metres
-const SAME = [['aquila-saturn', 'aquila-saturn'], ['priest', 'priest'], ['runner', 'runner']] // one man drawn in two places: Aquila on the treasury steps; the augur and Corax, by turns
+const SAME = [['aquila-saturn', 'aquila-saturn'], ['priest', 'priest'], ['runner', 'runner']] // one man drawn in two places, by turns: Aquila on the treasury steps, the augur, Corax
 test('no quest person has a double within sight', async () => {
   const { scene } = await town(), load = (f) => import(root + f)
   const { DESIGNS, ROLES } = await load('folk.js'), { bench } = await load('folk-bench.js'), { castOf } = await load('folk-crowd.js'), { hearthStage, stood } = await load('hearth-view.js'), { ink2Stage } = await load('ink2-view.js'), { spots, castSpot } = await load('quest-cast.js'), { standIn } = await load('cutscene-set.js')
@@ -81,4 +81,21 @@ test('no quest person has a double within sight', async () => {
   console.log(quests.length, 'quest people,', shops.length, 'in shops and halls,', twins.length, 'doubles')
   assert.ok(quests.length > 50 && shops.length > 400)
   assert.deepEqual(twins, [])
+})
+test('Aquila stands on the treasury steps or by the temple, never both', async () => {
+  const { hearthStage } = await import(root + 'hearth-view.js'), { quests } = await import(root + 'quests/index.js'), { hiddenNodes } = await import(root + 'map.js'), { hearthPlaces } = await import(root + 'quests/hearth.js')
+  const was = document.querySelector; document.querySelector = () => null
+  const s = { quests: {}, kit: {}, gear: [], xp: {}, bag: {} }, at = hearthPlaces['treasury-steps'], p = { x: at.x, z: at.z }
+  let temple = null
+  const stage = hearthStage(s, { add() {}, showActor: (id, on) => id === 'aquila-saturn' && (temple = on) }, { p, m1: {} })
+  document.querySelector = was
+  const where = () => { stage.cast(); assert.equal(stage.meshes[1].visible, !temple, 'one of him'); assert.equal(hiddenNodes.has('aquila-saturn'), !temple); return temple ? 'temple' : 'steps' }
+  const follow = (id, step) => { s.quests[id] = { at: quests[id].steps.findIndex((q) => q.id === step), flags: {} }; s.focus = 'q:' + id }
+  assert.equal(where(), 'temple')
+  follow('birds', 'brief'); assert.equal(where(), 'steps', 'he waits for Lucius')
+  follow('birds', 'climb'); assert.equal(where(), 'steps', 'he does not vanish before Lucius’ eyes')
+  p.x += 60; assert.equal(where(), 'temple', 'back once Lucius has gone')
+  p.x -= 60; assert.equal(where(), 'temple')
+  follow('birds', 'brief'); assert.equal(where(), 'steps')
+  follow('seven-copies', 'brief'); assert.equal(where(), 'temple', 'another quest calls for him there')
 })
