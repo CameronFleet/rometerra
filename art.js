@@ -1,7 +1,7 @@
 import { atOnce } from './turns.js'
 import { sight } from './detail.js'
 import { city as metre, plain, SCALE } from './extent.js'
-import { shareShapes } from './thrift.js'
+import { shareSteps } from './thrift.js'
 import { horse } from './horse-model.js'
 import { obelisk } from './campus.js'
 import {groundMatrix} from './roads.js'
@@ -3731,7 +3731,7 @@ function* build(scene) {
   yield
   const life = yield* streetLife(scene, lanes)
   yield
-  shareShapes(scene) // thrift.js
+  yield* shareSteps(scene) // thrift.js
   return { cut, actors, picks, watch, life }
 }
 // Residents share articulated models. Each visible limb goes into a single

@@ -39,14 +39,14 @@ import { yardCells } from './yards.js'
 import { shrines } from './monuments.js'
 import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
-import { paving as pave, frontsOf, basesOf } from './paving.js'
-import { packScene } from './pack.js'
+import { pavingSteps as pave, frontsOf, basesOf } from './paving.js'
+import { packSteps } from './pack.js'
 import { kit } from './art.js'
 import { createStream } from './stream.js'
 import { option } from './stream-plan.js'
 import { keeper, onlySeen, fadeGroup, ownCopy } from './thrift.js'
 import { artOf, regionOf } from './regions.js' // M3
-import { trafficView } from './traffic-view.js'
+import { trafficSteps } from './traffic-view.js'
 import { castSpot, castAt, speakerKey, standInsAt } from './quest-cast.js' // who stands where in a quest scene
 import { standIn } from './cutscene-set.js'
 import { places } from './registry.js'
@@ -192,12 +192,14 @@ export function* createView(canvas, state) {
   // Round 14: paved, named Roman streets and the traffic on them.
   // (On the bigger map the footway is carried to the house fronts.)
   const fronts = PLAN ? frontsOf(homes) : []
-  const roadway = pave(rome, { fronts, bases: PLAN ? basesOf(homes) : [], anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
   yield
-  const flow = trafficView(rome, { phone })
+  const roadway = yield* pave(rome, { fronts, bases: PLAN ? basesOf(homes) : [], anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
+  yield
+  const flow = yield* trafficSteps(rome, { phone })
   yield
   globalThis.__traffic = flow
   const otto = ottoView(scene, camera) // M1 hook: Otto the Bernedoodle
+  yield
   // One instance per closed shop. The terrain shader lifts it with the facade.
   const shutters = new T.InstancedMesh(shutterGeometry(), new T.MeshLambertMaterial({ vertexColors: true }), shops.length)
   shutters.count = 0
@@ -237,11 +239,16 @@ export function* createView(canvas, state) {
     if (a.shade) a.shade.visible = on
     for (const m of cityWorld.picks) if (m.name === id) m.visible = on
   }
+  yield
   const street = tableaux(rome)
+  yield
   const fleet = boats(rome)
+  yield
   const folk = peopleView(rome)
   for (const o of Object.values(greats)) if (o.places) folk.add({ id: o.id, list: o.places, x: o.x, z: o.z, yaw: o.yaw, base: o.base, reach: Math.max(...o.plot) + 1, ground: () => groundOf(o), steam: o.steam, hidden: (u, v) => shut.has(o.id) && o.gate(u, v) })
+  yield
   const seated = seatedView(T, rome, folk)
+  yield
   for (const o of living) folk.add(o) // the ship-sheds, the counting hall, the Saepta and two theatres
   let hero,
     lentKit = null // games: another man's kit for as long as a bout lasts; the save's own is never touched (bout-view.js)
@@ -257,14 +264,17 @@ export function* createView(canvas, state) {
     hero.g.traverse((m) => (m.frustumCulled = false))
     scene.add(hero.g)
   }
+  yield
   dress()
   const rooms = new T.Group()
   rooms.position.set(bathOrigin.x, 0.07, bathOrigin.z)
   rooms.scale.set(2.9, 1.55, 1)
   rome.add(rooms)
+  yield
   const steam = balneum(rooms),
     vault = vaults(rome)
   const bathRooms = { mesh: rooms.children[0], x: bathOrigin.x, z: bathOrigin.z - 10, w: 26, d: 30, bay: true }
+  yield
   const rig = architectureCamera([...cut, ...vault.bays, bathRooms])
   // Round 13: buildings as boxes for the street camera. The eye never sits
   // inside one (the boom pulls in, then springs back), and a building
@@ -272,6 +282,7 @@ export function* createView(canvas, state) {
   // The Hearth's set pieces (hearth-view.js) as boxes: the tall ones keep the lens out, and none of them can fade.
   const props = Object.entries(propFootprints).map(([k, [x, z, w, d, yaw]]) => ({ x, z, w, d, yaw, h: { tent: 3, coops: 1.4, stall: 2.4, fuller: 4.6, shrine: 2.8 }[k] || 1 }))
   const tallProps = props.filter((o) => o.h > 4)
+  yield
   const propIndex = solids(props, elevation)
   // A turned hall's `cut` box is the square drawn round it: standing at its corner (the Tabularium, the Temple of
   // Claudius) counted as inside, so it neither faded nor kept the lens out. Use the plan itself. On a slope the
@@ -306,11 +317,13 @@ export function* createView(canvas, state) {
     elevation,
   )
   // Everything the camera box test knows about fades the same way (round 14): by line of sight only.
+  yield
   let blockers = blockersOf(cut),
     blockerRefs = new Set(blockers.boxes.map((b) => b.ref))
   // The ceilings of the great buildings, as low boxes: seen from the street the lens may not stand in a vault, nor look at him
   // through one that nothing fades. (Indoors, where he stands under it, the ceiling has a rule of its own: indoorEye.)
   const vaultsOf = (cut) => solids(cut.filter(({ landmark: o }) => o?.ceiling && !o.bowl && o.w * o.d < 20000).flatMap((o) => cameraBoxes({ ...o.landmark, boxes: ceilings(o.landmark) }, o)), elevation)
+  yield
   let vaultsOver = vaultsOf(cut)
   // Is he under the span of a wide gate (the camp's), or within `pad` of it? There the lens keeps to his side of the towers and below
   // the vault: from beyond them he would be seen through three faded walls, one behind the other.
@@ -389,6 +402,7 @@ export function* createView(canvas, state) {
   canvas.addEventListener('webglcontextrestored', () => ((renderer.shadowMap.needsUpdate = true), warm.lost()))
   let room = hallAt(state),
     interior = 0
+  yield
   const collector = person('porter')
   collector.g.position.set(bathOrigin.x + 1.8, 0.14, bathOrigin.z - 23)
   rome.add(collector.g)
@@ -403,6 +417,7 @@ export function* createView(canvas, state) {
       m.material.opacity = 0.65 * Math.sin(phase * Math.PI)
     })
   }
+  yield
   const rivals = ['clodian', 'milonian'].map((id) => {
     const a = fighter(id)
     rome.add(a.g)
@@ -478,6 +493,7 @@ export function* createView(canvas, state) {
     }
   }
   const downed = { rest: Infinity }
+  yield
   const locals = turf.map((e, i) => {
     const a = fighter(e.model || (e.side ? 'milonian' : 'clodian') + ['', ':2', ':3', ':4'][i % 4], e.level >= 8 ? 'prize' : '')
     a.g.scale.setScalar(0.91 + e.level * 0.017)
@@ -495,6 +511,7 @@ export function* createView(canvas, state) {
     goal = ring(0.84, 0xffe067, 0.17),
     hover = ring(1, 0xffed94, 0.053)
   const dots = Array.from({ length: 24 }, () => ring(0.154, 0x9d370e, 0.12))
+  yield
   const dust = new T.BufferGeometry()
   const coords = Array.from({ length: 320 }, () => [
     Math.random() * 50 - 25,
@@ -538,9 +555,12 @@ export function* createView(canvas, state) {
     tilt = pitch,
     range = zoom,
     facing = hero.g.rotation.y
-  packScene(scene) // M3: normals and colours as bytes, before the first upload
+  yield
+  yield* packSteps(scene) // M3: normals and colours as bytes, before the first upload
   // Three computes frustum bounds before the vertex shader applies the hills.
+  yield
   scene.updateMatrixWorld(true)
+  yield
   scene.traverse((m) => {
     if (!m.isMesh || m.isInstancedMesh) return
     const pos = m.getWorldPosition(new T.Vector3())
@@ -550,6 +570,7 @@ export function* createView(canvas, state) {
     m.boundingSphere = m.geometry.boundingSphere.clone()
     m.boundingSphere.radius += h + 1
   })
+  yield
   for (const q of [...rivals, ...locals]) q.g.traverse((m) => (m.frustumCulled = false))
   for (const m of [halo, shadow, border, goal, ...dots]) m.frustumCulled = false
   // A slider in Settings has moved (detail.js). Nearly everything reads its distance there itself; this is the rest. The shadows
@@ -2059,6 +2080,7 @@ export function* createView(canvas, state) {
     drawnCamera = camera
     if (!region) keep.update(p, camera, spread + sight.reach + 200 * airing) // what is far behind him leaves the GPU (thrift.js)
   }
+  yield
   const keep = keeper(rome, cut)
   onlySeen(scene)
   // ---- M3: regions outside the walls (regions.js, docs/BUILD-PLAN-M3.md) ----
@@ -2066,6 +2088,7 @@ export function* createView(canvas, state) {
   // its root out of the scene and frees everything it holds on the GPU; the arrays stay, so coming back only uploads
   // what is in view again. A region's root is made on arrival, and thrown away with everything in it, whenever it was
   // added. Lucius, the lights, the markers and anything with userData.travels sit in the scene itself and go with him.
+  yield
   const layings = [[groundLaying, sight.ground], [roadway.laying, sight.paving]].filter(([l]) => l) // [what, metres in sight]
   function reachOut() {
     for (const q of layings) {
