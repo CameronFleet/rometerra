@@ -9,6 +9,8 @@ const from = (n, spot, before = null) => at => at >= n ? spot : before
 const until = (n, spot) => at => at < n ? spot : 'gone'
 // Out in the open square, clear of the Basilica Julia: Ursus and his brother (or the stranger) are fought there. They walk down there when the talk is over.
 const SQUARE = { x: -34, z: -23 }
+// Round Corax, Aquila and Lucius: the passers-by go round them while they talk.
+const DOOR = { x: -40.6, z: -7.8, r: 4 }
 const enlisted = f => f.crew === 'oratory' // Ursus is on Corax's watch list; else he had to be fought
 let known = {} // what he has chosen so far: who is to be stopped follows from it
 
@@ -152,7 +154,7 @@ export const script = {
     reeds: { tall: 1.9, at: { x: -302, z: 204 }, face: { x: -301, z: 204 }, stand: { x: -302.4, z: 204.2 }, parts: [{ draw: reeds }, { until: 220, draw: packet }] },
   },
   beats: [
-    { steps: ['watch'], who: 'corax', place: 'Temple of Saturn', verb: 'Talk', goal: 'Help Corax guard the treasury',
+    { steps: ['watch'], who: 'corax', room: DOOR, place: 'Temple of Saturn', verb: 'Talk', goal: 'Help Corax guard the treasury',
       say: () => [
         ['Corax', 'Rome’s money is behind that door. We’re on watch.'],
         ['Aquila', 'And a whole night to account for.'],
@@ -177,7 +179,7 @@ export const script = {
         { title: 'Ursus in the square', fair: true, slow: 1.25, bite: .15, foes: [{ ...FOES.ursus, acc: 10, hit: 1, max: 22, moves: ['haymaker', 'charge'] }, { ...FOES.brother, acc: 9, hit: 1, max: 10, every: [5200, 6400] }] },
       lost: 'Corax · Get your breath back. He’s still there.', aloud: true,
       after: (_, f) => enlisted(f) ? [['Stranger', 'Wrong door.']] : [['Ursus', 'All right. It’s a rotten night for it anyway.']] },
-    { steps: ['threshold', 'enter', 'lamp', 'gold', 'silver'], who: 'corax', place: 'Temple of Saturn', verb: 'Talk', goal: 'Go back to Corax',
+    { steps: ['threshold', 'enter', 'lamp', 'gold', 'silver'], who: 'corax', room: DOOR, place: 'Temple of Saturn', verb: 'Talk', goal: 'Go back to Corax',
       say: () => [
         ['Corax', 'Now we count. A hand with this shelf, Aquila.'],
         ['Aquila', 'These are writing hands.'],
@@ -193,7 +195,7 @@ export const script = {
         ['Corax', 'So they went before tonight.'],
         ['Lucius', 'There’s a slip in the dust. A sale, with a dolphin on it.'],
       ] },
-    { steps: ['hire', 'hide'], who: 'corax', item: 'slip', place: 'Temple of Saturn', verb: 'Talk', goal: 'Show Corax the dolphin slip',
+    { steps: ['hire', 'hide'], who: 'corax', room: DOOR, item: 'slip', place: 'Temple of Saturn', verb: 'Talk', goal: 'Show Corax the dolphin slip',
       say: () => [
         ['Corax', 'Keep that. Sixty denarii. You’re a junior clerk now.'],
         ['False clerk', 'The account book, please. We have orders.'],
@@ -218,7 +220,7 @@ export const script = {
         phases: [{ at: .55, moves: ['dart', 'slash'], pace: .95, say: 'Silver spills from the sack.' }] }),
       lost: 'Sparrow · Catch your breath. I can’t run with this.', aloud: true,
       after: [['Sparrow', 'You carry it. I’m done.']] },
-    { steps: ['recover', 'sack'], who: 'corax', item: 'sack', place: 'Temple of Saturn', verb: 'Talk', goal: 'Take the sack back to Corax',
+    { steps: ['recover', 'sack'], who: 'corax', room: DOOR, item: 'sack', place: 'Temple of Saturn', verb: 'Talk', goal: 'Take the sack back to Corax',
       say: f => [
         ['Corax', 'The sack’s back! And the book?'],
         ['Lucius', f.hide === 'oil' ? 'Under the jar. Here.' : f.hide === 'decrees' ? 'Behind the scrolls. Here.' : 'Where I hid it. Here.'],
