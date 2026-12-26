@@ -5,7 +5,7 @@ const { sin, cos, abs, max, min, PI } = Math
 const SIDES = [-1, 1], EYE = 0x2c1a16, LIP = 0x8f3f2e
 export const shade = (hex, k) => [16, 8, 0].reduce((n, s) => n | (min(255, Math.round(((hex >> s) & 255) * k)) << s), 0)
 const SKULL = [[1.4, 0.13, 0.13, 0.05], [1.48, 0.225, 0.24, 0.05], [1.6, 0.345, 0.335, 0.03], [1.8, 0.408, 0.385, 0.005], [1.99, 0.4, 0.385, -0.01], [2.14, 0.3, 0.3, -0.02], [2.24, 0, 0, -0.02]]
-export function head(b, skin, hair, { ears = true, locks = true, under = false } = {}) {
+export function head(b, skin, hair, { ears = true, locks = true, under = false, close = false } = {}) {
   const LIT = shade(skin, 1.05), DIM = shade(skin, 0.93)
   b.tube(SKULL, 11, (k) => (k < 2 ? DIM : skin), { turn: PI / 11 })
   for (const s of SIDES) {
@@ -17,12 +17,13 @@ export function head(b, skin, hair, { ears = true, locks = true, under = false }
   b.limb([[0, 1.9, 0.375, 0.026], [0, 1.795, 0.415, 0.038], [0, 1.735, 0.418, 0.05]], 5, LIT)
   b.ball(0, 1.525, 0.285, 0.1, 0.055, 0.055, LIT, 6, 3) // chin
   if (under) b.tube([[1.58, 0.33, 0.27, -0.08], [1.74, 0.417, 0.37, -0.045], [1.98, 0.425, 0.41, -0.015]], 11, (k, i) => (i % 2 ? hair : shade(hair, 0.82)), { from: 1.02, to: 2 * PI - 1.02, up: (a, k) => (k ? 0 : 0.03 * sin(a * 7)) }) // what shows of his hair below a hat
+  if (close) b.tube([[1.7, 0.4, 0.37, -0.02], [1.99, 0.41, 0.394, -0.012], [2.14, 0.312, 0.312, -0.02], [2.252, 0, 0, -0.02]], 11, (k, i) => (i % 2 ? hair : shade(hair, 0.82)), { up: (a, k) => [0.33, 0.045, 0, 0][k] * max(0, cos(a)) ** 0.5 }) // flat to his head: it goes under any helmet
   if (!locks) return
   // Thick dark hair that no comb has seen today: a cap of it, and locks that fall every way.
   const DEEP = shade(hair, 0.82), GLOSS = shade(hair, 1.28)
-  b.tube([[1.56, 0.33, 0.25, -0.09], [1.74, 0.425, 0.36, -0.05], [1.96, 0.445, 0.425, -0.02], [2.16, 0.36, 0.37, -0.02], [2.31, 0.17, 0.18, -0.03], [2.35, 0, 0, -0.03]], 12, (k, i) => (i % 2 ? hair : DEEP), { up: (a, k) => [0.52, 0.42, 0.09, 0, 0, 0][k] * max(0, cos(a)) ** 0.55, swell: (a, k, i) => 1 + (i % 2 ? 0.03 : -0.02) })
+  b.tube([[1.56, 0.33, 0.25, -0.09], [1.74, 0.425, 0.36, -0.05], [1.96, 0.44, 0.42, -0.02], [2.16, 0.36, 0.37, -0.02], [2.31, 0.17, 0.18, -0.03], [2.35, 0, 0, -0.03]], 12, (k, i) => (i % 2 ? hair : DEEP), { up: (a, k) => [0.52, 0.42, 0.09, 0, 0, 0][k] * max(0, cos(a)) ** 0.55, swell: (a, k, i) => 1 + (i % 2 ? 0.03 : -0.02) })
   // [how far round (0 ahead, + to his left), height, how long, which way it falls, how wide]
-  const lock = (g, y, l, way, w, col, out = 0.05) => {
+  const lock = (g, y, l, way, w, col, out = 0.036) => {
     const at = (a, h, o) => { const [rx, rz, z] = girth([[1.56, 0.33, 0.3, -0.07], [1.9, 0.425, 0.415, -0.02], [2.1, 0.4, 0.4, -0.02], [2.3, 0.2, 0.2, -0.03]], h); return [sin(a) * (rx + o), h, z + cos(a) * (rz + o)] }
     const side = abs(sin(g)), p = at(g, y, 0.005), q = at(g + way * 0.5, y - l * 0.45, out + 0.012 - side * 0.03), r = at(g + way, y - l, out * 0.75 - side * 0.045)
     b.limb([[...p, w * 0.8], [...q, w], [...r, w * 0.22]], 5, (k, i) => (i % 2 ? col : shade(col, 0.88)), 0.72)
@@ -53,7 +54,7 @@ export function collar(b, wool, pin, folds = true) {
 }
 // The cloak down his back, hung from (0, 1.48, -0.41): one sheet in pleats, an edge woven along its foot. h: how long.
 export function cape(b, wool, edge, h, { stripe, border } = {}) {
-  const N = 14, D = shade(wool, 0.82), top = 0.045, half = (y) => 0.33 + 0.13 * min(1, (top - y) / 0.35) + 0.02 * ((top - y) / h)
+  const N = 14, D = shade(wool, 0.82), top = 0.045, half = (y) => 0.33 + 0.1 * min(1, (top - y) / 0.35) + 0.02 * ((top - y) / h)
   const at = (i, y, o) => { const u = (i / N) * 2 - 1, t = (top - y) / h, pleat = (i % 2 ? -1 : 1) * (0.012 + 0.022 * t); return [u * half(y), y + (y < -h + 0.1 ? 0.025 * abs(u) : 0), 0.105 * u * u - 0.03 * t * (1 - t) * 2 + pleat + o] }
   const ys = [top, -h * 0.34, -h * 0.72, 0.07 - h, 0.014 - h]
   for (const s of [1, -1]) for (let k = 0; k + 1 < ys.length; k++) for (let i = 0; i < N; i++) {
@@ -81,11 +82,11 @@ export function fore(b, y, s, skin, leather, { hand = true } = {}) {
 // Shin and foot below the knee at k: a sandal with straps, on the sole he always stood on.
 export function shin(b, k, skin, sole, strap) {
   b.tube([[k - 0.235, 0.083, 0.092, -0.005], [k - 0.12, 0.122, 0.136, -0.018], [k + 0.005, 0.114, 0.12]], 8, skin)
-  const y = k - 0.315, foot = (dy, w, l, c, r = 0.13) => { // a rounded slab, heel at -0.13
-    const pts = [[-0.7, -0.13], [0.7, -0.13], [1, -0.06], [1, 0.14], [0.72, l], [-0.72, l], [-1, 0.14], [-1, -0.06]].map(([x, z]) => [x * w, z])
+  const y = k - 0.315, foot = (dy, w, l, c, r, heel = -0.13) => { // a rounded slab, heel at -0.13
+    const pts = [[-0.7, heel], [0.7, heel], [1, -0.06], [1, 0.14], [0.72, l], [-0.72, l], [-1, 0.14], [-1, -0.06]].map(([x, z]) => [x * w, z])
     pts.forEach(([x, z], i) => { const [X, Z] = pts[(i + 1) % 8]; b.quad([x, y + dy[0], z], [X, y + dy[0], Z], [X * r[0], y + dy[1], Z * r[1]], [x * r[0], y + dy[1], z * r[1]], c); if (i > 0 && i < 7) b.tri([pts[0][0] * r[0], y + dy[1], pts[0][1] * r[1]], [x * r[0], y + dy[1], z * r[1]], [X * r[0], y + dy[1], Z * r[1]], c) })
   }
-  foot([-0.032, 0.03], 0.138, 0.268, sole, [1, 1])
+  foot([-0.032, 0.03], 0.138, 0.2685, sole, [1, 1], -0.1465)
   foot([0.03, 0.115], 0.118, 0.245, skin, [0.82, 0.72])
   for (const x of [-0.055, 0, 0.055]) b.box(x, y + 0.045, 0.225, 0.045, 0.045, 0.06, shade(skin, 1.06)) // toes
   for (const [z, w, h] of [[0.045, 0.232, 0.125], [0.15, 0.226, 0.085]]) b.tube([[y + 0.02, w / 2 + 0.01, 0.03, z], [y + h, w / 2 - 0.02, 0.026, z - 0.012]], 8, strap, { shut: true })

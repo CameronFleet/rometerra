@@ -1614,7 +1614,7 @@ function figure(
     headColors.push(...colors.splice(neckStart))
   }
   const lean = caesar ? 0.86 : 1 // Caesar's long, lean face
-  if (own) lucius.head(draw, skin, hair, { ears: !hood && !helmet && !coolus, locks: !kit.head && !hood, under: geared && !hood })
+  if (own) lucius.head(draw, skin, hair, { ears: !hood && !helmet && !coolus, locks: !kit.head && !hood, under: geared && !hood, close: kit.head === 'bare' })
   else rock(0, 1.826, 0, 0.422 * lean, caesar ? 0.5 : 0.47, 0.408, skin)
   for (let s of [-1, 1]) {
     if (own) continue
