@@ -119,7 +119,17 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     a.with += min(to - a.with, (2.4 + (to - a.with) * 2.2) * dt)
     a.with = max(a.with, trail[0].d)
     const at = along(a.with), d = gap(a, at)
-    if (gap(a, p) < 1.15 && d < 1.2) return false // (never into his heels)
+    if (gap(at, p) < 1.2) { // (his footsteps cross where he stands, after a fight above all: a step aside, never into him)
+      const near = gap(a, p)
+      if (near > 1.9) return walk(a, at, 2.4 + d * 3.2, dt)
+      if (near >= 1.3) return false
+      const way = near > .05 ? atan2(a.x - p.x, a.z - p.z) : a.yaw + PI + i
+      for (const turn of [0, .6, -.6, 1.2, -1.2, 2, -2, PI]) {
+        const q = { x: p.x + sin(way + turn) * 1.6, z: p.z + Math.cos(way + turn) * 1.6 }
+        if (open(q.x, q.z)) return walk(a, q, 2.4, dt)
+      }
+      return false
+    }
     return d > .18 && walk(a, at, 2.4 + d * 3.2, dt)
   }
   function stands(a, spot, dt) {
@@ -311,7 +321,9 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     if (beat.on) go()
   }
   function speech(beat, rows, buttons, done) {
-    host.speech(rows, { name: spec(beat.who)?.name || rows.find(r => r[0] !== 'Lucius')?.[0], title: script.name, buttons, done })
+    // (Beaten men have gone by the closing lines: whoever does speak.)
+    const who = spec(beat.who)?.name, name = rows.some(r => r[0] === who) ? who : rows.find(r => r[0] !== 'Lucius')?.[0] || who
+    host.speech(rows, { name, title: script.name, buttons, done })
   }
   function labour(beat) {
     host.work({ ...goal(), label: beat.work.label, seconds: beat.work.seconds, done: () => settle(beat) })

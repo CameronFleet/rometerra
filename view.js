@@ -891,7 +891,7 @@ export function* createView(canvas, state) {
   function faceSeen(lens, eye, spot, p, at) {
     const free = freeScreen(), head = (q) => new T.Vector3(q.x, feetAt(q.x, q.z) + 1.85, q.z), him = head(spot), on = him.clone().project(lens)
     const x = (((on.x + 1) / 2) * innerWidth - free.x) / free.w, y = (((1 - on.y) / 2) * innerHeight - free.y) / free.h
-    if (on.z > 1 || x < 0.08 || x > 0.92 || y < 0 || y > 1 || crosses(blockers, eye, him, 0.1)) return false
+    if (Math.hypot(spot.x - p.x, spot.z - p.z) < 0.4 || on.z > 1 || x < 0.08 || x > 0.92 || y < 0 || y > 1 || crosses(blockers, eye, him, 0.1)) return false
     const way = him.clone().sub(eye), far = way.length(), to = new T.Vector3()
     return ![p, ...around(at).filter((q) => Math.hypot(q.x - spot.x, q.z - spot.z) > 0.3)].some((q) => {
       to.copy(head(q)).sub(eye)
