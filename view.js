@@ -882,11 +882,13 @@ export function* createView(canvas, state) {
   function stepNearer(p) {
     duo.from ||= camera.position.clone()
     const mid = new T.Vector3((p.x + duo.spot.x) / 2, feetAt(p.x, p.z) + 1.7, (p.z + duo.spot.z) / 2), way = duo.from.clone().sub(mid), long = way.length()
+    // (Never from right behind him, where he hides whoever he talks to: a step to the side.)
+    const behind = Math.atan2(p.x - duo.spot.x, p.z - duo.spot.z), off = Math.atan2(way.x, way.z) - behind, turn = Math.atan2(Math.sin(off), Math.cos(off))
+    if (Math.abs(turn) < 0.65) way.applyAxisAngle(camera.up, (turn < 0 ? -0.65 : 0.65) - turn)
     duo.eye = mid.clone().addScaledVector(way, Math.min(1, 11 / long))
     aimTalk({ x: p.x, y: feetAt(p.x, p.z) + 1.85, z: p.z }, { x: duo.spot.x, y: feetAt(duo.spot.x, duo.spot.z) + 1.85, z: duo.spot.z })
     poseTalk(probeLens, duo.eye, freeScreen())
     duo.quat = probeLens.quaternion.clone()
-    return true
   }
   // Ease between two poses, or cut when the way is long, turns far or runs through a wall.
   // Whether the way to that picture is a jump: too far round, too far off, or through a house.
@@ -906,7 +908,8 @@ export function* createView(canvas, state) {
     back = { pos: indoorPose.pos.clone(), quat: indoorPose.quat.clone(), left: 1, room: true }
   }
   function endTalk() {
-    if (duo?.eye) back = 'pending'
+    if (duo?.from) back = { pos: lastPose.pos.clone(), quat: lastPose.quat.clone(), left: 1 } // (it glides back as it came)
+    else if (duo?.eye) back = 'pending'
     duo = null
   }
   function frameRoom(n, p) {
@@ -1165,7 +1168,8 @@ export function* createView(canvas, state) {
           const had = duo.eye, solved = solveTalk(p)
           // In a story nothing cuts: where the lens could only jump to the pair (a house in between), it goes straight towards them from where it is.
           if (duo.at === 'story' && (duo.from || !had && (!solved || far(duo)))) {
-            if (stepNearer(p)) blend({ pos: duo.eye, quat: duo.quat }, still || initial)
+            stepNearer(p)
+            back = still || initial ? null : { pos: camera.position.clone(), quat: camera.quaternion.clone(), left: 1 }
           }
           else if (solved && blend({ pos: duo.eye, quat: duo.quat }, still || initial)) {
             camera.fov = TALK_FOV
