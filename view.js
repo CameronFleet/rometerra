@@ -776,6 +776,7 @@ export function* createView(canvas, state) {
     for (const q of standInsAt(at)) if (q.near) standNear(q.look, p, at)
     const spot = castNow(at, key ?? undefined) || castNow(at)
     if (!spot) return !same && (duo = null), false
+    if (at === 'story' && hallAt(p)) return !same && (duo = null), (facing = Math.atan2(spot.x - p.x, spot.z - p.z)), true // (indoors the player's own view stays)
     if (hallAt(p)) return (talkShot && talkShot.x === spot.x && talkShot.z === spot.z) || (frameRoom(spot, p) && ((talkShot.at = at), true))
     const sep = Math.hypot(spot.x - p.x, spot.z - p.z)
     if (sep < 0.3 || sep > 24) return false

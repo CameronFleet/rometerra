@@ -1022,7 +1022,7 @@ function pillSync() {
   const el = $('#trail')
   const busy = !playing || !!page || inFight() || $('#questCard')?.hidden === false
   const fight = patrol.over || duel.active() // the bar over his head and this line take turns, on the one condition
-  const state = pillState({ tracked: !!stories?.goal || isTracked(s), walk: !!headed, open: !!stories?.goal || pill.open(performance.now(), busy, fight), fight })
+  const state = pillState({ tracked: !!stories?.goal || isTracked(s), walk: !!headed, open: !!stories?.goal && !(stories.street && work) || pill.open(performance.now(), busy, fight), fight })
   pad.fight = fight
   if (el.dataset.state !== state) {
     el.dataset.state = state
@@ -3978,9 +3978,9 @@ function loop(t) {
       if (work.time >= work.duration) {
         const n = work
         stop()
-        if (n.done) return void n.done()
-        change(() => (n.type === 'craft' ? craft(s, n.job, n.key) : gather(s, n.key)))
-        if (n.type === 'gather' || has(s, recipes[jobFor(n.key)][n.key][1])) { // M1 hook: Metalwork at the kiln
+        if (n.done) n.done() // (a story's own work, stories/street.js)
+        else change(() => (n.type === 'craft' ? craft(s, n.job, n.key) : gather(s, n.key)))
+        if (!n.done && (n.type === 'gather' || has(s, recipes[jobFor(n.key)][n.key][1]))) { // M1 hook: Metalwork at the kiln
           repeat = n
           $('#repeat').textContent = (n.type === 'gather' ? 'Gather' : 'Make') + ' again · ' + named(n.key) // M2 hook
           $('#repeat').hidden = false

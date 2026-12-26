@@ -16,6 +16,14 @@ const flame = (g, x, y, z, r) => {
   shape(g, new T.ConeGeometry(r * .55, r * 2.1, 6), 0xffd257, x, y + r * 1.1, z + .05).material.emissive.setHex(0xd89a20)
 }
 
+// Flavia's red bag, on whoever has it: one sees at once whom to stop.
+function satchel({ body }) {
+  box(body, 0xc22f1f, .34, .86, -.3, .5, .4, .2)
+  box(body, 0x8d1f16, .34, .98, -.3, .54, .16, .23)
+  box(body, 0xf4e6c4, .3, 1.1, -.3, .3, .16, .05)
+  box(body, 0x6d2a1a, .05, 1.2, -.27, .08, .75, .05).rotation.z = .75
+}
+
 export const script = {
   name: 'A Dead Man’s Post',
   start: { x: 9, z: 9 },
@@ -24,7 +32,7 @@ export const script = {
     return { ...f, witness: f.witness || f.sign, ate: f.ate || f.meal === 'eat' }
   },
   people: {
-    thief: { name: 'Cutpurse', look: 'fuller:cutpurse', stays: at => at < 20 ? { x: 13, z: 5 } : 'gone' },
+    thief: { name: 'Cutpurse', look: 'fuller:cutpurse', wear: satchel, stays: at => at < 20 ? { x: 13, z: 5 } : 'gone' },
     felix: { name: 'Felix', look: 'runner:felix', size: .8, stays: joins(90, { x: 32, z: -48 }) },
     prima: { name: 'Prima', look: 'livia:prima', stays: (at, f) => at >= 190 && !keeper(f) ? 'with' : { x: 107.7, z: 29 } },
     keeper: { name: 'Bathkeeper', look: 'porter:bathkeeper', stays: (at, f) => at >= 190 && keeper(f) ? 'with' : { x: 104.4, z: 27 } },
@@ -60,7 +68,7 @@ export const script = {
   },
   beats: [
     { steps: ['door'], first: 'door', who: 'thief', verb: '', goal: 'Stop the thief' },
-    { steps: ['snatch'], who: 'thief', verb: 'Stop him', goal: 'Stop the thief', within: 30,
+    { steps: ['snatch'], who: 'thief', verb: 'Fight', goal: 'Stop the thief', within: 30,
       near: ['Flavia', 'Lucius! He’s got my bag. Stop him!'],
       start: 'Tap him to fight · walk clear of the red',
       fight: () => {
@@ -93,10 +101,10 @@ export const script = {
         ['Lucius', 'What’s for breakfast?'],
         ['Felix', 'Bread. You’re making it. Water first, at the fountain.'],
       ], buttons: [['Come on, then', 'on']] },
-    { steps: ['jug', 'map'], thing: 'fountain', place: 'Forum fountain', verb: 'Fill the jug', goal: 'Fill the jug at the fountain',
+    { steps: ['jug', 'map'], thing: 'fountain', place: 'Forum fountain', verb: 'Fill', goal: 'Fill the jug at the fountain',
       work: { label: 'Filling the jug', seconds: 2.4 }, aloud: true,
       after: [['Felix', 'Now the wheat field. Keep the forge on your right.']] },
-    { steps: ['wheat'], thing: 'field', place: 'Wheat field', verb: 'Cut wheat', goal: 'Cut wheat for the loaf',
+    { steps: ['wheat'], thing: 'field', place: 'Wheat field', verb: 'Cut', goal: 'Cut wheat for the loaf',
       work: { label: 'Cutting wheat', seconds: 2.8 }, aloud: true,
       after: [['Felix', 'That’ll do. The oven’s just south of here.']] },
     { steps: ['bake'], thing: 'oven', place: 'Bread oven', verb: 'Bake', goal: 'Bake the loaf',
@@ -109,7 +117,7 @@ export const script = {
       ], buttons: [['Off to Titus', 'on']] },
     { steps: ['oil'], who: 'titus', verb: 'Talk', goal: 'Buy lamp oil from Titus',
       say: () => [['Titus', 'For a lamp? Good. I wouldn’t eat it.']], buttons: [['Buy oil · 5 asses', 'on']] },
-    { steps: ['follow', 'wick'], thing: 'lamp', place: 'The baths', verb: 'Light the lamp', goal: 'Light the lamp in the baths',
+    { steps: ['follow', 'wick'], thing: 'lamp', place: 'The baths', verb: 'Light', goal: 'Light the lamp in the baths',
       near: ['Felix', 'Mind the wet bit.'], within: 13,
       work: { label: 'Lighting the lamp', seconds: 2.2 }, aloud: true,
       after: [['Bathkeeper', 'Balbus? Ask the girl. That’s his towel.']] },
@@ -128,10 +136,10 @@ export const script = {
       say: () => [['Gaius', 'Careful. The ink’s running. Press it in clay, quick.']], buttons: [['Press the address', 'on']],
       work: { label: 'Pressing the address into clay', seconds: 2.6 },
       after: [['Gaius', 'First one’s backwards. Read the other one.'], ['Lucius', 'The weavers’ stair. By the loom.'], ['Gaius', 'Fire it in my kiln first, or it’ll crumble.']] },
-    { steps: ['fire'], thing: 'kiln', place: 'Gaius’s kiln', verb: 'Fire the tablet', goal: 'Fire the tablet in the kiln',
+    { steps: ['fire'], thing: 'kiln', place: 'Gaius’s kiln', verb: 'Fire', goal: 'Fire the tablet in the kiln',
       work: { label: 'Firing the tablet', seconds: 2.8 }, aloud: true,
       after: [['Felix', 'The loom’s up the hill. I’ll come too.']] },
-    { steps: ['room', 'bucket'], thing: 'fire', place: 'Weaver’s loom', verb: 'Throw the water', goal: 'Find the weavers’ stair by the loom',
+    { steps: ['room', 'bucket'], thing: 'fire', place: 'Weaver’s loom', verb: 'Throw', goal: 'Find the weavers’ stair by the loom',
       near: ['Dama', 'The cloth’s on fire! Bucket, quick!'], within: 20,
       work: { label: 'Putting out the fire', seconds: 2 }, aloud: true,
       after: [['Dama', 'It’s out! See to her, she’s had a fright.']] },
@@ -147,7 +155,7 @@ export const script = {
       buttons: [['Light a lamp for Balbus', 'light'], ['Walk on', 'pass']],
       proof: { lamp: key => ({ choice: key }) },
       after: key => key === 'light' ? [['Lucius', 'For Balbus.']] : null, aloud: true },
-    { steps: ['bundle'], thing: 'bundle', place: 'Capitol', verb: 'Pick it up', goal: 'Pick up the bundle with the eel',
+    { steps: ['bundle'], thing: 'bundle', place: 'Capitol', verb: 'Lift', goal: 'Pick up the bundle with the eel',
       work: { label: 'Lifting the bundle', seconds: 1.8 }, aloud: true,
       after: [['Tenant', 'There they are. Both of them!']] },
     { steps: ['river', 'beds', 'shutters'], who: 'nysa', place: 'Salt Quay', verb: 'Talk', goal: 'Bring them to Nysa at Salt Quay',

@@ -35,6 +35,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     let a = people.get(key)
     if (!a) {
       const fig = person(root, spec(key).look, x, z)
+      spec(key).wear?.(fig)
       if (spec(key).size) fig.g.scale.multiplyScalar(spec(key).size)
       const shade = new Mesh(new T.CircleGeometry(.55, 16), new MeshBasicMaterial({ color: 0x573325, transparent: true, opacity: .22, depthWrite: false }))
       shade.rotation.x = -PI / 2
@@ -291,10 +292,16 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       } })
     if (!ok) back()
   }
-  function go() {
+  function go(there = false) {
     const beat = step && beatOf(step.id)
     if (!beat || fighting) return false
     if (gap(goal(), p) > goal().radius + 1.5) return false
+    // The last steps up to it he takes by himself, so that his hands are where the work is.
+    const by = approach()
+    if (!there && !beat.fight && gap(by, p) > (beat.thing ? .9 : 1.6)) {
+      host.travel({ ...by, type: undefined, arrival: () => step && beatOf(step.id) === beat && go(true) })
+      return true
+    }
     if (beat.fight) return battle(beat), true
     const rows = value(beat.say, flags(), ctx)
     if (rows?.length) {

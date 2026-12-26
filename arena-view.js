@@ -131,7 +131,7 @@ function makeStage() {
   function start(id, opts = {}) {
     if (F) stop()
     const def = typeof id === 'object' ? id : FIGHTS[id]
-    view.fightCamera?.(true)
+    if (!opts.quiet) view.fightCamera?.(true) // (a story's fight in the street keeps the player's own camera)
     document.body.classList.add('questFight') // the notice stays off the red even before his first blow
     F = { id, def, opts, rigs: [], labels: [], home: null }
     C.halt?.()
