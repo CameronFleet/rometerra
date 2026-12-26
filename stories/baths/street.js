@@ -68,13 +68,16 @@ const proof = {
   list: key => ({ ...done('list', key), choice: key }),
 }
 
+// Where Syrus waits inside at each thing to do. On the door side of the pegs the picture would be taken from behind the tunics.
+const INSIDE = { 10: { x: 105.8, z: 39.5 }, 20: { x: 105.7, z: 34.5 }, 30: { x: 106.7, z: 27.3 } }
+
 export const script = {
   name: 'The Double Toll',
   start: { x: 104, z: 50, yaw: .5, who: 'syrus' },
   flags: f => ({ ...f }),
   people: {
-    syrus: { name: 'Syrus', look: 'fuller:syrus', stays: at => at >= 10 && at < 70 ? 'with' : { x: 104, z: 50 } },
-    pylades: { name: 'Pylades', look: 'porter:bathkeeper', stays: at => at < 60 ? { x: 107.6, z: 24.4 } : { x: 106.2, z: 52.3 } },
+    syrus: { name: 'Syrus', look: 'fuller:syrus', stays: at => INSIDE[at] || (at >= 40 && at < 70 ? 'with' : { x: 104, z: 50 }) },
+    pylades: { name: 'Pylades', look: 'porter:bathkeeper', stays: at => at < 60 ? { x: 106, z: 25.9 } : { x: 106.2, z: 52.3 } },
     collector: { name: 'Collector', look: 'runner:collector', wear: towel, stays: until(60, { x: 109.4, z: 51.2 }) },
     washer: { name: 'Washer', look: 'nia:laundress', stays: from(0, { x: 450, z: -4.6 }) },
     thrower: { name: 'Thrower', look: 'arena', wear: ball, stays: from(0, { x: 451.4, z: -1.4 }) },
