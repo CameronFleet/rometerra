@@ -24,14 +24,21 @@ const armed = (style, key) => fig => {
 const known = key => fig => { seen[key] = fig.g }
 
 // The story's own ring, on the real ground at `spot`. While it runs, whoever stands there anyway steps out of the picture.
+// The city's people make room first, and only while the street is still drawn: under the ring's lens they would stay where they
+// are, one of them right before it.
+const ROOM = 500 // milliseconds
 const ring = (event, spot, limit, room, away) => (ctx, done) => {
   const world = seen[away[0]]?.parent
   if (!world) return false
+  const clear = ctx.clearing(spot, room)
+  setTimeout(() => begin(ctx, done, { event, spot, limit, away, world, clear }), ROOM)
+}
+function begin(ctx, done, { event, spot, limit, away, world, clear }) {
   const root = group(ctx.scene, spot.x, (ctx.floor(spot.x, spot.z) ?? 0) + .035, spot.z)
   world.add(ctx.scene)
   const hidden = away.map(k => seen[k]).filter(g => g?.visible)
   for (const g of hidden) g.visible = false
-  const clear = ctx.clearing(spot, room), { camera, frame } = framing(ctx, root, limit)
+  const { camera, frame } = framing(ctx, root, limit)
   const flags = ctx.s.quests['st-wall'].flags || {}
   let view, over
   const end = proof => {
@@ -56,7 +63,6 @@ const ring = (event, spot, limit, room, away) => (ctx, done) => {
       end(['won', 'lost', 'draw'].includes(result) ? { result } : null)
     } })
   if (!ok) end(null)
-  return !!ok
 }
 
 const easel = painted => g => {
