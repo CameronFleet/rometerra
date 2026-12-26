@@ -1,6 +1,7 @@
 // Draws the bigger city's stairs, terrace walls, cliffs and greenery (hill-kit.js says what stands where) through
 // town-batch.js, in arrays of their own beside the houses'. Everything stands at its true height. A wall, a cliff, a stair or a plant that
 // comes before Lucius fades by itself, as a house does (view.js). The near versions are fetched once the game is running.
+import { modelOf } from './packed.js'
 import * as T from 'three'
 import { sight } from './detail.js'
 import { PLAN } from './city-plan.js'
@@ -118,7 +119,7 @@ export function updateHills(camera, now, dt, lamp, still, haze = 400) {
   updateKits(camera, now, dt, lamp, still, haze)
   if (!town) return
   waiting ??= setTimeout(() =>
-    import('./hills-near.js')
+    modelOf('./hills-near.js')
       .then((m) => {
         const packed = m.take()
         if (packed) town.fill('near', packed)

@@ -1,6 +1,7 @@
 // Draws the hard parts of every garden (gardens.js) through town-batch.js, in one call: ways, walls, terraces, stairs, water, statues, roofs, and the people who
 // belong there. The plants go to plants.js and are drawn with the hills'. A wall or a roof that comes before Lucius fades by itself. The near versions are
 // fetched when he first comes within reach of a garden.
+import { modelOf } from './packed.js'
 import * as T from 'three'
 import { PLAN } from './city-plan.js'
 import { greats, without } from './great.js'
@@ -94,7 +95,7 @@ export function updateGardens(camera, now, dt, lamp, still, haze = 400) {
   // (Out of sight of them all nothing is asked and nothing is drawn.)
   if (near > REACH() && !town.list.length) return void (town.batch.visible = false)
   town.batch.visible = true
-  if (near < CLOSE) waiting ??= setTimeout(() => import('./gardens-near.js').then((m) => { const packed = m.take(); if (packed) town.fill('near', packed) }).catch(() => setTimeout(() => (waiting = null), 20000)), 200)
+  if (near < CLOSE) waiting ??= setTimeout(() => modelOf('./gardens-near.js').then((m) => { const packed = m.take(); if (packed) town.fill('near', packed) }).catch(() => setTimeout(() => (waiting = null), 20000)), 200)
   town.out = Math.min(haze, REACH())
   for (const o of town.squares.near(x, z, 120, 'close')) if (o.entry) o.faded = (o.entry.ghost ?? 1) < 0.999
   town.behind = hiddenFrom(camera.position)

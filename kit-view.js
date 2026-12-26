@@ -17,6 +17,7 @@
 //     wide: a gate so wide that the lens stays in it with him (view.js wideGate),
 //     name, mark: what a tap on it means (view.js pick), small: 2 takes its near version at half the distance }
 // or a thing in the batch's own form, true heights, as in hill-view.js: { x, y, z, r, small, parts, tint, box }.
+import { modelOf } from './packed.js'
 import { sight } from './detail.js'
 import * as T from 'three'
 import { PLAN } from './city-plan.js'
@@ -56,21 +57,21 @@ import * as theatresFar from './kit-theatres-far.js'
 import * as oneoffsFar from './kit-oneoffs-far.js'
 import * as streetFar from './kit-street-far.js'
 const KITS = [
-  [gates, gatesFar, () => import('./kit-gates-near.js')],
-  [wall, wallFar, () => import('./kit-wall-near.js')],
-  [temples, templesFar, () => import('./kit-temples-near.js')],
-  [farms, farmsFar, () => import('./kit-farms-near.js')],
-  [fountains, fountainsFar, () => import('./kit-fountains-near.js')],
-  [bridges, bridgesFar, () => import('./kit-bridges-near.js')],
-  [baths, bathsFar, () => import('./kit-baths-near.js')],
-  [arenas, arenasFar, () => import('./kit-arenas-near.js')],
-  [porticoes, porticoesFar, () => import('./kit-porticoes-near.js')],
-  [bigbaths, bigbathsFar, () => import('./kit-bigbaths-near.js')],
-  [tombs, tombsFar, () => import('./kit-tombs-near.js')],
-  [arches, archesFar, () => import('./kit-arches-near.js')],
-  [theatres, theatresFar, () => import('./kit-theatres-near.js')],
-  [oneoffs, oneoffsFar, () => import('./kit-oneoffs-near.js')],
-  [street, streetFar, () => import('./kit-street-near.js')], // (last: what no other kit draws)
+  [gates, gatesFar, () => modelOf('./kit-gates-near.js')],
+  [wall, wallFar, () => modelOf('./kit-wall-near.js')],
+  [temples, templesFar, () => modelOf('./kit-temples-near.js')],
+  [farms, farmsFar, () => modelOf('./kit-farms-near.js')],
+  [fountains, fountainsFar, () => modelOf('./kit-fountains-near.js')],
+  [bridges, bridgesFar, () => modelOf('./kit-bridges-near.js')],
+  [baths, bathsFar, () => modelOf('./kit-baths-near.js')],
+  [arenas, arenasFar, () => modelOf('./kit-arenas-near.js')],
+  [porticoes, porticoesFar, () => modelOf('./kit-porticoes-near.js')],
+  [bigbaths, bigbathsFar, () => modelOf('./kit-bigbaths-near.js')],
+  [tombs, tombsFar, () => modelOf('./kit-tombs-near.js')],
+  [arches, archesFar, () => modelOf('./kit-arches-near.js')],
+  [theatres, theatresFar, () => modelOf('./kit-theatres-near.js')],
+  [oneoffs, oneoffsFar, () => modelOf('./kit-oneoffs-near.js')],
+  [street, streetFar, () => modelOf('./kit-street-near.js')], // (last: what no other kit draws)
 ]
 const PLAIN = [0xffffff, 0xffffff, 0xffffff], MID = 300, flat = { visible: true }
 const unseen = new T.MeshBasicMaterial({ visible: false })
