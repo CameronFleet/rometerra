@@ -2,15 +2,16 @@
 // is fetched once the game is running and Lucius (or the lens) comes near, and then kept. One is drawn at a time; for
 // a third of a second, as one takes over, both are drawn through opposite halves of a fine dot pattern, so nothing pops.
 // The shadow is always cast by the distant version: the city's shadows are drawn once, not every time he comes by.
+import { modelOf } from './packed.js'
 import * as T from 'three'
 import { landmarks, inside, boxes, SHADE, GLOW } from './landmarks.js'
 import { far } from './landmark-far.js'
 import { posts } from './boom.js'
 import { sight, brim } from './detail.js'
 const fetchers = {
-  portunus: () => import('./landmark-near-portunus.js'),
-  hercules: () => import('./landmark-near-round.js'),
-  records: () => import('./landmark-near-tabularium.js'),
+  portunus: () => modelOf('./landmark-near-portunus.js', 'model'),
+  hercules: () => modelOf('./landmark-near-round.js', 'model'),
+  records: () => modelOf('./landmark-near-tabularium.js', 'model'),
 }
 const drawn = { portunus: 'portunus', hercules: 'round', records: 'tabularium' }
 export const four = (array, size, offset, normalized) => new T.InterleavedBufferAttribute(new T.InterleavedBuffer(array, 4), size, offset, normalized)

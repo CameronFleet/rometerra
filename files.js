@@ -151,6 +151,8 @@ publicFiles.add('sunrise.js') // sunrise over Rome while it loads; build.js puts
 for (const m of ['night', 'dawn']) for (const k of 'RAHEBCD') publicFiles.add(`assets/loading/wide/${m}-${k}.webp`) // the same pictures for a wide window
 publicFiles.add('turns.js') // the city built in steps, so that the title goes on moving
 publicFiles.add('quest-pill.js') // the followed quest's line over the bottom bar
+publicFiles.add('packed.js') // (reads the large models as text)
+publicFiles.add('great-cells.js') // the great buildings' closed cells, worked out beforehand
 publicFiles.add('way.js') // where the arrow points
 publicFiles.add('map-ladder.js') // the city map's filters
 publicFiles.add('litters.js') // the bearers' two stands and the ride

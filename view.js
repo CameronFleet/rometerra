@@ -891,8 +891,6 @@ export function* createView(canvas, state) {
     duo.quat = probeLens.quaternion.clone()
   }
   // Ease between two poses, or cut when the way is long, turns far or runs through a wall.
-  // Whether the way to that picture is a jump: too far round, too far off, or through a house.
-  const far = (pose) => camera.quaternion.angleTo(pose.quat) > 1.3 || camera.position.distanceTo(pose.pos ?? pose.eye) > 45 || crosses(blockers, camera.position, pose.pos ?? pose.eye, 0.3)
   function blend(pose, still) {
     const from = { pos: camera.position.clone(), quat: camera.quaternion.clone(), left: 1 }
     const cut = still || from.quat.angleTo(pose.quat) > 1.3 || from.pos.distanceTo(pose.pos) > 45 || crosses(blockers, from.pos, pose.pos, 0.3)
@@ -908,7 +906,7 @@ export function* createView(canvas, state) {
     back = { pos: indoorPose.pos.clone(), quat: indoorPose.quat.clone(), left: 1, room: true }
   }
   function endTalk() {
-    if (duo?.from) back = { pos: lastPose.pos.clone(), quat: lastPose.quat.clone(), left: 1 } // (it glides back as it came)
+    if (duo?.round) back = { pos: lastPose.pos.clone(), quat: lastPose.quat.clone(), left: 1, round: duo.round } // (it glides back as it came)
     else if (duo?.eye) back = 'pending'
     duo = null
   }
@@ -1165,11 +1163,13 @@ export function* createView(canvas, state) {
           key = [Math.round(b.left / 12), Math.round(b.top / 12), Math.round(b.width / 12), innerWidth, innerHeight, camera.view?.enabled ? camera.view.offsetX : 0].join()
         if (key !== duo.key) {
           duo.key = key
-          const had = duo.eye, solved = solveTalk(p)
-          // In a story nothing cuts: where the lens could only jump to the pair (a house in between), it goes straight towards them from where it is.
-          if (duo.at === 'story' && (duo.from || !had && (!solved || far(duo)))) {
-            stepNearer(p)
-            back = still || initial ? null : { pos: camera.position.clone(), quat: camera.quaternion.clone(), left: 1 }
+          const solved = solveTalk(p)
+          // In a story nothing cuts: the lens goes round the pair to where it sees the face of whoever he talks to; where there is no
+          // room for that, straight towards them from where it is.
+          if (duo.at === 'story') {
+            if (!solved) stepNearer(p)
+            duo.round = { x: (p.x + duo.spot.x) / 2, z: (p.z + duo.spot.z) / 2 }
+            back = still || initial ? null : { pos: camera.position.clone(), quat: camera.quaternion.clone(), left: 1, round: duo.round }
           }
           else if (solved && blend({ pos: duo.eye, quat: duo.quat }, still || initial)) {
             camera.fov = TALK_FOV
@@ -1490,9 +1490,16 @@ export function* createView(canvas, state) {
         tilt = Math.max(0.05, Math.atan2(eye.y - origin.y, Math.max(0.01, off)))
       }
       if (back) {
-        back.left = Math.max(0, back.left - dt / 0.6)
+        // (Round a pair: along an arc, never through their heads, and the further round the longer it takes.)
+        const c = back.round, a = c && Math.atan2(back.pos.x - c.x, back.pos.z - c.z), b = c && Math.atan2(pose.pos.x - c.x, pose.pos.z - c.z), swing = c ? Math.atan2(Math.sin(b - a), Math.cos(b - a)) : 0
+        back.left = Math.max(0, back.left - dt / (0.6 + Math.abs(swing) * 0.22))
         const k = 1 - T.MathUtils.smoothstep(back.left, 0, 1)
         camera.position.lerpVectors(back.pos, pose.pos, k)
+        if (c) {
+          const r = T.MathUtils.lerp(Math.hypot(back.pos.x - c.x, back.pos.z - c.z), Math.hypot(pose.pos.x - c.x, pose.pos.z - c.z), k), way = a + swing * k
+          camera.position.x = c.x + Math.sin(way) * r
+          camera.position.z = c.z + Math.cos(way) * r
+        }
         camera.quaternion.slerpQuaternions(back.quat, pose.quat, k)
         if (!back.left) back = null
       }

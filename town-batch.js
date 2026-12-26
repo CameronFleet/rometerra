@@ -5,7 +5,7 @@
 // (view.js ghost) leaves the batch and is drawn by meshes of its own on the same arrays. Follows the hills (landscape.js).
 //   new Town({ root, kit, things, near: { most, reach }, mid: { reach }, triangles })
 //   things: [{ x, y, z, r (a ball round it, y above the ground), parts: [{ k, x, z, yaw, sx, sy, sz }], tint: [walls, roofs, cloth] }]
-//     town adds to each: `group` (what its fade is drawn in: the `g` of its entry in `cut`), `faded`, `hidden`
+//     town adds to each: `group` (what its fade is drawn in: the `g` of its entry in `cut`; made only when it fades, see later()), `faded`, `hidden`
 //   rigid: heights are true ones, not above the ground. A part's lean: metres up for each metre along it.
 //   town.update(camera, now, dt, lamp): once a frame, just before it is drawn. town.fill('near', packed): that version is here.
 import * as T from 'three'
@@ -136,6 +136,14 @@ const glowMap = () => {
   glowing.colorSpace = T.SRGBColorSpace
   return glowing
 }
+// The group a thing fades in, made when it is first asked for: a city has tens of thousands of things, and few ever fade.
+export const later = (name) => {
+  let g = null
+  return () => {
+    if (!g) (g = new T.Group()).name = name
+    return g
+  }
+}
 export class Town {
   constructor({ root, kit, things, near = { most: 16, reach: 78 }, mid = { reach: 130 }, triangles = 200000, name = 'town', rigid = false, sights = false, dots = 30 }) {
     Object.assign(this, { root, kit, things, rigid, sights, squares: new Squares(things), list: [], out: 400, near, mid, budget: triangles, ready: MID, slices: new Map(), lamp: -1, drawn: { triangles: 0, near: 0, mid: 0, far: 0, changing: 0 } })
@@ -159,7 +167,6 @@ export class Town {
       }
       o.lift = rigid ? 0 : elevation(o.x, o.z)
       o.ball = new T.Sphere(new T.Vector3(o.x, o.y + o.lift, o.z), o.r + 1)
-      o.group ??= new T.Group()
       o.faded = o.hidden = o.shown = false
     }
     const batch = (this.batch = new Batch(whole, n, models, this.stone(), (id) => this.boxOf(id)))
@@ -240,6 +247,7 @@ export class Town {
   // The meshes a thing fades with (view.js ghost): made the first time it does.
   wake(o) {
     if (o.solo) return
+    o.group ??= new T.Group()
     o.solo = o.parts.map((p) => {
       const m = new T.Mesh(this.slice(p.k, o.level), this.stone(o.colours))
       m.matrixAutoUpdate = false
