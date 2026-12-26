@@ -96,9 +96,12 @@ const box = new T.BoxGeometry(),
   rock = new T.DodecahedronGeometry(),
   chip = new T.OctahedronGeometry(),
   roof = new T.ConeGeometry(1, 1, 4)
+// Everybody placed this way, who and where: they end up in one mesh, and a count of the people in the city would miss them (tests/twins.test.js).
+export const stood = []
 // A person from art.js, recoloured (paint: [[from, to], ...]) and placed: geometry parts.
 export function figure(model, x, z, yaw, paint = [], carry, floor = model === 'priest' ? 0.13 : 0) {
   const a = person(model, false, { dye: paint })
+  stood.push({ who: model, x, z })
   if (carry) a.limbs[0].rotation.set(-0.93, 0, -0.36)
   a.g.updateMatrixWorld(true)
   const root = a.g.matrixWorld.clone().invert()

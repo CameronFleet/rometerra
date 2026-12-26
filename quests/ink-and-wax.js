@@ -521,7 +521,7 @@ const stages = {
   // Thirty men on the kerb by nine litters (ink2-view.js draws three litters and Bithus).
   street: { at: ink2PlacesXZ('litter-rank'), cast: [-5.5, -3.2, -0.6, 1.9, 4.4, 6.2].map((dx, i) => ['porter', dx, 4.6 + (i % 2) * 0.5]) },
   // Four of Ursus's Red crew coming down the slope.
-  crew: { at: ink2PlacesXZ('litter-rank'), cast: [['clodian', -2, -6], ['milonian', -0.6, -6.8], ['clodian', 0.9, -6.4], ['looter', 2.3, -7]] },
+  crew: { at: ink2PlacesXZ('litter-rank'), cast: [['clodian', -2, -6], ['milonian', -0.6, -6.8], ['clodian:2', 0.9, -6.4], ['looter', 2.3, -7]] },
   receipt: { at: ink2PlacesXZ('auction-spear', -4, 3.2), yaw: 0.2, set: 'receipt' },
   river: { at: ink2PlacesXZ('sublician-bank', 0.8, 0.8) },
 }
