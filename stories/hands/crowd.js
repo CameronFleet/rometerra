@@ -62,7 +62,7 @@ export function crowd(ctx,place) {
       p.g.rotation.y = -s*(PI/2-.25)
       fans[side].push(p)
     }
-    waves[side] = [0,1,2].map(()=>{ const m = shape(root,new TorusGeometry(.2,.028,6,22),0xffc642,0,0,0); m.material.transparent = true; return m })
+    waves[side] = [0,1,2].map(()=>{ const m = shape(root,new TorusGeometry(.2,.028,6,22),0xfff6e6,0,0,0); m.material.transparent = true; return m })
   }
   const slabs = Array.from({length:9},(_,i)=>box(root,i%2 ? 0xc9b48e : 0xb39c76,0,-.005,0,2.7,.02,.72))
   if (!large) for (const s of [-1,1]) box(root,0xcdb78f,s*2.6,1.4,-1,.2,2.8,7)
