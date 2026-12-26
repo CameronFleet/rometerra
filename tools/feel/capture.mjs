@@ -160,7 +160,7 @@ async function play(width,height) {
         const box=q=>{const e=document.querySelector(q),r=e?.getClientRects().length && e.getBoundingClientRect() ; return r ? {x:r.x+r.width/2,y:r.y+r.height/2} : null}
         const e=document.querySelector('#bearing'),arrow=e?.getClientRects().length ? {x:parseFloat(e.style.left),y:parseFloat(e.style.top),edge:e.classList.contains('edge'),turn:parseFloat(e.style.getPropertyValue('--heading'))} : null
         const t=document.querySelector('#trail')
-        return {p:[v.p.x,v.p.z],at:[v.at.x,v.at.z],m:Math.hypot(v.p.x-v.at.x,v.p.z-v.at.z),me:v.view.screen(v.p,0),b:v.view.bearing,arrow,ring:box('#stick'),strip:t?.getClientRects().length ? t.innerText.replace(/\n+/g,' / ') : ''}
+        return {p:[v.p.x,v.p.z],at:[v.at.x,v.at.z],m:Math.hypot(v.p.x-v.at.x,v.p.z-v.at.z),me:v.view.screen(v.p,0),foot:v.view.screen(v.at,0),b:v.view.bearing,arrow,ring:box('#stick'),strip:t?.getClientRects().length ? t.innerText.replace(/\n+/g,' / ') : ''}
       })
       if (w.here) break
       if (!seen) {
@@ -175,7 +175,8 @@ async function play(width,height) {
       trace.push(w.p.map(v=>v.toFixed(1)).join()+'@'+(w.arrow?.edge ? 'e'+w.arrow.turn.toFixed(1) : w.arrow ? 'p'+Math.round(w.arrow.x-w.me[0])+','+Math.round(w.arrow.y-w.me[1]) : '-')+'b'+w.b.toFixed(1)+'s'+still) ; if (Date.now()-from>45000+(seen.m)*500 || still>60) { await loose() ; await shot({step:last+'-lost',index:0}) ; throw Error('He does not get on towards '+last+' at '+w.p.map(Math.round)+' for '+w.at.map(Math.round)+' | '+JSON.stringify(w.arrow)+' '+w.strip+' | '+trace.slice(0,25).concat('..',trace.slice(-15)).join(' ')) }
       if (w.arrow && (phone ? w.ring : true)) {
         // (The ground lies flat in the picture: up and down count for more than they look.)
-        let a=w.arrow.edge ? Math.atan2(Math.sin(w.arrow.turn)*1.8,Math.cos(w.arrow.turn)) : Math.atan2((w.arrow.y-w.me[1])*1.8,w.arrow.x-w.me[0])
+        let a=w.arrow.edge ? Math.atan2(Math.sin(w.arrow.turn)*1.8,Math.cos(w.arrow.turn)) : Math.atan2((w.foot[1]-w.me[1])*1.8,w.foot[0]-w.me[0]) // (the pin hangs over the place: its foot counts)
+       
         if (still>3) { if (still%8===4) { side=-side ; nudges++ } ; a+=side*(still>20 ? 1.9 : 1.1) }
         if (phone) {
           if (!held || Math.hypot(ring.x-w.ring.x,ring.y-w.ring.y)>3) { await loose() ; ring=w.ring ; await page.mouse.move(ring.x,ring.y) ; await page.mouse.down() ; held=true }
