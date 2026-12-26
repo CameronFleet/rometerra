@@ -55,7 +55,7 @@ function packet(g) {
   box(g, 0xb22c1d, .95, .24, 0, .09, .03, .32).rotation.y = .4
 }
 // The red hem, the sack, the torch: one sees at once who is meant.
-const redHem = ({ body }) => { shape(body, new T.CylinderGeometry(.33, .36, .12, 14, 1, true), 0xd21f1a, 0, .72, 0).material.side = T.DoubleSide }
+const redHem = ({ body }) => { shape(body, new T.CylinderGeometry(.47, .5, .12, 14, 1, true), 0xd21f1a, 0, .57, 0).material.side = T.DoubleSide }
 function sack({ body }) {
   shape(body, new T.SphereGeometry(.34, 10, 8), 0xb98a4c, .42, .84, .1).scale.set(1, 1.15, .9)
   box(body, 0xb22c1d, .42, 1.24, .1, .16, .08, .16)

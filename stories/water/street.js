@@ -15,7 +15,7 @@ const won = { status: 'won', dodged: true }
 const STORE = port(27, -93), TEMPLES = port(98.5, -29)
 
 // What they carry, so that one sees who is who.
-const shoulder = wet => ({ g }) => { const s = sack(g, .45, 1.55, 0, wet); s.scale.setScalar(.6); s.rotation.z = .9 }
+const shoulder = wet => ({ body }) => { const s = sack(body, .66, 1.7, 0, wet); s.scale.setScalar(.6); s.rotation.x = 1.5 } // (lying on it, beside his head)
 const bowls = ({ g }) => { bowl(g, -.34, 1.05, .42).scale.setScalar(.6); const b = bowl(g, .34, 1.05, .42); b.scale.setScalar(.6); seal(b, 0, -.05, .4, true).scale.setScalar(.6) }
 const post = (g, lit) => {
   part(g, 'post', oak, 0, .9, 0, .16, 1.8, .16)
