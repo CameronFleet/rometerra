@@ -64,6 +64,7 @@ const keep = [
   ...DENS.map((h) => [h.x, h.z, h.r + 2]),
   ...Object.values(courses).flatMap((c) => [c.start, ...(c.gates || [])].filter(Boolean).map((g) => [g.x, g.z, 9])),
 ]
+if (PLAN) keep.push([-436, 268, 7]) // the litters' stand across the Tiber (litters.js STANDS; their bearers need three metres round it)
 keep.push(...spots([[569, 673, 7], [666, 192, 7]])) // nooks a wall here would shut off (tests/yards.test.js)
 const CELL = 40,
   bins = new Map()

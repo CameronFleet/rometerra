@@ -276,7 +276,9 @@ function touching(dx, dz, a, b) {
 }
 // items: names and what they must keep clear of. measure(text, size) → width in pixels. Returns the same items with
 // `spot` ({ x, z, parts, turn }), `rows`, `wide`, `tall` and the zooms [lo, hi] at which each shows (lo > hi: never).
-let kept = {}, usuals = {}
+// (The last few are kept: the pins are settled first, then the whole.)
+const kept = new Map(), usuals = new Map()
+const keep = (all, key, what) => { all.set(key, what); if (all.size > 6) all.delete(all.keys().next().value); return what }
 export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
   const order = levels(items).map((q, i) => [q, i]).sort((a, b) => a[0].pri - b[0].pri || a[1] - b[1]).map(([q]) => q)
   for (const q of order) {
@@ -349,16 +351,15 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
     }
     // The usual places are worked out once, with nobody in the way.
     const plainKey = [whole.w, whole.h, K, ...(whole.boards || []).map((b) => [b.x, b.y, b.w, b.h].map(Math.round)), ...names.map((q) => q.id + q.wide)].join()
-    if (!whole.bare && usuals.key !== plainKey) {
-      const was = kept
+    if (!whole.bare && !usuals.has(plainKey)) {
       layout(items.filter((q) => !q.block || ['picture', 'boat'].includes(q.kind)).map((q) => ({ ...q })), measure, { most, whole: { ...whole, bare: true } })
-      usuals = { key: plainKey, at: new Map([...layout.places].filter(([, c]) => !c.none)) }
-      kept = was
+      keep(usuals, plainKey, new Map([...layout.places].filter(([, c]) => !c.none)))
     }
-    const home = whole.bare ? new Map() : usuals.at
+    const home = whole.bare ? new Map() : usuals.get(plainKey)
     // (Set out once for where he and the quest are: he stands still while the map is open.)
     const key = [whole.w, whole.h, K, ...(whole.boards || []).map((b) => [b.x, b.y, b.w, b.h].map(Math.round)), ...names.map((q) => q.id), ...blocks.map((q) => [q.id, Math.round(q.x), Math.round(q.z), q.block.x])].join()
-    if (kept.key === key) names.forEach((q, i) => (kept.spots[i] ? (q.spots = kept.spots[i]) : (q.nowhere = true)))
+    const old = kept.get(key)
+    if (old) (layout.places = old.places), names.forEach((q, i) => (old.spots[i] ? (q.spots = old.spots[i]) : (q.nowhere = true)))
     else {
     const choice = names.map((q) => {
       const px = X(q.x), py = Y(q.z), out = [{ none: true, cost: soft(q) ? 420 : 2000 }]
@@ -403,8 +404,8 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
       if (sum <= least) (least = sum), (best = now)
     }
     names.forEach((q, i) => (choice[i][best[i]].none ? (q.nowhere = true) : (q.spots = [choice[i][best[i]].spot])))
-    kept = { key, spots: names.map((q) => (q.nowhere ? null : q.spots)) }
     layout.places = new Map(names.map((q, i) => [q.id, choice[i][best[i]]]))
+    keep(kept, key, { spots: names.map((q) => (q.nowhere ? null : q.spots)), places: layout.places })
     layout.last = least
     }
   }

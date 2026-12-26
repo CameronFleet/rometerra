@@ -5,7 +5,7 @@ import * as T from 'three'
 import { homes, bridges, words, models, shrineHouses, props, washing } from './houses.js'
 import { plan, take, near as fetchNear } from './house-kit.js'
 import { room } from './town-mesh.js'
-import { Town } from './town-batch.js'
+import { Town, later } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
 import { toWorld, toLocal } from './streetplan.js'
 import { elevation } from './geography.js'
@@ -172,18 +172,18 @@ export function* buildHouses(scene, cut, picks, rooms) {
     h.y = h.height / 2 + base
     if (many) for (const p of h.parts) p.y = (p.y0 ??= p.y || 0) + base
     h.r = Math.hypot(h.w ? h.w * 0.55 : h.long / 2, h.d ? h.d * 0.55 : 1, h.height / 2 + 1.5)
-    const g = new T.Group()
-    g.name = h.k
-    if (!many) scene.add(g)
-    h.group = g
+    const group = later(h.k)
+    if (!many) scene.add((h.group = group()))
     const lift = elevation(h.x, h.z)
     h.entry = {
-      g, k: 'house', house: h, shell: true, shade: flat, x: h.x, z: h.z,
+      get g() { return group() },
+      k: 'house', house: h, shell: true, shade: flat, x: h.x, z: h.z,
       w: h.boxes[0]?.w || 1, d: h.boxes[0]?.d || 1, h: h.height, yaw: h.yaw,
       mesh: { material: { opacity: 1 } },
       boxes: h.above ? [...h.boxes, ...h.above] : h.boxes,
       bounds: new T.Box3(new T.Vector3(), new T.Vector3()).makeEmpty(),
       wake: () => {
+        const g = (h.group = group())
         if (!g.parent) scene.add(g)
         town.wake(h)
         if (h.letters && !h.own) g.add((h.own = soloBoard(h)))
