@@ -5,6 +5,7 @@ export const street = {
   jupiter: true,
   beans: true,
   wall: true,
+  saturn: true,
 }
 export const on = {
   post: true,
