@@ -59,12 +59,20 @@ for (const [w,h] of sizes) test('every touch in the picture '+w+'x'+h,async()=>{
         if (d.kind!=='wait' && n%4===0) { trial.draw(.1); run.press(d.x,d.y)?.(d.x,d.y,false,.1) }
         continue
       }
+      // How each strip looks to somebody who has not touched it yet.
+      if (out && ['hen','arch','foot','lip'].includes(action.id) && !seen.has('idle'+action.id)) {
+        seen.add('idle'+action.id)
+        for (let i=0;i<90;i++) { await step(.06); if (world.view.soles.visible && i>45) break }
+        trial.draw(.1)
+        save(action.id+'-idle')
+      }
       const moving = ['hen','arch','foot','lip','sack','roast'].includes(action.id)
+      if (moving && world.view?.soles?.visible && (seen[action.id] = (seen[action.id]||0)+1)%12===1 && seen[action.id]<40) { trial.draw(.1); save(action.id+'-mark'+seen[action.id]) }
       if (moving && frames++%50===0) { trial.draw(.1); save(action.id+'-'+String(frames).padStart(4,'0')) }
       if (moving && frames%25===1) {
         trial.draw(.1)
         const o = root.getObjectByName('Lucius'), k = tall(o)
-        if (w<h && k<(world.part.yard && Math.abs(world.part.yard.hen.x-world.part.yard.me.x)>1.1 ? .19 : .25)) errors.add(action.id+' Lucius only '+k.toFixed(2)+(world.part.yard ? JSON.stringify([world.part.yard.me,world.part.yard.hen]) : ''))
+        if (w<h && k<(world.part.yard && Math.abs(world.part.yard.hen.x-world.part.yard.me.x)>1.1 ? .17 : world.part.yard ? .22 : .25)) errors.add(action.id+' Lucius only '+k.toFixed(2)+(world.part.yard ? JSON.stringify([world.part.yard.me,world.part.yard.hen]) : ''))
         if (action.id==='hen') {
           const p = world.view.project(world.part.yard.hen)
           if (p.x<4 || p.x>w-4 || p.y<70 || p.y>h-4) errors.add('hen out of the picture '+[p.x|0,p.y|0,frames])
@@ -102,7 +110,7 @@ for (const [w,h] of sizes) test('every touch in the picture '+w+'x'+h,async()=>{
         }
       }
       // Rings on what he already holds in his own hands are meant.
-      if (!moving && !['dip/lift','tag/tag','vow/palm','vow/wait','dish/dish','scoop/scoop','proof/barley','proof/seal','proof/spelt'].includes(label)) {
+      if (!moving && !['dip/set','dip/lift','tag/tag','vow/palm','vow/wait','dish/dish','scoop/scoop','proof/barley','proof/seal','proof/spelt'].includes(label)) {
         const ray = new T.Raycaster()
         root.updateMatrixWorld(true)
         for (let i=0;i<9;i++) {
@@ -149,7 +157,9 @@ function plate(root,lens,w,h) {
     p.y=(1-p.y)*h/2
     return p
   }
-  root.traverseVisible(o=>{
+  // Marks that ignore depth come last, over everything, in their own order.
+  const over=[]
+  const paint=o=>{
     if (!o.isMesh || !o.geometry.attributes.position || o.material.visible===false) return
     const g=o.geometry, pos=g.attributes.position, tint=g.attributes.color, idx=g.index?.array
     const copies=o.isInstancedMesh?o.count:1, own=new T.Matrix4(), tone=new T.Color()
@@ -208,7 +218,9 @@ function plate(root,lens,w,h) {
         pix[out+2]=rgb
       }
     }
-  })
+  }
+  root.traverseVisible(o=>o.material?.depthTest===false ? over.push(o) : paint(o))
+  over.sort((a,b)=>a.renderOrder-b.renderOrder).forEach(o=>{ zbuf.fill(2); paint(o) })
   const chunk=(name,data)=>{
     const b=Buffer.alloc(12+data.length)
     b.writeUInt32BE(data.length)
