@@ -5,6 +5,8 @@ export const street = {
   water: true,
   horse: true,
   saturn: true,
+  widow: true,
+  baths: true,
 }
 export const on = {
   post: true,
