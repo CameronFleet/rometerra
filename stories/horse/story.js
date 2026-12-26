@@ -19,7 +19,7 @@ export const places = {
   pens:open('The voting pens',[-168,-327],[-205,-394],.297),
   path:open('The river path',[-324,-652],[-452,-785],Math.PI/2),
   bank:open('The swimming course',[-391,-651],[-495,-818],Math.PI/2),
-  bay:open('Rufus’s bay',[-375,-679],[-463,-802]),
+  bay:open('Rufus’s bay',[-375,-679],[-500,-803]),
   hall:large ? { name:'Cicero’s hall',...nearest(without(house,0,12)),yaw:house.yaw+Math.PI/2,radius:1.5 } :
     open('Cicero’s hall',[84,207],[84,207],-.524),
   gate:open('Porta Capena',[150,445],[253,573],.71),
