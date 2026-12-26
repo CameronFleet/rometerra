@@ -114,3 +114,23 @@ test('both answers of both deciding guests, and nobody shares a seat',async()=>{
     } finally { t.dispose() }
   }
 })
+test('pulling the picture sideways walks round him too, a tap on him only repeats his words',async()=>{
+  globalThis.innerWidth = 390; globalThis.innerHeight = 844
+  const t = start('first')
+  try {
+    assert.ok(await run(t,15,()=>t.world?.expected))
+    for (const [from,to] of [[120,300],[300,120]]) {
+      const was = t.world.facing
+      t.draw(.05)
+      t.city.press(from,560)(to,560,true,.2)
+      assert.ok(await run(t,3,()=>t.world.expected))
+      assert.notEqual(t.world.facing,was)
+    }
+    assert.equal(t.world.facing,'hall')
+    t.draw(.05)
+    t.city.press(255,600)(255,600,false,.1)
+    await run(t,.5)
+    assert.equal(t.world.guest,'rex')
+    assert.match(t.city.line[1],/brother/)
+  } finally { t.dispose() }
+})
