@@ -13,6 +13,8 @@ import { updateKits } from './kit-view.js'
 import { paintTop, TILE } from './ground.js'
 import { grain } from './look.js'
 import { elevation } from './geography.js'
+import { greatAt } from './great.js'
+import { deck } from './landmarks.js'
 import { stairThings, wallSteps, plantSteps, cityPlants } from './hill-kit.js'
 import { clearPlants } from './plants.js'
 import { plantGardens, buildGardens, updateGardens } from './garden-view.js'
@@ -57,7 +59,8 @@ export function* buildTerraces(scene, cut) {
 }
 // The height of what is drawn as ground: the strips lie over the jump in the ground behind a wall (view.js: the lens).
 const banked = new Map(), spot = (x, z) => (x + 4096) * 32768 + (z + 4096) * 2
-export const groundTop = (x, z) => Math.max(elevation(x, z), banked.get(spot(Math.round(x * 2) / 2, Math.round(z * 2) / 2)) ?? -1e3)
+// (And the raised floors of the gardens, which garden-view.js draws and nothing fades.)
+export const groundTop = (x, z) => Math.max(elevation(x, z) + (greatAt(x, z)?.kit ? deck(x, z) : 0), banked.get(spot(Math.round(x * 2) / 2, Math.round(z * 2) / 2)) ?? -1e3)
 function raise(banks) {
   banked.clear()
   for (const [a, b, c, d] of banks) {

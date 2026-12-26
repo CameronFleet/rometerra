@@ -1,0 +1,52 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+process.env.ROME_MAP = '2'
+const { solids, sightBlockers, bringNear, soften, RISE, FLOOR } = await import('../boom.js')
+const { great, greats, within, without } = await import('../great.js'), { cameraBoxes } = await import('../landmark-view.js')
+const { elevation } = await import('../geography.js'), { deck } = await import('../landmarks.js'), { groundTop } = await import('../hill-view.js')
+
+// Lucius disappeared at the foot of the Temple of Claudius (26 Dec): its garden lies 13 m over the street and covered him, and as boom.js takes
+// no box that ends below its building's floor, nothing knew that its walls stood in the way.
+test('no long wall of a great building is lost on the way to the lens', () => {
+  const lost = greats.filter((o) => !o.kit).flatMap((o) => cameraBoxes(o, o).filter((b) => !(b.h > 0) && Math.max(b.w, b.d) > 5).map((b) => o.id + ' ' + b.w.toFixed(0) + ' x ' + b.d.toFixed(0)))
+  assert.deepEqual(lost, [])
+})
+test('at the foot of the Temple of Claudius its terrace fades, in the garden it does not', () => {
+  const o = great.divusclaudius, index = solids(cameraBoxes(o, o), elevation), yaw = 0.42
+  const sees = (x, z, y, off, up) => sightBlockers(index, { x: x + Math.sin(yaw) * off, y: y + up, z: z + Math.cos(yaw) * off }, [0.95, 1.4, 1.85].map((h) => ({ x, y: y + h, z }))).size
+  for (const [x, z] of [[341, 236], [344, 238], [349, 240]]) for (const [off, up] of [[30, 10], [35, 9]]) assert.equal(sees(x, z, elevation(x, z), off, up), 1, x + ',' + z)
+  const { x, z } = without(o, 20, 50) // (the south walk: nothing but the low hedge behind him)
+  assert.equal(sees(x, z, o.base, 35, 9), 0)
+})
+test('the raised floor of a garden is ground to the lens', () => {
+  for (const o of greats.filter((o) => o.kit)) for (let u = -o.w / 2; u < o.w / 2; u += 7) for (let v = -o.d / 2; v < o.d / 2; v += 7) {
+    const { x, z } = without(o, u, v)
+    assert.ok(groundTop(x, z) >= elevation(x, z) + deck(x, z) - 0.01, o.id + ' ' + within(o, x, z).map((n) => n.toFixed(0)))
+  }
+})
+test('over steep ground the lens comes nearer along its own line and no higher than a third over its usual height', () => {
+  const o = { x: 3, y: 5, z: -2 }, eye = { x: 12, y: 47, z: 8 }, was = { ...eye }
+  bringNear(o, eye, RISE * FLOOR)
+  assert.ok(Math.abs(eye.y - o.y - RISE * FLOOR) < 1e-9)
+  for (const a of ['x', 'z']) assert.ok(Math.abs((eye[a] - o[a]) / (was[a] - o[a]) - (eye.y - o.y) / (was.y - o.y)) < 1e-9)
+  const low = { x: 20, y: 12, z: 20 }
+  assert.deepEqual(bringNear(o, { ...low }, RISE * FLOOR), low)
+})
+test('and softly: no dart, no swinging past, never under the ground, and on level ground nothing is touched', () => {
+  const o = { x: 0, y: 1.55, z: 0 }, far = { x: 0, y: 9, z: 35 }, near = { x: 0, y: 11.3, z: 10 }, s = {}, level = () => 0
+  assert.deepEqual(soften(s, o, { ...far }, false, 1 / 60, level), far)
+  let was = { ...far }, speed = 0, frames = 0
+  for (; frames < 120; frames++) {
+    const e = soften(s, o, { ...near }, true, 1 / 60, level), now = Math.hypot(e.y - was.y, e.z - was.z) * 60
+    assert.ok(Math.abs(now - speed) < 45, 'frame ' + frames + ': from ' + speed.toFixed(0) + ' to ' + now.toFixed(0) + ' m/s')
+    assert.ok(e.z <= was.z + 1e-6 && e.z > near.z - 0.3, 'past the place')
+    ;[was, speed] = [e, now]
+  }
+  assert.ok(Math.hypot(was.y - near.y, was.z - near.z) < 0.05, 'and it gets there')
+  for (let i = 0; i < 120; i++) was = soften(s, o, { ...far }, false, 1 / 60, level)
+  assert.deepEqual(was, far)
+  assert.equal(s.on, false)
+  const hill = (x, z) => (z > 12 ? 14 : 0), t = {}
+  soften(t, o, { ...far }, false, 1 / 60, hill)
+  for (let i = 0; i < 60; i++) { const e = soften(t, o, { ...near }, true, 1 / 60, hill); assert.ok(e.y >= hill(e.x, e.z) + 0.55, 'under the ground') }
+})

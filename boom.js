@@ -289,6 +289,40 @@ export function slideUp(origin, eye, floor = FLOOR) {
   return eye
 }
 
+// Ground behind him that is steeper than the usual tilt lifts the eye (view.js): over the wall of a terrace that was 44 m up. No higher than
+// `most` above him: it comes nearer instead, along the line on which it sees him, so that nothing can come between that wasn't there before.
+export const RISE = 1.3 // of the height it has on level ground
+export function bringNear(origin, eye, most) {
+  const k = most / Math.max(1e-6, eye.y - origin.y)
+  if (k > 0 && k < 1) for (const a of ['x', 'y', 'z']) eye[a] = origin[a] + (eye[a] - origin[a]) * k
+  return eye
+}
+// And softly, or it would dart off at every corner of such a wall: how steep and how far its line is goes to where it ought to be as on a
+// spring. s: { tilt, far, v, w }, kept from frame to frame. Under the ground (`top`) it never goes, but comes nearer. Away from such
+// ground (`steep` false) the spring settles and lets go.
+export const SPRING = 0.2 // seconds
+export function soften(s, origin, eye, steep, dt, top) {
+  const x = eye.x - origin.x, y = eye.y - origin.y, z = eye.z - origin.z, flat = Math.hypot(x, z), tilt = Math.atan2(y, flat), far = Math.hypot(flat, y)
+  if (s.tilt === undefined || dt <= 0 || (!steep && !s.on)) return Object.assign(s, { tilt, far, v: 0, w: 0, on: steep }), eye
+  const o = 2 / SPRING, k = o * dt, e = 1 / (1 + k + 0.48 * k * k + 0.235 * k * k * k)
+  for (const [q, v, to] of [['tilt', 'v', tilt], ['far', 'w', far]]) {
+    const d = s[q] - to, u = (s[v] + o * d) * dt
+    s[v] = (s[v] - o * u) * e
+    s[q] = to + (d + u) * e
+  }
+  s.on = steep || Math.abs(s.far - far) > 0.02 || Math.abs(s.tilt - tilt) > 0.001
+  const put = (l) => { const c = (Math.cos(s.tilt) * l) / Math.max(1e-6, flat); eye.x = origin.x + x * c; eye.y = origin.y + Math.sin(s.tilt) * l; eye.z = origin.z + z * c }
+  put(s.far)
+  const under = () => eye.y < top(eye.x, eye.z) + 0.6
+  if (under()) {
+    let l = s.far, bad = l
+    while (l > FLOOR && under()) put((l = Math.max(FLOOR, (bad = l) - 0.5)))
+    for (let i = 0; i < 5; i++) { const mid = (l + bad) / 2; put(mid); if (under()) bad = mid; else l = mid } // (to the centimetre, so that it slides and does not step)
+    put(l)
+  }
+  return eye
+}
+
 // A two-shot in the street: Lucius (a) and the person speaking (b), the speaker's face towards the lens, both
 // heads inside the part of the screen the panel leaves free. Every angle on Lucius's side of the pair is tried,
 // at several heights and lengths, against the buildings, the ground and the other people standing there.

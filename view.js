@@ -6,7 +6,7 @@ import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
 import { sight, reachOf } from './detail.js'
-import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults, LOOK, lookUp, lowBoom, contains, slab, HEAD, hides } from './boom.js'
+import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, bringNear, soften, RISE, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults, LOOK, lookUp, lowBoom, contains, slab, HEAD, hides } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
@@ -724,6 +724,7 @@ export function* createView(canvas, state) {
   let duo = null, // the street two-shot: { at, spot, px, pz, eye?, ... }
     back = null, // easing from the last pose: { pos, quat, left }
     raised = 0 // extra boom tilt beside a wall (boom.js raiseBoom)
+  const slope = {} // the lens over steep ground (boom.js soften)
   const idOf = (n) => (typeof n === 'string' ? n : n?.id)
   const standing = new Map() // look → { mesh, at, x, z }
   let castPlace = null,
@@ -1507,6 +1508,10 @@ export function* createView(canvas, state) {
         lift = Math.max(climb, groundTop(eye.x, eye.z) + 0.6 - eye.y)
       }
       if (lift > 0) eye.y += Math.min(lift, 40)
+      if (PLAN) {
+        bringNear(origin, eye, RISE * Math.max(FLOOR, length * Math.sin(Math.min(1.25, boom + raised)) + focus.y - origin.y))
+        soften(slope, origin, eye, terrainTilt > boom || climb > 0.01, still || initial ? 0 : dt, groundTop)
+      }
       camera.lookAt(focus)
       if (stare) camera.position.set(...stare.eye), camera.lookAt(...stare.at) // games
       const pose = stare ? { pos: camera.position.clone(), quat: camera.quaternion.clone() } : duo?.eye ? { pos: duo.eye, quat: duo.quat } : { pos: eye.clone(), quat: camera.quaternion.clone() }
@@ -1686,7 +1691,7 @@ export function* createView(canvas, state) {
       usual.z = p.z + Math.cos(bearing) * Math.cos(up) * far
       usual.y = floorY + 1.55 + Math.sin(up) * far
       sightBlockers(blockers, usual, chest, SIGHT.soft, great)
-      const hid = [...great].some((o) => !o.terrace && !o.house && (o.landmark || Math.max(o.w, o.d) >= 24))
+      const hid = [...great].some((o) => !o.terrace && !o.house && !o.landmark?.terraced && (o.landmark || Math.max(o.w, o.d) >= 24))
       since = hid ? Math.max(0, since) + dt : Math.min(0, since) - dt
       hidden = since > 0.35 || (hidden && since > -0.9) // (a moment's look before it goes up, a longer one before it goes back)
     } else (since = 0), (hidden = false)
@@ -1797,7 +1802,7 @@ export function* createView(canvas, state) {
         }
         // The one he is in (its hall, porch, court or steps) never fades: it opens before him, and no wider than that.
         const his = o.opens && isIn(o.landmark, p)
-        const want = seeing || (inside && !his) ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt)
+        const want = seeing || (inside && !his) ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt, o.landmark?.terraced ? 1.2 : SIGHT.hold) // (at the foot of a long terrace he comes by it again and again)
         ghost(o, his ? 1 : want, dt, initial)
         if (o.opens) {
           const open = his && want < 1 ? (holding.has(o) ? 2 : 1) : 0, was = o.opens.value
