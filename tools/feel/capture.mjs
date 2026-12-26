@@ -144,8 +144,50 @@ async function play(width,height) {
     writeFileSync(path,jpeg)
   }
 
+  // FEEL_STREET=1: like a player without help. He follows the pin: a tap on the street ahead, again and again, and a turn of the picture when the way
+  // lies behind him. Before that the strip must say what to do without a "Go", and the arrow or the pin must be there.
+  const street=!!process.env.FEEL_STREET, walked=[]
+  const walk=async()=>{
+    const from=Date.now()
+    let taps=0,turns=0,seen=null,still=0,was=null
+    for (;;) {
+      const w=await page.evaluate(async()=>{
+        const v=window.__feel?.visit
+        if (!v || v.here) return {here:true}
+        const {journey}=await import('/roads.js'),{lookAhead}=await import('/movement.js')
+        const text=q=>{const e=document.querySelector(q) ; return e?.getClientRects().length ? e.innerText.replace(/\n+/g,' / ') : ''}
+        const way=journey(v.p,v.at,.39)
+        let best=null
+        for (const ahead of [16,12,9,6,4]) {
+          const q=way?.length ? lookAhead(v.p,way,ahead) : null
+          if (!q) break
+          const [x,y,z]=v.view.screen(q,0)
+          if (z>0 && z<1 && x>16 && x<innerWidth-16 && y>90 && y<innerHeight-90 && document.elementFromPoint(x,y)?.tagName==='CANVAS') { best={x,y} ; break }
+        }
+        return {p:[v.p.x,v.p.z],at:[v.at.x,v.at.z],m:Math.hypot(v.p.x-v.at.x,v.p.z-v.at.z),best,way:!!way,strip:text('#trail'),arrow:!!document.querySelector('#bearing')?.getClientRects().length,moving:document.body.classList.contains('moving')}
+      })
+      if (w.here) break
+      if (!seen) {
+        seen=w
+        if (!w.way) throw Error('No way to the pin of '+last)
+        if (/\bGo\b/.test(w.strip.split(' / ').at(-1))) throw Error('Still a Go: '+w.strip)
+        if (!w.arrow && w.m>12) throw Error('No arrow to '+last+' at '+Math.round(w.m)+' m')
+        await shot({step:last+'-way',index:0})
+      }
+      still=was && Math.hypot(w.p[0]-was[0],w.p[1]-was[1])<.4 ? still+1 : 0
+      was=w.p
+      if (still>14) throw Error('He does not get on towards '+last+' at '+w.p.map(Math.round)+' for '+w.at.map(Math.round))
+      if (w.best && still<4) { taps++ ; await page.touchscreen.tap(Math.round(w.best.x),Math.round(w.best.y)) }
+      else { turns++ ; const y=Math.round(height*.45) ; await page.mouse.move(width*.3,y) ; await page.mouse.down() ; await page.mouse.move(width*.3+90,y,{steps:4}) ; await page.mouse.up() }
+      progress=Date.now()
+      if (Date.now()-from>230000) throw Error('Too long on the way to '+last)
+      await page.waitForTimeout(650)
+    }
+    if (seen) { walked.push([last,Math.round(seen.m),Math.round((Date.now()-from)/1000)]) ; console.log(elapsed(),device,'walked',Math.round(seen.m),'m by the street to',last,'in',Math.round((Date.now()-from)/1000),'s,',taps,'taps,',turns,'turns |',seen.strip.slice(0,120)) }
+  }
   const go=async()=>{
-    await advance()
+    if (street) await walk()
+    else await advance()
     if (adapter.crossing) {
       await page.waitForTimeout(550)
       return
@@ -173,6 +215,7 @@ async function play(width,height) {
         }
       },[saveKey,raw])
     }
+    if (!street) await page.addInitScript(()=>{window.__go=true}) // (the old button, for the plays that aren't about the way)
     await page.goto(url+'/?hour=11&map=2',{waitUntil:'domcontentloaded'})
     await page.locator(resumed ? '#begin' : adapter.start || '#begin').tap({timeout:28000})
     await page.waitForSelector('#welcome',{state:'detached'})
@@ -198,6 +241,7 @@ async function play(width,height) {
       await page.locator('#mapSearch').fill(story.actors[story.start.contact].name || story.name)
       await tap('[data-act="mapfocus extra:story:'+id+'"]')
       await tap('[data-act="storyContact '+id+'"]')
+      if (street) await page.locator('#advance:visible',{hasText:'Talk'}).tap({timeout:20000}) // (he stands beside the contact)
       await page.locator('[data-act="storyStart '+id+'"]').first().waitFor({timeout:45000}) // (the walk there)
       await tap('[data-act="storyStart '+id+'"]')
     }
