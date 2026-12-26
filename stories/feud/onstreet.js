@@ -22,7 +22,7 @@ function bout(id, health, phases) {
 }
 
 const tilt = (g, x) => { g.rotation.x = x; return g }
-// The laundry on the Quirinal: a wash house with a door of slats, shut from outside.
+// The laundry on the Quirinal: a wash house, its door open on the yard.
 function washhouse(g) {
   const wall = 0xd9a06a, foot = 0x8d3a26
   box(g, wall, 0, 1.6, -1.3, 4, 3.2, .2)
@@ -43,10 +43,16 @@ function washhouse(g) {
   box(g, oak, -5, 1.3, 1.7, .12, 2.6, .12)
   for (const [i, c] of [0xf7efdc, 0xd86a4b, 0x5d8fa8, 0xf1c35e].entries()) box(g, c, -2.6 - .6 * i, 2.05 - .04 * i, 1.58 + .04 * i, .46, .75, .03)
 }
-function slats(g) {
-  for (let i = 0; i < 6; i++) box(g, i % 2 ? 0x7b4c2b : 0x8e5a34, -.72 + .29 * i, 1.42, 1.3, .28, 2.84, .08)
-  for (const y of [.6, 2.2]) box(g, 0x4c2c22, 0, y, 1.37, 1.72, .14, .06)
-  box(g, pale, 0, 1.35, 1.44, 2.1, .16, .1).rotation.z = .1 // the bar somebody put across it
+// The drying yard before it, on open ground: rails low enough to see who is shut in, and a gate with a bar across it.
+function yard(g) {
+  for (const s of [-1, 1]) {
+    for (const y of [.35, .72, 1.09]) { box(g, 0x8e5a34, s * 1.9, y, 2.4, .08, .12, 2.1); box(g, 0x8e5a34, s * 1.4, y, 3.4, 1, .12, .08) }
+    for (const [x, z] of [[1.9, 1.5], [1.9, 3.4], [.9, 3.4]]) box(g, 0x4c2c22, s * x, .62, z, .14, 1.24, .14)
+  }
+}
+function gate(g) {
+  for (let i = 0; i < 6; i++) box(g, i % 2 ? 0x7b4c2b : 0x8e5a34, -.7 + .28 * i, .58, 3.4, .2, 1.06, .07)
+  box(g, pale, 0, .8, 3.5, 2.3, .16, .1).rotation.z = .06 // the bar somebody put across it
 }
 const rut = g => {
   box(g, 0x6a4a33, 0, .015, .3, 4, .03, .5)
@@ -104,8 +110,8 @@ function decree(g, whole) {
 }
 
 // The same two at each of their places. Whoever stands there leaves as `then` says: he runs, or is gone when nobody looks.
-const pair = (where, from, to, one, two, then) => Object.fromEntries([['red', 'Red', 'clodian', one], ['blue', 'Indigo', 'milonian', two]].map(([key, name, look, spot]) =>
-  [key + where, { name, look, stays: at => at < from ? null : at < to ? spot : at < to + 30 ? then : null }]))
+const pair = (where, from, to, one, two, then) => Object.fromEntries([['red', 'Red', 'clodian', one], ['blue', 'Indigo', 'milonian', two]].map(([key, name, look, spot], i) =>
+  [key + where, { name, look, stays: at => at < from ? null : at < to ? spot : at < to + 30 ? then?.[i]?.x ? then[i] : then : null }]))
 const family = f => f.seat !== 'chest'
 export const script = {
   name: 'The Feud',
@@ -117,21 +123,22 @@ export const script = {
     ...pair('', 0, 30, { x: -25.6, z: -18.6 }, { x: -22.2, z: -18.4 }, 'gone'),
     ...pair('Road', 50, 90, { x: -86.4, z: -207, look: { x: -84, z: -206 } }, { x: -84, z: -206, look: { x: -86.4, z: -207 } }, null),
     ...pair('Bridge', 90, 130, { x: -338, z: 64 }, { x: -335.4, z: 65.8 }, 'gone'),
-    ...pair('Market', 160, Infinity, { x: -205.8, z: 219.2 }, { x: -200.2, z: 219.2 }),
-    flavia: { name: 'Flavia', city: 'flavia' },
+    ...pair('Market', 160, 180, { x: -206, z: 226.2 }, { x: -200, z: 226.2 }, [{ x: -207.8, z: 210.6 }, { x: -204.8, z: 210.4 }]), // (and in the end behind Flavia, where the lens sees them)
     septimus: { name: 'Septimus', city: 'septimus' },
     // The two he lets out come along until the last cart, and wait for him in the market.
-    laundress: { name: 'Laundress', look: 'nia:laundress', stays: at => at < 50 ? { x: 9.6, z: -292.4, yaw: 0 } : at < 150 ? 'with' : at < 160 ? { x: -308.4, z: 114.6 } : { x: -208.4, z: 224.4 } },
-    boy: { name: 'Boy', look: 'runner:boy', size: .74, stays: at => at < 50 ? { x: 8.5, z: -291.9, yaw: 0 } : at < 150 ? 'with' : at < 160 ? { x: -308, z: 116.6 } : { x: -207.6, z: 226.6 } },
+    laundress: { name: 'Laundress', look: 'nia:laundress', stays: at => at < 50 ? { x: 23.6, z: -281.2, yaw: 0 } : at < 150 ? 'with' : at < 160 ? { x: -308.4, z: 114.6 } : { x: -209.6, z: 214.2 } },
+    boy: { name: 'Boy', look: 'runner:boy', size: .74, stays: at => at < 50 ? { x: 22.3, z: -281.1, yaw: 0 } : at < 150 ? 'with' : at < 160 ? { x: -308, z: 116.6 } : { x: -210.8, z: 215.6 } },
     clerk: { name: 'Clerk', look: 'scribe', stays: at => at < 90 ? null : at < 130 ? { x: -342.4, z: 70 } : { x: -302.4, z: 116 } },
     goodwife: { name: 'Goodwife', look: 'livia:goodwife', stays: at => at < 90 ? null : at < 130 ? { x: -345, z: 71.6 } : { x: -299.6, z: 113 } },
     fuller: { name: 'Fuller', look: 'fuller', stays: at => at < 90 ? null : at < 130 ? { x: -343.4, z: 74 } : { x: -308.6, z: 112.2 } },
     sawyer: { name: 'Sawyer', look: 'porter:salt', stays: at => at < 90 ? null : { x: -305.6, z: 134 } },
-    wright: { name: 'Wheelwright', look: 'murrius:tollman', stays: at => at < 160 ? null : at < 180 ? { x: -203, z: 220.6 } : 'gone' },
-    // Flavia waits in the market for the showdown. (In the Forum she is the city's own.)
-    host: { name: 'Flavia', look: 'flavia', instead: 'flavia', stays: at => at >= 160 ? { x: -205.2, z: 226 } : null },
-    fish: { name: 'Fish seller', look: 'vendor:fishwife', stays: at => at >= 160 ? { x: -198.4, z: 225.6 } : null },
-    guard: { name: 'Watchman', look: 'soldier', stays: (at, f) => at >= 160 && !family(f) ? { x: -196.6, z: 223.4 } : null },
+    wright: { name: 'Wheelwright', look: 'murrius:tollman', stays: at => at < 160 ? null : at < 180 ? { x: -203, z: 227.6 } : 'gone' },
+    // Flavia waits in the market for the showdown. (In the Forum she is the city's own, and named after this one: the lens takes the
+    // first Flavia of this list who is there, and the city's always is.)
+    host: { name: 'Flavia', look: 'flavia', instead: 'flavia', stays: at => at >= 160 ? { x: -206, z: 214 } : null },
+    flavia: { name: 'Flavia', city: 'flavia' },
+    fish: { name: 'Fish seller', look: 'vendor:fishwife', stays: at => at >= 160 ? { x: -202.2, z: 213.6 } : null },
+    guard: { name: 'Watchman', look: 'soldier', stays: (at, f) => at >= 160 && !family(f) ? { x: -200, z: 214.6 } : null },
   },
   items: {
     receipts: { name: 'Two receipts', icon: 'scroll', from: 30, until: 170, about: 'One from Red, one from Indigo. The same wheel is on both.' },
@@ -142,8 +149,8 @@ export const script = {
     'The neighbours take turns now. Who’s on till supper? “Me,” says the fish seller. “Mind my fish. I’ll mind your street.”',
   things: {
     board: { at: { x: -24, z: -20.4 }, parts: [{ until: 30, draw: g => decree(g, false) }, { from: 30, draw: g => decree(g, true) }] },
-    house: { at: { x: 9, z: -292.2 }, parts: [{ draw: washhouse }, { until: 50, draw: slats }] },
-    door: { tall: 3.6, at: { x: 9, z: -289.4 }, face: { x: 9, z: -291 }, reach: 1.6 },
+    house: { at: { x: 23, z: -283.4 }, parts: [{ draw: washhouse }, { draw: yard }, { until: 50, draw: gate }] },
+    door: { tall: 2.2, at: { x: 23, z: -278.4 }, face: { x: 23, z: -280 }, reach: 1.6 },
     road: { at: { x: -70, z: -222 }, parts: [
       { draw: rut }, { until: 60, draw: wagon(true) }, { from: 60, draw: wagon(false) }, { from: 80, draw: bands },
     ] },
@@ -158,7 +165,7 @@ export const script = {
     wagon: { at: { x: -305, z: 113 }, parts: [{ until: 150, draw: last(false) }, { from: 150, draw: last(true) }] },
     axle: { tall: 2.4, at: { x: -305, z: 115.2 }, face: { x: -305, z: 113 }, reach: 1.7 },
     chest: { at: { x: -301.2, z: 113.6, yaw: -.4 }, parts: [{ from: 90, draw: chest }] },
-    tollcart: { at: { x: -203, z: 217.8 }, parts: [{ from: 160, draw(g) { tollCart(g) } }] },
+    tollcart: { at: { x: -203, z: 224.8 }, parts: [{ from: 160, draw(g) { tollCart(g) } }] },
   },
   beats: [
     { steps: ['heels', 'pin'], who: 'crier', verb: 'Talk', goal: 'Talk to the crier',
@@ -185,8 +192,8 @@ export const script = {
         ['Flavia', 'She’s on the Quirinal, the hill to the north. Go and see.'],
       ], buttons: [['Up to the Quirinal', 'on']], proof: plain('receipts') },
     { steps: ['shutter'], thing: 'door', place: 'The laundress’s house', verb: 'Lever', goal: 'Find the laundress on the Quirinal',
-      near: ['Boy', 'We’re shut in! Get the bar off the door!'], within: 20,
-      work: { label: 'Levering the door open', seconds: 2.6 }, proof: plain('shutter'),
+      near: ['Boy', 'We’re shut in! Get the bar off the gate!'], within: 20,
+      work: { label: 'Levering the bar off the gate', seconds: 2.6 }, proof: plain('shutter'),
       after: [
         ['Laundress', 'I said shut up the house. I was still in it!'],
         ['Boy', 'I saw who did it. One nail out of his heel.'],
@@ -263,7 +270,7 @@ export const script = {
         ['Wheelwright', 'New road. New toll. Who’s going to stop me?'],
       ], buttons: [['I am', 'on']], proof: plain('crowd') },
     { steps: ['toll'], who: 'wright', place: 'River Cattle Market', verb: 'Fight', goal: 'Stop the wheelwright',
-      room: { x: -203, z: 222, r: 7 }, start: 'Tap him to fight · walk clear of the red',
+      room: { x: -203, z: 229, r: 7 }, start: 'Tap him to fight · walk clear of the red',
       fight: () => {
         const def = bout('toll', [62], [
           { at: .67, moves: ['charge', 'sweep'], say: 'He swings right round. Get back from him.' },
