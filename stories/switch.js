@@ -1,6 +1,6 @@
 export const on = {
   post: true,
-  breakfast: false,
+  breakfast: true,
   saturn: true,
   feud: false,
   water: true,
