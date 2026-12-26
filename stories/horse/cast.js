@@ -24,10 +24,24 @@ export const pilum = parent => { const g = group(parent); painted(g,pilumGeometr
 export const straw = (parent,x,z) => { const g = group(parent,x,0,z); painted(g,targetGeometry()); return g }
 
 export const soldier = (parent,x,z,model='soldier') => person(parent,model,x,z,{ head:'montefortino' })
-// The missing groom: slight, sunburnt, always in the same grey tunic.
+// The missing groom: slight, sunburnt, always in the same rust-red tunic.
 export const groom = (parent,x,z,o={}) => {
   const rig = person(parent,'runner',x,z,o.kit)
   rig.g.name = 'groom'
+  // Half of Rome's errand boys wear the same teal. His is dyed rust, folds and all.
+  rig.g.traverse(m=>{
+    const old = m.isMesh && m.geometry.attributes.color
+    if (!old) return
+    const c = old.clone()
+    let dyed = false
+    for (let i=0;i<c.count;i++) if (c.getZ(i)>c.getX(i)*1.3) {
+      c.setXYZ(i,Math.min(1,c.getZ(i)*1.35),c.getZ(i)*.36,c.getZ(i)*.16)
+      dyed = true
+    }
+    if (!dyed) return
+    m.geometry = m.geometry.clone()
+    m.geometry.setAttribute('color',c)
+  })
   if (o.cloak) rig.cloak = cloak(rig.g,0,1.08,-.27)
   return rig
 }

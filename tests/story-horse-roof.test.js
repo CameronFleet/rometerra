@@ -111,3 +111,15 @@ test('through the real runtime: dragged to the light, then let go, and tapped',a
     assert.equal(trial.world.drill.bruises,0)
   } finally { trial.dispose() }
 })
+test('the street’s big ring goes out when a scene begins',async()=>{
+  const { mount } = await import('../stories/horse/world.js'), T = await import('three')
+  const scene = new T.Scene(), own = new T.Group(), rome = new T.Group()
+  const flag = new T.Mesh(new T.RingGeometry(.67,.84,16),new T.MeshBasicMaterial({ color:0xffe067 }))
+  scene.add(flag,rome)
+  rome.add(own)
+  const a = story.actions.find(a=>a.id==='swim')
+  const world = mount({ s:{ quests:{ 'st-horse':{ at:a.at,flags:{} } } },data:{},scene:own,hero:{ ...places.bank },floor:()=>0,
+    clearing:()=>()=>{},prompt(){},sound(){},camera:{ hold(){},release(){} } })
+  assert.equal(flag.visible,false)
+  world.dispose()
+})

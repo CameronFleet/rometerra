@@ -49,8 +49,29 @@ function letter(parent) {
   return g
 }
 
+// Cicero's own rooms come late, or on the small map not at all. This one is
+// there from the first frame, so nothing changes behind the four of them.
+function room(root) {
+  const plaster = 0xd2a263, dado = 0x7a2f26, high = 5.8, l = -1.88, r = 2.3, back = -1.85, deep = 7.4
+  box(root,0xcdb68c,(l+r)/2,-.02,back+deep/2,r-l,.05,deep)
+  for (let i=1;i<7;i++) box(root,0xa98f66,(l+r)/2,.007,back+i*1.05,r-l,.006,.03)
+  const wall = (x,z,w,turn)=>{
+    const g = group(root,x,0,z)
+    g.rotation.y = turn
+    box(g,plaster,0,high/2,-.06,w,high,.12)
+    box(g,dado,0,.5,.005,w,1,.02)
+    box(g,0xefd9a0,0,1.03,.01,w,.06,.03)
+    box(g,dado,0,3.2,.005,w,.1,.02)
+    return g
+  }
+  const far = wall((l+r)/2,back,r-l+.2,0)
+  for (const x of [-1.25,0,1.25]) { box(far,0xe6c487,x,2.1,.008,.95,1.7,.012); box(far,0x9c3a2c,x,2.1,.014,.82,1.56,.012) }
+  for (const g of [wall(l,back+deep/2,deep,Math.PI/2),wall(r,back+deep/2,deep,-Math.PI/2)])
+    for (let i=0;i<4;i++) { box(g,0xe6c487,-2.7+1.7*i,2.1,.008,1.2,1.7,.012); box(g,0x2f6b66,-2.7+1.7*i,2.1,.014,1.06,1.56,.012) }
+}
 export function hall(ctx,place) {
-  const view = frame(ctx,place,{ clear:3.4 }), { root } = view
+  const view = frame(ctx,place,{ clear:4.6,lift:.14 }), { root } = view
+  room(root)
   table(root)
   const hero = person(root,'hero',-.95,.62), numerius = person(root,'eques',-.5,-1.0), lad = groom(root,1.22,.35,{ cloak:true })
   const eros = person(root,'hilarus',.5,-1.0)
@@ -77,15 +98,13 @@ export function sealWax(ctx,place) {
   })
   const colour = (m,k) => { m.material.color.setHex(wax).lerp(new m.material.color.constructor(warm),k); m.material.emissive.setHex(0x9a2408).multiplyScalar(k*.55) }
   return acts(ctx,'wax',view,[
-    { name:'tile',pin:()=>at(tile,V(.0,.06,.27)),line:'That seal sits rather high. Warm it from below.',time:.8,sound:'tap',
-      say:['Numerius','His letters put him near Formiae.'] },
-    { name:'left',pin:()=>at(pack,V(-.3,.16,.08)),line:'Rock it left. The wax is still dark there.',time:1,sound:'fire' },
-    { name:'right',pin:()=>at(pack,V(.3,.16,.08)),line:'Now the other side is dark.',time:1,sound:'fire',
-      say:['Eros','There. It’s giving.',1.8] },
-    { name:'flap',pin:()=>at(pack.flap,V(0,-.3,.09)),line:'It’s soft. Lift the edge.',time:.9,sound:'miss' }
-  ],{ who:'Eros',opening:['Numerius','Cicero’s away. This has to find him.'],
-    decoys:[{ name:'early',when:'left',pin:()=>at(pack,V(.3,.16,.08)),wrong:'Left first. That half is still dark.' },
-      { name:'again',when:'right',pin:()=>at(pack,V(-.3,.16,.08)),wrong:'That half’s soft already. Rock it the other way.' }],
+    { name:'tile',pin:()=>at(tile,V(.0,.06,.27)),line:'Slide the hot tile under the seal.',time:.8,sound:'tap' },
+    { name:'left',pin:()=>at(pack.seal,V(-.09,0,.05)),line:'Warm the left half of the seal first.',time:1,sound:'fire' },
+    { name:'right',pin:()=>at(pack.seal,V(.09,0,.05)),line:'Now the right half. It’s still dark.',time:1,sound:'fire' },
+    { name:'flap',pin:()=>at(pack.flap,V(0,-.3,.09)),line:'All soft. Lift the flap.',time:.9,sound:'miss' }
+  ],{ who:'Eros',opening:['Numerius','Cicero’s near Formiae. This has to find him.'],
+    decoys:[{ name:'early',when:'left',pin:()=>at(pack,V(.36,.16,.08)),wrong:'Left half first. It’s still dark.' },
+      { name:'again',when:'right',pin:()=>at(pack,V(-.36,.16,.08)),wrong:'That half’s soft already. Now the right one.' }],
     draw(n,t) {
       const a = part(n,1), b = part(n,2), c = part(n,3), d = part(n,4)
       hero.g.rotation.y = 2.0

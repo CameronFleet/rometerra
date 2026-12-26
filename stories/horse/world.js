@@ -13,6 +13,16 @@ const scenes = { fall,pila,roof,altar,pens,prints,swim,tonic,stew,wax:sealWax,li
   lesson:(ctx,at)=>lesson(ctx,at,closing),
   spar:ctx=>contest(ctx,'spar'),scout:ctx=>contest(ctx,'scout'),bassus:ctx=>contest(ctx,'bassus') }
 
+// A scene can begin on the last step of a walk. The street is then no longer
+// drawn anew, and the walk's own big ring stays lying on the ground. Put it out.
+// The street lights it again by itself on the next walk.
+function clean(ctx) {
+  let top = ctx.scene
+  while (top.parent) top = top.parent
+  for (const m of top.children)
+    if (m.geometry?.type==='RingGeometry' && [0xffe067,0x9d370e].includes(m.material.color?.getHex())) m.visible = false
+}
+
 export function mount(ctx) {
   const { id,goal } = actions.find(a=>a.at===(ctx.data.at ?? ctx.s.quests['st-horse'].at))
   const at = places[goal.place]
@@ -23,6 +33,7 @@ export function mount(ctx) {
     if (part || distance(ctx.hero,at)>at.radius+1.5) return
     if (fights.includes(id)) ctx.hero.at(at.x,at.z)
     part = scenes[id](ctx,at)
+    clean(ctx)
   }
   // Already there: the first drawn frame has this step's own camera.
   // A ring can only start once the runtime knows this world.
@@ -36,7 +47,7 @@ export function mount(ctx) {
     get drill() { return part?.drill },
     get view() { return part?.view },
     hitTest:(name,p)=>part?.hitTest?.(name,p),
-    tick(dt) { build(); part?.tick?.(dt) },
+    tick(dt) { build(); if (part) clean(ctx); part?.tick?.(dt) },
     drag:p=>part?.drag?.(p),
     tap:hit=>part?.tap?.(hit),
     dispose:()=>part?.dispose()

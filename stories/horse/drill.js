@@ -241,25 +241,32 @@ export function pens(ctx,place) {
 }
 
 // One wet pair at every fork, among the dusty ones.
-const forks = [[-.85,.05,.9],[.8,-.9,0],[0,.92,-.88]]
+const forks = [[-.75,.1,1],[.75,-1,-.1],[-.55,.95,.2]]
+// He waits a good step short of each fork, on the other side, so that he never hides it.
+const waits = [.75,-.8,.85,-.3]
 export function prints(ctx,place) {
   const view = frame(ctx,place,{ clear:5.6 }), { root } = view
-  const hero = person(root,'hero',.5,2.9), z = i => .1-3*i
+  const hero = person(root,'hero',.75,1.7), z = i => .1-3*i
   const pairs = forks.map((list,i)=>list.map((x,j)=>print(root,x,z(i),!j,j?.5-.9*(j%2):.12)))
+  for (const [g] of pairs) {
+    // Wet earth all round it.
+    g.scale.setScalar(1.35)
+    const m = shape(g,new CylinderGeometry(.42,.42,.006,20),0x7d6a45,0,-.006,.08)
+    m.scale.set(.85,1,1.1)
+  }
   for (let i=0;i<9;i++) shape(root,new SphereGeometry(.1+.03*(i%3),7,5),0x9a8a68,((i*53)%40)/10-2,.03,2.4-i*1.25)
   for (const i of [0,1,2]) for (const s of [-1,1]) {
-    const g = group(root,s*1.95,0,z(i)-.8)
+    const g = group(root,s*2.3,0,z(i)-.8)
     for (let j=0;j<5;j++) { const b = box(g,j%2?0x6f8f45:0x587a38,(j-2)*.07,.28,0,.035,.6,.03); b.rotation.z = (j-2)*.17 }
   }
   const drops = Array.from({ length:3 },()=>shape(root,new SphereGeometry(.045,7,5),0x67b9d3,0,-1,0))
-  const words = ['One pair is wet. Which way did he go?','Again. Look for the dark ones.','Last fork. Still dripping.']
-  return acts(ctx,'prints',view,['first','second','third'].map((name,i)=>({ name,quiet:true,pin:()=>[forks[i][0],.08,z(i)+.05],line:words[i],time:1,sound:'water',
-    say:i===0 ? ['Lucius','Boots full of water, and he kept running.',2.4] : undefined })),{
+  const words = ['One pair is wet. Which way did he go?','Boots full of water. Follow the wet pair.','Last fork. Still dripping.']
+  return acts(ctx,'prints',view,['first','second','third'].map((name,i)=>({ name,flat:true,pin:()=>[forks[i][0],.1,z(i)+.1],line:words[i],time:1,sound:'water' })),{
     who:'Lucius',
     decoys:['first','second','third'].flatMap((when,i)=>[1,2].map(j=>({ name:'dry-'+when+'-'+j,when,pin:()=>[forks[i][j],.08,z(i)+.05],wrong:'Dry and dusty. Somebody else.' }))),
     draw(n,t) {
       const i = Math.min(2,Math.floor(n)), k = n>=3 ? 1 : ease(n-i)
-      const from = i ? [forks[i-1][0],z(i-1)+.2] : [.5,2.9], to = [forks[i][0],z(i)+.2]
+      const from = [waits[i],z(i)+1.6], to = [waits[i+1],z(i+1)+1.6]
       const x = mix(from[0],to[0],k), y = mix(from[1],to[1],k)
       hero.g.position.set(x,0,y)
       hero.g.rotation.y = Math.PI-Math.atan2(to[0]-from[0],from[1]-to[1])*Math.sin(Math.PI*Math.min(1,k*1.2))
@@ -267,7 +274,7 @@ export function prints(ctx,place) {
       hero.head.rotation.x = .4
       pairs.forEach((row,j)=>row.forEach(g=>g.visible = j<=i))
       drops.forEach((m,j)=>{ const u = (t*.9+j/3)%1; m.position.set(forks[i][0]+.1*(j-1),ctx.still?-1:.28-.26*u*u,z(i)+.1) })
-      view.shot(0,.7,y-1.15,3.1,4.6,V(0,5.3,4.1))
+      view.shot(0,.7,y-1.1,3.1,4.6,V(0,5.3,4.1))
     },
     ending:()=>({ seconds:1.2,lines:[{ at:0,who:'Lucius',text:'Straight for the river.' }] })
   })

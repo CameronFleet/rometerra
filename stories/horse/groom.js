@@ -7,8 +7,8 @@ import { arms, at, bag, bay, bowl, cloak, gold, groom, handAt, oak, paper, red, 
 // somebody is sitting on it. The sheet of water lies over the level bank.
 const near = 2.35, far = -4.7
 export function swim(ctx,place) {
-  const view = frame(ctx,place,{ clear:8.5,lift:.12 }), { root } = view
-  const sheet = box(root,water,0,-.03,-4.2,18,.06,13)
+  const view = frame(ctx,place,{ clear:11,lift:.34 }), { root } = view
+  const sheet = box(root,water,0,-.19,-4.2,18,.38,13)
   sheet.material.roughness = .25
   for (let i=0;i<34;i++) box(root,i%2?0x72c3d4:0x56afc4,((i*37)%140)/10-7,.006,1.9-i*.36,.9+.1*(i%4),.012,.05)
   for (const s of [-1,1]) for (let i=0;i<7;i++) {
@@ -29,7 +29,7 @@ export function swim(ctx,place) {
   return acts(ctx,'swim',view,[
     { name:'steps',flat:true,pin:()=>[.8,.12,2.1],line:'Down the steps. It’s January.',time:1.1,sound:'water' },
     { name:'buoy',pin:()=>at(buoy,V(-.1,.35,.1)),line:'Swim to the red marker.',time:1.5,sound:'water' },
-    { name:'raft',flat:true,pin:()=>at(raft,V(-1.0,.15,.2)),line:'He’s on the raft. Climb up.',time:1.5,sound:'water',
+    { name:'raft',flat:true,pin:()=>at(raft,V(.12,.1,.8)),line:'He’s on the raft. Climb up.',time:1.5,sound:'water',
       say:['Groom','Have they sent you to fetch me?'] },
     { name:'cloak',pin:()=>at(lad.g,V(0,1.25,.4)),line:'He’s blue. Put his cloak round him.',time:.9,sound:'miss',
       say:['Lucius','I was sent for the horse.'] },
@@ -38,7 +38,7 @@ export function swim(ctx,place) {
       const a = part(n,1), b = part(n,2), c = part(n,3), d = part(n,4), e = part(n,5), wave = .035*Math.sin(t*1.8)
       raft.position.set(0,.06+wave,mix(far,.35,e))
       raft.rotation.z = .02*Math.sin(t*1.4)
-      const z = mix(mix(mix(3,1.35,a),-1.05,b),far+.95,Math.min(1,c*1.25)), x = mix(mix(0,-.35,b),-.55,c)
+      const z = mix(mix(mix(3,1.35,a),-1.05,b),far+.95,Math.min(1,c*1.25)), x = mix(mix(0,-.85,b),-.55,ease((c-.75)/.25))
       const out = ease((c-.75)/.25), swim = n>0 ? ease(n)*(1-out) : 0, kick = Math.sin(t*5.5)*swim
       hero.g.position.set(x,mix(mix(.12,-.95,Math.min(1,a*1.2))+.04*kick,raft.position.y+.12,out),mix(z,raft.position.z+.25,out))
       hero.g.rotation.y = mix(Math.PI,.15+1.0*(1-e),out)
@@ -86,10 +86,15 @@ export function tonic(ctx,place) {
   const flames = [0,1,2].map(i=>{ const m = shape(fire,new SphereGeometry(.11,8,6),[0xff7a1c,0xffb23a,0xffe08a][i],(i-1)*.1,.34,0); m.material.emissive.setHex(0xd65a10); return m })
   const cup = bowl(root,0x6f9a4a), steam = Array.from({ length:4 },()=>shape(root,new SphereGeometry(.05,7,5),0xf4f7f2,0,0,0))
   for (const m of steam) { m.material.transparent = true; m.material.opacity = .5 }
+  // It stands ready on a stool in front, where nobody hides it.
+  const stool = group(root,-.28,0,.92)
+  box(stool,0x8a5a34,0,.56,0,.5,.07,.42)
+  for (const x of [-.17,.17]) box(stool,oak,x,.27,0,.07,.54,.32)
+  cup.scale.setScalar(1.35)
   const leaves = [0,1,2].map(i=>{ const m = shape(cup,new SphereGeometry(.035,7,5),0x3f7a35,(i-1)*.05,.06,.02*i); m.scale.y = .3; return m })
   const note = paper(root,.46,.34)
   return acts(ctx,'tonic',view,[
-    { name:'cup',pin:()=>at(cup,V(.03,.05,.1)),line:'Take the medic’s mint tonic.',time:.8,sound:'tap',
+    { name:'cup',pin:()=>at(cup,V(.03,.05,.1)),line:'Take the medic’s mint tonic from the stool.',time:.8,sound:'tap',
       say:['Medic','He swam the course in his boots. In January.',2.2] },
     { name:'hands',pin:()=>at(lad.g,V(0,1.05,.5)),line:'Close his fingers round the cup.',time:.9,sound:'tap',
       say:['Groom','I’d rather take my chances with the men on the road.',2.6] },
@@ -109,8 +114,8 @@ export function tonic(ctx,place) {
       arms(lad,mix(-.75,-1.0,b)+cold,mix(-1.2,-1.05,b))
       if (n>1.7) lad.limbs[2].rotation.x = mix(-1.0,-1.45,1-c)
       lad.head.rotation.x = .25*(1-b)
-      const from = handAt(medic,2), mid = handAt(hero,0), to = at(lad.g,V(.02,1.12,.5))
-      cup.position.set(mix(mix(from[0]+.08,mid[0],a),to[0],b),mix(mix(from[1]+.08,mid[1]+.06,a),to[1],b),mix(mix(from[2]+.16,mid[2],a),to[2],b))
+      const from = at(stool,V(0,.67,0)), mid = handAt(hero,0), to = at(lad.g,V(.02,1.12,.5))
+      cup.position.set(mix(mix(from[0],mid[0]+.06,a),to[0],b),mix(mix(from[1],mid[1]+.06,a),to[1],b),mix(mix(from[2],mid[2]+.04,a),to[2],b))
       steam.forEach((m,i)=>{ const u = (t*.5+i/4)%1; m.position.set(cup.position.x+.05*Math.sin(i*2+t),cup.position.y+.12+.45*u,cup.position.z); m.scale.setScalar(.5+u) })
       flames.forEach((m,i)=>m.scale.y = 1.5+.4*Math.sin(t*8+i*2))
       const g = handAt(lad,2), h = handAt(hero,2)

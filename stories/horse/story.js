@@ -14,12 +14,12 @@ const open = (name,one,two,yaw=0,radius=1.5) => {
 export const places = {
   edge:open('Rufus at the drill field',[-290,-632],[-397,-798]),
   field:open('The file on the Campus',[-300,-640],[-407,-806]),
-  range:open('The straw men',[-336,-664],[-443,-826]),
+  range:open('The straw men',[-336,-664],[-428,-839]),
   altar:open('Altar of Mars',[-230,-162],[-268,-226]),
   pens:open('The voting pens',[-168,-327],[-205,-394],.297),
-  path:open('The river path',[-324,-652],[-431,-818],Math.PI/2),
+  path:open('The river path',[-324,-652],[-452,-785],Math.PI/2),
   bank:open('The swimming course',[-391,-651],[-495,-818],Math.PI/2),
-  bay:open('Rufus’s bay',[-375,-679],[-463,-802]),
+  bay:open('Rufus’s bay',[-375,-679],[-500,-803]),
   hall:large ? { name:'Cicero’s hall',...nearest(without(house,0,12)),yaw:house.yaw+Math.PI/2,radius:1.5 } :
     open('Cicero’s hall',[84,207],[84,207],-.524),
   gate:open('Porta Capena',[150,445],[253,573],.71),
