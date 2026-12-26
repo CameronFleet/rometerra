@@ -1360,6 +1360,11 @@ export function blockProp(x, z, w, d, yaw = 0) {
   for (const c of out) touched.push(c)
   return out
 }
+// The cells a stall of yards.js kept closed that has gone since. One may walk there; but what is set down later (footpaths, statues, what
+// is left of the old wall, the crowd's ways: art.js, marks.js) still goes round them, so that everything else stands where it did.
+export const vacated = new Set()
+export const wasStall = (x, z) => vacated.has(x * 10000 + z)
+export const vacate = (x, z) => vacated.add(x * 10000 + z)
 // Props set down after the city was joined up can close off a nook. seal() blocks such nooks too, as the city does
 // with its own (`connected` below), so nobody is ever put down in one (a parked save, a dropped thing).
 const touched = []

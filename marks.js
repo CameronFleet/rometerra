@@ -11,7 +11,7 @@ import { landmarkAt } from './landmarks.js'
 import { nearStair } from './stairs.js'
 import { toLocal } from './streetplan.js'
 import { even } from './geography.js'
-import { blockProp, walkable, nearStreet, shopAt, shops, sites } from './world.js'
+import { blockProp, walkable, wasStall, nearStreet, shopAt, shops, sites } from './world.js'
 
 export const STREET_FOUNTAIN = 0.7 // of the size of the big ones in the squares
 export const SIZE = { shrine: [2.3, 1.9], fountain: [4.3 * STREET_FOUNTAIN, 3.8 * STREET_FOUNTAIN], stone: [1.1, 0.9] }
@@ -23,7 +23,7 @@ const own = new Set() // the cells they block themselves
 export function clear(kind, x, z, taken = []) {
   const [w, d] = SIZE[kind], r = Math.hypot(w, d) / 2
   if (nearStreet(x, z, r + 0.2) || nearStair(x, z, r + 1.5) || landmarkAt(x, z) || shopAt({ x, z }) || !even(x, z, w + 1, d + 1, 0.3)) return false
-  for (let a = Math.floor(x - r - 1); a <= x + r + 1; a++) for (let b = Math.floor(z - r - 1); b <= z + r + 1; b++) if (Math.hypot(a - x, b - z) <= r + 1 && !walkable(a, b) && !own.has(a + ',' + b)) return false
+  for (let a = Math.floor(x - r - 1); a <= x + r + 1; a++) for (let b = Math.floor(z - r - 1); b <= z + r + 1; b++) if (Math.hypot(a - x, b - z) <= r + 1 && (!walkable(a, b) || wasStall(a, b)) && !own.has(a + ',' + b)) return false
   const near = (X, Z, m) => Math.hypot(X - x, Z - z) < r + m
   return !(doors.some(([X, Z]) => near(X, Z, 2.5)) || lots(kind).some((q) => { const [u, v] = toLocal(q, x, z); return Math.abs(u) < q.w / 2 + r && Math.abs(v) < q.d / 2 + r }) ||
     PLAN.landmarks.some((q) => q.ways.some(([X, Z]) => near(X, Z, 4))) ||

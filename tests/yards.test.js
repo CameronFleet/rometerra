@@ -7,6 +7,7 @@ import { arena } from '../boss-data.js'
 import { clearings } from '../clearings.js'
 import { shrines } from '../compita.js'
 import { fresh, restore } from '../game.js'
+import { PLAN } from '../city-plan.js'
 function flood() {
   const seen = new Set(['0,12'])
   let edge = [[0, 12]]
@@ -48,5 +49,25 @@ test('a save parked on any yard loads whole, moved a step or two', smaller, () =
     const [x, z] = list[i].split(',').map(Number)
     const got = restore(JSON.stringify({ ...fresh(), x, z, gold: 1800 }), null)
     assert.ok(got && got.gold === 1800 && walkable(got.x, got.z) && Math.hypot(got.x - x, got.z - z) < 8, list[i])
+  }
+})
+// 26 Dec 2026: the stalls and sheds drawn like the street's own.
+test('a stall stands at a street by houses; what took the place of the others closes no new ground', { skip: !PLAN }, async () => {
+  const { streetLines, wasStall } = await import('../world.js'), { emptied } = await import('../yards.js')
+  const stalls = yards.filter((y) => y.kind === 'stall')
+  assert.ok(stalls.length > 150)
+  for (const y of stalls) assert.ok(streetLines.nearestPoint(y.x, y.z, 40).d <= 5, y.x + ',' + y.z)
+  for (const y of yards) if (y.instead) assert.ok(y.kind === 'logs' ? y.solid : !y.solid, y.kind)
+  for (const y of [...emptied, ...yards.filter((q) => q.instead && !q.solid)]) assert.ok(wasStall(Math.round(y.x), Math.round(y.z)) && walkable(Math.round(y.x), Math.round(y.z)), y.x + ',' + y.z)
+})
+test('every model is whole, keeps to its ground and stays small; its distant version is a few faces', async () => {
+  const { VARIANTS, model } = await import('../yards-models.js')
+  for (const [kind, list] of Object.entries(VARIANTS)) for (const v of list) {
+    const near = model(kind, v).apart, far = model(kind, v, true).apart
+    assert.ok(near.idx.length / 3 < 950 && far.idx.length / 3 < 25, kind + ' ' + v)
+    for (const m of [near, far]) {
+      assert.ok(m.at.every(Number.isFinite) && m.col.every((c) => c >= 0) && m.idx.every((i) => i < m.slot.length), kind + ' ' + v)
+      for (let i = 0; i < m.at.length; i += 3) assert.ok(Math.abs(m.at[i]) < (kind === 'line' ? 2.8 : 2.05) && Math.abs(m.at[i + 2]) < 1.55 && m.at[i + 1] > -0.25 && m.at[i + 1] < 2.75, kind + ' ' + v + ' ' + m.at.slice(i, i + 3))
+    }
   }
 })
