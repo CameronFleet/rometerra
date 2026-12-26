@@ -32,7 +32,7 @@ const press = (t,name)=>{
 // Which way his face points, in the garden's own frame.
 const gaze = rig=>rig.g.rotation.y+rig.head.rotation.y
 async function turnTo(t,door) {
-  for (let n=0;n<5 && t.world.facing!==door;n++) { const k = t.world.toward(door); press(t,k==='right' ? k : 'left'); await run(t,3,()=>t.world.expected) }
+  for (let n=0;n<5 && t.world.facing!==door;n++) { press(t,'left'); await run(t,3,()=>t.world.expected) }
   assert.equal(t.world.facing,door)
 }
 for (const [w,h] of [[390,844],[844,390]]) test('his eyes and head lead to his doorway from every side, '+w+'x'+h,async()=>{
