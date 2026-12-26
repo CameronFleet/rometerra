@@ -7,8 +7,10 @@ import { batches } from './props.js'
 
 const from = (n, spot, before = null) => at => at >= n ? spot : before
 const until = (n, spot) => at => at < n ? spot : 'gone'
+// Out in the open square, clear of the Basilica Julia: Ursus and his brother (or the stranger) are fought there. They walk down there when the talk is over.
+const SQUARE = { x: -34, z: -23 }
 const enlisted = f => f.crew === 'oratory' // Ursus is on Corax's watch list; else he had to be fought
-let known = {} // what he has chosen so far: who is to be stopped at the door follows from it
+let known = {} // what he has chosen so far: who is to be stopped follows from it
 
 // A lamp on a stand, and its flame.
 const flame = (g, x, y, z, r, tall = 2.2) => {
@@ -118,9 +120,9 @@ export const script = {
     corax: { name: 'Corax', look: 'runner:corax', stays: from(0, { x: -41.5, z: -9 }) },
     // (Beside Corax while they keep watch: at his usual place by the steps the lens can't find him.)
     aquila: { name: 'Aquila', look: 'aquila', instead: 'aquila-saturn', stays: from(0, { x: -40.4, z: -12 }) },
-    ursus: { name: 'Ursus', look: 'clodian:ursus', stays: (at, f) => at < 30 ? { x: -48.6, z: -6 } : enlisted(f) ? { x: -47.4, z: -8.6 } : 'gone' },
-    brother: { name: 'Brother', look: 'clodian:brother', stays: (at, f) => at < 30 ? { x: -50.6, z: -7.4 } : enlisted(f) ? { x: -49.2, z: -7.4 } : 'gone' },
-    stranger: { name: 'Stranger', look: 'looter', stays: until(30, { x: -54.4, z: -8.4 }) },
+    ursus: { name: 'Ursus', look: 'clodian:ursus', pace: 5.5, stays: (at, f) => at < 20 || at < 30 && enlisted(f) ? { x: -48.6, z: -6 } : at < 30 ? { x: -33, z: -22.4 } : enlisted(f) ? { x: -47.4, z: -8.6 } : 'gone' },
+    brother: { name: 'Brother', look: 'clodian:brother', pace: 5.5, stays: (at, f) => at < 20 || at < 30 && enlisted(f) ? { x: -50.6, z: -7.4 } : at < 30 ? { x: -35.6, z: -23.6 } : enlisted(f) ? { x: -49.2, z: -7.4 } : 'gone' },
+    stranger: { name: 'Stranger', look: 'looter', pace: 5.5, stays: (at, f) => at < 20 || at < 30 && !enlisted(f) ? { x: -54.4, z: -8.4 } : at < 30 ? { ...SQUARE } : 'gone' },
     clerk: { name: 'False clerk', look: 'scribe', stays: at => at < 90 ? { x: -30, z: -1.6 } : at < 130 ? { x: -42.6, z: -6.4 } : 'gone' },
     second: { name: 'Second clerk', look: 'scribe:crier', stays: at => at < 90 ? { x: -28.2, z: -3 } : at < 130 ? { x: -44.2, z: -7.6 } : 'gone' },
     counter: { name: 'Counting clerk', look: 'gaius:vinnius', stays: from(0, { x: 26.2, z: -11.6 }) },
@@ -162,14 +164,15 @@ export const script = {
         ['Lucius', 'Corax needs the door held. Or more names on his watch list.'],
       ], buttons: [['Hold the door', 'fight'], ['Put him on watch', 'oratory']],
       after: key => key === 'oratory' ?
-        [['Lucius', 'Four witnesses. I’ll put your names down.'], ['Ursus', 'Five. There’s one behind you.']] :
-        [['Lucius', 'Try the next temple.'], ['Ursus', 'You first.']] },
+        [['Lucius', 'Four witnesses. I’ll put your names down.'], ['Ursus', 'Five. But he’s not one of ours. Look at him run!']] :
+        [['Lucius', 'Try the next temple.'], ['Ursus', 'Not up here. Come out into the square.']] },
     { steps: ['defend'], get who() { return enlisted(known) ? 'stranger' : 'ursus' }, get foes() { return enlisted(known) ? ['stranger'] : ['ursus', 'brother'] },
-      place: 'Temple of Saturn', verb: 'Fight', get goal() { return enlisted(known) ? 'Stop the stranger by the temple' : 'Stop Ursus at the door' },
+      place: 'The Forum', verb: 'Fight', get goal() { return enlisted(known) ? 'Stop the stranger in the square' : 'Meet Ursus out in the square' },
+      meet: true, room: { ...SQUARE, r: 7 },
       start: 'Tap him to fight · walk clear of the red',
       fight: f => enlisted(f) ?
-        { title: 'The stranger', fair: true, slow: 1.15, bite: .15, foes: [{ ...FOES.tearer, name: 'Stranger', look: 'looter', acc: 14, hit: 3, max: 46, moves: ['swing', 'charge'] }] } :
-        { title: 'Ursus at the door', fair: true, slow: 1.15, bite: .12, foes: [{ ...FOES.ursus, acc: 13, hit: 3, max: 26, moves: ['haymaker', 'charge'] }, { ...FOES.brother, acc: 12, hit: 2, max: 14 }] },
+        { title: 'The stranger', fair: true, slow: 1.25, bite: .17, foes: [{ ...FOES.tearer, name: 'Stranger', look: 'looter', acc: 10, hit: 1, max: 39, moves: ['swing', 'charge'] }] } :
+        { title: 'Ursus in the square', fair: true, slow: 1.25, bite: .15, foes: [{ ...FOES.ursus, acc: 10, hit: 1, max: 22, moves: ['haymaker', 'charge'] }, { ...FOES.brother, acc: 9, hit: 1, max: 10, every: [5200, 6400] }] },
       lost: 'Corax · Get your breath back. He’s still there.', aloud: true,
       after: (_, f) => enlisted(f) ? [['Stranger', 'Wrong door.']] : [['Ursus', 'All right. It’s a rotten night for it anyway.']] },
     { steps: ['threshold', 'enter', 'lamp', 'gold', 'silver'], who: 'corax', place: 'Temple of Saturn', verb: 'Talk', goal: 'Go back to Corax',
