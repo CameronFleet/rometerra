@@ -153,11 +153,8 @@ function postReady(w,v) {
 }
 function wallReady(w) { return w?.speaking || w?.allowed?.().length }
 function waterReady(w) { return w && !w.moving && !w.bout && w.cue().length }
-export const post={decide:postStep,ready:postReady,follow:true,unseeded:true,hooks(file,s){
-  if (file!=='main.js') return s
-  return s.replace('if (!returning && !ink.opening()) film.play(0)','')
-    .replace('ink.lessonStart()','').replace('function teach(key) {','function teach(key) { return')
-}}
+// (own: the game starts it by itself on a blank journey. No help here, or a missing start would go unseen.)
+export const post={decide:postStep,ready:postReady,follow:true,own:true,unseeded:true}
 export const wall={decide:wallStep,ready:wallReady,unseeded:true,start:'#seasoned'}
 export const water={decide:waterStep,ready:waterReady,follow:true,crossing:true,seed({x,z}){
   const s=doorsSave({x,z})
