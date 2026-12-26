@@ -269,33 +269,14 @@ body.desk :is(#questCard, .diary) header {
 body:has(#veil:not([hidden]) .speech) #viaCard {
   display: none;
 }
-/* F3 (fix round): story flow. A hired litter fades the street out and in; the fight on the
-   steps flags Ursus's wind-up on the Duck button; a recollected page is dimmed; the
+/* The bearers' page: every place in sight at once, two to a line, on the smallest phone. */
+.speech.litters #line { margin: 8px 0 10px; min-height: 52px; }
+.speech.litters .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.speech.litters .answers button { min-height: 50px; padding: 5px 8px; line-height: 1.25; }
+.speech.litters .answers small { display: block; margin: 0; font-size: 12.5px; opacity: .85; }
+/* F3 (fix round): story flow. The fight on the steps
+   flags Ursus's wind-up on the Duck button; a recollected page is dimmed; the
    opening's end card; a veteran's "New story" line on the resume card. */
-#litterVeil {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: #0f0c0b;
-  animation: litterIn 0.6s ease-out both;
-  pointer-events: none;
-}
-#litterVeil.out {
-  animation: litterOut 0.65s ease-in both;
-}
-@keyframes litterIn {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes litterOut {
-  to {
-    opacity: 0;
-  }
-}
-body.still #litterVeil {
-  animation: none;
-}
 #inkFight .log {
   min-height: 2.9em;
   margin: 6px 0 2px;

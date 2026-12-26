@@ -150,6 +150,7 @@ publicFiles.add('sunrise.js') // sunrise over Rome while it loads; build.js puts
 publicFiles.add('turns.js') // the city built in steps, so that the title goes on moving
 publicFiles.add('quest-pill.js') // the followed quest's line over the bottom bar
 publicFiles.add('way.js') // where the arrow points
+publicFiles.add('litters.js') // the bearers' two stands and the ride
 publicFiles.add('walk-card.js') // the quest card on a walk to a place picked on the map
 for (const k of ['great-baths.js', 'tools/street/plan/caracalla.js', ...['block', 'range', 'garden', 'back', 'pool', 'cold', 'yards', 'hot', 'library', 'shut', 'shutlib', 'sunlight', 'shafts'].map((q) => 'great-caracalla-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['great-constantine.js', 'tools/street/plan/basilicaconstantine.js', ...['outside', 'shut', 'nave', 'sunlight', 'shafts'].map((q) => 'great-basilicaconstantine-' + q + '.js')]) publicFiles.add(k)

@@ -978,14 +978,7 @@ text.wiring = {
     },
   },
   // A long Go inside the walls during a story step: a hired litter, or walk (spec §4.4 litters come later).
-  litter: {
-    title: 'A long walk',
-    text: 'Litter-bearers wait at every corner of the Forum for fares. They charge by the mile and run like men paid by the mile.',
-    walk: 'Walk',
-    hire: 'Hire a litter',
-    broke: 'Not enough coin for the bearers',
-    ride: 'The bearers set me down at the door, took their denarius and argued about it all the way back.',
-  },
+  litter: { broke: 'Not enough coin for the bearers' },
   // Ink and Wax 1.1: Aquila pays for the clean copy.
   paid: 'Two sesterces, counted into my palm one at a time, as if each might be the one I would steal.',
   // Migrated (veteran) saves: the opening is a recollection, set down after the fact.

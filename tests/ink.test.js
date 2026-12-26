@@ -17,7 +17,7 @@ import { onDuty, shopShut, calmSpawn, spawnRivals, brawl, brawlTick, brawlInput,
 import { shops, sites, walkable, route } from '../world.js'
 import { places } from '../registry.js'
 import { warningPlaces } from '../quests/ink-and-wax.js'
-import { recalled, sliceOver, sliceIds, litterFare, LITTER_FROM } from '../quests-view.js'
+import { recalled, sliceOver, sliceIds } from '../quests-view.js'
 import { migrate } from '../save-v3.js'
 import { money } from '../game.js'
 import { day } from '../calendar.js'
@@ -308,7 +308,4 @@ test('veteran saves: no First Day, the opening is recalled with dimmed dates, th
   for (const id of sliceIds) (s.quests[id] = { at: 99, done: true })
   assert.ok(sliceOver(s))
   assert.match(text.wiring.end.text.join(' '), /Feud.*grain.*Cacus.*Muster Line/)
-  assert.equal(litterFare(500), 1)
-  assert.equal(litterFare(900), 2)
-  assert.ok(LITTER_FROM >= 300 && LITTER_FROM <= 500)
 })

@@ -632,6 +632,8 @@ export function runtime(host, stories, switches = {}) {
     get ready() { return visit?.ready },
     get atGoal() { return visible() && near(visit.at) },
     get goal() { return visible() ? visit.at : aimed()?.at || null },
+    // The step he is on, and whether somebody comes along or the way itself is the step (litters.js).
+    get trip() { return visit ? { story: visit.contact.spec.id, step: visit.step.id, led: !!(visit.world?.road || visit.people?.active) } : null },
     get said() { const c = aimed(); return visible() ? [visit.contact.spec.name, visit.text] : c ? [c.spec.name, 'Find ' + c.name] : null },
     get holdNotices() {
       return !!(this.presentation || visit?.walkFrom || visit && !visit.world && near(visit.at))

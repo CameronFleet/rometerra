@@ -46,6 +46,7 @@ import { campaign } from './campaign.js'
 import { mission } from './chronicle.js'
 import { nextSupply, source, jobFor, visitHome, healing, spare } from './game.js'
 import { packRegions, regionOf, regionNearest, regions, EDGE } from './regions.js' // M3: Ostia
+import { litterStage } from './litters.js'
 import { abroad as gettingAbout } from './abroad.js' // M3: the barge, Ostia's neighbours, its stall and bank
 import { leg, QUAYS } from './barge.js'
 import { PLAN } from './city-plan.js' // the bigger city (map 2)
@@ -1401,7 +1402,7 @@ const feud = campaign(s, { btn, actions, display, close, travel, save, hud, soun
 const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel, travel }) // M2 hook: travel to the Ara Martis after the drill
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
-const m1 = questsStage(s, view, { told: (skills) => [notices.current, ...notices.waiting].forEach((id) => id?.startsWith('level ') && id.slice(6).split(' ').every((k) => skills.includes(k)) && notices.drop(id)), feud: () => feud.parts(), errands: () => chores, stories: () => stories?.rows(), track: (k) => (act('track ' + k), close()), doing: () => (stories?.said ? { said: stories.said, at: stories.goal } : isTracked(s) ? { said: doing(), at: currentGoal() } : null), onPage: () => (docked() ? dockPage : page) === 'Journal', p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))), pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
+const m1 = questsStage(s, view, { told: (skills) => [notices.current, ...notices.waiting].forEach((id) => id?.startsWith('level ') && id.slice(6).split(' ').every((k) => skills.includes(k)) && notices.drop(id)), feud: () => feud.parts(), errands: () => chores, stories: () => stories?.rows(), track: (k) => (act('track ' + k), close()), doing: () => (stories?.said ? { said: stories.said, at: stories.goal } : isTracked(s) ? { said: doing(), at: currentGoal() } : null), onPage: () => (docked() ? dockPage : page) === 'Journal', p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
 const sk = skillsStage(s, view, { p, save, hud, notify, sound, close, display, btn, m1, travel, journey: (a, d) => journey(a, d, view.yaw), getPath: () => path, walk: (steps) => (stop(), (path = steps), document.body.classList.add('moving')) }) // M2 hook
 const questArena = arenaStage({ s, p, view, patrol, travel, save, hud, notify, sound, halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // quest arena hook: quest fights on the street's combat (arena.js)
 const sand = sandStage({ s, p, view, patrol, m1, travel, save, hud, notify, sound, audio, act: (k) => act(k), busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active(), halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // games
@@ -1413,11 +1414,17 @@ const race = circusStage({ tune: music.racing, s, p, menu: (k) => menu(k), view,
 const balnea = bathStage({ s, p, view, travel, save, hud, notify, sound, refresh: () => sk.refresh(), busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active() || sand.active() || !!cutsceneActive(), moving: () => path.length > 0 || steering }) // the great baths
 const lend = lendDoor({ p, view, travel, hud, notify, sound, audio, busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active() || sand.active() || !!cutsceneActive() || balnea.active(), page: () => !!page && playing, fight: () => !!patrol.fighting || !!work || duel.active() || legion.active() || sand.active() || !!cutsceneActive() || balnea.active(), moving: () => path.length > 0 || steering }) // (fetched when he first comes near)
 handsFull = lend.active
+// Litters for hire at the bearers' two stands. (A ride is a cut, not a walk: travel() would only mark the place.)
+const litters = litterStage({
+  s, p, view, save, hud, notify, sound, display, close, btn, speak, panel, step: () => m1.step(), trip: () => stories?.trip,
+  hop: (at, name, line) => cross('rome', at, { name, line, hold: 700, quiet: true, furnished: true }),
+  busy: () => crossing || about.riding || inFight() || !!(patrol.target || patrol.fighting || work || s.watch.board || stories?.presentation || view.place || cutsceneActive()) || [duel, legion, sand, race, balnea, lend, questArena].some((q) => q.active()) || !!document.querySelector('#inkFight, #lemures'),
+})
 // M3: getting about between Rome and Ostia. busy(): a fight he cannot leave by barge.
 const about = gettingAbout({
   s, p, view, notices, save, change, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank,
   busy: () => !!(patrol.target || patrol.fighting || s.watch.board || duel.active() || legion.active() || document.querySelector('#inkFight, #lemures')),
-  goal: realGoal,
+  goal: realGoal, more: litters.spots,
 })
 let undoDrop
 function display(name, title, html, cls = '') {
@@ -2636,6 +2643,7 @@ function act(value) {
   const [a, k, extra] = value.split(' ')
   if (about.riding && a !== 'retire') return
   if (about.handle(a, k, page)) return
+  if (a === 'litter') return litters.ride(k)
   if (a === 'qskip') return skip.act(k, extra)
   if (a === 'ferry') return void (stranded && cross(stranded.id, { x: stranded.x, z: stranded.z }))
   if (a === 'cross' && /[?&]dev=1/.test(location.search)) return void cross(k) // M3 spike: until the barge runs

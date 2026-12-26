@@ -7,7 +7,7 @@ import { icon } from './icons.js'
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 // What a reward opens, in the player's words. A vow has a line of its own.
-const OPENS = { feud: 'The Feud', grain: 'The grain story', aerarium: 'The Aerarium', clerks: 'Work for clerks', auctions: 'Work at the auctions', pietas: 'A new skill, Pietas', 'athletics-laps': 'Laps at the Circus' }
+const OPENS = { feud: 'The Feud', grain: 'The grain story', aerarium: 'The Aerarium', litters: 'Litters for hire', clerks: 'Work for clerks', auctions: 'Work at the auctions', pietas: 'A new skill, Pietas', 'athletics-laps': 'Laps at the Circus' }
 // The rewards as complete() paid them, one line each: { icon, n?, text, more?, up?, bar? }. s: the save, already paid.
 // names: { item, kit, paper, vow } turn a key into its name.
 export function rewardRows(r, s, names = {}) {
