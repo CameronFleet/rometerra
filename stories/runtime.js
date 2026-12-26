@@ -5,6 +5,7 @@ import { elevation } from '../geography.js'
 import { distance, nearest, walkable } from '../world.js'
 import { startArena } from '../arena-view.js'
 import { companions } from './follow.js'
+import { street } from './street.js'
 import { ring, report } from './ring.js'
 import { playable, hasWages } from './old.js'
 import { goods } from './store.js'
@@ -64,9 +65,9 @@ export function runtime(host, stories, switches = {}) {
   for (const spec of stories) {
     const done = finished(s, spec.id)
     if (done && spec.id === 'post') continue
-    const at = place(spec, spec.start.place)
+    const at = spec.street ? { ...spec.street.start, name: spec.name, radius: 1.5 } : place(spec, spec.start.place)
     const actor = spec.actors[spec.start.contact]
-    const { g } = person(actor.model || 'porter')
+    const { g } = spec.street ? { g: new T.Group() } : person(actor.model || 'porter')
     g.updateMatrix = T.Object3D.prototype.updateMatrix // ground() already includes the street height
     const name = actor.name || spec.name
     const pin = { ...at, id: 'story:' + spec.id, type: 'quest', name: escape(actor.label || name), sub: escape(spec.name), act: 'storyContact ' + spec.id }
@@ -97,9 +98,24 @@ export function runtime(host, stories, switches = {}) {
     }
     return true
   }
+  // The people of a story played in the street belong to the story, not to one step of it: they stand there before he comes and stay when he goes.
+  const troupes = new Map()
+  let bill = null // whose people the speech panel's names mean
+  function troupe(spec) {
+    let t = troupes.get(spec.id)
+    if (!t) troupes.set(spec.id, (t = street(spec.street, { p, view, root, host, ground: (x, z) => local({ x, z }) ? ground(x, z) : null, still: () => !!globalThis.document?.body.classList.contains('still') })))
+    return t
+  }
+  const seen = id => {
+    const run = playing(s, id), step = current(s, id)
+    return { at: step?.at ?? Infinity, flags: specOf(id).street.flags(run?.quests?.['st-' + id]?.flags, run?.receipts?.stories?.slots?.[id]?.data) }
+  }
+  const specOf = id => contacts.find(c => c.spec.id === id).spec
+  const onStreet = () => !!visit?.contact.spec.street
+  view.storyCast?.(Object.defineProperty(name => bill?.spot(name), 'here', { get: () => !!onStreet() }))
   const near = at => local(at) && distance(p, at) <= at.radius + 1.5
   const visible = () => !!visit && (!bout || !!bout.custom)
-  const hands = () => !bout && !!visit && !visit.button && near(visit.at) &&
+  const hands = () => !bout && !onStreet() && !!visit && !visit.button && near(visit.at) &&
     (visit.spoken || ['object', 'count', 'choose'].includes(visit.step.type) ||
       visit.world?.hands === true || visit.people?.active)
   function removePin(c) {
@@ -214,6 +230,7 @@ export function runtime(host, stories, switches = {}) {
     const old = visit
     // Leaving can fire callbacks synchronously. Retire their token first.
     visit = pending = film = shot = null
+    if (old?.contact.spec.street) troupe(old.contact.spec).leave()
     if (old && finished(s, old.contact.spec.id)) old.contact.g.visible = false
     if (old?.contact.g.visible && !pins.includes(old.contact.pin)) pins.push(old.contact.pin)
     if (old?.at.house) guard(old, () => view.fillSeats?.(old.at.house[0]))
@@ -246,6 +263,7 @@ export function runtime(host, stories, switches = {}) {
   }
   function moveOn(c, result) {
     if (!result.next) {
+      if (c.spec.street) troupe(c.spec).finish(Infinity)
       c.g.visible = false
       removePin(c)
     }
@@ -306,12 +324,14 @@ export function runtime(host, stories, switches = {}) {
     show(contact)
     removePin(contact) // the tracked marker now owns this place
     const step = current(s, id)
-    const at = place(spec, step.goal.place)
-    const v = visit = { contact, step, at, verb: step.goal.verb, text: step.goal.text }
+    const cast = spec.street && troupe(spec)
+    if (cast) bill = cast
+    const at = cast ? cast.at(step, seen(id)) : place(spec, step.goal.place)
+    const v = visit = { contact, step, at, verb: cast ? cast.beat.verb : step.goal.verb, text: cast ? cast.beat.goal : step.goal.text }
     v.button = step.type === 'talk' && speech(v.verb) || step.type === 'scene' ||
       step.type === 'choose' && step.menu === true || v.verb === 'Leave'
     // Keep the last touch clear even after the tracker changes to Go.
-    if (movingOn && !near(at)) v.walkFrom = { x: p.x, z: p.z }
+    if (movingOn && !cast && !near(at)) v.walkFrom = { x: p.x, z: p.z }
     if (at.house) guard(v, () => view.fillSeats?.(...at.house)) // [building, how full]: this scene needs its audience
     // The real goal remains available to leg() and the barge on either bank.
     // Build its world only after the right scenery has arrived.
@@ -320,7 +340,7 @@ export function runtime(host, stories, switches = {}) {
     const { token, data: { followed, ...data } } = run.receipts.stories.slots[id]
     const live = () => visit === v && local(at) && (replaying(s) === id ? s.receipts.storyReplay.slot : slot(id))?.token === token
     function perform(action, evidence, after) {
-      if (!live() || !near(at) && step.type !== 'fight') return { ok: false, stale: true }
+      if (!live() || !cast && !near(at) && step.type !== 'fight') return { ok: false, stale: true }
       const result = act(s, id, action, token, evidence)
       if (result.ok) finish(contact, result, after)
       return result
@@ -396,7 +416,7 @@ export function runtime(host, stories, switches = {}) {
           if (bout !== fight) return
           bout = shot = null
           guard(v, () => {
-            const stats = report(q, extra)
+            const stats = report(q, extra), men = q?.foes?.map(({ x, z, yaw }) => ({ x, z, yaw }))
             if (status === 'won' && (commit || after)) {
               const evidence = { ...stats, ...(commit === true ? {} : commit), status }
               const result = perform(step.id, evidence, after)
@@ -406,7 +426,7 @@ export function runtime(host, stories, switches = {}) {
               v.retry = () => ctx.fight(def, { ...options, mount, onEnd, commit, after, phase: stats.phase })
               host.stop()
             }
-            return onEnd(status, stats)
+            return onEnd(status, stats, null, men)
           })
           // (leaves: outside this fight there is nothing to do at its place, so leaving it leaves the story, with Go to come back.)
           if (status === 'left' && options.leaves) queueMicrotask(() => visit === v && !bout && pause())
@@ -417,7 +437,7 @@ export function runtime(host, stories, switches = {}) {
             host.stop()
             fight.ring = ring(ctx, def, { ...options, mount, onEnd: end })
           } else {
-            fight.stop = (host.startArena || startArena)(def, { story: id + ':' + step.id, phase: options.phase, onEnd: end })
+            fight.stop = (host.startArena || startArena)(def, { ...(cast && options), story: id + ':' + step.id, phase: options.phase, onEnd: end })
           }
         } catch (error) {
           fault(v, error)
@@ -436,6 +456,11 @@ export function runtime(host, stories, switches = {}) {
     Object.assign(ctx, goods(s))
     v.people = companions(ctx)
     ctx.follow = (actor, options) => live() && v.people.follow(actor, options)
+    if (cast) {
+      v.world = cast
+      cast.enter(step, ctx, seen(id))
+      return hud()
+    }
     root.add(ctx.scene)
     v.run = () => {
       if (step.type === 'choose') {
@@ -478,6 +503,7 @@ export function runtime(host, stories, switches = {}) {
   }
   function advance() {
     if (!visible()) return !!aimed() && contact(aimed().spec.id)
+    if (onStreet()) return near(visit.at) ? visit.world?.go() : walkOn(visit), true
     if (bout?.ring) { bout.ring.leave(); return true }
     if (film) { guard(visit, () => play(0, true)); return true }
     const v = visit
@@ -498,6 +524,7 @@ export function runtime(host, stories, switches = {}) {
     return true
   }
   function walkOn(v) {
+    if (v.contact.spec.street) return travel({ ...v.world.approach(), arrival: () => visit?.world === v.world && near(visit.at) && visit.world.go() })
     const talk = v.step.type === 'talk' ? { id: v.contact.spec.start.contact, type: 'talk' } : {}
     travel({ ...v.at, ...talk, arrival: () => {
       // A barge trip remounts the visit before resuming this walk.
@@ -584,6 +611,7 @@ export function runtime(host, stories, switches = {}) {
   function tap(x, y) {
     if (bout && !bout.ring || !root.parent) return false
     if (film || visit?.retry) return true
+    if (onStreet()) return !!visit.world?.touched(x, y) && advance()
     const hit = pick(x, y)?.hit
     if (hit && dispatch(hit)) return true
     if (shot || bout) return true
@@ -597,6 +625,11 @@ export function runtime(host, stories, switches = {}) {
   }
   // Detach before view.enter frees the old root, including on a failed trip.
   function depart() {
+    for (const t of troupes.values()) {
+      t.clear()
+      for (const site in t.doubles) view.showActor?.(site, true)
+    }
+    view.storyRoom?.(null)
     revisits.forEach(dropRevisit)
     release()
     root.removeFromParent()
@@ -627,11 +660,24 @@ export function runtime(host, stories, switches = {}) {
     else if (finished(s, id)) moveOn(active, {})
   }
   arrive()
+  globalThis.__story = () => ({ goal: visit?.at && { x: visit.at.x, z: visit.at.z }, near: !!visit && near(visit.at), step: visit?.step.id, fight: !!bout, cast: bill?.cast }) // test hook
   return {
     depart, arrive,
     get ready() { return visit?.ready },
     get atGoal() { return visible() && near(visit.at) },
-    get goal() { return visible() ? visit.at : aimed()?.at || null },
+    // Played in the street: the city's own bars, stick and camera stay throughout.
+    get street() { return onStreet() },
+    meets(site) { return onStreet() && !bout && !!visit.world?.who(site) },
+    people(dt) {
+      if (!root.parent) return
+      for (const [id, t] of troupes) {
+        if (current(s, id)) t.know(seen(id))
+        guard(visit, () => t.tick(dt))
+      }
+      view.storyRoom?.([...troupes.values()].map(t => t.room).find(Boolean) || null)
+      for (const t of troupes.values()) for (const [site, away] of Object.entries(t.doubles)) view.showActor?.(site, !away)
+    },
+    get goal() { return visible() || onStreet() ? visit.at : aimed()?.at || null },
     // The step he is on, and whether somebody comes along or the way itself is the step (litters.js).
     get trip() { return visit ? { story: visit.contact.spec.id, step: visit.step.id, led: !!(visit.world?.road || visit.people?.active) } : null },
     get said() { const c = aimed(); return visible() ? [visit.contact.spec.name, visit.text] : c ? [c.spec.name, 'Find ' + c.name] : null },
@@ -641,6 +687,7 @@ export function runtime(host, stories, switches = {}) {
     get filming() { return !!film },
     get presentation() {
       if (film) return !film.closing && !visit.touched && hands() ? 'hands' : 'scene'
+      if (onStreet()) return ''
       if (bout) return bout.custom ? 'ring' : 'street'
       if (visit?.retry) return 'retry'
       return (visit?.world || visit?.spoken) && hands() ? 'hands' : ''
@@ -651,6 +698,7 @@ export function runtime(host, stories, switches = {}) {
     get line() {
       const c = aimed()
       if (c) return [c.spec.name, 'Find ' + c.name, near(c.at) ? 'Talk' : 'Go']
+      if (onStreet()) return [visit.contact.spec.name, visit.text, near(visit.at) ? visit.verb : 'Go']
       if (!visible()) return null
       if (visit.retry && !film && !bout) return ['', '', 'Retry']
       if (bout?.ring) return [visit.who || visit.contact.spec.name, visit.text, 'Leave']
@@ -666,6 +714,7 @@ export function runtime(host, stories, switches = {}) {
       button.textContent = line[2]
       button.title = line[1]
     },
+    asks(done) { pending = done },
     choice(key) {
       const choose = pending
       pending = null
@@ -700,6 +749,13 @@ export function runtime(host, stories, switches = {}) {
       const c = aimed(), by = !!c && near(c.at)
       if (by !== aimNear) (aimNear = by), hud() // (Go, or Talk)
       if (!visible()) return
+      if (onStreet()) {
+        const at = visit.world?.goal?.()
+        if (at) Object.assign(visit.at, at)
+        const here = near(visit.at)
+        if (here !== visit.here) (visit.here = here), hud()
+        return
+      }
       for (const { g, at } of contacts) if (g.parent === root) g.rotation.y = Math.atan2(p.x - at.x, p.z - at.z)
       if (shot && (shot.left -= dt) <= 0) shot = null
       if (shot) (held = { shot, visit }), (linger = 0.35)

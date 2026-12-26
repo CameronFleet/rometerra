@@ -399,11 +399,12 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
       const near = d < 40 * sight.full
       const scale = 0.86 + (a.variant % 3) * 0.05
       if (a.foot) {
-        if (intercept(a.x, a.z)) continue
+        const to = intercept.aside?.(a.x, a.z)
+        if (intercept(to?.x ?? a.x, to?.z ?? a.z)) continue
         const k = keys[a.kind]
-        base(a, 0.067, scale)
+        base(to ? { ...a, ...to } : a, 0.067, scale)
         put(k[a.variant % k.length][walkPose(a.phase, near, scale)], M)
-        if (near) shadowAt(a.x, a.z, 1.6 * scale, 1.2 * scale, a.yaw)
+        if (near) shadowAt(to?.x ?? a.x, to?.z ?? a.z, 1.6 * scale, 1.2 * scale, a.yaw)
         continue
       }
       if (intercept(a.x, a.z, a.w)) continue
