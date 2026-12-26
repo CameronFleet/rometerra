@@ -291,10 +291,10 @@ const chapters = [
     'Measure what’s left|Unpick the hem|Save the winter wool|Search the costumes|Compare dyes|Find porters|Open the bundles|Pick a neutral colour',
   ],
   [
-    'I took bets on a horse called Certainty. Then I took one myself.',
+    'I sold hay to a horse called Certainty. He came in after the hay.',
     'My condolences.',
     'circus horses',
-    'Find the betting book|Check the rail|Question the patron|Read the paint|Watch the final turn|Walk the horses|Help the groom|Settle the bets',
+    'Find the lap book|Check the rail|Question the patron|Read the paint|Watch the final turn|Walk the horses|Help the groom|Settle the race',
   ],
   [
     'The accounts balance. That’s how I know they’re forged.',
