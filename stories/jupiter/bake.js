@@ -52,7 +52,7 @@ export function catching(ctx,place) {
   const top = group(stone,0,.7,0)
   shape(top,new ConeGeometry(.62,.8,20),0x6d675d,0,.36,0); pot(top,0x6d675d,0,1,0,.66,.24,.62,20); pot(top,c.spelt,0,1.32,0,.58,.58,.03,20)
   box(top,c.oak,0,.75,0,2.3,.12,.14)
-  const miller = someone(root,'miller',1.25,-.75,-.6), girl = someone(root,'girl',-1.35,-.7,.7)
+  const miller = someone(root,'miller',1.25,-.75,-.6), girl = someone(root,'girl',.62,-1.5,-.2)
   box(root,c.dark,-1.35,.1+1.08,-.62,.09,2.36,.09); box(root,c.dark,1.3,.1+1.08,-.62,.09,2.36,.09); box(root,c.oak,0,2.36,-.62,2.8,.1,.12)
   const chute = group(root,0,2.3,-.35)
   for (const s of [-1,1]) box(chute,c.pale,s*.13,-.02,.18,.04,.2,.6)
@@ -78,9 +78,9 @@ export function catching(ctx,place) {
     top.rotation.y = t*.9
     chute.position.x = s.x
     chute.rotation.z = -s.tip*.22
-    hero.g.position.set(m.x,0,.02)
-    hero.g.rotation.y = .12*Math.sin(t*1.4)
-    hero.g.position.z = -.28
+    // Beside the sack, so that the stream and the chute stay in sight.
+    hero.g.position.set(m.x-.62,0,.12)
+    hero.g.rotation.y = 1.05+.1*Math.sin(t*1.4)
     hero.move(t,.03,Math.abs(m.dest-m.x)>.05 && !ctx.still)
     arms(hero,-.95,-.55,.3)
     bag.position.set(m.x,.22+.12*held,.32)
@@ -92,7 +92,7 @@ export function catching(ctx,place) {
     grain.forEach((g,i)=>{ const u = ((t*1.5+i/22)%1); g.visible = !full; const bottom = Math.abs(s.x-m.x)<.3 ? .82 : .05; g.position.set(s.x+.05*Math.sin(i*5),2.16+(bottom-2.16)*u*u,.3+.04*Math.cos(i*3)); g.rotation.set(i,t*4,i) })
     arm(miller,2,-1.9,-.3,.4); arm(miller,0,-.4)
     arms(girl,-.6,-.8)
-    view.shot(0,1.2,-.1,3.1,3.7,V(0,1.8,5))
+    view.shot(-.2,1.2,-.1,3.35,3.7,V(0,1.8,5))
   }
   return Object.defineProperties({},{ ...Object.getOwnPropertyDescriptors(game),mill:{ get:()=>m } })
 }
@@ -153,7 +153,7 @@ export function roast(ctx,place) {
   let burnt = 0, off = 0, seen = 0
   const tone = k=>{ const a = [207,167,106], b = [214,140,42], d = [70,42,28], u = Math.min(1,k), v = Math.max(0,Math.min(1,(k-1)/.45)); return a.map((x,i)=>Math.round(mix(mix(x,b[i],u),d[i],v))).reduce((n,x)=>n*256+x,0) }
   const game = own(ctx,view,{ who:'pan',
-    spot:()=>golden(p) || p.scorch>.5 ? [-.35,1.27,.28] : null,
+    spot:()=>golden(p) || p.scorch>.5 ? [.24,1.24,.5] : null,
     press() {
       ctx.sound(golden(p)?'snap':'tap')
       if (shake(p)!=='done') return
