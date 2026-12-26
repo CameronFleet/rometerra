@@ -51,10 +51,10 @@ const old = beast(parent => {
   return (speed, dt, t) => bull.pose({ dip: .12 + .1 * Math.sin(t * .7), bend: .25 * Math.sin(t * .5), speed, dt })
 })
 
-const man = (name, look, max, more) => ({ name, look, level: 4, kit: {}, max, acc: 10, def: 9, hit: 2, speed: 4, reach: 1.6, walk: 2, every: [2900, 3700], first: 1500, ...more })
-const thieves = () => ({ title: 'The harness thieves', street: true, fair: true, slow: 1.18, bite: .18, flee: 14, foes: [
-  man('The strap thief', 'looter', 44, { moves: ['slash', 'swing'] }),
-  man('The pad thief', 'porter:pad', 26, { moves: ['charge'], every: [5200, 6400], first: 4200 }),
+const man = (name, look, max, more) => ({ name, look, level: 4, kit: {}, max, acc: 10, def: 9, hit: 1, speed: 4, reach: 1.6, walk: 2, every: [2900, 3700], first: 1500, ...more })
+const thieves = () => ({ title: 'The harness thieves', street: true, fair: true, slow: 1.18, bite: .14, flee: 14, foes: [
+  man('The strap thief', 'looter', 36, { moves: ['slash', 'swing'] }),
+  man('The pad thief', 'porter:pad', 16, { moves: ['charge'], every: [5200, 6400], first: 4200 }),
 ], phases: [{ at: .5, moves: ['charge', 'slash'], say: 'They’re turning. Mind the buckle.' }] })
 
 export const script = {
