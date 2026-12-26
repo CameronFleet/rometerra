@@ -77,10 +77,11 @@ export const script = {
     sextus: { name: 'Sextus', look: 'murrius:sextus', stays: at => at < 80 || at >= 100 && at < 160 ? home(-4.8, -9) : at < 160 ? home(-2, -7.2) : home(-10.8, .4) },
     vettia: { name: 'Vettia', look: 'livia:vettia', stays: at => at < 100 ? home(-13, 1.2) : at < 110 ? home(-10.2, .6) : at < 160 ? home(-8.4, -1) : home(-10, -.8) },
     bithus: { name: 'Bithus', look: 'porter:bithus', wear: pads, stays: at => at < 100 ? home(-10.8, .4) : at < 110 ? home(-10.2, -.8) : at < 120 ? home(-10.8, .4) : at < 160 ? 'with' : { x: 87, z: 158 } },
-    litter: { name: 'The red litter', look: 'porter', wear: carried, stays: at => at < 130 ? home(2, 22.4) : at < 160 ? 'with' : { x: 90, z: 158 } },
+    litter: { name: 'The red litter', look: 'porter', wear: carried, stays: at => at < 130 ? home(18, 22.4) : at < 160 ? 'with' : { x: 90, z: 158 } },
     second: { name: 'Bearer', look: 'hilarus:second', wear: pads, stays: at => at < 120 ? home(-12.2, -.6) : at < 160 ? 'with' : { x: 93, z: 157 } },
-    pole: { name: 'The pole man', look: 'milonian', stays: at => at < 150 ? { x: 131, z: 187 } : 'gone' },
-    partner: { name: 'His partner', look: 'mettius', stays: at => at < 150 ? { x: 128, z: 185 } : 'gone' },
+    // (On the open side of the slope. By the round altar one of Catulus's cypresses stands before the camera, and those don't fade.)
+    pole: { name: 'The pole man', look: 'milonian', stays: at => at < 150 ? { x: 147, z: 183.4 } : 'gone' },
+    partner: { name: 'His partner', look: 'mettius', stays: at => at < 150 ? { x: 144.4, z: 181.4 } : 'gone' },
     tall: { name: 'Tall', look: 'clodian:tall', size: 1.15, stays: at => at < 160 ? { x: 84, z: 152 } : 'gone' },
     short: { name: 'Short', look: 'clodian:short', size: .85, stays: at => at < 160 ? { x: 81, z: 154 } : 'gone' },
   },
@@ -111,7 +112,8 @@ export const script = {
         shape(g, new CylinderGeometry(.1, .13, .34, 12), 0xb5653a, 0, 1.08, -1.6)
       } },
     ] },
-    lift: { at: home(-.4, 22.4), face: home(2, 22.4), tall: 2 },
+    // At the open end of the lane: before the door Clodia's roof lies between him and the camera.
+    lift: { at: home(15.6, 22.6), face: home(18, 22.4), tall: 2 },
   },
   beats: [
     { steps: ['fold', 'copy'], who: 'eros', place: 'Aquila’s house', verb: 'Talk', goal: 'Read the bond with Eros',
@@ -200,7 +202,7 @@ export const script = {
       work: { label: 'All together. Lift!', seconds: 2.2 }, proof: { lift: paid('lift') }, aloud: true,
       after: [['Bithus', 'Knees, not back. You’ve only got the one. Down the slope!']] },
     { steps: ['carry', 'poles'], who: 'pole', foes: ['pole', 'partner'], place: 'The Palatine slope', verb: 'Fight', goal: 'Bring the litter down the slope',
-      near: ['The pole man', 'No litter goes out till we get our cut.'], within: 18, room: { x: 131, z: 185, r: 6 },
+      near: ['The pole man', 'No litter goes out till we get our cut.'], within: 12, room: { x: 146, z: 182, r: 6 },
       start: 'Tap a man to fight · walk clear of the red', fight: poles,
       lost: 'Bithus · Get your breath back. They’re still in the way.',
       proof: { carry: { arrived: true }, poles: { status: 'won' } }, aloud: true,
