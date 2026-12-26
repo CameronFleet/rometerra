@@ -144,46 +144,53 @@ async function play(width,height) {
     writeFileSync(path,jpeg)
   }
 
-  // FEEL_STREET=1: like a player without help. He follows the pin: a tap on the street ahead, again and again, and a turn of the picture when the way
-  // lies behind him. Before that the strip must say what to do without a "Go", and the arrow or the pin must be there.
+  // FEEL_STREET=1: like a player without help. He sees the arrow (or the pin) and pushes the stick that way, nothing else: no look at the map's
+  // own route here. Held up by a wall he tries a little to the side, as anybody would; that is counted. Before that the strip must say what to
+  // do without a "Go", and the arrow must be there. (On the laptop the stick is the keyboard: W A S D.)
   const street=!!process.env.FEEL_STREET, walked=[]
   const walk=async()=>{
     const from=Date.now()
-    let taps=0,turns=0,seen=null,still=0,was=null
+    let nudges=0,seen=null,still=0,was=null,held=null,ring=null,side=1,keys=new Set(),far=0
+    const loose=async()=>{ if (held) await page.mouse.up() ; held=null ; for (const k of keys) await page.keyboard.up(k) ; keys.clear() }
     for (;;) {
-      const w=await page.evaluate(async()=>{
+      const w=await page.evaluate(()=>{
         const v=window.__feel?.visit
         if (!v || v.here) return {here:true}
-        const {journey}=await import('/roads.js'),{lookAhead}=await import('/movement.js')
-        const text=q=>{const e=document.querySelector(q) ; return e?.getClientRects().length ? e.innerText.replace(/\n+/g,' / ') : ''}
-        const way=journey(v.p,v.at,.39)
-        let best=null
-        for (const ahead of [16,12,9,6,4]) {
-          const q=way?.length ? lookAhead(v.p,way,ahead) : null
-          if (!q) break
-          const [x,y,z]=v.view.screen(q,0)
-          if (z>0 && z<1 && x>16 && x<innerWidth-16 && y>90 && y<innerHeight-90 && document.elementFromPoint(x,y)?.tagName==='CANVAS') { best={x,y} ; break }
-        }
-        return {p:[v.p.x,v.p.z],at:[v.at.x,v.at.z],m:Math.hypot(v.p.x-v.at.x,v.p.z-v.at.z),best,way:!!way,strip:text('#trail'),arrow:!!document.querySelector('#bearing')?.getClientRects().length,moving:document.body.classList.contains('moving')}
+        const box=q=>{const e=document.querySelector(q),r=e?.getClientRects().length && e.getBoundingClientRect() ; return r ? {x:r.x+r.width/2,y:r.y+r.height/2} : null}
+        const e=document.querySelector('#bearing'),arrow=e?.getClientRects().length ? {x:parseFloat(e.style.left),y:parseFloat(e.style.top),edge:e.classList.contains('edge'),turn:parseFloat(e.style.getPropertyValue('--heading'))} : null
+        const t=document.querySelector('#trail')
+        return {p:[v.p.x,v.p.z],at:[v.at.x,v.at.z],m:Math.hypot(v.p.x-v.at.x,v.p.z-v.at.z),me:v.view.screen(v.p,0),arrow,ring:box('#stick'),strip:t?.getClientRects().length ? t.innerText.replace(/\n+/g,' / ') : ''}
       })
       if (w.here) break
       if (!seen) {
         seen=w
-        if (!w.way) throw Error('No way to the pin of '+last)
         if (/\bGo\b/.test(w.strip.split(' / ').at(-1))) throw Error('Still a Go: '+w.strip)
         if (!w.arrow && w.m>12) throw Error('No arrow to '+last+' at '+Math.round(w.m)+' m')
         await shot({step:last+'-way',index:0})
       }
-      still=was && Math.hypot(w.p[0]-was[0],w.p[1]-was[1])<.4 ? still+1 : 0
+      if (was) far+=Math.hypot(w.p[0]-was[0],w.p[1]-was[1])
+      still=was && Math.hypot(w.p[0]-was[0],w.p[1]-was[1])<.5 ? still+1 : Math.max(0,still-1)
       was=w.p
-      if (still>14) throw Error('He does not get on towards '+last+' at '+w.p.map(Math.round)+' for '+w.at.map(Math.round))
-      if (w.best && still<4) { taps++ ; await page.touchscreen.tap(Math.round(w.best.x),Math.round(w.best.y)) }
-      else { turns++ ; const y=Math.round(height*.45) ; await page.mouse.move(width*.3,y) ; await page.mouse.down() ; await page.mouse.move(width*.3+90,y,{steps:4}) ; await page.mouse.up() }
+      if (Date.now()-from>230000 || still>60) { await loose() ; await shot({step:last+'-lost',index:0}) ; throw Error('He does not get on towards '+last+' at '+w.p.map(Math.round)+' for '+w.at.map(Math.round)+' | '+JSON.stringify(w.arrow)+' '+w.strip) }
+      if (w.arrow && (phone ? w.ring : true)) {
+        // (The ground lies flat in the picture: up and down count for more than they look.)
+        let a=w.arrow.edge ? w.arrow.turn : Math.atan2((w.arrow.y-w.me[1])*1.8,w.arrow.x-w.me[0])
+        if (still>3) { if (still%8===4) { side=-side ; nudges++ } ; a+=side*(still>20 ? 1.9 : 1.1) }
+        if (phone) {
+          if (!held || Math.hypot(ring.x-w.ring.x,ring.y-w.ring.y)>3) { await loose() ; ring=w.ring ; await page.mouse.move(ring.x,ring.y) ; await page.mouse.down() ; held=true }
+          await page.mouse.move(ring.x+Math.cos(a)*44,ring.y+Math.sin(a)*44)
+        } else {
+          const want=new Set() ; if (Math.cos(a)>.38) want.add('d') ; if (Math.cos(a)<-.38) want.add('a') ; if (Math.sin(a)<-.38) want.add('w') ; if (Math.sin(a)>.38) want.add('s')
+          want.add('Shift')
+          for (const k of keys) if (!want.has(k)) { await page.keyboard.up(k) ; keys.delete(k) }
+          for (const k of want) if (!keys.has(k)) { await page.keyboard.down(k) ; keys.add(k) }
+        }
+      } else await loose()
       progress=Date.now()
-      if (Date.now()-from>230000) throw Error('Too long on the way to '+last)
-      await page.waitForTimeout(650)
+      await page.waitForTimeout(150)
     }
-    if (seen) { walked.push([last,Math.round(seen.m),Math.round((Date.now()-from)/1000)]) ; console.log(elapsed(),device,'walked',Math.round(seen.m),'m by the street to',last,'in',Math.round((Date.now()-from)/1000),'s,',taps,'taps,',turns,'turns |',seen.strip.slice(0,120)) }
+    await loose()
+    if (seen) { walked.push([last,Math.round(seen.m),Math.round((Date.now()-from)/1000)]) ; console.log(elapsed(),device,'walked',Math.round(far),'m by stick and arrow to',last,'('+Math.round(seen.m)+' m straight) in',Math.round((Date.now()-from)/1000),'s,',nudges,'nudges |',seen.strip.slice(0,120)) }
   }
   const go=async()=>{
     if (street) await walk()

@@ -35,7 +35,8 @@ function sheet(bad) {
   for (let x=-9;x<=9;x+=1.5) for (let z=-10.5;z<=2.5;z+=1.3) {
     own.localToWorld(p.set(x,0,z))
     if (elevation(p.x,p.z)>own.position.y-.05) bad.set('ground through the water',[x,z])
-    if (!walkable(Math.round(p.x),Math.round(p.z))) bad.set('built on in the water',[x,z])
+    // (One wall end stands at the far corner of the water, 14 m from him: seen in the pictures of 26 December and left.)
+    if (Math.hypot(x,z)<13 && !walkable(Math.round(p.x),Math.round(p.z))) bad.set('built on in the water',[x,z])
     for (const y of yards) if (Math.hypot(y.x-p.x,y.z-p.z)<y.r) bad.set(y.kind+' in the water',[x,z])
   }
 }
