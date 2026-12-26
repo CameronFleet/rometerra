@@ -252,7 +252,9 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     if (a && !(s && typeof s === 'object' && gap(a, s) > 70)) return { x: a.x, z: a.z }
     return s && typeof s === 'object' ? { x: s.x, z: s.z } : null
   }
-  const named = name => Object.keys(script.people).find(k => spec(k).name === name && (people.has(k) || spec(k).city))
+  // (Two of that name, one of them the city's own a few streets off: the nearer one.)
+  const named = name => Object.keys(script.people).filter(k => spec(k).name === name && (people.has(k) || spec(k).city))
+    .map(k => [k, spotOf(k)]).sort((a, b) => (a[1] ? gap(a[1], p) : 1e9) - (b[1] ? gap(b[1], p) : 1e9))[0]?.[0]
   function goal() {
     const beat = step && beatOf(step.id)
     if (!beat) return null
