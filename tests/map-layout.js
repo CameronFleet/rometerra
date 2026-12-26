@@ -29,7 +29,7 @@ try {
   const check = async (name, label) => {
     const wrong = await page.evaluate((label) => {
       const W = innerWidth, H = innerHeight, wrong = []
-      const all = [...document.querySelectorAll('#mapHandle, section.cityMap > .close, .seal, .zoomSet button, #mapShowing, #destination')].map((e) => ({ n: e.id || e.dataset.kind || e.getAttribute('aria-label') || e.className, r: e.getBoundingClientRect() })).filter((e) => e.r.width)
+      const all = [...document.querySelectorAll('#mapHandle, section.cityMap > .close, #mapLadder .plate, .zoomSet button, #destination')].map((e) => ({ n: e.id || e.dataset.kind || e.getAttribute('aria-label') || e.className, r: e.getBoundingClientRect() })).filter((e) => e.r.width)
       for (const { n, r } of all) {
         if (r.left < 0 || r.top < 0 || r.right > W || r.bottom > H) wrong.push(n + ' is off the screen')
         if (r.width < 44 || r.height < 44) wrong.push(n + ' is small')
@@ -39,15 +39,15 @@ try {
       for (const k of __t.map.skin.last().labels) if (k.a > 0.5) for (const { n, r } of all) if (n !== 'destination' && t.x + k.x / d < r.right && t.x + (k.x + k.w) / d > r.left && t.y + k.y / d < r.bottom && t.y + (k.y + k.h) / d > r.top) wrong.push('the name ' + k.e.name + ' is under ' + n)
       const card = !!document.querySelector('#destination:not([hidden])'), at = (q) => all.find((e) => e.n === q)?.r
       if (!card) {
-        const me = at('mapWhole'), near = at('Zoom in'), seal = at('quest')
+        const me = at('mapWhole'), near = at('Zoom in'), seal = at('mapFoot')
         if (!me || !near || !seal) wrong.push('a button is missing')
         else {
           if (Math.abs(me.bottom - near.top) > 3 || Math.abs(me.left - near.left) > 1) wrong.push('the button isn’t right over the zoom')
-          if (seal.left > 30 || seal.bottom < H - 140) wrong.push('the seals aren’t at the bottom left')
+          if (seal.left > 30 || seal.bottom < H - 140) wrong.push('the filters aren’t at the bottom left')
         }
         const said = document.querySelector('#mapWhole').getAttribute('aria-label')
         if (label && said !== label) wrong.push('the button says ' + said)
-      } else if (at('quest') || at('Zoom in')) wrong.push('buttons under the card')
+      } else if (at('mapFoot') || at('Zoom in')) wrong.push('buttons under the card')
       return wrong
     }, label)
     say(name, wrong)
@@ -65,10 +65,12 @@ try {
     await wait(700), await rest(), await check(n + ' whole', 'Back to me')
     await page.locator('#mapWhole').tap()
     await wait(700), await rest(), await check(n + ' back', 'Show the whole city')
-    await page.locator('.seal[data-kind=trade]').tap()
-    await wait(400), await rest(), await check(n + ' filter')
-    await page.locator('#mapShowing').tap()
-    await wait(300)
+    await page.locator('#mapFoot').tap()
+    await wait(700), await rest(), await check(n + ' ladder')
+    await page.locator('.rung[data-kind=trade]').tap()
+    await wait(400), await rest(), await check(n + ' shops')
+    await page.locator('#mapFoot').tap()
+    await wait(700)
     const at = await page.evaluate(() => {
       const c = document.querySelector('#city'), d = c.width / c.clientWidth, r = c.getBoundingClientRect()
       const l = __t.map.skin.last().labels.find((l) => l.a > 0.9 && l.y / d > r.height * 0.25 && l.y / d < r.height * 0.6)

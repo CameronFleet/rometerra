@@ -107,8 +107,8 @@ function props() {
   } }
   parked('litter-rank', 3)
   // Across the river: Dexter and Mazaeus with two more.
-  stand('porter', STANDS.tiber.id, -1.6, -1.4, [[0x7f573c, 0x4b5f3a]])
-  stand('porter', STANDS.tiber.id, 1.5, -1.8, [[0x7f573c, 0x8b5a2b]])
+  stand('porter:dexter', STANDS.tiber.id, -1.6, -1.4)
+  stand('porter:mazaeus', STANDS.tiber.id, 1.5, -1.8)
   parked(STANDS.tiber.id, 2)
   // The spear by the Rostra, the crier and Calca. (The Widow's story brings its own.)
   if (!on.widow) {
@@ -140,7 +140,7 @@ function props() {
   }
   stand('fuller', 'sublician-bank', -1.6, 1.2)
   // Cornelia at the Vestals' grille; the spring of the Camenae: a basin and a little shrine.
-  stand('vestal', 'vestals-house', 0, -1.4)
+  stand('vestal:cornelia', 'vestals-house', 0, -1.4)
   const sp2 = at('camenae-spring', 0, -1.6)
   const { x, z } = sp2
   parts.push(

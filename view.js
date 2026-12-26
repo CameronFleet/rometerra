@@ -123,7 +123,7 @@ function ringLift(x, z, r = 0.8) {
 // Behind a great building (PLAN only).
 const GREAT_LENS = { pitch: 0.52, zoom: 27 }
 // Where high banks stand close on both sides the camera comes in between them: [x, z, metres round it].
-const NARROWS = PLAN ? [[-133.5, -58, 6], [-137, -67, 7], [-137.2, -78, 8], [-137.2, -86.5, 4]] : [] // the Steps to the Asylum
+const NARROWS = PLAN ? [[-133.5, -58, 6], [-137, -67, 7], [-137.2, -78, 8], [-137.2, -86.5, 4], [-109, 186, 7]] : [] // the Steps to the Asylum; before the Great Altar, where a house stood in the picture
 const GATE_NEAR = 4.5 // how near the lens may come to him in the camp's gates (wideGate)
 const NARROW_LENS = { pitch: 0.36, zoom: 11 }
 // The room he stands in, for the camera. The guards' camp as a kit draws it (kit-farms.js) is none: a wall round open ground, 240 m

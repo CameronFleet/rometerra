@@ -51,7 +51,8 @@ import { litterStage } from './litters.js'
 import { abroad as gettingAbout } from './abroad.js' // M3: the barge, Ostia's neighbours, its stall and bank
 import { leg, QUAYS } from './barge.js'
 import { PLAN } from './city-plan.js' // the bigger city (map 2)
-import { cardLine, mapKinds, mapShowing } from './atlas-view.js' // and its own map
+import { cardLine, mapKinds, shopSign } from './atlas-view.js' // and its own map
+import { ladder, ladderHtml, paintRungs, showRungs } from './map-ladder.js' // its filters
 import { text as ostiaText } from './quests/text-ostia.js'
 import { createView } from './view.js'
 import { inTurns } from './turns.js'
@@ -81,7 +82,7 @@ import {
   ending,
   story,
 } from './game.js'
-import { directory, draw, mapTarget, cityChart, greatNearby, filters, optional, presets, presetFor, filterCounts, matches, mapExtras } from './map.js'
+import { directory, draw, mapTarget, cityChart, greatNearby, filters, optional, presets, presetFor, filterCounts, matches, mapExtras, marker } from './map.js'
 import { die, icon } from './icons.js'
 import { multiplayer } from './multiplayer.js'
 import { barred, doorstep } from './great.js'
@@ -1219,6 +1220,7 @@ function hud() {
     el.lastChild.textContent = step
     $('#advance').textContent = onSpot()
   }
+  if (!$('#range') && stories?.goal) $('#quest').insertAdjacentHTML('beforeend', '<small id="range"></small>') // (the opening story: how far, as in every other)
   $('#advance').hidden = !$('#advance').textContent
   $('#trail').classList.toggle('lesson', !!lesson)
   pillSync()
@@ -1501,47 +1503,32 @@ const mapShort = () => beginner(s) && !mapAll
 const dayPlaces = ['flavia', 'gaius', 'baths', 'capitol']
 // (With them, on the bigger map, the few great places nearest to him: he lives among them.)
 const dayOnly = (e) => e.key?.startsWith('extra:story:') || ['goal', 'extra:m1:show'].includes(e.key) || dayPlaces.includes(e.n?.id) || greatNearby(p, 5).includes(e.n?.id)
-// The bigger city's map: names on the map itself, and one sheet to look things up in. `mapSolo`: the one kind of thing
+// The bigger city's map: names on the map itself, and one sheet to look things up in. `mapLadder.only`: the one kind of thing
 // shown, when he asks for one (rivals, say).
 const grand = () => !!PLAN && !view.region
-let mapSolo = null
+const mapLadder = ladder()
 const mapGroup = (e) => (e.f === 'water' ? 'hill' : e.f)
-const grandOn = () => mapShowing(mapSolo)
-// Four seals on the map itself, for what he looks for most: one tap shows only that, another shows everything again.
-const seals = [
-  ['quest', 'Quests', '<path d="M12 4v10M12 18.5v.5"/>'],
-  ['errand', 'Errands', '<path d="M8 4h8v3H8zM6 5.5H5V20h14V5.5h-1M8.5 12h7M8.5 16h5"/>'],
-  ['trade', 'Shops', '<path d="M5 9h14l-1.5 10h-11zM8.5 9c0-6 7-6 7 0"/>'],
-  ['landmark', 'Sights', '<path d="M4 9l8-5 8 5zM6 10v8M12 10v8M18 10v8M4 19.5h16"/>'],
-  ['training', 'Training', '<path d="M5 19L18 6M14 5l5 5M4 15l5 5"/>'],
-]
 function grandFilters(el) {
   const has = new Set(cityMap.list.map(mapGroup))
-  el.innerHTML = [['', 'Everything'], ...mapKinds.filter(([k]) => has.has(k))].map(([k, label]) => '<button class="chip" data-act="mapkind ' + k + '" aria-pressed="' + ((mapSolo || '') === k) + '">' + label + '</button>').join('')
-  for (const b of document.querySelectorAll('.seal')) b.setAttribute('aria-pressed', String(mapSolo === b.dataset.kind))
-  const pill = $('#mapShowing')
-  if (!pill) return
-  const was = pill.hidden + pill.textContent
-  pill.hidden = !mapSolo
-  if (mapSolo) pill.innerHTML = 'Showing: ' + mapKinds.find(([k]) => k === mapSolo)[1] + ' <b>×</b>'
-  if (was !== pill.hidden + pill.textContent) cityMap.refresh() // (the names keep clear of it)
+  el.innerHTML = [['', 'Everything'], ...mapKinds.filter(([k]) => has.has(k))].map(([k, label]) => '<button class="chip" data-act="mapkind ' + k + '" aria-pressed="' + ((mapLadder.only || '') === k) + '">' + label + '</button>').join('')
+  showRungs($('#mapLadder'), mapLadder)
 }
 function grandList(el) {
   const q = mapQuery.trim()
   let html = ''
-  if (mapSolo === 'errand' && !q) return void (el.innerHTML = chores.list(cityMap.list.filter((e) => e.errand).map((e) => e.errand)))
+  if (mapLadder.only === 'errand' && !q) return void (el.innerHTML = chores.list(cityMap.list.filter((e) => e.errand).map((e) => e.errand)))
   // (A search finds the place or the person first, then what there is to do there.)
   for (const [kind, label] of q ? [...mapKinds].sort((a, b) => (a[0] === 'errand') - (b[0] === 'errand')) : mapKinds) {
-    if (mapSolo && !q && mapSolo !== kind && !(mapSolo === 'training' && kind === 'rival')) continue
-    if (!mapSolo && !q && kind === 'minor') continue
+    if (mapLadder.only && !q && mapLadder.only !== kind && !(mapLadder.only === 'training' && kind === 'rival')) continue
+    if (!mapLadder.only && !q && kind === 'minor') continue
     const group = cityMap.list.filter((e) => mapGroup(e) === kind && matches(e, q))
     if (!group.length) continue
     group.sort((a, b) => (kind === 'quest' ? a.pri - b.pri : 0) || distance(p, a) - distance(p, b))
-    const some = group.slice(0, mapSolo || q ? 60 : kind === 'quest' ? 12 : 8)
+    const some = group.slice(0, mapLadder.only || q ? 60 : kind === 'quest' ? 12 : 8)
     html += '<h3>' + label + '</h3>' + some.map((e) => '<button class="place" data-key="' + e.key + '" data-act="mapfocus ' + e.key + '"><strong>' + e.name + '</strong><small>' + (e.sub && e.sub !== 'Landmark' ? e.sub + ' · ' : '') + metres(e) + '</small></button>').join('') +
-      (group.length > some.length ? (mapSolo || q ? '<p class="more">The nearest ' + some.length + ' of ' + group.length + '</p>' : '<button class="all" data-act="mapkind ' + kind + '">All ' + group.length + '</button>') : '')
+      (group.length > some.length ? (mapLadder.only || q ? '<p class="more">The nearest ' + some.length + ' of ' + group.length + '</p>' : '<button class="all" data-act="mapkind ' + kind + '">All ' + group.length + '</button>') : '')
   }
-  if (!q && !mapSolo && !beginner(s)) html = '<button class="all" data-act="abroad ' + QUAYS.rome.id + '">' + ostiaText.other.rome + '</button>' + html
+  if (!q && !mapLadder.only && !beginner(s)) html = '<button class="all" data-act="abroad ' + QUAYS.rome.id + '">' + ostiaText.other.rome + '</button>' + html
   if (beginner(s) && !mapAll) html += '<button class="all" data-act="mapall">Show everybody in the city</button>'
   el.innerHTML = html || '<p class="more">Nothing matches “' + q.replace(/</g, '') + '”</p>'
 }
@@ -1607,6 +1594,7 @@ function mapList() {
 let mapShown = null // whose card is open
 function mapCard(n) {
   mapShown = n
+  if (n) rungsOpen(false)
   if (n && document.body.classList.contains('mapUnder')) document.body.classList.remove('mapUnder'), mapDrawer(false) // (the card takes the place of the list)
   const el = $('#destination')
   if (!el) return
@@ -1639,8 +1627,8 @@ function noSearch() {
 // The errands' list, card and page (errands-view.js).
 const chores = errandsView({
   s, p, btn, actions, needs, display, menu, needsOf: (k) => goItem(k),
-  map: () => cityMap, abroad: () => !!view.region, showing: () => mapSolo,
-  solo(kind) { noSearch(); mapSolo = kind; mapOn = new Set([kind]); cityMap?.refresh(); mapSync() },
+  map: () => cityMap, abroad: () => !!view.region, showing: () => mapLadder.only,
+  solo(kind) { noSearch(); mapLadder.just(kind); mapOn = new Set([kind]); cityMap?.refresh(); mapSync() },
   drawer: mapDrawer, card: mapCard,
 })
 function layer(name) {
@@ -1648,11 +1636,23 @@ function layer(name) {
   if (!presets[name]) return
   noSearch()
   mapOn = new Set(presets[name])
-  if (grand()) (mapSolo = { Places: 'landmark', People: 'people', Voices: 'people', Trade: 'trade', Supplies: 'supplies', Rivals: 'rival', Gates: 'gate', Index: 'minor' }[name] || null), cityMap?.refresh()
+  if (grand()) mapLadder.just({ Places: 'landmark', People: 'people', Voices: 'people', Trade: 'trade', Supplies: 'supplies', Rivals: 'rival', Gates: 'gate', Index: 'minor' }[name]), cityMap?.refresh()
   mapSync()
   if (name === 'Rivals' || name === 'Voices') mapDrawer(true)
 }
+// One thing open at a time: the ladder, the Find page or a place's card. Says whether the ladder was open.
+function rungsOpen(yes) {
+  const el = $('#mapLadder'), was = !!el?.classList.contains('open')
+  if (!el || yes === undefined || yes === was) return was
+  if (yes) cityMap?.clear(), mapCard(null), mapDrawer(false), document.body.classList.remove('mapUnder')
+  el.classList.toggle('open', yes)
+  $('#mapFoot').setAttribute('aria-expanded', String(yes))
+  cityMap?.refresh() // (the names keep clear of it, and again when it stands still)
+  setTimeout(() => cityMap?.refresh(), 400)
+  return was
+}
 function mapDrawer(open = !document.body.classList.contains('mapDrawer')) {
+  if (open) rungsOpen(false)
   document.body.classList.toggle('mapDrawer', open)
   $('#mapHandle')?.setAttribute('aria-expanded', String(open))
 }
@@ -1663,9 +1663,11 @@ function mountMap() {
   const el = $('#city')
   cityMap = cityChart(el, {
     data: () => ({ state: s, goal: pickedWay() || (!stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal()), p, angle: PLAN ? view.faces : view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
-    filtersOn: () => (grand() ? grandOn() : mapOn),
-    solo: () => mapSolo,
+    filtersOn: () => (grand() ? mapLadder.showing() : mapOn),
+    solo: () => mapLadder.solo,
     pick: (n) => {
+      // A tap beside the open ladder closes it; a tap on a pin opens its card too.
+      if (rungsOpen(false) && !n.key && !n.group && !n.errand) return cityMap?.clear()
       mapCard(n)
       if (n.key) {
         const row = $('#mapList [data-key="' + n.key + '"]')
@@ -1677,6 +1679,7 @@ function mountMap() {
       }
     },
   })
+  if ($('#mapLadder')) paintRungs($('#mapLadder'), (c, mark, x, y, d) => (typeof mark === 'string' ? shopSign(c, x, y, 11 * d, mark) : marker(c, mark, x, y + (['quest', 'people', 'supplies', 'rival'].includes(mark.f) ? 11.5 * d : 0), d * 0.8)))
   const find = $('#mapSearch')
   find.value = mapQuery
   find.oninput = () => {
@@ -1710,7 +1713,7 @@ function mapAct(a, k) {
     const list = cityMap?.list || []
     const e = list.find((q) => q.n?.id === 'soldier' && q.f === 'quest') || list.find((q) => q.key === 'drill')
     if (e) {
-      mapOn.add(e.f)
+      mapOn.add(e.f), mapLadder.reveal(e.f), cityMap.refresh()
       cityMap.focus(e.key)
       mapCard(e)
       mapSync()
@@ -1732,7 +1735,7 @@ function mapAct(a, k) {
       e = cityMap?.list.find((q) => q.key === 'extra:m1:show')
     }
     if (e && cityMap) {
-      mapOn.add(e.f)
+      mapOn.add(e.f), mapLadder.reveal(e.f), cityMap.refresh()
       mapSync()
       cityMap.focus(e.key)
       mapCard(e)
@@ -1741,11 +1744,17 @@ function mapAct(a, k) {
   }
   if (!cityMap) return false
   if (a === 'mapkind') {
-    mapSolo = k && k !== mapSolo ? k : null
+    mapLadder.just(k && k !== mapLadder.only ? k : null)
     if (grand()) chores.under()
     noSearch()
     cityMap.refresh()
     $('#mapList').scrollTop = 0
+  } else if (a === 'mapladder') {
+    rungsOpen(!rungsOpen())
+    return true
+  } else if (a === 'maprung' || a === 'mapevery') {
+    a === 'maprung' ? mapLadder.toggle(k) : mapLadder.all()
+    cityMap.refresh()
   } else if (a === 'mapwhole') {
     // One button: the whole city, and back to where he stands.
     if ($('#city').dataset.back) cityMap.centre(p)
@@ -1770,7 +1779,7 @@ function mapAct(a, k) {
   } else if (a === 'mapclear') {
     cityMap.clear()
     mapCard(null)
-    if (grand() && mapSolo === 'errand' && !desk) chores.under() // (back to the list he came from)
+    if (grand() && mapLadder.only === 'errand' && !desk) chores.under() // (back to the list he came from)
     return true
   } else if (a === 'mapme') {
     cityMap.centre(p)
@@ -1781,6 +1790,8 @@ function mapAct(a, k) {
     mapCard(null)
     cityMap.refresh()
   } else if (a === 'drawer') {
+    // (The errands' list put away: the kinds he had chosen are back.)
+    if (grand() && document.body.classList.contains('mapUnder') && mapLadder.only === 'errand') mapLadder.just(null), cityMap.refresh(), mapSync()
     document.body.classList.remove('mapUnder')
     mapDrawer()
     return true
@@ -2049,8 +2060,7 @@ function menu(name, auto = false) {
       'Map of Rome',
       '<div class="cmap grand"><div class="mapStage"><canvas id="city" width="10" height="10" aria-label="Map of Rome"></canvas>' +
         '<button id="mapHandle" data-over data-act="drawer" aria-controls="mapSide" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>Find</button>' +
-        '<button id="mapShowing" data-over data-act="mapkind " hidden></button>' +
-        '<div class="seals">' + seals.map(([kind, label, path]) => '<button class="seal" data-over data-kind="' + kind + '" data-act="mapkind ' + kind + '" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg><span>' + label + '</span></button>').join('') + '</div>' +
+        ladderHtml() +
         // (The top one: the whole city while he is in view, and back to him when he isn't, or from the whole city. map.js says which.)
         '<div class="zoomSet" data-over><button id="mapWhole" data-act="mapwhole" aria-label="Show the whole city"><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg><svg class="back" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle class="dot" cx="12" cy="12" r="2.4"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg></button></div>' +
         '<div id="destination" data-over hidden></div></div>' +
@@ -3552,6 +3562,7 @@ addEventListener('keydown', (e) => {
   if (k === 'shift') held.add(k)
   if (duel.active() && k !== 'escape') return
   if (k === 'escape') {
+    if (page === 'Map' && rungsOpen(false)) return
     if (page) close()
     else if (duel.active()) act('withdraw')
     else if (path.length || work || patrol.target || steering) stop()
@@ -3733,7 +3744,9 @@ function stickSync() {
     if (!show) stickEnd({ pointerId: pad.id })
   }
   // Sit just above the quest's line (or the tab bar), clear of the HUD. The open card stands beside it: it never moves the ring.
-  if (show && stickFrame++ % 20 === 0) {
+  // (A film or a scene has put the bars away: they say nothing now, and the ring waits for the first picture that has them.)
+  if (show && document.body.dataset.story && !$('nav').getBoundingClientRect().height) stickFrame = 0
+  else if (show && stickFrame++ % 20 === 0) {
     const line = $('#trail')
     // (In a fight the line is away for a while only: the ring keeps its place under his thumb.)
     if (!line.hidden && line.dataset.state !== 'open') pad.line = line.offsetHeight

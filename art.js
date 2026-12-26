@@ -1431,7 +1431,9 @@ export function person(...args) {
   const was = dense
   dense = false // his limbs are cloned, merged and repainted: plain lists
   try {
-    return figure(...args)
+    const a = figure(...args)
+    a.g.userData.who = String(args[0])
+    return a
   } finally {
     dense = was
   }
