@@ -52,7 +52,7 @@ export function runtime(host, stories, switches = {}) {
   const contacts = [], pins = host.mapExtras || []
   const ground = (x, z) => floor(x, z) == null ? null : (view.floor?.(x, z) ?? elevation(x, z))
   let visit, shot, film, bout, pending
-  let held, linger = 0 // the last lens, for the moment in which one step hands over to the next at the same place
+  let held, linger = 0 // the last lens, for the moment in which one step hands over to the next at the same place (or where the saved step takes him: `ridden`)
   const root = new T.Group()
   const local = at => regionOf(at) === (view.region ?? null)
   const place = (spec, key) => {
@@ -634,7 +634,7 @@ export function runtime(host, stories, switches = {}) {
     },
     get health() { return guard(visit, () => bout?.ring?.health, '') },
     get ring() { return bout?.ring },
-    get shot() { return visible() ? shot || (linger > 0 && !bout && held.visit !== visit && held.visit.at === visit.at && near(visit.at) ? held.shot : null) : null },
+    get shot() { return visible() ? shot || (linger > 0 && !bout && held.visit !== visit && (held.visit.at === visit.at && near(visit.at) || visit.ctx?.data.ridden) ? held.shot : null) : null },
     get line() {
       if (!visible()) return null
       if (visit.retry && !film && !bout) return ['', '', 'Retry']
