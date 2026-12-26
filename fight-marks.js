@@ -61,6 +61,8 @@ export function fixedParts() {
 }
 let styled = false
 
+// Before everything else one sees through: a gate or a house that has faded in front of the fight would hide the red altogether.
+const FIRST = 100
 export function fightMarks(scene) {
   if (!styled) {
     styled = true
@@ -98,7 +100,7 @@ export function fightMarks(scene) {
       holder.position.y = above(tele.x, tele.z, tele.r) + 0.09
       scene.add(holder)
       paintTele(holder, tele, { x: 0, z: 0 })
-      holder.traverse((m) => (m.frustumCulled = false)) // (three judges by where it lies before the hill is added, and left the red out on every hill)
+      holder.traverse((m) => ((m.frustumCulled = false), (m.renderOrder -= FIRST))) // (three judges by where it lies before the hill is added, and left the red out on every hill)
       holder.tele = tele
       teles.set(key, holder)
     },
@@ -107,7 +109,7 @@ export function fightMarks(scene) {
       dropRing(key)
       const ring = new T.Mesh(new T.RingGeometry(0.86, 1, 48), new T.MeshBasicMaterial({ color: 0xffcf3f, transparent: true, opacity: 0.95, side: T.DoubleSide, depthWrite: false }))
       ring.rotation.x = -Math.PI / 2
-      ring.renderOrder = 12
+      ring.renderOrder = 12 - FIRST
       ring.frustumCulled = false
       scene.add(ring)
       rings.set(key, ring)
