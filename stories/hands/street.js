@@ -74,8 +74,9 @@ export const script = {
     harness: { name: 'Racing harness', icon: 'cingulum', from: 30, until: 90, about: 'Tonsor shook it off on his way to the bull.' },
     ribbon: { name: 'The Whites’ band', icon: 'band', from: 90, until: 120, about: 'White, for two laps in the Circus.' },
   },
-  end: f => choiceOf(f) === 'hard' ? 'You drove two laps in the Circus. Tonsor gave your ribbon to Sura, but he let you hold the reins.' :
-    'You drove two laps in the Circus, and Tonsor put his nose in your hand.',
+  // (Thrown twice he walks home, and that counts as well: then the page doesn't say he drove two laps.)
+  end: f => (f.laps === 'walked' ? 'You came back from the Circus on foot' : 'You drove two laps in the Circus') +
+    (choiceOf(f) === 'hard' ? '. Tonsor gave your ribbon to Sura, but he let you hold the reins.' : ', and Tonsor put his nose in your hand.'),
   things: {
     // Buckles, straps and flowers, all along the way he went.
     trail: { at: at((ALTAR.x + BULL.x) / 2, (ALTAR.z + BULL.z) / 2), parts: [{ until: 30, draw(g) {
