@@ -53,7 +53,7 @@ export function hall(ctx,place) {
   const view = frame(ctx,place,{ clear:3.4 }), { root } = view
   table(root)
   const hero = person(root,'hero',-.95,.62), numerius = person(root,'eques',-.5,-1.0), lad = groom(root,1.22,.35,{ cloak:true })
-  const eros = person(root,'scribe',.5,-1.0)
+  const eros = person(root,'hilarus',.5,-1.0)
   const tile = group(root)
   box(tile,0xb8532f,0,0,0,.96,.07,.52)
   box(tile,0xd9763f,0,.036,0,.8,.01,.4).material.emissive.setHex(0xb33408)
@@ -163,7 +163,7 @@ export function line(ctx,place) {
 function office(ctx,place) {
   const view = frame(ctx,place), { root } = view
   table(root)
-  const hero = person(root,'hero',-.95,.6), eros = person(root,'scribe',.1,-.98)
+  const hero = person(root,'hero',-.95,.6), eros = person(root,'hilarus',.1,-.98)
   stool(root,.1,-1.05)
   for (let i=0;i<4;i++) shape(root,new CylinderGeometry(.045,.045,.44,10),i%2?linen:0xe0c48c,-.72+.09*(i%3),top+.05+.075*Math.floor(i/3),-.25).rotation.x = 1.35
   return { view,root,hero,eros }

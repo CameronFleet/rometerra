@@ -8,9 +8,9 @@ import { arms, at, bag, bay, bowl, cloak, gold, groom, handAt, oak, paper, red, 
 const near = 2.35, far = -4.7
 export function swim(ctx,place) {
   const view = frame(ctx,place,{ clear:8.5,lift:.12 }), { root } = view
-  const sheet = box(root,water,0,-.03,-2.6,13,.06,9.9)
+  const sheet = box(root,water,0,-.03,-4.2,18,.06,13)
   sheet.material.roughness = .25
-  for (let i=0;i<16;i++) box(root,i%2?0x72c3d4:0x56afc4,((i*37)%60)/10-3,.006,1.9-i*.62,.9+.1*(i%4),.012,.05)
+  for (let i=0;i<34;i++) box(root,i%2?0x72c3d4:0x56afc4,((i*37)%140)/10-7,.006,1.9-i*.36,.9+.1*(i%4),.012,.05)
   for (const s of [-1,1]) for (let i=0;i<7;i++) {
     const x = s*2.35, z = 1.9-i*1.25
     shape(root,new CylinderGeometry(.075,.075,.95,8),oak,x,.3,z)
@@ -69,7 +69,7 @@ export function swim(ctx,place) {
       line.visible = true
       line.set([1.05,.62,2.6],e>0 ? [rx,ry,rz] : at(raft,V(.8,.2,.7)),mix(.45,.1,e))
       const eye = n<2 ? mix(1.0,-1.2,part(n,2)) : mix(mix(-1.2,far+.65,c),1.15,e)
-      view.shot(0,1.0,eye,3.35,4,V(.7,3.1,4.9))
+      view.shot(0,1.0,eye,3.35,mix(5,4,part(n,3)),V(.7,3.1,4.9))
     },
     ending:()=>({ seconds:2,lines:[{ at:0,who:'Groom',text:'He’ll go anywhere. He can’t read.' }] })
   })
