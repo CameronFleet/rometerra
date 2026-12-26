@@ -23,6 +23,7 @@ import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds, openTo } from './landmark-view.js'
 import { senators } from './senate.js'
+import { shopLight, before } from './room-kit.js'
 import { updateGreats, greatsReady, roomsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
 relief()
 import * as T from 'three'
@@ -371,6 +372,7 @@ export function* createView(canvas, state) {
       yield* figureKinds(scene)
       for (const [m, mat] of slicedKinds(cut)) yield [m, mat], yield [m, mat, true] // (cut open by the lens, and fading too)
       if (region) return
+      yield* roadway.kinds() // (with a hole where he is in a shop)
       if (PLAN) for (const m of [shadow, halo]) yield [m, m.userData.level ? m.material : tilted(m)] // (on a stair)
       for (const [m, solid] of [...landmarkKinds(), ...houseKinds(), ...greatKinds(), ...folk.kinds()]) {
         yield [m, m.material]
@@ -604,6 +606,7 @@ export function* createView(canvas, state) {
     const hit = picks
       .flatMap((o) => {
         if (hall && o.userData.landmark) return []
+        if (room && o.userData.shop === room && !o.material.visible) return [] // (the box that stands for his shop from outside: he is in it, and the room's own walls and goods count)
         if ((!o.visible && !o.userData.landmark) || o.parent?.visible === false || o.material.opacity < 0.15) return []
         if (o.fades === undefined) o.fades = cut.find((e) => e.mesh === o || (e.g && (e.g === o.parent || (o.parent?.userData.world && !e.g.userData.world && e.g.position.x === o.position.x && e.g.position.z === o.position.z)))) || null
         if ((o.fades?.ghost ?? 1) < 0.6 || o.fades?.opens?.value > 0.6) return [] // (a building he sees through: the tap is for what is behind it)
@@ -634,7 +637,8 @@ export function* createView(canvas, state) {
       const q = hit.object.userData.shop
       const [u, v] = toLocal(q, hero.g.position.x, hero.g.position.z)
       if (Math.abs(u) > q.w / 2 || Math.abs(v) > q.d / 2) return q
-      return paving(x, y)
+      // (In the shop: the floor under his finger; on the counter, a shelf or a wall the free spot before it, not the garden behind.)
+      return before(q, hit.point) || paving(x, y)
     }
     // The hall floor belongs to the building mesh. Inside, the exact tile wins.
     if (hit?.object.userData.hall) {
@@ -1076,7 +1080,7 @@ export function* createView(canvas, state) {
     here = p
     tune()
     if (absent) present(true)
-    const own = region ? null : roomLight(p) // a great building's room has its own light
+    const own = region ? null : roomLight(p) || shopLight(room?.type === 'shop', dt) // a great building's room has its own light, and so has a shop
     lights.room(own?.looks, own?.k)
     lights.tick(dt)
     sunOn(own?.sun || 0, dt)
@@ -1344,7 +1348,7 @@ export function* createView(canvas, state) {
       else {
         rig.resolve(p, eye, ease)
         // (Zoomed right out in a shop it stood over the room, between its walls and the roof, and saw nothing but a wall's top.)
-        if (room?.type === 'shop') eye.y = Math.min(eye.y, feetAt(p.x, p.z) + 2.9)
+        if (room?.type === 'shop') eye.y = Math.min(eye.y, feetAt(p.x, p.z) + 3.6)
         // (An open court of the simpler kind: not into the houses and walls next to it either.)
         if (room?.style === 'court' || room?.style === 'precinct') {
           const free = Math.max(reach(blockers, origin, eye), Math.min(1, 1.2 / eye.distanceTo(origin)))
@@ -1894,6 +1898,7 @@ export function* createView(canvas, state) {
     else {
     life.update(p, t, dt, !!(fight || enemy || collecting || calm), bathStep(state) === 4, passers, camera)
     roadway.update(p, dt, range)
+    roadway.hole(room?.type === 'shop' ? room : null)
     if (!stream) groundLaying?.step(p, Math.max(sight.ground, scene.fog.far))
     flow.update(p, t, dt, !!(fight || enemy || collecting || calm), passers, !!(state.bath.inside || room))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))

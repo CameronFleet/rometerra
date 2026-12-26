@@ -2202,6 +2202,18 @@ body:not(.desk):has(#stick:not([hidden])) #notice {
   max-width: none;
   margin-inline: auto;
 }
+/* The same for the button of the shop he is in: beside the ring, on two lines if its words need them. */
+body:not(.desk):has(#stick:not([hidden])) #counter {
+  left: calc(max(10px, env(safe-area-inset-left)) + 120px);
+  right: 10px;
+  translate: none;
+  width: fit-content;
+  max-width: none;
+  margin-inline: auto;
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.25;
+}
 #stick i {
   width: 44px;
   height: 44px;

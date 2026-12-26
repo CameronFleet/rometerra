@@ -35,7 +35,7 @@ export function arrival(room) {
   if (kind === 'aemilia') return [(room.yaw || 0) + Math.PI / 2, 0.218, 19]
   if (kind === 'curia') return [room.yaw || 0, 0.222, 17]
   if (kind === 'baths') return [0, 0.275, 25]
-  if (room.type === 'shop') return [room.name === 'Temple' ? room.yaw || 0 : axis, 0.39, 23]
+  if (room.type === 'shop') return [room.yaw || 0, 0.52, 23] // (from the street side, and from high enough that the counter is seen over his head)
   if (style === 'temple' || style === 'hearth') return [room.yaw, 0.2, 18]
   if (style === 'pantheon') return [room.yaw + 0.08, 0.33, 18]
   if (['diocletian', 'caracalla', 'constantine', 'bath', 'titus', 'trajan'].includes(style))
@@ -79,7 +79,7 @@ const A = new T.Vector3(),
   hit = new T.Vector3()
 export function index(m) {
   const grid = new Map(),
-    shape = m.userData.far || m.geometry, // (a streamed building keeps only its distant version on this side: stream.js)
+    shape = m.hull || m.userData.far || m.geometry, // (a shop's room goes by its plain hull: room-kit.js; a streamed building keeps only its distant version on this side: stream.js)
     positions = shape.attributes.position
   // Every triangle's three corners in full, though the mesh may share them (dense.js).
   const list = shape.index,
