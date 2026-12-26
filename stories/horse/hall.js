@@ -49,8 +49,29 @@ function letter(parent) {
   return g
 }
 
+// Cicero's own rooms come late, or on the small map not at all. This one is
+// there from the first frame, so nothing changes behind the four of them.
+function room(root) {
+  const plaster = 0xd2a263, dado = 0x7a2f26, high = 5.8, l = -1.88, r = 2.3, back = -1.85, deep = 7.4
+  box(root,0xcdb68c,(l+r)/2,-.02,back+deep/2,r-l,.05,deep)
+  for (let i=1;i<7;i++) box(root,0xa98f66,(l+r)/2,.007,back+i*1.05,r-l,.006,.03)
+  const wall = (x,z,w,turn)=>{
+    const g = group(root,x,0,z)
+    g.rotation.y = turn
+    box(g,plaster,0,high/2,-.06,w,high,.12)
+    box(g,dado,0,.5,.005,w,1,.02)
+    box(g,0xefd9a0,0,1.03,.01,w,.06,.03)
+    box(g,dado,0,3.2,.005,w,.1,.02)
+    return g
+  }
+  const far = wall((l+r)/2,back,r-l+.2,0)
+  for (const x of [-1.25,0,1.25]) { box(far,0xe6c487,x,2.1,.008,.95,1.7,.012); box(far,0x9c3a2c,x,2.1,.014,.82,1.56,.012) }
+  for (const g of [wall(l,back+deep/2,deep,Math.PI/2),wall(r,back+deep/2,deep,-Math.PI/2)])
+    for (let i=0;i<4;i++) { box(g,0xe6c487,-2.7+1.7*i,2.1,.008,1.2,1.7,.012); box(g,0x2f6b66,-2.7+1.7*i,2.1,.014,1.06,1.56,.012) }
+}
 export function hall(ctx,place) {
-  const view = frame(ctx,place,{ clear:3.4 }), { root } = view
+  const view = frame(ctx,place,{ clear:4.6,lift:.14 }), { root } = view
+  room(root)
   table(root)
   const hero = person(root,'hero',-.95,.62), numerius = person(root,'eques',-.5,-1.0), lad = groom(root,1.22,.35,{ cloak:true })
   const eros = person(root,'hilarus',.5,-1.0)
