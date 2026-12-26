@@ -1,3 +1,4 @@
+import './old-stage.js'
 // Point BEANS_ON and BEANS_OFF at the two b/<build> folders of the same release (../pair.mjs makes them).
 import test from 'node:test'
 import assert from 'node:assert/strict'

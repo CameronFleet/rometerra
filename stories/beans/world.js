@@ -113,4 +113,5 @@ function ending(ctx,id) {
   return local
 }
 
-export const revisit = ctx=>remains(ctx,places.shrine)
+// (Played in the street, the boy stands there until he has gone. The shrine waits for his next visit.)
+export const revisit = ctx=>globalThis.__story?.().cast?.length ? undefined : remains(ctx,places.shrine)

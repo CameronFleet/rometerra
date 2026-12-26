@@ -1,3 +1,4 @@
+import './old-stage.js'
 // The real city, as the browser draws it, instead of the empty scene of the other
 // tests: its houses, trees and stalls must leave every scene and both rings free.
 // Stalls are drawn in streamed squares whose triangles never reach the processor,
