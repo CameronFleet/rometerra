@@ -5,9 +5,7 @@
 //   marks.frame(q) each frame; marks.clear()
 import * as T from 'three'
 import { paintTele, teleProgress, dropTele } from './boss.js'
-import { elevation as hill } from './geography.js'
-import { deck } from './landmarks.js'
-import { slopeAt } from './stairs.js'
+import { lift, HEIGHT } from './viae.js'
 import { inShape } from './foes.js'
 import { isOpen, shapesOf, OPEN } from './arena.js'
 
@@ -63,6 +61,8 @@ export function fixedParts() {
 }
 let styled = false
 
+// Before everything else one sees through: a gate or a house that has faded in front of the fight would hide the red altogether.
+const FIRST = 100
 export function fightMarks(scene) {
   if (!styled) {
     styled = true
@@ -85,14 +85,22 @@ export function fightMarks(scene) {
     dropTele(g)
     teles.delete(key)
   }
-  const elevation = (x, z) => slopeAt(x, z)?.y ?? hill(x, z) + deck(x, z)
+  // Above the bare hill: a stair, a floor, or the slabs of a footway (14 cm; also when one only runs through the red: it would swallow
+  // that part). The hill itself is added when they are drawn: landscape.js relief.
+  const above = (x, z, r = 1) => {
+    const here = lift(x, z)
+    if (here >= HEIGHT.side) return here
+    for (const d of [r / 2, r]) for (let a = 0; a < 8; a++) if (Math.abs(lift(x + d * Math.cos((a * Math.PI) / 4), z + d * Math.sin((a * Math.PI) / 4)) - HEIGHT.side) < 0.01) return HEIGHT.side
+    return here
+  }
   return {
     cast(key, tele) {
       boom(key)
       const holder = new T.Group()
-      holder.position.y = elevation(tele.x, tele.z) + 0.09
+      holder.position.y = above(tele.x, tele.z, tele.r) + 0.09
       scene.add(holder)
       paintTele(holder, tele, { x: 0, z: 0 })
+      holder.traverse((m) => ((m.frustumCulled = false), (m.renderOrder -= FIRST))) // (three judges by where it lies before the hill is added, and left the red out on every hill)
       holder.tele = tele
       teles.set(key, holder)
     },
@@ -101,7 +109,8 @@ export function fightMarks(scene) {
       dropRing(key)
       const ring = new T.Mesh(new T.RingGeometry(0.86, 1, 48), new T.MeshBasicMaterial({ color: 0xffcf3f, transparent: true, opacity: 0.95, side: T.DoubleSide, depthWrite: false }))
       ring.rotation.x = -Math.PI / 2
-      ring.renderOrder = 12
+      ring.renderOrder = 12 - FIRST
+      ring.frustumCulled = false
       scene.add(ring)
       rings.set(key, ring)
     },
@@ -117,7 +126,7 @@ export function fightMarks(scene) {
         if (!ring) continue
         if (!isOpen(q, f)) dropRing(key)
         else {
-          ring.position.set(f.x, elevation(f.x, f.z) + 0.16, f.z)
+          ring.position.set(f.x, above(f.x, f.z) + 0.16, f.z)
           ring.scale.setScalar(0.7 + 0.9 * Math.min(1.2, (f.open - q.t) / OPEN)) // games: a longer opening (a man in the net) starts no wider
         }
       }
