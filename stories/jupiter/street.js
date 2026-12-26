@@ -121,9 +121,9 @@ export const script = {
     { steps: ['snatch'], who: 'looter', place: 'Cominia’s barley stall', verb: 'Fight', goal: 'Stop the man with the hook',
       room: { x: -106, z: -39, r: 6 }, start: 'Tap him to fight · walk clear of the red',
       fight: () => {
-        const def = definition({ ...hook, opponents: [{ ...hook.opponents[0], max: 46 }],
+        const def = definition({ ...hook, opponents: [{ ...hook.opponents[0], max: 50 }],
           phases: [{ at: .5, moves: ['charge', 'club'], say: 'He’s dropping barley. Keep at it!' }] })
-        return Object.assign(def, { flee: 10, radius: 6 })
+        return Object.assign(def, { flee: 10, radius: 6, bite: .19 })
       },
       lost: 'Cominia · Sit down, get your breath. He’s still here.',
       proof: { snatch: () => ({ status: 'won' }) },
