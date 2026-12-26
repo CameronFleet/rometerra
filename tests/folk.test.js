@@ -64,3 +64,29 @@ test('the workers in the buildings: one mesh for all of them, and next to each o
   const at = new T.Matrix4(), row = Array.from({ length: 12 }, (_, i) => { m.getMatrixAt(i, at); return [at.elements[12], [0, 1, 2].map((k) => s[i * 4 + k]).join()] }).sort((a, b) => a[0] - b[0])
   for (let i = 1; i < 12; i++) assert.notEqual(row[i][1], row[i - 1][1], 'places ' + (i - 1) + ' and ' + i)
 })
+test('the workers in every building: all of them drawn, in a dress that has a head, a trunk, arms and legs', async () => {
+  globalThis.innerWidth ??= 393; globalThis.innerHeight ??= 659
+  const { peopleView } = await import('../routines-view.js'), { living } = await import('../living.js'), T = await import('three'), whole = new Set()
+  let all = 0
+  for (const { id, list } of living) {
+    const here = list.filter((q) => q.id); if (!here.length) continue
+    const root = new T.Group(), folk = peopleView(root); Object.assign(folk.limits, { all: 900, near: 0 })
+    folk.add({ id, list: here, reach: 90, open: () => true, floor: () => 0 }); folk.update({ x: 0, z: 0 }, 0, 0.01)
+    let drawn = 0
+    root.traverse((m) => {
+      if (!m.isInstancedMesh || !m.geometry.attributes.style || !m.count) return
+      drawn += m.count
+      if (whole.has(m.name)) return
+      whole.add(m.name)
+      const { part, position } = m.geometry.attributes, n = Array(11).fill(0); let top = 0
+      for (let i = 0; i < part.count; i++) n[part.getX(i)]++, (top = Math.max(top, position.getY(i)))
+      // (0 trunk, 1 to 4 arms, 5 to 8 legs, 9 head)
+      for (let k = 0; k < 10; k++) assert.ok(n[k] >= 9, `${m.name}: part ${k} has ${n[k]} corners`)
+      assert.ok(top > 1.9, m.name + ' is ' + top + ' high')
+    })
+    all += drawn
+    assert.ok(drawn > 0, id + ': nobody drawn') // (some are too far off or away for the moment; whoever is drawn is one shape, so he is whole)
+  }
+  assert.ok(all > 200, all + ' workers')
+  console.log(all, 'workers drawn, dresses:', [...whole].join(', '))
+})

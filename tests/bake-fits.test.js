@@ -10,9 +10,10 @@ globalThis.innerHeight ??= 659
 globalThis.document ??= { createElement: () => ({ getContext: () => any, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
 const root = process.env.GAME ? 'file://' + process.env.GAME + '/' : new URL('..', import.meta.url).href
 const text = await readFile(new URL('stream-baked/index.json', root), 'utf8').catch(() => null)
+let built = null
+const town = async () => built ||= (async () => { const T = await import(root + 'node_modules/three/build/three.module.js'), art = await import(root + 'art.js'), scene = new T.Scene(), out = art.city(scene); return { T, scene, out, freed: art.freed || [] } })()
 test('every baked piece is still the one that is built under its number', { skip: !text && 'nothing baked here' }, async () => {
-  const T = await import(root + 'node_modules/three/build/three.module.js'), { city, freed = [] } = await import(root + 'art.js'), scene = new T.Scene(), got = new Map(), { pieces } = JSON.parse(text)
-  city(scene)
+  const { scene, freed } = await town(), got = new Map(), { pieces } = JSON.parse(text)
   scene.traverse((m) => m.userData.piece !== undefined && got.set(m.userData.piece, m.userData.built))
   // (a building that a kit draws now isn't built any more: its baked piece lies unused, as long as nothing else has its number)
   const { kitOf } = await import(root + 'kit-view.js'), kits = pieces.filter((p) => !got.has(p.n) && kitOf({ id: p.name }))
@@ -21,4 +22,26 @@ test('every baked piece is still the one that is built under its number', { skip
   const off = pieces.filter((p) => !kits.includes(p) && !gone.includes(p) && got.get(p.n) !== p.built).map((p) => `${p.n}: ${p.built} corners baked, ${got.get(p.n)} built`)
   console.log(got.size, 'pieces built,', pieces.length, 'baked,', kits.length, 'of them drawn by kits now,', gone.length, 'figures gone', '—', off.length, 'do not fit')
   assert.deepEqual(off, [])
+})
+
+// Whoever stands about in the city: with a head, a trunk, arms and legs, and no part of him packed as if he were a big building
+// (tools/stream-bake.js: such a part is empty from afar, and a shop's people are clones, who never get the full one: there were tavern keepers without a body).
+test('everybody who stands in the city is whole, and nobody is packed with the big buildings', async () => {
+  const { T, scene } = await town(), packed = new Set(text ? JSON.parse(text).pieces.map((p) => p.n) : []), box = new T.Box3(), all = [], bad = new Set()
+  scene.updateMatrixWorld(true)
+  scene.traverse((o) => o.userData.figure && all.push(o))
+  for (const g of all) {
+    const parts = [], who = `${g.userData.person || g.userData.look || 'somebody'} at ${Math.round(g.matrixWorld.elements[12])}, ${Math.round(g.matrixWorld.elements[14])}`
+    g.traverse((m) => m.isMesh && parts.push(m))
+    const size = (m) => (m.geometry.index || m.geometry.attributes.position)?.count || 0
+    if (parts.length < 5 || parts.some((m) => size(m) < 24)) bad.add(who + ': a part is missing')
+    if (parts.some((m) => packed.has(m.userData.piece))) bad.add(who + ': packed as a building')
+    if (parts.some((m) => !m.visible || m.material.visible === false)) bad.add(who + ': a part is hidden')
+    const trunk = parts.reduce((a, m) => (size(m) > size(a) ? m : a)), scale = g.getWorldScale(new T.Vector3()).y
+    trunk.geometry.computeBoundingBox(); box.copy(trunk.geometry.boundingBox)
+    if ((box.max.y - box.min.y) * scale < 0.9) bad.add(who + ': only ' + ((box.max.y - box.min.y) * scale).toFixed(2) + ' m of head and trunk')
+  }
+  console.log(all.length, 'people stand about,', bad.size, 'not whole')
+  assert.ok(all.length > 400)
+  assert.deepEqual([...bad].slice(0, 20), [])
 })

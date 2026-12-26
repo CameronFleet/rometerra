@@ -1466,7 +1466,7 @@ function designed(design, id, kit, flex) {
   }
   g.scale.setScalar(design.scale)
   g.traverse((m) => (m.castShadow = false))
-  stand(g)
+  stand(g).userData.figure = true
   return { g, body, head: head || undefined, rig, limbs, joints, weapon, buckler: undefined, mantle: undefined, held: kit.weapon, main: false, step: design.step }
 }
 const dimmed = (hex) => ((hex >> 1) & 0x7f7f7f) + ((hex >> 2) & 0x3f3f3f)
@@ -2099,7 +2099,7 @@ function figure(
   }
   g.scale.setScalar(main || id === 'arena' ? 1 : 0.92)
   g.traverse((m) => (m.castShadow = false))
-  stand(g)
+  stand(g).userData.figure = true // (somebody, not a building: tools/stream-bake.js leaves him alone)
   return { g, body, head, rig, limbs, joints, weapon, buckler, mantle, held: kit.weapon, main }
 }
 
@@ -2193,7 +2193,7 @@ function keeper(room, guest, n, was) {
   mesh(body)
   for (let i = 0; i < 4; i++) limbs.push(mesh(i % 2 ? g : body))
   dress(g, body, limbs, room, guest, n)
-  stand(g)
+  stand(g).userData.figure = true
   return { g, body, limbs }
 }
 function dress(g, body, limbs, room, guest, n) {
