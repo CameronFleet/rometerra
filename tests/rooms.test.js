@@ -3,8 +3,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { readFileSync } from 'node:fs'
-import { draw, furnish, strip, styleOf, unlike } from '../room-kit.js'
-import { shops } from '../world.js'
+import { draw, furnish, strip, styleOf, unlike, before } from '../room-kit.js'
+import { shops, shopAt, walkable, route } from '../world.js'
+import { toWorld, toLocal } from '../streetplan.js'
+import { holePlanes } from '../paving.js'
 import { publicFiles } from '../files.js'
 const kindOf = (s) => s.item || s.name, kinds = new Map()
 for (const s of shops) { const id = [kindOf(s), s.w, s.d, s.bay || 0].join(); if (!kinds.has(id)) kinds.set(id, s) }
@@ -75,4 +77,36 @@ test('a copied room stands as its shop does, however the first of its kind is tu
     assert.ok(Math.abs(new T.Vector3(0, 0, 1).applyQuaternion(part.quaternion).x - Math.sin(yaw)) < 1e-9)
   }
   assert.match(readFileSync(new URL('../art.js', import.meta.url), 'utf8'), /part\.rotation\.set\(0, yaw, 0\)/)
+})
+test('a tap on the counter, the back wall or the ceiling goes to the counter, never out of the shop', () => {
+  let asked = 0
+  for (const s of kinds.values()) {
+    const at = (u, y, v) => { const [x, z] = toWorld(s, u, v); return { x, y, z } }
+    assert.equal(before(s, at(0, 0.09, 1)), null, 'the floor is his own to choose')
+    for (const [u, y, v] of [[0, 1.2, -2], [-2.5, 1, -2.1], [2.5, 1, -2.1], [0, 3, -s.d / 2 + 0.3], [s.w / 2 - 0.3, 2, -4], [0, 4.4, 0], [-s.w / 2 + 0.3, 2, 1]]) {
+      const q = before(s, at(u, y, v)), id = `${kindOf(s)} ${s.w} ${s.d}: ${[u, y, v]}`
+      assert.ok(q && walkable(q.x, q.z) && shopAt(q) === s, id)
+      const [a, b] = toLocal(s, q.x, q.z)
+      assert.ok(b >= -2, id)
+      if (v < -1.5 && Math.abs(u) < 3) assert.ok(b < 0.3 && Math.abs(a - u) < 2.3, `${id} -> ${a.toFixed(1)}, ${b.toFixed(1)}`)
+      const middle = before(s, at(0, 4.4, 1.5))
+      assert.ok(route(middle, q)?.length < 30, id + ' cannot be walked to')
+      asked++
+    }
+  }
+  assert.ok(asked > 100)
+  assert.match(readFileSync(new URL('../view.js', import.meta.url), 'utf8'), /return before\(q, hit\.point\) \|\| paving\(x, y\)/)
+})
+test('the paving has its hole exactly where the shop is', () => {
+  const planes = [0, 1, 2, 3].map(() => new T.Plane())
+  for (const s of some.slice(0, 12)) {
+    holePlanes(s, planes)
+    const gone = (u, v) => { const [x, z] = toWorld(s, u, v); return planes.every((p) => p.distanceToPoint(new T.Vector3(x, 0.1, z)) < 0) }
+    const X = s.w / 2, Z = s.d / 2
+    for (const [u, v] of [[0, 0], [X - 0.1, Z - 0.1], [0.1 - X, 0.1 - Z], [X - 0.1, 0.1 - Z]]) assert.ok(gone(u, v))
+    for (const [u, v] of [[X + 0.1, 0], [-X - 0.1, 0], [0, Z + 0.1], [0, -Z - 0.1]]) assert.ok(!gone(u, v))
+  }
+})
+test('on a phone the shop button stands beside the stick, whatever its words', () => {
+  assert.match(readFileSync(new URL('../phone.css', import.meta.url), 'utf8'), /has\(#stick:not\(\[hidden\]\)\) #counter \{\n  left: calc\(max\(10px, env\(safe-area-inset-left\)\) \+ 120px\);/)
 })

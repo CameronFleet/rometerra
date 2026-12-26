@@ -10,7 +10,8 @@
 import * as T from 'three'
 import { packGeometry } from './pack.js'
 import { DRAW, CHOICES, looks } from './room-goods.js'
-import { shops } from './world.js'
+import { shops, shopAt, walkable } from './world.js'
+import { toLocal } from './streetplan.js'
 const linear = new Map()
 export const rgb = (c) => {
   if (Array.isArray(c)) return c
@@ -184,6 +185,21 @@ export function draw(shop) {
   const on = shell(b, R, L, front, rear)
   DRAW[kind](b, { ...R, L, on, above: (fn) => { b.to(front); fn(); b.to(rear) } })
   return { front, rear, kind, style }
+}
+// Where he goes for a tap on something that stands in the shop he is in, or on its walls or ceiling: the free spot nearest to it on the
+// customers' side of the counter. Null for the floor itself. at: { x, y, z } of the tap, y above the ground there.
+export function before(shop, at) {
+  if (at.y < 0.2) return null
+  const [u, v] = toLocal(shop, at.x, at.z), R = Math.ceil(Math.hypot(shop.w, shop.d) / 2)
+  let best = null, least = Infinity
+  for (let x = Math.round(shop.x) - R; x <= shop.x + R; x++) for (let z = Math.round(shop.z) - R; z <= shop.z + R; z++) {
+    if (!walkable(x, z) || shopAt({ x, z }) !== shop) continue
+    const [a, b] = toLocal(shop, x, z)
+    if (b < -2 || b > shop.d / 2 - 1.5) continue
+    const far = Math.hypot(a - u, b - Math.max(v, -1.2))
+    if (far < least) (least = far), (best = { x, z })
+  }
+  return best
 }
 const solid = ({ pos, col }) => {
   const g = new T.BufferGeometry()

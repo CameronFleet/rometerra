@@ -228,6 +228,15 @@ export const basesOf = (homes) => homes.filter((h) => h.of.plot).flatMap((h) => 
   }
   return sides.length ? [{ of: h, x: h.x, z: h.z, floor, sides }] : []
 })
+// Four upright planes round a shop, facing out: what is behind all of them is inside it.
+export function holePlanes(shop, planes) {
+  const { x, z, w, d, yaw = 0 } = shop, c = Math.cos(yaw), s = Math.sin(yaw)
+  ;[[1, 0, w], [-1, 0, w], [0, 1, d], [0, -1, d]].forEach(([u, v, size], i) => {
+    planes[i].normal.set(u * c + v * s, 0, -u * s + v * c)
+    planes[i].constant = -(planes[i].normal.x * x + planes[i].normal.z * z) - size / 2
+  })
+  return planes
+}
 // On the bigger map the paving is laid a square of 256 m at a time (SQUARE): those in sight at once, the next ones a little
 // every frame, and far ones are taken up again (laying.js). A piece belongs to the square its middle is in. whole: all at once.
 const SQUARE = 256 // metres: a square's side (how far off its edge is still seen: detail.js `paving`)
@@ -1016,5 +1025,32 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
       for (const m of l.meshes) m.visible = show
     }
   }
-  return { group, meshes, update, showAll, sinkBase, laying, get triangles() { return Math.round(triangles) }, labels: labels.length }
+  // A shop reaches to its lot's edge, over the slabs before its house and sometimes a street's own: while he is in it no paving is
+  // drawn inside its four walls, where it stood up through the floor. (Only what is seen: the ground he walks on is the same.)
+  const four = [0, 1, 2, 3].map(() => new T.Plane()), cut = new Map(), swapped = new Map() // material -> its double with the hole; mesh -> its own material
+  let holed = null
+  const withHole = (mat) => {
+    if (!cut.has(mat)) {
+      const own = mat.clone()
+      own.clippingPlanes = four
+      own.clipIntersection = true // (only what lies inside all four)
+      if (mat.normalScale) own.normalScale = mat.normalScale // (distance() goes on setting both)
+      cut.set(mat, own)
+    }
+    return cut.get(mat)
+  }
+  function hole(shop) { // every frame: the shop he is in, or null
+    if (shop !== holed) {
+      for (const [m, mat] of swapped) m.material = mat
+      swapped.clear()
+      if ((holed = shop)) holePlanes(shop, four)
+    }
+    if (!shop) return
+    const R = Math.hypot(shop.w, shop.d) / 2 + 128
+    for (const t of tiles.values()) if (Math.abs(t.cx - shop.x) < R && Math.abs(t.cz - shop.z) < R)
+      for (const m of t.meshes) if (!swapped.has(m)) swapped.set(m, m.material), (m.material = withHole(m.material))
+  }
+  // For ready.js: one mesh of each kind and its double.
+  const kinds = () => { const seen = new Map(); for (const t of tiles.values()) for (const m of t.meshes) if (!swapped.has(m) && !seen.has(m.material)) seen.set(m.material, m); return [...seen].map(([mat, m]) => [m, withHole(mat)]) }
+  return { group, meshes, update, showAll, sinkBase, hole, kinds, laying, get triangles() { return Math.round(triangles) }, labels: labels.length }
 }

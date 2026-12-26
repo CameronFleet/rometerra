@@ -23,7 +23,7 @@ import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds, openTo } from './landmark-view.js'
 import { senators } from './senate.js'
-import { shopLight } from './room-kit.js'
+import { shopLight, before } from './room-kit.js'
 import { updateGreats, greatsReady, roomsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
 relief()
 import * as T from 'three'
@@ -372,6 +372,7 @@ export function* createView(canvas, state) {
       yield* figureKinds(scene)
       for (const [m, mat] of slicedKinds(cut)) yield [m, mat], yield [m, mat, true] // (cut open by the lens, and fading too)
       if (region) return
+      yield* roadway.kinds() // (with a hole where he is in a shop)
       if (PLAN) for (const m of [shadow, halo]) yield [m, m.userData.level ? m.material : tilted(m)] // (on a stair)
       for (const [m, solid] of [...landmarkKinds(), ...houseKinds(), ...greatKinds(), ...folk.kinds()]) {
         yield [m, m.material]
@@ -635,7 +636,8 @@ export function* createView(canvas, state) {
       const q = hit.object.userData.shop
       const [u, v] = toLocal(q, hero.g.position.x, hero.g.position.z)
       if (Math.abs(u) > q.w / 2 || Math.abs(v) > q.d / 2) return q
-      return paving(x, y)
+      // (In the shop: the floor under his finger; on the counter, a shelf or a wall the free spot before it, not the garden behind.)
+      return before(q, hit.point) || paving(x, y)
     }
     // The hall floor belongs to the building mesh. Inside, the exact tile wins.
     if (hit?.object.userData.hall) {
@@ -1895,6 +1897,7 @@ export function* createView(canvas, state) {
     else {
     life.update(p, t, dt, !!(fight || enemy || collecting || calm), bathStep(state) === 4, passers, camera)
     roadway.update(p, dt, range)
+    roadway.hole(room?.type === 'shop' ? room : null)
     if (!stream) groundLaying?.step(p, Math.max(sight.ground, scene.fog.far))
     flow.update(p, t, dt, !!(fight || enemy || collecting || calm), passers, !!(state.bath.inside || room))
     motes.position.set(Math.sin(t * 0.32), Math.sin(t * 0.45) * 0.6, Math.cos(t * 0.34))
