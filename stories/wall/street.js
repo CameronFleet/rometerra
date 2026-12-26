@@ -27,13 +27,14 @@ const known = key => fig => { seen[key] = fig.g }
 // The city's people make room first, and only while the street is still drawn: under the ring's lens they would stay where they
 // are, one of them right before it.
 const ROOM = 500 // milliseconds
-const ring = (event, spot, limit, room, away) => (ctx, done) => {
+// `back`: what the panel says again when he has left without a result.
+const ring = (event, spot, limit, room, away, back) => (ctx, done) => {
   const world = seen[away[0]]?.parent
   if (!world) return false
   const clear = ctx.clearing(spot, room)
-  setTimeout(() => begin(ctx, done, { event, spot, limit, away, world, clear }), ROOM)
+  setTimeout(() => begin(ctx, done, { event, spot, limit, away, back, world, clear }), ROOM)
 }
-function begin(ctx, done, { event, spot, limit, away, world, clear }) {
+function begin(ctx, done, { event, spot, limit, away, back, world, clear }) {
   const root = group(ctx.scene, spot.x, (ctx.floor(spot.x, spot.z) ?? 0) + .035, spot.z)
   world.add(ctx.scene)
   // (The bill board and the rack as well: the lens goes round the two of them, and would pass behind both.)
@@ -49,6 +50,7 @@ function begin(ctx, done, { event, spot, limit, away, world, clear }) {
     if (clear) clear()
     ctx.camera.release()
     root.removeFromParent()
+    if (!proof) ctx.prompt(back[0], null, { text: back[1] }) // (the umpire's last hint stood there)
     done(proof)
   }
   const ok = ctx.fight({ title: 'Segomar' }, { retry: false,
@@ -172,7 +174,7 @@ export const script = {
         ['Segomar', 'Sorry about the noise. It’s the buckle.'],
         ['Segomar', 'Wooden swords. When I lift mine high, step aside.'],
       ], buttons: [['Ready', 'on']],
-      play: ring('lesson', yard, 8.4, 22, ['segomar', 'rusticus', 'bis', 'bucco', 'pontia']), won: { result: 'won' },
+      play: ring('lesson', yard, 8.4, 22, ['segomar', 'rusticus', 'bis', 'bucco', 'pontia'], ['Talk', 'Practise with Segomar in the yard']), won: { result: 'won' },
       lost: 'Segomar · Come back when you’re ready.', proof: { lesson: judged },
       after: [['Segomar', 'Sorry. That one was me.'], ['Bucco', 'You’ll do! Go and pick your kit off the rack.']] },
     { steps: ['kit', 'practice'], who: 'rusticus', place: 'Ludus Magnus', verb: 'Talk', goal: 'Choose your kit at the rack',
@@ -202,7 +204,7 @@ export const script = {
       ], buttons: [['Agreed', 'on']],
       proof: { palm: plain('palm'), pledge: plain('pledge'), passage: plain('passage'), reveal: plain('reveal') } },
     { steps: ['bout'], who: 'rival', item: 'kit', place: 'Colosseum', verb: 'Fight', goal: 'Face Segomar on the sand',
-      play: ring('bout', arena, 17, 32, ['rival', 'umpire']), won: { result: 'won' },
+      play: ring('bout', arena, 17, 32, ['rival', 'umpire'], ['Fight', 'Face Segomar on the sand']), won: { result: 'won' },
       lost: 'Umpire · Whenever you’re ready. Nobody’s leaving.', proof: { bout: judged } },
     { steps: ['fees'], who: 'rival', place: 'Colosseum', verb: 'Talk', goal: 'Share the fees with Segomar',
       say: f => [

@@ -340,8 +340,13 @@ function makeStage() {
     if (card.hidden && q.status === 'play') {
       handle(questTick(q, min(dt, 0.1) * 1000, p))
       // Stepping away isn't giving up (as with Cacus): standing still again, he goes back to his man.
-      const tg = q.foes[q.you.fight]
-      if (F && tg?.hp > 0 && !patrol.target && F.idle > 0.3 && safeBack(q, p, tg, fighter(s).reach)) engage(tg)
+      // (His man is down and he stepped out of the red instead of going on to the next: then it's the next one now.)
+      const mine = q.foes[q.you.fight],
+        tg = mine?.hp > 0 ? mine : q.foes.some((f) => f.hp <= 0) ? standing(q)[0] : null
+      if (F && tg?.hp > 0 && !patrol.target && F.idle > (tg === mine ? 0.3 : 0.9) && safeBack(q, p, tg, fighter(s).reach)) {
+        if (tg !== mine) F.idle = 0
+        engage(tg)
+      }
       // He stopped short (a wall or a step in the way, or the man moved off): go up to him again, so an opening isn't lost.
       else if (F && tg?.hp > 0 && patrol.target === tg && F.idle > 0.6 && hypot(tg.x - p.x, tg.z - p.z) > fighter(s).reach + 0.6 && safeBack(q, p, tg, fighter(s).reach)) {
         F.idle = 0
@@ -377,7 +382,18 @@ function makeStage() {
   }
 
   const room = fixedParts()
-  const api = { frame, pick, active: () => !!F, start, stop }
+  // The nearest man still up who isn't on the picture (or stands under the buttons): the arrow points to him (main.js guidance).
+  function stray() {
+    if (!F || F.q.status !== 'play' || !card.hidden) return null
+    let best = null
+    for (const f of standing(F.q)) {
+      const [x, y, z] = view.screen(f, 1.1)
+      if (z > 0 && z < 1 && x > 12 && x < innerWidth - 12 && y > 24 && y < innerHeight - 80) continue
+      if (!best || hypot(f.x - p.x, f.z - p.z) < hypot(best.x - p.x, best.z - p.z)) best = f
+    }
+    return best
+  }
+  const api = { frame, pick, active: () => !!F, start, stop, stray }
   globalThis.__arena = {
     start: (id, o = {}) => start(id, { onEnd: (st) => (globalThis.__arena.result = st), ...o }),
     get state() {

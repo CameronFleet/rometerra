@@ -1055,24 +1055,26 @@ function guidance() {
   const to = pickedWay()
   if (to !== headed || (playing && onSpot() !== shownSpot)) (shownSpot = onSpot()), hud()
   pillSync()
-  if (lend.active() || (!to && (!currentGoal() || (!stories?.goal && isTracked(s) && !lessonFor(s) && questIdle(s))))) return ($('#bearing').hidden = true), $('#range') && ($('#range').textContent = '') // M1 hook: a page step has no place; and no arrow over his hands while he lends one
-  const goal = to || currentGoal(),
+  const foe = questArena.stray() // in a fight: a man still up who isn't on the picture
+  document.body.classList.toggle('strayFoe', !!foe)
+  if (lend.active() || (!foe && !to && (!currentGoal() || (!stories?.goal && isTracked(s) && !lessonFor(s) && questIdle(s))))) return ($('#bearing').hidden = true), $('#range') && ($('#range').textContent = '') // M1 hook: a page step has no place; and no arrow over his hands while he lends one
+  const goal = foe || to || currentGoal(),
     clue = $('#clueRange')
-  if (clue) {
+  if (clue && !foe) {
     const text = goal.name + ' · ' + Math.round(distance(goal, p)) + ' m'
     if (clue.textContent !== text) clue.textContent = text
   }
   const range = $('#range'),
     d = distance(goal, p),
     marker = $('#bearing')
-  if (range) {
+  if (range && !foe) {
     const text = to ? walkRange(d) : Math.round(d) + ' m · ' + goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z))
     if (range.textContent !== text) range.textContent = text
   }
-  const told = !to && stories?.street && stories.goal, close2 = told && d < 18 // a story in the street: over the head of whoever it is, or over the thing
-  marker.hidden = !!(told && inFight() || (!to && !stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || (d < 1.6 && !close2) || lend.active())
+  const told = !foe && !to && stories?.street && stories.goal, close2 = told && d < 18 // a story in the street: over the head of whoever it is, or over the thing
+  marker.hidden = foe ? !!page : !!(told && inFight() || (!to && !stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || (d < 1.6 && !close2) || lend.active())
   if (marker.hidden) return
-  const out = wayOut(goal), [x, y, z] = view.screen(told?.over || goal, goal.inspect ? 1.2 : told ? told.tall + .35 : 3.6)
+  const out = foe ? null : wayOut(goal), [x, y, z] = view.screen(told?.over || goal, goal.inspect ? 1.2 : told ? told.tall + .35 : 3.6)
   const cx = innerWidth / 2,
     cy = innerHeight / 2
   const behind = z > 1 || z < 0
@@ -1083,7 +1085,7 @@ function guidance() {
     const r = $(sel)?.getBoundingClientRect()
     return r?.width && x > r.left - 16 && x < r.right + 16 && y > r.top - 16 && y < r.bottom + 16
   })
-  const edge = !free && (!!out || behind || x < 24 || x > right - 24 || y < Math.max(147, named.bottom && named.bottom + 14) || y > innerHeight - 172)
+  const edge = !!foe || !free && (!!out || behind || x < 24 || x > right - 24 || y < Math.max(147, named.bottom && named.bottom + 14) || y > innerHeight - 172)
   marker.classList.toggle('edge', edge)
   marker.classList.toggle('beam', !edge && d > 25)
   if (edge) {
@@ -1096,7 +1098,7 @@ function guidance() {
         ),
       ) + 37
     let bottom = innerHeight - 40
-    for (const sel of ['#trail', '#counter', '#repeat', '#progress', '#notice', '#bathActions']) {
+    for (const sel of ['#trail', '#counter', '#repeat', '#progress', '#notice', '#bathActions', ...(foe ? ['#fieldEat'] : [])]) {
       const el = $(sel)
       if (!el || (sel === '#notice' && Number(getComputedStyle(el).opacity) === 0)) continue
       const rect = el.getBoundingClientRect()
