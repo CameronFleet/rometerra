@@ -88,7 +88,7 @@ test('Near great buildings the lens neither jumps in or out nor swings round him
   assert.ok(+slide <= 3 && +swing <= 3)
   // (26 Dec: in a story played in the street it slides everywhere, not only beside the great ones.)
   assert.match(view, /along = court && lastCourt, stays = \(along \|\| \(PLAN && !!story\?\.here\)\) && inside === indoors\n/)
-  assert.match(view, /T\.MathUtils\.clamp\(length2, before \* Math\.exp\(-pace\), before \* Math\.exp\(pace\)\)/)
+  assert.match(view, /T\.MathUtils\.clamp\(length2, before \* Math\.exp\(along \? -pace : -1\.6 \* pace\), before \* Math\.exp\(pace\)\)/)
 })
 test('In a shop the lens stays under the roof, however far he zooms out', () => {
   assert.match(view, /if \(room\?\.type === 'shop'\) eye\.y = Math\.min\(eye\.y, feetAt\(p\.x, p\.z\) \+ 3\.6\)/)
