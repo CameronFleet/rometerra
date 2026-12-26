@@ -313,6 +313,7 @@ q*=mood.w*2.;
 #endif
 float c0=cos(place.w),s0=sin(place.w);
 vec3 transformed=vec3(q.x*c0+q.z*s0,q.y,q.z*c0-q.x*s0)+place.xyz;
+vec3 off=(modelMatrix*vec4(place.xyz,1.)).xyz-cameraPosition;if(dot(off.xz,off.xz)<2.6&&abs(off.y+.9)<1.7)transformed=place.xyz; // (nobody right before the lens: a back that fills the picture)
 vec3 ink=look.x>2.5?vec3(.74,.55,.33):look.x<.5?cloth.rgb:look.x<1.5?skin.rgb:hair.rgb;
 vCloth=ink*ink*look.y;vAt=vec4(position,look.x);vOther=(look.x<.5||(look.x>1.5&&distance(cloth.rgb,hair.rgb)>.01)?skin.rgb*skin.rgb:hair.rgb*hair.rgb)*(look.x>.5&&look.x<1.5?1.:look.y);float m=floor(cloth.a*255.+.5);vMark=vec3(mod(m,16.),floor(m/16.)/15.,floor(mood.x*255.+.5));`
 const PAINT = `

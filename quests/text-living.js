@@ -8,6 +8,13 @@ export const text = {
   clap: ['Clap', 'Walk to get up'],
   stop: ['Stop', 'Put it down'],
   leave: ['Leave', 'Step out'],
+  // (under Stop or Leave, while he is at it)
+  halt: {
+    caulk: 'Down tools',
+    windlass: 'Let go the bar',
+    sort: 'Leave the basket',
+    vote: 'Out of the queue',
+  },
   done: {
     caulk: 'That seam won’t let the river in.',
     windlass: 'The timber’s up.',

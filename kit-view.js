@@ -24,7 +24,7 @@ import { elevation } from './geography.js'
 import { room } from './town-mesh.js'
 import { Town } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
-import { carve } from './shop-yards.js'
+import { bare, carve } from './shop-yards.js'
 import * as gates from './kit-gates.js'
 import * as wall from './kit-wall.js'
 import * as temples from './kit-temples.js'
@@ -39,6 +39,7 @@ import * as tombs from './kit-tombs.js'
 import * as arches from './kit-arches.js'
 import * as theatres from './kit-theatres.js'
 import * as oneoffs from './kit-oneoffs.js'
+import * as street from './kit-street.js'
 import * as gatesFar from './kit-gates-far.js'
 import * as wallFar from './kit-wall-far.js'
 import * as templesFar from './kit-temples-far.js'
@@ -53,6 +54,7 @@ import * as tombsFar from './kit-tombs-far.js'
 import * as archesFar from './kit-arches-far.js'
 import * as theatresFar from './kit-theatres-far.js'
 import * as oneoffsFar from './kit-oneoffs-far.js'
+import * as streetFar from './kit-street-far.js'
 const KITS = [
   [gates, gatesFar, () => import('./kit-gates-near.js')],
   [wall, wallFar, () => import('./kit-wall-near.js')],
@@ -68,6 +70,7 @@ const KITS = [
   [arches, archesFar, () => import('./kit-arches-near.js')],
   [theatres, theatresFar, () => import('./kit-theatres-near.js')],
   [oneoffs, oneoffsFar, () => import('./kit-oneoffs-near.js')],
+  [street, streetFar, () => import('./kit-street-near.js')], // (last: what no other kit draws)
 ]
 const PLAIN = [0xffffff, 0xffffff, 0xffffff], MID = 300, flat = { visible: true }
 const unseen = new T.MeshBasicMaterial({ visible: false })
@@ -168,6 +171,7 @@ export function* buildKits(scene, cut, picks) {
     picks.push(m)
   }
   yield
+  bare(kit, ['far'])
   town = new Town({ root: scene, kit, things, near: { most: 16, reach: 110 }, mid: { reach: 0 }, triangles: 60000, name: 'kits', rigid: true, sights: true, dots: 60 })
   yield
 }
@@ -180,6 +184,7 @@ async function fetchNear(mine) {
     const p = m.take()
     if (p) mine.kit.fill('mid', p.mid), mine.kit.fill('near', p.near)
   }
+  bare(mine.kit, ['mid', 'near']) // (Livia's vine in January)
   carve(mine.kit) // (the workshops' still figures: living people stand there)
   mine.fill('near', {})
   mine.mid.reach = MID

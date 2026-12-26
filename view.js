@@ -1269,7 +1269,7 @@ export function* createView(canvas, state) {
       b.visible = i !== 2 || !!state.choice
       b.position.y = 0.025 + 0.055 * Math.cos(t * 1.6 + i)
       b.rotation.z = 0.045 * Math.sin(t + i)
-      b.rotation.y = i === 0 ? 0.38 + 0.05 * Math.sin(t * 0.4) : 0.08
+      b.rotation.y = b.userData.yaw + (i ? 0 : 0.05 * Math.sin(t * 0.4))
     }
     if (vista && (path.length || fight || enemy)) {
       vista = null

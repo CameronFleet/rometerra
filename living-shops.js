@@ -164,7 +164,7 @@ export const routines = {
     },
     prop(q, o, put) {
       const at = { ...o, X: q.place.x, Z: q.place.z, yaw: q.place.yaw }, i = routines.pot.aim(q, at), turn = q.t * 9 * (1 - i.off)
-      put('stool', q.place.x, FLOOR, q.place.z, 0)
+      put('pottersstool', q.place.x, FLOOR, q.place.z, 0)
       const done = floor(q.t / 21) % 4
       for (let n = 0; n < done; n++) { const p = from(at, 0.05 - 0.02 * n, 1.25 + 0.42 * n, FLOOR); put('jug', p.x, p.y, p.z, n, 0, 1) }
       if (i.u < 18.4) put(i.grow < 0.3 ? 'clay' : i.grow < 0.7 ? 'bowl' : 'jug', i.at.x, i.at.y, i.at.z, turn, 0, i.grow < 0.3 ? 1 : i.grow < 0.7 ? 0.75 + 0.6 * (i.grow - 0.3) : 0.72 + 0.93 * (i.grow - 0.7))
@@ -228,7 +228,7 @@ export const things = (one, { W: OAK, PALE, IRON }) => {
   one('bowl', (m) => { m.lathe([[0.13, 0, 0, 1, CLAY], [0.24, 0.13, 0, 1, WET], [0.23, 0.24, 0, 1, CLAY], [0.19, 0.24, 0, 0.6, WET], [0, 0.12]], 7) })
   one('jug', (m) => { m.lathe([[0.13, 0, 0, 1, CLAY], [0.24, 0.17, 0, 1, WET], [0.2, 0.31, 0, 1, CLAY], [0.11, 0.38, 0, 1, WET], [0.15, 0.45, 0, 0.5, WET], [0, 0.4]], 7) })
   one('stick', (m) => m.box(0, 0, 0.2, 0.045, 0.045, 0.5, 0, 1, PALE))
-  one('stool', (m) => { m.box(0, 0.36, 0, 0.5, 0.08, 0.42, 0, 1, PALE); for (const x of [-1, 1]) for (const z of [-1, 1]) m.box(x * 0.19, 0.17, z * 0.15, 0.06, 0.34, 0.06, 0, 0.85, OAK) })
+  one('pottersstool', (m) => { m.box(0, 0.36, 0, 0.5, 0.08, 0.42, 0, 1, PALE); for (const x of [-1, 1]) for (const z of [-1, 1]) m.box(x * 0.19, 0.17, z * 0.15, 0.06, 0.34, 0.06, 0, 0.85, OAK) })
   one('log', (m) => { m.box(0, 0, 0, 0.17, 0.17, 0.85, 0, 1, 0x9a6a44); for (const s of [-1, 1]) m.box(0, 0, s * 0.43, 0.13, 0.13, 0.02, 0, 1, 0xdcb27a) })
   one('rake', (m) => { m.box(0, 0, 1, 0.055, 0.055, 2.3, 0, 1, PALE); m.box(0, -0.05, 2.13, 0.3, 0.14, 0.05, 0, 1, IRON) })
   one('flame', (m) => { m.lathe([[0.12, 0, 0, 1, 0xff5a1c], [0.17, 0.2, 0, 1.2, 0xff9a2c], [0, 0.72]], 4); m.lathe([[0.07, 0.02, 0, 1.3, 0xffe27a], [0.09, 0.14, 0, 1.3, 0xffd45a], [0, 0.42]], 4, { z: 0.07 }) })

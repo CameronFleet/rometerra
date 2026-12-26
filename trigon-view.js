@@ -12,8 +12,8 @@ const more = `
 #trigon .open{position:absolute;left:0;top:0;transform:translate(-50%,-50%);padding:3px 10px;border-radius:9px;background:#c8892cf0;pointer-events:none;font-size:14px;white-space:nowrap}`
 
 export function trigonStage(ctx, { place }) {
-  const { s, p, view, folk, uv, world } = ctx
-  const lot = folk.lot('caracalla'), sim = lot?.sim, group = sim?.groups.find((g) => g.places[0].id === 'trigon0')
+  const { s, p, view, folk, uv, world, lot: house = 'caracalla' } = ctx
+  const lot = folk.lot(house), sim = lot?.sim, group = sim?.groups.find((g) => g.places[0].id === 'trigon0')
   const seats = group?.places, men = [null, seats?.[2].who, seats?.[1].who] // on his left, on his right (he stands at the corner towards the lens)
   if (!men[1] || !men[2]) return null
   const idler = seats[0].who
@@ -118,7 +118,7 @@ export function trigonStage(ctx, { place }) {
   }
   function frame(dt) {
     if (gone) return
-    if (!folk.lot('caracalla') || folk.lot('caracalla').sim !== sim || view.region) return quit()
+    if (!folk.lot(house) || folk.lot(house).sim !== sim || view.region) return quit()
     // His own corner, whatever moved him; the lens behind him, both men before him.
     const at = world(spots[0].x, spots[0].z), to = looks(0), W = world(to.x, to.z)
     p.x = mix(p.x, at.x, min(1, dt * 6)); p.z = mix(p.z, at.z, min(1, dt * 6))

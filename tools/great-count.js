@@ -2,7 +2,7 @@
 // the baths, arenas, porticoes, tombs, arches and theatres made from kits (kit-view.js). Not the wall and its gates, the bridges,
 // fountains, farms and small temples.
 import { existsSync } from 'node:fs'
-const KITS = ['baths', 'bigbaths', 'arenas', 'porticoes', 'tombs', 'arches', 'theatres', 'oneoffs']
+const KITS = ['baths', 'bigbaths', 'arenas', 'porticoes', 'tombs', 'arches', 'theatres', 'oneoffs', 'street']
 export async function greatBuildings() {
   const { greats } = await import('../great.js'), { PLAN } = await import('../city-plan.js'), lists = Object.values(await import('../monuments.js')).filter(Array.isArray)
   const marks = [...lists.flat(), ...(PLAN?.landmarks || [])].filter((o) => o?.id), ids = new Set(greats.map((g) => g.id))
