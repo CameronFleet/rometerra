@@ -166,7 +166,7 @@ export function court(ctx,id,at) {
   }
   // The whole picture belongs to this scene: a touch anywhere is read here.
   pad.raycast = ({ray},hits)=>{ if (!closed) hits.push({ point:ray.at(2,V()),object:pad,distance:2 }) }
-  function look(door) { view = door; from = turn; swing = 0; turned = true; ctx.sound('tap') }
+  function look(door) { view = door; from = turn; swing = 0; turned = true; looked = .2; ctx.sound('tap') }
   // Left on the picture is the next doorway round to the left.
   function round(way) {
     const i = order.indexOf(view)
@@ -247,7 +247,7 @@ export function court(ctx,id,at) {
   function gaze(rig,g,dt) {
     looked += dt
     const c = ((looked%4.2)+4.2)%4.2, still = ctx.still
-    const you = turn+Math.PI, want = bearing(g.eyes), away = still ? 1 : ease((c-.3)/.55)*(1-ease((c-3.5)/.35))
+    const you = turn+Math.PI, want = bearing(g.eyes), away = still || view===g.eyes && swing>=1 ? 1 : ease((c-.3)/.55)*(1-ease((c-3.5)/.35))
     const face = still || looked>.3 || looked<0 ? 1 : 0
     // The shoulders stay half way round, so that neither look is a full turn.
     // Unless he is looking straight at the doorway in the picture, enough of his face shows to
@@ -257,8 +257,9 @@ export function court(ctx,id,at) {
     rig.g.rotation.y += wrap(body-rig.g.rotation.y)*(still ? 1 : 1-Math.exp(-dt*7))
     const head = limit(wrap(mix(0,off,away)+you-rig.g.rotation.y),1.2)
     const no = shake>0 && !still ? .42*Math.sin(shake*17)*Math.min(1,shake*2) : 0
-    rig.head.rotation.y += (head-rig.head.rotation.y)*(still ? 1 : 1-Math.exp(-dt*11))
-    rig.head.rotation.y += no
+    // (His breathing moves the head as well: keep the turn of it apart.)
+    rig.neck = (rig.neck || 0)+(head-(rig.neck || 0))*(still ? 1 : 1-Math.exp(-dt*11))
+    rig.head.rotation.y = rig.neck+no
     rig.head.rotation.x = shake>0 ? .12 : 0
     // The eyes get there before the head has moved at all.
     const lead = still ? 1 : c<3.4 ? ease((c-.05)/.2) : 1-ease((c-3.4)/.2)

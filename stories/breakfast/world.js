@@ -39,6 +39,7 @@ export function mount(ctx) {
     get guest() { return part?.guest },
     get facing() { return part?.facing },
     get flow() { return part?.flow },
+    get cast() { return part?.cast },
     toward:door=>part?.toward?.(door),
     hitTest:(name,p)=>part?.hitTest?.(name,p),
     tick(dt) { build(); part?.tick?.(dt) },
