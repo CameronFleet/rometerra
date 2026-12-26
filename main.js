@@ -8,6 +8,7 @@ import { cinema, flights } from './flyovers.js'
 import { replaceSave } from './game.js'
 import { stageFrame } from './stories/ctx.js'
 import { prepare as prepareWages, playable, reportUnavailable } from './stories/old.js'
+import { read as journalSeen } from './journal.js' // (whether he has put the finished ones away)
 import { on as storySwitches } from './stories/switch.js'
 import { scene, tales, trackedExtra, progressTale, taleStep } from './stories.js'
 import { speak } from './conversation.js'
@@ -1999,7 +2000,7 @@ function menu(name, auto = false) {
     const q = m1.journal(!auto), box = docked() ? dockBody : panel, at = journalAt // (journal.js; the errands are on the map, errands.js)
     if (at.key === '') at.y = box.dataset.page === name ? box.scrollTop : 0
     const on = box.contains(document.activeElement) && document.activeElement.dataset.act // (the keyboard stays on the button it pressed)
-    display(name, q.title, (q.key ? '' : stories?.journal() || '') + q.html)
+    display(name, q.title, q.key ? q.html : (stories?.journal() || '') + q.html + (journalSeen(() => localStorage).off.has('done') ? '' : stories?.journal('done') || ''))
     if (on) box.querySelector('[data-act="' + on + '"]')?.focus({ preventScroll: true })
     // A quest's page opens at its top; back at the list he is where he was.
     if (at.key !== q.key) box.scrollTop = q.key || !auto ? 0 : at.y

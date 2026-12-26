@@ -23,7 +23,7 @@ export const places = {
 }
 export const story = {
   id:'beans',v:1,cuts:{ rinse:'You take the reins. The vats are across town.' },name:'Nine Black Beans',
-  start:{contact:'minucius',place:'road',line:'I’ve washed it three times. Every night, another name.'},
+  start:{contact:'minucius',place:'road',tease:'Wash the stone. By morning, another name.',line:'I’ve washed it three times. Every night, another name.'},
   actors:{minucius:{name:'Minucius',model:'fuller'}}, places, actions, skip,
   replaces:wages.replaces,wages,convert,
   world:()=>import('./world.js'), revisit:{place:'shrine',load:()=>import('./world.js')},

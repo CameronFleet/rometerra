@@ -115,7 +115,7 @@ export function rehearse(story,s,view = offline()) {
     panel = null
   }
   function replay() {
-    if (!city.journal().includes('storyReplay '+id) || !city.replayStory(id)) throw Error('No Journal replay')
+    if (!(city.journal() + city.journal('done')).includes('storyReplay '+id) || !city.replayStory(id)) throw Error('No Journal replay')
     const token = s.receipts.stories.slots[id].token
     if (!panel?.includes('storyReplay '+id+' '+token) || !city.replayStory(id,token)) throw Error('Replay refused')
   }

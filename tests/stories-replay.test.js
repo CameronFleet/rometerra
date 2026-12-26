@@ -117,8 +117,8 @@ function street(s, stories = [spec], backup = source) {
 
 test('the Quests page shows the way to a story not yet begun, and drops it once he is in it', async () => {
   const { host, r } = street(reload(fresh()), [spec])
-  assert.match(r.journal(), /New story · /)
-  assert.match(r.journal(), /Take me there\[storyContact reed\]/)
+  assert.match(r.journal(), /New stories.*Go/)
+  assert.match(r.journal(), /data-act="storyContact reed"/)
   assert.ok(r.contact('reed'))
   assert.match(host.body, /Talk\[storyStart reed\]/)
   assert.ok(r.start('reed'))
@@ -135,7 +135,7 @@ test('Journal confirmation, finished contact on reload, world view, Leave and re
   const { host, r, saved } = street(s, specs)
   await r.ready
   assert.equal(host.mapExtras.length, 0)
-  assert.match(r.journal(), /Play from the start\[storyReplay reed\]/)
+  assert.match(r.journal('done'), /storyReplay reed/)
   assert.ok(r.replayStory('reed'))
   assert.match(host.body, /Play it again from the start\? You keep everything you've earned\./)
   assert.match(host.body, /storyReplay reed 3/)
@@ -178,7 +178,7 @@ test('a legacy invitation remains until taken up, protected conversion runs once
       return { dispose() {} }
     } }),
   })
-  const note = "New story: you've done the old version. Play from the start to see all of it."
+  const note = "You've done the old version. Play from the start."
   for (const extra of [{}, { step: 7, choice: 'flavia' }, { side: { nia: 2 } }, { tales: [3, 0, 0] }]) {
     const { r } = street({ ...fresh(), ...extra }, [hooks])
     assert.equal(r.journal().includes(note), !!Object.keys(extra).length)
@@ -239,7 +239,7 @@ test('three old treasury quests, Leave and a second replay through a reload and 
   }
   for (const token of [-1, 0]) {
     const { r } = open()
-    assert.equal(r.journal().includes("you've done the old version"), token < 0)
+    assert.equal(r.journal().includes("You've done the old version"), token < 0)
     assert.ok(r.replayStory('treasury'))
     assert.ok(r.replayStory('treasury', token))
     await r.ready
@@ -276,4 +276,23 @@ test('three old treasury quests, Leave and a second replay through a reload and 
   assert.deepEqual(s, expected)
   assert.deepEqual(reload(s), expected)
   r.dispose()
+})
+
+test('the Quests page: a teaser on a new story, its next step once begun and left, and under done when finished', async () => {
+  const teased = { ...spec, start: { ...spec.start, tease: 'Two reeds, one knot.' } }
+  const anew = street(reload(fresh()), [teased])
+  assert.match(anew.r.journal(), /Two reeds, one knot\./)
+  assert.equal(anew.r.journal('done'), '')
+  anew.r.dispose()
+  const s = seed(false)
+  assert.ok(follow(s, null))
+  const left = street(s, [teased])
+  assert.doesNotMatch(left.r.journal(), /Two reeds/)
+  assert.ok(left.r.journal().includes(current(s, 'reed').goal.text))
+  assert.match(left.r.journal(), /storyContact reed.*storyReplay reed/)
+  left.r.dispose()
+  const over = street(seed(true), [spec])
+  assert.doesNotMatch(over.r.journal(), /storyReplay reed/)
+  assert.match(over.r.journal('done'), /New stories · done.*storyReplay reed/)
+  over.r.dispose()
 })
