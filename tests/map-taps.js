@@ -141,6 +141,7 @@ try {
           if (world === 'rome') m.zoomTo(0.8, goal)
           else m.focus('goal')
           await new Promise((r) => setTimeout(r, 160))
+          for (let i = 0; i < 40 && world === 'rome' && document.querySelector('#city').dataset.settled !== '1'; i++) await new Promise((r) => setTimeout(r, 100)) // (the names and pins are settled over several frames)
           if (world !== 'rome') return ''
           const c = document.querySelector('#city'), v = c.mapView, d = c.width / c.clientWidth, last = m.skin.last(), flag = last.flag
           return flag && Math.hypot(flag.x - v.hw - (goal.x - v.x) * v.scale, flag.y - v.hh - (goal.z - v.z) * v.scale) < 3 && flag.x > 0 && flag.y > 0 && flag.x < c.width && flag.y < c.height ? '' : 'no flag ' + JSON.stringify([flag, goal.x, goal.z, d])
@@ -158,6 +159,9 @@ try {
     await page.locator('#mapFoot').tap()
     await page.waitForTimeout(300)
     if (!(await page.evaluate(() => __t.map.list.some((e) => e.key === 'goal') && __t.map.skin.items().some((q) => q.goal)))) lost.push('with only the shops shown')
+    await page.locator('#mapFoot').tap()
+    await page.locator('#mapEvery').tap() // All again: the names of the sights are a rung of their own, and the checks below count them
+    await page.locator('#mapFoot').tap()
     await shut()
     await page.evaluate(() => __t.cross('ostia'))
     await page.waitForFunction(() => __t.view.region && !document.querySelector('#crossing:not([hidden])'), null, { timeout: 60000 })

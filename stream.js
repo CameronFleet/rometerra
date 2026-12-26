@@ -37,12 +37,22 @@ const glTypes = { pos: 0x1402, color: 0x1401, normal: 0x1400, index: 0x1405 }
 const COPY = 0x8f37 // COPY_WRITE_BUFFER: three.js never looks at this binding, and it does not touch a vertex array's
 
 // WebKit settles what a buffer is by its first binding, and index data must be bound as such. Done in a vertex array of
-// our own, or it would become the index of whatever three.js drew last. (Its current one is known on this side: no wait.)
-let desk = null
+// our own, or it would become the index of whatever three.js drew last. (Its current one is known on this side: no wait.
+// Whether ours still lives is not: Chrome asks the graphics process, and waits until all that is drawn before is done. So it
+// is remembered here, until the graphics are taken away.)
+const desks = new WeakMap()
+function deskOf(gl) {
+  if (desks.has(gl)) return desks.get(gl)
+  const desk = gl.createVertexArray()
+  if (!gl.isContextLost()) {
+    desks.set(gl, desk)
+    gl.canvas.addEventListener('webglcontextlost', () => desks.delete(gl), { once: true })
+  }
+  return desk
+}
 function indexBuffer(gl) {
   const was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), b = gl.createBuffer()
-  if (!desk || !gl.isVertexArray(desk)) desk = gl.createVertexArray()
-  gl.bindVertexArray(desk)
+  gl.bindVertexArray(deskOf(gl))
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b)
   gl.bindVertexArray(was)
   return b

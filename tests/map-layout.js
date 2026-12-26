@@ -39,15 +39,15 @@ try {
       for (const k of __t.map.skin.last().labels) if (k.a > 0.5) for (const { n, r } of all) if (n !== 'destination' && t.x + k.x / d < r.right && t.x + (k.x + k.w) / d > r.left && t.y + k.y / d < r.bottom && t.y + (k.y + k.h) / d > r.top) wrong.push('the name ' + k.e.name + ' is under ' + n)
       const card = !!document.querySelector('#destination:not([hidden])'), at = (q) => all.find((e) => e.n === q)?.r
       if (!card) {
-        const me = at('mapWhole'), near = at('Zoom in'), seal = at('mapFoot')
-        if (!me || !near || !seal) wrong.push('a button is missing')
+        const me = at('mapWhole'), seal = at('mapFoot') // (+ and - went on 23 Dec)
+        if (!me || !seal) wrong.push('a button is missing')
         else {
-          if (Math.abs(me.bottom - near.top) > 3 || Math.abs(me.left - near.left) > 1) wrong.push('the button isn’t right over the zoom')
+          if (me.right < W - 30 || me.bottom < H - 140) wrong.push('the button isn’t at the bottom right')
           if (seal.left > 30 || seal.bottom < H - 140) wrong.push('the filters aren’t at the bottom left')
         }
         const said = document.querySelector('#mapWhole').getAttribute('aria-label')
         if (label && said !== label) wrong.push('the button says ' + said)
-      } else if (at('mapFoot') || at('Zoom in')) wrong.push('buttons under the card')
+      } else if (at('mapFoot') || at('mapWhole')) wrong.push('buttons under the card')
       return wrong
     }, label)
     say(name, wrong)
