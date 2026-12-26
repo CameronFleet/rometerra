@@ -15,7 +15,8 @@ import { speak } from './conversation.js'
 import { purse } from './presentation.js' // M1 hook
 import { laboratory, badge } from './testing.js'
 import { questSkip, phoneThings, begun } from './quest-skip.js'
-import { wayfinder, helper } from './way.js'
+import { wayfinder, helper, mayHelp } from './way.js'
+import { water as river, near as beside, onBridge } from './geography.js'
 import { walkCard, pickedPlace, walkHtml, walkRange } from './walk-card.js'
 import { journey, cancelPath, radarWidth, resizeGesture, radarZoom, clampZoom } from './roads.js'
 import { showKit } from './preview.js'
@@ -1032,7 +1033,7 @@ function pillSync() {
   if ($('#untrack').hidden === tracked) $('#untrack').hidden = !tracked
 }
 // The arrow shows the way he has to walk (way.js): round the wall, over the bridge, out by the door; then the place itself.
-const finder = wayfinder((a, b) => journey(a, b, view.yaw), walkable), round = helper((a, b) => journey(a, b, view.yaw), walkable)
+const finder = wayfinder((a, b) => journey(a, b, view.yaw), walkable), round = helper((a, b) => journey(a, b, view.yaw), walkable, (x, z) => beside(river, x, z, 17) && !onBridge(x, z))
 const wayAt = (goal) => (courseGate() || about.riding || crossing ? null : finder.aim(p, goal, performance.now()))
 let ahead = null, aheadAt = 0
 function wayOut(goal) {
@@ -3639,6 +3640,7 @@ function steer(dt) {
   const reading = free && !keys ? pad.reading : null
   const dir = keys || stickHeading(reading, yaw)
   if (!dir) {
+    round(p, null)
     if (steering) {
       steering = false
       steerSpeed = 0
@@ -3660,7 +3662,11 @@ function steer(dt) {
   const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? stride() : 0.5 * pace) * sand.pace() * balnea.pace() // M2 hook: stamina; games: the kit he carries
   steerSpeed = Math.min(cruise, steerSpeed + dt * 48)
   // (Pushing where the arrow points, he is helped round the corner he would rub along: way.js.)
-  const goal = s.bath.inside || inFight() ? null : pickedWay() || currentGoal(), to = goal && wayAt(goal)
+  const helped = mayHelp({
+    fight: inFight() || patrol.target || patrol.fighting || duel.active(), race: courseGate() || race.active(), bath: s.bath.inside, away: crossing || about.riding,
+    game: [legion, sand, balnea, questArena].some((q) => q.active()), hands: lend.active() || work || page || stories?.presentation,
+  })
+  const goal = helped ? pickedWay() || currentGoal() : null, to = goal && wayAt(goal)
   let q = round(p, dir, steerSpeed * dt, to, to && finder.join(p)) || step(p, dir, steerSpeed * dt, open)
   if (q && barred(p, q)) q = null // a great building's doors, shut until its room is there
   if (q) {
