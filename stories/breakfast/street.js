@@ -44,15 +44,15 @@ const carried = fig => {
 }
 
 // The two fights of the story in the street, by the street's own rules.
-const man = (name, look, max, more) => ({ name, look, level: 6, kit: {}, max, acc: 10, def: 10, hit: 2, speed: 4, reach: 1.6, walk: 2, every: [2900, 3700], first: 1500, ...more })
-const poles = () => ({ title: 'The pole men', street: true, fair: true, slow: 1.15, bite: .2, flee: 14, foes: [
-  man('The pole man', 'milonian', 52, { moves: ['swing', 'sweep'] }),
-  man('His partner', 'mettius', 24, { moves: ['bash'], every: [5200, 6400], first: 4200 }),
+const man = (name, look, max, more) => ({ name, look, level: 6, kit: {}, max, acc: 9, def: 9, hit: 1, speed: 4, reach: 1.6, walk: 2, every: [2900, 3700], first: 1500, ...more })
+const poles = () => ({ title: 'The pole men', street: true, fair: true, slow: 1.15, bite: .13, flee: 14, foes: [
+  man('The pole man', 'milonian', 30, { moves: ['swing', 'sweep'] }),
+  man('His partner', 'mettius', 13, { moves: ['bash'], every: [5200, 6400], first: 4200 }),
 ], phases: [{ at: .5, moves: ['swing', 'sweep'], say: 'We’ll sweep you off it, then.' }] })
-const brothers = () => ({ title: 'The Red Brothers', street: true, fair: true, slow: 1.12, bite: .22, flee: 14, foes: [
-  man('Tall', 'clodian:tall', 66, { def: 11, moves: ['grab', 'charge'] }),
-  man('Short', 'clodian:short', 32, { moves: ['swing'], every: [5200, 6400], first: 4400 }),
-], phases: [{ at: .4, moves: ['charge', 'smash'], say: 'Put it down. I’ll do this myself.' }] })
+const brothers = () => ({ title: 'The Red Brothers', street: true, fair: true, slow: 1.2, bite: .11, flee: 14, foes: [
+  man('Tall', 'clodian:tall', 43, { acc: 8, moves: ['grab', 'charge'] }),
+  man('Short', 'clodian:short', 18, { acc: 8, moves: ['swing'], every: [5200, 6400], first: 4400 }),
+], phases: [{ at: .5, moves: ['charge', 'smash'], say: 'Put it down. I’ll do this myself.' }] })
 
 export const script = {
   name: 'A Place at Breakfast',
