@@ -21,7 +21,8 @@ const SEEN = 80 // they stand there long before he can make them out
 const AWAY = 45 // and nobody goes, or changes places, nearer than this
 
 export function street(script, { p, view, root, ground, host, still = () => false }) {
-  const people = new Map(), things = new Map()
+  const people = new Map(), things = new Map(), doubles = {}
+  let space = null
   const trail = [] // his last footsteps: { x, z, d }
   let time = 0, state = null, queue = null, ctx = null, step = null, called = '', ring, fighting = false
   const flags = () => state?.flags || {}
@@ -151,6 +152,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       const want = state.done && people.has(key) ? people.get(key).last : stay(key)
       let a = people.get(key)
       if (!want) { if (a && gap(a, p) > AWAY) drop(a); continue }
+      if (a && q.instead && gap(a, p) > SEEN * 1.3) { drop(a); continue } // (she is in one place at a time)
       if (!a) {
         if (want === 'gone' || state.done || made) continue
         const spot = want === 'with' ? behind(i) : want
@@ -173,6 +175,14 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       a.fig.g.rotation.y = a.yaw
       a.fig.move((still() ? 0 : time) + a.seed, dt, moving)
     }
+  }
+  // The crowd leaves room for a fight before he comes, and closes up slowly afterwards.
+  function widen(dt) {
+    const beat = step && beatOf(step.id), want = !state.done && beat?.room
+    if (want && !space) space = { ...want }
+    else if (!want && space && (space.r -= dt * 1.2) < .05) space = null
+    // Whoever stands somewhere else for the story is not at the usual place meanwhile; both are far out of sight of each other.
+    for (const [key, q] of Object.entries(script.people)) if (q.instead) doubles[q.instead] = people.has(key)
   }
   // --- things to lay a hand on -------------------------------------------------------------------------------------
   function furnish() {
@@ -251,7 +261,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     if (!at) return null
     const { radius, name } = at, thing = beat.thing && script.things[beat.thing]
     if (thing?.face && !thing.parts) return at
-    const way = atan2(p.x - at.x, p.z - at.z), r = beat.who ? 1.7 : 1.15
+    const way = atan2(p.x - at.x, p.z - at.z), r = beat.who ? 2.1 : 1.15
     for (let i = 0; i < 16; i++) {
       const a = way + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * PI / 8
       const q = { x: at.x + sin(a) * r, z: at.z + Math.cos(a) * r }
@@ -311,7 +321,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     if (gap(goal(), p) > goal().radius + 1.5) return false
     // The last steps up to it he takes by himself, so that his hands are where the work is.
     const by = approach()
-    if (!there && !beat.fight && gap(by, p) > (beat.thing ? .9 : 1.6)) {
+    if (!there && !beat.fight && gap(by, p) > (beat.thing ? .9 : .6)) {
       host.travel({ ...by, type: undefined, arrival: () => step && beatOf(step.id) === beat && go(true) })
       return true
     }
@@ -373,6 +383,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       footsteps()
       populate(dt)
       furnish()
+      widen(dt)
       if (step) shout()
     },
     clear() {
@@ -381,10 +392,14 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       if (ring) (ring.geometry.dispose(), ring.material.dispose(), ring.removeFromParent())
       ring = null
       things.clear()
+      space = null
+      for (const site in doubles) doubles[site] = false
       trail.length = 0
       step = ctx = state = queue = null
     },
     dispose() {}, // (a step ends; the people stay)
+    get room() { return space },
+    doubles,
     get empty() { return !people.size && !things.size },
     get cast() { return [...people.values()].map(a => ({ key: a.key, x: a.x, z: a.z, shown: a.fig.g.visible })) },
   }

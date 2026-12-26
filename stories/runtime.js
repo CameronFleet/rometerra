@@ -112,7 +112,7 @@ export function runtime(host, stories, switches = {}) {
   }
   const specOf = id => contacts.find(c => c.spec.id === id).spec
   const onStreet = () => !!visit?.contact.spec.street
-  view.storyCast?.(name => bill?.spot(name))
+  view.storyCast?.(Object.defineProperty(name => bill?.spot(name), 'here', { get: () => !!onStreet() }))
   const near = at => local(at) && distance(p, at) <= at.radius + 1.5
   const visible = () => !!visit && (!bout || !!bout.custom)
   const hands = () => !bout && !onStreet() && !!visit && !visit.button && near(visit.at) &&
@@ -625,7 +625,11 @@ export function runtime(host, stories, switches = {}) {
   }
   // Detach before view.enter frees the old root, including on a failed trip.
   function depart() {
-    for (const t of troupes.values()) t.clear()
+    for (const t of troupes.values()) {
+      t.clear()
+      for (const site in t.doubles) view.showActor?.(site, true)
+    }
+    view.storyRoom?.(null)
     revisits.forEach(dropRevisit)
     release()
     root.removeFromParent()
@@ -670,6 +674,8 @@ export function runtime(host, stories, switches = {}) {
         if (current(s, id)) t.know(seen(id))
         guard(visit, () => t.tick(dt))
       }
+      view.storyRoom?.([...troupes.values()].map(t => t.room).find(Boolean) || null)
+      for (const t of troupes.values()) for (const [site, away] of Object.entries(t.doubles)) view.showActor?.(site, !away)
     },
     get goal() { return visible() || onStreet() ? visit.at : aimed()?.at || null },
     // The step he is on, and whether somebody comes along or the way itself is the step (litters.js).

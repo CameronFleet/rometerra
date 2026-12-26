@@ -43,8 +43,8 @@ export const script = {
   people: {
     thief: { name: 'Cutpurse', look: 'fuller:cutpurse', wear: satchel, stays: at => at < 20 ? { x: 12, z: 13 } : 'gone' },
     felix: { name: 'Felix', look: 'runner:felix', size: .8, stays: joins(90, { x: 32, z: -48 }) },
-    prima: { name: 'Prima', look: 'livia:prima', stays: (at, f) => at >= 190 && !keeper(f) ? 'with' : { x: 107.7, z: 29 } },
-    keeper: { name: 'Bathkeeper', look: 'porter:bathkeeper', stays: (at, f) => at >= 190 && keeper(f) ? 'with' : { x: 104.4, z: 27 } },
+    prima: { name: 'Prima', look: 'livia:prima', stays: (at, f) => at >= 190 && !keeper(f) ? 'with' : { x: 108, z: 29.4 } },
+    keeper: { name: 'Bathkeeper', look: 'porter:bathkeeper', stays: (at, f) => at >= 190 && keeper(f) ? 'with' : { x: 106.2, z: 27.4 } },
     dama: { name: 'Dama', look: 'dama', stays: from(0, { x: 124.6, z: -156 }) },
     tenant: { name: 'Tenant', look: 'vendor:tenant', stays: joins(250, { x: 129.8, z: -155.6 }) },
     attendant: { name: 'Attendant', look: 'attendant', stays: from(0, { x: -139, z: 16 }) },
@@ -52,7 +52,7 @@ export const script = {
     brother: { name: 'Brother', look: 'runner', size: .7, stays: joins(290, { x: -143, z: 21.4 }) },
     mettius: { name: 'Mettius', look: 'mettius', stays: from(270, { x: -236.4, z: 113.4 }) },
     // Flavia waits at the quay with his pay. (In the Forum she is the city's own Flavia, who never leaves her place.)
-    payer: { name: 'Flavia', look: 'flavia', stays: from(270, { x: -230.6, z: 113.4 }) },
+    payer: { name: 'Flavia', look: 'flavia', instead: 'flavia', stays: from(270, { x: -230.6, z: 113.4 }) },
     flavia: { name: 'Flavia', city: 'flavia' },
     titus: { name: 'Titus', city: 'titus' },
     gaius: { name: 'Gaius', city: 'gaius' },
@@ -80,12 +80,13 @@ export const script = {
   },
   beats: [
     { steps: ['door'], first: 'door', who: 'thief', verb: '', goal: 'Stop the thief' },
-    { steps: ['snatch'], who: 'thief', verb: 'Fight', goal: 'Stop the thief', within: 30,
+    { steps: ['snatch'], who: 'thief', verb: 'Fight', goal: 'Stop the thief', within: 30, room: { x: 12.6, z: 16, r: 6 },
       near: ['Flavia', 'Lucius! He’s got my bag. Stop him!'],
       start: 'Tap him to fight · walk clear of the red',
       fight: () => {
         const def = first(0)
         def.foes[0].look = 'fuller:cutpurse'
+        def.foes[0].max = 18 // (the very first fight: some 20 to 25 seconds)
         return def
       },
       lost: ['Flavia', 'Get your breath back. He’s still there, the fool.'].join(' · '),
