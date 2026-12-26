@@ -61,16 +61,16 @@ const all = {
     await g.press('#veil .close'); await g.quests()
     ok(!(await g.seen('.jr.done')), 'remembered when it opens again')
     await g.press('.jc.locked'); await g.press('#veil .close'); await g.quests(); ok(await g.seen('.jr.active'), 'Locked is forgotten when it opens again')
-    await g.page.evaluate(() => { __t.s.quests.vesta = { at: 99, done: true }; __t.menu('Journal', true) }); await wait(200); ok((await g.text('.jw')).join().includes('Water for Vesta'), 'one finished meanwhile is told of: ' + (await g.text('.jw'))); await g.shot('list-finished-meanwhile'); await g.press('.jc.done'); await wait(200)
+    await g.page.evaluate(() => { __t.s.quests['seven-copies'] = { at: 99, done: true }; __t.menu('Journal', true) }); await wait(200); ok((await g.text('.jw')).join().includes('Seven Copies'), 'one finished meanwhile is told of: ' + (await g.text('.jw'))); await g.shot('list-finished-meanwhile'); await g.press('.jc.done'); await wait(200)
     ok((await g.seen('.jr.done')) && (await g.seen('.jr.active')), 'and back again')
     await g.close()
   },
   async first() {
-    for (const n of ['a new game', 'just past the First Day', 'nearly done']) { const g = await open(n); await g.quests(); await g.shot('list-' + n.replace(/\W+/g, '-')); if (n !== 'a new game') { const h = await g.high(); ok(h.length === 1, n + ': no words cut off: ' + h) } console.log(n, (await g.text('.jr')).map((t) => t.replace(/\n/g, ' ')).join(' | ')); await g.close() }
+    for (const n of ['just past the First Day', 'nearly done']) { const g = await open(n); await g.quests(); await g.shot('list-' + n.replace(/\W+/g, '-')); if (n !== 'a new game') { const h = await g.high(); ok(h.length === 1, n + ': no words cut off: ' + h) } console.log(n, (await g.text('.jr')).map((t) => t.replace(/\n/g, ' ')).join(' | ')); await g.close() }
   },
   async page() {
     const g = await open('the middle')
-    for (const [id, n] of [['open-door', 'started'], ['feud', 'feud'], ['vesta', 'ready'], ['auction', 'locked'], ['morning-call', 'done'], ['muster', 'muster']]) {
+    for (const [id, n] of [['open-door', 'started'], ['feud', 'feud'], ['warnings', 'other'], ['rubicon', 'done']]) {
       if (!(await g.seen('.jcs'))) (await g.seen('.jback')) ? await g.press('.jback') : await g.quests()
       await g.page.evaluate((id) => __t.act('m1 log ' + id), id); await wait(250); await g.shot('page-' + n)
       const s = await g.small('.jp button,.jback')
@@ -82,10 +82,10 @@ const all = {
     const g = await open('the middle'); await g.quests()
     const said = (await g.text('.jr.doing')).join().replace(/\n/g, ' '), pill = await g.page.evaluate(() => [...document.querySelectorAll('#quest strong, #quest span')].map((q) => q.textContent)); ok(said && pill.every((x) => said.includes(x)), 'what he does, as over the bottom bar: ' + said + ' | ' + pill)
     const gap = await g.page.evaluate(() => { const x = document.querySelector('#veil .close').getBoundingClientRect(), d = document.querySelector('.jc.done').getBoundingClientRect(); return d.top - x.bottom }); ok(gap >= 2, 'the X stands clear of Hide done by ' + gap)
-    const at = await g.page.evaluate(() => [__t.p.x, __t.p.z]); await g.shot('begin-before'); await g.press('.jr.ready[data-act="m1 track name-on-the-wall"]'); await wait(1500); await g.shot('begin-after')
+    const at = await g.page.evaluate(() => [__t.p.x, __t.p.z]); await g.shot('begin-before'); await g.press('.jr.ready[data-act="storyTrack wall"]'); await wait(1500); await g.shot('begin-after')
     const now = await g.page.evaluate(() => [__t.p.x, __t.p.z, __t.page, document.querySelector('#quest').innerText, document.querySelector('#bearing').hidden])
-    ok(!now[2] && Math.hypot(now[0] - at[0], now[1] - at[1]) < 0.5, 'the list closes and he stays where he is'); ok(/A Name on the Wall[^]*\d+ m/i.test(now[3]) && !now[4], 'the strip and the arrow show the way: ' + now[3].replace(/\n/g, ' '))
-    await g.quests(); await g.shot('begin-again'); await g.press('.jr.doing'); await wait(300); ok(await g.seen('.jq.active'), 'a tap on the line he follows opens its page'); await g.close()
+    ok(!now[2] && Math.hypot(now[0] - at[0], now[1] - at[1]) < 0.5, 'the list closes and he stays where he is'); ok(/Name on the Wall[^]*\d+ m/i.test(now[3]) && !now[4], 'the strip and the arrow show the way: ' + now[3].replace(/\n/g, ' '))
+    await g.quests(); await g.shot('begin-again'); await g.press('.jr.doing'); await wait(300); ok(!(await g.page.evaluate(() => __t.page)), 'a tap on the line he follows closes the list again'); await g.close()
   },
   async his() { // Cameron's own state: Both Hands and A Name on the Wall without scrolling, with something followed and without
     for (const [w, h] of [[393, 659], [375, 553], [320, 568]]) for (const on of [true, false]) {
