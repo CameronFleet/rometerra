@@ -70,14 +70,13 @@ export function upper(b, skin, cloth, bare) {
   b.tube([[-0.37, 0.108, 0.115], [-0.24, 0.132, 0.14], [-0.1, 0.128, 0.138]], 8, skin)
 }
 // From the elbow: y is where it is. The leather on his wrist is laced; the hand has a thumb to it.
-export function fore(b, y, s, skin, leather, { hand = true } = {}) {
+export function fore(b, y, s, skin, leather, { fist } = {}) {
   b.tube([[y - 0.255, 0.085, 0.09], [y - 0.1, 0.122, 0.128], [y + 0.02, 0.112, 0.118]], 8, skin)
   if (leather !== undefined) {
     b.tube([[y - 0.245, 0.116, 0.121], [y - 0.225, 0.128, 0.133], [y - 0.115, 0.146, 0.151], [y - 0.095, 0.134, 0.139]], 8, (k, i) => (k === 1 ? (i % 2 ? leather : shade(leather, 0.88)) : shade(leather, 1.3)))
   }
-  if (!hand) return
-  b.tube([[y - 0.415, 0.085, 0.105, 0.012], [y - 0.36, 0.118, 0.132, 0.01], [y - 0.28, 0.112, 0.122, 0.005], [y - 0.24, 0.085, 0.09]], 8, skin, { shut: true })
-  b.limb([[-s * 0.06, y - 0.265, 0.085, 0.036], [-s * 0.092, y - 0.325, 0.125, 0.036], [-s * 0.07, y - 0.375, 0.13, 0.026]], 5, shade(skin, 1.06))
+  b.tube([[y - 0.415, 0.085, 0.105, 0.012], [y - 0.36, 0.118, 0.132, 0.01], [y - 0.28, 0.112, 0.122, 0.005], [y - 0.24, 0.085, 0.09]], 8, fist === undefined ? skin : (k, i) => ((i + k) % 2 ? fist : shade(fist, 0.88)), { shut: true }) // (fist: what it is bound with)
+  b.limb([[-s * 0.06, y - 0.265, 0.085, 0.036], [-s * 0.092, y - 0.325, 0.125, 0.036], [-s * 0.07, y - 0.375, 0.13, 0.026]], 5, fist ?? shade(skin, 1.06))
 }
 // Shin and foot below the knee at k: a sandal with straps, on the sole he always stood on.
 export function shin(b, k, skin, sole, strap) {

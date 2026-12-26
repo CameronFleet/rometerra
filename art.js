@@ -2002,7 +2002,7 @@ function figure(
       // Bend the forearms around the basket or tablet.
       cyl(0, y - 0.102, 0.153, 0.115, 0.409, skin, 8, 0.9, 0, 0, -1.03)
       rock(0, y - 0.196, clerk ? 0.293 : 0.382, 0.139, 0.129, 0.148, skin)
-    } else if (own && !kit.hands && !wrap) lucius.fore(draw, y, s, skin, wood)
+    } else if (own && !kit.hands) lucius.fore(draw, y, s, skin, wrap || wood, { fist: wrap })
     else {
       cyl(0, y - 0.114, 0, 0.119, 0.267, skin, 8, 0.96)
       cyl(0, y - 0.171, 0, 0.136, 0.157, kit.hands ? 0x8b492b : wrap || wood, 8)
