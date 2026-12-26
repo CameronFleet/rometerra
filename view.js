@@ -602,7 +602,8 @@ export function* createView(canvas, state) {
     for (let i = 0; i < 8; i++) under((near + far) / 2) ? (far = (near + far) / 2) : (near = (near + far) / 2)
     return { x: o.x + d.x * far, z: o.z + d.z * far, away: far }
   }
-  function pick(x, y) {
+  // `ground(shop, u, v)`: where a tap on the building goes if it doesn't mean the shop itself (main.js; taps.js).
+  function pick(x, y, ground) {
     ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
     const hall = roomAt(hero.g.position)?.landmark?.great // in there the floor is what he taps, not the walls or roof
     const hit = picks
@@ -638,7 +639,7 @@ export function* createView(canvas, state) {
     if (hit?.object.userData.shop) {
       const q = hit.object.userData.shop
       const [u, v] = toLocal(q, hero.g.position.x, hero.g.position.z)
-      if (Math.abs(u) > q.w / 2 || Math.abs(v) > q.d / 2) return q
+      if (Math.abs(u) > q.w / 2 || Math.abs(v) > q.d / 2) return ground?.(q, ...toLocal(q, hit.point.x, hit.point.z)) || q
       // (In the shop: the floor under his finger; on the counter, a shelf or a wall the free spot before it, not the garden behind.)
       return before(q, hit.point) || paving(x, y)
     }

@@ -61,7 +61,8 @@ export function rows(s, reg = registry) {
 // ones, the finished ones. A new story stands there instead of its old version: only an old errand still under way beside a story whose
 // other part was finished, and a dispatch on the board, keep their own line.
 const oldLine = { main: 'story-main', nia: 'story-nia', rufus: 'story-rufus', story0: 'story-tale0', bath: 'story-bath', feud: FEUD }
-export function plain(s, reg = registry, stories = [], far = () => null) {
+// `next`: the one his line offers him (offered), first of those he can start.
+export function plain(s, reg = registry, stories = [], far = () => null, next = '') {
   const old = new Map(stories.flatMap((r) => (r.replaces || []).map((k) => [oldLine[k] || k, r])))
   const every = rows(s, reg).flatMap((r) => {
     const by = old.get(r.id)
@@ -72,7 +73,13 @@ export function plain(s, reg = registry, stories = [], far = () => null) {
   const now = stories.some((r) => r.now)
   const all = [...stories.map((r) => ({ date: 0, then: 0, need: '', group: 'story', ...r, story: true })), ...every.map((r) => ({ ...r, now: !now && tracked(s, r.id) }))].map((r) => ({ ...r, d: far(r) }))
   const at = (r) => (r.now ? 0 : 1 + kinds.indexOf(r.status)), line = (r) => series[r.group]?.order ?? 97
-  return all.sort((a, b) => at(a) - at(b) || (['active', 'ready'].includes(a.status) ? (a.d ?? 1e9) - (b.d ?? 1e9) : line(a) - line(b)) || a.date - b.date || a.then - b.then)
+  return all.sort((a, b) => at(a) - at(b) || (b.id === next) - (a.id === next) || (['active', 'ready'].includes(a.status) ? (a.d ?? 1e9) - (b.d ?? 1e9) : line(a) - line(b)) || a.date - b.date || a.then - b.then)
+}
+// What his line offers when nothing of his own choice is followed (contract.js): the first he can start, in one fixed order (this list's own,
+// without the distances: the nearest would change under his feet), else one he has begun. { id, name, act } or null.
+export function offered(s, reg = registry, stories = []) {
+  const all = plain(s, reg, stories).filter((r) => !r.old && r.act !== '' && r.act !== 'close'), r = all.find((q) => q.status === 'ready') || all.find((q) => q.status === 'active')
+  return r ? { id: r.id, name: r.name, act: r.act ?? 'm1 track ' + r.id } : null
 }
 // Is this the line over the bottom bar now?
 export const tracked = (s, id) => isTracked(s) && (id === FEUD ? !s.focus && !s.errand && s.track === 'watch' && isOpen(s, 'feud') && !Q.resting(s, FEUD) : s.focus === 'q:' + id)
@@ -140,7 +147,7 @@ export function journal(ctx) {
     )
   }
   function list() {
-    const every = plain(s, reg, ctx.stories?.() || [], first), { off, known } = read(store), n = Object.fromEntries(kinds.map((k) => [k, every.filter((r) => r.status === k).length]))
+    const every = plain(s, reg, ctx.stories?.() || [], first, ctx.next?.()?.id), { off, known } = read(store), n = Object.fromEntries(kinds.map((k) => [k, every.filter((r) => r.status === k).length]))
     let out = '<div class="jcs" role="group" aria-label="Which quests to show">' + kinds.map((k) => chip(k, n[k], off.has(k))).join('') + '</div>'
     if (only)
       return out + every.filter((r) => r.status === only).map(row).join('') + (n[only] ? '' : '<p class="jv">' + { active: 'You haven’t started any quest.', ready: 'No quest is ready now.', locked: 'No quest is locked.' }[only] + '</p>') + '<button class="jw" data-act="m1 show ' + only + '"><span>Only ' + word[only].toLowerCase() + ' quests are shown</span><b>Show all</b></button>'

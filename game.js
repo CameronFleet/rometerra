@@ -138,6 +138,7 @@ export function replaceSave(s, incoming) {
     'viae', // Round 14: named streets walked (optional)
     'intro',
     'untracked', // no quest followed in the street (quest-pill.js; optional)
+    'contract', // whether he chose the public contract himself (contract.js; optional)
     'issued',
     'graduate',
     'unclePending',
@@ -175,6 +176,7 @@ export function restore(raw, fallback = fresh()) {
     if (s.music != null && typeof s.music !== 'boolean') delete s.music
     if (s.musicVolume != null && !(count(s.musicVolume) && s.musicVolume <= 100)) delete s.musicVolume
     if (s.untracked !== undefined && s.untracked !== true) delete s.untracked // (quest-pill.js)
+    if (s.contract !== undefined && typeof s.contract !== 'boolean') delete s.contract // (contract.js)
     if (s.games !== undefined && (!s.games || typeof s.games !== 'object' || Array.isArray(s.games))) delete s.games // (each game sees to its own part)
     // Round 14: streets walked, by key (absent in older saves).
     if (s.viae !== undefined) {

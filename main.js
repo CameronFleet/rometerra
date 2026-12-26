@@ -26,6 +26,11 @@ import { discard, pickup, expire, quantity } from './satchel.js'
 import { progress, promotions, destination } from './game.js'
 import { jobs, available, accept, deliver } from './jobs.js'
 import { errandsView } from './errands-view.js'
+import { atBoard, choose, chosen, follow as follows, unasked } from './contract.js'
+import { passedBy, groundBy, wantsE } from './taps.js'
+import { said as storySaid, rows as storyRows } from './stories/line.js'
+import { offered } from './journal.js'
+import { toWorld } from './streetplan.js'
 import { witnessesLeft } from './errands.js'
 import { errandDone, rewardRows, showDone } from './done-view.js'
 import { streetEvents, ledger, posts, charter, episodes } from './civic.js'
@@ -84,7 +89,7 @@ import {
   ending,
   story,
 } from './game.js'
-import { directory, draw, mapTarget, cityChart, greatNearby, filters, optional, presets, presetFor, filterCounts, matches, mapExtras, marker } from './map.js'
+import { directory, draw, mapTarget, cityChart, greatNearby, frameBoth, filters, optional, presets, presetFor, filterCounts, matches, mapExtras, marker } from './map.js'
 import { die, icon } from './icons.js'
 import { multiplayer } from './multiplayer.js'
 import { barred, doorstep } from './great.js'
@@ -189,6 +194,20 @@ function guideLesson() {
 }
 const welcome = $('#welcome')
 let playing = false, stories = null, streetOffer
+// Nothing of his own choice is on: the story his line offers him instead of a contract he never asked for ({ id, name, act }), or null. Set by hud().
+let offer = null
+// (The stories come a moment after the city: until then he is at the one he follows, by its name, without a place.)
+let storiesFailed = false
+const early = () => (stories || storiesFailed ? null : storySaid(s, storySpecs))
+// Nothing to offer him: then the contract stands on his line after all.
+const noOffer = () => !offer && !early() && unasked(s)
+const offering = () => (offer = !stories?.goal && !early() && unasked(s) ? offered(s, undefined, stories?.rows() ?? storyRows(s, storySpecs)) : null)
+// He chose what to follow (whichever way he did it): it is tracked again, and the contract is followed only if it was that.
+function picked(contract = false) {
+  if (follows(s, contract)) pill.step()
+}
+// [name, step] of the story he follows, as the map says it.
+const storyLine = () => (stories?.goal ? stories.said || stories.line : null)
 function accessibility() {
   document.body.dataset.size = s.size
   const reduced =
@@ -563,6 +582,8 @@ function onSpot() {
   const by = (at) => !!at && Number.isFinite(at.x) && !leg(p, at) && distance(p, at) < SPOT
   const lesson = isTracked(s) && lessonFor(s)
   if (first.live()) return 'Start'
+  if (offer && !courseGate()) return 'Track'
+  if (early()) return ''
   if (lesson) return lesson[0] === 'fight' ? 'Train' : !lesson[3] ? 'Help' : by(sites[lesson[3]]) ? 'Talk' : far
   if (!isTracked(s) || courseGate()) return courseGate() ? far : ''
   if (!s.focus && !s.errand && s.track === 'watch' && s.watch.board) return 'Play'
@@ -584,7 +605,7 @@ function meleeAction() {
   $('#fieldEat').hidden = !inMelee
   el.dataset.act = 'advance'
   el.textContent = onSpot()
-  el.title = questTip(s) || direction() // M1 hook: the Go tooltip names the followed quest's step
+  el.title = offer ? 'Follow ' + offer.name : questTip(s) || direction() // M1 hook: the Go tooltip names the followed quest's step
 }
 function vitals() {
   if (inMelee !== !!patrol.fighting) meleeAction()
@@ -674,7 +695,7 @@ const dockState = () =>
       Equipment: () => [s.kit, s.gear, s.xp.Brawling, s.bag.glandes, s.meal, s.intro],
       Skills: () => [s.xp, s.intro],
       Journal: () => [
-        s.step, s.track, s.errand, s.focus, s.untracked, s.calendar, s.parked, s.orders, s.helped, s.posts, s.survey, s.heard,
+        s.step, s.track, s.errand, s.focus, s.untracked, s.contract, offer?.id, s.calendar, s.parked, s.orders, s.helped, s.posts, s.survey, s.heard,
         s.tales, s.watch, s.side, s.bath.step, s.intro, s.bag, s.choice, s.quests, s.papers,
       ],
       Music: () => [music.picked, music.playing, music.trouble, !!music.list, s.music, s.sound],
@@ -937,7 +958,7 @@ let tracked,
   pulseBearing = true
 function guide(id) {
   tracked = sites[id]
-  const key = s.focus
+  const key = offer ? 'next/' + offer.id : s.focus
     ? s.focus.startsWith('q:') // M1 hook: a quest's step place (a story card keeps the last key)
       ? questGoal(s) ? s.focus + '/' + questGoal(s).name : stageKey || s.focus
       : s.focus + id
@@ -959,7 +980,7 @@ function guide(id) {
 }
 function announce(start) {
   const el = $('#dispatch')
-  if (!isTracked(s)) return
+  if (!isTracked(s) || offer || early()) return
   if ($('#questCard')?.hidden === false) return // M1 hook: no toast under a story card
   if (stories?.street && stories.goal) return // nor over a story in the street: what else there is to do waits on the line below
   const quest = followedQuest(s) // M1 hook: a followed quest names itself and its step's place
@@ -1008,6 +1029,7 @@ function realGoal() {
   const clue = s.bath.inside && clues[bathStep(s)]
   if (!isTracked(s)) return courseGate() || clue || null
   if (lessonFor(s)?.[3]) return sites[lessonFor(s)[3]]
+  if (offer || early()) return courseGate() || clue || null // (only a line: no arrow and no way until he takes it)
   return courseGate() || clue || questGoal(s) || tracked // M1 hook: the followed quest's step; M2-W10 hook: a course's next gate first
 }
 // The right edge of the street that's not under the docked panel.
@@ -1188,16 +1210,21 @@ function groundLabels() {
 
 // What he is at, [name, next step]: the line over the bottom bar, the title page and the top of the Quests page all say this.
 function doing() {
+  const told = early()
+  if (told) return told
   const quest = questResume(s), extra = quest ? null : trackedExtra(s)
   if (quest) return quest // M1 hook: the followed story quest
   if (extra) return [extra[0], 'Find ' + extra[1].name]
   if (s.errand) return [jobs[s.errand][0], (({ type, name }) => (type === 'gather' ? 'Gather at ' : 'Deliver to ') + name)(sites[destination(s).id])]
+  if (offer) return ['Next story', offer.name]
+  if (!isTracked(s) && atBoard(s) && !chosen(s)) return ['No quest tracked', 'Choose one under Quests']
   return [task(s)[1], direction()]
 }
 function hud() {
   if (s.focus === 'bath' && s.bath.step >= 4) delete s.focus
   if (!mini.mapView) sizeMap()
   duel.sync()
+  offering()
   const extra = trackedExtra(s)
   const active = (extra?.[1] || destination(s)).id
   meleeAction()
@@ -1275,7 +1302,7 @@ function hud() {
     $('#questNow').textContent = 'Map'
     $('#questNow').setAttribute('aria-label', 'Show it on the map')
   }
-  const ids = stories?.goal || !isTracked(s) ? [] : !s.focus && !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
+  const ids = stories?.goal || offer || !isTracked(s) ? [] : !s.focus && !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
     .map(
       (id) => '<button data-go="' + id + '">' + (id === 'board' ? 'Notices' : sites[id].name) + '</button>',
@@ -1422,7 +1449,7 @@ const feud = campaign(s, { btn, actions, display, close, travel, save, hud, soun
 const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel, travel }) // M2 hook: travel to the Ara Martis after the drill
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
-const m1 = questsStage(s, view, { told: (skills) => [notices.current, ...notices.waiting].forEach((id) => id?.startsWith('level ') && id.slice(6).split(' ').every((k) => skills.includes(k)) && notices.drop(id)), feud: () => feud.parts(), errands: () => chores, stories: () => stories?.rows(), track: (k) => (act('track ' + k), close()), doing: () => (stories?.said ? { said: stories.said, at: stories.goal } : isTracked(s) ? { said: doing(), at: currentGoal() } : null), onPage: () => (docked() ? dockPage : page) === 'Journal', p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
+const m1 = questsStage(s, view, { told: (skills) => [notices.current, ...notices.waiting].forEach((id) => id?.startsWith('level ') && id.slice(6).split(' ').every((k) => skills.includes(k)) && notices.drop(id)), feud: () => feud.parts(), errands: () => chores, stories: () => stories?.rows(), track: (k) => (act('track ' + k), close()), next: () => offer, picked, doing: () => (stories?.said ? { said: stories.said, at: stories.goal } : isTracked(s) && !offer ? { said: doing(), at: currentGoal() } : null), onPage: () => (docked() ? dockPage : page) === 'Journal', p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
 const sk = skillsStage(s, view, { p, rested: () => onTheWay(), save, hud, notify, sound, close, display, btn, m1, travel, journey: (a, d) => journey(a, d, view.yaw), getPath: () => path, walk: (steps) => (stop(), (path = steps), document.body.classList.add('moving')) }) // M2 hook
 const questArena = arenaStage({ s, p, view, patrol, travel, save, hud, notify, sound, halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // quest arena hook: quest fights on the street's combat (arena.js)
 const sand = sandStage({ s, p, view, patrol, m1, travel, save, hud, notify, sound, audio, act: (k) => act(k), busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active(), halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // games
@@ -1546,6 +1573,7 @@ function grandList(el) {
   el.innerHTML = html || '<p class="more">Nothing matches “' + q.replace(/</g, '') + '”</p>'
 }
 function grandCard(el, n) {
+  if (n.story) return void (el.innerHTML = storyCard(n))
   if (n.group || n.errand) return void (el.innerHTML = '<button class="mcX" data-act="mapclear" aria-label="Close this card">×</button>' + (n.group ? '<strong>' + n.name + '</strong><div class="erW">' + chores.list(n.group.map((e) => e.errand), false) + '</div>' : chores.card(n.errand)))
   const e = n.key ? n : null
   if (!e || e.act === 'waypoint') waypoint = { x: n.x, z: n.z }
@@ -1620,6 +1648,7 @@ function mapCard(n) {
   el.hidden = false
   el.classList.toggle('many', !!n.group)
   if (grand()) return grandCard(el, n)
+  if (n.story) return void (el.innerHTML = storyCard(n))
   if (n.errand) return void (el.innerHTML = '<button class="mcX" data-act="mapclear" aria-label="Clear selection">×</button>' + chores.card(n.errand))
   if (!e) waypoint = { x: n.x, z: n.z }
   el.innerHTML =
@@ -1627,6 +1656,23 @@ function mapCard(n) {
     (e ? (e.sub ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small></div>' +
     '<button class="mcX" data-act="mapclear" aria-label="Clear selection">×</button></div>' +
     btn('Show the way', e ? walkAct(e) : 'waypoint', true)
+}
+// The story he follows, on its goal's pin: what the line over the bottom bar says.
+const storyCard = (e) =>
+  '<button class="mcX" data-act="mapclear" aria-label="Close this card">×</button><strong>' + e.story[0] + '</strong><p>' + e.story[1] + '</p><small>' + (e.name && e.name !== e.story[0] ? e.name + ' · ' : '') + metres(e) + '</small><div class="erC">' + actions(btn('Untrack', 'untrack')) + '</div>'
+// The map opened by whichever way while he follows a story: its card, with him and the goal in view above it.
+function storyOnMap() {
+  if (page !== 'Map' || !cityMap || !storyLine() || pickedWay()) return false
+  mapOn.add('quest'), mapLadder.reveal('quest'), cityMap.refresh()
+  const e = cityMap.list.find((q) => q.key === 'goal' && q.story), el = $('#city')
+  if (!e) return false
+  const most = (cityMap.view.scale * el.clientWidth) / el.width
+  mapSync()
+  cityMap.focus(e.key)
+  mapCard(e)
+  const f = frameBoth(el.clientWidth, el.clientHeight, $('#destination').offsetHeight, p, e, most)
+  if (Number.isFinite(f.k) && f.k > 0) cityMap.zoomTo(f.k, f)
+  return true
 }
 function mapSync() {
   mapFilters()
@@ -1642,7 +1688,7 @@ const chores = errandsView({
   s, p, btn, actions, needs, display, menu, needsOf: (k) => goItem(k),
   map: () => cityMap, abroad: () => !!view.region, showing: () => mapLadder.only,
   solo(kind) { noSearch(); mapLadder.just(kind); mapOn = new Set([kind]); cityMap?.refresh(); mapSync() },
-  drawer: mapDrawer, card: mapCard,
+  drawer: mapDrawer, card: mapCard, now: () => ({ told: !!(stories?.goal || early()), board: noOffer() }),
 })
 function layer(name) {
   if (page !== 'Map') menu('Map')
@@ -1675,7 +1721,7 @@ function mountMap() {
   document.body.classList.add('mapOpen')
   const el = $('#city')
   cityMap = cityChart(el, {
-    data: () => ({ state: s, goal: pickedWay() || (!stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal()), p, angle: PLAN ? view.faces : view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
+    data: () => ({ state: s, goal: pickedWay() || (!stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal()), p, angle: PLAN ? view.faces : view.yaw, path, story: storyLine(), picked: !!pickedWay(), board: noOffer(), others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
     filtersOn: () => (grand() ? mapLadder.showing() : mapOn),
     solo: () => mapLadder.solo,
     pick: (n) => {
@@ -1739,6 +1785,7 @@ function mapAct(a, k) {
     if (page !== 'Map') menu('Map')
     const list = cityMap?.list || []
     const at = k
+    if (stories?.goal && distance(at, currentGoal()) < 3 && storyOnMap()) return true
     const near = (e) => Math.hypot(e.x - at.x, e.z - at.z) < 3
     let e = list.find((q) => q.key === 'goal' && near(q)) || list.find((q) => at.id && (q.n?.id === at.id || q.key === 'go:' + at.id) && near(q)) || list.find((q) => q.f === 'quest' && near(q))
     if (!e) {
@@ -2325,7 +2372,7 @@ function talk(n) {
         actions(needs(t[5] || {})) +
         actions(
           btn(t[4], 'finish ' + key, true, has(s, t[5] || {})) +
-            (s.track === key && isTracked(s) ? '' : btn('Track', 'track ' + key)),
+            (s.track === key && isTracked(s) && (key !== 'orders' || chosen(s)) ? '' : btn('Track', 'track ' + key)),
         )
       if (s.step === 6 && key === 'main')
         html +=
@@ -2732,23 +2779,26 @@ function act(value) {
   if (a === 'storyStart') return stories?.start(k)
   if (a === 'storyChoice') return stories?.choice(k)
   if (a === 'advance' && stories?.advance()) return
+  if (a === 'advance' && offer && !courseGate()) return act(offer.act)
   if (a === 'untrack' && pickedWay()) return mapWalk.clear(), hud()
   if (stories?.goal && (a === 'untrack' || choosesQuest(a, k))) {
     stories.pause()
-    if (a === 'untrack') return
+    if (a === 'untrack') return void (page === 'Map' && (cityMap?.refresh(), mapCard(null), mapSync()))
   }
   if (a === 'untrack') {
+    const next = offer
+    if (!next && atBoard(s)) choose(s, false)
     untrack(s)
     pill.shut()
     save()
     hud()
     if (page === 'Journal') menu('Journal', true)
     if (page === 'Map') cityMap?.refresh(), mapCard(null), mapSync()
-    return notify('Untracked · Track it again under ' + (s.focus?.startsWith('q:') || s.focus === 'legion' || (!s.focus && !s.errand && s.track === 'watch') ? 'Quests' : 'Errands, on the map'))
+    return notify('Untracked · Track it again under ' + (next || s.focus?.startsWith('q:') || s.focus === 'legion' || (!s.focus && !s.errand && s.track === 'watch') ? 'Quests' : 'Errands, on the map'))
   }
   if (a === 'pill') return pill.tap(), pillSync()
   if (choosesQuest(a, k) || ['storyTrack', 'storyStart', 'accept'].includes(a)) mapWalk.clear() // (a quest he chooses has its own pin)
-  if (choosesQuest(a, k) && retrack(s)) pill.step()
+  if (choosesQuest(a, k)) picked(a !== 'm1' && k === 'orders')
   if (a === 'm1' && k === 'golog' && extra === 'prologue' && lessonFor(s) && lessonFor(s)[0] !== 'track') return close(), save(), hud(), guideLesson()
   if (a === 'train') {
     close()
@@ -2757,6 +2807,7 @@ function act(value) {
   if (a === 'advance' && !onSpot()) return showGoal()
   if (a === 'advance' && lessonFor(s)) return guideLesson()
   if (a === 'legion' && legion.handle(k)) return // Round 13 legion hook
+  if (a === 'circus' && k === 'climb') picked()
   if (a === 'circus') return race.act(k) // races
   if (a === 'm1' && ['follow', 'track', 'log', 'golog'].includes(k)) teach('track') // hotfix 20 Dec: the quest log has no Follow for a quest already followed // M1 hook: the First Day's last lesson is following it
   if (a === 'sand') return sand.act(k, extra) // games
@@ -2796,6 +2847,7 @@ function act(value) {
   if (a === 'tale') {
     const was = { gold: s.gold, xp: { ...s.xp } }
     if (person && progressTale(s, +k, person.id)) {
+      if (s.focus === 'story' + k) picked()
       close()
       save()
       hud()
@@ -2984,7 +3036,7 @@ function act(value) {
   if (a === 'accept' && s.parked) return notify('Resume or leave your current job first')
   if (a === 'accept' && person?.id === k && accept(s, k)) {
     delete s.focus
-    retrack(s)
+    picked()
     close()
     save()
     hud()
@@ -3294,6 +3346,7 @@ document.addEventListener('click', (e) => {
   if (b.dataset.open) {
     if (!(docked() && dockTabs.includes(b.dataset.open)) && !walksOn(b.dataset.open)) stop()
     menu(b.dataset.open)
+    if (b.dataset.open === 'Map') storyOnMap()
     sound([392], 0.16)
   }
   if (b.dataset.act) {
@@ -3451,12 +3504,15 @@ canvas.onpointerup = (e) => {
     if (folk) return travel(folk)
     if (boss.pick(e.clientX, e.clientY)) return
     if (patrol.pick(e.clientX, e.clientY)) return
-    let target = view.pick(e.clientX, e.clientY)
+    // (While he follows a story: taps.js.)
+    const goal = stories?.goal, wall = goal && ((shop, u, v) => shopAt(goal) !== shop && groundBy(shop, u, v, toWorld, (q) => shopAt(nearest(q)) === shop))
+    let target = view.pick(e.clientX, e.clientY, wall)
     if (e.pointerType === 'touch' && !target?.id && !target?.type) {
       let best = 25
       const own = shopAt(p) // (in a shop only what is in there with him, not somebody in the garden behind its wall)
       for (const n of nodes) {
         if (own && shopAt(n) !== own) continue
+        if (passedBy(n, goal, stories?.serves(n) || stories?.meets(n.id))) continue
         const [x, y, z] = view.screen(n, 1)
         const d = Math.hypot(e.clientX - x, e.clientY - y)
         if (d < best && z > 0 && z < 1) {
@@ -3533,7 +3589,8 @@ function keysHelp() {
   )
 }
 function interact() {
-  if (stories?.street && stories.atGoal && !page) return stories.advance()
+  // (Whoever the story wants comes first, from as far off as E finds anybody; else the nearest, traders too: at a keyboard it is the way to them.)
+  if (!page && (stories?.street ? stories.atGoal || (!inFight() && wantsE(p, stories.goal)) : !stories?.presentation && wantsE(p, stories?.goal))) return stories.advance()
   if (s.bath.inside && bathStep(s) != null) return notify('Click a niche beside you to search it')
   if (nearby?.open) return act('spot ' + nearby.id) // M3
   const near = (list, r) =>
@@ -3657,7 +3714,8 @@ addEventListener('keydown', (e) => {
     }
     if (page === name) return close()
     if (!walksOn(name)) stop()
-    return menu(name)
+    menu(name)
+    return void (name === 'Map' && storyOnMap())
   }
   // With a modal panel open, leave Space, Enter and Tab to its buttons.
   if (blocking()) return
@@ -4308,6 +4366,7 @@ $('#begin').onclick = () => {
     stories = await load({
       s, p, view, hud, save, stop, sound, notify, travel, display, close, btn, actions, mapExtras, inFight,
       crossing: () => crossing,
+      picked,
       // A story played in the street: the city's own speech panel and its own way of doing a job of work.
       speech(rows, { name, roles = {}, title, buttons, done }) {
         display('quest', name, '')
@@ -4359,6 +4418,8 @@ $('#begin').onclick = () => {
     hud()
   }).catch((error) => {
     console.warn(error)
+    storiesFailed = !stories
+    hud()
     if (begins) beginOpening()
   })
   mp.start()

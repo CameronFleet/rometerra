@@ -4,9 +4,9 @@ import { errands } from './errands.js'
 import { items, recipes } from './game.js'
 import { sites, distance } from './world.js'
 
-export function errandsView({ s, p, btn, actions, needs, needsOf, display, menu, map, abroad, showing, solo, drawer, card: show }) {
+export function errandsView({ s, p, btn, actions, needs, needsOf, display, menu, map, abroad, showing, solo, drawer, card: show, now = () => ({}) }) {
   const mark = { story: '!', job: 'd', task: '?' }
-  const all = () => errands(s, p)
+  const all = () => errands(s, p, now()) // (now: what stands on his line instead of any of these, errands.js)
   const far = (e) => (e.wait > 0 ? 'in ' + (e.wait > 90 ? Math.round(e.wait / 60) + ' min' : Math.ceil(e.wait) + ' s') : abroad() ? 'in Rome' : Math.round(distance(e.at, p)) + ' m')
   // Nearest first; what must wait comes last.
   const list = (some, lead = true) =>

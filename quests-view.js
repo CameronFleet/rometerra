@@ -800,7 +800,7 @@ export function questsStage(s, view, deps) {
     return out
   }
   // The Quests page: the list, or one quest's own page (journal.js draws both). On the First Day it is his one quest.
-  const pages = questPages({ s, reg, btn, actions, hintOf, placeOf, placeLine, stepLines, advice, beginner: () => beginner(s), roman: () => today().roman, lesson: () => lessonFor(s), feud: deps.feud, errands: () => deps.errands().count(), near: () => deps.errands().near(), doing: () => deps.doing(), stories: () => deps.stories?.() || [], distance: (at) => distance(at, p) })
+  const pages = questPages({ s, reg, btn, actions, hintOf, placeOf, placeLine, stepLines, advice, beginner: () => beginner(s), roman: () => today().roman, lesson: () => lessonFor(s), feud: deps.feud, errands: () => deps.errands().count(), near: () => deps.errands().near(), doing: () => deps.doing(), next: () => deps.next?.(), stories: () => deps.stories?.() || [], distance: (at) => distance(at, p) })
   function journal(anew) {
     if (anew) pages.fresh()
     const date = '<small>' + today().english + ' · 49 BC' + (today().rec ? ' · recollection' : '') + '</small>'
@@ -822,7 +822,7 @@ export function questsStage(s, view, deps) {
     frame,
     journal,
     devPanel,
-    begin,
+    begin: (id) => (deps.picked?.(), begin(id)), // (somebody asked him and he said yes)
     run,
     next,
     onward,
