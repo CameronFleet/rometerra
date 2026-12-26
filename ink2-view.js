@@ -168,7 +168,7 @@ export function ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, di
   const pins = [
     ...Object.entries(m2Places).map(([id, pl]) => pin(id, pl.name, 'Quest · Ink and Wax', pl)),
     ...['vestals-house', 'camenae-spring', 'apollo-medicus'].map((id) => pin(id, hearthPlaces[id].name, 'Quest · The Hearth', hearthPlaces[id])),
-    pin('litters', ink2Places['litter-rank'].name, 'Litters for hire, once the strike is settled', ink2Places['litter-rank']),
+    pin('litters', ink2Places['litter-rank'].name, 'The bearers’ stand · Ink and Wax', ink2Places['litter-rank']),
   ]
   for (const q of pins) if (!mapExtras.some((e) => e.id === q.id)) mapExtras.push(q)
 

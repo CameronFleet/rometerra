@@ -1011,7 +1011,7 @@ function guidance() {
     d = to ? metresLeft(p, path) : distance(goal, p),
     marker = $('#bearing')
   if (range) {
-    const text = to ? walkRange(d) : goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z)) + ' · ' + Math.round(d) + ' m'
+    const text = to ? walkRange(d) : Math.round(d) + ' m · ' + goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z))
     if (range.textContent !== text) range.textContent = text
   }
   marker.hidden = !!((!to && !stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6 || lend.active())
