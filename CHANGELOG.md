@@ -2,7 +2,6 @@
 
 ## Races in the Circus Maximus
 
-- For testing on a phone: `?stats=1` now has a **Copy report** button with the start's times, what was downloaded and how long the picture stood still.
 - Anywhere in the Circus, on the sand, in the seats or at a gate, there's a "Race" button. No need to find Celsa first, and afterwards you're back where you stood. The map's card for the Circus has it too.
 - In the Colosseum, Pontia's button is there in the arena and the seats as well.
 - "Both Hands": Titus has a letter for a driver who takes no letters, and you end up holding his reins. It opens after the prologue, and nothing waits for it.
@@ -50,6 +49,7 @@
 - The city holds about a sixth less data from the start, and lets go of the graphics copies of districts he has left behind. Nothing looks different.
 - If the phone takes the graphics away for a while, the city's shadows come back with the rest. (After that the browser's console may list a few hundred "object does not belong to this context" lines: harmless, they are old copies being let go.)
 - For testing on a phone: open the game with `?stats=1` for a small panel with frames per second, memory as far as we can count it, and whether the phone took the page away.
+- For testing on a phone: `?stats=1` now has a **Copy report** button with the start's times, what was downloaded and how long the picture stood still.
 
 ## Ostia by barge (next drop)
 
