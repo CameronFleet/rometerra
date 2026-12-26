@@ -159,4 +159,6 @@ section.grandMap #destination .er :is(small, em) { opacity: 1 }
 .ns i { flex: 0 0 auto; min-width: 60px; padding: 8px 10px; border-radius: 9px; background: #b8451c; color: #fff; font: 650 14px/1 system-ui, sans-serif; text-align: center }
 .ns.done b { color: #6fd37c }
 .ns.done i { background: #ffffff1c }
-.nsMore { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 }
+.ns:has(+ .nsMore) { border-bottom: 0; padding-bottom: 0 }
+.nsMore { display: flex; gap: 22px; margin: 0; border-bottom: 1px solid #ffffff17 }
+.nsMore button { min-height: 38px; padding: 0 12px 4px 0; background: none; border: 0; color: #ffecd7d0; font: 500 13px/1 system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px }

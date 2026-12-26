@@ -670,7 +670,8 @@ export function runtime(host, stories, switches = {}) {
         else if (id !== 'post' && !going && c.g.visible) out += row(spec.name, begun ? current(s, id)?.goal.text || c.name : spec.start.tease || c.name, 'Go', 'storyContact ' + id)
         else if (begun) out += '<p class="ns"><span><b>' + escape(spec.name) + '</b><small>You’re doing this now.</small></span></p>'
         // What else he can do with one he has begun.
-        const more = done ? '' : (skippable(c) ? host.btn('Skip ' + escape(spec.name), 'storySkip ' + id) : '') + (begun && again ? host.btn('Play from the start', 'storyReplay ' + id) : '')
+const small = (text, act) => '<button data-act="' + act + '" aria-label="' + text + ': ' + escape(spec.name) + '">' + text + '</button>'
+        const more = done ? '' : (skippable(c) ? small('Skip', 'storySkip ' + id) : '') + (begun && again ? small('Start again', 'storyReplay ' + id) : '')
         if (more) out += '<div class="nsMore">' + more + '</div>'
       }
       return out && '<div class="nsAll"><h2 class="jh">' + (part === 'done' ? 'New stories · done' : 'New stories') + '</h2>' + out + '</div>'
