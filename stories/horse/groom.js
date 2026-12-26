@@ -86,10 +86,15 @@ export function tonic(ctx,place) {
   const flames = [0,1,2].map(i=>{ const m = shape(fire,new SphereGeometry(.11,8,6),[0xff7a1c,0xffb23a,0xffe08a][i],(i-1)*.1,.34,0); m.material.emissive.setHex(0xd65a10); return m })
   const cup = bowl(root,0x6f9a4a), steam = Array.from({ length:4 },()=>shape(root,new SphereGeometry(.05,7,5),0xf4f7f2,0,0,0))
   for (const m of steam) { m.material.transparent = true; m.material.opacity = .5 }
+  // It stands ready on a stool in front, where nobody hides it.
+  const stool = group(root,-.28,0,.92)
+  box(stool,0x8a5a34,0,.56,0,.5,.07,.42)
+  for (const x of [-.17,.17]) box(stool,oak,x,.27,0,.07,.54,.32)
+  cup.scale.setScalar(1.35)
   const leaves = [0,1,2].map(i=>{ const m = shape(cup,new SphereGeometry(.035,7,5),0x3f7a35,(i-1)*.05,.06,.02*i); m.scale.y = .3; return m })
   const note = paper(root,.46,.34)
   return acts(ctx,'tonic',view,[
-    { name:'cup',pin:()=>at(cup,V(.03,.05,.1)),line:'Take the medic’s mint tonic.',time:.8,sound:'tap',
+    { name:'cup',pin:()=>at(cup,V(.03,.05,.1)),line:'Take the medic’s mint tonic from the stool.',time:.8,sound:'tap',
       say:['Medic','He swam the course in his boots. In January.',2.2] },
     { name:'hands',pin:()=>at(lad.g,V(0,1.05,.5)),line:'Close his fingers round the cup.',time:.9,sound:'tap',
       say:['Groom','I’d rather take my chances with the men on the road.',2.6] },
@@ -109,8 +114,8 @@ export function tonic(ctx,place) {
       arms(lad,mix(-.75,-1.0,b)+cold,mix(-1.2,-1.05,b))
       if (n>1.7) lad.limbs[2].rotation.x = mix(-1.0,-1.45,1-c)
       lad.head.rotation.x = .25*(1-b)
-      const from = handAt(medic,2), mid = handAt(hero,0), to = at(lad.g,V(.02,1.12,.5))
-      cup.position.set(mix(mix(from[0]+.08,mid[0],a),to[0],b),mix(mix(from[1]+.08,mid[1]+.06,a),to[1],b),mix(mix(from[2]+.16,mid[2],a),to[2],b))
+      const from = at(stool,V(0,.67,0)), mid = handAt(hero,0), to = at(lad.g,V(.02,1.12,.5))
+      cup.position.set(mix(mix(from[0],mid[0]+.06,a),to[0],b),mix(mix(from[1],mid[1]+.06,a),to[1],b),mix(mix(from[2],mid[2]+.04,a),to[2],b))
       steam.forEach((m,i)=>{ const u = (t*.5+i/4)%1; m.position.set(cup.position.x+.05*Math.sin(i*2+t),cup.position.y+.12+.45*u,cup.position.z); m.scale.setScalar(.5+u) })
       flames.forEach((m,i)=>m.scale.y = 1.5+.4*Math.sin(t*8+i*2))
       const g = handAt(lad,2), h = handAt(hero,2)
