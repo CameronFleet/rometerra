@@ -8,7 +8,7 @@ import { plan, take } from './gardens-far.js'
 import { elevation } from './geography.js'
 import { boxes } from './tools/street/plan/gardens.js'
 import { room } from './town-mesh.js'
-import { Town } from './town-batch.js'
+import { Town, later } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
 import { sight } from './detail.js'
 import { plant, planted } from './plants.js'
@@ -79,10 +79,8 @@ export function* buildGardens(scene, cut) {
   yield
   for (const o of things) {
     if (!o.box) continue
-    const { id, x, z, w, d, h, boxes } = o.box, g = new T.Group()
-    g.name = id
-    o.group = g
-    o.entry = { g, k: 'terrace', shell: true, terrace: true, shade: flat, x, z, w, d, h, yaw: 0, boxes, mesh: { material: { opacity: 1 } }, wake: () => { if (!g.parent) scene.add(g); town.wake(o) } }
+    const { id, x, z, w, d, h, boxes } = o.box, group = later(id)
+    o.entry = { get g() { return group() }, k: 'terrace', shell: true, terrace: true, shade: flat, x, z, w, d, h, yaw: 0, boxes, mesh: { material: { opacity: 1 } }, wake: () => { const g = (o.group = group()); if (!g.parent) scene.add(g); town.wake(o) } }
     cut.terraces.push(o.entry)
   }
   yield

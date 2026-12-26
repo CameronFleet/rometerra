@@ -6,7 +6,7 @@ import { sight } from './detail.js'
 import { PLAN } from './city-plan.js'
 import { plan, take } from './hills-far.js'
 import { room } from './town-mesh.js'
-import { Town } from './town-batch.js'
+import { Town, later } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
 import { updateKits } from './kit-view.js'
 import { paintTop, TILE } from './ground.js'
@@ -33,13 +33,13 @@ export function* buildTerraces(scene, cut) {
   cut.terraces = []
   for (const o of [...walls, ...flights, ...plants, ...rims]) {
     if (!o.box) continue
-    const { id, x, z, w, d, h, boxes } = o.box, g = new T.Group()
-    g.name = id
-    o.group = g
+    const { id, x, z, w, d, h, boxes } = o.box, group = later(id)
     o.entry = {
-      g, k: 'terrace', shell: true, terrace: true, shade: flat, x, z, w, d, h, yaw: 0, boxes,
+      get g() { return group() },
+      k: 'terrace', shell: true, terrace: true, shade: flat, x, z, w, d, h, yaw: 0, boxes,
       mesh: { material: { opacity: 1 } },
       wake: () => {
+        const g = (o.group = group())
         if (!g.parent) scene.add(g)
         town.wake(o)
       },
