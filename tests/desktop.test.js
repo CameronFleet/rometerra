@@ -66,11 +66,11 @@ test('Desktop preferences survive a save, bad values are dropped, old saves load
   }
 })
 
-test('Arrow keys: Left and Right are inverted from round 12, Up and Down unchanged', () => {
+test('Arrow keys: Right looks right and Left looks left, Up and Down unchanged', () => {
   const ax = (...k) => lookAxes(new Set(k))
-  // view.orbit(dx) gets turn * speed: Left now drags +dx (was -dx), Right -dx.
-  assert.equal(ax('arrowleft').turn, 1)
-  assert.equal(ax('arrowright').turn, -1)
+  // view.orbit(dx) gets turn * speed: Right +dx, Left -dx, as a mouse dragged that way.
+  assert.equal(ax('arrowleft').turn, -1)
+  assert.equal(ax('arrowright').turn, 1)
   assert.equal(ax('arrowleft', 'arrowright').turn, 0)
   assert.equal(ax('arrowup').tilt, 1)
   assert.equal(ax('arrowdown').tilt, -1)
