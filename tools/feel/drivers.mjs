@@ -230,3 +230,29 @@ export const beans={
     return p?g.select({[key]:p}):g.wait
   }
 }
+
+export const feud={
+  follow:true,
+  rest:'crowd', // (the Toll Cart takes a minute and a half: always in a run of its own)
+  taps:80, // (the cart is many pulls on the same thing)
+  seed({x,z}){
+    const s=doorsSave({x,z})
+    delete s.intro
+    s.watch={index:0,turns:0,trust:0,decisions:[],board:null}
+    s.xp.Brawling=xpFor(12)
+    s.bag.bread=3
+    return s
+  },
+  ready:(w,v)=>!!(w?.game || w?.creak || w?.targets?.[w.expected]),
+  decide:(w,v,second,g)=>{
+    if (v.ring) {
+      const d=w.decision
+      return d?.kind==='walk'?{...d,kind:'dodge',ground:true}:d||g.wait
+    }
+    // At the cart `expected` is empty while there is nothing to do but pull on or stand still.
+    const other={name:'protect',family:'chest',stewards:'compact'}
+    const key=second && other[w.expected] || w.expected
+    const p=w.targets?.[key]
+    return p?g.select({[key]:p}):g.wait
+  }
+}
