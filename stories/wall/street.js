@@ -108,7 +108,7 @@ export const script = {
     // The same two at the Colosseum, and the umpire.
     signs: { name: 'Pontia', look: 'livia:pontia', stays: at => at < 80 ? null : at < 180 ? { x: 335, z: 188 } : 'with' },
     umpire: { name: 'Umpire', look: 'priest:umpire', wear: known('umpire'), stays: at => at < 80 ? null : { x: 342, z: 124.4 } },
-    rival: { name: 'Segomar', look: 'veteran', size: 1.4, wear: armed('gaul', 'rival'), stays: at => at < 80 ? null : at < 150 ? { x: 346, z: 123.6 } : at < 180 ? 'with' : { x: 459.6, z: 162.6 } },
+    rival: { name: 'Segomar', look: 'veteran', size: 1.4, wear: armed('gaul', 'rival'), stays: at => at < 80 ? null : at < 150 ? { x: 346, z: 123.6 } : 'with' },
   },
   items: {
     shield: { name: 'Ferox’s shield', icon: 'shield', from: 10, until: 60, about: 'Three men called Ferox have carried it.' },
