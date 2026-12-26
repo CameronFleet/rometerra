@@ -477,8 +477,9 @@ export function runtime(host, stories, switches = {}) {
       // Between two scenes of one errand Go cuts across town; he walks the last few steps himself.
       // Free walking stays as it was, and so do the walks that are a scene of their own.
       // `cuts` holds the card's line per step. A walk with a scene of its own is cut only when it is named there.
-      const { cuts } = v.contact.spec, line = cuts?.[v.step.id]
-      if (cuts && host.cut && local(v.at) && distance(p, v.at) > 150 &&
+      // `cutFrom`: a story whose places lie close together may cut its named walks from fewer metres on.
+      const { cuts, cutFrom = 150 } = v.contact.spec, line = cuts?.[v.step.id]
+      if (cuts && host.cut && local(v.at) && distance(p, v.at) > (cuts?.[v.step.id] ? cutFrom : 150) &&
         (line || v.step.type !== 'reach' && v.world && !v.world.road)) {
         host.cut(v.at, v.at.name, line || 'Across the city').then(ok => {
           const here = visit
