@@ -86,7 +86,8 @@ test('Its opening has a name of its own (a great building has `gives` already: w
 test('Near great buildings the lens neither jumps in or out nor swings round him or over his head at once, in a doorway either', () => {
   const [, slide] = view.match(/SLIDE = ([\d.]+)/), [, swing] = view.match(/SWING = ([\d.]+)/)
   assert.ok(+slide <= 3 && +swing <= 3)
-  assert.match(view, /stays = court && lastCourt && inside === indoors\n/)
+  // (26 Dec: in a story played in the street it slides everywhere, not only beside the great ones.)
+  assert.match(view, /along = court && lastCourt, stays = \(along \|\| \(PLAN && !!story\?\.here\)\) && inside === indoors\n/)
   assert.match(view, /T\.MathUtils\.clamp\(length2, before \* Math\.exp\(-pace\), before \* Math\.exp\(pace\)\)/)
 })
 test('In a shop the lens stays under the roof, however far he zooms out', () => {
