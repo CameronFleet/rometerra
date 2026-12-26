@@ -9,7 +9,7 @@ test('every figure is whole, stands on the ground and is light enough', () => {
   for (const [name, d] of all) {
     const g = passerShape(d), p = g.attributes.position, n = g.index.count / 3
     assert.ok(p.array.every(Number.isFinite), name)
-    assert.ok(n < (name === 'porter' ? 2300 : 1900) && n > 800, name + ': ' + n + ' triangles')
+    assert.ok(n < (name === 'porter' ? 2050 : 1900) && n > 800, name + ': ' + n + ' triangles')
     assert.deepEqual([...new Set(Array.from({ length: p.count }, (_, i) => g.attributes.part.getX(i)))].sort(), [0, 1, 2, 3, 4], name)
     g.computeBoundingBox()
     assert.ok(Math.abs(g.boundingBox.min.y) < 0.35, name + " stands at " + g.boundingBox.min.y)
