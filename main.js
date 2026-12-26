@@ -960,6 +960,7 @@ function announce(start) {
   const el = $('#dispatch')
   if (!isTracked(s)) return
   if ($('#questCard')?.hidden === false) return // M1 hook: no toast under a story card
+  if (stories?.street && stories.goal) return // nor over a story in the street: what else there is to do waits on the line below
   const quest = followedQuest(s) // M1 hook: a followed quest names itself and its step's place
   if (quest) {
     const goal = questGoal(s)
