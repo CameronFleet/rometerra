@@ -2479,6 +2479,8 @@ export function* createView(canvas, state) {
       loose: (() => { let n = 0; o.g?.traverse((m) => m.isMesh && m.visible && !m.userData.depthTwin && !m.userData.twin && m.material.opacity > 0.01 && n++); return n })(), // meshes without a depth twin
     })),
     // Test probe: where the lens is and whether it sits inside a building.
+    // Test hook: what moves the lens just now.
+    get how() { return [indoors, !!lastCourt, !!duo, !!parlour, back ? +(back.left ?? 0).toFixed(2) : null, passage ? +passage.gone.toFixed(2) : null, room?.k || null] },
     get lens() {
       const e = camera.position
       const faded = cut.filter((o) => (o.ghost ?? 1) < 0.999)
@@ -2490,7 +2492,6 @@ export function* createView(canvas, state) {
         unfaded: holders(blockers, e.x, e.y, e.z).some((b) => (b.ref.ghost ?? 1) > 0.95), // inside a wall that hides the view
         talk: duo?.shot && { off: duo.shot.off, tilt: duo.shot.tilt, length: duo.shot.length, score: duo.shot.score, free: duo.free },
         pull,
-        how: [indoors, !!lastCourt, !!duo, !!parlour, back ? +(back.left ?? 0).toFixed(2) : null, passage ? +passage.gone.toFixed(2) : null, room?.k || null], // (for finding out where a jump comes from)
         turned: camera.quaternion.toArray(),
         fov: camera.fov,
         pitch,
