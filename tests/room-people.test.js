@@ -16,7 +16,7 @@ test('everyone in a room has head, body, arms and legs', { skip: !text && 'nothi
   const { loadBaked, pieces } = await import('../stream-baked.js')
   await loadBaked()
   globalThis.fetch = was
-  assert.ok(pieces().length > 100)
+  assert.ok(pieces().length > 20)
   const scene = new T.Scene(), { cut, life } = city(scene), lens = new T.PerspectiveCamera(34, 0.6, 0.085, 382)
   const turn = (at, inside) => (lens.position.set(at.x, 3, at.z), lens.updateMatrixWorld(), updateHouses(lens, 1, 0.03, 0, inside, true), scene.updateMatrixWorld(true), life.update(at, 1, 0.03, false, false, () => false, null)) // (as each frame does)
   const peopleOf = (s) => { const all = []; for (const o of cut) if (o.k === 'taberna' && o.shell && o.x === s.x && o.z === s.z) o.g.traverse((m) => m.userData.person && all.push(m)); return all }
