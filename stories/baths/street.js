@@ -79,10 +79,11 @@ export const script = {
     syrus: { name: 'Syrus', look: 'fuller:syrus', stays: at => INSIDE[at] || (at >= 40 && at < 70 ? 'with' : { x: 104, z: 50 }) },
     pylades: { name: 'Pylades', look: 'porter:bathkeeper', stays: at => at < 60 ? { x: 106, z: 25.9 } : { x: 106.2, z: 52.3 } },
     collector: { name: 'Collector', look: 'runner:collector', wear: towel, stays: until(60, { x: 122, z: 50 }) },
-    washer: { name: 'Washer', look: 'nia:laundress', stays: from(0, { x: 450, z: -4.6 }) },
-    thrower: { name: 'Thrower', look: 'arena', wear: ball, stays: from(0, { x: 451.4, z: -1.4 }) },
-    catcher: { name: 'Catcher', look: 'runner:groom', stays: from(0, { x: 447.6, z: -1.8 }) },
-    plug: { name: 'Bath Plug', look: 'fuller:plug', wear: towel, stays: until(140, { x: 458.6, z: -7.6 }) },
+    washer: { name: 'Washer', look: 'nia:laundress', stays: from(0, { x: 460, z: -3.6 }) },
+    thrower: { name: 'Thrower', look: 'arena', wear: ball, stays: from(0, { x: 463, z: -2 }) },
+    catcher: { name: 'Catcher', look: 'runner:groom', stays: from(0, { x: 457, z: -2.4 }) },
+    // (On the level forecourt west of the steps: the red never lies in them.)
+    plug: { name: 'Bath Plug', look: 'fuller:plug', wear: towel, stays: until(140, { x: 450.4, z: -3 }) },
   },
   items: {
     key: { name: 'Little key', icon: 'fittings', from: 20, until: 30, about: 'It was behind the collar. Syrus paid twice for losing it.' },
@@ -95,7 +96,7 @@ export const script = {
     pegs: { tall: 2.7, at: { x: 104.6, z: 41, yaw: Math.PI / 2 }, face: { x: 103.2, z: 41 }, stand: { x: 104.6, z: 41 }, parts: [{ draw: pegs }] },
     chest: { tall: 1.7, at: { x: 107.4, z: 34, yaw: -Math.PI / 2 }, face: { x: 108.7, z: 34 }, stand: { x: 107.4, z: 34 }, parts: [{ until: 30, draw: chest(false) }, { from: 30, draw: chest(true) }] },
     brazier: { tall: 1.9, at: { x: 104.6, z: 27, yaw: Math.PI / 2 }, face: { x: 103.5, z: 27 }, stand: { x: 104.6, z: 27 }, parts: [{ draw: brazier }, { flame: true, draw: coals }] },
-    hook: { tall: 2.8, at: { x: 461, z: -4 }, face: { x: 461, z: -5.4 }, stand: { x: 460.2, z: -4.4 }, parts: [{ draw: hook }] },
+    hook: { tall: 2.8, at: { x: 455.5, z: -4 }, face: { x: 455.5, z: -5.4 }, stand: { x: 454.7, z: -4.4 }, parts: [{ draw: hook }] },
   },
   beats: [
     { steps: ['pegs'], who: 'syrus', place: 'The Balneum', verb: 'Talk', goal: 'Help Syrus at the baths',
@@ -155,7 +156,7 @@ export const script = {
         ['Bath Plug', 'My tunic.'],
       ] },
     { steps: ['yard', 'plug'], who: 'plug', place: 'Baths of Titus', verb: 'Fight', goal: 'Wrestle the Bath Plug for the money',
-      room: { x: 457.4, z: -6, r: 5 }, start: 'Tap him to fight · walk clear of the red',
+      room: { x: 450, z: -2.5, r: 5 }, start: 'Tap him to fight · walk clear of the red',
       fight: () => ({ title: 'The Bath Plug', fair: true, slow: 1.1, bite: .15,
         foes: [{ ...FOES.ursus, name: 'Bath Plug', look: 'fuller:plug', kit: {}, acc: 16, hit: 3, max: 48, moves: ['charge', 'swing'], every: [2800, 3600], first: 2200 }],
         phases: [{ at: .5, moves: ['grab', 'smash'], pace: .95, say: 'Mind his grip.' }] }),
