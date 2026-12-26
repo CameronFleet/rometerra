@@ -31,6 +31,7 @@ async function play(spec, s, { pick = 0, win = true, stop = Infinity } = {}) {
   const id = spec.id, root = new Group(), p = { x: s.x ?? spec.street.start.x, z: s.z ?? spec.street.start.z }
   const notes = [], said = [], goals = new Set(), ended = []
   let ask = null, asked = null, fights = 0, runs, over = null
+  const met = []
   const world = { rootAt: () => root, faces: 0, renderer: { domElement: { clientWidth: 390 } }, screen: () => [0, 0, 2], storyCast() {}, get region() { return regionOf(p) ?? null } }
   const host = {
     s, p, hud() {}, save() {}, close() {}, stop() {}, sound() {}, display() {}, btn: () => '', actions: () => '', inHand() {},
@@ -39,7 +40,13 @@ async function play(spec, s, { pick = 0, win = true, stop = Infinity } = {}) {
     travel(to) { const was = regionOf(p); p.x = to.x; p.z = to.z; if (runs && regionOf(p) !== was) { runs.depart(); runs.arrive() } to.arrival?.() },
     speech(rows, { buttons, done }) { for (const [who, text] of rows) assert.ok(who && text, id + ': an empty line'); said.push(...rows); asked = buttons; ask = done; runs.asks(done) },
     work({ done }) { done() },
-    startArena(def, o) { fights++; const won = win || fights % 2 === 0
+    startArena(def, o) {
+      const beat = runs.beat ?? spec.street.beats.find(b => b.steps.includes(current(s, id)?.id))
+      if (beat?.meet) for (const [i, k] of (beat.foes || [beat.who]).entries()) { // (they have walked to where they fight)
+        const to = spec.street.people[k].stays(at(s, id), s.quests['st-' + id].flags || {})
+        met.push(Math.hypot(o.spots[i].x - to.x, o.spots[i].z - to.z))
+      }
+      fights++; const won = win || fights % 2 === 0
       queueMicrotask(() => o.onEnd(won ? 'won' : 'lost', {}, { foes: def.foes.map((_, i) => ({ x: p.x + 1 + i, z: p.z, yaw: 0, hp: 0 })), stats: { taken: 1 }, phase: 0, status: won ? 'won' : 'lost' })); return () => {} },
     // A real game of the city's: a beat's play(ctx, done) gets here through ctx.trial, and the test wins it.
     trial: true, view: world,
@@ -63,6 +70,8 @@ async function play(spec, s, { pick = 0, win = true, stop = Infinity } = {}) {
       await new Promise(r => setTimeout(r))
     }
   }
+  assert.ok(met.every(d => d < 1.1), id + ': they fight where they walked to, not ' + met.map(d => d.toFixed(1)) + ' m off')
+  if (process.env.MET) console.log('# met', met.map(d => d.toFixed(1)).join())
   return { s, runs, notes, said, goals, fights, ended, p }
 }
 

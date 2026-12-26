@@ -173,11 +173,11 @@ export const script = {
       near: ['Minucius', 'It’s got feet! Ghosts haven’t got feet!'], within: 12, room: { x: pits.x, z: pits.z, r: 7 },
       start: 'His sheet’s off · tap him, and walk clear of the red',
       fight: () => {
-        const def = bout(guest, [58], [
+        const def = bout(guest, [48], [
           { at: .67, moves: ['coins', 'swing'], say: 'A mask! There’s a man in there!' },
           { at: .34, moves: ['grab', 'swing', 'coins'], say: 'He’s puffing. Keep at it!' },
-        ], .27)
-        def.foes[0].look = 'fuller:plug'
+        ], .25)
+        Object.assign(def.foes[0], { look: 'fuller:plug', hit: 1 })
         return def
       },
       lost: 'Minucius · Get your breath back. He’s only a man.',
