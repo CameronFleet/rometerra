@@ -16,9 +16,9 @@ const did = id => (key, ctx) => {
 }
 const plain = id => (_, ctx) => did(id)(null, ctx)
 
-function bout(spec, health, phases) {
+function bout(spec, health, phases, bite) {
   const def = definition({ ...spec, phases, opponents: health.map((max, i) => ({ ...spec.opponents[i], max })) })
-  return Object.assign(def, { flee: 10, radius: 6 })
+  return Object.assign(def, { flee: 10, radius: 6, bite })
 }
 // The Ninth Guest wears a sheet until somebody has had a fight with him.
 function sheeted(fig) {
@@ -128,7 +128,7 @@ export const script = {
       after: [['Sextus', 'That’s my mother’s purse! He’s got it!'], ['Minucius', 'And that’s my good sheet.']] },
     { steps: ['robbers'], who: 'robber', foes: ['robber', 'partner'], place: 'The robbers', verb: 'Fight', goal: 'Get the purse back',
       room: { x: 776, z: -246, r: 7 }, start: 'Tap the man with the purse · walk clear of the red',
-      fight: () => bout(robbers, [28, 22], [{ at: .5, moves: ['charge', 'slash'], say: 'He’s in a hurry now. Step across his rush.' }]),
+      fight: () => bout(robbers, [28, 22], [{ at: .5, moves: ['charge', 'slash'], say: 'He’s in a hurry now. Step across his rush.' }], .17),
       lost: 'Minucius · Up you get. They can’t run far in wet linen.',
       proof: { robbers: () => ({ status: 'won', dodged: true }) }, aloud: true,
       after: [['Sextus', 'He dropped it! He dropped the purse!']] },
@@ -171,7 +171,7 @@ export const script = {
         const def = bout(guest, [58], [
           { at: .67, moves: ['coins', 'swing'], say: 'A mask! There’s a man in there!' },
           { at: .34, moves: ['grab', 'swing', 'coins'], say: 'He’s puffing. Keep at it!' },
-        ])
+        ], .27)
         return def
       },
       lost: 'Minucius · Get your breath back. He’s only a man.',
