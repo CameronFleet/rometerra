@@ -27,6 +27,10 @@ export function yardWork(ctx,place) {
   const leaf = group(root,from,0,end)
   for (const y of [.25,.6]) box(leaf,c.oak,gate.wide,y,0,gate.wide*2,.09,.05)
   for (let i=1;i<5;i++) box(leaf,c.oak,i*gate.wide*.4,.42,0,.05,.62,.04)
+  // A red mat in each gap, the colour of the gate: this way through.
+  const mats = yard.benches.map(b=>{ const x = b.x0<=-yard.half ? (b.x1+yard.half)/2 : (b.x0-yard.half)/2, w = yard.half*2-(b.x1-b.x0)-.3
+    box(root,c.red,x,.012,b.z,w,.03,1.5); for (const s of [-1,1]) box(root,c.gold,x,.02,b.z+s*.68,w,.03,.07)
+    return { x,z:b.z } })
   // The mint works on. Low benches with trays of blanks, and a hammer at each.
   const smiths = yard.benches.map((b,i)=>{
     const x = (b.x0+b.x1)/2, w = b.x1-b.x0
@@ -52,8 +56,8 @@ export function yardWork(ctx,place) {
     const { hen,me } = game, d = distance(hen,me)
     if (hen.entering) return say('Cursor','That’s it. Let her go in.')
     if (onGrain(hen) && d<4) return say('Cursor','Barley again! Come along the wall behind her.')
-    if (!game.dest && t<14 && part===0 && best>7) return say('Cursor','She walks away from you. Step in behind her.')
-    say('Cursor',['Along the bench, round the end of it.','Now the other gap, on the left.','The red gate, on the right.'][part])
+    if (!game.dest && t<14 && part===0 && best>7) return say('Cursor','She walks away from you. Tap the mark behind her.')
+    say('Cursor',['Drive her over the red mat, on the right.','Now the other red mat, on the left.','The red gate, on the right.'][part])
   }
   function draw(dt) {
     const { me,hen } = game
@@ -77,9 +81,12 @@ export function yardWork(ctx,place) {
     flag.rotation.x = .12*Math.sin(t*1.7)
     leaf.rotation.y = -1.9+(closed?1:0)*1.9*Math.min(1,shut)
     const p = behind(game)
-    // Show the spot until he has the knack, and whenever he is lost.
-    view.soles.visible = !closed && !hen.entering && (stale>4.5 || part===0 && best>8.2) && distance(p,me)>.5
-    view.soles.position.set(p.x,.02,p.z)
+    // The spot behind her goes where she goes. It is there whenever he stands
+    // somewhere else, and an arrow hangs over the way she has to take.
+    view.soles.visible = !closed && !hen.entering && !me.moving && distance(p,me)>.45
+    view.soles.position.set(p.x,.05,p.z)
+    view.aim(!closed && !hen.entering && (mats[part] || gate),part<2 ? 1.5 : 2.6)
+    view.ahead(ctx.still || game.dest || part ? 0 : Math.max(0,Math.min(.5,1.8-t)))
     view.soles.rotation.y = Math.atan2(hen.x-p.x,hen.z-p.z)
     view.draw(me,hen,dt)
   }
@@ -89,7 +96,7 @@ export function yardWork(ctx,place) {
   best = left(game.hen)+1
   view.settle(game.me,game.hen)
   draw(0)
-  say('Cursor','She walks away from you. Step in behind her.',2)
+  say('Cursor','She walks away from you. Tap the mark behind her.',2)
   return {
     hands:true,view,yard:game,
     // A driver walks behind her as anybody would. Any other spot is allowed.

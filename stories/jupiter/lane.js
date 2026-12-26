@@ -1,4 +1,4 @@
-import { InstancedMesh, BoxGeometry, MeshStandardMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, PerspectiveCamera, TorusGeometry, Object3D, Color } from 'three'
+import { InstancedMesh, BoxGeometry, MeshStandardMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, PerspectiveCamera, TorusGeometry, RingGeometry, CircleGeometry, ConeGeometry, Object3D, Color } from 'three'
 import { neighbourhood, obstruction } from '../parts/sight.js'
 import { free, hold, project, viewport, V } from '../parts/props.js'
 import { c, box, group, shape, someone } from './props.js'
@@ -43,11 +43,24 @@ export function lane(ctx,at,{ half,long }) {
   goal.rotation.x = Math.PI/2
   goal.material.emissive.setHex(0xb06a10)
   goal.visible = false
-  // Two soles: stand here.
-  const soles = group(root,0,.02,0)
+  // Two soles in a bright ring: stand here. Drawn over everything, so neither
+  // his head nor the city's own paving can hide where to go next.
+  const soles = group(root,0,.05,0)
+  shape(soles,new RingGeometry(.4,.52,36),0xffd23c,0,0,0).rotation.x = -Math.PI/2
+  shape(soles,new CircleGeometry(.4,36),0xfff0b8,0,0,0).rotation.x = -Math.PI/2
   for (const u of [-.13,.13]) for (const [w,l,d] of [[.13,.21,.09],[.1,.13,-.12]]) box(soles,0x9a3b1c,u,0,d+(u>0?.1:0),w,.012,l).material.emissive.setHex(0x5a1c08)
+  soles.children.forEach((m,i)=>{
+    m.renderOrder = i<2 ? 4 : 5
+    Object.assign(m.material,{ depthTest:false,depthWrite:false,transparent:true,opacity:i===1?.45:.95 })
+    if (i<2) m.material.emissive.setHex(i?0x6b5a20:0xc08a10)
+  })
   soles.visible = false
-  let look, sent = 0, t = 0, side = 1, off = 1.25, back = 1
+  // A gold arrow over whoever or whatever he is making for.
+  const arrow = shape(root,new ConeGeometry(.24,.5,4),0xffd23c,0,3,0)
+  arrow.rotation.x = Math.PI
+  arrow.material.emissive.setHex(0xb87a10)
+  arrow.visible = false
+  let look, sent = 0, t = 0, side = 1, off = 1.25, back = 1, ahead = 0, beside = 0, clock = 0
   function place(me,other) {
     const [w,h] = viewport()
     const z = Math.max(me.z,(other?.z ?? me.z)-1.1), x = me.x+Math.max(-1.05,Math.min(1.05,((other?.x ?? me.x)-me.x)*.5))
@@ -59,13 +72,17 @@ export function lane(ctx,at,{ half,long }) {
     if (Math.abs(look[0])>1) side = look[0]>0 ? -1 : 1
     off += ((other ? side*1.25 : 0)-off)*ease
     // Low and close on a phone. On a wide screen the bar takes the top.
-    const tall = h>w, eye = V(look[0]*.75+off,tall?5.8:5.1,look[1]+4), to = V(look[0],tall?.95:.8,look[1]-(tall?1.05:1))
+    const tall = h>w, eye = V(look[0]*.75+off,tall?6.6:5.6,look[1]+3.7), to = V(look[0],tall?.95:.8,look[1]-(tall?1.3:1.15))
     // The two of them far apart on a narrow phone: stand back a little.
     const apart = tall && other ? Math.min(1.45,1+Math.max(0,Math.abs(other.x-me.x)-1.1)*.32) : 1
     back += (apart-back)*ease
     eye.sub(to).multiplyScalar(back).add(to)
+    // At the start a look along the whole strip, to whoever waits at its end.
+    if (ahead>0) { const e = ahead*ahead*(3-2*ahead); eye.lerp(V(look[0]*.5+off*.7,4.4,look[1]+5.2),e); to.lerp(V(0,.9,look[1]-6),e) }
+    // Two people hand something over: seen from the side, so both have a face.
+    if (beside>0) { const e = beside*beside*(3-2*beside); eye.lerp(V(me.x*.5+(tall?4.6:4.2),3.2,me.z+2.3),e); to.lerp(V(me.x*.5,tall?1.35:1.1,me.z-.8),e) }
     root.updateMatrixWorld(true)
-    hold(ctx,lens,root.localToWorld(eye),root.localToWorld(to),tall?45:46)
+    hold(ctx,lens,root.localToWorld(eye),root.localToWorld(to),tall?42:46)
     return to
   }
   // Which end is open to the lens? The strip can be walked either way round.
@@ -91,7 +108,7 @@ export function lane(ctx,at,{ half,long }) {
   const view = { root,lens,hero,soles,
     project:p=>project(lens,world(p)),
     settle,
-    draw(me,other,dt) { t = dt; sent = Math.max(0,sent-dt); goal.visible = sent>0; goal.scale.setScalar(.7+.5*sent); place(me,other) },
+    draw(me,other,dt) { t = dt; clock += dt; for (const m of soles.children) m.material.depthTest = Math.hypot(soles.position.x-me.x,soles.position.z-me.z)<.9; const beat = ctx.still?0:Math.sin(clock*4); soles.children[0].scale.setScalar(1+.1*beat); arrow.position.y = (arrow.userData.y||2.75)+.12*beat; sent = Math.max(0,sent-dt); goal.visible = sent>0; goal.scale.setScalar(.7+.5*sent); place(me,other) },
     // Where a tap meets the paving, however high the thing it touched.
     ground(hit) {
       const eye = root.worldToLocal(lens.position.clone()), p = root.worldToLocal(hit.point.clone())
@@ -99,6 +116,10 @@ export function lane(ctx,at,{ half,long }) {
       const q = eye.clone().lerp(p,eye.y/(eye.y-p.y))
       return { x:q.x,z:q.z }
     },
+    // Point at something: its place and the height the arrow hangs at.
+    aim(p,y) { arrow.visible = !!p; if (p) { arrow.position.x = p.x; arrow.position.z = p.z; arrow.userData.y = y } },
+    ahead(k) { ahead = k },
+    beside(k) { beside = k },
     mark(p) { goal.position.set(p.x,.03,p.z); sent = .9 },
     // The city's own Lucius goes along, so that leaving finds him where he stood.
     follow(me) { const p = world(me); ctx.hero.at(p.x,p.z) },

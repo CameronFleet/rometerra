@@ -147,5 +147,11 @@ export function someone(parent,who,x,z,yaw=0) {
 }
 export const arms = (p,a,b=-.3,out=.12)=>{ for (const i of [0,2]) { p.limbs[i].rotation.set(a,0,(i?-1:1)*out); p.joints[i].rotation.x = b } }
 export const arm = (p,i,a,b=-.3,out=.12)=>{ p.limbs[i].rotation.set(a,0,(i?-1:1)*out); p.joints[i].rotation.x = b }
+// A stage in the deep shade of a tall house: its people and things a little
+// brighter than the street. Another lamp would make the whole city's surfaces anew.
+export function brighten(root) {
+  const seen = new Set()
+  root.traverse(o=>{ const m = o.material; if (!m?.color || !m.isMeshStandardMaterial || seen.has(m)) return; seen.add(m); m.color.multiplyScalar(m.vertexColors?1.75:1.4) })
+}
 export { at,handAt } from './spots.js'
 export { V,box,group,person,shape }

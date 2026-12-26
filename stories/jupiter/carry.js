@@ -22,7 +22,7 @@ const walkers = {
   vendor(p) { const b = basket(p.g,0,.85,.42); b.scale.setScalar(.9); return ()=>arms(p,-1,-.5,.05) }
 }
 const talk = {
-  arch:{ open:['Tender','Short steps. Tap close by him, and it stays level.'],pass:['Girl','Give me the weight. Now the other arm.'],
+  arch:{ open:['Tender','Take it to the girl with the cloth. Tap the mark, step by step.'],pass:['Girl','Give me the weight. Now the other arm.'],
     ending:[['Lucius','Can I put it down now?'],['Girl','Nobody puts it down. We pass it on.']] },
   foot:{ open:['Girl','Your left arm now. Let them pass first.'],pass:['Second girl','Here! Into my cloth.'],
     ending:[['Second girl','Wet hands. That’s how I lost my first one.']] },
@@ -47,7 +47,7 @@ export function carry(ctx,id,place) {
   }
   const pitcher = vessel(root), splash = drops(root,14), ring = halo(root)
   ring.visible = false
-  let t = 0, line = '', quiet = 0, wet = 0, phase = 'walk', given = 0, closed = false, seen = 0, hurried = false
+  let t = 0, line = '', quiet = 0, wet = 0, phase = 'walk', given = 0, closed = false, seen = 0, hurried = false, spotted = null, held = 0, low = 0
   const say = (who,text,seconds=0)=>{ if (line===who+text) return; line = who+text; quiet = seconds; ctx.prompt('Hint',null,{ who,text }) }
   function hint() {
     if (quiet>0) return
@@ -56,7 +56,7 @@ export function carry(ctx,id,place) {
     if (j.slosh>.62*lip(j)) return say('Lucius','It’s rocking. Stand still a moment.')
     if (j.t<5 && !j.spills) return say(...talk[id].open)
     if (j.still>7) return say('Lucius','No. Not on the ground. It would fall over.')
-    say('Lucius',hurried?'Slower. Tap close in front of him.':'Let them cross, then go on.')
+    say('Lucius',hurried?'Slower. Tap the mark in front of him.':!j.dest && !spotted?'Let them cross first.':'Step on the mark. Somebody’s waiting for the jar.')
   }
   function draw(dt) {
     hero.g.position.set(j.x,0,j.z)
@@ -81,9 +81,20 @@ export function carry(ctx,id,place) {
     arms(taker,-1.25+near*.35+(given?0:.08*Math.sin(t*3)),-.35)
     if (near>.3 && id!=='lip') arm(taker,0,-2.5+.3*Math.sin(t*4),-.2,.25)
     arms(back,-.4,-.4)
-    const p = !closed && phase==='walk' && next(j)
-    view.soles.visible = !!p && (j.t<4 || j.still>4)
-    if (p) { view.soles.position.set(p.x,.02,p.z); view.soles.rotation.y = Math.PI }
+    // First a look at who is waiting, then down to his feet.
+    const early = phase==='walk' && !j.dest && !j.spills && !ctx.still ? Math.max(0,Math.min(1,2.6-j.t)) : 0
+    // Whenever he stands and the way is free, the next step is on the ground.
+    // It stays put for a moment, so that a thumb can get there.
+    held -= dt
+    const p = !closed && phase==='walk' && !j.dest && next(j)
+    if (!p) spotted = null
+    else if (!spotted || held<=0 && distance(p,spotted)>.3) { spotted = p; held = .8 }
+    view.soles.visible = !!spotted && (ctx.still || early<.35)
+    if (spotted) { view.soles.position.set(spotted.x,.05,spotted.z); view.soles.rotation.y = Math.atan2(spotted.x-j.x,spotted.z-j.z) }
+    view.aim(!closed && phase==='walk' && taker.g.position,2.7)
+    view.ahead(ctx.still ? (j.t<1.6?1:0) : early)
+    low = phase==='pass' ? ctx.still ? 1 : Math.min(1,low+dt*1.3) : 0
+    view.beside(low)
     if (phase==='pass' && !given) {
       ring.visible = true
       const h = handAt(taker,2)
@@ -147,7 +158,7 @@ export function carry(ctx,id,place) {
         j = start(id,j.spills)
         phase = 'walk'
         quiet = 0
-        say(id==='arch'?'Tender':'Girl',j.spills>1?'I’ll steady the rim for you. Off you go.':'Full again. Tap close in front of him.',2.6)
+        say(id==='arch'?'Tender':'Girl',j.spills>1?'I’ll steady the rim for you. Off you go.':'Full again. Short steps, from mark to mark.',2.6)
       }
       hint()
       draw(dt)

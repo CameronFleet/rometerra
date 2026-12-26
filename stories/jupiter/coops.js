@@ -1,4 +1,4 @@
-import { box, c, group, hen, coop, basket, someone, arm, arms, grains, heap, ball, pot, seal, tag, at, handAt, V, person } from './props.js'
+import { box, c, group, hen, coop, basket, someone, arm, arms, grains, heap, ball, pot, seal, tag, at, handAt, V, person, brighten } from './props.js'
 import { acts, ease, frame, mix, part } from './set.js'
 
 // Job 1. A hen on his sandal, and barley where there should be none.
@@ -64,6 +64,7 @@ export function dish(ctx,place) {
   const hero = person(root,'hero',-1.02,.52), cursor = someone(root,'cursor',1.2,-.72,-.5), girl = someone(root,'girl',-.55,-1.05,.35)
   const plate = group(root); pot(plate,0xc4602f,0,.04,0,.2,.13,.08); heap(plate,c.barley,0,.08,0,.16,.3)
   const crumb = heap(root,c.barley,0,0,0,.05,.8), spot = grains(root,5,.07,c.barley,.92,3,.055)
+  brighten(root)
   return acts(ctx,'dish',view,[
     { name:'cage',pin:()=>at(box3.seal,V(0,0,.08)),line:'Turn the cage. Is the seal whole?',time:.8,sound:'tap',
       say:['Cursor','Whole. These haven’t had a grain.'] },
@@ -107,6 +108,7 @@ export function vow(ctx,place) {
   for (const s of [-1,1]) box(eagle,c.gold,s*.17,.17,0,.3,.09,.04).rotation.z = s*.45
   const hero = person(root,'hero',-.05,-.62), cursor = someone(root,'cursor',-1.02,.3,1.75)
   const grain = heap(root,c.barley,0,0,0,.075,.8), bird = hen(root,.05,.85,c.white,.95)
+  brighten(root)
   return acts(ctx,'vow',view,[
     { name:'palm',pin:()=>{ const h = handAt(cursor,0); return [h[0],h[1]+.03,h[2]+.08] },line:'Take the grain out of his palm.',time:.9,sound:'tap',
       say:['Cursor','Tell Jupiter what you’ll give if he grants your wish.',2.6] },
