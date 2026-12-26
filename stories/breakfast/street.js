@@ -64,7 +64,7 @@ export const script = {
     hilarus: { name: 'Hilarus', look: 'hilarus', instead: 'hilarus', stays: at => at < 40 ? home(-3, 22.4) : at >= 80 && at < 110 ? home(-3.4, -5.8) : home(3, 3.4) },
     rex: { name: 'Rex', look: 'rex', instead: 'rex', stays: from(40, home(.8, -3), rooms.quiet) },
     phyllis: { name: 'Phyllis', look: 'nia:phyllis', wear: ({ g }) => pot(g).position.set(0, 1.02, .46), stays: from(40, home(-.6, -3.2), rooms.kitchen) },
-    varus: { name: 'Varus', look: 'veteran:varus', stays: (at, f) => at >= 60 && at < 70 && f.offer === 'table' ? home(-4.4, -3) : at >= 50 && at < 60 ? home(-3.8, 3.4) : at >= 50 ? rooms.knee : home(-3, -6) },
+    varus: { name: 'Varus', look: 'veteran:varus', stays: (at, f) => at >= 60 && at < 70 && f.offer === 'table' ? home(-5.4, -5.2) : at >= 50 && at < 60 ? home(-3.8, 3.4) : at >= 50 ? rooms.knee : home(-3, -6) },
     calca: { name: 'Calca', look: 'eques:calca', wear: ({ g }) => { box(g, red, 0, 1.05, .36, .16, .9, .05).rotation.z = -.5 },
       stays: (at, f) => at < 50 ? home(-1, -5.6) : at < 70 ? rooms.behind : f.knot === 'hall' ? rooms.hall : rooms.dining },
     nepos: { name: 'Nepos', look: 'arena:nepos', wear: roll, stays: at => at < 70 ? home(-2.4, -4.6) : home(-12, 8.4) },
