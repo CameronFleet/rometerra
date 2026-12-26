@@ -161,7 +161,10 @@ function teach(key) {
   if (s.intro == null) notify('First Day complete' + (isTracked(s) ? ' · Follow your gold marker' : ''))
   ink.lesson(key) // M1 hook: the lesson's line; then back to Flavia for the letter
 }
+// The opening story, begun and then left: the strip names it and Go takes it up again. (Its lessons are off, so theirs would lead nowhere.)
+const parked = () => first.live() && !stories?.goal
 function guideLesson() {
+  if (first.live()) return void stories?.start('post', true)
   const [key, text, , id] = lessonFor(s)
   if (id === 'baths') return travel({ x: bathOrigin.x, z: bathOrigin.z + 8, arrival: () => ink.deliver('baths', () => teach('baths')) }) // M1 hook: a real delivery
   if (id) return travel(sites[id])
@@ -1148,7 +1151,7 @@ function hud() {
   headed = pickedWay()
   if (headed) $('#quest').innerHTML = walkHtml(headed)
   guide(active)
-  const lesson = isTracked(s) && lessonFor(s)
+  const lesson = isTracked(s) && !parked() && lessonFor(s)
   if (lesson) {
     const hint =
       s.intro === 5 && !s.kit.owned.includes('parma')
@@ -1159,6 +1162,13 @@ function hud() {
     $('#quest').innerHTML =
       '<strong><em>First Day in Rome · </em>' + lessonNumber(s) + '/' + lessonCount + '</strong><span>' + clicks(hint) + '</span>'
     $('#advance').textContent = lesson[0] === 'fight' ? 'Train' : lesson[3] ? 'Go' : 'Help'
+  }
+  if (isTracked(s) && parked()) {
+    const el = $('#quest'), [name, step] = first.title
+    el.innerHTML = '<strong></strong><span></span>'
+    el.firstChild.textContent = name
+    el.lastChild.textContent = step
+    $('#advance').textContent = 'Go'
   }
   $('#trail').classList.toggle('lesson', !!lesson)
   pillSync()
@@ -4164,6 +4174,7 @@ $('#begin').onclick = () => {
       },
     }, storySwitches, first.specs())
     if (begins) beginOpening()
+    else if (parked()) stories.start('post', true) // (he left it before he closed the game: Continue goes on with it)
     hud()
   }).catch((error) => {
     console.warn(error)

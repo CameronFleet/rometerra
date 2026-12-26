@@ -667,7 +667,7 @@ export function runtime(host, stories, switches = {}) {
         const again = canReplay(spec), begun = !!slot(id) && !done
         if (done) out += again ? row(spec.name, 'Finished', 'Replay', 'storyReplay ' + id, ' done') : ''
         else if (!begun && legacy(spec)) out += again ? row(spec.name, "You've done the old version. Play from the start.", 'Replay', 'storyReplay ' + id) : ''
-        else if (id !== 'post' && !going && c.g.visible) out += row(spec.name, begun ? current(s, id)?.goal.text || c.name : spec.start.tease || c.name, 'Go', 'storyContact ' + id)
+        else if (!going && c.g.visible) out += row(spec.name, begun ? current(s, id)?.goal.text || c.name : spec.start.tease || c.name, 'Go', 'storyContact ' + id)
         else if (begun) out += '<p class="ns"><span><b>' + escape(spec.name) + '</b><small>You’re doing this now.</small></span></p>'
         // What else he can do with one he has begun.
 const small = (text, act) => '<button data-act="' + act + '" aria-label="' + text + ': ' + escape(spec.name) + '">' + text + '</button>'
