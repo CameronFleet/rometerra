@@ -150,7 +150,7 @@ async function play(width,height) {
   const street=!!process.env.FEEL_STREET, walked=[]
   const walk=async()=>{
     const from=Date.now()
-    let nudges=0,seen=null,still=0,was=null,held=null,ring=null,trace=[],side=1,keys=new Set(),far=0
+    let nudges=0,seen=null,still=0,was=null,held=null,ring=null,trace=[],blind=0,lastTurn=null,side=1,keys=new Set(),far=0
     const loose=async()=>{ if (held) await page.mouse.up() ; held=null ; for (const k of keys) await page.keyboard.up(k) ; keys.clear() }
     for (;;) {
       await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
@@ -160,7 +160,8 @@ async function play(width,height) {
         const box=q=>{const e=document.querySelector(q),r=e?.getClientRects().length && e.getBoundingClientRect() ; return r ? {x:r.x+r.width/2,y:r.y+r.height/2} : null}
         const e=document.querySelector('#bearing'),arrow=e?.getClientRects().length ? {x:parseFloat(e.style.left),y:parseFloat(e.style.top),edge:e.classList.contains('edge'),turn:parseFloat(e.style.getPropertyValue('--heading'))} : null
         const t=document.querySelector('#trail'),go=[...document.querySelectorAll('button')].some(b=>b.getClientRects().length && b.textContent.trim()==='Go')
-        return {go,p:[v.p.x,v.p.z],at:[v.at.x,v.at.z],m:Math.hypot(v.p.x-v.at.x,v.p.z-v.at.z),me:v.view.screen(v.p,0),foot:v.view.screen(v.at,0),b:v.view.bearing,arrow,ring:box('#stick'),strip:t?.getClientRects().length ? t.innerText.replace(/\n+/g,' / ') : ''}
+        const barge=Math.hypot(v.p.x-v.at.x,v.p.z-v.at.z)>1000 && [...document.querySelectorAll('button')].find(b=>b.getClientRects().length && /^Barge to/.test(b.textContent.trim()))?.getBoundingClientRect()
+        return {barge:barge && [barge.x+barge.width/2,barge.y+barge.height/2],go,p:[v.p.x,v.p.z],at:[v.at.x,v.at.z],m:Math.hypot(v.p.x-v.at.x,v.p.z-v.at.z),me:v.view.screen(v.p,0),foot:v.view.screen(v.at,0),b:v.view.bearing,arrow,ring:box('#stick'),strip:t?.getClientRects().length ? t.innerText.replace(/\n+/g,' / ') : ''}
       })
       if (w.here) break
       if (!seen) {
@@ -174,6 +175,14 @@ async function play(width,height) {
       still=was && Math.hypot(w.p[0]-was[0],w.p[1]-was[1])<.5 ? still+1 : Math.max(0,still-1)
       was=w.p
       trace.push(w.p.map(v=>v.toFixed(1)).join()+'@'+(w.arrow?.edge ? 'e'+w.arrow.turn.toFixed(1) : w.arrow ? 'p'+Math.round(w.arrow.x-w.me[0])+','+Math.round(w.arrow.y-w.me[1]) : '-')+'b'+w.b.toFixed(1)+'s'+still) ; if (Date.now()-from>45000+seen.m*1000 || elapsed()>268 || still>60) { await loose() ; await shot({step:last+'-lost',index:0}) ; throw Error('He does not get on towards '+last+' at '+w.p.map(Math.round)+' for '+w.at.map(Math.round)+' | '+JSON.stringify(w.arrow)+' '+w.strip+' | '+trace.slice(0,25).concat('..',trace.slice(-15)).join(' ')) }
+      // At the quay he takes the barge, as the button says; the film and the other shore come after.
+      if (w.barge) { await loose() ; await page.touchscreen.tap(...w.barge) ; console.log(elapsed(),device,'takes the barge') ; await page.waitForTimeout(900) ; return }
+      // By Cacus's altar the arrow is away: like anybody he goes on as he went, and after a while by the ring on the small map.
+      if (!w.arrow && was) {
+        blind++
+        w.arrow={edge:true,turn:blind<12 && lastTurn!=null ? lastTurn : Math.atan2((w.foot[1]-w.me[1])*.56,w.foot[0]-w.me[0]),x:0,y:0}
+        if (blind===1) console.log(elapsed(),device,'no arrow at',w.p.map(Math.round).join())
+      } else if (w.arrow) { blind=0 ; if (w.arrow.edge) lastTurn=w.arrow.turn }
       if (w.arrow && (phone ? w.ring : true)) {
         // (The ground lies flat in the picture: up and down count for more than they look.)
         let a=w.arrow.edge ? Math.atan2(Math.sin(w.arrow.turn)*1.8,Math.cos(w.arrow.turn)) : Math.atan2((w.foot[1]-w.me[1])*1.8,w.foot[0]-w.me[0]) // (the pin hangs over the place: its foot counts)
