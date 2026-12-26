@@ -12,7 +12,7 @@ import { saveFile } from '../mapsave.js'
 import * as legacy from '../quests.js'
 
 // Existing quests can ship a world without registering its story.
-const doors = ['switch', 'old', 'runtime', 'ring', 'follow', 'engine', 'store', 'ctx', 'count', 'saturn/rules', 'saturn/props', 'saturn/count', 'sparrow', 'saturn/fights/sparrow', 'saturn/fights/paving'].map(k => 'stories/' + k + '.js')
+const doors = ['switch', 'old', 'runtime', 'ring', 'follow', 'opening', 'engine', 'store', 'ctx', 'count', 'saturn/rules', 'saturn/props', 'saturn/count', 'sparrow', 'saturn/fights/sparrow', 'saturn/fights/paving'].map(k => 'stories/' + k + '.js')
 
 test('slots are ordered, only stories switched on are registered and packaged', () => {
   const ids = 'post breakfast saturn feud water widow jupiter beans horse baths wall hands'.split(' ')
@@ -21,8 +21,8 @@ test('slots are ordered, only stories switched on are registered and packaged', 
   assert.ok(ids.every((id) => slots[id] || on[id] === false))
   assert.deepEqual(registered.map((q) => q.id), ids.filter((id) => on[id]))
   const s = fresh()
-  assert.ok(legacy.start(s, 'prologue'))
-  assert.equal(legacy.current(s, 'prologue').id, 'card')
+  assert.equal(!!legacy.start(s, 'prologue'), !on.post) // (the story opens the game in its place)
+  if (!on.post) assert.equal(legacy.current(s, 'prologue').id, 'card')
   const expected = new Set([...doors, ...registered.flatMap((q) => q.files)])
   assert.deepEqual([...publicFiles].filter((k) => /^(stories|tests)\//.test(k) && !k.startsWith('stories/parts/')).sort(), [...expected].sort())
 })

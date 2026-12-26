@@ -55,8 +55,8 @@ export function skip({flags,paid,data}) {
   return {at:actions.at(-1).at, flags:end, awards:Object.values(awards).filter(a=>!paid.includes(a.key))}
 }
 export const story = {
-  id:'wall', v:1, name:'A Name on the Wall', start:{ contact:'gaius',place:'boards',line:'How can three men called Ferox all own the same shield?' },
-  actors:{ gaius:{ name:'Gaius',model:'gaius' } }, places, actions, replaces:[legacy], convert, wages, skip,
+  id:'wall', v:1, cuts:{ shield:'Fresh paint, and a shield to give back' }, name:'A Name on the Wall', start:{ contact:'gaius',place:'boards',tease:'Three men called Ferox, one shield.',line:'How can three men called Ferox all own the same shield?' },
+  actors:{ gaius:{ name:'Gaius',label:'Gaius at the shield painter’s',model:'gaius' } }, places, actions, replaces:[legacy], convert, wages, skip,
   world:() => import('./world.js'),
   files:['story','rules','convert','wages','props','effect','fights/segomar','fights/sand','dialogue','work','letters','scenes/gate','scenes/fresh','world'].map(k => 'stories/wall/'+k+'.js')
 }

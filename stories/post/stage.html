@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A Dead Man’s Post · Rometerra</title>
+<style>
+@font-face{font-family:Cinzel;src:url(../../cinzel.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:#172834;color:#fff4d5;font:600 17px/1.32 system-ui;overflow:hidden}
+main{position:relative;max-width:700px;height:100dvh;margin:auto;isolation:isolate}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#head,#foot{position:absolute;left:0;right:0;padding:18px;pointer-events:none;text-align:center}
+#head{top:0;padding-top:max(20px,env(safe-area-inset-top));background:linear-gradient(#102330cc,transparent);padding-bottom:40px}
+#foot{bottom:0;padding-bottom:max(26px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#102330b0);padding-top:40px}
+#goal,#line{display:inline-block;max-width:100%;border-radius:13px;background:#112836ee;box-shadow:0 3px 12px #27180944;padding:12px 18px}
+#goal:empty,#line:empty,#hp:empty{display:none}
+#goal{font-size:17px}
+#hp{display:flex;gap:30px;justify-content:center;margin-bottom:14px}
+#hp div{flex:1;max-width:200px;color:white;font-size:14px;text-shadow:0 1px 4px #000}
+meter{width:100%;height:11px;display:block;appearance:none;background:#18272c;border:1px solid #ffe9bc;border-radius:6px;overflow:hidden;margin-top:4px}
+meter::-webkit-meter-bar{background:none;border:none}
+meter::-webkit-meter-optimum-value{background:#61cabc}
+#hp div+div meter::-webkit-meter-optimum-value{background:#fa8966}
+#buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:12px}
+button{touch-action:manipulation;pointer-events:auto;cursor:pointer;font:inherit;border:1px solid #ffdf90;border-radius:28px;padding:12px 20px;min-height:50px;background:#f4c061;color:#2c251c;box-shadow:0 3px 8px #24120840}
+button+button,.quiet{color:#ffebc0;background:#142934ed}
+strong{font:700 16px Cinzel,serif;display:block;color:#ffd471;margin-bottom:4px}
+#journal{position:absolute;right:12px;top:calc(102px + env(safe-area-inset-top));font-size:15px;padding:9px 15px;min-height:44px}
+</style>
+<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js"}}</script>
+<main><canvas aria-label="Forum"></canvas>
+<div id="head"><div id="hp"></div><div id="goal" role="status"></div></div>
+<button id="journal" hidden class="quiet">Journal</button><div id="foot"><div id="line" aria-live="polite"></div><div id="buttons"></div></div>
+</main>
+<!-- Map 2 reads both globals during module evaluation, as on the main page. -->
+<script src="../../city-data.js"></script>
+<script src="../../city-houses.js"></script>
+<script type="module" src="./stage.js"></script>
+</html>

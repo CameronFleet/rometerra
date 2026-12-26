@@ -5,6 +5,8 @@ import { recommended, match } from './fixtures/stories/parts/bout.js'
 import * as T from 'three'
 import { fight } from '../stories/parts/fight.js'
 import { ring } from '../stories/ring.js'
+import { safeSpot, shapesOf } from '../arena.js'
+import { inShape } from '../foes.js'
 import { goods } from '../stories/store.js'
 
 test('careful player has to dodge and wins at the recommended level', () => {
@@ -96,4 +98,28 @@ test('portrait margin widens both the picture and touch lens, leaving landscape 
     delete globalThis.innerWidth
     delete globalThis.innerHeight
   }
+})
+
+test('a man standing in front of the way out does not swallow the step that saves him', () => {
+  const s = recommended(), scene = new T.Group()
+  let live, eye
+  const ctx = {
+    s,scene,hero:{ x:0,z:0 },floor:()=>0,...goods(s),data:{},
+    sound(){},prompt(){},checkpoint:()=>true,clearing(){},
+    camera:{ hold(pos) { eye = pos.clone() },release(){} },
+    fight(def,opts) { live = ring(ctx,def,opts) }
+  }
+  const { q,me } = fight(ctx,match).game, foe = q.foes[0]
+  live.tap({ point:new T.Vector3(foe.x,1.14,foe.z),object:scene.getObjectByName('vendor') })
+  for (let i=0;i<900 && !shapesOf(q).some(t=>inShape(t,me.x,me.z));i++) live.tick(.02)
+  const out = safeSpot(q,me,{react:0}), way = Math.hypot(out.x-me.x,out.z-me.z)
+  assert.ok(way>.2)
+  // The finger is on the ring, but the ray meets his chest first.
+  const point = new T.Vector3(out.x,0,out.z).lerp(eye,1.14/eye.y)
+  Object.assign(foe,{ x:point.x,z:point.z })
+  live.tap({ point,object:scene.getObjectByName('vendor') })
+  assert.ok(q.you.fight<0,'he struck instead of stepping out')
+  live.tick(.1)
+  assert.ok(Math.hypot(out.x-me.x,out.z-me.z)<way-.05,'he did not step out')
+  live.leave()
 })

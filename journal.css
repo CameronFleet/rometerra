@@ -149,3 +149,16 @@ section.grandMap #destination .er :is(small, em) { opacity: 1 }
   .jc { padding-inline: 2px }
   .jc small { letter-spacing: -0.02em }
 }
+
+/* The new stories on top of the list (stories/runtime.js): one row each, the whole row a button. */
+.nsAll { margin: 0 0 10px }
+.ns { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 5px 0; background: none; border: 0; border-radius: 0; border-bottom: 1px solid #ffffff17; color: inherit; text-align: left }
+.ns span { flex: 1 1 0; min-width: 0 }
+.ns b { display: block; font: 620 15.5px/1.2 system-ui, sans-serif; color: #ffe3a0 }
+.ns small { display: block; margin: 2px 0 0; font: 500 13px/1.2 system-ui, sans-serif; color: #ffecd7d0 }
+.ns i { flex: 0 0 auto; min-width: 60px; padding: 8px 10px; border-radius: 9px; background: #b8451c; color: #fff; font: 650 14px/1 system-ui, sans-serif; text-align: center }
+.ns.done b { color: #6fd37c }
+.ns.done i { background: #ffffff1c }
+.ns:has(+ .nsMore) { border-bottom: 0; padding-bottom: 0 }
+.nsMore { display: flex; gap: 22px; margin: 0; border-bottom: 1px solid #ffffff17 }
+.nsMore button { min-height: 38px; padding: 0 12px 4px 0; background: none; border: 0; color: #ffecd7d0; font: 500 13px/1 system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px }

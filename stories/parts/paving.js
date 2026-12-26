@@ -142,7 +142,7 @@ export function paving(ctx, game, props = {}, portraitMargin = 1) {
     hold(ctx,lens,eye,aim,360/Math.PI*Math.atan(span*scale/(2*eye.distanceTo(aim))))
   }
   render(0)
-  return { event, render, target, lens, root, get broken() { return pieces.visible },
+  return { event, render, target, lens, root, get escape() { return escape }, get broken() { return pieces.visible },
     dispose() {
       for (const mesh of warnings.values()) dropTele(mesh)
       warnings.clear()
