@@ -7,8 +7,8 @@ import { arms, at, bag, bay, bowl, cloak, gold, groom, handAt, oak, paper, red, 
 // somebody is sitting on it. The sheet of water lies over the level bank.
 const near = 2.35, far = -4.7
 export function swim(ctx,place) {
-  const view = frame(ctx,place,{ clear:8.5,lift:.12 }), { root } = view
-  const sheet = box(root,water,0,-.03,-4.2,18,.06,13)
+  const view = frame(ctx,place,{ clear:11,lift:.34 }), { root } = view
+  const sheet = box(root,water,0,-.19,-4.2,18,.38,13)
   sheet.material.roughness = .25
   for (let i=0;i<34;i++) box(root,i%2?0x72c3d4:0x56afc4,((i*37)%140)/10-7,.006,1.9-i*.36,.9+.1*(i%4),.012,.05)
   for (const s of [-1,1]) for (let i=0;i<7;i++) {
@@ -29,7 +29,7 @@ export function swim(ctx,place) {
   return acts(ctx,'swim',view,[
     { name:'steps',flat:true,pin:()=>[.8,.12,2.1],line:'Down the steps. It’s January.',time:1.1,sound:'water' },
     { name:'buoy',pin:()=>at(buoy,V(-.1,.35,.1)),line:'Swim to the red marker.',time:1.5,sound:'water' },
-    { name:'raft',flat:true,pin:()=>at(raft,V(-1.0,.15,.2)),line:'He’s on the raft. Climb up.',time:1.5,sound:'water',
+    { name:'raft',flat:true,pin:()=>at(raft,V(.12,.1,.8)),line:'He’s on the raft. Climb up.',time:1.5,sound:'water',
       say:['Groom','Have they sent you to fetch me?'] },
     { name:'cloak',pin:()=>at(lad.g,V(0,1.25,.4)),line:'He’s blue. Put his cloak round him.',time:.9,sound:'miss',
       say:['Lucius','I was sent for the horse.'] },
@@ -38,7 +38,7 @@ export function swim(ctx,place) {
       const a = part(n,1), b = part(n,2), c = part(n,3), d = part(n,4), e = part(n,5), wave = .035*Math.sin(t*1.8)
       raft.position.set(0,.06+wave,mix(far,.35,e))
       raft.rotation.z = .02*Math.sin(t*1.4)
-      const z = mix(mix(mix(3,1.35,a),-1.05,b),far+.95,Math.min(1,c*1.25)), x = mix(mix(0,-.35,b),-.55,c)
+      const z = mix(mix(mix(3,1.35,a),-1.05,b),far+.95,Math.min(1,c*1.25)), x = mix(mix(0,-.85,b),-.55,ease((c-.75)/.25))
       const out = ease((c-.75)/.25), swim = n>0 ? ease(n)*(1-out) : 0, kick = Math.sin(t*5.5)*swim
       hero.g.position.set(x,mix(mix(.12,-.95,Math.min(1,a*1.2))+.04*kick,raft.position.y+.12,out),mix(z,raft.position.z+.25,out))
       hero.g.rotation.y = mix(Math.PI,.15+1.0*(1-e),out)
