@@ -41,7 +41,7 @@ export const m2Places = { ...ink2Places, ...roadPlaces }
 export const jobPlaces = { copywork: 'aquila-saturn', clerks: 'clerks-table', auctions: 'auction-spear' }
 export function jobBlocked(s, kind) {
   const j = jobs[kind]
-  if (kind === 'copywork') return Q.done(s, 'morning-call') ? '' : 'After The Morning Call'
+  if (kind === 'copywork') return Q.fulfilled(s, 'morning-call') ? '' : 'After ' + (Q.knownAs('morning-call') || 'The Morning Call')
   const key = kind === 'clerks' ? 'clerks' : 'auctions'
   if (!isOpen(s, key) || level(s.xp?.[j.skill] || 0) < j.min) return X.jobs[kind].locked
   return ''

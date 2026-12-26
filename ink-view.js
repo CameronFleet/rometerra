@@ -160,7 +160,7 @@ export function inkStage(s, view, deps) {
   })
   // A veteran's resume card: the new story, plainly (W3 voice).
   function news() {
-    if (s.opening || Q.state(s, 'morning-call')) return ''
+    if (s.opening || Q.state(s, 'morning-call') || Q.knownAs('morning-call')) return '' // (then the Quests page announces the stories)
     return '<p class="newStory"><b>' + esc(W.veteran.news) + '</b><br>' + esc(W.veteran.newsHint) + '</p>'
   }
   // ---- the new game ---------------------------------------------------------------

@@ -47,7 +47,8 @@ for (const skipped of [false, true]) test('compare every saved field after ' + (
   assert.equal(after.gold, before.gold + (skipped ? 0 : 10))
   for (const [skill, n] of Object.entries(extra)) assert.equal(after.xp[skill], before.xp[skill] + (skipped ? 0 : n))
   assert.deepEqual(changes(before, after), skipped ? [
-    'flags.dev', 'focus', 'quests.morning-call', 'quests.prologue', 'quests.st-post',
+    // (The Morning Call opens by itself only while A Place at Breakfast doesn't replace it.)
+    'flags.dev', ...(on.breakfast ? [] : ['focus', 'quests.morning-call']), 'quests.prologue', 'quests.st-post',
     'receipts', 'test', 'testSince', 'unlocks',
   ] : [
     'gold', 'kit.shield', 'quests.st-post', 'receipts', 'unlocks', ...Object.keys(extra).map(k => 'xp.' + k),
