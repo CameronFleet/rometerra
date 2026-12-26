@@ -74,7 +74,7 @@ export const script = {
     mason: { name: 'Stonecutter', look: 'porter:mason', stays: () => ({ x: 794.8, z: -282.8 }) },
     robber: { name: 'The man with the purse', look: 'looter', wear: wet, stays: at => at < 30 ? null : at < 50 ? { x: 777.4, z: -245.4 } : 'gone' },
     partner: { name: 'His partner', look: 'looter', stays: at => at < 30 ? null : at < 50 ? { x: 774.2, z: -245.2 } : 'gone' },
-    boy: { name: 'Sextus', look: 'runner:beansboy', size: .64, stays: at => at < 30 ? null : at < 60 ? { x: 779.6, z: -247 } : at < 130 ? 'with' : { x: 783.4, z: -269.8 } },
+    boy: { name: 'Sextus', role: 'a boy from the Esquiline', look: 'runner:beansboy', size: .64, stays: at => at < 30 ? null : at < 60 ? { x: 779.6, z: -247 } : at < 130 ? 'with' : { x: 783.4, z: -269.8 } },
     ghost: { name: 'The Ninth Guest', look: 'looter', wear: sheeted, stays: at => at < 80 ? null : pits },
   },
   items: {

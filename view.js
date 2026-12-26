@@ -783,6 +783,7 @@ export function* createView(canvas, state) {
   // Everybody else in the scene, so that nobody stands before the one who speaks.
   const around = (at) => (at === 'story' ? story?.all ?? [] : castAt(at).map((q) => castNow(at, q.key))).filter((q) => q?.shown)
   function frameTalk(n, p = here, name = undefined) {
+    name = name?.split(' · ')[0] // ('Sextus · a boy from the Esquiline')
     const at = idOf(n)
     if (!at) return false
     const key = name === undefined ? undefined : at !== 'story' ? speakerKey(name) : name === 'Lucius' || name === 'History' ? null : name

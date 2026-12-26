@@ -323,7 +323,9 @@ export function street(script, { p, view, root, ground, host, still = () => fals
   function speech(beat, rows, buttons, done) {
     // (Beaten men have gone by the closing lines: whoever does speak.)
     const who = spec(beat.who)?.name, name = rows.some(r => r[0] === who) ? who : rows.find(r => r[0] !== 'Lucius')?.[0] || who
-    host.speech(rows, { name, title: script.name, buttons, done })
+    // (`role`: what stands under the name, where the city has somebody else of that name.)
+    const roles = Object.fromEntries(Object.keys(script.people).map(spec).filter(q => q.role).map(q => [q.name, q.role]))
+    host.speech(rows, { name, roles, title: script.name, buttons, done })
   }
   function labour(beat) {
     host.work({ ...goal(), label: beat.work.label, seconds: beat.work.seconds, done: () => settle(beat) })
