@@ -1,4 +1,4 @@
-import { ConeGeometry, CylinderGeometry, Object3D } from 'three'
+import { ConeGeometry, CylinderGeometry, Object3D, Quaternion, Shape, ShapeGeometry, Vector2 } from 'three'
 import { box,group,person,shape,V } from '../parts/props.js'
 import { tonsor } from './beasts.js'
 import { BEND,ending,memory,place as along,practice } from './horse.js'
@@ -8,7 +8,7 @@ import { bend as site,large } from './story.js'
 
 const { sin,cos,atan2,hypot,PI } = Math
 const lines = {
-  start:'I’ll let go first. Drag down to pull.',
+  start:'I’ll let go first. Drag up: give him his head.',
   pull:'Pull before the post. Drag down.',hold:'Hold him round.',
   give:'Straight now. Drag up: give him his head.',
   hard:'He can’t stretch if you’re still pulling.',
@@ -53,6 +53,7 @@ export function rein(want) {
   }
 }
 
+const over = new Quaternion().setFromAxisAngle(V(0,0,1),PI)
 export function bending(ctx) {
   const view = frame(ctx,site,{ clear:9,lift:large ? .16 : .1 }), { root } = view
   const run = practice(memory(ctx.data)), hands = rein(()=>run.temper.want)
@@ -73,8 +74,10 @@ export function bending(ctx) {
   for (const p of [driver,old]) p.g.position.y = .55
   const reins = Array.from({length:4},()=>strap(root,0x5a3322,.05,8))
   // The sign on the reins: towards him is pull, away is give.
-  const sign = group(root), arrow = shape(sign,new ConeGeometry(.17,.42,14),0xffc642,0,0,0), stem = box(sign,0xffc642,0,-.33,0,.1,.34,.1)
-  for (const m of [arrow,stem]) { m.material.emissive.setHex(0xc67314); m.material.depthTest = false; m.renderOrder = 6 }
+  // Flat, and always turned to the lens.
+  const sign = group(root), point = (r,c)=>shape(sign,new ShapeGeometry(new Shape([[0,.42],[.3,.08],[.12,.08],[.12,-.36],[-.12,-.36],[-.12,.08],[-.3,.08]].map(([x,y])=>new Vector2(x*r,y*r)))),c,0,0,r>1 ? -.01 : 0)
+  const rim = point(1.28,0x7b1f16), arrow = point(1,0xffc642)
+  for (const m of [rim,arrow]) { m.material.emissive.setHex(m===rim ? 0x3a0d08 : 0xc67314); m.material.depthTest = false; m.renderOrder = m===rim ? 6 : 7 }
   const pad = new Object3D()
   root.add(pad)
   pad.raycast = ({ ray },hits) => { hits.push({ object:pad,point:ray.at(3,V()),distance:3 }) }
@@ -115,12 +118,10 @@ export function bending(ctx) {
       r.set(hand,bit,mix(.13,0,hold)+.26*give)
       r.tint(lit && i<2 ? 0xe59a25 : 0x5a3322)
     })
-    const c = car.localToWorld(V(0,2.15,1.5)), q = root.worldToLocal(c)
+    const c = car.localToWorld(V(0,2.3,2)), q = root.worldToLocal(c)
     sign.position.copy(q)
-    sign.visible = lit && t>1.2
+    sign.visible = lit && t>.4
     const pulse = ctx.still ? 0 : .12*sin(t*6)
-    // Tilted towards the lens, so that it reads as down or up under a thumb.
-    sign.rotation.set(-.35,face,T.want==='hold' ? PI : 0,'YXZ')
     sign.position.y += T.want==='hold' ? -pulse : pulse
     const want = { x:axle.x-sin(face)*2.5,z:axle.z-cos(face)*2.5,face }
     eyes ??= want
@@ -128,9 +129,11 @@ export function bending(ctx) {
     eyes.face += atan2(sin(face-eyes.face),cos(face-eyes.face))*e
     eyes.x += (want.x-eyes.x)*(1-Math.exp(-14*dt))
     eyes.z += (want.z-eyes.z)*(1-Math.exp(-14*dt))
-    const ax = axle.x+sin(eyes.face)*3.1, az = axle.z+cos(eyes.face)*3.1
+    const ax = axle.x+sin(eyes.face)*3.8, az = axle.z+cos(eyes.face)*3.8
     root.rotation.y = site.yaw
-    view.film(V(eyes.x,5,eyes.z),V(ax,1.1,az),{ w:3.2,h:4.9 })
+    view.film(V(eyes.x,5.3,eyes.z),V(ax,1.25,az),{ w:3.5,h:5.4 })
+    sign.quaternion.copy(root.quaternion).invert().multiply(view.lens.quaternion)
+    if (T.want==='hold') sign.quaternion.multiply(over)
   }
   function finish() {
     closed = true

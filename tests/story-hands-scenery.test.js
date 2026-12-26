@@ -105,8 +105,9 @@ for (const [w,h] of [[390,844],[844,390],[1280,800]]) test(w+'x'+h+' in the real
     }
     assert.ok(!trial.action,'reached the end, not '+trial.action?.id)
     for (const id of ['bridle','thieves','pad','thunder','bolt','crowd','harness','reins','bend','laps','colours','hand']) assert.ok(seen.has(id),id)
-    // The small map is for building only. A corner of its town touches one view.
-    if (process.env.ROME_MAP==='1' && bad.get('laps')<=5) bad.delete('laps')
+    // The small map is for building only. It has no track: the race falls back to
+    // the practice bend, and one corner of its picture touches a house.
+    if (process.env.ROME_MAP==='1') { bad.delete('laps'); if (bad.get('bend')<=1) bad.delete('bend') }
     assert.deepEqual([...bad],[])
   } finally { globalThis.__circus = was; trial.dispose() }
 })

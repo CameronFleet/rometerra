@@ -17,7 +17,7 @@ const added = [
   [', tune, guest })',', tune })'],
   ['    guest?.line(race)\n',''],
   ["    if (guest) return leave(home ? 'won' : 'lost', result)\n",''],
-  ["        const drawn = guest && mineToo && !i && guest.horse({ x: X, y: FLOOR + rise, z: Z, yaw: turn, v: q.v, q }, dt)\n        if (!drawn) put1('horse', COATS[q.colour][i]), put1('horseDyed', cloth)\n","        put1('horse', COATS[q.colour][i]); put1('horseDyed', cloth)\n"],
+  ["        const drawn = guest && mineToo && i === 3 && guest.horse({ x: X, y: FLOOR + rise, z: Z, yaw: turn, v: q.v, q }, dt)\n        if (!drawn) put1('horse', COATS[q.colour][i]), put1('horseDyed', cloth)\n","        put1('horse', COATS[q.colour][i]); put1('horseDyed', cloth)\n"],
   ["        if (!drawn) put1('legs' + k","        put1('legs' + k"],
   ["        } else if (guest && mineToo) { // (Sura stands at the wall side of him)\n          A.copy(M); M.copy(A).multiply(SIDE.makeTranslation(-0.3, 0, 0)); put1('elder', 0xffffff); put1('tunic', cloth); put1('hair', 0xb9b4ac)\n          M.copy(A).multiply(SIDE.makeTranslation(0.3, 0, -0.08)); put1('stands', 0xffffff); put1('tunic', cloth); put1('hair', 0x452a22)\n",''],
   ['; guest?.begin(sc.root)\n','\n'],

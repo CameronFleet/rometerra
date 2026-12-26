@@ -99,7 +99,7 @@ export function laps(ctx,at0) {
     const h = palm(man,2)
     marks.walk.position.set(h[0],h[1],h[2]+.12)
     marks.again.position.set(.62,1.1,-1.35)
-    view.shot(.05,1.3,.15,4.1,3.9,V(-.6,2.5,5.2))
+    view.shot(.05,1.3,.15,4.7,3.9,V(-.6,2.5,5.2))
     for (const k in marks) {
       marks[k].visible = shown().includes(k)
       marks[k].quaternion.copy(root.quaternion).invert().multiply(view.lens.quaternion)

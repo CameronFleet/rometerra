@@ -82,7 +82,7 @@ const scenes = { bridle,thieves:contest,pad,thunder:pen,bolt,crowd,harness,reins
 const driven = ['reins','bend'] // Sura drives him to the post and back again
 function remembering(ctx) {
   const kept = memory(ctx.data), local = Object.create(ctx)
-  local.commit = (id,e,after)=>ctx.commit(id,{ ...e,checkpoint:{ ...((kept.kind || kept.hard) && kept),...(driven.includes(id) && { carried:true }),...e.checkpoint } },after)
+  local.commit = (id,e,after)=>ctx.commit(id,{ ...e,checkpoint:{ ...((kept.kind || kept.hard) && kept),...(driven.includes(id) && { ridden:true }),...e.checkpoint } },after)
   return local
 }
 export function mount(given) {
@@ -91,7 +91,7 @@ export function mount(given) {
   const at = places[goal.place]
   // The walk under the seats ends at the stable, the drive at the post. Saved first, so he is
   // put there now, also after a reload.
-  if (ctx.data.carried && distance(ctx.hero,at)>at.radius && ctx.hero.at(at.x,at.z)) ctx.checkpoint({ ...memory(ctx.data) })
+  if (ctx.data.ridden && distance(ctx.hero,at)>at.radius && ctx.hero.at(at.x,at.z)) ctx.checkpoint({ ...memory(ctx.data) })
   if (roads[id]) return road(ctx,id,at)
   let part
   ctx.prompt('Hint',null,{ text:ctx.data.recap || goal.text })

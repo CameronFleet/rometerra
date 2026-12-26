@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { story,places } from '../stories/hands/story.js'
+import { large,story,places } from '../stories/hands/story.js'
 import { nearest,walkable } from '../world.js'
 import { journey } from '../roads.js'
 import { recommended } from './fixtures/stories/parts/bout.js'
@@ -51,7 +51,7 @@ test('what he learnt at the post is still in the save at the start line, and he 
   assert.equal(memory(seen.harness).kind,1,'a calm walk under the seats')
   assert.ok(memory(seen.laps).kind>=2,'and a good bend')
 })
-test('thrown, then walking home still finishes the story, with full pay',async()=>{
+test('thrown, then walking home still finishes the story, with full pay',{ skip:!large && 'no Circus to race in on the small map' },async()=>{
   let starts = 0
   const { s } = await play({ race:{ open({ guest,end }) { starts++; guest.line({ you:{} }); queueMicrotask(()=>end('lost',{ home:false,state:'out',place:4 })) } },
     until:(id,t,facts)=>{ facts.pick = starts<2 ? 'again' : 'walk'; return false } })
@@ -61,7 +61,7 @@ test('thrown, then walking home still finishes the story, with full pay',async()
   assert.deepEqual([q.flags.laps,q.flags.hand],['walked','gentle'])
   assert.equal(s.receipts.stories.paid['hands:fee'],1)
 })
-test('a hauled race ends with the ribbon in Sura’s hand',async()=>{
+test('a hauled race ends with the ribbon in Sura’s hand',{ skip:!large && 'no Circus to race in on the small map' },async()=>{
   const { s } = await play({ how:w=>w.want==='hold' && w.due,race:{ open({ guest,end }) {
     // Pulling down both far straights.
     guest.line({ you:{} })

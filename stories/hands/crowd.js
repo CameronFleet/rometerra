@@ -132,7 +132,7 @@ export function crowd(ctx,place) {
     const m = memory(ctx.data)
     if (!run.shies) m.kind = min(9,m.kind+1)
     let was = 0
-    const r = ctx.commit('crowd',{ arrived:true,shies:run.shies,checkpoint:{ ...m,carried:true } },{ seconds:2.2,
+    const r = ctx.commit('crowd',{ arrived:true,shies:run.shies,checkpoint:{ ...m,ridden:true } },{ seconds:2.2,
       lines:[{ at:0,who:'Sura',text:run.shies ? lines.shy : lines.good }],run(_,s) { const dt = max(0,s-was); was = s; t += dt; draw(dt) } })
     if (!r?.ok) closed = false
   }
