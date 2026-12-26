@@ -780,12 +780,15 @@ export function* createView(canvas, state) {
     if (a) return { x: a.g.position.x, z: a.g.position.z, site: q.site, shown: !a.hidden && a.g.visible && (a.g.fadeMaterial?.opacity ?? 1) > 0.8 }
     return { ...q, shown: true }
   }
+  // Everybody else in the scene, so that nobody stands before the one who speaks.
+  const around = (at) => (at === 'story' ? story?.all ?? [] : castAt(at).map((q) => castNow(at, q.key))).filter((q) => q?.shown)
   function frameTalk(n, p = here, name = undefined) {
     const at = idOf(n)
     if (!at) return false
     const key = name === undefined ? undefined : at !== 'story' ? speakerKey(name) : name === 'Lucius' || name === 'History' ? null : name
     const same = duo?.at === at && Math.hypot(p.x - duo.px, p.z - duo.pz) < 0.6
-    if (same && at === 'story') return true // (one picture for the whole talk, whoever speaks)
+    // (One picture for the whole talk, as long as whoever speaks can be seen in it.)
+    if (same && at === 'story') return key && lookRound(key, p), true
     if (key === null && (same || talkShot)) return true
     for (const q of standInsAt(at)) if (q.near) standNear(q.look, p, at)
     const spot = castNow(at, key ?? undefined) || castNow(at)
@@ -859,9 +862,7 @@ export function* createView(canvas, state) {
     const a = head(p),
       b = head(duo.spot)
     aimTalk(a, b)
-    const others = castAt(duo.at)
-      .map((q) => castNow(duo.at, q.key))
-      .filter((q) => q?.shown && Math.hypot(q.x - duo.spot.x, q.z - duo.spot.z) > 0.3)
+    const others = around(duo.at).filter((q) => Math.hypot(q.x - duo.spot.x, q.z - duo.spot.z) > 0.3)
     const project = (q) => {
       talkPoint.set(q.x, q.y, q.z).project(probeLens)
       if (talkPoint.z > 1) return { x: -9, y: -9 }
@@ -877,6 +878,29 @@ export function* createView(canvas, state) {
     poseTalk(probeLens, duo.eye, free)
     duo.quat = probeLens.quaternion.clone()
     return true
+  }
+  // Somebody else in a story's talk speaks: is his face in the picture, with nobody's head and no wall before it? If not, the lens
+  // goes softly round to him.
+  function lookRound(key, p) {
+    const spot = castNow(duo.at, key)
+    if (!spot || (spot.x === duo.spot.x && spot.z === duo.spot.z) || Math.hypot(spot.x - p.x, spot.z - p.z) > 24) return
+    facing = Math.atan2(spot.x - p.x, spot.z - p.z)
+    if (!duo.eye) return void (duo.spot = spot)
+    const free = freeScreen(), head = (q) => new T.Vector3(q.x, feetAt(q.x, q.z) + 1.85, q.z), him = head(spot), on = him.clone()
+    probeLens.position.copy(duo.eye)
+    probeLens.quaternion.copy(duo.quat)
+    probeLens.updateMatrixWorld(true)
+    on.project(probeLens)
+    const x = (((on.x + 1) / 2) * innerWidth - free.x) / free.w, y = (((1 - on.y) / 2) * innerHeight - free.y) / free.h
+    const way = him.clone().sub(duo.eye), far = way.length(), to = new T.Vector3()
+    const covered = [p, ...around(duo.at).filter((q) => Math.hypot(q.x - spot.x, q.z - spot.z) > 0.3)].some((q) => {
+      to.copy(head(q)).sub(duo.eye)
+      const along = to.dot(way) / far
+      return along > 0.3 && along < far - 0.3 && to.addScaledVector(way, -along / far).length() < 0.42
+    })
+    if (on.z < 1 && x > 0.08 && x < 0.92 && y > 0 && y < 1 && !covered && !crosses(blockers, duo.eye, him, 0.1)) return
+    duo.spot = spot
+    duo.key = null
   }
   // From his own view straight towards the pair, as near as the usual picture of two comes.
   function stepNearer(p) {
@@ -1492,7 +1516,7 @@ export function* createView(canvas, state) {
       if (back) {
         // (Round a pair: along an arc, never through their heads, and the further round the longer it takes.)
         const c = back.round, a = c && Math.atan2(back.pos.x - c.x, back.pos.z - c.z), b = c && Math.atan2(pose.pos.x - c.x, pose.pos.z - c.z), swing = c ? Math.atan2(Math.sin(b - a), Math.cos(b - a)) : 0
-        back.left = Math.max(0, back.left - dt / (0.6 + Math.abs(swing) * 0.22))
+        back.left = Math.max(0, back.left - dt / (0.6 + Math.abs(swing) * 0.22 + Math.min(0.6, back.pos.distanceTo(pose.pos) * 0.02))) // (and the longer the way)
         const k = 1 - T.MathUtils.smoothstep(back.left, 0, 1)
         camera.position.lerpVectors(back.pos, pose.pos, k)
         if (c) {
@@ -1513,12 +1537,13 @@ export function* createView(canvas, state) {
       }
     }
     // (And in the camp, all of it: hallAt.)
-    // In a great building's courts and porches, and close against its walls outside, the lens slides in and out, whatever the reason: it never cuts.
-    const court = PLAN && (greatNear(p.x, p.z, 9) || wideGate(p.x, p.z, 9) || (!room && !!roomAt(p))), stays = court && lastCourt && inside === indoors
+    // The lens slides in and out, whatever the reason: it never cuts. (In the streets it comes in a little quicker than in a great
+    // building's courts and porches, so that it is out of a wall sooner.)
+    const court = PLAN && (greatNear(p.x, p.z, 9) || wideGate(p.x, p.z, 9) || (!room && !!roomAt(p))), stays = PLAN && inside === indoors, along = court && lastCourt
     lastCourt = court
     const off = A.copy(camera.position).sub(origin), length2 = off.length(), before = lastOff.length()
     if (stays && !still && !initial && !fight && !opponent && !vista && !duo && !stare && !talkShot && length2 > 0.3 && before > 0.3) {
-      const pace = SLIDE * (upward ? 4 : 1) * dt, long = T.MathUtils.clamp(length2, before * Math.exp(-pace), before * Math.exp(pace))
+      const pace = SLIDE * (upward ? 4 : 1) * dt, long = T.MathUtils.clamp(length2, before * Math.exp(along ? -pace : -1.6 * pace), before * Math.exp(pace))
       // Nor does it swing round him or over his head faster than SWING, but for what he turns the picture himself.
       const angle = off.angleTo(lastOff), most = SWING * dt + Math.abs(bearing - lastBearing) + Math.abs(boom - lastBoom)
       const swings = !upward && angle > most && angle < 3
@@ -1529,6 +1554,7 @@ export function* createView(canvas, state) {
       }
       if (swings || long !== length2) {
         camera.position.copy(origin).add(off.setLength(long))
+        if (!along && !inside) camera.position.y = Math.max(camera.position.y, groundTop(camera.position.x, camera.position.z) + 0.6)
         if (swings) camera.lookAt(inside ? origin : focus)
       }
     }
@@ -2464,6 +2490,7 @@ export function* createView(canvas, state) {
         unfaded: holders(blockers, e.x, e.y, e.z).some((b) => (b.ref.ghost ?? 1) > 0.95), // inside a wall that hides the view
         talk: duo?.shot && { off: duo.shot.off, tilt: duo.shot.tilt, length: duo.shot.length, score: duo.shot.score, free: duo.free },
         pull,
+        how: [indoors, !!lastCourt, !!duo, !!parlour, back ? +(back.left ?? 0).toFixed(2) : null, passage ? +passage.gone.toFixed(2) : null, room?.k || null], // (for finding out where a jump comes from)
         turned: camera.quaternion.toArray(),
         fov: camera.fov,
         pitch,
