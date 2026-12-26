@@ -230,3 +230,26 @@ export const beans={
     return p?g.select({[key]:p}):g.wait
   }
 }
+
+export const jupiter={
+  follow:true,
+  seed({x,z}){
+    const s=doorsSave({x,z})
+    delete s.intro
+    s.xp.Brawling=xpFor(12)
+    s.bag.bread=3
+    return s
+  },
+  // The hen, the jar and the sack have moments with nothing to tap.
+  ready:(w,v)=>!!(w?.game || w?.part || w?.targets?.[w.expected]),
+  decide:(w,v,second,g)=>{
+    if (v.ring) {
+      const d=w.decision
+      return d?.kind==='walk'?{...d,kind:'dodge',ground:true}:d||g.wait
+    }
+    const other={offer:'wait',expose:'replace'}
+    const key=second && other[w.expected] || w.expected
+    const p=w.targets?.[key]
+    return p?g.select({[key]:p}):g.wait
+  }
+}

@@ -3,6 +3,7 @@
 import { items, skills, money, pay, add, has, consume, spare, healing } from '../game.js'
 import { honour, promote, validTitle } from './old.js'
 import { equipment, equip } from '../kit.js'
+import { vows } from '../vows.js'
 
 export const plain = (v) => !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype
 export const name = (k) => typeof k === 'string' && /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(k) && !Object.hasOwn(Object.prototype, k)
@@ -61,13 +62,13 @@ export function section(s) {
 const ids = (a, known) => Array.isArray(a) && a.every(known) && new Set(a).size === a.length
 const amounts = (o, table) => plain(o) && Object.entries(o).every(([k, n]) => Object.hasOwn(table, k) && count(n))
 export function validAward(a) {
-  return only(a, ['denarii', 'asses', 'dignitas', 'items', 'kit', 'xp', 'papers', 'unlocks', 'title']) &&
+  return only(a, ['denarii', 'asses', 'dignitas', 'items', 'kit', 'xp', 'papers', 'unlocks', 'vows', 'title']) &&
     (a.title === undefined || validTitle(a.title)) &&
     Object.values(a).every((v) => v != null) &&
     count(a.denarii ?? 0) && count(a.asses ?? 0) && count(a.dignitas ?? 0) &&
     amounts(a.items ?? {}, items) && amounts(a.xp ?? {}, skills) &&
     ids(a.kit ?? [], (k) => name(k) && Object.hasOwn(equipment, k)) &&
-    ids(a.papers ?? [], id) && ids(a.unlocks ?? [], id)
+    ids(a.papers ?? [], id) && ids(a.unlocks ?? [], id) && ids(a.vows ?? [], (k) => Object.hasOwn(vows, k))
 }
 
 const stack = (item, n) => typeof item === 'string' && Object.hasOwn(items, item) && count(n) && n > 0
@@ -154,6 +155,7 @@ export function settleOnce(s, key, award, source = undefined) {
   // A stored piece and another worn copy can share an ID (kit.js).
   const addNew = (a, b) => [...a, ...b.filter((k) => !a.includes(k))]
   if (award.kit) patch.kit = { ...s.kit, owned: addNew(s.kit.owned, award.kit) }
+  if (award.vows) patch.vows = { ...s.vows, known: addNew(s.vows?.known ?? [], award.vows) }
   for (const [field, max] of [['papers', 500], ['unlocks', 200]]) {
     if (!award[field]) continue
     if (s[field].length > max) return refused
