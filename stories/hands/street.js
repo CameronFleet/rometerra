@@ -54,7 +54,7 @@ const old = beast(parent => {
 const man = (name, look, max, more) => ({ name, look, level: 4, kit: {}, max, acc: 10, def: 9, hit: 1, speed: 4, reach: 1.6, walk: 2, every: [2900, 3700], first: 1500, ...more })
 const thieves = () => ({ title: 'The harness thieves', street: true, fair: true, slow: 1.18, bite: .14, flee: 14, foes: [
   man('The strap thief', 'looter', 36, { moves: ['slash', 'swing'] }),
-  man('The pad thief', 'porter:pad', 16, { moves: ['charge'], every: [5200, 6400], first: 4200 }),
+  man('The pad thief', 'fuller:cutpurse', 16, { moves: ['charge'], every: [5200, 6400], first: 4200 }),
 ], phases: [{ at: .5, moves: ['charge', 'slash'], say: 'They’re turning. Mind the buckle.' }] })
 
 export const script = {
@@ -67,7 +67,7 @@ export const script = {
     tonsor: { name: 'Tonsor', look: 'porter', wear: barber, stays: n => { harnessed = n >= 90; return n < 60 ? at(-156, 259, .8) : n < 90 ? 'with' : at(-169.2, 325.4, Math.PI / 2) } },
     thunder: { name: 'Old Thunder', look: 'porter', wear: old, stays: n => n < 50 ? at(-153.4, 256, 2.4) : at(-144.6, 256, -1.2) },
     thief: { name: 'The strap thief', look: 'looter', stays: n => n < 30 ? BULL : 'gone' },
-    mate: { name: 'The pad thief', look: 'porter:pad', stays: n => n < 30 ? at(-170.6, 254) : 'gone' },
+    mate: { name: 'The pad thief', look: 'fuller:cutpurse', stays: n => n < 30 ? at(-170.6, 254) : 'gone' },
   },
   items: {
     bucket: { name: 'Tonsor’s bucket', icon: 'grain', from: 10, until: 60, about: 'Oats. It’s the only name he answers to.' },

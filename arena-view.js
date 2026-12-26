@@ -267,6 +267,7 @@ function makeStage() {
       if (e.type === 'add') {
         const f = q.foes[e.i]
         const r = person(f.look, false, f.kit || {})
+        F.opts.dress?.(r, e.i) // (a man of a story, as he stood there: what he carries, and his size)
         r.g.traverse((m) => (m.frustumCulled = false))
         group.add(r.g)
         F.rigs[e.i] = r
