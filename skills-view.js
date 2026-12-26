@@ -584,7 +584,7 @@ export function skillsStage(s, view, deps) {
       if (!hop) p.lift = 0
     }
     const wasTired = stamina.tired
-    stepStamina(stamina, { dt, lv: athletics(), running: wantRun && !tr, moving: moving && !tr })
+    stepStamina(stamina, { dt, lv: athletics(), running: wantRun && !tr && !deps.rested?.(), moving: moving && !tr })
     if (stamina.tired !== wasTired) notify(ink2.athletics.stamina[stamina.tired ? 'low' : 'back'], 2200)
     shrineFrame(dt)
     courseFrame()

@@ -571,7 +571,8 @@ function onSpot() {
 }
 let shownSpot = null
 // On the way to the next step of what he follows he doesn't tire.
-const stride = () => ((stories?.goal || (isTracked(s) && questGoal(s))) && !inFight() ? Math.max(1, sk.pace()) : sk.pace())
+const onTheWay = () => !!(stories?.goal || (isTracked(s) && questGoal(s))) && !inFight() && !courseGate()
+const stride = () => (onTheWay() ? Math.max(1, sk.pace()) : sk.pace())
 function meleeAction() {
   const el = $('#advance')
   inMelee = !!patrol.fighting
@@ -1236,8 +1237,9 @@ function hud() {
   $('#storyCaption button:last-child').style.display = room ? 'block' : ''
   if (document.body.dataset.story !== mode) document.body.dataset.story = mode
   document.body.toggleAttribute('data-story-room', !!room) // (a page or a choice may open there)
+  document.body.toggleAttribute('data-story-way', !!room && !stories.atGoal) // (he walks on by himself: the stick and the arrow stay)
   if (mode && mode !== 'street') {
-    const [who, text, verb] = stories.line
+    const [who, text, ask] = stories.line, verb = ask === 'Go' && !globalThis.__go ? ' ' : ask // (' ': the words, and no button)
     const hands = mode === 'hands' && !stories.filming && !room
     $('#storyCaption').hidden = !verb
     $('#storyCaption span').textContent = hands ? text : [who, text].filter(Boolean).join(' · ')
@@ -1245,6 +1247,7 @@ function hud() {
     // A film can end by itself just as Skip is pressed. That press must not leave the story.
     if (label === 'Leave' && before === 'Skip') skipUntil = performance.now() + 700
     $('#storyCaption button').textContent = label
+    $('#storyCaption button').hidden = label === ' '
     $('#storyCaption button').dataset.act = hands ? 'storyLeave' : 'advance'
     $('#storyCaption b').textContent = stories.health || ''
   }
@@ -1405,7 +1408,7 @@ const legion = legionStage(s, view, { save, hud, notify, sound, close, display, 
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
 const m1 = questsStage(s, view, { told: (skills) => [notices.current, ...notices.waiting].forEach((id) => id?.startsWith('level ') && id.slice(6).split(' ').every((k) => skills.includes(k)) && notices.drop(id)), feud: () => feud.parts(), errands: () => chores, stories: () => stories?.rows(), track: (k) => (act('track ' + k), close()), doing: () => (stories?.said ? { said: stories.said, at: stories.goal } : isTracked(s) ? { said: doing(), at: currentGoal() } : null), onPage: () => (docked() ? dockPage : page) === 'Journal', p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
-const sk = skillsStage(s, view, { p, save, hud, notify, sound, close, display, btn, m1, travel, journey: (a, d) => journey(a, d, view.yaw), getPath: () => path, walk: (steps) => (stop(), (path = steps), document.body.classList.add('moving')) }) // M2 hook
+const sk = skillsStage(s, view, { p, rested: () => onTheWay(), save, hud, notify, sound, close, display, btn, m1, travel, journey: (a, d) => journey(a, d, view.yaw), getPath: () => path, walk: (steps) => (stop(), (path = steps), document.body.classList.add('moving')) }) // M2 hook
 const questArena = arenaStage({ s, p, view, patrol, travel, save, hud, notify, sound, halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // quest arena hook: quest fights on the street's combat (arena.js)
 const sand = sandStage({ s, p, view, patrol, m1, travel, save, hud, notify, sound, audio, act: (k) => act(k), busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active(), halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // games
 const ink = inkStage(s, view, { m1, save, hud, notify, sound, teach, display, speak, panel, btn, actions, close }) // M1 hook: the opening, Ink and Wax 1.1-1.3, city mood
@@ -3725,7 +3728,9 @@ function stickSync() {
     const line = $('#trail')
     // (In a fight the line is away for a while only: the ring keeps its place under his thumb.)
     if (!line.hidden && line.dataset.state !== 'open') pad.line = line.offsetHeight
-    if (!pad.fight) pad.top = line.hidden ? Infinity : line.getBoundingClientRect().bottom - (pad.line || 0)
+    // (In a room the line isn't drawn: the ring stays where it was.)
+    const under = line.getBoundingClientRect()
+    if (!pad.fight && (line.hidden || under.height)) pad.top = line.hidden ? Infinity : under.bottom - (pad.line || 0)
     const tops = ['nav', '#fieldEat', '#cacus']
       .map((q) => $(q))
       .filter((el) => el && !el.hidden)

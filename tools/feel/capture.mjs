@@ -159,20 +159,20 @@ async function play(width,height) {
         if (!v || v.here) return {here:true}
         const box=q=>{const e=document.querySelector(q),r=e?.getClientRects().length && e.getBoundingClientRect() ; return r ? {x:r.x+r.width/2,y:r.y+r.height/2} : null}
         const e=document.querySelector('#bearing'),arrow=e?.getClientRects().length ? {x:parseFloat(e.style.left),y:parseFloat(e.style.top),edge:e.classList.contains('edge'),turn:parseFloat(e.style.getPropertyValue('--heading'))} : null
-        const t=document.querySelector('#trail')
-        return {p:[v.p.x,v.p.z],at:[v.at.x,v.at.z],m:Math.hypot(v.p.x-v.at.x,v.p.z-v.at.z),me:v.view.screen(v.p,0),foot:v.view.screen(v.at,0),b:v.view.bearing,arrow,ring:box('#stick'),strip:t?.getClientRects().length ? t.innerText.replace(/\n+/g,' / ') : ''}
+        const t=document.querySelector('#trail'),go=[...document.querySelectorAll('button')].some(b=>b.getClientRects().length && b.textContent.trim()==='Go')
+        return {go,p:[v.p.x,v.p.z],at:[v.at.x,v.at.z],m:Math.hypot(v.p.x-v.at.x,v.p.z-v.at.z),me:v.view.screen(v.p,0),foot:v.view.screen(v.at,0),b:v.view.bearing,arrow,ring:box('#stick'),strip:t?.getClientRects().length ? t.innerText.replace(/\n+/g,' / ') : ''}
       })
       if (w.here) break
       if (!seen) {
         seen=w
-        if (/\bGo\b/.test(w.strip.split(' / ').at(-1))) throw Error('Still a Go: '+w.strip)
+        if (w.go) throw Error('Still a Go: '+w.strip)
         if (!w.arrow && w.m>12) throw Error('No arrow to '+last+' at '+Math.round(w.m)+' m')
         await shot({step:last+'-way',index:0})
       }
       if (was) far+=Math.hypot(w.p[0]-was[0],w.p[1]-was[1])
       still=was && Math.hypot(w.p[0]-was[0],w.p[1]-was[1])<.5 ? still+1 : Math.max(0,still-1)
       was=w.p
-      trace.push(w.p.map(v=>v.toFixed(1)).join()+'@'+(w.arrow?.edge ? 'e'+w.arrow.turn.toFixed(1) : w.arrow ? 'p'+Math.round(w.arrow.x-w.me[0])+','+Math.round(w.arrow.y-w.me[1]) : '-')+'b'+w.b.toFixed(1)+'s'+still) ; if (Date.now()-from>45000+(seen.m)*500 || still>60) { await loose() ; await shot({step:last+'-lost',index:0}) ; throw Error('He does not get on towards '+last+' at '+w.p.map(Math.round)+' for '+w.at.map(Math.round)+' | '+JSON.stringify(w.arrow)+' '+w.strip+' | '+trace.slice(0,25).concat('..',trace.slice(-15)).join(' ')) }
+      trace.push(w.p.map(v=>v.toFixed(1)).join()+'@'+(w.arrow?.edge ? 'e'+w.arrow.turn.toFixed(1) : w.arrow ? 'p'+Math.round(w.arrow.x-w.me[0])+','+Math.round(w.arrow.y-w.me[1]) : '-')+'b'+w.b.toFixed(1)+'s'+still) ; if (Date.now()-from>45000+seen.m*1000 || still>60) { await loose() ; await shot({step:last+'-lost',index:0}) ; throw Error('He does not get on towards '+last+' at '+w.p.map(Math.round)+' for '+w.at.map(Math.round)+' | '+JSON.stringify(w.arrow)+' '+w.strip+' | '+trace.slice(0,25).concat('..',trace.slice(-15)).join(' ')) }
       if (w.arrow && (phone ? w.ring : true)) {
         // (The ground lies flat in the picture: up and down count for more than they look.)
         let a=w.arrow.edge ? Math.atan2(Math.sin(w.arrow.turn)*1.8,Math.cos(w.arrow.turn)) : Math.atan2((w.foot[1]-w.me[1])*1.8,w.foot[0]-w.me[0]) // (the pin hangs over the place: its foot counts)
@@ -250,10 +250,13 @@ async function play(width,height) {
       if (!await page.locator('#mapSearch').isVisible()) await tap('#mapHandle')
       await page.locator('#mapSearch').fill(story.actors[story.start.contact].name || story.name)
       await tap('[data-act="mapfocus extra:story:'+id+'"]')
+      const far=street && await page.evaluate(({x,z,k})=>{ const s=JSON.parse(localStorage.getItem(k)) ; return Math.hypot(s.x*1.25-x,s.z*1.25-z)>30 },{x,z,k:saveKey})
+      if (far) await page.evaluate(()=>{ globalThis.__go=true }) // (from the other side of the city to the contact: the old way, only here)
       await tap('[data-act="storyContact '+id+'"]')
-      if (street) await page.locator('#advance:visible',{hasText:'Talk'}).tap({timeout:20000}) // (he stands beside the contact)
+      if (street && !far) await page.locator('#advance:visible',{hasText:'Talk'}).tap({timeout:20000}) // (he stands beside the contact)
       await page.locator('[data-act="storyStart '+id+'"]').first().waitFor({timeout:45000}) // (the walk there)
       await tap('[data-act="storyStart '+id+'"]')
+      if (far) await page.evaluate(()=>{ globalThis.__go=false })
     }
     progress=Date.now()
     for (let i=0;!closing;i++) {
