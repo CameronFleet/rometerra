@@ -3,6 +3,8 @@ import { shapeOf, globalPoint } from './architecture.js'
 import { regionAt, regionOf, regionNearest, regionWalkable } from './regions.js'
 import { at, bank, terraces, bridgehead, contour, even, xOf, zOf } from './geography.js'
 import { GRID } from './extent.js'
+import { GROUND as WRITTEN, readGround } from './ground-cells.js'
+import { atOnce } from './turns.js'
 import { PLAN } from './city-plan.js'
 import { bayOf } from './house-kit.js'
 import { MAP, SCALE, city, spots, plain, settle } from './extent.js'
@@ -1225,7 +1227,11 @@ if (!PLAN) grade()
 export const nodes = Object.values(sites)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const reach = (s) => s.radius
+// Where one can walk, metre by metre. Working it out takes half a second on a phone, in one go; so build.js writes it down
+// (tools/ground-file.js, from the very lines below), and a page that has it (ground-cells.js) only reads it.
+const GROUND = PLAN && WRITTEN // (the file is the bigger city's)
 const cells = new Uint8Array(WIDE * DEEP).fill(1)
+if (!GROUND) {
 for (const q of water) {
   for (let x = Math.floor(Math.min(q.x, q.X)) - 17; x <= Math.max(q.x, q.X) + 17; x++)
     for (let z = Math.floor(Math.min(q.z, q.Z)) - 17; z <= Math.max(q.z, q.Z) + 17; z++) {
@@ -1255,6 +1261,7 @@ for (const [x, z, w, d] of solids)
   for (let i = Math.ceil(x - w / 2 - 0.4); i <= x + w / 2 + 0.4; i++)
     for (let j = Math.ceil(z - d / 2 - 0.4); j <= z + d / 2 + 0.4; j++) cells[key(i, j)] = 0
 for (const k of turnedCells) cells[k] = 0
+}
 // The yards of the workshops whose people work are open ground (shop-yards.js).
 const working = new Set(), yard = new Set() // (yard: the workshops' own metres; the rest of `working` is ground the crowd leaves free)
 export const atWorkshop = (x, z) => working.has(Math.round(x) * 8192 + Math.round(z)) // (the street's crowd keeps out: art.js crowdGround)
@@ -1268,7 +1275,7 @@ if (PLAN) for (const [id, spots] of Object.entries(kept)) for (const [u, v, r] o
 }
 // Closed to walking on the bigger city's hills: the side walls of the stairs, the terrace walls with their caps and the
 // bank behind them, cliffs, and planted or steep ground. Never a cell of a street or a stair.
-if (PLAN) {
+if (PLAN && !GROUND) {
   const street = (x, z) => [...streetLines.around(x, z, 2)].some((r) => { const t = Math.max(0, Math.min(r.l, (x - r.x) * r.dx + (z - r.z) * r.dz)); return Math.hypot(x - r.x - t * r.dx, z - r.z - t * r.dz) <= r.half })
   // (A great building's own floor stands above the slope under it: Cicero's lookout.)
   const floored = (x, z) => { const o = greatAt(x, z); return !!o && o.height(...within(o, x, z)) !== null }
@@ -1312,22 +1319,34 @@ if (PLAN) {
     }
   }
 }
-export const landmarkCells = new Set() // ground only they block
-for (const o of [...buildings, ...greats])
+// Ground only they block: a bit for each metre.
+let only = new Uint8Array((cells.length >> 3) + 1)
+export const landmarkCells = { has: (x, z) => { const k = key(x, z); return x >= X0 && x <= X1 && z >= Z0 && z <= Z1 && !!only && (only[k >> 3] >> (k & 7)) % 2 === 1 }, clear: () => { only = null } }
+const byLandmark = (k) => { only[k >> 3] |= 1 << (k & 7) }
+if (!GROUND) for (const o of [...buildings, ...greats])
   for (const [x, z] of o.great ? greatCells(o) : solidCells(o))
     if (cells[key(x, z)]) {
       cells[key(x, z)] = 0
-      landmarkCells.add(x + ',' + z)
+      byLandmark(key(x, z))
     }
 // The bank below the Tabularium's terrace falls away at once: where its top is more than a stride under the terrace's edge
 // nobody steps down onto it.
-if (PLAN) {
+if (PLAN && !GROUND) {
   const o = landmark.records, r = Math.ceil(o.reach), high = (x, z) => elevation(x, z) + deck(x, z), under = []
   for (let x = Math.round(o.x) - r; x <= o.x + r; x++)
     for (let z = Math.round(o.z) - r; z <= o.z + r; z++)
       if (cells[key(x, z)] && !deck(x, z) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => cells[key(x + a, z + b)] && deck(x + a, z + b) && high(x + a, z + b) - high(x, z) >= 0.9)) under.push([x, z])
-  for (const [x, z] of under) (cells[key(x, z)] = 0), landmarkCells.add(x + ',' + z)
+  for (const [x, z] of under) (cells[key(x, z)] = 0), byLandmark(key(x, z))
 }
+const closed = [] // open ground with no way to it (few: the numbers of the cells)
+if (GROUND) {
+  cells.set(readGround(GROUND, WIDE, DEEP))
+  for (let k = 0; k < cells.length; k++) if (cells[k] > 1) cells[k] === 2 ? (byLandmark(k), (cells[k] = 0)) : (closed.push(k), (cells[k] = 0))
+}
+// What was closed after the ground was worked out, and before the streets are linked: linkSteps() counts it as open, so what
+// is set down on it changes no route (blockProp).
+let later = [...closed]
+const shutCell = (k) => { cells[k] = 0; later?.push(k) }
 // Water he is swimming in (bathe.js): open(x, z) while he is, or null. Nobody else ever walks there.
 export const flood = { open: null }
 // M3: ground outside the walls (regions.js) has its own grid; the city's is unchanged.
@@ -1356,7 +1375,7 @@ export function blockProp(x, z, w, d, yaw = 0) {
       const i = Math.round(x + u * c + v * s),
         j = Math.round(z - u * s + v * c)
       if (i < X0 || i > X1 || j < Z0 || j > Z1 || !cells[key(i, j)]) continue
-      cells[key(i, j)] = 0
+      shutCell(key(i, j))
       out.push([i, j])
     }
   for (const c of out) touched.push(c)
@@ -1394,7 +1413,7 @@ export function seal() {
           if (!met[k]) (met[k] = 2), list.push([i, j])
         }
       if (free) for (const [i, j] of list) met[key(i, j)] = 1
-      else for (const [i, j] of list) (cells[key(i, j)] = 0), out.push([i, j])
+      else for (const [i, j] of list) shutCell(key(i, j)), out.push([i, j])
     }
   touched.length = 0
   return out
@@ -1432,10 +1451,11 @@ const TILES = Math.ceil(WIDE / 6)
 const first = new Uint32Array(TILES * Math.ceil(DEEP / 6)) // of each tile
 let pieces = 0
 const pieceAt = (k) => (cells[k] ? first[((k / WIDE / 6) | 0) * TILES + (((k % WIDE) / 6) | 0)] + cells[k] - 2 : 0)
-function linkStreets() {
+function* linkStreets() {
   const w = WIDE,
     stack = new Int32Array(36)
-  for (let y = 0, t = 0; y < DEEP; y += 6)
+  for (let y = 0, t = 0; y < DEEP; y += 6) {
+    if (y % 240 === 0) yield 'pause'
     for (let x = 0; x < w; x += 6, t++) {
       const lo = y * w + x,
         hi = Math.min(DEEP, y + 6) * w + x,
@@ -1464,6 +1484,7 @@ function linkStreets() {
           }
         }
     }
+  }
   // Each piece's neighbours, as chains first and then packed together. (Their order changes no route.)
   const last = new Uint32Array(pieces + 1), // its newest link
     degree = new Uint8Array(pieces + 1)
@@ -1479,20 +1500,25 @@ function linkStreets() {
     last[a] = links++
     degree[a]++
   }
-  for (let x = 6; x < w; x += 6)
+  for (let x = 6; x < w; x += 6) {
+    if (x % 300 === 0) yield 'pause'
     for (let i = x; i < cells.length; i += w) {
       const a = pieceAt(i),
         b = pieceAt(i - 1)
       edge(a, b)
       edge(b, a)
     }
-  for (let y = 6; y < DEEP; y += 6)
+  }
+  for (let y = 6; y < DEEP; y += 6) {
+    if (y % 240 === 0) yield 'pause'
     for (let i = y * w; i < (y + 1) * w; i++) {
       const a = pieceAt(i),
         b = pieceAt(i - w)
       edge(a, b)
       edge(b, a)
     }
+  }
+  yield 'pause'
   const from = new Uint32Array(pieces + 2),
     next = new Uint32Array(links - 1)
   for (let v = 0; v <= pieces; v++) {
@@ -1502,14 +1528,26 @@ function linkStreets() {
   return { from, next }
 }
 // The neighbours of piece v: next[from[v]] up to next[from[v + 1] - 1].
-const { from, next } = linkStreets()
-const cell = (x, z) => pieceAt(key(x, z))
-const flows = new Map(),
+// They are linked in steps while the game loads (main.js), or all at once when somebody asks for a way before that.
+let from = null, next = null
+function* linkAll() {
+  for (const k of later) cells[k] = 1
+  ;({ from, next } = yield* linkStreets())
+  for (const k of later) cells[k] = 0
+  later = null
   queue = new Int32Array(pieces + 1)
+}
+const linking = linkAll()
+export function* linkSteps() { while (!linking.next().done) yield 'pause' }
+const linked = () => { if (!from) atOnce(linking) }
+const cell = (x, z) => pieceAt(key(x, z))
+const flows = new Map()
+let queue = null
 // How many street pieces away from the goal each piece is, counted outwards from it only as far as a route asks (the
 // whole of the bigger city took 8 ms on a Mac, on every tap). Going on later gives the same numbers as going all the way.
 let mine = null // whose count is in the queue
 function flow(goal) {
+  linked()
   const g = nearest(goal),
     i = cell(g.x, g.z)
   if (flows.has(i)) return flows.get(i)
@@ -1545,11 +1583,19 @@ function piecesTo(f, to) {
   if (at >= end) f.all = true
   return costs[to]
 }
-const street = flow({ x: 0, z: 3 })
-piecesTo(street, 0) // (no piece is number 0: this counts them all)
-const connected = street.costs
-const closed = [] // (few: the numbers of the cells that line closes)
-for (let i = 0; i < cells.length; i++) if (cells[i] && !connected[pieceAt(i)]) closed.push(i), (cells[i] = 0)
+if (!GROUND) {
+  const street = flow({ x: 0, z: 3 })
+  piecesTo(street, 0) // (no piece is number 0: this counts them all)
+  const connected = street.costs
+  for (let i = 0; i < cells.length; i++) if (cells[i] && !connected[pieceAt(i)]) closed.push(i), (cells[i] = 0)
+}
+// The ground as it is now, for the file (tools/ground-file.js; ground-cells.js says what the numbers mean). To be asked before anything is set down on it.
+export function groundCells() {
+  const out = Uint8Array.from(cells, (v, k) => (v ? 1 : (only[k >> 3] >> (k & 7)) % 2 ? 2 : 0))
+  for (const k of closed) out[k] = 3
+  return out
+}
+export const groundSize = [WIDE, DEEP]
 // The open ground that line just closed, because nobody could walk there: each patch's size and one of its cells, largest
 // first. A big one is a fault in the plan: a yard or a terrace with no way in. (For tests; the game never asks.
 // whole: with all its cells.)

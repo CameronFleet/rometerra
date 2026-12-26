@@ -150,6 +150,7 @@ publicFiles.add('thrift.js') // 22 Dec: what the city holds in memory, and for h
 publicFiles.add('stats-panel.js') // ?stats=1: a readout for a test on a real phone; fetched only then
 publicFiles.add('sunrise.js') // sunrise over Rome while it loads; build.js puts its pictures into it (assets/loading/, made by tools/dawn/ on the branch loading)
 for (const m of ['night', 'dawn']) for (const k of 'RAHEBCD') publicFiles.add(`assets/loading/wide/${m}-${k}.webp`) // the same pictures for a wide window
+publicFiles.add('ground-cells.js') // the bigger city's ground, written down by build.js
 publicFiles.add('turns.js') // the city built in steps, so that the title goes on moving
 publicFiles.add('quest-pill.js') // the followed quest's line over the bottom bar
 publicFiles.add('packed.js') // (reads the large models as text)

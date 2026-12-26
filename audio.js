@@ -54,6 +54,7 @@ export function score(s) {
     }
     if (ctx.state !== 'running') ctx.resume().catch(() => {})
     const took = from && performance.now() - from
+    if (from && globalThis.rome) rome.sound = Math.round(took) // (the report of stats-panel.js)
     if (took > 50) console.info('Opening the sound held the picture up for ' + Math.round(took) + ' ms')
   }
   function note(f, d, v, type = 'sine', delay = 0, end = f, attack = 0.005) {

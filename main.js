@@ -60,7 +60,7 @@ import { createView } from './view.js'
 import { inTurns } from './turns.js'
 import { streaming } from './stream-plan.js'
 import { loadBaked } from './stream-baked.js'
-import { bathOrigin, sites, route, distance, district, nearest, seal, nodes, residents } from './world.js'
+import { bathOrigin, sites, route, distance, district, nearest, seal, nodes, residents, linkSteps } from './world.js'
 import {
   fresh,
   restore,
@@ -260,6 +260,7 @@ if (streaming) await loadBaked()
 let wakeIn = null
 let view
 try {
+  await inTurns(linkSteps())
   view = await inTurns(createView(canvas, s))
   if (stats) stats.mark('city built')
   if (PLAN) await inTurns(mapSteps())
