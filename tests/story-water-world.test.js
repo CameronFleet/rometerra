@@ -1,3 +1,4 @@
+import './old-stage.js'
 import { work } from '../stories/water/rules.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
