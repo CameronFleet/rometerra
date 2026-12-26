@@ -795,7 +795,15 @@ export function* createView(canvas, state) {
     if (!spot) return !same && (duo = null), false
     if (at === 'story' && hallAt(p)) {
       // Indoors the usual picture of the two, but the lens glides there, and his own view comes back when they have done.
-      if (parlour) return true
+      if (parlour) {
+        const now = key && castNow(at, key)
+        if (now && Math.hypot(now.x - talkShot.x, now.z - talkShot.z) > 0.3 && Math.hypot(now.x - p.x, now.z - p.z) < 24 && !faceSeen(camera, camera.position, now, p, at)) {
+          frameRoom(now, p)
+          talkShot.at = at
+          back = { pos: indoorPose.pos.clone(), quat: indoorPose.quat.clone(), left: 1, room: true }
+        }
+        return true
+      }
       const own = [yaw, pitch, zoom]
       if (frameRoom(spot, p)) {
         talkShot.at = at
@@ -879,26 +887,28 @@ export function* createView(canvas, state) {
     duo.quat = probeLens.quaternion.clone()
     return true
   }
-  // Somebody else in a story's talk speaks: is his face in the picture, with nobody's head and no wall before it? If not, the lens
-  // goes softly round to him.
+  // Is his face in this picture, with nobody's head and no wall before it?
+  function faceSeen(lens, eye, spot, p, at) {
+    const free = freeScreen(), head = (q) => new T.Vector3(q.x, feetAt(q.x, q.z) + 1.85, q.z), him = head(spot), on = him.clone().project(lens)
+    const x = (((on.x + 1) / 2) * innerWidth - free.x) / free.w, y = (((1 - on.y) / 2) * innerHeight - free.y) / free.h
+    if (on.z > 1 || x < 0.08 || x > 0.92 || y < 0 || y > 1 || crosses(blockers, eye, him, 0.1)) return false
+    const way = him.clone().sub(eye), far = way.length(), to = new T.Vector3()
+    return ![p, ...around(at).filter((q) => Math.hypot(q.x - spot.x, q.z - spot.z) > 0.3)].some((q) => {
+      to.copy(head(q)).sub(eye)
+      const along = to.dot(way) / far
+      return along > 0.3 && along < far - 0.3 && to.addScaledVector(way, -along / far).length() < 0.42
+    })
+  }
+  // Somebody else in a story's talk speaks whose face can't be seen: the lens goes softly round to him.
   function lookRound(key, p) {
     const spot = castNow(duo.at, key)
     if (!spot || (spot.x === duo.spot.x && spot.z === duo.spot.z) || Math.hypot(spot.x - p.x, spot.z - p.z) > 24) return
     facing = Math.atan2(spot.x - p.x, spot.z - p.z)
     if (!duo.eye) return void (duo.spot = spot)
-    const free = freeScreen(), head = (q) => new T.Vector3(q.x, feetAt(q.x, q.z) + 1.85, q.z), him = head(spot), on = him.clone()
     probeLens.position.copy(duo.eye)
     probeLens.quaternion.copy(duo.quat)
     probeLens.updateMatrixWorld(true)
-    on.project(probeLens)
-    const x = (((on.x + 1) / 2) * innerWidth - free.x) / free.w, y = (((1 - on.y) / 2) * innerHeight - free.y) / free.h
-    const way = him.clone().sub(duo.eye), far = way.length(), to = new T.Vector3()
-    const covered = [p, ...around(duo.at).filter((q) => Math.hypot(q.x - spot.x, q.z - spot.z) > 0.3)].some((q) => {
-      to.copy(head(q)).sub(duo.eye)
-      const along = to.dot(way) / far
-      return along > 0.3 && along < far - 0.3 && to.addScaledVector(way, -along / far).length() < 0.42
-    })
-    if (on.z < 1 && x > 0.08 && x < 0.92 && y > 0 && y < 1 && !covered && !crosses(blockers, duo.eye, him, 0.1)) return
+    if (faceSeen(probeLens, duo.eye, spot, p, duo.at)) return
     duo.spot = spot
     duo.key = null
   }
