@@ -58,6 +58,8 @@ export const script = {
     judge: { name: 'Cornelia', look: 'vestal:cornelia', stays: at => at >= 160 ? { x: -258, z: -8 } : null },
     girl: { name: 'Girl', look: 'vestal:girl', size: .86, stays: at => at < 120 ? { x: 39, z: 70.4 } : 'with' },
     relay: { name: 'Water girl', look: 'vestal:helper', size: .92, wear: withJar, stays: () => ({ x: -13, z: 98.2 }) },
+    // (The jars go from hand to hand all the way from the Camenae: she has the next one.)
+    tender: { name: 'Woman with a jar', look: 'nia:tender', wear: withJar, stays: () => ({ x: -10.6, z: 97.6 }) },
     miller: { name: 'Miller', look: 'fuller:miller', stays: () => ({ x: -3.5, z: 68 }) },
     livia: { name: 'Livia', city: 'livia' },
   },

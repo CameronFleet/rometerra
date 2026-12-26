@@ -1,7 +1,7 @@
 // Nine Black Beans in the real city (stories/street.js plays it), all of it outside the Esquiline gate, round the fuller's house and the
 // shrine at the pits. Everything Cameron may want changed about it is here: who stands where, what they say, what there is to do.
 // The steps, the pay and the saves are in rules.js and stay as they are.
-import { CylinderGeometry, SphereGeometry } from 'three'
+import { DoubleSide, CylinderGeometry, SphereGeometry } from 'three'
 import { box, group, shape } from '../parts/props.js'
 import { definition } from '../parts/bout.js'
 import { guest, robbers } from './fights.js'
@@ -20,21 +20,26 @@ function bout(spec, health, phases, bite) {
   const def = definition({ ...spec, phases, opponents: health.map((max, i) => ({ ...spec.opponents[i], max })) })
   return Object.assign(def, { flee: 10, radius: 6, bite })
 }
-// The Ninth Guest wears a sheet until somebody has had a fight with him.
+// The Ninth Guest wears a sheet until somebody has had a fight with him. He is a stout man, so under it only his legs are drawn: they
+// walk below the hem, nothing else of him can come through.
 function sheeted(fig) {
-  const linen = shroud(fig.g, { h: 2.85, r: .5, hem: .95, sleeves: true, color: 0xb3c9dd })
+  const linen = shroud(fig.g, { h: 2.4, r: .5, hem: .66, sleeves: true, color: 0xb3c9dd })
+  linen.position.y = .45
+  fig.body.visible = false
   const move = fig.move
   let last
   fig.move = (t, dt, walk) => {
-    if (last !== undefined && t - last > 4) linen.visible = false
+    if (last !== undefined && t - last > 4) { linen.visible = false; fig.body.visible = true }
     last = t
     linen.sleeves.forEach((arm, i) => arm.rotation.z = (i ? 1 : -1) * (.7 + .35 * Math.sin(t * 2.2 + i)))
     move(t, dt, walk)
   }
 }
 const wet = ({ body }) => { // the robbers' loot: his good linen over the shoulder
-  const cape = box(body, colours.sheet, 0, 1.05, -.36, .72, .95, .05)
-  cape.rotation.x = .1
+  // (Bent round his back, a hand's breadth outside his own cloak; his purse hangs over it.)
+  const cape = shape(body, new CylinderGeometry(.36, .55, .82, 12, 1, true, Math.PI - .95, 1.9), colours.sheet, 0, 1.02, 0)
+  cape.material.side = DoubleSide
+  cape.scale.x = 1.25
 }
 const tablet = g => { const s = stone(g, 0, 1.45, 0); s.scale.setScalar(1.35); box(g, 0xcdbb9b, 0, .1, -.1, 2.7, .2, 1.1) }
 // The cloth still on the stone, both faces come through.

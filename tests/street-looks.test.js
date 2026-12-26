@@ -64,3 +64,37 @@ test('what he carries and his size go with him into the fight', async () => {
   assert.match(read('stories/street.js'), /dress\(fig, i\)/)
   assert.match(read('arena-view.js'), /opts\.dress\?\.\(r, e\.i\)/)
 })
+test('nothing of a man comes through the sheet he hides under, but he walks on his own feet', async () => {
+  const T = await import('three'), { person } = await import('../stories/parts/props.js')
+  let sheets = 0
+  for (const [id, script] of stories) for (const [key, q] of Object.entries(script.people)) {
+    if (!q.sheds) continue
+    sheets++
+    const fig = person(new T.Group(), q.look, 0, 0), own = [], sheet = [], low = { y: 9, moved: new Set() }
+    fig.g.traverse((o) => o.isMesh && own.push(o))
+    q.wear(fig)
+    fig.g.traverse((o) => { if (o.isMesh && !own.includes(o)) { sheet.push(o); for (const m of [o.material].flat()) m.side = T.DoubleSide } })
+    const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true }
+    const ray = new T.Raycaster(), p = new T.Vector3(), box = new T.Box3()
+    for (let i = 0; i < 60; i++) { // he stands, then he walks
+      if (i > 12) fig.g.position.z += 0.09
+      fig.move(i * 0.03, 0.03, i > 12)
+      if (i % 4) continue
+      fig.g.updateMatrixWorld(true)
+      box.makeEmpty(); for (const o of sheet) box.expandByObject(o)
+      const hem = box.min.y + 0.06 // (its folds hang unevenly)
+      for (const o of own.filter(shown)) for (let k = 0, at = o.geometry.attributes.position; k < at.count; k += 5) {
+        p.fromBufferAttribute(at, k).applyMatrix4(o.matrixWorld)
+        low.y = Math.min(low.y, p.y)
+        if (p.y < hem) { low.moved.add((p.z - fig.g.position.z).toFixed(1)); continue }
+        const out = new T.Vector3(p.x, 0, p.z - fig.g.position.z).normalize()
+        ray.set(p, out); ray.far = 3
+        assert.ok(ray.intersectObjects(sheet, false).length, `${id}, ${key}: something comes through the sheet at ${p.toArray().map((n) => n.toFixed(2))}`)
+      }
+    }
+    assert.ok(low.y < 0.1 && low.moved.size > 5, id + ', ' + key + ': no feet under it, or they do not walk')
+    fig.move(20, 0.03, false) // after the fight
+    assert.ok(own.every(shown) && !sheet.some(shown), id + ', ' + key + ': the sheet is off and the whole man is there again')
+  }
+  assert.ok(sheets)
+})
