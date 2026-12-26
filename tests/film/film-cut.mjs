@@ -16,7 +16,7 @@ for (const [ms, kind, line = ''] of rows) {
 }
 // (A flicker between two pieces of one kind belongs to them.)
 for (let i = parts.length - 2; i > 0; i--) if (parts[i].to - parts[i].from < .35 && parts[i].kind !== 'talk' && parts[i - 1].kind === parts[i + 1].kind && parts[i - 1].kind !== 'talk') (parts[i - 1].to = parts[i + 1].to), parts.splice(i, 2)
-const first = parts.findIndex(q => q.kind === 'talk'), cuts = []
+const first = parts.findIndex(q => q.kind !== 'walk'), cuts = []
 const length = () => cuts.reduce((n, c) => n + (c.to - c.from) / c.speed, 0)
 // (Longer than two and a half minutes: less of each fight.)
 for (const share of [1, .65, .45]) {
