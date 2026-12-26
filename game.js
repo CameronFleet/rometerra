@@ -3,7 +3,7 @@ import { LIVE, MAP } from './extent.js'
 import { openFile } from './mapsave.js'
 import { jobs } from './jobs.js'
 import { equipment, newKit, validKit } from './kit.js'
-import { mission } from './chronicle.js'
+import { mission, dispatch } from './chronicle.js'
 import { cleanLegion } from './legion.js'
 import { cleanViae } from './viacard.js'
 import { unwall } from './savespot.js' // 22 Dec: new walls never cost a save
@@ -396,7 +396,7 @@ export function restore(raw, fallback = fresh()) {
       w.trust === w.decisions.filter((v) => v === 0).length &&
       w.decisions.length === Math.floor(w.index / 8) &&
       w.decisions.every((v) => v === 0 || v === 1) &&
-      (!w.board || validBoard(w.board, mission(s))) &&
+      (!w.board || validBoard(w.board, dispatch(s))) &&
       Number.isInteger(s.x) &&
       Number.isInteger(s.z) &&
       walkable(s.x, s.z) &&
@@ -675,6 +675,7 @@ export function task(s, id = s.track) {
   if ((id === 'main' && !isOpen(s, 'grain')) || (id === 'watch' && !isOpen(s, 'feud'))) return
   if (id === 'watch') {
     const m = mission(s)
+    if (!m && arguments.length === 1 && resting(s, 'feud')) return order(s)
     return m
       ? [m.site, m.c[0], m.name + ' · ' + sites[m.site].name, m.c[2], 'Enter', m.need, m.pay]
       : undefined

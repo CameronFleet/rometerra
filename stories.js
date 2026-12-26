@@ -291,10 +291,10 @@ const chapters = [
     'Measure what’s left|Unpick the hem|Save the winter wool|Search the costumes|Compare dyes|Find porters|Open the bundles|Pick a neutral colour',
   ],
   [
-    'I took bets on a horse called Certainty. Then I took one myself.',
+    'I sold hay to a horse called Certainty. He came in after the hay.',
     'My condolences.',
     'circus horses',
-    'Find the betting book|Check the rail|Question the patron|Read the paint|Watch the final turn|Walk the horses|Help the groom|Settle the bets',
+    'Find the lap book|Check the rail|Question the patron|Read the paint|Watch the final turn|Walk the horses|Help the groom|Settle the race',
   ],
   [
     'The accounts balance. That’s how I know they’re forged.',
@@ -497,14 +497,14 @@ const banter = [
     'Half a vat of dye remains.~For once I’ll let the street finish the batch.',
   ],
   [
-    '~Keep them. I took odds on grief as well.',
+    '~Keep them. Grief has a stall of its own.',
     'My book’s missing from the rail.~The horse. Your money’s already gone.',
     'I sold the rail seats twice.~Only the ones with money on them.',
-    'My patron’s colours are dripping.~At six to one I’d settle for a brisk walk.',
-    'One bend to go.~Double the odds. He’s going round again.',
+    'My patron’s colours are dripping.~I’d settle for a brisk walk.',
+    'One bend to go.~So he says. He’s going round again.',
     'The groom says he’s sound.~He’d come second to the groom.',
-    'My man fell off at the start.~Two to one he missed the horse on purpose.',
-    'Time to pay the winners.~Your credit’s good. Your judgement keeps me fed.',
+    'My man fell off at the start.~I think he missed the horse on purpose.',
+    'Time to pay the grooms.~Your credit’s good. Your judgement keeps me fed.',
   ],
   [
     '~Two columns agree to the last as. Nobody here can do that.',

@@ -5,7 +5,7 @@
 //   s.quests[id] = { at: stepIndex, done?: true, flags?: { [stepId]: choice } }
 //   s.flags (global story flags), s.unlocks, s.papers, s.rep, s.dignitas, s.calendar
 // See docs/QUESTS.md for the schema.
-import { useQuests, view, knownAs, credits, resting, promote, validTitle, trailPaid } from './stories/old.js'
+import { useQuests, view, knownAs, credits, resting, promote, validTitle, trailPaid, feudTiers } from './stories/old.js'
 import { items, pay } from './game.js'
 import { equipment } from './kit.js'
 import { level } from './xp.js'
@@ -28,7 +28,8 @@ export const tierDignitas = { none: 0, Tiro: 1, Miles: 2, Optio: 3, Centurio: 4,
 useQuests(registry, tierDignitas)
 export const stepTypes = ['talk', 'reach', 'item', 'minigame', 'boss', 'choose', 'card', 'scene', 'cutscene']
 // M2 (W7): chapters of The Feud finished (eight dispatches each), for requires.feud.
-export const feudChapters = (s) => Math.floor((s.watch?.index || 0) / 8)
+// The story that replaces it counts by its own tiers, and while it can be played it keeps no other quest shut.
+export const feudChapters = feudTiers
 const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
 // Lines may carry a history tag, '[H:key] text' (key in FACTS.md); shown without it.
 export const plainLine = (line) => String(line).replace(/^\[H(:[\w-]+)?\]\s*/, '')
@@ -52,7 +53,7 @@ export function missing(s, q, reg = registry) {
     out.push({ kind: 'date', need: r.date, text: 'From ' + dateLabel(r.date).english })
   for (const k of r.open || []) if (!isOpen(s, k)) out.push({ kind: 'open', id: k, text: 'Not yet open' })
   // M2 (W7): The Feud's chapters (spec: 1.4 needs Feud ch. 1). The Feud must be open too.
-  if (r.feud && (feudChapters(s) < r.feud || !isOpen(s, 'feud')))
+  if (r.feud && !knownAs('feud') && (feudChapters(s) < r.feud || !isOpen(s, 'feud')))
     out.push({ kind: 'feud', need: r.feud, text: 'The Feud, chapter ' + r.feud })
   return out
 }
@@ -239,7 +240,7 @@ function finishQuest(s, id, reg) {
 }
 // Legacy Act I progress counts towards Dignitas: the grain story is a Tiro quest
 // and each finished Feud chapter is worth 1 (spec §6.1, Act I = 13).
-export const legacyDignitas = (s) => (s.choice || trailPaid(s, 'main', 6) ? 1 : 0) + Math.floor((s.watch?.index || 0) / 8)
+export const legacyDignitas = (s) => (s.choice || trailPaid(s, 'main', 6) ? 1 : 0) + feudTiers(s)
 export const dignitas = (s) => (s.dignitas || 0) + legacyDignitas(s)
 // How many other quests list this one as a requirement (for the recommended order).
 const opens = (id, reg) => Object.values(reg).filter((q) => q.requires?.quests?.includes(id)).length

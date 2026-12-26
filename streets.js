@@ -1,5 +1,6 @@
 import { mission, count } from './chronicle.js'
 import { has, level, isOpen } from './game.js'
+import { feudPaid, feudTier } from './stories/old.js'
 const neighbors = (p) =>
   [p - 6, p + 1, p + 6, p - 1].filter(
     (q) => q >= 0 && q < 42 && (Math.abs(q - p) === 6 || Math.floor(q / 6) === Math.floor(p / 6)),
@@ -230,7 +231,10 @@ export function turn(s, input) {
   if (!b.goals.length && (!b.clear || !b.enemies.length)) b.log = 'Gate open · Head for the green arrow.'
   return true
 }
+// A dispatch the story The Feud has paid for: one of the seven it tells again, or a board it settled.
+export const settled = (s) => feudPaid(s, 'old-' + (s.watch.index + 1)) || feudPaid(s, 'fee-' + (s.watch.index + 1))
 export function payment(s) {
+  if (settled(s)) return 0
   const m = mission(s),
     b = s.watch.board
   return level(s.xp.Streetwise) + Math.max(4, m.pay - Math.max(0, (b.hints || 0) - level(s.xp.Scribing)))
@@ -238,7 +242,9 @@ export function payment(s) {
 export function settle(s, choice) {
   const w = s.watch,
     b = w.board,
-    m = mission(s)
+    m = mission(s),
+    paid = settled(s),
+    gift = feudPaid(s, 'old-' + (w.index + 1)) // (its tonic and its purse went out with the board)
   if (!b || !won(b) || b.hp === 0 || !has(s, m.need) || ![0, 1].includes(choice)) return false
   for (const [k, n] of Object.entries(m.need)) {
     s.bag[k] -= n
@@ -248,24 +254,27 @@ export function settle(s, choice) {
     w.decisions.push(choice)
     if (!choice) {
       w.trust++
-      s.bag.tonic = (s.bag.tonic || 0) + 1
+      if (!gift) s.bag.tonic = (s.bag.tonic || 0) + 1
     }
   }
-  const reward = payment(s) + (choice && m.leg === 7 ? 45 : 0)
+  const reward = payment(s) + (choice && m.leg === 7 && !gift ? 45 : 0)
   s.gold += reward
-  s.xp.Streetwise += 16
-  if (b.tiles) s.xp.Scribing += 30
-  else s.xp.Brawling += 10
+  if (!paid) {
+    s.xp.Streetwise += 16
+    if (b.tiles) s.xp.Scribing += 30
+    else s.xp.Brawling += 10
+  }
+  const taught = m.leg === 7 && feudTier(s, m.chapter + 1) // (the same training, paid as a tier of the story)
   w.turns += b.turn
   w.board = null
   w.index++
   // The first two completed patrol circuits supply a belt and a throwing set.
   const prize = w.index === 8 ? 'cingulum' : w.index === 16 ? 'pilum' : null
-  const earned = prize && !s.kit.owned.includes(prize)
+  const earned = prize && !s.kit.owned.includes(prize) && !feudPaid(s, prize)
   if (earned) s.kit.owned.push(prize)
   // M2 (W7): the Feud's chapter-end award (docs/PROGRESSION.md §4, the M0 table), paid as a
   // chapter's last dispatch is settled. Chapters finished before M2 are not paid back.
-  const award = m.leg === 7 ? feudAward(w.index / 8) : null
+  const award = m.leg === 7 && !taught ? feudAward(w.index / 8) : null
   if (award) for (const [k, n] of Object.entries(award)) s.xp[k] += n
   if (w.index === count) s.track = s.step < 7 && isOpen(s, 'grain') ? 'main' : 'orders'
   return 'Street secured · ' + w.index + ' / ' + count + (earned ? ' · New ' + prize : '') + (award ? ' · Chapter ' + w.index / 8 + ' closed · ' + Object.entries(award).map(([k, n]) => '+' + n + ' ' + k).join(' ') : '')

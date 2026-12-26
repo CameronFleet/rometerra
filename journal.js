@@ -1,13 +1,13 @@
 // The Quests page (design A, Cameron, 24 Dec 2026): one line to a quest, by story line, its state told by colour and by shape; four buttons
 // that are key and count: a tap on Started, Ready or Locked shows only those, Hide done puts the finished ones away; and a page to each quest. quests-view.js keeps the engine's side (what a step says, where it is)
 // and draws this. Pure but for journal(): rows() and groups() are tested in node. The errands are on the map (errands.js).
-import { view } from './stories/old.js'
+import { view, hasPost } from './stories/old.js'
 import * as Q from './quests.js'
 import { quests as registry, series } from './quests/index.js'
 import { questStatus, requirements, startStep, unlockedBy } from './quest-status.js'
 import { dateLabel } from './calendar.js'
 import { isOpen } from './game.js'
-import { mission, chapters, count } from './chronicle.js'
+import { mission, dispatch, chapters, count } from './chronicle.js'
 import { isTracked } from './quest-pill.js'
 import { legionDone, nextStep, beats } from './legion.js'
 import { finished } from './errands.js'
@@ -26,6 +26,7 @@ export const mark = {
 }
 // The Feud is told by its dispatches (chronicle.js), not by the quest engine, but it opens Letters for Formiae: it stands among the quests.
 export function feudStatus(s) {
+  if (Q.resting(s, FEUD)) return 'done'
   if (!isOpen(s, 'feud')) return 'locked'
   if (!mission(s)) return 'done'
   return s.watch.index || s.watch.board ? 'active' : 'ready'
@@ -47,10 +48,11 @@ export function rows(s, reg = registry) {
     const status = questStatus(s, q, reg)
     return { id: q.id, name: q.name, group: q.series, status, date: q.date || 0, then: q.dayOrder || 0, need: status === 'locked' ? need(s, q, reg) : '', step: status === 'active' ? Q.current(s, q.id, reg) : status === 'ready' ? startStep(q) : null }
   })
-  const by = unlockedBy('feud', reg)
-  if (by) {
+  const by = unlockedBy('feud', reg), told = Q.resting(s, FEUD)
+  // Told by its story now: what stays here is the old record and the courier posts, once there is any.
+  if (by && (!told || Q.feudChapters(s) || s.watch.index)) {
     const status = feudStatus(s)
-    out.push({ id: FEUD, name: 'The Feud', group: by.series, status, date: by.date || 0, then: 0.5, need: status === 'locked' ? 'needs ' + by.name : '', step: ['active', 'ready'].includes(status) ? { at: mission(s).site } : null })
+    out.push({ id: FEUD, name: told ? 'Courier posts' : 'The Feud', group: by.series, status, date: by.date || 0, then: 0.5, need: status === 'locked' ? 'needs ' + by.name : '', step: ['active', 'ready'].includes(status) ? { at: mission(s).site } : null })
   }
   for (const o of finished(s)) out.push({ id: 'story-' + o.id, name: o.name, group: 'stories', status: 'done', date: 0, then: 0, need: '', step: null })
   return out
@@ -64,7 +66,7 @@ export function groups(s, reg = registry) {
   return [...by.values()].sort((a, b) => a.order - b.order).map((g) => ({ ...g, rows: g.rows.sort((a, b) => a.date - b.date || a.then - b.then) }))
 }
 // Is this the line over the bottom bar now?
-export const tracked = (s, id) => isTracked(s) && (id === FEUD ? !s.focus && !s.errand && s.track === 'watch' && isOpen(s, 'feud') : s.focus === 'q:' + id)
+export const tracked = (s, id) => isTracked(s) && (id === FEUD ? !s.focus && !s.errand && s.track === 'watch' && isOpen(s, 'feud') && !Q.resting(s, FEUD) : s.focus === 'q:' + id)
 
 // ---- Whether the finished ones are put away: remembered on the phone, never in the save. They aren't, at first.
 // The value: 'done', and (after a +) the quests already done when Done was, so that one finished since is told of.
@@ -216,18 +218,18 @@ export function journal(ctx) {
   // The Feud's page: like any other, with what is its own below.
   function feud() {
     const status = feudStatus(s), m = mission(s), F = ctx.feud(), by = unlockedBy('feud', reg)
-    let out = head(status, 'The Feud', [by && series[by.series]?.name, { active: 'In progress', ready: 'Ready', locked: 'Locked', done: 'Done' }[status], m ? 'Part ' + (m.chapter + 1) + ' of ' + chapters.length : ''])
+    let out = head(status, Q.resting(s, FEUD) ? 'Courier posts' : 'The Feud', [by && series[by.series]?.name, { active: 'In progress', ready: 'Ready', locked: 'Locked', done: 'Done' }[status], m ? 'Part ' + (m.chapter + 1) + ' of ' + chapters.length : ''])
     if (status === 'locked') out += '<h3>What it needs</h3><ul class="reqs"><li class="no"><i aria-hidden="true">✕</i>Finish ' + esc(by.name) + '</li></ul>'
     else if (m) out += next('Next:', m.name, placeLine({ at: m.site })) + three(btn('Go', F.go, true), btn('Map', 'm1 map ' + FEUD), tracked(s, FEUD) ? btn('Untrack', 'untrack') : btn('Track', 'track watch')) + F.supplies
-    else out += '<p class="jv">' + F.over + '</p>'
-    if (status !== 'locked') {
-      const past = Array.from({ length: s.watch.index }, (_, i) => mission({ watch: { index: i } }).name)
+    else if (!Q.resting(s, FEUD)) out += '<p class="jv">' + F.over + '</p>'
+    if (status !== 'locked' && (s.watch.index || !Q.resting(s, FEUD))) {
+      const past = Array.from({ length: s.watch.index }, (_, i) => dispatch({ watch: { index: i } }).name)
       out += '<h3>Dispatches · ' + s.watch.index + ' of ' + count + '</h3>'
       if (m) out += '<p><b>' + esc(m.c[0]) + '</b> · Stop ' + (m.leg + 1) + ' of 8</p>' + (F.text ? '<p>' + F.text + '</p>' : '')
       if (past.length) out += '<details><summary>Delivered · ' + past.length + '</summary><p>' + past.map((t) => '✓ ' + esc(t)).join('<br>') + '</p></details>'
       if (s.watch.decisions.length) out += '<details><summary>Decisions · ' + s.watch.decisions.length + '</summary>' + s.watch.decisions.map((v, i) => '<h4>' + esc(chapters[i][0]) + '</h4><p>' + chapters[i][8 + v] + '</p>').join('') + '</details>'
     }
-    return out + actions(btn('Courier posts · ' + s.posts.length + ' of 12', 'posts') + btn('History', 'history')) + (Object.values(reg).some((q) => q.requires?.feud) ? '<h3>This opens</h3>' + Object.values(reg).filter((q) => q.requires?.feud).map((q) => line(q.id)).join('') : '')
+    return out + actions(btn('Courier posts · ' + Array.from({ length: 12 }, (_, i) => hasPost(s, i)).filter(Boolean).length + ' of 12', 'posts') + btn('History', 'history')) + (Object.values(reg).some((q) => q.requires?.feud) ? '<h3>This opens</h3>' + Object.values(reg).filter((q) => q.requires?.feud).map((q) => line(q.id)).join('') : '')
   }
   function story(id) {
     const o = finished(s).find((x) => x.id === id)

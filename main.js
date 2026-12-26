@@ -7,7 +7,7 @@ import { text as sliceText } from './quests/text-slice.js' // M1 hook: the First
 import { cinema, flights } from './flyovers.js'
 import { replaceSave } from './game.js'
 import { stageFrame } from './stories/ctx.js'
-import { prepare as prepareWages, playable, reportUnavailable } from './stories/old.js'
+import { prepare as prepareWages, playable, reportUnavailable, hasPost } from './stories/old.js'
 import { read as journalSeen } from './journal.js' // (whether he has put the finished ones away)
 import { on as storySwitches } from './stories/switch.js'
 import { opening as openingStory } from './stories/opening.js'
@@ -882,7 +882,7 @@ function xpbar(xp) {
 }
 function direction(t = task(s)) {
   const req = nextSupply(s, t[5] || {})
-  if (s.track === 'watch') return feud.nextLabel(s, mission(s))
+  if (s.track === 'watch' && mission(s)) return feud.nextLabel(s, mission(s))
   if (!req) return t[2]
   const [site, k, training] = req
   return (
@@ -2844,7 +2844,7 @@ function act(value) {
     if (change(() => charter(s, +k))) close()
     return
   }
-  if (a === 'ride' && s.posts.includes(+k)) {
+  if (a === 'ride' && hasPost(s, +k)) {
     const dest = sites[posts[k][1]],
       routeTo = route(p, dest)
     if (!routeTo) return notify('No clear road')
@@ -2887,7 +2887,7 @@ function act(value) {
   if (a === 'advance' && trackedExtra(s))
     return travel(s.focus === 'bath' ? realGoal() : trackedExtra(s)[1])
   if (a === 'advance' && s.errand) return travel(destination(s))
-  if (a === 'advance') return act(s.track === 'watch' ? 'guide' : 'visit ' + s.track)
+  if (a === 'advance') return act(s.track === 'watch' && mission(s) ? 'guide' : 'visit ' + s.track)
   if (a === 'guide') {
     delete s.focus
     if (s.errand) s.parked = s.errand

@@ -2,7 +2,7 @@ export const on = {
   post: true,
   breakfast: false,
   saturn: true,
-  feud: false,
+  feud: true,
   water: true,
   widow: true,
   jupiter: true,
