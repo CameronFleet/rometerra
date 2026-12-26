@@ -169,7 +169,9 @@ async function play(width,height) {
         if (!w.arrow && w.m>12) throw Error('No arrow to '+last+' at '+Math.round(w.m)+' m')
         await shot({step:last+'-way',index:0})
       }
-      if (was) far+=Math.hypot(w.p[0]-was[0],w.p[1]-was[1])
+      // (On a busy machine he looks too seldom for running: then he walks.)
+      const step=was ? Math.hypot(w.p[0]-was[0],w.p[1]-was[1]) : 0
+      far+=step
       still=was && Math.hypot(w.p[0]-was[0],w.p[1]-was[1])<.5 ? still+1 : Math.max(0,still-1)
       was=w.p
       trace.push(w.p.map(v=>v.toFixed(1)).join()+'@'+(w.arrow?.edge ? 'e'+w.arrow.turn.toFixed(1) : w.arrow ? 'p'+Math.round(w.arrow.x-w.me[0])+','+Math.round(w.arrow.y-w.me[1]) : '-')+'b'+w.b.toFixed(1)+'s'+still) ; if (Date.now()-from>45000+seen.m*1000 || elapsed()>268 || still>60) { await loose() ; await shot({step:last+'-lost',index:0}) ; throw Error('He does not get on towards '+last+' at '+w.p.map(Math.round)+' for '+w.at.map(Math.round)+' | '+JSON.stringify(w.arrow)+' '+w.strip+' | '+trace.slice(0,25).concat('..',trace.slice(-15)).join(' ')) }
@@ -180,7 +182,7 @@ async function play(width,height) {
         if (still>3) { if (still%8===4) { side=-side ; nudges++ } ; a+=side*(still>20 ? 1.9 : 1.1) }
         if (phone) {
           if (!held || Math.hypot(ring.x-w.ring.x,ring.y-w.ring.y)>3) { await loose() ; ring=w.ring ; await page.mouse.move(ring.x,ring.y) ; await page.mouse.down() ; held=true }
-          const push=w.m<5 ? 20 : 44 // (close by he goes slowly)
+          const push=w.m<5 || step>1.7 ? 20 : 44 // (close by he goes slowly)
           await page.mouse.move(ring.x+Math.cos(a)*push,ring.y+Math.sin(a)*push)
         } else {
           const want=new Set() ; if (Math.cos(a)>.38) want.add('d') ; if (Math.cos(a)<-.38) want.add('a') ; if (Math.sin(a)<-.38) want.add('w') ; if (Math.sin(a)>.38) want.add('s')

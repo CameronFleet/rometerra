@@ -30,6 +30,7 @@ test('the real city: following the arrow alone leads to every place of every sto
   const { journey } = await import('../roads.js'), { walkable } = await import('../world.js'), { on } = await import('../stories/switch.js'), { worldOf } = await import('../barge.js')
   const lost = []
   let walks = 0, tries = 0
+  const places = []
   for (const id of Object.keys(on)) {
     const { story } = await import('../stories/' + id + '/story.js')
     let a = story.places[story.start.place]
@@ -44,18 +45,18 @@ test('the real city: following the arrow alone leads to every place of every sto
       for (let i = 0; i < 4000 && Math.hypot(p.x - b.x, p.z - b.z) > (b.radius ?? 1.5) + 0.3; i++) {
         const q = seen
         seen = w.aim(p, b, (now += 150)) || b
-        // (Two seconds in one place: like anybody he tries a little to the side.)
-        if (i % 14 === 13) { if (Math.hypot(p.x - stood.x, p.z - stood.z) < 4 && Math.hypot(p.x - b.x, p.z - b.z) > 5) (aside = 4), (side = -side), tries++; stood = p }
+        // (Two seconds in one place are counted. Nobody helps him out here.)
+        if (i % 14 === 13) { if (Math.hypot(p.x - stood.x, p.z - stood.z) < 4 && Math.hypot(p.x - b.x, p.z - b.z) > 5) (aside = +(process.env.WAY_ASIDE ?? 0)), (side = -side), tries++, places.push(id + ' ' + step.id + ' at ' + Math.round(p.x) + ',' + Math.round(p.z)); stood = p }
         const h = Math.atan2(q.x - p.x, q.z - p.z) + (aside-- > 0 ? side * 1.2 : 0)
         // (The same step as the stick's: against a wall he slides along it. Close by he goes slowly.)
-        p = { ...p, ...stickStep(p, { x: Math.sin(h), z: Math.cos(h) }, Math.hypot(p.x - b.x, p.z - b.z) < 5 ? 0.6 : 1.5, walkable) }
+        p = { ...p, ...stickStep(p, { x: Math.sin(h), z: Math.cos(h) }, Math.hypot(p.x - b.x, p.z - b.z) < 5 ? 0.6 : +(process.env.WAY_STEP ?? 1.5), walkable) }
       }
       const left = Math.hypot(p.x - b.x, p.z - b.z)
       if (left > (b.radius ?? 1.5) + 0.3) lost.push(id + ' ' + step.id + ': ' + Math.round(left) + ' of ' + Math.round(all) + ' m left at ' + Math.round(p.x) + ',' + Math.round(p.z))
       a = b
     }
   }
-  console.log(walks + ' walks by the arrow alone, ' + tries + ' times held up by a wall')
+  console.log(walks + ' walks by the arrow alone, ' + tries + ' times held up by a wall ' + places.join('; '))
   assert.deepEqual(lost, [])
-  assert.ok(tries < 40, 'held up too often: ' + tries)
+  assert.ok(tries < 4, 'held up too often: ' + tries)
 })

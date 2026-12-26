@@ -780,10 +780,11 @@ body[data-story-wait] :is(#notice, #stamp, #questCard, #dispatch, #mpLog),
 body[data-story-here] :is(#counter, #skillAct, #vowChoose, #skillsHud, #callout, #encounter, #viaCard),
 body:is([data-story=scene], [data-story=ring], [data-story=retry], [data-story=hands]:not([data-story-room])) > :not(#world, #storyCaption, script, style),
 body[data-story-room]:not([data-story-way]) > :not(#world, #storyCaption, #veil, script, style),
-body[data-story-way] > :not(#world, #storyCaption, #veil, #stick, #bearing, script, style),
 body[data-story=street] > :not(#world, #turf, #health, #fieldEat, #questFight, script, style) {
   display: none !important;
 }
+/* In a room, and not there yet: he walks on by himself, so the stick and the arrow stay. */
+body[data-story-way] > :not(#world, #storyCaption, #veil, #stick, #bearing, script, style) { display: none !important }
 body:is([data-story=scene], [data-story=ring], [data-story=retry], [data-story=hands]) #storyCaption:where(:not([hidden])) {
   display: flex;
   position: fixed;

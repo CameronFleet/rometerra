@@ -2,11 +2,12 @@
 // walks him there any more (Cameron, 26 Dec 2026). Pure: tested in node.
 import { lineClear, lookAhead } from './movement.js'
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
-export const AHEAD = [16, 12, 8, 6, 4, 3, 2], // how far along the way he is shown: the furthest of these that he can walk to in a straight line, or else its next corner
+export const AHEAD = [16, 12, 8, 6, 4, 3, 2], // how far along the way he is shown: the furthest of these that he can walk to in a straight line
+  JOIN = 14, // metres on, where a short way from beside it joins the way again
   OFF = 7 // metres beside the way before it is worked out anew
 // open(x, z): is that metre free to walk?
 export function wayfinder(journey, open) {
-  let to = null, way = null, at = -1e9
+  let to = null, way = null, at = -1e9, patched = -1e9
   return {
     // The point to make for, or null: he can walk straight to the place, or no way to be found.
     aim(p, goal, now) {
@@ -23,12 +24,24 @@ export function wayfinder(journey, open) {
       let on = way && beside(p, way)
       if (on && on.gap > OFF && now - at > 1200) anew(), (on = way && beside(p, way))
       if (!on) return null
-      const rest = way.slice(on.next)
-      for (const m of AHEAD) {
-        const q = lookAhead(on.at, rest, m)
-        if (far(p, q) > 1.5 && lineClear(p, q, open)) return q
+      const ahead = (half) => {
+        const rest = way.slice(on.next)
+        for (const m of AHEAD) {
+          const q = lookAhead(on.at, rest, m)
+          if (far(p, q) > 1.2 && lineClear(p, q, open, half)) return q
+        }
+        return null
       }
-      return rest.find((q) => far(p, q) > 1.5) || goal
+      let q = ahead()
+      if (!q && now - patched > 400) {
+        // Nothing of it in plain reach: he has run past a corner. A short way from right here back into it.
+        patched = now
+        let k = on.next, from = on.at, left = JOIN
+        while (k < way.length - 1 && far(from, way[k]) < left) (left -= far(from, way[k])), (from = way[k++])
+        const join = lookAhead(from, [way[k]], left), steps = journey({ x: p.x, z: p.z }, join)
+        if (steps?.length) (way = [{ x: p.x, z: p.z }, ...steps.map(({ x, z }) => ({ x, z })), ...way.slice(k)]), (on = beside(p, way)), (q = ahead())
+      }
+      return q || ahead(0) || way.slice(on.next).find((q) => far(p, q) > 1.2) || goal
     },
   }
 }
