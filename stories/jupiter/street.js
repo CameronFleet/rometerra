@@ -3,7 +3,7 @@
 import { CylinderGeometry, TorusGeometry } from 'three'
 import { definition } from '../parts/bout.js'
 import { box, c, coop, basket, grains, group, heap, hen, jar, pot, sack, seal, shape, tag } from './props.js'
-import { counter, hook } from './stall.js'
+import { hook } from './stall.js'
 import { paths } from './rules.js'
 
 // What the engine asks of a step: everything he laid a hand on, in order, and what he chose.
@@ -19,7 +19,7 @@ function feathers(fig) {
   const bird = hen(fig.g, 0, 0, c.white, 3.1)
   fig.move = (t, dt, walk) => bird.pose(t, { walk: walk ? 1 : 0, peck: walk ? 0 : Math.max(0, Math.sin(t * 1.7) - .35) })
 }
-const carries = (draw, x, y, z, size = 1) => ({ body }) => { const g = group(body, x, y, z); g.scale.setScalar(size); draw(g) }
+const withJar = ({ body }) => jar(body, .1, .95, .42)
 const hooked = ({ body }) => {
   const g = group(body, .5, 0, .2)
   shape(g, new CylinderGeometry(.04, .045, 2.3, 8), c.oak, 0, 1.15, 0)
@@ -43,7 +43,6 @@ function mill(g) {
 const spelt = g => heap(g, c.spelt, 0, .02, .75, .5, .5)
 const crumbs = [[-126, -106.6], [-133, -105], [-139, -103.4], [-144.6, -97.6], [-149.6, -92.4], [-146, -89.4], [-139, -89], [-137.3, -80], [-136.9, -72], [-136.3, -64], [-134, -58], [-130.4, -52.6], [-126.4, -47.4], [-121, -42], [-114, -41.6], [-108.4, -40.8]]
 
-const exposed = f => f.answer !== 'replace'
 export const script = {
   name: 'A Mouthful for Jupiter',
   start: { x: -121, z: -111, who: 'cursor' },
@@ -52,13 +51,13 @@ export const script = {
     cursor: { name: 'Cursor', look: 'porter:cursor', stays: at => at < 20 ? { x: -121, z: -111 } : at < 50 ? 'with' : { x: -101.8, z: -39.4 } },
     // She takes to him, and that is that.
     hen: { name: 'Hen', look: 'vendor', size: .42, wear: feathers, stays: at => at < 20 ? { x: -105, z: -117.4 } : 'with' },
-    cominia: { name: 'Cominia', look: 'vendor:cominia', stays: () => ({ x: -103.4, z: -41.8 }) },
-    zoilus: { name: 'Zoilus', look: 'eques:zoilus', stays: at => at < 160 ? { x: -106.2, z: -41 } : { x: -254.6, z: -6.6 } },
-    looter: { name: 'The man with the hook', look: 'looter', wear: hooked, stays: at => at < 50 ? { x: -106.6, z: -37.4 } : 'gone' },
+    cominia: { name: 'Cominia', look: 'vendor:cominia', stays: () => ({ x: -106.2, z: -43.4 }) },
+    zoilus: { name: 'Zoilus', look: 'eques:zoilus', stays: at => at < 160 ? { x: -109.6, z: -41.6 } : { x: -254.6, z: -6.6 } },
+    looter: { name: 'The man with the hook', look: 'looter', wear: hooked, stays: at => at < 50 ? { x: -106.4, z: -38 } : 'gone' },
     cornelia: { name: 'Cornelia', look: 'vestal:cornelia', stays: at => at < 160 ? { x: 37.4, z: 68.6 } : null },
     judge: { name: 'Cornelia', look: 'vestal:cornelia', stays: at => at >= 160 ? { x: -258, z: -8 } : null },
     girl: { name: 'Girl', look: 'vestal:girl', size: .86, stays: at => at < 120 ? { x: 39, z: 70.4 } : 'with' },
-    relay: { name: 'Water girl', look: 'vestal:helper', size: .92, stays: () => ({ x: -13, z: 98.2 }) },
+    relay: { name: 'Water girl', look: 'vestal:helper', size: .92, wear: withJar, stays: () => ({ x: -13, z: 98.2 }) },
     miller: { name: 'Miller', look: 'fuller:miller', stays: () => ({ x: 1.4, z: 65.6 }) },
     livia: { name: 'Livia', city: 'livia' },
   },
@@ -69,13 +68,12 @@ export const script = {
     sack: { name: 'Sack of spelt', icon: 'grain', from: 130, until: 170, about: 'The Vestals’ winter store, or some of it.' },
     seal: { name: 'Zoilus’s seal', icon: 'scrap', from: 140, until: 170, about: 'Red wax, with a hen on it.' },
   },
-  end: 'The Vestals have their spelt. You have Cornelia’s letter for a vow to Apollo. And the hen likes your sandal.',
+  end: f => (f.answer === 'replace' ? 'Zoilus feeds the sacred hens now, before sunrise.' : 'The girl feeds the sacred hens now, before sunrise.') +
+    ' You have Cornelia’s letter for a vow to Apollo, and a hen who likes your sandal.',
   things: {
-    coops: { at: { x: -124.4, z: -114.2 }, parts: [{ draw(g) { coop(g, 0, 0, { wide: 2.3, birds: 4, color: c.white }) } }] },
-    feeder: { at: { x: -118.4, z: -112.6 }, parts: [{ draw: trough }, { from: 10, draw(g) { grains(g, 30, .45, c.barley, .03, 1, .07) } }] },
+    feeder: { at: { x: -117.4, z: -110.4 }, parts: [{ draw: trough }, { from: 10, draw(g) { grains(g, 30, .45, c.barley, .03, 1, .07) } }] },
     ...Object.fromEntries(crumbs.map(([x, z], i) => ['crumbs' + i, { at: { x, z }, parts: [{ from: 10, until: 50, draw(g) { grains(g, 26, .5, c.barley, .04, i, .09) } }] }])),
-    stall: { at: { x: -103.6, z: -43.6 }, parts: [{ draw(g) { counter(g, 0, 0, 2.6); for (const [i, x] of [-.8, 0, .8].entries()) heap(g, [c.barley, c.spelt, 0xdb9d3c][i], x, .92, 0, .3, .6) } }] },
-    loot: { at: { x: -105, z: -42.2 }, parts: [{ draw(g) { basket(g).scale.setScalar(1.25) } }] },
+    loot: { at: { x: -108, z: -42.8 }, parts: [{ draw(g) { basket(g).scale.setScalar(1.25) } }] },
     right: { at: { x: -99, z: -38.8 }, parts: [
       { draw(g) { coop(g, 0, 0, { wide: 1.9, birds: 2, color: c.white, sealed: true }) } },
       { from: 60, draw(g) { pot(g, c.gold, 0, .06, .95, .32, .2, .12); heap(g, c.barley, 0, .1, .95, .24, .35) } },
@@ -121,7 +119,7 @@ export const script = {
         ['Zoilus', 'Quick! Get that basket back!'],
       ], buttons: [['Hold on to the basket', 'on']], proof: { trail: { arrived: true }, scoop: plain('scoop') } },
     { steps: ['snatch'], who: 'looter', place: 'Cominia’s barley stall', verb: 'Fight', goal: 'Stop the man with the hook',
-      room: { x: -106, z: -38, r: 6 }, start: 'Tap him to fight · walk clear of the red',
+      room: { x: -106, z: -39, r: 6 }, start: 'Tap him to fight · walk clear of the red',
       fight: () => {
         const def = definition({ ...hook, opponents: [{ ...hook.opponents[0], max: 46 }],
           phases: [{ at: .5, moves: ['charge', 'club'], say: 'He’s dropping barley. Keep at it!' }] })

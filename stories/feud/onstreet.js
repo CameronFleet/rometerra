@@ -138,7 +138,8 @@ export const script = {
     sign: { name: 'Toll sign', icon: 'tablet', from: 60, until: 170, about: 'Red in front, indigo on the back, and that wheel again.' },
     wheel: { name: 'Spare wheel', icon: 'fittings', from: 140, until: 150, about: 'For the last cart.' },
   },
-  end: 'Red and Indigo had one paymaster, and Rome knows it. The boy crosses the market and pays once.',
+  end: f => f.keeper === 'compact' ? 'One price now, and one desk. How often does the boy pay? “Once. On the way in.” “He’s on his way out.”' :
+    'The neighbours take turns now. Who’s on till supper? “Me,” says the fish seller. “Mind my fish. I’ll mind your street.”',
   things: {
     board: { at: { x: -24, z: -20.4 }, parts: [{ until: 30, draw: g => decree(g, false) }, { from: 30, draw: g => decree(g, true) }] },
     house: { at: { x: 9, z: -292.2 }, parts: [{ draw: washhouse }, { until: 50, draw: slats }] },
