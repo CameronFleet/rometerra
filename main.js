@@ -1,3 +1,5 @@
+import { papers as paperBook } from './registry.js'
+import { vows as vowBook } from './vows.js'
 import { early as _early } from './stream-early.js' // (first: it asks for a file while the scripts below start)
 import { sight, change as setSight, NAMES as stepNames, trial } from './detail.js'
 import { plain } from './extent.js'
@@ -4335,7 +4337,7 @@ $('#begin').onclick = () => {
       // The page of the finished quest, as every quest of the city has it. All of it is paid by now.
       finale(spec, paid, words = '') {
         // (A piece of kit without a picture of its own shows the kind it is: a shield, a cloak.)
-        const rows = rewardRows(paid, s, { item: (k) => items[k]?.[0], kit: (k) => equipment[k]?.name, paper: (k) => k[0].toUpperCase() + k.slice(1).replaceAll('-', ' ') }).map((r) => equipment[r.icon] && icon(r.icon).includes('undefined') ? { ...r, icon: equipment[r.icon].slot } : r)
+        const rows = rewardRows(paid, s, { item: (k) => items[k]?.[0], kit: (k) => equipment[k]?.name, paper: (k) => paperBook[k]?.name || ' ', vow: (k) => vowBook[k]?.name || ' ' }).map((r) => equipment[r.icon] && icon(r.icon).includes('undefined') ? { ...r, icon: equipment[r.icon].slot } : r)
         close()
         stop()
         sound.tell?.('quest', 'answer') || sound([392, 523, 659])
