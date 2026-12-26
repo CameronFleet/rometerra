@@ -74,9 +74,11 @@ export const script = {
   flags: kept => ({ ...kept }),
   people: {
     // (Rufus has a place of his own by the Basilica.)
-    rufus: { name: 'Rufus', look: 'rufus', instead: 'rufus', wear: afoot('rufus'), stays: (n, f) => {
+    rufus: { name: 'Rufus', look: 'rufus', instead: 'rufus', stays: n => n < 70 ? at(-512, 33, -.6) : n < 130 ? at(-541, 52.6) : null },
+    // (The same man at Porta Capena: he still has something to say by the horses when that step begins.)
+    guide: { name: 'Rufus', look: 'rufus', wear: afoot('rufus'), stays: (n, f) => {
       mounted = n >= 180 ? f.rider || 'groom' : null
-      return n < 70 ? at(-512, 33, -.6) : n < 120 ? at(-541, 52.6) : n < 150 ? at(249.4, 576.8) : 'with'
+      return n < 120 ? null : n < 150 ? at(249.4, 576.8) : 'with'
     } },
     optio: { name: 'Optio', look: 'veteran:optio', stays: () => at(-519.5, 29.4) },
     decimus: { name: 'Decimus', look: 'veteran', stays: () => at(-515.4, 31) },
@@ -85,11 +87,11 @@ export const script = {
       stays: n => n < 110 ? BANK : n < 120 ? 'with' : n < 150 ? at(252, 575.2) : 'with' },
     medic: { name: 'Medic', look: 'priest:attendant', stays: () => at(-531.6, 57) },
     boy: { name: 'Stable boy', look: 'runner:boy', size: .8, stays: () => at(-543.6, 54.6) },
-    lad: { name: 'Stable boy', look: 'runner:beansboy', size: .72, stays: () => at(-546, 55.4) },
+    lad: { name: 'Stable boy', look: 'runner:beansboy', size: .72, stays: () => at(-547, 56) },
     bay: { name: 'The bay', look: 'porter', wear: horse, stays: n => n < 120 ? at(-541.4, 56, .8) : n < 150 ? at(254.6, 574.8, 0) : n < 180 ? 'with' : n < 190 ? at(287, 627, .3) : 'gone' },
     numerius: { name: 'Numerius', look: 'eques:numerius', stays: () => at(249.4, 571.6) },
     scout: { name: 'The scout', look: 'looter', stays: n => n < 170 ? at(295, 621) : 'gone' },
-    bassus: { name: 'Bassus', look: 'clodian:bassus', stays: n => n < 190 ? at(293, 646) : 'gone' },
+    bassus: { name: 'Bassus', look: 'clodian:bassus', stays: n => n < 200 ? at(293, 646) : 'gone' },
     slinger: { name: 'The slinger', look: 'milonian', stays: n => n < 190 ? at(297, 649) : 'gone' },
     eros: { name: 'Eros', look: 'knot:eros', stays: n => n < 190 ? null : at(256.6, 570.4) },
   },
