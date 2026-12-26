@@ -9,7 +9,7 @@ const man = (name,look,max,def,more={})=>({ name,look,max,def,hit:2,acc:10,every
 export const specs = {
   poles:{
     portraitMargin:{ normal:1.35,warning:1.12 },
-    opponents:[man('The pole man','milonian',102,11,{ first:2400 }),man('His partner','smith',44,10,{ moves:['bash'],every:[6400,7600],first:4800 })],
+    opponents:[man('The pole man','milonian',102,11,{ first:2400 }),man('His partner','mettius',44,10,{ moves:['bash'],every:[6400,7600],first:4800 })],
     moves:['swing'],
     phases:[{ at:.5,moves:['swing','sweep'],say:'We’ll sweep you off it, then.' }],
     lines:{ swing:'Here comes the pole. Step out from under it.',bash:'He’s poking. Step across.',sweep:'All the way round! Get right back.' }

@@ -42,8 +42,9 @@ for (const [w,h] of sizes) test('every touch in the picture '+w+'x'+h,async()=>{
       const { world,action,city:run } = trial
       if (!action && !run.filming) break
       if (run.filming) {
-        const key = (action?.id || 'end')+'-film'+(action ? '' : seen.has('end-film') && !seen.has('end-film2') && n%50===0 ? 2 : '')
-        if (!seen.has(key) && (n%14===0)) { seen.add(key); trial.draw(.1); save(key) }
+        const film = seen.films ??= {}, now = film[action?.id || 'end'] = (film[action?.id || 'end'] || 0)+1
+        const key = (action?.id || 'end')+'-film'+(action ? '' : now<50 ? '' : now<100 ? 2 : 3)
+        if (!seen.has(key) && (now%22===0)) { seen.add(key); trial.draw(.1); save(key) }
         continue
       }
       if (!run.atGoal && !trial.walking) run.advance()
