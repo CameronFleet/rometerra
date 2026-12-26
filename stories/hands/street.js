@@ -62,9 +62,9 @@ export const script = {
   start: { ...ALTAR, yaw: .3, who: 'celsa' },
   flags: f => ({ ...f }),
   people: {
-    celsa: { name: 'Celsa', look: 'livia:celsa', wear: olive, stays: n => n < 10 ? at(ALTAR.x, ALTAR.z, .3) : n < 30 ? 'with' : n < 60 ? at(-158, 253.4) : n < 90 ? 'with' : at(-136.4, 313.6) },
-    sura: { name: 'Sura', look: 'fuller:sura', wear: driver, stays: n => n < 10 ? at(-106.6, 188.4, -.6) : n < 30 ? 'with' : n < 60 ? at(-159.6, 256.4) : n < 90 ? 'with' : at(-130.6, 313.6) },
-    tonsor: { name: 'Tonsor', look: 'porter', wear: barber, stays: n => { harnessed = n >= 90; return n < 60 ? at(-156, 259, .8) : n < 90 ? 'with' : at(-129.2, 317.4, Math.PI / 2) } },
+    celsa: { name: 'Celsa', look: 'livia:celsa', wear: olive, stays: n => n < 10 ? at(ALTAR.x, ALTAR.z, .3) : n < 30 ? 'with' : n < 60 ? at(-158, 253.4) : n < 90 ? 'with' : at(-176.4, 321.6) },
+    sura: { name: 'Sura', look: 'fuller:sura', wear: driver, stays: n => n < 10 ? at(-106.6, 188.4, -.6) : n < 30 ? 'with' : n < 60 ? at(-159.6, 256.4) : n < 90 ? 'with' : at(-170.6, 321.6) },
+    tonsor: { name: 'Tonsor', look: 'porter', wear: barber, stays: n => { harnessed = n >= 90; return n < 60 ? at(-156, 259, .8) : n < 90 ? 'with' : at(-169.2, 325.4, Math.PI / 2) } },
     thunder: { name: 'Old Thunder', look: 'porter', wear: old, stays: n => n < 50 ? at(-153.4, 256, 2.4) : at(-144.6, 256, -1.2) },
     thief: { name: 'The strap thief', look: 'looter', stays: n => n < 30 ? BULL : 'gone' },
     mate: { name: 'The pad thief', look: 'porter:pad', stays: n => n < 30 ? at(-170.6, 254) : 'gone' },
@@ -105,9 +105,11 @@ export const script = {
       { until: 60, draw(g) { const o = gate(group(g, 1.6, 0, -1.5), 0, 0, 3); o.rotation.y = -Math.PI / 2; o.leaf.rotation.y = 1.5 } },
       { from: 60, draw(g) { const o = gate(group(g, 1.6, 0, -1.5), 0, 0, 3); o.rotation.y = -Math.PI / 2 } },
     ] },
-    arch: { at: at(-72, 313), tall: 2.4, face: at(-73.2, 312) },
-    car: { at: at(-134, 315.2), face: at(-133, 317.4), tall: 2.4, parts: [{ draw(g) { const c = chariot(g); c.position.set(1, 0, 2.2); c.rotation.y = Math.PI / 2 } }] },
-    tray: { at: at(-137.8, 315), parts: [{ from: 120, draw(g) {
+    // On open ground before the starting gates: inside, under the seats, there is no room for the camera.
+    arch: { at: at(-145, 331), tall: 2.4, face: at(-143.6, 330) },
+    // (Well clear of the long roof over the starting gates, which hid him.)
+    car: { at: at(-174, 323.2), face: at(-173, 325.4), tall: 2.4, parts: [{ draw(g) { const c = chariot(g); c.position.set(1, 0, 2.2); c.rotation.y = Math.PI / 2 } }] },
+    tray: { at: at(-177.8, 323), parts: [{ from: 120, draw(g) {
       box(g, 0x74452a, 0, .8, 0, 1.3, .08, .6)
       for (const x of [-.5, .5]) box(g, 0x553220, x, .4, 0, .1, .8, .4)
       Object.values(colours).forEach((c, i) => ribbon(g, c).position.set(-.45 + i * .3, 1.12, 0))
@@ -137,9 +139,9 @@ export const script = {
       proof: { pad: did('pad'), thunder: won }, aloud: true, after: [['Celsa', 'There he goes, into his yard. Now shut the gate!']] },
     { steps: ['bolt'], thing: 'gate', place: 'The cattle market', verb: 'Shut', goal: 'Shut the gate behind Old Thunder',
       work: { label: 'Shutting the padded gate', seconds: 2 }, proof: { bolt: did('bolt') },
-      after: [['Celsa', 'He likes the noise. Well done, both hands.'], ['Sura', 'Now the Circus. Lead Tonsor in under the seats. It’s loud in there.']] },
-    { steps: ['lead', 'crowd'], thing: 'arch', place: 'Under the seats', verb: 'Calm', goal: 'Lead Tonsor in under the seats of the Circus',
-      near: ['Sura', 'See his ear? He’s listening to them. Stand between.'], within: 12,
+      after: [['Celsa', 'He likes the noise. Well done, both hands.'], ['Sura', 'Now the Circus. Lead Tonsor past the starting gates. It’s loud there.']] },
+    { steps: ['lead', 'crowd'], thing: 'arch', place: 'Before the starting gates', verb: 'Calm', goal: 'Lead Tonsor past the starting gates of the Circus',
+      near: ['Sura', 'See his ear? He’s listening to the crowd. Stand between.'], within: 12,
       work: { label: 'Standing between him and the noise', seconds: 2.8 }, proof: { lead: { arrived: true }, crowd: { arrived: true } }, aloud: true,
       after: [['Sura', 'There. He can hear your feet again. The stables are straight on.']] },
     { steps: ['harness'], thing: 'car', item: 'harness', place: 'The Circus stables', verb: 'Harness', goal: 'Harness Tonsor at the stables',
