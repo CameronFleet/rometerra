@@ -1,4 +1,4 @@
-import { great, without, within } from '../../great.js'
+import { great, shut, without, within } from '../../great.js'
 import { walkable } from '../../world.js'
 
 // Clodia's house as it stands on the Palatine. All positions are the plan's own metres: +v is
@@ -7,6 +7,9 @@ import { walkable } from '../../world.js'
 const real = great['house-clodia']
 export const large = !!real
 export const lot = real || { x:15,z:106,yaw:0,c:1,s:0 }
+// While its rooms are still on their way the game hangs painted boards where the doors stand open
+// (great.js: shut). A scene inside waits for them, or a board stands across its picture.
+export const loading = at=>large && shut.has('house-clodia') && (([u,v])=>Math.abs(u)<lot.w/2 && Math.abs(v)<lot.d/2)(within(lot,at.x,at.z))
 export const world = (u,v)=>without(lot,u,v)
 export const plan = (x,z)=>within(lot,x,z)
 

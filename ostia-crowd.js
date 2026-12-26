@@ -3,6 +3,8 @@
 // stand at their work. Also the gulls and the street dogs.
 import * as T from 'three'
 import { kit, spot, peopleLift } from './art.js'
+import { streetOn } from './folk.js'
+import { harbourFolk } from './folk-crowd.js'
 import { regionWalkable } from './regions.js'
 import { STREETS, FOLK, CX, ostia } from './ostia.js'
 const { person, box, cyl, rock, batch } = kit
@@ -170,7 +172,9 @@ export function crowd(root, gullLook, loads) {
     root.add(m)
     return { m, gait, n: 0, max: n }
   }
-  const kinds = Object.fromEntries(ids.map((id) => [id, looksOf(id).map((g, far) => make(g, far ? 24 : 6))]))
+  // (people with looks of their own: folk-crowd.js; ?folk=old: the eight figures there were)
+  const own = streetOn() && harbourFolk(root, peopleLift)
+  const kinds = own ? {} : Object.fromEntries(ids.map((id) => [id, looksOf(id).map((g, far) => make(g, far ? 24 : 6))]))
   const carried = loads.map((g) => make(g, 26))
   const flock = make(gullLook, 26)
   const streets = lanes()
@@ -183,6 +187,7 @@ export function crowd(root, gullLook, loads) {
     walkers.push({ lane: q, at: hash(i + 0.2) * (q.pts.length - 1), way: heading, side: (hash(i + 0.7) - 0.5) * 6, off: 0, pace: 1.1 + hash(i + 0.3) * 0.7, id: ids[i % 8], size: 0.86 + hash(i + 0.9) * 0.14, load: i % 8 === 0 ? 1 + (i % 16 ? 1 : 0) : 0, seed: i * 1.7, phase: i, yaw: 0, rest: 0 })
   }
   const still = FOLK.map((q, i) => ({ ...q, size: 0.88 + hash(i + 40) * 0.12, seed: i * 2.3, phase: 0 }))
+  if (own) walkers.forEach((w, i) => (w.who = own.walker(i))), still.forEach((w, i) => (w.who = own.placed(w.id, i)))
   // Dogs: small, and glad to be there.
   const contact = spot(new T.Group(), 0, 0, 1, 1)
   const shades = new T.InstancedMesh(contact.geometry, contact.material, 80)
@@ -211,7 +216,8 @@ export function crowd(root, gullLook, loads) {
   const all = [...Object.values(kinds).flat(), ...carried, flock]
   return {
     get triangles() {
-      return all.reduce((n, q) => n + (q.n * q.m.geometry.attributes.position.count) / 3, 0)
+      const theirs = own ? Object.values(own.folk.kinds).reduce((n, k) => n + (k.m ? (k.n * k.m.geometry.index.count) / 3 : 0), 0) : 0
+      return theirs + all.reduce((n, q) => n + (q.n * q.m.geometry.attributes.position.count) / 3, 0)
     },
     get drawn() {
       return drawn
@@ -286,16 +292,18 @@ export function crowd(root, gullLook, loads) {
       }
       near.sort((a, b) => a.d - b.d)
       for (const s of all) s.n = 0
+      if (own) own.begin()
       let full = 0,
         spots = 0
       for (const q of near) {
         if (!clearView(q.x, q.z)) {
-          const [fine, far] = kinds[q.a.id]
+          const [fine, far] = own ? [] : kinds[q.a.id]
           const size = q.a.size * Math.min(1, (80 - q.d) / 8)
           const lift = 0.07 + (q.a.y || 0)
-          const close = q.d < 34 && full < 10 && put(fine, q.x, lift, q.z, q.yaw, size, q.a.phase, q.swing, q.pose, q.a.seed)
+          if (own) own.put(q.a.who, q.x, lift, q.z, q.yaw, size, q.a.phase, q.swing, q.pose, q.a.seed ?? q.a.phase0 ?? 0, t, !(q.d < 34 && full++ < 14))
+          const close = !own && q.d < 34 && full < 10 && put(fine, q.x, lift, q.z, q.yaw, size, q.a.phase, q.swing, q.pose, q.a.seed)
           if (close) full++
-          else if (!put(far, q.x, lift, q.z, q.yaw, size, q.a.phase, q.swing, q.pose, q.a.seed)) continue
+          else if (!own && !put(far, q.x, lift, q.z, q.yaw, size, q.a.phase, q.swing, q.pose, q.a.seed)) continue
           if (q.a.load) put(carried[q.a.load - 1], q.x + Math.cos(q.yaw) * 0.3 * size, lift + 1.72 * size, q.z - Math.sin(q.yaw) * 0.3 * size, q.yaw + (q.a.load === 2 ? Math.PI / 2 : 0), size, 0, 0, 9, 0)
           if (spots < 80 && !q.a.y) {
             flat.position.set(q.x, 0.06, q.z)
@@ -314,6 +322,7 @@ export function crowd(root, gullLook, loads) {
         put(flock, CX + (beach ? -214 : 20 + (i % 4) * 36) + Math.cos(u) * r, 9 + (i % 7) * 1.5 + Math.sin(u * 2.3), (beach ? 60 + (i % 5) * 16 : -122) + Math.sin(u) * r * 0.8, -u, 1.05, 0, 0.55 + 0.45 * Math.sin(t * 0.7 + i), 0, i * 1.9)
       }
       for (let i = 0; i < 8; i++) put(flock, CX - 132 + i * 36, 1.14, -111.2, i * 2.2, 0.85, 0, 0.02, 0, i)
+      if (own) own.end()
       for (const s of all) {
         s.m.count = s.n
         s.m.visible = s.n > 0

@@ -25,7 +25,7 @@ export function freshPaint(ctx) {
   })
   const split=both ? strokes.findIndex(s=>s.y<3.6) : strokes.length
   const steps=ladder(g)
-  const pontia=person(g,'livia',0,0.49)
+  const pontia=person(g,'livia:pontia',0,0.49)
   const men=[person(g,'hero',0,0.65),person(g,'arena',0,0.5)]
   men[0].g.name='Lucius'
   men[0].head.name='Lucius head'

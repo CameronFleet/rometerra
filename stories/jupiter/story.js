@@ -35,7 +35,7 @@ export const story = {
     foot:'From hand to hand, as far as the Palatine.',lip:'From hand to hand again. The last stretch is yours.',
     proof:'Under your arm: barley, wax and a pinch of spelt.' },
   start:{ contact:'cursor',place:'keeper',tease:'The sacred hens won’t eat. Who fed them?',line:'The sacred hens won’t eat. Somebody fed them first.' },
-  actors:{ cursor:{ name:'Cursor',model:'porter',label:'Cursor, keeper of the hens' } }, places, actions, skip,
+  actors:{ cursor:{ name:'Cursor',model:'porter:cursor',label:'Cursor, keeper of the hens' } }, places, actions, skip,
   replaces:wages.replaces,wages,convert,
   world:()=>import('./world.js'), revisit:{ place:'coops',load:()=>import('./world.js') },
   files:['story','rules','convert','wages','world','hen','jar','work','spots','props','set','lane','yard','carry','coops','stall','water','bake','temple','ending'].map(k=>'stories/jupiter/'+k+'.js')

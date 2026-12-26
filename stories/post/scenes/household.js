@@ -61,8 +61,8 @@ export function merchant({ root, actor, party }) {
 }
 
 export function baths({ root, actor, party, ctx }) {
-  const keeper = actor('keeper', 'porter', 2.44, -.72, -.66)
-  const prima = actor('prima', 'livia', -2.4, -.78, .69)
+  const keeper = actor('keeper', 'porter:bathkeeper', 2.44, -.72, -.66)
+  const prima = actor('prima', 'livia:prima', -2.4, -.78, .69)
   const curtain = prop(root, () => {
     for (let i = 0; i < 8; i++) box(i * .65, 0, 0, .66, 2.99, .14, i % 2 ? 0x366e67 : 0x41847b)
   }, -2.26, 1.56, -.38)

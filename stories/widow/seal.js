@@ -78,7 +78,7 @@ export function mend(ctx,place) {
   const bend = group(spare,0,0,.06)
   const legs = [box(bend,0x9b7a6a,0,.29,0,.17,.6,.05),box(bend,0x9b7a6a,.29,0,0,.6,.17,.05)]
   let bent = 0
-  const hero = person(root,'hero',0,0), actress = person(root,'livia',0,0)
+  const hero = person(root,'hero',0,0), actress = person(root,'livia:actress',0,0)
   actress.hand = thumb(actress,true,0)
   const pad = new Object3D()
   board.add(pad)

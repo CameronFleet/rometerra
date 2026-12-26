@@ -118,23 +118,23 @@ export const dye = (parts, pairs) => {
   return parts
 }
 const looks = {
-  vettia: () => figure('livia', 0, 0, 0, [[0xf9d192, 0xf3ead6], [0x99394d, 0x7d2f52]]),
-  philo: () => figure('titus', 0, 0, 0, [[0xdaa031, 0x7f8f5a]]),
+  vettia: () => figure('livia:vettia', 0, 0, 0),
+  philo: () => figure('titus:philo', 0, 0, 0),
   looter: () => figure('looter', 0, 0, 0),
-  dama: () => figure('veteran', 0, 0, 0, [[0xf5dfbc, 0xb8a888], [0x92826a, 0x6b4d36]]),
-  pudens: () => figure('veteran', 0, 0, 0, [[0xf5dfbc, 0x6c7b84], [0x92826a, 0x3c4650], [0xfff1ce, 0x677788]]),
-  bathkeeper: () => figure('porter', 0, 0, 0, [[0xb1976d, 0xe8dcc0], [0x7f573c, 0x2f7f8c]]),
+  dama: () => figure('veteran:dama', 0, 0, 0),
+  pudens: () => figure('veteran:pudens', 0, 0, 0),
+  bathkeeper: () => figure('porter:bathkeeper', 0, 0, 0),
   murrius: () => figure('murrius', 0, 0, 0),
-  crowd: () => figure('rufus', 0, 0, 0),
-  bucco: () => figure('murrius', 0, 0, 0, [[0xc4762e, 0x7a2f4a], [0x6b8a3a, 0xd9a441], [0x3a2a20, 0x8f8a84]]), // games
-  thallus: () => figure('veteran', 0, 0, 0, [[0xf5dfbc, 0x7b4a32], [0x92826a, 0x4a3326], [0xfff1ce, 0x8a5a3c]]), // games
-  corax: () => figure('runner', 0, 0, 0, [[0x387b87, 0x5b4a8a], [0xe5c38a, 0xd9b04a]]),
+  crowd: () => figure('rufus:crowd', 0, 0, 0),
+  bucco: () => figure('murrius:bucco', 0, 0, 0, [[0xc4762e, 0x7a2f4a], [0x6b8a3a, 0xd9a441], [0x3a2a20, 0x8f8a84]]), // games
+  thallus: () => figure('veteran:thallus', 0, 0, 0), // games
+  corax: () => figure('runner:corax', 0, 0, 0),
   ursus: () => figure('clodian', 0, 0, 0),
   // races: Celsa with Tonsor beside her, Sura and the man with the cloth.
-  celsa: () => [...figure('livia', 0, 0, 0, [[0xf9d192, 0x8f9a5c], [0x99394d, 0x6b4a2e]]), ...horse('bay').map(([g, tint, m]) => [g, tint, M(-1.5, 0, -0.5, 1, 1, 1, 0, 0.35, 0).multiply(m)])],
-  sura: () => [...dye(figure('fuller', 0, 0, 0), [[0x567868, 0xf6efe0], [0xfff1ce, 0xe4dac6], [0x322622, 0xa39e96], [0x944631, 0xb06a48]]), [box, 0xfffaf0, M(-0.47, 0.6, 0.06, 0.2, 0.16, 0.2)]], // (the driver of chariot-view.js: white tunic, grey, a rag round his hand)
-  volusius: () => dye(figure('titus', 0, 0, 0), VOLUSIUS),
-  carter: () => [...figure('porter', 0, 0, 0, [[0xb1976d, 0x8a5a3a], [0x7f573c, 0x3d5a4a]]), ...carriage(-2.6, -1.2, Math.PI)],
+  celsa: () => [...figure('livia:celsa', 0, 0, 0), ...horse('bay').map(([g, tint, m]) => [g, tint, M(-1.5, 0, -0.5, 1, 1, 1, 0, 0.35, 0).multiply(m)])],
+  sura: () => [...dye(figure('fuller:sura', 0, 0, 0), [[0x567868, 0xf6efe0], [0xfff1ce, 0xe4dac6], [0x322622, 0xa39e96], [0x944631, 0xb06a48]]), [box, 0xfffaf0, M(-0.47, 0.6, 0.06, 0.2, 0.16, 0.2)]], // (the driver of chariot-view.js: white tunic, grey, a rag round his hand)
+  volusius: () => dye(figure('titus:volusius', 0, 0, 0), VOLUSIUS),
+  carter: () => [...figure('porter:carter', 0, 0, 0), ...carriage(-2.6, -1.2, Math.PI)],
 }
 // The hired carriage (a raeda): two mules, four wheels, a leather hood. Local +z is the way it goes.
 function carriage(ox, oz, yaw) {

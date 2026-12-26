@@ -167,6 +167,7 @@ Lines behind [quests/text-ink2.js](quests/text-ink2.js): *Letters for Formiae*, 
 | egeria | King Numa was said to meet the nymph Egeria in the grove of the Camenae by the Porta Capena, and to have his laws from her. | Livy 1.19.5 and 1.21.3. Plutarch, Numa 4 and 13. |
 | mola | The three eldest Vestals gathered the spelt in May, roasted and ground it, and made the salted meal for the Lupercalia, the Vestalia and the Ides of September. | Servius on Virgil, Eclogues 8.82. Festus, under muries. M. Beard, J. North and S. Price, Religions of Rome (1998). |
 | lectica | A rich Roman went about in a litter carried by six or eight bearers. Catullus’s speaker pretends to own eight and is caught out. | Catullus 10.14–27. Cicero, Against Verres 2.5.27. Juvenal 1.64 is later. |
+| castraLecticariorum | The regionary catalogues list a Castra Lecticariorum, a depot of litter-bearers, in the fourteenth region, Trans Tiberim. | Known for the fourth century only (*Curiosum* and *Notitia*, regio XIV); no page opened. That bearers had a stand there in 49 BC is our assumption. Invented: the spot, both stands’ men, a clerk hiring senators’ litters, and the fares (1 denarius, 2 past 800 m). |
 | cibaria | Cato allows a slave doing field work four modii of wheat a month in winter and four and a half in summer. | Cato, On Agriculture 56. K. R. Bradley, Slavery and Society at Rome (1994). |
 | peculium | Enslaved people could manage a fund their owner allowed them, the peculium, and some used it to buy their freedom. | Digest 15.1 (Ulpian). K. R. Bradley, Slavery and Society at Rome (1994). |
 | credit | In 49 credit dried up across Italy and debts went unpaid. Caesar later appointed arbitrators to value property at its pre-war price. | Caesar, Civil War 3.1.2. M. W. Frederiksen, Caesar, Cicero and the Problem of Debt, JRS 56 (1966). |
@@ -655,3 +656,24 @@ Invented: every gardener; the hooked knife’s, basket’s and jug’s look; tha
 The names on the statues' blocks are ours, in the plain form of a dedication (“to Jupiter”). The plants in the pots (box, bay, a young olive) are a choice; that Romans clipped box is general knowledge.
 
 The boats, wagons, carts and the litter, and the props of the chance scenes (the split axle, the potter's table under the auction spear, the herald's board, the burning awning, the bier) are drawn from general knowledge, with no page opened for them. Invented: their colours and loads, the eyes on the bows, the sails set on boats that lie still, and which goods go on which cart.
+
+## People in the streets and shops
+
+How they are dressed ([folk-kit.js](folk-kit.js), [folk-street.js](folk-street.js)). Pages opened on 26 December 2026 unless the row says otherwise.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| workTunic | Working men wear a short belted tunic of coarse wool, without stripes; slaves wear the same. | Known | [Roman clothing, VRoma](https://www.vroma.org/vromans/bmcmanus/clothing.html); [Clothing in ancient Rome](https://en.wikipedia.org/wiki/Clothing_in_ancient_Rome) |
+| exomis | Carriers and some craftsmen have one shoulder bare to work in. | Known for Greek craftsmen and labourers; likely in Rome | [Exomis, FIT](https://fashionhistory.fitnyc.edu/exomis); its Roman examples are copies of Greek statues |
+| toga | Few in the street wear a toga; it is wrapped close, narrower than under the emperors. | Known that togas grew larger from the late Republic on; how narrow ours is, is a guess | [Clothing in ancient Rome](https://en.wikipedia.org/wiki/Clothing_in_ancient_Rome) |
+| stripes | Only a man of the equestrian order has two narrow purple stripes. | Known | VRoma, as above |
+| beards | Most men of standing are shaved. Beards are for the old, the poor, Greeks, and a small trimmed one for a few young men. | Shaving and the young men’s little beard: known. The poor and foreigners: a guess | Search extracts only ([Smith’s Dictionary, Barba](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/secondary/SMIGRA*/Barba.html); its pages would not open for us) |
+| veil | Married women have the mantle over the head out of doors; others go without. | Known as the custom in the Republic; how many kept to it is not | [Head wear, encyclopedia.com](https://www.encyclopedia.com/history/news-wires-white-papers-and-books/clothing-head-wear-footwear-and-jewelry) |
+| frontRoll | One lady has her hair rolled over the brow with a plait back to a low knot: the newest fashion. | Known from portraits of about 40 to 20 BC, a little early here | Search extracts only ([a head of an elderly woman, Metropolitan Museum](https://www.metmuseum.org/art/collection/search/257433); [article](https://www.journals.uchicago.edu/doi/10.1086/730184)) |
+| marketHair | Working women in kerchiefs, or with a tail or a plain knot. | Guessed; no source found for the late Republic | None |
+| magistrate | Rex and the praetor have a toga with a purple border over a tunic with a broad purple stripe; other men of standing have a plain one. | Known: the bordered toga for curule magistrates, the broad stripe for senators. That the border shows along the fold as drawn is a guess | VRoma, as above |
+| vestalHead | The Vestal has a white veil over a red and white woollen band. | Known in outline from later portraits; the colours as drawn are likely | Search extracts only |
+| gangColours | Clodius’s men wear something red and orange, Milo’s something blue. | Invented, so that one can tell them apart; that Milo’s band had gladiators in it is known | None |
+| harbourPeople | In Ostia mostly carriers, smiths, sailors’ laundresses and travellers, few in togas. | Guessed | None |
+
+Invented: the looks of everybody in the stories and quests too (the stories say little about age or dress; where they do, the figure follows them), every one of these people, who keeps which shop, how many of each kind are about, the colours of their clothes (undyed wool, and dyes we know Romans had), the felt caps and straw hats as drawn, the baker’s tray on the head, the boy’s hoop, the goose, the patches, and that the bakers, cooks and fishmongers wear aprons.

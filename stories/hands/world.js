@@ -71,7 +71,7 @@ function road(ctx,id,to) {
   return { hands:true,road:true,get find() { return part.find },tap:hit=>part.tap(hit),tick(dt) {
     if (arrived) return
     extra.tick(dt)
-    if (distance(ctx.hero,to)>to.radius+1.4) return part.tick(dt)
+    if (distance(ctx.hero,to)>to.radius+1.5) return part.tick(dt)
     arrived = !!ctx.commit(id,{ arrived:true,checkpoint:{} })?.ok
   },dispose() { extra.dispose(); part.dispose() } }
 }

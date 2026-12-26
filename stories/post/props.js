@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { person, kit } from '../../art.js'
 import { animate } from '../../animation.js'
+import { streetOn } from '../../folk.js'
 
 export const { box, cyl, rock, colours } = kit
 const { wood, gold, ivory, dark, brick, trim } = colours
@@ -27,7 +28,7 @@ export function figure(parent, id, x, z, yaw = 0, scale = 1) {
     }).name = 'Prima’s ribbons'
   }
   if (id === 'nia') {
-    prop(a.head, () => {
+    if (!streetOn()) prop(a.head, () => {
       rock(0, .53, -.39, .29, .27, .25, 0x36312f)
       cyl(0, .64, 0, .482, .125, 0xf9a637, 14)
     }).name = 'Nysa’s headband'
@@ -52,7 +53,7 @@ export function figure(parent, id, x, z, yaw = 0, scale = 1) {
       cyl(.24, .83, -.55, .064, .049, gold, 10, 1, 0, 0, Math.PI / 2)
     }).name = 'Flavia’s purse'
   }
-  a.g.userData.postActor = id
+  a.g.userData.postActor = id.split(':')[0]
   parent.add(a.g)
   const shadow = new T.Mesh(new T.CircleGeometry(.59, 18), new T.MeshBasicMaterial({ color: 0x573325, transparent: true, opacity: .22, depthWrite: false }))
   shadow.rotation.x = -Math.PI / 2

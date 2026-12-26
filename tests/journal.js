@@ -61,7 +61,7 @@ const all = {
     await g.press('#veil .close'); await g.quests()
     ok(!(await g.seen('.jr.done')), 'remembered when it opens again')
     await g.press('.jc.locked'); await g.press('#veil .close'); await g.quests(); ok(await g.seen('.jr.active'), 'Locked is forgotten when it opens again')
-    await g.page.evaluate(() => { __t.s.quests['seven-copies'] = { at: 99, done: true }; __t.menu('Journal', true) }); await wait(200); ok((await g.text('.jw')).join().includes('Seven Copies'), 'one finished meanwhile is told of: ' + (await g.text('.jw'))); await g.shot('list-finished-meanwhile'); await g.press('.jc.done'); await wait(200)
+    await g.page.evaluate(() => { __t.s.quests['warnings'] = { at: 99, done: true }; __t.menu('Journal', true) }); await wait(200); ok((await g.text('.jw')).join().includes('Addresses'), 'one finished meanwhile is told of: ' + (await g.text('.jw'))); await g.shot('list-finished-meanwhile'); await g.press('.jc.done'); await wait(200)
     ok((await g.seen('.jr.done')) && (await g.seen('.jr.active')), 'and back again')
     await g.close()
   },

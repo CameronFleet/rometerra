@@ -71,11 +71,11 @@ export function ring(ctx, opts) {
   const b = bout(ctx.s, opts)
   const { root } = station(ctx, 'forum', 'fight')
   const hero = figure(root, 'hero', 0, 1.5, Math.PI)
-  const man = figure(root, 'fuller', 0, -1.7)
+  const man = figure(root, 'fuller:cutpurse', 0, -1.7)
   sleeve(man)
   const runner = figure(root, 'runner', 1.8, -1.7)
   sleeve(runner)
-  const porter = figure(root, 'porter', 2.85, -2.8, -.55)
+  const porter = figure(root, 'porter:salt', 2.85, -2.8, -.55)
   const load = prop(root, basket)
   const post = prop(root, bag)
   post.name = 'satchel'

@@ -16,7 +16,7 @@ const YARDS = {
 const PARTS = { 'slab 9d7046': ['new', 'the soil of a cornfield, corn of sprouts.js on it'] }
 // Meshes. The first line that fits counts: [who made it: the nearest function@file by name, for the long ones with the code line itself; kind, state, note].
 const MADE = [
-  [/figure@|person@/, 'people', 'new', 'the game\'s own figures'],
+  [/figure@|person@|keeper@|designed@|whole@|passersBy@|@folk-crowd/, 'people', 'new', 'the game\'s own figures'],
   [/@town-batch\.js|buildTerraces@|buildGardens@|footpaths@|strips@hill-view/, 'kits and houses', 'new', 'baked models, drawn in one go'],
   [/buildKits@/, 'what one taps on a kit', 'none', 'never drawn'],
   [/boards@houses-view/, 'painted boards', 'new', ''],
@@ -35,7 +35,7 @@ const MADE = [
   [/streetLife@.*beasts\.values/, 'dogs, pack asses and their grain carts', 'old', 'the animals are fine, the carts plain boards'],
   [/streetLife@.*flock\[/, 'birds', 'new', ''],
 ]
-const SKIP = /^(batch|top|new|put|part|add|next|Town\.lamps|local|sign|flag|instances)$/ // (helpers: who called them?)
+const SKIP = /^(batch|top|new|put|part|add|next|Town\.lamps|local|sign|flag|instances|batchOf|mesh|make)$/ // (helpers: who called them?)
 const LONG = /^(build|streetLife)$/
 const trace = (stack) => stack.split('\n').slice(2).filter((l) => !/node_modules|anonymous/.test(l)).map((l) => l.match(/at (?:async )?(?:([^\s(]+) .*\()?.*\/([^/]+\.js):(\d+):\d+/)).filter(Boolean).map((m) => [(m[1] || 'top').replace(/^Object\./, ''), m[2], +m[3]])
 export async function census() {

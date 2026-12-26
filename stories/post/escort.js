@@ -25,9 +25,9 @@ export function escort(ctx, stop, state) {
     if (name === 'felix') boy = a
     else stops.push(ctx.follow(a))
   }
-  if (state.at >= 90) add('felix', 'runner', .77)
-  if (state.flags.witness && state.at >= 190) add('witness', state.flags.witness === 'keeper' ? 'porter' : 'livia', 1)
-  if (state.flags.rescued && state.at >= 250) add('tenant', 'vendor', 1)
+  if (state.at >= 90) add('felix', 'runner:felix', .77)
+  if (state.flags.witness && state.at >= 190) add('witness', state.flags.witness === 'keeper' ? 'porter:bathkeeper' : 'livia:prima', 1)
+  if (state.flags.rescued && state.at >= 250) add('tenant', 'vendor:tenant', 1)
   let previous
   const dest = locate(ctx, stop)
   let ahead = [], lead = 0

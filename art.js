@@ -27,6 +27,14 @@ import { grow, plant, rootIn, bed } from './plants.js'
 import { sprout } from './sprouts.js'
 import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
+import { designOf, partOf, streetOn } from './folk.js'
+import { KEEPERS } from './folk-street.js'
+import './folk-cast.js'
+import './folk-roles.js'
+import * as lucius from './folk-lucius.js'
+import { bench as folkBench } from './folk-bench.js'
+import { paintOf } from './folk-kit.js'
+import { passersBy, keeperLook, castShops } from './folk-crowd.js'
 import * as T from 'three'
 import { packGeometry } from './pack.js'
 import { drapeSteps } from './drape.js'
@@ -34,7 +42,7 @@ import * as bench from './dense.js'
 import { bakedPiece } from './stream-baked.js'
 import { things, STREET_FOUNTAIN } from './marks.js'
 import { shrines as compita, draw as drawShrine } from './compita.js'
-import { bathOrigin, objects, sites, walkable as openGround, venues, zones, shopAt, nearStreet, hiddenRamparts, gateSites, gateWalls, blockProp, freeLot, atWorkshop, wasStall } from './world.js'
+import { shops as allShops, bathOrigin, objects, sites, walkable as openGround, venues, zones, shopAt, nearStreet, hiddenRamparts, gateSites, gateWalls, blockProp, freeLot, atWorkshop, wasStall } from './world.js'
 import { roomAt } from './camera.js'
 import { viae, roadwayAt } from './viae.js'
 import { padAt } from './junctions.js'
@@ -1428,12 +1436,56 @@ export function person(...args) {
     dense = was
   }
 }
+// Somebody with a design of his own (folk.js), in the same pieces, on the same joints and with the same result as figure().
+function designed(design, id, kit, flex) {
+  const g = new T.Group(), body = new T.Group(), rig = flex ? new T.Group() : g
+  if (flex) g.add(rig)
+  rig.add(body)
+  const chance = id === 'citizen' && [pick([0xb6553c, 0x458ba1, 0xf3d298, 0xfbf0cf]), pick([wine, 0xc18132, 0x345645])]
+  if (id !== 'looter' && id !== 'mettius') for (let i = 0; i < 14; i++) rand() // (as many as the old hair took: the rest of the city stays as it is)
+  const paint = design.paint && { ...design.paint }
+  if (chance) [paint.cloth, paint.trim] = chance
+  if (paint && kit.dye) for (const [from, to] of kit.dye) for (const k in paint) if (design.paint[k] === from) paint[k] = to // (a quest dyes his clothes)
+  const wrap = { gloves: 0x55322a, indigo: 0x313785, prize: gold, linen: ivory }[kit.weapon]
+  const b = folkBench(paint ? (p, q, r, col) => tri(p, q, r, paintOf(col, paint)) : tri)
+  design.body(b)
+  if (flex) batch(body), b.raise(-1.52)
+  design.head(b)
+  b.raise(0)
+  let head = null
+  if (flex) (head = batch(body, 0, 1.52, 0)), (head.name = 'head')
+  else batch(body)
+  const limbs = [], joints = []
+  let weapon
+  const fore = (s) => { design.fore(b, s); if (wrap) b.tube([[-0.61, 0.104, 0.104], [-0.56, 0.112, 0.112], [-0.44, 0.106, 0.106], [-0.43, 0.09, 0.09]], 8, (k, i) => (k === 1 && i % 2 ? dimmed(wrap) : wrap)), b.ball(0, -0.645, 0.01, 0.115, 0.105, 0.125, wrap, 7, 4) } // (his fists bound up)
+  for (const s of [-1, 1]) {
+    b.lean(s * (design.lean || 0))
+    const arm = batchOf(() => (design.upper(b, s), flex || fore(s)), body, s * design.arm, design.shoulder)
+    if (flex) b.raise(0.345), (joints[limbs.length] = batchOf(() => fore(s), arm, 0, -0.345)), b.raise(0)
+    if (flex && s < 0 && kit.weapon) weapon = armament(kit.weapon, joints[0])
+    limbs.push(arm)
+    b.lean(0)
+    const leg = batchOf(() => (design.thigh(b, s), flex || design.shin(b, s)), rig, s * design.leg, 0.66)
+    if (flex) b.raise(0.298), (joints[limbs.length] = batchOf(() => design.shin(b, s), leg, 0, -0.298)), b.raise(0)
+    limbs.push(leg)
+  }
+  g.scale.setScalar(design.scale)
+  g.traverse((m) => (m.castShadow = false))
+  stand(g).userData.figure = true
+  return { g, body, head: head || undefined, rig, limbs, joints, weapon, buckler: undefined, mantle: undefined, held: kit.weapon, main: false, step: design.step }
+}
+const dimmed = (hex) => ((hex >> 1) & 0x7f7f7f) + ((hex >> 2) & 0x3f3f3f)
+const batchOf = (draw, parent, x, y) => (draw(), batch(parent, x, y, 0))
 function figure(
   id,
   cloak = false,
   kit = {},
   flex = id === 'hero' || id === 'clodian' || id === 'milonian',
 ) {
+  const [name, part] = partOf(id)
+  id = name
+  const design = part || designOf(id, kit.old)
+  if (design && !kit.armour && !kit.shield && !kit.head) return designed(design, id, kit, flex || !!kit.bearer) // (a bearer bends his elbow round the pole)
   const g = new T.Group(),
     body = new T.Group()
   const main = id === 'hero',
@@ -1491,6 +1543,7 @@ function figure(
     picket: [0xa8322a, 0x9f7f41, dark, 0xb8714a], // M2 (W6)
     caesar: [0xc39a4c, 0xa31f1b, 0x4e4338, 0xc4865c], // M2 (W6): bronze cuirass, red cloak, thin dark hair
   }[id] || [pick([0xb6553c, 0x458ba1, 0xf3d298, 0xfbf0cf]), pick([wine, 0xc18132, 0x345645]), dark, 0xc97c54]
+  const own = main && streetOn(), draw = own && folkBench(tri), geared = kit.head && kit.head !== 'bare' // own: Lucius as folk-lucius.js draws him (?folk=old: as he was)
   const bare = kit.armour === 'bare', cloth = bare ? skin : dyed // (a gladiator: gladiator-kit.js puts the rest on him)
   const rig = flex ? new T.Group() : g
   if (flex) g.add(rig)
@@ -1500,19 +1553,21 @@ function figure(
   const caesar = id === 'caesar' // M2 (W6): a distinctive Caesar (paludamentum, muscled cuirass, receding hair)
   const plain = (bare && !main) || id === 'vestal' || plate || levy || clerk || caesar || id === 'rex' || id === 'hilarus' || id === 'looter' || kit.armour === 'mail' // M2: no sash over the hamata
   if (id === 'vestal') cyl(0, 0.9, 0, 0.34, 0.74, cloth, 12)
+  else if (own && !bare && kit.armour !== 'mail') lucius.tunic(draw, cloth, plain ? undefined : sash)
   else if (kit.armour !== 'mail') cyl(0, 0.9, 0, stout ? 0.51 : 0.39, 0.74, cloth, 10, stout ? 0.93 : 0.83)
   if (levy) {
     cyl(0, 1.22, 0, 0.35, 0.39, 0x74848b, 10, 1.22)
     cyl(0, 0.78, 0, 0.402, 0.25, 0x74848b, 10, 0.9)
     for (const s of [-1, 1]) box(s * 0.225, 1.37, 0.28, 0.19, 0.22, 0.18, 0x96a5ad, s * 0.21, s * 0.52)
     box(0, 1.31, 0.386, 0.34, 0.048, 0.052, gold)
-  } else if (kit.armour !== 'mail') cyl(0, 1.27, 0, stout ? 0.49 : 0.328, 0.29, cloth, 10, stout ? 0.92 : 1.3)
+  } else if (kit.armour !== 'mail' && !(own && !bare)) cyl(0, 1.27, 0, stout ? 0.49 : 0.328, 0.29, cloth, 10, stout ? 0.92 : 1.3)
   cyl(0, 0.96, 0, stout ? 0.51 : levy ? 0.377 : 0.359, 0.144, wood, 12)
-  if (!plain) cyl(0, 0.604, 0, stout ? 0.518 : 0.394, 0.056, sash, 10)
+  if (!plain && !own) cyl(0, 0.604, 0, stout ? 0.518 : 0.394, 0.056, sash, 10)
   if (id !== 'hilarus' && id !== 'looter') box(0, 0.98, stout ? 0.51 : levy ? 0.378 : 0.35, 0.16, 0.12, 0.04, gold)
   if (id === 'vestal') cyl(0, 0.48, 0, 0.451, 0.84, cloth, 12, 0.765)
   else if (woman) cyl(0, 0.43, 0, 0.435, 0.74, cloth, 12, 0.81)
-  if (!plain) {
+  if (!plain && own) lucius.collar(draw, sash, shroud ? 0x48536c : gold, !['bronze', 'imperial'].includes(kit.armour))
+  else if (!plain) {
     rock(0, 1.43, 0, 0.5, 0.19, 0.41, sash)
     if (stout) rock(0.057, 1.262, 0.433, 0.112, 0.421, 0.086, sash, -0.89)
     else box(0.05, 1.26, 0.335, 0.178, 0.63, 0.056, sash, -0.89)
@@ -1564,8 +1619,10 @@ function figure(
     headColors.push(...colors.splice(neckStart))
   }
   const lean = caesar ? 0.86 : 1 // Caesar's long, lean face
-  rock(0, 1.826, 0, 0.422 * lean, caesar ? 0.5 : 0.47, 0.408, skin)
+  if (own) lucius.head(draw, skin, hair, { ears: !hood && !helmet && !coolus, locks: !kit.head && !hood, under: geared && !hood, close: kit.head === 'bare' })
+  else rock(0, 1.826, 0, 0.422 * lean, caesar ? 0.5 : 0.47, 0.408, skin)
   for (let s of [-1, 1]) {
+    if (own) continue
     if (!hood && !helmet && !coolus) rock(s * 0.394 * lean, 1.815, 0, 0.081, 0.123, 0.093, skin)
     box(s * 0.157, 1.845, 0.373, 0.063, 0.103, 0.034, dark)
     box(s * 0.163, 1.95, 0.36, 0.141, 0.039, 0.046, hair, 0.14 * s)
@@ -1574,7 +1631,7 @@ function figure(
       rock(s * 0.344, y, 0.084, 0.107, 0.194, 0.228, hair)
     }
   }
-  rock(0, 1.78, 0.398, 0.074, 0.086, 0.077, skin)
+  if (!own) rock(0, 1.78, 0.398, 0.074, 0.086, 0.077, skin)
   if (caesar) {
     // Receding hairline: hair only at the back and over the ears, the thin top combed forward (Suetonius,
     // Iul. 45). No laurel wreath: the right to wear it at all times came in 45-44 BC, not in 49 (M2-W9).
@@ -1583,7 +1640,8 @@ function figure(
     for (const s of [-1, 0, 1]) box(s * 0.1, 2.1, 0.1 - Math.abs(s) * 0.03, 0.07, 0.03, 0.34, hair, 0.12, s * 0.08)
   } else if (!kit.head && !levy && !hood && id !== 'mettius' && id !== 'soldier') {
     // Hide the fringe under the veil without changing the city's random sequence.
-    if (veiled) {
+    if (own) for (let i = 0; i < 14; i++) rand()
+    else if (veiled) {
       rock(0, 2.02, -0.036, 0.415, 0.24, 0.42, hair)
       for (let i = 0; i < 14; i++) rand()
     } else {
@@ -1921,7 +1979,8 @@ function figure(
   } else if (main && !kit.bare && (!plate || cloak || woven)) { // (bare: nothing on his back, in the water)
     const colour = woven ? (kit.cape === 'clinker' ? 0x321831 : 0x772670) : sash,
       h = woven ? 1.284 : 1.051
-    for (let j = -3; j <= 3; j++) {
+    if (own) lucius.cape(draw, colour, gold, h, woven ? { stripe: kit.cape === 'clinker' ? 0xff6413 : 0xba5599, border: gold } : { stripe: 0x549895 })
+    else for (let j = -3; j <= 3; j++) {
       const z = 0.011 * j * j
       box(0.121 * j, -h * 0.5, z, 0.13, h, 0.09, colour)
       box(0.121 * j, 0.042 - h, z - 0.01, 0.128, 0.055, 0.094, gold)
@@ -1929,7 +1988,7 @@ function figure(
         box(0.121 * j, -h * 0.5, z - 0.05, 0.048, h - 0.16, 0.054, woven ? (kit.cape === 'clinker' ? 0xff6413 : 0xba5599) : 0x549895)
     }
     if (woven) {
-      for (const side of [-1, 1]) box(side * 0.41, -h * 0.5, 0.04, 0.048, h, 0.06, gold)
+      if (!own) for (const side of [-1, 1]) box(side * 0.41, -h * 0.5, 0.04, 0.048, h, 0.06, gold)
       box(0, -0.41, -0.11, 0.26, 0.26, 0.044, gold, 0, 0, pi / 4)
       box(0, -0.41, -0.14, 0.14, 0.14, 0.044, wine, 0, 0, pi / 4)
     }
@@ -1939,8 +1998,8 @@ function figure(
     joints = []
   let weapon, buckler
   for (let s of [-1, 1]) {
-    rock(0, -0.125, 0, 0.177, 0.212, 0.201, cloth)
-    cyl(0, -0.247, 0, 0.129, 0.238, skin, 8)
+    if (own) lucius.upper(draw, skin, cloth, bare)
+    else rock(0, -0.125, 0, 0.177, 0.212, 0.201, cloth), cyl(0, -0.247, 0, 0.129, 0.238, skin, 8)
     const arm = flex || kit.bearer === s ? batch(body, s * 0.467, 1.385, 0) : null
     const y = arm ? 0 : -0.345
     const wrap = { gloves: 0x55322a, indigo: 0x313785, prize: gold, linen: ivory }[kit.weapon]
@@ -1948,7 +2007,8 @@ function figure(
       // Bend the forearms around the basket or tablet.
       cyl(0, y - 0.102, 0.153, 0.115, 0.409, skin, 8, 0.9, 0, 0, -1.03)
       rock(0, y - 0.196, clerk ? 0.293 : 0.382, 0.139, 0.129, 0.148, skin)
-    } else {
+    } else if (own && !kit.hands) lucius.fore(draw, y, s, skin, wrap || wood, { fist: wrap })
+    else {
       cyl(0, y - 0.114, 0, 0.119, 0.267, skin, 8, 0.96)
       cyl(0, y - 0.171, 0, 0.136, 0.157, kit.hands ? 0x8b492b : wrap || wood, 8)
       if (kit.hands) for (const yy of [-0.245, -0.086]) cyl(0, yy, 0, 0.144, 0.035, gold, 8)
@@ -1999,7 +2059,8 @@ function figure(
       rock(-0.115, y - 0.313, 0.094, 0.078, 0.076, 0.077, kit.ring === 'eagle' ? 0x235c72 : red)
     }
     if (arm) {
-      if (flex) rock(0, 0, 0, 0.133, 0.139, 0.132, skin)
+      if (own) draw.ball(0, 0, 0, 0.116, 0.12, 0.122, skin, 8, 4) // his elbow
+      else if (flex) rock(0, 0, 0, 0.133, 0.139, 0.132, skin)
       const hand = batch(arm, 0, -0.345, 0)
       joints[limbs.length] = hand
       if (s < 0) weapon = armament(kit.weapon, hand)
@@ -2009,12 +2070,12 @@ function figure(
     cyl(0, -0.155, 0, 0.135, 0.324, skin, 8)
     const thigh = flex ? batch(rig, s * 0.178, 0.66, 0) : null
     const k = flex ? 0 : -0.298
+    const sandals = own && !kit.feet && !bare
+    if (sandals) lucius.shin(draw, k, skin, dark, wood)
     const shoe = id === 'rex' ? 0xa93229 : id === 'mettius' ? 0x573223 : kit.feet ? wood : skin
-    cyl(0, k - 0.129, 0, 0.122, 0.268, shoe, 8)
-    box(0, k - 0.251, 0.056, 0.257, 0.131, 0.398, shoe)
-    box(0, k - 0.315, 0.061, 0.271, 0.064, 0.415, bare ? skin : dark) // (gladiators: bare feet)
+    if (!sandals) cyl(0, k - 0.129, 0, 0.122, 0.268, shoe, 8), box(0, k - 0.251, 0.056, 0.257, 0.131, 0.398, shoe), box(0, k - 0.315, 0.061, 0.271, 0.064, 0.415, bare ? skin : dark) // (gladiators: bare feet)
     if (id === 'mettius') cyl(0, k - 0.026, 0, 0.154, 0.106, wood, 8)
-    else if (id !== 'rex' && !bare)
+    else if (id !== 'rex' && !bare && !sandals)
       for (const z of [0.046, 0.155]) box(0, k - 0.229, z, 0.269, 0.141, 0.055, kit.feet ? trim : wood)
     if (kit.feet) box(0, k - 0.279, 0.211, 0.267, 0.084, 0.129, 0x613427)
     if (kit.legs) {
@@ -2023,7 +2084,8 @@ function figure(
       rock(0, k + 0.039, 0.09, 0.14, 0.144, 0.108, gold)
     }
     if (flex) {
-      rock(0, 0.017, 0.012, 0.139, 0.133, 0.142, skin)
+      if (own) draw.ball(0, 0.01, 0.004, 0.128, 0.13, 0.134, skin, 8, 4) // his knee
+      else rock(0, 0.017, 0.012, 0.139, 0.133, 0.142, skin)
       joints.push(batch(thigh, 0, -0.298, 0))
     }
     limbs.push(thigh || batch(g, s * 0.178, 0.66, 0))
@@ -2042,18 +2104,29 @@ function figure(
   }
   g.scale.setScalar(main || id === 'arena' ? 1 : 0.92)
   g.traverse((m) => (m.castShadow = false))
-  stand(g)
+  stand(g).userData.figure = true // (somebody, not a building: tools/stream-bake.js leaves him alone)
   return { g, body, head, rig, limbs, joints, weapon, buckler, mantle, held: kit.weapon, main }
 }
 
 // Someone more than 42 m away stands still (streetLife, below): there his body, arms and legs are drawn as one piece, in the
 // pose he has, instead of five. `aside`: his limbs, put away for so long.
+// Draw the first n of these, and send the graphics card those n places only, not the whole list with room for everybody. (All of it in
+// every frame was 1.5 MB, some 90 MB a second: when the card's side was busy that piled up in the page, to nearly 3 GB, 26 Dec 2026.)
+export function sendUsed(inst, n) {
+  inst.count = n
+  inst.instanceMatrix.clearUpdateRanges()
+  if (!n) return
+  inst.instanceMatrix.addUpdateRange(0, n * 16)
+  inst.instanceMatrix.needsUpdate = true
+}
 export const still = { budget: 0 } // how many may still be made in this frame
 function whole(a) {
   const g = a.body.parent, list = []
   g.updateWorldMatrix(true, true)
   const back = new T.Matrix4().copy(g.matrixWorld).invert(), to = new T.Matrix4(), turn = new T.Matrix3(), v = new T.Vector3()
   g.traverseVisible((m) => m.isMesh && !m.userData.depthTwin && list.push(m))
+  const alike = g.userData.look // (folk-crowd.js: one shape for everybody who looks like him)
+  if (alike && ones.has(alike)) return oneOf(ones.get(alike), list[0])
   // (a loaded building's keepers are on the graphics card only: they stay in pieces)
   if (!list.length || list.some((m) => Object.values(m.geometry.attributes).some((q) => !q.getX) || (m.geometry.index && !m.geometry.index.getX) || Array.isArray(m.material) || !m.geometry.attributes.color || !m.geometry.attributes.normal || m.material.map)) return null
   let n = 0, corners = 0
@@ -2078,8 +2151,13 @@ function whole(a) {
   shape.setAttribute('normal', numbers(normal, 3))
   shape.setAttribute('color', numbers(colour, 3))
   shape.setIndex(new T.BufferAttribute(index, 1))
+  if (alike) ones.set(alike, shape)
+  return oneOf(shape, list[0])
+}
+const ones = new Map()
+function oneOf(shape, like) {
   const one = new T.Mesh(shape, rigid)
-  one.receiveShadow = list[0].receiveShadow
+  one.receiveShadow = like.receiveShadow
   one.matrixAutoUpdate = false
   return one
 }
@@ -2105,7 +2183,31 @@ export function inOne(a, far) {
 
 // The people of the shops and halls, some six hundred, each dressed by chance: built like the city itself (dense.js).
 // Only for plain figures, with no kit and no moving elbows, knees or neck.
-const local = (id) => figure(id)
+// (With looks of their own they come from folk-street.js, by turns; the rest are as they were baked.)
+let hallsSet = 0
+const local = (id) => (streetOn() && KEEPERS['hall ' + id] ? keeper('hall ' + id, false, hallsSet++, id) : figure(id, false, { old: true }))
+// Somebody behind a counter or before it (folk-street.js): the same pieces as a plain figure, in shapes shared with all who look like him.
+// (He takes the piece numbers and the chances a plain figure took: the rest of the city stays as it is.)
+function keeper(room, guest, n, was) {
+  const g = new T.Group(), body = new T.Group(), limbs = []
+  freed.push([pieces, (pieces += 5)])
+  if (was === 'citizen') for (let i = 0; i < 2; i++) rand()
+  for (let i = 0; i < 14; i++) rand()
+  g.add(body)
+  const mesh = (parent) => { const m = new T.Mesh(nothing, rigid); m.receiveShadow = true; parent.add(m); return m }
+  mesh(body)
+  for (let i = 0; i < 4; i++) limbs.push(mesh(i % 2 ? g : body))
+  dress(g, body, limbs, room, guest, n)
+  stand(g).userData.figure = true
+  return { g, body, limbs }
+}
+function dress(g, body, limbs, room, guest, n) {
+  const { d, shapes, key } = keeperLook(room, guest, n)
+  g.scale.setScalar(d.scale)
+  g.userData.look = key
+  body.children.find((m) => m.isMesh && !limbs.includes(m)).geometry = shapes[0]
+  limbs.forEach((m, i) => { const s = i < 2 ? -1 : 1; m.geometry = shapes[i + 1]; i % 2 ? m.position.set(s * d.leg, 0.66, 0) : m.position.set(s * d.arm, d.shoulder, 0) })
+}
 // Turf crews reuse a small set of rigs. Clone the hierarchy for independent
 // joints, sharing every BufferGeometry and the vertex-colour material.
 const crew = new Map()
@@ -2247,6 +2349,8 @@ function theatre(g, scene, cut, picks) {
     shade: spot(scene, g.position.x + 12, g.position.z, 10, 42),
   })
 }
+let casting = null, stallsSet = 0
+const keepers = (shop) => (casting ??= castShops(allShops)).get(shop) ?? 0
 // `rooms`: only what is inside (the house round it is drawn by houses-view.js). It is the room's hull: what the lens keeps out of,
 // and the numbers the baked pieces go by. What is seen of it is drawn by room-kit.js while he is in it.
 function taberna(g, shop, scene, cut, picks, rooms = false) {
@@ -2414,7 +2518,8 @@ function taberna(g, shop, scene, cut, picks, rooms = false) {
   }
   const rear = batch(g)
   sign(g, shop.sign, 0, 3.66, -d / 2 + 0.35, 3.65, 0.84)
-  const clerk = local(temple ? 'priest' : inn ? 'vendor' : flats ? 'fuller' : item ? 'citizen' : 'eques')
+  const was = temple ? 'priest' : inn ? 'vendor' : flats ? 'fuller' : item ? 'citizen' : 'eques'
+  const clerk = streetOn() && !temple ? keeper(shop.name, false, keepers(shop), was) : local(was)
   clerk.g.position.set(item ? -2.15 : 1.42, item ? 0.26 : 0.06, item ? -3.88 : -1.45)
   clerk.g.rotation.y = 0.46
   g.add(clerk.g)
@@ -2426,7 +2531,7 @@ function taberna(g, shop, scene, cut, picks, rooms = false) {
   clerk.limbs.forEach((l, i) => (l.name = 'hand' + i))
   clerk.g.userData.person = shop.name
   if (inn || flats) {
-    const guest = local(inn ? 'veteran' : 'citizen')
+    const guest = streetOn() ? keeper(shop.name, true, keepers(shop), inn ? 'veteran' : 'citizen') : local(inn ? 'veteran' : 'citizen')
     guest.g.position.set(-2.36, 0.08, 0.64)
     guest.g.rotation.y = -1.63
     g.add(guest.g)
@@ -3128,6 +3233,7 @@ export function* citySteps(scene) {
 }
 function* build(scene) {
   workers.length = chalk.length = pieces = 0
+  stallsSet = hallsSet = 0
   seed = 912
   const cut = [],
     actors = {},
@@ -3403,6 +3509,7 @@ function* build(scene) {
             asNew(m, a.g.children[part.children.indexOf(m)])
             stand(m) // (a clone forgets how to find the ground)
             const body = m.getObjectByName('torso')
+            if (m.userData.look) dress(m, body, [0, 1, 2, 3].map((i) => m.getObjectByName('hand' + i)), shop.name, m.userData.person === 'guest', keepers(shop)) // (his own people, not the first shop's)
             workers.push({
               x,
               z,
@@ -3425,7 +3532,7 @@ function* build(scene) {
     }
     if (k === 'pier') continue
     if (s && ['talk', 'trade', 'voice'].includes(s.type)) {
-      const a = person(k)
+      const a = person(k === 'porter' ? 'porter:salt' : k)
       actors[k] = a
       a.g.position.set(x, 0.05, z)
       a.g.rotation.y = k === 'titus' ? -1.4 : 0.47
@@ -3725,7 +3832,7 @@ function* streetLife(scene, lanes) {
       if (!shop.item || shop.item === 'bread') smoke.push([x, 14, z])
     }
     if (q.kind === 'stall') {
-      const vendor = local('vendor')
+      const vendor = streetOn() ? keeper('stall', false, stallsSet++, 'vendor') : local('vendor')
       const sells = kitOf({ id: 'stall' }) && stallAt(x, z)
       vendor.g.position.set(x + (sells ? KEEPER[0] : 0.83), 0.067, z + (sells ? KEEPER[1] : 1.69))
       vendor.g.rotation.y = sells ? 0 : -0.54
@@ -3815,7 +3922,14 @@ function* streetLife(scene, lanes) {
     const n = Math.abs(Math.round(y.x * 7 + y.z * 13)), v = -0.32 // (between his board and the shelf; nobody with a tray or a bun, and all a little short, or their heads go through the awning)
     return { x: y.x + v * Math.sin(y.yaw), z: y.z + v * Math.cos(y.yaw), yaw: y.yaw, who: [5, 0, 6][n % 3], phase: n % 7 }
   })
-  const crowd = ['citizen', 'vendor', 'runner', 'porter', 'nia', 'fuller', 'veteran', 'eques'].map(
+  selling.forEach((q, j) => (q.cast = j % 12))
+  const FULL = 26 // metres: a passer-by with every fold and curl, and beyond it with fewer
+  const lively = streetOn() && passersBy(scene, { defines: rigid.defines, lift: peopleLift })
+  if (lively) { // (as many chances as eight plain figures took)
+    for (let i = 0; i < 8 * 14 + 2; i++) rand()
+    routes.forEach((q, j) => (q.who = lively.sequence[j % lively.sequence.length]))
+  }
+  const crowd = lively ? [{ a: { g: stand(new T.Group()) }, lively, pieces: [], batchList: [...routes], sellers: selling }] : ['citizen', 'vendor', 'runner', 'porter', 'nia', 'fuller', 'veteran', 'eques'].map(
     (id, i) => {
       const a = person(id),
         pieces = [],
@@ -3830,7 +3944,8 @@ function* streetLife(scene, lanes) {
   yield
   const pool = PLAN && poolSize() ? yield* poolSteps({ viae: paved, open: street, squares: strolls(walkable), gates: [...gateSites, ...shrines.filter((m) => /^Porta /.test(m.name) && !m.gone)], size: poolSize() }) : null
   let around = 0 // the crowd's own, near him, when last drawn
-  if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
+  if (pool && lively) pool.list.forEach((q, j) => (q.who = lively.sequence[(j * 1 + 57) % lively.sequence.length], crowd[0].batchList.unshift(q)))
+  else if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
   const contact = spot(new T.Group(), 0, 0, 1, 1)
   const shadows = instances(contact, 3040)
   const animals = [],
@@ -4027,7 +4142,8 @@ function* streetLife(scene, lanes) {
     }
     clearance += (Number(fighting) - clearance) * (1 - Math.exp(-dt * 5))
     let count = 0
-    for (const { a, pieces, batchList, sellers } of crowd) {
+    lively?.begin?.()
+    for (const { a, pieces, batchList, sellers, lively: own } of crowd) {
       let n = 0
       for (const q of batchList) {
         if (q.pool ? !q.active : Math.abs(q.x - p.x) > 122 || Math.abs(q.z - p.z) > 122 || n >= 380 || q.out >= density * sight.crowd) continue
@@ -4064,10 +4180,14 @@ function* streetLife(scene, lanes) {
           if (!frustum.intersectsSphere(ball)) { left++; continue }
         }
         const stride = watching ? 0 : Math.sin(q.phase) * 0.51 * q.speed
-        a.body.position.y = 0.06 * Math.abs(stride) + 0.018 * Math.sin(2 * t + q.phase)
+        const bob = 0.06 * Math.abs(stride) + 0.018 * Math.sin(2 * t + q.phase)
+        if (own) a.g.updateMatrixWorld(true), own.kinds[q.who.kind + (dist > FULL * sight.folk ? ' far' : '')].put(a.g.matrixWorld, q.who.look, stride, bob, -stride - 0.05, stride - 0.05)
+        else {
+        a.body.position.y = bob
         a.limbs.forEach((l, j) => (l.rotation.x = (j === 1 || j === 2 ? stride : -stride) - 0.05))
         a.g.updateMatrixWorld(true)
         for (const [m, inst] of pieces) inst.setMatrixAt(n, m.matrixWorld)
+        }
         contact.position.set(a.g.position.x, 0.069 + deck(a.g.position.x, a.g.position.z), a.g.position.z)
         contact.scale.set(1.75 * size, 1.29 * size, 1)
         contact.updateMatrix()
@@ -4077,7 +4197,7 @@ function* streetLife(scene, lanes) {
       let sold = 0
       for (const q of sellers) {
         const dist = Math.hypot(q.x - p.x, q.z - p.z)
-        if (dist > 82 * sight.folk || sold >= SELLERS) continue
+        if (dist > 82 * sight.folk || (!own && sold >= SELLERS)) continue
         if (dist < 42) dot(q.x, q.z)
         if (intercept(q.x, q.z)) continue
         if (cull) {
@@ -4088,6 +4208,11 @@ function* streetLife(scene, lanes) {
         a.g.scale.setScalar(0.86 - 0.86 * T.MathUtils.smoothstep(dist, 69 * sight.folk, 82 * sight.folk))
         a.g.position.set(q.x, 0.02, q.z)
         a.g.rotation.y = q.yaw
+        if (own) {
+          const reach = (j) => -0.95 + work * 0.32 * Math.cos(u + j * 0.95)
+          a.g.updateMatrixWorld(true), own.kinds['stall' + (q.cast % 4) + (dist > FULL * sight.folk ? ' far' : '')].put(a.g.matrixWorld, q.cast >> 2, 0.05, 0, reach(0), reach(2), 0.08 + work * 0.04 * Math.sin(u), work * 0.26 * Math.sin(u * 0.5))
+          continue
+        }
         a.body.position.y = 0
         a.body.rotation.set(0.08 + work * 0.04 * Math.sin(u), work * 0.26 * Math.sin(u * 0.5), 0)
         a.limbs.forEach((l, j) => (l.rotation.x = j % 2 ? 0 : -0.95 + work * 0.32 * Math.cos(u + j * 0.95)))
@@ -4095,15 +4220,14 @@ function* streetLife(scene, lanes) {
         for (const [m, inst] of pieces) inst.setMatrixAt(n, m.matrixWorld)
         n++, sold++
       }
+      if (own) { own.end(); continue }
       a.body.rotation.set(0, 0, 0)
       for (const [, inst] of pieces) {
-        inst.count = n
-        inst.instanceMatrix.needsUpdate = true
+        sendUsed(inst, n)
       }
     }
     people.length = index
-    shadows.count = count
-    shadows.instanceMatrix.needsUpdate = true
+    sendUsed(shadows, count)
     for (const q of animals) {
       wander(q, dt)
       const up = deck(q.px, q.pz) // on a landmark's steps
@@ -4134,10 +4258,9 @@ function* streetLife(scene, lanes) {
         contact.updateMatrix()
         beastShades.setMatrixAt(shaded++, contact.matrix)
       }
-      all.forEach((inst, k) => { inst.count = n[k]; inst.instanceMatrix.needsUpdate = true })
+      all.forEach((inst, k) => sendUsed(inst, n[k]))
     }
-    beastShades.count = shaded
-    beastShades.instanceMatrix.needsUpdate = true
+    sendUsed(beastShades, shaded)
     birds.forEach(({ g, wings }, i) => {
       const u = 0.236 * t + i * 0.072 + Math.floor(i / 5) * 1.7
       g.position.set(
@@ -4175,6 +4298,7 @@ function* streetLife(scene, lanes) {
     },
     // Crowd figures drawn last frame (tests).
     get drawn() {
+      if (lively) return lively.drawn
       return crowd.reduce((n, c) => n + (c.pieces[0]?.[1].count || 0), 0)
     },
   }

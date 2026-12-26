@@ -28,7 +28,7 @@ export function draw(root,fight,kit) {
   hero.g.userData.lucius=true
   hero.g.scale.set(1.03,1.28,1.03)
   const spectators=[]
-  const audience=[['vendor',-3.78,-4.18],['titus',1.46,-5.71],['livia',4.15,-4.09]]
+  const audience=[['vendor:prima',-3.78,-4.18],['titus',1.46,-5.71],['livia:goodwife',4.15,-4.09]]
   for (const [id,x,z] of audience) {
     const watcher=actor(root,id,x,z,{},true)
     spectators.push(watcher.g)

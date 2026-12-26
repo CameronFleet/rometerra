@@ -1,4 +1,4 @@
-// The errands on the screen: the list under the city map, the card of one (what to do, what to bring, Go and Track) and, where there is no map of
+// The errands on the screen: the list under the city map, the card of one (what to do, what to bring, Track) and, where there is no map of
 // Rome to put them on (Ostia), a page of their own. errands.js says what there is; main.js hands over the map.
 import { errands } from './errands.js'
 import { items, recipes } from './game.js'
@@ -21,7 +21,7 @@ export function errandsView({ s, p, btn, actions, needs, needsOf, display, menu,
     (e.past.length ? '<details><summary>' + e.past.length + (e.past.length === 1 ? ' step' : ' steps') + ' done</summary><p>' + e.past.map((t) => '✓ ' + t).join('<br>') + '</p></details>' : '') +
     (Object.keys(e.need).length ? actions(needs(e.need)) : '') +
     (e.made || []).map(([k, recipe]) => '<details><summary>' + items[k][0] + ' · ' + things(recipe) + '</summary>' + actions([...new Set([...Object.keys(recipe).map(needsOf), needsOf(k)])].map(place).join('')) + '</details>').join('') +
-    actions(btn('Go', e.go, true, !(e.wait > 0)) + (e.track ? (e.on ? btn('Untrack', 'untrack') : btn('Track', e.track, false, !(e.wait > 0))) : '') + e.more.map(([label, act]) => btn(label, act)).join('')) + '</div></div>'
+    actions((e.on ? btn('Untrack', 'untrack') : btn(e.track ? 'Track' : 'Show the way', e.track || e.go, true, !(e.wait > 0))) + e.more.map(([label, act]) => btn(label, act)).join('')) + '</div></div>'
   // On a phone the list lies under the map, which stays in reach above it.
   function under() {
     const on = !!map()?.skin && showing() === 'errand'

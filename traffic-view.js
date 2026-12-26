@@ -7,6 +7,7 @@
 import * as T from 'three'
 import { beastPose, hoofPose, soleHeight, walkPose, wheelAngle, wheelHeight, dogPose, tailWag } from './animation.js'
 import { kit } from './art.js'
+import { streetOn } from './folk.js'
 import { elevation } from './geography.js'
 import { lift } from './viae.js'
 import { sight, CROWD_MOST } from './detail.js'
@@ -89,7 +90,7 @@ export function bearerPair() {
     root.position.x = -side * 0.92
     pair.add(root)
     const arm = side > 0 ? 2 : 0
-    a.limbs[arm].position.x = side * 0.43
+    a.limbs[arm].position.x = side * (streetOn() ? 0.37 : 0.43)
     a.joints[arm].rotation.x = -1.83
     return { a, arm }
   })

@@ -242,7 +242,7 @@ export function skillsStage(s, view, deps) {
     const [a, b] = SC.ends(c)
     const from = dist(p, a) <= dist(p, b) ? 0 : 1
     const far = from ? a : b
-    travel({ x: far.x, z: far.z, shortcut: id })
+    travel({ x: far.x, z: far.z, shortcut: id, across: true })
   }
   // Each frame while path[0] is a via point. Returns true on the frame the far end is reached.
   function traverse(path, dt) {
@@ -584,7 +584,7 @@ export function skillsStage(s, view, deps) {
       if (!hop) p.lift = 0
     }
     const wasTired = stamina.tired
-    stepStamina(stamina, { dt, lv: athletics(), running: wantRun && !tr, moving: moving && !tr })
+    stepStamina(stamina, { dt, lv: athletics(), running: wantRun && !tr && !deps.rested?.(), moving: moving && !tr })
     if (stamina.tired !== wasTired) notify(ink2.athletics.stamina[stamina.tired ? 'low' : 'back'], 2200)
     shrineFrame(dt)
     courseFrame()

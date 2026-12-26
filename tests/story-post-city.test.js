@@ -437,7 +437,8 @@ test('the room yields to speech, hands and the walk back out, then returns on Le
     story.atGoal = false
     story.line[2] = 'Go'
     paint()
-    if (inside) assert.equal(first.textContent, 'Go')
+    // (No Go any more: the words, the stick and the arrow.)
+    if (inside) assert.equal(first.hidden, true), assert.equal(first.textContent.trim(), '')
     story.goal = null
     paint()
     assert.equal(body.dataset.story, '')

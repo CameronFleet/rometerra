@@ -1,17 +1,19 @@
 import { CylinderGeometry, SphereGeometry, TorusGeometry } from 'three'
 import { box, group, person, shape, V } from '../parts/props.js'
+import { streetOn } from '../../folk.js'
 
 export const red = 0xb3312b, gold = 0xf2b84b, oak = 0x74452a, linen = 0xf6e3b4, wine = 0x7a2333, teal = 0x2f7f86
 export const clay = 0xb5653a, dark = 0x2a1c22, skin = 0xc98259
 
-const models = { rex:'rex',phyllis:'nia',varus:'veteran',calca:'eques',nepos:'arena',vinnius:'gaius',eros:'knot',
-  pamphilus:'fuller',spurius:'titus',hilarus:'hilarus',vettia:'livia',bithus:'porter',mate:'runner',second:'hilarus',sextus:'murrius',cook:'fuller' }
+const models = { rex:'rex',phyllis:'nia:phyllis',varus:'veteran:varus',calca:'eques:calca',nepos:'arena:nepos',vinnius:'gaius:vinnius',eros:'knot:eros',
+  pamphilus:'fuller:pamphilus',spurius:'titus:spurius',hilarus:'hilarus',vettia:'livia:vettia',bithus:'porter:bithus',mate:'runner:mate',second:'hilarus:second',sextus:'murrius:sextus',cook:'fuller:cook' }
 export const names = { rex:'Rex',phyllis:'Phyllis',varus:'Varus',calca:'Calca',nepos:'Nepos',vinnius:'Vinnius',eros:'Eros',
   pamphilus:'Pamphilus',spurius:'Spurius',hilarus:'Hilarus',vettia:'Vettia',bithus:'Bithus',mate:'Bearer',second:'Second bearer',sextus:'Sextus',cook:'Cook' }
 
 // Large eyes that move before the head does. They are what this story is read from.
 export function eyes(rig) {
-  const g = group(rig.head,0,.33,.335), balls = []
+  const g = group(rig.head,0,.33,streetOn() ? .3 : .335), balls = []
+  if (streetOn()) g.scale.setScalar(.88) // (narrower faces)
   for (const s of [-1,1]) {
     const white = shape(g,new SphereGeometry(.088,12,10),0xfffbf0,s*.15,0,0)
     white.scale.set(1,1.18,.42)

@@ -9,8 +9,11 @@ const list = await g.page.evaluate(([MIN, SMALL]) => {
   const uses = new Map(), out = []
   __t.view.scene.traverse((o) => o.geometry && uses.set(o.geometry, (uses.get(o.geometry) || 0) + 1))
   const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode(...u8.subarray(i, i + 32768)); return btoa(s) }
+  // (people are no buildings, however many corners they have: what is packed here has next to nothing left from afar, and a shop's people are clones that never get the full shape back)
+  const somebody = (o) => { for (; o; o = o.parent) if (o.userData.figure) return true; return false }
   __t.view.scene.traverse((o) => {
     const geo = o.geometry, n = o.userData.piece
+    if (n !== undefined && somebody(o)) return
     if (n === undefined || ['tile', 'land', 'strips', 'aqueduct', 'wall'].includes(o.name) || uses.get(geo) > 1) return
     const a = geo.attributes, pos = a.position.array, c = a.position.count, idx = geo.index.array, uv = a.uv?.array
     const bytes = pos.byteLength + 8 * c + idx.byteLength + (uv ? uv.byteLength : 0)

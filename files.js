@@ -25,6 +25,7 @@ export const publicFiles = new Set(
 for (const k of narration) publicFiles.add(k)
 // The score: its code, and whatever lies in music/ (a new batch is only new files there).
 for (const k of ['music.js', 'music-view.js', 'music-place.js', 'music.css', ...readdirSync(new URL('music/', import.meta.url)).filter((f) => /\.mp3$/.test(f)).sort().map((f) => 'music/' + f)]) publicFiles.add(k)
+for (const f of ['folk.js', 'folk-bench.js', 'folk-kit.js', 'folk-street.js', 'folk-crowd.js', 'folk-cast.js', 'folk-roles.js', 'folk-lucius.js']) publicFiles.add(f) // people with a look of their own
 publicFiles.add('quarters.js') // what each part of the bigger city is called
 publicFiles.add('city-turn.js') // the part of the bigger city that its plan has turned
 publicFiles.add('marks.js') // what stands at the plan's marks
@@ -149,6 +150,8 @@ publicFiles.add('stats-panel.js') // ?stats=1: a readout for a test on a real ph
 publicFiles.add('sunrise.js') // sunrise over Rome while it loads; build.js puts its pictures into it (assets/loading/, made by tools/dawn/ on the branch loading)
 publicFiles.add('turns.js') // the city built in steps, so that the title goes on moving
 publicFiles.add('quest-pill.js') // the followed quest's line over the bottom bar
+publicFiles.add('way.js') // where the arrow points
+publicFiles.add('litters.js') // the bearers' two stands and the ride
 publicFiles.add('walk-card.js') // the quest card on a walk to a place picked on the map
 for (const k of ['great-baths.js', 'tools/street/plan/caracalla.js', ...['block', 'range', 'garden', 'back', 'pool', 'cold', 'yards', 'hot', 'library', 'shut', 'shutlib', 'sunlight', 'shafts'].map((q) => 'great-caracalla-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['great-constantine.js', 'tools/street/plan/basilicaconstantine.js', ...['outside', 'shut', 'nave', 'sunlight', 'shafts'].map((q) => 'great-basilicaconstantine-' + q + '.js')]) publicFiles.add(k)

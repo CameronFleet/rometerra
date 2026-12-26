@@ -33,7 +33,7 @@ function dress(id,root,q,ref,ctx) {
   const face = (rig,a)=>{ rig.g.rotation.y = -a; return rig }
   const cheer = (list,t)=>list.forEach((m,i)=>{ if (!ctx.still) m.move(t+i,.02,false); arms(m,-.3-1.6*Math.max(0,Math.sin(t*2+i*1.7)),-.4,.1) })
   if (id==='reader') {
-    const board = group(root,0,0,-5.5), man = person(root,'scribe',0,-4.85), pull = rope(root,7,0xf6e3b4,.05)
+    const board = group(root,0,0,-5.5), man = person(root,'scribe:crier',0,-4.85), pull = rope(root,7,0xf6e3b4,.05)
     box(board,oak,0,1.5,0,1.7,1.5,.1)
     for (const x of [-.75,.75]) box(board,0x4c2c22,x,.7,-.03,.13,1.4,.13)
     const page = paper(board,.95,1.1,7)
@@ -56,7 +56,7 @@ function dress(id,root,q,ref,ctx) {
   if (id==='line') {
     const posts = [-3.1,3.1].map(x=>{ const p = group(root,x,0,-4.35); shape(p,new CylinderGeometry(.11,.13,1.3,10),oak,0,.65,0); shape(p,new SphereGeometry(.15,10,8),gold,0,1.35,0); return p })
     const line = rope(root,11,0xb8301f,.045), two = rope(root,11,0x39459a,.045)
-    const folk = [-.62,-.36,-.1,.2,.48].map((a,i)=>face([()=>person(root,'livia',...rim(a)),()=>person(root,'fuller',...rim(a)),()=>laundress(root,...rim(a)),()=>boy(root,...rim(a,5.1)),()=>person(root,'gellia',...rim(a))][i](),a))
+    const folk = [-.62,-.36,-.1,.2,.48].map((a,i)=>face([()=>person(root,'livia:goodwife',...rim(a)),()=>person(root,'fuller',...rim(a)),()=>laundress(root,...rim(a)),()=>boy(root,...rim(a,5.1)),()=>person(root,'gellia',...rim(a))][i](),a))
     const packs = [-1.7,1.9].map((x,i)=>{ const g = group(root,x,0,-4.9); box(g,i?0x5d8fa8:0xd86a4b,0,.22,0,.6,.44,.5); return g })
     return ()=>{
       const t = q.t/1000, live = q.foes.filter(f=>f.hp>0).length

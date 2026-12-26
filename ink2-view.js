@@ -26,6 +26,7 @@ import { startArena } from './arena-view.js' // quest arena: the Appian ambush a
 import { jobs, jobReward } from './ink2-jobs.js'
 import { figure, merge, M, face } from './hearth-view.js'
 import { on } from './stories/switch.js'
+import { STANDS, standLine } from './litters.js'
 import { ink2Places, lines7 as lines2 } from './quests/ink-and-wax.js'
 import { hearthPlaces, CARRY } from './quests/hearth.js'
 import { roadPlaces } from './quests/road.js'
@@ -60,7 +61,7 @@ export function carryStep(c, { moved, dt, busy }) {
 const box = new T.BoxGeometry(),
   cyl = new T.CylinderGeometry(1, 1, 1, 8)
 function props() {
-  const P = { ...ink2Places, ...hearthPlaces }
+  const P = { ...ink2Places, ...hearthPlaces, [STANDS.tiber.id]: STANDS.tiber }
   const parts = []
   const at = (id, dx = 0, dz = 0) => ({ x: P[id].x + dx, z: P[id].z + dz })
   const stand = (model, id, dx, dz, paint = []) => {
@@ -85,8 +86,8 @@ function props() {
   stand('porter', 'litter-rank', -1.6, -1.4, [[0x7f573c, 0x8b5a2b]])
   stand('eques', 'litter-rank', 1.8, -1.6, [[0x6d2752, 0x4b5f3a]])
   stand('vestal', 'litter-rank', 0.4, -2.6, [[0xfff1ce, 0x9e4f6a]])
-  for (let i = 0; i < 3; i++) {
-    const o = at('litter-rank', -4 + i * 2.6, 2.85)
+  const parked = (id, n) => { for (let i = 0; i < n; i++) {
+    const o = at(id, -4 + i * 2.6, 2.85)
     const plank = (x, y, z, w, h, d, tint) => parts.push([box, tint, M(o.x + x, y, o.z + z, w, h, d)])
     const oak = 0x533223, dye = [0x963932, 0x742845, 0x287470][i]
     // Parked on trestles with the shoulder poles still under the couch.
@@ -103,7 +104,12 @@ function props() {
     plank(0, 1.42, 0, 0.88, 0.16, 1.94, 0xeacf9b)
     plank(0, 2.295, 0, 1.16, 0.11, 2.29, dye)
     plank(0, 2.22, 0, 1.12, 0.045, 2.25, 0xe7ac55)
-  }
+  } }
+  parked('litter-rank', 3)
+  // Across the river: Dexter and Mazaeus with two more.
+  stand('porter', STANDS.tiber.id, -1.6, -1.4, [[0x7f573c, 0x4b5f3a]])
+  stand('porter', STANDS.tiber.id, 1.5, -1.8, [[0x7f573c, 0x8b5a2b]])
+  parked(STANDS.tiber.id, 2)
   // The spear by the Rostra, the crier and Calca. (The Widow's story brings its own.)
   if (!on.widow) {
   const sp = at('auction-spear', 1.6, 0)
@@ -166,9 +172,10 @@ export function ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, di
   // ---- map pins (Quests filter)
   const pin = (id, name, sub, where, act) => ({ id: 'm2:' + id, type: 'quest', name, sub, x: where.x, z: where.z, ...(act ? { act } : {}) })
   const pins = [
-    ...Object.entries(m2Places).map(([id, pl]) => pin(id, pl.name, 'Quest · Ink and Wax', pl)),
+    ...Object.entries(m2Places).filter(([id]) => id !== 'litter-rank').map(([id, pl]) => pin(id, pl.name, 'Quest · Ink and Wax', pl)),
     ...['vestals-house', 'camenae-spring', 'apollo-medicus'].map((id) => pin(id, hearthPlaces[id].name, 'Quest · The Hearth', hearthPlaces[id])),
-    pin('litters', ink2Places['litter-rank'].name, 'The bearers’ stand · Ink and Wax', ink2Places['litter-rank']),
+    // The bearers' two stands; the line changes with the strike.
+    ...Object.values(STANDS).map((o) => Object.defineProperty(pin(o.id, o.title, '', o), 'sub', { enumerable: true, get: () => standLine(s) })),
   ]
   for (const q of pins) if (!mapExtras.some((e) => e.id === q.id)) mapExtras.push(q)
 

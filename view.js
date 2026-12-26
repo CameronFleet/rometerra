@@ -474,8 +474,8 @@ export function* createView(canvas, state) {
     }
   }
   const downed = { rest: Infinity }
-  const locals = turf.map((e) => {
-    const a = fighter(e.model || (e.side ? 'milonian' : 'clodian'), e.level >= 8 ? 'prize' : '')
+  const locals = turf.map((e, i) => {
+    const a = fighter(e.model || (e.side ? 'milonian' : 'clodian') + ['', ':2', ':3', ':4'][i % 4], e.level >= 8 ? 'prize' : '')
     a.g.scale.setScalar(0.91 + e.level * 0.017)
     a.g.position.set(e.x, 0.07, e.z)
     a.shade = spot(rome, e.x, e.z, 2, 1.5)

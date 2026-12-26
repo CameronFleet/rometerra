@@ -41,7 +41,6 @@ section[data-page='Journal'] > hr { display: none }
 .jr.fo { margin: 0 -10px; padding-inline: 10px; width: calc(100% + 20px); background: #f2cc5520; box-shadow: inset 4px 0 #ffd396 }
 #veil .jr.doing b { white-space: nowrap }
 .jr.doing b { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #fff }
-.jr.doing b span { color: #f2cc55 }
 .jr.doing { padding-block: 3px }
 .jr.doing small { display: block; margin: 1px 0 0; overflow: hidden; text-overflow: ellipsis; font: 500 13px/1.15 system-ui, sans-serif; color: #ffecd7d0 }
 .jr.doing .e { flex: 0 0 auto }

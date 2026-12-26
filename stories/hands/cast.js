@@ -21,7 +21,7 @@ function repaint(rig,list) {
 // A fuller in the Whites' tunic, grey: for the shared walking guide too.
 export const white = rig => repaint(rig,[[0x567868,0xf6efe0],[0xfff1ce,0xe4dac6],[0x322622,0xa39e96],[0x944631,0xb06a48]])
 export function sura(parent,x = 0,z = 0) {
-  const rig = white(person(parent,'fuller',x,z))
+  const rig = white(person(parent,'fuller:sura',x,z))
   rig.g.name = 'Sura'
   // Strapped like a driver, a rag round the thumb he hurt.
   for (const y of [.82,.96,1.1]) box(rig.body,leather,0,y,.02,.7,.055,.56)
@@ -29,7 +29,7 @@ export function sura(parent,x = 0,z = 0) {
   return rig
 }
 export function celsa(parent,x = 0,z = 0) {
-  const rig = repaint(person(parent,'livia',x,z),[[0xf9d192,0x8f9a5c],[0x99394d,0x6b4a2e]])
+  const rig = repaint(person(parent,'livia:celsa',x,z),[[0xf9d192,0x8f9a5c],[0x99394d,0x6b4a2e]])
   rig.g.name = 'Celsa'
   return rig
 }
