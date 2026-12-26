@@ -432,6 +432,7 @@ function putAway() {
 }
 const audio = score(s),
   sound = audio.play
+audio.prepare() // (in Chrome it stands still for that: now, behind the loading screen, not when he taps Begin)
 const film = cinema(s, audio)
 const music = jukebox({ audio, s, changed: () => musicShown() })
 audio.playing = () => !!music.playing
