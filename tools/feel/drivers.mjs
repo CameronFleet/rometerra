@@ -279,3 +279,27 @@ export const horse={
     return p?g.select({[key]:p}):g.wait
   }
 }
+
+export const hands={
+  follow:true,
+  rest:'bend', // (the race takes over a minute: always in a run of its own)
+  seed({x,z}){
+    const s=doorsSave({x,z})
+    delete s.quests['both-hands'] // (the old quest it replaces, done in this save)
+    delete s.intro
+    s.xp.Brawling=xpFor(12)
+    s.bag.bread=3
+    return s
+  },
+  ready:(w,v)=>!!(w?.game || w?.targets?.[w.expected]),
+  decide:(w,v,second,g)=>{
+    if (v.ring) {
+      const d=w.decision
+      return d?.kind==='walk'?{...d,kind:'dodge',ground:true}:d||g.wait
+    }
+    if (w.want && !w.due) return g.wait // the hand is right as it is
+    const key=second && {white:'red'}[w.expected] || w.expected
+    const p=w.targets?.[key]
+    return p?g.select({[key]:p}):g.wait
+  }
+}

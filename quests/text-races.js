@@ -2,13 +2,13 @@
 // Dialogue is [speaker, line]; speakers are keys of `cast`. Spoken lines stay under 110 characters.
 // Facts: `facts` lists the FACTS.md rows (section "Sand and dust: the Circus").
 // Everything else is invented: the people, Tonsor, the letter, the spare chariot, the rivals’ manners.
-// Titus’s betting book is story only. The player is never offered a bet.
+// Nobody bets. Titus supplies the harness.
 // Date: 6 January, no milestone: the calendar never moves, so it cannot go back.
 
 export const cast = {
   lucius: { name: 'Lucius', who: 'You.', voice: 'Short, polite, quick to notice.' },
   narrator: { name: 'Lucius, later', who: 'Lucius on the page.', voice: 'Plain, exact.' },
-  titus: { name: 'Titus', who: 'Merchant. Sells most things and keeps a betting book.', voice: 'Dry, busy, sorry for himself.' },
+  titus: { name: 'Titus', who: 'Merchant. Sells most things, harness among them.', voice: 'Dry, busy, sorry for himself.' },
   sura: { name: 'Sura', who: 'Drives for the Whites. Has not told his mother.', voice: 'Calm with horses. Not with letters.' },
   celsa: { name: 'Celsa', who: 'Keeps the stables at the Circus.', voice: 'Greets the horses first, then the people.' },
   starter: { name: 'Volusius', who: 'Drops the cloth that starts the race. Practises at home.', voice: 'Grave. Believes it is an art.' },
@@ -45,8 +45,8 @@ export const text = {
       ['titus', 'This is for Sura. He drives for the Whites. He must have it before the race.'],
       ['lucius', 'That sounds simple.'],
       ['titus', 'He takes no letters. The last one was from his tailor.'],
-      ['lucius', 'Have you bet on him?'],
-      ['titus', 'I keep the book. Other people bet. That’s why I still have a shop.'],
+      ['lucius', 'Is he a customer?'],
+      ['titus', 'He owes me for four bridles. He’ll think it’s the bill.'],
       ['titus', 'It says “urgent” three times. Only family does that. Run.'],
     ],
     sura: [
@@ -118,9 +118,9 @@ export const text = {
     done: [
       ['titus', 'Did he get the letter?'],
       ['lucius', 'He read it. Then he left.'],
-      ['titus', 'My book says Sura drove. The whole Circus says it was my courier, holding on with his mouth open.'],
+      ['titus', 'My order says harness for Sura. The whole Circus says it was my courier, holding on with his mouth open.'],
       ['lucius', 'What will you do?'],
-      ['titus', 'Give everyone his money back. I’ve never done it before. I may need to sit down.'],
+      ['titus', 'Order a shorter strap for you. And send Sura the bill. He’ll have to open that one.'],
     ],
   },
 
@@ -455,7 +455,7 @@ export const text = {
   ],
 
   // Titus's third line, when he won and when he came last.
-  done3: { first: 'My book says Sura won. The whole Circus says it was my courier, holding on with his mouth open.', last: 'My book has Sura last. The whole Circus says it was my courier, holding on with his mouth open.' },
+  done3: { first: 'My order says harness for Sura, who won. The whole Circus says it was my courier, holding on with his mouth open.', last: 'My order says harness for Sura, who came last. The whole Circus says it was my courier, holding on with his mouth open.' },
   whenever: 'Race whenever you like, anywhere in the Circus.', // on the closing card, under it
   close: 'I have carried a great many letters. That was the only one that ever left me holding the horses.',
   commentarii:
