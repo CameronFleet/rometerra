@@ -2040,6 +2040,15 @@ function figure(
 
 // Someone more than 42 m away stands still (streetLife, below): there his body, arms and legs are drawn as one piece, in the
 // pose he has, instead of five. `aside`: his limbs, put away for so long.
+// Draw the first n of these, and send the graphics card those n places only, not the whole list with room for everybody. (All of it in
+// every frame was 1.5 MB, some 90 MB a second: when the card's side was busy that piled up in the page, to nearly 3 GB, 26 Dec 2026.)
+export function sendUsed(inst, n) {
+  inst.count = n
+  inst.instanceMatrix.clearUpdateRanges()
+  if (!n) return
+  inst.instanceMatrix.addUpdateRange(0, n * 16)
+  inst.instanceMatrix.needsUpdate = true
+}
 export const still = { budget: 0 } // how many may still be made in this frame
 function whole(a) {
   const g = a.body.parent, list = []
@@ -4040,13 +4049,11 @@ function* streetLife(scene, lanes) {
         n++
       }
       for (const [, inst] of pieces) {
-        inst.count = n
-        inst.instanceMatrix.needsUpdate = true
+        sendUsed(inst, n)
       }
     }
     people.length = index
-    shadows.count = count
-    shadows.instanceMatrix.needsUpdate = true
+    sendUsed(shadows, count)
     for (const q of animals) {
       wander(q, dt)
       const up = deck(q.px, q.pz) // on a landmark's steps
@@ -4077,10 +4084,9 @@ function* streetLife(scene, lanes) {
         contact.updateMatrix()
         beastShades.setMatrixAt(shaded++, contact.matrix)
       }
-      all.forEach((inst, k) => { inst.count = n[k]; inst.instanceMatrix.needsUpdate = true })
+      all.forEach((inst, k) => sendUsed(inst, n[k]))
     }
-    beastShades.count = shaded
-    beastShades.instanceMatrix.needsUpdate = true
+    sendUsed(beastShades, shaded)
     birds.forEach(({ g, wings }, i) => {
       const u = 0.236 * t + i * 0.072 + Math.floor(i / 5) * 1.7
       g.position.set(
