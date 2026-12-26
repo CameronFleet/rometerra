@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { person, kit } from '../../art.js'
 import { animate } from '../../animation.js'
+import { streetOn } from '../../folk.js'
 
 export const { box, cyl, rock, colours } = kit
 const { wood, gold, ivory, dark, brick, trim } = colours
@@ -27,7 +28,7 @@ export function figure(parent, id, x, z, yaw = 0, scale = 1) {
     }).name = 'Prima’s ribbons'
   }
   if (id === 'nia') {
-    prop(a.head, () => {
+    if (!streetOn()) prop(a.head, () => {
       rock(0, .53, -.39, .29, .27, .25, 0x36312f)
       cyl(0, .64, 0, .482, .125, 0xf9a637, 14)
     }).name = 'Nysa’s headband'

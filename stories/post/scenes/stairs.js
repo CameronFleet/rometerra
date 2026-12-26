@@ -106,7 +106,7 @@ export function muster({ root, actor, party, ctx }) {
     eel()
   })
   tablet.name = 'fired address'
-  const boys = [-1, 1].map((s, i) => actor('boy' + i, i ? 'runner' : 'fuller', 1.63 + s * .56, -.76, -.36, .64))
+  const boys = [-1, 1].map((s, i) => actor('boy' + i, i ? 'runner:boy' : 'runner:beansboy', 1.63 + s * .56, -.76, -.36, .64))
   for (const [i, name] of ['veteran', 'porter', 'vendor', 'livia', 'titus'].entries())
     actor('crowd' + i, name, (i - 2) * 1.41, -3.35 - .41 * (i % 2), .17 * (2 - i), .94)
   prop(root, () => {

@@ -1,5 +1,6 @@
 import { CylinderGeometry, SphereGeometry, TorusGeometry } from 'three'
 import { box, group, person, shape, V } from '../parts/props.js'
+import { streetOn } from '../../folk.js'
 
 export const red = 0xb3312b, gold = 0xf2b84b, oak = 0x74452a, linen = 0xf6e3b4, wine = 0x7a2333, teal = 0x2f7f86
 export const clay = 0xb5653a, dark = 0x2a1c22, skin = 0xc98259
@@ -11,7 +12,8 @@ export const names = { rex:'Rex',phyllis:'Phyllis',varus:'Varus',calca:'Calca',n
 
 // Large eyes that move before the head does. They are what this story is read from.
 export function eyes(rig) {
-  const g = group(rig.head,0,.33,.335), balls = []
+  const g = group(rig.head,0,.33,streetOn() ? .3 : .335), balls = []
+  if (streetOn()) g.scale.setScalar(.88) // (narrower faces)
   for (const s of [-1,1]) {
     const white = shape(g,new SphereGeometry(.088,12,10),0xfffbf0,s*.15,0,0)
     white.scale.set(1,1.18,.42)

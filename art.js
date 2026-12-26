@@ -1440,6 +1440,7 @@ function designed(design, id, kit, flex) {
   const paint = design.paint && { ...design.paint }
   if (chance) [paint.cloth, paint.trim] = chance
   if (paint && kit.dye) for (const [from, to] of kit.dye) for (const k in paint) if (design.paint[k] === from) paint[k] = to // (a quest dyes his clothes)
+  const wrap = { gloves: 0x55322a, indigo: 0x313785, prize: gold, linen: ivory }[kit.weapon]
   const b = folkBench(paint ? (p, q, r, col) => tri(p, q, r, paintOf(col, paint)) : tri)
   design.body(b)
   if (flex) batch(body), b.raise(-1.52)
@@ -1449,10 +1450,13 @@ function designed(design, id, kit, flex) {
   if (flex) (head = batch(body, 0, 1.52, 0)), (head.name = 'head')
   else batch(body)
   const limbs = [], joints = []
+  let weapon
+  const fore = (s) => { design.fore(b, s); if (wrap) b.tube([[-0.61, 0.104, 0.104], [-0.56, 0.112, 0.112], [-0.44, 0.106, 0.106], [-0.43, 0.09, 0.09]], 8, (k, i) => (k === 1 && i % 2 ? dimmed(wrap) : wrap)), b.ball(0, -0.645, 0.01, 0.115, 0.105, 0.125, wrap, 7, 4) } // (his fists bound up)
   for (const s of [-1, 1]) {
     b.lean(s * (design.lean || 0))
-    const arm = batchOf(() => (design.upper(b, s), flex || design.fore(b, s)), body, s * design.arm, design.shoulder)
-    if (flex) b.raise(0.345), (joints[limbs.length] = batchOf(() => design.fore(b, s), arm, 0, -0.345)), b.raise(0)
+    const arm = batchOf(() => (design.upper(b, s), flex || fore(s)), body, s * design.arm, design.shoulder)
+    if (flex) b.raise(0.345), (joints[limbs.length] = batchOf(() => fore(s), arm, 0, -0.345)), b.raise(0)
+    if (flex && s < 0 && kit.weapon) weapon = armament(kit.weapon, joints[0])
     limbs.push(arm)
     b.lean(0)
     const leg = batchOf(() => (design.thigh(b, s), flex || design.shin(b, s)), rig, s * design.leg, 0.66)
@@ -1462,8 +1466,9 @@ function designed(design, id, kit, flex) {
   g.scale.setScalar(design.scale)
   g.traverse((m) => (m.castShadow = false))
   stand(g)
-  return { g, body, head: head || undefined, rig, limbs, joints, weapon: undefined, buckler: undefined, mantle: undefined, held: undefined, main: false, step: design.step }
+  return { g, body, head: head || undefined, rig, limbs, joints, weapon, buckler: undefined, mantle: undefined, held: kit.weapon, main: false, step: design.step }
 }
+const dimmed = (hex) => ((hex >> 1) & 0x7f7f7f) + ((hex >> 2) & 0x3f3f3f)
 const batchOf = (draw, parent, x, y) => (draw(), batch(parent, x, y, 0))
 function figure(
   id,
@@ -1474,7 +1479,7 @@ function figure(
   const [name, part] = partOf(id)
   id = name
   const design = part || designOf(id, kit.old)
-  if (design && !kit.armour && !kit.weapon && !kit.shield) return designed(design, id, kit, flex || !!kit.bearer) // (a bearer bends his elbow round the pole)
+  if (design && !kit.armour && !kit.shield && !kit.head) return designed(design, id, kit, flex || !!kit.bearer) // (a bearer bends his elbow round the pole)
   const g = new T.Group(),
     body = new T.Group()
   const main = id === 'hero',

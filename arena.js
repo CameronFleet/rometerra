@@ -79,12 +79,12 @@ const moveOf = (key) => MOVES[WAVES[key]?.first || key]
 // look/kit the art.js person; acc/def/hit/max strike() stats; speed ticks between ordinary blows; walk m/s;
 // keep: a thrower hangs back this far while his friends stand; flank: circles behind Lucius; every: ms between moves.
 export const FOES = {
-  ursus: { name: 'Ursus', level: 8, look: 'clodian', kit: { weapon: 'gloves' }, acc: 18, def: 13, hit: 4, speed: 4, reach: 1.7, max: 34, walk: 2.4, moves: ['haymaker'], every: [3000, 4000], first: 3000 },
-  bassus: { name: 'Bassus', level: 11, look: 'clodian', kit: { weapon: 'gloves' }, acc: 17, def: 12, hit: 5, speed: 4, reach: 1.7, max: 26, walk: 2.6, moves: ['club', 'charge'], every: [3800, 5000], first: 2600 },
+  ursus: { name: 'Ursus', level: 8, look: 'clodian:ursus', kit: { weapon: 'gloves' }, acc: 18, def: 13, hit: 4, speed: 4, reach: 1.7, max: 34, walk: 2.4, moves: ['haymaker'], every: [3000, 4000], first: 3000 },
+  bassus: { name: 'Bassus', level: 11, look: 'clodian:bassus', kit: { weapon: 'gloves' }, acc: 17, def: 12, hit: 5, speed: 4, reach: 1.7, max: 26, walk: 2.6, moves: ['club', 'charge'], every: [3800, 5000], first: 2600 },
   big: { name: 'The big one', level: 12, look: 'porter', kit: {}, acc: 12, def: 10, hit: 4, speed: 5, reach: 1.8, max: 28, walk: 2, moves: ['smash'], every: [4800, 6000], first: 2000 },
   quiet: { name: 'The quiet one', level: 10, look: 'milonian', kit: {}, acc: 15, def: 12, hit: 4, speed: 5, reach: 1.6, max: 16, walk: 2.6, keep: 6.5, moves: ['stone'], every: [6000, 7500], first: 2200 },
   tough: { name: 'A Red tough', level: 13, look: 'clodian', kit: { weapon: 'indigo' }, acc: 18, def: 13, hit: 6, speed: 4, reach: 1.7, max: 26, walk: 2.5, moves: ['sweep', 'haymaker'], every: [3900, 5000], first: 2800 },
-  brother: { name: 'His brother', level: 12, look: 'clodian', kit: { weapon: 'gloves' }, acc: 17, def: 12, hit: 5, speed: 4, reach: 1.7, max: 22, walk: 2.8, flank: true, moves: ['grab'], every: [4200, 5300], first: 3800 },
+  brother: { name: 'His brother', level: 12, look: 'clodian:brother', kit: { weapon: 'gloves' }, acc: 17, def: 12, hit: 5, speed: 4, reach: 1.7, max: 22, walk: 2.8, flank: true, moves: ['grab'], every: [4200, 5300], first: 3800 },
   thief: { name: 'The man with the sack', level: 22, look: 'fuller', kit: { weapon: 'pugio' }, acc: 28, def: 22, hit: 8, speed: 3, reach: 1.6, max: 96, walk: 3, moves: ['slash'], every: [3200, 4100], first: 2400 },
   tearer: { name: 'The man with the scraper', level: 6, look: 'porter', kit: {}, acc: 16, def: 10, hit: 4, speed: 4, reach: 1.7, max: 30, walk: 2.4, moves: ['swing'], every: [2200, 3000], first: 1800 },
   optio: { name: 'The optio', level: 10, look: 'levy', kit: { weapon: 'gladius' }, acc: 20, def: 14, hit: 6, speed: 4, reach: 1.8, max: 56, walk: 2.4, moves: ['heavy', 'bash'], every: [3400, 4400], first: 2800 },

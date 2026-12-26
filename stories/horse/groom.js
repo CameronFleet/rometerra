@@ -132,7 +132,7 @@ export function tonic(ctx,place) {
 export function stew(ctx,place) {
   const view = frame(ctx,place,{ clear:5.4 }), { root } = view
   const hero = person(root,'hero',-1.0,1.05), lad = groom(root,-1.7,-1.05,{ cloak:true }), rufus = person(root,'rufus',-.75,-1.75)
-  const boys = [person(root,'runner',1.35,.95),person(root,'porter',1.45,-.15)]
+  const boys = [person(root,'runner:boy',1.35,.95),person(root,'runner:beansboy',1.45,-.15)]
   for (const b of boys) b.g.scale.setScalar(.84)
   const horse = bay(root,1.0,-2.0), sack = bag(horse.g)
   sack.position.set(.5,.95,.35)

@@ -24,7 +24,24 @@ const PLAIN = {
   praetor: who(IVORY, 0xc7855c, 0xa6a09a, 0xfff8ea, { build: 'paunch', face: { skull: 'square', nose: 'long', brow: [-0.1, 0.05, 0.01], eye: [0.032, 0.066], mouth: [0.08, 0x8a4130, -0.06], lines: 1 }, hair: 'comb', wear: 'tunic', hem: 0.34, sleeve: 'elbow', stripes: PURPLE, broad: true, over: 'toga', edge: PURPLE }),
   priest: who(IVORY, 0xb9714b, 0x79706a, 0xfff6e4, { build: 'old', face: 'mild', hair: 'edge', cover: 'veil', wear: 'tunic', hem: 0.24, sleeve: 'elbow', over: 'toga' }), // (the toga drawn over the head, as for a sacrifice)
   vestal: who(IVORY, 0xcd8757, 0x452e28, 0xfff8ea, { build: 'woman', face: 'proud', hair: 'edge', cover: 'veil', wear: 'gown', over: 'mantle', border: 0x7e2447, belt: 0xe8d9b4, face2: (b, s0) => { for (const [y, k] of [[1.99, 0xfff6e4], [2.035, 0xb3312b]]) b.tube([[y - 0.02, girth(s0, y)[0] + 0.035, girth(s0, y)[1] + 0.035, 0.005], [y + 0.02, girth(s0, y)[0] + 0.035, girth(s0, y)[1] + 0.035, 0.005]], 7, k, { from: -1.1, to: 1.1 }) } }),
-  looter: who(0x4a4440, 0xa8673f, 0x2a1d1a, 0x2b2522, { build: 'plain', face: { skull: 'gaunt', nose: 'hooked', brow: [-0.24, 0.05, -0.02], eye: [0.03, 0.05], mouth: [0.08, 0x7a3a28, -0.12] }, hair: 'none', cover: 'hood', over: 'cloak', stubble: true, wear: 'tunic', extra: (b) => { b.ball(0.2, 1.05, -0.62, 0.2, 0.25, 0.17, 0xbe9055, 7, 3); b.limb([[0.2, 1.27, -0.6, 0.06], [0.24, 1.36, -0.5, 0.03]], 5, 0xad7740) } }),
+  looter: who(0x4a4440, 0xa8673f, 0x2a1d1a, 0x4d4646, { build: 'plain', face: { skull: 'gaunt', nose: 'hooked', brow: [-0.24, 0.05, -0.02], eye: [0.03, 0.05], mouth: [0.08, 0x7a3a28, -0.12] }, hair: 'none', cover: 'hood', over: 'cloak', stubble: true, wear: 'tunic', extra: (b) => { b.ball(0.2, 1.05, -0.62, 0.2, 0.25, 0.17, 0xbe9055, 7, 3); b.limb([[0.2, 1.27, -0.6, 0.06], [0.24, 1.36, -0.5, 0.03]], 5, 0xad7740) } }),
+}
+// ---- The two gangs: Clodius's men in red, Milo's in blue, four faces each ('clodian:2'); each side with one thing they all wear.
+const RED = 0xb22c1d, BLUE = 0x303b79
+const thug = (cloth, skin, hair, trim, o) => who(cloth, skin, hair, trim, { build: 'broad', wear: 'tunic', sleeve: 'none', wrist: LEATHER, belt: 0x3a241a, bare: true, ...o })
+const GANGS = {
+  clodian: thug(RED, 0xbe7549, 0x431f17, 0xf49044, { face: 'boxer', hair: 'shorn', over: 'shawl', stubble: true }),
+  'clodian:2': thug(RED, 0xd08a5e, 0x6d3a22, 0xf49044, { build: 'lean', face: 'imp', hair: 'tousle', over: 'shawl' }),
+  'clodian:3': thug(RED, 0xa8623c, 0x2a1d1a, 0xf49044, { build: 'stout', face: 'stern', hair: 'crop', cover: 'band', beard: 'full', over: 'shawl' }),
+  'clodian:4': thug(RED, 0xc98058, 0x8d857b, 0xf49044, { face: 'hook', hair: 'fringe', over: 'shawl', face2: (b) => b.box(0.2, 1.75, 0.33, 0.024, 0.2, 0.02, c('skin', 1.25), 0.35, 0.5) }),
+  milonian: thug(BLUE, 0x9b5532, 0x32180e, 0x7297bf, { face: 'stern', hair: 'crop', beard: 'short', over: 'cape' }),
+  'milonian:2': thug(BLUE, 0x6e3d28, 0x1c1412, 0x7297bf, { face: 'boxer', hair: 'shorn', over: 'cape' }),
+  'milonian:3': thug(BLUE, 0xdba078, 0xb5703a, 0x7297bf, { build: 'plain', face: 'hook', hair: 'shag', beard: 'chin', over: 'cape', legs: 0x8a6a4a }),
+  'milonian:4': thug(BLUE, 0xb9774a, 0x857c74, 0x7297bf, { build: 'stout', face: { skull: 'heavy', nose: 'flat', brow: [-0.2, 0.065, -0.02], eye: [0.028, 0.05], mouth: [0.1, 0x7a3a28, -0.12] }, hair: 'fringe', stubble: true, over: 'cape' }),
+  arena: who(0x85402e, 0xb66f42, 0x3c231b, 0xd78c39, { build: 'broad', face: 'stern', hair: 'crop', wear: 'exomis', wrist: LEATHER, belt: 0xd78c39, bare: true }),
+  'clodian:ursus': thug(0x8d4334, 0xc07a50, 0x33211c, 0xb08a5a, { build: 'stout', face: { skull: 'heavy', nose: 'broad', brow: [-0.12, 0.07, -0.01], eye: [0.03, 0.055], mouth: [0.11, 0x7a3a28, 0.05] }, hair: 'shag', beard: 'full', wear: 'exomis' }),
+  'clodian:bassus': thug(0xa86a3a, 0xa8623c, 0x2a1d1a, 0x5b3a2a, { face: 'boxer', hair: 'curls', wear: 'exomis' }),
+  'clodian:brother': thug(RED, 0xbe7549, 0x431f17, 0xf49044, { build: 'plain', face: 'boxer', hair: 'crop', over: 'shawl' }),
 }
 // ---- The stories' small parts, by the figure they used to borrow.
 const PARTS = {
@@ -64,6 +81,7 @@ const PARTS = {
   'eques:zoilus': who(0xe6e1d2, 0xb87850, DARK, 0x38764d, { build: 'lean', face: { skull: 'long', nose: 'long', brow: [0.3, 0.036, 0.03], eye: [0.032, 0.066], mouth: [0.09, 0x8a4130, 0.2] }, hair: 'comb', beard: 'chin', wear: 'tunic', hem: 0.34, sleeve: 'elbow', over: 'mantle', wrist: GOLD, extra: (b, f, { on }) => purse(b, f, on, -0.24) }),
   'vendor:cominia': who(0xc76b3a, 0xd09468, 0x9a4c28, 0x3f6a3a, { build: 'round', face: 'goody', hair: 'braids', wear: 'gown', hem: 0.24, sleeve: 'elbow', apron: true }),
   'vestal:girl': who(0xfff6e4, 0xe0a87c, 0x744528, 0xfffaf0, { build: 'child', face: 'imp', hair: 'plaits', wear: 'gown', border: 0x7e2447, headSize: 1.1, size: 1.02 }),
+  'vestal:helper': who(0xfff6e4, 0xc98a62, 0x33211c, 0xd9bd8a, { build: 'slight', face: 'lass', hair: 'tail', cover: 'band', wear: 'gown', belt: 0x8a5a34, size: 0.84 }),
   'nia:tender': who(0x8a9a6a, 0xc07a50, 0x3a2822, 0xd9bd8a, { build: 'woman', face: 'dame', hair: 'edge', cover: 'scarf', wear: 'gown', hem: 0.28, sleeve: 'elbow' }),
   'fuller:miller': who(0xe6d8bd, 0xc98a62, 0xb8b1a6, 0xf6ead0, { build: 'stout', face: 'jolly', hair: 'fringe', wear: 'tunic', sleeve: 'elbow', apron: 0xfff6e4 }), 'fuller:smith': who(0x7a5a48, 0xa8623c, 0x2a1d1a, 0x5b3a2a, { build: 'broad', face: 'stern', hair: 'shorn', beard: 'full', wear: 'tunic', sleeve: 'none', apron: 0x5b3a2a, bib: true }),
   // the widow
@@ -74,7 +92,7 @@ const PARTS = {
   'eques:numerius': who(0xf5ead0, 0xc98a62, 0x857c74, 0xfff6e4, { build: 'stout', face: 'mild', hair: 'receding', wear: 'tunic', hem: 0.4, sleeve: 'elbow', stripes: 0x6d2752, over: 'toga', wrist: GOLD }),
   'hilarus:copyist': 'eros', 'runner:groom': who(0xb8532f, 0xd89a6c, 0xa9713a, 0xe5c38a, { build: 'lean', face: 'young', hair: 'shag', wear: 'tunic', hem: 0.58, legs: 0x8a6a4a, belt: LEATHER, size: 0.88 }),
   'livia:pontia': who(0x4f7f78, 0xdba078, 0x33211c, 0xf2b84b, { build: 'woman', face: 'lass', hair: 'parted', wear: 'gown', sleeve: 'elbow', over: 'mantle', border: true, rings: true }), 'priest:umpire': who(0xf5ead0, 0xb9714b, 0x857c74, 0xc0392b, { build: 'plain', face: 'stern', hair: 'crop', wear: 'tunic', hem: 0.3, sleeve: 'elbow', stripes: 0xc0392b, belt: 0x5b2f1f }),
-  'porter:painter': who(0x8f9a7a, 0xc07a50, 0x573624, 0xd9952f, { build: 'lean', face: 'mild', hair: 'tousle', beard: 'short', wear: 'exomis', apron: 0xe6d8bd, bare: true, extra: (b, f, { on }) => { for (const [x, y, k] of [[-0.14, 0.75, 0xc0392b], [0.1, 0.62, 0x3f7f86], [0.18, 0.84, 0xf2b84b]]) b.box(x, y, on(f, x, y, 0.08), 0.08, 0.06, 0.012, k, 0.3) } }),
+  'porter:painter': who(0x8f9a7a, 0xc07a50, 0x573624, 0xd9952f, { build: 'lean', face: 'mild', hair: 'none', beard: 'short', wear: 'exomis', apron: 0xe6d8bd, bare: true, extra: (b, f, { on }) => { for (const [x, y, k] of [[-0.14, 0.75, 0xc0392b], [0.1, 0.62, 0x3f7f86], [0.18, 0.84, 0xf2b84b]]) b.box(x, y, on(f, x, y, 0.08), 0.08, 0.06, 0.012, k, 0.3) } }),
   'porter:weigher': who(0x8a7a5c, 0xb9774a, 0x33211c, 0xa9713a, { build: 'stout', face: 'stern', hair: 'fringe', beard: 'short', wear: 'tunic', sleeve: 'elbow', belt: 0x5b2f1f }), 'porter:brother': who(0x7d8a9a, 0xc28256, 0x33211c, 0x7f573c, { build: 'broad', face: 'mild', hair: 'crop', beard: 'short', wear: 'exomis', bare: true }),
   'porter:carter': who(0x8a5a3a, 0xc07a50, 0x573624, 0x3d5a4a, { build: 'plain', face: 'jolly', hair: 'shag', cover: 'straw', wear: 'tunic', over: 'shawl', legs: 0x9c8a6a }),
   'nia:sparrow': who(0x92334e, 0xa8623c, 0x2a1d1a, 0x4a3b45, { build: 'slight', face: { skull: 'heart', nose: 'small', brow: [-0.12, 0.034, 0], eye: [0.036, 0.085], mouth: [0.07, 0x9a3a2e, 0.1], lash: 1 }, hair: 'tousle', wear: 'tunic', hem: 0.44, sleeve: 'elbow', over: 'shawl' }),
@@ -89,10 +107,11 @@ const salt = DESIGNS.porter
 for (const [k, d] of Object.entries(PARTS)) if (typeof d !== 'string') ROLES[k] = d
 for (const [k, d] of Object.entries(PARTS)) if (typeof d === 'string') ROLES[k] = d === 'porter' ? salt : DESIGNS[d] || ROLES[d]
 Object.assign(DESIGNS, PLAIN)
+for (const [k, d] of Object.entries(GANGS)) (k.includes(':') ? ROLES : DESIGNS)[k] = d
 // Who stands about in the halls and temples (art.js local), by the names the plans have for them.
 const looked = (d) => (d.looks ? d : Object.assign(Object.create(d), { looks: [[d.paint.cloth, d.paint.skin, d.paint.hair, d.paint.trim]] }))
 for (const [job, list] of Object.entries({
   citizen: [STREET.citizen, STREET.dandy, STREET.greek, STREET.african, STREET.veteran], eques: [STREET.knight, STREET.elder], scribe: [STREET.clerk, PLAIN.scribe, PARTS['porter:philargyrus']],
   vendor: [STREET.matron, STREET.lady, STREET.maiden, STREET.widow], vestal: [PLAIN.vestal], priest: [PLAIN.priest], veteran: [STREET.veteran], fuller: [STREET.smith],
 })) KEEPERS['hall ' + job] = list.map(looked)
-export { PLAIN, PARTS }
+export { PLAIN, PARTS, GANGS }

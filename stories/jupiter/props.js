@@ -136,7 +136,7 @@ export function coop(parent,x=0,z=0,{ wide=1.7,sealed=false,birds=3,color=0xb58a
   return g
 }
 // People of this story, always in the same clothes.
-const looks = { cursor:'porter:cursor',zoilus:'eques:zoilus',cominia:'vendor:cominia',cornelia:'vestal:cornelia',girl:'vestal:girl',miller:'fuller:miller',livia:'livia',tender:'nia:tender',helper:'vestal',worker:'porter',smith:'fuller:smith' }
+const looks = { cursor:'porter:cursor',zoilus:'eques:zoilus',cominia:'vendor:cominia',cornelia:'vestal:cornelia',girl:'vestal:girl',miller:'fuller:miller',livia:'livia',tender:'nia:tender',helper:'vestal:helper',worker:'porter',smith:'fuller:smith' }
 export function someone(parent,who,x,z,yaw=0) {
   const p = person(parent,looks[who]||who,x,z)
   p.g.rotation.y = yaw

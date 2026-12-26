@@ -87,7 +87,7 @@ export function guide({root,mark,thumb,frame,walk}) {
   part(skiff,'pot',oak,0,0.1,0,1.28,0.66,3.8)
   part(skiff,'pot',teal,0,0.27,0,1.31,0.42,3.81)
   part(skiff,'post',rope,0,0.89,0,0.09,3,0.09,1.32)
-  person(skiff,'porter',0,0).g.scale.setScalar(0.79)
+  person(skiff,'porter:brother',0,0).g.scale.setScalar(0.79)
   const stone=part(root,'pot',0xc49c71,0.09,0.14,-0.19,0.95,0.28,0.85)
   const reeds=group(root,-0.69,0,-2.46)
   for (const i of [-1,0,1]) part(reeds,'cone',0xa49b45,i*0.19,0.53,0,0.14,1.04,0.13,-i*0.3)

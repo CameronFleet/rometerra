@@ -115,6 +115,7 @@ export const HAIR = {
   braids: (b, s0) => { cap(b, s0, 0.29, 0.025, H(0.86)); for (let i = 0; i < 12; i++) { const a = (i * TAU) / 12, [x, y, z] = dome(s0, 0.62, a, 0.03); b.tuft(x, y, z, sin(a) * 0.7, 0.6, cos(a) * 0.7, 0.09, 0.05, H(i % 2 ? 1.1 : 0.88), a) } bun(b, 0, 1.78, -0.4, 0.1) }, // a plait laid round the head
   rolls: (b, s0) => { cap(b, s0, 0.31, 0.02, H(0.8)); for (const s of SIDES) { lock(b, s0, [[0.6, s * 0.2, 0.9, 0.04], [0.4, s * 0.8, 1.15, 0.045], [0.05, s * 1.45, 1.1, 0.045], [-0.35, s * 2.3, 0.8, 0.03]], 0.09, H(1.05), 1); lock(b, s0, [[0.9, s * 0.9, 0.7, 0.005], [0.6, s * 1.6, 1.05, 0.012], [0, s * 2.5, 0.9, 0.012]], 0.1, H(0.92), 0.5) } lock(b, s0, [[0.72, 0, 1, 0.02], [0.99, 0, 0.8, 0.01], [0.6, PI, 0.8, 0.02], [0, PI, 0.7, 0.02]], 0.07, H(1.12)); b.ball(0, 2.06, 0.3, 0.115, 0.085, 0.1, H(1.08), 7, 3); bun(b, 0, 1.66, -0.38, 0.11) }, // the front rolled over the brow, a plait back to a low knot
   plaits: (b, s0) => { cap(b, s0, 0.29, 0.03); for (const s of SIDES) { b.limb([[s * 0.36, 1.72, -0.05, 0.075], [s * 0.42, 1.55, -0.03, 0.08], [s * 0.36, 1.38, 0.08, 0.065], [s * 0.33, 1.22, 0.16, 0.03]], 5, (k, i) => H((i + k) % 2 ? 1.05 : 0.85)); b.ball(s * 0.345, 1.27, 0.14, 0.05, 0.03, 0.05, c('trim'), 5, 2) } },
+  mane: (b, s0) => { b.tube([[1.42, 0.36, 0.15, -0.27], [1.66, 0.5, 0.33, -0.17], [1.93, 0.52, 0.44, -0.1], [2.19, 0.47, 0.46, -0.06], [2.4, 0.29, 0.32, -0.12], [2.46, 0, 0, -0.16]], 12, (k, i) => H(i % 2 ? 1 : 0.82), { swell: (a, k, i) => 1 + (i % 2 ? 0.045 : -0.045), up: (a, k) => [0.7, 0.48, 0.2, 0.02, 0, 0][k] * max(0, cos(a)) ** 0.55 }) }, // long, swept back from a high forehead
   edge: (b, s0) => { const g = (y, o) => { const [rx, rz, z] = girth(s0, y); return [y, rx + o, rz + o, z] }; b.tube([g(1.7, 0.006), g(1.86, 0.012), g(1.98, 0.012)], 10, (k, i) => H(i % 2 ? 1 : 0.88), { up: (a, k) => [0.3, 0.2, 0.08][k] * max(0, cos(a)) ** 0.6 }); for (const s of SIDES) lock(b, s0, [[0.5, s * 0.08, 0.7, -0.012], [0.4, s * 0.55, 1, -0.004], [0.08, s * 1.1, 0.9, -0.01]], 0.062, H(1.08), 0.5) }, // what shows under a veil or a scarf
   wisps: (b, s0) => { cap(b, s0, 0.33, 0.018, (k, i) => H(i % 2 ? 1 : 0.9)); bun(b, 0, 1.92, -0.38, 0.1) }, // thin, an old woman's
 }
@@ -131,7 +132,7 @@ export const COVER = {
   hood(b, s0) { b.tube([[1.44, 0.4, 0.36, -0.02], [1.66, 0.46, 0.43, -0.05], [1.92, 0.465, 0.45, -0.05], [2.14, 0.35, 0.36, -0.06], [2.32, 0.1, 0.12, -0.16], [2.35, 0, 0, -0.2]], 12, (k, i) => c('trim', i % 2 ? 1 : 0.9), { from: 0.68, to: TAU - 0.68 }); b.tube([[2.0, 0.43, 0.43, -0.01], [2.16, 0.33, 0.36, -0.05], [2.34, 0.05, 0.05, -0.17]], 5, c('trim', 0.95), { from: -0.72, to: 0.72 }) },
   scarf(b, s0) { const g = (y, o, z = 0) => { const q = girth(s0, y); return [y, q[0] + o, q[1] + o, q[2] + z] }; b.tube([g(1.66, 0.015, -0.03), g(1.82, 0.045), g(2.0, 0.055), g(2.14, 0.06), [2.3, 0, 0, -0.03]], 11, (k, i) => c('trim', k === 2 ? 0.88 : i % 2 ? 1 : 0.93), { up: (a, k) => (k < 3 ? [0.42, 0.25, 0.08][k] * max(0, cos(a)) ** 0.6 : 0) }); b.ball(0, 1.7, -0.4, 0.075, 0.065, 0.06, c('trim', 0.85), 5, 3); for (const s of SIDES) b.tri([s * 0.02, 1.7, -0.43], [s * 0.15, 1.48, -0.42], [s * 0.03, 1.46, -0.44], c('trim', 0.95)) }, // tied at the nape
   bag(b, s0) { const g = (y, o, z = 0) => { const q = girth(s0, y); return [y, q[0] + o, q[1] + o, q[2] + z] }; b.tube([g(1.7, 0.02, -0.03), g(1.85, 0.05, -0.02), g(2.02, 0.06, -0.03), g(2.14, 0.07, -0.05), [2.3, 0, 0, -0.08]], 11, (k, i) => c('trim', i % 2 ? 1 : 0.86), { up: (a, k) => (k < 3 ? [0.44, 0.3, 0.09][k] * max(0, cos(a)) ** 0.6 : 0) }); b.ball(0, 1.8, -0.42, 0.2, 0.19, 0.16, c('trim', 0.94), 7, 3); b.tube([[1.985, 0.41, 0.395, 0], [2.03, 0.405, 0.39, 0]], 8, GOLD, { from: -1.2, to: 1.2, up: (a) => 0.07 * cos(a) }) }, // hair in a net or bag
-  veil(b, s0, stoop = 0) { b.tube([[1.3, 0.47, 0.36, -0.07 - stoop], [1.5, 0.44, 0.4, -0.06], [1.72, 0.455, 0.43, -0.03], [1.98, 0.45, 0.43, -0.02], [2.17, 0.34, 0.34, -0.03], [2.31, 0, 0, -0.05]], 14, (k, i) => c('trim', i % 2 ? 1 : 0.9), { from: 0.78, to: TAU - 0.78 }); b.tube([[2.04, 0.425, 0.42, 0], [2.17, 0.335, 0.34, -0.03], [2.31, 0, 0, -0.05]], 5, c('trim', 0.97), { from: -0.78, to: 0.78 }) }, // the mantle drawn up over the head
+  veil(b, s0, stoop = 0) { b.tube([[1.3, 0.47, 0.36, -0.07 - stoop], [1.5, 0.44, 0.4, -0.06], [1.72, 0.455, 0.43, -0.03], [1.98, 0.45, 0.43, -0.02], [2.17, 0.34, 0.34, -0.03], [2.31, 0, 0, -0.05]], 14, (k, i) => c('trim', i % 2 ? 1 : 0.9), { from: 0.78, to: TAU - 0.78 }); b.tube([[2.04, 0.425, 0.42, 0], [2.17, 0.335, 0.34, -0.03], [2.31, 0, 0, -0.05]], 5, c('trim', 0.97), { from: -0.9, to: 0.9 }) }, // the mantle drawn up over the head
   band(b, s0) { const q = girth(s0, 2.0); b.tube([[1.95, q[0] + 0.045, q[1] + 0.045, 0], [2.0, q[0] + 0.045, q[1] + 0.045, 0]], 10, c('trim'), { up: (a) => 0.09 * cos(a) }) },
 }
 const foot = (b, bare, wide, long) => {
@@ -171,15 +172,16 @@ export function make(o) {
     // The narrow toga of the time: wrapped close, right arm in the fold or free, the end over the left shoulder.
     toga(b) {
       const high = (a) => 1.14 + 0.36 * max(-0.42, sin(a + 0.1)), low = (a) => 0.3 + 0.1 * sin(a * 1 + 0.4)
-      b.wrap(form, low, high, (a, k) => 0.075 - 0.025 * k, (k, i) => c('trim', i % 2 ? 1 : 0.9), { n: 12, bands: 4, swell: (i, k) => (i % 2 ? 0.022 : 0) * (1 - k * 0.6) })
-      b.wrap(form, (a) => high(a) - 0.1, (a) => high(a) + 0.015, 0.092, (k, i) => c('trim', i % 2 ? 1.04 : 0.95), { n: 12 })
-      if (o.edge) b.wrap(form, low, (a) => low(a) + 0.07, 0.085, o.edge, { n: 14 })
-      b.wrap(form, () => 0.55, () => 1.45, (a, k) => 0.115 - 0.03 * k, (k, i) => c('trim', i % 2 ? 1.05 : 0.86), { n: 3, bands: 2, from: 0.5, to: 1.05, swell: (i) => (i % 2 ? 0.015 : 0) }) // the end hanging before
+      b.wrap(form, low, high, (a, k) => 0.088 - 0.02 * k, (k, i) => c('trim', i % 2 ? 1 : 0.9), { n: 12, bands: 4, swell: (i, k) => (i % 2 ? 0.022 : 0) * (1 - k * 0.6) })
+      b.wrap(form, (a) => high(a) - 0.1, (a) => high(a) + 0.015, 0.104, (k, i) => c('trim', i % 2 ? 1.04 : 0.95), { n: 12 })
+      if (o.across) b.wrap(form, (a) => high(a) - 0.11, (a) => high(a) - 0.02, 0.114, o.across, { n: 12 }) // (the border shows along the fold too)
+      if (o.edge) b.wrap(form, low, (a) => low(a) + 0.07, 0.1, o.edge, { n: 14 })
+      b.wrap(form, () => 0.55, () => 1.45, (a, k) => 0.125 - 0.03 * k, (k, i) => c('trim', i % 2 ? 1.05 : 0.86), { n: 3, bands: 2, from: 0.5, to: 1.05, swell: (i) => (i % 2 ? 0.015 : 0) }) // the end hanging before
     },
     mantle(b) {
       const high = (a) => 1.16 + 0.335 * max(-0.35, sin(a + 0.12)), low = (a) => (o.drop ?? 0.64) + 0.2 * sin(a) - 0.16 * max(0, -cos(a))
-      b.wrap(form, low, high, (a, k) => 0.058 + 0.02 * sin(k * PI), (k, i) => c('trim', i % 2 ? 1 : 0.87), { n: 12, bands: 3, swell: (i, k) => (i % 2 ? 0.02 : 0) * (1 - k * 0.6) })
-      b.wrap(form, (a) => high(a) - 0.075, (a) => high(a) + 0.012, 0.084, c('trim', 1.1), { n: 12 })
+      b.wrap(form, low, high, (a, k) => 0.07 + 0.032 * sin(k * PI), (k, i) => c('trim', i % 2 ? 1 : 0.87), { n: 12, bands: 4, swell: (i, k) => (i % 2 ? 0.02 : 0) * (1 - k * 0.6) })
+      b.wrap(form, (a) => high(a) - 0.075, (a) => high(a) + 0.012, 0.096, c('trim', 1.1), { n: 12 })
     },
     // The hooded travelling cloak, all round and over the head to put on.
     cloak(b) {
@@ -189,11 +191,11 @@ export function make(o) {
     },
     // A square cloak pinned on the right shoulder.
     cape(b) {
-      b.wrap(form, (a) => 0.52 + 0.05 * cos(a * 3), () => 1.46, (a, k) => 0.095 - 0.035 * k, (k, i) => c('trim', i % 2 ? 1 : 0.86), { n: 11, bands: 3, from: 0.35, to: PI * 1.45, swell: (i, k) => (i % 2 ? 0.03 : -0.01) * (1 - k) })
-      b.wrap(form, (a) => 1.26 + 0.04 * a, () => 1.5, 0.055, (k, i) => c('trim', i % 2 ? 1.05 : 0.93), { n: 6, from: -1.3, to: 0.6 }); b.ball(-q.sh * 0.68, 1.42, 0.2, 0.06, 0.06, 0.04, GOLD, 6, 3)
+      b.wrap(form, (a) => 0.52 + 0.05 * cos(a * 3), () => 1.46, (a, k) => 0.1 - 0.022 * k, (k, i) => c('trim', i % 2 ? 1 : 0.86), { n: 11, bands: 4, from: 0.35, to: PI * 1.45, swell: (i, k) => (i % 2 ? 0.03 : -0.01) * (1 - k) })
+      b.wrap(form, (a) => 1.26 + 0.04 * a, () => 1.5, 0.088, (k, i) => c('trim', i % 2 ? 1.05 : 0.93), { n: 6, bands: 2, from: -1.3, to: 0.6 }); b.ball(-q.sh * 0.68, 1.42, 0.24, 0.06, 0.06, 0.04, GOLD, 6, 3)
     },
     shawl(b) {
-      b.wrap(form, (a) => 1.2 - 0.13 * cos(a) ** 2, () => 1.5, (a, k) => 0.05 - 0.012 * k, (k, i) => c('trim', (i + k) % 2 ? 1 : 0.88), { n: 12, bands: 2 }); b.ball(0.04, 1.23, on(form, 0, 1.23, 0.06), 0.075, 0.07, 0.05, c('trim', 0.84), 6, 3)
+      b.wrap(form, (a) => 1.2 - 0.13 * cos(a) ** 2, () => 1.5, (a, k) => 0.066 - 0.004 * k, (k, i) => c('trim', (i + k) % 2 ? 1 : 0.88), { n: 12, bands: 3 }); b.ball(0.04, 1.23, on(form, 0, 1.23, 0.06), 0.075, 0.07, 0.05, c('trim', 0.84), 6, 3)
       for (const s of [0, 1]) b.quad([0.02 + s * 0.05, 1.22, on(form, 0, 1.2, 0.08)], [0.14 + s * 0.06, 1.0, on(form, 0.1, 1.0, 0.07)], [0.05 + s * 0.06, 0.97, on(form, 0.1, 0.97, 0.08)], [-0.03 + s * 0.05, 1.2, on(form, 0, 1.2, 0.08)], c('trim', 0.95))
     },
   }
