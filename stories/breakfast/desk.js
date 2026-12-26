@@ -47,7 +47,7 @@ function office(ctx,place) {
   desk(root)
   const hero = person(root,'hero',-.86,.82), eros = guest(root,'eros',.1,-1.0), hilarus = guest(root,'hilarus',1.02,.05)
   eros.roll.visible = false
-  shape(root,new CylinderGeometry(.075,.06,.13,12),0x2f2a30,.72,top+.07,-.2)
+  shape(root,new CylinderGeometry(.075,.06,.13,12),0x2f2a30,.8,top+.07,.36)
   for (let i=0;i<3;i++) shape(root,new CylinderGeometry(.05,.05,.5,10),i%2?linen:0xe0c48c,-.78+.05*i,top+.05+.07*(i>1),-.28).rotation.x = 1.3
   return { view,root,hero,eros,hilarus }
 }
@@ -100,7 +100,7 @@ export function copy(ctx,place) {
   const last = line(sheet,.78,0x1f4d5e,2)
   last.position.set(0,-.24,.016)
   const pen = group(root)
-  shape(pen,new CylinderGeometry(.024,.016,.62,8),0xc9a25a,0,.31,0)
+  shape(pen,new CylinderGeometry(.034,.022,.62,8),0xf2dda0,0,.31,0)
   shape(pen,new CylinderGeometry(.016,.002,.07,8),0x2d2019,0,-.03,0)
   // The doorman's cord with its bronze tag.
   const cord = group(root), loop = shape(cord,new TorusGeometry(.27,.028,8,26),0x9c2c35,0,0,0)
@@ -109,8 +109,8 @@ export function copy(ctx,place) {
   dish.meal.visible = false
   box(cord,0x7a4a1c,0,-.43,.04,.09,.09,.01)
   return acts(ctx,'copy',view,[
-    { name:'pen',pin:()=>at(pen,V(0,.36,.03)),line:'Eros’s copy leaves it out. Take the pen.',time:.8 },
-    { name:'line',pin:()=>at(sheet,V(-.36,-.24,.06)),line:'Write it in, under the last line.',time:2,sound:'miss',
+    { name:'pen',pin:()=>at(pen,V(0,.3,.03)),line:'The copy leaves that line out. Take the pen and write it in.',time:.8 },
+    { name:'line',pin:()=>at(sheet,V(-.36,-.24,.06)),line:'Write it here, under the last line.',time:2,sound:'miss',
       say:['Eros','Smaller. It’s a promise, not a shop sign.',2] },
     { name:'cord',pin:()=>at(tag,V(0,0,.05)),line:'You can be my other pair of hands. Put this on.',time:1 }
   ],{ who:'Hilarus',opening:['Hilarus','I’m lent to Clodia’s door this morning. So are you.'],
@@ -127,11 +127,11 @@ export function copy(ctx,place) {
       sheet.position.set(.14,top+.42,.12)
       sheet.rotation.set(-.5,0,0)
       last.show(b)
-      const q = at(sheet,V(mix(-.38,.39,b),-.24+.012*Math.sin(b*70),.02)), ready = at(sheet,V(-.4,-.2,.12)), pot = [.72,top+.08,-.2]
-      pen.position.set(...pot.map((v,i)=>mix(v,b>0 ? q[i] : ready[i],a)))
+      const q = at(sheet,V(mix(-.38,.39,b),-.24+.012*Math.sin(b*70),.02)), ready = at(sheet,V(-.4,-.2,.12)), rest = [-.02,top+.04,.47]
+      pen.position.set(...rest.map((v,i)=>mix(v,b>0 ? q[i] : ready[i],a)))
       if (b>=1) pen.position.set(.5,top+.05,.42)
       pen.position.y += .3*Math.sin(Math.PI*a)*(b>0?0:1)
-      pen.rotation.set(-.1,0,b>=1 ? -1.4 : mix(-.15,-.55,a))
+      pen.rotation.set(-.1,0,b>=1 ? -1.4 : mix(-1.45,-.55,a))
       // From his hand over Lucius's head.
       hilarus.limbs[2].rotation.set(-1.45*(1-c)-.3,0,0)
       hilarus.joints[2].rotation.x = -.35
