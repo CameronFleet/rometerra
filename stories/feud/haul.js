@@ -8,6 +8,14 @@ import { creep, runs } from './creak.js'
 // stand along one side with their backs to the road, and the lens is on that side
 // too, so that man, cart and the next collector are never in front of each other.
 const side = 1.62
+// The handle he pulls: a post on the near shaft with a bright grip, as high as
+// his head. There it is clear of him, of the wheel and of the collectors' heads.
+const grip = [1,2.02,1.96]
+function handle(body) {
+  box(body,0x8b5a34,.7,.8,1.84,.64,.08,.08)
+  box(body,0x8b5a34,1,1.28,1.96,.07,1.04,.07)
+  box(body,0xffc93c,1,2.02,1.96,.14,.42,.14)
+}
 // A wide screen has no room below: step back, or the next collector is only a haircut.
 const innerWide = () => { const [w,h] = viewport(); return w>h }
 // Thumb down: pull. Thumb up: let go. A short tap leaves him pulling until the next.
@@ -51,9 +59,9 @@ function gaze(parent) {
   return m
 }
 const words = {
-  tail:{ who:'Laundress',go:'Short pulls. That wheel tells on you.',loud:'It’s creaking. Let go!',turn:'He’s turning. Let go!',look:'Stand still. You’re furniture.',
+  tail:{ who:'Laundress',go:'Hold the handle to pull. Let go when he turns.',loud:'It’s creaking. Let go!',turn:'He’s turning. Let go!',look:'Stand still. You’re furniture.',
     seen:['Collector','Oi! Back to the corner with that.'],past:['He’s counting his money. Next one.','That’s two. One more.','Round the corner. Quick.'] },
-  crossing:{ who:'Laundress',go:'Short pulls. There are families behind us.',loud:'Too loud. Let go!',turn:'Let go! He’s turning.',look:'Nobody breathe.',
+  crossing:{ who:'Laundress',go:'Hold the handle to pull. Let go when he turns.',loud:'Too loud. Let go!',turn:'Let go! He’s turning.',look:'Nobody breathe.',
     seen:['Collector','Who said you could cross? Back.'],past:['One down.','Mind the slope. She rolls on.','One more after this.','That’s the last of them.'] }
 }
 const endings = {
@@ -68,6 +76,7 @@ export function haul(ctx,id,place) {
   const z = s => s-half
   const hero = person(root,'hero',0,0), wagon = cart(root), arcs = noise(root), kid = boy(wagon.body,0,-.12), mum = laundress(root,-1.1,0)
   const board = sign(wagon.body,.9)
+  handle(wagon.body)
   board.position.set(0,.98,-.86)
   const men = run.watch.map((w,i)=>{
     const rig = (i%2 ? blueMan : redMan)(root,side,z(w.s)), view = gaze(root)
@@ -82,7 +91,8 @@ export function haul(ctx,id,place) {
   const crowd = bridge ? ['porter','livia','fuller','gellia'].map((m,i)=>{ const p = person(root,m,(i%2?-.42:.42),0); if (i===3) p.g.scale.setScalar(.9); return p }) : [porter(root,-.62,0)]
   const line = bridge && rope(root)
   const ring = halo(root)
-  ring.scale.setScalar(1.6)
+  ring.material.color.setHex(0x6dff4a)
+  const held = () => root.localToWorld(V(...at(wagon.body,V(...grip))))
   let t = 0, hint, closed = false, said = 0, jolt = 0, rolled = g.s, squeak = 0
   const input = hand(g,()=>!closed)
   const tell = (who,text,seconds=0) => {
@@ -112,7 +122,7 @@ export function haul(ctx,id,place) {
       hero.body.rotation.x = 0
     } else {
       arm(hero,0,.5,-.35,-.16)
-      arm(hero,2,.5,-.35,.16)
+      arm(hero,2,-1.65,-.1,1.15)
       hero.head.rotation.set(0,0,0)
       hero.body.rotation.x = g.phase==='back' ? -.2 : .14
     }
@@ -167,10 +177,10 @@ export function haul(ctx,id,place) {
     const should = g.wise()
     ring.visible = !closed && should!==undefined
     if (ring.visible) {
-      const p = at(wagon.body,V(.56,.98,-.15))
+      const p = at(wagon.body,V(...grip))
       ring.position.set(...p)
       ring.quaternion.copy(arcs.quaternion)
-      ring.scale.setScalar(ctx.still ? 1.6 : 1.6+.14*Math.sin(t*6))
+      ring.scale.setScalar(ctx.still ? 1.3 : 1.3+.12*Math.sin(t*6))
     }
     shoot(here,y)
   }
@@ -201,8 +211,8 @@ export function haul(ctx,id,place) {
   return {
     hands:true,view,creak:g,
     get expected() { return !closed && g.wise()!==undefined ? 'cart' : undefined },
-    get targets() { return !closed ? { cart:view.project(root.localToWorld(V(...at(wagon.body,V(.56,.98,-.15))))) } : {} },
-    hitTest(name,p) { const a = view.project(root.localToWorld(V(...at(wagon.body,V(.56,.98,-.15))))); return name==='cart' && Math.hypot(a.x-p.x,a.y-p.y)<=40 },
+    get targets() { return !closed ? { cart:view.project(held()) } : {} },
+    hitTest(name,p) { const a = view.project(held()); return name==='cart' && Math.hypot(a.x-p.x,a.y-p.y)<=40 },
     tap() { if (!closed && input.fresh) g.pull(!g.pulling) },
     tick(dt) {
       if (closed) return
