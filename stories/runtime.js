@@ -523,7 +523,7 @@ export function runtime(host, stories, switches = {}) {
   }
   function advance() {
     if (!visible()) return !!aimed() && contact(aimed().spec.id)
-    if (onStreet()) return near(visit.at) ? visit.world?.go() : walkOn(visit), true
+    if (onStreet() && !bout?.custom) return near(visit.at) ? visit.world?.go() : walkOn(visit), true
     if (bout?.ring) { bout.ring.leave(); return true }
     if (film) { guard(visit, () => play(0, true)); return true }
     const v = visit
