@@ -52,3 +52,10 @@ test('once begun it goes on after a reload, with its own name on the title, and 
   s.intro = 0
   assert.equal(has(s), false)
 })
+
+test('every file main.js imports is in the package', async () => {
+  const { publicFiles } = await import('../files.js')
+  const main = readFileSync(new URL('../main.js', import.meta.url), 'utf8')
+  const missing = [...main.matchAll(/(?:from |import\()'\.\/([^']+\.js)'/g)].map(m => m[1]).filter(f => !publicFiles.has(f))
+  assert.deepEqual(missing, [])
+})
