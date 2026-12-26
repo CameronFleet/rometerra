@@ -26,7 +26,7 @@ export const straw = (parent,x,z) => { const g = group(parent,x,0,z); painted(g,
 export const soldier = (parent,x,z,model='soldier') => person(parent,model,x,z,{ head:'montefortino' })
 // The missing groom: slight, sunburnt, always in the same rust-red tunic.
 export const groom = (parent,x,z,o={}) => {
-  const rig = person(parent,'runner',x,z,o.kit)
+  const rig = person(parent,'runner:groom',x,z,o.kit)
   rig.g.name = 'groom'
   // Half of Rome's errand boys wear the same teal. His is dyed rust, folds and all.
   rig.g.traverse(m=>{

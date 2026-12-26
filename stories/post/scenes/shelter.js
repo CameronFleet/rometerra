@@ -109,7 +109,7 @@ export function shelter({ root, actor, party, ctx, flags }) {
     if (end) {
       flavia.g.position.set(-.88, 0, -.49)
       flavia.g.rotation.y = .14
-      flavia.limbs[2].rotation.x = -.84
+      flavia.limbs[2].rotation.x = -.96
       flavia.joints[2].rotation.x = -.69
       // Anchor the model by the animated wrist, so the stack and the hand
       // stay together throughout the count, including on a rotated quay.

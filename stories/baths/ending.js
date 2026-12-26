@@ -4,7 +4,7 @@ import { tunic } from './linen.js'
 
 export function dressing(root,choice) {
   const row=group(root)
-  const syrus=person(row,'fuller',.76,-.03)
+  const syrus=person(row,'fuller:syrus',.76,-.03)
   box(row,0x7a4321,0,1.97,-.79,2.72,.1,.14)
   const shirts=[]
   for (const x of [-.92,0,.92]) {

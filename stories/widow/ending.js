@@ -5,7 +5,7 @@ import { couch, gold, mask, oak, red } from './cast.js'
 // Used for the last shot and for every later visit to the stage.
 export function dressing(root,choice) {
   const row = group(root)
-  const calca = person(row,'eques',0,.1)
+  const calca = person(row,'eques:calca',0,.1)
   box(calca.g,red,0,1.05,.36,.16,.9,.05).rotation.z = -.5
   let tick
   if (choice==='rope') {

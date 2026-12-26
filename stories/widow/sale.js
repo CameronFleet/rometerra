@@ -9,7 +9,7 @@ const far = high.clone().multiplyScalar(1.7)
 export function sale(ctx,place) {
   const view = frame(ctx,place), { root } = view
   const hero = person(root,'hero',-1.2,1.2)
-  const calca = person(root,'eques',-.42,-.75), staff = thumb(calca,false)
+  const calca = person(root,'eques:calca',-.42,-.75), staff = thumb(calca,false)
   staff.visible = false
   box(calca.g,red,0,1.05,.36,.16,.9,.05).rotation.z = -.5
   const pole = spear(root,-1.05,-.45)
@@ -18,11 +18,11 @@ export function sale(ctx,place) {
   const shade = shape(root,new ShapeGeometry(line),0x17121a,-1.05,.02,-.45)
   shade.rotation.set(-Math.PI/2,0,Math.PI+.47)
   shade.material.side = 2
-  const bidder = widow(root,'livia',.44,-.85,{ bandage:true })
-  const helper = widow(root,'nia',1.25,-.6,{ lifted:1 })
+  const bidder = widow(root,'livia:actress',.44,-.85,{ bandage:true })
+  const helper = widow(root,'nia:laundress',1.25,-.6,{ lifted:1 })
   helper.veil.visible = false
   const bed = couch(root,1.05,.55)
-  const actor = person(root,'fuller',0,0)
+  const actor = person(root,'fuller:actor',0,0)
   root.add(actor.g)
   const porter = person(root,'porter',2.2,.6)
   return acts(ctx,'spear',view,[

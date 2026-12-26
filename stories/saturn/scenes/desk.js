@@ -12,7 +12,7 @@ export function deskScene(ctx,view,parent,decision,onEnd) {
   const {man,desk,make,piece}=fittings(root)
   desk()
   const named=decision==='named'
-  const clerk=man(named?'porter':'aquila',0,-1.24)
+  const clerk=man(named?'porter:philargyrus':'aquila',0,-1.24)
   clerk.head.rotation.x=0.41
   make('book',-0.84,1.05,0.12)
   const seal=make('stamp',0,1.32,0)

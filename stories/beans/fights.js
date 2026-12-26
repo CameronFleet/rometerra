@@ -81,7 +81,7 @@ function dress(ring,q,light,ctx) {
     return { light,flame }
   })
   // Minucius and the stonecutter run round the rim to whichever lamp is out.
-  const helpers = [['fuller',2.2],['porter',-1.5]].map(([model,a])=>{
+  const helpers = [['fuller:minucius',2.2],['porter:mason',-1.5]].map(([model,a])=>{
     const p = person(root,model,0,0)
     p.g.name = 'helper'
     const taper = group(p.joints[0],0,-.33,.08)

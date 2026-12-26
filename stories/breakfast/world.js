@@ -1,5 +1,6 @@
 import { distance, free, group } from '../parts/props.js'
 import { places } from './story.js'
+import { loading } from './house.js'
 import { actions, fights, guests } from './rules.js'
 import { court } from './court.js'
 import { copy, fold } from './desk.js'
@@ -17,10 +18,12 @@ export function mount(ctx) {
   const { id,goal } = actions.find(a=>a.at===(ctx.data.at ?? ctx.s.quests['st-breakfast'].at))
   const at = places[goal.place]
   if (id==='carry') return carry(ctx,at)
-  let part
+  let part, waited = 0
   ctx.prompt('Hint',null,{ text:ctx.data.recap || goal.text })
   const build = () => {
     if (part || distance(ctx.hero,at)>at.radius+1.5) return
+    // (Ten seconds at most: a room that never comes must not hold up the story.)
+    if (loading(at) && waited<10) return
     if (fights.includes(id)) ctx.hero.at(at.x,at.z)
     part = scenes[id](ctx,at)
   }
@@ -42,7 +45,7 @@ export function mount(ctx) {
     get cast() { return part?.cast },
     toward:door=>part?.toward?.(door),
     hitTest:(name,p)=>part?.hitTest?.(name,p),
-    tick(dt) { build(); part?.tick?.(dt) },
+    tick(dt) { if (!part && distance(ctx.hero,at)<=at.radius+1.5) waited += dt; build(); part?.tick?.(dt) },
     tap:hit=>part?.tap?.(hit),
     dispose:()=>part?.dispose()
   }

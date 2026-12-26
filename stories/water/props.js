@@ -12,7 +12,7 @@ export function person(root,id,x,z,yaw=0) {
   return p
 }
 export function waiting(root) {
-  for (const [id,x,z] of [['livia',-2.24,-3.03],['porter',-0.59,-4.16],['nia',0.74,-3.61]]) {
+  for (const [id,x,z] of [['livia:goodwife',-2.24,-3.03],['porter',-0.59,-4.16],['nia',0.74,-3.61]]) {
     const p=person(root,id,x,z,Math.atan2(-x,-z))
     p.limbs[0].rotation.x=-1.13
     p.limbs[2].rotation.x=-1.16

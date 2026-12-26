@@ -13,7 +13,7 @@ function desk(root) {
 // The joined stamp crosses both names. Then a third widow gets dressed.
 export function joined(ctx,place) {
   const view = frame(ctx,place), { root } = view
-  const hero = person(root,'hero',-.66,-.1), actress = person(root,'livia',.66,-.1)
+  const hero = person(root,'hero',-.66,-.1), actress = person(root,'livia:actress',.66,-.1)
   actress.hand = thumb(actress,true)
   const top = desk(root)
   const sheet = paper(top,1.5,.8)
@@ -55,11 +55,11 @@ export function joined(ctx,place) {
 // Job 5. Three black veils, one white thumb, one empty couch.
 export function bidding(ctx,place) {
   const view = frame(ctx,place,{ lift:.06 }), { root } = view
-  const calca = person(root,'eques',0,-1.15)
+  const calca = person(root,'eques:calca',0,-1.15)
   box(root,0x8d5a28,0,.34,-1.25,.95,.68,.7)
   box(calca.g,red,0,1.05,.36,.16,.9,.05).rotation.z = -.5
   calca.g.position.set(0,.68,-1.25)
-  const first = widow(root,'livia',-.98,0,{ bandage:true }), second = widow(root,'nia',.98,0)
+  const first = widow(root,'livia:actress',-.98,0,{ bandage:true }), second = widow(root,'nia:laundress',.98,0)
   const hero = person(root,'hero',0,2.2), mine = veil(hero,0)
   const bed = couch(root,3.4,1.75), porter = person(root,'porter',4.6,1.75)
   return acts(ctx,'bid',view,[
@@ -121,9 +121,9 @@ function rope(p) {
 }
 export function casting(ctx,place) {
   const view = frame(ctx,place,{ lift:.06 }), { root } = view
-  const calca = person(root,'eques',0,-.35)
+  const calca = person(root,'eques:calca',0,-.35)
   box(calca.g,red,0,1.05,.36,.16,.9,.05).rotation.z = -.5
-  const actress = person(root,'livia',-1.05,.1), hero = person(root,'hero',1.05,.1)
+  const actress = person(root,'livia:actress',-1.05,.1), hero = person(root,'hero',1.05,.1)
   actress.hand = thumb(actress,true)
   const coil = rope(root), book = script(root)
   const list = group(root,0,1.32,.28), halves = [-1,1].map(s=>{ const p = paper(list,.34,.62); p.position.x = s*.175; return p })
@@ -158,7 +158,7 @@ export function casting(ctx,place) {
 
 export function receipt(ctx,place) {
   const view = frame(ctx,place,{ lift:.06 }), { root } = view
-  const hero = person(root,'hero',-.66,-.1), actor = person(root,'fuller',.7,-.12)
+  const hero = person(root,'hero',-.66,-.1), actor = person(root,'fuller:actor',.7,-.12)
   const top = desk(root)
   paper(top,1.4,.85).position.y = .04
   const pen = group(root)
@@ -197,7 +197,7 @@ export function receipt(ctx,place) {
 }
 export function lesson(ctx,place,closing) {
   const view = frame(ctx,place,{ lift:.06 }), { root } = view
-  const hero = person(root,'hero',-.85,.95), actress = person(root,'livia',.2,-.35)
+  const hero = person(root,'hero',-.85,.95), actress = person(root,'livia:actress',.2,-.35)
   actress.hand = thumb(actress,true)
   const book = script(root), slip = paper(root,.46,.56), purse = group(root)
   shape(purse,new CylinderGeometry(.09,.2,.32,10),0x7a3d1f,0,0,0)

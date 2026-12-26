@@ -22,7 +22,7 @@ function stand(root) {
 export function climb(ctx,place) {
   const view = frame(ctx,place), { root } = view
   stand(root)
-  const hero = person(root,'hero',0,2.7), usher = person(root,'veteran',.1,.4)
+  const hero = person(root,'hero',0,2.7), usher = person(root,'veteran:usher',.1,.4)
   // A long white wand makes his open palm plain from the street.
   const wand = group(root)
   box(wand,white,0,0,0,1.05,.06,.06)
@@ -74,7 +74,7 @@ export function seat(ctx,place) {
   const cushion = group(root,0,sy+.37,sz-.12)
   box(cushion,0x7a2450,0,0,0,.62,.1,.42)
   box(cushion,0xf2b84b,0,.055,0,.3,.012,.2)
-  const left = widow(root,'nia',-.72,1.35), right = widow(root,'livia',.72,1.35,{ bandage:true })
+  const left = widow(root,'nia:laundress',-.72,1.35), right = widow(root,'livia:actress',.72,1.35,{ bandage:true })
   return acts(ctx,'seat',view,[
     { name:'cushion',pin:()=>[.12,sy+.45,sz+.05],line:'Sit in the empty place.',time:.9,sound:'tap',
       say:['Usher','Can you see the garden? Even you can, from here.',2.4] },
@@ -105,7 +105,7 @@ export function seat(ctx,place) {
 export function fork(ctx,place) {
   const view = frame(ctx,place), { root } = view
   const hero = person(root,'hero',0,2.35)
-  const left = widow(root,'nia',-.78,-.3), right = widow(root,'livia',.78,-.3,{ bandage:true })
+  const left = widow(root,'nia:laundress',-.78,-.3), right = widow(root,'livia:actress',.78,-.3,{ bandage:true })
   for (const s of [-1,1]) {
     box(root,0x9a8a6c,s*1.85,.3,-.7,.55,.6,.55)
     box(root,0x3f6b35,s*1.85,.95,-.7,.7,.75,.7)

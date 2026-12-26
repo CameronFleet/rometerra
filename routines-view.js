@@ -9,6 +9,7 @@
 import * as T from 'three'
 import { kit, spot, peopleLift } from './art.js'
 import { sight } from './detail.js'
+import { streetOn } from './folk.js'
 import { BODY as B, createRoutines, THINGS } from './routines.js'
 
 // How many are drawn at once in one view, and from how far. tests/crowd-cost.js: PLACES=baths measured them.
@@ -18,8 +19,8 @@ export const LIMITS = { near: 12, all: 56, close: 24, reach: 76, awake: 120, gon
 const PART = { body: 0, armR: 1, foreR: 2, armL: 3, foreL: 4, thighR: 5, shinR: 6, thighL: 7, shinL: 8, head: 9, skirt: 10 }
 function maker() {
   const at = [], tint = [], part = [], C = new T.Color()
-  let P = 0
-  const tri = (a, b, c, slot, shade, hex) => { for (const q of [a, b, c]) { at.push(...q); hex !== undefined ? C.set(hex) : C.setRGB(1, 1, 1); tint.push(C.r * shade, C.g * shade, C.b * shade); part.push(P, slot) } }
+  let P = 0, W = 0 // W: worn only by those who have this (STYLE), 0: by everybody
+  const tri = (a, b, c, slot, shade, hex) => { for (const q of [a, b, c]) { at.push(...q); hex !== undefined ? C.set(hex) : C.setRGB(1, 1, 1); tint.push(C.r * shade, C.g * shade, C.b * shade); part.push(P, slot, W, 0) } }
   const quad = (a, b, c, d, ...m) => (tri(a, b, c, ...m), tri(a, c, d, ...m))
   // rings: [radius, height, slot, shade, own colour]; the last three belong to the band above it. sx, sz: flattened; x, z: its middle
   const lathe = (rings, n, { x = 0, z = 0, sx = 1, sz = 1, turn = 0 } = {}) => {
@@ -35,16 +36,74 @@ function maker() {
     quad(v(-1, -1, 1), v(1, -1, 1), v(1, 1, 1), v(-1, 1, 1), ...m); quad(v(1, -1, -1), v(-1, -1, -1), v(-1, 1, -1), v(1, 1, -1), ...m)
     quad(v(1, -1, 1), v(1, -1, -1), v(1, 1, -1), v(1, 1, 1), ...m); quad(v(-1, -1, -1), v(-1, -1, 1), v(-1, 1, 1), v(-1, 1, -1), ...m); quad(v(-1, 1, 1), v(1, 1, 1), v(1, 1, -1), v(-1, 1, -1), ...m)
   }
-  return { on: (k) => (P = PART[k]), lathe, box, quad, tri, done() {
+  return { on: (k) => ((P = PART[k]), (W = 0)), worn: (w) => (W = w), lathe, box, quad, tri, done() {
     const g = new T.InstancedBufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(at, 3))
     g.setAttribute('color', new T.Uint8BufferAttribute(tint.map((v) => Math.round(Math.min(1, v) * 255)), 3, true))
-    g.setAttribute('part', new T.Uint8BufferAttribute(part, 2, false))
+    g.setAttribute('part', new T.Uint8BufferAttribute(part, 4, false))
     return g
   } }
 }
+// What only some of them have, all in the one mesh: the graphics card leaves out what this person hasn't got.
+const STYLE = { cap: 1, curls: 2, bald: 3, fringe: 4, long: 5, bun: 6, crown: 7, tail: 8, short: 9, full: 10, felt: 11, cloth: 12, apron: 13, mantle: 14, strap: 15 }
+const hashOf = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h }
+// Who looks how: [hair, beard, on his head, over his dress, girth]. Those next to each other in the list never have the same head.
+const MEN = ['cap', 'curls', 'fringe', 'bald', 'cap', 'long', 'curls'], WOMEN = ['bun', 'crown', 'tail', 'crown', 'bun']
+function styleOf(q) {
+  const h = hashOf(q.id), i = q.i + (hashOf(q.id.split('-').slice(0, -2).join()) % 7), woman = q.dress === 'long' && !['old', 'master', 'chair'].includes(q.place.role), bath = q.dress === 'towel'
+  const old = q.hair === 0x8f8a84 || q.hair === 0xb8b4aa, hair = (woman ? WOMEN : old ? ['bald', 'fringe', 'cap'] : MEN)[i % (woman ? 5 : old ? 3 : 7)]
+  const beard = woman ? 0 : [0, 'short', 0, 0, 'full', 0, 'short', 0][(i * 3 + (h % 3)) % 8], cover = bath ? 0 : woman ? [0, 'cloth', 0][i % 3] : [0, 0, 'felt', 0, 0][(i + h) % 5]
+  const over = bath ? 0 : woman ? ['mantle', 0][(i >> 1) % 2] : ['apron', 0, 'strap', 0, 'mantle', 0][(i * 5 + (h >>> 3)) % 6]
+  return [STYLE[cover === 'cloth' ? 'cap' : hair], STYLE[beard] || 0, STYLE[cover] || 0, (STYLE[over] || 0) + 0.05 + 0.9 * (((h >>> 5) % 11) / 11)]
+}
 function figure(dress, near) {
-  const m = maker(), n = near ? 8 : 5, a = near ? 6 : 3, towel = dress === 'towel', long = dress === 'long', DARK = 0x33211c, LEATHER = 0x6b3d24
+  return streetOn() ? dressed(dress, near) : figureOnce(dress, near)
+}
+function dressed(dress, near) {
+  const m = maker(), n = near ? 8 : 5, a = near ? 6 : 3, towel = dress === 'towel', long = dress === 'long', DARK = 0x2c1a16, LEATHER = 0x6b3d24
+  figureOnce(dress, near, m, true)
+  m.on('head')
+  const face = (f) => { for (const s of [-1, 1]) f(s) }
+  if (near) {
+    m.lathe([[0.12, 1.555, 2, 0.86], [0.215, 1.63, 2, 0.95], [0.262, 1.76, 2, 1], [0.256, 1.9, 2, 1], [0.19, 2.0, 2, 1.03], [0, 2.045]], 8, { sz: 0.95, turn: Math.PI / 8 })
+    m.box(0, 1.755, 0.262, 0.06, 0.1, 0.075, 2, 0.92); m.box(0, 1.672, 0.234, 0.1, 0.022, 0.02, 0, 1, 0x8a4a38)
+    face((s) => { m.box(s * 0.095, 1.82, 0.247, 0.05, 0.068, 0.02, 0, 1, DARK); m.box(s * 0.095, 1.878, 0.252, 0.09, 0.022, 0.025, 3, 0.75); m.box(s * 0.268, 1.77, 0, 0.05, 0.1, 0.08, 2, 0.9) })
+  } else m.lathe([[0.14, 1.56, 2, 0.95], [0.262, 1.72, 2, 1], [0.24, 1.92, 2, 1], [0, 2.04]], 5)
+  const wear = (k, f) => { m.worn(STYLE[k]); f(); m.worn(0) }, N = near ? 8 : 5
+  const back = (y, h, k = 1) => m.box(0, y, -0.18, 0.46 * k, h, 0.17, 3, 0.86)
+  const cap = (low = 1.875, r = 0.286) => m.lathe([[r, low, 3, 0.92], [r - 0.01, 1.97, 3, 1], [0.17, 2.075, 3, 1.08], [0, 2.105]], N, { z: -0.035, turn: 0.2 })
+  {
+    wear('cap', () => { cap(); back(1.8, 0.2) })
+    wear('curls', () => { cap(1.9, 0.29); back(1.8, 0.24); if (near) for (let i = 0; i < 10; i++) { const u = i * 0.6283, k = i % 2, x = Math.sin(u), z = Math.cos(u), y = 1.91 + k * 0.05 + (z > 0.6 ? 0.03 : 0), r = 0.065, m1 = [x * 0.3, y, z * 0.29 - 0.03], w = [z * r, 0, -x * r], up = [x * 0.24, y + r, z * 0.24 - 0.03], lo = [x * 0.25, y - r, z * 0.25 - 0.03], L = [x * 0.24 - w[0] * 1.3, y, z * 0.24 - 0.03 - w[2] * 1.3], R = [x * 0.24 + w[0] * 1.3, y, z * 0.24 - 0.03 + w[2] * 1.3]; m.tri(m1, R, up, 3, 1.1); m.tri(m1, up, L, 3, 1.02); m.tri(m1, L, lo, 3, 0.86); m.tri(m1, lo, R, 3, 0.92) } })
+    wear('bald', () => { m.lathe([[0.275, 1.75, 3, 0.88], [0.283, 1.86, 3, 1], [0.24, 1.91]], N, { z: -0.055, sz: 0.9, turn: 0.2 }) })
+    wear('fringe', () => { cap(1.93); back(1.82, 0.22); m.box(0, 1.945, 0.225, 0.4, 0.075, 0.09, 3, 0.96) })
+    wear('long', () => { cap(1.88); back(1.72, 0.4, 1.06); if (near) face((s) => m.box(s * 0.262, 1.79, -0.05, 0.07, 0.24, 0.16, 3, 0.94)) })
+  }
+  if (long) {
+    wear('bun', () => { cap(1.9); back(1.8, 0.2); m.lathe([[0.07, 1.8, 3, 0.9], [0.13, 1.88, 3, 1], [0, 1.98]], near ? 6 : 4, { z: -0.31 }) })
+    wear('crown', () => { cap(1.9); back(1.78, 0.22); m.lathe([[0.27, 1.95, 3, 1.1], [0.29, 2.02, 3, 1], [0.21, 2.075, 3, 0.94], [0.17, 2.04]], N, { z: -0.03 }) })
+    wear('tail', () => { cap(1.89); back(1.8, 0.2); m.lathe([[0.02, 1.36, 3, 0.86], [0.065, 1.5, 3, 0.95], [0.07, 1.8]], near ? 5 : 3, { z: -0.3 }) })
+    wear('cloth', () => { m.lathe([[0.315, 1.86, 0, 0.94, 0xf3e6c4], [0.31, 1.98, 0, 1, 0xf3e6c4], [0.19, 2.1, 0, 1.03, 0xf3e6c4], [0, 2.14]], N, { z: -0.04, turn: 0.2 }); m.box(0, 1.76, -0.23, 0.42, 0.3, 0.16, 0, 0.88, 0xf3e6c4) })
+  }
+  wear('short', () => { m.lathe([[0.13, 1.575, 3, 0.8], [0.225, 1.625, 3, 0.92], [0.27, 1.7]], N, { z: 0.012, sz: 0.97, turn: Math.PI / 8 }); if (near) m.box(0, 1.705, 0.258, 0.15, 0.026, 0.03, 3, 0.9) })
+  wear('full', () => { m.lathe([[0.05, 1.44, 3, 0.8], [0.17, 1.53, 3, 0.9], [0.245, 1.63, 3, 1], [0.276, 1.73]], N, { z: 0.03, sz: 0.97, turn: Math.PI / 8 }); if (near) m.box(0, 1.707, 0.27, 0.19, 0.034, 0.035, 3, 0.9) })
+  if (!towel) wear('felt', () => m.lathe([[0.325, 1.9, 0, 0.86, 0x8a6a4c], [0.315, 1.98, 0, 0.97, 0x9c7a58], [0.2, 2.11, 0, 1, 0x9c7a58], [0, 2.17]], N, { z: -0.03, turn: 0.2 }))
+  if (!towel) {
+    m.on('skirt')
+    const hem = long ? 0.3 : 0.56
+    wear('apron', () => { m.quad([-0.25, hem, 0.335], [0.25, hem, 0.335], [0.2, 0.99, 0.262], [-0.2, 0.99, 0.262], 0, 1, 0xcdb68c); m.quad([-0.25, hem, 0.335], [-0.2, 0.99, 0.262], [-0.27, 0.97, 0.15], [-0.34, hem, 0.2], 0, 0.9, 0xcdb68c); m.quad([0.25, hem, 0.335], [0.34, hem, 0.2], [0.27, 0.97, 0.15], [0.2, 0.99, 0.262], 0, 0.95, 0xcdb68c) })
+    wear('mantle', () => m.lathe([[0.415, hem + 0.12, 1, 0.66], [0.345, 1.0]], near ? 10 : 6, { sz: 0.83 }))
+    m.on('body')
+    // (a band from his right hip over his left shoulder, before and behind: [upper edge, lower edge] at three places)
+    const across = (list, slot, shade, hex) => { for (const z of [1, -1]) for (let i = 0; i < 2; i++) { const [a, b, c, d, e, f] = list[i], [A, B, C, D, E, F] = list[i + 1], q = [[a, b, c * z], [d, e, f * z], [D, E, F * z], [A, B, C * z]]; m.quad(...(z > 0 ? q : q.reverse()), slot, shade * (z > 0 ? 1 : 0.93), hex) } }
+    wear('mantle', () => { m.lathe([[0.345, 0.98, 1, 0.7], [0.365, 1.12, 1, 0.76], [0.3, 1.13]], n, { sz: 0.79 }); across([[-0.34, 1.04, 0.13, -0.1, 1.0, 0.285], [-0.13, 1.3, 0.27, 0.12, 1.2, 0.29], [0.1, 1.54, 0.19, 0.31, 1.49, 0.13]], 1, 0.74); m.quad([0.1, 1.54, 0.19], [0.31, 1.49, 0.13], [0.31, 1.49, -0.13], [0.1, 1.54, -0.19], 1, 0.8) })
+    wear('strap', () => { across([[-0.32, 1.02, 0.18, -0.22, 0.98, 0.25], [-0.08, 1.28, 0.285, 0.0, 1.21, 0.29], [0.15, 1.5, 0.2, 0.24, 1.46, 0.19]], 0, 1, LEATHER); m.quad([0.15, 1.5, 0.2], [0.24, 1.46, 0.19], [0.24, 1.46, -0.19], [0.15, 1.5, -0.2], 0, 1, LEATHER); m.box(-0.36, 0.86, 0.02, 0.1, 0.2, 0.22, 0, 1, 0x9a5a30) })
+  }
+  return m.done()
+}
+// (headless: without his head, for dressed() above)
+function figureOnce(dress, near, m = maker(), headless = false) {
+  const n = near ? 8 : 5, a = near ? 6 : 3, towel = dress === 'towel', long = dress === 'long', DARK = 0x33211c, LEATHER = 0x6b3d24
   m.on('body')
   if (towel) { // the towel is wound round his hips, one end over the shoulder
     m.lathe([[0.3, 0.9, 1, 0.95], [0.3, 1.06, 2, 0.96], [0.335, 1.3, 2, 1], [0.32, 1.44, 2, 1], [0.13, 1.56]], n, { sz: 0.72 })
@@ -60,7 +119,8 @@ function figure(dress, near) {
   m.lathe([[0.4, hem, 1, 0.86], [0.37, (hem + 0.95) / 2, 1, 0.95], [0.3, 0.98]], near ? 10 : 6, { sz: 0.8 })
   if (near && !towel) m.lathe([[0.405, hem, 0, 1, long ? 0xf2dfae : 0xe8c98a], [0.398, hem + 0.06]], 10, { sz: 0.8 })
   m.on('head')
-  if (near) {
+  if (headless) ;
+  else if (near) {
     m.lathe([[0.13, 1.56, 2, 0.88], [0.235, 1.64, 2, 0.97], [0.265, 1.78, 2, 1], [0.25, 1.92, 2, 1], [0.12, 2.03]], 8, { sz: 0.95, turn: Math.PI / 8 })
     m.lathe([[0.285, 1.86, 3, 0.92], [0.275, 1.97, 3, 1], [0.17, 2.07, 3, 1.08], [0, 2.1]], 8, { z: -0.035, turn: 0.2 })
     m.box(0, 1.76, -0.18, 0.44, 0.24, 0.17, 3, 0.86)
@@ -81,7 +141,7 @@ function figure(dress, near) {
     m.lathe([[0.06, 0.08, 2, 0.95], [0.092, 0.34, 2, 1], [0.082, 0.52]], a, { x: s * B.leg })
     m.box(s * B.leg, 0.04, 0.055, 0.13, 0.08, 0.3, 0, 1, LEATHER)
   }
-  return m.done()
+  return headless ? m : m.done()
 }
 // The limbs' turning points and angles are routines.js's own (handOf there is the same sum).
 class Bodies extends T.MeshStandardMaterial {
@@ -96,10 +156,12 @@ class Bodies extends T.MeshStandardMaterial {
       .replace('#include <common>', '#include <common>\nuniform float lift;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vec3(.8,.92,1.3)*lift;')
     const f = (v) => v.toFixed(3)
-    shader.vertexShader = (`attribute vec2 part;attribute vec4 armsAt,legsAt,trunkAt;attribute vec3 cloth,skin,hair;
+    shader.vertexShader = (`attribute vec4 part;attribute vec4 armsAt,legsAt,trunkAt,style;attribute vec3 cloth,skin,hair;
       vec3 bendX(vec3 q,float y,float a){float c=cos(a),s=sin(a);q.y-=y;return vec3(q.x,q.y*c-q.z*s+y,q.y*s+q.z*c);}
       vec3 limb(vec3 q){
-        int k=int(part.x+.5);
+        int k=int(part.x+.5),w=int(part.z+.5);
+        if(w>0&&w!=int(style.x+.5)&&w!=int(style.y+.5)&&w!=int(style.z+.5)&&w!=int(floor(style.w)))return vec3(0.,1.7,0.); // (he hasn't got this: no area, nothing drawn)
+        if(k==0||k==10){float g=fract(style.w);q.xz*=1.+(g-.35)*.34*smoothstep(1.52,1.1,q.y);if(q.z>0.)q.z*=1.+max(0.,g-.6)*.8*smoothstep(1.4,1.1,q.y)*smoothstep(.55,.9,q.y);}
         if(k>=1&&k<=4){
           bool right=k<=2;float side=right?-1.:1.;
           if(k==2||k==4)q=bendX(q,${f(B.elbow)},right?armsAt.z:armsAt.w);
@@ -163,7 +225,7 @@ export function peopleView(root) {
   const instanced = (g, m, n, name) => { const q = new T.InstancedMesh(g, m, n); q.instanceMatrix.setUsage(T.DynamicDrawUsage); q.frustumCulled = false; q.count = 0; q.visible = false; q.name = 'people ' + name; root.add(q); all.push(q); return q }
   for (const d of DRESS) sets[d] = [true, false].map((near) => {
     const g = figure(d, near), max = near ? Math.ceil(LIMITS.near * 1.5) : LIMITS.all * 2, own = {}
-    for (const [k, n] of [['armsAt', 4], ['legsAt', 4], ['trunkAt', 4], ['cloth', 3], ['skin', 3], ['hair', 3]]) (own[k] = new T.InstancedBufferAttribute(new Float32Array(max * n), n)).setUsage(T.DynamicDrawUsage), g.setAttribute(k, own[k])
+    for (const [k, n] of [['armsAt', 4], ['legsAt', 4], ['trunkAt', 4], ['style', 4], ['cloth', 3], ['skin', 3], ['hair', 3]]) (own[k] = new T.InstancedBufferAttribute(new Float32Array(max * n), n)).setUsage(T.DynamicDrawUsage), g.setAttribute(k, own[k])
     return { m: instanced(g, skin, max, d + (near ? '' : ' far')), own, max, n: 0, each: g.attributes.position.count / 3 }
   })
   for (const [k, g] of Object.entries(things())) props[k] = { m: instanced(g, flat, 48, k), n: 0, max: 48, each: g.attributes.position.count / 3 }
@@ -209,6 +271,7 @@ export function peopleView(root) {
     o.rotation.set(p.pitch, yaw, 0, 'YXZ'); o.scale.setScalar(size); o.updateMatrix()
     set.m.setMatrixAt(n, o.matrix)
     own.armsAt.setXYZW(n, p.armR, p.armL, p.elbR, p.elbL); own.legsAt.setXYZW(n, p.hipR, p.hipL, p.kneeR, p.kneeL); own.trunkAt.setXYZW(n, p.lean, p.outR, p.outL, p.head)
+    own.style.setXYZW(n, ...(q.style ||= styleOf(q)))
     for (const k of ['cloth', 'skin', 'hair']) { const c = rgb(q[k]); own[k].setXYZ(n, c.r, c.g, c.b) }
   }
   function steam(t, p, day) {

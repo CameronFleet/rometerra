@@ -27,7 +27,7 @@ export function chase(ctx,view,root,state,action,finish) {
   paper.scale.setScalar(0.32)
   paper.position.y=-0.35
   runner.limbs[0].rotation.x=-1.45
-  const sparrow=actor(root,'nia',0,0)
+  const sparrow=actor(root,'nia:sparrow',0,0)
   sparrow.g.scale.setScalar(0.7)
   const bag=batches(sparrow.g)
   bag.add('pot',0x8e4925,0.62,0.81,0,0.92,1.21,0.88)

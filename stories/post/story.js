@@ -5,9 +5,9 @@ import { approach } from './thresholds.js'
 
 const actors = {
   flavia: { name: 'Flavia', model: 'flavia', look: 'flavia' }, murrius: { name: 'Murrius', look: 'veteran' },
-  thief: { name: 'Cutpurse', look: 'fuller' }, runner: { name: 'Runner', look: 'runner' },
-  porter: { name: 'Porter', look: 'porter' }, felix: { name: 'Felix', look: 'runner' },
-  prima: { name: 'Prima', look: 'livia' }, keeper: { name: 'Bathkeeper', look: 'porter' },
+  thief: { name: 'Cutpurse', look: 'fuller:cutpurse' }, runner: { name: 'Runner', look: 'runner' },
+  porter: { name: 'Porter', look: 'porter:salt' }, felix: { name: 'Felix', look: 'runner:felix' },
+  prima: { name: 'Prima', look: 'livia:prima' }, keeper: { name: 'Bathkeeper', look: 'porter:bathkeeper' },
   ...Object.fromEntries(['gaius', 'dama', 'titus', 'nysa', 'mettius', 'tenant', 'attendant'].map(id => [id, { look: id }])),
 }
 const places = {

@@ -58,13 +58,13 @@ export function family(ctx, place, flags) {
   // Rebuild the party from durable evidence on every arrival. Nobody can be
   // stranded waiting for pathfinding on a previous floor or a discarded set.
   actor('hero', 'hero', -1.26, 1.24, 2.48)
-  actor('felix', 'runner', 1.83, 1.14, -1.24, .77)
+  actor('felix', 'runner:felix', 1.83, 1.14, -1.24, .77)
   if (!['titus', 'baths'].includes(place))
-    actor('witness', flags.witness === 'keeper' ? 'porter' : 'livia', 2.56, -.31, -.81)
-  if (['loom', 'capitol', 'quay'].includes(place)) actor('tenant', 'vendor', 2.08, -.92, -.62)
+    actor('witness', flags.witness === 'keeper' ? 'porter:bathkeeper' : 'livia:prima', 2.56, -.31, -.81)
+  if (['loom', 'capitol', 'quay'].includes(place)) actor('tenant', 'vendor:tenant', 2.08, -.92, -.62)
   if (flags.ask) {
-    actor('prima', 'livia', -2.44, -.81, .41)
-    actor('keeper', 'porter', 2.44, -.81, -.41)
+    actor('prima', 'livia:prima', -2.44, -.81, .41)
+    actor('keeper', 'porter:bathkeeper', 2.44, -.81, -.41)
     cast.witness.g.visible = false
     return { root, cast, render() { ctx.frame?.(0, 1.18, .2, 7.41, .46) } }
   }

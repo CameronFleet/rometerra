@@ -32,7 +32,7 @@ export const story = {
     receipt:'Back up the hill, with a signed contract'
   },
   start:{ contact:'eros',place:'eros',tease:'Nine guests. Nobody has fed the porters.',line:'I’ve copied every word I could see. Come and look at the last line.' },
-  actors:{ eros:{ name:'Eros',label:'Eros, copying at Aquila’s',model:'knot' } }, places, actions, skip,
+  actors:{ eros:{ name:'Eros',label:'Eros, copying at Aquila’s',model:'knot:eros' } }, places, actions, skip,
   replaces:wages.replaces,wages,convert,
   world:()=>import('./world.js'), revisit:{ place:'rank',load:()=>import('./world.js') },
   files:['story','rules','convert','wages','world','house','flow','set','cast','desk','porch','court','garden','litter','bouts','fights','ending'].map(k=>'stories/breakfast/'+k+'.js')

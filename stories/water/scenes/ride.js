@@ -7,10 +7,10 @@ export function ride(ctx,root,lens,from,to) {
   const lucius=person(c.g,'hero',0.32,0)
   lucius.g.position.y=0.35
   lucius.g.scale.setScalar(0.9)
-  const carter=person(c.g,'porter',2.64,0,Math.PI/2)
+  const carter=person(c.g,'porter:carter',2.64,0,Math.PI/2)
   const crew=group(root)
   person(crew,'hero',-1.31,0.57,1.85)
-  const thief=person(crew,'fuller',1,-0.67)
+  const thief=person(crew,'fuller:cutpurse',1,-0.67)
   const wet=sack(crew,0,0.49,0,true)
   const dry=sack(crew,1.06,1.18,0.21)
   wet.userData.sight='wet'

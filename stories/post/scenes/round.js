@@ -28,12 +28,12 @@ export function street(place, ctx) {
   const { root, fixtures } = station(ctx, place)
   const local = ['forum', 'basilica', 'rostra'].includes(place)
   const flavia = place === 'forum' || place === 'rostra'
-  const person = figure(root, flavia ? 'flavia' : 'runner', local ? .91 : 2.29, local ? -.42 : .79, -.91, flavia ? 1 : .79)
+  const person = figure(root, flavia ? 'flavia' : 'runner:felix', local ? .91 : 2.29, local ? -.42 : .79, -.91, flavia ? 1 : .79)
   person.g.name = flavia ? 'flavia' : 'felix'
   const hero = figure(root, 'hero', -.86, 2.49, 2.76)
   if (place === 'forum') {
     prop(root, bag, 1.46, .36, .35)
-    figure(root, 'porter', -2.72, -1.94, .52)
+    figure(root, 'porter:salt', -2.72, -1.94, .52)
   }
   const target = { x: local ? .91 : 0, z: local ? -.67 : .26 }
   const tag = prop(root, () => {

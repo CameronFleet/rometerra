@@ -13,7 +13,7 @@ export function dressing(root,rider) {
     box(post,oak,0,.86,0,.9,.08,.55)
     for (const x of [-.36,.36]) box(post,oak,x,.42,0,.08,.84,.44)
     for (let i=0;i<5;i++) shape(post,new CylinderGeometry(.045,.045,.42,10),linen,-.26+.12*i,.95,0).rotation.x = 1.35
-    const clerk = person(row,'scribe',-1.3,-1.2), lad = groom(row,-.15,.1,{ cloak:true }), horse = bay(row,1.05,-.75)
+    const clerk = person(row,'scribe:treasury',-1.3,-1.2), lad = groom(row,-.15,.1,{ cloak:true }), horse = bay(row,1.05,-.75)
     lad.g.scale.setScalar(.94)
     horse.g.rotation.y = -.25
     const sack = bag(horse.g)

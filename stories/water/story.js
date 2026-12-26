@@ -24,7 +24,7 @@ const places = {
 export const story = {
   id:'water', v:1, cuts:{ lamps:'Down to the river, where a lamp has gone cold', gang:'Along the shore with the empty sacks', load:'Back to the landing with the wet sacks' }, name:'The Weight of Water',
   start:{ contact:'prima',place:'stall',tease:'Uncle Aulus wants bread. He was buried.' },
-  actors:{ prima:{ name:'Prima',model:'vendor' } },
+  actors:{ prima:{ name:'Prima',model:'vendor:prima' } },
   places, actions, canStart:canRide, skip,
   convert, wages:{trails,legacyRegistry,reconcile}, replaces:['main','nia','story0'],
   world:() => import('./world.js'),

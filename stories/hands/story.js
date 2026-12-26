@@ -29,7 +29,7 @@ export const bend = { x:turn.x,z:turn.z,yaw:circus.yaw-Math.PI/2,floor:places.po
 export const story = {
   id:'hands',v:1,cuts:{},name:'Both Hands',
   start:{ contact:'celsa',place:'altar',tease:'Her horse likes bulls. He’s gone to see one.',line:'My horse has gone to see a bull. Bring a hand. Bring both.' },
-  actors:{ celsa:{ name:'Celsa',label:'Celsa of the stables',model:'livia' } },places,actions,skip,
+  actors:{ celsa:{ name:'Celsa',label:'Celsa of the stables',model:'livia:celsa' } },places,actions,skip,
   replaces:wages.replaces,wages,convert,
   world:()=>import('./world.js'),revisit:{ place:'stable',load:()=>import('./world.js') },
   files:['story','rules','convert','wages','world','set','cast','beasts','horse','bull','pen','bend','scenes','crowd','laps','ending'].map(f=>'stories/hands/'+f+'.js')
