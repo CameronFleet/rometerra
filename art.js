@@ -22,6 +22,7 @@ import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
 import { kitOf, ask, buildKits, bathHall, bigHall, hallOf } from './kit-view.js'
 import { KEEPER, stallAt } from './kit-street.js'
+import { yards } from './yards.js'
 import { grow, plant, rootIn, bed } from './plants.js'
 import { sprout } from './sprouts.js'
 import { homeOf } from './houses.js'
@@ -3785,15 +3786,21 @@ function* streetLife(scene, lanes) {
     scene.add(inst)
     return inst
   }
+  // The market stalls between the houses (yards.js) have their keepers too: drawn with the crowd's own figures, so they add no mesh.
+  const SELLERS = 8, selling = !PLAN ? [] : yards.filter((y) => y.kind === 'stall').map((y) => {
+    const n = Math.abs(Math.round(y.x * 7 + y.z * 13)), v = -0.32 // (between his board and the shelf; nobody with a tray or a bun, and all a little short, or their heads go through the awning)
+    return { x: y.x + v * Math.sin(y.yaw), z: y.z + v * Math.cos(y.yaw), yaw: y.yaw, who: [5, 0, 6][n % 3], phase: n % 7 }
+  })
   const crowd = ['citizen', 'vendor', 'runner', 'porter', 'nia', 'fuller', 'veteran', 'eques'].map(
     (id, i) => {
       const a = person(id),
         pieces = [],
-        batchList = routes.filter((_, j) => j % 8 === i)
+        batchList = routes.filter((_, j) => j % 8 === i),
+        sellers = selling.filter((q) => q.who === i)
       a.g.traverse((m) => {
-        if (m.isMesh) pieces.push([m, instances(m, Math.min(380, batchList.length))])
+        if (m.isMesh) pieces.push([m, instances(m, Math.min(380, batchList.length) + Math.min(SELLERS, sellers.length))])
       })
-      return { a, pieces, batchList }
+      return { a, pieces, batchList, sellers }
     },
   )
   yield
@@ -3994,7 +4001,7 @@ function* streetLife(scene, lanes) {
     }
     clearance += (Number(fighting) - clearance) * (1 - Math.exp(-dt * 5))
     let count = 0
-    for (const { a, pieces, batchList } of crowd) {
+    for (const { a, pieces, batchList, sellers } of crowd) {
       let n = 0
       for (const q of batchList) {
         if (q.pool ? !q.active : Math.abs(q.x - p.x) > 122 || Math.abs(q.z - p.z) > 122 || n >= 380 || q.out >= density * sight.crowd) continue
@@ -4041,6 +4048,28 @@ function* streetLife(scene, lanes) {
         shadows.setMatrixAt(count++, contact.matrix)
         n++
       }
+      let sold = 0
+      for (const q of sellers) {
+        const dist = Math.hypot(q.x - p.x, q.z - p.z)
+        if (dist > 82 * sight.folk || sold >= SELLERS) continue
+        if (dist < 42) dot(q.x, q.z)
+        if (intercept(q.x, q.z)) continue
+        if (cull) {
+          ball.center.set(q.x, elevation(q.x, q.z) + 1, q.z)
+          if (!frustum.intersectsSphere(ball)) continue
+        }
+        const u = t * 2.38 + q.phase, work = dist < 42 ? 1 : 0
+        a.g.scale.setScalar(0.86 - 0.86 * T.MathUtils.smoothstep(dist, 69 * sight.folk, 82 * sight.folk))
+        a.g.position.set(q.x, 0.02, q.z)
+        a.g.rotation.y = q.yaw
+        a.body.position.y = 0
+        a.body.rotation.set(0.08 + work * 0.04 * Math.sin(u), work * 0.26 * Math.sin(u * 0.5), 0)
+        a.limbs.forEach((l, j) => (l.rotation.x = j % 2 ? 0 : -0.95 + work * 0.32 * Math.cos(u + j * 0.95)))
+        a.g.updateMatrixWorld(true)
+        for (const [m, inst] of pieces) inst.setMatrixAt(n, m.matrixWorld)
+        n++, sold++
+      }
+      a.body.rotation.set(0, 0, 0)
       for (const [, inst] of pieces) {
         inst.count = n
         inst.instanceMatrix.needsUpdate = true

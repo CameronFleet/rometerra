@@ -487,7 +487,7 @@ General knowledge, no page opened for it: round loaves marked in wedges, as foun
 
 Invented: where each stall stands, what it sells, its keeper and his call; the silver on the bankers’ stall; the look of every statue (a temple’s god stands for it in the street where the building itself isn’t drawn); which spout a fountain has; the red writing on the boundary stones and the notice board (lines, no words); the gangs’ walls and the name boards; the banners. The statue of the deified Caesar with his star is far later than January 49 BC, like his temple.
 
-Between the houses ([yards.js](yards.js), [yards-models.js](yards-models.js)): the small stalls at the streets’ edges, the sheds, hen houses, wood stores, handcarts, timber, jars, washing lines, kitchen beds and woodpiles are all invented, where they stand as well as how they look. That there were sheds under tiles, boards or straw and plots with cabbages, leeks and herbs is general knowledge, no page opened for it; the same goes for handcarts on wheels of boards, a frame saw at a beam, and pointed jars held in a stand.
+Between the houses ([yards.js](yards.js), [yards-models.js](yards-models.js)): the small stalls at the streets’ edges, the sheds, hen houses, wood stores, handcarts, timber, jars, washing lines, kitchen beds and woodpiles are all invented, where they stand as well as how they look; so are the keepers of the stalls. That there were sheds under tiles, boards or straw and plots with cabbages, leeks and herbs is general knowledge, no page opened for it; the same goes for handcarts on wheels of boards, a frame saw at a beam, and pointed jars held in a stand.
 
 ## People at work: the Curia and two theatres
 
