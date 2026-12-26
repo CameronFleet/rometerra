@@ -15,7 +15,7 @@ import { speak } from './conversation.js'
 import { purse } from './presentation.js' // M1 hook
 import { laboratory, badge } from './testing.js'
 import { questSkip, phoneThings, begun } from './quest-skip.js'
-import { wayfinder, helper, mayHelp } from './way.js'
+import { wayfinder, helper, mayHelp, pushed } from './way.js'
 import { water as river, near as beside, onBridge } from './geography.js'
 import { walkCard, pickedPlace, walkHtml, walkRange } from './walk-card.js'
 import { journey, cancelPath, radarWidth, resizeGesture, radarZoom, clampZoom } from './roads.js'
@@ -1076,11 +1076,8 @@ function guidance() {
   marker.classList.toggle('edge', edge)
   marker.classList.toggle('beam', !edge && d > 25)
   if (edge) {
-    // At the edge it says which way to push the stick: from his feet, three metres along the street.
-    const to = out || goal, far = Math.max(0.01, distance(p, to)), feet = view.screen(p, 0)
-    const next = view.screen({ x: p.x + ((to.x - p.x) / far) * 3, z: p.z + ((to.z - p.z) / far) * 3 }, 0)
-    const dx = next[0] - feet[0],
-      dy = next[1] - feet[1]
+    // At the edge it says which way to push the stick (way.js: also on steps and beside a terrace, where the picture alone would lie).
+    const [dx, dy] = pushed(p, out || goal, view.bearing ?? view.yaw)
     const top =
       Math.max(
         ...['#radar', '#mp', '#health', '#stamp', '#dispatch', '#viaCard', '#placeCard'].map(

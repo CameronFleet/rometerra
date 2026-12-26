@@ -98,3 +98,9 @@ const LIMIT = 0 // he is never taken back against his push: straight to the side
 // Whether anything of this is for him now: not in a fight, a race or a game, not while his hands are busy with a puzzle or a scene, not in the baths,
 // and not while he rides or is being carried off.
 export const mayHelp = ({ fight, race, game, hands, bath, away } = {}) => !(fight || race || game || hands || bath || away)
+// Which way on the picture he has to push to go from p to q: right and down, for a camera that looks along yaw. (Worked out flat: seen three metres on,
+// a step up or a terrace's edge moves the spot on the picture, and the arrow pointed back down the stairs.)
+export function pushed(p, q, yaw) {
+  const l = far(p, q) || 1, x = (q.x - p.x) / l, z = (q.z - p.z) / l, c = Math.cos(yaw), s = Math.sin(yaw)
+  return [x * c - z * s, (x * s + z * c) * 0.56] // (0.56: the ground lies flat in the picture)
+}

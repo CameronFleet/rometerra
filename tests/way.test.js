@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { wayfinder, helper, mayHelp } from '../way.js'
+import { wayfinder, helper, mayHelp, pushed } from '../way.js'
 import { step as stickStep } from '../desktop.js'
 const go = (p, q, m) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d <= m ? { ...q } : { x: p.x + ((q.x - p.x) * m) / d, z: p.z + ((q.z - p.z) * m) / d } }
 test('round a wall the arrow leads to its end first, then to the place', () => {
@@ -137,3 +137,12 @@ for (const [what, words] of Object.entries({ fight: ['inFight()', 'patrol.target
     const part = call.slice(call.indexOf(what + ':'))
     for (const w of words) assert.ok(part.includes(w), what + ' looks at ' + w)
   })
+
+test('the arrow at the edge agrees with the stick, however the camera is turned', async () => {
+  const { stickHeading } = await import('../movement.js')
+  for (let yaw = -3; yaw <= 3; yaw += 0.5) for (let a = 0; a < 6.2; a += 0.4) {
+    const [x, y] = pushed({ x: 10, z: 20 }, { x: 10 + Math.sin(a) * 9, z: 20 + Math.cos(a) * 9 }, yaw)
+    const l = Math.hypot(x, y / 0.56), dir = stickHeading({ x: x / l, y: y / 0.56 / l, magnitude: 1 }, yaw)
+    assert.ok(Math.abs(dir.x - Math.sin(a)) < 1e-6 && Math.abs(dir.z - Math.cos(a)) < 1e-6, yaw + ' ' + a + ' ' + JSON.stringify(dir))
+  }
+})
