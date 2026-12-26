@@ -25,7 +25,7 @@ import { progress, promotions, destination } from './game.js'
 import { jobs, available, accept, deliver } from './jobs.js'
 import { errandsView } from './errands-view.js'
 import { witnessesLeft } from './errands.js'
-import { errandDone } from './done-view.js'
+import { errandDone, rewardRows, showDone } from './done-view.js'
 import { streetEvents, ledger, posts, charter, episodes } from './civic.js'
 import { score } from './audio.js'
 import { jukebox } from './music.js' // the score
@@ -667,7 +667,7 @@ let dockPage = s.dockTab || 'Inventory',
 const dockState = () =>
   JSON.stringify(
     {
-      Inventory: () => [s.bag, s.kit, s.gear, s.gold, s.asses, s.meal, s.laurel, s.pin, s.intro, s.bank, !!undoDrop],
+      Inventory: () => [s.bag, s.kit, s.gear, s.gold, s.asses, s.meal, s.laurel, s.pin, s.intro, s.bank, !!undoDrop, (stories?.items || []).map((q) => q.key)],
       Equipment: () => [s.kit, s.gear, s.xp.Brawling, s.bag.glandes, s.meal, s.intro],
       Skills: () => [s.xp, s.intro],
       Journal: () => [
@@ -1065,15 +1065,21 @@ function guidance() {
     const text = to ? walkRange(d) : Math.round(d) + ' m · ' + goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z))
     if (range.textContent !== text) range.textContent = text
   }
-  marker.hidden = !!((!to && !stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6 || lend.active())
+  const told = !to && stories?.street && stories.goal, close2 = told && d < 18 // a story in the street: over the head of whoever it is, or over the thing
+  marker.hidden = !!(told && inFight() || (!to && !stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || (d < 1.6 && !close2) || lend.active())
   if (marker.hidden) return
-  const out = wayOut(goal), [x, y, z] = view.screen(goal, goal.inspect ? 1.2 : 3.6)
+  const out = wayOut(goal), [x, y, z] = view.screen(told?.over || goal, goal.inspect ? 1.2 : told ? told.tall + .35 : 3.6)
   const cx = innerWidth / 2,
     cy = innerHeight / 2
   const behind = z > 1 || z < 0
   const right = dockLeft()
   const named = $('#placeCard').getBoundingClientRect() // the name of the place he walks into: not under it either
-  const edge = !!out || behind || x < 24 || x > right - 24 || y < Math.max(147, named.bottom && named.bottom + 14) || y > innerHeight - 172
+  // Near him it hangs over the head itself, wherever that is on the picture, except under the map and the bars.
+  const free = close2 && !behind && x > 24 && x < right - 24 && y > 40 && y < innerHeight - 90 && !['#radar', '#health', '#placeCard', '#trail'].some((sel) => {
+    const r = $(sel)?.getBoundingClientRect()
+    return r?.width && x > r.left - 16 && x < r.right + 16 && y > r.top - 16 && y < r.bottom + 16
+  })
+  const edge = !free && (!!out || behind || x < 24 || x > right - 24 || y < Math.max(147, named.bottom && named.bottom + 14) || y > innerHeight - 172)
   marker.classList.toggle('edge', edge)
   marker.classList.toggle('beam', !edge && d > 25)
   if (edge) {
@@ -1254,10 +1260,9 @@ function hud() {
     $('#storyCaption button').dataset.act = hands ? 'storyLeave' : 'advance'
     $('#storyCaption b').textContent = stories.health || ''
   }
-  $('#storySkip').hidden = !stories?.skipId
+  $('#storySkip').hidden = true // (Cameron, 26 Dec 2026: a story is played, not skipped)
   document.body.toggleAttribute('data-story-line', !!stories?.goal)
   if (stories?.goal) {
-    $('#storySkip').dataset.act = 'storySkip ' + stories.skipId
     if (!headed) stories.strip($('#quest'), $('#advance'))
     $('#advance').hidden = !($('#advance').textContent = onSpot())
     $('#questNow').textContent = 'Map'
@@ -1888,7 +1893,7 @@ function inspectItem(k, extra) {
       ? btn(['bread', 'stew', 'feast'].includes(k) ? 'Eat' : 'Use', 'use ' + k, true) + // M2-W10 hook: the tutorial says Eat
         btn(s.pin === k ? 'Unpin' : 'Pin', 'pin ' + k) +
         btn('Find', 'go ' + source(k))
-      : btn('Visit Titus', 'go titus')
+      : ''
   display(
     'detail',
     title(k),
@@ -1981,6 +1986,17 @@ for (const root of [panel, dockBody]) root.addEventListener('pointerdown', (e) =
 for (const name of ['pointerup', 'pointercancel', 'scroll', 'pointerleave'])
   for (const root of [panel, dockBody]) root.addEventListener(name, () => clearTimeout(pressTimer))
 const journalAt = { key: '', y: 0 }
+// What he carries for the story he is on. A tap takes it in the hand; the next tap uses it on whatever is there.
+function storyBag() {
+  const list = stories?.items || []
+  return list.length ? '<div class="storyBag"><small>For the story · tap one, then what you want to use it on</small><div>' +
+    list.map((q) => '<button data-act="storyItem ' + q.key + '" title="' + q.about + '"><span>' + icon(q.icon) + '</span>' + q.name + '</button>').join('') + '</div></div>' : ''
+}
+const inHand = document.createElement('button')
+inHand.id = 'inHand'
+inHand.hidden = true
+inHand.dataset.act = 'storyItem'
+document.body.append(inHand)
 function menu(name, auto = false) {
   const teachingSkills = !auto && name === 'Skills' && s.intro === 6
   if (teachingSkills) teach('skills')
@@ -1988,12 +2004,13 @@ function menu(name, auto = false) {
     const undo = undoDrop ? actions(btn('Undo drop · ' + title(undoDrop.k), 'recover', true)) : ''
     const lesson = s.intro === 4 && (!spare(s, 'bread') || s.meal >= healing.bread) ? btn('Eat a practice ration', 'practiceFood', true) : ''
     const full = grid(s, btn, !desk).replace('<span>', m1.door('papers') + '<span>') // (his papers, beside what he carries)
+    const mine = storyBag()
     const notes = [...(s.laurel ? ['Laurel · ' + s.laurel + ' harvests left'] : []), ...(s.meal ? ['Prepared · +' + s.meal + ' HP'] : [])]
     display(
       name,
       desk ? 'Inventory' : 'Inventory <small>' + contents(s).length + ' / 30</small>',
-      desk ? undo + lesson + full.replace('Hold for actions', 'Right-click or hold for actions') + notes.map((n) => '<p>' + n + '</p>').join('')
-        : full.replace(/<small>.*?<\/small>/, (hint) => (undo || lesson || hint) + (notes.length ? '<small>' + notes.join(' · ') + '</small>' : '')), // (one screen: what he can do now stands where the hint was)
+      mine + (desk ? undo + lesson + full.replace('Hold for actions', 'Right-click or hold for actions') + notes.map((n) => '<p>' + n + '</p>').join('')
+        : full.replace(/<small>.*?<\/small>/, (hint) => (undo || lesson || hint) + (notes.length ? '<small>' + notes.join(' · ') + '</small>' : ''))), // (one screen: what he can do now stands where the hint was)
       'carry',
     )
   } else if (name === 'Equipment') {
@@ -2476,6 +2493,7 @@ function arrive() {
   if (n.inspect) return bath.show()
   if (n.arrival) return n.arrival()
   view.face(n, p)
+  if (stories?.serves?.(n)) return stories.advance() // (the oven, the kiln: what the story wants done there comes first)
   if (s.focus?.startsWith('story') && trackedExtra(s)?.[1].id === n.id) return talk(n)
   if (s.focus === 'legion' && n.id === 'soldier') return talk(n) // Round 13 legion hook
   if (n.id === 'baths') return
@@ -2698,6 +2716,11 @@ function act(value) {
   if (a === 'storyReplay') return stories?.replayStory(k, extra)
   if (a === 'storyContact') return mapWalk.clear(), globalThis.__go ? stories?.contact(k) : stories?.track(k)
   if (a === 'storyTrack') return stories?.track(k)
+  if (a === 'storyItem') {
+    const key = stories?.hold(k || null)
+    if (key && page) close()
+    return
+  }
   if (a === 'storySkip') return stories?.skipStory(k, extra)
   if (a === 'storyStart') return stories?.start(k)
   if (a === 'storyChoice') return stories?.choice(k)
@@ -3324,6 +3347,14 @@ canvas.onpointerdown = (e) => {
   if (!stories?.presentation && !storyPress && !sandPress && !pointers.size && !duel.active()) hold = setTimeout(() => examine(e.clientX, e.clientY), 470)
   pointers.set(e.pointerId, [e.clientX, e.clientY])
   moved = pointers.size > 1 || e.button !== 0
+  // In a fight the press itself counts: a hand in a hurry drags the mouse a little or holds it down, and that was no click at all.
+  if (questArena.active() && !moved && !storyPress && !sandPress) {
+    clearTimeout(hold)
+    if (e.pointerType !== 'touch' && questArena.pick(e.clientX, e.clientY)) {
+      feedback(e.clientX, e.clientY)
+      moved = true
+    }
+  }
   lastGap = 0
 }
 canvas.oncontextmenu = (e) => e.preventDefault()
@@ -3348,7 +3379,7 @@ canvas.onpointermove = (e) => {
         gap = Math.hypot(a[0] - b[0], a[1] - b[1])
       if (lastGap > 8 && gap > 8) view.pinch(lastGap / gap)
       lastGap = gap
-    } else if (moved || Math.hypot(dx, dy) > (e.pointerType === 'touch' ? 11 : 5)) {
+    } else if (moved || Math.hypot(dx, dy) > (questArena.active() ? 26 : e.pointerType === 'touch' ? 11 : 5)) {
       clearTimeout(hold)
       moved = true
       if (!storyPress) view.orbit(dx, dy)
@@ -3981,7 +4012,7 @@ function loop(t) {
         const n = work
         stop()
         if (n.done) n.done() // (a story's own work, stories/street.js)
-        else change(() => (n.type === 'craft' ? craft(s, n.job, n.key) : gather(s, n.key)))
+        else change(() => (n.type === 'craft' ? craft(s, n.job, n.key) : gather(s, n.key))) && stories?.did?.(n)
         if (!n.done && (n.type === 'gather' || has(s, recipes[jobFor(n.key)][n.key][1]))) { // M1 hook: Metalwork at the kiln
           repeat = n
           $('#repeat').textContent = (n.type === 'gather' ? 'Gather' : 'Make') + ' again · ' + named(n.key) // M2 hook
@@ -4294,6 +4325,19 @@ $('#begin').onclick = () => {
         // (A straight leg can be long: the spot lies on it, at most seven steps from its end.)
         const b = steps.at(-1), a = steps.at(-2) || p, d = Math.hypot(a.x - b.x, a.z - b.z), k = Math.min(1, 7 / (d || 1))
         return cross(regionOf(p)?.id || 'rome', { x: b.x + (a.x - b.x) * k, z: b.z + (a.z - b.z) * k }, { name, line, hold: 700, quiet: true, furnished: true })
+      },
+      // The thing out of his bag that he is about to use.
+      inHand(q) {
+        inHand.hidden = !q
+        if (q) inHand.innerHTML = icon(q.icon) + '<span><b>' + q.name + '</b>Tap what you want to use it on</span><i>×</i>'
+      },
+      // The page of the finished quest, as every quest of the city has it. All of it is paid by now.
+      finale(spec, paid) {
+        const rows = rewardRows(paid, s, { item: (k) => items[k]?.[0], kit: (k) => equipment[k]?.name })
+        close()
+        stop()
+        sound.tell?.('quest', 'answer') || sound([392, 523, 659])
+        showDone($('#questCard'), { id: 'st-' + spec.id, name: spec.name, rows, words: spec.street.end || '', button: 'Continue' }, () => hud())
       },
       exitOpening: () => announce(true),
       source() {

@@ -39,12 +39,14 @@ function upTo(at, pick = 0) {
 
 async function play(s, { choice = 0, win = true, stop = Infinity } = {}) {
   const root = new Group(), p = { x: s.x ?? 9, z: s.z ?? 9 }, notes = [], said = [], seen = []
+  const ended = []
   let ask = null, asked = null, fights = 0, held = 0, runs
   const host = {
     s, p, hud() {}, save() {}, close() {}, stop() {}, sound() {}, display() {}, btn: () => '', actions: () => '',
     notify: text => notes.push(text), source: () => source,
     travel(to) { p.x = to.x; p.z = to.z; to.arrival?.() },
     speech(rows, { buttons, done }) { said.push(...rows); asked = buttons; ask = done; runs.asks(done) },
+    finale: (spec, paid) => { ended.push(paid) },
     work({ done }) { seen.push('work'); done() },
     startArena(def, o) {
       fights++
@@ -81,12 +83,13 @@ async function play(s, { choice = 0, win = true, stop = Infinity } = {}) {
     }
   }
   assert.equal(held, 0)
-  return { s, runs, notes, said, seen, fights, p }
+  return { s, ended, runs, notes, said, seen, fights, p }
 }
 
 test('the whole story can be played in the street, with either answer, and pays the same', async () => {
   for (const choice of [0, 1]) {
-    const { s, seen, fights, runs } = await play(fresh(), { choice })
+    const { s, seen, fights, runs, ended } = await play(fresh(), { choice })
+    assert.deepEqual([ended.length, ended[0].gold, ended[0].xp.Streetwise], [1, 10, 154]) // the page of the finished quest
     assert.ok(s.quests['st-post'].done)
     assert.equal(s.intro, undefined)
     assert.equal(fights, 1)
@@ -152,4 +155,28 @@ test('every step has one place in the street, and everybody stands on open groun
   // Inside the baths and the basilica, not at the door.
   const { lamp } = script.things
   assert.ok(lamp.at.z < venues.baths.door - 5)
+})
+
+test('what he carries follows the step, also in a save from the middle, and is used on what it is for', async () => {
+  const names = s => Object.keys(script.items).filter(k => { const q = script.items[k], at = current(s, 'post').at; return at >= q.from && at < q.until })
+  for (const a of actions) {
+    const { runs, s } = await play(reload(upTo(a.at)), { stop: 0 })
+    assert.deepEqual(runs.items.map(q => q.key), names(s), a.id)
+    runs.dispose()
+  }
+  // The jug in his hand at the fountain; the letter does nothing there and nothing is lost by trying.
+  const { runs, s, p, notes } = await play(reload(upTo(90)), { stop: 0 })
+  Object.assign(p, { x: -6, z: 4 })
+  assert.equal(runs.hold('letter'), 'letter')
+  runs.advance()
+  assert.match(notes.at(-1), /Not the letter/)
+  assert.equal(current(s, 'post').id, 'jug')
+  assert.equal(runs.hold('jug'), 'jug')
+  runs.advance()
+  assert.equal(current(s, 'post').id, 'wheat')
+  // The city's own work at the place of the step counts; anywhere else it doesn't.
+  assert.equal(runs.did({ x: 40, z: 40 }), false)
+  assert.equal(runs.did(script.things.field.at), true)
+  assert.equal(current(s, 'post').id, 'bake')
+  runs.dispose()
 })
