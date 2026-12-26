@@ -62,11 +62,50 @@ function sprite(q, dpr, { chosen = false } = {}) {
 }
 const clear = (cv) => { if (cv) cv.width = cv.height = 0 }
 const clamp = (n) => Math.max(0, Math.min(1, n))
-const PINS = { goal: 0, story: 0.7, job: 0.7, task: 0.7, quest: 0.7, drill: 0.7, player: 0, boss: 0.3, event: 0.3, rival: 0.8, shop: 0, talk: NEAR, orders: NEAR, voice: NEAR, trade: NEAR, bank: NEAR, gather: NEAR, craft: NEAR, shortcut: NEAR, training: NEAR }
+// From which zoom each kind of pin shows. (What there is to do shows from any height: Cameron, 26 Dec, saw only the sights from far off.)
+const PINS = { goal: 0, landmark: 0, story: 0, job: 0, task: 0, quest: 0, drill: 0, player: 0, boss: 0, event: 0, rival: 0, shop: 0, talk: NEAR, orders: NEAR, voice: NEAR, trade: NEAR, bank: NEAR, gather: NEAR, craft: NEAR, shortcut: NEAR, training: NEAR }
 
 export { medal, shopSign }
 // With the sights off, the names that lead him through the city stay.
 const ALWAYS = new Set(['street', 'road', 'hill', 'water', 'river', 'barge'])
+// (A place that another module has put on the map by itself, mapExtras, always has its pin.)
+const extraPlace = (e) => e.f === 'landmark' && e.key.startsWith('extra:')
+const pinned = (e, on) => extraPlace(e) || (e.f !== 'landmark' && e.f !== 'gate' && e.f !== 'road' && e.f !== 'region' && e.f !== 'minor' && e.f !== 'hill' && e.f !== 'water' && (e.kind !== 'shop' || on.has('shops')) && !e.key.startsWith('go:barge') && (on.has(e.f) || e.key === 'goal') && !(e.errand?.wait > 0) && !(e.under && on.has('errand')) && PINS[e.kind] !== undefined)
+// What there is to do goes before every name.
+const TODO = new Set(['quest', 'rival', 'boss', 'event'])
+// Everything there is to name or keep clear of, and from which zoom each shows.
+// First the pins, as if there were no sights at all; then the sights' names, in the room that is left (Cameron, 26 Dec).
+export function arrange({ list, on, p, solo, base, measure, whole = null }) {
+  const extra = [] // (a great sight's own picture is no hindrance to its name: it stands above it)
+  // Of the shops, the nearest of each trade comes first, from the start.
+  const first = new Map()
+  if (on.has('shops') && p) for (const e of list) if (e.kind === 'shop') { const d = Math.hypot(e.x - p.x, e.z - p.z), was = first.get(e.n.sign); if (!was || d < was.d) first.set(e.n.sign, { d, e }) }
+  for (const e of list) if (pinned(e, on)) {
+    const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], away = goal && p ? Math.hypot(e.x - p.x, e.z - p.z) : 999, pin = { id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? (away < 250 ? { x: 10, y: -46, w: 58, h: 100 } : { x: 0, y: -24, w: 40, h: 56 }) : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : e.kind === 'rival' ? -9 : -14, w: 28, h: e.kind === 'rival' ? 42 : 30 }, min, fixed: goal, pri: goal ? 0.5 : solo && e.f !== 'rival' ? 1.6 + e.pri / 1e4 : 17 + e.pri / 20, e, goal } // (what he asked to see comes before the names)
+    if (e.kind === 'shop') { extra.push(Object.assign(pin, { block: { x: 0, y: 0, w: 22, h: 22 }, ...(first.get(e.n.sign)?.e === e ? { fixed: true, pri: 1.5 } : { pri: 90 }) })); continue }
+    if (extraPlace(e)) Object.assign(pin, { fixed: true, pri: 1.55 })
+    else if (!goal && TODO.has(e.f)) pin.pri = 1.65 + e.pri / 1e3
+    if (!goal && e.f === 'errand') { extra.push(Object.assign(pin, { fixed: true, pri: 1.6, block: { x: 0, y: 0, w: 28, h: 28 } })); continue } // (its name is in the list and on its card; the map keeps the places')
+    if (!goal && base.some((q) => q.o && e.name.startsWith(q.text) && Math.hypot(q.x - e.x, q.z - e.z) < Math.max(40, q.w + q.d))) { extra.push(pin); continue } // (the building says it already)
+    extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0.2 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
+  }
+  for (const q of base) if (q.great) {
+    const [, d] = reachOf(q.o)
+    extra.push({ id: 'picture:' + q.id, kind: 'picture', x: q.x, z: q.z + d, block: { x: 0, y: -PICTURE * 0.42, w: PICTURE, h: PICTURE * 0.78 }, min: 0, max: pictureUntil(q.o), fixed: true, pri: 2 })
+  }
+  const barge = base.find((q) => q.kind === 'barge')
+  if (barge) extra.push({ id: 'boat', kind: 'boat', x: barge.x, z: barge.z, block: { x: 0, y: -4, w: 32, h: 30 }, min: 0, fixed: true, pri: 1 })
+  if (p) extra.push({ id: 'me', kind: 'me', x: p.x, z: p.z, block: { x: 0, y: 0, w: 52, h: 52 }, min: 0, fixed: true, pri: 0 })
+  // (A shop has its sign, and its name when he taps it: not twenty times on one screen.)
+  const names = (sights) => base.filter((q) => q.kind !== 'shop' && (sights || ALWAYS.has(q.kind))).map((q) => ({ ...q }))
+  // (The small pictures of the greatest sights give way as well: a pin stands on them.)
+  const copy = new Map(extra.map((q) => [q, { ...q }]))
+  for (const q of copy.values()) if (q.own) q.own = copy.get(q.own)
+  layout([...names(false), ...[...copy.values()].filter((q) => q.kind !== 'picture')], measure, { whole })
+  const pins = extra.filter((q) => q.kind !== 'pin' || !q.block || copy.get(q).lo < copy.get(q).hi)
+  for (const q of pins) if (q.kind === 'pin' && q.block) Object.assign(q, { fixed: true, min: copy.get(q).lo, pri: Math.min(q.pri, 1.7 + q.pri / 1e3) })
+  return layout([...names(on.has('landmark')), ...pins.filter((q) => !q.own || pins.includes(q.own))], measure, { whole })
+}
 // map.js asks for this once per opening. art: { marker } (its own pins). redraw(): one more frame, please.
 export function atlas(el, { dpr, redraw, art, controls }) {
   let gone = false, front = null, back = null, job = null, under = null, spare = null // the painted sheets
@@ -77,31 +116,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     if (!sprites.has(k)) sprites.set(k, sprite(q, dpr, how))
     return sprites.get(k)
   }
-  const pinned = (e, on) => e.f !== 'landmark' && e.f !== 'gate' && e.f !== 'road' && e.f !== 'region' && e.f !== 'minor' && e.f !== 'hill' && e.f !== 'water' && (e.kind !== 'shop' || on.has('shops')) && !e.key.startsWith('go:barge') && (on.has(e.f) || e.key === 'goal') && !(e.errand?.wait > 0) && !(e.under && on.has('errand')) && PINS[e.kind] !== undefined
-  // Everything there is to name or keep clear of, and from which zoom each shows.
-  function settle({ list, on, p, solo, whole }, far = false) {
-    const extra = []
-    // Of the shops, the nearest of each trade comes first, from the start.
-    const first = new Map()
-    if (on.has('shops') && p) for (const e of list) if (e.kind === 'shop') { const d = Math.hypot(e.x - p.x, e.z - p.z), was = first.get(e.n.sign); if (!was || d < was.d) first.set(e.n.sign, { d, e }) }
-    for (const e of list) if (pinned(e, on)) {
-      const goal = e.key === 'goal', min = solo ? 0 : PINS[e.kind], away = goal && p ? Math.hypot(e.x - p.x, e.z - p.z) : 999, pin = { id: 'pin:' + e.key, kind: 'pin', x: e.x, z: e.z, block: goal ? (away < 250 ? { x: 10, y: -46, w: 58, h: 100 } : { x: 0, y: -24, w: 40, h: 56 }) : { x: 0, y: ['story', 'job', 'player', 'event', 'boss'].includes(e.kind) ? 0 : e.kind === 'rival' ? -9 : -14, w: 28, h: e.kind === 'rival' ? 42 : 30 }, min, fixed: goal, pri: goal ? 0.5 : solo && e.f !== 'rival' ? 1.6 + e.pri / 1e4 : 17 + e.pri / 20, e, goal } // (what he asked to see comes before the names)
-      if (e.kind === 'shop') { extra.push(Object.assign(pin, { block: { x: 0, y: 0, w: 22, h: 22 }, ...(first.get(e.n.sign)?.e === e ? { fixed: true, pri: 1.5 } : { pri: 90 }) })); continue }
-      if (!goal && e.f === 'errand') { extra.push(Object.assign(pin, { fixed: true, pri: 1.6, block: { x: 0, y: 0, w: 28, h: 28 } })); continue } // (its name is in the list and on its card; the map keeps the places')
-      if (!goal && base.some((q) => q.o && e.name.startsWith(q.text) && Math.hypot(q.x - e.x, q.z - e.z) < Math.max(40, q.w + q.d))) { extra.push(pin); continue } // (the building says it already)
-      extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0.2 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
-    }
-    for (const q of base) if (q.great) {
-      const [, d] = reachOf(q.o)
-      extra.push({ id: 'picture:' + q.id, kind: 'picture', x: q.x, z: q.z + d, block: { x: 0, y: -PICTURE * 0.42, w: PICTURE, h: PICTURE * 0.78 }, min: 0, max: pictureUntil(q.o), fixed: true, pri: 2 })
-    }
-    const barge = base.find((q) => q.kind === 'barge')
-    if (barge) extra.push({ id: 'boat', kind: 'boat', x: barge.x, z: barge.z, block: { x: 0, y: -4, w: 32, h: 30 }, min: 0, fixed: true, pri: 1 })
-    if (p) extra.push({ id: 'me', kind: 'me', x: p.x, z: p.z, block: { x: 0, y: 0, w: 52, h: 52 }, min: 0, fixed: true, pri: 0 })
-    // (A shop has its sign, and its name when he taps it: not twenty times on one screen.)
-    items = layout([...base.filter((q) => q.kind !== 'shop' && (on.has('landmark') || ALWAYS.has(q.kind))).map((q) => ({ ...q })), ...extra], measure, { whole: far && whole && { ...whole, boards: controls() } || null })
-    // (its own picture is no hindrance to a name: it stands above it)
-  }
+  const settle = ({ list, on, p, solo, whole }, far = false) => { items = arrange({ list, on, p, solo, base, measure, whole: far && whole && { ...whole, boards: controls() } || null }) }
   let base = []
   const seenOf = (state) => { const been = new Set(state?.survey || []); return (id) => !sites[id]?.ward || been.has(id) }
   let seen = () => true
@@ -419,7 +434,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     // What was tapped: a pin, a name (each at least 44 pixels to the finger), a building, or the ground there.
     pick(drawn, m, x, y) {
       const reach = 22 * dpr, far = (l) => Math.hypot(Math.max(l.x - x, 0, x - l.x - l.w), Math.max(l.y - y, 0, y - l.y - l.h))
-      const near = [...drawn.pins.map((q) => ({ e: q.e, d: Math.max(0, Math.min(Math.hypot(x - q.x, y - q.y), Math.hypot(x - q.x, y - q.tip)) - q.r * 0.7) })), ...drawn.labels.map((l) => ({ e: l.e, d: far(l) }))].sort((a, b) => a.d - b.d)[0]
+      const near = [...drawn.pins.map((q) => ({ e: q.e, c: Math.hypot(x - q.x, y - q.y), d: Math.max(0, Math.min(Math.hypot(x - q.x, y - q.y), Math.hypot(x - q.x, y - q.tip)) - q.r) })), ...drawn.labels.map((l) => ({ e: l.e, c: Infinity, d: far(l) }))].sort((a, b) => a.d - b.d || (a.c === b.c ? 0 : a.c - b.c))[0] // (a finger on a pin means the pin, whatever name is near)
       const k = m.scale / dpr, w = { x: m.x + (x - m.hw) / m.scale, z: m.z + (y - m.hh) / m.scale }
       const on = base.filter((q) => (q.o || (q.kind === 'shop' && k > 1.9))).find((q) => {
         const o = q.o || { x: q.x, z: q.z, width: q.w * 2, depth: q.d * 2, yaw: q.e.n.yaw }, c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0), a = w.x - o.x, b = w.z - o.z
