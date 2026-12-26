@@ -64,10 +64,10 @@ export const script = {
     hilarus: { name: 'Hilarus', look: 'hilarus', instead: 'hilarus', stays: at => at < 40 ? home(-3, 22.4) : at >= 80 && at < 110 ? home(-3.4, -5.8) : home(3, 3.4) },
     rex: { name: 'Rex', look: 'rex', instead: 'rex', stays: from(40, home(.8, -3), rooms.quiet) },
     phyllis: { name: 'Phyllis', look: 'nia:phyllis', wear: ({ g }) => pot(g).position.set(0, 1.02, .46), stays: from(40, home(-.6, -3.2), rooms.kitchen) },
-    varus: { name: 'Varus', look: 'veteran:varus', stays: (at, f) => at >= 60 && at < 70 && f.offer === 'table' ? home(-7.4, -.8) : at >= 50 && at < 60 ? home(-3.8, 3.4) : at >= 50 ? rooms.knee : home(-3, -6) },
+    varus: { name: 'Varus', look: 'veteran:varus', stays: (at, f) => at >= 60 && at < 70 && f.offer === 'table' ? home(-4.4, -3) : at >= 50 && at < 60 ? home(-3.8, 3.4) : at >= 50 ? rooms.knee : home(-3, -6) },
     calca: { name: 'Calca', look: 'eques:calca', wear: ({ g }) => { box(g, red, 0, 1.05, .36, .16, .9, .05).rotation.z = -.5 },
       stays: (at, f) => at < 50 ? home(-1, -5.6) : at < 70 ? rooms.behind : f.knot === 'hall' ? rooms.hall : rooms.dining },
-    nepos: { name: 'Nepos', look: 'arena:nepos', wear: roll, stays: at => at < 50 ? home(-2.4, -4.6) : at < 70 ? home(-8.8, -1.8) : home(-12, 8.4) },
+    nepos: { name: 'Nepos', look: 'arena:nepos', wear: roll, stays: at => at < 70 ? home(-2.4, -4.6) : home(-12, 8.4) },
     vinnius: { name: 'Vinnius', look: 'gaius:vinnius', wear: ({ g }) => bills(g, 5).position.set(0, .98, .5), stays: from(80, home(5, -6), rooms.couch) },
     pamphilus: { name: 'Pamphilus', look: 'fuller:pamphilus', wear: half(1), stays: at => at < 50 ? home(-5.4, -5.2) : at < 90 ? home(-2.2, -9) : home(-3, 12) },
     spurius: { name: 'Spurius', look: 'titus:spurius', wear: stolen, stays: (at, f) => {
@@ -147,7 +147,7 @@ export const script = {
       ], buttons: [['Calca to the table', 'dining'], ['Calca by the front door', 'hall']],
       proof: { knot: key => ({ ...sorted('varus:hall', 'calca:' + key, 'nepos:quiet'), choice: key }) }, aloud: true,
       after: key => [['Hilarus', key === 'hall' ? 'Next to the curtain? Your funeral.' : 'He’ll count the spoons, but he won’t hear a thing.']] },
-    { steps: ['offer'], who: 'nepos', place: 'The quiet room', verb: 'Talk', goal: 'Hear what Nepos wants',
+    { steps: ['offer'], who: 'nepos', place: 'Clodia’s garden', verb: 'Talk', goal: 'Hear what Nepos wants',
       say: () => [
         ['Nepos', 'It’s for Vettia. Nobody else needs to know.'],
         ['Nepos', 'I’ll pay for today’s food if she drops the clause.'],
