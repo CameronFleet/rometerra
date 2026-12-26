@@ -85,12 +85,13 @@ export function fightMarks(scene) {
     dropTele(g)
     teles.delete(key)
   }
-  const elevation = (x, z) => slopeAt(x, z)?.y ?? hill(x, z) + deck(x, z)
+  // Above the bare hill: a stair or a floor. (The hill itself is added when they are drawn: landscape.js relief.)
+  const above = (x, z) => { const stair = slopeAt(x, z); return stair ? stair.y - hill(x, z) : deck(x, z) }
   return {
     cast(key, tele) {
       boom(key)
       const holder = new T.Group()
-      holder.position.y = elevation(tele.x, tele.z) + 0.09
+      holder.position.y = above(tele.x, tele.z) + 0.09
       scene.add(holder)
       paintTele(holder, tele, { x: 0, z: 0 })
       holder.tele = tele
@@ -117,7 +118,7 @@ export function fightMarks(scene) {
         if (!ring) continue
         if (!isOpen(q, f)) dropRing(key)
         else {
-          ring.position.set(f.x, elevation(f.x, f.z) + 0.16, f.z)
+          ring.position.set(f.x, above(f.x, f.z) + 0.16, f.z)
           ring.scale.setScalar(0.7 + 0.9 * Math.min(1.2, (f.open - q.t) / OPEN)) // games: a longer opening (a man in the net) starts no wider
         }
       }
