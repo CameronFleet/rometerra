@@ -8,30 +8,11 @@ import { story,places,large } from '../stories/hands/story.js'
 import { paths,roads } from '../stories/hands/rules.js'
 import { recommended } from './fixtures/stories/parts/bout.js'
 import { rehearse } from '../stories/parts/rehearse.js'
-import { create,step,go,DT } from '../chariot.js'
-import { good } from '../chariot-bots.js'
+import { circus } from './fixtures/stories/hands.js'
 import { V } from '../stories/parts/props.js'
 
 // The real runtime, cameras and presses with every touch in the story.
 // HANDS_PROOF_DIR writes flat-lit pictures of our own geometry.
-// The Circus's own race on its own rules, with the story's guest aboard.
-export function circus() {
-  return { open({ guest,end,kind,colour }) {
-    assert.deepEqual([kind,colour],['story','white'])
-    const race = create({ seed:5,you:'white' }), hand = good(Math.random,{ spare:.7 })
-    guest.begin(new T.Group())
-    guest.line(race)
-    go(race)
-    for (let n=0;n<14000 && !race.over;n++) {
-      const h = hand(race,race.you)
-      step(race,h)
-      guest.drive(race,h,DT,()=>{})
-      if (n%4===0) guest.horse({ x:0,y:0,z:0,yaw:0,v:race.you.v,q:race.you },DT*4)
-    }
-    const q = race.you
-    queueMicrotask(()=>end(q.done===null ? 'lost' : 'won',{ home:q.done!==null,state:q.state,place:q.place }))
-  } }
-}
 const out = process.env.HANDS_PROOF_DIR, only = process.env.HANDS_ONLY?.split(',')
 const all = [[390,844],[844,390],[1280,800]]
 const sizes = process.env.HANDS_SIZE ? [all[process.env.HANDS_SIZE]] : all
@@ -71,6 +52,9 @@ for (const [w,h] of sizes) test('every touch in the picture '+w+'x'+h,async()=>{
         const d = world.decision
         const red = world.game.q.red?.key || '', shown = action.id+'/'+d.kind+red
         if (!seen.has(shown)) { seen.add(shown); trial.draw(.1); save(action.id+'-'+d.kind+red) }
+        // Six tenths into a warning the way out has to be in the picture.
+        const { q } = world.game
+        if (action.id==='thunder' && q.red && q.t-q.red.start>.65 && q.inside() && !q.me.goal && d.kind!=='walk') errors.add('no way out in sight, '+q.red.key)
         if (d.kind!=='wait' && n%4===0) { trial.draw(.1); const up = run.press(d.x,d.y); up?.(d.x,d.y,false,.1) }
         continue
       }

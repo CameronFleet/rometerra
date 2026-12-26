@@ -52,6 +52,7 @@ export function frame(ctx,at,{ clear=4.4,lift=.07 } = {}) {
       if (!score) break
     }
     root.rotation.y = best
+    view.blocked = least
   }
   view.shot = (x,y,z,w,h,eye) => {
     last = { x,y,z,w,h,eye }

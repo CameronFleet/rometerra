@@ -16,7 +16,7 @@ export const places = {
   altar:spot('Great Altar of Hercules',lot('maxima'),.75,large ? 6 : 5.5),
   bull:large ? spot('The bronze bull',market,-3.6,9.6) : spot('The bronze bull',market,-4,13),
   // Open ground before the market, with the bronze bull looking on.
-  pen:large ? spot('The bull pen',market,3,18) : spot('The bull pen',market,3,19),
+  pen:large ? spot('The bull pen',market,5,16) : spot('The bull pen',market,0,19),
   // The vaulted walk under the seats runs straight to the stables.
   arcade:spot('Under the seats',circus,-140*k,large ? -35.6 : -38,-Math.PI/2),
   stable:spot('The Circus stables',circus,-188*k,large ? 3 : 0,Math.PI/2),

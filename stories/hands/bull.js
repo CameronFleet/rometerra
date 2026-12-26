@@ -25,7 +25,7 @@ function reach(x,z,a) {
 export function create({ phase = 0,seed = 1,easy = false } = {}) {
   let roll = seed>>>0
   const random = () => ((roll = (Math.imul(roll,1664525)+1013904223)>>>0)/4294967296)
-  const q = { t:0,phase,status:'play',marks:0,hands:HANDS,max:HANDS,gate:0,through:false,
+  const q = { def:{ phases:[1,2] },t:0,phase,status:'play',marks:0,hands:HANDS,max:HANDS,gate:0,through:false,
     me:{ x:0,z:2.6,yaw:PI,v:0,goal:null,roll:0,show:0 },
     b:{ x:0,z:-2.4,yaw:0,v:0,mode:'watch',since:0,move:'',n:0,bend:0,pause:.2 },
     red:null,open:false,tries:0,news:[],stats:{ dodged:0,caught:0,shown:0,closest:99 } }

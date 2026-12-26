@@ -1,5 +1,6 @@
 import { PerspectiveCamera, SphereGeometry } from 'three'
 import { dropTele,paintTele,teleProgress } from '../../boss.js'
+import { inShape } from '../../foes.js'
 import { free,group,hold,person,project,shape,V,viewport } from '../parts/props.js'
 import { thunder,tonsor } from './beasts.js'
 import { careful,create,FRONT,GATE,lines,R } from './bull.js'
@@ -36,7 +37,7 @@ export function pen(ctx,place) {
     const field = yard(root,{ radius:R,width:GATE }), folk = beyond(root)
     const hero = person(root,'hero',me.x,me.z), bull = thunder(root)
     const dust = Array.from({length:14},()=>{ const m = shape(root,new SphereGeometry(.16,6,5),0xe6c48e,0,-1,0); m.life = 9; return m })
-    let tele, t = 0, hint, note = '', until = 0, turn = 0, look, closed = false
+    let tele, t = 0, hint, note = '', until = 0, turn = 0, look, framed, escape, closed = false
     const save = () => local.checkpoint({ ...ctx.data,pen:q.phase,losses })
     const say = (text,seconds) => { note = text; until = q.t+seconds }
     function tell() {
@@ -64,18 +65,23 @@ export function pen(ctx,place) {
       const bearing = local.still ? 0 : atan2(me.x-b.x,me.z-b.z)+.42
       const d = atan2(sin(bearing-turn),cos(bearing-turn))
       if (!look) turn = bearing
-      else if (!warn && b.mode!=='act') turn += d*(1-Math.exp(-2.6*dt))
-      const u = V(sin(turn),0,cos(turn)), tall = h>w
-      const want = local.still ? { x:0,z:-.6 } : { x:me.x+(b.x-me.x)*(warn ? .28 : .42),z:me.z+(b.z-me.z)*(warn ? .28 : .42) }
-      const back = local.still ? (tall ? 11 : 9) : warn ? 6.8 : 6.2, up = local.still ? 8 : warn ? 5.6 : 3.3
-      const now = { x:want.x,z:want.z,back,up }
-      const k = look ? 1-Math.exp(-(warn ? 7 : 3.5)*dt) : 1
+      else if (warn ? q.t-q.red.start<.5 : b.mode!=='act') turn += d*(1-Math.exp(-(warn ? 9 : b.mode==='rest' ? 5 : 2.6)*dt))
+      const u = V(sin(turn),0,cos(turn)), side = V(cos(turn),0,-sin(turn)), tall = h>w
+      // Lucius, the bull's near end, and the ground he needs next: the way
+      // out of the red, or the place in front of the open gate.
+      if (q.red!==framed) { framed = q.red; escape = q.red && q.inside() ? q.spot() : null }
+      const D = max(.01,hypot(b.x-me.x,b.z-me.z)), n = min(1,2.9/D)
+      const need = [me,{ x:me.x+(b.x-me.x)*n,z:me.z+(b.z-me.z)*n },...(escape ? [escape] : q.open && !warn && b.mode!=='act' ? [FRONT] : [])]
+      const span1 = v => { const l = need.map(p=>p.x*v.x+p.z*v.z), x = min(...l), y = max(...l); return [(x+y)/2,y-x] }
+      const [cs,ws] = span1(side), [cu,wu] = span1(u)
+      const now = local.still ? { x:0,z:-.3,back:tall ? 13 : 9.5,up:tall ? 9 : 7.5,across:11.6 } :
+        { x:side.x*cs+u.x*cu,z:side.z*cs+u.z*cu,back:warn ? 5.4 : 4.6,up:warn ? 5.6 : 3.4,across:max(warn ? 5.2 : 4.2,ws+2.1,(wu+2.6)*.75) }
+      const k = look ? 1-Math.exp(-(warn ? 8 : 3.5)*dt) : 1
       look ??= { ...now }
       for (const i in now) look[i] += (now[i]-look[i])*k
       const eye = V(look.x,0,look.z).addScaledVector(u,look.back).setY(look.up), aim = V(look.x,warn ? .5 : 1,look.z)
-      const across = local.still ? 10.5 : warn ? 6.4 : 4.7, far = eye.distanceTo(aim)
-      const span = max(across*h/w,warn ? 6.2 : 4.7)
-      hold(local,lens,root.localToWorld(eye),root.localToWorld(aim),min(86,360/PI*Math.atan(span/(2*far))))
+      const span = max(look.across*h/w,warn ? 5.6 : 4.6,look.across*(tall ? 0 : .95))
+      hold(local,lens,root.localToWorld(eye),root.localToWorld(aim),min(88,360/PI*Math.atan(span/(2*eye.distanceTo(aim)))))
     }
     let last = { x:b.x,z:b.z }, went = 0
     function draw(dt) {
@@ -127,15 +133,14 @@ export function pen(ctx,place) {
       const gap = o => hypot(o.x-p.x,o.y-p.y)
       const dest = eye.clone().lerp(at,eye.y/max(.01,eye.y-at.y))
       // The way out comes before anybody who stands in the picture in front of it.
-      const out = q.red && q.inside() && q.spot()
-      if (out && gap(put(out,0))<=34) return q.walk(out)
+      if (q.red && q.inside()) for (const out of [escape,q.spot()]) if (out && !inShape(q.red,out.x,out.z) && gap(put(out,0))<=34) return q.walk(out)
       if (q.open && !q.red && gap(put(FRONT,0))<=40) return q.walk(FRONT)
       // His head, his shoulders, his flank: all of him is him.
       const near = min(...[-1.1,0,1.1,1.9].map(k=>gap(put({ x:b.x+sin(b.yaw)*k,z:b.z+cos(b.yaw)*k },1.25))))
       if (!q.red && near<=(b.mode==='rest' ? 44 : 30)) return q.show()
       if (eye.y>at.y) q.walk(dest)
     }
-    live = { q,put,draw,root,lens,bull,hero }
+    live = { q,put,get out() { return escape },draw,root,lens,bull,hero }
     draw(0)
     tell()
     return { q,tick,tap,dispose() {
@@ -155,8 +160,11 @@ export function pen(ctx,place) {
     get targets() { return live ? { Lucius:live.put(live.q.me,1.1),[title]:chest() } : {} },
     get decision() {
       const c = live && careful(live.q)
-      if (c?.walk) return { kind:'walk',...live.put(c.walk,0) }
-      if (c?.show) return { kind:'attack',...chest() }
+      if (c) {
+        const p = c.walk ? live.put(live.q.red && live.out || c.walk,0) : chest(), [w,h] = viewport()
+        // The lens may still be coming round to him.
+        if (p.x>12 && p.x<w-12 && p.y>84 && p.y<h-12) return { kind:c.walk ? 'walk' : 'attack',...p }
+      }
       return { kind:'wait' }
     },
     dispose() {}

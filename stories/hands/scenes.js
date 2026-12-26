@@ -82,7 +82,7 @@ export function bridle(ctx,place) {
 const thief = (name,look,max,more = {})=>({ name,look,max,def:9,hit:2,acc:10,every:[2300,2900],...more })
 export const thieves = {
   portraitMargin:{ normal:1.32,warning:1.14 },
-  opponents:[thief('The strap thief','looter',66),thief('The pad thief','porter',48,{ def:8,first:4200,moves:['charge'] })],
+  opponents:[thief('The strap thief','looter',54),thief('The pad thief','porter',38,{ def:8,first:4200,moves:['charge'] })],
   moves:['slash'],
   phases:[{ at:.5,moves:['charge','slash'],say:'They’re turning. Mind the buckle.' }],
   lines:{ slash:'The strap’s up. Back away.',charge:'He’s running at you. Step aside.' },
@@ -178,7 +178,7 @@ export function bolt(ctx,place) {
       folk.tick(t,dt)
       bull.pose({ dip:.7+.1*sin(t*2),puff:.2,dt })
       field.swing(1-shut)
-      hero.g.position.set(mix(.55,1.1,shut),0,mix(-4.75,-4.45,shut))
+      hero.g.position.set(mix(.55,.82,shut),0,mix(-4.75,-4.45,shut))
       hero.g.rotation.y = PI+mix(.3,-.15,shut)
       reach(hero,.9,0,.1); reach(hero,.75+.2*slide,2)
       lady.g.rotation.y = mix(2.6,.6,save)
@@ -199,8 +199,8 @@ export function harness(ctx,place) {
   horse.g.position.set(.1,0,-.15)
   const a = strap(root,0xa33426,.13,7), b = strap(root,0xa33426,.13,7), ring = buckle(root,.17)
   const post = group(root,1.75,0,-.9)
-  box(post,0xd8c6a6,0,1.2,0,.16,2.4,.16); box(post,0xd8c6a6,0,2.2,0,1.1,.1,.2)
-  const eggs = Array.from({length:7},(_,i)=>{ const m = shape(post,new SphereGeometry(.085,10,8),0xfff6dc,-.45+i*.15,2.36,0); m.scale.y = 1.35; return m })
+  box(post,0xd8c6a6,0,1,0,.16,2,.16); box(post,0xd8c6a6,0,2.2,0,1.1,.1,.2)
+  const eggs = Array.from({length:7},(_,i)=>{ const m = shape(post,new SphereGeometry(.085,10,8),0xfff6dc,-.45+i*.15,2.18,0); m.scale.y = 1.35; return m })
   return acts(ctx,'harness',view,[
     { name:'strap',pin:()=>{ const p = palm(hero,0); return [p[0]+.05,p[1],p[2]+.12] },line:'Bring the strap across his chest.',time:.6,sound:'tap' },
     { name:'buckle',pin:()=>at(ring,V(0,0,.08)),line:'Fasten the buckle.',time:.6,sound:'snap',
@@ -219,7 +219,7 @@ export function harness(ctx,place) {
       a.set([-.32,1.25,.42],mid,.05*(1-fast)); b.set([.52,1.25,.42],[mix(.75,.12,fast),mix(.8,1.12,fast),mix(.75,.88,fast)],.05*(1-fast))
       ring.position.set(...mid); ring.position.z += .05
       ring.scale.setScalar(1+.25*sin(PI*fast))
-      eggs.forEach((e,i)=>{ e.position.y = 2.36-(i<5 ? .34*count : 0); e.material.emissive.setHex(i>4 && count>.5 ? 0xa8640e : 0) })
+      eggs.forEach((e,i)=>{ e.position.y = 2.18-(i<5 ? .34*count : 0); e.material.emissive.setHex(i>4 && count>.5 ? 0xa8640e : 0) })
       view.shot(.1,1.3,.2,3.35,3.9,V(-.35,1.35,5.2))
     },
     ending:()=>({ seconds:3.6,lines:[{ at:0,who:'Sura',text:'Seven laps is the usual race.' },{ at:1.8,who:'Celsa',text:'You’re getting two. I want him back today.' }] })
