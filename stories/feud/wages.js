@@ -72,7 +72,9 @@ export function reconcile(s) {
   // training that go with them in the story are owed, and settled here once.
   for (const a of actions) if (a.at<reached)
     for (const { key,choice,...award } of a.awards || [])
-      if (!choice && !has(key) && !settleOnce(s,'feud:'+key,award).paid) return false
+      if (!choice && !has(key) && !settleOnce(s,'feud:'+key,purse(s,key,award)).paid) return false
   return !!section(s)
 }
+// A job's fee grows with Streetwise, exactly as the old dispatches' fee did.
+export const purse = (s,key,award) => key.startsWith('fee-') ? { ...award,denarii:award.denarii+level(s.xp.Streetwise) } : award
 export const postsOf = tiersOf
