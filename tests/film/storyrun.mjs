@@ -59,6 +59,7 @@ while(Date.now()-begun<limit){
   const line=[q.S?.step,q.strip].join(' | '); if(line.replace(/\d+ m/,'')!==last){last=line.replace(/\d+ m/,'');say(line)}
   if(q.note&&q.note!==still.note){still={note:q.note};say('   note:',q.note.replace(/\n/g,' '))}
   if(globalThis.sawFight&&!globalThis.lostOnce&&!q.S?.fight){globalThis.lostOnce=1;say('LOST: step',q.S?.step,'near',q.S?.near,'strip',q.strip);await shot('lost');await p.waitForTimeout(2500);await shot('lost-later')}
+  if(!q.S?.step&&!q.done&&!q.panel&&lastStep&&Date.now()-stepAt<120000){await release();await p.waitForTimeout(500);continue} // (on the barge)
   if(!q.S?.step&&!q.done&&!q.panel){ const xy=await p.evaluate(o=>globalThis.__arenaScreen(o.x,o.z),open); if(Date.now()-stepAt>40000){say('STUCK: the story did not start');await shot('no-start');break} if(xy){if(!globalThis.first1){globalThis.first1=1;await shot('start')}await tapAt(xy[0],xy[1]-20)} await p.waitForTimeout(1200);continue }
   if(q.S?.step!==lastStep){lastStep=q.S?.step;stepAt=Date.now()}
   if(q.done||(until&&q.S?.step===until)){say(q.done?'DONE':'reached '+until);await release();
