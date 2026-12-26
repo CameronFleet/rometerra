@@ -48,8 +48,8 @@ export function collar(b, wool, pin, folds = true) {
   const D = shade(wool, 0.84), L = shade(wool, 1.12)
   b.wrap(FORM, (a) => 1.335 - 0.03 * cos(a), () => 1.5, (a, k) => 0.07 - 0.02 * k, (k, i) => ((i + k) % 2 ? wool : D), { n: 14, bands: 2, swell: (i) => (i % 2 ? 0.014 : 0) }) // round his neck
   // three folds that hang from the brooch across his chest, up to the other shoulder
-  const hang = (a, deep) => 1.4 - deep * max(0, 1 - ((a - 0.36) / 0.98) ** 2)
-  if (folds) for (const [deep, w, off, col] of [[0.27, 0.1, 0.055, D], [0.185, 0.1, 0.085, wool], [0.095, 0.1, 0.11, L]]) b.wrap(FORM, (a) => hang(a, deep), (a) => hang(a, deep) + w * (0.55 + 0.45 * max(0, 1 - ((a - 0.36) / 0.98) ** 2)), off, col, { n: 7, from: -0.62, to: 1.34 })
+  const hang = (a, deep) => 1.385 - deep * max(0, 1 - ((a - 0.36) / 0.98) ** 2)
+  if (folds) for (const [deep, w, off, col] of [[0.27, 0.1, 0.055, D], [0.185, 0.1, 0.085, wool], [0.095, 0.1, 0.11, L]]) b.wrap(FORM, (a) => hang(a, deep), (a) => hang(a, deep) + w * (0.55 + 0.45 * max(0, 1 - ((a - 0.36) / 0.98) ** 2)), (a) => 0.05 + (off - 0.05) * max(0, 1 - ((a - 0.36) / 0.98) ** 2) ** 0.5, col, { n: 7, from: -0.62, to: 1.34 })
   if (pin !== undefined) { b.ball(-0.245, 1.395, 0.39, 0.092, 0.092, 0.045, pin, 7, 4); b.ball(-0.245, 1.395, 0.428, 0.045, 0.045, 0.025, shade(pin, 1.2), 6, 3) }
 }
 // The cloak down his back, hung from (0, 1.48, -0.41): one sheet in pleats, an edge woven along its foot. h: how long.
@@ -91,6 +91,6 @@ export function shin(b, k, skin, sole, strap) {
   b.quad([-0.138, y - 0.031, 0.14], [0.138, y - 0.031, 0.14], [0.099, y - 0.031, 0.2685], [-0.099, y - 0.031, 0.2685], sole); b.quad([-0.097, y - 0.031, -0.1465], [0.097, y - 0.031, -0.1465], [0.138, y - 0.031, -0.06], [-0.138, y - 0.031, -0.06], sole) // its underside
   foot([0.03, 0.115], 0.118, 0.245, skin, [0.82, 0.72])
   for (const x of [-0.055, 0, 0.055]) b.box(x, y + 0.045, 0.225, 0.045, 0.045, 0.06, shade(skin, 1.06)) // toes
-  for (const [z, w, h] of [[0.045, 0.232, 0.125], [0.15, 0.226, 0.085]]) b.tube([[y + 0.02, w / 2 + 0.01, 0.03, z], [y + h, w / 2 - 0.02, 0.026, z - 0.012]], 8, strap, { shut: true })
+  for (const [z, h] of [[0.055, 0.13], [0.155, 0.105]]) b.limb([[-0.128, y + 0.01, z, 0.024], [-0.112, y + h * 0.72, z, 0.024], [-0.05, y + h, z, 0.024], [0.05, y + h, z, 0.024], [0.112, y + h * 0.72, z, 0.024], [0.128, y + 0.01, z, 0.024]], 4, strap)
   b.tube([[k - 0.225, 0.102, 0.11, -0.005], [k - 0.185, 0.108, 0.117, -0.008]], 8, strap) // round the ankle
 }

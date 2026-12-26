@@ -2054,7 +2054,8 @@ function figure(
       rock(-0.115, y - 0.313, 0.094, 0.078, 0.076, 0.077, kit.ring === 'eagle' ? 0x235c72 : red)
     }
     if (arm) {
-      if (flex) rock(0, 0, 0, 0.133, 0.139, 0.132, skin)
+      if (own) draw.ball(0, 0, 0, 0.116, 0.12, 0.122, skin, 8, 4) // his elbow
+      else if (flex) rock(0, 0, 0, 0.133, 0.139, 0.132, skin)
       const hand = batch(arm, 0, -0.345, 0)
       joints[limbs.length] = hand
       if (s < 0) weapon = armament(kit.weapon, hand)
@@ -2078,7 +2079,8 @@ function figure(
       rock(0, k + 0.039, 0.09, 0.14, 0.144, 0.108, gold)
     }
     if (flex) {
-      rock(0, 0.017, 0.012, 0.139, 0.133, 0.142, skin)
+      if (own) draw.ball(0, 0.01, 0.004, 0.128, 0.13, 0.134, skin, 8, 4) // his knee
+      else rock(0, 0.017, 0.012, 0.139, 0.133, 0.142, skin)
       joints.push(batch(thigh, 0, -0.298, 0))
     }
     limbs.push(thigh || batch(g, s * 0.178, 0.66, 0))
