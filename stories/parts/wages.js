@@ -4,6 +4,7 @@ import { name, section, settleOnce } from '../store.js'
 const progress = {
   main: s => s.step,
   nia: s => s.side?.nia,
+  rufus: s => s.side?.rufus,
   story0: s => s.tales?.[0] === 2 && !s.unclePending ? 3 : s.tales?.[0]
 }
 

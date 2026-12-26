@@ -52,7 +52,7 @@ export function errands(s, p = s) {
   // races: a chariot waits at the Circus, for whoever has the First Day behind him.
   if (places['race-stables'] && fulfilled(s, 'prologue') && s.intro == null) {
     const [name, sub, free1, first] = raceText.atCircus.errand
-    add({ id: 'race', kind: 'task', name, sub, text: s.quests['both-hands']?.done ? free1 : first, at: places['race-stables'], go: 'circus door' })
+    add({ id: 'race', kind: 'task', name, sub, text: fulfilled(s, 'both-hands') ? free1 : first, at: places['race-stables'], go: 'circus door' })
   }
   for (const e of out) e.d = distance(e.at, p)
   return out.sort((a, b) => a.d - b.d)

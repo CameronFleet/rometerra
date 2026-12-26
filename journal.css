@@ -24,7 +24,6 @@ section[data-page='Journal'] > hr { display: none }
 .jc.on svg { filter: brightness(0) }
 .jc.on svg [fill='#141e26'] { fill: none }
 .jc.off { border: 1.5px dashed #ffdcac80; background: none; color: #ffecd7c4 }
-.jh { margin: 0; padding-top: 7px; font: 600 14px/20px Cinzel, Georgia, serif; color: var(--gold, #ffd396) }
 .jr, .jw { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 4px 0; background: none; border: 0; border-radius: 0; border-bottom: 1px solid #ffffff17; color: inherit; font: 500 15.5px/1.2 system-ui, sans-serif; text-align: left }
 .jr svg { flex: 0 0 24px; width: 24px; height: 24px }
 .jr b { flex: 0 1 auto; font-weight: 620 }
@@ -40,11 +39,6 @@ section[data-page='Journal'] > hr { display: none }
 .jr.locked b { color: #b4bdc5; font-weight: 500 }
 .jr:is(.active, .ready) .e { color: #fff }
 .jr.fo { margin: 0 -10px; padding-inline: 10px; width: calc(100% + 20px); background: #f2cc5520; box-shadow: inset 4px 0 #ffd396 }
-.jr.near i { flex: 0 0 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #c8501c; font: 700 14px/1 Georgia, serif }
-.jr.near i.job { border-radius: 7px; background: #1f6283 }
-.jr.near i.task { background: #3f6a2c }
-.jr.near b { min-width: 0; overflow: hidden; text-overflow: ellipsis }
-.jr.near .e { flex: 1 0 auto }
 #veil .jr.doing b { white-space: nowrap }
 .jr.doing b { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #fff }
 .jr.doing b span { color: #f2cc55 }
@@ -53,11 +47,6 @@ section[data-page='Journal'] > hr { display: none }
 .jr.doing .e { flex: 0 0 auto }
 .jpay { margin: 8px 0 0; font-size: 14px; line-height: 1.4 }
 .jpay b { color: var(--gold, #ffd396) }
-.jl { display: flex; align-items: center }
-.jl .jh { flex: 1 1 auto; min-width: 0; padding: 0 }
-.jf { flex: 0 0 auto; min-width: 88px; min-height: 44px; padding: 0 0 0 16px; background: none; border: 0; color: #ffecd7c4; font: 500 13px/1 system-ui, sans-serif; text-align: right }
-.jf span::after { content: ' ⌄' }
-.jf[aria-expanded='true'] span::after { content: ' ⌃' }
 .jw { justify-content: space-between; margin: 2px 0 4px; padding: 4px 12px; border: 1px solid #f2cc5588; border-radius: 12px; background: #f2cc551c; font-size: 14px }
 .jw b { color: #f2cc55 }
 /* One quest. */
@@ -151,14 +140,7 @@ section.grandMap #destination .er :is(small, em) { opacity: 1 }
 }
 
 /* The new stories on top of the list (stories/runtime.js): one row each, the whole row a button. */
-.nsAll { margin: 0 0 10px }
-.ns { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 5px 0; background: none; border: 0; border-radius: 0; border-bottom: 1px solid #ffffff17; color: inherit; text-align: left }
-.ns span { flex: 1 1 0; min-width: 0 }
-.ns b { display: block; font: 620 15.5px/1.2 system-ui, sans-serif; color: #ffe3a0 }
-.ns small { display: block; margin: 2px 0 0; font: 500 13px/1.2 system-ui, sans-serif; color: #ffecd7d0 }
-.ns i { flex: 0 0 auto; min-width: 60px; padding: 8px 10px; border-radius: 9px; background: #b8451c; color: #fff; font: 650 14px/1 system-ui, sans-serif; text-align: center }
-.ns.done b { color: #6fd37c }
-.ns.done i { background: #ffffff1c }
-.ns:has(+ .nsMore) { border-bottom: 0; padding-bottom: 0 }
-.nsMore { display: flex; gap: 22px; margin: 0; border-bottom: 1px solid #ffffff17 }
-.nsMore button { min-height: 38px; padding: 0 12px 4px 0; background: none; border: 0; color: #ffecd7d0; font: 500 13px/1 system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px }
+
+/* The one plain list: a story's own small buttons under its line, and a line that says more than metres. */
+.jm { display: flex; gap: 22px; margin: 0; border-bottom: 1px solid #ffffff17 }
+.jm button { min-height: 44px; padding: 0 2px; background: none; border: 0; color: #ffecd7c4; font: 600 14px/1 system-ui, sans-serif }

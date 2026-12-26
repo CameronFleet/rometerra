@@ -348,7 +348,7 @@ test('strip and journal skip use the current token, one save and the same receip
   assert.match(choice, /storySkip post 0/)
   assert.equal(saves, 0)
   r.pause()
-  assert.match(r.journal(), /storySkip post/)
+  assert.match(JSON.stringify(r.rows()), /storySkip post/)
   saves = 0
   assert.equal(r.skipStory('post', 1), false)
   assert.ok(r.skipStory('post', 0))

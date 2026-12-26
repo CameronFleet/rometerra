@@ -230,3 +230,131 @@ export const beans={
     return p?g.select({[key]:p}):g.wait
   }
 }
+
+export const jupiter={
+  follow:true,
+  taps:80, // (walking a hen home or a jar up a street is many taps on the same thing)
+  seed({x,z}){
+    const s=doorsSave({x,z})
+    for (const k of ['birds','vesta','mola']) delete s.quests[k] // (the old quests it replaces: otherwise he comes in halfway)
+    delete s.intro
+    s.xp.Brawling=xpFor(12)
+    s.bag.bread=3
+    return s
+  },
+  // The hen, the jar and the sack have moments with nothing to tap.
+  ready:(w,v)=>!!(w?.game || w?.part || w?.targets?.[w.expected]),
+  decide:(w,v,second,g)=>{
+    if (v.ring) {
+      const d=w.decision
+      return d?.kind==='walk'?{...d,kind:'dodge',ground:true}:d||g.wait
+    }
+    const other={offer:'wait',expose:'replace'}
+    const key=second && other[w.expected] || w.expected
+    const p=w.targets?.[key]
+    return p?g.select({[key]:p}):g.wait
+  }
+}
+
+export const horse={
+  follow:true,
+  rest:'rider', // (the last fight takes over a minute: always in a run of its own)
+  seed({x,z}){
+    const s=doorsSave({x,z})
+    for (const k of ['muster','formiae']) delete s.quests[k]
+    delete s.intro
+    delete s.legion
+    s.side.rufus=0
+    s.xp.Brawling=xpFor(12)
+    s.bag.bread=3
+    return s
+  },
+  ready:(w,v)=>!!(w?.game || w?.drill || w?.targets?.[w.expected]),
+  decide:(w,v,second,g)=>{
+    if (v.ring) {
+      const d=w.decision
+      return d?.kind==='walk'?{...d,kind:'dodge',ground:true}:d||g.wait
+    }
+    // In the roof there is nothing to do until the next gap is plain.
+    const other={copy:'sealed',groom:'rufus',spear:'sandals'}
+    const key=second && other[w.expected] || w.expected
+    const p=w.targets?.[key]
+    return p?g.select({[key]:p}):g.wait
+  }
+}
+
+export const hands={
+  follow:true,
+  rest:'bend', // (the race takes over a minute: always in a run of its own)
+  seed({x,z}){
+    const s=doorsSave({x,z})
+    delete s.quests['both-hands'] // (the old quest it replaces, done in this save)
+    delete s.intro
+    s.xp.Brawling=xpFor(12)
+    s.bag.bread=3
+    return s
+  },
+  ready:(w,v)=>!!(w?.game || w?.targets?.[w.expected]),
+  decide:(w,v,second,g)=>{
+    if (v.ring) {
+      const d=w.decision
+      return d?.kind==='walk'?{...d,kind:'dodge',ground:true}:d||g.wait
+    }
+    if (w.want && !w.due) return g.wait // the hand is right as it is
+    const key=second && {white:'red'}[w.expected] || w.expected
+    const p=w.targets?.[key]
+    return p?g.select({[key]:p}):g.wait
+  }
+}
+
+export const feud={
+  follow:true,
+  rest:'crowd', // (the Toll Cart takes a minute and a half: always in a run of its own)
+  taps:80, // (the cart is many pulls on the same thing)
+  seed({x,z}){
+    const s=doorsSave({x,z})
+    delete s.intro
+    s.watch={index:0,turns:0,trust:0,decisions:[],board:null}
+    s.xp.Brawling=xpFor(12)
+    s.bag.bread=3
+    return s
+  },
+  ready:(w,v)=>!!(w?.game || w?.creak || w?.targets?.[w.expected]),
+  decide:(w,v,second,g)=>{
+    if (v.ring) {
+      const d=w.decision
+      return d?.kind==='walk'?{...d,kind:'dodge',ground:true}:d||g.wait
+    }
+    // At the cart `expected` is empty while there is nothing to do but pull on or stand still.
+    const other={name:'protect',family:'chest',stewards:'compact'}
+    const key=second && other[w.expected] || w.expected
+    const p=w.targets?.[key]
+    return p?g.select({[key]:p}):g.wait
+  }
+}
+
+export const breakfast={
+  follow:true,
+  rest:'lift', // (two long fights follow)
+  seed({x,z}){
+    const s=doorsSave({x,z})
+    for (const k of ['morning-call','bearers']) delete s.quests[k]
+    delete s.intro
+    s.xp.Brawling=xpFor(12)
+    s.bag.bread=3
+    return s
+  },
+  ready:(w,v)=>!!(w?.game || w?.targets?.[w.expected]),
+  decide:(w,v,second,g)=>{
+    if (v.ring) {
+      const d=w.decision
+      return d?.kind==='walk'?{...d,kind:'dodge',ground:true}:d||g.wait
+    }
+    // In the garden the other answer is another doorway, one turn of the picture at a time.
+    const door=second && {calca:'hall',spurius:'dining'}[w.guest]
+    const other={private:'table',aloud:'private',oratory:'scribing'}
+    const key=door ? w.toward(door) : second && !w.guest && other[w.expected] || w.expected
+    const p=w.targets?.[key]
+    return p?g.select({[key]:p}):g.wait
+  }
+}

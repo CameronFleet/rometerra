@@ -61,7 +61,7 @@ export function requirements(s, q, reg = registry) {
     out.push({ kind: 'open', id: k, text: gateText(k, reg) + (by ? ' (from ' + by.name + ')' : ''), ok: isOpen(s, k) })
   }
   // M2 (W7): The Feud open and n chapters finished (quests.js requires.feud).
-  if (r.feud) {
+  if (r.feud && !Q.knownAs('feud')) {
     const have = Q.feudChapters(s)
     out.push({ kind: 'feud', need: r.feud, have, text: 'The Feud, chapter ' + r.feud + ' (you have ' + have + ')', ok: isOpen(s, 'feud') && have >= r.feud })
   }

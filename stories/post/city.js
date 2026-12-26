@@ -48,7 +48,7 @@ export function city(host, mount) {
   const camera = {
     hold: host.camera.hold,
     release() {
-      pose = setup = blocked = null
+      pose = setup = blocked = edges = null
       framed = false
       host.camera.release()
     },
@@ -57,6 +57,24 @@ export function city(host, mount) {
     if (root && !closed) pose = { x, y, z, span, tilt, root }
   }
   const aspectRatio = () => (globalThis.innerWidth || 390) / (globalThis.innerHeight || 844)
+  // On the phone the picture is only as wide as the people and the things to touch: nothing is gained from the street beside them.
+  // It only ever widens within one scene, when a hand or something to touch goes further out, so it never sways.
+  let edges
+  function closer(root, targets, widest, scene) {
+    if (edges?.scene !== scene) edges = { scene, from: Infinity, to: -Infinity }
+    let { from, to } = edges
+    for (const at of targets) {
+      const { x } = root.worldToLocal(at.clone())
+      from = Math.min(from, x)
+      to = Math.max(to, x)
+    }
+    for (const [x] of root.userData.subjects || []) (from = Math.min(from, x)), (to = Math.max(to, x))
+    // (Flavia stays in the picture at her own table, also while she says nothing.)
+    const host = step.goal.place === 'forum' && root.children.find(o => o.visible && o.userData.postActor === 'flavia')
+    if (host) (from = Math.min(from, host.position.x)), (to = Math.max(to, host.position.x))
+    Object.assign(edges, { from, to })
+    return from > to ? null : { x: (from + to) / 2, width: Math.min(widest, Math.max(3.3, to - from + 1.5)) }
+  }
   // Compose once after the actors, hands and speaker have their final poses.
   function compose() {
     if (!pose || closed) return
@@ -66,10 +84,8 @@ export function city(host, mount) {
     // On a wide screen the garden and the portico would stretch two
     // rooms across. Follow the work on the bench and the run up the steps.
     const close = aspect > 1 && [110, 120].includes(step.at)
-    const width = close ? 5.1 : span
-    const range = width * Math.max(1 / aspect, 1.02) / (2 * Math.tan(49 * Math.PI / 360)) + 1.1
-    const eye = aim.clone().add(new T.Vector3(0, range * Math.sin(tilt), range * Math.cos(tilt)).applyQuaternion(root.quaternion))
-    if (aspect < .8) aim.y -= range * .035
+    let width = close ? 5.1 : span
+    const portrait = aspect < .8
     const targets = [], labels = []
     root.traverseVisible(o => {
       if (o.userData.postActor === 'hero' || step.id === 'shield' && o.name === 'flavia' || o.userData.speaking || speaker && o.userData.postActor === speaker.toLowerCase()) {
@@ -82,6 +98,12 @@ export function city(host, mount) {
       }
     })
     if (step.at === 20) targets.push(root.localToWorld(new T.Vector3(.91, 0, -.42)))
+    const near = portrait && !['baths', 'loom'].includes(step.goal.place) && step.id !== 'run' && closer(root, targets, width, [Math.round(span), root.userData.setup].join('/'))
+    if (near) aim.copy(root.localToWorld(new T.Vector3(near.x, y, z)))
+    if (near) width = near.width
+    const range = width * Math.max(1 / aspect, 1.02) / (2 * Math.tan(49 * Math.PI / 360)) + 1.1
+    const eye = aim.clone().add(new T.Vector3(0, range * Math.sin(tilt), range * Math.cos(tilt)).applyQuaternion(root.quaternion))
+    if (aspect < .8) aim.y -= range * .035
     const key = [aspect, Math.round(span), root.userData.setup, speaker, ...labels].join('/')
     if (key !== setup) {
       for (const p of root.userData.subjects || []) targets.push(root.localToWorld(new T.Vector3(...p)))

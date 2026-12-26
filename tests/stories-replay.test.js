@@ -115,15 +115,36 @@ function street(s, stories = [spec], backup = source) {
   return { host, r: runtime(host, stories), saved, messages }
 }
 
-test('the Quests page shows the way to a story not yet begun, and drops it once he is in it', async () => {
+const line = (r, id = 'reed') => r.rows().find(q => q.id === 'st-' + id)
+const acts = q => [q?.act, ...(q?.more || []).map(m => m[1])].join(' ')
+test('a tap in the Quests page follows a story not yet begun: pin and metres, not a step walked, and nothing begun', async () => {
   const { host, r } = street(reload(fresh()), [spec])
-  assert.match(r.journal(), /New stories.*Go/)
-  assert.match(r.journal(), /data-act="storyContact reed"/)
-  assert.ok(r.contact('reed'))
+  assert.deepEqual([line(r).status, line(r).now, line(r).act], ['ready', false, 'storyTrack reed'])
+  const before = reload(host.s), from = { ...host.p }
+  Object.assign(host.p, { x: host.p.x + 60 })
+  assert.equal(r.goal, null)
+  assert.ok(r.track('reed'))
+  assert.deepEqual([r.goal.x, r.goal.z], [line(r).at.x, line(r).at.z])
+  assert.equal(host.p.x, from.x + 60)
+  assert.ok(line(r).now && line(r).status === 'ready')
+  assert.deepEqual([r.line[2], r.presentation, r.atGoal, r.skipId], ['Go', '', false, null])
+  const { aim, ...rest } = reload(host.s)
+  assert.equal(aim, 'reed')
+  assert.deepEqual(rest, before)
+  const again = street(reload(host.s), [spec])
+  assert.ok(again.r.goal, 'still followed after a reload')
+  again.r.pause()
+  assert.equal(again.r.goal, null)
+  assert.deepEqual(again.host.s, before)
+  again.r.dispose()
+  Object.assign(host.p, from)
+  r.frame(.1)
+  assert.equal(r.line[2], 'Talk')
+  assert.ok(r.advance())
   assert.match(host.body, /Talk\[storyStart reed\]/)
   assert.ok(r.start('reed'))
   await r.ready
-  assert.ok(!r.journal().includes('storyContact'))
+  assert.ok(line(r).now && line(r).status === 'active' && !('aim' in host.s))
 })
 
 test('Journal confirmation, finished contact on reload, world view, Leave and return to the prior tracker', async () => {
@@ -135,7 +156,7 @@ test('Journal confirmation, finished contact on reload, world view, Leave and re
   const { host, r, saved } = street(s, specs)
   await r.ready
   assert.equal(host.mapExtras.length, 0)
-  assert.match(r.journal('done'), /storyReplay reed/)
+  assert.deepEqual([line(r).status, line(r).act], ['done', 'storyReplay reed'])
   assert.ok(r.replayStory('reed'))
   assert.match(host.body, /Play it again from the start\? You keep everything you've earned\./)
   assert.match(host.body, /storyReplay reed 3/)
@@ -146,7 +167,7 @@ test('Journal confirmation, finished contact on reload, world view, Leave and re
   assert.equal(saved.length, 1)
   assert.equal(r.line[0], spec.name)
   assert.equal(r.skipId, null)
-  assert.match(r.journal(), /Leave replay/)
+  assert.match(acts(line(r)), /storyLeave/)
   assert.ok(r.advance())
   assert.ok(r.advance())
   await r.ready
@@ -178,29 +199,28 @@ test('a legacy invitation remains until taken up, protected conversion runs once
       return { dispose() {} }
     } }),
   })
-  const note = "You've done the old version. Play from the start."
+  const note = r => line(r, name).old && line(r, name).status === 'done' && line(r, name).act === 'storyReplay ' + name
   for (const extra of [{}, { step: 7, choice: 'flavia' }, { side: { nia: 2 } }, { tales: [3, 0, 0] }]) {
     const { r } = street({ ...fresh(), ...extra }, [hooks])
-    assert.equal(r.journal().includes(note), !!Object.keys(extra).length)
+    assert.equal(note(r), !!Object.keys(extra).length)
     r.dispose()
   }
   const s = fresh()
   s.quests.kiln = { at: 3, done: true }
   const before = structuredClone(s)
   const { r, saved } = street(s, [hooks])
-  assert.ok(r.journal().includes(note))
-  assert.ok(r.journal().includes(note))
+  assert.ok(note(r))
   assert.ok(r.replayStory(name))
   // A refused backup leaves the invitation and the original save intact.
   const blocked = street(s, [hooks], null)
   assert.equal(blocked.r.replayStory(name, '-1'), false)
-  assert.ok(blocked.r.journal().includes(note))
+  assert.ok(note(blocked.r))
   blocked.r.dispose()
   assert.deepEqual(s, before)
   assert.ok(r.replayStory(name, '-1'))
   await r.ready
   assert.equal(saved.length, 1)
-  assert.ok(!r.journal().includes(note))
+  assert.ok(!note(r))
   r.advance()
   await r.ready
   r.dispose()
@@ -214,7 +234,7 @@ test('a legacy invitation remains until taken up, protected conversion runs once
   assert.equal(back.r.line[1], hooks.actions[2].goal.text)
   assert.deepEqual(back.messages, ["From here it's new"])
   assert.equal(reconciliations, 2)
-  assert.equal(back.r.journal().includes(note), false)
+  assert.equal(note(back.r), false)
   assert.deepEqual(back.host.s.quests[q], { at: 20, flags: { original: true } })
   back.r.dispose()
 })
@@ -239,7 +259,7 @@ test('three old treasury quests, Leave and a second replay through a reload and 
   }
   for (const token of [-1, 0]) {
     const { r } = open()
-    assert.equal(r.journal().includes("You've done the old version"), token < 0)
+    assert.equal(line(r, 'treasury').old, token < 0)
     assert.ok(r.replayStory('treasury'))
     assert.ok(r.replayStory('treasury', token))
     await r.ready
@@ -281,18 +301,18 @@ test('three old treasury quests, Leave and a second replay through a reload and 
 test('the Quests page: a teaser on a new story, its next step once begun and left, and under done when finished', async () => {
   const teased = { ...spec, start: { ...spec.start, tease: 'Two reeds, one knot.' } }
   const anew = street(reload(fresh()), [teased])
-  assert.match(anew.r.journal(), /Two reeds, one knot\./)
-  assert.equal(anew.r.journal('done'), '')
+  assert.equal(line(anew.r).step, 'Two reeds, one knot.')
+  assert.equal(line(anew.r).status, 'ready')
   anew.r.dispose()
   const s = seed(false)
   assert.ok(follow(s, null))
   const left = street(s, [teased])
-  assert.doesNotMatch(left.r.journal(), /Two reeds/)
-  assert.ok(left.r.journal().includes(current(s, 'reed').goal.text))
-  assert.match(left.r.journal(), /storyContact reed.*storyReplay reed/)
+  assert.equal(line(left.r).step, current(s, 'reed').goal.text)
+  assert.match(acts(line(left.r)), /storyTrack reed.*storyReplay reed/)
+  assert.ok(left.r.track('reed'))
+  assert.ok(line(left.r).now)
   left.r.dispose()
   const over = street(seed(true), [spec])
-  assert.doesNotMatch(over.r.journal(), /storyReplay reed/)
-  assert.match(over.r.journal('done'), /New stories · done.*storyReplay reed/)
+  assert.deepEqual([line(over.r).status, line(over.r).act], ['done', 'storyReplay reed'])
   over.r.dispose()
 })

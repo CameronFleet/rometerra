@@ -439,7 +439,7 @@ export const storyStarts = (state) =>
     [
       ...['vendor', 'runner', 'praetor'].filter((_, i) => !state.tales?.[i]),
       !state.step && 'flavia',
-      !state.side?.rufus && 'rufus',
+      !state.side?.rufus && !resting(state, 'rufus') && 'rufus',
       !state.side?.nia && 'nia',
       !state.watch?.index && mission(state)?.site,
       !state.bath?.step && !resting(state, 'bath') && 'baths',

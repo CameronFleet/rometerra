@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { games } from './journal-saves.js'
-import { rows, groups, about, pays, read, write, feudStatus, KEY, kinds } from '../journal.js'
+import { rows, plain, about, pays, read, write, feudStatus, KEY, kinds } from '../journal.js'
 import { errands, finished, witnessesLeft } from '../errands.js'
 import { stepAt } from '../errands.js'
 import { journal } from '../journal.js'
@@ -12,9 +12,9 @@ import { quests } from '../quests/index.js'
 import { onceOnly } from '../quest-skip.js'
 const saves = await games((f) => import('../' + f)), at = { x: 8, z: 8 }
 
-test('every quest has one line, in its story line, The Feud among them; none is an errand', () => {
+test('every quest has one line, The Feud among them; none is an errand', () => {
   for (const [name, make] of Object.entries(saves)) {
-    const s = make(), all = groups(s).flatMap((g) => g.rows), ids = all.map((r) => r.id)
+    const s = make(), all = plain(s), ids = all.map((r) => r.id)
     assert.equal(new Set(ids).size, ids.length, name)
     for (const id of [...Object.keys(quests), 'feud']) assert.ok(ids.includes(id), name + ' ' + id)
     for (const r of all) assert.ok(kinds.includes(r.status) && (r.status === 'locked') === !!r.need, r.id + ' ' + r.status + ' ' + r.need)
@@ -70,43 +70,46 @@ test('a contract says its pay before and after; a witness says how many are left
   s.survey = districts.slice(1).map((n) => n.id); assert.match(witnessesLeft(s, at), /heard: \d+ of \d+\. The next is at .+, \d+ m/)
   s.survey = districts.map((n) => n.id); assert.match(witnessesLeft(s, at), /last of the \d+ witnesses/)
 })
-test('Started, Ready and Locked show only their own, are never kept, and Near you is three at most, nearest first', () => {
-  const s = saves['the middle'](), kept = new Map(); globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) }
-  globalThis.innerHeight = 659
-  let rome = true, his = null
-  const page = journal({ s, reg: quests, btn: () => '', actions: () => '', placeOf: (st) => stepAt(st), placeLine: () => '', distance: (a) => distance(a, at), errands: () => 3, near: () => (rome ? errands(s, at) : null), doing: () => his, roman: () => '', advice: () => '', stepLines: () => [], hintOf: () => '', lesson: () => null, beginner: () => false })
-  const near = () => page.list().split('Near you')[1]?.split('<h2')[0] || '', far = [...near().matchAll(/(\d+) m ›/g)].map((m) => +m[1])
-  assert.equal(far.length, 3); assert.deepEqual(far, [...far].sort((a, b) => a - b))
-  for (const k of ['ready', 'active', 'locked']) {
-    page.show(k); const html = page.list(), seen = new Set([...html.matchAll(/class="jr (\w+)/g)].map((m) => m[1]))
-    assert.deepEqual([...seen], [k]); assert.ok(!html.includes('Near you')); assert.match(html, new RegExp('jc ' + k + ' on".*?aria-pressed="true"')); assert.equal(kept.size, 0)
+const open = (s, extra = {}) => {
+  const kept = new Map(); globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) }; globalThis.innerHeight = 659
+  const page = journal({ s, reg: quests, btn: () => '', actions: () => '', placeOf: (st) => stepAt(st), placeLine: () => '', distance: (a) => distance(a, at), errands: () => 3, near: () => errands(s, at), doing: () => null, roman: () => '', advice: () => '', stepLines: () => [], hintOf: () => '', lesson: () => null, beginner: () => false, ...extra })
+  return { page, kept, lines: () => [...page.list().matchAll(/class="jr (?:fo )?(?:doing )?(\w+)[^>]*data-act="([^"]*)".*?<\/button>/g)].map((m) => ({ kind: m[1], act: m[2], html: m[0], d: +(m[0].match(/>(\d+) m ›/)?.[1] ?? -1) })) }
+}
+const shut = () => { delete globalThis.localStorage; delete globalThis.innerHeight }
+test('one plain list: no heading, started, ready by distance, locked, done; and a tap follows', () => {
+  for (const [name, make] of Object.entries(saves)) {
+    const s = make(), { page, lines } = open(s), all = lines(), order = ['active', 'ready', 'locked', 'done']
+    assert.ok(!/<h\d|Near you|New stories/.test(page.list()), name)
+    assert.ok(!/>Go</.test(page.list()), name)
+    assert.equal(all.length, rows(s).length, name)
+    const rest = all.filter((l) => !/ fo /.test(l.html)).map((l) => order.indexOf(l.kind)); assert.deepEqual(rest, [...rest].sort((a, b) => a - b), name)
+    const far = all.filter((l) => l.kind === 'ready' && l.d >= 0).map((l) => l.d); assert.deepEqual(far, [...far].sort((a, b) => a - b), name)
+    for (const l of all) assert.match(l.act, ['active', 'ready'].includes(l.kind) && !/ fo /.test(l.html) ? /^m1 track / : /^m1 log /, name + ' ' + l.act)
+    shut()
   }
-  page.show('locked'); assert.ok(page.list().includes('Near you'), 'a second tap shows all again')
-  page.show('ready'); page.fresh(); assert.ok(page.list().includes('Near you'), 'and so does opening the page anew')
-  page.show('done'); assert.ok(!page.list().includes('class="jr done"') && kept.size === 1); page.show('done')
-  his = { said: ['A quorum of cushions', 'Find Rufus'], at: { x: at.x + 30, z: at.z } }; const top = near()
-  assert.match(top, /You’re doing:<\/span> A quorum of cushions<small>Find Rufus<\/small><\/b><span class="e">30 m ›/); assert.equal(top.match(/<button/g).length, 3, 'his own is one of the three'); his = null
-  assert.ok(!/class="jr done(?:(?!<\/button>).)*[^›]<\/span><\/button>/.test(page.list()), 'a finished line has its › too')
+})
+test('Started, Ready and Locked show only their own and are never kept; Done is put away; nothing jumps while the page is open', () => {
+  const s = saves['the middle'](), { page, kept, lines } = open(s)
+  for (const k of ['ready', 'active', 'locked']) {
+    page.show(k); assert.deepEqual([...new Set(lines().map((l) => l.kind))], [k]); assert.match(page.list(), new RegExp('jc ' + k + ' on".*?aria-pressed="true"')); assert.equal(kept.size, 0)
+  }
+  assert.ok(lines().every((l) => /class="e">(needs|from)/.test(l.html)), 'every locked line says what it needs')
+  page.show('locked'); assert.ok(new Set(lines().map((l) => l.kind)).size > 2, 'a second tap shows all again')
+  page.show('ready'); page.fresh(); assert.ok(new Set(lines().map((l) => l.kind)).size > 2, 'and so does opening the page anew')
+  page.show('done'); assert.ok(!lines().some((l) => l.kind === 'done') && kept.size === 1); page.show('done')
+  const stood = lines().map((l) => l.act), was = { ...at }; at.x += 400; assert.deepEqual(lines().map((l) => l.act), stood); Object.assign(at, was)
   const doors = page.page('doors'), birds = page.page('birds'); assert.match(doors, /takes place 3 April/); assert.ok(!birds.includes('takes place'))
   assert.equal(birds.split(quests.birds.close.slice(0, 40)).length, 2, 'his words about the birds stand there once')
-  rome = false; assert.ok(!page.list().includes('Near you'), 'not in Ostia')
-  assert.ok(!/"e">(?!needs|from)[^<]*<\/span><\/button>/.test((page.show('locked'), page.list()).split('jr locked').slice(1).map((x) => x.split('</button>')[0] + '</button>').join('')), 'every locked line says needs')
-  delete globalThis.localStorage; delete globalThis.innerHeight
+  shut()
 })
-test('Cameron\u2019s own page: what he can do first, the locked folded in the heading\u2019s line, and nothing jumps while it is open', () => {
-  const s = saves['his own'](), n = {}; for (const r of rows(s)) n[r.status] = (n[r.status] || 0) + 1
-  assert.deepEqual(n, { done: 2, ready: 3, locked: 14, active: 1 })
-  const kept = new Map(); globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) }; globalThis.innerHeight = 659
-  const page = journal({ s, reg: quests, btn: () => '', actions: () => '', placeOf: (st) => stepAt(st), placeLine: () => '', distance: (a) => distance(a, at), errands: () => 0, near: () => errands(s, at), doing: () => null, roman: () => '' })
-  const heads = () => [...page.list().matchAll(/<h2 class="jh">([^<]+)/g)].map((m) => m[1]), shown = () => page.list().split('jh">').slice(2).join('').match(/class="jr \w+/g).map((x) => x.slice(10))
-  page.fresh()
-  assert.deepEqual(heads(), ['Near you', 'Act I · The Flight', 'Ink and Wax', 'The Games', 'The Hearth', 'The Long Road', 'Stories of the street'])
-  assert.deepEqual(shown(), ['active', 'done', 'ready', 'ready', 'ready', 'done'])
-  assert.deepEqual([...page.list().matchAll(/aria-expanded="false"[^>]*><span>([^<]+)/g)].map((m) => m[1]), ['2 locked', '7 locked', '4 locked', '1 locked'])
-  page.unfold('hearth'); assert.equal(shown().filter((k) => k === 'locked').length, 4); page.unfold('hearth'); assert.ok(!shown().includes('locked'), 'a second tap closes them')
-  s.quests['morning-call'] = { at: 99, done: true }; assert.equal(heads()[2], 'Ink and Wax', 'it stays where it stood'); const moved = (page.fresh(), heads()); assert.ok(moved.length === 7); delete s.quests['morning-call']
-  page.show('locked'); assert.equal(page.list().match(/class="jr locked/g).length, 14, 'Locked shows them all'); page.show('locked')
-  page.show('done'); assert.ok(!shown().includes('done')); assert.ok(page.list().includes('<span>1 done</span>'), 'a line whose only quest is done'); page.show('done')
-  globalThis.innerHeight = 553; page.fresh(); assert.ok(!shown().includes('done')); assert.ok(page.list().includes('<span>1 done · 2 locked</span>')); assert.equal(page.list().split('Near you')[1].split('<h2')[0].match(/<button/g).length, 2)
-  delete globalThis.localStorage; delete globalThis.innerHeight
+test('a new story stands in the list once, in place of its old version', () => {
+  const s = saves['the middle'](), row = (o) => ({ id: 'st-x', name: 'New <one>', replaces: ['morning-call', 'main', 'feud'], now: false, old: false, status: 'ready', step: 'Go and see', at: { x: at.x + 5, z: at.z }, act: 'storyTrack x', more: [], ...o })
+  s.quests['morning-call'] = { at: 99, done: true }
+  const list = (o) => { const p = open(s, { stories: () => [row(o)] }), l = p.lines(); shut(); return l }
+  const fresh = list({}); assert.ok(!fresh.some((l) => l.act.endsWith('morning-call')), 'the old one is gone'); assert.equal(fresh.filter((l) => l.act === 'storyTrack x').length, 1)
+  assert.match(fresh.find((l) => l.act === 'storyTrack x').html, /New &lt;one&gt;.*5 m ›/)
+  s.quests['morning-call'] = { at: 2 }; s.focus = 'q:morning-call'; assert.equal(list({}).filter((l) => l.act === 'm1 log morning-call' && / fo /.test(l.html)).length, 1, 'the old one he is following stays his'); s.focus = 'q:birds'; assert.ok(!list({}).some((l) => /morning-call/.test(l.act)))
+  s.quests['morning-call'] = { at: 99, done: true }
+  const old = list({ old: true, status: 'done', act: 'storyReplay x' }).find((l) => l.act === 'storyReplay x'); assert.match(old.html, /Finished · Play the new version/)
+  const now = list({ now: true, status: 'active' }); assert.match(now[0].html, /New &lt;one&gt;.*Go and see/); assert.equal(now.filter((l) => / fo /.test(l.html)).length, 1, 'one line is his, at the top')
 })

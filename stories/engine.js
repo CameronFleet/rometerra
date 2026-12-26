@@ -336,11 +336,14 @@ function commit(s, id, { copy, slot, q }, a, next, refused, selected) {
   for (const grant of grants(a)) {
     const { key, choice, ...award } = grant
     if (choice !== undefined && !choices(choice).includes(selected)) continue
-    const { paid, before } = settleOnce(copy, id + ':' + key, award)
+    // `purse(save, key, award)`: a story may fit its pay to the player, as the old dispatches did.
+    const purse = stories.get(id).purse, due = purse ? purse(copy, key, award) : award
+    const { paid, before } = settleOnce(copy, id + ':' + key, due)
     if (!paid && !before) return refused
     if (paid) {
-      if (grant === a.award) result.award = grant
-      result.awards?.push(grant)
+      const got = purse ? { ...grant, ...due } : grant
+      if (grant === a.award) result.award = got
+      result.awards?.push(got)
     } else result.repeat = true
   }
   if (exit) {

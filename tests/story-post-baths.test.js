@@ -22,7 +22,7 @@ function heldView(bindings) {
   const noop = () => {}
   const scope = {
     T, bathWalls, bathOut, region: null, unseen: 0, watch: new T.Vector3(), camera: { aspect: innerWidth / innerHeight },
-    hero: { g: { position: new T.Vector3() } }, shadow: {}, halo: {}, border: {}, rig: { reset: noop },
+    hero: { g: { position: new T.Vector3() } }, shadow: {}, halo: {}, border: {}, goal: {}, hover: {}, dots: [], rig: { reset: noop },
     roadway: { showAll: noop }, stream: { update: noop }, lights: { tick: noop },
     updateLandmarks: noop, updateGreats: noop, updateHouses: noop, updateHills: noop, openTo: noop,
     warm: { step: noop }, keep: { again: noop }, bake: noop, ...bindings,

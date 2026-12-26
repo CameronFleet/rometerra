@@ -204,13 +204,25 @@ async function play(width,height) {
     progress=Date.now()
     for (let i=0;!closing;i++) {
       if (Date.now()-progress>(process.env.FEEL_SLOW ? 60000 : 19000) || elapsed()>(only?277:214)) throw Error('No more progress after '+last)
+      // The Circus: the game's own good driver holds the reins, a picture every seven seconds.
+      const race=await page.evaluate(async()=>{
+        if (!document.querySelector('#race') || !window.__race) return
+        if (!window.__race.told) { const {good}=await import('/chariot-bots.js') ; window.__race.told=true ; window.__race.auto=good(Math.random,{spare:.8}) }
+        return window.__race.mode || 'on'
+      })
+      if (race) {
+        progress=Date.now()
+        if (progress-(play.raced||0)>7000) { play.raced=progress ; console.log(elapsed(),device,'race',race) ; await shot({step:last+'-race',index:elapsed()}) }
+        await page.waitForTimeout(250)
+        continue
+      }
       const state=await page.evaluate(decision,[saveKey,id,!phone])
       if (state?.action) { await tap(state.action) ; await page.waitForTimeout(90) ; continue }
       if (state?.done) { profile.complete=true ; break }
       if (!state) { await page.waitForTimeout(45) ; continue }
       const {id:step,key,targets,film,fight,point}=state
       if (last!==step) {
-        if (only && last && elapsed()>(process.env.FEEL_SLOW ? 170 : 235)) {
+        if (only && last && (step===adapter.rest && elapsed()>60 || elapsed()>(process.env.FEEL_SLOW ? 170 : 235))) {
           await page.waitForTimeout(700)
           writeFileSync(rest,await page.evaluate(k=>localStorage.getItem(k),saveKey))
           profile.rest=true
@@ -225,7 +237,7 @@ async function play(width,height) {
       const label=step+' '+key
       repeat=label===stale ? repeat+1 : 0
       // Walking out of a wide mark takes many taps on the same spot. A fight has its own limit.
-      if (repeat>14 && !fight) throw Error('Stalled on '+label)
+      if (repeat>(adapter.taps || 14) && !fight) throw Error('Stalled on '+label)
       if (fight && Date.now()-since>(process.env.FEEL_SLOW ? 200000 : 130000)) throw Error('The fight does not end: '+label)
       stale=label
       progress=Date.now()
@@ -305,7 +317,7 @@ async function play(width,height) {
         const time=prior.time
         Object.assign(prior,r)
         for (const k in time) prior.time[k]+=time[k]
-      } else profile.errors.push('Repeated active visit '+r.id)
+      } else if (!play.raced) profile.errors.push('Repeated active visit '+r.id) // (after a race the city and the visit are set up again)
     }
     writeFileSync('samples.json',JSON.stringify(result))
     if (!profile.complete || profile.errors.length) process.exitCode=1

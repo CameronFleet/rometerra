@@ -40,7 +40,12 @@ function skip({ at, flags, paid, data }) {
 }
 
 export const story = {
-  id: 'post', v: 1, name: 'A Dead Man’s Post',
+  id: 'post', v: 1, name: 'A Dead Man’s Post', cutOver: 50,
+  cuts: {
+    aisle: 'Across the Forum, to the baker’s boy', oil: 'Bread under one arm, and no oil for the lamp',
+    room: 'Up through the Velabrum, the tablet still warm', run: 'Uphill, as fast as he can',
+    river: 'Down to the river, all four of them',
+  },
   start: { contact: 'flavia', place: 'flavia' }, actors, places, actions,
   replaces: ['prologue'], convert, skip,
   world: () => import('./world.js'),

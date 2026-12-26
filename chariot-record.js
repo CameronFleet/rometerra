@@ -68,6 +68,11 @@ export function settle(s, result, free = false) {
   s.xp.Athletics += xp
   return { gold, firstWin, xp, best: r.best / 100, newBest: better, pace, wins: r.wins, ribbon: won && RIBBONS.includes(r.wins) }
 }
+// A storyline's race pays through its story: only a best time is written down, no win, no purse, nothing for the rivals to learn.
+export function note(s, { home, laps, time = 0, state, skipped }) {
+  const t = Math.round(time * 100)
+  if (home && laps === 2 && t > 0 && state === 'drive' && !skipped && (!seen(s).best || t < seen(s).best)) races(s).best = t
+}
 // Settings > Testing (quest-skip.js) finishes the quest's race: what winning it writes down, the purse and the word for Celsa. No time: a best
 // time is only ever one he drove.
 export function skipRace(s) {

@@ -180,7 +180,7 @@ for (const [width,height,old] of [[390,844,false],[1280,800,false],[390,844,true
     const beforeReplay=assets()
     let left=false,reloaded=false,baseline
     if(journal) {
-      assert.match(r.journal(),/Dust at Saturn.*done the old version.*Play from the start/)
+      assert.deepEqual(r.rows().map(q=>[q.name,q.old,q.act]),[['Dust at Saturn',true,'storyReplay saturn']])
       assert.ok(r.replayStory('saturn'))
       assert.ok(r.replayStory('saturn',-1))
       baseline=structuredClone([s.quests['st-saturn'],s.receipts.stories,p.x,p.z])
