@@ -59,24 +59,24 @@ export const script = {
   start: { x: -76, z: -176, yaw: .9, who: 'eros' },
   flags: kept => ({ ...kept }),
   people: {
-    eros: { name: 'Eros', look: 'knot:eros', wear: roll, stays: at => at < 20 ? { x: -76, z: -176, yaw: .9 } : at < 80 ? home(-2.4, 3) : at < 110 ? rooms.pots : home(-9.4, -3.6) },
+    eros: { name: 'Eros', look: 'knot:eros', wear: roll, stays: at => at < 20 ? { x: -76, z: -176, yaw: .9 } : at < 80 ? home(6.8, -7) : at < 110 ? rooms.pots : home(-9.4, -3.6) },
     // (Hilarus and Caecilius Rex have a place of their own in the city, by Aquila's house.)
-    hilarus: { name: 'Hilarus', look: 'hilarus', instead: 'hilarus', stays: at => at < 40 ? home(-3, 22.4) : home(3, 3.4) },
-    rex: { name: 'Rex', look: 'rex', instead: 'rex', stays: from(40, home(-1, 3), rooms.quiet) },
-    phyllis: { name: 'Phyllis', look: 'nia:phyllis', wear: ({ g }) => pot(g).position.set(0, 1.02, .46), stays: from(40, home(1.2, 2.6), rooms.kitchen) },
-    varus: { name: 'Varus', look: 'veteran:varus', stays: (at, f) => at >= 50 && at < 60 && f.offer === 'table' ? home(-6.6, 3) : at >= 50 ? rooms.knee : home(-2.2, -7.3) },
+    hilarus: { name: 'Hilarus', look: 'hilarus', instead: 'hilarus', stays: at => at < 40 ? home(-3, 22.4) : at >= 80 && at < 110 ? home(-3.4, -5.8) : home(3, 3.4) },
+    rex: { name: 'Rex', look: 'rex', instead: 'rex', stays: from(40, home(.8, -3), rooms.quiet) },
+    phyllis: { name: 'Phyllis', look: 'nia:phyllis', wear: ({ g }) => pot(g).position.set(0, 1.02, .46), stays: from(40, home(-.6, -3.2), rooms.kitchen) },
+    varus: { name: 'Varus', look: 'veteran:varus', stays: (at, f) => at >= 60 && at < 70 && f.offer === 'table' ? home(-7.4, -.8) : at >= 50 && at < 60 ? home(-3.8, 3.4) : at >= 50 ? rooms.knee : home(-3, -6) },
     calca: { name: 'Calca', look: 'eques:calca', wear: ({ g }) => { box(g, red, 0, 1.05, .36, .16, .9, .05).rotation.z = -.5 },
-      stays: (at, f) => at < 50 ? home(0, -6.6) : at < 70 ? rooms.behind : f.knot === 'hall' ? rooms.hall : rooms.dining },
-    nepos: { name: 'Nepos', look: 'arena:nepos', wear: roll, stays: at => at < 50 ? home(1.8, -6.8) : at < 60 ? home(-8.6, .6) : home(-12, 8.4) },
-    vinnius: { name: 'Vinnius', look: 'gaius:vinnius', wear: ({ g }) => bills(g, 5).position.set(0, .98, .5), stays: from(80, home(-4.4, 1), rooms.couch) },
-    pamphilus: { name: 'Pamphilus', look: 'fuller:pamphilus', wear: half(1), stays: at => at < 50 ? home(-6.8, -5) : at < 90 ? home(-.4, -7) : home(-3, 12) },
+      stays: (at, f) => at < 50 ? home(-1, -5.6) : at < 70 ? rooms.behind : f.knot === 'hall' ? rooms.hall : rooms.dining },
+    nepos: { name: 'Nepos', look: 'arena:nepos', wear: roll, stays: at => at < 50 ? home(-2.4, -4.6) : at < 70 ? home(-8.8, -1.8) : home(-12, 8.4) },
+    vinnius: { name: 'Vinnius', look: 'gaius:vinnius', wear: ({ g }) => bills(g, 5).position.set(0, .98, .5), stays: from(80, home(5, -6), rooms.couch) },
+    pamphilus: { name: 'Pamphilus', look: 'fuller:pamphilus', wear: half(1), stays: at => at < 50 ? home(-5.4, -5.2) : at < 90 ? home(-2.2, -9) : home(-3, 12) },
     spurius: { name: 'Spurius', look: 'titus:spurius', wear: stolen, stays: (at, f) => {
       if (loot) loot.visible = at < 100
-      return at < 50 ? home(-8.6, -4.8) : at < 100 ? home(-2.6, -6.6) : f.rexes === 'seat' ? home(-5, -11) : home(3, 12)
+      return at < 50 ? home(-8.6, -4.8) : at < 110 ? home(-.6, -7.4) : f.rexes === 'seat' ? home(-5, -11) : home(3, 12)
     } },
-    sextus: { name: 'Sextus', look: 'murrius:sextus', stays: () => home(-4.8, -9) },
-    vettia: { name: 'Vettia', look: 'livia:vettia', stays: at => at < 60 ? home(-13, 1.2) : home(-8.4, -1) },
-    bithus: { name: 'Bithus', look: 'porter:bithus', wear: pads, stays: at => at < 120 ? home(-10.8, .4) : at < 160 ? 'with' : { x: 87, z: 158 } },
+    sextus: { name: 'Sextus', look: 'murrius:sextus', stays: at => at < 80 || at >= 100 && at < 160 ? home(-4.8, -9) : at < 160 ? home(-2, -7.2) : home(-10.8, .4) },
+    vettia: { name: 'Vettia', look: 'livia:vettia', stays: at => at < 100 ? home(-13, 1.2) : at < 110 ? home(-10.2, .6) : at < 160 ? home(-8.4, -1) : home(-10, -.8) },
+    bithus: { name: 'Bithus', look: 'porter:bithus', wear: pads, stays: at => at < 100 ? home(-10.8, .4) : at < 110 ? home(-10.2, -.8) : at < 120 ? home(-10.8, .4) : at < 160 ? 'with' : { x: 87, z: 158 } },
     litter: { name: 'The red litter', look: 'porter', wear: carried, stays: at => at < 130 ? home(2, 22.4) : at < 160 ? 'with' : { x: 90, z: 158 } },
     second: { name: 'Bearer', look: 'hilarus:second', wear: pads, stays: at => at < 120 ? home(-12.2, -.6) : at < 160 ? 'with' : { x: 93, z: 157 } },
     pole: { name: 'The pole man', look: 'milonian', stays: at => at < 150 ? { x: 131, z: 187 } : 'gone' },
