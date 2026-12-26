@@ -1,6 +1,6 @@
 // The Weight of Water in the real city (stories/street.js plays it). Everything Cameron may want changed about it is here:
 // who stands where, what they say, what there is to do. The steps, the pay and the saves are in rules.js and stay as they are.
-// The queue is at the Porticus Minucia, where Rome hands out its corn; the river part is at Nonius's quay, the rest in Ostia.
+// The queue is on the open ground before the Porticus Minucia, where Rome hands out its corn (behind it its roof hid them all); the river part is at Nonius's quay, the rest in Ostia.
 import { group, part, sack, bowl, gold, oak, red, rope, teal } from './kit.js'
 import { cart, desk, lamp, seal, tablet } from './props.js'
 import { CX } from '../../ostia.js'
@@ -36,21 +36,22 @@ const gang = () => ({ title: 'The rope gang', street: true, fair: true, slow: 1.
 
 export const script = {
   name: 'The Weight of Water',
-  start: { x: -271.6, z: -56.6, yaw: 2.2, who: 'prima' },
+  start: { x: -272.6, z: -16.6, yaw: 2.2, who: 'prima' },
   flags: kept => ({ ...kept }),
   people: {
     // (Prima, Flavia and Rufus have places of their own in the Forum.)
-    prima: { name: 'Prima', look: 'vendor:prima', instead: 'vendor', stays: at => at < 50 ? { x: -271.6, z: -56.6, yaw: 2.2 } : at < 140 ? null : quay(4.4, -7) },
-    clerk: { name: 'Clerk', look: 'scribe', stays: at => at < 140 ? { x: -266.6, z: -57 } : null },
-    claimant: { name: 'Claimant', look: 'eques', wear: bowls, stays: at => at < 40 ? { x: -269, z: -57.4 } : at < 140 ? null : quay(8.4, -8.6) },
-    minder: { name: 'Minder', look: 'clodian:bassus', stays: at => at < 20 ? { x: -270.6, z: -59.6 } : at < 60 ? 'gone' : null },
-    second: { name: 'Minder', look: 'porter:seizer', stays: at => at < 20 ? { x: -267.8, z: -60.2 } : at < 60 ? 'gone' : null },
-    brother: { name: 'Brother', look: 'porter:brother', wear: shoulder(true), stays: at => at < 40 ? { x: -273.6, z: -57.4 } : null },
+    prima: { name: 'Prima', look: 'vendor:prima', instead: 'vendor', stays: at => at < 50 ? { x: -272.6, z: -16.6, yaw: 2.2 } : at < 140 ? null : quay(4.4, -7) },
+    clerk: { name: 'Clerk', look: 'scribe', stays: at => at < 140 ? { x: -267.6, z: -17 } : null },
+    claimant: { name: 'Claimant', look: 'eques', wear: bowls, stays: at => at < 40 ? { x: -270, z: -17.4 } : at < 140 ? null : quay(8.4, -8.6) },
+    // (Called out, they run clear of the queue. Too near Prima he could start the fight before they had gone a step.)
+    minder: { name: 'Minder', look: 'clodian:bassus', stays: at => at < 10 ? { x: -268.5, z: -11.6 } : at < 20 ? { x: -271.6, z: -7.4 } : at < 60 ? 'gone' : null },
+    second: { name: 'Minder', look: 'porter:seizer', stays: at => at < 10 ? { x: -270.9, z: -10.9 } : at < 20 ? { x: -274.6, z: -8.4 } : at < 60 ? 'gone' : null },
+    brother: { name: 'Brother', look: 'porter:brother', wear: shoulder(true), stays: at => at < 40 ? { x: -274.6, z: -17.4 } : null },
     // (The same man, off the river: he comes up the bank to the lamp he steered by.)
     landed: { name: 'Brother', look: 'porter:brother', wear: shoulder(true), stays: at => at < 40 || at >= 140 ? null : at < 50 ? quay(1.2, -7.6) : quay(-.6, -10.4) },
     nysa: { name: 'Nysa', city: 'nia' },
-    // (He goes ahead to the small boats. At Lucius's heels he ended up on the very spot where the fight ended.)
-    philippus: { name: 'Philippus', look: 'porter:weigher', stays: at => at < 80 ? port(88.6, -95.4) : at < 120 ? 'with' : port(-86, -96) },
+    // (He keeps at Lucius's heels through the fight too: wherever it ends, the two of them are close enough for one picture.)
+    philippus: { name: 'Philippus', look: 'porter:weigher', stays: at => at < 80 ? port(88.6, -95.4) : at < 140 ? 'with' : port(-86, -96) },
     carter: { name: 'Carter', look: 'porter:carter', stays: () => port(101, -30.4) },
     gang: { name: 'Dockhand', look: 'hilarus:second', stays: at => at < 140 ? port(-86, -103.6) : at < 150 ? 'gone' : null },
     mate: { name: 'Dockhand', look: 'runner:mate', stays: at => at < 140 ? port(-83.4, -102) : at < 150 ? 'gone' : null },
@@ -66,7 +67,7 @@ export const script = {
   },
   end: 'Dead Aulus is off the roll, and Prima is on it. The grain is dry again.',
   things: {
-    bowl: { at: { x: -268.4, z: -55.4 }, face: { x: -267, z: -55 }, tall: 1.9, parts: [
+    bowl: { at: { x: -269.4, z: -15.4 }, face: { x: -268, z: -15 }, tall: 1.9, parts: [
       { draw(g) { const d = desk(g); d.scale.setScalar(.62); d.position.set(1.5, 0, .2); d.rotation.y = Math.PI / 2; bowl(g, 1.4, .72, -.5).scale.setScalar(.7); for (const z of [1.7, 2.3]) sack(g, 1.7, .5, z) } },
       { until: 30, draw(g) { bowl(g, 1.35, .72, .4).scale.setScalar(.7); seal(g, 1.2, .78, .4, true).scale.setScalar(.5) } },
     ] },
@@ -136,7 +137,7 @@ export const script = {
       proof: { queue: did('queue') }, aloud: true,
       after: [['Minder', 'Plenty left. Go round again.']] },
     { steps: ['minders'], who: 'minder', foes: ['minder', 'second'], place: 'Porticus Minucia', verb: 'Fight', goal: 'Drive off his minders',
-      room: { x: -269.5, z: -58, r: 6 }, start: 'Tap a minder to fight · walk clear of the red', fight: minders,
+      room: { x: -272.5, z: -9, r: 6 }, start: 'Tap a minder to fight · walk clear of the red', fight: minders,
       lost: 'Prima · Get your breath back. They’re only paid by the hour.',
       proof: { minders: won }, aloud: true, after: [['Minder', 'Enough!']] },
     { steps: ['seal'], thing: 'bowl', place: 'Porticus Minucia', verb: 'Lift', goal: 'Lift the seal off the second bowl',
