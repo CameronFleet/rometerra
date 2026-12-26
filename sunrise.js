@@ -3,6 +3,7 @@
 // is still something to wait for. Anything wrong with it, and the old title stays or comes back.
 // Off: ?sunrise=0 for one visit; SUNRISE=0 node build.js for good.
 ;(() => {
+  const HERE = globalThis.document?.currentScript?.src // this file's own address, in its build's folder: the wide pictures lie beside it
   const LIST = null // build.js: { files: { name: bytes as sent }, mb, houses, greats }
   const ART = null // build.js: its pictures, { nightA: 'data:…' }, so that one request brings all of it (assets/loading/)
   const CSS = `#dawn{position:fixed;inset:0;z-index:3;overflow:hidden;background:#0d1024;contain:strict;--w:max(100vw,102vh);--h:calc(var(--w)*.56);--b:8vh;--climb:.4}
@@ -17,8 +18,11 @@
 #dawn .sun b{width:calc(var(--w)*.075);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(#fffbe6 55%,#ffe3a0 66%,#ffc36a00 71%)}
 #dawn .sun u{width:calc(var(--w)*.95);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(#fff0b8d0,#ffc87890 9%,#ff9a5a55 24%,#ff7a4a22 45%,#ff7a4a00 68%)}
 #dawn .rays{width:calc(var(--w)*1.5);aspect-ratio:1;translate:-50% -50%;opacity:0;background:repeating-conic-gradient(from 4deg,#ffe2a000 0 7deg,#ffe2a03c 10deg,#ffe2a000 13deg 19deg,#ffe2a026 22deg,#ffe2a000 25deg 31deg);-webkit-mask:radial-gradient(#000 5%,#0000 62%);mask:radial-gradient(#000 5%,#0000 62%)}
-#dawn .lay,#dawn .lay img{inset:0;width:100%;height:100%}
-#dawn .lay img+img{opacity:0}
+#dawn .lay,#dawn .lay>*{inset:0;width:100%;height:100%}
+#dawn .lay>*+*{opacity:0}
+#dawn.bare .cam{opacity:0}
+#dawn canvas{left:0;top:0;width:100%;height:100%}
+#dawn.desk :is(.sky,.veil,.mist,.rays){background:none!important;-webkit-mask:none!important;mask:none!important}
 #dawn .lay.off{opacity:0}
 #dawn .under{inset:92% 0 -60vh;background:#1b1520}
 #dawn .mist{left:-30%;width:160%;height:26%;background:radial-gradient(closest-side at 22% 60%,#8d86b080,#8d86b000),radial-gradient(closest-side at 55% 45%,#8d86b070,#8d86b000),radial-gradient(closest-side at 83% 65%,#8d86b080,#8d86b000);animation:drift 26s ease-in-out infinite alternate}
@@ -45,7 +49,7 @@
 @keyframes drift{to{transform:translateX(9%)}}
 @keyframes flap{to{transform:scaleY(-.55)}}
 @keyframes fly{0%{transform:none;opacity:0}10%{opacity:1}85%{opacity:.9}to{transform:translate(var(--x),var(--y)) scale(.45);opacity:0}}
-@media (orientation:landscape){#dawn{--climb:.235;--w:max(100vw,150vh);--b:min(0px,calc(100vh - var(--h) - 2vh))}}
+@media (orientation:landscape){#dawn{--climb:.235;--w:max(104vw,150vh);--b:min(0px,calc(100vh - var(--h) - 2vh))}}
 #welcome.arrived .arrival{animation:arrive .7s ease-out both}
 @keyframes arrive{from{opacity:0}}
 #dawn.leaves{pointer-events:none}
@@ -82,6 +86,14 @@ body.opening > #dawn{display:block!important}
     return 1
   }
   const SAYS = [[0.05, 'land'], [0.8, 'great'], [0.95, 'houses'], [0.995, 'streets'], [9, 'light']] // (roughly: up to which share of the steps)
+  // Nothing of the city is shown before all of it is there: every layer ends in a straight edge that the ones before it cover, and the
+  // mist lies between them. open() is called once, when the last of the names has come, in whatever order they do.
+  const gate = (names, open) => { const out = new Set(names); return (name) => out.delete(name) && !out.size && open() }
+  // On a computer the picture is drawn into canvases no bigger than it is, and only the rows that can be seen: [from, to] of its height.
+  // As plain layers, two pictures of the whole window each, it took more than half a gigabyte on a wide sharp screen, and Chrome left
+  // out squares of it (Cameron, 26 Dec 2026: the town cut off in a straight line, no temples).
+  const ROWS = { R: [0.2, 0.6], A: [0.27, 0.48], H: [0.38, 1], E: [0.37, 0.66], B: [0.11, 0.88], C: [0.5, 1], D: [0.68, 1] }
+  const BIG = 1000 // from this width of window on, the same pictures are fetched larger, when the small ones are up
   class Count {
     // last: { after, steps } of this browser's last visit, or nothing.
     constructor(list, last) {
@@ -154,7 +166,7 @@ body.opening > #dawn{display:block!important}
   }
   const builtIn = (ms) => { const n = Math.max(1, Math.round(ms / 1000)); return `Rome, built in ${n} ${n === 1 ? 'second' : 'seconds'}.` }
   const roman = (n) => [[100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].reduce((s, [v, c]) => { while (n >= v) (s += c), (n -= v); return s }, '')
-  globalThis.romeSunrise = { Count, builtIn, roman, LINES }
+  globalThis.romeSunrise = { Count, builtIn, roman, LINES, gate, ROWS, BIG }
 
   const $ = (s) => document.querySelector(s), rome = globalThis.rome, now = () => performance.now(), KEY = 'rometerra.loading'
   if (!LIST || !ART || !rome || /[?&]sunrise=0(&|$)/.test(location.search) || navigator.connection?.saveData) return
@@ -239,7 +251,7 @@ body.opening > #dawn{display:block!important}
       const i = (art[m + k] = document.createElement('img'))
       i.alt = ''
       i.onerror = () => over || away() // (a browser that can't show it: the old title comes back)
-      i.onload = () => i.naturalWidth || i.onerror()
+      i.onload = () => (i.naturalWidth ? picture?.came?.(m + k) : i.onerror())
       i.setAttribute('src', ART[m + k])
       i.decode?.().catch(() => {}) // (unpacked early, if it likes: iPhones may refuse this for pictures they can show)
     }
@@ -272,7 +284,68 @@ body.opening > #dawn{display:block!important}
     for (const [k, v] of Object.entries({ role: 'progressbar', 'aria-label': 'Loading Rome', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': 0 })) T.setAttribute(k, v)
     const $d = (s) => root.querySelector(s), all = (s) => [...root.querySelectorAll(s)]
     const ease = 'cubic-bezier(.2,.6,.4,1)', smooth = (a, b, p) => { const k = Math.min(1, Math.max(0, (p - a) / (b - a))); return k * k * (3 - 2 * k) }
-    for (const k of 'RAHEBCD') $d('#l' + k).append(art['night' + k], art['dawn' + k])
+    const names = Object.keys(art), desk = matchMedia('(min-width:1000px),(hover:hover) and (pointer:fine)').matches, stop = new AbortController()
+    root.className = desk ? 'bare desk' : 'bare'
+    const canvas = (w, h, paint) => { const c = document.createElement('canvas'); (c.width = w), (c.height = h); paint?.(c.getContext('2d'), w, h); return c }
+    const holds = {} // on a computer: name -> what holds its canvas, and fades
+    for (const k of 'RAHEBCD') for (const m of ['night', 'dawn']) $d('#l' + k).append(desk ? (holds[m + k] = document.createElement('div')) : art[m + k])
+    const lies = (c, k) => { const [a, b] = ROWS[k]; c.style.cssText = `top:${a * 100}%;height:${(b - a) * 100}%`; return c }
+    const up = gate(names, () => {
+      root.classList.remove('bare')
+      if (desk) larger(), addEventListener('resize', larger)
+    })
+    const came = safe((name) => {
+      if (gone) return
+      if (!desk) return up(name)
+      // (Drawn at once, unpacked or not: the next moment the browser may be running the scripts, and then for seconds nothing can be.)
+      const i = art[name], k = name.at(-1), [a, b] = ROWS[k], w = i.naturalWidth, h = i.naturalHeight, y = Math.round(a * h)
+      if (!holds[name].firstChild) holds[name].append(lies(canvas(w, Math.round(b * h) - y, (c) => c.drawImage(i, 0, -y)), k))
+      up(name)
+    })
+    // The same pictures larger. If one doesn't come, the small one stays.
+    async function larger() {
+      if (innerWidth < BIG || larger.on) return
+      larger.on = true
+      const asked = [...'CHRAEDB'].flatMap((k) => ['night', 'dawn'].map((m) => [m, k, fetch(new URL(`assets/loading/wide/${m}-${k}.webp`, HERE), { signal: stop.signal }).then((r) => r.blob())]))
+      for (const [, , file] of asked) file.catch(() => {})
+      for (const [m, k, file] of asked) { // (one at a time, so that the bar goes on moving)
+        try {
+          const all = await createImageBitmap(await file)
+          if (gone) return all.close()
+          const y = Math.round(ROWS[k][0] * all.height), c = canvas(all.width, Math.round(ROWS[k][1] * all.height) - y, (q) => q.drawImage(all, 0, -y))
+          all.close()
+          const small = holds[m + k].firstChild
+          holds[m + k].append(lies(c, k)) // (over the small one, which goes when this has surely been drawn)
+          setTimeout(() => small?.remove(), 500)
+        } catch { if (gone) return }
+      }
+    }
+    if (desk) soft()
+    // What is only colour running into colour: a few points of it, drawn out over the window.
+    function soft() {
+      const fade = (e, stops) => e.append(canvas(2, 512, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); for (const [at, colour] of stops) g.addColorStop(at, colour); c.fillStyle = g; c.fillRect(0, 0, w, h) }))
+      fade($d('.n'), [[0, '#0a0e22'], [0.34, '#161c3e'], [0.52, '#33305c'], [0.64, '#5b3f60'], [0.78, '#2a2036']])
+      fade($d('.d'), [[0, '#27396b'], [0.22, '#6d6390'], [0.4, '#c98078'], [0.54, '#ffb066'], [0.63, '#ffd890'], [0.76, '#e8a26a']])
+      fade($d('.veil:not(.low)'), [[0, '#0b0d1ecc'], [0.34, '#0b0d1e00'], [0.3401, '#14101400'], [0.77, '#14101400'], [0.86, '#1611149e'], [0.92, '#161412']])
+      fade($d('.low'), [[0, '#14101400'], [0.58, '#14101400'], [0.8, '#161114cc'], [1, '#161412']])
+      for (const e of all('.mist')) {
+        const g = e.classList.contains('g'), rgb = g ? '#ffd59a' : '#8d86b0'
+        e.append(canvas(480, 64, (c, w, h) => {
+          for (const [x, y, a] of g ? [[0.2, 0.55, '99'], [0.5, 0.6, '88'], [0.8, 0.5, '99']] : [[0.22, 0.6, '80'], [0.55, 0.45, '70'], [0.83, 0.65, '80']]) {
+            c.setTransform(Math.min(x, 1 - x) * w, 0, 0, Math.min(y, 1 - y) * h, x * w, y * h)
+            const q = c.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, rgb + a); q.addColorStop(1, rgb + '00')
+            c.fillStyle = q; c.fillRect(-1, -1, 2, 2)
+          }
+        }))
+      }
+      $d('.rays').append(canvas(768, 768, (c, w) => {
+        const g = c.createConicGradient(((4 - 90) * Math.PI) / 180, w / 2, w / 2), q = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w * 0.7071)
+        for (let from = 0; from < 360; from += 31) for (const [d, a] of [[0, '00'], [7, '00'], [10, '3c'], [13, '00'], [19, '00'], [22, '26'], [25, '00']]) if (from + d <= 360) g.addColorStop((from + d) / 360, '#ffe2a0' + a)
+        c.fillStyle = g; c.fillRect(0, 0, w, w)
+        q.addColorStop(0.05, '#000'); q.addColorStop(0.62, '#0000')
+        c.globalCompositeOperation = 'destination-in'; c.fillStyle = q; c.fillRect(0, 0, w, w)
+      }))
+    }
     // The title's own shade, as a layer that can fade.
     const shade = () => { const e = document.createElement('div'); e.className = 'was'; e.style.background = before; welcome.prepend(e); return e }
     // Nothing of it stays: no picture, no layer, and nothing that still holds one. (An animation that has ended and keeps its last
@@ -282,7 +355,10 @@ body.opening > #dawn{display:block!important}
       gone = true
       welcome.classList.remove('sunrise', 'arrived')
       for (const e of welcome.querySelectorAll('.was')) e.remove()
-      for (const i of all('img')) i.removeAttribute('src')
+      stop.abort()
+      removeEventListener('resize', larger)
+      for (const i of Object.values(art)) i.removeAttribute('src')
+      for (const c of all('canvas')) c.width = 0
       const held = [...strips.splice(0), ...(root.getAnimations?.({ subtree: true }) ?? []), ...(coming.getAnimations?.() ?? [])]
       root.remove()
       T.remove()
@@ -327,6 +403,7 @@ body.opening > #dawn{display:block!important}
       for (const e of [old, coming]) e.animate([{ opacity: 1 }, { opacity: 0 }], how)
     } catch (e) { remove(); throw e }
     return {
+      came,
       show(p, words, ms = 900) {
         p = Math.max(last, Math.min(1, p))
         if (p === last && words === said) return

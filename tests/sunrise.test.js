@@ -111,3 +111,39 @@ test('the page: the title first, then the sunrise, which nothing waits for and w
 test('only transform and opacity move: those go on while the script is busy', () => {
   for (const [, body] of text.matchAll(/@keyframes \w+\s*\{((?:[^{}]*\{[^{}]*\})*)\}/g)) for (const [, rules] of body.matchAll(/\{([^{}]*)\}/g)) for (const rule of rules.split(';').filter(Boolean)) assert.match(rule.trim(), /^(transform|opacity):/)
 })
+// The city as a whole: Chrome once showed the town cut off in a straight line, mist with a hard edge and no temples (Cameron, 26 Dec 2026).
+const css = text.match(/const CSS = `([^]*?)`\n/)[1], { gate, ROWS, BIG } = stand().g.romeSunrise, KEYS = [...'RAHEBCD']
+test('nothing of the city is seen before all its pictures are there, whatever order they come in', () => {
+  const orders = (l) => (l.length < 2 ? [l] : l.flatMap((x, i) => orders([...l.slice(0, i), ...l.slice(i + 1)]).map((r) => [x, ...r])))
+  let n = 0
+  for (const order of orders(KEYS)) for (const moods of [['night', 'dawn'], ['dawn', 'night']]) for (const pairs of [true, false]) {
+    const names = pairs ? order.flatMap((k) => moods.map((m) => m + k)) : moods.flatMap((m) => order.map((k) => m + k))
+    let open = 0
+    const came = gate(names, () => open++)
+    names.forEach((name, i) => { assert.equal(open, 0, names.slice(0, i).join(' ')); came(name); came(name) })
+    assert.equal(open, 1); n++
+  }
+  assert.equal(n, 5040 * 4)
+  // The mist and the sun lie in the same box, which is what stays away: only the open sky is there from the start.
+  assert.match(css, /#dawn\.bare \.cam\{opacity:0\}/); assert.match(text, /root\.className = desk \? 'bare desk' : 'bare'/)
+  const [, cam, after] = text.match(/<div class="cam">(.*?)<\/div><\/div><div class="veil low">(.*?)'\n/)
+  for (const part of ['class="sun"', 'class="mist"', ...KEYS.map((k) => `id="l${k}"`)]) assert.ok(cam.includes(part) && !after.includes(part), part)
+})
+test('on a computer it stays far below what makes Chrome leave out squares', () => {
+  const across = 2880, high = across * 0.56, points = KEYS.reduce((n, k) => n + 2 * across * high * (ROWS[k][1] - ROWS[k][0]), 0), mb = (points * 4) / 1048576
+  assert.ok(mb < 120, Math.round(mb) + ' MB for the pictures')
+  // Nothing as large as the window is left to be painted in squares: these are canvases of a few points.
+  assert.match(css, /#dawn\.desk :is\(\.sky,\.veil,\.mist,\.rays\)\{background:none!important/)
+})
+test('the city reaches both sides of the window, at every width', () => {
+  const [, wide, tall] = css.match(/orientation:landscape\)\{#dawn\{[^}]*--w:max\((\d+)vw,(\d+)vh\)/).map(Number), left = +css.match(/margin-left:calc\(var\(--w\)\*-(\.\d+)\)/)[1]
+  for (let vw = 1000; vw <= 3840; vw += 20) for (let vh = 500; vh <= 1600; vh += 50) if (vw > vh) { const w = Math.max((wide * vw) / 100, (tall * vh) / 100), from = vw / 2 - left * w; assert.ok(from <= 0 && from + w >= vw, vw + ' x ' + vh + ': ' + Math.round(from) + ' to ' + Math.round(from + w)) }
+})
+test('the larger pictures: all there, no more than the small ones where the window is narrow, and only once those are up', async () => {
+  const { stat } = await import('node:fs/promises'), { publicFiles } = await import('../files.js')
+  let all = 0
+  for (const m of ['night', 'dawn']) for (const k of KEYS) { const f = `assets/loading/wide/${m}-${k}.webp`; assert.ok(publicFiles.has(f), f); all += (await stat(new URL('../' + f, import.meta.url))).size }
+  assert.ok(all < 700000, Math.round(all / 1000) + ' KB')
+  assert.ok(BIG >= 1000)
+  assert.equal(text.match(/assets\/loading\/wide/g).length, 1); assert.match(text, /if \(innerWidth < BIG \|\| larger\.on\) return/); assert.match(text, /classList\.remove\('bare'\)\n\s*if \(desk\) larger\(\)/)
+})
