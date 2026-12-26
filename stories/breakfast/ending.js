@@ -174,9 +174,9 @@ export function lesson(ctx,place) {
   let choice, film
   return acts(ctx,'lesson',view,[
     { name:'purse',pin:()=>at(purse,V(0,.15,.18)),line:'That’s your sixty. Pick it up.',time:.9,sound:'coin',
-      say:['Vettia','You read well. Or was it the writing?',2.2] },
-    { name:'oratory',pin:()=>at(notes,V(0,.05,.05)),line:'Vettia’s speech notes, or Eros’s pen? Take one.',time:.8 },
-    { name:'scribing',pin:()=>at(pen,V(0,.4,.05)),line:'Vettia’s speech notes, or Eros’s pen? Take one.',time:.8 }
+      say:['Vettia','One lesson, on me. Speaking or writing?',2.2] },
+    { name:'oratory',pin:()=>at(notes,V(0,.05,.05)),line:'Take Vettia’s notes to learn speaking, or Eros’s pen to learn writing.',time:.8 },
+    { name:'scribing',pin:()=>at(pen,V(0,.4,.05)),line:'Take Vettia’s notes to learn speaking, or Eros’s pen to learn writing.',time:.8 }
   ],{ who:'Eros',draw(n,t) {
       const a = part(n,1), b = part(n,2)
       hero.g.rotation.y = 2.25
@@ -193,9 +193,9 @@ export function lesson(ctx,place) {
       purse.position.set(...up.map((v,i)=>mix(v,[k[0]-.05,k[1]-.3,k[2]+.02][i],a)))
       purse.position.y += .3*Math.sin(Math.PI*a)
       const take = [h[0]+.08,h[1]+.1,h[2]+.1], o = choice==='oratory' ? b : 0, s = choice==='scribing' ? b : 0
-      notes.position.set(...[.12,1.28,-.3].map((v,i)=>mix(v,take[i],o)))
+      notes.position.set(...[-.02,1.28,-.3].map((v,i)=>mix(v,take[i],o)))
       notes.rotation.set(-.2,0,-.06)
-      pen.position.set(...[.78,1.02,.14].map((v,i)=>mix(v,take[i]-(i===1?.3:0),s)))
+      pen.position.set(...[.86,1.0,.2].map((v,i)=>mix(v,take[i]-(i===1?.3:0),s)))
       pen.rotation.set(-.1,0,-.35)
       pen.scale.setScalar(1.2)
       view.shot(.02,1.5,-.05,2.4,3.1,V(-.05,1.6,4.1))
