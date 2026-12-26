@@ -109,10 +109,10 @@ const pair = (where, from, to, one, two, then) => Object.fromEntries([['red', 'R
 const family = f => f.seat !== 'chest'
 export const script = {
   name: 'The Feud',
-  start: { x: -10, z: 6, who: 'crier' },
+  start: { x: -10, z: 7, who: 'crier' },
   flags: kept => ({ ...kept }),
   people: {
-    crier: { name: 'Crier', look: 'scribe:crier', stays: at => at < 50 ? { x: -10, z: 6 } : null },
+    crier: { name: 'Crier', look: 'scribe:crier', stays: at => at < 50 ? { x: -10, z: 7 } : null },
     // Red and Indigo: at the decree, then counting their takings by the road, then at the bridge, then in the market.
     ...pair('', 0, 30, { x: -25.6, z: -18.6 }, { x: -22.2, z: -18.4 }, 'gone'),
     ...pair('Road', 50, 90, { x: -86.4, z: -207, look: { x: -84, z: -206 } }, { x: -84, z: -206, look: { x: -86.4, z: -207 } }, null),
@@ -124,7 +124,7 @@ export const script = {
     laundress: { name: 'Laundress', look: 'nia:laundress', stays: at => at < 50 ? { x: 9.6, z: -292.4, yaw: 0 } : at < 150 ? 'with' : at < 160 ? { x: -308.4, z: 114.6 } : { x: -208.4, z: 224.4 } },
     boy: { name: 'Boy', look: 'runner:boy', size: .74, stays: at => at < 50 ? { x: 8.5, z: -291.9, yaw: 0 } : at < 150 ? 'with' : at < 160 ? { x: -308, z: 116.6 } : { x: -207.6, z: 226.6 } },
     clerk: { name: 'Clerk', look: 'scribe', stays: at => at < 90 ? null : at < 130 ? { x: -342.4, z: 70 } : { x: -302.4, z: 116 } },
-    goodwife: { name: 'Goodwife', look: 'livia:goodwife', stays: at => at < 90 ? null : at < 130 ? { x: -345, z: 71.6 } : { x: -302, z: 111.4 } },
+    goodwife: { name: 'Goodwife', look: 'livia:goodwife', stays: at => at < 90 ? null : at < 130 ? { x: -345, z: 71.6 } : { x: -299.6, z: 113 } },
     fuller: { name: 'Fuller', look: 'fuller', stays: at => at < 90 ? null : at < 130 ? { x: -343.4, z: 74 } : { x: -308.6, z: 112.2 } },
     sawyer: { name: 'Sawyer', look: 'porter:salt', stays: at => at < 90 ? null : { x: -305.6, z: 134 } },
     wright: { name: 'Wheelwright', look: 'murrius:tollman', stays: at => at < 160 ? null : at < 180 ? { x: -203, z: 220.6 } : 'gone' },
