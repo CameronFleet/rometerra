@@ -699,6 +699,7 @@ export function runtime(host, stories, switches = {}) {
       const c = aimed()
       if (c) return [c.spec.name, 'Find ' + c.name, near(c.at) ? 'Talk' : 'Go']
       if (onStreet()) return [visit.contact.spec.name, visit.text, near(visit.at) ? visit.verb : 'Go']
+      if (!visible()) return null
       if (visit.retry && !film && !bout) return ['', '', 'Retry']
       if (bout?.ring) return [visit.who || visit.contact.spec.name, visit.text, 'Leave']
       if (film && !film.line?.text?.trim()) return ['', '', '']
