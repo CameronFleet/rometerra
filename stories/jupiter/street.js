@@ -48,17 +48,17 @@ export const script = {
   start: { x: -121, z: -111, who: 'cursor' },
   flags: kept => ({ ...kept }),
   people: {
-    cursor: { name: 'Cursor', look: 'porter:cursor', stays: at => at < 20 ? { x: -121, z: -111 } : at < 50 ? 'with' : { x: -101.8, z: -39.4 } },
-    // She takes to him, and that is that.
+    cursor: { name: 'Cursor', look: 'porter:cursor', stays: at => at < 20 ? { x: -121, z: -111 } : at < 40 ? 'with' : at < 50 ? { x: -112, z: -43 } : { x: -101.8, z: -39.4 } },
+    // (He and Zoilus keep out of the fight, where the lens sees them from anywhere it can end.) The hen takes to Lucius, and that is that.
     hen: { name: 'Hen', look: 'vendor', size: .42, wear: feathers, stays: at => at < 20 ? { x: -105, z: -117.4 } : 'with' },
     cominia: { name: 'Cominia', look: 'vendor:cominia', stays: () => ({ x: -106.2, z: -43.4 }) },
-    zoilus: { name: 'Zoilus', look: 'eques:zoilus', stays: at => at < 160 ? { x: -109.6, z: -41.6 } : { x: -254.6, z: -6.6 } },
+    zoilus: { name: 'Zoilus', look: 'eques:zoilus', stays: at => at < 40 ? { x: -109.6, z: -41.6 } : at < 160 ? { x: -112.4, z: -45.4 } : { x: -254.6, z: -6.6 } },
     looter: { name: 'The man with the hook', look: 'looter', wear: hooked, stays: at => at < 50 ? { x: -106.4, z: -38 } : 'gone' },
     cornelia: { name: 'Cornelia', look: 'vestal:cornelia', stays: at => at < 160 ? { x: 37.4, z: 68.6 } : null },
     judge: { name: 'Cornelia', look: 'vestal:cornelia', stays: at => at >= 160 ? { x: -258, z: -8 } : null },
     girl: { name: 'Girl', look: 'vestal:girl', size: .86, stays: at => at < 120 ? { x: 39, z: 70.4 } : 'with' },
     relay: { name: 'Water girl', look: 'vestal:helper', size: .92, wear: withJar, stays: () => ({ x: -13, z: 98.2 }) },
-    miller: { name: 'Miller', look: 'fuller:miller', stays: () => ({ x: 1.4, z: 65.6 }) },
+    miller: { name: 'Miller', look: 'fuller:miller', stays: () => ({ x: -3.5, z: 68 }) },
     livia: { name: 'Livia', city: 'livia' },
   },
   items: {
@@ -86,10 +86,10 @@ export const script = {
       { draw(g) { box(g, c.oak, 0, .42, 0, 1.7, .84, .7); box(g, c.linen, 0, .87, 0, 1.8, .06, .8) } },
       { from: 170, draw(g) { heap(g, c.barley, -.5, .92, 0, .15, .6); seal(g, 0, 1.02, .1); const s = sack(g, .5, .9, 0); s.scale.setScalar(.7); tag(s, .02, .38, .31) } },
     ] },
-    washbowl: { at: { x: -260.4, z: -8.8 }, parts: [{ draw(g) {
+    washbowl: { at: { x: -265, z: -8 }, parts: [{ draw(g) {
       pot(g, c.stone, 0, .4, 0, .16, .26, .8); pot(g, c.stone, 0, .88, 0, .5, .3, .2, 18); pot(g, c.water, 0, .97, 0, .43, .43, .03, 18)
     } }] },
-    basin: { tall: 1.7, at: { x: -260.4, z: -7.2 }, face: { x: -260.4, z: -8.8 }, reach: 1.6 },
+    basin: { tall: 1.7, at: { x: -265, z: -6.4 }, face: { x: -265, z: -8 }, reach: 1.6 },
   },
   beats: [
     { steps: ['feeder'], who: 'cursor', verb: 'Talk', goal: 'Talk to Cursor, who keeps the sacred hens',
