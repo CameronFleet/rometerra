@@ -647,3 +647,20 @@ Invented: every gardener; the hooked knife’s, basket’s and jug’s look; tha
 The names on the statues' blocks are ours, in the plain form of a dedication (“to Jupiter”). The plants in the pots (box, bay, a young olive) are a choice; that Romans clipped box is general knowledge.
 
 The boats, wagons, carts and the litter, and the props of the chance scenes (the split axle, the potter's table under the auction spear, the herald's board, the burning awning, the bier) are drawn from general knowledge, with no page opened for them. Invented: their colours and loads, the eyes on the bows, the sails set on boats that lie still, and which goods go on which cart.
+
+## People in the streets and shops
+
+How they are dressed ([folk-kit.js](folk-kit.js), [folk-street.js](folk-street.js)). Pages opened on 26 December 2026 unless the row says otherwise.
+
+| ID | What is shown | Known, likely or guessed | Source |
+| --- | --- | --- | --- |
+| workTunic | Working men wear a short belted tunic of coarse wool, without stripes; slaves wear the same. | Known | [Roman clothing, VRoma](https://www.vroma.org/vromans/bmcmanus/clothing.html); [Clothing in ancient Rome](https://en.wikipedia.org/wiki/Clothing_in_ancient_Rome) |
+| exomis | Carriers and some craftsmen have one shoulder bare to work in. | Known for Greek craftsmen and labourers; likely in Rome | [Exomis, FIT](https://fashionhistory.fitnyc.edu/exomis); its Roman examples are copies of Greek statues |
+| toga | Few in the street wear a toga; it is wrapped close, narrower than under the emperors. | Known that togas grew larger from the late Republic on; how narrow ours is, is a guess | [Clothing in ancient Rome](https://en.wikipedia.org/wiki/Clothing_in_ancient_Rome) |
+| stripes | Only a man of the equestrian order has two narrow purple stripes. | Known | VRoma, as above |
+| beards | Most men of standing are shaved. Beards are for the old, the poor, Greeks, and a small trimmed one for a few young men. | Shaving and the young men’s little beard: known. The poor and foreigners: a guess | Search extracts only ([Smith’s Dictionary, Barba](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/secondary/SMIGRA*/Barba.html); its pages would not open for us) |
+| veil | Married women have the mantle over the head out of doors; others go without. | Known as the custom in the Republic; how many kept to it is not | [Head wear, encyclopedia.com](https://www.encyclopedia.com/history/news-wires-white-papers-and-books/clothing-head-wear-footwear-and-jewelry) |
+| frontRoll | One lady has her hair rolled over the brow with a plait back to a low knot: the newest fashion. | Known from portraits of about 40 to 20 BC, a little early here | Search extracts only ([a head of an elderly woman, Metropolitan Museum](https://www.metmuseum.org/art/collection/search/257433); [article](https://www.journals.uchicago.edu/doi/10.1086/730184)) |
+| marketHair | Working women in kerchiefs, or with a tail or a plain knot. | Guessed; no source found for the late Republic | None |
+
+Invented: every one of these people, who keeps which shop, how many of each kind are about, the colours of their clothes (undyed wool, and dyes we know Romans had), the felt caps and straw hats as drawn, the baker’s tray on the head, the boy’s hoop, the goose, the patches, and that the bakers, cooks and fishmongers wear aprons.

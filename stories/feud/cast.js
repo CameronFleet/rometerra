@@ -11,7 +11,7 @@ export const flavia = (p,x,z) => person(p,'flavia',x,z)
 export const porter = (p,x,z) => person(p,'porter',x,z)
 export const laundress = (p,x,z) => person(p,'nia',x,z)
 export const boy = (p,x,z) => { const b = person(p,'runner',x,z); b.g.scale.setScalar(.74); b.g.name = 'boy'; return b }
-export const wright = (p,x,z) => person(p,'murrius',x,z)
+export const wright = (p,x,z) => person(p,'wright',x,z)
 export const fishwife = (p,x,z) => person(p,'vendor',x,z)
 
 export function arms(rig,upper=-1,lower=-.6,out=0) {

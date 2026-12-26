@@ -27,7 +27,10 @@ import { grow, plant, rootIn, bed } from './plants.js'
 import { sprout } from './sprouts.js'
 import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
-import { bench as folkBench, designOf } from './folk.js'
+import { designOf, roleOf, streetOn } from './folk.js'
+import { bench as folkBench } from './folk-bench.js'
+import { paintOf } from './folk-kit.js'
+import { passersBy, keeperLook, castShops, castOf } from './folk-crowd.js'
 import * as T from 'three'
 import { packGeometry } from './pack.js'
 import { drapeSteps } from './drape.js'
@@ -35,7 +38,7 @@ import * as bench from './dense.js'
 import { bakedPiece } from './stream-baked.js'
 import { things, STREET_FOUNTAIN } from './marks.js'
 import { shrines as compita, draw as drawShrine } from './compita.js'
-import { bathOrigin, objects, sites, walkable as openGround, venues, zones, shopAt, nearStreet, hiddenRamparts, gateSites, gateWalls, blockProp, freeLot, atWorkshop, wasStall } from './world.js'
+import { shops as allShops, bathOrigin, objects, sites, walkable as openGround, venues, zones, shopAt, nearStreet, hiddenRamparts, gateSites, gateWalls, blockProp, freeLot, atWorkshop, wasStall } from './world.js'
 import { roomAt } from './camera.js'
 import { viae, roadwayAt } from './viae.js'
 import { padAt } from './junctions.js'
@@ -1430,7 +1433,7 @@ function designed(design, id, kit, flex) {
   if (flex) g.add(rig)
   rig.add(body)
   for (let i = 0; i < 14; i++) rand() // (as many as the old hair took: the rest of the city stays as it is)
-  const b = folkBench(tri)
+  const b = folkBench(design.paint ? (p, q, r, col) => tri(p, q, r, paintOf(col, design.paint)) : tri)
   design.body(b)
   if (flex) batch(body), b.raise(-1.52)
   design.head(b)
@@ -1461,6 +1464,7 @@ function figure(
   kit = {},
   flex = id === 'hero' || id === 'clodian' || id === 'milonian',
 ) {
+  id = roleOf(id)
   const design = designOf(id, kit.old)
   if (design && !kit.armour && !kit.weapon && !kit.shield) return designed(design, id, kit, flex)
   const g = new T.Group(),
@@ -2092,6 +2096,8 @@ function whole(a) {
   g.updateWorldMatrix(true, true)
   const back = new T.Matrix4().copy(g.matrixWorld).invert(), to = new T.Matrix4(), turn = new T.Matrix3(), v = new T.Vector3()
   g.traverseVisible((m) => m.isMesh && !m.userData.depthTwin && list.push(m))
+  const alike = g.userData.look // (folk-crowd.js: one shape for everybody who looks like him)
+  if (alike && ones.has(alike)) return oneOf(ones.get(alike), list[0])
   // (a loaded building's keepers are on the graphics card only: they stay in pieces)
   if (!list.length || list.some((m) => Object.values(m.geometry.attributes).some((q) => !q.getX) || (m.geometry.index && !m.geometry.index.getX) || Array.isArray(m.material) || !m.geometry.attributes.color || !m.geometry.attributes.normal || m.material.map)) return null
   let n = 0, corners = 0
@@ -2116,8 +2122,13 @@ function whole(a) {
   shape.setAttribute('normal', numbers(normal, 3))
   shape.setAttribute('color', numbers(colour, 3))
   shape.setIndex(new T.BufferAttribute(index, 1))
+  if (alike) ones.set(alike, shape)
+  return oneOf(shape, list[0])
+}
+const ones = new Map()
+function oneOf(shape, like) {
   const one = new T.Mesh(shape, rigid)
-  one.receiveShadow = list[0].receiveShadow
+  one.receiveShadow = like.receiveShadow
   one.matrixAutoUpdate = false
   return one
 }
@@ -2144,6 +2155,28 @@ export function inOne(a, far) {
 // The people of the shops and halls, some six hundred, each dressed by chance: built like the city itself (dense.js).
 // Only for plain figures, with no kit and no moving elbows, knees or neck.
 const local = (id) => figure(id)
+// Somebody behind a counter or before it (folk-street.js): the same pieces as a plain figure, in shapes shared with all who look like him.
+// (He takes the piece numbers and the chances a plain figure took: the rest of the city stays as it is.)
+function keeper(room, guest, n, was) {
+  const g = new T.Group(), body = new T.Group(), limbs = []
+  freed.push([pieces, (pieces += 5)])
+  if (was === 'citizen') for (let i = 0; i < 2; i++) rand()
+  for (let i = 0; i < 14; i++) rand()
+  g.add(body)
+  const mesh = (parent) => { const m = new T.Mesh(nothing, rigid); m.receiveShadow = true; parent.add(m); return m }
+  mesh(body)
+  for (let i = 0; i < 4; i++) limbs.push(mesh(i % 2 ? g : body))
+  dress(g, body, limbs, room, guest, n)
+  stand(g)
+  return { g, body, limbs }
+}
+function dress(g, body, limbs, room, guest, n) {
+  const { d, shapes, key } = keeperLook(room, guest, n)
+  g.scale.setScalar(d.scale)
+  g.userData.look = key
+  body.children.find((m) => m.isMesh && !limbs.includes(m)).geometry = shapes[0]
+  limbs.forEach((m, i) => { const s = i < 2 ? -1 : 1; m.geometry = shapes[i + 1]; i % 2 ? m.position.set(s * d.leg, 0.66, 0) : m.position.set(s * d.arm, d.shoulder, 0) })
+}
 // Turf crews reuse a small set of rigs. Clone the hierarchy for independent
 // joints, sharing every BufferGeometry and the vertex-colour material.
 const crew = new Map()
@@ -2286,6 +2319,8 @@ function theatre(g, scene, cut, picks) {
   })
 }
 // `rooms`: only what is inside (the house round it is drawn by houses-view.js).
+let casting = null, stallsSet = 0
+const keepers = (shop) => (casting ??= castShops(allShops)).get(shop) ?? 0
 function taberna(g, shop, scene, cut, picks, rooms = false) {
   const { x, z, w, d, item } = shop
   const accent = { bread: brick, olives: 0x43775a, fish: 0x236583, herbs: wine }[item]
@@ -2451,7 +2486,8 @@ function taberna(g, shop, scene, cut, picks, rooms = false) {
   }
   const rear = batch(g)
   sign(g, shop.sign, 0, 3.66, -d / 2 + 0.35, 3.65, 0.84)
-  const clerk = local(temple ? 'priest' : inn ? 'vendor' : flats ? 'fuller' : item ? 'citizen' : 'eques')
+  const was = temple ? 'priest' : inn ? 'vendor' : flats ? 'fuller' : item ? 'citizen' : 'eques'
+  const clerk = streetOn() && !temple ? keeper(shop.name, false, keepers(shop), was) : local(was)
   clerk.g.position.set(item ? -2.15 : 1.42, item ? 0.26 : 0.06, item ? -3.88 : -1.45)
   clerk.g.rotation.y = 0.46
   g.add(clerk.g)
@@ -2463,7 +2499,7 @@ function taberna(g, shop, scene, cut, picks, rooms = false) {
   clerk.limbs.forEach((l, i) => (l.name = 'hand' + i))
   clerk.g.userData.person = shop.name
   if (inn || flats) {
-    const guest = local(inn ? 'veteran' : 'citizen')
+    const guest = streetOn() ? keeper(shop.name, true, keepers(shop), inn ? 'veteran' : 'citizen') : local(inn ? 'veteran' : 'citizen')
     guest.g.position.set(-2.36, 0.08, 0.64)
     guest.g.rotation.y = -1.63
     g.add(guest.g)
@@ -3424,6 +3460,7 @@ function* build(scene) {
           if (m.userData.person) {
             stand(m) // (a clone forgets how to find the ground)
             const body = m.getObjectByName('torso')
+            if (m.userData.look) dress(m, body, [0, 1, 2, 3].map((i) => m.getObjectByName('hand' + i)), shop.name, m.userData.person === 'guest', keepers(shop)) // (his own people, not the first shop's)
             workers.push({
               x,
               z,
@@ -3744,7 +3781,7 @@ function* streetLife(scene, lanes) {
       if (!shop.item || shop.item === 'bread') smoke.push([x, 14, z])
     }
     if (q.kind === 'stall') {
-      const vendor = local('vendor')
+      const vendor = streetOn() ? keeper('stall', false, stallsSet++, 'vendor') : local('vendor')
       const sells = kitOf({ id: 'stall' }) && stallAt(x, z)
       vendor.g.position.set(x + (sells ? KEEPER[0] : 0.83), 0.067, z + (sells ? KEEPER[1] : 1.69))
       vendor.g.rotation.y = sells ? 0 : -0.54
@@ -3834,7 +3871,13 @@ function* streetLife(scene, lanes) {
     const n = Math.abs(Math.round(y.x * 7 + y.z * 13)), v = -0.32 // (between his board and the shelf; nobody with a tray or a bun, and all a little short, or their heads go through the awning)
     return { x: y.x + v * Math.sin(y.yaw), z: y.z + v * Math.cos(y.yaw), yaw: y.yaw, who: [5, 0, 6][n % 3], phase: n % 7 }
   })
-  const crowd = ['citizen', 'vendor', 'runner', 'porter', 'nia', 'fuller', 'veteran', 'eques'].map(
+  selling.forEach((q, j) => (q.cast = j % 12))
+  const lively = streetOn() && passersBy(scene, { defines: rigid.defines, lift: peopleLift })
+  if (lively) { // (as many chances as eight plain figures took)
+    for (let i = 0; i < 8 * 14 + 2; i++) rand()
+    routes.forEach((q, j) => (q.who = lively.sequence[j % lively.sequence.length]))
+  }
+  const crowd = lively ? [{ a: { g: stand(new T.Group()) }, lively, pieces: [], batchList: [...routes], sellers: selling }] : ['citizen', 'vendor', 'runner', 'porter', 'nia', 'fuller', 'veteran', 'eques'].map(
     (id, i) => {
       const a = person(id),
         pieces = [],
@@ -3849,7 +3892,8 @@ function* streetLife(scene, lanes) {
   yield
   const pool = PLAN && poolSize() ? yield* poolSteps({ viae: paved, open: street, squares: strolls(walkable), gates: [...gateSites, ...shrines.filter((m) => /^Porta /.test(m.name) && !m.gone)], size: poolSize() }) : null
   let around = 0 // the crowd's own, near him, when last drawn
-  if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
+  if (pool && lively) pool.list.forEach((q, j) => (q.who = lively.sequence[(j * 1 + 57) % lively.sequence.length], crowd[0].batchList.unshift(q)))
+  else if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
   const contact = spot(new T.Group(), 0, 0, 1, 1)
   const shadows = instances(contact, 3040)
   const animals = [],
@@ -4044,7 +4088,8 @@ function* streetLife(scene, lanes) {
     }
     clearance += (Number(fighting) - clearance) * (1 - Math.exp(-dt * 5))
     let count = 0
-    for (const { a, pieces, batchList, sellers } of crowd) {
+    lively?.begin?.()
+    for (const { a, pieces, batchList, sellers, lively: own } of crowd) {
       let n = 0
       for (const q of batchList) {
         if (q.pool ? !q.active : Math.abs(q.x - p.x) > 122 || Math.abs(q.z - p.z) > 122 || n >= 380 || q.out >= density * sight.crowd) continue
@@ -4081,10 +4126,14 @@ function* streetLife(scene, lanes) {
           if (!frustum.intersectsSphere(ball)) { left++; continue }
         }
         const stride = watching ? 0 : Math.sin(q.phase) * 0.51 * q.speed
-        a.body.position.y = 0.06 * Math.abs(stride) + 0.018 * Math.sin(2 * t + q.phase)
+        const bob = 0.06 * Math.abs(stride) + 0.018 * Math.sin(2 * t + q.phase)
+        if (own) a.g.updateMatrixWorld(true), own.kinds[q.who.kind].put(a.g.matrixWorld, q.who.look, stride, bob, -stride - 0.05, stride - 0.05)
+        else {
+        a.body.position.y = bob
         a.limbs.forEach((l, j) => (l.rotation.x = (j === 1 || j === 2 ? stride : -stride) - 0.05))
         a.g.updateMatrixWorld(true)
         for (const [m, inst] of pieces) inst.setMatrixAt(n, m.matrixWorld)
+        }
         contact.position.set(a.g.position.x, 0.069 + deck(a.g.position.x, a.g.position.z), a.g.position.z)
         contact.scale.set(1.75 * size, 1.29 * size, 1)
         contact.updateMatrix()
@@ -4094,7 +4143,7 @@ function* streetLife(scene, lanes) {
       let sold = 0
       for (const q of sellers) {
         const dist = Math.hypot(q.x - p.x, q.z - p.z)
-        if (dist > 82 * sight.folk || sold >= SELLERS) continue
+        if (dist > 82 * sight.folk || (!own && sold >= SELLERS)) continue
         if (dist < 42) dot(q.x, q.z)
         if (intercept(q.x, q.z)) continue
         if (cull) {
@@ -4105,6 +4154,11 @@ function* streetLife(scene, lanes) {
         a.g.scale.setScalar(0.86 - 0.86 * T.MathUtils.smoothstep(dist, 69 * sight.folk, 82 * sight.folk))
         a.g.position.set(q.x, 0.02, q.z)
         a.g.rotation.y = q.yaw
+        if (own) {
+          const reach = (j) => -0.95 + work * 0.32 * Math.cos(u + j * 0.95)
+          a.g.updateMatrixWorld(true), own.kinds['stall' + (q.cast % 4)].put(a.g.matrixWorld, q.cast >> 2, 0.05, 0, reach(0), reach(2), 0.08 + work * 0.04 * Math.sin(u), work * 0.26 * Math.sin(u * 0.5))
+          continue
+        }
         a.body.position.y = 0
         a.body.rotation.set(0.08 + work * 0.04 * Math.sin(u), work * 0.26 * Math.sin(u * 0.5), 0)
         a.limbs.forEach((l, j) => (l.rotation.x = j % 2 ? 0 : -0.95 + work * 0.32 * Math.cos(u + j * 0.95)))
@@ -4112,6 +4166,7 @@ function* streetLife(scene, lanes) {
         for (const [m, inst] of pieces) inst.setMatrixAt(n, m.matrixWorld)
         n++, sold++
       }
+      if (own) { own.end(); continue }
       a.body.rotation.set(0, 0, 0)
       for (const [, inst] of pieces) {
         sendUsed(inst, n)
@@ -4189,6 +4244,7 @@ function* streetLife(scene, lanes) {
     },
     // Crowd figures drawn last frame (tests).
     get drawn() {
+      if (lively) return lively.drawn
       return crowd.reduce((n, c) => n + (c.pieces[0]?.[1].count || 0), 0)
     },
   }
