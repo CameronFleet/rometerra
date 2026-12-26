@@ -3241,6 +3241,7 @@ canvas.onpointermove = (e) => {
   selected = null
   tip.style.display = 'none'
   if (prev) {
+    storyPress?.move?.(x, y)
     const dx = x - prev[0],
       dy = y - prev[1]
     if (pointers.size > 1) {

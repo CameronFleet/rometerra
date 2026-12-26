@@ -244,7 +244,7 @@ export function runtime(host, stories, switches = {}) {
     if (result.exitOpening) host.exitOpening?.()
   }
   const skippable = c => c?.spec.skip && !visit?.retry && !replaying(s) && current(s, c.spec.id) && !bout && !film
-  const legacy = spec => spec.replaces.some(key => key === 'main' ? !!s.choice : key === 'nia' ? s.side?.nia === 2 :
+  const legacy = spec => spec.replaces.some(key => key === 'main' ? !!s.choice : key === 'nia' || key === 'rufus' ? s.side?.[key] === 2 :
     key === 'story0' ? s.tales?.[0] === 3 : key === 'bath' ? s.bath?.step >= 4 : s.quests?.[key]?.done)
   const canReplay = spec => spec.id !== 'post' && !replaying(s) && !bout && !film && (slot(spec.id) || legacy(spec))
   function replayStory(id, token) {
@@ -548,7 +548,9 @@ export function runtime(host, stories, switches = {}) {
     const from = pick(x, y)?.hit
     if (!from) return
     const owner = visit, fight = bout
-    return (x, y, drag, seconds) => {
+    // A world with a drag of its own also sees the finger on its way, in viewport pixels.
+    const move = !fight && owner.world?.drag && ((x, y) => { if (visit === owner && !bout && !film) guard(owner, () => owner.world.drag({ x, y })) })
+    return Object.assign((x, y, drag, seconds) => {
       if (visit !== owner || fight !== bout) return true
       const end = pick(x, y)
       if (!end) return true
@@ -569,7 +571,7 @@ export function runtime(host, stories, switches = {}) {
       }
       if (seconds >= .47) hit.held = seconds
       return dispatch(hit)
-    }
+    }, move && { move })
   }
   function tap(x, y) {
     if (bout && !bout.ring || !root.parent) return false
