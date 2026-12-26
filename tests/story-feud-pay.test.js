@@ -10,7 +10,7 @@ import { charter,posts,fee } from '../civic.js'
 import { dignitas,feudChapters,missing } from '../quests.js'
 import { quests as registry } from '../quests/index.js'
 import { feudStatus,rows } from '../journal.js'
-import { xpFor } from '../xp.js'
+import { level,xpFor } from '../xp.js'
 import { story } from '../stories/feud/story.js'
 import { actions,at,awards,end,fights,hauls,next,options,paths,tiersOf } from '../stories/feud/rules.js'
 import { boardFee } from '../stories/feud/wages.js'
@@ -33,7 +33,16 @@ function step(s,pick) {
   assert.ok(act(s,id,a.id,t,e).ok,a.id)
   assert.ok(!act(s,id,a.id,t,e).ok)
 }
-const finish = (s,pick)=>{ while (current(s,id)) step(s,pick) }
+// Plays to the end. Returns what the fees must have held on top of 25 denarii: his Streetwise at that moment, once for each fee.
+const finish = (s,pick)=>{
+  let bonus = 0
+  while (current(s,id)) {
+    const fee = (awards[current(s,id).id] || []).find(a=>a.key.startsWith('fee-'))
+    if (fee && !s.receipts.stories.paid['feud:'+fee.key]) bonus += level(s.xp.Streetwise)
+    step(s,pick)
+  }
+  return bonus
+}
 
 function old(index,{ board=false,choice=1 }={}) {
   const s = fresh()
@@ -90,7 +99,7 @@ test('all 97 old counts, with and without an open board: nothing lost, nothing t
     assert.equal(current(s,id).id,done>=7 ? 'crowd' : ['heels','shutter','wheel','strap','book','line','chock'][done],name)
     assert.deepEqual(s.watch,{ ...keep,board:null },name+' old record')
     assert.equal(feudTiers(s),done>=7 ? 12 : done===6 ? 11 : 2*done,name)
-    finish(s)
+    due.gold += finish(s)
     const now = wealth(s)
     assert.equal(now.gold,before.gold+due.gold,name+' gold')
     assert.deepEqual(now.xp,before.xp.map((v,i)=>v+due.xp[i]),name+' training')
@@ -273,4 +282,17 @@ test('old choices are honoured, new ones are free',()=>{
     assert.equal(s.quests['st-feud'].at,end)
   }
   assert.ok(at('crowd')<end && fights.length===3)
+})
+
+test('a trained courier is never paid less than by the seven old dispatches',()=>{
+  for (const lv of [1,5,20,60,99]) {
+    const a = old(0), b = old(0)
+    for (const s of [a,b]) { s.xp.Streetwise = xpFor(lv); s.gold = 1000 }
+    turn(false)
+    for (let i=0;i<7;i++) deliver(b)
+    turn(true)
+    begin(a,id)
+    while (current(a,id).at<at('crowd')) step(a)
+    assert.ok(a.gold>=b.gold,'level '+lv+': story '+a.gold+', dispatches '+b.gold)
+  }
 })
