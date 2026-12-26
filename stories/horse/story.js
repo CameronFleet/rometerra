@@ -17,7 +17,7 @@ export const places = {
   range:open('The straw men',[-336,-664],[-443,-826]),
   altar:open('Altar of Mars',[-230,-162],[-268,-226]),
   pens:open('The voting pens',[-168,-327],[-205,-394],.297),
-  path:open('The river path',[-324,-652],[-431,-818],Math.PI/2),
+  path:open('The river path',[-324,-652],[-452,-785],Math.PI/2),
   bank:open('The swimming course',[-391,-651],[-495,-818],Math.PI/2),
   bay:open('Rufus’s bay',[-375,-679],[-463,-802]),
   hall:large ? { name:'Cicero’s hall',...nearest(without(house,0,12)),yaw:house.yaw+Math.PI/2,radius:1.5 } :
