@@ -6,6 +6,7 @@ import { turf } from '../world.js'
 import { elevation } from '../geography.js'
 import { deck } from '../landmarks.js'
 import { slopeAt } from '../stairs.js'
+import { lift } from '../viae.js'
 import { fightMarks } from '../fight-marks.js'
 import { person } from '../art.js'
 import { street } from '../stories/switch.js'
@@ -42,6 +43,7 @@ test('fights: whoever is fought, the red and the gold ring are drawn on the grou
     g.updateMatrixWorld(true)
     near('the man', g.matrixWorld.elements[13])
     marks.cast(0, { x, z, sh: 'circle', r: 2, a: 0, start: 0, ms: 1000 })
+for (const [u, w] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const h = lift(x + u, z + w); if (h < 0.2 && scene.children[0].position.y < h + 0.05) wrong.push(name + ': the red lies under the footway') }
     near('the red', scene.children[0].position.y + elevation(x, z))
     scene.traverse((m) => m.isMesh && m.frustumCulled && wrong.push(name + ': three may leave the red out'))
     marks.boom(0)

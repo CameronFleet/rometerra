@@ -5,9 +5,7 @@
 //   marks.frame(q) each frame; marks.clear()
 import * as T from 'three'
 import { paintTele, teleProgress, dropTele } from './boss.js'
-import { elevation as hill } from './geography.js'
-import { deck } from './landmarks.js'
-import { slopeAt } from './stairs.js'
+import { lift, HEIGHT } from './viae.js'
 import { inShape } from './foes.js'
 import { isOpen, shapesOf, OPEN } from './arena.js'
 
@@ -85,13 +83,19 @@ export function fightMarks(scene) {
     dropTele(g)
     teles.delete(key)
   }
-  // Above the bare hill: a stair or a floor. (The hill itself is added when they are drawn: landscape.js relief.)
-  const above = (x, z) => { const stair = slopeAt(x, z); return stair ? stair.y - hill(x, z) : deck(x, z) }
+  // Above the bare hill: a stair, a floor, or the slabs of a footway (14 cm; also when one only runs through the red: it would swallow
+  // that part). The hill itself is added when they are drawn: landscape.js relief.
+  const above = (x, z, r = 1) => {
+    const here = lift(x, z)
+    if (here >= HEIGHT.side) return here
+    for (const d of [r / 2, r]) for (let a = 0; a < 8; a++) if (Math.abs(lift(x + d * Math.cos((a * Math.PI) / 4), z + d * Math.sin((a * Math.PI) / 4)) - HEIGHT.side) < 0.01) return HEIGHT.side
+    return here
+  }
   return {
     cast(key, tele) {
       boom(key)
       const holder = new T.Group()
-      holder.position.y = above(tele.x, tele.z) + 0.09
+      holder.position.y = above(tele.x, tele.z, tele.r) + 0.09
       scene.add(holder)
       paintTele(holder, tele, { x: 0, z: 0 })
       holder.traverse((m) => (m.frustumCulled = false)) // (three judges by where it lies before the hill is added, and left the red out on every hill)
