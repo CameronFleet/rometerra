@@ -208,7 +208,7 @@ export const text = {
     lessons: {
       walk: { hint: 'Tap the street to walk', say: ['narrator', 'Flavia’s office is past the fountain. Couriers who dawdle get paid like poets.'] },
       map: { hint: 'Tap open ground on the minimap', say: ['narrator', 'I kept the city in my head. The little map was for days my head was full.'] },
-      talk: { hint: 'Speak to Flavia · tap Go', say: ['flavia', 'Twelve letters, twelve doors, back before the lamps. Purse inside your tunic. The Forum is short of money this week.'] },
+      talk: { hint: 'Speak to Flavia', say: ['flavia', 'Twelve letters, twelve doors, back before the lamps. Purse inside your tunic. The Forum is short of money this week.'] },
       fight: { hint: 'Tap Train to face a pickpocket', say: ['cutpurse', 'That satchel looks heavy. Let me carry it for you. Somewhere else.'] },
       eat: { hint: 'Inventory → Flatbread → Eat', say: ['flavia', 'Eat something. A courier who faints on the Sacred Way delivers nothing but himself.'] },
       equip: { hint: 'Equipment → Shield → Painted parma', say: ['flavia', 'Take the parma. It was my brother’s. He said it stopped everything except bad news.'] },

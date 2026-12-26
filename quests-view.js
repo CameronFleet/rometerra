@@ -505,6 +505,7 @@ export function questsStage(s, view, deps) {
     return true
   }
   // A long Go: walk (the default) or hire a litter for a denarius or two.
+  const step = () => { const q = followed(s, reg); return q && Q.current(s, q.id, reg) }
   function goTo(id, litter = false) {
     const step = Q.current(s, id, reg)
     const dest = placeOf(step)
@@ -858,6 +859,7 @@ export function questsStage(s, view, deps) {
     next,
     onward,
     followed: () => followed(s, reg),
+    step,
     card: showCard,
     placeName: () => placeLabel(p),
     // quest-skip.js: whatever the quest has open (a fight, a game, a film, a page) is put away; nothing is won or lost.

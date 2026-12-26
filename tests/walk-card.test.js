@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { metresLeft, pickedPlace, walkCard, walkHtml, walkRange } from '../walk-card.js'
+import { pickedPlace, walkCard, walkHtml, walkRange } from '../walk-card.js'
 const pantheon = { key: 'site:pantheon', name: 'Pantheon', x: -100, z: -300 }, flavia = { x: 5, z: 4, name: 'Flavia' }
 test('what is picked: a place, open ground, or the quest itself', () => {
   assert.deepEqual(pickedPlace(pantheon, flavia), { x: -100, z: -300, name: 'Pantheon' })
@@ -12,30 +12,27 @@ test('what is picked: a place, open ground, or the quest itself', () => {
   assert.equal(pickedPlace(pantheon, null).name, 'Pantheon', 'a step without a place')
   assert.equal(pickedPlace(undefined, flavia), null)
 })
-test('the card names the place while he walks, and is the quest’s again however the walk ends', () => {
-  const w = walkCard(), to = pickedPlace(pantheon, flavia)
-  assert.equal(w.now([{ x: 1, z: 1 }]), null, 'a walk of the quest')
+test('the mark stays until he gets there or puts it away', () => {
+  const w = walkCard(), to = pickedPlace(pantheon, flavia), far = { x: 1, z: 1 }
+  assert.equal(w.now(far), null)
   w.pick(to)
-  assert.equal(w.now([{ x: 1, z: 1 }]), to)
-  assert.equal(w.now([]), null, 'arrived')
-  assert.equal(w.now([{ x: 1, z: 1 }]), null, 'and the next walk is not to there')
+  assert.equal(w.now(far), to)
+  assert.equal(w.now({ x: -100, z: -290 }), to, 'ten metres off')
+  assert.equal(w.now({ x: -100, z: -298 }), null, 'arrived')
+  assert.equal(w.now(far), null, 'and it does not come back')
   w.pick(to)
   w.clear()
-  assert.equal(w.now([{ x: 1, z: 1 }]), null, 'stopped')
+  assert.equal(w.now(far), null, 'put away')
 })
-test('the words, and a way that only gets shorter', () => {
+test('the words', () => {
   const to = pickedPlace({ ...pantheon, name: 'A <b> & "c"' })
   assert.ok(walkHtml(to).startsWith('<strong>A &#60;b&#62; &#38; &#34;c&#34;</strong>'))
   assert.ok(walkHtml(to).includes('id="range"'))
-  assert.equal(walkRange(210.4), '210 m to go')
-  // Round a corner the straight line grows at first; the way does not.
-  const path = [{ x: 0, z: 50 }, { x: 100, z: 50 }, { x: 100, z: 0 }]
-  assert.equal(metresLeft({ x: 0, z: 0 }, path), 200)
-  assert.equal(metresLeft({ x: 0, z: 40 }, path), 160)
-  assert.equal(metresLeft({ x: 0, z: 0 }, []), 0)
+  assert.equal(walkRange(210.4), '210 m')
 })
-test('main.js: every stop ends it, and a new walk stops the old one first', async () => {
-  const main = await readFile(new URL('../main.js', import.meta.url), 'utf8')
-  assert.match(main, /function stop\(\) \{[^}]*mapWalk\.clear\(\)/)
-  assert.match(main, /function travel\(dest, key = null\) \{[^}]*?\n  stop\(\)/)
+test('main.js: a button marks, a tap on the street walks; and nothing says Go', async () => {
+  const read = (f) => readFile(new URL('../' + f, import.meta.url), 'utf8'), main = await read('main.js')
+  assert.match(main, /function travel\(dest, key = null\) \{[^}]*?\n  if \(marks\(dest\)\) return\n[^}]*?\n  stop\(\)/)
+  assert.ok(!/function stop\(\) \{[^}]*mapWalk/.test(main), 'the stick does not take the mark away')
+  for (const f of ['main.js', 'journal.js', 'errands-view.js', 'map.js', 'index.html']) assert.ok(!/btn\('Go'|>Go<|Take me there|Walk there|\btap Go\b/i.test(await read(f)), f)
 })

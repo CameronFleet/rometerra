@@ -185,7 +185,7 @@ export function journal(ctx) {
     const past = beats.slice(0, s.legion?.at?.beat || 0)
     return (
       '<h3>The drill</h3>' + (past.length ? '<p>✓ ' + past.map((b) => esc(b.name)).join(' · ✓ ') + '</p>' : '') + '<p>' + esc(nextStep(s)) + '</p>' +
-      actions(btn('Walk there', 'walk legion') + btn('On the map', 'questmap legion') + (s.focus === 'legion' && isTracked(s) ? btn('Untrack', 'untrack') : btn('Track', 'follow legion')))
+      actions(btn('On the map', 'questmap legion') + (s.focus === 'legion' && isTracked(s) ? btn('Untrack', 'untrack') : btn('Track', 'follow legion')))
     )
   }
   function quest(q) {
@@ -195,7 +195,7 @@ export function journal(ctx) {
     const map = btn('Map', 'm1 map ' + q.id), pay = pays(view(s, reg)[q.id])
     if (status !== 'done') out += (about(q) ? '<p class="jv">' + esc(about(q)) + '</p>' : '') + (pay ? '<p class="jpay"><b>Pays</b> ' + esc(pay) + '</p>' : '')
     if (status === 'active') {
-      out += next('Next:', ctx.hintOf(q, step), lesson ? '' : placeLine(step)) + three(btn('Go', 'm1 golog ' + q.id, true), !lesson && placeOf(step) && step.type !== 'card' ? map : '', tracked(s, q.id) ? btn('Untrack', 'untrack') : btn('Track', 'm1 follow ' + q.id))
+      out += next('Next:', ctx.hintOf(q, step), lesson ? '' : placeLine(step)) + three(step.type === 'card' || lesson ? btn('Continue', 'm1 golog ' + q.id, true) : '', !lesson && placeOf(step) && step.type !== 'card' ? map : '', tracked(s, q.id) ? btn('Untrack', 'untrack') : btn('Track', 'm1 follow ' + q.id, step.type !== 'card' && !lesson))
       out += steps(ctx.stepLines(q))
     } else if (status === 'done') {
       const close = [Q.closeText(s, q)].find((t) => !Q.commentarii(s, reg).some((x) => x.id === q.id && x.text.includes(t))) // (some quests close with the words of his journal)
@@ -212,7 +212,7 @@ export function journal(ctx) {
     const status = feudStatus(s), m = mission(s), F = ctx.feud(), by = unlockedBy('feud', reg)
     let out = head(status, Q.resting(s, FEUD) ? 'Courier posts' : 'The Feud', [by && series[by.series]?.name, { active: 'In progress', ready: 'Ready', locked: 'Locked', done: 'Done' }[status], m ? 'Part ' + (m.chapter + 1) + ' of ' + chapters.length : ''])
     if (status === 'locked') out += '<h3>What it needs</h3><ul class="reqs"><li class="no"><i aria-hidden="true">✕</i>Finish ' + esc(by.name) + '</li></ul>'
-    else if (m) out += next('Next:', m.name, placeLine({ at: m.site })) + three(btn('Go', F.go, true), btn('Map', 'm1 map ' + FEUD), tracked(s, FEUD) ? btn('Untrack', 'untrack') : btn('Track', 'track watch')) + F.supplies
+    else if (m) out += next('Next:', m.name, placeLine({ at: m.site })) + three(s.watch.board ? btn('Play', F.go, true) : '', btn('Map', 'm1 map ' + FEUD), tracked(s, FEUD) ? btn('Untrack', 'untrack') : btn('Track', 'track watch')) + F.supplies
     else if (!Q.resting(s, FEUD)) out += '<p class="jv">' + F.over + '</p>'
     if (status !== 'locked' && (s.watch.index || !Q.resting(s, FEUD))) {
       const past = Array.from({ length: s.watch.index }, (_, i) => dispatch({ watch: { index: i } }).name)

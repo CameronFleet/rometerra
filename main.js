@@ -15,7 +15,8 @@ import { speak } from './conversation.js'
 import { purse } from './presentation.js' // M1 hook
 import { laboratory, badge } from './testing.js'
 import { questSkip, phoneThings, begun } from './quest-skip.js'
-import { walkCard, pickedPlace, walkHtml, walkRange, metresLeft } from './walk-card.js'
+import { walkCard, pickedPlace, walkHtml, walkRange } from './walk-card.js'
+import { lookAhead } from './movement.js'
 import { journey, cancelPath, radarWidth, resizeGesture, radarZoom, clampZoom } from './roads.js'
 import { showKit } from './preview.js'
 import { discard, pickup, expire, quantity } from './satchel.js'
@@ -239,7 +240,7 @@ function shopSync() {
 }
 let planned = null
 let repeat = null
-const mapWalk = walkCard() // the place picked on the map that he is walking to
+const mapWalk = walkCard() // the place he has marked
 let path = [],
   pending = null,
   selected = null,
@@ -545,12 +546,37 @@ health.id = 'health' // a round orb: the red in it falls with his health, the ri
 health.setAttribute('role', 'img')
 document.body.append(health)
 let inMelee = false
+// What the button on the line over the bottom bar does here and now; '' when there is nothing to do on this spot: then the pin and the arrow
+// show the way, and he walks (no "Go": Cameron, 26 Dec 2026). (__go: the play tools still press it to walk.)
+const SPOT = 9
+const verbs = { talk: 'Talk', gather: 'Gather', craft: 'Make', trade: 'Trade' }
+function onSpot() {
+  const far = globalThis.__go ? 'Go' : ''
+  if (stories?.goal) return pickedWay() ? '' : stories.line?.[2] === 'Go' ? far : stories.line?.[2] || ''
+  if (pickedWay()) return ''
+  const by = (at) => !!at && Number.isFinite(at.x) && !leg(p, at) && distance(p, at) < SPOT
+  const lesson = isTracked(s) && lessonFor(s)
+  if (first.live()) return 'Start'
+  if (lesson) return lesson[0] === 'fight' ? 'Train' : !lesson[3] ? 'Help' : by(sites[lesson[3]]) ? 'Talk' : far
+  if (!isTracked(s) || courseGate()) return courseGate() ? far : ''
+  if (!s.focus && !s.errand && s.track === 'watch' && s.watch.board) return 'Play'
+  const quest = followedQuest(s)
+  if (quest) {
+    const at = questGoal(s), step = m1.step()
+    return !at || step?.type === 'card' ? 'Continue' : by(at) ? (step?.type === 'talk' ? 'Talk' : step?.type === 'reach' ? '' : 'Begin') : far
+  }
+  const at = realGoal()
+  return by(at) ? (s.errand ? verbs[at.type] || 'Hand over' : verbs[at.type] || 'Talk') : far
+}
+let shownSpot = null
+// On the way to the next step of what he follows he doesn't tire.
+const stride = () => ((stories?.goal || (isTracked(s) && questGoal(s))) && !inFight() ? Math.max(1, sk.pace()) : sk.pace())
 function meleeAction() {
   const el = $('#advance')
   inMelee = !!patrol.fighting
   $('#fieldEat').hidden = !inMelee
   el.dataset.act = 'advance'
-  el.textContent = !s.errand && s.track === 'watch' && s.watch.board ? 'Play' : 'Go'
+  el.textContent = onSpot()
   el.title = questTip(s) || direction() // M1 hook: the Go tooltip names the followed quest's step
 }
 function vitals() {
@@ -724,7 +750,7 @@ function sizeMap(n = s.radar) {
   document.body.style.setProperty('--mapH', Math.round(width * 0.65) + 'px')
   mini.width = Math.max(480, Math.round(width * 2))
   mini.height = Math.round(mini.width * 0.65)
-  if (playing) draw(mini, p, PLAN ? view.faces : view.yaw, currentGoal(), path, false, s, view.people)
+  if (playing) draw(mini, p, PLAN ? view.faces : view.yaw, pickedWay() || currentGoal(), path, false, s, view.people)
   return logical
 }
 let grip
@@ -833,9 +859,15 @@ $('#radar').onclick = (e) => {
 }
 const bearingButton = $('#bearing')
 bearingButton.setAttribute('role', 'button')
-bearingButton.setAttribute('aria-label', 'Walk to objective')
-bearingButton.onclick = () => pickedWay() || followObjective() // (on a walk picked on the map it shows that place: he is on his way)
+bearingButton.setAttribute('aria-label', 'Show it on the map')
+bearingButton.onclick = () => showGoal()
+// The place the arrow points to, on the big map.
+function showGoal() {
+  const at = pickedWay() || currentGoal()
+  if (at) mapAct('questpin', at)
+}
 function followObjective() {
+  if (!onSpot()) return showGoal()
   if (stories?.advance()) return
   if (lessonFor(s)) return guideLesson()
   const goal = realGoal()
@@ -926,7 +958,7 @@ function announce(start) {
   if (quest) {
     const goal = questGoal(s)
     if (!goal) return
-    return dispatch(el, '<small>' + (start ? 'New storyline' : 'Next step') + '</small><b>' + quest.name + '</b>Go to ' + goal.name, () => followedQuest(s) === quest && questGoal(s)?.name === goal.name)
+    return dispatch(el, '<small>' + (start ? 'New storyline' : 'Next step') + '</small><b>' + quest.name + '</b>' + goal.name, () => followedQuest(s) === quest && questGoal(s)?.name === goal.name)
   }
   dispatch(
     el,
@@ -938,7 +970,7 @@ function announce(start) {
         : 'Next step') +
     '</small><b>' +
     (trackedExtra(s)?.[0] || (s.errand ? jobs[s.errand][0] : task(s)[1])) +
-    '</b>Go to ' +
+    '</b>' +
     tracked.name,
   )
 }
@@ -977,7 +1009,7 @@ function dockLeft() {
   return r.width ? Math.min(innerWidth, r.left) : innerWidth
 }
 // The place picked on the map, while he walks there. The First Day's card keeps its lesson, a course its next gate.
-const pickedWay = () => ((lessonFor(s) && isTracked(s)) || courseGate() ? null : mapWalk.now(path))
+const pickedWay = () => (courseGate() ? null : mapWalk.now(p))
 let headed = null // what the card shows now
 // The quest's line over the bottom bar (quest-pill.js).
 const pill = pillClock()
@@ -993,12 +1025,24 @@ function pillSync() {
     el.hidden = !state
     $('#quest').setAttribute('aria-expanded', String(state === 'open'))
   }
-  const tracked = !!stories?.goal || isTracked(s)
+  const tracked = !!stories?.goal || isTracked(s) || !!headed
+  $('#untrack').textContent = headed ? 'Clear' : 'Untrack'
   if ($('#untrack').hidden === tracked) $('#untrack').hidden = !tracked
+}
+// Inside a building the arrow shows the way he has to walk, so the door comes first, and only then the place itself.
+let outWay = null
+function wayOut(goal) {
+  if (!view.place && !s.bath.inside || distance(p, goal) < 14) return (outWay = null)
+  const now = performance.now()
+  if (!outWay || Math.hypot(outWay.x - goal.x, outWay.z - goal.z) > 2 || (now - outWay.t > 1500 && distance(p, outWay.from) > 3)) {
+    const way = journey(p, goal, view.yaw) || []
+    outWay = { x: goal.x, z: goal.z, t: now, from: { x: p.x, z: p.z }, at: way.length ? lookAhead(p, way, 9) : null }
+  }
+  return outWay.at
 }
 function guidance() {
   const to = pickedWay()
-  if (to !== headed) hud()
+  if (to !== headed || (playing && onSpot() !== shownSpot)) (shownSpot = onSpot()), hud()
   pillSync()
   if (lend.active() || (!to && (!currentGoal() || (!stories?.goal && isTracked(s) && !lessonFor(s) && questIdle(s))))) return ($('#bearing').hidden = true), $('#range') && ($('#range').textContent = '') // M1 hook: a page step has no place; and no arrow over his hands while he lends one
   const goal = to || currentGoal(),
@@ -1008,7 +1052,7 @@ function guidance() {
     if (clue.textContent !== text) clue.textContent = text
   }
   const range = $('#range'),
-    d = to ? metresLeft(p, path) : distance(goal, p),
+    d = distance(goal, p),
     marker = $('#bearing')
   if (range) {
     const text = to ? walkRange(d) : Math.round(d) + ' m · ' + goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z))
@@ -1016,7 +1060,7 @@ function guidance() {
   }
   marker.hidden = !!((!to && !stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6 || lend.active())
   if (marker.hidden) return
-  const [x, y, z] = view.screen(goal, goal.inspect ? 1.2 : 3.6)
+  const out = wayOut(goal), [x, y, z] = view.screen(out || goal, out ? 1.6 : goal.inspect ? 1.2 : 3.6)
   const cx = innerWidth / 2,
     cy = innerHeight / 2
   const behind = z > 1 || z < 0
@@ -1150,7 +1194,7 @@ function hud() {
   headed = pickedWay()
   if (headed) $('#quest').innerHTML = walkHtml(headed)
   guide(active)
-  const lesson = isTracked(s) && !parked() && lessonFor(s)
+  const lesson = !headed && isTracked(s) && !parked() && lessonFor(s)
   if (lesson) {
     const hint =
       s.intro === 5 && !s.kit.owned.includes('parma')
@@ -1160,15 +1204,16 @@ function hud() {
           : lesson[1]
     $('#quest').innerHTML =
       '<strong><em>First Day in Rome · </em>' + lessonNumber(s) + '/' + lessonCount + '</strong><span>' + clicks(hint) + '</span>'
-    $('#advance').textContent = lesson[0] === 'fight' ? 'Train' : lesson[3] ? 'Go' : 'Help'
+    $('#advance').textContent = onSpot()
   }
-  if (isTracked(s) && parked()) {
+  if (!headed && isTracked(s) && parked()) {
     const el = $('#quest'), [name, step] = first.title
     el.innerHTML = '<strong></strong><span></span>'
     el.firstChild.textContent = name
     el.lastChild.textContent = step
-    $('#advance').textContent = 'Go'
+    $('#advance').textContent = onSpot()
   }
+  $('#advance').hidden = !$('#advance').textContent
   $('#trail').classList.toggle('lesson', !!lesson)
   pillSync()
   // Nothing tracked, and the First Day not over: a dot on Quests, where it can be tracked again.
@@ -1202,7 +1247,8 @@ function hud() {
   document.body.toggleAttribute('data-story-line', !!stories?.goal)
   if (stories?.goal) {
     $('#storySkip').dataset.act = 'storySkip ' + stories.skipId
-    stories.strip($('#quest'), $('#advance'))
+    if (!headed) stories.strip($('#quest'), $('#advance'))
+    $('#advance').hidden = !($('#advance').textContent = onSpot())
     $('#questNow').textContent = 'Map'
     $('#questNow').setAttribute('aria-label', 'Show it on the map')
   }
@@ -1491,7 +1537,7 @@ function grandCard(el, n) {
   if (!e || e.act === 'waypoint') waypoint = { x: n.x, z: n.z }
   const line = e ? cardLine(e) : ''
   el.innerHTML = '<button class="mcX" data-act="mapclear" aria-label="Close this card">×</button><strong>' + (e ? e.name : 'Open ground') + '</strong>' + (line ? '<p>' + line + '</p>' : '') +
-    '<small>' + (e ? (e.sub && e.sub !== 'Landmark' ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small>' + btn('Take me there', e && e.act !== 'waypoint' ? e.act : 'waypoint', true) +
+    '<small>' + (e ? (e.sub && e.sub !== 'Landmark' ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small>' + btn('Show the way', e && e.act !== 'waypoint' ? e.act : 'waypoint', true) +
     (e?.key === 'go:circus' ? btn(race.doorWord(), 'circus door', true) : '') // races
 }
 function mapFilters() {
@@ -1537,7 +1583,7 @@ function mapList() {
         .map(
           (e) =>
             '<div class="mrow' + (cityMap.selected?.key === e.key ? ' sel' : '') + (e.aggressive ? ' hostile' : '') + '" data-key="' + e.key + '"><button class="mname" data-act="mapfocus ' + e.key + '"><span>' + e.name + '<small>' + (e.sub ? e.sub + ' · ' : '') + metres(e) + '</small></span></button>' +
-            '<button class="mgo" data-act="' + walkAct(e) + '" aria-label="Walk to ' + e.name.replace(/"/g, '') + '">Walk</button></div>',
+            '<button class="mgo" data-act="' + walkAct(e) + '" aria-label="Show the way to ' + e.name.replace(/"/g, '') + '">Pin</button></div>',
         )
         .join('') +
       (group.length > capped.length ? '<p class="more">' + (group.length - capped.length) + ' more · search or zoom in</p>' : '')
@@ -1565,7 +1611,7 @@ function mapCard(n) {
     '<div class="mcInfo">' + mapDot(e ? e.f : 'landmark') + '<div><strong>' + (e ? e.name : 'Open ground') + '</strong><small>' +
     (e ? (e.sub ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small></div>' +
     '<button class="mcX" data-act="mapclear" aria-label="Clear selection">×</button></div>' +
-    btn((e ? 'Walk there' : 'Walk here') + ' ↗', e ? walkAct(e) : 'waypoint', true)
+    btn('Show the way', e ? walkAct(e) : 'waypoint', true)
 }
 function mapSync() {
   mapFilters()
@@ -1602,7 +1648,7 @@ function mountMap() {
   document.body.classList.add('mapOpen')
   const el = $('#city')
   cityMap = cityChart(el, {
-    data: () => ({ state: s, goal: !stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal(), p, angle: PLAN ? view.faces : view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
+    data: () => ({ state: s, goal: pickedWay() || (!stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3] ? null : currentGoal()), p, angle: PLAN ? view.faces : view.yaw, path, others: mp.others(), only: mapShort() ? dayOnly : null, way: (dest) => sk.plan(dest) || journey(p, dest, view.yaw) }),
     filtersOn: () => (grand() ? grandOn() : mapOn),
     solo: () => mapSolo,
     pick: (n) => {
@@ -2250,7 +2296,6 @@ function talk(n) {
 }
 function stop() {
   patrol.clear()
-  mapWalk.clear()
   planned = null
   document.body.classList.remove('moving')
   repeat = null
@@ -2261,8 +2306,23 @@ function stop() {
 }
 // The bigger city's map opens on a walk without ending it: he waits while he looks, and walks on when it shuts.
 const walksOn = (name) => name === 'Map' && grand() && path.length > 0 && !work && !patrol.target
+// A button never walks him away: what it would have walked to is marked instead, and he goes there himself. A tap on the street, a few steps to
+// somebody beside him, a fight and the games' own steps are walks as ever.
+let pressed = false
+function marks(dest) {
+  if (!dest || globalThis.__go || !(pressed || dest.mark) || dest.sand || dest.shortcut || page === 'inspect' || inFight() || patrol.target) return false
+  const at = Number.isFinite(dest.x) ? dest : null
+  if (!at || (!leg(p, at) && distance(p, at) <= SPOT + 3)) return false
+  close()
+  const goal = currentGoal(), to = pickedPlace({ x: at.x, z: at.z, name: at.name || sites[at.id]?.name || (at.item && items[at.item]?.[0]) }, goal, 'Marked place')
+  mapWalk.pick(to)
+  pill.step()
+  hud()
+  return true
+}
 function travel(dest, key = null) {
   if (crossing || about.riding) return // M3
+  if (marks(dest)) return
   if (sand.holds(dest)) return // games: the gate is shut until the bout is over
   if (dest && balnea.holds()) return // (in a game at the baths)
   close()
@@ -2609,12 +2669,13 @@ function act(value) {
     return stories?.pause()
   }
   if (a === 'storyReplay') return stories?.replayStory(k, extra)
-  if (a === 'storyContact') return stories?.contact(k)
+  if (a === 'storyContact') return mapWalk.clear(), globalThis.__go ? stories?.contact(k) : stories?.track(k)
   if (a === 'storyTrack') return stories?.track(k)
   if (a === 'storySkip') return stories?.skipStory(k, extra)
   if (a === 'storyStart') return stories?.start(k)
   if (a === 'storyChoice') return stories?.choice(k)
   if (a === 'advance' && stories?.advance()) return
+  if (a === 'untrack' && pickedWay()) return mapWalk.clear(), hud()
   if (stories?.goal && (a === 'untrack' || choosesQuest(a, k))) {
     stories.pause()
     if (a === 'untrack') return
@@ -2629,12 +2690,14 @@ function act(value) {
     return notify('Untracked · Track it again under ' + (s.focus?.startsWith('q:') || s.focus === 'legion' || (!s.focus && !s.errand && s.track === 'watch') ? 'Quests' : 'Errands, on the map'))
   }
   if (a === 'pill') return pill.tap(), pillSync()
+  if (choosesQuest(a, k) || ['storyTrack', 'storyStart', 'accept'].includes(a)) mapWalk.clear() // (a quest he chooses has its own pin)
   if (choosesQuest(a, k) && retrack(s)) pill.step()
   if (a === 'm1' && k === 'golog' && extra === 'prologue' && lessonFor(s) && lessonFor(s)[0] !== 'track') return close(), save(), hud(), guideLesson()
   if (a === 'train') {
     close()
     return teach('talk')
   }
+  if (a === 'advance' && !onSpot()) return showGoal()
   if (a === 'advance' && lessonFor(s)) return guideLesson()
   if (a === 'legion' && legion.handle(k)) return // Round 13 legion hook
   if (a === 'circus') return race.act(k) // races
@@ -2670,7 +2733,7 @@ function act(value) {
     save()
     hud()
     close()
-    if (a === 'walk') act('advance')
+    if (a === 'walk' && onSpot()) act('advance')
     return
   }
   if (a === 'tale') {
@@ -3177,14 +3240,18 @@ document.addEventListener('click', (e) => {
     sound([392], 0.16)
   }
   if (b.dataset.act) {
-    // A walk that begins on the map's card or in its list goes to that place.
+    // What is marked from the map's card or its list keeps the map's own name.
     const n = page !== 'Map' ? null : b.closest('#destination') ? mapShown : b.dataset.act.startsWith('abroad ') ? { ...QUAYS.rome, name: ostiaText.quay.rome.to } : cityMap?.list.find((e) => e.key === b.closest('.mrow')?.dataset.key)
-    const to = pickedPlace(n, currentGoal()),
-      was = path
-    act(b.dataset.act)
-    if (to && path !== was && path.length) mapWalk.pick(to)
+    const to = pickedPlace(n, currentGoal()), was = mapWalk.now(p)
+    pressed = !/^(target|ride|take)\b/.test(b.dataset.act) && b.id !== 'advance'
+    try {
+      act(b.dataset.act)
+    } finally {
+      pressed = false
+    }
+    if (to && mapWalk.now(p) && mapWalk.now(p) !== was) mapWalk.pick(to), hud()
   }
-  if (b.dataset.go) travel(sites[b.dataset.go])
+  if (b.dataset.go) travel(sites[b.dataset.go]) // (somebody's name over his head, in the street)
 })
 let hold
 function examine(x, y) {
@@ -3573,7 +3640,7 @@ function steer(dt) {
   // The stick walks slower for a light push and runs when pushed to the rim.
   steerRun = keys ? held.has('shift') : reading.running
   const pace = keys || reading.running ? 1 : Math.max(0.45, Math.min(1, reading.magnitude / 0.86))
-  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? sk.pace() : 0.5 * pace) * sand.pace() * balnea.pace() // M2 hook: stamina; games: the kit he carries
+  const cruise = (s.gear.includes('sandals') ? 12.6 : 9.5) * (steerRun ? stride() : 0.5 * pace) * sand.pace() * balnea.pace() // M2 hook: stamina; games: the kit he carries
   steerSpeed = Math.min(cruise, steerSpeed + dt * 48)
   let q = step(p, dir, steerSpeed * dt, open)
   if (q && barred(p, q)) q = null // a great building's doors, shut until its room is there
@@ -3729,7 +3796,7 @@ function strideDistance(dt) {
   const cruise =
     (1 + 0.48 * Math.min(1, left / 100)) *
     (s.gear.includes('sandals') ? 12.6 : 9.5) *
-    (s.running ? sk.pace() : 0.48) * // M2 hook: stamina
+    (s.running ? stride() : 0.48) * // M2 hook: stamina
     sand.pace() * balnea.pace() // games: the kit he carries; the water
   strideSpeed = Math.min(cruise, strideSpeed + dt * 64, Math.sqrt(2 * 68 * left))
   return dt * strideSpeed
@@ -3981,7 +4048,7 @@ function loop(t) {
   const turned = PLAN ? +view.faces.toFixed(2) : view.yaw // the bigger city's marker points the way he faces
   const hash = [p.x, p.z, id, turned, path.length, Math.floor(t / 160), miniZoom, mp.hash()].join()
   if (hash !== mapState) {
-    draw(mini, p, PLAN ? view.faces : view.yaw, currentGoal(), path, false, s, view.people)
+    draw(mini, p, PLAN ? view.faces : view.yaw, pickedWay() || currentGoal(), path, false, s, view.people)
     mapState = hash
   }
   requestAnimationFrame(loop)
