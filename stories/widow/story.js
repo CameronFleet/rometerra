@@ -4,6 +4,8 @@ import { ink2Places } from '../../quests/ink-and-wax.js'
 import { actions, skip } from './rules.js'
 import { convert } from './convert.js'
 import * as wages from './wages.js'
+import { street } from '../switch.js'
+import { script } from './street.js'
 
 export const large = !!great.octavia
 const lot = kind => {
@@ -33,6 +35,7 @@ export const story = {
   start:{ contact:'clerk',place:'rostra',tease:'One widow buys everything. Who pays her?',line:'One widow buys everything. Find out who pays her.' },
   actors:{ clerk:{ name:'Treasury clerk',model:'scribe:treasury' } }, places, actions, skip,
   replaces:wages.replaces,wages,convert,
+  ...(street.widow && { street:script }),
   world:()=>import('./world.js'), revisit:{ place:'stage',load:()=>import('./world.js') },
-  files:['story','rules','convert','wages','world','set','cast','sale','rows','trunk','seal','farce','door','ending'].map(k=>'stories/widow/'+k+'.js')
+  files:['story','street','rules','convert','wages','world','set','cast','sale','rows','trunk','seal','farce','door','ending'].map(k=>'stories/widow/'+k+'.js')
 }
