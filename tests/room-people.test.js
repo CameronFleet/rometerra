@@ -10,7 +10,7 @@ globalThis.innerHeight ??= 659
 globalThis.document ??= { createElement: () => ({ getContext: () => any, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
 const text = await readFile(new URL('../stream-baked/index.json', import.meta.url), 'utf8').catch(() => null)
 test('everyone in a room has head, body, arms and legs', { skip: !text && 'nothing baked here' }, async () => {
-  const T = await import('three'), { city } = await import('../art.js'), { updateHouses } = await import('../houses-view.js'), { shops } = await import('../world.js')
+  const T = await import('three'), { city } = await import('../art.js'), { updateHouses } = await import('../houses-view.js'), { shops } = await import('../world.js'), { toWorld } = await import('../streetplan.js')
   const was = globalThis.fetch
   globalThis.fetch = async (u) => new Response(await readFile(new URL(u)))
   const { loadBaked, pieces } = await import('../stream-baked.js')
@@ -42,6 +42,12 @@ test('everyone in a room has head, body, arms and legs', { skip: !text && 'nothi
   for (const s of first.values()) {
     turn(s, s)
     whole(s, '(the first)')
+    { // He walks up to the counter, the lens behind him: whoever is beyond him stays, however near the picture's edge.
+      const [x, z] = toWorld(s, 0, 2), [X, Z] = toWorld(s, 0, 6)
+      lens.position.set(X, 3, Z)
+      for (let i = 0; i < 40; i++) life.update({ x, z }, 1, 0.03, false, false, () => true, lens)
+      whole(s, '(the first, before the counter)')
+    }
     turn(s, null)
     for (const m of peopleOf(s)) assert.ok(!m.visible || !m.parent.visible || m.position.z > 0, `${s.name}: still there after he left`)
     // Seen from 60 m down the street he stands at his counter's front, drawn in one piece, and half faded: just then the next room is made.

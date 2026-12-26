@@ -4006,7 +4006,9 @@ function* streetLife(scene, lanes) {
       inOne(a, false)
       a.body.getWorldPosition(loc)
       dot(loc.x, loc.z, job !== 'guest' && a.body.parent.userData.person ? 'shop' : undefined)
-      fadeFigure(a.body.parent, !intercept(loc.x, loc.z), dt)
+      // (Whoever stands beyond Lucius in a shop is in nobody's way: the keeper used to go as he stepped up to the counter, being near the picture's edge.)
+      const beyond = camera && a.body.parent.userData.person && Math.hypot(loc.x - camera.position.x, loc.z - camera.position.z) > Math.hypot(p.x - camera.position.x, p.z - camera.position.z)
+      fadeFigure(a.body.parent, beyond || !intercept(loc.x, loc.z), dt)
       const u = t * (job === 'scribe' ? 5 : 2.38) + x + z
       a.body.rotation.x = 0.13 + 0.13 * Math.sin(u)
       a.body.rotation.y = 0.26 * Math.sin(u * 0.5)
