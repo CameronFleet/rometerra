@@ -1,4 +1,4 @@
-import { box, c, group, basket, scoop, sack, tag, someone, arm, arms, grains, heap, shape, at, handAt, V, person } from './props.js'
+import { box, c, group, basket, scoop, sack, tag, someone, arm, arms, grains, heap, shape, at, handAt, V, person, brighten } from './props.js'
 import { acts, frame, mix, part } from './set.js'
 import { fight } from '../parts/fight.js'
 import { TorusGeometry, CylinderGeometry } from 'three'
@@ -16,6 +16,7 @@ export function measure(ctx,place) {
   const cominia = someone(root,'cominia',.05,-1,0), zoilus = someone(root,'zoilus',1.02,.5,-1.7), hero = person(root,'hero',-.95,.55)
   const loot = basket(root), measure = scoop(root), label = tag(root), cloth = box(root,0xd8b987,0,0,0,.34,.03,.3)
   const hers = heap(root,c.barley,-.24,.92,.1,.2,.55), leak = grains(root,26,.24,c.barley,.93,1,.05)
+  brighten(root)
   return acts(ctx,'scoop',view,[
     { name:'handle',pin:()=>at(loot,V(0,.62,.05)),line:'Catch his basket by the handle.',time:.8,sound:'snap',
       say:['Zoilus','I must’ve put the wrong thing in it.'] },
@@ -74,6 +75,7 @@ function goodbye(ctx,place) {
   const hero = person(root,'hero',-.55,.75), zoilus = someone(root,'zoilus',.75,.35,-1.2), cominia = someone(root,'cominia',.05,-.8,.2)
   const man = someone(root,'looter',1.5,-.9,1.5), loot = basket(root), pole = group(root,.25,.05,1.05)
   shape(pole,new CylinderGeometry(.035,.035,1.5,8),c.oak,0,0,0).rotation.z = 1.5
+  brighten(root)
   view.play = (s)=>{
     man.g.position.x = 1.3+1.4*s
     man.move(ctx.still?0:s,.03,!ctx.still)
