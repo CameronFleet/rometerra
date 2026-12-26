@@ -799,14 +799,14 @@ export function* createView(canvas, state) {
       if (parlour) {
         const now = key && castNow(at, key)
         if (now && Math.hypot(now.x - talkShot.x, now.z - talkShot.z) > 0.3 && Math.hypot(now.x - p.x, now.z - p.z) < 24 && !faceSeen(camera, camera.position, now, p, at)) {
-          frameRoom(now, p)
+          frameRoom(now, p, true)
           talkShot.at = at
           back = { pos: indoorPose.pos.clone(), quat: indoorPose.quat.clone(), left: 1, room: true }
         }
         return true
       }
       const own = [yaw, pitch, zoom]
-      if (frameRoom(spot, p)) {
+      if (frameRoom(spot, p, true)) {
         talkShot.at = at
         parlour = { own, age: 0, seen: false }
         back = { pos: indoorPose.pos.clone(), quat: indoorPose.quat.clone(), left: 1, room: true }
@@ -945,12 +945,12 @@ export function* createView(canvas, state) {
     else if (duo?.eye) back = 'pending'
     duo = null
   }
-  function frameRoom(n, p) {
+  function frameRoom(n, p, near = false) { // near: on the sand of the Colosseum too, for a story's talk
     duo = null
     talkShot = null
     const r = n && hallAt(p)
     const sep = n ? Math.hypot(n.x - p.x, n.z - p.z) : 0
-    if (!r || r.style === 'colosseum' || sep < 0.3 || sep > 9) return false
+    if (!r || (r.style === 'colosseum' && !near) || sep < 0.3 || sep > 9) return false
     const mid = { x: (p.x + n.x) / 2, z: (p.z + n.z) / 2 }
     const behind = Math.atan2(p.x - n.x, p.z - n.z)
     let best = null
@@ -964,7 +964,7 @@ export function* createView(canvas, state) {
     }
     const stretch = Math.max(1, Math.min(1.44, 1 / camera.aspect))
     const want = T.MathUtils.clamp(Math.min(sep * 1.1 + 2.8, (best.d - 0.4) / stretch), 2.6, 5.2)
-    const cap = r.type === 'shop' ? 3.5 : 8.6
+    const cap = r.type === 'shop' ? 3.5 : r.style === 'colosseum' ? 6.6 : 8.6
     ;[yaw, pitch, zoom] = [best.y, 0.36, (25 * want) / cap]
     vista = null
     room = r
