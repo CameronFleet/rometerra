@@ -10,5 +10,5 @@ export const on = {
   horse: false,
   baths: true,
   wall: true,
-  hands: false,
+  hands: true,
 }
