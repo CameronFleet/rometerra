@@ -208,6 +208,12 @@ function door(b, x, z, w = 0.8, h = 1.5) { // boards, two cross pieces, a frame
 const spade = (b, x, z, y = 1.35) => { b.limb([x, 0.3, z + 0.24], [x + 0.05, y, z + 0.04], 0.022, 0.022, PALE, 3); b.face([[x - 0.1, 0.02, z + 0.31], [x + 0.08, 0.02, z + 0.31], [x + 0.09, 0.34, z + 0.25], [x - 0.09, 0.34, z + 0.25]], IRON) }
 const rake = (b, x, z) => { b.limb([x, 0, z + 0.3], [x - 0.04, 1.5, z + 0.05], 0.022, 0.022, PALE, 3); b.box(x - 0.04, 1.5, z + 0.06, 0.42, 0.05, 0.05, OAK, 'fblrt'); for (const i of range(4)) b.limb([x - 0.2 + i * 0.11, 1.55, z + 0.06], [x - 0.2 + i * 0.11, 1.67, z + 0.1], 0.012, 0.008, OAK, 3) }
 const logs = (b, x, y, z, n, l, r = 0.095, rows = 3) => { for (const j of range(rows)) for (const i of range(n - (j % 2))) { const X = x + (i - (n - 1 - (j % 2)) / 2) * r * 2.05, k = 0.06 * flake(i, j); b.limb([X, y + r + j * r * 1.8, z - l / 2], [X, y + r + j * r * 1.8, z + l / 2 - k], r, r * (0.9 + 0.1 * flake(j, i)), b.jit(BARK, 0.14), 5, CUT) } }
+// The side away from the door, seen as often as the front: what stands or hangs there. z: how far back the wall is.
+const behind = (b, z, what) => b.at(0, 0, 0, () => {
+  if (what === 'poles') { for (const i of range(4)) b.limb([0.35 + i * 0.13, 0, z + 0.26 + 0.05 * (i % 2)], [0.5 + i * 0.1, 1.45 + 0.12 * (i % 2), z + 0.05], 0.028, 0.02, b.jit(PALE, 0.15), 3); crate(b, -0.65, 0, z + 0.24, 0.6, 0.36, 0.36, 0.06); basket(b, -0.05, 0, z + 0.22, 0.19, 0.22) }
+  if (what === 'jars') { for (const i of range(3)) amphora(b, -0.85 + i * 0.36, z + 0.24, 0.72 + 0.05 * (i % 2), [CLAY, CLAY2][i % 2], (i - 1) * 0.05); b.box(0.62, 0.85, z + 0.02, 0.5, 0.42, 0.05, OAK, 'flrtd'); b.face([[0.43, 0.91, z + 0.05], [0.81, 0.91, z + 0.05], [0.81, 1.21, z + 0.05], [0.43, 1.21, z + 0.05]], DARK) }
+  if (what === 'logs') { for (const j of range(3)) for (const i of range(5 - j)) b.limb([-1.0 + i * 0.2 + j * 0.1, 0.1 + j * 0.17, z + 0.02], [-1.0 + i * 0.2 + j * 0.1, 0.1 + j * 0.17, z + 0.38 - 0.05 * flake(i, j)], 0.098, 0.095, b.jit(BARK, 0.14), 5, CUT); b.limb([0.2, 0, z + 0.02], [0.2, 1.5, z + 0.02], 0.06, 0.055, OAK, 4); spade(b, 0.75, z, 1.2) }
+}, PI)
 const sheds = {
   tiled: [(b) => { // board walls under one slope of tiles
     const H = 1.78
@@ -215,7 +221,7 @@ const sheds = {
     for (const s of both) for (const i of range(4)) { const y = 0.02 + (H * i) / 4, z = 0.97 - 0.004 * i; b.face([[s * 1.25, y, z], [s * 1.25, y, -0.97], [s * 1.25, y + H / 4, -0.97], [s * 1.25, y + H / 4, z]], b.jit(PLANK, 0.1), i ? null : [0.72, 0.72, 0.95, 0.95]) }
     for (const s of both) b.face([[s * 1.25, H - 0.02, 0.97], [s * 1.25, H - 0.02, -0.97], [s * 1.25, H + 0.4, -0.97]], PLANK, [0.8, 0.8, 0.8]), b.box(s * 1.24, 0, 0.96, 0.12, H, 0.12, OAK, 'flrb'), b.box(s * 1.24, 0, -0.96, 0.12, H + 0.38, 0.12, OAK, 'blrf')
     b.box(0, 0, -0.97, 2.5, H + 0.38, 0.02, b.jit(PLANK), 'b', 0.75); tiles(b, 1.45, H - 0.02, 1.25, H + 0.46, -1.15); b.box(0, H - 0.1, 1.2, 2.86, 0.08, 0.08, OAK, 'fblrd')
-    door(b, -0.35, 0.98); spade(b, 0.62, 0.97); rake(b, 0.95, 0.97); basket(b, 0.4, 0, 1.18, 0.17, 0.2, [0xb06a3a, 0xc7843f], 0.06)
+    behind(b, 0.98, 'poles'); door(b, -0.35, 0.98); spade(b, 0.62, 0.97); rake(b, 0.95, 0.97); basket(b, 0.4, 0, 1.18, 0.17, 0.2, [0xb06a3a, 0xc7843f], 0.06)
     b.at(1.27, 0, -0.2, () => { amphora(b, -0.35, 0.22, 0.75, CLAY); amphora(b, 0, 0.24, 0.8, CLAY2, 0.05) }, PI / 2)
   }, farShed(PLANK, TILE)],
   stone: [(b) => { // rough tufa under a small gable, a shuttered opening
@@ -224,7 +230,7 @@ const sheds = {
     for (const [i, s] of both.entries()) for (const j of range(4)) { const y = (H * j) / 4, o = (j % 2) * 0.03, n = 4; for (const k of range(n)) { const x = -1.27 + (2.54 * k) / n + 0.01, X = x + 2.54 / n - 0.02; b.face([[x, y, s * (0.95 + o)], [X, y, s * (0.95 + o)], [X, y + H / 4 - 0.02, s * (0.95 + o)], [x, y + H / 4 - 0.02, s * (0.95 + o)]], b.jit([TUFA, TUFA2, 0xc3a87e][(j + k + i) % 3], 0.07), j ? null : [0.7, 0.7, 0.95, 0.95]) } }
     for (const s of both) { for (const j of range(4)) for (const k of range(2)) { const z = -0.96 + k * 0.96, y = (H * j) / 4; b.face([[s * 1.26, y, z + 0.01], [s * 1.26, y, z + 0.95], [s * 1.26, y + H / 4 - 0.02, z + 0.95], [s * 1.26, y + H / 4 - 0.02, z + 0.01]], b.jit([TUFA, 0xc3a87e, TUFA2][(j + k) % 3], 0.07), j ? null : [0.7, 0.7, 0.95, 0.95]) } b.face([[s * 1.26, H - 0.02, 0.98], [s * 1.26, H - 0.02, -0.98], [s * 1.26, H + 0.5, 0]], TUFA, [0.85, 0.85, 0.95]) }
     tiles(b, 1.45, H - 0.1, 1.25, H + 0.56, 0, 7); tiles(b, 1.45, H - 0.1, -1.25, H + 0.56, 0, 7); b.limb([-1.47, H + 0.58, 0], [1.47, H + 0.58, 0], 0.09, 0.09, TILE2, 5, TILE)
-    door(b, 0.3, 0.98, 0.76, 1.42); b.box(-0.68, 0.85, 0.99, 0.5, 0.45, 0.05, OAK, 'flrtd'); for (const i of range(3)) b.face([[-0.88 + i * 0.14, 0.89, 1.03], [-0.77 + i * 0.14, 0.89, 1.03], [-0.77 + i * 0.14, 1.26, 1.03], [-0.88 + i * 0.14, 1.26, 1.03]], DARK)
+    behind(b, 0.98, 'jars'); door(b, 0.3, 0.98, 0.76, 1.42); b.box(-0.68, 0.85, 0.99, 0.5, 0.45, 0.05, OAK, 'flrtd'); for (const i of range(3)) b.face([[-0.88 + i * 0.14, 0.89, 1.03], [-0.77 + i * 0.14, 0.89, 1.03], [-0.77 + i * 0.14, 1.26, 1.03], [-0.88 + i * 0.14, 1.26, 1.03]], DARK)
     for (const s of both) b.limb([1.62, 0, 0.35 + s * 0.17], [1.3, 1.62, 0.35 + s * 0.15], 0.028, 0.028, PALE, 4); for (const i of range(5)) { const t = 0.12 + i * 0.18; b.limb([1.62 - 0.32 * t, 1.62 * t, 0.17], [1.62 - 0.32 * t, 1.62 * t, 0.53], 0.02, 0.02, PALE, 3) }
     b.lathe(-0.95, 0, 1.18, [[0.12, 0], [0.24, 0.2], [0.22, 0.42], [0.14, 0.52], [0.18, 0.58], [0, 0.46]], 7, [CLAY, CLAY, CLAY, 0xa5563a, DARK])
   }, farShed(TUFA, TILE, true, 1.7)],
@@ -233,7 +239,7 @@ const sheds = {
     for (const s of both) { for (const i of range(3)) { const x = -1.2 + i * 0.8; b.face([[x, 0, s * 0.93], [x + 0.8, 0, s * 0.93], [x + 0.8, H, s * 0.93], [x, H, s * 0.93]], b.jit(DAUB, 0.05), [0.68, 0.68, 1, 1]) } b.face([[s * 1.2, 0, 0.93], [s * 1.2, 0, -0.93], [s * 1.2, H, -0.93], [s * 1.2, H + 0.62, 0], [s * 1.2, H, 0.93]], DAUB, [0.68, 0.68, 0.95, 0.9, 0.95]); for (const z of both) b.limb([s * 1.2, 0, z * 0.93], [s * 1.2, H, z * 0.93], 0.075, 0.065, OAK, 5); b.limb([s * 1.23, 0.75, 0.93], [s * 1.23, 0.75, -0.93], 0.035, 0.035, OAK, 3) }
     for (const s of both) for (const [j, [y, z, Y, Z]] of [[H - 0.22, 1.34, H + 0.16, 0.86], [H + 0.1, 0.94, H + 0.5, 0.42], [H + 0.42, 0.5, H + 0.86, 0]].entries()) for (const i of range(6)) { const x = -1.5 + i * 0.5, o = 0.07 * flake(i, j + s); b.face([[x, y - o, s * (z + o * 0.6)], [x + 0.5, y - 0.07 * flake(i + 1, j + s), s * (z + o * 0.6)], [x + 0.5, Y, s * Z], [x, Y, s * Z]], b.jit(j % 2 ? STRAW2 : STRAW, 0.1), [0.82, 0.82, 1, 1]) }
     b.limb([-1.55, H + 0.85, 0], [1.55, H + 0.85, 0], 0.08, 0.08, STRAW2, 5, STRAW); for (const i of range(4)) for (const s of both) b.limb([-1.2 + i * 0.8, H + 0.97, -s * 0.06], [-1.2 + i * 0.8, H + 0.55, s * 0.46], 0.028, 0.028, OAK, 3)
-    b.face([[-0.75, 0, 0.945], [0, 0, 0.945], [0, 1.38, 0.945], [-0.75, 1.38, 0.945]], DARK, [0.55, 0.55, 0.4, 0.4]); b.at(-0.75, 0, 0.95, () => door(b, 0.36, 0, 0.68, 1.36), -0.55)
+    behind(b, 0.94, 'logs'); b.face([[-0.75, 0, 0.945], [0, 0, 0.945], [0, 1.38, 0.945], [-0.75, 1.38, 0.945]], DARK, [0.55, 0.55, 0.4, 0.4]); b.at(-0.75, 0, 0.95, () => door(b, 0.36, 0, 0.68, 1.36), -0.55)
     b.lathe(0.75, 0, 1.12, [[0.2, 0], [0.17, 0.34], [0, 0.34]], 7, [BARK, CUT]); b.limb([0.72, 0.4, 1.14], [1.02, 0.78, 1.02], 0.018, 0.02, PALE, 3); b.box(0.71, 0.33, 1.14, 0.06, 0.13, 0.17, IRON, 'fblrt'); logs(b, -1.62, 0, 0.1, 2, 0.8, 0.09, 3)
   }, farShed(DAUB, STRAW, true, 1.55)],
   wood: [(b) => { // open in front: posts, a roof of boards, split logs to the top, a bench of odds and ends
@@ -241,12 +247,12 @@ const sheds = {
     for (const i of range(5)) b.box(0, 0.05 + i * 0.4, -0.95, 2.44, 0.4, 0.04, b.jit(PLANK, 0.1), 'fb', 0.85); for (const s of both) for (const i of range(3)) b.box(s * 1.24, 0.05 + i * 0.4, -0.1, 0.04, 0.36, 1.6, b.jit(PLANK, 0.1), 'lr', 0.85)
     for (const i of range(7)) { const x = -1.42 + i * 0.406, o = (i % 2) * 0.03; b.face([[x, 1.76 + o, 1.22 + 0.06 * flake(i)], [x + 0.42, 1.76 + o, 1.22 + 0.06 * flake(i)], [x + 0.42, 2.2 + o, -1.15], [x, 2.2 + o, -1.15]], b.jit(0x9a7650, 0.13)) } for (const y of [0.3, 0.75]) b.limb([-1.45, 1.8 + y * 0.45, 1.2 - y * 2.3], [1.45, 1.8 + y * 0.45, 1.2 - y * 2.3], 0.03, 0.03, OAK, 3)
     logs(b, -0.5, 0.02, -0.1, 5, 1.35, 0.128, 5); b.box(0.72, 0.6, -0.45, 0.85, 0.06, 0.7, BOARD, 'fblrt'); for (const s of both) b.box(0.72 + s * 0.36, 0, -0.45, 0.07, 0.6, 0.6, OAK, 'flr')
-    sack(b, 0.55, 0.66, -0.45, 0.75); basket(b, 0.92, 0.66, -0.42, 0.18, 0.18); basket(b, 0.72, 0, 0.35, 0.27, 0.34); spade(b, 1, -0.05, 1.3)
+    behind(b, 0.98, 'poles'); sack(b, 0.55, 0.66, -0.45, 0.75); basket(b, 0.92, 0.66, -0.42, 0.18, 0.18); basket(b, 0.72, 0, 0.35, 0.27, 0.34); spade(b, 1, -0.05, 1.3)
   }, farShed(0x8a6240, 0x9a7650, false, 1.78)],
   coop: [(b) => { // hens' house on legs beside a store with a leaning roof: slats, a ladder for the hens, straw
     const H = 1.6
     b.box(-0.45, 0, -0.05, 1.6, H, 1.7, DAUB, 'blr', 0.7); for (const i of range(2)) b.face([[-1.25 + i * 0.8, 0, 0.8], [-0.45 + i * 0.8, 0, 0.8], [-0.45 + i * 0.8, H, 0.8], [-1.25 + i * 0.8, H, 0.8]], b.jit(DAUB, 0.04), [0.7, 0.7, 1, 1]); for (const s of [-1.25, 0.35]) b.face([[s, H, 0.8], [s, H, -0.9], [s, H + 0.38, -0.9]], DAUB, [0.85, 0.85, 0.85]); b.box(-0.45, H, -0.9, 1.6, 0.38, 0.02, DAUB, 'b')
-    b.at(-0.45, 0, -0.05, () => tiles(b, 0.98, H - 0.02, 1.12, H + 0.46, -1.05, 6)); door(b, -0.62, 0.81, 0.72, 1.38)
+    b.at(-0.45, 0, -0.05, () => tiles(b, 0.98, H - 0.02, 1.12, H + 0.46, -1.05, 6)); door(b, -0.62, 0.81, 0.72, 1.38); behind(b, 0.93, 'jars')
     for (const s of both) for (const z of [-0.5, 0.4]) b.limb([0.85 + s * 0.42, 0, z], [0.85 + s * 0.42, 1.25, z], 0.04, 0.04, OAK, 4)
     b.box(0.85, 0.5, -0.05, 0.88, 0.62, 0.94, 0x5a3826, 'fblrd'); for (const i of range(6)) b.box(0.5 + i * 0.14, 0.5, 0.43, 0.06, 0.62, 0.03, b.jit(PALE), 'flr'); for (const i of range(3)) b.box(1.3, 0.52 + i * 0.21, -0.05, 0.03, 0.17, 0.96, b.jit(PLANK), 'fbrt')
     for (const i of range(3)) b.face([[0.35 + i * 0.34, 1.2, 0.62], [0.69 + i * 0.34, 1.2, 0.62], [0.69 + i * 0.34, 1.42, -0.62], [0.35 + i * 0.34, 1.42, -0.62]], b.jit(STRAW, 0.12), [0.9, 0.9, 1, 1])
