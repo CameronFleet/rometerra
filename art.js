@@ -207,6 +207,10 @@ const material = new T.MeshStandardMaterial({
   roughness: 1,
   side: T.DoubleSide,
 })
+// A shop's inside is seen from within only: a lens behind its wall looks through it (room-kit.js).
+const indoors = material.clone()
+indoors.side = T.FrontSide
+indoors.shadowSide = T.DoubleSide
 // Sample the ground once at the root, before cloning limbs into instance buffers.
 const rigid=material.clone()
 // A whole building set on the ground at its middle, its floor's height, not each corner on the ground below it (level-base.js).
@@ -478,11 +482,12 @@ function ashlar(m) {
 const walkable = (x, z) => openGround(x, z) && !wasStall(x, z)
 export const freed = [] // [from, before]: numbers kept free for figures that aren't built any more (their baked pieces lie unused)
 const passed = () => freed.push([pieces, ++pieces]) // (a kit draws this one)
+let own = false // while a shop's room is made: its copies all over the city share its shapes, so they are never the distant versions, which are filled in only near the first room
 let pieces = 0 // the city's meshes are numbered as they are built, for the baked ones (stream-baked.js)
 function batch(parent, x = 0, y = 0, z = 0, mat = material) {
   const piece = dense ? pieces++ : -1,
     built = dense ? bench.corners() : 0
-  const geom = dense ? bakedPiece(piece, bench) || bench.finish() : new T.BufferGeometry()
+  const geom = dense ? (!own && bakedPiece(piece, bench)) || bench.finish() : new T.BufferGeometry()
   if (!dense) {
     geom.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
     geom.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
@@ -2346,9 +2351,10 @@ function theatre(g, scene, cut, picks) {
     shade: spot(scene, g.position.x + 12, g.position.z, 10, 42),
   })
 }
-// `rooms`: only what is inside (the house round it is drawn by houses-view.js).
 let casting = null, stallsSet = 0
 const keepers = (shop) => (casting ??= castShops(allShops)).get(shop) ?? 0
+// `rooms`: only what is inside (the house round it is drawn by houses-view.js). It is the room's hull: what the lens keeps out of,
+// and the numbers the baked pieces go by. What is seen of it is drawn by room-kit.js while he is in it.
 function taberna(g, shop, scene, cut, picks, rooms = false) {
   const { x, z, w, d, item } = shop
   const accent = { bread: brick, olives: 0x43775a, fish: 0x236583, herbs: wine }[item]
@@ -2531,6 +2537,10 @@ function taberna(g, shop, scene, cut, picks, rooms = false) {
     guest.g.position.set(-2.36, 0.08, 0.64)
     guest.g.rotation.y = -1.63
     g.add(guest.g)
+    // (Known as somebody, and by his parts, like the keeper: his doubles used to be left out, stiff and with no ground under them.)
+    guest.body.name = 'torso'
+    guest.limbs.forEach((l, i) => (l.name = 'hand' + i))
+    guest.g.userData.person = 'guest'
     workers.push({ a: guest, x, z, job: 'guest' })
   }
   if ((flats || inn) && !rooms) {
@@ -3463,17 +3473,28 @@ function* build(scene) {
     rooms.set(shop, both)
     for (const q of both) {
       q.indoor = true
+      q.mesh.material = indoors
       q.g.visible = false
     }
     return both
+  }
+  // Whoever is copied may at that moment be drawn in one piece (far off), half faded, or be at his counter's front: his double begins whole, solid and at home.
+  function asNew(m, from) {
+    const { one, aside } = workers.find((q) => q.a.body.parent === from)?.a || {}, all = [...m.children]
+    if (aside) for (const q of aside) all[from.children.indexOf(q)].visible = true
+    if (one) m.remove(all[from.children.indexOf(one)])
+    if (from.fadeMaterial) m.traverse((q) => q.material === from.fadeMaterial && (q.material = rigid))
+    if (from.home) m.position.copy(from.home), (m.rotation.y = 0.46)
+    m.visible = true
   }
   function copy(shop, id, home) {
     const { x, z, w, d, yaw = 0 } = shop
     for (const a of shopsCache.get(id)) {
       const part = a.g.clone()
       part.position.set(x, 0, z)
-      part.rotation.y = yaw
+      part.rotation.set(0, yaw, 0) // (all three: a copy of a room turned more than a quarter comes with half turns about x and z, and stood askew in its house)
       const mesh = part.children[a.g.children.indexOf(a.mesh)]
+      if (a.mesh.hull) for (const m of [mesh, ...mesh.children]) m.geometry = a.mesh.hull // (he is in the first of them: its furniture stays there, room-kit.js)
       mesh.userData.shop = shop
       for (const m of part.children)
         if (m !== mesh && m.userData.shop) {
@@ -3487,6 +3508,7 @@ function* build(scene) {
       if (a.shell)
         for (const m of part.children)
           if (m.userData.person) {
+            asNew(m, a.g.children[part.children.indexOf(m)])
             stand(m) // (a clone forgets how to find the ground)
             const body = m.getObjectByName('torso')
             if (m.userData.look) dress(m, body, [0, 1, 2, 3].map((i) => m.getObjectByName('hand' + i)), shop.name, m.userData.person === 'guest', keepers(shop)) // (his own people, not the first shop's)
@@ -3540,7 +3562,9 @@ function* build(scene) {
         if (PLAN) continue
       } else {
         apart()
+        own = true
         taberna(g, o.shop, scene, cut, picks, !!home)
+        own = false
         together()
         shopsCache.set(id, cut.slice(-2))
       }
@@ -3896,6 +3920,7 @@ function* streetLife(scene, lanes) {
     return inst
   }
   // The market stalls between the houses (yards.js) have their keepers too: drawn with the crowd's own figures, so they add no mesh.
+  const STALLS = ['stall0', 'stall1', 'stall2', 'stall3']
   const SELLERS = 8, selling = !PLAN ? [] : yards.filter((y) => y.kind === 'stall').map((y) => {
     const n = Math.abs(Math.round(y.x * 7 + y.z * 13)), v = -0.32 // (between his board and the shelf; nobody with a tray or a bun, and all a little short, or their heads go through the awning)
     return { x: y.x + v * Math.sin(y.yaw), z: y.z + v * Math.cos(y.yaw), yaw: y.yaw, who: [5, 0, 6][n % 3], phase: n % 7 }
@@ -4107,8 +4132,10 @@ function* streetLife(scene, lanes) {
       }
       inOne(a, false)
       a.body.getWorldPosition(loc)
-      dot(loc.x, loc.z, a.body.parent.userData.person ? 'shop' : undefined)
-      fadeFigure(a.body.parent, !intercept(loc.x, loc.z), dt)
+      dot(loc.x, loc.z, job !== 'guest' && a.body.parent.userData.person ? 'shop' : undefined)
+      // (Whoever stands beyond Lucius in a shop is in nobody's way: the keeper used to go as he stepped up to the counter, being near the picture's edge.)
+      const beyond = camera && a.body.parent.userData.person && Math.hypot(loc.x - camera.position.x, loc.z - camera.position.z) > Math.hypot(p.x - camera.position.x, p.z - camera.position.z)
+      fadeFigure(a.body.parent, beyond || !intercept(loc.x, loc.z), dt)
       const u = t * (job === 'scribe' ? 5 : 2.38) + x + z
       a.body.rotation.x = 0.13 + 0.13 * Math.sin(u)
       a.body.rotation.y = 0.26 * Math.sin(u * 0.5)
@@ -4146,6 +4173,8 @@ function* streetLife(scene, lanes) {
         const watching = gathering?.watch(q, a.g.position.x, a.g.position.z)
         if (watching === false) continue
         if (watching) a.g.position.set(watching.x, .067, watching.z)
+        const to = intercept.aside?.(a.g.position.x, a.g.position.z)
+        if (to) a.g.position.set(to.x, .067, to.z)
         dot(a.g.position.x, a.g.position.z)
         if (intercept(a.g.position.x, a.g.position.z)) continue
         a.g.rotation.y = watching?.yaw ?? q.yaw
@@ -4157,7 +4186,7 @@ function* streetLife(scene, lanes) {
         }
         const stride = watching ? 0 : Math.sin(q.phase) * 0.51 * q.speed
         const bob = 0.06 * Math.abs(stride) + 0.018 * Math.sin(2 * t + q.phase)
-        if (own) a.g.updateMatrixWorld(true), own.kinds[q.who.kind + (dist > FULL * sight.folk ? ' far' : '')].put(a.g.matrixWorld, q.who.look, stride, bob, -stride - 0.05, stride - 0.05)
+        if (own) a.g.updateMatrixWorld(true), own.kindOf(q.who.kind, dist > FULL * sight.folk).put(a.g.matrixWorld, q.who.look, stride, bob, -stride - 0.05, stride - 0.05)
         else {
         a.body.position.y = bob
         a.limbs.forEach((l, j) => (l.rotation.x = (j === 1 || j === 2 ? stride : -stride) - 0.05))
@@ -4186,7 +4215,7 @@ function* streetLife(scene, lanes) {
         a.g.rotation.y = q.yaw
         if (own) {
           const reach = (j) => -0.95 + work * 0.32 * Math.cos(u + j * 0.95)
-          a.g.updateMatrixWorld(true), own.kinds['stall' + (q.cast % 4) + (dist > FULL * sight.folk ? ' far' : '')].put(a.g.matrixWorld, q.cast >> 2, 0.05, 0, reach(0), reach(2), 0.08 + work * 0.04 * Math.sin(u), work * 0.26 * Math.sin(u * 0.5))
+          a.g.updateMatrixWorld(true), own.kindOf(STALLS[q.cast % 4], dist > FULL * sight.folk).put(a.g.matrixWorld, q.cast >> 2, 0.05, 0, reach(0), reach(2), 0.08 + work * 0.04 * Math.sin(u), work * 0.26 * Math.sin(u * 0.5))
           continue
         }
         a.body.position.y = 0

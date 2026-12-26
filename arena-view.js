@@ -115,7 +115,7 @@ function makeStage() {
       hero: fighter(s),
       centre: p,
       open,
-      spots: spots(4),
+      spots: F.opts.spots ? [...F.opts.spots, ...spots(4)].slice(0, 4) : spots(4), // (a man who stands in the street already fights where he stands)
       steady,
       strike(a, d, random) {
         const r = {}
@@ -131,7 +131,7 @@ function makeStage() {
   function start(id, opts = {}) {
     if (F) stop()
     const def = typeof id === 'object' ? id : FIGHTS[id]
-    view.fightCamera?.(true)
+    if (!opts.quiet) view.fightCamera?.(true) // (a story's fight in the street keeps the player's own camera)
     document.body.classList.add('questFight') // the notice stays off the red even before his first blow
     F = { id, def, opts, rigs: [], labels: [], home: null }
     C.halt?.()
@@ -165,6 +165,7 @@ function makeStage() {
       C.save?.()
       return finish(status) // the story owns Retry and Leave
     }
+    if (F.opts.quiet && status === 'won') return C.save?.(), finish(status) // (the street goes on at once: no card)
     if (status === 'won') {
       C.save?.()
       C.hud?.()

@@ -54,6 +54,6 @@ test('once begun it goes on after a reload, with its own name on the title, and 
 })
 
 test('a blank journey stands where the first scene plays', () => {
-  const post = specs.find(q => q.id === 'post'), at = post.places[post.actions[0].goal.place]
+  const post = specs.find(q => q.id === 'post'), at = post.street.start
   assert.deepEqual(opening(newJourney(), specs).place, at)
 })

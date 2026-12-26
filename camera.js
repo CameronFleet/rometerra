@@ -1,26 +1,27 @@
 // Collision uses the same triangles and terrain displacement as the renderer.
 // Build small spatial hashes on demand. Keep only recently visited structures.
 import * as T from 'three'
-import { local } from './architecture.js'
 import { elevation } from './geography.js'
-import { within } from './great.js'
+import { uAt, vAt } from './great.js'
 import { objects, venues, shopAt, sites, walkable } from './world.js'
 
 const halls = objects.filter((o) => venues[o.kind])
 export function roomAt(p) {
   const shop = shopAt(p)
   if (shop) return shop
-  for (const o of halls) {
+  for (let i = 0; i < halls.length; i++) { // (asked for every step of every walk as the city loads: it makes nothing that has to be cleared away)
+    const o = halls[i]
     if (Math.abs(o.x - p.x) + Math.abs(o.z - p.z) > o.width + o.depth) continue
     if (o.landmark?.great) {
-      if (o.landmark.room(...within(o.landmark, p.x, p.z))) return o
+      if (o.landmark.room(uAt(o.landmark, p.x, p.z), vAt(o.landmark, p.x, p.z))) return o
       continue
     }
-    const [a, b] = o.style ? local(o, p.x, p.z) : [p.x - o.x, p.z - o.z]
+    const x = p.x - o.x, z = p.z - o.z, c = o.style ? Math.cos(o.yaw) : 1, s = o.style ? Math.sin(o.yaw) : 0,
+      a = o.style ? x * c - z * s : x, b = o.style ? x * s + z * c : z
     const u = Math.abs((2 * a) / o.width),
       v = Math.abs((2 * b) / o.depth)
     if (u > 1 || v > 1) continue
-    if (['colosseum', 'castrense', 'hearth'].includes(o.style) && u * u + v * v > 1.02) continue
+    if ((o.style === 'colosseum' || o.style === 'castrense' || o.style === 'hearth') && u * u + v * v > 1.02) continue
     return o
   }
 }
@@ -35,7 +36,7 @@ export function arrival(room) {
   if (kind === 'aemilia') return [(room.yaw || 0) + Math.PI / 2, 0.218, 19]
   if (kind === 'curia') return [room.yaw || 0, 0.222, 17]
   if (kind === 'baths') return [0, 0.275, 25]
-  if (room.type === 'shop') return [room.name === 'Temple' ? room.yaw || 0 : axis, 0.39, 23]
+  if (room.type === 'shop') return [room.yaw || 0, 0.52, 23] // (from the street side, and from high enough that the counter is seen over his head)
   if (style === 'temple' || style === 'hearth') return [room.yaw, 0.2, 18]
   if (style === 'pantheon') return [room.yaw + 0.08, 0.33, 18]
   if (['diocletian', 'caracalla', 'constantine', 'bath', 'titus', 'trajan'].includes(style))
@@ -79,7 +80,7 @@ const A = new T.Vector3(),
   hit = new T.Vector3()
 export function index(m) {
   const grid = new Map(),
-    shape = m.userData.far || m.geometry, // (a streamed building keeps only its distant version on this side: stream.js)
+    shape = m.hull || m.userData.far || m.geometry, // (a shop's room goes by its plain hull: room-kit.js; a streamed building keeps only its distant version on this side: stream.js)
     positions = shape.attributes.position
   // Every triangle's three corners in full, though the mesh may share them (dense.js).
   const list = shape.index,

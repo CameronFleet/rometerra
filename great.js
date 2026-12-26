@@ -1178,6 +1178,9 @@ export function inGreat(o, p, more = 8) {
 }
 export const within = (o, x, z) => [(x - o.x) * o.c - (z - o.z) * o.s, (x - o.x) * o.s + (z - o.z) * o.c]
 export const without = (o, u, v) => ({ x: o.x + u * o.c + v * o.s, z: o.z + v * o.c - u * o.s })
+// (The same two numbers one at a time, for what is asked hundreds of thousands of times: a pair made for each would have to be cleared away.)
+export const uAt = (o, x, z) => (x - o.x) * o.c - (z - o.z) * o.s
+export const vAt = (o, x, z) => (x - o.x) * o.s + (z - o.z) * o.c
 const on = (o, u, v, r) => (o.lot ? o.lot(u, v, r) : o.round ? Math.hypot(u / (o.plot[0] + r), v / (o.plot[1] + r)) < 1 : Math.abs(u) < o.plot[0] + r && Math.abs(v - o.mid) < o.plot[1] + r)
 // Whose plot is this?
 // (Asked thousands of times a second: the numbers lie in plain rows, so that asking makes nothing that has to be cleared away.)
@@ -1186,8 +1189,8 @@ export function greatAt(x, z) {
   rows ??= new Float64Array(greats.flatMap((o) => [o.x - o.reach, o.x + o.reach, o.z - o.reach, o.z + o.reach]))
   for (let i = 0, k = 0; i < greats.length; i++, k += 4) {
     if (x < rows[k] || x > rows[k + 1] || z < rows[k + 2] || z > rows[k + 3]) continue
-    const o = greats[i], [u, v] = within(o, x, z)
-    if (on(o, u, v, 0)) return o
+    const o = greats[i]
+    if (on(o, uAt(o, x, z), vAt(o, x, z), 0)) return o
   }
   return null
 }
@@ -1199,8 +1202,14 @@ export const spots = greats.flatMap((o) =>
   o.plan.inside.quests.filter(({ at: [u, v] }) => o.height(u, v) !== null && !SEATS(o, u, v)).map(({ name, at, why }) => ({ building: o.id, name, why, ...without(o, ...at) })))
 // Walls that stand between two buildings and are drawn once, by the finished one: where, which way, how long.
 export const shared = greats.flatMap((o) => Object.values(o.set || {}).map((q) => ({ ...without(o, q.x, q.z), yaw: o.yaw + q.yaw, long: q.long })))
-export const greatNear = (x, z, r) => greats.some((o) => { return on(o, ...within(o, x, z), r) })
-export const greatWay = (x, z, r) => greats.some((o) => { const [u, v] = within(o, x, z); return Math.abs(u) < o.front[0] + r && v > 0 && v < o.front[1] + r })
+export const greatNear = (x, z, r) => {
+  for (let i = 0; i < greats.length; i++) if (on(greats[i], uAt(greats[i], x, z), vAt(greats[i], x, z), r)) return true
+  return false
+}
+export const greatWay = (x, z, r) => {
+  for (let i = 0; i < greats.length; i++) { const o = greats[i], v = vAt(o, x, z); if (Math.abs(uAt(o, x, z)) < o.front[0] + r && v > 0 && v < o.front[1] + r) return true }
+  return false
+}
 // How far the haze draws back for a view from high up: 0 to 1.
 const lookouts = greats.filter((o) => o.clear)
 export const clearAt = (x, z) => lookouts.reduce((k, o) => (Math.hypot(x - o.x, z - o.z) < o.reach ? Math.max(k, o.clear(...within(o, x, z))) : k), 0)
@@ -1234,7 +1243,7 @@ export const strolls = (free) => greats.filter((o) => o.stroll).map((o) => {
 // The room he is in, or null.
 export function roomIn(x, z) {
   const o = greatAt(x, z)
-  return o?.room(...within(o, x, z)) ? o : null
+  return o?.room(uAt(o, x, z), vAt(o, x, z)) ? o : null
 }
 // Whole-metre cells nobody can stand on: walls, and the brink of a floor that is a jump above the ground beside it.
 export function greatCells(o) {
@@ -1246,13 +1255,13 @@ export function greatCells(o) {
       for (let z = Math.ceil(m.z - e); z <= m.z + e; z++) {
         const a = x - m.x, b = z - m.z
         if (Math.abs(a * c - b * s) > w / 2 || Math.abs(a * s + b * c) > d / 2) continue
-        const h = floorAt(o, ...within(o, x, z))
+        const h = floorAt(o, uAt(o, x, z), vAt(o, x, z))
         if (from < h + 1.6 && to > h + 0.6) walled.add(x + ',' + z)
       }
   }
   // In the narrow places (`tight`) a metre can fall just beside the way through: there a spot half a step off counts.
   const at = (x, z) => {
-    const [u, v] = within(o, x, z), h = o.slope(u, v) ?? o.height(u, v)
+    const u = uAt(o, x, z), v = vAt(o, x, z), h = o.slope(u, v) ?? o.height(u, v)
     if (h !== null || !o.tight?.(u, v)) return h
     for (let i = 0; i < 8; i++) {
       const n = o.height(u + RING[i][0], v + RING[i][1])
@@ -1262,7 +1271,7 @@ export function greatCells(o) {
   }
   for (let x = Math.floor(o.x) - r; x <= o.x + r; x++)
     for (let z = Math.floor(o.z) - r; z <= o.z + r; z++) {
-      const [u, v] = within(o, x, z)
+      const u = uAt(o, x, z), v = vAt(o, x, z)
       if (!on(o, u, v, 1)) continue
       const own = at(x, z), h = own ?? (on(o, u, v, 0) ? null : 0) // (just past the lot's edge is the street, unless a wall stands there)
       if (h === null || walled.has(x + ',' + z) || NEXT.some(([a, b]) => { const n = at(x + a, z + b); return n !== null && h - n > jump })) out.push([x, z])
