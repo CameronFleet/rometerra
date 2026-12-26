@@ -790,7 +790,7 @@ export function runtime(host, stories, switches = {}) {
       const c = aimed(), by = !!c && near(c.at)
       if (by !== aimNear) (aimNear = by), hud() // (Go, or Talk)
       if (!visible()) return
-      if (onStreet()) {
+      if (onStreet() && !bout?.custom) { // (a ring of its own has a clock of its own)
         const at = visit.world?.goal?.()
         if (at) Object.assign(visit.at, at)
         const here = near(visit.at)
