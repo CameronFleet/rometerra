@@ -76,7 +76,7 @@ for (const [w,h] of sizes) test('every touch in the picture '+w+'x'+h,async()=>{
         // Clear of the strip, inside the picture, and each press lands.
         for (const k of names) {
           const q = world.targets[k]
-          if (q.x<20 || q.x>w-20 || q.y<92 || q.y>h-24) errors.add(label+' '+k+' at '+[q.x|0,q.y|0])
+          if (q.x<32 || q.x>w-32 || q.y<92 || q.y>h-24) errors.add(label+' '+k+' at '+[q.x|0,q.y|0])
           const r = action.id==='crowd' ? 15 : 21
           for (let i=0;i<8;i++) {
             const x = q.x+r*Math.cos(i*Math.PI/4), y = q.y+r*Math.sin(i*Math.PI/4)

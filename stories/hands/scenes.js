@@ -37,7 +37,7 @@ export function bridle(ctx,place) {
   const { dispose } = view
   twin?.scale.setScalar(.0001)
   view.dispose = () => { twin?.scale.setScalar(1); dispose() }
-  const hero = person(root,'hero',-.45,.15), lady = celsa(root,.75,-.45), man = sura(root,1.65,.35)
+  const hero = person(root,'hero',-.27,.15), lady = celsa(root,.8,-.45), man = sura(root,1.65,.35)
   shape(root,new CylinderGeometry(.09,.11,1.9,9),oak,-1.35,.95,-.15)
   shape(root,new TorusGeometry(.13,.03,6,16),gold,-1.35,1.55,-.02)
   const tack = headstall(root), line = strap(root,leather,.075), loose = strap(root,leather,.075)
@@ -72,7 +72,7 @@ export function bridle(ctx,place) {
       reach(lady,mix(.35,1,gone),0,.05)
       const p = palm(lady,0), q = palm(hero,2)
       pail.position.set(mix(p[0],q[0],give),mix(p[1],q[1],give)-.5,mix(p[2],q[2],give)+.05)
-      view.shot(.25,1.12,.1,3.15,3.5,V(-.3,1.55,5))
+      view.shot(mix(-.15,.25,lift),1.12,.1,3.15,3.5,V(-.3,1.55,5)) // (the post and the first touch well inside a phone's picture)
     },
     ending:()=>({ seconds:4.2,lines:[{ at:0,who:'Celsa',text:'A bucket.' },{ at:1.3,who:'Sura',text:'I’m driving that horse in ten minutes.' },{ at:2.9,who:'Celsa',text:'He hasn’t been told.' }] })
   })
@@ -152,7 +152,7 @@ export function pad(ctx,place) {
       if (open) reach(hero,mix(.5,.8,open),2,.1+.6*open,.5)
       lady.g.rotation.y = -.5
       reach(lady,.8*(1-soft)+.3,2,.2)
-      view.shot(.2,1.25,4.4,3.2,3.7,V(-.5,2.3,6))
+      view.shot(.2,1.25,4.4,3.62,3.7,V(-.5,2.3,6))
     },
     ending:()=>({ seconds:2.6,lines:[{ at:0,who:'Celsa',text:'Stand where he can see you. Leave him a way through.' }] })
   })
