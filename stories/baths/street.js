@@ -78,7 +78,7 @@ export const script = {
   people: {
     syrus: { name: 'Syrus', look: 'fuller:syrus', stays: at => INSIDE[at] || (at >= 40 && at < 70 ? 'with' : { x: 104, z: 50 }) },
     pylades: { name: 'Pylades', look: 'porter:bathkeeper', stays: at => at < 60 ? { x: 106, z: 25.9 } : { x: 106.2, z: 52.3 } },
-    collector: { name: 'Collector', look: 'runner:collector', wear: towel, stays: until(60, { x: 109.4, z: 51.2 }) },
+    collector: { name: 'Collector', look: 'runner:collector', wear: towel, stays: until(60, { x: 122, z: 50 }) },
     washer: { name: 'Washer', look: 'nia:laundress', stays: from(0, { x: 450, z: -4.6 }) },
     thrower: { name: 'Thrower', look: 'arena', wear: ball, stays: from(0, { x: 451.4, z: -1.4 }) },
     catcher: { name: 'Catcher', look: 'runner:groom', stays: from(0, { x: 447.6, z: -1.8 }) },
@@ -124,7 +124,7 @@ export const script = {
         ['Pylades', 'The man in the red towel has the rest. He’s outside.'],
       ] },
     { steps: ['chase', 'collector'], who: 'collector', place: 'Outside the Balneum', verb: 'Fight', goal: 'Stop the man with the red towel outside',
-      room: { x: 111, z: 51, r: 5 }, within: 10, near: ['Syrus', 'That’s him! He takes the money at the door.'],
+      room: { x: 122, z: 50, r: 5 }, within: 15, near: ['Syrus', 'That’s him! He takes the money at the door.'],
       start: 'Tap him to fight · walk clear of the red',
       fight: () => ({ title: 'The collector', fair: true, slow: 1.1, bite: .16,
         foes: [{ ...FOES.ursus, name: 'Collector', look: 'runner:collector', kit: {}, acc: 15, hit: 3, max: 42, moves: ['swing', 'charge'], every: [2800, 3600], first: 2200 }] }),

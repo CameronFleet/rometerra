@@ -129,8 +129,9 @@ export const script = {
     sparrow: { name: 'Sparrow', look: 'nia:sparrow', wear: sack, stays: until(150, { x: 8, z: -25 }) },
     // (He stays till Lucius has gone: nobody leaves in the middle of a talk.)
     paccius: { name: 'Paccius', look: 'fuller:pamphilus', stays: at => at < 200 ? { x: -6.4, z: -40 } : null },
-    philargyrus: { name: 'Philargyrus', look: 'porter:philargyrus', stays: at => at < 190 ? { x: -7.2, z: -42.4 } : at < 210 ? { x: -306, z: 197.4 } : { x: -304.6, z: 201.6 } },
-    guard: { name: 'Guard', look: 'levy', stays: (at, f) => at < 190 || f.plea !== 'guard' ? { x: -3.8, z: -38.6 } : at < 210 ? { x: -308.4, z: 196 } : { x: -305.6, z: 205.4 } },
+    // (At the end clear of the stone block at the foot of the bridge: it hid him to the chin.)
+    philargyrus: { name: 'Philargyrus', look: 'porter:philargyrus', stays: at => at < 190 ? { x: -7.2, z: -42.4 } : at < 210 ? { x: -306, z: 197.4 } : { x: -305.4, z: 205 } },
+    guard: { name: 'Guard', look: 'levy', stays: (at, f) => at < 190 || f.plea !== 'guard' ? { x: -3.8, z: -38.6 } : at < 210 ? { x: -308.4, z: 196 } : { x: -307.6, z: 206.4 } },
     torch: { name: 'Man with the torch', look: 'clodian:2', wear: torch, stays: until(210, { x: -308.6, z: 204 }) },
     cord: { name: 'Man with the cord', look: 'milonian:3', stays: until(210, { x: -311, z: 206 }) },
   },

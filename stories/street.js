@@ -11,7 +11,8 @@ const { RingGeometry, Mesh, MeshBasicMaterial, Group } = T
 //
 // Script (stories/<id>/street.js):
 //   start    where a new player stands
-//   people   { key: { name, look, size?, city?, stays: (at, flags) => spot | 'with' | 'gone' | null } }
+//   people   { key: { name, look, size?, wear?(figure), sheds?, city?, stays: (at, flags) => spot | 'with' | 'gone' | null } }
+//            (in a fight he looks as he stood there; sheds: except for what he wears)
 //   things   { key: { at: {x,z}, face?, stand?, tall?, parts: [{ draw(group), from?, until?, flame? }] } }
 //   beats    [{ steps, who | thing, verb, goal, say?, near?, buttons?, work?, fight?, after?, proof?, item? }]
 //            fight: a street fight (foes: the people who fight, default `who`); play(ctx, done, goal): a real game of its own
@@ -37,12 +38,15 @@ export function street(script, { p, view, root, ground, host, still = () => fals
   const open = (x, z) => walkable(Math.round(x), Math.round(z)) && ground(x, z) != null
 
   // --- where they stand ---------------------------------------------------------------------------------------------
+  function dress(fig, { wear, size, sheds }, fights) {
+    if (!fights || !sheds) wear?.(fig)
+    if (size) fig.g.scale.multiplyScalar(size)
+  }
   function put(key, x, z, yaw = 0) {
     let a = people.get(key)
     if (!a) {
       const fig = person(root, spec(key).look, x, z)
-      spec(key).wear?.(fig)
-      if (spec(key).size) fig.g.scale.multiplyScalar(spec(key).size)
+      dress(fig, spec(key))
       const shade = new Mesh(new T.CircleGeometry(.55, 16), new MeshBasicMaterial({ color: 0x573325, transparent: true, opacity: .22, depthWrite: false }))
       shade.rotation.x = -PI / 2
       shade.position.y = .03
@@ -349,6 +353,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     for (const m of men) m.fight = true
     const back = () => { for (const m of men) m.fight = false; fighting = false }
     const ok = ctx.fight(value(beat.fight, flags()), { retry: false, quiet: true, title: beat.goal, start: beat.start, spots: men.map(m => ({ x: m.x, z: m.z })),
+      dress(fig, i) { if (men[i]) dress(fig, spec(men[i].key), true) },
       onEnd(status, stats, _, ended) {
         back()
         men.forEach((m, i) => ended?.[i] && Object.assign(m, ended[i], { path: null }))

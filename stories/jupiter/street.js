@@ -41,19 +41,19 @@ function mill(g) {
   for (const s of [-1, 1]) box(g, c.oak, s * .22, 1.52, .02, .05, .16, 1.3).rotation.x = .5
 }
 const spelt = g => heap(g, c.spelt, 0, .02, .75, .5, .5)
-const crumbs = [[-126, -106.6], [-133, -105], [-139, -103.4], [-144.6, -97.6], [-149.6, -92.4], [-146, -89.4], [-139, -89], [-137.3, -80], [-136.9, -72], [-136.3, -64], [-134, -58], [-130.4, -52.6], [-126.4, -47.4], [-121, -42], [-114, -41.6], [-108.4, -40.8]]
+const crumbs = [[-126, -106.6], [-133, -105], [-139, -103.4], [-144.6, -97.6], [-149.6, -92.4], [-146, -89.4], [-139, -89], [-137.3, -80], [-136.9, -72], [-136.3, -64], [-134, -58], [-130.4, -52.6], [-126.4, -47.4], [-121, -42], [-114, -41.6], [-107.6, -41.4], [-101.2, -41.8], [-96.2, -38.2], [-92.8, -37.4], [-89.6, -37.6]]
 
 export const script = {
   name: 'A Mouthful for Jupiter',
   start: { x: -121, z: -111, who: 'cursor' },
   flags: kept => ({ ...kept }),
   people: {
-    cursor: { name: 'Cursor', look: 'porter:cursor', stays: at => at < 20 ? { x: -121, z: -111 } : at < 40 ? 'with' : at < 50 ? { x: -112, z: -43 } : { x: -101.8, z: -39.4 } },
+    cursor: { name: 'Cursor', look: 'porter:cursor', stays: at => at < 20 ? { x: -121, z: -111 } : at < 40 ? 'with' : { x: -79, z: -40.6 } },
     // (He and Zoilus keep out of the fight, where the lens sees them from anywhere it can end.) The hen takes to Lucius, and that is that.
     hen: { name: 'Hen', look: 'vendor', size: .42, wear: feathers, stays: at => at < 20 ? { x: -105, z: -117.4 } : 'with' },
-    cominia: { name: 'Cominia', look: 'vendor:cominia', stays: () => ({ x: -106.2, z: -43.4 }) },
-    zoilus: { name: 'Zoilus', look: 'eques:zoilus', stays: at => at < 40 ? { x: -109.6, z: -41.6 } : at < 160 ? { x: -112.4, z: -45.4 } : { x: -254.6, z: -6.6 } },
-    looter: { name: 'The man with the hook', look: 'looter', wear: hooked, stays: at => at < 50 ? { x: -106.4, z: -38 } : 'gone' },
+    cominia: { name: 'Cominia', look: 'vendor:cominia', stays: () => ({ x: -88.6, z: -41.6 }) },
+    zoilus: { name: 'Zoilus', look: 'eques:zoilus', stays: at => at < 160 ? { x: -88.2, z: -39 } : { x: -254.6, z: -6.6 } },
+    looter: { name: 'The man with the hook', look: 'looter', wear: hooked, stays: at => at < 50 ? { x: -83.4, z: -37.4 } : 'gone' },
     cornelia: { name: 'Cornelia', look: 'vestal:cornelia', stays: at => at < 160 ? { x: 37.4, z: 68.6 } : null },
     judge: { name: 'Cornelia', look: 'vestal:cornelia', stays: at => at >= 160 ? { x: -258, z: -8 } : null },
     girl: { name: 'Girl', look: 'vestal:girl', size: .86, stays: at => at < 120 ? { x: 39, z: 70.4 } : 'with' },
@@ -73,12 +73,18 @@ export const script = {
   things: {
     feeder: { at: { x: -117.4, z: -110.4 }, parts: [{ draw: trough }, { from: 10, draw(g) { grains(g, 30, .45, c.barley, .03, 1, .07) } }] },
     ...Object.fromEntries(crumbs.map(([x, z], i) => ['crumbs' + i, { at: { x, z }, parts: [{ from: 10, until: 50, draw(g) { grains(g, 26, .5, c.barley, .04, i, .09) } }] }])),
-    loot: { at: { x: -108, z: -42.8 }, parts: [{ draw(g) { basket(g).scale.setScalar(1.25) } }] },
-    right: { at: { x: -99, z: -38.8 }, parts: [
+    // (Below the temple of Vespasian, in the sun: the city's own stall, twenty metres back, is in the shade of Jupiter's temple all day.)
+    stall: { at: { x: -90.7, z: -41, yaw: .58 }, parts: [{ draw(g) {
+      box(g, c.oak, 0, .42, 0, 2.1, .84, .7); box(g, c.pale, 0, .88, 0, 2.2, .08, .84)
+      for (let i = 0; i < 5; i++) box(g, i % 2 ? c.linen : c.red, -.84 + i * .42, .6, .38, .42, .4, .03)
+      for (const [x, k] of [[-.6, c.barley], [.1, c.spelt], [.7, c.barley]]) { pot(g, c.wicker, x, 1.02, 0, .27, .2, .22); heap(g, k, x, 1.1, 0, .22, .6) }
+    } }] },
+    loot: { at: { x: -86.9, z: -40.2 }, parts: [{ draw(g) { basket(g).scale.setScalar(1.25) } }] },
+    right: { at: { x: -76.6, z: -39.2 }, parts: [
       { draw(g) { coop(g, 0, 0, { wide: 1.9, birds: 2, color: c.white, sealed: true }) } },
       { from: 60, draw(g) { pot(g, c.gold, 0, .06, .95, .32, .2, .12); heap(g, c.barley, 0, .1, .95, .24, .35) } },
     ] },
-    dish: { tall: 2.1, at: { x: -99, z: -36.8 }, face: { x: -99, z: -38.8 }, reach: 1.7 },
+    dish: { tall: 2.1, at: { x: -76.6, z: -37.2 }, face: { x: -76.6, z: -39.2 }, reach: 1.7 },
     millstone: { at: { x: -1.4, z: 65.2 }, parts: [{ draw: mill }, { until: 130, draw: spelt }] },
     chute: { tall: 3.2, at: { x: -1.4, z: 67.2 }, face: { x: -1.4, z: 65.2 }, reach: 1.7 },
     oven: { tall: 3.2, at: { x: -11, z: 81 }, face: { x: -11, z: 79 }, reach: 2 },
@@ -119,7 +125,7 @@ export const script = {
         ['Zoilus', 'Quick! Get that basket back!'],
       ], buttons: [['Hold on to the basket', 'on']], proof: { trail: { arrived: true }, scoop: plain('scoop') } },
     { steps: ['snatch'], who: 'looter', place: 'Cominia’s barley stall', verb: 'Fight', goal: 'Stop the man with the hook',
-      room: { x: -106, z: -39, r: 6 }, start: 'Tap him to fight · walk clear of the red',
+      room: { x: -83, z: -37.8, r: 6 }, start: 'Tap him to fight · walk clear of the red',
       fight: () => {
         const def = definition({ ...hook, opponents: [{ ...hook.opponents[0], max: 50 }],
           phases: [{ at: .5, moves: ['charge', 'club'], say: 'He’s dropping barley. Keep at it!' }] })

@@ -62,8 +62,8 @@ const tub = g => {
   shape(g, new CylinderGeometry(.68, .68, .04, 22), colours.water, 0, .82, 0)
 }
 const lights = [[780.4, -268.6], [783.4, -267], [786.4, -265.6], [789.4, -264.4]]
-const trail = [[790.4, -279], [789.4, -275], [788.6, -270.6], [786.8, -260.6], [783.6, -256], [780, -252.4], [777.8, -249.8]]
-const M = { x: 792, z: -284.4 }, sheet = { x: 776, z: -247 }, pits = { x: 796, z: -256 }
+const trail = [[790.4, -279], [787.4, -277.6], [784, -276.6], [780.4, -275.4], [777, -272.8], [774.2, -271], [771.4, -269]]
+const M = { x: 792, z: -284.4 }, sheet = { x: 769, z: -266 }, pits = { x: 796, z: -256 }
 
 export const script = {
   name: 'Nine Black Beans',
@@ -72,10 +72,10 @@ export const script = {
   people: {
     minucius: { name: 'Minucius', look: 'fuller:minucius', stays: at => at < 10 ? { x: 787.6, z: -281.4 } : 'with' },
     mason: { name: 'Stonecutter', look: 'porter:mason', stays: () => ({ x: 794.8, z: -282.8 }) },
-    robber: { name: 'The man with the purse', look: 'looter', wear: wet, stays: at => at < 30 ? null : at < 50 ? { x: 777.4, z: -245.4 } : 'gone' },
-    partner: { name: 'His partner', look: 'looter', stays: at => at < 30 ? null : at < 50 ? { x: 774.2, z: -245.2 } : 'gone' },
-    boy: { name: 'Sextus', role: 'a boy from the Esquiline', look: 'runner:beansboy', size: .64, stays: at => at < 30 ? null : at < 60 ? { x: 779.6, z: -247 } : at < 130 ? 'with' : { x: 783.4, z: -269.8 } },
-    ghost: { name: 'The Ninth Guest', look: 'looter', wear: sheeted, stays: at => at < 80 ? null : pits },
+    robber: { name: 'The man with the purse', look: 'looter', wear: wet, stays: at => at < 30 ? null : at < 50 ? { x: 770.4, z: -264.4 } : 'gone' },
+    partner: { name: 'His partner', look: 'fuller:cutpurse', stays: at => at < 30 ? null : at < 50 ? { x: 767.2, z: -264.2 } : 'gone' },
+    boy: { name: 'Sextus', role: 'a boy from the Esquiline', look: 'runner:beansboy', size: .64, stays: at => at < 30 ? null : at < 60 ? { x: 772.4, z: -266.4 } : at < 130 ? 'with' : { x: 783.4, z: -269.8 } },
+    ghost: { name: 'The Ninth Guest', look: 'fuller:plug', wear: sheeted, sheds: true, stays: at => at < 80 ? null : pits },
   },
   items: {
     purse: { name: 'His mother’s purse', icon: 'coin', from: 50, until: 60, about: 'It belongs to Sextus’s mother.' },
@@ -127,8 +127,13 @@ export const script = {
       work: { label: 'Pulling off the sheet', seconds: 2 }, proof: { trail: { arrived: true }, sheet: plain('sheet') },
       after: [['Sextus', 'That’s my mother’s purse! He’s got it!'], ['Minucius', 'And that’s my good sheet.']] },
     { steps: ['robbers'], who: 'robber', foes: ['robber', 'partner'], place: 'The robbers', verb: 'Fight', goal: 'Get the purse back',
-      room: { x: 776, z: -246, r: 7 }, start: 'Tap the man with the purse · walk clear of the red',
-      fight: () => bout(robbers, [28, 22], [{ at: .5, moves: ['charge', 'slash'], say: 'He’s in a hurry now. Step across his rush.' }], .17),
+      room: { x: 769, z: -265, r: 7 }, start: 'Tap the man with the purse · walk clear of the red',
+      fight: () => {
+        const def = bout(robbers, [24, 16], [{ at: .5, moves: ['charge', 'slash'], say: 'He’s in a hurry now. Step across his rush.' }], .11)
+        def.foes[1].look = 'fuller:cutpurse'
+        Object.assign(def.foes[1], { hit: 1, every: [5200, 6400] }) // (he only helps: real taps are slower than reckoned ones)
+        return def
+      },
       lost: 'Minucius · Up you get. They can’t run far in wet linen.',
       proof: { robbers: () => ({ status: 'won', dodged: true }) }, aloud: true,
       after: [['Sextus', 'He dropped it! He dropped the purse!']] },
@@ -172,6 +177,7 @@ export const script = {
           { at: .67, moves: ['coins', 'swing'], say: 'A mask! There’s a man in there!' },
           { at: .34, moves: ['grab', 'swing', 'coins'], say: 'He’s puffing. Keep at it!' },
         ], .27)
+        def.foes[0].look = 'fuller:plug'
         return def
       },
       lost: 'Minucius · Get your breath back. He’s only a man.',

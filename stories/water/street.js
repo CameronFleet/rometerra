@@ -26,12 +26,12 @@ const post = (g, lit) => {
 // The two fights of the story in the street, by the street's own rules.
 const man = (name, look, max, more) => ({ name, look, level: 5, kit: {}, max, acc: 10, def: 10, hit: 1, speed: 4, reach: 1.6, walk: 2, every: [2900, 3700], first: 1500, ...more })
 const minders = () => ({ title: 'The minders', street: true, fair: true, slow: 1.2, bite: .13, flee: 14, foes: [
-  man('The first minder', 'clodian:minder', 36, { moves: ['swing', 'charge'] }),
-  man('The second minder', 'porter:minder', 18, { moves: ['charge'], every: [5200, 6400], first: 4200 }),
+  man('The first minder', 'clodian:bassus', 36, { moves: ['swing', 'charge'] }),
+  man('The second minder', 'porter:seizer', 18, { moves: ['charge'], every: [5200, 6400], first: 4200 }),
 ], phases: [{ at: .5, moves: ['charge', 'haymaker'], say: 'He lowers his shoulder. Step aside.' }] })
 const gang = () => ({ title: 'The rope gang', street: true, fair: true, slow: 1.12, bite: .1, flee: 14, foes: [
-  man('The end man', 'milonian:rope', 44, { moves: ['grab', 'sweep'] }),
-  man('The dockhand', 'fuller:rope', 18, { moves: ['swing'], every: [5200, 6400], first: 4400 }),
+  man('The end man', 'hilarus:second', 44, { moves: ['grab', 'sweep'] }),
+  man('The dockhand', 'runner:mate', 18, { moves: ['swing'], every: [5200, 6400], first: 4400 }),
 ], phases: [{ at: .5, moves: ['grab', 'smash'], say: 'He swings the hook. Get clear!' }] })
 
 export const script = {
@@ -41,19 +41,19 @@ export const script = {
   people: {
     // (Prima, Flavia and Rufus have places of their own in the Forum.)
     prima: { name: 'Prima', look: 'vendor:prima', instead: 'vendor', stays: at => at < 50 ? { x: -271.6, z: -56.6, yaw: 2.2 } : at < 140 ? null : quay(4.4, -7) },
-    clerk: { name: 'Clerk', look: 'gaius:clerk', stays: at => at < 140 ? { x: -266.6, z: -57 } : null },
-    claimant: { name: 'Claimant', look: 'eques:claimant', wear: bowls, stays: at => at < 40 ? { x: -269, z: -57.4 } : at < 140 ? null : quay(8.4, -8.6) },
-    minder: { name: 'Minder', look: 'clodian:minder', stays: at => at < 20 ? { x: -270.6, z: -59.6 } : at < 60 ? 'gone' : null },
-    second: { name: 'Minder', look: 'porter:minder', stays: at => at < 20 ? { x: -267.8, z: -60.2 } : at < 60 ? 'gone' : null },
+    clerk: { name: 'Clerk', look: 'scribe', stays: at => at < 140 ? { x: -266.6, z: -57 } : null },
+    claimant: { name: 'Claimant', look: 'eques', wear: bowls, stays: at => at < 40 ? { x: -269, z: -57.4 } : at < 140 ? null : quay(8.4, -8.6) },
+    minder: { name: 'Minder', look: 'clodian:bassus', stays: at => at < 20 ? { x: -270.6, z: -59.6 } : at < 60 ? 'gone' : null },
+    second: { name: 'Minder', look: 'porter:seizer', stays: at => at < 20 ? { x: -267.8, z: -60.2 } : at < 60 ? 'gone' : null },
     brother: { name: 'Brother', look: 'porter:brother', wear: shoulder(true), stays: at => at < 40 ? { x: -273.6, z: -57.4 } : null },
     // (The same man, off the river: he comes up the bank to the lamp he steered by.)
     landed: { name: 'Brother', look: 'porter:brother', wear: shoulder(true), stays: at => at < 40 || at >= 140 ? null : at < 50 ? quay(1.2, -7.6) : quay(-.6, -10.4) },
     nysa: { name: 'Nysa', city: 'nia' },
     // (He goes ahead to the small boats. At Lucius's heels he ended up on the very spot where the fight ended.)
-    philippus: { name: 'Philippus', look: 'porter:philippus', stays: at => at < 80 ? port(88.6, -95.4) : at < 120 ? 'with' : port(-86, -96) },
+    philippus: { name: 'Philippus', look: 'porter:weigher', stays: at => at < 80 ? port(88.6, -95.4) : at < 120 ? 'with' : port(-86, -96) },
     carter: { name: 'Carter', look: 'porter:carter', stays: () => port(101, -30.4) },
-    gang: { name: 'Dockhand', look: 'milonian:rope', stays: at => at < 140 ? port(-86, -103.6) : at < 150 ? 'gone' : null },
-    mate: { name: 'Dockhand', look: 'fuller:rope', stays: at => at < 140 ? port(-83.4, -102) : at < 150 ? 'gone' : null },
+    gang: { name: 'Dockhand', look: 'hilarus:second', stays: at => at < 140 ? port(-86, -103.6) : at < 150 ? 'gone' : null },
+    mate: { name: 'Dockhand', look: 'runner:mate', stays: at => at < 140 ? port(-83.4, -102) : at < 150 ? 'gone' : null },
     flavia: { name: 'Flavia', look: 'flavia', instead: 'flavia', stays: at => at < 140 ? null : quay(6.4, -5.6) },
     rufus: { name: 'Rufus', look: 'rufus', instead: 'rufus', stays: at => at < 140 ? null : quay(2.2, -8.4) },
   },
