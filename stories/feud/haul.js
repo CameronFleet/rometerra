@@ -7,7 +7,7 @@ import { creep, runs } from './creak.js'
 // The creaking cart in the street. Lucius walks between its shafts. The collectors
 // stand along one side with their backs to the road, and the lens is on that side
 // too, so that man, cart and the next collector are never in front of each other.
-const side = 1.62
+const side = 1.9
 // The handle he pulls: a post on the near shaft with a bright grip, as high as
 // his head. There it is clear of him, of the wheel and of the collectors' heads.
 const grip = [1,2.02,1.96]
