@@ -12,7 +12,7 @@ import { saveFile } from '../mapsave.js'
 import * as legacy from '../quests.js'
 
 // Existing quests can ship a world without registering its story.
-const doors = ['switch', 'old', 'runtime', 'ring', 'follow', 'street', 'opening', 'engine', 'store', 'ctx', 'count', 'saturn/rules', 'saturn/props', 'saturn/count', 'sparrow', 'saturn/fights/sparrow', 'saturn/fights/paving'].map(k => 'stories/' + k + '.js')
+const doors = ['switch', 'old', 'runtime', 'ring', 'follow', 'street', 'opening', 'line', 'engine', 'store', 'ctx', 'count', 'saturn/rules', 'saturn/props', 'saturn/count', 'sparrow', 'saturn/fights/sparrow', 'saturn/fights/paving'].map(k => 'stories/' + k + '.js')
 
 test('slots are ordered, only stories switched on are registered and packaged', () => {
   const ids = 'post breakfast saturn feud water widow jupiter beans horse baths wall hands'.split(' ')
