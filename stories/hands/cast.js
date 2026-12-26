@@ -5,7 +5,7 @@ export const colours = { white:0xf6eedd,red:0xc42a1e,blue:0x2468b4,green:0x2f8f4
 export const gold = 0xf2b84b, oak = 0x74452a, leather = 0x6b2f1e, straw = 0xe2b95c, rope = 0xd9b076
 const a = new Color(), b = new Color()
 // The city's own figures in other clothes: every corner of one colour gets another.
-function repaint(rig,list) {
+export function repaint(rig,list) {
   rig.g.traverse(m=>{
     const tint = m.geometry?.attributes.color
     if (!tint) return
