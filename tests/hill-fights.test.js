@@ -43,10 +43,12 @@ test('fights: whoever is fought, the red and the gold ring are drawn on the grou
     near('the man', g.matrixWorld.elements[13])
     marks.cast(0, { x, z, sh: 'circle', r: 2, a: 0, start: 0, ms: 1000 })
     near('the red', scene.children[0].position.y + elevation(x, z))
+    scene.traverse((m) => m.isMesh && m.frustumCulled && wrong.push(name + ': three may leave the red out'))
     marks.boom(0)
     marks.open(0)
     marks.frame({ t: 0, foes: [{ i: 0, x, z, hp: 5, open: 900, moves: [] }] })
     if (scene.children[0]) near('the ring', scene.children[0].position.y + elevation(x, z))
+    scene.traverse((m) => m.isMesh && m.frustumCulled && wrong.push(name + ': three may leave the ring out'))
     marks.drop(0)
     scene.clear()
   }
