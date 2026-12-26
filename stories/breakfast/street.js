@@ -47,11 +47,11 @@ const carried = fig => {
 const man = (name, look, max, more) => ({ name, look, level: 6, kit: {}, max, acc: 9, def: 9, hit: 1, speed: 4, reach: 1.6, walk: 2, every: [2900, 3700], first: 1500, ...more })
 const poles = () => ({ title: 'The pole men', street: true, fair: true, slow: 1.15, bite: .13, flee: 14, foes: [
   man('The pole man', 'milonian', 30, { moves: ['swing', 'sweep'] }),
-  man('His partner', 'mettius', 13, { moves: ['bash'], every: [5200, 6400], first: 4200 }),
+  man('His partner', 'milonian:2', 13, { moves: ['bash'], every: [5200, 6400], first: 4200 }),
 ], phases: [{ at: .5, moves: ['swing', 'sweep'], say: 'We’ll sweep you off it, then.' }] })
 const brothers = () => ({ title: 'The Red Brothers', street: true, fair: true, slow: 1.2, bite: .11, flee: 14, foes: [
-  man('Tall', 'clodian:tall', 43, { acc: 8, moves: ['grab', 'charge'] }),
-  man('Short', 'clodian:short', 18, { acc: 8, moves: ['swing'], every: [5200, 6400], first: 4400 }),
+  man('Tall', 'clodian:2', 43, { acc: 8, moves: ['grab', 'charge'] }),
+  man('Short', 'clodian:3', 18, { acc: 8, moves: ['swing'], every: [5200, 6400], first: 4400 }),
 ], phases: [{ at: .5, moves: ['charge', 'smash'], say: 'Put it down. I’ll do this myself.' }] })
 
 export const script = {
@@ -81,9 +81,9 @@ export const script = {
     second: { name: 'Bearer', look: 'hilarus:second', wear: pads, stays: at => at < 120 ? home(-12.2, -.6) : at < 160 ? 'with' : { x: 93, z: 157 } },
     // (On the open side of the slope. By the round altar one of Catulus's cypresses stands before the camera, and those don't fade.)
     pole: { name: 'The pole man', look: 'milonian', stays: at => at < 150 ? { x: 147, z: 183.4 } : 'gone' },
-    partner: { name: 'His partner', look: 'mettius', stays: at => at < 150 ? { x: 144.4, z: 181.4 } : 'gone' },
-    tall: { name: 'Tall', look: 'clodian:tall', size: 1.15, stays: at => at < 160 ? { x: 84, z: 152 } : 'gone' },
-    short: { name: 'Short', look: 'clodian:short', size: .85, stays: at => at < 160 ? { x: 81, z: 154 } : 'gone' },
+    partner: { name: 'His partner', look: 'milonian:2', stays: at => at < 150 ? { x: 144.4, z: 181.4 } : 'gone' },
+    tall: { name: 'Tall', look: 'clodian:2', size: 1.15, stays: at => at < 160 ? { x: 84, z: 152 } : 'gone' },
+    short: { name: 'Short', look: 'clodian:3', size: .85, stays: at => at < 160 ? { x: 81, z: 154 } : 'gone' },
   },
   items: {
     promise: { name: 'The missing line', icon: 'scroll', from: 20, until: 120, about: '“A meal for every bearer.” In your father’s hand.' },

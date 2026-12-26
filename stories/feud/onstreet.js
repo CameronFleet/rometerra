@@ -132,7 +132,7 @@ export const script = {
     goodwife: { name: 'Goodwife', look: 'livia:goodwife', stays: at => at < 90 ? null : at < 130 ? { x: -345, z: 71.6 } : { x: -299.6, z: 113 } },
     fuller: { name: 'Fuller', look: 'fuller', stays: at => at < 90 ? null : at < 130 ? { x: -343.4, z: 74 } : { x: -308.6, z: 112.2 } },
     sawyer: { name: 'Sawyer', look: 'porter:salt', stays: at => at < 90 ? null : { x: -305.6, z: 134 } },
-    wright: { name: 'Wheelwright', look: 'murrius:tollman', stays: at => at < 160 ? null : at < 180 ? { x: -203, z: 227.6 } : 'gone' },
+    wright: { name: 'Wheelwright', look: 'murrius:wright', stays: at => at < 160 ? null : at < 180 ? { x: -203, z: 227.6 } : 'gone' },
     // Flavia waits in the market for the showdown. (In the Forum she is the city's own, and named after this one: the lens takes the
     // first Flavia of this list who is there, and the city's always is.)
     host: { name: 'Flavia', look: 'flavia', instead: 'flavia', stays: at => at >= 160 ? { x: -206, z: 214 } : null },
@@ -277,6 +277,7 @@ export const script = {
           { at: .34, moves: ['sweep', 'charge', 'smash'], say: 'He’s tiring. Keep at it!' },
         ], .17)
         def.title = def.foes[0].name = 'The wheelwright'
+        def.foes[0].look = 'murrius:wright' // (the man on the old cart had another face)
         return def
       },
       lost: 'Flavia · Get your breath back. He’s still counting.',

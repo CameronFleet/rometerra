@@ -108,7 +108,7 @@ export const script = {
   flags: kept => { show(kept?.wall); return { ...kept } },
   people: {
     gaius: { name: 'Gaius', look: 'gaius', instead: 'gaius', stays: at => at < 80 ? { x: 446, z: 139 } : null },
-    painter: { name: 'Painter', look: 'scribe', stays: () => ({ x: 457.4, z: 136.4 }) },
+    painter: { name: 'Painter', look: 'porter:painter', stays: () => ({ x: 457.4, z: 136.4 }) },
     bucco: { name: 'Bucco', look: 'murrius:bucco', wear: known('bucco'), stays: () => ({ x: 450, z: 160.6 }) },
     pontia: { name: 'Pontia', look: 'livia:pontia', wear: known('pontia'), stays: at => at < 80 ? { x: 457, z: 160.8 } : null },
     segomar: { name: 'Segomar', look: 'veteran', size: 1.4, wear: armed('gaul', 'segomar'), stays: at => at < 80 ? { x: 454, z: 168.4 } : null },
