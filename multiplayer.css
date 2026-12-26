@@ -317,9 +317,6 @@ body:is(.duel, .flying, .opening) #cacus,
 #cacus[hidden] {
   display: none;
 }
-body.inPit #bearing {
-  display: none;
-}
 body.inPit #notice {
   bottom: calc(var(--safe) + 236px);
 }

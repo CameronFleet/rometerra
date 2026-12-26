@@ -1126,19 +1126,17 @@ body.desk #placeCard{top:20px}
 /* The bigger city's map: a painted sheet with its names on it, and as little as possible over it. */
 #veil section.grandMap{background:#dccf9a}
 .grand .mapStage{overflow:hidden}
-#veil section.grandMap>.close,.grand #mapHandle,.grand #mapShowing{position:absolute;z-index:4;display:flex;align-items:center;gap:7px;min-width:48px;height:48px;margin:0;padding:0 16px;border-radius:12px;background:#fbf0d3;color:#3a2215;border:2px solid #3a2215;box-shadow:0 2px 0 #3a221566,0 4px 12px #3a221540;font:600 16px/1 Cinzel,Georgia,serif;letter-spacing:.02em;white-space:nowrap}
+#veil section.grandMap>.close,.grand #mapHandle{position:absolute;z-index:4;display:flex;align-items:center;gap:7px;min-width:48px;height:48px;margin:0;padding:0 16px;border-radius:12px;background:#fbf0d3;color:#3a2215;border:2px solid #3a2215;box-shadow:0 2px 0 #3a221566,0 4px 12px #3a221540;font:600 16px/1 Cinzel,Georgia,serif;letter-spacing:.02em;white-space:nowrap}
 #veil section.grandMap>.close{top:calc(var(--top) - 4px);right:12px;width:48px;padding:0;justify-content:center;font:400 26px/1 system-ui,sans-serif}
 .grand #mapHandle{top:calc(var(--top) - 4px);left:12px;right:auto;padding:0 10px;gap:5px}
 .grand #mapHandle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round}
-.grand #mapShowing{bottom:calc(var(--safe) + 14px + 2*var(--seal) + 14px);left:12px;padding:0 14px;background:#8e1f14;color:#fff3d3;font-size:14px}
-.grand #mapShowing b{font:400 20px/1 system-ui,sans-serif}
 .grand #mapWhole{display:grid;place-items:center}
 .grand #mapWhole svg{grid-area:1/1;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 .grand #mapWhole .dot{fill:#c2261a;stroke:none}
 .grand #mapWhole .back,.grand #city[data-back='1']~.zoomSet .out{visibility:hidden}
 .grand #city[data-back='1']~.zoomSet .back{visibility:visible}
 /* While a card is open it has the bottom of the screen to itself. */
-.grand :is(#mapShowing,.seals,.zoomSet):has(~#destination:not([hidden])),.grand #mapShowing[hidden]{display:none}
+.grand :is(#mapLadder,.zoomSet):has(~#destination:not([hidden])){display:none}
 #veil section.grandMap #destination{left:12px;right:12px;bottom:calc(var(--safe) + 12px);width:auto;max-width:420px;padding:13px 16px 14px;background:#fbf0d3;color:#3a2215;border:2px solid #3a2215;border-radius:14px;box-shadow:0 2px 0 #3a221566,0 6px 20px #3a221559}
 section.grandMap #destination :is(strong,p,small){text-align:left}
 section.grandMap #destination strong{display:block;margin-right:42px;font:600 20px/1.2 Cinzel,Georgia,serif;color:#8e1f14}
@@ -1165,14 +1163,44 @@ body.mapDrawer .grand .mapScrim{display:block;position:absolute;inset:0;z-index:
 .grand .all{display:block;min-height:46px;padding:0 4px;background:none;color:#a3200f;font:600 16px/1 system-ui,sans-serif}
 .grand #mapList .more{font-size:15px;color:#6b4a30}
 @media (min-width:721px){.grand #mapSide{inset:0 auto 0 0;width:360px;height:auto;border-radius:0;border-top:0;border-right:3px solid #3a2215;padding-top:calc(var(--top) - 4px);translate:-104% 0}.grand .mapScrim{display:none!important}}
-/* The seals: red wax, pressed in when only that kind is shown. And the zoom buttons, for one hand. */
-.grand{--seal:52px}
-.grand .seals{position:absolute;z-index:3;left:10px;bottom:calc(var(--safe) + 14px);display:grid;grid-template-columns:repeat(2,var(--seal));gap:4px;pointer-events:none}
-.grand .seal{pointer-events:auto;display:grid;justify-items:center;align-content:center;gap:1px;width:var(--seal);height:var(--seal);padding:0;border-radius:50%;background:radial-gradient(circle at 36% 30%,#c9402c,#9c2416 62%,#7d1a0f);color:#fff3d3;border:2px solid #5c120a;box-shadow:0 2px 5px #3a221566}
-.grand .seal svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.grand .seal span{font:700 10.5px/1 system-ui,sans-serif}
-@media (max-width:360px){.grand{--seal:48px}.grand .seal span{font-size:9.5px}}
-.grand .seal[aria-pressed='true']{background:#fff3d3;color:#8e1f14;border-color:#8e1f14}
+/* The filters: a button like Find, and a ladder of seven rungs that climbs out of it, hung between two rails (map-ladder.js). */
+#mapLadder{position:absolute;z-index:3;left:12px;bottom:calc(var(--safe) + 14px);display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+#mapLadder .plate{pointer-events:auto;display:flex;align-items:center;gap:7px;height:48px;margin:0;border-radius:12px;background:#fbf0d3;color:#3a2215;border:2px solid #3a2215;box-shadow:0 2px 0 #3a221566,0 4px 12px #3a221540;font:600 16px/1 Cinzel,Georgia,serif;letter-spacing:.02em;white-space:nowrap}
+#mapLadder svg{fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+#mapLadder .foot{display:flex;gap:6px}
+#mapFoot{padding:0 12px 0 10px}
+#mapFoot .lines{width:20px;height:20px}
+#mapFoot .arrow{width:16px;height:16px;transition:rotate .2s}
+#mapLadder.open #mapFoot .arrow{rotate:180deg}
+#mapFoot b{padding:5px 8px;margin-right:-3px;border-radius:7px;background:#8e1f14;color:#fff3d3;font:700 13px/1 system-ui,sans-serif;letter-spacing:0}
+#mapFoot b[hidden]{display:none}
+#mapEvery.plate{padding:0 13px}
+#mapLadder:not(.open) :is(.rungs,#mapEvery){display:none}
+#mapLadder .rungs{position:relative;display:flex;flex-direction:column-reverse;gap:6px;width:186px}
+#mapLadder .rungs::before,#mapLadder .rungs::after{content:'';position:absolute;z-index:-1;top:14px;bottom:-12px;width:7px;border:2px solid #3a2215;background:#d9a45a;transform-origin:50% 100%;animation:mapRail .3s ease-out both}
+#mapLadder .rungs::before{left:16px}
+#mapLadder .rungs::after{right:16px}
+@keyframes mapRail{from{transform:scaleY(0)}}
+#mapLadder .row{position:relative;animation:mapRung .17s ease-out both}
+@keyframes mapRung{from{opacity:0;transform:translateY(26px)}}
+#mapLadder .row:nth-child(2){animation-delay:.03s}#mapLadder .row:nth-child(3){animation-delay:.06s}#mapLadder .row:nth-child(4){animation-delay:.09s}#mapLadder .row:nth-child(5){animation-delay:.12s}#mapLadder .row:nth-child(6){animation-delay:.15s}#mapLadder .row:nth-child(7){animation-delay:.18s}
+#mapLadder .rung{width:186px;height:44px;padding:0 9px 0 8px;font-size:15.5px}
+#mapLadder .list{position:absolute;left:192px;top:0;height:44px;padding:0 12px;font-size:15.5px}
+#mapLadder .marks{position:relative;display:flex;flex:none;justify-content:center;width:50px}
+#mapLadder .marks :is(canvas,svg){flex:none;width:26px;height:26px;stroke-width:2}
+#mapLadder .marks canvas+canvas{margin-left:-13px}
+#mapLadder .word{flex:1;text-align:left}
+#mapLadder .tick{flex:none;display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:2px solid #8e1f14;background:#8e1f14;color:#fff3d3}
+#mapLadder .tick svg{width:14px;height:14px;stroke-width:3.6}
+#mapLadder .rung[aria-pressed='false']{background:#e9dcb8;border-style:dashed;box-shadow:none;color:#5f4a37}
+#mapLadder .rung[aria-pressed='false'] .tick{background:none;border-color:#7d6248}
+#mapLadder .rung[aria-pressed='false'] .tick svg{display:none}
+#mapLadder .rung[aria-pressed='false'] .marks{filter:grayscale(1);opacity:.62}
+#mapLadder .rung[aria-pressed='false'] .marks::after{content:'';position:absolute;left:4px;right:4px;top:12px;height:3px;border-radius:2px;background:#3a2215;rotate:-24deg}
+body.still #mapLadder *,body.still #mapLadder .rungs::before,body.still #mapLadder .rungs::after{animation:none;transition:none}
+@media (prefers-reduced-motion:reduce){#mapLadder *,#mapLadder .rungs::before,#mapLadder .rungs::after{animation:none;transition:none}}
+/* A phone on its side: three columns, and the list in a place of its own. */
+@media (max-height:480px){#mapLadder .rungs{display:grid;grid-template-columns:repeat(3,186px);width:auto}#mapLadder .rungs::before,#mapLadder .rungs::after{display:none}#mapLadder .row:has(.list){display:contents}#mapLadder .list{position:static;justify-self:start}}
 section.grandMap .zoomSet{right:12px;bottom:calc(var(--safe) + 14px);background:#fbf0d3;border:2px solid #3a2215;border-radius:12px;box-shadow:0 2px 0 #3a221566,0 4px 12px #3a221540}
 section.grandMap .zoomSet button{width:46px;height:46px;color:#3a2215;font-size:25px}
 section.grandMap .zoomSet button+button{border-top:1.5px solid #3a221566}

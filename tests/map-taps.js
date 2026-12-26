@@ -151,7 +151,11 @@ try {
     await place(0, 12)
     await round('rome')
     await page.evaluate(() => { __goal = { x: 344, z: 127 }; __t.map.refresh() })
-    await page.locator('.seal[data-kind=trade]').tap()
+    await page.locator('#mapFoot').tap()
+    await page.locator('#mapEvery').tap() // All
+    await page.locator('#mapEvery').tap() // None
+    await page.locator('.rung[data-kind=trade]').tap()
+    await page.locator('#mapFoot').tap()
     await page.waitForTimeout(300)
     if (!(await page.evaluate(() => __t.map.list.some((e) => e.key === 'goal') && __t.map.skin.items().some((q) => q.goal)))) lost.push('with only the shops shown')
     await shut()
