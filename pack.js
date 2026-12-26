@@ -71,7 +71,7 @@ export function* packSteps(root, min = MIN) {
     }
   })
   for (const g of big) {
-    yield
+    yield 'pause'
     for (const [name, signed] of parts) {
       const a = g.attributes[name]
       if (!seen.has(a)) continue

@@ -84,7 +84,7 @@ export function* shareSteps(root) {
   for (const o of all) {
     const g = o.geometry
     if (!stand.has(g)) {
-      yield
+      yield 'pause'
       let one = g
       if (still(g)) {
         const key = label(g),

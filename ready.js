@@ -113,12 +113,12 @@ export function readiness(renderer, { faded, extras = () => [] }) {
     // While the game loads: asks for every kind, and draws none yet (first-look.js). That comes one a frame, as ever.
     *ask(scene, camera) {
       look(scene)
-      yield
+      yield 'pause'
       for (const q of queue.slice()) {
         if (q.userData.asked) continue
         q.userData.asked = true
         renderer.compile(q, camera, scene)
-        yield
+        yield 'pause'
       }
     },
     // Before each frame is drawn.

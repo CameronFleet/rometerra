@@ -269,7 +269,7 @@ export function* trafficSteps(scene, { phone = innerWidth < 720 } = {}) {
   // No traffic in the Cacus fire pit or through the balneum's rooms.
   const quiet = (x, z) => atWorkshop(x, z) || Math.hypot(x - arena.x, z - arena.z) < 34 || (Math.abs(x - bathOrigin.x) < 15 && z > bathOrigin.z - 28 && z < bathOrigin.z + 8)
   const net = network({ check: (x, z) => walkable(Math.round(x), Math.round(z)) && !quiet(x, z) })
-  yield
+  yield 'pause'
   const sim = traffic({ net, caps: phone ? CAPS.phone : CAPS.desktop })
   const max = Object.fromEntries(Object.entries(phone ? CAPS.phone : CAPS.desktop).map(([k, n]) => [k, Math.ceil(n * CROWD_MOST)])) // (room for the slider's most)
   const pools = new Map()
@@ -285,7 +285,7 @@ export function* trafficSteps(scene, { phone = innerWidth < 720 } = {}) {
     pools.set(key, { m, n: 0 })
   }
   // Walkers: kind -> list of looks, each three poses.
-  yield
+  yield 'pause'
   const looks = {
     citizen: [walker('passer'), walker('walker')],
     amphora: [walker('porter', (a) => a.limbs[2].rotation.set(-2.46, 0, 0.5), shoulderJar)],
@@ -301,34 +301,34 @@ export function* trafficSteps(scene, { phone = innerWidth < 720 } = {}) {
     bearer: [bearerPair()],
   }
   const footCap = max.foot + max.wheeled * 6
-  yield
+  yield 'pause'
   for (const [kind, list] of Object.entries(looks))
     list.forEach((poses, li) => poses.forEach((g, pi2) => pool(kind + li + ':' + pi2, g, kind === 'citizen' ? footCap : kind === 'bearer' ? max.wheeled * 6 : Math.ceil(max.foot * 0.6))))
   const W = max.wheeled
   // Vehicles.
-  yield
+  yield 'pause'
   const ox = beast(true),
     mule = beast(false)
   ox.forEach((g, i) => pool('ox:' + i, g, W * 2))
   mule.forEach((g, i) => pool('mule:' + i, g, W * 2))
-  yield
+  yield 'pause'
   const parts = vehicles()
   for (const k in parts) pool(k, parts[k], ['disc', 'spoke', 'small'].includes(k) ? W * 2 : W)
   // Berners: one pool per baked pose, shared by the roaming dogs and the cart dogs.
-  yield
+  yield 'pause'
   const pack = roamers({ open: (x, z) => walkable(Math.round(x), Math.round(z)) && !shopAt({ x, z }) && !quiet(x, z), avoid: avoidList(sites, places) })
   const dogCap = pack.dogs.length + W
-  yield
+  yield 'pause'
   const dog = bernerPoses()
   dog.walk.forEach((g, i) => pool('dog:walk' + i, g, dogCap))
-  yield
+  yield 'pause'
   dog.sniff.forEach((g, i) => pool('dog:sniff' + i, g, pack.dogs.length))
   pool('dog:stand', dog.stand, dogCap)
   pool('dog:sit', dog.sit, pack.dogs.length)
-  yield
+  yield 'pause'
   pool('dog:far', dog.far, dogCap)
   pool('dog:tail', bernerTail(), dogCap)
-  yield
+  yield 'pause'
   pool('milkcart', milkCart(), W)
   const shade = new T.MeshBasicMaterial({ map: kit.shade, transparent: true, depthWrite: false })
   const flat = new T.PlaneGeometry(1, 1).rotateX(-pi / 2)

@@ -245,7 +245,7 @@ const keyOf = (x, z) => Math.floor(x / SQUARE) * 65536 + Math.floor(z / SQUARE)
 export const paving = (...a) => atOnce(pavingSteps(...a))
 export function* pavingSteps(scene, { anisotropy = 4, fronts = [], bases = [], whole = !PLAN } = {}) {
   const [bc, bn] = basalt()
-  yield
+  yield 'pause'
   const stoneMap = texture(bc),
     stoneNormal = texture(bn, true, false)
   stoneMap.anisotropy = stoneNormal.anisotropy = anisotropy
@@ -256,11 +256,11 @@ export function* pavingSteps(scene, { anisotropy = 4, fronts = [], bases = [], w
   // (The slope term is only used pulled far out: closer in it would also
   // pull the road over the path dots and markers lying on it.)
   const ahead = { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 }
-  yield
+  yield 'pause'
   const lava = new T.MeshStandardMaterial({ map: stoneMap, normalMap: stoneNormal, normalScale: new T.Vector2(0.9, 0.9), roughness: 0.88, side: T.DoubleSide, ...ahead })
-  yield
+  yield 'pause'
   const slabMat = new T.MeshStandardMaterial({ map: texture(slabs()), roughness: 1, side: T.DoubleSide, ...ahead })
-  yield
+  yield 'pause'
   const plain = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide, ...ahead })
   const rutMat = new T.MeshBasicMaterial({ color: 0x2a1d17, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -10 })
   const tiles = new Map()
@@ -280,7 +280,7 @@ export function* pavingSteps(scene, { anisotropy = 4, fronts = [], bases = [], w
   const SCALE = 3.4 // metres of road per texture repeat
   // The segment of another street that continues this one at its start or end (same point, heading within
   // about 45 degrees), oriented to run on from it; else null.
-  yield
+  yield 'pause'
   const tipsOf = viae.map((w) => {
     const L = w.drawn || w.segs
     return { w, first: L[0], last: L.at(-1) }
@@ -396,7 +396,7 @@ export function* pavingSteps(scene, { anisotropy = 4, fronts = [], bases = [], w
         }
       }
   }
-  yield
+  yield 'pause'
   for (const o of stairs) o.via = byKey[o.key]
   // Lays one square (only: its key), or everything (null). It stops for breath after every piece of street.
   function* lay(only) {
@@ -846,7 +846,7 @@ export function* pavingSteps(scene, { anisotropy = 4, fronts = [], bases = [], w
   // Board posts.
   for (const s of boards) if (!skip(s.x, s.z)) block(tile(s.x, s.z).plain, s.x, 0, s.z, 0.14, 2.2, 0.14, s.yaw, 0x6b3a22)
   }
-  yield
+  yield 'pause'
   const group = new T.Group()
   group.name = 'paving'
   const meshes = []
@@ -972,7 +972,7 @@ export function* pavingSteps(scene, { anisotropy = 4, fronts = [], bases = [], w
     }
   }
   // Name boards and milestone inscriptions: textured planes, shown near Lucius.
-  yield
+  yield 'pause'
   const labels = []
   for (const s of boards) {
     const m = new T.Mesh(new T.PlaneGeometry(1.5, 0.34), boardMaterial(s.name))
@@ -986,7 +986,7 @@ export function* pavingSteps(scene, { anisotropy = 4, fronts = [], bases = [], w
     labels.push({ x: s.x, z: s.z, meshes: [m, back] })
     group.add(m, back)
   }
-  yield
+  yield 'pause'
   for (const s of milestones) {
     const m = new T.Mesh(new T.PlaneGeometry(0.3, 0.22), boardMaterial('I'))
     m.position.set(s.x, 1.1, s.z)

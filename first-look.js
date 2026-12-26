@@ -47,11 +47,13 @@ export function shadowOf(o) {
   q.side = m.shadowSide ?? turned[m.side]
   return q
 }
-// shaders: the steps that ask for all the others (ready.js).
-export function* firstLook({ renderer, scene, camera, list, shaders = [] }) {
+// shaders: the steps that ask for all the others (ready.js). tell(k): how much of it is done, 0 to 1.
+export function* firstLook({ renderer, scene, camera, list, shaders = [], tell = () => {} }) {
   if (renderer.getContext().isContextLost()) return
   const kinds = new Set()
+  tell(0)
   yield* shaders
+  tell(0.4)
   const dot = new T.WebGLRenderTarget(1, 1, { depthBuffer: false }), dark = []
   for (const { o } of list) {
     if (!o.castShadow) continue
@@ -63,10 +65,12 @@ export function* firstLook({ renderer, scene, camera, list, shaders = [] }) {
     renderer.setRenderTarget(dot) // (a shadow isn't drawn to the screen either, and has no fog: else it would be another shader)
     scene.fog = null
     try { renderer.compile(only([Object.create(o, { material: { value: m } })]), camera, scene) } finally { renderer.setRenderTarget(was), (scene.fog = fog) }
-    yield
+    yield 'pause'
   }
   const blank = new T.RawShaderMaterial({ vertexShader: 'void main(){gl_Position=vec4(2.,2.,2.,1.);}', fragmentShader: 'precision lowp float;void main(){gl_FragColor=vec4(0.);}', depthTest: false, depthWrite: false })
   const sent = new Set()
+  let n = 0
+  tell(0.5)
   let few = [], bytes = 0
   const send = () => {
     const was = renderer.getRenderTarget(), all = few.map((o) => o.frustumCulled), page = only(few)
@@ -84,13 +88,15 @@ export function* firstLook({ renderer, scene, camera, list, shaders = [] }) {
   }
   try {
     for (const { o } of list) {
+      n++
       if (sent.has(o.geometry)) continue
       sent.add(o.geometry)
       few.push(o)
       bytes += weigh(o.geometry)
       if (bytes < PORTION && few.length < 12) continue
       send()
-      yield
+      tell(0.5 + (0.5 * n) / list.length)
+      yield 'pause'
     }
     if (few.length) send()
   } finally {

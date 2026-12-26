@@ -4067,7 +4067,7 @@ function* streetLife(scene, lanes) {
   }
   yield
   // The street's own kinds, near and far: six milliseconds each, and several of them at once where a crowd comes in sight.
-  if (PLAN && lively && globalThis.location) for (const k of new Set(lively.sequence.map((w) => w.kind))) for (const away of [false, true]) lively.kindOf(k, away)?.ready(), yield
+  if (PLAN && lively && globalThis.location) for (const k of new Set(lively.sequence.map((w) => w.kind))) for (const away of [false, true]) lively.kindOf(k, away)?.ready(), yield 'pause'
   const vapour = new T.SpriteMaterial({
     map: shade,
     transparent: true,
