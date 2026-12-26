@@ -10,7 +10,7 @@ export function wayfinder(journey, open) {
   return {
     // The point to make for, or null: he can walk straight to the place, or no way to be found.
     aim(p, goal, now) {
-      if (far(p, goal) < 40 && lineClear(p, goal, open)) return null
+      if (far(p, goal) < 40 && lineClear(p, goal, open)) return (to = null) // (a way from before is forgotten, or he'd be sent back round the other side)
       const anew = () => {
         const steps = journey({ x: p.x, z: p.z }, goal)
         to = { x: goal.x, z: goal.z }
