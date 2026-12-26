@@ -17,7 +17,7 @@ const { RingGeometry, Mesh, MeshBasicMaterial, Group } = T
 //            fight: a street fight (foes: the people who fight, default `who`); play(ctx, done, goal): a real game of its own
 //            (a race, a bout on the sand), done(proof) when it is won, done(null) when it is lost or left; won: the proof the tests play it with
 //   items    { key: { name, icon, from, until, about } }  what he carries for the story, from step position `from` up to `until`
-//   end      the closing words on the page of the finished story
+//   end      the closing words on the page of the finished story, or flags => words
 const { hypot, atan2, min, max, exp, sin, PI } = Math
 const gap = (a, b) => hypot(a.x - b.x, a.z - b.z)
 const value = (v, ...args) => typeof v === 'function' ? v(...args) : v
@@ -247,9 +247,9 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     const q = spec(key)
     if (!q) return null
     if (q.city) return { x: sites[q.city].x, z: sites[q.city].z, site: q.city }
-    const a = people.get(key)
-    if (a) return { x: a.x, z: a.z }
-    const s = state && stay(key)
+    const a = people.get(key), s = state && stay(key)
+    // (On his way to a place far off he is looked for there: he changes places while nobody sees him.)
+    if (a && !(s && typeof s === 'object' && gap(a, s) > 70)) return { x: a.x, z: a.z }
     return s && typeof s === 'object' ? { x: s.x, z: s.z } : null
   }
   const named = name => Object.keys(script.people).find(k => spec(k).name === name && (people.has(k) || spec(k).city))
