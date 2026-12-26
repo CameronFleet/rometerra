@@ -39,13 +39,13 @@ export const script = {
   start: { x: -272.6, z: -16.6, yaw: 2.2, who: 'prima' },
   flags: kept => ({ ...kept }),
   people: {
+    // (Called out, they run clear of the queue, and the fight waits for them there: meet. First in the list, so both of them are there when it begins.)
+    minder: { name: 'Minder', look: 'clodian:bassus', pace: 5.5, stays: at => at < 10 ? { x: -268.5, z: -11.6 } : at < 20 ? { x: -271.6, z: -7.4 } : at < 60 ? 'gone' : null },
+    second: { name: 'Minder', look: 'porter:seizer', pace: 5.5, stays: at => at < 10 ? { x: -270.9, z: -10.9 } : at < 20 ? { x: -274.6, z: -8.4 } : at < 60 ? 'gone' : null },
     // (Prima, Flavia and Rufus have places of their own in the Forum.)
     prima: { name: 'Prima', look: 'vendor:prima', instead: 'vendor', stays: at => at < 50 ? { x: -272.6, z: -16.6, yaw: 2.2 } : at < 140 ? null : quay(4.4, -7) },
     clerk: { name: 'Clerk', look: 'scribe', stays: at => at < 140 ? { x: -267.6, z: -17 } : null },
     claimant: { name: 'Claimant', look: 'eques', wear: bowls, stays: at => at < 40 ? { x: -270, z: -17.4 } : at < 140 ? null : quay(8.4, -8.6) },
-    // (Called out, they run clear of the queue. Too near Prima he could start the fight before they had gone a step.)
-    minder: { name: 'Minder', look: 'clodian:bassus', stays: at => at < 10 ? { x: -268.5, z: -11.6 } : at < 20 ? { x: -271.6, z: -7.4 } : at < 60 ? 'gone' : null },
-    second: { name: 'Minder', look: 'porter:seizer', stays: at => at < 10 ? { x: -270.9, z: -10.9 } : at < 20 ? { x: -274.6, z: -8.4 } : at < 60 ? 'gone' : null },
     brother: { name: 'Brother', look: 'porter:brother', wear: shoulder(true), stays: at => at < 40 ? { x: -274.6, z: -17.4 } : null },
     // (The same man, off the river: he comes up the bank to the lamp he steered by.)
     landed: { name: 'Brother', look: 'porter:brother', wear: shoulder(true), stays: at => at < 40 || at >= 140 ? null : at < 50 ? quay(1.2, -7.6) : quay(-.6, -10.4) },
@@ -137,7 +137,7 @@ export const script = {
       proof: { queue: did('queue') }, aloud: true,
       after: [['Minder', 'Plenty left. Go round again.']] },
     { steps: ['minders'], who: 'minder', foes: ['minder', 'second'], place: 'Porticus Minucia', verb: 'Fight', goal: 'Drive off his minders',
-      room: { x: -272.5, z: -9, r: 6 }, start: 'Tap a minder to fight · walk clear of the red', fight: minders,
+      meet: true, room: { x: -272.5, z: -9, r: 6 }, start: 'Tap a minder to fight · walk clear of the red', fight: minders,
       lost: 'Prima · Get your breath back. They’re only paid by the hour.',
       proof: { minders: won }, aloud: true, after: [['Minder', 'Enough!']] },
     { steps: ['seal'], thing: 'bowl', place: 'Porticus Minucia', verb: 'Lift', goal: 'Lift the seal off the second bowl',
