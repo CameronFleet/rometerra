@@ -864,7 +864,7 @@ $('#radar').onclick = (e) => {
 const bearingButton = $('#bearing')
 bearingButton.setAttribute('role', 'button')
 bearingButton.setAttribute('aria-label', 'Show it on the map')
-bearingButton.onclick = () => showGoal()
+bearingButton.onclick = () => stories?.street && stories.atGoal ? stories.advance() : showGoal()
 // The place the arrow points to, on the big map.
 function showGoal() {
   const at = pickedWay() || currentGoal()

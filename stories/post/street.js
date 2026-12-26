@@ -86,7 +86,7 @@ export const script = {
       fight: () => {
         const def = first(0)
         def.foes[0].look = 'fuller:cutpurse'
-        def.foes[0].max = 18 // (the very first fight: some 20 to 25 seconds)
+        def.foes[0].max = 25 // (the very first fight: some 20 to 25 seconds)
         return def
       },
       lost: ['Flavia', 'Get your breath back. He’s still there, the fool.'].join(' · '),

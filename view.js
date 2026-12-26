@@ -793,7 +793,7 @@ export function* createView(canvas, state) {
       if (frameRoom(spot, p)) {
         talkShot.at = at
         parlour = { own, age: 0, seen: false }
-        back = { pos: lastPose.pos.clone(), quat: lastPose.quat.clone(), left: 1, room: true }
+        back = { pos: indoorPose.pos.clone(), quat: indoorPose.quat.clone(), left: 1, room: true }
       }
       return true
     }
@@ -886,7 +886,7 @@ export function* createView(canvas, state) {
   function endParlour() {
     ;[yaw, pitch, zoom] = parlour.own
     parlour = talkShot = null
-    back = { pos: lastPose.pos.clone(), quat: lastPose.quat.clone(), left: 1, room: true }
+    back = { pos: indoorPose.pos.clone(), quat: indoorPose.quat.clone(), left: 1, room: true }
   }
   function endTalk() {
     if (duo?.eye) back = 'pending'
@@ -1104,6 +1104,7 @@ export function* createView(canvas, state) {
     lifted = 0,
     stared = null, // games: the one of the last frame
     aimed = null // games: { yaw, pitch, zoom, fov, quick }: where a bout wants the lens (a turn of his own wins for three seconds)
+  const indoorPose = { pos: new T.Vector3(), quat: new T.Quaternion() } // under a roof, before the picture is shifted for the bars
   const lastPose = { pos: new T.Vector3(), quat: new T.Quaternion() }
   function render(p, path, selected, work, t, dt, target, enemy) {
     here = p
@@ -1411,6 +1412,8 @@ export function* createView(canvas, state) {
         camera.quaternion.slerpQuaternions(back.quat, Z.copy(camera.quaternion), k)
         if (!back.left) back = null
       }
+      indoorPose.pos.copy(camera.position)
+      indoorPose.quat.copy(camera.quaternion)
       pull = 1
     } else {
       if (back?.room) back = null
