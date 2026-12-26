@@ -12,7 +12,7 @@ const { RingGeometry, Mesh, MeshBasicMaterial, Group } = T
 // Script (stories/<id>/street.js):
 //   start    where a new player stands
 //   people   { key: { name, look, size?, city?, stays: (at, flags) => spot | 'with' | 'gone' | null } }
-//   things   { key: { at: {x,z}, parts: [{ draw(group), from?, until?, flame? }] } }
+//   things   { key: { at: {x,z}, face?, stand?, tall?, parts: [{ draw(group), from?, until?, flame? }] } }
 //   beats    [{ steps, who | thing, verb, goal, say?, near?, buttons?, work?, fight?, after?, proof?, item? }]
 //            fight: a street fight (foes: the people who fight, default `who`); play(ctx, done, goal): a real game of its own
 //            (a race, a bout on the sand), done(proof) when it is won, done(null) when it is lost or left; won: the proof the tests play it with
@@ -266,6 +266,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     const beat = step && beatOf(step.id), at = goal()
     if (!at) return null
     const { radius, name } = at, thing = beat.thing && script.things[beat.thing]
+    if (thing?.stand) return { ...thing.stand, radius, name } // (beside it, so that he doesn't hide what he works on)
     if (thing?.face && !thing.parts) return at
     const way = atan2(p.x - at.x, p.z - at.z), r = beat.who ? 2.1 : 1.15
     for (let i = 0; i < 16; i++) {
