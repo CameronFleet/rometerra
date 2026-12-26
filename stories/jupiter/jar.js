@@ -2,7 +2,8 @@
 // is a steady step, a tap far off is a hurry, and a hurry rocks the water.
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v))
 const gap = (a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-export const STEADY = 1.6, HURRY = 2.8, FAR = 3.4, half = 2.1
+// SIDE: the step shown to him never lies further to one side, or it would be outside a phone's picture.
+export const STEADY = 1.6, HURRY = 2.8, FAR = 3.4, half = 2.1, SIDE = 1.2
 // Three stretches of real street. Whoever crosses keeps to his own line.
 export const stretches = {
   arch:{ long:20,things:[{ kind:'trough',x:-1.2,z:5.2,r:.75 },{ kind:'dog',x:.95,z:.6,r:.6 }],
@@ -90,21 +91,47 @@ function step(j,dt) {
   return events
 }
 const turn = a=>Math.atan2(Math.sin(a),Math.cos(a))
+// How far it still is from every spot, round whatever stands still: worked out once for each stretch.
+const ways = new Map()
+function way(s) {
+  if (ways.has(s)) return ways.get(s)
+  const d = .3, cols = 13, end = -s.long/2+.95, rows = Math.ceil((s.long/2-.3-end)/d)+1, far = new Float64Array(cols*rows).fill(Infinity)
+  const tight = (i,k)=>s.things.some(o=>Math.hypot(o.x-(i-6)*d,o.z-end-k*d)<o.r+.36) ? 6 : 1
+  const open = new Set()
+  for (let i=0;i<cols;i++) { far[i] = Math.abs(i-6)*.05; open.add(i) }
+  while (open.size) {
+    let at = -1
+    for (const n of open) if (at<0 || far[n]<far[at]) at = n
+    open.delete(at)
+    const i = at%cols, k = (at-i)/cols
+    for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++) {
+      const x = i+a, z = k+b, n = z*cols+x
+      if (!a && !b || x<0 || x>=cols || z<0 || z>=rows) continue
+      const cost = far[at]+Math.hypot(a,b)*d*Math.max(tight(i,k),tight(x,z))
+      if (cost<far[n]-1e-9) { far[n] = cost; open.add(n) }
+    }
+  }
+  const read = (x,z)=>far[Math.round(clamp((z-end)/d,0,rows-1))*cols+Math.round(clamp(x/d+6,0,cols-1))]
+  ways.set(s,read)
+  return read
+}
 // The next steady step with nobody in it, or null: wait for him to pass.
 export function next(j) {
   const end = -j.s.long/2+.95
   if (j.slosh>.5*lip(j)) return null
+  const left = way(j.s), here = left(j.x,j.z)
   let best = null, least = Infinity
-  for (const dz of [2.5,1.5]) for (let i=-6;i<=6;i++) {
-    const p = { x:i*.3,z:Math.max(end,j.z-dz) }
-    if (gap(p,j)>FAR-.2) continue
-    let cost = Math.abs(p.x)*.12+Math.abs(p.x-j.x)*.35+(2.5-dz)*.6
-    for (let n=1;n<=10;n++) {
+  for (const dz of [2.5,1.5,.7,0,-.7]) for (let i=-6;i<=6;i++) {
+    const p = { x:i*.3,z:clamp(j.z-dz,end,j.s.long/2-.5) }, far = left(p.x,p.z)
+    if (gap(p,j)>FAR-.2 || Math.abs(p.x-j.x)>SIDE || gap(p,j)<.45 && p.z>end || far>here-.25 && p.z>end) continue
+    let free = true
+    for (let n=1;n<=10 && free;n++) {
       const k = n/10, x = j.x+(p.x-j.x)*k, z = j.z+(p.z-j.z)*k, t = j.t+k*gap(p,j)/STEADY
-      for (const o of j.s.things) if (Math.hypot(o.x-x,o.z-z)<o.r+.36) cost += 9
-      for (const w of j.s.walkers) for (const more of [0,.35,.7]) { const q = walker(w,t+more); if (Math.hypot(q.x-x,q.z-z)<w.r+.55) cost += 9 }
+      for (const o of j.s.things) { const d = Math.hypot(o.x-x,o.z-z); if (d<o.r+.34 && d<gap(o,j)-.02) free = false } // (away from it is fine)
+      for (const w of j.s.walkers) for (const more of [0,.35,.7]) { const q = walker(w,t+more); if (Math.hypot(q.x-x,q.z-z)<w.r+.55) free = false }
     }
-    if (cost<least) { least = cost; best = p }
+    const cost = far+Math.abs(p.x)*.12+Math.abs(p.x-j.x)*.2
+    if (free && cost<least) { least = cost; best = p }
   }
-  return least<9 ? best : null
+  return best
 }
