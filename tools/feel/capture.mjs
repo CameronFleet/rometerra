@@ -178,10 +178,11 @@ async function play(width,height) {
         if (still>3) { if (still%8===4) { side=-side ; nudges++ } ; a+=side*(still>20 ? 1.9 : 1.1) }
         if (phone) {
           if (!held || Math.hypot(ring.x-w.ring.x,ring.y-w.ring.y)>3) { await loose() ; ring=w.ring ; await page.mouse.move(ring.x,ring.y) ; await page.mouse.down() ; held=true }
-          await page.mouse.move(ring.x+Math.cos(a)*44,ring.y+Math.sin(a)*44)
+          const push=w.m<5 ? 20 : 44 // (close by he goes slowly)
+          await page.mouse.move(ring.x+Math.cos(a)*push,ring.y+Math.sin(a)*push)
         } else {
           const want=new Set() ; if (Math.cos(a)>.38) want.add('d') ; if (Math.cos(a)<-.38) want.add('a') ; if (Math.sin(a)<-.38) want.add('w') ; if (Math.sin(a)>.38) want.add('s')
-          want.add('Shift')
+          if (w.m>5) want.add('Shift')
           for (const k of keys) if (!want.has(k)) { await page.keyboard.up(k) ; keys.delete(k) }
           for (const k of want) if (!keys.has(k)) { await page.keyboard.down(k) ; keys.add(k) }
         }
