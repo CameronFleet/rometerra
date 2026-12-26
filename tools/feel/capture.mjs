@@ -317,7 +317,7 @@ async function play(width,height) {
         const time=prior.time
         Object.assign(prior,r)
         for (const k in time) prior.time[k]+=time[k]
-      } else profile.errors.push('Repeated active visit '+r.id)
+      } else if (!play.raced) profile.errors.push('Repeated active visit '+r.id) // (after a race the city and the visit are set up again)
     }
     writeFileSync('samples.json',JSON.stringify(result))
     if (!profile.complete || profile.errors.length) process.exitCode=1

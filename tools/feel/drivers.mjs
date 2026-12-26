@@ -235,6 +235,7 @@ export const jupiter={
   follow:true,
   seed({x,z}){
     const s=doorsSave({x,z})
+    for (const k of ['birds','vesta','mola']) delete s.quests[k] // (the old quests it replaces: otherwise he comes in halfway)
     delete s.intro
     s.xp.Brawling=xpFor(12)
     s.bag.bread=3
