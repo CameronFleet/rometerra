@@ -23,7 +23,7 @@ import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds, openTo } from './landmark-view.js'
 import { senators } from './senate.js'
-import { updateGreats, greatsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
+import { updateGreats, greatsReady, roomsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
 relief()
 import * as T from 'three'
 import { readiness } from './ready.js'
@@ -2214,6 +2214,7 @@ export function* createView(canvas, state) {
     racing, // chariot race hook
     // After a jump: true once the place is fit to be seen (stream.js, or laying.js alone).
     approach: (at, ms = 10) => !!region || (stream ? stream.approach(at, ms) : plainly(at, ms)),
+    furnished: (at) => !!region || roomsReady(at), // (asked while frames are drawn, under a card)
     // The ground in sight, laid as part of loading: in steps, and without waiting for what is still being fetched.
     *settle(at) {
       if (region) return

@@ -346,6 +346,7 @@ function sign(q, name, s) {
 const FINE = 96 // how many of the nearest on the seats are whole people (tools/street/kit/crowd.js)
 function* seat(q, take) {
   const { people: all, clumps } = take(), people = q.o.vacant && q.full <= (q.o.ordinary ?? 0) ? all.filter((p) => !q.o.vacant(p)) : all // (vacant: places that living people have taken: living-halls.js; not on the evening a story fills the house)
+  q.thinned = people !== all
   yield 'frame'
   const c = (q.crowd = crowd(T, people, { ready: clumps, paths: q.o.plan.crowd.paths?.(), fine: FINE }))
   c.group.traverse((m) => { if (m.material) m.material.defines.RIGID_BODY = 1 })
@@ -603,6 +604,11 @@ export function crowdMoves(full, cheer, t, show) {
 }
 // Is every outside in the picture here in full?
 export const greatsReady = () => all.every((q) => !q.ahead || outsides(q).every((k) => q.away >= from(q.o, k) || q.near[k] || (!q.asked[k] && sizes.has(q.o.id + '-' + k)))) // (or it waits for room)
+// The same, and he stands in no room that is still being fetched: a jump may set him down behind the doors that would have made him wait.
+export const roomsReady = (p) => greatsReady() && all.every((q) => {
+  const [u, v] = within(q.o, p.x, p.z)
+  return !q.o.inners.length || !shut.has(q.o.id) || Math.abs(u) > q.o.w / 2 || Math.abs(v - q.o.mid) > q.o.d / 2
+})
 // While the city's shadows are drawn, the distant versions stand for all.
 export function castGreats(on) {
   for (const q of all)
@@ -626,6 +632,12 @@ export function setCrowd(id, { full, cheer, cleared, at, jump, jeer }) { // (cle
   const q = all.find((q) => q.o.id === id)
   if (!q) return
   q.full = full ?? q.full
+  // A full house after a thin one: the seats are filled anew, the kept places too.
+  if (q.crowd && q.thinned && q.full > (q.o.ordinary ?? 0)) {
+    const closed = shut.has(id)
+    release(q, (k) => k === 'crowd')
+    if (!closed) shut.delete(id)
+  }
   q.cheer = cheer ?? q.cheer
   q.cleared = cleared ?? q.cleared
   if (at !== undefined) q.show = at && within(q.o, at[0], at[1])
