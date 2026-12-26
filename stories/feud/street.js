@@ -10,7 +10,8 @@ export function shutter(ctx,place) {
   // A wall with a real hole in it: four pieces round the window.
   for (const [x,y,w,h] of [[-1.18,1.5,1.1,3],[1.18,1.5,1.1,3],[0,.42,1.28,.84],[0,2.62,1.28,.76]]) box(wall,0xd9a06a,x,y,0,w,h,.34)
   box(wall,0x8d3a26,0,.34,.01,3.46,.68,.36)
-  box(wall,0x1d1512,0,1.55,-.5,1.5,1.6,.05)
+  // The room behind it is lit, and deep enough for two.
+  box(wall,0xe2b877,0,1.55,-1.5,3.2,2.6,.05)
   box(wall,stone,0,.86,.1,1.5,.1,.46)
   const flap = group(wall,0,2.2,.24), slats = group(flap,0,-.65,0)
   for (let i=0;i<5;i++) box(slats,i%2?0x7b4c2b:0x8e5a34,-.48+.24*i,0,0,.23,1.3,.07)
@@ -43,13 +44,13 @@ export function shutter(ctx,place) {
       arms(kid,mix(-1.5-.3*beat,-2.4*(1-d)-.4,c),-.3,.15)
       kid.g.visible = c>.05
       mum.g.visible = c>.05
-      mum.g.position.set(.42,.28,-1.35)
+      mum.g.position.set(.5,.28,-1.4)
       mum.g.rotation.y = -.15
       arms(mum,-1.5,-1,.2)
       view.shot(.08,1.35,0,2.75,3.6,V(.25,.85,5.1))
     },
     ending:()=>({ seconds:4.4,lines:[{ at:0,who:'Boy',text:'There he goes! One nail out of his heel.' },{ at:2.1,who:'Boy',text:'Down to the Sacred Way!' }],run(s,n) {
-      mum.g.position.set(mix(.42,1.0,ease(s/1.6)),mix(.28,0,ease(s/1.6-.4))+.5*Math.sin(Math.PI*Math.min(1,s/1.6)),mix(-1.35,.3,ease(s/1.6)))
+      mum.g.position.set(mix(.5,1.0,ease(s/1.6)),mix(.28,0,ease(s/1.6-.4))+.5*Math.sin(Math.PI*Math.min(1,s/1.6)),mix(-1.4,.3,ease(s/1.6)))
       if (s<.9) return false
       arm(kid,0,-1.9,-.05,-.3)
       hero.g.rotation.y = .5
@@ -180,7 +181,7 @@ export function strap(ctx,place) {
       })
       ends.forEach((g,i)=>{
         const k = i?b:a, u = i?1:-1, done = i?d:c
-        const from = [1.02+.16*u,1.28,.18], hold = [.22+u*.52,.62,.42], to = [.22+u*.3,.5,.18]
+        const from = [.8+.18*u,1.3,.3], hold = [.22+u*.52,.62,.42], to = [.22+u*.3,.5,.18]
         g.position.set(...from.map((v,j)=>mix(mix(v,hold[j],k),to[j],done)))
         g.rotation.z = -u*.5*k*(1-done)
         g.scale.y = mix(1,.55,done)

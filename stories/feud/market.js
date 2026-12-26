@@ -53,9 +53,9 @@ export function keeper(ctx,place,closing) {
   const bare = box(root,0xcaa06a,0,0,0,.86,.58,.075)
   return acts(ctx,'keeper',view,[
     { name:'colours',pin:()=>at(board,V(-.2,.12,.09)),line:'Scrape both colours off.',time:1.3,sound:['miss','snap'],
-      say:['Flavia','Someone has to mind the street. Who?',2.4] },
-    { name:'stewards',pin:()=>at(stool,V(0,.55,.1)),line:'A stool for the neighbours, or one price for all?',time:1.4 },
-    { name:'compact',pin:()=>at(sheet,V(0,0,.05)),line:'A stool for the neighbours, or one price for all?',time:1.4 }
+      say:['Flavia','The street needs minding. Stool or price list?',2.4] },
+    { name:'stewards',pin:()=>at(stool,V(0,.55,.1)),line:'Stool: the neighbours keep watch. List: one price for all.',time:1.4 },
+    { name:'compact',pin:()=>at(sheet,V(0,0,.05)),line:'Stool: the neighbours keep watch. List: one price for all.',time:1.4 }
   ],{ who:'Flavia',draw(n,t) {
       const c = part(n,1), k = part(n,2)
       board.position.set(.1,1.3,.42)

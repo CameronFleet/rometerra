@@ -141,7 +141,9 @@ export function contest(ctx,id) {
     const swing = frame ? frame[4] : turn, c = Math.cos(swing), s = Math.sin(swing)
     const span = f=>{ const v = pts.map(f), a = Math.min(...v), b = Math.max(...v); return [(a+b)/2,b-a] }
     const [u,du] = span(p=>p.x*c-p.z*s), [v,dv] = span(p=>p.x*s+p.z*c)
-    const next = [u*c+v*s,v*c-u*s,Math.max(4.8,(du+1.4)*h/w,3.8+dv*.8),red?5.2:2.6,turn]
+    // A back between the lens and Lucius: look over it, from higher up.
+    const over = id!=='toll' && live.some(f=>{ const x = f.x-me.x, z = f.z-me.z; return x*s+z*c>.25 && Math.abs(x*c-z*s)<1.15 })
+    const next = [u*c+v*s,v*c-u*s,Math.max(4.8,(du+1.4)*h/w,3.8+dv*.8),red || over ? 5.2 : 2.6,turn]
     const pace = [5,5,5,5,1.6]
     frame = frame && !ctx.still ? frame.map((v,i)=>v+(next[i]-v)*(1-Math.exp(-dt*pace[i]))) : next
     const aim = new Vector3(frame[0],h>w?1.5:1.15,frame[1]).add(base.position)

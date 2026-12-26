@@ -7,7 +7,15 @@ import { creep, runs } from './creak.js'
 // The creaking cart in the street. Lucius walks between its shafts. The collectors
 // stand along one side with their backs to the road, and the lens is on that side
 // too, so that man, cart and the next collector are never in front of each other.
-const side = 1.62
+const side = 1.9
+// The handle he pulls: a post on the near shaft with a bright grip, as high as
+// his head. There it is clear of him, of the wheel and of the collectors' heads.
+const grip = [1,2.02,1.96]
+function handle(body) {
+  box(body,0x8b5a34,.7,.8,1.84,.64,.08,.08)
+  box(body,0x8b5a34,1,1.28,1.96,.07,1.04,.07)
+  box(body,0xffc93c,1,2.02,1.96,.14,.42,.14)
+}
 // A wide screen has no room below: step back, or the next collector is only a haircut.
 const innerWide = () => { const [w,h] = viewport(); return w>h }
 // Thumb down: pull. Thumb up: let go. A short tap leaves him pulling until the next.
@@ -32,7 +40,7 @@ function hand(g,free) {
   add('keydown',e=>{ if (e.code==='Space' && !e.repeat && free()) { e.preventDefault(); g.pull(true) } })
   add('keyup',e=>{ if (e.code==='Space') g.pull(false) })
   // The runtime reports the same tap once more when the finger lifts.
-  return { get fresh() { return performance.now()-last>350 },dispose:()=>off.abort() }
+  return { get held() { return !!thumb },get fresh() { return performance.now()-last>350 },dispose:()=>off.abort() }
 }
 // What a collector can see: a wedge of paving between him and the cart.
 function gaze(parent) {
@@ -51,9 +59,9 @@ function gaze(parent) {
   return m
 }
 const words = {
-  tail:{ who:'Laundress',go:'Short pulls. That wheel tells on you.',loud:'It’s creaking. Let go!',turn:'He’s turning. Let go!',look:'Stand still. You’re furniture.',
+  tail:{ who:'Laundress',go:'Hold the handle to pull. Let go when he turns.',loud:'It’s creaking. Let go!',turn:'He’s turning. Let go!',look:'Stand still. You’re furniture.',
     seen:['Collector','Oi! Back to the corner with that.'],past:['He’s counting his money. Next one.','That’s two. One more.','Round the corner. Quick.'] },
-  crossing:{ who:'Laundress',go:'Short pulls. There are families behind us.',loud:'Too loud. Let go!',turn:'Let go! He’s turning.',look:'Nobody breathe.',
+  crossing:{ who:'Laundress',go:'Hold the handle to pull. Let go when he turns.',loud:'Too loud. Let go!',turn:'Let go! He’s turning.',look:'Nobody breathe.',
     seen:['Collector','Who said you could cross? Back.'],past:['One down.','Mind the slope. She rolls on.','One more after this.','That’s the last of them.'] }
 }
 const endings = {
@@ -68,6 +76,7 @@ export function haul(ctx,id,place) {
   const z = s => s-half
   const hero = person(root,'hero',0,0), wagon = cart(root), arcs = noise(root), kid = boy(wagon.body,0,-.12), mum = laundress(root,-1.1,0)
   const board = sign(wagon.body,.9)
+  handle(wagon.body)
   board.position.set(0,.98,-.86)
   const men = run.watch.map((w,i)=>{
     const rig = (i%2 ? blueMan : redMan)(root,side,z(w.s)), view = gaze(root)
@@ -82,8 +91,11 @@ export function haul(ctx,id,place) {
   const crowd = bridge ? ['porter','livia','fuller','gellia'].map((m,i)=>{ const p = person(root,m,(i%2?-.42:.42),0); if (i===3) p.g.scale.setScalar(.9); return p }) : [porter(root,-.62,0)]
   const line = bridge && rope(root)
   const ring = halo(root)
-  ring.scale.setScalar(1.6)
-  let t = 0, hint, closed = false, said = 0, jolt = 0, rolled = g.s, squeak = 0
+  // His back is turned and the wheel is quiet enough. Or it is not.
+  const danger = () => g.pulling && (g.phase!=='away' || g.creak>.62)
+  const safe = () => g.phase==='away' && !danger() && (g.pulling || g.creak<.3)
+  const held = () => root.localToWorld(V(...at(wagon.body,V(...grip))))
+  let looked = false, news, t = 0, hint, closed = false, said = 0, jolt = 0, rolled = g.s, squeak = 0
   const input = hand(g,()=>!closed)
   const tell = (who,text,seconds=0) => {
     if (!seconds && said>0) return
@@ -92,10 +104,15 @@ export function haul(ctx,id,place) {
     hint = text
   }
   const w = words[id]
+  // A warning goes before any other line, and cuts one short.
   function speak() {
-    if (g.phase==='look') tell(w.who,w.look)
-    else if (g.phase==='turn') tell(w.who,g.pulling ? w.turn : w.look)
-    else if (g.phase==='away') tell(w.who,g.pulling && g.creak>.62 ? w.loud : g.pulling ? 'Tap again to let go.' : ctx.data.recap && !g.s ? ctx.data.recap : g.creak>.3 ? 'Wait till it’s quiet.' : w.go)
+    if (g.phase==='back') return
+    if (danger()) { said = 0; return tell(w.who,g.phase==='away' ? w.loud : w.turn) }
+    if (g.phase!=='away') { said = 0; return tell(w.who,w.look) }
+    if (!g.pulling && g.creak>.3) { said = 0; return tell(w.who,'Wait till it’s quiet.') }
+    // Who is behind him is said once it is safe to listen.
+    if (news && (!g.pulling || g.creak<.4)) { const line = news; news = undefined; return tell(w.who,line,1.6) }
+    tell(w.who,g.pulling ? (input.held ? 'Let go when he turns.' : 'Tap again to let go.') : ctx.data.recap && !g.s ? ctx.data.recap : looked ? 'He’s counting again. Pull!' : w.go)
   }
   const height = (u,v) => { const p = root.localToWorld(V(u,0,v)), y = ctx.floor(p.x,p.z); return y==null ? 0 : y-root.position.y+.03 }
   function draw(dt=0) {
@@ -112,7 +129,7 @@ export function haul(ctx,id,place) {
       hero.body.rotation.x = 0
     } else {
       arm(hero,0,.5,-.35,-.16)
-      arm(hero,2,.5,-.35,.16)
+      arm(hero,2,-1.65,-.1,1.15)
       hero.head.rotation.set(0,0,0)
       hero.body.rotation.x = g.phase==='back' ? -.2 : .14
     }
@@ -153,24 +170,28 @@ export function haul(ctx,id,place) {
       const counting = 1-m.head, angry = mine && g.phase==='back'
       arm(m.rig,0,angry ? -1.7+.25*Math.sin(t*14) : mix(-.3,-1+.12*Math.sin(T*5+i),counting),angry?-.1:-.8*counting,0)
       arm(m.rig,2,mix(-.2,-1,counting),-.8*counting)
-      const on = mine && (g.phase==='turn' || g.phase==='look' || g.phase==='back')
+      // The same paving as a signal: green while he counts, amber as he turns, red when he looks.
+      const calm = mine && g.phase==='away' && safe()
+      const on = calm || mine && g.phase!=='away'
       m.view.visible = on
       if (on) {
-        const look = g.phase!=='turn'
+        const look = g.phase!=='turn' && !calm
         m.view.position.set(side-.2,flat+.05,z(m.s))
         m.view.rotation.y = to
-        m.view.scale.setScalar(look ? 1 : .25+.75*ease(g.t/g.warn()))
-        m.view.material.color.setHex(look ? 0xff3b1c : 0xffb52e)
-        m.view.material.opacity = look ? .55 : .42
+        m.view.scale.setScalar(look || calm ? 1 : .25+.75*ease(g.t/g.warn()))
+        m.view.material.color.setHex(calm ? 0x5cff3a : look ? 0xff3b1c : 0xffb52e)
+        m.view.material.opacity = look ? .55 : calm ? .6 : .42
       }
     })
-    const should = g.wise()
-    ring.visible = !closed && should!==undefined
+    // Green on the handle: pull. Red: let go. No ring: wait.
+    const go = safe(), stop = danger()
+    ring.visible = !closed && (go || stop)
+    ring.material.color.setHex(stop ? 0xff3b1c : 0x6dff4a)
     if (ring.visible) {
-      const p = at(wagon.body,V(.56,.98,-.15))
+      const p = at(wagon.body,V(...grip))
       ring.position.set(...p)
       ring.quaternion.copy(arcs.quaternion)
-      ring.scale.setScalar(ctx.still ? 1.6 : 1.6+.14*Math.sin(t*6))
+      ring.scale.setScalar(ctx.still ? 1.3 : 1.3+.12*Math.sin(t*6))
     }
     shoot(here,y)
   }
@@ -199,10 +220,10 @@ export function haul(ctx,id,place) {
   draw(0)
   speak()
   return {
-    hands:true,view,creak:g,
+    hands:true,view,creak:g,get says() { return hint },
     get expected() { return !closed && g.wise()!==undefined ? 'cart' : undefined },
-    get targets() { return !closed ? { cart:view.project(root.localToWorld(V(...at(wagon.body,V(.56,.98,-.15))))) } : {} },
-    hitTest(name,p) { const a = view.project(root.localToWorld(V(...at(wagon.body,V(.56,.98,-.15))))); return name==='cart' && Math.hypot(a.x-p.x,a.y-p.y)<=40 },
+    get targets() { return !closed ? { cart:view.project(held()) } : {} },
+    hitTest(name,p) { const a = view.project(held()); return name==='cart' && Math.hypot(a.x-p.x,a.y-p.y)<=40 },
     tap() { if (!closed && input.fresh) g.pull(!g.pulling) },
     tick(dt) {
       if (closed) return
@@ -213,8 +234,10 @@ export function haul(ctx,id,place) {
       for (let left=dt;left>1e-6 && !g.won;left-=.05) g.tick(Math.min(.05,left))
       for (const e of g.events.splice(0)) {
         if (e==='seen') { ctx.sound('hit'); tell(...w.seen,1.7); ctx.checkpoint({ ...ctx.data,past:g.done,seen:g.seen }) }
-        if (e==='past') { ctx.sound('coin'); tell(w.who,w.past[g.done-1],1.6); ctx.checkpoint({ ...ctx.data,past:g.done,seen:g.seen }) }
-        if (e==='turn') { said = 0; ctx.sound('tap') }
+        if (e==='past') { ctx.sound('coin'); news = w.past[g.done-1]; ctx.checkpoint({ ...ctx.data,past:g.done,seen:g.seen }) }
+        if (e==='away') { looked = true; ctx.sound('coin') }
+        if (e==='pull') looked = false
+        if (e==='turn') ctx.sound('tap')
       }
       // Heard as well: a dry note that climbs while he pulls.
       if (g.v>.1 && (squeak -= dt)<=0) { squeak = .5-.25*g.creak; ctx.sound([170+260*g.creak,150+210*g.creak],.09+.08*g.creak) }

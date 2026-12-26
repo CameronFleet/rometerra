@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { story } from '../stories/feud/story.js'
 import { check } from '../stories/parts/check.mjs'
+import { awards } from '../stories/feud/rules.js'
 import { level } from '../xp.js'
 import { recommended } from './fixtures/stories/parts/bout.js'
 
@@ -12,11 +13,17 @@ for (const [w,h,still] of [[390,844],[844,390],[1280,800],[390,844,true]]) test(
   const doc = globalThis.document
   if (still) globalThis.document = { body:{ classList:{ contains:key=>key==='still' } } }
   try {
-    const s = recommended(), report = await check(story,s)
+    const s = recommended()
+    // Each job pays 25 and his Streetwise as it stands by then.
+    let xp = s.xp.Streetwise, bonus = 0
+    for (const a of story.actions) for (const g of awards[a.id] || []) {
+      if (g.choice) continue
+      if (g.key.startsWith('fee-')) bonus += level(xp)
+      xp += g.xp?.Streetwise || 0
+    }
+    const report = await check(story,s)
     assert.ok(report.left && report.reloaded && report.lost && report.retried)
-    // (each of the seven fees holds his Streetwise level as well; it may rise on the way)
-    const lv = level(recommended().xp.Streetwise), bonus = report.earned/16-275
-    assert.ok(Number.isInteger(bonus) && bonus>=7*lv && bonus<=7*level(s.xp.Streetwise),'earned '+report.earned)
+    assert.equal(report.earned,(275+bonus)*16)
     for (const key of ['fee-1','fee-7','tier-1','tier-12','cingulum','pilum','show']) assert.equal(report.paid['feud:'+key],1,key)
       const { answer,seat,keeper } = s.quests['st-feud'].flags
     assert.deepEqual([answer,seat,keeper],['name','family','stewards'])
