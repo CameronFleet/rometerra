@@ -150,7 +150,7 @@ async function play(width,height) {
   const street=!!process.env.FEEL_STREET, walked=[]
   const walk=async()=>{
     const from=Date.now()
-    let nudges=0,seen=null,still=0,was=null,held=null,ring=null,side=1,keys=new Set(),far=0
+    let nudges=0,seen=null,still=0,was=null,held=null,ring=null,trace=[],side=1,keys=new Set(),far=0
     const loose=async()=>{ if (held) await page.mouse.up() ; held=null ; for (const k of keys) await page.keyboard.up(k) ; keys.clear() }
     for (;;) {
       const w=await page.evaluate(()=>{
@@ -171,7 +171,7 @@ async function play(width,height) {
       if (was) far+=Math.hypot(w.p[0]-was[0],w.p[1]-was[1])
       still=was && Math.hypot(w.p[0]-was[0],w.p[1]-was[1])<.5 ? still+1 : Math.max(0,still-1)
       was=w.p
-      if (Date.now()-from>230000 || still>60) { await loose() ; await shot({step:last+'-lost',index:0}) ; throw Error('He does not get on towards '+last+' at '+w.p.map(Math.round)+' for '+w.at.map(Math.round)+' | '+JSON.stringify(w.arrow)+' '+w.strip) }
+      trace.push(w.p.map(v=>v.toFixed(1)).join()) ; if (Date.now()-from>45000+(seen.m)*500 || still>60) { await loose() ; await shot({step:last+'-lost',index:0}) ; throw Error('He does not get on towards '+last+' at '+w.p.map(Math.round)+' for '+w.at.map(Math.round)+' | '+JSON.stringify(w.arrow)+' '+w.strip+' | '+trace.slice(-40).join(' ')) }
       if (w.arrow && (phone ? w.ring : true)) {
         // (The ground lies flat in the picture: up and down count for more than they look.)
         let a=w.arrow.edge ? Math.atan2(Math.sin(w.arrow.turn)*1.8,Math.cos(w.arrow.turn)) : Math.atan2((w.arrow.y-w.me[1])*1.8,w.arrow.x-w.me[0])

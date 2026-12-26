@@ -1063,20 +1063,20 @@ function guidance() {
   marker.hidden = !!((!to && !stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6 || lend.active())
   if (marker.hidden) return
   const out = wayOut(goal), [x, y, z] = view.screen(goal, goal.inspect ? 1.2 : 3.6)
-  // (On the way there it stands at the edge and says which way to push the stick: from his feet, three metres along the street.)
-  const far = out && distance(p, out), feet = out && view.screen(p, 0)
-  const next = far > 0.01 && view.screen({ x: p.x + ((out.x - p.x) / far) * 3, z: p.z + ((out.z - p.z) / far) * 3 }, 0)
   const cx = innerWidth / 2,
     cy = innerHeight / 2
   const behind = z > 1 || z < 0
   const right = dockLeft()
   const named = $('#placeCard').getBoundingClientRect() // the name of the place he walks into: not under it either
-  const edge = !!next || behind || x < 24 || x > right - 24 || y < Math.max(147, named.bottom && named.bottom + 14) || y > innerHeight - 172
+  const edge = !!out || behind || x < 24 || x > right - 24 || y < Math.max(147, named.bottom && named.bottom + 14) || y > innerHeight - 172
   marker.classList.toggle('edge', edge)
   marker.classList.toggle('beam', !edge && d > 25)
   if (edge) {
-    const dx = next ? next[0] - feet[0] : (x - cx) * (behind ? -1 : 1),
-      dy = next ? next[1] - feet[1] : behind ? Math.max(cy / 2, Math.abs(y - cy)) : y - cy
+    // At the edge it says which way to push the stick: from his feet, three metres along the street.
+    const to = out || goal, far = Math.max(0.01, distance(p, to)), feet = view.screen(p, 0)
+    const next = view.screen({ x: p.x + ((to.x - p.x) / far) * 3, z: p.z + ((to.z - p.z) / far) * 3 }, 0)
+    const dx = next[0] - feet[0],
+      dy = next[1] - feet[1]
     const top =
       Math.max(
         ...['#radar', '#mp', '#health', '#stamp', '#dispatch', '#viaCard', '#placeCard'].map(
