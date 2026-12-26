@@ -58,7 +58,7 @@ export function crowd(ctx,place) {
     box(root,0x74452a,s*1.42,.86,.55,.09,.12,2.7)
     for (const z of [-.7,1.8]) box(root,0x553220,s*1.42,.42,z,.1,.86,.1)
     for (let i=0;i<3;i++) {
-      const p = person(root,look[(i+(s>0?1:0))%3],s*(1.95+.1*(i%2)),-.45+i*.92)
+      const p = person(root,look[(i+(s>0?1:0))%3],s*(1.95+.1*(i%2)),-1.75+i*.8)
       p.g.rotation.y = -s*(PI/2-.25)
       fans[side].push(p)
     }

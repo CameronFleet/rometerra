@@ -120,7 +120,7 @@ export const dye = (parts, pairs) => {
 const looks = {
   vettia: () => figure('livia:vettia', 0, 0, 0),
   philo: () => figure('titus:philo', 0, 0, 0),
-  looter: () => figure('looter', 0, 0, 0),
+  looter: () => figure('looter:lodger', 0, 0, 0),
   dama: () => figure('veteran:dama', 0, 0, 0),
   pudens: () => figure('veteran:pudens', 0, 0, 0),
   bathkeeper: () => figure('porter:bathkeeper', 0, 0, 0),

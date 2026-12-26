@@ -64,7 +64,9 @@ const clear = (cv) => { if (cv) cv.width = cv.height = 0 }
 const clamp = (n) => Math.max(0, Math.min(1, n))
 const PINS = { goal: 0, story: 0.7, job: 0.7, task: 0.7, quest: 0.7, drill: 0.7, player: 0, boss: 0.3, event: 0.3, rival: 0.8, shop: 0, talk: NEAR, orders: NEAR, voice: NEAR, trade: NEAR, bank: NEAR, gather: NEAR, craft: NEAR, shortcut: NEAR, training: NEAR }
 
-export { medal }
+export { medal, shopSign }
+// With the sights off, the names that lead him through the city stay.
+const ALWAYS = new Set(['street', 'road', 'hill', 'water', 'river', 'barge'])
 // map.js asks for this once per opening. art: { marker } (its own pins). redraw(): one more frame, please.
 export function atlas(el, { dpr, redraw, art, controls }) {
   let gone = false, front = null, back = null, job = null, under = null, spare = null // the painted sheets
@@ -97,7 +99,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     if (barge) extra.push({ id: 'boat', kind: 'boat', x: barge.x, z: barge.z, block: { x: 0, y: -4, w: 32, h: 30 }, min: 0, fixed: true, pri: 1 })
     if (p) extra.push({ id: 'me', kind: 'me', x: p.x, z: p.z, block: { x: 0, y: 0, w: 52, h: 52 }, min: 0, fixed: true, pri: 0 })
     // (A shop has its sign, and its name when he taps it: not twenty times on one screen.)
-    items = layout([...base.filter((q) => q.kind !== 'shop').map((q) => ({ ...q })), ...extra], measure, { whole: far && whole && { ...whole, boards: controls() } || null })
+    items = layout([...base.filter((q) => q.kind !== 'shop' && (on.has('landmark') || ALWAYS.has(q.kind))).map((q) => ({ ...q })), ...extra], measure, { whole: far && whole && { ...whole, boards: controls() } || null })
     // (its own picture is no hindrance to a name: it stands above it)
   }
   let base = []
@@ -552,4 +554,3 @@ export { cardLine }
 
 // ---- The kinds of places the page can show and list (main.js) ----
 export const mapKinds = [['quest', 'Quests'], ['errand', 'Errands'], ['landmark', 'Sights'], ['people', 'People'], ['trade', 'Shops'], ['hill', 'Hills and river'], ['road', 'Streets'], ['gate', 'Gates'], ['supplies', 'Supplies'], ['rival', 'Rivals'], ['training', 'Training'], ['shortcut', 'Shortcuts'], ['event', 'Street events'], ['boss', 'Boss arena'], ['player', 'Players'], ['minor', 'Shrines']]
-export const mapShowing = (solo) => new Set(solo ? (solo === 'landmark' ? [] : [solo, ...(solo === 'trade' ? ['shops'] : solo === 'training' ? ['rival', 'shortcut'] : [])]) : ['quest', 'errand', 'people', 'trade', 'supplies', 'rival', 'training', 'shortcut', 'event', 'boss', 'player'])
