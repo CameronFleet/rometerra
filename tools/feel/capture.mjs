@@ -172,7 +172,7 @@ async function play(width,height) {
       if (was) far+=Math.hypot(w.p[0]-was[0],w.p[1]-was[1])
       still=was && Math.hypot(w.p[0]-was[0],w.p[1]-was[1])<.5 ? still+1 : Math.max(0,still-1)
       was=w.p
-      trace.push(w.p.map(v=>v.toFixed(1)).join()+'@'+(w.arrow?.edge ? 'e'+w.arrow.turn.toFixed(1) : w.arrow ? 'p'+Math.round(w.arrow.x-w.me[0])+','+Math.round(w.arrow.y-w.me[1]) : '-')+'b'+w.b.toFixed(1)+'s'+still) ; if (Date.now()-from>45000+seen.m*1000 || still>60) { await loose() ; await shot({step:last+'-lost',index:0}) ; throw Error('He does not get on towards '+last+' at '+w.p.map(Math.round)+' for '+w.at.map(Math.round)+' | '+JSON.stringify(w.arrow)+' '+w.strip+' | '+trace.slice(0,25).concat('..',trace.slice(-15)).join(' ')) }
+      trace.push(w.p.map(v=>v.toFixed(1)).join()+'@'+(w.arrow?.edge ? 'e'+w.arrow.turn.toFixed(1) : w.arrow ? 'p'+Math.round(w.arrow.x-w.me[0])+','+Math.round(w.arrow.y-w.me[1]) : '-')+'b'+w.b.toFixed(1)+'s'+still) ; if (Date.now()-from>45000+seen.m*1000 || elapsed()>268 || still>60) { await loose() ; await shot({step:last+'-lost',index:0}) ; throw Error('He does not get on towards '+last+' at '+w.p.map(Math.round)+' for '+w.at.map(Math.round)+' | '+JSON.stringify(w.arrow)+' '+w.strip+' | '+trace.slice(0,25).concat('..',trace.slice(-15)).join(' ')) }
       if (w.arrow && (phone ? w.ring : true)) {
         // (The ground lies flat in the picture: up and down count for more than they look.)
         let a=w.arrow.edge ? Math.atan2(Math.sin(w.arrow.turn)*1.8,Math.cos(w.arrow.turn)) : Math.atan2((w.foot[1]-w.me[1])*1.8,w.foot[0]-w.me[0]) // (the pin hangs over the place: its foot counts)
@@ -279,7 +279,7 @@ async function play(width,height) {
       if (!state) { await page.waitForTimeout(45) ; continue }
       const {id:step,key,targets,film,fight,point}=state
       if (last!==step) {
-        if (only && last && (step===adapter.rest && elapsed()>60 || elapsed()>(process.env.FEEL_SLOW ? 170 : 235))) {
+        if (only && last && (step===adapter.rest && elapsed()>60 || elapsed()>(process.env.FEEL_SLOW ? 170 : street ? 130 : 235))) {
           await page.waitForTimeout(700)
           writeFileSync(rest,await page.evaluate(k=>localStorage.getItem(k),saveKey))
           profile.rest=true
