@@ -160,6 +160,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     return a.path.length ? walk(a, a.path[0], 6.2, dt) : false
   }
   function populate(dt) {
+    if (page && !queue && gap(page, p) > 1.2) turn()
     if (staying && gap(staying, p) > 1.2) staying = null // (he has gone on without waiting for the end)
     let i = 0, made = 0
     for (const key of Object.keys(script.people)) {
@@ -309,16 +310,26 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     queue = { beat, key }
     drain()
     queue = null
+    const last = page
     const rows = value(beat.after, key, flags())
     // (The step has moved on, but whoever still has something to say says it before he goes.)
     const say = rows && !beat.aloud ? new Set(rows.map(q => q[0])) : null
     const stay = say && [...before].filter(([k]) => say.has(spec(k).name))
     if (stay?.length) staying = { x: p.x, z: p.z, who: new Map(stay) }
+    if (last && rows?.length) return speech(beat, rows, [['Continue', 'close']], turn) // (the page of the finished quest waits for the last words)
+    if (last) return turn()
     if (rows?.length) {
       if (beat.aloud) host.notify(rows[0].join(' · '), 6000)
       else return speech(beat, rows, [['Continue', 'close']], () => { staying = null; if (beat.on) go() })
     }
     if (beat.on) go()
+  }
+  // The page of the finished quest, once: when the last talk is shut, or he has walked away from it.
+  let page = null
+  function turn() {
+    const show = page?.show
+    page = staying = null
+    show?.()
   }
   function speech(beat, rows, buttons, done) {
     // (Beaten men have gone by the closing lines: whoever does speak.)
@@ -435,7 +446,14 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       }
     },
     leave() { ctx = step = null; if (fighting) for (const a of people.values()) a.fight = false; fighting = false },
-    finish(at) { hold(null); if (state) state = { ...state, at, done: true }; step = ctx = null },
+    finish(at, show) {
+      hold(null)
+      if (state) state = { ...state, at, done: true }
+      step = ctx = null
+      if (!show) return
+      page = { show, x: p.x, z: p.z }
+      if (!queue) turn() // (nobody has anything left to say: a skipped story, an old one)
+    },
     know(seen) { state = seen },
     spot(name) { const k = named(name); return k ? spotOf(k) : null },
     who(site) { const b = step && beatOf(step.id); return !!b?.who && spec(b.who).city === site },

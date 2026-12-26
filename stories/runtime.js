@@ -269,8 +269,8 @@ export function runtime(host, stories, switches = {}) {
   function moveOn(c, result) {
     if (!result.next) {
       if (c.spec.street) {
-        troupe(c.spec).finish(Infinity)
-        if (!result.skipped) host.finale?.(c.spec, earned(c.spec), typeof c.spec.street.end === 'function' ? c.spec.street.end(seen(c.spec.id).flags) : c.spec.street.end)
+        const page = () => host.finale?.(c.spec, earned(c.spec), typeof c.spec.street.end === 'function' ? c.spec.street.end(seen(c.spec.id).flags) : c.spec.street.end)
+        troupe(c.spec).finish(Infinity, result.skipped ? null : page)
       }
       c.g.visible = false
       removePin(c)
