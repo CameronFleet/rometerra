@@ -103,6 +103,9 @@ function decree(g, whole) {
   if (whole) for (const x of [-.48, .48]) shape(g, new SphereGeometry(.05, 8, 6), gold, x, 2.22, .13)
 }
 
+// The same two at each of their places. Whoever stands there leaves as `then` says: he runs, or is gone when nobody looks.
+const pair = (where, from, to, one, two, then) => Object.fromEntries([['red', 'Red', 'clodian', one], ['blue', 'Indigo', 'milonian', two]].map(([key, name, look, spot]) =>
+  [key + where, { name, look, stays: at => at < from ? null : at < to ? spot : at < to + 30 ? then : null }]))
 const family = f => f.seat !== 'chest'
 export const script = {
   name: 'The Feud',
@@ -111,10 +114,10 @@ export const script = {
   people: {
     crier: { name: 'Crier', look: 'scribe:crier', stays: at => at < 50 ? { x: -10, z: 6 } : null },
     // Red and Indigo: at the decree, then counting their takings by the road, then at the bridge, then in the market.
-    red: { name: 'Red', look: 'clodian', stays: at => at < 30 ? { x: -25.6, z: -18.6 } : at < 50 ? 'gone' : at < 90 ? { x: -86.4, z: -207, look: { x: -84, z: -206 } } :
-      at < 130 ? { x: -338, z: 64 } : at < 160 ? 'gone' : { x: -205.8, z: 219.2 } },
-    blue: { name: 'Indigo', look: 'milonian', stays: at => at < 30 ? { x: -22.2, z: -18.4 } : at < 50 ? 'gone' : at < 90 ? { x: -84, z: -206, look: { x: -86.4, z: -207 } } :
-      at < 130 ? { x: -335.4, z: 65.8 } : at < 160 ? 'gone' : { x: -200.2, z: 219.2 } },
+    ...pair('', 0, 30, { x: -25.6, z: -18.6 }, { x: -22.2, z: -18.4 }, 'gone'),
+    ...pair('Road', 50, 90, { x: -86.4, z: -207, look: { x: -84, z: -206 } }, { x: -84, z: -206, look: { x: -86.4, z: -207 } }, null),
+    ...pair('Bridge', 90, 130, { x: -338, z: 64 }, { x: -335.4, z: 65.8 }, 'gone'),
+    ...pair('Market', 160, Infinity, { x: -205.8, z: 219.2 }, { x: -200.2, z: 219.2 }),
     flavia: { name: 'Flavia', city: 'flavia' },
     septimus: { name: 'Septimus', city: 'septimus' },
     // The two he lets out come along until the last cart, and wait for him in the market.
@@ -220,7 +223,7 @@ export const script = {
         ['Lucius', 'Her boy saw them. Ask him here, with her.'],
         ['Septimus', 'Good lad. They’re blocking the bridge to the island. Hurry.'],
       ] },
-    { steps: ['line', 'crossing'], who: 'red', foes: ['red', 'blue'], place: 'Fabrician bridge', verb: 'Fight', goal: 'Clear the bridge to Tiber Island',
+    { steps: ['line', 'crossing'], who: 'redBridge', foes: ['redBridge', 'blueBridge'], place: 'Fabrician bridge', verb: 'Fight', goal: 'Clear the bridge to Tiber Island',
       near: ['Red', 'Bridge is shut. Crossing it is extra.'], room: { x: -336, z: 62, r: 7 },
       start: 'Tap Red to fight · he runs at you, so step aside',
       fight: () => bout('line', [28, 22], [{ at: .5, moves: ['charge', 'club'], say: 'He’s angry now. Let him run at you.' }]),
