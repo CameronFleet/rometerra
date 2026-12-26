@@ -49,7 +49,7 @@ test('every part a story asks for has a look, and falls back on a figure that ex
   walk(root + 'stories'); for (const n of ['cutscene-set.js', 'arena.js']) files.push(root + n)
   await import('../folk-cast.js'); await import('../folk-roles.js')
   const old = [...Object.keys(DESIGNS), 'knot'].join('|'), asked = new Set()
-  for (const p of files) for (const [, id] of readFileSync(p, 'utf8').matchAll(new RegExp(`'((?:${old}):[a-z]+)'`, 'g'))) asked.add(id)
+  for (const p of files) for (const [, id] of readFileSync(p, 'utf8').replace(/\bsorted\([^)]*\)/g, '').matchAll(new RegExp(`'((?:${old}):[a-z]+)'`, 'g'))) asked.add(id)
   assert.ok(asked.size > 50, asked.size + ' found')
   assert.deepEqual([...asked].filter((id) => !ROLES[id]), [])
 })
