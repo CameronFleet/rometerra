@@ -12,6 +12,8 @@ import { Stone, four, haloMap, LAMP } from './landmark-view.js'
 import { crowd } from './tools/street/kit/crowd.js'
 import { crowdMood } from './crowd-mood.js'
 import { sight } from './detail.js'
+import { partsOf } from './packed.js'
+export { partsOf }
 const files = {
   'pantheon-outside': (q) => import('./great-pantheon-outside.js' + q),
   'pantheon-within': (q) => import('./great-pantheon-within.js' + q),
@@ -245,14 +247,6 @@ function put(q, name, m, geometry) {
 }
 // ---- Fetching ----
 let doing = '' // (what was last done, for the tests)
-export async function partsOf(file, name = 'parts') {
-  const r = await fetch(new URL(file, import.meta.url))
-  if (!r.ok) throw Error(r.status)
-  const text = await r.text(), start = `\nlet ${name} = `, at = text.indexOf(start)
-  if (at < 0) throw Error(file + ' is not as expected')
-  const from = at + start.length
-  return JSON.parse(text.slice(from, text.indexOf('\n', from)))
-}
 // What the crowds' own files make of it (tools/landmarks/great.mjs `take`; tests/city-memory.test.js holds the two together).
 export const seated = ({ people, clumps }) => ({
   people: people.map(([x, y, z, yaw, stand, grade, cloth, mark, skin, hair, phase, lean, arms, size, round, knee, glow], i) => ({ x, y, z, yaw, stand: !!stand, grade, cloth, mark, skin, hair, phase, lean, arms, size, round, knee, glow, when: (i + 1) / people.length })),

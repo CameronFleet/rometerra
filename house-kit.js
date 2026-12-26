@@ -2,6 +2,7 @@
 // plain script the page fetches with the plan, as city-plan.js does with city-data.js). Both baked by tools/street/bake.mjs.
 //   plan: { id: { w, d, front, box, u, lamps, far, mid, near, solid?, door?, signs?, seller?, bay? } }
 //   solid: [[u, v, width, depth, from, to]], door: [u, v], signs: painted words, seller: [u, v, turn, height], in the model's own frame
+import { modelOf } from './packed.js'
 import { PLAN, WITH } from './city-plan.js'
 import * as today from './houses-far.js'
 function data() {
@@ -27,4 +28,4 @@ export function take() {
 // A house of the plan that has a model of its own: is it turned over left to right, and how far from its middle does one walk in?
 export const turned = (plot) => !!plan[plot.model]?.solid && !plot.kept && (plot.flip ?? Math.floor(plot.seed * 4096) % 2 === 1)
 export const bayOf = (plot) => { const m = !plot.kept && plan[plot.model]; return m?.solid && m.bay ? Math.max(2 - plot.w / 2, Math.min(plot.w / 2 - 2, m.bay * (turned(plot) ? -1 : 1))) : 0 }
-export const near = () => (own ? import('./city-houses-near.js') : import('./houses-near.js'))
+export const near = () => (own ? modelOf('./city-houses-near.js') : modelOf('./houses-near.js'))
