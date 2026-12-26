@@ -1537,9 +1537,9 @@ export function* createView(canvas, state) {
       }
     }
     // (And in the camp, all of it: hallAt.)
-    // The lens slides in and out, whatever the reason: it never cuts. (In the streets it comes in a little quicker than in a great
-    // building's courts and porches, so that it is out of a wall sooner.)
-    const court = PLAN && (greatNear(p.x, p.z, 9) || wideGate(p.x, p.z, 9) || (!room && !!roomAt(p))), stays = PLAN && inside === indoors, along = court && lastCourt
+    // In a great building's courts and porches, and close against its walls outside, the lens slides in and out, whatever the reason: it
+    // never cuts. Nor in the streets while he is in a story; there it comes in a little quicker, so that it is out of a wall sooner.
+    const court = PLAN && (greatNear(p.x, p.z, 9) || wideGate(p.x, p.z, 9) || (!room && !!roomAt(p))), along = court && lastCourt, stays = (along || (PLAN && !!story?.here)) && inside === indoors
     lastCourt = court
     const off = A.copy(camera.position).sub(origin), length2 = off.length(), before = lastOff.length()
     if (stays && !still && !initial && !fight && !opponent && !vista && !duo && !stare && !talkShot && length2 > 0.3 && before > 0.3) {
