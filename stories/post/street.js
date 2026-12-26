@@ -77,7 +77,7 @@ export const script = {
     field: { at: { x: -32, z: 60 }, face: { x: -32, z: 58 }, reach: 2 },
     oven: { tall: 3.2, at: { x: -11, z: 81 }, face: { x: -11, z: 79 }, reach: 2 },
     kiln: { tall: 3.4, at: { x: 113, z: -17 }, face: { x: 113, z: -21 }, reach: 2 },
-    lamp: { at: { x: 104.2, z: 32 }, parts: [
+    lamp: { tall: 1.9, at: { x: 104.2, z: 32 }, stand: { x: 105.7, z: 32.2 }, parts: [
       { draw(g) { shape(g, new T.CylinderGeometry(.05, .13, 1.15, 8), 0x8a5a2c, 0, .57, 0); shape(g, new T.CylinderGeometry(.2, .1, .13, 10), 0xc98b3a, 0, 1.2, 0) } },
       { from: 170, flame: true, draw(g) { flame(g, 0, 1.24, 0, .08) } },
     ] },

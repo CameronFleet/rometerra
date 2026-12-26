@@ -35,8 +35,8 @@ async function play(spec, s, { pick = 0, win = true, stop = Infinity } = {}) {
   const host = {
     s, p, hud() {}, save() {}, close() {}, stop() {}, sound() {}, display() {}, btn: () => '', actions: () => '', inHand() {},
     notify: t => notes.push(t), source: () => source,
-    finale: (q, paid) => ended.push(paid),
-    travel(to) { p.x = to.x; p.z = to.z; to.arrival?.() },
+    finale: (q, paid, words) => { assert.ok(words, q.id + ': closing words'); ended.push(paid) },
+    travel(to) { const was = regionOf(p); p.x = to.x; p.z = to.z; if (runs && regionOf(p) !== was) { runs.depart(); runs.arrive() } to.arrival?.() },
     speech(rows, { buttons, done }) { for (const [who, text] of rows) assert.ok(who && text, id + ': an empty line'); said.push(...rows); asked = buttons; ask = done; runs.asks(done) },
     work({ done }) { done() },
     startArena(def, o) { fights++; const won = win || fights % 2 === 0
