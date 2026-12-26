@@ -25,7 +25,8 @@ export function fight(ctx, spec) {
       const t = shapesOf(q)[0]
       const text = t ? spec.lines?.[t.key] || 'Step off the red.' :
         game.guard ? 'Dodge before you strike.' :
-        q.t<until ? line : hungry() ? 'Tap Lucius to eat.' :
+        // (only once it matters: at a scratch the line about the fight is worth more)
+        q.t<until ? line : q.you.hp<q.you.max*.67 && hungry() ? 'Tap Lucius to eat.' :
         q.you.fight<0 ? 'Tap your opponent.' : 'Watch their hands.'
       if (text !== hint) local.prompt('Hint',null,{ who:def.title, text })
       hint = text
