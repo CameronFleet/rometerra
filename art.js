@@ -31,6 +31,7 @@ import { designOf, partOf, streetOn } from './folk.js'
 import { KEEPERS } from './folk-street.js'
 import './folk-cast.js'
 import './folk-roles.js'
+import * as lucius from './folk-lucius.js'
 import { bench as folkBench } from './folk-bench.js'
 import { paintOf } from './folk-kit.js'
 import { passersBy, keeperLook, castShops } from './folk-crowd.js'
@@ -1537,6 +1538,7 @@ function figure(
     picket: [0xa8322a, 0x9f7f41, dark, 0xb8714a], // M2 (W6)
     caesar: [0xc39a4c, 0xa31f1b, 0x4e4338, 0xc4865c], // M2 (W6): bronze cuirass, red cloak, thin dark hair
   }[id] || [pick([0xb6553c, 0x458ba1, 0xf3d298, 0xfbf0cf]), pick([wine, 0xc18132, 0x345645]), dark, 0xc97c54]
+  const own = main && streetOn(), draw = own && folkBench(tri), geared = kit.head && kit.head !== 'bare' // own: Lucius as folk-lucius.js draws him (?folk=old: as he was)
   const bare = kit.armour === 'bare', cloth = bare ? skin : dyed // (a gladiator: gladiator-kit.js puts the rest on him)
   const rig = flex ? new T.Group() : g
   if (flex) g.add(rig)
@@ -1546,19 +1548,21 @@ function figure(
   const caesar = id === 'caesar' // M2 (W6): a distinctive Caesar (paludamentum, muscled cuirass, receding hair)
   const plain = (bare && !main) || id === 'vestal' || plate || levy || clerk || caesar || id === 'rex' || id === 'hilarus' || id === 'looter' || kit.armour === 'mail' // M2: no sash over the hamata
   if (id === 'vestal') cyl(0, 0.9, 0, 0.34, 0.74, cloth, 12)
+  else if (own && !bare && kit.armour !== 'mail') lucius.tunic(draw, cloth, plain ? undefined : sash)
   else if (kit.armour !== 'mail') cyl(0, 0.9, 0, stout ? 0.51 : 0.39, 0.74, cloth, 10, stout ? 0.93 : 0.83)
   if (levy) {
     cyl(0, 1.22, 0, 0.35, 0.39, 0x74848b, 10, 1.22)
     cyl(0, 0.78, 0, 0.402, 0.25, 0x74848b, 10, 0.9)
     for (const s of [-1, 1]) box(s * 0.225, 1.37, 0.28, 0.19, 0.22, 0.18, 0x96a5ad, s * 0.21, s * 0.52)
     box(0, 1.31, 0.386, 0.34, 0.048, 0.052, gold)
-  } else if (kit.armour !== 'mail') cyl(0, 1.27, 0, stout ? 0.49 : 0.328, 0.29, cloth, 10, stout ? 0.92 : 1.3)
+  } else if (kit.armour !== 'mail' && !(own && !bare)) cyl(0, 1.27, 0, stout ? 0.49 : 0.328, 0.29, cloth, 10, stout ? 0.92 : 1.3)
   cyl(0, 0.96, 0, stout ? 0.51 : levy ? 0.377 : 0.359, 0.144, wood, 12)
-  if (!plain) cyl(0, 0.604, 0, stout ? 0.518 : 0.394, 0.056, sash, 10)
+  if (!plain && !own) cyl(0, 0.604, 0, stout ? 0.518 : 0.394, 0.056, sash, 10)
   if (id !== 'hilarus' && id !== 'looter') box(0, 0.98, stout ? 0.51 : levy ? 0.378 : 0.35, 0.16, 0.12, 0.04, gold)
   if (id === 'vestal') cyl(0, 0.48, 0, 0.451, 0.84, cloth, 12, 0.765)
   else if (woman) cyl(0, 0.43, 0, 0.435, 0.74, cloth, 12, 0.81)
-  if (!plain) {
+  if (!plain && own) lucius.collar(draw, sash, shroud ? 0x48536c : gold, !['bronze', 'imperial'].includes(kit.armour))
+  else if (!plain) {
     rock(0, 1.43, 0, 0.5, 0.19, 0.41, sash)
     if (stout) rock(0.057, 1.262, 0.433, 0.112, 0.421, 0.086, sash, -0.89)
     else box(0.05, 1.26, 0.335, 0.178, 0.63, 0.056, sash, -0.89)
@@ -1610,8 +1614,10 @@ function figure(
     headColors.push(...colors.splice(neckStart))
   }
   const lean = caesar ? 0.86 : 1 // Caesar's long, lean face
-  rock(0, 1.826, 0, 0.422 * lean, caesar ? 0.5 : 0.47, 0.408, skin)
+  if (own) lucius.head(draw, skin, hair, { ears: !hood && !helmet && !coolus, locks: !kit.head && !hood, under: geared && !hood })
+  else rock(0, 1.826, 0, 0.422 * lean, caesar ? 0.5 : 0.47, 0.408, skin)
   for (let s of [-1, 1]) {
+    if (own) continue
     if (!hood && !helmet && !coolus) rock(s * 0.394 * lean, 1.815, 0, 0.081, 0.123, 0.093, skin)
     box(s * 0.157, 1.845, 0.373, 0.063, 0.103, 0.034, dark)
     box(s * 0.163, 1.95, 0.36, 0.141, 0.039, 0.046, hair, 0.14 * s)
@@ -1620,7 +1626,7 @@ function figure(
       rock(s * 0.344, y, 0.084, 0.107, 0.194, 0.228, hair)
     }
   }
-  rock(0, 1.78, 0.398, 0.074, 0.086, 0.077, skin)
+  if (!own) rock(0, 1.78, 0.398, 0.074, 0.086, 0.077, skin)
   if (caesar) {
     // Receding hairline: hair only at the back and over the ears, the thin top combed forward (Suetonius,
     // Iul. 45). No laurel wreath: the right to wear it at all times came in 45-44 BC, not in 49 (M2-W9).
@@ -1629,7 +1635,8 @@ function figure(
     for (const s of [-1, 0, 1]) box(s * 0.1, 2.1, 0.1 - Math.abs(s) * 0.03, 0.07, 0.03, 0.34, hair, 0.12, s * 0.08)
   } else if (!kit.head && !levy && !hood && id !== 'mettius' && id !== 'soldier') {
     // Hide the fringe under the veil without changing the city's random sequence.
-    if (veiled) {
+    if (own) for (let i = 0; i < 14; i++) rand()
+    else if (veiled) {
       rock(0, 2.02, -0.036, 0.415, 0.24, 0.42, hair)
       for (let i = 0; i < 14; i++) rand()
     } else {
@@ -1967,7 +1974,8 @@ function figure(
   } else if (main && !kit.bare && (!plate || cloak || woven)) { // (bare: nothing on his back, in the water)
     const colour = woven ? (kit.cape === 'clinker' ? 0x321831 : 0x772670) : sash,
       h = woven ? 1.284 : 1.051
-    for (let j = -3; j <= 3; j++) {
+    if (own) lucius.cape(draw, colour, gold, h, woven ? { stripe: kit.cape === 'clinker' ? 0xff6413 : 0xba5599, border: gold } : { stripe: 0x549895 })
+    else for (let j = -3; j <= 3; j++) {
       const z = 0.011 * j * j
       box(0.121 * j, -h * 0.5, z, 0.13, h, 0.09, colour)
       box(0.121 * j, 0.042 - h, z - 0.01, 0.128, 0.055, 0.094, gold)
@@ -1975,7 +1983,7 @@ function figure(
         box(0.121 * j, -h * 0.5, z - 0.05, 0.048, h - 0.16, 0.054, woven ? (kit.cape === 'clinker' ? 0xff6413 : 0xba5599) : 0x549895)
     }
     if (woven) {
-      for (const side of [-1, 1]) box(side * 0.41, -h * 0.5, 0.04, 0.048, h, 0.06, gold)
+      if (!own) for (const side of [-1, 1]) box(side * 0.41, -h * 0.5, 0.04, 0.048, h, 0.06, gold)
       box(0, -0.41, -0.11, 0.26, 0.26, 0.044, gold, 0, 0, pi / 4)
       box(0, -0.41, -0.14, 0.14, 0.14, 0.044, wine, 0, 0, pi / 4)
     }
@@ -1985,8 +1993,8 @@ function figure(
     joints = []
   let weapon, buckler
   for (let s of [-1, 1]) {
-    rock(0, -0.125, 0, 0.177, 0.212, 0.201, cloth)
-    cyl(0, -0.247, 0, 0.129, 0.238, skin, 8)
+    if (own) lucius.upper(draw, skin, cloth, bare)
+    else rock(0, -0.125, 0, 0.177, 0.212, 0.201, cloth), cyl(0, -0.247, 0, 0.129, 0.238, skin, 8)
     const arm = flex || kit.bearer === s ? batch(body, s * 0.467, 1.385, 0) : null
     const y = arm ? 0 : -0.345
     const wrap = { gloves: 0x55322a, indigo: 0x313785, prize: gold, linen: ivory }[kit.weapon]
@@ -1994,7 +2002,8 @@ function figure(
       // Bend the forearms around the basket or tablet.
       cyl(0, y - 0.102, 0.153, 0.115, 0.409, skin, 8, 0.9, 0, 0, -1.03)
       rock(0, y - 0.196, clerk ? 0.293 : 0.382, 0.139, 0.129, 0.148, skin)
-    } else {
+    } else if (own && !kit.hands && !wrap) lucius.fore(draw, y, s, skin, wood)
+    else {
       cyl(0, y - 0.114, 0, 0.119, 0.267, skin, 8, 0.96)
       cyl(0, y - 0.171, 0, 0.136, 0.157, kit.hands ? 0x8b492b : wrap || wood, 8)
       if (kit.hands) for (const yy of [-0.245, -0.086]) cyl(0, yy, 0, 0.144, 0.035, gold, 8)
@@ -2055,12 +2064,12 @@ function figure(
     cyl(0, -0.155, 0, 0.135, 0.324, skin, 8)
     const thigh = flex ? batch(rig, s * 0.178, 0.66, 0) : null
     const k = flex ? 0 : -0.298
+    const sandals = own && !kit.feet && !bare
+    if (sandals) lucius.shin(draw, k, skin, dark, wood)
     const shoe = id === 'rex' ? 0xa93229 : id === 'mettius' ? 0x573223 : kit.feet ? wood : skin
-    cyl(0, k - 0.129, 0, 0.122, 0.268, shoe, 8)
-    box(0, k - 0.251, 0.056, 0.257, 0.131, 0.398, shoe)
-    box(0, k - 0.315, 0.061, 0.271, 0.064, 0.415, bare ? skin : dark) // (gladiators: bare feet)
+    if (!sandals) cyl(0, k - 0.129, 0, 0.122, 0.268, shoe, 8), box(0, k - 0.251, 0.056, 0.257, 0.131, 0.398, shoe), box(0, k - 0.315, 0.061, 0.271, 0.064, 0.415, bare ? skin : dark) // (gladiators: bare feet)
     if (id === 'mettius') cyl(0, k - 0.026, 0, 0.154, 0.106, wood, 8)
-    else if (id !== 'rex' && !bare)
+    else if (id !== 'rex' && !bare && !sandals)
       for (const z of [0.046, 0.155]) box(0, k - 0.229, z, 0.269, 0.141, 0.055, kit.feet ? trim : wood)
     if (kit.feet) box(0, k - 0.279, 0.211, 0.267, 0.084, 0.129, 0x613427)
     if (kit.legs) {

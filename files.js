@@ -25,7 +25,7 @@ export const publicFiles = new Set(
 for (const k of narration) publicFiles.add(k)
 // The score: its code, and whatever lies in music/ (a new batch is only new files there).
 for (const k of ['music.js', 'music-view.js', 'music-place.js', 'music.css', ...readdirSync(new URL('music/', import.meta.url)).filter((f) => /\.mp3$/.test(f)).sort().map((f) => 'music/' + f)]) publicFiles.add(k)
-for (const f of ['folk.js', 'folk-bench.js', 'folk-kit.js', 'folk-street.js', 'folk-crowd.js', 'folk-cast.js', 'folk-roles.js']) publicFiles.add(f) // people with a look of their own
+for (const f of ['folk.js', 'folk-bench.js', 'folk-kit.js', 'folk-street.js', 'folk-crowd.js', 'folk-cast.js', 'folk-roles.js', 'folk-lucius.js']) publicFiles.add(f) // people with a look of their own
 publicFiles.add('quarters.js') // what each part of the bigger city is called
 publicFiles.add('city-turn.js') // the part of the bigger city that its plan has turned
 publicFiles.add('marks.js') // what stands at the plan's marks
