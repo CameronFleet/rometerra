@@ -45,3 +45,40 @@ test('everybody who stands in the city is whole, and nobody is packed with the b
   assert.ok(all.length > 400)
   assert.deepEqual([...bad].slice(0, 20), [])
 })
+
+// The quests' people who always stand in the same place, and those who come for one step: nobody has a double within sight. Two people are the same
+// here when their heads are the same shape; colours and clothes don't count (two bearers with the same face wore a green and a brown shawl). Most of
+// them are merged into one mesh (hearth-view.js figure), so they are counted where they are placed.
+const SIGHT = 35 // metres
+const SAME = [['aquila-saturn', 'aquila-saturn'], ['priest', 'priest'], ['runner', 'runner']] // one man drawn in two places: Aquila on the treasury steps; the augur and Corax, by turns
+test('no quest person has a double within sight', async () => {
+  const { scene } = await town(), load = (f) => import(root + f)
+  const { DESIGNS, ROLES } = await load('folk.js'), { bench } = await load('folk-bench.js'), { castOf } = await load('folk-crowd.js'), { hearthStage, stood } = await load('hearth-view.js'), { ink2Stage } = await load('ink2-view.js'), { spots, castSpot } = await load('quest-cast.js'), { standIn } = await load('cutscene-set.js')
+  const heads = new Map(), design = (who) => ROLES[who] || DESIGNS[who]
+  const head = (d) => {
+    if (!heads.has(d)) {
+      const v = []; d.head(bench((...p) => p.slice(0, 3).forEach((q) => v.push(...q))))
+      const mid = [0, 1, 2].map((k) => v.reduce((a, x, i) => (i % 3 === k ? a + x : a), 0) / (v.length / 3))
+      heads.set(d, v.map((x, i) => Math.round((x - mid[i % 3]) * 200)).join())
+    }
+    return heads.get(d)
+  }
+  const shops = [], quests = []
+  scene.updateMatrixWorld(true)
+  scene.traverse((o) => {
+    if (!o.userData.figure) return
+    const { look, who } = o.userData, e = o.matrixWorld.elements, [room, guest, i] = (look || '').split(','), d = look ? castOf(room, !!guest)[+i] : design(who)
+    if (d) (look ? shops : quests).push({ who: look || who, d, x: e[12], z: e[14] })
+  })
+  const placed = (f, at) => { const n = stood.length; f(); for (const q of stood.slice(n)) if (design(q.who)) quests.push({ who: q.who, d: design(q.who), x: at?.x ?? q.x, z: at?.z ?? q.z }); return stood.length - n }
+  const s = { quests: {}, kit: {}, gear: [], xp: {}, bag: {} }, view = { add() {} }
+  const was = document.querySelector; document.querySelector = () => null; document.addEventListener ??= () => {}
+  assert.ok(placed(() => hearthStage(s, view, { p: {}, m1: {} })) >= 10); assert.ok(placed(() => { try { ink2Stage(s, view, { p: {}, m1: {} }) } catch {} }) >= 11)
+  for (const at in spots) for (const key in spots[at]) { const q = castSpot(at, key); if (q?.look && !q.near) placed(() => standIn(q.look), q) }
+  document.querySelector = was
+  const twins = []
+  quests.forEach((a, i) => { for (const b of [...quests.slice(i + 1), ...shops]) if (Math.hypot(a.x - b.x, a.z - b.z) < SIGHT && head(a.d) === head(b.d) && !SAME.some(([p, q]) => a.who === p && b.who === q)) twins.push(`${a.who} at ${Math.round(a.x)}, ${Math.round(a.z)} and ${b.who} at ${Math.round(b.x)}, ${Math.round(b.z)}`) })
+  console.log(quests.length, 'quest people,', shops.length, 'in shops and halls,', twins.length, 'doubles')
+  assert.ok(quests.length > 50 && shops.length > 400)
+  assert.deepEqual(twins, [])
+})

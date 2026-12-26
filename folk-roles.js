@@ -97,6 +97,10 @@ const PARTS = {
   'porter:carter': who(0x8a5a3a, 0xc07a50, 0x573624, 0x3d5a4a, { build: 'plain', face: 'jolly', hair: 'shag', cover: 'straw', wear: 'tunic', over: 'shawl', legs: 0x9c8a6a }),
   'nia:sparrow': who(0x92334e, 0xa8623c, 0x2a1d1a, 0x4a3b45, { build: 'slight', face: { skull: 'heart', nose: 'small', brow: [-0.12, 0.034, 0], eye: [0.036, 0.085], mouth: [0.07, 0x9a3a2e, 0.1], lash: 1 }, hair: 'tousle', wear: 'tunic', hem: 0.44, sleeve: 'elbow', over: 'shawl' }),
   'porter:philargyrus': who(0xd9cdb0, 0xc98a62, 0x9a948c, 0x5f4a6a, { build: 'old', face: 'gaunt', hair: 'comb', wear: 'tunic', hem: 0.36, sleeve: 'elbow', over: 'mantle' }),
+  // Two bearers side by side across the Tiber: sour Dexter in the green shawl, cheerful Mazaeus in the brown one.
+  'porter:dexter': who(0xb1976d, 0xb9774a, 0x2a1d1a, 0x4b5f3a, { build: 'broad', face: { skull: 'long', nose: 'hooked', brow: [-0.22, 0.056, -0.015], eye: [0.028, 0.056], mouth: [0.08, 0x7a3a28, -0.24], lines: 1 }, hair: 'shorn', stubble: true, wear: 'tunic', hem: 0.54, over: 'shawl', wrist: LEATHER, belt: 0x5b2f1f, bare: true }),
+  'porter:mazaeus': who(0xb1976d, 0x9b5a36, 0x33201a, 0x8b5a2b, { build: 'stout', face: { skull: 'heavy', nose: 'ball', brow: [0.18, 0.05, 0.02], eye: [0.032, 0.082], mouth: [0.12, 0x9a3f2e, 0.3], cheeks: 1 }, hair: 'curls', beard: 'full', wear: 'tunic', hem: 0.54, sleeve: 'none', over: 'shawl', belt: 0x5b2f1f, bare: true, size: 0.88, extra: (b, f, { on }) => purse(b, f, on) }),
+  'looter:lodger': who(0x5a5146, 0xb9774a, 0x5a3a24, 0x6b5a48, { build: 'lean', face: { skull: 'heart', nose: 'long', brow: [0.24, 0.036, 0.01], eye: [0.036, 0.074], mouth: [0.07, 0x8a4538, -0.1] }, hair: 'shag', beard: 'chin', wear: 'tunic', hem: 0.46, over: 'cloak', bare: true }), // at the empty house in the Subura
   // the quests' own
   'titus:philo': who(0x7f8f5a, 0xc4794e, DARK, 0xb62522, { build: 'plain', face: 'hook', hair: 'shag', beard: 'short', wear: 'tunic', hem: 0.36, sleeve: 'elbow', over: 'shawl' }), 'veteran:pudens': who(0x6c7b84, 0xb9774a, 0x999286, 0x3c4650, { build: 'paunch', face: 'mild', hair: 'fringe', wear: 'tunic', hem: 0.4, over: 'cloak' }),
   'veteran:thallus': who(0x7b4a32, 0x9f5538, 0x857c74, 0x4a3326, { build: 'broad', face: 'hook', hair: 'shorn', beard: 'full', wear: 'tunic', over: 'cape' }), 'runner:corax': who(0x5b4a8a, 0xea976b, 0x33211c, 0xd9b04a, { build: 'lean', face: 'hook', hair: 'shag', wear: 'tunic', hem: 0.58, border: true, extra: (b, f) => bag(b, f) }),
@@ -108,10 +112,20 @@ for (const [k, d] of Object.entries(PARTS)) if (typeof d !== 'string') ROLES[k] 
 for (const [k, d] of Object.entries(PARTS)) if (typeof d === 'string') ROLES[k] = d === 'porter' ? salt : DESIGNS[d] || ROLES[d]
 Object.assign(DESIGNS, PLAIN)
 for (const [k, d] of Object.entries(GANGS)) (k.includes(':') ? ROLES : DESIGNS)[k] = d
+// The Vestals in the halls: a veil and the red and white bands for all of them, but a face, years and a size of their own.
+const bands = (b, s0) => { for (const [y, k] of [[1.99, 0xfff6e4], [2.035, 0xb3312b]]) b.tube([[y - 0.02, girth(s0, y)[0] + 0.035, girth(s0, y)[1] + 0.035, 0.005], [y + 0.02, girth(s0, y)[0] + 0.035, girth(s0, y)[1] + 0.035, 0.005]], 7, k, { from: -1.1, to: 1.1 }) }
+const VESTALS = [
+  [0xe0a87c, 0x744528, { build: 'slight', face: 'lass', size: 0.86 }],
+  [0xb77048, 0x2a1d1a, { build: 'round', face: { skull: 'round', nose: 'ball', brow: [0.16, 0.03, 0.02], eye: [0.032, 0.076], mouth: [0.08, 0xa3432f, 0.26], lash: 1 } }],
+  [0xc98a62, 0x8d857b, { build: 'crone', face: 'granny', size: 0.88 }],
+  [0xd9a27a, 0x9a4c28, { build: 'woman', face: 'dame', size: 0.95 }],
+  [0x9f6a46, 0x33211c, { build: 'plain', face: { skull: 'square', nose: 'straight', brow: [-0.06, 0.036, 0.01], eye: [0.032, 0.076], mouth: [0.07, 0x8a3a2c, -0.04], lash: 1 } }],
+  [0xcd8757, 0x5a3a24, { build: 'old', face: { skull: 'heart', nose: 'long', brow: [0.2, 0.026, 0.03], eye: [0.032, 0.07], mouth: [0.06, 0x9a3a2e, 0.08], lines: 1, lash: 1 } }],
+].map(([skin, hair, o]) => who(IVORY, skin, hair, 0xfff8ea, { ...o, hair: 'edge', cover: 'veil', wear: 'gown', over: 'mantle', border: 0x7e2447, belt: 0xe8d9b4, face2: bands }))
 // Who stands about in the halls and temples (art.js local), by the names the plans have for them.
 const looked = (d) => (d.looks ? d : Object.assign(Object.create(d), { looks: [[d.paint.cloth, d.paint.skin, d.paint.hair, d.paint.trim]] }))
 for (const [job, list] of Object.entries({
   citizen: [STREET.citizen, STREET.dandy, STREET.greek, STREET.african, STREET.veteran], eques: [STREET.knight, STREET.elder], scribe: [STREET.clerk, PLAIN.scribe, PARTS['porter:philargyrus']],
-  vendor: [STREET.matron, STREET.lady, STREET.maiden, STREET.widow], vestal: [PLAIN.vestal], priest: [PLAIN.priest], veteran: [STREET.veteran], fuller: [STREET.smith],
+  vendor: [STREET.matron, STREET.lady, STREET.maiden, STREET.widow], vestal: VESTALS, priest: [PLAIN.priest], veteran: [STREET.veteran], fuller: [STREET.smith],
 })) KEEPERS['hall ' + job] = list.map(looked)
 export { PLAIN, PARTS, GANGS }
