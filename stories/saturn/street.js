@@ -118,8 +118,8 @@ export const script = {
   flags: (f, data) => (known = { ...f, ...data?.record }),
   people: {
     corax: { name: 'Corax', look: 'runner:corax', stays: from(0, { x: -41.5, z: -9 }) },
-    // (Beside Corax while they keep watch: at his usual place by the steps the lens can't find him.)
-    aquila: { name: 'Aquila', look: 'aquila', instead: 'aquila-saturn', stays: from(0, { x: -40.4, z: -12 }) },
+    // (Where Lucius comes up between them from the square, and neither of them is ever behind him or behind the other.)
+    aquila: { name: 'Aquila', look: 'aquila', instead: 'aquila-saturn', stays: from(0, { x: -38, z: -5.5 }) },
     ursus: { name: 'Ursus', look: 'clodian:ursus', pace: 5.5, stays: (at, f) => at < 20 || at < 30 && enlisted(f) ? { x: -48.6, z: -6 } : at < 30 ? { x: -33, z: -22.4 } : enlisted(f) ? { x: -47.4, z: -8.6 } : 'gone' },
     brother: { name: 'Brother', look: 'clodian:brother', pace: 5.5, stays: (at, f) => at < 20 || at < 30 && enlisted(f) ? { x: -50.6, z: -7.4 } : at < 30 ? { x: -35.6, z: -23.6 } : enlisted(f) ? { x: -49.2, z: -7.4 } : 'gone' },
     stranger: { name: 'Stranger', look: 'looter', pace: 5.5, stays: (at, f) => at < 20 || at < 30 && !enlisted(f) ? { x: -54.4, z: -8.4 } : at < 30 ? { ...SQUARE } : 'gone' },
@@ -127,13 +127,15 @@ export const script = {
     second: { name: 'Second clerk', look: 'scribe:crier', stays: at => at < 90 ? { x: -28.2, z: -3 } : at < 130 ? { x: -44.2, z: -7.6 } : 'gone' },
     counter: { name: 'Counting clerk', look: 'gaius:vinnius', stays: from(0, { x: 26.2, z: -11.6 }) },
     writer: { name: 'Writer', look: 'hilarus:copyist', stays: from(0, { x: 28, z: -9.8 }) },
-    hem: { name: 'Red hem', look: 'runner:mate', wear: redHem, stays: until(130, { x: 10.6, z: -26.2 }) },
-    sparrow: { name: 'Sparrow', look: 'nia:sparrow', wear: sack, stays: until(150, { x: 8, z: -25 }) },
+    // (Between the two banners in the Forum: neither hangs before the fight.)
+    hem: { name: 'Red hem', look: 'runner:mate', wear: redHem, stays: until(130, { x: 5.6, z: -27.2 }) },
+    sparrow: { name: 'Sparrow', look: 'nia:sparrow', wear: sack, stays: until(150, { x: 3, z: -26 }) },
     // (He stays till Lucius has gone: nobody leaves in the middle of a talk.)
     paccius: { name: 'Paccius', look: 'fuller:pamphilus', stays: at => at < 200 ? { x: -6.4, z: -40 } : null },
     // (At the end clear of the stone block at the foot of the bridge: it hid him to the chin.)
-    philargyrus: { name: 'Philargyrus', look: 'porter:philargyrus', stays: at => at < 190 ? { x: -7.2, z: -42.4 } : at < 210 ? { x: -306, z: 197.4 } : { x: -305.4, z: 205 } },
-    guard: { name: 'Guard', look: 'levy', stays: (at, f) => at < 190 || f.plea !== 'guard' ? { x: -3.8, z: -38.6 } : at < 210 ? { x: -308.4, z: 196 } : { x: -307.6, z: 206.4 } },
+    // (By the Rostra wide of Paccius, so that his face is clear of him from every side.)
+    philargyrus: { name: 'Philargyrus', look: 'porter:philargyrus', stays: at => at < 190 ? { x: -10.4, z: -41.5 } : at < 210 ? { x: -306, z: 197.4 } : { x: -305.4, z: 205 } },
+    guard: { name: 'Guard', look: 'levy', stays: (at, f) => at < 190 || f.plea !== 'guard' ? { x: -3.8, z: -36.1 } : at < 210 ? { x: -308.4, z: 196 } : { x: -307.6, z: 206.4 } },
     torch: { name: 'Man with the torch', look: 'clodian:2', wear: torch, stays: until(210, { x: -308.6, z: 204 }) },
     cord: { name: 'Man with the cord', look: 'milonian:3', stays: until(210, { x: -311, z: 206 }) },
   },
@@ -209,7 +211,7 @@ export const script = {
         ['Writer', 'A man with a red hem. He’s gone to the Basilica Aemilia.'],
       ], buttons: [['After him', 'on']] },
     { steps: ['runner', 'sparrow'], who: 'sparrow', place: 'Basilica Aemilia', verb: 'Fight', goal: 'Stop the Sparrow by the Basilica Aemilia',
-      room: { x: 8.6, z: -25, r: 6 }, within: 16, near: ['Sparrow', 'All this fuss over one little bag.'],
+      room: { x: 3.4, z: -26, r: 6 }, within: 16, near: ['Sparrow', 'All this fuss over one little bag.'],
       start: 'Tap the Sparrow to fight · walk clear of the red',
       fight: () => ({ title: 'The Sparrow', fair: true, bite: .14, slow: 1.1,
         foes: [{ ...FOES.thief, name: 'Sparrow', look: 'nia:sparrow', acc: 14, hit: 3, def: 14, max: 44, walk: 3.4, moves: ['slash'], every: [2600, 3400] }],
