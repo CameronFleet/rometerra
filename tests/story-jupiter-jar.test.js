@@ -67,3 +67,16 @@ test('long frames and a tap on the trough do no harm',()=>{
     assert.ok(j.arrived,id+' '+JSON.stringify([j.x,j.z,j.spills]))
   }
 })
+
+test('from every spot on every stretch there is soon a next step, close enough to see on a phone', () => {
+  for (const id of Object.keys(stretches)) for (let x=-1.8;x<=1.81;x+=.3) for (let z=-stretches[id].long/2+1.5;z<stretches[id].long/2-1;z+=.5) {
+    let seen = false
+    for (let t=0;t<9;t+=.3) {
+      const p = next({ ...start(id),x,z,t })
+      if (!p) continue
+      seen = true
+      assert.ok(Math.abs(p.x-x)<=1.21,id+' too far to one side at '+[x,z])
+    }
+    assert.ok(seen,id+' nothing to do at '+[x.toFixed(1),z.toFixed(1)])
+  }
+})
