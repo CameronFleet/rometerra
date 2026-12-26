@@ -53,7 +53,7 @@ import { litterStage } from './litters.js'
 import { abroad as gettingAbout } from './abroad.js' // M3: the barge, Ostia's neighbours, its stall and bank
 import { leg, QUAYS } from './barge.js'
 import { PLAN } from './city-plan.js' // the bigger city (map 2)
-import { cardLine, mapKinds, shopSign } from './atlas-view.js' // and its own map
+import { cardLine, mapKinds, mapSteps, shopSign } from './atlas-view.js' // and its own map
 import { ladder, ladderHtml, paintRungs, showRungs } from './map-ladder.js' // its filters
 import { text as ostiaText } from './quests/text-ostia.js'
 import { createView } from './view.js'
@@ -261,6 +261,7 @@ let wakeIn = null
 let view
 try {
   view = await inTurns(createView(canvas, s))
+  if (PLAN) await inTurns(mapSteps())
   seal()
   if (!walkable(Math.round(p.x), Math.round(p.z))) Object.assign(p, nearest(p)) // the view adds a few walls of its own (old gates)
   // Saved in a great building's room, which has yet to be fetched: he waits on the step, and is back in as soon as it is there.

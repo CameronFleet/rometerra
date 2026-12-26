@@ -874,6 +874,8 @@ function altar(c, x, y, r, dpr) {
   c.beginPath(), c.moveTo(x - r * 0.75, y - r), c.lineTo(x, y - r * 1.6), c.lineTo(x + r * 0.75, y - r), c.closePath(), c.fill(), c.stroke()
 }
 // All of it at once.
+// The hills' shading is worked out once: while the game loads, not in the first frame that shows a map.
+export const prepare = () => void relief()
 export function paintNow(c, m, how) {
   for (const _ of paint(c, m, how));
 }

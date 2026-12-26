@@ -4,8 +4,9 @@
 // way to the goal are laid over it each frame, at places settled beforehand (atlas-names.js).
 import { PLAN } from './city-plan.js'
 import { sites } from './world.js'
-import { paint, paintNow, forget, shopSign, behind, RISE, medal, INK, PAPER } from './atlas-paint.js'
-import { ground, buildings, rest, layout, shows, FAR, NEAR, CLOSEST, PICTURE, growth, pictureUntil, cardLine, nameOf, reachOf, namesAlong } from './atlas-names.js'
+import { atOnce } from './turns.js'
+import { paint, paintNow, prepare, forget, shopSign, behind, RISE, medal, INK, PAPER } from './atlas-paint.js'
+import { ground, buildings, rest, layout, layoutSteps, shows, FAR, NEAR, CLOSEST, PICTURE, growth, pictureUntil, cardLine, nameOf, reachOf, namesAlong } from './atlas-names.js'
 
 export const FONT = '600 ', FACE = 'px Cinzel, Georgia, serif'
 const INKS = { hill: '#6d3b17', river: '#17525a', forum: '#96220f', forums: '#96220f', romanum: '#96220f', landmark: '#2b180d', street: '#5a3a20', bridge: '#5a3a20', gate: '#5a3a20', barge: '#17525a', shop: '#4a3322', shrine: '#4a3322', pin: '#2b180d', goal: '#96220f' }
@@ -75,7 +76,8 @@ const pinned = (e, on) => extraPlace(e) || (e.f !== 'landmark' && e.f !== 'gate'
 const TODO = new Set(['quest', 'rival', 'boss', 'event'])
 // Everything there is to name or keep clear of, and from which zoom each shows.
 // First the pins, as if there were no sights at all; then the sights' names, in the room that is left (Cameron, 26 Dec).
-export function arrange({ list, on, p, solo, base, measure, whole = null }) {
+export const arrange = (how) => atOnce(arrangeSteps(how))
+export function* arrangeSteps({ list, on, p, solo, base, measure, whole = null }) {
   const extra = [] // (a great sight's own picture is no hindrance to its name: it stands above it)
   // Of the shops, the nearest of each trade comes first, from the start.
   const first = new Map()
@@ -101,10 +103,10 @@ export function arrange({ list, on, p, solo, base, measure, whole = null }) {
   // (The small pictures of the greatest sights give way as well: a pin stands on them.)
   const copy = new Map(extra.map((q) => [q, { ...q }]))
   for (const q of copy.values()) if (q.own) q.own = copy.get(q.own)
-  layout([...names(false), ...[...copy.values()].filter((q) => q.kind !== 'picture')], measure, { whole })
+  yield* layoutSteps([...names(false), ...[...copy.values()].filter((q) => q.kind !== 'picture')], measure, { whole })
   const pins = extra.filter((q) => q.kind !== 'pin' || !q.block || copy.get(q).lo < copy.get(q).hi)
   for (const q of pins) if (q.kind === 'pin' && q.block) Object.assign(q, { fixed: true, min: copy.get(q).lo, pri: Math.min(q.pri, 1.7 + q.pri / 1e3) })
-  return layout([...names(on.has('landmark')), ...pins.filter((q) => !q.own || pins.includes(q.own))], measure, { whole })
+  return yield* layoutSteps([...names(on.has('landmark')), ...pins.filter((q) => !q.own || pins.includes(q.own))], measure, { whole })
 }
 // map.js asks for this once per opening. art: { marker } (its own pins). redraw(): one more frame, please.
 export function atlas(el, { dpr, redraw, art, controls }) {
@@ -116,7 +118,18 @@ export function atlas(el, { dpr, redraw, art, controls }) {
     if (!sprites.has(k)) sprites.set(k, sprite(q, dpr, how))
     return sprites.get(k)
   }
-  const settle = ({ list, on, p, solo, whole }, far = false) => { items = arrange({ list, on, p, solo, base, measure, whole: far && whole && { ...whole, boards: controls() } || null }) }
+  // Where the names and pins go is settled in steps, a few milliseconds a frame: until it is, the places there were stay. What
+  // is asked for meanwhile comes next (only the last of it).
+  let sorting = null, asked = null
+  const settle = ({ list, on, p, solo, whole }, far = false) => { asked = { list, on: new Set(on), p: p && { ...p }, solo, base, measure, whole: far && whole && { ...whole, boards: controls() } || null } }
+  function sort(ms) {
+    const from = performance.now()
+    while ((sorting || asked) && performance.now() - from < ms) {
+      if (!sorting) (sorting = arrangeSteps(asked)), (asked = null)
+      const q = sorting.next()
+      if (q.done) (items = q.value), (sorting = null)
+    }
+  }
   let base = []
   const seenOf = (state) => { const been = new Set(state?.survey || []); return (id) => !sites[id]?.ward || been.has(id) }
   let seen = () => true
@@ -287,7 +300,7 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       if (job && (wrong(job) > 1.4 || covers(job, m) < -60) && front) (back = job.cv), (job = null)
       if (!job && (!front || (resting && (off || room < front.m.least)) || wrong(front) > 1.8 || room < -20 * dpr)) start(m)
       const busy = !!job
-      if (job) work(front ? (resting ? 11 : 5) : 45)
+      if (job) work(front ? (resting ? 11 : 5) : 16)
       if (!resting) (clearTimeout(timer), (timer = setTimeout(redraw, 100)))
       c.setTransform(1, 0, 0, 1, 0, 0)
       c.imageSmoothingEnabled = true
@@ -302,7 +315,8 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       }
       if (front && !job && resting && !under) backdrop()
       else if (under?.steps && resting && !job) { const from = performance.now(); while (under.steps && performance.now() - from < 7) if (under.steps.next().done) under.steps = null }
-      if (front && !shopsIn && resting && !job && under && !under.steps && last) (shopsIn = true), names(last.list, true), settle(last, true)
+      sort(job ? 4 : resting ? 9 : 4)
+      if (front && !shopsIn && !sorting && !asked && resting && !job && under && !under.steps && last) (shopsIn = true), names(last.list, true), settle(last, true)
       const goal = items.find((q) => q.goal)
       ink(c, trail(st.p, goal?.e, st.path, st.plan), m)
       // ---- The pins and the names ----
@@ -427,8 +441,8 @@ export function atlas(el, { dpr, redraw, art, controls }) {
       }
       if (chosen) write(chosen, m.hw / dpr + (chosen.spot.x - m.x) * k, m.hh / dpr + (chosen.spot.z - m.z) * k, 1, { chosen: true })
       if (sprites.size > 420) for (const id of [...sprites.keys()].slice(0, 150)) if (!labels.some((l) => id.startsWith(l.q.id))) clear(sprites.get(id)), sprites.delete(id)
-      if (moving || busy || job || born < 1 || !under || under.steps || !resting || !shopsIn) redraw()
-      el.dataset.settled = !job && !busy && born >= 1 && shopsIn && resting ? '1' : ''
+      if (moving || busy || job || born < 1 || !under || under.steps || !resting || !shopsIn || sorting || asked) redraw()
+      el.dataset.settled = !job && !busy && born >= 1 && shopsIn && !sorting && !asked && resting ? '1' : ''
       return (shown = { pins: drawn, labels: hits, count: labels.length, flag })
     },
     // What was tapped: a pin, a name (each at least 44 pixels to the finger), a building, or the ground there.
@@ -469,6 +483,14 @@ export function atlas(el, { dpr, redraw, art, controls }) {
 }
 const nameable = PLAN ? new Set(Object.keys(sites).filter((id) => sites[id].type !== 'land' || buildings([{ key: 'go:' + id, f: 'landmark' }]).some((q) => q.id === id))) : new Set()
 
+// What both maps need once, while the game loads: in the first frame that shows a map it was a stop of its own.
+export function* mapSteps() {
+  ground()
+  yield
+  prepare()
+  yield
+  groups()
+}
 // ---- The corner map ----
 // The same city and the same names, in their short form. The ground is one ready sheet about him, painted again when he
 // comes near its edge or changes the zoom.

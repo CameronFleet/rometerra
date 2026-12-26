@@ -141,6 +141,7 @@ try {
           if (world === 'rome') m.zoomTo(0.8, goal)
           else m.focus('goal')
           await new Promise((r) => setTimeout(r, 160))
+          for (let i = 0; i < 40 && world === 'rome' && document.querySelector('#city').dataset.settled !== '1'; i++) await new Promise((r) => setTimeout(r, 100)) // (the names and pins are settled over several frames)
           if (world !== 'rome') return ''
           const c = document.querySelector('#city'), v = c.mapView, d = c.width / c.clientWidth, last = m.skin.last(), flag = last.flag
           return flag && Math.hypot(flag.x - v.hw - (goal.x - v.x) * v.scale, flag.y - v.hh - (goal.z - v.z) * v.scale) < 3 && flag.x > 0 && flag.y > 0 && flag.x < c.width && flag.y < c.height ? '' : 'no flag ' + JSON.stringify([flag, goal.x, goal.z, d])

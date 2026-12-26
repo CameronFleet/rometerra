@@ -4,6 +4,7 @@
 // name's range starts where it no longer touches any more important name that shows there. So nothing has to be decided
 // while he pinches or drags: names can't jump, swap places or overlap, whatever the view. Everything comes from the
 // city's own data: the buildings that stand (world.js), the hills, the river, the bridges and the named streets.
+import { atOnce } from './turns.js'
 import { PLAN } from './city-plan.js'
 import { objects, sites } from './world.js'
 import { greats, without } from './great.js'
@@ -279,7 +280,9 @@ function touching(dx, dz, a, b) {
 // (The last few are kept: the pins are settled first, then the whole.)
 const kept = new Map(), usuals = new Map()
 const keep = (all, key, what) => { all.set(key, what); if (all.size > 6) all.delete(all.keys().next().value); return what }
-export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
+// (In steps, for a map that is being looked at: many names take longer than a frame. All at once: `layout`, the same places.)
+export const layout = (...a) => atOnce(layoutSteps(...a))
+export function* layoutSteps(items, measure, { most = CLOSEST, whole = null } = {}) {
   const order = levels(items).map((q, i) => [q, i]).sort((a, b) => a[0].pri - b[0].pri || a[1] - b[1]).map(([q]) => q)
   for (const q of order) {
     q.hi = q.max ?? Infinity
@@ -332,7 +335,7 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
   // what is not). What counts: nothing on top of anything, short lines, no line through a name, no hill's name nearer to
   // another hill than to its own.
   const done = [], early = order.filter((q) => q.block && q.pri < 2) // (what a name has to go round, whatever it is)
-  for (const q of early) place(q, done)
+  for (const q of early) { place(q, done); yield }
   const from = (q) => (early.includes(q) ? q.lo : q.min ?? 0)
   if (whole) {
     const K = whole.k, X = (x) => whole.w / 2 + (x - whole.x) * K, Y = (z) => whole.h / 2 + (z - whole.z) * K, soft = (q) => !q.far || q.pri >= 3
@@ -352,7 +355,7 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
     // The usual places are worked out once, with nobody in the way.
     const plainKey = [whole.w, whole.h, K, ...(whole.boards || []).map((b) => [b.x, b.y, b.w, b.h].map(Math.round)), ...names.map((q) => q.id + q.wide)].join()
     if (!whole.bare && !usuals.has(plainKey)) {
-      layout(items.filter((q) => !q.block || ['picture', 'boat'].includes(q.kind)).map((q) => ({ ...q })), measure, { most, whole: { ...whole, bare: true } })
+      yield* layoutSteps(items.filter((q) => !q.block || ['picture', 'boat'].includes(q.kind)).map((q) => ({ ...q })), measure, { most, whole: { ...whole, bare: true } })
       keep(usuals, plainKey, new Map([...layout.places].filter(([, c]) => !c.none)))
     }
     const home = whole.bare ? new Map() : usuals.get(plainKey)
@@ -361,7 +364,7 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
     const old = kept.get(key)
     if (old) (layout.places = old.places), names.forEach((q, i) => (old.spots[i] ? (q.spots = old.spots[i]) : (q.nowhere = true)))
     else {
-    const choice = names.map((q) => {
+    const choices = (q) => {
       const px = X(q.x), py = Y(q.z), out = [{ none: true, cost: soft(q) ? 420 : 2000 }]
       for (const spot of (q.spots = spotsFor(q, q.wide, q.tall))) {
         const p = spot.parts[0], c = { spot, px, py, x: X(spot.x) + p.x, y: Y(spot.z) + p.y, w: p.w, h: p.h, line: !!spot.lead }
@@ -383,7 +386,9 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
         out.push(c)
       }
       return out
-    })
+    }
+    const choice = []
+    for (const q of names) { choice.push(choices(q)); yield }
     const pair = (a, b) => (a.none || b.none ? 0 : (clash(a, b) ? 3000 : 0) + (cut(a, b) ? 3000 : 0) + (cut(b, a) ? 3000 : 0))
     let seed = 7
     const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -402,6 +407,7 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
       let sum = 0
       for (let i = 0; i < names.length; i++) { sum += choice[i][now[i]].cost; for (let j = 0; j < i; j++) sum += pair(choice[i][now[i]], choice[j][now[j]]) }
       if (sum <= least) (least = sum), (best = now)
+      yield
     }
     names.forEach((q, i) => (choice[i][best[i]].none ? (q.nowhere = true) : (q.spots = [choice[i][best[i]].spot])))
     layout.places = new Map(names.map((q, i) => [q.id, choice[i][best[i]]]))
@@ -409,7 +415,7 @@ export function layout(items, measure, { most = CLOSEST, whole = null } = {}) {
     layout.last = least
     }
   }
-  for (const q of order) if (!early.includes(q)) place(q, done)
+  for (const q of order) if (!early.includes(q)) { place(q, done); yield }
   return order.filter((q) => q.spot)
 }
 export const shows = (q, k) => k >= q.lo && k < q.hi

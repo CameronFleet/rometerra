@@ -1179,6 +1179,7 @@ body.mapDrawer .grand .mapScrim{display:block;position:absolute;inset:0;z-index:
 #mapFoot b[hidden]{display:none}
 #mapEvery.plate{padding:0 13px}
 #mapLadder:not(.open) :is(.rungs,#mapEvery){display:none}
+@media(max-width:350px){#mapLadder .foot{gap:4px}#mapEvery.plate{padding:0 8px}}
 #mapLadder .rungs{position:relative;display:flex;flex-direction:column-reverse;gap:6px;width:186px}
 #mapLadder .rungs::before,#mapLadder .rungs::after{content:'';position:absolute;z-index:-1;top:14px;bottom:-12px;width:7px;border:2px solid #3a2215;background:#d9a45a;transform-origin:50% 100%;animation:mapRail .3s ease-out both}
 #mapLadder .rungs::before{left:16px}
