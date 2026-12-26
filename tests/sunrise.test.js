@@ -147,3 +147,7 @@ test('the larger pictures: all there, no more than the small ones where the wind
   assert.ok(BIG >= 1000)
   assert.equal(text.match(/assets\/loading\/wide/g).length, 1); assert.match(text, /if \(innerWidth < BIG \|\| larger\.on\) return/); assert.match(text, /classList\.remove\('bare'\)\n\s*if \(desk\) larger\(\)/)
 })
+test('the page’s small bar is gone before the count comes in over it', () => {
+  const [, delay] = text.match(/\[T, (\d+)\]\]\) e\.animate\(\[\{ opacity: 0 \}/), [, gone] = text.match(/\[coming, (\d+)\]\]\) e\.animate\(\[\{ opacity: 1 \}/)
+  assert.ok(+gone > 0 && +delay >= +gone)
+})
