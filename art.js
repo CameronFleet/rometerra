@@ -27,6 +27,7 @@ import { grow, plant, rootIn, bed } from './plants.js'
 import { sprout } from './sprouts.js'
 import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
+import { bench as folkBench, designOf } from './folk.js'
 import * as T from 'three'
 import { packGeometry } from './pack.js'
 import { drapeSteps } from './drape.js'
@@ -1423,12 +1424,45 @@ export function person(...args) {
     dense = was
   }
 }
+// Somebody with a design of his own (folk.js), in the same pieces, on the same joints and with the same result as figure().
+function designed(design, id, kit, flex) {
+  const g = new T.Group(), body = new T.Group(), rig = flex ? new T.Group() : g
+  if (flex) g.add(rig)
+  rig.add(body)
+  for (let i = 0; i < 14; i++) rand() // (as many as the old hair took: the rest of the city stays as it is)
+  const b = folkBench(tri)
+  design.body(b)
+  if (flex) batch(body), b.raise(-1.52)
+  design.head(b)
+  b.raise(0)
+  let head = null
+  if (flex) (head = batch(body, 0, 1.52, 0)), (head.name = 'head')
+  else batch(body)
+  const limbs = [], joints = []
+  for (const s of [-1, 1]) {
+    b.lean(s * (design.lean || 0))
+    const arm = batchOf(() => (design.upper(b, s), flex || design.fore(b, s)), body, s * design.arm, design.shoulder)
+    if (flex) b.raise(0.345), (joints[limbs.length] = batchOf(() => design.fore(b, s), arm, 0, -0.345)), b.raise(0)
+    limbs.push(arm)
+    b.lean(0)
+    const leg = batchOf(() => (design.thigh(b, s), flex || design.shin(b, s)), rig, s * design.leg, 0.66)
+    if (flex) b.raise(0.298), (joints[limbs.length] = batchOf(() => design.shin(b, s), leg, 0, -0.298)), b.raise(0)
+    limbs.push(leg)
+  }
+  g.scale.setScalar(design.scale)
+  g.traverse((m) => (m.castShadow = false))
+  stand(g)
+  return { g, body, head: head || undefined, rig, limbs, joints, weapon: undefined, buckler: undefined, mantle: undefined, held: undefined, main: false }
+}
+const batchOf = (draw, parent, x, y) => (draw(), batch(parent, x, y, 0))
 function figure(
   id,
   cloak = false,
   kit = {},
   flex = id === 'hero' || id === 'clodian' || id === 'milonian',
 ) {
+  const design = designOf(id, kit.old)
+  if (design && !kit.armour && !kit.weapon && !kit.shield) return designed(design, id, kit, flex)
   const g = new T.Group(),
     body = new T.Group()
   const main = id === 'hero',
