@@ -780,21 +780,33 @@ export function* createView(canvas, state) {
     if (a) return { x: a.g.position.x, z: a.g.position.z, site: q.site, shown: !a.hidden && a.g.visible && (a.g.fadeMaterial?.opacity ?? 1) > 0.8 }
     return { ...q, shown: true }
   }
+  // Everybody else in the scene, so that nobody stands before the one who speaks.
+  const around = (at) => (at === 'story' ? story?.all ?? [] : castAt(at).map((q) => castNow(at, q.key))).filter((q) => q?.shown)
   function frameTalk(n, p = here, name = undefined) {
+    name = name?.split(' · ')[0] // ('Sextus · a boy from the Esquiline')
     const at = idOf(n)
     if (!at) return false
     const key = name === undefined ? undefined : at !== 'story' ? speakerKey(name) : name === 'Lucius' || name === 'History' ? null : name
     const same = duo?.at === at && Math.hypot(p.x - duo.px, p.z - duo.pz) < 0.6
-    if (same && at === 'story') return true // (one picture for the whole talk, whoever speaks)
+    // (One picture for the whole talk, as long as whoever speaks can be seen in it.)
+    if (same && at === 'story') return key && lookRound(key, p), true
     if (key === null && (same || talkShot)) return true
     for (const q of standInsAt(at)) if (q.near) standNear(q.look, p, at)
     const spot = castNow(at, key ?? undefined) || castNow(at)
     if (!spot) return !same && (duo = null), false
     if (at === 'story' && hallAt(p)) {
       // Indoors the usual picture of the two, but the lens glides there, and his own view comes back when they have done.
-      if (parlour) return true
+      if (parlour) {
+        const now = key && castNow(at, key)
+        if (now && Math.hypot(now.x - talkShot.x, now.z - talkShot.z) > 0.3 && Math.hypot(now.x - p.x, now.z - p.z) < 24 && !faceSeen(camera, camera.position, now, p, at)) {
+          frameRoom(now, p, true)
+          talkShot.at = at
+          back = { pos: indoorPose.pos.clone(), quat: indoorPose.quat.clone(), left: 1, room: true }
+        }
+        return true
+      }
       const own = [yaw, pitch, zoom]
-      if (frameRoom(spot, p)) {
+      if (frameRoom(spot, p, true)) {
         talkShot.at = at
         parlour = { own, age: 0, seen: false }
         back = { pos: indoorPose.pos.clone(), quat: indoorPose.quat.clone(), left: 1, room: true }
@@ -859,9 +871,7 @@ export function* createView(canvas, state) {
     const a = head(p),
       b = head(duo.spot)
     aimTalk(a, b)
-    const others = castAt(duo.at)
-      .map((q) => castNow(duo.at, q.key))
-      .filter((q) => q?.shown && Math.hypot(q.x - duo.spot.x, q.z - duo.spot.z) > 0.3)
+    const others = around(duo.at).filter((q) => Math.hypot(q.x - duo.spot.x, q.z - duo.spot.z) > 0.3)
     const project = (q) => {
       talkPoint.set(q.x, q.y, q.z).project(probeLens)
       if (talkPoint.z > 1) return { x: -9, y: -9 }
@@ -877,6 +887,31 @@ export function* createView(canvas, state) {
     poseTalk(probeLens, duo.eye, free)
     duo.quat = probeLens.quaternion.clone()
     return true
+  }
+  // Is his face in this picture, with nobody's head and no wall before it?
+  function faceSeen(lens, eye, spot, p, at) {
+    const free = freeScreen(), head = (q) => new T.Vector3(q.x, feetAt(q.x, q.z) + 1.85, q.z), him = head(spot), on = him.clone().project(lens)
+    const x = (((on.x + 1) / 2) * innerWidth - free.x) / free.w, y = (((1 - on.y) / 2) * innerHeight - free.y) / free.h
+    if (Math.hypot(spot.x - p.x, spot.z - p.z) < 0.4 || on.z > 1 || x < 0.08 || x > 0.92 || y < 0 || y > 1 || crosses(blockers, eye, him, 0.1)) return false
+    const way = him.clone().sub(eye), far = way.length(), to = new T.Vector3()
+    return ![p, ...around(at).filter((q) => Math.hypot(q.x - spot.x, q.z - spot.z) > 0.3)].some((q) => {
+      to.copy(head(q)).sub(eye)
+      const along = to.dot(way) / far
+      return along > 0.3 && along < far - 0.3 && to.addScaledVector(way, -along / far).length() < 0.42
+    })
+  }
+  // Somebody else in a story's talk speaks whose face can't be seen: the lens goes softly round to him.
+  function lookRound(key, p) {
+    const spot = castNow(duo.at, key)
+    if (!spot || (spot.x === duo.spot.x && spot.z === duo.spot.z) || Math.hypot(spot.x - p.x, spot.z - p.z) > 24) return
+    facing = Math.atan2(spot.x - p.x, spot.z - p.z)
+    if (!duo.eye) return void (duo.spot = spot)
+    probeLens.position.copy(duo.eye)
+    probeLens.quaternion.copy(duo.quat)
+    probeLens.updateMatrixWorld(true)
+    if (faceSeen(probeLens, duo.eye, spot, p, duo.at)) return
+    duo.spot = spot
+    duo.key = null
   }
   // From his own view straight towards the pair, as near as the usual picture of two comes.
   function stepNearer(p) {
@@ -910,12 +945,12 @@ export function* createView(canvas, state) {
     else if (duo?.eye) back = 'pending'
     duo = null
   }
-  function frameRoom(n, p) {
+  function frameRoom(n, p, near = false) { // near: on the sand of the Colosseum too, for a story's talk
     duo = null
     talkShot = null
     const r = n && hallAt(p)
     const sep = n ? Math.hypot(n.x - p.x, n.z - p.z) : 0
-    if (!r || r.style === 'colosseum' || sep < 0.3 || sep > 9) return false
+    if (!r || (r.style === 'colosseum' && !near) || sep < 0.3 || sep > 9) return false
     const mid = { x: (p.x + n.x) / 2, z: (p.z + n.z) / 2 }
     const behind = Math.atan2(p.x - n.x, p.z - n.z)
     let best = null
@@ -929,7 +964,7 @@ export function* createView(canvas, state) {
     }
     const stretch = Math.max(1, Math.min(1.44, 1 / camera.aspect))
     const want = T.MathUtils.clamp(Math.min(sep * 1.1 + 2.8, (best.d - 0.4) / stretch), 2.6, 5.2)
-    const cap = r.type === 'shop' ? 3.5 : 8.6
+    const cap = r.type === 'shop' ? 3.5 : r.style === 'colosseum' ? 6.6 : 8.6
     ;[yaw, pitch, zoom] = [best.y, 0.36, (25 * want) / cap]
     vista = null
     room = r
@@ -1208,6 +1243,7 @@ export function* createView(canvas, state) {
     if (room?.landmark?.set && !fight) closeIn(room.landmark, p, dt, still || initial || previousRoom !== room)
     else through = false
     const inside = (!!room && !through) || indoor
+    if (inside !== indoors && back && !back.room) back = null // (in through a door while it still came back from a talk: the doorway's own glide takes over)
     const arena = room?.style === 'colosseum'
     const bath = indoor && pitch >= 0.2
     interior += (Number(inside) - interior) * ease
@@ -1492,7 +1528,7 @@ export function* createView(canvas, state) {
       if (back) {
         // (Round a pair: along an arc, never through their heads, and the further round the longer it takes.)
         const c = back.round, a = c && Math.atan2(back.pos.x - c.x, back.pos.z - c.z), b = c && Math.atan2(pose.pos.x - c.x, pose.pos.z - c.z), swing = c ? Math.atan2(Math.sin(b - a), Math.cos(b - a)) : 0
-        back.left = Math.max(0, back.left - dt / (0.6 + Math.abs(swing) * 0.22))
+        back.left = Math.max(0, back.left - dt / (0.6 + Math.abs(swing) * 0.22 + Math.min(0.6, back.pos.distanceTo(pose.pos) * 0.02))) // (and the longer the way)
         const k = 1 - T.MathUtils.smoothstep(back.left, 0, 1)
         camera.position.lerpVectors(back.pos, pose.pos, k)
         if (c) {
@@ -1513,12 +1549,13 @@ export function* createView(canvas, state) {
       }
     }
     // (And in the camp, all of it: hallAt.)
-    // In a great building's courts and porches, and close against its walls outside, the lens slides in and out, whatever the reason: it never cuts.
-    const court = PLAN && (greatNear(p.x, p.z, 9) || wideGate(p.x, p.z, 9) || (!room && !!roomAt(p))), stays = court && lastCourt && inside === indoors
+    // In a great building's courts and porches, and close against its walls outside, the lens slides in and out, whatever the reason: it
+    // never cuts. Nor in the streets while he is in a story; there it comes in a little quicker, so that it is out of a wall sooner.
+    const court = PLAN && (greatNear(p.x, p.z, 9) || wideGate(p.x, p.z, 9) || (!room && !!roomAt(p))), along = court && lastCourt, stays = (along || (PLAN && !!story?.here)) && inside === indoors
     lastCourt = court
     const off = A.copy(camera.position).sub(origin), length2 = off.length(), before = lastOff.length()
     if (stays && !still && !initial && !fight && !opponent && !vista && !duo && !stare && !talkShot && length2 > 0.3 && before > 0.3) {
-      const pace = SLIDE * (upward ? 4 : 1) * dt, long = T.MathUtils.clamp(length2, before * Math.exp(-pace), before * Math.exp(pace))
+      const pace = SLIDE * (upward ? 4 : 1) * dt, long = T.MathUtils.clamp(length2, before * Math.exp(along ? -pace : -1.6 * pace), before * Math.exp(pace))
       // Nor does it swing round him or over his head faster than SWING, but for what he turns the picture himself.
       const angle = off.angleTo(lastOff), most = SWING * dt + Math.abs(bearing - lastBearing) + Math.abs(boom - lastBoom)
       const swings = !upward && angle > most && angle < 3
@@ -1529,6 +1566,7 @@ export function* createView(canvas, state) {
       }
       if (swings || long !== length2) {
         camera.position.copy(origin).add(off.setLength(long))
+        if (!along && !inside) camera.position.y = Math.max(camera.position.y, groundTop(camera.position.x, camera.position.z) + 0.6)
         if (swings) camera.lookAt(inside ? origin : focus)
       }
     }
@@ -2453,6 +2491,8 @@ export function* createView(canvas, state) {
       loose: (() => { let n = 0; o.g?.traverse((m) => m.isMesh && m.visible && !m.userData.depthTwin && !m.userData.twin && m.material.opacity > 0.01 && n++); return n })(), // meshes without a depth twin
     })),
     // Test probe: where the lens is and whether it sits inside a building.
+    // Test hook: what moves the lens just now, whether it stands in a wall, and whether something hides Lucius from it.
+    get how() { return [indoors, !!lastCourt, !!duo, !!parlour, back ? +(back.left ?? 0).toFixed(2) : null, passage ? +passage.gone.toFixed(2) : null, room?.k || null, holders(blockers, camera.position.x, camera.position.y, camera.position.z).some((b) => (b.ref.ghost ?? 1) > 0.95) ? 'wall' : '', [...ghosts].some((o) => (o.ghost ?? 1) > 0.6) ? 'hidden' : ''] },
     get lens() {
       const e = camera.position
       const faded = cut.filter((o) => (o.ghost ?? 1) < 0.999)

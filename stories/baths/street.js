@@ -68,13 +68,16 @@ const proof = {
   list: key => ({ ...done('list', key), choice: key }),
 }
 
+// Where Syrus waits inside at each thing to do. On the door side of the pegs the picture would be taken from behind the tunics.
+const INSIDE = { 10: { x: 105.8, z: 39.5 }, 20: { x: 105.7, z: 34.5 }, 30: { x: 106.7, z: 27.3 } }
+
 export const script = {
   name: 'The Double Toll',
   start: { x: 104, z: 50, yaw: .5, who: 'syrus' },
   flags: f => ({ ...f }),
   people: {
-    syrus: { name: 'Syrus', look: 'fuller:syrus', stays: at => at >= 10 && at < 70 ? 'with' : { x: 104, z: 50 } },
-    pylades: { name: 'Pylades', look: 'porter:bathkeeper', stays: at => at < 60 ? { x: 107.6, z: 24.4 } : { x: 107, z: 49.4 } },
+    syrus: { name: 'Syrus', look: 'fuller:syrus', stays: at => INSIDE[at] || (at >= 40 && at < 70 ? 'with' : { x: 104, z: 50 }) },
+    pylades: { name: 'Pylades', look: 'porter:bathkeeper', stays: at => at < 60 ? { x: 106, z: 25.9 } : { x: 106.2, z: 52.3 } },
     collector: { name: 'Collector', look: 'runner:collector', wear: towel, stays: until(60, { x: 109.4, z: 51.2 }) },
     washer: { name: 'Washer', look: 'nia:laundress', stays: from(0, { x: 450, z: -4.6 }) },
     thrower: { name: 'Thrower', look: 'arena', wear: ball, stays: from(0, { x: 451.4, z: -1.4 }) },
@@ -123,8 +126,8 @@ export const script = {
     { steps: ['chase', 'collector'], who: 'collector', place: 'Outside the Balneum', verb: 'Fight', goal: 'Stop the man with the red towel outside',
       room: { x: 111, z: 51, r: 5 }, within: 10, near: ['Syrus', 'That’s him! He takes the money at the door.'],
       start: 'Tap him to fight · walk clear of the red',
-      fight: () => ({ title: 'The collector', fair: true, slow: 1.1, bite: .2,
-        foes: [{ ...FOES.ursus, name: 'Collector', look: 'runner:collector', kit: {}, acc: 15, hit: 4, max: 38, moves: ['swing', 'charge'], every: [2800, 3600], first: 2200 }] }),
+      fight: () => ({ title: 'The collector', fair: true, slow: 1.1, bite: .16,
+        foes: [{ ...FOES.ursus, name: 'Collector', look: 'runner:collector', kit: {}, acc: 15, hit: 3, max: 42, moves: ['swing', 'charge'], every: [2800, 3600], first: 2200 }] }),
       lost: 'Syrus · Sit down a moment. He won’t leave without his list.', aloud: true,
       after: [['Collector', 'Take it! I only carry the towels.']] },
     { steps: ['join'], who: 'syrus', item: 'half', place: 'Outside the Balneum', verb: 'Talk', goal: 'Show Syrus the other half of the list',
@@ -153,8 +156,8 @@ export const script = {
       ] },
     { steps: ['yard', 'plug'], who: 'plug', place: 'Baths of Titus', verb: 'Fight', goal: 'Wrestle the Bath Plug for the money',
       room: { x: 457.4, z: -6, r: 5 }, start: 'Tap him to fight · walk clear of the red',
-      fight: () => ({ title: 'The Bath Plug', fair: true, slow: 1.1, bite: .2,
-        foes: [{ ...FOES.ursus, name: 'Bath Plug', look: 'fuller:plug', kit: {}, acc: 16, hit: 4, max: 46, moves: ['charge', 'swing'], every: [2800, 3600], first: 2200 }],
+      fight: () => ({ title: 'The Bath Plug', fair: true, slow: 1.1, bite: .15,
+        foes: [{ ...FOES.ursus, name: 'Bath Plug', look: 'fuller:plug', kit: {}, acc: 16, hit: 3, max: 48, moves: ['charge', 'swing'], every: [2800, 3600], first: 2200 }],
         phases: [{ at: .5, moves: ['grab', 'smash'], pace: .95, say: 'Mind his grip.' }] }),
       lost: 'Washer · Get your breath back, dear. He’s slow, and he’s still there.', aloud: true,
       after: [['Bath Plug', 'Enough. Take it. Leave me the tunic.']] },

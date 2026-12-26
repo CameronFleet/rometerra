@@ -119,7 +119,17 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     a.with += min(to - a.with, (2.4 + (to - a.with) * 2.2) * dt)
     a.with = max(a.with, trail[0].d)
     const at = along(a.with), d = gap(a, at)
-    if (gap(a, p) < 1.15 && d < 1.2) return false // (never into his heels)
+    if (gap(at, p) < 1.2) { // (his footsteps cross where he stands, after a fight above all: a step aside, never into him)
+      const near = gap(a, p)
+      if (near > 1.9) return walk(a, at, 2.4 + d * 3.2, dt)
+      if (near >= 1.3) return false
+      const way = near > .05 ? atan2(a.x - p.x, a.z - p.z) : a.yaw + PI + i
+      for (const turn of [0, .6, -.6, 1.2, -1.2, 2, -2, PI]) {
+        const q = { x: p.x + sin(way + turn) * 1.6, z: p.z + Math.cos(way + turn) * 1.6 }
+        if (open(q.x, q.z)) return walk(a, q, 2.4, dt)
+      }
+      return false
+    }
     return d > .18 && walk(a, at, 2.4 + d * 3.2, dt)
   }
   function stands(a, spot, dt) {
@@ -150,11 +160,13 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     return a.path.length ? walk(a, a.path[0], 6.2, dt) : false
   }
   function populate(dt) {
+    if (page && !queue && gap(page, p) > 1.2) turn()
+    if (staying && gap(staying, p) > 1.2) staying = null // (he has gone on without waiting for the end)
     let i = 0, made = 0
     for (const key of Object.keys(script.people)) {
       const q = spec(key)
       if (q.city) continue
-      const want = state.done && people.has(key) ? people.get(key).last : stay(key)
+      const want = staying?.who.has(key) ? staying.who.get(key) : state.done && people.has(key) ? people.get(key).last : stay(key)
       let a = people.get(key)
       if (!want) { if (a && gap(a, p) > AWAY) drop(a); continue }
       if (a && q.instead && gap(a, p) > SEEN * 1.3) { drop(a); continue } // (she is in one place at a time)
@@ -243,16 +255,19 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     if (!still()) ring.scale.setScalar(1 + .06 * sin(time * 3.2))
   }
   // --- the thing to do now -----------------------------------------------------------------------------------------
+  let staying = null // the people of the closing lines, where they stood before the step moved on: { x, z, who }
   function spotOf(key) {
     const q = spec(key)
     if (!q) return null
     if (q.city) return { x: sites[q.city].x, z: sites[q.city].z, site: q.city }
-    const a = people.get(key), s = state && stay(key)
+    const a = people.get(key), s = state && (staying?.who.get(key) ?? stay(key))
     // (On his way to a place far off he is looked for there: he changes places while nobody sees him.)
     if (a && !(s && typeof s === 'object' && gap(a, s) > 70)) return { x: a.x, z: a.z }
     return s && typeof s === 'object' ? { x: s.x, z: s.z } : null
   }
-  const named = name => Object.keys(script.people).find(k => spec(k).name === name && (people.has(k) || spec(k).city))
+  // (Two of that name, one of them the city's own a few streets off: the nearer one.)
+  const named = name => Object.keys(script.people).filter(k => spec(k).name === name && (people.has(k) || spec(k).city))
+    .map(k => [k, spotOf(k)]).sort((a, b) => (a[1] ? gap(a[1], p) : 1e9) - (b[1] ? gap(b[1], p) : 1e9))[0]?.[0]
   function goal() {
     const beat = step && beatOf(step.id)
     if (!beat) return null
@@ -291,18 +306,37 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     return true
   }
   function settle(beat, key) {
+    const before = new Map([...people].filter(([, a]) => gap(a, p) < 12).map(([k, a]) => [k, a.last]))
     queue = { beat, key }
     drain()
     queue = null
+    const last = page
     const rows = value(beat.after, key, flags())
+    // (The step has moved on, but whoever still has something to say says it before he goes.)
+    const say = rows && !beat.aloud ? new Set(rows.map(q => q[0])) : null
+    const stay = say && [...before].filter(([k]) => say.has(spec(k).name))
+    if (stay?.length) staying = { x: p.x, z: p.z, who: new Map(stay) }
+    if (last && rows?.length) return speech(beat, rows, [['Continue', 'close']], turn) // (the page of the finished quest waits for the last words)
+    if (last) return turn()
     if (rows?.length) {
       if (beat.aloud) host.notify(rows[0].join(' · '), 6000)
-      else return speech(beat, rows, [['Continue', 'close']], () => beat.on && go())
+      else return speech(beat, rows, [['Continue', 'close']], () => { staying = null; if (beat.on) go() })
     }
     if (beat.on) go()
   }
+  // The page of the finished quest, once: when the last talk is shut, or he has walked away from it.
+  let page = null
+  function turn() {
+    const show = page?.show
+    page = staying = null
+    show?.()
+  }
   function speech(beat, rows, buttons, done) {
-    host.speech(rows, { name: spec(beat.who)?.name || rows.find(r => r[0] !== 'Lucius')?.[0], title: script.name, buttons, done })
+    // (Beaten men have gone by the closing lines: whoever does speak.)
+    const who = spec(beat.who)?.name, name = rows.some(r => r[0] === who) ? who : rows.find(r => r[0] !== 'Lucius')?.[0] || who
+    // (`role`: what stands under the name, where the city has somebody else of that name.)
+    const roles = Object.fromEntries(Object.keys(script.people).map(spec).filter(q => q.role).map(q => [q.name, q.role]))
+    host.speech(rows, { name, roles, title: script.name, buttons, done })
   }
   function labour(beat) {
     host.work({ ...goal(), label: beat.work.label, seconds: beat.work.seconds, done: () => settle(beat) })
@@ -412,7 +446,14 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       }
     },
     leave() { ctx = step = null; if (fighting) for (const a of people.values()) a.fight = false; fighting = false },
-    finish(at) { hold(null); if (state) state = { ...state, at, done: true }; step = ctx = null },
+    finish(at, show) {
+      hold(null)
+      if (state) state = { ...state, at, done: true }
+      step = ctx = null
+      if (!show) return
+      page = { show, x: p.x, z: p.z }
+      if (!queue) turn() // (nobody has anything left to say: a skipped story, an old one)
+    },
     know(seen) { state = seen },
     spot(name) { const k = named(name); return k ? spotOf(k) : null },
     who(site) { const b = step && beatOf(step.id); return !!b?.who && spec(b.who).city === site },
@@ -445,7 +486,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       space = null
       for (const site in doubles) doubles[site] = false
       trail.length = 0
-      step = ctx = state = queue = null
+      step = ctx = state = queue = staying = null
     },
     dispose() {}, // (a step ends; the people stay)
     get room() { return space },

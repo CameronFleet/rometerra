@@ -116,7 +116,7 @@ export function runtime(host, stories, switches = {}) {
   }
   const specOf = id => contacts.find(c => c.spec.id === id).spec
   const onStreet = () => !!visit?.contact.spec.street
-  view.storyCast?.(Object.defineProperty(name => bill?.spot(name), 'here', { get: () => !!onStreet() }))
+  view.storyCast?.(Object.defineProperties(name => bill?.spot(name), { here: { get: () => !!onStreet() }, all: { get: () => (onStreet() && bill?.cast) || [] } }))
   const near = at => local(at) && distance(p, at) <= at.radius + 1.5
   const visible = () => !!visit && (!bout || !!bout.custom)
   const hands = () => !bout && !onStreet() && !!visit && !visit.button && near(visit.at) &&
@@ -269,8 +269,8 @@ export function runtime(host, stories, switches = {}) {
   function moveOn(c, result) {
     if (!result.next) {
       if (c.spec.street) {
-        troupe(c.spec).finish(Infinity)
-        if (!result.skipped) host.finale?.(c.spec, earned(c.spec), typeof c.spec.street.end === 'function' ? c.spec.street.end(seen(c.spec.id).flags) : c.spec.street.end)
+        const page = () => host.finale?.(c.spec, earned(c.spec), typeof c.spec.street.end === 'function' ? c.spec.street.end(seen(c.spec.id).flags) : c.spec.street.end)
+        troupe(c.spec).finish(Infinity, result.skipped ? null : page)
       }
       c.g.visible = false
       removePin(c)
@@ -523,7 +523,7 @@ export function runtime(host, stories, switches = {}) {
   }
   function advance() {
     if (!visible()) return !!aimed() && contact(aimed().spec.id)
-    if (onStreet()) return near(visit.at) ? visit.world?.go() : walkOn(visit), true
+    if (onStreet() && !bout?.custom) return near(visit.at) ? visit.world?.go() : walkOn(visit), true
     if (bout?.ring) { bout.ring.leave(); return true }
     if (film) { guard(visit, () => play(0, true)); return true }
     const v = visit
@@ -689,7 +689,7 @@ export function runtime(host, stories, switches = {}) {
     else if (finished(s, id)) moveOn(active, {})
   }
   arrive()
-  globalThis.__story = () => ({ goal: visit?.at && { x: visit.at.x, z: visit.at.z }, near: !!visit && near(visit.at), step: visit?.step.id, fight: !!bout, cast: bill?.cast }) // test hook
+  globalThis.__story = () => ({ goal: visit?.at && { x: visit.at.x, z: visit.at.z }, near: !!visit && near(visit.at), step: visit?.step.id, fight: !!bout, cast: bill?.cast, lens: view.how }) // test hook
   return {
     depart, arrive,
     get ready() { return visit?.ready },

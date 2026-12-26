@@ -769,6 +769,10 @@ body:has(#trail[data-state='open']) :is(#repeat, #progress, #counter, #skillAct,
 body:has(#progress[style*='block']) #notice {
   visibility: hidden;
 }
+/* The button of the place he stands at (the barge, a shop) keeps its spot; words and work go above it. */
+body:not(.desk):has(#counter:not([hidden])) :is(#notice:not(.account), #progress) {
+  margin-bottom: 52px;
+}
 body:has(#notice[style*='opacity: 1']) #encounter,
 body:has(#viaCard:not([hidden])) #encounter {
   visibility: hidden;

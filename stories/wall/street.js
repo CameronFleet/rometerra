@@ -24,14 +24,22 @@ const armed = (style, key) => fig => {
 const known = key => fig => { seen[key] = fig.g }
 
 // The story's own ring, on the real ground at `spot`. While it runs, whoever stands there anyway steps out of the picture.
+// The city's people make room first, and only while the street is still drawn: under the ring's lens they would stay where they
+// are, one of them right before it.
+const ROOM = 500 // milliseconds
 const ring = (event, spot, limit, room, away) => (ctx, done) => {
   const world = seen[away[0]]?.parent
   if (!world) return false
+  const clear = ctx.clearing(spot, room)
+  setTimeout(() => begin(ctx, done, { event, spot, limit, away, world, clear }), ROOM)
+}
+function begin(ctx, done, { event, spot, limit, away, world, clear }) {
   const root = group(ctx.scene, spot.x, (ctx.floor(spot.x, spot.z) ?? 0) + .035, spot.z)
   world.add(ctx.scene)
-  const hidden = away.map(k => seen[k]).filter(g => g?.visible)
+  // (The bill board and the rack as well: the lens goes round the two of them, and would pass behind both.)
+  const hidden = [...away.map(k => seen[k]), ...world.children.filter(g => ['street:school', 'street:rack'].includes(g.name))].filter(g => g?.visible)
   for (const g of hidden) g.visible = false
-  const clear = ctx.clearing(spot, room), { camera, frame } = framing(ctx, root, limit)
+  const { camera, frame } = framing(ctx, root, limit)
   const flags = ctx.s.quests['st-wall'].flags || {}
   let view, over
   const end = proof => {
@@ -56,7 +64,6 @@ const ring = (event, spot, limit, room, away) => (ctx, done) => {
       end(['won', 'lost', 'draw'].includes(result) ? { result } : null)
     } })
   if (!ok) end(null)
-  return !!ok
 }
 
 const easel = painted => g => {
@@ -100,15 +107,15 @@ export const script = {
   people: {
     gaius: { name: 'Gaius', look: 'gaius', instead: 'gaius', stays: at => at < 80 ? { x: 446, z: 139 } : null },
     painter: { name: 'Painter', look: 'scribe', stays: () => ({ x: 457.4, z: 136.4 }) },
-    bucco: { name: 'Bucco', look: 'murrius:bucco', stays: () => ({ x: 450, z: 160.6 }) },
-    pontia: { name: 'Pontia', look: 'livia:pontia', stays: at => at < 80 ? { x: 457, z: 160.8 } : null },
+    bucco: { name: 'Bucco', look: 'murrius:bucco', wear: known('bucco'), stays: () => ({ x: 450, z: 160.6 }) },
+    pontia: { name: 'Pontia', look: 'livia:pontia', wear: known('pontia'), stays: at => at < 80 ? { x: 457, z: 160.8 } : null },
     segomar: { name: 'Segomar', look: 'veteran', size: 1.4, wear: armed('gaul', 'segomar'), stays: at => at < 80 ? { x: 454, z: 168.4 } : null },
     rusticus: { name: 'Rusticus', look: 'veteran', size: 1.05, wear: armed('gaul', 'rusticus'), stays: () => ({ x: 460, z: 167 }) },
     bis: { name: 'Bis', look: 'veteran', size: 1.05, wear: armed('samnite', 'bis'), stays: () => ({ x: 462.4, z: 168.6 }) },
     // The same two at the Colosseum, and the umpire.
     signs: { name: 'Pontia', look: 'livia:pontia', stays: at => at < 80 ? null : at < 180 ? { x: 335, z: 188 } : 'with' },
     umpire: { name: 'Umpire', look: 'priest:umpire', wear: known('umpire'), stays: at => at < 80 ? null : { x: 342, z: 124.4 } },
-    rival: { name: 'Segomar', look: 'veteran', size: 1.4, wear: armed('gaul', 'rival'), stays: at => at < 80 ? null : at < 150 ? { x: 346, z: 123.6 } : at < 180 ? 'with' : { x: 459.6, z: 162.6 } },
+    rival: { name: 'Segomar', look: 'veteran', size: 1.4, wear: armed('gaul', 'rival'), stays: at => at < 80 ? null : at < 150 ? { x: 346, z: 123.6 } : 'with' },
   },
   items: {
     shield: { name: 'Ferox’s shield', icon: 'shield', from: 10, until: 60, about: 'Three men called Ferox have carried it.' },
@@ -165,7 +172,7 @@ export const script = {
         ['Segomar', 'Sorry about the noise. It’s the buckle.'],
         ['Segomar', 'Wooden swords. When I lift mine high, step aside.'],
       ], buttons: [['Ready', 'on']],
-      play: ring('lesson', yard, 8.4, 22, ['segomar', 'rusticus', 'bis']), won: { result: 'won' },
+      play: ring('lesson', yard, 8.4, 22, ['segomar', 'rusticus', 'bis', 'bucco', 'pontia']), won: { result: 'won' },
       lost: 'Segomar · Come back when you’re ready.', proof: { lesson: judged },
       after: [['Segomar', 'Sorry. That one was me.'], ['Bucco', 'You’ll do! Go and pick your kit off the rack.']] },
     { steps: ['kit', 'practice'], who: 'rusticus', place: 'Ludus Magnus', verb: 'Talk', goal: 'Choose your kit at the rack',

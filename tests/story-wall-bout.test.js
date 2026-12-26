@@ -27,7 +27,7 @@ function drive(skill,seed,kit,event) {
     fight.tick(50)
   }
   assert.ok(q.you.hp > 0 && f.hp > 0)
-  assert.ok(fight.result && q.t <= 250000)
+  assert.ok(fight.result && q.t <= 120000)
   return { result:fight.result, seconds:q.t/1000, moves:[...moves], phase:q.phase, hp:f.hp }
 }
 test('idle, clumsy beginner and good player in both kits', () => {
@@ -61,10 +61,10 @@ test('simultaneous hands, standing call and voluntary stop cancel the exchange',
   assert.deepEqual(ends,['lost','lost','lost'])
   const standing = encounter()
   standing.attack()
-  standing.q.t = 249950
+  standing.q.t = 119950
   standing.tick(100)
   assert.equal(standing.result,'draw')
-  assert.equal(standing.q.t,250000)
+  assert.equal(standing.q.t,120000)
 })
 test('all three lessons finish safely', () => {
   for (const event of ['lesson','rusticus','bis']) assert.ok(drive('good',31,'blade',event).seconds <= 85)

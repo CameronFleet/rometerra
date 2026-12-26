@@ -1,3 +1,5 @@
+import { papers as paperBook } from './registry.js'
+import { vows as vowBook } from './vows.js'
 import { early as _early } from './stream-early.js' // (first: it asks for a file while the scripts below start)
 import { sight, change as setSight, NAMES as stepNames, trial } from './detail.js'
 import { plain } from './extent.js'
@@ -4303,10 +4305,10 @@ $('#begin').onclick = () => {
       s, p, view, hud, save, stop, sound, notify, travel, display, close, btn, actions, mapExtras, inFight,
       crossing: () => crossing,
       // A story played in the street: the city's own speech panel and its own way of doing a job of work.
-      speech(rows, { name, title, buttons, done }) {
+      speech(rows, { name, roles = {}, title, buttons, done }) {
         display('quest', name, '')
         view.frameTalk('story', p, name)
-        speak(panel, rows.map((r) => r[1]), name, title, buttons.map(([label, key], i) => btn(label, key === 'close' ? 'storyChoice close' : 'storyChoice ' + key, i === 0)).join(''), '', -1, rows.map((r) => r[0]))
+        speak(panel, rows.map((r) => r[1]), name, title, buttons.map(([label, key], i) => btn(label, key === 'close' ? 'storyChoice close' : 'storyChoice ' + key, i === 0)).join(''), '', -1, rows.map((r) => (roles[r[0]] ? r[0] + ' · ' + roles[r[0]] : r[0])))
         stories.asks(done)
       },
       work({ x, z, label, seconds, done }) {
@@ -4335,7 +4337,7 @@ $('#begin').onclick = () => {
       // The page of the finished quest, as every quest of the city has it. All of it is paid by now.
       finale(spec, paid, words = '') {
         // (A piece of kit without a picture of its own shows the kind it is: a shield, a cloak.)
-        const rows = rewardRows(paid, s, { item: (k) => items[k]?.[0], kit: (k) => equipment[k]?.name }).map((r) => equipment[r.icon] && icon(r.icon).includes('undefined') ? { ...r, icon: equipment[r.icon].slot } : r)
+        const rows = rewardRows(paid, s, { item: (k) => items[k]?.[0], kit: (k) => equipment[k]?.name, paper: (k) => paperBook[k]?.name || ' ', vow: (k) => vowBook[k]?.name || ' ' }).map((r) => equipment[r.icon] && icon(r.icon).includes('undefined') ? { ...r, icon: equipment[r.icon].slot } : r)
         close()
         stop()
         sound.tell?.('quest', 'answer') || sound([392, 523, 659])

@@ -44,39 +44,39 @@ const carried = fig => {
 }
 
 // The two fights of the story in the street, by the street's own rules.
-const man = (name, look, max, more) => ({ name, look, level: 6, kit: {}, max, acc: 10, def: 10, hit: 2, speed: 4, reach: 1.6, walk: 2, every: [2900, 3700], first: 1500, ...more })
-const poles = () => ({ title: 'The pole men', street: true, fair: true, slow: 1.15, bite: .2, flee: 14, foes: [
-  man('The pole man', 'milonian', 52, { moves: ['swing', 'sweep'] }),
-  man('His partner', 'mettius', 24, { moves: ['bash'], every: [5200, 6400], first: 4200 }),
+const man = (name, look, max, more) => ({ name, look, level: 6, kit: {}, max, acc: 9, def: 9, hit: 1, speed: 4, reach: 1.6, walk: 2, every: [2900, 3700], first: 1500, ...more })
+const poles = () => ({ title: 'The pole men', street: true, fair: true, slow: 1.15, bite: .13, flee: 14, foes: [
+  man('The pole man', 'milonian', 30, { moves: ['swing', 'sweep'] }),
+  man('His partner', 'mettius', 13, { moves: ['bash'], every: [5200, 6400], first: 4200 }),
 ], phases: [{ at: .5, moves: ['swing', 'sweep'], say: 'We’ll sweep you off it, then.' }] })
-const brothers = () => ({ title: 'The Red Brothers', street: true, fair: true, slow: 1.12, bite: .22, flee: 14, foes: [
-  man('Tall', 'clodian:tall', 66, { def: 11, moves: ['grab', 'charge'] }),
-  man('Short', 'clodian:short', 32, { moves: ['swing'], every: [5200, 6400], first: 4400 }),
-], phases: [{ at: .4, moves: ['charge', 'smash'], say: 'Put it down. I’ll do this myself.' }] })
+const brothers = () => ({ title: 'The Red Brothers', street: true, fair: true, slow: 1.2, bite: .11, flee: 14, foes: [
+  man('Tall', 'clodian:tall', 43, { acc: 8, moves: ['grab', 'charge'] }),
+  man('Short', 'clodian:short', 18, { acc: 8, moves: ['swing'], every: [5200, 6400], first: 4400 }),
+], phases: [{ at: .5, moves: ['charge', 'smash'], say: 'Put it down. I’ll do this myself.' }] })
 
 export const script = {
   name: 'A Place at Breakfast',
   start: { x: -76, z: -176, yaw: .9, who: 'eros' },
   flags: kept => ({ ...kept }),
   people: {
-    eros: { name: 'Eros', look: 'knot:eros', wear: roll, stays: at => at < 20 ? { x: -76, z: -176, yaw: .9 } : at < 80 ? home(-2.4, 3) : at < 110 ? rooms.pots : home(-9.4, -3.6) },
+    eros: { name: 'Eros', look: 'knot:eros', wear: roll, stays: at => at < 20 ? { x: -76, z: -176, yaw: .9 } : at < 80 ? home(6.8, -7) : at < 110 ? rooms.pots : home(-9.4, -3.6) },
     // (Hilarus and Caecilius Rex have a place of their own in the city, by Aquila's house.)
-    hilarus: { name: 'Hilarus', look: 'hilarus', instead: 'hilarus', stays: at => at < 40 ? home(-3, 22.4) : home(3, 3.4) },
-    rex: { name: 'Rex', look: 'rex', instead: 'rex', stays: from(40, home(-1, 3), rooms.quiet) },
-    phyllis: { name: 'Phyllis', look: 'nia:phyllis', wear: ({ g }) => pot(g).position.set(0, 1.02, .46), stays: from(40, home(1.2, 2.6), rooms.kitchen) },
-    varus: { name: 'Varus', look: 'veteran:varus', stays: (at, f) => at >= 50 && at < 60 && f.offer === 'table' ? home(-5, 3.7) : at >= 50 ? rooms.knee : home(-2.2, -3.4) },
+    hilarus: { name: 'Hilarus', look: 'hilarus', instead: 'hilarus', stays: at => at < 40 ? home(-3, 22.4) : at >= 80 && at < 110 ? home(-3.4, -5.8) : home(3, 3.4) },
+    rex: { name: 'Rex', look: 'rex', instead: 'rex', stays: from(40, home(.8, -3), rooms.quiet) },
+    phyllis: { name: 'Phyllis', look: 'nia:phyllis', wear: ({ g }) => pot(g).position.set(0, 1.02, .46), stays: from(40, home(-.6, -3.2), rooms.kitchen) },
+    varus: { name: 'Varus', look: 'veteran:varus', stays: (at, f) => at >= 60 && at < 70 && f.offer === 'table' ? home(-5.4, -5.2) : at >= 50 && at < 60 ? home(-3.8, 3.4) : at >= 50 ? rooms.knee : home(-3, -6) },
     calca: { name: 'Calca', look: 'eques:calca', wear: ({ g }) => { box(g, red, 0, 1.05, .36, .16, .9, .05).rotation.z = -.5 },
-      stays: (at, f) => at < 50 ? home(0, -3) : at < 70 ? rooms.behind : f.knot === 'hall' ? rooms.hall : rooms.dining },
-    nepos: { name: 'Nepos', look: 'arena:nepos', wear: roll, stays: at => at < 50 ? home(1.8, -4.4) : at < 60 ? home(-6.6, 3) : home(-12, 8.4) },
-    vinnius: { name: 'Vinnius', look: 'gaius:vinnius', wear: ({ g }) => bills(g, 5).position.set(0, .98, .5), stays: from(80, home(-4.4, 1), rooms.couch) },
-    pamphilus: { name: 'Pamphilus', look: 'fuller:pamphilus', wear: half(1), stays: from(90, home(-.4, -7), home(-3, 12)) },
+      stays: (at, f) => at < 50 ? home(-1, -5.6) : at < 70 ? rooms.behind : f.knot === 'hall' ? rooms.hall : rooms.dining },
+    nepos: { name: 'Nepos', look: 'arena:nepos', wear: roll, stays: at => at < 70 ? home(-2.4, -4.6) : home(-12, 8.4) },
+    vinnius: { name: 'Vinnius', look: 'gaius:vinnius', wear: ({ g }) => bills(g, 5).position.set(0, .98, .5), stays: from(80, home(5, -6), rooms.couch) },
+    pamphilus: { name: 'Pamphilus', look: 'fuller:pamphilus', wear: half(1), stays: at => at < 50 ? home(-5.4, -5.2) : at < 90 ? home(-2.2, -9) : home(-3, 12) },
     spurius: { name: 'Spurius', look: 'titus:spurius', wear: stolen, stays: (at, f) => {
       if (loot) loot.visible = at < 100
-      return at < 100 ? home(-2.6, -6.6) : f.rexes === 'seat' ? home(-5, -11) : home(3, 12)
+      return at < 50 ? home(-8.6, -4.8) : at < 110 ? home(-.6, -7.4) : f.rexes === 'seat' ? home(-5, -11) : home(3, 12)
     } },
-    sextus: { name: 'Sextus', look: 'murrius:sextus', stays: () => home(-4.8, -9) },
-    vettia: { name: 'Vettia', look: 'livia:vettia', stays: () => home(-8.4, -1) },
-    bithus: { name: 'Bithus', look: 'porter:bithus', wear: pads, stays: at => at < 120 ? home(-10.8, .4) : at < 160 ? 'with' : { x: 87, z: 158 } },
+    sextus: { name: 'Sextus', look: 'murrius:sextus', stays: at => at < 80 || at >= 100 && at < 160 ? home(-4.8, -9) : at < 160 ? home(-2, -7.2) : home(-10.8, .4) },
+    vettia: { name: 'Vettia', look: 'livia:vettia', stays: at => at < 100 ? home(-13, 1.2) : at < 110 ? home(-10.2, .6) : at < 160 ? home(-8.4, -1) : home(-10, -.8) },
+    bithus: { name: 'Bithus', look: 'porter:bithus', wear: pads, stays: at => at < 100 ? home(-10.8, .4) : at < 110 ? home(-10.2, -.8) : at < 120 ? home(-10.8, .4) : at < 160 ? 'with' : { x: 87, z: 158 } },
     litter: { name: 'The red litter', look: 'porter', wear: carried, stays: at => at < 130 ? home(2, 22.4) : at < 160 ? 'with' : { x: 90, z: 158 } },
     second: { name: 'Bearer', look: 'hilarus:second', wear: pads, stays: at => at < 120 ? home(-12.2, -.6) : at < 160 ? 'with' : { x: 93, z: 157 } },
     pole: { name: 'The pole man', look: 'milonian', stays: at => at < 150 ? { x: 131, z: 187 } : 'gone' },
@@ -147,7 +147,7 @@ export const script = {
       ], buttons: [['Calca to the table', 'dining'], ['Calca by the front door', 'hall']],
       proof: { knot: key => ({ ...sorted('varus:hall', 'calca:' + key, 'nepos:quiet'), choice: key }) }, aloud: true,
       after: key => [['Hilarus', key === 'hall' ? 'Next to the curtain? Your funeral.' : 'He’ll count the spoons, but he won’t hear a thing.']] },
-    { steps: ['offer'], who: 'nepos', place: 'The quiet room', verb: 'Talk', goal: 'Hear what Nepos wants',
+    { steps: ['offer'], who: 'nepos', place: 'Clodia’s garden', verb: 'Talk', goal: 'Hear what Nepos wants',
       say: () => [
         ['Nepos', 'It’s for Vettia. Nobody else needs to know.'],
         ['Nepos', 'I’ll pay for today’s food if she drops the clause.'],

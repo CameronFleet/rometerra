@@ -116,19 +116,21 @@ export const script = {
   flags: (f, data) => (known = { ...f, ...data?.record }),
   people: {
     corax: { name: 'Corax', look: 'runner:corax', stays: from(0, { x: -41.5, z: -9 }) },
-    aquila: { name: 'Aquila', city: 'aquila-saturn' },
+    // (Beside Corax while they keep watch: at his usual place by the steps the lens can't find him.)
+    aquila: { name: 'Aquila', look: 'aquila', instead: 'aquila-saturn', stays: from(0, { x: -40.4, z: -12 }) },
     ursus: { name: 'Ursus', look: 'clodian:ursus', stays: (at, f) => at < 30 ? { x: -48.6, z: -6 } : enlisted(f) ? { x: -47.4, z: -8.6 } : 'gone' },
     brother: { name: 'Brother', look: 'clodian:brother', stays: (at, f) => at < 30 ? { x: -50.6, z: -7.4 } : enlisted(f) ? { x: -49.2, z: -7.4 } : 'gone' },
     stranger: { name: 'Stranger', look: 'looter', stays: until(30, { x: -54.4, z: -8.4 }) },
-    clerk: { name: 'False clerk', look: 'scribe', stays: at => at < 90 ? { x: -30, z: -1.6 } : at < 120 ? { x: -44, z: -9.8 } : 'gone' },
-    second: { name: 'Second clerk', look: 'scribe:crier', stays: at => at < 90 ? { x: -28.2, z: -3 } : at < 120 ? { x: -43, z: -7 } : 'gone' },
+    clerk: { name: 'False clerk', look: 'scribe', stays: at => at < 90 ? { x: -30, z: -1.6 } : at < 130 ? { x: -42.6, z: -6.4 } : 'gone' },
+    second: { name: 'Second clerk', look: 'scribe:crier', stays: at => at < 90 ? { x: -28.2, z: -3 } : at < 130 ? { x: -44.2, z: -7.6 } : 'gone' },
     counter: { name: 'Counting clerk', look: 'gaius:vinnius', stays: from(0, { x: 26.2, z: -11.6 }) },
     writer: { name: 'Writer', look: 'hilarus:copyist', stays: from(0, { x: 28, z: -9.8 }) },
     hem: { name: 'Red hem', look: 'runner:mate', wear: redHem, stays: until(130, { x: 10.6, z: -26.2 }) },
     sparrow: { name: 'Sparrow', look: 'nia:sparrow', wear: sack, stays: until(150, { x: 8, z: -25 }) },
-    paccius: { name: 'Paccius', look: 'fuller:pamphilus', stays: until(190, { x: -6.4, z: -40 }) },
-    philargyrus: { name: 'Philargyrus', look: 'porter:philargyrus', stays: at => at < 190 ? { x: -7.4, z: -43.4 } : { x: -306, z: 197.4 } },
-    guard: { name: 'Guard', look: 'levy', stays: (at, f) => at < 190 || f.plea !== 'guard' ? { x: -4.2, z: -41.6 } : { x: -308.4, z: 196 } },
+    // (He stays till Lucius has gone: nobody leaves in the middle of a talk.)
+    paccius: { name: 'Paccius', look: 'fuller:pamphilus', stays: at => at < 200 ? { x: -6.4, z: -40 } : null },
+    philargyrus: { name: 'Philargyrus', look: 'porter:philargyrus', stays: at => at < 190 ? { x: -7.2, z: -42.4 } : at < 210 ? { x: -306, z: 197.4 } : { x: -304.6, z: 201.6 } },
+    guard: { name: 'Guard', look: 'levy', stays: (at, f) => at < 190 || f.plea !== 'guard' ? { x: -3.8, z: -38.6 } : at < 210 ? { x: -308.4, z: 196 } : { x: -305.6, z: 205.4 } },
     torch: { name: 'Man with the torch', look: 'clodian:2', wear: torch, stays: until(210, { x: -308.6, z: 204 }) },
     cord: { name: 'Man with the cord', look: 'milonian:3', stays: until(210, { x: -311, z: 206 }) },
   },
@@ -142,7 +144,7 @@ export const script = {
   things: {
     shelf: { tall: 2.6, at: { x: -36.4, z: -5.4 }, face: { x: -36.4, z: -7 }, stand: { x: -36.4, z: -5.6 }, parts: [{ from: 80, draw: shelf }] },
     lamps: { at: { x: -42.6, z: -13 }, parts: [{ draw: lamps }, { from: 10, flame: true, draw(g) { for (const [x, z] of lampAt) flame(g, x, 1.26, z, .12) } }] },
-    reeds: { tall: 1.9, at: { x: -302, z: 204 }, face: { x: -301, z: 204 }, parts: [{ draw: reeds }, { until: 220, draw: packet }] },
+    reeds: { tall: 1.9, at: { x: -302, z: 204 }, face: { x: -301, z: 204 }, stand: { x: -302.4, z: 204.2 }, parts: [{ draw: reeds }, { until: 220, draw: packet }] },
   },
   beats: [
     { steps: ['watch'], who: 'corax', place: 'Temple of Saturn', verb: 'Talk', goal: 'Help Corax guard the treasury',
@@ -156,7 +158,7 @@ export const script = {
     { steps: ['crew'], who: 'ursus', place: 'Temple of Saturn', verb: 'Talk', goal: 'Keep Ursus away from the door',
       say: () => [
         ['Ursus', 'We’ll mind the door. You can go home.'],
-        ['Corax', 'Hold the door, or put him on my watch list.'],
+        ['Lucius', 'Corax needs the door held. Or more names on his watch list.'],
       ], buttons: [['Hold the door', 'fight'], ['Put him on watch', 'oratory']],
       after: key => key === 'oratory' ?
         [['Lucius', 'Four witnesses. I’ll put your names down.'], ['Ursus', 'Five. There’s one behind you.']] :
@@ -165,8 +167,8 @@ export const script = {
       place: 'Temple of Saturn', verb: 'Fight', get goal() { return enlisted(known) ? 'Stop the stranger by the temple' : 'Stop Ursus at the door' },
       start: 'Tap him to fight · walk clear of the red',
       fight: f => enlisted(f) ?
-        { title: 'The stranger', fair: true, slow: 1.15, bite: .2, foes: [{ ...FOES.tearer, name: 'Stranger', look: 'looter', max: 34, moves: ['swing', 'charge'] }] } :
-        { title: 'Ursus at the door', fair: true, slow: 1.15, bite: .2, foes: [{ ...FOES.ursus, max: 26, moves: ['haymaker', 'charge'] }, { ...FOES.brother, acc: 14, hit: 3, max: 14 }] },
+        { title: 'The stranger', fair: true, slow: 1.15, bite: .15, foes: [{ ...FOES.tearer, name: 'Stranger', look: 'looter', acc: 14, hit: 3, max: 46, moves: ['swing', 'charge'] }] } :
+        { title: 'Ursus at the door', fair: true, slow: 1.15, bite: .12, foes: [{ ...FOES.ursus, acc: 13, hit: 3, max: 26, moves: ['haymaker', 'charge'] }, { ...FOES.brother, acc: 12, hit: 2, max: 14 }] },
       lost: 'Corax · Get your breath back. He’s still there.', aloud: true,
       after: (_, f) => enlisted(f) ? [['Stranger', 'Wrong door.']] : [['Ursus', 'All right. It’s a rotten night for it anyway.']] },
     { steps: ['threshold', 'enter', 'lamp', 'gold', 'silver'], who: 'corax', place: 'Temple of Saturn', verb: 'Talk', goal: 'Go back to Corax',
@@ -205,8 +207,8 @@ export const script = {
     { steps: ['runner', 'sparrow'], who: 'sparrow', place: 'Basilica Aemilia', verb: 'Fight', goal: 'Stop the Sparrow by the Basilica Aemilia',
       room: { x: 8.6, z: -25, r: 6 }, within: 16, near: ['Sparrow', 'All this fuss over one little bag.'],
       start: 'Tap the Sparrow to fight · walk clear of the red',
-      fight: () => ({ title: 'The Sparrow', fair: true, bite: .2, slow: 1.1,
-        foes: [{ ...FOES.thief, name: 'Sparrow', look: 'nia:sparrow', acc: 16, hit: 3, def: 14, max: 40, walk: 3.4, moves: ['slash'], every: [2600, 3400] }],
+      fight: () => ({ title: 'The Sparrow', fair: true, bite: .14, slow: 1.1,
+        foes: [{ ...FOES.thief, name: 'Sparrow', look: 'nia:sparrow', acc: 14, hit: 3, def: 14, max: 44, walk: 3.4, moves: ['slash'], every: [2600, 3400] }],
         phases: [{ at: .55, moves: ['dart', 'slash'], pace: .95, say: 'Silver spills from the sack.' }] }),
       lost: 'Sparrow · Catch your breath. I can’t run with this.', aloud: true,
       after: [['Sparrow', 'You carry it. I’m done.']] },
@@ -225,16 +227,16 @@ export const script = {
         ['Philargyrus', 'He’s written it all down. Quick, while the ink’s wet.'],
       ], buttons: [['Give it to the guard', 'guard'], ['Copy the names', 'copy']],
       after: key => [
-        ...key === 'guard' ? [['Lucius', 'Follow him. Keep that dry.'], ['Guard', 'To the river. I see him.']] :
+        ...key === 'guard' ? [['Lucius', 'Go with Paccius. Keep that dry.'], ['Guard', 'I’ll see him to the river.']] :
           [['Lucius', 'Fold it inwards.'], ['Philargyrus', 'I’ll keep the names.']],
         ['Philargyrus', 'His packet’s at the river, below the Aemilian bridge. Hurry!'],
       ] },
     { steps: ['bridge', 'torch'], who: 'torch', foes: ['torch', 'cord'], place: 'The river bank', verb: 'Fight', goal: 'Stop the men with the torch at the river',
       room: { x: -309, z: 204.6, r: 6 }, within: 18, near: ['Philargyrus', 'They want to burn the packet. Stop them!'],
       start: 'Tap him to fight · walk clear of the red',
-      fight: () => ({ title: 'The men with the torch', fair: true, slow: 1.1, bite: .2,
-        foes: [{ ...FOES.tough, name: 'Man with the torch', look: 'clodian:2', acc: 15, hit: 4, max: 30, moves: ['swing', 'haymaker'] },
-          { ...FOES.brother, name: 'Man with the cord', look: 'milonian:3', acc: 13, hit: 3, max: 16 }] }),
+      fight: () => ({ title: 'The men with the torch', fair: true, slow: 1.1, bite: .14,
+        foes: [{ ...FOES.tough, name: 'Man with the torch', look: 'clodian:2', acc: 11, hit: 2, max: 30, moves: ['swing', 'haymaker'] },
+          { ...FOES.brother, name: 'Man with the cord', look: 'milonian:3', acc: 10, hit: 2, max: 16 }] }),
       lost: 'Philargyrus · Catch your breath. The reeds are still too wet to burn.', aloud: true,
       after: [['Philargyrus', 'There. The packet’s caught in the reeds.']] },
     { steps: ['packet'], thing: 'reeds', place: 'The river bank', verb: 'Pull', goal: 'Pull the packet from the reeds',
