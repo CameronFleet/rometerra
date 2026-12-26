@@ -1,0 +1,16 @@
+// The large models' files, read as text rather than as modules. A module's text is kept as long as the page is open, even once
+// what it held was handed over (81 MB of it on 26 Dec 2026); a text that was fetched goes when its arrays are made. They stay
+// scripts, from the same address, which the browser may keep: tools can still import them, and the build and the bakers know them.
+export async function partsOf(file, name = 'parts') {
+  const r = await fetch(new URL(file, import.meta.url))
+  if (!r.ok) throw Error(r.status)
+  const text = await r.text(), start = `\nlet ${name} = `, at = text.indexOf(start)
+  if (at < 0) throw Error(file + ' is not as expected')
+  const from = at + start.length
+  return JSON.parse(text.slice(from, text.indexOf('\n', from)))
+}
+// As the module gives it: take() hands it over once.
+export async function modelOf(file, name = 'kit') {
+  let held = await partsOf(file, name)
+  return { take: () => { const t = held; held = null; return t } }
+}

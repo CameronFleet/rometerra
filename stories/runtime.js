@@ -67,7 +67,11 @@ export function runtime(host, stories, switches = {}) {
     if (done && spec.id === 'post') continue
     const at = spec.street ? { ...spec.street.start, name: spec.name, radius: 1.5 } : place(spec, spec.start.place)
     const actor = spec.actors[spec.start.contact]
-    const { g } = spec.street ? { g: new T.Group() } : person(actor.model || 'porter')
+    // (A story in the street is started by the very person who stands there in it.)
+    const opener = spec.street?.start.who, one = opener && spec.street.people[opener]
+    const { g } = spec.street && !one ? { g: new T.Group() } : person(one?.look || actor.model || 'porter')
+    if (one) g.rotation.y = spec.street.start.yaw ?? 0
+    if (one?.size) g.scale.multiplyScalar(one.size)
     g.updateMatrix = T.Object3D.prototype.updateMatrix // ground() already includes the street height
     const name = actor.name || spec.name
     const pin = { ...at, id: 'story:' + spec.id, type: 'quest', name: escape(actor.label || name), sub: escape(spec.name), act: 'storyContact ' + spec.id }
@@ -128,6 +132,7 @@ export function runtime(host, stories, switches = {}) {
     function offer() {
       if (!near(c.at) || !c.g.visible || bout || film) return
       host.close()
+      if (c.spec.street) return void (start(id) && onStreet() && near(visit.at) && visit.world.go())
       const verb = current(s, id) ? 'Resume' : 'Talk'
       host.display('quest', escape(c.spec.name), '<p>' + escape(c.name) + '</p>' +
         (c.spec.start.line ? '<p>' + escape(c.spec.start.line) + '</p>' : '') +
@@ -263,7 +268,10 @@ export function runtime(host, stories, switches = {}) {
   }
   function moveOn(c, result) {
     if (!result.next) {
-      if (c.spec.street) troupe(c.spec).finish(Infinity)
+      if (c.spec.street) {
+        troupe(c.spec).finish(Infinity)
+        if (!result.skipped) host.finale?.(c.spec, earned(c.spec))
+      }
       c.g.visible = false
       removePin(c)
     }
@@ -276,6 +284,18 @@ export function runtime(host, stories, switches = {}) {
     else hud()
     if (result.rejoined) notify("From here it's new")
     if (result.exitOpening) host.exitOpening?.()
+  }
+  // All the story paid him, for the page of the finished quest.
+  function earned(spec) {
+    const sum = { gold: 0, xp: {}, items: {}, kit: [], unlocks: [], papers: [] }, paid = s.receipts?.stories?.paid || {}
+    for (const a of spec.actions) for (const g of [a.award, ...a.awards || []]) {
+      if (!g || !paid[spec.id + ':' + g.key]) continue
+      const { key, choice, ...award } = g, due = spec.purse ? spec.purse(s, key, award) : award
+      sum.gold += due.denarii || 0
+      for (const k of ['xp', 'items']) for (const [name, n] of Object.entries(due[k] || {})) sum[k][name] = (sum[k][name] || 0) + n
+      for (const k of ['kit', 'papers']) sum[k].push(...due[k] || [])
+    }
+    return sum
   }
   const skippable = c => c?.spec.skip && !visit?.retry && !replaying(s) && current(s, c.spec.id) && !bout && !film
   const legacy = spec => spec.replaces.some(key => key === 'main' ? !!s.choice : key === 'nia' || key === 'rufus' ? s.side?.[key] === 2 :
@@ -312,7 +332,7 @@ export function runtime(host, stories, switches = {}) {
     }
     const result = guard(visit, () => skip(s, id, Number(token)), { ok: false })
     host.close()
-    if (result.ok) finish(c, result)
+    if (result.ok) finish(c, { ...result, skipped: true })
     else notify('Could not skip this story.')
     return result.ok
   }
@@ -611,10 +631,19 @@ export function runtime(host, stories, switches = {}) {
   function tap(x, y) {
     if (bout && !bout.ring || !root.parent) return false
     if (film || visit?.retry) return true
-    if (onStreet()) return !!visit.world?.touched(x, y) && advance()
+    if (onStreet() && !bout) {
+      if (visit.world?.touched(x, y)) return advance()
+      if (!visit.world?.held) return greet(x, y)
+      visit.world.hold(null) // (it does nothing there; the tap itself does what it always does)
+      return false
+    }
     const hit = pick(x, y)?.hit
     if (hit && dispatch(hit)) return true
     if (shot || bout) return true
+    return greet(x, y)
+  }
+  // Whoever has a story to tell.
+  function greet(x, y) {
     for (const c of contacts) {
       if (c.g.parent !== root || !c.g.visible || distance(p, c.at) > 30) continue
       const [u, v, depth] = view.screen(c.at, 1)
@@ -674,6 +703,7 @@ export function runtime(host, stories, switches = {}) {
         if (current(s, id)) t.know(seen(id))
         guard(visit, () => t.tick(dt))
       }
+      for (const c of contacts) if (c.spec.street?.start.who) c.g.visible = !finished(s, c.spec.id) && !waiting(s, c.spec.id) && !troupes.get(c.spec.id)?.has(c.spec.street.start.who)
       view.storyRoom?.([...troupes.values()].map(t => t.room).find(Boolean) || null)
       for (const t of troupes.values()) for (const [site, away] of Object.entries(t.doubles)) view.showActor?.(site, !away)
     },
@@ -687,7 +717,7 @@ export function runtime(host, stories, switches = {}) {
     get filming() { return !!film },
     get presentation() {
       if (film) return !film.closing && !visit.touched && hands() ? 'hands' : 'scene'
-      if (onStreet()) return ''
+      if (onStreet() && !bout?.custom) return ''
       if (bout) return bout.custom ? 'ring' : 'street'
       if (visit?.retry) return 'retry'
       return (visit?.world || visit?.spoken) && hands() ? 'hands' : ''
@@ -698,7 +728,7 @@ export function runtime(host, stories, switches = {}) {
     get line() {
       const c = aimed()
       if (c) return [c.spec.name, 'Find ' + c.name, near(c.at) ? 'Talk' : 'Go']
-      if (onStreet()) return [visit.contact.spec.name, visit.text, near(visit.at) ? visit.verb : 'Go']
+      if (onStreet() && !bout?.custom) return [visit.contact.spec.name, visit.text, near(visit.at) ? visit.verb : 'Go']
       if (!visible()) return null
       if (visit.retry && !film && !bout) return ['', '', 'Retry']
       if (bout?.ring) return [visit.who || visit.contact.spec.name, visit.text, 'Leave']
@@ -723,6 +753,12 @@ export function runtime(host, stories, switches = {}) {
     },
     contact, start, track, advance, tap, press, skipStory, replayStory,
     get skipId() { return skippable(visit?.contact) ? visit.contact.spec.id : null },
+    // What he carries for the story he is on, and the one he is about to use.
+    get items() { return onStreet() ? visit.world?.items || [] : [] },
+    hold(key) { return onStreet() ? (visit.world?.hold(key), visit.world?.held) : null },
+    // The city's own work is done at the place of the step; whether a place of the city is the place of the step.
+    did(n) { return onStreet() && !bout && !!visit.world?.did(n) },
+    serves(n) { return onStreet() && !bout && n?.type !== 'gather' && Number.isFinite(n?.x) && !!visit.world?.here(n) },
     // Its lines for the Quests page (journal.js): each story once, also where its old version was finished.
     rows() {
       const out = []

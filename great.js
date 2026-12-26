@@ -5,6 +5,7 @@
 //
 // The room is drawn only once it has been fetched. Until then its doors are shut: `barred` keeps Lucius out. The ground
 // inside is open in the walking grid all the time, so routes and saves in there stay good.
+import { CELLS } from './great-cells.js'
 import { lookedAt } from './great-seen.js'
 import lapis, { height as lapisFloor } from './tools/street/plan/lapisniger.js'
 import mensae, { height as mensaeFloor } from './tools/street/plan/mensae.js'
@@ -1245,8 +1246,29 @@ export function roomIn(x, z) {
   const o = greatAt(x, z)
   return o?.room(uAt(o, x, z), vAt(o, x, z)) ? o : null
 }
-// Whole-metre cells nobody can stand on: walls, and the brink of a floor that is a jump above the ground beside it.
-export function greatCells(o) {
+// Whole-metre cells nobody can stand on (cellsOf), as they were worked out beforehand (great-cells.js, tools/bake-cells.mjs). For a
+// building that is not in there, or stands or is built otherwise by now, they are worked out here.
+export const planOf = (o) => [o.x, o.z, o.yaw, o.reach, o.jump ?? 0.8, o.boxes.length, o.boxes.reduce((n, b) => n + b.reduce((m, v, i) => m + (v || 0) * (i + 1), 0), 0)].map((v) => Math.round(v * 1e6) / 1e6)
+export function bakedCells(o) {
+  const known = CELLS[o.id], plan = known && planOf(o)
+  if (!known || known[0].some((v, i) => Math.abs(v - plan[i]) > 1e-3)) return null
+  const out = []
+  let x = Math.floor(o.x) - Math.ceil(o.reach)
+  if (known[1]) for (const column of known[1].split(',')) {
+    const runs = column.split(' ')
+    let z = Math.floor(o.z) - Math.ceil(o.reach)
+    x += +runs[0]
+    for (let i = 1; i < runs.length; i++) {
+      const [step, n = 1] = runs[i].split(':')
+      z += +step
+      for (let k = +n; k > 0; k--) out.push([x, z++])
+    }
+  }
+  return out
+}
+export const greatCells = (o) => bakedCells(o) || cellsOf(o)
+// Worked out: walls, and the brink of a floor that is a jump above the ground beside it.
+export function cellsOf(o) {
   const out = [], r = Math.ceil(o.reach), jump = o.jump ?? 0.8, walled = new Set()
   // (The plan leaves the thickness of a wall's flat faces to its boxes, where the wall itself is round.)
   for (const [u, v, w, d, from, to, turn = 0] of o.boxes) {

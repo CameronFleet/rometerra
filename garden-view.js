@@ -1,6 +1,7 @@
 // Draws the hard parts of every garden (gardens.js) through town-batch.js, in one call: ways, walls, terraces, stairs, water, statues, roofs, and the people who
 // belong there. The plants go to plants.js and are drawn with the hills'. A wall or a roof that comes before Lucius fades by itself. The near versions are
 // fetched when he first comes within reach of a garden.
+import { modelOf } from './packed.js'
 import * as T from 'three'
 import { PLAN } from './city-plan.js'
 import { greats, without } from './great.js'
@@ -8,7 +9,7 @@ import { plan, take } from './gardens-far.js'
 import { elevation } from './geography.js'
 import { boxes } from './tools/street/plan/gardens.js'
 import { room } from './town-mesh.js'
-import { Town } from './town-batch.js'
+import { Town, later } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
 import { sight } from './detail.js'
 import { plant, planted } from './plants.js'
@@ -79,10 +80,8 @@ export function* buildGardens(scene, cut) {
   yield
   for (const o of things) {
     if (!o.box) continue
-    const { id, x, z, w, d, h, boxes } = o.box, g = new T.Group()
-    g.name = id
-    o.group = g
-    o.entry = { g, k: 'terrace', shell: true, terrace: true, shade: flat, x, z, w, d, h, yaw: 0, boxes, mesh: { material: { opacity: 1 } }, wake: () => { if (!g.parent) scene.add(g); town.wake(o) } }
+    const { id, x, z, w, d, h, boxes } = o.box, group = later(id)
+    o.entry = { get g() { return group() }, k: 'terrace', shell: true, terrace: true, shade: flat, x, z, w, d, h, yaw: 0, boxes, mesh: { material: { opacity: 1 } }, wake: () => { const g = (o.group = group()); if (!g.parent) scene.add(g); town.wake(o) } }
     cut.terraces.push(o.entry)
   }
   yield
@@ -96,7 +95,7 @@ export function updateGardens(camera, now, dt, lamp, still, haze = 400) {
   // (Out of sight of them all nothing is asked and nothing is drawn.)
   if (near > REACH() && !town.list.length) return void (town.batch.visible = false)
   town.batch.visible = true
-  if (near < CLOSE) waiting ??= setTimeout(() => import('./gardens-near.js').then((m) => { const packed = m.take(); if (packed) town.fill('near', packed) }).catch(() => setTimeout(() => (waiting = null), 20000)), 200)
+  if (near < CLOSE) waiting ??= setTimeout(() => modelOf('./gardens-near.js').then((m) => { const packed = m.take(); if (packed) town.fill('near', packed) }).catch(() => setTimeout(() => (waiting = null), 20000)), 200)
   town.out = Math.min(haze, REACH())
   for (const o of town.squares.near(x, z, 120, 'close')) if (o.entry) o.faded = (o.entry.ghost ?? 1) < 0.999
   town.behind = hiddenFrom(camera.position)
