@@ -77,15 +77,13 @@ export function sealWax(ctx,place) {
   })
   const colour = (m,k) => { m.material.color.setHex(wax).lerp(new m.material.color.constructor(warm),k); m.material.emissive.setHex(0x9a2408).multiplyScalar(k*.55) }
   return acts(ctx,'wax',view,[
-    { name:'tile',pin:()=>at(tile,V(.0,.06,.27)),line:'That seal sits rather high. Warm it from below.',time:.8,sound:'tap',
-      say:['Numerius','His letters put him near Formiae.'] },
-    { name:'left',pin:()=>at(pack,V(-.3,.16,.08)),line:'Rock it left. The wax is still dark there.',time:1,sound:'fire' },
-    { name:'right',pin:()=>at(pack,V(.3,.16,.08)),line:'Now the other side is dark.',time:1,sound:'fire',
-      say:['Eros','There. It’s giving.',1.8] },
-    { name:'flap',pin:()=>at(pack.flap,V(0,-.3,.09)),line:'It’s soft. Lift the edge.',time:.9,sound:'miss' }
-  ],{ who:'Eros',opening:['Numerius','Cicero’s away. This has to find him.'],
-    decoys:[{ name:'early',when:'left',pin:()=>at(pack,V(.3,.16,.08)),wrong:'Left first. That half is still dark.' },
-      { name:'again',when:'right',pin:()=>at(pack,V(-.3,.16,.08)),wrong:'That half’s soft already. Rock it the other way.' }],
+    { name:'tile',pin:()=>at(tile,V(.0,.06,.27)),line:'Slide the hot tile under the seal.',time:.8,sound:'tap' },
+    { name:'left',pin:()=>at(pack.seal,V(-.09,0,.05)),line:'Warm the left half of the seal first.',time:1,sound:'fire' },
+    { name:'right',pin:()=>at(pack.seal,V(.09,0,.05)),line:'Now the right half. It’s still dark.',time:1,sound:'fire' },
+    { name:'flap',pin:()=>at(pack.flap,V(0,-.3,.09)),line:'All soft. Lift the flap.',time:.9,sound:'miss' }
+  ],{ who:'Eros',opening:['Numerius','Cicero’s near Formiae. This has to find him.'],
+    decoys:[{ name:'early',when:'left',pin:()=>at(pack,V(.36,.16,.08)),wrong:'Left half first. It’s still dark.' },
+      { name:'again',when:'right',pin:()=>at(pack,V(-.36,.16,.08)),wrong:'That half’s soft already. Now the right one.' }],
     draw(n,t) {
       const a = part(n,1), b = part(n,2), c = part(n,3), d = part(n,4)
       hero.g.rotation.y = 2.0
