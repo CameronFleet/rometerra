@@ -85,7 +85,12 @@ if (process.env.FEUD_BUILD) {
       }
       // Whoever plays both to the very end has the same training, belt and kit, in whatever order.
       const legacy = await off.read(on.write(await fresh()))
-      while (chronicle.mission(legacy)) deliver(legacy)
+      // Both pay his Streetwise. The story's job is a flat 25 on top, the old one what the dispatch was worth.
+      let more7 = 0
+      while (chronicle.mission(legacy)) {
+        if (legacy.watch.index<7) more7 += 25-Math.max(4,chronicle.dispatch(legacy).pay)
+        deliver(legacy)
+      }
       const first = await on.read(off.write(legacy))
       assert.ok(begin(first,id) && follow(first,id))
       assert.equal(current(first,id).id,'crowd')
@@ -116,9 +121,9 @@ if (process.env.FEUD_BUILD) {
         while (current(home,id)) step(home)
         assert.deepEqual(wealth(on,home),full,'after '+n+' steps and '+more+' dispatches')
         gaps.push(home.gold-gold)
-        assert.ok(home.gold<=gold,'gold '+(home.gold-gold)+' after '+n+' and '+more)
+        assert.ok(home.gold<=gold+Math.max(0,more7),'gold '+(home.gold-gold)+' after '+n+' and '+more)
       }
-      console.log('gold against an old player who finished all 96:',Math.min(...gaps),'to',Math.max(...gaps),'denarii')
+      console.log('gold against an old player who finished all 96:',Math.min(...gaps),'to',Math.max(...gaps),'denarii, seven jobs differ by',more7)
     } finally { if (temp) await fs.rm(temp,{ recursive:true,force:true }) }
   })
 }
