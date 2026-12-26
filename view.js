@@ -1242,6 +1242,7 @@ export function* createView(canvas, state) {
     if (room?.landmark?.set && !fight) closeIn(room.landmark, p, dt, still || initial || previousRoom !== room)
     else through = false
     const inside = (!!room && !through) || indoor
+    if (inside !== indoors && back && !back.room) back = null // (in through a door while it still came back from a talk: the doorway's own glide takes over)
     const arena = room?.style === 'colosseum'
     const bath = indoor && pitch >= 0.2
     interior += (Number(inside) - interior) * ease
