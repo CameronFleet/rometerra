@@ -606,6 +606,7 @@ export function* createView(canvas, state) {
     const hit = picks
       .flatMap((o) => {
         if (hall && o.userData.landmark) return []
+        if (room && o.userData.shop === room && !o.material.visible) return [] // (the box that stands for his shop from outside: he is in it, and the room's own walls and goods count)
         if ((!o.visible && !o.userData.landmark) || o.parent?.visible === false || o.material.opacity < 0.15) return []
         if (o.fades === undefined) o.fades = cut.find((e) => e.mesh === o || (e.g && (e.g === o.parent || (o.parent?.userData.world && !e.g.userData.world && e.g.position.x === o.position.x && e.g.position.z === o.position.z)))) || null
         if ((o.fades?.ghost ?? 1) < 0.6 || o.fades?.opens?.value > 0.6) return [] // (a building he sees through: the tap is for what is behind it)

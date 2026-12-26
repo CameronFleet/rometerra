@@ -96,6 +96,8 @@ test('a tap on the counter, the back wall or the ceiling goes to the counter, ne
   }
   assert.ok(asked > 100)
   assert.match(readFileSync(new URL('../view.js', import.meta.url), 'utf8'), /return before\(q, hit\.point\) \|\| paving\(x, y\)/)
+  assert.match(readFileSync(new URL('../view.js', import.meta.url), 'utf8'), /o\.userData\.shop === room && !o\.material\.visible\) return \[\]/, 'the box round the house takes no taps from within')
+  assert.match(readFileSync(new URL('../main.js', import.meta.url), 'utf8'), /if \(own && shopAt\(n\) !== own\) continue/, 'a finger is not drawn to somebody behind the wall')
 })
 test('the paving has its hole exactly where the shop is', () => {
   const planes = [0, 1, 2, 3].map(() => new T.Plane())
