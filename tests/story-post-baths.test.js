@@ -21,7 +21,7 @@ function heldView(bindings) {
   const code = source.slice(source.indexOf('  const lens=new T.PerspectiveCamera'), source.indexOf('  // M2-W10: cutscene cameras'))
   const noop = () => {}
   const scope = {
-    T, bathWalls, bathOut, region: null, watch: new T.Vector3(), camera: { aspect: innerWidth / innerHeight },
+    T, bathWalls, bathOut, region: null, unseen: 0, watch: new T.Vector3(), camera: { aspect: innerWidth / innerHeight },
     hero: { g: { position: new T.Vector3() } }, shadow: {}, halo: {}, border: {}, rig: { reset: noop },
     roadway: { showAll: noop }, stream: { update: noop }, lights: { tick: noop },
     updateLandmarks: noop, updateGreats: noop, updateHouses: noop, updateHills: noop, openTo: noop,
