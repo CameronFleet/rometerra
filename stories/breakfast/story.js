@@ -3,6 +3,8 @@ import { actions, skip } from './rules.js'
 import { convert } from './convert.js'
 import { large, lot, stop, world } from './house.js'
 import * as wages from './wages.js'
+import { street } from '../switch.js'
+import { script } from './street.js'
 
 const spot = (name,p,yaw=0,radius=1.5) => ({ name,...nearest(p),yaw,radius })
 // yaw: the side the picture is taken from.
@@ -34,6 +36,7 @@ export const story = {
   start:{ contact:'eros',place:'eros',tease:'Nine guests. Nobody has fed the porters.',line:'I’ve copied every word I could see. Come and look at the last line.' },
   actors:{ eros:{ name:'Eros',label:'Eros, copying at Aquila’s',model:'knot:eros' } }, places, actions, skip,
   replaces:wages.replaces,wages,convert,
+  ...(street.breakfast && { street: script }),
   world:()=>import('./world.js'), revisit:{ place:'rank',load:()=>import('./world.js') },
-  files:['story','rules','convert','wages','world','house','flow','set','cast','desk','porch','court','garden','litter','bouts','fights','ending'].map(k=>'stories/breakfast/'+k+'.js')
+  files:['story','street','rules','convert','wages','world','house','flow','set','cast','desk','porch','court','garden','litter','bouts','fights','ending'].map(k=>'stories/breakfast/'+k+'.js')
 }
