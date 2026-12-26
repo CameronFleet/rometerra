@@ -121,6 +121,21 @@ export function runtime(host, stories, switches = {}) {
     else travel({ ...c.at, type: 'talk', id: c.spec.start.contact, arrival: offer })
     return true
   }
+  // A story he follows before its first Talk: the pin and the arrow show the contact, and nothing has begun. Older builds keep s.aim and don't read it.
+  const aimed = () => visit || !s.aim ? null : contacts.find(c => c.spec.id === s.aim && c.g.visible && !waiting(s, s.aim) && !slot(s.aim))
+  let aimNear = false
+  function track(id) {
+    const c = contacts.find(c => c.spec.id === id && c.g.visible)
+    if (!c || waiting(s, id) || bout || film) return false
+    if (visit?.contact === c || aimed() === c) return host.close(), true
+    if (current(s, id)) return start(id, true)
+    if (visit) pause()
+    s.aim = id
+    save()
+    host.close()
+    hud()
+    return true
+  }
   // (at: a journey that begins with it starts where its first scene is, not at the contact.)
   function start(id, at = false) {
     const c = contacts.find(c => c.spec.id === id && c.g.visible)
@@ -135,6 +150,7 @@ export function runtime(host, stories, switches = {}) {
       notify('Could not protect this save. Story paused.')
       return false
     }
+    delete s.aim
     save()
     if (current(s, id)) select(c)
     else moveOn(c, {})
@@ -461,7 +477,7 @@ export function runtime(host, stories, switches = {}) {
     }
   }
   function advance() {
-    if (!visible()) return false
+    if (!visible()) return !!aimed() && contact(aimed().spec.id)
     if (bout?.ring) { bout.ring.leave(); return true }
     if (film) { guard(visit, () => play(0, true)); return true }
     const v = visit
@@ -473,20 +489,7 @@ export function runtime(host, stories, switches = {}) {
       return true
     }
     if (!near(v.at)) {
-      // Use Rome's conversation distance so Lucius stops beside the speaker.
-      // Between two scenes of one errand Go cuts across town; he walks the last few steps himself.
-      // Free walking stays as it was, and so do the walks that are a scene of their own.
-      // `cuts` holds the card's line per step. A walk with a scene of its own is cut only when it is named there.
-      // (cutOver: from how many metres on, for a story whose places lie closer together.)
-      const { cuts, cutOver = 150 } = v.contact.spec, line = cuts?.[v.step.id]
-      if (cuts && host.cut && local(v.at) && distance(p, v.at) > (line ? cutOver : 150) &&
-        (line || v.step.type !== 'reach' && v.world && !v.world.road)) {
-        host.cut(v.at, v.at.name, line || 'Across the city').then(ok => {
-          const here = visit
-          if (here?.contact === v.contact && here.step === v.step && !near(here.at)) ok ? here.ready?.then(() => here === visit && walkOn(here)) : walkOn(here)
-        })
-        return true
-      }
+      // Use Rome's conversation distance so Lucius stops beside the speaker. He walks every metre himself (Cameron, 26 Dec 2026).
       walkOn(v)
     } else if (v.world) {
       if (v.button) guard(v, () => v.run())
@@ -603,6 +606,7 @@ export function runtime(host, stories, switches = {}) {
     revisitNearby()
   }
   function pause() {
+    if (aimed()) return delete s.aim, save(), hud()
     if (!visit || !follow(s, null)) return
     save()
     select(tracked())
@@ -623,8 +627,8 @@ export function runtime(host, stories, switches = {}) {
     depart, arrive,
     get ready() { return visit?.ready },
     get atGoal() { return visible() && near(visit.at) },
-    get goal() { return visible() ? visit.at : null },
-    get said() { return visible() ? [visit.contact.spec.name, visit.text] : null },
+    get goal() { return visible() ? visit.at : aimed()?.at || null },
+    get said() { const c = aimed(); return visible() ? [visit.contact.spec.name, visit.text] : c ? [c.spec.name, 'Find ' + c.name] : null },
     get holdNotices() {
       return !!(this.presentation || visit?.walkFrom || visit && !visit.world && near(visit.at))
     },
@@ -639,6 +643,8 @@ export function runtime(host, stories, switches = {}) {
     get ring() { return bout?.ring },
     get shot() { return visible() ? shot || (linger > 0 && !bout && held.visit !== visit && (held.visit.at === visit.at && near(visit.at) || visit.ctx?.data.ridden) ? held.shot : null) : null },
     get line() {
+      const c = aimed()
+      if (c) return [c.spec.name, 'Find ' + c.name, near(c.at) ? 'Talk' : 'Go']
       if (!visible()) return null
       if (visit.retry && !film && !bout) return ['', '', 'Retry']
       if (bout?.ring) return [visit.who || visit.contact.spec.name, visit.text, 'Leave']
@@ -660,35 +666,33 @@ export function runtime(host, stories, switches = {}) {
       host.close()
       choose?.(key)
     },
-    contact, start, advance, tap, press, skipStory, replayStory,
+    contact, start, track, advance, tap, press, skipStory, replayStory,
     get skipId() { return skippable(visit?.contact) ? visit.contact.spec.id : null },
-    // One row to a story, all of it one button. The finished ones go under the page's own list.
-    journal(part = 'new') {
-      const row = (name, sub, verb, act, cls = '') => '<button class="ns' + cls + '" data-act="' + act + '"><span><b>' + escape(name) + '</b><small>' + escape(sub) +
-        '</small></span><i aria-hidden="true">' + verb + '</i></button>'
-      let out = ''
+    // Its lines for the Quests page (journal.js): each story once, also where its old version was finished.
+    rows() {
+      const out = []
       for (const c of contacts) {
-        const { spec } = c, { id } = spec, done = finished(s, id), going = visit?.contact === c
-        if (waiting(s, id) || done !== (part === 'done') && replaying(s) !== id) continue
-        if (replaying(s) === id) {
-          if (part === 'new') out += row(spec.name, 'You’re playing it again.', 'Leave replay', 'storyLeave')
-          continue
-        }
-        const again = canReplay(spec), begun = !!slot(id) && !done
-        if (done) out += again ? row(spec.name, 'Finished', 'Replay', 'storyReplay ' + id, ' done') : ''
-        else if (!begun && legacy(spec)) out += again ? row(spec.name, "You've done the old version. Play from the start.", 'Replay', 'storyReplay ' + id) : ''
-        else if (!going && c.g.visible) out += row(spec.name, begun ? current(s, id)?.goal.text || c.name : spec.start.tease || c.name, 'Go', 'storyContact ' + id)
-        else if (begun) out += '<p class="ns"><span><b>' + escape(spec.name) + '</b><small>You’re doing this now.</small></span></p>'
-        // What else he can do with one he has begun.
-const small = (text, act) => '<button data-act="' + act + '" aria-label="' + text + ': ' + escape(spec.name) + '">' + text + '</button>'
-        const more = done ? '' : (skippable(c) ? small('Skip', 'storySkip ' + id) : '') + (begun && again ? small('Start again', 'storyReplay ' + id) : '')
-        if (more) out += '<div class="nsMore">' + more + '</div>'
+        const { spec } = c, { id } = spec
+        if (waiting(s, id)) continue
+        const again = canReplay(spec), done = finished(s, id), replay = replaying(s) === id, begun = !!slot(id) && !done
+        const now = visit?.contact === c || !visit && aimed() === c, old = !replay && !done && !begun && legacy(spec)
+        if (!replay && !done && !old && !begun && !c.g.visible) continue
+        const step = begun && current(s, id), at = now && visit ? visit.at : step ? place(spec, step.goal.place) : c.at
+        out.push({ id: 'st-' + id, name: spec.name, replaces: spec.replaces, now, old,
+          status: replay || begun ? 'active' : done || old ? 'done' : 'ready',
+          step: replay ? 'You’re playing it again.' : now && visit ? visit.text : step ? step.goal.text : spec.start.tease || c.name,
+          at: local(at) ? at : null,
+          act: replay ? now ? 'close' : 'storyLeave' : done || old ? again ? 'storyReplay ' + id : '' : 'storyTrack ' + id,
+          more: replay ? [['Leave replay', 'storyLeave']] : done || old ? [] :
+            [skippable(c) && ['Skip', 'storySkip ' + id], begun && again && ['Start again', 'storyReplay ' + id]].filter(Boolean) })
       }
-      return out && '<div class="nsAll"><h2 class="jh">' + (part === 'done' ? 'New stories · done' : 'New stories') + '</h2>' + out + '</div>'
+      return out
     },
     frame(dt) {
       if (graduated() && !visit) resume()
       revisitNearby()
+      const c = aimed(), by = !!c && near(c.at)
+      if (by !== aimNear) (aimNear = by), hud() // (Go, or Talk)
       if (!visible()) return
       for (const { g, at } of contacts) if (g.parent === root) g.rotation.y = Math.atan2(p.x - at.x, p.z - at.z)
       if (shot && (shot.left -= dt) <= 0) shot = null

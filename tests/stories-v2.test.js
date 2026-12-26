@@ -83,7 +83,7 @@ test('Post skip and played exit each write one complete save even after partial 
     if (skipped) {
       r.pause()
       writes.length = 0
-      assert.match(r.journal(), /storySkip post/)
+      assert.match(JSON.stringify(r.rows()), /storySkip post/)
     }
     assert.ok(finish())
     assert.equal(finish(), false)
@@ -95,7 +95,7 @@ test('Post skip and played exit each write one complete save even after partial 
     assert.equal(saved.gold, gold + 2)
     assert.equal(saved.bag.bread, 1)
     assert.equal(saved.dignitas, 1000)
-    assert.equal(r.journal(), '')
+    assert.ok(r.rows().every(q => q.id !== 'st-post' || q.status === 'done'))
     assert.equal(r.skipId, null)
     r.dispose()
   }

@@ -13,7 +13,7 @@ export const retrack = (s) => {
   return was
 }
 const main = ['follow', 'walk', 'visit', 'track', 'guide', 'unpark', 'resumeJob']
-const quests = ['begin', 'follow', 'golog']
+const quests = ['begin', 'follow', 'golog', 'track']
 // Does this button (data-act) choose what to follow?
 export const choosesQuest = (a, k) => (a === 'm1' ? quests.includes(k) : main.includes(a))
 // What stands over the bottom bar: '' nothing, 'slim' one line, 'open' the card with its buttons.

@@ -1,6 +1,6 @@
-// The Quests page (design A, Cameron, 24 Dec 2026): one line to a quest, by story line, its state told by colour and by shape; four buttons
+// The Quests page (design A, Cameron, 24 Dec 2026): one line to a quest, in one plain list, its state told by colour and by shape; four buttons
 // that are key and count: a tap on Started, Ready or Locked shows only those, Hide done puts the finished ones away; and a page to each quest. quests-view.js keeps the engine's side (what a step says, where it is)
-// and draws this. Pure but for journal(): rows() and groups() are tested in node. The errands are on the map (errands.js).
+// and draws this. Pure but for journal(): rows() and plain() are tested in node. The errands are on the map (errands.js).
 import { view, hasPost } from './stories/old.js'
 import * as Q from './quests.js'
 import { quests as registry, series } from './quests/index.js'
@@ -57,13 +57,22 @@ export function rows(s, reg = registry) {
   for (const o of finished(s)) out.push({ id: 'story-' + o.id, name: o.name, group: 'stories', status: 'done', date: 0, then: 0, need: '', step: null })
   return out
 }
-export function groups(s, reg = registry) {
-  const by = new Map()
-  for (const r of rows(s, reg)) {
-    if (!by.has(r.group)) by.set(r.group, { id: r.group, name: r.group === 'stories' ? 'Stories of the street' : names[r.group] || series[r.group]?.name || r.group, order: r.group === 'stories' ? 98 : (series[r.group]?.order ?? 97), rows: [] })
-    by.get(r.group).rows.push(r)
-  }
-  return [...by.values()].sort((a, b) => a.order - b.order).map((g) => ({ ...g, rows: g.rows.sort((a, b) => a.date - b.date || a.then - b.then) }))
+// One plain list, no headings (Cameron, 26 Dec 2026): what he is doing, what he has started, what he can start (nearest first), the locked
+// ones, the finished ones. A new story stands there instead of its old version: only an old errand still under way beside a story whose
+// other part was finished, and a dispatch on the board, keep their own line.
+const oldLine = { main: 'story-main', nia: 'story-nia', rufus: 'story-rufus', story0: 'story-tale0', bath: 'story-bath', feud: FEUD }
+export function plain(s, reg = registry, stories = [], far = () => null) {
+  const old = new Map(stories.flatMap((r) => (r.replaces || []).map((k) => [oldLine[k] || k, r])))
+  const every = rows(s, reg).flatMap((r) => {
+    const by = old.get(r.id)
+    if (!by) return [r]
+    if (r.id === FEUD) return r.status === 'active' && s.watch.board ? [r] : s.watch.index ? [{ ...r, name: 'Courier posts', status: 'done' }] : []
+    return r.status === 'active' && by.old ? [r] : []
+  })
+  const now = stories.some((r) => r.now)
+  const all = [...stories.map((r) => ({ date: 0, then: 0, need: '', group: 'story', ...r, story: true })), ...every.map((r) => ({ ...r, now: !now && tracked(s, r.id) }))].map((r) => ({ ...r, d: far(r) }))
+  const at = (r) => (r.now ? 0 : 1 + kinds.indexOf(r.status)), line = (r) => series[r.group]?.order ?? 97
+  return all.sort((a, b) => at(a) - at(b) || (['active', 'ready'].includes(a.status) ? (a.d ?? 1e9) - (b.d ?? 1e9) : line(a) - line(b)) || a.date - b.date || a.then - b.then)
 }
 // Is this the line over the bottom bar now?
 export const tracked = (s, id) => isTracked(s) && (id === FEUD ? !s.focus && !s.errand && s.track === 'watch' && isOpen(s, 'feud') && !Q.resting(s, FEUD) : s.focus === 'q:' + id)
@@ -105,16 +114,22 @@ export function journal(ctx) {
   const { s, reg, btn, actions, placeOf, placeLine } = ctx
   const store = () => localStorage
   let only = '' // the one kind he asked to see: until he taps it again or opens the page anew
-  const unfolded = new Set() // story lines whose folded quests he has opened
-  let front = null // the story lines with something to do, as they stood when the page was opened: nothing jumps while he looks
-  const small = () => innerHeight < 600 // a small phone: two lines Near you, his own among them, and the done ones folded like the locked
-  const far = (step) => (step && step.type !== 'card' && placeOf(step) ? Math.round(ctx.distance(placeOf(step))) + ' m' : '')
-  const where = (r) => far(r.step) || (r.status === 'ready' ? 'starts anywhere' : '') // (it opens with a page, wherever he is)
+  const kept = new Map() // how far each stood when the page was opened: nothing jumps while he looks
+  const metres = (r) => { const at = r.story ? r.at : r.step?.type !== 'card' && r.step && placeOf(r.step); return at ? ctx.distance(at) : null }
+  const far = (r) => { const d = metres(r); return d == null ? '' : Math.round(d) + ' m' }
+  const where = (r) => far(r) || (r.status === 'ready' && !r.story ? 'starts anywhere' : '') // (it opens with a page, wherever he is)
+  const first = (r) => { if (!kept.has(r.id)) kept.set(r.id, metres(r) ?? (r.status === 'ready' && !r.story ? 0 : null)); return kept.get(r.id) }
   const long = (r) => r.name.length + r.need.length > 38
   const two = (r) => r.status === 'locked' && r.name.length * 1.25 + r.need.length > 46 // too long for one line on any phone: what it needs goes under the name
-  const row = (r) =>
-    '<button class="jr ' + r.status + (long(r) ? ' long' : '') + (two(r) ? ' two' : '') + (tracked(s, r.id) ? ' fo' : '') + '" data-act="m1 log ' + r.id + '">' + mark[r.status] + '<b>' + esc(r.name) + '</b><span class="sr">, ' + word[r.status] + '</span><span class="e">' +
-    (r.status === 'locked' ? needs1(r) : r.status === 'done' ? (r.date && r.id !== FEUD ? short(r.date) : '') + ' ›' : where(r) + ' ›') + '</span></button>'
+  const row = (r) => {
+    if (r.now) return doing(r)
+    const act = r.act ?? (['active', 'ready'].includes(r.status) ? 'm1 track ' : 'm1 log ') + r.id // (a tap follows it: the pin, the arrow and the metres; the locked and the finished ones open their page)
+    return '<button class="jr ' + r.status + (long(r) ? ' long' : '') + (two(r) || r.old ? ' two' : '') + '" data-act="' + act + '"' + (act ? '' : ' disabled') + '>' + mark[r.status] + '<b>' + esc(r.name) + '</b><span class="sr">, ' + word[r.status] + '</span><span class="e">' +
+      (r.old ? 'Finished · Play the new version ›' : r.status === 'locked' ? needs1(r) : r.status === 'done' ? (r.date && r.id !== FEUD ? short(r.date) : '') + (act ? ' ›' : '') : where(r) + ' ›') + '</span></button>' + more(r)
+  }
+  const more = (r) => (r.more?.length ? '<div class="jm">' + r.more.map(([text, act]) => '<button data-act="' + act + '" aria-label="' + text + ': ' + esc(r.name) + '">' + text + '</button>').join('') + '</div>' : '')
+  const doing = (r) =>
+    '<button class="jr fo doing active" data-act="' + (r.story ? 'close' : 'm1 log ' + r.id) + '">' + mark.active + '<b>' + esc(r.name) + '<span class="sr">, you’re doing this now</span><small>' + esc(r.story ? r.step : ctx.doing()?.said[1] || '') + '</small></b><span class="e">' + far(r) + ' ›</span></button>' + more(r)
   const needs1 = (r) => esc(r.need)
   const short = (d) => { const [n, m] = dateLabel(d).english.split(' '); return n + ' ' + m.slice(0, 3) }
   function chip(k, n, off) {
@@ -124,42 +139,19 @@ export function journal(ctx) {
       mark[done && off ? 'hidden' : k] + '<b>' + n + '</b></span><small>' + (done ? (off ? 'Show done' : 'Hide done') : word[k]) + '</small></button>'
     )
   }
-  // What he is at, and what he can do now close by: the nearest ready quests and errands. Three lines at most, his own among them.
-  const sign = { story: '!', job: 'd', task: '?' }
-  function near(every) {
-    const jobs = ctx.near(), on = ctx.doing() // (no jobs: he isn't in Rome)
-    const his = on ? '<button class="jr fo doing" data-act="m1 now"><b><span>You’re doing:</span> ' + esc(on.said[0]) + '<small>' + esc(on.said[1]) + '</small></b><span class="e">' + (jobs && on.at ? Math.round(ctx.distance(on.at)) + ' m ' : '') + '›</span></button>' : ''
-    const some = !jobs ? [] : every.filter((r) => r.status === 'ready' && r.step && placeOf(r.step)).map((r) => ({ d: ctx.distance(placeOf(r.step)), html: () => row(r) }))
-      .concat(jobs.map((e) => ({ d: e.d, html: () => '<button class="jr ready near" data-act="errand ' + e.id + '"><i class="' + e.kind + '" aria-hidden="true">' + sign[e.kind] + '</i><b>' + esc(e.name) + '</b><span class="sr">, errand</span><span class="e">' + Math.round(e.d) + ' m ›</span></button>' })))
-      .sort((a, b) => a.d - b.d).slice(0, 3 - !!his - small())
-    return his || some.length ? '<h2 class="jh">Near you</h2>' + his + some.map((q) => q.html()).join('') : ''
-  }
   function list() {
-    const all = groups(s, reg), { off, known } = read(store), n = Object.fromEntries(kinds.map((k) => [k, all.reduce((t, g) => t + g.rows.filter((r) => r.status === k).length, 0)]))
+    const every = plain(s, reg, ctx.stories?.() || [], first), { off, known } = read(store), n = Object.fromEntries(kinds.map((k) => [k, every.filter((r) => r.status === k).length]))
     let out = '<div class="jcs" role="group" aria-label="Which quests to show">' + kinds.map((k) => chip(k, n[k], off.has(k))).join('') + '</div>'
-    const every = all.flatMap((g) => g.rows)
-    if (only) {
-      for (const g of all) {
-        const seen = g.rows.filter((r) => r.status === only)
-        if (seen.length) out += '<h2 class="jh">' + esc(g.name) + '</h2>' + seen.map(row).join('')
-      }
-      return out + (n[only] ? '' : '<p class="jv">' + { active: 'You haven’t started any quest.', ready: 'No quest is ready now.', locked: 'No quest is locked.' }[only] + '</p>') + '<button class="jw" data-act="m1 show ' + only + '"><span>Only ' + word[only].toLowerCase() + ' quests are shown</span><b>Show all</b></button>'
-    }
-    const fresh = off.has('done') ? every.filter((r) => r.status === 'done' && !known.has(r.id)) : []
+    if (only)
+      return out + every.filter((r) => r.status === only).map(row).join('') + (n[only] ? '' : '<p class="jv">' + { active: 'You haven’t started any quest.', ready: 'No quest is ready now.', locked: 'No quest is locked.' }[only] + '</p>') + '<button class="jw" data-act="m1 show ' + only + '"><span>Only ' + word[only].toLowerCase() + ' quests are shown</span><b>Show all</b></button>'
+    const away = off.has('done'), fresh = away ? every.filter((r) => r.status === 'done' && !r.old && !known.has(r.id)) : []
     if (fresh.length) out += '<button class="jw" data-act="m1 show done"><span><i>✓</i> Finished: ' + esc(fresh[0].name) + (fresh.length > 1 ? ' and ' + (fresh.length - 1) + ' more' : '') + '</span><b>Show done</b></button>'
-    out += near(every)
-    front ??= new Set(all.filter((g) => g.rows.some((r) => ['active', 'ready'].includes(r.status))).map((g) => g.id))
-    for (const g of [...all.filter((g) => front.has(g.id)), ...all.filter((g) => !front.has(g.id))]) {
-      // What he can do, then what is done, then what is locked. The locked ones lie folded in the heading's own line; the done ones too on a small
-      // phone, or when they are hidden and nothing else is there.
-      const by = (...k) => g.rows.filter((r) => k.includes(r.status)), open = unfolded.has(g.id), done = by('done'), locked = by('locked'), away = off.has('done')
-      const fold = away ? done.length === g.rows.length : small()
-      const folded = [...(fold ? done : []), ...locked], seen = [...by('active', 'ready'), ...(away || fold ? [] : done), ...(open ? folded : [])]
-      const says = [fold && done.length && done.length + ' done', locked.length && locked.length + ' locked'].filter(Boolean).join(' · ')
-      out += (says ? '<div class="jl"><h2 class="jh">' + esc(g.name) + '</h2><button class="jf" data-act="m1 unfold ' + g.id + '" aria-expanded="' + open + '" aria-label="' + esc(g.name) + ', ' + says + '"><span>' + says + '</span></button></div>' : '<h2 class="jh">' + esc(g.name) + '</h2>') + seen.map(row).join('')
-    }
+    // An errand he is at is no quest of the list: it stands above it.
+    const on = every.some((r) => r.now) ? null : ctx.doing()
+    if (on) out += '<button class="jr fo doing" data-act="m1 now"><b><span>You’re doing:</span> ' + esc(on.said[0]) + '<small>' + esc(on.said[1]) + '</small></b><span class="e">' + (ctx.near() && on.at ? Math.round(ctx.distance(on.at)) + ' m ' : '') + '›</span></button>'
+    out += every.filter((r) => !away || r.status !== 'done').map(row).join('')
     const jobs = ctx.errands()
-    return out + (jobs ? '<h2 class="jh">Work about town</h2><button class="jdoor" data-act="errands"><span>Errands · ' + jobs + '<small>Stories, odd jobs and contracts, on the map</small></span><span aria-hidden="true">›</span></button>' : '') + roman()
+    return out + (jobs ? '<button class="jdoor" data-act="errands"><span>Errands · ' + jobs + '<small>Stories, odd jobs and contracts, on the map</small></span><span aria-hidden="true">›</span></button>' : '') + roman()
   }
 
   const roman = () => '<p class="jroman">Today is ' + ctx.roman() + '</p>'
@@ -247,11 +239,10 @@ export function journal(ctx) {
       const { off } = read(store)
       only = ''
       if (!off.delete(k)) off.add(k)
-      write(store, off, rows(s, reg).filter((r) => r.status === 'done').map((r) => r.id))
-      unfolded.clear()
+      write(store, off, plain(s, reg, ctx.stories?.() || []).filter((r) => r.status === 'done').map((r) => r.id))
     },
-    fresh: () => ((only = ''), (front = null), unfolded.clear()), // (the page is opened anew)
-    unfold: (id) => unfolded.delete(id) || unfolded.add(id),
+    stories: () => (ctx.stories?.() || []).map((r) => row({ need: '', story: true, ...r })).join(''), // (on the First Day: his one story)
+    fresh: () => ((only = ''), kept.clear()), // (the page is opened anew)
     feudPlace: () => { const m = mission(s); return m && { at: m.site } },
   }
 }

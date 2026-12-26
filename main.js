@@ -8,7 +8,6 @@ import { cinema, flights } from './flyovers.js'
 import { replaceSave } from './game.js'
 import { stageFrame } from './stories/ctx.js'
 import { prepare as prepareWages, playable, reportUnavailable, hasPost } from './stories/old.js'
-import { read as journalSeen } from './journal.js' // (whether he has put the finished ones away)
 import { on as storySwitches } from './stories/switch.js'
 import { opening as openingStory } from './stories/opening.js'
 import { scene, tales, trackedExtra, progressTale, taleStep } from './stories.js'
@@ -1354,7 +1353,7 @@ const feud = campaign(s, { btn, actions, display, close, travel, save, hud, soun
 const legion = legionStage(s, view, { save, hud, notify, sound, close, display, btn, speak, panel, travel }) // M2 hook: travel to the Ara Martis after the drill
 import('./lemures-view.js').then((m) => m.lemuresHook({ s, view, save, hud, notify, sound })) // M1 hook: the Lemures boss (startLemures)
 // M1 hook: quests (quests.js), Commentarii and Papers, the Fasti strip, vows, Athletics.
-const m1 = questsStage(s, view, { told: (skills) => [notices.current, ...notices.waiting].forEach((id) => id?.startsWith('level ') && id.slice(6).split(' ').every((k) => skills.includes(k)) && notices.drop(id)), feud: () => feud.parts(), errands: () => chores, doing: () => (stories?.said ? { said: stories.said, at: stories.goal } : isTracked(s) ? { said: doing(), at: currentGoal() } : null), onPage: () => (docked() ? dockPage : page) === 'Journal', p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))), pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
+const m1 = questsStage(s, view, { told: (skills) => [notices.current, ...notices.waiting].forEach((id) => id?.startsWith('level ') && id.slice(6).split(' ').every((k) => skills.includes(k)) && notices.drop(id)), feud: () => feud.parts(), errands: () => chores, stories: () => stories?.rows(), track: (k) => (act('track ' + k), close()), doing: () => (stories?.said ? { said: stories.said, at: stories.goal } : isTracked(s) ? { said: doing(), at: currentGoal() } : null), onPage: () => (docked() ? dockPage : page) === 'Journal', p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine: () => nearby?.name === 'Temple' || sk.atShrine(), temple: () => nearby?.name === 'Temple', hop: (dest) => (travel(dest), path.length && (Object.assign(p, path.at(-1)), (path = []))), pinMap: (at) => mapAct('questpin', at) }) // M2 hook: vows at arena shrines too; amends at temples
 const sk = skillsStage(s, view, { p, save, hud, notify, sound, close, display, btn, m1, travel, journey: (a, d) => journey(a, d, view.yaw), getPath: () => path, walk: (steps) => (stop(), (path = steps), document.body.classList.add('moving')) }) // M2 hook
 const questArena = arenaStage({ s, p, view, patrol, travel, save, hud, notify, sound, halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // quest arena hook: quest fights on the street's combat (arena.js)
 const sand = sandStage({ s, p, view, patrol, m1, travel, save, hud, notify, sound, audio, act: (k) => act(k), busy: () => !!page || !playing || !!patrol.fighting || !!work || duel.active() || legion.active(), halt: () => (stop(), (path = [])), moving: () => path.length > 0 || steering }) // games
@@ -2016,7 +2015,7 @@ function menu(name, auto = false) {
     const q = m1.journal(!auto), box = docked() ? dockBody : panel, at = journalAt // (journal.js; the errands are on the map, errands.js)
     if (at.key === '') at.y = box.dataset.page === name ? box.scrollTop : 0
     const on = box.contains(document.activeElement) && document.activeElement.dataset.act // (the keyboard stays on the button it pressed)
-    display(name, q.title, q.key ? q.html : (stories?.journal() || '') + q.html + (journalSeen(() => localStorage).off.has('done') ? '' : stories?.journal('done') || ''))
+    display(name, q.title, q.html)
     if (on) box.querySelector('[data-act="' + on + '"]')?.focus({ preventScroll: true })
     // A quest's page opens at its top; back at the list he is where he was.
     if (at.key !== q.key) box.scrollTop = q.key || !auto ? 0 : at.y
@@ -2611,6 +2610,7 @@ function act(value) {
   }
   if (a === 'storyReplay') return stories?.replayStory(k, extra)
   if (a === 'storyContact') return stories?.contact(k)
+  if (a === 'storyTrack') return stories?.track(k)
   if (a === 'storySkip') return stories?.skipStory(k, extra)
   if (a === 'storyStart') return stories?.start(k)
   if (a === 'storyChoice') return stories?.choice(k)
@@ -2638,7 +2638,7 @@ function act(value) {
   if (a === 'advance' && lessonFor(s)) return guideLesson()
   if (a === 'legion' && legion.handle(k)) return // Round 13 legion hook
   if (a === 'circus') return race.act(k) // races
-  if (a === 'm1' && (k === 'follow' || k === 'log' || k === 'golog')) teach('track') // hotfix 20 Dec: the quest log has no Follow for a quest already followed // M1 hook: the First Day's last lesson is following it
+  if (a === 'm1' && ['follow', 'track', 'log', 'golog'].includes(k)) teach('track') // hotfix 20 Dec: the quest log has no Follow for a quest already followed // M1 hook: the First Day's last lesson is following it
   if (a === 'sand') return sand.act(k, extra) // games
   if (chores.act(a, k)) return // errands
   if (m1.act(a, k, extra)) return // M1 hook: quest steps, Journal tabs, papers, vows

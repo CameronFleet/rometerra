@@ -59,7 +59,7 @@ test('a private, already tracked step waits intact until the last lesson', async
   assert.equal(current(s, 'reed'), null)
   assert.equal(skip(s, 'reed', 2).ok, false)
   assert.equal(act(s, 'reed', 'colour', 2, { choice: 'blue' }).ok, false)
-  assert.equal(r.journal(), '')
+  assert.deepEqual(r.rows(), [])
   assert.deepEqual(s, before)
   delete s.intro
   r.frame(.1)

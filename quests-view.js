@@ -505,18 +505,6 @@ export function questsStage(s, view, deps) {
     return true
   }
   // A long Go: walk (the default) or hire a litter for a denarius or two.
-  function offerLitter(q, dest, d) {
-    const fare = litterFare(d)
-    const L = W.litter
-    const can = money(s) >= fare * 16
-    display(
-      'quest',
-      L.title,
-      '<h2>' + esc(dest.name) + ' · ' + Math.round(d) + ' m</h2><p>' + esc(L.text) + '</p>' +
-        actions(btn(L.walk, 'm1 walk ' + q.id, true) + btn(esc(L.hire) + ' · ' + fare + ' d' + (can ? '' : ' · ' + esc(L.broke)), 'm1 litter ' + q.id, false, can)),
-    )
-    return true
-  }
   function goTo(id, litter = false) {
     const step = Q.current(s, id, reg)
     const dest = placeOf(step)
@@ -573,9 +561,6 @@ export function questsStage(s, view, deps) {
     if (step?.type === 'card') return run(q.id)
     const dest = placeOf(step)
     if (!dest) return run(q.id)
-    // A long walk inside the walls: offer a litter (walking stays the default).
-    // M3: a goal in the other place is reached by barge, so no litter from here.
-    if (regionOf(dest) === regionOf(p) && distance(dest, p) > LITTER_FROM && !step.walkIn && !step.carry) return offerLitter(q, dest, distance(dest, p)) // M2: no litter with the Vestals' jar
     goTo(q.id)
     return true
   }
@@ -604,6 +589,13 @@ export function questsStage(s, view, deps) {
       if (!ran && logId === extra && deps.onPage()) menu('Journal', true)
       else if (!ran && q?.side && Q.started(s, extra)) close(), notify(q.name + ' · ' + Q.current(s, extra, reg).hint + '. The way is marked on the map.', 6000)
     }
+    // A tap on its line in the list: he follows it. The pin, the arrow and the metres show the way; the list closes.
+    else if (k === 'track') {
+      if (extra === FEUD) return deps.track('watch'), true
+      const q = reg[extra]
+      if (Q.started(s, extra)) (s.focus = 'q:' + extra), save(), hud(), close()
+      else if (!begin(extra) && Q.started(s, extra)) close(), notify(q.name + ' · ' + Q.current(s, extra, reg).hint + '. The way is marked on the map.', 6000)
+    }
     else if (k === 'walk' || k === 'litter') goTo(extra, k === 'litter')
     else if (handlers[k]) handlers[k](extra)
     else if (k === 'skipgame') {
@@ -622,7 +614,7 @@ export function questsStage(s, view, deps) {
       close()
     } else if (k === 'papers') papersPage()
     else if (k === 'standing') standingPage()
-    else if (k === 'show' || k === 'unfold') {
+    else if (k === 'show') {
       pages[k](extra)
       menu('Journal', true)
     } else if (k === 'log' || k === 'now') {
@@ -839,13 +831,13 @@ export function questsStage(s, view, deps) {
     return out
   }
   // The Quests page: the list, or one quest's own page (journal.js draws both). On the First Day it is his one quest.
-  const pages = questPages({ s, reg, btn, actions, hintOf, placeOf, placeLine, stepLines, advice, beginner: () => beginner(s), roman: () => today().roman, lesson: () => lessonFor(s), feud: deps.feud, errands: () => deps.errands().count(), near: () => deps.errands().near(), doing: () => deps.doing(), distance: (at) => distance(at, p) })
+  const pages = questPages({ s, reg, btn, actions, hintOf, placeOf, placeLine, stepLines, advice, beginner: () => beginner(s), roman: () => today().roman, lesson: () => lessonFor(s), feud: deps.feud, errands: () => deps.errands().count(), near: () => deps.errands().near(), doing: () => deps.doing(), stories: () => deps.stories?.() || [], distance: (at) => distance(at, p) })
   function journal(anew) {
     if (anew) pages.fresh()
     const date = '<small>' + today().english + ' · 49 BC' + (today().rec ? ' · recollection' : '') + '</small>'
     if (logId && !pages.has(logId)) logId = null
     if (logId) return { title: '<button class="jback" data-act="m1 list">' + (beginner(s) ? '‹ Back' : '‹ All quests') + '</button>', html: pages.page(logId), key: logId }
-    return { title: 'Quests ' + date, html: beginner(s) && reg.prologue ? firstDaySection() + pages.roman() : pages.list(), key: '' }
+    return { title: 'Quests ' + date, html: beginner(s) && reg.prologue ? pages.stories() + firstDaySection() + pages.roman() : pages.list(), key: '' }
   }
   // What he has been handed to read, and how he stands with men and gods: opened from Inventory and Skills.
   const papersPage = () => display('papers', 'Papers', papersSection() + actions(btn('Inventory', 'bag')))
