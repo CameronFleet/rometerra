@@ -24,18 +24,19 @@ export function door(ctx,place) {
   const hero = person(root,'hero',-.75,.55), hilarus = guest(root,'hilarus',.95,.2)
   const rex = guest(root,'rex',.15,back-.75), crowd = [['phyllis',.95,-1.45],['varus',-.8,-1.4],['calca',-1.0,-2.3],['nepos',.35,-2.1],['vinnius',1.6,-2.35],['spurius',-.35,-2.8],['pamphilus',.95,-3.0]]
     .map(([id,x,z])=>{ const p = guest(root,id,x,back+z+.4); p.home = [x,back+z+.4]; return p })
-  const spot = shape(root,new CylinderGeometry(.34,.34,.02,24),0xffc859,-.98,.03,.66)
-  spot.material.emissive.setHex(0xa86410)
+  // Two soles inside the ring: this is where he goes.
+  const spot = group(root,-.56,.03,.58)
+  for (const s of [-1,1]) { const m = shape(spot,new CylinderGeometry(.075,.075,.015,16),0x6b3a24,s*.1,0,0); m.scale.z = 1.9 }
   return acts(ctx,'door',view,[
     { name:'bar',pin:()=>at(bar,V(.3,0,.12)),line:'Lift the bar off Clodia’s door.',time:.9,sound:'hit',
       say:['Hilarus','Nine callers. Two hands. Yours.',2] },
     { name:'leaf',pin:()=>at(leaves[1],V(-1.0,1.2,.12)),line:'Pull it open.',time:1.1,sound:'door',
       say:['Rex','Somewhere my brother can’t hear me.',2.2] },
-    { name:'step',pin:()=>[-.98,.1,.66],flat:true,line:'You’re in his way. Step aside.',time:1,sound:'miss' }
+    { name:'step',pin:()=>[-.56,.1,.58],flat:true,line:'You’re in his way. Step aside, into the ring.',time:1,sound:'miss' }
   ],{ who:'Hilarus',opening:['Hilarus','Aquila’s lent you to the garden. I do the door.'],
     draw(n,t) {
       const a = part(n,1), b = part(n,2), c = part(n,3), knock = b<.1 ? Math.max(0,Math.sin(t*7))*Math.max(0,Math.sin(t*1.4)) : 0
-      hero.g.position.set(mix(mix(-.75,-.3,b),-.95,c),0,mix(.45,.72,c))
+      hero.g.position.set(mix(mix(-.75,-.12,b),-.62,c),0,mix(.45,.6,c))
       hero.g.rotation.y = mix(2.75,1.7,c)
       arms(hero,mix(-1.35,-.3,a)-1.0*Math.sin(Math.PI*b),-.3)
       hilarus.g.rotation.y = mix(-2.5,-1.4,b)
