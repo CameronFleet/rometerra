@@ -69,6 +69,9 @@ export function city(host, mount) {
       to = Math.max(to, x)
     }
     for (const [x] of root.userData.subjects || []) (from = Math.min(from, x)), (to = Math.max(to, x))
+    // (Flavia stays in the picture at her own table, also while she says nothing.)
+    const host = step.goal.place === 'forum' && root.children.find(o => o.visible && o.userData.postActor === 'flavia')
+    if (host) (from = Math.min(from, host.position.x)), (to = Math.max(to, host.position.x))
     Object.assign(edges, { from, to })
     return from > to ? null : { x: (from + to) / 2, width: Math.min(widest, Math.max(3.3, to - from + 1.5)) }
   }
@@ -95,7 +98,7 @@ export function city(host, mount) {
       }
     })
     if (step.at === 20) targets.push(root.localToWorld(new T.Vector3(.91, 0, -.42)))
-    const near = portrait && !['baths', 'loom'].includes(step.goal.place) && closer(root, targets, width, [Math.round(span), root.userData.setup].join('/'))
+    const near = portrait && !['baths', 'loom'].includes(step.goal.place) && step.id !== 'run' && closer(root, targets, width, [Math.round(span), root.userData.setup].join('/'))
     if (near) aim.copy(root.localToWorld(new T.Vector3(near.x, y, z)))
     if (near) width = near.width
     const range = width * Math.max(1 / aspect, 1.02) / (2 * Math.tan(49 * Math.PI / 360)) + 1.1
