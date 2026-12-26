@@ -382,7 +382,18 @@ function makeStage() {
   }
 
   const room = fixedParts()
-  const api = { frame, pick, active: () => !!F, start, stop }
+  // The nearest man still up who isn't on the picture (or stands under the buttons): the arrow points to him (main.js guidance).
+  function stray() {
+    if (!F || F.q.status !== 'play' || !card.hidden) return null
+    let best = null
+    for (const f of standing(F.q)) {
+      const [x, y, z] = view.screen(f, 1.1)
+      if (z > 0 && z < 1 && x > 12 && x < innerWidth - 12 && y > 24 && y < innerHeight - 80) continue
+      if (!best || hypot(f.x - p.x, f.z - p.z) < hypot(best.x - p.x, best.z - p.z)) best = f
+    }
+    return best
+  }
+  const api = { frame, pick, active: () => !!F, start, stop, stray }
   globalThis.__arena = {
     start: (id, o = {}) => start(id, { onEnd: (st) => (globalThis.__arena.result = st), ...o }),
     get state() {
