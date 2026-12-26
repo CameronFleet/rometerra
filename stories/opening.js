@@ -12,13 +12,13 @@ export function opening(s, specs) {
     due, live,
     // The opening stays out of every other game: no contact, no pin, nothing loaded.
     specs: () => due() || live() ? specs : specs.filter(q => q !== post),
-    place: post?.places[post.actions[0].goal.place],
+    place: post?.street?.start ?? post?.places[post.actions[0].goal.place],
     get title() {
       if (!live()) return null
       const at = s.receipts.stories.slots.post.data.at ?? 0
       return [post.name, post.actions.find(a => a.at >= at)?.goal.text ?? '']
     },
     // Fetched while the title stands there, so that it begins at once.
-    warm: () => due() || live() ? Promise.all([import('./runtime.js'), post.world()]).catch(() => {}) : null,
+    warm: () => due() || live() ? Promise.all([import('./runtime.js'), post.street || post.world()]).catch(() => {}) : null,
   }
 }

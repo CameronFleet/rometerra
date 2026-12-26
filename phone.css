@@ -702,7 +702,7 @@ body[data-size]:not([data-size='M']) section :is(p, small, b, button.action) {
 #health span {
   position: relative;
 }
-.inside #health {
+body.inside:not([data-street]) #health {
   display: none;
 }
 .duel #health {
@@ -1476,7 +1476,7 @@ section a {
   border: 2px solid #fff489;
   box-shadow: 0 0 4px #ff9a21;
 }
-.inside #radar {
+body.inside:not([data-street]) #radar {
   display: block;
 }
 .inside #chamber {
