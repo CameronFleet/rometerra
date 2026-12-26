@@ -14,7 +14,7 @@ const open = (name,one,two,yaw=0,radius=1.5) => {
 export const places = {
   edge:open('Rufus at the drill field',[-290,-632],[-397,-798]),
   field:open('The file on the Campus',[-300,-640],[-407,-806]),
-  range:open('The straw men',[-336,-664],[-443,-826]),
+  range:open('The straw men',[-336,-664],[-428,-839]),
   altar:open('Altar of Mars',[-230,-162],[-268,-226]),
   pens:open('The voting pens',[-168,-327],[-205,-394],.297),
   path:open('The river path',[-324,-652],[-452,-785],Math.PI/2),
