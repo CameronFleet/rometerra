@@ -18,7 +18,7 @@ const at = (x, z) => (MAP.version === 2 ? { x, z } : nearest({ x: x / 1.25, z: z
 // x, z: where he stands. The bearer who speaks is a step off. The depot across the Tiber is ours (FACTS.md, castraLecticariorum).
 export const STANDS = {
   palatine: { id: 'litters-palatine', name: 'Palatine slope', title: ink2Places['litter-rank'].name, who: 'bithus', x: ink2Places['litter-rank'].x, z: ink2Places['litter-rank'].z },
-  tiber: { id: 'litters-tiber', name: 'Trans Tiberim', title: 'The litters in Trans Tiberim', who: 'dexter', ...at(-448, 269) },
+  tiber: { id: 'litters-tiber', name: 'Trans Tiberim', title: 'The litters in Trans Tiberim', who: 'dexter', ...at(-436, 268) },
 }
 const BEARER = { dx: -1.6, dz: -1.4 }
 // Where they set him down: open ground beside a street, clear of every story's places and every fight (tests/litters.test.js).
