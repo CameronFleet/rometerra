@@ -46,6 +46,7 @@ test('fights: whoever is fought, the red and the gold ring are drawn on the grou
 for (const [u, w] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const h = lift(x + u, z + w); if (h < 0.2 && scene.children[0].position.y < h + 0.05) wrong.push(name + ': the red lies under the footway') }
     near('the red', scene.children[0].position.y + elevation(x, z))
     scene.traverse((m) => m.isMesh && m.frustumCulled && wrong.push(name + ': three may leave the red out'))
+    scene.traverse((m) => m.isMesh && m.renderOrder >= 0 && wrong.push(name + ': a faded house in front hides the red'))
     marks.boom(0)
     marks.open(0)
     marks.frame({ t: 0, foes: [{ i: 0, x, z, hp: 5, open: 900, moves: [] }] })
