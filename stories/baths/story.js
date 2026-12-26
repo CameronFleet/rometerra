@@ -26,7 +26,7 @@ export const story = {
   id:'baths',v:1,
   // Go cuts these two across town. The road stays there for anyone who would rather walk.
   cuts:{ trail:'Wet red towels, all the way to Caracalla’s baths', home:'Back across town with the coin jar' },name:'The Double Toll',
-  start:{contact:'syrus',place:'door',line:'Lost my tunic twice. Paid for it three times.'},
+  start:{contact:'syrus',place:'door',tease:'Lost his tunic twice, paid for it three times.',line:'Lost my tunic twice. Paid for it three times.'},
   actors:{syrus:{name:'Syrus',model:'fuller'}}, places, actions, skip,
   replaces:wages.replaces,wages,convert,
   world:()=>import('./world.js'), revisit:{place:'pegs',load:()=>import('./world.js')},

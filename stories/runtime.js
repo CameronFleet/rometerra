@@ -69,7 +69,7 @@ export function runtime(host, stories, switches = {}) {
     const { g } = person(actor.model || 'porter')
     g.updateMatrix = T.Object3D.prototype.updateMatrix // ground() already includes the street height
     const name = actor.name || spec.name
-    const pin = { ...at, id: 'story:' + spec.id, type: 'quest', name: escape(name), sub: escape(spec.name), act: 'storyContact ' + spec.id }
+    const pin = { ...at, id: 'story:' + spec.id, type: 'quest', name: escape(actor.label || name), sub: escape(spec.name), act: 'storyContact ' + spec.id }
     g.visible = !done && !waiting(s, spec.id)
     if (g.visible) pins.push(pin)
     contacts.push({ spec, at, g, name, pin })
@@ -651,21 +651,28 @@ export function runtime(host, stories, switches = {}) {
     },
     contact, start, advance, tap, press, skipStory, replayStory,
     get skipId() { return skippable(visit?.contact) ? visit.contact.spec.id : null },
-    journal() {
-      return contacts.map(c => {
-        const { spec } = c, { id } = spec
-        if (waiting(s, id)) return ''
-        if (replaying(s) === id) return host.actions(host.btn('Leave replay', 'storyLeave'))
-        let buttons = skippable(c) ? host.btn('Skip ' + escape(spec.name), 'storySkip ' + id) : ''
-        // The way to a story he hasn't finished and isn't in: its contact, as on the map.
-        const open = id !== 'post' && c.g.visible && visit?.contact !== c && !finished(s, id) && !legacy(spec) && !replaying(s)
-        if (open) return '<strong>' + escape(spec.name) + '</strong><p>' + (slot(id) ? 'Started' : 'New story') + ' · ' + escape(c.name) + '</p>' +
-          host.actions(host.btn('Take me there', 'storyContact ' + id, true) + buttons + (canReplay(spec) ? host.btn('Play from the start', 'storyReplay ' + id) : ''))
-        if (!canReplay(spec)) return buttons ? host.actions(buttons) : ''
-        const note = slot(id) ? '' : "<p>New story: you've done the old version. Play from the start to see all of it.</p>"
-        buttons += host.btn('Play from the start', 'storyReplay ' + id)
-        return '<strong>' + escape(spec.name) + '</strong>' + note + host.actions(buttons)
-      }).join('')
+    // One row to a story, all of it one button. The finished ones go under the page's own list.
+    journal(part = 'new') {
+      const row = (name, sub, verb, act, cls = '') => '<button class="ns' + cls + '" data-act="' + act + '"><span><b>' + escape(name) + '</b><small>' + escape(sub) +
+        '</small></span><i aria-hidden="true">' + verb + '</i></button>'
+      let out = ''
+      for (const c of contacts) {
+        const { spec } = c, { id } = spec, done = finished(s, id), going = visit?.contact === c
+        if (waiting(s, id) || done !== (part === 'done') && replaying(s) !== id) continue
+        if (replaying(s) === id) {
+          if (part === 'new') out += row(spec.name, 'You’re playing it again.', 'Leave replay', 'storyLeave')
+          continue
+        }
+        const again = canReplay(spec), begun = !!slot(id) && !done
+        if (done) out += again ? row(spec.name, 'Finished', 'Replay', 'storyReplay ' + id, ' done') : ''
+        else if (!begun && legacy(spec)) out += again ? row(spec.name, "You've done the old version. Play from the start.", 'Replay', 'storyReplay ' + id) : ''
+        else if (id !== 'post' && !going && c.g.visible) out += row(spec.name, begun ? current(s, id)?.goal.text || c.name : spec.start.tease || c.name, 'Go', 'storyContact ' + id)
+        else if (begun) out += '<p class="ns"><span><b>' + escape(spec.name) + '</b><small>You’re doing this now.</small></span></p>'
+        // What else he can do with one he has begun.
+        const more = done ? '' : (skippable(c) ? host.btn('Skip ' + escape(spec.name), 'storySkip ' + id) : '') + (begun && again ? host.btn('Play from the start', 'storyReplay ' + id) : '')
+        if (more) out += '<div class="nsMore">' + more + '</div>'
+      }
+      return out && '<div class="nsAll"><h2 class="jh">' + (part === 'done' ? 'New stories · done' : 'New stories') + '</h2>' + out + '</div>'
     },
     frame(dt) {
       if (graduated() && !visit) resume()
