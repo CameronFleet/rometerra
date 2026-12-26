@@ -470,7 +470,10 @@ hr {
   display: flex;
   gap: 7px;
 }
-.inside :is(#trail, header, #place, #labels, nav, #camera, #radar, #notice) {
+body.inside:not([data-street]) :is(#trail, header, #place, #labels, nav, #camera, #radar, #notice) {
+  display: none;
+}
+body[data-street] #baths {
   display: none;
 }
 #pulse {

@@ -1,0 +1,371 @@
+import * as T from 'three'
+import { person, free } from './parts/props.js'
+import { sites, walkable } from '../world.js'
+import { journey } from '../roads.js'
+const { RingGeometry, Mesh, MeshBasicMaterial, Group } = T
+
+// The shared street player. A story with a street script is played in the real city: its people stand in the street as
+// anybody else does, he walks up to them, taps, and they talk in the city's own speech panel. Nothing here holds the
+// camera, clears the street, hides Lucius or touches the bars. The steps, the pay and the saves stay with the engine:
+// one thing to do (a "beat") may settle several of them, one after another.
+//
+// Script (stories/<id>/street.js):
+//   start    where a new player stands
+//   people   { key: { name, look, size?, city?, stays: (at, flags) => spot | 'with' | 'gone' | null } }
+//   things   { key: { at: {x,z}, parts: [{ draw(group), from?, until?, flame? }] } }
+//   beats    [{ steps, who | thing, verb, goal, say?, near?, buttons?, work?, fight?, after?, proof? }]
+const { hypot, atan2, min, max, exp, sin, PI } = Math
+const gap = (a, b) => hypot(a.x - b.x, a.z - b.z)
+const value = (v, ...args) => typeof v === 'function' ? v(...args) : v
+const SEEN = 80 // they stand there long before he can make them out
+const AWAY = 45 // and nobody goes, or changes places, nearer than this
+
+export function street(script, { p, view, root, ground, host, still = () => false }) {
+  const people = new Map(), things = new Map()
+  const trail = [] // his last footsteps: { x, z, d }
+  let time = 0, state = null, queue = null, ctx = null, step = null, called = '', ring, fighting = false
+  const flags = () => state?.flags || {}
+  const beatOf = id => script.beats.find(b => b.steps.includes(id))
+  const spec = key => script.people[key]
+  const stay = key => value(spec(key).stays, state.at, flags())
+  const open = (x, z) => walkable(Math.round(x), Math.round(z)) && ground(x, z) != null
+
+  // --- where they stand ---------------------------------------------------------------------------------------------
+  function put(key, x, z, yaw = 0) {
+    let a = people.get(key)
+    if (!a) {
+      const fig = person(root, spec(key).look, x, z)
+      if (spec(key).size) fig.g.scale.multiplyScalar(spec(key).size)
+      const shade = new Mesh(new T.CircleGeometry(.55, 16), new MeshBasicMaterial({ color: 0x573325, transparent: true, opacity: .22, depthWrite: false }))
+      shade.rotation.x = -PI / 2
+      shade.position.y = .03
+      fig.g.add(shade)
+      people.set(key, (a = { key, fig, x, z, yaw, seed: people.size * 1.7 }))
+    }
+    Object.assign(a, { x, z, yaw })
+    a.fig.g.position.set(x, ground(x, z) ?? 0, z)
+    a.fig.g.rotation.y = yaw
+    return a
+  }
+  function drop(a) {
+    people.delete(a.key)
+    free(a.fig.g)
+  }
+  const facing = spot => spot.yaw ?? atan2((spot.look?.x ?? p.x) - spot.x, (spot.look?.z ?? p.z) - spot.z)
+  // Behind him on open paving, for somebody who comes along after a reload or a crossing.
+  function behind(i) {
+    const back = (view.faces ?? 0) + PI
+    for (const r of [1.8 + i * .9, 1.4, 2.4]) for (const turn of [0, .5, -.5, 1, -1, 1.5, -1.5]) {
+      const q = { x: p.x + sin(back + turn) * r, z: p.z + Math.cos(back + turn) * r }
+      if (open(q.x, q.z)) return q
+    }
+    return { x: p.x, z: p.z }
+  }
+  function walk(a, to, speed, dt) {
+    const d = gap(a, to)
+    if (d < .03) return false
+    const k = min(1, speed * dt / d)
+    const turn = atan2(to.x - a.x, to.z - a.z) - a.yaw
+    a.x += (to.x - a.x) * k
+    a.z += (to.z - a.z) * k
+    if (d > .12) a.yaw += atan2(sin(turn), Math.cos(turn)) * (1 - exp(-dt * 11))
+    return true
+  }
+  function face(a, to, dt) {
+    const turn = atan2(to.x - a.x, to.z - a.z) - a.yaw
+    a.yaw += atan2(sin(turn), Math.cos(turn)) * (1 - exp(-dt * 7))
+  }
+  function footsteps() {
+    const last = trail.at(-1)
+    if (!last) return void trail.push({ x: p.x, z: p.z, d: 0 })
+    const d = gap(last, p)
+    if (d > 6) { // carried across the river, or put down somewhere
+      trail.length = 0
+      trail.push({ x: p.x, z: p.z, d: 0 })
+      for (const a of people.values()) if (a.with) a.with = null
+      return true
+    }
+    if (d > .2) trail.push({ x: p.x, z: p.z, d: last.d + d })
+    while (trail.length > 2 && trail.at(-1).d - trail[1].d > 34) trail.shift()
+  }
+  function along(at) {
+    let i = trail.length - 1
+    while (i > 0 && trail[i - 1].d > at) i--
+    const b = trail[i], a = trail[i - 1]
+    if (!a || at >= b.d) return b
+    const k = max(0, (at - a.d) / (b.d - a.d || 1))
+    return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k }
+  }
+  // Someone who comes along walks in his footsteps, each a little further back.
+  function company(a, i, dt) {
+    const head = trail.at(-1).d, back = 1.7 + i * 1.05
+    if (a.with == null) {
+      if (gap(a, p) > 26) {
+        const q = behind(i)
+        a.x = q.x, a.z = q.z
+      }
+      let best = Infinity
+      a.with = head - back
+      for (const q of trail) if (gap(a, q) < best) (best = gap(a, q)), (a.with = q.d)
+    }
+    const to = max(a.with, head - back)
+    a.with += min(to - a.with, (2.4 + (to - a.with) * 2.2) * dt)
+    a.with = max(a.with, trail[0].d)
+    const at = along(a.with), d = gap(a, at)
+    if (gap(a, p) < 1.15 && d < 1.2) return false // (never into his heels)
+    return d > .18 && walk(a, at, 2.4 + d * 3.2, dt)
+  }
+  function stands(a, spot, dt) {
+    a.with = null
+    const d = gap(a, spot)
+    if (d < .25) { a.path = null; return false }
+    if (d > 70 || a.path === false) { // too far to go on foot: he changes places when nobody is by
+      if (gap(a, p) > AWAY && gap(spot, p) > AWAY) put(a.key, spot.x, spot.z, facing(spot))
+      return false
+    }
+    a.path ||= journey(a, spot, 0)?.map(({ x, z }) => ({ x, z })) || false
+    if (!a.path) return false
+    while (a.path.length && gap(a, a.path[0]) < .3) a.path.shift()
+    return walk(a, a.path[0] || spot, 3, dt)
+  }
+  // He runs for it, and is only gone once he is out of sight.
+  function flees(a, dt) {
+    if (gap(a, p) > AWAY) return drop(a), true
+    if (!a.path) {
+      for (let i = 0; i < 12 && !a.path?.length; i++) {
+        const way = atan2(a.x - p.x, a.z - p.z) + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * .5
+        const to = { x: Math.round(a.x + sin(way) * 60), z: Math.round(a.z + Math.cos(way) * 60) }
+        if (open(to.x, to.z)) a.path = journey(a, to, 0)?.map(({ x, z }) => ({ x, z }))
+      }
+      a.path ||= []
+    }
+    while (a.path.length && gap(a, a.path[0]) < .3) a.path.shift()
+    return a.path.length ? walk(a, a.path[0], 6.2, dt) : false
+  }
+  function populate(dt) {
+    let i = 0, made = 0
+    for (const key of Object.keys(script.people)) {
+      const q = spec(key)
+      if (q.city) continue
+      const want = state.done && people.has(key) ? people.get(key).last : stay(key)
+      let a = people.get(key)
+      if (!want) { if (a && gap(a, p) > AWAY) drop(a); continue }
+      if (!a) {
+        if (want === 'gone' || state.done || made) continue
+        const spot = want === 'with' ? behind(i) : want
+        if (gap(spot, p) > SEEN) continue
+        a = put(key, spot.x, spot.z, facing(spot))
+        made++ // one a frame: nobody costs him a stutter
+      }
+      a.last = want
+      if (a.fight) { a.fig.g.visible = false; continue }
+      a.fig.g.visible = true
+      if (state.done && gap(a, p) > AWAY * 1.4) { drop(a); continue }
+      let moving
+      if (want === 'gone') { moving = flees(a, dt); if (!people.has(key)) continue }
+      else if (want === 'with' && !state.done) moving = company(a, i, dt)
+      else moving = want === 'with' ? false : stands(a, want, dt)
+      if (want === 'with') i++
+      if (!moving && want !== 'gone' && gap(a, p) < 7) face(a, p, dt)
+      const y = ground(a.x, a.z)
+      a.fig.g.position.set(a.x, y ?? a.fig.g.position.y, a.z)
+      a.fig.g.rotation.y = a.yaw
+      a.fig.move((still() ? 0 : time) + a.seed, dt, moving)
+    }
+  }
+  // --- things to lay a hand on -------------------------------------------------------------------------------------
+  function furnish() {
+    for (const [key, q] of Object.entries(script.things || {})) {
+      let t = things.get(key)
+      if (!q.parts) continue
+      if (!t) {
+        if (state.done || gap(q.at, p) > SEEN) continue
+        const g = new Group()
+        g.name = 'street:' + key
+        g.position.set(q.at.x, ground(q.at.x, q.at.z) ?? 0, q.at.z)
+        g.rotation.y = q.at.yaw || 0
+        t = { g, parts: q.parts.map(part => {
+          const o = new Group()
+          part.draw(o)
+          g.add(o)
+          return { ...part, o }
+        }) }
+        root.add(g)
+        things.set(key, t)
+      } else if (state.done && gap(q.at, p) > AWAY * 1.4) {
+        free(t.g)
+        things.delete(key)
+        continue
+      }
+      for (const part of t.parts) {
+        part.o.visible = state.at >= (part.from ?? 0) && state.at < (part.until ?? Infinity)
+        if (part.flame && !still()) part.o.scale.set(1, 1 + .13 * sin(time * 11 + q.at.x), 1)
+      }
+    }
+    const beat = step && beatOf(step.id), at = beat?.thing && !fighting && !state.done && goal()
+    if (!at) { if (ring) ring.visible = false; return }
+    if (!ring) {
+      ring = new Mesh(new RingGeometry(.62, .8, 32), new MeshBasicMaterial({ color: 0xffc64a, transparent: true, opacity: .85, depthWrite: false }))
+      ring.rotation.x = -PI / 2
+      root.add(ring)
+    }
+    ring.visible = gap(at, p) < 40
+    ring.position.set(at.x, (ground(at.x, at.z) ?? 0) + .07, at.z)
+    if (!still()) ring.scale.setScalar(1 + .06 * sin(time * 3.2))
+  }
+  // --- the thing to do now -----------------------------------------------------------------------------------------
+  function spotOf(key) {
+    const q = spec(key)
+    if (!q) return null
+    if (q.city) return { x: sites[q.city].x, z: sites[q.city].z, site: q.city }
+    const a = people.get(key)
+    if (a) return { x: a.x, z: a.z }
+    const s = state && stay(key)
+    return s && typeof s === 'object' ? { x: s.x, z: s.z } : null
+  }
+  const named = name => Object.keys(script.people).find(k => spec(k).name === name && (people.has(k) || spec(k).city))
+  function goal() {
+    const beat = step && beatOf(step.id)
+    if (!beat) return null
+    const at = beat.who ? spotOf(beat.who) : script.things[beat.thing].at
+    const name = beat.who ? spec(beat.who).name : beat.place || ''
+    return { x: at?.x ?? p.x, z: at?.z ?? p.z, name: beat.place || name, radius: beat.thing ? script.things[beat.thing].reach ?? 1.6 : 1.7, type: 'talk' }
+  }
+  // Where he stops: a step short of whoever he talks to, on the side he comes from; on the ring itself where something stands behind it.
+  function approach() {
+    const beat = step && beatOf(step.id), at = goal()
+    if (!at) return null
+    const { radius, name } = at, thing = beat.thing && script.things[beat.thing]
+    if (thing?.face && !thing.parts || beat.who && spec(beat.who).city) return at
+    const way = atan2(p.x - at.x, p.z - at.z), r = beat.who ? 1.7 : 1.15
+    for (let i = 0; i < 16; i++) {
+      const a = way + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * PI / 8
+      const q = { x: at.x + sin(a) * r, z: at.z + Math.cos(a) * r }
+      if (open(q.x, q.z)) return { ...q, radius, name }
+    }
+    return at
+  }
+  // Settle the steps of a beat in their order. Each one mounts the next, which comes back here.
+  function drain() {
+    if (!queue || !ctx) return false
+    const at = queue.beat.steps.indexOf(step?.id)
+    if (at < 0) return false
+    const { beat, key } = queue
+    const proof = value(beat.proof?.[step.id], key, ctx, flags()) || {}
+    const now = step
+    if (!ctx.commit(now.id, { worked: true, ...proof })?.ok && step === now) {
+      queue = null
+      host.notify('That didn’t take. Try again.')
+    }
+    return true
+  }
+  function settle(beat, key) {
+    queue = { beat, key }
+    drain()
+    queue = null
+    const rows = value(beat.after, key, flags())
+    if (rows?.length) {
+      if (beat.aloud) host.notify(rows[0].join(' · '), 6000)
+      else return speech(beat, rows, [['Continue', 'close']], () => beat.on && go())
+    }
+    if (beat.on) go()
+  }
+  function speech(beat, rows, buttons, done) {
+    host.speech(rows, { name: spec(beat.who)?.name || rows.find(r => r[0] !== 'Lucius')?.[0], title: script.name, buttons, done })
+  }
+  function labour(beat) {
+    host.work({ ...goal(), label: beat.work.label, seconds: beat.work.seconds, done: () => settle(beat) })
+  }
+  function battle(beat) {
+    const a = people.get(beat.who)
+    if (!a || fighting) return
+    fighting = true
+    a.fight = true
+    const back = () => { a.fight = false; fighting = false }
+    const ok = ctx.fight(value(beat.fight, flags()), { retry: false, quiet: true, title: beat.goal, start: beat.start, spots: [{ x: a.x, z: a.z }],
+      onEnd(status, stats, _, men) {
+        back()
+        if (men?.[0]) Object.assign(a, men[0], { path: null })
+        if (status === 'won') return settle(beat, stats)
+        host.notify(value(beat.lost, status), 6000)
+      } })
+    if (!ok) back()
+  }
+  function go() {
+    const beat = step && beatOf(step.id)
+    if (!beat || fighting) return false
+    if (gap(goal(), p) > goal().radius + 1.5) return false
+    if (beat.fight) return battle(beat), true
+    const rows = value(beat.say, flags(), ctx)
+    if (rows?.length) {
+      const buttons = value(beat.buttons, flags(), ctx) || [['Continue', 'on']]
+      speech(beat, rows, buttons, key => beat.work ? labour(beat) : settle(beat, key))
+    } else labour(beat)
+    return true
+  }
+  function shout() {
+    const beat = step && beatOf(step.id)
+    if (!beat?.near || called === beat.steps[0] || gap(goal(), p) > (beat.within ?? 15)) return
+    called = beat.steps[0]
+    host.notify(value(beat.near, flags()).join(' · '), 6000)
+  }
+  return {
+    script, goal, go, approach,
+    // Where the step is to be done; asked before it is entered.
+    at(next, seen) {
+      step = next
+      state = seen
+      return goal()
+    },
+    get beat() { return step && beatOf(step.id) },
+    get fighting() { return fighting },
+    // The engine's step he is on. No world is built or thrown away between two of them.
+    enter(next, visit, seen) {
+      step = next
+      ctx = visit
+      state = seen
+      if (queue) drain()
+      else if (beatOf(step.id)?.first === step.id) { // (a step that was only a film)
+        queue = { beat: { steps: [step.id] } }
+        drain()
+        queue = null
+      }
+    },
+    leave() { ctx = step = null; if (fighting) for (const a of people.values()) a.fight = false; fighting = false },
+    finish(at) { if (state) state = { ...state, at, done: true }; step = ctx = null },
+    know(seen) { state = seen },
+    spot(name) { const k = named(name); return k ? spotOf(k) : null },
+    who(site) { const b = step && beatOf(step.id); return !!b?.who && spec(b.who).city === site },
+    touched(x, y) {
+      const beat = step && beatOf(step.id)
+      if (!beat || fighting) return false
+      const at = goal()
+      if (gap(at, p) > 40) return false
+      for (const up of beat.who ? [1.5, .9, .3] : [.8, .2]) {
+        const [u, v, depth] = view.screen(at, up)
+        if (depth > 0 && depth < 1 && hypot(x - u, y - v) < 34) return true
+      }
+      return false
+    },
+    tick(dt) {
+      if (!state) return
+      time += dt
+      footsteps()
+      populate(dt)
+      furnish()
+      if (step) shout()
+    },
+    clear() {
+      for (const a of [...people.values()]) drop(a)
+      for (const t of things.values()) free(t.g)
+      if (ring) (ring.geometry.dispose(), ring.material.dispose(), ring.removeFromParent())
+      ring = null
+      things.clear()
+      trail.length = 0
+      step = ctx = state = queue = null
+    },
+    dispose() {}, // (a step ends; the people stay)
+    get empty() { return !people.size && !things.size },
+    get cast() { return [...people.values()].map(a => ({ key: a.key, x: a.x, z: a.z, shown: a.fig.g.visible })) },
+  }
+}

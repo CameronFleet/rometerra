@@ -751,7 +751,12 @@ export function* createView(canvas, state) {
     return a
   }
   // Where someone of a place stands now, and whether they are drawn.
+  let story = null // stories/street.js: where the people of a story stand just now, by the name they speak under
   function castNow(at, key) {
+    if (at === 'story') {
+      const q = story?.(key)
+      return q ? { ...q, shown: true } : null
+    }
     const q = castSpot(at, key)
     if (!q) return null
     if (q.look) {
@@ -765,7 +770,7 @@ export function* createView(canvas, state) {
   function frameTalk(n, p = here, name = undefined) {
     const at = idOf(n)
     if (!at) return false
-    const key = name === undefined ? undefined : speakerKey(name)
+    const key = name === undefined ? undefined : at !== 'story' ? speakerKey(name) : name === 'Lucius' || name === 'History' ? null : name
     const same = duo?.at === at && Math.hypot(p.x - duo.px, p.z - duo.pz) < 0.6
     if (key === null && (same || talkShot)) return true
     for (const q of standInsAt(at)) if (q.near) standNear(q.look, p, at)
@@ -2262,6 +2267,7 @@ export function* createView(canvas, state) {
     mood, // M1 hook: city mood (ink-view.js)
     light: (name) => lights.set(name), // M1 (F4): 'dusk' | 'night' | 'day'
     frameTalk, // M1 (F4): frame Lucius and the person he talks to (indoors, and since 21 Dec in the street)
+    storyCast: (fn) => (story = fn),
     standIns, // the speakers of a step who have no other figure
     castAt: castNow, // tests/fix-camera.js: where someone of a place stands, and whether they are drawn
     get lightLook() {

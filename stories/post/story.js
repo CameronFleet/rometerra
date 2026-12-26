@@ -2,6 +2,8 @@ import { sites, venues } from '../../world.js'
 import { actions as route, exit, access } from './rules.js'
 import { convert } from './convert.js'
 import { approach } from './thresholds.js'
+import { street } from '../switch.js'
+import { script } from './street.js'
 
 const actors = {
   flavia: { name: 'Flavia', model: 'flavia', look: 'flavia' }, murrius: { name: 'Murrius', look: 'veteran' },
@@ -49,6 +51,7 @@ export const story = {
   start: { contact: 'flavia', place: 'flavia' }, actors, places, actions,
   replaces: ['prologue'], convert, skip,
   world: () => import('./world.js'),
-  files: ['story.js', 'convert.js', 'wages.js', 'practice.js', 'thresholds.js', 'rules.js', 'fights/first.js', 'fights/view.js', 'city.js', 'sight.js', 'hands.js', 'props.js', 'places.js', 'escort.js', 'world.js', 'scenes/door.js', 'scenes/round.js',
+  ...(street.post && { street: script }),
+  files: ['story.js', 'street.js', 'convert.js', 'wages.js', 'practice.js', 'thresholds.js', 'rules.js', 'fights/first.js', 'fights/view.js', 'city.js', 'sight.js', 'hands.js', 'props.js', 'places.js', 'escort.js', 'world.js', 'scenes/door.js', 'scenes/round.js',
     'scenes/family.js', 'scenes/household.js', 'scenes/stairs.js', 'scenes/shelter.js'].map(f => 'stories/post/' + f),
 }
