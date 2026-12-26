@@ -1,8 +1,8 @@
 // Changes exist only in the bytes served on this ephemeral loopback port.
 // Fail a preflight if the frozen driver and game drift apart.
 import {saturn} from './saturn.mjs'
-import {post,wall,water,baths,widow,beans,jupiter,horse,hands,feud,guide} from './drivers.mjs'
-export const adapters={saturn,post,wall,water,baths,widow,beans,jupiter,horse,hands,feud}
+import {post,wall,water,baths,widow,beans,jupiter,horse,hands,feud,breakfast,guide} from './drivers.mjs'
+export const adapters={saturn,post,wall,water,baths,widow,beans,jupiter,horse,hands,feud,breakfast}
 export function fixture(file,bytes,id) {
   if (!file.endsWith('.js')) return bytes
   let s=String(bytes)

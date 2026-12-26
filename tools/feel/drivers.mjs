@@ -332,3 +332,29 @@ export const feud={
     return p?g.select({[key]:p}):g.wait
   }
 }
+
+export const breakfast={
+  follow:true,
+  rest:'lift', // (two long fights follow)
+  seed({x,z}){
+    const s=doorsSave({x,z})
+    for (const k of ['morning-call','bearers']) delete s.quests[k]
+    delete s.intro
+    s.xp.Brawling=xpFor(12)
+    s.bag.bread=3
+    return s
+  },
+  ready:(w,v)=>!!(w?.game || w?.targets?.[w.expected]),
+  decide:(w,v,second,g)=>{
+    if (v.ring) {
+      const d=w.decision
+      return d?.kind==='walk'?{...d,kind:'dodge',ground:true}:d||g.wait
+    }
+    // In the garden the other answer is another doorway, one turn of the picture at a time.
+    const door=second && {calca:'hall',spurius:'dining'}[w.guest]
+    const other={private:'table',aloud:'private',oratory:'scribing'}
+    const key=door ? w.toward(door) : second && !w.guest && other[w.expected] || w.expected
+    const p=w.targets?.[key]
+    return p?g.select({[key]:p}):g.wait
+  }
+}
