@@ -22,12 +22,13 @@ export function encounter({ event = 'bout', kit, riveted, phase = 0, random, onP
   const style = ['gaul','blade'].includes(kit) ? 'gaul' : 'samnite'
   const only = school ? 'longchop' : event === 'bis' ? 'shove' : 'leap'
   const name = main || school ? 'Segomar' : event === 'bis' ? 'Bis' : 'Rusticus'
-  const limit = main ? 250000 : school ? 85000 : 60000
+  // Long enough for all three guards, short enough for a story: about 75 seconds to win the bout, 40 the lesson.
+  const limit = main ? 120000 : 60000
   const me = { x:-1.75,z:0.5 }
   const radius = main ? 12 : 8
   const open = (x,z) => onSand(x,z,2) && Math.hypot(x,z) <= radius
   const opponent = { ...man('partner',name,event==='bis' ? 'samnite' : 'gaul'), moves:[main ? sets[0][0] : only],
-    hit:3, speed:5, first:2200, every:[3450,4150], max:main ? 535 : school ? 200 : 155 }
+    hit:3, speed:5, first:2200, every:[3450,4150], max:main ? 195 : school ? 108 : 155 }
   const b = createBout({ man:opponent, style, centre:{x:0,z:0}, open, spot:{x:1.75,z:-0.5},
     random, patient:true, plain:true, crowd:false, slow:1.12, bite:main ? 0.155 : 0.13 })
   const { q } = b, f = foeOf(b)
