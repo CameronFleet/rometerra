@@ -92,8 +92,15 @@ export function contest(ctx,id) {
     const live = q.foes.filter(f=>f.hp>0), foe = live[0] || q.foes[0]
     if (red!==warning) { warning = red; escape = red && refuge(id,q,me,ref) }
     // Swing round slowly until the two stand side by side. Hold still in the red.
-    const flat = -Math.atan((foe.z-me.z)/((foe.x-me.x)||.01)), near = flat+Math.PI*Math.round((side-flat)/Math.PI)
-    const turn = red && frame ? frame[4] : Math.max(side-.75,Math.min(side+.75,near))
+    const flat = -Math.atan((foe.z-me.z)/((foe.x-me.x)||.01)), straight = flat+Math.PI*Math.round((side-flat)/Math.PI)
+    // The brothers' litter would hide right behind Tall: turn a little further, so that it
+    // shows on Lucius's side of him.
+    let near = straight
+    if (ref?.carried) {
+      const [tall,short] = q.foes, shows = a=>((short.x-tall.x)*Math.cos(a)-(short.z-tall.z)*Math.sin(a))*Math.sign((me.x-tall.x)*Math.cos(a)-(me.z-tall.z)*Math.sin(a))
+      near += shows(straight+.6)>shows(straight-.6) ? .6 : -.6
+    }
+    const turn = red && frame ? frame[4] : Math.max(side-.95,Math.min(side+.95,near))
     const pts = [me,foe,...(ref?.carried ? [q.foes[1]] : live.filter(f=>f!==foe && f.tele)),escape,part?.game && sensible(id,part.game,ref)?.walk].filter(Boolean)
     const swing = frame ? frame[4] : turn, c = Math.cos(swing), s = Math.sin(swing)
     const span = f=>{ const v = pts.map(f), a = Math.min(...v), b = Math.max(...v); return [(a+b)/2,b-a] }
