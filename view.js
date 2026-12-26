@@ -32,7 +32,7 @@ import { peopleView } from './routines-view.js' // the people of the baths: they
 import { groundOf } from './routines-lot.js'
 import { living } from './living.js'
 import { seatedView } from './seated.js' // the listeners in two theatres
-import { bathOrigin, sites, turf, walkable, shops, landmarkCells } from './world.js'
+import { bathOrigin, sites, turf, walkable, shops, landmarkCells, vacated } from './world.js'
 import { yardCells } from './yards.js'
 import { shrines } from './monuments.js'
 import { toLocal } from './streetplan.js'
@@ -183,7 +183,7 @@ export function* createView(canvas, state) {
   const lights = lighting({ scene, sun, hemi, heaven }) // M1 (F4): dusk and night looks for quest steps (lighting.js)
   yield
   let { cut, actors, picks, life, watch } = yield* citySteps(rome) // M3: cut, actors and picks are swapped in a region
-  for (const list of [yardCells, landmarkCells]) list.clear() // the trees are planted: nothing asks again
+  for (const list of [yardCells, vacated, landmarkCells]) list.clear() // the trees are planted: nothing asks again
   // Round 14: paved, named Roman streets and the traffic on them.
   // (On the bigger map the footway is carried to the house fronts.)
   const fronts = PLAN ? frontsOf(homes) : []

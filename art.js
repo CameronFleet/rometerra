@@ -33,7 +33,7 @@ import * as bench from './dense.js'
 import { bakedPiece } from './stream-baked.js'
 import { things, STREET_FOUNTAIN } from './marks.js'
 import { shrines as compita, draw as drawShrine } from './compita.js'
-import { bathOrigin, objects, sites, walkable, venues, zones, shopAt, nearStreet, hiddenRamparts, gateSites, gateWalls, blockProp, freeLot, atWorkshop } from './world.js'
+import { bathOrigin, objects, sites, walkable as openGround, venues, zones, shopAt, nearStreet, hiddenRamparts, gateSites, gateWalls, blockProp, freeLot, atWorkshop, wasStall } from './world.js'
 import { roomAt } from './camera.js'
 import { viae, roadwayAt } from './viae.js'
 import { padAt } from './junctions.js'
@@ -465,6 +465,8 @@ function ashlar(m) {
   m.material = ashlarMat
   return m
 }
+// Open ground, but not where a stall of yards.js stood that has gone: what is placed here keeps its place.
+const walkable = (x, z) => openGround(x, z) && !wasStall(x, z)
 export const freed = [] // [from, before]: numbers kept free for figures that aren't built any more (their baked pieces lie unused)
 const passed = () => freed.push([pieces, ++pieces]) // (a kit draws this one)
 let pieces = 0 // the city's meshes are numbered as they are built, for the baked ones (stream-baked.js)
