@@ -5,9 +5,9 @@ export const red = 0xb3312b, gold = 0xf2b84b, oak = 0x74452a, linen = 0xf6e3b4, 
 export const clay = 0xb5653a, dark = 0x2a1c22, skin = 0xc98259
 
 const models = { rex:'rex',phyllis:'nia',varus:'veteran',calca:'eques',nepos:'citizen',vinnius:'gaius',eros:'scribe',
-  pamphilus:'fuller',spurius:'titus',hilarus:'hilarus',vettia:'livia',bithus:'porter',sextus:'murrius',cook:'fuller' }
+  pamphilus:'fuller',spurius:'titus',hilarus:'hilarus',vettia:'livia',bithus:'porter',mate:'runner',second:'hilarus',sextus:'murrius',cook:'fuller' }
 export const names = { rex:'Rex',phyllis:'Phyllis',varus:'Varus',calca:'Calca',nepos:'Nepos',vinnius:'Vinnius',eros:'Eros',
-  pamphilus:'Pamphilus',spurius:'Spurius',hilarus:'Hilarus',vettia:'Vettia',bithus:'Bithus',sextus:'Sextus',cook:'Cook' }
+  pamphilus:'Pamphilus',spurius:'Spurius',hilarus:'Hilarus',vettia:'Vettia',bithus:'Bithus',mate:'Bearer',second:'Second bearer',sextus:'Sextus',cook:'Cook' }
 
 // Large eyes that move before the head does. They are what this story is read from.
 export function eyes(rig) {
@@ -37,6 +37,11 @@ export function guest(parent,id,x=0,z=0) {
     rig.stick = stick
   }
   if (id==='calca') box(rig.g,red,0,1.05,.36,.16,.9,.05).rotation.z = -.5
+  // The men who carry litters wear a thick pad on the shoulder.
+  if (['bithus','mate','second'].includes(id)) for (const s of [-1,1]) {
+    const pad = shape(rig.g,new SphereGeometry(.15,10,7),0xb3312b,s*.36,1.42,0)
+    pad.scale.set(1.1,.5,1.25)
+  }
   if (id==='nepos' || id==='eros') {
     rig.roll = scroll(rig.g)
     rig.roll.position.set(.12,1.12,.47)

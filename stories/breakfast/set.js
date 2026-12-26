@@ -24,7 +24,8 @@ export function frame(ctx,at,{ clear=4.4,lift=.07,turns=[0,1,-1,2,-2,3,-3,4] } =
   const view = { root,work:root,lens,project:p=>project(lens,p) }
   let settled = false, late = .45, size, last
   function aim(turn) {
-    const { x,y,z,w,h,eye } = last, [W,H] = viewport()
+    const { x,z,w,h,eye } = last, [W,H] = viewport(), y = last.y-(W>H ? .33 : 0)
+    // (A tall phone shows less bare floor if it looks a little higher.)
     root.rotation.y = turn
     root.updateMatrixWorld(true)
     const target = V(x,y,z), span = Math.max(h,w*H/W)
