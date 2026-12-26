@@ -3,6 +3,7 @@ export const street = {
   post: true,
   breakfast: true,
   water: true,
+  horse: true,
 }
 export const on = {
   post: true,

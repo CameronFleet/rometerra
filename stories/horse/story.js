@@ -3,6 +3,8 @@ import { great, without } from '../../great.js'
 import { actions, skip } from './rules.js'
 import { convert } from './convert.js'
 import * as wages from './wages.js'
+import { street } from '../switch.js'
+import { script } from './street.js'
 
 const house = great['house-cicero']
 export const large = !!house
@@ -37,6 +39,7 @@ export const story = {
   start:{ contact:'rufus',place:'edge',tease:'One groom missing, one shield short.',line:'Find my groom and I can give you a fresh horse.' },
   actors:{ rufus:{ name:'Rufus',label:'Rufus at the drill field',model:'rufus' } }, places, actions, skip,
   replaces:wages.replaces,wages,convert,
+  ...(street.horse && { street: script }),
   world:()=>import('./world.js'), revisit:{ place:'edge',load:()=>import('./world.js') },
-  files:['story','rules','convert','wages','world','set','cast','drill','roof','groom','hall','road','fights','bouts','ending'].map(k=>'stories/horse/'+k+'.js')
+  files:['story','street','rules','convert','wages','world','set','cast','drill','roof','groom','hall','road','fights','bouts','ending'].map(k=>'stories/horse/'+k+'.js')
 }
