@@ -30,6 +30,8 @@ const spec = { ...(registered.find(q => q.id === 'post') ?? registerStory(story)
 
 const routes = [[0,390], [0,844], [0,1280], [4,1280], [9,1280], [11,1280], [0,390,true], [0,844,true], [0,1280,true]]
 for (const [old, width, feel] of routes) test('real runtime, walking, projected shots and receipts · lesson ' + old + ' at ' + width + (feel ? ' · feel' : ''), async t => {
+  // The same dice every time: about once in fifty runs the test's own Lucius lost the first fight.
+  t.mock.method(Math, 'random', seeded(7 + old + width))
   globalThis.innerWidth = width
   const height = globalThis.innerHeight = width === 390 ? 844 : width === 844 ? 390 : 800
   const camera = new T.PerspectiveCamera(34, width / height, .085, 382)
