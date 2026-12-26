@@ -1345,8 +1345,8 @@ if (GROUND) {
 }
 // What was closed after the ground was worked out, and before the streets are linked: linkSteps() counts it as open, so what
 // is set down on it changes no route (blockProp).
-let later = [...closed]
-const shutCell = (k) => { cells[k] = 0; later?.push(k) }
+let later = [...closed], bare = true // (bare: nothing has been set down yet)
+const shutCell = (k) => { bare = false; cells[k] = 0; later?.push(k) }
 // Water he is swimming in (bathe.js): open(x, z) while he is, or null. Nobody else ever walks there.
 export const flood = { open: null }
 // M3: ground outside the walls (regions.js) has its own grid; the city's is unchanged.
@@ -1589,8 +1589,9 @@ if (!GROUND) {
   const connected = street.costs
   for (let i = 0; i < cells.length; i++) if (cells[i] && !connected[pieceAt(i)]) closed.push(i), (cells[i] = 0)
 }
-// The ground as it is now, for the file (tools/ground-file.js; ground-cells.js says what the numbers mean). To be asked before anything is set down on it.
+// The ground as it is now, for the file (tools/ground-file.js; ground-cells.js says what the numbers mean). Only before anything is set down on it.
 export function groundCells() {
+  if (!bare) throw new Error('something stands on the ground already: that is no longer the bare city')
   const out = Uint8Array.from(cells, (v, k) => (v ? 1 : (only[k >> 3] >> (k & 7)) % 2 ? 2 : 0))
   for (const k of closed) out[k] = 3
   return out

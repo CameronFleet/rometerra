@@ -22,6 +22,7 @@ test('the same ground, before and after things are set down', () => {
   assert.deepEqual(A.seal(), B.seal())
   assert.equal(differ(), 0)
 })
+test('the file is only ever made of the bare city', () => assert.throws(() => A.groundCells(), /stands on the ground already/))
 test('the same ways through it, asked for while the streets are only half linked', () => {
   const steps = B.linkSteps()
   for (let i = 0; i < 9; i++) assert.equal(steps.next().value, 'pause')
