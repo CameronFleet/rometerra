@@ -97,7 +97,7 @@ export function passersBy(scene, { defines = {}, lift = { value: 0 }, most = 72,
   const kinds = {}
   const add = (name, d, max, how = {}) => {
     let own = null
-    // (its shape is made the first time one of them is about: not all at the start)
+    // (its shape is made while the game loads, one at a step (ready), or else the first time one of them is about)
     const make = () => {
       const g = passerShape(d, how), m = new T.InstancedMesh(g, skin, max)
       own = {}
@@ -111,6 +111,12 @@ export function passersBy(scene, { defines = {}, lift = { value: 0 }, most = 72,
     }
     kinds[name] = {
       name, d, n: 0, max, m: null,
+      ready() {
+        if (this.m) return
+        this.m = make()
+        this.m.count = 0
+        this.m.visible = false
+      },
       put(matrix, look, legs, bob, armR, armL, lean = 0, turned = 0) {
         if (this.n >= max) return
         this.m ||= make()

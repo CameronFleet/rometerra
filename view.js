@@ -28,6 +28,7 @@ import { updateGreats, greatsReady, roomsReady, castGreats, roomLight, greatStat
 relief()
 import * as T from 'three'
 import { brokenShaders, readiness } from './ready.js'
+import { firstLook, letGo, shadersBuilt, wanted } from './first-look.js'
 import { figureKinds, tableaux, vaults, citySteps, person, purse, spot, boats, balneum } from './art.js'
 import { peopleView } from './routines-view.js' // the people of the baths: they swim, play and walk about
 import { groundOf } from './routines-lot.js'
@@ -141,7 +142,8 @@ export function* createView(canvas, state) {
   if (unseen) document.body.classList.add('unseen')
   const phone = innerWidth < 720
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
-  renderer.debug.checkShaderErrors = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) // (it asks for four reports on each new shader, and Chrome waits for each)
+  // (Off here too for measuring: window.__romeShaderReports = false, set before the game starts.)
+  renderer.debug.checkShaderErrors = globalThis.__romeShaderReports !== false && /^(127\.0\.0\.1|localhost)$/.test(location.hostname) // (it asks for four reports on each new shader, and Chrome waits for each)
   renderer.localClippingEnabled = true
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
@@ -2053,7 +2055,7 @@ export function* createView(canvas, state) {
     bake()
     warm.step(scene, camera)
     renderer.render(scene, camera)
-    if (!checked) (checked = true), renderer.debug.checkShaderErrors || brokenShaders(renderer)
+    if (!checked) (checked = true), letGo(), renderer.debug.checkShaderErrors || brokenShaders(renderer)
     drawnCamera = camera
     if (!region) keep.update(p, camera, spread + sight.reach + 200 * airing) // what is far behind him leaves the GPU (thrift.js)
   }
@@ -2345,6 +2347,24 @@ export function* createView(canvas, state) {
       if (!stream) return void plainly(at, 1e9)
       while (!stream.approach(at, 10, true)) yield
     },
+    // The first picture's shapes and shaders, in portions, before it is drawn (first-look.js).
+    *ready(at) {
+      if (region) return
+      const hidden = cut.filter((o) => !o.g.visible && !o.indoor)
+      const show = (on) => { for (const o of hidden) o.g.visible = on; castLandmarks(on), castGreats(on) } // (as bake() has them)
+      let list
+      show(true)
+      try {
+        scene.updateMatrixWorld()
+        sun.shadow.updateMatrices(sun)
+        list = wanted(rome, { sun: sun.shadow.getFrustum(), at, sight: scene.fog.far })
+      } finally {
+        show(false)
+      }
+      yield
+      yield* firstLook({ renderer, scene, camera: skyward, list, shaders: warm.ask(scene, skyward) })
+    },
+    shadersBuilt: () => shadersBuilt(renderer),
     add, // M3: (object, position?) into the world there, or the present one; never view.scene.add
     rootAt, // M3: (position?) -> that world's root group, or null while it is not built
     marks, // M3: a group that goes with him, for the marks of a fight
