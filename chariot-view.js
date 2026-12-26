@@ -496,7 +496,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
         const X = x + cos(yaw) * u + sin(yaw) * z1, Z = z - sin(yaw) * u + cos(yaw) * z1
         const rise = up * 0.09 * max(0, sin(f * 2 * PI + 0.6)), tired = q.state === 'drive' ? (q.blown ? 1 : clamp((0.25 - q.breath) * 3)) : 0, pitch = up * ((0.075 - 0.03 * tired) * sin(f * 2 * PI) - gather * 0.09) + (q.v < 0.6 ? 0.035 * sin(clockT * 1.7 + i * 1.9 + a.legs[i] * 9) : 0) + up * ( stretch * 0.05 + tired * (0.1 + 0.05 * sin(clockT * 9 + i)))
         pose(M, X, FLOOR + rise, Z, turn, pitch, q.lean * 0.05)
-        const drawn = guest && mineToo && !i && guest.horse({ x: X, y: FLOOR + rise, z: Z, yaw: turn, v: q.v, q }, dt)
+        const drawn = guest && mineToo && i === 3 && guest.horse({ x: X, y: FLOOR + rise, z: Z, yaw: turn, v: q.v, q }, dt)
         if (!drawn) put1('horse', COATS[q.colour][i]), put1('horseDyed', cloth)
         const stamp = q.v < 0.6 && sin(clockT * 1.3 + i * 2.1 + a.legs[i] * 40) > 0.72, k = q.v < 0.6 ? (stamp ? (floor(clockT * 7) % 2 ? 1 : 7) : 7) : ((floor(f * POSES) % POSES) + POSES) % POSES
         if (!drawn) put1('legs' + k, COATS[q.colour][i])
