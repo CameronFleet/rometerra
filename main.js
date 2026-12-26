@@ -1,6 +1,6 @@
+import { early as _early } from './stream-early.js' // (first: it asks for a file while the scripts below start)
 import { papers as paperBook } from './registry.js'
 import { vows as vowBook } from './vows.js'
-import { early as _early } from './stream-early.js' // (first: it asks for a file while the scripts below start)
 import { sight, change as setSight, NAMES as stepNames, trial } from './detail.js'
 import { plain } from './extent.js'
 import { movieAfter, lessonFor, advanceLesson, newJourney, restart, confirmButtons, flaviaLesson, beginner, lessonNumber, lessonCount } from './tutorial.js'
