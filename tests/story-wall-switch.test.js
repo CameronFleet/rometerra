@@ -1,3 +1,4 @@
+import './old-stage.js'
 // WALL_ON and WALL_OFF point at the b/<build> directories, not source trees.
 import test from 'node:test'
 import assert from 'node:assert/strict'

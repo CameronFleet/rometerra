@@ -1,3 +1,4 @@
+import './old-stage.js'
 // Point JUPITER_ON and JUPITER_OFF at the two b/<build> folders of one release,
 // or set JUPITER_PACKAGE=1 to build both here into a folder of our own.
 import test from 'node:test'

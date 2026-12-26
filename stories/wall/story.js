@@ -2,6 +2,8 @@ import * as wages from './wages.js'
 import { sites, nearest, objects } from '../../world.js'
 import { great, without } from '../../great.js'
 import { convert, legacy } from './convert.js'
+import { street } from '../switch.js'
+import { script } from './street.js'
 import { routes, needs, outcomes } from './rules.js'
 
 const point = (site, dz = 0) => ({ name:site.name, ...nearest({ x:site.x, z:site.z + dz }) })
@@ -58,5 +60,6 @@ export const story = {
   id:'wall', v:1, cuts:{ shield:'Fresh paint, and a shield to give back' }, name:'A Name on the Wall', start:{ contact:'gaius',place:'boards',tease:'Three men called Ferox, one shield.',line:'How can three men called Ferox all own the same shield?' },
   actors:{ gaius:{ name:'Gaius',label:'Gaius at the shield painter’s',model:'gaius' } }, places, actions, replaces:[legacy], convert, wages, skip,
   world:() => import('./world.js'),
-  files:['story','rules','convert','wages','props','effect','fights/segomar','fights/sand','dialogue','work','letters','scenes/gate','scenes/fresh','world'].map(k => 'stories/wall/'+k+'.js')
+  ...(street.wall && { street:script }),
+  files:['story','street','rules','convert','wages','props','effect','fights/segomar','fights/sand','dialogue','work','letters','scenes/gate','scenes/fresh','world'].map(k => 'stories/wall/'+k+'.js')
 }

@@ -1,3 +1,4 @@
+import './old-stage.js'
 // Every touch at three sizes: in the picture, under a clear thumb, not behind
 // Lucius, at least 22 px wide, and its hint short enough for two lines.
 import test from 'node:test'

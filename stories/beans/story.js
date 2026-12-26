@@ -5,6 +5,8 @@ import { nearest, objects } from '../../world.js'
 import { actions, skip } from './rules.js'
 import { convert } from './convert.js'
 import * as wages from './wages.js'
+import { street } from '../switch.js'
+import { script } from './street.js'
 
 const lot = kind=>objects.find(o=>o.kind===kind)
 // The Hearth's own three places (quests/hearth.js), without loading its quests.
@@ -27,5 +29,6 @@ export const story = {
   actors:{minucius:{name:'Minucius',model:'fuller:minucius'}}, places, actions, skip,
   replaces:wages.replaces,wages,convert,
   world:()=>import('./world.js'), revisit:{place:'shrine',load:()=>import('./world.js')},
-  files:['story','rules','convert','wages','world','set','linen','day','night','light','fights','ending'].map(k=>'stories/beans/'+k+'.js')
+  ...(street.beans && {street:script}),
+  files:['story','street','rules','convert','wages','world','set','linen','day','night','light','fights','ending'].map(k=>'stories/beans/'+k+'.js')
 }
