@@ -9,7 +9,7 @@ const man = (name,look,max,def,more={})=>({ name,look,max,def,hit:2,acc:10,every
 export const specs = {
   spar:{
     portraitMargin:{normal:1.35,warning:1.12},
-    opponents:[man('The optio','levy',116,11,{ kit:{ head:'montefortino' } })],
+    opponents:[man('The optio','veteran',116,11,{ kit:{ head:'montefortino' } })],
     moves:['heavy'],
     phases:[{ at:.62,moves:['bash','heavy'],say:'Good. Now mind the shield.' }],
     lines:{ heavy:'Big swing. Step out from under it.',bash:'Here comes his shield. Step across.' }

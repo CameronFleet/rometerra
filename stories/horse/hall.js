@@ -175,7 +175,7 @@ export function receipt(ctx,place) {
   horse.g.rotation.y = -.55
   const slip = group(root), sheet = paper(slip,.7,.46,3), half = seal(slip,.13)
   half.position.set(-.35,-.02,.03)
-  const book = group(root,.14,top+.02,.2)
+  const book = group(root,.32,top+.02,.2)
   box(book,0x7a4a2e,0,0,0,.78,.05,.52)
   box(book,linen,0,.03,0,.7,.012,.45)
   const other = seal(book,.13)
@@ -204,7 +204,7 @@ export function receipt(ctx,place) {
       horse.g.rotation.z = 0
       horse.g.position.y = ctx.still ? 0 : .008*Math.sin(t*2)
       const from = handAt(rider,0), hold = [-.35,1.5,.55]
-      const lay = [.21,top+.16,.27]
+      const lay = [.39,top+.16,.27]
       slip.position.set(...[0,1,2].map(i=>mix(mix(from[i]+[-.12,.12,.12][i],hold[i],a),lay[i],b)))
       slip.position.y += .22*c
       slip.rotation.set(mix(mix(-.1,-1.0,b),-.35,c),0,mix(.06,0,b))
@@ -220,7 +220,7 @@ export function receipt(ctx,place) {
 
 export function lesson(ctx,place,closing) {
   const { view,root,hero,eros } = office(ctx,place)
-  const papers = group(root,-.02,top+.03,.18)
+  const papers = group(root,.12,top+.03,.18)
   for (let i=0;i<3;i++) { const p = paper(papers,.66,.44,i===2?4:0); p.rotation.x = -Math.PI/2; p.position.set(.02*i,.02*i,-.02*i); p.rotation.z = .06*(i-1) }
   const tie = [box(papers,red,0,.07,0,.045,.02,.5),box(papers,red,0,.07,0,.7,.02,.045)]
   const loose = rope(root,6,red), bow = [-1,1].map(s=>{ const m = shape(papers,new TorusGeometry(.07,.016,6,14),red,s*.075,.09,0); m.rotation.x = Math.PI/2; return m })
@@ -239,7 +239,7 @@ export function lesson(ctx,place,closing) {
   }
   let choice, film
   return acts(ctx,'lesson',view,[
-    { name:'string',pin:()=>at(papers,V(0,.12,.1)),line:'Tie the road papers together.',time:.9,sound:'snap',
+    { name:'string',pin:()=>at(papers,V(.08,.12,.05)),line:'Tie the road papers together.',time:.9,sound:'snap',
       say:['Eros','Sixty denarii, and the clerks will have work for you.',2.4] },
     { name:'spear',pin:()=>at(spear,V(0,0,.12)),line:'Practice spear or running sandals? Take one.',time:.8 },
     { name:'sandals',pin:()=>at(shoes,V(0,.12,.08)),line:'Practice spear or running sandals? Take one.',time:.8 }

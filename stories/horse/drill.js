@@ -185,7 +185,7 @@ export function altar(ctx,place) {
 // Job 3. Everybody else is on the way home. He goes in between them.
 export function pens(ctx,place) {
   const view = frame(ctx,place,{ clear:5.4 }), { root } = view
-  const hero = person(root,'hero',0,2.9), robe = cloak(root)
+  const hero = person(root,'hero',.8,2.9), robe = cloak(root)
   for (const x of [-2.15,2.15]) {
     for (let z=-3;z<=3;z+=1.2) box(root,oak,x,.55,z,.1,1.1,.1)
     for (const y of [.45,.95]) box(root,0x96683f,x,y,0,.06,.09,6.4)
@@ -210,7 +210,7 @@ export function pens(ctx,place) {
     { name:'bucket',pin:()=>at(bucket,V(0,.1,.2)),line:'Somebody kicked that bucket over.',time:.8,sound:'water' }
   ],{ who:'Lucius',draw(n,t) {
       const a = part(n,1), b = part(n,2), c = part(n,3)
-      const x = mix(mix(mix(.25,gaps.left[0],Math.min(1,a*1.6)),gaps.right[0],b),.12,c), z = mix(mix(2.75,.45,a),-1.12,b)-.18*c
+      const x = mix(mix(mix(.8,gaps.left[0],Math.min(1,a*1.6)),gaps.right[0],b),.12,c), z = mix(mix(2.75,.45,a),-1.12,b)-.18*c
       hero.g.position.set(x,0,z)
       hero.g.rotation.y = Math.PI+.35*Math.sin(Math.PI*2*a)-.6*Math.sin(Math.PI*b)+.35*c
       hero.move(t,.03,n%1>0 && n<3)
