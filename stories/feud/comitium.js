@@ -59,7 +59,7 @@ export function pin(ctx,place) {
   box(board,stone,0,.09,-.05,1.9,.18,.7)
   const sheet = group(board,0,1.42,.08), page = paper(sheet,.86,1.02,7)
   box(page,red,0,-.4,.014,.16,.1,.014)
-  const hero = person(root,'hero',-.7,.62), a = redMan(root,-.12,-.5), b = blueMan(root,.72,-.5), reader = person(root,'scribe',1.5,-.5)
+  const hero = person(root,'hero',-.7,.62), a = redMan(root,-.12,-.5), b = blueMan(root,.72,-.5), reader = person(root,'scribe:crier',1.5,-.5)
   const cup = group(root,1.02,.78,.62)
   box(root,oak,1.02,.35,.62,.42,.7,.36)
   shape(cup,new CylinderGeometry(.12,.09,.16,12),0xb5653a,0,0,0)

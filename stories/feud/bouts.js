@@ -23,7 +23,7 @@ export const specs = {
   },
   // The Toll Cart, with the wheelwright on top and shields in front.
   toll:{
-    opponents:[man('The Toll Cart','tollman',236,12,{ turn:1.1,every:[3600,4400],first:3000,walk:1.9,reach:1.9 })],
+    opponents:[man('The Toll Cart','murrius:tollman',236,12,{ turn:1.1,every:[3600,4400],first:3000,walk:1.9,reach:1.9 })],
     moves:['charge'],
     phases:[
       { at:.67,moves:['charge','sweep'],say:'The bar’s swinging. Mind both ends.' },

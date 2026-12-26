@@ -25,7 +25,7 @@ export function doorway(ctx) {
       cyl(x, .94, z, .27, .08, gold)
       cyl(x, .99, z, .2, .025, dark)
   }))
-  const carrier = figure(root, 'porter', -3, 2, 1.6)
+  const carrier = figure(root, 'porter:salt', -3, 2, 1.6)
   carrier.g.name = 'eel seller'
   jars[0].position.set(-2.72, 0, .23)
   jars[1].position.set(-2.19, 0, .89)
@@ -33,7 +33,7 @@ export function doorway(ctx) {
   const landlord = figure(root, 'murrius', -.86, -.58, .22)
   const hero = figure(root, 'hero', -.16, 1.88, 2.74)
   const flavia = figure(root, 'flavia', 1.68, .55, -.67)
-  const thief = figure(root, 'fuller', 3.6, 2.6, -1.9)
+  const thief = figure(root, 'fuller:cutpurse', 3.6, 2.6, -1.9)
   thief.g.name = 'green sleeve'
   landlord.g.name = 'murrius'
   sleeve(thief)

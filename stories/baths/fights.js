@@ -23,7 +23,7 @@ const lines = {
 }
 export const collector = {
   portraitMargin:{normal:1.55,warning:1.17},
-  opponents:[rival('The collector','runner',119,7)], moves:['slash'],lines,
+  opponents:[rival('The collector','runner:collector',119,7)], moves:['slash'],lines,
   phases:[{at:.55,moves:['charge','slash'],say:'Watch his shoulder.'}],
   props:{held(hand){
     towel(hand)
@@ -33,7 +33,7 @@ export const collector = {
 }
 export const plug = {
   portraitMargin:{normal:1.83,warning:1.17},
-  opponents:[rival('The Bath Plug','fuller',166,15)], moves:['charge','club'],lines,
+  opponents:[rival('The Bath Plug','fuller:plug',166,15)], moves:['charge','club'],lines,
   phases:[
     {at:.58,moves:['grab','club'],say:'Mind his grip.'},
     {at:.32,moves:['smash','charge'],say:'Watch where he lands.'}

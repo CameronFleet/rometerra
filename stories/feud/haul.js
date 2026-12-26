@@ -88,7 +88,7 @@ export function haul(ctx,id,place) {
     return { ...w,rig,view,head:0 }
   })
   // Behind the cart on the bridge: the families, holding one rope.
-  const crowd = bridge ? ['porter','livia','fuller','gellia'].map((m,i)=>{ const p = person(root,m,(i%2?-.42:.42),0); if (i===3) p.g.scale.setScalar(.9); return p }) : [porter(root,-.62,0)]
+  const crowd = bridge ? ['porter','livia:goodwife','fuller','gellia'].map((m,i)=>{ const p = person(root,m,(i%2?-.42:.42),0); if (i===3) p.g.scale.setScalar(.9); return p }) : [porter(root,-.62,0)]
   const line = bridge && rope(root)
   const ring = halo(root)
   // His back is turned and the wheel is quiet enough. Or it is not.
@@ -279,7 +279,7 @@ function ending(root,bridge,men,mum,kid,hero,crowd,wagon,arcs) {
   box(hatch,0x8b5a34,0,.94,-.42,1.15,.08,.4)
   const over = sign(hatch,1.05)
   over.position.set(0,2.1,-.5)
-  const keeper = person(hatch,'tollman',0,-.62), a = redMan(hatch,-.78,.12), b = blueMan(hatch,.78,.12)
+  const keeper = person(hatch,'murrius:tollman',0,-.62), a = redMan(hatch,-.78,.12), b = blueMan(hatch,.78,.12)
   keeper.g.scale.setScalar(.9)
   keeper.body.position.y = 0
   const purse = [-1,1].map(s=>{ const m = group(hatch); box(m,s<0?0xb8301f:0x39459a,0,0,0,.17,.2,.14); box(m,0xf2b84b,0,.12,0,.08,.05,.08); return m })

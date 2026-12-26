@@ -2,6 +2,7 @@
 //   STREET: name -> design; its looks: [cloth, skin, hair, trim] each   KEEPERS: trade -> designs; GUESTS: room -> designs
 import { make } from './folk-kit.js'
 import { DESIGNS } from './folk.js'
+const SALT = DESIGNS.porter, MURRIUS = DESIGNS.murrius // (before folk-roles.js gives the name to a plainer man)
 // Wool as it comes from the sheep, and the cheap dyes: madder, weld, walnut, woad.
 const CREAM = 0xf3e2bd, WHITE = 0xfff3d8, OAT = 0xdcc08c, SAND = 0xc9a56e, GREY = 0xaea18f, BROWN = 0x94694a, UMBER = 0x6e4a35, RUST = 0xb85a32, MADDER = 0xab3c2c, OCHRE = 0xdc9a34, WELD = 0xecc255, OLIVE = 0x838a44, GREEN = 0x5f8050, TEAL = 0x3f8288, BLUE = 0x5c7f9e, PLUM = 0x7a4356, ROSE = 0xcf7f70, SLATE = 0x66717c
 const PALE = 0xecb48c, FAIR = 0xe0a078, OLIVE_SKIN = 0xcf8a60, TAN = 0xbb7547, BROWN_SKIN = 0x975836, DARK = 0x6d4030, BLACK = 0x553023
@@ -44,8 +45,8 @@ export const STREET = {
   girl: who('girl', { build: 'child', face: 'imp', hair: 'plaits', wear: 'gown', hem: 0.26, border: true, size: 0.62, headSize: 1.22 }, [ROSE, FAIR, CHESTNUT, WHITE], [WELD, OLIVE_SKIN, JET, MADDER], [TEAL, BROWN_SKIN, JET, WELD], [CREAM, PALE, RED, GREEN]),
   urchin: who('urchin', { build: 'child', face: 'imp', hair: 'tousle', wear: 'exomis', hem: 0.56, carry: 'loaves', size: 0.72, headSize: 1.15, bare: true }, [SAND, TAN, BLACKISH, OAT], [GREY, OLIVE_SKIN, RED, OAT], [RUST, BROWN_SKIN, JET, OAT]),
   // Two whose faces everybody knows: the old porter of the salt quay, and a landlord.
-  porter: Object.assign(Object.create(DESIGNS.porter), { looks: [[0, 0, 0, 0]] }),
-  landlord: Object.assign(Object.create(DESIGNS.murrius), { looks: [[0, 0, 0, 0]] }),
+  porter: Object.assign(Object.create(SALT), { looks: [[0, 0, 0, 0]] }),
+  landlord: Object.assign(Object.create(MURRIUS), { looks: [[0, 0, 0, 0]] }),
 }
 
 // ---- Behind the counters. Nobody here carries anything: the arms work.
@@ -104,7 +105,7 @@ export const GUESTS = {
 // How many of a hundred passers-by are who (a guess of our own; nobody counted).
 export const SHARE = { citizen: 5, knight: 3, elder: 3, carrier: 6, jarman: 4, smith: 5, farmer: 4, traveller: 5, hooded: 4, dandy: 3, messenger: 6, baker: 3, veteran: 4, clerk: 4, greek: 3, african: 4, beggar: 2, gaul: 3, matron: 5, marketwife: 6, laundress: 6, maiden: 4, granny: 4, watergirl: 4, lady: 3, widow: 4, boy: 4, girl: 4, urchin: 3, porter: 1, landlord: 1 }
 
-// ---- Parts in the stories (folk.js ROLES).
+// ---- Parts in the stories (folk-roles.js).
 Object.assign(DESIGNS, {
   bucco: keep({ build: 'stout', face: 'jolly', hair: 'fringe', wear: 'tunic', border: true, over: 'cape', wrist: 0xffbf45, extra: (b, f, { on }) => { for (const [x, y, k] of [[-0.2, 0.75, WELD], [0.05, 0.62, TEAL], [-0.3, 0.6, MADDER]]) b.box(x, y, on(f, x, y, 0.014), 0.17, 0.16, 0.02, k, 0.2) } }, [PLUM, FAIR, GRIZZLED, 0xd9a441]),
   wright: keep({ build: 'broad', face: 'stern', hair: 'crop', beard: 'short', wear: 'tunic', sleeve: 'none', apron: 0x7a4a2e, bib: true }, [OAT, TAN, CHESTNUT, UMBER]),

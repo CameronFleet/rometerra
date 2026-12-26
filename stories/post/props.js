@@ -52,7 +52,7 @@ export function figure(parent, id, x, z, yaw = 0, scale = 1) {
       cyl(.24, .83, -.55, .064, .049, gold, 10, 1, 0, 0, Math.PI / 2)
     }).name = 'Flavia’s purse'
   }
-  a.g.userData.postActor = id
+  a.g.userData.postActor = id.split(':')[0]
   parent.add(a.g)
   const shadow = new T.Mesh(new T.CircleGeometry(.59, 18), new T.MeshBasicMaterial({ color: 0x573325, transparent: true, opacity: .22, depthWrite: false }))
   shadow.rotation.x = -Math.PI / 2

@@ -43,7 +43,7 @@ export function remains(ctx,at) {
   box(root,0xb99c7a,.2,-.2,-.5,2.7,.44,1.7)
   dressing(root,choice)
   if (choice==='lamp') pool(root,.1,.05,.7,.05)
-  const boy = person(root,'runner',-.85,.05)
+  const boy = person(root,'runner:beansboy',-.85,.05)
   boy.g.scale.setScalar(.64)
   boy.g.rotation.y = 2.2
   return { dispose:()=>free(root) }

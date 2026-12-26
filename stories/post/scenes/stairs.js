@@ -24,7 +24,7 @@ export function stairs({ root, actor, party, ctx }) {
     box(.87, 2.25, -2.89, 3.32, .12, 1.32, wood)
     for (const side of [-1, 1]) box(.87 + side * 1.45, 1.13, -3.39, .16, 2.26, .16, dark)
   }).name = 'rescue stair'
-  const dama = actor('dama', 'hilarus', -2.82, 1.52, .86)
+  const dama = actor('dama', 'hilarus:dama', -2.82, 1.52, .86)
   const { hero, tenant, felix, witness } = party
   const clothZ = ctx.preview ? -3.45 : -1.83
   const burning = prop(root, () => {
@@ -100,7 +100,7 @@ export function stairs({ root, actor, party, ctx }) {
 
 export function muster({ root, actor, party, ctx }) {
   const { hero, felix, tenant, witness } = party
-  actor('attendant', 'priest', -2.97, -1.67, .73)
+  actor('attendant', 'priest:attendant', -2.97, -1.67, .73)
   const tablet = prop(root, () => {
     box(0, 0, 0, .93, .56, .12, 0xb5502b)
     eel()

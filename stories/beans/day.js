@@ -10,7 +10,7 @@ export const arms = (p,a,b=a,elbow=-.5)=>{
   p.joints[0].rotation.x = p.joints[2].rotation.x = elbow
 }
 export function child(root,x,z,yaw=0) {
-  const boy = person(root,'runner',x,z)
+  const boy = person(root,'runner:beansboy',x,z)
   boy.g.name = 'Sextus'
   boy.g.scale.setScalar(.64)
   boy.g.rotation.y = yaw
@@ -45,8 +45,8 @@ function memorial(ctx,at) {
   const view = set(ctx,at,wall), { root } = view
   const hero = someone(root,'hero',-.76,.42,1.15)
   stone(root,.42,1.2,-.02)
-  const mason = someone(root,'porter',-1.05,-.95,.5,'Stonecutter')
-  const minucius = someone(root,'fuller',1.4,-.85,-.5,'Minucius')
+  const mason = someone(root,'porter:mason',-1.05,-.95,.5,'Stonecutter')
+  const minucius = someone(root,'fuller:minucius',1.4,-.85,-.5,'Minucius')
   box(mason.joints[0],0x9ba3a8,0,-.36,.1,.05,.05,.3)
   // The wash basket and a chisel in front, where the thumb is.
   const basket = group(root,-.12,0,1.12)
@@ -195,9 +195,9 @@ export function cart(ctx,at) {
   const reins = box(wagon,0x3b2217,.86,1.2,.1,.95,.035,.035)
   reins.rotation.z = .13
   const hero = someone(root,'hero',-.98,.45,1.2)
-  const mother = someone(root,'livia',-1.05,-.85,.7,'Mother')
+  const mother = someone(root,'livia:mother',-1.05,-.85,.7,'Mother')
   const boy = child(root,-.35,.62,.1)
-  const minucius = someone(wagon,'fuller',.35,-.04,1.4,'Minucius')
+  const minucius = someone(wagon,'fuller:minucius',.35,-.04,1.4,'Minucius')
   minucius.g.position.y = .55
   const bag = purse(root), lump = heap(root,0,0,0,1.5)
   return hands(ctx,view,'cart',[
@@ -236,7 +236,7 @@ const yard = (width=2.7,y=1)=>({ shot:()=>({ eye:V(.35,2.75,5.2), aim:V(.05,y,.1
 export function rinse(ctx,at) {
   const view = set(ctx,at,yard(2.6,.95)), { root } = view
   const hero = someone(root,'hero',-.86,.3,1.35)
-  const minucius = someone(root,'fuller',1,-.55,-.75,'Minucius')
+  const minucius = someone(root,'fuller:minucius',1,-.55,-.75,'Minucius')
   const vat = tub(root,.12,.35,.68)
   const lump = heap(vat,0,.62,0,1.9)
   const rope = group(vat,0,1.32,0), strands = []
@@ -283,7 +283,7 @@ export function peg(ctx,at) {
   for (const x of [-.72,1.12]) { box(root,colours.oak,x,1.05,-.05,.09,2.1,.09); box(root,colours.dark,x,.04,-.05,.36,.08,.36) }
   const line = box(root,0xf0e0b8,.2,1.96,-.05,1.86,.025,.025)
   const hero = someone(root,'hero',-1.05,.55,1.2)
-  const minucius = someone(root,'fuller',1.45,-.75,-.6,'Minucius')
+  const minucius = someone(root,'fuller:minucius',1.45,-.75,-.6,'Minucius')
   const boy = child(root,1.02,.92,-2.6)
   const hangs = group(root,.2,1.93,0)
   const linen = shape(hangs,wave(),colours.sheet,0,-.72,0)

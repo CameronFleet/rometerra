@@ -32,7 +32,7 @@ for (let k = 0; k < 4; k++) {
     const who = life.pool.list.filter((w) => w.active).sort((a, b) => Math.hypot(a.px - at.x, a.pz - at.z) - Math.hypot(b.px - at.x, b.pz - at.z))[0]
     if (!who || Math.hypot(who.px - at.x, who.pz - at.z) > 0.6) continue // (farther off it is somebody else’s)
     const [u, v] = within(o, who.px, who.pz)
-    if (Math.abs(u) < 36 && v > -8 && v < 3) low.set(who, [Math.min(low.get(who)?.[0] ?? 9, box.min.y - o.base - floorAt(o, u, v)), (low.get(who)?.[1] || 0) + 1])
+    if (Math.abs(u) < 36 && v > -8 && v < 3) low.set(who, [Math.min(low.get(who)?.[0] ?? 9, box.min.y - o.base - floorAt(o, u, v)), (low.get(who)?.[1] || 0) + (/^passers/.test(q.name) ? 5 : 1)]) // (folk-crowd.js: the whole of him in one piece)
   }
  })
  // (One who steps aside for another is drawn beside his own way: an arm of his may be near it, and his legs not.)

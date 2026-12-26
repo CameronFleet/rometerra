@@ -73,3 +73,16 @@ export function girth(rows, y) {
   for (let k = 0; k + 1 < rows.length; k++) if (y <= rows[k + 1][0]) { const t = (y - rows[k][0]) / (rows[k + 1][0] - rows[k][0]); return [1, 2, 3, 4].map((i) => (rows[k][i] || 0) + ((rows[k + 1][i] || 0) - (rows[k][i] || 0)) * t) }
   const q = rows.at(-1); return [q[1], q[2], q[3] || 0, q[4] || 0]
 }
+// The same person for far off: every shape with fewer sides, and no small things but his eyes.
+export function coarse(b) {
+  const few = (n) => max(4, Math.round(n * 0.5)), size = (list) => max(...list.map((p) => p[3]))
+  return {
+    ...b,
+    tube: (rows, n, col, o = {}) => max(...rows.map((r) => max(r[1], r[2]))) < 0.055 || b.tube(rows.length > 5 ? rows.filter((_, k) => !(k % 2) || k === rows.length - 1) : rows, few(n), col, o),
+    ball: (x, y, z, rx, ry, rz, col) => max(rx, ry, rz) < 0.09 || b.ball(x, y, z, rx, ry, rz, col, 4, 2),
+    tuft: () => {},
+    limb: (list, n, col, flat) => size(list) < 0.06 && Math.hypot(...[0, 1, 2].map((i) => list.at(-1)[i] - list[0][i])) < 0.8 ? 0 : b.limb(list.length > 3 ? [list[0], list[list.length >> 1], list.at(-1)] : list, 3, col, flat),
+    box: (x, y, z, w, h, d, ...m) => (m[0] === 0x2c1a16 || w * h > 0.012 || h * d > 0.02) && b.box(x, y, z, w, h, d, ...m),
+    wrap: (rows, low, high, off, col, o = {}) => { const from = o.from ?? 0, to = o.to ?? TAU, mid = (low(from) + high(from)) / 2; if (abs(high(mid) - low(mid)) < 0.09) return; b.wrap(rows, low, high, (a, t) => (typeof off === 'function' ? off(a, t) : off) + 0.03, col, { ...o, n: max(2, Math.round((o.n || 14) * 0.5)), bands: min(2, o.bands || 1), swell: undefined }) },
+  }
+}

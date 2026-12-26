@@ -63,13 +63,13 @@ export function sand(ctx,opts = {}) {
   const school = fight.event !== 'bout', giant = !school || fight.event === 'lesson'
   const hero = gladiator(root,fight.style,false,school)
   const rival = gladiator(root,fight.event === 'bis' ? 'samnite' : 'gaul',giant,school,true)
-  const judge = person(root,'priest',0,-3)
+  const judge = person(root,'priest:umpire',0,-3)
   const audience=[], eyeSpace=new T.Vector3()
   for (const mid of [-0.86,0.02,0.9,1.78,2.66,-2.74,-1.8]) {
     for (const side of [-1,1]) {
       const a=mid+side*0.084, r=fight.radius+0.46
       const x=-r*Math.sin(a), z=-r*Math.cos(a)
-      const p=person(root,side<0 ? 'fuller' : mid>0 ? 'porter':'livia',x,z)
+      const p=person(root,side<0 ? 'fuller' : mid>0 ? 'porter':'livia:goodwife',x,z)
       p.g.name='Ringside spectator'
       p.g.rotation.y=a
       p.shade=shadow(root,0.47)

@@ -35,7 +35,7 @@ export function vow(ctx,at) {
   const view = set(ctx,at,night()), { root } = view
   pool(root,.2,.3,1.7,.012)
   const hero = someone(root,'hero',-.9,.32,1.05), stick = taper(hero)
-  const minucius = someone(root,'fuller',1.02,-.12,-.75,'Minucius')
+  const minucius = someone(root,'fuller:minucius',1.02,-.12,-.75,'Minucius')
   pan(minucius)
   box(root,0xb9b4c4,.12,.36,-.1,.98,.72,.5)
   box(root,0xd8d2dd,.12,.75,-.1,1.12,.08,.62)
@@ -106,7 +106,7 @@ export function wicks(ctx,at,to) {
   })
   const hero = someone(root,'hero',0,0,Math.PI/2)
   taper(hero)
-  const minucius = someone(root,'fuller',-.78,0,Math.PI/2,'Minucius')
+  const minucius = someone(root,'fuller:minucius',-.78,0,Math.PI/2,'Minucius')
   const bronze = pan(minucius)
   const casts = ['cast','throw','fling'], flights = casts.map(()=>[0,1,2].map(()=>bean(root,0,0,0,.055)))
   const row = (name,i,line,who,o={})=>({ name,line,who,at:o.at||[stops[i]+wick,high(stops[i]+wick)+1.24,-.5*side],r:.2,sound:'fire',seconds:2,...o })
@@ -168,7 +168,7 @@ export function book(ctx,at) {
   const view = set(ctx,at,night(2.6,.9)), { root } = view
   pool(root,.2,.3,1.9,.012)
   const hero = someone(root,'hero',-.92,.3,1.1)
-  const minucius = someone(root,'fuller',1.12,-.75,-.6,'Minucius')
+  const minucius = someone(root,'fuller:minucius',1.12,-.75,-.6,'Minucius')
   const chief = someone(root,'looter',.38,-.35,-.2,'The robbers’ chief')
   const cover = shroud(root,{h:2.35,r:.6,hem:.95}), pile = heap(root,.95,0,.35,1.4)
   cover.position.set(.38,.1,-.35)
@@ -261,8 +261,8 @@ export function choice(ctx,at) {
   pool(root,0,.5,1.75,.012)
   const hero = someone(root,'hero',-1.02,.35,1.35)
   const boy = child(root,-.36,.5,-.2)
-  someone(root,'livia',.95,-1.5,-.3,'Mother')
-  const mason = someone(root,'porter',-1.2,-1.15,.6,'Stonecutter')
+  someone(root,'livia:mother',.95,-1.5,-.3,'Mother')
+  const mason = someone(root,'porter:mason',-1.2,-1.15,.6,'Stonecutter')
   const put = { masks:dressing(root,'masks'), lamp:dressing(root,'lamp') }
   const offer = group(root,-.42,.1,1.15), wick = group(root,.5,.1,1.15)
   for (let i=0;i<3;i++) mask(offer,-.27+.27*i,.12,.03*(i%2),.85).rotation.x = -.9

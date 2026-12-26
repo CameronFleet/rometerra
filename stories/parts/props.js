@@ -7,7 +7,7 @@ export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 
 export function person(parent, model, x, z, kit = {}) {
   const a = actor(parent, model, x, z, kit, true)
-  a.g.name = model === 'hero' ? 'Lucius' : model
+  a.g.name = model === 'hero' ? 'Lucius' : model.split(':')[0] // ('livia:actress': the part she has, folk-roles.js)
   // The local root already includes the city's elevation.
   a.g.updateMatrix = T.Object3D.prototype.updateMatrix
   a.g.traverse(o => {

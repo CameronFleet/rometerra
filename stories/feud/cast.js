@@ -8,11 +8,11 @@ const turn = Math.PI/2
 export const redMan = (p,x,z) => person(p,'clodian',x,z)
 export const blueMan = (p,x,z) => person(p,'milonian',x,z)
 export const flavia = (p,x,z) => person(p,'flavia',x,z)
-export const porter = (p,x,z) => person(p,'porter',x,z)
-export const laundress = (p,x,z) => person(p,'nia',x,z)
-export const boy = (p,x,z) => { const b = person(p,'runner',x,z); b.g.scale.setScalar(.74); b.g.name = 'boy'; return b }
-export const wright = (p,x,z) => person(p,'wright',x,z)
-export const fishwife = (p,x,z) => person(p,'vendor',x,z)
+export const porter = (p,x,z) => person(p,'porter:salt',x,z)
+export const laundress = (p,x,z) => person(p,'nia:laundress',x,z)
+export const boy = (p,x,z) => { const b = person(p,'runner:boy',x,z); b.g.scale.setScalar(.74); b.g.name = 'boy'; return b }
+export const wright = (p,x,z) => person(p,'murrius:wright',x,z)
+export const fishwife = (p,x,z) => person(p,'vendor:fishwife',x,z)
 
 export function arms(rig,upper=-1,lower=-.6,out=0) {
   for (const i of [0,2]) { rig.limbs[i].rotation.set(upper,0,(i?-1:1)*out); rig.joints[i].rotation.x = lower }

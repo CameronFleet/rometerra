@@ -13,7 +13,7 @@ export function crowd(ctx,place) {
   box(barrel,pale,0,.88,0,1.5,.07,.74)
   const slips = [red,indigo].map(c=>{ const p = receipt(root,c); p.scale.setScalar(1.2); return p }), board = sign(root,1.05)
   const hero = person(root,'hero',-.95,.05), her = flavia(root,1.08,-.05)
-  const people = ['vendor','fuller','gellia','porter','livia'].map((m,i)=>person(root,m,-1.35+.68*i,-1.35-.25*(i%2)))
+  const people = ['vendor:fishwife','fuller','gellia','porter','livia:goodwife'].map((m,i)=>person(root,m,-1.35+.68*i,-1.35-.25*(i%2)))
   const free = !ctx.s.quests?.['st-feud']?.flags?.seat
   return acts(ctx,'crowd',view,[
     { name:'red',pin:()=>at(slips[0],V(0,.12,.05)),line:'Show them the red receipt.',time:.8,sound:'miss',

@@ -37,7 +37,7 @@ export function tracks({root,frame,mark,walk,feet}) {
 }
 export function board({root,mark}) {
   const c=cart(root)
-  const carter=person(root,'porter',1.56,-0.91)
+  const carter=person(root,'porter:carter',1.56,-0.91)
   const cord=part(root,'wire',red,0.24,1.15,1,0.51,0.58,0.7)
   mark('cord',cord,'Carter','Pull that red loop.')
   mark('corner',c.cloth,'Lucius','Lift the corner. I can see sacks.',2.47,0.03,0.77)
@@ -103,7 +103,7 @@ export function load({root,mark,thumb,frame}) {
   // Only the gangplank. The barge at this landing belongs to barge.js.
   const plank=group(root)
   for (let i=-3;i<=3;i++) part(plank,'block',i%2?oak:rope,0,0.36-0.1*i,i*0.39,1.63,0.19,0.38)
-  const man=person(root,'porter',0.41,-1.11)
+  const man=person(root,'porter:weigher',0.41,-1.11)
   man.g.position.y=0.76
   const line=part(root,'wire',rope,-0.83,1.34,-1.04,0.8,0.89,0.88,0,-0.52)
   thumb(line,part(line,'post',rope,0,-0.66,0,0.09,0.81,0.09))

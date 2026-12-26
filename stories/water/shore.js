@@ -2,9 +2,9 @@ import { tag, group, part, sack, bowl, gold, oak, red, teal, rope, ink } from '.
 import { person, desk, lamp, seal, tablet } from './props.js'
 
 export function queue({root,mark}) {
-  const prima=person(root,'vendor',-1.27,0.12,0.48)
+  const prima=person(root,'vendor:prima',-1.27,0.12,0.48)
   const coat=person(root,'eques',0.29,-0.62,-0.12)
-  const brother=person(root,'porter',1.42,-3.69)
+  const brother=person(root,'porter:brother',1.42,-3.69)
   sack(brother.g,0.49,1.42,0,true)
   const wet=part(root,'pot',teal,1.49,0.04,-3.1,0.77,0.065,1.24)
   mark('prima',prima.g,'Prima','Come here. Listen to the names.',0,1.04,0.22)

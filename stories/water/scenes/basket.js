@@ -4,7 +4,7 @@ import { part, bowl, gold, oak, ink } from '../kit.js'
 export function basket(ctx,root,lens) {
   const quiet=ctx.s.quests['st-water'].flags.settle==='rufus'
   waiting(root)
-  const prima=person(root,'vendor',0,-0.71)
+  const prima=person(root,'vendor:prima',0,-0.71)
   person(root,'hero',1.59,1.53,-2.53)
   const man=person(root,'eques',1.84,-3.29)
   const patron=person(root,quiet?'rufus':'flavia',-1.3,-0.98,0.41)

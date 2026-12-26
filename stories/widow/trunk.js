@@ -8,10 +8,10 @@ export function runaway(ctx,place) {
   const view = frame(ctx,place), { root } = view
   const hero = person(root,'hero',-1.25,1.15)
   const box3 = trunk(root,.3,0), jar = pot(root)
-  const bidder = widow(root,'livia',.35,-.95,{ bandage:true })
+  const bidder = widow(root,'livia:actress',.35,-.95,{ bandage:true })
   bidder.veil.scarf()
   wear(bidder,'nose')
-  const man = person(root,'porter',1.45,-.85)
+  const man = person(root,'porter:seizer',1.45,-.85)
   const slip = paper(root,.3,.2)
   return acts(ctx,'trunk',view,[
     { name:'wheel',pin:()=>at(box3.wheels[0],V(0,0,.12)),line:'Stop that wheel with your foot.',time:.6,sound:'miss',
@@ -50,7 +50,7 @@ export function runaway(ctx,place) {
 // Both men want the trunk. The leader keeps the sale slip in his fist.
 export const seizure = {
   portraitMargin:{ normal:1.5,warning:1.17 },
-  opponents:[{ name:'The seizure man',look:'porter',max:124,acc:10,def:7,hit:2,every:[2200,2700],
+  opponents:[{ name:'The seizure man',look:'porter:seizer',max:124,acc:10,def:7,hit:2,every:[2200,2700],
     kit:{ weapon:'linen',armour:'tunic' } }],
   moves:['slash'],
   phases:[
@@ -70,7 +70,7 @@ export const seizure = {
 // The ring has gone by now. Hold the same court until he has walked off.
 function parting(ctx,place) {
   const view = frame(ctx,place), { root } = view
-  const hero = person(root,'hero',-.6,1.7), man = person(root,'porter',.55,.2)
+  const hero = person(root,'hero',-.6,1.7), man = person(root,'porter:seizer',.55,.2)
   const chest = trunk(root,.35,-1.25), left = person(root,'fuller',-.75,-1.2), right = person(root,'vendor',1.45,-1.2)
   const slip = paper(root,.5,.36)
   view.play = s => {
@@ -135,7 +135,7 @@ function lid(root) {
 export function slip(ctx,place) {
   const view = frame(ctx,place), { root } = view
   const hero = person(root,'hero',-.62,-.08)
-  const actress = person(root,'livia',.66,-.08)
+  const actress = person(root,'livia:actress',.66,-.08)
   actress.hand = thumb(actress,true)
   const nose = wear(actress,'nose')
   const top = lid(root)
@@ -178,8 +178,8 @@ export function rehearsal(ctx,place) {
   const view = frame(ctx,place), { root } = view
   const hero = person(root,'hero',-1.05,1.35)
   const bed = couch(root,.15,.05)
-  const actor = widow(root,'fuller',.75,-.85,{ lifted:1 })
-  const actress = person(root,'livia',-.35,-.95)
+  const actor = widow(root,'fuller:actor',.75,-.85,{ lifted:1 })
+  const actress = person(root,'livia:actress',-.35,-.95)
   actress.hand = thumb(actress,true)
   const warrant = paper(root,.62,.42)
   for (const x of [-1.45,1.45]) { const m = mask(root,x<0?'pale':'red'); m.position.set(x,2.15,-1.25); box(root,oak,x,1,-1.3,.08,2,.08) }

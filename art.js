@@ -27,10 +27,13 @@ import { grow, plant, rootIn, bed } from './plants.js'
 import { sprout } from './sprouts.js'
 import { homeOf } from './houses.js'
 import { landmarkAt, deck } from './landmarks.js'
-import { designOf, roleOf, streetOn } from './folk.js'
+import { designOf, partOf, streetOn } from './folk.js'
+import { KEEPERS } from './folk-street.js'
+import './folk-cast.js'
+import './folk-roles.js'
 import { bench as folkBench } from './folk-bench.js'
 import { paintOf } from './folk-kit.js'
-import { passersBy, keeperLook, castShops, castOf } from './folk-crowd.js'
+import { passersBy, keeperLook, castShops } from './folk-crowd.js'
 import * as T from 'three'
 import { packGeometry } from './pack.js'
 import { drapeSteps } from './drape.js'
@@ -1432,8 +1435,12 @@ function designed(design, id, kit, flex) {
   const g = new T.Group(), body = new T.Group(), rig = flex ? new T.Group() : g
   if (flex) g.add(rig)
   rig.add(body)
-  for (let i = 0; i < 14; i++) rand() // (as many as the old hair took: the rest of the city stays as it is)
-  const b = folkBench(design.paint ? (p, q, r, col) => tri(p, q, r, paintOf(col, design.paint)) : tri)
+  const chance = id === 'citizen' && [pick([0xb6553c, 0x458ba1, 0xf3d298, 0xfbf0cf]), pick([wine, 0xc18132, 0x345645])]
+  if (id !== 'looter' && id !== 'mettius') for (let i = 0; i < 14; i++) rand() // (as many as the old hair took: the rest of the city stays as it is)
+  const paint = design.paint && { ...design.paint }
+  if (chance) [paint.cloth, paint.trim] = chance
+  if (paint && kit.dye) for (const [from, to] of kit.dye) for (const k in paint) if (design.paint[k] === from) paint[k] = to // (a quest dyes his clothes)
+  const b = folkBench(paint ? (p, q, r, col) => tri(p, q, r, paintOf(col, paint)) : tri)
   design.body(b)
   if (flex) batch(body), b.raise(-1.52)
   design.head(b)
@@ -1464,9 +1471,10 @@ function figure(
   kit = {},
   flex = id === 'hero' || id === 'clodian' || id === 'milonian',
 ) {
-  id = roleOf(id)
-  const design = designOf(id, kit.old)
-  if (design && !kit.armour && !kit.weapon && !kit.shield) return designed(design, id, kit, flex)
+  const [name, part] = partOf(id)
+  id = name
+  const design = part || designOf(id, kit.old)
+  if (design && !kit.armour && !kit.weapon && !kit.shield) return designed(design, id, kit, flex || !!kit.bearer) // (a bearer bends his elbow round the pole)
   const g = new T.Group(),
     body = new T.Group()
   const main = id === 'hero',
@@ -2154,7 +2162,9 @@ export function inOne(a, far) {
 
 // The people of the shops and halls, some six hundred, each dressed by chance: built like the city itself (dense.js).
 // Only for plain figures, with no kit and no moving elbows, knees or neck.
-const local = (id) => figure(id)
+// (With looks of their own they come from folk-street.js, by turns; the rest are as they were baked.)
+let hallsSet = 0
+const local = (id) => (streetOn() && KEEPERS['hall ' + id] ? keeper('hall ' + id, false, hallsSet++, id) : figure(id, false, { old: true }))
 // Somebody behind a counter or before it (folk-street.js): the same pieces as a plain figure, in shapes shared with all who look like him.
 // (He takes the piece numbers and the chances a plain figure took: the rest of the city stays as it is.)
 function keeper(room, guest, n, was) {
@@ -3197,6 +3207,7 @@ export function* citySteps(scene) {
 }
 function* build(scene) {
   workers.length = chalk.length = pieces = 0
+  stallsSet = hallsSet = 0
   seed = 912
   const cut = [],
     actors = {},
@@ -3483,7 +3494,7 @@ function* build(scene) {
     }
     if (k === 'pier') continue
     if (s && ['talk', 'trade', 'voice'].includes(s.type)) {
-      const a = person(k)
+      const a = person(k === 'porter' ? 'porter:salt' : k)
       actors[k] = a
       a.g.position.set(x, 0.05, z)
       a.g.rotation.y = k === 'titus' ? -1.4 : 0.47
@@ -3872,6 +3883,7 @@ function* streetLife(scene, lanes) {
     return { x: y.x + v * Math.sin(y.yaw), z: y.z + v * Math.cos(y.yaw), yaw: y.yaw, who: [5, 0, 6][n % 3], phase: n % 7 }
   })
   selling.forEach((q, j) => (q.cast = j % 12))
+  const FULL = 26 // metres: a passer-by with every fold and curl, and beyond it with fewer
   const lively = streetOn() && passersBy(scene, { defines: rigid.defines, lift: peopleLift })
   if (lively) { // (as many chances as eight plain figures took)
     for (let i = 0; i < 8 * 14 + 2; i++) rand()
@@ -4127,7 +4139,7 @@ function* streetLife(scene, lanes) {
         }
         const stride = watching ? 0 : Math.sin(q.phase) * 0.51 * q.speed
         const bob = 0.06 * Math.abs(stride) + 0.018 * Math.sin(2 * t + q.phase)
-        if (own) a.g.updateMatrixWorld(true), own.kinds[q.who.kind].put(a.g.matrixWorld, q.who.look, stride, bob, -stride - 0.05, stride - 0.05)
+        if (own) a.g.updateMatrixWorld(true), own.kinds[q.who.kind + (dist > FULL * sight.folk ? ' far' : '')].put(a.g.matrixWorld, q.who.look, stride, bob, -stride - 0.05, stride - 0.05)
         else {
         a.body.position.y = bob
         a.limbs.forEach((l, j) => (l.rotation.x = (j === 1 || j === 2 ? stride : -stride) - 0.05))
@@ -4156,7 +4168,7 @@ function* streetLife(scene, lanes) {
         a.g.rotation.y = q.yaw
         if (own) {
           const reach = (j) => -0.95 + work * 0.32 * Math.cos(u + j * 0.95)
-          a.g.updateMatrixWorld(true), own.kinds['stall' + (q.cast % 4)].put(a.g.matrixWorld, q.cast >> 2, 0.05, 0, reach(0), reach(2), 0.08 + work * 0.04 * Math.sin(u), work * 0.26 * Math.sin(u * 0.5))
+          a.g.updateMatrixWorld(true), own.kinds['stall' + (q.cast % 4) + (dist > FULL * sight.folk ? ' far' : '')].put(a.g.matrixWorld, q.cast >> 2, 0.05, 0, reach(0), reach(2), 0.08 + work * 0.04 * Math.sin(u), work * 0.26 * Math.sin(u * 0.5))
           continue
         }
         a.body.position.y = 0

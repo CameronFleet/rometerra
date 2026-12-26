@@ -1,7 +1,7 @@
 // The people of folk-street.js as the city draws them: passers-by as one piece each, bent on the graphics card, one draw a kind however many
 // of them there are; keepers in the five pieces art.js moves (body, arms, legs), their shapes shared by all who look alike.
 import * as T from 'three'
-import { bench } from './folk-bench.js'
+import { bench, coarse } from './folk-bench.js'
 import { SLOT } from './folk-kit.js'
 import { STREET, KEEPERS, GUESTS, SHARE } from './folk-street.js'
 
@@ -29,21 +29,23 @@ function pieces(d, f, load) {
   }
 }
 const HIP = 0.66
-export function passerShape(d) {
+// far: for a distance; load: with what he carries; own: this design's own shape, for a walk of another crowd (ostia-crowd.js)
+export function passerShape(d, { far = false, load = true } = {}) {
   const o = sheet(), M = new T.Matrix4(), v = new T.Vector3(), size = d.scale / 0.92
   let limb = 0, pivot = 0, swing = 0, bend = null
-  const b = bench((p, q, r, col) => { const [R, G, B, slot] = colourOf(col); for (const c of [p, q, r]) { v.set(...c); if (bend) v.applyMatrix4(bend); v.multiplyScalar(size); o.corner(v.x, v.y, v.z, R, G, B, limb, slot, pivot, swing) } })
+  const full = bench((p, q, r, col) => { const [R, G, B, slot] = colourOf(col); for (const c of [p, q, r]) { v.set(...c); if (bend) v.applyMatrix4(bend); v.multiplyScalar(size); o.corner(v.x, v.y, v.z, R, G, B, limb, slot, pivot, swing) } })
+  const b = far ? coarse(full) : full
   pieces(d, (k, draw, s) => {
     limb = k
-    const side = s < 0 ? 'R' : 'L', arm = k === 1 || k === 2, pose = (arm && d.carry?.pose?.[side]) || [0, 0, 0]
+    const side = s < 0 ? 'R' : 'L', arm = k === 1 || k === 2, pose = (arm && load && d.carry?.pose?.[side]) || [0, 0, 0]
     pivot = k ? Math.round((arm ? d.shoulder : HIP) * size * 100) : 0
-    swing = k ? byte(arm ? d.carry?.swing?.[side] ?? 1 : d.step || 1) : 0
+    swing = k ? byte(arm ? (load ? d.carry?.swing?.[side] : 1) ?? 1 : d.step || 1) : 0
     const whole = !k ? null : arm ? new T.Matrix4().makeTranslation(s * d.arm, d.shoulder, 0).multiply(M.makeRotationFromEuler(new T.Euler(pose[0], 0, s * pose[1], 'ZXY'))) : new T.Matrix4().makeTranslation(s * d.leg, HIP, 0)
     const fore = arm && whole.clone().multiply(new T.Matrix4().makeTranslation(0, -0.345, 0)).multiply(new T.Matrix4().makeRotationX(pose[2])).multiply(new T.Matrix4().makeTranslation(0, 0.345, 0))
     bend = whole
     draw(b, arm ? (on) => (bend = on ? fore : whole) : null)
     bend = null
-  }, true)
+  }, load)
   const g = new T.InstancedBufferGeometry()
   g.setAttribute('position', new T.BufferAttribute(new Float32Array(o.at), 3))
   g.setAttribute('color', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(new Uint8Array(o.tone), 4), 3, 0, true))
@@ -53,9 +55,9 @@ export function passerShape(d) {
 }
 // act: legs, bob, right arm, left arm; lean: forward, turned; look: four colours, each one number.
 class Passers extends T.MeshStandardMaterial {
-  constructor(base, lift) {
+  constructor(base, lift, level) {
     super({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide })
-    this.defines = { STANDARD: '', ...base, RIGID_BODY: 1 }
+    this.defines = { STANDARD: '', ...base, ...(level && { RIGID_BODY: 1 }) } // (level: whoever sets them down gives them the ground's height)
     this.lift = lift
   }
   onBeforeCompile(shader, renderer) {
@@ -90,13 +92,14 @@ export function sequence() {
   return all.sort((a, b) => a.at - b.at)
 }
 // kinds in one set of draws. sellers: behind the market stalls (yards.js), drawn the same way.
-export function passersBy(scene, { defines = {}, lift = { value: 0 }, most = 120, sellers = 12 } = {}) {
-  const skin = new Passers(defines, lift), kinds = {}
-  const add = (name, d, max) => {
+// bare: every kind also without what it carries ('smith bare'), for those at work.
+export function passersBy(scene, { defines = {}, lift = { value: 0 }, most = 72, sellers = 12, level = true, bare = false, skin = new Passers(defines, lift, level) } = {}) {
+  const kinds = {}
+  const add = (name, d, max, how = {}) => {
     let own = null
     // (its shape is made the first time one of them is about: not all at the start)
     const make = () => {
-      const g = passerShape(d), m = new T.InstancedMesh(g, skin, max)
+      const g = passerShape(d, how), m = new T.InstancedMesh(g, skin, max)
       own = {}
       for (const [k, n] of [['act', 4], ['look', 4], ['leaning', 2]]) (own[k] = new T.InstancedBufferAttribute(new Float32Array(max * n), n)).setUsage(T.DynamicDrawUsage), g.setAttribute(k, own[k])
       m.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -123,8 +126,10 @@ export function passersBy(scene, { defines = {}, lift = { value: 0 }, most = 120
       },
     }
   }
-  for (const [name, d] of Object.entries(STREET)) add(name, d, most)
-  KEEPERS.stall.forEach((d, i) => add('stall' + i, d, sellers))
+  // (each kind near and, with fewer sides, far; a dozen metres off one can't tell)
+  for (const [name, d] of Object.entries(STREET)) add(name, d, Math.ceil(most / 2)), add(name + ' far', d, most, { far: true })
+  if (bare) for (const [name, d] of Object.entries(STREET)) add(name + ' bare', d, 24, { load: false }), add(name + ' bare far', d, 24, { load: false, far: true })
+  KEEPERS.stall.forEach((d, i) => { add('stall' + i, d, sellers); add('stall' + i + ' far', d, sellers, { far: true }) })
   return { kinds, sequence: sequence(), begin() { for (const k in kinds) kinds[k].n = 0 }, end() { for (const k in kinds) kinds[k].end() }, get drawn() { let n = 0; for (const k in kinds) n += kinds[k].n; return n } }
 }
 
@@ -172,4 +177,25 @@ export function castShops(shops, near = 60) {
     list.push({ s, n: best }); out.set(s, best)
   }
   return out
+}
+
+// ---- Ostia's crowd (ostia-crowd.js) in the same figures. A figure's old name there -> who it may be now.
+const THERE = { porter: ['carrier', 'jarman'], vendor: ['marketwife', 'laundress'], fuller: ['smith', 'carrier'], runner: ['messenger', 'boy'], nia: ['laundress', 'watergirl'], eques: ['knight', 'african'], veteran: ['traveller', 'smith'], gaius: ['farmer', 'smith'] }
+// (a harbour's people, and few enough kinds that the crowd stays cheap to draw)
+const HARBOUR = new Set([...Object.values(THERE).flat(), 'matron', 'gaul', 'greek'])
+let kept = null // its material stays from trip to trip: a shader is slow to build again
+export function harbourFolk(root, lift) {
+  if (!kept) (kept = new Passers({}, lift, false)), (kept.dispose = () => {})
+  const folk = passersBy(root, { skin: kept, most: 40, sellers: 1, bare: true }), line = folk.sequence.filter((w) => HARBOUR.has(w.kind)), m = new T.Object3D()
+  return {
+    folk, begin: () => folk.begin(), end: () => folk.end(),
+    // one who walks, and one at his place
+    walker: (i) => line[(i * 7) % line.length], placed: (id, i) => { const list = THERE[id] || THERE.porter, kind = list[i % list.length]; return { kind, look: Math.floor(i / list.length) } },
+    put(who, x, y, z, yaw, size, phase, swing, pose, seed, t, far) {
+      const busy = pose === 1 || pose === 2 || pose === 4, legs = Math.sin(phase) * swing
+      m.position.set(x, y, z); m.rotation.set(0, yaw, 0); m.scale.setScalar(size); m.updateMatrix()
+      const arm = (k) => (pose === 2 ? -0.95 + 0.42 * Math.sin(t * 3.1 + seed + k * 1.4) : pose === 3 ? 0.06 * Math.sin(t * 1.3 + seed) : pose === 4 ? -1.35 + 0.2 * Math.sin(t * 2 + seed) : k ? legs : -legs)
+      folk.kinds[who.kind + (busy ? ' bare' : '') + (far ? ' far' : '')].put(m.matrix, who.look, legs, 0.012 * Math.sin(t * 2.2 + seed) + 0.05 * Math.abs(legs), arm(0), pose === 1 ? -2.75 : arm(1), pose === 2 ? 0.1 + 0.07 * Math.sin(t * 3.1 + seed) : pose === 4 ? 0.16 : 0)
+    },
+  }
 }

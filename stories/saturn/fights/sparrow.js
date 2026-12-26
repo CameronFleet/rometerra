@@ -5,7 +5,7 @@ import { inShape } from '../../../foes.js'
 
 const sequences = [['slash'], ['coins', 'dart', 'slash'], ['sack', 'dart', 'coins', 'dart']]
 const thief = {
-  ...FOES.thief, name: 'The Sparrow', look: 'nia', max: 455, acc: 17, hit: 3, def: 20,
+  ...FOES.thief, name: 'The Sparrow', look: 'nia:sparrow', max: 455, acc: 17, hit: 3, def: 20,
   walk: 3.7, first: 2400, every: [1800, 2300], moves: sequences[0]
 }
 export const sparrow = {

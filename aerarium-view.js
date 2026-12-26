@@ -95,7 +95,7 @@ const box = new T.BoxGeometry(),
   disc = new T.CylinderGeometry(1, 1, 1, 14)
 // A person from art.js baked into one geometry at the origin, facing +z; paint: [[from, to]], carry: parts at the right fist.
 export function figure(model, { paint = [], carry = null, kit, cloak = false, extra = [], mounted = false, pose = null } = {}) {
-  const a = mounted ? person(model, false, {}, true) : model === 'hero' ? person('hero', cloak, kit) : person(model, false, { carry })
+  const a = mounted ? person(model, false, {}, true) : model === 'hero' ? person('hero', cloak, kit) : person(model, false, { carry, dye: paint })
   // Spread the thighs around the barrel and let the shins hang from the knees.
   if (mounted) for (const i of [1, 3]) {
     const side = i === 1 ? -1 : 1

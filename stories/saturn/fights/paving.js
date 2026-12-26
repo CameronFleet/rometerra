@@ -41,7 +41,7 @@ export function drawFight(ctx, fight) {
   let zoom, tilt, previous = 0, bearing = 0
   const place = square(root,ctx)
   const hero = actor(root,'hero',me.x,me.z,ctx.kit || ctx.s?.kit || { armour:'tunic' },true)
-  const foe = actor(root,'nia',f.x,f.z,{ weapon:'pugio' },true)
+  const foe = actor(root,'nia:sparrow',f.x,f.z,{ weapon:'pugio' },true)
   const ratio = new T.Box3().setFromObject(hero.g).getSize(new T.Vector3()).y /
     new T.Box3().setFromObject(foe.g).getSize(new T.Vector3()).y
   foe.g.scale.multiplyScalar(0.7*ratio)

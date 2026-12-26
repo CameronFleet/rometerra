@@ -203,7 +203,7 @@ export function work(ctx,view,root,state,action,finish) {
       const bearer=man('clodian',0.63,-0.18,-0.41)
       bearer.g.name='Torch bearer'
       bearer.limbs[0].rotation.x=-1.24
-      man('porter',-1.04,-0.76).g.name='Brother'
+      man('porter:brother',-1.04,-0.76).g.name='Brother'
       make('torch',0.22,1.55,0.39)
       make('packet',-0.65,0.16,0.79)
       make('reeds',-1.25,0.22,0.36)

@@ -73,7 +73,7 @@ export function workshop({ id,root,flags,frame,spot,still }) {
     const b = shield(g,false)
     b.g.position.set(0,1.43,0)
     b.g.scale.setScalar(1.14)
-    const painter = person(g,'porter',-0.55,-1.34,{head:'bare'})
+    const painter = person(g,'porter:painter',-0.55,-1.34,{head:'bare'})
     painter.g.rotation.y=0.42
     painter.g.scale.setScalar(1.26)
     const rag = box(g,ivory,0.6,1.4,0.29,0.28,0.29,0.07)
@@ -158,7 +158,7 @@ export function workshop({ id,root,flags,frame,spot,still }) {
     view=[0,1.59,0,3.36,0.07]
     const end=id==='return'
     const poster = bill(g,0,1.65,0,end ? billFor(flags.wall)[0] : 'FEROX',2.59)
-    const pontia = man('livia',0.72,-0.89)
+    const pontia = man('livia:pontia',0.72,-0.89)
     pontia.g.scale.setScalar(1.52)
     if (end) pontia.g.visible=false
     if (id==='bill') {
@@ -306,10 +306,10 @@ export function workshop({ id,root,flags,frame,spot,still }) {
   }
   if (id==='palm' || id==='pledge') {
     view=[0,1.66,0,4.83,0.1]
-    const p=man('hero',-0.72,0.2),judge=man('priest',1.06,0)
+    const p=man('hero',-0.72,0.2),judge=man('priest:umpire',1.06,0)
     const crowd=[]
     for(let j=0;j<2;j++) for(let i=-1;i<=1;i++){
-      const a=man(['livia','fuller','arena'][Math.abs(i+j)%3],i*2.65+(j-0.5)*1.2,-3.7-j*2.4)
+      const a=man(['livia:goodwife','fuller','arena'][Math.abs(i+j)%3],i*2.65+(j-0.5)*1.2,-3.7-j*2.4)
       a.g.position.y=0.48+j*0.92
       a.g.scale.setScalar(0.94)
       crowd.push(a)

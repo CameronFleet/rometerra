@@ -1,19 +1,20 @@
 // People with a look of their own: head, hair, face, build and clothes each made for one person, on the skeleton everybody has
 // (art.js figure). A design draws the same pieces the old figure has, body, head, two arms, two legs, round the same turning points,
 // so whatever moves the old figure moves this one.
-//   folk.on = 'all' | [ids] | null   which of those below are drawn the new way; null: nobody, nor in the streets (?folk=all, ?folk=flavia,porter, ?folk=old)
+//   folk.on = 'all' | [ids] | null   which of those below are drawn the new way; null: nobody, nor in the streets (?folk=flavia,porter: only those two; ?folk=old: nobody)
 // Measures are art.js's: metres before the 0.92, +z ahead of him, x < 0 his right, y = 0 the ground.
 import { girth } from './folk-bench.js'
 import { paintOf } from './folk-kit.js'
 const { sin, cos, PI, min, max, abs } = Math
 const TAU = 2 * PI
-export const folk = { on: ['murrius'] }
+export const folk = { on: 'all' }
 { const q = new URLSearchParams(globalThis.location?.search || '').get('folk'); if (q) folk.on = q === 'all' ? 'all' : q === 'old' ? null : q.split(',') }
-export const roleOf = (id) => (ROLES[id] && !(streetOn() && DESIGNS[id]) ? ROLES[id].as : id)
-export const designOf = (id, old) => (old !== true && ROLES[id] && streetOn() ? DESIGNS[id] : old !== true && DESIGNS[id] && (old === false || folk.on === 'all' || folk.on?.includes?.(id)) ? DESIGNS[id] : null)
+// 'livia:actress' -> [the old figure's name, the part's design]
+export const partOf = (id) => { const [old, part] = String(id).split(':'); return [old, part && folk.on !== null ? ROLES[id] : null] }
+export const designOf = (id, old) => (old !== true && DESIGNS[id] && (old === false || folk.on === 'all' || folk.on?.includes?.(id)) ? DESIGNS[id] : null)
 
 // Are the streets and shops peopled the new way (folk-crowd.js)?  ?folk=old: nobody at all, for comparison
-export const streetOn = () => folk.on !== null && folk.on !== 'old'
+export const streetOn = () => folk.on !== null
 
 const mix = (a, b, t) => { const c = (s) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * t) << s; return c(16) | c(8) | c(0) }
 const dim = (a, k) => mix(a, k < 1 ? 0x2a1210 : 0xffffff, abs(1 - k))
@@ -208,10 +209,5 @@ const porter = (() => {
 })()
 
 export const DESIGNS = { flavia, murrius, porter }
-// Parts in the stories that used to borrow somebody else's figure: a look of their own, and `as`: whose they had.
-export const ROLES = {
-  bucco: { as: 'murrius' }, // the games' clown
-  wright: { as: 'murrius' }, // the wheelwright of the feud
-  tollman: { as: 'murrius' },
-  sextus: { as: 'murrius' }, // a guest at Rex's breakfast
-}
+// Parts in the stories, 'old name:part' (folk-roles.js): a look of their own each. With the old people the part has the old name's figure.
+export const ROLES = {}
