@@ -2105,6 +2105,7 @@ export function* createView(canvas, state) {
   }
   let drawnCamera = camera
   function sweep({eye,aim,pov,fov=49}){
+    if (unseen) (unseen = 0), document.body.classList.remove('unseen') // (a picture of its own: it does not wait for the street's)
     lens.fov = fov
     if(absent!==!!pov)present(!pov)
     life.whole() // (this lens looks elsewhere)
