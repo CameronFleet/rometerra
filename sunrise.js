@@ -237,7 +237,7 @@ body.opening > #dawn{display:block!important}
     picture?.finish(end.ms)
   })
   safe(() => {
-    performance.setResourceTimingBufferSize?.(251) // (it comes on top of the 250 a browser keeps: rome.again() goes by those)
+    if (!/[?&]stats=1(&|$)/.test(location.search)) performance.setResourceTimingBufferSize?.(251) // (it comes on top of the 250 a browser keeps: rome.again() goes by those)
     ;(watch = new PerformanceObserver((l) => heard(l.getEntries()))).observe({ type: 'resource', buffered: true })
     eyes = new MutationObserver(changed)
     eyes.observe($('#welcome'), { childList: true, subtree: true })
