@@ -49,7 +49,8 @@ export const script = {
     // (The same man, off the river: he comes up the bank to the lamp he steered by.)
     landed: { name: 'Brother', look: 'porter:brother', wear: shoulder(true), stays: at => at < 40 || at >= 140 ? null : at < 50 ? quay(1.2, -7.6) : quay(-.6, -10.4) },
     nysa: { name: 'Nysa', city: 'nia' },
-    philippus: { name: 'Philippus', look: 'porter:philippus', stays: at => at < 80 ? port(88.6, -95.4) : at < 150 ? 'with' : port(-22.4, -103) },
+    // (He goes ahead to the small boats. At Lucius's heels he ended up on the very spot where the fight ended.)
+    philippus: { name: 'Philippus', look: 'porter:philippus', stays: at => at < 80 ? port(88.6, -95.4) : at < 120 ? 'with' : port(-86, -96) },
     carter: { name: 'Carter', look: 'porter:carter', stays: () => port(101, -30.4) },
     gang: { name: 'Dockhand', look: 'milonian:rope', stays: at => at < 140 ? port(-86, -103.6) : at < 150 ? 'gone' : null },
     mate: { name: 'Dockhand', look: 'fuller:rope', stays: at => at < 140 ? port(-83.4, -102) : at < 150 ? 'gone' : null },
@@ -192,7 +193,8 @@ export const script = {
       lost: 'Philippus · Sit down a moment. That load’s too heavy to run.',
       proof: { gang: won, haul: did('haul') },
       after: [
-        ['Lucius', 'There’s a list with the load. Aulus! So this is where his grain went.'],
+        ['Philippus', 'They’ve left a list with the load. Read it out.'],
+        ['Lucius', 'Aulus! So this is where his grain went.'],
         ['Philippus', 'I’ll buy anything you bring me. Within reason. No water.'],
         ['Philippus', 'Now get these dry sacks home. Nonius is waiting at the landing.'],
       ] },
