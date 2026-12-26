@@ -93,7 +93,6 @@ export function grid(s, btn, phone = false) {
     btn('Eat', 'snack', true) +
     btn(s.pin ? title(s.pin) : 'Use', 'use') +
     btn('Bank · ' + (Object.keys(s.bank).length + (s.kit.stored?.length || 0)), 'go argent') +
-    btn('Visit Titus', 'go titus') +
     btn('Find water', 'go water') +
     '</div>'
   )
@@ -163,7 +162,6 @@ export function doll(s, f, btn, phone = false) {
     btn('Equip best', 'best', true) +
     btn('Find rivals', 'danger') +
     (s.survey.includes('ludus') ? '' : btn(phone ? 'Claim sling' : 'Claim sling · Ludus Magnus', 'go ludus')) +
-    btn('Visit Titus', 'go titus') +
     '</div>'
   )
 }

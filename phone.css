@@ -2570,3 +2570,15 @@ body:not(.desk) #veil section[data-page='Equipment'] .doll button.under :is(svg,
     clear: both;
   }
 }
+
+/* What he carries for the story he is on (main.js storyBag), and the thing in his hand. */
+.storyBag { margin: 0 0 10px; text-align: left; }
+.storyBag > small { display: block; margin: 0 0 6px; opacity: 0.75; }
+.storyBag > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.storyBag button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px; border: 1px solid rgba(243, 178, 74, 0.55); border-radius: 10px; background: rgba(243, 178, 74, 0.12); color: inherit; font: inherit; font-size: 13px; line-height: 1.15; text-align: left; }
+.storyBag button span { flex: none; width: 32px; height: 32px; }
+.storyBag svg, #inHand svg { width: 32px; height: 32px; display: block; }
+#inHand { position: fixed; z-index: 30; left: 50%; top: calc(env(safe-area-inset-top) + 160px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; border: 1px solid #f3b24a; border-radius: 12px; background: rgba(32, 24, 20, 0.94); color: #fff4dc; font: inherit; font-size: 13px; text-align: left; }
+#inHand[hidden] { display: none; }
+#inHand b { display: block; font-size: 14px; }
+#inHand i { font-style: normal; font-size: 20px; opacity: 0.7; }
