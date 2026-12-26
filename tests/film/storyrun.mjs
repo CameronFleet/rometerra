@@ -9,7 +9,7 @@ import {readFileSync,existsSync,mkdirSync,writeFileSync,readdirSync,renameSync} 
 import {createRequire} from 'node:module'
 import {resolve,join} from 'node:path'
 import {pathToFileURL} from 'node:url'
-const [dir,out,story,device='phone',until='']=process.argv.slice(2),from='',FROM=process.env.FROM||''; mkdirSync(out,{recursive:true})
+const [dir,out,story,device='phone',until='']=process.argv.slice(2),FROM=process.env.FROM||''; mkdirSync(out,{recursive:true})
 const b=join(resolve(dir),'b',readdirSync(join(dir,'b'))[0]),load=p=>import(pathToFileURL(join(b,p)))
 const types={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',jpg:'image/jpeg',svg:'image/svg+xml',webp:'image/webp',woff2:'font/woff2',webmanifest:'application/manifest+json',mp3:'audio/mpeg'}
 const server=http.createServer((q,r)=>{let p=decodeURIComponent(new URL(q.url,'http://x').pathname); if(p.endsWith('/'))p+='index.html'; const f=join(resolve(dir),p); if(!existsSync(f))return r.writeHead(404).end(); r.writeHead(200,{'content-type':types[p.split('.').pop()]||'application/octet-stream'}).end(readFileSync(f))})
@@ -25,10 +25,9 @@ if(FROM){ const game=await load('game.js'),{saveFile}=await load('mapsave.js'),b
   const spec=engine.registerStories(await bridge.playable(on)).find(q=>q.id===story),S=spec.street,s=game.fresh(); delete s.intro; if(!engine.begin(s,story,{key:'tab',raw:null}))throw Error('not begun'); s.receipts.stories.slots[story].data.followed=true
   for(let a;(a=engine.current(s,story))&&a.id!==FROM;){ const beat=S.beats.find(q=>q.steps.includes(a.id)),key=a.options&&(a.options[0].id??a.options[0]),v=beat.proof?.[a.id],r=engine.act(s,story,a.id,s.receipts.stories.slots[story].token,{worked:true,...(typeof v==='function'?v(key,{data:{}},{}):v)}); if(!r.ok)throw Error('no way past '+a.id+' '+JSON.stringify(r)) }
   const [x,z]=process.env.AT?process.env.AT.split(',').map(Number):(g=>[g.x-6,g.z-4])(((b,f)=>{const v=k=>typeof k==='function'?k(f):k;return v(b.room)||v(b.at)||S.people[b.who]?.stays?.(engine.current(s,story).at??0,f)||S.start})(S.beats.find(q=>q.steps.includes(FROM)),{})),q=nearest({x,z}); s.x=q.x; s.z=q.z; s.xp.Brawling=(s.xp.Brawling||0)+900; seed=[game.saveKey,JSON.stringify(saveFile(s))]; console.log('seeded at',engine.current(s,story).id,q.x,q.z) }
-if(from){ const game=await load('game.js'),{saveFile}=await load('mapsave.js'),bridge=await load('stories/old.js'),engine=await load('stories/engine.js'),{on}=await load('stories/switch.js'),{newJourney}=await load('tutorial.js'),{actions}=await load('stories/post/rules.js')
-  engine.registerStories(await bridge.playable(on)); const s=newJourney(); engine.follow(s,'post',{key:'tab',raw:null})
-  for(let a;(a=engine.current(s,'post'))&&a.id!==from;) if(!engine.act(s,'post',a.id,s.receipts.stories.slots.post.token,{worked:true,status:'won',phase:1,dodged:true,...(a.options&&{choice:a.options.at(a.id==='meal'?1:0)})}).ok) throw Error('no way past '+a.id)
-  const [x,z]=(process.env.AT||'9,9').split(',').map(Number); s.x=x; s.z=z; seed=[game.saveKey,JSON.stringify(saveFile(s))] }
+if(story==='post'&&!FROM){ // nobody to tap: a new player is in it from the first moment
+  const game=await load('game.js'),{saveFile}=await load('mapsave.js'),bridge=await load('stories/old.js'),engine=await load('stories/engine.js'),{on}=await load('stories/switch.js'),{newJourney}=await load('tutorial.js')
+  engine.registerStories(await bridge.playable(on)); const s=newJourney(); engine.follow(s,'post',{key:'tab',raw:null}); s.x=open.x; s.z=open.z; seed=[game.saveKey,JSON.stringify(saveFile(s))] }
 const [w,h]=device==='phone'?[390,844]:[1280,800]
 const browser=await webkit.launch(),c=await browser.newContext({viewport:{width:w,height:h},isMobile:device==='phone',hasTouch:device==='phone',serviceWorkers:'block',...(process.env.NOFILM?{}:{recordVideo:{dir:out,size:{width:w,height:h}}})}),filmed=Date.now(),p=await c.newPage(),errors=[],log=[]
 const born=Date.now(),t=()=>((Date.now()-born)/1000).toFixed(1),say=(...x)=>{const l=t()+' '+x.join(' ');log.push(l);console.log(l.slice(0,230))}
