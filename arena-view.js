@@ -360,7 +360,7 @@ function makeStage() {
     for (const f of q.foes) {
       const r = F.rigs[f.i]
       if (!r) continue
-      r.g.position.set(f.x, elevation(f.x, f.z), f.z)
+      r.g.position.set(f.x, 0.07, f.z) // (the hill under him is added when he is drawn: art.js stand, roads.js groundMatrix)
       r.g.rotation.y = f.yaw
       safe(() => animate(r, time, dt, false, false, !!f.tele))
       const el = F.labels[f.i]
