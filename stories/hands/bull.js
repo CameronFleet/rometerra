@@ -27,11 +27,11 @@ export function create({ phase = 0,seed = 1,easy = false } = {}) {
   const random = () => ((roll = (Math.imul(roll,1664525)+1013904223)>>>0)/4294967296)
   const q = { t:0,phase,status:'play',marks:0,hands:HANDS,max:HANDS,gate:0,through:false,
     me:{ x:0,z:2.6,yaw:PI,v:0,goal:null,roll:0,show:0 },
-    b:{ x:0,z:-2.4,yaw:0,v:0,mode:'watch',since:0,move:'',n:0,bend:0 },
-    red:null,open:false,news:[],stats:{ dodged:0,caught:0,shown:0,closest:99 } }
+    b:{ x:0,z:-2.4,yaw:0,v:0,mode:'watch',since:0,move:'',n:0,bend:0,pause:.2 },
+    red:null,open:false,tries:0,news:[],stats:{ dodged:0,caught:0,shown:0,closest:99 } }
   const { me,b } = q
   const say = (type,more) => q.news.push({ type,...more })
-  const go = (mode) => { b.mode = mode; b.since = q.t; b.bend = 0 }
+  const go = (mode) => { b.mode = mode; b.pause = .5*random(); b.since = q.t; b.bend = 0 }
   const age = () => q.t-b.since
   const facing = (to,dt,rate) => {
     const d = turn(b.yaw,atan2(to.x-b.x,to.z-b.z)), step = clamp(d,-rate*dt,rate*dt)
@@ -68,7 +68,8 @@ export function create({ phase = 0,seed = 1,easy = false } = {}) {
     b.from = { x:b.x,z:b.z,yaw:b.yaw }
     // Shown a way through, with the gate behind the man, he takes it.
     const gx = b.x+sin(red.a)*(-R-b.z)/(cos(red.a) || 1e-6)
-    b.gate = b.move==='charge' && q.open && clean && cos(red.a)<-.3 && abs(gx)<GATE
+    b.gate = b.move==='charge' && q.open && clean && cos(red.a)<-.3 && abs(gx)<GATE+q.tries*.5
+    if (b.move==='charge' && q.open && !b.gate) q.tries++
     go('act')
     if (hit) {
       q.hands--
@@ -113,8 +114,16 @@ export function create({ phase = 0,seed = 1,easy = false } = {}) {
     me.yaw += turn(me.yaw,atan2(b.x-me.x,b.z-me.z))*min(1,dt*9)
     const was = { x:b.x,z:b.z }
     // ---- The bull
-    if (b.mode==='watch') {
-      const next = q.open && q.marks>=NEED[2] && !b.tried ? 'charge' : turns[q.phase][b.n%turns[q.phase].length]
+    if (b.mode==='watch' && q.open) {
+      // The gate is open. He drifts back to the middle and looks for whoever
+      // stands in line with it. Nobody there: he waits a while, then tries anyway.
+      const lined = far(me,FRONT)<1.9, home = { x:0,z:1.5 }, d = far(b,home)
+      const off = facing(me,dt,2.6), v = Math.min(1,d)*1.9*dt
+      if (d>.2) { b.x += (home.x-b.x)/d*v; b.z += (home.z-b.z)/d*v }
+      keep()
+      if (off<.12 && (lined ? age()>.9 && d<1.2 : age()>7)) { b.n++; warn('charge') }
+    } else if (b.mode==='watch') {
+      const next = turns[q.phase][b.n%turns[q.phase].length]
       const away = next==='kick' && age()>.5
       const d = far(b,me), off = away ? facing({ x:2*b.x-me.x,z:2*b.z-me.z },dt,3.4) : facing(me,dt,2.6)
       const want = next==='kick' ? 2.9 : next==='charge' ? 4.6 : next==='sweep' ? 3.1 : 3.9
@@ -122,7 +131,7 @@ export function create({ phase = 0,seed = 1,easy = false } = {}) {
       b.x += sin(b.yaw)*go1*dt
       b.z += cos(b.yaw)*go1*dt
       keep()
-      if (age()>(easy ? 1.6 : 1.1) && off<.12 && (abs(d-want)<.5 || age()>2.6)) { b.n++; warn(next) }
+      if (age()>(easy ? 1.6 : 1)+b.pause && off<.12 && (abs(d-want)<.5 || age()>2.6)) { b.n++; warn(next) }
     } else if (b.mode==='warn') {
       if (q.t-q.red.start>=q.red.ms/1000) land()
     } else if (b.mode==='act') act(dt)

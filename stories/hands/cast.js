@@ -18,8 +18,10 @@ function repaint(rig,list) {
   })
   return rig
 }
+// A fuller in the Whites' tunic, grey: for the shared walking guide too.
+export const white = rig => repaint(rig,[[0x567868,0xf6efe0],[0xfff1ce,0xe4dac6],[0x322622,0xa39e96],[0x944631,0xb06a48]])
 export function sura(parent,x = 0,z = 0) {
-  const rig = repaint(person(parent,'fuller',x,z),[[0x567868,0xf6efe0],[0xfff1ce,0xe4dac6],[0x322622,0xa39e96],[0x944631,0xb06a48]])
+  const rig = white(person(parent,'fuller',x,z))
   rig.g.name = 'Sura'
   // Strapped like a driver, a rag round the thumb he hurt.
   for (const y of [.82,.96,1.1]) box(rig.body,leather,0,y,.02,.7,.055,.56)
@@ -108,5 +110,53 @@ export function gate(parent,x,z,width = 2.9) {
     box(leaf,0xa33426,p.position.x,.88,.24,.1,.8,.03)
   }
   g.leaf = leaf
+  return g
+}
+// A light racing car. Its floor is .52 off the sand and the pole runs forward.
+export function chariot(parent,colour = colours.white) {
+  const g = group(parent)
+  box(g,oak,0,.5,0,1.35,.09,.95)
+  for (const [x,z,w,d,h] of [[0,.45,1.3,.08,.72],[-.64,.1,.08,.75,.55],[.64,.1,.08,.75,.55]]) box(g,colour,x,.55+h/2,z,w,h,d)
+  box(g,gold,0,1.29,.46,1.38,.07,.12)
+  shape(g,new CylinderGeometry(.05,.05,2.5,7),0x553220,0,.72,1.6).rotation.x = Math.PI/2-.05
+  g.wheels = [-1,1].map(s=>{
+    const w = group(g,s*.8,.44,0)
+    shape(w,new TorusGeometry(.4,.05,6,18),0x553220,0,0,0).rotation.y = Math.PI/2
+    for (let i=0;i<3;i++) box(w,gold,0,0,0,.05,.78,.06).rotation.x = i*Math.PI/3
+    return w
+  })
+  return g
+}
+// Sura and Lucius side by side. hold and give: 0 to 1, how the arms answer.
+export function drive(rig,hold = 0,give = 0) {
+  for (const i of [0,2]) {
+    rig.limbs[i].rotation.set(-1.05+.62*hold-.38*give,0,(i ? -1 : 1)*.12)
+    rig.joints[i].rotation.x = -.45-1.05*hold+.3*give
+  }
+  rig.body.rotation.x = -.2*hold+.16*give
+}
+export const muzzle = t => at(t.head,V(0,-.3,.52))
+// The bull's yard: a round of rails, a padded gate, and straw behind it.
+export function yard(root,{ radius,width }) {
+  const g = group(root), deck = shape(g,new CylinderGeometry(radius+.35,radius+.35,.3,48),0xc9a06c,0,-.16,0)
+  deck.name = 'yard'
+  for (let i=0;i<46;i++) {
+    const a = i*2.4, r = radius*Math.sqrt((i+.5)/46)
+    box(g,i%3 ? 0xb98d5a : straw,r*Math.sin(a),.004,r*Math.cos(a),.05,.01,.3).rotation.y = i
+  }
+  const open = Math.asin((width+.12)/radius), n = 18
+  for (let i=0;i<n;i++) {
+    const a = Math.PI+open+(i+.5)*(2*Math.PI-2*open)/n
+    const r = rail(g,radius*Math.sin(a),radius*Math.cos(a),2*radius*Math.sin((Math.PI-open)/n)+.05,a)
+    // The near rails stay low, so nobody looks through a fence.
+    if (Math.cos(a)>.2) r.scale.y = .62
+  }
+  const back = -radius-4.4
+  box(g,0xd9b266,0,-.07,-radius-2.1,2*width+.5,.16,4.6)
+  for (let i=0;i<16;i++) box(g,i%2 ? straw : 0xf0cd74,(i%5-2)*.55,.05,-radius-.6-(i%7)*.5,.5,.06,.1).rotation.y = i*1.3
+  rail(g,0,back,2*width+.4)
+  for (const s of [-1,1]) rail(g,s*(width+.2),-radius-2.2,4.4,Math.PI/2)
+  g.gate = gate(g,-width,-radius+.1,2*width)
+  g.swing = k => { g.gate.leaf.rotation.y = 1.6*k }
   return g
 }

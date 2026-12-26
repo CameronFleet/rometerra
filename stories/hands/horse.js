@@ -18,9 +18,10 @@ export function temper(m) {
   const now = memory(m), t = { ...now,ears:mood(now)*.5+.3,neck:0,toss:0,want:'',tight:0,given:0,told:false,held:false }
   t.memory = () => memory(t)
   // pull: -1 hauls, 1 gives. arc: in a bend, u how far through it. to: metres to the
-  // next post, from: metres since the last. last: nothing but the finish ahead.
-  t.tick = ({ pull,arc = false,u = 0,to = 999,from = 999,v = 1,last = false },dt) => {
-    const hauls = pull<-.3, gives = pull>.3, soon = !last && to<11+v*1.35
+  // next post, from: metres since the last. last: nothing but the finish
+  // ahead. room: how far before the post holding him is no longer hauling.
+  t.tick = ({ pull,arc = false,u = 0,to = 999,from = 999,v = 1,last = false,room = 11+v*1.35 },dt) => {
+    const hauls = pull<-.3, gives = pull>.3, soon = !last && to<room
     let news = ''
     t.want = arc ? u>.8 ? 'give' : 'hold' : soon ? 'hold' : 'give'
     if (arc) {
@@ -64,12 +65,13 @@ export function temper(m) {
 // ---- The practice bend. Metres along the inside line, d out from the post.
 export const BEND = { before:62,after:64,near:7.4,wide:14,easy:8.6,held:5.6,free:12.8 }
 export const arcLength = PI*8.6
+// The barrier is on his left, as in the Circus: up along x = -d, round, and back along x = d.
 export function place(s,d) {
   const B = BEND
-  if (s<B.before) return { x:d,z:s-B.before,yaw:0 }
+  if (s<B.before) return { x:-d,z:s-B.before,yaw:0 }
   const u = (s-B.before)/arcLength
-  if (u<1) { const a = u*PI; return { x:d*Math.cos(a),z:d*Math.sin(a),yaw:-a } }
-  return { x:-d,z:-(s-B.before-arcLength),yaw:-PI }
+  if (u<1) { const a = u*PI; return { x:-d*Math.cos(a),z:d*Math.sin(a),yaw:a } }
+  return { x:d,z:-(s-B.before-arcLength),yaw:PI }
 }
 export const lengthOf = BEND.before+arcLength+BEND.after
 export function practice(m) {

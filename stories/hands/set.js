@@ -11,10 +11,11 @@ export const part = (n,i) => ease(n-i+1)
 export const high = V(0,3.75,5.8)
 export const mix = (a,b,k) => a+(b-a)*k
 
+// (The same small stage as The Widow Takes a Bow.)
 // A small stage on the real paving. The cast is posed in local metres.
 // Turn everything together until no house, column or awning is in front.
 export function frame(ctx,at,{ clear=4.4,lift=.07 } = {}) {
-  const root = group(ctx.scene,at.x,(ctx.floor(at.x,at.z) ?? 0)+lift,at.z)
+  const root = group(ctx.scene,at.x,(ctx.floor(at.x,at.z) ?? (at.floor ? ctx.floor(at.floor.x,at.floor.z) : 0) ?? 0)+lift,at.z)
   root.rotation.y = at.yaw || 0
   root.userData.stage = true
   const stop = ctx.clearing(at,clear) || undefined // (false during a closing shot)
@@ -58,6 +59,12 @@ export function frame(ctx,at,{ clear=4.4,lift=.07 } = {}) {
     const [from,to] = aim(root.rotation.y)
     hold(ctx,lens,from,to,lens.fov)
   }
+  // A lens that travels with the action, in the stage's own metres. The side is given.
+  view.film = (eye,aim,{ w,h }) => {
+    const [W,H] = viewport(), far = eye.distanceTo(aim)
+    root.updateMatrixWorld(true)
+    hold(ctx,lens,root.localToWorld(eye.clone()),root.localToWorld(aim.clone()),Math.min(84,360/Math.PI*Math.atan(Math.max(h,w*H/W)/(2*far))))
+  }
   view.watch = dt => {
     // A streamed shop or sign can arrive after the first frame.
     const now = viewport().join('/')
@@ -83,12 +90,11 @@ const pad = p => {
   return m
 }
 
-// (The same small stage as The Widow Takes a Bow.)
 // rows, one per touch: { name, pin, line, say, wrong, quiet, sound, time }.
 // decoys: { name, when, pin, wrong }, looked at but never the next step.
 // draw(n, t) poses the whole cast. n counts finished touches and runs smoothly.
 export function acts(ctx,id,view,rows,{ draw,decoys=[],ending,who='',opening }) {
-  const names = paths[id].split(' '), answers = options[id] || [], count = names.length
+  const names = paths[id].split(' '), answers = (options[id] || []).filter(k=>rows.some(r=>r.name===k)), count = names.length
   const all = [...rows,...decoys], marks = {}
   let at = 0, n = 0, t = 0, quiet = 0, hint, closed = false
   const pose = () => draw(n,ctx.still ? 0 : t)

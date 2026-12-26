@@ -8,7 +8,7 @@ export const paths = {
   colours:'tray',
   hand:'open'
 }
-export const roads = { trail:2 }
+export const roads = { trail:2,lead:3 }
 export const options = { laps:['first','placed','last','walked'],colours:['white','red','blue','green'],hand:['gentle','hard'] }
 // One wage for the whole appearance, also after a walk back on foot.
 export const fee = { key:'fee',denarii:30,xp:{Athletics:400} }
@@ -19,13 +19,14 @@ const steps = [
   ['pad','pen','Open the pen. Empty hands.'],
   ['thunder','pen','Draw the bull away from Tonsor.'],
   ['bolt','pen','Shut the inner gate.'],
+  ['lead','arcade','Lead Tonsor to the Circus.'],
   ['crowd','arcade','Walk Tonsor under the seats.'],
   ['harness','stable','Fasten the breast strap.'],
   ['reins','stable','Climb up beside Sura.'],
   ['bend','post','Practise one bend.'],
   ['laps','stable','Drive two laps in White.'],
-  ['colours','rail','Choose your colours.'],
-  ['hand','rail','Hold out your hand to Tonsor.']
+  ['colours','stable','Choose your colours.'],
+  ['hand','stable','Hold out your hand to Tonsor.']
 ]
 export const at = id => steps.findIndex(row=>row[0]===id)*10
 export const end = at('hand')

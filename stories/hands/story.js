@@ -23,6 +23,9 @@ export const places = {
   // Beside the turning post nearest the gates. +z runs towards the bend.
   post:spot('The turning post',circus,-80*k,large ? -14 : -40,-Math.PI/2)
 }
+// The post itself, where the practice runs. Its +z is the way there.
+const turn = without(circus,large ? -73.5 : -60,0)
+export const bend = { x:turn.x,z:turn.z,yaw:circus.yaw-Math.PI/2,floor:places.post }
 export const story = {
   id:'hands',v:1,cuts:{},name:'Both Hands',
   start:{ contact:'celsa',place:'altar',tease:'Her horse likes bulls. He’s gone to see one.',line:'My horse has gone to see a bull. Bring a hand. Bring both.' },
