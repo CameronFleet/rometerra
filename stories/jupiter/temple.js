@@ -46,18 +46,18 @@ export function proof(ctx,place) {
 export function answer(ctx,place) {
   const view = frame(ctx,place), { root } = view
   steps(root)
-  const hero = person(root,'hero',-.15,.85), cornelia = someone(root,'cornelia',-.95,-.05,.9), zoilus = someone(root,'zoilus',1.15,-.02,-1), girl = someone(root,'girl',-1.35,-.85,.5)
-  const witness = ['fuller','vendor'].map((k,i)=>someone(root,k,-.25+i*.85,-1.25,0))
+  const hero = person(root,'hero',-1,.55), cornelia = someone(root,'cornelia',-.2,-.95,0), zoilus = someone(root,'zoilus',1.22,.3,-1.2), girl = someone(root,'girl',.6,-1.05,-.1)
+  const witness = ['fuller','vendor'].map((k,i)=>someone(root,k,-.85+i*1.95,-2.1,0))
   const wax = group(root); seal(wax).scale.setScalar(1.25)
-  const bag = sack(root,.68,0,.62,true), store = sack(root,0,0,0,true), pile = heap(root,c.spelt,.68,0,.62,.27,.45), feeder = basket(root), flow = grains(root,18,.12,c.spelt,0,1,.05)
+  const bag = sack(root,.38,0,.72,true), store = sack(root,0,0,0,true), pile = heap(root,c.spelt,.38,0,.72,.27,.45), feeder = basket(root), flow = grains(root,18,.12,c.spelt,0,1,.05)
   return acts(ctx,'answer',view,[
     { name:'stamp',pin:()=>at(wax,V(0,0,.1)),line:'Pick up the seal.',time:.8,sound:'snap',say:['Girl','Tell everybody, or make him pour it back?',2.4] },
     { name:'expose',pin:()=>{ const h = handAt(cornelia,0); return [h[0]+.04,h[1]+.08,h[2]+.05] },line:'Seal to Cornelia, or hold the sack for him.',sound:'tap' },
     { name:'replace',pin:()=>at(bag,V(0,.78,.12)),line:'Hold the sack open.',sound:'tap' }
   ],{ opening:['Cornelia','It’s your evidence.'],who:'Cornelia',draw(n,t,choice) {
       const pick = part(n,1), last = part(n,2), told = choice==='expose' ? last : 0, filled = choice==='replace' ? last : 0
-      hero.g.rotation.y = mix(3.1,2.75,pick)-1.9*filled
-      hero.g.position.set(mix(-.15,.22,filled),0,mix(.85,.88,filled))
+      hero.g.rotation.y = mix(1.8,1.95,pick)-.2*filled
+      hero.g.position.set(mix(-1,-.35,filled),0,mix(.55,.72,filled))
       arm(hero,0,-.8-.5*Math.max(Math.sin(Math.PI*pick),pick*(1-last)),-.4); arm(hero,2,-.5-.45*filled,-.4)
       const h = handAt(hero,0), q = handAt(cornelia,0)
       const held = [h[0],h[1]+.12,h[2]-.02], high = [q[0],q[1]+.14,q[2]]
@@ -66,16 +66,16 @@ export function answer(ctx,place) {
       arm(cornelia,0,mix(-1.05,-2.55,told),-.25,.05); arm(cornelia,2,-.4,-.6)
       witness.forEach((p,i)=>{ arms(p,mix(-.3,-2.4+.2*Math.sin(t*9+i),told),-.3,.2) })
       // Either she gets his basket, or he empties his own store.
-      zoilus.g.rotation.y = -1
+      zoilus.g.rotation.y = -1.1
       const z = handAt(zoilus,2), g = handAt(girl,0)
       feeder.position.set(mix(z[0]-.05,g[0]+.15,told),mix(z[1]-.4,g[1]-.35,told)+.5*Math.sin(Math.PI*told),mix(z[2]+.1,g[2]+.1,told))
       feeder.visible = !filled
       arms(girl,-.5-.5*told,-.6)
       arms(zoilus,mix(-.75,-1.5,filled),-.4)
       store.visible = filled>.05
-      store.position.set(1,1.5,.42); store.rotation.z = 1.9; store.scale.setScalar(.72)
+      store.position.set(.82,1.45,.52); store.rotation.z = 1.9; store.scale.setScalar(.72)
       flow.visible = filled>.15
-      flow.children.forEach((m,i)=>{ const u = (t*1.6+i/18)%1; m.position.set(.68+.05*Math.sin(i*4),1.45-.75*u,.6+.04*Math.cos(i*3)) })
+      flow.children.forEach((m,i)=>{ const u = (t*1.6+i/18)%1; m.position.set(.4+.05*Math.sin(i*4),1.45-.75*u,.7+.04*Math.cos(i*3)) })
       pile.position.y = .25+.42*filled
       pile.visible = filled>.1
       view.shot(0,1.2,0,3.05,3.5,V(0,2.1,4.9))
@@ -87,8 +87,8 @@ export function answer(ctx,place) {
 export function letter(ctx,place) {
   const view = frame(ctx,place), { root } = view
   steps(root)
-  const hero = person(root,'hero',-.72,.5), cornelia = someone(root,'cornelia',.78,-.72,-.5)
-  const basin = group(root,-.28,.89,.05); pot(basin,0xd29a3f,0,.08,0,.3,.17,.16,22); const wet = pot(basin,c.water,0,.155,0,.26,.26,.012,22)
+  const hero = person(root,'hero',-.84,.42), cornelia = someone(root,'cornelia',.78,-.72,-.5)
+  const basin = group(root,.12,.89,.12); pot(basin,0xd29a3f,0,.08,0,.3,.17,.16,22); const wet = pot(basin,c.water,0,.155,0,.26,.26,.012,22)
   const page = group(root); box(page,c.linen,0,0,0,.46,.3,.02); box(page,0xe2cfa0,0,.075,.012,.46,.012,.01); ball(page,0xa31f1a,0,-.02,.02,.045).scale.z = .4
   const sprig = group(page,.14,.06,.03); box(sprig,0x4c6d33,0,0,0,.02,.24,.02); for (let i=0;i<5;i++) ball(sprig,0x6c9148,(i%2?.05:-.05),-.08+i*.045,0,.035).scale.z = .4
   const choice = ctx.s.quests?.['st-jupiter']?.flags?.answer || 'expose'
@@ -106,7 +106,7 @@ export function letter(ctx,place) {
       const a = handAt(cornelia,0), h = handAt(hero,0)
       page.position.set(mix(a[0]-.05,h[0]+.05,take),mix(a[1]+.16,h[1]+.2,take),mix(a[2]+.1,h[2]+.08,take))
       page.scale.setScalar(1+.3*take)
-      view.shot(.02,1.32,-.1,2.7,3.2,V(-.05,1.9,4.6))
+      view.shot(.05,1.32,-.1,2.8,3.2,V(-.05,2.4,4.4))
     },
     ending:()=>({ seconds:8,lines:[{ at:0,who:'Cornelia',text:'With this you can make a vow to Apollo here.' },
       ...(choice==='expose' ? [{ at:3,who:'Girl',text:'How long does she stay there?' },{ at:5.4,who:'Lucius',text:'It depends how much you like that sandal.' }] :

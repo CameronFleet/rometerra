@@ -98,7 +98,7 @@ export function yardWork(ctx,place) {
       if (closed) return {}
       const want = behind(game), p = view.project(want), [w,h] = [view.lens.aspect*(globalThis.innerHeight||844),globalThis.innerHeight||844]
       // Half way there, if the spot itself is outside the picture.
-      for (let k=.75;k>0 && (p.x<14 || p.x>w-14 || p.y<100 || p.y>h-16);k-=.25) Object.assign(p,view.project({ x:game.me.x+(want.x-game.me.x)*k,z:game.me.z+(want.z-game.me.z)*k }))
+      for (let k=.75;k>0 && (p.x<24 || p.x>w-24 || p.y<100 || p.y>h-16);k-=.25) Object.assign(p,view.project({ x:game.me.x+(want.x-game.me.x)*k,z:game.me.z+(want.z-game.me.z)*k }))
       return { behind:p }
     },
     hitTest:()=>true,

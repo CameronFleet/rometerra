@@ -53,12 +53,12 @@ export function catching(ctx,place) {
   shape(top,new ConeGeometry(.62,.8,20),0x6d675d,0,.36,0); pot(top,0x6d675d,0,1,0,.66,.24,.62,20); pot(top,c.spelt,0,1.32,0,.58,.58,.03,20)
   box(top,c.oak,0,.75,0,2.3,.12,.14)
   const miller = someone(root,'miller',1.25,-.75,-.6), girl = someone(root,'girl',-1.35,-.7,.7)
-  box(root,c.dark,-1.35,.95,-.62,.09,1.9,.09); box(root,c.dark,1.3,.95,-.62,.09,1.9,.09); box(root,c.oak,0,1.92,-.62,2.8,.1,.12)
-  const chute = group(root,0,1.86,-.5)
+  box(root,c.dark,-1.35,.1+1.08,-.62,.09,2.36,.09); box(root,c.dark,1.3,.1+1.08,-.62,.09,2.36,.09); box(root,c.oak,0,2.36,-.62,2.8,.1,.12)
+  const chute = group(root,0,2.3,-.35)
   for (const s of [-1,1]) box(chute,c.pale,s*.13,-.02,.18,.04,.2,.6)
   box(chute,c.pale,0,-.1,.18,.26,.04,.6)
   chute.rotation.x = .35
-  const grain = Array.from({length:16},(_,i)=>box(root,i%3?0xc27a3c:0xe0a659,0,0,0,.05,.075,.05))
+  const grain = Array.from({length:22},(_,i)=>box(root,i%3?0xc27a3c:0xe0a659,0,0,0,.075,.11,.075))
   const hero = person(root,'hero',0,.15), bag = sack(root,0,0,0,true), pile = heap(root,c.spelt,0,0,0,.27,.45)
   const floor = heap(root,c.spelt,0,.0,-.02,.45,.2)
   const label = tag(bag,0,.36,.3)
@@ -89,10 +89,10 @@ export function catching(ctx,place) {
     pile.position.set(m.x,.45+.42*m.fill+.12*held,.32)
     floor.position.x = -.1
     floor.scale.setScalar(Math.min(1.5,.25+m.lost*.09))
-    grain.forEach((g,i)=>{ const u = ((t*1.5+i/16)%1); g.visible = !full; const bottom = Math.abs(s.x-m.x)<.3 ? .82 : .05; g.position.set(s.x+.05*Math.sin(i*5),1.72+(bottom-1.72)*u*u,.3+.04*Math.cos(i*3)); g.rotation.set(i,t*4,i) })
+    grain.forEach((g,i)=>{ const u = ((t*1.5+i/22)%1); g.visible = !full; const bottom = Math.abs(s.x-m.x)<.3 ? .82 : .05; g.position.set(s.x+.05*Math.sin(i*5),2.16+(bottom-2.16)*u*u,.3+.04*Math.cos(i*3)); g.rotation.set(i,t*4,i) })
     arm(miller,2,-1.9,-.3,.4); arm(miller,0,-.4)
     arms(girl,-.6,-.8)
-    view.shot(0,1.12,-.1,3.1,3.6,V(0,1.8,5))
+    view.shot(0,1.2,-.1,3.1,3.7,V(0,1.8,5))
   }
   return Object.defineProperties({},{ ...Object.getOwnPropertyDescriptors(game),mill:{ get:()=>m } })
 }
@@ -188,10 +188,10 @@ export function grind(ctx,place) {
   for (let i=0;i<6;i++) box(upper,0x625d55,.24*Math.sin(i),.082,.24*Math.cos(i),.03,.01,.16).rotation.y = i
   const peg = box(upper,c.oak,0,.16,.3,.06,.26,.06)
   const flour = Array.from({length:26},(_,i)=>{ const a = i*2.4; const m = heap(quern,0xead7b0,.56*Math.sin(a),.03,.56*Math.cos(a),.09,.45); return m })
-  const pots = group(root,-.62,.89,.18); pot(pots,c.clay,0,.1,0,.14,.1,.2); pot(pots,c.white,0,.2,0,.12,.12,.02)
+  const pots = group(root,-.42,.89,.36); pot(pots,c.clay,0,.1,0,.14,.1,.2); pot(pots,c.white,0,.2,0,.12,.12,.02)
   const salt = Array.from({length:9},()=>box(root,c.white,0,-9,0,.03,.03,.03))
-  const hero = person(root,'hero',-.62,-.52), livia = someone(root,'livia',.98,-.72,-.4), girl = someone(root,'girl',.25,-1,0)
-  const angle = i=>Math.PI*(.0+i*.5), rim = i=>[.2+.3*Math.sin(angle(i)),1.42,.08+.3*Math.cos(angle(i))]
+  const hero = person(root,'hero',-1.08,-.34), livia = someone(root,'livia',.98,-.72,-.4), girl = someone(root,'girl',.25,-1,0)
+  const angle = i=>Math.PI*(.0+i*.5), rim = i=>[.2+.26*Math.sin(angle(i)),1.42,.08+.3*Math.cos(angle(i))]
   const names = ['one','two','three','four','five','six']
   return acts(ctx,'grind',view,[
     ...names.map((name,i)=>({ name,pin:()=>rim(i+1),line:i?['Round again.','Lean into it.','Hear it? Finer now.','Once more round.','Last push.'][i-1]:'Push the handle round to the ring.',time:.42,sound:'tap',
@@ -204,7 +204,7 @@ export function grind(ctx,place) {
       hero.g.rotation.y = mix(1.05,.25,pinch>0&&pinch<.6?1:0)
       arm(hero,0,-1.1-.25*Math.sin(upper.rotation.y),-.35+.2*Math.cos(upper.rotation.y),.1); arm(hero,2,-1.05,-.4,.05)
       flour.forEach((m,i)=>{ m.visible = i<turns*4.4; m.scale.setScalar(.6+.09*turns) })
-      const from = [-.62,1.12,.18], to = [.2,1.05,.55]
+      const from = [-.42,1.12,.36], to = [.2,1.05,.55]
       salt.forEach((m,i)=>{ const u = Math.max(0,Math.min(1,pinch*1.6-i*.06)); m.visible = u>0; m.position.set(mix(from[0],to[0]+.12*Math.sin(i*2.4),u),mix(from[1],to[1],u)+.5*Math.sin(Math.PI*u),mix(from[2],to[2]+.08*Math.cos(i*2.4),u)) })
       glow.material.emissiveIntensity = 1+.25*Math.sin(t*7)
       arms(livia,-.4,-1); arms(girl,-.7,-.7); girl.head.rotation.x = .25

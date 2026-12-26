@@ -28,7 +28,8 @@ export function frame(ctx,at,{ clear=4.4,lift=.07 } = {}) {
     const { x,y,z,w,h,eye } = last, [W,H] = viewport()
     root.rotation.y = turn
     root.updateMatrixWorld(true)
-    const target = V(x,y,z), span = Math.max(h,w*H/W)
+    // A tall phone leaves room above, for the words, not below the action.
+    const target = V(x,y+(H>W?.46:0),z), span = Math.max(h,w*H/W*.93)
     const from = root.localToWorld(eye.clone().add(target)), to = root.localToWorld(target)
     // Keep the lens close on a tall phone. Only its angle widens.
     lens.aspect = W/H

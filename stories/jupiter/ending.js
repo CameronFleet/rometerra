@@ -8,14 +8,14 @@ export function dressing(root,choice) {
   const loot = basket(keeper.g,.0,.92,.34)
   loot.scale.setScalar(.8)
   // She has found the best place in Rome to stand.
-  const lady = hen(row,.12,.5,c.white,1.05), second = hen(row,-.85,.75,c.white,.92)
+  const lady = hen(row,.02,.5,c.white,1.0), second = hen(row,-.75,.95,c.white,.92)
   grains(row,30,.6,c.barley,.03,2).position.set(-.2,0,.85)
   if (choice!=='expose') { const cloth = heap(row,c.spelt,-1.15,.62,-.55,.28,.5), bag = group(row,-1.15,0,-.55); pot(bag,0xd8b987,0,.3,0,.28,.32,.62); cloth.name = 'full measure' }
   else { box(row,c.oak,-1.15,.55,-.6,.08,1.1,.08); box(row,c.linen,-1.15,1.05,-.55,.6,.42,.03); ball(row,0xa31f1a,-1.15,1.02,-.52,.09).scale.z = .3 }
   function tick(t) {
     lady.g.position.y = .12
-    lady.g.rotation.y = 2.6
-    lady.pose(t,{ peck:Math.max(0,Math.sin(t*1.1)-.4) })
+    lady.g.rotation.y = .5
+    lady.pose(t,{ peck:Math.max(0,Math.sin(t*1.1)-.55) })
     second.g.rotation.y = 2
     second.pose(t,{ peck:Math.max(0,Math.sin(t*2.4)) })
     arms(keeper,-.95,-.75,.0)

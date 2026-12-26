@@ -36,7 +36,7 @@ export function carry(ctx,id,place) {
   for (const o of j.s.things) things[o.kind](group(root,o.x,0,o.z))
   const cross = j.s.walkers.map(w=>{ const p = someone(root,w.kind,w.x0,w.z); return { w,p,pose:walkers[w.kind](p) } })
   const end = -long/2+.15
-  const taker = someone(root,id==='lip'?'cornelia':'helper',0,end,0), back = someone(root,'helper',.9,long/2-.15,-2.5)
+  const taker = someone(root,id==='lip'?'cornelia':'helper',0,end,0), back = someone(root,id==='arch'?'tender':'helper',half+.75,long/2-2.6,-2)
   if (id==='lip') {
     // The grille she waits at, standing open for once.
     for (const x of [-1.55,1.55]) box(root,0xc9a97c,x,1.4,end-.5,1.3,2.8,.3)
@@ -63,16 +63,18 @@ export function carry(ctx,id,place) {
     hero.g.rotation.y = phase==='walk' ? j.yaw : Math.atan2(taker.g.position.x-j.x,taker.g.position.z-j.z)
     hero.move(ctx.still?0:t,dt,!!j.moving && phase==='walk' && !ctx.still)
     // Which arm has it: right, left, then both.
-    const side = id==='arch' ? 1 : id==='foot' ? -1 : 0, rock = ctx.still?0:Math.sin(t*9)*Math.min(1,j.slosh)*.3
-    arm(hero,0,side>=0?-1.15:-.5,-.85,.05); arm(hero,2,side<=0?-1.15:-.5,-.85,.05)
-    const s = Math.sin(hero.g.rotation.y), k = Math.cos(hero.g.rotation.y), u = side*-.24, f = .5
-    const from = [j.x+u*k+f*s,.78,j.z-u*s+f*k], to = [taker.g.position.x,.8,taker.g.position.z+.5], g = given*given*(3-2*given)
+    const side = id==='foot' ? -1 : 1, rock = ctx.still?0:Math.sin(t*9)*Math.min(1,j.slosh)*.3
+    const a = handAt(hero,0)[0]>handAt(hero,2)[0] ? 0 : 2, near0 = side>0 ? a : 2-a
+    // High on the hip and well out, so the rim is always in sight from behind.
+    arm(hero,near0,-.55,-1.05,.62); arm(hero,2-near0,id==='lip'?-1.35:-.45,-.8,id==='lip'?-.35:.1)
+    const s = Math.sin(hero.g.rotation.y), k = Math.cos(hero.g.rotation.y), u = side*.56, f = .12
+    const from = [j.x-u*k+f*s,.86,j.z+u*s+f*k], to = [taker.g.position.x,.8,taker.g.position.z+.5], g = given*given*(3-2*given)
     const sunk = phase==='spilt' ? Math.min(1,wet*3) : 0
     pitcher.position.set(from[0]+(to[0]-from[0])*g,from[1]+(to[1]-from[1])*g,from[2]+(to[2]-from[2])*g)
     pitcher.rotation.set(rock*.6-1.5*sunk*k*.6,0,-j.lean+rock-1.2*sunk*s)
     pitcher.water.visible = !sunk
     pitcher.water.rotation.set(-rock*1.4,0,j.lean*1.5-rock*1.6)
-    if (phase==='walk' && j.slosh>.62*lip(j) && !ctx.still) splash.fly(from[0],1.42,from[2],(t*1.6)%1,.32)
+    if (phase==='walk' && j.slosh>.62*lip(j) && !ctx.still) splash.fly(from[0],1.5,from[2],(t*1.6)%1,.32)
     else splash.fly(from[0],1.2,from[2],phase==='spilt'?Math.min(1,wet/.8):0,.8)
     for (const { w,p,pose } of cross) { const q = walker(w,j.t); p.g.position.set(q.x,0,q.z); p.g.rotation.y = q.yaw; p.move(ctx.still?0:t,dt,q.moving && !ctx.still); pose(t) }
     const near = Math.max(0,Math.min(1,(j.z-end-1)/5))

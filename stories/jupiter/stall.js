@@ -15,11 +15,11 @@ export function measure(ctx,place) {
   counter(root,.15)
   const cominia = someone(root,'cominia',.05,-1,0), zoilus = someone(root,'zoilus',1.02,.5,-1.7), hero = person(root,'hero',-.95,.55)
   const loot = basket(root), measure = scoop(root), label = tag(root), cloth = box(root,0xd8b987,0,0,0,.34,.03,.3)
-  const hers = heap(root,c.barley,-.3,.92,.02,.2,.55), leak = grains(root,26,.24,c.barley,.93,1,.05)
+  const hers = heap(root,c.barley,-.24,.92,.1,.2,.55), leak = grains(root,26,.24,c.barley,.93,1,.05)
   return acts(ctx,'scoop',view,[
     { name:'handle',pin:()=>at(loot,V(0,.62,.05)),line:'Catch his basket by the handle.',time:.8,sound:'snap',
       say:['Zoilus','I must’ve put the wrong thing in it.'] },
-    { name:'scoop',pin:()=>at(measure,V(.05,.1,.1)),line:'Tip her scoop out beside the spill.',time:.9,sound:'tap',
+    { name:'scoop',pin:()=>at(measure,V(.1,.1,.12)),line:'Tip her scoop out beside the spill.',time:.9,sound:'tap',
       say:['Cominia','Same barley. That’s mine!'] },
     { name:'tag',pin:()=>at(label,V(0,0,.05)),line:'Something’s caught underneath. Pull it out.',time:.9,sound:'snap' }
   ],{ opening:['Cominia','Zoilus! You haven’t paid for that.'],who:'Cominia',draw(n,t) {
@@ -30,10 +30,10 @@ export function measure(ctx,place) {
       loot.position.set(mix(h[0]-.18,.62,grab),mix(h[1]-.35,.92,grab)+.2*Math.sin(Math.PI*grab),mix(h[2]+.12,-.02,grab))
       loot.rotation.z = .1*Math.sin(t*3)*(1-grab)+.14*grab
       hero.g.rotation.y = 1.75
-      hero.g.position.set(mix(-.95,-.75,grab),0,.55)
+      hero.g.position.set(mix(-1.05,-.98,grab),0,.55)
       arm(hero,0,-.6-.9*Math.sin(Math.PI*grab)-.45*tip*(1-pull)-.8*pull,-.4)
       arm(hero,2,-.6-.7*Math.max(grab*(1-tip),Math.sin(Math.PI*pull)),-.4)
-      measure.position.set(mix(-.55,-.26,tip),mix(1.02,1.28,Math.sin(Math.PI*Math.min(1,tip*.7))),.02)
+      measure.position.set(mix(-.3,-.2,tip),mix(1.02,1.28,Math.sin(Math.PI*Math.min(1,tip*.7))),.02)
       measure.rotation.z = -1.9*tip*(1-pull)
       measure.rotation.y = Math.PI
       measure.full.visible = tip<.45

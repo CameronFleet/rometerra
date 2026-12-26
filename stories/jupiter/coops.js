@@ -5,7 +5,7 @@ import { acts, ease, frame, mix, part } from './set.js'
 export function feeder(ctx,place) {
   const view = frame(ctx,place), { root } = view
   const hero = person(root,'hero',-.62,.5)
-  const cage = coop(root,.55,-.55,{ wide:1.9,birds:3 }), cursor = someone(root,'cursor',1.15,.62,-1.9)
+  const cage = coop(root,.55,-.55,{ wide:1.9,birds:3 }), cursor = someone(root,'cursor',1.02,-1.2,-.3)
   const zoilus = someone(root,'zoilus',-1.6,-1.5,-2), loot = basket(zoilus.g,-.1,.72,-.42)
   const trough = group(root,.5,.03,.32)
   box(trough,c.oak,0,.13,.0,1.15,.07,.34)
@@ -46,7 +46,7 @@ export function feeder(ctx,place) {
       loot.rotation.z = .3
       crumbs.position.set(-1.05,0,-1)
       crumbs.visible = true
-      view.shot(.08,.98,.1,3.15,3.7,V(-.15,2.3,5.2))
+      view.shot(.1,1,.1,2.95,3.6,V(-.15,2.3,5.2))
     },
     ending:()=>({ seconds:5.6,lines:[{ at:0,who:'Cursor',text:'If they won’t eat when we ask, there’s no sign and no hearing.' },
       { at:3.2,who:'Cursor',text:'And there she goes. Walk her home for me!' }] })
@@ -80,7 +80,7 @@ export function dish(ctx,place) {
       bird.g.position.set(.0,.17,mix(-.1,.42,feed))
       bird.g.rotation.y = mix(.5,-.35,feed)
       bird.pose(t,{ peck:eat?.55+.45*Math.sin(t*6):0,walk:feed>0&&feed<1?1:0 })
-      plate.position.set(mix(-.62,.22,feed),.91,mix(.12,.3,feed))
+      plate.position.set(mix(-.42,.22,feed),.91,mix(.22,.3,feed))
       const fall = Math.min(1,Math.max(0,(feed-.6)/.4))
       crumb.visible = feed>.6
       crumb.position.set(.62,mix(1.5,.94,fall*fall),.27)
@@ -101,12 +101,12 @@ export function dish(ctx,place) {
 export function vow(ctx,place) {
   const view = frame(ctx,place), { root } = view
   // Jupiter's dish on a field altar, turf and stone.
-  box(root,c.stone,.78,.42,-.2,.75,.84,.62); box(root,0xeadfc6,.78,.88,-.2,.9,.1,.76)
-  const bowl = group(root,.78,.93,-.15); pot(bowl,c.gold,0,.05,0,.25,.13,.1); pot(bowl,0xffd98a,0,.1,0,.21,.21,.01)
-  const eagle = group(root,.78,1.35,-.5); box(eagle,c.gold,0,-.16,0,.05,.5,.05); ball(eagle,c.gold,0,.13,0,.09)
+  box(root,c.stone,.78,.42,.1,.75,.84,.62); box(root,0xeadfc6,.78,.88,.1,.9,.1,.76)
+  const bowl = group(root,.72,.93,.15); pot(bowl,c.gold,0,.05,0,.25,.13,.1); pot(bowl,0xffd98a,0,.1,0,.21,.21,.01)
+  const eagle = group(root,1.02,1.35,-.12); box(eagle,c.gold,0,-.16,0,.05,.5,.05); ball(eagle,c.gold,0,.13,0,.09)
   for (const s of [-1,1]) box(eagle,c.gold,s*.17,.17,0,.3,.09,.04).rotation.z = s*.45
-  const hero = person(root,'hero',.05,.72), cursor = someone(root,'cursor',-.92,-.12,1.15)
-  const grain = heap(root,c.barley,0,0,0,.075,.8), bird = hen(root,-1.05,.95,c.white,.95)
+  const hero = person(root,'hero',-.05,-.62), cursor = someone(root,'cursor',-1.02,.3,1.75)
+  const grain = heap(root,c.barley,0,0,0,.075,.8), bird = hen(root,.05,.85,c.white,.95)
   return acts(ctx,'vow',view,[
     { name:'palm',pin:()=>{ const h = handAt(cursor,0); return [h[0],h[1]+.03,h[2]+.08] },line:'Take the grain out of his palm.',time:.9,sound:'tap',
       say:['Cursor','Tell Jupiter what you’ll give if he grants your wish.',2.6] },
@@ -114,10 +114,10 @@ export function vow(ctx,place) {
     { name:'wait',pin:()=>{ const h = handAt(cursor,0); return [h[0],h[1]+.03,h[2]+.08] },line:'Back in Cursor’s hand.',sound:'tap' }
   ],{ opening:['Cursor','While he’s listening. One grain is enough.'],who:'Cursor',draw(n,t,choice) {
       const take = part(n,1), give = part(n,2), back = choice==='wait'
-      hero.g.rotation.y = mix(-2.2,mix(2.75,back?-2.2:2.35,give),take)
+      hero.g.rotation.y = mix(-.75,mix(.1,back?-.75:.8,give),take)
       const c0 = handAt(cursor,0)
       arm(cursor,0,-1.25,-.35,.05); arm(cursor,2,-.35,-.3)
-      arm(hero,0,-.95-.25*Math.sin(Math.PI*take)-.2*give,-.5,.02); arm(hero,2,-.45,-.4)
+      arm(hero,0,-.95-.25*Math.sin(Math.PI*take)-.2*give,-.5,.02); arm(hero,2,-.35,-.3)
       const h = handAt(hero,0), bowlAt = at(bowl,V(0,.12,0))
       const to = back ? [c0[0],c0[1]+.05,c0[2]+.05] : bowlAt
       const from = [mix(c0[0],h[0],take),mix(c0[1]+.05,h[1]+.05,take),mix(c0[2]+.05,h[2],take)]

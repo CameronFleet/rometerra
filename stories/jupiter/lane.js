@@ -47,17 +47,25 @@ export function lane(ctx,at,{ half,long }) {
   const soles = group(root,0,.02,0)
   for (const u of [-.13,.13]) for (const [w,l,d] of [[.13,.21,.09],[.1,.13,-.12]]) box(soles,0x9a3b1c,u,0,d+(u>0?.1:0),w,.012,l).material.emissive.setHex(0x5a1c08)
   soles.visible = false
-  let look, sent = 0, t = 0
+  let look, sent = 0, t = 0, side = 1, off = 1.25, back = 1
   function place(me,other) {
     const [w,h] = viewport()
-    const z = Math.max(me.z,(other?.z ?? me.z)-1.1), x = me.x+((other?.x ?? me.x)-me.x)*.5
+    const z = Math.max(me.z,(other?.z ?? me.z)-1.1), x = me.x+Math.max(-1.05,Math.min(1.05,((other?.x ?? me.x)-me.x)*.5))
     const next = [Math.max(-half+.5,Math.min(half-.5,x)),z]
     const ease = look && !ctx.still ? 1-Math.exp(-t*4.5) : 1
     look = look ? look.map((v,i)=>v+(next[i]-v)*ease) : next
+    // He walks straight behind her, so the eye stands a step to one side:
+    // the side of the yard's middle, and only changes over near a wall.
+    if (Math.abs(look[0])>1) side = look[0]>0 ? -1 : 1
+    off += ((other ? side*1.25 : 0)-off)*ease
     // Low and close on a phone. On a wide screen the bar takes the top.
-    const tall = h>w, eye = V(look[0],tall?4.5:3.9,look[1]+4.7), to = V(look[0],tall?.75:.8,look[1]-(tall?1.7:1.4))
+    const tall = h>w, eye = V(look[0]*.75+off,tall?5.8:5.1,look[1]+4), to = V(look[0],tall?.95:.8,look[1]-(tall?1.05:1))
+    // The two of them far apart on a narrow phone: stand back a little.
+    const apart = tall && other ? Math.min(1.45,1+Math.max(0,Math.abs(other.x-me.x)-1.1)*.32) : 1
+    back += (apart-back)*ease
+    eye.sub(to).multiplyScalar(back).add(to)
     root.updateMatrixWorld(true)
-    hold(ctx,lens,root.localToWorld(eye),root.localToWorld(to),tall?55:50)
+    hold(ctx,lens,root.localToWorld(eye),root.localToWorld(to),tall?45:46)
     return to
   }
   // Which end is open to the lens? The strip can be walked either way round.
