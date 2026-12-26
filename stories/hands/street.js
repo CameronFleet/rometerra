@@ -35,7 +35,7 @@ const beast = make => fig => {
     b(pace < .1 ? 0 : Math.min(9, pace), dt, t)
   }
 }
-let harnessed = false, thrown = 0, choice = 'gentle'
+let harnessed = false, thrown = 0, left = false, choice = 'gentle'
 const barber = beast(parent => {
   const bare = tonsor(parent, { harness: false })
   let full
@@ -166,12 +166,13 @@ export const script = {
           race.open({ kind: 'story', colour: 'white', guest, end(status, r) {
             if (r?.home && r.state === 'drive') return done({ choice: result(r), home: true, checkpoint: guest.memory })
             if (status !== 'later' && ++thrown >= 2) return done({ choice: 'walked', home: false, checkpoint: guest.memory })
+            left = status === 'later'
             done(null)
           } })
         }).catch(() => done(null))
       },
       won: { choice: 'first', home: true },
-      lost: 'Sura · Up you get. He’s waiting for you.',
+      lost: () => left ? 'Celsa · He’s still harnessed. Come back when you’re ready.' : 'Sura · Up you get. He’s waiting for you.',
       proof: { laps: proof => proof },
       after: proof => [['Sura', { first: 'First. Now let him slow down.', placed: 'Next time we’ll take the inside. Good drive.',
         last: 'Last. Lovely view of the whole race.', walked: 'On foot, then. He walked back with you, all the same.' }[proof?.choice] || 'Good drive.']] },
