@@ -392,6 +392,8 @@ export function runtime(host, stories, switches = {}) {
             }
             return onEnd(status, stats)
           })
+          // (leaves: outside this fight there is nothing to do at its place, so leaving it leaves the story, with Go to come back.)
+          if (status === 'left' && options.leaves) queueMicrotask(() => visit === v && !bout && pause())
           hud()
         }
         try {
@@ -597,6 +599,11 @@ export function runtime(host, stories, switches = {}) {
     resume()
     revisitNearby()
   }
+  function pause() {
+    if (!visit || !follow(s, null)) return
+    save()
+    select(tracked())
+  }
   function resume() {
     const active = tracked()
     if (!active) return
@@ -703,11 +710,7 @@ const small = (text, act) => '<button data-act="' + act + '" aria-label="' + tex
         if (visit === v && following !== v.people?.active) hud()
       }
     },
-    pause() {
-      if (!visit || !follow(s, null)) return
-      save()
-      select(tracked())
-    },
+    pause,
     dispose() {
       depart()
       for (const c of contacts) {

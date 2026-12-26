@@ -152,7 +152,7 @@ export function localWorld(ctx) {
     const n = ++generation
     const def = { ...first(retry.phase), at: locate(ctx, 'forum') }
     let live
-    fight = ctx.fight(def, { ...retry, mount(host, options) {
+    fight = ctx.fight(def, { ...retry, leaves: true, mount(host, options) {
       // The runtime remounts this definition after a loss, including a
       // loss to the second man in a bout begun against the first.
       if (ctx.city && retry.phase) Object.assign(def, first(retry.phase))
