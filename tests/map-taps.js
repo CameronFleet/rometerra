@@ -158,6 +158,9 @@ try {
     await page.locator('#mapFoot').tap()
     await page.waitForTimeout(300)
     if (!(await page.evaluate(() => __t.map.list.some((e) => e.key === 'goal') && __t.map.skin.items().some((q) => q.goal)))) lost.push('with only the shops shown')
+    await page.locator('#mapFoot').tap()
+    await page.locator('#mapEvery').tap() // All again: the names of the sights are a rung of their own, and the checks below count them
+    await page.locator('#mapFoot').tap()
     await shut()
     await page.evaluate(() => __t.cross('ostia'))
     await page.waitForFunction(() => __t.view.region && !document.querySelector('#crossing:not([hidden])'), null, { timeout: 60000 })
