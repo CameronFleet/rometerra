@@ -17,8 +17,8 @@ const strip = (name,o,one,two)=>{ const [x,z,k] = large ? two : one; return near
 export const places = {
   // He calls from a few steps off. Under the feeder there is a scene to play.
   keeper:near('Cursor at the sacred coops',coops,[2,4],[0,4]),
-  coops:near('The sacred coops',coops,[-6,6],[-8,1],.3),
-  yard:strip('The mint’s yard by Juno Moneta',coops,[-12,9,14],[-13,-2,2]),
+  coops:near('The sacred coops',coops,[-6,6],[-6,8],.3),
+  yard:strip('The mint’s yard by Juno Moneta',coops,[-12,9,14],[0,9,4]),
   stall:near('Cominia’s barley stall',{ x:city(-87),z:city(-37) },[9,-6],[5,5],.4),
   grille:near('The Vestals’ grille',grille,[0,-2],[-1,-4]),
   spring:near('Spring of the Camenae',camenae,[0,0],[0,-1]),
