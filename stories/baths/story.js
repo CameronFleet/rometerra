@@ -4,6 +4,8 @@ import { TRIGON, RING, POOL } from '../../tools/street/plan/caracalla.js'
 import { actions, skip } from './rules.js'
 import { convert } from './convert.js'
 import * as wages from './wages.js'
+import { street } from '../switch.js'
+import { script } from './street.js'
 
 const lot = objects.find(o=>o.kind==='caracalla')
 export const large = !!great.caracalla
@@ -29,6 +31,7 @@ export const story = {
   start:{contact:'syrus',place:'door',tease:'Lost his tunic twice, paid for it three times.',line:'Lost my tunic twice. Paid for it three times.'},
   actors:{syrus:{name:'Syrus',model:'fuller:syrus'}}, places, actions, skip,
   replaces:wages.replaces,wages,convert,
+  ...(street.baths && { street:script }),
   world:()=>import('./world.js'), revisit:{place:'pegs',load:()=>import('./world.js')},
-  files:['story','rules','convert','wages','world','linen','games','fights','ending'].map(k=>'stories/baths/'+k+'.js')
+  files:['story','street','rules','convert','wages','world','linen','games','fights','ending'].map(k=>'stories/baths/'+k+'.js')
 }
