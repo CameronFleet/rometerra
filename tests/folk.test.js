@@ -42,3 +42,25 @@ test('a part in a story falls back on the old figure when the old people are ask
   for (const k in ROLES) assert.equal(roleOf(k), ROLES[k].as)
   folk.on = was
 })
+
+test('every part a story asks for has a look, and falls back on a figure that exists', async () => {
+  const { readdirSync, readFileSync, statSync } = await import('node:fs'), root = new URL('../', import.meta.url).pathname, files = []
+  const walk = (d) => { for (const n of readdirSync(d)) { const p = d + '/' + n; statSync(p).isDirectory() ? walk(p) : /\.js$/.test(n) && files.push(p) } }
+  walk(root + 'stories'); for (const n of ['cutscene-set.js', 'arena.js']) files.push(root + n)
+  await import('../folk-cast.js'); await import('../folk-roles.js')
+  const old = [...Object.keys(DESIGNS), 'knot'].join('|'), asked = new Set()
+  for (const p of files) for (const [, id] of readFileSync(p, 'utf8').matchAll(new RegExp(`'((?:${old}):[a-z]+)'`, 'g'))) asked.add(id)
+  assert.ok(asked.size > 50, asked.size + ' found')
+  assert.deepEqual([...asked].filter((id) => !ROLES[id]), [])
+})
+test('the workers in the buildings: one mesh for all of them, and next to each other never the same head', async () => {
+  const pen = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 1 : pen), apply: () => pen, set: () => true })
+  globalThis.document ??= { createElement: () => ({ getContext: () => pen, width: 1, height: 1 }) }
+  const { peopleView } = await import('../routines-view.js'), T = await import('three'), root = new T.Group(), folk = peopleView(root)
+  const list = Array.from({ length: 12 }, (_, i) => ({ id: 'somewhere-stand-' + i, x: i, z: 0, y: 0, yaw: 0, does: 'wait', stays: true, look: { dress: 'tunic' } }))
+  folk.add({ id: 'somewhere', list, reach: 30, open: () => true, floor: () => 0 }); folk.update({ x: 5, z: 0 }, 0, 0.01)
+  const m = root.children.find((o) => o.name === 'people tunic'), s = m.geometry.attributes.style.array
+  assert.equal(m.count, 12)
+  const at = new T.Matrix4(), row = Array.from({ length: 12 }, (_, i) => { m.getMatrixAt(i, at); return [at.elements[12], [0, 1, 2].map((k) => s[i * 4 + k]).join()] }).sort((a, b) => a[0] - b[0])
+  for (let i = 1; i < 12; i++) assert.notEqual(row[i][1], row[i - 1][1], 'places ' + (i - 1) + ' and ' + i)
+})
