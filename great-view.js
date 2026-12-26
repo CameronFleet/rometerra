@@ -503,6 +503,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
     const ready = o.inners.every((k) => q.near[k]), main = o.inners[0]
     if (ready) shut.delete(o.id)
     const faded = (q.entry.ghost ?? 1) < 0.999
+    const beams = Math.max(0, (q.entry.ghost ?? 1) * 2 - 1) // (they add light: over the bright square, through a faded wall, they were one white sheet)
     const open = ready && (q.away < o.draw[main] || q.his < 12)
     for (const name of namesOf(q)) {
       const high = q.near[name], low = q.low[name]
@@ -512,7 +513,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
         for (const m of low || []) (m.visible = mix < 1 || (!high && !open)), (m.userData.share.value = mix > 0 && mix < 1 ? -mix : 1)
       }
       if (doors[name]) { for (const m of high || []) (m.visible = !(q.low[doors[name]] ? q.mix[doors[name]] > 0 : open && sees(doors[name])) && q.mix[o.outer] > 0), (m.userData.share.value = 1); continue }
-      if (sun && (name === sun.patch || name === sun.shaft)) { for (const m of high) (m.visible = open && day > 0.01), (m.userData.share.value = name === sun.shaft ? 1 : day), (m.material.opacity = name === sun.shaft ? day : 1); continue }
+      if (sun && (name === sun.patch || name === sun.shaft)) { for (const m of high) (m.visible = open && day > 0.01 && !(name === sun.shaft && beams < 0.01)), (m.userData.share.value = name === sun.shaft ? 1 : day), (m.material.opacity = name === sun.shaft ? day * beams : 1); continue }
       if (!low) { for (const m of high) (m.visible = open && sees(name)), (m.userData.share.value = 1); continue }
       // (was it to stand in full until now? then it does for a while longer; once it fades it goes all the way.)
       const stood = q.stands[name]
