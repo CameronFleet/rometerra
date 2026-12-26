@@ -4,7 +4,7 @@ import { simulate } from '../stories/horse/bouts.js'
 import { recommended } from './fixtures/stories/parts/bout.js'
 
 const seeds = Array.from({ length:12 },(_,i)=>i+1)
-const span = { spar:[45,60],scout:[50,65],bassus:[75,95] }
+const span = { spar:[45,60],scout:[50,65],bassus:[50,68] }
 for (const [id,[low,high]] of Object.entries(span)) test(id+': timing, idle hands, bruises',()=>{
   const s = recommended(), runs = seeds.map(n=>simulate(id,s,n,{ bruises:4 }))
   const mean = runs.reduce((n,r)=>n+r.seconds,0)/runs.length

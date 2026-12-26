@@ -23,7 +23,7 @@ export const specs = {
   },
   bassus:{
     portraitMargin:{normal:1.5,warning:1.2},
-    opponents:[man('Bassus','clodian',160,12,{ turn:1.25,every:[4600,5600],first:5200 }),
+    opponents:[man('Bassus','clodian',118,12,{ turn:1.25,every:[4600,5600],first:5200 }),
       man('The slinger','milonian',40,10,{ keep:4.1,moves:['stone'],every:[6200,7400],first:2600 })],
     moves:['bash'],
     phases:[
