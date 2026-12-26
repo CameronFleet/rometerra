@@ -15,10 +15,10 @@ const did = (...ids) => Object.fromEntries(ids.map(id => [id, key => {
 const plain = (...ids) => Object.fromEntries(Object.entries(did(...ids)).map(([id, f]) => [id, () => f()]))
 
 // The old bouts, cut to half a minute in the street. Same moves, same warnings.
-function bout(id, health, phases) {
+function bout(id, health, phases, bite) {
   const spec = specs[id]
   const def = definition({ ...spec, phases, opponents: spec.opponents.map((o, i) => ({ ...o, max: health[i] })) })
-  return Object.assign(def, { flee: 10, radius: 6 })
+  return Object.assign(def, { flee: 10, radius: 6, bite })
 }
 
 const tilt = (g, x) => { g.rotation.x = x; return g }
@@ -179,7 +179,7 @@ export const script = {
     { steps: ['reader'], who: 'red', foes: ['red', 'blue'], place: 'Rostra', verb: 'Fight', goal: 'Stop Red and Indigo at the Rostra',
       near: ['Red', 'Tear from your end. I’ll do mine.'], room: { x: -24, z: -16, r: 7 },
       start: 'Tap Red to fight · walk clear of the red',
-      fight: () => bout('reader', [24, 20], []),
+      fight: () => bout('reader', [24, 20], [], .22),
       lost: 'Crier · Get your breath back. They’re still tearing.',
       proof: { reader: () => ({ status: 'won' }) }, aloud: true,
       after: [['Lucius', 'They each dropped a receipt. Flavia will know.']] },
@@ -234,7 +234,7 @@ export const script = {
     { steps: ['line', 'crossing'], who: 'redBridge', foes: ['redBridge', 'blueBridge'], place: 'Fabrician bridge', verb: 'Fight', goal: 'Clear the bridge to Tiber Island',
       near: ['Red', 'Bridge is shut. Crossing it is extra.'], room: { x: -336, z: 62, r: 7 },
       start: 'Tap Red to fight · he runs at you, so step aside',
-      fight: () => bout('line', [28, 22], [{ at: .5, moves: ['charge', 'club'], say: 'He’s angry now. Let him run at you.' }]),
+      fight: () => bout('line', [26, 18], [{ at: .5, moves: ['charge', 'club'], say: 'He’s angry now. Let him run at you.' }], .21),
       lost: 'Clerk · Sit down a moment. They’re not going anywhere.',
       proof: { line: () => ({ status: 'won' }), crossing: { hauled: true } },
       after: [
@@ -272,10 +272,10 @@ export const script = {
     { steps: ['toll'], who: 'wright', place: 'River Cattle Market', verb: 'Fight', goal: 'Stop the wheelwright',
       room: { x: -203, z: 229, r: 7 }, start: 'Tap him to fight · walk clear of the red',
       fight: () => {
-        const def = bout('toll', [62], [
+        const def = bout('toll', [58], [
           { at: .67, moves: ['charge', 'sweep'], say: 'He swings right round. Get back from him.' },
           { at: .34, moves: ['sweep', 'charge', 'smash'], say: 'He’s tiring. Keep at it!' },
-        ])
+        ], .17)
         def.title = def.foes[0].name = 'The wheelwright'
         return def
       },
