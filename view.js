@@ -23,7 +23,7 @@ import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds, openTo } from './landmark-view.js'
 import { senators } from './senate.js'
-import { updateGreats, greatsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
+import { updateGreats, greatsReady, roomsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
 relief()
 import * as T from 'three'
 import { readiness } from './ready.js'
@@ -1905,11 +1905,8 @@ export function* createView(canvas, state) {
     drops.instanceMatrix.needsUpdate = true
     vault(t, indoor, intercept)
     if (!region) { // the small bath house: its own outside, or the hall round its rooms (kit-baths.js)
-      const within = indoor || room?.kind === 'baths'
-      if (bathWalls(within)) renderer.shadowMap.needsUpdate = true
+      showBath(indoor || room?.kind === 'baths')
       if (bigWalls(p, camera.position)) renderer.shadowMap.needsUpdate = true // the five great ones (kit-bigbaths.js)
-      rooms.visible = within || !bathOut()
-      for (const m of rooms.children) m.visible = rooms.visible // (stream.js asks the mesh itself)
     }
     collector.g.visible = collector.shade.visible = !intercept(86.8, 12)
     street.animate(t, intercept)
@@ -2101,6 +2098,11 @@ export function* createView(canvas, state) {
     absent=!on
     for(const o of [hero.g,shadow,halo,border])o.visible=on
   }
+  function showBath(within) {
+    if (bathWalls(within)) renderer.shadowMap.needsUpdate = true
+    rooms.visible = within || !bathOut()
+    for (const m of rooms.children) m.visible = rooms.visible // stream.js asks the mesh itself
+  }
   let drawnCamera = camera
   function sweep({eye,aim,pov,fov=49}){
     lens.fov = fov
@@ -2124,6 +2126,13 @@ export function* createView(canvas, state) {
     // A great building opens before him for THIS lens, and not at all while another figure plays him (it cut a hole in the floor).
     openTo(lens, hero.g.position.x, pov ? 1e6 : hero.g.position.y + 1.4, hero.g.position.z)
     if (!region) {
+      // A shot can take the very frame bath.sync crosses the curtain.
+      // The last street render may still have the exterior and a cut floor.
+      if (state.bath.inside) {
+        rig.reset()
+        showBath(true)
+        vault(0, true, () => false)
+      }
       stream?.update({ x: aim[0], z: aim[2] }, lens, 1 / 60)
       updateLandmarks(lens.position, 1 / 30, lights.lamp)
       updateGreats(lens.position, null, 1 / 30, lights.lamp)
@@ -2205,6 +2214,7 @@ export function* createView(canvas, state) {
     racing, // chariot race hook
     // After a jump: true once the place is fit to be seen (stream.js, or laying.js alone).
     approach: (at, ms = 10) => !!region || (stream ? stream.approach(at, ms) : plainly(at, ms)),
+    furnished: (at) => !!region || roomsReady(at), // (asked while frames are drawn, under a card)
     // The ground in sight, laid as part of loading: in steps, and without waiting for what is still being fetched.
     *settle(at) {
       if (region) return
@@ -2390,6 +2400,7 @@ export function* createView(canvas, state) {
     street: housesState, // tests/street-shots.js
     greats: greatState,
     arenaCrowd: (knobs) => setCrowd('colosseum', knobs), // { full, cheer }, each 0 to 1
+    fillSeats: (id, full = greats[id]?.ordinary ?? greats[id]?.plan.crowd?.ordinary) => setCrowd(id, { full }), // a full house for a story, and back to an ordinary day
     landmarks: landmarkState, // tests/landmark-shots.js
     get overhead() {
       return range > 65

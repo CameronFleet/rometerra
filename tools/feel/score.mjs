@@ -95,7 +95,9 @@ export function score(row,prev) {
   const title=(row.goal || row.id || 'Step').split(/[.!?](?: |$)/)[0]
   const gesture=classify(row)
   if (row.finished && !taps.length && !frames?.some(f=>roomChecks(f).length)) return {...row,title,gesture,bookkeeping:true,colour:'automatic',weight:0,issues:[],doing:0}
-  const issues=frames.flatMap(frameChecks)
+  // The first pictures of a step can still show the lens on its way from the last one. Say so, and never in red.
+  const travelling=(f,i)=>f.eye && frames[i+1]?.eye && i<2 && Math.hypot(...f.eye.map((v,k)=>v-frames[i+1].eye[k]))>3
+  const issues=frames.flatMap((f,i)=>travelling(f,i) ? [issue(3,'travelling','The camera is still on its way in the first picture. Look whether anything flickers.',40,f.index)] : frameChecks(f))
   const flag=(...args)=>issues.push(issue(...args))
   const last=taps.at(-1)
   const doing=row.time?.doing ?? row.doing ?? (taps.length ? row.seconds-taps[0].at : 0)

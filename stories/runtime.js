@@ -52,12 +52,13 @@ export function runtime(host, stories, switches = {}) {
   const contacts = [], pins = host.mapExtras || []
   const ground = (x, z) => floor(x, z) == null ? null : (view.floor?.(x, z) ?? elevation(x, z))
   let visit, shot, film, bout, pending
+  let held, linger = 0 // the last lens, for the moment in which one step hands over to the next at the same place
   const root = new T.Group()
   const local = at => regionOf(at) === (view.region ?? null)
   const place = (spec, key) => {
     const at = spec.places[key]
     if (!Number.isFinite(at?.x) || !Number.isFinite(at?.z)) throw Error('No street position for ' + key)
-    return { ...nearest(at), name: at.name || spec.name, radius: at.radius ?? 1.5 }
+    return { ...nearest(at), name: at.name || spec.name, radius: at.radius ?? 1.5, ...(at.house && { house: at.house }) }
   }
   let opening = s.intro !== undefined
   for (const spec of stories) {
@@ -198,6 +199,7 @@ export function runtime(host, stories, switches = {}) {
     visit = pending = film = shot = null
     if (old && finished(s, old.contact.spec.id)) old.contact.g.visible = false
     if (old?.contact.g.visible && !pins.includes(old.contact.pin)) pins.push(old.contact.pin)
+    if (old?.at.house) guard(old, () => view.fillSeats?.(old.at.house[0]))
     old?.people?.clear()
     guard(old, () => old?.clear?.())
     guard(old, () => old?.world?.leave?.())
@@ -293,6 +295,7 @@ export function runtime(host, stories, switches = {}) {
       step.type === 'choose' && step.menu === true || v.verb === 'Leave'
     // Keep the last touch clear even after the tracker changes to Go.
     if (movingOn && !near(at)) v.walkFrom = { x: p.x, z: p.z }
+    if (at.house) guard(v, () => view.fillSeats?.(...at.house)) // [building, how full]: this scene needs its audience
     // The real goal remains available to leg() and the barge on either bank.
     // Build its world only after the right scenery has arrived.
     if (!local(at)) return hud()
@@ -468,21 +471,36 @@ export function runtime(host, stories, switches = {}) {
     }
     if (!near(v.at)) {
       // Use Rome's conversation distance so Lucius stops beside the speaker.
-      const talk = v.step.type === 'talk' ? { id: v.contact.spec.start.contact, type: 'talk' } : {}
-      travel({ ...v.at, ...talk, arrival: () => {
-        // A barge trip remounts the visit before resuming this walk.
-        const here = visit
-        if (here?.contact !== v.contact || here.step !== v.step || !near(v.at)) return
-        hud()
-        if (here.step.type === 'reach') here.ready?.then(() => {
-          if (here === visit && near(here.at)) here.ctx.act(here.step.id)
+      // Between two scenes of one errand Go cuts across town; he walks the last few steps himself.
+      // Free walking stays as it was, and so do the walks that are a scene of their own.
+      // `cuts` holds the card's line per step. A walk with a scene of its own is cut only when it is named there.
+      const { cuts } = v.contact.spec, line = cuts?.[v.step.id]
+      if (cuts && host.cut && local(v.at) && distance(p, v.at) > 150 &&
+        (line || v.step.type !== 'reach' && v.world && !v.world.road)) {
+        host.cut(v.at, v.at.name, line || 'Across the city').then(ok => {
+          const here = visit
+          if (here?.contact === v.contact && here.step === v.step && !near(here.at)) ok ? here.ready?.then(() => here === visit && walkOn(here)) : walkOn(here)
         })
-      } })
+        return true
+      }
+      walkOn(v)
     } else if (v.world) {
       if (v.button) guard(v, () => v.run())
       else v.ctx.say(v.who || v.contact.spec.name, v.text)
     }
     return true
+  }
+  function walkOn(v) {
+    const talk = v.step.type === 'talk' ? { id: v.contact.spec.start.contact, type: 'talk' } : {}
+    travel({ ...v.at, ...talk, arrival: () => {
+      // A barge trip remounts the visit before resuming this walk.
+      const here = visit
+      if (here?.contact !== v.contact || here.step !== v.step || !near(v.at)) return
+      hud()
+      if (here.step.type === 'reach') here.ready?.then(() => {
+        if (here === visit && near(here.at)) here.ctx.act(here.step.id)
+      })
+    } })
   }
   const pick = (x, y) => guard(visit, () => cast(x, y))
   function cast(x, y) {
@@ -608,7 +626,7 @@ export function runtime(host, stories, switches = {}) {
     },
     get health() { return guard(visit, () => bout?.ring?.health, '') },
     get ring() { return bout?.ring },
-    get shot() { return visible() ? shot : null },
+    get shot() { return visible() ? shot || (linger > 0 && !bout && held.visit !== visit && held.visit.at === visit.at && near(visit.at) ? held.shot : null) : null },
     get line() {
       if (!visible()) return null
       if (visit.retry && !film && !bout) return ['', '', 'Retry']
@@ -651,6 +669,8 @@ export function runtime(host, stories, switches = {}) {
       if (!visible()) return
       for (const { g, at } of contacts) if (g.parent === root) g.rotation.y = Math.atan2(p.x - at.x, p.z - at.z)
       if (shot && (shot.left -= dt) <= 0) shot = null
+      if (shot) (held = { shot, visit }), (linger = 0.35)
+      else if (linger > 0) linger -= dt
       if (bout?.ring) guard(visit, () => bout.ring.tick(dt))
       else if (film) guard(visit, () => play(dt))
       else if (visit.retry) return
