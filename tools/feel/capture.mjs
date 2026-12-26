@@ -174,7 +174,7 @@ async function play(width,height) {
       if (Date.now()-from>230000 || still>60) { await loose() ; await shot({step:last+'-lost',index:0}) ; throw Error('He does not get on towards '+last+' at '+w.p.map(Math.round)+' for '+w.at.map(Math.round)+' | '+JSON.stringify(w.arrow)+' '+w.strip) }
       if (w.arrow && (phone ? w.ring : true)) {
         // (The ground lies flat in the picture: up and down count for more than they look.)
-        let a=w.arrow.edge ? w.arrow.turn : Math.atan2((w.arrow.y-w.me[1])*1.8,w.arrow.x-w.me[0])
+        let a=w.arrow.edge ? Math.atan2(Math.sin(w.arrow.turn)*1.8,Math.cos(w.arrow.turn)) : Math.atan2((w.arrow.y-w.me[1])*1.8,w.arrow.x-w.me[0])
         if (still>3) { if (still%8===4) { side=-side ; nudges++ } ; a+=side*(still>20 ? 1.9 : 1.1) }
         if (phone) {
           if (!held || Math.hypot(ring.x-w.ring.x,ring.y-w.ring.y)>3) { await loose() ; ring=w.ring ; await page.mouse.move(ring.x,ring.y) ; await page.mouse.down() ; held=true }

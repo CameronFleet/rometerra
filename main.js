@@ -1062,18 +1062,21 @@ function guidance() {
   }
   marker.hidden = !!((!to && !stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || d < 1.6 || lend.active())
   if (marker.hidden) return
-  const out = wayOut(goal), [x, y, z] = view.screen(out || goal, out ? 1.6 : goal.inspect ? 1.2 : 3.6)
+  const out = wayOut(goal), [x, y, z] = view.screen(goal, goal.inspect ? 1.2 : 3.6)
+  // (On the way there it stands at the edge and says which way to push the stick: from his feet, three metres along the street.)
+  const far = out && distance(p, out), feet = out && view.screen(p, 0)
+  const next = far > 0.01 && view.screen({ x: p.x + ((out.x - p.x) / far) * 3, z: p.z + ((out.z - p.z) / far) * 3 }, 0)
   const cx = innerWidth / 2,
     cy = innerHeight / 2
   const behind = z > 1 || z < 0
   const right = dockLeft()
   const named = $('#placeCard').getBoundingClientRect() // the name of the place he walks into: not under it either
-  const edge = behind || x < 24 || x > right - 24 || y < Math.max(147, named.bottom && named.bottom + 14) || y > innerHeight - 172
+  const edge = !!next || behind || x < 24 || x > right - 24 || y < Math.max(147, named.bottom && named.bottom + 14) || y > innerHeight - 172
   marker.classList.toggle('edge', edge)
-  marker.classList.toggle('beam', !edge && !out && d > 25)
+  marker.classList.toggle('beam', !edge && d > 25)
   if (edge) {
-    const dx = (x - cx) * (behind ? -1 : 1),
-      dy = behind ? Math.max(cy / 2, Math.abs(y - cy)) : y - cy
+    const dx = next ? next[0] - feet[0] : (x - cx) * (behind ? -1 : 1),
+      dy = next ? next[1] - feet[1] : behind ? Math.max(cy / 2, Math.abs(y - cy)) : y - cy
     const top =
       Math.max(
         ...['#radar', '#mp', '#health', '#stamp', '#dispatch', '#viaCard', '#placeCard'].map(
@@ -1106,8 +1109,7 @@ function guidance() {
     const text = Math.round(d) + ' m'
     if (marker.firstChild.textContent !== text) marker.firstChild.textContent = text
   } else {
-    const text = out ? Math.round(d) + ' m' : '' // (over the street and not over the place: how far it still is)
-    if (marker.firstChild.textContent !== text) marker.firstChild.textContent = text
+    if (marker.firstChild.textContent) marker.firstChild.textContent = ''
     marker.style.left = x + 'px'
     marker.style.top = y + 'px'
   }
