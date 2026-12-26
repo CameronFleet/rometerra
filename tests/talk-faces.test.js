@@ -17,6 +17,8 @@ test('Corax behind Lucius on the watch at Saturn: the line passes 0.6 m over the
     assert.equal(old(eye, corax, { x, z }), false)
     assert.equal(hides(eye, face(corax.x, corax.z), { x, y: 0, z, hero: true }), true)
   }
+  // Seen in the browser at the back of him too: 12 m off, over Lucius on the west side of Corax.
+  assert.equal(hides({ x: -55.21, y: 6.08, z: -9.08 }, face(corax.x, corax.z), { x: -44, y: 0, z: -9, hero: true }), true)
   assert.equal(hides(eye, face(corax.x, corax.z), { x: -39.4, y: 0, z: -7.4, hero: true }), false, 'a step to the side he is seen')
 })
 test('a child hides less than a man, and is hidden sooner', () => {
