@@ -4,6 +4,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { story,places,large } from '../stories/breakfast/story.js'
+import { mount } from '../stories/breakfast/world.js'
+import { shut } from '../great.js'
 import { deciding,guests,options,paths } from '../stories/breakfast/rules.js'
 import { recommended } from './fixtures/stories/parts/bout.js'
 import { rehearse } from '../stories/parts/rehearse.js'
@@ -26,7 +28,7 @@ for (const [w,h] of sizes) test('every touch in the picture '+w+'x'+h,async()=>{
   if (house) root.add(house)
   const warn = console.warn
   console.warn = (...a)=>{ errors.add('warning '+(a[0]?.message || a[0])) }
-  const seen = new Set(), errors = new Set(), sheet = []
+  const seen = new Set(), filmed = new Set(), errors = new Set(), sheet = []
   const step = async dt=>{ await trial.city.ready; trial.step(dt); await trial.city.ready }
   const choice = w===844 ? { private:'table',aloud:'private',oratory:'scribing' } : {}
   const save = label=>{
@@ -44,6 +46,17 @@ for (const [w,h] of sizes) test('every touch in the picture '+w+'x'+h,async()=>{
       if (run.filming) {
         const film = seen.films ??= {}, now = film[action?.id || 'end'] = (film[action?.id || 'end'] || 0)+1
         const key = (action?.id || 'end')+'-film'+(action ? '' : now<50 ? '' : now<100 ? 2 : 3)
+        // Through the whole closing picture as well, nothing of the house stands before a face.
+        if (house && action && now%5===0) {
+          trial.draw(.05)
+          for (const [who,p] of faces(root)) {
+            const q = p.clone().project(lens)
+            if (Math.abs(q.x)>.9 || Math.abs(q.y)>.9 || q.z>1) continue
+            const to = p.clone().sub(lens.position), far = to.length(), sight = new T.Raycaster(lens.position,to.normalize(),.05,far-.3)
+            if (far<9 && sight.intersectObjects(house.children,false).length) errors.add(action.id+' ending: house before '+who)
+          }
+          filmed.add(action.id)
+        }
         if (!seen.has(key) && (now%22===0)) { seen.add(key); trial.draw(.1); save(key) }
         continue
       }
@@ -116,8 +129,40 @@ for (const [w,h] of sizes) test('every touch in the picture '+w+'x'+h,async()=>{
       mkdirSync(out,{ recursive:true })
       for (const [name,png] of sheet) writeFileSync(join(out,'m'+(large?2:1)+'-'+w+'-'+name.replaceAll('/','-')+'.png'),png)
     }
+    if (house) for (const id of ['door','offer','sandals','bills','letter']) assert.ok(filmed.has(id),'no closing picture of '+id)
     assert.equal([...errors].join('\n'),'')
   } finally { console.warn = warn; trial.dispose() }
+})
+
+// The boards that close the house while its rooms are still loading (great-view.js) stood across the
+// closing picture at the front door. No scene inside begins before they are gone.
+test('a scene inside the house waits until its rooms are there',{ skip:!large },async()=>{
+  globalThis.innerWidth = 1280
+  globalThis.innerHeight = 800
+  const mounted = []
+  for (const id of ['door','offer','sandals','bills','letter']) {
+    const a = story.actions.find(a=>a.id===id), at = places[a.goal.place], scene = new T.Group(), s = recommended()
+    s.quests['st-breakfast'] = { at:a.at,flags:{} }
+    let eye
+    const ctx = { s,scene,data:{},still:true,hero:{ x:at.x,z:at.z,yaw:0,at(){} },floor:()=>elevation(at.x,at.z),clearing(){},prompt(){},say(){},sound(){},
+      follow:()=>()=>{},checkpoint:()=>true,commit:()=>({ ok:true }),camera:{ hold(p){ eye = p },release(){} } }
+    shut.add('house-clodia')
+    const world = mount(ctx)
+    try {
+      for (let n=0;n<20;n++) world.tick(.05)
+      assert.ok(!world.view && !world.flow && !eye,id+' began behind the boards')
+      shut.delete('house-clodia')
+      world.tick(.05)
+      world.tick(.05)
+      assert.ok(world.view || world.flow,id+' did not begin once the rooms were there')
+      mounted.push(id)
+    } finally { shut.delete('house-clodia'); world.dispose() }
+    // And never for ever.
+    shut.add('house-clodia')
+    const late = mount(ctx)
+    try { for (let n=0;n<220;n++) late.tick(.05); assert.ok(late.view || late.flow,id+' waits for ever') } finally { shut.delete('house-clodia'); late.dispose() }
+  }
+  assert.equal(mounted.length,5)
 })
 
 function faces(root) {
