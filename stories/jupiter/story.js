@@ -5,6 +5,8 @@ import { moved } from '../../places-2.js'
 import { actions, skip } from './rules.js'
 import { convert } from './convert.js'
 import * as wages from './wages.js'
+import { street } from '../switch.js'
+import { script } from './street.js'
 
 export const large = MAP.version===2
 // The Hearth's own places (quests/hearth.js), without loading its quests.
@@ -38,5 +40,6 @@ export const story = {
   actors:{ cursor:{ name:'Cursor',model:'porter:cursor',label:'Cursor, keeper of the hens' } }, places, actions, skip,
   replaces:wages.replaces,wages,convert,
   world:()=>import('./world.js'), revisit:{ place:'coops',load:()=>import('./world.js') },
-  files:['story','rules','convert','wages','world','hen','jar','work','spots','props','set','lane','yard','carry','coops','stall','water','bake','temple','ending'].map(k=>'stories/jupiter/'+k+'.js')
+  ...(street.jupiter && { street:script }),
+  files:['story','street','rules','convert','wages','world','hen','jar','work','spots','props','set','lane','yard','carry','coops','stall','water','bake','temple','ending'].map(k=>'stories/jupiter/'+k+'.js')
 }

@@ -2,6 +2,7 @@
 export const street = {
   post: true,
   feud: true,
+  jupiter: true,
 }
 export const on = {
   post: true,

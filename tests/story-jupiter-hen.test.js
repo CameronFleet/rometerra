@@ -1,3 +1,4 @@
+import './old-stage.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { start,tick,send,behind,open,distance,yard,stage,save,SHY } from '../stories/jupiter/hen.js'
