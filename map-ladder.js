@@ -13,7 +13,8 @@ const rungOf = (kind) => rungs.find((q) => q.id === kind || q.shows.includes(kin
 // What is off. The shops' signs start off, for a calm map; the bank shows all the same until he touches the shops himself.
 export function ladder() {
   let off = new Set(['trade']), calm = true, only = null, before = null
-  const lone = () => { const on = rungs.filter((q) => !off.has(q.id)); return on.length === 1 ? on[0].id : null }
+  // (The sights are the names of the places: beside one other kind they don't count, or its pins would go when they come on.)
+  const lone = () => { const on = rungs.filter((q) => !off.has(q.id)), rest = on.filter((q) => q.id !== 'landmark'); return (rest.length === 1 ? rest : on.length === 1 ? on : [{ id: null }])[0].id }
   const st = {
     get only() { return only }, // the one kind the Find page or a page of the game asked for
     get solo() { return only || lone() }, // (alone on the map, its pins show from any height)
