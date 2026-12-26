@@ -79,7 +79,7 @@ export function axle(ctx,place) {
     { name:'lift',pin:()=>at(hub,V(.25,.3,.1)),line:'Up on its edge. Lift the wheel.',time:1,sound:'miss',
       say:['Laundress','You carried that up the whole hill?',2] },
     { name:'slide',pin:()=>at(hub,V(0,0,.14)),line:'Line it up. On to the axle.',time:1.1,sound:['door','hit'],
-      say:['Clerk','It fits. Don’t look so surprised.',1.9] },
+      say:['Clerk','It fits! Now knock the pin in.',1.9] },
     { name:'pin',pin:()=>at(nail,V(0,.14,.06)),line:'Knock the pin in.',time:.9,sound:['hit','snap'] }
   ],{ who:'Clerk',draw(n,t) {
       const a = part(n,1), b = part(n,2), c = part(n,3)
@@ -89,13 +89,14 @@ export function axle(ctx,place) {
       hub.position.set(mix(mix(-.12,-.02,a),axis[0]+.0,b),mix(mix(.2,.72,a),axis[1],b),mix(mix(.95,.78,a),axis[2],b))
       hub.rotation.x = mix(mix(-1.25,-.1,a),0,b)
       hub.rotation.z = -.5*a-.4*b
-      nail.position.set(mix(.85,axis[0]+.03,c),mix(1.2,axis[1]+.1,c)+.25*Math.sin(Math.PI*c),mix(.35,axis[2]+.17,c))
+      nail.position.set(mix(.62,axis[0]+.03,c),mix(1.42,axis[1]+.1,c)+.25*Math.sin(Math.PI*c),mix(.55,axis[2]+.17,c))
+      nail.scale.setScalar(mix(1.9,1.2,c))
       nail.rotation.z = -.5*(1-c)
       hero.g.position.set(mix(-.92,-.74,b),0,mix(.62,.5,b))
       hero.g.rotation.y = 1.35
       hero.body.rotation.x = .3*(1-a)+.1
       arms(hero,mix(-.75,-1.05,a)-.3*Math.sin(Math.PI*c),-.35,.05)
-      clerk.g.position.set(1.12,0,.18)
+      clerk.g.position.set(1.22,0,-.15)
       clerk.g.rotation.y = -1.0
       arm(clerk,0,mix(-1.3,-.4,c),-.3)
       mum.g.rotation.y = .5
