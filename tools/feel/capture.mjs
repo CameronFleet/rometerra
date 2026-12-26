@@ -295,7 +295,7 @@ async function play(width,height) {
       repeat=label===stale ? repeat+1 : 0
       // Walking out of a wide mark takes many taps on the same spot. A fight has its own limit.
       if (repeat>(adapter.taps || 14) && !fight) throw Error('Stalled on '+label)
-      if (fight && Date.now()-since>(process.env.FEEL_SLOW ? 200000 : 130000)) throw Error('The fight does not end: '+label)
+      if (fight && Date.now()-since>(process.env.FEEL_SLOW || street ? 200000 : 130000)) throw Error('The fight does not end: '+label)
       stale=label
       progress=Date.now()
       if (key==='go') { await go() ; continue }
