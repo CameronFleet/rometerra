@@ -30,7 +30,7 @@ export const places = {
 }
 export const story = {
   id:'widow',v:1,cuts:{},name:'The Widow Takes a Bow',
-  start:{ contact:'clerk',place:'rostra',line:'One widow buys everything. Find out who pays her.' },
+  start:{ contact:'clerk',place:'rostra',tease:'One widow buys everything. Who pays her?',line:'One widow buys everything. Find out who pays her.' },
   actors:{ clerk:{ name:'Treasury clerk',model:'scribe' } }, places, actions, skip,
   replaces:wages.replaces,wages,convert,
   world:()=>import('./world.js'), revisit:{ place:'stage',load:()=>import('./world.js') },
