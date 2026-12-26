@@ -3,6 +3,8 @@ import { great,without } from '../../great.js'
 import { actions,skip } from './rules.js'
 import { convert } from './convert.js'
 import * as wages from './wages.js'
+import { street } from '../switch.js'
+import { script } from './street.js'
 
 export const large = !!great.circus
 const lot = kind => {
@@ -31,6 +33,7 @@ export const story = {
   start:{ contact:'celsa',place:'altar',tease:'Her horse likes bulls. He’s gone to see one.',line:'My horse has gone to see a bull. Bring a hand. Bring both.' },
   actors:{ celsa:{ name:'Celsa',label:'Celsa of the stables',model:'livia:celsa' } },places,actions,skip,
   replaces:wages.replaces,wages,convert,
+  ...(street.hands && { street: script }),
   world:()=>import('./world.js'),revisit:{ place:'stable',load:()=>import('./world.js') },
-  files:['story','rules','convert','wages','world','set','cast','beasts','horse','bull','pen','bend','scenes','crowd','laps','ending'].map(f=>'stories/hands/'+f+'.js')
+  files:['story','street','rules','convert','wages','world','set','cast','beasts','horse','bull','pen','bend','scenes','crowd','laps','ending'].map(f=>'stories/hands/'+f+'.js')
 }

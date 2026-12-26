@@ -1,3 +1,4 @@
+import './old-stage.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { large,story,places } from '../stories/hands/story.js'

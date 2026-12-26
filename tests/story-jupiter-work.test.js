@@ -1,3 +1,4 @@
+import './old-stage.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { stream,mill,pour,pan,heat,shake,golden } from '../stories/jupiter/work.js'

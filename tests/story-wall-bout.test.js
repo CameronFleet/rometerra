@@ -1,3 +1,4 @@
+import './old-stage.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { encounter, verdict } from '../stories/wall/fights/segomar.js'

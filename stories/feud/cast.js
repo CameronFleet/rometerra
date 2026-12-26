@@ -158,3 +158,16 @@ export function noise(parent) {
   })
   return g
 }
+// The Toll Cart: broad, shielded in front, the wheelwright's own sign on its nose.
+export function tollCart(parent) {
+  const g = group(parent)
+  box(g,0x6d3f26,0,.72,0,1.75,.16,1.25)
+  for (const s of [-1,1]) { const w = group(g,s*.98,.6,-.1); w.rotation.y = Math.PI/2; g[s<0?'left':'right'] = w
+    shape(w,new CylinderGeometry(.6,.6,.12,20),oak,0,0,0).rotation.x = Math.PI/2
+    shape(w,new CylinderGeometry(.16,.16,.2,12),gold,0,0,0).rotation.x = Math.PI/2
+    for (let i=0;i<3;i++) box(w,pale,0,0,.065*s,1.08,.09,.02).rotation.z = i*Math.PI/3 }
+  g.front = [-1,0,1].map(i=>{ const p = group(g,i*.6,.85,.72); box(p,i?(i<0?red:indigo):0x9c6a3c,0,0,0,.56,1.02,.1); const m = mark(p,2,0xffe3a8); m.position.z = .07; return p })
+  g.bar = box(g,iron,0,1.0,.86,3.1,.1,.1)
+  g.load = [-.5,.5].map(x=>{ const m = shape(g,new CylinderGeometry(.24,.2,.42,12),0xb5653a,x,1.0,-.35); return m })
+  return g
+}

@@ -28,6 +28,11 @@ export const soldier = (parent,x,z,model='soldier') => person(parent,model,x,z,{
 export const groom = (parent,x,z,o={}) => {
   const rig = person(parent,'runner:groom',x,z,o.kit)
   rig.g.name = 'groom'
+  dye(rig)
+  if (o.cloak) rig.cloak = cloak(rig.g,0,1.08,-.27)
+  return rig
+}
+export function dye(rig) {
   // Half of Rome's errand boys wear the same teal. His is dyed rust, folds and all.
   rig.g.traverse(m=>{
     const old = m.isMesh && m.geometry.attributes.color
@@ -42,8 +47,6 @@ export const groom = (parent,x,z,o={}) => {
     m.geometry = m.geometry.clone()
     m.geometry.setAttribute('color',c)
   })
-  if (o.cloak) rig.cloak = cloak(rig.g,0,1.08,-.27)
-  return rig
 }
 export function cloak(parent,x=0,y=0,z=0) {
   const g = group(parent,x,y,z)

@@ -1,3 +1,4 @@
+import './old-stage.js'
 import { rehearse } from '../stories/parts/rehearse.js'
 import { recommended } from './fixtures/stories/parts/bout.js'
 import { begin, follow } from '../stories/engine.js'

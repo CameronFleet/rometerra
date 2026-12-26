@@ -4333,12 +4333,13 @@ $('#begin').onclick = () => {
         if (q) inHand.innerHTML = icon(q.icon) + '<span><b>' + q.name + '</b>Tap what you want to use it on</span><i>×</i>'
       },
       // The page of the finished quest, as every quest of the city has it. All of it is paid by now.
-      finale(spec, paid) {
-        const rows = rewardRows(paid, s, { item: (k) => items[k]?.[0], kit: (k) => equipment[k]?.name })
+      finale(spec, paid, words = '') {
+        // (A piece of kit without a picture of its own shows the kind it is: a shield, a cloak.)
+        const rows = rewardRows(paid, s, { item: (k) => items[k]?.[0], kit: (k) => equipment[k]?.name }).map((r) => equipment[r.icon] && icon(r.icon).includes('undefined') ? { ...r, icon: equipment[r.icon].slot } : r)
         close()
         stop()
         sound.tell?.('quest', 'answer') || sound([392, 523, 659])
-        showDone($('#questCard'), { id: 'st-' + spec.id, name: spec.name, rows, words: spec.street.end || '', button: 'Continue' }, () => hud())
+        showDone($('#questCard'), { id: 'st-' + spec.id, name: spec.name, rows, words, button: 'Continue' }, () => hud())
       },
       exitOpening: () => announce(true),
       source() {

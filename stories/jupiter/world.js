@@ -74,6 +74,8 @@ export function mount(ctx) {
 export function revisit(ctx) {
   const q = ctx.s.quests?.['st-jupiter']
   if (!q?.done) return
+  // (Played in the street, his people stand there until he has gone. The picture waits for his next visit.)
+  if (globalThis.__story?.().cast?.length) return
   const { x,z,yaw } = places.coops
   const root = group(ctx.scene,x,(ctx.floor(x,z) ?? 0)+.05,z)
   root.rotation.y = yaw

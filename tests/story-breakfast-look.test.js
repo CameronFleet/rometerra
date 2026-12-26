@@ -1,3 +1,4 @@
+import './old-stage.js'
 // The story's own mechanic, played through the real runtime and real presses.
 import test from 'node:test'
 import assert from 'node:assert/strict'

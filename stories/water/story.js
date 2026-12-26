@@ -4,6 +4,8 @@ import { PLACES } from '../../ostia.js'
 import { actions } from './rules.js'
 import { trails, legacyRegistry, reconcile, skip } from './wages.js'
 import { convert } from './convert.js'
+import { street } from '../switch.js'
+import { script } from './street.js'
 
 const beside = (p,x,z,name,radius=2) => ({ ...nearest({ x:p.x+x,z:p.z+z }),name,radius })
 const port = id => beside(PLACES[id],0,0,PLACES[id].name)
@@ -27,6 +29,7 @@ export const story = {
   actors:{ prima:{ name:'Prima',model:'vendor:prima' } },
   places, actions, canStart:canRide, skip,
   convert, wages:{trails,legacyRegistry,reconcile}, replaces:['main','nia','story0'],
+  ...(street.water && { street: script }),
   world:() => import('./world.js'),
-  files:['story','wages','convert','rules','world','safe','kit','props','shore','cargo','scenes/ride','scenes/basket','scenes/passage','fights/round','fights/gang','fights/minders','fights/draw','fights/mount'].map(k => 'stories/water/'+k+'.js')
+  files:['story','street','wages','convert','rules','world','safe','kit','props','shore','cargo','scenes/ride','scenes/basket','scenes/passage','fights/round','fights/gang','fights/minders','fights/draw','fights/mount'].map(k => 'stories/water/'+k+'.js')
 }

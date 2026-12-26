@@ -1,3 +1,4 @@
+import './old-stage.js'
 import { mkdirSync,writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'

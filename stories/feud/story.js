@@ -4,6 +4,8 @@ import { great } from '../../great.js'
 import { actions, skip } from './rules.js'
 import { convert } from './convert.js'
 import * as wages from './wages.js'
+import { street } from '../switch.js'
+import { script } from './onstreet.js'
 
 export const large = !!great.southmarket
 const open = (name,one,two,yaw=0,radius=1.5) => {
@@ -38,9 +40,11 @@ export const story = {
     axle:'Up the Aventine with a wheel on his shoulder',
     crowd:'To the River Cattle Market'
   },
-  start:{ contact:'flavia',place:'flavia',tease:'Two gangs want paying. Same sandals.',line:'Red charges me to keep Indigo away. Indigo charges me to keep Red away.' },
-  actors:{ flavia:{ name:'Flavia',label:'Flavia at the Comitium',model:'flavia' } }, places, actions, skip,
+  // (In the street the crier starts it: Flavia is the city's own there, at her stall.)
+  start:{ contact:street.feud ? 'crier' : 'flavia',place:'flavia',tease:'Two gangs want paying. Same sandals.',line:'Red charges me to keep Indigo away. Indigo charges me to keep Red away.' },
+  actors:{ flavia:{ name:'Flavia',label:'Flavia at the Comitium',model:'flavia' },crier:{ name:'Crier',look:'scribe:crier' } }, places, actions, skip,
   replaces:wages.replaces,wages,convert,purse:wages.purse,
   world:()=>import('./world.js'), revisit:{ place:'market',load:()=>import('./world.js') },
-  files:['story','rules','convert','wages','world','set','cast','creak','haul','comitium','street','gate','river','market','fights','bouts','ending'].map(k=>'stories/feud/'+k+'.js')
+  ...(street.feud && { street:script }),
+  files:['story','onstreet','rules','convert','wages','world','set','cast','creak','haul','comitium','street','gate','river','market','fights','bouts','ending'].map(k=>'stories/feud/'+k+'.js')
 }

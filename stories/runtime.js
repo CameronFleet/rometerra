@@ -270,7 +270,7 @@ export function runtime(host, stories, switches = {}) {
     if (!result.next) {
       if (c.spec.street) {
         troupe(c.spec).finish(Infinity)
-        if (!result.skipped) host.finale?.(c.spec, earned(c.spec))
+        if (!result.skipped) host.finale?.(c.spec, earned(c.spec), typeof c.spec.street.end === 'function' ? c.spec.street.end(seen(c.spec.id).flags) : c.spec.street.end)
       }
       c.g.visible = false
       removePin(c)
@@ -544,7 +544,7 @@ export function runtime(host, stories, switches = {}) {
     return true
   }
   function walkOn(v) {
-    if (v.contact.spec.street) return travel({ ...v.world.approach(), arrival: () => visit?.world === v.world && near(visit.at) && visit.world.go() })
+    if (v.contact.spec.street) return travel({ ...(v.world?.approach() ?? v.at), arrival: () => v.world && visit?.world === v.world && near(visit.at) && visit.world.go() }) // (across the river there is no world yet)
     const talk = v.step.type === 'talk' ? { id: v.contact.spec.start.contact, type: 'talk' } : {}
     travel({ ...v.at, ...talk, arrival: () => {
       // A barge trip remounts the visit before resuming this walk.
@@ -699,11 +699,16 @@ export function runtime(host, stories, switches = {}) {
     meets(site) { return onStreet() && !bout && !!visit.world?.who(site) },
     people(dt) {
       if (!root.parent) return
+      // The people of a story not yet begun stand round whoever starts it.
+      for (const { spec } of contacts) if (spec.street?.start.who && !slot(spec.id) && !waiting(s, spec.id) && !finished(s, spec.id) &&
+        local(spec.street.start) && distance(p, spec.street.start) < 80) troupe(spec).know({ at: spec.actions[0].at, flags: {} })
       for (const [id, t] of troupes) {
         if (current(s, id)) t.know(seen(id))
         guard(visit, () => t.tick(dt))
       }
-      for (const c of contacts) if (c.spec.street?.start.who) c.g.visible = !finished(s, c.spec.id) && !waiting(s, c.spec.id) && !troupes.get(c.spec.id)?.has(c.spec.street.start.who)
+      // (One and the same person: as soon as the cast has him, the stand-in is not drawn. He can still be tapped.)
+      for (const c of contacts) if (c.spec.street?.start.who) for (const o of c.g.children) o.visible = !troupes.get(c.spec.id)?.has(c.spec.street.start.who)
+      if (onStreet() && visit.world && !bout) Object.assign(visit.at, visit.world.goal()) // (people walk: the arrow goes with them)
       view.storyRoom?.([...troupes.values()].map(t => t.room).find(Boolean) || null)
       for (const t of troupes.values()) for (const [site, away] of Object.entries(t.doubles)) view.showActor?.(site, !away)
     },
@@ -785,7 +790,7 @@ export function runtime(host, stories, switches = {}) {
       const c = aimed(), by = !!c && near(c.at)
       if (by !== aimNear) (aimNear = by), hud() // (Go, or Talk)
       if (!visible()) return
-      if (onStreet()) {
+      if (onStreet() && !bout?.custom) { // (a ring of its own has a clock of its own)
         const at = visit.world?.goal?.()
         if (at) Object.assign(visit.at, at)
         const here = near(visit.at)

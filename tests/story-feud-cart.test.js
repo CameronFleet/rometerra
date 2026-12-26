@@ -1,3 +1,4 @@
+import './old-stage.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { creep,runs,LOST } from '../stories/feud/creak.js'

@@ -1,3 +1,4 @@
+import './old-stage.js'
 import { crc32,deflateSync } from 'node:zlib'
 import { mkdirSync,writeFileSync } from 'node:fs'
 import { join } from 'node:path'

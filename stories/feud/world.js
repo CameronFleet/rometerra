@@ -58,6 +58,8 @@ export function mount(ctx) {
 export function revisit(ctx) {
   const q = ctx.s.quests?.['st-feud']
   if (!q?.done) return
+  // (Played in the street, his people stand there until he has gone. The picture waits for his next visit.)
+  if (globalThis.__story?.().cast?.length) return
   const { x,z,yaw } = places.market
   const root = group(ctx.scene,x+3,(ctx.floor(x+3,z-2.5) ?? ctx.floor(x,z) ?? 0)+.03,z-2.5)
   root.rotation.y = yaw || 0

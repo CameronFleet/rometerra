@@ -1,3 +1,4 @@
+import './old-stage.js'
 import test from 'node:test'
 import { on } from '../stories/switch.js'
 import assert from 'node:assert/strict'
