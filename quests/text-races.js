@@ -455,7 +455,7 @@ export const text = {
   ],
 
   // Titus's third line, when he won and when he came last.
-  done3: { first: 'My order says harness for Sura, who won. The whole Circus says it was my courier, holding on with his mouth open.', last: 'My order says harness for Sura, who came last. The whole Circus says it was my courier, holding on with his mouth open.' },
+  done3: { first: 'The harness says Sura won. The whole Circus says it was my courier, holding on with his mouth open.', last: 'The harness says Sura was last. The whole Circus says it was my courier, holding on with his mouth open.' },
   whenever: 'Race whenever you like, anywhere in the Circus.', // on the closing card, under it
   close: 'I have carried a great many letters. That was the only one that ever left me holding the horses.',
   commentarii:

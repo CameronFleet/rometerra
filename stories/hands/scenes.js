@@ -81,7 +81,7 @@ export function bridle(ctx,place) {
 // Two men, one harness. Behind them a horse in love and the thing he loves.
 const thief = (name,look,max,more = {})=>({ name,look,max,def:9,hit:2,acc:10,every:[2300,2900],...more })
 export const thieves = {
-  portraitMargin:{ normal:1.32,warning:1.14 },
+  portraitMargin:{ normal:1.83,warning:1.5 },
   opponents:[thief('The strap thief','looter',54),thief('The pad thief','porter',38,{ def:8,first:4200,moves:['charge'] })],
   moves:['slash'],
   phases:[{ at:.5,moves:['charge','slash'],say:'They’re turning. Mind the buckle.' }],
