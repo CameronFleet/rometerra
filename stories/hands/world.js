@@ -79,18 +79,17 @@ function road(ctx,id,to) {
 const scenes = { bridle,thieves:contest,pad,thunder:pen,bolt,crowd,harness,reins,bend:bending,laps,colours:choosing,hand:giving }
 // What the horse knows goes with him from step to step, inside the same save
 // as the step itself.
+const driven = ['reins','bend'] // Sura drives him to the post and back again
 function remembering(ctx) {
-  const kept = memory(ctx.data)
-  if (!kept.kind && !kept.hard) return ctx
-  const local = Object.create(ctx)
-  local.commit = (id,e,after)=>ctx.commit(id,{ ...e,checkpoint:{ ...kept,...e.checkpoint } },after)
+  const kept = memory(ctx.data), local = Object.create(ctx)
+  local.commit = (id,e,after)=>ctx.commit(id,{ ...e,checkpoint:{ ...((kept.kind || kept.hard) && kept),...(driven.includes(id) && { carried:true }),...e.checkpoint } },after)
   return local
 }
 export function mount(given) {
   const ctx = remembering(given)
   const { id,goal } = actions.find(a=>a.at===(ctx.data.at ?? ctx.s.quests['st-hands'].at))
   const at = places[goal.place]
-  // The walk under the seats ends at the stable. It is saved first, so he is
+  // The walk under the seats ends at the stable, the drive at the post. Saved first, so he is
   // put there now, also after a reload.
   if (ctx.data.carried && distance(ctx.hero,at)>at.radius && ctx.hero.at(at.x,at.z)) ctx.checkpoint({ ...memory(ctx.data) })
   if (roads[id]) return road(ctx,id,at)

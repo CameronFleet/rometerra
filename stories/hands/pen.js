@@ -80,7 +80,7 @@ export function pen(ctx,place) {
       look ??= { ...now }
       for (const i in now) look[i] += (now[i]-look[i])*k
       const eye = V(look.x,0,look.z).addScaledVector(u,look.back).setY(look.up), aim = V(look.x,warn ? .5 : 1,look.z)
-      const span = max(look.across*h/w,warn ? 5.6 : 4.6,look.across*(tall ? 0 : .95))
+      const span = max(look.across*h/w,warn ? 6.4 : 4.6,look.across*(tall ? 0 : .95))
       hold(local,lens,root.localToWorld(eye),root.localToWorld(aim),min(88,360/PI*Math.atan(span/(2*eye.distanceTo(aim)))))
     }
     let last = { x:b.x,z:b.z }, went = 0

@@ -94,7 +94,7 @@ export const thieves = {
   } }
 }
 export function contest(ctx,place) {
-  return fight({ ...ctx,fight(def,setup) {
+  return fight(Object.assign(Object.create(ctx),{ fight(def,setup) {
     return ctx.fight(def,{ ...setup,mount(local,params) {
       const ring = setup.mount(local,params), rig = local.scene.getObjectByName(def.title), root = rig.parent
       const crowd = root.children.filter(o=>o.isGroup && Math.hypot(o.position.x,o.position.z)>5.2)
@@ -115,7 +115,7 @@ export function contest(ctx,place) {
         lady.limbs[0].rotation.x = -1-.2*sin(t*2)
       } }
     } })
-  } },thieves)
+  } }),thieves)
 }
 
 function watching(root) {
