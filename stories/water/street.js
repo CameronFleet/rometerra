@@ -24,14 +24,14 @@ const post = (g, lit) => {
 }
 
 // The two fights of the story in the street, by the street's own rules.
-const man = (name, look, max, more) => ({ name, look, level: 5, kit: {}, max, acc: 10, def: 10, hit: 2, speed: 4, reach: 1.6, walk: 2, every: [2900, 3700], first: 1500, ...more })
-const minders = () => ({ title: 'The minders', street: true, fair: true, slow: 1.2, bite: .18, flee: 14, foes: [
-  man('The first minder', 'clodian:minder', 44, { moves: ['swing', 'charge'] }),
-  man('The second minder', 'porter:minder', 26, { moves: ['charge'], every: [5200, 6400], first: 4200 }),
+const man = (name, look, max, more) => ({ name, look, level: 5, kit: {}, max, acc: 10, def: 10, hit: 1, speed: 4, reach: 1.6, walk: 2, every: [2900, 3700], first: 1500, ...more })
+const minders = () => ({ title: 'The minders', street: true, fair: true, slow: 1.2, bite: .13, flee: 14, foes: [
+  man('The first minder', 'clodian:minder', 36, { moves: ['swing', 'charge'] }),
+  man('The second minder', 'porter:minder', 18, { moves: ['charge'], every: [5200, 6400], first: 4200 }),
 ], phases: [{ at: .5, moves: ['charge', 'haymaker'], say: 'He lowers his shoulder. Step aside.' }] })
-const gang = () => ({ title: 'The rope gang', street: true, fair: true, slow: 1.12, bite: .22, flee: 14, foes: [
-  man('The end man', 'milonian:rope', 60, { moves: ['grab', 'sweep'] }),
-  man('The dockhand', 'fuller:rope', 30, { moves: ['swing'], every: [5200, 6400], first: 4400 }),
+const gang = () => ({ title: 'The rope gang', street: true, fair: true, slow: 1.12, bite: .1, flee: 14, foes: [
+  man('The end man', 'milonian:rope', 44, { moves: ['grab', 'sweep'] }),
+  man('The dockhand', 'fuller:rope', 18, { moves: ['swing'], every: [5200, 6400], first: 4400 }),
 ], phases: [{ at: .5, moves: ['grab', 'smash'], say: 'He swings the hook. Get clear!' }] })
 
 export const script = {
