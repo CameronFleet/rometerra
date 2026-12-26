@@ -13,7 +13,11 @@ const { RingGeometry, Mesh, MeshBasicMaterial, Group } = T
 //   start    where a new player stands
 //   people   { key: { name, look, size?, city?, stays: (at, flags) => spot | 'with' | 'gone' | null } }
 //   things   { key: { at: {x,z}, parts: [{ draw(group), from?, until?, flame? }] } }
-//   beats    [{ steps, who | thing, verb, goal, say?, near?, buttons?, work?, fight?, after?, proof? }]
+//   beats    [{ steps, who | thing, verb, goal, say?, near?, buttons?, work?, fight?, after?, proof?, item? }]
+//            fight: a street fight (foes: the people who fight, default `who`); play(ctx, done, goal): a real game of its own
+//            (a race, a bout on the sand), done(proof) when it is won, done(null) when it is lost or left
+//   items    { key: { name, icon, from, until, about } }  what he carries for the story, from step position `from` up to `until`
+//   end      the closing words on the page of the finished story
 const { hypot, atan2, min, max, exp, sin, PI } = Math
 const gap = (a, b) => hypot(a.x - b.x, a.z - b.z)
 const value = (v, ...args) => typeof v === 'function' ? v(...args) : v
@@ -24,6 +28,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
   const people = new Map(), things = new Map(), doubles = {}
   let space = null
   const trail = [] // his last footsteps: { x, z, d }
+  let held = null // the thing out of his bag he is about to use
   let time = 0, state = null, queue = null, ctx = null, step = null, called = '', ring, fighting = false
   const flags = () => state?.flags || {}
   const beatOf = id => script.beats.find(b => b.steps.includes(id))
@@ -253,7 +258,8 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     if (!beat) return null
     const at = beat.who ? spotOf(beat.who) : script.things[beat.thing].at
     const name = beat.who ? spec(beat.who).name : beat.place || ''
-    return { x: at?.x ?? p.x, z: at?.z ?? p.z, name: beat.place || name, radius: beat.thing ? script.things[beat.thing].reach ?? 1.6 : 1.7, type: 'talk' }
+    return { x: at?.x ?? p.x, z: at?.z ?? p.z, name: beat.place || name, radius: beat.thing ? script.things[beat.thing].reach ?? 1.6 : 1.7, type: 'talk',
+      tall: beat.who ? 2.55 * (spec(beat.who).size ?? 1) + .35 : script.things[beat.thing].tall ?? 2.2, over: beat.thing && script.things[beat.thing].face }
   }
   // Where he stops: a step short of whoever he talks to, on the side he comes from; on the ring itself where something stands behind it.
   function approach() {
@@ -300,20 +306,33 @@ export function street(script, { p, view, root, ground, host, still = () => fals
   function labour(beat) {
     host.work({ ...goal(), label: beat.work.label, seconds: beat.work.seconds, done: () => settle(beat) })
   }
+  // A fight in the street, by the city's own rules, where they stand.
   function battle(beat) {
-    const a = people.get(beat.who)
+    const men = (beat.foes || [beat.who]).map(k => people.get(k)).filter(Boolean), a = men[0]
     if (!a || fighting) return
     fighting = true
-    a.fight = true
-    const back = () => { a.fight = false; fighting = false }
-    const ok = ctx.fight(value(beat.fight, flags()), { retry: false, quiet: true, title: beat.goal, start: beat.start, spots: [{ x: a.x, z: a.z }],
-      onEnd(status, stats, _, men) {
+    for (const m of men) m.fight = true
+    const back = () => { for (const m of men) m.fight = false; fighting = false }
+    const ok = ctx.fight(value(beat.fight, flags()), { retry: false, quiet: true, title: beat.goal, start: beat.start, spots: men.map(m => ({ x: m.x, z: m.z })),
+      onEnd(status, stats, _, ended) {
         back()
-        if (men?.[0]) Object.assign(a, men[0], { path: null })
+        men.forEach((m, i) => ended?.[i] && Object.assign(m, ended[i], { path: null }))
         if (status === 'won') return settle(beat, stats)
         host.notify(value(beat.lost, status), 6000)
       } })
     if (!ok) back()
+  }
+  // One of the city's real games (a race, a bout on the sand).
+  function game(beat) {
+    if (fighting) return
+    fighting = true
+    const on = step, done = proof => {
+      if (step !== on || !fighting) return
+      fighting = false
+      if (proof) settle(beat, proof)
+      else if (beat.lost) host.notify(value(beat.lost), 6000)
+    }
+    if (beat.play(ctx, done, goal()) === false) fighting = false
   }
   function go(there = false) {
     const beat = step && beatOf(step.id)
@@ -325,13 +344,38 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       host.travel({ ...by, type: undefined, arrival: () => step && beatOf(step.id) === beat && go(true) })
       return true
     }
+    const fits = [beat.item].flat().filter(k => carried().includes(k)), wrong = held && fits.length && !fits.includes(held) && held
+    hold(null)
+    if (wrong) return host.notify('Not the ' + lower(script.items[wrong].name) + '. Try the ' + lower(script.items[fits[0]].name) + '.', 4000), true
     if (beat.fight) return battle(beat), true
     const rows = value(beat.say, flags(), ctx)
     if (rows?.length) {
       const buttons = value(beat.buttons, flags(), ctx) || [['Continue', 'on']]
-      speech(beat, rows, buttons, key => beat.work ? labour(beat) : settle(beat, key))
-    } else labour(beat)
+      speech(beat, rows, buttons, key => beat.play ? game(beat) : beat.work ? labour(beat) : settle(beat, key))
+    } else if (beat.play) game(beat)
+    else labour(beat)
     return true
+  }
+  // --- what he carries for the story -------------------------------------------------------------------------------
+  const lower = t => t[0].toLowerCase() + t.slice(1)
+  const carried = () => !state || state.done ? [] : Object.keys(script.items || {}).filter(k => {
+    const q = script.items[k]
+    return state.at >= (q.from ?? 0) && state.at < (q.until ?? Infinity) && (!q.when || q.when(flags()))
+  })
+  function hold(key) {
+    held = key && carried().includes(key) ? key : null
+    host.inHand?.(held && script.items[held])
+  }
+  // The city's own work at the place of the step (water drawn, wheat cut) is the step's work.
+  function did(at) {
+    const beat = step && beatOf(step.id)
+    if (!beat?.work || !beat.thing || beat.say || fighting || !here(at)) return false
+    settle(beat)
+    return true
+  }
+  const here = at => {
+    const beat = step && beatOf(step.id), q = beat?.thing && script.things[beat.thing]
+    return !!q && min(gap(at, q.at), gap(at, q.face || q.at)) < 5.5
   }
   function shout() {
     const beat = step && beatOf(step.id)
@@ -340,7 +384,11 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     host.notify(value(beat.near, flags()).join(' · '), 6000)
   }
   return {
-    script, goal, go, approach,
+    script, goal, go, approach, did, here, hold,
+    get held() { return held },
+    get items() { return carried().map(key => ({ key, ...script.items[key] })) },
+    // Somebody of the cast stands there already (the one who starts the story, runtime.js).
+    has(key) { return people.has(key) },
     // Where the step is to be done; asked before it is entered.
     at(next, seen) {
       step = next
@@ -362,7 +410,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       }
     },
     leave() { ctx = step = null; if (fighting) for (const a of people.values()) a.fight = false; fighting = false },
-    finish(at) { if (state) state = { ...state, at, done: true }; step = ctx = null },
+    finish(at) { hold(null); if (state) state = { ...state, at, done: true }; step = ctx = null },
     know(seen) { state = seen },
     spot(name) { const k = named(name); return k ? spotOf(k) : null },
     who(site) { const b = step && beatOf(step.id); return !!b?.who && spec(b.who).city === site },
@@ -371,8 +419,8 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       if (!beat || fighting) return false
       const at = goal()
       if (gap(at, p) > 40) return false
-      for (const up of beat.who ? [1.5, .9, .3] : [.8, .2]) {
-        const [u, v, depth] = view.screen(at, up)
+      for (const q of at.over ? [at, at.over] : [at]) for (const up of beat.who ? [1.5, .9, .3] : [1.4, .8, .2]) {
+        const [u, v, depth] = view.screen(q, up)
         if (depth > 0 && depth < 1 && hypot(x - u, y - v) < 34) return true
       }
       return false

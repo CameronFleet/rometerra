@@ -878,6 +878,16 @@ export function* createView(canvas, state) {
     duo.quat = probeLens.quaternion.clone()
     return true
   }
+  // From his own view straight towards the pair, as near as the usual picture of two comes.
+  function stepNearer(p) {
+    duo.from ||= camera.position.clone()
+    const mid = new T.Vector3((p.x + duo.spot.x) / 2, feetAt(p.x, p.z) + 1.7, (p.z + duo.spot.z) / 2), way = duo.from.clone().sub(mid), long = way.length()
+    duo.eye = mid.clone().addScaledVector(way, Math.min(1, 11 / long))
+    aimTalk({ x: p.x, y: feetAt(p.x, p.z) + 1.85, z: p.z }, { x: duo.spot.x, y: feetAt(duo.spot.x, duo.spot.z) + 1.85, z: duo.spot.z })
+    poseTalk(probeLens, duo.eye, freeScreen())
+    duo.quat = probeLens.quaternion.clone()
+    return true
+  }
   // Ease between two poses, or cut when the way is long, turns far or runs through a wall.
   // Whether the way to that picture is a jump: too far round, too far off, or through a house.
   const far = (pose) => camera.quaternion.angleTo(pose.quat) > 1.3 || camera.position.distanceTo(pose.pos ?? pose.eye) > 45 || crosses(blockers, camera.position, pose.pos ?? pose.eye, 0.3)
@@ -887,6 +897,9 @@ export function* createView(canvas, state) {
     back = cut ? null : from
     return cut
   }
+  // How far the picture is tipped for the bars or the panel: in a story's talk it goes over from one to the other with the lens.
+  let nod = 0
+  const nodded = (to, dt) => (nod = parlour || back?.room ? nod + (to - nod) * (1 - Math.exp(-dt * 8)) : to)
   function endParlour() {
     ;[yaw, pitch, zoom] = parlour.own
     parlour = talkShot = null
@@ -1150,8 +1163,10 @@ export function* createView(canvas, state) {
         if (key !== duo.key) {
           duo.key = key
           const had = duo.eye, solved = solveTalk(p)
-          // In a story nothing cuts: where the lens could only jump to the pair (a house in between), the player's own view stays.
-          if (solved && duo.at === 'story' && !had && far(duo)) duo.eye = null
+          // In a story nothing cuts: where the lens could only jump to the pair (a house in between), it goes straight towards them from where it is.
+          if (duo.at === 'story' && (duo.from || !had && (!solved || far(duo)))) {
+            if (stepNearer(p)) blend({ pos: duo.eye, quat: duo.quat }, still || initial)
+          }
           else if (solved && blend({ pos: duo.eye, quat: duo.quat }, still || initial)) {
             camera.fov = TALK_FOV
             camera.updateProjectionMatrix() // or a cut kept the street's narrower lens, and wide shots fell off the edge
@@ -1530,16 +1545,13 @@ export function* createView(canvas, state) {
       const k = Math.tan((camera.fov * Math.PI) / 360)
       // A panel that reaches above the middle: the pair in the middle of the band over it.
       const high = free && !strip && free.y + free.h < innerHeight * 0.5
-      camera.rotateX(camera.aspect < 1 ? -0.17 : high ? -Math.atan((1 - ((free.y + free.h / 2) / innerHeight) * 2) * k) : -0.08)
+      camera.rotateX(nodded(camera.aspect < 1 ? -0.17 : high ? -Math.atan((1 - ((free.y + free.h / 2) / innerHeight) * 2) * k) : -0.08, dt))
       if (strip) camera.rotateY(Math.atan((((strip.x + strip.w / 2) / innerWidth) * 2 - 1 + camera.projectionMatrix.elements[8]) * k * camera.aspect))
     }
     else if (interior > 0.001 && !stare) {
       const offset = bath ? 0.12 : arena ? 0.283 : rotunda ? 0.264 : hall ? 0.232 : 0.112
       const armTilt = Math.asin((eye.y - origin.y) / eye.distanceTo(origin))
-      camera.rotateX(
-        interior *
-          (offset + boom - tilt + Math.max(0, armTilt - boom) * T.MathUtils.smoothstep(-tilt, 0.1, 0.6)),
-      )
+      camera.rotateX(nodded(interior * (offset + boom - tilt + Math.max(0, armTilt - boom) * T.MathUtils.smoothstep(-tilt, 0.1, 0.6)), dt))
     }
     // Through a doorway, or from a court in under its roof, the indoor lens takes over from the other: it glides from one place to
     // the next, round him and with him, and never jumps.

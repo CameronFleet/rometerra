@@ -58,11 +58,25 @@ export const script = {
     gaius: { name: 'Gaius', city: 'gaius' },
     nysa: { name: 'Nysa', city: 'nia' },
   },
+  // What he carries for it: in the bag, to use on what is in front of him.
+  items: {
+    letter: { name: 'Letter for Balbus', icon: 'mail', from: 70, until: 310, about: 'The seal gets his children beds. The address has run.' },
+    tag: { name: 'Eel tag', icon: 'fish', from: 70, until: 210, about: 'A painted eel, and an address nobody can read.' },
+    jug: { name: 'Jug', icon: 'vase', from: 90, until: 100, about: 'Felix’s jug. Empty.' },
+    water: { name: 'Jug of water', icon: 'water', from: 100, until: 130, about: 'For the dough.' },
+    wheat: { name: 'Wheat', icon: 'grain', from: 120, until: 130, about: 'Two measures, for one loaf.' },
+    loaf: { name: 'Warm loaf', icon: 'bread', from: 130, until: 140, about: 'Half of it is Felix’s.' },
+    oil: { name: 'Lamp oil', icon: 'oil', from: 150, until: 170, about: 'For the lamp by the pegs in the baths.' },
+    clay: { name: 'Clay tablet', icon: 'clay', from: 210, until: 220, about: 'The address, pressed in clay. It crumbles until it is fired.' },
+    tablet: { name: 'Fired tablet', icon: 'tablet', from: 220, until: 310, about: 'The weavers’ stair, by the loom.' },
+    bundle: { name: 'Bundle with the eel', icon: 'cloth', from: 290, until: 310, about: 'All Balbus’s family owns.' },
+  },
+  end: 'The dead man’s letter got there. His family has beds, and you have the rent.',
   things: {
-    fountain: { at: { x: -6, z: 4 }, face: { x: -6, z: 1 }, reach: 2 },
+    fountain: { tall: 2.9, at: { x: -6, z: 4 }, face: { x: -6, z: 1 }, reach: 2 },
     field: { at: { x: -32, z: 60 }, face: { x: -32, z: 58 }, reach: 2 },
-    oven: { at: { x: -11, z: 81 }, face: { x: -11, z: 79 }, reach: 2 },
-    kiln: { at: { x: 113, z: -17 }, face: { x: 113, z: -21 }, reach: 2 },
+    oven: { tall: 3.2, at: { x: -11, z: 81 }, face: { x: -11, z: 79 }, reach: 2 },
+    kiln: { tall: 3.4, at: { x: 113, z: -17 }, face: { x: 113, z: -21 }, reach: 2 },
     lamp: { at: { x: 104.2, z: 32 }, parts: [
       { draw(g) { shape(g, new T.CylinderGeometry(.05, .13, 1.15, 8), 0x8a5a2c, 0, .57, 0); shape(g, new T.CylinderGeometry(.2, .1, .13, 10), 0xc98b3a, 0, 1.2, 0) } },
       { from: 170, flame: true, draw(g) { flame(g, 0, 1.24, 0, .08) } },
@@ -86,7 +100,7 @@ export const script = {
       fight: () => {
         const def = first(0)
         def.foes[0].look = 'fuller:cutpurse'
-        def.foes[0].max = 25 // (the very first fight: some 20 to 25 seconds)
+        def.foes[0].max = 20 // (the very first fight: some 20 seconds)
         return def
       },
       lost: ['Flavia', 'Get your breath back. He’s still there, the fool.'].join(' · '),
@@ -114,15 +128,15 @@ export const script = {
         ['Lucius', 'What’s for breakfast?'],
         ['Felix', 'Bread. You’re making it. Water first, at the fountain.'],
       ], buttons: [['Come on, then', 'on']] },
-    { steps: ['jug', 'map'], thing: 'fountain', place: 'Forum fountain', verb: 'Fill', goal: 'Fill the jug at the fountain',
+    { steps: ['jug', 'map'], thing: 'fountain', item: 'jug', place: 'Forum fountain', verb: 'Fill', goal: 'Fill the jug at the fountain',
       work: { label: 'Filling the jug', seconds: 2.4 }, aloud: true,
       after: [['Felix', 'Now the wheat field. Keep the forge on your right.']] },
     { steps: ['wheat'], thing: 'field', place: 'Wheat field', verb: 'Cut', goal: 'Cut wheat for the loaf',
       work: { label: 'Cutting wheat', seconds: 2.8 }, aloud: true,
       after: [['Felix', 'That’ll do. The oven’s just south of here.']] },
-    { steps: ['bake'], thing: 'oven', place: 'Bread oven', verb: 'Bake', goal: 'Bake the loaf',
+    { steps: ['bake'], thing: 'oven', item: ['wheat', 'water'], place: 'Bread oven', verb: 'Bake', goal: 'Bake the loaf',
       work: { label: 'Baking the loaf', seconds: 3.2 }, on: true },
-    { steps: ['share'], who: 'felix', place: 'Bread oven', verb: 'Talk', goal: 'Share the loaf with Felix',
+    { steps: ['share'], who: 'felix', item: 'loaf', place: 'Bread oven', verb: 'Talk', goal: 'Share the loaf with Felix',
       say: () => [
         ['Felix', 'Golden! Halves.'],
         ['Felix', 'Balbus has that eel on his bath towel.'],
@@ -130,7 +144,7 @@ export const script = {
       ], buttons: [['Off to Titus', 'on']] },
     { steps: ['oil'], who: 'titus', verb: 'Talk', goal: 'Buy lamp oil from Titus',
       say: () => [['Titus', 'For a lamp? Good. I wouldn’t eat it.']], buttons: [['Buy oil · 5 asses', 'on']] },
-    { steps: ['follow', 'wick'], thing: 'lamp', place: 'The baths', verb: 'Light', goal: 'Light the lamp in the baths',
+    { steps: ['follow', 'wick'], thing: 'lamp', item: 'oil', place: 'The baths', verb: 'Light', goal: 'Light the lamp in the baths',
       near: ['Felix', 'Mind the wet bit.'], within: 13,
       work: { label: 'Lighting the lamp', seconds: 2.2 }, aloud: true,
       after: [['Bathkeeper', 'Balbus? Ask the girl. That’s his towel.']] },
@@ -145,11 +159,11 @@ export const script = {
       proof: { sign: key => ({ choice: key }) },
       after: key => key === 'keeper' ? [['Bathkeeper', 'I’ll need more blankets. Gaius can copy the address in clay. I’m coming with you.']] :
         [['Prima', 'I’m taking his towel. Gaius can copy the address in clay. I’m coming with you.']] },
-    { steps: ['bench', 'press'], who: 'gaius', verb: 'Talk', goal: 'Take the wet tag to Gaius',
+    { steps: ['bench', 'press'], who: 'gaius', item: 'tag', verb: 'Talk', goal: 'Take the wet tag to Gaius',
       say: () => [['Gaius', 'Careful. The ink’s running. Press it in clay, quick.']], buttons: [['Press the address', 'on']],
       work: { label: 'Pressing the address into clay', seconds: 2.6 },
       after: [['Gaius', 'First one’s backwards. Read the other one.'], ['Lucius', 'The weavers’ stair. By the loom.'], ['Gaius', 'Fire it in my kiln first, or it’ll crumble.']] },
-    { steps: ['fire'], thing: 'kiln', place: 'Gaius’s kiln', verb: 'Fire', goal: 'Fire the tablet in the kiln',
+    { steps: ['fire'], thing: 'kiln', item: 'clay', place: 'Gaius’s kiln', verb: 'Fire', goal: 'Fire the tablet in the kiln',
       work: { label: 'Firing the tablet', seconds: 2.8 }, aloud: true,
       after: [['Felix', 'The loom’s up the hill. I’ll come too.']] },
     { steps: ['room', 'bucket'], thing: 'fire', place: 'Weaver’s loom', verb: 'Throw', goal: 'Find the weavers’ stair by the loom',
@@ -171,7 +185,7 @@ export const script = {
     { steps: ['bundle'], thing: 'bundle', place: 'Capitol', verb: 'Lift', goal: 'Pick up the bundle with the eel',
       work: { label: 'Lifting the bundle', seconds: 1.8 }, aloud: true,
       after: [['Tenant', 'There they are. Both of them!']] },
-    { steps: ['river', 'beds', 'shutters'], who: 'nysa', place: 'Salt Quay', verb: 'Talk', goal: 'Bring them to Nysa at Salt Quay',
+    { steps: ['river', 'beds', 'shutters'], who: 'nysa', item: 'letter', place: 'Salt Quay', verb: 'Talk', goal: 'Bring them to Nysa at Salt Quay',
       say: () => [['Nysa', 'Balbus is on my list. Where is he?']],
       buttons: [['Speak for them', 'speak'], ['Show the letter', 'show']],
       proof: { beds: key => ({ choice: key }) },
