@@ -340,8 +340,13 @@ function makeStage() {
     if (card.hidden && q.status === 'play') {
       handle(questTick(q, min(dt, 0.1) * 1000, p))
       // Stepping away isn't giving up (as with Cacus): standing still again, he goes back to his man.
-      const tg = q.foes[q.you.fight]
-      if (F && tg?.hp > 0 && !patrol.target && F.idle > 0.3 && safeBack(q, p, tg, fighter(s).reach)) engage(tg)
+      // (His man is down and he stepped out of the red instead of going on to the next: then it's the next one now.)
+      const mine = q.foes[q.you.fight],
+        tg = mine?.hp > 0 ? mine : q.foes.some((f) => f.hp <= 0) ? standing(q)[0] : null
+      if (F && tg?.hp > 0 && !patrol.target && F.idle > (tg === mine ? 0.3 : 0.9) && safeBack(q, p, tg, fighter(s).reach)) {
+        if (tg !== mine) F.idle = 0
+        engage(tg)
+      }
       // He stopped short (a wall or a step in the way, or the man moved off): go up to him again, so an opening isn't lost.
       else if (F && tg?.hp > 0 && patrol.target === tg && F.idle > 0.6 && hypot(tg.x - p.x, tg.z - p.z) > fighter(s).reach + 0.6 && safeBack(q, p, tg, fighter(s).reach)) {
         F.idle = 0
