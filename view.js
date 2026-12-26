@@ -6,7 +6,7 @@ import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
 import { sight, reachOf } from './detail.js'
-import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults, LOOK, lookUp, lowBoom, contains, slab } from './boom.js'
+import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults, LOOK, lookUp, lowBoom, contains, slab, HEAD, hides } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
@@ -890,17 +890,13 @@ export function* createView(canvas, state) {
     duo.quat = probeLens.quaternion.clone()
     return true
   }
-  // Is his face in this picture, with nobody's head and no wall before it?
+  // Is his face in this picture, with nobody's head (as big as it is drawn: boom.js) and no wall before it?
   function faceSeen(lens, eye, spot, p, at) {
-    const free = freeScreen(), head = (q) => new T.Vector3(q.x, feetAt(q.x, q.z) + 1.85, q.z), him = head(spot), on = him.clone().project(lens)
+    const free = freeScreen(), up = (h) => new T.Vector3(spot.x, feetAt(spot.x, spot.z) + h * (spot.size ?? 1), spot.z), face = up(HEAD.face), on = up(1.85).project(lens)
     const x = (((on.x + 1) / 2) * innerWidth - free.x) / free.w, y = (((1 - on.y) / 2) * innerHeight - free.y) / free.h
-    if (Math.hypot(spot.x - p.x, spot.z - p.z) < 0.4 || on.z > 1 || x < 0.08 || x > 0.92 || y < 0 || y > 1 || crosses(blockers, eye, him, 0.1)) return false
-    const way = him.clone().sub(eye), far = way.length(), to = new T.Vector3()
-    return ![p, ...around(at).filter((q) => Math.hypot(q.x - spot.x, q.z - spot.z) > 0.3)].some((q) => {
-      to.copy(head(q)).sub(eye)
-      const along = to.dot(way) / far
-      return along > 0.3 && along < far - 0.3 && to.addScaledVector(way, -along / far).length() < 0.42
-    })
+    if (Math.hypot(spot.x - p.x, spot.z - p.z) < 0.4 || on.z > 1 || x < 0.08 || x > 0.92 || y < 0 || y > 1 || crosses(blockers, eye, face, 0.1)) return false
+    const others = around(at).filter((q) => Math.hypot(q.x - spot.x, q.z - spot.z) > 0.3)
+    return ![{ x: p.x, z: p.z, hero: true }, ...others].some((q) => hides(eye, face, { ...q, y: feetAt(q.x, q.z) }))
   }
   // Somebody else in a story's talk speaks whose face can't be seen: the lens goes softly round to him.
   function lookRound(key, p) {

@@ -475,7 +475,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       if (!queue) turn() // (nobody has anything left to say: a skipped story, an old one)
     },
     know(seen) { state = seen },
-    spot(name) { const k = named(name); return k ? spotOf(k) : null },
+    spot(name) { const k = named(name), q = k && spotOf(k); return q ? { ...q, size: spec(k).size ?? 1 } : null },
     who(site) { const b = step && beatOf(step.id); return !!b?.who && spec(b.who).city === site },
     touched(x, y) {
       const beat = step && beatOf(step.id)
@@ -513,6 +513,6 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     get room() { return space },
     doubles,
     get empty() { return !people.size && !things.size },
-    get cast() { return [...people.values()].map(a => ({ key: a.key, x: a.x, z: a.z, shown: a.fig.g.visible })) },
+    get cast() { return [...people.values()].map(a => ({ key: a.key, x: a.x, z: a.z, size: spec(a.key).size ?? 1, shown: a.fig.g.visible })) },
   }
 }
