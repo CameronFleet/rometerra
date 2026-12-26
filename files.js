@@ -79,7 +79,7 @@ export const devFiles = new Set(['mg-dev.html', 'mg-dev.js'])
 export const songs = 'export default ' + JSON.stringify(JSON.parse(readFileSync(new URL('music/music.json', import.meta.url), 'utf8'))) // music-list.js: written by server.js and build.js
 export const manifest = 'window.narrationFiles=' + JSON.stringify(narration)
 // 22 Dec: the houses with shops (houses.js): which stands where, the batch that draws them, the models near and far.
-for (const k of ['houses.js', 'houses-view.js', 'houses-far.js', 'houses-near.js', 'house-kit.js', 'plants.js', 'big-trees.js', 'sprouts.js', 'city-houses.js', 'city-houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'laying.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'retaining.js', 'hill-view.js', 'hill-kit.js', 'level-base.js', 'hills-far.js', 'hills-near.js', 'city-data.js']) publicFiles.add(k)
+for (const k of ['houses.js', 'houses-view.js', 'room-kit.js', 'room-goods.js', 'houses-far.js', 'houses-near.js', 'house-kit.js', 'plants.js', 'big-trees.js', 'sprouts.js', 'city-houses.js', 'city-houses-near.js', 'town-mesh.js', 'town-batch.js', 'squares.js', 'laying.js', 'city-plan.js', 'plan-code.js', 'stairs.js', 'land.js', 'retaining.js', 'hill-view.js', 'hill-kit.js', 'level-base.js', 'hills-far.js', 'hills-near.js', 'city-data.js']) publicFiles.add(k)
 publicFiles.add('ludus.js') // the Ludus Magnus: its measures and its switch
 // The kits: whole groups of buildings from a few baked pieces (kit-view.js).
 for (const k of ['kit-baths.js', 'kit-baths-far.js', 'kit-baths-near.js']) publicFiles.add(k)
@@ -148,6 +148,7 @@ publicFiles.add('loose.js') // 24 Dec: its loose triangles, in pieces used again
 publicFiles.add('thrift.js') // 22 Dec: what the city holds in memory, and for how long
 publicFiles.add('stats-panel.js') // ?stats=1: a readout for a test on a real phone; fetched only then
 publicFiles.add('sunrise.js') // sunrise over Rome while it loads; build.js puts its pictures into it (assets/loading/, made by tools/dawn/ on the branch loading)
+for (const m of ['night', 'dawn']) for (const k of 'RAHEBCD') publicFiles.add(`assets/loading/wide/${m}-${k}.webp`) // the same pictures for a wide window
 publicFiles.add('turns.js') // the city built in steps, so that the title goes on moving
 publicFiles.add('quest-pill.js') // the followed quest's line over the bottom bar
 publicFiles.add('way.js') // where the arrow points

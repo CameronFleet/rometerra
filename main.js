@@ -3416,7 +3416,9 @@ canvas.onpointerup = (e) => {
     let target = view.pick(e.clientX, e.clientY)
     if (e.pointerType === 'touch' && !target?.id && !target?.type) {
       let best = 25
+      const own = shopAt(p) // (in a shop only what is in there with him, not somebody in the garden behind its wall)
       for (const n of nodes) {
+        if (own && shopAt(n) !== own) continue
         const [x, y, z] = view.screen(n, 1)
         const d = Math.hypot(e.clientX - x, e.clientY - y)
         if (d < best && z > 0 && z < 1) {

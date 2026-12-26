@@ -90,5 +90,5 @@ test('Near great buildings the lens neither jumps in or out nor swings round him
   assert.match(view, /T\.MathUtils\.clamp\(length2, before \* Math\.exp\(-pace\), before \* Math\.exp\(pace\)\)/)
 })
 test('In a shop the lens stays under the roof, however far he zooms out', () => {
-  assert.match(view, /if \(room\?\.type === 'shop'\) eye\.y = Math\.min\(eye\.y, feetAt\(p\.x, p\.z\) \+ 2\.9\)/)
+  assert.match(view, /if \(room\?\.type === 'shop'\) eye\.y = Math\.min\(eye\.y, feetAt\(p\.x, p\.z\) \+ 3\.6\)/)
 })

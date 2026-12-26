@@ -73,7 +73,8 @@ function strays(text) {
     }
     return s.slice(i, j).trim()
   }
-  const own = (a) => /^new URL\(.*,\s*import\.meta\.url\)$/s.test(a)
+  const HERE = /^\s*const HERE = globalThis\.document\?\.currentScript\?\.src\b/m // a plain script (sunrise.js) has no import.meta: the address it was loaded from
+  const own = (a) => /^new URL\(.*,\s*(?:import\.meta\.url|HERE)\)$/s.test(a) && (!/HERE\)$/.test(a) || HERE.test(s))
   for (const m of s.matchAll(/(?<![.\w$])(?:(?:window|globalThis|self)\.)?fetch\(|new (?:Worker|SharedWorker|Audio)\(/g)) {
     const a = first(m.index + m[0].length)
     if (!own(a) && !/^\w+$/.test(a + '') && a) out.push(m[0] + a)
@@ -85,7 +86,7 @@ function strays(text) {
   return out
 }
 test('no script asks for a file by an address of the page', () => {
-  for (const bad of ["window.fetch('data.json')", "fetch('data.json')", "fetch(src)", "new Image().src = 'x.png'", "el.src = 'x.png'", "import('/ostia-view.js')", "import x from '/x.js'", "fetch('data.json').then((r) => new URL('x', import.meta.url))", "new Worker('w.js')"]) assert.ok(strays(bad).length, bad)
-  for (const good of ["fetch(new URL('a.json?v=' + f(1, 2), import.meta.url), { signal })", "import('./a.js')", "import { x } from './a.js'", "import * as T from 'three'", '<img src="seal.png" alt="">', 'fetch(p) {']) assert.deepEqual(strays(good), [], good)
+  for (const bad of ["window.fetch('data.json')", "fetch('data.json')", "fetch(src)", "new Image().src = 'x.png'", "el.src = 'x.png'", "import('/ostia-view.js')", "import x from '/x.js'", "fetch('data.json').then((r) => new URL('x', import.meta.url))", "new Worker('w.js')", "fetch(new URL('a.webp', HERE))"]) assert.ok(strays(bad).length, bad)
+  for (const good of ["fetch(new URL('a.json?v=' + f(1, 2), import.meta.url), { signal })", "import('./a.js')", "import { x } from './a.js'", "import * as T from 'three'", '<img src="seal.png" alt="">', 'fetch(p) {', "const HERE = globalThis.document?.currentScript?.src\nfetch(new URL('a.webp', HERE), { signal })"]) assert.deepEqual(strays(good), [], good)
   for (const f of publicFiles) if (f.endsWith('.js') && !f.startsWith('node_modules/')) assert.deepEqual(strays(readFileSync(new URL('../' + f, import.meta.url), 'utf8')), [], f)
 })

@@ -15,10 +15,20 @@ import { wake } from './lemures-data.js'
 import { elevation } from './geography.js'
 import { CORN } from './quest-places.js'
 import * as Q from './quests.js'
+import { hiddenNodes } from './map.js'
 import { spots } from './quest-cast.js'
 import { hearthPlaces, lemuresVowMods, breaks } from './quests/hearth.js'
 
 const { PI, sin, cos, hypot, sqrt } = Math
+
+// Aquila stands in one place at a time: on the treasury steps while the followed quest has him wait
+// there, else in front of the temple, 13 m off. He goes back once Lucius is out of sight, or when
+// the followed quest calls for him at the temple.
+export function onSteps(s, was, away) {
+  const id = s.focus?.startsWith('q:') ? s.focus.slice(2) : null
+  const at = Q.stepPlace(id && Q.current(s, id))
+  return at === 'treasury-steps' || !!(was && !away && at !== 'aquila-saturn')
+}
 
 // ---- The Lemures for the quest runner (replaces the bare registration: the fight's vowMods
 // must be a function, a broken vow must lapse in vows.js, and losing wakes Lucius at the gate).
@@ -96,7 +106,7 @@ const box = new T.BoxGeometry(),
   rock = new T.DodecahedronGeometry(),
   chip = new T.OctahedronGeometry(),
   roof = new T.ConeGeometry(1, 1, 4)
-// Everybody placed this way, who and where: they end up in one mesh, and a count of the people in the city would miss them (tests/twins.test.js).
+// Everybody placed this way, who and where: they end up in one mesh, and a count of the people in the city would miss them (tests/bake-fits.test.js).
 export const stood = []
 // A person from art.js, recoloured (paint: [[from, to], ...]) and placed: geometry parts.
 export function figure(model, x, z, yaw, paint = [], carry, floor = model === 'priest' ? 0.13 : 0) {
@@ -475,10 +485,16 @@ export function hearthStage(s, view, { p, m1 }) {
   // fight (that waits for Go), and not for where he already stands when the game opens.
   let fired = '',
     first = true
-  // Where the augur and Corax stand (main.js's loop calls it, open panel or not: the scenes there run on).
+  let aquila = false // placed yet? As the game opens he starts where he belongs
+  // Where Aquila, the augur and Corax stand (main.js's loop calls it, open panel or not: the scenes there run on).
   function cast() {
     const step = Q.current(s, 'birds')
     const atCoops = ['accuse', 'ruling', 'feed', 'sign'].includes(step?.id)
+    const t = hearthPlaces['treasury-steps']
+    const steps = (meshes[1].visible = onSteps(s, aquila && meshes[1].visible, hypot(p.x - t.x, p.z - t.z) > 45))
+    aquila = true
+    view.showActor?.('aquila-saturn', !steps) // (every frame: the city's people arrive after the start)
+    hiddenNodes[steps ? 'add' : 'delete']('aquila-saturn')
     meshes[3].visible = !atCoops
     meshes[4].visible = atCoops
     const loose = ['feed', 'sign'].includes(step?.id)

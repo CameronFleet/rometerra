@@ -93,21 +93,20 @@ function candidates(index, a, b, pad, out) {
 export function slab(box, a, b, pad = 0) {
   let t0 = 0,
     t1 = 1
-  for (const [p, q, lo, hi] of [
-    [localX(box, a.x, a.z), localX(box, b.x, b.z), box.x0 - pad, box.x1 + pad],
-    [a.y, b.y, box.y0, box.y1 + pad],
-    [localZ(box, a.x, a.z), localZ(box, b.x, b.z), box.z0 - pad, box.z1 + pad],
-  ]) {
-    const d = q - p
+  for (let k = 0; k < 3; k++) { // (its three directions, with no lists made: asked for every wall near the lens, every frame)
+    const p = k === 0 ? localX(box, a.x, a.z) : k === 1 ? a.y : localZ(box, a.x, a.z),
+      q = k === 0 ? localX(box, b.x, b.z) : k === 1 ? b.y : localZ(box, b.x, b.z),
+      lo = k === 0 ? box.x0 - pad : k === 1 ? box.y0 : box.z0 - pad,
+      hi = k === 0 ? box.x1 + pad : k === 1 ? box.y1 + pad : box.z1 + pad,
+      d = q - p
     if (Math.abs(d) < 1e-9) {
       if (p <= lo || p >= hi) return null
       continue
     }
-    let u = (lo - p) / d,
+    const u = (lo - p) / d,
       v = (hi - p) / d
-    if (u > v) [u, v] = [v, u]
-    t0 = Math.max(t0, u)
-    t1 = Math.min(t1, v)
+    t0 = Math.max(t0, u > v ? v : u)
+    t1 = Math.min(t1, u > v ? u : v)
     if (t0 >= t1) return null
   }
   return [t0, t1]

@@ -146,8 +146,14 @@ export const onSquare = (x, z, more = 0) => {
   for (let n = 0; n < spans.length; n++) {
     const t = spans[n]
     if (x < t[0] - more || x > t[1] + more || z < t[2] - more || z > t[3] + more) continue
-    const { poly } = PLAN.paved[n], side = poly.map(([p, q], i) => { const [r, s] = poly[(i + 1) % 4]; return ((r - p) * (z - q) - (s - q) * (x - p)) / Math.hypot(r - p, s - q) })
-    if (Math.min(...side) > -more || Math.max(...side) < more) return true
+    const { poly } = PLAN.paved[n]
+    let least = Infinity, most = -Infinity // (of how far it lies inside each side)
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % 4], far = ((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1])
+      least = Math.min(least, far)
+      most = Math.max(most, far)
+    }
+    if (least > -more || most < more) return true
   }
   return false
 }

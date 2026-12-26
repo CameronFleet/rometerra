@@ -28,13 +28,13 @@ test('venues identify themselves and the sand connects to both arena entrances',
 })
 
 // (the bigger city's halls are turned with the Forum, and arrival() turns with them: 0 and a quarter turn are map 1's)
-test('hall entrances follow their processional axes and old saves clear new columns', smaller, () => {
+test('hall entrances follow their processional axes, shops are seen from the door, and old saves clear new columns', smaller, () => {
   const a = roomAt(venues.aemilia)
   assert.equal(arrival(a)[0], Math.PI / 2)
   assert.equal(arrival(roomAt(venues.curia))[0], 0)
   for (const home of shops) {
     const [axis] = arrival(home)
-    assert.equal(axis, (home.yaw || 0) + (home.name !== 'Temple' && home.w > home.d ? Math.PI / 2 : 0))
+    assert.equal(axis, home.yaw || 0) // (a shop is seen from its door, its counter at the back)
   }
   const old = { ...fresh(), masonry: 1, x: a.x + 5, z: a.z + 5 }
   assert.ok(!walkable(old.x, old.z))
