@@ -29,6 +29,11 @@ export function tree(x, z, h, slim) {
   const k = list[Math.floor(roll(x, z, 2) * list.length)], s = Math.max(0.8, Math.min(1.25, h / TALL[k])) * (0.94 + roll(x, z, 3) * 0.12)
   plant(k, x, elevation(x, z) - 0.08, z, { s, yaw: roll(x, z, 4) * 6.283 })
 }
+// One by a house or in the open, of a kind that is grown for its fruit (yards.js).
+export function fruitTree(x, z) {
+  const k = ['fig', 'pomegranate', 'oliveA', 'oliveB'][Math.floor(roll(x, z, 2) * 4)]
+  plant(k, x, elevation(x, z) - 0.08, z, { s: 0.85 + roll(x, z, 3) * 0.2, yaw: roll(x, z, 4) * 6.283 })
+}
 // ---- A garden plot behind its low walls (yards.js): beds of cabbages, or beans on canes.
 export function garden({ x: X, z: Z, yaw, w, d }) {
   const kind = Math.floor(roll(X, Z, 5) * 3), cos = Math.cos(yaw), sin = Math.sin(yaw)

@@ -22,7 +22,7 @@ export const SIZE = option('area', 96) // metres a square
 export const OP = 13 // numbers a drawn part: shape, x, y, z, w, h, d, colour, rz, ry, rx, tree, sides (cyl: n + ratio)
 export const SPROUT = 5 // shapes from here on are small plants (sprouts.js): x, y, z, size, yaw
 export const YARD = 7, WAY = 5, LOT = 5, TREE = 5
-export const KIND = ['garden', 'shed', 'stall', 'cart', 'timber', 'line', 'well', 'jars', 'weeds']
+export const KIND = ['garden', 'shed', 'stall', 'cart', 'timber', 'line', 'well', 'jars', 'weeds', 'bed', 'logs']
 export const areaAt = (x, z) => Math.floor(x / SIZE) + 64 + (Math.floor(z / SIZE) + 64) * 128
 export function recorder() {
   const areas = new Map()

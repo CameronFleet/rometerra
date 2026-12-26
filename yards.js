@@ -7,7 +7,7 @@
 import { SCALE, spots, plain } from './extent.js'
 import { regionAt, near, water, elevation, even } from './geography.js'
 import { PLAN, onSquare } from './city-plan.js'
-import { objects, walkable, blockProp, freeLot, nearStreet, streetLines, zones, turf, nodes, gateSites, sites, seal } from './world.js'
+import { objects, walkable, blockProp, freeLot, nearStreet, streetLines, zones, turf, nodes, gateSites, sites, seal, vacate, wasStall } from './world.js'
 import { arena } from './boss-data.js'
 import { clearings } from './clearings.js'
 import { town, park } from './ground.js'
@@ -34,6 +34,10 @@ export const KINDS = {
   well: [2, 2, true],
   jars: [1.8, 1.2, true],
   weeds: [3, 3, false],
+  // What takes the place of a stall that has no street in front of it (below); all of them keep within its ground.
+  bed: [2.8, 1.8, false],
+  logs: [2.8, 1.8, true],
+  tree: [1, 1, false],
 }
 // What a quarter leaves lying about (relative weights).
 const MIX = {
@@ -111,7 +115,7 @@ function clearWay(a, b) {
   for (let t = 1; t <= l - 1; t += 0.8) {
     const x = a[0] + ((b[0] - a[0]) * t) / l,
       z = a[1] + ((b[1] - a[1]) * t) / l
-    if (!walkable(Math.round(x), Math.round(z)) || near(water, x, z, 19) || (PLAN && !even(x, z, 2, 2, 0.6))) return false
+    if (!walkable(Math.round(x), Math.round(z)) || wasStall(Math.round(x), Math.round(z)) || near(water, x, z, 19) || (PLAN && !even(x, z, 2, 2, 0.6))) return false
   }
   return true
 }
@@ -185,11 +189,33 @@ for (let i = Math.ceil((-960 * SCALE) / STEP); i <= (1290 * SCALE) / STEP; i++)
     let clash = false
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of placed.get(at(key[0] + a, key[1] + b)) || none) if (Math.hypot(q.x - x, q.z - z) < q.r + r + (solid && q.solid ? 1.6 : 0.3)) clash = true
     if (clash || !freeLot(x, z, w, l, 1.5, yaw)) continue // the lot check last: it is the slow one
-    const y = { kind, x, z, yaw, w, d: l, r, solid: !!solid, seed: hash(i, j, 6) }
+    const y = { kind, x, z, yaw, w, d: l, r, solid: !!solid, seed: hash(i, j, 6), way, home: d }
     put(placed, at(...key), y)
     // One on a landmark's plot, or in front of its door, is left out but keeps its place, so no other piece moves.
     if (!landmarkNear(x, z, r + 1.5) && !approach(x, z, r) && !greatWay(x, z, r) && !onTemple(x, z, Math.min(w, l) / 2)) yards.push(y)
   }
+// A stall wants buyers: it stays where it stands at a street's edge and by houses. Elsewhere, near a house, a kitchen bed or a
+// woodpile stands in its place, or a fruit tree; further off a tree, weeds or nothing. The woodpile is solid where the stall
+// was; the others open that ground again. On the first map every stall stays. (Chosen last, so that no other piece moves: each still kept the place of a stall.)
+const STREET = 5, HOUSE = 16
+export const emptied = [] // where nothing stands now (no tree of landscape.js comes back there either)
+function instead(y) {
+  const r = hash(Math.round(y.x * 10), Math.round(y.z * 10), 40)
+  if (y.home < HOUSE) return r < 0.36 ? 'bed' : r < 0.6 ? 'logs' : r < 0.72 ? 'tree' : null
+  return r < 0.35 ? 'tree' : r < 0.6 ? 'weeds' : null
+}
+for (let i = yards.length - 1; i >= 0; i--) {
+  const y = yards[i], { way, home } = y
+  if (PLAN && y.kind === 'stall' && (way > STREET || home >= HOUSE)) {
+    const kind = instead(y), c = Math.cos(y.yaw), s = Math.sin(y.yaw)
+    // (the cells blockProp would have closed for it)
+    if (kind !== 'logs') for (let u = -1.15; u <= 1.151; u += 0.25) for (let v = -0.65; v <= 0.651; v += 0.25) vacate(Math.round(y.x + u * c + v * s), Math.round(y.z - u * s + v * c))
+    if (!kind) emptied.push(...yards.splice(i, 1))
+    else Object.assign(y, { kind, w: KINDS[kind][0], d: KINDS[kind][1], solid: KINDS[kind][2], instead: true })
+  }
+  delete y.way
+  delete y.home
+}
 export const yardCells = new Set() // cells these pieces block
 const block = (...a) => blockProp(...a).forEach(([i, j]) => yardCells.add(i + ',' + j))
 // Block them, all chosen first. A garden's walls are solid on three sides; its beds can be walked on.

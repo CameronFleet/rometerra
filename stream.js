@@ -13,9 +13,12 @@ import { sight } from './detail.js'
 import { pieces, layout, settle, freeFar, nearOf } from './stream-baked.js'
 const PAGE = 16 * CORNERS + 4 * ENTRIES
 const KB = 1024
+// The one number to turn if phones are too slow: how far off stalls, sheds, carts and all else on the ground are drawn in full, in metres
+// from their square's edge. Beyond it stand their simple versions. (To try one: ?near=110.)
+const FULL = option('near', 150)
 export const knobs = {
-  near: option('near', 150), // metres from a square's edge (or a building's) at which its detail is sent for
-  away: option('away', 200), // ... and dropped
+  near: FULL, // the detail of a square is sent for
+  away: option('away', FULL + 50), // ... and dropped
   lead: option('lead', 45), // metres of ring moved ahead of him at a run
   pages: option('pages', 128), // room for this many pages of ground detail
   slice: option('slice', 3), // ms a frame

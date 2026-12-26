@@ -135,6 +135,28 @@ export function leaf(p, q, r, c, ...shades) {
     index[used++] = count++
   })
 }
+// A piece made once (yards-models.js), set down at (x, z) and turned; side -1: mirrored; paints: what its cloth is dyed.
+export function stamp(m, x, y, z, yaw, side = 1, paints = null) {
+  const { at, col, slot, idx } = shared ? m.shared : m.apart,
+    n = slot.length, c = Math.cos(yaw), s = Math.sin(yaw), from = used
+  room(n, idx.length)
+  for (let i = 0; i < n; i++) {
+    const u = at[i * 3] * side, v = at[i * 3 + 2], o = (count + i) * 3, k = (count + i) * 4, p = paints && paints[slot[i]]
+    pos[o] = x + u * c + v * s
+    pos[o + 1] = y + at[i * 3 + 1]
+    pos[o + 2] = z - u * s + v * c
+    for (let j = 0; j < 3; j++) colour[k + j] = byte(col[i * 3 + j] * (p ? p[j] : 1))
+    colour[k + 3] = 0
+  }
+  // (Mirrored, the faces are written the other way round, so that they still look outward.)
+  for (let i = 0; i < idx.length; i += 3) {
+    index[used++] = count + idx[i]
+    index[used++] = count + idx[i + (side < 0 ? 2 : 1)]
+    index[used++] = count + idx[i + (side < 0 ? 1 : 2)]
+  }
+  if (m.flat) low(from, used)
+  count += n
+}
 // A closed bay from its four lower and four upper corners [x, y, z] (art.js wedge). Where its top may be warped, the two
 // halves of a face have their own corners, as they lean differently.
 const FACES = [[4, 5, 6, 7], [3, 2, 1, 0], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]

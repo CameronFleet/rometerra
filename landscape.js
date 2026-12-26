@@ -3,10 +3,11 @@ import * as T from 'three'
 import { packGeometry, setTree, treeBytes } from './pack.js' // M3: each vertex's tree in two spare bytes
 import { paintGround, paintWork, soil, TILE } from './ground.js'
 import { smallCells } from './small-gardens.js'
-import { yards, yardCells, paths, drawYard, drawPath } from './yards.js'
+import { yards, emptied, yardCells, paths, drawYard, drawPath } from './yards.js'
 import { roadwayAt } from './viae.js'
 import { PLAN, onSquare } from './city-plan.js'
-import { tree, garden, tuft, plant } from './plants.js'
+import { tree, fruitTree, garden, tuft, plant } from './plants.js'
+import { stamp } from './dense.js'
 import { splitter, pieceWork, pieces, cutOut, SIDE } from './land.js'
 import { Laying } from './laying.js'
 import {
@@ -447,6 +448,7 @@ export function* landscape(
     // and in any tile it stands within 8 m of
     new Set([-7.99, 7.99].flatMap((i) => [-7.99, 7.99].map((j) => tileAt(y.x + i, y.z + j)))).forEach((t) => t.near.push(y))
   }
+  for (const y of emptied) new Set([-7.99, 7.99].flatMap((i) => [-7.99, 7.99].map((j) => tileAt(y.x + i, y.z + j)))).forEach((t) => t.near.push(y))
   // Streaming (stream.js): the same loop, with the same random numbers, writes down what it would have drawn.
   const plan = streaming ? recorder() : null
   const K = plan ? plan.kit : { box, prism, rock: kitRock, cyl: kitCyl, sprout }
@@ -475,12 +477,13 @@ export function* landscape(
             }
           if (plan) all ? plan.lot(o) : kept.forEach(([x, z]) => plan.slab(x, z, o.yaw || 0))
         }
-      if (plan) ways.forEach(plan.way), plots.forEach(plan.yard)
+      if (plan) ways.forEach(plan.way), plots.forEach((y) => y.kind !== 'tree' && plan.yard(y))
       else {
         for (const q of ways) drawPath(q, { box })
-        for (const y of plots) drawYard(y, { box, cyl, rock, prism, grown: !!PLAN, sprout: PLAN && sprout })
+        for (const y of plots) if (y.kind !== 'tree') drawYard(y, { stamp, box, cyl, rock, prism, grown: !!PLAN, sprout: PLAN && sprout })
       }
       if (PLAN) for (const y of plots) if (y.kind === 'garden') garden(y)
+        else if (y.kind === 'tree') fruitTree(y.x, y.z)
       for (let i = 0; i < 34; i++) {
         const x = Math.floor(a + rand() * 120),
           z = Math.floor(b + rand() * 120)
@@ -495,7 +498,7 @@ export function* landscape(
           continue
         // Trees keep their old places; one that would stand on a yard's shed or cart is left out (its random numbers
         // are still drawn, so no other tree moves).
-        const off = landmarkNear(x, z, 3) || greatWay(x, z, 4) || onTemple(x, z, i < 15 ? 2.2 : 1) || onTomb(x, z, i < 15 ? 2.2 : 1) || here.some((y) => y.solid && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
+        const off = landmarkNear(x, z, 3) || greatWay(x, z, 4) || onTemple(x, z, i < 15 ? 2.2 : 1) || onTomb(x, z, i < 15 ? 2.2 : 1) || here.some((y) => (y.solid || y.instead) && Math.hypot(y.x - x, y.z - z) < y.r + 0.6)
         const cyl = off || PLAN ? () => {} : K.cyl,
           rock = off || PLAN ? () => {} : K.rock
         if (i < 15) {
