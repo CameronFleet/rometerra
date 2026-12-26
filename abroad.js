@@ -15,7 +15,7 @@ import { text } from './quests/text-ostia.js'
 
 export const METALS = ['copper', 'tin', 'bloom']
 const NEAR = 4.6 // metres: the button at the quay, a stall or a neighbour
-export function abroad({ s, p, view, notices, save, change, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank, busy, goal }) {
+export function abroad({ s, p, view, notices, save, change, hud, notify, sound, display, close, btn, actions, row, speak, panel, stop, travel, cross, bank, busy, goal, more = [] }) {
   const film = bargeFilm({ s, view, sound })
   let riding = false,
     sailing = null, // the ride whose film hides the download
@@ -70,12 +70,13 @@ export function abroad({ s, p, view, notices, save, change, hud, notify, sound, 
   // (Ostia's is made on the first visit: asking what is open ground there works out its whole plan.)
   let ostia = null
   const lists = {
-    rome: [quaySpot('rome')],
+    rome: [quaySpot('rome'), ...more], // (the quay stays first: over())
     get ostia() {
       return (ostia ??= [quaySpot('ostia'), ...Object.entries(text.people).map(([id, o]) => person(id, o))])
     },
   }
   const here = () => lists[worldOf(p)] || []
+  const shown = () => here().filter((q) => !q.hidden?.()) // (hidden: nobody to talk to there just now)
   const find = (id) => here().find((q) => q.id === id)
   // The camera can frame them as it frames Rome's people (view.js frameTalk).
   for (const [id, at] of [...Object.values(QUAYS).map((q) => [q.id, { ...q.man, name: text.quay[q.world].name }]), ...Object.entries(text.people).map(([id, o]) => [id, PLACES[o.where]])]) {
@@ -236,7 +237,7 @@ export function abroad({ s, p, view, notices, save, change, hud, notify, sound, 
     near() {
       if (riding) return null
       let best = null
-      for (const q of here()) if (distance(p, q) < (best ? distance(p, best) : NEAR)) best = q
+      for (const q of shown()) if (distance(p, q) < (best ? distance(p, best) : NEAR)) best = q
       return best
     },
     // main.js travel(): where he must walk for `dest`. A goal in the other place becomes this one's quay, and is kept
@@ -261,7 +262,7 @@ export function abroad({ s, p, view, notices, save, change, hud, notify, sound, 
     pick(x, y) {
       let best = null,
         least = 30
-      for (const q of here()) {
+      for (const q of shown()) {
         const at = q.face
         if (distance(p, at) > 60) continue
         for (const h of [0.6, 1.4]) {

@@ -16,7 +16,7 @@ import { create as createBuiltIn, games as builtIn } from './minigames.js'
 import { play } from './minigames-ui.js'
 import { dateLabel } from './calendar.js'
 import { sites, distance } from './world.js'
-import { items, has, list, money, pay, coins } from './game.js'
+import { items, has, list, money, coins } from './game.js'
 import { text as sliceText } from './quests/text-slice.js'
 import { equipment } from './kit.js'
 import { level, combatLevel } from './xp.js'
@@ -33,8 +33,6 @@ import { stepCast } from './quest-cast.js'
 import { stageSet } from './cutscene-set.js' // M2-W10: each cutscene's set and cast
 import { elevation } from './geography.js'
 import { regionOf } from './regions.js' // M3
-import { isOpen } from './gates.js'
-import { text as ink2Text, cast as ink2Cast } from './quests/text-ink2.js'
 import { isTracked, plainHint } from './quest-pill.js'
 import { questStatus, questLog, currentQuest, look, startStep } from './quest-status.js'
 import { journal as questPages, FEUD } from './journal.js' // the Quests page
@@ -126,7 +124,6 @@ export const recalled = (s, q) => !!q && (!!q.recollection || (veteran(s) && !!q
 // The slice, in story order; when all of it is done the opening's end card shows once.
 export const sliceIds = ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door', 'beans']
 export const sliceOver = (s, reg = registry) => sliceIds.every((id) => !reg[id] || Q.fulfilled(s, id))
-// Long Go walks inside the walls during a story step: offer a hired litter (1 d, 2 d past 800 m).
 // Settings → Testing (quests) shows only with ?dev=1 in the URL.
 export const devMode = () => {
   try {
@@ -135,10 +132,8 @@ export const devMode = () => {
     return false
   }
 }
-export const LITTER_FROM = 400
-export const litterFare = (d) => (d > 800 ? 2 : 1)
 export function questsStage(s, view, deps) {
-  const { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine, hop, pinMap } = deps
+  const { p, save, hud, notify, sound, close, display, btn, actions, speak, panel, travel, menu, shrine, pinMap } = deps
   const W = sliceText.wiring
   const handlers = {} // other stages' m1 actions (ink-view.js: deliveries)
   let chained = null
@@ -504,37 +499,10 @@ export function questsStage(s, view, deps) {
     for (const b of card.querySelectorAll('button')) b.addEventListener('click', () => (card.hidden = true))
     return true
   }
-  // A long Go: walk (the default) or hire a litter for a denarius or two.
   const step = () => { const q = followed(s, reg); return q && Q.current(s, q.id, reg) }
-  function goTo(id, litter = false) {
-    const step = Q.current(s, id, reg)
-    const dest = placeOf(step)
-    if (!dest) return run(id)
-    const go = { ...dest, arrival: () => arrive(id, dest) }
-    if (!litter || !hop) return travel(go)
-    const fare = litterFare(distance(dest, p))
-    if (!pay(s, -fare * 16)) return notify(W.litter.broke)
-    close()
-    sound([262, 330])
-    const veil = document.createElement('div')
-    veil.id = 'litterVeil'
-    document.body.append(veil)
-    setTimeout(() => {
-      hop(go)
-      last = { x: p.x, z: p.z } // a litter ride is not Athletics
-      save()
-      hud()
-      notify(litterLine(), 5200)
-      veil.classList.add('out')
-      setTimeout(() => veil.remove(), 700)
-    }, globalThis.__inkFast ? 0 : 650)
-  }
-  // M2 (W7): once The Bearers' Strike opens the litter network, a named bearer talks on the way.
-  function litterLine() {
-    if (!isOpen(s, 'litters')) return W.litter.ride
-    const barks = Object.entries(ink2Text.bearers.litterBarks)
-    const [who, list] = barks[Math.floor(Math.random() * barks.length)]
-    return (ink2Cast[who]?.name || who[0].toUpperCase() + who.slice(1)) + ': ' + list[Math.floor(Math.random() * list.length)]
+  function goTo(id) {
+    const dest = placeOf(Q.current(s, id, reg))
+    return dest ? travel({ ...dest, arrival: () => arrive(id, dest) }) : run(id)
   }
   // ---- main.js hooks --------------------------------------------------------
   // talk(n): a quest step at this person or place runs first; an available quest
@@ -597,7 +565,7 @@ export function questsStage(s, view, deps) {
       if (Q.started(s, extra)) (s.focus = 'q:' + extra), save(), hud(), close()
       else if (!begin(extra) && Q.started(s, extra)) close(), notify(q.name + ' · ' + Q.current(s, extra, reg).hint + '. The way is marked on the map.', 6000)
     }
-    else if (k === 'walk' || k === 'litter') goTo(extra, k === 'litter')
+    else if (k === 'walk') goTo(extra)
     else if (handlers[k]) handlers[k](extra)
     else if (k === 'skipgame') {
       if ((fails[extra] || 0) < 2) return true
