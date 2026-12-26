@@ -46,14 +46,14 @@ const steps = [
   ['swim','bank','Swim out to the groom.'],
   ['tonic','bank','Warm him up.'],
   ['stew','bay','Walk the groom back to the horse.'],
-  ['wax','hall','Meet Numerius in Cicero’s hall.'],
+  ['wax','hall','Some days later: meet Numerius in Cicero’s hall.'],
   ['line','hall','Copy the hidden line, or keep it sealed.'],
   ['gate','gate','Take the bay’s reins.'],
   ['lead','tombs','Lead the bay out to the tombs.'],
   ['scout','tombs','Drive off the scout.'],
   ['rider','tombs','Choose who rides south.'],
   ['bassus','bend','Keep Bassus off the rider.'],
-  ['receipt','desk','Read the returned receipt.'],
+  ['receipt','desk','Some days later: read the returned receipt.'],
   ['lesson','desk','File the papers. Choose a lesson.']
 ]
 export const at = id => steps.findIndex(row=>row[0]===id)*10

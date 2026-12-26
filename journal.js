@@ -148,7 +148,7 @@ export function journal(ctx) {
     if (fresh.length) out += '<button class="jw" data-act="m1 show done"><span><i>✓</i> Finished: ' + esc(fresh[0].name) + (fresh.length > 1 ? ' and ' + (fresh.length - 1) + ' more' : '') + '</span><b>Show done</b></button>'
     // An errand he is at is no quest of the list: it stands above it.
     const on = every.some((r) => r.now) ? null : ctx.doing()
-    if (on) out += '<button class="jr fo doing" data-act="m1 now"><b><span>You’re doing:</span> ' + esc(on.said[0]) + '<small>' + esc(on.said[1]) + '</small></b><span class="e">' + (ctx.near() && on.at ? Math.round(ctx.distance(on.at)) + ' m ' : '') + '›</span></button>'
+    if (on) out += '<button class="jr fo doing" data-act="m1 now">' + mark.active + '<b>' + esc(on.said[0]) + '<span class="sr">, you’re doing this now</span><small>' + esc(on.said[1]) + '</small></b><span class="e">' + (ctx.near() && on.at ? Math.round(ctx.distance(on.at)) + ' m ' : '') + '›</span></button>'
     out += every.filter((r) => !away || r.status !== 'done').map(row).join('')
     const jobs = ctx.errands()
     return out + (jobs ? '<button class="jdoor" data-act="errands"><span>Errands · ' + jobs + '<small>Stories, odd jobs and contracts, on the map</small></span><span aria-hidden="true">›</span></button>' : '') + roman()

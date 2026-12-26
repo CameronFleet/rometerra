@@ -15,8 +15,8 @@ import { speak } from './conversation.js'
 import { purse } from './presentation.js' // M1 hook
 import { laboratory, badge } from './testing.js'
 import { questSkip, phoneThings, begun } from './quest-skip.js'
+import { wayfinder } from './way.js'
 import { walkCard, pickedPlace, walkHtml, walkRange } from './walk-card.js'
-import { lookAhead } from './movement.js'
 import { journey, cancelPath, radarWidth, resizeGesture, radarZoom, clampZoom } from './roads.js'
 import { showKit } from './preview.js'
 import { discard, pickup, expire, quantity } from './satchel.js'
@@ -1029,16 +1029,17 @@ function pillSync() {
   $('#untrack').textContent = headed ? 'Clear' : 'Untrack'
   if ($('#untrack').hidden === tracked) $('#untrack').hidden = !tracked
 }
-// Inside a building the arrow shows the way he has to walk, so the door comes first, and only then the place itself.
-let outWay = null
+// The arrow shows the way he has to walk (way.js): round the wall, over the bridge, out by the door; then the place itself.
+const finder = wayfinder((a, b) => journey(a, b, view.yaw), walkable)
+let ahead = null
 function wayOut(goal) {
-  if (!view.place && !s.bath.inside || distance(p, goal) < 14) return (outWay = null)
-  const now = performance.now()
-  if (!outWay || Math.hypot(outWay.x - goal.x, outWay.z - goal.z) > 2 || (now - outWay.t > 1500 && distance(p, outWay.from) > 3)) {
-    const way = journey(p, goal, view.yaw) || []
-    outWay = { x: goal.x, z: goal.z, t: now, from: { x: p.x, z: p.z }, at: way.length ? lookAhead(p, way, 9) : null }
-  }
-  return outWay.at
+  const at = courseGate() || about.riding || crossing ? null : finder.aim(p, goal, performance.now())
+  if (!at) return (ahead = null)
+  // (It glides to where the way goes on, and doesn't jump.)
+  if (!ahead || distance(ahead, at) > 30) return (ahead = { ...at })
+  ahead.x += (at.x - ahead.x) * 0.12
+  ahead.z += (at.z - ahead.z) * 0.12
+  return ahead
 }
 function guidance() {
   const to = pickedWay()
@@ -1068,7 +1069,7 @@ function guidance() {
   const named = $('#placeCard').getBoundingClientRect() // the name of the place he walks into: not under it either
   const edge = behind || x < 24 || x > right - 24 || y < Math.max(147, named.bottom && named.bottom + 14) || y > innerHeight - 172
   marker.classList.toggle('edge', edge)
-  marker.classList.toggle('beam', !edge && d > 25)
+  marker.classList.toggle('beam', !edge && !out && d > 25)
   if (edge) {
     const dx = (x - cx) * (behind ? -1 : 1),
       dy = behind ? Math.max(cy / 2, Math.abs(y - cy)) : y - cy
@@ -1104,7 +1105,8 @@ function guidance() {
     const text = Math.round(d) + ' m'
     if (marker.firstChild.textContent !== text) marker.firstChild.textContent = text
   } else {
-    if (marker.firstChild.textContent) marker.firstChild.textContent = ''
+    const text = out ? Math.round(d) + ' m' : '' // (over the street and not over the place: how far it still is)
+    if (marker.firstChild.textContent !== text) marker.firstChild.textContent = text
     marker.style.left = x + 'px'
     marker.style.top = y + 'px'
   }
