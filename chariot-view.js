@@ -107,8 +107,9 @@ function stage() {
 const SIDE = new T.Matrix4(), M = new T.Matrix4(), A = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), V = new T.Vector3(), W = new T.Vector3(), HUE = new T.Color()
 const pose = (out, x, y, z, yaw, pitch = 0, roll = 0, size = 1) => out.compose(V.set(x, y, z), Q.setFromEuler(E.set(pitch, yaw, roll)), W.setScalar(size))
 
-// how.kind: 'free'; 'white' (the quest's race: the gates before it, one of his own words after); 'ride' (beside Sura); 'rough' (tests).
-export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best = 0, first: fresh = true, level = () => LEVEL, star = () => undefined, wins = () => 0, pay, mute, settings, closed, tune }) {
+// how.kind: 'free'; 'white' (the quest's race: the gates before it, one of his own words after); 'ride' (beside Sura); 'rough' (tests);
+// 'story' (a storyline's race: no card, and `guest` looks on. begin(root) once, line(race) before each start, drive(race, hand, dt, tell) every frame, horse(at, dt) draws the inside horse).
+export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best = 0, first: fresh = true, level = () => LEVEL, star = () => undefined, wins = () => 0, pay, mute, settings, closed, tune, guest }) {
   const gone = new AbortController(), on = { signal: gone.signal }
   const o = great.circus, R = view.racing, home = { x: p.x, z: p.z }
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('./chariot.css', import.meta.url).href; document.head.append(css)
@@ -208,6 +209,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     if (ride) Object.assign(race.you, { s: STRAIGHT - 92, d: 9.2, v: 6 }), (race.things = []), (race.strips = [])
     lone = 0; mate = null; act = {}; honour = 0; const goodAt = race.you; goodAt.good = learnt; race.teach = ride; race.knows = !(kind !== 'free' || (fresh && taught < 3)); later = null; shownHint = ''; slow = 0; slowed = false
     for (const q of race.teams) act[q.colour] = { stride: race.roll(), legs: [0, 0.27, 0.55, 0.81].map((v) => v + race.roll() * 0.12), axle: null, yaw: PI / 2, roll: 0, spin: 0, jolt: 0, fall: null, was: null }
+    guest?.line(race)
     owed = 0; seen = null; hold = 0; hand.lean = hand.pull = 0; hand.cut = false; crowd = { full: ride ? 0.12 : 0.75, cheer: 0.1, beat: 0 }; sc.clear()
     stats.last = null
   }
@@ -267,6 +269,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
     best = paid?.best || best
     if (!pay && home && !race.skipped && q.state !== 'loose') best = best ? min(best, result.time) : result.time
     put(`<h2>${title}</h2>${paid?.newBest ? `<p class="best">${w.newBest}: ${clock(result.time)}</p>` : ''}${gap ? `<p class="gap">${gap}</p>` : ''}<p>${said}</p>${tale ? `<p class="why">${tale}</p>` : ''}${rows.length ? '<dl class="rows">' + rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('') + '</dl>' : ''}${shaved && first('shaves') ? `<p class="thin">${w.shavedNote}</p>` : ''}${paid?.pace ? `<p class="thin">${paid.pace > 0 ? w.quicker : w.slower}</p>` : ''}`)
+    if (guest) return leave(home ? 'won' : 'lost', result)
     if (kind === 'white') home ? buttons(['Go on', () => leave('won', result)]) : buttons([w.again, begin], ['Leave', () => leave('lost'), 1])
     else buttons([w.again, begin], [w.out, () => leave('done', result), 1])
     stats.last = { place: q.place, home, time: q.done && q.done - race.t0, state: q.state }
@@ -493,9 +496,10 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
         const X = x + cos(yaw) * u + sin(yaw) * z1, Z = z - sin(yaw) * u + cos(yaw) * z1
         const rise = up * 0.09 * max(0, sin(f * 2 * PI + 0.6)), tired = q.state === 'drive' ? (q.blown ? 1 : clamp((0.25 - q.breath) * 3)) : 0, pitch = up * ((0.075 - 0.03 * tired) * sin(f * 2 * PI) - gather * 0.09) + (q.v < 0.6 ? 0.035 * sin(clockT * 1.7 + i * 1.9 + a.legs[i] * 9) : 0) + up * ( stretch * 0.05 + tired * (0.1 + 0.05 * sin(clockT * 9 + i)))
         pose(M, X, FLOOR + rise, Z, turn, pitch, q.lean * 0.05)
-        put1('horse', COATS[q.colour][i]); put1('horseDyed', cloth)
+        const drawn = guest && mineToo && !i && guest.horse({ x: X, y: FLOOR + rise, z: Z, yaw: turn, v: q.v, q }, dt)
+        if (!drawn) put1('horse', COATS[q.colour][i]), put1('horseDyed', cloth)
         const stamp = q.v < 0.6 && sin(clockT * 1.3 + i * 2.1 + a.legs[i] * 40) > 0.72, k = q.v < 0.6 ? (stamp ? (floor(clockT * 7) % 2 ? 1 : 7) : 7) : ((floor(f * POSES) % POSES) + POSES) % POSES
-        put1('legs' + k, COATS[q.colour][i])
+        if (!drawn) put1('legs' + k, COATS[q.colour][i])
         shadow(X, Z, yaw, 0.95, 2.9)
         if (tired > 0.2 && q.you && Math.random() < dt * 5 * tired) sc.puff(X + sin(turn) * 1.7, 1.5, Z + cos(turn) * 1.7, sin(yaw) * q.v * 0.7, 0.4, cos(yaw) * q.v * 0.7, 0.5, 0.5, 0.75)
         // The bit, for the reins
@@ -534,6 +538,9 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
           M.copy(A).multiply(SIDE.makeTranslation(off ? 0 : 0.3, 0, -0.08)); put1('stands', 0xffffff); put1('tunic', 0x2f7f7b); put1('hair', 0x452a22)
           // The letter: in his hand, held out, taken; and the seal on it.
           if (!off) { const k = act.letter ? clamp((clockT - act.letter - 0.5) / 1.4) : 0, e = k * k * (3 - 2 * k), X = 0.42 - 0.62 * e, Y = 1.3 + 0.22 * sin(PI * e), n = act.opened ? 1 : 0; bit(A, X, Y, 0.62, 0.3, 0.02 + 0.2 * n, 0.2 - 0.15 * n, 0xfff1ce); if (!n) bit(A, X, Y + 0.02, 0.62, 0.07, 0.03, 0.07, 0xb3261f) }
+        } else if (guest && mineToo) { // (Sura stands at the wall side of him)
+          A.copy(M); M.copy(A).multiply(SIDE.makeTranslation(-0.3, 0, 0)); put1('elder', 0xffffff); put1('tunic', cloth); put1('hair', 0xb9b4ac)
+          M.copy(A).multiply(SIDE.makeTranslation(0.3, 0, -0.08)); put1('stands', 0xffffff); put1('tunic', cloth); put1('hair', 0x452a22)
         } else put1('stands', 0xffffff), put1('standsDyed', cloth)
       } else if (q.state === 'drag') {
         const back = 4.9, k = clamp((race.t - q.fell.t) / 0.5)
@@ -703,7 +710,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
       const at = without(o, -20, 14)
       if (frames++ === 0 || hypot(p.x - at.x, p.z - at.z) > 1) Object.assign(p, { x: at.x, z: at.z })
       if (frames < 40) return false
-      sc = stage(); if (kind === 'white') sc.speaker(); sc.root.position.set(o.x, o.base, o.z); sc.root.rotation.y = o.yaw; R.scene.add(sc.root)
+      sc = stage(); if (kind === 'white') sc.speaker(); sc.root.position.set(o.x, o.base, o.z); sc.root.rotation.y = o.yaw; R.scene.add(sc.root); guest?.begin(sc.root)
       R.begin(o, (k) => k.startsWith('under'))
         line(); mode = 'load'; ui.className = ''
     }
@@ -715,7 +722,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
       if (k === 1) {
         const eggs = (x, y, z) => abs(x + 44) < 3.3 && abs(z) < 0.7 && y > 3.04 && y < 4.05, tops = (x, y, z) => (abs(x + 44) < 3.4 || abs(x - 92) < 3.4) && abs(z) < 1.2 && y > 6.02 && y < 8.2
         back = [R.flatten('barrier-west', eggs, 2.95), R.flatten('barrier-west', tops, 5.9), R.flatten('barrier-east', tops, 5.9), R.clearMen(RAKERS), R.flatten('sand', (x, y, z) => y > 0.2 && RAKERS.some(([hx, hz]) => hypot(x - hx, z - hz) < 1.7), 0.05)]; mode = 'card'
-        if (ride || kind === 'white' || (kind === 'free' && !fresh)) begin(); else rules()
+        if (ride || guest || kind === 'white' || (kind === 'free' && !fresh)) begin(); else rules()
       }
     }
     if (mode === 'run') {
@@ -731,6 +738,7 @@ export function raceStage({ s, p, view, kind = 'rough', colour = 'white', best =
         if (cut && race.t - cut.t > 1.9) { for (let i = 0; i < 9000 && !race.over; i++) step(race, {}); race.over = true; race.events.length = 0 } // (his race is over: how the horses fared is told on the card)
         while (owed >= DT) { step(race, hand); owed -= DT; if (ride) (race.you.wheel = 0), mood === 'walk' && (race.you.v = min(race.you.v, max(gives ? 5.6 : 8, race.you.v - 0.12))); if (race.you.state !== 'drag' || race.you.cut) hand.cut = false }
         for (const e of race.events.splice(0)) news(e)
+        guest?.drive(race, hand, dt, tell)
         teach(); alone(dt); chased(dt)
         // After his first post: they run, they tire, he eases them, the bar goes green. Then the letter.
         if (race.lesson === 1) {
