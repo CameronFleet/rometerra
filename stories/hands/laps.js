@@ -4,7 +4,7 @@ import { part as place } from '../../chariot.js'
 import { bending } from './bend.js'
 import { tonsor } from './beasts.js'
 import { memory,mood,temper } from './horse.js'
-import { celsa,chariot,colours,palm,reach,ribbon,sura } from './cast.js'
+import { at,celsa,chariot,colours,palm,reach,ribbon,sura } from './cast.js'
 import { frame,halo } from './set.js'
 import { large } from './story.js'
 
@@ -94,7 +94,9 @@ export function laps(ctx,at0) {
     lady.g.rotation.y = -.75
     reach(lady,1,0,.05,.3)
     root.updateMatrixWorld(true)
-    band.position.set(...palm(lady,0)); band.position.z += .08
+    // Once he has raced, he wears it himself.
+    if (phase==='home' || phase==='fallen') band.position.set(...at(hero.body,V(-.16,1.2,.36)))
+    else { band.position.set(...palm(lady,0)); band.position.z += .08 }
     marks.band.position.set(...palm(lady,0)); marks.band.position.z += .15
     const h = palm(man,2)
     marks.walk.position.set(h[0],h[1],h[2]+.12)

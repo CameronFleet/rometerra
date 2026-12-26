@@ -90,7 +90,6 @@ section.grandMap #destination .erC .action { margin: 0; min-height: 44px; font: 
 section.grandMap #destination .erC .action:not(.primary) { background: none; color: #3a2215; border: 1.5px solid #3a221599 }
 section.cityMap #destination.many { max-height: 56%; overflow-y: auto }
 section.grandMap #destination .er :is(small, em) { margin: 0; color: #6b4a30 }
-.grand .seals { grid-template-columns: repeat(3, var(--seal)) }
 @media (max-width: 720px) {
   body.mapUnder .grand #mapSide { height: 54% }
   body.mapUnder .grand .top input { display: none }

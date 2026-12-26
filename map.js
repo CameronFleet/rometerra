@@ -1023,7 +1023,7 @@ export function errandMark(c, x, y, r, kind, n = 0) {
   c.textAlign = 'left'
   return { x, y, r }
 }
-function marker(c, e, x, y, d, selected) {
+export function marker(c, e, x, y, d, selected) {
   if (e.group || (e.f === 'errand' && e.kind !== 'boss' && e.kind !== 'goal')) return errandMark(c, x, y, 14 * d, e.kind, e.group?.length)
   const r = (e.tier === 2 ? 0 : e.kind === 'story' || e.kind === 'job' ? 15 : 13) * d
   if (e.kind === 'player') {
