@@ -121,9 +121,10 @@ export function runtime(host, stories, switches = {}) {
     else travel({ ...c.at, type: 'talk', id: c.spec.start.contact, arrival: offer })
     return true
   }
-  function start(id) {
+  // (at: a journey that begins with it starts where its first scene is, not at the contact.)
+  function start(id, at = false) {
     const c = contacts.find(c => c.spec.id === id && c.g.visible)
-    if (!c || waiting(s, id) || bout || film || !near(c.at)) return false
+    if (!c || waiting(s, id) || bout || film || !at && !near(c.at)) return false
     host.close()
     // The lessons may be over while the prologue still keeps the barge shut.
     if (c.spec.canStart && !guard(c, () => c.spec.canStart(s), false)) {
@@ -391,6 +392,8 @@ export function runtime(host, stories, switches = {}) {
             }
             return onEnd(status, stats)
           })
+          // (leaves: outside this fight there is nothing to do at its place, so leaving it leaves the story, with Go to come back.)
+          if (status === 'left' && options.leaves) queueMicrotask(() => visit === v && !bout && pause())
           hud()
         }
         try {
@@ -596,6 +599,11 @@ export function runtime(host, stories, switches = {}) {
     resume()
     revisitNearby()
   }
+  function pause() {
+    if (!visit || !follow(s, null)) return
+    save()
+    select(tracked())
+  }
   function resume() {
     const active = tracked()
     if (!active) return
@@ -666,7 +674,7 @@ export function runtime(host, stories, switches = {}) {
         const again = canReplay(spec), begun = !!slot(id) && !done
         if (done) out += again ? row(spec.name, 'Finished', 'Replay', 'storyReplay ' + id, ' done') : ''
         else if (!begun && legacy(spec)) out += again ? row(spec.name, "You've done the old version. Play from the start.", 'Replay', 'storyReplay ' + id) : ''
-        else if (id !== 'post' && !going && c.g.visible) out += row(spec.name, begun ? current(s, id)?.goal.text || c.name : spec.start.tease || c.name, 'Go', 'storyContact ' + id)
+        else if (!going && c.g.visible) out += row(spec.name, begun ? current(s, id)?.goal.text || c.name : spec.start.tease || c.name, 'Go', 'storyContact ' + id)
         else if (begun) out += '<p class="ns"><span><b>' + escape(spec.name) + '</b><small>You’re doing this now.</small></span></p>'
         // What else he can do with one he has begun.
 const small = (text, act) => '<button data-act="' + act + '" aria-label="' + text + ': ' + escape(spec.name) + '">' + text + '</button>'
@@ -702,11 +710,7 @@ const small = (text, act) => '<button data-act="' + act + '" aria-label="' + tex
         if (visit === v && following !== v.people?.active) hud()
       }
     },
-    pause() {
-      if (!visit || !follow(s, null)) return
-      save()
-      select(tracked())
-    },
+    pause,
     dispose() {
       depart()
       for (const c of contacts) {

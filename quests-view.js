@@ -38,6 +38,7 @@ import { text as ink2Text, cast as ink2Cast } from './quests/text-ink2.js'
 import { isTracked, plainHint } from './quest-pill.js'
 import { questStatus, questLog, currentQuest, look, startStep } from './quest-status.js'
 import { journal as questPages, FEUD } from './journal.js' // the Quests page
+import { running as openingRuns } from './stories/opening.js'
 import { rewardRows, closing, showDone } from './done-view.js' // the end of a quest
 import { devComplete, devJump, devSkipTo, devReset } from './dev-tools.js'
 
@@ -714,9 +715,10 @@ export function questsStage(s, view, deps) {
   // The First Day: his one quest and nothing else (blind test, 21 Dec 2026: seven screens of quests he couldn't start).
   function firstDaySection() {
     const q = reg.prologue
+    const story = openingRuns(s) // (it stands in for The First Day, and has its own row above)
     return (
-      bestCard(q) +
-      '<small class="qHidden">The other quests are listed here once The First Day is done.</small>' +
+      (story ? '' : bestCard(q)) +
+      '<small class="qHidden">The other quests are listed here once ' + (story ? 'this one' : 'The First Day') + ' is done.</small>' +
       (s.intro != null ? actions(btn('Leave tutorial', 'tutorial')) : '')
     )
   }

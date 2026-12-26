@@ -10,6 +10,7 @@ import { stageFrame } from './stories/ctx.js'
 import { prepare as prepareWages, playable, reportUnavailable } from './stories/old.js'
 import { read as journalSeen } from './journal.js' // (whether he has put the finished ones away)
 import { on as storySwitches } from './stories/switch.js'
+import { opening as openingStory } from './stories/opening.js'
 import { scene, tales, trackedExtra, progressTale, taleStep } from './stories.js'
 import { speak } from './conversation.js'
 import { purse } from './presentation.js' // M1 hook
@@ -146,7 +147,12 @@ try {
 if (!returning) s = Object.assign(newJourney(), phoneThings(visit)) // (after Start fresh the sound and such are as they were: quest-skip.js)
 if (s.receipts?.stories) await prepareWages(s)
 const storySpecs = Object.values(storySwitches).some(Boolean) ? await playable(storySwitches) : []
+const first = openingStory(s, storySpecs)
+let begins = '' // 'play' or 'skip': a blank journey is about to begin the opening story
+if (first.due()) (s.x = first.place.x), (s.z = first.place.z)
+first.warm()
 function teach(key) {
+  if (begins || first.live()) return // (the opening story teaches by itself)
   if (!advanceLesson(s, key)) return
   save()
   hud()
@@ -155,7 +161,10 @@ function teach(key) {
   if (s.intro == null) notify('First Day complete' + (isTracked(s) ? ' · Follow your gold marker' : ''))
   ink.lesson(key) // M1 hook: the lesson's line; then back to Flavia for the letter
 }
+// The opening story, begun and then left: the strip names it and Go takes it up again. (Its lessons are off, so theirs would lead nowhere.)
+const parked = () => first.live() && !stories?.goal
 function guideLesson() {
+  if (first.live()) return void stories?.start('post', true)
   const [key, text, , id] = lessonFor(s)
   if (id === 'baths') return travel({ x: bathOrigin.x, z: bathOrigin.z + 8, arrival: () => ink.deliver('baths', () => teach('baths')) }) // M1 hook: a real delivery
   if (id) return travel(sites[id])
@@ -1142,7 +1151,7 @@ function hud() {
   headed = pickedWay()
   if (headed) $('#quest').innerHTML = walkHtml(headed)
   guide(active)
-  const lesson = isTracked(s) && lessonFor(s)
+  const lesson = isTracked(s) && !parked() && lessonFor(s)
   if (lesson) {
     const hint =
       s.intro === 5 && !s.kit.owned.includes('parma')
@@ -1153,6 +1162,13 @@ function hud() {
     $('#quest').innerHTML =
       '<strong><em>First Day in Rome · </em>' + lessonNumber(s) + '/' + lessonCount + '</strong><span>' + clicks(hint) + '</span>'
     $('#advance').textContent = lesson[0] === 'fight' ? 'Train' : lesson[3] ? 'Go' : 'Help'
+  }
+  if (isTracked(s) && parked()) {
+    const el = $('#quest'), [name, step] = first.title
+    el.innerHTML = '<strong></strong><span></span>'
+    el.firstChild.textContent = name
+    el.lastChild.textContent = step
+    $('#advance').textContent = 'Go'
   }
   $('#trail').classList.toggle('lesson', !!lesson)
   pillSync()
@@ -2564,6 +2580,7 @@ function act(value) {
   if (a === 'cross' && /[?&]dev=1/.test(location.search)) return void cross(k) // M3 spike: until the barge runs
   if (a === 'firepit') return travel({ ...arena, z: arena.z + 4 })
   if (a === 'tutorial') {
+    if (first.live()) return stories?.skipStory('post')
     if (lessonFor(s)) {
       delete s.intro
       close()
@@ -4085,9 +4102,9 @@ welcome.innerHTML =
       'm ' +
       (s.played % 60) +
       's</small><h2>' +
-      (lessonFor(s) ? 'First Day in Rome' : doing()[0]) +
+      (first.title?.[0] ?? (lessonFor(s) ? 'First Day in Rome' : doing()[0])) +
       '</h2><p>' +
-      ((lessonFor(s) && clicks(lessonFor(s)[1])) || (s.bath.inside && bathStep(s) != null && !questResume(s) ? 'Continue in the baths' : doing()[1])) +
+      (first.title?.[1] ?? ((lessonFor(s) && clicks(lessonFor(s)[1])) || (s.bath.inside && bathStep(s) != null && !questResume(s) ? 'Continue in the baths' : doing()[1]))) +
       '</p>' +
       ink.news() // M1 hook: a veteran's "New story · Ink and Wax"
     : '<h2>' + sliceText.prologue.title + '</h2><p>' + sliceText.wiring.prologue.welcome + '</p>') + // M1 hook
@@ -4101,6 +4118,7 @@ welcome.innerHTML =
 mp.welcome(welcome)
 if (!returning)
   $('#seasoned').onclick = () => {
+    if (first.due()) return (begins = 'skip'), $('#begin').click()
     delete s.intro
     returning = true
     ink.skipped() // M1 hook: the prologue waits for Go
@@ -4108,6 +4126,18 @@ if (!returning)
     $('#begin').click()
     announce(true)
   }
+// The opening story takes the place of the old card and lessons. If it can't begin, the old ones do.
+function beginOpening() {
+  const skip = begins === 'skip', token = () => s.receipts?.stories?.slots?.post?.token
+  const ok = stories?.start('post', true) && (!skip || stories.skipStory('post', token()))
+  begins = ''
+  if (ok) return
+  if (skip) {
+    delete s.intro
+    ink.skipped()
+    announce(true)
+  } else if (!first.live() && !ink.opening()) film.play(0)
+}
 $('#begin').onclick = () => {
   // It was played in another tab while the title stood here: load that first, then begin.
   if (tab.pending !== null && !tab.changed(JSON.stringify(saveFile(s)))) return askFirst()
@@ -4121,7 +4151,8 @@ $('#begin').onclick = () => {
   syncDock(true)
   navigator.storage?.persist?.().catch(() => {})
   save()
-  if (!returning && !ink.opening()) film.play(0) // M1 hook: a new journey opens on the First Day's card
+  if (first.due()) begins ||= 'play'
+  else if (!returning && !ink.opening()) film.play(0) // M1 hook: a new journey opens on the First Day's card
   reportUnavailable(notify)
   if (storySpecs.length) import('./stories/runtime.js').then(async ({ load }) => {
     stories = await load({
@@ -4141,8 +4172,13 @@ $('#begin').onclick = () => {
         const raw = tab.stored()
         return raw && { get store() { return localStorage }, key: saveKey, raw }
       },
-    }, storySwitches, storySpecs)
+    }, storySwitches, first.specs())
+    if (begins) beginOpening()
+    else if (parked()) stories.start('post', true) // (he left it before he closed the game: Continue goes on with it)
     hud()
+  }).catch((error) => {
+    console.warn(error)
+    if (begins) beginOpening()
   })
   mp.start()
   if (trial.fell) notify(`The highest quality was too much for this ${sight.small && Math.min(innerWidth, innerHeight) < 600 ? 'phone' : 'device'}, so it’s back to Standard.`, 7000)

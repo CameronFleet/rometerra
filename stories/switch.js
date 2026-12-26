@@ -1,5 +1,5 @@
 export const on = {
-  post: false,
+  post: true,
   breakfast: false,
   saturn: true,
   feud: false,
