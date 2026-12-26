@@ -74,7 +74,7 @@ export const script = {
   flags: f => ({ ...f }),
   people: {
     syrus: { name: 'Syrus', look: 'fuller:syrus', stays: at => at >= 10 && at < 70 ? 'with' : { x: 104, z: 50 } },
-    pylades: { name: 'Pylades', look: 'porter:bathkeeper', stays: at => at < 60 ? { x: 107.6, z: 24.4 } : { x: 107, z: 49.4 } },
+    pylades: { name: 'Pylades', look: 'porter:bathkeeper', stays: at => at < 60 ? { x: 107.6, z: 24.4 } : { x: 106.2, z: 52.3 } },
     collector: { name: 'Collector', look: 'runner:collector', wear: towel, stays: until(60, { x: 109.4, z: 51.2 }) },
     washer: { name: 'Washer', look: 'nia:laundress', stays: from(0, { x: 450, z: -4.6 }) },
     thrower: { name: 'Thrower', look: 'arena', wear: ball, stays: from(0, { x: 451.4, z: -1.4 }) },
