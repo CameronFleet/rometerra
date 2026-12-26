@@ -121,9 +121,10 @@ export function runtime(host, stories, switches = {}) {
     else travel({ ...c.at, type: 'talk', id: c.spec.start.contact, arrival: offer })
     return true
   }
-  function start(id) {
+  // (at: a journey that begins with it starts where its first scene is, not at the contact.)
+  function start(id, at = false) {
     const c = contacts.find(c => c.spec.id === id && c.g.visible)
-    if (!c || waiting(s, id) || bout || film || !near(c.at)) return false
+    if (!c || waiting(s, id) || bout || film || !at && !near(c.at)) return false
     host.close()
     // The lessons may be over while the prologue still keeps the barge shut.
     if (c.spec.canStart && !guard(c, () => c.spec.canStart(s), false)) {

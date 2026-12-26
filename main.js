@@ -4119,7 +4119,7 @@ if (!returning)
 // The opening story takes the place of the old card and lessons. If it can't begin, the old ones do.
 function beginOpening() {
   const skip = begins === 'skip', token = () => s.receipts?.stories?.slots?.post?.token
-  const ok = stories?.start('post') && (!skip || stories.skipStory('post', token()))
+  const ok = stories?.start('post', true) && (!skip || stories.skipStory('post', token()))
   begins = ''
   if (ok) return
   if (skip) {

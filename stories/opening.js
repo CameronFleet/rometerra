@@ -12,7 +12,7 @@ export function opening(s, specs) {
     due, live,
     // The opening stays out of every other game: no contact, no pin, nothing loaded.
     specs: () => due() || live() ? specs : specs.filter(q => q !== post),
-    place: post?.places[post.start.place],
+    place: post?.places[post.actions[0].goal.place],
     get title() {
       if (!live()) return null
       const at = s.receipts.stories.slots.post.data.at ?? 0
