@@ -26,7 +26,7 @@ export const places = {
   spring:near('Spring of the Camenae',camenae,[0,0],[0,-1]),
   arch:strip('First girl on the road',camenae,[-7,-7,2],[-7,9,3]),
   foot:strip('Second girl, below the Palatine',{ x:0,z:0 },[98,243,15],[134,300,1]),
-  lip:strip('The way to the grille',grille,[-6,-1,12],[-6,-6,12]),
+  lip:strip('The way to the grille',grille,[-6,-1,12],[-5,-4,12]),
   mill:near('The mill by the oven',sites.oven,[8,-2],[10,-13],0),
   oven:near('Livia’s oven',sites.oven,[-6,2],[-6,-3],0),
   apollo:near('Temple of Apollo Medicus',healer,[0,0],[-2,4],0)
