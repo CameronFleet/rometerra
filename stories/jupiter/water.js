@@ -55,12 +55,12 @@ export function spring(ctx,place) {
   const hero = person(root,'hero',-.75,.55), tender = someone(root,'tender',-1.05,-.6,.7)
   const vessel = jar(root), splash = drops(root,12)
   return acts(ctx,'dip',view,[
-    { name:'set',pin:()=>[-.12,.06,.95],line:'Heavy. Put it down for a moment.',time:1.2,sound:'miss',
+    { name:'set',pin:()=>at(vessel,V(0,.5,.3)),line:'Put the jar down.',time:1.2,sound:'miss',
       say:['Lucius','It falls over! Where do you put it down?',2.6] },
     { name:'dip',pin:()=>[.5,.42,.3],line:'Dip it under the spout.',time:1.3,sound:'water',
       say:['Tender','King Numa came here for advice, they say.',2.4] },
     { name:'lift',pin:()=>at(vessel,V(-.27,.5,.1)),line:'Up on your arm. Both hands.',time:.9,sound:'water' }
-  ],{ opening:['Tender','The Vestals fetch their water here.'],who:'Tender',draw(n,t) {
+  ],{ opening:['Tender','Heavy, isn’t it? Put the jar down for a moment.'],who:'Tender',draw(n,t) {
       const put = part(n,1), dip = part(n,2), lift = part(n,3)
       hero.g.rotation.y = mix(mix(.9,1.2,put),1.75,dip)-.55*lift
       hero.g.position.set(mix(-.75,-.42,dip),0,mix(.55,.42,dip))
