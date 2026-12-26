@@ -2,7 +2,7 @@
 // The film of a quest, from the folder of the game:   node build.js   (PLAYWRIGHT_BROWSERS_PATH=0, npm run webkit once)
 //   node tests/film/storyrun.mjs dist look/<story> <story> phone   →   node tests/film/film-cut.mjs look/<story> look/<story>.mp4
 // START=x,z: he begins that far from whoever starts it. FROM=step: only the rest of the story, with the game's own save. ASIDE=1: he steps
-// aside as the first man falls. (A Name on the Wall wants a player for the ring, which this has not got.) Needs ffmpeg.
+// aside as the first man falls. A Name on the Wall: RING=win or RING=lose (ring.mjs). Needs ffmpeg.
 // At every spoken line, and every second of a fight, it looks whether whoever speaks (or is fought) can be seen (seen.mjs): 'FAULT' and 'note' lines in the
 // log, a picture of each fault, one line 'SEEN' at the end. NOCHECK=1: not. NOFILM=1 with it goes through the talks
 // faster and takes pictures of the faults alone (PICTURES=1: all of them). SEEN=1: every single look in the log.
@@ -13,10 +13,11 @@ import {createRequire} from 'node:module'
 import {resolve,join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {watch,faults} from './seen.mjs'
+import {marked,ring} from './ring.mjs'
 const [dir,out,story,device='phone',until='']=process.argv.slice(2),FROM=process.env.FROM||''; mkdirSync(out,{recursive:true})
 const b=join(resolve(dir),'b',readdirSync(join(dir,'b'))[0]),load=p=>import(pathToFileURL(join(b,p)))
 const types={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',jpg:'image/jpeg',svg:'image/svg+xml',webp:'image/webp',woff2:'font/woff2',webmanifest:'application/manifest+json',mp3:'audio/mpeg'}
-const server=http.createServer((q,r)=>{let p=decodeURIComponent(new URL(q.url,'http://x').pathname); if(p.endsWith('/'))p+='index.html'; const f=join(resolve(dir),p); if(!existsSync(f))return r.writeHead(404).end(); r.writeHead(200,{'content-type':types[p.split('.').pop()]||'application/octet-stream'}).end(readFileSync(f))})
+const server=http.createServer((q,r)=>{let p=decodeURIComponent(new URL(q.url,'http://x').pathname); if(p.endsWith('/'))p+='index.html'; const f=join(resolve(dir),p); if(!existsSync(f))return r.writeHead(404).end(); r.writeHead(200,{'content-type':types[p.split('.').pop()]||'application/octet-stream'}).end(marked(p,readFileSync(f)))})
 await new Promise(r=>server.listen(0,'127.0.0.1',r))
 process.env.PLAYWRIGHT_BROWSERS_PATH='0'
 const {webkit}=createRequire(import.meta.url)('playwright')
@@ -104,6 +105,7 @@ while(Date.now()-begun<limit){
     await p.waitForTimeout(3200);await shot('end');say('card:',await p.evaluate(()=>{const e=document.querySelector('#questCard');return e&&!e.hidden?e.innerText.replace(/\n+/g,' / ').slice(0,200):'none'}));break}
   if(Date.now()-stepAt>200000){say('STUCK at',q.S?.step,JSON.stringify(q.m),JSON.stringify(q.S?.goal));await shot('stuck');break}
   if(q.panel){ await release(); if(/Find×|Public contract/.test(q.panel)){say('   THE MAP OPENED BY ITSELF');await shot('map');await p.keyboard.press('Escape');await p.waitForTimeout(600);continue} const kind=q.panel.split(' / ').slice(1,3).join();if(kind!==lastPanel){lastPanel=kind;if(check&&q.full){await p.waitForTimeout(800);await lookAt(q.S?.step,q.who,q.full,'at first')} await p.waitForTimeout(quick?0:check?500:1400);say('   says:',(await p.locator('#line').textContent().catch(()=>''))||q.panel);await shot('talk-'+q.S?.step)} await p.waitForTimeout(quick?700:Math.min(3200,700+q.panel.length*9)); if(check&&q.full)await lookAt(q.S?.step,q.who,q.full,'at the end'); if(q.btn){await tapAt(q.btn[0],q.btn[1]);await p.waitForTimeout(250)} continue }
+  if(story==='wall'&&q.S?.fight&&!q.A){ await release(); stepAt=Date.now(); await ring({p,dir:'/b/'+readdirSync(join(dir,'b'))[0],say,shot,tapAt}); continue }
   if(q.S?.fight&&!q.A){ await release(); globalThis.rn=(globalThis.rn||0)+1; const hint=q.strip||''; if(rn===2||rn%12===0)await shot('ring-'+q.S.step+'-'+rn);
     if(hint!==globalThis.lh){globalThis.lh=hint;say('   ring:',hint)}
     if(/aside|move|step|red|away|out/i.test(hint)&&!/Tap (Segomar|him)/i.test(hint))await tapAt(rn%2?70:320,560); else await tapAt(w*.5+(rn%3-1)*45,h*(.36+.05*(rn%4))); await p.waitForTimeout(450); continue }
