@@ -38,5 +38,5 @@ export const story = {
   actors:{ rufus:{ name:'Rufus',label:'Rufus at the drill field',model:'rufus' } }, places, actions, skip,
   replaces:wages.replaces,wages,convert,
   world:()=>import('./world.js'), revisit:{ place:'edge',load:()=>import('./world.js') },
-  files:['story','rules','convert','wages','world','set','cast','drill','roof','groom','hall','road','fights','ending'].map(k=>'stories/horse/'+k+'.js')
+  files:['story','rules','convert','wages','world','set','cast','drill','roof','groom','hall','road','fights','bouts','ending'].map(k=>'stories/horse/'+k+'.js')
 }

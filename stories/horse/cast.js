@@ -26,7 +26,7 @@ export const straw = (parent,x,z) => { const g = group(parent,x,0,z); painted(g,
 export const soldier = (parent,x,z,model='soldier') => person(parent,model,x,z,{ head:'montefortino' })
 // The missing groom: slight, sunburnt, always in the same grey tunic.
 export const groom = (parent,x,z,o={}) => {
-  const rig = person(parent,'runner',x,z)
+  const rig = person(parent,'runner',x,z,o.kit)
   rig.g.name = 'groom'
   if (o.cloak) rig.cloak = cloak(rig.g,0,1.08,-.27)
   return rig

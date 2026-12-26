@@ -125,8 +125,8 @@ export function acts(ctx,id,view,rows,{ draw,decoys=[],ending,who='',opening }) 
       run(_,s) {
         n = mix(from,at,ctx.still ? 1 : Math.min(1,s/move))
         place()
-        if (last?.run) last.run(s,n)
-        else pose()
+        // A film may begin with the last touch still in the hand.
+        if (!last?.run || last.run(s,n)===false) pose()
       }
     })
     if (!result?.ok) { closed = false; at = names.length-(options[id] ? 0 : 1) }
