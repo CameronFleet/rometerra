@@ -60,7 +60,7 @@ export const script = {
   },
   // What he carries for it: in the bag, to use on what is in front of him.
   items: {
-    letter: { name: 'Letter for Balbus', icon: 'mail', from: 70, until: 310, about: 'The seal gets his children beds. The address has run.' },
+    letter: { name: 'Letter for Balbus', icon: 'scroll', from: 70, until: 310, about: 'The seal gets his children beds. The address has run.' },
     tag: { name: 'Eel tag', icon: 'fish', from: 70, until: 210, about: 'A painted eel, and an address nobody can read.' },
     jug: { name: 'Jug', icon: 'vase', from: 90, until: 100, about: 'Felix’s jug. Empty.' },
     water: { name: 'Jug of water', icon: 'water', from: 100, until: 130, about: 'For the dough.' },

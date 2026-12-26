@@ -15,7 +15,7 @@ const { RingGeometry, Mesh, MeshBasicMaterial, Group } = T
 //   things   { key: { at: {x,z}, parts: [{ draw(group), from?, until?, flame? }] } }
 //   beats    [{ steps, who | thing, verb, goal, say?, near?, buttons?, work?, fight?, after?, proof?, item? }]
 //            fight: a street fight (foes: the people who fight, default `who`); play(ctx, done, goal): a real game of its own
-//            (a race, a bout on the sand), done(proof) when it is won, done(null) when it is lost or left
+//            (a race, a bout on the sand), done(proof) when it is won, done(null) when it is lost or left; won: the proof the tests play it with
 //   items    { key: { name, icon, from, until, about } }  what he carries for the story, from step position `from` up to `until`
 //   end      the closing words on the page of the finished story
 const { hypot, atan2, min, max, exp, sin, PI } = Math
@@ -332,6 +332,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       if (proof) settle(beat, proof)
       else if (beat.lost) host.notify(value(beat.lost), 6000)
     }
+    if (host.trial) return done(beat.won || { status: 'won' }) // (tests/street-stories.test.js: played without a picture)
     if (beat.play(ctx, done, goal()) === false) fighting = false
   }
   function go(there = false) {

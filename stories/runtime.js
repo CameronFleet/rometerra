@@ -752,6 +752,7 @@ export function runtime(host, stories, switches = {}) {
       choose?.(key)
     },
     contact, start, track, advance, tap, press, skipStory, replayStory,
+    get skipId() { return skippable(visit?.contact) ? visit.contact.spec.id : null },
     // What he carries for the story he is on, and the one he is about to use.
     get items() { return onStreet() ? visit.world?.items || [] : [] },
     hold(key) { return onStreet() ? (visit.world?.hold(key), visit.world?.held) : null },

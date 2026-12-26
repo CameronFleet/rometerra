@@ -667,7 +667,7 @@ let dockPage = s.dockTab || 'Inventory',
 const dockState = () =>
   JSON.stringify(
     {
-      Inventory: () => [s.bag, s.kit, s.gear, s.gold, s.asses, s.meal, s.laurel, s.pin, s.intro, s.bank, !!undoDrop],
+      Inventory: () => [s.bag, s.kit, s.gear, s.gold, s.asses, s.meal, s.laurel, s.pin, s.intro, s.bank, !!undoDrop, (stories?.items || []).map((q) => q.key)],
       Equipment: () => [s.kit, s.gear, s.xp.Brawling, s.bag.glandes, s.meal, s.intro],
       Skills: () => [s.xp, s.intro],
       Journal: () => [
