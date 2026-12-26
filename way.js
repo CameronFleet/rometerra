@@ -2,7 +2,7 @@
 // walks him there any more (Cameron, 26 Dec 2026). Pure: tested in node.
 import { lineClear, lookAhead } from './movement.js'
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
-export const AHEAD = [16, 8, 4, 2, 1, 0.4], // how far along the way he is shown: the furthest of these that he can walk to in a straight line
+export const AHEAD = [16, 12, 8, 6, 4, 3, 2], // how far along the way he is shown: the furthest of these that he can walk to in a straight line, or else its next corner
   OFF = 7 // metres beside the way before it is worked out anew
 // open(x, z): is that metre free to walk?
 export function wayfinder(journey, open) {
@@ -23,8 +23,12 @@ export function wayfinder(journey, open) {
       let on = way && beside(p, way)
       if (on && on.gap > OFF && now - at > 1200) anew(), (on = way && beside(p, way))
       if (!on) return null
-      const rest = way.slice(on.next), points = AHEAD.map((m) => lookAhead(on.at, rest, m))
-      return points.find((q) => lineClear(p, q, open)) || points.find((q) => lineClear(p, q, open, 0)) || points.at(-1)
+      const rest = way.slice(on.next)
+      for (const m of AHEAD) {
+        const q = lookAhead(on.at, rest, m)
+        if (far(p, q) > 1.5 && lineClear(p, q, open)) return q
+      }
+      return rest.find((q) => far(p, q) > 1.5) || goal
     },
   }
 }

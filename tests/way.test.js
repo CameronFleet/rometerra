@@ -29,7 +29,7 @@ test('the real city: following the arrow alone leads to every place of every sto
   globalThis.location ??= { hostname: 'localhost', search: '?map=' + (process.env.ROME_MAP || 2), href: 'http://localhost/' }
   const { journey } = await import('../roads.js'), { walkable } = await import('../world.js'), { on } = await import('../stories/switch.js'), { worldOf } = await import('../barge.js')
   const lost = []
-  let walks = 0
+  let walks = 0, tries = 0
   for (const id of Object.keys(on)) {
     const { story } = await import('../stories/' + id + '/story.js')
     let a = story.places[story.start.place]
@@ -39,16 +39,23 @@ test('the real city: following the arrow alone leads to every place of every sto
       const w = wayfinder((p, q) => journey(p, q, 0.39), walkable), all = Math.hypot(a.x - b.x, a.z - b.z)
       let p = { x: a.x, z: a.z }, now = 0
       walks++
-      for (let i = 0; i < 6000 && Math.hypot(p.x - b.x, p.z - b.z) > (b.radius ?? 1.5) + 1.5; i++) {
-        const q = w.aim(p, b, (now += 100)) || b, d = Math.hypot(q.x - p.x, q.z - p.z) || 1
-        // (The same step as the stick's: against a wall he slides along it.)
-        p = { ...p, ...stickStep(p, { x: (q.x - p.x) / d, z: (q.z - p.z) / d }, Math.min(d, 0.9), walkable) }
+      // (He sees the arrow a moment late, and runs a good step before he looks again.)
+      let seen = b, stood = p, side = 1, aside = 0
+      for (let i = 0; i < 4000 && Math.hypot(p.x - b.x, p.z - b.z) > (b.radius ?? 1.5) + 0.3; i++) {
+        const q = seen
+        seen = w.aim(p, b, (now += 150)) || b
+        // (Two seconds in one place: like anybody he tries a little to the side.)
+        if (i % 14 === 13) { if (Math.hypot(p.x - stood.x, p.z - stood.z) < 4 && Math.hypot(p.x - b.x, p.z - b.z) > 5) (aside = 4), (side = -side), tries++; stood = p }
+        const h = Math.atan2(q.x - p.x, q.z - p.z) + (aside-- > 0 ? side * 1.2 : 0)
+        // (The same step as the stick's: against a wall he slides along it. Close by he goes slowly.)
+        p = { ...p, ...stickStep(p, { x: Math.sin(h), z: Math.cos(h) }, Math.hypot(p.x - b.x, p.z - b.z) < 5 ? 0.6 : 1.5, walkable) }
       }
       const left = Math.hypot(p.x - b.x, p.z - b.z)
-      if (left > (b.radius ?? 1.5) + 1.5) lost.push(id + ' ' + step.id + ': ' + Math.round(left) + ' of ' + Math.round(all) + ' m left at ' + Math.round(p.x) + ',' + Math.round(p.z))
+      if (left > (b.radius ?? 1.5) + 0.3) lost.push(id + ' ' + step.id + ': ' + Math.round(left) + ' of ' + Math.round(all) + ' m left at ' + Math.round(p.x) + ',' + Math.round(p.z))
       a = b
     }
   }
-  console.log(walks + ' walks by the arrow alone')
+  console.log(walks + ' walks by the arrow alone, ' + tries + ' times held up by a wall')
   assert.deepEqual(lost, [])
+  assert.ok(tries < 40, 'held up too often: ' + tries)
 })
