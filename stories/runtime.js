@@ -116,7 +116,7 @@ export function runtime(host, stories, switches = {}) {
   }
   const specOf = id => contacts.find(c => c.spec.id === id).spec
   const onStreet = () => !!visit?.contact.spec.street
-  view.storyCast?.(Object.defineProperty(name => bill?.spot(name), 'here', { get: () => !!onStreet() }))
+  view.storyCast?.(Object.defineProperties(name => bill?.spot(name), { here: { get: () => !!onStreet() }, all: { get: () => (onStreet() && bill?.cast) || [] } }))
   const near = at => local(at) && distance(p, at) <= at.radius + 1.5
   const visible = () => !!visit && (!bout || !!bout.custom)
   const hands = () => !bout && !onStreet() && !!visit && !visit.button && near(visit.at) &&
@@ -689,7 +689,7 @@ export function runtime(host, stories, switches = {}) {
     else if (finished(s, id)) moveOn(active, {})
   }
   arrive()
-  globalThis.__story = () => ({ goal: visit?.at && { x: visit.at.x, z: visit.at.z }, near: !!visit && near(visit.at), step: visit?.step.id, fight: !!bout, cast: bill?.cast }) // test hook
+  globalThis.__story = () => ({ goal: visit?.at && { x: visit.at.x, z: visit.at.z }, near: !!visit && near(visit.at), step: visit?.step.id, fight: !!bout, cast: bill?.cast, lens: view.how }) // test hook
   return {
     depart, arrive,
     get ready() { return visit?.ready },
