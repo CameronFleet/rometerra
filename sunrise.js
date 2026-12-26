@@ -3,6 +3,7 @@
 // is still something to wait for. Anything wrong with it, and the old title stays or comes back.
 // Off: ?sunrise=0 for one visit; SUNRISE=0 node build.js for good.
 ;(() => {
+  const HERE = globalThis.document?.currentScript?.src // this file's own address, in its build's folder: the wide pictures lie beside it
   const LIST = null // build.js: { files: { name: bytes as sent }, mb, houses, greats }
   const ART = null // build.js: its pictures, { nightA: 'data:…' }, so that one request brings all of it (assets/loading/)
   const CSS = `#dawn{position:fixed;inset:0;z-index:3;overflow:hidden;background:#0d1024;contain:strict;--w:max(100vw,102vh);--h:calc(var(--w)*.56);--b:8vh;--climb:.4}
@@ -305,7 +306,7 @@ body.opening > #dawn{display:block!important}
     async function larger() {
       if (innerWidth < BIG || larger.on) return
       larger.on = true
-      const asked = [...'CHRAEDB'].flatMap((k) => ['night', 'dawn'].map((m) => [m, k, fetch(base + `assets/loading/wide/${m}-${k}.webp`, { signal: stop.signal }).then((r) => r.blob())]))
+      const asked = [...'CHRAEDB'].flatMap((k) => ['night', 'dawn'].map((m) => [m, k, fetch(new URL(`assets/loading/wide/${m}-${k}.webp`, HERE), { signal: stop.signal }).then((r) => r.blob())]))
       for (const [, , file] of asked) file.catch(() => {})
       for (const [m, k, file] of asked) { // (one at a time, so that the bar goes on moving)
         try {
