@@ -3920,6 +3920,7 @@ function* streetLife(scene, lanes) {
     return inst
   }
   // The market stalls between the houses (yards.js) have their keepers too: drawn with the crowd's own figures, so they add no mesh.
+  const STALLS = ['stall0', 'stall1', 'stall2', 'stall3']
   const SELLERS = 8, selling = !PLAN ? [] : yards.filter((y) => y.kind === 'stall').map((y) => {
     const n = Math.abs(Math.round(y.x * 7 + y.z * 13)), v = -0.32 // (between his board and the shelf; nobody with a tray or a bun, and all a little short, or their heads go through the awning)
     return { x: y.x + v * Math.sin(y.yaw), z: y.z + v * Math.cos(y.yaw), yaw: y.yaw, who: [5, 0, 6][n % 3], phase: n % 7 }
@@ -4183,7 +4184,7 @@ function* streetLife(scene, lanes) {
         }
         const stride = watching ? 0 : Math.sin(q.phase) * 0.51 * q.speed
         const bob = 0.06 * Math.abs(stride) + 0.018 * Math.sin(2 * t + q.phase)
-        if (own) a.g.updateMatrixWorld(true), own.kinds[q.who.kind + (dist > FULL * sight.folk ? ' far' : '')].put(a.g.matrixWorld, q.who.look, stride, bob, -stride - 0.05, stride - 0.05)
+        if (own) a.g.updateMatrixWorld(true), own.kindOf(q.who.kind, dist > FULL * sight.folk).put(a.g.matrixWorld, q.who.look, stride, bob, -stride - 0.05, stride - 0.05)
         else {
         a.body.position.y = bob
         a.limbs.forEach((l, j) => (l.rotation.x = (j === 1 || j === 2 ? stride : -stride) - 0.05))
@@ -4212,7 +4213,7 @@ function* streetLife(scene, lanes) {
         a.g.rotation.y = q.yaw
         if (own) {
           const reach = (j) => -0.95 + work * 0.32 * Math.cos(u + j * 0.95)
-          a.g.updateMatrixWorld(true), own.kinds['stall' + (q.cast % 4) + (dist > FULL * sight.folk ? ' far' : '')].put(a.g.matrixWorld, q.cast >> 2, 0.05, 0, reach(0), reach(2), 0.08 + work * 0.04 * Math.sin(u), work * 0.26 * Math.sin(u * 0.5))
+          a.g.updateMatrixWorld(true), own.kindOf(STALLS[q.cast % 4], dist > FULL * sight.folk).put(a.g.matrixWorld, q.cast >> 2, 0.05, 0, reach(0), reach(2), 0.08 + work * 0.04 * Math.sin(u), work * 0.26 * Math.sin(u * 0.5))
           continue
         }
         a.body.position.y = 0

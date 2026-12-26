@@ -117,6 +117,7 @@ export function* poolSteps({ viae, open, squares: halls = [], gates = [], size =
     q.yaw = q.angle
     q.pass = 0
   }
+  const kinds = [[], []] // where people may start now: in the halls, in the streets
   function pick(from) {
     let sum = 0
     for (const q of from) if (!q.taken) sum += q.weight
@@ -157,12 +158,22 @@ export function* poolSteps({ viae, open, squares: halls = [], gates = [], size =
     if (room <= 0 || !near.length) return
     // In the picture only at the far edge, where they are too small to see; behind the lens from a little nearer.
     const seen = (q) => eye && (q.x - eye.x) * (p.x - eye.x) + (q.z - eye.z) * (p.z - eye.z) > 0
-    const from = anywhere ? near : near.filter((q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d > (seen(q) ? START[1] * sight.folk - 2.5 : START[0] * sight.folk) })
-    if (!from.length) return
+    // (Two lists, filled again each time: while there is room for more people this is asked in every frame.)
+    let halls = 0, streets = 0, share = 0
+    for (const q of near) {
+      if (q.square) share += q.weight
+      if (!anywhere) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (!(d > (seen(q) ? START[1] * sight.folk - 2.5 : START[0] * sight.folk))) continue }
+      if (q.square) kinds[0][halls++] = q
+      else kinds[1][streets++] = q
+    }
+    kinds[0].length = halls
+    kinds[1].length = streets
+    if (!halls && !streets) return
     // The halls and the streets each keep their own share: those in a hall stay, those in a street walk on, so by turns alone the
     // halls would fill and the streets beside them empty.
-    const inHalls = near.reduce((a, q) => a + (q.square ? q.weight : 0), 0) / (wanted || 1), kinds = [from.filter((q) => q.square), from.filter((q) => !q.square)]
-    let n = anywhere ? room : Math.min(room, 2), out = active, within = list.filter((q) => q.active && q.at.square).length
+    const inHalls = share / (wanted || 1)
+    let n = anywhere ? room : Math.min(room, 2), out = active, within = 0
+    for (const q of list) if (q.active && q.at.square) within++
     for (const q of list) if (n > 0 && !q.active) {
       const hall = within < inHalls * (out + 1), at = pick(kinds[hall ? 0 : 1]) || pick(kinds[hall ? 1 : 0])
       if (at) start(q, at, anywhere ? null : p), out++, (within += at.square ? 1 : 0)

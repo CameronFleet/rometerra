@@ -116,7 +116,7 @@ export function passersBy(scene, { defines = {}, lift = { value: 0 }, most = 72,
         this.m ||= make()
         const i = this.n++, L = d.looks[look % d.looks.length]
         this.m.setMatrixAt(i, matrix)
-        own.act.setXYZW(i, legs, bob, armR, armL); own.look.setXYZW(i, ...L); own.leaning.setXY(i, lean, turned)
+        own.act.setXYZW(i, legs, bob, armR, armL); own.look.setXYZW(i, L[0], L[1], L[2], L[3]); own.leaning.setXY(i, lean, turned)
       },
       end() {
         if (!this.m) return
@@ -130,7 +130,10 @@ export function passersBy(scene, { defines = {}, lift = { value: 0 }, most = 72,
   for (const [name, d] of Object.entries(STREET)) add(name, d, Math.ceil(most / 2)), add(name + ' far', d, most, { far: true })
   if (bare) for (const [name, d] of Object.entries(STREET)) add(name + ' bare', d, 24, { load: false }), add(name + ' bare far', d, 24, { load: false, far: true })
   KEEPERS.stall.forEach((d, i) => { add('stall' + i, d, sellers); add('stall' + i + ' far', d, sellers, { far: true }) })
-  return { kinds, sequence: sequence(), begin() { for (const k in kinds) kinds[k].n = 0 }, end() { for (const k in kinds) kinds[k].end() }, get drawn() { let n = 0; for (const k in kinds) n += kinds[k].n; return n } }
+  // Asked for every figure in every frame: the far one's name is put together once, not each time.
+  const far = {}
+  for (const k in kinds) if (kinds[k + ' far']) far[k] = kinds[k + ' far']
+  return { kinds, kindOf: (kind, away) => (away ? far : kinds)[kind], sequence: sequence(), begin() { for (const k in kinds) kinds[k].n = 0 }, end() { for (const k in kinds) kinds[k].end() }, get drawn() { let n = 0; for (const k in kinds) n += kinds[k].n; return n } }
 }
 
 // ---- Keepers and guests: five shapes each, one set for all who look alike.

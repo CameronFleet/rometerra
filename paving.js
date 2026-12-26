@@ -195,10 +195,11 @@ function boardMaterial(text) {
 // (None across a terrace wall, or down a bank: there the house stands above or below its street.)
 const levelFront = ({ x, z, yaw, w, from, to }) => {
   const c = Math.cos(yaw), s = Math.sin(yaw), at = (u, v) => [x + u * c + v * s, z - u * s + v * c]
-  const spots = [-0.5, -0.25, 0, 0.25, 0.5].flatMap((k) => [at(k * w, from), at(k * w, (from + to) / 2), at(k * w, to)])
-  const hs = spots.map(([a, b]) => elevation(a, b))
-  for (let k = 0; k < hs.length; k += 3) if (Math.abs(hs[k] - hs[k + 2]) > 0.35 * (to - from)) return false
-  return !terraceWalls.some((o) => o.segs.some((q) => Math.abs(q.x - x) < q.l + 20 && Math.abs(q.z - z) < q.l + 20 && spots.some(([a, b]) => { const n = byWall(q, a, b); return n && n.back > -0.6 && n.back < 3.6 })))
+  const up = (u, v) => elevation(x + u * c + v * s, z - u * s + v * c)
+  for (let k = -0.5; k <= 0.5; k += 0.25) if (Math.abs(up(k * w, from) - up(k * w, to)) > 0.35 * (to - from)) return false
+  let spots = null // (made only beside a wall)
+  const near = () => (spots ??= [-0.5, -0.25, 0, 0.25, 0.5].flatMap((k) => [at(k * w, from), at(k * w, (from + to) / 2), at(k * w, to)]))
+  return !terraceWalls.some((o) => o.segs.some((q) => Math.abs(q.x - x) < q.l + 20 && Math.abs(q.z - z) < q.l + 20 && near().some(([a, b]) => { const n = byWall(q, a, b); return n && n.back > -0.6 && n.back < 3.6 })))
 }
 // Each has its number (n), by which it lies a little higher or lower than its neighbours; a house that is left out keeps its own.
 export const frontsOf = (homes) => {
@@ -211,7 +212,7 @@ const stripsOf = (homes) => homes.filter((h) => h.of.plot).map((h) => ({ gone: h
 // sides: [[from, to] ...] }], each place as [x, z, height of the ground there].
 const BASE = 0.06 // metres: less of a gap than this is not seen
 export const basesOf = (homes) => homes.filter((h) => h.of.plot).flatMap((h) => {
-  const c = Math.cos(h.yaw), s = Math.sin(h.yaw), floor = elevation(h.x, h.z), at = (u, v) => [h.x + u * c + v * s, h.z - u * s + v * c]
+  const c = Math.cos(h.yaw), s = Math.sin(h.yaw), floor = elevation(h.x, h.z)
   let u0 = 0, u1 = 0, v0 = 0
   const v1 = h.front + 0.05
   for (const b of h.boxes) for (const i of [-0.5, 0.5]) for (const j of [-0.5, 0.5]) {
@@ -220,11 +221,8 @@ export const basesOf = (homes) => homes.filter((h) => h.of.plot).flatMap((h) => 
   }
   const sides = []
   for (const [a, b] of [[[u0, v1], [u1, v1]], [[u1, v1], [u1, v0]], [[u1, v0], [u0, v0]], [[u0, v0], [u0, v1]]]) {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 1.5), low = (t) => { const [x, z] = at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); return [x, z, elevation(x, z)] }
-    for (let i = 0; i < n; i++) {
-      const p = low(i / n), q = low((i + 1) / n)
-      if (Math.min(p[2], q[2], low((i + 0.5) / n)[2]) < floor - BASE) sides.push([p, q])
-    }
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 1.5), X = (t) => h.x + (a[0] + (b[0] - a[0]) * t) * c + (a[1] + (b[1] - a[1]) * t) * s, Z = (t) => h.z - (a[0] + (b[0] - a[0]) * t) * s + (a[1] + (b[1] - a[1]) * t) * c, high = (t) => elevation(X(t), Z(t)), low = (t) => [X(t), Z(t), high(t)]
+    for (let i = 0; i < n; i++) if (Math.min(high(i / n), high((i + 1) / n), high((i + 0.5) / n)) < floor - BASE) sides.push([low(i / n), low((i + 1) / n)]) // (few of them do)
   }
   return sides.length ? [{ of: h, x: h.x, z: h.z, floor, sides }] : []
 })
