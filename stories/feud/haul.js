@@ -40,7 +40,7 @@ function hand(g,free) {
   add('keydown',e=>{ if (e.code==='Space' && !e.repeat && free()) { e.preventDefault(); g.pull(true) } })
   add('keyup',e=>{ if (e.code==='Space') g.pull(false) })
   // The runtime reports the same tap once more when the finger lifts.
-  return { get fresh() { return performance.now()-last>350 },dispose:()=>off.abort() }
+  return { get held() { return !!thumb },get fresh() { return performance.now()-last>350 },dispose:()=>off.abort() }
 }
 // What a collector can see: a wedge of paving between him and the cart.
 function gaze(parent) {
@@ -91,9 +91,11 @@ export function haul(ctx,id,place) {
   const crowd = bridge ? ['porter','livia','fuller','gellia'].map((m,i)=>{ const p = person(root,m,(i%2?-.42:.42),0); if (i===3) p.g.scale.setScalar(.9); return p }) : [porter(root,-.62,0)]
   const line = bridge && rope(root)
   const ring = halo(root)
-  ring.material.color.setHex(0x6dff4a)
+  // His back is turned and the wheel is quiet enough. Or it is not.
+  const danger = () => g.pulling && (g.phase!=='away' || g.creak>.62)
+  const safe = () => g.phase==='away' && !danger() && (g.pulling || g.creak<.3)
   const held = () => root.localToWorld(V(...at(wagon.body,V(...grip))))
-  let t = 0, hint, closed = false, said = 0, jolt = 0, rolled = g.s, squeak = 0
+  let looked = false, t = 0, hint, closed = false, said = 0, jolt = 0, rolled = g.s, squeak = 0
   const input = hand(g,()=>!closed)
   const tell = (who,text,seconds=0) => {
     if (!seconds && said>0) return
@@ -105,7 +107,7 @@ export function haul(ctx,id,place) {
   function speak() {
     if (g.phase==='look') tell(w.who,w.look)
     else if (g.phase==='turn') tell(w.who,g.pulling ? w.turn : w.look)
-    else if (g.phase==='away') tell(w.who,g.pulling && g.creak>.62 ? w.loud : g.pulling ? 'Tap again to let go.' : ctx.data.recap && !g.s ? ctx.data.recap : g.creak>.3 ? 'Wait till it’s quiet.' : w.go)
+    else if (g.phase==='away') tell(w.who,g.pulling && g.creak>.62 ? w.loud : g.pulling ? (input.held ? 'Let go when he turns.' : 'Tap again to let go.') : ctx.data.recap && !g.s ? ctx.data.recap : g.creak>.3 ? 'Wait till it’s quiet.' : looked ? 'He’s counting again. Pull!' : w.go)
   }
   const height = (u,v) => { const p = root.localToWorld(V(u,0,v)), y = ctx.floor(p.x,p.z); return y==null ? 0 : y-root.position.y+.03 }
   function draw(dt=0) {
@@ -163,19 +165,23 @@ export function haul(ctx,id,place) {
       const counting = 1-m.head, angry = mine && g.phase==='back'
       arm(m.rig,0,angry ? -1.7+.25*Math.sin(t*14) : mix(-.3,-1+.12*Math.sin(T*5+i),counting),angry?-.1:-.8*counting,0)
       arm(m.rig,2,mix(-.2,-1,counting),-.8*counting)
-      const on = mine && (g.phase==='turn' || g.phase==='look' || g.phase==='back')
+      // The same paving as a signal: green while he counts, amber as he turns, red when he looks.
+      const calm = mine && g.phase==='away' && safe()
+      const on = calm || mine && g.phase!=='away'
       m.view.visible = on
       if (on) {
-        const look = g.phase!=='turn'
+        const look = g.phase!=='turn' && !calm
         m.view.position.set(side-.2,flat+.05,z(m.s))
         m.view.rotation.y = to
-        m.view.scale.setScalar(look ? 1 : .25+.75*ease(g.t/g.warn()))
-        m.view.material.color.setHex(look ? 0xff3b1c : 0xffb52e)
-        m.view.material.opacity = look ? .55 : .42
+        m.view.scale.setScalar(look || calm ? 1 : .25+.75*ease(g.t/g.warn()))
+        m.view.material.color.setHex(calm ? 0x5cff3a : look ? 0xff3b1c : 0xffb52e)
+        m.view.material.opacity = look ? .55 : calm ? .6 : .42
       }
     })
-    const should = g.wise()
-    ring.visible = !closed && should!==undefined
+    // Green on the handle: pull. Red: let go. No ring: wait.
+    const go = safe(), stop = danger()
+    ring.visible = !closed && (go || stop)
+    ring.material.color.setHex(stop ? 0xff3b1c : 0x6dff4a)
     if (ring.visible) {
       const p = at(wagon.body,V(...grip))
       ring.position.set(...p)
@@ -224,6 +230,8 @@ export function haul(ctx,id,place) {
       for (const e of g.events.splice(0)) {
         if (e==='seen') { ctx.sound('hit'); tell(...w.seen,1.7); ctx.checkpoint({ ...ctx.data,past:g.done,seen:g.seen }) }
         if (e==='past') { ctx.sound('coin'); tell(w.who,w.past[g.done-1],1.6); ctx.checkpoint({ ...ctx.data,past:g.done,seen:g.seen }) }
+        if (e==='away') { looked = true; ctx.sound('coin') }
+        if (e==='pull') looked = false
         if (e==='turn') { said = 0; ctx.sound('tap') }
       }
       // Heard as well: a dry note that climbs while he pulls.
