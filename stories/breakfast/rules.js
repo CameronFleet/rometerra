@@ -13,10 +13,11 @@ export const paths = {
   lesson:'purse'
 }
 // Who comes into the garden, in this order, and which doorways are right for him.
-// eyes: where he looks. The words are in court.js.
+// eyes: where he looks, the same doorway he may have. Calca looks from one to the other.
+// The words are in court.js.
 export const guests = {
   first:[{ id:'rex',eyes:'quiet',want:['quiet'] },{ id:'phyllis',eyes:'kitchen',want:['kitchen'] }],
-  knot:[{ id:'varus',eyes:'hall',want:['hall'] },{ id:'calca',eyes:'quiet',want:['dining','hall'] },{ id:'nepos',eyes:'quiet',want:['quiet'] }],
+  knot:[{ id:'varus',eyes:'hall',want:['hall'] },{ id:'calca',eyes:['dining','hall'],want:['dining','hall'] },{ id:'nepos',eyes:'quiet',want:['quiet'] }],
   bills:[{ id:'vinnius',eyes:'dining',want:['dining'] },{ id:'eros',eyes:'kitchen',want:['kitchen'] }],
   rexes:[{ id:'pamphilus',eyes:'hall',want:['hall'] },{ id:'spurius',eyes:'dining',want:['hall','dining'] }]
 }

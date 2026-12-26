@@ -12,7 +12,8 @@ export const plan = (x,z)=>within(lot,x,z)
 
 // Where the guests stop to be placed, and where the next ones wait for their turn.
 export const stop = [0,-3.4]
-export const queue = [[-.75,1.1],[.75,2.3]]
+// (Between the hall and the kitchen, so that they stand in nobody’s doorway.)
+export const queue = [[2,.6],[3,1.2]]
 export const entry = large ? [0,8] : [0,4.6]
 // u, v: the middle of the opening. face: the way it looks (0 is towards the lane).
 export const doors = large ? {
