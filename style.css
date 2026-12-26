@@ -1181,9 +1181,9 @@ body.mapDrawer .grand .mapScrim{display:block;position:absolute;inset:0;z-index:
 #mapLadder .rungs::before{left:16px}
 #mapLadder .rungs::after{right:16px}
 @keyframes mapRail{from{transform:scaleY(0)}}
-#mapLadder .row{position:relative;animation:mapRung .17s ease-out both}
+#mapLadder .rungRow{position:relative;animation:mapRung .17s ease-out both}
 @keyframes mapRung{from{opacity:0;transform:translateY(26px)}}
-#mapLadder .row:nth-child(2){animation-delay:.03s}#mapLadder .row:nth-child(3){animation-delay:.06s}#mapLadder .row:nth-child(4){animation-delay:.09s}#mapLadder .row:nth-child(5){animation-delay:.12s}#mapLadder .row:nth-child(6){animation-delay:.15s}#mapLadder .row:nth-child(7){animation-delay:.18s}
+#mapLadder .rungRow:nth-child(2){animation-delay:.03s}#mapLadder .rungRow:nth-child(3){animation-delay:.06s}#mapLadder .rungRow:nth-child(4){animation-delay:.09s}#mapLadder .rungRow:nth-child(5){animation-delay:.12s}#mapLadder .rungRow:nth-child(6){animation-delay:.15s}#mapLadder .rungRow:nth-child(7){animation-delay:.18s}
 #mapLadder .rung{width:186px;height:44px;padding:0 9px 0 8px;font-size:15.5px}
 #mapLadder .list{position:absolute;left:192px;top:0;height:44px;padding:0 12px;font-size:15.5px}
 #mapLadder .marks{position:relative;display:flex;flex:none;justify-content:center;width:50px}
@@ -1200,7 +1200,7 @@ body.mapDrawer .grand .mapScrim{display:block;position:absolute;inset:0;z-index:
 body.still #mapLadder *,body.still #mapLadder .rungs::before,body.still #mapLadder .rungs::after{animation:none;transition:none}
 @media (prefers-reduced-motion:reduce){#mapLadder *,#mapLadder .rungs::before,#mapLadder .rungs::after{animation:none;transition:none}}
 /* A phone on its side: three columns, and the list in a place of its own. */
-@media (max-height:480px){#mapLadder .rungs{display:grid;grid-template-columns:repeat(3,186px);width:auto}#mapLadder .rungs::before,#mapLadder .rungs::after{display:none}#mapLadder .row:has(.list){display:contents}#mapLadder .list{position:static;justify-self:start}}
+@media (max-height:480px){#mapLadder .rungs{display:grid;grid-template-columns:repeat(3,186px);width:auto}#mapLadder .rungs::before,#mapLadder .rungs::after{display:none}#mapLadder .rungRow:has(.list){display:contents}#mapLadder .list{position:static;justify-self:start}}
 section.grandMap .zoomSet{right:12px;bottom:calc(var(--safe) + 14px);background:#fbf0d3;border:2px solid #3a2215;border-radius:12px;box-shadow:0 2px 0 #3a221566,0 4px 12px #3a221540}
 section.grandMap .zoomSet button{width:46px;height:46px;color:#3a2215;font-size:25px}
 section.grandMap .zoomSet button+button{border-top:1.5px solid #3a221566}

@@ -57,6 +57,7 @@ test('seven rungs, Quests at the bottom, the list beside the errands, no kind th
   const html = ladderHtml(), known = new Set([...mapKinds.map(([k]) => k), 'shops'])
   assert.deepEqual([...html.matchAll(/data-act="maprung (\w+)"/g)].map((m) => m[1]), ['quest', 'errand', 'trade', 'landmark', 'people', 'rival', 'training'])
   assert.match(html, /data-act="errands"[^>]*>List</)
+  assert.doesNotMatch(html, /class="row"/, 'the pages’ own rows have a padding that pulls the rungs apart')
   for (const q of rungs) for (const k of q.shows) assert.ok(known.has(k), k)
 })
 test('beside Cacus the arrow stays', () => {
