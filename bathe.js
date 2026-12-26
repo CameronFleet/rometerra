@@ -2,11 +2,11 @@
 // One main.js stage: balnea = bathStage({...}); balnea.frame(dt) in the loop, balnea.pace() where his speed is worked out.
 // The open-air pool is closed ground to everybody else in the game: only while he is in it are its cells open (world.js `flood`),
 // and then he walks there as anywhere else, by a tap or the stick, at a swimmer's pace. He may climb out wherever the edge is.
+// Which building he bathes in goes by where he stands: `H`, and what bathe.js has to know of it is in its `bathing` (great-baths.js).
 // A save made in the water is made on the dry floor beside it (presence.js savedAt), so no build ever loads him into a pool.
-import { great, within, without, inGreat, lowMiddle } from './great.js'
+import { greats, within, without, inGreat, lowMiddle } from './great.js'
 import { walkable, flood } from './world.js'
 import { busy } from './presence.js'
-import { POOL, TRIGON, RING, D } from './tools/street/plan/caracalla.js'
 import { text } from './quests/text-bath.js'
 
 const { abs, sin, cos, min, max, hypot, round, PI } = Math
@@ -14,15 +14,19 @@ const REST = 7 // seconds in the water, all told, that do him good
 export const MEAL = 6 // the same as any bath gives: health on top at the next fight (main.js `bathing`)
 
 export function bathStage(ctx) {
-  const { s, p, view } = ctx, H = great.caracalla
+  const { s, p, view } = ctx, houses = greats.filter((o) => o.bathing)
+  let H = houses[0], W = H?.bathing.water
   const none = { frame() {}, pace: () => 1, active: () => false, holds: () => false, act() {}, key: () => false }
-  if (!H) return none
+  if (!H) return none // (the first, small map)
   const uv = (q = p) => within(H, q.x, q.z), at = (u, v) => without(H, u, v)
-  const inPool = (u, v, r = 0) => u > POOL.x0 - r && u < POOL.x1 + r && v > POOL.z0 && v < D.pool.z1 + r
-  const dry = (x, z) => { const [u, v] = uv({ x, z }); return !inPool(u, v, 0.1) && walkable(x, z) }
-  const pond = (x, z) => { const [u, v] = uv({ x, z }); return u > POOL.x0 && u < POOL.x1 && v > POOL.z0 && v < D.pool.z1 + 0.75 }
+  const inPool = (u, v, r = 0) => u > W.x0 - r && u < W.x1 + r && v > W.z0 - (W.wall ? 0 : r) && v < W.z1 + r
+  const pond = (x, z) => H.bathing.open(...uv({ x, z }))
+  const dry = (x, z) => { const [u, v] = uv({ x, z }); return !inPool(u, v, 0.1) && walkable(x, z) && !(W.rim && pond(x, z)) }
+  const court = (u, v) => { const [a, from, to] = H.bathing.court; return abs(u) <= a && v >= from && v <= to }
+  // The bath house he is in, or was in last: never another while he still wears its towel.
+  const pick = () => { for (const o of houses) if (o !== H && inGreat(o, p, 0)) return void ((H = o), (W = o.bathing.water)) }
   let swim = null // { edge, secs, k: how flat he lies, phase, rested }
-  let t = 0, lent = false, game = null, loading = false
+  let t = 0, down = 0, lent = false, game = null, loading = false
 
   // ---- The button: one thing at a time, low in the middle of the picture, where the thumb is.
   const label = document.createElement('button')
@@ -59,7 +63,7 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
     if (swim || ctx.busy() || !bySide()) return
     const edge = shore(p)
     if (!edge) return
-    const [u, v] = uv(), to = at(max(POOL.x0 + 1.6, min(POOL.x1 - 1.6, u)), max(POOL.z0 + 2, min(POOL.z1 - 2.4, v)))
+    const [u, v] = uv(), [a, b, c, d] = H.bathing.to, to = at(max(W.x0 + a, min(W.x1 - b, u)), max(W.z0 + c, min(W.z1 - d, v)))
     flood.open = pond
     busy.shore = edge
     swim = { edge, secs: 0, k: 0, phase: 0, rested: false, wet: false, left: 0, was: view.hero.pose }
@@ -75,14 +79,15 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
   }
   function end() {
     if (!swim) return
-    const { rested } = swim
+    const { rested } = swim, near = hypot(p.x - swim.edge.x, p.z - swim.edge.z) < H.bathing.far
     flood.open = null
     busy.shore = null
     swim = null
-    p.lift = 0
+    down = W.rim && near && !view.region ? p.lift || 0 : 0 // (the last of the step off the rim)
+    p.lift = down
     if (view.hero.pose === stroke) view.hero.pose = null
     document.body.classList.remove('swimming')
-    const l = view.folk?.lot('caracalla')
+    const l = view.folk?.lot(H.id)
     if (l) l.extra = null
     ctx.save()
     ctx.hud()
@@ -101,8 +106,9 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
   // ---- The games at the side. Each has a file of its own, fetched when he first joins in; while one is on, he is in its hands.
   // OPEN: which of them have a button. A game not yet seen working has none (globalThis.__bathGames opens it for the tests).
   const OPEN = { trigon: false, wrestle: false }
-  const DOORS = { trigon: { ...TRIGON, file: () => import('./trigon-view.js').then((m) => m.trigonStage) }, wrestle: { ...RING, file: () => import('./wrestle-view.js').then((m) => m.wrestleStage) } }
-  const byGame = () => { const [u, v] = uv(); return Object.keys(DOORS).find((k) => (OPEN[k] || globalThis.__bathGames) && hypot(u - DOORS[k].x, v - DOORS[k].z) < DOORS[k].r + 4.5) }
+  const DOORS = { trigon: { at: 'trigon', file: () => import('./trigon-view.js').then((m) => m.trigonStage) }, wrestle: { at: 'ring', file: () => import('./wrestle-view.js').then((m) => m.wrestleStage) } }
+  const near = (q, u, v) => hypot(u - q.x, v - q.z) < q.r + 4.5
+  const byGame = () => { const [u, v] = uv(); return Object.keys(DOORS).find((k) => (OPEN[k] || globalThis.__bathGames) && near(H.bathing[DOORS[k].at], u, v)) }
   async function play(k) {
     if (game || loading || swim || ctx.busy()) return
     loading = true
@@ -111,7 +117,7 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
     loading = false
     if (!make || ctx.busy() || swim) return make || ctx.notify(text.away)
     busy.at = shoreless(p)
-    try { game = make({ s, p, view, folk: view.folk, uv, world: at, yaw: H.yaw, sound: ctx.sound, save: ctx.save, hud: ctx.hud, notify: ctx.notify, done() { game = null; busy.at = null; ctx.save() } }, { place: DOORS[k] }) } catch (e) { console.warn(e) }
+    try { game = make({ s, p, view, folk: view.folk, lot: H.id, uv, world: at, yaw: H.yaw, sound: ctx.sound, save: ctx.save, hud: ctx.hud, notify: ctx.notify, done() { game = null; busy.at = null; ctx.save() } }, { place: H.bathing[DOORS[k].at] }) } catch (e) { console.warn(e) }
     if (!game) (busy.at = null), ctx.notify(text.gone)
   }
   const shoreless = (q) => ({ x: round(q.x), z: round(q.z) })
@@ -139,21 +145,25 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
       if (a.joints[i]) a.joints[i].rotation.x = 0.15 + 0.2 * (1 - k)
     }
   }
-  const water = (u, v) => view.folk?.lot('caracalla') && ((view.folk.lot('caracalla').extra = (put, ring) => {
+  const water = (u, v) => view.folk?.lot(H.id) && ((view.folk.lot(H.id).extra = (put, ring) => {
     if (!swim?.wet) return
     const n = swim.k > 0.4 ? 3 : 2
-    for (let i = 0; i < n; i++) { const f = (t * 0.6 + i / n) % 1; ring(u, POOL.y + 0.03, v, 1 + 2.6 * f, 0.42 * (1 - f)) }
+    for (let i = 0; i < n; i++) { const f = (t * 0.6 + i / n) % 1; ring(u, W.y + 0.03, v, 1 + 2.6 * f, 0.42 * (1 - f)) }
   }))
 
   // Beside the water, on its own floor: near enough to step in.
-  const bySide = () => { const [u, v] = uv(); return !view.region && !inPool(u, v, 0) && abs(u) < D.pool.x + 3.4 && v > POOL.z0 && v < D.pool.z1 + 3.2 }
+  const bySide = () => { const [u, v] = uv(), [a, from, to] = H.bathing.side; return !view.region && !inPool(u, v, 0) && abs(u) < a && v > from && v < to }
+  // Over the stone rim on his way in and out: up onto it, a pace before the water.
+  const onRim = (u, v) => W.rim * max(0, min(1, (0.95 - max(W.x0 - u, u - W.x1, W.z0 - v, v - W.z1)) / 0.35))
   function frame(dt) {
     t += dt
+    if (!swim && !game && !lent && !loading) pick()
     const [u, v] = uv()
     label.hidden = true
+    if (down && !swim) p.lift = down = down > 0 ? max(0, down - 2.4 * dt) : 0
     if (game) return game.frame(min(dt, 0.1))
     if (swim) {
-      const wet = inPool(u, v), far = hypot(p.x - swim.edge.x, p.z - swim.edge.z) > 45 || view.region
+      const wet = inPool(u, v), far = hypot(p.x - swim.edge.x, p.z - swim.edge.z) > H.bathing.far || view.region
       if (wet) {
         swim.wet = true
         swim.left = 0
@@ -162,12 +172,12 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
         document.body.classList.add('swimming')
         if (view.hero.pose !== stroke) view.hero.pose = stroke
         // Down the steps and in: he wades as far as his chest, and only then lies down to swim. Out the same way: up on his feet first.
-        const edge = min(u - POOL.x0, POOL.x1 - u, D.pool.z1 - v), deep = max(0, min(1, edge / 1.3))
+        const edge = min(u - W.x0, W.x1 - u, W.z1 - v, W.wall ? Infinity : v - W.z0), deep = max(0, min(1, edge / 1.3))
         swim.k = min(swim.k, max(0, min(1, (edge - 1) / 0.9)))
-        p.lift = -deep * (1.26 * (1 - swim.k) + 0.14 * swim.k)
+        p.lift = -deep * (1.26 * (1 - swim.k) + 0.14 * swim.k) + (W.rim ? W.rim + (W.face - W.rim) * deep : 0)
         water(u, v)
       } else {
-        p.lift = 0
+        p.lift = W.rim ? (p.lift || 0) + max(-2.4 * dt, min(2.4 * dt, onRim(u, v) - (p.lift || 0))) : 0
         if (view.hero.pose === stroke) view.hero.pose = null
         document.body.classList.remove('swimming')
         swim.left += dt
@@ -177,7 +187,7 @@ body.bathGame :is(header,nav,#dock,#radar,#expand,#resize,#trail,#bearing,#place
       }
     }
     // His own clothes again once he has left the water's court.
-    if (lent && !swim && (!inGreat(H, p, 0) || abs(u) > D.pool.x + 6 || v > D.pool.z1 + 5 || patrolling())) (lent = false), view.lend(null)
+    if (lent && !swim && (!inGreat(H, p, 0) || !court(u, v) || patrolling())) (lent = false), view.lend(null)
     if (ctx.busy() || !document.querySelector('#veil').hidden || document.body.classList.contains('opening')) return
     if (swim?.wet) show('out', text.out)
     else if (!swim && !loading) { const k = byGame(); k ? show(k, text[k].door) : bySide() && show('swim', text.swim) }

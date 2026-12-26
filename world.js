@@ -27,7 +27,7 @@ import { stairs, onStair, nearStair } from './stairs.js'
 import { walls as terraceWalls, byWall, closedBy } from './retaining.js'
 import { clearings } from './clearings.js'
 import { moved } from './places-2.js'
-import { yards as workshops } from './shop-yards.js'
+import { yards as workshops, kept } from './shop-yards.js'
 import { placed, turned, YAW } from './city-turn.js'
 import { greats, great, without, greatCells, greatAt, within } from './great.js'
 import { landmarks as buildings, landmark, outside, solidCells, grade, deck } from './landmarks.js'
@@ -1254,11 +1254,15 @@ for (const [x, z, w, d] of solids)
     for (let j = Math.ceil(z - d / 2 - 0.4); j <= z + d / 2 + 0.4; j++) cells[key(i, j)] = 0
 for (const k of turnedCells) cells[k] = 0
 // The yards of the workshops whose people work are open ground (shop-yards.js).
-const working = new Set()
+const working = new Set(), yard = new Set() // (yard: the workshops' own metres; the rest of `working` is ground the crowd leaves free)
 export const atWorkshop = (x, z) => working.has(Math.round(x) * 8192 + Math.round(z)) // (the street's crowd keeps out: art.js crowdGround)
 if (PLAN) for (const [id, open] of Object.entries(workshops)) {
   const o = objects.find((q) => q.kind === id)
-  if (o) for (let u = -14; u <= 14; u++) for (let v = -10; v <= 10; v++) if (open(u, v)) (cells[key(o.x + u, o.z + v)] = 1), working.add((o.x + u) * 8192 + o.z + v)
+  if (o) for (let u = -14; u <= 14; u++) for (let v = -11; v <= 11; v++) if (open(u, v)) (cells[key(o.x + u, o.z + v)] = 1), working.add((o.x + u) * 8192 + o.z + v), yard.add((o.x + u) * 8192 + o.z + v)
+}
+if (PLAN) for (const [id, spots] of Object.entries(kept)) for (const [u, v, r] of spots) {
+  const { x, z } = without(great[id], u, v)
+  for (let i = Math.ceil(x - r); i <= x + r; i++) for (let j = Math.ceil(z - r); j <= z + r; j++) if (Math.hypot(i - x, j - z) <= r) working.add(i * 8192 + j)
 }
 // Closed to walking on the bigger city's hills: the side walls of the stairs, the terrace walls with their caps and the
 // bank behind them, cliffs, and planted or steep ground. Never a cell of a street or a stair.
@@ -1266,7 +1270,7 @@ if (PLAN) {
   const street = (x, z) => [...streetLines.around(x, z, 2)].some((r) => { const t = Math.max(0, Math.min(r.l, (x - r.x) * r.dx + (z - r.z) * r.dz)); return Math.hypot(x - r.x - t * r.dx, z - r.z - t * r.dz) <= r.half })
   // (A great building's own floor stands above the slope under it: Cicero's lookout.)
   const floored = (x, z) => { const o = greatAt(x, z); return !!o && o.height(...within(o, x, z)) !== null }
-  const shut = (x, z) => x >= bounds[0] && x <= bounds[1] && z >= bounds[2] && z <= bounds[3] && cells[key(x, z)] && !street(x, z) && !floored(x, z) && (cells[key(x, z)] = 0)
+  const shut = (x, z) => x >= bounds[0] && x <= bounds[1] && z >= bounds[2] && z <= bounds[3] && cells[key(x, z)] && !street(x, z) && !floored(x, z) && !yard.has(x * 8192 + z) && (cells[key(x, z)] = 0)
   for (const o of stairs) for (const q of o.segs)
     for (let x = Math.floor(Math.min(q.x, q.x + q.dx * q.l) - 4); x <= Math.max(q.x, q.x + q.dx * q.l) + 4; x++)
       for (let z = Math.floor(Math.min(q.z, q.z + q.dz * q.l) - 4); z <= Math.max(q.z, q.z + q.dz * q.l) + 4; z++) {

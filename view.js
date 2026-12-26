@@ -23,7 +23,7 @@ import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds, openTo } from './landmark-view.js'
 import { senators } from './senate.js'
-import { updateGreats, greatsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
+import { updateGreats, greatsReady, roomsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
 relief()
 import * as T from 'three'
 import { readiness } from './ready.js'
@@ -1269,7 +1269,7 @@ export function* createView(canvas, state) {
       b.visible = i !== 2 || !!state.choice
       b.position.y = 0.025 + 0.055 * Math.cos(t * 1.6 + i)
       b.rotation.z = 0.045 * Math.sin(t + i)
-      b.rotation.y = i === 0 ? 0.38 + 0.05 * Math.sin(t * 0.4) : 0.08
+      b.rotation.y = b.userData.yaw + (i ? 0 : 0.05 * Math.sin(t * 0.4))
     }
     if (vista && (path.length || fight || enemy)) {
       vista = null
@@ -2214,6 +2214,7 @@ export function* createView(canvas, state) {
     racing, // chariot race hook
     // After a jump: true once the place is fit to be seen (stream.js, or laying.js alone).
     approach: (at, ms = 10) => !!region || (stream ? stream.approach(at, ms) : plainly(at, ms)),
+    furnished: (at) => !!region || roomsReady(at), // (asked while frames are drawn, under a card)
     // The ground in sight, laid as part of loading: in steps, and without waiting for what is still being fetched.
     *settle(at) {
       if (region) return
@@ -2399,6 +2400,7 @@ export function* createView(canvas, state) {
     street: housesState, // tests/street-shots.js
     greats: greatState,
     arenaCrowd: (knobs) => setCrowd('colosseum', knobs), // { full, cheer }, each 0 to 1
+    fillSeats: (id, full = greats[id]?.ordinary ?? greats[id]?.plan.crowd?.ordinary) => setCrowd(id, { full }), // a full house for a story, and back to an ordinary day
     landmarks: landmarkState, // tests/landmark-shots.js
     get overhead() {
       return range > 65

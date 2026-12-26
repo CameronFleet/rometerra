@@ -2283,7 +2283,7 @@ document.body.append(crossCard)
 const painted = () => new Promise((done) => (requestAnimationFrame(() => setTimeout(done)), setTimeout(done, 500)))
 // to: a region id, or 'rome'. at: where he stands afterwards (default: the landing).
 // card: { line, hold (ms it stays up at least), quiet (the caller says what went wrong) }.
-async function cross(to, at, { name, line, hold = 0, quiet = false } = {}) {
+async function cross(to, at, { name, line, hold = 0, quiet = false, furnished = false } = {}) {
   const def = to === 'rome' ? null : regions[to]
   const from = regionOf(p)
   if (crossing || def === undefined || (view.region === def && !at)) return false
@@ -2325,6 +2325,8 @@ async function cross(to, at, { name, line, hold = 0, quiet = false } = {}) {
   crossing = false
   stories?.arrive()
   await painted()
+  // The great halls are fetched while the city runs: the card stays until the one he stands in is whole, six seconds at most.
+  if (ok && furnished) for (const end = performance.now() + 6000, n = { frames: 0 }; performance.now() < end && (n.frames++ < 4 || !view.furnished(p)); ) await painted()
   crossCard.hidden = true
   if (stranded) playing && outOfReach()
   else if (!ok && !quiet) notify('No barge is running · Try again when you have a connection')
@@ -4130,7 +4132,7 @@ $('#begin').onclick = () => {
         if (!steps?.length || crossing || about.riding) return false
         // (A straight leg can be long: the spot lies on it, at most seven steps from its end.)
         const b = steps.at(-1), a = steps.at(-2) || p, d = Math.hypot(a.x - b.x, a.z - b.z), k = Math.min(1, 7 / (d || 1))
-        return cross(regionOf(p)?.id || 'rome', { x: b.x + (a.x - b.x) * k, z: b.z + (a.z - b.z) * k }, { name, line, hold: 700, quiet: true })
+        return cross(regionOf(p)?.id || 'rome', { x: b.x + (a.x - b.x) * k, z: b.z + (a.z - b.z) * k }, { name, line, hold: 700, quiet: true, furnished: true })
       },
       exitOpening: () => announce(true),
       source() {

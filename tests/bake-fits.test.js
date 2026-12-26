@@ -19,6 +19,6 @@ test('every baked piece is still the one that is built under its number', { skip
   // (nor are the standing figures that a building's living people took the place of: art.js keeps their numbers free, and nothing else may have one)
   const gone = pieces.filter((p) => freed.some(([a, b]) => p.n >= a && p.n < b) && !got.has(p.n))
   const off = pieces.filter((p) => !kits.includes(p) && !gone.includes(p) && got.get(p.n) !== p.built).map((p) => `${p.n}: ${p.built} corners baked, ${got.get(p.n)} built`)
-  console.log(got.size, 'pieces built,', pieces.length, 'baked,', kits.length, 'of them drawn by kits now,', gone.length, 'figures gone', JSON.stringify(freed), '—', off.length, 'do not fit')
+  console.log(got.size, 'pieces built,', pieces.length, 'baked,', kits.length, 'of them drawn by kits now,', gone.length, 'figures gone', '—', off.length, 'do not fit')
   assert.deepEqual(off, [])
 })

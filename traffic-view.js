@@ -113,6 +113,7 @@ function shoulderJar(a) {
   const jar = batch(a.body, 0.55, 1.43, 0.03)
   jar.rotation.z = -0.6
 }
+const { quad, tri, loft, wheel } = kit
 export function beast(ox) {
   // Local +Z is forward. The yoke travels with the cart, the pad with the mule.
   const coat = ox ? 0xd8c7a6 : 0x87654d
@@ -120,29 +121,33 @@ export function beast(ox) {
     built(() => {
       const nod = (pose % 2 ? 1 : -1) * (ox ? 0.018 : 0.035)
       if (ox) {
-        rock(0, 1.05, 0, 0.54, 0.55, 1.03, coat)
-        cyl(0, 1.12, 0.74, 0.37, 0.78, coat, 6, 0.79, 0, 0, 1.72)
-        cyl(0, 1 + nod, 1.14, 0.31, 0.6, coat, 6, 0.67, 0, 0, 2.22)
-        box(0, 0.79 + nod, 1.41, 0.38, 0.22, 0.23, shadow, 0, 0, 0.2)
-        box(0, 1.09 + nod, 1.21, 0.53, 0.06, 0.07, dark)
-        for (const side of [-1, 1])
-          cyl(side * 0.33, 1.35 + nod, 1.04, 0.095, 0.4, ivory, 3, 0.17, -side * 1.04)
-      } else {
-        rock(0, 1.04, 0, 0.38, 0.41, 0.78, coat)
-        cyl(0, 1.32, 0.59, 0.27, 0.7, coat, 6, 0.62, 0, 0, 0.58)
-        box(0, 1.46, 0.45, 0.115, 0.62, 0.16, dark, 0, 0, 0.58)
-        rock(0, 1.59 + nod, 0.91, 0.235, 0.285, 0.34, coat)
-        box(0, 1.46 + nod, 1.16, 0.31, 0.24, 0.26, 0xc6ac89, 0, 0, 0.38)
-        box(0, 1.65 + nod, 1, 0.435, 0.06, 0.07, dark)
-        for (const side of [-1, 1])
-          cyl(side * 0.145, 1.97 + nod, 0.82, 0.085, 0.49, coat, 5, 0.38, -side * 0.26, 0, -0.16)
-        // Pad across the withers, shaft loops and a breast strap below the neck.
-        box(0, 1.38, 0, 0.66, 0.12, 0.46, wine)
+        loft([[1.13, -1.12, 0.1, 0.13], [1.13, -1.06, 0.25, 0.28], [1.1, -0.93, 0.38, 0.41], [1.07, -0.7, 0.46, 0.46], [1.05, -0.4, 0.49, 0.48], [1.03, 0.2, 0.5, 0.5], [1.05, 0.62, 0.43, 0.45], [1.08, 0.88, 0.31, 0.37], [1.1 + nod / 2, 1.08, 0.23, 0.29]], coat)
+        loft([[1.13 + nod, 1.02, 0.2, 0.2, -0.4], [1.12 + nod, 1.2, 0.215, 0.2, -0.5], [0.96 + nod, 1.4, 0.155, 0.16, -0.6], [0.84 + nod, 1.5, 0.15, 0.13, -0.5], [0.79 + nod, 1.57, 0.13, 0.1, -0.4]], [coat, coat, 0xc3ad88, 0x8d6a55, 0x7a5a48])
+        tri([0, 0.86, 0.72], [0, 0.98, 1.16], [0, 0.6, 0.86], 0xc3ad88), tri([0, 0.98, 1.16], [0, 0.86, 0.72], [0, 0.6, 0.86], 0xc3ad88) // the loose skin under the neck
         for (const side of [-1, 1]) {
-          box(side * 0.4, 1.23, 0, 0.09, 0.47, 0.15, wood, side * 0.54)
-          box(side * 0.4, 1.13, 0.62, 0.06, 0.12, 0.47, dark, 0, -side * 0.48)
+          cyl(side * 0.3, 1.33 + nod, 1.12, 0.07, 0.28, ivory, 5, 0.75, -side * 1.15)
+          cyl(side * 0.47, 1.5 + nod, 1.14, 0.052, 0.28, ivory, 5, 0.15, -side * 0.35)
+          cyl(side * 0.32, 1.17 + nod, 1.06, 0.075, 0.26, 0xc3ad88, 4, 0.3, -side * 1.75)
+          box(side * 0.185, 1.08 + nod, 1.31, 0.03, 0.06, 0.07, dark)
+          box(side * 0.06, 0.8 + nod, 1.61, 0.035, 0.035, 0.03, dark)
         }
-        box(0, 1.13, 0.81, 0.61, 0.12, 0.07, dark)
+      } else {
+        loft([[1.12, -0.8, 0.14, 0.17], [1.08, -0.7, 0.28, 0.32], [1.03, -0.28, 0.35, 0.37], [1.04, 0.2, 0.34, 0.38], [1.1, 0.52, 0.27, 0.35], [1.26, 0.7, 0.17, 0.27, 0.7], [1.5 + nod / 2, 0.82, 0.13, 0.2, 0.9], [1.66 + nod, 0.88, 0.11, 0.14, 1]], coat)
+        loft([[1.68 + nod, 0.78, 0.09, 0.09], [1.67 + nod, 0.88, 0.135, 0.15, -0.3], [1.56 + nod, 1.06, 0.115, 0.13, -0.5], [1.43 + nod, 1.22, 0.095, 0.1, -0.5], [1.38 + nod, 1.29, 0.075, 0.075, -0.4]], [coat, coat, 0xa5876a, 0xc6ac89])
+        for (let k = 0; k < 4; k++) box(0, 1.42 + k * 0.105 + nod * (k / 3), 0.5 + k * 0.075, 0.05, 0.17, 0.12, dark, 0, 0, 0.62) // the clipped mane
+        for (const side of [-1, 1]) {
+          cyl(side * 0.1, 1.93 + nod, 0.8, 0.055, 0.36, coat, 5, 0.3, -side * 0.24, 0, -0.16)
+          box(side * 0.122, 1.68 + nod, 0.98, 0.025, 0.045, 0.06, dark)
+          box(side * 0.11, 1.55 + nod, 1.1, 0.02, 0.17, 0.035, wine, 0, 0, -0.6)
+        }
+        box(0, 1.57 + nod, 1.15, 0.24, 0.035, 0.05, wine, 0, 0, -0.6)
+        // Pad across the withers, shaft loops and a breast strap below the neck.
+        for (const [x, y, r] of [[0, 1.42, 0], [-0.21, 1.36, 0.6], [0.21, 1.36, -0.6]]) box(x, y, 0, 0.25, 0.09, 0.5, wine, r)
+        for (const side of [-1, 1]) {
+          box(side * 0.36, 1.18, 0, 0.05, 0.36, 0.11, wood, side * 0.2)
+          box(side * 0.33, 1.13, 0.4, 0.035, 0.09, 0.62, dark, 0, -side * 0.22)
+        }
+        box(0, 1.13, 0.73, 0.5, 0.09, 0.05, dark)
       }
       // Left hind, left fore, right hind, right fore.
       for (let leg = 0; leg < 4; leg++) {
@@ -166,6 +171,95 @@ export function beast(ox) {
       }
     }),
   )
+}
+
+// What rolls and what is carried, each as one shape; the origin is on the ground under the bed (wheels: their hub).
+export function vehicles() {
+  const pale = 0xa3784a, rope = 0xc9a868, iron = 0x4a4540, sides = [-1, 1]
+  return {
+    plaustrum: built(() => { // the ox wagon with squared tufa for a temple (exempt from the day ban)
+      for (let i = 0; i < 5; i++) box((i - 2) * 0.35, 1.02, 0, 0.335, 0.11, 3, i % 2 ? wood : 0x8a4a30)
+      for (const z of [-1.15, 0, 1.15]) box(0, 0.92, z, 1.86, 0.11, 0.13, 0x6f3a22)
+      for (const s of sides) {
+        for (const z of [-1.4, -0.5, 0.5, 1.4]) box(s * 0.88, 1.27, z, 0.07, 0.56, 0.09, 0x6f3a22)
+        for (const y of [1.24, 1.44]) box(s * 0.84, y, 0, 0.05, 0.12, 2.96, pale)
+      }
+      box(0, 0.75, 0, 2, 0.24, 0.2, wood)
+      // The cart origin is 1.2 m aft of the agent. Meet the necks at +2.36.
+      box(0, 1.215, 2.48, 0.13, 0.13, 2.24, wood, 0, 0, -0.2)
+      for (const s of sides) { // the yoke arches over each neck
+        box(s * 0.5, 1.5, 3.56, 0.62, 0.12, 0.16, wood)
+        box(s * 0.87, 1.43, 3.56, 0.22, 0.12, 0.16, wood, -s * 0.5)
+        for (const x of [0.24, 0.78]) box(s * x, 1.22, 3.56, 0.05, 0.5, 0.07, dark)
+      }
+      box(0, 1.44, 3.56, 0.42, 0.13, 0.17, wood)
+      box(0, 1.44, 3.5, 0.2, 0.17, 0.24, rope)
+      for (const [x, y, z, w, d, c] of [[-0.4, 1.36, -0.75, 0.72, 0.95, 0xc9b48a], [0.4, 1.36, -0.72, 0.7, 0.9, 0xbfa97e], [0, 1.36, 0.6, 1.1, 0.86, 0xd0bc94], [-0.06, 1.88, -0.7, 0.86, 0.76, 0xc4af85]]) {
+        box(x, y, z, w, 0.52, d, c)
+        box(x, y + 0.02, z + d / 2 + 0.03, 0.16, 0.14, 0.08, c) // the knob it was lifted by
+      }
+      for (const z of [-0.95, -0.45]) { box(0, 2.16, z, 0.96, 0.035, 0.05, rope); for (const s of sides) box(s * 0.66, 1.77, z, 0.035, 0.94, 0.05, rope, s * 0.52) }
+      box(0, 1.64, 0.6, 1.2, 0.035, 0.05, rope)
+      for (const s of sides) box(s * 0.7, 1.42, 0.6, 0.035, 0.5, 0.05, rope, s * 0.45)
+    }),
+    carrus: built(() => { // the mule cart: grain, oil and a cage of hens
+      for (let i = 0; i < 4; i++) box((i - 1.5) * 0.36, 0.96, 0, 0.345, 0.1, 2.4, i % 2 ? wood : 0x8a4a30)
+      for (const s of sides) {
+        for (const y of [1.13, 1.35]) box(s * 0.7, y, 0, 0.05, 0.13, 2.4, y > 1.2 ? 0xc98a2c : brick)
+        for (const z of [-1.12, -0.38, 0.38, 1.12]) box(s * 0.735, 1.22, z, 0.05, 0.5, 0.08, wood)
+        box(s * 0.5, 1.15, 2.2, 0.07, 0.08, 2.2, wood) // shafts
+      }
+      for (const z of [-1.18, 1.18]) box(0, 1.2, z, 1.4, 0.3, 0.05, brick)
+      box(0, 0.67, 0, 1.7, 0.26, 0.17, wood)
+      for (const [x, y, z, a, c] of [[-0.34, 1.23, 0.78, 0.1, 0xd9c08d], [0.33, 1.23, 0.74, -0.2, 0xcdb27e], [0, 1.56, 0.74, 0.7, 0xe0ca9a]]) { rock(x, y, z, 0.35, 0.25, 0.36, c, 0, a); box(x, y + 0.23, z, 0.12, 0.1, 0.12, rope, 0, a) }
+      for (const x of [-0.42, 0, 0.42]) { cyl(x, 1.24, 0.12, 0.09, 0.46, brick, 7, 2); cyl(x, 1.56, 0.12, 0.18, 0.18, 0xd08a5a, 7, 0.4); cyl(x, 1.73, 0.12, 0.07, 0.17, brick, 7, 1.25) }
+      box(0, 1.05, -0.68, 1.1, 0.06, 0.74, pale) // the cage
+      box(0, 1.55, -0.68, 1.1, 0.05, 0.74, pale)
+      for (let k = 0; k < 6; k++) for (const s of sides) box((k - 2.5) * 0.205, 1.3, -0.68 + s * 0.34, 0.03, 0.46, 0.03, rope)
+      for (const s of sides) for (const z of [-0.86, -0.68, -0.5]) box(s * 0.52, 1.3, z, 0.03, 0.46, 0.03, rope)
+      for (const [x, z, c] of [[-0.28, -0.7, 0xb5653f], [0.22, -0.62, ivory]]) { rock(x, 1.22, z, 0.17, 0.13, 0.13, c); rock(x + 0.13, 1.36, z, 0.065, 0.08, 0.06, c); box(x + 0.13, 1.45, z, 0.06, 0.05, 0.02, 0xc23a28) }
+    }),
+    handcart: built(() => { // pushed by its handles: greens, a jar, a sack
+      for (let i = 0; i < 3; i++) box((i - 1) * 0.315, 0.63, 0.1, 0.3, 0.07, 1.3, i % 2 ? pale : wood)
+      for (const s of sides) {
+        box(s * 0.46, 0.79, 0.1, 0.05, 0.22, 1.3, wood)
+        box(s * 0.43, 0.76, -0.88, 0.055, 0.055, 0.84, pale, 0, 0, 0.14)
+      }
+      for (const z of [-0.53, 0.73]) box(0, 0.79, z, 0.9, 0.22, 0.05, wood)
+      box(0, 0.44, 0.05, 1.1, 0.12, 0.12, wood)
+      for (let k = 0; k < 7; k++) rock((k % 4) * 0.2 - 0.3 + (k > 3 ? 0.1 : 0), 0.78 + (k > 3 ? 0.13 : 0), 0.52 - (k % 2) * 0.14, 0.13, 0.12, 0.13, [0x7f9a48, 0x6a8a3c, 0x94ad5a][k % 3])
+      cyl(-0.22, 0.8, -0.08, 0.1, 0.28, brick, 7, 1.7); cyl(-0.22, 1.01, -0.08, 0.17, 0.14, 0xd08a5a, 7, 0.45); cyl(-0.22, 1.12, -0.08, 0.075, 0.09, brick, 7, 1.3)
+      rock(0.2, 0.8, -0.12, 0.23, 0.17, 0.25, 0xc2a36d, 0, 0.3); box(0.2, 0.96, -0.12, 0.09, 0.09, 0.09, rope)
+      rock(0.02, 0.75, -0.4, 0.15, 0.1, 0.1, 0xb0563f)
+    }),
+    litter: built(() => { // curtains half drawn, a fringe along the roof
+      box(0, 1.25, 0, 0.92, 0.1, 1.84, wood)
+      box(0, 1.33, 0, 0.98, 0.05, 1.9, gold)
+      box(0, 1.4, 0, 0.8, 0.12, 1.66, ivory)
+      box(0, 1.54, -0.68, 0.7, 0.24, 0.24, 0x7a3560, 0, 0, 0.3) // cushions
+      for (const sx of [-0.43, 0.43]) for (const sz of [-0.85, 0.85]) { box(sx, 1.7, sz, 0.055, 0.7, 0.055, wood); cyl(sx, 2.21, sz, 0.05, 0.12, gold, 5, 0.1) }
+      box(0, 2.07, 0, 1.02, 0.06, 1.95, gold)
+      for (const s of sides) quad([s * 0.51, 2.1, 0.97 * s], [s * 0.51, 2.1, -0.97 * s], [0, 2.3, -0.6 * s], [0, 2.3, 0.6 * s], wine)
+      for (const s of sides) tri([-0.51 * s, 2.1, 0.97 * s], [0.51 * s, 2.1, 0.97 * s], [0, 2.3, 0.6 * s], 0x8f2430)
+      for (const s of sides) {
+        for (let k = 0; k < 9; k++) box(s * 0.505, 2, (k - 4) * 0.21, 0.025, 0.11, 0.19, k % 2 ? gold : wine)
+        for (const e of sides) for (let k = 0; k < 4; k++) box(s * (0.455 + (k % 2) * 0.03), 1.67, e * (0.8 - k * 0.1), 0.05, 0.62, 0.1, k % 2 ? 0x8f2430 : wine)
+        box(s * 0.49, 1.26, 0, 0.08, 0.08, 3.94, wood)
+        for (const e of sides) box(s * 0.49, 1.26, e * 1.95, 0.11, 0.11, 0.1, gold)
+      }
+      for (let k = 0; k < 5; k++) for (const e of sides) box((k - 2) * 0.2, 2, e * 0.965, 0.18, 0.11, 0.025, k % 2 ? gold : wine)
+      for (let k = 0; k < 6; k++) box((k - 2.5) * 0.145, 1.67, -0.87 - (k % 2) * 0.02, 0.145, 0.62, 0.03, k % 2 ? 0x8f2430 : wine)
+    }),
+    disc: built(() => { // solid: three boards held by two battens
+      cyl(0, 0, 0, 0.62, 0.13, iron, 14, 1, pi / 2)
+      cyl(0, 0, 0, 0.585, 0.15, wood, 14, 1, pi / 2)
+      for (const y of [-0.21, 0.21]) box(0, y, 0, 0.155, 0.025, 1.05, shadow)
+      for (const z of [-0.27, 0.27]) box(0, 0, z, 0.19, 0.92, 0.1, 0x8a4a30)
+      cyl(0, 0, 0, 0.15, 0.3, dark, 8, 0.9, pi / 2)
+    }),
+    spoke: built(() => wheel(0.5, 0.045, 8, 0.085, 0.1)),
+    small: built(() => wheel(0.32, 0.035, 6, 0.06, 0.065)),
+  }
 }
 
 export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
@@ -210,89 +304,8 @@ export function trafficView(scene, { phone = innerWidth < 720 } = {}) {
     mule = beast(false)
   ox.forEach((g, i) => pool('ox:' + i, g, W * 2))
   mule.forEach((g, i) => pool('mule:' + i, g, W * 2))
-  pool(
-    'plaustrum',
-    built(() => {
-      box(0, 1.0, 0, 1.75, 0.16, 3.0, wood)
-      for (const s of [-1, 1]) box(s * 0.85, 1.32, 0, 0.1, 0.5, 3.0, 0x6f3a22)
-      box(0, 0.75, 0, 2, 0.36, 0.22, wood)
-      // The cart origin is 1.2 m aft of the agent. Meet the necks at +2.36.
-      box(0, 1.215, 2.48, 0.14, 0.13, 2.24, wood, 0, 0, -0.2)
-      box(0, 1.43, 3.56, 1.98, 0.16, 0.22, wood)
-      for (const s of [-1, 1]) box(s * 0.88, 1.2, 3.56, 0.09, 0.54, 0.12, dark)
-      // Load: squared tufa blocks for a temple (exempt from the day ban).
-      for (const [x, z] of [[-0.4, -0.7], [0.4, -0.7], [0, 0.6]]) box(x, 1.38, z, 0.7, 0.6, 0.9, 0xc9b48a)
-    }),
-    W,
-  )
-  pool(
-    'carrus',
-    built(() => {
-      box(0, 0.95, 0, 1.45, 0.14, 2.4, wood)
-      for (const s of [-1, 1]) box(s * 0.7, 1.2, 0, 0.08, 0.38, 2.4, brick)
-      for (const s of [-1, 1]) box(s * 0.5, 1.15, 2.2, 0.07, 0.08, 2.2, wood) // shafts
-      box(0, 0.67, 0, 1.7, 0.44, 0.19, wood)
-      for (const x of [-0.33, 0.33])
-        for (const z of [-0.77, 0.74]) rock(x, 1.25, z, 0.35, 0.28, 0.4, 0xd9c08d)
-      // A squat storage jar between the two rows of grain sacks.
-      cyl(0, 1.19, 0, 0.21, 0.34, brick, 8, 1.55)
-      cyl(0, 1.47, 0, 0.325, 0.22, brick, 8, 0.62)
-      cyl(0, 1.61, 0, 0.24, 0.06, shadow, 8)
-    }),
-    W,
-  )
-  pool(
-    'handcart',
-    built(() => {
-      box(0, 0.62, 0.1, 0.95, 0.1, 1.3, wood)
-      for (const s of [-1, 1]) {
-        box(s * 0.46, 0.78, 0.1, 0.06, 0.26, 1.3, wood)
-        box(s * 0.43, 0.76, -0.88, 0.06, 0.06, 0.84, wood, 0, 0, 0.14)
-      }
-      box(0, 0.44, 0.05, 1.1, 0.29, 0.15, wood)
-      for (const x of [-0.24, 0.24]) vase(x, 0.66, 0.2, 0.22)
-      rock(0, 0.85, 0.55, 0.28, 0.22, 0.25, 0xc2a36d)
-    }),
-    W,
-  )
-  pool(
-    'litter',
-    built(() => {
-      box(0, 1.25, 0, 0.9, 0.12, 1.8, wood)
-      box(0, 1.55, 0, 0.92, 0.5, 1.8, wine)
-      box(0, 2.0, 0, 1.02, 0.08, 1.95, gold)
-      for (const sx of [-0.44, 0.44]) for (const sz of [-0.86, 0.86]) box(sx, 1.68, sz, 0.06, 0.62, 0.06, wood)
-      for (const s of [-1, 1]) box(s * 0.49, 1.26, 0, 0.09, 0.09, 3.94, wood)
-      for (const s of [-1, 1]) box(s * 0.47, 1.6, 0, 0.03, 0.46, 1.4, ivory)
-    }),
-    W,
-  )
-  pool(
-    'disc',
-    built(() => {
-      cyl(0, 0, 0, 0.62, 0.16, wood, 12, 1, pi / 2)
-      cyl(0, 0, 0, 0.2, 0.2, dark, 8, 1, pi / 2)
-      box(0, 0, 0, 0.18, 1.1, 0.12, shadow)
-    }),
-    W * 2,
-  )
-  pool(
-    'spoke',
-    built(() => {
-      cyl(0, 0, 0, 0.5, 0.1, dark, 14, 1, pi / 2)
-      cyl(0, 0, 0, 0.44, 0.12, wood, 14, 1, pi / 2)
-      for (let j = 0; j < 4; j++) box(0, 0, 0, 0.13, 0.08, 0.86, trim, 0, 0, (j * pi) / 4)
-    }),
-    W * 2,
-  )
-  pool(
-    'small',
-    built(() => {
-      cyl(0, 0, 0, 0.32, 0.08, wood, 10, 1, pi / 2)
-      for (let j = 0; j < 2; j++) box(0, 0, 0, 0.1, 0.06, 0.58, trim, 0, 0, (j * pi) / 2)
-    }),
-    W * 2,
-  )
+  const parts = vehicles()
+  for (const k in parts) pool(k, parts[k], ['disc', 'spoke', 'small'].includes(k) ? W * 2 : W)
   // Berners: one pool per baked pose, shared by the roaming dogs and the cart dogs.
   const pack = roamers({ open: (x, z) => walkable(Math.round(x), Math.round(z)) && !shopAt({ x, z }) && !quiet(x, z), avoid: avoidList(sites, places) })
   const dogCap = pack.dogs.length + W

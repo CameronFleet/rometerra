@@ -58,7 +58,7 @@ export function runtime(host, stories, switches = {}) {
   const place = (spec, key) => {
     const at = spec.places[key]
     if (!Number.isFinite(at?.x) || !Number.isFinite(at?.z)) throw Error('No street position for ' + key)
-    return { ...nearest(at), name: at.name || spec.name, radius: at.radius ?? 1.5 }
+    return { ...nearest(at), name: at.name || spec.name, radius: at.radius ?? 1.5, ...(at.house && { house: at.house }) }
   }
   let opening = s.intro !== undefined
   for (const spec of stories) {
@@ -199,6 +199,7 @@ export function runtime(host, stories, switches = {}) {
     visit = pending = film = shot = null
     if (old && finished(s, old.contact.spec.id)) old.contact.g.visible = false
     if (old?.contact.g.visible && !pins.includes(old.contact.pin)) pins.push(old.contact.pin)
+    if (old?.at.house) guard(old, () => view.fillSeats?.(old.at.house[0]))
     old?.people?.clear()
     guard(old, () => old?.clear?.())
     guard(old, () => old?.world?.leave?.())
@@ -294,6 +295,7 @@ export function runtime(host, stories, switches = {}) {
       step.type === 'choose' && step.menu === true || v.verb === 'Leave'
     // Keep the last touch clear even after the tracker changes to Go.
     if (movingOn && !near(at)) v.walkFrom = { x: p.x, z: p.z }
+    if (at.house) guard(v, () => view.fillSeats?.(...at.house)) // [building, how full]: this scene needs its audience
     // The real goal remains available to leg() and the barge on either bank.
     // Build its world only after the right scenery has arrived.
     if (!local(at)) return hud()

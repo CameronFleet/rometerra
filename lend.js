@@ -9,6 +9,7 @@
 //   text      { kind: [title, note], done: { kind: line } }
 //   jobs(kit) { kind: { start(c), step(c, dt), props(c, put), end(c), scene(put, q, th, c), moves } }; scene: what lies there, each
 //             frame, c: he, if he is at it; moves: true: only where the people move too, so not with less motion. kit: see `kit`.
+//             button: the text of its own button instead of `stop`; tap(c, kind) -> true: what a press of it does
 import { walkable, nearest } from './world.js'
 import { busy } from './presence.js'
 import { lowMiddle } from './great.js'
@@ -16,12 +17,20 @@ import { seat, living } from './living.js'
 import { text as words } from './quests/text-living.js'
 import * as quay from './lend-quay.js'
 import * as shops from './lend-shops.js'
+import * as forum from './lend-forum.js'
+import * as baths from './lend-baths.js'
+import * as walks from './lend-walks.js'
+import * as games from './lend-games.js'
+import * as halls from './lend-halls.js'
+import * as fora from './lend-fora.js'
+import * as trade from './lend-trade.js'
+import * as homes from './lend-homes.js'
 
 const { sin, cos, abs, min, max, hypot, atan2, acos, asin, sqrt, floor, round, PI } = Math
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v)), ease = (v) => { const t = clamp(v); return t * t * (3 - 2 * t) }, mix = (a, b, k) => a + (b - a) * k, wrap = (a) => atan2(sin(a), cos(a))
 const FLOOR = 0.16 // the floor of these lots, and how high his soles stand on common ground (view.js):
 const SOLE = 0.09
-const MORE = [quay, shops], text = Object.assign({}, words, ...MORE.map((m) => m.text), { done: Object.assign({}, words.done, ...MORE.map((m) => m.text.done)) })
+const MORE = [quay, shops, forum, baths, walks, games, halls, fora, trade, homes], text = Object.assign({}, words, ...MORE.map((m) => m.text), { done: Object.assign({}, words.done, ...MORE.map((m) => m.text.done)), halt: Object.assign({}, words.halt, ...MORE.map((m) => m.text.halt)) })
 const plan = Object.fromEntries(living.map((o) => [o.id, { id: o.id, x: o.x, z: o.z, yaw: o.yaw || 0, c: cos(o.yaw || 0), s: sin(o.yaw || 0), r: o.reach - 1 }]))
 const all = Object.values(plan)
 export const within = (o, x, z) => [(x - o.x) * o.c - (z - o.z) * o.s, (x - o.x) * o.s + (z - o.z) * o.c]
@@ -71,7 +80,7 @@ export const stations = [
   ...Object.entries(SEATS).flatMap(([lot, list]) => list.map((at) => { const q = seat(lot, 0, at), back = 0.08, c = cos(q.yaw), n = sin(q.yaw), u = q.x + n * 0.85, v = q.z + c * 0.85; return { id: `sit-${lot}-${at}`, kind: 'sit', lot, u, v, yaw: q.yaw, lens: at > 0.6 ? -1 : 1, on: { u: q.x + n * back, v: q.z + c * back, y: q.y }, near: (a, b) => hypot(a - u, b - v) < 4 } })),
   ...MORE.flatMap((m) => m.stations),
 ]
-export const lookFrom = { caulk: [-2, 0.3, 7], windlass: [2.2, 0.5, 13, 0.15], sort: [-1.95, 0.42, 10.5], vote: [-2.35, 0.34, 11], cast: [-2.2, 0.08, 11.5], sit: [-2.65, 0.5, 8], balbus: [-2.85, 0.74, 8.5, -0.1], ...quay.lookFrom, ...shops.lookFrom } // the lens: turned from the way he looks (minus: on his right), tilt, distance, and how far the picture moves up
+export const lookFrom = { caulk: [-2, 0.3, 7], windlass: [2.2, 0.5, 13, 0.15], sort: [-1.95, 0.42, 10.5], vote: [-2.35, 0.34, 11], cast: [-2.2, 0.08, 11.5], sit: [-2.65, 0.5, 8], balbus: [-2.85, 0.74, 8.5, -0.1], ...Object.assign({}, ...MORE.map((m) => m.lookFrom)) } // the lens: turned from the way he looks (minus: on his right), tilt, distance, and how far the picture moves up
 
 export function lendStage(ctx) {
   const { p, view } = ctx
@@ -90,15 +99,15 @@ export function lendStage(ctx) {
   document.head.append(style)
   label.addEventListener('click', (e) => (e.stopPropagation(), act(label.dataset.for)))
   const show = (kind) => {
-    const [title, note] = text[kind]
-    if (label.dataset.for !== kind) (label.dataset.for = kind), (label.innerHTML = '<b></b><small></small>'), (label.firstChild.textContent = title), (label.lastChild.textContent = note)
+    const title = text[kind][0], note = (cur && (kind === 'stop' || kind === 'leave') && text.halt[cur.kind]) || text[kind][1]
+    if (label.dataset.for !== kind || label.lastChild.textContent !== note) (label.dataset.for = kind), (label.innerHTML = '<b></b><small></small>'), (label.firstChild.textContent = title), (label.lastChild.textContent = note)
     label.hidden = false
     const y = lowMiddle()[1]
     label.style.transform = innerWidth > 500 ? `translate(${round(innerWidth * 0.62)}px,${y}px)` : `translate(${innerWidth - 12}px,${y}px) translate(-100%)`
   }
 
   // ---- Sounds, made in code on the game's own mixer (audio.js tap): wood on iron, a pawl, a tablet, a pair of hands.
-  const NOISE = { mallet: [700, 0.05, 0.5, 165], pawl: [420, 0.06, 0.35, 95], creak: [310, 0.4, 0.09, 0], tablet: [1500, 0.035, 0.2, 340], clap: [1150, 0.05, 0.42, 0], step: [240, 0.08, 0.2, 80], ...quay.noise, ...shops.noise }
+  const NOISE = { mallet: [700, 0.05, 0.5, 165], pawl: [420, 0.06, 0.35, 95], creak: [310, 0.4, 0.09, 0], tablet: [1500, 0.035, 0.2, 340], clap: [1150, 0.05, 0.42, 0], step: [240, 0.08, 0.2, 80], ...Object.assign({}, ...MORE.map((m) => m.noise)) }
   function noise(kind, loud = 1) {
     const a = ctx.audio?.tap?.()
     if (!a) return
@@ -173,6 +182,7 @@ export function lendStage(ctx) {
   function act(kind) {
     if (kind === 'stop' || kind === 'leave') return leave()
     if (kind === 'clap') return clap()
+    if (cur && JOBS[cur.kind].tap?.(cur, kind)) return // (a button that belongs to the work itself)
     if (cur || ctx.busy()) return
     const q = here(kind)
     if (!q) return

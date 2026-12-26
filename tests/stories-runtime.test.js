@@ -312,6 +312,19 @@ test('the manager’s street trial begins over a live shop offer', async () => {
   assert.ok(shopAt(marketClay.places.stall)?.item)
 })
 
+test('a scene that needs its audience gets a full house, and leaves an ordinary one', async () => {
+  const host = game(), log = [], spec = specs.find(q => q.id === 'reed')
+  const key = 'reed:stall', places = { ...spec.places, [key]: { ...spec.places[key], house: ['theatre', .7] } }
+  host.view.fillSeats = (...a) => log.push(a)
+  const r = runtime(host, [{ ...spec, places }])
+  assert.deepEqual(log, [])
+  assert.ok(r.start('reed'))
+  await r.ready
+  assert.deepEqual(log, [['theatre', .7]])
+  r.dispose()
+  assert.deepEqual(log, [['theatre', .7], ['theatre']])
+})
+
 test('Go cuts across town between two scenes, walks the last steps, and walks it all where it should', async () => {
   const run = async (cuts, { fails = false, off = 300 } = {}) => {
     const spec = { ...specs.find(q => q.id === 'reed'), cuts }, host = game(), log = []
