@@ -4146,6 +4146,8 @@ function* streetLife(scene, lanes) {
         const watching = gathering?.watch(q, a.g.position.x, a.g.position.z)
         if (watching === false) continue
         if (watching) a.g.position.set(watching.x, .067, watching.z)
+        const to = intercept.aside?.(a.g.position.x, a.g.position.z)
+        if (to) a.g.position.set(to.x, .067, to.z)
         dot(a.g.position.x, a.g.position.z)
         if (intercept(a.g.position.x, a.g.position.z)) continue
         a.g.rotation.y = watching?.yaw ?? q.yaw

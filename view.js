@@ -672,6 +672,15 @@ export function* createView(canvas, state) {
   // The person who offered a street mission may be standing between the crews.
   // Step aside along clear paving, then return to the same conversation spot.
   let currentBout = null, gathering = null
+  // Room in the crowd (a street story's fight): { x, z, r }. Nobody vanishes: whoever would walk through goes round it, close
+  // to the edge, and everybody up to twice as far out makes a little way, so that nobody jumps either.
+  let roomy = null
+  const aside = (x, z) => {
+    const d = Math.hypot(x - roomy.x, z - roomy.z)
+    if (d >= roomy.r * 2 || roomy.r < 0.05) return null
+    const k = (roomy.r + d / 2) / Math.max(d, 0.05)
+    return { x: roomy.x + (x - roomy.x) * k, z: roomy.z + (z - roomy.z) * k }
+  }
   // Where someone belongs: their place in world.js, or (M3) someone of a region with none there, where they were put.
   const home = (id, a) => (sites[id] && inWorld(sites[id]) ? sites[id] : (a.home ??= { x: a.g.position.x, z: a.g.position.z }))
   function clearStreet(fight, p) {
@@ -701,7 +710,7 @@ export function* createView(canvas, state) {
   // the boom swings off the line between them, towards the room's open side, looks at the
   // midpoint from a little higher, and stays short enough to keep the eye in the room.
   // Cleared when Lucius moves or leaves the room.
-  let talkShot = null
+  let talkShot = null, parlour = null // parlour: a story's talk under a roof, and the view he had before
   // Blind playtest fix (21 Dec): the same in the street. n: a place or site (or its id); name: who is speaking
   // (none: the person the step is about). Called for each line, so the shot follows the voices; a line of
   // Lucius's or the narrator's keeps the shot. See solveTalk for how the street shot is placed.
@@ -751,7 +760,12 @@ export function* createView(canvas, state) {
     return a
   }
   // Where someone of a place stands now, and whether they are drawn.
+  let story = null // stories/street.js: where the people of a story stand just now, by the name they speak under
   function castNow(at, key) {
+    if (at === 'story') {
+      const q = story?.(key)
+      return q ? { ...q, shown: true } : null
+    }
     const q = castSpot(at, key)
     if (!q) return null
     if (q.look) {
@@ -765,12 +779,24 @@ export function* createView(canvas, state) {
   function frameTalk(n, p = here, name = undefined) {
     const at = idOf(n)
     if (!at) return false
-    const key = name === undefined ? undefined : speakerKey(name)
+    const key = name === undefined ? undefined : at !== 'story' ? speakerKey(name) : name === 'Lucius' || name === 'History' ? null : name
     const same = duo?.at === at && Math.hypot(p.x - duo.px, p.z - duo.pz) < 0.6
+    if (same && at === 'story') return true // (one picture for the whole talk, whoever speaks)
     if (key === null && (same || talkShot)) return true
     for (const q of standInsAt(at)) if (q.near) standNear(q.look, p, at)
     const spot = castNow(at, key ?? undefined) || castNow(at)
     if (!spot) return !same && (duo = null), false
+    if (at === 'story' && hallAt(p)) {
+      // Indoors the usual picture of the two, but the lens glides there, and his own view comes back when they have done.
+      if (parlour) return true
+      const own = [yaw, pitch, zoom]
+      if (frameRoom(spot, p)) {
+        talkShot.at = at
+        parlour = { own, age: 0, seen: false }
+        back = { pos: indoorPose.pos.clone(), quat: indoorPose.quat.clone(), left: 1, room: true }
+      }
+      return true
+    }
     if (hallAt(p)) return (talkShot && talkShot.x === spot.x && talkShot.z === spot.z) || (frameRoom(spot, p) && ((talkShot.at = at), true))
     const sep = Math.hypot(spot.x - p.x, spot.z - p.z)
     if (sep < 0.3 || sep > 24) return false
@@ -849,11 +875,18 @@ export function* createView(canvas, state) {
     return true
   }
   // Ease between two poses, or cut when the way is long, turns far or runs through a wall.
+  // Whether the way to that picture is a jump: too far round, too far off, or through a house.
+  const far = (pose) => camera.quaternion.angleTo(pose.quat) > 1.3 || camera.position.distanceTo(pose.pos ?? pose.eye) > 45 || crosses(blockers, camera.position, pose.pos ?? pose.eye, 0.3)
   function blend(pose, still) {
     const from = { pos: camera.position.clone(), quat: camera.quaternion.clone(), left: 1 }
     const cut = still || from.quat.angleTo(pose.quat) > 1.3 || from.pos.distanceTo(pose.pos) > 45 || crosses(blockers, from.pos, pose.pos, 0.3)
     back = cut ? null : from
     return cut
+  }
+  function endParlour() {
+    ;[yaw, pitch, zoom] = parlour.own
+    parlour = talkShot = null
+    back = { pos: indoorPose.pos.clone(), quat: indoorPose.quat.clone(), left: 1, room: true }
   }
   function endTalk() {
     if (duo?.eye) back = 'pending'
@@ -1071,6 +1104,7 @@ export function* createView(canvas, state) {
     lifted = 0,
     stared = null, // games: the one of the last frame
     aimed = null // games: { yaw, pitch, zoom, fov, quick }: where a bout wants the lens (a turn of his own wins for three seconds)
+  const indoorPose = { pos: new T.Vector3(), quat: new T.Quaternion() } // under a roof, before the picture is shifted for the bars
   const lastPose = { pos: new T.Vector3(), quat: new T.Quaternion() }
   function render(p, path, selected, work, t, dt, target, enemy) {
     here = p
@@ -1094,6 +1128,12 @@ export function* createView(canvas, state) {
         stances.set(e, e.boss ? e : separate(p, e, spacing))
       }
     const still = document.body.classList.contains('still')
+    if (parlour) {
+      parlour.age += dt
+      const open = !!veilEl && !veilEl.hidden
+      if (open) parlour.seen = true
+      if (path.length || fight || !talkShot || (!open && (parlour.seen || parlour.age > 0.5))) endParlour()
+    }
     if (duo) {
       // The street two-shot lasts while its panel is open and Lucius stands there.
       duo.age += dt
@@ -1105,7 +1145,10 @@ export function* createView(canvas, state) {
           key = [Math.round(b.left / 12), Math.round(b.top / 12), Math.round(b.width / 12), innerWidth, innerHeight, camera.view?.enabled ? camera.view.offsetX : 0].join()
         if (key !== duo.key) {
           duo.key = key
-          if (solveTalk(p) && blend({ pos: duo.eye, quat: duo.quat }, still || initial)) {
+          const had = duo.eye, solved = solveTalk(p)
+          // In a story nothing cuts: where the lens could only jump to the pair (a house in between), the player's own view stays.
+          if (solved && duo.at === 'story' && !had && far(duo)) duo.eye = null
+          else if (solved && blend({ pos: duo.eye, quat: duo.quat }, still || initial)) {
             camera.fov = TALK_FOV
             camera.updateProjectionMatrix() // or a cut kept the street's narrower lens, and wide shots fell off the edge
           }
@@ -1278,7 +1321,7 @@ export function* createView(canvas, state) {
     }
     const look = new T.Vector3(
       p.x,
-      inside ? (bath ? 3.25 : 1.57) : (vista?.height ?? 1.92 + wide * 6 - close * 0.53),
+      inside ? (bath ? (story?.here ? 2.1 : 3.25) : 1.57) : (vista?.height ?? 1.92 + wide * 6 - close * 0.53),
       p.z,
     )
     if (talkShot && (!inside || fight || opponent || Math.hypot(p.x - talkShot.px, p.z - talkShot.pz) > 0.6)) talkShot = null
@@ -1362,9 +1405,18 @@ export function* createView(canvas, state) {
         if (to < 1) camera.position.lerpVectors(back.pos, C.copy(camera.position), to), camera.quaternion.slerpQuaternions(back.quat, Z.copy(camera.quaternion), to)
         else back = null
         dist = camera.position.distanceTo(origin)
+      } else if (back?.room) {
+        back.left = still ? 0 : Math.max(0, back.left - dt / 0.7)
+        const k = 1 - T.MathUtils.smoothstep(back.left, 0, 1)
+        camera.position.lerpVectors(back.pos, C.copy(camera.position), k)
+        camera.quaternion.slerpQuaternions(back.quat, Z.copy(camera.quaternion), k)
+        if (!back.left) back = null
       }
+      indoorPose.pos.copy(camera.position)
+      indoorPose.quat.copy(camera.quaternion)
       pull = 1
     } else {
+      if (back?.room) back = null
       rig.reset()
       boomIn = 0
       // Pull the eye in front of any building it would sit inside (a wall
@@ -1861,7 +1913,8 @@ export function* createView(canvas, state) {
     const toFeet = calm && sightline(p, eye, null, 0.1), others = clearView
     const ring = gathering || aimed?.ring // games: { x, z, r }: nobody strolls through a spar
     const others0 = calm ? (x, z, r = 0.64, h) => Math.hypot(x - p.x, z - p.z) < (r > 1 ? 24 : 5) || toFeet(x, z, r + 0.5, 2.2) || behindHim(x, z) || others(x, z, r, h) : clearView
-    const passers = ring ? (x, z, r, h) => Math.hypot(x - ring.x, z - ring.z) < ring.r || others0(x, z, r, h) : others0
+    const passers = ring ? (x, z, r, h) => Math.hypot(x - ring.x, z - ring.z) < ring.r || others0(x, z, r, h) : roomy ? (...at) => others0(...at) : others0
+    if (roomy) passers.aside = aside
     flow.sim.calm = calm
     for (const [id, a] of Object.entries(actors)) {
       if (a.hidden) continue // M1 hook: mood extras off duty
@@ -2233,6 +2286,7 @@ export function* createView(canvas, state) {
     probe,
     strikeGiant(giant, dmg) { return strikePose(hero, giant, dmg, false) },
     sweep,
+    storyRoom(circle) { roomy = circle }, // nobody of the crowd walks in here
     storyClearing(circle, p) {
       gathering = circle
       const blocked = (x, z) => !!circle && Math.hypot(x - circle.x, z - circle.z) < circle.r
@@ -2262,6 +2316,7 @@ export function* createView(canvas, state) {
     mood, // M1 hook: city mood (ink-view.js)
     light: (name) => lights.set(name), // M1 (F4): 'dusk' | 'night' | 'day'
     frameTalk, // M1 (F4): frame Lucius and the person he talks to (indoors, and since 21 Dec in the street)
+    storyCast: (fn) => (story = fn),
     standIns, // the speakers of a step who have no other figure
     castAt: castNow, // tests/fix-camera.js: where someone of a place stands, and whether they are drawn
     get lightLook() {

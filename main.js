@@ -864,7 +864,7 @@ $('#radar').onclick = (e) => {
 const bearingButton = $('#bearing')
 bearingButton.setAttribute('role', 'button')
 bearingButton.setAttribute('aria-label', 'Show it on the map')
-bearingButton.onclick = () => showGoal()
+bearingButton.onclick = () => stories?.street && stories.atGoal ? stories.advance() : showGoal()
 // The place the arrow points to, on the big map.
 function showGoal() {
   const at = pickedWay() || currentGoal()
@@ -1231,10 +1231,11 @@ function hud() {
     b.setAttribute('aria-label', waiting ? 'Quests, the First Day is not finished' : 'Quests')
   }
   streetOffer?.()
-  document.body.toggleAttribute('data-story-here', !!stories?.atGoal)
+  document.body.toggleAttribute('data-story-here', !!stories?.atGoal && !stories.street)
+  document.body.toggleAttribute('data-street', !!stories?.street)
   document.body.toggleAttribute('data-story-wait', !!stories?.holdNotices)
   // The baths hide the street strip, including Go on the way back out.
-  const room = stories?.goal && !stories.presentation && (s.bath.inside || stories.atGoal && view.place)
+  const room = stories?.goal && !stories.street && !stories.presentation && (s.bath.inside || stories.atGoal && view.place)
   const mode = stories?.presentation || (room ? 'hands' : '')
   $('#storyCaption button:last-child').style.display = room ? 'block' : ''
   if (document.body.dataset.story !== mode) document.body.dataset.story = mode
@@ -2139,6 +2140,7 @@ const remarks = {
   livia: 'When the Senate sits late we sell out of honey cakes. Make of that what you will.',
 }
 function talk(n) {
+  if (stories?.meets?.(n.id)) return stories.advance() // (the story he is on has something to say to them)
   if (s.intro === 2 && n.id === 'flavia') {
     display('flavia', 'Flavia', '')
     view.frameTalk(n, p)
@@ -3491,6 +3493,7 @@ function keysHelp() {
   )
 }
 function interact() {
+  if (stories?.street && stories.atGoal && !page) return stories.advance()
   if (s.bath.inside && bathStep(s) != null) return notify('Click a niche beside you to search it')
   if (nearby?.open) return act('spot ' + nearby.id) // M3
   const near = (list, r) =>
@@ -3975,8 +3978,9 @@ function loop(t) {
       if (work.time >= work.duration) {
         const n = work
         stop()
-        change(() => (n.type === 'craft' ? craft(s, n.job, n.key) : gather(s, n.key)))
-        if (n.type === 'gather' || has(s, recipes[jobFor(n.key)][n.key][1])) { // M1 hook: Metalwork at the kiln
+        if (n.done) n.done() // (a story's own work, stories/street.js)
+        else change(() => (n.type === 'craft' ? craft(s, n.job, n.key) : gather(s, n.key)))
+        if (!n.done && (n.type === 'gather' || has(s, recipes[jobFor(n.key)][n.key][1]))) { // M1 hook: Metalwork at the kiln
           repeat = n
           $('#repeat').textContent = (n.type === 'gather' ? 'Gather' : 'Make') + ' again · ' + named(n.key) // M2 hook
           $('#repeat').hidden = false
@@ -3996,6 +4000,7 @@ function loop(t) {
   try { lend.frame(dt) } catch (e) { console.warn(e), lend.end() }
   if (waiting.length && !handsFull()) notify(...waiting.shift())
   mp.frame(t / 1000, dt, duel.active())
+  stories?.people?.(dt)
   if (stories && !page) stories.frame(dt)
   if (stories?.shot) view.sweep(stories.shot)
   else view.render(p, steering ? steerAim : path, selected, work, t / 1000, dt, duel.active() ? duel.target : null, patrol.fighting?.e)
@@ -4263,6 +4268,23 @@ $('#begin').onclick = () => {
     stories = await load({
       s, p, view, hud, save, stop, sound, notify, travel, display, close, btn, actions, mapExtras, inFight,
       crossing: () => crossing,
+      // A story played in the street: the city's own speech panel and its own way of doing a job of work.
+      speech(rows, { name, title, buttons, done }) {
+        display('quest', name, '')
+        view.frameTalk('story', p, name)
+        speak(panel, rows.map((r) => r[1]), name, title, buttons.map(([label, key], i) => btn(label, key === 'close' ? 'storyChoice close' : 'storyChoice ' + key, i === 0)).join(''), '', -1, rows.map((r) => r[0]))
+        stories.asks(done)
+      },
+      work({ x, z, label, seconds, done }) {
+        close()
+        stop()
+        work = { x, z, time: 0, duration: seconds, done }
+        const el = $('#progress')
+        el.innerHTML = label + bar(0, 1)
+        el.style.display = 'block'
+        $('#notice').style.opacity = 0
+        sound([330, 247])
+      },
       // A cut between two scenes: a card, then he stands a few steps short of the next one.
       async cut(dest, name, line) {
         const steps = journey(p, dest, view.yaw)
