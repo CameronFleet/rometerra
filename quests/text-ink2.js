@@ -596,6 +596,24 @@ export const text = {
         matron: 'Vettia looks at the sky. “It is getting dark, clerk. I do not dine in the dark.”',
       },
     },
+    // The two stands (litters.js): one line each time he walks up.
+    stand: {
+      prompt: 'Talk to the bearers',
+      shut: {
+        bithus: 'No fares today. We are sitting. It is easier than carrying, and it pays the same.',
+        dexter: 'No fares. Nobody has settled who feeds us. Until then we are furniture, and furniture stays put.',
+      },
+      open: {
+        bithus: ['Where to, clerk? You sit, we walk. It is not complicated.', 'One in five of this is ours. It improves the walking.'],
+        dexter: ['Where to? The paving is bad in every direction. I mention it so you can choose.', 'Get in. Mind the left pole. Everybody minds the left pole except me.'],
+      },
+      hands: 'Not on this errand. It wants your own two feet. Come back after.',
+      busy: 'Finish that first. We carry people, not trouble.',
+      way: 'Four bearers, two poles',
+      failed: 'The bearers put you down where they found you. No charge.',
+      pin: ['The bearers’ stand', 'Litters for hire'],
+      stay: 'I’ll walk',
+    },
     // The litter network (spec 4.4): named bearers who talk on the way. One line per ride.
     litterBarks: {
       bithus: [
@@ -1381,7 +1399,7 @@ export const text = {
           ['narrator', 'They took a litter cushion each, for the principle of it.'],
         ],
       },
-      network: 'The bearers now carry anyone in Rome. Hire a litter on any long walk; Bithus’s men talk on the way.',
+      network: 'The bearers now carry anyone in Rome. Hire a litter at their stand on the Palatine slope, or at the one across the river. Bithus’s men talk on the way.',
     },
     auction: {
       hints: { brief: 'Aquila at the treasury', spear: 'The spear by the Rostra', crowd: 'Murrius, in the crowd', spot: 'Watch the bidders', company: 'Calca, who bought the estate', initials: 'The receipt', intro: 'The crier’s favour' },

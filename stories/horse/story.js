@@ -23,8 +23,8 @@ export const places = {
   hall:large ? { name:'Cicero’s hall',...nearest(without(house,0,12)),yaw:house.yaw+Math.PI/2,radius:1.5 } :
     open('Cicero’s hall',[84,207],[84,207],-.524),
   gate:open('Porta Capena',[150,445],[253,573],.71),
-  tombs:open('The Appian tombs',[175,505],[285,629],.71),
-  bend:open('The bend in the road',[184,528],[287,656],.71),
+  tombs:open('The Appian tombs',[175,505],[294,620],.71),
+  bend:open('The bend in the road',[184,528],[293,646],.71),
   desk:open('Eros’s desk',[-52,-112],[-67,-164])
 }
 export const story = {

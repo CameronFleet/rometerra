@@ -1037,7 +1037,7 @@ body.legion > :not(#world):not(#legion):not(script):not(style){display:none!impo
         (mars ? '<p><b>Vettius:</b> “Now go to the altar of Mars, over by the Saepta, and make your vow like a soldier.” The <b>Vow to Mars</b> can be learned at the Ara Martis.</p>' : '') +
         (prize.item ? fact('phalerae') : '') +
         '<div class="row">' +
-        (mars && travel ? '<button class="primary" data-lg="ara">Walk to the Ara Martis</button>' : '') +
+        (mars && travel ? '<button class="primary" data-lg="ara">Show me the Ara Martis</button>' : '') +
         '<button' +
         (mars && travel ? '' : ' class="primary"') +
         ' data-lg="home">Return to Rome</button><button data-lg="again">Drill again</button></div>',
@@ -1316,7 +1316,7 @@ body.legion > :not(#world):not(#legion):not(script):not(style){display:none!impo
     } else if (a === 'home') exit()
     else if (a === 'ara') {
       exit()
-      travel?.({ x: marsAltar.x, z: marsAltar.z })
+      travel?.({ x: marsAltar.x, z: marsAltar.z, name: 'Ara Martis', mark: true })
     } else input(a)
   })
   // Keyboard on desktop: Space/Enter the main action (hold to run, shield and push), 1-3 throw

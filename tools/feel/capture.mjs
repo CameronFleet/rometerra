@@ -144,8 +144,61 @@ async function play(width,height) {
     writeFileSync(path,jpeg)
   }
 
+  // FEEL_STREET=1: like a player without help. He sees the arrow (or the pin) and pushes the stick that way, nothing else: no look at the map's
+  // own route here. Held up by a wall he tries a little to the side, as anybody would; that is counted. Before that the strip must say what to
+  // do without a "Go", and the arrow must be there. (On the laptop the stick is the keyboard: W A S D.)
+  const street=!!process.env.FEEL_STREET, walked=[]
+  const walk=async()=>{
+    const from=Date.now()
+    let nudges=0,seen=null,still=0,was=null,held=null,ring=null,trace=[],side=1,keys=new Set(),far=0
+    const loose=async()=>{ if (held) await page.mouse.up() ; held=null ; for (const k of keys) await page.keyboard.up(k) ; keys.clear() }
+    for (;;) {
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+      const w=await page.evaluate(()=>{
+        const v=window.__feel?.visit
+        if (!v || v.here) return {here:true}
+        const box=q=>{const e=document.querySelector(q),r=e?.getClientRects().length && e.getBoundingClientRect() ; return r ? {x:r.x+r.width/2,y:r.y+r.height/2} : null}
+        const e=document.querySelector('#bearing'),arrow=e?.getClientRects().length ? {x:parseFloat(e.style.left),y:parseFloat(e.style.top),edge:e.classList.contains('edge'),turn:parseFloat(e.style.getPropertyValue('--heading'))} : null
+        const t=document.querySelector('#trail'),go=[...document.querySelectorAll('button')].some(b=>b.getClientRects().length && b.textContent.trim()==='Go')
+        return {go,p:[v.p.x,v.p.z],at:[v.at.x,v.at.z],m:Math.hypot(v.p.x-v.at.x,v.p.z-v.at.z),me:v.view.screen(v.p,0),foot:v.view.screen(v.at,0),b:v.view.bearing,arrow,ring:box('#stick'),strip:t?.getClientRects().length ? t.innerText.replace(/\n+/g,' / ') : ''}
+      })
+      if (w.here) break
+      if (!seen) {
+        seen=w
+        if (w.go) throw Error('Still a Go: '+w.strip)
+        if (!w.arrow && w.m>12) throw Error('No arrow to '+last+' at '+Math.round(w.m)+' m')
+        await shot({step:last+'-way',index:0})
+      }
+      const step=was ? Math.hypot(w.p[0]-was[0],w.p[1]-was[1]) : 0
+      far+=step
+      still=was && Math.hypot(w.p[0]-was[0],w.p[1]-was[1])<.5 ? still+1 : Math.max(0,still-1)
+      was=w.p
+      trace.push(w.p.map(v=>v.toFixed(1)).join()+'@'+(w.arrow?.edge ? 'e'+w.arrow.turn.toFixed(1) : w.arrow ? 'p'+Math.round(w.arrow.x-w.me[0])+','+Math.round(w.arrow.y-w.me[1]) : '-')+'b'+w.b.toFixed(1)+'s'+still) ; if (Date.now()-from>45000+seen.m*1000 || elapsed()>268 || still>60) { await loose() ; await shot({step:last+'-lost',index:0}) ; throw Error('He does not get on towards '+last+' at '+w.p.map(Math.round)+' for '+w.at.map(Math.round)+' | '+JSON.stringify(w.arrow)+' '+w.strip+' | '+trace.slice(0,25).concat('..',trace.slice(-15)).join(' ')) }
+      if (w.arrow && (phone ? w.ring : true)) {
+        // (The ground lies flat in the picture: up and down count for more than they look.)
+        let a=w.arrow.edge ? Math.atan2(Math.sin(w.arrow.turn)*1.8,Math.cos(w.arrow.turn)) : Math.atan2((w.foot[1]-w.me[1])*1.8,w.foot[0]-w.me[0]) // (the pin hangs over the place: its foot counts)
+       
+        if (still>3) { if (still%8===4) { side=-side ; nudges++ } ; a+=side*(still>20 ? 1.9 : 1.1) }
+        if (phone) {
+          if (!held || Math.hypot(ring.x-w.ring.x,ring.y-w.ring.y)>3) { await loose() ; ring=w.ring ; await page.mouse.move(ring.x,ring.y) ; await page.mouse.down() ; held=true }
+          const push=w.m<5 ? 20 : 44 // (close by he goes slowly)
+          await page.mouse.move(ring.x+Math.cos(a)*push,ring.y+Math.sin(a)*push)
+        } else {
+          const want=new Set() ; if (Math.cos(a)>.38) want.add('d') ; if (Math.cos(a)<-.38) want.add('a') ; if (Math.sin(a)<-.38) want.add('w') ; if (Math.sin(a)>.38) want.add('s')
+          if (w.m>5) want.add('Shift')
+          for (const k of keys) if (!want.has(k)) { await page.keyboard.up(k) ; keys.delete(k) }
+          for (const k of want) if (!keys.has(k)) { await page.keyboard.down(k) ; keys.add(k) }
+        }
+      } else await loose()
+      progress=Date.now()
+      await page.waitForTimeout(150)
+    }
+    await loose()
+    if (seen) { walked.push([last,Math.round(seen.m),Math.round((Date.now()-from)/1000)]) ; console.log(elapsed(),device,'walked',Math.round(far),'m by stick and arrow to',last,'('+Math.round(seen.m)+' m straight) in',Math.round((Date.now()-from)/1000),'s,',nudges,'nudges |',seen.strip.slice(0,120)) }
+  }
   const go=async()=>{
-    await advance()
+    if (street) await walk()
+    else await advance()
     if (adapter.crossing) {
       await page.waitForTimeout(550)
       return
@@ -173,6 +226,7 @@ async function play(width,height) {
         }
       },[saveKey,raw])
     }
+    if (!street) await page.addInitScript(()=>{window.__go=true}) // (the old button, for the plays that aren't about the way)
     await page.goto(url+'/?hour=11&map=2',{waitUntil:'domcontentloaded'})
     await page.locator(resumed ? '#begin' : adapter.start || '#begin').tap({timeout:28000})
     await page.waitForSelector('#welcome',{state:'detached'})
@@ -197,9 +251,13 @@ async function play(width,height) {
       if (!await page.locator('#mapSearch').isVisible()) await tap('#mapHandle')
       await page.locator('#mapSearch').fill(story.actors[story.start.contact].name || story.name)
       await tap('[data-act="mapfocus extra:story:'+id+'"]')
+      const far=street && await page.evaluate(({x,z,k})=>{ const s=JSON.parse(localStorage.getItem(k)) ; return Math.hypot(s.x*1.25-x,s.z*1.25-z)>30 },{x,z,k:saveKey})
+      if (far) await page.evaluate(()=>{ globalThis.__go=true }) // (from the other side of the city to the contact: the old way, only here)
       await tap('[data-act="storyContact '+id+'"]')
+      if (street && !far) await page.locator('#advance:visible',{hasText:'Talk'}).tap({timeout:20000}) // (he stands beside the contact)
       await page.locator('[data-act="storyStart '+id+'"]').first().waitFor({timeout:45000}) // (the walk there)
       await tap('[data-act="storyStart '+id+'"]')
+      if (far) await page.evaluate(()=>{ globalThis.__go=false })
     }
     progress=Date.now()
     for (let i=0;!closing;i++) {
@@ -222,7 +280,7 @@ async function play(width,height) {
       if (!state) { await page.waitForTimeout(45) ; continue }
       const {id:step,key,targets,film,fight,point}=state
       if (last!==step) {
-        if (only && last && (step===adapter.rest && elapsed()>60 || elapsed()>(process.env.FEEL_SLOW ? 170 : 235))) {
+        if (only && last && (step===adapter.rest && elapsed()>60 || elapsed()>(process.env.FEEL_SLOW ? 170 : street ? 95 : 235))) {
           await page.waitForTimeout(700)
           writeFileSync(rest,await page.evaluate(k=>localStorage.getItem(k),saveKey))
           profile.rest=true
@@ -238,7 +296,7 @@ async function play(width,height) {
       repeat=label===stale ? repeat+1 : 0
       // Walking out of a wide mark takes many taps on the same spot. A fight has its own limit.
       if (repeat>(adapter.taps || 14) && !fight) throw Error('Stalled on '+label)
-      if (fight && Date.now()-since>(process.env.FEEL_SLOW ? 200000 : 130000)) throw Error('The fight does not end: '+label)
+      if (fight && Date.now()-since>(process.env.FEEL_SLOW || street ? 200000 : 130000)) throw Error('The fight does not end: '+label)
       stale=label
       progress=Date.now()
       if (key==='go') { await go() ; continue }

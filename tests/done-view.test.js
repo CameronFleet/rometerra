@@ -20,7 +20,7 @@ test('the page counts exactly what a quest has paid, for every quest', () => {
     assert.equal(complete(s, q.id), null)
     assert.equal(JSON.stringify(s), after)
     // Everything it opens has words.
-    assert.equal(!!by('map'), (paid.unlocks || []).some((k) => !k.startsWith('vow-') && k !== 'litters'), q.id)
+    assert.equal(!!by('map'), (paid.unlocks || []).some((k) => !k.startsWith('vow-')), q.id)
     assert.ok(closing(paid.close).length <= 171, q.id)
     assert.ok(paid.close.replace(/\s+/g, ' ').endsWith(closing(paid.close)), q.id)
   }
