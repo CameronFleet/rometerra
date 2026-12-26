@@ -108,6 +108,8 @@ test('a new story stands in the list once, in place of its old version', () => {
   const list = (o) => { const p = open(s, { stories: () => [row(o)] }), l = p.lines(); shut(); return l }
   const fresh = list({}); assert.ok(!fresh.some((l) => l.act.endsWith('morning-call')), 'the old one is gone'); assert.equal(fresh.filter((l) => l.act === 'storyTrack x').length, 1)
   assert.match(fresh.find((l) => l.act === 'storyTrack x').html, /New &lt;one&gt;.*5 m ›/)
+  s.quests['morning-call'] = { at: 2 }; s.focus = 'q:morning-call'; assert.equal(list({}).filter((l) => l.act === 'm1 log morning-call' && / fo /.test(l.html)).length, 1, 'the old one he is following stays his'); s.focus = 'q:birds'; assert.ok(!list({}).some((l) => /morning-call/.test(l.act)))
+  s.quests['morning-call'] = { at: 99, done: true }
   const old = list({ old: true, status: 'done', act: 'storyReplay x' }).find((l) => l.act === 'storyReplay x'); assert.match(old.html, /Finished · Play the new version/)
   const now = list({ now: true, status: 'active' }); assert.match(now[0].html, /New &lt;one&gt;.*Go and see/); assert.equal(now.filter((l) => / fo /.test(l.html)).length, 1, 'one line is his, at the top')
 })

@@ -67,7 +67,7 @@ export function plain(s, reg = registry, stories = [], far = () => null) {
     const by = old.get(r.id)
     if (!by) return [r]
     if (r.id === FEUD) return r.status === 'active' && s.watch.board ? [r] : s.watch.index ? [{ ...r, name: 'Courier posts', status: 'done' }] : []
-    return r.status === 'active' && by.old ? [r] : []
+    return r.status === 'active' && (by.old || tracked(s, r.id)) ? [r] : [] // (one he is following now stays his until he takes up the story)
   })
   const now = stories.some((r) => r.now)
   const all = [...stories.map((r) => ({ date: 0, then: 0, need: '', group: 'story', ...r, story: true })), ...every.map((r) => ({ ...r, now: !now && tracked(s, r.id) }))].map((r) => ({ ...r, d: far(r) }))
