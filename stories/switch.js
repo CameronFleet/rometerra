@@ -11,6 +11,7 @@ export const street = {
   horse: true,
   baths: true,
   wall: true,
+  hands: true,
 }
 export const on = {
   post: true,
