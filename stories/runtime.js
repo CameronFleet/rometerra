@@ -504,10 +504,14 @@ export function runtime(host, stories, switches = {}) {
       const here = visit
       if (here?.contact !== v.contact || here.step !== v.step || !near(v.at)) return
       hud()
-      if (here.step.type === 'reach') here.ready?.then(() => {
-        if (here === visit && near(here.at)) here.ctx.act(here.step.id)
-      })
+      reached(here)
     } })
+  }
+  // A step that is only a way there is done when he gets there, however he came.
+  function reached(v) {
+    if (v.step.type === 'reach') v.ready?.then(() => {
+      if (v === visit && near(v.at)) v.ctx.act(v.step.id)
+    })
   }
   const pick = (x, y) => guard(visit, () => cast(x, y))
   function cast(x, y) {
@@ -705,9 +709,11 @@ export function runtime(host, stories, switches = {}) {
         const here = near(visit.at)
         const walked = visit.walkFrom && (here || distance(p, visit.walkFrom) > .2)
         if (here !== visit.here || walked) {
+          const came = here && visit.here === false
           if (walked) visit.walkFrom = null
           visit.here = here
           hud()
+          if (came) reached(visit)
         }
         const v = visit, following = v.people?.active
         guard(v, () => {

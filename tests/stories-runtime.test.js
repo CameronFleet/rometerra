@@ -339,3 +339,21 @@ test('he walks every metre to the next scene himself: no jump, however far', asy
   assert.ok(r.atGoal)
   r.dispose()
 })
+
+test('a step that is only a way there ends when he gets there on foot, without a button', async () => {
+  const [first, ...rest] = reed.actions, { evidence, ...plain } = first
+  const spec = registerStory({ ...reed, id: 'way', files: ['stories/way/story.js'], actions: [{ ...plain, type: 'reach' }, ...rest],
+    world: async () => ({ mount: () => ({ dispose() {} }) }) }), host = game()
+  const r = runtime(host, [spec])
+  assert.ok(r.start(spec.id))
+  await r.ready
+  const at = { ...r.goal }, was = r.line[1]
+  Object.assign(host.p, { x: at.x + 40, z: at.z })
+  r.frame(.1)
+  assert.ok(!r.atGoal)
+  Object.assign(host.p, { x: at.x + 1, z: at.z })
+  r.frame(.1)
+  for (let i = 0; i < 9; i++) await new Promise(done => setImmediate(done))
+  assert.notEqual(r.line?.[1], was)
+  r.dispose()
+})

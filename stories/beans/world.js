@@ -58,7 +58,7 @@ function road(ctx,id,to) {
   part.tick = dt=>{
     if (arrived) return
     trail.tick()
-    if (distance(ctx.hero,to)>to.radius+1.4) return walk(dt)
+    if (distance(ctx.hero,to)>to.radius+1.5) return walk(dt)
     arrived = !!ctx.commit(id,{arrived:true,checkpoint:{}})?.ok
   }
   const dispose = part.dispose
