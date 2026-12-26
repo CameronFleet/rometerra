@@ -60,14 +60,14 @@ const afoot = (key, wear) => fig => {
 // The three fights of the story in the street, by the street's own rules.
 const man = (name, look, max, more) => ({ name, look, level: 6, kit: {}, max, acc: 10, def: 10, hit: 2, speed: 4, reach: 1.6, walk: 2, every: [2800, 3600], first: 1500, ...more })
 const fight = (title, foes, phases, more) => () => ({ title, street: true, fair: true, slow: 1.15, bite: .2, flee: 14, foes, phases, ...more })
-const spar = fight('A bout with the optio', [man('The optio', 'veteran', 56, { def: 11, moves: ['heavy'], kit: { head: 'montefortino' } })],
-  [{ at: .6, moves: ['bash', 'heavy'], say: 'Good. Now mind the shield.' }])
-const scout = fight('The scout', [man('The scout', 'looter', 62, { def: 11, moves: ['stone', 'swing'] })],
-  [{ at: .5, moves: ['slash', 'swing'], say: 'He’s out of stones. Here comes the stick.' }])
+const spar = fight('A bout with the optio', [man('The optio', 'veteran', 52, { def: 11, moves: ['heavy'], kit: { head: 'montefortino' } })],
+  [{ at: .6, moves: ['bash', 'heavy'], say: 'Good. Now mind the shield.' }], { bite: .16 })
+const scout = fight('The scout', [man('The scout', 'looter', 60, { def: 11, moves: ['stone', 'swing'] })],
+  [{ at: .5, moves: ['slash', 'swing'], say: 'He’s out of stones. Here comes the stick.' }], { bite: .18 })
 const bassus = fight('Bassus', [
-  man('Bassus', 'clodian:bassus', 72, { def: 12, moves: ['bash', 'club'] }),
-  man('The slinger', 'milonian', 26, { moves: ['stone'], every: [5600, 6800], first: 4400, walk: 0, post: true }),
-], [{ at: .4, moves: ['club', 'charge'], say: 'I paid good money for that wicker!' }], { slow: 1.1 })
+  man('Bassus', 'clodian:bassus', 50, { def: 11, hit: 1, moves: ['bash', 'club'] }),
+  man('The slinger', 'milonian', 14, { hit: 1, moves: ['stone'], every: [5600, 6800], first: 4400, walk: 0, post: true }),
+], [{ at: .4, moves: ['club', 'charge'], say: 'I paid good money for that wicker!' }], { slow: 1.1, bite: .15 })
 
 export const script = {
   name: 'The Last Horse South',
