@@ -159,7 +159,7 @@ export function contest(ctx,id) {
     // Swing round slowly until the two stand side by side. Hold still in the red.
     const flat = -Math.atan((foe.z-me.z)/((foe.x-me.x)||.01)), near = flat+Math.PI*Math.round((side-flat)/Math.PI)
     const turn = red && frame ? frame[4] : Math.max(side-.75,Math.min(side+.75,near))
-    const pts = [me,foe,...live.filter(f=>f!==foe && f.tele),escape].filter(Boolean)
+    const pts = [me,foe,...live.filter(f=>f!==foe && f.tele),escape,part?.game && sensible(id,part.game,ref)?.walk].filter(Boolean)
     const swing = frame ? frame[4] : turn, c = Math.cos(swing), s = Math.sin(swing)
     const span = f=>{ const v = pts.map(f), a = Math.min(...v), b = Math.max(...v); return [(a+b)/2,b-a] }
     const [u,du] = span(p=>p.x*c-p.z*s), [v,dv] = span(p=>p.x*s+p.z*c)

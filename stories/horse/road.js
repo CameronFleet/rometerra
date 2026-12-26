@@ -106,7 +106,7 @@ export function rider(ctx,place) {
   ],{ who:'Lucius',draw(n,t) {
       const a = part(n,1), b = part(n,2), who = choice==='rufus' ? rufus : lad, give = Math.min(1,b*2.2), ride = Math.max(0,b*2-1)
       hero.g.rotation.y = 2.25
-      hero.limbs[0].rotation.x = -.5-.95*Math.max(a*(1-give),Math.sin(Math.PI*give))
+      hero.limbs[0].rotation.x = -.95-.5*Math.max(a*(1-give),Math.sin(Math.PI*give))
       hero.joints[0].rotation.x = -.35
       lad.g.rotation.y = -.35
       lad.g.scale.setScalar(.94)
@@ -115,7 +115,7 @@ export function rider(ctx,place) {
       arms(lad,-.5,-.7)
       if (choice) { who.limbs[0].rotation.x = -1.35*Math.sin(Math.PI*Math.min(1,give))-.4 }
       const h = handAt(hero,0,-.36), w = choice ? handAt(who,0,-.36) : h
-      letter.position.set(...h.map((v,i)=>mix(v,w[i],give)+[.02,.14,.1][i]))
+      letter.position.set(...h.map((v,i)=>mix(v,w[i],give)+[.2,.26,.14][i]))
       letter.rotation.y = .1
       letter.scale.setScalar(mix(.8,1.2,a))
       // The one who goes is in the saddle before Lucius has let go of the idea.

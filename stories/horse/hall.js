@@ -52,8 +52,8 @@ function letter(parent) {
 export function hall(ctx,place) {
   const view = frame(ctx,place,{ clear:3.4 }), { root } = view
   table(root)
-  const hero = person(root,'hero',-.95,.62), numerius = person(root,'eques',.42,-.98), lad = groom(root,1.22,.35,{ cloak:true })
-  const eros = person(root,'scribe',-.55,-1.05)
+  const hero = person(root,'hero',-.95,.62), numerius = person(root,'eques',-.5,-1.0), lad = groom(root,1.22,.35,{ cloak:true })
+  const eros = person(root,'scribe',.5,-1.0)
   const tile = group(root)
   box(tile,0xb8532f,0,0,0,.96,.07,.52)
   box(tile,0xd9763f,0,.036,0,.8,.01,.4).material.emissive.setHex(0xb33408)
@@ -77,15 +77,15 @@ export function sealWax(ctx,place) {
   })
   const colour = (m,k) => { m.material.color.setHex(wax).lerp(new m.material.color.constructor(warm),k); m.material.emissive.setHex(0x9a2408).multiplyScalar(k*.55) }
   return acts(ctx,'wax',view,[
-    { name:'tile',pin:()=>at(tile,V(.1,.06,.27)),line:'That seal sits rather high. Warm it from below.',time:.8,sound:'tap',
+    { name:'tile',pin:()=>at(tile,V(.0,.06,.27)),line:'That seal sits rather high. Warm it from below.',time:.8,sound:'tap',
       say:['Numerius','His letters put him near Formiae.'] },
-    { name:'left',pin:()=>at(pack,V(-.36,0,.08)),line:'Rock it left. The wax is still dark there.',time:1,sound:'fire' },
-    { name:'right',pin:()=>at(pack,V(.36,0,.08)),line:'Now the other side is dark.',time:1,sound:'fire',
+    { name:'left',pin:()=>at(pack,V(-.3,.16,.08)),line:'Rock it left. The wax is still dark there.',time:1,sound:'fire' },
+    { name:'right',pin:()=>at(pack,V(.3,.16,.08)),line:'Now the other side is dark.',time:1,sound:'fire',
       say:['Eros','There. It’s giving.',1.8] },
     { name:'flap',pin:()=>at(pack.flap,V(0,-.3,.09)),line:'It’s soft. Lift the edge.',time:.9,sound:'miss' }
   ],{ who:'Eros',opening:['Numerius','Cicero’s away. This has to find him.'],
-    decoys:[{ name:'early',when:'left',pin:()=>at(pack,V(.36,0,.08)),wrong:'Left first. That half is still dark.' },
-      { name:'again',when:'right',pin:()=>at(pack,V(-.36,0,.08)),wrong:'That half’s soft already. Rock it the other way.' }],
+    decoys:[{ name:'early',when:'left',pin:()=>at(pack,V(.3,.16,.08)),wrong:'Left first. That half is still dark.' },
+      { name:'again',when:'right',pin:()=>at(pack,V(-.3,.16,.08)),wrong:'That half’s soft already. Rock it the other way.' }],
     draw(n,t) {
       const a = part(n,1), b = part(n,2), c = part(n,3), d = part(n,4)
       hero.g.rotation.y = 2.0
@@ -98,7 +98,7 @@ export function sealWax(ctx,place) {
       lad.g.scale.setScalar(.94)
       arms(lad,-.45,-.7)
       flame.scale.y = 1.7+.25*Math.sin(t*9)
-      tile.position.set(mix(-.62,0,a),top+.04+.12*Math.sin(Math.PI*a),mix(-.3,.12,a))
+      tile.position.set(mix(.5,0,a),top+.04+.12*Math.sin(Math.PI*a),mix(-.3,.12,a))
       const roll = .32*Math.sin(Math.PI*b)-.32*Math.sin(Math.PI*c)
       pack.position.set(0,top+.34+.05*a+.05*d,.2)
       pack.rotation.set(-.5+.12*d,0,roll)
@@ -175,7 +175,7 @@ export function receipt(ctx,place) {
   horse.g.rotation.y = -.55
   const slip = group(root), sheet = paper(slip,.7,.46,3), half = seal(slip,.13)
   half.position.set(-.35,-.02,.03)
-  const book = group(root,-.15,top+.02,.2)
+  const book = group(root,.14,top+.02,.2)
   box(book,0x7a4a2e,0,0,0,.78,.05,.52)
   box(book,linen,0,.03,0,.7,.012,.45)
   const other = seal(book,.13)
@@ -204,7 +204,7 @@ export function receipt(ctx,place) {
       horse.g.rotation.z = 0
       horse.g.position.y = ctx.still ? 0 : .008*Math.sin(t*2)
       const from = handAt(rider,0), hold = [-.35,1.5,.55]
-      const lay = [.06,top+.16,.27]
+      const lay = [.21,top+.16,.27]
       slip.position.set(...[0,1,2].map(i=>mix(mix(from[i]+[-.12,.12,.12][i],hold[i],a),lay[i],b)))
       slip.position.y += .22*c
       slip.rotation.set(mix(mix(-.1,-1.0,b),-.35,c),0,mix(.06,0,b))
@@ -220,7 +220,7 @@ export function receipt(ctx,place) {
 
 export function lesson(ctx,place,closing) {
   const { view,root,hero,eros } = office(ctx,place)
-  const papers = group(root,-.28,top+.03,.18)
+  const papers = group(root,-.02,top+.03,.18)
   for (let i=0;i<3;i++) { const p = paper(papers,.66,.44,i===2?4:0); p.rotation.x = -Math.PI/2; p.position.set(.02*i,.02*i,-.02*i); p.rotation.z = .06*(i-1) }
   const tie = [box(papers,red,0,.07,0,.045,.02,.5),box(papers,red,0,.07,0,.7,.02,.045)]
   const loose = rope(root,6,red), bow = [-1,1].map(s=>{ const m = shape(papers,new TorusGeometry(.07,.016,6,14),red,s*.075,.09,0); m.rotation.x = Math.PI/2; return m })
@@ -251,14 +251,14 @@ export function lesson(ctx,place,closing) {
       arms(eros,-.75+.1*Math.sin(Math.PI*a),-.85)
       tie.forEach((m,i)=>m.scale.set(i?Math.max(.05,a):1,1,i?1:Math.max(.05,a)))
       loose.visible = a<.95
-      loose.set([-.66,top+.09,.18],[mix(.35,.05,a),top+.12+.2*Math.sin(Math.PI*a),mix(.45,.2,a)],.02)
+      loose.set([-.4,top+.09,.18],[mix(.55,.25,a),top+.12+.2*Math.sin(Math.PI*a),mix(.45,.2,a)],.02)
       for (const m of bow) m.visible = a>.85
       pay.visible = n>.5
       const h = handAt(hero,0)
       const s = choice==='spear' ? b : 0, k = choice==='sandals' ? b : 0
-      spear.position.set(mix(.78,h[0],s),mix(1.12,h[1],s),mix(-.1,h[2],s))
+      spear.position.set(mix(.98,h[0],s),mix(1.12,h[1],s),mix(-.1,h[2],s))
       spear.rotation.set(mix(-1.35,-1.5,s),0,.12)
-      shoes.position.set(mix(.42,h[0]+.1,k),mix(top+.04,h[1]+.05,k),mix(.3,h[2]+.1,k))
+      shoes.position.set(mix(.62,h[0]+.1,k),mix(top+.04,h[1]+.05,k),mix(.3,h[2]+.1,k))
       shoes.rotation.y = -.35
       view.shot(-.06,1.3,.05,2.75,3.3,V(-.05,1.6,4.2))
     },

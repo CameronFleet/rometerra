@@ -27,9 +27,9 @@ export function swim(ctx,place) {
   const robe = cloak(root), line = rope(root), foam = shape(root,new TorusGeometry(.6,.045,8,28),0xd8f6f7,0,.03,0)
   foam.rotation.x = Math.PI/2
   return acts(ctx,'swim',view,[
-    { name:'steps',flat:true,pin:()=>[0,.12,2.1],line:'Down the steps. It’s January.',time:1.1,sound:'water' },
+    { name:'steps',flat:true,pin:()=>[.8,.12,2.1],line:'Down the steps. It’s January.',time:1.1,sound:'water' },
     { name:'buoy',pin:()=>at(buoy,V(-.1,.35,.1)),line:'Swim to the red marker.',time:1.5,sound:'water' },
-    { name:'raft',flat:true,pin:()=>at(raft,V(-.55,.15,.6)),line:'He’s on the raft. Climb up.',time:1.5,sound:'water',
+    { name:'raft',flat:true,pin:()=>at(raft,V(-.8,.15,.55)),line:'He’s on the raft. Climb up.',time:1.5,sound:'water',
       say:['Groom','Have they sent you to fetch me?'] },
     { name:'cloak',pin:()=>at(lad.g,V(0,1.25,.4)),line:'He’s blue. Put his cloak round him.',time:.9,sound:'miss',
       say:['Lucius','I was sent for the horse.'] },
@@ -77,7 +77,7 @@ export function swim(ctx,place) {
 
 export function tonic(ctx,place) {
   const view = frame(ctx,place), { root } = view
-  const hero = person(root,'hero',-.95,.6), lad = groom(root,.35,-.15,{ cloak:true }), medic = person(root,'priest',-1.0,-1.0)
+  const hero = person(root,'hero',-.95,.6), lad = groom(root,.35,-.15,{ cloak:true }), medic = person(root,'priest',-.42,-1.15)
   const bench = group(root,.35,0,-.2)
   box(bench,oak,0,.42,0,1.3,.12,.5)
   for (const x of [-.5,.5]) box(bench,0x4c2c22,x,.18,0,.12,.36,.42)
@@ -96,7 +96,7 @@ export function tonic(ctx,place) {
     { name:'notice',pin:()=>at(note,V(0,0,.05)),line:'He’s holding out his levy notice. Take it.',time:.8,sound:'miss' }
   ],{ who:'Lucius',draw(n,t) {
       const a = part(n,1), b = part(n,2), c = part(n,3)
-      medic.g.rotation.y = .5
+      medic.g.rotation.y = .05
       arms(medic,-1.05*(1-a)-.2,-.5)
       hero.g.position.set(mix(-1.05,-.85,b),0,mix(.3,.1,b))
       hero.g.rotation.y = mix(mix(2.9,1.5,a),1.75,b)

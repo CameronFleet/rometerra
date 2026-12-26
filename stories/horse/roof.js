@@ -24,7 +24,10 @@ export const near = (a,b) => Math.abs(a.u-b.u)<.34 && Math.abs(a.v-b.v)<.36
 
 // Pure clock of the six volleys. No THREE, so that tests can play it.
 export function drill({ done=0,bruises=0,still=false } = {}) {
-  const g = { done,bruises,miss:0,stage:'slip',t:0,hold:0,hits:0,you:{ u:0,v:0 },to:{ u:0,v:0 },events:[] }
+  const g = { done,bruises,miss:0,stage:'slip',t:0,hold:0,hits:0,events:[] }
+  // Back after a pause: he stands where the last volley left him.
+  g.you = done ? cell(rounds[Math.min(done,volleys)-1].gap) : { u:0,v:0 }
+  g.to = { ...g.you }
   const round = () => rounds[g.done]
   g.gap = () => cell(round().gap)
   // Every place where there is sky right now.
@@ -212,6 +215,8 @@ export function roof(ctx,place) {
     view.shot(0,1.72,0,3.9,6.2,V(0,-.75,5.6))
   }
   const place2 = q => view.project(root.localToWorld(slope(q.u,q.v)))
+  // The middle of the light, a little to the outside, past his own head.
+  const aimed = () => { const { u,v } = g.gap(); return { u:u*1.12,v } }
   const ray = new Raycaster(), plane = new Plane()
   // Back from a finger to the slope of the roof.
   function under({ x,y }) {
@@ -255,8 +260,8 @@ export function roof(ctx,place) {
   return {
     hands:true,view,drill:g,
     get expected() { return !closed && g.clear() && g.stage==='wind' && !near(g.to,g.gap()) ? 'gap' : undefined },
-    get targets() { return !closed && rounds[g.done] && g.clear() ? { gap:place2(g.gap()) } : {} },
-    hitTest(name,p) { const a = place2(g.gap()); return name==='gap' && Math.hypot(a.x-p.x,a.y-p.y)<=40 },
+    get targets() { return !closed && rounds[g.done] && g.clear() ? { gap:place2(aimed()) } : {} },
+    hitTest(name,p) { const a = place2(aimed()); return name==='gap' && Math.hypot(a.x-p.x,a.y-p.y)<=40 },
     drag(p) { if (closed) return; const to = under(p); if (to) { pulled = true; g.move(to) } },
     tap(hit) {
       if (closed) return

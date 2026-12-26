@@ -77,7 +77,7 @@ export function fall(ctx,place) {
 const targets = { near:[.35,-.5],far:[-.2,-3.9],middle:[1.2,-2.0] }
 export function pila(ctx,place) {
   const view = frame(ctx,place,{ clear:6 }), { root } = view
-  const hero = person(root,'hero',-1.0,1.7), optio = soldier(root,-1.75,-1.7,'veteran')
+  const hero = person(root,'hero',-.72,1.7), optio = soldier(root,-1.75,-1.7,'veteran')
   const names = Object.keys(targets), men = Object.fromEntries(names.map(k=>[k,straw(root,...targets[k])]))
   const rack = group(root,1.15,0,1.55)
   for (const x of [-.4,.4]) box(rack,oak,x,.5,0,.08,1,.08)
@@ -93,7 +93,7 @@ export function pila(ctx,place) {
     draw(n,t) {
       const i = Math.min(2,Math.floor(n)), k = n>=3 ? 1 : n-i, wind = Math.sin(Math.PI*Math.min(1,k/.45)), snap = k>.32 ? 1 : 0
       const to = targets[names[i]]
-      hero.g.rotation.y = Math.PI-Math.atan2(to[0]+1.0,1.7-to[1])
+      hero.g.rotation.y = Math.PI-Math.atan2(to[0]+.72,1.7-to[1])
       hero.move(t,.03,false)
       hero.limbs[0].rotation.set(k>0 && k<1 ? mix(-2.7,-1.1,ease((k-.25)/.3)) : -1.1,0,-.15)
       hero.limbs[2].rotation.x = -1.2*wind
@@ -113,7 +113,7 @@ export function pila(ctx,place) {
       spare.forEach((p,j)=>p.visible = j>i-1 && j<2)
       optio.g.rotation.y = .9
       optio.limbs[2].rotation.x = -1.4
-      view.shot(.1,1.35,0,3.5,4,V(.95,2.3,5.6))
+      view.shot(.1,1.35,0,3.6,4,V(.95,2.3,5.6))
     },
     ending:()=>({ seconds:1.5,lines:[{ at:0,who:'Optio',text:'Shields up now. All of you.' }] })
   })
@@ -204,7 +204,7 @@ export function pens(ctx,place) {
   const marks = [0,1,2].map(i=>print(root,-.35-.1*i,-2.55-.62*i,true,.1))
   const gaps = { left:[-.52,1.25],right:[.5,-.35] }
   return acts(ctx,'pens',view,[
-    { name:'left',flat:true,pin:()=>[gaps.left[0],.06,gaps.left[1]+.55],line:'They’re all coming back. Slip in between.',time:1.1,sound:'tap',
+    { name:'left',flat:true,pin:()=>[gaps.left[0],.06,gaps.left[1]+.2],line:'They’re all coming back. Slip in between.',time:1.1,sound:'tap',
       say:['Clerk','One vote each, gentlemen. One way, too.'] },
     { name:'right',flat:true,pin:()=>[gaps.right[0],.06,gaps.right[1]+.6],line:'Cloak up. Through the next gap.',time:1.1,sound:'tap' },
     { name:'bucket',pin:()=>at(bucket,V(0,.1,.2)),line:'Somebody kicked that bucket over.',time:.8,sound:'water' }
