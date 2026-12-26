@@ -284,7 +284,7 @@ export function animate(a, t, dt, walk, work = false, guard = false, marchPhase)
     const lift = Math.max(0, -s * cos(a.phase)) * walking
     const bend = lift * (0.79 + 0.52 * run)
     const angle = supportAngle(s * Math.sign(arc) * reach)
-    const pitchLeg = angle - (0.53 - 0.09 * run) * bend
+    const pitchLeg = (angle - (0.53 - 0.09 * run) * bend) * (a.step || 1) // (step: shorter in a long dress, folk.js)
     thigh.rotation.x = pitchLeg - 0.229 * down
     if (shin) {
       thigh.position.y = soleHeight(pitchLeg, bend) + 0.075 * lift + flight

@@ -1452,7 +1452,7 @@ function designed(design, id, kit, flex) {
   g.scale.setScalar(design.scale)
   g.traverse((m) => (m.castShadow = false))
   stand(g)
-  return { g, body, head: head || undefined, rig, limbs, joints, weapon: undefined, buckler: undefined, mantle: undefined, held: undefined, main: false }
+  return { g, body, head: head || undefined, rig, limbs, joints, weapon: undefined, buckler: undefined, mantle: undefined, held: undefined, main: false, step: design.step }
 }
 const batchOf = (draw, parent, x, y) => (draw(), batch(parent, x, y, 0))
 function figure(

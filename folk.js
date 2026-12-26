@@ -96,13 +96,13 @@ const foot = (b, k, upper, sole, { wide = 0.25, long = 0.4 } = {}) => {
 // ---- Flavia: copyist. Young, slight. Hair parted and combed back in ridges like a melon to a plaited knot, her pen stuck through it; ink on her fingers.
 const flavia = (() => {
   const SKIN = 0xdb865b, HAIR = 0x582622, RIDGE = 0x6d3228, WOOL = 0xfff1ce, FOLD = 0xefdab2, TEAL = 0x158987, DEEP = 0x0f6f70, GOLD = 0xffbf45, DARK = 0x3a1d1a
-  const form = [[0.17, 0.4, 0.535, 0.02], [0.55, 0.355, 0.4, 0.025], [0.92, 0.315, 0.285], [1.0, 0.355, 0.325, 0.01], [1.1, 0.34, 0.31, 0.01], [1.18, 0.255, 0.225, 0.01], [1.31, 0.315, 0.28, 0.03], [1.43, 0.325, 0.205], [1.51, 0.12, 0.12]]
+  const form = [[0.17, 0.4, 0.56, 0.03], [0.55, 0.355, 0.4, 0.025], [0.92, 0.315, 0.285], [1.0, 0.355, 0.325, 0.01], [1.1, 0.34, 0.31, 0.01], [1.18, 0.255, 0.225, 0.01], [1.31, 0.315, 0.28, 0.03], [1.43, 0.325, 0.205], [1.51, 0.12, 0.12]]
   const skull = [[1.4, 0.1, 0.1, 0.06], [1.48, 0.2, 0.21, 0.05], [1.63, 0.318, 0.325, 0.025], [1.82, 0.382, 0.365], [2.0, 0.37, 0.355, -0.01], [2.15, 0.26, 0.26, -0.02], [2.23, 0, 0, -0.02]]
   return {
-    scale: 0.9, arm: 0.4, leg: 0.15, shoulder: 1.375, lean: 0.17,
+    scale: 0.9, step: 0.62, arm: 0.4, leg: 0.15, shoulder: 1.375, lean: 0.17,
     body(b) {
-      b.tube(form, 16, (k, i) => (k > 4 ? WOOL : i % 2 ? WOOL : FOLD), { swell: (a, k, i) => (k < 5 ? 1 + (i % 2 ? 0.035 : -0.035) : 1), up: (a, k) => (k ? 0 : 0.07 * max(0, cos(a))) }) // (higher in front: her foot comes out under it)
-      b.wrap(form, (a) => 0.168 + 0.07 * max(0, cos(a)), (a) => 0.228 + 0.07 * max(0, cos(a)), (a) => 0.012 + 0.024 * max(0, cos(a)), TEAL, { n: 16, swell: (i) => (i % 2 ? 0.014 : -0.014) }) // a woven border
+      b.tube(form, 16, (k, i) => (k > 4 ? WOOL : i % 2 ? WOOL : FOLD), { swell: (a, k, i) => (k < 5 ? 1 + (i % 2 ? 0.035 : -0.035) : 1), up: (a, k) => (k ? 0 : 0.12 * max(0, cos(a))) }) // (higher in front: her foot comes out under it)
+      b.wrap(form, (a) => 0.168 + 0.12 * max(0, cos(a)), (a) => 0.228 + 0.12 * max(0, cos(a)), (a) => 0.012 + 0.05 * max(0, cos(a)), TEAL, { n: 16, swell: (i) => (i % 2 ? 0.014 : -0.014) }) // a woven border
       b.wrap(form, () => 1.155, () => 1.215, 0.022, 0x8a3f2a, { n: 10 }) // girdled high
       b.tube([[1.36, 0.115, 0.115, 0.01], [1.62, 0.1, 0.1, 0.03]], 8, dim(SKIN, 0.93)) // neck
       // The mantle: over her left shoulder, round the back, under the right arm and across, its end over the left forearm.
