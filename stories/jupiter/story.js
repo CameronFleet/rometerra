@@ -22,7 +22,7 @@ export const places = {
   coops:near('The sacred coops',coops,[-6,6],[-6,8],.3),
   yard:strip('The mint’s yard by Juno Moneta',coops,[-12,9,14],[0,9,4]),
   stall:near('Cominia’s barley stall',{ x:city(-87),z:city(-37) },[9,-6],[5,5],.4),
-  grille:near('The Vestals’ grille',grille,[0,-2],[-1,-4]),
+  grille:near('The Vestals’ grille',grille,[0,-2],[-1,-3]), // (a metre on from the city's own planting, which closes 37,67)
   spring:near('Spring of the Camenae',camenae,[0,0],[0,-1]),
   arch:strip('First girl on the road',camenae,[-7,-7,2],[-7,9,3]),
   foot:strip('Second girl, below the Palatine',{ x:0,z:0 },[98,243,15],[134,300,1]),

@@ -1,3 +1,4 @@
+import './old-stage.js'
 import { ring } from '../stories/ring.js'
 import { goods } from '../stories/store.js'
 import { test } from 'node:test'
