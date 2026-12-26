@@ -175,7 +175,7 @@ export function creditedGate(s, key) {
 }
 
 export function resting(s, key) {
-  const at = key === 'main' ? s.step : key === 'nia' ? s.side?.nia : key === 'story0' ? s.tales?.[0] : key === 'bath' ? s.bath?.step : 0
+  const at = key === 'main' ? s.step : key === 'nia' ? s.side?.nia : key === 'rufus' ? s.side?.rufus : key === 'story0' ? s.tales?.[0] : key === 'bath' ? s.bath?.step : 0
   const record = at || s.quests?.[key]
   if (record?.done) return false
   for (const { id, switches, replaces, failed } of contracts.values())

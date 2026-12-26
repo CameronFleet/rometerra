@@ -670,7 +670,7 @@ function instalment(s, id, row, at) {
   return copy
 }
 export function task(s, id = s.track) {
-  if ((id === 'main' || id === 'nia') && resting(s, id)) return arguments.length === 1 ? order(s) : undefined
+  if ((id === 'main' || id === 'nia' || id === 'rufus') && resting(s, id)) return arguments.length === 1 ? order(s) : undefined
   // M1: the grain story and The Feud are closed until the opening quests open them.
   if ((id === 'main' && !isOpen(s, 'grain')) || (id === 'watch' && !isOpen(s, 'feud'))) return
   if (id === 'watch') {

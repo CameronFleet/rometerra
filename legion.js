@@ -833,7 +833,7 @@ export function reward(s, { win, total }) {
   s.legion = cleanLegion(s.legion) || { runs: 0, wins: 0, best: 0 }
   const L = s.legion
   const first = win && !L.wins
-  const quest = win && !L.paid && !s.quests?.muster?.done // (paid once: here, or at the altar of an older save)
+  const quest = win && !L.paid && !s.quests?.muster?.done && !s.receipts?.stories?.paid?.['horse:muster'] // (paid once: here, or at the altar of an older save)
   const xp = win ? (first ? 30 + 10 * total : 10 + 3 * total) : 2 * total
   const gold = win ? (quest ? award.gold : 4) : 0
   const item = win && !s.kit.owned.includes('phalerae') ? 'phalerae' : ''

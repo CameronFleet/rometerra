@@ -253,3 +253,29 @@ export const jupiter={
     return p?g.select({[key]:p}):g.wait
   }
 }
+
+export const horse={
+  follow:true,
+  seed({x,z}){
+    const s=doorsSave({x,z})
+    for (const k of ['muster','formiae']) delete s.quests[k]
+    delete s.intro
+    delete s.legion
+    s.side.rufus=0
+    s.xp.Brawling=xpFor(12)
+    s.bag.bread=3
+    return s
+  },
+  ready:(w,v)=>!!(w?.game || w?.drill || w?.targets?.[w.expected]),
+  decide:(w,v,second,g)=>{
+    if (v.ring) {
+      const d=w.decision
+      return d?.kind==='walk'?{...d,kind:'dodge',ground:true}:d||g.wait
+    }
+    // In the roof there is nothing to do until the next gap is plain.
+    const other={copy:'sealed',groom:'rufus',spear:'sandals'}
+    const key=second && other[w.expected] || w.expected
+    const p=w.targets?.[key]
+    return p?g.select({[key]:p}):g.wait
+  }
+}

@@ -7,7 +7,7 @@ export const on = {
   widow: true,
   jupiter: true,
   beans: true,
-  horse: false,
+  horse: true,
   baths: true,
   wall: true,
   hands: false,
