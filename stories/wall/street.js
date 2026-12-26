@@ -36,7 +36,8 @@ const ring = (event, spot, limit, room, away) => (ctx, done) => {
 function begin(ctx, done, { event, spot, limit, away, world, clear }) {
   const root = group(ctx.scene, spot.x, (ctx.floor(spot.x, spot.z) ?? 0) + .035, spot.z)
   world.add(ctx.scene)
-  const hidden = away.map(k => seen[k]).filter(g => g?.visible)
+  // (The bill board and the rack as well: the lens goes round the two of them, and would pass behind both.)
+  const hidden = [...away.map(k => seen[k]), ...world.children.filter(g => ['street:school', 'street:rack'].includes(g.name))].filter(g => g?.visible)
   for (const g of hidden) g.visible = false
   const { camera, frame } = framing(ctx, root, limit)
   const flags = ctx.s.quests['st-wall'].flags || {}
@@ -106,8 +107,8 @@ export const script = {
   people: {
     gaius: { name: 'Gaius', look: 'gaius', instead: 'gaius', stays: at => at < 80 ? { x: 446, z: 139 } : null },
     painter: { name: 'Painter', look: 'scribe', stays: () => ({ x: 457.4, z: 136.4 }) },
-    bucco: { name: 'Bucco', look: 'murrius:bucco', stays: () => ({ x: 450, z: 160.6 }) },
-    pontia: { name: 'Pontia', look: 'livia:pontia', stays: at => at < 80 ? { x: 457, z: 160.8 } : null },
+    bucco: { name: 'Bucco', look: 'murrius:bucco', wear: known('bucco'), stays: () => ({ x: 450, z: 160.6 }) },
+    pontia: { name: 'Pontia', look: 'livia:pontia', wear: known('pontia'), stays: at => at < 80 ? { x: 457, z: 160.8 } : null },
     segomar: { name: 'Segomar', look: 'veteran', size: 1.4, wear: armed('gaul', 'segomar'), stays: at => at < 80 ? { x: 454, z: 168.4 } : null },
     rusticus: { name: 'Rusticus', look: 'veteran', size: 1.05, wear: armed('gaul', 'rusticus'), stays: () => ({ x: 460, z: 167 }) },
     bis: { name: 'Bis', look: 'veteran', size: 1.05, wear: armed('samnite', 'bis'), stays: () => ({ x: 462.4, z: 168.6 }) },
@@ -171,7 +172,7 @@ export const script = {
         ['Segomar', 'Sorry about the noise. It’s the buckle.'],
         ['Segomar', 'Wooden swords. When I lift mine high, step aside.'],
       ], buttons: [['Ready', 'on']],
-      play: ring('lesson', yard, 8.4, 22, ['segomar', 'rusticus', 'bis']), won: { result: 'won' },
+      play: ring('lesson', yard, 8.4, 22, ['segomar', 'rusticus', 'bis', 'bucco', 'pontia']), won: { result: 'won' },
       lost: 'Segomar · Come back when you’re ready.', proof: { lesson: judged },
       after: [['Segomar', 'Sorry. That one was me.'], ['Bucco', 'You’ll do! Go and pick your kit off the rack.']] },
     { steps: ['kit', 'practice'], who: 'rusticus', place: 'Ludus Magnus', verb: 'Talk', goal: 'Choose your kit at the rack',
