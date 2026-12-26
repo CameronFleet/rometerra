@@ -45,13 +45,13 @@ export const script = {
     // (Prima, Flavia and Rufus have places of their own in the Forum.)
     prima: { name: 'Prima', look: 'vendor:prima', instead: 'vendor', stays: at => at < 50 ? { x: -272.6, z: -16.6, yaw: 2.2 } : at < 140 ? null : quay(4.4, -7) },
     clerk: { name: 'Clerk', look: 'scribe', stays: at => at < 140 ? { x: -267.6, z: -17 } : null },
-    claimant: { name: 'Claimant', look: 'eques', wear: bowls, stays: at => at < 40 ? { x: -270, z: -17.4 } : at < 140 ? null : quay(8.4, -8.6) },
+    claimant: { name: 'Claimant', look: 'eques', wear: bowls, stays: at => at < 40 ? { x: -269.4, z: -17.4 } : at < 140 ? null : quay(8.4, -8.6) },
     brother: { name: 'Brother', look: 'porter:brother', wear: shoulder(true), stays: at => at < 40 ? { x: -274.6, z: -17.4 } : null },
     // (The same man, off the river: he comes up the bank to the lamp he steered by.)
     landed: { name: 'Brother', look: 'porter:brother', wear: shoulder(true), stays: at => at < 40 || at >= 140 ? null : at < 50 ? quay(1.2, -7.6) : quay(-.6, -10.4) },
     nysa: { name: 'Nysa', city: 'nia' },
     // (He keeps at Lucius's heels through the fight too: wherever it ends, the two of them are close enough for one picture.)
-    philippus: { name: 'Philippus', look: 'porter:weigher', stays: at => at < 80 ? port(88.6, -95.4) : at < 140 ? 'with' : port(-86, -96) },
+    philippus: { name: 'Philippus', look: 'porter:weigher', stays: at => at < 80 ? port(89.1, -95.9) : at < 140 ? 'with' : port(-86, -96) },
     carter: { name: 'Carter', look: 'porter:carter', stays: () => port(101, -30.4) },
     gang: { name: 'Dockhand', look: 'hilarus:second', stays: at => at < 140 ? port(-86, -103.6) : at < 150 ? 'gone' : null },
     mate: { name: 'Dockhand', look: 'runner:mate', stays: at => at < 140 ? port(-83.4, -102) : at < 150 ? 'gone' : null },
