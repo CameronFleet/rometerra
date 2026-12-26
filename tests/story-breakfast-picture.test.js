@@ -8,6 +8,8 @@ import { deciding,guests,options,paths } from '../stories/breakfast/rules.js'
 import { recommended } from './fixtures/stories/parts/bout.js'
 import { rehearse } from '../stories/parts/rehearse.js'
 import { V } from '../stories/parts/props.js'
+import { clodia } from './fixtures/stories/breakfast/house.js'
+import { elevation } from '../geography.js'
 import { plate } from './fixtures/stories/breakfast/plate.js'
 
 // The real runtime, cameras and presses with every touch in the story.
@@ -19,6 +21,9 @@ for (const [w,h] of sizes) test('every touch in the picture '+w+'x'+h,async()=>{
   globalThis.innerWidth = w
   globalThis.innerHeight = h
   const s = recommended(), trial = rehearse(story,s), root = trial.view.rootAt(), lens = trial.view.camera
+  // The real house stands round the garden, in the pictures and in the way of the lens.
+  const house = clodia(undefined,elevation(places.court.x,places.court.z))
+  if (house) root.add(house)
   const warn = console.warn
   console.warn = (...a)=>{ errors.add('warning '+(a[0]?.message || a[0])) }
   const seen = new Set(), errors = new Set(), sheet = []
@@ -74,6 +79,14 @@ for (const [w,h] of sizes) test('every touch in the picture '+w+'x'+h,async()=>{
           }
         }
         const hero = root.getObjectByName('Lucius')
+        if (house) for (const o of [...faces(root),...names.map(k=>[k,world.targets[k].depth && lens.position.clone().lerp(ray3(lens,world.targets[k],w,h),1)])]) {
+          const [who,p] = o
+          if (!p) continue
+          const q = p.clone().project(lens)
+          if (Math.abs(q.x)>.9 || Math.abs(q.y)>.9 || q.z>1) continue
+          const to = p.clone().sub(lens.position), far = to.length(), sight = new T.Raycaster(lens.position,to.normalize(),.05,far-.3)
+          if (far<9 && sight.intersectObjects(house.children,false).length) errors.add(label+' house before '+who)
+        }
         if (!hero) errors.add(label+' without Lucius')
         else {
           const head = hero.localToWorld(V(0,1.6,0)).project(lens)
@@ -102,9 +115,16 @@ for (const [w,h] of sizes) test('every touch in the picture '+w+'x'+h,async()=>{
       mkdirSync(out,{ recursive:true })
       for (const [name,png] of sheet) writeFileSync(join(out,'m'+(large?2:1)+'-'+w+'-'+name.replaceAll('/','-')+'.png'),png)
     }
-    assert.deepEqual([...errors],[])
+    assert.equal([...errors].join('\n'),'')
   } finally { console.warn = warn; trial.dispose() }
 })
+
+function faces(root) {
+  const out = []
+  root.traverse(o=>{ if (/^(Lucius|Rex|Phyllis|Varus|Calca|Nepos|Vinnius|Eros|Pamphilus|Spurius|Hilarus|Vettia|Bithus|Sextus)$/.test(o.name) && o.isGroup) { for (let p=o;p;p=p.parent) if (!p.visible) return; out.push([o.name,o.localToWorld(V(0,1.8,.2))]) } })
+  return out
+}
+const ray3 = (lens,p,w,h)=>{ const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(p.x/w*2-1,1-p.y/h*2),lens); return r.ray.at(p.depth,V()) }
 
 // Is Lucius the first thing seen along this line, the ring itself aside?
 function front(ray,root) {

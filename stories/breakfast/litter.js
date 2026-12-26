@@ -10,18 +10,18 @@ export function lift(ctx,place) {
   const bithus = guest(root,'bithus',.55,1.25), mate = guest(root,'mate',-.35,-3.0), second = guest(root,'second',.75,-2.9)
   // The litter lies across the picture, its near poles towards us.
   return acts(ctx,'lift',view,[
-    { name:'grip',pin:()=>at(chair.poles[0],V(0,1.78,.06)),line:'Your hand goes here. Palm up.',time:.9,sound:'tap',
+    { name:'grip',pin:()=>at(chair.poles[0],V(0,1.9,.06)),line:'Your hand goes here. Palm up.',time:.9,sound:'tap',
       say:['Bithus','Knees, not back. You’ve only got the one.',2.2] },
-    { name:'pole',pin:()=>at(chair.poles[0],V(0,1.45,.06)),line:'All together. Lift!',time:1.3,sound:'hit' }
+    { name:'pole',pin:()=>at(chair,V(.24,.66,.88)),line:'All together. Lift!',time:1.3,sound:'hit' }
   ],{ who:'Bithus',opening:['Bithus','You’re on the front. Leave the gatepost where it is.'],
     draw(n,t) {
       const a = part(n,1), b = part(n,2), sway = ctx.still ? 0 : .02*Math.sin(t*3)*b
       chair.position.set(0,-.18+.5*b+sway,-1.15)
       chair.rotation.set(.05*Math.sin(Math.PI*b),0,.03*Math.sin(Math.PI*b))
-      hero.g.position.set(mix(-1.0,-.86,a),-.02,mix(1.0,.72,a))
+      hero.g.position.set(mix(-1.08,-.88,a),-.02,mix(.75,.72,a))
       hero.g.rotation.y = mix(2.3,1.95,a)
       hero.g.rotation.x = .16*a*(1-b)
-      hero.limbs[0].rotation.set(mix(-.5,mix(-.75,-.95,b),a),0,0)
+      hero.limbs[0].rotation.set(mix(-.1,mix(-.75,-.95,b),a),0,0)
       hero.joints[0].rotation.x = mix(-.3,mix(-.15,-.5,b),a)
       hero.limbs[2].rotation.x = -.3
       bithus.g.position.set(.86,0,.6)

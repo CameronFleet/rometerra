@@ -189,7 +189,7 @@ export function lesson(ctx,place) {
       arms(eros,-1.15,-.45)
       eros.look(-.6,0)
       const h = handAt(hero,0), k = handAt(hero,2)
-      const up = [.02,.92,.12]
+      const up = [.2,.92,.16]
       purse.position.set(...up.map((v,i)=>mix(v,[k[0]-.05,k[1]-.3,k[2]+.02][i],a)))
       purse.position.y += .3*Math.sin(Math.PI*a)
       const take = [h[0]+.08,h[1]+.1,h[2]+.1], o = choice==='oratory' ? b : 0, s = choice==='scribing' ? b : 0

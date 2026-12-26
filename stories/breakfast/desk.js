@@ -68,7 +68,7 @@ export function fold(ctx,place) {
     draw(n,t) {
       const a = part(n,1), b = part(n,2), c = part(n,3)
       hero.g.rotation.y = 2.3
-      arms(hero,-1.15-.2*Math.sin(Math.PI*(n%1)),-.5)
+      arms(hero,-.85-.2*Math.sin(Math.PI*(n%1)),-.35)
       eros.g.rotation.y = .05
       arms(eros,-.8,-.85)
       eros.look(0,-.7)
@@ -76,7 +76,7 @@ export function fold(ctx,place) {
       hilarus.g.rotation.y = -1.25
       arms(hilarus,-.3,-.7)
       hilarus.look(-.5,-.3)
-      sheet.position.set(0,top+.42,.12)
+      sheet.position.set(.14,top+.42,.12)
       sheet.rotation.set(-.55+.1*b,0,.03*Math.sin(Math.PI*a))
       sheet.fold(b)
       tie.position.set(.75*a,.12-.62*a*a,.03+.1*Math.sin(Math.PI*a))
@@ -117,14 +117,14 @@ export function copy(ctx,place) {
     draw(n,t) {
       const a = part(n,1), b = Math.max(0,Math.min(1,n-1)), c = part(n,3)
       hero.g.rotation.y = mix(2.3,1.75,c)
-      arms(hero,-1.15,-.5)
+      arms(hero,-.85,-.35)
       eros.g.rotation.y = .05
       arms(eros,-.7,-.9)
       eros.look(0,-.6)
       eros.head.rotation.x = .16
       hilarus.g.rotation.y = -1.25
       hilarus.look(-.6,0)
-      sheet.position.set(0,top+.42,.12)
+      sheet.position.set(.14,top+.42,.12)
       sheet.rotation.set(-.5,0,0)
       last.show(b)
       const q = at(sheet,V(mix(-.38,.39,b),-.24+.012*Math.sin(b*70),.02)), ready = at(sheet,V(-.4,-.2,.12)), pot = [.72,top+.08,-.2]

@@ -10,7 +10,10 @@ const inside = (name,u,v,turn=0,radius=1.5) => spot(name,world(u,v),lot.yaw+turn
 const open = (name,one,two,yaw=0) => { const [x,z] = large ? two : one; return spot(name,{ x,z },yaw) }
 export { large }
 export const places = {
-  desk:open('Eros’s desk',[-55,-121],[-76,-176]),
+  eros:open('Eros, at Aquila’s house',[-55,-121],[-76,-176]),
+  // The desk stands a few steps from where he speaks to you, so that nobody is in the way of
+  // the lens. The scene begins at once, straight from the talk.
+  desk:{ ...open('Eros’s desk',[-51,-115],[-70,-173],large ? Math.atan2(-6,-3) : Math.atan2(-4,-6)),radius:7 },
   front:large ? inside('Clodia’s front door',0,16.3,Math.PI) : inside('Clodia’s front door',0,1.9,Math.PI),
   court:inside('Clodia’s garden',...stop),
   curtain:large ? inside('The quiet room',-8.2,3.3,Math.PI) : inside('The quiet room',-4.2,.5,Math.PI-.81),
@@ -28,7 +31,7 @@ export const story = {
     brothers:'Down to the yard by the litters',
     receipt:'Back up the hill, with a signed contract'
   },
-  start:{ contact:'eros',place:'desk',tease:'Nine guests. Nobody has fed the porters.',line:'I’ve copied every word I could see. Come and look at the last line.' },
+  start:{ contact:'eros',place:'eros',tease:'Nine guests. Nobody has fed the porters.',line:'I’ve copied every word I could see. Come and look at the last line.' },
   actors:{ eros:{ name:'Eros',label:'Eros, copying at Aquila’s',model:'scribe' } }, places, actions, skip,
   replaces:wages.replaces,wages,convert,
   world:()=>import('./world.js'), revisit:{ place:'rank',load:()=>import('./world.js') },

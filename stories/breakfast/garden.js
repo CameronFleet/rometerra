@@ -81,15 +81,15 @@ export function letter(ctx,place) {
       say:['Bithus','No breakfast, no litter. Do we eat standing up as well?',2.6] },
     { name:'fold',pin:()=>at(wrap[1],V(-.24,0,.04)),line:'Open it out.',time:.9,sound:'miss',
       say:['Vettia','Aloud, and I’m held to it. Quietly, and he owes me one.',2.8] },
-    { name:'aloud',pin:()=>at(note,V(-.2,.05,.06)),line:'Read it out to all of them, or take it to Bithus’s ear?',time:1.2 },
+    { name:'aloud',pin:()=>at(note,V(.02,.06,.06)),line:'Read it out to all of them, or take it to Bithus’s ear?',time:1.2 },
     { name:'private',pin:()=>at(bithus.g,V(-.05,1.72,.44)),line:'Read it out to all of them, or take it to Bithus’s ear?',time:1.2 }
   ],{ who:'Vettia',opening:['Bithus','We’ve carried our last litter till we get fed.'],
     draw(n,t) {
       const a = part(n,1), b = part(n,2), c = part(n,3), loud = choice==='aloud' ? c : 0, low = choice==='private' ? c : 0
       hero.g.position.set(mix(-.95,-.82,low),0,mix(.75,.35,low))
       hero.g.rotation.y = 2.25
-      arms(hero,-1.2-.75*loud,-.45+.2*loud)
-      note.position.set(...at(hero.g,V(-.02,1.42+.5*loud,.62)))
+      arms(hero,-1.0-.95*loud,-.4+.2*loud)
+      note.position.set(...at(hero.g,V(-.12,1.45+.45*loud,.66)))
       note.rotation.set(-.12,-.02,.05*Math.sin(Math.PI*a))
       wax.forEach((m,i)=>{ m.position.set((i?1:-1)*.36*b*2,-.5*a*b,.035+.02*a); m.position.x += (i?1:-1)*.03*a; m.visible = b<.6 })
       wrap.forEach((g,i)=>{ g.rotation.y = (i?1:-1)*2.9*b; g.visible = b<.97 })
