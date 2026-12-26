@@ -8,7 +8,7 @@ import { batches } from './props.js'
 const from = (n, spot, before = null) => at => at >= n ? spot : before
 const until = (n, spot) => at => at < n ? spot : 'gone'
 const enlisted = f => f.crew === 'oratory' // Ursus is on Corax's watch list; else he had to be fought
-let known = {} // what he has chosen so far: who is to be stopped at the door, and the closing words, follow from it
+let known = {} // what he has chosen so far: who is to be stopped at the door follows from it
 
 // A lamp on a stand, and its flame.
 const flame = (g, x, y, z, r, tall = 2.2) => {
@@ -138,11 +138,9 @@ export const script = {
     list: { name: 'Copied names', icon: 'tablet', from: 190, until: 230, when: f => f.plea === 'copy', about: 'Paccius’s witnesses, in your own hand.' },
     packet: { name: 'Wet packet', icon: 'scroll', from: 220, until: 230, about: 'Aquila’s writing, right up to the edge.' },
   },
-  get end() {
-    return (known.aquila === 'covered' ? 'Aquila is paying it back, coin by coin.' : 'Aquila’s desk is sealed until the hearing.') + ' You wear the iron ring of a clerk of Rome.'
-  },
+  end: f => (f.aquila === 'covered' ? 'Aquila is paying it back, coin by coin.' : 'Aquila’s desk is sealed until the hearing.') + ' You wear the iron ring of a clerk of Rome.',
   things: {
-    shelf: { tall: 2.6, at: { x: -36.4, z: -5.4 }, face: { x: -36.4, z: -7 }, parts: [{ from: 80, draw: shelf }] },
+    shelf: { tall: 2.6, at: { x: -36.4, z: -5.4 }, face: { x: -36.4, z: -7 }, stand: { x: -36.4, z: -5.6 }, parts: [{ from: 80, draw: shelf }] },
     lamps: { at: { x: -42.6, z: -13 }, parts: [{ draw: lamps }, { from: 10, flame: true, draw(g) { for (const [x, z] of lampAt) flame(g, x, 1.26, z, .12) } }] },
     reeds: { tall: 1.9, at: { x: -302, z: 204 }, face: { x: -301, z: 204 }, parts: [{ draw: reeds }, { until: 220, draw: packet }] },
   },
