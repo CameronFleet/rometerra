@@ -256,6 +256,7 @@ export const jupiter={
 
 export const horse={
   follow:true,
+  rest:'rider', // (the last fight takes over a minute: always in a run of its own)
   seed({x,z}){
     const s=doorsSave({x,z})
     for (const k of ['muster','formiae']) delete s.quests[k]
