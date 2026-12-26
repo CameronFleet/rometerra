@@ -16,7 +16,7 @@ export const specs = {
   },
   brothers:{
     portraitMargin:{ normal:1.5,warning:1.2 },
-    opponents:[man('Tall','clodian',182,12,{ turn:2.2,every:[3000,3800],first:3000 }),
+    opponents:[man('Tall','clodian',164,12,{ turn:2.2,every:[3000,3800],first:3000 }),
       man('Short','clodian',70,10,{ moves:['swing'],every:[7600,9200],first:7000 })],
     moves:['grab'],
     phases:[
