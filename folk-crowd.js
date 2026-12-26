@@ -116,7 +116,7 @@ export function passersBy(scene, { defines = {}, lift = { value: 0 }, most = 72,
         this.m ||= make()
         const i = this.n++, L = d.looks[look % d.looks.length]
         this.m.setMatrixAt(i, matrix)
-        own.act.setXYZW(i, legs, bob, armR, armL); own.look.setXYZW(i, ...L); own.leaning.setXY(i, lean, turned)
+        own.act.setXYZW(i, legs, bob, armR, armL); own.look.setXYZW(i, L[0], L[1], L[2], L[3]); own.leaning.setXY(i, lean, turned)
       },
       end() {
         if (!this.m) return

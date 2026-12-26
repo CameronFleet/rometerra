@@ -36,10 +36,11 @@ const ROADS = ['via-appia-in', 'via-appia', 'via-latina', 'via-ardeatina', 'via-
 const CENTRE = 430, BEAT = 12 // metres from the Forum; metres from one pine of a row to the next
 const TOMBS = ['hadrian', 'augustus', 'easttumulus', 'westtumulus', 'eastportraits', 'westportraits'], TEMPLES = ['sol', 'diana', 'minerva', 'regina', 'divusclaudius', 'eastminerva', 'medica']
 export function inFan(x, z, more = 0) {
-  const a = [FAN.from[0] - FAN.x, FAN.from[1] - FAN.z], b = [FAN.to[0] - FAN.x, FAN.to[1] - FAN.z], u = x - FAN.x, v = z - FAN.z, off = (p) => (p[0] * v - p[1] * u) / Math.hypot(...p)
-  return Math.hypot(u, v) < FAN.far && off(a) > -more && off(b) < more
+  const u = x - FAN.x, v = z - FAN.z, a = FAN.from[0] - FAN.x, b = FAN.from[1] - FAN.z, c = FAN.to[0] - FAN.x, d = FAN.to[1] - FAN.z
+  return Math.hypot(u, v) < FAN.far && (a * v - b * u) / Math.hypot(a, b) > -more && (c * v - d * u) / Math.hypot(c, d) < more
 }
-export const onLot = (o, x, z, more = 0) => { const [u, v] = toLocal(o, x, z); return Math.abs(u) < o.w / 2 + more && Math.abs(v) < o.d / 2 + more }
+export const onLot = (o, x, z, more = 0) => { const c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0), a = x - o.x, b = z - o.z; return Math.abs(a * c - b * s) < o.w / 2 + more && Math.abs(a * s + b * c) < o.d / 2 + more } // (toLocal, without a pair for each)
+const onOne = (list, x, z, more) => { for (let i = 0; i < list.length; i++) if (onLot(list[i], x, z, more)) return true; return false }
 // Footpaths still to come, from the gates of the great gardens to the nearest street.
 export const TO_GATES = [
   [[21.3, -903.7], [21, -898], [12, -891]], [[397.6, -998.5], [399, -994], [414, -966], [419, -961], [423, -962]], [[935.5, -432], [936, -427], [940, -428], [971, -391]],
@@ -54,7 +55,10 @@ class Near {
   add(p) { const k = Math.floor(p[0] / 24) * 65536 + Math.floor(p[1] / 24); this.by.has(k) ? this.by.get(k).push(p) : this.by.set(k, [p]) }
   some(x, z, r, ask = () => true) {
     for (let i = Math.floor((x - r) / 24); i <= Math.floor((x + r) / 24); i++) for (let j = Math.floor((z - r) / 24); j <= Math.floor((z + r) / 24); j++)
-      for (const p of this.by.get(i * 65536 + j) || []) if (Math.hypot(p[0] - x, p[1] - z) < r && ask(p, Math.hypot(p[0] - x, p[1] - z))) return true
+    {
+      const list = this.by.get(i * 65536 + j)
+      if (list) for (let n = 0; n < list.length; n++) { const p = list[n], d = Math.hypot(p[0] - x, p[1] - z); if (d < r && ask(p, d)) return true }
+    }
     return false
   }
 }
@@ -76,12 +80,12 @@ const ready = () => (keep ??= {
 export const FRONTS = ['northviminal', 'southfarms', 'eastkilns', 'eastlamps']
 export const inFront = (o, x, z) => { const [u, v] = toLocal(o, x, z); return Math.abs(u) < o.w / 2 + 1.5 && v > 0 && v < o.d / 2 + 13 }
 // Before a door; and before the whole width of a shop, so that its counter, its sign and its keeper are seen and tapped.
-const atDoor = (q, x, z) => { const w = q.w ?? q.width, d = q.d ?? q.depth, [u, v] = toLocal({ x: q.x, z: q.z, w, d, yaw: q.yaw || 0 }, x, z); const open = opens(q); return Math.abs(u) < (open ? w / 2 + 0.6 : Math.min(w / 2, 3) + 1) && v > 0 && v < d / 2 + (open ? 9 : 5) }
+const atDoor = (q, x, z) => { const w = q.w ?? q.width, d = q.d ?? q.depth, [u, v] = toLocal(q, x, z); const open = opens(q); return Math.abs(u) < (open ? w / 2 + 0.6 : Math.min(w / 2, 3) + 1) && v > 0 && v < d / 2 + (open ? 9 : 5) }
 // May a trunk stand here? Its middle, and how wide the clear ground round it must be.
 export function clear(x, z, wide = 2.4) {
-  const { places, ways, gateways, doors, lots, great, fronts, beds, walls } = ready()
+  const { places, ways, gateways, doors, lots, great, fronts, beds, walls } = keep || ready()
   if (x < bounds[0] + 6 || x > bounds[1] - 6 || z < bounds[2] + 6 || z > bounds[3] - 6) return false
-  if (inFan(x, z, 6) || Math.hypot(x - FAN.x, z - FAN.z) < 90 || lots.some((o) => onLot(o, x, z, EDGE + 1.5)) || great.some((o) => onLot(o, x, z, 1.5)) || fronts.some((o) => inFront(o, x, z))) return false
+  if (inFan(x, z, 6) || Math.hypot(x - FAN.x, z - FAN.z) < 90 || onOne(lots, x, z, EDGE + 1.5) || onOne(great, x, z, 1.5) || fronts.some((o) => inFront(o, x, z))) return false
   if (!freeLot(x, z, wide, wide, 0.8) || !walkable(Math.round(x), Math.round(z)) || wasStall(Math.round(x), Math.round(z))) return false
   if ((streetLines.nearestPoint(x, z, 8)?.d ?? 9) < 1.1 || padAt(x, z, 2)) return false
   if (near(water, x, z, 21) || near(AQUA, x, z, 7) || onBridge(x, z, 5) || onSquare(x, z, 3) || onFlags(x, z, 6)) return false

@@ -118,22 +118,25 @@ export function network({ sections = viae, step = 1, check = open } = {}) {
     if (v.carts === false) {
     } else if (v.carriage >= 4) lanes.push([1, (KEEP * v.carriage) / 4, 'wheeled', 0, 'r', false], [-1, (KEEP * v.carriage) / 4, 'wheeled', 0, 'r', false])
     else lanes.push([1, 0, 'narrow', 0, 'r', true], [-1, 0, 'narrow', 0, 'r', true])
+    // Sample along the centre line, once for all its lanes: x, z and direction of each point in one row.
+    const row = []
+    for (const q of v.segs) for (let t = 0; t < q.l; t += step) row.push(q.x + q.dx * t, q.z + q.dz * t, q.dx, q.dz)
+    const last = v.segs.at(-1)
+    if (last) row.push(last.X, last.Z, last.dx, last.dz)
     for (const [dir, off, type, out, side, tight] of lanes) {
-      // Sample along the centre line in travel direction; offset to the right.
-      const pts = []
-      for (const q of v.segs) for (let t = 0; t < q.l; t += step) pts.push([q.x + q.dx * t, q.z + q.dz * t, q.dx, q.dz])
-      const last = v.segs.at(-1)
-      if (last) pts.push([last.X, last.Z, last.dx, last.dz])
-      if (dir < 0) pts.reverse()
+      // In travel direction; offset to the right.
       let cur = null
       const clear = type === 'wheeled' ? 1.1 : 0
       const flush = () => {
         if (cur && cur.xs.length * step >= (type === 'foot' ? 10 : 22)) runs.push(cur)
         cur = null
       }
-      for (const [x, z, dx0, dz0] of pts) {
-        const dx = dx0 * dir,
-          dz = dz0 * dir
+      for (let n = 0; n < row.length; n += 4) {
+        const at = dir < 0 ? row.length - 4 - n : n,
+          x = row[at],
+          z = row[at + 1],
+          dx = row[at + 2] * dir,
+          dz = row[at + 3] * dir
         // Right-hand normal of the travel direction.
         const nx = -dz,
           nz = dx

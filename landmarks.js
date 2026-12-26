@@ -14,7 +14,7 @@
 //    0.7 of its size, all eleven arches of it, with the Temple of Concord before its right-hand end as it really was.
 import { GRID, settle } from './extent.js'
 import { PLAN } from './city-plan.js'
-import { greats, greatAt, greatNear, greatWay, floorAt, within } from './great.js'
+import { greats, greatAt, greatNear, greatWay, floorAt, uAt, vAt } from './great.js'
 import { contour, elevation, colAt, rowAt, xOf, zOf } from './geography.js'
 // How colour and lamplight are coded in the model files (square roots, so dark tones keep their steps).
 export const SHADE = 1.35,
@@ -97,6 +97,7 @@ for (const o of landmarks) {
 export const landmarkPlots = landmarks.map((o) => ({ kind: o.id, x: o.x, z: o.z, w: o.w * o.scale, d: o.d * o.scale, yaw: o.yaw }))
 const west = [Math.min(...landmarks.map((o) => o.x - o.reach)), Math.max(...landmarks.map((o) => o.x + o.reach))]
 // Into a building's own metres and back.
+const uIn = (o, x, z) => ((x - o.x) * o.c - (z - o.z) * o.s) / o.scale, vIn = (o, x, z) => ((x - o.x) * o.s + (z - o.z) * o.c) / o.scale // (one at a time, where it is asked very often)
 export const inside = (o, x, z) => [((x - o.x) * o.c - (z - o.z) * o.s) / o.scale, ((x - o.x) * o.s + (z - o.z) * o.c) / o.scale]
 export const outside = (o, u, v) => ({ x: o.x + (u * o.c + v * o.s) * o.scale, z: o.z + (v * o.c - u * o.s) * o.scale })
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -145,7 +146,7 @@ export const solidAt = (o, x, z, pad = PAD) => walls[o.id](...inside(o, x, z), p
 export function landmarkAt(x, z) {
   for (const o of landmarks) {
     if (Math.abs(x - o.x) > o.reach || Math.abs(z - o.z) > o.reach) continue
-    const [u, v] = inside(o, x, z)
+    const u = uIn(o, x, z), v = vIn(o, x, z)
     if (o.round ? Math.hypot(u, v) < o.w / 2 : Math.abs(u) < o.w / 2 && (o.id === 'records' ? v > -8 && v < 10.9 : Math.abs(v) < o.d / 2)) return o
   }
   return greats.length ? greatAt(x, z) : null
@@ -155,7 +156,7 @@ export const landmarkNear = (x, z, r) =>
   greatNear(x, z, r) ||
   landmarks.some((o) => {
     if (Math.abs(x - o.x) > o.reach + r || Math.abs(z - o.z) > o.reach + r) return false
-    const [u, v] = inside(o, x, z)
+    const u = uIn(o, x, z), v = vIn(o, x, z)
     return o.round ? Math.hypot(u, v) < o.w / 2 + r : Math.abs(u) < o.w / 2 + r / o.scale && Math.abs(v) < o.d / 2 + r / o.scale
   })
 // In the way of its door: the first 14 m out from the steps.
@@ -169,8 +170,8 @@ export function deck(x, z) {
   if (!greats.length && (x > west[1] || x < west[0])) return 0 // all three are here
   const o = landmarkAt(x, z)
   if (!o) return 0
-  if (o.great) return Math.max(o.pit ? -9 : 0, o.base + floorAt(o, ...within(o, x, z)) - elevation(x, z)) // (its rooms may lie under the ground)
-  const h = floors[o.id](...inside(o, x, z)) * o.scale
+  if (o.great) return Math.max(o.pit ? -9 : 0, o.base + floorAt(o, uAt(o, x, z), vAt(o, x, z)) - elevation(x, z)) // (its rooms may lie under the ground)
+  const h = floors[o.id](uIn(o, x, z), vIn(o, x, z)) * o.scale
   return o.base === undefined ? h : Math.max(0, o.base + h - elevation(x, z))
 }
 // Whole-metre cells a landmark blocks.

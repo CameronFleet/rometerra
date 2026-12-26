@@ -943,9 +943,10 @@ const stock = [
 export const shopAt = (p) => {
   const a = Math.round(p.x),
     b = Math.round(p.z)
-  for (const shop of shopBins.get(Math.floor(a / SQUARE) * 4096 + Math.floor(b / SQUARE)) || []) {
-    const [u, v] = toLocal(shop, a, b)
-    if (Math.abs(u) < shop.w / 2 - 0.45 && Math.abs(v) < shop.d / 2 - 0.45) return shop
+  const list = shopBins.get(Math.floor(a / SQUARE) * 4096 + Math.floor(b / SQUARE))
+  if (list) for (let i = 0; i < list.length; i++) {
+    const shop = list[i], c = Math.cos(shop.yaw || 0), s = Math.sin(shop.yaw || 0), x = a - shop.x, z = b - shop.z // (toLocal, without a pair for each)
+    if (Math.abs(x * c - z * s) < shop.w / 2 - 0.45 && Math.abs(x * s + z * c) < shop.d / 2 - 0.45) return shop
   }
 }
 // M2-W11: a wall or counter of a turned house, in the house's own frame (u across the front, v towards
