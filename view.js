@@ -27,7 +27,7 @@ import { shopLight, before } from './room-kit.js'
 import { updateGreats, greatsReady, roomsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
 relief()
 import * as T from 'three'
-import { reachIn, poser, judge, inside as fits, along, roomShot } from './room-shot.js'
+import { reachIn, poser, judge, inside as fits, along as between, roomShot } from './room-shot.js'
 import { brokenShaders, readiness } from './ready.js'
 import { firstLook, letGo, shadersBuilt, wanted } from './first-look.js'
 import { figureKinds, tableaux, vaults, citySteps, person, purse, spot, boats, balneum } from './art.js'
@@ -1543,7 +1543,7 @@ export function* createView(canvas, state) {
       } else if (back?.room) {
         back.left = still ? 0 : Math.max(0, back.left - dt / 0.7)
         const k = 1 - T.MathUtils.smoothstep(back.left, 0, 1)
-        along(back.pos, C.copy(camera.position), back.round, k, camera.position)
+        between(back.pos, C.copy(camera.position), back.round, k, camera.position)
         camera.quaternion.slerpQuaternions(back.quat, Z.copy(camera.quaternion), k)
         if (!back.left) back = null
       }
