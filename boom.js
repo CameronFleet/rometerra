@@ -385,7 +385,7 @@ export function soften(s, origin, eye, steep, dt, top) {
 //   Somebody big, or in a helmet: a, b.top and .side: how far he reaches over that point and to each side; others: head: [height, half its width], size.
 //   props: boom index of set pieces that can't fade. yaw: the heading now (a small preference for not swinging).
 // Returns { eye, score, off } (lowest score wins) or null.
-export const TALK = { near: 3.4, side: 0.6, offs: [0.75, 0.55, 0.95, 0.4, 1.15, 1.35, 1.6], tilts: [0.16, 0.3, 0.46, 0.66, 0.9, 1.15], lengths: [4.2, 5.2, 6.4, 7.8, 9.6, 12, 15, 19, 24, 30] }
+export const TALK = { near: 3.4, side: 0.6, back: [1.08, 1.16, 1.25, 1.34], far: 16, offs: [0.75, 0.55, 0.95, 0.4, 1.15, 1.35, 1.6], tilts: [0.16, 0.3, 0.46, 0.66, 0.9, 1.15], lengths: [4.2, 5.2, 6.4, 7.8, 9.6, 12, 15, 19, 24, 30] }
 const segment = (p, a, b) => {
   // Distance (in plan) from p to the line a→b, how far along it (0..1), and the line's height there.
   const dx = b.x - a.x,
@@ -397,66 +397,77 @@ const big = (o) => !!o.head && (o.size ?? 1) > 1.2 // (a giant in his helmet fil
 export function twoShot(index, a, b, { frame, ground = () => 0, others = [], props = null, things = null, yaw = null } = {}) {
   const behind = Math.atan2(a.x - b.x, a.z - b.z)
   const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 0.2, z: (a.z + b.z) / 2 }
+  // How good the picture from there is (less is better), or null: it can't be taken from there. `under`: more than this is of no use.
+  const judge = (off, side, tilt, length, under = Infinity) => {
+    const y = behind + off * side
+    const eye = { x: mid.x + Math.sin(y) * Math.cos(tilt) * length, y: mid.y + Math.sin(tilt) * length, z: mid.z + Math.cos(y) * Math.cos(tilt) * length }
+    let score = Math.abs(off - 0.75) * 1.6 + Math.abs(tilt - 0.24) * 3.2 + (length < 7.8 ? (7.8 - length) * 0.45 : (length - 7.8) * 0.12)
+    if (yaw !== null) score += Math.abs(Math.atan2(Math.sin(y - yaw), Math.cos(y - yaw))) * 0.35
+    if (score >= under) return { more: true }
+    const toA = Math.hypot(eye.x - a.x, eye.y - a.y, eye.z - a.z),
+      toB = Math.hypot(eye.x - b.x, eye.y - b.y, eye.z - b.z)
+    if (toA < TALK.near || toB < TALK.near) return null
+    if (eye.y < ground(eye.x, eye.z) + 0.9 || solidAt(index, eye.x, eye.y, eye.z, 0.5)) return null
+    if (props && solidAt(props, eye.x, eye.y, eye.z, 0.4)) return null
+    if (things && solidAt(things, eye.x, eye.y, eye.z, 0.4)) return null
+    // The heads (with their hair) and shoulders inside the free part of the screen.
+    const project = frame(eye)
+    const top = [a, b].map((q) => project({ x: q.x, y: q.y + (q.top ?? 0.35), z: q.z })),
+      chest = [a, b].map((q) => project({ x: q.x, y: q.y - 0.55, z: q.z })),
+      waist = project({ x: b.x, y: b.y - 1, z: b.z })
+    if (top.some((q) => q.x < 0.1 || q.x > 0.9 || q.y < 0) || chest.some((q) => q.y > 1)) return null
+    if ([a, b].some((q) => q.side && [-1, 1].some((k) => {
+      const s = project({ x: q.x + k * q.side * Math.cos(y), y: q.y, z: q.z - k * q.side * Math.sin(y) })
+      return s.x < 0.03 || s.x > 0.97
+    }))) return null
+    // Side by side on screen, or the farther one well above the nearer.
+    const tall = Math.abs(chest[0].y - top[0].y) * (project.ratio || 1) // the head and chest (0.9 m) in widths
+    const apart = Math.abs(top[0].x - top[1].x)
+    const over = toB > toA ? top[0].y - project({ x: b.x, y: b.y - 0.2, z: b.z }).y : 0
+    if (apart < tall * 0.7 && over <= 0) return null
+    if (waist.y > 1) score += 0.8
+    if (apart < tall * 1.4) score += 2.4 * (1.4 - apart / tall)
+    // The ground, and set pieces that can't fade, must not cut the view; a building that can costs a lot.
+    let before = 0
+    for (const q of [a, b]) {
+      for (let i = 1; i < 8; i++) {
+        const f = i / 8
+        if (ground(q.x + (eye.x - q.x) * f, q.z + (eye.z - q.z) * f) > q.y + (eye.y - q.y) * f - 0.3) return null
+      }
+      if (props && crosses(props, q, eye, 0.1)) before += 7
+      if (crosses(index, q, eye, 0.2)) before += 5
+      for (const o of others) {
+        const s = segment(o, q, eye)
+        if (s.t > 0.03 && s.d < Math.max(0.95, (o.head?.[1] ?? 0) + 0.53) && s.y < ground(o.x, o.z) + Math.max(2.3, o.head?.[0] ?? 0)) before += 3
+      }
+    }
+    // (What a story has set down there: only before the face of whoever speaks.)
+    if (things && [-0.17, 0.2].some((h) => crosses(things, { x: b.x, y: b.y + h, z: b.z }, eye, 0.12))) before += 7
+    for (const o of others) if (Math.hypot(o.x - eye.x, o.z - eye.z) < (big(o) ? 3.4 * o.size : 1.6) && eye.y < ground(o.x, o.z) + (big(o) ? o.head[0] + 0.7 : 3)) before += 4
+    // short: how much is missing beside the outer one's head for his shoulders
+    const short = 0.03 + tall * TALK.side - Math.min(...top.map((q) => Math.min(q.x, 1 - q.x)))
+    return { eye, score: score + before, before, short, off: off * side, length, tilt }
+  }
   let best = null
   for (const off of TALK.offs)
     for (const side of [1, -1])
       for (const tilt of TALK.tilts)
         for (const length of TALK.lengths) {
-          const y = behind + off * side
-          const eye = { x: mid.x + Math.sin(y) * Math.cos(tilt) * length, y: mid.y + Math.sin(tilt) * length, z: mid.z + Math.cos(y) * Math.cos(tilt) * length }
-          let score = Math.abs(off - 0.75) * 1.6 + Math.abs(tilt - 0.24) * 3.2 + (length < 7.8 ? (7.8 - length) * 0.45 : (length - 7.8) * 0.12)
-          if (yaw !== null) score += Math.abs(Math.atan2(Math.sin(y - yaw), Math.cos(y - yaw))) * 0.35
-          if (best && score >= best.score) {
-            if (length >= 7.8) break // longer only costs more
-            continue
-          }
-          const toA = Math.hypot(eye.x - a.x, eye.y - a.y, eye.z - a.z),
-            toB = Math.hypot(eye.x - b.x, eye.y - b.y, eye.z - b.z)
-          if (toA < TALK.near || toB < TALK.near) continue
-          if (eye.y < ground(eye.x, eye.z) + 0.9 || solidAt(index, eye.x, eye.y, eye.z, 0.5)) continue
-          if (props && solidAt(props, eye.x, eye.y, eye.z, 0.4)) continue
-          if (things && solidAt(things, eye.x, eye.y, eye.z, 0.4)) continue
-          // The heads (with their hair) and shoulders inside the free part of the screen.
-          const project = frame(eye)
-          const top = [a, b].map((q) => project({ x: q.x, y: q.y + (q.top ?? 0.35), z: q.z })),
-            chest = [a, b].map((q) => project({ x: q.x, y: q.y - 0.55, z: q.z })),
-            waist = project({ x: b.x, y: b.y - 1, z: b.z })
-          if (top.some((q) => q.x < 0.1 || q.x > 0.9 || q.y < 0) || chest.some((q) => q.y > 1)) continue
-          if ([a, b].some((q) => q.side && [-1, 1].some((k) => {
-            const s = project({ x: q.x + k * q.side * Math.cos(y), y: q.y, z: q.z - k * q.side * Math.sin(y) })
-            return s.x < 0.03 || s.x > 0.97
-          }))) continue
-          // Side by side on screen, or the farther one well above the nearer.
-          const tall = Math.abs(chest[0].y - top[0].y) * (project.ratio || 1) // the head and chest (0.9 m) in widths
-          const apart = Math.abs(top[0].x - top[1].x)
-          const over = toB > toA ? top[0].y - project({ x: b.x, y: b.y - 0.2, z: b.z }).y : 0
-          if (apart < tall * 0.7 && over <= 0) continue
-          if (waist.y > 1) score += 0.8
-          if (apart < tall * 1.4) score += 2.4 * (1.4 - apart / tall)
-          // Their shoulders not at the very edge either: rather a step further back or round. (It never costs so much that somebody
-          // comes to stand before a face for it.)
-          const edge = Math.min(...top.map((q) => Math.min(q.x, 1 - q.x))), room = 0.03 + tall * TALK.side
-          if (edge < room) score += Math.min(1.5, ((room - edge) / tall) * 4)
-          // The ground, and set pieces that can't fade, must not cut the view; a building that can costs a lot.
-          let shut = false
-          for (const q of [a, b]) {
-            for (let i = 1; i < 8 && !shut; i++) {
-              const f = i / 8
-              if (ground(q.x + (eye.x - q.x) * f, q.z + (eye.z - q.z) * f) > q.y + (eye.y - q.y) * f - 0.3) shut = true
-            }
-            if (props && crosses(props, q, eye, 0.1)) score += 7
-            if (crosses(index, q, eye, 0.2)) score += 5
-            for (const o of others) {
-              const s = segment(o, q, eye)
-              if (s.t > 0.03 && s.d < Math.max(0.95, (o.head?.[1] ?? 0) + 0.53) && s.y < ground(o.x, o.z) + Math.max(2.3, o.head?.[0] ?? 0)) score += 3
-            }
-          }
-          if (shut) continue
-          // (What a story has set down there: only before the face of whoever speaks.)
-          if (things && [-0.17, 0.2].some((h) => crosses(things, { x: b.x, y: b.y + h, z: b.z }, eye, 0.12))) score += 7
-          for (const o of others) if (Math.hypot(o.x - eye.x, o.z - eye.z) < (big(o) ? 3.4 * o.size : 1.6) && eye.y < ground(o.x, o.z) + (big(o) ? o.head[0] + 0.7 : 3)) score += 4
-          if (!best || score < best.score) best = { eye, score, off: off * side, length, tilt }
+          const it = judge(off, side, tilt, length, best?.score)
+          if (it?.more && length >= 7.8) break // longer only costs more
+          if (it?.eye && (!best || it.score < best.score)) best = it
         }
+  // Shoulders at the very edge: the same picture from up to a third further back, as long as nobody and nothing more stands before them there.
+  if (best?.short > 0) {
+    const near = best
+    for (const back of TALK.back) {
+      if (near.length * back > TALK.far) break // (people far apart are small enough as it is)
+      const it = judge(Math.abs(near.off), Math.sign(near.off), near.tilt, near.length * back)
+      if (!it || it.before > near.before) break
+      best = it
+      if (it.short <= 0) break
+    }
+  }
   return best
 }
 

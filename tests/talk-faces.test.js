@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { HEAD, hides, solids, twoShot } from '../boom.js'
+import { HEAD, TALK, hides, solids, twoShot } from '../boom.js'
 
 const face = (x, z, size = 1) => ({ x, y: HEAD.face * size, z })
 // The old rule: another head within 0.42 m of the line, all of them 1.85 m up.
@@ -66,4 +66,31 @@ test('a giant in his helmet: he hides as much as he is drawn, and is asked for h
   assert.equal(twoShot(solids([]), a, { ...b, side: 0.7 }, { frame: lens(0.1) }), null, 'his shoulder pieces and helmet inside the picture as well')
   const wall = readFileSync(new URL('../stories/wall/street.js', import.meta.url), 'utf8')
   assert.equal(wall.match(/head: \[3\.5, \.7\]/g).length, 2)
+})
+
+test('room for the shoulders: the same picture from a little further back, never another one', () => {
+  // (a phone held upright: the free part above the panel)
+  const frame = (eye) => Object.assign((q) => {
+    const way = { x: -eye.x, y: 1.65 - eye.y, z: -eye.z }, l = Math.hypot(way.x, way.y, way.z), flat = Math.hypot(way.x, way.z)
+    const d = { x: q.x - eye.x, y: q.y - eye.y, z: q.z - eye.z }, far = (d.x * way.x + d.y * way.y + d.z * way.z) / l
+    const across = (-d.x * way.z + d.z * way.x) / flat, up = d.y * (flat / l) - ((d.x * way.x + d.z * way.z) / flat) * (way.y / l)
+    return far <= 0 ? { x: -9, y: -9 } : { x: 0.5 + across / far / 0.355, y: 0.5 - up / far / 0.339 }
+  }, { ratio: 373 / 390 })
+  const was = TALK.side
+  let back = 0
+  try {
+    for (let i = 0; i < 60; i++) {
+      const w = i * 0.7, r = 1 + (i % 6) * 0.5, a = { x: Math.sin(w) * r, y: 1.85, z: Math.cos(w) * r }, b = { x: -a.x, y: 1.85, z: -a.z }
+      const others = Array.from({ length: i % 5 }, (_, k) => ({ x: Math.sin(i * 2.3 + k * 1.9) * 3.2, z: Math.cos(i * 2.3 + k * 1.9) * 3.2 }))
+      TALK.side = 0
+      const old = twoShot(solids([]), a, b, { frame, others, yaw: 0.14 })
+      TALK.side = was
+      const now = twoShot(solids([]), a, b, { frame, others, yaw: 0.14 })
+      if (!old) { assert.equal(now, null); continue }
+      assert.deepEqual([now.off, now.tilt], [old.off, old.tilt], 'from the same side')
+      assert.ok(now.length >= old.length && now.length <= old.length * TALK.back.at(-1) + 1e-9 && now.before <= old.before, i + ': ' + old.length + ' to ' + now.length)
+      if (now.length > old.length) back++, assert.ok(now.length <= TALK.far)
+    }
+  } finally { TALK.side = was }
+  assert.ok(back > 5, 'and it does step back: ' + back)
 })
