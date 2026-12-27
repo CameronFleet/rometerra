@@ -915,7 +915,15 @@ export function terraces(objects, before) {
     // The bigger city's ground comes finished (tools/new-city/convert.mjs): each point as its difference from what its
     // neighbours to the left and above would make it.
     const from = unpack(PLAN.ground, new Int32Array(contour.length)), w = GRID.width
-    for (let i = 0; i < from.length; i++) contour[i] = from[i] + (i % w ? contour[i - 1] : 0) + (i >= w ? contour[i - w] : 0) - (i % w && i >= w ? contour[i - w - 1] : 0)
+    for (let i = 0; i < w; i++) contour[i] = from[i] + (i ? contour[i - 1] : 0)
+    for (let row = w; row < from.length; row += w) {
+      let corner = contour[row - w], left = (contour[row] = (from[row] + corner) & 65535) // (as it is kept: two bytes)
+      for (let i = row + 1; i < row + w; i++) {
+        const above = contour[i - w]
+        left = contour[i] = (from[i] + left + above - corner) & 65535
+        corner = above
+      }
+    }
     return
   }
   const pitch = GRID.width,
