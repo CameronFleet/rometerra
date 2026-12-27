@@ -39,8 +39,8 @@ async function play(spec, s, { pick = 0, win = true, stop = Infinity } = {}) {
     finale: (q, paid, words) => { assert.ok(words, q.id + ': closing words'); ended.push(paid) },
     travel(to) { const was = regionOf(p); p.x = to.x; p.z = to.z; if (runs && regionOf(p) !== was) { runs.depart(); runs.arrive() } to.arrival?.() },
     speech(rows, { buttons, done }) {
-      // (Whoever has a line and stands there is known to the lens, also with the last words, when no step is on any more: room-shot.js.)
-      for (const [who] of rows) { const q = cast?.(who.split(' · ')[0]); if (q && Object.values(spec.street.people).some(a => a.name === who && !a.city)) assert.ok(cast.all.length, id + ': nobody is there while ' + who + ' speaks') }
+      // (Whoever has a line and stands there is known to the lens, also with the last words, when no step is on any more: room-shot.js. Not Flavia of the feud: in the Forum she is the city's own.)
+      for (const [who] of rows) { const q = cast?.(who.split(' · ')[0]); const own = Object.values(spec.street.people).filter(a => a.name === who); if (q && own.length && own.every(a => !a.city)) assert.ok(cast.all.length, id + ': nobody is there while ' + who + ' speaks') }
       for (const [who, text] of rows) assert.ok(who && text, id + ': an empty line'); said.push(...rows); asked = buttons; ask = done; runs.asks(done) },
     work({ done }) { done() },
     startArena(def, o) {
