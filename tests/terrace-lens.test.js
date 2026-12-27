@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
 const { solids, sightBlockers, bringNear, soften, RISE, FLOOR } = await import('../boom.js')
 const { great, greats, within, without } = await import('../great.js'), { cameraBoxes } = await import('../landmark-view.js')
-const { elevation } = await import('../geography.js'), { deck } = await import('../landmarks.js'), { groundTop } = await import('../hill-view.js')
+const { elevation } = await import('../geography.js'), { deck } = await import('../landmarks.js'), { groundTop, railing } = await import('../hill-view.js'), { plan } = await import('../gardens-far.js')
 
 // Lucius disappeared at the foot of the Temple of Claudius (26 Dec): its garden lies 13 m over the street and covered him, and as boom.js takes
 // no box that ends below its building's floor, nothing knew that its walls stood in the way.
@@ -23,6 +23,18 @@ test('the raised floor of a garden is ground to the lens', () => {
     const { x, z } = without(o, u, v)
     assert.ok(groundTop(x, z) >= elevation(x, z) + deck(x, z) - 0.01, o.id + ' ' + within(o, x, z).map((n) => n.toFixed(0)))
   }
+})
+test('and so is the railing on its edge, all along and nowhere else', () => {
+  const [x0, , , x1, top] = plan.rail.box
+  let far = 0
+  for (const o of greats.filter((o) => o.kit)) {
+    for (const q of o.laid.pieces.filter((q) => q.k === 'rail')) for (let u = x0 * q.sx; u <= x1 * q.sx; u += 0.25) {
+      const p = without(o, q.x + u * Math.cos(q.yaw), q.z - u * Math.sin(q.yaw))
+      assert.ok(Math.abs(railing(p.x, p.z) - top * q.sy) < 0.06, o.id + ' ' + railing(p.x, p.z))
+    }
+    for (let i = 0; i < 40; i++) far += railing(o.x + 400 + i * 3, o.z)
+  }
+  assert.equal(far, 0)
 })
 test('over steep ground the lens comes nearer along its own line and no higher than a third over its usual height', () => {
   const o = { x: 3, y: 5, z: -2 }, eye = { x: 12, y: 47, z: 8 }, was = { ...eye }

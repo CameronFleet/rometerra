@@ -20,7 +20,7 @@ import { great as greats, within, within as onLot, clearAt, roofsBetween, ceilin
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
-import { updateHills, hillsState, groundTop } from './hill-view.js'
+import { updateHills, hillsState, groundTop, railing } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds, openTo } from './landmark-view.js'
 import { senators } from './senate.js'
 import { shopLight, before } from './room-kit.js'
@@ -1523,8 +1523,9 @@ export function* createView(canvas, state) {
         // (On a stair a little below them: its own walls stand close.)
         const feet = origin.y - 1.3 - Math.min(1.5, Math.max(0, origin.y - 1.55 - elevation(p.x, p.z) - deck(p.x, p.z))), way = Math.hypot(eye.x - origin.x, eye.z - origin.z)
         for (let d = 0.6; d < way; d += 0.6) {
-          const f = d / way
-          lift = Math.max(lift, (groundTop(origin.x + (eye.x - origin.x) * f, origin.z + (eye.z - origin.z) * f) + 0.12 - feet) / f + feet - eye.y)
+          const f = d / way, gx = origin.x + (eye.x - origin.x) * f, gz = origin.z + (eye.z - origin.z) * f, top = groundTop(gx, gz)
+          // (Over a garden's floor above him, over its railing too; up there beside him it only comes to his chest.)
+          lift = Math.max(lift, (top + (top > feet + 1 ? railing(gx, gz) : 0) + 0.12 - feet) / f + feet - eye.y)
         }
         // Up at once, down gently, so that it does not bob over every rise.
         climb = still || initial || lift > climb ? climb + (Math.max(0, lift) - climb) * (still || initial ? 1 : 1 - Math.exp(-dt * 16)) : climb + (Math.max(0, lift) - climb) * (1 - Math.exp(-dt * 2.2))
