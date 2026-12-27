@@ -55,8 +55,8 @@ export const script = {
     carter: { name: 'Carter', look: 'porter:carter', stays: () => port(101, -30.4) },
     gang: { name: 'Dockhand', look: 'hilarus:second', stays: at => at < 140 ? port(-86, -103.6) : at < 150 ? 'gone' : null },
     mate: { name: 'Dockhand', look: 'runner:mate', stays: at => at < 140 ? port(-83.4, -102) : at < 150 ? 'gone' : null },
-    flavia: { name: 'Flavia', look: 'flavia', instead: 'flavia', stays: at => at < 140 ? null : quay(6.4, -5.6) },
-    rufus: { name: 'Rufus', look: 'rufus', instead: 'rufus', stays: at => at < 140 ? null : quay(2.2, -8.4) },
+    flavia: { name: 'Flavia', look: 'flavia', instead: 'flavia', stays: at => at < 140 ? null : quay(7.4, -5) },
+    rufus: { name: 'Rufus', look: 'rufus', instead: 'rufus', stays: at => at < 140 ? null : quay(3, -10) },
   },
   items: {
     seal: { name: 'Dolphin seal', icon: 'tablet', from: 30, until: 90, about: 'A dolphin with two tails, off the second bowl.' },
