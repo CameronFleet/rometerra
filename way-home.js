@@ -3,10 +3,12 @@
 import * as T from 'three'
 import { bounds, elevation } from './geography.js'
 import { chartOf, rome } from './map.js'
+import { opensFor } from './home-gate.js'
 
 // up: metres from the ground to the middle of the light, well above a gate (the city's own are 10 to 12 m tall); wide: the whole glow.
+// gate: over the arch between the Porta Fontinalis and Caesar's Forum (home-gate.js), which is 9 m high: clear of its opening, which ends at 6.9.
 // It is gone when he stands below it (`near`: his distance on the ground) and when the lens comes close, so that it never lies over a face.
-export const GLOW = { up: 16, wide: 5, near: [9, 24], lens: [8, 18], far: [380, 300], breath: 7 }
+export const GLOW = { up: 16, wide: 5, near: [9, 24], gate: 10.4, lens: [8, 18], far: [380, 300], breath: 7 }
 const ease = (d, [none, full]) => { const k = Math.max(0, Math.min(1, (d - none) / (full - none))); return k * k * (3 - 2 * k) }
 // How much of the light there is. t: seconds, or null with less motion.
 export const glowing = (him, lens, t) => ease(him, GLOW.near) * ease(lens, GLOW.lens) * ease(lens, GLOW.far) * (t === null ? 0.92 : 0.92 + 0.06 * Math.sin((t * 2 * Math.PI) / GLOW.breath))
@@ -64,7 +66,7 @@ export function wayHome({ view, p, mapExtras }) {
       else mapExtras.push(next)
       pin = next
       glow ||= light(p)
-      glow.position.set(at.x, elevation(at.x, at.z) + GLOW.up, at.z)
+      glow.position.set(at.x, elevation(at.x, at.z) + (opensFor(at) ? GLOW.gate : GLOW.up), at.z)
       view.add(glow, at)
     },
   }

@@ -19,6 +19,8 @@ import { slopeAt, nearStair } from './stairs.js'
 import { great as greats, within, within as onLot, clearAt, roofsBetween, ceilings, greatAt, greatNear, shut } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
+import * as gateway from './home-gate.js'
+import { showHomeGate } from './home-gate-view.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds, openTo } from './landmark-view.js'
@@ -653,6 +655,8 @@ export function* createView(canvas, state) {
       })
       .sort((a, b) => a.distance - b.distance)
       .find((h) => h.object.parent?.visible !== false && !(state.bath.inside && h.object.name === 'baths'))
+    const into = gateway.tapped(ray.ray.origin, ray.ray.direction) // the gate on the way home, while it stands open
+    if (into && !(hit && hit.distance < into.away)) return { x: into.x, z: into.z }
     if (hall && !hit) return paving(x, y, feetAt)
     // On the bigger map a hill or a stair may stand before what the line meets further on: then he touched the ground.
     if (PLAN && hit && !hall) {
@@ -679,6 +683,7 @@ export function* createView(canvas, state) {
       const o = hit.object.userData.landmark,
         q = { x: hit.point.x, z: hit.point.z },
         { x: a, z: b } = hero.g.position
+      if (o.id === 'home-gate') return gateway.within(a, b)[1] > 0 ? gateway.before(q) : q // (shut: he goes and stands before it)
       if (landmarkAt(a, b) === o || (walkable(Math.round(q.x), Math.round(q.z)) && Math.abs(hit.point.y - feetAt(q.x, q.z)) < 0.5)) return q
       return sites[o.id] || shrines.find((m) => m.landmark === o)
     }
@@ -2385,6 +2390,7 @@ export function* createView(canvas, state) {
       yield* firstLook({ renderer, scene, camera: skyward, list, shaders: warm.ask(scene, skyward), tell: (k) => globalThis.rome && (rome.made = k) })
     },
     shadersBuilt: () => shadersBuilt(renderer),
+    homeGate(open) { showHomeGate(open), (renderer.shadowMap.needsUpdate = true) },
     add, // M3: (object, position?) into the world there, or the present one; never view.scene.add
     rootAt, // M3: (position?) -> that world's root group, or null while it is not built
     marks, // M3: a group that goes with him, for the marks of a fight
