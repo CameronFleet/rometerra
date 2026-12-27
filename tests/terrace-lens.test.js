@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { solids, sightBlockers, bringNear, soften, RISE, FLOOR } = await import('../boom.js')
+const { solids, sightBlockers, bringNear, soften, overOrUnder, STEEP, UNDER, RISE, FLOOR } = await import('../boom.js')
 const { great, greats, within, without } = await import('../great.js'), { cameraBoxes } = await import('../landmark-view.js')
 const { elevation } = await import('../geography.js'), { deck } = await import('../landmarks.js'), { groundTop, railing } = await import('../hill-view.js'), { plan } = await import('../gardens-far.js')
 
@@ -35,6 +35,26 @@ test('and so is the railing on its edge, all along and nowhere else', () => {
     for (let i = 0; i < 40; i++) far += railing(o.x + 400 + i * 3, o.z)
   }
   assert.equal(far, 0)
+})
+test('it looks over a garden from afar and under its floor close to the wall, and does not dither', () => {
+  const wall = (at, high = 8) => (x, z) => (z > at ? high : -Infinity), rail = () => 0.95, look = (s, at, high) => overOrUnder(s, 0, 0, 0, 0, 1, 35, wall(at, high), rail)
+  assert.equal(overOrUnder({}, 0, 0, 0, 0, 1, 35, () => -Infinity, rail), null)
+  assert.equal(overOrUnder({}, 0, 0, 7.5, 0, 1, 35, wall(1), rail), null, 'up there, or on its last steps, nothing is in the way')
+  const far = look({}, 18)
+  assert.ok(!far.low && far.whole * 18.6 >= 9 && far.whole < 0.6)
+  for (const at of [0.5, 1, 2, 4]) {
+    const q = look({}, at)
+    assert.ok(q.low, at + ' m')
+    for (let d = 0.6; d <= UNDER; d += 0.6) assert.ok(d <= at || 1.55 + q.slope * d <= 7.51, 'under the floor all the way')
+  }
+  assert.ok(!look({}, 1, 1.3).low, 'a low terrace has no room under it')
+  // He walks to the wall and away again: one change each way, the second farther out than the first.
+  const s = {}, there = []
+  for (let at = 18, was = false; at > 0.5; at -= 0.1) { const { low } = look(s, at); if (low !== was) there.push(at), (was = low) }
+  for (let at = 0.5, was = true; at < 18; at += 0.1) { const { low } = look(s, at); if (low !== was) there.push(at), (was = low) }
+  assert.equal(there.length, 2, there.join())
+  assert.ok(there[1] > there[0] + 0.8, there.join())
+  for (let at = there[0] + 0.2; at < 18; at += 0.5) { const q = look({}, at); assert.ok(q.whole <= STEEP && q.head <= STEEP + 1e-9, 'never steeper than that') }
 })
 test('over steep ground the lens comes nearer along its own line and no higher than a third over its usual height', () => {
   const o = { x: 3, y: 5, z: -2 }, eye = { x: 12, y: 47, z: 8 }, was = { ...eye }

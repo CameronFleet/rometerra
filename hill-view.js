@@ -59,8 +59,10 @@ export function* buildTerraces(scene, cut) {
 }
 // The height of what is drawn as ground: the strips lie over the jump in the ground behind a wall (view.js: the lens).
 const banked = new Map(), spot = (x, z) => (x + 4096) * 32768 + (z + 4096) * 2
-// (And the raised floors of the gardens, which garden-view.js draws and nothing fades.)
-export const groundTop = (x, z) => Math.max(elevation(x, z) + (greatAt(x, z)?.kit ? deck(x, z) : 0), banked.get(spot(Math.round(x * 2) / 2, Math.round(z * 2) / 2)) ?? -1e3)
+export const bareGround = (x, z) => Math.max(elevation(x, z), banked.get(spot(Math.round(x * 2) / 2, Math.round(z * 2) / 2)) ?? -1e3)
+// The raised floor of a garden there, which garden-view.js draws and nothing fades; from below it isn't drawn. -Infinity where there is none.
+export const gardenFloor = (x, z) => { const h = greatAt(x, z)?.kit ? deck(x, z) : 0; return h > 0 ? elevation(x, z) + h : -Infinity }
+export const groundTop = (x, z) => Math.max(bareGround(x, z), gardenFloor(x, z))
 // How high the railing is that stands on the edge of a garden's raised floor there (gardens.js; it never fades), 0 where there is none.
 let rails = null
 export function railing(x, z) {
