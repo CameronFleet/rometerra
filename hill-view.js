@@ -13,6 +13,8 @@ import { updateKits } from './kit-view.js'
 import { paintTop, TILE } from './ground.js'
 import { grain } from './look.js'
 import { elevation } from './geography.js'
+import { greatAt, greats, without } from './great.js'
+import { deck } from './landmarks.js'
 import { stairThings, wallSteps, plantSteps, cityPlants } from './hill-kit.js'
 import { clearPlants } from './plants.js'
 import { plantGardens, buildGardens, updateGardens } from './garden-view.js'
@@ -57,7 +59,24 @@ export function* buildTerraces(scene, cut) {
 }
 // The height of what is drawn as ground: the strips lie over the jump in the ground behind a wall (view.js: the lens).
 const banked = new Map(), spot = (x, z) => (x + 4096) * 32768 + (z + 4096) * 2
-export const groundTop = (x, z) => Math.max(elevation(x, z), banked.get(spot(Math.round(x * 2) / 2, Math.round(z * 2) / 2)) ?? -1e3)
+export const bareGround = (x, z) => Math.max(elevation(x, z), banked.get(spot(Math.round(x * 2) / 2, Math.round(z * 2) / 2)) ?? -1e3)
+// The raised floor of a garden there, which garden-view.js draws and nothing fades; from below it isn't drawn. -Infinity where there is none.
+export const gardenFloor = (x, z) => { const h = greatAt(x, z)?.kit ? deck(x, z) : 0; return h > 0 ? elevation(x, z) + h : -Infinity }
+export const groundTop = (x, z) => Math.max(bareGround(x, z), gardenFloor(x, z))
+// How high the railing is that stands on the edge of a garden's raised floor there (gardens.js; it never fades), 0 where there is none.
+let rails = null
+export function railing(x, z) {
+  if (!rails) {
+    rails = new Map()
+    for (const o of greats) for (const q of o.kit ? o.laid.pieces : []) if (q.k === 'rail') {
+      const p = without(o, q.x, q.z), c = Math.cos(q.yaw + o.yaw), s = Math.sin(q.yaw + o.yaw)
+      // (Half a metre to either side of it as well: the lens looks every 0.6 m along its line.)
+      for (let u = -RAIL.half * q.sx; u < RAIL.half * q.sx + 0.4; u += 0.4) for (const v of [-0.6, -0.3, 0, 0.3, 0.6]) rails.set(spot(Math.round((p.x + u * c + v * s) * 2) / 2, Math.round((p.z - u * s + v * c) * 2) / 2), RAIL.top * q.sy)
+    }
+  }
+  return rails.get(spot(Math.round(x * 2) / 2, Math.round(z * 2) / 2)) ?? 0
+}
+const RAIL = { half: 2.5, top: 0.95 } // (as gardens-far.js has it)
 function raise(banks) {
   banked.clear()
   for (const [a, b, c, d] of banks) {
