@@ -109,8 +109,9 @@ export const script = {
   people: {
     gaius: { name: 'Gaius', look: 'gaius', instead: 'gaius', stays: at => at < 80 ? { x: 446, z: 139 } : null },
     painter: { name: 'Painter', look: 'porter:painter', stays: () => ({ x: 457.4, z: 136.4 }) },
-    bucco: { name: 'Bucco', look: 'murrius:bucco', wear: known('bucco'), stays: () => ({ x: 450, z: 160.6 }) },
-    pontia: { name: 'Pontia', look: 'livia:pontia', wear: known('pontia'), stays: at => at < 80 ? { x: 457, z: 160.8 } : null },
+    // (For the bill he steps aside and Pontia comes out in front of the board, so that it hides neither of them.)
+    bucco: { name: 'Bucco', look: 'murrius:bucco', wear: known('bucco'), stays: at => at >= 40 && at < 50 ? { x: 447.4, z: 161 } : { x: 450, z: 160.6 } },
+    pontia: { name: 'Pontia', look: 'livia:pontia', wear: known('pontia'), stays: at => at >= 40 && at < 50 ? { x: 456, z: 162.8 } : at < 80 ? { x: 457, z: 160.8 } : null },
     // (After the lesson he goes to the side: he is half as tall again as the others, and the lens for Rusticus looks right over here.)
     segomar: { name: 'Segomar', look: 'veteran', size: 1.4, head: [3.5, .7], wear: armed('gaul', 'segomar'), stays: at => at < 60 ? { x: 454, z: 168.4 } : at < 80 ? { x: 449, z: 171 } : null },
     rusticus: { name: 'Rusticus', look: 'veteran', size: 1.05, head: [2.6, .54], wear: armed('gaul', 'rusticus'), stays: () => ({ x: 460, z: 167 }) },
