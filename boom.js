@@ -385,7 +385,7 @@ export function soften(s, origin, eye, steep, dt, top) {
 //   Somebody big, or in a helmet: a, b.top and .side: how far he reaches over that point and to each side; others: head: [height, half its width], size.
 //   props: boom index of set pieces that can't fade. yaw: the heading now (a small preference for not swinging).
 // Returns { eye, score, off } (lowest score wins) or null.
-export const TALK = { near: 3.4, offs: [0.75, 0.55, 0.95, 0.4, 1.15, 1.35, 1.6], tilts: [0.16, 0.3, 0.46, 0.66, 0.9, 1.15], lengths: [4.2, 5.2, 6.4, 7.8, 9.6, 12, 15, 19, 24, 30] }
+export const TALK = { near: 3.4, side: 0.6, offs: [0.75, 0.55, 0.95, 0.4, 1.15, 1.35, 1.6], tilts: [0.16, 0.3, 0.46, 0.66, 0.9, 1.15], lengths: [4.2, 5.2, 6.4, 7.8, 9.6, 12, 15, 19, 24, 30] }
 const segment = (p, a, b) => {
   // Distance (in plan) from p to the line a→b, how far along it (0..1), and the line's height there.
   const dx = b.x - a.x,
@@ -432,6 +432,10 @@ export function twoShot(index, a, b, { frame, ground = () => 0, others = [], pro
           if (apart < tall * 0.7 && over <= 0) continue
           if (waist.y > 1) score += 0.8
           if (apart < tall * 1.4) score += 2.4 * (1.4 - apart / tall)
+          // Their shoulders not at the very edge either: rather a step further back or round. (It never costs so much that somebody
+          // comes to stand before a face for it.)
+          const edge = Math.min(...top.map((q) => Math.min(q.x, 1 - q.x))), room = 0.03 + tall * TALK.side
+          if (edge < room) score += Math.min(1.5, ((room - edge) / tall) * 4)
           // The ground, and set pieces that can't fade, must not cut the view; a building that can costs a lot.
           let shut = false
           for (const q of [a, b]) {
