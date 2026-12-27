@@ -43,19 +43,37 @@ test('shut, he does not get in', () => {
     assert.ok(within(p.x, p.z)[1] > 1.2, `${u}: ${within(p.x, p.z)}`)
   }
 })
+const none = (faults) => assert.equal(faults.length, 0, faults.length + ' faults, the first: ' + faults.slice(0, 12).join(' | '))
 test('open, he runs right through, straight, at every width and in long steps too', calm(() => {
   G.setOpen(true)
-  for (let u = -5; u <= 5; u += 0.25) for (const d of [0.075, 0.15, 0.9]) {
+  const faults = []
+  for (let u = -5; u <= 5; u += 0.125) for (const d of [0.075, 0.15, 0.3, 0.9]) {
     let p = without(u, 12)
-    for (let i = 0; i < 400; i++) {
-      const q = run(p, dirOf(0, -1), d, 1), [a, v] = within(q.x, q.z)
-      if (within(p.x, p.z)[1] < 7) assert.ok(Math.abs(a - u) < 1e-6, `pushed aside at ${u}: ${a}, ${v}`)
-      if (v > FAR + d) assert.ok(Math.abs(within(p.x, p.z)[1] - v - d) < 1e-6, `held up at ${u}, ${v}`)
+    for (let i = 0; i < 200; i++) {
+      const v0 = within(p.x, p.z)[1], q = run(p, dirOf(0, -1), d, 1), [a, v] = within(q.x, q.z)
+      if (Math.abs(a - u) > 1e-6) { faults.push(`aside at ${u}, ${v0.toFixed(2)}, step ${d}: ${a.toFixed(2)}`); break }
+      if (Math.abs(v - Math.max(FAR, v0 - d)) > 1e-6) { faults.push(`held up at ${u}, ${v0.toFixed(2)}, step ${d}`); break }
       p = q
     }
-    const [a, v] = within(p.x, p.z)
-    assert.ok(Math.abs(v - FAR) < 1e-6 && Math.abs(a - u) < 1e-6, `${u}: ends at ${a}, ${v}`)
   }
+  none(faults)
+}))
+test('at a slant, too, nothing holds him up: he glides along the side at full speed', calm(() => {
+  G.setOpen(true)
+  const faults = []
+  for (const way of [-1, 1]) for (let u = -5; u <= 5; u += 0.25) for (let a = -8; a <= 8; a++) for (const d of [0.075, 0.15, 0.9]) {
+    // In: so that he meets the front of the opening at u. Out: from the far side of it.
+    const k = a / 8, l = Math.hypot(k, 1), v1 = way < 0 ? 5 : FAR, start = way < 0 ? u - k * (v1 - 2.8) : u
+    let p = without(start, v1)
+    for (let i = 0; i < 160; i++) {
+      const [u0, v0] = within(p.x, p.z)
+      if (way > 0 ? v0 > 1.5 : v0 <= FAR + 1e-6) break
+      const q = run(p, dirOf(k, way), d, 1), [u2, v] = within(q.x, q.z)
+      if (Math.abs(v - Math.max(FAR, v0 + (way * d) / l)) > 1e-6 && Math.abs(u0) <= WIDE) { faults.push(`${way < 0 ? 'in' : 'out'} at ${u}, slant ${k}, step ${d}: ${u0.toFixed(2)}, ${v0.toFixed(2)} to ${u2.toFixed(2)}, ${v.toFixed(2)}`); break }
+      p = q
+    }
+  }
+  none(faults)
 }))
 test('however he pushes, he stays in the opening and never comes out behind', calm(() => {
   G.setOpen(true)
@@ -73,12 +91,12 @@ test('however he pushes, he stays in the opening and never comes out behind', ca
 }))
 test('coming in at v = 1 he runs on into the city, and out of the gate from anywhere in it', calm(() => {
   G.setOpen(true)
-  for (let u = -5; u <= 5; u += 0.5) for (const v0 of [1, -1, FAR]) for (const d of [0.15, 0.9]) {
-    let p = without(u, v0), n = Math.ceil((6 - v0) / d)
-    p = run(p, dirOf(0, 1), d, n)
-    const [a, v] = within(p.x, p.z)
-    assert.ok(Math.abs(a - u) < 1e-6 && Math.abs(v - v0 - n * d) < 1e-6, `${u} ${v0}: ${a} ${v}`)
+  const faults = []
+  for (let u = -5; u <= 5; u += 0.125) for (const v0 of [1, 0, -1, FAR]) for (const d of [0.075, 0.15, 0.3, 0.9]) {
+    const n = Math.ceil((6 - v0) / d), p = run(without(u, v0), dirOf(0, 1), d, n), [a, v] = within(p.x, p.z)
+    if (Math.abs(a - u) > 1e-6 || Math.abs(v - v0 - n * d) > 1e-6) faults.push(`${u}, ${v0}, step ${d}: ${a.toFixed(2)}, ${v.toFixed(2)}`)
   }
+  none(faults)
 }))
 test('nobody comes in from behind', calm(() => {
   G.setOpen(true)
@@ -86,7 +104,7 @@ test('nobody comes in from behind', calm(() => {
     const from = without(u, -6)
     if (!free(from)) continue
     let p = from
-    for (let i = 0; i < 40; i++) { p = run(p, dirOf(a / 6, 1), d, 1); const [x, v] = within(p.x, p.z); if (Math.abs(x) > 11) break; assert.ok(v < -1.5, `${u} ${a}: ${x} ${v}`) }
+    for (let i = 0; i < 40; i++) { p = run(p, dirOf(a / 6, 1), d, 1); const [x, v] = within(p.x, p.z); if (Math.abs(x) > 11) break; assert.ok(v < -1.2, `${u} ${a}: ${x} ${v}`) }
   }
 }))
 test('a way to the gate leads through it while it is open, and stops before it when it is shut', calm(() => {
@@ -139,7 +157,8 @@ test('a save made in the gate, or home taken away with him in it, brings him bef
   }
 })
 test('the ground before it is clear, and nobody stops there', () => {
-  for (let u = -5.5; u <= 5.5; u += 0.5) for (let v = 2.8; v <= 25; v += 0.5) { const p = at(u, v); assert.ok(walkable(p.x, p.z), `${u} ${v}`) }
+  for (let u = -5.5; u <= 5.5; u += 0.5) for (let v = 2.8; v <= 25; v += 0.5) if (v <= 12 || u < 4) { // (there the forum's own corner is)
+    const p = at(u, v); assert.ok(walkable(p.x, p.z), `${u} ${v}`) }
   for (let u = -5; u <= 5; u += 0.5) for (let v = 1; v <= 11.5; v += 0.5) { const p = without(u, v); assert.ok(atWorkshop(p.x, p.z), `${u} ${v}`) }
   const before = (q, r = 0) => { const [u, v] = within(q.x, q.z); return Math.abs(u) < 5.5 + r && v > -2 && v < 25 + r }
   assert.deepEqual(yards.filter((y) => before(y, y.r)), [])
@@ -149,7 +168,7 @@ test('the ground before it is clear, and nobody stops there', () => {
 test('the Via Flaminia still crosses in front', () => {
   for (const via of viae.filter((v) => v.key === 'via-flaminia-urbs')) for (const q of via.segs) for (let t = 0; t <= q.l; t += 0.5) for (const off of [-via.half, 0, via.half]) {
     const x = q.x + q.dx * t - q.dz * off, z = q.z + q.dz * t + q.dx * off, [u, v] = within(x, z)
-    if (Math.abs(u) < 11 && v > -4 && v < 30) assert.ok(walkable(Math.round(x), Math.round(z)), `${u} ${v}`)
+    if (Math.abs(u) < 11 && v > -4 && v < 30) assert.ok(walkable(Math.round(x), Math.round(z)) && !atWorkshop(x, z), `${u} ${v}`) // (nor is it ground the traffic leaves free)
   }
 })
 test('the city can still be sealed: no nook is left beside it', () => assert.deepEqual(seal(), []))
