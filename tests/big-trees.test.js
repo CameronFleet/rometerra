@@ -13,7 +13,7 @@ if (process.env.BIG_CITY) {
   planted.push = (...a) => (seen.push(...a), Array.prototype.push.apply(planted, a))
   art.city(new T.Scene())
   delete planted.push
-  const { RESERVED, PLOTS, TO_GATES, FRONTS, inFront, bigTrees } = await import('../big-trees.js'), { PLAN } = await import('../city-plan.js'), { viae } = await import('../viae.js')
+  const { RESERVED, PLOTS, TO_GATES, FRONTS, inFront, beforeFight, FIGHTS, bigTrees } = await import('../big-trees.js'), { PLAN } = await import('../city-plan.js'), { viae } = await import('../viae.js')
   const { sites, streetLines, shops, opens, walkable } = await import('../world.js'), { water, onFlags, elevation, decks, bounds, aqueducts } = await import('../geography.js'), { stairs } = await import('../stairs.js')
   const { listPlaces } = await import('../tools/check-places.mjs'), { toLocal } = await import('../streetplan.js'), { spots, greatAt, greats, without } = await import('../great.js'), { small } = await import('../small-gardens.js')
   const { courses } = await import('../courses.js'), { paths } = await import('../yards.js'), { hides } = await import('../hill-kit.js')
@@ -25,6 +25,8 @@ if (process.env.BIG_CITY) {
   const again = [], g = (planted.length = 0, bigTrees()); for (;;) { const q = g.next(); if (q.done) { again.push(...q.value); break } }
   // (What the gardens plant on their own lots belongs there, and is tested with them; here only that none of it stands in the arches of an aqueduct.)
   const spot = (x, z) => x.toFixed(2) + ',' + z.toFixed(2), gardens = [...greats.filter((o) => o.kit), ...small].flatMap((o) => o.laid.plants.map((p) => ({ k: p.k, ...without(o, p.x, p.z) }))), theirs = new Set(gardens.map((p) => spot(p.x, p.z)))
+  const { script } = await import('../stories/horse/street.js'), bout = script.beats.find((b) => b.steps.includes('spar')).room
+  if (FIGHTS[0][0] !== bout.x || FIGHTS[0][1] !== bout.z) throw Error('the bout with the optio has moved: FIGHTS in big-trees.js')
   const trees = seen.filter((p) => /^pine[AB]$/.test(p.k) && !theirs.has(spot(p.x, p.z))).map((p) => ['', p.k, p.x, p.z]).concat(own.filter((q) => /^cypress/.test(q[1]))), bad = []
   const line = (x, z, [a, b], [c, d]) => { if (x < Math.min(a, c) - 30 || x > Math.max(a, c) + 30 || z < Math.min(b, d) - 30 || z > Math.max(b, d) + 30) return 99; const u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1))); return Math.hypot(x - a - u * t, z - b - v * t) }
   const places = [...listPlaces().map((p) => [p.key, p.x, p.z]), ...Object.values(sites).map((p) => [p.id || p.name, p.x, p.z]), ...spots.map((p) => ['spot', p.x, p.z]), ...PLAN.clearings.map(([x, z]) => ['clearing', x, z])]
@@ -43,6 +45,7 @@ if (process.env.BIG_CITY) {
     for (const q of decks) if (line(x, z, [q.x - (q.dx * q.length) / 2, q.z - (q.dz * q.length) / 2], [q.x + (q.dx * q.length) / 2, q.z + (q.dz * q.length) / 2]) < 5) no('bridge')
     for (const l of aqueducts) for (let i = 1; i < l.length; i++) if (line(x, z, l[i - 1], l[i]) < 6) no('aqueduct')
     if (onFlags(x, z, 2)) no('the Forum’s flags')
+    if (beforeFight(x, z)) no('before a fight')
     if (greatAt(x, z)) no('great building')
     for (const l of TO_GATES) for (let i = 1; i < l.length; i++) if (line(x, z, l[i - 1], l[i]) < 2.4) no('garden path')
     for (const [a, b] of laps) if (line(x, z, [a.x, a.z], [b.x, b.z]) < 1.2) no('course')

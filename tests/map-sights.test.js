@@ -8,6 +8,7 @@ const { ladder, rungs } = await import('../map-ladder.js')
 const { catalogue, fitScale, cityBox, mapExtras } = await import('../map.js')
 const { questPins } = await import('../quest-places.js')
 const { fresh } = await import('../game.js')
+const { places } = await import('../registry.js')
 
 const measure = (text, size, q = {}) => text.length * size * 0.63 + (q.kind === 'hill' ? 1.1 : q.kind === 'river' ? 2.4 : 0) * text.length + 3
 const p = { x: 4, z: 6 }, gate = { id: 'gate-pin', type: 'landmark', name: 'A gate elsewhere', sub: 'Test', x: 60, z: 120 }
@@ -49,20 +50,22 @@ test('the sights still have their names: far off, and nearly all of them close b
   const whole = screen(393, 659), items = settled(some.filter((id) => id !== 'trade'), true, whole), at = (k) => items.filter((q) => q.o && shows(q, k)).length
   assert.ok(at(whole.k) >= 2 && at(1) > 40 && at(3) > 90, [whole.k, 1, 3].map(at).join())
 })
-test('the way home has its pin and its name on the map without a tap, from nearly the whole city down to the street, and nobody else gets either', () => {
+test('the way home has its pin and its name on the map without a tap, wherever he stands near it, and nobody else gets either', () => {
   const home = { id: 'home', type: 'landmark', near: true, sub: 'The way home', name: 'Back to the Threejsverse', x: -68, z: -163 }
-  const st = ladder()
-  st.all()
-  const of = (extras, p = { x: 4, z: 6 }) => { const l = catalogue({ state: fresh(), goal: 'flavia', p, extras }); return arrange({ list: l, on: st.showing(), solo: st.solo, p, base: [...ground(), ...buildings(l), ...rest(l)], measure, whole: screen(393, 659) }) }
-  const items = of([...mapExtras, home]), pin = items.find((q) => q.id === 'pin:extra:home'), name = items.find((q) => q.id === 'name:extra:home')
-  assert.equal(name.kind, 'home')
-  // (With the whole city on the screen the marks in its middle leave the name no room; the map opens at 1.)
-  for (const k of zooms) if (k >= 0.2) for (const q of [pin, name]) assert.ok(shows(q, k), q.id + ' at ' + k.toFixed(2))
-  assert.ok(shows(pin, screen(393, 659).k))
-  assert.ok(!of([...mapExtras]).some((q) => q.kind === 'home'))
-  // He has just come through the gate, or stands near it: as the map opens, and closer.
-  for (const [x, z] of [[-69, -160], [-72, -152], [-75, -140], [-60, -150], [-85, -155], [-60, -70]]) {
-    const near = of([...mapExtras, home], { x, z }).find((q) => q.id === 'name:extra:home')
-    for (const k of [1, 1.5, 2, 3, 4]) assert.ok(shows(near, k), 'he at ' + x + ',' + z + ', zoom ' + k + ', from ' + near.lo)
+  const desk = places['eros-desk'], all = [...mapExtras, ...questPins.map((q) => ({ ...q, sites: undefined })), { id: 'm2:eros-desk', type: 'quest', name: desk.name, x: desk.x, z: desk.z }] // (pinned by ink2-view.js)
+  assert.ok(Math.hypot(desk.x + 76, desk.z + 176) < 3) // (a lesser pin right behind the gate, from close by: the name has to stay for all that)
+  const of = (extras, him, every) => {
+    const st = ladder(), l = catalogue({ state: fresh(), p: him, extras })
+    if (every) st.all()
+    return arrange({ list: l, on: st.showing(), solo: st.solo, p: him, base: [...ground(), ...buildings(l), ...rest(l)], measure, whole: screen(393, 659) })
   }
+  // He has just come through the gate, or stands near it, or far off.
+  for (const every of [false, true]) for (const [x, z] of [[-69, -160], [-72, -152], [-75, -140], [-60, -150], [-85, -155], [-60, -70], [4, 6]]) {
+    const items = of([...all, home], { x, z }, every), pin = items.find((q) => q.id === 'pin:extra:home'), name = items.find((q) => q.id === 'name:extra:home')
+    assert.equal(name.kind, 'home')
+    for (const k of [0.6, 0.8, 1, 1.3, 1.7, 2.2, 2.8, 3.5, 4.5, 6]) for (const q of [pin, name]) assert.ok(shows(q, k), q.id + ' at ' + k + ', he at ' + x + ',' + z + ': from ' + name.lo)
+    const p = name.spot.parts[0]
+    assert.ok(p.y + p.h / 2 <= -26) // (above his coin)
+  }
+  assert.ok(!of(all, p).some((q) => q.kind === 'home'))
 })

@@ -104,6 +104,9 @@ const BACK = [Math.sin(0.14), Math.cos(0.14)]
 const beforeLens = (x, z) => [25, 31, 37].some((d) => { const X = x - BACK[0] * d, Z = z - BACK[1] * d; return (streetLines.nearestPoint(X, Z, 8)?.d ?? 9) < 2.5 || ready().places.some(X, Z, 5) })
 const LOVED = hills.filter(([name]) => name === 'Aventine' || name === 'Janiculum') // (their skylines first)
 const loved = (x, z) => LOVED.some(([, a, b, r, q]) => ((x - a) / r) ** 2 + ((z - b) / q) ** 2 < 1.1)
+// Where a story's fight is on open ground: nothing tall between it and the lens, as far as the two of them get about in it.
+export const FIGHTS = [[-519, 30]] // (the bout with the optio: stories/horse/street.js)
+export const beforeFight = (x, z) => FIGHTS.some(([a, b]) => { const u = x - a, v = z - b, along = u * BACK[0] + v * BACK[1]; return along > 0 && along < 46 && Math.abs(u * BACK[1] - v * BACK[0]) < 11 })
 export function* bigTrees() {
   if (!PLAN || !takes.length) return
   for (const o of takes.includes('fronts') ? ready().fronts : []) {
@@ -121,7 +124,7 @@ export function* bigTrees() {
     }
   }
   const stood = new Near(planted.map((p) => [p.x, p.z, p])), mine = new Near(), out = []
-  const put = (why, k, x, z, how) => { if (!takes.includes(why)) return; mine.add([x, z, SHAPE[k][2]]); out.push([why, k, x, z, how]) }
+  const put = (why, k, x, z, how) => { if (!takes.includes(why) || beforeFight(x, z)) return; mine.add([x, z, SHAPE[k][2]]); out.push([why, k, x, z, how]) }
   const slim = (why, x, z, tall) => {
     const k = tall ? 'cypressA' : roll(x, z, 43) < 0.5 ? 'cypressB' : 'cypressSlim'
     if (!clear(x, z, 1.4) || onTomb(x, z, 1) || (streetLines.nearestPoint(x, z, 8)?.d ?? 9) < 1.8 || mine.some(x, z, 3.2) || stood.some(x, z, 2.2) || onStairs(k, x, z)) return
