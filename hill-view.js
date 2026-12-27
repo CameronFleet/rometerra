@@ -1,13 +1,13 @@
 // Draws the bigger city's stairs, terrace walls, cliffs and greenery (hill-kit.js says what stands where) through
 // town-batch.js, in arrays of their own beside the houses'. Everything stands at its true height. A wall, a cliff, a stair or a plant that
 // comes before Lucius fades by itself, as a house does (view.js). The near versions are fetched once the game is running.
-import { modelOf } from './packed.js'
+import { modelOf, oneByOne } from './packed.js'
 import * as T from 'three'
 import { sight } from './detail.js'
 import { PLAN } from './city-plan.js'
 import { plan, take } from './models/hills-far.js'
 import { room } from './town-mesh.js'
-import { Town, later } from './town-batch.js'
+import { Town, Entry } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
 import { updateKits } from './kit-view.js'
 import { paintTop, TILE } from './ground.js'
@@ -20,6 +20,8 @@ import { clearPlants } from './plants.js'
 import { plantGardens, buildGardens, updateGardens } from './garden-view.js'
 import { bigTrees } from './big-trees.js'
 const flat = { visible: true }
+class Wall extends Entry {}
+Object.assign(Wall.prototype, { terrace: true, shade: flat })
 let town = null,
   waiting = null
 export function* buildTerraces(scene, cut) {
@@ -36,17 +38,8 @@ export function* buildTerraces(scene, cut) {
   cut.terraces = []
   for (const o of [...walls, ...flights, ...plants, ...rims]) {
     if (!o.box) continue
-    const { id, x, z, w, d, h, boxes } = o.box, group = later(id)
-    o.entry = {
-      get g() { return group() },
-      k: 'terrace', shell: true, terrace: true, shade: flat, x, z, w, d, h, yaw: 0, boxes,
-      mesh: { material: { opacity: 1 } },
-      wake: () => {
-        const g = (o.group = group())
-        if (!g.parent) scene.add(g)
-        town.wake(o)
-      },
-    }
+    const { id, x, z, w, d, h, boxes } = o.box
+    o.entry = new Wall('terrace', id, { x, z, w, d, h }, boxes, [o], () => town)
     cut.terraces.push(o.entry)
   }
   yield
@@ -138,12 +131,12 @@ export function updateHills(camera, now, dt, lamp, still, haze = 400) {
   updateKits(camera, now, dt, lamp, still, haze)
   if (!town) return
   waiting ??= setTimeout(() =>
-    modelOf('./hills-near.js')
+    oneByOne(() => modelOf('./hills-near.js')
       .then((m) => {
         const packed = m.take()
         if (packed) town.fill('near', packed)
       })
-      .catch(() => setTimeout(() => (waiting = null), 20000)), 400)
+      .catch(() => setTimeout(() => (waiting = null), 20000))), 1000)
   town.out = Math.min(haze, sight.out)
   for (const o of town.squares.near(camera.position.x, camera.position.z, 120, 'close')) if (o.entry) (o.faded = (o.entry.ghost ?? 1) < 0.999), o.big && calm(o, camera.position, dt)
   town.behind = PLAN && hiddenFrom(camera.position)

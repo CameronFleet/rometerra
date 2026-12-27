@@ -782,9 +782,12 @@ export function aerariumStage({ s, p, view, m1, save, hud, notify, sound, audio,
     fight = null, // the fight in the third bay while it runs
     cam = { eye: new T.Vector3(), at: new T.Vector3(), fov: 58, set: false }
   const stats = { frames: [], js: [] }
-  const picketMesh = pickets(view.rootAt({ x: 0, z: 0 }))
+  // (Fifty soldiers, made the first time they are wanted: that is one day of the story, and most who start the game are not in it.)
+  let picketMesh = null
+  const guard = () => (picketMesh ??= pickets(view.rootAt({ x: 0, z: 0 })))
+  const guarded = () => { const on = cityMood(s).id === 'arrival'; if (on || picketMesh) guard().visible = on }
   // The arrival film (Cameron, 20:59): once, as the arrival mood starts; it walks Caesar to where he then stands.
-  const film = arrivalFilm({ s, view, save, audio, sound, onEnd: () => (picketMesh.userData.escort.visible = true) })
+  const film = arrivalFilm({ s, view, save, audio, sound, onEnd: () => (guard().userData.escort.visible = true) })
   window.__arrivalFilm = film
 
   // ---- overlay ----
@@ -916,7 +919,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
   // Not over the title screen or a flyover film.
   const ready = () => !document.getElementById('welcome') && !(document.getElementById('film') && !document.getElementById('film').hidden)
   function check() {
-    if (!active && !ready()) return (picketMesh.visible = cityMood(s).id === 'arrival')
+    if (!active && !ready()) return guarded()
     const st = step()
     const questHere = insideStep(st)
     if (questHere) {
@@ -932,14 +935,14 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
     activate(on)
     // Keep Lucius at the door while he is inside (a stray key must not walk him off).
     if (on && distance(p, PLACE) > 3) Object.assign(p, { x: PLACE.x, z: PLACE.z })
-    picketMesh.visible = cityMood(s).id === 'arrival'
+    guarded()
   }
   const city = view.render
   view.render = (...a) => {
     if (!film.on && !active && ready() && !view.region && film.wanted()) film.start()
     if (film.on) {
-      picketMesh.visible = true
-      picketMesh.userData.escort.visible = film.shot === 'treasury'
+      guard().visible = true
+      guard().userData.escort.visible = film.shot === 'treasury'
       if (film.frame()) return
     }
     check()
@@ -1243,7 +1246,7 @@ body.aerarium > :not(#world):not(#aerarium):not(#veil):not(#questCard):not(#noti
       return view.renderer.info.render.triangles
     },
     get pickets() {
-      return picketMesh.visible
+      return !!picketMesh?.visible
     },
     fps() {
       const f = stats.frames.slice(20).filter((x) => x > 0)

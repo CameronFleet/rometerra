@@ -17,13 +17,13 @@
 //     wide: a gate so wide that the lens stays in it with him (view.js wideGate),
 //     name, mark: what a tap on it means (view.js pick), small: 2 takes its near version at half the distance }
 // or a thing in the batch's own form, true heights, as in hill-view.js: { x, y, z, r, small, parts, tint, box }.
-import { modelOf } from './packed.js'
+import { modelOf, oneByOne } from './packed.js'
 import { sight } from './detail.js'
 import * as T from 'three'
 import { PLAN } from './city-plan.js'
 import { elevation } from './geography.js'
 import { room } from './town-mesh.js'
-import { Town, later } from './town-batch.js'
+import { Town, Entry } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
 import { bare, carve } from './shop-yards.js'
 import * as gates from './kit-gates.js'
@@ -131,6 +131,8 @@ function tapped(o, entry) {
   m.fades = entry
   return m
 }
+class KitEntry extends Entry {}
+Object.assign(KitEntry.prototype, { kit: true, terrace: true, shade: flat })
 export function* buildKits(scene, cut, picks) {
   town = waiting = null
   const list = []
@@ -154,17 +156,7 @@ export function* buildKits(scene, cut, picks) {
       Object.assign(box, { x: o.x, z: o.z, w, d, h })
     }
     const { id, x, z, w, d, h, boxes } = box
-    const group = later(id)
-    const entry = {
-      get g() { return group() },
-      k: id, kit: true, shell: true, terrace: true, shade: flat, x, z, w, d, h, yaw: 0, boxes,
-      mesh: { material: { opacity: 1 } },
-      wake: () => {
-        const g = group()
-        if (!g.parent) scene.add(g)
-        for (const q of mine) (q.group = g), town.wake(q)
-      },
-    }
+    const entry = new KitEntry(id, id, { x, z, w, d, h }, boxes, mine, () => town)
     for (const q of mine) q.entry = entry
     cut.terraces.push(entry)
     if (raw || !(o.mark || o.name)) continue
@@ -193,7 +185,7 @@ async function fetchNear(mine) {
 // Once a frame, just before the city is drawn.
 export function updateKits(camera, now, dt, lamp, still, haze = 400) {
   if (!town) return
-  waiting ??= setTimeout(() => fetchNear(town).catch(() => setTimeout(() => (waiting = null), 20000)), 200)
+  waiting ??= setTimeout(() => oneByOne(() => fetchNear(town).catch(() => setTimeout(() => (waiting = null), 20000))), 950) // (after the houses)
   town.out = Math.min(haze, sight.out)
   for (const o of town.squares.near(camera.position.x, camera.position.z, 120, 'close')) if (o.entry) o.faded = (o.entry.ghost ?? 1) < 0.999
   town.behind = hiddenFrom(camera.position)
@@ -215,7 +207,7 @@ export function bathWalls(inside) {
   hall.inside = inside
   for (const o of mine) {
     o.hidden = inside
-    for (const p of o.parts) town.batch.setMatrixAt(p.id, inside ? AWAY : p.matrix) // (its shadow is cast even while it is hidden: so it goes under the ground, or its roof would darken the rooms)
+    for (const p of o.parts) town.batch.setMatrixAt(p.id, inside ? AWAY : town.placed(p)) // (its shadow is cast even while it is hidden: so it goes under the ground, or its roof would darken the rooms)
   }
   return !first || inside
 }
@@ -245,7 +237,7 @@ export function bigWalls(p, eye) {
     h.inside = inside
     for (const o of h.mine) {
       o.hidden = inside
-      for (const q of o.parts) town.batch.setMatrixAt(q.id, inside ? AWAY : q.matrix)
+      for (const q of o.parts) town.batch.setMatrixAt(q.id, inside ? AWAY : town.placed(q))
     }
   }
   return changed

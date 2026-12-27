@@ -14,3 +14,7 @@ export async function modelOf(file, name = 'kit') {
   let held = await partsOf(file, name)
   return { take: () => { const t = held; held = null; return t } }
 }
+// The fine models of the whole city: one lot after the other, with a breath between. All at once, in the very second in which the first
+// picture goes to the graphics chip, they made the page hold the most it ever does. job: a promise of its end; its faults are its own.
+let line = Promise.resolve()
+export const oneByOne = (job) => (line = line.then(job).catch(() => {}).then(() => new Promise((go) => setTimeout(go, 250))))

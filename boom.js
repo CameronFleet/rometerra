@@ -31,8 +31,11 @@ export function* solidSteps(list, ground = () => 0) {
       post: !!o.post, // a column standing by itself: the arm passes it by, and it opens before him instead (posts below)
       ref: o.ref ?? o,
       stamp: 0,
+      c: turned ? Math.cos(o.yaw) : undefined, // (all in one piece: added later they take twice the room, fifty thousand times)
+      s: turned ? Math.sin(o.yaw) : undefined,
+      cx: turned ? o.x : undefined,
+      cz: turned ? o.z : undefined,
     }
-    if (turned) Object.assign(box, { c: Math.cos(o.yaw), s: Math.sin(o.yaw), cx: o.x, cz: o.z })
     boxes.push(box)
     // The world bounds of the (turned) footprint for the grid.
     const ex = turned ? (Math.abs(box.c) * o.w + Math.abs(box.s) * o.d) / 2 : o.w / 2,
