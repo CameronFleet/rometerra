@@ -262,7 +262,7 @@ export class Town {
   }
   // How fine it can be drawn with what is here (some(), below).
   finest(o) {
-    o.best = this.part ? o.parts.reduce((n, p) => Math.min(n, this.kit.level(p.k)), NEAR) : NEAR
+    if (this.part) o.best = o.parts.reduce((n, p) => Math.min(n, this.kit.level(p.k)), NEAR)
   }
   hold() {
     const { kit } = this
@@ -419,15 +419,15 @@ export class Town {
         o.key = o.away * (o.want === NEAR ? 0.88 : 1)
         // On the bigger map what is out of the picture takes no place from what is in it: it has its version the moment it comes in.
         if (o.seen || !this.sights) (o.key += o.seen ? 0 : 25), sight.push(o)
-        else o.want = Math.min(MID, o.best)
+        else o.want = this.part ? Math.min(MID, o.best) : MID
       } else o.want = FAR
     }
     sight.sort((a, b) => a.key - b.key)
     let left = this.budget * slider.most, fine = 0
     for (const o of sight) {
-      const twice = o.faded ? 2 : 1 // (a faded thing is drawn twice)
-      let v = o.best && o.away < mid * (o.want ? 1.12 : 1) ? MID : FAR
-      if (this.ready === NEAR && o.best === NEAR && fine < most && o.key < close && o.cost[NEAR] * twice < left) (v = NEAR), fine++
+      const best = this.part ? o.best : NEAR, twice = o.faded ? 2 : 1 // (a faded thing is drawn twice)
+      let v = best && o.away < mid * (o.want ? 1.12 : 1) ? MID : FAR
+      if (this.ready === NEAR && best === NEAR && fine < most && o.key < close && o.cost[NEAR] * twice < left) (v = NEAR), fine++
       o.want = v
       if (o.seen) left -= o.cost[v] * twice
     }
