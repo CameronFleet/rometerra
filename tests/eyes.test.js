@@ -58,7 +58,8 @@ test('The near plane cannot cut a wall open: its corner is nearer than he comes 
 })
 test('Fights, conversations and views from elsewhere have the usual lens; nothing fades and nobody is left out in his eyes; it is not saved', () => {
   assert.match(view, /const seeing = eyes && !\(fight \|\| opponent \|\| vista \|\| duo \|\| talkShot \|\| fightLens \|\| absent\)/)
-  assert.match(view, /const want = seeing \|\| /)
+  assert.match(view, /const want = veil \? LEFT : seeing \|\| /)
+  assert.match(view, /const veil = o\.holds && [^\n]*!inside && !seeing/) // (the veil at a garden's wall: never in his eyes, never indoors)
   assert.match(view, /if \(seeing \|\| \(inside && !hallOver\)\) ghosts\.clear\(\)/)
   assert.doesNotMatch(view, /state\.eyes/)
 })
