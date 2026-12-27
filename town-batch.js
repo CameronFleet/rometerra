@@ -11,6 +11,8 @@
 // Once the fine versions lie on the graphics chip the page lets go of its own copy of them, which is nine tenths of it all. When the
 // chip has lost them (the phone took the graphics away, or Rome was left) the town is drawn in what the page still has, and whoever
 // owns it sends for the fine ones again, as at the start: town.wants() says so, once.
+// Or only of what stands about him are the finer versions here at all: town.some(want, packed, finish), as he goes on (kit-view.js).
+// They are few, and the page keeps its copy of them. (part: true, or it would ask for them before they are here.)
 import * as T from 'three'
 import { SHADE, GLOW, SWAY } from './town-mesh.js'
 import { elevation } from './geography.js'
@@ -178,8 +180,8 @@ const colour = (c) => {
 }
 const UP = new T.Vector3(0, 1, 0), turn = new T.Quaternion(), spot = new T.Vector3(), size = new T.Vector3()
 export class Town {
-  constructor({ root, kit, things, near = { most: 16, reach: 78 }, mid = { reach: 130 }, triangles = 200000, name = 'town', rigid = false, sights = false, dots = 30 }) {
-    Object.assign(this, { root, kit, things, rigid, sights, squares: new Squares(things), list: [], out: 400, near, mid, budget: triangles, ready: MID, slices: new Map(), lamp: -1, drawn: { triangles: 0, near: 0, mid: 0, far: 0, changing: 0 } })
+  constructor({ root, kit, things, near = { most: 16, reach: 78 }, mid = { reach: 130 }, triangles = 200000, name = 'town', rigid = false, sights = false, dots = 30, part = false }) {
+    Object.assign(this, { root, kit, things, rigid, sights, part, squares: new Squares(things), list: [], out: 400, near, mid, budget: triangles, ready: MID, slices: new Map(), lamp: -1, drawn: { triangles: 0, near: 0, mid: 0, far: 0, changing: 0 } })
     const { models } = kit
     this.base = kit.finest // the finest version that came with the start
     this.shared = { now: { value: 0 }, lamplight: { value: new T.Color(0, 0, 0) }, looks: { value: null } }
@@ -254,8 +256,13 @@ export class Town {
     o.cost = NAMES.map((v) => o.parts.reduce((n, p) => n + models[p.k][v][1] / 3, 0))
     o.lift = this.rigid ? 0 : elevation(o.x, o.z)
     o.ball = new T.Sphere(new T.Vector3(o.x, o.y + o.lift, o.z), o.r + 1)
+    this.finest(o)
     o.level ??= FAR
     o.want ??= FAR
+  }
+  // How fine it can be drawn with what is here (some(), below).
+  finest(o) {
+    o.best = this.part ? o.parts.reduce((n, p) => Math.min(n, this.kit.level(p.k)), NEAR) : NEAR
   }
   hold() {
     const { kit } = this
@@ -314,7 +321,10 @@ export class Town {
   }
   slice(k, level) {
     const id = k + level
-    if (!this.slices.has(id)) this.slices.set(id, this.view(...this.kit.models[k][NAMES[level]], this.boxOf(k)))
+    if (!this.slices.has(id)) {
+      this.slices.set(id, this.view(...this.kit.models[k][NAMES[level]], this.boxOf(k)))
+      this.slices.get(id).of = [k, level]
+    }
     return this.slices.get(id)
   }
   fill(v, packed) {
@@ -326,6 +336,25 @@ export class Town {
     } else {
       for (const k in this.attributes) this.attributes[k].needsUpdate = true
       this.index.needsUpdate = true
+    }
+    this.ready = NEAR
+  }
+  // The finer versions of these models and of no others (town-mesh.js some). finish: what is still to be done to those that came.
+  some(want, packed, finish) {
+    finish?.(this.kit.some(want, packed))
+    this.swap()
+    const { models } = this.kit, { batch } = this
+    for (const id in models) NAMES.forEach((v, i) => {
+      const [start, count] = models[id][v], g = batch._geometryInfo[batch.ids[id] + i]
+      g.indexStart = g.start = start
+      g.indexCount = g.reservedIndexCount = g.count = count
+    })
+    batch._visibilityChanged = true
+    for (const g of this.slices.values()) g.setDrawRange(...models[g.of[0]][NAMES[g.of[1]]])
+    for (const o of this.things) if (o.ball) {
+      o.ball = null
+      this.know(o)
+      if (o.level > o.best && !o.change) this.set(o, o.best)
     }
     this.ready = NEAR
   }
@@ -390,15 +419,15 @@ export class Town {
         o.key = o.away * (o.want === NEAR ? 0.88 : 1)
         // On the bigger map what is out of the picture takes no place from what is in it: it has its version the moment it comes in.
         if (o.seen || !this.sights) (o.key += o.seen ? 0 : 25), sight.push(o)
-        else o.want = MID
+        else o.want = Math.min(MID, o.best)
       } else o.want = FAR
     }
     sight.sort((a, b) => a.key - b.key)
     let left = this.budget * slider.most, fine = 0
     for (const o of sight) {
       const twice = o.faded ? 2 : 1 // (a faded thing is drawn twice)
-      let v = o.away < mid * (o.want ? 1.12 : 1) ? MID : FAR
-      if (this.ready === NEAR && fine < most && o.key < close && o.cost[NEAR] * twice < left) (v = NEAR), fine++
+      let v = o.best && o.away < mid * (o.want ? 1.12 : 1) ? MID : FAR
+      if (this.ready === NEAR && o.best === NEAR && fine < most && o.key < close && o.cost[NEAR] * twice < left) (v = NEAR), fine++
       o.want = v
       if (o.seen) left -= o.cost[v] * twice
     }

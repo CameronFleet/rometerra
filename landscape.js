@@ -54,6 +54,11 @@ export function relief() {
   const surface = heightTexture()
   surface.minFilter = surface.magFilter = T.LinearFilter
   surface.needsUpdate = true
+  // Eight megabytes, wanted only while they go to the graphics chip: let go then, and made again from the survey if it has lost them.
+  const { image } = surface
+  let half = image.data
+  Object.defineProperty(image, 'data', { get: () => (half ??= heightTexture().image.data) })
+  surface.onUpdate = () => (half = null)
   T.Material.prototype.onBeforeCompile = function (shader) {
     shader.uniforms.terrainSampler = { value: surface }
     shader.vertexShader = 'uniform highp sampler2D terrainSampler;\n' + shader.vertexShader

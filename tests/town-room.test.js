@@ -63,3 +63,39 @@ test('once the fine versions are on the chip the page keeps only those of the st
   assert.equal(town.ready, 2)
   assert.deepEqual([...Object.values(town.attributes), town.index].map((a) => a.array), full)
 })
+
+test('a town that has only a few models in full: what is here is as it was baked, the others are drawn from afar, and what stays is kept', () => {
+  const kit = room(plan), all = room(plan), ids = Object.keys(plan).filter((k) => plan[k].mid[1] && plan[k].near[1]), [a, b, c] = ids
+  const packed = { mid: farAgain.mid, near: nearAgain }
+  kit.fill('far', farAgain.far)
+  for (const v of ['far', 'mid']) all.fill(v, farAgain[v])
+  all.fill('near', nearAgain)
+  const thing = (k, x) => ({ x, y: 0, z: 0, r: 5, tint: [1, 2, 3], parts: [{ k, x, z: 0, sx: 1, sy: 1, sz: 1 }] })
+  const things = [thing(a, 0), thing(b, 20), thing(c, 40)], town = new Town({ root: new T.Group(), kit, things, rigid: true, dots: 2, name: 'few', part: true })
+  // Every corner of a version, in the order it is drawn.
+  const drawn = (q, k, v) => { const [first, n] = q.models[k][v], out = []; for (let i = first; i < first + n; i++) for (const key of ['pos', 'normal', 'tint']) out.push(...q[key].subarray(q.index[i] * 4, q.index[i] * 4 + 4)); return out }
+  const right = (mid, near) => {
+    for (const k of [a, b, c]) {
+      assert.deepEqual(drawn(kit, k, 'far'), drawn(all, k, 'far'))
+      assert.deepEqual(drawn(kit, k, 'mid'), drawn(all, k, mid.includes(k) ? 'mid' : 'far'), k)
+      assert.deepEqual(drawn(kit, k, 'near'), drawn(all, k, near.includes(k) ? 'near' : mid.includes(k) ? 'mid' : 'far'), k)
+      for (const [i, v] of ['far', 'mid', 'near'].entries()) { const g = town.batch._geometryInfo[town.batch.ids[k] + i]; assert.deepEqual([g.start, g.count], kit.models[k][v]) }
+    }
+  }
+  for (const o of things) town.know(o)
+  assert.deepEqual(things.map((o) => o.best), [0, 0, 0])
+  const slice = town.slice(a, 2)
+  const came = []
+  town.some({ mid: new Set([a, b]), near: new Set([a]) }, packed, (m) => came.push(Object.keys(m).sort()))
+  right([a, b], [a])
+  assert.deepEqual(things.map((o) => o.best), [2, 1, 0])
+  assert.deepEqual([slice.drawRange.start, slice.drawRange.count], kit.models[a].near)
+  town.set(things[0], 2)
+  // On he goes: b stays and comes in full, c is new, a is left behind. Only what is new is asked for.
+  town.some({ mid: new Set([b, c]), near: new Set([b]) }, { mid: { [c]: packed.mid[c] }, near: { [b]: packed.near[b] } }, (m) => came.push(Object.keys(m).sort()))
+  right([b, c], [b])
+  assert.equal(things[0].level, 0)
+  assert.deepEqual(came, [[a, b].sort(), [b, c].sort()])
+  chipLost()
+  assert.equal(town.wants(), false) // (the page has all that is drawn)
+})
