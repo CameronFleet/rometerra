@@ -959,6 +959,7 @@ export const shopAt = (p) => {
 const turnedCells = []
 function blockIn(lot, u, v, a, b) {
   if (!lot.yaw) return block(lot.x + u, lot.z + v, a, b)
+  if (PLAN && WRITTEN) return // (the ground is read, not worked out: see GROUND)
   const [cx, cz] = toWorld(lot, u, v),
     frame = { x: cx, z: cz, yaw: lot.yaw },
     pad = 0.55,
@@ -1347,12 +1348,15 @@ if (PLAN && !GROUND) {
 const closed = [] // open ground with no way to it (few: the numbers of the cells)
 if (GROUND) {
   cells.set(readGround(GROUND, WIDE, DEEP))
-  for (let k = 0; k < cells.length; k++) if (cells[k] > 1) cells[k] === 2 ? (byLandmark(k), (cells[k] = 0)) : (closed.push(k), (cells[k] = 0))
+  const four = new Uint32Array(cells.buffer, 0, cells.length >> 2) // (four metres at a time: hardly any of them is a 2 or a 3)
+  for (let i = 0; i <= four.length; i++) if (i === four.length || four[i] & 0x02020202) for (let k = i * 4; k < Math.min(cells.length, i * 4 + 4); k++) if (cells[k] > 1) cells[k] === 2 ? (byLandmark(k), (cells[k] = 0)) : (closed.push(k), (cells[k] = 0))
 }
 // What was closed after the ground was worked out, and before the streets are linked: linkSteps() counts it as open, so what
 // is set down on it changes no route (blockProp).
 let later = [...closed], bare = true // (bare: nothing has been set down yet)
-const shutCell = (k) => { bare = false; cells[k] = 0; later?.push(k) }
+let setDown = 17 // (what has been set down so far, in whatever order, as one number: groundMark)
+const mixed = (k) => { k = Math.imul(k ^ (k >>> 15), 0x2c1b3c6d); return Math.imul(k ^ (k >>> 12), 0x297a2d39) }
+const shutCell = (k) => { bare = false; cells[k] = 0; later?.push(k); setDown = (setDown + mixed(k)) | 0 }
 // Water he is swimming in (bathe.js): open(x, z) while he is, or null. Nobody else ever walks there.
 export const flood = { open: null }
 // M3: ground outside the walls (regions.js) has its own grid; the city's is unchanged.
@@ -1424,6 +1428,16 @@ export function seal() {
   touched.length = 0
   return out
 }
+// The same nooks from a list written down (yards.js), by their numbers.
+export const cellNumber = (x, z) => key(x, z)
+export function shutNooks(numbers) {
+  touched.length = 0
+  for (const k of numbers) shutCell(k)
+  return numbers.map((k) => [(k % WIDE) + X0, Math.floor(k / WIDE) + Z0])
+}
+// A number for the ground as it is now: what has been shut on it so far. (Not in which order: that makes no difference to who finds room there,
+// and a page that lets others work in between runs its files in another one. Nor what still waits for seal(): a nook that is new then has a new piece beside it.)
+export const groundMark = () => setDown >>> 0
 export function nearest(p) {
   const r = regionOf(p)
   if (r) return regionNearest(r, p)
@@ -1648,10 +1662,10 @@ export function route(start, dest, yaw = 0.39) {
             2,
         },
       )
-    : dest.id
+    : dest.id && reach(dest)
       ? dest
-      : nearest(dest)
-  const limit = dest.id && !large ? reach(dest) : 0
+      : nearest(dest) // (also for a place with a name but no reach of its own, like the quay to the other world: nothing would ever be near enough, and the whole city was searched)
+  const limit = dest.id && !large ? reach(dest) || 0 : 0
   const talking = ['talk', 'trade', 'voice'].includes(dest.type)
   const separation = (cur) => Math.abs((cur.x - goal.x) * Math.cos(yaw) - (cur.z - goal.z) * Math.sin(yaw))
   let preferred = 0
