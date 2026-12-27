@@ -4,6 +4,7 @@
 import * as T from 'three'
 import { homes, bridges, words, models, shrineHouses, props, washing } from './houses.js'
 import { plan, take, near as fetchNear } from './house-kit.js'
+import { passing } from './put-down.js'
 import { room } from './town-mesh.js'
 import { Town, later } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
@@ -62,18 +63,10 @@ function paint(c) {
 function lettering() {
   let map = null
   if (typeof document !== 'undefined') {
-    const el = document.createElement('canvas')
-    el.width = W
-    el.height = H
-    const c = el.getContext('2d')
-    paint(c)
-    map = new T.CanvasTexture(el)
+    map = passing(W, H, paint)
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 4
-    document.fonts?.load('600 52px Cinzel').then(() => {
-      paint(c)
-      map.needsUpdate = true
-    }, () => {})
+    document.fonts?.load('600 52px Cinzel').then(() => map.again(), () => {})
   }
   return new T.MeshStandardMaterial({ map, alphaTest: 0.4, roughness: 1, emissiveMap: map, emissive: 0 })
 }

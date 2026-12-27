@@ -179,11 +179,10 @@ export function* buildKits(scene, cut, picks) {
 }
 // The middle and near versions, one kit at a time so that no frame waits for them all; shown when all are here.
 async function fetchNear(mine) {
-  const packs = await Promise.all(KITS.filter(([, far]) => Object.keys(far.plan).length).map((k) => k[2]()))
-  for (const m of packs) {
+  for (const k of KITS.filter(([, far]) => Object.keys(far.plan).length)) {
+    const p = (await k[2]()).take() // (one after the other: all their texts at once are twenty megabytes)
     await new Promise((go) => setTimeout(go, 30))
     if (town !== mine) return
-    const p = m.take()
     if (p) mine.kit.fill('mid', p.mid), mine.kit.fill('near', p.near)
   }
   bare(mine.kit, ['mid', 'near']) // (Livia's vine in January)
