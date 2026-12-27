@@ -56,11 +56,11 @@ export const script = {
     looter: { name: 'The man with the hook', look: 'looter', wear: hooked, stays: at => at < 50 ? { x: -83.4, z: -37.4 } : 'gone' },
     cornelia: { name: 'Cornelia', look: 'vestal:cornelia', stays: at => at < 160 ? { x: 37.4, z: 68.6 } : null },
     judge: { name: 'Cornelia', look: 'vestal:cornelia', stays: at => at >= 160 ? { x: -258, z: -8 } : null },
-    girl: { name: 'Girl', look: 'vestal:girl', size: .86, stays: at => at < 120 ? { x: 39, z: 70.4 } : 'with' },
+    girl: { name: 'Girl', look: 'vestal:girl', size: .86, pace: 5, stays: at => at < 120 ? { x: 39.9, z: 70.6 } : at < 130 ? { x: -1.4, z: 70.4 } : 'with' },
     relay: { name: 'Water girl', look: 'vestal:helper', size: .92, wear: withJar, stays: () => ({ x: -13, z: 98.2 }) },
     // (The jars go from hand to hand all the way from the Camenae: she has the next one.)
     tender: { name: 'Woman with a jar', look: 'nia:tender', wear: withJar, stays: () => ({ x: -10.6, z: 97.6 }) },
-    miller: { name: 'Miller', look: 'fuller:miller', stays: () => ({ x: -3.5, z: 68 }) },
+    miller: { name: 'Miller', look: 'fuller:miller', stays: () => ({ x: -4, z: 68.4 }) },
     livia: { name: 'Livia', city: 'livia' },
   },
   items: {
@@ -88,7 +88,7 @@ export const script = {
     ] },
     dish: { tall: 2.1, at: { x: -76.6, z: -37.2 }, face: { x: -76.6, z: -39.2 }, reach: 1.7 },
     millstone: { at: { x: -1.4, z: 65.2 }, parts: [{ draw: mill }, { until: 130, draw: spelt }] },
-    chute: { tall: 3.2, at: { x: -1.4, z: 67.2 }, face: { x: -1.4, z: 65.2 }, reach: 1.7 },
+    chute: { tall: 3.2, at: { x: -1.4, z: 67.2 }, face: { x: -1.4, z: 65.2 }, stand: { x: -1.8, z: 67.4 }, reach: 1.7 },
     oven: { tall: 3.2, at: { x: -11, z: 81 }, face: { x: -11, z: 79 }, reach: 2 },
     evidence: { at: { x: -256.2, z: -8.6 }, parts: [
       { draw(g) { box(g, c.oak, 0, .42, 0, 1.7, .84, .7); box(g, c.linen, 0, .87, 0, 1.8, .06, .8) } },
