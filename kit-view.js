@@ -5,7 +5,7 @@
 //       takes(mark)     the numbered places (monuments.js) it draws instead of art.js
 //       places(asked)   what stands where. asked: those marks, as art.js would have placed them (below)
 //   kit-<name>-far.js   baked: the plan of the pieces and their distant versions, loaded with the city
-//   kit-<name>-near.js  baked: the middle and near versions, fetched once the game is running
+//   kit-<name>-near.js  baked: the middle and near versions, fetched once the game is running, of what stands about him
 // (node tools/street/bake.mjs kit <name>, from tools/street/models/kit-<name>.js.) A piece's name begins with its kit's.
 //
 // A place, in its own metres (x to its right, z out of its front), standing level at its true height:
@@ -17,7 +17,7 @@
 //     wide: a gate so wide that the lens stays in it with him (view.js wideGate),
 //     name, mark: what a tap on it means (view.js pick), small: 2 takes its near version at half the distance }
 // or a thing in the batch's own form, true heights, as in hill-view.js: { x, y, z, r, small, parts, tint, box }.
-import { modelOf, oneByOne } from './packed.js'
+import { piecesOf, oneByOne } from './packed.js'
 import { sight } from './detail.js'
 import * as T from 'three'
 import { PLAN } from './city-plan.js'
@@ -57,21 +57,21 @@ import * as theatresFar from './models/kit-theatres-far.js'
 import * as oneoffsFar from './models/kit-oneoffs-far.js'
 import * as streetFar from './models/kit-street-far.js'
 const KITS = [
-  [gates, gatesFar, () => modelOf('./kit-gates-near.js')],
-  [wall, wallFar, () => modelOf('./kit-wall-near.js')],
-  [temples, templesFar, () => modelOf('./kit-temples-near.js')],
-  [farms, farmsFar, () => modelOf('./kit-farms-near.js')],
-  [fountains, fountainsFar, () => modelOf('./kit-fountains-near.js')],
-  [bridges, bridgesFar, () => modelOf('./kit-bridges-near.js')],
-  [baths, bathsFar, () => modelOf('./kit-baths-near.js')],
-  [arenas, arenasFar, () => modelOf('./kit-arenas-near.js')],
-  [porticoes, porticoesFar, () => modelOf('./kit-porticoes-near.js')],
-  [bigbaths, bigbathsFar, () => modelOf('./kit-bigbaths-near.js')],
-  [tombs, tombsFar, () => modelOf('./kit-tombs-near.js')],
-  [arches, archesFar, () => modelOf('./kit-arches-near.js')],
-  [theatres, theatresFar, () => modelOf('./kit-theatres-near.js')],
-  [oneoffs, oneoffsFar, () => modelOf('./kit-oneoffs-near.js')],
-  [street, streetFar, () => modelOf('./kit-street-near.js')], // (last: what no other kit draws)
+  [gates, gatesFar, (ids) => piecesOf('./kit-gates-near.js', ids)],
+  [wall, wallFar, (ids) => piecesOf('./kit-wall-near.js', ids)],
+  [temples, templesFar, (ids) => piecesOf('./kit-temples-near.js', ids)],
+  [farms, farmsFar, (ids) => piecesOf('./kit-farms-near.js', ids)],
+  [fountains, fountainsFar, (ids) => piecesOf('./kit-fountains-near.js', ids)],
+  [bridges, bridgesFar, (ids) => piecesOf('./kit-bridges-near.js', ids)],
+  [baths, bathsFar, (ids) => piecesOf('./kit-baths-near.js', ids)],
+  [arenas, arenasFar, (ids) => piecesOf('./kit-arenas-near.js', ids)],
+  [porticoes, porticoesFar, (ids) => piecesOf('./kit-porticoes-near.js', ids)],
+  [bigbaths, bigbathsFar, (ids) => piecesOf('./kit-bigbaths-near.js', ids)],
+  [tombs, tombsFar, (ids) => piecesOf('./kit-tombs-near.js', ids)],
+  [arches, archesFar, (ids) => piecesOf('./kit-arches-near.js', ids)],
+  [theatres, theatresFar, (ids) => piecesOf('./kit-theatres-near.js', ids)],
+  [oneoffs, oneoffsFar, (ids) => piecesOf('./kit-oneoffs-near.js', ids)],
+  [street, streetFar, (ids) => piecesOf('./kit-street-near.js', ids)], // (last: what no other kit draws)
 ]
 const PLAIN = [0xffffff, 0xffffff, 0xffffff], MID = 300, flat = { visible: true }
 const unseen = new T.MeshBasicMaterial({ visible: false })
@@ -134,7 +134,7 @@ function tapped(o, entry) {
 class KitEntry extends Entry {}
 Object.assign(KitEntry.prototype, { kit: true, terrace: true, shade: flat })
 export function* buildKits(scene, cut, picks) {
-  town = waiting = null
+  town = waiting = here = looked = null
   const list = []
   if (PLAN) for (const kit of KITS) { list.push(...(kit[0].places?.(asked.get(kit[0]) || []) || [])); yield }
   asked.clear()
@@ -166,27 +166,55 @@ export function* buildKits(scene, cut, picks) {
   }
   yield
   bare(kit, ['far'])
-  town = new Town({ root: scene, kit, things, near: { most: 16, reach: 110 }, mid: { reach: 0 }, triangles: 60000, name: 'kits', rigid: true, sights: true, dots: 60 })
+  town = new Town({ root: scene, kit, things, near: { most: 16, reach: 110 }, mid: { reach: MID }, triangles: 60000, name: 'kits', rigid: true, sights: true, dots: 60, part: true })
   yield
 }
-// The middle and near versions, one kit at a time so that no frame waits for them all; shown when all are here.
-async function fetchNear(mine) {
-  for (const k of KITS.filter(([, far]) => Object.keys(far.plan).length)) {
-    const p = (await k[2]()).take() // (one after the other: all their texts at once are twenty megabytes)
+// The middle and near versions, only of what stands about him: that is a quarter of them all. Looked at again whenever he has gone
+// GONE metres: is all here that stands within SOON of where it would be drawn so fine? If not, all within AHEAD of it is sent for,
+// so that a gate is here long before he can see that it was plain. What he has left behind stays for BEHIND more.
+const SOON = 110, AHEAD = 220, BEHIND = 40, GONE = 20
+let here = null, looked = null // the pieces that are here, { mid, near }; where that was last looked at
+function about(x, z, more) {
+  const mid = MID * 1.2 * sight.full + more, near = (town.near.reach * sight.full) / 0.88 + more, want = { mid: new Set(), near: new Set() }
+  for (const o of town.squares.near(x, z, mid + 60, 'about' + more)) {
+    const away = (Math.hypot(o.x - x, o.z - z) - o.r * 0.7) * (o.small || 1) // (as town-batch.js choose has it)
+    if (away < mid) for (const p of o.parts) want.mid.add(p.k)
+    if (away < near) for (const p of o.parts) want.near.add(p.k)
+  }
+  return want
+}
+const NONE = { mid: new Set(), near: new Set() }, missing = (want, k, v) => want[v].has(k) && !(here || NONE)[v].has(k)
+async function fetchNear(mine, x, z) {
+  const want = about(x, z, AHEAD), stay = about(x, z, AHEAD + BEHIND), got = { mid: {}, near: {} }
+  for (const [, far, file] of KITS) {
+    const [mid, near] = ['mid', 'near'].map((v) => Object.keys(far.plan).filter((k) => missing(want, k, v)))
+    if (!mid.length && !near.length) continue
+    const p = await file({ mid, near }) // (one file after the other: they are long)
+    Object.assign(got.mid, p.mid), Object.assign(got.near, p.near)
     await new Promise((go) => setTimeout(go, 30))
     if (town !== mine) return
-    if (p) mine.kit.fill('mid', p.mid), mine.kit.fill('near', p.near)
   }
-  bare(mine.kit, ['mid', 'near']) // (Livia's vine in January)
-  carve(mine.kit) // (the workshops' still figures: living people stand there)
-  mine.fill('near', {})
-  mine.mid.reach = MID
+  for (const v of ['mid', 'near']) for (const k of (here || NONE)[v]) if (stay[v].has(k)) want[v].add(k)
+  mine.some(want, got, (models) => {
+    bare({ ...mine.kit, models }, ['mid', 'near']) // (Livia's vine in January)
+    carve({ ...mine.kit, models }) // (the workshops' still figures: living people stand there)
+  })
+  here = want
+}
+function look({ x, z }) {
+  if (waiting || (looked && looked.full === sight.full && Math.hypot(x - looked.x, z - looked.z) < GONE)) return
+  const first = !looked, want = about(x, z, SOON)
+  looked = { x, z, full: sight.full }
+  if (!['mid', 'near'].some((v) => [...want[v]].some((k) => missing(want, k, v)))) return
+  const mine = town, again = (ms) => setTimeout(() => { if (town === mine) waiting = looked = null }, ms)
+  const go = () => oneByOne(() => town === mine && fetchNear(mine, x, z).then(() => { if (town === mine) waiting = null }, () => again(20000)))
+  waiting = first ? setTimeout(go, 950) : (go(), true) // (after the houses)
 }
 // Once a frame, just before the city is drawn.
 export function updateKits(camera, now, dt, lamp, still, haze = 400) {
   if (!town) return
-  if (town.wants()) (waiting = null), (town.mid.reach = 0)
-  waiting ??= setTimeout(() => oneByOne(() => fetchNear(town).catch(() => setTimeout(() => (waiting = null), 20000))), 950) // (after the houses)
+  town.wants()
+  look(camera.position)
   town.out = Math.min(haze, sight.out)
   for (const o of town.squares.near(camera.position.x, camera.position.z, 120, 'close')) if (o.entry) o.faded = (o.entry.ghost ?? 1) < 0.999
   town.behind = hiddenFrom(camera.position)

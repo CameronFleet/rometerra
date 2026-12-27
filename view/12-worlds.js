@@ -145,7 +145,7 @@
     try {
       const built = art.build({ scene: region.root, renderer })
       const boxes = blockersOf(built.cut)
-      swap({ cut: built.cut, actors: built.actors, picks: built.picks, blockers: boxes, blockerRefs: new Set(boxes.boxes.map((b) => b.ref)) })
+      swap({ cut: built.cut, actors: built.actors, picks: built.picks, blockers: boxes, blockerRefs: boxes.refs })
       region.update = built.update
       sunOver(built.sun.x, built.sun.z)
       warm.abroad()

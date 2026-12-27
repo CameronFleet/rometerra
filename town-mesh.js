@@ -12,6 +12,8 @@ export const VERSIONS = ['far', 'mid', 'near']
 // The arrays go no further than the versions that are here: nine tenths of them are the near ones, which come after the first
 // picture, and until then the graphics chip would only be sent zeros. The first of those makes room for all: then pos, normal,
 // tint and index are other arrays, with everything in its old place. only('mid'): what comes after that version is let go again.
+// some(): instead of all that, the middle and near versions of a few models, others each time (a town of which only what stands
+// about him is wanted finer than from afar). What is not here points at the next plainer version.
 export function room(plan) {
   let corners = 0,
     entries = 0
@@ -29,7 +31,7 @@ export function room(plan) {
     till[v] = [corners, entries]
   }
   let pos = new Int16Array(0), normal = new Int8Array(0), tint = new Uint8Array(0), index = new Uint32Array(0)
-  const kit = { pos, normal, tint, index, models, fill, only, finest: 0 } // (finest: of VERSIONS, that was filled in)
+  const kit = { pos, normal, tint, index, models, fill, only, some, level, finest: 0 } // (finest: of VERSIONS, that was filled in)
   function reach([corners, entries]) {
     const more = (old, n) => { const a = new old.constructor(n); a.set(old); return a }
     kit.pos = pos = more(pos, corners * 4)
@@ -46,6 +48,42 @@ export function room(plan) {
     kit.index = index = index.slice(0, entries)
     kit.finest = VERSIONS.indexOf(v)
   }
+  // want: { mid: Set of ids, near: Set }; packed: { mid: { id: ... }, near } holds at least those that are not here yet.
+  //   -> the models that came, { id: { u, mid: [first, count], near } }, each with only what is new of it
+  let here = { mid: new Set(), near: new Set() }
+  function some(want, packed) {
+    const was = { pos, normal, tint, index }, moves = [], came = {}, [c0, e0] = till.far
+    let c = c0, e = e0
+    for (const v of ['mid', 'near']) for (const id of want[v]) {
+      const [n, m] = plan[id][v]
+      moves.push({ id, v, c, e, n, m, from: here[v].has(id) && [base[id + v], models[id][v][0]] })
+      c += n
+      e += m
+    }
+    const less = (old, keep, n) => { const a = new old.constructor(n); a.set(old.subarray(0, keep)); return a }
+    kit.pos = pos = less(pos, c0 * 4, c * 4)
+    kit.normal = normal = less(normal, c0 * 4, c * 4)
+    kit.tint = tint = less(tint, c0 * 4, c * 4)
+    kit.index = index = less(index, e0, e)
+    for (const id in plan) (models[id].mid = models[id].far), (models[id].near = models[id].mid)
+    for (const { id, v, c, e, n, m, from } of moves) {
+      base[id + v] = c
+      if (from) {
+        for (const [to, old] of [[pos, was.pos], [normal, was.normal], [tint, was.tint]]) to.set(old.subarray(from[0] * 4, (from[0] + n) * 4), c * 4)
+        for (let i = 0; i < m; i++) index[e + i] = was.index[from[1] + i] - from[0] + c
+      } else {
+        read(packed[v][id], c, e, plan[id][v])
+        ;(came[id] ??= { u: models[id].u })[v] = [e, m]
+      }
+      models[id][v] = [e, m]
+    }
+    for (const id of want.mid) if (!want.near.has(id)) models[id].near = models[id].mid
+    here = { mid: new Set(want.mid), near: new Set(want.near) }
+    kit.finest = VERSIONS.length - 1
+    return came
+  }
+  // The finest version (of VERSIONS) that is here of a model in a town filled by some().
+  function level(id) { return here.near.has(id) ? 2 : here.mid.has(id) ? 1 : 0 }
   function fill(v, packed) {
     if (index.length < till[v][1]) reach(till[v])
     kit.finest = Math.max(kit.finest, VERSIONS.indexOf(v))
