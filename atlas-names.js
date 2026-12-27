@@ -240,7 +240,9 @@ function spotsFor(q, width, tall) {
   const w = q.w || 0, d = q.d || 0
   const below = { x: q.x, z: q.z + d, parts: [box(0, tall / 2 + 3)] }, above = { x: q.x, z: q.z - d, parts: [box(0, -tall / 2 - 5 - (q.pin || 0))] }, middle = { x: q.x, z: q.z, parts: [box(0, 0)] }
   const aslant = [0.22, -0.22].map((t) => ({ ...below, parts: [box(width * t, tall / 2 + 3)] })) // below, and a little to one side
-  if (q.kind === 'pin' || q.kind === 'goal' || q.kind === 'home') return [{ x: q.x, z: q.z, parts: [box(width / 2 + 5 + q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(-width / 2 - 5 - q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 6)] }]
+  if (q.kind === 'pin' || q.kind === 'goal' || q.kind === 'home') return [{ x: q.x, z: q.z, parts: [box(width / 2 + 5 + q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(-width / 2 - 5 - q.pin / 2, -q.pin / 2)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 6)] },
+    // (Whoever has just come through the gate stands right at it: then above the pin.)
+    ...(q.kind === 'home' ? [0, width / 2 - 12, 12 - width / 2].map((x) => ({ x: q.x, z: q.z, parts: [box(x, -36 - tall / 2)] })) : [])]
   if (q.kind === 'romanum') return q.far ? [middle, ...led(26, REACH)] : [middle, { ...middle, parts: [box(0, 20)] }, { ...middle, parts: [box(0, -20)] }, ...led(26, 60)]
   if (q.kind === 'forums') return [middle, ...led(20, 104)]
   if (q.kind === 'barge') return [{ x: q.x, z: q.z, parts: [box(-width / 2 - 18, 15)] }, { x: q.x, z: q.z, parts: [box(-width / 2 - 18, 0)] }, { x: q.x, z: q.z, parts: [box(0, tall / 2 + 10)] }, { x: q.x, z: q.z, parts: [box(width / 2 + 18, 0)] }, ...led(26, 60)]

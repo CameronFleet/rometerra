@@ -53,11 +53,16 @@ test('the way home has its pin and its name on the map without a tap, from nearl
   const home = { id: 'home', type: 'landmark', near: true, sub: 'The way home', name: 'Back to the Threejsverse', x: -68, z: -163 }
   const st = ladder()
   st.all()
-  const of = (extras) => { const l = catalogue({ state: fresh(), goal: 'flavia', p, extras }); return arrange({ list: l, on: st.showing(), solo: st.solo, p, base: [...ground(), ...buildings(l), ...rest(l)], measure, whole: screen(393, 659) }) }
+  const of = (extras, p = { x: 4, z: 6 }) => { const l = catalogue({ state: fresh(), goal: 'flavia', p, extras }); return arrange({ list: l, on: st.showing(), solo: st.solo, p, base: [...ground(), ...buildings(l), ...rest(l)], measure, whole: screen(393, 659) }) }
   const items = of([...mapExtras, home]), pin = items.find((q) => q.id === 'pin:extra:home'), name = items.find((q) => q.id === 'name:extra:home')
   assert.equal(name.kind, 'home')
   // (With the whole city on the screen the marks in its middle leave the name no room; the map opens at 1.)
   for (const k of zooms) if (k >= 0.2) for (const q of [pin, name]) assert.ok(shows(q, k), q.id + ' at ' + k.toFixed(2))
   assert.ok(shows(pin, screen(393, 659).k))
   assert.ok(!of([...mapExtras]).some((q) => q.kind === 'home'))
+  // He has just come through the gate, or stands near it: as the map opens, and closer.
+  for (const [x, z] of [[-69, -160], [-72, -152], [-75, -140], [-60, -150], [-85, -155], [-60, -70]]) {
+    const near = of([...mapExtras, home], { x, z }).find((q) => q.id === 'name:extra:home')
+    for (const k of [1, 1.5, 2, 3, 4]) assert.ok(shows(near, k), 'he at ' + x + ',' + z + ', zoom ' + k + ', from ' + near.lo)
+  }
 })
