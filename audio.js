@@ -230,6 +230,13 @@ export function score(s) {
   // The same for the score, which has a loudness of its own; duck: how much of it is left while somebody speaks.
   const music = () => (ctx && tuned() && ctx.state === 'running' && !document.hidden ? { ctx, out: tune } : null)
   const duck = (k) => void (k !== low && ((low = k), mix()))
-  const it = { prepare, play, mix, update, narrate, tap, music, duck, speaking: () => voices.size > 0, playing: null }
+  // The page goes for good inside another one, which may hold on to it for a while: no sound of it stays there.
+  const end = () => {
+    for (const v of voices) v.stop()
+    for (const c of [ctx, spare]) c?.close().catch(() => {})
+    ctx = spare = master = tune = noise = null
+    asked = false
+  }
+  const it = { end, prepare, play, mix, update, narrate, tap, music, duck, speaking: () => voices.size > 0, playing: null }
   return it
 }

@@ -19,7 +19,8 @@ export const musicVolume = (s) => s.musicVolume ?? s.volume
 export const FADE = 3, // from one place's music to the next
   WAIT = 5, // he has to stay that long first: a doorway changes nothing
   FIGHT = 0.5 // a fight does not wait
-const KEEP = 72e6 // bytes unpacked: a pass of the street (20 MB), a bout (24) and a race (23)
+const phone = () => { try { return matchMedia('(pointer: coarse)').matches } catch { return false } }
+const KEEP = phone() ? 44e6 : 72e6 // bytes unpacked: a pass of the street (20 MB), a bout (24) and a race (23); on a phone no more than two of them
 const SLOW = 40 // seconds: a file that hasn't come by then isn't coming
 const num = (n) => Number.isFinite(n) && n >= 0
 // What music.json says, without the entries this build can't play.
