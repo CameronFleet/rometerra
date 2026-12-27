@@ -80,9 +80,10 @@ $('#begin').onclick = () => {
         speak(panel, rows.map((r) => r[1]), name, title, buttons.map(([label, key], i) => btn(label, key === 'close' ? 'storyChoice close' : 'storyChoice ' + key, i === 0)).join(''), '', -1, rows.map((r) => (roles[r[0]] ? r[0] + ' · ' + roles[r[0]] : r[0])))
         stories.asks(done)
       },
-      work({ x, z, label, seconds, done }) {
+      work({ x, z, label, seconds, done, talk }) {
         close()
         stop()
+        if (talk) view.holdTalk(seconds + 0.5) // (they go on talking when he has done)
         work = { x, z, time: 0, duration: seconds, done }
         const el = $('#progress')
         el.innerHTML = label + bar(0, 1)

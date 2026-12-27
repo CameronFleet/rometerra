@@ -20,9 +20,12 @@
         stances.set(e, e.boss ? e : separate(p, e, spacing))
       }
     const still = document.body.classList.contains('still')
+    // (A short piece of work between two halves of a talk: the lens stays for it.)
+    if (veilEl && !veilEl.hidden) kept = 0
+    else if (kept > 0) kept -= dt
     if (parlour) {
       parlour.age += dt
-      const open = !!veilEl && !veilEl.hidden
+      const open = !!veilEl && (!veilEl.hidden || kept > 0)
       if (open) parlour.seen = true
       if (path.length || fight || !talkShot || (!open && (parlour.seen || parlour.age > 0.5))) endParlour()
     }
@@ -31,19 +34,20 @@
       duo.age += dt
       const open = !!veilEl && !veilEl.hidden && !document.body.classList.contains('flying')
       if (open) duo.seen = true
-      if (path.length || fight || opponent || Math.hypot(p.x - duo.px, p.z - duo.pz) > 0.6 || (!open && (duo.seen || duo.age > 0.5))) endTalk()
+      if (path.length || fight || opponent || Math.hypot(p.x - duo.px, p.z - duo.pz) > 0.6 || (!open && kept <= 0 && (duo.seen || duo.age > 0.5))) endTalk()
       else if (open) {
         const b = panelEl.getBoundingClientRect(),
           key = [Math.round(b.left / 12), Math.round(b.top / 12), Math.round(b.width / 12), innerWidth, innerHeight, camera.view?.enabled ? camera.view.offsetX : 0].join()
         if (key !== duo.key) {
           duo.key = key
-          const solved = solveTalk(p)
+          duo.had = null
+          const first = !duo.eye, solved = solveTalk(p)
           // In a story nothing cuts: the lens goes round the pair to where it sees the face of whoever he talks to; where there is no
           // room for that, straight towards them from where it is.
           if (duo.at === 'story') {
             if (!solved) stepNearer(p)
             duo.round = { x: (p.x + duo.spot.x) / 2, z: (p.z + duo.spot.z) / 2 }
-            back = still || initial ? null : { pos: camera.position.clone(), quat: camera.quaternion.clone(), left: 1, round: duo.round }
+            back = still || initial ? null : { pos: camera.position.clone(), quat: camera.quaternion.clone(), left: 1, round: duo.round, first }
           }
           else if (solved && blend({ pos: duo.eye, quat: duo.quat }, still || initial)) {
             camera.fov = TALK_FOV

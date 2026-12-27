@@ -394,7 +394,7 @@ const segment = (p, a, b) => {
   return { d: Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t), t, y: a.y + (b.y - a.y) * t }
 }
 const big = (o) => !!o.head && (o.size ?? 1) > 1.2 // (a giant in his helmet fills the picture from twice as far off)
-export function twoShot(index, a, b, { frame, ground = () => 0, others = [], props = null, yaw = null } = {}) {
+export function twoShot(index, a, b, { frame, ground = () => 0, others = [], props = null, things = null, yaw = null } = {}) {
   const behind = Math.atan2(a.x - b.x, a.z - b.z)
   const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 0.2, z: (a.z + b.z) / 2 }
   let best = null
@@ -415,6 +415,7 @@ export function twoShot(index, a, b, { frame, ground = () => 0, others = [], pro
           if (toA < TALK.near || toB < TALK.near) continue
           if (eye.y < ground(eye.x, eye.z) + 0.9 || solidAt(index, eye.x, eye.y, eye.z, 0.5)) continue
           if (props && solidAt(props, eye.x, eye.y, eye.z, 0.4)) continue
+          if (things && solidAt(things, eye.x, eye.y, eye.z, 0.4)) continue
           // The heads (with their hair) and shoulders inside the free part of the screen.
           const project = frame(eye)
           const top = [a, b].map((q) => project({ x: q.x, y: q.y + (q.top ?? 0.35), z: q.z })),
@@ -451,6 +452,8 @@ export function twoShot(index, a, b, { frame, ground = () => 0, others = [], pro
             }
           }
           if (shut) continue
+          // (What a story has set down there: only before the face of whoever speaks.)
+          if (things && [-0.17, 0.2].some((h) => crosses(things, { x: b.x, y: b.y + h, z: b.z }, eye, 0.12))) score += 7
           for (const o of others) if (Math.hypot(o.x - eye.x, o.z - eye.z) < (big(o) ? 3.4 * o.size : 1.6) && eye.y < ground(o.x, o.z) + (big(o) ? o.head[0] + 0.7 : 3)) score += 4
           if (!best || score < best.score) best = { eye, score, off: off * side, length, tilt }
         }
