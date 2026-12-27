@@ -2,6 +2,7 @@ import * as T from 'three'
 import { person, free } from './parts/props.js'
 import { sites, walkable } from '../world.js'
 import { journey } from '../roads.js'
+import { thingBoxes } from '../room-shot.js'
 const { RingGeometry, Mesh, MeshBasicMaterial, Group } = T
 
 // The shared street player. A story with a street script is played in the real city: its people stand in the street as
@@ -453,8 +454,8 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     },
     get beat() { return step && beatOf(step.id) },
     get fighting() { return fighting },
-    // The engine's step he is on. No world is built or thrown away between two of them.
     get settling() { return !!queue },
+    // The engine's step he is on. No world is built or thrown away between two of them.
     enter(next, visit, seen) {
       step = next
       ctx = visit
@@ -514,6 +515,8 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     get room() { return space },
     doubles,
     get empty() { return !people.size && !things.size },
+    // What it has set down there (room-shot.js).
+    get props() { return thingBoxes([...things.values()].map(t => t.g)) },
     get cast() { return [...people.values()].map(a => ({ key: a.key, x: a.x, z: a.z, size: spec(a.key).size ?? 1, shown: a.fig.g.visible })) },
   }
 }

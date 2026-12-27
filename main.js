@@ -4379,7 +4379,7 @@ $('#begin').onclick = () => {
       // A story played in the street: the city's own speech panel and its own way of doing a job of work.
       speech(rows, { name, roles = {}, title, buttons, done }) {
         display('quest', name, '')
-        view.frameTalk('story', p, name)
+        view.frameTalk('story', p, name, [...new Set(rows.map((r) => r[0]))])
         speak(panel, rows.map((r) => r[1]), name, title, buttons.map(([label, key], i) => btn(label, key === 'close' ? 'storyChoice close' : 'storyChoice ' + key, i === 0)).join(''), '', -1, rows.map((r) => (roles[r[0]] ? r[0] + ' · ' + roles[r[0]] : r[0])))
         stories.asks(done)
       },

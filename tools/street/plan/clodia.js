@@ -117,6 +117,11 @@ export default {
   ],
   views: [{ from: [-0.62, 0.66, -0.75], aim: [0, 1, -2], fit: 46, wide: 80 }, { from: [0.35, 0.2, 1], aim: [1.5, 3.6, 16], fit: 27, wide: 50 }, { from: [0.8, 0.85, 0.5], aim: [0, 0, -1], fit: 46, wide: 80 }, { from: [-0.1, 1.6, -0.6], aim: [0, 0, -2], fit: 46, wide: 80 }],
   outside: [...shell, { piece: 'shut' }], people: [...lane, [-1.2, -6.8, 2.8, F], [13.3, 3.4, -1.8, F]], boxes,
+  // What hangs and grows over people's heads there, measured on the model: a story's talk looks past it (room-shot.js); it stops neither him nor the lens.
+  leaves: [[-4.2, -1.6, 3.2, 3.2, 1.65, 5.2], [7.6, -2.9, 4.6, 3.8, 4.1, 8], // the two trees
+    [1.5, -2.2, 9, 0.5, 3.5, 4.6], [0.3, -6.4, 11.3, 0.5, 3.85, 5, -0.48], [9.4, -6, 5.4, 0.5, 3, 4.9, 0.95], [3.5, -0.8, 4, 0.5, 2.9, 4.5, 0.88], // the lanterns on their lines
+    [3, 1.2, 18.4, 1.1, 2.9, 4.6], [11.3, -8.2, 1, 19.8, 3.2, 4.6], // the eaves of the covered walk
+    ...[-4.8, -3, -1.1, 1.1, 3.2].map((z) => [-6.3, z, 0.6, 0.6, 2.6, 3.4])],
   doors: { house: [[0, D.Z], [D.X, gaps.kitchenS.c], [D.X, gaps.gate.c]] },
   floor: (x, z) => height(x, z) ?? 0,
   inside: {

@@ -153,6 +153,7 @@ for (const m of ['night', 'dawn']) for (const k of 'RAHEBCD') publicFiles.add(`a
 publicFiles.add('ground-cells.js') // the bigger city's ground, written down by build.js
 publicFiles.add('turns.js') // the city built in steps, so that the title goes on moving
 publicFiles.add('quest-pill.js') // the followed quest's line over the bottom bar
+publicFiles.add('room-shot.js') // the lens in a story's talk under a roof
 publicFiles.add('contract.js') // whether he chose the public contract
 publicFiles.add('taps.js') // what a tap opens while he follows a story
 publicFiles.add('packed.js') // (reads the large models as text)
