@@ -22,6 +22,7 @@ const MADE = [
   [/boards@houses-view/, 'painted boards', 'new', ''],
   [/@great-view\.js/, 'great buildings', 'new', 'baked models'],
   [/@landmark-view\.js/, 'landmarks', 'new', 'baked models'],
+  [/@home-gate-view\.js/, 'the gate on the way home', 'new', 'baked models'],
   [/spot@|pickable@/, 'soft shadows and taps', 'none', 'no model'],
   [/base@art/, 'stone bases under big buildings', 'new', ''],
   [/taberna@|sign@.*taberna@/, 'rooms of the shops', 'old', 'seen only from inside: counter, shelves, the wall round them'],

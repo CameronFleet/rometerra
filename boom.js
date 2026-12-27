@@ -307,7 +307,7 @@ export function bringNear(origin, eye, most) {
 //   floor(x, z): how high the raised floor is there, -Infinity without one. railing(x, z): what stands on its edge
 // Gives { low: false, whole, head }: the lens has to stand over the line that rises by `whole` from his feet (all of him is to be seen, as
 // long as that isn't too steep) and by `head` from his eyes; or { low: true, slope }: UNDER metres off, on a line from his eyes that rises by `slope`. null: no such floor.
-export const STEEP = Math.tan(0.87), UNDER = 10
+export const STEEP = Math.tan(0.87), BODY = Math.tan(1), UNDER = 10 // (BODY: a little steeper still, for the last steps before that, so that the railing doesn't cut him off below the hair)
 export function overOrUnder(s, x, z, feet, sx, sz, way, floor, railing) {
   const eyes = feet + 1.55
   let whole = 0, head = 0, under = 0.3, any = false
@@ -323,7 +323,7 @@ export function overOrUnder(s, x, z, feet, sx, sz, way, floor, railing) {
   if (!any) return (s.low = false), null
   s.low = under >= 0.03 && head > STEEP * (s.low ? 0.8 : 1)
   if (s.low) return { low: true, slope: under }
-  return { low: false, whole: Math.min(whole, STEEP), head }
+  return { low: false, whole: Math.min(whole, BODY), head }
 }
 // And softly, or it would dart off at every corner of such a wall: how steep and how far its line is goes to where it ought to be as on a
 // spring. s: { tilt, far, v, w }, kept from frame to frame. Under the ground (`top`) it never goes, but comes nearer. Away from such
