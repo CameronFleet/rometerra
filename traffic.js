@@ -2,6 +2,7 @@
 // streets (viae.js) with lane keeping, car-following, yielding to Lucius and
 // a density that follows the hour in Rome and an adaptive cap.
 // Pure logic, no three.js: art.js draws it (traffic-view.js), the tests run it.
+import { atOnce } from './turns.js'
 import { viae } from './viae.js'
 import { walkable } from './world.js'
 import { bernerQuota } from './berners.js'
@@ -99,9 +100,11 @@ export const KEEP = -1
 // each side and a roadway lane each way, sampled every metre and split where
 // a building, monument or the river cuts the line. Wheeled runs also need
 // their full width clear.
-export function network({ sections = viae, step = 1, check = open } = {}) {
+export const network = (o) => atOnce(networkSteps(o))
+export function* networkSteps({ sections = viae, step = 1, check = open } = {}) {
   const runs = []
   for (const v of sections) {
+    yield 'pause'
     // Two-way everywhere, keeping to the KEEP side. Offsets are along the
     // traveller's right-hand normal, so a negative offset is on his left.
     // Footways: both directions on each side, each keeping to its KEEP half.

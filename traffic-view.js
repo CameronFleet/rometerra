@@ -11,7 +11,7 @@ import { streetOn } from './folk.js'
 import { elevation } from './geography.js'
 import { lift } from './viae.js'
 import { sight, CROWD_MOST } from './detail.js'
-import { traffic, network, CAPS, trafficHour } from './traffic.js'
+import { traffic, networkSteps, CAPS, trafficHour } from './traffic.js'
 import { atWorkshop, bathOrigin, walkable } from './world.js'
 import { arena } from './boss-data.js'
 // Easter egg: Bernese mountain dogs roaming and pulling milk carts.
@@ -268,7 +268,7 @@ export const trafficView = (...a) => atOnce(trafficSteps(...a))
 export function* trafficSteps(scene, { phone = innerWidth < 720 } = {}) {
   // No traffic in the Cacus fire pit or through the balneum's rooms.
   const quiet = (x, z) => atWorkshop(x, z) || Math.hypot(x - arena.x, z - arena.z) < 34 || (Math.abs(x - bathOrigin.x) < 15 && z > bathOrigin.z - 28 && z < bathOrigin.z + 8)
-  const net = network({ check: (x, z) => walkable(Math.round(x), Math.round(z)) && !quiet(x, z) })
+  const net = yield* networkSteps({ check: (x, z) => walkable(Math.round(x), Math.round(z)) && !quiet(x, z) })
   yield 'pause'
   const sim = traffic({ net, caps: phone ? CAPS.phone : CAPS.desktop })
   const max = Object.fromEntries(Object.entries(phone ? CAPS.phone : CAPS.desktop).map(([k, n]) => [k, Math.ceil(n * CROWD_MOST)])) // (room for the slider's most)
