@@ -58,6 +58,7 @@ import { litterStage } from './litters.js'
 import { abroad as gettingAbout } from './abroad.js' // M3: the barge, Ostia's neighbours, its stall and bank
 import { leg, QUAYS } from './barge.js'
 import { PLAN } from './city-plan.js' // the bigger city (map 2)
+import { forGood, putDown } from './put-down.js'
 import { cardLine, mapKinds, mapSteps, shopSign } from './atlas-view.js' // and its own map
 import { ladder, ladderHtml, paintRungs, showRungs } from './map-ladder.js' // its filters
 import { text as ostiaText } from './quests/text-ostia.js'

@@ -6,6 +6,7 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 addEventListener('pagehide', putAway)
+addEventListener('pagehide', (e) => forGood(e) && putDown(view.scene)) // (after the save)
 let erasing = false
 // How far and how finely the city is drawn (detail.js): this device's own, not the journey's.
 const detail = (k, label) =>
