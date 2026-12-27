@@ -40,7 +40,7 @@ document.body.append(curtain)
 let stood = null,
   drawn = false
 function loop(t) {
-  if (tab.stopped) return // (another tab has the journey now)
+  if (tab.stopped || ended) return // (another tab has the journey now; or Rome is closed, see end)
   if (asking) return requestAnimationFrame(loop)
   if (crossing) return (stood = null), requestAnimationFrame(loop) // M3: between two places
   // M3: something put him in the other world (a lost fight, a quest jump, the testing tools): bring its scene too.

@@ -6,11 +6,19 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 addEventListener('pagehide', putAway)
-addEventListener('pagehide', (e) => { // (after the save)
-  if (!forGood(e)) return
-  for (const end of [music.still, audio.end, () => globalThis.__stream?.worker?.terminate(), () => putDown(view.scene)])
-    try { end() } catch (error) { console.warn(error) }
-})
+// The end of Rome inside another page's world: that page calls rome.end() before it takes the frame away, while the graphics chip still
+// listens; pagehide does the same if it did not. Afterwards nothing of Rome can be used any more.
+let ended = false
+function end() {
+  if (ended || !globalThis.verse) return
+  putAway()
+  ended = true
+  for (const last of [music.still, audio.end, () => globalThis.__stream?.worker?.terminate(), () => putDown(view.scene), view.takeBack, () => (canvas.width = canvas.height = 1)])
+    try { last() } catch (error) { console.warn(error) }
+  globalThis.__stream = verse.inside = null
+}
+if (globalThis.rome) rome.end = end
+addEventListener('pagehide', (e) => forGood(e) && end()) // (after the save)
 let erasing = false
 // How far and how finely the city is drawn (detail.js): this device's own, not the journey's.
 const detail = (k, label) =>
