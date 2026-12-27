@@ -17,7 +17,7 @@ import { speak } from './conversation.js'
 import { purse } from './presentation.js' // M1 hook
 import { laboratory, badge } from './testing.js'
 import { questSkip, phoneThings, begun } from './quest-skip.js'
-import { wayfinder, helper, mayHelp, pushed } from './way.js'
+import { wayfinder, helper, mayHelp, pushed, overHead, CLOSE } from './way.js'
 import { water as river, near as beside, onBridge } from './geography.js'
 import { walkCard, pickedPlace, walkHtml, walkRange } from './walk-card.js'
 import { journey, cancelPath, radarWidth, resizeGesture, radarZoom, clampZoom } from './roads.js'

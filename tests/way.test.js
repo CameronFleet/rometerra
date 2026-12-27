@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { wayfinder, helper, mayHelp, pushed } from '../way.js'
+import { wayfinder, helper, mayHelp, pushed, overHead, CLOSE } from '../way.js'
 import { step as stickStep } from '../desktop.js'
+const PLAN = process.env.ROME_MAP !== '1'
 const go = (p, q, m) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d <= m ? { ...q } : { x: p.x + ((q.x - p.x) * m) / d, z: p.z + ((q.z - p.z) * m) / d } }
 test('round a wall the arrow leads to its end first, then to the place', () => {
   // A wall between him and the place; the way goes round its west end.
@@ -166,4 +167,59 @@ test('Ostia, at the sacks on the quay: with the corner less than a step away the
     }
     assert.ok(p.x >= 2312, 'stuck at the sacks from ' + x.toFixed(1) + ', ' + z.toFixed(1))
   }
+})
+
+test('A Place at Breakfast, `fold`: near Eros the arrow still leads round the wall, and the marker hangs over him once he can walk straight there', async () => {
+  const { journey } = await import('../roads.js'), { walkable, nearest } = await import('../world.js'), { script } = await import('../stories/breakfast/street.js')
+  if (!PLAN) return // (the story is played in the bigger city)
+  const goal = { x: script.start.x, z: script.start.z, radius: 1.7 }
+  // He pushes where he is shown to go, a tenth of a second late; on a wide screen Eros is on the picture from CLOSE metres on.
+  const walk = (from, over) => {
+    const go = (a, b) => journey(a, b, 0.39), w = wayfinder(go, walkable), help = helper(go, walkable), seen = []
+    let p = from, turns = 0, was = null
+    for (let i = 0; i < 1500; i++) {
+      const d = Math.hypot(p.x - goal.x, p.z - goal.z), now = (i * 1000) / 60, to = w.aim(p, goal, now)
+      if (d < goal.radius + 1.5) return { there: true, turns, on: was }
+      const on = over(goal, d, () => !!to && !w.last(p), now), q = on ? goal : to || goal, l = Math.hypot(q.x - p.x, q.z - p.z)
+      if (was !== null && on !== was) turns++
+      was = on
+      seen.push({ x: (q.x - p.x) / l, z: (q.z - p.z) / l })
+      const dir = seen[Math.max(0, i - 6)]
+      p = help(p, dir, 9.5 / 60, to, to && w.join(p)) || stickStep(p, dir, 9.5 / 60, walkable) || p
+    }
+    return { there: false, p, turns }
+  }
+  let stuck = 0
+  for (const [x, z] of [[-60, -140], [-70, -150], [-55, -150], [-80, -150], [-65, -160]]) {
+    const from = nearest({ x, z })
+    if (!walk(from, (_, d) => d < CLOSE).there) stuck++
+    const r = walk(from, overHead())
+    assert.ok(r.there && r.on, x + ',' + z + ': he arrives, and it hangs over him by then ' + JSON.stringify(r))
+    assert.ok(r.turns <= 2, 'and does not flicker: ' + r.turns)
+  }
+  assert.ok(stuck > 0, 'over the head from ' + CLOSE + ' metres on, wall or no wall, he got stuck here')
+})
+test('the marker over the head: always beside them, a moment’s patience at a corner, and no question asked far off', () => {
+  const on = overHead(), goal = { radius: 1.7 }
+  let asked = 0
+  const wall = (is) => () => (asked++, is)
+  assert.equal(on(goal, 30, wall(true), 0), false)
+  assert.equal(asked, 0)
+  assert.equal(on(goal, 12, wall(true), 10), false)
+  assert.equal(on(goal, 12, wall(false), 20), false)
+  assert.equal(on(goal, 12, wall(true), 100), false)
+  assert.equal(on(goal, 12, wall(false), 200), false, 'the moment starts again')
+  assert.equal(on(goal, 12, wall(false), 520), true)
+  assert.equal(on(goal, 12, wall(true), 530), true)
+  assert.equal(on(goal, 12, wall(true), 900), false)
+  assert.equal(on(goal, 4.9, wall(true), 910), true, 'behind a counter')
+  assert.equal(on(goal, 5.8, wall(true), 920), true, 'a step back changes nothing')
+  assert.equal(on({ radius: 6 }, 7.4, wall(true), 930), true, 'wherever he can talk to them')
+  assert.equal(on({ radius: 1.7 }, 12, wall(false), 940), true, 'a new goal: at once')
+})
+test('somebody he cannot walk up to: straight to where the way ends is near enough', () => {
+  // He stands on a roof: x 8 to 12. The way ends before it.
+  const w = wayfinder(() => [{ x: 7, z: 0 }], (x) => x < 8), goal = { x: 10, z: 0 }
+  assert.ok(w.aim({ x: 0, z: 0 }, goal, 0))
+  assert.equal(w.last({ x: 0, z: 0 }), true)
 })
