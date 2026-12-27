@@ -1354,8 +1354,9 @@ if (GROUND) {
 // What was closed after the ground was worked out, and before the streets are linked: linkSteps() counts it as open, so what
 // is set down on it changes no route (blockProp).
 let later = [...closed], bare = true // (bare: nothing has been set down yet)
-let setDown = 17 // (what has been set down so far, in which order, as one number: groundMark)
-const shutCell = (k) => { bare = false; cells[k] = 0; later?.push(k); setDown = Math.imul(setDown ^ k, 16777619) }
+let setDown = 17 // (what has been set down so far, in whatever order, as one number: groundMark)
+const mixed = (k) => { k = Math.imul(k ^ (k >>> 15), 0x2c1b3c6d); return Math.imul(k ^ (k >>> 12), 0x297a2d39) }
+const shutCell = (k) => { bare = false; cells[k] = 0; later?.push(k); setDown = (setDown + mixed(k)) | 0 }
 // Water he is swimming in (bathe.js): open(x, z) while he is, or null. Nobody else ever walks there.
 export const flood = { open: null }
 // M3: ground outside the walls (regions.js) has its own grid; the city's is unchanged.
@@ -1434,12 +1435,9 @@ export function shutNooks(numbers) {
   for (const k of numbers) shutCell(k)
   return numbers.map((k) => [(k % WIDE) + X0, Math.floor(k / WIDE) + Z0])
 }
-// A number for the ground as it is now: what has been shut on it so far, in which order, and what still waits for seal().
-export function groundMark() {
-  let h = setDown
-  for (const [x, z] of touched) h = Math.imul(h ^ (x * 8192 + z), 16777619)
-  return h >>> 0
-}
+// A number for the ground as it is now: what has been shut on it so far. (Not in which order: that makes no difference to who finds room there,
+// and a page that lets others work in between runs its files in another one. Nor what still waits for seal(): a nook that is new then has a new piece beside it.)
+export const groundMark = () => setDown >>> 0
 export function nearest(p) {
   const r = regionOf(p)
   if (r) return regionNearest(r, p)
