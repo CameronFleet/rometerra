@@ -131,7 +131,12 @@ export function* networkSteps({ sections = viae, step = 1, check = open } = {}) 
       let cur = null
       const clear = type === 'wheeled' ? 1.1 : 0
       const flush = () => {
-        if (cur && cur.xs.length * step >= (type === 'foot' ? 10 : 22)) runs.push(cur)
+        // (Kept in rows of four bytes a number: half a million points, a tenth of a millimetre off at most.)
+        if (cur && cur.xs.length * step >= (type === 'foot' ? 10 : 22)) {
+          const n = cur.xs.length, all = new Float32Array(4 * n)
+          ;['xs', 'zs', 'hx', 'hz'].forEach((k, i) => (all.set(cur[k], i * n), (cur[k] = all.subarray(i * n, i * n + n))))
+          runs.push(cur)
+        }
         cur = null
       }
       for (let n = 0; n < row.length; n += 4) {
