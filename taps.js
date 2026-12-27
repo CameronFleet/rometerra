@@ -27,3 +27,8 @@ export function groundBy(shop, u, v, toWorld, inside) {
 // E and the space bar: whoever the story wants, if he is as near as E reaches at all. Else the nearest, as ever.
 export const REACH = 9
 export const wantsE = (p, goal) => !!goal && Math.hypot(p.x - goal.x, p.z - goal.z) < REACH
+
+// A tap in the city can open a page under the finger (somebody he stands beside talks at once), and the browser sends the click that
+// belongs to the same tap a moment later, to whatever lies there by then: the talk went on to its second line unread. Such a click is
+// the tap's rest and presses nothing. (A key's click, or one from the code, has detail 0.)
+export const leftover = (e, began, city, page) => began === city && e.detail > 0 && page.contains(e.target)

@@ -3,6 +3,13 @@ $('#storyCaption').addEventListener('click', (e) => {
   // (Only while it says Leave: the next film's Skip works at once.)
   if (performance.now() < skipUntil && e.target.closest('#storyCaption button')?.dataset.act === 'storyLeave') e.stopPropagation()
 })
+let tapBegan = null
+document.addEventListener('pointerdown', (e) => (tapBegan = e.target), true)
+document.addEventListener('click', (e) => {
+  if (!leftover(e, tapBegan, canvas, veil)) return
+  e.stopPropagation()
+  e.preventDefault()
+}, true)
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (b) sound('tap')

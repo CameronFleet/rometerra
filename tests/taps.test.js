@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Group } from 'three'
-import { passedBy, isGoal, besideShop, groundBy, wantsE } from '../taps.js'
+import { passedBy, isGoal, besideShop, groundBy, wantsE, leftover } from '../taps.js'
 import { sites, nodes, shops, shopAt, nearest } from '../world.js'
 import { toLocal, toWorld } from '../streetplan.js'
 import { street } from '../stories/street.js'
@@ -65,4 +65,13 @@ test('a shop’s front is the shop; its walls and its roof are the ground beside
 
 test('in the opening story a tap on somebody still opens him: the old walking lesson keeps out of it', () => {
   assert.match(readFileSync(new URL('../main.js', import.meta.url), 'utf8'), /if \(path\.length && s\.intro === 0 && !first\.live\(\)\) \{\n\s+pending = \{ arrival: \(\) => teach\('walk'\) \}/)
+})
+test('the click that ends a tap in the city presses nothing on the page that the tap opened', () => {
+  const city = {}, next = {}, veil = { contains: (q) => q === veil || q === next }, click = (target, detail = 1) => ({ target, detail })
+  for (const q of [veil, next]) assert.ok(leftover(click(q), city, city, veil), 'it began in the city')
+  for (const q of [veil, next]) assert.ok(!leftover(click(q), q, city, veil), 'a new tap, on the page itself')
+  assert.ok(!leftover(click(next, 0), city, city, veil), 'Enter, or the code')
+  assert.ok(!leftover(click(city), city, city, veil) && !leftover(click({}), null, city, veil))
+  // It is asked before anything else hears the click.
+  assert.match(main, /if \(!leftover\(e, tapBegan, canvas, veil\)\) return\s+e\.stopPropagation\(\)\s+e\.preventDefault\(\)\s+\}, true\)/)
 })
