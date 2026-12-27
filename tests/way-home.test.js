@@ -99,7 +99,7 @@ const parts = () => {
   const code = main.match(/if \(globalThis\.rome\) \{\n {2}let home = null[\s\S]*?\n\}/)[0].replace("import('./way-home.js')", 'load()').replace('globalThis.rome', 'rome')
   const got = { loads: 0, set: [] }
   const load = async () => (got.loads++, { wayHome: () => ({ set: (q) => got.set.push(q) }) })
-  return { rome, got, start: () => new Function('rome', 'load', 'view', 'p', 'mapExtras', code)(rome, load) }
+  return { rome, got, start: (more = {}) => { const all = { rome, load, PLAN: null, view: {}, p: null, mapExtras: [], ...more }; new Function(...Object.keys(all), code)(...Object.values(all)) } }
 }
 const later = () => new Promise((r) => setImmediate(r))
 test('calls before the city stands wait for it, in their order; the file is only fetched for a place', async () => {
@@ -116,4 +116,27 @@ test('calls before the city stands wait for it, in their order; the file is only
   for (const q of [null, undefined, 'x', {}, { x: NaN, z: 1 }]) none.rome.home(q)
   await later()
   assert.deepEqual(none.got, { loads: 0, set: [] })
+})
+test('the gate opens and shuts at the call itself, and he is brought out of it on the city’s side', async () => {
+  const gate = await import('../home-gate.js'), { walkable, nearest } = await import('../world.js'), here = { x: gate.homeGate.x, z: gate.homeGate.z }
+  for (const early of [false, true]) {
+    const { rome, start } = parts(), p = { ...gate.without(2, 9) }, shown = [], path = []
+    let stops = 0
+    if (early) rome.home(here)
+    start({ PLAN: {}, homeGate: gate, view: { homeGate: (on) => shown.push(on) }, p, path, stop: () => { stops++, (path.length = 0) }, regionOf: () => null, walkable, nearest })
+    if (!early) rome.home(here)
+    assert.ok(gate.isOpen())
+    const at = { ...p }
+    path.push(gate.farSide(here))
+    rome.home(null)
+    assert.ok(!gate.isOpen() && stops === 1 && p.x === at.x && p.z === at.z) // (on his way in: he only stops)
+    rome.home(here)
+    Object.assign(p, gate.without(2, -2))
+    rome.home(null)
+    const [u, v] = gate.within(p.x, p.z)
+    assert.ok(v > 2 && v < 5 && Math.abs(u - 2) < 1.5 && walkable(p.x, p.z), `${u} ${v}`)
+    rome.home(here), rome.home({ ...here, x: here.x - 20 })
+    assert.ok(!gate.isOpen())
+    assert.deepEqual(shown, [true, false, true, false, true, false])
+  }
 })

@@ -17,7 +17,7 @@ export const without = (u, v) => ({ x: homeGate.x + u * c + v * s, z: homeGate.z
 // Closed for everybody: the wall from end to end, and a strip behind the opening, as far as he goes himself. [u, v, w, d]
 export const closed = [[mid, 0, D.xr - D.xl, D.z1 - D.z0], [0, -2.35, 12, 1.7]]
 // Kept clear in front of it: nobody stops here (world.js `working`), and nothing grows or stands here (city-plan.js). Metres from the gate.
-export const forecourt = (u, v) => Math.abs(u) <= 6 && v >= 0 && v <= 12
+export const forecourt = (u, v) => Math.abs(u) <= 6.2 && v >= 0 && v <= 12.75 // (whole metres are asked for: a little more than the 11 by 12 m)
 export const clear = [[0, 5, 6.5], [0, 13, 6.5], [0, 20, 6.5]].map(([u, v, r]) => { const p = without(u, v); return [p.x, p.z, r] })
 
 // How far he goes while it stands open: this wide either side of the middle, and this far through.
@@ -36,11 +36,11 @@ export const before = (p) => without(most(within(p.x, p.z)[0], WIDE - 0.5), FRON
 export function throughGate(p, walk, step) {
   const [u0, v0] = within(p.x, p.z), inside = Math.abs(u0) <= WIDE + 0.01 && v0 >= FAR - 0.01 && v0 <= D.z1
   if (!open || Math.abs(u0) > 16 || Math.abs(v0) > 16 || !(inside || v0 > D.z1)) return step(walk) // (nobody comes in from behind)
-  const q = step((x, z) => { if (walk(x, z)) return true; const [u, v] = within(x, z); return Math.abs(u) <= WIDE + 0.75 && v >= FAR - 0.75 && v < 2.8 })
+  const q = step((x, z) => { if (walk(x, z)) return true; const [u, v] = within(x, z); return Math.abs(u) <= WIDE + 2.5 && v >= FAR - 2.5 && v < 2.8 }) // (more ground than he may stand on, so that no corner beside him holds him up; where he may be is said below)
   if (!q) return q
   const [u, v] = within(q.x, q.z), free = walk(Math.round(q.x), Math.round(q.z))
   if (free && !(v < FAR && Math.abs(u) < 8)) return q
-  if (!inside && Math.abs(u) > WIDE) { // along the pier's face: he stays before it
+  if (!inside && Math.abs(u) > WIDE + 0.01 && Math.abs(u0) > WIDE + 0.01) { // along the pier's face: he stays before it
     const to = without(u, Math.max(v, v0))
     return walk(Math.round(to.x), Math.round(to.z)) ? to : null
   }
