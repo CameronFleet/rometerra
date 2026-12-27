@@ -1648,10 +1648,10 @@ export function route(start, dest, yaw = 0.39) {
             2,
         },
       )
-    : dest.id
+    : dest.id && reach(dest)
       ? dest
-      : nearest(dest)
-  const limit = dest.id && !large ? reach(dest) : 0
+      : nearest(dest) // (also for a place with a name but no reach of its own, like the quay to the other world: nothing would ever be near enough, and the whole city was searched)
+  const limit = dest.id && !large ? reach(dest) || 0 : 0
   const talking = ['talk', 'trade', 'voice'].includes(dest.type)
   const separation = (cur) => Math.abs((cur.x - goal.x) * Math.cos(yaw) - (cur.z - goal.z) * Math.sin(yaw))
   let preferred = 0
