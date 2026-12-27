@@ -149,8 +149,7 @@ export class Town {
     Object.assign(this, { root, kit, things, rigid, sights, squares: new Squares(things), list: [], out: 400, near, mid, budget: triangles, ready: MID, slices: new Map(), lamp: -1, drawn: { triangles: 0, near: 0, mid: 0, far: 0, changing: 0 } })
     const { models } = kit
     this.shared = { now: { value: 0 }, lamplight: { value: new T.Color(0, 0, 0) }, looks: { value: null } }
-    this.attributes = { position: new T.BufferAttribute(kit.pos, 4, false), normal: new T.BufferAttribute(kit.normal, 4, true), paint: new T.BufferAttribute(kit.tint, 4, true) }
-    this.index = new T.BufferAttribute(kit.index, 1)
+    this.hold()
     const whole = (this.whole = this.view(0, 0, new T.Box3(new T.Vector3(-1e5, -1e5, -1e5), new T.Vector3(1e5, 1e5, 1e5))))
     const m4 = new T.Matrix4(), quat = new T.Quaternion(), UP = new T.Vector3(0, 1, 0)
     let n = 0
@@ -217,10 +216,18 @@ export class Town {
     const { box: b, u } = this.kit.models[id]
     return new T.Box3(new T.Vector3(b[0] / u, b[1] / u, b[2] / u), new T.Vector3(b[3] / u, b[4] / u, b[5] / u))
   }
-  view(first, count, box) {
-    const g = new T.BufferGeometry()
+  hold() {
+    const { kit } = this
+    this.attributes = { position: new T.BufferAttribute(kit.pos, 4, false), normal: new T.BufferAttribute(kit.normal, 4, true), paint: new T.BufferAttribute(kit.tint, 4, true) }
+    this.index = new T.BufferAttribute(kit.index, 1)
+  }
+  dress(g) {
     for (const k in this.attributes) g.setAttribute(k, this.attributes[k])
     g.setIndex(this.index)
+  }
+  view(first, count, box) {
+    const g = new T.BufferGeometry()
+    this.dress(g)
     g.setDrawRange(first, count)
     g.boundingBox = box
     g.boundingSphere = box.getBoundingSphere(new T.Sphere())
@@ -234,8 +241,16 @@ export class Town {
   }
   fill(v, packed) {
     this.kit.fill(v, packed)
-    for (const k in this.attributes) this.attributes[k].needsUpdate = true
-    this.index.needsUpdate = true
+    if (this.index.array !== this.kit.index) { // (there is more room now: town-mesh.js)
+      this.whole.dispose() // the old ones leave the graphics chip, and all views of them (below); each is made anew when it is next drawn
+      this.hold()
+      for (const g of [this.whole, ...this.slices.values()]) this.dress(g)
+      this.batch._maxVertexCount = this.attributes.position.count
+      this.batch._maxIndexCount = this.index.count
+    } else {
+      for (const k in this.attributes) this.attributes[k].needsUpdate = true
+      this.index.needsUpdate = true
+    }
     this.ready = NEAR
   }
   // One like those below, never drawn as it is.
