@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fresh, restore, replaceSave, finish } from '../game.js'
 import { newJourney, advanceLesson, lessons } from '../tutorial.js'
-import { isTracked, untrack, retrack, choosesQuest, pillState, pillClock, plainHint, OPEN_MS } from '../quest-pill.js'
+import { isTracked, untrack, retrack, choosesQuest, pillState, pillClock, plainHint, OPEN_MS, ON } from '../quest-pill.js'
 import { keepClear } from '../fight-marks.js'
 import * as Q from '../quests.js'
 import '../quests/index.js'
@@ -108,6 +108,25 @@ test('it opens for four seconds at a new step, after a fight if there is one, an
   c.away()
   assert.equal(c.open(91500, false), true, 'a tap in the street does not take the news away')
 })
+test('on a phone an opened card shuts by itself once he walks on; the news keeps its four seconds', () => {
+  const c = pillClock()
+  c.tap()
+  c.walks({ x: 0, z: 0 })
+  c.walks({ x: ON - 1, z: 0 })
+  assert.equal(c.open(50000, false), true, 'a step or two leaves it')
+  c.walks({ x: ON, z: 3 })
+  assert.equal(c.open(50100, false), false)
+  c.tap()
+  c.walks({ x: 40, z: 0 })
+  assert.equal(c.open(50200, false), true, 'the next tap counts from where he is then')
+  c.shut()
+  c.step()
+  c.open(60000, false)
+  c.walks({ x: 0, z: 0 })
+  c.walks({ x: 90, z: 0 })
+  assert.equal(c.open(61000, false), true)
+  assert.equal(c.open(60000 + OPEN_MS, false), false)
+})
 test('a name in the street keeps clear of what stands still on the screen', () => {
   const orb = { left: 17, right: 69, top: 83, bottom: 135 }, nav = { left: 10, right: 383, top: 582, bottom: 643, low: true }
   const hits = (q, r) => q.x + 59 > r.left && q.x - 59 < r.right && q.y > r.top && q.y - 46 < r.bottom
@@ -118,4 +137,19 @@ test('a name in the street keeps clear of what stands still on the screen', () =
   }
   assert.deepEqual(keepClear(200, 300, [orb, nav]), { x: 200, y: 300, moved: 0 })
   assert.ok(keepClear(200, 600, [orb, nav]).y < 582)
+})
+test('the slim line of every story in the street has room for its name, how far, and the button; only the place may be cut', async () => {
+  const { street } = await import('../stories/switch.js'), ids = Object.keys(street).filter((id) => street[id])
+  assert.equal(ids.length, 12)
+  // Widths at 12.5 px (Cinzel) and 14 px (the button), measured with the fonts themselves and rounded up; the rest as quests.css has it.
+  const NAME = 7.5, DOT = 11, FAR = 40, HERE = 28, ARROW = 15, LETTER = 9.1
+  for (const id of ids) {
+    const { script } = await import('../stories/' + id + (id === 'feud' ? '/onstreet.js' : '/street.js'))
+    const verb = Math.max(4, ...script.beats.map((b) => (typeof b.verb === 'string' ? b.verb.length : 0)))
+    for (const wide of [390, 360]) {
+      const line = Math.min(368, wide - 24) - 8 - 22, name = script.name.length * NAME + DOT, button = Math.max(60, verb * LETTER + 20)
+      assert.ok(name + ARROW + FAR <= line, script.name + ' on the way, ' + wide)
+      assert.ok(name + HERE + button <= line, script.name + ' at the place, ' + wide)
+    }
+  }
 })

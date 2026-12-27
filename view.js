@@ -6,7 +6,8 @@ import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
 import { sight, reachOf } from './detail.js'
-import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, bringNear, soften, overOrUnder, UNDER, STEEP, RISE, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults, LOOK, lookUp, lowBoom, contains, slab, HEAD, hides } from './boom.js'
+import { atOnce } from './turns.js'
+import { solids, solidSteps, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, bringNear, soften, overOrUnder, UNDER, STEEP, RISE, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults, LOOK, lookUp, lowBoom, contains, slab, HEAD, hides } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
@@ -19,6 +20,8 @@ import { slopeAt, nearStair } from './stairs.js'
 import { great as greats, within, within as onLot, clearAt, roofsBetween, ceilings, greatAt, greatNear, shut } from './great.js'
 import { homeOf, homes } from './houses.js'
 import { PLAN } from './city-plan.js'
+import * as gateway from './home-gate.js'
+import { showHomeGate } from './home-gate-view.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { updateHills, hillsState, groundTop, bareGround, gardenFloor, railing } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds, openTo } from './landmark-view.js'
@@ -27,6 +30,7 @@ import { shopLight, before } from './room-kit.js'
 import { updateGreats, greatsReady, roomsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
 relief()
 import * as T from 'three'
+import { reachIn, poser, judge, inside as fits, ROOM, along as between, roomShot } from './room-shot.js'
 import { brokenShaders, readiness } from './ready.js'
 import { firstLook, letGo, shadersBuilt, wanted } from './first-look.js'
 import { figureKinds, tableaux, vaults, citySteps, person, purse, spot, boats, balneum } from './art.js'
@@ -39,7 +43,7 @@ import { yardCells } from './yards.js'
 import { shrines } from './monuments.js'
 import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
-import { pavingSteps as pave, frontsOf, basesOf } from './paving.js'
+import { pavingSteps as pave, frontSteps, baseSteps } from './paving.js'
 import { packSteps } from './pack.js'
 import { kit } from './art.js'
 import { createStream } from './stream.js'
@@ -191,9 +195,9 @@ export function* createView(canvas, state) {
   for (const list of [yardCells, vacated, landmarkCells]) list.clear() // the trees are planted: nothing asks again
   // Round 14: paved, named Roman streets and the traffic on them.
   // (On the bigger map the footway is carried to the house fronts.)
-  const fronts = PLAN ? frontsOf(homes) : []
+  const fronts = PLAN ? yield* frontSteps(homes) : []
   yield
-  const roadway = yield* pave(rome, { fronts, bases: PLAN ? basesOf(homes) : [], anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
+  const roadway = yield* pave(rome, { fronts, bases: PLAN ? yield* baseSteps(homes) : [], anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
   yield 'pause'
   const flow = yield* trafficSteps(rome, { phone })
   yield
@@ -307,18 +311,23 @@ export function* createView(canvas, state) {
     return { x: o.x, z: o.z, w, d, yaw, h: o.h + rise, ref: o }
   }
   const isBuilding = (o) => o.door || o.shell || o.k === 'theatre' || o.k === 'stage'
-  const blockersOf = (cut) => solids(
-    [...tallProps, ...[...cut, ...(cut.houses?.all || [])].filter(
+  const blockersOf = (cut) => atOnce(blockerSteps(cut))
+  function* blockerSteps(cut) {
+    const list = [...cut, ...(cut.houses?.all || [])].filter(
       (o) =>
         (isBuilding(o) && !o.indoor) || o.landmark ||
         (!o.indoor && o.h >= 2.5 && o.w >= 3 && o.d >= 3 && Math.max(o.w, o.d) < 140 && sites[o.k]?.type !== 'land' &&
           !['stall', 'pot', 'cypress', 'crates', 'standard', 'pine', 'bollard', 'sign'].includes(o.k)),
-    ).flatMap(footprint)],
-    elevation,
-  )
+    ), boxes = [...tallProps]
+    for (let i = 0; i < list.length; i++) {
+      if (i % 500 === 499) yield 'pause'
+      boxes.push(...[footprint(list[i])].flat())
+    }
+    return yield* solidSteps(boxes, elevation)
+  }
   // Everything the camera box test knows about fades the same way (round 14): by line of sight only.
   yield 'pause'
-  let blockers = blockersOf(cut),
+  let blockers = yield* blockerSteps(cut),
     blockerRefs = new Set(blockers.boxes.map((b) => b.ref))
   // The ceilings of the great buildings, as low boxes: seen from the street the lens may not stand in a vault, nor look at him
   // through one that nothing fades. (Indoors, where he stands under it, the ceiling has a rule of its own: indoorEye.)
@@ -653,6 +662,8 @@ export function* createView(canvas, state) {
       })
       .sort((a, b) => a.distance - b.distance)
       .find((h) => h.object.parent?.visible !== false && !(state.bath.inside && h.object.name === 'baths'))
+    const into = gateway.tapped(ray.ray.origin, ray.ray.direction) // the gate on the way home, while it stands open
+    if (into && !(hit && hit.distance < into.away)) return { x: into.x, z: into.z }
     if (hall && !hit) return paving(x, y, feetAt)
     // On the bigger map a hill or a stair may stand before what the line meets further on: then he touched the ground.
     if (PLAN && hit && !hall) {
@@ -679,6 +690,7 @@ export function* createView(canvas, state) {
       const o = hit.object.userData.landmark,
         q = { x: hit.point.x, z: hit.point.z },
         { x: a, z: b } = hero.g.position
+      if (o.id === 'home-gate') return gateway.within(a, b)[1] > 0 ? gateway.before(q) : q // (shut: he goes and stands before it)
       if (landmarkAt(a, b) === o || (walkable(Math.round(q.x), Math.round(q.z)) && Math.abs(hit.point.y - feetAt(q.x, q.z)) < 0.5)) return q
       return sites[o.id] || shrines.find((m) => m.landmark === o)
     }
@@ -741,6 +753,7 @@ export function* createView(canvas, state) {
   // midpoint from a little higher, and stays short enough to keep the eye in the room.
   // Cleared when Lucius moves or leaves the room.
   let talkShot = null, parlour = null // parlour: a story's talk under a roof, and the view he had before
+  // (parlour.lens: where the lens stands for it, in a great building's room: { pos, quat, fov, nod }; parlour.ask: who has begun to speak)
   // Blind playtest fix (21 Dec): the same in the street. n: a place or site (or its id); name: who is speaking
   // (none: the person the step is about). Called for each line, so the shot follows the voices; a line of
   // Lucius's or the narrator's keeps the shot. See solveTalk for how the street shot is placed.
@@ -809,7 +822,7 @@ export function* createView(canvas, state) {
   }
   // Everybody else in the scene, so that nobody stands before the one who speaks.
   const around = (at) => (at === 'story' ? story?.all ?? [] : castAt(at).map((q) => castNow(at, q.key))).filter((q) => q?.shown)
-  function frameTalk(n, p = here, name = undefined) {
+  function frameTalk(n, p = here, name = undefined, names = null) { // names: everybody who has a line in a story's talk
     name = name?.split(' · ')[0] // ('Sextus · a boy from the Esquiline')
     const at = idOf(n)
     if (!at) return false
@@ -825,6 +838,8 @@ export function* createView(canvas, state) {
       // Indoors the usual picture of the two, but the lens glides there, and his own view comes back when they have done.
       if (parlour) {
         const now = key && castNow(at, key)
+        if (names) parlour.names = names
+        if (parlour.lens) return now && Math.hypot(now.x - p.x, now.z - p.z) < 24 && (parlour.ask = key, parlour.job = null), true
         if (now && Math.hypot(now.x - talkShot.x, now.z - talkShot.z) > 0.3 && Math.hypot(now.x - p.x, now.z - p.z) < 24 && !faceSeen(camera, camera.position, now, p, at)) {
           frameRoom(now, p, true)
           talkShot.at = at
@@ -833,6 +848,15 @@ export function* createView(canvas, state) {
         return true
       }
       const own = [yaw, pitch, zoom]
+      if (hallAt(p).landmark?.great) {
+        // It stays where it is until the place is found (seek, below: the panel has to be there, which covers part of the screen).
+        const from = indoors ? indoorPose : lastPose
+        duo = null
+        talkShot = { x: spot.x, z: spot.z, px: p.x, pz: p.z, at }
+        facing = Math.atan2(spot.x - p.x, spot.z - p.z)
+        parlour = { own, age: 0, seen: false, names: names || [], ask: key || name || at, job: null, lens: { pos: from.pos.clone(), quat: from.quat.clone(), fov: camera.fov, nod: indoors ? nod : 0 } }
+        return true
+      }
       if (frameRoom(spot, p, true)) {
         talkShot.at = at
         parlour = { own, age: 0, seen: false }
@@ -895,8 +919,10 @@ export function* createView(canvas, state) {
     probeLens.view = camera.view ? { ...camera.view } : null
     probeLens.updateProjectionMatrix()
     const head = (q) => ({ x: q.x, y: feetAt(q.x, q.z) + 1.85, z: q.z })
+    // (A giant's face is half a metre higher, and his helmet reaches further.)
+    const tall = (q, h) => (q.head ? { x: h.x, y: feetAt(q.x, q.z) + 1.68 * (q.size ?? 1) + 0.17, z: h.z, top: q.head[0] - 1.68 * (q.size ?? 1) - 0.17, side: q.head[1] } : h)
     const a = head(p),
-      b = head(duo.spot)
+      b = tall(duo.spot, head(duo.spot))
     aimTalk(a, b)
     const others = around(duo.at).filter((q) => Math.hypot(q.x - duo.spot.x, q.z - duo.spot.z) > 0.3)
     const project = (q) => {
@@ -922,6 +948,53 @@ export function* createView(canvas, state) {
     if (Math.hypot(spot.x - p.x, spot.z - p.z) < 0.4 || on.z > 1 || x < 0.08 || x > 0.92 || y < 0 || y > 1 || crosses(blockers, eye, face, 0.1)) return false
     const others = around(at).filter((q) => Math.hypot(q.x - spot.x, q.z - spot.z) > 0.3)
     return ![{ x: p.x, z: p.z, hero: true }, ...others].some((q) => hides(eye, face, { ...q, y: feetAt(q.x, q.z) }))
+  }
+  // A story's talk in a great building's room (room-shot.js): one place for the whole talk, if there is one; a new one only for a speaker
+  // who can't be seen from there. The search takes a little of each frame.
+  const roomLens = new T.PerspectiveCamera(68, 1, 0.1, 400), leafy = new Map()
+  function seek(p, fov) {
+    const o = hallAt(p)?.landmark, who = castNow('story', parlour.ask)
+    if (!o?.great || !who || Math.hypot(who.x - p.x, who.z - p.z) < 0.4) return void (parlour.ask = parlour.job = null)
+    if (!parlour.job) {
+      const free = freeScreen(), W = innerWidth, H = innerHeight
+      Object.assign(roomLens, { fov: Math.min(68, fov), aspect: camera.aspect, view: camera.view ? { ...camera.view } : null })
+      roomLens.updateProjectionMatrix()
+      free.h -= 24 // (the next line may be a row longer)
+      if (!roomWalls.has(o)) roomWalls.set(o, solids(cameraBoxes(o, o), () => 0))
+      if (!leafy.has(o)) leafy.set(o, o.plan?.leaves ? solids(cameraBoxes({ ...o, boxes: o.plan.leaves }, o), () => 0) : null)
+      const stands = (q) => ({ x: q.x, z: q.z, y: feetAt(q.x, q.z), size: q.size ?? 1, head: q.head, yaw: q.yaw }), him = { ...stands(p), hero: true }, speaker = stands(who)
+      const all = [him, speaker, ...around('story').filter((q) => Math.hypot(q.x - who.x, q.z - who.z) > 0.3).map(stands)]
+      const rest = parlour.names.filter((n) => n !== 'Lucius' && n !== parlour.ask).map((n) => castNow('story', n)).filter((q) => q && Math.hypot(q.x - p.x, q.z - p.z) < 12).map((q) => all.find((a) => Math.hypot(a.x - q.x, a.z - q.z) < 0.31) || (all.push(stands(q)), all.at(-1))).filter((a, i, l) => a && a !== speaker && l.indexOf(a) === i)
+      const view = poser(roomLens, free, W, H), see = judge({ o, walls: roomWalls.get(o), leaves: leafy.get(o), things: solids(story?.props ?? []), blockers, all }), lens = parlour.lens
+      Object.assign(talkShot, { x: who.x, z: who.z })
+      facing = Math.atan2(who.x - p.x, who.z - p.z)
+      if (lens.set) {
+        roomLens.position.copy(lens.pos)
+        roomLens.quaternion.copy(lens.quat)
+        roomLens.updateMatrixWorld(true)
+        if (fits(view.at(see.face(speaker)), 0, speaker) && see.turned(lens.pos, speaker) <= ROOM.turned && see.seen(lens.pos, speaker)) return void (parlour.ask = null)
+      }
+      const from = camera.position.clone()
+      parlour.job = { view, from, steps: roomShot({ people: [him, speaker, ...rest], from, view, see }) }
+    }
+    const { job } = parlour, t0 = performance.now()
+    let step
+    do step = job.steps.next()
+    while (!step.done && performance.now() - t0 < 2)
+    if (!step.done) return
+    const shot = step.value, start = { pos: indoorPose.pos.clone(), quat: indoorPose.quat.clone(), left: 1, room: true }
+    parlour.ask = parlour.job = null
+    if (shot) {
+      job.view.pose(shot.eye, shot.aim)
+      parlour.lens = { set: true, pos: roomLens.position.clone(), quat: roomLens.quaternion.clone(), fov: roomLens.fov, nod: 0 }
+      // (No way there but through a wall: then it is a cut, as in the street.)
+      back = shot.way ? { ...start, ...shot.way } : null
+      if (!back) nod = 0
+    } else if (!parlour.lens.set) {
+      // Nowhere: the usual picture of two.
+      parlour.lens = null
+      if (frameRoom(who, p, true)) (talkShot.at = 'story'), (back = start)
+    }
   }
   // Somebody else in a story's talk speaks whose face can't be seen: the lens goes softly round to him.
   function lookRound(key, p) {
@@ -1027,25 +1100,7 @@ export function* createView(canvas, state) {
     if (!roomWalls.has(o)) roomWalls.set(o, solids(cameraBoxes(o, o), () => 0))
     const walls = roomWalls.get(o)
     const stand = (q) => at.set(Math.sin(turn + q.turn) * Math.cos(up + q.up), Math.sin(up + q.up), Math.cos(turn + q.turn) * Math.cos(up + q.up)).multiplyScalar(length).add(origin)
-    const room = (q) => {
-      // (And short of the houses round it: over the wall of a garden the lens would stand behind the neighbour's, which nothing fades.)
-      let far = Math.min(firstWall(walls, origin, stand(q)), firstWall(blockers, origin, at)) * length
-      // Out over the rows of seats, above the wall of the sand: as far as the first row that is higher than the lens.
-      // And short of statues and lamps, which are known only as ground where nobody can stand.
-      const house = o.id.startsWith('house-')
-      let under = -9 // how far along the line was last under a roof
-      for (let d = 0.8; d < far; d += 0.4) {
-        const [u, v] = within(o, origin.x + ((at.x - origin.x) * d) / length, origin.z + ((at.z - origin.z) * d) / length), y = origin.y + ((at.y - origin.y) * d) / length - o.base
-        if (o.bowl ? y < o.bowl(u, v, origin.y - o.base - 1.55) + 0.6 : y < (typeof o.low === 'function' ? o.low(u, v) : o.low) + origin.y - o.base - 1.55 && o.height(u, v) === null) far = d
-        // In a house, short of its roofs and the beams under them as well, and of the outer wall of a covered room or walk, which goes up to its roof.
-        if (house) {
-          const roof = o.ceiling(u, v), indoors = o.room(u, v)
-          if (roof < 20 ? y > roof - 0.8 && y < roof + 1 : !indoors && d - under < 1.3) far = Math.min(d, under + 0.5)
-          if (indoors && roof < 20 && y < roof) under = d
-        }
-      }
-      return far - 0.35
-    }
+    const room = (q) => reachIn(o, walls, blockers, origin, stand(q), length)
     return { stand, room }
   }
   // A forum lies open to the sky. Where its lens would have to come close (under a colonnade, in a gate), it stays where it is in
@@ -1304,7 +1359,7 @@ export function* createView(canvas, state) {
     // strip beside it: the speaker goes there, on a longer lens (a wide one bends whoever is near the edge).
     const free = talkShot && inside && veilEl && !veilEl.hidden ? freeScreen() : null
     const strip = free && (free.x || free.w < panelEl.getBoundingClientRect().right) ? free : null
-    const fov = stare
+    const usualFov = stare
       ? stare.fov || TALK_FOV
       : strip
       ? 44
@@ -1323,6 +1378,8 @@ export function* createView(canvas, state) {
                   ? 69
                   : 68
               : duo?.eye ? TALK_FOV : (vista?.fov ?? streetFov + (LOOK.fov - streetFov) * lookUp(upward).share)
+    if (parlour?.ask && inside && veilEl && !veilEl.hidden) seek(p, usualFov)
+    const fov = parlour?.lens ? parlour.lens.fov : usualFov
     // Trim the very nearest baked details, even when just outside a shoulder ray.
     // Outdoors the eye is kept clear of buildings, so a slightly deeper near
     // plane buys depth precision on a long boom without slicing anything.
@@ -1482,7 +1539,15 @@ export function* createView(canvas, state) {
         }
       }
       const share = strip ? 1 : 0.5
-      if (talkShot) camera.lookAt(p.x + (talkShot.x - p.x) * share, origin.y - 0.15, p.z + (talkShot.z - p.z) * share)
+      if (parlour?.lens) {
+        // (What fades and what is culled goes by where the lens really is, as in the street.)
+        eye.copy(parlour.lens.pos)
+        camera.quaternion.copy(parlour.lens.quat)
+        const dx = eye.x - p.x, dz = eye.z - p.z, flat = Math.max(0.01, Math.hypot(dx, dz))
+        ;[sx, sz, dist] = [dx / flat, dz / flat, eye.distanceTo(origin)]
+        tilt = Math.max(0.05, Math.atan2(eye.y - origin.y, flat))
+      }
+      else if (talkShot) camera.lookAt(p.x + (talkShot.x - p.x) * share, origin.y - 0.15, p.z + (talkShot.z - p.z) * share)
       else camera.lookAt(origin)
       if (stare) { // games
         const to = back && back !== 'pending' ? (back.left = Math.max(0, back.left - dt / 0.6), 1 - T.MathUtils.smoothstep(back.left, 0, 1)) : 1
@@ -1494,7 +1559,7 @@ export function* createView(canvas, state) {
       } else if (back?.room) {
         back.left = still ? 0 : Math.max(0, back.left - dt / 0.7)
         const k = 1 - T.MathUtils.smoothstep(back.left, 0, 1)
-        camera.position.lerpVectors(back.pos, C.copy(camera.position), k)
+        between(back.pos, C.copy(camera.position), back.round, k, camera.position, back.up)
         camera.quaternion.slerpQuaternions(back.quat, Z.copy(camera.quaternion), k)
         if (!back.left) back = null
       }
@@ -1617,7 +1682,7 @@ export function* createView(canvas, state) {
     // more precision. Street-level and fight cameras keep 0.2 m, and so does
     // an eye pulled in front of a building (never more than 8% of the way
     // from the eye to Lucius, so nothing near the lens is cut).
-    const nearPlane = seeing ? EYES.near : inside ? (boomIn ? Math.min(0.96, Math.max(0.2, boomIn * 0.3)) : 0.96) : range > 8 ? Math.max(upward > 0.1 ? 0.085 : 0.2, Math.min(6, upward > 0.1 ? 0.2 : (dist - 30) * 0.06, 0.08 * eye.distanceTo(origin))) : 0.085
+    const nearPlane = seeing ? EYES.near : inside ? (parlour?.lens ? 0.4 : boomIn ? Math.min(0.96, Math.max(0.2, boomIn * 0.3)) : 0.96) : range > 8 ? Math.max(upward > 0.1 ? 0.085 : 0.2, Math.min(6, upward > 0.1 ? 0.2 : (dist - 30) * 0.06, 0.08 * eye.distanceTo(origin))) : 0.085
     if (Math.abs(camera.near - nearPlane) > 0.01 * nearPlane) {
       camera.near = nearPlane
       camera.updateProjectionMatrix()
@@ -1627,8 +1692,8 @@ export function* createView(canvas, state) {
       const k = Math.tan((camera.fov * Math.PI) / 360)
       // A panel that reaches above the middle: the pair in the middle of the band over it.
       const high = free && !strip && free.y + free.h < innerHeight * 0.5
-      camera.rotateX(nodded(camera.aspect < 1 ? -0.17 : high ? -Math.atan((1 - ((free.y + free.h / 2) / innerHeight) * 2) * k) : -0.08, dt))
-      if (strip) camera.rotateY(Math.atan((((strip.x + strip.w / 2) / innerWidth) * 2 - 1 + camera.projectionMatrix.elements[8]) * k * camera.aspect))
+      camera.rotateX(nodded(parlour?.lens ? parlour.lens.nod : camera.aspect < 1 ? -0.17 : high ? -Math.atan((1 - ((free.y + free.h / 2) / innerHeight) * 2) * k) : -0.08, dt))
+      if (strip && !parlour?.lens) camera.rotateY(Math.atan((((strip.x + strip.w / 2) / innerWidth) * 2 - 1 + camera.projectionMatrix.elements[8]) * k * camera.aspect))
     }
     else if (interior > 0.001 && !stare) {
       const offset = bath ? 0.12 : arena ? 0.283 : rotunda ? 0.264 : hall ? 0.232 : 0.112
@@ -2396,6 +2461,7 @@ export function* createView(canvas, state) {
       yield* firstLook({ renderer, scene, camera: skyward, list, shaders: warm.ask(scene, skyward), tell: (k) => globalThis.rome && (rome.made = k) })
     },
     shadersBuilt: () => shadersBuilt(renderer),
+    homeGate(open) { showHomeGate(open), (renderer.shadowMap.needsUpdate = true) },
     add, // M3: (object, position?) into the world there, or the present one; never view.scene.add
     rootAt, // M3: (position?) -> that world's root group, or null while it is not built
     marks, // M3: a group that goes with him, for the marks of a fight

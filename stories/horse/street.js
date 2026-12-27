@@ -75,19 +75,20 @@ export const script = {
   flags: kept => ({ ...kept }),
   people: {
     // (Rufus has a place of his own by the Basilica.)
-    rufus: { name: 'Rufus', look: 'rufus', instead: 'rufus', stays: (n, f) => {
+    rufus: { name: 'Rufus', look: 'rufus', instead: 'rufus', pace: 5, stays: (n, f) => {
       mounted = n >= 180 ? f.rider || 'groom' : null
-      return n < 70 ? at(-512, 33, -.6) : n < 120 ? at(-541, 52.6) : 'with'
+      return n < 70 ? at(-512, 33, -.6) : n < 120 ? at(-541, 52.6) : n === 170 ? at(290.4, 628.4) : 'with'
     } },
     optio: { name: 'Optio', look: 'veteran:optio', stays: () => at(-519.5, 29.4) },
     decimus: { name: 'Decimus', look: 'veteran', stays: () => at(-515.4, 31) },
     ...Object.fromEntries([0, 1, 2, 3].map(i => ['file' + i, { name: 'Recruit', look: 'soldier', wear: file(i), stays: n => { roof = n === 30; return at(-524.6 + i * 1.35, 26.4, 0) } }])),
-    groom: { name: 'Groom', look: 'runner:groom', wear: afoot('groom', fig => { dye(fig); cloak(fig.g, 0, 1.08, -.27) }),
-      stays: n => n < 110 ? BANK : 'with' },
+    groom: { name: 'Groom', look: 'runner:groom', pace: 5, wear: afoot('groom', fig => { dye(fig); cloak(fig.g, 0, 1.08, -.27) }),
+      stays: n => n < 110 ? BANK : n === 170 ? at(290, 625) : 'with' },
     medic: { name: 'Medic', look: 'priest:attendant', stays: () => at(-531.1, 56) },
     boy: { name: 'Stable boy', look: 'runner:boy', size: .8, stays: () => at(-543.6, 54.6) },
     lad: { name: 'Stable boy', look: 'runner:beansboy', size: .72, stays: () => at(-547, 56) },
-    bay: { name: 'The bay', look: 'porter', wear: horse, stays: n => n < 120 ? at(-540.2, 56.2, .8) : n < 180 ? 'with' : n < 190 ? at(287, 627, .3) : 'gone' },
+    // (While they settle who rides, the three stand apart: in his footsteps they hid each other.)
+    bay: { name: 'The bay', look: 'porter', pace: 5, wear: horse, stays: n => n < 120 ? at(-540.2, 56.2, .8) : n < 170 ? 'with' : n < 190 ? at(287, 627, .3) : 'gone' },
     numerius: { name: 'Numerius', look: 'eques:numerius', stays: () => at(-250, 181) },
     scout: { name: 'The scout', look: 'looter', stays: n => n < 170 ? at(295, 621) : 'gone' },
     bassus: { name: 'Bassus', look: 'clodian:bassus', stays: n => n < 200 ? at(293, 646) : 'gone' },
@@ -228,7 +229,7 @@ export const script = {
       near: ['Groom', 'Somebody’s behind that tomb. He’s got stones!'], within: 20, room: { x: 295, z: 621, r: 6 },
       start: 'Tap him to fight · walk clear of the red', fight: scout, lost: 'Rufus · Behind me. Get your breath back.',
       proof: { lead: there, scout: won }, aloud: true, after: [['Rufus', 'He’s off to tell somebody. One of us must ride, now.']] },
-    { steps: ['rider'], who: 'groom', item: 'letter', place: 'The Appian tombs', verb: 'Talk', goal: 'Choose who rides south',
+    { steps: ['rider'], who: 'groom', meet: ['groom', 'rufus', 'bay'], item: 'letter', place: 'The Appian tombs', verb: 'Talk', goal: 'Choose who rides south',
       say: () => [
         ['Groom', 'I’ll go. They’ll have to catch me to enlist me.'],
         ['Rufus', 'Let the boy hold your reins. I know the road.'],

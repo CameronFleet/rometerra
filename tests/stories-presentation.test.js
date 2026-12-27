@@ -181,3 +181,24 @@ test('quest waits through the last touch, silent film, next mount and the first 
   assert.deepEqual(seen, ['last touch', 'loading', 'film', 'still here'])
   r.dispose()
 })
+test('levels wait until a story’s talk is over, and none of several is lost, nor by the page of the finished story', () => {
+  let held = false, talk = false, up = ''
+  const seen = [], q = storyNotices(() => held, () => talk), show = (n) => () => (seen.push(n), (up = n)), hide = () => (up = '')
+  held = true
+  assert.ok(q.defer(show('first'), hide, 2.8, show('first again')))
+  held = false
+  q.push({ id: 'level b', secs: 2.8, show: show('b'), hide, cover: hide })
+  q.tick(0.1)
+  q.tick(0.3)
+  assert.equal(up, 'first')
+  talk = true // the panel opens over it
+  q.tick(0.1)
+  assert.equal(up, '')
+  q.push({ id: 'level c', secs: 2.8, show: show('c'), hide, cover: hide })
+  for (let i = 0; i < 100; i++) q.tick(0.1)
+  assert.equal(up, '', 'nothing over the faces')
+  talk = false
+  for (let i = 0; i < 200; i++) q.tick(0.1)
+  assert.deepEqual(seen, ['first', 'first again', 'b', 'c'])
+  assert.equal(q.current, null)
+})

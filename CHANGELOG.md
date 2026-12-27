@@ -52,6 +52,7 @@
 - For testing on a phone: `?stats=1` now has a **Copy report** button with the start's times, what was downloaded and how long the picture stood still.
 - Rome starts more smoothly: more of the first view is made ready behind the loading screen, a little at a time, so there should be less of a stop after Begin.
 - The city's ground comes ready made instead of being worked out at every start.
+- So does the list of what grows where, and where people can walk in the streets: the city stands sooner. Nothing in it has moved.
 - **Copy report** also names the longest stops after Begin, and how long opening the sound took.
 
 ## Ostia by barge (next drop)
