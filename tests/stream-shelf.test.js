@@ -38,6 +38,8 @@ test('leaving Rome takes the ground out of the picture before anything is drawn 
     scene.add(root)
     const canvas = { addEventListener() {} }, raw = { ...gl, bufferSubData() {} }, few = () => new Uint8Array(4), camera = new T.PerspectiveCamera()
     const s = createStream({ root, scene, camera, renderer: { getContext: () => raw, domElement: canvas }, material: one, cut: [], watch: { stream: { canopy: (m) => m.clone(), plan: [{ id: 1, x: 0, z: 0, ops: few(), yards: few(), ways: few(), lots: few(), trees: few() }] } } })
+    assert.equal(worker, undefined) // (it starts once the first picture is there)
+    s.hire()
     const far = () => worker.onmessage({ data: { ms: 1, far: [{ id: 1, unit: [1, 1, 1], mid: [0, 0, 0], pages: [{ corners: 3, entries: 3, buffer: new ArrayBuffer(16 * 3 + 4 * 3) }] }] } })
     const ground = () => root.children.filter((m) => m.name.startsWith('stream-')).map((m) => m.name)
     const wants = () => asked.filter((m) => m.far).length, spot = { x: 5000, z: 5000 } // (far from every square: only the distant ground)

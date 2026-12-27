@@ -189,9 +189,9 @@
     const now = [sight.shadow, sight.spread, sight.shade].join()
     if (now === shaded) return
     shaded = now
-    shade()
     sun.shadow.map?.dispose()
     sun.shadow.map = null
+    shade()
     renderer.shadowMap.needsUpdate = true
   }
   function resize() {
