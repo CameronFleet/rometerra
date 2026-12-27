@@ -1275,9 +1275,9 @@ if (PLAN) for (const [id, spots] of Object.entries(kept)) for (const [u, v, r] o
   const { x, z } = without(great[id], u, v)
   for (let i = Math.ceil(x - r); i <= x + r; i++) for (let j = Math.ceil(z - r); j <= z + r; j++) if (Math.hypot(i - x, j - z) <= r) working.add(i * 8192 + j)
 }
-if (PLAN) for (let i = -14; i <= 14; i++) for (let j = -14; j <= 14; j++) { // nobody stops before the gate on the way home
+if (PLAN) for (let i = -14; i <= 14; i++) for (let j = -14; j <= 14; j++) { // nobody stops before the gate on the way home (but the Via Flaminia's own corner of it stays the street's: its people walk on)
   const x = gate.homeGate.x + i, z = gate.homeGate.z + j
-  if (gate.forecourt(...gate.within(x, z))) working.add(x * 8192 + z)
+  if (gate.forecourt(...gate.within(x, z)) && !nearStreet(x, z, 0.75)) working.add(x * 8192 + z)
 }
 // Closed to walking on the bigger city's hills: the side walls of the stairs, the terrace walls with their caps and the
 // bank behind them, cliffs, and planted or steep ground. Never a cell of a street or a stair.
