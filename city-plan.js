@@ -4,6 +4,7 @@
 // Everything is in the new city's own metres, so nothing here goes through city() or settle().
 import { SCALE, city } from './extent.js'
 import { unpack, heightIn, bedIn } from './plan-code.js'
+import { clear as beforeGate } from './home-gate.js'
 // What is shown so far of the plan's dressing. Each can be left out by itself: false, and the city is as if the plan had none of it.
 //   houses: the plan's own house models (house-kit.js), or the older ones standing in; words: painted words and shop boards;
 //   shrines, hangings (on blank walls), washing (over lanes); finds: single things at the stairs, in courts and off the path
@@ -39,7 +40,7 @@ function read({ meta, heights, ground, roads, plots, landmarks, places, shared, 
   // Shrines: { id, x, z, yaw, w, d, put: [[piece, x, height above the shrine's ground, z, yaw, tints]], boxes: [[u, v, w, d, from, to]] }
   const h = hangings && columns(hangings.columns, hangings.count)
   const hung = Array.from({ length: hangings?.count || 0 }, (_, i) => ({ of: h.of[i], piece: hangings.pieces[h.piece[i]], side: h.side[i], v: h.v[i] / 100 })).filter((q) => !houses[q.of].gone && !houses[q.of].other)
-  return { hung: WITH.hangings ? hung : [], washing: WITH.washing ? washing : [], loose: WITH.finds ? [...loose, ...MORE] : [], clearings: WITH.finds ? [...clearings, ...MORE.map(([, , x, z]) => [x, z, 3])] : [], shrines: WITH.shrines ? shrines : [], openEnds, meta, small, turn, roads: squared(ways, landmarks), plots: houses, landmarks, places, shared, walls, planting, arches, paved: [...paved, ...walks(landmarks)], edges, gaps, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
+  return { hung: WITH.hangings ? hung : [], washing: WITH.washing ? washing : [], loose: WITH.finds ? [...loose, ...MORE] : [], clearings: WITH.finds ? [...clearings, ...MORE.map(([, , x, z]) => [x, z, 3]), ...beforeGate] : [], shrines: WITH.shrines ? shrines : [], openEnds, meta, small, turn, roads: squared(ways, landmarks), plots: houses, landmarks, places, shared, walls, planting, arches, paved: [...paved, ...walks(landmarks)], edges, gaps, ground, sunk: new Map(sunk.map(([k, cm]) => [k, cm / 100])), heights: heights && { ...heights, data: unpack(heights.data, new Uint16Array(heights.columns * heights.rows)) } }
 }
 // ---- Street models the plan has no place for, put where they suit it. A house is known by its place, so that a newer plan
 // that has another one there leaves it as it is.
@@ -80,7 +81,7 @@ const STALL = [[0, 0, 2.8, 1.9]], CART = [[0.4, 0, 2.9, 1.55]], ROUND = [[0, 0, 
 const GATE = [[-1.63, 3.7, 1.36, 0.8], [1.63, 3.7, 1.36, 0.8]], ARCH = [[-1.93, 2.45, 0.9, 2.6], [1.93, 2.45, 0.9, 2.6]], HOLD = [[0, 0, 3.4, 1.2]]
 const MORE = [
   ['taberna', 'stallfish', 175, -94, 2.03, 1, 1, STALL], ['taberna', 'stallfish', -132, 75, 0.69, 1, 1, STALL], ['taberna', 'stallfish', 236, -141, 1.63, 1, 1, STALL],
-  ['taberna', 'cart', 149, -148, -0.49, 1, 1, CART], ['taberna', 'cart', -73, -155, -2.79, 1, 1, CART], ['taberna', 'cart', 389, -213, 0.46, 1, 1, CART],
+  ['taberna', 'cart', 149, -148, -0.49, 1, 1, CART], ['taberna', 'cart', -130, -112, -2.39, 1, 1, CART], ['taberna', 'cart', 389, -213, 0.46, 1, 1, CART],
   ['aedes', 'altarRound', 81, 166, 1.54, 1, 1, ROUND], ['aedes', 'altarRound', -202, 76, 2.27, 1, 1, ROUND], ['aedes', 'altarRound', 134, 193, -0.53, 1, 1, ROUND],
   ['aedes', 'tree', 231, -93, -1.11, 1, 1, TREE], ['aedes', 'tree', -165, 142, 0.05, 1, 1, TREE], ['aedes', 'tree', -338, 49, 0.9, 1, 1, TREE],
   ['vicus', 'arch', -47, -108.7, -0.785, 1, 1, ARCH], ['vicus', 'arch', -191.8, -479.6, -1.212, 1, 1, ARCH], ['vicus', 'arch', 512.1, -372.2, 0.913, 1, 1, ARCH],

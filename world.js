@@ -28,6 +28,7 @@ import { plan, laid, streetIndex, frontYaw, corners, overlap, toWorld, toLocal, 
 import { stairs, onStair, nearStair } from './stairs.js'
 import { walls as terraceWalls, byWall, closedBy } from './retaining.js'
 import { clearings } from './clearings.js'
+import * as gate from './home-gate.js'
 import { moved } from './places-2.js'
 import { yards as workshops, kept } from './shop-yards.js'
 import { placed, turned, YAW } from './city-turn.js'
@@ -1069,6 +1070,7 @@ if (PLAN) {
     for (const [u, v, w, d, from] of q.boxes) if (from < 1.2) blockIn(q, u, v, Math.max(0.2, w - 0.4), Math.max(0.2, d - 0.4))
   }
   for (const [, , x, z, yaw, s, , parts] of PLAN.loose) for (const [u, v, w, d] of parts) blockIn({ x, z, yaw: yaw || 1e-6 }, u * s, v * Math.abs(s), Math.max(0.1, w * Math.abs(s) - 0.7), Math.max(0.1, d * Math.abs(s) - 0.7))
+  for (const [u, v, w, d] of gate.closed) blockIn(gate.homeGate, u, v, w, d) // (the gate on the way home: shut for everybody; main.js lets Lucius in while it stands open)
   for (const f of PLAN.hung) if (f.piece === 'flankstore') { const q = PLAN.plots[f.of]; blockIn(q, f.side * (q.w / 2 + 0.4), f.v, 0.6, 3.6) }
 }
 for (const o of handPlaced) {
@@ -1273,6 +1275,10 @@ if (PLAN) for (const [id, spots] of Object.entries(kept)) for (const [u, v, r] o
   const { x, z } = without(great[id], u, v)
   for (let i = Math.ceil(x - r); i <= x + r; i++) for (let j = Math.ceil(z - r); j <= z + r; j++) if (Math.hypot(i - x, j - z) <= r) working.add(i * 8192 + j)
 }
+if (PLAN) for (let i = -14; i <= 14; i++) for (let j = -14; j <= 14; j++) { // nobody stops before the gate on the way home
+  const x = gate.homeGate.x + i, z = gate.homeGate.z + j
+  if (gate.forecourt(...gate.within(x, z))) working.add(x * 8192 + z)
+}
 // Closed to walking on the bigger city's hills: the side walls of the stairs, the terrace walls with their caps and the
 // bank behind them, cliffs, and planted or steep ground. Never a cell of a street or a stair.
 if (PLAN && !GROUND) {
@@ -1424,6 +1430,7 @@ export function nearest(p) {
   const x = Math.round(Math.max(bounds[0], Math.min(bounds[1], p.x))),
     z = Math.round(Math.max(bounds[2], Math.min(bounds[3], p.z)))
   if (walkable(x, z)) return { x, z }
+  if (PLAN && gate.inGate(p)) return nearest(gate.before(p)) // (in the gate on the way home: the ground before it, on the city's side)
   let best = Infinity,
     pt
   for (let r = 1; r <= best + 1; r++)

@@ -11,6 +11,11 @@
       if (/[?&]stats=1(&|$)/.test(location.search)) performance.setResourceTimingBufferSize?.(3000) // (stats-panel.js counts the files)
       window.rome = {
         build: 'dev',
+        // For the page around the game: a way home at this place, { x, z, name } (way-home.js). null: none any more. Kept until the city stands.
+        homes: [],
+        home(at) {
+          rome.toHome ? rome.toHome(at) : rome.homes.push(at)
+        },
         started() {
           rome.on = true
           document.querySelector('#sorry')?.remove()
