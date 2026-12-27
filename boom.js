@@ -300,7 +300,7 @@ export function bringNear(origin, eye, most) {
 // And softly, or it would dart off at every corner of such a wall: how steep and how far its line is goes to where it ought to be as on a
 // spring. s: { tilt, far, v, w }, kept from frame to frame. Under the ground (`top`) it never goes, but comes nearer. Away from such
 // ground (`steep` false) the spring settles and lets go.
-export const SPRING = 0.12 // seconds
+export const SPRING = 0.18 // seconds
 export function soften(s, origin, eye, steep, dt, top) {
   const x = eye.x - origin.x, y = eye.y - origin.y, z = eye.z - origin.z, flat = Math.hypot(x, z), tilt = Math.atan2(y, flat), far = Math.hypot(flat, y)
   if (s.tilt === undefined || dt <= 0 || (!steep && !s.on)) return Object.assign(s, { tilt, far, v: 0, w: 0, on: steep }), eye
