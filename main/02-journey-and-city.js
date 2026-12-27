@@ -185,6 +185,7 @@ if (!regionOf(p)) await inTurns(view.settle(p)) // the ground in sight, as part 
 if (stats) stats.mark('ground in sight')
 if (PLAN && !regionOf(p)) await inTurns(view.ready(p)), await view.shadersBuilt()
 if (stats) stats.mark('first picture made ready')
+setTimeout(() => view.plant(), Number(new URLSearchParams(location.search).get('plant') || 1500))
 // Round 13: other players (presence and chat only; saves stay here). Offline, nothing changes.
 const mp = multiplayer({ s, p, view, notify: (m) => notify(m), defer: fn => notices.defer(fn) })
 // The quest-complete line, level-ups, storyline cards and street names take turns; a story card or an

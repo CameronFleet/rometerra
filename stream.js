@@ -273,23 +273,31 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   // ---- Who makes the ground
   let worker = null, local = null
   const ask = (m) => (worker ? worker.postMessage(m) : local(m))
-  if (knobs.make === 'worker') {
-    worker = new Worker(new URL('stream-worker.js' + location.search, import.meta.url), { type: 'module' })
-    worker.onmessage = ({ data }) => receive(data)
-    worker.onerror = (e) => console.warn('stream worker: ' + e.message)
-    worker.postMessage({ sign: planSign(), ground: contour, areas: plan.map((a) => ({ ...a, size: SIZE })) }, plan.flatMap((a) => [a.ops.buffer, a.yards.buffer, a.ways.buffer, a.lots.buffer, a.trees.buffer]))
-  } else
-    import('./stream-make.js').then(({ make }) => {
-      const byNumber = new Map(plan.map((a) => [a.id, { ...a, size: SIZE }]))
-      local = (m) => {
-        const t = performance.now()
-        if (m.far) return receive({ far: [...byNumber.values()].map((a) => ({ id: a.id, ...make(a, true) })), ms: performance.now() - t })
-        const made = make(byNumber.get(m.id))
-        receive({ id: m.id, turn: m.turn, ...made, ms: performance.now() - t })
-      }
-      receive({ ready: true })
-    })
-  watch.stream.plan = null // (the worker has it now)
+  // It starts once the first picture is there (main.js), not while the city is built: until then a page holds the most it ever does, a
+  // worker's own scripts and shapes would be a fifth more, and a phone closes a page that holds too much. Nothing waits for it.
+  let hired = false
+  function hire() {
+    if (hired) return
+    hired = true
+    if (knobs.make === 'worker') {
+      worker = new Worker(new URL('stream-worker.js' + location.search, import.meta.url), { type: 'module' })
+      worker.onmessage = ({ data }) => receive(data)
+      worker.onerror = (e) => console.warn('stream worker: ' + e.message)
+      worker.postMessage({ sign: planSign(), ground: contour, areas: plan.map((a) => ({ ...a, size: SIZE })) }, plan.flatMap((a) => [a.ops.buffer, a.yards.buffer, a.ways.buffer, a.lots.buffer, a.trees.buffer]))
+    } else
+      import('./stream-make.js').then(({ make }) => {
+        const byNumber = new Map(plan.map((a) => [a.id, { ...a, size: SIZE }]))
+        local = (m) => {
+          const t = performance.now()
+          if (m.far) return receive({ far: [...byNumber.values()].map((a) => ({ id: a.id, ...make(a, true) })), ms: performance.now() - t })
+          const made = make(byNumber.get(m.id))
+          receive({ id: m.id, turn: m.turn, ...made, ms: performance.now() - t })
+        }
+        receive({ ready: true })
+      })
+    api.worker = worker
+    watch.stream.plan = null // (the worker has it now)
+  }
   const place = new T.Matrix4()
   const setPage = (mesh, page, made) => (place.makeScale(...made.unit.map((u) => u * 32767)).setPosition(...made.mid), mesh.setMatrixAt(page, place), mesh.setVisibleAt(page, false))
   function receive(m) {
@@ -304,18 +312,22 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
       far.name = 'stream-far'
       farShares.value = far.shares
       root.add(far)
-      for (const a of m.far) {
+      // They come when the city is in sight already: first what he does not see, then the farthest, and each square dissolves in.
+      const list = m.far.map((a) => {
         const area = byId.get(a.id)
-        area.farPages = []
-        area.farOn = undefined
-        for (const p of a.pages) { const page = next++; queue.push({ run: () => {
+        Object.assign(area, { farPages: [], farOn: undefined, grown: 0 })
+        const jobs = a.pages.map((p) => { const page = next++; return { run: () => {
           far.put(page, p)
           setPage(far, page, a)
+          far.share(page, 0.001)
           area.farPages.push(page)
           area.farOn = undefined
           return p.buffer.byteLength
-        } }) }
-      }
+        } } })
+        jobs.push({ run: () => ((area.grown = area.grown || 0.001), 0) })
+        return { jobs, seen: frustum.intersectsSphere(area.ball), d: last.x === last.x ? gap(area, last.x, last.z) : 0 }
+      })
+      for (const { jobs } of list.sort((a, b) => a.seen - b.seen || b.d - a.d)) queue.push(...jobs)
       queue.push({ run: () => ((stage = 'ready'), ready(), 0) })
       return
     }
@@ -672,6 +684,10 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     const step = still ? 1 : dt / knobs.change
     for (const a of areas) {
       const seen = frustum.intersectsSphere(a.ball)
+      if (a.grown > 0 && a.grown < 1) {
+        a.grown = !seen || a.state === 'in' || a.state === 'out' ? 1 : Math.min(1, a.grown + step / 2)
+        for (const q of a.farPages) far.share(q, a.grown)
+      }
       if ((a.state === 'in' && a.mix < 1) || a.state === 'out') {
         a.mix = !seen ? (a.state === 'in' ? 1 : 0) : a.state === 'in' ? Math.min(1, a.mix + step) : a.mix - step
         if (a.mix <= 0) { drop(a); if (far) for (const q of a.farPages) far.share(q, 1) }
@@ -725,6 +741,6 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     await wait
     box.dispose()
   }
-  const api = (globalThis.__stream = { worker, camera, laid, stats, approach, update, state, stats, knobs, areas, halls, done, setLow, rebuild, park, compile, get near() { return near }, get far() { return far } })
+  const api = (globalThis.__stream = { worker, hire, camera, laid, stats, approach, update, state, stats, knobs, areas, halls, done, setLow, rebuild, park, compile, get near() { return near }, get far() { return far } })
   return api
 }

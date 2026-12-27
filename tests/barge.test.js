@@ -49,6 +49,13 @@ test('both quays can be stood on and walked to', smaller, () => {
   assert.ok(!walkable(Math.round(r.barge.x), Math.round(r.barge.z)), 'the hull lies in the water')
   assert.deepEqual(savable(r).x, r.x, 'the older builds open a save made there')
 })
+test('the arrow finds a way to the quay for a goal in the other world', () => {
+  const { rome: r, ostia: o } = QUAYS
+  for (const [from, to, quay] of [[{ x: o.x + 60, z: o.z + 14 }, r, o], [{ x: r.x + 20, z: r.z - 40 }, o, r]]) {
+    const way = route(from, leg(from, { x: to.x, z: to.z }))
+    assert.ok(way?.length && distance(way.at(-1), quay) < 1.6, JSON.stringify(from))
+  }
+})
 test('a goal in the other place becomes this one’s quay, one here stays as it is', () => {
   const home = { x: 0, z: 12 }, there = { x: PLACES.forum.x, z: PLACES.forum.z }
   assert.equal(leg(home, sites.flavia), null)
