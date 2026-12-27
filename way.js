@@ -11,6 +11,8 @@ export function wayfinder(journey, open) {
   return {
     // A point some metres on along the way he is shown.
     join(p) { const on = way && beside(p, way) ; return on && lookAhead(on.at, way.slice(on.next), JOIN) },
+    // Can he walk straight to where the way ends? (Beside somebody behind a counter or on a roof that is as near as he gets.)
+    last(p) { const q = way?.at(-1) ; return !!q && lineClear(p, q, open) },
     // The point to make for, or null: he can walk straight to the place, or no way to be found.
     aim(p, goal, now) {
       if (far(p, goal) < 40 && lineClear(p, goal, open)) return (to = null) // (a way from before is forgotten, or he'd be sent back round the other side)
@@ -46,6 +48,24 @@ export function wayfinder(journey, open) {
       // (The next corner, however near: what comes after it lies behind the wall he has yet to go round.)
       return q || ahead(0) || way.slice(on.next).find((q) => far(p, q) > 0.3) || goal
     },
+  }
+}
+// Does the marker hang over the head of whoever he is to go to, or show the way at the edge? Over the head within CLOSE metres, but only once he can
+// walk straight there: over a head behind a wall it sent him into the wall. Right beside them always, and wherever he can talk to them already.
+// blocked(): is there still a way round to go? It is only asked, never searched for, here. At a corner it changes its mind after a moment, not in every frame.
+export const CLOSE = 18, BESIDE = 5, MOMENT = 300
+export function overHead() {
+  let on = false, whose = null, since = null
+  return (goal, d, blocked, now) => {
+    const fresh = whose !== goal
+    whose = goal
+    if (d >= CLOSE) return (since = null), (on = false)
+    if (d < Math.max(BESIDE, (goal.radius || 0) + 1.5) + (on && !fresh ? 1 : 0)) return (since = null), (on = true)
+    const want = !blocked()
+    if (fresh || want === on) return (since = null), (on = want)
+    since ??= now
+    if (now - since >= MOMENT) (since = null), (on = want)
+    return on
   }
 }
 // The nearest point of the way, and the corner that comes after it; of two alike, the one further on.
