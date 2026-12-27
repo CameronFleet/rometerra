@@ -238,9 +238,10 @@ export function ghostTarget(state, hard, soft, dt, hold = SIGHT.hold) {
 }
 
 // Ease an opacity towards its target (about a fifth of a second end to end), never below GHOST_MIN.
-export function ghostStep(current, target, dt, rate = 4.5) {
+// (least: further than that only for the wall of a garden the lens stands under, `screens` below.)
+export function ghostStep(current, target, dt, rate = 4.5, least = GHOST_MIN) {
   const next = current + Math.sign(target - current) * Math.min(Math.abs(target - current), dt * rate)
-  return Math.max(GHOST_MIN, Math.min(1, next))
+  return Math.max(least, Math.min(1, next))
 }
 
 // Is the lens inside a building's own drawn bounds (eaves, porticoes and steps reach past its footprint box)?
@@ -324,6 +325,31 @@ export function overOrUnder(s, x, z, feet, sx, sz, way, floor, railing) {
   s.low = under >= 0.03 && head > STEEP * (s.low ? 0.8 : 1)
   if (s.low) return { low: true, slope: under }
   return { low: false, whole: Math.min(whole, BODY), head }
+}
+// The lens comes a moment behind (the spring below, and its rise over the ground): a man running at such a wall was hidden by its railing all the
+// while. So it is asked for the place where he will be by then. s: kept from frame to frame. A jump, or standing still, is no lead.
+export const LEAD = 0.2, MOST = 2.6 // seconds, metres
+export function leading(s, x, z, dt) {
+  const u = (x - s.px) / dt, w = (z - s.pz) / dt, k = 1 - Math.exp(-dt * 12)
+  if (dt > 0 && Math.hypot(u, w) < 30) (s.vx += (u - s.vx) * k), (s.vz += (w - s.vz) * k)
+  else s.vx = s.vz = 0
+  ;[s.px, s.pz] = [x, z]
+  const far = Math.hypot(s.vx, s.vz) * LEAD, m = far > MOST ? (LEAD * MOST) / far : LEAD
+  return { x: x + s.vx * m, z: z + s.vz * m }
+}
+// From so near, the point it looks at (which follows him at LAG, view.js) left half of him out of the picture while he ran. How many seconds of his way to add to it.
+export const LAG = 9
+export function catchUp(s, dt) {
+  const to = s.low ? 1 : 0
+  s.near = dt > 0 ? (s.near ?? to) + (to - (s.near ?? to)) * (1 - Math.exp(-dt * 8)) : to
+  return s.near < 0.002 ? 0 : s.near / LAG
+}
+// While the lens is under such a floor, what holds the floor up between it and him goes almost altogether, the upper stones too, or he is seen
+// through a brown veil. o: { x, z, w } of a stretch of wall; eye: the lens; LEFT: what stays of it.
+export const LEFT = 0.05
+export function screens(o, him, eye) {
+  const dx = eye.x - him.x, dz = eye.z - him.z, l = Math.hypot(dx, dz) || 1, t = ((o.x - him.x) * dx + (o.z - him.z) * dz) / l, off = Math.abs((o.x - him.x) * dz - (o.z - him.z) * dx) / l
+  return t > -0.5 && t < l + 1 && off < 3.2 + 0.35 * Math.max(0, l - t)
 }
 // And softly, or it would dart off at every corner of such a wall: how steep and how far its line is goes to where it ought to be as on a
 // spring. s: { tilt, far, v, w }, kept from frame to frame. Under the ground (`top`) it never goes, but comes nearer. Away from such

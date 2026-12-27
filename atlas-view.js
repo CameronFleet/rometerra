@@ -9,7 +9,7 @@ import { paint, paintNow, prepare, forget, shopSign, behind, RISE, medal, INK, P
 import { ground, buildings, rest, layout, layoutSteps, shows, FAR, NEAR, CLOSEST, PICTURE, growth, pictureUntil, cardLine, nameOf, reachOf, namesAlong } from './atlas-names.js'
 
 export const FONT = '600 ', FACE = 'px Cinzel, Georgia, serif'
-const INKS = { hill: '#6d3b17', river: '#17525a', forum: '#96220f', forums: '#96220f', romanum: '#96220f', landmark: '#2b180d', street: '#5a3a20', bridge: '#5a3a20', gate: '#5a3a20', barge: '#17525a', shop: '#4a3322', shrine: '#4a3322', pin: '#2b180d', goal: '#96220f' }
+const INKS = { hill: '#6d3b17', river: '#17525a', forum: '#96220f', forums: '#96220f', romanum: '#96220f', landmark: '#2b180d', street: '#5a3a20', bridge: '#5a3a20', gate: '#5a3a20', barge: '#17525a', shop: '#4a3322', shrine: '#4a3322', pin: '#2b180d', goal: '#96220f', home: '#7d4600' }
 const spaced = (q) => (q.kind === 'hill' ? 1.1 : q.kind === 'river' ? 2.4 : 0) // pixels between the letters
 let ruler = null
 const widths = new Map()
@@ -69,6 +69,8 @@ const PINS = { goal: 0, landmark: 0, story: 0, job: 0, task: 0, quest: 0, drill:
 export { medal, shopSign }
 // With the sights off, the names that lead him through the city stay.
 const ALWAYS = new Set(['street', 'road', 'hill', 'water', 'river', 'barge'])
+// The way home (way-home.js) says its name from any height, without a tap.
+const homeward = (e) => e.key === 'extra:home'
 // (A place that another module has put on the map by itself, mapExtras, always has its pin.)
 const extraPlace = (e) => e.f === 'landmark' && e.key.startsWith('extra:')
 const pinned = (e, on) => extraPlace(e) || (e.f !== 'landmark' && e.f !== 'gate' && e.f !== 'road' && e.f !== 'region' && e.f !== 'minor' && e.f !== 'hill' && e.f !== 'water' && (e.kind !== 'shop' || on.has('shops')) && !e.key.startsWith('go:barge') && (on.has(e.f) || e.key === 'goal') && !(e.errand?.wait > 0) && !(e.under && on.has('errand')) && PINS[e.kind] !== undefined)
@@ -89,7 +91,7 @@ export function* arrangeSteps({ list, on, p, solo, base, measure, whole = null }
     else if (!goal && TODO.has(e.f)) pin.pri = 1.65 + e.pri / 1e3
     if (!goal && e.f === 'errand') { extra.push(Object.assign(pin, { fixed: true, pri: 1.6, block: { x: 0, y: 0, w: 28, h: 28 } })); continue } // (its name is in the list and on its card; the map keeps the places')
     if (!goal && base.some((q) => q.o && e.name.startsWith(q.text) && Math.hypot(q.x - e.x, q.z - e.z) < Math.max(40, q.w + q.d))) { extra.push(pin); continue } // (the building says it already)
-    extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: goal ? 0.2 : solo ? 0.5 : Math.max(min, NEAR), pri: goal ? 2.5 : 60, size: 13, e })
+    extra.push(pin, { id: 'name:' + e.key, kind: goal ? 'goal' : homeward(e) ? 'home' : 'pin', text: e.name.replace(/^✓ /, ''), short: '', x: e.x, z: e.z, w: 0, d: 0, pin: goal ? 40 : 26, own: pin, min: homeward(e) ? 0 : goal ? 0.2 : solo ? 0.5 : Math.max(min, NEAR), pri: homeward(e) ? 1.56 : goal ? 2.5 : 60, size: 13, e })
   }
   for (const q of base) if (q.great) {
     const [, d] = reachOf(q.o)

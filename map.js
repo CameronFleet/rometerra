@@ -306,6 +306,7 @@ const colors = {
   talk: '#2d608c',
   gather: '#45712e',
   craft: '#a2522c',
+  home: '#2b1a10', // the way home (way-home.js): the only dark one, with a gold rim and light in its arch
 }
 export const entries = (k) =>
   k === 'Regions' ? directory.slice(0, 14) : k === 'Gates' ? directory.slice(14, 30) : directory.slice(30)
@@ -314,8 +315,8 @@ function pin(c, x, y, r, type, lv) {
   c.translate(x, y)
   c.scale(r / 16, r / 16)
   c.fillStyle = colors[type] || '#76492e'
-  c.strokeStyle = '#fff6d6'
-  c.lineWidth = 2
+  c.strokeStyle = type === 'home' ? '#ffc84a' : '#fff6d6'
+  c.lineWidth = type === 'home' ? 3 : 2
   c.beginPath()
   c.moveTo(0, 0)
   c.bezierCurveTo(-3, -3, -16, -12, -16, -22)
@@ -331,6 +332,17 @@ function pin(c, x, y, r, type, lv) {
     c.font = 'bold 19px system-ui'
     c.fillStyle = '#fff'
     c.fillText(type === 'boss' ? 'C' : lv || '!', 0, 1)
+  } else if (type === 'home') {
+    for (const [w, top, color] of [[8, -2, '#ffb52e'], [4.6, 0.5, '#fff0b8']]) {
+      c.beginPath()
+      c.moveTo(-w, 8.5)
+      c.lineTo(-w, top)
+      c.arc(0, top, w, Math.PI, Math.PI * 2)
+      c.lineTo(w, 8.5)
+      c.closePath()
+      c.fillStyle = color
+      c.fill()
+    }
   } else if (type === 'land' || type === 'bank') {
     line(
       c,
@@ -603,7 +615,7 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
       ...((canvas.zoom || 1) < 0.7 ? [] : shops.filter((o) => o.item)),
     ]
   if (abroad !== rome) candidates = marksOf(abroad)
-  else if (!large) candidates.unshift(...mapExtras.filter((o) => o.near).map(({ x, z, name }) => ({ x, z, name, type: 'land' })), bargeMark) // (`near`: on the small map as well)
+  else if (!large) candidates.unshift(...mapExtras.filter((o) => o.near).map(({ x, z, name, id }) => ({ x, z, name, type: 'land', ...(id === 'home' && { mark: 'home' }) })), bargeMark) // (`near`: on the small map as well)
   if (layer === 'Rivals') candidates.unshift(...zones)
   if (canvas.ownerDocument?.body.classList.contains('mp-on') && ['Rivals', 'Places'].includes(layer))
     candidates.unshift(...mapExtras.filter((o) => o.type !== 'quest' && !(o.near && !large))) // M1: quest-place pins stay on the big map
@@ -645,7 +657,7 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
           ? 'rival'
           : n.id === 'argent'
             ? 'bank'
-            : n.type
+            : n.mark || n.type
     pin(c, a, b, r, type, n.level)
     spots.push({ x: a, y: b - r * 1.25, tip: b, n })
   }
@@ -1080,7 +1092,7 @@ export function marker(c, e, x, y, d, selected) {
     return { x, y, r }
   }
   // Teardrop pins: the tip sits on the place, the head carries the icon.
-  pin(c, x, y, r, e.kind === 'goal' || e.kind === 'drill' ? 'quest' : e.kind === 'rival' ? 'rival' : pinType[e.f] || e.kind, e.kind === 'rival' ? e.n.level : 0)
+  pin(c, x, y, r, e.key === 'extra:home' ? 'home' : e.kind === 'goal' || e.kind === 'drill' ? 'quest' : e.kind === 'rival' ? 'rival' : pinType[e.f] || e.kind, e.kind === 'rival' ? e.n.level : 0)
   return { x, y: y - (22 * r) / 16, tip: y, r }
 }
 // M2: a round badge with a small glyph: a padlock (a locked shortcut), arrows (an open one), a leaf (training).

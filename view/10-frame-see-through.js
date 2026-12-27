@@ -158,7 +158,9 @@
         }
         // The one he is in (its hall, porch, court or steps) never fades: it opens before him, and no wider than that.
         const his = o.opens && isIn(o.landmark, p)
-        const want = seeing || (inside && !his) ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt, o.landmark?.terraced ? 1.2 : SIGHT.hold) // (at the foot of a long terrace he comes by it again and again)
+        const veil = o.holds && slope.low && !inside && !seeing && screens(o, p, camera.position)
+        if (veil) (o.sight.on = true), (o.sight.hold = SIGHT.hold)
+        const want = veil ? LEFT : seeing || (inside && !his) ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt, o.landmark?.terraced ? 1.2 : SIGHT.hold) // (at the foot of a long terrace he comes by it again and again)
         ghost(o, his ? 1 : want, dt, initial)
         if (o.opens) {
           const open = his && want < 1 ? (holding.has(o) ? 2 : 1) : 0, was = o.opens.value
