@@ -6,7 +6,7 @@ $('#storyCaption').addEventListener('click', (e) => {
 let tapBegan = null
 document.addEventListener('pointerdown', (e) => (tapBegan = e.target), true)
 document.addEventListener('click', (e) => {
-  if (!leftover(e, tapBegan, canvas, veil)) return
+  if (!leftover(e, tapBegan)) return
   e.stopPropagation()
   e.preventDefault()
 }, true)
