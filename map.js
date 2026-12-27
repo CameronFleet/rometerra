@@ -603,10 +603,10 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
       ...((canvas.zoom || 1) < 0.7 ? [] : shops.filter((o) => o.item)),
     ]
   if (abroad !== rome) candidates = marksOf(abroad)
-  else if (!large) candidates.unshift(bargeMark)
+  else if (!large) candidates.unshift(...mapExtras.filter((o) => o.near).map(({ x, z, name }) => ({ x, z, name, type: 'land' })), bargeMark) // (`near`: on the small map as well)
   if (layer === 'Rivals') candidates.unshift(...zones)
   if (canvas.ownerDocument?.body.classList.contains('mp-on') && ['Rivals', 'Places'].includes(layer))
-    candidates.unshift(...mapExtras.filter((o) => o.type !== 'quest')) // M1: quest-place pins stay on the big map
+    candidates.unshift(...mapExtras.filter((o) => o.type !== 'quest' && !(o.near && !large))) // M1: quest-place pins stay on the big map
   if (target && large && layer === 'Places' && !state) candidates.unshift(sites[target])
   const [px, py] = project(p)
   for (const n of candidates) {
@@ -725,7 +725,7 @@ export function mapTarget(canvas, e) {
 
 // Other modules can put things on the chart: mapExtras.push({ type: 'boss',
 // name, x, z }) (also 'event' or 'player'; optional id, sub and act). The
-// boss filter stays hidden until something of that type is listed.
+// boss filter stays hidden until something of that type is listed. `near`: on the small map as well.
 export const mapExtras = []
 // M1: site ids kept off the map (people who are off duty: ink-view.js keeps this current).
 export const hiddenNodes = new Set()

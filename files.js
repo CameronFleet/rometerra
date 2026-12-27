@@ -94,6 +94,7 @@ for (const k of ['bout.js', 'bout-net.js', 'bout-net-view.js', 'gladiator-poses.
 for (const q of ['', '-far', '-near']) publicFiles.add('kit-porticoes' + q + '.js')
 for (const q of ['', '-far', '-near']) publicFiles.add('kit-street' + q + '.js') // (stalls, statues, street fountains, shrines, workplaces)
 publicFiles.add('detail.js') // the sliders for how far and how finely the city is drawn
+publicFiles.add('way-home.js') // a way home for somebody who came from elsewhere
 publicFiles.add('whole.js') // 22 Dec: one build's files only
 
 // Streaming spike (?stream=1).

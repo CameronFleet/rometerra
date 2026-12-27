@@ -1441,6 +1441,17 @@ const events = streetEvents(s, p, view, { btn, display, travel, change, close, n
 // citizen can wake a local Cacus at the altar (round 14).
 const bossPin = { id: 'cacus', ...arena, sub: 'Boss · offer flame to wake him', act: 'firepit' } // (on the minimap; the big map has him among the errands)
 mapExtras.push(bossPin)
+// A way home for somebody who came through a door from elsewhere (rome.home, index.html): nothing of it is fetched before it is asked for.
+if (globalThis.rome) {
+  let home = null
+  rome.toHome = (at) => {
+    if (at !== null && !(Number.isFinite(at?.x) && Number.isFinite(at?.z))) return
+    if (!home && !at) return
+    home ||= import('./way-home.js').then((m) => m.wayHome({ view, p, mapExtras }))
+    home.then((h) => h.set(at)).catch(() => (home = null)) // (the line was gone: the next call tries again)
+  }
+  for (const at of rome.homes?.splice(0) || []) rome.toHome(at)
+}
 const stageEvent = view.stage
 view.stage = (q, i) => {
   const k = mapExtras.findIndex((e) => e.id === 'street')
@@ -1549,7 +1560,7 @@ const metres = (e) => Math.round(distance(p, e)) + ' m'
 const mapShort = () => beginner(s) && !mapAll
 const dayPlaces = ['flavia', 'gaius', 'baths', 'capitol']
 // (With them, on the bigger map, the few great places nearest to him: he lives among them.)
-const dayOnly = (e) => e.key?.startsWith('extra:story:') || ['goal', 'extra:m1:show'].includes(e.key) || dayPlaces.includes(e.n?.id) || greatNearby(p, 5).includes(e.n?.id)
+const dayOnly = (e) => e.key?.startsWith('extra:story:') || ['goal', 'extra:m1:show', 'extra:home'].includes(e.key) || dayPlaces.includes(e.n?.id) || greatNearby(p, 5).includes(e.n?.id)
 // The bigger city's map: names on the map itself, and one sheet to look things up in. `mapLadder.only`: the one kind of thing
 // shown, when he asks for one (rivals, say).
 const grand = () => !!PLAN && !view.region
