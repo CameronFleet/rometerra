@@ -46,8 +46,7 @@ export function shore(x, z) {
   let d = Infinity,
     side = 1
   for (let i = 0; i < SHORE.length - 1; i++) {
-    const [ax, az] = SHORE[i],
-      [bx, bz] = SHORE[i + 1]
+    const a = SHORE[i], b = SHORE[i + 1], ax = a[0], az = a[1], bx = b[0], bz = b[1] // (asked for each metre of Ostia at the start)
     const ux = bx - ax,
       uz = bz - az,
       l = ux * ux + uz * uz

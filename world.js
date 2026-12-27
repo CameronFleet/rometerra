@@ -1492,16 +1492,11 @@ function* linkStreets() {
           for (let i = 0; i < n; i++) {
             const p = stack[i],
               u = (p % w) - x
-            function visit(b) {
-              if (cells[b] === 1) {
-                stack[n++] = b
-                cells[b] = mark
-              }
-            }
-            if (u > 0) visit(p - 1)
-            if (u < width - 1) visit(p + 1)
-            if (p >= lo + w) visit(p - w)
-            if (p < hi - w) visit(p + w)
+            // (Written out four times: a function made here would be made nine million times, half a gigabyte to clear away.)
+            if (u > 0 && cells[p - 1] === 1) (stack[n++] = p - 1), (cells[p - 1] = mark)
+            if (u < width - 1 && cells[p + 1] === 1) (stack[n++] = p + 1), (cells[p + 1] = mark)
+            if (p >= lo + w && cells[p - w] === 1) (stack[n++] = p - w), (cells[p - w] = mark)
+            if (p < hi - w && cells[p + w] === 1) (stack[n++] = p + w), (cells[p + w] = mark)
           }
         }
     }
