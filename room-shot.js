@@ -99,16 +99,20 @@ export function judge({ o, walls, leaves, things, blockers, all }) {
     const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1
     return !all.some((q) => {
       const t = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.z - a.z) * dz) / l2)), y = a.y + (b.y - a.y) * t
-      return y < q.y + (q.hero ? HEAD.hero.top : HEAD.top) * (q.size ?? 1) + 0.15 && Math.hypot(a.x + dx * t - q.x, a.z + dz * t - q.z) < 0.7
+      return y < q.y + (q.head?.[0] ?? (q.hero ? HEAD.hero.top : HEAD.top) * (q.size ?? 1)) + 0.15 && Math.hypot(a.x + dx * t - q.x, a.z + dz * t - q.z) < 0.7
     })
   }
-  return { face, seen, open }
+  // Nobody right before the lens, though he hides no face: a giant fills the picture from far off.
+  const clear = (eye) => !all.some((q) => Math.hypot(q.x - eye.x, q.z - eye.z) < (q.head && q.size > 1.2 ? 2.4 * q.size : 1.4) && eye.y < q.y + (q.head?.[0] ?? HEAD.top * (q.size ?? 1)) + 0.7)
+  return { face, seen, open, clear }
 }
+// How far his head with what he wears on it reaches to each side of his face, and over it.
+const sideOf = (q) => Math.max(ROOM.half, q?.head?.[1] ?? 0), overOf = (q) => Math.max(ROOM.half, q?.head ? q.head[0] - HEAD.face * (q.size ?? 1) : 0)
 // Is he in the free part of the picture, not at its edge and not too small?
-export const inside = (q, small = 0) => {
+export const inside = (q, small = 0, who = null) => {
   if (!q) return false
-  const w = (ROOM.half * q.px + 14) / q.w, h = (ROOM.half * q.px) / q.h
-  return q.x > w && q.x < 1 - w && q.y > h * 0.8 && q.y < 1 - h && q.px >= small
+  const w = (sideOf(who) * q.px + 14) / q.w, h = (ROOM.half * q.px) / q.h, over = (overOf(who) * q.px) / q.h
+  return q.x > w && q.x < 1 - w && q.y > over * 0.8 && q.y < 1 - h && q.px >= small
 }
 // Between two places: straight, or (c: the middle of the talk) round it.
 export function along(a, b, c, k, out) {
@@ -137,7 +141,7 @@ export function* roomShot({ people, from, view, see }) {
   const behind = Math.atan2(hero.x - who.x, hero.z - who.z)
   let spare = null
   for (const set of sets) {
-    const heads = set.map((q) => ({ x: q.x, y: q.y + 1.68 * (q.size ?? 1), z: q.z })), n = heads.length
+    const heads = set.map((q) => ({ x: q.x, y: q.y + 1.68 * (q.size ?? 1), z: q.z, side: sideOf(q), over: overOf(q), near: ROOM.near * Math.max(1, q.size ?? 1) })), n = heads.length
     const mid = (k) => (Math.min(...heads.map((q) => q[k])) + Math.max(...heads.map((q) => q[k]))) / 2, c = { x: mid('x'), y: mid('y') - 0.12, z: mid('z') }
     const now = Math.atan2(from.x - c.x, from.z - c.z), list = []
     for (let i = 0; i < ROOM.turns; i++) {
@@ -149,10 +153,10 @@ export function* roomShot({ people, from, view, see }) {
         const local = heads.map((q) => {
           const x = q.x - c.x, y = q.y - c.y, z = q.z - c.z, a = x * t - z * s
           left = Math.min(left, a), right = Math.max(right, a)
-          return [a, y * cu - (x * s + z * t) * su, y * su + (x * s + z * t) * cu]
+          return [a, y * cu - (x * s + z * t) * su, y * su + (x * s + z * t) * cu, q]
         }), side = (left + right) / 2
         // As near as all of them fit in, and no nearer to anybody than it may come.
-        for (const [a, b, d] of local) long = Math.max(long, d + (Math.abs(a - side) + ROOM.half * 1.15) / view.wide, d + (Math.abs(b) + ROOM.half * 1.3) / view.tall, d + Math.sqrt(Math.max(0, ROOM.near ** 2 - (a - side) ** 2 - b * b)))
+        for (const [a, b, d, q] of local) long = Math.max(long, d + (Math.abs(a - side) + q.side * 1.15) / view.wide, d + Math.max(Math.abs(b) + ROOM.half * 1.3, b + q.over * 1.1) / view.tall, d + Math.sqrt(Math.max(0, q.near ** 2 - (a - side) ** 2 - b * b)))
         if (long - local[1][2] > ROOM.far) continue
         const apart = Math.min(...local.slice(1).map((q, j) => Math.min(...local.filter((_, m) => m !== j + 1).map((p) => Math.abs(p[0] - q[0])))))
         const cost = Math.abs(wrap(way - now)) * 0.45 + Math.abs(off - 0.8) * 1.2 + Math.max(0, off - 1.5) * 2 + Math.abs(up - 0.3) * 2.2 + Math.max(0, long - 4.5) * 0.18 + Math.max(0, 0.85 - apart) * 2
@@ -165,8 +169,8 @@ export function* roomShot({ people, from, view, see }) {
       for (const more of [1, 1.1, 1.2]) { // (its axis is tipped for the panel: now and then a little further off)
         const eye = { x: aim.x + dir[0] * long * more, y: aim.y + dir[1] * long * more, z: aim.z + dir[2] * long * more }
         view.pose(eye, aim)
-        if (!heads.every((q) => inside(view.at(q)))) continue
-        if (set.every((q) => see.seen(eye, q))) {
+        if (!heads.every((q, i) => inside(view.at(q), 0, set[i]))) continue
+        if (see.clear(eye) && set.every((q) => see.seen(eye, q))) {
           const way = wayTo(see.open, from, eye, c), shot = { eye, aim, way, round: way === 'round' ? c : null, people: n }
           if (way !== 'cut') return shot
           spare ||= shot

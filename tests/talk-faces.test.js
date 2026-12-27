@@ -55,3 +55,15 @@ test('the lens turns once at most for each speaker, and has somewhere to go wher
   assert.match(street, /size: spec\(k\)\.size \?\? 1/)
   assert.match(street, /size: spec\(a\.key\)\.size \?\? 1, shown/)
 })
+test('a giant in his helmet: he hides as much as he is drawn, and is asked for his own size', () => {
+  const eye = { x: 0, y: 5, z: 6 }, giant = { x: 0.65, y: 0, z: 2, size: 1.4 }
+  assert.equal(hides(eye, face(0, 0), giant), false)
+  assert.equal(hides(eye, face(0, 0), { ...giant, head: [3.5, 0.7] }), true)
+  assert.equal(hides(eye, face(0, 0), { ...giant, x: 0.75, head: [3.5, 0.7] }), false)
+  const lens = (tight) => () => (q) => (q.x > tight ? { x: 1.2, y: 0.5 } : { x: 0.2 + q.z * 0.3, y: 0.5 })
+  const a = { x: 0, y: 1.85, z: 2 }, b = { x: 0, y: 2.5, z: 0 }
+  assert.ok(twoShot(solids([]), a, b, { frame: lens(0.1) }))
+  assert.equal(twoShot(solids([]), a, { ...b, side: 0.7 }, { frame: lens(0.1) }), null, 'his shoulder pieces and helmet inside the picture as well')
+  const wall = readFileSync(new URL('../stories/wall/street.js', import.meta.url), 'utf8')
+  assert.equal(wall.match(/head: \[3\.5, \.7\]/g).length, 2)
+})

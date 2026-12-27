@@ -294,6 +294,7 @@ export function slideUp(origin, eye, floor = FLOOR) {
 // at several heights and lengths, against the buildings, the ground and the other people standing there.
 //   a, b: { x, y, z } heads. frame(eye): poses the lens and returns project(point) → { x, y } in 0..1 of the free
 //   area (0..1 is inside it), as the renderer will draw it. ground(x, z). others: [{ x, z }] people.
+//   Somebody big, or in a helmet: a, b.top and .side: how far he reaches over that point and to each side; others: head: [height, half its width], size.
 //   props: boom index of set pieces that can't fade. yaw: the heading now (a small preference for not swinging).
 // Returns { eye, score, off } (lowest score wins) or null.
 export const TALK = { near: 3.4, offs: [0.75, 0.55, 0.95, 0.4, 1.15, 1.35, 1.6], tilts: [0.16, 0.3, 0.46, 0.66, 0.9, 1.15], lengths: [4.2, 5.2, 6.4, 7.8, 9.6, 12, 15, 19, 24, 30] }
@@ -304,6 +305,7 @@ const segment = (p, a, b) => {
   const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)))
   return { d: Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t), t, y: a.y + (b.y - a.y) * t }
 }
+const big = (o) => !!o.head && (o.size ?? 1) > 1.2 // (a giant in his helmet fills the picture from twice as far off)
 export function twoShot(index, a, b, { frame, ground = () => 0, others = [], props = null, yaw = null } = {}) {
   const behind = Math.atan2(a.x - b.x, a.z - b.z)
   const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 0.2, z: (a.z + b.z) / 2 }
@@ -327,10 +329,14 @@ export function twoShot(index, a, b, { frame, ground = () => 0, others = [], pro
           if (props && solidAt(props, eye.x, eye.y, eye.z, 0.4)) continue
           // The heads (with their hair) and shoulders inside the free part of the screen.
           const project = frame(eye)
-          const top = [a, b].map((q) => project({ x: q.x, y: q.y + 0.35, z: q.z })),
+          const top = [a, b].map((q) => project({ x: q.x, y: q.y + (q.top ?? 0.35), z: q.z })),
             chest = [a, b].map((q) => project({ x: q.x, y: q.y - 0.55, z: q.z })),
             waist = project({ x: b.x, y: b.y - 1, z: b.z })
           if (top.some((q) => q.x < 0.1 || q.x > 0.9 || q.y < 0) || chest.some((q) => q.y > 1)) continue
+          if ([a, b].some((q) => q.side && [-1, 1].some((k) => {
+            const s = project({ x: q.x + k * q.side * Math.cos(y), y: q.y, z: q.z - k * q.side * Math.sin(y) })
+            return s.x < 0.03 || s.x > 0.97
+          }))) continue
           // Side by side on screen, or the farther one well above the nearer.
           const tall = Math.abs(chest[0].y - top[0].y) * (project.ratio || 1) // the head and chest (0.9 m) in widths
           const apart = Math.abs(top[0].x - top[1].x)
@@ -349,11 +355,11 @@ export function twoShot(index, a, b, { frame, ground = () => 0, others = [], pro
             if (crosses(index, q, eye, 0.2)) score += 5
             for (const o of others) {
               const s = segment(o, q, eye)
-              if (s.t > 0.03 && s.d < 0.95 && s.y < ground(o.x, o.z) + 2.3) score += 3
+              if (s.t > 0.03 && s.d < Math.max(0.95, (o.head?.[1] ?? 0) + 0.53) && s.y < ground(o.x, o.z) + Math.max(2.3, o.head?.[0] ?? 0)) score += 3
             }
           }
           if (shut) continue
-          for (const o of others) if (Math.hypot(o.x - eye.x, o.z - eye.z) < 1.6 && eye.y < ground(o.x, o.z) + 3) score += 4
+          for (const o of others) if (Math.hypot(o.x - eye.x, o.z - eye.z) < (big(o) ? 3.4 * o.size : 1.6) && eye.y < ground(o.x, o.z) + (big(o) ? o.head[0] + 0.7 : 3)) score += 4
           if (!best || score < best.score) best = { eye, score, off: off * side, length, tilt }
         }
   return best
@@ -361,10 +367,10 @@ export function twoShot(index, a, b, { frame, ground = () => 0, others = [], pro
 
 // Does somebody stand before a face? The heads as they are drawn (half their width, and how high they reach): Lucius's hair is bigger
 // than anybody else's and he stands a hand higher, on the paving (view.js); children are small and gladiators tall (size).
-//   eye, face: { x, y, z }. o: { x, z, y: his feet, size?, hero? }
+//   eye, face: { x, y, z }. o: { x, z, y: his feet, size?, hero?, head?: [height, half its width] as drawn, helmet and crest and all }
 export const HEAD = { face: 1.68, wide: 0.42, top: 2.2, hero: { wide: 0.53, top: 2.6 } }
 export function hides(eye, face, o) {
-  const size = o.size ?? 1, { wide, top } = o.hero ? HEAD.hero : HEAD, way = Math.hypot(face.x - eye.x, face.z - eye.z), s = segment(o, eye, face)
+  const size = o.size ?? 1, { wide, top } = o.head ? { top: o.head[0] / size, wide: o.head[1] / size } : o.hero ? HEAD.hero : HEAD, way = Math.hypot(face.x - eye.x, face.z - eye.z), s = segment(o, eye, face)
   return s.t * way > 0.3 && (1 - s.t) * way > 0.3 && s.d < wide * size && s.y < o.y + top * size
 }
 

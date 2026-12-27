@@ -12,7 +12,7 @@ const { RingGeometry, Mesh, MeshBasicMaterial, Group } = T
 //
 // Script (stories/<id>/street.js):
 //   start    where a new player stands
-//   people   { key: { name, look, size?, wear?(figure), sheds?, pace?, city?, stays: (at, flags) => spot | 'with' | 'gone' | null } }
+//   people   { key: { name, look, size?, head? (in a helmet: [height, half its width] in metres, as drawn), wear?(figure), sheds?, pace?, city?, stays: (at, flags) => spot | 'with' | 'gone' | null } }
 //            (in a fight he looks as he stood there; sheds: except for what he wears)
 //   things   { key: { at: {x,z}, face?, stand?, tall?, parts: [{ draw(group), from?, until?, flame? }] } }
 //   beats    [{ steps, who | thing, verb, goal, say?, near?, buttons?, work?, fight?, after?, proof?, item? }]
@@ -477,7 +477,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       if (!queue) turn() // (nobody has anything left to say: a skipped story, an old one)
     },
     know(seen) { state = seen },
-    spot(name) { const k = named(name), q = k && spotOf(k); return q ? { ...q, size: spec(k).size ?? 1 } : null },
+    spot(name) { const k = named(name), q = k && spotOf(k); return q ? { ...q, size: spec(k).size ?? 1, head: spec(k).head } : null },
     who(site) { const b = step && beatOf(step.id); return !!b?.who && spec(b.who).city === site },
     touched(x, y) {
       const beat = step && beatOf(step.id)
@@ -517,6 +517,6 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     get empty() { return !people.size && !things.size },
     // What it has set down there (room-shot.js).
     get props() { return thingBoxes([...things.values()].map(t => t.g)) },
-    get cast() { return [...people.values()].map(a => ({ key: a.key, x: a.x, z: a.z, size: spec(a.key).size ?? 1, shown: a.fig.g.visible })) },
+    get cast() { return [...people.values()].map(a => ({ key: a.key, x: a.x, z: a.z, size: spec(a.key).size ?? 1, shown: a.fig.g.visible, head: spec(a.key).head })) },
   }
 }

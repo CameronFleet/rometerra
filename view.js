@@ -907,8 +907,10 @@ export function* createView(canvas, state) {
     probeLens.view = camera.view ? { ...camera.view } : null
     probeLens.updateProjectionMatrix()
     const head = (q) => ({ x: q.x, y: feetAt(q.x, q.z) + 1.85, z: q.z })
+    // (A giant's face is half a metre higher, and his helmet reaches further.)
+    const tall = (q, h) => (q.head ? { x: h.x, y: feetAt(q.x, q.z) + 1.68 * (q.size ?? 1) + 0.17, z: h.z, top: q.head[0] - 1.68 * (q.size ?? 1) - 0.17, side: q.head[1] } : h)
     const a = head(p),
-      b = head(duo.spot)
+      b = tall(duo.spot, head(duo.spot))
     aimTalk(a, b)
     const others = around(duo.at).filter((q) => Math.hypot(q.x - duo.spot.x, q.z - duo.spot.z) > 0.3)
     const project = (q) => {
@@ -948,7 +950,7 @@ export function* createView(canvas, state) {
       free.h -= 24 // (the next line may be a row longer)
       if (!roomWalls.has(o)) roomWalls.set(o, solids(cameraBoxes(o, o), () => 0))
       if (!leafy.has(o)) leafy.set(o, o.plan?.leaves ? solids(cameraBoxes({ ...o, boxes: o.plan.leaves }, o), () => 0) : null)
-      const stands = (q) => ({ x: q.x, z: q.z, y: feetAt(q.x, q.z), size: q.size ?? 1 }), him = { ...stands(p), hero: true }, speaker = stands(who)
+      const stands = (q) => ({ x: q.x, z: q.z, y: feetAt(q.x, q.z), size: q.size ?? 1, head: q.head }), him = { ...stands(p), hero: true }, speaker = stands(who)
       const all = [him, speaker, ...around('story').filter((q) => Math.hypot(q.x - who.x, q.z - who.z) > 0.3).map(stands)]
       const rest = parlour.names.filter((n) => n !== 'Lucius' && n !== parlour.ask).map((n) => castNow('story', n)).filter((q) => q && Math.hypot(q.x - p.x, q.z - p.z) < 12).map((q) => all.find((a) => Math.hypot(a.x - q.x, a.z - q.z) < 0.31)).filter((a, i, l) => a && a !== speaker && l.indexOf(a) === i)
       const view = poser(roomLens, free, W, H), see = judge({ o, walls: roomWalls.get(o), leaves: leafy.get(o), things: solids(story?.props ?? []), blockers, all }), lens = parlour.lens
@@ -958,7 +960,7 @@ export function* createView(canvas, state) {
         roomLens.position.copy(lens.pos)
         roomLens.quaternion.copy(lens.quat)
         roomLens.updateMatrixWorld(true)
-        if (fits(view.at(see.face(speaker))) && see.seen(lens.pos, speaker)) return void (parlour.ask = null)
+        if (fits(view.at(see.face(speaker)), 0, speaker) && see.seen(lens.pos, speaker)) return void (parlour.ask = null)
       }
       const from = camera.position.clone()
       parlour.job = { view, from, steps: roomShot({ people: [him, speaker, ...rest], from, view, see }) }
