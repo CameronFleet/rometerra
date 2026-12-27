@@ -30,7 +30,7 @@ import { shopLight, before } from './room-kit.js'
 import { updateGreats, greatsReady, roomsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
 relief()
 import * as T from 'three'
-import { reachIn, poser, judge, inside as fits, ROOM, along as between, roomShot } from './room-shot.js'
+import { reachIn, poser, judge, inside as fits, ROOM, turnedAway, along as between, roomShot } from './room-shot.js'
 import { brokenShaders, readiness } from './ready.js'
 import { firstLook, letGo, shadersBuilt, wanted } from './first-look.js'
 import { figureKinds, tableaux, vaults, citySteps, person, purse, spot, boats, balneum } from './art.js'
@@ -1004,7 +1004,8 @@ export function* createView(canvas, state) {
     probeLens.position.copy(duo.eye)
     probeLens.quaternion.copy(duo.quat)
     probeLens.updateMatrixWorld(true)
-    if (faceSeen(probeLens, duo.eye, spot, p, duo.at)) return
+    // (Of somebody far off only the place counts: the picture of two does not ask which way he looks.)
+    if (faceSeen(probeLens, duo.eye, spot, p, duo.at) && turnedAway(duo.eye, { x: spot.x, z: spot.z }, p) <= ROOM.behind) return
     duo.spot = spot
     duo.key = null
   }

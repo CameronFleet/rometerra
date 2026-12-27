@@ -8,6 +8,7 @@ import { within } from './great.js'
 export const ROOM = {
   ups: [0.2, 0.32, 0.46, 0.64], // how steeply it looks down
   turned: 1.4, // how far from straight ahead of a speaker, who looks at Lucius: at 80 degrees every face of the game still shows an eye and the mouth
+  behind: 1.745, // out of doors a picture that stands may go as far as 100 degrees: an eye still shows, and no talk turns for less
   turns: 24, // directions round them
   near: 2.7, // metres from any head
   far: 11, // no further from who speaks: a face 26 pixels high at least on a phone (storyrun's own measure)
@@ -81,6 +82,13 @@ export function poser(lens, free, W, H) {
   }
 }
 
+// How far off his front the lens stands: 0 full face, PI the back of his head. They turn to Lucius within 7 m of him (stories/street.js);
+// whoever is further off looks where his yaw says, and without one nothing is known of him. Out of doors too (view.js lookRound).
+export function turnedAway(eye, q, hero) {
+  const far = Math.hypot(hero.x - q.x, hero.z - q.z) >= 7
+  if (far && q.yaw === undefined) return 0
+  return Math.abs(wrap(Math.atan2(eye.x - q.x, eye.z - q.z) - (far ? q.yaw : Math.atan2(hero.x - q.x, hero.z - q.z))))
+}
 // Everything a place is judged by. o: the building; walls, leaves, things: solids of its own, and of the story; blockers: the houses round it.
 // all: everybody who stands about, { x, z, y: the floor, size?, hero? }, Lucius among them.
 export function judge({ o, walls, leaves, things, blockers, all }) {
@@ -109,7 +117,7 @@ export function judge({ o, walls, leaves, things, blockers, all }) {
   const clear = (eye) => !all.some((q) => Math.hypot(q.x - eye.x, q.z - eye.z) < (q.head && q.size > 1.2 ? 2.4 * q.size : 1.4) && eye.y < q.y + (q.head?.[0] ?? HEAD.top * (q.size ?? 1)) + 0.7)
   // How far off his front the lens stands. (They all turn to Lucius; whoever is far off, or on his way, looks where he looks.)
   const hero = all.find((q) => q.hero)
-  const turned = (eye, q) => (q.hero || !hero ? 0 : Math.abs(wrap(Math.atan2(eye.x - q.x, eye.z - q.z) - (q.yaw !== undefined && Math.hypot(hero.x - q.x, hero.z - q.z) > 7 ? q.yaw : Math.atan2(hero.x - q.x, hero.z - q.z)))))
+  const turned = (eye, q) => (q.hero || !hero ? 0 : turnedAway(eye, q, hero))
   // Only the building itself, its roofs too.
   function bare(a, b) {
     if (crosses(walls, a, b, 0.15) || crosses(blockers, a, b, 0.15)) return false
