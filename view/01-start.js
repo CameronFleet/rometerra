@@ -24,6 +24,7 @@ import * as gateway from './home-gate.js'
 import { showHomeGate } from './home-gate-view.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
 import { chipLost } from './town-batch.js'
+import { ledger } from './put-down.js'
 import { updateHills, hillsState, groundTop, bareGround, gardenFloor, railing } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds, openTo } from './landmark-view.js'
 import { senators } from './senate.js'
@@ -147,6 +148,8 @@ export function* createView(canvas, state) {
   if (unseen) document.body.classList.add('unseen')
   const phone = innerWidth < 720
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
+  const takeBack = globalThis.verse && ledger(renderer.getContext()) // (put-down.js)
+  if (takeBack && globalThis.rome) globalThis.rome.end = takeBack // (closed while it is still loading; main.js has the whole of it)
   // (Off here too for measuring: window.__romeShaderReports = false, set before the game starts.)
   renderer.debug.checkShaderErrors = globalThis.__romeShaderReports !== false && /^(127\.0\.0\.1|localhost)$/.test(location.hostname) // (it asks for four reports on each new shader, and Chrome waits for each)
   renderer.localClippingEnabled = true

@@ -94,6 +94,7 @@
       yield* firstLook({ renderer, scene, camera: skyward, list, shaders: warm.ask(scene, skyward), tell: (k) => globalThis.rome && (rome.made = k) })
     },
     shadersBuilt: () => shadersBuilt(renderer),
+    takeBack: () => takeBack?.(), // (main.js end)
     homeGate(open) { showHomeGate(open), (renderer.shadowMap.needsUpdate = true) },
     add, // M3: (object, position?) into the world there, or the present one; never view.scene.add
     rootAt, // M3: (position?) -> that world's root group, or null while it is not built
