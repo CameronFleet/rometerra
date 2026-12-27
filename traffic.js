@@ -131,11 +131,10 @@ export function* networkSteps({ sections = viae, step = 1, check = open } = {}) 
       let cur = null
       const clear = type === 'wheeled' ? 1.1 : 0
       const flush = () => {
-        // (Half a million points, kept without the spare room a growing list has. The places to the last digit: a hair off, and
+        // (Half a million points, kept without the spare room a growing list has. All to the last digit: a hair off, and
         // one on the border of two metres of ground is on the closed one.)
         if (cur && cur.xs.length * step >= (type === 'foot' ? 10 : 22)) {
-          for (const k of ['xs', 'zs']) cur[k] = Float64Array.from(cur[k])
-          for (const k of ['hx', 'hz']) cur[k] = Float32Array.from(cur[k])
+          for (const k of ['xs', 'zs', 'hx', 'hz']) cur[k] = Float64Array.from(cur[k])
           runs.push(cur)
         }
         cur = null
