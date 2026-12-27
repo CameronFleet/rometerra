@@ -72,6 +72,9 @@ if (live === 2) {
     files.set('stream-baked/' + f, packed)
   }
 }
+// WebKit keeps a script's text as long as the page is open, and all of it at two bytes a letter once one letter in it is not Latin
+// (one curly apostrophe in the plan's 1.8 MB). Written as an escape it says the same.
+for (const f of ['city-data.js', 'node_modules/three/build/three.core.js']) if (files.has(f)) files.set(f, Buffer.from(files.get(f).toString().replace(/[^\0-\xff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))))
 // The sunrise (sunrise.js) has a list of what there is to fetch (true figures, counted here) and its pictures in it. SUNRISE=0: a build without it.
 const SUN = '    <script async fetchpriority="high" src="sunrise.js"></script>\n', sun = process.env.SUNRISE !== '0'
 if (!files.get('index.html').toString().includes(SUN)) throw Error('index.html is not as build.js expects: ' + SUN)
