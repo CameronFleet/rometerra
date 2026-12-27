@@ -68,6 +68,8 @@
     // After a jump: true once the place is fit to be seen (stream.js, or laying.js alone).
     approach: (at, ms = 10) => !!region || (stream ? stream.approach(at, ms) : plainly(at, ms)),
     furnished: (at) => !!region || roomsReady(at), // (asked while frames are drawn, under a card)
+    // The yards and trees of the open ground may be made now (stream.js).
+    plant: () => stream?.hire(),
     // The ground in sight, laid as part of loading: in steps, and without waiting for what is still being fetched.
     *settle(at) {
       if (region) return
