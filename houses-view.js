@@ -5,6 +5,7 @@ import * as T from 'three'
 import { homes, bridges, words, models, shrineHouses, props, washing } from './houses.js'
 import { plan, take, near as fetchNear } from './house-kit.js'
 import { passing } from './put-down.js'
+import { oneByOne } from './packed.js'
 import { room } from './town-mesh.js'
 import { Town, Entry } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
@@ -258,12 +259,12 @@ export function updateHouses(camera, now, dt, lamp, inside, still, haze = 400) {
   if (!town) return
   // The near versions are sent for in the game's first frames, and again if that failed.
   waiting ??= setTimeout(() =>
-    fetchNear()
+    oneByOne(() => fetchNear()
       .then((m) => {
         const packed = m.take()
         if (packed) town.fill('near', packed)
       })
-      .catch(() => setTimeout(() => (waiting = null), 20000)), 250)
+      .catch(() => setTimeout(() => (waiting = null), 20000))), 900)
   if (within && within.shop !== inside) enter(within, false) // (also when he is suddenly far away)
   near.length = 0
   town.out = Math.min(haze, sight.out)
