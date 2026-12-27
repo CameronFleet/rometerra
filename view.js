@@ -6,7 +6,8 @@ import { lighting } from './lighting.js'
 import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
 import { sight, reachOf } from './detail.js'
-import { solids, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults, LOOK, lookUp, lowBoom, contains, slab, HEAD, hides } from './boom.js'
+import { atOnce } from './turns.js'
+import { solids, solidSteps, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults, LOOK, lookUp, lowBoom, contains, slab, HEAD, hides } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
@@ -40,7 +41,7 @@ import { yardCells } from './yards.js'
 import { shrines } from './monuments.js'
 import { toLocal } from './streetplan.js'
 import { stallOpen } from './city-mood.js'
-import { pavingSteps as pave, frontsOf, basesOf } from './paving.js'
+import { pavingSteps as pave, frontSteps, baseSteps } from './paving.js'
 import { packSteps } from './pack.js'
 import { kit } from './art.js'
 import { createStream } from './stream.js'
@@ -192,9 +193,9 @@ export function* createView(canvas, state) {
   for (const list of [yardCells, vacated, landmarkCells]) list.clear() // the trees are planted: nothing asks again
   // Round 14: paved, named Roman streets and the traffic on them.
   // (On the bigger map the footway is carried to the house fronts.)
-  const fronts = PLAN ? frontsOf(homes) : []
+  const fronts = PLAN ? yield* frontSteps(homes) : []
   yield
-  const roadway = yield* pave(rome, { fronts, bases: PLAN ? basesOf(homes) : [], anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
+  const roadway = yield* pave(rome, { fronts, bases: PLAN ? yield* baseSteps(homes) : [], anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) })
   yield 'pause'
   const flow = yield* trafficSteps(rome, { phone })
   yield
@@ -308,18 +309,23 @@ export function* createView(canvas, state) {
     return { x: o.x, z: o.z, w, d, yaw, h: o.h + rise, ref: o }
   }
   const isBuilding = (o) => o.door || o.shell || o.k === 'theatre' || o.k === 'stage'
-  const blockersOf = (cut) => solids(
-    [...tallProps, ...[...cut, ...(cut.houses?.all || [])].filter(
+  const blockersOf = (cut) => atOnce(blockerSteps(cut))
+  function* blockerSteps(cut) {
+    const list = [...cut, ...(cut.houses?.all || [])].filter(
       (o) =>
         (isBuilding(o) && !o.indoor) || o.landmark ||
         (!o.indoor && o.h >= 2.5 && o.w >= 3 && o.d >= 3 && Math.max(o.w, o.d) < 140 && sites[o.k]?.type !== 'land' &&
           !['stall', 'pot', 'cypress', 'crates', 'standard', 'pine', 'bollard', 'sign'].includes(o.k)),
-    ).flatMap(footprint)],
-    elevation,
-  )
+    ), boxes = [...tallProps]
+    for (let i = 0; i < list.length; i++) {
+      if (i % 500 === 499) yield 'pause'
+      boxes.push(...[footprint(list[i])].flat())
+    }
+    return yield* solidSteps(boxes, elevation)
+  }
   // Everything the camera box test knows about fades the same way (round 14): by line of sight only.
   yield 'pause'
-  let blockers = blockersOf(cut),
+  let blockers = yield* blockerSteps(cut),
     blockerRefs = new Set(blockers.boxes.map((b) => b.ref))
   // The ceilings of the great buildings, as low boxes: seen from the street the lens may not stand in a vault, nor look at him
   // through one that nothing fades. (Indoors, where he stands under it, the ceiling has a rule of its own: indoorEye.)
