@@ -10,7 +10,7 @@ function flood() {
   return seen
 }
 const before = flood(), { small, inSmall, smallCells } = await import('../small-gardens.js'), after = flood()
-const { clearings } = await import('../clearings.js'), { shrines } = await import('../compita.js'), { plan } = await import('../gardens-far.js'), { fresh, restore } = await import('../game.js'), { saveFile } = await import('../mapsave.js'), { publicFiles } = await import('../files.js')
+const { clearings } = await import('../clearings.js'), { shrines } = await import('../compita.js'), { plan } = await import('../models/gardens-far.js'), { fresh, restore } = await import('../game.js'), { saveFile } = await import('../mapsave.js'), { publicFiles } = await import('../files.js')
 const out = (o, u, v) => ({ x: o.x + u * o.c + v * o.s, z: o.z - u * o.s + v * o.c }), whole = (q) => ({ x: Math.round(q.x), z: Math.round(q.z) })
 test('a few dozen at most, each light', () => {
   assert.ok(small.length >= 20 && small.length <= 36, small.length + '')

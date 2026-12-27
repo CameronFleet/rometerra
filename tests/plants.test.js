@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { plan } from '../hills-far.js'
+import { plan } from '../models/hills-far.js'
 import { sprout, SPROUTS } from '../sprouts.js'
 import { publicFiles } from '../files.js'
 import { execFileSync } from 'node:child_process'

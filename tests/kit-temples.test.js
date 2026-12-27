@@ -11,7 +11,7 @@ const before = new Map(), key = (x, z) => x + ',' + z
 for (let x = -700; x <= 900; x++) for (let z = -800; z <= 1300; z++) if (walkable(x, z)) before.set(key(x, z), 1)
 const { city } = await import('../art.js')
 const { TEMPLES, LARGE, OPEN, partsOf } = await import('../kit-temples.js')
-const { plan } = await import('../kit-temples-far.js')
+const { plan } = await import('../models/kit-temples-far.js')
 const { shrines } = await import('../monuments.js')
 const { things } = await import('../marks.js')
 const scene = new T.Scene(), out = city(scene)

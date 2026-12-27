@@ -2,7 +2,7 @@ import * as T from 'three'
 import { paintTele, teleProgress, dropTele } from '../../../boss.js'
 import { actor, batches, free, group } from '../props.js'
 import { inShape } from '../../../foes.js'
-import { far } from '../../../great-far.js'
+import { far } from '../../../models/great-far.js'
 import { unpack } from '../../../landmark-view.js'
 
 function purse(p) {

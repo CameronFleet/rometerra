@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 process.env.ROME_MAP = '2'
 const { great, within, without, greatAt } = await import('../great.js')
 const { walkable, route, sites } = await import('../world.js')
-const { far } = await import('../great-far.js')
+const { far } = await import('../models/great-far.js')
 const { fresh, restore } = await import('../game.js')
 const { saveFile } = await import('../mapsave.js')
 const o = great.diocletian
@@ -29,7 +29,7 @@ test('its name stands at the great gate, and the way there ends inside', () => {
   assert.ok(greatAt(end.x, end.z) === o && o.room(...within(o, end.x, end.z)))
 })
 test('wherever he stands, less than 80,000 triangles are there to draw', async () => {
-  const count = async (k) => { const t = await readFile(new URL(`../great-diocletian-${k}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12; return JSON.parse(t.slice(a, t.indexOf('\n', a))).reduce((n, p) => n + p.count / 3, 0) }
+  const count = async (k) => { const t = await readFile(new URL(`../models/great-diocletian-${k}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12; return JSON.parse(t.slice(a, t.indexOf('\n', a))).reduce((n, p) => n + p.count / 3, 0) }
   const names = [...new Set([...Object.keys(o.draw), ...o.inners])], full = Object.fromEntries(await Promise.all(names.map(async (k) => [k, await count(k)]))), low = Object.fromEntries(Object.entries(far.diocletian.far).map(([k, l]) => [k, l.reduce((n, p) => n + p.count / 3, 0)]))
   let most = 0, at = null
   for (let u = -150; u <= 150; u += 2) for (let v = -150; v <= 150; v += 2) { const n = names.reduce((s, k) => s + (o.sees(k, u, v) ? full[k] : low[k] || 0), 0); if (n > most) (most = n), (at = [u, v]) }

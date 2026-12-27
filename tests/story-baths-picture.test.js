@@ -27,7 +27,7 @@ const big=group(city,house.x,large?house.base:.09,house.z)
 big.rotation.y=house.yaw
 if (large) {
   for (const name of ['pool','yards','cold','block']) {
-    const {take}=await import('../great-caracalla-'+name+'.js')
+    const {take}=await import('../models/great-caracalla-'+name+'.js')
     for (const m of take()) {
       const mesh=new T.Mesh(unpack(m),new T.MeshStandardMaterial({vertexColors:true}))
       mesh.position.fromArray(m.mid)

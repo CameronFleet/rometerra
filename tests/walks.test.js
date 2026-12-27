@@ -75,7 +75,7 @@ test('Minucius: every citizen gets his sack and brings it to the cart, in turn, 
   console.log({ close, jump, when, got: got.size }); assert.ok(got.size === 5 && close > 0.6 && jump < 0.9, [got.size, close, jump, when] + '')
 })
 test('Livia’s vine is bare in January: every leaf and grape goes, stems, trellis and gable stay', async () => {
-  const { plan } = await import('../kit-porticoes-far.js'), near = (await import('../kit-porticoes-near.js')).take(), { room } = await import('../town-mesh.js'), { bare } = await import('../shop-yards.js')
+  const { plan } = await import('../models/kit-porticoes-far.js'), near = (await import('../models/kit-porticoes-near.js')).take(), { room } = await import('../town-mesh.js'), { bare } = await import('../shop-yards.js')
   const kit = room(plan); kit.fill('mid', near.mid); kit.fill('near', near.near)
   const left = (id, v, only = () => true) => { const [a, n] = kit.models[id][v]; let k = 0; for (let i = a; i < a + n; i += 3) if (kit.index[i] !== kit.index[i + 1] && only(kit.index[i] * 4)) k++; return k }
   const green = (o) => kit.tint[o + 1] > kit.tint[o] + 6 && kit.tint[o + 1] > kit.tint[o + 2] + 12, was = left('port-vine', 'near'), gate = left('port-livia-gate', 'near')

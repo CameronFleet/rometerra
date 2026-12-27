@@ -127,7 +127,7 @@ for (const [id, m] of Object.entries(near)) {
   const { pos, normal } = bake(T, far[id](T), { cell: 0.5 })
   distant[id] = pack(borrow({ pos, normal }, full, id === 'tabularium' ? 0.9 : 0.55), id + ' far')
   const packed = pack(full, id + ' near')
-  writeFileSync(root + 'landmark-near-' + id + '.js', head + 'let model = ' + JSON.stringify(packed) + '\n// Handed over once, so the text is not kept beside the arrays made from it.\nexport const take = () => {\n  const m = model\n  model = null\n  return m\n}\n')
+  writeFileSync(root + 'models/landmark-near-' + id + '.js', head + 'let model = ' + JSON.stringify(packed) + '\n// Handed over once, so the text is not kept beside the arrays made from it.\nexport const take = () => {\n  const m = model\n  model = null\n  return m\n}\n')
   if (process.argv.includes('--info')) console.log(JSON.stringify({ halos: full.halos, haloSize: full.haloSize, panel: full.panel }))
 }
-writeFileSync(root + 'landmark-far.js', head + 'export const far = ' + JSON.stringify(distant) + '\n')
+writeFileSync(root + 'models/landmark-far.js', head + 'export const far = ' + JSON.stringify(distant) + '\n')

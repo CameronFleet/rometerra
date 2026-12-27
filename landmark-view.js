@@ -5,7 +5,7 @@
 import { modelOf } from './packed.js'
 import * as T from 'three'
 import { landmarks, inside, boxes, SHADE, GLOW } from './landmarks.js'
-import { far } from './landmark-far.js'
+import { far } from './models/landmark-far.js'
 import { posts } from './boom.js'
 import { sight, brim } from './detail.js'
 const fetchers = {

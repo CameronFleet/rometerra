@@ -135,7 +135,7 @@ const opens = (paved) => Object.entries(OPEN).flatMap(([id, polys]) => (paved.so
 function data() {
   if (!globalThis.ROME_PLAN && typeof process !== 'undefined') {
     const { readFileSync } = process.getBuiltinModule('node:fs')
-    new Function(readFileSync(new URL('./city-data.js', import.meta.url), 'utf8'))()
+    new Function(readFileSync(new URL('./models/city-data.js', import.meta.url), 'utf8'))()
   }
   if (!globalThis.ROME_PLAN) throw new Error('city-data.js is missing: map 2 needs its plan')
   return globalThis.ROME_PLAN

@@ -22,7 +22,7 @@ const OUT = ['aurea']
 const STANDS = ['workshop/row'] // (houses.js has a stand-in of its own)
 // House types that are not baked yet: what stood there before, or the plain row for the new street rows; the few large ones
 // wait, their lots empty. (Goes quiet by itself as each arrives in city-houses.js.)
-await import('../../city-houses.js')
+await import('../../models/city-houses.js')
 const baked = (m) => !!globalThis.ROME_HOUSES.plan[m] || !!globalThis.ROME_HOUSES.plan[m.split('/')[1]]
 // (stand-ins.json: what each stood as before plan v3.4, from its changes.json.)
 const before = new Map(Object.entries(JSON.parse(await readFile(join(root, 'tools/new-city/stand-ins.json'), 'utf8')))), waits = {}
@@ -424,7 +424,7 @@ async function write(keep, ground, sunk) {
     planting: planting.filter((q) => q.closed).map(({ id, kind, poly, holes }) => ({ id, kind, poly, ...(holes?.length ? { holes } : {}) })),
   }
   const text = '// Written by tools/new-city/convert.mjs from plan ' + meta.version + '. Do not change by hand.\nglobalThis.ROME_PLAN = ' + JSON.stringify(data) + '\n'
-  await writeFile(join(root, 'city-data.js'), text)
+  await writeFile(join(root, 'models/city-data.js'), text)
   return text.length
 }
 const check = (...more) => JSON.parse(execFileSync(process.execPath, [join(root, 'tools/new-city/check.mjs'), dir, '--json', ...more], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] }).toString().split('\n').findLast((l) => l.startsWith('{')))

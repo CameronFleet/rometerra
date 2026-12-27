@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 process.env.ROME_MAP = '2'
 const { great, within, without } = await import('../great.js')
 const { walkable, route, nearest, objects } = await import('../world.js')
-const { far } = await import('../great-far.js')
+const { far } = await import('../models/great-far.js')
 const { fresh, restore } = await import('../game.js')
 const { saveFile } = await import('../mapsave.js')
 const { PLAN } = await import('../city-plan.js')
@@ -61,6 +61,6 @@ test('a save made anywhere on its lot comes out on free ground close by', () => 
 })
 test('it is light: 12,000 triangles near, 900 far', async () => {
   let n = 0
-  for (const k of Object.keys(o.draw)) { const t = await readFile(new URL(`../great-villa-${k}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12; n += JSON.parse(t.slice(a, t.indexOf('\n', a))).reduce((q, p) => q + p.count / 3, 0) }
+  for (const k of Object.keys(o.draw)) { const t = await readFile(new URL(`../models/great-villa-${k}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12; n += JSON.parse(t.slice(a, t.indexOf('\n', a))).reduce((q, p) => q + p.count / 3, 0) }
   assert.ok(n <= 12000 && Object.values(far.villa.far).flat().reduce((q, p) => q + p.count / 3, 0) <= 900, n)
 })

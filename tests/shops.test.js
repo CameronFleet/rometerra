@@ -10,7 +10,7 @@ const run = (w, secs, each, about, dt = 1 / 20) => { for (let t = 0; t < secs; t
 const lot = (id) => living.find((l) => l.id === id), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 
 test('the still figures and the moving parts are taken out of the pieces, and little else', async () => {
-  const { plan } = await import('../kit-farms-far.js'), near = (await import('../kit-farms-near.js')).take(), { room } = await import('../town-mesh.js')
+  const { plan } = await import('../models/kit-farms-far.js'), near = (await import('../models/kit-farms-near.js')).take(), { room } = await import('../town-mesh.js')
   const kit = room(plan)
   kit.fill('mid', near.mid); kit.fill('near', near.near)
   const gone = carve(kit)

@@ -64,7 +64,7 @@ const cut = splitter((x, z) => (streetLines.nearestPoint(x, z, 18)?.d ?? 99) < 1
 // Walls, cliffs, stairs and plants: the kit's middle versions, where they stand. (A stair over a street is where the one
 // begins on the end of the other.)
 const { stairThings, wallThings, plantThings, depthAt, CLIFF_DEEP } = await import('../../hill-kit.js')
-const { plan, take } = await import('../../hills-far.js'), { room } = await import('../../town-mesh.js')
+const { plan, take } = await import('../../models/hills-far.js'), { room } = await import('../../town-mesh.js')
 const kit = room(plan), what = new Map()
 { const q = take(); kit.fill('far', q.far); kit.fill('mid', q.mid) }
 const set = { walls: wallThings(), stairs: stairThings(), plants: plantThings() }

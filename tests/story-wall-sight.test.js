@@ -38,7 +38,7 @@ async function buildings() {
   arena.position.set(o.x,o.base,o.z)
   arena.rotation.y=o.yaw
   for (const key of ['inside','outside']) {
-    const {take}=await import('../great-colosseum-'+key+'.js')
+    const {take}=await import('../models/great-colosseum-'+key+'.js')
     for (const part of take()) {
       const mesh=new T.Mesh(unpack(part))
       mesh.position.fromArray(part.mid)
@@ -51,7 +51,7 @@ async function buildings() {
   arena.updateMatrixWorld(true)
   for (const [id,set] of [['ludus','arenas'],['eastshields','farms']]) {
     const kit=await import('../kit-'+set+'.js')
-    const {plan}=await import('../kit-'+set+'-far.js')
+    const {plan}=await import('../models/kit-'+set+'-far.js')
     const {default:models}=await import('../tools/street/models/kit-'+set+'.js')
     const lot=objects.find(o=>o.kind===id)
     for(const piece of kit.places([{...lot,id,w:lot.width,d:lot.depth}])) {

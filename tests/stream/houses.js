@@ -14,7 +14,7 @@ for (const mode of (process.env.MODES || 'merged,simple').split(',')) {
   await page.goto(base + '/probe.html')
   const own = started(old)
   const t = await page.evaluate(async ([plots, mode]) => {
-    const T = await import('three'), { Town } = await import('./town-batch.js'), { room } = await import('./town-mesh.js'), { plan, take } = await import('./houses-far.js'), L = await import('./landscape.js')
+    const T = await import('three'), { Town } = await import('./town-batch.js'), { room } = await import('./town-mesh.js'), { plan, take } = await import('./models/houses-far.js'), L = await import('./landscape.js')
     L.relief()
     const t0 = performance.now()
     const r = new T.WebGLRenderer({ canvas: c, antialias: true }); r.setPixelRatio(1.45); r.setSize(innerWidth, innerHeight, false)

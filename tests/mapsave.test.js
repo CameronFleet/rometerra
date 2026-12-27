@@ -75,7 +75,7 @@ test('this file is on map 2, which has a slot of its own until it is live', () =
 })
 test('the frozen buildings are those of the last build of map 1 (tools/freeze-map1.mjs)', () => {
   const now = execFileSync(process.execPath, ['tools/freeze-map1.mjs'], { cwd: root, env: { ...process.env, ROME_MAP: '1' }, encoding: 'utf8' })
-  assert.equal(readFileSync(join(root, 'map-1.js'), 'utf8') === now, true, 'run tools/freeze-map1.mjs again')
+  assert.equal(readFileSync(join(root, 'models/map-1.js'), 'utf8') === now, true, 'run tools/freeze-map1.mjs again')
 })
 test('a map 1 save opens on map 2: open ground, the same side of the river and walls, near where it was', () => {
   const m3 = builds['5c060b5']

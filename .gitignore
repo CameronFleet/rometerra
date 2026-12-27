@@ -8,3 +8,7 @@ node_modules/
 dist/
 stream-baked/
 dist-test/
+# put together from main/, view/ and art/ (tools/source.js)
+/main.js
+/view.js
+/art.js

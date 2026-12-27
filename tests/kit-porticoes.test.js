@@ -9,7 +9,7 @@ const T = await import('three')
 const { city } = await import('../art.js')
 const { objects, walkable } = await import('../world.js')
 const { elevation } = await import('../geography.js')
-const { plan } = await import('../kit-porticoes-far.js')
+const { plan } = await import('../models/kit-porticoes-far.js')
 const { takes, places, people, OFF } = await import('../kit-porticoes.js')
 const { bench } = await import('../tools/street/kit/parts.js')
 const { default: models } = await import('../tools/street/models/kit-porticoes.js')
@@ -77,7 +77,7 @@ test('triangles: near at most 13,300 for a whole building, 3,500 in the middle a
   }
 })
 test('the kit is light, and the page may fetch it', () => {
-  const size = (q) => gzipSync(readFileSync(new URL(`../kit-porticoes-${q}.js`, import.meta.url))).length
+  const size = (q) => gzipSync(readFileSync(new URL(`../models/kit-porticoes-${q}.js`, import.meta.url))).length
   assert.ok(size('far') < 40960 && size('far') + size('near') < 1e6, `${size('far')}, ${size('near')}`)
   for (const q of ['', '-far', '-near']) assert.ok(publicFiles.has(`kit-porticoes${q}.js`), q)
 })

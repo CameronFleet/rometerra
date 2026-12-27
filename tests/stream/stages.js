@@ -16,7 +16,7 @@ if (process.env.PART !== 'game') {
   const own = started(old)
   const say = async (n, t) => { await page.requestGC(); await wait(1500); const a = processes(own); await page.requestGC(); await wait(1000); console.log(n.padEnd(30), 'ms', Math.round(t), 'page', processes(own).page, '(before settling', a.page + ')') }
   await say('blank', 0)
-  for (const m of ['three', './geography.js', './world.js', './viae.js', './junctions.js', './yards.js', './landscape.js', './houses-far.js', './art.js']) {
+  for (const m of ['three', './geography.js', './world.js', './viae.js', './junctions.js', './yards.js', './landscape.js', './models/houses-far.js', './art.js']) {
     const t = await page.evaluate(async (m) => { const a = performance.now(); (window.mods ??= {})[m] = await import(m); return performance.now() - a }, m)
     await say(m, t)
   }

@@ -6,7 +6,7 @@ import { great } from '../../../../great.js'
 
 const root = new URL('../../../../',import.meta.url)
 export function piece(name) {
-  const text = readFileSync(new URL('great-'+name+'.js',root),'utf8'), at = text.indexOf('\nlet parts = ')+13
+  const text = readFileSync(new URL('models/great-'+name+'.js',root),'utf8'), at = text.indexOf('\nlet parts = ')+13
   return JSON.parse(text.slice(at,text.indexOf('\n',at))).map(m=>{
     const n = m.corners, bytes = Buffer.from(m.data,'base64'), pos = new Float32Array(n*3), tint = new Float32Array(n*3), index = []
     let o = 0

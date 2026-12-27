@@ -223,13 +223,13 @@ if (!only) {
   const far = head + 'export const plan = ' + JSON.stringify(plan) + '\n' + once('kit', { far: data.far, mid: data.mid }), near = head + once('kit', data.near)
   if (kit) {
     const start = head + 'export const plan = ' + JSON.stringify(plan) + '\n' + once('kit', { far: data.far }), later = head + once('kit', { mid: data.mid, near: data.near })
-    writeFileSync(root + `kit-${kit}-far.js`, start), writeFileSync(root + `kit-${kit}-near.js`, later)
+    writeFileSync(root + `models/kit-${kit}-far.js`, start), writeFileSync(root + `models/kit-${kit}-near.js`, later)
     console.log(`kit ${kit}: at the start ${(start.length / 1024).toFixed(0)} KB, later ${(later.length / 1024).toFixed(0)} KB`)
     process.exit()
   }
   if (city) // (a plain script, as city-data.js is: only the bigger map fetches it)
-    writeFileSync(root + 'city-houses.js', head + 'globalThis.ROME_HOUSES = ' + JSON.stringify({ plan, kit: { far: data.far, mid: data.mid } }) + '\n')
-  else writeFileSync(root + into + '-far.js', far)
-  writeFileSync(root + into + '-near.js', near)
+    writeFileSync(root + 'models/city-houses.js', head + 'globalThis.ROME_HOUSES = ' + JSON.stringify({ plan, kit: { far: data.far, mid: data.mid } }) + '\n')
+  else writeFileSync(root + 'models/' + into + '-far.js', far)
+  writeFileSync(root + 'models/' + into + '-near.js', near)
   console.log(into + '-far.js', (far.length / 1048576).toFixed(2), 'MB  near', (near.length / 1048576).toFixed(2), 'MB')
 }

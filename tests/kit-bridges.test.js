@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
 const { places, about, crossings } = await import('../kit-bridges.js')
-const { plan } = await import('../kit-bridges-far.js')
+const { plan } = await import('../models/kit-bridges-far.js')
 const { decks, bridgeNames, elevation } = await import('../geography.js')
 const { route, nearest } = await import('../world.js')
 const { roadwayAt } = await import('../viae.js')

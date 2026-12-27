@@ -18,7 +18,7 @@ export function packed(o) {
 }
 if (process.argv[1]?.endsWith('bake-cells.mjs')) {
   const lines = greats.map((o) => `  '${o.id}': [${JSON.stringify(planOf(o))}, '${packed(o)}'],`)
-  writeFileSync(new URL('../great-cells.js', import.meta.url), `// Made by tools/bake-cells.mjs. Do not edit.\n// Each great building's closed cells: what of its plan they belong to, then the cells.\nexport const CELLS = {\n${lines.join('\n')}\n}\n`)
+  writeFileSync(new URL('../models/great-cells.js', import.meta.url), `// Made by tools/bake-cells.mjs. Do not edit.\n// Each great building's closed cells: what of its plan they belong to, then the cells.\nexport const CELLS = {\n${lines.join('\n')}\n}\n`)
   console.log(greats.length + ' buildings')
   process.exit(0)
 }

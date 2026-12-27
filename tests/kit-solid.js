@@ -7,7 +7,7 @@ const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width
 globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
 export async function solid(name, tall = 2.1) {
   const T = await import('three'), { city, archSites } = await import('../art.js'), { objects, walkable } = await import('../world.js'), { shrines } = await import('../monuments.js'), { elevation } = await import('../geography.js'), { room } = await import('../town-mesh.js')
-  const table = await import(`../kit-${name}.js`), farFile = await import(`../kit-${name}-far.js`), near = (await import(`../kit-${name}-near.js`)).take(), far = farFile.take(), kit = room(farFile.plan)
+  const table = await import(`../kit-${name}.js`), farFile = await import(`../models/kit-${name}-far.js`), near = (await import(`../models/kit-${name}-near.js`)).take(), far = farFile.take(), kit = room(farFile.plan)
   kit.fill('far', far.far), kit.fill('mid', near.mid), kit.fill('near', near.near)
   const out = city(new T.Scene()), ids = Object.keys(table.on), of = (id) => archSites.get(id) || objects.find((o) => o.kind === id) || shrines.find((o) => o.id === id)
   const places = table.places(ids.map((id) => { const o = of(id); return { id, x: o.x, z: o.z, yaw: o.yaw || 0 } })), spot = (o, x, z) => { const c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0); return [o.x + x * c + z * s, o.z - x * s + z * c] }

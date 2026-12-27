@@ -74,13 +74,13 @@ if (F.places.curia) test('the Curia: they rise, cross over and come back, never 
     let t = 0; while (g.phase !== 'count' && t < 60) w.step(0.05, {}), (t += 0.05)
     assert.ok(t < 32, wait + ': ' + t); run(w, 12); assert.equal(g.phase, 'count'); g.done = true; run(w, 0.2); assert.equal(g.phase, 'back')
   }
-  const crowd = JSON.parse(readFileSync(new URL('../great-curia-crowd.js', import.meta.url), 'utf8').split('let all = ')[1].split('\n')[0]).people.map(([x, y, z]) => ({ x, y, z })), left = crowd.filter((p) => !great.curia.vacant(p))
+  const crowd = JSON.parse(readFileSync(new URL('../models/great-curia-crowd.js', import.meta.url), 'utf8').split('let all = ')[1].split('\n')[0]).people.map(([x, y, z]) => ({ x, y, z })), left = crowd.filter((p) => !great.curia.vacant(p))
   console.log('benches', crowd.length, 'left', left.length); assert.ok(left.length > crowd.length * 0.6)
   for (const q of l.list) for (const p of left) assert.ok(Math.hypot(q.x - p.x, q.z - p.z) > 0.6, q.id + ' in ' + JSON.stringify(p))
 })
 // The same unpacking as great-view.js, then what `carve` takes out: [how many triangles, of how many].
 const carved = (id, name) => {
-  const t = readFileSync(new URL(`../great-${id}-${name}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12, parts = JSON.parse(t.slice(a, t.indexOf('\n', a)))
+  const t = readFileSync(new URL(`../models/great-${id}-${name}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12, parts = JSON.parse(t.slice(a, t.indexOf('\n', a)))
   let n = 0, all = 0
   for (const m of parts) {
     const b = Buffer.from(m.data, 'base64'), c = m.corners, pos = new Int16Array(c * 4), index = new Uint16Array(m.count); let at = 0

@@ -4,7 +4,7 @@
 import * as T from 'three'
 import { homeGate, isOpen } from './home-gate.js'
 import { Stone, unpack } from './landmark-view.js'
-import { stone, wood } from './home-gate-mesh.js'
+import { stone, wood } from './models/home-gate-mesh.js'
 
 let leaves = null
 export function buildHomeGate(scene, cut, picks, spot) {

@@ -2,13 +2,15 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, writeFile, rm } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { manifest, publicFiles, songs, oldStories } from './files.js'
-import { LIVE } from './extent.js'
-import { fromSteps, toSteps } from './stream-steps.js'
-import { greatBuildings } from './tools/great-count.js'
-import { loadList } from './tools/load-list.js'
-import { groundFile } from './tools/ground-file.js'
-import { writtenFile } from './tools/written-file.js'
+import { join, source } from './tools/source.js'
+join() // main.js, view.js and art.js from their parts, before anything of the game is read
+const { manifest, publicFiles, songs, oldStories } = await import('./files.js')
+const { LIVE } = await import('./extent.js')
+const { fromSteps, toSteps } = await import('./stream-steps.js')
+const { greatBuildings } = await import('./tools/great-count.js')
+const { loadList } = await import('./tools/load-list.js')
+const { groundFile } = await import('./tools/ground-file.js')
+const { writtenFile } = await import('./tools/written-file.js')
 
 // dist/ holds the page and the few files with fixed names, and everything else in b/<build>/, so that a page can only
 // ever load the files it was built with. The build's name comes from what is in it: the same files, the same name.
@@ -17,7 +19,7 @@ const fixed = ['index.html', 'seal.png', 'app.webmanifest']
 const vendor = (path) => path.replaceAll('node_modules/', 'vendor/')
 const PLAN = '<script src="city-data.js" onerror="rome.again()"></script><script src="city-houses.js" onerror="rome.again()"></script>'
 const files = new Map()
-for (const file of [...publicFiles, ...['three'].map((pkg) => 'node_modules/' + pkg + '/LICENSE')]) files.set(file, await readFile(file))
+for (const file of [...publicFiles, ...['three'].map((pkg) => 'node_modules/' + pkg + '/LICENSE')]) files.set(file, source(file))
 files.set('voice-index.js', Buffer.from(manifest))
 const bridge = 'stories/old.js'
 files.set(bridge, Buffer.from(files.get(bridge).toString().replace('const archived = null', () => 'const archived = ' + JSON.stringify(oldStories))))
@@ -83,7 +85,7 @@ if (sun) {
   files.delete('sunrise.js')
   files.set('index.html', Buffer.from(files.get('index.html').toString().replace(SUN, '')))
 }
-const hash = createHash('sha256').update(await readFile('build.js')) // (it changes what is written, too)
+const hash = createHash('sha256').update(await readFile(process.env.NAMED_AS || 'build.js')) // (it changes what is written, too)
 for (const file of [...files.keys()].sort()) hash.update(file + '\0' + files.get(file).length + '\0').update(files.get(file))
 const build = hash.digest('hex').slice(0, 12)
 const folder = 'b/' + build + '/'

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
 const { great, within, without, floorAt, greatAt } = await import('../great.js')
 const { walkable, route, sites } = await import('../world.js')
-const { far } = await import('../great-far.js')
+const { far } = await import('../models/great-far.js')
 const { readFile } = await import('node:fs/promises')
 const { fresh, restore } = await import('../game.js')
 const { saveFile } = await import('../mapsave.js')
@@ -40,7 +40,7 @@ test('a save made anywhere on its lot comes out on free ground close by', () => 
   }
 })
 test('it is light: under 36,000 triangles near, under 1,700 far', async () => {
-  const count = async (k) => { const t = await readFile(new URL(`../great-marcellus-${k}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12; return JSON.parse(t.slice(a, t.indexOf('\n', a))).reduce((n, p) => n + p.count / 3, 0) }
+  const count = async (k) => { const t = await readFile(new URL(`../models/great-marcellus-${k}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12; return JSON.parse(t.slice(a, t.indexOf('\n', a))).reduce((n, p) => n + p.count / 3, 0) }
   let n = 0
   for (const k of ['outer', 'house', 'seats', 'show']) n += await count(k)
   const low = Object.values(far.marcellus.far).flat().reduce((q, p) => q + p.count / 3, 0)
