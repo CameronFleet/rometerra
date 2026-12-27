@@ -8,6 +8,9 @@
 //     town adds to each: `group` (what its fade is drawn in: the `g` of its entry in `cut`; made only when it fades, see Entry), `faded`, `hidden`
 //   rigid: heights are true ones, not above the ground. A part's lean: metres up for each metre along it.
 //   town.update(camera, now, dt, lamp): once a frame, just before it is drawn. town.fill('near', packed): that version is here.
+// Once the fine versions lie on the graphics chip the page lets go of its own copy of them, which is nine tenths of it all. When the
+// chip has lost them (the phone took the graphics away, or Rome was left) the town is drawn in what the page still has, and whoever
+// owns it sends for the fine ones again, as at the start: town.wants() says so, once.
 import * as T from 'three'
 import { SHADE, GLOW, SWAY } from './town-mesh.js'
 import { elevation } from './geography.js'
@@ -166,6 +169,8 @@ export class Entry {
   }
 }
 Entry.prototype.shell = true
+const towns = new Map() // by name
+export const chipLost = () => { for (const t of towns.values()) t.lost = true }
 const colours = new Map() // (they are only read)
 const colour = (c) => {
   if (!colours.has(c)) colours.set(c, new T.Color(c))
@@ -176,6 +181,7 @@ export class Town {
   constructor({ root, kit, things, near = { most: 16, reach: 78 }, mid = { reach: 130 }, triangles = 200000, name = 'town', rigid = false, sights = false, dots = 30 }) {
     Object.assign(this, { root, kit, things, rigid, sights, squares: new Squares(things), list: [], out: 400, near, mid, budget: triangles, ready: MID, slices: new Map(), lamp: -1, drawn: { triangles: 0, near: 0, mid: 0, far: 0, changing: 0 } })
     const { models } = kit
+    this.base = kit.finest // the finest version that came with the start
     this.shared = { now: { value: 0 }, lamplight: { value: new T.Color(0, 0, 0) }, looks: { value: null } }
     this.hold()
     const whole = (this.whole = this.view(0, 0, new T.Box3(new T.Vector3(-1e5, -1e5, -1e5), new T.Vector3(1e5, 1e5, 1e5))))
@@ -218,7 +224,9 @@ export class Town {
     // Leaving Rome frees every mesh's copy on the phone (view.js freeTree); the views that hang on no mesh go with them.
     whole.addEventListener('dispose', () => {
       for (const g of this.slices.values()) g.dispose()
+      if (!this.filling) this.lost = true
     })
+    towns.set(name, this)
   }
   // rigid: the things' heights are true ones already, and the hills do not lift them.
   stone(tint) {
@@ -254,6 +262,43 @@ export class Town {
     this.attributes = { position: new T.BufferAttribute(kit.pos, 4, false), normal: new T.BufferAttribute(kit.normal, 4, true), paint: new T.BufferAttribute(kit.tint, 4, true) }
     this.index = new T.BufferAttribute(kit.index, 1)
   }
+  // All four are on the chip: only the versions of the start stay here.
+  slim() {
+    const { kit, attributes: a, index } = this
+    if (this.base === NEAR) return
+    kit.only(NAMES[this.base])
+    a.position.array = kit.pos
+    a.normal.array = kit.normal
+    a.paint.array = kit.tint
+    index.array = kit.index
+    this.thin = true
+  }
+  // Asked every frame before update(): has the chip lost what the page no longer has? Then it is to be sent for again.
+  wants() {
+    if (!this.lost) return false
+    this.lost = false
+    if (!this.thin) return false
+    this.thin = false
+    this.ready = MID
+    for (const c of this.changing) {
+      for (const [m] of c.meshes) m.visible = m.busy = false
+      c.o.change = null
+    }
+    this.changing.length = 0
+    for (const o of this.things) if (o.level > this.base) (o.want = Math.min(o.want, this.base)), this.set(o, this.base)
+    this.swap()
+    return true
+  }
+  // Other arrays: the old ones leave the graphics chip, and all views of them (above); each is made anew when it is next drawn.
+  swap() {
+    this.filling = true
+    this.whole.dispose()
+    this.filling = false
+    this.hold()
+    for (const g of [this.whole, ...this.slices.values()]) this.dress(g)
+    this.batch._maxVertexCount = this.attributes.position.count
+    this.batch._maxIndexCount = this.index.count
+  }
   dress(g) {
     for (const k in this.attributes) g.setAttribute(k, this.attributes[k])
     g.setIndex(this.index)
@@ -275,11 +320,9 @@ export class Town {
   fill(v, packed) {
     this.kit.fill(v, packed)
     if (this.index.array !== this.kit.index) { // (there is more room now: town-mesh.js)
-      this.whole.dispose() // the old ones leave the graphics chip, and all views of them (below); each is made anew when it is next drawn
-      this.hold()
-      for (const g of [this.whole, ...this.slices.values()]) this.dress(g)
-      this.batch._maxVertexCount = this.attributes.position.count
-      this.batch._maxIndexCount = this.index.count
+      this.swap()
+      let left = 4
+      for (const a of [...Object.values(this.attributes), this.index]) a.onUpload(() => --left || this.slim())
     } else {
       for (const k in this.attributes) this.attributes[k].needsUpdate = true
       this.index.needsUpdate = true

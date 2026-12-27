@@ -130,6 +130,7 @@ export function updateHills(camera, now, dt, lamp, still, haze = 400) {
   updateGardens(camera, now, dt, lamp, still, haze)
   updateKits(camera, now, dt, lamp, still, haze)
   if (!town) return
+  if (town.wants()) (waiting = null)
   waiting ??= setTimeout(() =>
     oneByOne(() => modelOf('./hills-near.js')
       .then((m) => {
