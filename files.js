@@ -153,6 +153,7 @@ publicFiles.add('sunrise.js') // sunrise over Rome while it loads; build.js puts
 for (const m of ['night', 'dawn']) for (const k of 'RAHEBCD') publicFiles.add(`assets/loading/wide/${m}-${k}.webp`) // the same pictures for a wide window
 publicFiles.add('written.js') // answers that never change, written down by build.js
 publicFiles.add('ground-cells.js') // the bigger city's ground, written down by build.js
+publicFiles.add('put-down.js') // lets the big arrays go when a world closes Rome
 publicFiles.add('turns.js') // the city built in steps, so that the title goes on moving
 publicFiles.add('quest-pill.js') // the followed quest's line over the bottom bar
 publicFiles.add('room-shot.js') // the lens in a story's talk under a roof
