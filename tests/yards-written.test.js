@@ -1,0 +1,37 @@
+// The yards from the written answers (written.js, as build.js fills it) against the yards worked out: every piece, path and cell the same, and the
+// ground they leave. On a ground that is not the one they were written for, all of it is worked out.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+const at = (f) => fileURLToPath(new URL(f, import.meta.url))
+const env = { ...process.env, ROME_MAP: '2' }, big = { env, maxBuffer: 1 << 26 }
+const yards = JSON.parse(execFileSync(process.execPath, [at('../tools/yard-answers.js')], big))
+const written = readFileSync(at('../written.js'), 'utf8').replace('export const ANSWERS = null', () => 'export const ANSWERS = ' + JSON.stringify({ yards }))
+// A page of its own: the files in the page's order (mixed: one of them missing), with or without the written answers.
+const page = (answers, files) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
+  import { registerHooks } from 'node:module'
+  import { createHash } from 'node:crypto'
+  import { readFileSync } from 'node:fs'
+  const text = readFileSync(0, 'utf8'), said = []
+  console.warn = (s) => said.push(s)
+  if (text) registerHooks({ load: (url, c, next) => (url.endsWith('/written.js') ? { format: 'module', source: text, shortCircuit: true } : next(url, c)) })
+  for (const f of ${JSON.stringify(files)}) await import(f)
+  const Y = await import(${JSON.stringify(at('../yards.js'))}), W = await import(${JSON.stringify(at('../world.js'))})
+  const [x0, , z0] = W.bounds, [wide, deep] = W.groundSize, h = createHash('sha256'), row = new Uint8Array(wide)
+  for (let z = z0; z < z0 + deep; z++) { for (let x = 0; x < wide; x++) row[x] = W.walkable(x0 + x, z) ? 1 : 0; h.update(row) }
+  const all = JSON.stringify([Y.yards, Y.emptied, Y.paths, [...Y.yardCells], [...W.vacated]])
+  process.stdout.write(JSON.stringify({ n: Y.yards.length, all: createHash('sha256').update(all).digest('hex'), ground: h.digest('hex'), mark: W.groundMark(), said }))
+`], { ...big, input: answers }))
+const files = ['compita', 'marks', 'small-gardens', 'quest-places', 'kit-temples'].map((f) => at(`../${f}.js`))
+test('the same yards, paths and ground from the written answers', () => {
+  const a = page('', files), b = page(written, files)
+  assert.ok(a.n > 5000)
+  assert.deepEqual(b, a) // (nor does it complain)
+})
+test('on another ground they are worked out', () => {
+  const a = page('', files.slice(0, 2)), b = page(written, files.slice(0, 2))
+  assert.equal(b.all, a.all); assert.equal(b.ground, a.ground)
+  assert.match(b.said.join(), /do not fit this ground/)
+})

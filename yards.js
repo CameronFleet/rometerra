@@ -8,6 +8,8 @@ import { SCALE, spots, plain } from './extent.js'
 import { regionAt, near, water, elevation, even } from './geography.js'
 import { PLAN, onSquare } from './city-plan.js'
 import { objects, walkable, blockProp, freeLot, nearStreet, streetLines, zones, turf, nodes, gateSites, sites, seal, vacate, wasStall } from './world.js'
+import { cellNumber, groundMark, shutNooks } from './world.js'
+import { ANSWERS, answers } from './written.js'
 import { arena } from './boss-data.js'
 import { clearings } from './clearings.js'
 import { town, park } from './ground.js'
@@ -50,6 +52,14 @@ const MIX = {
   Esquiliae: { shed: 3, timber: 3, garden: 3, cart: 2, jars: 2, line: 2, well: 1, weeds: 4 },
 }
 const COMMON = { garden: 3, shed: 2, stall: 2, cart: 2, timber: 2, line: 2, well: 1, jars: 2, weeds: 4 }
+
+// Finding these places takes a page half a second and more, and it always finds the same: so build.js writes down what was found
+// (written.js, tools/yard-answers.js), and only the few places taken are gone through again. Written for the ground as it was at that
+// moment: if anything else had been set down on it by now (`mark`), all of it is worked out as ever.
+const WRITTEN = PLAN && ANSWERS?.yards?.mark === groundMark() ? ANSWERS : null
+if (PLAN && ANSWERS?.yards && !WRITTEN) console.warn("Rome's written yards do not fit this ground")
+export const mark = PLAN && globalThis.romeAnswers ? groundMark() : 0
+const said = answers('yards', WRITTEN)
 
 const houses = objects.filter((o) => o.shop || o.kind === 'house')
 const keep = [
@@ -122,30 +132,40 @@ function clearWay(a, b) {
 }
 const centre = (x, z) => Math.abs(plain(x)) < 121 && plain(z) > -164 && plain(z) < 209
 const inTown = (x, z) => !centre(x, z) && town(x, z)
-for (const o of houses) {
-  const a = door(o)
-  if (!inTown(...a)) continue
-  const p = streetLines.nearestPoint(a[0], a[1], 34)
-  if (p && p.d > 3.5 && clearWay(a, [p.x, p.z])) paths.push([a, [p.x, p.z], 1.7])
-  // The two nearest neighbours, each pair once.
+// Whom a house has a path to, as bits: 1 the street, 2, 4 and 8 its three nearest neighbours (each pair once).
+function neighbours(o) {
   const by = []
   for (const q of around(o.x, o.z)) {
     if (q === o || !(q.x > o.x || (q.x === o.x && q.z > o.z)) || q.x - o.x >= 52 || Math.abs(q.z - o.z) >= 52) continue
     const d = Math.hypot(q.x - o.x, q.z - o.z)
     if (d < 52) by.push([d, q])
   }
-  by
-    .sort((m, n) => m[0] - n[0])
-    .slice(0, 3)
-    .forEach(([, q]) => {
-      const b = door(q)
-      if (!inTown(...b)) return
-      if (clearWay(a, b) && !nearStreet((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1)) paths.push([a, b, 1.25])
-    })
+  return by.sort((m, n) => m[0] - n[0]).slice(0, 3)
+}
+function ways(o) {
+  const a = door(o)
+  if (!inTown(...a)) return 0
+  const p = streetLines.nearestPoint(a[0], a[1], 34)
+  let bits = p && p.d > 3.5 && clearWay(a, [p.x, p.z]) ? 1 : 0
+  neighbours(o).forEach(([, q], i) => {
+    const b = door(q)
+    if (inTown(...b) && clearWay(a, b) && !nearStreet((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1)) bits |= 2 << i
+  })
+  return bits
+}
+for (const o of houses) {
+  const bits = said.next(() => ways(o))
+  if (!bits) continue
+  const a = door(o)
+  if (bits & 1) {
+    const p = streetLines.nearestPoint(a[0], a[1], 34)
+    paths.push([a, [p.x, p.z], 1.7])
+  }
+  if (bits > 1) neighbours(o).forEach(([, q], i) => bits & (2 << i) && paths.push([a, door(q), 1.25]))
 }
 
 const trodden = new Set()
-for (const [a, b] of paths) {
+if (!WRITTEN) for (const [a, b] of paths) {
   const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))
   for (let t = 0; t <= n; t++) trodden.add(at(Math.round(a[0] + ((b[0] - a[0]) * t) / n), Math.round(a[1] + ((b[1] - a[1]) * t) / n)))
 }
@@ -153,47 +173,63 @@ export const yards = []
 const STEP = 8
 const placed = new Map(),
   none = []
+// The spot in one 8 m square, with the nearest house (d: how far) and the way to the street.
+function spotAt(i, j) {
+  const x = Math.round((i + (hash(i, j, 1) - 0.5) * 0.7) * STEP * 10) / 10,
+    z = Math.round((j + (hash(i, j, 2) - 0.5) * 0.7) * STEP * 10) / 10
+  return [x, z]
+}
+function nearHome(x, z) {
+  let d = 99,
+    home = null
+  for (const o of around(x, z)) {
+    const far = Math.max(o.width, o.depth) / 2
+    if (Math.abs(o.x - x) - far >= d || Math.abs(o.z - z) - far >= d) continue
+    const q = Math.hypot(o.x - x, o.z - z) - far
+    if (q < d) (d = q), (home = o)
+  }
+  return [d, home]
+}
+// What can stand there, by number (0: nothing). SLOPE: a stall's spot on a slope; only weeds grow there, turned as the stall was.
+const NUMBERS = [null, 'garden', 'shed', 'stall', 'cart', 'timber', 'line', 'well', 'jars', 'weeds'], SLOPE = 10
+function piece(i, j, n) {
+  const [x, z] = spotAt(i, j), [d, home] = nearHome(x, z), p = streetLines.nearestPoint(x, z, 40),
+    kind = n === SLOPE ? 'weeds' : NUMBERS[n], [w, l, solid] = KINDS[kind],
+    yaw = (kind === 'stall' || n === SLOPE) && p ? Math.atan2(p.x - x, p.z - z) : home ? (home.yaw || 0) + (hash(i, j, 5) < 0.5 ? 0 : Math.PI / 2) : hash(i, j, 5) * Math.PI
+  return { kind, x, z, yaw, w, d: l, r: Math.hypot(w, l) / 2, solid: !!solid, seed: hash(i, j, 6), way: p ? p.d : 99, home: d }
+}
+function choice(i, j) {
+  const [x, z] = spotAt(i, j)
+  if (centre(x, z) || onSquare(x, z, 3)) return 0 // the paved centre
+  const region = regionAt(x, z)?.name
+  if (!region || !town(x, z, region)) return 0
+  if (hash(i, j, 3) > 0.95) return 0 // (more than `thick` ever is, below)
+  // Thick near the houses, thin where there are none.
+  const [d] = nearHome(x, z), p = streetLines.nearestPoint(x, z, 40),
+    way = p ? p.d : 99
+  const thick = Math.max(d < 9 ? 0.85 : d < 20 ? 0.68 : d < 36 ? 0.55 : 0.45, way < 14 ? 0.95 : way < 26 ? 0.75 : way < 40 ? 0.45 : 0)
+  if (hash(i, j, 3) > thick) return 0
+  if (park(x, z) > 0.4 || near(water, x, z, 22) || !flat(x, z, 0.75)) return 0
+  let kind = choose(MIX[region] || COMMON, hash(i, j, 4))
+  // Stalls and carts want a street to face; washing wants a house.
+  if (way < 13 && hash(i, j, 7) < 0.4) kind = 'stall'
+  if (kind === 'stall' && way > 16) kind = 'garden'
+  if (kind === 'line' && d > 14) kind = 'weeds'
+  let n = NUMBERS.indexOf(kind)
+  if (!flat(x, z, kind === 'garden' || kind === 'shed' ? 0.4 : 0.6)) n = kind === 'stall' ? SLOPE : NUMBERS.indexOf('weeds') // on a slope, only what grows
+  const y = piece(i, j, n), { w, d: l, r, solid, yaw } = y
+  if (nearStreet(x, z, r + 1.2) || kept(x, z, r) || !open(x, z, w, l, yaw, solid ? 1.5 : 0.2)) return 0
+  const key = [Math.floor(x / 12), Math.floor(z / 12)]
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of placed.get(at(key[0] + a, key[1] + b)) || none) if (Math.hypot(q.x - x, q.z - z) < q.r + r + (solid && q.solid ? 1.6 : 0.3)) return 0
+  if (!freeLot(x, z, w, l, 1.5, yaw)) return 0 // the lot check last: it is the slow one
+  put(placed, at(...key), y)
+  // One on a landmark's plot, or in front of its door, is left out but keeps its place, so no other piece moves.
+  return landmarkNear(x, z, r + 1.5) || approach(x, z, r) || greatWay(x, z, r) || onTemple(x, z, Math.min(w, l) / 2) ? 0 : n
+}
 for (let i = Math.ceil((-960 * SCALE) / STEP); i <= (1290 * SCALE) / STEP; i++)
   for (let j = Math.ceil((-1060 * SCALE) / STEP); j <= (960 * SCALE) / STEP; j++) {
-    const x = Math.round((i + (hash(i, j, 1) - 0.5) * 0.7) * STEP * 10) / 10,
-      z = Math.round((j + (hash(i, j, 2) - 0.5) * 0.7) * STEP * 10) / 10
-    if (centre(x, z) || onSquare(x, z, 3)) continue // the paved centre
-    const region = regionAt(x, z)?.name
-    if (!region || !town(x, z, region)) continue
-    if (hash(i, j, 3) > 0.95) continue // (more than `thick` ever is, below)
-    // Thick near the houses, thin where there are none.
-    const by = around(x, z)
-    let d = 99,
-      home = null
-    for (const o of by) {
-      const far = Math.max(o.width, o.depth) / 2
-      if (Math.abs(o.x - x) - far >= d || Math.abs(o.z - z) - far >= d) continue
-      const q = Math.hypot(o.x - x, o.z - z) - far
-      if (q < d) (d = q), (home = o)
-    }
-    const p = streetLines.nearestPoint(x, z, 40),
-      way = p ? p.d : 99
-    const thick = Math.max(d < 9 ? 0.85 : d < 20 ? 0.68 : d < 36 ? 0.55 : 0.45, way < 14 ? 0.95 : way < 26 ? 0.75 : way < 40 ? 0.45 : 0)
-    if (hash(i, j, 3) > thick) continue
-    if (park(x, z) > 0.4 || near(water, x, z, 22) || !flat(x, z, 0.75)) continue
-    let kind = choose(MIX[region] || COMMON, hash(i, j, 4))
-    // Stalls and carts want a street to face; washing wants a house.
-    if (way < 13 && hash(i, j, 7) < 0.4) kind = 'stall'
-    if (kind === 'stall' && way > 16) kind = 'garden'
-    if (kind === 'line' && d > 14) kind = 'weeds'
-    const yaw = kind === 'stall' && p ? Math.atan2(p.x - x, p.z - z) : home ? (home.yaw || 0) + (hash(i, j, 5) < 0.5 ? 0 : Math.PI / 2) : hash(i, j, 5) * Math.PI
-    if (!flat(x, z, kind === 'garden' || kind === 'shed' ? 0.4 : 0.6)) kind = 'weeds' // on a slope, only what grows
-    let [w, l, solid] = KINDS[kind]
-    const r = Math.hypot(w, l) / 2
-    if (nearStreet(x, z, r + 1.2) || kept(x, z, r) || !open(x, z, w, l, yaw, solid ? 1.5 : 0.2)) continue
-    const key = [Math.floor(x / 12), Math.floor(z / 12)]
-    let clash = false
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of placed.get(at(key[0] + a, key[1] + b)) || none) if (Math.hypot(q.x - x, q.z - z) < q.r + r + (solid && q.solid ? 1.6 : 0.3)) clash = true
-    if (clash || !freeLot(x, z, w, l, 1.5, yaw)) continue // the lot check last: it is the slow one
-    const y = { kind, x, z, yaw, w, d: l, r, solid: !!solid, seed: hash(i, j, 6), way, home: d }
-    put(placed, at(...key), y)
-    // One on a landmark's plot, or in front of its door, is left out but keeps its place, so no other piece moves.
-    if (!landmarkNear(x, z, r + 1.5) && !approach(x, z, r) && !greatWay(x, z, r) && !onTemple(x, z, Math.min(w, l) / 2)) yards.push(y)
+    const n = said.next(() => choice(i, j))
+    if (n) yards.push(piece(i, j, n))
   }
 // A stall wants buyers: it stays where it stands at a street's edge and by houses. Elsewhere, near a house, a kitchen bed or a
 // woodpile stands in its place, or a fruit tree; further off a tree, weeds or nothing. The woodpile is solid where the stall
@@ -230,15 +266,25 @@ for (const y of yards) {
       block(y.x + u * c + v * s, y.z - u * s + v * c, w, d, y.yaw)
     }
 }
-for (const [i, j] of seal()) yardCells.add(i + ',' + j)
+// (Written down cell by cell, each as six numbers from 0 to 15.)
+if (WRITTEN) {
+  const six = () => { let v = 0; for (let k = 0; k < 6; k++) v = v * 16 + said.next(() => 0); return v }
+  const cells = Array.from({ length: six() }, six)
+  for (const [i, j] of shutNooks(cells)) yardCells.add(i + ',' + j)
+} else {
+  const nooks = []
+  for (const [i, j] of seal()) yardCells.add(i + ',' + j), nooks.push(cellNumber(i, j))
+  for (const v of [nooks.length, ...nooks]) for (let k = 20; k >= 0; k -= 4) said.next(() => (v >> k) & 15)
+}
 // And a trodden way from each well, shed and garden gate to the street.
 for (const y of yards) {
   if (!['well', 'shed', 'garden'].includes(y.kind)) continue
   const f = y.d / 2 + 0.6,
     a = [y.x + Math.sin(y.yaw) * f, y.z + Math.cos(y.yaw) * f],
     p = streetLines.nearestPoint(a[0], a[1], 34)
-  if (p && p.d > 5 && clearWay(a, [p.x, p.z])) paths.push([a, [p.x, p.z], 1.1])
+  if (said.next(() => !!p && p.d > 5 && clearWay(a, [p.x, p.z]))) paths.push([a, [p.x, p.z], 1.1])
 }
+said.end()
 
 // What stands where is settled: the lists that found the places for it go. (yardCells is for landscape.js's trees.)
 for (const list of [trodden, placed, bins, homeBins]) list.clear()

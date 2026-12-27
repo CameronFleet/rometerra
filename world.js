@@ -1424,6 +1424,20 @@ export function seal() {
   touched.length = 0
   return out
 }
+// The same nooks from a list written down (yards.js), by their numbers.
+export const cellNumber = (x, z) => key(x, z)
+export function shutNooks(numbers) {
+  touched.length = 0
+  for (const k of numbers) shutCell(k)
+  return numbers.map((k) => [(k % WIDE) + X0, Math.floor(k / WIDE) + Z0])
+}
+// A number for the ground as it is now: what has been shut on it so far, in which order, and what still waits for seal().
+export function groundMark() {
+  let h = 17
+  for (const k of later || []) h = Math.imul(h ^ k, 16777619)
+  for (const [x, z] of touched) h = Math.imul(h ^ (x * 8192 + z), 16777619)
+  return h >>> 0
+}
 export function nearest(p) {
   const r = regionOf(p)
   if (r) return regionNearest(r, p)
