@@ -959,6 +959,7 @@ export const shopAt = (p) => {
 const turnedCells = []
 function blockIn(lot, u, v, a, b) {
   if (!lot.yaw) return block(lot.x + u, lot.z + v, a, b)
+  if (PLAN && WRITTEN) return // (the ground is read, not worked out: see GROUND)
   const [cx, cz] = toWorld(lot, u, v),
     frame = { x: cx, z: cz, yaw: lot.yaw },
     pad = 0.55,
@@ -1347,7 +1348,8 @@ if (PLAN && !GROUND) {
 const closed = [] // open ground with no way to it (few: the numbers of the cells)
 if (GROUND) {
   cells.set(readGround(GROUND, WIDE, DEEP))
-  for (let k = 0; k < cells.length; k++) if (cells[k] > 1) cells[k] === 2 ? (byLandmark(k), (cells[k] = 0)) : (closed.push(k), (cells[k] = 0))
+  const four = new Uint32Array(cells.buffer, 0, cells.length >> 2) // (four metres at a time: hardly any of them is a 2 or a 3)
+  for (let i = 0; i <= four.length; i++) if (i === four.length || four[i] & 0x02020202) for (let k = i * 4; k < Math.min(cells.length, i * 4 + 4); k++) if (cells[k] > 1) cells[k] === 2 ? (byLandmark(k), (cells[k] = 0)) : (closed.push(k), (cells[k] = 0))
 }
 // What was closed after the ground was worked out, and before the streets are linked: linkSteps() counts it as open, so what
 // is set down on it changes no route (blockProp).
