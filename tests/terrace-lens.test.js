@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { solids, sightBlockers, bringNear, soften, overOrUnder, STEEP, UNDER, RISE, FLOOR } = await import('../boom.js')
+const { solids, sightBlockers, bringNear, soften, overOrUnder, leading, catchUp, LAG, screens, ghostStep, LEFT, STEEP, UNDER, RISE, FLOOR } = await import('../boom.js')
 const { great, greats, within, without } = await import('../great.js'), { cameraBoxes } = await import('../landmark-view.js')
 const { elevation } = await import('../geography.js'), { deck } = await import('../landmarks.js'), { groundTop, railing } = await import('../hill-view.js'), { plan } = await import('../models/gardens-far.js')
 
@@ -87,4 +87,60 @@ test('and softly: no dart, no swinging past, never under the ground, and on leve
   const hill = (x, z) => (z > 12 ? 14 : 0), t = {}
   soften(t, o, { ...far }, false, 1 / 60, hill)
   for (let i = 0; i < 60; i++) { const e = soften(t, o, { ...near }, true, 1 / 60, hill); assert.ok(e.y >= hill(e.x, e.z) + 0.55, 'under the ground') }
+})
+// He ran up to the wall at Lucullus' garden and the railing hid him all the way: the lens was where it should have been a fifth of a second before.
+test('running up to the wall he is not hidden by its railing, but for the moment when the lens goes under the floor', () => {
+  const H = 7.8, R = 0.95, L = 33, dt = 1 / 30, floor = (x, z) => (z > 0 ? H : -Infinity), rail = (x, z) => (z > 0 && z < 0.6 ? R : 0)
+  const run = (pace, lead) => {
+    const s = {}, hid = []
+    let climb = 0
+    for (let z = -26, i = 0; z < -0.8; z += pace * dt, i++) {
+      const o = { x: 0, y: 1.55, z }, q = lead ? leading(s, 0, z, dt) : { x: 0, z }, g = overOrUnder(s, q.x, q.z, 0, 0, 1, L, floor, rail), eye = { x: 0, y: 1.55 + 0.27 * L, z: z + L }
+      const lift = g && !g.low ? Math.max(0, g.whole * L - eye.y, 1.55 + g.head * L - eye.y) : 0
+      climb = i ? climb + (lift - climb) * (1 - Math.exp(-dt * (lift > climb ? 16 : 2.2))) : lift // (as view.js does)
+      eye.y += climb
+      bringNear(o, eye, RISE * FLOOR)
+      if (g?.low) (eye.y = 1.55 + g.slope * UNDER), (eye.z = z + UNDER)
+      soften(s, o, eye, !!g, i ? dt : 0, g?.low ? () => 0 : (x, z) => Math.max(0, floor(x, z)))
+      const at = 1.7 + ((eye.y - 1.7) * -z) / (eye.z - z) // (how high his face's line to the lens is at the edge)
+      if (eye.z > 0 && at > H - 0.6 && at < H + R) hid.push(z)
+    }
+    return hid.length * dt
+  }
+  for (const pace of [4.75, 9.5, 11.5]) assert.ok(run(pace, true) <= 0.2, pace + ' m/s: hidden for ' + run(pace, true).toFixed(2) + ' s')
+  assert.ok(run(9.5, false) > 0.4, 'without the lead he was')
+})
+test('the lead is none for a man who stands or is set down elsewhere, and never long', () => {
+  const s = {}
+  assert.deepEqual(leading(s, 5, 5, 0), { x: 5, z: 5 })
+  assert.deepEqual(leading(s, 5, 5, 1 / 60), { x: 5, z: 5 })
+  assert.deepEqual(leading(s, 80, -40, 1 / 60), { x: 80, z: -40 })
+  let q
+  for (let i = 1, x = 80; i < 200; i++) q = [leading(s, (x += 0.4), -40, 1 / 60).x - x, x]
+  assert.ok(q[0] > 2 && q[0] <= 2.6 + 1e-9, q[0])
+  for (let i = 0; i < 60; i++) q = leading(s, 159.6, -40, 1 / 60)
+  assert.ok(Math.abs(q.x - 159.6) < 0.01)
+})
+test('under the floor the wall before him goes almost altogether, upper stones and all; what lies aside or behind him stays', () => {
+  const o = great.lucullus, him = { x: -30, z: -972 }, eye = { x: him.x + Math.sin(0.42) * UNDER, z: him.z + Math.cos(0.42) * UNDER }
+  const walls = o.laid.pieces.filter((q) => /^retain/.test(q.k)).map((q) => ({ ...without(o, q.x, q.z), y: q.y }))
+  const gone = walls.filter((q) => screens(q, him, eye))
+  for (const y of [0, 3.9]) assert.ok(gone.some((q) => Math.abs(q.y - y) < 0.2 && Math.abs(q.z + 970.3) < 0.2 && Math.abs(q.x + 27.5) < 0.2), 'height ' + y)
+  assert.ok(gone.length < 12 && walls.length > 60, gone.length + ' of ' + walls.length)
+  assert.ok(!screens({ x: him.x - 6, z: him.z - 6 }, him, eye) && !screens({ x: him.x + 9, z: him.z + 1 }, him, eye))
+  assert.equal(ghostStep(0.3, LEFT, 10, undefined, LEFT), LEFT)
+  assert.equal(ghostStep(0.3, LEFT, 10), 0.3)
+})
+test('from under the floor it looks at him and not where he was; elsewhere at the same point as ever', () => {
+  const s = { low: false }, dt = 1 / 30
+  let x = 0, focus = 0, aim = 0
+  const steps = (n) => { for (let i = 0; i < n; i++) (x += 9.5 * dt), leading(s, x, 0, dt), (focus += (x - focus) * (1 - Math.exp(-dt * LAG))), (aim = focus + s.vx * catchUp(s, dt)) }
+  leading(s, 0, 0, 0), steps(40)
+  assert.equal(aim, focus)
+  s.low = true
+  steps(20)
+  assert.ok(x - focus > 0.8 && Math.abs(x - aim) < 0.25, (x - aim).toFixed(2))
+  s.low = false
+  steps(40)
+  assert.equal(aim, focus)
 })

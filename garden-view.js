@@ -81,7 +81,7 @@ export function* buildGardens(scene, cut) {
   for (const o of things) {
     if (!o.box) continue
     const { id, x, z, w, d, h, boxes } = o.box, group = later(id)
-    o.entry = { get g() { return group() }, k: 'terrace', shell: true, terrace: true, shade: flat, x, z, w, d, h, yaw: 0, boxes, mesh: { material: { opacity: 1 } }, wake: () => { const g = (o.group = group()); if (!g.parent) scene.add(g); town.wake(o) } }
+    o.entry = { get g() { return group() }, k: 'terrace', shell: true, terrace: true, shade: flat, x, z, w, d, h, yaw: 0, boxes, mesh: { material: { opacity: 1 } }, holds: /^(retain|footing)/.test(o.parts[0].k), wake: () => { const g = (o.group = group()); if (!g.parent) scene.add(g); town.wake(o) } }
     cut.terraces.push(o.entry)
   }
   yield
