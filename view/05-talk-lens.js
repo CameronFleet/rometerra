@@ -49,6 +49,7 @@
     return a
   }
   // Where someone of a place stands now, and whether they are drawn.
+  let kept = 0 // seconds for which the picture of a talk stays though its panel is shut
   let story = null // stories/street.js: where the people of a story stand just now, by the name they speak under
   function castNow(at, key) {
     if (at === 'story') {

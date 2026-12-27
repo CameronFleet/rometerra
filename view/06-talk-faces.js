@@ -1,3 +1,8 @@
+  // What a story has set down there: a spear in the ground, a cart.
+  const thingsAt = (at) => {
+    const list = at === 'story' ? story?.props ?? [] : []
+    return list.length ? solids(list) : null
+  }
   function solveTalk(p) {
     const free = freeScreen()
     probeLens.aspect = camera.aspect
@@ -17,7 +22,7 @@
     }
     project.ratio = free.h / free.w
     const frame = (eye) => (poseTalk(probeLens, eye, free), project)
-    const shot = twoShot(blockers, a, b, { frame, ground: elevation, others, props: propIndex, yaw: bearing })
+    const shot = twoShot(blockers, a, b, { frame, ground: elevation, others, props: propIndex, things: thingsAt(duo.at), yaw: bearing })
     duo.free = free
     duo.eye = shot ? new T.Vector3(shot.eye.x, shot.eye.y, shot.eye.z) : null
     duo.shot = shot
@@ -31,6 +36,8 @@
     const free = freeScreen(), up = (h) => new T.Vector3(spot.x, feetAt(spot.x, spot.z) + h * (spot.size ?? 1), spot.z), face = up(HEAD.face), on = up(1.85).project(lens)
     const x = (((on.x + 1) / 2) * innerWidth - free.x) / free.w, y = (((1 - on.y) / 2) * innerHeight - free.y) / free.h
     if (Math.hypot(spot.x - p.x, spot.z - p.z) < 0.4 || on.z > 1 || x < 0.08 || x > 0.92 || y < 0 || y > 1 || crosses(blockers, eye, face, 0.1)) return false
+    const things = thingsAt(at)
+    if (things && crosses(things, eye, face, 0.1)) return false
     const others = around(at).filter((q) => Math.hypot(q.x - spot.x, q.z - spot.z) > 0.3)
     return ![{ x: p.x, z: p.z, hero: true }, ...others].some((q) => hides(eye, face, { ...q, y: feetAt(q.x, q.z) }))
   }
@@ -91,7 +98,12 @@
     probeLens.quaternion.copy(duo.quat)
     probeLens.updateMatrixWorld(true)
     // (Of somebody far off only the place counts: the picture of two does not ask which way he looks.)
-    if (faceSeen(probeLens, duo.eye, spot, p, duo.at) && turnedAway(duo.eye, { x: spot.x, z: spot.z }, p) <= ROOM.behind) return
+    if (faceSeen(probeLens, duo.eye, spot, p, duo.at) && turnedAway(duo.eye, { x: spot.x, z: spot.z }, p) <= ROOM.behind) {
+      // (The panel opens under the name of whoever the step is about, and the first line may be somebody else's: then it stays after all.)
+      if (duo.had) Object.assign(duo, duo.had, { had: null })
+      return
+    }
+    duo.had ||= { spot: duo.spot, key: duo.key }
     duo.spot = spot
     duo.key = null
   }

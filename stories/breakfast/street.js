@@ -78,7 +78,7 @@ export const script = {
       if (loot) loot.visible = at < 100
       return at < 50 ? home(-8.6, -4.8) : at < 110 ? home(-.6, -7.8) : f.rexes === 'seat' ? home(-5, -11) : home(3, 12)
     } },
-    sextus: { name: 'Sextus', look: 'murrius:sextus', stays: at => at < 80 || at >= 100 && at < 160 ? home(-4.8, -9) : at < 160 ? home(-1.5, -7.1) : home(-12.2, .1) },
+    sextus: { name: 'Sextus', look: 'murrius:sextus', stays: at => at < 80 || at >= 100 && at < 160 ? home(-4.8, -9) : at < 160 ? home(-1.5, -7.1) : home(-10.95, -1.75) },
     vettia: { name: 'Vettia', look: 'livia:vettia', stays: at => at < 100 ? home(-13, 1.2) : at < 110 ? home(-10.6, 1.8) : at < 160 ? home(-8.4, -1) : home(-11.5, -.8) },
     bithus: { name: 'Bithus', look: 'porter:bithus', wear: pads, stays: at => at < 120 ? home(-10.7, .7) : at < 160 ? 'with' : { x: 87, z: 158 } },
     litter: { name: 'The red litter', look: 'porter', wear: carried, stays: at => at < 130 ? home(18, 22.4) : at < 160 ? 'with' : { x: 90, z: 158 } },

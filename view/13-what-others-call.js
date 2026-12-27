@@ -134,6 +134,7 @@
     light: (name) => lights.set(name), // M1 (F4): 'dusk' | 'night' | 'day'
     frameTalk, // M1 (F4): frame Lucius and the person he talks to (indoors, and since 21 Dec in the street)
     storyCast: (fn) => (story = fn),
+    holdTalk(seconds) { kept = seconds }, // he does something with his hands between two halves of a talk
     standIns, // the speakers of a step who have no other figure
     castAt: castNow, // tests/fix-camera.js: where someone of a place stands, and whether they are drawn
     get lightLook() {

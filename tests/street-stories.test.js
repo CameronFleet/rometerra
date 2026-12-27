@@ -30,8 +30,8 @@ const at = (s, id) => current(s, id)?.at
 async function play(spec, s, { pick = 0, win = true, stop = Infinity } = {}) {
   const id = spec.id, root = new Group(), p = { x: s.x ?? spec.street.start.x, z: s.z ?? spec.street.start.z }
   const notes = [], said = [], goals = new Set(), ended = []
-  let ask = null, asked = null, fights = 0, runs, over = null, cast = null
-  const met = []
+  let ask = null, asked = null, beaten = null, fights = 0, runs, over = null, cast = null
+  const met = [], stayed = []
   const world = { rootAt: () => root, faces: 0, renderer: { domElement: { clientWidth: 390 } }, screen: () => [0, 0, 2], storyCast(q) { cast = q }, get region() { return regionOf(p) ?? null } }
   const host = {
     s, p, hud() {}, save() {}, close() {}, stop() {}, sound() {}, display() {}, btn: () => '', actions: () => '', inHand() {},
@@ -50,6 +50,7 @@ async function play(spec, s, { pick = 0, win = true, stop = Infinity } = {}) {
         met.push(Math.hypot(o.spots[i].x - to.x, o.spots[i].z - to.z))
       }
       fights++; const won = win || fights % 2 === 0
+      beaten = won && !beat.aloud ? (beat.foes || [beat.who]).map(k => spec.street.people[k].name) : null
       queueMicrotask(() => o.onEnd(won ? 'won' : 'lost', {}, { foes: def.foes.map((_, i) => ({ x: p.x + 1 + i, z: p.z, yaw: 0, hp: 0 })), stats: { taken: 1 }, phase: 0, status: won ? 'won' : 'lost' })); return () => {} },
     // A real game of the city's: a beat's play(ctx, done) gets here through ctx.trial, and the test wins it.
     trial: true, view: world,
@@ -66,6 +67,15 @@ async function play(spec, s, { pick = 0, win = true, stop = Infinity } = {}) {
     goals.add(runs.line[1])
     runs.advance()
     await new Promise(r => setTimeout(r))
+    // (Whoever has lost a fight and still says something says it where he is: he doesn't walk out of the picture.)
+    for (const name of beaten || []) if (ask && said.slice(-4).some(r => r[0] === name) && cast?.(name)) {
+      const was = cast(name)
+      for (let i = 0; i < 40; i++) runs.people(.05)
+      const now = cast(name)
+      assert.ok(now && Math.hypot(now.x - was.x, now.z - was.z) < .3, id + ': ' + name + ' stays while he speaks')
+      stayed.push(name)
+    }
+    beaten = null
     for (let n = 0; ask && n < 6; n++) {
       const key = asked[Math.min(pick, asked.length - 1)][1]
       ask = null
@@ -74,6 +84,7 @@ async function play(spec, s, { pick = 0, win = true, stop = Infinity } = {}) {
     }
   }
   assert.ok(met.every(d => d < 1.1), id + ': they fight where they walked to, not ' + met.map(d => d.toFixed(1)) + ' m off')
+  if (goals.has('Clear the road for the rider')) assert.ok(stayed.includes('Bassus'), 'Bassus has his last word')
   if (process.env.MET) console.log('# met', met.map(d => d.toFixed(1)).join())
   return { s, runs, notes, said, goals, fights, ended, p }
 }
