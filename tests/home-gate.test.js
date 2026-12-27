@@ -162,7 +162,7 @@ test('the ground before it is clear, and nobody stops there', () => {
   const street = []
   for (let u = -5; u <= 5; u += 0.5) for (let v = 1; v <= 11.5; v += 0.5) { const p = without(u, v), q = at(u, v); if (nearStreet(q.x, q.z, 0.75)) street.push([u, v]); else assert.ok(atWorkshop(p.x, p.z), `${u} ${v}`) }
   assert.ok(street.every(([u, v]) => v > 7), 'the street’s own corner: ' + street.join(' '))
-  console.log('the street’s own corner:', street.length, 'of 462 spots, from v', Math.min(...street.map(([, v]) => v)), 'and u', Math.min(...street.map(([u]) => u)), 'to', Math.max(...street.map(([u]) => u)))
+
   const before = (q, r = 0) => { const [u, v] = within(q.x, q.z); return Math.abs(u) < 5.5 + r && v > -2 && v < 25 + r }
   assert.deepEqual(yards.filter((y) => before(y, y.r)), [])
   assert.deepEqual(PLAN.loose.filter(([, , x, z]) => before({ x, z }, 1.5)), [])

@@ -8,7 +8,7 @@ const canvas = (more) => ({ width: 0, height: 0, dataset: {}, getContext() { ret
 const calm = new Set()
 globalThis.document = { createElement: () => canvas(), body: { classList: { contains: (k) => calm.has(k) } } }
 globalThis.Path2D ??= class { constructor() { return ctx() } }
-const { wayHome, homeAt, glowing, GLOW } = await import('../way-home.js')
+const { wayHome, homeAt, glowing, GLOW, OVER } = await import('../way-home.js')
 const { mapExtras, catalogue, draw, mapTarget } = await import('../map.js')
 const { bounds, elevation } = await import('../geography.js'), { fresh } = await import('../game.js')
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
@@ -139,4 +139,25 @@ test('the gate opens and shuts at the call itself, and he is brought out of it o
     assert.ok(!gate.isOpen())
     assert.deepEqual(shown, [true, false, true, false, true, false])
   }
+})
+test('over the gate it lies before the wall, clear of the opening, and is there from afar and from right below', async () => {
+  const { homeGate, D, within } = await import('../home-gate.js'), { root, home, p } = stage(), there = { x: homeGate.x + 1, z: homeGate.z - 1 }
+  home.set(A)
+  home.set(there)
+  assert.equal(root.children.length, 1)
+  const o = root.children[0], [u, v] = within(o.position.x, o.position.z)
+  assert.ok(Math.abs(u) < 1e-6 && v > D.z1 + 0.3, 'in the middle, before the cornice')
+  assert.ok(o.position.y - o.scale.y / 2 >= D.spring + D.rise + 0.5, 'half a metre clear of the opening')
+  assert.ok(o.position.y - o.scale.y / 2 < homeGate.h, 'on the wall, not high above it')
+  for (const [him, lens] of [[1, 16], [12, 25], [37, 50], [120, 130]]) assert.ok(glowing(him, lens, 0, OVER) > 0.85, `${him} ${lens}`)
+  assert.equal(glowing(12, 4, 0, OVER), 0) // (never before the lens)
+  Object.assign(p, there)
+  calm.add('still')
+  o.onBeforeRender(null, null, { position: o.position.clone().setY(30) })
+  calm.clear()
+  assert.equal(o.material.opacity, 0.92)
+  home.set(A)
+  assert.ok(root.children.length === 1 && root.children[0].isSprite)
+  home.set(null)
+  assert.equal(root.children.length, 0)
 })
