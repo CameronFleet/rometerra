@@ -10,7 +10,7 @@ const env = { ...process.env, ROME_MAP: '2' }, big = { env, maxBuffer: 1 << 26 }
 const yards = JSON.parse(execFileSync(process.execPath, [at('../tools/yard-answers.js')], big))
 const { groundFile } = await import('../tools/ground-file.js'), ground = groundFile(readFileSync(at('../ground-cells.js'), 'utf8')) // (a finished page reads its ground as well)
 const written = readFileSync(at('../written.js'), 'utf8').replace('export const ANSWERS = null', () => 'export const ANSWERS = ' + JSON.stringify({ yards }))
-// A page of its own: the files in the page's order (mixed: one of them missing), with or without the written answers.
+// A page of its own, with or without the written answers. files: what it runs before the yards.
 const page = (answers, files, ground = '') => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
   import { registerHooks } from 'node:module'
   import { createHash } from 'node:crypto'
@@ -25,15 +25,17 @@ const page = (answers, files, ground = '') => JSON.parse(execFileSync(process.ex
   const all = JSON.stringify([Y.yards, Y.emptied, Y.paths, [...Y.yardCells], [...W.vacated]])
   process.stdout.write(JSON.stringify({ n: Y.yards.length, all: createHash('sha256').update(all).digest('hex'), ground: h.digest('hex'), mark: W.groundMark(), said }))
 `], { ...big, input: JSON.stringify([answers, ground]) }))
-const files = ['compita', 'marks', 'small-gardens', 'quest-places', 'kit-temples'].map((f) => at(`../${f}.js`))
 test('the same yards, paths and ground from the written answers', () => {
-  const a = page('', files), b = page(written, files, ground)
+  const a = page('', []), b = page(written, [], ground)
   assert.ok(a.n > 5000)
   assert.deepEqual(b, a) // (nor does it complain)
-  assert.deepEqual(page(written, files), a)
+  assert.deepEqual(page(written, []), a)
+  assert.deepEqual(page(written, ['small-gardens', 'compita', 'kit-temples', 'quest-places'].map((f) => at(`../${f}.js`))), a, 'whatever ran first')
 })
 test('on another ground they are worked out', () => {
-  const a = page('', files.slice(0, 2)), b = page(written, files.slice(0, 2))
+  const other = ['data:text/javascript,' + encodeURIComponent(`import { blockProp } from ${JSON.stringify(new URL('../world.js', import.meta.url).href)}; for (let x = -500; x < 700; x += 40) for (let z = -500; z < 500; z += 40) blockProp(x, z, 6, 6)`)]
+  const a = page('', other), b = page(written, other)
   assert.equal(b.all, a.all); assert.equal(b.ground, a.ground)
+  assert.notEqual(a.all, page('', []).all)
   assert.match(b.said.join(), /do not fit this ground/)
 })

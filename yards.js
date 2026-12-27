@@ -19,6 +19,10 @@ import { greatWay } from './great.js'
 import { onTemple } from './kit-temples.js'
 import { DENS } from './berners.js'
 import { courses } from './courses.js'
+// What else is set down on the open ground comes first, whoever reads this file (a page, the worker, a test), and is finished by now:
+import './marks.js'
+import './quest-places.js'
+import './small-gardens.js'
 
 const hash = (i, j, k = 0) => {
   let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1442695041)
