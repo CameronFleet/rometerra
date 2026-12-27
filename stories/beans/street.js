@@ -75,7 +75,7 @@ export const script = {
   start: { x: 787.6, z: -281.4, who: 'minucius' },
   flags: kept => ({ ...kept }),
   people: {
-    minucius: { name: 'Minucius', look: 'fuller:minucius', stays: at => at < 10 ? { x: 787.6, z: -281.4 } : 'with' },
+    minucius: { name: 'Minucius', look: 'fuller:minucius', stays: at => at < 10 ? { x: 787.6, z: -281.4 } : at < 20 ? { x: 789.2, z: -282.4 } : 'with' },
     mason: { name: 'Stonecutter', look: 'porter:mason', stays: () => ({ x: 794.8, z: -282.8 }) },
     robber: { name: 'The man with the purse', look: 'looter', wear: wet, stays: at => at < 30 ? null : at < 50 ? { x: 770.4, z: -264.4 } : 'gone' },
     partner: { name: 'His partner', look: 'fuller:cutpurse', stays: at => at < 30 ? null : at < 50 ? { x: 767.2, z: -264.2 } : 'gone' },
@@ -92,7 +92,7 @@ export const script = {
     ' Three men in sheets. Four rows of footprints.',
   things: {
     memorial: { at: { x: M.x, z: M.z }, parts: [{ draw: tablet }, { from: 20, until: 140, draw: printed }] },
-    face: { tall: 3.4, at: { x: M.x, z: M.z + 2 }, face: M, reach: 1.7 },
+    face: { tall: 3.4, at: { x: M.x, z: M.z + 2 }, face: M, stand: { x: M.x, z: M.z + 2.8 }, reach: 1.7 },
     ...Object.fromEntries(trail.map(([x, z], i) => ['beans' + i, { at: { x, z }, parts: [{ draw(g) { beans(g, i) } }] }])),
     ghostly: { at: sheet, parts: [
       { until: 40, draw(g) { const s = shroud(g, { h: 2.9, r: .75, hem: 1.05 }); s.position.y = .12; feet(g) } },
