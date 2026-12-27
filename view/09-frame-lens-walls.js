@@ -94,7 +94,8 @@
         if (garden?.low) eye.set(origin.x + sx * UNDER, Math.max(origin.y + garden.slope * UNDER, bareGround(origin.x + sx * UNDER, origin.z + sz * UNDER) + 0.7), origin.z + sz * UNDER)
         soften(slope, origin, eye, !!garden || terrainTilt > boom || climb > 0.01, still || initial ? 0 : dt, soil)
       }
-      camera.lookAt(focus)
+      const late = PLAN ? catchUp(slope, still || initial ? 0 : dt) : 0
+      camera.lookAt(focus.x + (slope.vx || 0) * late, focus.y, focus.z + (slope.vz || 0) * late)
       if (stare) camera.position.set(...stare.eye), camera.lookAt(...stare.at) // games
       const pose = stare ? { pos: camera.position.clone(), quat: camera.quaternion.clone() } : duo?.eye ? { pos: duo.eye, quat: duo.quat } : { pos: eye.clone(), quat: camera.quaternion.clone() }
       if (back === 'pending') {

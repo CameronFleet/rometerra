@@ -179,7 +179,7 @@
     const from = o.ghost ?? 1
     if (from === target && !(o.landmark && target < 1)) return // (a landmark's full model can arrive while it is faded)
     o.wake?.() // (a house's own meshes, made the first time it fades)
-    const a = snap ? target : ghostStep(from, target, dt)
+    const a = snap ? target : ghostStep(from, target, dt, undefined, Math.min(GHOST_MIN, from, target))
     o.ghost = a
     fadeGroup(o.g, a, twin)
     if (o.house) roadway.sinkBase(o.house, (a - GHOST_MIN) / (1 - GHOST_MIN))

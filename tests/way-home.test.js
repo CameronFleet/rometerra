@@ -86,6 +86,7 @@ test('on the small map it is a pin one can tap', () => {
   home.set(A)
   const q = pin()
   assert.ok(q)
+  assert.equal(q.n.mark, 'home') // (its own pin, not a sight's)
   assert.equal(mapTarget(mini, { clientX: q.x, clientY: q.y }).x, A.x)
   assert.equal(mapTarget(mini, { clientX: q.x, clientY: q.y }).id, undefined) // (a place, not somebody to talk to)
   home.set(null)
