@@ -9,6 +9,7 @@ import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { within } from '../home-gate.js'
 const root = new URL('..', import.meta.url).pathname, BEFORE = '6451eb29'
 const dir = mkdtempSync(join(tmpdir(), 'rome-ludus-'))
 test.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -45,7 +46,9 @@ test('nothing else of the city has changed: plan, server’s table, and every ot
   // (but for where the standing figures of Caracalla's baths stood: exactly those metres, and every one of them open now)
   const bath = new Set([...opened85, ...openedDiocletian].map(String))
   // (and the yards of the workshops whose people work, shop-yards.js: open ground now)
-  assert.deepEqual(bad.filter((q) => !(bath.has(String(q)) || now.atWorkshop(...q)) || !now.walkable(...q)), [])
+  // (and shut now: what stands in the gate on the way home, home-gate.js, and the vegetable cart that made room for it)
+  const shutNow = ([x, z]) => { const [u, v] = within(x, z); return (u > -12 && u < 9 && v > -4 && v < 2.1) || Math.hypot(x + 130, z + 112) < 1.5 }
+  assert.deepEqual(bad.filter((q) => (now.walkable(...q) ? !(bath.has(String(q)) || now.atWorkshop(...q)) : !shutNow(q))), [])
 })
 test('all of it can be reached: the sand, the four corner courts and their covered ways', () => {
   for (const q of cells) if (q.is) assert.ok(way(now, q, now.sites.gaius), `${q.x},${q.z}`)

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import * as T from 'three'
 import { solids, hides } from '../boom.js'
-import { poser, judge, inside, roomShot, wayTo, along, thingBoxes, ROOM } from '../room-shot.js'
+import { poser, judge, inside, roomShot, wayTo, along, thingBoxes, turnedAway, ROOM } from '../room-shot.js'
 import { great } from '../great.js'
 import { cameraBoxes } from '../landmark-view.js'
 import { walkable, sites } from '../world.js'
@@ -71,6 +71,13 @@ test('the way there: straight, round the pair, over their heads, and a cut only 
   const half = along(a, b, c, 0.5, {})
   assert.ok(Math.abs(Math.hypot(half.x, half.z) - 5) < 1e-9)
   assert.deepEqual(along(a, b, null, 0.5, {}), { x: 0, y: 1.8, z: 0 })
+})
+test('turned away: one rule indoors and out', () => {
+  const q = { x: 0, z: 0 }, hero = { x: 0, z: 2 }
+  assert.ok(turnedAway({ x: 0, z: 5 }, q, hero) < 1e-9 && Math.abs(turnedAway({ x: 5, z: 0 }, q, hero) - Math.PI / 2) < 1e-9 && turnedAway({ x: 0, z: -5 }, q, hero) > 3.1)
+  assert.equal(turnedAway({ x: 0, z: -5 }, q, { x: 0, z: 9 }), 0, 'far off he does not turn to Lucius')
+  assert.ok(turnedAway({ x: 0, z: -5 }, { ...q, yaw: 0 }, { x: 0, z: 9 }) > 3.1)
+  assert.match(readFileSync(new URL('../view.js', import.meta.url), 'utf8'), /faceSeen\(probeLens, duo\.eye, spot, p, duo\.at\) && turnedAway\(/)
 })
 test('the tables and curtains of a story are known where they stand', () => {
   const g = new T.Group(), m = new T.Mesh(new T.BoxGeometry(2, 1, 0.4)), low = new T.Mesh(new T.BoxGeometry(1, 0.2, 1))

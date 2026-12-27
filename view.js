@@ -7,7 +7,7 @@ import { times, regional, heaven as firmament } from './look.js'
 import { lookAhead } from './movement.js'
 import { sight, reachOf } from './detail.js'
 import { atOnce } from './turns.js'
-import { solids, solidSteps, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults, LOOK, lookUp, lowBoom, contains, slab, HEAD, hides } from './boom.js'
+import { solids, solidSteps, solidAt, reach, settle, crosses, sightBlockers, ghostTarget, ghostStep, lensInside, SIGHT, ease as easeBoom, holders, firstWall, raiseBoom, slideUp, bringNear, soften, overOrUnder, UNDER, STEEP, RISE, twoShot, FLOOR, overHead, CLEAR, GHOST_MIN, underVaults, LOOK, lookUp, lowBoom, contains, slab, HEAD, hides } from './boom.js'
 import { animate, turn, strikePose, separate } from './animation.js'
 import { fighter, fadeFigure, foundObject, archSites } from './art.js'
 import { local } from './architecture.js'
@@ -23,14 +23,14 @@ import { PLAN } from './city-plan.js'
 import * as gateway from './home-gate.js'
 import { showHomeGate } from './home-gate-view.js'
 import { updateHouses, housesState, houseKinds } from './houses-view.js'
-import { updateHills, hillsState, groundTop } from './hill-view.js'
+import { updateHills, hillsState, groundTop, bareGround, gardenFloor, railing } from './hill-view.js'
 import { cameraBoxes, updateLandmarks, castLandmarks, landmarkState, landmarkKinds, openTo } from './landmark-view.js'
 import { senators } from './senate.js'
 import { shopLight, before } from './room-kit.js'
 import { updateGreats, greatsReady, roomsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
 relief()
 import * as T from 'three'
-import { reachIn, poser, judge, inside as fits, ROOM, along as between, roomShot } from './room-shot.js'
+import { reachIn, poser, judge, inside as fits, ROOM, turnedAway, along as between, roomShot } from './room-shot.js'
 import { brokenShaders, readiness } from './ready.js'
 import { firstLook, letGo, shadersBuilt, wanted } from './first-look.js'
 import { figureKinds, tableaux, vaults, citySteps, person, purse, spot, boats, balneum } from './art.js'
@@ -760,6 +760,7 @@ export function* createView(canvas, state) {
   let duo = null, // the street two-shot: { at, spot, px, pz, eye?, ... }
     back = null, // easing from the last pose: { pos, quat, left }
     raised = 0 // extra boom tilt beside a wall (boom.js raiseBoom)
+  const slope = {} // the lens over steep ground (boom.js soften)
   const idOf = (n) => (typeof n === 'string' ? n : n?.id)
   const standing = new Map() // look → { mesh, at, x, z }
   let castPlace = null,
@@ -1004,7 +1005,8 @@ export function* createView(canvas, state) {
     probeLens.position.copy(duo.eye)
     probeLens.quaternion.copy(duo.quat)
     probeLens.updateMatrixWorld(true)
-    if (faceSeen(probeLens, duo.eye, spot, p, duo.at)) return
+    // (Of somebody far off only the place counts: the picture of two does not ask which way he looks.)
+    if (faceSeen(probeLens, duo.eye, spot, p, duo.at) && turnedAway(duo.eye, { x: spot.x, z: spot.z }, p) <= ROOM.behind) return
     duo.spot = spot
     duo.key = null
   }
@@ -1177,7 +1179,7 @@ export function* createView(canvas, state) {
   // long ago his hand was last on it. It stays as he leaves it while he stands, and comes back down as he walks on.
   let upward = 0, lowReach = 0, handled = 9
   const stood = { x: 0, z: 0 }, level = new T.Quaternion(), raisedTo = new T.Euler(0, 0, 0, 'YXZ')
-  const underfoot = (x, z) => Math.max(groundTop(x, z), feetAt(x, z))
+  const underfoot = (x, z) => Math.max((slope.low ? bareGround : groundTop)(x, z), feetAt(x, z))
   function lookingUp(p, origin, eye, sx, sz, dt, still) {
     const { share, view, boom } = lookUp(upward)
     if (!share) return (lowReach = 0), false
@@ -1498,10 +1500,14 @@ export function* createView(canvas, state) {
     // Orbit on a fixed-length boom instead of stretching it vertically.
     const length=eye.distanceTo(focus)
     let clearance=0,closest=0,vaulted=false
+    const garden=PLAN&&!inside?overOrUnder(slope,p.x,p.z,feetAt(p.x,p.z),sx,sz,length,gardenFloor,railing):null
+    const soil=garden?.low?bareGround:groundTop
     if(!inside){
       for(let i=1;i<=18;i++){
         const d=length*i/18
-        clearance=Math.max(clearance,Math.atan2(groundTop(focus.x+sx*d,focus.z+sz*d)+0.7-focus.y,d))
+        const gx=focus.x+sx*d,gz=focus.z+sz*d
+        clearance=Math.max(clearance,Math.atan2(bareGround(gx,gz)+0.7-focus.y,d))
+        if(garden&&!garden.low)clearance=Math.max(clearance,Math.min(Math.atan(STEEP),Math.atan2(gardenFloor(gx,gz)+0.7-focus.y,d)))
       }
     }
     terrainTilt+=(clearance-terrainTilt)*(initial?1:1-Math.exp(-dt*8))
@@ -1574,12 +1580,12 @@ export function* createView(canvas, state) {
       if (pull < 0.999) slideUp(origin, eye.sub(origin).multiplyScalar(pull).add(origin), closest)
       // M2-W10 (the blind review: the camera on the Aventine stair): never under the ground, and the
       // ground between the eye and Lucius (a stair up a hill, a rope down the Capitol) never hides him.
-      let lift = groundTop(eye.x, eye.z) + 1.1 - eye.y
+      let lift = soil(eye.x, eye.z) + 1.1 - eye.y
       for (let i = 1; i < 8; i++) {
         const f = i / 8,
           gx = origin.x + (eye.x - origin.x) * f,
           gz = origin.z + (eye.z - origin.z) * f
-        const need = (groundTop(gx, gz) + 0.5 - origin.y) / f + origin.y - eye.y
+        const need = (bareGround(gx, gz) + 0.5 - origin.y) / f + origin.y - eye.y
         if (need > lift) lift = need
       }
       // The bigger city's hills are steeper: there the ground may not hide his feet either.
@@ -1588,13 +1594,19 @@ export function* createView(canvas, state) {
         const feet = origin.y - 1.3 - Math.min(1.5, Math.max(0, origin.y - 1.55 - elevation(p.x, p.z) - deck(p.x, p.z))), way = Math.hypot(eye.x - origin.x, eye.z - origin.z)
         for (let d = 0.6; d < way; d += 0.6) {
           const f = d / way
-          lift = Math.max(lift, (groundTop(origin.x + (eye.x - origin.x) * f, origin.z + (eye.z - origin.z) * f) + 0.12 - feet) / f + feet - eye.y)
+          lift = Math.max(lift, (bareGround(origin.x + (eye.x - origin.x) * f, origin.z + (eye.z - origin.z) * f) + 0.12 - feet) / f + feet - eye.y)
         }
+        if (garden && !garden.low) lift = Math.max(lift, feet + garden.whole * way - eye.y, origin.y + garden.head * way - eye.y)
         // Up at once, down gently, so that it does not bob over every rise.
         climb = still || initial || lift > climb ? climb + (Math.max(0, lift) - climb) * (still || initial ? 1 : 1 - Math.exp(-dt * 16)) : climb + (Math.max(0, lift) - climb) * (1 - Math.exp(-dt * 2.2))
-        lift = Math.max(climb, groundTop(eye.x, eye.z) + 0.6 - eye.y)
+        lift = Math.max(climb, soil(eye.x, eye.z) + 0.6 - eye.y)
       }
       if (lift > 0) eye.y += Math.min(lift, 40)
+      if (PLAN) {
+        bringNear(origin, eye, RISE * Math.max(FLOOR, length * Math.sin(Math.min(1.25, boom + raised)) + focus.y - origin.y))
+        if (garden?.low) eye.set(origin.x + sx * UNDER, Math.max(origin.y + garden.slope * UNDER, bareGround(origin.x + sx * UNDER, origin.z + sz * UNDER) + 0.7), origin.z + sz * UNDER)
+        soften(slope, origin, eye, !!garden || terrainTilt > boom || climb > 0.01, still || initial ? 0 : dt, soil)
+      }
       camera.lookAt(focus)
       if (stare) camera.position.set(...stare.eye), camera.lookAt(...stare.at) // games
       const pose = stare ? { pos: camera.position.clone(), quat: camera.quaternion.clone() } : duo?.eye ? { pos: duo.eye, quat: duo.quat } : { pos: eye.clone(), quat: camera.quaternion.clone() }
@@ -1653,7 +1665,7 @@ export function* createView(canvas, state) {
       }
       if (swings || long !== length2) {
         camera.position.copy(origin).add(off.setLength(long))
-        if (!along && !inside) camera.position.y = Math.max(camera.position.y, groundTop(camera.position.x, camera.position.z) + 0.6)
+        if (!along && !inside) camera.position.y = Math.max(camera.position.y, soil(camera.position.x, camera.position.z) + 0.6)
         if (swings) camera.lookAt(inside ? origin : focus)
       }
     }
@@ -1774,7 +1786,7 @@ export function* createView(canvas, state) {
       usual.z = p.z + Math.cos(bearing) * Math.cos(up) * far
       usual.y = floorY + 1.55 + Math.sin(up) * far
       sightBlockers(blockers, usual, chest, SIGHT.soft, great)
-      const hid = [...great].some((o) => !o.terrace && !o.house && (o.landmark || Math.max(o.w, o.d) >= 24))
+      const hid = [...great].some((o) => !o.terrace && !o.house && !o.landmark?.terraced && (o.landmark || Math.max(o.w, o.d) >= 24))
       since = hid ? Math.max(0, since) + dt : Math.min(0, since) - dt
       hidden = since > 0.35 || (hidden && since > -0.9) // (a moment's look before it goes up, a longer one before it goes back)
     } else (since = 0), (hidden = false)
@@ -1885,7 +1897,7 @@ export function* createView(canvas, state) {
         }
         // The one he is in (its hall, porch, court or steps) never fades: it opens before him, and no wider than that.
         const his = o.opens && isIn(o.landmark, p)
-        const want = seeing || (inside && !his) ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt)
+        const want = seeing || (inside && !his) ? 1 : ghostTarget(o.sight, ghosts.has(o) || lens, nearSight.has(o) || lens, dt, o.landmark?.terraced ? 1.2 : SIGHT.hold) // (at the foot of a long terrace he comes by it again and again)
         ghost(o, his ? 1 : want, dt, initial)
         if (o.opens) {
           const open = his && want < 1 ? (holding.has(o) ? 2 : 1) : 0, was = o.opens.value
