@@ -2,6 +2,7 @@ import * as T from 'three'
 import { person, free } from './parts/props.js'
 import { sites, walkable } from '../world.js'
 import { journey } from '../roads.js'
+import { thingBoxes } from '../room-shot.js'
 const { RingGeometry, Mesh, MeshBasicMaterial, Group } = T
 
 // The shared street player. A story with a street script is played in the real city: its people stand in the street as
@@ -11,11 +12,11 @@ const { RingGeometry, Mesh, MeshBasicMaterial, Group } = T
 //
 // Script (stories/<id>/street.js):
 //   start    where a new player stands
-//   people   { key: { name, look, size?, wear?(figure), sheds?, pace?, city?, stays: (at, flags) => spot | 'with' | 'gone' | null } }
+//   people   { key: { name, look, size?, head? (in a helmet: [height, half its width] in metres, as drawn), wear?(figure), sheds?, pace?, city?, stays: (at, flags) => spot | 'with' | 'gone' | null } }
 //            (in a fight he looks as he stood there; sheds: except for what he wears)
 //   things   { key: { at: {x,z}, face?, stand?, tall?, parts: [{ draw(group), from?, until?, flame? }] } }
 //   beats    [{ steps, who | thing, verb, goal, say?, near?, buttons?, work?, fight?, after?, proof?, item? }]
-//            fight: a street fight (foes: the people who fight, default `who`; meet: they walk to another place for it, he goes there too); play(ctx, done, goal): a real game of its own
+//            fight: a street fight (foes: the people who fight, default `who`; meet: they walk to another place for it, he goes there too; a talk can wait as well, for everybody in a list of keys); play(ctx, done, goal): a real game of its own
 //            (a race, a bout on the sand), done(proof) when it is won, done(null) when it is lost or left; won: the proof the tests play it with
 //   items    { key: { name, icon, from, until, about } }  what he carries for the story, from step position `from` up to `until`
 //   end      the closing words on the page of the finished story, or flags => words
@@ -347,14 +348,14 @@ export function street(script, { p, view, root, ground, host, still = () => fals
   }
   // They are still on their way to where they fight (meet): it begins when they are there, or he has waited long enough.
   let waits = null
-  const coming = beat => (beat.foes || [beat.who]).some(k => { const a = people.get(k), to = stay(k); return a && to?.x != null && gap(a, to) > 1 })
+  const coming = beat => (Array.isArray(beat.meet) ? beat.meet : beat.foes || [beat.who]).some(k => { const a = people.get(k), to = stay(k); return a && to?.x != null && gap(a, to) > 1 })
   function meeting(dt) {
     if (!waits) return
     const { beat } = waits
     if (fighting || !step || beatOf(step.id) !== beat || gap(goal(), p) > goal().radius + 3) return void (waits = null)
     if (coming(beat) && (waits.left -= dt) > 0) return
     waits = null
-    battle(beat)
+    beat.fight ? battle(beat) : go(true, true)
   }
   // A fight in the street, by the city's own rules, where they stand.
   function battle(beat) {
@@ -386,7 +387,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     if (host.trial) return done(beat.won || { status: 'won' }) // (tests/street-stories.test.js: played without a picture)
     if (beat.play(ctx, done, goal()) === false) fighting = false
   }
-  function go(there = false) {
+  function go(there = false, waited = false) {
     const beat = step && beatOf(step.id)
     if (!beat || fighting) return false
     if (gap(goal(), p) > goal().radius + 1.5) return false
@@ -399,7 +400,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     const fits = [beat.item].flat().filter(k => carried().includes(k)), wrong = held && fits.length && !fits.includes(held) && held
     hold(null)
     if (wrong) return host.notify('Not the ' + lower(script.items[wrong].name) + '. Try the ' + lower(script.items[fits[0]].name) + '.', 4000), true
-    if (beat.meet && coming(beat)) {
+    if (beat.meet && !waited && coming(beat)) {
       if (!waits) waits = { beat, left: 8 }, host.notify(spec(beat.who).name + ' is on his way.', 2500)
       return true
     }
@@ -453,6 +454,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     },
     get beat() { return step && beatOf(step.id) },
     get fighting() { return fighting },
+    get settling() { return !!queue },
     // The engine's step he is on. No world is built or thrown away between two of them.
     enter(next, visit, seen) {
       step = next
@@ -475,7 +477,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       if (!queue) turn() // (nobody has anything left to say: a skipped story, an old one)
     },
     know(seen) { state = seen },
-    spot(name) { const k = named(name), q = k && spotOf(k); return q ? { ...q, size: spec(k).size ?? 1 } : null },
+    spot(name) { const k = named(name), q = k && spotOf(k); return q ? { ...q, size: spec(k).size ?? 1, head: spec(k).head, yaw: people.get(k)?.yaw } : null },
     who(site) { const b = step && beatOf(step.id); return !!b?.who && spec(b.who).city === site },
     touched(x, y) {
       const beat = step && beatOf(step.id)
@@ -513,6 +515,8 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     get room() { return space },
     doubles,
     get empty() { return !people.size && !things.size },
-    get cast() { return [...people.values()].map(a => ({ key: a.key, x: a.x, z: a.z, size: spec(a.key).size ?? 1, shown: a.fig.g.visible })) },
+    // What it has set down there (room-shot.js).
+    get props() { return thingBoxes([...things.values()].map(t => t.g)) },
+    get cast() { return [...people.values()].map(a => ({ key: a.key, x: a.x, z: a.z, size: spec(a.key).size ?? 1, shown: a.fig.g.visible, head: spec(a.key).head, yaw: a.yaw })) },
   }
 }

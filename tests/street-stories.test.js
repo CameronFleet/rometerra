@@ -30,15 +30,18 @@ const at = (s, id) => current(s, id)?.at
 async function play(spec, s, { pick = 0, win = true, stop = Infinity } = {}) {
   const id = spec.id, root = new Group(), p = { x: s.x ?? spec.street.start.x, z: s.z ?? spec.street.start.z }
   const notes = [], said = [], goals = new Set(), ended = []
-  let ask = null, asked = null, fights = 0, runs, over = null
+  let ask = null, asked = null, fights = 0, runs, over = null, cast = null
   const met = []
-  const world = { rootAt: () => root, faces: 0, renderer: { domElement: { clientWidth: 390 } }, screen: () => [0, 0, 2], storyCast() {}, get region() { return regionOf(p) ?? null } }
+  const world = { rootAt: () => root, faces: 0, renderer: { domElement: { clientWidth: 390 } }, screen: () => [0, 0, 2], storyCast(q) { cast = q }, get region() { return regionOf(p) ?? null } }
   const host = {
     s, p, hud() {}, save() {}, close() {}, stop() {}, sound() {}, display() {}, btn: () => '', actions: () => '', inHand() {},
     notify: t => notes.push(t), source: () => source,
     finale: (q, paid, words) => { assert.ok(words, q.id + ': closing words'); ended.push(paid) },
     travel(to) { const was = regionOf(p); p.x = to.x; p.z = to.z; if (runs && regionOf(p) !== was) { runs.depart(); runs.arrive() } to.arrival?.() },
-    speech(rows, { buttons, done }) { for (const [who, text] of rows) assert.ok(who && text, id + ': an empty line'); said.push(...rows); asked = buttons; ask = done; runs.asks(done) },
+    speech(rows, { buttons, done }) {
+      // (Whoever has a line and stands there is known to the lens, also with the last words, when no step is on any more: room-shot.js. Not Flavia of the feud: in the Forum she is the city's own.)
+      for (const [who] of rows) { const q = cast?.(who.split(' · ')[0]); const own = Object.values(spec.street.people).filter(a => a.name === who); if (q && own.length && own.every(a => !a.city)) assert.ok(cast.all.length, id + ': nobody is there while ' + who + ' speaks') }
+      for (const [who, text] of rows) assert.ok(who && text, id + ': an empty line'); said.push(...rows); asked = buttons; ask = done; runs.asks(done) },
     work({ done }) { done() },
     startArena(def, o) {
       const beat = runs.beat ?? spec.street.beats.find(b => b.steps.includes(current(s, id)?.id))
