@@ -50,6 +50,9 @@
 - If the phone takes the graphics away for a while, the city's shadows come back with the rest. (After that the browser's console may list a few hundred "object does not belong to this context" lines: harmless, they are old copies being let go.)
 - For testing on a phone: open the game with `?stats=1` for a small panel with frames per second, memory as far as we can count it, and whether the phone took the page away.
 - For testing on a phone: `?stats=1` now has a **Copy report** button with the start's times, what was downloaded and how long the picture stood still.
+- Rome starts more smoothly: more of the first view is made ready behind the loading screen, a little at a time, so there should be less of a stop after Begin.
+- The city's ground comes ready made instead of being worked out at every start.
+- **Copy report** also names the longest stops after Begin, and how long opening the sound took.
 
 ## Ostia by barge (next drop)
 

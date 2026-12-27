@@ -78,7 +78,8 @@ body.opening > #dawn{display:block!important}
     light: () => 'First light.',
   }
   // Milliseconds from the last script's coming until Begin, on the Mac this was measured on; after the first visit a browser goes by its own.
-  const AFTER = { start: 1700, city: 2600 }, ORDER = ['fetch', 'start', 'city'], STEPS = 11500
+  // (light: the shaders and shapes of the first picture, first-look.js.)
+  const AFTER = { start: 1700, city: 2392, light: 208 }, ORDER = ['fetch', 'start', 'city', 'light'], STEPS = 11500
   // [share of the steps (turns.js counts them), share of the time]: long steps are few, so steps alone would run ahead and then stand still.
   const CURVE = [[0, 0], [0.02, 0.05], [0.05, 0.07], [0.1, 0.14], [0.6, 0.16], [0.7, 0.25], [0.8, 0.33], [0.9, 0.66], [0.95, 0.8], [0.995, 0.82], [1, 0.92]]
   const along = (k) => {
@@ -100,7 +101,7 @@ body.opening > #dawn{display:block!important}
       this.list = list
       this.files = new Map(Object.entries(list.files))
       this.total = [...this.files.values()].reduce((n, b) => n + b, 0)
-      this.known = AFTER.start + AFTER.city
+      this.known = AFTER.start + AFTER.city + AFTER.light
       this.speed = last?.after > 100 && last.after < 300000 ? last.after / this.known : 1.6 // (a phone is slower than the Mac)
       this.steps = last?.steps > STEPS / 2 ? last.steps : STEPS // (less was a visit counted by half)
       this.got = this.kept = this.done = this.within = this.shown = this.fetched = 0
@@ -123,7 +124,8 @@ body.opening > #dawn{display:block!important}
     // So many steps of the city are built.
     built(steps) {
       this.done = steps
-      this.within = along(Math.min(1, steps / this.steps))
+      if (this.stage === 'light') return
+      this.within = along(Math.min(1, steps / this.steps)) / 0.92 // (the curve leaves the last 0.08 to the light)
     }
     // 0 to 1, never back. 1 is only ever said by end().
     at(now) {
@@ -135,13 +137,23 @@ body.opening > #dawn{display:block!important}
         if (!f) return this.shown
         const whole = now / f // the time all of it will take, going by what has come
         p = now / (whole + after)
-      } else p = (this.fetched + ((this.stage === 'city' ? AFTER.start : 0) + AFTER[this.stage] * this.within) * this.speed) / (this.fetched + after)
+      } else p = (this.fetched + this.gone() * this.speed) / (this.fetched + after)
       return (this.shown = Math.max(this.shown, Math.min(0.99, p)))
+    }
+    // What is done since the last script came, in milliseconds of the Mac it was measured on.
+    gone() {
+      const n = ORDER.indexOf(this.stage)
+      return n < 1 ? 0 : ORDER.slice(1, n).reduce((sum, k) => sum + AFTER[k], 0) + AFTER[this.stage] * this.within
     }
     // Milliseconds until Begin, about, from here on.
     left() {
-      const gone = this.stage === 'fetch' ? 0 : this.stage === 'start' ? AFTER.start * this.within : AFTER.start + AFTER.city * this.within
-      return (this.known - gone) * this.speed
+      return (this.known - this.gone()) * this.speed
+    }
+    // What the game says of itself (rome.on: the scripts run; steps: turns.js; made: how much of the first picture is ready, 0 to 1).
+    look(rome, now) {
+      if (this.stage === 'fetch' && this.got >= 0.999 * this.total) this.to('start', now)
+      if (rome.on && this.stage !== 'light') this.to('city', now), this.built(rome.steps || 0)
+      if (rome.made !== undefined) this.to('light', now), (this.within = Math.min(1, rome.made))
     }
     end(now) {
       this.shown = 1
@@ -161,7 +173,7 @@ body.opening > #dawn{display:block!important}
     }
     words() {
       const k = this.done / this.steps
-      return LINES[this.stage === 'fetch' ? (this.kept > this.total / 2 ? 'kept' : 'fetch') : this.stage === 'start' ? 'start' : SAYS.find(([to]) => k < to)[1]](this.list)
+      return LINES[this.stage === 'fetch' ? (this.kept > this.total / 2 ? 'kept' : 'fetch') : this.stage === 'start' || this.stage === 'light' ? this.stage : SAYS.find(([to]) => k < to)[1]](this.list)
     }
   }
   const builtIn = (ms) => { const n = Math.max(1, Math.round(ms / 1000)); return `Rome, built in ${n} ${n === 1 ? 'second' : 'seconds'}.` }
@@ -169,6 +181,24 @@ body.opening > #dawn{display:block!important}
   globalThis.romeSunrise = { Count, builtIn, roman, LINES, gate, ROWS, BIG }
 
   const $ = (s) => document.querySelector(s), rome = globalThis.rome, now = () => performance.now(), KEY = 'rometerra.loading'
+  const home = () => new URL('b/' + rome.build + '/', location.href).href
+  // How far the game is, for a world that has it inside (verse.progress, 0 to 1, never back): each time it has gone up by a hundredth.
+  // The files are a fixed share of it, so whoever has them all from before starts there. 1 is the moment the world may come in (verse.join).
+  // It goes on whatever becomes of the screen below.
+  if (LIST && rome && globalThis.verse?.progress) {
+    const FILES = 0.3, far = new Count(LIST), from = home()
+    const files = new PerformanceObserver((l) => { for (const r of l.getEntries()) if (r.name.startsWith(from)) far.file(r.name.slice(from.length).split('?')[0], r.responseEnd, r.transferSize === 0) })
+    files.observe({ type: 'resource', buffered: true })
+    let told = 0
+    const tick = setInterval(() => {
+      far.look(rome, now())
+      const k = verse.game ? 1 : Math.min(0.99, FILES * (far.total ? far.got / far.total : 0) + (1 - FILES) * (far.gone() / far.known))
+      if (k < 1 && k - told < 0.01) return
+      told = rome.progress = Math.max(told, k)
+      verse.progress(told)
+      if (told === 1) clearInterval(tick), files.disconnect()
+    }, 200)
+  }
   if (!LIST || !ART || !rome || /[?&]sunrise=0(&|$)/.test(location.search) || navigator.connection?.saveData) return
   let picture = null, over = false, clock = 0, watch = null, eyes = null
   // It goes, and leaves the page as it found it.
@@ -190,7 +220,7 @@ body.opening > #dawn{display:block!important}
   const wanted = () => !over && !rome.asked && $('#welcome #coming') && !$('#begin, #sorry') && document.body.classList.contains('opening')
   let last = null
   try { last = JSON.parse(localStorage.getItem(KEY)) } catch {}
-  const count = new Count(LIST, last), base = new URL('b/' + rome.build + '/', location.href).href
+  const count = new Count(LIST, last), base = home()
   let asked = '', shown = -1e9, creeps = null
   const show = (must) => {
     if (over || (must !== true && now() - shown < 200)) return
@@ -215,11 +245,10 @@ body.opening > #dawn{display:block!important}
   const look = safe(() => {
     if (over) return
     const t = now()
-    if (count.stage === 'fetch' && count.got >= 0.999 * count.total) count.to('start', t)
-    if (rome.on) count.to('city', t), count.built(rome.steps || 0)
+    count.look(rome, t)
     const was = asked
     asked = $('#slow')?.textContent || (count.stage !== 'fetch' ? '' : navigator.onLine === false ? 'There is no connection. Rome is waiting.' : '')
-    if (!creeps || asked !== was || count.stage === 'city') show(asked !== was)
+    if (!creeps || asked !== was || count.stage === 'city' || count.stage === 'light') show(asked !== was)
   })
   // Begin has been written into the title, or something else that has to be said.
   const changed = safe(() => {

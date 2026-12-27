@@ -489,7 +489,7 @@ export function* landscape(
           z = Math.floor(b + rand() * 120)
         if (
           (Math.abs(plain(x)) < 121 && plain(z) > -164 && plain(z) < 209) ||
-          !(walkable(x, z) || yardCells.has(x + ',' + z) || smallCells.has(x + ',' + z) || landmarkCells.has(x + ',' + z)) ||
+          !(walkable(x, z) || yardCells.has(x + ',' + z) || smallCells.has(x + ',' + z) || landmarkCells.has(x, z)) ||
           !freeLot(x, z, 3, 3) ||
           nearStreet(x, z, 3) ||
           near(water, x, z, 19) ||

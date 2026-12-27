@@ -33,6 +33,7 @@ const ownFloor = (x, z) => {
   return false
 }
 import { SPAN, isleAt } from './landscape.js'
+import { atOnce } from './turns.js'
 // Over the river (or on a bridge deck, which draws its own planks) no paving is laid; on the bank it is, right up
 // to the deck (round 3: approaches stopped short of their bridge).
 // 21 Dec (A8): the deck now covers only the water, so the street runs on over the banks (and the island) to meet it.
@@ -241,8 +242,10 @@ const SQUARE = 256 // metres: a square's side (how far off its edge is still see
 const keyOf = (x, z) => Math.floor(x / SQUARE) * 65536 + Math.floor(z / SQUARE)
 // fronts: houses that stand a little back from the footway: [{ x, z, yaw, w, from, to }], the strip before each from its
 // wall to the footway's edge, in metres from its middle.
-export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole = !PLAN } = {}) {
+export const paving = (...a) => atOnce(pavingSteps(...a))
+export function* pavingSteps(scene, { anisotropy = 4, fronts = [], bases = [], whole = !PLAN } = {}) {
   const [bc, bn] = basalt()
+  yield 'pause'
   const stoneMap = texture(bc),
     stoneNormal = texture(bn, true, false)
   stoneMap.anisotropy = stoneNormal.anisotropy = anisotropy
@@ -253,8 +256,11 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
   // (The slope term is only used pulled far out: closer in it would also
   // pull the road over the path dots and markers lying on it.)
   const ahead = { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 }
+  yield 'pause'
   const lava = new T.MeshStandardMaterial({ map: stoneMap, normalMap: stoneNormal, normalScale: new T.Vector2(0.9, 0.9), roughness: 0.88, side: T.DoubleSide, ...ahead })
+  yield 'pause'
   const slabMat = new T.MeshStandardMaterial({ map: texture(slabs()), roughness: 1, side: T.DoubleSide, ...ahead })
+  yield 'pause'
   const plain = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide, ...ahead })
   const rutMat = new T.MeshBasicMaterial({ color: 0x2a1d17, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -10 })
   const tiles = new Map()
@@ -274,6 +280,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
   const SCALE = 3.4 // metres of road per texture repeat
   // The segment of another street that continues this one at its start or end (same point, heading within
   // about 45 degrees), oriented to run on from it; else null.
+  yield 'pause'
   const tipsOf = viae.map((w) => {
     const L = w.drawn || w.segs
     return { w, first: L[0], last: L.at(-1) }
@@ -389,6 +396,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
         }
       }
   }
+  yield 'pause'
   for (const o of stairs) o.via = byKey[o.key]
   // Lays one square (only: its key), or everything (null). It stops for breath after every piece of street.
   function* lay(only) {
@@ -838,6 +846,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
   // Board posts.
   for (const s of boards) if (!skip(s.x, s.z)) block(tile(s.x, s.z).plain, s.x, 0, s.z, 0.14, 2.2, 0.14, s.yaw, 0x6b3a22)
   }
+  yield 'pause'
   const group = new T.Group()
   group.name = 'paving'
   const meshes = []
@@ -963,6 +972,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
     }
   }
   // Name boards and milestone inscriptions: textured planes, shown near Lucius.
+  yield 'pause'
   const labels = []
   for (const s of boards) {
     const m = new T.Mesh(new T.PlaneGeometry(1.5, 0.34), boardMaterial(s.name))
@@ -976,6 +986,7 @@ export function paving(scene, { anisotropy = 4, fronts = [], bases = [], whole =
     labels.push({ x: s.x, z: s.z, meshes: [m, back] })
     group.add(m, back)
   }
+  yield 'pause'
   for (const s of milestones) {
     const m = new T.Mesh(new T.PlaneGeometry(0.3, 0.22), boardMaterial('I'))
     m.position.set(s.x, 1.1, s.z)

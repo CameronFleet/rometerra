@@ -157,12 +157,20 @@ function props() {
   return parts
 }
 
+// Its one shape, made while the game loads (main.js), or else when it is first needed.
+let shape = null
+export function* ink2Steps() {
+  const parts = props()
+  yield 'pause'
+  shape = merge(parts)
+  yield 'pause'
+}
 export function ink2Stage(s, view, { p, m1, legion, save, hud, notify, sound, display, btn, actions, close }) {
   // ---- the mesh
   let mesh = null
   try {
     const material = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide })
-    mesh = new T.Mesh(merge(props()), material)
+    mesh = new T.Mesh((shape ??= merge(props())), material)
     // One mesh over the whole city: never culled (its vertices sit on the terrain shader's ground).
     mesh.frustumCulled = false
     mesh.name = 'ink2'

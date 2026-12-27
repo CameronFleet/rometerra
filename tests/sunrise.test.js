@@ -101,12 +101,22 @@ test('at Begin it stops, and remembers how long this browser took', () => {
   s.there.add('#begin'); s.change()
   assert.ok(!s.on()); assert.equal(JSON.parse(s.g.kept).steps, 11000); assert.deepEqual(s.g.did.slice(-2), [1, 'finish'])
 })
+test('inside the Threejsverse it says how far it is: files a fixed share, then the city and the first picture, only ever up, 1 when the world may come in', () => {
+  const told = [], s = stand({ search: '?sunrise=0', first: ({ g }) => { g.verse = { progress: (k) => told.push(k) } } })
+  for (const f in files) s.file(f)
+  s.wait(300); assert.ok(told.at(-1) >= 0.3 && told.at(-1) < 0.35, 'all files are here')
+  s.g.rome.on = true; s.g.rome.steps = 6000; s.wait(300); const half = told.at(-1); assert.ok(half > 0.3)
+  s.g.rome.steps = 11500; s.wait(300); const city = told.at(-1); assert.ok(city > half && city < 0.99)
+  s.g.rome.made = 1; s.wait(300); assert.equal(told.at(-1), 0.99)
+  s.g.verse.game = {}; s.wait(300); assert.equal(told.at(-1), 1)
+  told.forEach((k, i) => assert.ok(!i || k > told[i - 1])); assert.deepEqual(s.log, [])
+})
 test('the page: the title first, then the sunrise, which nothing waits for and whose faults start nothing again', () => {
   assert.ok(page.indexOf('id="coming"') < page.indexOf('<script async fetchpriority="high" src="sunrise.js"></script>') && page.indexOf('<script async fetchpriority="high" src="sunrise.js"></script>') < page.indexOf('<script src="city-data.js"'))
   const [, line] = page.match(/addEventListener\('error', (\(e\) => e\.error instanceof SyntaxError.*)\)\n/), tries = (e) => { let n = 0; new Function('rome', 'location', 'URL', 'return ' + line)({ again: () => n++ }, { href: 'https://r/' }, URL)({ error: new SyntaxError('x'), message: 'x', ...e }); return n }
   assert.equal(tries({ filename: 'https://r/b/x/sunrise.js' }), 0); assert.equal(tries({ filename: 'https://r/b/x/main.js' }), 1); assert.equal(tries({ filename: '', message: 'import' }), 1)
   assert.doesNotMatch(main, /sunrise/)
-  assert.match(turns, /if \(globalThis\.rome\) rome\.steps = \(rome\.steps \|\| 0\) \+ 1/)
+  assert.match(turns, /if \(q\.value !== 'pause' && globalThis\.rome\) rome\.steps = \(rome\.steps \|\| 0\) \+ 1/)
 })
 test('only transform and opacity move: those go on while the script is busy', () => {
   for (const [, body] of text.matchAll(/@keyframes \w+\s*\{((?:[^{}]*\{[^{}]*\})*)\}/g)) for (const [, rules] of body.matchAll(/\{([^{}]*)\}/g)) for (const rule of rules.split(';').filter(Boolean)) assert.match(rule.trim(), /^(transform|opacity):/)
