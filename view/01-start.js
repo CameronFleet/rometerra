@@ -183,9 +183,10 @@ export function* createView(canvas, state) {
     shadow.mapSize.setScalar(Math.min(sight.shadow, renderer.capabilities.maxTextureSize))
     shadow.intensity = sight.shade
     // Three.js would give it a picture in colour besides, four bytes a point, that nobody ever looks at: here it is one byte.
+    // How far each point is from the sun takes two bytes, not four: steps of a centimetre, and the bias below is fifteen.
     if (!shadow.map) {
       const { x, y } = shadow.mapSize, map = (shadow.map = new T.WebGLRenderTarget(x, y, { format: T.RedFormat, generateMipmaps: false }))
-      map.depthTexture = Object.assign(new T.DepthTexture(x, y, T.UnsignedIntType), { name: 'sun.shadowMap', format: T.DepthFormat, compareFunction: T.LessEqualCompare, minFilter: T.LinearFilter, magFilter: T.LinearFilter })
+      map.depthTexture = Object.assign(new T.DepthTexture(x, y, T.UnsignedShortType), { name: 'sun.shadowMap', format: T.DepthFormat, compareFunction: T.LessEqualCompare, minFilter: T.LinearFilter, magFilter: T.LinearFilter })
     }
   }
   shade()

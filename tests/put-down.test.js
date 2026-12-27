@@ -1,7 +1,7 @@
 // Closed for good inside another page's world, Rome's big arrays and canvases go at once; otherwise nothing is touched.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { forGood, putDown } from '../put-down.js'
+import { forGood, passing, putDown } from '../put-down.js'
 const T = await import('three')
 test('every array and canvas once, whoever shares it', () => {
   const scene = new T.Scene(), g = new T.BoxGeometry(), mesh = new T.Mesh(g, new T.MeshBasicMaterial()), many = new T.InstancedMesh(g, new T.MeshBasicMaterial(), 5)
@@ -20,4 +20,22 @@ test('only inside a world, and only when the page does not come back', () => {
   assert.equal(forGood({ persisted: false }, null), false)
   assert.equal(forGood({ persisted: true }, {}), false)
   assert.equal(forGood({ persisted: false }, {}), true)
+})
+test('a passing picture is painted when it is asked for, empty once it is sent, and painted again if need be', () => {
+  let painted = 0
+  const el = { width: 1, height: 1, getContext: () => ({}) }, map = passing(8, 4, () => painted++, el), size = () => [map.image.width, map.image.height]
+  assert.deepEqual([el.width, painted], [0, 0])
+  assert.deepEqual([size(), size(), painted], [[8, 4], [8, 4], 1])
+  map.onUpdate(map) // (three.js has sent it)
+  assert.deepEqual([el.width, el.height], [0, 0])
+  assert.deepEqual([size(), painted], [[8, 4], 2]) // the graphics were taken away: once more
+  const was = map.version
+  map.onUpdate(map)
+  map.again()
+  assert.ok(map.version > was)
+  assert.deepEqual([size(), painted], [[8, 4], 3])
+  map.onUpdate(map)
+  const mesh = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ map }))
+  putDown(new T.Scene().add(mesh))
+  assert.equal(painted, 3, 'closing Rome paints nothing')
 })
