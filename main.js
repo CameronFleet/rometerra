@@ -93,6 +93,7 @@ import { directory, draw, mapTarget, cityChart, greatNearby, frameBoth, filters,
 import { die, icon } from './icons.js'
 import { multiplayer } from './multiplayer.js'
 import { barred, doorstep } from './great.js'
+import * as homeGate from './home-gate.js'
 import { stick as stickReading, stickHeading } from './movement.js'
 import { viaCard } from './viacard.js' // Round 14: street names and facts
 import { storyNotices, readSecs } from './notices.js' // one big notice at a time
@@ -1051,12 +1052,17 @@ const pickedWay = () => (courseGate() ? null : mapWalk.now(p))
 let headed = null // what the card shows now
 // The quest's line over the bottom bar (quest-pill.js).
 const pill = pillClock()
+// A story in the street has the same line as every other quest. On a computer, where there is room, and for a story with pages
+// of its own, whose words stand on the card, the card stays open.
+const cardStays = () => !!stories?.goal && (desk || !stories.street)
+let toldStep = ''
 document.addEventListener('pointerdown', (e) => e.target.closest?.('#trail') || pill.away(), true)
 function pillSync() {
   const el = $('#trail')
   const busy = !playing || !!page || inFight() || $('#questCard')?.hidden === false
   const fight = patrol.over || duel.active() // the bar over his head and this line take turns, on the one condition
-  const state = pillState({ tracked: !!stories?.goal || isTracked(s), walk: !!headed, open: !!stories?.goal || pill.open(performance.now(), busy, fight), fight })
+  if (!desk) pill.walks(p)
+  const state = pillState({ tracked: !!stories?.goal || isTracked(s), walk: !!headed, open: cardStays() || pill.open(performance.now(), busy, fight), fight })
   pad.fight = fight
   if (el.dataset.state !== state) {
     el.dataset.state = state
@@ -1070,7 +1076,11 @@ function pillSync() {
 }
 // The arrow shows the way he has to walk (way.js): round the wall, over the bridge, out by the door; then the place itself.
 const finder = wayfinder((a, b) => journey(a, b, view.yaw), walkable), round = helper((a, b) => journey(a, b, view.yaw), walkable, (x, z) => beside(river, x, z, 17) && !onBridge(x, z))
-const wayAt = (goal) => (courseGate() || about.riding || crossing ? null : finder.aim(p, goal, performance.now()))
+const wayAt = (goal) => {
+  if (courseGate() || about.riding || crossing) return null
+  if (PLAN && homeGate.inGate(goal)) return homeGate.straightIn(p) ? null : finder.aim(p, homeGate.before(goal), performance.now()) // (to the ground before the gate on the way home, and straight in)
+  return finder.aim(p, goal, performance.now())
+}
 let ahead = null, aheadAt = 0
 function wayOut(goal) {
   const at = wayAt(goal), now = performance.now(), ease = 1 - Math.exp((aheadAt - now) / 90)
@@ -1099,8 +1109,8 @@ function guidance() {
     d = distance(goal, p),
     marker = $('#bearing')
   if (range && !foe) {
-    const text = to ? walkRange(d) : Math.round(d) + ' m · ' + goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z))
-    if (range.textContent !== text) range.textContent = text
+    const text = to ? walkRange(d) : Math.round(d) + ' m · ' + goal.name, more = to ? '' : ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z))
+    if (range.textContent !== text + more) (range.textContent = text), more && (range.appendChild(document.createElement('i')).textContent = more) // (the slim line has no room for the district)
   }
   const told = !foe && !to && stories?.street && stories.goal, close2 = told && d < 18 // a story in the street: over the head of whoever it is, or over the thing
   marker.hidden = foe ? !!page : !!(told && inFight() || (!to && !stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || (d < 1.6 && !close2) || lend.active())
@@ -1150,6 +1160,7 @@ function guidance() {
     marker.style.left = u + 'px'
     marker.style.top = (tight ? my : my + dy * scale) + 'px'
     marker.style.setProperty('--heading', Math.atan2(dy, dx) + 'rad')
+    $('#trail').style.setProperty('--heading', Math.atan2(dy, dx) + 'rad')
     marker.classList.toggle('west', u < cx)
     const text = Math.round(d) + ' m'
     if (marker.firstChild.textContent !== text) marker.firstChild.textContent = text
@@ -1306,10 +1317,14 @@ function hud() {
   document.body.toggleAttribute('data-story-line', !!stories?.goal)
   if (stories?.goal) {
     if (!headed) stories.strip($('#quest'), $('#advance'))
+    const step = (stories.street && stories.line?.slice(0, 2).join('/')) || toldStep
+    if (toldStep !== step) (toldStep = step), pill.step() // (a new step shows itself, as guide() has it for the other quests)
     $('#advance').hidden = !($('#advance').textContent = onSpot())
     $('#questNow').textContent = 'Map'
     $('#questNow').setAttribute('aria-label', 'Show it on the map')
   }
+  $('#trail').classList.toggle('street', !!stories?.goal && !!stories.street && !headed)
+  $('#trail').classList.toggle('here', !!stories?.goal && !!stories.street && stories.atGoal && !headed)
   const ids = stories?.goal || offer || !isTracked(s) ? [] : !s.focus && !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
     .map(
@@ -1442,6 +1457,25 @@ const events = streetEvents(s, p, view, { btn, display, travel, change, close, n
 // citizen can wake a local Cacus at the altar (round 14).
 const bossPin = { id: 'cacus', ...arena, sub: 'Boss · offer flame to wake him', act: 'firepit' } // (on the minimap; the big map has him among the errands)
 mapExtras.push(bossPin)
+// A way home for somebody who came through a door from elsewhere (rome.home, index.html): nothing of it is fetched before it is asked for.
+if (globalThis.rome) {
+  let home = null
+  rome.toHome = (at) => {
+    if (at !== null && !(Number.isFinite(at?.x) && Number.isFinite(at?.z))) return
+    // The gate in the arch opens for a way home that is there, and shuts without one: at once, not when the light is fetched.
+    if (PLAN) {
+      const on = homeGate.opensFor(at)
+      homeGate.setOpen(on)
+      view.homeGate?.(on)
+      if (!on && path.length && homeGate.inGate(path.at(-1))) stop() // (on his way in: not through shut leaves)
+      if (!on && !regionOf(p) && homeGate.inGate(p) && !walkable(Math.round(p.x), Math.round(p.z))) stop(), Object.assign(p, nearest(p)) // (he was in it: before it, on the city's side)
+    }
+    if (!home && !at) return
+    home ||= import('./way-home.js').then((m) => m.wayHome({ view, p, mapExtras }))
+    home.then((h) => h.set(at)).catch(() => (home = null)) // (the line was gone: the next call tries again)
+  }
+  for (const at of rome.homes?.splice(0) || []) rome.toHome(at)
+}
 const stageEvent = view.stage
 view.stage = (q, i) => {
   const k = mapExtras.findIndex((e) => e.id === 'street')
@@ -1550,7 +1584,7 @@ const metres = (e) => Math.round(distance(p, e)) + ' m'
 const mapShort = () => beginner(s) && !mapAll
 const dayPlaces = ['flavia', 'gaius', 'baths', 'capitol']
 // (With them, on the bigger map, the few great places nearest to him: he lives among them.)
-const dayOnly = (e) => e.key?.startsWith('extra:story:') || ['goal', 'extra:m1:show'].includes(e.key) || dayPlaces.includes(e.n?.id) || greatNearby(p, 5).includes(e.n?.id)
+const dayOnly = (e) => e.key?.startsWith('extra:story:') || ['goal', 'extra:m1:show', 'extra:home'].includes(e.key) || dayPlaces.includes(e.n?.id) || greatNearby(p, 5).includes(e.n?.id)
 // The bigger city's map: names on the map itself, and one sheet to look things up in. `mapLadder.only`: the one kind of thing
 // shown, when he asks for one (rivals, say).
 const grand = () => !!PLAN && !view.region
@@ -2439,7 +2473,10 @@ function travel(dest, key = null) {
   dest = about.over(dest, key) // M3: a goal in the other world: to the barge first, and on from there
   if (dest !== wanted) key = null
   planned = key
-  const steps = sk.plan(dest) || journey(p, dest, view.yaw) // M2 hook: an open Athletics crossing when it saves the walk
+  // The gate on the way home (home-gate.js): while it stands open, a way whose goal it is leads right through. No other does.
+  const gate = PLAN && Number.isFinite(dest.x) && homeGate.inGate(dest) && { x: dest.x, z: dest.z }
+  if (gate) dest = gate
+  const steps = gate ? homeGate.wayIn(p, gate, (a, b) => journey(a, b, view.yaw)) : sk.plan(dest) || journey(p, dest, view.yaw) // M2 hook: an open Athletics crossing when it saves the walk
   if (!steps) {
     stop()
     notify('No open path')
@@ -3784,8 +3821,8 @@ function steer(dt) {
     fight: inFight() || patrol.target || patrol.fighting || duel.active(), race: courseGate() || race.active(), bath: s.bath.inside, away: crossing || about.riding,
     game: [legion, sand, balnea, questArena].some((q) => q.active()), hands: lend.active() || work || page || stories?.presentation,
   })
-  const goal = helped ? pickedWay() || currentGoal() : null, to = goal && wayAt(goal)
-  let q = round(p, dir, steerSpeed * dt, to, to && finder.join(p)) || step(p, dir, steerSpeed * dt, open)
+  const goal = helped && !(PLAN && homeGate.straightIn(p)) ? pickedWay() || currentGoal() : null, to = goal && wayAt(goal)
+  let q = round(p, dir, steerSpeed * dt, to, to && finder.join(p)) || (PLAN ? homeGate.throughGate(p, open, (free) => step(p, dir, steerSpeed * dt, free)) : step(p, dir, steerSpeed * dt, open))
   if (q && barred(p, q)) q = null // a great building's doors, shut until its room is there
   if (q) {
     // Walking is walking: the first lesson counts the keyboard and the joystick too.

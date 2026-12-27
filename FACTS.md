@@ -677,3 +677,9 @@ How they are dressed ([folk-kit.js](folk-kit.js), [folk-street.js](folk-street.j
 | harbourPeople | In Ostia mostly carriers, smiths, sailors’ laundresses and travellers, few in togas. | Guessed | None |
 
 Invented: the looks of everybody in the stories and quests too (the stories say little about age or dress; where they do, the figure follows them), every one of these people, who keeps which shop, how many of each kind are about, the colours of their clothes (undyed wool, and dyes we know Romans had), the felt caps and straw hats as drawn, the baker’s tray on the head, the boy’s hoop, the goose, the patches, and that the bakers, cooks and fishmongers wear aprons.
+
+## The gate on the way home
+
+Between the Porta Fontinalis and Caesar's Forum a plain arch with a big double gate closes the gap (home-gate.js). It is made like the Porta Fontinalis: tufa and a ring of travertine.
+
+Invented: the arch and its gate, altogether. No arch is known there, so it has no name and no inscription, and it is not among the city's sights. Normally shut; it opens only as the way back for somebody who came in through a door from elsewhere.

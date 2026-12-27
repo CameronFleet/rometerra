@@ -11,6 +11,7 @@ import { shrines, BESIDE } from './monuments.js'
 import { round, YAW } from './city-turn.js'
 import { landscape } from './landscape.js'
 import { buildLandmarks } from './landmark-view.js'
+import { buildHomeGate } from './home-gate-view.js'
 import { buildGreats } from './great-view.js'
 import { great, strolls } from './great.js'
 import { buildHouses, chalkHouses } from './houses-view.js'
@@ -3702,6 +3703,7 @@ function* build(scene) {
   for (const q of lanes) q.splice(0, 4, ...q.map(metre))
   yield
   buildLandmarks(scene, cut, picks, spot)
+  if (PLAN) buildHomeGate(scene, cut, picks, spot)
   yield
   for (const { o, people: g } of buildGreats(scene, cut, picks, spot)) {
     // People who used to stand here and don't any more: their numbers stay free (five each), so whatever is built after them is
