@@ -260,7 +260,8 @@
     // Orbit on a fixed-length boom instead of stretching it vertically.
     const length=eye.distanceTo(focus)
     let clearance=0,closest=0,vaulted=false
-    const garden=PLAN&&!inside?overOrUnder(slope,p.x,p.z,feetAt(p.x,p.z),sx,sz,length,gardenFloor,railing):null
+    const soon=leading(slope,p.x,p.z,still||initial?0:dt)
+    const garden=PLAN&&!inside?overOrUnder(slope,soon.x,soon.z,feetAt(p.x,p.z),sx,sz,length,gardenFloor,railing):null
     const soil=garden?.low?bareGround:groundTop
     if(!inside){
       for(let i=1;i<=18;i++){
