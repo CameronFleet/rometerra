@@ -7,8 +7,12 @@ import { batches } from './props.js'
 
 const from = (n, spot, before = null) => at => at >= n ? spot : before
 const until = (n, spot) => at => at < n ? spot : 'gone'
+// Out in the open square, clear of the Basilica Julia: Ursus and his brother (or the stranger) are fought there. They walk down there when the talk is over.
+const SQUARE = { x: -34, z: -23 }
+// Round Corax, Aquila and Lucius: the passers-by go round them while they talk.
+const DOOR = { x: -40.6, z: -7.8, r: 4 }
 const enlisted = f => f.crew === 'oratory' // Ursus is on Corax's watch list; else he had to be fought
-let known = {} // what he has chosen so far: who is to be stopped at the door follows from it
+let known = {} // what he has chosen so far: who is to be stopped follows from it
 
 // A lamp on a stand, and its flame.
 const flame = (g, x, y, z, r, tall = 2.2) => {
@@ -53,7 +57,7 @@ function packet(g) {
   box(g, 0xb22c1d, .95, .24, 0, .09, .03, .32).rotation.y = .4
 }
 // The red hem, the sack, the torch: one sees at once who is meant.
-const redHem = ({ body }) => { shape(body, new T.CylinderGeometry(.33, .36, .12, 14, 1, true), 0xd21f1a, 0, .72, 0).material.side = T.DoubleSide }
+const redHem = ({ body }) => { shape(body, new T.CylinderGeometry(.47, .5, .12, 14, 1, true), 0xd21f1a, 0, .57, 0).material.side = T.DoubleSide }
 function sack({ body }) {
   shape(body, new T.SphereGeometry(.34, 10, 8), 0xb98a4c, .42, .84, .1).scale.set(1, 1.15, .9)
   box(body, 0xb22c1d, .42, 1.24, .1, .16, .08, .16)
@@ -116,22 +120,24 @@ export const script = {
   flags: (f, data) => (known = { ...f, ...data?.record }),
   people: {
     corax: { name: 'Corax', look: 'runner:corax', stays: from(0, { x: -41.5, z: -9 }) },
-    // (Beside Corax while they keep watch: at his usual place by the steps the lens can't find him.)
-    aquila: { name: 'Aquila', look: 'aquila', instead: 'aquila-saturn', stays: from(0, { x: -40.4, z: -12 }) },
-    ursus: { name: 'Ursus', look: 'clodian:ursus', stays: (at, f) => at < 30 ? { x: -48.6, z: -6 } : enlisted(f) ? { x: -47.4, z: -8.6 } : 'gone' },
-    brother: { name: 'Brother', look: 'clodian:brother', stays: (at, f) => at < 30 ? { x: -50.6, z: -7.4 } : enlisted(f) ? { x: -49.2, z: -7.4 } : 'gone' },
-    stranger: { name: 'Stranger', look: 'looter', stays: until(30, { x: -54.4, z: -8.4 }) },
+    // (Where Lucius comes up between them from the square, and neither of them is ever behind him or behind the other.)
+    aquila: { name: 'Aquila', look: 'aquila', instead: 'aquila-saturn', stays: from(0, { x: -38, z: -5.5 }) },
+    ursus: { name: 'Ursus', look: 'clodian:ursus', pace: 5.5, stays: (at, f) => at < 20 || at < 30 && enlisted(f) ? { x: -48.6, z: -6 } : at < 30 ? { x: -33, z: -22.4 } : enlisted(f) ? { x: -47.4, z: -8.6 } : 'gone' },
+    brother: { name: 'Brother', look: 'clodian:brother', pace: 5.5, stays: (at, f) => at < 20 || at < 30 && enlisted(f) ? { x: -50.6, z: -7.4 } : at < 30 ? { x: -35.6, z: -23.6 } : enlisted(f) ? { x: -49.2, z: -7.4 } : 'gone' },
+    stranger: { name: 'Stranger', look: 'looter', pace: 5.5, stays: (at, f) => at < 20 || at < 30 && !enlisted(f) ? { x: -54.4, z: -8.4 } : at < 30 ? { ...SQUARE } : 'gone' },
     clerk: { name: 'False clerk', look: 'scribe', stays: at => at < 90 ? { x: -30, z: -1.6 } : at < 130 ? { x: -42.6, z: -6.4 } : 'gone' },
     second: { name: 'Second clerk', look: 'scribe:crier', stays: at => at < 90 ? { x: -28.2, z: -3 } : at < 130 ? { x: -44.2, z: -7.6 } : 'gone' },
     counter: { name: 'Counting clerk', look: 'gaius:vinnius', stays: from(0, { x: 26.2, z: -11.6 }) },
     writer: { name: 'Writer', look: 'hilarus:copyist', stays: from(0, { x: 28, z: -9.8 }) },
-    hem: { name: 'Red hem', look: 'runner:mate', wear: redHem, stays: until(130, { x: 10.6, z: -26.2 }) },
-    sparrow: { name: 'Sparrow', look: 'nia:sparrow', wear: sack, stays: until(150, { x: 8, z: -25 }) },
+    // (Between the two banners in the Forum: neither hangs before the fight.)
+    hem: { name: 'Red hem', look: 'runner:mate', wear: redHem, stays: until(130, { x: 5.6, z: -27.2 }) },
+    sparrow: { name: 'Sparrow', look: 'nia:sparrow', wear: sack, stays: until(150, { x: 3, z: -26 }) },
     // (He stays till Lucius has gone: nobody leaves in the middle of a talk.)
     paccius: { name: 'Paccius', look: 'fuller:pamphilus', stays: at => at < 200 ? { x: -6.4, z: -40 } : null },
     // (At the end clear of the stone block at the foot of the bridge: it hid him to the chin.)
-    philargyrus: { name: 'Philargyrus', look: 'porter:philargyrus', stays: at => at < 190 ? { x: -7.2, z: -42.4 } : at < 210 ? { x: -306, z: 197.4 } : { x: -305.4, z: 205 } },
-    guard: { name: 'Guard', look: 'levy', stays: (at, f) => at < 190 || f.plea !== 'guard' ? { x: -3.8, z: -38.6 } : at < 210 ? { x: -308.4, z: 196 } : { x: -307.6, z: 206.4 } },
+    // (By the Rostra wide of Paccius, so that his face is clear of him from every side.)
+    philargyrus: { name: 'Philargyrus', look: 'porter:philargyrus', stays: at => at < 190 ? { x: -10.4, z: -41.5 } : at < 210 ? { x: -306, z: 197.4 } : { x: -305.4, z: 205 } },
+    guard: { name: 'Guard', look: 'levy', stays: (at, f) => at < 190 || f.plea !== 'guard' ? { x: -3.8, z: -36.1 } : at < 210 ? { x: -308.4, z: 196 } : { x: -307.6, z: 206.4 } },
     torch: { name: 'Man with the torch', look: 'clodian:2', wear: torch, stays: until(210, { x: -308.6, z: 204 }) },
     cord: { name: 'Man with the cord', look: 'milonian:3', stays: until(210, { x: -311, z: 206 }) },
   },
@@ -148,7 +154,7 @@ export const script = {
     reeds: { tall: 1.9, at: { x: -302, z: 204 }, face: { x: -301, z: 204 }, stand: { x: -302.4, z: 204.2 }, parts: [{ draw: reeds }, { until: 220, draw: packet }] },
   },
   beats: [
-    { steps: ['watch'], who: 'corax', place: 'Temple of Saturn', verb: 'Talk', goal: 'Help Corax guard the treasury',
+    { steps: ['watch'], who: 'corax', room: DOOR, place: 'Temple of Saturn', verb: 'Talk', goal: 'Help Corax guard the treasury',
       say: () => [
         ['Corax', 'Rome’s money is behind that door. We’re on watch.'],
         ['Aquila', 'And a whole night to account for.'],
@@ -162,17 +168,18 @@ export const script = {
         ['Lucius', 'Corax needs the door held. Or more names on his watch list.'],
       ], buttons: [['Hold the door', 'fight'], ['Put him on watch', 'oratory']],
       after: key => key === 'oratory' ?
-        [['Lucius', 'Four witnesses. I’ll put your names down.'], ['Ursus', 'Five. There’s one behind you.']] :
-        [['Lucius', 'Try the next temple.'], ['Ursus', 'You first.']] },
+        [['Lucius', 'Four witnesses. I’ll put your names down.'], ['Ursus', 'Five. But he’s not one of ours. Look at him run!']] :
+        [['Lucius', 'Try the next temple.'], ['Ursus', 'Not up here. Come out into the square.']] },
     { steps: ['defend'], get who() { return enlisted(known) ? 'stranger' : 'ursus' }, get foes() { return enlisted(known) ? ['stranger'] : ['ursus', 'brother'] },
-      place: 'Temple of Saturn', verb: 'Fight', get goal() { return enlisted(known) ? 'Stop the stranger by the temple' : 'Stop Ursus at the door' },
+      place: 'The Forum', verb: 'Fight', get goal() { return enlisted(known) ? 'Stop the stranger in the square' : 'Meet Ursus out in the square' },
+      meet: true, room: { ...SQUARE, r: 7 },
       start: 'Tap him to fight · walk clear of the red',
       fight: f => enlisted(f) ?
-        { title: 'The stranger', fair: true, slow: 1.15, bite: .15, foes: [{ ...FOES.tearer, name: 'Stranger', look: 'looter', acc: 14, hit: 3, max: 46, moves: ['swing', 'charge'] }] } :
-        { title: 'Ursus at the door', fair: true, slow: 1.15, bite: .12, foes: [{ ...FOES.ursus, acc: 13, hit: 3, max: 26, moves: ['haymaker', 'charge'] }, { ...FOES.brother, acc: 12, hit: 2, max: 14 }] },
+        { title: 'The stranger', fair: true, slow: 1.25, bite: .17, foes: [{ ...FOES.tearer, name: 'Stranger', look: 'looter', acc: 10, hit: 1, max: 39, moves: ['swing', 'charge'] }] } :
+        { title: 'Ursus in the square', fair: true, slow: 1.25, bite: .15, foes: [{ ...FOES.ursus, acc: 10, hit: 1, max: 22, moves: ['haymaker', 'charge'] }, { ...FOES.brother, acc: 9, hit: 1, max: 10, every: [5200, 6400] }] },
       lost: 'Corax · Get your breath back. He’s still there.', aloud: true,
       after: (_, f) => enlisted(f) ? [['Stranger', 'Wrong door.']] : [['Ursus', 'All right. It’s a rotten night for it anyway.']] },
-    { steps: ['threshold', 'enter', 'lamp', 'gold', 'silver'], who: 'corax', place: 'Temple of Saturn', verb: 'Talk', goal: 'Go back to Corax',
+    { steps: ['threshold', 'enter', 'lamp', 'gold', 'silver'], who: 'corax', room: DOOR, place: 'Temple of Saturn', verb: 'Talk', goal: 'Go back to Corax',
       say: () => [
         ['Corax', 'Now we count. A hand with this shelf, Aquila.'],
         ['Aquila', 'These are writing hands.'],
@@ -188,7 +195,7 @@ export const script = {
         ['Corax', 'So they went before tonight.'],
         ['Lucius', 'There’s a slip in the dust. A sale, with a dolphin on it.'],
       ] },
-    { steps: ['hire', 'hide'], who: 'corax', item: 'slip', place: 'Temple of Saturn', verb: 'Talk', goal: 'Show Corax the dolphin slip',
+    { steps: ['hire', 'hide'], who: 'corax', room: DOOR, item: 'slip', place: 'Temple of Saturn', verb: 'Talk', goal: 'Show Corax the dolphin slip',
       say: () => [
         ['Corax', 'Keep that. Sixty denarii. You’re a junior clerk now.'],
         ['False clerk', 'The account book, please. We have orders.'],
@@ -206,14 +213,14 @@ export const script = {
         ['Writer', 'A man with a red hem. He’s gone to the Basilica Aemilia.'],
       ], buttons: [['After him', 'on']] },
     { steps: ['runner', 'sparrow'], who: 'sparrow', place: 'Basilica Aemilia', verb: 'Fight', goal: 'Stop the Sparrow by the Basilica Aemilia',
-      room: { x: 8.6, z: -25, r: 6 }, within: 16, near: ['Sparrow', 'All this fuss over one little bag.'],
+      room: { x: 3.4, z: -26, r: 6 }, within: 16, near: ['Sparrow', 'All this fuss over one little bag.'],
       start: 'Tap the Sparrow to fight · walk clear of the red',
       fight: () => ({ title: 'The Sparrow', fair: true, bite: .14, slow: 1.1,
         foes: [{ ...FOES.thief, name: 'Sparrow', look: 'nia:sparrow', acc: 14, hit: 3, def: 14, max: 44, walk: 3.4, moves: ['slash'], every: [2600, 3400] }],
         phases: [{ at: .55, moves: ['dart', 'slash'], pace: .95, say: 'Silver spills from the sack.' }] }),
       lost: 'Sparrow · Catch your breath. I can’t run with this.', aloud: true,
       after: [['Sparrow', 'You carry it. I’m done.']] },
-    { steps: ['recover', 'sack'], who: 'corax', item: 'sack', place: 'Temple of Saturn', verb: 'Talk', goal: 'Take the sack back to Corax',
+    { steps: ['recover', 'sack'], who: 'corax', room: DOOR, item: 'sack', place: 'Temple of Saturn', verb: 'Talk', goal: 'Take the sack back to Corax',
       say: f => [
         ['Corax', 'The sack’s back! And the book?'],
         ['Lucius', f.hide === 'oil' ? 'Under the jar. Here.' : f.hide === 'decrees' ? 'Behind the scrolls. Here.' : 'Where I hid it. Here.'],

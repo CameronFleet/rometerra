@@ -10,6 +10,7 @@ import { ring, report } from './ring.js'
 import { playable, hasWages } from './old.js'
 import { goods } from './store.js'
 import { context } from './ctx.js'
+import { legacy as oldDone } from './line.js'
 import { registerStories, current, finished, follow, checkpoint, act, skip, replay, replaying, playing, waiting } from './engine.js'
 
 // The build validates the full registry. The shipped game only imports enabled slots.
@@ -148,10 +149,11 @@ export function runtime(host, stories, switches = {}) {
   function track(id) {
     const c = contacts.find(c => c.spec.id === id && c.g.visible)
     if (!c || waiting(s, id) || bout || film) return false
-    if (visit?.contact === c || aimed() === c) return host.close(), true
+    if (visit?.contact === c || aimed() === c) return host.picked?.(), save(), host.close(), hud(), true
     if (current(s, id)) return start(id, true)
     if (visit) pause()
     s.aim = id
+    host.picked?.() // (he follows something again, and it is this)
     save()
     host.close()
     hud()
@@ -172,6 +174,7 @@ export function runtime(host, stories, switches = {}) {
       return false
     }
     delete s.aim
+    host.picked?.()
     save()
     if (current(s, id)) select(c)
     else moveOn(c, {})
@@ -298,8 +301,7 @@ export function runtime(host, stories, switches = {}) {
     return sum
   }
   const skippable = c => c?.spec.skip && !visit?.retry && !replaying(s) && current(s, c.spec.id) && !bout && !film
-  const legacy = spec => spec.replaces.some(key => key === 'main' ? !!s.choice : key === 'nia' || key === 'rufus' ? s.side?.[key] === 2 :
-    key === 'story0' ? s.tales?.[0] === 3 : key === 'bath' ? s.bath?.step >= 4 : key === 'feud' ? false : s.quests?.[key]?.done)
+  const legacy = spec => oldDone(s, spec)
   const canReplay = spec => spec.id !== 'post' && !replaying(s) && !bout && !film && (slot(spec.id) || legacy(spec))
   function replayStory(id, token) {
     const c = contacts.find(c => c.spec.id === id)
@@ -315,6 +317,7 @@ export function runtime(host, stories, switches = {}) {
       notify('Could not start the replay.')
       return false
     }
+    host.picked?.()
     save()
     if (current(s, id)) select(c)
     else moveOn(c, {})

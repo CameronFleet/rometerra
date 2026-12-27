@@ -19,6 +19,9 @@ runner stage `quests-view.js` and the CSS in `quests.css`. Tests: `tests/m1-core
 | `quests-view.js` | The runner stage, Papers reader, Standing and vows. |
 | `journal.js`, `journal.css` | The Quests page: the list, and a page to each quest. |
 | `errands.js`, `errands-view.js` | Stories, odd jobs, contracts and city tasks, on the map. |
+| `contract.js` | Whether he chose the public contract himself (`s.contract`: true, false, or not there in an older save). If he didn't, his line offers the next story (`journal.js` `offered`). |
+| `stories/line.js` | What the stories say on the title page, before their runtime is loaded. |
+| `taps.js` | What a tap and E open while he follows a story. |
 | `quest-status.js` | The Quests page's facts: statuses, colours, requirements, steps (pure). |
 | `dev-tools.js` | Settings → Testing · quests (`?dev=1`): complete, jump, skip to, reset (pure). |
 | `vows.js` | Vows (spec §8.3). |

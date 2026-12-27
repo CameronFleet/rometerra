@@ -43,8 +43,8 @@ export const script = {
   people: {
     thief: { name: 'Cutpurse', look: 'fuller:cutpurse', wear: satchel, stays: at => at < 20 ? { x: 12, z: 13 } : 'gone' },
     felix: { name: 'Felix', look: 'runner:felix', size: .8, stays: joins(90, { x: 32, z: -48 }) },
-    prima: { name: 'Prima', look: 'livia:prima', stays: (at, f) => at >= 190 && !keeper(f) ? 'with' : { x: 108, z: 29.4 } },
-    keeper: { name: 'Bathkeeper', look: 'porter:bathkeeper', stays: (at, f) => at >= 190 && keeper(f) ? 'with' : { x: 106.2, z: 27.4 } },
+    prima: { name: 'Prima', look: 'livia:prima', stays: (at, f) => at >= 190 && !keeper(f) ? 'with' : { x: 104.3, z: 26.3 } },
+    keeper: { name: 'Bathkeeper', look: 'porter:bathkeeper', stays: (at, f) => at >= 190 && keeper(f) ? 'with' : { x: 106.7, z: 27.3 } },
     dama: { name: 'Dama', look: 'hilarus:dama', stays: from(0, { x: 124.6, z: -156 }) },
     tenant: { name: 'Tenant', look: 'vendor:tenant', stays: joins(250, { x: 129.8, z: -155.6 }) },
     attendant: { name: 'Attendant', look: 'priest:attendant', stays: from(0, { x: -139, z: 16 }) },
@@ -81,6 +81,8 @@ export const script = {
       { draw(g) { shape(g, new T.CylinderGeometry(.05, .13, 1.15, 8), 0x8a5a2c, 0, .57, 0); shape(g, new T.CylinderGeometry(.2, .1, .13, 10), 0xc98b3a, 0, 1.2, 0) } },
       { from: 170, flame: true, draw(g) { flame(g, 0, 1.24, 0, .08) } },
     ] },
+    // Where he stands to talk to Prima and the bathkeeper: from here the camera sees each of them over the low walls of the baths.
+    girl: { tall: 2.9, at: { x: 105, z: 28 }, face: { x: 104.3, z: 26.3 } },
     fire: { at: { x: 127, z: -156.6 }, face: { x: 127, z: -159 }, parts: [
       { until: 240, draw(g) { shape(g, new T.CylinderGeometry(.24, .18, .36, 12), 0x8a5a2c, .7, .18, 0); shape(g, new T.CylinderGeometry(.21, .21, .03, 12), 0x4aa8c9, .7, .34, 0) } },
       { until: 240, flame: true, draw(g) {
@@ -148,7 +150,7 @@ export const script = {
       near: ['Felix', 'Mind the wet bit.'], within: 13,
       work: { label: 'Lighting the lamp', seconds: 2.2 }, aloud: true,
       after: [['Bathkeeper', 'Balbus? Ask the girl. That’s his towel.']] },
-    { steps: ['eel', 'sign'], who: 'prima', place: 'The baths', verb: 'Talk', goal: 'Ask the girl about the eel',
+    { steps: ['eel', 'sign'], thing: 'girl', place: 'The baths', verb: 'Talk', goal: 'Ask the girl about the eel',
       say: () => [
         ['Prima', 'That’s our eel! I did the blue bit. Father ran out of yellow.'],
         ['Lucius', 'This letter gets you beds. Somebody has to sign.'],

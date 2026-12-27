@@ -864,6 +864,12 @@ export function placeLabels(labels, obstacles = [], bounds = null) {
   }
   return out
 }
+// The map opened on a story: he and the goal both in view above the card. W, H, card: pixels; a, b: metres; most: no closer than this (pixels a metre).
+export function frameBoth(W, H, card, a, b, most) {
+  const side = Math.min(60, W / 5), top = 120, foot = card + 46, tall = Math.max(60, H - top - foot)
+  const k = Math.min(most, (W - 2 * side) / Math.max(1, Math.abs(a.x - b.x)), tall / Math.max(1, Math.abs(a.z - b.z)))
+  return { k, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 + (H / 2 - top - tall / 2) / k }
+}
 export function filterCounts(list) {
   const counts = Object.fromEntries(filters.map((f) => [f.key, 0]))
   for (const e of list) counts[e.f] = (counts[e.f] || 0) + 1
@@ -879,10 +885,10 @@ export const shown = (list, on, tier, selected) =>
   list.filter((e) => e === selected || (on.has(e.f) && e.tier <= tier && !(e.under && on.has('errand'))))
 
 // M3: a region's own list, the goal, and whatever a quest has put on the map there.
-function abroadList(chart, goal, extras) {
+function abroadList(chart, goal, extras, story) {
   const list = chart.list().filter((e) => !goal?.via || e.key !== 'go:' + goal.id)
   const here = (q) => q && Number.isFinite(q.x) && chartOf(q) === chart
-  if (here(goal)) list.unshift({ key: 'goal', f: 'quest', kind: 'goal', name: goal.name || 'Objective', sub: goal.via ? 'The way to ' + (goal.via.name || 'your goal') : 'Current objective', x: goal.x, z: goal.z, tier: 0, pri: 0, n: { ...goal, objective: true }, act: 'waypoint' })
+  if (here(goal)) list.unshift({ key: 'goal', f: 'quest', kind: 'goal', name: goal.name || 'Objective', sub: goal.via ? 'The way to ' + (goal.via.name || 'your goal') : 'Current objective', x: goal.x, z: goal.z, tier: 0, pri: 0, n: { ...goal, objective: true }, act: 'waypoint', ...(story && { story }) })
   extras.forEach((o, i) => {
     if (here(o)) list.push({ key: 'extra:' + (o.id ?? i), f: filters.some((q) => q.key === o.type) ? o.type : 'event', kind: o.type, name: o.name, sub: o.sub || '', x: o.x, z: o.z, tier: o.tier ?? 0, pri: 2, n: o, act: o.act || 'waypoint' })
   })
@@ -890,23 +896,24 @@ function abroadList(chart, goal, extras) {
 }
 // Everything the chart can show, with its filter, tier, label priority and the
 // action that walks there (the same actions the old tabs used).
-export function catalogue({ state, goal, others = [], extras = mapExtras, chart = rome, p = state } = {}) {
+// `story`: [name, step] of the story he follows, whose goal this is, unless he has `picked` a place of his own; `board`: errands.js.
+export function catalogue({ state, goal, others = [], extras = mapExtras, chart = rome, p = state, story = null, picked = false, board = false } = {}) {
   const out = [],
     seen = new Set(),
     under = new Set()
-  if (chart !== rome) return abroadList(chart, goal, extras)
+  if (chart !== rome) return abroadList(chart, goal, extras, !picked && story)
   const add = (e) => Number.isFinite(e.x) && Number.isFinite(e.z) && out.push(e)
   const target = typeof goal === 'string' ? sites[goal] : goal
   if (target && Number.isFinite(target.x)) {
-    add({ key: 'goal', f: 'quest', kind: 'goal', name: target.name || 'Objective', sub: 'Current objective', x: target.x, z: target.z, tier: 0, pri: 0, n: { ...target, objective: true }, act: target.id && sites[target.id] ? 'go ' + target.id : 'objective' })
+    add({ key: 'goal', f: 'quest', kind: 'goal', name: target.name || 'Objective', sub: 'Current objective', x: target.x, z: target.z, tier: 0, pri: 0, n: { ...target, objective: true }, act: target.id && sites[target.id] ? 'go ' + target.id : 'objective', ...(story && !picked && { story }) })
     if (target.id) seen.add(target.id)
   }
   if (state) {
     // The errands: one entry to each, at its place. The mark stands on the person it begins with,
     // whose own pin waits while the errands show (`under`); the one he follows is the goal itself.
     const people = new Set(nodes.filter((n) => n.type !== 'land').map((n) => n.id))
-    for (const e of errands(state, p)) {
-      const n = e.at, same = e.on && out[0]?.key === 'goal' && out[0]
+    for (const e of errands(state, p, { told: !!story, board })) {
+      const n = e.at, same = e.on && !picked && out[0]?.key === 'goal' && out[0]
       if (people.has(n.id)) under.add(n.id)
       if (same) Object.assign(same, { f: 'errand', errand: e, also: e.name })
       else add({ key: 'errand:' + e.id, f: 'errand', kind: e.id === 'cacus' ? 'boss' : e.kind, name: e.name, sub: e.sub, also: n.name, x: n.x, z: n.z, tier: 0, pri: 2, n: { id: n.id, x: n.x, z: n.z, name: e.name }, act: e.go, errand: e })
@@ -1429,7 +1436,7 @@ export function cityChart(el, { data, pick, filtersOn, solo = () => null }) {
     if (dead) return
     boardsAt = 0 // (a button may have come or gone)
     const d = data()
-    list = catalogue({ state: d.state, goal: d.goal, others: d.others || [], chart, p: d.p })
+    list = catalogue({ state: d.state, goal: d.goal, others: d.others || [], chart, p: d.p, story: d.story, picked: d.picked, board: d.board })
     if (skin) list = skin.entries(list).filter((e) => !d.only || ['landmark', 'hill', 'water', 'road', 'gate'].includes(e.f) || d.only(e))
     else list = list.filter(d.only || (() => true))
     if (selected) selected = list.find((e) => e.key === selected.key) || null

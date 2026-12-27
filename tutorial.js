@@ -66,10 +66,10 @@ export const beginner = (s) =>
   !!s.opening && !fulfilled(s, 'prologue') && (s.intro != null || (!s.errand && !s.parked && !s.orders && !Object.keys(s.rests || {}).length && !s.legion?.runs && !Object.values(s.xp || {}).some((v) => v > 400))) && !Object.entries(s.quests || {}).some(([k, q]) => k !== 'prologue' && (q?.done || q?.at > 0))
 // M1: a new journey begins with the M1 opening (5 January): the grain story and
 // The Feud stay closed until the opening quests unlock 'grain' and 'feud'
-// (gates.js), so the strip follows the public contracts meanwhile.
+// (gates.js), so `track` names the public contracts meanwhile: not his choice (contract.js).
 // newJourney({ legacy: true }) starts the pre-M1 way (grain story first) for tests.
 export function newJourney({ legacy = false } = {}) {
-  return legacy ? { ...fresh(), track: 'main', intro: 0 } : { ...fresh(), track: 'orders', intro: 0, opening: true }
+  return legacy ? { ...fresh(), track: 'main', intro: 0 } : { ...fresh(), track: 'orders', contract: false, intro: 0, opening: true }
 }
 export function restart(page, action) {
   return page === 'new' && action === 'erase' ? newJourney() : null

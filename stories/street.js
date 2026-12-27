@@ -11,11 +11,11 @@ const { RingGeometry, Mesh, MeshBasicMaterial, Group } = T
 //
 // Script (stories/<id>/street.js):
 //   start    where a new player stands
-//   people   { key: { name, look, size?, wear?(figure), sheds?, city?, stays: (at, flags) => spot | 'with' | 'gone' | null } }
+//   people   { key: { name, look, size?, wear?(figure), sheds?, pace?, city?, stays: (at, flags) => spot | 'with' | 'gone' | null } }
 //            (in a fight he looks as he stood there; sheds: except for what he wears)
 //   things   { key: { at: {x,z}, face?, stand?, tall?, parts: [{ draw(group), from?, until?, flame? }] } }
 //   beats    [{ steps, who | thing, verb, goal, say?, near?, buttons?, work?, fight?, after?, proof?, item? }]
-//            fight: a street fight (foes: the people who fight, default `who`); play(ctx, done, goal): a real game of its own
+//            fight: a street fight (foes: the people who fight, default `who`; meet: they walk to another place for it, he goes there too); play(ctx, done, goal): a real game of its own
 //            (a race, a bout on the sand), done(proof) when it is won, done(null) when it is lost or left; won: the proof the tests play it with
 //   items    { key: { name, icon, from, until, about } }  what he carries for the story, from step position `from` up to `until`
 //   end      the closing words on the page of the finished story, or flags => words
@@ -147,7 +147,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     a.path ||= journey(a, spot, 0)?.map(({ x, z }) => ({ x, z })) || false
     if (!a.path) return false
     while (a.path.length && gap(a, a.path[0]) < .3) a.path.shift()
-    return walk(a, a.path[0] || spot, 3, dt)
+    return walk(a, a.path[0] || spot, spec(a.key).pace ?? 3, dt)
   }
   // He runs for it, and is only gone once he is out of sight.
   function flees(a, dt) {
@@ -275,7 +275,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
   function goal() {
     const beat = step && beatOf(step.id)
     if (!beat) return null
-    const at = beat.who ? spotOf(beat.who) : script.things[beat.thing].at
+    const to = beat.meet && !fighting && stay(beat.who), at = to?.x != null ? to : beat.who ? spotOf(beat.who) : script.things[beat.thing].at
     const name = beat.who ? spec(beat.who).name : beat.place || ''
     return { x: at?.x ?? p.x, z: at?.z ?? p.z, name: beat.place || name, radius: beat.thing ? script.things[beat.thing].reach ?? 1.6 : 1.7, type: 'talk',
       tall: beat.who ? 2.55 * (spec(beat.who).size ?? 1) + .35 : script.things[beat.thing].tall ?? 2.2, over: beat.thing && script.things[beat.thing].face }
@@ -345,6 +345,17 @@ export function street(script, { p, view, root, ground, host, still = () => fals
   function labour(beat) {
     host.work({ ...goal(), label: beat.work.label, seconds: beat.work.seconds, done: () => settle(beat) })
   }
+  // They are still on their way to where they fight (meet): it begins when they are there, or he has waited long enough.
+  let waits = null
+  const coming = beat => (beat.foes || [beat.who]).some(k => { const a = people.get(k), to = stay(k); return a && to?.x != null && gap(a, to) > 1 })
+  function meeting(dt) {
+    if (!waits) return
+    const { beat } = waits
+    if (fighting || !step || beatOf(step.id) !== beat || gap(goal(), p) > goal().radius + 3) return void (waits = null)
+    if (coming(beat) && (waits.left -= dt) > 0) return
+    waits = null
+    battle(beat)
+  }
   // A fight in the street, by the city's own rules, where they stand.
   function battle(beat) {
     const men = (beat.foes || [beat.who]).map(k => people.get(k)).filter(Boolean), a = men[0]
@@ -388,6 +399,10 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     const fits = [beat.item].flat().filter(k => carried().includes(k)), wrong = held && fits.length && !fits.includes(held) && held
     hold(null)
     if (wrong) return host.notify('Not the ' + lower(script.items[wrong].name) + '. Try the ' + lower(script.items[fits[0]].name) + '.', 4000), true
+    if (beat.meet && coming(beat)) {
+      if (!waits) waits = { beat, left: 8 }, host.notify(spec(beat.who).name + ' is on his way.', 2500)
+      return true
+    }
     if (beat.fight) return battle(beat), true
     const rows = value(beat.say, flags(), ctx)
     if (rows?.length) {
@@ -460,7 +475,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       if (!queue) turn() // (nobody has anything left to say: a skipped story, an old one)
     },
     know(seen) { state = seen },
-    spot(name) { const k = named(name); return k ? spotOf(k) : null },
+    spot(name) { const k = named(name), q = k && spotOf(k); return q ? { ...q, size: spec(k).size ?? 1 } : null },
     who(site) { const b = step && beatOf(step.id); return !!b?.who && spec(b.who).city === site },
     touched(x, y) {
       const beat = step && beatOf(step.id)
@@ -481,6 +496,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       furnish()
       widen(dt)
       if (step) shout()
+      meeting(dt)
     },
     clear() {
       for (const a of [...people.values()]) drop(a)
@@ -491,12 +507,12 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       space = null
       for (const site in doubles) doubles[site] = false
       trail.length = 0
-      step = ctx = state = queue = staying = null
+      step = ctx = state = queue = staying = waits = null
     },
     dispose() {}, // (a step ends; the people stay)
     get room() { return space },
     doubles,
     get empty() { return !people.size && !things.size },
-    get cast() { return [...people.values()].map(a => ({ key: a.key, x: a.x, z: a.z, shown: a.fig.g.visible })) },
+    get cast() { return [...people.values()].map(a => ({ key: a.key, x: a.x, z: a.z, size: spec(a.key).size ?? 1, shown: a.fig.g.visible })) },
   }
 }

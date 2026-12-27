@@ -359,6 +359,15 @@ export function twoShot(index, a, b, { frame, ground = () => 0, others = [], pro
   return best
 }
 
+// Does somebody stand before a face? The heads as they are drawn (half their width, and how high they reach): Lucius's hair is bigger
+// than anybody else's and he stands a hand higher, on the paving (view.js); children are small and gladiators tall (size).
+//   eye, face: { x, y, z }. o: { x, z, y: his feet, size?, hero? }
+export const HEAD = { face: 1.68, wide: 0.42, top: 2.2, hero: { wide: 0.53, top: 2.6 } }
+export function hides(eye, face, o) {
+  const size = o.size ?? 1, { wide, top } = o.hero ? HEAD.hero : HEAD, way = Math.hypot(face.x - eye.x, face.z - eye.z), s = segment(o, eye, face)
+  return s.t * way > 0.3 && (1 - s.t) * way > 0.3 && s.d < wide * size && s.y < o.y + top * size
+}
+
 // Indoors, as near as the lens comes to him while the view swings round, where there is room for it.
 export const CLEAR = 2.5
 // How much steeper it must look down on him to stand `want` metres off: 0 where it can already, or where it cannot at all.
