@@ -440,7 +440,7 @@ body.flying > #cutscene {
 }
 /* While he walks the line has Stop on it; in the First Day Go, Train or Help, and the hint in full. */
 .moving #trail[data-state='slim'] #advance,
-#trail[data-state='slim'].lesson #advance {
+#trail[data-state='slim'].lesson #advance:not([hidden]) { /* (nothing to do on this spot: no button, main.js onSpot) */
   display: block;
 }
 /* A story in the street: its name, which way and how far, and who; at the place what there is to do. */
@@ -469,7 +469,7 @@ body:has(#bearing.edge:not([hidden])) #trail[data-state='slim'].street:not(.here
 #trail[data-state='slim'].street #range i {
   display: none;
 }
-#trail[data-state='slim'].here #advance {
+#trail[data-state='slim'].here #advance:not([hidden]) {
   display: block;
   width: auto;
   min-width: 60px;
