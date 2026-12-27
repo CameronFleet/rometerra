@@ -350,7 +350,7 @@ test('rapid taps on the moving chest never count as a step to safety', () => {
 test('full steps and first on-screen sidestep leave time to counter on a slow frame', async t => {
   const { partsOf } = await import('../great-view.js')
   const { readFile } = await import('node:fs/promises')
-  const text = await readFile(new URL('../great-saturn-podium.js',import.meta.url),'utf8')
+  const text = await readFile(new URL('../models/great-saturn-podium.js',import.meta.url),'utf8')
   const saturnPodium = JSON.parse(text.split('\nlet parts = ')[1].split('\n')[0])
   assert.equal(typeof partsOf,'function')
   for (const [width,height] of [[390,844],[1280,800]]) {
@@ -512,7 +512,7 @@ test('a thumb hammering the same part of the Sparrow cannot earn a finishing dod
 
 test('the surrender stays in view from either side of the steps', async () => {
   const { readFile } = await import('node:fs/promises')
-  const text = await readFile(new URL('../great-saturn-podium.js',import.meta.url),'utf8')
+  const text = await readFile(new URL('../models/great-saturn-podium.js',import.meta.url),'utf8')
   const saturnPodium = JSON.parse(text.split('\nlet parts = ')[1].split('\n')[0])
   const ray = new T.Raycaster()
   for (let i=0;i<16;i++) {

@@ -4,11 +4,11 @@
 //   solid: [[u, v, width, depth, from, to]], door: [u, v], signs: painted words, seller: [u, v, turn, height], in the model's own frame
 import { modelOf } from './packed.js'
 import { PLAN, WITH } from './city-plan.js'
-import * as today from './houses-far.js'
+import * as today from './models/houses-far.js'
 function data() {
   if (!globalThis.ROME_HOUSES && typeof process !== 'undefined') {
     const { readFileSync } = process.getBuiltinModule('node:fs')
-    new Function(readFileSync(new URL('./city-houses.js', import.meta.url), 'utf8'))()
+    new Function(readFileSync(new URL('./models/city-houses.js', import.meta.url), 'utf8'))()
   }
   if (!globalThis.ROME_HOUSES) throw new Error('city-houses.js is missing: map 2 needs its houses')
   return globalThis.ROME_HOUSES

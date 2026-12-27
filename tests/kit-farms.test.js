@@ -8,7 +8,7 @@ globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}
 const T = await import('three')
 const { city } = await import('../art.js')
 const { objects, walkable, nearest } = await import('../world.js')
-const { plan } = await import('../kit-farms-far.js')
+const { plan } = await import('../models/kit-farms-far.js')
 const { takes, OFF } = await import('../kit-farms.js')
 const { gzipSync } = await import('node:zlib')
 const { readFileSync } = await import('node:fs')
@@ -82,7 +82,7 @@ test('triangles: a small place at most 9,000 near, 1,400 in the middle, 420 far 
   }
 })
 test('the whole kit is under 1 MB on the way to the phone', () => {
-  const size = ['far', 'near'].reduce((a, q) => a + gzipSync(readFileSync(new URL(`../kit-farms-${q}.js`, import.meta.url))).length, 0)
+  const size = ['far', 'near'].reduce((a, q) => a + gzipSync(readFileSync(new URL(`../models/kit-farms-${q}.js`, import.meta.url))).length, 0)
   assert.ok(size < 1e6, `${size}`)
 })
 test('for the camera the camp is open ground, not a hall, and only its two gates keep the lens under their span', async () => {

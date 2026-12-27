@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { LOTS } = await import('../map-1.js')
+const { LOTS } = await import('../models/map-1.js')
 const { toLocal } = await import('../streetplan.js')
 const { fresh, restore, replaceSave } = await import('../game.js')
 const { saveFile, forward, back } = await import('../mapsave.js')

@@ -6,8 +6,8 @@ import { known } from './known-faults.js'
 import { homes, bridges, models, covered, homeOf, words } from '../houses.js'
 import { shops } from '../world.js'
 import { toLocal } from '../streetplan.js'
-import { plan, take } from '../houses-far.js'
-import { take as takeNear } from '../houses-near.js'
+import { plan, take } from '../models/houses-far.js'
+import { take as takeNear } from '../models/houses-near.js'
 import { room, VERSIONS } from '../town-mesh.js'
 
 // (the lots, words, models and bridges of the smaller city; the bigger one's houses are drawn from its plan, house-kit.js)

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { source } from '../tools/source.js' // (a file as the finished game has it)
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, rmSync, mkdtempSync } from 'node:fs'
@@ -17,11 +18,11 @@ test('a page runs only with files of its own build', () => {
 })
 
 test('the name says what was done to the files too', () => {
-  assert.match(readFileSync(new URL('../build.js', import.meta.url), 'utf8'), /createHash\('sha256'\)\.update\(await readFile\('build\.js'\)\)/)
+  assert.match(readFileSync(new URL('../build.js', import.meta.url), 'utf8'), /createHash\('sha256'\)\.update\(await readFile\(process\.env\.NAMED_AS \|\| 'build\.js'\)\)/)
 })
 
 test('the check comes before anything else main.js does', () => {
-  const main = readFileSync(new URL('../main.js', import.meta.url), 'utf8')
+  const main = source('main.js').toString()
   const body = main.replace(/^import [\s\S]*? from '[^']+'.*$/gm, '').replace(/^\s*\/\/.*$/gm, '').trim()
   assert.match(body, /^if \(!whole\(\)\) \{/)
 })
@@ -88,5 +89,5 @@ function strays(text) {
 test('no script asks for a file by an address of the page', () => {
   for (const bad of ["window.fetch('data.json')", "fetch('data.json')", "fetch(src)", "new Image().src = 'x.png'", "el.src = 'x.png'", "import('/ostia-view.js')", "import x from '/x.js'", "fetch('data.json').then((r) => new URL('x', import.meta.url))", "new Worker('w.js')", "fetch(new URL('a.webp', HERE))"]) assert.ok(strays(bad).length, bad)
   for (const good of ["fetch(new URL('a.json?v=' + f(1, 2), import.meta.url), { signal })", "import('./a.js')", "import { x } from './a.js'", "import * as T from 'three'", '<img src="seal.png" alt="">', 'fetch(p) {', "const HERE = globalThis.document?.currentScript?.src\nfetch(new URL('a.webp', HERE), { signal })"]) assert.deepEqual(strays(good), [], good)
-  for (const f of publicFiles) if (f.endsWith('.js') && !f.startsWith('node_modules/')) assert.deepEqual(strays(readFileSync(new URL('../' + f, import.meta.url), 'utf8')), [], f)
+  for (const f of publicFiles) if (f.endsWith('.js') && !f.startsWith('node_modules/')) assert.deepEqual(strays(source(f).toString()), [], f)
 })

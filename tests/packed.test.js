@@ -8,10 +8,10 @@ test('each large model read as text is the one its module hands over', async () 
   globalThis.fetch = async (u) => (asked.push(String(u)), { ok: true, text: async () => readFileSync(new URL(u), 'utf8') })
   try {
     const wanted = ['kit-view.js', 'hill-view.js', 'garden-view.js', 'house-kit.js', 'landmark-view.js'].flatMap((f) => [...readFileSync(new URL(f, root), 'utf8').matchAll(/modelOf\('\.\/([\w-]+\.js)'(?:, '(\w+)')?\)/g)].map((m) => [m[1], m[2]]))
-    assert.deepEqual(wanted.map(([f]) => f).sort(), readdirSync(root).filter((f) => /-near(-\w+)?\.js$/.test(f)).sort(), 'every one, and no other')
+    assert.deepEqual(wanted.map(([f]) => f).sort(), readdirSync(new URL('models/', root)).filter((f) => /-near(-\w+)?\.js$/.test(f)).sort(), 'every one, and no other')
     for (const [f, name] of wanted) {
       const m = await modelOf('./' + f, name)
-      assert.deepEqual(m.take(), (await import('../' + f)).take(), f)
+      assert.deepEqual(m.take(), (await import('../models/' + f)).take(), f)
       assert.equal(m.take(), null, f + ' is handed over once')
     }
   } finally { globalThis.fetch = real }

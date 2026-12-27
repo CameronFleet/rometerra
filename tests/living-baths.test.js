@@ -60,7 +60,7 @@ for (const seed of [1, 23]) test('Diocletian, ten minutes: nobody in a wall, on 
 test('Diocletian: the still figures come out of the baked pieces, and next to nothing else', async () => {
   const want = { garden: 7, back: 7, pool: 10, cold: 6, round: 2 }, got = {}
   for (const [name, figures] of Object.entries(want)) {
-    const t = await readFile(new URL(`../great-diocletian-${name}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12, parts = JSON.parse(t.slice(a, t.indexOf('\n', a)))
+    const t = await readFile(new URL(`../models/great-diocletian-${name}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12, parts = JSON.parse(t.slice(a, t.indexOf('\n', a)))
     let n = 0
     for (const m of parts) { // (the same unpacking as great-view.js)
       const b = Buffer.from(m.data, 'base64'), c = m.corners, pos = new Int16Array(c * 4), index = new Uint16Array(m.count); let at = 0

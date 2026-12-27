@@ -24,7 +24,7 @@ if (process.env.BATHS_DOORS) {
 }
 const { great, within, without, shut, barred } = await import('../great.js')
 const { walkable, route } = await import('../world.js')
-const { far } = await import('../great-far.js')
+const { far } = await import('../models/great-far.js')
 const { readFile } = await import('node:fs/promises')
 const { fresh, restore } = await import('../game.js')
 const { saveFile } = await import('../mapsave.js')
@@ -52,7 +52,7 @@ test('while a room is not here its door is shut, and the step outside is free', 
   shut.delete('caracalla')
 })
 const NAMES = ['block', 'range', 'garden', 'back', 'pool', 'cold', 'yards', 'hot', 'library', 'shut', 'shutlib']
-const count = async (k) => { const t = await readFile(new URL(`../great-caracalla-${k}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12; return JSON.parse(t.slice(a, t.indexOf('\n', a))).reduce((n, p) => n + p.count / 3, 0) }
+const count = async (k) => { const t = await readFile(new URL(`../models/great-caracalla-${k}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12; return JSON.parse(t.slice(a, t.indexOf('\n', a))).reduce((n, p) => n + p.count / 3, 0) }
 test('wherever he stands on the lot, less than 95,000 triangles are there to draw', async () => {
   const full = Object.fromEntries(await Promise.all(NAMES.map(async (k) => [k, await count(k)]))), low = Object.fromEntries(Object.entries(far.caracalla.far).map(([k, l]) => [k, l.reduce((n, p) => n + p.count / 3, 0)]))
   let most = 0, at = null

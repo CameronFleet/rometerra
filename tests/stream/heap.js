@@ -14,7 +14,7 @@ const kinds = (title) => {
   console.log(' ', title, [...by].sort((a, b) => b[1][1] - a[1][1]).slice(0, 14).map(([k, [n, b]]) => k.trim() + ' ' + n + ' = ' + (b / 1048576).toFixed(1)).join(' | '))
 }
 say('start')
-for (const m of ['three', '../../geography.js', '../../regions.js', '../../monuments.js', '../../world.js', '../../viae.js', '../../junctions.js', '../../yards.js', '../../houses-far.js', '../../art.js']) { await import(m); say(m.replace('../../', '')); if (/world|yards/.test(m)) kinds(m) }
+for (const m of ['three', '../../geography.js', '../../regions.js', '../../monuments.js', '../../world.js', '../../viae.js', '../../junctions.js', '../../yards.js', '../../models/houses-far.js', '../../art.js']) { await import(m); say(m.replace('../../', '')); if (/world|yards/.test(m)) kinds(m) }
 const T = await import('three'), { relief } = await import('../../landscape.js'), { city } = await import('../../art.js'); relief()
 globalThis.keep = city((globalThis.root = new T.Scene())); say('city()'); kinds('city')
 const n = {}; root.traverse((o) => (n[o.type] = (n[o.type] || 0) + 1)); console.log('  things', JSON.stringify(n))

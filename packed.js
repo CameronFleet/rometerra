@@ -2,7 +2,7 @@
 // what it held was handed over (81 MB of it on 26 Dec 2026); a text that was fetched goes when its arrays are made. They stay
 // scripts, from the same address, which the browser may keep: tools can still import them, and the build and the bakers know them.
 export async function partsOf(file, name = 'parts') {
-  const r = await fetch(new URL(file, import.meta.url))
+  const r = await fetch(new URL('models/' + file, import.meta.url))
   if (!r.ok) throw Error(r.status)
   const text = await r.text(), start = `\nlet ${name} = `, at = text.indexOf(start)
   if (at < 0) throw Error(file + ' is not as expected')

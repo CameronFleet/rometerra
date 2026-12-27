@@ -2,6 +2,7 @@
 // gates are as wide as they were, and the pieces keep to their budget.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { source } from '../tools/source.js' // (a file as the finished game has it)
 process.env.ROME_MAP = '2'
 const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : /create.*Gradient/.test(k) ? () => ({ addColorStop() {} }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) })
 globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
@@ -13,10 +14,10 @@ const { elevation } = await import('../geography.js')
 const { publicFiles } = await import('../files.js')
 const { readFileSync } = await import('node:fs')
 const { gzipSync } = await import('node:zlib')
-const sent = (name) => gzipSync(readFileSync(new URL(`../${name}.js`, import.meta.url))).length // (as it goes over the line)
+const sent = (name) => gzipSync(source(name + '.js')).length // (as it goes over the line)
 const names = ['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges', 'baths', 'bigbaths', 'tombs', 'arches', 'theatres', 'oneoffs', 'porticoes', 'arenas', 'street']
 const plans = {}
-for (const k of names) plans[k] = (await import(`../kit-${k}-far.js`)).plan
+for (const k of names) plans[k] = (await import(`../models/kit-${k}-far.js`)).plan
 const { GATES, takes: drawn } = await import('../kit-gates.js'), { TABLE, takes: ready } = await import('../kit-fountains.js')
 const scene = new T.Scene(), out = city(scene)
 scene.updateMatrixWorld(true)

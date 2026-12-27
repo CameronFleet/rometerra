@@ -4,8 +4,10 @@ import qr from 'qrcode-terminal'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import { join, source } from './tools/source.js'
+join() // main.js, view.js and art.js from their parts, before anything of the game is read
+const { manifest, songs, types, publicFiles, devFiles } = await import('./files.js')
 const root = fileURLToPath(new URL('.', import.meta.url))
-import { manifest, songs, types, publicFiles, devFiles } from './files.js'
 const server = createServer(async (req, res) => {
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
@@ -14,7 +16,7 @@ const server = createServer(async (req, res) => {
     if (file === 'voice-index.js') return res.writeHead(200, { 'Content-Type': types.js }).end(manifest)
     if (file === 'music-list.js') return res.writeHead(200, { 'Content-Type': types.js }).end(songs)
     if (!publicFiles.has(file) && !devFiles.has(file) && !/^stream-baked\/[\w-]+\.(bin|json)$/.test(file)) throw Error()
-    const data = await readFile(root + file)
+    const data = publicFiles.has(file) ? source(file) : await readFile(root + file)
     res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' }).end(data)
   } catch {
     res.writeHead(404).end()

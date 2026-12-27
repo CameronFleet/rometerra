@@ -44,4 +44,4 @@ for (const o of greats.filter((q) => q.kit)) {
     out[o.id].push(path); console.log(o.id, 'gate', gx, gz, Math.round(long) + ' m,', path.length, 'points, climbs', (elevation(...path.at(-1)) - elevation(...path[0])).toFixed(1))
   }
 }
-await writeFile(new URL('../garden-paths.js', import.meta.url), '// The footpaths from the gardens’ gates to the nearest street, in the city’s metres. Made by tools/garden-paths.mjs.\nexport const HALF = ' + HALF + ' // half a path’s width\nexport const paths = ' + JSON.stringify(out) + '\n')
+await writeFile(new URL('../models/garden-paths.js', import.meta.url), '// The footpaths from the gardens’ gates to the nearest street, in the city’s metres. Made by tools/garden-paths.mjs.\nexport const HALF = ' + HALF + ' // half a path’s width\nexport const paths = ' + JSON.stringify(out) + '\n')

@@ -57,4 +57,4 @@ const drawn = (draw, also) => {
   console.log(own, 'triangles', (out.data.length / 1024).toFixed(0), 'KB', 'from', lo.map((q) => r(q, 2)).join(' '), 'to', hi.map((q) => r(q, 2)).join(' '))
   return out
 }
-writeFileSync(new URL('../../home-gate-mesh.js', import.meta.url), '// Made by tools/landmarks/home-gate.mjs. Do not edit.\nexport const stone = ' + JSON.stringify(drawn(arch)) + '\nexport const wood = ' + JSON.stringify(drawn(leaves, arch)) + '\n')
+writeFileSync(new URL('../../models/home-gate-mesh.js', import.meta.url), '// Made by tools/landmarks/home-gate.mjs. Do not edit.\nexport const stone = ' + JSON.stringify(drawn(arch)) + '\nexport const wood = ' + JSON.stringify(drawn(leaves, arch)) + '\n')

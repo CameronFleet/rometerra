@@ -5,7 +5,7 @@
 //
 // The room is drawn only once it has been fetched. Until then its doors are shut: `barred` keeps Lucius out. The ground
 // inside is open in the walking grid all the time, so routes and saves in there stay good.
-import { CELLS } from './great-cells.js'
+import { CELLS } from './models/great-cells.js'
 import { lookedAt } from './great-seen.js'
 import lapis, { height as lapisFloor } from './tools/street/plan/lapisniger.js'
 import mensae, { height as mensaeFloor } from './tools/street/plan/mensae.js'

@@ -91,7 +91,7 @@ function cut(m, list) {
 }
 // (A piece's data stays on one line that begins `let parts = `: great-view.js may read it as text.)
 const head = '// Made by tools/landmarks/great.mjs from tools/street/models. Do not edit.\n'
-const farFile = root + 'great-far.js'
+const farFile = root + 'models/great-far.js'
 const far = existsSync(farFile) ? (await import(farFile)).far : {}
 for (const id of ids) {
   const want = wanted[id], file = want.model || id // (the game's own name for it, and the model's)
@@ -124,7 +124,7 @@ for (const id of ids) {
       if (v === 'far') { whole.far[name] = parts; continue }
       const lamps = b.lamps.filter((l) => l[4]).map((l) => l.slice(0, 5).map((q) => r(q, 2)))
       if (lamps.length) whole.lamps[name] = lamps
-      writeFileSync(root + `great-${id}-${name}.js`, head + 'let parts = ' + JSON.stringify(parts) + '\n// Handed over once, so the text is not kept beside the arrays made from it.\nexport const take = () => {\n  const p = parts\n  parts = null\n  return p\n}\n')
+      writeFileSync(root + `models/great-${id}-${name}.js`, head + 'let parts = ' + JSON.stringify(parts) + '\n// Handed over once, so the text is not kept beside the arrays made from it.\nexport const take = () => {\n  const p = parts\n  parts = null\n  return p\n}\n')
     }
   }
   // Who sits where, worked out here so the phone need not (great-view.js draws them with kit/crowd.js).
@@ -133,7 +133,7 @@ for (const id of ids) {
     const people = fill(crowd.rows(), crowd.options), far = clumps(people, 4000)
     const row = (p) => [r(p.x, 2), r(p.y, 2), r(p.z, 2), r(p.yaw, 2), p.stand ? 1 : 0, p.grade, p.cloth, p.mark, p.skin, p.hair, r(p.phase, 3), r(p.lean, 2), r(p.arms, 2), r(p.size, 2), r(p.round, 3), r(p.knee ?? 1, 2), r(p.glow, 2)]
     const clump = (p) => [r(p.x, 2), r(p.y, 2), r(p.z, 2), r(p.yaw, 2), r(p.width, 2), p.heads, p.rgb.map((v) => r(v, 3)), p.top.map((v) => r(v, 3)), p.other.map((v) => r(v, 3)), r(p.when, 4), r(p.phase, 3), r(p.round, 3), r(p.glow, 2)]
-    writeFileSync(root + `great-${id}-crowd.js`, head + 'let all = ' + JSON.stringify({ people: people.map(row), clumps: far.map(clump) }) + `
+    writeFileSync(root + `models/great-${id}-crowd.js`, head + 'let all = ' + JSON.stringify({ people: people.map(row), clumps: far.map(clump) }) + `
 // In the order they come: each is there once the house is as full as their place in the list.
 export const take = () => {
   const { people, clumps } = all

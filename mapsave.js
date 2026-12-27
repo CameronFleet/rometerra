@@ -17,7 +17,7 @@
 // rome2, its first metres staying in the file. Rome and Ostia may change in either order; an entry this build does not
 // use (a newer map's, after a roll-back) is carried along for the build that does.
 import { MAP, SCALE } from './extent.js'
-import { LOTS, SHOPS } from './map-1.js'
+import { LOTS, SHOPS } from './models/map-1.js'
 import { river, walls, decks, island, water, near, bounds, elevation } from './geography.js'
 import { landmarkLots, shops, shopAt, walkable, nearest, sites, venues } from './world.js'
 import { landmark, landmarkPlots, outside } from './landmarks.js'

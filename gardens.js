@@ -2,7 +2,7 @@
 // takes its buildings: he walks in at the gate, up the stairs and along the ways. What stands in them is drawn by garden-view.js, all gardens in one go; their plants
 // go in with the city's (plants.js). Pure: no three.js.
 import { PLAN } from './city-plan.js'
-import { paths, HALF } from './garden-paths.js'
+import { paths, HALF } from './models/garden-paths.js'
 import { lay, crown, roofs } from './tools/street/plan/gardens.js'
 import lucullus from './tools/street/plan/garden-lucullus.js'
 import sallust from './tools/street/plan/garden-sallust.js'

@@ -63,7 +63,7 @@ for (const id of Object.keys(H.places)) {
 }
 // A baked piece with its corners, as great-view.js unpacks it.
 async function baked(file) {
-  const t = await readFile(new URL('../' + file, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12, [m] = JSON.parse(t.slice(a, t.indexOf('\n', a))), b = Buffer.from(m.data, 'base64'), n = m.corners, pos = new Int16Array(n * 4), index = new Uint16Array(m.count)
+  const t = await readFile(new URL('../models/' + file, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12, [m] = JSON.parse(t.slice(a, t.indexOf('\n', a))), b = Buffer.from(m.data, 'base64'), n = m.corners, pos = new Int16Array(n * 4), index = new Uint16Array(m.count)
   let o = 0
   for (let k = 0; k < 3; k++, o += 2 * n) for (let i = 0, v = 0; i < n; i++) pos[i * 4 + k] = v += b[o + i] | (b[o + n + i] << 8)
   o += 4 * n

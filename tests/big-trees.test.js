@@ -69,7 +69,7 @@ test('no big tree stands in a way, at a place, on a kept lot, in water or in Cic
 })
 test('it is sent to the page, and draws nothing new', async () => {
   assert.ok(publicFiles.has('big-trees.js'))
-  const { plan } = await import('../hills-far.js')
+  const { plan } = await import('../models/hills-far.js')
   for (const [, k] of readFileSync(new URL('../big-trees.js', import.meta.url), 'utf8').matchAll(/\b((?:pine|cypress)(?:A|B|Slim))\b/g)) assert.ok(plan[k], k)
 })
 test('a crown close to the lens melts, comes back later than it went, and is whole again after a jump', async () => {

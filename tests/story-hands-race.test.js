@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { source } from '../tools/source.js' // (a file as the finished game has it)
 import { createHash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
 import { note,settle } from '../chariot-record.js'
 import { fresh } from '../game.js'
 import { text } from '../quests/text-races.js'
 import { story } from '../stories/hands/story.js'
 
-const read = f=>readFile(new URL('../'+f,import.meta.url),'utf8'), sha = t=>createHash('sha256').update(t).digest('hex')
+const read = async f=>source(f).toString(), sha = t=>createHash('sha256').update(t).digest('hex')
 // Every free race of the game as it was live before this story (58b80787).
 const live = { 'chariot.js':'14acdd4066d66dc373ad67883fdb2a0da84fb7cf30f4e0624bb269203c18b600','chariot-view.js':'19389c62248d18e62dc5ea75abdcb798df2ebac4b56163ea02ccb957015efdac','chariot-bots.js':'5d49f54703283bf66cebd71348d18974a1837cecffa1714fd2b85eedbfc2a610' }
 // All that was added to the picture of the race. Each piece needs a guest,

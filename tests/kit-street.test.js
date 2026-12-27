@@ -7,7 +7,7 @@ const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width
 globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
 const T = await import('three'), { city } = await import('../art.js'), { objects, sites, zones, walkable } = await import('../world.js'), { shrines } = await import('../monuments.js'), { things } = await import('../marks.js'), { shrines: compita } = await import('../compita.js')
 const { great } = await import('../great.js')
-const K = await import('../kit-street.js'), { plan } = await import('../kit-street-far.js'), { ROOM } = await import('../town-mesh.js').then((m) => ({ ROOM: m.room }))
+const K = await import('../kit-street.js'), { plan } = await import('../models/kit-street-far.js'), { ROOM } = await import('../town-mesh.js').then((m) => ({ ROOM: m.room }))
 const scene = new T.Scene(), out = city(scene), kits = out.cut.terraces.filter((o) => o.kit)
 const at = (x, z, r = 0.6) => kits.filter((o) => Math.hypot(o.x - x, o.z - z) < r)
 const KINDS = ['stall', 'argent', 'crates', 'pot', 'standard', 'water', 'sacra', 'island', 'loom', 'still', 'clay', 'fish', 'kiln', 'oven', 'forge', 'board', 'ash']

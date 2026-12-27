@@ -122,5 +122,5 @@ for (const [id, [draw]] of Object.entries(list)) {
   }
 }
 const text = `// Written by tools/street/race.mjs: not by hand. [corners, indices, base64: int16 positions in millimetres, uint16 index, uint8 colour as a square root]\nexport const POSES = ${POSES}, UNIT = ${UNIT}\nexport const models = ${JSON.stringify(out)}\n`
-writeFileSync(new URL('../../chariot-models.js', import.meta.url), text)
+writeFileSync(new URL('../../models/chariot-models.js', import.meta.url), text)
 console.log(Object.entries(out).map(([k, v]) => k + ' ' + v[1] / 3).join(', '), '|', (text.length / 1024).toFixed(0) + ' KB', corners / 3, 'triangles in all')

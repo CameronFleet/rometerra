@@ -1,7 +1,7 @@
 // Streaming spike: makes squares of ground away from the page's own thread. It is given the heights and the plan, once.
 // (The bigger map's plan is a file of its own, which the page's own index.html reads first; here nobody has.)
 const at = new URLSearchParams(self.location.search)
-const ready = import('./extent.js').then(({ MAP }) => MAP.version === 2 && import('./city-data.js')).then(() => import('./stream-make.js'))
+const ready = import('./extent.js').then(({ MAP }) => MAP.version === 2 && import('./models/city-data.js')).then(() => import('./stream-make.js'))
 const plan = new Map()
 const lag = Number(at.get('lag') || 0) // tests: a slow phone's worker
 self.onmessage = async ({ data }) => {

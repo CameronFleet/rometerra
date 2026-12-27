@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 process.env.ROME_MAP = '2'
 const { great, within, without } = await import('../great.js')
 const { walkable, route, sites, objects } = await import('../world.js')
-const { far } = await import('../great-far.js')
+const { far } = await import('../models/great-far.js')
 const { fresh, restore } = await import('../game.js')
 const { saveFile } = await import('../mapsave.js')
 const { PLAN } = await import('../city-plan.js')
@@ -36,6 +36,6 @@ test('nobody walks behind the wall, and a save made anywhere on the lot comes ou
 })
 test('they are light: under 18,000 triangles near, under 1,200 far', async () => {
   let n = 0
-  for (const k of Object.keys(o.draw)) { const t = await readFile(new URL(`../great-tituspool-${k}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12; n += JSON.parse(t.slice(a, t.indexOf('\n', a))).reduce((q, p) => q + p.count / 3, 0) }
+  for (const k of Object.keys(o.draw)) { const t = await readFile(new URL(`../models/great-tituspool-${k}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12; n += JSON.parse(t.slice(a, t.indexOf('\n', a))).reduce((q, p) => q + p.count / 3, 0) }
   assert.ok(n < 18000 && Object.values(far.tituspool.far).flat().reduce((q, p) => q + p.count / 3, 0) < 1200, n)
 })

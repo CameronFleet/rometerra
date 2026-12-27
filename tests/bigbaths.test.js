@@ -8,7 +8,7 @@ globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}
 const T = await import('three')
 const { city } = await import('../art.js'), { objects, walkable } = await import('../world.js')
 const { on, GATES, within, places } = await import('../kit-bigbaths.js'), { bigWalls } = await import('../kit-view.js')
-const { plan } = await import('../kit-bigbaths-far.js'), near = (await import('../kit-bigbaths-near.js')).take(), far = (await import('../kit-bigbaths-far.js')).take()
+const { plan } = await import('../models/kit-bigbaths-far.js'), near = (await import('../models/kit-bigbaths-near.js')).take(), far = (await import('../models/kit-bigbaths-far.js')).take()
 const { room } = await import('../town-mesh.js')
 const { elevation } = await import('../geography.js')
 const kit = room(plan)

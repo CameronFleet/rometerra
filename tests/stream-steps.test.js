@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { source } from '../tools/source.js' // (a file as the finished game has it)
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -39,6 +40,6 @@ test('a build\'s big buildings unpack, the way the page does it, to exactly what
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 test('the largest file is asked for before anything else, and asked for again if it did not come', () => {
-  assert.match(readFileSync(root + 'main.js', 'utf8'), /^import \{ early as _early \} from '\.\/stream-early\.js'/)
+  assert.match(source('main.js').toString(), /^import \{ early as _early \} from '\.\/stream-early\.js'/)
   assert.match(readFileSync(root + 'stream-baked.js', 'utf8'), /came \? await unpack\(new Response\(came\)\) : await bytesOf\('stream-baked\/far\.bin'\)/)
 })

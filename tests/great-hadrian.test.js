@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises'
 process.env.ROME_MAP = '2'
 const { great, within, without, shut, barred, floorAt } = await import('../great.js')
 const { walkable, route, sites } = await import('../world.js')
-const { far } = await import('../great-far.js')
+const { far } = await import('../models/great-far.js')
 const { fresh, restore } = await import('../game.js')
 const { saveFile } = await import('../mapsave.js')
 const { D, HIGH, back } = await import('../tools/street/plan/hadrian.js')
@@ -54,7 +54,7 @@ test('while its rooms are not here the door is shut, and the step outside is fre
   shut.delete('hadrian')
 })
 test('all of it together is less than 25,000 triangles', async () => {
-  const count = async (k) => { const t = await readFile(new URL(`../great-hadrian-${k}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12; return JSON.parse(t.slice(a, t.indexOf('\n', a))).reduce((n, p) => n + p.count / 3, 0) }
+  const count = async (k) => { const t = await readFile(new URL(`../models/great-hadrian-${k}.js`, import.meta.url), 'utf8'), a = t.indexOf('let parts = ') + 12; return JSON.parse(t.slice(a, t.indexOf('\n', a))).reduce((n, p) => n + p.count / 3, 0) }
   const all = (await Promise.all(['tomb', 'fence', 'shut', 'rooms', 'ramp', 'urns', 'mass', 'sunlight', 'shafts'].map(count))).reduce((a, b) => a + b), low = Object.values(far.hadrian.far).flat().reduce((n, p) => n + p.count / 3, 0)
   assert.ok(all < 25000 && low < 1400, `${all} and ${low}`)
 })
