@@ -138,3 +138,18 @@ test('a name in the street keeps clear of what stands still on the screen', () =
   assert.deepEqual(keepClear(200, 300, [orb, nav]), { x: 200, y: 300, moved: 0 })
   assert.ok(keepClear(200, 600, [orb, nav]).y < 582)
 })
+test('the slim line of every story in the street has room for its name, how far, and the button; only the place may be cut', async () => {
+  const { street } = await import('../stories/switch.js'), ids = Object.keys(street).filter((id) => street[id])
+  assert.equal(ids.length, 12)
+  // Widths at 12.5 px (Cinzel) and 14 px (the button), measured with the fonts themselves and rounded up; the rest as quests.css has it.
+  const NAME = 7.5, DOT = 11, FAR = 40, HERE = 28, ARROW = 15, LETTER = 9.1
+  for (const id of ids) {
+    const { script } = await import('../stories/' + id + (id === 'feud' ? '/onstreet.js' : '/street.js'))
+    const verb = Math.max(4, ...script.beats.map((b) => (typeof b.verb === 'string' ? b.verb.length : 0)))
+    for (const wide of [390, 360]) {
+      const line = Math.min(368, wide - 24) - 8 - 22, name = script.name.length * NAME + DOT, button = Math.max(60, verb * LETTER + 20)
+      assert.ok(name + ARROW + FAR <= line, script.name + ' on the way, ' + wide)
+      assert.ok(name + HERE + button <= line, script.name + ' at the place, ' + wide)
+    }
+  }
+})

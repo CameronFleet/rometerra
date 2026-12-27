@@ -463,6 +463,12 @@ body:has(#bearing.edge:not([hidden])) #trail[data-state='slim'].street:not(.here
   clip-path: polygon(100% 50%, 0 0, 28% 50%, 0 100%);
   rotate: var(--heading, 0rad);
 }
+#range i {
+  font-style: inherit;
+}
+#trail[data-state='slim'].street #range i {
+  display: none;
+}
 #trail[data-state='slim'].here #advance {
   display: block;
   width: auto;
