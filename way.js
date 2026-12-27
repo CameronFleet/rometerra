@@ -43,7 +43,8 @@ export function wayfinder(journey, open) {
         const join = lookAhead(from, [way[k]], left), steps = journey({ x: p.x, z: p.z }, join)
         if (steps?.length) (way = [{ x: p.x, z: p.z }, ...steps.map(({ x, z }) => ({ x, z })), ...way.slice(k)]), (on = beside(p, way)), (q = ahead())
       }
-      return q || ahead(0) || way.slice(on.next).find((q) => far(p, q) > 1.2) || goal
+      // (The next corner, however near: what comes after it lies behind the wall he has yet to go round.)
+      return q || ahead(0) || way.slice(on.next).find((q) => far(p, q) > 0.3) || goal
     },
   }
 }

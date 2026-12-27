@@ -146,3 +146,24 @@ test('the arrow at the edge agrees with the stick, however the camera is turned'
     assert.ok(Math.abs(dir.x - Math.sin(a)) < 1e-6 && Math.abs(dir.z - Math.cos(a)) < 1e-6, yaw + ' ' + a + ' ' + JSON.stringify(dir))
   }
 })
+test('Ostia, at the sacks on the quay: with the corner less than a step away the arrow still points to it, not through the sacks', async () => {
+  const { journey } = await import('../roads.js'), { walkable } = await import('../world.js')
+  if (walkable(2309, -107) || !walkable(2308, -106)) return // (the old map has no such quay)
+  const goal = { x: 2326, z: -107 } // The Weight of Water, `load`: the barge landing
+  for (const [x, z] of [[2308, -107.05], [2308, -107.1], [2308.17, -107.13], [2308.04, -106.81], [2308.29, -107.02]]) {
+    const q = wayfinder((a, b) => journey(a, b, 0.5), walkable).aim({ x, z }, goal, 0)
+    assert.ok(q && q.z > z && q.x < 2309, 'out by the south side first: ' + JSON.stringify(q))
+  }
+  // Pushing exactly as it points, seen a tenth of a second late, he is past them in a few seconds from anywhere in the corner.
+  for (let x = 2305; x <= 2308.4; x += 0.4) for (let z = -108.4; z <= -105; z += 0.4) {
+    const w = wayfinder((a, b) => journey(a, b, 0.5), walkable), help = helper((a, b) => journey(a, b, 0.5), walkable)
+    let p = { x, z }, seen = []
+    for (let i = 0; i < 480 && p.x < 2312; i++) {
+      const to = w.aim(p, goal, (i * 1000) / 60), q = to || goal, l = Math.hypot(q.x - p.x, q.z - p.z)
+      seen.push({ x: (q.x - p.x) / l, z: (q.z - p.z) / l })
+      const dir = seen[Math.max(0, i - 6)]
+      p = help(p, dir, 9.5 / 60, to, to && w.join(p)) || stickStep(p, dir, 9.5 / 60, walkable) || p
+    }
+    assert.ok(p.x >= 2312, 'stuck at the sacks from ' + x.toFixed(1) + ', ' + z.toFixed(1))
+  }
+})
