@@ -312,6 +312,8 @@ export function street(script, { p, view, root, ground, host, still = () => fals
   }
   function settle(beat, key) {
     const before = new Map([...people].filter(([, a]) => gap(a, p) < 12).map(([k, a]) => [k, a.last]))
+    // (After a fight they are not where they stood before it: who still has something to say says it there, and doesn't walk off meanwhile.)
+    for (const [k, last] of before) if (last?.x != null) before.set(k, { ...last, x: people.get(k).x, z: people.get(k).z })
     queue = { beat, key }
     drain()
     queue = null
@@ -344,7 +346,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     host.speech(rows, { name, roles, title: script.name, buttons, done })
   }
   function labour(beat) {
-    host.work({ ...goal(), label: beat.work.label, seconds: beat.work.seconds, done: () => settle(beat) })
+    host.work({ ...goal(), label: beat.work.label, seconds: beat.work.seconds, talk: !!(beat.say && beat.after && !beat.aloud), done: () => settle(beat) })
   }
   // They are still on their way to where they fight (meet): it begins when they are there, or he has waited long enough.
   let waits = null

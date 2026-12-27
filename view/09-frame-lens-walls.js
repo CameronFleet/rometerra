@@ -115,8 +115,10 @@
       if (back) {
         // (Round a pair: along an arc, never through their heads, and the further round the longer it takes.)
         const c = back.round, a = c && Math.atan2(back.pos.x - c.x, back.pos.z - c.z), b = c && Math.atan2(pose.pos.x - c.x, pose.pos.z - c.z), swing = c ? Math.atan2(Math.sin(b - a), Math.cos(b - a)) : 0
-        back.left = Math.max(0, back.left - dt / (0.6 + Math.abs(swing) * 0.22 + Math.min(0.6, back.pos.distanceTo(pose.pos) * 0.02))) // (and the longer the way)
-        const k = 1 - T.MathUtils.smoothstep(back.left, 0, 1)
+        // (To a talk that begins, from his own view far off, a good fifth quicker, and more of the way at the start: the first line is being said.)
+        const long = 0.6 + Math.abs(swing) * 0.22 + Math.min(0.6, back.pos.distanceTo(pose.pos) * 0.02) // (and the longer the way)
+        back.left = Math.max(0, back.left - dt / (back.first ? long * 0.78 : long))
+        const k = T.MathUtils.smoothstep(back.first ? (1 - back.left) ** 0.8 : 1 - back.left, 0, 1)
         camera.position.lerpVectors(back.pos, pose.pos, k)
         if (c) {
           const r = T.MathUtils.lerp(Math.hypot(back.pos.x - c.x, back.pos.z - c.z), Math.hypot(pose.pos.x - c.x, pose.pos.z - c.z), k), way = a + swing * k

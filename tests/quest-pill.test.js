@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { fresh, restore, replaceSave, finish } from '../game.js'
 import { newJourney, advanceLesson, lessons } from '../tutorial.js'
 import { isTracked, untrack, retrack, choosesQuest, pillState, pillClock, plainHint, OPEN_MS, ON } from '../quest-pill.js'
-import { keepClear } from '../fight-marks.js'
+import { keepClear, stack } from '../fight-marks.js'
 import * as Q from '../quests.js'
 import '../quests/index.js'
 
@@ -138,6 +138,22 @@ test('a name in the street keeps clear of what stands still on the screen', () =
   assert.deepEqual(keepClear(200, 300, [orb, nav]), { x: 200, y: 300, moved: 0 })
   assert.ok(keepClear(200, 600, [orb, nav]).y < 582)
 })
+test('two men close together: both names can be read, and they do not change places at every step', () => {
+  const lie = (a, b) => Math.abs(a.x - b.x) < 118 && a.y > b.y - b.high && a.y - a.high < b.y
+  for (const dx of [0, 40, 90, 117]) for (const dy of [-60, -20, -3, 0, 3, 20, 60]) for (const [h, k] of [[28, 42], [42, 28], [42, 42]]) {
+    const l = stack([{ x: 200, y: 300, high: h }, { x: 200 + dx, y: 300 + dy, high: k }, { x: 190, y: 296, high: 28 }])
+    for (const a of l) for (const b of l) assert.ok(a === b || !lie(a, b), JSON.stringify(l))
+    assert.ok(Math.max(...l.map((q) => q.y)) === Math.max(300, 300 + dy), 'the lowest stays where it was')
+  }
+  assert.deepEqual(stack([{ x: 100, y: 300, high: 28 }, { x: 260, y: 300, high: 28 }]).map((q) => q.y), [300, 300])
+  let up = [false, true], turns = 0
+  for (let i = 0; i < 40; i++) {
+    const l = stack([{ x: 200, y: 300, high: 28, up: up[0] }, { x: 210, y: 300 + (i % 2 ? 5 : -5), high: 28, up: up[1] }]), now = l.map((q) => q.up)
+    if (now[1] !== up[1]) turns++
+    up = now
+  }
+  assert.equal(turns, 0)
+})
 test('the slim line of every story in the street has room for its name, how far, and the button; only the place may be cut', async () => {
   const { street } = await import('../stories/switch.js'), ids = Object.keys(street).filter((id) => street[id])
   assert.equal(ids.length, 12)
@@ -159,4 +175,8 @@ test('where there is nothing to do on the spot the line has no empty button; onl
   const shows = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => /display:(?!\s*none)/.test(body)).flatMap(([, who]) => who.split(',').map((q) => q.trim())).filter((q) => /^\S*\s*#trail\S* #advance/.test(q))
   assert.ok(shows.length >= 3, shows.join(' | '))
   for (const q of shows) assert.ok(q.startsWith('.moving ') || q.includes('#advance:not([hidden])'), q)
+})
+test('the fights bring in every helper of fight-marks.js that they call', async () => {
+  const code = readFileSync(new URL('../arena-view.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''), brought = /import \{([^}]*)\} from '\.\/fight-marks\.js'/.exec(code)[1].split(',').map((q) => q.trim())
+  for (const name of Object.keys(await import('../fight-marks.js'))) if (new RegExp('(?<![.\\w])' + name + '\\(').test(code)) assert.ok(brought.includes(name), name)
 })

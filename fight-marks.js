@@ -43,6 +43,21 @@ export function keepClear(x, y, rects, w = 118, h = 46, gap = 4) {
   }
   return { x, y, moved: Math.hypot(x - x0, y - y0) }
 }
+// Two men close together: the names one above the other, the nearer man's (lower on the screen) in its own place. A name that is up
+// already stays up till the other is clearly the lower one, so that they don't change places at every step.
+//   tags: [{ x, y: the middle of its foot, high: how tall it is, up?: raised last time }]; sets y and up
+export function stack(tags, w = 118, gap = 4) {
+  const set = []
+  for (const q of [...tags].sort((a, b) => b.y - (b.up ? 12 : 0) - (a.y - (a.up ? 12 : 0)))) {
+    q.up = false
+    for (let again = true; again; ) {
+      again = false
+      for (const o of set) if (Math.abs(q.x - o.x) < w + gap && q.y > o.y - o.high - gap && q.y - q.high < o.y + gap) (q.y = o.y - o.high - gap), (q.up = again = true)
+    }
+    set.push(q)
+  }
+  return tags
+}
 // Where those parts are, read four times a second.
 export function fixedParts() {
   let at = -1e9

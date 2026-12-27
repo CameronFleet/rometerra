@@ -14,7 +14,7 @@ import { elevation } from './geography.js'
 import { walkable } from './world.js'
 import { fighter, strike, hitSkill } from './brawl.js'
 import { inShape } from './foes.js'
-import { fixedParts, keepClear, fightMarks, foeLabel, shake, tellOpening } from './fight-marks.js'
+import { fixedParts, keepClear, stack, fightMarks, foeLabel, shake, tellOpening } from './fight-marks.js'
 import { createQuestFight, questTick, questSend, standing, isOpen, safeBack, safeSpot, shapesOf, gap, CLEAR, FLEE, calm, FIGHTS } from './arena.js'
 
 const { min, max, abs, hypot, sin, cos, PI } = Math
@@ -357,6 +357,7 @@ function makeStage() {
     if (!F) return
     const time = performance.now() / 1000
     marks.frame(q)
+    const tags = []
     for (const f of q.foes) {
       const r = F.rigs[f.i]
       if (!r) continue
@@ -373,12 +374,22 @@ function makeStage() {
       room.read(time * 1000)
       const free = keepClear(x, up, room.rects) // clear of the health orb and the map
       const at = free.moved <= 74 ? free : { x, y: up }
-      el.style.transform = 'translate(' + Math.round(at.x - 59) + 'px,' + Math.round(at.y - 46) + 'px)'
       const { text, cls } = foeLabel(q, f, p)
       const span = el.firstChild
-      if (span.textContent !== text) span.textContent = text
-      el.className = 'mark red' + cls + (patrol.target === f ? ' locked' : '')
+      const look = 'mark red' + cls + (patrol.target === f ? ' locked' : '')
+      if (span.textContent !== text || el.className !== look || !el.high) {
+        span.textContent = text
+        el.className = look
+        el.high = span.offsetHeight + 8 // (a long name takes two lines; 8 for the bar)
+      }
       el.querySelector('b').style.width = (100 * f.hp) / f.max + '%'
+      tags.push({ el, x: at.x, y: at.y, from: at.y, high: el.high, up: el.up })
+    }
+    for (const t of stack(tags)) {
+      const raise = t.from - t.y
+      t.el.up = t.up
+      t.el.raise = t.el.raise === undefined ? raise : t.el.raise + (raise - t.el.raise) * (1 - Math.exp(-dt * 14)) // (it glides up and down, no jump)
+      t.el.style.transform = 'translate(' + Math.round(t.x - 59) + 'px,' + Math.round(t.from - t.el.raise - 46) + 'px)'
     }
   }
 
