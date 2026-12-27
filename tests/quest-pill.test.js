@@ -176,3 +176,7 @@ test('where there is nothing to do on the spot the line has no empty button; onl
   assert.ok(shows.length >= 3, shows.join(' | '))
   for (const q of shows) assert.ok(q.startsWith('.moving ') || q.includes('#advance:not([hidden])'), q)
 })
+test('the fights bring in every helper of fight-marks.js that they call', async () => {
+  const code = readFileSync(new URL('../arena-view.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''), brought = /import \{([^}]*)\} from '\.\/fight-marks\.js'/.exec(code)[1].split(',').map((q) => q.trim())
+  for (const name of Object.keys(await import('../fight-marks.js'))) if (new RegExp('(?<![.\\w])' + name + '\\(').test(code)) assert.ok(brought.includes(name), name)
+})
