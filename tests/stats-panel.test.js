@@ -45,7 +45,7 @@ test('buffers are counted as they are filled, refilled and deleted', () => {
 test('the report says when each part was done, what was sent, and whether it was a first visit', () => {
   const marks = [['scripts and city numbers', 1900], ['ready', 6000]], file = (startTime, transferSize) => ({ startTime, transferSize })
   const gaps = [[500, 30], [5900, 850], [8100, 120], [14000, 60]]
-  const cold = report({ marks, gaps, begun: 8000, seen: 8120, city: 1200, files: [file(100, 1048576), file(200, 1048576), file(7000, 2097152)] })
+  const cold = report({ marks, gaps, begun: 8000, seen: 8120, city: 1200, sound: 310, files: [file(100, 1048576), file(200, 1048576), file(7000, 2097152)] })
   assert.match(cold, /1\.9 s  scripts and city numbers\n6\.0 s  ready/)
   assert.match(cold, /city numbers alone: 1\.2 s/)
   assert.match(cold, /until ready: 2, sent 2\.0 MB; in all 3, sent 4\.0 MB/)
@@ -54,6 +54,7 @@ test('the report says when each part was done, what was sent, and whether it was
   assert.match(cold, /5 to 20 s after the tap: longest 60 ms/)
   assert.match(cold, /tap on Begin at 8\.0 s, the city drawn 120 ms later/)
   assert.match(cold, /\nfirst visit/)
+  assert.match(cold, /the longest after the tap: 120 ms at 0\.1 s, 60 ms at 6\.0 s\nopening the sound: 310 ms/)
   assert.match(report({ marks, gaps, files: [file(100, 0), file(200, 0), file(300, 900)] }), /NOT a first visit[^]*not begun yet/)
 })
 test('the device: what an iPhone tells, and that it does not name its connection', () => {

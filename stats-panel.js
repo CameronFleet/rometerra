@@ -61,7 +61,8 @@ export function device(G = globalThis) {
   ].join('\n')
 }
 // files: performance.getEntriesByType('resource'). What came out of the browser's own store was not sent (transferSize 0).
-export function report({ marks, gaps, begun = 0, seen = 0, files = [], city = 0, lines = [], about = '' }) {
+export function report({ marks, gaps, begun = 0, seen = 0, files = [], city = 0, sound, lines = [], about = '' }) {
+  const long = gaps.filter(([t, ms]) => begun && t >= begun && t < begun + 20000 && ms > 50).sort((a, b) => b[1] - a[1]).slice(0, 6).sort((a, b) => a[0] - b[0])
   const sent = files.filter((f) => f.transferSize > 0), sum = (l, k) => l.reduce((n, f) => n + (f[k] || 0), 0), ready = marks.at(-1)?.[1] || 0
   const before = (l) => l.filter((f) => f.startTime < ready), still = (a, b) => { const l = gaps.filter(([t]) => t >= a && t < b).map((g) => g[1]); return `longest ${Math.round(Math.max(0, ...l))} ms, ${l.filter((g) => g > 50).length} over 50 ms` }
   return [
@@ -74,6 +75,8 @@ export function report({ marks, gaps, begun = 0, seen = 0, files = [], city = 0,
     ...(begun ? [`tap on Begin at ${(begun / 1000).toFixed(1)} s, the city drawn ${Math.round(seen - begun)} ms later`] : []),
     begun ? `first 5 s after the tap: ${still(begun, begun + 5000)}` : 'not begun yet',
     ...(begun ? [`5 to 20 s after the tap: ${still(begun + 5000, begun + 20000)}`] : []),
+    ...(long.length ? ['the longest after the tap: ' + long.map(([t, ms]) => `${Math.round(ms)} ms at ${((t - begun) / 1000).toFixed(1)} s`).join(', ')] : []),
+    ...(sound === undefined ? [] : [`opening the sound: ${sound} ms`]),
     ...lines,
   ].filter(Boolean).join('\n')
 }
@@ -120,7 +123,7 @@ export function panel({ view, p }) {
   copy.onclick = async () => {
     const [a, b] = ['rome:city', 'rome:city done'].map((n) => performance.getEntriesByName(n)[0]?.startTime || 0)
     const text = report({
-      marks, gaps, begun: begun.at, seen: begun.seen, city: b - a, files: performance.getEntriesByType('resource'), lines: el.textContent.split('\n').filter((l) => !/^at |^Reloaded/.test(l)).concat(log.length ? [`reloaded by the phone in this tab: ${log.length} times`] : []),
+      marks, gaps, begun: begun.at, seen: begun.seen, city: b - a, sound: globalThis.rome?.sound, files: performance.getEntriesByType('resource'), lines: el.textContent.split('\n').filter((l) => !/^at |^Reloaded/.test(l)).concat(log.length ? [`reloaded by the phone in this tab: ${log.length} times`] : []),
       about: device(),
     })
     let ok = true

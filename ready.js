@@ -110,6 +110,17 @@ export function readiness(renderer, { faded, extras = () => [] }) {
     lost() { home &&= new Set(); begin(new Set()) },
     get left() { return frames < 4 ? Infinity : queue.length },
     get kinds() { return known.size },
+    // While the game loads: asks for every kind, and draws none yet (first-look.js). That comes one a frame, as ever.
+    *ask(scene, camera) {
+      look(scene)
+      yield 'pause'
+      for (const q of queue.slice()) {
+        if (q.userData.asked) continue
+        q.userData.asked = true
+        renderer.compile(q, camera, scene)
+        yield 'pause'
+      }
+    },
     // Before each frame is drawn.
     step(scene, camera) {
       if (last) drop(last), (last = null)

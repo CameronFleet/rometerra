@@ -467,10 +467,19 @@ const esquiline = () => {
 }
 
 const ROME = { x: 0, z: 0 } // M3: these all stand in Rome
+// The shapes of it all, a group at a time while the game loads (main.js); hearthStage makes whatever is not there yet.
+const GROUPS = [castle, treasury, esquiline, () => college('auguraculum'), () => college('coops'), () => caged, looseHens], shapes = []
+const shape = (i) => (shapes[i] ??= merge(GROUPS[i]()))
+export function* hearthSteps() {
+  for (let i = 0; i < GROUPS.length; i++) {
+    shape(i)
+    yield 'pause'
+  }
+}
 export function hearthStage(s, view, { p, m1 }) {
   const material = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide })
-  const meshes = [castle(), treasury(), esquiline(), college('auguraculum'), college('coops'), caged, looseHens()].map((parts) => {
-    const m = new T.Mesh(merge(parts), material)
+  const meshes = GROUPS.map((_, i) => {
+    const m = new T.Mesh(shape(i), material)
     // The terrain shader lifts every vertex to the ground: lift the culling sphere with it.
     const b = m.geometry.boundingSphere
     b.center.y += elevation(b.center.x, b.center.z)

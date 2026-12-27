@@ -484,12 +484,13 @@ export function atlas(el, { dpr, redraw, art, controls }) {
 const nameable = PLAN ? new Set(Object.keys(sites).filter((id) => sites[id].type !== 'land' || buildings([{ key: 'go:' + id, f: 'landmark' }]).some((q) => q.id === id))) : new Set()
 
 // What both maps need once, while the game loads: in the first frame that shows a map it was a stop of its own.
+let ready = null // the corner map's names, and the letters they were measured with
 export function* mapSteps() {
   ground()
   yield
   prepare()
   yield
-  groups()
+  ready = { letters, groups: groups() }
 }
 // ---- The corner map ----
 // The same city and the same names, in their short form. The ground is one ready sheet about him, painted again when he
@@ -509,7 +510,7 @@ export function cornerMap(c, canvas, m) {
   }
   const r = m.scale / corner.m.scale
   c.drawImage(corner.cv, m.hw + (corner.m.x - m.x) * m.scale - corner.m.hw * r, m.hh + (corner.m.z - m.z) * m.scale - corner.m.hh * r, corner.cv.width * r, corner.cv.height * r)
-  if (!corner.names || corner.names.letters !== letters) corner.names = { groups: groups(), sprites: new Map(), letters, at: new Map(), last: 0 }
+  if (!corner.names || corner.names.letters !== letters) corner.names = { groups: ready?.letters === letters ? ready.groups : groups(), sprites: new Map(), letters, at: new Map(), last: 0 }
   // One name for each thing, at a spot of its own in the city that is in view: it keeps that spot while it can, and the more
   // important things choose first. Clear of the edge, of him in the middle, and of the pins there were a moment ago.
   const { groups: all, sprites, at } = corner.names, W = canvas.width / d, H = canvas.height / d, now = performance.now(), step = Math.min(1, (now - corner.names.last) / 200)

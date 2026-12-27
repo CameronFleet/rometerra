@@ -65,7 +65,7 @@ import { createView } from './view.js'
 import { inTurns } from './turns.js'
 import { streaming } from './stream-plan.js'
 import { loadBaked } from './stream-baked.js'
-import { bathOrigin, sites, route, distance, district, nearest, seal, nodes, residents } from './world.js'
+import { bathOrigin, sites, route, distance, district, nearest, seal, nodes, residents, linkSteps } from './world.js'
 import {
   fresh,
   restore,
@@ -99,14 +99,14 @@ import { storyNotices, readSecs } from './notices.js' // one big notice at a tim
 import { legionStage } from './legion-view.js' // Round 13: The Muster Line (legion drill)
 import { isTracked, untrack, retrack, choosesQuest, pillState, pillClock, plainHint } from './quest-pill.js'
 import { questsStage, questGoal, followed as followedQuest, questIdle, questResume, questTip, placeOf, stepHint } from './quests-view.js' // M1 hook: quest runner, Journal tabs, Fasti strip
-import { hearthStage } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
+import { hearthStage, hearthSteps } from './hearth-view.js' // M1 hook: The Hearth quests in the world (W6b)
 import { sandStage } from './bout-view.js' // games: bouts in the Colosseum
 import { arenaStage } from './arena-view.js' // quest arena hook: quest fights in the world (arena.js)
 import { savedAt } from './presence.js' // races: a save made in a race is made at the stables
 import { bathStage } from './bathe.js' // the great baths: a swim
 import { lendDoor } from './lend-door.js' // the ship-sheds, the counting hall, the Saepta, two theatres: he lends a hand
 import { circusStage } from './circus-race.js' // races: the Circus Maximus
-import { ink2Stage } from './ink2-view.js' // M2 hook: Ink and Wax 1.4-1.8, Hearth 3.1-3.2, the Muster Line in the world (W7)
+import { ink2Stage, ink2Steps } from './ink2-view.js' // M2 hook: Ink and Wax 1.4-1.8, Hearth 3.1-3.2, the Muster Line in the world (W7)
 import { cutSample, cutsceneActive } from './cutscene.js' // M2 hook: in-engine cutscene steps
 import { skillsStage } from './skills-view.js' // M2 hook: Athletics (stamina, courses, climbs and swims), Pietas training, vows at arena shrines
 import { skillOpen, lockedSkills } from './gates.js' // M1 hook: skills learned in quests
@@ -279,9 +279,11 @@ if (streaming) await loadBaked()
 let wakeIn = null
 let view
 try {
+  await inTurns(linkSteps())
   view = await inTurns(createView(canvas, s))
   if (stats) stats.mark('city built')
   if (PLAN) await inTurns(mapSteps())
+  await inTurns(hearthSteps()), await inTurns(ink2Steps())
   seal()
   if (!walkable(Math.round(p.x), Math.round(p.z))) Object.assign(p, nearest(p)) // the view adds a few walls of its own (old gates)
   // Saved in a great building's room, which has yet to be fetched: he waits on the step, and is back in as soon as it is there.
@@ -300,6 +302,8 @@ try {
 }
 if (!regionOf(p)) await inTurns(view.settle(p)) // the ground in sight, as part of loading: the title has the city behind it
 if (stats) stats.mark('ground in sight')
+if (PLAN && !regionOf(p)) await inTurns(view.ready(p)), await view.shadersBuilt()
+if (stats) stats.mark('first picture made ready')
 // Round 13: other players (presence and chat only; saves stay here). Offline, nothing changes.
 const mp = multiplayer({ s, p, view, notify: (m) => notify(m), defer: fn => notices.defer(fn) })
 // The quest-complete line, level-ups, storyline cards and street names take turns; a story card or an
@@ -451,6 +455,7 @@ function putAway() {
 }
 const audio = score(s),
   sound = audio.play
+audio.prepare() // (in Chrome it stands still for that: now, behind the loading screen, not when he taps Begin)
 const film = cinema(s, audio)
 const music = jukebox({ audio, s, changed: () => musicShown() })
 audio.playing = () => !!music.playing
@@ -3544,7 +3549,8 @@ canvas.onpointerup = (e) => {
       }
     }
     travel(target)
-    if (path.length && s.intro === 0) {
+    // (Not in the opening story, whose lessons are off: it took the place of what he walked there for, and no tap opened Titus.)
+    if (path.length && s.intro === 0 && !first.live()) {
       pending = { arrival: () => teach('walk') }
       planned = null
     }

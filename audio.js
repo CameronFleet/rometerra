@@ -1,9 +1,13 @@
 // A single mixer for the street, the plucked strings and direct feedback.
 // The noise table is generated once on the first user gesture.
+// Chrome stands still for a fifth of a second or more while it opens the sound. So where it is Chrome, that is done behind the
+// loading screen (prepare) and lies ready, silent, until the first tap takes it. With the sound off none is opened at all.
 import { musicOn, musicVolume } from './music.js'
 const MUSIC = 0.7 // the score against the street, at the same setting
 export function score(s) {
   let ctx,
+    spare = null, // opened beforehand, not in use yet
+    asked = false, // he has tapped or pressed a key
     master,
     noise,
     step = 0,
@@ -16,18 +20,27 @@ export function score(s) {
     low = 1
   const voices = new Set() // who is telling something now
   function mix() {
-    if (!ctx) return
+    if (!ctx) return void (asked && s.sound && unlock()) // (he has just switched it on)
     master.gain.setTargetAtTime(s.sound && !document.hidden ? s.volume / 100 : 0, ctx.currentTime, 0.03)
     tune.gain.setTargetAtTime(tuned() && !document.hidden ? (musicVolume(s) / 100) * MUSIC * low : 0, ctx.currentTime, low < 1 ? 0.15 : 0.03)
   }
   const tuned = () => s.sound && musicOn(s) && musicVolume(s) > 0 // (sound off is all sound off)
+  // Not inside another page's world (verse): there it would stop the street he is walking in.
+  function prepare() {
+    if (ctx || spare || !s.sound || !window.AudioContext || !navigator.userAgentData || globalThis.verse) return
+    try { spare = new AudioContext() } catch {}
+  }
   function unlock() {
     if (!window.AudioContext) return
+    asked = true
+    if (!ctx && !s.sound) return
+    const from = ctx ? 0 : performance.now()
     if (!ctx) {
       try {
         if (navigator.audioSession) navigator.audioSession.type = 'playback'
       } catch {}
-      ctx = new AudioContext()
+      ctx = spare || new AudioContext()
+      spare = null
       master = ctx.createGain()
       master.gain.value = 0
       master.connect(ctx.destination)
@@ -40,6 +53,9 @@ export function score(s) {
       mix()
     }
     if (ctx.state !== 'running') ctx.resume().catch(() => {})
+    const took = from && performance.now() - from
+    if (from && globalThis.rome) rome.sound = Math.round(took) // (the report of stats-panel.js)
+    if (took > 50) console.info('Opening the sound held the picture up for ' + Math.round(took) + ' ms')
   }
   function note(f, d, v, type = 'sine', delay = 0, end = f, attack = 0.005) {
     const t = ctx.currentTime + delay,
@@ -214,6 +230,6 @@ export function score(s) {
   // The same for the score, which has a loudness of its own; duck: how much of it is left while somebody speaks.
   const music = () => (ctx && tuned() && ctx.state === 'running' && !document.hidden ? { ctx, out: tune } : null)
   const duck = (k) => void (k !== low && ((low = k), mix()))
-  const it = { play, mix, update, narrate, tap, music, duck, speaking: () => voices.size > 0, playing: null }
+  const it = { prepare, play, mix, update, narrate, tap, music, duck, speaking: () => voices.size > 0, playing: null }
   return it
 }
