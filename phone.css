@@ -607,6 +607,11 @@ body:is(.opening, .unseen)::before {
   accent-color: #ef904b;
   width: 49%;
 }
+.prefs .leaner {
+  margin: 0;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
 .prefs .steps output {
   display: block;
   font-size: 0.8em;

@@ -30,6 +30,7 @@ function settings() {
     '"></label>' +
     detail('draw', 'Draw distance') +
     detail('quality', 'Quality') +
+    (lean.small ? '<p class="leaner">Drawn a little simpler here, because the game closed while loading. Move a slider to choose for yourself.</p>' : '') +
     (desk
       ? ''
       : '<label>Joystick <select id="stickPref">' +
@@ -68,6 +69,7 @@ document.addEventListener('input', (e) => {
   const el = e.target
   if ((el.id === 'draw' || el.id === 'quality') && el.type === 'range') {
     setSight({ [el.id]: Number(el.value) })
+    $('.leaner')?.remove()
     const name = stepNames[el.id][sight[el.id]]
     $('#' + el.id + 'Out').textContent = name
     el.setAttribute('aria-valuetext', name)

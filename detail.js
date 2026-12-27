@@ -4,6 +4,7 @@
 //   import { sight } from './detail.js'    things.reach * sight.full    (never kept in a variable of one's own)
 // What the game lowers by itself (stream.js after the phone took the graphics away, traffic.js when frames run long) goes on
 // from what is set here, always downwards.
+import { begin, SMALL } from './lean.js'
 export const STEPS = 5, MIDDLE = 2, KEY = 'rometerra.detail'
 export const NAMES = { draw: ['Very near', 'Near', 'Standard', 'Far', 'Very far'], quality: ['Lowest', 'Low', 'Standard', 'High', 'Highest'] }
 const DRAW = {
@@ -80,6 +81,10 @@ export function net(above, { store, page = globalThis.document, frame = globalTh
 }
 export const trial = net(() => sight.draw > MIDDLE || sight.quality > MIDDLE)
 const first = remembered()
+// Smaller, because the page died while Rome was loading (lean.js): never above SMALL. ?lean=1, for a test.
+export const lean = globalThis.document ? begin() : { small: false, why: '', second() {}, drop() {} }
+if (new URLSearchParams(globalThis.location?.search || '').get('lean') === '1') Object.assign(lean, { small: true, why: 'asked for' })
+if (lean.small) for (const k in SMALL) first[k] = Math.min(first[k], SMALL[k])
 // The great buildings' tops stand clearer than the haze round their feet (landmark-view.js). 1: at the haze's own edge they go
 // into it all the same, or with a short view a gable would hang in the sky and then be cut off. A uniform; 0 in the middle, as ever.
 export const brim = { value: 0 }
@@ -89,9 +94,11 @@ brimming()
 trial.arm()
 // change({ draw: 3 }): from now on, and remembered. turn: goes up by one, for what must be made anew (view.js).
 export function change(q, store) {
+  const own = lean.small && remembered(store) // (what he has not touched stays as he once chose it, for the next start)
+  lean.drop()
   const draw = step(q.draw ?? sight.draw), quality = step(q.quality ?? sight.quality)
   if (draw !== sight.draw || quality !== sight.quality) Object.assign(sight, at(draw, quality, sight.small), { turn: sight.turn + 1 }), brimming()
-  try { (store || globalThis.localStorage).setItem(KEY, JSON.stringify({ draw, quality })) } catch {} // (a private window: it holds until the page goes)
+  try { (store || globalThis.localStorage).setItem(KEY, JSON.stringify(own ? { ...own, ...q } : { draw, quality })) } catch {} // (a private window: it holds until the page goes)
   if (!store) trial.arm()
 }
 // How far off the middle of something this size may be and still be drawn. (With a short view a long building's middle is out
