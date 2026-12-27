@@ -111,13 +111,14 @@ export const script = {
     painter: { name: 'Painter', look: 'porter:painter', stays: () => ({ x: 457.4, z: 136.4 }) },
     bucco: { name: 'Bucco', look: 'murrius:bucco', wear: known('bucco'), stays: () => ({ x: 450, z: 160.6 }) },
     pontia: { name: 'Pontia', look: 'livia:pontia', wear: known('pontia'), stays: at => at < 80 ? { x: 457, z: 160.8 } : null },
-    segomar: { name: 'Segomar', look: 'veteran', size: 1.4, wear: armed('gaul', 'segomar'), stays: at => at < 80 ? { x: 454, z: 168.4 } : null },
-    rusticus: { name: 'Rusticus', look: 'veteran', size: 1.05, wear: armed('gaul', 'rusticus'), stays: () => ({ x: 460, z: 167 }) },
-    bis: { name: 'Bis', look: 'veteran', size: 1.05, wear: armed('samnite', 'bis'), stays: () => ({ x: 462.4, z: 168.6 }) },
+    // (After the lesson he goes to the side: he is half as tall again as the others, and the lens for Rusticus looks right over here.)
+    segomar: { name: 'Segomar', look: 'veteran', size: 1.4, head: [3.5, .7], wear: armed('gaul', 'segomar'), stays: at => at < 60 ? { x: 454, z: 168.4 } : at < 80 ? { x: 449, z: 171 } : null },
+    rusticus: { name: 'Rusticus', look: 'veteran', size: 1.05, head: [2.6, .54], wear: armed('gaul', 'rusticus'), stays: () => ({ x: 460, z: 167 }) },
+    bis: { name: 'Bis', look: 'veteran', size: 1.05, head: [3.4, .6], wear: armed('samnite', 'bis'), stays: () => ({ x: 463.6, z: 167 }) },
     // The same two at the Colosseum, and the umpire.
     signs: { name: 'Pontia', look: 'livia:pontia', stays: at => at < 80 ? null : at < 180 ? { x: 335, z: 188 } : 'with' },
     umpire: { name: 'Umpire', look: 'priest:umpire', wear: known('umpire'), stays: at => at < 80 ? null : { x: 342, z: 124.4 } },
-    rival: { name: 'Segomar', look: 'veteran', size: 1.4, wear: armed('gaul', 'rival'), stays: at => at < 80 ? null : at < 150 ? { x: 346, z: 123.6 } : 'with' },
+    rival: { name: 'Segomar', look: 'veteran', size: 1.4, head: [3.5, .7], wear: armed('gaul', 'rival'), stays: at => at < 80 ? null : at < 150 ? { x: 346, z: 123.6 } : 'with' },
   },
   items: {
     shield: { name: 'Ferox’s shield', icon: 'shield', from: 10, until: 60, about: 'Three men called Ferox have carried it.' },

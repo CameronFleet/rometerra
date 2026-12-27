@@ -58,30 +58,31 @@ export const script = {
   name: 'A Place at Breakfast',
   start: { x: -76, z: -176, yaw: .9, who: 'eros' },
   flags: kept => ({ ...kept }),
-  // (In the garden everybody talks where none of its lanterns hangs between the camera and a face.)
+  // (In the garden everybody talks where none of its lanterns hangs between the camera and a face. Lucius stops 2.1 m from whoever he
+  // talks to, on any side: the others stand close by that one, 1.1 m, or 3 m off, so that he never stops inside one of them.)
   people: {
-    eros: { name: 'Eros', look: 'knot:eros', wear: roll, stays: at => at < 20 ? { x: -76, z: -176, yaw: .9 } : at < 80 ? home(6.8, -7) : at < 110 ? rooms.pots : home(-9.4, -3.6) },
+    eros: { name: 'Eros', look: 'knot:eros', wear: roll, stays: at => at < 20 ? { x: -76, z: -176, yaw: .9 } : at < 80 ? home(6, -6.5) : at < 110 ? rooms.pots : home(-8.5, -3) },
     // (Hilarus and Caecilius Rex have a place of their own in the city, by Aquila's house.)
     hilarus: { name: 'Hilarus', look: 'hilarus', instead: 'hilarus', stays: at => at < 40 ? home(-3, 22.4) : at >= 80 && at < 110 ? home(-3.4, -5.8) : home(3, 3.4) },
     rex: { name: 'Rex', look: 'rex', instead: 'rex', stays: from(40, home(-1.2, -3), rooms.quiet) },
-    phyllis: { name: 'Phyllis', look: 'nia:phyllis', wear: ({ g }) => pot(g).position.set(0, 1.02, .46), stays: from(40, home(.4, -2.7), rooms.kitchen) },
+    phyllis: { name: 'Phyllis', look: 'nia:phyllis', wear: ({ g }) => pot(g).position.set(0, 1.02, .46), stays: from(40, home(-.1, -2.7), rooms.kitchen) },
     // (By the kitchen door, beside the way in: the fire everybody is sent to with pots and ink.)
     cook: { name: 'Cook', look: 'fuller:cook', stays: () => home(8.4, 2.6, Math.PI) },
-    varus: { name: 'Varus', look: 'veteran:varus', stays: (at, f) => at >= 60 && at < 70 && f.offer === 'table' ? home(-5.4, -5.2) : at >= 50 && at < 60 ? home(-3.8, 3.4) : at >= 50 ? rooms.knee : home(-1.5, -6) },
+    varus: { name: 'Varus', look: 'veteran:varus', stays: (at, f) => at >= 60 && at < 70 && f.offer === 'table' ? home(-5.4, -5.2) : at >= 50 && at < 60 ? home(-1.6, .2) : at >= 50 ? rooms.knee : home(-.55, -6) },
     calca: { name: 'Calca', look: 'eques:calca', wear: ({ g }) => { box(g, red, 0, 1.05, .36, .16, .9, .05).rotation.z = -.5 },
       stays: (at, f) => at < 50 ? home(.5, -5.6) : at < 70 ? rooms.behind : f.knot === 'hall' ? rooms.hall : rooms.dining },
-    nepos: { name: 'Nepos', look: 'arena:nepos', wear: roll, stays: at => at < 70 ? home(-.9, -4.6) : home(-12, 8.4) },
+    nepos: { name: 'Nepos', look: 'arena:nepos', wear: roll, stays: at => at < 40 ? home(.2, -7.1) : at < 70 ? home(0, -4.6) : home(-12, 8.4) },
     vinnius: { name: 'Vinnius', look: 'gaius:vinnius', wear: ({ g }) => bills(g, 5).position.set(0, .98, .5), stays: from(80, home(5, -6), rooms.couch) },
-    pamphilus: { name: 'Pamphilus', look: 'fuller:pamphilus', wear: half(1), stays: at => at < 50 ? home(-5.4, -5.2) : at < 90 ? home(-2.2, -9) : home(-3, 12) },
+    pamphilus: { name: 'Pamphilus', look: 'fuller:pamphilus', wear: half(1), stays: at => at < 50 ? home(-5.4, -5.2) : at < 90 ? home(-1.6, -8.3) : home(-3, 12) },
     spurius: { name: 'Spurius', look: 'titus:spurius', wear: stolen, stays: (at, f) => {
       if (loot) loot.visible = at < 100
-      return at < 50 ? home(-8.6, -4.8) : at < 110 ? home(-.6, -7.4) : f.rexes === 'seat' ? home(-5, -11) : home(3, 12)
+      return at < 50 ? home(-8.6, -4.8) : at < 110 ? home(-.6, -7.8) : f.rexes === 'seat' ? home(-5, -11) : home(3, 12)
     } },
-    sextus: { name: 'Sextus', look: 'murrius:sextus', stays: at => at < 80 || at >= 100 && at < 160 ? home(-4.8, -9) : at < 160 ? home(-2, -7.2) : home(-12.3, .4) },
-    vettia: { name: 'Vettia', look: 'livia:vettia', stays: at => at < 100 ? home(-13, 1.2) : at < 110 ? home(-10.7, 2.1) : at < 160 ? home(-8.4, -1) : home(-11.5, -.8) },
-    bithus: { name: 'Bithus', look: 'porter:bithus', wear: pads, stays: at => at < 100 ? home(-10.8, .4) : at < 110 ? home(-10.7, .7) : at < 120 ? home(-10.8, .4) : at < 160 ? 'with' : { x: 87, z: 158 } },
+    sextus: { name: 'Sextus', look: 'murrius:sextus', stays: at => at < 80 || at >= 100 && at < 160 ? home(-4.8, -9) : at < 160 ? home(-1.5, -7.1) : home(-12.2, .1) },
+    vettia: { name: 'Vettia', look: 'livia:vettia', stays: at => at < 100 ? home(-13, 1.2) : at < 110 ? home(-10.6, 1.8) : at < 160 ? home(-8.4, -1) : home(-11.5, -.8) },
+    bithus: { name: 'Bithus', look: 'porter:bithus', wear: pads, stays: at => at < 120 ? home(-10.7, .7) : at < 160 ? 'with' : { x: 87, z: 158 } },
     litter: { name: 'The red litter', look: 'porter', wear: carried, stays: at => at < 130 ? home(18, 22.4) : at < 160 ? 'with' : { x: 90, z: 158 } },
-    second: { name: 'Bearer', look: 'hilarus:second', wear: pads, stays: at => at < 120 ? home(-12.2, -.6) : at < 160 ? 'with' : { x: 93, z: 157 } },
+    second: { name: 'Bearer', look: 'hilarus:second', wear: pads, stays: at => at < 120 ? home(-11.7, .2) : at < 160 ? 'with' : { x: 93, z: 157 } },
     // (On the open side of the slope, well off the gap in Clodia's wall at 148, 178: there he counts as indoors and the camera cuts in.
     // By the round altar one of Catulus's cypresses stands before the camera, and those don't fade.)
     pole: { name: 'The pole man', look: 'milonian', stays: at => at < 150 ? { x: 148.5, z: 185.5 } : 'gone' },

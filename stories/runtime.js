@@ -117,7 +117,8 @@ export function runtime(host, stories, switches = {}) {
   }
   const specOf = id => contacts.find(c => c.spec.id === id).spec
   const onStreet = () => !!visit?.contact.spec.street
-  view.storyCast?.(Object.defineProperties(name => bill?.spot(name), { here: { get: () => !!onStreet() }, all: { get: () => (onStreet() && bill?.cast) || [] } }))
+  // (Also while the last words of a finished story are said: then no step is on any more, but they all still stand there.)
+  view.storyCast?.(Object.defineProperties(name => bill?.spot(name), { here: { get: () => !!onStreet() }, all: { get: () => bill?.cast ?? [] }, props: { get: () => bill?.props ?? [] } }))
   const near = at => local(at) && distance(p, at) <= at.radius + 1.5
   const visible = () => !!visit && (!bout || !!bout.custom)
   const hands = () => !bout && !onStreet() && !!visit && !visit.button && near(visit.at) &&
@@ -723,6 +724,7 @@ export function runtime(host, stories, switches = {}) {
       return !!(this.presentation || visit?.walkFrom || visit && !visit.world && near(visit.at))
     },
     get filming() { return !!film },
+    get settling() { return !!bill?.settling },
     get presentation() {
       if (film) return !film.closing && !visit.touched && hands() ? 'hands' : 'scene'
       if (onStreet() && !bout?.custom) return ''

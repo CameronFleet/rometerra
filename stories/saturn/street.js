@@ -125,8 +125,8 @@ export const script = {
     ursus: { name: 'Ursus', look: 'clodian:ursus', pace: 5.5, stays: (at, f) => at < 20 || at < 30 && enlisted(f) ? { x: -48.6, z: -6 } : at < 30 ? { x: -33, z: -22.4 } : enlisted(f) ? { x: -47.4, z: -8.6 } : 'gone' },
     brother: { name: 'Brother', look: 'clodian:brother', pace: 5.5, stays: (at, f) => at < 20 || at < 30 && enlisted(f) ? { x: -50.6, z: -7.4 } : at < 30 ? { x: -35.6, z: -23.6 } : enlisted(f) ? { x: -49.2, z: -7.4 } : 'gone' },
     stranger: { name: 'Stranger', look: 'looter', pace: 5.5, stays: (at, f) => at < 20 || at < 30 && !enlisted(f) ? { x: -54.4, z: -8.4 } : at < 30 ? { ...SQUARE } : 'gone' },
-    clerk: { name: 'False clerk', look: 'scribe', stays: at => at < 90 ? { x: -30, z: -1.6 } : at < 130 ? { x: -42.6, z: -6.4 } : 'gone' },
-    second: { name: 'Second clerk', look: 'scribe:crier', stays: at => at < 90 ? { x: -28.2, z: -3 } : at < 130 ? { x: -44.2, z: -7.6 } : 'gone' },
+    clerk: { name: 'False clerk', look: 'scribe', stays: at => at < 90 ? { x: -30, z: -1.6 } : at < 130 ? { x: -42.4, z: -5.4 } : 'gone' },
+    second: { name: 'Second clerk', look: 'scribe:crier', stays: at => at < 90 ? { x: -28.2, z: -3 } : at < 130 ? { x: -44.2, z: -5.4 } : 'gone' },
     counter: { name: 'Counting clerk', look: 'gaius:vinnius', stays: from(0, { x: 26.2, z: -11.6 }) },
     writer: { name: 'Writer', look: 'hilarus:copyist', stays: from(0, { x: 28, z: -9.8 }) },
     // (Between the two banners in the Forum: neither hangs before the fight.)
