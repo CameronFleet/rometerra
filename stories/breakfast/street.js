@@ -80,15 +80,16 @@ export const script = {
     } },
     sextus: { name: 'Sextus', look: 'murrius:sextus', stays: at => at < 80 || at >= 100 && at < 160 ? home(-4.8, -9) : at < 160 ? home(-1.5, -7.1) : home(-12.2, .1) },
     vettia: { name: 'Vettia', look: 'livia:vettia', stays: at => at < 100 ? home(-13, 1.2) : at < 110 ? home(-10.6, 1.8) : at < 160 ? home(-8.4, -1) : home(-11.5, -.8) },
-    bithus: { name: 'Bithus', look: 'porter:bithus', wear: pads, stays: at => at < 120 ? home(-10.7, .7) : at < 160 ? 'with' : { x: 87, z: 158 } },
-    litter: { name: 'The red litter', look: 'porter', wear: carried, stays: at => at < 130 ? home(18, 22.4) : at < 160 ? 'with' : { x: 90, z: 158 } },
-    second: { name: 'Bearer', look: 'hilarus:second', wear: pads, stays: at => at < 120 ? home(-11.7, .2) : at < 160 ? 'with' : { x: 93, z: 157 } },
+    bithus: { name: 'Bithus', look: 'porter:bithus', wear: pads, stays: at => at < 120 ? home(-10.7, .7) : at < 160 ? 'with' : { x: 81, z: 158 } },
+    litter: { name: 'The red litter', look: 'porter', wear: carried, stays: at => at < 130 ? home(18, 22.4) : at < 160 ? 'with' : { x: 84, z: 158 } },
+    second: { name: 'Bearer', look: 'hilarus:second', wear: pads, stays: at => at < 120 ? home(-11.7, .2) : at < 160 ? 'with' : { x: 87, z: 157 } },
     // (On the open side of the slope, well off the gap in Clodia's wall at 148, 178: there he counts as indoors and the camera cuts in.
     // By the round altar one of Catulus's cypresses stands before the camera, and those don't fade.)
     pole: { name: 'The pole man', look: 'milonian', stays: at => at < 150 ? { x: 148.5, z: 185.5 } : 'gone' },
     partner: { name: 'His partner', look: 'milonian:2', stays: at => at < 150 ? { x: 145.5, z: 184 } : 'gone' },
-    tall: { name: 'Tall', look: 'clodian:2', size: 1.15, stays: at => at < 160 ? { x: 84, z: 152 } : 'gone' },
-    short: { name: 'Short', look: 'clodian:3', size: .85, stays: at => at < 160 ? { x: 81, z: 154 } : 'gone' },
+    // (The yard is on the side away from Cicero’s house: in a fight nearer to it his roof comes between them and the camera.)
+    tall: { name: 'Tall', look: 'clodian:2', size: 1.15, stays: at => at < 160 ? { x: 78, z: 152 } : 'gone' },
+    short: { name: 'Short', look: 'clodian:3', size: .85, stays: at => at < 160 ? { x: 75, z: 154 } : 'gone' },
   },
   items: {
     promise: { name: 'The missing line', icon: 'scroll', from: 20, until: 120, about: '“A meal for every bearer.” In your father’s hand.' },
@@ -213,7 +214,7 @@ export const script = {
       proof: { carry: { arrived: true }, poles: { status: 'won' } }, aloud: true,
       after: [['Bithus', 'Slope’s clear. On to the yard by the litters.']] },
     { steps: ['brothers'], who: 'tall', foes: ['tall', 'short'], place: 'The yard by the litters', verb: 'Fight', goal: 'Get past the Red Brothers',
-      near: ['Tall', 'It’s our yard. And our litter.'], within: 18, room: { x: 84, z: 154, r: 6 },
+      near: ['Tall', 'It’s our yard. And our litter.'], within: 18, room: { x: 78, z: 154, r: 6 },
       start: 'Tall grabs, Short swings · walk clear of the red', fight: brothers,
       lost: 'Bithus · Up you get. The big one’s tiring.',
       proof: { brothers: { status: 'won' } }, aloud: true,
