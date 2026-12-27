@@ -2,6 +2,28 @@
 // So the big things are let go by hand at that moment: arrays at once (ArrayBuffer.transfer, Safari from 17.4), canvases by making them
 // empty. Afterwards nothing can be drawn any more: only for a page that never comes back.
 import { CanvasTexture } from 'three'
+// Everything the graphics chip is given through gl, so that all of it can be taken back in one go: Safari keeps what is not deleted by
+// hand, even after the context was lost, until the page itself is cleared away, which may be long after the frame is gone (27 Dec 2026).
+// Only inside another page's world: elsewhere the page goes, and everything with it.
+const KINDS = ['Buffer', 'Texture', 'Renderbuffer', 'Framebuffer', 'VertexArray', 'Program', 'Shader', 'Sampler']
+export function ledger(gl) {
+  const lists = []
+  for (const k of KINDS) {
+    const make = gl['create' + k], free = gl['delete' + k], there = new Set()
+    if (!make || !free) continue
+    gl['create' + k] = (...a) => { const o = make.apply(gl, a); if (o) there.add(o); return o }
+    gl['delete' + k] = (o) => (there.delete(o), free.call(gl, o))
+    lists.push({ there, free })
+  }
+  return () => {
+    let n = 0
+    for (const { there, free } of lists) {
+      for (const o of there) free.call(gl, o), n++
+      there.clear()
+    }
+    return n
+  }
+}
 export function putDown(scene) {
   const seen = new Set()
   let bytes = 0
