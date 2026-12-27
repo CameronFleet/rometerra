@@ -74,6 +74,7 @@
     sun.target.updateMatrixWorld()
     sun.shadow.map?.dispose()
     sun.shadow.map = null
+    shade()
     renderer.shadowMap.needsUpdate = true
   }
   // The shadows are drawn once for a world, with every building in them, not only those near where he stands. This

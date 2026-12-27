@@ -43,9 +43,9 @@ function grid(r) {
       z = (i / w) | 0
     if (!r.open(x + x0, z + z0)) continue
     cells[i] = 1
-    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const u = x + a,
-        v = z + b,
+    for (let k = 0; k < 4; k++) {
+      const u = x + (k < 1 ? 1 : k < 2 ? -1 : 0),
+        v = z + (k < 2 ? 0 : k < 3 ? 1 : -1),
         j = v * w + u
       if (u < 0 || v < 0 || u >= w || v >= h || seen[j]) continue
       seen[j] = 1
