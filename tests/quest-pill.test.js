@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fresh, restore, replaceSave, finish } from '../game.js'
 import { newJourney, advanceLesson, lessons } from '../tutorial.js'
-import { isTracked, untrack, retrack, choosesQuest, pillState, pillClock, plainHint, OPEN_MS } from '../quest-pill.js'
+import { isTracked, untrack, retrack, choosesQuest, pillState, pillClock, plainHint, OPEN_MS, ON } from '../quest-pill.js'
 import { keepClear } from '../fight-marks.js'
 import * as Q from '../quests.js'
 import '../quests/index.js'
@@ -107,6 +107,25 @@ test('it opens for four seconds at a new step, after a fight if there is one, an
   c.open(91000, false)
   c.away()
   assert.equal(c.open(91500, false), true, 'a tap in the street does not take the news away')
+})
+test('on a phone an opened card shuts by itself once he walks on; the news keeps its four seconds', () => {
+  const c = pillClock()
+  c.tap()
+  c.walks({ x: 0, z: 0 })
+  c.walks({ x: ON - 1, z: 0 })
+  assert.equal(c.open(50000, false), true, 'a step or two leaves it')
+  c.walks({ x: ON, z: 3 })
+  assert.equal(c.open(50100, false), false)
+  c.tap()
+  c.walks({ x: 40, z: 0 })
+  assert.equal(c.open(50200, false), true, 'the next tap counts from where he is then')
+  c.shut()
+  c.step()
+  c.open(60000, false)
+  c.walks({ x: 0, z: 0 })
+  c.walks({ x: 90, z: 0 })
+  assert.equal(c.open(61000, false), true)
+  assert.equal(c.open(60000 + OPEN_MS, false), false)
 })
 test('a name in the street keeps clear of what stands still on the screen', () => {
   const orb = { left: 17, right: 69, top: 83, bottom: 135 }, nav = { left: 10, right: 383, top: 582, bottom: 643, low: true }

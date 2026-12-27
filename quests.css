@@ -443,6 +443,32 @@ body.flying > #cutscene {
 #trail[data-state='slim'].lesson #advance {
   display: block;
 }
+/* A story in the street: its name, which way and how far, and who; at the place what there is to do. */
+#trail[data-state='slim'].street #quest span {
+  display: none;
+}
+#trail[data-state='slim'].street #range {
+  display: inline;
+  font-size: 12.5px;
+  line-height: 34px;
+}
+body:has(#bearing.edge:not([hidden])) #trail[data-state='slim'].street:not(.here) #range::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 11px;
+  margin-right: 5px;
+  vertical-align: -1px;
+  background: #ffc233;
+  clip-path: polygon(100% 50%, 0 0, 28% 50%, 0 100%);
+  rotate: var(--heading, 0rad);
+}
+#trail[data-state='slim'].here #advance {
+  display: block;
+  width: auto;
+  min-width: 60px;
+  padding: 0 10px;
+}
 #trail[data-state='slim'].lesson {
   height: auto;
   min-height: 50px;

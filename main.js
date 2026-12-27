@@ -1050,12 +1050,17 @@ const pickedWay = () => (courseGate() ? null : mapWalk.now(p))
 let headed = null // what the card shows now
 // The quest's line over the bottom bar (quest-pill.js).
 const pill = pillClock()
+// A story in the street has the same line as every other quest. On a computer, where there is room, and for a story with pages
+// of its own, whose words stand on the card, the card stays open.
+const cardStays = () => !!stories?.goal && (desk || !stories.street)
+let toldStep = ''
 document.addEventListener('pointerdown', (e) => e.target.closest?.('#trail') || pill.away(), true)
 function pillSync() {
   const el = $('#trail')
   const busy = !playing || !!page || inFight() || $('#questCard')?.hidden === false
   const fight = patrol.over || duel.active() // the bar over his head and this line take turns, on the one condition
-  const state = pillState({ tracked: !!stories?.goal || isTracked(s), walk: !!headed, open: !!stories?.goal || pill.open(performance.now(), busy, fight), fight })
+  if (!desk) pill.walks(p)
+  const state = pillState({ tracked: !!stories?.goal || isTracked(s), walk: !!headed, open: cardStays() || pill.open(performance.now(), busy, fight), fight })
   pad.fight = fight
   if (el.dataset.state !== state) {
     el.dataset.state = state
@@ -1149,6 +1154,7 @@ function guidance() {
     marker.style.left = u + 'px'
     marker.style.top = (tight ? my : my + dy * scale) + 'px'
     marker.style.setProperty('--heading', Math.atan2(dy, dx) + 'rad')
+    $('#trail').style.setProperty('--heading', Math.atan2(dy, dx) + 'rad')
     marker.classList.toggle('west', u < cx)
     const text = Math.round(d) + ' m'
     if (marker.firstChild.textContent !== text) marker.firstChild.textContent = text
@@ -1305,10 +1311,14 @@ function hud() {
   document.body.toggleAttribute('data-story-line', !!stories?.goal)
   if (stories?.goal) {
     if (!headed) stories.strip($('#quest'), $('#advance'))
+    const step = (stories.street && stories.line?.slice(0, 2).join('/')) || toldStep
+    if (toldStep !== step) (toldStep = step), pill.step() // (a new step shows itself, as guide() has it for the other quests)
     $('#advance').hidden = !($('#advance').textContent = onSpot())
     $('#questNow').textContent = 'Map'
     $('#questNow').setAttribute('aria-label', 'Show it on the map')
   }
+  $('#trail').classList.toggle('street', !!stories?.goal && !!stories.street && !headed)
+  $('#trail').classList.toggle('here', !!stories?.goal && !!stories.street && stories.atGoal && !headed)
   const ids = stories?.goal || offer || !isTracked(s) ? [] : !s.focus && !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
     .map(
