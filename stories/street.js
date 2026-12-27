@@ -477,7 +477,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
       if (!queue) turn() // (nobody has anything left to say: a skipped story, an old one)
     },
     know(seen) { state = seen },
-    spot(name) { const k = named(name), q = k && spotOf(k); return q ? { ...q, size: spec(k).size ?? 1, head: spec(k).head } : null },
+    spot(name) { const k = named(name), q = k && spotOf(k); return q ? { ...q, size: spec(k).size ?? 1, head: spec(k).head, yaw: people.get(k)?.yaw } : null },
     who(site) { const b = step && beatOf(step.id); return !!b?.who && spec(b.who).city === site },
     touched(x, y) {
       const beat = step && beatOf(step.id)
@@ -517,6 +517,6 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     get empty() { return !people.size && !things.size },
     // What it has set down there (room-shot.js).
     get props() { return thingBoxes([...things.values()].map(t => t.g)) },
-    get cast() { return [...people.values()].map(a => ({ key: a.key, x: a.x, z: a.z, size: spec(a.key).size ?? 1, shown: a.fig.g.visible, head: spec(a.key).head })) },
+    get cast() { return [...people.values()].map(a => ({ key: a.key, x: a.x, z: a.z, size: spec(a.key).size ?? 1, shown: a.fig.g.visible, head: spec(a.key).head, yaw: a.yaw })) },
   }
 }

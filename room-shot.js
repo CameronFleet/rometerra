@@ -6,7 +6,8 @@ import { firstWall, crosses, hides, HEAD } from './boom.js'
 import { within } from './great.js'
 
 export const ROOM = {
-  ups: [0.3, 0.18, 0.46, 0.7], // how steeply it looks down
+  ups: [0.2, 0.32, 0.46, 0.64], // how steeply it looks down
+  turned: 1.4, // how far from straight ahead of a speaker, who looks at Lucius: at 80 degrees every face of the game still shows an eye and the mouth
   turns: 24, // directions round them
   near: 2.7, // metres from any head
   far: 11, // no further from who speaks: a face 26 pixels high at least on a phone (storyrun's own measure)
@@ -95,7 +96,9 @@ export function judge({ o, walls, leaves, things, blockers, all }) {
   }
   // Can the lens go there on this line without a wall, a column, a leaf or a head in its way?
   function open(a, b) {
-    if (solid(a, b, 0.15)) return false
+    return !solid(a, b, 0.15) && heads(a, b)
+  }
+  function heads(a, b) {
     const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1
     return !all.some((q) => {
       const t = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.z - a.z) * dz) / l2)), y = a.y + (b.y - a.y) * t
@@ -104,7 +107,21 @@ export function judge({ o, walls, leaves, things, blockers, all }) {
   }
   // Nobody right before the lens, though he hides no face: a giant fills the picture from far off.
   const clear = (eye) => !all.some((q) => Math.hypot(q.x - eye.x, q.z - eye.z) < (q.head && q.size > 1.2 ? 2.4 * q.size : 1.4) && eye.y < q.y + (q.head?.[0] ?? HEAD.top * (q.size ?? 1)) + 0.7)
-  return { face, seen, open, clear }
+  // How far off his front the lens stands. (They all turn to Lucius; whoever is far off, or on his way, looks where he looks.)
+  const hero = all.find((q) => q.hero)
+  const turned = (eye, q) => (q.hero || !hero ? 0 : Math.abs(wrap(Math.atan2(eye.x - q.x, eye.z - q.z) - (q.yaw !== undefined && Math.hypot(hero.x - q.x, hero.z - q.z) > 7 ? q.yaw : Math.atan2(hero.x - q.x, hero.z - q.z)))))
+  // Only the building itself, its roofs too.
+  function bare(a, b) {
+    if (crosses(walls, a, b, 0.15) || crosses(blockers, a, b, 0.15)) return false
+    if (!o.ceiling) return true
+    for (let i = 1; i <= 4; i++) {
+      const y = a.y + ((b.y - a.y) * i) / 4 - o.base, roof = o.ceiling(...within(o, a.x + ((b.x - a.x) * i) / 4, a.z + ((b.z - a.z) * i) / 4))
+      if (roof < 20 && y > roof - 0.35 && y < roof + 1) return false
+    }
+    return true
+  }
+  const free = (a, b, soft) => (soft ? bare(a, b) && heads(a, b) : open(a, b) && bare(a, b))
+  return { face, seen, open: free, clear, turned }
 }
 // How far his head with what he wears on it reaches to each side of his face, and over it.
 const sideOf = (q) => Math.max(ROOM.half, q?.head?.[1] ?? 0), overOf = (q) => Math.max(ROOM.half, q?.head ? q.head[0] - HEAD.face * (q.size ?? 1) : 0)
@@ -114,33 +131,36 @@ export const inside = (q, small = 0, who = null) => {
   const w = (sideOf(who) * q.px + 14) / q.w, h = (ROOM.half * q.px) / q.h, over = (overOf(who) * q.px) / q.h
   return q.x > w && q.x < 1 - w && q.y > over * 0.8 && q.y < 1 - h && q.px >= small
 }
-// Between two places: straight, or (c: the middle of the talk) round it.
-export function along(a, b, c, k, out) {
-  out.x = a.x + (b.x - a.x) * k, out.y = a.y + (b.y - a.y) * k, out.z = a.z + (b.z - a.z) * k
+// Between two places: straight, or (c: the middle of the talk) round it; up: so much higher half way, over their heads.
+export function along(a, b, c, k, out, up = 0) {
+  out.x = a.x + (b.x - a.x) * k, out.y = a.y + (b.y - a.y) * k + up * Math.sin(Math.PI * k), out.z = a.z + (b.z - a.z) * k
   if (!c) return out
   const from = Math.atan2(a.x - c.x, a.z - c.z), way = from + wrap(Math.atan2(b.x - c.x, b.z - c.z) - from) * k
   const r = Math.hypot(a.x - c.x, a.z - c.z) * (1 - k) + Math.hypot(b.x - c.x, b.z - c.z) * k
   return (out.x = c.x + Math.sin(way) * r), (out.z = c.z + Math.cos(way) * r), out
 }
-// How it gets there: 'straight', 'round', or 'cut' where both ways are barred.
+// How it gets there: { round?: c, up? }, or null where the building itself stands in every way (then it is a cut). The straight way
+// first, then round them, then over their heads; past a lantern or a leaf only if there is no other way.
 export function wayTo(open, a, b, c) {
-  if (open(a, b)) return 'straight'
-  let q = a
-  for (let i = 1; i <= 8; i++) {
-    const r = along(a, b, c, i / 8, {})
-    if (!open(q, r)) return 'cut'
-    q = r
+  for (const soft of [false, true]) for (const up of [0, 0.8, 1.6, 2.6]) for (const round of [null, c]) {
+    let q = a, ok = true
+    for (let i = 1; ok && i <= 8; i++) {
+      const r = along(a, b, round, i / 8, {}, up)
+      ok = open(q, r, soft)
+      q = r
+    }
+    if (ok) return { round, up }
   }
-  return 'round'
+  return null
 }
 
 // In steps, a place at each: the best ones first, so that the first that will do is taken. people: [Lucius, who speaks, the others who will].
-// from: where the lens stands now. Gives { eye, aim, way, round, people: how many of them it shows } or null.
+// from: where the lens stands now. Gives { eye, aim, way: { round, up } or null, people: how many of them it shows } or null.
 export function* roomShot({ people, from, view, see }) {
   const [hero, who, ...others] = people, sets = others.length ? [people, ...(others.length > 1 ? [[hero, who, others[0]]] : []), [hero, who]] : [people]
   const behind = Math.atan2(hero.x - who.x, hero.z - who.z)
-  let spare = null
   for (const set of sets) {
+    let spare = null, tries = 12 // (how many more it looks at once it has one it can only cut to)
     const heads = set.map((q) => ({ x: q.x, y: q.y + 1.68 * (q.size ?? 1), z: q.z, side: sideOf(q), over: overOf(q), near: ROOM.near * Math.max(1, q.size ?? 1) })), n = heads.length
     const mid = (k) => (Math.min(...heads.map((q) => q[k])) + Math.max(...heads.map((q) => q[k]))) / 2, c = { x: mid('x'), y: mid('y') - 0.12, z: mid('z') }
     const now = Math.atan2(from.x - c.x, from.z - c.z), list = []
@@ -158,22 +178,28 @@ export function* roomShot({ people, from, view, see }) {
         // As near as all of them fit in, and no nearer to anybody than it may come.
         for (const [a, b, d, q] of local) long = Math.max(long, d + (Math.abs(a - side) + q.side * 1.15) / view.wide, d + Math.max(Math.abs(b) + ROOM.half * 1.3, b + q.over * 1.1) / view.tall, d + Math.sqrt(Math.max(0, q.near ** 2 - (a - side) ** 2 - b * b)))
         if (long - local[1][2] > ROOM.far) continue
+        const aim = { x: c.x + t * side, y: c.y, z: c.z - s * side }, dir = [s * cu, su, t * cu], eye = { x: aim.x + dir[0] * long, z: aim.z + dir[2] * long }
+        // Their faces to the lens: nobody further round than ROOM.turned, and the less the better.
+        const most = Math.max(...set.map((q) => see.turned(eye, q))), away = Math.max(0, most - 0.75)
+        if (most > ROOM.turned) continue
         const apart = Math.min(...local.slice(1).map((q, j) => Math.min(...local.filter((_, m) => m !== j + 1).map((p) => Math.abs(p[0] - q[0])))))
-        const cost = Math.abs(wrap(way - now)) * 0.45 + Math.abs(off - 0.8) * 1.2 + Math.max(0, off - 1.5) * 2 + Math.abs(up - 0.3) * 2.2 + Math.max(0, long - 4.5) * 0.18 + Math.max(0, 0.85 - apart) * 2
-        list.push({ cost, long, aim: { x: c.x + t * side, y: c.y, z: c.z - s * side }, dir: [s * cu, su, t * cu] })
+        const cost = Math.abs(wrap(way - now)) * 0.3 + Math.abs(off - 0.8) * 1.2 + away * 1.3 + Math.max(0, up - 0.2) * 2.6 + Math.max(0, long - 4.5) * 0.18 + Math.max(0, 0.85 - apart) * 2
+        list.push({ cost, long, aim, dir })
       }
     }
     list.sort((a, b) => a.cost - b.cost)
     for (const { long, aim, dir } of list) {
+      if (tries < 0) break
       yield
       for (const more of [1, 1.1, 1.2]) { // (its axis is tipped for the panel: now and then a little further off)
         const eye = { x: aim.x + dir[0] * long * more, y: aim.y + dir[1] * long * more, z: aim.z + dir[2] * long * more }
         view.pose(eye, aim)
         if (!heads.every((q, i) => inside(view.at(q), 0, set[i]))) continue
-        if (see.clear(eye) && set.every((q) => see.seen(eye, q))) {
-          const way = wayTo(see.open, from, eye, c), shot = { eye, aim, way, round: way === 'round' ? c : null, people: n }
-          if (way !== 'cut') return shot
+        if (see.clear(eye) && set.every((q) => see.turned(eye, q) <= ROOM.turned) && set.every((q) => see.seen(eye, q))) {
+          const way = wayTo(see.open, from, eye, c), shot = { eye, aim, way, people: n }
+          if (way) return shot
           spare ||= shot
+          tries--
         }
         break
       }

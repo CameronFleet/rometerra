@@ -27,7 +27,7 @@ import { shopLight, before } from './room-kit.js'
 import { updateGreats, greatsReady, roomsReady, castGreats, roomLight, greatState, setCrowd, greatKinds, holdGreat, heldGreat, crowdMoves, flatten, clearMen } from './great-view.js'
 relief()
 import * as T from 'three'
-import { reachIn, poser, judge, inside as fits, along as between, roomShot } from './room-shot.js'
+import { reachIn, poser, judge, inside as fits, ROOM, along as between, roomShot } from './room-shot.js'
 import { brokenShaders, readiness } from './ready.js'
 import { firstLook, letGo, shadersBuilt, wanted } from './first-look.js'
 import { figureKinds, tableaux, vaults, citySteps, person, purse, spot, boats, balneum } from './art.js'
@@ -950,9 +950,9 @@ export function* createView(canvas, state) {
       free.h -= 24 // (the next line may be a row longer)
       if (!roomWalls.has(o)) roomWalls.set(o, solids(cameraBoxes(o, o), () => 0))
       if (!leafy.has(o)) leafy.set(o, o.plan?.leaves ? solids(cameraBoxes({ ...o, boxes: o.plan.leaves }, o), () => 0) : null)
-      const stands = (q) => ({ x: q.x, z: q.z, y: feetAt(q.x, q.z), size: q.size ?? 1, head: q.head }), him = { ...stands(p), hero: true }, speaker = stands(who)
+      const stands = (q) => ({ x: q.x, z: q.z, y: feetAt(q.x, q.z), size: q.size ?? 1, head: q.head, yaw: q.yaw }), him = { ...stands(p), hero: true }, speaker = stands(who)
       const all = [him, speaker, ...around('story').filter((q) => Math.hypot(q.x - who.x, q.z - who.z) > 0.3).map(stands)]
-      const rest = parlour.names.filter((n) => n !== 'Lucius' && n !== parlour.ask).map((n) => castNow('story', n)).filter((q) => q && Math.hypot(q.x - p.x, q.z - p.z) < 12).map((q) => all.find((a) => Math.hypot(a.x - q.x, a.z - q.z) < 0.31)).filter((a, i, l) => a && a !== speaker && l.indexOf(a) === i)
+      const rest = parlour.names.filter((n) => n !== 'Lucius' && n !== parlour.ask).map((n) => castNow('story', n)).filter((q) => q && Math.hypot(q.x - p.x, q.z - p.z) < 12).map((q) => all.find((a) => Math.hypot(a.x - q.x, a.z - q.z) < 0.31) || (all.push(stands(q)), all.at(-1))).filter((a, i, l) => a && a !== speaker && l.indexOf(a) === i)
       const view = poser(roomLens, free, W, H), see = judge({ o, walls: roomWalls.get(o), leaves: leafy.get(o), things: solids(story?.props ?? []), blockers, all }), lens = parlour.lens
       Object.assign(talkShot, { x: who.x, z: who.z })
       facing = Math.atan2(who.x - p.x, who.z - p.z)
@@ -960,7 +960,7 @@ export function* createView(canvas, state) {
         roomLens.position.copy(lens.pos)
         roomLens.quaternion.copy(lens.quat)
         roomLens.updateMatrixWorld(true)
-        if (fits(view.at(see.face(speaker)), 0, speaker) && see.seen(lens.pos, speaker)) return void (parlour.ask = null)
+        if (fits(view.at(see.face(speaker)), 0, speaker) && see.turned(lens.pos, speaker) <= ROOM.turned && see.seen(lens.pos, speaker)) return void (parlour.ask = null)
       }
       const from = camera.position.clone()
       parlour.job = { view, from, steps: roomShot({ people: [him, speaker, ...rest], from, view, see }) }
@@ -975,8 +975,8 @@ export function* createView(canvas, state) {
     if (shot) {
       job.view.pose(shot.eye, shot.aim)
       parlour.lens = { set: true, pos: roomLens.position.clone(), quat: roomLens.quaternion.clone(), fov: roomLens.fov, nod: 0 }
-      // (No way there but through a wall or somebody's head: then it is a cut, as in the street.)
-      back = shot.way === 'cut' ? null : { ...start, round: shot.round }
+      // (No way there but through a wall: then it is a cut, as in the street.)
+      back = shot.way ? { ...start, ...shot.way } : null
       if (!back) nod = 0
     } else if (!parlour.lens.set) {
       // Nowhere: the usual picture of two.
@@ -1543,7 +1543,7 @@ export function* createView(canvas, state) {
       } else if (back?.room) {
         back.left = still ? 0 : Math.max(0, back.left - dt / 0.7)
         const k = 1 - T.MathUtils.smoothstep(back.left, 0, 1)
-        between(back.pos, C.copy(camera.position), back.round, k, camera.position)
+        between(back.pos, C.copy(camera.position), back.round, k, camera.position, back.up)
         camera.quaternion.slerpQuaternions(back.quat, Z.copy(camera.quaternion), k)
         if (!back.left) back = null
       }

@@ -43,7 +43,7 @@ for (const [name, W, H, free] of [['phone', 390, 844, { x: 0, y: 211, w: 390, h:
       let now = null
       talked++
       for (const who of said) {
-        if (now && inside(view.at(see.face(who))) && see.seen(now.eye, who)) continue
+        if (now && inside(view.at(see.face(who))) && see.turned(now.eye, who) <= ROOM.turned && see.seen(now.eye, who)) continue
         const it = roomShot({ people: [hero, who, ...said.filter((q) => q !== who)], from: now?.eye || { x: p.x + 4, y: p.y + 4, z: p.z + 4 }, view, see })
         let r
         do r = it.next()
@@ -54,17 +54,20 @@ for (const [name, W, H, free] of [['phone', 390, 844, { x: 0, y: 211, w: 390, h:
         view.pose(now.eye, now.aim)
         const q = view.at(see.face(who))
         assert.ok(inside(q) && q.px * 0.55 >= 26 && inside(view.at(see.face(hero))), beat.steps[0] + ': ' + who.key + ' and Lucius in the picture')
+        assert.ok(see.turned(now.eye, who) <= ROOM.turned, beat.steps[0] + ': ' + who.key + ' is not seen from behind')
         for (const c of all) if (c !== who) assert.ok(!hides(now.eye, see.face(who), c))
       }
     }
     assert.ok(talked > 100 && looks < talked * 1.5, looks + ' looks in ' + talked + ' talks')
   })
-test('the way there: straight, round the pair, or a cut', () => {
+test('the way there: straight, round the pair, over their heads, and a cut only where a wall stands', () => {
   const c = { x: 0, y: 1.5, z: 0 }, a = { x: 0, y: 1.8, z: 5 }, b = { x: 0, y: 1.8, z: -5 }, see = (list, all) => judge({ o: { id: 'x' }, walls: solids(list, () => 0), blockers: solids([]), all }).open
-  assert.equal(wayTo(see([], []), a, b, c), 'straight')
-  assert.equal(wayTo(see([], [{ x: 0, y: 0, z: 0 }]), a, b, c), 'round', 'never through a head')
-  assert.equal(wayTo(see([{ x: 0, z: 0, w: 30, d: 0.4, h: 4 }], []), a, b, c), 'cut', 'nor through a wall')
-  assert.equal(wayTo(see([], [{ x: 0, y: -2, z: 0 }]), a, b, c), 'straight', 'over somebody down the steps')
+  assert.deepEqual(wayTo(see([], []), a, b, c), { round: null, up: 0 })
+  assert.deepEqual(wayTo(see([], [{ x: 0, y: 0, z: 0 }]), a, b, c), { round: c, up: 0 }, 'never through a head')
+  const ring = Array.from({ length: 24 }, (_, i) => ({ x: Math.sin(i) * 5, y: 0, z: Math.cos(i) * 5 })).filter((q) => Math.abs(q.z) < 4)
+  assert.ok(wayTo(see([], [{ x: 0, y: 0, z: 0 }, ...ring]), a, b, c).up > 0, 'over them')
+  assert.equal(wayTo(see([{ x: 0, z: 0, w: 30, d: 0.4, h: 8 }], []), a, b, c), null, 'nor through a wall')
+  assert.deepEqual(wayTo(see([], [{ x: 0, y: -2, z: 0 }]), a, b, c), { round: null, up: 0 }, 'over somebody down the steps')
   const half = along(a, b, c, 0.5, {})
   assert.ok(Math.abs(Math.hypot(half.x, half.z) - 5) < 1e-9)
   assert.deepEqual(along(a, b, null, 0.5, {}), { x: 0, y: 1.8, z: 0 })
@@ -84,6 +87,6 @@ test('the tables and curtains of a story are known where they stand', () => {
 test('view.js: the search has two milliseconds of a frame, and only a new speaker who cannot be seen moves the lens', () => {
   const view = readFileSync(new URL('../view.js', import.meta.url), 'utf8')
   assert.match(view, /performance\.now\(\) - t0 < 2\)/)
-  assert.match(view, /see\.seen\(lens\.pos, speaker\)\) return void \(parlour\.ask = null\)/)
+  assert.match(view, /see\.turned\(lens\.pos, speaker\) <= ROOM\.turned && see\.seen\(lens\.pos, speaker\)\) return void \(parlour\.ask = null\)/)
   assert.ok(ROOM.turns * ROOM.ups.length <= 96)
 })
