@@ -1,6 +1,7 @@
 // The smaller start (lean.js) after a page that died while Rome was loading.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
 import { begin, ARRIVED, CLEAN, MARK, LEAN } from '../lean.js'
 const shelf = () => { const m = new Map(); return { m, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) } }
 const visit = (store, build = 'a') => {
@@ -63,4 +64,12 @@ test('where nothing can be stored it starts as ever', () => {
   const no = () => { throw Error('blocked') }, q = begin({ store: { getItem: no, setItem: no, removeItem: no }, build: 'a', verse: undefined, page: new EventTarget(), frame: new EventTarget() })
   assert.equal(q.small, false)
   assert.doesNotThrow(() => { for (let i = 0; i < 30; i++) q.second(); q.drop() })
+})
+
+test('its two names in the browser are nobody else\'s: a mark of another kind there would look like a page that died', () => {
+  const root = new URL('..', import.meta.url)
+  for (const f of readdirSync(root).filter((f) => f.endsWith('.js') && f !== 'lean.js')) {
+    const text = readFileSync(new URL(f, root), 'utf8')
+    for (const k of [MARK, LEAN]) assert.ok(!text.includes(k), f + ': ' + k)
+  }
 })
