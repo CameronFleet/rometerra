@@ -454,6 +454,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     get beat() { return step && beatOf(step.id) },
     get fighting() { return fighting },
     // The engine's step he is on. No world is built or thrown away between two of them.
+    get settling() { return !!queue },
     enter(next, visit, seen) {
       step = next
       ctx = visit

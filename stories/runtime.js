@@ -723,6 +723,7 @@ export function runtime(host, stories, switches = {}) {
       return !!(this.presentation || visit?.walkFrom || visit && !visit.world && near(visit.at))
     },
     get filming() { return !!film },
+    get settling() { return !!bill?.settling },
     get presentation() {
       if (film) return !film.closing && !visit.touched && hands() ? 'hands' : 'scene'
       if (onStreet() && !bout?.custom) return ''

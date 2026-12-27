@@ -308,7 +308,8 @@ if (stats) stats.mark('first picture made ready')
 const mp = multiplayer({ s, p, view, notify: (m) => notify(m), defer: fn => notices.defer(fn) })
 // The quest-complete line, level-ups, storyline cards and street names take turns; a story card or an
 // open panel holds them back.
-const notices = storyNotices(() => !!stories?.holdNotices, () => !veil.hidden || $('#questCard')?.hidden === false)
+// (`settling`: a step is being closed, and whoever has the last word opens the panel in the same moment.)
+const notices = storyNotices(() => !!stories?.holdNotices, () => !veil.hidden || !!stories?.settling || $('#questCard')?.hidden === false)
 const streetCard = viaCard(notices)
 // M3: { id, x, z }, his place in a region that would not load. He waits at its quay; it is forgotten when he walks on.
 let stranded = null
@@ -499,7 +500,7 @@ function celebrate() {
   if (notices.defer(() => {
     celebrateLevel()
     showStamp(up, xp)
-  }, () => { stamp.hidden = true }, 2.8)) return
+  }, () => { stamp.hidden = true }, 2.8, () => showStamp(up, xp))) return
   celebrateLevel()
   notices.push({ id: 'level ' + up.join(' '), secs: 2.8, show: () => showStamp(up, xp), hide: () => (stamp.hidden = true), cover: () => (stamp.hidden = true) })
 }
