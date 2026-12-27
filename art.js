@@ -18,6 +18,7 @@ import { PLAN, onSquare } from './city-plan.js'
 import { basesOf, drawBases } from './level-base.js'
 import { rockBefore } from './hill-kit.js'
 import { poolSteps, poolSize } from './crowd-pool.js'
+import { answers } from './written.js'
 import { viae as paved } from './viae.js'
 import { buildTerraces } from './hill-view.js'
 import { kitOf, ask, buildKits, bathHall, bigHall, hallOf } from './kit-view.js'
@@ -3747,7 +3748,7 @@ export function thinned(outer, over) {
 }
 const CULL_TODAY = false // on the first map, are walkers outside the picture left out as well?
 function* streetLife(scene, lanes) {
-  const street = crowdGround
+  const crowd0 = answers('street'), street = (x, z) => crowd0.next(() => crowdGround(x, z)) === 1 // (while loading: written.js; what comes after the last written answer is worked out)
   const carts = [],
     dogs = [],
     smoke = [],
@@ -3888,7 +3889,7 @@ function* streetLife(scene, lanes) {
       while (n < limit) {
         const x = q.X + dx * (n + 1),
           z = q.Z + dz * (n + 1)
-        if (!street(x, z) || (q.cart && (!street(x + dz, z + dx) || !street(x - dz, z - dx)))) break
+        if (!crowdGround(x, z) || (q.cart && (!crowdGround(x + dz, z + dx) || !crowdGround(x - dz, z - dx)))) break
         n++
       }
       if (n) {
@@ -3946,6 +3947,7 @@ function* streetLife(scene, lanes) {
   )
   yield
   const pool = PLAN && poolSize() ? yield* poolSteps({ viae: paved, open: street, squares: strolls(walkable), gates: [...gateSites, ...shrines.filter((m) => /^Porta /.test(m.name) && !m.gone)], size: poolSize() }) : null
+  if (pool) crowd0.end()
   let around = 0 // the crowd's own, near him, when last drawn
   if (pool && lively) pool.list.forEach((q, j) => (q.who = lively.sequence[(j * 1 + 57) % lively.sequence.length], crowd[0].batchList.unshift(q)))
   else if (pool) pool.list.forEach((q, j) => crowd[j % 8].batchList.unshift(q)) // (first, or the 380 of a kind might be full)
