@@ -5,7 +5,7 @@
 //     page takes it away; found at a start, the page died.
 //   LEAN: { build, clean, stay }: this build starts smaller. After CLEAN visits that went well it is tried in full once; if that dies
 //     as well, it stays smaller until the next build.
-export const SMALL = { draw: 1, quality: 1 }, ARRIVED = 20, CLEAN = 3, MARK = 'rometerra.loading', LEAN = 'rometerra.lean'
+export const SMALL = { quality: 1 }, ARRIVED = 20, CLEAN = 3, MARK = 'rometerra.loading', LEAN = 'rometerra.lean'
 export function begin({ store, build = globalThis.rome?.build, verse = globalThis.verse, page = globalThis.document, frame = globalThis } = {}) {
   if (verse) return { small: verse.lean === true, why: verse.lean === true ? 'the page round it asks for it' : 'the page round it asks for nothing', second() {}, drop() { this.small = false } }
   const on = (f) => { try { return f(store || globalThis.localStorage) } catch { return null } }
