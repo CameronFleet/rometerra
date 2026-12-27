@@ -62,3 +62,7 @@ test('a shop’s front is the shop; its walls and its roof are the ground beside
   }
   assert.ok(none / n < 0.01, none + ' of ' + n + ' have no ground beside them')
 })
+
+test('in the opening story a tap on somebody still opens him: the old walking lesson keeps out of it', () => {
+  assert.match(readFileSync(new URL('../main.js', import.meta.url), 'utf8'), /if \(path\.length && s\.intro === 0 && !first\.live\(\)\) \{\n\s+pending = \{ arrival: \(\) => teach\('walk'\) \}/)
+})

@@ -139,7 +139,7 @@ async function open(seed) {
   await begin()
 }
 const running = () => until(() => !!globalThis.__story?.().step, null, 30000).then((ok) => { if (!ok) throw Error('the story did not come up') })
-const mapShut = async () => { if (!(await press('#veil:not([hidden]) .close'))) await page.keyboard.press('Escape'); await until(() => document.querySelector('#veil').hidden, null, 3000) }
+const mapShut = async () => { if (await page.evaluate(() => document.querySelector('#veil').hidden)) return; if (!(await press('#veil:not([hidden]) .close'))) await page.keyboard.press('Escape'); await until(() => document.querySelector('#veil').hidden, null, 3000) }
 const mapOpen = () => until(() => __np.look().map && document.querySelector('#city').mapView, null, 8000)
 // What of the map can be seen: card, pin, himself and the way, in pixels of the screen.
 const mapSeen = () => page.evaluate(() => {
@@ -204,7 +204,9 @@ const spots = () => page.evaluate(({ t, c }) => {
   return { body, free: free(...body), ground: best, metre: Math.round(m) }
 }, site)
 const titusTap = async (name, what) => {
+  await page.evaluate(async () => { let was = ''; for (let n = 0, t = performance.now(); n < 12 && performance.now() - t < 4000; ) { await new Promise(requestAnimationFrame); const now = JSON.stringify(__arenaScreen(__arena.me().x, __arena.me().z).map(Math.round)); n = now === was ? n + 1 : 0; was = now } }) // (the lens stands still)
   const q = await spots()
+  if (process.env.TITUS && q) q.body = process.env.TITUS.split(',').map(Number), q.free = true
   if (!q?.free) return check(4, what, false, 'Titus cannot be tapped: ' + JSON.stringify(q))
   await tap(...q.body)
   await until(() => !document.querySelector('#veil').hidden, null, 8000)

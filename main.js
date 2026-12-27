@@ -3549,7 +3549,8 @@ canvas.onpointerup = (e) => {
       }
     }
     travel(target)
-    if (path.length && s.intro === 0) {
+    // (Not in the opening story, whose lessons are off: it took the place of what he walked there for, and no tap opened Titus.)
+    if (path.length && s.intro === 0 && !first.live()) {
       pending = { arrival: () => teach('walk') }
       planned = null
     }
