@@ -25,14 +25,22 @@ export function pillState({ tracked, walk = false, open = false, fight = false }
 }
 // When it stands open: after a new step for OPEN_MS (never over a fight or a story card: then as soon as that is over),
 // or from a tap until the next one. A fight shuts it: it comes back small, unless there was a new step meanwhile.
+// On a phone it also shuts by itself once he has gone on a few steps (`walks`).
+export const ON = 6 // metres
 export function pillClock() {
-  let waiting = false,
+  let from = null, // where he was when he tapped it
+    waiting = false,
     until = 0,
     held = false
   return {
     step: () => void (waiting = true),
-    tap: () => void ((held = !held), (until = 0)), // (in its four seconds a tap keeps it)
+    tap: () => void ((held = !held), (until = 0), (from = null)), // (in its four seconds a tap keeps it)
     away: () => void (held = false), // he taps the street
+    walks({ x, z }) {
+      if (!held) return
+      from ??= { x, z }
+      if (Math.hypot(x - from.x, z - from.z) > ON) held = false
+    },
     shut: () => void ((held = waiting = false), (until = 0)),
     open(now, busy, fight = false) {
       if (fight) return (held = false), (until = 0), false

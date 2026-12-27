@@ -1052,12 +1052,17 @@ const pickedWay = () => (courseGate() ? null : mapWalk.now(p))
 let headed = null // what the card shows now
 // The quest's line over the bottom bar (quest-pill.js).
 const pill = pillClock()
+// A story in the street has the same line as every other quest. On a computer, where there is room, and for a story with pages
+// of its own, whose words stand on the card, the card stays open.
+const cardStays = () => !!stories?.goal && (desk || !stories.street)
+let toldStep = ''
 document.addEventListener('pointerdown', (e) => e.target.closest?.('#trail') || pill.away(), true)
 function pillSync() {
   const el = $('#trail')
   const busy = !playing || !!page || inFight() || $('#questCard')?.hidden === false
   const fight = patrol.over || duel.active() // the bar over his head and this line take turns, on the one condition
-  const state = pillState({ tracked: !!stories?.goal || isTracked(s), walk: !!headed, open: !!stories?.goal || pill.open(performance.now(), busy, fight), fight })
+  if (!desk) pill.walks(p)
+  const state = pillState({ tracked: !!stories?.goal || isTracked(s), walk: !!headed, open: cardStays() || pill.open(performance.now(), busy, fight), fight })
   pad.fight = fight
   if (el.dataset.state !== state) {
     el.dataset.state = state
@@ -1104,8 +1109,8 @@ function guidance() {
     d = distance(goal, p),
     marker = $('#bearing')
   if (range && !foe) {
-    const text = to ? walkRange(d) : Math.round(d) + ' m · ' + goal.name + ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z))
-    if (range.textContent !== text) range.textContent = text
+    const text = to ? walkRange(d) : Math.round(d) + ' m · ' + goal.name, more = to ? '' : ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z))
+    if (range.textContent !== text + more) (range.textContent = text), more && (range.appendChild(document.createElement('i')).textContent = more) // (the slim line has no room for the district)
   }
   const told = !foe && !to && stories?.street && stories.goal, close2 = told && d < 18 // a story in the street: over the head of whoever it is, or over the thing
   marker.hidden = foe ? !!page : !!(told && inFight() || (!to && !stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || (d < 1.6 && !close2) || lend.active())
@@ -1155,6 +1160,7 @@ function guidance() {
     marker.style.left = u + 'px'
     marker.style.top = (tight ? my : my + dy * scale) + 'px'
     marker.style.setProperty('--heading', Math.atan2(dy, dx) + 'rad')
+    $('#trail').style.setProperty('--heading', Math.atan2(dy, dx) + 'rad')
     marker.classList.toggle('west', u < cx)
     const text = Math.round(d) + ' m'
     if (marker.firstChild.textContent !== text) marker.firstChild.textContent = text
@@ -1311,10 +1317,14 @@ function hud() {
   document.body.toggleAttribute('data-story-line', !!stories?.goal)
   if (stories?.goal) {
     if (!headed) stories.strip($('#quest'), $('#advance'))
+    const step = (stories.street && stories.line?.slice(0, 2).join('/')) || toldStep
+    if (toldStep !== step) (toldStep = step), pill.step() // (a new step shows itself, as guide() has it for the other quests)
     $('#advance').hidden = !($('#advance').textContent = onSpot())
     $('#questNow').textContent = 'Map'
     $('#questNow').setAttribute('aria-label', 'Show it on the map')
   }
+  $('#trail').classList.toggle('street', !!stories?.goal && !!stories.street && !headed)
+  $('#trail').classList.toggle('here', !!stories?.goal && !!stories.street && stories.atGoal && !headed)
   const ids = stories?.goal || offer || !isTracked(s) ? [] : !s.focus && !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]
   $('#labels').innerHTML = ids
     .map(
