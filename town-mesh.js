@@ -8,10 +8,10 @@ export const VERSIONS = ['far', 'mid', 'near']
 // units of `u` metres), normal, and colour with lamplight (square roots, in steps of four). The spare low bits hold the
 // tag (glow's: 1 walls, 2 roofs, 3 cloth) and the sway (six bits over red, green and blue).
 //   plan: { id: { u, box, lamps, far: [corners, entries], mid: ..., near: ... } }, in the order of the files
-//   -> { pos, normal, tint, index, models: { id: { ..., far: [first, count], mid, near } }, fill(version, packed) }
+//   -> { pos, normal, tint, index, models: { id: { ..., far: [first, count], mid, near } }, fill(version, packed), only(version) }
 // The arrays go no further than the versions that are here: nine tenths of them are the near ones, which come after the first
 // picture, and until then the graphics chip would only be sent zeros. The first of those makes room for all: then pos, normal,
-// tint and index are other arrays, with everything in its old place.
+// tint and index are other arrays, with everything in its old place. only('mid'): what comes after that version is let go again.
 export function room(plan) {
   let corners = 0,
     entries = 0
@@ -29,7 +29,7 @@ export function room(plan) {
     till[v] = [corners, entries]
   }
   let pos = new Int16Array(0), normal = new Int8Array(0), tint = new Uint8Array(0), index = new Uint32Array(0)
-  const kit = { pos, normal, tint, index, models, fill }
+  const kit = { pos, normal, tint, index, models, fill, only, finest: 0 } // (finest: of VERSIONS, that was filled in)
   function reach([corners, entries]) {
     const more = (old, n) => { const a = new old.constructor(n); a.set(old); return a }
     kit.pos = pos = more(pos, corners * 4)
@@ -37,8 +37,18 @@ export function room(plan) {
     kit.tint = tint = more(tint, corners * 4)
     kit.index = index = more(index, entries)
   }
+  function only(v) {
+    const [corners, entries] = till[v]
+    if (index.length <= entries) return
+    kit.pos = pos = pos.slice(0, corners * 4)
+    kit.normal = normal = normal.slice(0, corners * 4)
+    kit.tint = tint = tint.slice(0, corners * 4)
+    kit.index = index = index.slice(0, entries)
+    kit.finest = VERSIONS.indexOf(v)
+  }
   function fill(v, packed) {
     if (index.length < till[v][1]) reach(till[v])
+    kit.finest = Math.max(kit.finest, VERSIONS.indexOf(v))
     for (const id in packed) read(packed[id], base[id + v], models[id][v][0], plan[id][v])
   }
   function read(m, base, first, [n, entries]) {

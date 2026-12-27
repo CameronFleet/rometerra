@@ -98,6 +98,7 @@ export function updateGardens(camera, now, dt, lamp, still, haze = 400) {
   // (Out of sight of them all nothing is asked and nothing is drawn.)
   if (near > REACH() && !town.list.length) return void (town.batch.visible = false)
   town.batch.visible = true
+  if (town.wants()) (waiting = null)
   if (near < CLOSE) waiting ??= setTimeout(() => modelOf('./gardens-near.js').then((m) => { const packed = m.take(); if (packed) town.fill('near', packed) }).catch(() => setTimeout(() => (waiting = null), 20000)), 200)
   town.out = Math.min(haze, REACH())
   for (const o of town.squares.near(x, z, 120, 'close')) if (o.entry) o.faded = (o.entry.ghost ?? 1) < 0.999

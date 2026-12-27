@@ -185,6 +185,7 @@ async function fetchNear(mine) {
 // Once a frame, just before the city is drawn.
 export function updateKits(camera, now, dt, lamp, still, haze = 400) {
   if (!town) return
+  if (town.wants()) (waiting = null), (town.mid.reach = 0)
   waiting ??= setTimeout(() => oneByOne(() => fetchNear(town).catch(() => setTimeout(() => (waiting = null), 20000))), 950) // (after the houses)
   town.out = Math.min(haze, sight.out)
   for (const o of town.squares.near(camera.position.x, camera.position.z, 120, 'close')) if (o.entry) o.faded = (o.entry.ghost ?? 1) < 0.999

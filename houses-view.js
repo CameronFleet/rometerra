@@ -258,6 +258,7 @@ const FINE = { near: { most: 80, reach: 170 }, mid: { reach: 300 }, triangles: 5
 export function updateHouses(camera, now, dt, lamp, inside, still, haze = 400) {
   if (!town) return
   // The near versions are sent for in the game's first frames, and again if that failed.
+  if (town.wants()) (waiting = null)
   waiting ??= setTimeout(() =>
     oneByOne(() => fetchNear()
       .then((m) => {

@@ -136,6 +136,7 @@ $('#begin').onclick = () => {
 setInterval(() => {
   if (playing && !document.hidden && !erasing) {
     trial.second()
+    lean.second()
     s.played++
     expire(s)
     if (dockPage === 'Journal') syncDock()

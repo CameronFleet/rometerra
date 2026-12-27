@@ -2,6 +2,7 @@
 // Tap ▾ to put it away. It reads the game and changes nothing in it.
 import * as world from './world.js'
 import { stairs } from './stairs.js'
+import { lean } from './detail.js'
 const KEY = 'panel', HOURS = (t) => new Date(t).toTimeString().slice(0, 8)
 const store = { get: (k) => { try { return JSON.parse(localStorage.getItem(KEY + ':' + k)) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(KEY + ':' + k, JSON.stringify(v)) } catch {} } }
 const game = () => globalThis.romeTest
@@ -110,6 +111,7 @@ function text() {
     `the empty title screen: ${globalThis.romeRate ? globalThis.romeRate + ' frames a second' + (globalThis.romeRate < 40 ? ' (Low Power Mode, or the phone itself)' : '') : 'not measured'}`,
     `script in a frame: middle ${middle(scripts).toFixed(1)} ms, one in twenty over ${(scripts.length ? [...scripts].sort((a, b) => a - b)[Math.floor(scripts.length * 0.95)] : 0).toFixed(0)}`,
     g?.view ? `drawn at ${g.view.renderer.getPixelRatio().toFixed(2)} of ${devicePixelRatio}: ${g.view.renderer.domElement.width}x${g.view.renderer.domElement.height}, ${g.view.renderer.info.render.calls} draws, ${(g.view.renderer.info.render.triangles / 1e6).toFixed(2)} million triangles` : '',
+    `starts ${lean.small ? 'SMALLER' : 'in full'}: ${lean.why}`,
     `at ${at(g?.p)}`,
     s ? `areas: ${s.areas.in || 0} in, ${s.made} made\nbuildings: ${s.halls.in || 0} in, ${s.fetched} files${s.fetchFailed ? ', ' + s.fetchFailed + ' FAILED' : ''}\nground+paving near him ${s.laidMB} MB, most ${s.laidPeakMB}` : 'loading by area: OFF',
     `scene ${arrays.toFixed(0)} MB, textures ${textures.toFixed(0)} MB`,

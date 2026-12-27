@@ -184,7 +184,7 @@ test('a fresh start forgets what a new player is shown, and keeps what belongs t
   begun(() => session)
   assert.deepEqual(phoneThings(() => session), {})
   // Every key the game keeps in the browser is in one of the lists: a new one has to be put in its place.
-  const known = [...onceOnly, 'via-sacra-name', 'rometerra.detail', 'rometerra.loading', 'rometerra.reload', 'rometerra.stats', 'rometerra.fresh', 'rometerra.go']
+  const known = [...onceOnly, 'via-sacra-name', 'rometerra.detail', 'rometerra.loading', 'rometerra.reload', 'rometerra.stats', 'rometerra.fresh', 'rometerra.go', 'rometerra.starting', 'rometerra.lean'] // (the last two, lean.js: this phone's, they stay)
   const root = new URL('..', import.meta.url)
   for (const f of readdirSync(root).filter((f) => f.endsWith('.js') && !f.startsWith('build')))
     for (const [, k] of readFileSync(new URL(f, root), 'utf8').matchAll(/'((?:rometerra[.-]|via-sacra-)[a-z-]+)'/g)) assert.ok(known.includes(k) || /^via-sacra-1/.test(k), f + ': ' + k)

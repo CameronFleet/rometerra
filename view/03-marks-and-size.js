@@ -1,6 +1,6 @@
   // A phone may take the graphics away for a while, often in the background. three.js puts back everything but the
   // city's shadows, which are only drawn when asked for. (Added after three's own listener, so it runs after it.)
-  canvas.addEventListener('webglcontextrestored', () => ((renderer.shadowMap.needsUpdate = true), warm.lost()))
+  canvas.addEventListener('webglcontextrestored', () => ((renderer.shadowMap.needsUpdate = true), warm.lost(), chipLost()))
   let room = hallAt(state),
     interior = 0
   yield 'pause'
