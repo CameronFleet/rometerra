@@ -91,7 +91,8 @@ export const script = {
     stall: { at: { x: -395, z: -220.8 }, parts: [{ draw: cups }] },
     trunk: { tall: 2.1, at: { x: -322.6, z: -25.6 }, face: { x: -322.6, z: -27.2 }, stand: { x: -321, z: -26.4 }, reach: 2, parts: [{ draw(g) { trunk(g, 0, -1.6); const p = pot(g); p.position.set(-1.2, 0, -1.3) } }] },
     couch: { tall: 1.9, at: { x: -440.4, z: -44 }, face: { x: -440.4, z: -45.6 }, stand: { x: -441.4, z: -44.4 }, reach: 2, parts: [{ draw(g) { bed(g, -1.6) } }] },
-    river: { at: { x: -302.8, z: 59.6 }, parts: [{ from: 110, draw(g) { bed(g, 0); spear(g, -1.5, .1) } }] },
+    // (The auctioneer's spear behind the couch: beside it, it stood before Calca's face.)
+    river: { at: { x: -302.8, z: 59.6 }, parts: [{ from: 110, draw(g) { bed(g, 0); spear(g, 1.4, -1.8) } }] },
     table: { tall: 1.9, at: { x: -315, z: 61.4 }, face: { x: -315, z: 59.8 }, stand: { x: -315.9, z: 60.6 }, parts: [{ draw: table },
       { until: 180, draw(g) { lying(g, paper, -.4); lying(g, wax, .35, -1) } }, { from: 180, draw(g) { lying(g, wax, 0, 0) } }] },
   },
