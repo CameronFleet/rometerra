@@ -1354,7 +1354,8 @@ if (GROUND) {
 // What was closed after the ground was worked out, and before the streets are linked: linkSteps() counts it as open, so what
 // is set down on it changes no route (blockProp).
 let later = [...closed], bare = true // (bare: nothing has been set down yet)
-const shutCell = (k) => { bare = false; cells[k] = 0; later?.push(k) }
+let setDown = 17 // (what has been set down so far, in which order, as one number: groundMark)
+const shutCell = (k) => { bare = false; cells[k] = 0; later?.push(k); setDown = Math.imul(setDown ^ k, 16777619) }
 // Water he is swimming in (bathe.js): open(x, z) while he is, or null. Nobody else ever walks there.
 export const flood = { open: null }
 // M3: ground outside the walls (regions.js) has its own grid; the city's is unchanged.
@@ -1435,8 +1436,7 @@ export function shutNooks(numbers) {
 }
 // A number for the ground as it is now: what has been shut on it so far, in which order, and what still waits for seal().
 export function groundMark() {
-  let h = 17
-  for (const k of later || []) h = Math.imul(h ^ k, 16777619)
+  let h = setDown
   for (const [x, z] of touched) h = Math.imul(h ^ (x * 8192 + z), 16777619)
   return h >>> 0
 }
