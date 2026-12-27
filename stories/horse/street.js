@@ -229,7 +229,7 @@ export const script = {
       near: ['Groom', 'Somebody’s behind that tomb. He’s got stones!'], within: 20, room: { x: 295, z: 621, r: 6 },
       start: 'Tap him to fight · walk clear of the red', fight: scout, lost: 'Rufus · Behind me. Get your breath back.',
       proof: { lead: there, scout: won }, aloud: true, after: [['Rufus', 'He’s off to tell somebody. One of us must ride, now.']] },
-    { steps: ['rider'], who: 'groom', item: 'letter', place: 'The Appian tombs', verb: 'Talk', goal: 'Choose who rides south',
+    { steps: ['rider'], who: 'groom', meet: ['groom', 'rufus', 'bay'], item: 'letter', place: 'The Appian tombs', verb: 'Talk', goal: 'Choose who rides south',
       say: () => [
         ['Groom', 'I’ll go. They’ll have to catch me to enlist me.'],
         ['Rufus', 'Let the boy hold your reins. I know the road.'],
