@@ -199,7 +199,8 @@ body.opening > #dawn{display:block!important}
       if (told === 1) clearInterval(tick), files.disconnect()
     }, 200)
   }
-  if (!LIST || !ART || !rome || /[?&]sunrise=0(&|$)/.test(location.search) || navigator.connection?.saveData) return
+  // (Inside another page's world nobody sees this page while it loads: its fourteen pictures would only lie there, 100 MB unpacked.)
+  if (!LIST || !ART || !rome || globalThis.verse || /[?&]sunrise=0(&|$)/.test(location.search) || navigator.connection?.saveData) return
   let picture = null, over = false, clock = 0, watch = null, eyes = null
   // It goes, and leaves the page as it found it.
   const away = () => {
