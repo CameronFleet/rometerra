@@ -310,6 +310,15 @@ const colors = {
 }
 export const entries = (k) =>
   k === 'Regions' ? directory.slice(0, 14) : k === 'Gates' ? directory.slice(14, 30) : directory.slice(30)
+// How high above its place the pin of the way home stands on the large map (his coin there reaches 26 up).
+export const STEM = 28
+function stem(c, x, y, up, d) {
+  for (const [w, color] of [[5, '#2b1a10'], [2, '#ffc84a']]) line(c, [[x, y], [x, y - up]], color, w * d)
+  c.beginPath()
+  c.arc(x, y, 3.4 * d, 0, Math.PI * 2)
+  c.fillStyle = '#ffc84a'
+  c.fill()
+}
 function pin(c, x, y, r, type, lv) {
   c.save()
   c.translate(x, y)
@@ -658,8 +667,10 @@ export function draw(canvas, p, angle, target, path, large = false, state, peopl
           : n.id === 'argent'
             ? 'bank'
             : n.mark || n.type
-    pin(c, a, b, r, type, n.level)
-    spots.push({ x: a, y: b - r * 1.25, tip: b, n })
+    const up = type === 'home' && !large && b > r * 2.4 + 24 ? 24 : 0 // (clear of his coin here as well)
+    if (up) stem(c, a, b, up, 1.4)
+    pin(c, a, b - up, r, type, n.level)
+    spots.push({ x: a, y: b - up - r * 1.25, tip: b - up, n })
   }
   if (state && (!large || layer === 'Places'))
     traces(c, state, people, project, large, sites[target] || target, hw, hh, spots, p)
@@ -1091,8 +1102,14 @@ export function marker(c, e, x, y, d, selected) {
     c.restore()
     return { x, y, r }
   }
+  if (e.key === 'extra:home') { // on a stem, so that his own coin doesn't cover it when he stands at the gate
+    const up = STEM * d
+    stem(c, x, y, up, d)
+    pin(c, x, y - up, r, 'home', 0)
+    return { x, y: y - up - (22 * r) / 16, tip: y - up, r }
+  }
   // Teardrop pins: the tip sits on the place, the head carries the icon.
-  pin(c, x, y, r, e.key === 'extra:home' ? 'home' : e.kind === 'goal' || e.kind === 'drill' ? 'quest' : e.kind === 'rival' ? 'rival' : pinType[e.f] || e.kind, e.kind === 'rival' ? e.n.level : 0)
+  pin(c, x, y, r, e.kind === 'goal' || e.kind === 'drill' ? 'quest' : e.kind === 'rival' ? 'rival' : pinType[e.f] || e.kind, e.kind === 'rival' ? e.n.level : 0)
   return { x, y: y - (22 * r) / 16, tip: y, r }
 }
 // M2: a round badge with a small glyph: a padlock (a locked shortcut), arrows (an open one), a leaf (training).
