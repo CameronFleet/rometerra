@@ -68,6 +68,7 @@ document.addEventListener('pointerdown', (e) => {
 document.addEventListener('input', (e) => {
   const el = e.target
   if ((el.id === 'draw' || el.id === 'quality') && el.type === 'range') {
+    if (lean.small) globalThis.verse?.chose?.() // (the page round it need not ask for the smaller start again)
     setSight({ [el.id]: Number(el.value) })
     $('.leaner')?.remove()
     const name = stepNames[el.id][sight[el.id]]
