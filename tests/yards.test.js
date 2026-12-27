@@ -22,6 +22,7 @@ function flood() {
   }
   return seen
 }
+for (const f of ['marks', 'quest-places', 'small-gardens']) await import(`../${f}.js`) // (what stands there before the yards, and blocks its own ground)
 const before = flood()
 const { yards, yardCells, paths } = await import('../yards.js')
 test('nowhere is cut off by a yard', () => {

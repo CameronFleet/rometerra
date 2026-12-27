@@ -18,6 +18,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (Buffer.compare(Buffer.from(readAnswers(out[name])), Buffer.from(list))) throw Error('the answers do not unpack to what was worked out: ' + name)
   }
   if (!out.plants || !out.weeds || !out.street) throw Error('answers are missing: ' + Object.keys(out))
+  out.yards = JSON.parse(execFileSync(process.execPath, [fileURLToPath(new URL('./yard-answers.js', import.meta.url))], { env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 26 }))
   const was = 'export const ANSWERS = null'
   if (source.split(was).length !== 2) throw Error('written.js is not as tools/written-file.js expects')
   process.stdout.write(source.replace(was, () => 'export const ANSWERS = ' + JSON.stringify(out)))
