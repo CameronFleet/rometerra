@@ -80,7 +80,7 @@ export const script = {
       return n < 70 ? at(-512, 33, -.6) : n < 120 ? at(-541, 52.6) : n === 170 ? at(290.4, 628.4) : 'with'
     } },
     optio: { name: 'Optio', look: 'veteran:optio', stays: () => at(-519.5, 29.4) },
-    decimus: { name: 'Decimus', look: 'veteran', stays: () => at(-515.4, 31) },
+    decimus: { name: 'Decimus', look: 'veteran', stays: n => n < 20 ? at(-517.2, 31.4) : at(-515.4, 31) }, // (first a little further off: there the lens looked over his head at Rufus)
     ...Object.fromEntries([0, 1, 2, 3].map(i => ['file' + i, { name: 'Recruit', look: 'soldier', wear: file(i), stays: n => { roof = n === 30; return at(-524.6 + i * 1.35, 26.4, 0) } }])),
     groom: { name: 'Groom', look: 'runner:groom', pace: 5, wear: afoot('groom', fig => { dye(fig); cloak(fig.g, 0, 1.08, -.27) }),
       stays: n => n < 110 ? BANK : n === 170 ? at(290, 625) : 'with' },

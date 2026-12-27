@@ -132,7 +132,7 @@ export const script = {
     goodwife: { name: 'Goodwife', look: 'livia:goodwife', stays: at => at < 90 ? null : at < 130 ? { x: -345, z: 71.6 } : { x: -299.6, z: 113 } },
     fuller: { name: 'Fuller', look: 'fuller', stays: at => at < 90 ? null : at < 130 ? { x: -343.4, z: 74 } : { x: -308.6, z: 112.2 } },
     sawyer: { name: 'Sawyer', look: 'porter:salt', stays: at => at < 90 ? null : { x: -305.6, z: 134 } },
-    wright: { name: 'Wheelwright', look: 'murrius:wright', stays: at => at < 160 ? null : at < 180 ? { x: -203, z: 227.6 } : 'gone' },
+    wright: { name: 'Wheelwright', look: 'murrius:wright', stays: at => at < 160 ? null : at < 170 ? { x: -207.6, z: 219.4, look: { x: -206, z: 213 } } : at < 180 ? { x: -203, z: 227.6 } : 'gone' }, // (he comes up to them for his line, and goes back to his cart to fight)
     // Flavia waits in the market for the showdown. (In the Forum she is the city's own, and named after this one: the lens takes the
     // first Flavia of this list who is there, and the city's always is.)
     host: { name: 'Flavia', look: 'flavia', instead: 'flavia', stays: at => at >= 160 ? { x: -206, z: 214 } : null },
@@ -269,7 +269,7 @@ export const script = {
         ['Flavia', 'One wheel on all three. One wheelwright pays them both!'],
         ['Wheelwright', 'New road. New toll. Who’s going to stop me?'],
       ], buttons: [['I am', 'on']], proof: plain('crowd') },
-    { steps: ['toll'], who: 'wright', place: 'River Cattle Market', verb: 'Fight', goal: 'Stop the wheelwright',
+    { steps: ['toll'], who: 'wright', meet: ['wright'], place: 'River Cattle Market', verb: 'Fight', goal: 'Stop the wheelwright',
       room: { x: -203, z: 229, r: 7 }, start: 'Tap him to fight · walk clear of the red',
       fight: () => {
         const def = bout('toll', [58], [
