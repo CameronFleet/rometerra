@@ -78,7 +78,8 @@ const under0 = (x, z) => {
   const [u, v] = unturned(x, z)
   return (u > -124 && u < 132 && v > -177 && v < 219) || onSquare(x, z, 1) ? FLAGS : LOW
 }
-export function basalt(size = 512, cells = 7) {
+export const basalt = (...a) => atOnce(basaltSteps(...a))
+export function* basaltSteps(size = 512, cells = 7) {
   const pts = []
   for (let j = 0; j < cells; j++)
     for (let i = 0; i < cells; i++)
@@ -90,7 +91,8 @@ export function basalt(size = 512, cells = 7) {
   const cimg = colour.getContext('2d').createImageData(size, size),
     nimg = normal.getContext('2d').createImageData(size, size)
   const height = new Float32Array(size * size)
-  for (let y = 0; y < size; y++)
+  for (let y = 0; y < size; y++) {
+    if (y % 64 === 63) yield 'pause'
     for (let x = 0; x < size; x++) {
       const u = x / size,
         v = y / size
@@ -128,7 +130,9 @@ export function basalt(size = 512, cells = 7) {
       for (let c = 0; c < 3; c++) cimg.data[i + c] = jointCol[c] + (base[c] * shine - jointCol[c]) * joint
       cimg.data[i + 3] = 255
     }
-  for (let y = 0; y < size; y++)
+  }
+  for (let y = 0; y < size; y++) {
+    if (y % 64 === 0) yield 'pause'
     for (let x = 0; x < size; x++) {
       const h = (a, b) => height[((b + size) % size) * size + ((a + size) % size)]
       const nx = (h(x - 1, y) - h(x + 1, y)) * 3.2,
@@ -140,6 +144,7 @@ export function basalt(size = 512, cells = 7) {
       nimg.data[i + 2] = (1 / l) * 127 + 128
       nimg.data[i + 3] = 255
     }
+  }
   colour.getContext('2d').putImageData(cimg, 0, 0)
   normal.getContext('2d').putImageData(nimg, 0, 0)
   return [colour, normal]
@@ -203,16 +208,33 @@ const levelFront = ({ x, z, yaw, w, from, to }) => {
   return !terraceWalls.some((o) => o.segs.some((q) => Math.abs(q.x - x) < q.l + 20 && Math.abs(q.z - z) < q.l + 20 && near().some(([a, b]) => { const n = byWall(q, a, b); return n && n.back > -0.6 && n.back < 3.6 })))
 }
 // Each has its number (n), by which it lies a little higher or lower than its neighbours; a house that is left out keeps its own.
-export const frontsOf = (homes) => {
+export const frontsOf = (homes) => atOnce(frontSteps(homes))
+export function* frontSteps(homes) {
   const all = [...homes]
   for (const h of [...(homes.leftOut || [])].reverse()) all.splice(h.before, 0, h)
-  return stripsOf(all).map((f, n) => ({ ...f, n })).filter((f) => !f.gone)
+  const out = []
+  let n = 0
+  for (const f of stripsOf(all)) {
+    if (n % 100 === 99) yield 'pause'
+    if (levelFront(f)) out.push({ ...f, n: n++ })
+  }
+  return out.filter((f) => !f.gone)
 }
-const stripsOf = (homes) => homes.filter((h) => h.of.plot).map((h) => ({ gone: h.of.plot.gone, x: h.x, z: h.z, yaw: h.yaw, w: h.w + 0.8, from: h.front - 0.3, to: h.d / 2 + (h.shop || h.of.plot.street ? 1.15 : 0.75) })).filter(levelFront)
+const stripsOf = (homes) => homes.filter((h) => h.of.plot).map((h) => ({ gone: h.of.plot.gone, x: h.x, z: h.z, yaw: h.yaw, w: h.w + 0.8, from: h.front - 0.3, to: h.d / 2 + (h.shop || h.of.plot.street ? 1.15 : 0.75) }))
 // Where the ground falls away beside a house, a base of masonry under its walls, down into the ground: [{ x, z, floor,
 // sides: [[from, to] ...] }], each place as [x, z, height of the ground there].
 const BASE = 0.06 // metres: less of a gap than this is not seen
-export const basesOf = (homes) => homes.filter((h) => h.of.plot).flatMap((h) => {
+export const basesOf = (homes) => atOnce(baseSteps(homes))
+export function* baseSteps(homes) {
+  const out = []
+  let n = 0
+  for (const h of homes) if (h.of.plot) {
+    if (++n % 300 === 0) yield 'pause'
+    out.push(...baseOf(h))
+  }
+  return out
+}
+const baseOf = (h) => {
   const c = Math.cos(h.yaw), s = Math.sin(h.yaw), floor = elevation(h.x, h.z)
   let u0 = 0, u1 = 0, v0 = 0
   const v1 = h.front + 0.05
@@ -226,7 +248,7 @@ export const basesOf = (homes) => homes.filter((h) => h.of.plot).flatMap((h) => 
     for (let i = 0; i < n; i++) if (Math.min(high(i / n), high((i + 1) / n), high((i + 0.5) / n)) < floor - BASE) sides.push([low(i / n), low((i + 1) / n)]) // (few of them do)
   }
   return sides.length ? [{ of: h, x: h.x, z: h.z, floor, sides }] : []
-})
+}
 // Four upright planes round a shop, facing out: what is behind all of them is inside it.
 export function holePlanes(shop, planes) {
   const { x, z, w, d, yaw = 0 } = shop, c = Math.cos(yaw), s = Math.sin(yaw)
@@ -244,7 +266,7 @@ const keyOf = (x, z) => Math.floor(x / SQUARE) * 65536 + Math.floor(z / SQUARE)
 // wall to the footway's edge, in metres from its middle.
 export const paving = (...a) => atOnce(pavingSteps(...a))
 export function* pavingSteps(scene, { anisotropy = 4, fronts = [], bases = [], whole = !PLAN } = {}) {
-  const [bc, bn] = basalt()
+  const [bc, bn] = yield* basaltSteps()
   yield 'pause'
   const stoneMap = texture(bc),
     stoneNormal = texture(bn, true, false)

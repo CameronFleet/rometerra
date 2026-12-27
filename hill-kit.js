@@ -15,6 +15,7 @@ import { stairs, pointOn, rampAt, onStair, nearStair } from './stairs.js'
 import { walls, byWall, CAP, LONG } from './retaining.js'
 import { planted } from './plants.js'
 import { great } from './great.js'
+import { answers } from './written.js'
 export const roll = (x, z, n = 0) => { const v = Math.sin(x * 127.1 + z * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v) }
 const PLAIN = [0xffffff, 0xffffff, 0xffffff]
 const COURSE = 1.3, CLIFF = 9.75, CLIFF_WIDE = 6, CLIFF_DEEP = 5.8, CLIFF_OUT = 2.8, LAP = 0.45 // the kit's own sizes, metres
@@ -269,27 +270,36 @@ const underWall = (x, z) => {
 export const plantThings = () => atOnce(plantSteps())
 export function* plantSteps() {
   const lots = new Map()
+  // What grows at each place of the rows: 0 nothing, or its place in the kind's list from 1 on. Written down (written.js), and so asked first
+  // and for every place. (Safari rounds the last digit of a length otherwise than Chrome does. So that must not decide which way the rows
+  // run; and what was drawn for a place would be another plant there, one that nobody has looked at whether it hides the street.)
+  const grows = answers('plants')
   for (const { kind, poly, holes = [] } of PLAN?.planting || []) {
     yield
     const [step, share, ...list] = KINDS[kind] || KINDS.scrub
     // In rows along the patch's longest side.
     let long = [1, 0], most = 0
-    poly.forEach(([a, b], i) => { const [c, d] = poly[(i + 1) % poly.length], l = Math.hypot(c - a, d - b); if (l > most) (most = l), (long = [(c - a) / l, (d - b) / l]) })
+    poly.forEach(([a, b], i) => { const [c, d] = poly[(i + 1) % poly.length], l = Math.hypot(c - a, d - b); if (l > most + 1e-6) (most = l), (long = [(c - a) / l, (d - b) / l]) })
     const [cx, cz] = [poly.reduce((a, p) => a + p[0], 0) / poly.length, poly.reduce((a, p) => a + p[1], 0) / poly.length], R = Math.max(...poly.map((p) => Math.hypot(p[0] - cx, p[1] - cz)))
     const rows = kind === 'vines' ? 2.6 : step, span = (k) => { const l = poly.map((p) => p[k]); return [Math.min(...l), Math.max(...l)] }, [x0, x1] = span(0), [z0, z1] = span(1)
     for (let u = -R; u <= R; u += step) for (let v = -R; v <= R; v += rows) {
-      const X = cx + long[0] * u - long[1] * v, Z = cz + long[1] * u + long[0] * v // (its row's own place: thrown less than a step from there)
-      if (X < x0 - step || X > x1 + step || Z < z0 - step || Z > z1 + step) continue
-      const j = kind === 'vines' ? 0 : step * 0.55, a = u + (roll(u + cx, v + cz) - 0.5) * j, b = v + (roll(u + cx, v + cz, 1) - 0.5) * j, x = cx + long[0] * a - long[1] * b, z = cz + long[1] * a + long[0] * b
-      if (roll(x, z, 2) > share || !within(poly, x, z) || holes.some((h) => within(h, x, z))) continue
-      const s = streetLines.nearestPoint(x, z, 8)
-      if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || ((!KINDS[kind] || /scrub|rock/.test(kind)) && onFlags(x, z, 1)) || padAt(x, z, 4) || onSquare(x, z, 2.2) || PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || (nearStair(x, z, 3) && !onStair(x, z, 3)) || underWall(x, z)) continue
-      const gx = (elevation(x + 1.5, z) - elevation(x - 1.5, z)) / 3, gz = (elevation(x, z + 1.5) - elevation(x, z - 1.5)) / 3, grade = Math.hypot(gx, gz)
-      if (grade > 1.2) continue
-      let k = pick(list, roll(x, z, 3))
-      const size = 0.85 + roll(x, z, 4) * 0.3, y = elevation(x, z), crown = CROWN[k]
-      if (crown && (hides(x, z, y + crown[0] * size, crown[1]) || (s && s.d < Math.max(2.2, crown[1] * 0.6)))) { if (kind !== 'scrub') continue; k = 'grass*' }
-      if (/^(boulders|rock)/.test(k) && ((s && s.d < 2.6) || padAt(x, z, 4))) k = 'grass*'
+      const thrown = () => { const j = kind === 'vines' ? 0 : step * 0.55, a = u + (roll(u + cx, v + cz) - 0.5) * j, b = v + (roll(u + cx, v + cz, 1) - 0.5) * j; return [cx + long[0] * a - long[1] * b, cz + long[1] * a + long[0] * b] }
+      const slope = (x, z) => [(elevation(x + 1.5, z) - elevation(x - 1.5, z)) / 3, (elevation(x, z + 1.5) - elevation(x, z - 1.5)) / 3]
+      const here = grows.next(() => {
+        const X = cx + long[0] * u - long[1] * v, Z = cz + long[1] * u + long[0] * v // (its row's own place: thrown less than a step from there)
+        if (X < x0 - step || X > x1 + step || Z < z0 - step || Z > z1 + step) return 0
+        const [x, z] = thrown()
+        if (roll(x, z, 2) > share || !within(poly, x, z) || holes.some((h) => within(h, x, z))) return 0
+        const s = streetLines.nearestPoint(x, z, 8)
+        if ((s && s.d < (kind === 'vines' ? 3.4 : 1.4)) || ((!KINDS[kind] || /scrub|rock/.test(kind)) && onFlags(x, z, 1)) || padAt(x, z, 4) || onSquare(x, z, 2.2) || PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || !freeLot(x, z, 1.4, 1.4, 1.5) || onStair(x, z, 2) || (nearStair(x, z, 3) && !onStair(x, z, 3)) || underWall(x, z)) return 0
+        if (Math.hypot(...slope(x, z)) > 1.2) return 0
+        const nth = (k) => list.findIndex((q) => q[0] === k) + 1, k = pick(list, roll(x, z, 3)), size = 0.85 + roll(x, z, 4) * 0.3, y = elevation(x, z), crown = CROWN[k]
+        if (crown && (hides(x, z, y + crown[0] * size, crown[1]) || (s && s.d < Math.max(2.2, crown[1] * 0.6)))) return kind === 'scrub' ? nth('grass*') : 0
+        return /^(boulders|rock)/.test(k) && ((s && s.d < 2.6) || padAt(x, z, 4)) ? nth('grass*') : nth(k)
+      })
+      if (!here) continue
+      const [x, z] = thrown(), [gx, gz] = slope(x, z), grade = Math.hypot(gx, gz), size = 0.85 + roll(x, z, 4) * 0.3, y = elevation(x, z)
+      let k = list[here - 1][0]
       const cover = k.endsWith('*'), yaw = cover && grade >= 0.15 ? Math.atan2(-gx, -gz) : kind === 'vines' ? Math.atan2(-long[1], long[0]) : roll(x, z, 5) * 6.283
       if (cover) k = k.slice(0, -1) + (grade < 0.15 ? '' : grade < 0.5 ? '_up' : '_steep')
       const id = Math.floor(x / LOT) + ',' + Math.floor(z / LOT)
@@ -304,28 +314,36 @@ export function* plantSteps() {
   const rows = new Map(), cell = (x, z) => Math.floor(x / 20) + ',' + Math.floor(z / 20) // every house's front has its slabs
   for (const q of PLAN?.plots || []) for (let a = -20; a <= 20; a += 20) for (let b = -20; b <= 20; b += 20) { const k = cell(q.x + a, q.z + b); rows.has(k) ? rows.get(k).push(q) : rows.set(k, [q]) }
   const fronts = (x, z) => rows.get(cell(x, z)) || []
+  grows.end()
+  const weeds = answers('weeds') // 0 nothing, 1 a tuft, 2 a bush
   const places = [...stairs.flatMap((o) => [pointOn(o, 0), pointOn(o, o.len)]).map((p) => [p.x, p.z, WEEDS]), ...(PLAN ? corners().map(([x, z]) => [x, z, CORNER]) : [])]
   for (const [X, Z, R] of places) {
     yield
     for (let a = -R; a <= R; a += 2) for (let b = -R; b <= R; b += 2) {
       if (Math.hypot(a, b) > R) continue
-      const i = Math.round((X + a) / 2) * 2, j = Math.round((Z + b) / 2) * 2, id0 = i + ',' + j
-      if (been.has(id0)) continue
-      been.add(id0)
-      const x = i + (roll(i, j, 11) - 0.5) * 1.5, z = j + (roll(i, j, 12) - 0.5) * 1.5, thick = 1.5 * clump(x, z) - 0.32, chance = roll(i, j, 13), foot = R === CORNER
-      if (chance > thick + (foot ? 0.35 : 0)) continue
-      const d = streetLines.nearestPoint(x, z, 18)?.d ?? 18
-      if (d < 1.6 || !freeLot(x, z, 1.2, 1.2, foot ? 0.3 : 1.2)) continue
-      const wall = foot && !freeLot(x, z, 1.2, 1.2, 1.9)
-      if (!wall && chance > thick) continue
-      if (onFlags(x, z, 1.2)) continue // (never out of the Forum's flags, nor over their edge)
-      if (padAt(x, z, 4) || onSquare(x, z, 1.5) || onStair(x, z, 1.5) || !walkable(Math.round(x), Math.round(z)) || planned(x, z)) continue
-      if (PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || PLAN.loose.some(([, , a, b]) => Math.hypot(x - a, z - b) < 2.6) || shops.some((q) => Math.abs(q.x - x) < 14 && Math.abs(q.z - z) < 14 && atDoor(q, x, z, foot ? 1.2 : 0)) || (foot && fronts(x, z).some((q) => atDoor(q, x, z, 1.2)))) continue
-      const bush = wall && d > 2.5 && roll(i, j, 17) < 0.22, size = (bush ? 0.45 : 0.55) + roll(i, j, 14) * 0.4, id = Math.floor(x / LOT) + ',' + Math.floor(z / LOT)
+      const i = Math.round((X + a) / 2) * 2, j = Math.round((Z + b) / 2) * 2, spot = () => [i + (roll(i, j, 11) - 0.5) * 1.5, j + (roll(i, j, 12) - 0.5) * 1.5]
+      const here = weeds.next(() => {
+        const id0 = i + ',' + j
+        if (been.has(id0)) return 0
+        been.add(id0)
+        const [x, z] = spot(), thick = 1.5 * clump(x, z) - 0.32, chance = roll(i, j, 13), foot = R === CORNER
+        if (chance > thick + (foot ? 0.35 : 0)) return 0
+        const d = streetLines.nearestPoint(x, z, 18)?.d ?? 18
+        if (d < 1.6 || !freeLot(x, z, 1.2, 1.2, foot ? 0.3 : 1.2)) return 0
+        const wall = foot && !freeLot(x, z, 1.2, 1.2, 1.9)
+        if (!wall && chance > thick) return 0
+        if (onFlags(x, z, 1.2)) return 0 // (never out of the Forum's flags, nor over their edge)
+        if (padAt(x, z, 4) || onSquare(x, z, 1.5) || onStair(x, z, 1.5) || !walkable(Math.round(x), Math.round(z)) || planned(x, z)) return 0
+        if (PLAN.clearings.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) || PLAN.loose.some(([, , a, b]) => Math.hypot(x - a, z - b) < 2.6) || shops.some((q) => Math.abs(q.x - x) < 14 && Math.abs(q.z - z) < 14 && atDoor(q, x, z, foot ? 1.2 : 0)) || (foot && fronts(x, z).some((q) => atDoor(q, x, z, 1.2)))) return 0
+        return wall && d > 2.5 && roll(i, j, 17) < 0.22 ? 2 : 1
+      })
+      if (!here) continue
+      const [x, z] = spot(), bush = here === 2, size = (bush ? 0.45 : 0.55) + roll(i, j, 14) * 0.4, id = Math.floor(x / LOT) + ',' + Math.floor(z / LOT)
       if (!lots.has(id)) lots.set(id, [])
       lots.get(id).push({ k: bush ? (roll(i, j, 15) < 0.5 ? 'shrub' : 'myrtle') : roll(i, j, 15) < 0.78 ? 'grass' : 'flowers', x, y: elevation(x, z) - 0.08, z, yaw: roll(i, j, 16) * 6.283, sx: size, sy: size, sz: size, low: bush })
     }
   }
+  weeds.end()
   yield
   // Single things where the plan puts them: a tree in a court or by a wall, a fountain at the foot of a stair.
   for (const [kit, k, x, z, yaw, sx, sy] of PLAN?.loose || []) {

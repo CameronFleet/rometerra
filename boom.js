@@ -1,6 +1,7 @@
 // Round 13: street camera collision and occluder fades.
 // Buildings are boxes in an 8 m spatial hash (no meshes, no raycasts), so the
 // per-frame cost is a handful of slab tests along the camera boom.
+import { atOnce } from './turns.js'
 const SIZE = 8
 const cellOf = (v) => Math.floor(v / SIZE)
 const keyOf = (i, j) => i * 4096 + j
@@ -8,10 +9,13 @@ const keyOf = (i, j) => i * 4096 + j
 // list: [{ x, z, w, d, h, yaw?, base?, up?, thin?, ref? }] footprints, h above base (from `up`, default the ground). A footprint turned by yaw (M2-W11:
 // houses face their streets) keeps its bounds in its own frame (x0..x1, z0..z1 about its centre) with the
 // turn in c, s, cx, cz; points are carried into that frame before the slab tests.
-export function solids(list, ground = () => 0) {
+export const solids = (...a) => atOnce(solidSteps(...a))
+export function* solidSteps(list, ground = () => 0) {
   const grid = new Map(),
     boxes = []
+  let n = 0
   for (const o of list) {
+    if (++n % 1000 === 0) yield 'pause'
     if (!(o.w > 0 && o.d > 0 && o.h > 0)) continue
     const base = o.base ?? ground(o.x, o.z)
     const turned = !!o.yaw

@@ -28,11 +28,22 @@ export function watch() {
     const e = document.querySelector(q), r = e?.getBoundingClientRect(), c = e && getComputedStyle(e)
     return r && r.width && r.height && c.visibility !== 'hidden' && +c.opacity > 0.3 && (e.innerText?.trim() || e.querySelector('canvas,img')) ? { q, x: r.left, y: r.top, r: r.right, b: r.bottom } : null
   }
+  // Whose piece is this? The outermost figure it hangs in: a gladiator of a story is drawn from Lucius's own rig, inside the person who
+  // wears it (stories/wall/street.js armed), so the first one on the way up may be the wrong one.
+  const owner = (o) => { let fig = null; for (let q = o; q; q = q.parent) if (q.userData.who !== undefined) fig = q; return fig }
+  // His name: Lucius, or the story's own name for whoever stands there, with the look he is made from.
+  function nameOf(fig) {
+    if (fig.userData.who === 'hero') return 'Lucius'
+    const m = fig.matrixWorld.elements, off = (a) => Math.hypot(a.x - m[12], a.z - m[14])
+    const own = [...(globalThis.__story?.()?.cast ?? [])].sort((a, b) => off(a) - off(b))[0]
+    return 'person ' + (own && off(own) < 0.3 ? own.key + ' (' + fig.userData.who + ')' : fig.userData.who)
+  }
+  globalThis.__whose = (o) => { const fig = owner(o); return fig && nameOf(fig) }
   // The figures that stand there, the nearest first: of the people the game makes (art.js person), those in the scene just now.
   function figures(scene, at, reach) {
     const list = []
     scene.traverseVisible((o) => {
-      if (o.userData.who === undefined || (at.who === 'hero') !== (o.userData.who === 'hero')) return
+      if (o.userData.who === undefined || (at.who === 'hero') !== (o.userData.who === 'hero') || owner(o) !== o) return
       const m = o.matrixWorld.elements, d = Math.hypot(m[12] - at.x, m[14] - at.z)
       if (d < reach) list.push([d, o])
     })
@@ -145,9 +156,8 @@ export function watch() {
           if (all > out.clear + 0.05) {
             let low = 0, high = list.length
             while (high - low > 1) { const mid = (low + high) >> 1; if (without(mid) > want) high = mid; else low = mid }
-            const o = list[high - 1], names = []
-            for (let p = o; p && p !== scene; p = p.parent) {
-              if (p.userData.who) { names.length = 0; names.push(p.userData.who === 'hero' ? 'Lucius' : 'person ' + p.userData.who); break }
+            const o = list[high - 1], whose = globalThis.__whose(o), names = whose ? [whose] : []
+            for (let p = whose ? null : o; p && p !== scene; p = p.parent) {
               for (const n of [p.name, p.userData.landmark?.id]) if (n && n !== 'rome' && !names.includes(n)) names.push(n)
             }
             const c = headBox(fig).getCenter(new T.Vector3()), e = new T.Vector3().setFromMatrixPosition(camera.matrixWorld), ray = new T.Raycaster(e, c.clone().sub(e).normalize(), 0.05, e.distanceTo(c) - 0.2)

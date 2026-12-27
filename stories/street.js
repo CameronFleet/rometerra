@@ -16,7 +16,7 @@ const { RingGeometry, Mesh, MeshBasicMaterial, Group } = T
 //            (in a fight he looks as he stood there; sheds: except for what he wears)
 //   things   { key: { at: {x,z}, face?, stand?, tall?, parts: [{ draw(group), from?, until?, flame? }] } }
 //   beats    [{ steps, who | thing, verb, goal, say?, near?, buttons?, work?, fight?, after?, proof?, item? }]
-//            fight: a street fight (foes: the people who fight, default `who`; meet: they walk to another place for it, he goes there too); play(ctx, done, goal): a real game of its own
+//            fight: a street fight (foes: the people who fight, default `who`; meet: they walk to another place for it, he goes there too; a talk can wait as well, for everybody in a list of keys); play(ctx, done, goal): a real game of its own
 //            (a race, a bout on the sand), done(proof) when it is won, done(null) when it is lost or left; won: the proof the tests play it with
 //   items    { key: { name, icon, from, until, about } }  what he carries for the story, from step position `from` up to `until`
 //   end      the closing words on the page of the finished story, or flags => words
@@ -348,14 +348,14 @@ export function street(script, { p, view, root, ground, host, still = () => fals
   }
   // They are still on their way to where they fight (meet): it begins when they are there, or he has waited long enough.
   let waits = null
-  const coming = beat => (beat.foes || [beat.who]).some(k => { const a = people.get(k), to = stay(k); return a && to?.x != null && gap(a, to) > 1 })
+  const coming = beat => (Array.isArray(beat.meet) ? beat.meet : beat.foes || [beat.who]).some(k => { const a = people.get(k), to = stay(k); return a && to?.x != null && gap(a, to) > 1 })
   function meeting(dt) {
     if (!waits) return
     const { beat } = waits
     if (fighting || !step || beatOf(step.id) !== beat || gap(goal(), p) > goal().radius + 3) return void (waits = null)
     if (coming(beat) && (waits.left -= dt) > 0) return
     waits = null
-    battle(beat)
+    beat.fight ? battle(beat) : go(true, true)
   }
   // A fight in the street, by the city's own rules, where they stand.
   function battle(beat) {
@@ -387,7 +387,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     if (host.trial) return done(beat.won || { status: 'won' }) // (tests/street-stories.test.js: played without a picture)
     if (beat.play(ctx, done, goal()) === false) fighting = false
   }
-  function go(there = false) {
+  function go(there = false, waited = false) {
     const beat = step && beatOf(step.id)
     if (!beat || fighting) return false
     if (gap(goal(), p) > goal().radius + 1.5) return false
@@ -400,7 +400,7 @@ export function street(script, { p, view, root, ground, host, still = () => fals
     const fits = [beat.item].flat().filter(k => carried().includes(k)), wrong = held && fits.length && !fits.includes(held) && held
     hold(null)
     if (wrong) return host.notify('Not the ' + lower(script.items[wrong].name) + '. Try the ' + lower(script.items[fits[0]].name) + '.', 4000), true
-    if (beat.meet && coming(beat)) {
+    if (beat.meet && !waited && coming(beat)) {
       if (!waits) waits = { beat, left: 8 }, host.notify(spec(beat.who).name + ' is on his way.', 2500)
       return true
     }
