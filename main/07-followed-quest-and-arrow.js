@@ -136,6 +136,7 @@ const wayAt = (goal) => {
   return finder.aim(p, goal, performance.now())
 }
 let ahead = null, aheadAt = 0
+const over = overHead()
 function wayOut(goal) {
   const at = wayAt(goal), now = performance.now(), ease = 1 - Math.exp((aheadAt - now) / 90)
   aheadAt = now
@@ -166,7 +167,7 @@ function guidance() {
     const text = to ? walkRange(d) : Math.round(d) + ' m · ' + goal.name, more = to ? '' : ' · ' + (goal.via ? 'for ' + (goal.via.name || 'your goal') : district(goal.x, goal.z))
     if (range.textContent !== text + more) (range.textContent = text), more && (range.appendChild(document.createElement('i')).textContent = more) // (the slim line has no room for the district)
   }
-  const told = !foe && !to && stories?.street && stories.goal, close2 = told && d < 18 // a story in the street: over the head of whoever it is, or over the thing
+  const told = !foe && !to && stories?.street && stories.goal, close2 = told && d < CLOSE // a story in the street: over the head of whoever it is, or over the thing
   marker.hidden = foe ? !!page : !!(told && inFight() || (!to && !stories?.goal && isTracked(s) && lessonFor(s) && !lessonFor(s)[3]) || patrol.target || duel.active() || page || (d < 1.6 && !close2) || lend.active())
   if (marker.hidden) return
   const out = foe ? null : wayOut(goal), [x, y, z] = view.screen(told?.over || goal, goal.inspect ? 1.2 : told ? told.tall + .35 : 3.6)
@@ -175,8 +176,8 @@ function guidance() {
   const behind = z > 1 || z < 0
   const right = dockLeft()
   const named = $('#placeCard').getBoundingClientRect() // the name of the place he walks into: not under it either
-  // Near him it hangs over the head itself, wherever that is on the picture, except under the map and the bars.
-  const free = close2 && !behind && x > 24 && x < right - 24 && y > 40 && y < innerHeight - 90 && !['#radar', '#health', '#placeCard', '#trail'].some((sel) => {
+  // Near him, and once he can walk straight there (way.js), it hangs over the head itself, wherever that is on the picture, except under the map and the bars.
+  const free = told && over(told, d, () => !!out && !finder.last(p), performance.now()) && !behind && x > 24 && x < right - 24 && y > 40 && y < innerHeight - 90 && !['#radar', '#health', '#placeCard', '#trail'].some((sel) => {
     const r = $(sel)?.getBoundingClientRect()
     return r?.width && x > r.left - 16 && x < r.right + 16 && y > r.top - 16 && y < r.bottom + 16
   })
