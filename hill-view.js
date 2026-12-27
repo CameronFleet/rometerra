@@ -7,7 +7,7 @@ import { sight } from './detail.js'
 import { PLAN } from './city-plan.js'
 import { plan, take } from './models/hills-far.js'
 import { room } from './town-mesh.js'
-import { Town, later } from './town-batch.js'
+import { Town, Entry } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
 import { updateKits } from './kit-view.js'
 import { paintTop, TILE } from './ground.js'
@@ -20,6 +20,8 @@ import { clearPlants } from './plants.js'
 import { plantGardens, buildGardens, updateGardens } from './garden-view.js'
 import { bigTrees } from './big-trees.js'
 const flat = { visible: true }
+class Wall extends Entry {}
+Object.assign(Wall.prototype, { terrace: true, shade: flat })
 let town = null,
   waiting = null
 export function* buildTerraces(scene, cut) {
@@ -36,17 +38,8 @@ export function* buildTerraces(scene, cut) {
   cut.terraces = []
   for (const o of [...walls, ...flights, ...plants, ...rims]) {
     if (!o.box) continue
-    const { id, x, z, w, d, h, boxes } = o.box, group = later(id)
-    o.entry = {
-      get g() { return group() },
-      k: 'terrace', shell: true, terrace: true, shade: flat, x, z, w, d, h, yaw: 0, boxes,
-      mesh: { material: { opacity: 1 } },
-      wake: () => {
-        const g = (o.group = group())
-        if (!g.parent) scene.add(g)
-        town.wake(o)
-      },
-    }
+    const { id, x, z, w, d, h, boxes } = o.box
+    o.entry = new Wall('terrace', id, { x, z, w, d, h }, boxes, [o], () => town)
     cut.terraces.push(o.entry)
   }
   yield

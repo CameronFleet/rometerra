@@ -6,7 +6,7 @@ import { homes, bridges, words, models, shrineHouses, props, washing } from './h
 import { plan, take, near as fetchNear } from './house-kit.js'
 import { passing } from './put-down.js'
 import { room } from './town-mesh.js'
-import { Town, later } from './town-batch.js'
+import { Town, Entry } from './town-batch.js'
 import { hiddenFrom } from './great-view.js'
 import { toWorld, toLocal } from './streetplan.js'
 import { elevation } from './geography.js'
@@ -148,6 +148,32 @@ function soloBoard(h) {
   return m
 }
 
+class HouseEntry extends Entry {
+  constructor(h) {
+    super('house', h.k, { x: h.x, z: h.z, w: h.boxes[0]?.w || 1, d: h.boxes[0]?.d || 1, h: h.height, yaw: h.yaw }, h.above ? [...h.boxes, ...h.above] : h.boxes, null, null)
+    this.house = h
+    this.box = null
+  }
+  // What is drawn beyond the walls (eaves, balconies, awnings): a lens in there would see nothing else (view.js lensInside).
+  get bounds() {
+    if (this.box) return this.box
+    const h = this.house, lift = elevation(h.x, h.z), box = (this.box = new T.Box3())
+    if (h.shop !== undefined)
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const [x, z] = toWorld(h, (u * h.w) / 2, (v * h.d) / 2)
+        for (const y of [0, h.height + 1]) box.expandByPoint(new T.Vector3(x, y + lift, z))
+      }
+    return box
+  }
+  wake() {
+    const { g, house: h } = this
+    h.group = g
+    if (!g.parent) town.root.add(g)
+    town.wake(h)
+    if (h.letters && !h.own) g.add((h.own = soloBoard(h)))
+  }
+}
+HouseEntry.prototype.shade = flat
 // scene: Rome's root. cut, picks: as in art.js. rooms: Map of shop -> [its two entries in cut: the front's inside, the room]
 export function* buildHouses(scene, cut, picks, rooms) {
   const kit = room(plan),
@@ -165,29 +191,9 @@ export function* buildHouses(scene, cut, picks, rooms) {
     h.y = h.height / 2 + base
     if (many) for (const p of h.parts) p.y = (p.y0 ??= p.y || 0) + base
     h.r = Math.hypot(h.w ? h.w * 0.55 : h.long / 2, h.d ? h.d * 0.55 : 1, h.height / 2 + 1.5)
-    const group = later(h.k)
-    if (!many) scene.add((h.group = group()))
     const lift = elevation(h.x, h.z)
-    h.entry = {
-      get g() { return group() },
-      k: 'house', house: h, shell: true, shade: flat, x: h.x, z: h.z,
-      w: h.boxes[0]?.w || 1, d: h.boxes[0]?.d || 1, h: h.height, yaw: h.yaw,
-      mesh: { material: { opacity: 1 } },
-      boxes: h.above ? [...h.boxes, ...h.above] : h.boxes,
-      bounds: new T.Box3(new T.Vector3(), new T.Vector3()).makeEmpty(),
-      wake: () => {
-        const g = (h.group = group())
-        if (!g.parent) scene.add(g)
-        town.wake(h)
-        if (h.letters && !h.own) g.add((h.own = soloBoard(h)))
-      },
-    }
-    // What is drawn beyond the walls (eaves, balconies, awnings): a lens in there would see nothing else (view.js lensInside).
-    if (h.shop !== undefined)
-      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-        const [x, z] = toWorld(h, (u * h.w) / 2, (v * h.d) / 2)
-        for (const y of [0, h.height + 1]) h.entry.bounds.expandByPoint(new T.Vector3(x, y + lift, z))
-      }
+    h.entry = new HouseEntry(h)
+    if (!many) scene.add((h.group = h.entry.g))
     if (h.boxes.length && !many) cut.push(h.entry)
     if (h.shop) {
       const m = new T.Mesh(cube, solid)
