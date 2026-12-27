@@ -153,3 +153,10 @@ test('the slim line of every story in the street has room for its name, how far,
     }
   }
 })
+
+test('where there is nothing to do on the spot the line has no empty button; only Stop, while he walks, may stand there all the same', () => {
+  const css = readFileSync(new URL('../quests.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const shows = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => /display:(?!\s*none)/.test(body)).flatMap(([, who]) => who.split(',').map((q) => q.trim())).filter((q) => /^\S*\s*#trail\S* #advance/.test(q))
+  assert.ok(shows.length >= 3, shows.join(' | '))
+  for (const q of shows) assert.ok(q.startsWith('.moving ') || q.includes('#advance:not([hidden])'), q)
+})
