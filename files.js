@@ -151,6 +151,7 @@ publicFiles.add('thrift.js') // 22 Dec: what the city holds in memory, and for h
 publicFiles.add('stats-panel.js') // ?stats=1: a readout for a test on a real phone; fetched only then
 publicFiles.add('sunrise.js') // sunrise over Rome while it loads; build.js puts its pictures into it (assets/loading/, made by tools/dawn/ on the branch loading)
 for (const m of ['night', 'dawn']) for (const k of 'RAHEBCD') publicFiles.add(`assets/loading/wide/${m}-${k}.webp`) // the same pictures for a wide window
+publicFiles.add('walls-written.js') // the hills' walls, the same way
 publicFiles.add('written.js') // answers that never change, written down by build.js
 publicFiles.add('ground-cells.js') // the bigger city's ground, written down by build.js
 publicFiles.add('put-down.js') // lets the big arrays go when a world closes Rome

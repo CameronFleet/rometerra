@@ -16,6 +16,7 @@ import { walls, byWall, CAP, LONG } from './retaining.js'
 import { planted } from './plants.js'
 import { great } from './great.js'
 import { answers } from './written.js'
+import { WALLS, readWalls } from './walls-written.js'
 export const roll = (x, z, n = 0) => { const v = Math.sin(x * 127.1 + z * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v) }
 const PLAIN = [0xffffff, 0xffffff, 0xffffff]
 const COURSE = 1.3, CLIFF = 9.75, CLIFF_WIDE = 6, CLIFF_DEEP = 5.8, CLIFF_OUT = 2.8, LAP = 0.45 // the kit's own sizes, metres
@@ -121,7 +122,8 @@ export function depthAt(q, t, most) {
   return most
 }
 export const wallThings = () => atOnce(wallSteps())
-export function* wallSteps() {
+export function* wallSteps(written = WALLS) {
+  if (PLAN && written) return yield* readWalls(written, PLAIN)
   const out = [], banks = [], rims = []
   const planned = walls.some((w) => w.features.length)
   // Where one line of rock ends and another begins close by, the face goes on: how far the gap is, or null at a true end.

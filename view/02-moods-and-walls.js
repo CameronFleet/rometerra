@@ -118,17 +118,19 @@
         (isBuilding(o) && !o.indoor) || o.landmark ||
         (!o.indoor && o.h >= 2.5 && o.w >= 3 && o.d >= 3 && Math.max(o.w, o.d) < 140 && sites[o.k]?.type !== 'land' &&
           !['stall', 'pot', 'cypress', 'crates', 'standard', 'pine', 'bollard', 'sign'].includes(o.k)),
-    ), boxes = [...tallProps]
-    for (let i = 0; i < list.length; i++) {
-      if (i % 500 === 499) yield 'pause'
-      boxes.push(...[footprint(list[i])].flat())
+    )
+    yield 'pause'
+    // (one after the other, not all in a list first: they are eighty thousand)
+    function* each() {
+      yield* tallProps
+      for (const o of list) { const q = footprint(o); if (Array.isArray(q)) yield* q; else yield q }
     }
-    return yield* solidSteps(boxes, elevation)
+    return yield* wallSteps(each(), elevation)
   }
   // Everything the camera box test knows about fades the same way (round 14): by line of sight only.
   yield 'pause'
   let blockers = yield* blockerSteps(cut),
-    blockerRefs = new Set(blockers.boxes.map((b) => b.ref))
+    blockerRefs = blockers.refs
   // The ceilings of the great buildings, as low boxes: seen from the street the lens may not stand in a vault, nor look at him
   // through one that nothing fades. (Indoors, where he stands under it, the ceiling has a rule of its own: indoorEye.)
   const vaultsOf = (cut) => solids(cut.filter(({ landmark: o }) => o?.ceiling && !o.bowl && o.w * o.d < 20000).flatMap((o) => cameraBoxes({ ...o.landmark, boxes: ceilings(o.landmark) }, o)), elevation)
@@ -138,7 +140,7 @@
   // the vault: from beyond them he would be seen through three faded walls, one behind the other.
   let spans = null
   const wideGate = (x, z, pad) => {
-    if (spans?.of !== blockers) spans = { of: blockers, list: blockers.boxes.filter((b) => b.wide) }
+    if (spans?.of !== blockers) spans = { of: blockers, list: blockers.wide }
     return spans.list.some((b) => contains(b, x, b.y0 + 0.1, z, pad))
   }
   const ghosts = new Set(), // buildings the thin eye→Lucius capsule passes through

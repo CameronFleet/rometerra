@@ -49,6 +49,80 @@ export function* solidSteps(list, ground = () => 0) {
   }
   return { grid, boxes, stamp: 0 }
 }
+// The same for the whole city, which has eighty thousand boxes: written down as numbers, and only those of the squares somebody asks
+// about are made into boxes, just as solidSteps makes them. A few hundred squares of them are kept, then all are made anew.
+// list may be anything that can be gone through once. -> { grid, stamp } as above, and refs: a Set of all it stands for, wide: the boxes of
+// wide gates, boxes(): every one (for tests; nobody else should)
+const KEPT = 400
+export function* wallSteps(list, ground = () => 0) {
+  let n = 0, seen = 0, links = 0, num = new Float64Array(10 * 4096), flag = new Uint8Array(4096), link = new Int32Array(2 * 8192) // (link: the box, the square)
+  const of = [], squares = new Map(), more = (a) => { const b = new a.constructor(a.length * 2); b.set(a); return b }
+  for (const o of list) {
+    if (++seen % 1000 === 0) yield 'pause'
+    if (!(o.w > 0 && o.d > 0 && o.h > 0)) continue
+    const base = o.base ?? ground(o.x, o.z), turned = !!o.yaw, c = turned ? Math.cos(o.yaw) : 0, s = turned ? Math.sin(o.yaw) : 0
+    if (n === flag.length) (num = more(num)), (flag = more(flag))
+    const at = n * 10
+    num[at] = turned ? -o.w / 2 : o.x - o.w / 2
+    num[at + 1] = turned ? o.w / 2 : o.x + o.w / 2
+    num[at + 2] = turned ? -o.d / 2 : o.z - o.d / 2
+    num[at + 3] = turned ? o.d / 2 : o.z + o.d / 2
+    num[at + 4] = base + (o.up ?? -1)
+    num[at + 5] = base + o.h
+    num[at + 6] = c
+    num[at + 7] = s
+    num[at + 8] = o.x
+    num[at + 9] = o.z
+    flag[n] = (o.thin ? 1 : 0) | (o.wide ? 2 : 0) | (o.post ? 4 : 0) | (turned ? 8 : 0)
+    of.push(o.ref ?? o)
+    const ex = turned ? (Math.abs(c) * o.w + Math.abs(s) * o.d) / 2 : o.w / 2, ez = turned ? (Math.abs(s) * o.w + Math.abs(c) * o.d) / 2 : o.d / 2
+    for (let i = cellOf(o.x - ex); i <= cellOf(o.x + ex); i++)
+      for (let j = cellOf(o.z - ez); j <= cellOf(o.z + ez); j++) {
+        const k = keyOf(i, j)
+        if (!squares.has(k)) squares.set(k, squares.size)
+        if (links * 2 === link.length) link = more(link)
+        link[links * 2] = n
+        link[links++ * 2 + 1] = squares.get(k)
+      }
+    n++
+  }
+  yield 'pause'
+  num = num.slice(0, n * 10)
+  flag = flag.slice(0, n)
+  // The boxes of each square, one square after the other, in the order they came.
+  const from = new Int32Array(squares.size + 1), inside = new Int32Array(links)
+  for (let i = 0; i < links; i++) from[link[i * 2 + 1] + 1]++
+  for (let i = 0; i < squares.size; i++) from[i + 1] += from[i]
+  const next = from.slice()
+  for (let i = 0; i < links; i++) inside[next[link[i * 2 + 1]]++] = link[i * 2]
+  link = null
+  const boxOf = (i) => {
+    const at = i * 10, f = flag[i], turned = (f & 8) > 0
+    return {
+      x0: num[at], x1: num[at + 1], z0: num[at + 2], z1: num[at + 3], y0: num[at + 4], y1: num[at + 5],
+      thin: (f & 1) > 0, wide: (f & 2) > 0, post: (f & 4) > 0, ref: of[i], stamp: 0,
+      c: turned ? num[at + 6] : undefined, s: turned ? num[at + 7] : undefined, cx: turned ? num[at + 8] : undefined, cz: turned ? num[at + 9] : undefined,
+    }
+  }
+  const made = new Map(), lists = new Map()
+  const get = (k) => {
+    if (lists.has(k)) return lists.get(k)
+    const q = squares.get(k)
+    if (q === undefined) return undefined
+    if (lists.size >= KEPT) lists.clear(), made.clear()
+    const out = []
+    for (let j = from[q]; j < from[q + 1]; j++) {
+      const i = inside[j]
+      if (!made.has(i)) made.set(i, boxOf(i)) // (one that lies in two squares is one box: stamp)
+      out.push(made.get(i))
+    }
+    lists.set(k, out)
+    return out
+  }
+  const wide = []
+  for (let i = 0; i < n; i++) if (flag[i] & 2) wide.push(boxOf(i))
+  return { grid: { get, keys: () => squares.keys() }, stamp: 0, refs: new Set(of), wide, boxes: () => of.map((_, i) => boxOf(i)) }
+}
 
 // Which of a plan's boxes [u, v, w, d, from, to] are columns: slender, about square, tall, and none beside it so close that the
 // two are pieces of one wall. As he walks along a colonnade the arm must not go in and out at each of them.

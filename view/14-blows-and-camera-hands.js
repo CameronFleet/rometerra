@@ -95,7 +95,7 @@
         fadedKeys: faded.map((o) => o.k + '@' + Math.round(o.x) + ',' + Math.round(o.z)),
         minGhost: Math.min(1, ...cut.map((o) => o.ghost ?? 1)),
         hidden: cut.filter((o) => (isBuilding(o) || blockerRefs.has(o)) && !o.far && !o.g.visible).length,
-        lensNear: blockers.boxes
+        lensNear: blockers.boxes()
           .filter((b) => {
             const u = b.c === undefined ? e.x : (e.x - b.cx) * b.c - (e.z - b.cz) * b.s,
               v = b.c === undefined ? e.z : (e.x - b.cx) * b.s + (e.z - b.cz) * b.c
