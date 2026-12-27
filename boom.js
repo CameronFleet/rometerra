@@ -337,6 +337,13 @@ export function leading(s, x, z, dt) {
   const far = Math.hypot(s.vx, s.vz) * LEAD, m = far > MOST ? (LEAD * MOST) / far : LEAD
   return { x: x + s.vx * m, z: z + s.vz * m }
 }
+// From so near, the point it looks at (which follows him at LAG, view.js) left half of him out of the picture while he ran. How many seconds of his way to add to it.
+export const LAG = 9
+export function catchUp(s, dt) {
+  const to = s.low ? 1 : 0
+  s.near = dt > 0 ? (s.near ?? to) + (to - (s.near ?? to)) * (1 - Math.exp(-dt * 8)) : to
+  return s.near < 0.002 ? 0 : s.near / LAG
+}
 // While the lens is under such a floor, what holds the floor up between it and him goes almost altogether, the upper stones too, or he is seen
 // through a brown veil. o: { x, z, w } of a stretch of wall; eye: the lens; LEFT: what stays of it.
 export const LEFT = 0.05

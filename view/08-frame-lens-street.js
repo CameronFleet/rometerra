@@ -245,7 +245,7 @@
           look.z += (e.z - p.z) * weight
         }
       }
-    focus.lerp(look, still || initial || inside ? 1 : 1 - Math.exp(-dt * 9))
+    focus.lerp(look, still || initial || inside ? 1 : 1 - Math.exp(-dt * LAG))
     let sx = Math.sin(bearing),
       sz = Math.cos(bearing)
     const boom = Math.max(-0.06, tilt),

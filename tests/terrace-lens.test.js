@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { solids, sightBlockers, bringNear, soften, overOrUnder, leading, screens, ghostStep, LEFT, STEEP, UNDER, RISE, FLOOR } = await import('../boom.js')
+const { solids, sightBlockers, bringNear, soften, overOrUnder, leading, catchUp, LAG, screens, ghostStep, LEFT, STEEP, UNDER, RISE, FLOOR } = await import('../boom.js')
 const { great, greats, within, without } = await import('../great.js'), { cameraBoxes } = await import('../landmark-view.js')
 const { elevation } = await import('../geography.js'), { deck } = await import('../landmarks.js'), { groundTop, railing } = await import('../hill-view.js'), { plan } = await import('../models/gardens-far.js')
 
@@ -130,4 +130,17 @@ test('under the floor the wall before him goes almost altogether, upper stones a
   assert.ok(!screens({ x: him.x - 6, z: him.z - 6 }, him, eye) && !screens({ x: him.x + 9, z: him.z + 1 }, him, eye))
   assert.equal(ghostStep(0.3, LEFT, 10, undefined, LEFT), LEFT)
   assert.equal(ghostStep(0.3, LEFT, 10), 0.3)
+})
+test('from under the floor it looks at him and not where he was; elsewhere at the same point as ever', () => {
+  const s = { low: false }, dt = 1 / 30
+  let x = 0, focus = 0, aim = 0
+  const steps = (n) => { for (let i = 0; i < n; i++) (x += 9.5 * dt), leading(s, x, 0, dt), (focus += (x - focus) * (1 - Math.exp(-dt * LAG))), (aim = focus + s.vx * catchUp(s, dt)) }
+  leading(s, 0, 0, 0), steps(40)
+  assert.equal(aim, focus)
+  s.low = true
+  steps(20)
+  assert.ok(x - focus > 0.8 && Math.abs(x - aim) < 0.25, (x - aim).toFixed(2))
+  s.low = false
+  steps(40)
+  assert.equal(aim, focus)
 })
