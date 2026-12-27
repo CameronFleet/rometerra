@@ -5,6 +5,7 @@
 //  - which tree a vertex belongs to in the two spare bytes that leaves (setTree); landscape.js keeps the trees in a table.
 // getX/getY/getZ read the same values as before, so code that reads a packed mesh needs no change.
 import * as T from 'three'
+import { atOnce } from './turns.js'
 // A flat list of xyz floats as bytes with one spare after each triple. Interleaved buffers give the 4-byte stride.
 export function bytes(array, signed) {
   const n = array.length / 3,
@@ -56,7 +57,8 @@ export function packGeometry(g, min = MIN) {
   return g
 }
 // Whatever was built another way. Returns the megabytes saved. Small meshes (people, props, markers) are left alone: some are repainted later.
-export function packScene(root, min = MIN) {
+export const packScene = (root, min) => atOnce(packSteps(root, min))
+export function* packSteps(root, min = MIN) {
   const seen = new Map(), // attribute -> its packed twin (geometries may share one)
     big = new Set()
   root.traverse((o) => {
@@ -68,13 +70,15 @@ export function packScene(root, min = MIN) {
       if (plain(a)) seen.set(a, null)
     }
   })
-  for (const g of big)
+  for (const g of big) {
+    yield 'pause'
     for (const [name, signed] of parts) {
       const a = g.attributes[name]
       if (!seen.has(a)) continue
       if (!seen.get(a)) seen.set(a, bytes(a.array, signed))
       g.setAttribute(name, seen.get(a))
     }
+  }
   let saved = 0
   for (const [a, b] of seen) saved += a.array.byteLength - b.array.byteLength
   return saved / 1048576

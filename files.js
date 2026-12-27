@@ -143,12 +143,14 @@ for (const k of ['tools/street/plan/pompey.js', ...['theatre', 'portico', 'seats
 for (const k of ['tools/street/plan/ulpia.js', ...['shell', 'porches', 'column', 'court', 'hall', 'ends', 'library-greek', 'library-latin', 'shut', 'sunlight', 'shafts'].map((q) => 'great-ulpia-' + q + '.js')]) publicFiles.add(k)
 for (const k of ['tools/street/plan/constantine.js', ...['outside', 'panels'].map((q) => 'great-arch-constantine-' + q + '.js')]) publicFiles.add(k)
 publicFiles.add('ready.js') // shaders made ready before they are wanted
+publicFiles.add('first-look.js') // the first picture, in portions
 publicFiles.add('corners.js') // 22 Dec: the bigger map's paving with shared corners
 publicFiles.add('loose.js') // 24 Dec: its loose triangles, in pieces used again
 publicFiles.add('thrift.js') // 22 Dec: what the city holds in memory, and for how long
 publicFiles.add('stats-panel.js') // ?stats=1: a readout for a test on a real phone; fetched only then
 publicFiles.add('sunrise.js') // sunrise over Rome while it loads; build.js puts its pictures into it (assets/loading/, made by tools/dawn/ on the branch loading)
 for (const m of ['night', 'dawn']) for (const k of 'RAHEBCD') publicFiles.add(`assets/loading/wide/${m}-${k}.webp`) // the same pictures for a wide window
+publicFiles.add('ground-cells.js') // the bigger city's ground, written down by build.js
 publicFiles.add('turns.js') // the city built in steps, so that the title goes on moving
 publicFiles.add('quest-pill.js') // the followed quest's line over the bottom bar
 publicFiles.add('contract.js') // whether he chose the public contract

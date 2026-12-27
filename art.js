@@ -1,7 +1,7 @@
 import { atOnce } from './turns.js'
 import { sight } from './detail.js'
 import { city as metre, plain, SCALE } from './extent.js'
-import { shareShapes } from './thrift.js'
+import { shareSteps } from './thrift.js'
 import { horse } from './horse-model.js'
 import { obelisk } from './campus.js'
 import {groundMatrix} from './roads.js'
@@ -3731,7 +3731,7 @@ function* build(scene) {
   yield
   const life = yield* streetLife(scene, lanes)
   yield
-  shareShapes(scene) // thrift.js
+  yield* shareSteps(scene) // thrift.js
   return { cut, actors, picks, watch, life }
 }
 // Residents share articulated models. Each visible limb goes into a single
@@ -4066,6 +4066,8 @@ function* streetLife(scene, lanes) {
     birds.push({ g, wings })
   }
   yield
+  // The street's own kinds, near and far: six milliseconds each, and several of them at once where a crowd comes in sight.
+  if (PLAN && lively && globalThis.location) for (const k of new Set(lively.sequence.map((w) => w.kind))) for (const away of [false, true]) lively.kindOf(k, away)?.ready(), yield 'pause'
   const vapour = new T.SpriteMaterial({
     map: shade,
     transparent: true,

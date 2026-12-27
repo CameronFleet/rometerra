@@ -7,6 +7,7 @@ import { LIVE } from './extent.js'
 import { fromSteps, toSteps } from './stream-steps.js'
 import { greatBuildings } from './tools/great-count.js'
 import { loadList } from './tools/load-list.js'
+import { groundFile } from './tools/ground-file.js'
 
 // dist/ holds the page and the few files with fixed names, and everything else in b/<build>/, so that a page can only
 // ever load the files it was built with. The build's name comes from what is in it: the same files, the same name.
@@ -53,6 +54,7 @@ if (live === 2) {
   if (index.for !== want) throw Error(`The buildings were baked for "${index.for}", this is "${want}". Run: ROME_MAP=2 node tools/stream-bake.js`)
   const names = ['far.bin', ...new Set(index.pieces.map((p) => p.url.split('/').pop()))].sort(), there = new Set(await readdir('stream-baked'))
   for (const f of names) if (!there.has(f)) throw Error('stream-baked/' + f + ' is missing: bake again')
+  if (LIVE === 2) files.set('ground-cells.js', Buffer.from(await groundFile(files.get('ground-cells.js').toString())))
   // Squeezed here and unpacked by the page (stream-baked.js): the server sends .bin files as they are.
   files.set('stream-baked/index.json', Buffer.from(JSON.stringify({ ...index, gzip: true, steps: true })))
   // The corner numbers go as steps, which makes about half the size. Undone here again: every byte must be as it was baked.
