@@ -54,7 +54,13 @@ test('it looks over a garden from afar and under its floor close to the wall, an
   for (let at = 0.5, was = true; at < 18; at += 0.1) { const { low } = look(s, at); if (low !== was) there.push(at), (was = low) }
   assert.equal(there.length, 2, there.join())
   assert.ok(there[1] > there[0] + 0.8, there.join())
-  for (let at = there[0] + 0.2; at < 18; at += 0.5) { const q = look({}, at); assert.ok(q.whole <= STEEP && q.head <= STEEP + 1e-9, 'never steeper than that') }
+  for (let at = there[0] + 0.2; at < 18; at += 0.1) {
+    const q = look({}, at)
+    assert.ok(q.whole <= Math.tan(1) && q.head <= STEEP + 1e-9, 'never steeper than that')
+    // 48,-976 at Lucullus' garden: 6 to 7.5 m from the wall the railing cut him off below the hair.
+    // (It looks every 0.6 m along its line, so the railing may still come up to his belt, no higher.)
+    assert.ok(8.95 - q.whole * at < 0.95, at.toFixed(1) + ' m from the wall the railing hides his body')
+  }
 })
 test('over steep ground the lens comes nearer along its own line and no higher than a third over its usual height', () => {
   const o = { x: 3, y: 5, z: -2 }, eye = { x: 12, y: 47, z: 8 }, was = { ...eye }
