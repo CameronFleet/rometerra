@@ -13,7 +13,7 @@ import { toWorld, toLocal } from './streetplan.js'
 import { elevation } from './geography.js'
 import { PLAN } from './city-plan.js'
 import { Squares } from './squares.js'
-import { sight } from './detail.js'
+import { atGate, sight } from './detail.js'
 import { furnish, strip } from './room-kit.js'
 const flat = { visible: true } // these stand on their own shading: no soft spot under them
 const [KEEPERS, KEPT] = PLAN ? [10, 95] : [4, 34] // shopkeepers seen from the street at a time, and how far off (metres)
@@ -259,7 +259,7 @@ export function updateHouses(camera, now, dt, lamp, inside, still, haze = 400) {
   if (!town) return
   // The near versions are sent for in the game's first frames, and again if that failed.
   if (town.wants()) (waiting = null)
-  waiting ??= setTimeout(() =>
+  if (!atGate()) waiting ??= setTimeout(() =>
     oneByOne(() => fetchNear()
       .then((m) => {
         const packed = m.take()

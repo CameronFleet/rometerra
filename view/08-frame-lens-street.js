@@ -210,7 +210,18 @@
       scene.fog.near += Math.max(0, sight.airNear - scene.fog.near) * airing
       scene.fog.far += Math.max(0, sight.airFar - scene.fog.far) * airing
     }
-    const depth = sight.depth && !airing ? sight.depth : Math.max(sight.depth, scene.fog.far + 20)
+    if (localTiles && !region) {
+      const available = Math.max(54, (stream?.laid.clear ?? Infinity) - 8)
+      // The borrowed camera can still be far back in the hall. Keep the haze
+      // relative to the arch while the camera glides across it in either direction.
+      const lens = entryGate && globalThis.verse.view
+      const offset = lens?.k ? Math.max(0, -lens.m[14] - dist) * lens.k : 0
+      const target = atGate() ? 54 : horizon[sight.draw]
+      skyDistance = Math.min(available, openSky(skyDistance, target, dt))
+      scene.fog.near = dist + offset + Math.min(sight.clear, skyDistance * 0.26)
+      scene.fog.far = dist + offset + skyDistance
+    }
+    const depth = localTiles && !region ? scene.fog.far + 20 : sight.depth && !airing ? sight.depth : Math.max(sight.depth, scene.fog.far + 20)
     if (Math.abs(camera.far - depth) > 0.5) (camera.far = depth), camera.updateProjectionMatrix()
     if (!region) for (const [i, b] of fleet.entries()) {
       b.visible = i !== 2 || !!state.choice

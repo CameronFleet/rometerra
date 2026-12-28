@@ -116,7 +116,7 @@ function layout() {
   document.body.style.setProperty('--vw', innerWidth + 'px')
 }
 layout()
-const p = { x: s.x, z: s.z }
+const startAt = entryGate || s, p = { x: startAt.x, z: startAt.z }
 const counter = document.createElement('button')
 counter.id = 'counter'
 counter.dataset.act = 'buy'
@@ -166,9 +166,9 @@ try {
   if (PLAN) await inTurns(mapSteps())
   await inTurns(hearthSteps()), await inTurns(ink2Steps())
   seal()
-  if (!walkable(Math.round(p.x), Math.round(p.z))) Object.assign(p, nearest(p)) // the view adds a few walls of its own (old gates)
+  if (!entryGate && !walkable(Math.round(p.x), Math.round(p.z))) Object.assign(p, nearest(p)) // the view adds a few walls of its own (old gates)
   // Saved in a great building's room, which has yet to be fetched: he waits on the step, and is back in as soon as it is there.
-  const outside = doorstep(p)
+  const outside = !entryGate && doorstep(p)
   if (outside) {
     const from = { x: p.x, z: p.z }, out = nearest(outside)
     Object.assign(p, out)
@@ -185,7 +185,7 @@ if (!regionOf(p)) await inTurns(view.settle(p)) // the ground in sight, as part 
 if (stats) stats.mark('ground in sight')
 if (PLAN && !regionOf(p)) await inTurns(view.ready(p)), await view.shadersBuilt()
 if (stats) stats.mark('first picture made ready')
-setTimeout(() => view.plant(), Number(new URLSearchParams(location.search).get('plant') || 2500))
+if (!atGate()) setTimeout(() => view.plant(), Number(new URLSearchParams(location.search).get('plant') || 2500))
 // Round 13: other players (presence and chat only; saves stay here). Offline, nothing changes.
 const mp = multiplayer({ s, p, view, notify: (m) => notify(m), defer: fn => notices.defer(fn) })
 // The quest-complete line, level-ups, storyline cards and street names take turns; a story card or an

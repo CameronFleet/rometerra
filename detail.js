@@ -81,6 +81,17 @@ export function net(above, { store, page = globalThis.document, frame = globalTh
 }
 export const trial = net(() => sight.draw > MIDDLE || sight.quality > MIDDLE)
 const first = remembered()
+import { MAP } from './extent.js'
+// The standalone game starts at the save. Only an embedded approach starts at the arch.
+export const localTiles = MAP.version === 2 && (handheld() || globalThis.navigator?.maxTouchPoints > 0)
+export const entryGate = localTiles && globalThis.verse?.mouth
+export const atGate = () => !!entryGate && globalThis.verse.mode === 'held'
+export const horizon = [110, 130, 150, 165, 180]
+export function openSky(previous, target, dt) {
+  // Limit the visual change after a slow frame, but never reveal unbuilt ground.
+  const step = Math.min(0.05, Math.max(0, dt))
+  return Math.min(target, previous + (target - previous) * (1 - Math.exp(-1.65 * step)))
+}
 // Smaller, because the page died while Rome was loading (lean.js): never above SMALL. ?lean=1, for a test.
 export const lean = globalThis.document ? begin() : { small: false, why: '', second() {}, drop() {} }
 if (new URLSearchParams(globalThis.location?.search || '').get('lean') === '1') Object.assign(lean, { small: true, why: 'asked for' })

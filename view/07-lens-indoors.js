@@ -136,6 +136,7 @@
   }
   // Is he on this great building's own ground?
   const isIn = (o, p) => greatAt(p.x, p.z) === o || (([u, v]) => Math.abs(u) < (o.w / 2) * o.scale && Math.abs(v - (o.mid || 0)) < (o.d / 2) * o.scale)(onLot(o, p.x, p.z))
+  let skyDistance = atGate() ? 54 : horizon[sight.draw]
   let airing = 0 // how far the haze is drawn back (0 to 1)
   let climb = 0 // how far the eye is lifted over the ground between it and him, on the bigger map
   const FIGHT_PITCH = 0.82 // a quest fight's camera, in radians above the ground

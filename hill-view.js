@@ -3,7 +3,7 @@
 // comes before Lucius fades by itself, as a house does (view.js). The near versions are fetched once the game is running.
 import { modelOf, oneByOne } from './packed.js'
 import * as T from 'three'
-import { sight } from './detail.js'
+import { atGate, sight } from './detail.js'
 import { PLAN } from './city-plan.js'
 import { plan, take } from './models/hills-far.js'
 import { room } from './town-mesh.js'
@@ -131,7 +131,7 @@ export function updateHills(camera, now, dt, lamp, still, haze = 400) {
   updateKits(camera, now, dt, lamp, still, haze)
   if (!town) return
   if (town.wants()) (waiting = null)
-  waiting ??= setTimeout(() =>
+  if (!atGate()) waiting ??= setTimeout(() =>
     oneByOne(() => modelOf('./hills-near.js')
       .then((m) => {
         const packed = m.take()

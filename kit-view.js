@@ -18,7 +18,7 @@
 //     name, mark: what a tap on it means (view.js pick), small: 2 takes its near version at half the distance }
 // or a thing in the batch's own form, true heights, as in hill-view.js: { x, y, z, r, small, parts, tint, box }.
 import { piecesOf, oneByOne } from './packed.js'
-import { sight } from './detail.js'
+import { localTiles, atGate, sight } from './detail.js'
 import * as T from 'three'
 import { PLAN } from './city-plan.js'
 import { elevation } from './geography.js'
@@ -172,10 +172,10 @@ export function* buildKits(scene, cut, picks) {
 // The middle and near versions, only of what stands about him: that is a quarter of them all. Looked at again whenever he has gone
 // GONE metres: is all here that stands within SOON of where it would be drawn so fine? If not, all within AHEAD of it is sent for,
 // so that a gate is here long before he can see that it was plain. What he has left behind stays for BEHIND more.
-const SOON = 110, AHEAD = 220, BEHIND = 40, GONE = 20
+const SOON = localTiles ? 22 : 110, AHEAD = localTiles ? 48 : 220, BEHIND = 40, GONE = 20
 let here = null, looked = null // the pieces that are here, { mid, near }; where that was last looked at
 function about(x, z, more) {
-  const mid = MID * 1.2 * sight.full + more, near = (town.near.reach * sight.full) / 0.88 + more, want = { mid: new Set(), near: new Set() }
+  const mid = Math.min(localTiles ? 154 : Infinity, MID * 1.2 * sight.full) + more, near = Math.min(localTiles ? 95 : Infinity, (town.near.reach * sight.full) / 0.88) + more, want = { mid: new Set(), near: new Set() }
   for (const o of town.squares.near(x, z, mid + 60, 'about' + more)) {
     const away = (Math.hypot(o.x - x, o.z - z) - o.r * 0.7) * (o.small || 1) // (as town-batch.js choose has it)
     if (away < mid) for (const p of o.parts) want.mid.add(p.k)
@@ -214,7 +214,7 @@ function look({ x, z }) {
 export function updateKits(camera, now, dt, lamp, still, haze = 400) {
   if (!town) return
   town.wants()
-  look(camera.position)
+  if (!atGate()) look(camera.position)
   town.out = Math.min(haze, sight.out)
   for (const o of town.squares.near(camera.position.x, camera.position.z, 120, 'close')) if (o.entry) o.faded = (o.entry.ghost ?? 1) < 0.999
   town.behind = hiddenFrom(camera.position)

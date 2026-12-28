@@ -11,7 +11,7 @@ import { far } from './models/great-far.js'
 import { Stone, four, haloMap, LAMP } from './landmark-view.js'
 import { crowd } from './tools/street/kit/crowd.js'
 import { crowdMood } from './crowd-mood.js'
-import { sight } from './detail.js'
+import { localTiles, atGate, sight } from './detail.js'
 import { partsOf } from './packed.js'
 export { partsOf }
 const files = {
@@ -416,7 +416,8 @@ const OUTSIDE = +new URLSearchParams(globalThis.location?.search || '').get('out
 const offing = (o) => OUTSIDE || sight.full * Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))
 const deepIn = (o, p) => Math.min(o.w / 2 - Math.abs(uAt(o, p.x, p.z)), o.d / 2 - Math.abs(vAt(o, p.x, p.z) - o.mid)) // metres from the edge of its plot
 const outdoor = (o) => o.arch || o.airy // (nothing to be shut in: from its porch he sees the whole square, and it takes no other building's turn)
-const from = (o, k) => (o.inners.includes(k) || o.fine?.includes(k) ? o.draw[k] : Math.max(o.draw[k], offing(o)))
+const originalFrom = (o, k) => (o.inners.includes(k) || o.fine?.includes(k) ? o.draw[k] : Math.max(o.draw[k], offing(o)))
+const from = (o, k) => localTiles ? Math.min(originalFrom(o, k), atGate() ? 20 : 120) : originalFrom(o, k)
 const stay = (o, k) => (o.inners.includes(k) ? 0.25 * from(o, k) : Math.max(22, 0.25 * from(o, k))) // so much farther off it still stands in full: more than his steps to and fro and the camera's swing
 // (What a building is drawn in never changes: its lists are made once, not for every building in every frame.)
 const kept = new Map()
@@ -479,7 +480,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
   for (const q of order) if (q.gave) q.close || Math.hypot(eye.x - q.gave[0], eye.z - q.gave[1]) > YIELD ? (q.gave = null) : (q.lacks = NONE)
   let room = makeRoom(order, eye)
   for (const q of order) {
-    if (opening && q.ahead) for (const k of listsOf(q.o).all) if (q.lacks.includes(k) && !q.asked[k] && q.away < from(q.o, k) && (q.close || (!q.gives && room >= sizeOf(q, k)))) (room -= sizeOf(q, k)), fetchPiece(q, k)
+    if (!atGate() && opening && q.ahead) for (const k of listsOf(q.o).all) if (q.lacks.includes(k) && !q.asked[k] && q.away < from(q.o, k) && (q.close || (!q.gives && room >= sizeOf(q, k)))) (room -= sizeOf(q, k)), fetchPiece(q, k)
     const { o } = q, sun = o.plan.inside.sun, reach = farthest(o)
     if (q.rank > reach + o.sooner + 60 && Object.keys(q.asked).length) release(q)
     // (brief: a house's rooms go again as soon as he has left it well behind, not only when two others are nearer.)
@@ -488,7 +489,7 @@ export function updateGreats(eye, p, dt, lamp = 0, still = false, lens = null, o
     const hu = p ? uAt(o, p.x, p.z) : 0, hv = p ? vAt(o, p.x, p.z) : 0, sees = (name) => !o.sees || !p || o.sees(name, hu, hv, q.his < 1 ? floorAt(o, hu, hv) : 0)
     // Outside and doors first, then the room and its sunlight; one piece at a time.
     // (Whichever he may be about to enter gets its rooms however much the others' outsides hold: its doors stay shut until they are here, and he would wait there for good.)
-    if ((!opening || (rooms.has(q) && greatsReady())) && !jobs.length && Object.keys(q.asked).every((k) => q.near[k]) && (q.close || (!q.gives && !q.gave && room > 0 && room >= lacking(q)))) {
+    if (!atGate() && (!opening || (rooms.has(q) && greatsReady())) && !jobs.length && Object.keys(q.asked).every((k) => q.near[k]) && (q.close || (!q.gives && !q.gave && room > 0 && room >= lacking(q)))) {
       const next = [
         ...Object.keys(o.draw).filter((k) => !o.inners.includes(k)).map((k) => [k, q.away < from(o, k) + o.sooner || q.his < 20]),
         ...(o.arch ? [] : Object.keys(doors)).map((k) => [k, rooms.has(q) && q.rank < inner]),

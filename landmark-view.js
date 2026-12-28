@@ -7,7 +7,7 @@ import * as T from 'three'
 import { landmarks, inside, boxes, SHADE, GLOW } from './landmarks.js'
 import { far } from './models/landmark-far.js'
 import { posts } from './boom.js'
-import { sight, brim } from './detail.js'
+import { localTiles, atGate, sight, brim } from './detail.js'
 const fetchers = {
   portunus: () => modelOf('./landmark-near-portunus.js', 'model'),
   hercules: () => modelOf('./landmark-near-round.js', 'model'),
@@ -282,7 +282,7 @@ export function updateLandmarks(eye, dt, lamp = 0, still = false) {
     const [u, v] = inside(o, eye.x, eye.z)
     const away = Math.hypot(Math.max(0, Math.abs(u) - o.w / 2) * o.scale, Math.max(0, Math.abs(v) - o.d / 2) * o.scale, Math.max(0, eye.y - (o.base ?? 0) - o.h * o.scale))
     // Sent for well before it is wanted, one at a time, never before the game's first frames (this runs in them).
-    if (!q.asked && !busy && away < near + 70) {
+    if (!atGate() && !q.asked && !busy && away < (localTiles ? 105 : near + 70)) {
       q.asked = busy = true
       setTimeout(() =>
         fetchers[o.id]()

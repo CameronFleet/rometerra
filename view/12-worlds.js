@@ -8,6 +8,13 @@
   function reachOut() {
     for (const q of layings) {
       const l = q[0], k = l === groundLaying ? 'ground' : 'paving'
+      if (localTiles) {
+        const ground = l === groundLaying
+        q[1] = horizon[sight.draw] + (ground ? 58 : 14)
+        l.load = q[1] + 54
+        l.gone = l.load + 40
+        continue
+      }
       q[1] = sight[k]
       l.load = k === 'paving' ? option('pave', option('light', 0) ? 250 : sight.pavingLoad) : sight.groundLoad
       l.gone = sight[k + 'Gone']

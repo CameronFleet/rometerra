@@ -132,7 +132,7 @@
   rome.add(drops)
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0)
-  const focus = new T.Vector3(state.x, 1.92, state.z)
+  const focus = new T.Vector3(entryGate?.x ?? state.x, 1.92, entryGate?.z ?? state.z)
   let narrow = 0, // and how far the one between two banks is
     narrowOff = false,
     behind = 0, // how far the higher, closer camera behind a great building is in (0 to 1)

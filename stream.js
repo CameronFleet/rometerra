@@ -9,7 +9,7 @@ import { elevation, contour } from './geography.js'
 import { planSign, option, SIZE, areaAt } from './stream-plan.js'
 import { CORNERS, ENTRIES } from './stream-make.js'
 import { reveal, drain, bring } from './laying.js'
-import { sight } from './detail.js'
+import { localTiles, atGate, sight } from './detail.js'
 import { pieces, layout, settle, freeFar, nearOf } from './stream-baked.js'
 const PAGE = 16 * CORNERS + 4 * ENTRIES
 const KB = 1024
@@ -302,6 +302,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   const setPage = (mesh, page, made) => (place.makeScale(...made.unit.map((u) => u * 32767)).setPosition(...made.mid), mesh.setMatrixAt(page, place), mesh.setVisibleAt(page, false))
   function receive(m) {
     if (m.wrong) return (stage = 'wrong plan'), console.error('stream: no yards, trees or paths will be drawn: ' + m.wrong)
+    if (m.ready && localTiles) { stage = 'ready'; tick = 0; ready(); return }
     if (m.ready) return (stage = 'far'), ask({ far: true })
     if (m.far) {
       stats.farMs = m.ms
@@ -458,6 +459,8 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     h.held = null
   }
   const plain = { ...knobs }
+  if (localTiles) Object.assign(plain, { pages: 64, shelf: 12 * 1048576, near: 132, away: 172, hallNear: 96, hallAway: 135 })
+  if (localTiles) knobs.change = 0.85
   let shelf = new Shelf(gl, knobs.shelf), tuned = -1
   // A building changes over: both versions are drawn for a moment, in opposite halves of the dots.
   function begin(h, g) {
@@ -515,6 +518,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
   function rebuild() {
     stats.rebuilds++
     queue.length = 0
+    for (const q of laid.held.keys()) q.pending = null
     for (const a of areas) (a.turn++), Object.assign(a, { state: 'far', pages: [], farPages: [], mesh: null, made: null, mix: 0, nearOn: undefined, farOn: undefined })
     for (const h of halls) dropHall(h, true)
     shelf.clear()
@@ -525,7 +529,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     pool()
     live = true
     gone = false
-    if (stage === 'ready' || stage === 'far') (stage = 'far'), ask({ far: true })
+    if (!localTiles && (stage === 'ready' || stage === 'far')) (stage = 'far'), ask({ far: true })
   }
   const canvas = renderer.domElement
   canvas.addEventListener('webglcontextlost', () => ((gone = true), (live = false), (queue.length = 0)))
@@ -564,19 +568,22 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     laid.peak = Math.max(laid.peak, (laid.bytes += bytes))
   }
   function lay(p, end) {
+    laid.clear = Infinity
     const lead = { x: p.x + last.vx * 3, z: p.z + last.vz * 3 }
     let best = null
     for (const [l, sight] of layings) {
       for (const q of l.squares) {
         const here = l.away(q, p)
+        if (localTiles && (!l.made.has(q.key) || q.pending)) laid.clear = Math.min(laid.clear, here)
         if (l.made.has(q.key)) {
           // (Kept as long as laying.js likes, so pacing about lays nothing twice; sooner only when a lot is held.)
-          if (here <= (laid.bytes > knobs.laid ? l.load + 80 : l.gone)) continue
+          if (here <= (laid.bytes > knobs.laid ? l.load + (localTiles ? 20 : 80) : l.gone)) continue
           l.drop(q.key)
           l.made.delete(q.key)
           laid.bytes -= laid.held.get(q) || 0
           laid.held.delete(q)
-        } else if (here < l.load && l.now?.q !== q) {
+          q.pending = null
+        } else if (here < (atGate() ? 0.01 : l.load) && l.now?.q !== q) {
           const d = Math.min(here, l.away(q, lead)) - sight
           if (!best || d < best.d) best = { d, l, q }
         }
@@ -593,13 +600,18 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
       work.now = null
       keep(work, q, r.value)
       laid.shown = Math.min(laid.shown, work.away(q, p)) // how near anything was when it came into sight
-      for (const m of r.value.meshes) queue.unshift({ run: () => (m.parent ? (reveal(m), weigh(m)) : 0) })
+      const batch = { left: r.value.meshes.length }
+      if (localTiles && batch.left) q.pending = batch
+      for (const m of r.value.meshes) queue.unshift({ run: () => {
+        if (q.pending === batch && !--batch.left) q.pending = null
+        return m.parent ? (reveal(m), weigh(m)) : 0
+      } })
       work = null
     }
   }
   // After a trip (or at the start) what is in sight must be there: at once, or a little at a time behind a curtain.
   function* arriving(p) {
-    for (const [l, sight] of layings) yield* bring(l, p, sight, (q, r) => keep(l, q, r))
+    for (const [l, sight] of layings) yield* bring(l, p, atGate() ? 0.01 : sight, (q, r) => keep(l, q, r))
   }
   function arrive(p) {
     const t = performance.now()
@@ -637,14 +649,15 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     // The ring leans the way he is going; he himself is always well inside it.
     const speed = Math.hypot(last.vx, last.vz), k = speed > 1 ? (knobs.lead * Math.min(1, speed / 12)) / speed : 0
     const x = p.x + last.vx * k, z = p.z + last.vz * k, away = (o, f) => Math.min(f(o, p.x, p.z), f(o, x, z))
+    const gate = atGate()
     const want = []
     for (const a of areas) {
       a.d = away(a, gap)
       if (a.d > knobs.away && a.state !== 'far' && a.state !== 'out') {
         if (a.state === 'in' && a.pages.length) (a.state = 'out')
         else drop(a)
-      } else if (a.d < knobs.near && a.state === 'out') a.state = 'in'
-      else if (a.d < knobs.near && (a.state === 'far' || a.state === 'waiting')) want.push(a)
+      } else if (a.d < (gate ? 0.01 : knobs.near) && a.state === 'out') a.state = 'in'
+      else if (a.d < (gate ? 0.01 : knobs.near) && (a.state === 'far' || a.state === 'waiting')) want.push(a)
     }
     want.sort((a, b) => a.d - b.d)
     for (const a of want)
@@ -654,13 +667,14 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     for (const h of halls) {
       h.d = away(h, gapBox)
       if (h.d > knobs.hallAway && ['in', 'asked', 'sending'].includes(h.state)) dropHall(h)
-      else if (h.d < knobs.hallNear && h.state === 'far' && !(h.again > performance.now()) ) next.push(h)
+      else if (!gate && h.d < knobs.hallNear && h.state === 'far' && !(h.again > performance.now()) ) next.push(h)
     }
     next.sort((a, b) => a.d - b.d)
     for (const h of next) if (fetching < 4 && queue.length < 60) fetchHall(h)
   }
   function update(p, cam, dt, still = false) {
     if (gone || !root.parent) return
+    if (localTiles && globalThis.verse && !hired && !atGate()) hire()
     if (!live) rebuild()
     const start = performance.now()
     shelf.frame++
@@ -681,7 +695,7 @@ export function createStream({ root, renderer, camera, scene, watch, material, c
     stats.bytes += sent
     // Dissolves, and what is in sight.
     frustum.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
-    const step = still ? 1 : dt / knobs.change
+    const step = still ? 1 : (localTiles ? Math.min(dt, 0.05) : dt) / knobs.change
     for (const a of areas) {
       const seen = frustum.intersectsSphere(a.ball)
       if (a.grown > 0 && a.grown < 1) {
