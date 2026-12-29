@@ -1,22 +1,24 @@
 # Rometerra
 
-A browser RPG set in a reimagined ancient Rome, built with JavaScript and Three.js.
+[Explore the 3D catalogue](https://cameronfleet.github.io/rometerra/) · [Play locally](#play-locally) · [Player guide](PLAYING.md) · [Contribute](CONTRIBUTING.md)
 
-It’s January 49 BC. Caesar has crossed the Rubicon and two rival gangs are collecting tolls in the streets. As Lucius, a courier, you have a list of households to warn. Take the long way through the city and you can investigate a grain shortage, train in the arena or join a chariot race.
+It’s January 49 BC. Caesar has crossed the Rubicon, and two rival gangs are collecting tolls in the streets of Rome. You’re Lucius, a courier with a list of households to warn. Take a detour and you might uncover a grain shortage, train in the arena or join a chariot race.
 
-[Explore the Rometerra catalogue](https://cameronfleet.github.io/rometerra/) · [Player guide](PLAYING.md) · [Code map](docs/CODE-MAP.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[![The Colosseum in Rometerra, with its striped awning and three tiers of arches](screenshots/catalogue-colosseum.jpg)](https://cameronfleet.github.io/rometerra/model.html#colosseum)
 
-<img src="screenshots/opening-title.png" width="30%" alt="Rome at the start of the campaign"> <img src="screenshots/phone-hit.png" width="30%" alt="A street encounter"> <img src="screenshots/phone-caldarium.png" width="30%" alt="The hot room of a Roman bathhouse">
+## A short tour of Rome
 
-## Explore the city
+[Open the Colosseum](https://cameronfleet.github.io/rometerra/model.html#colosseum) and drag to turn it. Choose **Go inside** to step onto the sand, then **Notes** to read about the building. The [catalogue](https://cameronfleet.github.io/rometerra/) runs in your browser with no installation.
 
-[Browse the catalogue on GitHub Pages](https://cameronfleet.github.io/rometerra/) to inspect 3D models, meet the people of Rome and search animations, quests and places. Try searching for the Colosseum to see how it was built.
+[![Lucius, Flavia, Titus, Nysa and Gaius in the character catalogue](screenshots/catalogue-people.jpg)](https://cameronfleet.github.io/rometerra/#people)
 
-The catalogue is also available on [Tiro](https://tirothepa.com/scratch/rometerra/). GitHub Pages serves the static files from the [gh-pages branch](https://github.com/CameronFleet/rometerra/tree/gh-pages).
+[Meet the neighbours](https://cameronfleet.github.io/rometerra/#people), from Flavia the copyist to Nysa the ferry keeper. You can also [watch the animations](https://cameronfleet.github.io/rometerra/#animations), [browse the quests](https://cameronfleet.github.io/rometerra/#quests) or [find a place](https://cameronfleet.github.io/rometerra/#places).
+
+The catalogue is also [available on Tiro](https://tirothepa.com/scratch/rometerra/). Its files live on the [gh-pages branch](https://github.com/CameronFleet/rometerra/tree/gh-pages).
 
 ## Play locally
 
-Install Git and Node.js 22 or later with npm. From a terminal, run
+Rometerra is a browser RPG built with JavaScript and Three.js. Install Git and Node.js 22 or later with npm. From a terminal, run
 
 ```sh
 git clone https://github.com/CameronFleet/rometerra.git
@@ -28,6 +30,8 @@ npm start
 Open [localhost on port 4173](http://127.0.0.1:4173/). Choose **Begin**, then **Go** to find Flavia. Tap or click the ground to move, drag to turn the camera and select a person to talk. The single-player campaign runs locally. Shared encounters and chat require a separate multiplayer service.
 
 To play on a phone, stop the server and run `npm run phone` on a trusted Wi-Fi network. Scan the QR code from a device on the same network. Your browser saves progress for each site address separately. Use **Settings → Backup to file** before switching devices or addresses.
+
+<img src="screenshots/opening-title.png" width="30%" alt="Rome at the start of the campaign"> <img src="screenshots/phone-hit.png" width="30%" alt="A street encounter"> <img src="screenshots/phone-caldarium.png" width="30%" alt="The hot room of a Roman bathhouse">
 
 ## Build a static site
 
