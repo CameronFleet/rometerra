@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { webkit, devices } from 'playwright'
 process.env.PORT = '0'
 const out = process.argv[2]
-const { fresh, saveKey } = await import('../game.js')
+const { fresh, saveKey } = await import('../src/game/game.js')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
 const s = Object.assign(fresh(), { tips: 31, graduate: true, calendar: 7 })

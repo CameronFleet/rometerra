@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Squares } from '../squares.js'
+import { Squares } from '../src/city/squares.js'
 test('a square lookup never misses anything within reach, however the middle moves', () => {
   const all = Array.from({ length: 3000 }, (_, i) => ({ x: ((i * 7919) % 3400) - 1700, z: ((i * 104729) % 2700) - 1400 }))
   const s = new Squares(all)

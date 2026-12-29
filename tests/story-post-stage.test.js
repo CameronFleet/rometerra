@@ -20,7 +20,7 @@ test('the stage supplies the map 2 data before evaluating its modules', async ()
 })
 
 test('rounded screen taps lose, retry, dodge and reach the meal on both layouts', async () => {
-  const { seeded } = await import('../foes.js')
+  const { seeded } = await import('../src/arena/foes.js')
   const { theatre, stageHit, sidestep } = await import('../stories/post/stage.js')
   const { preview } = await import('../stories/post/stage.js')
   const { Vector3 } = await import('three')

@@ -1,4 +1,4 @@
-import { sites, venues } from '../../world.js'
+import { sites, venues } from '../../src/city/world.js'
 import { actions as route, exit, access } from './rules.js'
 import { convert } from './convert.js'
 import { approach } from './thresholds.js'

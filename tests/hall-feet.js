@@ -14,7 +14,7 @@ let seed = 1
 Math.random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
 const T = await import('three')
 const { city } = await import('../art.js')
-const { great, without, within, floorAt } = await import('../great.js')
+const { great, without, within, floorAt } = await import('../src/landmarks/great.js')
 const root = new T.Group(), { life } = city(root), o = great.ulpia, p = without(o, 0, -3)
 const feet = []
 const m = new T.Matrix4(), at = new T.Vector3(), size = new T.Vector3(), turn = new T.Quaternion(), box = new T.Box3(), low = new Map()

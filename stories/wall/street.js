@@ -1,7 +1,7 @@
 // A Name on the Wall in the real city (stories/street.js plays it), at the Ludus Magnus and the Colosseum. Everything Cameron may want
 // changed about it is here: who stands where, what they say, what there is to do. The steps, the pay and the saves are in rules.js and
 // story.js and stay as they are. The lesson and the bout on the sand are the story's real game (fights/sand.js).
-import { animate } from '../../animation.js'
+import { animate } from '../../src/graphics/animation.js'
 import { box, disc, framing, gladiator, gold, group, hide, ivory, red, shield, teal } from './props.js'
 import { bill, ladder } from './letters.js'
 import { sand } from './fights/sand.js'

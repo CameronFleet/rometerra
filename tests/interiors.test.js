@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
-import { fresh, restore } from '../game.js'
-import { shops, sites, venues, walkable, route } from '../world.js'
-import { sightline, arrival, roomAt, roomName } from '../camera.js'
+import { fresh, restore } from '../src/game/game.js'
+import { shops, sites, venues, walkable, route } from '../src/city/world.js'
+import { sightline, arrival, roomAt, roomName } from '../src/graphics/camera.js'
 
 test('pre-masonry v2 courier beside a new basilica desk keeps the ledger and moves to usable floor', smaller, () => {
   const old = { ...fresh(), x: 53, z: -50, gold: 82, bag: { bread: 2 }, survey: ['colosseum'] }
@@ -55,8 +55,8 @@ test('lens clearance includes peripheral heads, passing carts and overhead views
 })
 
 test('combat spacing clears shield reach and respects the underlying paving', async () => {
-  const { separate } = await import('../animation.js')
-  const { turf } = await import('../world.js')
+  const { separate } = await import('../src/graphics/animation.js')
+  const { turf } = await import('../src/city/world.js')
   for (const e of turf) {
     for (const [dx, dz] of [
       [0, 0],

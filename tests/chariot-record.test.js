@@ -1,13 +1,13 @@
 // What a race pays, what the save remembers, and the quest's wiring.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh, restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
-import { settle, seen, purse, xpFor, paint, colourOf, levelOf, talkOf, races, starOf, ribbons, SLOWEST, QUICKEST, skipRace } from '../chariot-record.js'
+import { fresh, restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
+import { settle, seen, purse, xpFor, paint, colourOf, levelOf, talkOf, races, starOf, ribbons, SLOWEST, QUICKEST, skipRace } from '../src/racing/chariot-record.js'
 import { quests, racePlaces } from '../quests/races.js'
-import { busy, savedAt } from '../presence.js'
-import { nearest, route, walkable } from '../world.js'
-import { great, without } from '../great.js'
+import { busy, savedAt } from '../src/network/presence.js'
+import { nearest, route, walkable } from '../src/city/world.js'
+import { great, without } from '../src/landmarks/great.js'
 import { readFileSync } from 'node:fs'
 const run = (o) => ({ home: true, place: 2, time: 97.31, shaved: 1, laps: 2, share: 1, ...o })
 test('a better place pays more; staying out pays no purse', () => {
@@ -43,7 +43,7 @@ test('the rivals learn from his wins and ease after two losses or a last place, 
   s.games.race.pace = 400; s.games.race.lost = 'x'; assert.equal(levelOf(s), base); assert.equal(races(s).lost, undefined)
 })
 test('a practised hand settles near 55 wins in a hundred; a slow follower is last less than once in four; better races are better places', async () => {
-  const { run: race } = await import('./chariot-sim.js'), { practised, read450 } = await import('../chariot-bots.js')
+  const { run: race } = await import('./chariot-sim.js'), { practised, read450 } = await import('../src/racing/chariot-bots.js')
   const career = (make, from) => { const s = fresh(), all = []; for (let i = 0; i < 430; i++) { const o = race(from + i, make, { level: levelOf(s), star: starOf(s), you: 'white' }); settle(s, run({ place: o.place, home: o.home, time: o.time, ahead: o.margin || 0 }), true); if (i >= 30) all.push([o.time ?? 999, o.place, o.winner]) }
     all.sort((a, b) => a[0] - b[0]); const won = (l) => l.filter((o) => o[1] === 1).length / l.length, lost = (l) => { const n = {}, m = l.filter((o) => o[1] > 1); for (const o of m) n[o[2]] = (n[o[2]] || 0) + 1 / m.length; return n }; return { won: won(all), winners: lost(all), last: all.filter((o) => o[1] === 4).length / 400, quarters: [0, 1, 2, 3].map((i) => won(all.slice(i * 100, i * 100 + 100))), pace: seen(s).pace } }
   const able = career(practised, 5000), slow = career(read450, 9000)
@@ -72,7 +72,7 @@ test('Both Hands is a side quest with a word for every way the race can end', ()
 })
 test('an hour of nothing but races stays inside the rates (docs/PROGRESSION.md; economy.csv: Athletics)', async () => {
   // A practised hand, race after race; 20 s of gates, honours and card each time: nobody is quicker.
-  const { run } = await import('./chariot-sim.js'), { practised, read450 } = await import('../chariot-bots.js'), { LEVEL } = await import('../chariot.js'), { xpFor: xpAt } = await import('../xp.js')
+  const { run } = await import('./chariot-sim.js'), { practised, read450 } = await import('../src/racing/chariot-bots.js'), { LEVEL } = await import('../src/racing/chariot.js'), { xpFor: xpAt } = await import('../src/player/xp.js')
   for (const laps of [2]) for (const [name, make] of [['good', practised], ['reader', read450]]) for (const [lv, xpMax, dMax] of [[5, 2500, 80], [15, 4500, 200], [30, 7000, 250], [45, 10000, 250]]) {
     const s = fresh(); s.gold = 0
     s.games = { race: { races: 9, wins: 1, best: 5430, shaves: 0, pace: name === 'good' ? 19 : 0, lost: 0 } }; let t = 0, xp = 0, n = 0
@@ -101,11 +101,11 @@ test('a save made in a race puts him at the stables, one that takes its place ke
   busy.at = null; assert.equal(savedAt(p), p); savedAt(p, true); assert.equal(busy.at, null)
   const old = saved(track), [x, z] = old; assert.ok(walkable(x, z)); const way = route({ x, z }, door); assert.ok(way?.length); assert.ok(Math.hypot(way.at(-1).x - door.x, way.at(-1).z - door.z) < 3)
   // Every place main.js writes down goes through it, and the race sets it before he is moved and lets go of it once he is back.
-  const main = readFileSync(new URL('../main.js', import.meta.url), 'utf8'), race = readFileSync(new URL('../circus-race.js', import.meta.url), 'utf8')
+  const main = readFileSync(new URL('../main.js', import.meta.url), 'utf8'), race = readFileSync(new URL('../src/racing/circus-race.js', import.meta.url), 'utf8')
   assert.ok(!/wakeIn\.from : nearest\(p\)/.test(main)); assert.equal(main.match(/wakeIn\.from : nearest\(savedAt\(p/g).length, 2); assert.ok(race.indexOf('busy.at = { x: p.x') < race.indexOf('m.raceStage('))
 })
 test('the button in the Circus is there on the sand, in the seats and in the gates, and nowhere else', async () => {
-  const { inGreat } = await import('../great.js'), C = great.circus, A = great.colosseum
+  const { inGreat } = await import('../src/landmarks/great.js'), C = great.circus, A = great.colosseum
   if (!C) return
   const on = (o, u, v) => inGreat(o, without(o, u, v))
   for (const [u, v] of [[0, 14], [-20, -14], [0, 38], [120, -36], [-178, 0], [178, 0]]) assert.ok(on(C, u, v), `${u}, ${v}`)
@@ -118,7 +118,7 @@ test('begun from that button, the quest pays once: the two talks passed over pay
   for (const x of q.steps.slice(0, 2)) assert.ok(x.type === 'talk' && !x.grant && !x.keep && !x.flags && !x.reward, x.id)
 })
 test('the race stands among the errands once the First Day is over', async () => {
-  const { errands } = await import('../errands.js'), s = fresh(), at = { x: 0, z: 0 }
+  const { errands } = await import('../src/quests/errands.js'), s = fresh(), at = { x: 0, z: 0 }
   assert.ok(!errands(s, at).some((e) => e.id === 'race')); s.quests = { prologue: { at: 9, done: true } }; delete s.intro
   const e = errands(s, at).find((q) => q.id === 'race'); assert.equal(e.go, 'circus door'); assert.match(e.text, /Titus/)
   s.quests['both-hands'] = { at: 8, done: true }; assert.match(errands(s, at).find((q) => q.id === 'race').text, /Celsa/)

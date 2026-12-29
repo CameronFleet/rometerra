@@ -7,8 +7,8 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
-import { fresh, saveKey } from '../game.js'
-import { xpFor } from '../xp.js'
+import { fresh, saveKey } from '../src/game/game.js'
+import { xpFor } from '../src/player/xp.js'
 import { arenaPlay } from './arena-bot.js'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
@@ -207,7 +207,7 @@ try {
   // A save parked at a job spot opened the job's panel over the title's Continue (22 Dec): the offer waits for the game.
   if (!only || only.includes('jobspot')) {
     await import('../quests/index.js')
-    const { places } = await import('../registry.js')
+    const { places } = await import('../src/game/registry.js')
     const at = places['auction-spear']
     const s = save(at, 18)
     s.xp.Streetwise = xpFor(30)

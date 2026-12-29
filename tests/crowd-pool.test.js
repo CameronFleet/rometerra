@@ -1,7 +1,7 @@
 // People in the streets round the player on the bigger map (crowd-pool.js): enough of them, and none who comes or goes in sight.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { crowdPool, POOL, START, GONE, poolSize } from '../crowd-pool.js'
+import { crowdPool, POOL, START, GONE, poolSize } from '../src/people/crowd-pool.js'
 let seed = 5
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 // Two main streets that cross, 600 m each, one of them with a stretch where nobody can stand.

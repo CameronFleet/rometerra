@@ -6,8 +6,8 @@ process.env.ROME_MAP = '2'
 const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : /create.*Gradient/.test(k) ? () => ({ addColorStop() {} }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) })
 globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
 export async function solid(name, tall = 2.1) {
-  const T = await import('three'), { city, archSites } = await import('../art.js'), { objects, walkable } = await import('../world.js'), { shrines } = await import('../monuments.js'), { elevation } = await import('../geography.js'), { room } = await import('../town-mesh.js')
-  const table = await import(`../kit-${name}.js`), farFile = await import(`../models/kit-${name}-far.js`), near = (await import(`../models/kit-${name}-near.js`)).take(), far = farFile.take(), kit = room(farFile.plan)
+  const T = await import('three'), { city, archSites } = await import('../art.js'), { objects, walkable } = await import('../src/city/world.js'), { shrines } = await import('../src/landmarks/monuments.js'), { elevation } = await import('../src/map/geography.js'), { room } = await import('../src/buildings/town-mesh.js')
+  const table = await import(`../src/buildings/kit-${name}.js`), farFile = await import(`../models/kit-${name}-far.js`), near = (await import(`../models/kit-${name}-near.js`)).take(), far = farFile.take(), kit = room(farFile.plan)
   kit.fill('far', far.far), kit.fill('mid', near.mid), kit.fill('near', near.near)
   const out = city(new T.Scene()), ids = Object.keys(table.on), of = (id) => archSites.get(id) || objects.find((o) => o.kind === id) || shrines.find((o) => o.id === id)
   const places = table.places(ids.map((id) => { const o = of(id); return { id, x: o.x, z: o.z, yaw: o.yaw || 0 } })), spot = (o, x, z) => { const c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0); return [o.x + x * c + z * s, o.z - x * s + z * c] }
@@ -48,7 +48,7 @@ export async function solid(name, tall = 2.1) {
     }
   })
   test('its line switches it off', () => {
-    const say = execFileSync(process.execPath, ['--input-type=module', '-e', `const t = await import('./kit-${name}.js'); const was = Object.keys(t.on).map((id) => !!t.takes({ id })); for (const k in t.on) t.on[k] = false; console.log(was.every(Boolean), Object.keys(t.on).some((id) => t.takes({ id })))`], { cwd: new URL('..', import.meta.url), env: { ...process.env, ROME_MAP: '2' }, encoding: 'utf8' })
+    const say = execFileSync(process.execPath, ['--input-type=module', '-e', `const t = await import('./src/buildings/kit-${name}.js'); const was = Object.keys(t.on).map((id) => !!t.takes({ id })); for (const k in t.on) t.on[k] = false; console.log(was.every(Boolean), Object.keys(t.on).some((id) => t.takes({ id })))`], { cwd: new URL('..', import.meta.url), env: { ...process.env, ROME_MAP: '2' }, encoding: 'utf8' })
     assert.equal(say.trim(), 'true false')
   })
   return { places, ids }

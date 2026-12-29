@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ measureText: (s) => ({ width: s.length * 7 }) }) }) }
-const { groups, freeSpot } = await import('../atlas-view.js')
+const { groups, freeSpot } = await import('../src/map/atlas-view.js')
 test('a name tries the spots over its own ground from the middle outwards, 7 m by 4 m, and takes the first that is free', () => {
   const all = groups(), wide = all.filter((g) => g.spots.some((s) => s.about?.length > 40))
   assert.ok(all.length > 100 && wide.length > 30, all.length + ' names, ' + wide.length + ' with room')

@@ -4,6 +4,7 @@
 //   node tools/old-models.mjs --old     only what is old or unknown
 // A kind that no line of the tables below knows comes out as UNKNOWN, and tests/old-models.test.js fails until somebody has looked at it.
 // Not looked at: what is made while playing (traffic, quests' and stories' own things, films, games) and Ostia.
+import { sourcePath } from './source.js'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 // Things in the squares (stream-plan.js KIND), besides those of yards-models.js, which are new.
@@ -49,10 +50,10 @@ export async function census() {
   T.Object3D.prototype.add = function (...a) { for (const o of a) if (o?.isObject3D && !from.has(o)) from.set(o, new Error().stack); return add.apply(this, a) }
   let scene = new T.Scene(), plan
   try {
-    ;(await import('../landscape.js')).relief()
+    ;(await import('../src/terrain/landscape.js')).relief()
     plan = (await import('../art.js')).city(scene).watch.stream.plan
   } finally { T.Object3D.prototype.add = add; Error.stackTraceLimit = limit }
-  const code = new Map(), line = (file, n) => { if (!code.has(file)) { let t = ''; try { t = readFileSync(new URL('../' + file, import.meta.url), 'utf8') } catch { /* (one of a folder's) */ } code.set(file, t.split('\n')) } return (code.get(file)[n - 1] || '').trim() }
+  const code = new Map(), line = (file, n) => { if (!code.has(file)) { let t = ''; try { t = readFileSync(new URL('../' + sourcePath(file), import.meta.url), 'utf8') } catch { /* (one of a folder's) */ } code.set(file, t.split('\n')) } return (code.get(file)[n - 1] || '').trim() }
   const out = new Map(), count = (where, kind, state, note, shown = true, n = 1) => { const k = where + kind + state, q = out.get(k) || out.set(k, { where, kind, state, note, n: 0, hidden: 0 }).get(k); q.n += n; if (!shown) q.hidden += n }
   scene.traverse((o) => {
     if (!o.isMesh && !o.isPoints && !o.isSprite) return
@@ -64,7 +65,7 @@ export async function census() {
     if (rule) count('drawn one by one', rule[1], rule[2], rule[3], shown)
     else count('drawn one by one', (chain.filter(([f]) => !SKIP.test(f)).slice(0, 3).map(([f, file, n]) => f + '@' + file + ':' + n).join(' < ') || 'nobody known') + (maker && LONG.test(maker[0]) ? ' `' + line(maker[1], maker[2]) + '`' : '') + (o.name ? ' "' + o.name + '"' : ''), 'UNKNOWN', 'look at it, then give it a line in tools/old-models.mjs', shown)
   })
-  const { KIND, YARD, OP, SPROUT } = await import('../stream-plan.js'), { STAMPED } = await import('../yards-draw.js'), SHAPE = ['box', 'slab', 'prism', 'rock', 'cylinder']
+  const { KIND, YARD, OP, SPROUT } = await import('../src/streaming/stream-plan.js'), { STAMPED } = await import('../src/buildings/yards-draw.js'), SHAPE = ['box', 'slab', 'prism', 'rock', 'cylinder']
   for (const a of plan) {
     for (let i = 0; i < a.yards.length; i += YARD) { const k = KIND[a.yards[i]] ?? 'number ' + a.yards[i], [state, note] = STAMPED.includes(k) ? ['new', 'yards-models.js'] : YARDS[k] || ['UNKNOWN', 'look at it, then give it a line in tools/old-models.mjs']; count('in the squares', k, state, note) }
     for (let i = 0; i < a.ops.length; i += OP) { const s = a.ops[i]; if (s >= SPROUT) { count('in the squares', 'small plants', 'new', 'sprouts.js'); continue } const k = SHAPE[s] + ' ' + a.ops[i + 7].toString(16).padStart(6, '0'), [state, note] = PARTS[k] || ['UNKNOWN', 'a loose part: look at who draws it (landscape.js)']; count('in the squares', k, state, note) }

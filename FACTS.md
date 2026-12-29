@@ -2,7 +2,7 @@
 
 The story opens in January 49 BC. The streets and buildings combine periods. See the [map notes](reference/SOURCES.md). The characters, jokes, letters Lucius delivers, grain fraud and surviving gangs are fictional. No dialogue claims to reproduce a historical speaker’s words.
 
-These notes follow [the game’s source catalogue](facts.js). Later events belong to the retrospective in Quests → History. Dates in this table are BC.
+These notes follow [the game’s source catalogue](src/game/facts.js). Later events belong to the retrospective in Quests → History. Dates in this table are BC.
 
 ## Dialogue, city and historical notes
 
@@ -93,7 +93,7 @@ These notes follow [the game’s source catalogue](facts.js). Later events belon
 
 ## The Muster Line (Round 13 legion drill)
 
-Shown on the briefing cards before each order of the drill battle on the Campus Martius ([legion.js](legion.js)). The drill, its centuries, the centurion Vettius and the umpire are fictional. No battle was fought near Rome in 49 BC (the fighting was at Corfinium, Massilia and Ilerda). The 4-3-3 cohort lines follow Caesar; the century of ten files by eight ranks, the cohort of three maniples with prior and posterior centuries, and the rank-by-rank relief are modern reconstructions.
+Shown on the briefing cards before each order of the drill battle on the Campus Martius ([legion.js](src/arena/legion.js)). The drill, its centuries, the centurion Vettius and the umpire are fictional. No battle was fought near Rome in 49 BC (the fighting was at Corfinium, Massilia and Ilerda). The 4-3-3 cohort lines follow Caesar; the century of ten files by eight ranks, the cohort of three maniples with prior and posterior centuries, and the rank-by-rank relief are modern reconstructions.
 
 | ID | Line | Source |
 | --- | --- | --- |
@@ -225,7 +225,7 @@ The people Lucius meets on the two quays are invented: Nonius, Bato, Cossutius, 
 
 Dionysius says ships were rowed and towed up to Rome, but not who or what pulled. The men on the rope in the film are our guess. The source we have for oxen, Procopius, is more than five centuries later.
 
-The plan of the town has its own notes at the top of [ostia.js](ostia.js).
+The plan of the town has its own notes at the top of [ostia.js](src/ostia/ostia.js).
 
 | ID | Line | Source |
 | --- | --- | --- |
@@ -274,7 +274,7 @@ Rows for choosing a type at the gate. Same marks; opened on 24 December 2026. �
 | typeProvocator | The provocator, “the challenger”, was already known to Cicero. | H | Known: the name, in Cicero, Pro Sestio 134 (56 BC). A relief in Berlin (third century AD) shows a small breastplate, visored helmet without crest or brim, curved shield, short straight sword, padded right arm and greave on the left leg. Likely: he fought only other provocators. |
 | typeDimachaerus | The dimachaerus, “two knives”, is little more than a name. | A | Known: the name, in Artemidorus 2.32 (second century AD), as quoted in Greek in Rigault’s notes. An inscription from Lyon (CIL XIII 1997) is reported, not opened. No certain picture. Ours: nearly everything he wears, and how he fights. |
 
-**What the figures show** ([gladiator-kit.js](gladiator-kit.js)).
+**What the figures show** ([gladiator-kit.js](src/arena/gladiator-kit.js)).
 
 - **From photographs** (Wikimedia Commons, as labelled there; nothing was measured): helmets in Naples labelled murmillo, secutor and provocator, and one in the Louvre labelled Thracian. They gave the murmillo’s arched brim and pierced grille; the secutor’s smooth egg shape, thin fin, two small eyeholes and flared collar; and the provocator’s rimmed round helmet with two large barred windows.
 - **From the rows above:** the Samnite’s shield, single greave and plumes; the Thracian’s griffin, bent blade and tall greaves; the hoplomachus’s spear, round shield and dagger; the net man’s bare head, padded left arm and shoulder plate; the provocator’s breastplate; bare feet, after modern reconstructions.
@@ -357,7 +357,7 @@ Invented: everybody shown at work; that a passer-by may lend a hand; the high wa
 
 ## People at work: olive press, fullery, kilns
 
-What the people of the Eastern Olive Press, the Viminal Fullery, the Potters’ Kiln and the Esquiline Pottery do, and what Lucius can do with them ([living-shops.js](living-shops.js), [lend-shops.js](lend-shops.js)). The four places themselves are the game’s own invention. All the workers shown are men. The painted fullers in the tubs are men; for the rest it is a guess, and a painted pottery at Pompeii also has a woman handing over pots.
+What the people of the Eastern Olive Press, the Viminal Fullery, the Potters’ Kiln and the Esquiline Pottery do, and what Lucius can do with them ([living-shops.js](src/activities/living-shops.js), [lend-shops.js](src/activities/lend-shops.js)). The four places themselves are the game’s own invention. All the workers shown are men. The painted fullers in the tubs are men; for the rest it is a guess, and a painted pottery at Pompeii also has a woman handing over pots.
 
 | ID | What is shown | Known, likely or guessed | Source |
 | --- | --- | --- | --- |
@@ -405,7 +405,7 @@ Invented: everybody shown at work; that a passer-by may lend a hand. Salt: the w
 
 ## People at work: the stadium, the Circus Flaminius and the amphitheatre of Taurus
 
-What the people there do, and what Lucius can do with them ([living-games.js](living-games.js), [lend-games.js](lend-games.js)). Nothing of it is told in words but the buttons and one short line at the end. In January 49 BC neither the stadium (dedicated in AD 86) nor the amphitheatre (29 BC) stood yet; see the places’ own notes.
+What the people there do, and what Lucius can do with them ([living-games.js](src/activities/living-games.js), [lend-games.js](src/activities/lend-games.js)). Nothing of it is told in words but the buttons and one short line at the end. In January 49 BC neither the stadium (dedicated in AD 86) nor the amphitheatre (29 BC) stood yet; see the places’ own notes.
 
 | ID | What is shown | Known, likely or guessed | Source |
 | --- | --- | --- | --- |
@@ -422,7 +422,7 @@ Invented: everybody shown there; that a passer-by may run, haggle or lend a hand
 
 ## People at work: the dyers, the shield maker, the weavers and the cartwright
 
-The Tiber dyers, the shield maker, the weavers and the cartwright ([living-games.js](living-games.js), [lend-games.js](lend-games.js)). All four places are the game’s own invention.
+The Tiber dyers, the shield maker, the weavers and the cartwright ([living-games.js](src/activities/living-games.js), [lend-games.js](src/activities/lend-games.js)). All four places are the game’s own invention.
 
 | ID | What is shown | Known, likely or guessed | Source |
 | --- | --- | --- | --- |
@@ -436,7 +436,7 @@ Invented: everybody shown at work; that a passer-by may lend a hand; ten rounds 
 
 ## People at work: the Forum
 
-What the people at the Rostra do, and what Lucius can do there ([living-forum.js](living-forum.js), [lend-forum.js](lend-forum.js)). As above, nothing is told in words but the buttons and one short line at the end.
+What the people at the Rostra do, and what Lucius can do there ([living-forum.js](src/activities/living-forum.js), [lend-forum.js](src/activities/lend-forum.js)). As above, nothing is told in words but the buttons and one short line at the end.
 
 | ID | What is shown | Known, likely or guessed | Source |
 | --- | --- | --- | --- |
@@ -478,7 +478,7 @@ Invented: the keeper, his table before the door, that every third weight is too 
 
 ## The insides of the shops
 
-What stands in the rooms one can walk into ([room-kit.js](room-kit.js), [room-goods.js](room-goods.js)). No page was opened for these; all of it is general knowledge or guesswork, and nothing here is told to the player as a fact.
+What stands in the rooms one can walk into ([room-kit.js](src/buildings/room-kit.js), [room-goods.js](src/buildings/room-goods.js)). No page was opened for these; all of it is general knowledge or guesswork, and nothing here is told to the player as a fact.
 
 General knowledge: tavern counters of masonry with big jars let into them, round loaves scored into eight, brick bread ovens with an arched mouth, amphorae in racks, walls painted with a dark foot and fields in frames, the ancestors' faces in cupboards in a great house, a little temple for the Lares, upright looms with clay weights.
 
@@ -486,7 +486,7 @@ Invented: which goods lie where, all colours and patterns of floors and walls, t
 
 ## In the streets: stalls, statues, fountains, shrines, workplaces
 
-What stands about between the buildings ([kit-street.js](kit-street.js)). No game text tells any of it; the stall keepers call two or three words.
+What stands about between the buildings ([kit-street.js](src/buildings/kit-street.js)). No game text tells any of it; the stall keepers call two or three words.
 
 | ID | What is shown | Known, likely or guessed | Source |
 | --- | --- | --- | --- |
@@ -496,11 +496,11 @@ General knowledge, no page opened for it: round loaves marked in wedges, as foun
 
 Invented: where each stall stands, what it sells, its keeper and his call; the silver on the bankers’ stall; the look of every statue (a temple’s god stands for it in the street where the building itself isn’t drawn); which spout a fountain has; the red writing on the boundary stones and the notice board (lines, no words); the gangs’ walls and the name boards; the banners. The statue of the deified Caesar with his star is far later than January 49 BC, like his temple.
 
-Between the houses ([yards.js](yards.js), [yards-models.js](yards-models.js)): the small stalls at the streets’ edges, the sheds, hen houses, wood stores, handcarts, timber, jars, washing lines, kitchen beds and woodpiles are all invented, where they stand as well as how they look; so are the keepers of the stalls. That there were sheds under tiles, boards or straw and plots with cabbages, leeks and herbs is general knowledge, no page opened for it; the same goes for handcarts on wheels of boards, a frame saw at a beam, and pointed jars held in a stand.
+Between the houses ([yards.js](src/buildings/yards.js), [yards-models.js](src/buildings/yards-models.js)): the small stalls at the streets’ edges, the sheds, hen houses, wood stores, handcarts, timber, jars, washing lines, kitchen beds and woodpiles are all invented, where they stand as well as how they look; so are the keepers of the stalls. That there were sheds under tiles, boards or straw and plots with cabbages, leeks and herbs is general knowledge, no page opened for it; the same goes for handcarts on wheels of boards, a frame saw at a beam, and pointed jars held in a stand.
 
 ## People at work: the Curia and two theatres
 
-What the people in the Curia do, and what Lucius can do there ([living-halls.js](living-halls.js), [lend-halls.js](lend-halls.js)). Nothing is told in words but the buttons and one short line at the end. The house shown is the later one of Caesar and Augustus; in January 49 BC the old one had burned three years before (see the building’s own notes).
+What the people in the Curia do, and what Lucius can do there ([living-halls.js](src/activities/living-halls.js), [lend-halls.js](src/activities/lend-halls.js)). Nothing is told in words but the buttons and one short line at the end. The house shown is the later one of Caesar and Augustus; in January 49 BC the old one had burned three years before (see the building’s own notes).
 
 | ID | What is shown | Known, likely or guessed | Source |
 | --- | --- | --- | --- |
@@ -534,7 +534,7 @@ Invented: the dancers, their master and his staff, the wrong turn; the two who l
 
 ## People at work: the great forums
 
-What the people in Trajan's, Caesar's, Augustus's and Nerva's forums and the Forum of Peace do, and what Lucius can do there ([living-fora.js](living-fora.js), [lend-fora.js](lend-fora.js)). Nothing is told in words but the buttons and one short line at the end. **None of these buildings stood in January 49 BC as shown**: Caesar's forum was being built, the others are 50 to 160 years later (see the buildings' own notes). So no line says that something happened here on Lucius's day.
+What the people in Trajan's, Caesar's, Augustus's and Nerva's forums and the Forum of Peace do, and what Lucius can do there ([living-fora.js](src/activities/living-fora.js), [lend-fora.js](src/activities/lend-fora.js)). Nothing is told in words but the buttons and one short line at the end. **None of these buildings stood in January 49 BC as shown**: Caesar's forum was being built, the others are 50 to 160 years later (see the buildings' own notes). So no line says that something happened here on Lucius's day.
 
 The Basilica Ulpia with its libraries, and the round court of Trajan's forum.
 
@@ -580,7 +580,7 @@ Invented: the scribe, his client, what is asked (never told), the next in the qu
 
 ## People at work: the ferry, the drill ground, the markets, the stables and the granaries
 
-What the people do there and what Lucius can do with them ([living-trade.js](living-trade.js), [lend-trade.js](lend-trade.js)). As above, nothing is told in words but the buttons and one short line at the end.
+What the people do there and what Lucius can do with them ([living-trade.js](src/activities/living-trade.js), [lend-trade.js](src/activities/lend-trade.js)). As above, nothing is told in words but the buttons and one short line at the end.
 
 | ID | What is shown | Known, likely or guessed | Source |
 | --- | --- | --- | --- |
@@ -603,7 +603,7 @@ Invented: everybody shown at work; that the skiff is let down again and hauled i
 
 ## People at work: the Villa Publica, the great houses and the gardens
 
-What people do there, and what Lucius can do ([living-homes.js](living-homes.js), [lend-homes.js](lend-homes.js)). As above, nothing is told in words but the buttons and one short line at the end.
+What people do there, and what Lucius can do ([living-homes.js](src/activities/living-homes.js), [lend-homes.js](src/activities/lend-homes.js)). As above, nothing is told in words but the buttons and one short line at the end.
 
 **Who did this work.** Most of those shown at work in these houses and gardens, the cooks, the doorman, the copyist, those who carry dishes, sweep, wash, spin and prune, would have been enslaved: people whom the law treated as somebody’s property ([Slavery in ancient Rome](https://en.wikipedia.org/wiki/Slavery_in_ancient_Rome): “slaves were property (*res*)”; the household’s slaves, the *familia urbana*, belonged to the house). The game shows them at their work, without a joke about it, and nobody in it says that they were content. Some of the same work was done by freed and free people; who is which can’t be seen, and isn’t told.
 
@@ -659,7 +659,7 @@ The boats, wagons, carts and the litter, and the props of the chance scenes (the
 
 ## People in the streets and shops
 
-How they are dressed ([folk-kit.js](folk-kit.js), [folk-street.js](folk-street.js)). Pages opened on 26 December 2026 unless the row says otherwise.
+How they are dressed ([folk-kit.js](src/people/folk-kit.js), [folk-street.js](src/people/folk-street.js)). Pages opened on 26 December 2026 unless the row says otherwise.
 
 | ID | What is shown | Known, likely or guessed | Source |
 | --- | --- | --- | --- |

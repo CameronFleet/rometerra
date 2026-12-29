@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { begin, ARRIVED, CLEAN, MARK, LEAN } from '../lean.js'
+import { begin, ARRIVED, CLEAN, MARK, LEAN } from '../src/game/lean.js'
 const shelf = () => { const m = new Map(); return { m, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) } }
 const visit = (store, build = 'a') => {
   const page = Object.assign(new EventTarget(), { hidden: false }), frame = new EventTarget(), it = begin({ store, build, verse: undefined, page, frame })
@@ -68,7 +68,7 @@ test('where nothing can be stored it starts as ever', () => {
 
 test('its two names in the browser are nobody else\'s: a mark of another kind there would look like a page that died', () => {
   const root = new URL('..', import.meta.url)
-  for (const f of readdirSync(root).filter((f) => f.endsWith('.js') && f !== 'lean.js')) {
+  for (const f of [...readdirSync(root), ...readdirSync(new URL('src/', root), { recursive: true }).map(f => 'src/' + f)].filter((f) => f.endsWith('.js') && f !== 'src/game/lean.js')) {
     const text = readFileSync(new URL(f, root), 'utf8')
     for (const k of [MARK, LEAN]) assert.ok(!text.includes(k), f + ': ' + k)
   }

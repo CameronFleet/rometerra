@@ -3,10 +3,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
 const FIVE = ['navalia', 'diribitorium', 'northvote', 'odeum', 'balbus'] // (the others have tests of their own)
-const living = (await import('../living.js')).living.filter((l) => FIVE.includes(l.id))
-const { ROUTINES, createRoutines, handOf } = await import('../routines.js')
-const { walkable, nearest } = await import('../world.js')
-const porticoes = await import('../kit-porticoes.js'), theatres = await import('../kit-theatres.js')
+const living = (await import('../src/activities/living.js')).living.filter((l) => FIVE.includes(l.id))
+const { ROUTINES, createRoutines, handOf } = await import('../src/people/routines.js')
+const { walkable, nearest } = await import('../src/city/world.js')
+const porticoes = await import('../src/buildings/kit-porticoes.js'), theatres = await import('../src/buildings/kit-theatres.js')
 const make = (l, more) => { const w = createRoutines(l.list, { ...l.ground(), reach: l.reach, ...more }); for (const q of w.people) q.size *= 0.93; return w } // (as routines-view.js does)
 const run = (w, seconds, each, dt = 1 / 20, about) => { for (let t = 0; t < seconds; t += dt) w.step(dt, about?.(t)), each?.(t) }
 const lot = (id) => living.find((l) => l.id === id), city = (l, u, v) => [l.x + u * Math.cos(l.yaw) + v * Math.sin(l.yaw), l.z + v * Math.cos(l.yaw) - u * Math.sin(l.yaw)]
@@ -107,7 +107,7 @@ test('one of them looks up when Lucius comes near, and goes back to work', () =>
 test('a lot is let go when he is far away', async () => {
   const c = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true })
   globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => c, style: {} }) }
-  const { Group } = await import('three'), { peopleView } = await import('../routines-view.js'), folk = peopleView(new Group())
+  const { Group } = await import('three'), { peopleView } = await import('../src/people/routines-view.js'), folk = peopleView(new Group())
   for (const l of living) folk.add({ ...l })
   const l = lot('navalia')
   folk.update(l, 0, 0.05); assert.ok(folk.lot('navalia')); assert.ok(folk.stats().drawn > 5 && folk.stats().drawn <= folk.limits.all)

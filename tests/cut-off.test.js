@@ -3,10 +3,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { cutOff, landmarkLots, walkable, nearest } = await import('../world.js')
-const { near, water } = await import('../geography.js')
-const { toLocal } = await import('../streetplan.js')
-const { PLAN } = await import('../city-plan.js')
+const { cutOff, landmarkLots, walkable, nearest } = await import('../src/city/world.js')
+const { near, water } = await import('../src/map/geography.js')
+const { toLocal } = await import('../src/city/streetplan.js')
+const { PLAN } = await import('../src/city/city-plan.js')
 
 test('no yard, terrace or hilltop is left without a way in', () => {
   const patches = cutOff()

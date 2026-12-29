@@ -1,4 +1,4 @@
-import { journey } from '../../../roads.js'
+import { journey } from '../../../src/map/roads.js'
 import { cart, person } from '../props.js'
 import { group, sack, part, teal } from '../kit.js'
 

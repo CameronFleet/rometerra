@@ -4,14 +4,14 @@ import {readFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import * as T from 'three'
 import {saturn,treasury} from './room-test.mjs'
-import * as arena from '../../arena.js'
+import * as arena from '../../src/arena/arena.js'
 import {fixture,adapters} from './fixture.mjs'
 import {inspect} from './frame.mjs'
 import {budget,cast,catalogue} from './fair.mjs'
 import {frameChecks,score,assess} from './score.mjs'
 import {rules,annotate} from './report.mjs'
-import {restore} from '../../game.js'
-import {saveFile} from '../../mapsave.js'
+import {restore} from '../../src/game/game.js'
+import {saveFile} from '../../src/map/mapsave.js'
 
 const game=new URL('../../',import.meta.url)
 test('served modules parse, with hooks present on this snapshot',()=>{

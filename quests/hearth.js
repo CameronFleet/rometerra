@@ -3,13 +3,13 @@
 // Puticuli. Every player-facing word comes from quests/text-slice.js. Pure: no DOM. The 3D
 // people and props, the boss wiring (vows, wake at the gate, kill count) and the walk-up
 // trigger live in hearth-view.js.
-import { lay } from '../city-turn.js'
-import { moved } from '../places-2.js'
-import { day } from '../calendar.js'
-import { registerPlace, registerPaper, registerMinigame } from '../registry.js'
-import { sliceGames } from '../slice-games.js'
-import { vowModifiers } from '../vows.js'
-import { arena, wake, ledger } from '../lemures-data.js'
+import { lay } from '../src/city/city-turn.js'
+import { moved } from '../src/map/places-2.js'
+import { day } from '../src/game/calendar.js'
+import { registerPlace, registerPaper, registerMinigame } from '../src/game/registry.js'
+import { sliceGames } from '../src/minigames/slice-games.js'
+import { vowModifiers } from '../src/quests/vows.js'
+import { arena, wake, ledger } from '../src/arena/lemures-data.js'
 import { text, cast } from './text-slice.js'
 
 const { birds, beans } = text
@@ -215,7 +215,7 @@ export const quests = [
 // boss 'mola-oven': thresh, roast, grind at the garden oven), then the Vow to Apollo.
 // =====================================================================================
 import { text as T2, cast as cast2 } from './text-ink2.js'
-import { day as cday } from '../calendar.js'
+import { day as cday } from '../src/game/calendar.js'
 const X2 = T2.wiring
 const who2 = (k) => (k === 'lucius' ? 'Lucius' : k === 'narrator' ? X2.narrator : cast2[k]?.name || k)
 export const lines2 = (pairs) => pairs.map(([k, line]) => [who2(k), line])

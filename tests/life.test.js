@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
 import test from 'node:test'
-import { fresh, restore, consume, visitHome, gather, items, trade, source } from '../game.js'
-import { fighter, challenge } from '../brawl.js'
-import { shops, objects, sites } from '../world.js'
+import { fresh, restore, consume, visitHome, gather, items, trade, source } from '../src/game/game.js'
+import { fighter, challenge } from '../src/arena/brawl.js'
+import { shops, objects, sites } from '../src/city/world.js'
 import { saveText } from './save-text.js'
 test('homes, temple and inn exchanges consume stock only on success', smaller, () => {
   const s = fresh()

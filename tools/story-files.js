@@ -1,6 +1,7 @@
 // Build-time only. Compare the whole slot with its declaration, including
 // lazy modules and takes. Documents and the standalone stage stay private.
 import { readdirSync, readFileSync } from 'node:fs'
+import { publicName } from './source.js'
 import { posix } from 'node:path'
 
 function list(root, dir) {
@@ -29,7 +30,7 @@ export function storyFiles(registered, shared, root = new URL('../', import.meta
       if (!path.endsWith('.js')) continue
       const code = readFileSync(new URL(path, root), 'utf8')
       for (const [, ref] of code.matchAll(/\b(?:from\s*|import\s*(?:\(\s*)?)['"]([.][^'"\n]+)['"]/g)) {
-        const target = posix.join(posix.dirname(path), ref).replace(/^models\//, '') // (plain names: files.js)
+        const target = publicName(posix.join(posix.dirname(path), ref)) // (plain names: files.js)
         if (!declared.has(target) && !shared.has(target)) throw Error('Undeclared dependency of ' + path + ': ' + target)
       }
     }
@@ -49,7 +50,7 @@ export function wageFiles(file, shared, root = new URL('../', import.meta.url)) 
     seen.add(path)
     const code = readFileSync(new URL(path, root), 'utf8')
     for (const [, ref] of code.matchAll(/\b(?:from|import)\s*['"]([.][^'"\n]+)['"]/g))
-      include(posix.join(posix.dirname(path), ref))
+      include(publicName(posix.join(posix.dirname(path), ref)))
   }
   include(file)
   return seen

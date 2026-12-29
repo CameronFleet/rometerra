@@ -1,10 +1,10 @@
 // The two sliders of Settings (detail.js): the middle is the game as it was; every step holds together; what is remembered.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { at, change, remembered, reachOf, sight, brim, STEPS, MIDDLE, NAMES, KEY, net, TRYING, STEADY } from '../detail.js'
-import { CAPS, traffic } from '../traffic.js'
-import { Town } from '../town-batch.js'
-import { crowdPool, POOL } from '../crowd-pool.js'
+import { at, change, remembered, reachOf, sight, brim, STEPS, MIDDLE, NAMES, KEY, net, TRYING, STEADY } from '../src/graphics/detail.js'
+import { CAPS, traffic } from '../src/city/traffic.js'
+import { Town } from '../src/buildings/town-batch.js'
+import { crowdPool, POOL } from '../src/people/crowd-pool.js'
 
 const shelf = (had) => { const m = new Map(had === undefined ? [] : [[KEY, had]]); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m } }
 const all = [...Array(STEPS).keys()], set = (draw, quality) => change({ draw, quality }, shelf())

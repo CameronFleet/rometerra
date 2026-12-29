@@ -1,12 +1,12 @@
 // The city's walls written down as numbers (boom.js wallSteps) stop the lens and fade just as the boxes of solidSteps do.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { atOnce } from '../turns.js'
-import { solids, wallSteps, solidAt, holders, reach, firstWall, settle, sightBlockers, crosses, raiseBoom, occluders } from '../boom.js'
-import { homes } from '../houses.js'
-import { elevation } from '../geography.js'
-import { great } from '../great.js'
-import { cameraBoxes } from '../landmark-view.js'
+import { atOnce } from '../src/streaming/turns.js'
+import { solids, wallSteps, solidAt, holders, reach, firstWall, settle, sightBlockers, crosses, raiseBoom, occluders } from '../src/graphics/boom.js'
+import { homes } from '../src/buildings/houses.js'
+import { elevation } from '../src/map/geography.js'
+import { great } from '../src/landmarks/great.js'
+import { cameraBoxes } from '../src/landmarks/landmark-view.js'
 const all = [...homes.map((h, i) => ({ x: h.x, z: h.z, w: h.w, d: h.d, h: h.h ?? 7, yaw: h.yaw || 0, thin: i % 11 === 0, wide: i % 97 === 0, post: i % 13 === 0 })), ...Object.values(great).filter((o) => o.boxes && o.w).flatMap((o) => cameraBoxes(o, o))]
 const old = solids(all, elevation), now = atOnce(wallSteps(all, elevation))
 const plain = (v) => JSON.stringify(v, (k, q) => (k === 'ref' ? all.indexOf(q) : k === 'stamp' ? 0 : q))

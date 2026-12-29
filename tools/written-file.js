@@ -9,7 +9,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   globalThis.innerWidth = 393
   globalThis.innerHeight = 659
   globalThis.document = { createElement: () => ({ getContext: () => any, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
-  const { packAnswers, readAnswers } = await import('../written.js'), T = await import('three'), { city } = await import('../art.js')
+  const { packAnswers, readAnswers } = await import('../src/city/written.js'), T = await import('three'), { city } = await import('../art.js')
   const keep = (globalThis.romeAnswers = {})
   city(new T.Scene())
   const out = {}

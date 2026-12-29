@@ -3,7 +3,7 @@ import test from 'node:test'
 import { on } from '../stories/switch.js'
 import assert from 'node:assert/strict'
 import { story } from '../stories/saturn/story.js'
-import { route, nearest } from '../world.js'
+import { route, nearest } from '../src/city/world.js'
 import { registerStory } from '../stories/engine.js'
 
 test('the public floor, Basilica, Forum and bank are connected to Saturn',t=>{
@@ -21,13 +21,13 @@ test('the public floor, Basilica, Forum and bank are connected to Saturn',t=>{
 
 import * as T from 'three'
 import { runtime } from '../stories/runtime.js'
-import { fresh, restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
-import { xpFor } from '../xp.js'
-import { safeSpot } from '../arena.js'
+import { fresh, restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
+import { xpFor } from '../src/player/xp.js'
+import { safeSpot } from '../src/arena/arena.js'
 import { play } from './arena-sim.js'
-import { fighter } from '../brawl.js'
-import { inShape } from '../foes.js'
+import { fighter } from '../src/arena/brawl.js'
+import { inShape } from '../src/arena/foes.js'
 import { current, playing } from '../stories/engine.js'
 
 const brush={fillRect(){},createRadialGradient:()=>({addColorStop(){}})}
@@ -40,13 +40,13 @@ function runArena(def,s) {
 
 import {readStory} from '../stories/old.js'
 import {doorsSave} from './m2-doors-fixture.js'
-import {complete,missing} from '../quests.js'
+import {complete,missing} from '../src/quests/quests.js'
 import {quests} from '../quests/index.js'
 import { city } from '../art.js'
-import { great, within } from '../great.js'
-import { storyNotices } from '../notices.js'
-import { elevation, decks, bridgeNames } from '../geography.js'
-import { solids, slab } from '../boom.js'
+import { great, within } from '../src/landmarks/great.js'
+import { storyNotices } from '../src/ui/notices.js'
+import { elevation, decks, bridgeNames } from '../src/map/geography.js'
+import { solids, slab } from '../src/graphics/boom.js'
 
 // Reuse Rome's own wall, terrace and house volumes, including the ones
 // the street camera would fade. Only the canvas for materials is stubbed.

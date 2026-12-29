@@ -3,11 +3,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 process.env.ROME_MAP = '2'
-const { great, within, without, greatAt } = await import('../great.js')
-const { walkable, route, sites } = await import('../world.js')
+const { great, within, without, greatAt } = await import('../src/landmarks/great.js')
+const { walkable, route, sites } = await import('../src/city/world.js')
 const { far } = await import('../models/great-far.js')
-const { fresh, restore } = await import('../game.js')
-const { saveFile } = await import('../mapsave.js')
+const { fresh, restore } = await import('../src/game/game.js')
+const { saveFile } = await import('../src/map/mapsave.js')
 const o = great.diocletian
 const near = (u, v, r = 1.5) => { const p = without(o, u, v); let best = null; for (let x = Math.floor(p.x - r); x <= p.x + r; x++) for (let z = Math.floor(p.z - r); z <= p.z + r; z++) { const d = Math.hypot(x - p.x, z - p.z); if (walkable(x, z) && d <= r && (!best || d < best.d)) best = { x, z, d } } return best && { x: best.x, z: best.z } }
 const way = (a, b) => { if (a.x === b.x && a.z === b.z) return true; const q = route(a, b)?.at(-1); return !!q && q.x === b.x && q.z === b.z }

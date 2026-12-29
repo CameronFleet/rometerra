@@ -8,10 +8,10 @@ import * as T from 'three'
 import { places,story } from '../stories/horse/story.js'
 import { roads } from '../stories/horse/rules.js'
 import { mount } from '../stories/horse/world.js'
-import { journey } from '../roads.js'
-import { deck } from '../landmarks.js'
-import { elevation } from '../geography.js'
-import { walkable } from '../world.js'
+import { journey } from '../src/map/roads.js'
+import { deck } from '../src/landmarks/landmarks.js'
+import { elevation } from '../src/map/geography.js'
+import { walkable } from '../src/city/world.js'
 
 test('straight street legs with the guide, including the last bend',()=>{
   for (const [i,a] of story.actions.entries()) {

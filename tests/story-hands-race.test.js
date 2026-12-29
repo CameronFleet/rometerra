@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { source } from '../tools/source.js' // (a file as the finished game has it)
 import { createHash } from 'node:crypto'
-import { note,settle } from '../chariot-record.js'
-import { fresh } from '../game.js'
+import { note,settle } from '../src/racing/chariot-record.js'
+import { fresh } from '../src/game/game.js'
 import { text } from '../quests/text-races.js'
 import { story } from '../stories/hands/story.js'
 

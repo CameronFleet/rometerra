@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { restore, fresh } from '../game.js'
+import { restore, fresh } from '../src/game/game.js'
 
 test('a save past the First Day (Lv 12, later quests) loses the stale "First Day 13/13" strip on load', () => {
   const s = fresh()

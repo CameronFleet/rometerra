@@ -8,7 +8,7 @@ if (process.env.GREAT_HELD) {
   globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), fonts: { load: async () => {}, add() {} } }
   let gate = null, lost = false
   globalThis.fetch = async (url) => { if (/circus-crowd/.test('' + url)) { await gate; if (lost) throw Error('no connection') } return { ok: true, text: () => readFile(url, 'utf8') } }
-  const T = await import('three'), { great, without } = await import('../great.js'), { elevation } = await import('../geography.js'), view = await import('../great-view.js')
+  const T = await import('three'), { great, without } = await import('../src/landmarks/great.js'), { elevation } = await import('../src/map/geography.js'), view = await import('../src/landmarks/great-view.js')
   view.buildGreats(new T.Scene(), [], [], () => ({}))
   const at = without(great.circus, -20, 14), out = {}, circus = () => view.greatState().buildings.find((b) => b.id === 'circus'), tick = () => new Promise((r) => setTimeout(r, 2))
   let open

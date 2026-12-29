@@ -3,11 +3,11 @@
 // "Numbers for the M1 slice". People and places are world.js sites (hilarus, rex,
 // aquila, aquila-saturn, murrius, mettius, septimus; the Forum's rostra).
 // The Hearth quests (birds, beans) live in quests/hearth.js (W6b).
-import { city, SCALE } from '../extent.js'
-import { at as inCity, lay } from '../city-turn.js'
-import { moved } from '../places-2.js'
-import { day } from '../calendar.js'
-import { registerPaper, registerPlace } from '../registry.js'
+import { city, SCALE } from '../src/map/extent.js'
+import { at as inCity, lay } from '../src/city/city-turn.js'
+import { moved } from '../src/map/places-2.js'
+import { day } from '../src/game/calendar.js'
+import { registerPaper, registerPlace } from '../src/game/registry.js'
 import { text, cast } from './text-slice.js'
 
 const T = text
@@ -313,7 +313,7 @@ export const quests = [
 // Gated by W7: 1.6 The Auction of the Absent and The Muster Line ('muster', quests/road.js), plus the skill
 // gates of PROGRESSION.md §4 (?doors=1 meets them on a dev save: aerarium-view.js dev()).
 import { text as T2, cast as cast2 } from './text-ink2.js'
-import { PLACE as AERARIUM } from '../aerarium.js'
+import { PLACE as AERARIUM } from '../src/landmarks/aerarium.js'
 const D = T2.doors
 registerPlace(AERARIUM.id, { name: AERARIUM.name, x: AERARIUM.x, z: AERARIUM.z, radius: 1.5 })
 registerPlace('aerarium-stair', { name: 'Below the treasury stair', ...inCity(-46, 1), radius: 2 }) // the vault thief's fight (arena.js)
@@ -400,8 +400,8 @@ quests.push({
 // the Appian Way, the Red crew at the litters), the oven and the Muster drill are bosses
 // registered by ink2-view.js; cutscenes are cutscene.js. 1.7 The Doors of Saturn is W6's (above).
 // =====================================================================================
-import { registerMinigame } from '../registry.js'
-import { ink2Games, defaults as gameDefaults } from '../ink2-games.js'
+import { registerMinigame } from '../src/game/registry.js'
+import { ink2Games, defaults as gameDefaults } from '../src/minigames/ink2-games.js'
 
 const X = T2.wiring
 const d2 = (d) => day(d.month, d.day)

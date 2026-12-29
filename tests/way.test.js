@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { wayfinder, helper, mayHelp, pushed, overHead, CLOSE } from '../way.js'
-import { step as stickStep } from '../desktop.js'
+import { wayfinder, helper, mayHelp, pushed, overHead, CLOSE } from '../src/map/way.js'
+import { step as stickStep } from '../src/ui/desktop.js'
 const PLAN = process.env.ROME_MAP !== '1'
 const go = (p, q, m) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d <= m ? { ...q } : { x: p.x + ((q.x - p.x) * m) / d, z: p.z + ((q.z - p.z) * m) / d } }
 test('round a wall the arrow leads to its end first, then to the place', () => {
@@ -29,7 +29,7 @@ test('a straight way needs no detour; near the place, and without a way, the pla
 for (const stride of [0.7, 1.5, 3]) test('the real city: following the arrow alone leads to every place of every story, looking up every ' + stride + ' metres', async () => {
   globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} }
   globalThis.location ??= { hostname: 'localhost', search: '?map=' + (process.env.ROME_MAP || 2), href: 'http://localhost/' }
-  const { water, near, onBridge } = await import('../geography.js'), { journey } = await import('../roads.js'), { walkable } = await import('../world.js'), { on } = await import('../stories/switch.js'), { worldOf } = await import('../barge.js')
+  const { water, near, onBridge } = await import('../src/map/geography.js'), { journey } = await import('../src/map/roads.js'), { walkable } = await import('../src/city/world.js'), { on } = await import('../stories/switch.js'), { worldOf } = await import('../src/ostia/barge.js')
   const lost = []
   let walks = 0, tries = 0
   const places = []
@@ -116,7 +116,7 @@ test('help: never at the water’s edge', () => {
   assert.equal(help(at, norm(1, 0.8), 0.5, arrow, join), null)
 })
 test('help: never on the real river’s bank, pushing at the water', async () => {
-  const { water, near, onBridge } = await import('../geography.js'), { walkable } = await import('../world.js')
+  const { water, near, onBridge } = await import('../src/map/geography.js'), { walkable } = await import('../src/city/world.js')
   const wet = (x, z) => near(water, x, z, 17) && !onBridge(x, z)
   let banks = 0
   for (let x = -420; x < -100; x += 3) for (let z = -200; z < 300; z += 3) {
@@ -140,7 +140,7 @@ for (const [what, words] of Object.entries({ fight: ['inFight()', 'patrol.target
   })
 
 test('the arrow at the edge agrees with the stick, however the camera is turned', async () => {
-  const { stickHeading } = await import('../movement.js')
+  const { stickHeading } = await import('../src/player/movement.js')
   for (let yaw = -3; yaw <= 3; yaw += 0.5) for (let a = 0; a < 6.2; a += 0.4) {
     const [x, y] = pushed({ x: 10, z: 20 }, { x: 10 + Math.sin(a) * 9, z: 20 + Math.cos(a) * 9 }, yaw)
     const l = Math.hypot(x, y / 0.56), dir = stickHeading({ x: x / l, y: y / 0.56 / l, magnitude: 1 }, yaw)
@@ -148,7 +148,7 @@ test('the arrow at the edge agrees with the stick, however the camera is turned'
   }
 })
 test('Ostia, at the sacks on the quay: with the corner less than a step away the arrow still points to it, not through the sacks', async () => {
-  const { journey } = await import('../roads.js'), { walkable } = await import('../world.js')
+  const { journey } = await import('../src/map/roads.js'), { walkable } = await import('../src/city/world.js')
   if (walkable(2309, -107) || !walkable(2308, -106)) return // (the old map has no such quay)
   const goal = { x: 2326, z: -107 } // The Weight of Water, `load`: the barge landing
   for (const [x, z] of [[2308, -107.05], [2308, -107.1], [2308.17, -107.13], [2308.04, -106.81], [2308.29, -107.02]]) {
@@ -170,7 +170,7 @@ test('Ostia, at the sacks on the quay: with the corner less than a step away the
 })
 
 test('A Place at Breakfast, `fold`: near Eros the arrow still leads round the wall, and the marker hangs over him once he can walk straight there', async () => {
-  const { journey } = await import('../roads.js'), { walkable, nearest } = await import('../world.js'), { script } = await import('../stories/breakfast/street.js')
+  const { journey } = await import('../src/map/roads.js'), { walkable, nearest } = await import('../src/city/world.js'), { script } = await import('../stories/breakfast/street.js')
   if (!PLAN) return // (the story is played in the bigger city)
   const goal = { x: script.start.x, z: script.start.z, radius: 1.7 }
   // He pushes where he is shown to go, a tenth of a second late; on a wide screen Eros is on the picture from CLOSE metres on.

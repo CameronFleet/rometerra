@@ -2,8 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { Corners } from '../corners.js'
-import { bytes } from '../pack.js'
+import { Corners } from '../src/city/corners.js'
+import { bytes } from '../src/streaming/pack.js'
 let seed = 3
 const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
 // A strip of quads as paving.js pushes them, each square two loose triangles; every third one a colour of its own.

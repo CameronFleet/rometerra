@@ -2,9 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { mount } from '../stories/saturn/count.js'
-import { buildVaults } from '../aerarium-view.js'
-import { fresh } from '../game.js'
-import { advance, current } from '../quests.js'
+import { buildVaults } from '../src/landmarks/aerarium-view.js'
+import { fresh } from '../src/game/game.js'
+import { advance, current } from '../src/quests/quests.js'
 import { count, stock } from '../stories/saturn/rules.js'
 
 function makeVault(s) {

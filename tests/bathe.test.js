@@ -6,14 +6,14 @@ const el = () => ({ style: {}, dataset: {}, classList: { add() {}, remove() {}, 
 const veil = { ...el(), hidden: true }
 globalThis.document = { createElement: el, body: el(), head: el(), querySelector: (k) => (k === '#veil' ? veil : null) }
 Object.assign(globalThis, { innerWidth: 390, innerHeight: 660 })
-const { great, without, within } = await import('../great.js')
-const { walkable, route, flood, nearest } = await import('../world.js')
-const { bathStage } = await import('../bathe.js')
-const { savedAt } = await import('../presence.js')
-const { fresh, restore } = await import('../game.js')
-const { saveFile } = await import('../mapsave.js')
-const { smooth } = await import('../movement.js')
-const { deck } = await import('../landmarks.js')
+const { great, without, within } = await import('../src/landmarks/great.js')
+const { walkable, route, flood, nearest } = await import('../src/city/world.js')
+const { bathStage } = await import('../src/activities/bathe.js')
+const { savedAt } = await import('../src/network/presence.js')
+const { fresh, restore } = await import('../src/game/game.js')
+const { saveFile } = await import('../src/map/mapsave.js')
+const { smooth } = await import('../src/player/movement.js')
+const { deck } = await import('../src/landmarks/landmarks.js')
 const o = great.caracalla
 function setUp(u, v) {
   const s = Object.assign(fresh(), { meal: 0 }), at = nearest(without(o, u, v)), p = { ...at }, told = [], hero = { speed: 0 }

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { restore, replaceSave } from '../game.js'
+import { restore, replaceSave } from '../src/game/game.js'
 import {
   movieAfter,
   lessons,
@@ -10,8 +10,8 @@ import {
   newJourney,
   confirmButtons,
   restart,
-} from '../tutorial.js'
-import { flights, frame, caption } from '../flyovers.js'
+} from '../src/game/tutorial.js'
+import { flights, frame, caption } from '../src/audio/flyovers.js'
 import { saveText } from './save-text.js'
 const load = (s) => restore(saveText(s), null)
 test('New game requires the confirmation page, offers backup and starts the current valid journey', () => {
@@ -78,7 +78,7 @@ test('Each flyover has two timed captions without audio, sources and a static re
 })
 
 test('Skip releases the cinematic camera, with silent fallback and duration-based captions', async (t) => {
-  const { cinema } = await import('../flyovers.js')
+  const { cinema } = await import('../src/audio/flyovers.js')
   const controls = { button: {}, b: {}, p: {} }
   const film = { querySelector: (key) => controls[key] }
   const flags = new Set()

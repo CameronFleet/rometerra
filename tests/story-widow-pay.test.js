@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh,restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
+import { fresh,restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
 import { registerStory,begin,act,current,finished,follow,skip,replay } from '../stories/engine.js'
 import { bind,view } from '../stories/old.js'
 import { quests as registry } from '../quests/index.js'
 import { story } from '../stories/widow/story.js'
 import { paths,options,roads,whole,at } from '../stories/widow/rules.js'
-import { seal } from '../streets.js'
+import { seal } from '../src/city/streets.js'
 
 const id = 'widow', spec = registerStory(story), solved = seal(973+3*173).tiles.map(v=>v.toString(16)).join('')
 const token = s=>s.receipts.storyReplay?.slot.token ?? s.receipts.stories.slots.widow.token

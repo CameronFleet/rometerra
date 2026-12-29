@@ -7,9 +7,9 @@ const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width
 globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
 const T = await import('three')
 const { city } = await import('../art.js')
-const { objects, walkable, nearest } = await import('../world.js')
+const { objects, walkable, nearest } = await import('../src/city/world.js')
 const { plan } = await import('../models/kit-farms-far.js')
-const { takes, OFF } = await import('../kit-farms.js')
+const { takes, OFF } = await import('../src/buildings/kit-farms.js')
 const { gzipSync } = await import('node:zlib')
 const { readFileSync } = await import('node:fs')
 const IDS = ['fortress', 'emporium', 'northbenches', 'northturn', 'northmuster', 'northtargets', 'northviminal', 'northorchards', 'southwarehouses', 'southappia', 'southfarms', 'westjaniculum', 'westdyers', 'westkiln', 'westferry', 'westplain', 'westolives', 'westgrain', 'eastweavers', 'eastkilns', 'eastlamps', 'eastrelay', 'eastcartwright', 'eastshields', 'eastpress', 'eastgranary'].filter((id) => !OFF.includes(id)) // (switched off: the old drawing)
@@ -86,7 +86,7 @@ test('the whole kit is under 1 MB on the way to the phone', () => {
   assert.ok(size < 1e6, `${size}`)
 })
 test('for the camera the camp is open ground, not a hall, and only its two gates keep the lens under their span', async () => {
-  const { hallAt } = await import('../view.js'), { roomAt } = await import('../camera.js'), { venues } = await import('../world.js'), { boxesOf, kitOf } = await import('../kit-view.js')
+  const { hallAt } = await import('../view.js'), { roomAt } = await import('../src/graphics/camera.js'), { venues } = await import('../src/city/world.js'), { boxesOf, kitOf } = await import('../src/buildings/kit-view.js')
   assert.equal(roomAt(venues.fortress).kind, 'fortress') // (crowds and names go by this one)
   assert.equal(hallAt(venues.fortress), undefined)
   assert.equal(roomAt(venues.ludus)?.style, 'ludus') // (nor is the gladiators' school with its seats: ludus.js)

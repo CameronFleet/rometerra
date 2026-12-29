@@ -2,7 +2,7 @@
 // who stands where, what they say, what there is to do. The steps, the pay and the saves are in rules.js and stay as they are.
 import * as T from 'three'
 import { shape, box } from '../parts/props.js'
-import { healing } from '../../game.js'
+import { healing } from '../../src/game/game.js'
 import { loan } from './practice.js'
 import { first } from './fights/first.js'
 

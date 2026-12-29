@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { HEAD, TALK, hides, solids, twoShot } from '../boom.js'
+import { HEAD, TALK, hides, solids, twoShot } from '../src/graphics/boom.js'
 
 const face = (x, z, size = 1) => ({ x, y: HEAD.face * size, z })
 // The old rule: another head within 0.42 m of the line, all of them 1.85 m up.

@@ -10,9 +10,9 @@ import assert from 'node:assert/strict'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
 const out = resolve(process.argv[2]), id = process.argv[3] || 'pantheon', lights = (process.argv[4] || 'day,dusk,night').split(','), only = process.env.ONLY?.split(','), leave = process.argv[5] === 'leave', quick = leave || !!only || process.argv[5] === 'quick'
-const { fresh, saveKey } = await import('../game.js')
-const { great, without } = await import('../great.js')
-const { saveFile } = await import('../mapsave.js')
+const { fresh, saveKey } = await import('../src/game/game.js')
+const { great, without } = await import('../src/landmarks/great.js')
+const { saveFile } = await import('../src/map/mapsave.js')
 const { webkit, devices } = await import('playwright')
 // DIR=<finished build>: that is walked, as it is; else this folder.
 const DIR = process.env.DIR
@@ -411,7 +411,7 @@ const VIEWS = {
 }[id]
 // He starts out of its reach and ends out of it: the spots given, moved straight out until they are (great-view.js `offing`), onto open ground.
 const REACH = Math.max(...Object.values(o.draw), Math.min(300, Math.max(220, 140 + 1.2 * Math.max(o.w, o.d)))) + o.sooner + 60 // let go beyond this
-const { walkable } = await import('../world.js')
+const { walkable } = await import('../src/city/world.js')
 for (const k of ['start', 'away'])
   for (let i = 0; i < 80; i++) {
     const [u, v] = VIEWS[k], q = at(u, v)

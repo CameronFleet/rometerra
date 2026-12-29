@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { stroll, figures, fill } from '../tools/street/kit/crowd.js'
-import { crowdMood } from '../crowd-mood.js'
+import { crowdMood } from '../src/people/crowd-mood.js'
 import colosseum from '../tools/street/plan/colosseum.js'
 import circus from '../tools/street/plan/circus.js'
 

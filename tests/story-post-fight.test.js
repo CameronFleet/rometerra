@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { seeded, inShape } from '../foes.js'
-import { WARN, stepOut } from '../arena.js'
-import { newJourney } from '../tutorial.js'
+import { seeded, inShape } from '../src/arena/foes.js'
+import { WARN, stepOut } from '../src/arena/arena.js'
+import { newJourney } from '../src/game/tutorial.js'
 import { bout } from '../stories/post/fights/first.js'
 
 function play(skill, seed, opts = {}) {

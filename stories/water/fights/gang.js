@@ -1,4 +1,4 @@
-import { FOES } from '../../../arena.js'
+import { FOES } from '../../../src/arena/arena.js'
 // One hauling team, one pressure bar and one warning at a time.
 export const gang = {
   title:'The Rope Gang', fair:true, bite:0.2, slow:1.42,

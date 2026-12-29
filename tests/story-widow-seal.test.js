@@ -6,7 +6,7 @@ import { at } from '../stories/widow/rules.js'
 import { recommended } from './fixtures/stories/parts/bout.js'
 import { rehearse } from '../stories/parts/rehearse.js'
 import { begin,follow } from '../stories/engine.js'
-import { level } from '../game.js'
+import { level } from '../src/game/game.js'
 
 globalThis.innerWidth = 390
 globalThis.innerHeight = 844

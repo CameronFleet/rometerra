@@ -1,8 +1,8 @@
 // Test clock only. Wait at each decision for a real tap. No arena commands,
 // forced damage, input events or changes to the outcome.
 import { Vector3 } from 'three'
-import { safeSpot } from '../../../arena.js'
-import { inShape } from '../../../foes.js'
+import { safeSpot } from '../../../src/arena/arena.js'
+import { inShape } from '../../../src/arena/foes.js'
 
 const dodged = new WeakSet()
 export function aim(world, w, h) {

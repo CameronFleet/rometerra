@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { noticeQueue, readSecs } from '../notices.js'
+import { noticeQueue, readSecs } from '../src/ui/notices.js'
 
 const words = (n) => Array(n).fill('word').join(' ')
 const note = (id, secs, log, more) => ({ id, secs, show: () => log.push('+' + id), hide: () => log.push('-' + id), ...more })

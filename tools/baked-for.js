@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 const me = fileURLToPath(import.meta.url)
 export const bakedFor = () => execFileSync(process.execPath, [me], { env: { ...process.env, ROME_MAP: '2' }, cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }).trim()
 if (process.argv[1] === me) {
-  const { greats } = await import('../great.js'), { planSign } = await import('../stream-plan.js')
+  const { greats } = await import('../src/landmarks/great.js'), { planSign } = await import('../src/streaming/stream-plan.js')
   console.log(planSign() + ' with ' + greats.map((o) => o.id).sort().join(' '))
   process.exit(0)
 }

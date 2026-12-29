@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh } from '../game.js'
-import { advance, start } from '../quests.js'
-import { reward } from '../legion.js'
+import { fresh } from '../src/game/game.js'
+import { advance, start } from '../src/quests/quests.js'
+import { reward } from '../src/arena/legion.js'
 
 const ready = () => {
   const s = fresh()

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
-const { saveKey } = await import('../game.js')
+const { saveKey } = await import('../src/game/game.js')
 const { webkit, devices } = await import('playwright')
 const { default: server } = await import('../server.js')
 if (!server.listening) await once(server, 'listening')

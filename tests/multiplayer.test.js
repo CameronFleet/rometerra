@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
-import { nameProblem, tidyName, serverUrl, packPos, readSnapshot, sample, DELAY, lookOf, kitOf } from '../presence.js'
-import { newKit } from '../kit.js'
+import { nameProblem, tidyName, serverUrl, packPos, readSnapshot, sample, DELAY, lookOf, kitOf } from '../src/network/presence.js'
+import { newKit } from '../src/player/kit.js'
 
 test('Name prompt: blank plays alone, 2-16 letters, numbers and spaces', () => {
   assert.equal(nameProblem(''), null)

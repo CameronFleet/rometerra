@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh } from '../game.js'
+import { fresh } from '../src/game/game.js'
 import { quests } from '../quests/index.js'
-import { complete } from '../quests.js'
-import { level, xpFor } from '../xp.js'
-import { rewardRows, closing } from '../done-view.js'
+import { complete } from '../src/quests/quests.js'
+import { level, xpFor } from '../src/player/xp.js'
+import { rewardRows, closing } from '../src/ui/done-view.js'
 
 test('the page counts exactly what a quest has paid, for every quest', () => {
   for (const q of Object.values(quests)) {

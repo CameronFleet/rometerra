@@ -3,9 +3,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} }
 globalThis.location ??= { hostname: 'localhost', search: '?map=' + (process.env.ROME_MAP || 2), href: 'http://localhost/' }
-const { quests } = await import('../quests/index.js'), Q = await import('../quests.js'), { placeOf } = await import('../quests-view.js')
-const { journey } = await import('../roads.js'), { distance, walkable } = await import('../world.js'), { regionOf } = await import('../regions.js')
-const { on } = await import('../stories/switch.js'), { leg, worldOf } = await import('../barge.js')
+const { quests } = await import('../quests/index.js'), Q = await import('../src/quests/quests.js'), { placeOf } = await import('../src/quests/quests-view.js')
+const { journey } = await import('../src/map/roads.js'), { distance, walkable } = await import('../src/city/world.js'), { regionOf } = await import('../src/map/regions.js')
+const { on } = await import('../stories/switch.js'), { leg, worldOf } = await import('../src/ostia/barge.js')
 const RUN = 9.5 // metres a second at a run (main.js cruise), not tired
 const bad = [], walks = []
 const metres = (a, b) => { const way = journey(a, b, 0.39); if (!way) return null; let at = a, m = 0; for (const p of way) (m += distance(at, p)), (at = p); return { m, end: distance(at, b) } }

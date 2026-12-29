@@ -5,9 +5,9 @@ import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
 const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : /create.*Gradient/.test(k) ? () => ({ addColorStop() {} }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : t[k] ?? (() => {})), set: (t, k, v) => ((t[k] = v), true) })
 globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
-const T = await import('three'), { city } = await import('../art.js'), { objects, sites, zones, walkable } = await import('../world.js'), { shrines } = await import('../monuments.js'), { things } = await import('../marks.js'), { shrines: compita } = await import('../compita.js')
-const { great } = await import('../great.js')
-const K = await import('../kit-street.js'), { plan } = await import('../models/kit-street-far.js'), { ROOM } = await import('../town-mesh.js').then((m) => ({ ROOM: m.room }))
+const T = await import('three'), { city } = await import('../art.js'), { objects, sites, zones, walkable } = await import('../src/city/world.js'), { shrines } = await import('../src/landmarks/monuments.js'), { things } = await import('../src/city/marks.js'), { shrines: compita } = await import('../src/city/compita.js')
+const { great } = await import('../src/landmarks/great.js')
+const K = await import('../src/buildings/kit-street.js'), { plan } = await import('../models/kit-street-far.js'), { ROOM } = await import('../src/buildings/town-mesh.js').then((m) => ({ ROOM: m.room }))
 const scene = new T.Scene(), out = city(scene), kits = out.cut.terraces.filter((o) => o.kit)
 const at = (x, z, r = 0.6) => kits.filter((o) => Math.hypot(o.x - x, o.z - z) < r)
 const KINDS = ['stall', 'argent', 'crates', 'pot', 'standard', 'water', 'sacra', 'island', 'loom', 'still', 'clay', 'fish', 'kiln', 'oven', 'forge', 'board', 'ash']

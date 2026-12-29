@@ -2,12 +2,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { drape, strays } from '../drape.js'
-import { shrines } from '../compita.js'
-import { walkable, route, sites } from '../world.js'
-import { roadwayAt } from '../viae.js'
-import { near, water, elevation } from '../geography.js'
-import { within, groundColour, GRASS } from '../ground.js'
+import { drape, strays } from '../src/terrain/drape.js'
+import { shrines } from '../src/city/compita.js'
+import { walkable, route, sites } from '../src/city/world.js'
+import { roadwayAt } from '../src/map/viae.js'
+import { near, water, elevation } from '../src/map/geography.js'
+import { within, groundColour, GRASS } from '../src/terrain/ground.js'
 
 test('every shrine stands off the roadway, near its rite, and leaves the rite reachable', () => {
   assert.equal(shrines.length, 16)

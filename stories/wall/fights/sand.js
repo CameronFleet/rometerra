@@ -1,8 +1,8 @@
 import { effect } from '../effect.js'
 import * as T from 'three'
-import { animate, strikePose } from '../../../animation.js'
-import { windUp, shovePose } from '../../../gladiator-poses.js'
-import { paintTele, teleProgress, dropTele } from '../../../boss.js'
+import { animate, strikePose } from '../../../src/graphics/animation.js'
+import { windUp, shovePose } from '../../../src/arena/gladiator-poses.js'
+import { paintTele, teleProgress, dropTele } from '../../../src/arena/boss.js'
 import { group, clamp, person, gladiator, hand, shadow, release, gold, box, disc } from '../props.js'
 import { encounter } from './segomar.js'
 

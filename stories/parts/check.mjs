@@ -2,7 +2,7 @@
 // checkpoint, combat commands or writing a later position into the save.
 import { rehearse } from './rehearse.js'
 import { viewport } from './props.js'
-import { money } from '../../game.js'
+import { money } from '../../src/game/game.js'
 
 function expect(value,message) {
   if (!value) throw Error(message)

@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { fresh } from '../game.js'
-import { xpFor } from '../xp.js'
-import { advance, current } from '../quests.js'
+import { fresh } from '../src/game/game.js'
+import { xpFor } from '../src/player/xp.js'
+import { advance, current } from '../src/quests/quests.js'
 import { mount, encounter } from '../stories/saturn/fights/sparrow.js'
-import { safeSpot, WARN, shapesOf } from '../arena.js'
+import { safeSpot, WARN, shapesOf } from '../src/arena/arena.js'
 import { heroAt } from './arena-sim.js'
-import { inShape } from '../foes.js'
+import { inShape } from '../src/arena/foes.js'
 
 const hero = heroAt(20)
 function run(skill, seed, phase = 0, losses = 0) {
@@ -240,8 +240,8 @@ test('phone opening fills roughly one third of the frame and keeps the purse ins
 })
 
 import { doorsSave } from './m2-doors-fixture.js'
-import { saveFile } from '../mapsave.js'
-import { restore } from '../game.js'
+import { saveFile } from '../src/map/mapsave.js'
+import { restore } from '../src/game/game.js'
 import { sparrowRound } from '../stories/sparrow.js'
 
 test('Doors uses the saved phase after loss or departure and still pays 200 at the stair', () => {

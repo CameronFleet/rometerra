@@ -11,7 +11,7 @@ import { arenaPlay } from './arena-bot.js'
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { saveKey } from '../game.js'
+import { saveKey } from '../src/game/game.js'
 import { boot, harness, wait } from './m1-helpers.js'
 
 const out = process.env.OUT || homedir() + '/tiro/assets/rome-game/m2/muster/after'

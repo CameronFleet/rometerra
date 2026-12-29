@@ -3,14 +3,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 process.env.ROME_MAP = '2'
-const H = await import('../living-homes.js')
-const { living } = await import('../living.js')
-const { ROUTINES, createRoutines, handOf } = await import('../routines.js')
-const { nearest, sites } = await import('../world.js')
-const { places } = await import('../registry.js')
-const { spots, great } = await import('../great.js')
-const Q = await import('../quest-cast.js')
-const L = await import('../lend-homes.js')
+const H = await import('../src/activities/living-homes.js')
+const { living } = await import('../src/activities/living.js')
+const { ROUTINES, createRoutines, handOf } = await import('../src/people/routines.js')
+const { nearest, sites } = await import('../src/city/world.js')
+const { places } = await import('../src/game/registry.js')
+const { spots, great } = await import('../src/landmarks/great.js')
+const Q = await import('../src/quests/quest-cast.js')
+const L = await import('../src/activities/lend-homes.js')
 const lot = (id) => living.find((l) => l.id === id)
 const make = (l) => { const g = l.ground(), w = createRoutines(l.list, { reach: l.reach, ...g }); for (const q of w.people) q.size *= 0.93; return w }
 const run = (w, seconds, each, him) => { for (let t = 0; t < seconds; t += 0.05) w.step(0.05, { him }), each?.(t) }

@@ -8,9 +8,9 @@ process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
 process.env.ROME_MAP = '2'
 const out = resolve(process.argv[2]), { KIND, GOODS, EVERY = 1 } = process.env, [part, parts] = (process.env.PART || '1/1').split('/').map(Number)
-const { fresh, saveKey } = await import('../game.js')
-const { walkable, shopAt } = await import('../world.js')
-const { homes, models } = await import('../houses.js')
+const { fresh, saveKey } = await import('../src/game/game.js')
+const { walkable, shopAt } = await import('../src/city/world.js')
+const { homes, models } = await import('../src/buildings/houses.js')
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')

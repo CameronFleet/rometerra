@@ -5,7 +5,7 @@ import { mkdir } from 'node:fs/promises'
 Object.assign(process.env, { PLAYWRIGHT_BROWSERS_PATH: '0', PORT: '0', ROME_MAP: '2' })
 const out = process.argv[2], FPS = 30
 await mkdir(out, { recursive: true })
-const { fresh, saveKey } = await import('../game.js'), { great, without } = await import('../great.js'), { nearest } = await import('../world.js'), { saveFile } = await import('../mapsave.js')
+const { fresh, saveKey } = await import('../src/game/game.js'), { great, without } = await import('../src/landmarks/great.js'), { nearest } = await import('../src/city/world.js'), { saveFile } = await import('../src/map/mapsave.js')
 const { POOL } = await import('../tools/street/plan/caracalla.js')
 const { webkit } = await import('playwright'), server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')

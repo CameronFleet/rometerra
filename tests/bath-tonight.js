@@ -6,8 +6,8 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 Object.assign(process.env, { PLAYWRIGHT_BROWSERS_PATH: '0', PORT: '0', ROME_MAP: '2' })
 const [older, out] = process.argv.slice(2)
-const { great, without } = await import('../great.js')
-const { saveKey } = await import('../game.js')
+const { great, without } = await import('../src/landmarks/great.js')
+const { saveKey } = await import('../src/game/game.js')
 const oldGame = await import(pathToFileURL(resolve(older, 'game.js')).href), oldSave = await import(pathToFileURL(resolve(older, 'mapsave.js')).href), oldWorld = await import(pathToFileURL(resolve(older, 'world.js')).href)
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default

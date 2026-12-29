@@ -1,7 +1,7 @@
-import { createQuestFight, safeSpot, shapesOf } from '../../arena.js'
-import { fighter, strike } from '../../brawl.js'
-import { inShape } from '../../foes.js'
-import { vowModifiers } from '../../vows.js'
+import { createQuestFight, safeSpot, shapesOf } from '../../src/arena/arena.js'
+import { fighter, strike } from '../../src/arena/brawl.js'
+import { inShape } from '../../src/arena/foes.js'
+import { vowModifiers } from '../../src/quests/vows.js'
 import { bout, careful, definition, radius } from '../parts/bout.js'
 
 // Pure rules of the two fights, on the arena's own dice and warnings.

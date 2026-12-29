@@ -1,7 +1,7 @@
 import { go } from './go.js'
 import assert from 'node:assert/strict'
-import { saveKey } from '../game.js'
-import { newJourney } from '../tutorial.js'
+import { saveKey } from '../src/game/game.js'
+import { newJourney } from '../src/game/tutorial.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')

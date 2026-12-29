@@ -12,9 +12,9 @@
 import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
-import { saveKey } from '../game.js'
-import { level, legacyLevel } from '../xp.js'
-import { journal } from '../stories.js'
+import { saveKey } from '../src/game/game.js'
+import { level, legacyLevel } from '../src/player/xp.js'
+import { journal } from '../src/quests/stories.js'
 import { boot, harness, wait, questMoney } from './m1-helpers.js'
 
 const out = process.env.OUT || '.playtest/m1-oldsave'

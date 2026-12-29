@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { ambient, barLine, jukebox, lapMusic, musicOn, musicVolume, nextPass, piecesFor, singable, songLength, pieces, warm } from '../music.js'
-import { nearWord, placeWords, storyWords } from '../music-place.js'
-import { musicPage } from '../music-view.js'
+import { ambient, barLine, jukebox, lapMusic, musicOn, musicVolume, nextPass, piecesFor, singable, songLength, pieces, warm } from '../src/audio/music.js'
+import { nearWord, placeWords, storyWords } from '../src/audio/music-place.js'
+import { musicPage } from '../src/audio/music-view.js'
 import { sandPlaces } from '../quests/sand.js'
 import { racePlaces } from '../quests/races.js'
-import { fresh, replaceSave, restore } from '../game.js'
+import { fresh, replaceSave, restore } from '../src/game/game.js'
 import { publicFiles } from '../files.js'
 
 const json = JSON.parse(readFileSync(new URL('../music/music.json', import.meta.url)))
@@ -200,7 +200,7 @@ test('Pontia and the stables come before the quarter, within 25 m of them', () =
   assert.deepEqual(placeWords({ near: 'stable', quarter: 'Circus Maximus' }), ['stable', 'circus-maximus', 'street'])
 })
 test('gardens, tombs, the school, and what the story says', async () => {
-  const { gardens } = await import('../gardens.js'), { great } = await import('../great.js'), school = sandPlaces['sand-school']
+  const { gardens } = await import('../src/terrain/gardens.js'), { great } = await import('../src/landmarks/great.js'), school = sandPlaces['sand-school']
   for (const k of Object.keys(gardens)) assert.equal(nearWord(great[k]), 'gardens', k)
   assert.equal(nearWord({ x: 419, z: 690 }), 'tombs'); assert.equal(nearWord(school), 'training'); assert.equal(nearWord({ x: 0, z: 12 }), undefined)
   const s = fresh()

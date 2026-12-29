@@ -2,8 +2,8 @@ import './old-stage.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { encounter, verdict } from '../stories/wall/fights/segomar.js'
-import { safeSpot, WARN } from '../arena.js'
-import { inShape } from '../foes.js'
+import { safeSpot, WARN } from '../src/arena/arena.js'
+import { inShape } from '../src/arena/foes.js'
 function drive(skill,seed,kit,event) {
   const random = () => (seed = seed*16807 % 2147483647)/2147483647
   const fight = encounter({ random, kit, event })

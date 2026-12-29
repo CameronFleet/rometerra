@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createQuestFight, questTick, questSend, stepOut, msOf, FIGHTS, MOVES, FOE_ID } from '../arena.js'
-import { inShape } from '../foes.js'
+import { createQuestFight, questTick, questSend, stepOut, msOf, FIGHTS, MOVES, FOE_ID } from '../src/arena/arena.js'
+import { inShape } from '../src/arena/foes.js'
 import { play, heroAt, dice } from './arena-sim.js'
 
 const gate = { copies: 6, 'red-crew': 6, ambush: 11, crew: 13, 'vault-thief': 20, optio: 9 }

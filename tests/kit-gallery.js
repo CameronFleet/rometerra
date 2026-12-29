@@ -2,10 +2,10 @@
 // Open it by hand (tests/kit-gallery.html on any plain file server) and they turn.
 import * as T from 'three'
 import { person } from '../art.js'
-import { animate, strikePose } from '../animation.js'
-import { windUp } from '../gladiator-poses.js'
-import { netStage } from '../bout-net-view.js'
-import { TYPES, baseKit, dressAs, undress } from '../gladiator-kit.js'
+import { animate, strikePose } from '../src/graphics/animation.js'
+import { windUp } from '../src/arena/gladiator-poses.js'
+import { netStage } from '../src/arena/bout-net-view.js'
+import { TYPES, baseKit, dressAs, undress } from '../src/arena/gladiator-kit.js'
 
 const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
 document.body.append(R.domElement)

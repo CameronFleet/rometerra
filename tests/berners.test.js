@@ -1,11 +1,11 @@
 // Easter egg: Bernese mountain dogs roaming (berners.js) and pulling milk carts (traffic.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DENS, avoidList, clearLine, roamers, bernerQuota } from '../berners.js'
-import { network, traffic, CAPS, KINDS, WHEELED } from '../traffic.js'
-import { sites, walkable, shopAt } from '../world.js'
+import { DENS, avoidList, clearLine, roamers, bernerQuota } from '../src/people/berners.js'
+import { network, traffic, CAPS, KINDS, WHEELED } from '../src/city/traffic.js'
+import { sites, walkable, shopAt } from '../src/city/world.js'
 import '../quests/index.js'
-import { places } from '../registry.js'
+import { places } from '../src/game/registry.js'
 
 const seeded = (n) => () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646
 const open = (x, z) => walkable(Math.round(x), Math.round(z)) && !shopAt({ x, z })

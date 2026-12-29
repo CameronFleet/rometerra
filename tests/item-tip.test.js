@@ -1,11 +1,11 @@
 // The panel beside an item: what it says and where it stands (item-tip.js). How it behaves under a real mouse needs a browser.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { about, card, compare, place } from '../item-tip.js'
-import { fresh, items, upgrades, price, coins } from '../game.js'
-import { equipment, equip } from '../kit.js'
-import { fighter } from '../brawl.js'
-import { requirement } from '../gear.js'
+import { about, card, compare, place } from '../src/ui/item-tip.js'
+import { fresh, items, upgrades, price, coins } from '../src/game/game.js'
+import { equipment, equip } from '../src/player/kit.js'
+import { fighter } from '../src/arena/brawl.js'
+import { requirement } from '../src/player/gear.js'
 const worn = (...kit) => { const s = fresh(); s.kit.owned.push(...kit); kit.forEach((k) => assert.ok(equip(s.kit, k))); return s }
 
 test('every piece, ware and upgrade has a card with nothing missing in it', () => {

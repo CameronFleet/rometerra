@@ -1,11 +1,11 @@
 // Easter egg: Otto, the Bernedoodle who visits Lucius (otto.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { otto, ottoPose, OTTO } from '../otto.js'
-import { avoidList } from '../berners.js'
-import { sites, walkable, shopAt } from '../world.js'
+import { otto, ottoPose, OTTO } from '../src/people/otto.js'
+import { avoidList } from '../src/people/berners.js'
+import { sites, walkable, shopAt } from '../src/city/world.js'
 import '../quests/index.js'
-import { places } from '../registry.js'
+import { places } from '../src/game/registry.js'
 
 const seeded = (n) => () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646
 const open = (x, z) => walkable(Math.round(x), Math.round(z)) && !shopAt({ x, z })

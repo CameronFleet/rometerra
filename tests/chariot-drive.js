@@ -4,7 +4,7 @@
 import { once } from 'node:events'
 import { mkdir, readFile } from 'node:fs/promises'
 import { run } from './chariot-sim.js'
-import * as rules from '../chariot-bots.js'
+import * as rules from '../src/racing/chariot-bots.js'
 const [bot = 'read450', n = 3, seed = 11, out] = process.argv.slice(2)
 if (out) await mkdir(out, { recursive: true })
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'; process.env.PORT = '0'
@@ -14,7 +14,7 @@ const side = process.env.SIDE, browser = await webkit.launch(), page = await bro
 let bad = 0
 page.on('pageerror', (e) => (bad++, console.log('PAGE ERROR', e.message, (e.stack || '').split('\n')[1])))
 page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log('console', m.text().slice(0, 200)))
-await page.route('**/chariot-bots.js', async (r) => r.fulfill({ contentType: 'text/javascript', body: await readFile(new URL('../chariot-bots.js', import.meta.url), 'utf8') }))
+await page.route('**/chariot-bots.js', async (r) => r.fulfill({ contentType: 'text/javascript', body: await readFile(new URL('../src/racing/chariot-bots.js', import.meta.url), 'utf8') }))
 await page.addInitScript(() => {
   const real = window.requestAnimationFrame.bind(window); let queue = [], t = 0, own = false
   window.requestAnimationFrame = (f) => (own ? queue.push(f) : real(f))

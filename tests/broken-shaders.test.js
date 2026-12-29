@@ -1,7 +1,7 @@
 // A device that cannot run one of the game's shaders leaves one note in the log, and is asked about each only once.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { brokenShaders } from '../ready.js'
+import { brokenShaders } from '../src/ui/ready.js'
 const made = (states, lost = false) => { const gl = { LINK_STATUS: 1, asked: 0, isContextLost: () => lost, getProgramParameter: (p) => (gl.asked++, p.ok), getProgramInfoLog: () => ' too many varyings \n' }; return { gl, getContext: () => gl, info: { programs: states.map((ok, i) => ({ name: 'kind ' + i, program: { ok } })) } } }
 test('one note, whatever the number', () => {
   const notes = [], r = made([true, false, false])

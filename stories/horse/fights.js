@@ -1,6 +1,6 @@
 import { CylinderGeometry, PerspectiveCamera, SphereGeometry, TorusGeometry, Vector3 } from 'three'
-import { shapesOf } from '../../arena.js'
-import { fighter } from '../../brawl.js'
+import { shapesOf } from '../../src/arena/arena.js'
+import { fighter } from '../../src/arena/brawl.js'
 import { fight } from '../parts/fight.js'
 import { neighbourhood } from '../parts/sight.js'
 import { box, group, shape, project, viewport, person } from '../parts/props.js'

@@ -2,7 +2,7 @@
 // picture begins. Run it after any change to a great building's plan (tests/great-cells.test.js says when): node tools/bake-cells.mjs
 import { writeFileSync } from 'node:fs'
 process.env.ROME_MAP = '2'
-const { greats, cellsOf, planOf } = await import('../great.js')
+const { greats, cellsOf, planOf } = await import('../src/landmarks/great.js')
 // Column by column, as the cells come: how far on the next column is, then for each run in it how far on it starts and how long it is.
 export function packed(o) {
   const X = Math.floor(o.x) - Math.ceil(o.reach), Z = Math.floor(o.z) - Math.ceil(o.reach), columns = []

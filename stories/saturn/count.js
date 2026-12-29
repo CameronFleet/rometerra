@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { plan } from '../../aerarium.js'
+import { plan } from '../../src/landmarks/aerarium.js'
 import { actor, batches, free, group } from './props.js'
 import { stock, capacity, count, expected, marked, reported, restoreCount, instruction, racks } from './rules.js'
 

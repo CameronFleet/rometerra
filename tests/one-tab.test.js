@@ -3,13 +3,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { oneTab, markKey, stoppedKey, keptKey, byKey, gist, time, words, goes, goAgain, arrived } from '../one-tab.js'
+import { oneTab, markKey, stoppedKey, keptKey, byKey, gist, time, words, goes, goAgain, arrived } from '../src/network/one-tab.js'
 import { publicFiles } from '../files.js'
-import { fresh, restore, replaceSave, saveKey } from '../game.js'
-import { saveFile } from '../mapsave.js'
-import { nearest } from '../world.js'
-import { PLACES } from '../ostia.js'
-import { markRide } from '../barge.js'
+import { fresh, restore, replaceSave, saveKey } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
+import { nearest } from '../src/city/world.js'
+import { PLACES } from '../src/ostia/ostia.js'
+import { markRide } from '../src/ostia/barge.js'
 
 function shop(room = Infinity, m = new Map()) {
   return {

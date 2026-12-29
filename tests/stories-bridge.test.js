@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh, restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
+import { fresh, restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
 import { register, quests } from '../quests/index.js'
-import * as Q from '../quests.js'
-import { pays } from '../journal.js'
+import * as Q from '../src/quests/quests.js'
+import { pays } from '../src/ui/journal.js'
 import { prepare, view } from '../stories/old.js'
 import { registerStory, begin, act, skip } from '../stories/engine.js'
 import { reed } from './fixtures/stories/dummies.js'
@@ -101,9 +101,9 @@ for (const fast of [false, true]) test('either side can pay first, including the
 })
 
 import { bind, credits } from '../stories/old.js'
-import { isOpen } from '../gates.js'
-import { questList, requirements, canStart, tally } from '../quest-status.js'
-import { rows } from '../journal.js'
+import { isOpen } from '../src/buildings/gates.js'
+import { questList, requirements, canStart, tally } from '../src/quests/quest-status.js'
+import { rows } from '../src/ui/journal.js'
 
 const switches = { [id]: false }
 bind(spec, wages, switches)

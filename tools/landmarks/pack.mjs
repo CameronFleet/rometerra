@@ -1,5 +1,5 @@
 // A baked model's triangles as the text landmark-view.js `unpack` reads (great.mjs, home-gate.mjs).
-import { SHADE, GLOW } from '../../landmarks.js'
+import { SHADE, GLOW } from '../../src/landmarks/landmarks.js'
 export const r = (v, n = 6) => +v.toFixed(n)
 export function pack(m, tris, mid, unit) {
   const seen = new Map(), out = [], index = []

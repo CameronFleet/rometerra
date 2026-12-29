@@ -3,11 +3,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { story,places } from '../stories/jupiter/story.js'
 import { stretches } from '../stories/jupiter/jar.js'
-import { walkable,distance } from '../world.js'
-import { elevation } from '../geography.js'
-import { deck } from '../landmarks.js'
-import { lift } from '../viae.js'
-import { journey } from '../roads.js'
+import { walkable,distance } from '../src/city/world.js'
+import { elevation } from '../src/map/geography.js'
+import { deck } from '../src/landmarks/landmarks.js'
+import { lift } from '../src/map/viae.js'
+import { journey } from '../src/map/roads.js'
 
 const high = (x,z)=>elevation(x,z)+deck(x,z)+lift(x,z)
 const long = { yard:17.2,arch:stretches.arch.long,foot:stretches.foot.long,lip:stretches.lip.long }

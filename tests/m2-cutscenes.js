@@ -7,12 +7,12 @@
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { saveKey } from '../game.js'
-import { xpFor } from '../xp.js'
+import { saveKey } from '../src/game/game.js'
+import { xpFor } from '../src/player/xp.js'
 import { quests as registry } from '../quests/index.js'
-import { placeOf } from '../quests-view.js'
+import { placeOf } from '../src/quests/quests-view.js'
 import { boot, wait, sizes } from './m1-helpers.js'
-import { walkable } from '../world.js'
+import { walkable } from '../src/city/world.js'
 
 const out = process.env.OUT || homedir() + '/tiro/assets/rome-game/m2/fixes/cutscenes'
 await mkdir(out, { recursive: true })

@@ -1,8 +1,8 @@
 // One build of the game with a given Rome and a given Ostia, for tests/mapsave-places.test.js. The second Ostia is made
 // up: every position 1.2 times as far from its centre.
 import { parentPort, workerData } from 'node:worker_threads'
-import { regions, registerRegion } from '../regions.js'
-import { ostia } from '../ostia.js'
+import { regions, registerRegion } from '../src/map/regions.js'
+import { ostia } from '../src/ostia/ostia.js'
 if (workerData.ostia > 1) {
   const c = { x: 2380, z: 20 },
     k = 1.2
@@ -20,10 +20,10 @@ if (workerData.ostia > 1) {
     map: { version: 2, bounds: ostia.bounds, forward: out, back },
   })
 }
-const { restore } = await import('../game.js')
-const { saveFile } = await import('../mapsave.js')
-const { walkable, nearest } = await import('../world.js')
-const { regionOf } = await import('../regions.js')
+const { restore } = await import('../src/game/game.js')
+const { saveFile } = await import('../src/map/mapsave.js')
+const { walkable, nearest } = await import('../src/city/world.js')
+const { regionOf } = await import('../src/map/regions.js')
 parentPort.on('message', ({ id, op, value }) => {
   const s = op === 'open' ? restore(value, null) : null
   parentPort.postMessage({

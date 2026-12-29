@@ -1,9 +1,9 @@
 import * as T from 'three'
-import { newJourney } from '../../tutorial.js'
-import { score } from '../../audio.js'
+import { newJourney } from '../../src/game/tutorial.js'
+import { score } from '../../src/audio/audio.js'
 import { sidestep } from './fights/first.js'
 export { sidestep }
-import { seeded } from '../../foes.js'
+import { seeded } from '../../src/arena/foes.js'
 import { places } from './places.js'
 import { prop, box, rock, cyl, colours } from './props.js'
 import { localWorld as mount } from './world.js'

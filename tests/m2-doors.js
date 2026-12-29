@@ -9,15 +9,15 @@
 import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { saveKey } from '../game.js'
-import { places } from '../registry.js'
+import { saveKey } from '../src/game/game.js'
+import { places } from '../src/game/registry.js'
 import { quests as registry } from '../quests/index.js'
 import { text } from '../quests/text-ink2.js'
-import { day } from '../calendar.js'
+import { day } from '../src/game/calendar.js'
 import { boot, harness, wait, frameTimer, measure, storyDate } from './m1-helpers.js'
 import { doorsSave } from './m2-doors-fixture.js'
 import { arenaPlay } from './arena-bot.js'
-import { at } from '../city-turn.js' // (a place in the first map's metres, on whichever map this is)
+import { at } from '../src/city/city-turn.js' // (a place in the first map's metres, on whichever map this is)
 
 const out = process.env.OUT || '.playtest/m2-doors'
 await mkdir(out, { recursive: true })

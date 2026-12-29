@@ -11,9 +11,9 @@ import { once } from 'node:events'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
 const known = process.argv.includes('known'), hasty = process.argv.includes('hasty')
-const { fresh, saveKey } = await import('../game.js')
-const { sites, shops } = await import('../world.js')
-const { great, without } = await import('../great.js')
+const { fresh, saveKey } = await import('../src/game/game.js')
+const { sites, shops } = await import('../src/city/world.js')
+const { great, without } = await import('../src/landmarks/great.js')
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')

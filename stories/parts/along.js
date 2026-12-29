@@ -1,6 +1,6 @@
 import { CylinderGeometry, SphereGeometry, TorusGeometry } from 'three'
-import { journey } from '../../roads.js'
-import { nearest } from '../../world.js'
+import { journey } from '../../src/map/roads.js'
+import { nearest } from '../../src/city/world.js'
 import { distance, free, group, person, shape } from './props.js'
 
 // Measure metres along Go's straight legs. Extra rings on a long road

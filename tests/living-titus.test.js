@@ -2,10 +2,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { great, without } = await import('../great.js')
-const { living } = await import('../living.js')
-const { ROUTINES, createRoutines } = await import('../routines.js')
-const { walkable, nearest } = await import('../world.js')
+const { great, without } = await import('../src/landmarks/great.js')
+const { living } = await import('../src/activities/living.js')
+const { ROUTINES, createRoutines } = await import('../src/people/routines.js')
+const { walkable, nearest } = await import('../src/city/world.js')
 const run = (w, seconds, each, dt = 1 / 20) => { for (let t = 0; t < seconds; t += dt) w.step(dt), each?.(t) }
 const titus = living.find((l) => l.id === 'tituspool'), T = great.tituspool
 test('Titus: where they are, everybody has work, and Lucius can still go up the stair and back', () => {

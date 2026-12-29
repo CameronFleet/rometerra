@@ -5,10 +5,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { known, atMost } from './known-faults.js'
 import { smaller } from './old-map.js'
-import { objects, sites, shops, aquilaHouse, walkable, zones } from '../world.js'
-import { viae } from '../viae.js'
-import { network } from '../traffic.js'
-import { monuments } from '../monuments.js'
+import { objects, sites, shops, aquilaHouse, walkable, zones } from '../src/city/world.js'
+import { viae } from '../src/map/viae.js'
+import { network } from '../src/city/traffic.js'
+import { monuments } from '../src/landmarks/monuments.js'
 
 // Buildings: every house and shop, and every landmark, monument or district lot (people, workshops,
 // gathering spots and loose props such as stalls, pots and trees are not buildings).
@@ -191,13 +191,13 @@ test('every shop door opens onto open ground', () => {
 
 test('the clearings cover every quest place, compitum, shrine, course gate and shortcut end', smaller, async () => {
   await import('../quests/index.js')
-  const { places } = await import('../registry.js')
-  const P = await import('../pietas.js')
-  const V = await import('../vows.js')
-  const L = await import('../lemures-data.js')
-  const C = await import('../courses.js')
-  const S = await import('../shortcuts.js')
-  const { clearings } = await import('../clearings.js')
+  const { places } = await import('../src/game/registry.js')
+  const P = await import('../src/player/pietas.js')
+  const V = await import('../src/quests/vows.js')
+  const L = await import('../src/arena/lemures-data.js')
+  const C = await import('../src/player/courses.js')
+  const S = await import('../src/map/shortcuts.js')
+  const { clearings } = await import('../src/city/clearings.js')
   const points = [
     ...Object.values(places),
     ...P.crossroads,

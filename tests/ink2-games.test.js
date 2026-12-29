@@ -6,9 +6,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { create, tick, input, result, why, games, info, help, nextHint, ink2Games, registerAll, encode, shapeOf, tally, groupsOf, YOU, bearerTiles } from '../ink2-games.js'
-import { jobs, jobReward, jobPlan, jobDone, copyPool } from '../ink2-jobs.js'
-import * as slice from '../slice-games.js'
+import { create, tick, input, result, why, games, info, help, nextHint, ink2Games, registerAll, encode, shapeOf, tally, groupsOf, YOU, bearerTiles } from '../src/minigames/ink2-games.js'
+import { jobs, jobReward, jobPlan, jobDone, copyPool } from '../src/quests/ink2-jobs.js'
+import * as slice from '../src/minigames/slice-games.js'
 import { text as T } from '../quests/text-ink2.js'
 import { make, seeded } from './ink2-players.js'
 
@@ -565,7 +565,7 @@ test('guidance: every game has help and a nextHint; following only the hints win
 test('guidance: hint ids name regions the UI lays out', async () => {
   // The layout needs a canvas only for text measuring; stub the little it uses.
   globalThis.document ??= { createElement: () => ({ getContext: () => ({ measureText: (s) => ({ width: String(s).length * 7 }), set font(v) {} }) }), body: { dataset: {} } }
-  const { regions } = await import('../ink2-games-ui.js')
+  const { regions } = await import('../src/minigames/ink2-games-ui.js')
   for (const id of ids) {
     const st = create(id, { level: 1, random: seeded(2) })
     for (let k = 0; k < 400 && st.status === 'play'; k++) {

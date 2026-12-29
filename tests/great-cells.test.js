@@ -1,7 +1,7 @@
 // The great buildings' closed cells come ready made (great-cells.js): exactly what the plans give, in the same order.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const { greats, greatCells, bakedCells, cellsOf, great } = await import('../great.js')
+const { greats, greatCells, bakedCells, cellsOf, great } = await import('../src/landmarks/great.js')
 const { CELLS } = await import('../models/great-cells.js')
 test('what is baked is what the plans give (else: node tools/bake-cells.mjs)', { skip: !great.caracalla && 'the bigger map only' }, () => {
   for (const o of greats) {

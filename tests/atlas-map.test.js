@@ -2,13 +2,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { ground, buildings, rest, layout, shows, boxesAt, standing, built, lines, levelOf, GREATEST, CLOSEST, PICTURE, pictureUntil, reachOf, cardLine, nameOf } = await import('../atlas-names.js')
-const { catalogue, fitScale } = await import('../map.js')
-const { cityBox } = await import('../map.js').then((m) => (m.cityBox ? m : import('../extent.js')))
-const { greats } = await import('../great.js')
-const { route, sites, walkable } = await import('../world.js')
-const { fresh } = await import('../game.js')
-const { SEVEN, HILLS } = await import('../atlas-text.js')
+const { ground, buildings, rest, layout, shows, boxesAt, standing, built, lines, levelOf, GREATEST, CLOSEST, PICTURE, pictureUntil, reachOf, cardLine, nameOf } = await import('../src/map/atlas-names.js')
+const { catalogue, fitScale } = await import('../src/map/map.js')
+const { cityBox } = await import('../src/map/map.js').then((m) => (m.cityBox ? m : import('../src/map/extent.js')))
+const { greats } = await import('../src/landmarks/great.js')
+const { route, sites, walkable } = await import('../src/city/world.js')
+const { fresh } = await import('../src/game/game.js')
+const { SEVEN, HILLS } = await import('../src/map/atlas-text.js')
 
 // Cinzel's letters, a little wider than they are.
 const measure = (text, size, q = {}) => text.length * size * 0.74 + (q.kind === 'hill' ? 1.1 : q.kind === 'river' ? 2.4 : 0) * text.length + 3

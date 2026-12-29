@@ -2,8 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { fresh, restore } = await import('../game.js')
-const { saveFile, keepBefore, beforeKey } = await import('../mapsave.js')
+const { fresh, restore } = await import('../src/game/game.js')
+const { saveFile, keepBefore, beforeKey } = await import('../src/map/mapsave.js')
 const KEY = 'via-sacra-1', COPY = 'via-sacra-1.before-new-city'
 // A browser's storage, with room for so many letters.
 const shelf = (room = Infinity) => {
@@ -92,6 +92,6 @@ test('nothing to keep: no save yet, one the bigger city made, or one nobody can 
 })
 test('today’s city keeps no copy', async () => {
   const { execFileSync } = await import('node:child_process')
-  const out = execFileSync(process.execPath, ['--input-type=module', '-e', "const { keepBefore } = await import('./mapsave.js'); const l = []; console.log(keepBefore({ getItem: () => null, setItem: (k) => l.push(k) }, 'k', '{}'), l.length)"], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, ROME_MAP: '1' }, encoding: 'utf8' })
+  const out = execFileSync(process.execPath, ['--input-type=module', '-e', "const { keepBefore } = await import('./src/map/mapsave.js'); const l = []; console.log(keepBefore({ getItem: () => null, setItem: (k) => l.push(k) }, 'k', '{}'), l.length)"], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, ROME_MAP: '1' }, encoding: 'utf8' })
   assert.equal(out.trim(), 'true 0')
 })

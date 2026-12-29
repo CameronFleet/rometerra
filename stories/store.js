@@ -1,9 +1,9 @@
 // Only this namespace belongs to stories. An unreadable ledger might contain
 // an earned payment, so never repair it by silently starting another one.
-import { items, skills, money, pay, add, has, consume, spare, healing } from '../game.js'
+import { items, skills, money, pay, add, has, consume, spare, healing } from '../src/game/game.js'
 import { honour, promote, validTitle } from './old.js'
-import { equipment, equip } from '../kit.js'
-import { vows } from '../vows.js'
+import { equipment, equip } from '../src/player/kit.js'
+import { vows } from '../src/quests/vows.js'
 
 export const plain = (v) => !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype
 export const name = (k) => typeof k === 'string' && /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(k) && !Object.hasOwn(Object.prototype, k)

@@ -3,11 +3,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { places, about, crossings } = await import('../kit-bridges.js')
+const { places, about, crossings } = await import('../src/buildings/kit-bridges.js')
 const { plan } = await import('../models/kit-bridges-far.js')
-const { decks, bridgeNames, elevation } = await import('../geography.js')
-const { route, nearest } = await import('../world.js')
-const { roadwayAt } = await import('../viae.js')
+const { decks, bridgeNames, elevation } = await import('../src/map/geography.js')
+const { route, nearest } = await import('../src/city/world.js')
+const { roadwayAt } = await import('../src/map/viae.js')
 await import('../art.js')
 const things = places(), aqua = things.filter((o) => o.aqueduct)
 test('each bridge over open water has its own number of arches', () => {

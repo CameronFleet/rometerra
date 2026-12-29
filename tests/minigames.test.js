@@ -2,7 +2,7 @@
 // neglect or mistakes, runs out of time fairly, and gets harder with skill.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { create, tick, input, games, tierOf, reading, balance, weights, escape, N, PEN, shift, ABC } from '../minigames.js'
+import { create, tick, input, games, tierOf, reading, balance, weights, escape, N, PEN, shift, ABC } from '../src/minigames/minigames.js'
 
 export function seeded(a = 1) {
   return () => {
@@ -220,7 +220,7 @@ test('difficulty scales a little with the skill level', () => {
 
 test('every mini-game fact is in FACTS.md with its source', async () => {
   const { readFile } = await import('node:fs/promises')
-  const { info } = await import('../minigames.js')
+  const { info } = await import('../src/minigames/minigames.js')
   const doc = await readFile(new URL('../FACTS.md', import.meta.url), 'utf8')
   for (const [id, f] of Object.entries(info)) {
     assert.ok(doc.includes('| ' + f.fact + ' | ' + f.source), id)

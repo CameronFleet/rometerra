@@ -2,9 +2,9 @@
 // anything wrong with it, the title and the start are as they were.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { source } from '../tools/source.js'
 import vm from 'node:vm'
-const [text, page, turns, main] = await Promise.all(['sunrise.js', 'index.html', 'turns.js', 'main.js'].map((f) => readFile(new URL('../' + f, import.meta.url), 'utf8')))
+const [text, page, turns, main] = ['sunrise.js', 'index.html', 'turns.js', 'main.js'].map((f) => source(f).toString())
 const files = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['f' + i + '.js', 1000 + ((i * 7919) % 90000)])), list = { files, mb: 6, houses: 6178, greats: 72 }
 // Just enough of a page. pictures: they come, or 'error', or 'empty'; decode: what a browser's does; broken: something in drawing goes wrong.
 function stand({ search = '', withList = true, pictures = true, decode = () => Promise.resolve(), broken = false, first = () => {} } = {}) {

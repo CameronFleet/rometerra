@@ -1,6 +1,6 @@
 import { PerspectiveCamera, SphereGeometry } from 'three'
-import { dropTele,paintTele,teleProgress } from '../../boss.js'
-import { inShape } from '../../foes.js'
+import { dropTele,paintTele,teleProgress } from '../../src/arena/boss.js'
+import { inShape } from '../../src/arena/foes.js'
 import { free,group,hold,person,project,shape,V,viewport } from '../parts/props.js'
 import { thunder,tonsor } from './beasts.js'
 import { careful,create,FRONT,GATE,lines,R } from './bull.js'

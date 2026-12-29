@@ -2,18 +2,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { greats: every, within, without, greatAt, greatNear, roomIn, shut, barred, doorstep, sunlit, spots, strolls } = await import('../great.js')
-const { shrines, monuments } = await import('../monuments.js')
-const { walkable, route, nearest, sites, venues, objects } = await import('../world.js')
-const { things, clear } = await import('../marks.js')
-const { deck, landmarkAt } = await import('../landmarks.js')
-const { elevation } = await import('../geography.js')
-const { slopeAt } = await import('../stairs.js')
-const { roomAt } = await import('../camera.js')
-const { lineClear } = await import('../movement.js')
-const { fresh, restore } = await import('../game.js')
-const { saveFile } = await import('../mapsave.js')
-const { eventSpot } = await import('../civic.js')
+const { greats: every, within, without, greatAt, greatNear, roomIn, shut, barred, doorstep, sunlit, spots, strolls } = await import('../src/landmarks/great.js')
+const { shrines, monuments } = await import('../src/landmarks/monuments.js')
+const { walkable, route, nearest, sites, venues, objects } = await import('../src/city/world.js')
+const { things, clear } = await import('../src/city/marks.js')
+const { deck, landmarkAt } = await import('../src/landmarks/landmarks.js')
+const { elevation } = await import('../src/map/geography.js')
+const { slopeAt } = await import('../src/terrain/stairs.js')
+const { roomAt } = await import('../src/graphics/camera.js')
+const { lineClear } = await import('../src/player/movement.js')
+const { fresh, restore } = await import('../src/game/game.js')
+const { saveFile } = await import('../src/map/mapsave.js')
+const { eventSpot } = await import('../src/city/civic.js')
 const greats = every.filter((o) => !o.arch && !o.sight), sights = every.filter((o) => o.sight), arches = every.filter((o) => o.arch) // (an arch is no place to go into)
 const plot = (o) => {
   const out = [], r = Math.ceil(o.reach) + 2
@@ -248,7 +248,7 @@ test('those in a hall stand on its floor, not above it', async () => {
 })
 
 test('rooms under the ground have their hole in it, exactly as large as its outline', async () => {
-  const { pits } = await import('../great.js'), { pieces, piece, cutOut, SIDE } = await import('../land.js')
+  const { pits } = await import('../src/landmarks/great.js'), { pieces, piece, cutOut, SIDE } = await import('../src/terrain/land.js')
   const area = ({ pos, index }) => { let s = 0; for (let i = 0; i < index.length; i += 3) { const [A, B, C] = [0, 1, 2].map((k) => index[i + k] * 3); s += Math.abs((pos[B] - pos[A]) * (pos[C + 2] - pos[A + 2]) - (pos[B + 2] - pos[A + 2]) * (pos[C] - pos[A])) / 2 } return s }
   let want = 0, gone = 0
   for (const h of pits) want += Math.abs(h.reduce((s, p, i) => { const q = h[(i + 1) % h.length]; return s + p.x * q.z - q.x * p.z }, 0) / 2)

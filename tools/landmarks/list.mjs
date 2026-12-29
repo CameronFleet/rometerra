@@ -8,10 +8,11 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+const landmarkFile = (root, file) => existsSync(root + '/src/landmarks/' + file) ? root + '/src/landmarks/' + file : root + '/' + file
 const [dir, ...folders] = process.argv.slice(2)
 if (dir === '--read') {
   // In a process of its own, for one game folder.
-  const [root, plan] = folders, from = (f) => import(pathToFileURL(root + '/' + f))
+  const [root, plan] = folders, from = (f) => import(pathToFileURL(landmarkFile(root, f)))
   const { greats, within } = await from('great.js'), { landmarks, inside } = await from('landmarks.js'), wants = JSON.parse(readFileSync(plan + '/landmarks.json')).concat(JSON.parse(readFileSync(plan + '/arches.json')))
   const { meta } = globalThis.ROME_PLAN, out = []
   for (const o of [...landmarks, ...greats]) {
@@ -25,7 +26,7 @@ if (dir === '--read') {
   process.stdout.write(JSON.stringify({ version: meta.version, out, models }))
   process.exit(0)
 }
-const plan = resolve(dir), builds = folders.filter((f) => existsSync(f + '/great.js')).map((f) => ({ f: resolve(f), ...JSON.parse(execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--read', resolve(f), plan], { encoding: 'utf8', env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 26 })) }))
+const plan = resolve(dir), builds = folders.filter((f) => existsSync(landmarkFile(f, 'great.js'))).map((f) => ({ f: resolve(f), ...JSON.parse(execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--read', resolve(f), plan], { encoding: 'utf8', env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 26 })) }))
 const finished = new Map()
 for (const f of folders.map((f) => resolve(f))) for (const k of readdirSync(f + '/tools/street/models')) {
   const m = (await import(pathToFileURL(f + '/tools/street/models/' + k))).default

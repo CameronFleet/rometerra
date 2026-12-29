@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Loose, SLICE, giveBack, idlePieces } from '../loose.js'
+import { Loose, SLICE, giveBack, idlePieces } from '../src/graphics/loose.js'
 const numbers = (seed) => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
 test('loose triangles come out as they went in, piece after piece, also from pieces used before', () => {
   for (const [seed, uvs, colour] of [[1, true, false], [2, false, true], [3, false, false], [4, true, true]]) {

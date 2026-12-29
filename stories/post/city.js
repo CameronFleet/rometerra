@@ -2,7 +2,7 @@ import * as T from 'three'
 import { approach } from './thresholds.js'
 import { places } from './places.js'
 import { loan } from './practice.js'
-import { healing } from '../../game.js'
+import { healing } from '../../src/game/game.js'
 import { current } from './rules.js'
 import { neighbourhood, chooseView, positionEye } from './sight.js'
 

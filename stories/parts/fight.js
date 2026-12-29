@@ -1,6 +1,6 @@
 import { Vector3 } from 'three'
-import { questSend, safeSpot, shapesOf } from '../../arena.js'
-import { inShape } from '../../foes.js'
+import { questSend, safeSpot, shapesOf } from '../../src/arena/arena.js'
+import { inShape } from '../../src/arena/foes.js'
 import { applyGoods } from '../store.js'
 import { bout, careful, definition, radius } from './bout.js'
 import { paving } from './paving.js'

@@ -10,7 +10,7 @@ if (process.env.GREAT_ROOM) {
   globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), fonts: { load: async () => {}, add() {} } }
   const read = new Map()
   globalThis.fetch = async (url) => ({ ok: true, text: async () => read.get('' + url) || (read.set('' + url, await readFile(url, 'utf8')), read.get('' + url)) })
-  const T = await import('three'), { greats, great, within, without } = await import('../great.js'), { route, sites, nearest } = await import('../world.js'), { elevation } = await import('../geography.js'), view = await import('../great-view.js')
+  const T = await import('three'), { greats, great, within, without } = await import('../src/landmarks/great.js'), { route, sites, nearest } = await import('../src/city/world.js'), { elevation } = await import('../src/map/geography.js'), view = await import('../src/landmarks/great-view.js')
   view.buildGreats(new T.Scene(), [], [], () => ({}))
   const bare = [], comings = []
   let most = 0, over = 0, gave = 0, had = new Set()

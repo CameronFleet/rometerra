@@ -5,8 +5,8 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { join, source } from './tools/source.js'
 join() // main.js, view.js and art.js from their parts, before anything of the game is read
 const { manifest, publicFiles, songs, oldStories } = await import('./files.js')
-const { LIVE } = await import('./extent.js')
-const { fromSteps, toSteps } = await import('./stream-steps.js')
+const { LIVE } = await import('./src/map/extent.js')
+const { fromSteps, toSteps } = await import('./src/streaming/stream-steps.js')
 const { greatBuildings } = await import('./tools/great-count.js')
 const { loadList } = await import('./tools/load-list.js')
 const { groundFile } = await import('./tools/ground-file.js')
@@ -81,7 +81,7 @@ const SUN = '    <script async fetchpriority="high" src="sunrise.js"></script>\n
 if (!files.get('index.html').toString().includes(SUN)) throw Error('index.html is not as build.js expects: ' + SUN)
 if (sun) {
   const wanted = Object.entries(loadList(files)), list = { files: Object.fromEntries(wanted.filter(([f]) => f.endsWith('.js')).map(([f, n]) => [vendor(f), n])), mb: Math.round(wanted.reduce((n, [, b]) => n + b, 0) / 1e6) }
-  if (live === 2 && LIVE === 2) (list.houses = (await import('./houses.js')).homes.length), (list.greats = await greatBuildings())
+  if (live === 2 && LIVE === 2) (list.houses = (await import('./src/buildings/houses.js')).homes.length), (list.greats = await greatBuildings())
   const art = {}
   for (const m of ['night', 'dawn']) for (const k of 'RAHEBCD') art[m + k] = 'data:image/webp;base64,' + (await readFile(`assets/loading/${m}-${k}.webp`)).toString('base64')
   files.set('sunrise.js', Buffer.from(files.get('sunrise.js').toString().replace('const LIST = null', () => 'const LIST = ' + JSON.stringify(list)).replace('const ART = null', () => 'const ART = ' + JSON.stringify(art))))

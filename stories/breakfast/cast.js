@@ -1,6 +1,6 @@
 import { CylinderGeometry, SphereGeometry, TorusGeometry } from 'three'
 import { box, group, person, shape, V } from '../parts/props.js'
-import { streetOn } from '../../folk.js'
+import { streetOn } from '../../src/people/folk.js'
 
 export const red = 0xb3312b, gold = 0xf2b84b, oak = 0x74452a, linen = 0xf6e3b4, wine = 0x7a2333, teal = 0x2f7f86
 export const clay = 0xb5653a, dark = 0x2a1c22, skin = 0xc98259

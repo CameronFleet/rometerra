@@ -1,7 +1,7 @@
-import { createQuestFight, questSend, questTick, FOES, STRIDE, OPEN_HIT, isOpen } from '../../../arena.js'
+import { createQuestFight, questSend, questTick, FOES, STRIDE, OPEN_HIT, isOpen } from '../../../src/arena/arena.js'
 import { drawFight } from './paving.js'
-import { fighter, strike } from '../../../brawl.js'
-import { inShape } from '../../../foes.js'
+import { fighter, strike } from '../../../src/arena/brawl.js'
+import { inShape } from '../../../src/arena/foes.js'
 
 const sequences = [['slash'], ['coins', 'dart', 'slash'], ['sack', 'dart', 'coins', 'dart']]
 const thief = {

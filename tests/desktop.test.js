@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { autoScale, uiScale, heading, step, panelKeys, keyRows, lookAxes } from '../desktop.js'
-import { restore, fresh } from '../game.js'
-import { walkable } from '../world.js'
+import { autoScale, uiScale, heading, step, panelKeys, keyRows, lookAxes } from '../src/ui/desktop.js'
+import { restore, fresh } from '../src/game/game.js'
+import { walkable } from '../src/city/world.js'
 
 test('UI scale grows with the window, never below phone size, and follows the slider', () => {
   assert.equal(autoScale(390, 844), 1)

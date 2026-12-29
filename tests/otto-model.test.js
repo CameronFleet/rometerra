@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { DOG_BEAT, dogPose, pawPose } from '../animation.js'
-import { bernerPoses, bernerTail } from '../berner-model.js'
-import { ottoPoses, ottoTail, ottoTailMount, ottoMouth, stick } from '../otto-model.js'
+import { DOG_BEAT, dogPose, pawPose } from '../src/graphics/animation.js'
+import { bernerPoses, bernerTail } from '../src/people/berner-model.js'
+import { ottoPoses, ottoTail, ottoTailMount, ottoMouth, stick } from '../src/people/otto-model.js'
 
 const otto = ottoPoses(), berner = bernerPoses()
 const near = [...otto.walk, otto.stand, otto.sit, ...otto.sniff]

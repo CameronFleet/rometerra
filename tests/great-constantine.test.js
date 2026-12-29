@@ -9,7 +9,7 @@ if (process.env.CONSTANTINE_DOORS) {
   globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), fonts: { load: async () => {}, add() {} } }
   const { readFile: read } = await import('node:fs/promises')
   globalThis.fetch = async (url) => ({ ok: true, text: () => read(url, 'utf8') })
-  const T = await import('three'), { great, without, shut } = await import('../great.js'), view = await import('../great-view.js'), o = great.basilicaconstantine
+  const T = await import('three'), { great, without, shut } = await import('../src/landmarks/great.js'), view = await import('../src/landmarks/great-view.js'), o = great.basilicaconstantine
   const scene = new T.Scene(), out = []
   view.buildGreats(scene, [], [], () => ({}))
   const lot = scene.children.find((g) => g.name === o.id)
@@ -22,10 +22,10 @@ if (process.env.CONSTANTINE_DOORS) {
   console.log('BASILICA ' + JSON.stringify(out))
   process.exit(0)
 }
-const { great, without, shut, barred, doorstep } = await import('../great.js')
-const { walkable, route } = await import('../world.js')
-const { fresh, restore } = await import('../game.js')
-const { saveFile } = await import('../mapsave.js')
+const { great, without, shut, barred, doorstep } = await import('../src/landmarks/great.js')
+const { walkable, route } = await import('../src/city/world.js')
+const { fresh, restore } = await import('../src/game/game.js')
+const { saveFile } = await import('../src/map/mapsave.js')
 const o = great.basilicaconstantine, zc = o.plan.size.zc
 const near = (u, v, r = 1.5) => { const p = without(o, u, v); let best = null; for (let x = Math.floor(p.x - r); x <= p.x + r; x++) for (let z = Math.floor(p.z - r); z <= p.z + r; z++) { const d = Math.hypot(x - p.x, z - p.z); if (walkable(x, z) && d <= r && (!best || d < best.d)) best = { x, z, d } } return best && { x: best.x, z: best.z } }
 const way = (a, b) => { const q = route(a, b)?.at(-1); return !!q && q.x === b.x && q.z === b.z }

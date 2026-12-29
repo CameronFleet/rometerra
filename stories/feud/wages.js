@@ -1,5 +1,5 @@
-import { dispatch } from '../../chronicle.js'
-import { level } from '../../xp.js'
+import { dispatch } from '../../src/game/chronicle.js'
+import { level } from '../../src/player/xp.js'
 import { section, settleOnce } from '../store.js'
 import { actions, at, next, tiersOf } from './rules.js'
 

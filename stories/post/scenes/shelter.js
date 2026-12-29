@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { horseFrames, seat } from '../../../horse-model.js'
+import { horseFrames, seat } from '../../../src/people/horse-model.js'
 import { kit } from '../../../art.js'
 import { box, cyl, colours, prop, rock } from '../props.js'
 import { clamp, towel, letter } from './household.js'

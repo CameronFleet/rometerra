@@ -11,12 +11,12 @@ import { recommended } from './fixtures/stories/parts/bout.js'
 import { rehearse } from '../stories/parts/rehearse.js'
 import { neighbourhood } from '../stories/parts/sight.js'
 import { group,V,person,free } from '../stories/parts/props.js'
-import { deck } from '../landmarks.js'
-import { elevation } from '../geography.js'
-import { bathOrigin,walkable } from '../world.js'
+import { deck } from '../src/landmarks/landmarks.js'
+import { elevation } from '../src/map/geography.js'
+import { bathOrigin,walkable } from '../src/city/world.js'
 import { balneum,kit } from '../art.js'
-import { draw } from '../thermae.js'
-import { unpack } from '../landmark-view.js'
+import { draw } from '../src/minigames/thermae.js'
+import { unpack } from '../src/landmarks/landmark-view.js'
 
 const floor=(x,z)=>elevation(x,z)+deck(x,z)
 const city=new T.Group()
@@ -64,6 +64,8 @@ const sizes=[[390,844],[844,390],[1280,800],[390,844,'warn']]
 for (const [w,h,choice='sell'] of sizes) test('Bath meshes, hands and framing '+w+'x'+h+' '+choice,async()=>{
   globalThis.innerWidth=w
   globalThis.innerHeight=h
+  // Replay the same fight rolls at every viewport, independent of rendering and UUIDs.
+  const fights=new WeakSet()
   const s=recommended()
   const trial=rehearse(story,s)
   trial.view.floor=floor
@@ -90,6 +92,12 @@ for (const [w,h,choice='sell'] of sizes) test('Bath meshes, hands and framing '+
     for (let n=0;n<20000;n++) {
       await step()
       const {world,action,city:run}=trial
+      if (world?.game && !fights.has(world.game)) {
+        fights.add(world.game)
+        // The plug seed reproduces a raised arm crossing the left edge on a phone.
+        let seed=28
+        world.game.q.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+      }
       if (!action && !run.filming) break
       if (run.filming) {
         if (action?.id==='heat' && !seen.has('towel')) {

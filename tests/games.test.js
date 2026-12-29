@@ -3,8 +3,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { living } = await import('../living.js'), { places } = await import('../living-games.js'), { createRoutines, handOf } = await import('../routines.js')
-const { walkable } = await import('../world.js')
+const { living } = await import('../src/activities/living.js'), { places } = await import('../src/activities/living-games.js'), { createRoutines, handOf } = await import('../src/people/routines.js')
+const { walkable } = await import('../src/city/world.js')
 const lot = (id) => living.find((l) => l.id === id), city = (l, u, v) => [l.x + u * Math.cos(l.yaw) + v * Math.sin(l.yaw), l.z + v * Math.cos(l.yaw) - u * Math.sin(l.yaw)].map(Math.round)
 const make = (l) => { const w = createRoutines(l.list, { ...l.ground(), reach: l.reach }); for (const q of w.people) q.size *= 0.93; return w }
 const run = (w, secs, each, about, dt = 1 / 20) => { for (let t = 0; t < secs; t += dt) w.step(dt, about?.(t)), each?.(t) }
@@ -47,7 +47,7 @@ test('the jumper lands in the dug earth', () => {
 
 // ---- The Circus Flaminius
 test('every stall has its seller; two are free for Lucius, and he waves after him', async () => {
-  const { STALLS, LONG } = await import('../living-games.js'), w = make(lot('northcircus')), all = w.groups.filter((g) => g.does === 'haggle')
+  const { STALLS, LONG } = await import('../src/activities/living-games.js'), w = make(lot('northcircus')), all = w.groups.filter((g) => g.does === 'haggle')
   assert.equal(all.length, STALLS.length); assert.equal(all.filter((g) => g.free).length, 2)
   const g = all.find((g) => g.free), q = g.members[0], me = g.R.join(g), kinds = {}
   run(w, LONG, (t) => { me.t = t; const o = w.poseOf(q); g.R.prop(q, o, (k) => (kinds[k] = (kinds[k] || 0) + 1)) })

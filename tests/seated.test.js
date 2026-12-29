@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { listeners, theatres, FREE } from '../seated.js'
-import { stations } from '../lend.js'
-import { seat, living } from '../living.js'
+import { listeners, theatres, FREE } from '../src/people/seated.js'
+import { stations } from '../src/activities/lend.js'
+import { seat, living } from '../src/activities/living.js'
 
 test('a few dozen listeners in each theatre, apart from one another, the living ones, the stairs and the lens behind Lucius', () => {
   for (const id of theatres) {

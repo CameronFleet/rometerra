@@ -1,8 +1,8 @@
 // The wrestling's rules (wrestle.js), and what the games at the baths leave in a save (bath-record.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createWrestle, tick, tap, RULES, GRADES } from '../wrestle.js'
-import { settle, seen, XP } from '../bath-record.js'
+import { createWrestle, tick, tap, RULES, GRADES } from '../src/activities/wrestle.js'
+import { settle, seen, XP } from '../src/activities/bath-record.js'
 const dice = (n) => () => ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296)
 export function play(grade, seed, { slow = 0.45, err = 0.1, bold = 0.6 } = {}) {
   const r = dice(seed), g = createWrestle({ grade, random: dice(seed + 7) }), log = []

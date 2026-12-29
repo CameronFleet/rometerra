@@ -1,5 +1,5 @@
-import { nearest,objects } from '../../world.js'
-import { great,without } from '../../great.js'
+import { nearest,objects } from '../../src/city/world.js'
+import { great,without } from '../../src/landmarks/great.js'
 import { actions,skip } from './rules.js'
 import { convert } from './convert.js'
 import * as wages from './wages.js'

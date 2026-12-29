@@ -1,17 +1,18 @@
+import { sourcePath } from '../tools/source.js'
 // Bouts: the rules, the record and what the bots say about them (bout.js, bout-record.js, bout-sim.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createBout, boutTick, boutSend, foeOf, man, match, isRound, decide, giveUp, mood, CROWD, STYLES, WAYS, WORTH, TURN_SAY, deeds, worn, onSand } from '../bout.js'
-import { settle, amend, sand, purse, seen, again, wins, palms, xpFor, baseFor, bonusFor, over, owed } from '../bout-record.js'
+import { createBout, boutTick, boutSend, foeOf, man, match, isRound, decide, giveUp, mood, CROWD, STYLES, WAYS, WORTH, TURN_SAY, deeds, worn, onSand } from '../src/arena/bout.js'
+import { settle, amend, sand, purse, seen, again, wins, palms, xpFor, baseFor, bonusFor, over, owed } from '../src/arena/bout-record.js'
 import { many, play, blind, fairHour, BLIND } from './bout-sim.js'
 import { text } from '../quests/text-sand.js'
-import { fresh, restore } from '../game.js'
+import { fresh, restore } from '../src/game/game.js'
 import { quests } from '../quests/sand.js'
-import { nextBest, available, start } from '../quests.js'
-import { lookOf, kitOf, busy, busyWith } from '../presence.js'
-import { xpFor as xpAt } from '../xp.js'
-import { equipment } from '../kit.js'
+import { nextBest, available, start } from '../src/quests/quests.js'
+import { lookOf, kitOf, busy, busyWith } from '../src/network/presence.js'
+import { xpFor as xpAt } from '../src/player/xp.js'
+import { equipment } from '../src/player/kit.js'
 
 const THREE = ['samnite', 'gaul', 'thracian'] // (the types: bout-types.test.js)
 
@@ -123,7 +124,7 @@ test('once ever: the first win over each man, and each step up; a run is broken 
   assert.equal(seen(s).best, 4)
   assert.ok(Number.isInteger(s.gold) && s.asses >= 0 && s.asses < 16)
   // Nothing in the rules or the record looks at a clock.
-  for (const f of ['bout-record.js', 'bout.js']) assert.ok(!/Date|performance\.now/.test(readFileSync(new URL('../' + f, import.meta.url), 'utf8')), f)
+  for (const f of ['bout-record.js', 'bout.js']) assert.ok(!/Date|performance\.now/.test(readFileSync(new URL('../' + sourcePath(f), import.meta.url), 'utf8')), f)
 })
 test('nobody wins without looking', () => {
   const fair = fairHour(10)

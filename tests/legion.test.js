@@ -28,13 +28,13 @@ import {
   century,
   cohortWidth,
   maxMarks,
-} from '../legion.js'
-import { fresh, restore, replaceSave } from '../game.js'
-import { trackedExtra } from '../stories.js'
-import { equipment, validKit } from '../kit.js'
-import { strike } from '../brawl.js'
-import { teachers, teach } from '../vows.js'
-import { xpFor } from '../xp.js'
+} from '../src/arena/legion.js'
+import { fresh, restore, replaceSave } from '../src/game/game.js'
+import { trackedExtra } from '../src/quests/stories.js'
+import { equipment, validKit } from '../src/player/kit.js'
+import { strike } from '../src/arena/brawl.js'
+import { teachers, teach } from '../src/quests/vows.js'
+import { xpFor } from '../src/player/xp.js'
 import { saveText } from './save-text.js'
 
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps

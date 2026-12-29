@@ -4,8 +4,8 @@
 // with arch: true), its files in files.js. All the rest goes by itself: the middle, the turn, the size and the floor come from
 // the plan (never write them down again); the plain building of today, its solid blocks, its fade and the old mark go the
 // moment the id is in great.js (world.js, monuments.js). Metres here are the lot's own: u along its width, v towards its front.
-const W = await import('../../world.js'), { PLAN } = await import('../../city-plan.js'), { elevation } = await import('../../geography.js')
-const { great } = await import('../../great.js'), { listPlaces } = await import('../check-places.mjs')
+const W = await import('../../src/city/world.js'), { PLAN } = await import('../../src/city/city-plan.js'), { elevation } = await import('../../src/map/geography.js')
+const { great } = await import('../../src/landmarks/great.js'), { listPlaces } = await import('../check-places.mjs')
 export const LOTS = ['saturn', 'works', 'rostra', 'juturna', 'mark3', 'mark4', 'vesta', 'regia', 'atrium', 'publica', 'castor', 'concord']
 export const lotOf = (id) => PLAN.landmarks.find((q) => q.id === id) || PLAN.small.find((q) => q.id === id)
 export function about(id) {

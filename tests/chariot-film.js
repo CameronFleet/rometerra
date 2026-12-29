@@ -9,7 +9,7 @@ const { webkit, devices } = await import('playwright'), server = (await import('
 if (!server.listening) await once(server, 'listening')
 const browser = await webkit.launch(), page = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2 })
 page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
-await page.route('**/chariot-bots.js', async (r) => r.fulfill({ contentType: 'text/javascript', body: await readFile(new URL('../chariot-bots.js', import.meta.url), 'utf8') }))
+await page.route('**/chariot-bots.js', async (r) => r.fulfill({ contentType: 'text/javascript', body: await readFile(new URL('../src/racing/chariot-bots.js', import.meta.url), 'utf8') }))
 await page.addInitScript(() => {
   const real = window.requestAnimationFrame.bind(window); let queue = [], t = 0, own = false
   window.requestAnimationFrame = (f) => (own ? queue.push(f) : real(f))

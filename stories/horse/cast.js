@@ -1,6 +1,6 @@
 import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry } from 'three'
-import { horse as animal, horsePhase } from '../../horse-model.js'
-import { shieldGeometry, pilumGeometry, targetGeometry } from '../../legion-models.js'
+import { horse as animal, horsePhase } from '../../src/people/horse-model.js'
+import { shieldGeometry, pilumGeometry, targetGeometry } from '../../src/arena/legion-models.js'
 import { box, group, person, shape, V } from '../parts/props.js'
 
 export const red = 0xb3312b, gold = 0xf2b84b, oak = 0x74452a, linen = 0xf6e3b4, wool = 0x7d5a86

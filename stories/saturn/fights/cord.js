@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { questTick,questSend,shapesOf,STRIDE } from '../../../arena.js'
-import { paintTele,teleProgress,dropTele } from '../../../boss.js'
+import { questTick,questSend,shapesOf,STRIDE } from '../../../src/arena/arena.js'
+import { paintTele,teleProgress,dropTele } from '../../../src/arena/boss.js'
 import { actor,batches,group,free } from '../props.js'
 import { fittings } from '../objects.js'
 import { podium } from '../vault.js'

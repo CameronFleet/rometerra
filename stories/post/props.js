@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { person, kit } from '../../art.js'
-import { animate } from '../../animation.js'
-import { streetOn } from '../../folk.js'
+import { animate } from '../../src/graphics/animation.js'
+import { streetOn } from '../../src/people/folk.js'
 
 export const { box, cyl, rock, colours } = kit
 const { wood, gold, ivory, dark, brick, trim } = colours

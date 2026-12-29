@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { sites, walkable, route } from '../world.js'
+import { sites, walkable, route } from '../src/city/world.js'
 import { places, locate, station } from '../stories/post/places.js'
 import { companions } from '../stories/follow.js'
 import { localWorld as mount } from '../stories/post/world.js'
@@ -9,7 +9,7 @@ import { nearby } from '../stories/post/escort.js'
 import { free } from '../stories/post/props.js'
 import { act, current } from '../stories/post/rules.js'
 import { convert } from '../stories/post/convert.js'
-import { newJourney } from '../tutorial.js'
+import { newJourney } from '../src/game/tutorial.js'
 
 test('route to every actual station and venue on the city map', () => {
   let from = { x: 0, z: 3 }
@@ -209,8 +209,8 @@ test('Felix runs ahead on the actual street and points at the next bend', async 
 })
 
 test('the rented room and the shelter line up with doors from the city plan', async () => {
-  const { homes } = await import('../houses.js')
-  const { toWorld } = await import('../streetplan.js')
+  const { homes } = await import('../src/buildings/houses.js')
+  const { toWorld } = await import('../src/city/streetplan.js')
   const { thresholds } = await import('../stories/post/thresholds.js')
   const { story } = await import('../stories/post/story.js')
   for (const [place, entry] of Object.entries(thresholds)) {

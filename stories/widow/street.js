@@ -1,8 +1,8 @@
 // The Widow Takes a Bow in the real city (stories/street.js plays it): who stands where, what they say, what there is to do.
 // The steps, the pay and the saves are in rules.js and stay as they are.
 import { CylinderGeometry, SphereGeometry } from 'three'
-import { FOES } from '../../arena.js'
-import { seal } from '../../streets.js'
+import { FOES } from '../../src/arena/arena.js'
+import { seal } from '../../src/city/streets.js'
 import { box, group, shape } from '../parts/props.js'
 import { couch, linen, oak, paper, pot, red, spear, thumb, trunk, veil, wax, wear } from './cast.js'
 import { paths, roads } from './rules.js'

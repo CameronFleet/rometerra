@@ -4,11 +4,11 @@
 import { existsSync } from 'node:fs'
 const KITS = ['baths', 'bigbaths', 'arenas', 'porticoes', 'tombs', 'arches', 'theatres', 'oneoffs', 'street']
 export async function greatBuildings() {
-  const { greats } = await import('../great.js'), { PLAN } = await import('../city-plan.js'), lists = Object.values(await import('../monuments.js')).filter(Array.isArray)
+  const { greats } = await import('../src/landmarks/great.js'), { PLAN } = await import('../src/city/city-plan.js'), lists = Object.values(await import('../src/landmarks/monuments.js')).filter(Array.isArray)
   const marks = [...lists.flat(), ...(PLAN?.landmarks || [])].filter((o) => o?.id), ids = new Set(greats.map((g) => g.id))
   for (const k of KITS) {
-    if (!existsSync(new URL(`../kit-${k}.js`, import.meta.url))) continue
-    const kit = await import(`../kit-${k}.js`)
+    if (!existsSync(new URL(`../src/buildings/kit-${k}.js`, import.meta.url))) continue
+    const kit = await import(`../src/buildings/kit-${k}.js`)
     if (kit.on === true) ids.add(k)
     else if (kit.on) for (const id in kit.on) kit.on[id] && ids.add(id)
     else for (const o of marks) kit.takes(o) && ids.add(o.id)

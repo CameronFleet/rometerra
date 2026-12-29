@@ -1,4 +1,4 @@
-import { without } from '../../great.js'
+import { without } from '../../src/landmarks/great.js'
 import { effect } from './effect.js'
 import * as T from 'three'
 import { actions, places, arena, southEdge } from './story.js'

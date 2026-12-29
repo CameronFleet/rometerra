@@ -2,7 +2,7 @@
 process.env.ROME_MAP = '2'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const { homes, props } = await import('../houses.js'), { walkable, turf, shops, nearest } = await import('../world.js'), { toWorld } = await import('../streetplan.js'), { plan } = await import('../house-kit.js')
+const { homes, props } = await import('../src/buildings/houses.js'), { walkable, turf, shops, nearest } = await import('../src/city/world.js'), { toWorld } = await import('../src/city/streetplan.js'), { plan } = await import('../src/buildings/house-kit.js')
 const parts = [...homes, ...props].flatMap((h) => h.parts), count = (k) => parts.filter((p) => p.k === k).length
 test('no finished street model is left out', () => {
   for (const [k, least] of Object.entries({ 'thermopolium/corner': 3, 'taberna/corner': 4, 'taberna-closed': 9, 'taberna-closedcorner': 1, 'vicus-base9_1': 3, 'vicus-base12_1': 2, 'vicus-base14_1': 1, 'vicus-base12_2': 1, 'vicus-base14_2': 3, 'vicus-base12_3': 1, 'vicus-base14_3': 1, 'vicus-base14_4': 1,

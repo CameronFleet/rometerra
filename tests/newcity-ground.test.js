@@ -12,7 +12,7 @@ test('paving: no ground over it, no gap between two streets, and some at both en
 })
 test('stalls, crates and trees in tubs stand on level ground, and never on a stair or at its ends', () => {
   const said = run('--input-type=module', '-e', `
-    const { objects, sites } = await import('./world.js'), { even } = await import('./geography.js'), { nearStair } = await import('./stairs.js')
+    const { objects, sites } = await import('./src/city/world.js'), { even } = await import('./src/map/geography.js'), { nearStair } = await import('./src/terrain/stairs.js')
     const loose = objects.filter((o) => ['stall', 'pot', 'cypress', 'crates', 'standard', 'statue', 'pine'].includes(o.kind) && !sites[o.kind])
     console.log(JSON.stringify([loose.length, loose.filter((o) => !even(o.x, o.z, o.width ?? o.w, o.depth ?? o.d, 0.3) || nearStair(o.x, o.z)).map((o) => [o.kind, o.x, o.z])]))`)
   const [all, wrong] = JSON.parse(said.trim().split('\n').at(-1))
@@ -21,7 +21,7 @@ test('stalls, crates and trees in tubs stand on level ground, and never on a sta
 })
 test('every street, lane and stair can be walked from end to end', () => {
   const said = run('--input-type=module', '-e', `
-    const { walkable } = await import('./world.js'), { PLAN } = await import('./city-plan.js')
+    const { walkable } = await import('./src/city/world.js'), { PLAN } = await import('./src/city/city-plan.js')
     const shut = []
     for (const r of PLAN.roads) {
       const cells = new Set(), R = r.half + 1, key = (x, z) => x * 8192 + z
@@ -44,7 +44,7 @@ test('every street, lane and stair can be walked from end to end', () => {
 })
 test('every house door is within a step of the ground before it', () => {
   const said = run('--input-type=module', '-e', `
-    const { objects } = await import('./world.js'), { elevation, frontOf } = await import('./geography.js')
+    const { objects } = await import('./src/city/world.js'), { elevation, frontOf } = await import('./src/map/geography.js')
     const lots = objects.filter((o) => o.plot)
     console.log(JSON.stringify([lots.length, lots.map((o) => [o.x, o.z, +(elevation(o.x, o.z) - elevation(...frontOf(o))).toFixed(2)]).filter((q) => Math.abs(q[2]) > 0.2)]))`)
   const [all, off] = JSON.parse(said.trim().split('\n').at(-1))

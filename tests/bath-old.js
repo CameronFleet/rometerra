@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url'
 const old = (f) => import(pathToFileURL(resolve((process.env.OLD || process.argv[2]), f)).href)
 const [A, M, G, W] = await Promise.all(['../game.js', '../mapsave.js', '../great.js', '../world.js'].map((f) => import(f)))
 const [a, w, m] = await Promise.all(['game.js', 'world.js', 'mapsave.js'].map(old))
-const { settle } = await import('../bath-record.js')
+const { settle } = await import('../src/activities/bath-record.js')
 const o = G.great.caracalla, at = W.nearest(G.without(o, 0, -48.6)), s = Object.assign(A.fresh(), { ...at, meal: 6 })
 settle(s, 'trigon', { result: 'won', best: 9 })
 settle(s, 'wrestle', { result: 'lost' })

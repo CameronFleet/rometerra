@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
-import { fresh, restore } from '../game.js'
-import { pack, contents } from '../satchel.js'
-import { equipment, slots, equip } from '../kit.js'
-import { fighter } from '../brawl.js'
-import { nodes, sites, turf, districts, shops } from '../world.js'
+import { fresh, restore } from '../src/game/game.js'
+import { pack, contents } from '../src/player/satchel.js'
+import { equipment, slots, equip } from '../src/player/kit.js'
+import { fighter } from '../src/arena/brawl.js'
+import { nodes, sites, turf, districts, shops } from '../src/city/world.js'
 test('full grid banks surplus single items without losing them on reload', () => {
   const s = fresh()
   s.bag = { water: 70, grain: 6, feast: 32 }
@@ -40,8 +40,8 @@ test('new wards have distinct ids, destinations and a full combat ladder', () =>
     Array.from({ length: 23 }, (_, i) => i + 1),
   )
 })
-import { island, water, decks, gates, onBridge, near } from '../geography.js'
-import { walkable, route, gateSites } from '../world.js'
+import { island, water, decks, gates, onBridge, near } from '../src/map/geography.js'
+import { walkable, route, gateSites } from '../src/city/world.js'
 test('the Tiber blocks walkers, the seven deck axes and all sixteen gate thresholds remain open', smaller, () => {
   // 20 Dec: gates stand on their road's centre line (world.js gateSites); the road runs straight through.
   for (const g of gateSites)
@@ -93,10 +93,10 @@ test('round six positions under new buildings move to paving without replacing t
   }
 })
 
-import { objects, venues } from '../world.js'
-import { globalPoint } from '../architecture.js'
-import { elevation } from '../geography.js'
-import { directory } from '../map.js'
+import { objects, venues } from '../src/city/world.js'
+import { globalPoint } from '../src/buildings/architecture.js'
+import { elevation } from '../src/map/geography.js'
+import { directory } from '../src/map/map.js'
 import { saveText } from './save-text.js'
 test('imperial foundations, approach tiles, markers and doors stay connected', smaller, () => {
   for (const o of objects.filter((o) => o.style)) {

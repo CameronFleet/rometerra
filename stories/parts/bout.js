@@ -1,7 +1,7 @@
-import { FOES, STRIDE, OPEN_HIT, createQuestFight, questTick, questSend, safeSpot, shapesOf } from '../../arena.js'
-import { fighter, strike } from '../../brawl.js'
-import { vowModifiers } from '../../vows.js'
-import { inShape } from '../../foes.js'
+import { FOES, STRIDE, OPEN_HIT, createQuestFight, questTick, questSend, safeSpot, shapesOf } from '../../src/arena/arena.js'
+import { fighter, strike } from '../../src/arena/brawl.js'
+import { vowModifiers } from '../../src/quests/vows.js'
+import { inShape } from '../../src/arena/foes.js'
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z)
 export const radius = 4.8

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { firstLook, shadersBuilt, shadowOf, wanted, weigh, PORTION } from '../first-look.js'
+import { firstLook, shadersBuilt, shadowOf, wanted, weigh, PORTION } from '../src/graphics/first-look.js'
 const box = (x, o = {}, size = 1) => { const m = new T.Mesh(new T.BoxGeometry(size, size, size), new T.MeshLambertMaterial()); m.position.x = x; return Object.assign(m, o) }
 const all = new T.Frustum(...Array.from({ length: 6 }, () => new T.Plane(new T.Vector3(0, 1, 0), 1e6))), none = { intersectsSphere: () => false }
 function city() {

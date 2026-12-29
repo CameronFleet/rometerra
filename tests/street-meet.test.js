@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { Group } from 'three'
 process.env.ROME_MAP = '2'
 await import('../stories/runtime.js')
-const { street } = await import('../stories/street.js'), { elevation } = await import('../geography.js')
+const { street } = await import('../stories/street.js'), { elevation } = await import('../src/map/geography.js')
 const { script } = await import('../stories/horse/street.js'), { story } = await import('../stories/horse/story.js')
 const rider = story.actions.find((a) => a.id === 'rider'), gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 

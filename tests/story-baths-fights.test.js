@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { simulate } from '../stories/parts/fight.js'
 import { recommended } from './fixtures/stories/parts/bout.js'
 import { collector,plug } from '../stories/baths/fights.js'
-import { MEAL } from '../bathe.js'
+import { MEAL } from '../src/activities/bathe.js'
 
 for (const [spec,low,high] of [[collector,45,65],[plug,70,90]]) test(spec.opponents[0].name+' active and idle',()=>{
   const s = recommended()

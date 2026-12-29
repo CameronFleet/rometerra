@@ -8,7 +8,7 @@ process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit } = await import('playwright')
 const [dir, out, ...asked] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
-const { turf, nearest } = await import('../../world.js'), { elevation } = await import('../../geography.js'), { fresh, saveKey } = await import('../../game.js'), { saveFile } = await import('../../mapsave.js')
+const { turf, nearest } = await import('../../src/city/world.js'), { elevation } = await import('../../src/map/geography.js'), { fresh, saveKey } = await import('../../src/game/game.js'), { saveFile } = await import('../../src/map/mapsave.js')
 const high = turf.filter((e) => elevation(e.x, e.z) > 1), firsts = [...new Map(high.map((e) => [e.name, e]).reverse()).values()].reverse()
 const list = asked.length ? asked.map((k) => turf.find((e) => String(e.key) === k)) : [...firsts, turf.find((e) => elevation(e.x, e.z) < 0.1)]
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.woff2': 'font/woff2' }

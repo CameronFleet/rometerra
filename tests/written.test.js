@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { registerHooks } from 'node:module'
 process.env.ROME_MAP = '2'
-const { answers, packAnswers, readAnswers } = await import('../written.js')
+const { answers, packAnswers, readAnswers } = await import('../src/city/written.js')
 test('written and read again: the same numbers', () => {
   let seed = 3
   const roll = (n) => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 9) % n
@@ -22,15 +22,15 @@ test('what is written is not asked; what comes after it is worked out', () => {
   try { a.end(); const b = answers('x', { x: packAnswers([1, 0]) }, null); b.next(); b.next(); assert.match(told, /do not fit: x, 4 asked, 3 written/); told = ''; b.end(); assert.equal(told, '') } finally { console.warn = warn }
 })
 test('the same plants, spot for spot, worked out or read', async () => {
-  const keep = (globalThis.romeAnswers = {}), A = (await import('../hill-kit.js')).plantThings()
+  const keep = (globalThis.romeAnswers = {}), A = (await import('../src/buildings/hill-kit.js')).plantThings()
   delete globalThis.romeAnswers
-  const source = (await readFile(new URL('../written.js', import.meta.url), 'utf8')).replace('export const ANSWERS = null', 'export const ANSWERS = ' + JSON.stringify(Object.fromEntries(Object.entries(keep).map(([k, l]) => [k, packAnswers(l)]))))
+  const source = (await readFile(new URL('../src/city/written.js', import.meta.url), 'utf8')).replace('export const ANSWERS = null', 'export const ANSWERS = ' + JSON.stringify(Object.fromEntries(Object.entries(keep).map(([k, l]) => [k, packAnswers(l)]))))
   let asked = 0
   registerHooks({
-    resolve: (to, at, next) => (at.parentURL?.includes('hill-kit.js?written') && to === './written.js' ? { url: new URL('../written.js?written', import.meta.url).href, shortCircuit: true, format: 'module' } : next(to, at)),
+    resolve: (to, at, next) => (at.parentURL?.includes('hill-kit.js?written') && to === '../city/written.js' ? { url: new URL('../src/city/written.js?written', import.meta.url).href, shortCircuit: true, format: 'module' } : next(to, at)),
     load: (url, at, next) => (url.endsWith('written.js?written') ? (asked++, { format: 'module', source, shortCircuit: true }) : next(url, at)),
   })
-  const B = (await import('../hill-kit.js?written')).plantThings()
+  const B = (await import('../src/buildings/hill-kit.js?written')).plantThings()
   assert.equal(asked, 1); assert.ok(A.length > 1000 && keep.plants.length > 1e5 && keep.weeds.length > 1e5)
   assert.deepEqual(B, A)
 })

@@ -1,6 +1,6 @@
 import { group, box, ink, ivory, person, clamp, release, red } from '../props.js'
 import { lettering,ladder } from '../letters.js'
-import { animate } from '../../../animation.js'
+import { animate } from '../../../src/graphics/animation.js'
 
 export function freshPaint(ctx) {
   const g=group(ctx.root)

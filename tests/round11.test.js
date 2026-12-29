@@ -1,21 +1,21 @@
-import { facts } from '../facts.js'
-import { flights } from '../flyovers.js'
-import { baths, clues } from '../baths.js'
-import { chapters } from '../chronicle.js'
+import { facts } from '../src/game/facts.js'
+import { flights } from '../src/audio/flyovers.js'
+import { baths, clues } from '../src/city/baths.js'
+import { chapters } from '../src/game/chronicle.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
 import { readFileSync } from 'node:fs'
 import { Group, Vector3, PerspectiveCamera } from 'three'
-import { sites, walkable, nearest } from '../world.js'
-import { elevation } from '../geography.js'
-import { replaceSave, fresh, restore, destination, story, level } from '../game.js'
-import { jobs } from '../jobs.js'
-import { errands, finished } from '../errands.js'
-import { tales, progressTale, taleStep, scene, conversation, trackedExtra } from '../stories.js'
-import { catalog, give, setLevel } from '../testing.js'
-import { contents } from '../satchel.js'
-import { mapTarget } from '../map.js'
+import { sites, walkable, nearest } from '../src/city/world.js'
+import { elevation } from '../src/map/geography.js'
+import { replaceSave, fresh, restore, destination, story, level } from '../src/game/game.js'
+import { jobs } from '../src/quests/jobs.js'
+import { errands, finished } from '../src/quests/errands.js'
+import { tales, progressTale, taleStep, scene, conversation, trackedExtra } from '../src/quests/stories.js'
+import { catalog, give, setLevel } from '../src/game/testing.js'
+import { contents } from '../src/player/satchel.js'
+import { mapTarget } from '../src/map/map.js'
 import {
   cancelPath,
   streetFov,
@@ -24,7 +24,7 @@ import {
   radarWidth,
   resizeGesture,
   unproject,
-} from '../roads.js'
+} from '../src/map/roads.js'
 import { saveText } from './save-text.js'
 const read = (k) => readFileSync(new URL(k, import.meta.url), 'utf8')
 const round = (s) => restore(saveText(s), null)
@@ -33,7 +33,7 @@ test('Round 9 and 10 records survive with obsolete travel intentions discarded',
     const old = JSON.parse(read('./fixtures/' + sha + '.json'))
     assert.deepEqual(round({ ...old, skip: true, shortcut: {}, pendingJump: 1, teleport: 'baths' }), fresh())
   }
-  for (const file of ['main', 'view', 'civic'])
+  for (const file of ['main', 'view', 'src/city/civic'])
     assert.doesNotMatch(
       read('../' + file + '.js'),
       /shorten|shortcut|\.jump\(|path\.slice\(-|Object.assign\(p, route/i,

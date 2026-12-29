@@ -1,16 +1,17 @@
+import { sourcePath } from '../tools/source.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { games } from './journal-saves.js'
-import { rows, plain, about, pays, read, write, feudStatus, KEY, kinds } from '../journal.js'
-import { errands, finished, witnessesLeft } from '../errands.js'
-import { stepAt } from '../errands.js'
-import { journal } from '../journal.js'
-import { order, finish } from '../game.js'
-import { districts, distance } from '../world.js'
-import { catalogue } from '../map.js'
+import { rows, plain, about, pays, read, write, feudStatus, KEY, kinds } from '../src/ui/journal.js'
+import { errands, finished, witnessesLeft } from '../src/quests/errands.js'
+import { stepAt } from '../src/quests/errands.js'
+import { journal } from '../src/ui/journal.js'
+import { order, finish } from '../src/game/game.js'
+import { districts, distance } from '../src/city/world.js'
+import { catalogue } from '../src/map/map.js'
 import { quests } from '../quests/index.js'
-import { onceOnly } from '../quest-skip.js'
-const saves = await games((f) => import('../' + f)), at = { x: 8, z: 8 }
+import { onceOnly } from '../src/quests/quest-skip.js'
+const saves = await games((f) => import('../' + sourcePath(f))), at = { x: 8, z: 8 }
 
 test('every quest has one line, The Feud among them; none is an errand', () => {
   for (const [name, make] of Object.entries(saves)) {

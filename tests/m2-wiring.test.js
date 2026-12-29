@@ -5,23 +5,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
-import * as Q from '../quests.js'
+import * as Q from '../src/quests/quests.js'
 import { quests as registry } from '../quests/index.js'
 import { ink2Places, auctionData, auctionLots } from '../quests/ink-and-wax.js'
 import { hearthPlaces, CARRY } from '../quests/hearth.js'
 import { roadPlaces } from '../quests/road.js'
 import { text } from '../quests/text-ink2.js'
-import { minigames, places, papers } from '../registry.js'
-import { fresh } from '../game.js'
-import { level, xpFor } from '../xp.js'
-import { isOpen } from '../gates.js'
-import { walkable, route } from '../world.js'
-import { fighter } from '../brawl.js'
-import { feudAward } from '../streets.js'
-import { cutLength, shotAt, captionAt, LINE_SECONDS, resolveShot, resolveShots, blankFrame, poseOf } from '../cutscene.js'
-import { createFight, fightTick, fightInput, fightEat, FIGHTS } from '../quest-fights.js'
-import { blocked as courseBlocked } from '../courses.js'
-import { teachBlocked, teachers } from '../vows.js'
+import { minigames, places, papers } from '../src/game/registry.js'
+import { fresh } from '../src/game/game.js'
+import { level, xpFor } from '../src/player/xp.js'
+import { isOpen } from '../src/buildings/gates.js'
+import { walkable, route } from '../src/city/world.js'
+import { fighter } from '../src/arena/brawl.js'
+import { feudAward } from '../src/city/streets.js'
+import { cutLength, shotAt, captionAt, LINE_SECONDS, resolveShot, resolveShots, blankFrame, poseOf } from '../src/quests/cutscene.js'
+import { createFight, fightTick, fightInput, fightEat, FIGHTS } from '../src/quests/quest-fights.js'
+import { blocked as courseBlocked } from '../src/player/courses.js'
+import { teachBlocked, teachers } from '../src/quests/vows.js'
 
 const m2 = ['muster', 'formiae', 'vesta', 'bearers', 'mola', 'auction', 'doors', 'lepidus']
 // The M1 typical player at the end of M1 (PROGRESSION.md §4): Brawling 11, Pietas 13, Scribing 9,
@@ -306,7 +306,7 @@ test('quest fights: a player at the gate wins by striking alone; ducking is a bo
 })
 
 test('Water for Vesta: a carry, not a puzzle; the jar falls after standing still, then a girl steadies it', async () => {
-  const { carryStep } = await import('../ink2-view.js')
+  const { carryStep } = await import('../src/quests/ink2-view.js')
   const c = { still: 0, spills: 0 }
   assert.equal(carryStep(c, { moved: true, dt: 10 }), false)
   assert.equal(carryStep(c, { moved: false, dt: CARRY.still - 0.5 }), false)
@@ -320,7 +320,7 @@ test('Water for Vesta: a carry, not a puzzle; the jar falls after standing still
 })
 
 test('jobs open where PROGRESSION.md says: copy work after 1.1, clerks Scribing 10 after 1.4, auctions Streetwise 15 after 1.6', async () => {
-  const { jobBlocked, jobPlaces } = await import('../ink2-view.js')
+  const { jobBlocked, jobPlaces } = await import('../src/quests/ink2-view.js')
   const s = endOfM1()
   assert.equal(jobBlocked(s, 'copywork'), '')
   assert.ok(jobBlocked(s, 'clerks'))
@@ -370,7 +370,7 @@ test('M1 puzzle audit: the second copy and the feeding are cutscenes now; at mos
 
 test('old saves: v2 fixtures, the M1-era v3 save and a finished slice load and show M2 quests red, yellow or green', async () => {
   const { readFileSync, readdirSync } = await import('node:fs')
-  const { restore } = await import('../game.js')
+  const { restore } = await import('../src/game/game.js')
   const dir = new URL('./fixtures/', import.meta.url)
   const names = readdirSync(dir).filter((f) => /^v[23]-.*\.json$/.test(f))
   assert.ok(names.includes('v3-m1-veteran.json') && names.includes('v2-veteran.json'))
@@ -407,7 +407,7 @@ test('old saves: v2 fixtures, the M1-era v3 save and a finished slice load and s
 
 test('1.7 runs on W5’s hide and count: W6’s fallback data is adapted, the count watches the kept place', async () => {
   const { doorsHide, doorsCount, doorsSpot, doorsUnsafe } = await import('../quests/ink-and-wax.js')
-  const { games } = await import('../ink2-games.js')
+  const { games } = await import('../src/minigames/ink2-games.js')
   assert.ok(minigames.hide.nextHint && minigames.inventory.nextHint, 'W5’s games (with guidance) are registered, not the fallbacks')
   const hide = minigames.hide.create({ level: 20, data: doorsHide })
   assert.ok(hide.places.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)))
@@ -432,7 +432,7 @@ test('1.7 runs on W5’s hide and count: W6’s fallback data is adapted, the co
 })
 
 test('the quest log lists 1.4’s Feud gate and 1.7’s gates from requires', async () => {
-  const { requirements } = await import('../quest-status.js')
+  const { requirements } = await import('../src/quests/quest-status.js')
   const s = fresh()
   const f = requirements(s, registry.formiae).find((r) => r.kind === 'feud')
   assert.ok(f && !f.ok && /The Feud, chapter 1/.test(f.text))

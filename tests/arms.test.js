@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { fresh, restore, consume, provision, trade, money, upgrades } from '../game.js'
-import { approach, challenge, fighter, inReach, strike, tick } from '../brawl.js'
-import { equipment, equip } from '../kit.js'
-import { contents, pack, doll } from '../satchel.js'
-import { distance, turf, zones } from '../world.js'
+import { fresh, restore, consume, provision, trade, money, upgrades } from '../src/game/game.js'
+import { approach, challenge, fighter, inReach, strike, tick } from '../src/arena/brawl.js'
+import { equipment, equip } from '../src/player/kit.js'
+import { contents, pack, doll } from '../src/player/satchel.js'
+import { distance, turf, zones } from '../src/city/world.js'
 import { saveText } from './save-text.js'
 
 function fighterWith(...kit) {

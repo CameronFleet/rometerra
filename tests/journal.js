@@ -1,3 +1,4 @@
+import { sourcePath } from '../tools/source.js'
 // The Quests page by real taps, on a phone upright, on its side and on a laptop.
 //   ROME_MAP=2 node tests/journal.js <pictures folder> [list | page | map | doors | side | laptop | tall ...]     ROOT=<another build's folder>
 import { once } from 'node:events'
@@ -6,7 +7,7 @@ process.env.PLAYWRIGHT_BROWSERS_PATH = '0'; process.env.PORT = '0'
 const here = new URL('..', import.meta.url).pathname.replace(/\/$/, ''), R = process.env.ROOT || here, [out = '/tmp', ...parts] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
 process.chdir(R)
-const get = (f) => import(R + '/' + f)
+const get = (f) => import(R + '/' + sourcePath(f, R))
 const { saveKey } = await get('game.js'), { saveFile } = await get('mapsave.js'), saves = await (await import(here + '/tests/journal-saves.js')).games(get)
 const { webkit, devices } = await get('node_modules/playwright/index.mjs')
 const server = (await get('server.js')).default

@@ -7,10 +7,10 @@ const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width
 globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
 const T = await import('three')
 const { city } = await import('../art.js')
-const { objects, walkable } = await import('../world.js')
-const { elevation } = await import('../geography.js')
+const { objects, walkable } = await import('../src/city/world.js')
+const { elevation } = await import('../src/map/geography.js')
 const { plan } = await import('../models/kit-arenas-far.js')
-const { takes, places, people, seats, grounds, OFF } = await import('../kit-arenas.js')
+const { takes, places, people, seats, grounds, OFF } = await import('../src/buildings/kit-arenas.js')
 const { bench } = await import('../tools/street/kit/parts.js')
 const { default: models } = await import('../tools/street/models/kit-arenas.js')
 const { publicFiles } = await import('../files.js')
