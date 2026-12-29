@@ -69,3 +69,11 @@ Bug reports, documentation fixes and pull requests are welcome. [Open an issue](
 ## License
 
 Rometerra is available under the [MIT License](LICENSE). The bundled Cinzel font is distributed under the [SIL Open Font License 1.1](Cinzel-LICENSE.txt). Third-party dependencies retain their respective licenses.
+
+## Publishing to Vibetropolis
+
+[Deploy Rometerra to Vibetropolis](.github/workflows/deploy-vibetropolis.yml) follows pushes to main. Protect main and review changes to the workflow and publisher. The build job runs the tests, bakes the city and packages the game. A separate job uses GitHub OIDC to submit the build against the live version. Vibetropolis reapplies its saved integration, reviews the update and keeps the previous release live until approval.
+
+One submission is allowed per rolling 24 hours. An hourly check picks up the latest main after a deferral. Run workflow manually to retry an interrupted upload. See the Actions summary and **My games** for a held review. A broken integration needs repair before another submission.
+
+After the initial import and verification, connect CameronFleet/rometerra in **My games → Rometerra → GitHub Actions** and set the repository Actions variable `VIBETROPOLIS_ENABLED` to `true`. No publishing secret is needed. Clear the variable to pause new runs. Disconnect the repository to revoke access.
