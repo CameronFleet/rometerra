@@ -64,6 +64,8 @@ const sizes=[[390,844],[844,390],[1280,800],[390,844,'warn']]
 for (const [w,h,choice='sell'] of sizes) test('Bath meshes, hands and framing '+w+'x'+h+' '+choice,async()=>{
   globalThis.innerWidth=w
   globalThis.innerHeight=h
+  // Replay the same fight rolls at every viewport, independent of rendering and UUIDs.
+  const fights=new WeakSet()
   const s=recommended()
   const trial=rehearse(story,s)
   trial.view.floor=floor
@@ -90,6 +92,12 @@ for (const [w,h,choice='sell'] of sizes) test('Bath meshes, hands and framing '+
     for (let n=0;n<20000;n++) {
       await step()
       const {world,action,city:run}=trial
+      if (world?.game && !fights.has(world.game)) {
+        fights.add(world.game)
+        // The plug seed reproduces a raised arm crossing the left edge on a phone.
+        let seed=28
+        world.game.q.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+      }
       if (!action && !run.filming) break
       if (run.filming) {
         if (action?.id==='heat' && !seen.has('towel')) {

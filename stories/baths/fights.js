@@ -32,7 +32,7 @@ export const collector = {
   }}
 }
 export const plug = {
-  portraitMargin:{normal:1.83,warning:1.17},
+  portraitMargin:{normal:1.97,warning:1.17},
   opponents:[rival('The Bath Plug','fuller:plug',166,15)], moves:['charge','club'],lines,
   phases:[
     {at:.58,moves:['grab','club'],say:'Mind his grip.'},
