@@ -25,4 +25,9 @@ for (const file of ['city-plan.js', 'house-kit.js', 'multiplayer.js']) {
   if (browser === source || /new (Function|WebSocket)\(/.test(browser)) throw Error('Check the browser adapter for ' + file)
   await writeFile(path, browser)
 }
+// Keep the MIT notice with the hosted copy, including when the entry page is patched.
+const html = await readFile('dist/index.html', 'utf8')
+const notice = (await readFile('LICENSE', 'utf8')).trim()
+if (!html.includes('<head>') || !notice.startsWith('MIT License') || notice.includes('--')) throw Error('Check the release notice')
+await writeFile('dist/index.html', html.replace('<head>', () => '<head>\n    <!--\n' + notice + '\n    -->'))
 console.log('Rometerra ' + build + ' ready for Vibetropolis')
