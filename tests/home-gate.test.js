@@ -2,15 +2,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const G = await import('../home-gate.js')
-const { walkable, nearest, route, atWorkshop, nearStreet, sites, seal } = await import('../world.js')
-const { journey } = await import('../roads.js')
-const { step } = await import('../desktop.js')
-const { wayfinder } = await import('../way.js')
-const { yards } = await import('../yards.js')
-const { PLAN } = await import('../city-plan.js')
-const { viae } = await import('../viae.js')
-const { savedAt } = await import('../presence.js')
+const G = await import('../src/city/home-gate.js')
+const { walkable, nearest, route, atWorkshop, nearStreet, sites, seal } = await import('../src/city/world.js')
+const { journey } = await import('../src/map/roads.js')
+const { step } = await import('../src/ui/desktop.js')
+const { wayfinder } = await import('../src/map/way.js')
+const { yards } = await import('../src/buildings/yards.js')
+const { PLAN } = await import('../src/city/city-plan.js')
+const { viae } = await import('../src/map/viae.js')
+const { savedAt } = await import('../src/network/presence.js')
 const { without, within, homeGate, D, FAR, WIDE } = G
 const at = (u, v) => { const p = without(u, v); return { x: Math.round(p.x), z: Math.round(p.z) } }
 const free = (p) => walkable(Math.round(p.x), Math.round(p.z))

@@ -5,7 +5,7 @@ import { createServer } from 'node:https'
 import { once } from 'node:events'
 import { mkdir, readFile, writeFile, rm } from 'node:fs/promises'
 import { types } from '../files.js'
-import { saveKey } from '../game.js'
+import { saveKey } from '../src/game/game.js'
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= '0'
 const { webkit, devices } = await import('playwright')
 const out = process.env.CAPTURE ? 'recordings' : '.playtest'

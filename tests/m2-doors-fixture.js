@@ -1,8 +1,8 @@
 // M2 (W6): save fixtures for The Doors of Saturn playtests (tests/m2-doors.js, tests/m2-mood-mp.js).
 // The end of M1 with the 1.7 gates met (docs/PROGRESSION.md §4: 1.6, The Muster Line and the skills),
 // standing by Aquila at the treasury.
-import { fresh } from '../game.js'
-import { xpFor } from '../xp.js'
+import { fresh } from '../src/game/game.js'
+import { xpFor } from '../src/player/xp.js'
 import { quests as registry } from '../quests/index.js'
 const done = (ids) => Object.fromEntries(ids.map((id) => [id, { at: registry[id]?.steps.length || 1, done: true }]))
 export const slice = ['prologue', 'morning-call', 'birds', 'seven-copies', 'rubicon', 'warnings', 'open-door', 'beans']

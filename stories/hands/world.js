@@ -1,7 +1,7 @@
 import { along } from '../parts/along.js'
 import { box,distance,free,group,shape } from '../parts/props.js'
 import { SphereGeometry } from 'three'
-import { journey } from '../../roads.js'
+import { journey } from '../../src/map/roads.js'
 import { places } from './story.js'
 import { actions,roads } from './rules.js'
 import { memory } from './horse.js'

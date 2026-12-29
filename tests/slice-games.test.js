@@ -25,7 +25,7 @@ import {
   chunks,
   lampRadii,
   perStack,
-} from '../slice-games.js'
+} from '../src/minigames/slice-games.js'
 
 export function seeded(a = 1) {
   return () => {

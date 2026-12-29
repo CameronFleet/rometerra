@@ -1,13 +1,13 @@
 import './old-stage.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh, restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
+import { fresh, restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
 import { registerStory, begin, current, act, checkpoint } from '../stories/engine.js'
 import { story, places } from '../stories/wall/story.js'
 import { routes, outcomes } from '../stories/wall/rules.js'
 import { convert, legacy } from '../stories/wall/convert.js'
-import { walkable } from '../world.js'
+import { walkable } from '../src/city/world.js'
 registerStory(story)
 const round = s => restore(JSON.stringify(saveFile(s)),null)
 test('street positions are walkable', () => {

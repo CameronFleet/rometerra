@@ -2,11 +2,11 @@
 // and the lane tests. No rendering, input hooks or player data.
 import * as T from 'three'
 import { encounter, sparrow } from '../../../stories/saturn/fights/sparrow.js'
-import { safeSpot, WARN, shapesOf, isOpen } from '../../../arena.js'
-import { inShape } from '../../../foes.js'
-import { fighter } from '../../../brawl.js'
-import { fresh } from '../../../game.js'
-import { xpFor } from '../../../xp.js'
+import { safeSpot, WARN, shapesOf, isOpen } from '../../../src/arena/arena.js'
+import { inShape } from '../../../src/arena/foes.js'
+import { fighter } from '../../../src/arena/brawl.js'
+import { fresh } from '../../../src/game/game.js'
+import { xpFor } from '../../../src/player/xp.js'
 
 export function rehearsal() {
   const s = fresh()

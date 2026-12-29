@@ -1,7 +1,7 @@
 // M1: a tiny example quest, used only by tests (tests/quests.test.js and the runner
 // smoke test). It shows every step type. Not registered in quests/index.js.
-import { day } from '../calendar.js'
-import { registerPaper } from '../registry.js'
+import { day } from '../src/game/calendar.js'
+import { registerPaper } from '../src/game/registry.js'
 registerPaper('example-letter', { name: 'A letter for the Capitol', kind: 'Letter', date: day(1, 6), text: 'To the augur on the Capitol, greetings. The bearer is honest, which is more than I can say for the chickens.' })
 export const quests = [
   {

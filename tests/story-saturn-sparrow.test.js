@@ -1,14 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { fresh } from '../game.js'
-import { xpFor } from '../xp.js'
-import { advance, current } from '../quests.js'
+import { fresh } from '../src/game/game.js'
+import { xpFor } from '../src/player/xp.js'
+import { advance, current } from '../src/quests/quests.js'
 import { mount, encounter } from '../stories/saturn/fights/sparrow.js'
-import { safeSpot } from '../arena.js'
+import { safeSpot } from '../src/arena/arena.js'
 import { evade, measure, fightProof } from './fixtures/stories/saturn-check.mjs'
 import { heroAt } from './arena-sim.js'
-import { inShape } from '../foes.js'
+import { inShape } from '../src/arena/foes.js'
 
 const hero = { ...heroAt(20), max:43 }
 test('idle, repeated taps, beginner and skilled player on identical street stats', t => {
@@ -348,7 +348,7 @@ test('rapid taps on the moving chest never count as a step to safety', () => {
 })
 
 test('full steps and first on-screen sidestep leave time to counter on a slow frame', async t => {
-  const { partsOf } = await import('../great-view.js')
+  const { partsOf } = await import('../src/landmarks/great-view.js')
   const { readFile } = await import('node:fs/promises')
   const text = await readFile(new URL('../models/great-saturn-podium.js',import.meta.url),'utf8')
   const saturnPodium = JSON.parse(text.split('\nlet parts = ')[1].split('\n')[0])

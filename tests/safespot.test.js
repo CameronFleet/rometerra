@@ -4,8 +4,8 @@
 // shape is painted, and walks to that ground, is never hit by any of it.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createQuestFight, questTick, questSend, standing, shapesOf, safeSpot, stroll, safeBack, FIGHTS, WAVES, MOVES, WARN, REACT, STRIDE } from '../arena.js'
-import { inShape } from '../foes.js'
+import { createQuestFight, questTick, questSend, standing, shapesOf, safeSpot, stroll, safeBack, FIGHTS, WAVES, MOVES, WARN, REACT, STRIDE } from '../src/arena/arena.js'
+import { inShape } from '../src/arena/foes.js'
 import { cases, hero } from './combat-sim.js'
 import { dice } from './arena-sim.js'
 

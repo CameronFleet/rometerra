@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { text, cast, BANNED } from '../quests/text-slice.js'
-import { facts } from '../facts.js'
+import { facts } from '../src/game/facts.js'
 
 const isLine = (v) => Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && typeof v[1] === 'string' && v[0] in cast
 // Journal pages (commentarii, the two readings) are read in the Journal, not the speech panel.

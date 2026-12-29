@@ -1,3 +1,4 @@
+import { sourcePath } from '../tools/source.js'
 // Everything the journal reaches, counted: the old one's list is tests/fixtures/journal-before.json (made once from a07598e), and every
 // button and every text in it must be reached from the new places too (Quests, one quest, the map's Errands, Inventory, Skills, Settings).
 //   ROME_MAP=2 node tests/journal-count.js write <file>     what this build's journal reaches (ROOT=another build's folder)
@@ -7,7 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'; process.env.PORT = '0'
 const here = new URL('..', import.meta.url).pathname.replace(/\/$/, ''), R = process.env.ROOT || here, [how = 'check', file] = process.argv.slice(2)
 process.chdir(R)
-const get = (f) => import(R + '/' + f)
+const get = (f) => import(R + '/' + sourcePath(f, R))
 const { saveKey } = await get('game.js'), { saveFile } = await get('mapsave.js')
 const { webkit, devices } = await get('node_modules/playwright/index.mjs')
 const saves = await (await import(here + '/tests/journal-saves.js')).games(get)

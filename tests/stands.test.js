@@ -1,10 +1,11 @@
+import { sourcePath } from '../tools/source.js'
 // He is in a building, its porch, its court or its colonnade: the building stays standing, and no more than the near part opens.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { greats } from '../great.js'
-import { posts, solids, reach, firstWall, sightBlockers, POST } from '../boom.js'
-const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+import { greats } from '../src/landmarks/great.js'
+import { posts, solids, reach, firstWall, sightBlockers, POST } from '../src/graphics/boom.js'
+const read = (f) => readFileSync(new URL('../' + sourcePath(f), import.meta.url), 'utf8')
 const view = read('view.js'), stone = read('landmark-view.js')
 
 // The shader's own sum, in the lens's own directions (the lens at 0, looking along -z).

@@ -5,9 +5,9 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import * as T from 'three'
 process.env.ROME_MAP = '1' // (the walks below were written down on the first map)
-const { route, nearest } = await import('../world.js')
-await import('../yards.js')
-const { city } = await import('../art.js'), { relief } = await import('../landscape.js'), { keeper } = await import('../thrift.js')
+const { route, nearest } = await import('../src/city/world.js')
+await import('../src/buildings/yards.js')
+const { city } = await import('../art.js'), { relief } = await import('../src/terrain/landscape.js'), { keeper } = await import('../src/game/thrift.js')
 
 globalThis.innerWidth ??= 393
 // A canvas that swallows whatever is drawn on it: only the shapes matter here.
@@ -37,7 +37,7 @@ test('every shape of the city still has its arrays, and none is let go that crow
   })
 })
 test('a tree reads its own number, as the shader does', () => {
-  const src = readFileSync(new URL('../landscape.js', import.meta.url), 'utf8')
+  const src = readFileSync(new URL('../src/terrain/landscape.js', import.meta.url), 'utf8')
   assert.ok(src.includes('int tree=int(treeLow.w*255.+.5)+256*int(treeHigh.w*127.+.5);'))
   const seen = new Set()
   root.traverse((o) => {

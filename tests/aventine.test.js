@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 const ask = (map) =>
   JSON.parse(
     execFileSync(process.execPath, ['--input-type=module', '-e', `
-      const w = await import('./world.js'), s = w.sites.aventine
+      const w = await import('./src/city/world.js'), s = w.sites.aventine
       const path = w.route({ x: 0, z: 30 }, s), end = path?.at(-1)
       console.log(JSON.stringify({ name: s.name, job: s.job, type: s.type, radius: s.radius, mounds: w.objects.filter((o) => o.kind === 'aventine').length, away: end && Math.hypot(end.x - s.x, end.z - s.z), free: w.walkable(s.x, s.z) }))`], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, ROME_MAP: map }, encoding: 'utf8' }),
   )

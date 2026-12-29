@@ -3,10 +3,10 @@
 import { once } from 'node:events'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
-const { fresh, saveKey } = await import('../game.js')
+const { fresh, saveKey } = await import('../src/game/game.js')
 const { webkit, devices } = await import('playwright')
-const { walkable, streetLines } = await import('../world.js')
-const { elevation, bounds } = await import('../geography.js')
+const { walkable, streetLines } = await import('../src/city/world.js')
+const { elevation, bounds } = await import('../src/map/geography.js')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
 let seed = 7
@@ -34,11 +34,11 @@ try {
   await page.click('#begin')
   await page.waitForTimeout(4000)
   // And every stair, up and down, a step at a time, the camera behind him.
-  const { stairs, pointOn } = await import('../stairs.js')
+  const { stairs, pointOn } = await import('../src/terrain/stairs.js')
   const looks = spots.flatMap(([x, z, slope]) => Array.from({ length: 8 }, (_, k) => [x, z, slope, (k * Math.PI) / 4, k]))
   for (const o of stairs) for (let s = 0.5; s < o.len; s += 1.5) { const q = pointOn(o, s); looks.push([+q.x.toFixed(2), +q.z.toFixed(2), 0, Math.atan2(-q.dx, -q.dz), o.key + ' up'], [+q.x.toFixed(2), +q.z.toFixed(2), 0, Math.atan2(q.dx, q.dz), o.key + ' down']) }
   // And the short paths from one stair to the next, up and down.
-  const { viae } = await import('../viae.js'), tips = stairs.flatMap((o) => [pointOn(o, 0), pointOn(o, o.len)])
+  const { viae } = await import('../src/map/viae.js'), tips = stairs.flatMap((o) => [pointOn(o, 0), pointOn(o, o.len)])
   const byStair = (x, z) => tips.some((q) => Math.hypot(q.x - x, q.z - z) < 5)
   for (const v of viae) {
     const a = v.segs[0], b = v.segs.at(-1), long = v.segs.reduce((n, q) => n + q.l, 0)

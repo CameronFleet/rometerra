@@ -2,8 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { room } from '../town-mesh.js'
-import { Town, chipLost } from '../town-batch.js'
+import { room } from '../src/buildings/town-mesh.js'
+import { Town, chipLost } from '../src/buildings/town-batch.js'
 import { plan, take } from '../models/hills-far.js'
 import { take as takeNear } from '../models/hills-near.js'
 let farAgain, nearAgain

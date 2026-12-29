@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 process.env.ROME_MAP = '2'
-const { greats, without } = await import('../great.js'), { nearest, route, walkable, objects, sites, streetLines } = await import('../world.js'), { plan } = await import('../models/gardens-far.js'), { plan: green } = await import('../models/hills-far.js'), { publicFiles } = await import('../files.js'), { nameOf } = await import('../atlas-names.js')
+const { greats, without } = await import('../src/landmarks/great.js'), { nearest, route, walkable, objects, sites, streetLines } = await import('../src/city/world.js'), { plan } = await import('../models/gardens-far.js'), { plan: green } = await import('../models/hills-far.js'), { publicFiles } = await import('../files.js'), { nameOf } = await import('../src/map/atlas-names.js')
 const all = greats.filter((o) => o.kit), whole = (q) => ({ x: Math.round(q.x), z: Math.round(q.z) }), sum = (list, kit, level) => list.reduce((a, p) => a + kit[p.k][level][1] / 3, 0)
 test('the gardens that are switched on stand on their lots, each in the place of the old drawing', () => {
   assert.ok(all.every((o) => ['agrippina', 'domitia', 'hortipompey', 'lucullus', 'maecenas', 'pallas', 'sallust', 'westgardens', 'westvilla'].includes(o.id)))

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { openSky, horizon } from '../detail.js'
+import { openSky, horizon } from '../src/graphics/detail.js'
 
 test('the mobile horizon opens gradually, even when one frame stalls', () => {
   const end = horizon[2]

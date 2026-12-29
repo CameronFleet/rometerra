@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Shelf, dotted, over, view } from '../stream.js'
+import { Shelf, dotted, over, view } from '../src/streaming/stream.js'
 import * as T from 'three'
 
 // Big buildings take turns with the same GPU buffers. One that held directions (signed bytes) and now holds colours
@@ -29,7 +29,7 @@ test('a building that starts to fade in the first frame after a jump ends its ch
 })
 
 test('leaving Rome takes the ground out of the picture before anything is drawn again, and coming back asks for it anew', async () => {
-  const { createStream } = await import('../stream.js'), asked = [], root = new T.Group(), scene = new T.Scene(), was = globalThis.Worker, place = globalThis.location, one = new T.MeshStandardMaterial()
+  const { createStream } = await import('../src/streaming/stream.js'), asked = [], root = new T.Group(), scene = new T.Scene(), was = globalThis.Worker, place = globalThis.location, one = new T.MeshStandardMaterial()
   let worker
   globalThis.Worker = class { constructor() { worker = this } postMessage(m) { asked.push(m) } }
   globalThis.location ??= { search: '' }

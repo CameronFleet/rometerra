@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
-import { fresh, saveKey } from '../game.js'
-import { shops } from '../world.js'
+import { fresh, saveKey } from '../src/game/game.js'
+import { shops } from '../src/city/world.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= '0'
 const { webkit, devices } = await import('playwright')

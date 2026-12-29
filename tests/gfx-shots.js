@@ -1,3 +1,4 @@
+import { sourcePath } from '../tools/source.js'
 // Same-camera shots for the graphics round (21 Dec 2026). One page, moved from spot to spot, so before and after match.
 // ROOT=/path/to/another/checkout node tests/gfx-shots.js <outdir> [name name ...]   (SIZE=laptop for 1440x900)
 import { mkdir } from 'node:fs/promises'
@@ -7,7 +8,7 @@ process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const root = resolve(process.env.ROOT || '.')
 process.chdir(root)
 process.env.PORT = '0'
-const { fresh, saveKey } = await import(root + '/game.js')
+const { fresh, saveKey } = await import(root + '/' + sourcePath('game.js', root))
 const { webkit, devices } = await import(root + '/node_modules/playwright/index.mjs')
 const server = (await import(root + '/server.js')).default
 if (!server.listening) await once(server, 'listening')

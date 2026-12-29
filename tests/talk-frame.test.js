@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
 const { page } = await import('./fake-page.js')
-const { hides } = await import('../boom.js'), { createView } = await import('../view.js'), { fresh } = await import('../game.js'), { great } = await import('../great.js')
+const { hides } = await import('../src/graphics/boom.js'), { createView } = await import('../view.js'), { fresh } = await import('../src/game/game.js'), { great } = await import('../src/landmarks/great.js')
 const steps = createView(page.canvas, fresh())
 let step
 do step = steps.next()

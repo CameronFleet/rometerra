@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { stairs, pointOn, stepAt, slopeAt } = await import('../stairs.js')
+const { stairs, pointOn, stepAt, slopeAt } = await import('../src/terrain/stairs.js')
 test('the slope a mark lies on goes through the treads, and leans the way the stair goes', () => {
   assert.ok(stairs.length > 20)
   for (const o of stairs) for (let s = 0.3; s < o.len - 0.3; s += 0.7) {

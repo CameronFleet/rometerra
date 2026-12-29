@@ -1,6 +1,6 @@
 import { BoxGeometry, Color, CylinderGeometry, InstancedMesh, MeshStandardMaterial, Object3D } from 'three'
-import { connected, seal, start, turn } from '../../streets.js'
-import { level } from '../../game.js'
+import { connected, seal, start, turn } from '../../src/city/streets.js'
+import { level } from '../../src/game/game.js'
 import { box, group, person, shape, viewport, V } from '../parts/props.js'
 import { frame, mix } from './set.js'
 import { at, gold, handAt, oak, raise, thumb } from './cast.js'

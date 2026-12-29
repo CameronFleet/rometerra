@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh, restore } from '../game.js'
-import { clampZoom, radarZoom } from '../roads.js'
+import { fresh, restore } from '../src/game/game.js'
+import { clampZoom, radarZoom } from '../src/map/roads.js'
 
 test('minimap zoom clamps between street close-up and district view', () => {
   assert.equal(clampZoom(99), radarZoom.max)

@@ -6,14 +6,14 @@ process.env.ROME_MAP = '2'
 const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : /create.*Gradient/.test(k) ? () => ({ addColorStop() {} }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) })
 globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
 const T = await import('three')
-const { walkable, seal, nearest, route } = await import('../world.js')
+const { walkable, seal, nearest, route } = await import('../src/city/world.js')
 const before = new Map(), key = (x, z) => x + ',' + z
 for (let x = -700; x <= 900; x++) for (let z = -800; z <= 1300; z++) if (walkable(x, z)) before.set(key(x, z), 1)
 const { city } = await import('../art.js')
-const { TEMPLES, LARGE, OPEN, partsOf } = await import('../kit-temples.js')
+const { TEMPLES, LARGE, OPEN, partsOf } = await import('../src/buildings/kit-temples.js')
 const { plan } = await import('../models/kit-temples-far.js')
-const { shrines } = await import('../monuments.js')
-const { things } = await import('../marks.js')
+const { shrines } = await import('../src/landmarks/monuments.js')
+const { things } = await import('../src/city/marks.js')
 const scene = new T.Scene(), out = city(scene)
 seal()
 const small = Object.keys(TEMPLES), large = Object.keys(LARGE), at = (id) => { const m = shrines.find((m) => m.id === id); return things.get(id) ?? m }

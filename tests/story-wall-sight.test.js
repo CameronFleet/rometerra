@@ -3,13 +3,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { city } from '../art.js'
-import { fresh } from '../game.js'
-import { objects } from '../world.js'
-import { great } from '../great.js'
-import { deck } from '../landmarks.js'
-import { elevation } from '../geography.js'
-import { unpack } from '../landmark-view.js'
-import { thingsOf } from '../kit-view.js'
+import { fresh } from '../src/game/game.js'
+import { objects } from '../src/city/world.js'
+import { great } from '../src/landmarks/great.js'
+import { deck } from '../src/landmarks/landmarks.js'
+import { elevation } from '../src/map/geography.js'
+import { unpack } from '../src/landmarks/landmark-view.js'
+import { thingsOf } from '../src/buildings/kit-view.js'
 import { bench } from '../tools/street/kit/parts.js'
 import { ring } from '../stories/ring.js'
 import { actions, places } from '../stories/wall/story.js'
@@ -50,7 +50,7 @@ async function buildings() {
   }
   arena.updateMatrixWorld(true)
   for (const [id,set] of [['ludus','arenas'],['eastshields','farms']]) {
-    const kit=await import('../kit-'+set+'.js')
+    const kit=await import('../src/buildings/kit-'+set+'.js')
     const {plan}=await import('../models/kit-'+set+'-far.js')
     const {default:models}=await import('../tools/street/models/kit-'+set+'.js')
     const lot=objects.find(o=>o.kind===id)

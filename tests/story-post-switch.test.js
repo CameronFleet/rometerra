@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { Group } from 'three'
-import { newJourney, advanceLesson, lessonFor } from '../tutorial.js'
-import { saveFile } from '../mapsave.js'
-import { restore } from '../game.js'
-import { advance } from '../quests.js'
+import { newJourney, advanceLesson, lessonFor } from '../src/game/tutorial.js'
+import { saveFile } from '../src/map/mapsave.js'
+import { restore } from '../src/game/game.js'
+import { advance } from '../src/quests/quests.js'
 
 // Separate page loads need fresh registries, switches and old wage bindings.
 // Keep all source intact. Node caches a module separately for each query.
@@ -13,7 +13,7 @@ test('J1 · enabled registry, disabled registry, enabled registry across real v3
   const hooks = registerHooks({
     resolve(id, context, next) {
       const visit = context.parentURL && new URL(context.parentURL).search
-      if (visit?.startsWith('?visit=') && /^(\.\/stories|\.)\/(old|engine|switch|store)\.js$/.test(id))
+      if (visit?.startsWith('?visit=') && /^(\.\.\/\.\.\/stories|\.)\/(old|engine|switch|store)\.js$/.test(id))
         return next(id + visit, context)
       return next(id, context)
     },
@@ -32,7 +32,7 @@ test('J1 · enabled registry, disabled registry, enabled registry across real v3
       const { prepare, resting } = await import('../stories/old.js' + suffix)
       const { load } = await import('../stories/runtime.js' + suffix)
       const { follow, skip } = await import('../stories/engine.js' + suffix)
-      const old = await import('../quests.js' + suffix)
+      const old = await import('../src/quests/quests.js' + suffix)
       const root = new Group(), notices = []
       let saves = 0
       const host = { s, p: { x: 0, z: 3 }, hud() {}, notify: text => notices.push(text), save() { saves++ }, view: {

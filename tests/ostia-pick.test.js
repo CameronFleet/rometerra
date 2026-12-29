@@ -1,7 +1,7 @@
 // Ostia's near and far versions: nothing goes to and fro while he stands there and people walk past.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { choose, forCrowd, WAIT } from '../ostia-pick.js'
+import { choose, forCrowd, WAIT } from '../src/ostia/ostia-pick.js'
 const roll = (n) => { const v = Math.sin(n * 91.7) * 43758.5453; return v - Math.floor(v) }
 const street = () => Array.from({ length: 60 }, (_, i) => ({ id: i, d: 6 + i * 3, extra: 900 + roll(i) * 9000 }))
 function play(frames, eye) {

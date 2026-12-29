@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises'
 const out = process.argv[2]; await mkdir(out, { recursive: true })
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'; process.env.PORT = '0'
 const { webkit, devices } = await import('playwright'), server = (await import('../server.js')).default
-const { fresh, saveKey } = await import('../game.js'), { saveFile } = await import('../mapsave.js')
+const { fresh, saveKey } = await import('../src/game/game.js'), { saveFile } = await import('../src/map/mapsave.js')
 if (!server.listening) await once(server, 'listening')
 const browser = await webkit.launch(); let bad = 0
 const say = (ok, what) => { if (!ok) bad++; console.log(ok ? 'OK  ' : 'FAIL', what) }

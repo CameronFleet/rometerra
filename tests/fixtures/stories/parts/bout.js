@@ -1,5 +1,5 @@
-import { fresh } from '../../../../game.js'
-import { xpFor } from '../../../../xp.js'
+import { fresh } from '../../../../src/game/game.js'
+import { xpFor } from '../../../../src/player/xp.js'
 
 export const match = {
   opponents:[{ name:'The potter', look:'porter', max:128, acc:10, def:12, hit:2, every:[2200,2700] }],

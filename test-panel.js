@@ -1,8 +1,8 @@
 // Only in the test build (build-test.js): a small panel for a phone, and a mark that tells us after a crash where it was.
 // Tap ▾ to put it away. It reads the game and changes nothing in it.
-import * as world from './world.js'
-import { stairs } from './stairs.js'
-import { lean } from './detail.js'
+import * as world from './src/city/world.js'
+import { stairs } from './src/terrain/stairs.js'
+import { lean } from './src/graphics/detail.js'
 const KEY = 'panel', HOURS = (t) => new Date(t).toTimeString().slice(0, 8)
 const store = { get: (k) => { try { return JSON.parse(localStorage.getItem(KEY + ':' + k)) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(KEY + ':' + k, JSON.stringify(v)) } catch {} } }
 const game = () => globalThis.romeTest

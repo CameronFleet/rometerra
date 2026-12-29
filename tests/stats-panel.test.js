@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { device, heartbeat, lineFor, meter, ownFigure, report } from '../stats-panel.js'
+import { device, heartbeat, lineFor, meter, ownFigure, report } from '../src/ui/stats-panel.js'
 
 test('a page that said goodbye was not taken away; one that fell silent was', () => {
   const alive = { at: 1000, played: 3.2, hidden: false, x: 4, z: 5 }

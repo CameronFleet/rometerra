@@ -1,12 +1,13 @@
+import { sourcePath } from '../tools/source.js'
 // The new plants (plants.js, sprouts.js): every piece they ask for is baked, and the small ones are whole.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { plan } from '../models/hills-far.js'
-import { sprout, SPROUTS } from '../sprouts.js'
+import { sprout, SPROUTS } from '../src/terrain/sprouts.js'
 import { publicFiles } from '../files.js'
 import { execFileSync } from 'node:child_process'
-const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+const read = (f) => readFileSync(new URL('../' + sourcePath(f), import.meta.url), 'utf8')
 
 test('every plant the city asks for is in the greenery kit', () => {
   const asked = new Set()
@@ -50,12 +51,12 @@ if (process.env.PLANTS_CITY) {
     const q = (found[key] ??= { n: 0, big: 0 })
     q.n++, (q.big = Math.max(q.big, w, h, d))
   }
-  const { planted } = await import('../plants.js'), grown = [] // (hill-view.js empties the list once it has drawn it)
+  const { planted } = await import('../src/terrain/plants.js'), grown = [] // (hill-view.js empties the list once it has drawn it)
   planted.push = (...a) => (grown.push(...a), Array.prototype.push.apply(planted, a))
   const open = art.city(new T.Scene()).watch.stream?.plan ?? [] // (no street of the old kind is left to be built as he comes near)
   let trees = 0, clumps = 0
   for (const a of open) { trees += a.trees.length; for (let i = 0; i < a.ops.length; i += 13) if ((a.ops[i] === 3 && !a.ops[i + 11] && a.ops[i + 4] === 0.4 && a.ops[i + 6] === 0.55) || a.ops[i] === 2) clumps++ }
-  const { plantThings } = await import('../hill-kit.js'), { onFlags } = await import('../geography.js')
+  const { plantThings } = await import('../src/buildings/hill-kit.js'), { onFlags } = await import('../src/map/geography.js')
   const flagged = [...grown, ...plantThings().flatMap((l) => l.parts)].filter((p) => /^(grass|flowers|shrub|myrtle|acanthus|broom|bramble)(_|$)/.test(p.k) && onFlags(p.x, p.z)).map((p) => p.k + ' ' + Math.round(p.x) + ',' + Math.round(p.z))
   console.log('FOUND ' + JSON.stringify({ shapes, trees, clumps, found, flagged, grown: grown.length }))
   process.exit(0)

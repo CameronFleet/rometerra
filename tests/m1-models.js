@@ -5,7 +5,7 @@
 // triangles of the Lemures close-up stage and of the fight.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { once } from 'node:events'
-import { fresh, saveKey } from '../game.js'
+import { fresh, saveKey } from '../src/game/game.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
@@ -201,8 +201,8 @@ async function city2(browser, size) {
     if (x == null) {
       // A shuttered shop near the Forum.
       ;[x, z] = await (async () => {
-        const { shops } = await import('../world.js')
-        const { cityMood, stallOpen } = await import('../city-mood.js')
+        const { shops } = await import('../src/city/world.js')
+        const { cityMood, stallOpen } = await import('../src/city/city-mood.js')
         const m = cityMood(base())
         const shut = shops.map((q, i) => ({ q, i })).filter(({ q, i }) => q.item && !stallOpen(m, i))
         shut.sort((a, b) => Math.hypot(a.q.x, a.q.z) - Math.hypot(b.q.x, b.q.z))

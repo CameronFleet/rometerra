@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, rmSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { whole } from '../whole.js'
+import { whole } from '../src/network/whole.js'
 import { publicFiles } from '../files.js'
 
 test('a page runs only with files of its own build', () => {

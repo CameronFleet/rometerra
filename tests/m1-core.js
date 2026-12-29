@@ -6,7 +6,7 @@
 import { go } from './go.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { saveKey, fresh } from '../game.js'
+import { saveKey, fresh } from '../src/game/game.js'
 import { storyDate } from './m1-helpers.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'

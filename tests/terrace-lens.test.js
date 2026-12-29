@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { solids, sightBlockers, bringNear, soften, overOrUnder, leading, catchUp, LAG, screens, ghostStep, LEFT, STEEP, UNDER, RISE, FLOOR } = await import('../boom.js')
-const { great, greats, within, without } = await import('../great.js'), { cameraBoxes } = await import('../landmark-view.js')
-const { elevation } = await import('../geography.js'), { deck } = await import('../landmarks.js'), { groundTop, railing } = await import('../hill-view.js'), { plan } = await import('../models/gardens-far.js')
+const { solids, sightBlockers, bringNear, soften, overOrUnder, leading, catchUp, LAG, screens, ghostStep, LEFT, STEEP, UNDER, RISE, FLOOR } = await import('../src/graphics/boom.js')
+const { great, greats, within, without } = await import('../src/landmarks/great.js'), { cameraBoxes } = await import('../src/landmarks/landmark-view.js')
+const { elevation } = await import('../src/map/geography.js'), { deck } = await import('../src/landmarks/landmarks.js'), { groundTop, railing } = await import('../src/buildings/hill-view.js'), { plan } = await import('../models/gardens-far.js')
 
 // Lucius disappeared at the foot of the Temple of Claudius (26 Dec): its garden lies 13 m over the street and covered him, and as boom.js takes
 // no box that ends below its building's floor, nothing knew that its walls stood in the way.

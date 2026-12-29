@@ -3,12 +3,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
-import { heading, step } from '../desktop.js'
-import { lineClear, smooth, turns, lookAhead, stick, stickHeading } from '../movement.js'
-import { solids, solidAt, reach, settle, occluders, ease } from '../boom.js'
-import { route, walkable, sites, objects, distance, reach as siteReach } from '../world.js'
-import { journey } from '../roads.js'
-import { restore, fresh } from '../game.js'
+import { heading, step } from '../src/ui/desktop.js'
+import { lineClear, smooth, turns, lookAhead, stick, stickHeading } from '../src/player/movement.js'
+import { solids, solidAt, reach, settle, occluders, ease } from '../src/graphics/boom.js'
+import { route, walkable, sites, objects, distance, reach as siteReach } from '../src/city/world.js'
+import { journey } from '../src/map/roads.js'
+import { restore, fresh } from '../src/game/game.js'
 
 const open = () => true
 const walled = (x, z) => z > -1 // row z = -1 and beyond is wall

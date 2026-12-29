@@ -1,5 +1,5 @@
-import { great, shut, without, within } from '../../great.js'
-import { walkable } from '../../world.js'
+import { great, shut, without, within } from '../../src/landmarks/great.js'
+import { walkable } from '../../src/city/world.js'
 
 // Clodia's house as it stands on the Palatine. All positions are the plan's own metres: +v is
 // the lane, the garden lies at -v. The smaller map has no such house. There the same four

@@ -1,7 +1,7 @@
 // Dust at Saturn in the real city (stories/street.js plays it): who stands where, what they say, what there is to do.
 // The steps, the pay and the saves are in story.js and stay as they are.
 import * as T from 'three'
-import { FOES } from '../../arena.js'
+import { FOES } from '../../src/arena/arena.js'
 import { box, shape } from '../parts/props.js'
 import { batches } from './props.js'
 

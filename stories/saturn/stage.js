@@ -2,7 +2,7 @@ import * as T from 'three'
 import { mount as mountApril } from './count.js'
 import { mount as mountJanuary } from './world.js'
 import { mount as mountFight } from './fights/sparrow.js'
-import { score } from '../../audio.js'
+import { score } from '../../src/audio/audio.js'
 import { rehearsal as demoSave, fightProof } from '../../tests/fixtures/stories/saturn-check.mjs'
 import { advance } from './story.js'
 import { expected } from './rules.js'
@@ -17,11 +17,11 @@ const key = 'rometerra.saturn.stage.v1'
 const params = new URLSearchParams(location.search)
 const april = params.has('doors')
 const demo = demoSave()
-const vault = april ? (await import('../../aerarium-view.js')).buildVaults(demo) : null
+const vault = april ? (await import('../../src/landmarks/aerarium-view.js')).buildVaults(demo) : null
 let countEnds = 0
 let stage, mode, last, speech = false, caption = '', until = 0, film, active = true
 const ctx = {
-  saturnPodium: april ? null : await (await import('../../great-view.js')).partsOf('great-saturn-podium.js'),
+  saturnPodium: april ? null : await (await import('../../src/landmarks/great-view.js')).partsOf('great-saturn-podium.js'),
   THREE: T, scene, vault, still: matchMedia('(prefers-reduced-motion: reduce)').matches,
   get data() {
     try { return JSON.parse(sessionStorage.getItem(key)) || {} } catch { return {} }

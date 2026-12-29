@@ -2,7 +2,7 @@
 // Read from the packed files the game streams, without a renderer.
 import { readFileSync } from 'node:fs'
 import * as T from 'three'
-import { great } from '../../../../great.js'
+import { great } from '../../../../src/landmarks/great.js'
 
 const root = new URL('../../../../',import.meta.url)
 export function piece(name) {

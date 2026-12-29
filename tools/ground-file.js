@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 export const groundFile = (source) => execFileSync(process.execPath, [fileURLToPath(import.meta.url)], { input: source, env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1 << 26 }).toString()
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const source = (await import('node:fs')).readFileSync(0, 'utf8')
-  const { packGround, readGround } = await import('../ground-cells.js'), { groundCells, groundSize } = await import('../world.js')
+  const { packGround, readGround } = await import('../src/terrain/ground-cells.js'), { groundCells, groundSize } = await import('../src/city/world.js')
   const cells = groundCells(), text = packGround(cells, groundSize[0]), back = readGround(text, ...groundSize)
   if (Buffer.compare(Buffer.from(back.buffer), Buffer.from(cells.buffer))) throw Error('the ground does not unpack to what was worked out')
   const was = 'export const GROUND = null'

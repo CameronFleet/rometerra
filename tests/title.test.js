@@ -1,8 +1,8 @@
 // The title stands in the page itself while the city loads, and main.js writes it again: the same words, so nothing jumps.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-const [page, main, css] = await Promise.all(['index.html', 'main.js', 'phone.css'].map((f) => readFile(f, 'utf8')))
+import { source } from '../tools/source.js'
+const [page, main, css] = ['index.html', 'main.js', 'phone.css'].map((f) => source(f).toString())
 const mast = /<div class="mast">.*?<\/div>/
 test('the title in the page is the one main.js writes', () => {
   assert.ok(page.match(mast))

@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs'
 import { bake, builder, dim } from '../street/kit/kit.js'
 import { wideGate, arcOf, TUFA } from '../street/kit/gates.js'
 import { pack, r } from './pack.mjs'
-import { D } from '../../home-gate.js'
+import { D } from '../../src/city/home-gate.js'
 const { min, max, abs } = Math
 const A = arcOf(D), OAK = 0x6b4128, IRON = 0x3f3a36
 // The arch, as the Porta Fontinalis has it (yellow and red tufa, a ring and a cornice of travertine), without battlements.

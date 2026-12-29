@@ -8,11 +8,11 @@ import { arenaPlay } from './arena-bot.js'
 //   await h.drive('morning-call', { picks })     // plays a quest to the end through the UI
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { saveKey } from '../game.js'
+import { saveKey } from '../src/game/game.js'
 import { guideOff } from './guide-off.js'
 // Loaded softly so the perf tour (tests/m1-perf.js) can also run on a pre-M1 checkout (main).
 const { quests: registry } = await import('../quests/index.js').catch(() => ({ quests: {} }))
-const { FW } = await import('../slice-games.js').catch(() => ({ FW: 1 }))
+const { FW } = await import('../src/minigames/slice-games.js').catch(() => ({ FW: 1 }))
 
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 export const sizes = {
@@ -57,7 +57,7 @@ export async function boot() {
 
 // The story date as the Quests page writes it (quests-view.js, .today), worked out from the save: nothing is opened for it.
 export async function storyDate(s) {
-  const { followed, recalled } = await import('../quests-view.js'), { dateLabel } = await import('../calendar.js')
+  const { followed, recalled } = await import('../src/quests/quests-view.js'), { dateLabel } = await import('../src/game/calendar.js')
   const q = followed(s), rec = recalled(s, q)
   const { roman, english } = dateLabel(rec ? q.date : Math.max(s.calendar || 5, q?.date || 0))
   return roman + ' ' + english + ' · 49 BC' + (rec ? ' · recollection' : '')

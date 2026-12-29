@@ -8,8 +8,8 @@ import { contact } from '../stories/saturn/hands.js'
 import { advance, current, story } from '../stories/saturn/story.js'
 import { convert, awards } from '../stories/saturn/convert.js'
 import { quests } from '../quests/index.js'
-import { fresh, restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
+import { fresh, restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
 
 const tap = (kind, row, slot) => ({ type: slot === undefined ? 'mark' : 'point', kind, row, slot })
 const save = data => JSON.parse(JSON.stringify(data))

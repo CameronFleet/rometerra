@@ -2,13 +2,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { ground, buildings, rest, shows, boxesAt, CLOSEST } = await import('../atlas-names.js')
-const { arrange } = await import('../atlas-view.js')
-const { ladder, rungs } = await import('../map-ladder.js')
-const { catalogue, fitScale, cityBox, mapExtras } = await import('../map.js')
-const { questPins } = await import('../quest-places.js')
-const { fresh } = await import('../game.js')
-const { places } = await import('../registry.js')
+const { ground, buildings, rest, shows, boxesAt, CLOSEST } = await import('../src/map/atlas-names.js')
+const { arrange } = await import('../src/map/atlas-view.js')
+const { ladder, rungs } = await import('../src/map/map-ladder.js')
+const { catalogue, fitScale, cityBox, mapExtras } = await import('../src/map/map.js')
+const { questPins } = await import('../src/quests/quest-places.js')
+const { fresh } = await import('../src/game/game.js')
+const { places } = await import('../src/game/registry.js')
 
 const measure = (text, size, q = {}) => text.length * size * 0.63 + (q.kind === 'hill' ? 1.1 : q.kind === 'river' ? 2.4 : 0) * text.length + 3
 const p = { x: 4, z: 6 }, gate = { id: 'gate-pin', type: 'landmark', name: 'A gate elsewhere', sub: 'Test', x: 60, z: 120 }

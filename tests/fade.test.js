@@ -2,7 +2,7 @@
 // flicker at the edge (Cameron, 19 Dec: "buildings should never disappear, just fade").
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { solids, sightBlockers, ghostTarget, ghostStep, lensInside, GHOST_MIN, SIGHT } from '../boom.js'
+import { solids, sightBlockers, ghostTarget, ghostStep, lensInside, GHOST_MIN, SIGHT } from '../src/graphics/boom.js'
 const torso = (x, z) => [0.95, 1.4, 1.85].map((y) => ({ x, y, z }))
 
 test('a building beside Lucius with a clear line of sight does not fade', () => {

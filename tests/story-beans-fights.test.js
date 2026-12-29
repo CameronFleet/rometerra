@@ -1,13 +1,13 @@
 import './old-stage.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createQuestFight } from '../arena.js'
-import { fighter } from '../brawl.js'
+import { createQuestFight } from '../src/arena/arena.js'
+import { fighter } from '../src/arena/brawl.js'
 import { bout, careful, definition, simulate } from '../stories/parts/bout.js'
 import { recommended } from './fixtures/stories/parts/bout.js'
 import { robbers, guest, covered } from '../stories/beans/fights.js'
 import { lamps, lead, relent, PATIENCE } from '../stories/beans/light.js'
-import { shapesOf } from '../arena.js'
+import { shapesOf } from '../src/arena/arena.js'
 
 function night(s,seed,idle,simple) {
   const random = ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)

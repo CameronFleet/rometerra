@@ -3,10 +3,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { readFileSync } from 'node:fs'
-import { draw, furnish, strip, styleOf, unlike, before } from '../room-kit.js'
-import { shops, shopAt, walkable, route } from '../world.js'
-import { toWorld, toLocal } from '../streetplan.js'
-import { holePlanes } from '../paving.js'
+import { draw, furnish, strip, styleOf, unlike, before } from '../src/buildings/room-kit.js'
+import { shops, shopAt, walkable, route } from '../src/city/world.js'
+import { toWorld, toLocal } from '../src/city/streetplan.js'
+import { holePlanes } from '../src/terrain/paving.js'
 import { publicFiles } from '../files.js'
 const kindOf = (s) => s.item || s.name, kinds = new Map()
 for (const s of shops) { const id = [kindOf(s), s.w, s.d, s.bay || 0].join(); if (!kinds.has(id)) kinds.set(id, s) }
@@ -110,5 +110,5 @@ test('the paving has its hole exactly where the shop is', () => {
   }
 })
 test('on a phone the shop button stands beside the stick, whatever its words', () => {
-  assert.match(readFileSync(new URL('../phone.css', import.meta.url), 'utf8'), /has\(#stick:not\(\[hidden\]\)\) #counter \{\n  left: calc\(max\(10px, env\(safe-area-inset-left\)\) \+ 120px\);/)
+  assert.match(readFileSync(new URL('../styles/phone.css', import.meta.url), 'utf8'), /has\(#stick:not\(\[hidden\]\)\) #counter \{\n  left: calc\(max\(10px, env\(safe-area-inset-left\)\) \+ 120px\);/)
 })

@@ -7,8 +7,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { bake } from '../landmarks/kit.js'
 import { bench } from './parts.mjs'
 import { models } from './models.mjs'
-import { shore } from '../../ostia.js'
-import { SHADE, GLOW, SWAY, DEPTH } from '../../ostia-mesh.js'
+import { shore } from '../../src/ostia/ostia.js'
+import { SHADE, GLOW, SWAY, DEPTH } from '../../src/ostia/ostia-mesh.js'
 const only = process.env.ONLY?.split(',')
 const root = new URL('../../', import.meta.url).pathname
 const byte = (v, top) => Math.max(0, Math.min(63, Math.round(Math.sqrt(Math.max(0, v) / top) * 63))) * 4 // the two low bits are spare: ostia-mesh.js puts the tag and the sway there
@@ -67,7 +67,7 @@ if (!only) {
     v = createHash('sha256').update(body).digest('hex').slice(0, 10),
     text = '{"v":"' + v + '",' + body.slice(1)
   writeFileSync(root + 'ostia-town.json', text)
-  const mesh = readFileSync(root + 'ostia-mesh.js', 'utf8')
-  writeFileSync(root + 'ostia-mesh.js', mesh.replace(/BAKED = '\w*'/, "BAKED = '" + v + "'"))
+  const mesh = readFileSync(root + 'src/ostia/ostia-mesh.js', 'utf8')
+  writeFileSync(root + 'src/ostia/ostia-mesh.js', mesh.replace(/BAKED = '\w*'/, "BAKED = '" + v + "'"))
   console.log((text.length / 1048576).toFixed(2), 'MB', tris, 'near triangles in all')
 }

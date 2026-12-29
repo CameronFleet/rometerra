@@ -3,8 +3,8 @@
 globalThis.location = { hostname: '127.0.0.1', search: '?map=2' }
 const any = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 1 : any), apply: () => any, set: () => true })
 globalThis.document = { createElement: () => ({ getContext: () => any, width: 1, height: 1 }) }
-const T = await import('three'), land = await import('../../landscape.js'); land.relief()
-const { city } = await import('../../art.js'), { paving, frontsOf } = await import('../../paving.js'), { homes } = await import('../../houses.js'), { walkable } = await import('../../world.js'), { drain } = await import('../../laying.js')
+const T = await import('three'), land = await import('../../src/terrain/landscape.js'); land.relief()
+const { city } = await import('../../art.js'), { paving, frontsOf } = await import('../../src/terrain/paving.js'), { homes } = await import('../../src/buildings/houses.js'), { walkable } = await import('../../src/city/world.js'), { drain } = await import('../../src/city/laying.js')
 const scene = new T.Scene(); city(scene)
 const road = paving(scene, { fronts: frontsOf(homes) }), q = (l, p) => [...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * p))]
 for (const [name, l, options] of [['ground', land.groundLaying, [[460, 750], [420, 500], [330, 400]]], ['paving', road.laying, [[420, 700], [420, 500], [330, 400]]]]) {

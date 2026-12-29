@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { story } from '../stories/feud/story.js'
 import { check } from '../stories/parts/check.mjs'
 import { awards } from '../stories/feud/rules.js'
-import { level } from '../xp.js'
+import { level } from '../src/player/xp.js'
 import { recommended } from './fixtures/stories/parts/bout.js'
 
 for (const [w,h,still] of [[390,844],[844,390],[1280,800],[390,844,true]]) test('whole story at '+w+'x'+h+(still?', reduced motion':''),async()=>{

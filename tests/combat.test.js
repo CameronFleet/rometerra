@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createQuestFight, questTick, questSend, stepOut, streetFight, safeBack, isOpen, msOf, biteOf, FIGHTS, WAVES, FOES, MOVES, FOE_ID, OPEN, STREET_LEASH } from '../arena.js'
+import { createQuestFight, questTick, questSend, stepOut, streetFight, safeBack, isOpen, msOf, biteOf, FIGHTS, WAVES, FOES, MOVES, FOE_ID, OPEN, STREET_LEASH } from '../src/arena/arena.js'
 import { cases, lean, cheap, table, hero } from './combat-sim.js'
 import { dice } from './arena-sim.js'
-import { turf } from '../world.js'
-import * as Q from '../quests.js'
+import { turf } from '../src/city/world.js'
+import * as Q from '../src/quests/quests.js'
 import { quests as registry } from '../quests/index.js'
-import { cleanV3 } from '../save-v3.js'
-import { fresh } from '../game.js'
+import { cleanV3 } from '../src/player/save-v3.js'
+import { fresh } from '../src/game/game.js'
 
 const S = [26, 22, 7, 3, 1.6, 0, 40]
 const you = { accuracy: 26, defence: 22, hit: 7, speed: 3, reach: 1.6, block: 0, max: 40 }

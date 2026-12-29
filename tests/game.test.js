@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
-import { nodes, walkable, route, distance, reach } from '../world.js'
-import { fresh, craft, finish, gather, restore, trade, story, task } from '../game.js'
-import { xpFor } from '../xp.js'
+import { nodes, walkable, route, distance, reach } from '../src/city/world.js'
+import { fresh, craft, finish, gather, restore, trade, story, task } from '../src/game/game.js'
+import { xpFor } from '../src/player/xp.js'
 test('every pair of destinations connects without clipping corners', () => {
   for (const a of nodes) {
     const start = route(fresh(), a).at(-1) // (once for each a, not once for each pair)
@@ -111,8 +111,8 @@ test('corrupt locations and finished quest trackers recover on load', smaller, (
   ])
     assert.deepEqual(restore(saveText({ ...fresh(), gold: 100, ...patch })), fresh())
 })
-import { turn, start, retreat, won, settle, connected } from '../streets.js'
-import { mission } from '../chronicle.js'
+import { turn, start, retreat, won, settle, connected } from '../src/city/streets.js'
+import { mission } from '../src/game/chronicle.js'
 import { saveText } from './save-text.js'
 test('v1 migration retains the ledger, gear, coins and experience', () => {
   const old = {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { restore } from '../../../game.js'
-import { saveFile } from '../../../mapsave.js'
+import { restore } from '../../../src/game/game.js'
+import { saveFile } from '../../../src/map/mapsave.js'
 
 export function reload(s) {
   const back = restore(JSON.stringify(saveFile(s)), null)

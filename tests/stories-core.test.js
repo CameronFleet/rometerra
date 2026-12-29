@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh, restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
+import { fresh, restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
 import { finished, registerStories, registerStory, begin, current, goal, act, checkpoint } from '../stories/engine.js'
 import { settleOnce } from '../stories/store.js'
 

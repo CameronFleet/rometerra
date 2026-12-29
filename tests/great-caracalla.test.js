@@ -9,7 +9,7 @@ if (process.env.BATHS_DOORS) {
   globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), fonts: { load: async () => {}, add() {} } }
   const { readFile: read } = await import('node:fs/promises')
   globalThis.fetch = async (url) => ({ ok: true, text: () => read(url, 'utf8') })
-  const T = await import('three'), { great, without, shut } = await import('../great.js'), view = await import('../great-view.js'), o = great.caracalla
+  const T = await import('three'), { great, without, shut } = await import('../src/landmarks/great.js'), view = await import('../src/landmarks/great-view.js'), o = great.caracalla
   const scene = new T.Scene(), out = []
   view.buildGreats(scene, [], [], () => ({}))
   const lot = scene.children.find((g) => g.name === 'caracalla')
@@ -22,12 +22,12 @@ if (process.env.BATHS_DOORS) {
   console.log('BATHS ' + JSON.stringify(out))
   process.exit(0)
 }
-const { great, within, without, shut, barred } = await import('../great.js')
-const { walkable, route } = await import('../world.js')
+const { great, within, without, shut, barred } = await import('../src/landmarks/great.js')
+const { walkable, route } = await import('../src/city/world.js')
 const { far } = await import('../models/great-far.js')
 const { readFile } = await import('node:fs/promises')
-const { fresh, restore } = await import('../game.js')
-const { saveFile } = await import('../mapsave.js')
+const { fresh, restore } = await import('../src/game/game.js')
+const { saveFile } = await import('../src/map/mapsave.js')
 const { D, doorsOut } = await import('../tools/street/plan/caracalla.js')
 const o = great.caracalla
 const near = (u, v, r = 1.5) => { const p = without(o, u, v); let best = null; for (let x = Math.floor(p.x - r); x <= p.x + r; x++) for (let z = Math.floor(p.z - r); z <= p.z + r; z++) { const d = Math.hypot(x - p.x, z - p.z); if (walkable(x, z) && d <= r && (!best || d < best.d)) best = { x, z, d } } return best && { x: best.x, z: best.z } }

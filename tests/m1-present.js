@@ -6,9 +6,9 @@
 // named TAG-size-scene.png (TAG=after by default; TAG=before from a checkout of m1).
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
-import { saveKey } from '../game.js'
-import { xpFor } from '../xp.js'
-import { sites } from '../world.js'
+import { saveKey } from '../src/game/game.js'
+import { xpFor } from '../src/player/xp.js'
+import { sites } from '../src/city/world.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')

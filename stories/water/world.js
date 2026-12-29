@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { PLACES, RIVER } from '../../ostia.js'
+import { PLACES, RIVER } from '../../src/ostia/ostia.js'
 import { guarded, call } from './safe.js'
 import { story } from './story.js'
 import { work } from './rules.js'

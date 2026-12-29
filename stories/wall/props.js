@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { actor, group, free } from '../saturn/props.js'
-import { baseKit, dressAs, undress } from '../../gladiator-kit.js'
+import { baseKit, dressAs, undress } from '../../src/arena/gladiator-kit.js'
 export { group, free }
 export const gold = 0xffc757, red = 0xad372b, ink = 0x342539, teal = 0x197976, ivory = 0xffedbb, hide = 0x773d28
 export const clamp = x => Math.max(0,Math.min(1,x))

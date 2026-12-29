@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { fromSteps, toSteps } from '../stream-steps.js'
+import { fromSteps, toSteps } from '../src/streaming/stream-steps.js'
 const root = new URL('..', import.meta.url).pathname
 test('corner numbers written as steps come back exactly, and nothing beside them is touched', () => {
   for (const wide of [false, true]) {
@@ -25,7 +25,7 @@ test('a build\'s big buildings unpack, the way the page does it, to exactly what
   const dir = mkdtempSync(join(tmpdir(), 'steps-'))
   try {
     execFileSync(process.execPath, ['build.js'], { env: { ...process.env, OUT: join(dir, 'd') }, cwd: root })
-    const at = join(dir, 'd/b', readdirSync(join(dir, 'd/b'))[0], 'stream-baked'), index = JSON.parse(readFileSync(at + '/index.json')), { layout } = await import('../stream-baked.js')
+    const at = join(dir, 'd/b', readdirSync(join(dir, 'd/b'))[0], 'stream-baked'), index = JSON.parse(readFileSync(at + '/index.json')), { layout } = await import('../src/streaming/stream-baked.js')
     assert.ok(index.gzip && index.steps)
     const far = new Uint8Array(gunzipSync(readFileSync(at + '/far.bin')))
     for (const p of index.pieces) {
@@ -41,5 +41,5 @@ test('a build\'s big buildings unpack, the way the page does it, to exactly what
 })
 test('the largest file is asked for before anything else, and asked for again if it did not come', () => {
   assert.match(source('main.js').toString(), /^import \{ early as _early \} from '\.\/stream-early\.js'/)
-  assert.match(readFileSync(root + 'stream-baked.js', 'utf8'), /came \? await unpack\(new Response\(came\)\) : await bytesOf\('stream-baked\/far\.bin'\)/)
+  assert.match(readFileSync(root + 'src/streaming/stream-baked.js', 'utf8'), /came \? await unpack\(new Response\(came\)\) : await bytesOf\('stream-baked\/far\.bin'\)/)
 })

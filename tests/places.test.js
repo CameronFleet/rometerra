@@ -12,8 +12,8 @@ const plans = homedir() + '/rome-models/plan', own = tmpdir() + '/rome-plan-' + 
 if (!process.env.PLAN && existsSync(plans + '/v3.5.6/roads.json')) execFileSync(process.execPath, ['tools/new-city/palatine.mjs', plans, 'v3.4.2', own], { cwd: new URL('..', import.meta.url).pathname })
 test.after(() => rmSync(own, { recursive: true, force: true }))
 const { check, groundOf, listPlaces, questRoom, RULES } = await import('../tools/check-places.mjs')
-const { moves } = await import('../places-2.js')
-const { courses, lap } = await import('../courses.js')
+const { moves } = await import('../src/map/places-2.js')
+const { courses, lap } = await import('../src/player/courses.js')
 test('every place stands on open ground he can reach, outside every building, by what it belongs to', { skip: !existsSync(plan + '/plots.json') && 'NOT CHECKED: whether the fixed places stand on open ground. There is no plan in ' + plan + '. Run it with PLAN=<the plan folder> before a release' }, () => {
   const g = groundOf(plan)
   const { list, bad } = check(g)
@@ -30,7 +30,7 @@ test('every place stands on open ground he can reach, outside every building, by
   assert.deepEqual(p, old)
 })
 test('the laps are as long as they were, within 3%, so times and medals hold', () => {
-  const old = JSON.parse(execFileSync(process.execPath, ['-e', "import('./courses.js').then(({ courses, lap }) => console.log(JSON.stringify(Object.fromEntries(Object.values(courses).map((c) => [c.id, lap(c)])))))"], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, ROME_MAP: '1' }, encoding: 'utf8' }))
+  const old = JSON.parse(execFileSync(process.execPath, ['-e', "import('./src/player/courses.js').then(({ courses, lap }) => console.log(JSON.stringify(Object.fromEntries(Object.values(courses).map((c) => [c.id, lap(c)])))))"], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, ROME_MAP: '1' }, encoding: 'utf8' }))
   for (const c of Object.values(courses)) assert.ok(Math.abs(lap(c) / old[c.id] - 1) <= 0.03, `${c.id}: ${Math.round(old[c.id])} m, now ${Math.round(lap(c))} m`)
 })
 test('every place has a name of its own', () => {
@@ -39,8 +39,8 @@ test('every place has a name of its own', () => {
 })
 // So that no quest, job or tale can come to a stop for want of its place: known, and a way there on foot from the start.
 test('everywhere a quest step, a job, a tale or a contact sends him is known and can be walked to', async () => {
-  const W = await import('../world.js'), { quests } = await import('../quests/index.js'), R = await import('../registry.js')
-  const { jobs } = await import('../jobs.js'), { tales } = await import('../stories.js')
+  const W = await import('../src/city/world.js'), { quests } = await import('../quests/index.js'), R = await import('../src/game/registry.js')
+  const { jobs } = await import('../src/quests/jobs.js'), { tales } = await import('../src/quests/stories.js')
   const wanted = new Map(), want = (id, who) => typeof id === 'string' && wanted.set(id, who)
   for (const q of Object.values(quests)) for (const st of q.steps) for (const id of [st.npc, st.at, st.place].flat()) want(id, q.id + ' · ' + st.id)
   for (const [from, [name, to]] of Object.entries(jobs)) want(from, 'job ' + name), want(to, 'job ' + name)

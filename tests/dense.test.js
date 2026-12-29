@@ -2,9 +2,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import * as bench from '../dense.js'
-import { drape } from '../drape.js'
-import { index } from '../camera.js'
+import * as bench from '../src/streaming/dense.js'
+import { drape } from '../src/terrain/drape.js'
+import { index } from '../src/graphics/camera.js'
 
 const shapes = [new T.BoxGeometry(), new T.DodecahedronGeometry(1), new T.CylinderGeometry(0.7, 1, 1, 12)]
 const plain = (g) => (g.index ? g.toNonIndexed() : g).getAttribute('position').array

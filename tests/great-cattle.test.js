@@ -3,10 +3,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { great, without, within, floorAt } = await import('../great.js')
-const { walkable, route, sites, venues } = await import('../world.js')
-const { fresh, restore } = await import('../game.js')
-const { saveFile } = await import('../mapsave.js')
+const { great, without, within, floorAt } = await import('../src/landmarks/great.js')
+const { walkable, route, sites, venues } = await import('../src/city/world.js')
+const { fresh, restore } = await import('../src/game/game.js')
+const { saveFile } = await import('../src/map/mapsave.js')
 const all = ['mark48', 'maxima', 'southmarket'].map((id) => great[id])
 const near = (o, u, v, r = 1.6) => { const p = without(o, u, v); let best = null; for (let x = Math.floor(p.x - r); x <= p.x + r; x++) for (let z = Math.floor(p.z - r); z <= p.z + r; z++) { const d = Math.hypot(x - p.x, z - p.z); if (walkable(x, z) && d <= r && (!best || d < best.d)) best = { x, z, d } } return best && { x: best.x, z: best.z } }
 const steps = (a, b) => { if (a && b && a.x === b.x && a.z === b.z) return 1; const q = a && b && route(a, b); return q?.length && q.at(-1).x === b.x && q.at(-1).z === b.z ? q.length : 0 }

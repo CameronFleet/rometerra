@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { actor, group, free } from '../saturn/props.js'
-import { animate } from '../../animation.js'
+import { animate } from '../../src/graphics/animation.js'
 export { group, free }
 export const V = (...xyz) => new T.Vector3(...xyz)
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)

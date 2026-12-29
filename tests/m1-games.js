@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
-import { lit, FW } from '../slice-games.js'
+import { lit, FW } from '../src/minigames/slice-games.js'
 import { guideOff } from './guide-off.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'

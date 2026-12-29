@@ -4,9 +4,9 @@ const size = process.argv[2] || 128
 globalThis.location = { hostname: '127.0.0.1', search: (process.env.ROME_MAP === '2' ? '?map=2&' : '?') + 'stream=1&area=' + size }
 const any = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 1 : any), apply: () => any, set: () => true })
 globalThis.document = { createElement: () => ({ getContext: () => any, width: 1, height: 1 }) }
-const T = await import('three'), { relief } = await import('../../landscape.js')
+const T = await import('three'), { relief } = await import('../../src/terrain/landscape.js')
 relief()
-const { city } = await import('../../art.js'), { make, CORNERS, ENTRIES } = await import('../../stream-make.js'), { walkable } = await import('../../world.js'), { regionAt } = await import('../../geography.js')
+const { city } = await import('../../art.js'), { make, CORNERS, ENTRIES } = await import('../../src/streaming/stream-make.js'), { walkable } = await import('../../src/city/world.js'), { regionAt } = await import('../../src/map/geography.js')
 const plan = city(new T.Scene()).watch.stream.plan, S = +size
 let ms = [], kb = [], farKB = 0, farMs = 0, tris = 0
 const planKB = plan.reduce((n, a) => n + a.ops.byteLength + a.yards.byteLength + a.ways.byteLength + a.lots.byteLength + a.trees.byteLength, 0) / 1024

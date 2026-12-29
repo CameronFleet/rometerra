@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { saveKey } from '../game.js'
+import { saveKey } from '../src/game/game.js'
 import { once } from 'node:events'
 import { mkdir } from 'node:fs/promises'
 process.env.PORT = '0'

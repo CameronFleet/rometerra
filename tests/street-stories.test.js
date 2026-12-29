@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Group } from 'three'
-import { saveFile } from '../mapsave.js'
-import { fresh as newSave, restore } from '../game.js'
-import { nearest, walkable } from '../world.js'
-import { regionOf } from '../regions.js'
+import { saveFile } from '../src/map/mapsave.js'
+import { fresh as newSave, restore } from '../src/game/game.js'
+import { nearest, walkable } from '../src/city/world.js'
+import { regionOf } from '../src/map/regions.js'
 import { runtime } from '../stories/runtime.js'
 import { on, street } from '../stories/switch.js'
 import { playable } from '../stories/old.js'
@@ -144,7 +144,7 @@ for (const spec of stories) {
       }
     }
     for (const [key, q] of Object.entries(script.things || {})) open(q.at, key)
-    const { icon } = await import('../icons.js')
+    const { icon } = await import('../src/ui/icons.js')
     for (const [key, q] of Object.entries(script.items || {})) {
       assert.ok(q.name && q.about && !icon(q.icon).includes('undefined'), 'item ' + key)
       for (const n of [q.from, q.until]) assert.ok(n === undefined || spec.actions.some(a => a.at === n), 'item ' + key + ' at ' + n)

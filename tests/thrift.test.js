@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { shareShapes, keeper, GAP } from '../thrift.js'
+import { shareShapes, keeper, GAP } from '../src/game/thrift.js'
 
 const box = (w = 1, tint = 1) => {
   const g = new T.BoxGeometry(w, 1, 1)

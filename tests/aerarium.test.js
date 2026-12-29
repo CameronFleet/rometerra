@@ -4,22 +4,22 @@
 import { on } from '../stories/switch.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { fresh } from '../game.js'
-import * as Q from '../quests.js'
+import { source } from '../tools/source.js'
+import { fresh } from '../src/game/game.js'
+import * as Q from '../src/quests/quests.js'
 import { quests as registry } from '../quests/index.js'
 import { text } from '../quests/text-ink2.js'
-import { cityMood, moods, busier, scaled, stallOpen } from '../city-mood.js'
-import { onDuty, shopShut, extraLines, moodNotice, moodExtras } from '../ink-view.js'
-import { shops, sites, walkable } from '../world.js'
-import { places, minigames } from '../registry.js'
-import { PLACE, plan, hidingSpots, inside, bayAt, beat, beats, lineIndex, insideStep, shots, shotFor, THIEF, thiefFight, thiefInput } from '../aerarium.js'
-import { strike } from '../brawl.js'
-import { create, tick, input, result, calls, stack, registerFallbacks, doorsGames, MAX_WRONG, help, nextHint } from '../doors-games.js'
+import { cityMood, moods, busier, scaled, stallOpen } from '../src/city/city-mood.js'
+import { onDuty, shopShut, extraLines, moodNotice, moodExtras } from '../src/quests/ink-view.js'
+import { shops, sites, walkable } from '../src/city/world.js'
+import { places, minigames } from '../src/game/registry.js'
+import { PLACE, plan, hidingSpots, inside, bayAt, beat, beats, lineIndex, insideStep, shots, shotFor, THIEF, thiefFight, thiefInput } from '../src/landmarks/aerarium.js'
+import { strike } from '../src/arena/brawl.js'
+import { create, tick, input, result, calls, stack, registerFallbacks, doorsGames, MAX_WRONG, help, nextHint } from '../src/minigames/doors-games.js'
 import { doorsHide, doorsCount, doorsUnsafe } from '../quests/ink-and-wax.js'
 import { publicFiles } from '../files.js'
-import { xpFor } from '../xp.js'
-import { day } from '../calendar.js'
+import { xpFor } from '../src/player/xp.js'
+import { day } from '../src/game/calendar.js'
 
 const D = text.doors
 const done = (s, ids) => ids.forEach((id) => (s.quests[id] = { at: 99, done: true }))
@@ -339,14 +339,14 @@ test('deploy list: the new modules are public, and every module they import is t
   const files = ['aerarium.js', 'aerarium-view.js', 'doors-games.js', 'doors-games-ui.js', 'quests/text-ink2.js']
   for (const f of files) assert.ok(publicFiles.has(f), f)
   for (const f of files) {
-    const src = readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+    const src = source(f).toString()
     const dir = f.includes('/') ? f.split('/').slice(0, -1).join('/') + '/' : ''
     for (const [, dep] of src.matchAll(/^import [^'"]*['"](\.[^'"]+)['"]/gm)) {
       const path = new URL(dep, 'file:///x/' + dir).pathname.slice(3)
       assert.ok(publicFiles.has(path), f + ' imports ' + path)
     }
   }
-  assert.ok(readFileSync(new URL('../main.js', import.meta.url), 'utf8').includes("import('./aerarium-view.js')"))
+  assert.ok(source('main.js').toString().includes("import('./aerarium-view.js')"))
 })
 
 test('the fight in the third bay: turn by turn, no clock; read the tell, duck the swing, counter; winnable by a 1.7 player', () => {
@@ -386,7 +386,7 @@ test('the fight in the third bay: turn by turn, no clock; read the tell, duck th
 })
 
 // ---- M2 (W6, Cameron 20:59): the arrival film, Caesar and his men ------------------------------------------
-import * as film from '../arrival-film.js'
+import * as film from '../src/quests/arrival-film.js'
 import { existsSync } from 'node:fs'
 
 test('arrival film: five shots in order, 40 to 60 s, a voiceover clip and a caption for each', () => {

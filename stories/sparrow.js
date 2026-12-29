@@ -1,8 +1,8 @@
-import { fighter } from '../brawl.js'
+import { fighter } from '../src/arena/brawl.js'
 import { closeUp, context } from './ctx.js'
 import { mount as mountFight } from './saturn/fights/sparrow.js'
-import { consume, healing, spare } from '../game.js'
-import { vowModifiers } from '../vows.js'
+import { consume, healing, spare } from '../src/game/game.js'
+import { vowModifiers } from '../src/quests/vows.js'
 
 // Only the phase boundary survives. The arena owns positions, health and rolls.
 export function sparrowRound(host, { phase = 0, losses = 0 }, checkpoint, end) {

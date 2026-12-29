@@ -10,10 +10,10 @@ process.env.PORT = '0'
 process.env.ROME_MAP = '2'
 const NEAREST = 4.4 // metres from the lens to his head: nearer than this he fills over a third of a phone held upright
 const out = resolve(process.argv[2]), ids = (process.argv[3] || 'caesarforum,forumaugustus,nerva,peace,forumtrajan').split(',')
-const { fresh, saveKey } = await import('../game.js')
-const { PLAN } = await import('../city-plan.js')
-const { walkable } = await import('../world.js')
-const { great, greats, within, without } = await import('../great.js')
+const { fresh, saveKey } = await import('../src/game/game.js')
+const { PLAN } = await import('../src/city/city-plan.js')
+const { walkable } = await import('../src/city/world.js')
+const { great, greats, within, without } = await import('../src/landmarks/great.js')
 const swing = process.argv[4] === 'swing', JUMP = 5 // metres from one frame to the next
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default

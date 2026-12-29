@@ -3,8 +3,8 @@
 //   OUT (folder; default .playtest/berners)
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
-import { fresh, saveKey } from '../game.js'
-import { nearest } from '../world.js'
+import { fresh, saveKey } from '../src/game/game.js'
+import { nearest } from '../src/city/world.js'
 import { boot, sizes, wait, benign } from './m1-helpers.js'
 
 const out = process.env.OUT || '.playtest/berners'

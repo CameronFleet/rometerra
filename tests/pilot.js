@@ -1,4 +1,4 @@
-import { seal, walk, directions, won } from '../streets.js'
+import { seal, walk, directions, won } from '../src/city/streets.js'
 export function move(s) {
   const b = s.watch.board
   if (b.tiles) {

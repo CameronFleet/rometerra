@@ -7,7 +7,7 @@
 // SIZE=iphone|landscape|desktop · ONLY=claudius,... · OUT=dir (pictures) · SOFT=1 (list, don't fail)
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
-import { saveKey } from '../game.js'
+import { saveKey } from '../src/game/game.js'
 import { boot, wait, sizes } from './m1-helpers.js'
 const spots = { argiletum: [62, -60], subura: [79, -19], tabularium: [-60, -40], claudius: [306, 275],
   // 22 Dec: the landmark buildings: on the steps, between the columns, at the door, behind.

@@ -1,6 +1,6 @@
 import { group, box, ink, gold, person, gladiator, clamp, release } from '../props.js'
 import { mark } from '../letters.js'
-import { animate } from '../../../animation.js'
+import { animate } from '../../../src/graphics/animation.js'
 
 export function grille(root,z) {
   const bars = group(root,0,0,z)

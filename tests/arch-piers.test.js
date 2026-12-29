@@ -3,11 +3,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { walkable, route, nearest, seal, turf, shops, sites } = await import('../world.js')
-const { roadwayAt } = await import('../viae.js')
-const { padAt } = await import('../junctions.js')
-const { shrines } = await import('../monuments.js')
-const { homes } = await import('../houses.js')
+const { walkable, route, nearest, seal, turf, shops, sites } = await import('../src/city/world.js')
+const { roadwayAt } = await import('../src/map/viae.js')
+const { padAt } = await import('../src/map/junctions.js')
+const { shrines } = await import('../src/landmarks/monuments.js')
+const { homes } = await import('../src/buildings/houses.js')
 const before = new Set() // (what was open there before the arches were set up)
 const box = (f) => { for (let x = -950; x <= 1100; x++) for (let z = -1010; z <= 1250; z++) f(x, z) }
 box((x, z) => walkable(x, z) && before.add(x * 4096 + z))

@@ -1,4 +1,4 @@
-import { fresh, saveKey } from '../game.js'
+import { fresh, saveKey } from '../src/game/game.js'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 

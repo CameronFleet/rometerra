@@ -5,9 +5,9 @@ export const wallsFile = (source) => execFileSync(process.execPath, [fileURLToPa
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const source = (await import('node:fs')).readFileSync(0, 'utf8')
   console.log = console.warn
-  const { packWalls } = await import('../walls-written.js')
+  const { packWalls } = await import('../src/city/walls-written.js')
   await import('../art.js') // (it sets things down on the ground first, as in the game)
-  const { atOnce } = await import('../turns.js'), { wallSteps } = await import('../hill-kit.js'), { plantGardens } = await import('../garden-view.js')
+  const { atOnce } = await import('../src/streaming/turns.js'), { wallSteps } = await import('../src/buildings/hill-kit.js'), { plantGardens } = await import('../src/terrain/garden-view.js')
   plantGardens()
   const was = 'export const WALLS = null'
   if (source.split(was).length !== 2) throw Error('walls-written.js is not as tools/walls-file.js expects')

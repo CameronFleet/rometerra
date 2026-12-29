@@ -1,11 +1,11 @@
 // Shared by tests/arena.test.js and `npm run arena-sim` (a balance table): a bot plays a quest fight on the
 // street's combat (arena.js): it walks into reach of its man, and, if careful, walks out of each telegraph.
-import { createQuestFight, questTick, questSend, standing, stepOut, shapesOf, safeSpot, safeBack, stroll, FOE_ID } from '../arena.js'
-import { inShape } from '../foes.js'
-import { fighter, strike } from '../brawl.js'
-import { KINDS } from '../foes.js'
-import { fresh } from '../game.js'
-import { xpFor } from '../xp.js'
+import { createQuestFight, questTick, questSend, standing, stepOut, shapesOf, safeSpot, safeBack, stroll, FOE_ID } from '../src/arena/arena.js'
+import { inShape } from '../src/arena/foes.js'
+import { fighter, strike } from '../src/arena/brawl.js'
+import { KINDS } from '../src/arena/foes.js'
+import { fresh } from '../src/game/game.js'
+import { xpFor } from '../src/player/xp.js'
 
 export function heroAt(brawling, kit = {}) {
   const s = fresh()

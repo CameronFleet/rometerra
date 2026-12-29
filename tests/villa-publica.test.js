@@ -3,15 +3,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 process.env.ROME_MAP = '2'
-const { great, within, without } = await import('../great.js')
-const { walkable, route, nearest, objects } = await import('../world.js')
+const { great, within, without } = await import('../src/landmarks/great.js')
+const { walkable, route, nearest, objects } = await import('../src/city/world.js')
 const { far } = await import('../models/great-far.js')
-const { fresh, restore } = await import('../game.js')
-const { saveFile } = await import('../mapsave.js')
-const { PLAN } = await import('../city-plan.js')
-const { teachers } = await import('../vows.js')
+const { fresh, restore } = await import('../src/game/game.js')
+const { saveFile } = await import('../src/map/mapsave.js')
+const { PLAN } = await import('../src/city/city-plan.js')
+const { teachers } = await import('../src/quests/vows.js')
 const { roadPlaces } = await import('../quests/road.js')
-const { viae } = await import('../viae.js')
+const { viae } = await import('../src/map/viae.js')
 const o = great.villa
 const spot = (u, v) => { const p = without(o, u, v); return nearest({ x: Math.round(p.x), z: Math.round(p.z) }) }
 const solid = (u, v, r) => o.boxes.some(([x, z, w, d, from]) => from < 2.2 && Math.abs(u - x) < w / 2 + r && Math.abs(v - z) < d / 2 + r)

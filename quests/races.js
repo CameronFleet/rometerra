@@ -1,8 +1,8 @@
 // Sand and Blood "Both Hands": the letter for Sura, the ride, and the race Lucius never asked for. The words are text-races.js;
 // the ride and the race are bosses (circus-race.js, on the rules of chariot.js). `side`: begun by the player, never by itself.
-import { day } from '../calendar.js'
-import { registerPlace } from '../registry.js'
-import { great, without } from '../great.js'
+import { day } from '../src/game/calendar.js'
+import { registerPlace } from '../src/game/registry.js'
+import { great, without } from '../src/landmarks/great.js'
 import { text, cast } from './text-races.js'
 
 const who = (k) => (k === 'lucius' ? 'Lucius' : k === 'narrator' ? cast.narrator.name : cast[k]?.name || k)

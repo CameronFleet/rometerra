@@ -3,12 +3,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { great, without, floorAt } = await import('../great.js')
-const { walkable, route } = await import('../world.js')
-const { fresh, restore } = await import('../game.js')
-const { saveFile } = await import('../mapsave.js')
+const { great, without, floorAt } = await import('../src/landmarks/great.js')
+const { walkable, route } = await import('../src/city/world.js')
+const { fresh, restore } = await import('../src/game/game.js')
+const { saveFile } = await import('../src/map/mapsave.js')
 const { hearthPlaces } = await import('../quests/hearth.js')
-const { teachers } = await import('../vows.js')
+const { teachers } = await import('../src/quests/vows.js')
 const o = great.apollo
 const own = (x, z) => [(x - o.x) * o.c - (z - o.z) * o.s, (x - o.x) * o.s + (z - o.z) * o.c]
 const near = (u, v, r = 1.6) => { const p = without(o, u, v); let best = null; for (let x = Math.floor(p.x - r); x <= p.x + r; x++) for (let z = Math.floor(p.z - r); z <= p.z + r; z++) { const d = Math.hypot(x - p.x, z - p.z); if (walkable(x, z) && d <= r && (!best || d < best.d)) best = { x, z, d } } return best && { x: best.x, z: best.z } }

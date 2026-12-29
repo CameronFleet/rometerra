@@ -3,10 +3,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { great, greats, within, without } = await import('../great.js')
-const { walkable, route, nearest, sites } = await import('../world.js')
-const { viae } = await import('../viae.js')
-const { shrines } = await import('../monuments.js')
+const { great, greats, within, without } = await import('../src/landmarks/great.js')
+const { walkable, route, nearest, sites } = await import('../src/city/world.js')
+const { viae } = await import('../src/map/viae.js')
+const { shrines } = await import('../src/landmarks/monuments.js')
 const { archSites } = await import('../art.js')
 const gates = { mark138: ['via-flaminia-urbs'], mark129: ['via-appia', 'via-appia-in'] }
 const solid = (o, u, v, r) => o.boxes.some(([x, z, w, d, from]) => from < 2.2 && Math.abs(u - x) < w / 2 + r && Math.abs(v - z) < d / 2 + r)

@@ -1,3 +1,4 @@
+import { sourcePath } from '../tools/source.js'
 // The Ludus Magnus with its ring of seats (ludus.js): the ground, the saves parked on it, the quest that is played there, and
 // the switch that brings the old yard back. Against the real build before it, taken out of git.
 import test from 'node:test'
@@ -9,18 +10,18 @@ import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { within } from '../home-gate.js'
+import { within } from '../src/city/home-gate.js'
 const root = new URL('..', import.meta.url).pathname, BEFORE = '6451eb29'
 const dir = mkdtempSync(join(tmpdir(), 'rome-ludus-'))
 test.after(() => rmSync(dir, { recursive: true, force: true }))
 execFileSync('sh', ['-c', 'git archive ' + BEFORE + ' -- "*.js" package.json tools/rome-mp2 | tar -x -C "$0"', dir], { cwd: root })
 symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'))
 async function build(at) {
-  const get = (f) => import(pathToFileURL(join(at, f))), game = await get('game.js'), world = await get('world.js')
+  const get = (f) => import(pathToFileURL(join(at, at === root ? sourcePath(f) : f))), game = await get('game.js'), world = await get('world.js')
   return { all: (await get('quests/index.js')).quests, ...game, ...world, ...(await get('mapsave.js')), ...(await get('quests.js')), ...(await get('registry.js')), ...(await get('stream-plan.js')) }
 }
 const now = await build(root), old = await build(dir)
-const { ON, RING, closed } = await import('../ludus.js'), { local } = await import('../architecture.js')
+const { ON, RING, closed } = await import('../src/arena/ludus.js'), { local } = await import('../src/buildings/architecture.js')
 const o = now.objects.find((q) => q.kind === 'ludus'), NAME = 'name-on-the-wall', R = 40
 const cells = []
 for (let x = Math.floor(o.x - R); x <= o.x + R; x++) for (let z = Math.floor(o.z - R); z <= o.z + R; z++) {
@@ -128,13 +129,13 @@ test('a street fight parked in the yard keeps all its men, on open ground beside
 const PAGE = "const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : () => ({ addColorStop() {}, data: [] }), set: (t, k, v) => ((t[k] = v), true) }); globalThis.document = { createElement: () => ({ getContext: () => ctx }), body: { classList: { contains: () => false } } };"
 test('the map: the Ludus has a picture of its own, the other arenas keep theirs, and the way is never dotted past it', async () => {
   new Function(PAGE)()
-  const { pictureOf, behind } = await import('../atlas-paint.js'), of = (k) => pictureOf(now.objects.find((q) => q.kind === k))
+  const { pictureOf, behind } = await import('../src/map/atlas-paint.js'), of = (k) => pictureOf(now.objects.find((q) => q.kind === k))
   assert.deepEqual(['ludus', 'colosseum', 'castrense'].map(of), ['school', 'arena', 'arena'])
   for (const q of cells) assert.notEqual(behind(q.x, q.z), 2, `${q.x},${q.z}`)
 })
 test('switched off, the old yard is back to the metre, no kit draws it, and the map has its old picture', () => {
   const hook = "import { register } from 'node:module'; register('data:text/javascript,' + encodeURIComponent(" + JSON.stringify(`export async function load(u, c, next) { const r = await next(u, c); if (!u.endsWith('/ludus.js')) return r; const { readFileSync } = await import('node:fs'); const was = readFileSync(new URL(u), 'utf8'), source = was.replace('export const ON = true', 'export const ON = false'); if (source === was) throw Error('no switch'); return { ...r, source, format: 'module', shortCircuit: true } }`) + '))'
-  const code = PAGE + `const P = await import(${JSON.stringify(pathToFileURL(join(root, 'atlas-paint.js')).href)}), W = await import(${JSON.stringify(pathToFileURL(join(root, 'world.js')).href)}), K = await import(${JSON.stringify(pathToFileURL(join(root, 'kit-arenas.js')).href)}); process.stdout.write(JSON.stringify([K.takes({ id: 'ludus' }), P.pictureOf(W.objects.find((q) => q.kind === 'ludus')), ${JSON.stringify(cells.map((q) => [q.x, q.z]))}.map(([x, z]) => +W.walkable(x, z)).join('')]))`
+  const code = PAGE + `const P = await import(${JSON.stringify(pathToFileURL(join(root, 'src/map/atlas-paint.js')).href)}), W = await import(${JSON.stringify(pathToFileURL(join(root, 'src/city/world.js')).href)}), K = await import(${JSON.stringify(pathToFileURL(join(root, 'src/buildings/kit-arenas.js')).href)}); process.stdout.write(JSON.stringify([K.takes({ id: 'ludus' }), P.pictureOf(W.objects.find((q) => q.kind === 'ludus')), ${JSON.stringify(cells.map((q) => [q.x, q.z]))}.map(([x, z]) => +W.walkable(x, z)).join('')]))`
   const [takes, picture, walk] = JSON.parse(execFileSync(process.execPath, ['--no-warnings', '--import', 'data:text/javascript,' + encodeURIComponent(hook), '--input-type=module', '-e', code], { encoding: 'utf8', env: { ...process.env, ROME_MAP: '2' }, maxBuffer: 1e8 }))
   assert.equal(takes, false)
   assert.equal(picture, 'arena')

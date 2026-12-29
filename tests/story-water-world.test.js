@@ -62,16 +62,16 @@ for (const width of [390,1280]) test('through the actual meshes at '+width,t=>{
 })
 
 import { Group,Line3,Raycaster,Vector3 } from 'three'
-import { folk } from '../barge-view.js'
+import { folk } from '../src/ostia/barge-view.js'
 import { runtime } from '../stories/runtime.js'
 import { begin,registerStory,follow,current,checkpoint } from '../stories/engine.js'
 import { doorsSave } from './m2-doors-fixture.js'
-import { leg, QUAYS, canRide } from '../barge.js'
-import { regionOf } from '../regions.js'
-import { saveFile } from '../mapsave.js'
-import { restore } from '../game.js'
-import { PLACES } from '../ostia.js'
-import { journey } from '../roads.js'
+import { leg, QUAYS, canRide } from '../src/ostia/barge.js'
+import { regionOf } from '../src/map/regions.js'
+import { saveFile } from '../src/map/mapsave.js'
+import { restore } from '../src/game/game.js'
+import { PLACES } from '../src/ostia/ostia.js'
+import { journey } from '../src/map/roads.js'
 import { mount } from '../stories/water/world.js'
 
 test('every street action survives an interrupted crossing, stale taps, a bank visit and a return',async()=>{

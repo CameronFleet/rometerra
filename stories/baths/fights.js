@@ -1,8 +1,8 @@
 import { fight } from '../parts/fight.js'
 import { box, group, shape } from '../parts/props.js'
 import { CylinderGeometry } from 'three'
-import { MEAL } from '../../bathe.js'
-import { fighter } from '../../brawl.js'
+import { MEAL } from '../../src/activities/bathe.js'
+import { fighter } from '../../src/arena/brawl.js'
 
 export function towel(hand) {
   const roll = group(hand)
@@ -32,7 +32,7 @@ export const collector = {
   }}
 }
 export const plug = {
-  portraitMargin:{normal:1.83,warning:1.17},
+  portraitMargin:{normal:1.97,warning:1.17},
   opponents:[rival('The Bath Plug','fuller:plug',166,15)], moves:['charge','club'],lines,
   phases:[
     {at:.58,moves:['grab','club'],say:'Mind his grip.'},

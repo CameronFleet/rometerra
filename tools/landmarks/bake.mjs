@@ -10,7 +10,7 @@ import * as round from './round.js'
 import * as tabularium from './tabularium.js'
 import * as far from './far.js'
 import { bake } from './kit.js'
-import { SHADE, GLOW } from '../../landmarks.js'
+import { SHADE, GLOW } from '../../src/landmarks/landmarks.js'
 const root = new URL('../../', import.meta.url).pathname
 const near = { portunus, round, tabularium }
 

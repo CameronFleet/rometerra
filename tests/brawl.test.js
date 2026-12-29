@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
-import { challenge, strike, tick, eat, approach } from '../brawl.js'
-import { fresh, restore } from '../game.js'
-import { won, settle, retreat } from '../streets.js'
-import { mission } from '../chronicle.js'
-import { sites, route } from '../world.js'
+import { challenge, strike, tick, eat, approach } from '../src/arena/brawl.js'
+import { fresh, restore } from '../src/game/game.js'
+import { won, settle, retreat } from '../src/city/streets.js'
+import { mission } from '../src/game/chronicle.js'
+import { sites, route } from '../src/city/world.js'
 import { saveText } from './save-text.js'
 test('defender wins ties, hit includes the ceiling, misses are zero', () => {
   const a = { accuracy: 8, defence: 8, hit: 6 }

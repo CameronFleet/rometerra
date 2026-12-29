@@ -4,16 +4,16 @@
 const nothing = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : nothing), apply: () => nothing, set: () => true })
 globalThis.document ??= { createElement: () => ({ width: 1, height: 1, getContext: () => new Proxy({}, { get: (t, k) => (k === 'createImageData' || k === 'getImageData' ? (w, h) => ({ data: new Uint8ClampedArray((w > 0 && h > 0 ? w * h : 512 * 512) * 4) }) : () => nothing), set: () => true }) }) }
 const T = await import('three')
-const { PLAN } = await import('../../city-plan.js')
-const { elevation, bounds } = await import('../../geography.js')
-const { streetLines } = await import('../../world.js')
-const { homes } = await import('../../houses.js')
-const { paving, frontsOf } = await import('../../paving.js')
-const { colAt, rowAt } = await import('../../geography.js'), { GRID } = await import('../../extent.js')
+const { PLAN } = await import('../../src/city/city-plan.js')
+const { elevation, bounds } = await import('../../src/map/geography.js')
+const { streetLines } = await import('../../src/city/world.js')
+const { homes } = await import('../../src/buildings/houses.js')
+const { paving, frontsOf } = await import('../../src/terrain/paving.js')
+const { colAt, rowAt } = await import('../../src/map/geography.js'), { GRID } = await import('../../src/map/extent.js')
 const ORIGIN = [Math.round(colAt(0)), Math.round(rowAt(0))], wanted = new Map()
-const { splitter, piece, pieces } = await import('../../land.js')
-const { stairs } = await import('../../stairs.js'), { viae } = await import('../../viae.js')
-const { walls, byWall } = await import('../../retaining.js')
+const { splitter, piece, pieces } = await import('../../src/terrain/land.js')
+const { stairs } = await import('../../src/terrain/stairs.js'), { viae } = await import('../../src/map/viae.js')
+const { walls, byWall } = await import('../../src/terrain/retaining.js')
 const STEP = 0.5, W = Math.round((bounds[1] - bounds[0]) / STEP) + 1, D = Math.round((bounds[3] - bounds[2]) / STEP) + 1
 const street = new Float32Array(W * D).fill(-1e3), over = new Float32Array(W * D).fill(-1e3), wall = new Float32Array(W * D).fill(-1e3), from = new Uint8Array(W * D)
 const next = new Float32Array(W * D).fill(-1e3) // the paving just under the topmost
@@ -63,8 +63,8 @@ if (!process.argv.includes('--sink')) {
 const cut = splitter((x, z) => (streetLines.nearestPoint(x, z, 18)?.d ?? 99) < 12)
 // Walls, cliffs, stairs and plants: the kit's middle versions, where they stand. (A stair over a street is where the one
 // begins on the end of the other.)
-const { stairThings, wallThings, plantThings, depthAt, CLIFF_DEEP } = await import('../../hill-kit.js')
-const { plan, take } = await import('../../models/hills-far.js'), { room } = await import('../../town-mesh.js')
+const { stairThings, wallThings, plantThings, depthAt, CLIFF_DEEP } = await import('../../src/buildings/hill-kit.js')
+const { plan, take } = await import('../../models/hills-far.js'), { room } = await import('../../src/buildings/town-mesh.js')
 const kit = room(plan), what = new Map()
 { const q = take(); kit.fill('far', q.far); kit.fill('mid', q.mid) }
 const set = { walls: wallThings(), stairs: stairThings(), plants: plantThings() }

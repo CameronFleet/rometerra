@@ -2,8 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { places, routines } = await import('../living-walks.js'), { stations } = await import('../lend-walks.js')
-const { living } = await import('../living.js'), { ROUTINES, createRoutines, handOf } = await import('../routines.js'), { walkable, nearest } = await import('../world.js')
+const { places, routines } = await import('../src/activities/living-walks.js'), { stations } = await import('../src/activities/lend-walks.js')
+const { living } = await import('../src/activities/living.js'), { ROUTINES, createRoutines, handOf } = await import('../src/people/routines.js'), { walkable, nearest } = await import('../src/city/world.js')
 const lot = (id) => living.find((l) => l.id === id), lots = Object.keys(places).map(lot)
 const make = (l) => { const w = createRoutines(l.list, { ...l.ground(), reach: l.reach }); for (const q of w.people) q.size *= 0.93; return w }
 const run = (w, secs, each, him, dt = 0.05) => { for (let t = 0; t < secs; t += dt) w.step(dt, { him }), each?.(t) }
@@ -75,7 +75,7 @@ test('Minucius: every citizen gets his sack and brings it to the cart, in turn, 
   console.log({ close, jump, when, got: got.size }); assert.ok(got.size === 5 && close > 0.6 && jump < 0.9, [got.size, close, jump, when] + '')
 })
 test('Livia’s vine is bare in January: every leaf and grape goes, stems, trellis and gable stay', async () => {
-  const { plan } = await import('../models/kit-porticoes-far.js'), near = (await import('../models/kit-porticoes-near.js')).take(), { room } = await import('../town-mesh.js'), { bare } = await import('../shop-yards.js')
+  const { plan } = await import('../models/kit-porticoes-far.js'), near = (await import('../models/kit-porticoes-near.js')).take(), { room } = await import('../src/buildings/town-mesh.js'), { bare } = await import('../src/buildings/shop-yards.js')
   const kit = room(plan); kit.fill('mid', near.mid); kit.fill('near', near.near)
   const left = (id, v, only = () => true) => { const [a, n] = kit.models[id][v]; let k = 0; for (let i = a; i < a + n; i += 3) if (kit.index[i] !== kit.index[i + 1] && only(kit.index[i] * 4)) k++; return k }
   const green = (o) => kit.tint[o + 1] > kit.tint[o] + 6 && kit.tint[o + 1] > kit.tint[o + 2] + 12, was = left('port-vine', 'near'), gate = left('port-livia-gate', 'near')

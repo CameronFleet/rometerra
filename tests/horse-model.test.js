@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
-import { horse, horseFrames, seatedRider } from '../arrival-film-view.js'
-import { merge } from '../aerarium-view.js'
-import { horseLeg, horsePhase, seat } from '../horse-model.js'
-import { staging } from '../arrival-film.js'
+import { horse, horseFrames, seatedRider } from '../src/quests/arrival-film-view.js'
+import { merge } from '../src/landmarks/aerarium-view.js'
+import { horseLeg, horsePhase, seat } from '../src/people/horse-model.js'
+import { staging } from '../src/quests/arrival-film.js'
 
 const legs = [0, 1, 2, 3]
 const close = (x, y) => assert.ok(Math.abs(x - y) < 1e-6, x + ' differs from ' + y)

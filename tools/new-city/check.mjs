@@ -2,11 +2,11 @@
 //   ROME_MAP=2 node tools/new-city/check.mjs [--json]
 // -> { plots: [{ n, why }] to leave out, faults: [{ what, id, ... }] that the plan or the game must mend }
 const t0 = performance.now()
-const { PLAN } = await import('../../city-plan.js')
+const { PLAN } = await import('../../src/city/city-plan.js')
 if (!PLAN) throw new Error('ROME_MAP=2')
-const W = await import('../../world.js')
-const { toWorld, corners, overlap } = await import('../../streetplan.js')
-const { bounds, elevation, gates, gateNames } = await import('../../geography.js')
+const W = await import('../../src/city/world.js')
+const { toWorld, corners, overlap } = await import('../../src/city/streetplan.js')
+const { bounds, elevation, gates, gateNames } = await import('../../src/map/geography.js')
 const loaded = performance.now() - t0
 const WIDE = bounds[1] - bounds[0] + 1, DEEP = bounds[3] - bounds[2] + 1, key = (x, z) => x - bounds[0] + WIDE * (z - bounds[2])
 // Steps as route() takes them: eight ways, never across a blocked corner.
@@ -60,7 +60,7 @@ real.why = (x, z) => (real.free(x, z) ? '' : paper(x, z) || 'blocked on the real
 // (Somebody who stands there takes up the spot himself: beside him will do.)
 for (const b of places.check(real).bad) if (!(b.say === 'blocked on the real ground' && b.key.startsWith('site:') && reached(b.x, b.z, 2.3))) faults.push({ what: 'game place', id: b.key, x: round(b.x), z: round(b.z), say: b.say })
 // A stair's ends: level wherever he can walk in the first two metres from them, round a corner too.
-const { stairs, pointOn, onStair, slopeAt } = await import('../../stairs.js'), { lift } = await import('../../viae.js')
+const { stairs, pointOn, onStair, slopeAt } = await import('../../src/terrain/stairs.js'), { lift } = await import('../../src/map/viae.js')
 const feet = (x, z) => elevation(x, z) + lift(x, z)
 for (const o of stairs) for (const end of [0, o.len]) {
   const q = pointOn(o, end ? end - 0.01 : 0), y = o.runs.at(end ? -1 : 0)[end ? 'y1' : 'y0'], dir = end ? 1 : -1, ways = []
@@ -82,9 +82,9 @@ for (const o of stairs) for (const end of [0, o.len]) {
 // Open ground that drops by more than 1.3 m in a metre: a cliff he could walk up. Streets are the only ground world.js leaves open so.
 const cliffs = new Map(), edges = [] // (and the upper cell of each)
 {
-  const W = await import('../../world.js'), { bounds } = await import('../../geography.js')
+  const W = await import('../../src/city/world.js'), { bounds } = await import('../../src/map/geography.js')
   // (On a great building's own floor he stands on that, not on the slope under it: great.js closes its brink.)
-  const { greatAt, within } = await import('../../great.js'), floored = (x, z) => { const o = greatAt(x, z); return !!o && o.height(...within(o, x, z)) !== null }
+  const { greatAt, within } = await import('../../src/landmarks/great.js'), floored = (x, z) => { const o = greatAt(x, z); return !!o && o.height(...within(o, x, z)) !== null }
   for (let x = Math.ceil(bounds[0]); x < bounds[1] - 1; x++) for (let z = Math.ceil(bounds[2]); z < bounds[3] - 1; z++) {
     if (!W.walkable(x, z) || floored(x, z)) continue
     const y = elevation(x, z)
@@ -107,19 +107,19 @@ const cliffs = new Map(), edges = [] // (and the upper cell of each)
 }
 // Ground nobody can get to (tests/cut-off.test.js): a yard, terrace or hilltop with no gate, stair or gap. world.js has closed it.
 {
-  const { cutOff, landmarkLots } = await import('../../world.js'), { near, water } = await import('../../geography.js'), { toLocal } = await import('../../streetplan.js')
+  const { cutOff, landmarkLots } = await import('../../src/city/world.js'), { near, water } = await import('../../src/map/geography.js'), { toLocal } = await import('../../src/city/streetplan.js')
   for (const { list, ...q } of cutOff(true)) if (q.cells >= 100 && !near(water, q.x, q.z, 40) && ![...landmarkLots, ...PLAN.plots].some((o) => toLocal(o, q.x, q.z).every((v, i) => Math.abs(v) <= [o.w, o.d][i] / 2 + 1))) faults.push({ what: 'no way in', ...q }), patches.push({ x: q.x, z: q.z, cells: list })
 }
 for (const e of [...cliffs.values()].sort((a, b) => b.drop - a.drop)) faults.push({ what: 'cliff on open ground', ...e })
 let steepest = 0
 for (const r of PLAN.roads) for (let i = 1; !r.stairs && i < r.pts.length; i++) { const l = Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]); if (l > 6) steepest = Math.max(steepest, Math.abs(elevation(...r.pts[i]) - elevation(...r.pts[i - 1])) / l) }
 const summary = { loadMs: Math.round(loaded), reachedCells: m, shops: W.shops.length, objects: W.objects.length, steepest: +steepest.toFixed(3) }
-const { contour } = await import('../../geography.js')
+const { contour } = await import('../../src/map/geography.js')
 let sum = 0
 for (const h of contour) sum = (sum * 31 + h) % 1000000007
 let ground
 if (process.argv.includes('--ground')) {
-  const { pack } = await import('../../plan-code.js'), { GRID } = await import('../../extent.js'), w = GRID.width
+  const { pack } = await import('../../src/city/plan-code.js'), { GRID } = await import('../../src/map/extent.js'), w = GRID.width
   ground = pack(Array.from(contour, (h, i) => h - (i % w ? contour[i - 1] : 0) - (i >= w ? contour[i - w] : 0) + (i % w && i >= w ? contour[i - w - 1] : 0)))
 }
 if (process.argv.includes('--json')) console.log(JSON.stringify({ plots, faults, patches, edges, summary, sum, ground }))

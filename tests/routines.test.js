@@ -2,9 +2,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { ROUTINES, createRoutines, handOf } = await import('../routines.js')
-const { great } = await import('../great.js')
-const { groundOf } = await import('../routines-lot.js'), { POOL } = await import('../tools/street/plan/caracalla.js')
+const { ROUTINES, createRoutines, handOf } = await import('../src/people/routines.js')
+const { great } = await import('../src/landmarks/great.js')
+const { groundOf } = await import('../src/people/routines-lot.js'), { POOL } = await import('../tools/street/plan/caracalla.js')
 const o = great.caracalla, G = groundOf(o)
 const make = (list = o.places, more = {}) => createRoutines(list, { ...G, ...more })
 // Is he inside something solid? (The plan's floor ends a step before a wall; this is the wall itself.)

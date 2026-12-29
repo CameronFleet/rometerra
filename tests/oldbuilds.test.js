@@ -8,11 +8,11 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { fresh, restore, provision } from '../game.js'
-import { packRegions } from '../regions.js'
-import { savable } from '../savespot.js'
-import { markRide } from '../barge.js'
-import { PLACES } from '../ostia.js'
+import { fresh, restore, provision } from '../src/game/game.js'
+import { packRegions } from '../src/map/regions.js'
+import { savable } from '../src/player/savespot.js'
+import { markRide } from '../src/ostia/barge.js'
+import { PLACES } from '../src/ostia/ostia.js'
 const root = new URL('..', import.meta.url).pathname,
   made = []
 test.after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })))

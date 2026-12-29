@@ -6,9 +6,9 @@ const out = process.argv[2], only = process.argv[3]?.split(',')
 await mkdir(out, { recursive: true })
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
-const { fresh, saveKey } = await import('../game.js')
-const { great, without } = await import('../great.js')
-const { saveFile } = await import('../mapsave.js')
+const { fresh, saveKey } = await import('../src/game/game.js')
+const { great, without } = await import('../src/landmarks/great.js')
+const { saveFile } = await import('../src/map/mapsave.js')
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')

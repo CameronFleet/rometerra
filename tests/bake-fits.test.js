@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+import { sourcePath } from '../tools/source.js'
 // Every baked piece (stream-baked/) against the city as it is built now: the same number, the same count of corners.
 // build.js looks only at the plan and the names of the great buildings: a figure more or less moves every number after it, and it can't see that.
 import test from 'node:test'
@@ -16,7 +18,7 @@ test('every baked piece is still the one that is built under its number', { skip
   const { scene, freed } = await town(), got = new Map(), { pieces } = JSON.parse(text)
   scene.traverse((m) => m.userData.piece !== undefined && got.set(m.userData.piece, m.userData.built))
   // (a building that a kit draws now isn't built any more: its baked piece lies unused, as long as nothing else has its number)
-  const { kitOf } = await import(root + 'kit-view.js'), kits = pieces.filter((p) => !got.has(p.n) && kitOf({ id: p.name }))
+  const { kitOf } = await import(root + sourcePath('kit-view.js', fileURLToPath(root))), kits = pieces.filter((p) => !got.has(p.n) && kitOf({ id: p.name }))
   // (nor are the standing figures that a building's living people took the place of: art.js keeps their numbers free, and nothing else may have one)
   const gone = pieces.filter((p) => freed.some(([a, b]) => p.n >= a && p.n < b) && !got.has(p.n))
   const off = pieces.filter((p) => !kits.includes(p) && !gone.includes(p) && got.get(p.n) !== p.built).map((p) => `${p.n}: ${p.built} corners baked, ${got.get(p.n)} built`)
@@ -52,7 +54,7 @@ test('everybody who stands in the city is whole, and nobody is packed with the b
 const SIGHT = 35 // metres
 const SAME = [['aquila-saturn', 'aquila-saturn'], ['priest', 'priest'], ['runner', 'runner']] // one man drawn in two places, by turns: Aquila on the treasury steps, the augur, Corax
 test('no quest person has a double within sight', async () => {
-  const { scene } = await town(), load = (f) => import(root + f)
+  const { scene } = await town(), load = (f) => import(root + sourcePath(f, fileURLToPath(root)))
   const { DESIGNS, ROLES } = await load('folk.js'), { bench } = await load('folk-bench.js'), { castOf } = await load('folk-crowd.js'), { hearthStage, stood } = await load('hearth-view.js'), { ink2Stage } = await load('ink2-view.js'), { spots, castSpot } = await load('quest-cast.js'), { standIn } = await load('cutscene-set.js')
   const heads = new Map(), design = (who) => ROLES[who] || DESIGNS[who]
   const head = (d) => {
@@ -83,7 +85,7 @@ test('no quest person has a double within sight', async () => {
   assert.deepEqual(twins, [])
 })
 test('Aquila stands on the treasury steps or by the temple, never both', async () => {
-  const { hearthStage } = await import(root + 'hearth-view.js'), { quests } = await import(root + 'quests/index.js'), { hiddenNodes } = await import(root + 'map.js'), { hearthPlaces } = await import(root + 'quests/hearth.js')
+  const { hearthStage } = await import(root + sourcePath('hearth-view.js', fileURLToPath(root))), { quests } = await import(root + 'quests/index.js'), { hiddenNodes } = await import(root + sourcePath('map.js', fileURLToPath(root))), { hearthPlaces } = await import(root + 'quests/hearth.js')
   const was = document.querySelector; document.querySelector = () => null
   const s = { quests: {}, kit: {}, gear: [], xp: {}, bag: {} }, at = hearthPlaces['treasury-steps'], p = { x: at.x, z: at.z }
   let temple = null

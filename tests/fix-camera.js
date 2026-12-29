@@ -10,10 +10,10 @@
 // SOFT=1 lists the faults without failing (for "before" pictures from an older view.js).
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
-import { saveKey } from '../game.js'
+import { saveKey } from '../src/game/game.js'
 import { quests as registry } from '../quests/index.js'
-import * as Q from '../quests.js'
-import { deliveries, lessons } from '../tutorial.js'
+import * as Q from '../src/quests/quests.js'
+import { deliveries, lessons } from '../src/game/tutorial.js'
 import { boot, wait, sizes } from './m1-helpers.js'
 
 const env = await boot()

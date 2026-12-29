@@ -5,7 +5,7 @@ import { once } from 'node:events'
 import { webkit, devices } from 'playwright'
 process.env.PORT = '0'
 process.env.ROME_MAP = '2'
-const { fresh, saveKey } = await import('../game.js')
+const { fresh, saveKey } = await import('../src/game/game.js')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
 const pictures = process.argv[2], browser = await webkit.launch()

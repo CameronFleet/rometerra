@@ -2,12 +2,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
-import { arena, gate, lemures as L, riteCore, localLemures, lemuresLoot, lootTable, simulate, players, shroudSet, ledger } from '../lemures-data.js'
-import { strike } from '../brawl.js'
-import { walkable, route } from '../world.js'
-import { district } from '../geography.js'
-import { equipment, equip, totals } from '../kit.js'
-import { fresh, restore, items } from '../game.js'
+import { arena, gate, lemures as L, riteCore, localLemures, lemuresLoot, lootTable, simulate, players, shroudSet, ledger } from '../src/arena/lemures-data.js'
+import { strike } from '../src/arena/brawl.js'
+import { walkable, route } from '../src/city/world.js'
+import { district } from '../src/map/geography.js'
+import { equipment, equip, totals } from '../src/player/kit.js'
+import { fresh, restore, items } from '../src/game/game.js'
 
 // fighter()-shaped heroes: a typical slice player (M0 model) and Brawling 3 with no kit.
 const typical = { accuracy: 32, defence: 37, hit: 7, speed: 3, reach: 1.6, block: 9, max: 26 }

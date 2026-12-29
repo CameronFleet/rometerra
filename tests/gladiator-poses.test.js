@@ -1,14 +1,14 @@
 import { Vector3 } from 'three'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { MOVES } from '../arena.js'
-import '../bout.js'
-import '../bout-net.js'
+import { MOVES } from '../src/arena/arena.js'
+import '../src/arena/bout.js'
+import '../src/arena/bout-net.js'
 import { person } from '../art.js'
-import { animate } from '../animation.js'
-import { dressAs, baseKit } from '../gladiator-kit.js'
-import { windUp, wheelAt, shapeOf } from '../gladiator-poses.js'
-import { lensSpeed, TURN, SOFT } from '../bout-specials.js'
+import { animate } from '../src/graphics/animation.js'
+import { dressAs, baseKit } from '../src/arena/gladiator-kit.js'
+import { windUp, wheelAt, shapeOf } from '../src/arena/gladiator-poses.js'
+import { lensSpeed, TURN, SOFT } from '../src/arena/bout-specials.js'
 
 const joints = (a) => [a.body, a.limbs[0], a.joints[0], a.limbs[2], a.joints[2], a.weapon, a.rig]
 const stand = (a) => joints(a).map((o) => [...o.quaternion.toArray(), ...o.position.toArray()].map((x) => x.toFixed(3)).join()).join('|')

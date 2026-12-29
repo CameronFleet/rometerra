@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { crowdGround } from '../art.js'
-import { roomAt } from '../camera.js'
-import { walkable, solids, districts } from '../world.js'
-import { elevation } from '../geography.js'
+import { roomAt } from '../src/graphics/camera.js'
+import { walkable, solids, districts } from '../src/city/world.js'
+import { elevation } from '../src/map/geography.js'
 
 // 20 Dec (Cameron: "in some buildings people float"): the street crowd walked through the footprints of halls and
 // temples you can enter (the Palatium), where floors and roofs are not the street's ground.

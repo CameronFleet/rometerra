@@ -1,3 +1,4 @@
+import { sourcePath } from '../tools/source.js'
 // The houses of the streets (street-view.js), from the same cameras in any checkout, at iPhone size in WebKit, with what
 // each view costs (draws, triangles, median frame time) and what the city's arrays hold.
 //   ROOT=/path/to/another/checkout node tests/street-shots.js <outdir> [name ...]
@@ -11,7 +12,7 @@ const root = resolve(process.env.ROOT || '.'),
   out = resolve(process.argv[2])
 process.chdir(root)
 process.env.PORT = '0'
-const { fresh, saveKey } = await import(root + '/game.js')
+const { fresh, saveKey } = await import(root + '/' + sourcePath('game.js', root))
 const { webkit, devices } = await import(root + '/node_modules/playwright/index.mjs')
 const server = (await import(root + '/server.js')).default
 if (!server.listening) await once(server, 'listening')

@@ -7,9 +7,9 @@ import { slots, registered } from '../stories/index.js'
 import { on } from '../stories/switch.js'
 import { storyFiles } from '../tools/story-files.js'
 import { begin, current, goal, act, checkpoint } from '../stories/engine.js'
-import { fresh, restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
-import * as legacy from '../quests.js'
+import { fresh, restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
+import * as legacy from '../src/quests/quests.js'
 
 // Existing quests can ship a world without registering its story.
 const doors = ['switch', 'old', 'runtime', 'ring', 'follow', 'street', 'opening', 'line', 'engine', 'store', 'ctx', 'count', 'saturn/rules', 'saturn/props', 'saturn/count', 'sparrow', 'saturn/fights/sparrow', 'saturn/fights/paving'].map(k => 'stories/' + k + '.js')
@@ -75,12 +75,12 @@ test('files.js includes only the enabled declaration and rejects an incomplete b
   const root = pathToFileURL(dir + '/')
   const at = (path) => new URL(path, root)
   const put = (path, body) => writeFileSync(at(path), body)
-  for (const sub of ['tools', 'music', ...Object.keys(slots).map((k) => 'stories/' + k)])
+  for (const sub of ['tools', 'styles', 'src/audio', 'music', ...Object.keys(slots).map((k) => 'stories/' + k)])
     mkdirSync(at(sub), { recursive: true })
-  for (const path of ['files.js', 'tools/story-files.js', 'stories/index.js'])
+  for (const path of ['files.js', 'tools/story-files.js', 'tools/source.js', 'stories/index.js'])
     copyFileSync(new URL('../' + path, import.meta.url), at(path))
   put('music/music.json', '{}')
-  put('flyovers.js', "export { flights } from '../../flyovers.js'")
+  put('src/audio/flyovers.js', "export { flights } from '../../../../src/audio/flyovers.js'")
   put('stories/engine.js', "export { registerStories } from '../../../stories/engine.js?build'")
   put('stories/switch.js', 'export const on = ' + JSON.stringify({ ...Object.fromEntries(Object.keys(on).map((k) => [k, false])), post: true }))
   for (const id of Object.keys(slots)) put('stories/' + id + '/story.js', 'export const story = null')

@@ -1,5 +1,7 @@
 # Rometerra
 
+[![Tests](https://github.com/CameronFleet/rometerra/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/CameronFleet/rometerra/actions/workflows/tests.yml)
+
 <p align="center">
   <a href="https://vibetropolis.com/?play&amp;at=-62,187,1.5708"><img src="docs/vibetropolis.svg" width="320" alt="Vibetropolis"></a><br>
   <strong><a href="https://vibetropolis.com/?play&amp;at=-62,187,1.5708">Play Rometerra in Vibetropolis →</a></strong><br>
@@ -55,12 +57,28 @@ Repeat the generation step when the city plan or building geometry changes. Serv
 
 | To change | Start here |
 | --- | --- |
-| Game rules and progression | [game.js](game.js) and [progression notes](docs/PROGRESSION.md) |
+| Game modules and styles | [Feature folders](src/) and [stylesheets](styles/) |
+| Game rules and progression | [game.js](src/game/game.js) and [progression notes](docs/PROGRESSION.md) |
 | Stories and dialogue | [stories/](stories/) and [quest guide](docs/QUESTS.md) |
 | Controls and rendering | [main/](main/), [view/](view/) and [art/](art/) |
 | Streets and landmarks | [Street tools](tools/street/) and [landmark tools](tools/landmarks/) |
 
-Run `npm test` for the automated suite. The [code map](docs/CODE-MAP.md) explains generated files and how to trace a line to its source. [Development notes](DEVELOPMENT.md) cover additional playtests.
+The [code map](docs/CODE-MAP.md) explains generated files and how to trace a line to its source. [Development notes](DEVELOPMENT.md) cover additional playtests.
+
+## Tests
+
+[GitHub Actions](https://github.com/CameronFleet/rometerra/actions/workflows/tests.yml) runs **Game tests** on every pull request and push to `main`. The badge above shows the latest result on `main`.
+
+To run all checks locally, use Node.js 26 and a full Git checkout. Save compatibility tests load older releases from Git history. If you cloned with `--depth`, run `git fetch --unshallow` first.
+
+```sh
+npm ci
+npm run webkit
+ROME_MAP=2 node tools/stream-bake.js
+npm test
+```
+
+CI splits the main suite across six Linux runners. A separate job checks the older map with `ROME_MAP=1`. The city job tests the production build using Chromium software rendering on Linux. Local generation defaults to WebKit. Once you have [generated the city](#build-a-static-site) locally, you can reuse it for `npm test` until the plan or geometry changes. Additional [browser playtests](DEVELOPMENT.md) are optional.
 
 ## Contributing
 

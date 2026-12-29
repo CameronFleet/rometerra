@@ -4,9 +4,9 @@ import assert from 'node:assert/strict'
 import { smaller } from './old-map.js' // (the bigger map has a list of its own: mp2-places.test.js)
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { foeTable, seeded, hostile, aggression, inShape, foeId, keyOf, statsOf, isNight, WILD } from '../foes.js'
-import { turf } from '../world.js'
-import { drop } from '../kit.js'
+import { foeTable, seeded, hostile, aggression, inShape, foeId, keyOf, statsOf, isNight, WILD } from '../src/arena/foes.js'
+import { turf } from '../src/city/world.js'
+import { drop } from '../src/player/kit.js'
 
 test('every rival has a row; ids round-trip; wild turf is outside the walls', () => {
   const t = foeTable()

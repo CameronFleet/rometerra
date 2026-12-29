@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { ladder, ladderHtml, rungs } from '../map-ladder.js'
-import { mapKinds } from '../atlas-view.js'
+import { ladder, ladderHtml, rungs } from '../src/map/map-ladder.js'
+import { mapKinds } from '../src/map/atlas-view.js'
 
 const on = (st) => rungs.map((q) => q.id).filter(st.isOn)
 test('the map opens calm: everything but the shops’ signs, and the bank as before', () => {
@@ -61,5 +61,5 @@ test('seven rungs, Quests at the bottom, the list beside the errands, no kind th
   for (const q of rungs) for (const k of q.shows) assert.ok(known.has(k), k)
 })
 test('beside Cacus the arrow stays', () => {
-  assert.doesNotMatch(readFileSync(new URL('../multiplayer.css', import.meta.url), 'utf8'), /inPit #bearing/)
+  assert.doesNotMatch(readFileSync(new URL('../styles/multiplayer.css', import.meta.url), 'utf8'), /inPit #bearing/)
 })

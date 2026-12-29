@@ -2,7 +2,7 @@
 // The steps, the pay and the saves are in rules.js and stay as they are.
 // The big baths are the Baths of Titus here, less than half as far as Caracalla's: he goes there and back on foot.
 import { CylinderGeometry, IcosahedronGeometry, OctahedronGeometry, SphereGeometry } from 'three'
-import { FOES } from '../../arena.js'
+import { FOES } from '../../src/arena/arena.js'
 import { box, shape } from '../parts/props.js'
 import { paths, roads } from './rules.js'
 

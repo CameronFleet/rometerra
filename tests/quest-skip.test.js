@@ -2,17 +2,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import * as Q from '../quests.js'
+import * as Q from '../src/quests/quests.js'
 import { quests } from '../quests/index.js'
-import { restore, replaceSave, saveKey } from '../game.js'
-import { newJourney } from '../tutorial.js'
-import { placeOf } from '../quests-view.js'
-import { route, walkable, distance, sites } from '../world.js'
-import { great } from '../great.js'
-import { level } from '../xp.js'
-import { isTracked } from '../quest-pill.js'
-import { regionOf } from '../regions.js'
-import { inOrder, startQuest, finishStep, finishQuest, beside, copyOf, keepCopy, dropCopy, copyKey, since, freshKey, copies, keepForFresh, replaced, onceOnly, forgetPlayer, phoneThings, begun } from '../quest-skip.js'
+import { restore, replaceSave, saveKey } from '../src/game/game.js'
+import { newJourney } from '../src/game/tutorial.js'
+import { placeOf } from '../src/quests/quests-view.js'
+import { route, walkable, distance, sites } from '../src/city/world.js'
+import { great } from '../src/landmarks/great.js'
+import { level } from '../src/player/xp.js'
+import { isTracked } from '../src/quests/quest-pill.js'
+import { regionOf } from '../src/map/regions.js'
+import { inOrder, startQuest, finishStep, finishQuest, beside, copyOf, keepCopy, dropCopy, copyKey, since, freshKey, copies, keepForFresh, replaced, onceOnly, forgetPlayer, phoneThings, begun } from '../src/quests/quest-skip.js'
 
 const all = Object.keys(quests)
 const past = () => {
@@ -186,6 +186,6 @@ test('a fresh start forgets what a new player is shown, and keeps what belongs t
   // Every key the game keeps in the browser is in one of the lists: a new one has to be put in its place.
   const known = [...onceOnly, 'via-sacra-name', 'rometerra.detail', 'rometerra.loading', 'rometerra.reload', 'rometerra.stats', 'rometerra.fresh', 'rometerra.go', 'rometerra.starting', 'rometerra.lean'] // (the last two, lean.js: this phone's, they stay)
   const root = new URL('..', import.meta.url)
-  for (const f of readdirSync(root).filter((f) => f.endsWith('.js') && !f.startsWith('build')))
+  for (const f of [...readdirSync(root), ...readdirSync(new URL('src/', root), { recursive: true }).map(f => 'src/' + f)].filter((f) => f.endsWith('.js') && !f.startsWith('build')))
     for (const [, k] of readFileSync(new URL(f, root), 'utf8').matchAll(/'((?:rometerra[.-]|via-sacra-)[a-z-]+)'/g)) assert.ok(known.includes(k) || /^via-sacra-1/.test(k), f + ': ' + k)
 })

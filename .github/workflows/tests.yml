@@ -1,0 +1,60 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Game tests (${{ matrix.suite }})
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6, old-map, city]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # Save compatibility tests use git archive to load previous releases.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: node tools/source.js
+      - name: Generate the city with software rendering
+        if: matrix.suite == 'city'
+        run: |
+          PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install --with-deps --only-shell chromium
+          ROME_SOFTWARE=1 ROME_MAP=2 node tools/stream-bake.js
+      - name: Run tests
+        shell: bash
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          city=(tests/{bake-fits,room-people,stream-steps,whole}.test.js)
+          if [[ "$SUITE" == old-map ]]; then
+            ROME_MAP=1 node --test $(grep -l old-map.js tests/*.test.js)
+          elif [[ "$SUITE" == city ]]; then
+            node --test "${city[@]}"
+          else
+            files=()
+            for file in tests/*.test.js; do
+              if [[ " ${city[*]} " != *" $file "* ]]; then
+                files+=("$file")
+              fi
+            done
+            node --test --test-shard="$SUITE" "${files[@]}"
+          fi

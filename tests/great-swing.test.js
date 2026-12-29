@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { overHead, CLEAR } from '../boom.js'
+import { overHead, CLEAR } from '../src/graphics/boom.js'
 
 // A wall so many metres behind him: how far back the lens can stand at an angle.
 const wall = (gap, up) => (more) => gap / Math.cos(up + more)

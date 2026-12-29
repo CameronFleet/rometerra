@@ -5,14 +5,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { speakerOf, purse, roles, narrator } from '../presentation.js'
+import { speakerOf, purse, roles, narrator } from '../src/ui/presentation.js'
 import { cast } from '../quests/text-slice.js'
-import { lighting, lightFor, presets } from '../lighting.js'
-import { regional } from '../look.js'
+import { lighting, lightFor, presets } from '../src/graphics/lighting.js'
+import { regional } from '../src/graphics/look.js'
 import { quests } from '../quests/index.js'
-import { tierNote } from '../gear.js'
-import { fresh } from '../game.js'
-import { xpFor } from '../xp.js'
+import { tierNote } from '../src/player/gear.js'
+import { fresh } from '../src/game/game.js'
+import { xpFor } from '../src/player/xp.js'
 
 test('every named speaker shows a role; Ancharius, Corax and Cursor among them', () => {
   assert.deepEqual(speakerOf('Spurius Ancharius'), { name: 'Spurius Ancharius', role: 'keeper of the sacred chickens', kind: 'person' })

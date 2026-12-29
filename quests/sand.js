@@ -1,10 +1,10 @@
 // Sand and Blood 5.1 "A Name on the Wall": the letter to the fighting school, three spars, and the bout as Ferox. The words are
 // text-sand.js; the spars and the bout are bosses (bout-view.js on the rules of bout.js). `side`: it is offered by Gaius,
 // the Journal and one notice, never begun by itself between two story quests, and nothing waits for it.
-import { day } from '../calendar.js'
-import { registerPlace } from '../registry.js'
-import { sites } from '../world.js'
-import { great, without } from '../great.js'
+import { day } from '../src/game/calendar.js'
+import { registerPlace } from '../src/game/registry.js'
+import { sites } from '../src/city/world.js'
+import { great, without } from '../src/landmarks/great.js'
 import { text, cast } from './text-sand.js'
 
 const who = (k) => (k === 'lucius' ? 'Lucius' : k === 'narrator' ? cast.narrator.name : cast[k]?.name || k)

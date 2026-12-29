@@ -3,10 +3,10 @@
 // The queue is on the open ground before the Porticus Minucia, where Rome hands out its corn (behind it its roof hid them all); the river part is at Nonius's quay, the rest in Ostia.
 import { group, part, sack, bowl, gold, oak, red, rope, teal } from './kit.js'
 import { cart, desk, lamp, seal, tablet } from './props.js'
-import { CX } from '../../ostia.js'
-import { QUAYS } from '../../barge.js'
+import { CX } from '../../src/ostia/ostia.js'
+import { QUAYS } from '../../src/ostia/barge.js'
 import { work } from './rules.js'
-import { journey } from '../../roads.js'
+import { journey } from '../../src/map/roads.js'
 
 const port = (x, z, yaw) => ({ x: CX + x, z, ...(yaw !== undefined && { yaw }) })
 const quay = (x, z) => ({ x: QUAYS.rome.x + x, z: QUAYS.rome.z + z })

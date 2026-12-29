@@ -2,11 +2,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { flights, frame } = await import('../flyovers.js')
-const { PLAN } = await import('../city-plan.js')
-const { great } = await import('../great.js')
-const { objects } = await import('../world.js')
-const { elevation } = await import('../geography.js')
+const { flights, frame } = await import('../src/audio/flyovers.js')
+const { PLAN } = await import('../src/city/city-plan.js')
+const { great } = await import('../src/landmarks/great.js')
+const { objects } = await import('../src/city/world.js')
+const { elevation } = await import('../src/map/geography.js')
 const film = flights.find((f) => f.id === 'baths')
 test('the baths film flies over a private bath house, and none of the giant baths is near', () => {
   const lot = PLAN.plots.find((q) => Math.hypot(q.x - film.x, q.z - film.z) < 1)

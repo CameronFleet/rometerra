@@ -2,7 +2,7 @@
 // the unit tests and the WebKit playtest. Each player reads the state the way a
 // person reads the screen and returns the next command ([cmd, ...args]) or null
 // to wait. They follow the strategy the game's own help and goal lines teach.
-import { shapeOf, YOU } from '../ink2-games.js'
+import { shapeOf, YOU } from '../src/minigames/ink2-games.js'
 
 export function seeded(a = 1) {
   return () => {

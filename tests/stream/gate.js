@@ -6,7 +6,7 @@ import { basename, join, resolve } from 'node:path'
 import { execFileSync, spawn } from 'node:child_process'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.ROME_MAP = '2'
-const { webkit, devices } = await import('playwright'), { homes } = await import('../../houses.js'), { turf, walkable } = await import('../../world.js')
+const { webkit, devices } = await import('playwright'), { homes } = await import('../../src/buildings/houses.js'), { turf, walkable } = await import('../../src/city/world.js')
 const root = resolve(process.env.DIR), BASE = '/trial/00000000-0000-4000-8000-000000000abc/', PORT = 8932, site = 'http://127.0.0.1:' + PORT, KEY = 'rometerra-test/rometerra-test-build'
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), box = mkdtempSync(join(tmpdir(), 'gate-')), log = join(box, 'access.log')
 const live = execFileSync('git', ['-C', process.env.HOME + '/little-stalling-server', 'show', 'HEAD:server/www/www.caddy'], { encoding: 'utf8' }), from = live.indexOf('\t@trial path_regexp')

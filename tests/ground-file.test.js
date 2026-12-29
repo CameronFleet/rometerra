@@ -5,13 +5,13 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { registerHooks } from 'node:module'
 process.env.ROME_MAP = '2'
-const { groundFile } = await import('../tools/ground-file.js'), A = await import('../world.js')
-const written = await groundFile(await readFile(new URL('../ground-cells.js', import.meta.url), 'utf8'))
+const { groundFile } = await import('../tools/ground-file.js'), A = await import('../src/city/world.js')
+const written = await groundFile(await readFile(new URL('../src/terrain/ground-cells.js', import.meta.url), 'utf8'))
 registerHooks({
-  resolve: (to, at, next) => (at.parentURL?.includes('world.js?written') && to === './ground-cells.js' ? { url: new URL('../ground-cells.js?written', import.meta.url).href, shortCircuit: true, format: 'module' } : next(to, at)),
+  resolve: (to, at, next) => (at.parentURL?.includes('world.js?written') && to === '../terrain/ground-cells.js' ? { url: new URL('../src/terrain/ground-cells.js?written', import.meta.url).href, shortCircuit: true, format: 'module' } : next(to, at)),
   load: (url, at, next) => (url.endsWith('ground-cells.js?written') ? { format: 'module', source: written, shortCircuit: true } : next(url, at)),
 })
-const B = await import('../world.js?written')
+const B = await import('../src/city/world.js?written')
 const [wide, deep] = A.groundSize, [x0, , z0] = A.bounds
 const differ = () => { let n = 0; for (let z = z0; z < z0 + deep; z++) for (let x = x0; x < x0 + wide; x++) if (A.walkable(x, z) !== B.walkable(x, z) || A.landmarkCells.has(x, z) !== B.landmarkCells.has(x, z)) n++; return n }
 let seed = 7

@@ -3,7 +3,7 @@ import { touch } from '../parts/touch.js'
 import { person, group, box, shape, hold, free, V, viewport, project } from '../parts/props.js'
 import { house,water,large } from './story.js'
 import { paths } from './rules.js'
-import { without } from '../../great.js'
+import { without } from '../../src/landmarks/great.js'
 
 const red = 0xc92723
 const loop = (p,r,c=0xffdc78)=>shape(p,new TorusGeometry(r,.045,8,28),c,0,0,0)

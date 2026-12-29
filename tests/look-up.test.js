@@ -3,8 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 process.env.ROME_MAP = '2'
-const { LOOK, lookUp, lowBoom } = await import('../boom.js')
-const { elevation } = await import('../geography.js')
+const { LOOK, lookUp, lowBoom } = await import('../src/graphics/boom.js')
+const { elevation } = await import('../src/map/geography.js')
 const deg = (a) => (a * 180) / Math.PI
 const all = LOOK.level - LOOK.top
 test('at level nothing changes, and from there it goes on without a step', () => {

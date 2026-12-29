@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { fresh, saveKey } from '../game.js'
-import { xpFor } from '../xp.js'
+import { fresh, saveKey } from '../src/game/game.js'
+import { xpFor } from '../src/player/xp.js'
 import { boot, sizes, wait } from './m1-helpers.js'
 
 const out = process.env.OUT || homedir() + '/tiro/assets/rome-game/m2/gear'

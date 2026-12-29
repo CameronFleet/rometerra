@@ -2,11 +2,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { traffic, network } = await import('../traffic.js')
-const { walkable } = await import('../world.js')
-const { greats, within } = await import('../great.js')
-const film = await import('../arrival-film.js')
-const { picketSpots, standardSpots } = await import('../aerarium-view.js')
+const { traffic, network } = await import('../src/city/traffic.js')
+const { walkable } = await import('../src/city/world.js')
+const { greats, within } = await import('../src/landmarks/great.js')
+const film = await import('../src/quests/arrival-film.js')
+const { picketSpots, standardSpots } = await import('../src/landmarks/aerarium-view.js')
 const net = network()
 const on = ([x, z]) => walkable(Math.round(x), Math.round(z))
 test('no cart is sent out in the first moments; they come back afterwards, from far off', () => {

@@ -1,17 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Group } from 'three'
-import { catalogue } from '../map.js'
-import { journey } from '../roads.js'
-import { distance } from '../world.js'
+import { catalogue } from '../src/map/map.js'
+import { journey } from '../src/map/roads.js'
+import { distance } from '../src/city/world.js'
 import { markObject } from './fixtures/stories/touch.js'
 import { runtime } from '../stories/runtime.js'
 import { registerStories, registerStory } from '../stories/engine.js'
 import { settleOnce } from '../stories/store.js'
-import { fresh, restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
+import { fresh, restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
 import { reed, clay } from './fixtures/stories/play.js'
-import { createQuestFight, FIGHTS } from '../arena.js'
+import { createQuestFight, FIGHTS } from '../src/arena/arena.js'
 import { heroAt, dice } from './arena-sim.js'
 
 const specs = registerStories([reed, clay])
@@ -308,7 +308,7 @@ test('manager route hits the held object and real practice rig, then skips after
 
 test('the manager’s street trial begins over a live shop offer', async () => {
   const { marketClay } = await import('./fixtures/stories/play.js')
-  const { shopAt } = await import('../world.js')
+  const { shopAt } = await import('../src/city/world.js')
   assert.ok(shopAt(marketClay.places.stall)?.item)
 })
 

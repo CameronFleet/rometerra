@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { once } from 'node:events'
-import { fresh, saveKey } from '../game.js'
+import { fresh, saveKey } from '../src/game/game.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')

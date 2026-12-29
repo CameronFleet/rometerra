@@ -1,7 +1,7 @@
 import { Group } from 'three'
-import { createQuestFight } from '../arena.js'
-import { fighter, strike } from '../brawl.js'
-import { vowModifiers } from '../vows.js'
+import { createQuestFight } from '../src/arena/arena.js'
+import { fighter, strike } from '../src/arena/brawl.js'
+import { vowModifiers } from '../src/quests/vows.js'
 
 export function report(q, extra = {}) {
   return {

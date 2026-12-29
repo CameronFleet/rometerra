@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { fresh, gather, craft, trade, nextSupply, restore, level, finish } from '../game.js'
-import { mission, count } from '../chronicle.js'
-import { challenge, tick, eat, interval } from '../brawl.js'
-import { won, turn, start, settle, retreat } from '../streets.js'
-import { route, sites, distance } from '../world.js'
+import { fresh, gather, craft, trade, nextSupply, restore, level, finish } from '../src/game/game.js'
+import { mission, count } from '../src/game/chronicle.js'
+import { challenge, tick, eat, interval } from '../src/arena/brawl.js'
+import { won, turn, start, settle, retreat } from '../src/city/streets.js'
+import { route, sites, distance } from '../src/city/world.js'
 import { move } from './pilot.js'
 export function run(choice = 0, live = false) {
   let seed = 52149

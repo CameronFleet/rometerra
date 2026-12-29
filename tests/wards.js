@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { fresh, saveKey } from '../game.js'
+import { fresh, saveKey } from '../src/game/game.js'
 import { mkdir } from 'node:fs/promises'
 import { playToWin } from './mgplay.js'
 process.env.PORT = '0'

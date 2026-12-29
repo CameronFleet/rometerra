@@ -2,10 +2,10 @@
 // as the two save-route proofs. The makers and their wares are invented.
 import { reed as basket, clay as jug } from './dummies.js'
 import { person } from '../../../art.js'
-import { FOES, questSend, questTick } from '../../../arena.js'
-import { QUAYS } from '../../../barge.js'
-import { PLACE } from '../../../aerarium.js'
-import { nearest, shops, shopAt, distance } from '../../../world.js'
+import { FOES, questSend, questTick } from '../../../src/arena/arena.js'
+import { QUAYS } from '../../../src/ostia/barge.js'
+import { PLACE } from '../../../src/landmarks/aerarium.js'
+import { nearest, shops, shopAt, distance } from '../../../src/city/world.js'
 
 function street(spec, name, model, side, home = PLACE, abroad = false) {
   const stall = { name, ...nearest({ x: home.x + side * 3, z: home.z + 3 }) }

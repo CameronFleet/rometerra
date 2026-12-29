@@ -5,7 +5,7 @@
 // Facts: each beat lists the facts.js keys its [H] lines rest on (rows in FACTS.md › M2). Everything else is [I].
 // Real people (Caesar, Metellus, Lepidus, Cicero, Balbus) only do what the sources say. Caesar stays offstage.
 import { BANNED as BANNED_M1, cast as castM1 } from './text-slice.js'
-import { MAP } from '../extent.js'
+import { MAP } from '../src/map/extent.js'
 // On the bigger map the Campus course goes round the amphitheatre (the Saepta is a street away), and the wall gap comes
 // out in the Forum Boarium (places-2.js).
 const bigger = MAP.version > 1

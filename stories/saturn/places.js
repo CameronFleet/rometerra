@@ -1,11 +1,11 @@
-import { PLACE } from '../../aerarium.js'
-import { at } from '../../city-turn.js'
-import { moved } from '../../places-2.js'
-import { great, without } from '../../great.js'
-import { nearest, objects } from '../../world.js'
+import { PLACE } from '../../src/landmarks/aerarium.js'
+import { at } from '../../src/city/city-turn.js'
+import { moved } from '../../src/map/places-2.js'
+import { great, without } from '../../src/landmarks/great.js'
+import { nearest, objects } from '../../src/city/world.js'
 
-import { MAP } from '../../extent.js'
-import { decks, bridgeNames } from '../../geography.js'
+import { MAP } from '../../src/map/extent.js'
+import { decks, bridgeNames } from '../../src/map/geography.js'
 
 const bridge=decks[bridgeNames.indexOf('Aemilius')]
 // The western landing is downstream of the bridge, beyond the last

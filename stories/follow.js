@@ -1,5 +1,5 @@
 import { Object3D, Vector3 } from 'three'
-import { animate } from '../animation.js'
+import { animate } from '../src/graphics/animation.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const model = a => a.g || a

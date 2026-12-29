@@ -2,15 +2,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { fresh, restore } from '../game.js'
-import { newJourney } from '../tutorial.js'
-import { level, combatLevel } from '../xp.js'
-import { isOpen } from '../gates.js'
-import * as Q from '../quests.js'
+import { fresh, restore } from '../src/game/game.js'
+import { newJourney } from '../src/game/tutorial.js'
+import { level, combatLevel } from '../src/player/xp.js'
+import { isOpen } from '../src/buildings/gates.js'
+import * as Q from '../src/quests/quests.js'
 import { quests as reg } from '../quests/index.js'
-import { questStatus, requirements, questList, questLog, currentQuest, tally, look, unlockedBy, startStep } from '../quest-status.js'
-import { devComplete, devJump, devSkipTo, devReset, prereqs, isDev } from '../dev-tools.js'
-import { cleanV3 } from '../save-v3.js'
+import { questStatus, requirements, questList, questLog, currentQuest, tally, look, unlockedBy, startStep } from '../src/quests/quest-status.js'
+import { devComplete, devJump, devSkipTo, devReset, prereqs, isDev } from '../src/game/dev-tools.js'
+import { cleanV3 } from '../src/player/save-v3.js'
 
 const journey = () => newJourney()
 const fixture = (f) => restore(readFileSync(new URL('./fixtures/' + f, import.meta.url), 'utf8'))

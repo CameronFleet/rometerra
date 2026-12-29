@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { create,step,go,DT } from '../../../chariot.js'
-import { good } from '../../../chariot-bots.js'
+import { create,step,go,DT } from '../../../src/racing/chariot.js'
+import { good } from '../../../src/racing/chariot-bots.js'
 
 // The Circus's own race on its own rules, with the story's guest aboard.
 export function circus() {

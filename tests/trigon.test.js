@@ -1,7 +1,7 @@
 // Trigon's rules (trigon.js), played by the hundred by thumbs of different kinds.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createTrigon, tick, tap, coming, RULES, GRADES, gradeOf } from '../trigon.js'
+import { createTrigon, tick, tap, coming, RULES, GRADES, gradeOf } from '../src/activities/trigon.js'
 const dice = (n) => () => ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296)
 const bell = (r) => (r() + r() + r() + r() - 2) * 0.87 // about one wide
 // wild: how far off his moment is, in seconds; keen: does he send it straight back to a man who isn't ready

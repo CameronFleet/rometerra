@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { known } from './known-faults.js'
-import { streets, roadEndContext } from '../world.js'
-import { endStatus } from '../roadends.js'
-import { viae, above } from '../viae.js'
+import { streets, roadEndContext } from '../src/city/world.js'
+import { endStatus } from '../src/map/roadends.js'
+import { viae, above } from '../src/map/viae.js'
 
 // Round 3 (20 Dec, Cameron: "roads should NOT end abruptly"; a rounded cap in the grass is not a fix).
 test('every street end leads somewhere: a junction, gate, bridge, building, named place or the map edge', () => {
@@ -64,7 +64,7 @@ test('where two streets overlap, exactly one is laid on top (one surface, no dou
 // Every meeting of two streets (not one running along the other) is laid as one junction pad (junctions.js):
 // one surface, the streets' own kerbs stopping at it and the pad's kerbs turning the corners.
 test('every place where two streets cross or meet is inside a junction pad', async () => {
-  const { padAt, junctions } = await import('../junctions.js')
+  const { padAt, junctions } = await import('../src/map/junctions.js')
   const loose = []
   for (const v of viae) {
     const L = v.drawn || v.segs
@@ -88,7 +88,7 @@ test('every place where two streets cross or meet is inside a junction pad', asy
 })
 
 test('streets cross the river only on a bridge, and every bridge end meets a street', async () => {
-  const { decks } = await import('../geography.js')
+  const { decks } = await import('../src/map/geography.js')
   const wetRuns = []
   for (const st of streets)
     for (let i = 1; i < st.pts.length; i++) {
@@ -120,7 +120,7 @@ test('streets cross the river only on a bridge, and every bridge end meets a str
 
 test('arches straddle their street: centred on it, piers off every roadway, never on top of another arch', async () => {
   const { archSites } = await import('../art.js')
-  const { roadwayAt } = await import('../viae.js')
+  const { roadwayAt } = await import('../src/map/viae.js')
   const list = [...archSites.values()].filter(Boolean)
   assert.ok(list.length > 15)
   const piers = []

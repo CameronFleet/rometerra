@@ -1,5 +1,5 @@
 // Invented. No registration in the live slots.
-import { venues, nearest } from '../../../../world.js'
+import { venues, nearest } from '../../../../src/city/world.js'
 import { wages } from '../../../../stories/parts/wages.js'
 
 const pay = wages('potter',[{ quest:'old-potter', step:'final', key:'pots' }])

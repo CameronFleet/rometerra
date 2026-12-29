@@ -1,9 +1,10 @@
+import { sourcePath } from '../../tools/source.js'
 // Shared by the diet's measuring scripts. ROOT = game folder.
 import { once } from 'node:events'
 import { execFileSync } from 'node:child_process'
 export const ROOT = process.env.ROOT || new URL('../..', import.meta.url).pathname.replace(/\/$/, '')
 process.chdir(ROOT); process.env.PORT = '0'; process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
-const { fresh, saveKey } = await import(ROOT + '/game.js')
+const { fresh, saveKey } = await import(ROOT + '/' + sourcePath('game.js', ROOT))
 export const { webkit, chromium, devices } = await import(ROOT + '/node_modules/playwright/index.mjs')
 const { glMeter, sceneBytes, before, started } = await import('../m3-meter.js')
 const { guideOff } = await import('../guide-off.js')

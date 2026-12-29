@@ -1,7 +1,7 @@
 // Round 13: the full-screen city map's pure parts.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh, restore } from '../game.js'
+import { fresh, restore } from '../src/game/game.js'
 const round = (s) => restore(JSON.stringify(s), null)
 import {
   lodTier,
@@ -20,8 +20,8 @@ import {
   shown,
   mapExtras,
   presets,
-} from '../map.js'
-import { zones } from '../world.js'
+} from '../src/map/map.js'
+import { zones } from '../src/city/world.js'
 
 test('level of detail: landmarks and quests first, people at mid zoom, stalls and minor sites close up', () => {
   assert.equal(lodTier(1), 0)

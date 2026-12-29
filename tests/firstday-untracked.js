@@ -3,8 +3,8 @@
 //   ROME_MAP=2 node tests/firstday-untracked.js [picture prefix]
 import assert from 'node:assert/strict'
 import { boot, harness, wait } from './m1-helpers.js'
-import { lessons, lessonFor } from '../tutorial.js'
-import { sites, bathOrigin } from '../world.js'
+import { lessons, lessonFor } from '../src/game/tutorial.js'
+import { sites, bathOrigin } from '../src/city/world.js'
 import { guideOff } from './guide-off.js'
 const pictures = process.argv[2]
 const env = await boot()

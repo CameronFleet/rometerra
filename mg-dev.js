@@ -2,11 +2,11 @@
 // never deployed): /mg-dev.html?mg=<id>&level=<n>&seed=<n>[&still][&data=<json>],
 // or a repeatable job: /mg-dev.html?job=<copywork|clerks|auctions>&level=<n>&seed=<n>.
 // Exposes window.mgState and, when a game (or job) ends, window.mgResult.
-import * as slice from './slice-games.js'
-import * as ink2 from './ink2-games.js'
-import { play as playSlice } from './slice-games-ui.js'
-import { play as playInk2, playJob } from './ink2-games-ui.js'
-import { jobs } from './ink2-jobs.js'
+import * as slice from './src/minigames/slice-games.js'
+import * as ink2 from './src/minigames/ink2-games.js'
+import { play as playSlice } from './src/minigames/slice-games-ui.js'
+import { play as playInk2, playJob } from './src/minigames/ink2-games-ui.js'
+import { jobs } from './src/quests/ink2-jobs.js'
 
 const q = new URLSearchParams(location.search)
 const id = q.get('mg')

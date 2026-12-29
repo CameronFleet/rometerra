@@ -7,7 +7,7 @@ import { tonsor, thunder } from './beasts.js'
 import { buckle, chariot, colours, garland, gate, leather, rail, repaint, ribbon, white } from './cast.js'
 import { bucket } from './scenes.js'
 import { ending, memory } from './horse.js'
-import { journey } from '../../roads.js'
+import { journey } from '../../src/map/roads.js'
 import { paths } from './rules.js'
 
 const at = (x, z, yaw) => ({ x, z, ...(yaw !== undefined && { yaw }) })

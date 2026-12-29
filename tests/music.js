@@ -4,7 +4,7 @@ import { once } from 'node:events'
 process.env.PORT = '0'
 const [out, ...parts] = process.argv.slice(2)
 const { webkit, devices } = await import('playwright')
-const { fresh, saveKey } = await import('../game.js')
+const { fresh, saveKey } = await import('../src/game/game.js')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
 const browser = await webkit.launch(), wait = (ms) => new Promise((r) => setTimeout(r, ms))

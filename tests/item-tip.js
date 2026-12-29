@@ -1,3 +1,4 @@
+import { sourcePath } from '../tools/source.js'
 // The panel beside an item, with a real mouse and keyboard in Chrome at laptop size (item-tip.js; its words: item-tip.test.js).
 //   node tests/item-tip.js <pictures folder> [inventory | equipment | shop | hands | scales | 'not docked' | title]
 //       The most important first; one browser, about two minutes.
@@ -7,7 +8,7 @@ process.env.PLAYWRIGHT_BROWSERS_PATH = '0'; process.env.PORT = '0'; process.env.
 const R = new URL('..', import.meta.url).pathname.replace(/\/$/, ''), out = process.argv[2] || '/tmp'
 mkdirSync(out, { recursive: true })
 process.chdir(R)
-const get = (f) => import(R + '/' + f)
+const get = (f) => import(R + '/' + sourcePath(f))
 const { saveKey } = await get('game.js'), { saveFile } = await get('mapsave.js'), saves = await (await get('tests/journal-saves.js')).games(get)
 const { chromium } = await get('node_modules/playwright/index.mjs')
 const server = (await get('server.js')).default

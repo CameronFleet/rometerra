@@ -2,10 +2,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createBout, boutTick, foeOf, man, paceOf, mood, onSand } from '../bout.js'
-import { NETTED, DRAG, FLIGHT } from '../bout-net.js'
-import { isOpen } from '../arena.js'
-import { inShape } from '../foes.js'
+import { createBout, boutTick, foeOf, man, paceOf, mood, onSand } from '../src/arena/bout.js'
+import { NETTED, DRAG, FLIGHT } from '../src/arena/bout-net.js'
+import { isOpen } from '../src/arena/arena.js'
+import { inShape } from '../src/arena/foes.js'
 import { text } from '../quests/text-sand.js'
 import { play, won, many, mash, BLIND } from './bout-sim.js'
 
@@ -155,7 +155,7 @@ test('nobody is hurt before his first red', () => {
 test('his files are served, his words are there, and no clock in the rules', () => {
   const files = readFileSync(new URL('../files.js', import.meta.url), 'utf8')
   for (const f of ['bout-net.js', 'bout-net-view.js']) assert.ok(files.includes("'" + f + "'"))
-  assert.ok(!/Date|performance\.now/.test(readFileSync(new URL('../bout-net.js', import.meta.url), 'utf8')))
+  assert.ok(!/Date|performance\.now/.test(readFileSync(new URL('../src/arena/bout-net.js', import.meta.url), 'utf8')))
   const o = text.opponents.florus
   for (const k of ['manner', 'enter', 'turn', 'beaten', 'victory', 'again']) assert.ok(o[k])
   assert.ok(o.fetch.length && o.caught.length && o.warn.length)

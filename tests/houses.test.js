@@ -3,12 +3,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
 import { known } from './known-faults.js'
-import { homes, bridges, models, covered, homeOf, words } from '../houses.js'
-import { shops } from '../world.js'
-import { toLocal } from '../streetplan.js'
+import { homes, bridges, models, covered, homeOf, words } from '../src/buildings/houses.js'
+import { shops } from '../src/city/world.js'
+import { toLocal } from '../src/city/streetplan.js'
 import { plan, take } from '../models/houses-far.js'
 import { take as takeNear } from '../models/houses-near.js'
-import { room, VERSIONS } from '../town-mesh.js'
+import { room, VERSIONS } from '../src/buildings/town-mesh.js'
 
 // (the lots, words, models and bridges of the smaller city; the bigger one's houses are drawn from its plan, house-kit.js)
 test('every lot of the area has a house, and every house its trade, board and counter', smaller, () => {

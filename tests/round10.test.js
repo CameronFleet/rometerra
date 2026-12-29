@@ -13,14 +13,14 @@ import {
   promotions,
   gather,
   finish,
-} from '../game.js'
-import { mission } from '../chronicle.js'
-import { sites, turf, route, district } from '../world.js'
-import { jobs, accept, deliver, available } from '../jobs.js'
-import { discard, pickup, expire, contents, stackable } from '../satchel.js'
-import { dotColor } from '../map.js'
-import { strike } from '../brawl.js'
-import { equip } from '../kit.js'
+} from '../src/game/game.js'
+import { mission } from '../src/game/chronicle.js'
+import { sites, turf, route, district } from '../src/city/world.js'
+import { jobs, accept, deliver, available } from '../src/quests/jobs.js'
+import { discard, pickup, expire, contents, stackable } from '../src/player/satchel.js'
+import { dotColor } from '../src/map/map.js'
+import { strike } from '../src/arena/brawl.js'
+import { equip } from '../src/player/kit.js'
 import { saveText } from './save-text.js'
 const reload = (s) => restore(saveText(s), null)
 test('a30406d fresh save gains empty ground and errand records, keeping the kit and progress', () => {

@@ -6,11 +6,11 @@ process.env.ROME_MAP = '2'
 const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : /create.*Gradient/.test(k) ? () => ({ addColorStop() {} }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) })
 globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
 const T = await import('three')
-const { city } = await import('../art.js'), { objects, walkable } = await import('../world.js')
-const { on, GATES, within, places } = await import('../kit-bigbaths.js'), { bigWalls } = await import('../kit-view.js')
+const { city } = await import('../art.js'), { objects, walkable } = await import('../src/city/world.js')
+const { on, GATES, within, places } = await import('../src/buildings/kit-bigbaths.js'), { bigWalls } = await import('../src/buildings/kit-view.js')
 const { plan } = await import('../models/kit-bigbaths-far.js'), near = (await import('../models/kit-bigbaths-near.js')).take(), far = (await import('../models/kit-bigbaths-far.js')).take()
-const { room } = await import('../town-mesh.js')
-const { elevation } = await import('../geography.js')
+const { room } = await import('../src/buildings/town-mesh.js')
+const { elevation } = await import('../src/map/geography.js')
 const kit = room(plan)
 kit.fill('far', far.far), kit.fill('mid', near.mid), kit.fill('near', near.near)
 const scene = new T.Scene(), out = city(scene), ids = Object.keys(on)
@@ -84,7 +84,7 @@ test('seen from the street and from the rooms, one of the two is drawn', () => {
   }
 })
 test('the places for people are where nobody can walk, and near ground somebody can', async () => {
-  const { people } = await import('../kit-bigbaths.js')
+  const { people } = await import('../src/buildings/kit-bigbaths.js')
   assert.equal(new Set(people.map((q) => q.id)).size, people.length)
   for (const o of places()) for (const q of people.filter((q) => q.building === o.id)) {
     const c = Math.cos(o.yaw), s = Math.sin(o.yaw), X = o.x + q.x * c + q.z * s, Z = o.z - q.x * s + q.z * c, ax = Math.round(X), az = Math.round(Z)

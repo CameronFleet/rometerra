@@ -1,3 +1,4 @@
+import { sourcePath } from '../tools/source.js'
 // Panels must not be draggable sideways (Cameron, 24 Dec 2026: the Inventory could be pulled 60 px off centre).
 //   node tests/panel-drag.js <pictures folder> [Inventory | Equipment | ... names below | fit]     ROOT=<another build's folder>  W=375 H=553
 //
@@ -18,7 +19,7 @@ const here = new URL('..', import.meta.url).pathname.replace(/\/$/, ''), R = pro
 const width = Number(process.env.W || 393), height = Number(process.env.H || 659)
 mkdirSync(out, { recursive: true })
 process.chdir(R)
-const get = (f) => import(R + '/' + f)
+const get = (f) => import(R + '/' + sourcePath(f, R))
 const { saveKey } = await get('game.js'), { saveFile } = await get('mapsave.js'), saves = await (await import(here + '/tests/journal-saves.js')).games(get)
 const { webkit, devices } = await get('node_modules/playwright/index.mjs')
 const server = (await get('server.js')).default

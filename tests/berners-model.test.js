@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { DOG_BEAT, dogPose, pawPose, tailWag } from '../animation.js'
-import { bernerPoses, bernerTail, tailMount, milkCart, cartLayout } from '../berner-model.js'
+import { DOG_BEAT, dogPose, pawPose, tailWag } from '../src/graphics/animation.js'
+import { bernerPoses, bernerTail, tailMount, milkCart, cartLayout } from '../src/people/berner-model.js'
 
 const dog = bernerPoses()
 const near = [...dog.walk, dog.stand, ...dog.sniff, dog.sit]

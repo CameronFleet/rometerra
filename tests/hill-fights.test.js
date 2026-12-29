@@ -2,12 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { Group } from 'three'
-import { turf } from '../world.js'
-import { elevation } from '../geography.js'
-import { deck } from '../landmarks.js'
-import { slopeAt } from '../stairs.js'
-import { lift } from '../viae.js'
-import { fightMarks } from '../fight-marks.js'
+import { turf } from '../src/city/world.js'
+import { elevation } from '../src/map/geography.js'
+import { deck } from '../src/landmarks/landmarks.js'
+import { slopeAt } from '../src/terrain/stairs.js'
+import { lift } from '../src/map/viae.js'
+import { fightMarks } from '../src/arena/fight-marks.js'
 import { person } from '../art.js'
 import { street } from '../stories/switch.js'
 
@@ -32,7 +32,7 @@ const node = () => ({ append() {}, classList: { add() {}, remove() {}, toggle() 
 globalThis.document ??= { createElement: node, head: node(), body: node(), querySelector: () => null, querySelectorAll: () => [] }
 
 test('fights: whoever is fought, the red and the gold ring are drawn on the ground, on every hill and on the level', () => {
-  const y = +/r\.g\.position\.set\(f\.x, ([\d.]+), f\.z\)/.exec(readFileSync(new URL('../arena-view.js', import.meta.url), 'utf8'))?.[1]
+  const y = +/r\.g\.position\.set\(f\.x, ([\d.]+), f\.z\)/.exec(readFileSync(new URL('../src/arena/arena-view.js', import.meta.url), 'utf8'))?.[1]
   assert.ok(y >= 0 && y < 0.2, 'arena-view.js stands him on the ground and leaves the hill to art.js')
   const { g } = person('porter'), scene = new Group(), marks = fightMarks(scene), wrong = []
   let high = 0, level = 0

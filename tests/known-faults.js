@@ -3,7 +3,7 @@
 // so: take it out. Never add one to make a test pass before somebody has looked at it in the game.
 // (Map 1 has none: there every one of these tests must find nothing.)
 import assert from 'node:assert/strict'
-import { MAP, LIVE } from '../extent.js'
+import { MAP, LIVE } from '../src/map/extent.js'
 
 const FAULTS = {
   'street-in-river': {

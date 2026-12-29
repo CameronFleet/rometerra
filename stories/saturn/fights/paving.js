@@ -1,9 +1,9 @@
 import * as T from 'three'
-import { paintTele, teleProgress, dropTele } from '../../../boss.js'
+import { paintTele, teleProgress, dropTele } from '../../../src/arena/boss.js'
 import { actor, batches, free, group } from '../props.js'
-import { inShape } from '../../../foes.js'
+import { inShape } from '../../../src/arena/foes.js'
 import { far } from '../../../models/great-far.js'
-import { unpack } from '../../../landmark-view.js'
+import { unpack } from '../../../src/landmarks/landmark-view.js'
 
 function purse(p) {
   const bag = group(p.joints[2],0,-0.33,0)

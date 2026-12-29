@@ -2,12 +2,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
-import { walkable, sites, zones, objects } from '../world.js'
-import { arena } from '../boss-data.js'
-import { clearings } from '../clearings.js'
-import { shrines } from '../compita.js'
-import { fresh, restore } from '../game.js'
-import { PLAN } from '../city-plan.js'
+import { walkable, sites, zones, objects } from '../src/city/world.js'
+import { arena } from '../src/arena/boss-data.js'
+import { clearings } from '../src/city/clearings.js'
+import { shrines } from '../src/city/compita.js'
+import { fresh, restore } from '../src/game/game.js'
+import { PLAN } from '../src/city/city-plan.js'
 function flood() {
   const seen = new Set(['0,12'])
   let edge = [[0, 12]]
@@ -22,9 +22,9 @@ function flood() {
   }
   return seen
 }
-for (const f of ['marks', 'quest-places', 'small-gardens']) await import(`../${f}.js`) // (what stands there before the yards, and blocks its own ground)
+for (const f of ['src/city/marks', 'src/quests/quest-places', 'src/terrain/small-gardens']) await import(`../${f}.js`) // (what stands there before the yards, and blocks its own ground)
 const before = flood()
-const { yards, yardCells, paths } = await import('../yards.js')
+const { yards, yardCells, paths } = await import('../src/buildings/yards.js')
 test('nowhere is cut off by a yard', () => {
   const after = flood()
   const lost = [...before].filter((k) => !after.has(k) && !yardCells.has(k))
@@ -54,7 +54,7 @@ test('a save parked on any yard loads whole, moved a step or two', smaller, () =
 })
 // 26 Dec 2026: the stalls and sheds drawn like the street's own.
 test('a stall stands at a street by houses; what took the place of the others closes no new ground', { skip: !PLAN }, async () => {
-  const { streetLines, wasStall } = await import('../world.js'), { emptied } = await import('../yards.js')
+  const { streetLines, wasStall } = await import('../src/city/world.js'), { emptied } = await import('../src/buildings/yards.js')
   const stalls = yards.filter((y) => y.kind === 'stall')
   assert.ok(stalls.length > 150)
   for (const y of stalls) assert.ok(streetLines.nearestPoint(y.x, y.z, 40).d <= 5, y.x + ',' + y.z)
@@ -62,7 +62,7 @@ test('a stall stands at a street by houses; what took the place of the others cl
   for (const y of [...emptied, ...yards.filter((q) => q.instead && !q.solid)]) assert.ok(wasStall(Math.round(y.x), Math.round(y.z)) && walkable(Math.round(y.x), Math.round(y.z)), y.x + ',' + y.z)
 })
 test('every model is whole, keeps to its ground and stays small; its distant version is a few faces', async () => {
-  const { VARIANTS, model } = await import('../yards-models.js')
+  const { VARIANTS, model } = await import('../src/buildings/yards-models.js')
   for (const [kind, list] of Object.entries(VARIANTS)) for (const v of list) {
     const near = model(kind, v).apart, far = model(kind, v, true).apart
     assert.ok(near.idx.length / 3 < 950 && far.idx.length / 3 < 25, kind + ' ' + v)

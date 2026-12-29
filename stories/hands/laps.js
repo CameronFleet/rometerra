@@ -1,6 +1,6 @@
 import { Object3D } from 'three'
 import { person,V } from '../parts/props.js'
-import { part as place } from '../../chariot.js'
+import { part as place } from '../../src/racing/chariot.js'
 import { bending } from './bend.js'
 import { tonsor } from './beasts.js'
 import { memory,mood,temper } from './horse.js'

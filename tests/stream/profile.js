@@ -4,7 +4,7 @@
 import { once } from 'node:events'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
-const { fresh, saveKey } = await import('../../game.js'), { webkit, devices } = await import('playwright'), server = (await import('../../server.js')).default
+const { fresh, saveKey } = await import('../../src/game/game.js'), { webkit, devices } = await import('playwright'), server = (await import('../../server.js')).default
 if (!server.listening) await once(server, 'listening')
 const wrap = (src, head) => {
   const from = src.indexOf(head), to = src.indexOf(head.startsWith('  ') ? '\n  }\n' : '\n}\n', from), lines = src.slice(from, to).split('\n')

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { paintTele, dropTele, teleProgress } from '../../../boss.js'
+import { paintTele, dropTele, teleProgress } from '../../../src/arena/boss.js'
 import { actor, group, part, tag, sack, bowl, tie, gold, oak, red, ink, rope } from '../kit.js'
 
 const pulse=(t,ms)=>t>=0 && t<ms ? Math.sin(Math.PI*t/ms) : 0

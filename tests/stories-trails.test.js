@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh, task, options, finish, restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
-import { taleStep, progressTale } from '../stories.js'
+import { fresh, task, options, finish, restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
+import { taleStep, progressTale } from '../src/quests/stories.js'
 import { bind, credits } from '../stories/old.js'
 import { registerStory, follow, act } from '../stories/engine.js'
-import { dignitas } from '../quests.js'
+import { dignitas } from '../src/quests/quests.js'
 import { reed } from './fixtures/stories/dummies.js'
 
 const trails = { main: ['ask', 'baker', 'queue', 'lights', 'weight', 'cargo', 'ledger'],

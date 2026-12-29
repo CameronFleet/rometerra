@@ -1,4 +1,5 @@
 // Is today's city exactly an older build's? Every place, cell and height, compared: node tools/same-city.mjs [commit]
+import { sourcePath } from './source.js'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -10,7 +11,7 @@ const names=['geography','world','landmarks','yards','quest-places','compita','c
 const js=(v)=>JSON.stringify(v,(k,x)=>x instanceof Set?[...x]:x instanceof Map?[...x]:ArrayBuffer.isView(x)?undefined:typeof x==='number'&&!Number.isFinite(x)?String(x):x)
 let bad=0
 const A={},B={}
-for(const n of [...names]){if(!existsSync(join(dir,n+'.js'))){names.splice(names.indexOf(n),1);console.log('(that build has no '+n+')');continue}A[n]=await import(join(dir,n+'.js'));B[n]=await import(join(root,n+'.js'))}
+for(const n of [...names]){if(!existsSync(join(dir,sourcePath(n+'.js', dir)))){names.splice(names.indexOf(n),1);console.log('(that build has no '+n+')');continue}A[n]=await import(join(dir,sourcePath(n+'.js', dir)));B[n]=await import(join(root,sourcePath(n+'.js')))}
 for(const n of names)for(const k of Object.keys(A[n])){if(typeof A[n][k]==='function')continue;let a,b;try{a=js(A[n][k]);b=js(B[n][k])}catch{continue}; if(a!==b){bad++;let i=0;while(a&&b&&a[i]===b[i])i++;console.log('DIFF',n,k,a?.slice(i-40,i+60),'||',b?.slice(i-40,i+60))}}
 const ca=A.geography.contour,cb=B.geography.contour;let d=0;for(let i=0;i<ca.length;i++)if(ca[i]!==cb[i])d++
 console.log('heights',ca.length,cb.length,'different',d)

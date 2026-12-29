@@ -68,7 +68,7 @@ let walk = 0
 // TOUCH=1: a new journey by touch alone: the story card, the street, a fight, a stair up and down, the joystick, a person
 // and a shop's door. Only the camera is turned by the test.
 if (process.env.TOUCH) {
-  const { stairs } = await import('../../stairs.js'), { turf, nodes, sites } = await import('../../world.js'), { homes } = await import('../../houses.js')
+  const { stairs } = await import('../../src/terrain/stairs.js'), { turf, nodes, sites } = await import('../../src/city/world.js'), { homes } = await import('../../src/buildings/houses.js')
   const at = () => page.evaluate(() => [romeTest.p.x, romeTest.p.z]), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), shot = (n) => process.env.OUT && page.screenshot({ path: `${process.env.OUT}/touch-${n}.jpg`, type: 'jpeg', quality: 80 })
   const shutCards = async () => { let n = 0; for (; n < 12; n++) { const b = page.locator('#questCard:not([hidden]) button:visible, section button.primary:visible, #nextLine:visible').first(); if (!(await b.isVisible().catch(() => false))) break; await b.tap(); await wait(500) } return n }
   await shot('fresh')
@@ -117,7 +117,7 @@ if (process.env.TOUCH) {
   check('up and down a stair by taps', up && down, `${taps} taps, ${dead} did nothing`)
   // A fight. The First Day has none before its fourth lesson, so this is a player past it: his own save, and a new page.
   walk = far(start, [low.x, low.z])
-  const { fresh } = await import('../../game.js'), past = Object.assign(fresh(), { x: 14, z: 12, tips: 255, graduate: true, stick: true, calendar: 7, denarii: 500 })
+  const { fresh } = await import('../../src/game/game.js'), past = Object.assign(fresh(), { x: 14, z: 12, tips: 255, graduate: true, stick: true, calendar: 7, denarii: 500 })
   delete past.intro
   await page.goto(site + '/blank')
   await page.evaluate((t) => localStorage.setItem('rometerra-test/rometerra-test-build', t), JSON.stringify(past))
@@ -152,7 +152,7 @@ if (process.env.TOUCH) {
     check('the joystick moves him', far(await at(), was) > 2, far(await at(), was).toFixed(1) + ' m')
   } else console.log('---- no joystick on the screen (it is a setting)')
 } else if (process.env.LONG) {
-  const { stairs } = await import('../../stairs.js'), up = stairs.find((o) => o.key === 'steps-arx').segs, top = up.at(-1), ends = [[up[0].x, up[0].z], [top.x + top.dx * top.l, top.z + top.dz * top.l]]
+  const { stairs } = await import('../../src/terrain/stairs.js'), up = stairs.find((o) => o.key === 'steps-arx').segs, top = up.at(-1), ends = [[up[0].x, up[0].z], [top.x + top.dx * top.l, top.z + top.dz * top.l]]
   await page.locator('#questCard button').first().tap().catch(() => {})
   const a = await walkTo([ends[0], ends[1], [-425, -400], [-425, -429]], 12, 100000)
   if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/long-pantheon.png' })

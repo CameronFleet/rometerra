@@ -2,7 +2,7 @@
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
-import { fresh, saveKey } from '../game.js'
+import { fresh, saveKey } from '../src/game/game.js'
 process.env.PORT = '0'
 const { default: server } = await import('../server.js')
 if (!server.listening) await once(server, 'listening')

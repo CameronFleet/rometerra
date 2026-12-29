@@ -1,17 +1,17 @@
 // rome.home({ x, z, name }): the way home for somebody who came through a door from elsewhere (index.html, main.js, way-home.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { source } from '../tools/source.js'
 import { Group } from 'three'
 const ctx = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => (k === 'measureText' ? { width: 9 } : /Gradient/.test(k) ? { addColorStop() {} } : /ImageData/.test(k) ? { data: new Uint8ClampedArray(4 * (a.at(-2) || 1) * (a.at(-1) || 1)) } : undefined)), set: (o, k, v) => ((o[k] = v), true) })
 const canvas = (more) => ({ width: 0, height: 0, dataset: {}, getContext() { return (this.c ||= Object.assign(ctx(), { canvas: this })) }, ...more })
 const calm = new Set()
 globalThis.document = { createElement: () => canvas(), body: { classList: { contains: (k) => calm.has(k) } } }
 globalThis.Path2D ??= class { constructor() { return ctx() } }
-const { wayHome, homeAt, glowing, GLOW, OVER } = await import('../way-home.js')
-const { mapExtras, catalogue, draw, mapTarget } = await import('../map.js')
-const { bounds, elevation } = await import('../geography.js'), { fresh } = await import('../game.js')
-const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+const { wayHome, homeAt, glowing, GLOW, OVER } = await import('../src/map/way-home.js')
+const { mapExtras, catalogue, draw, mapTarget } = await import('../src/map/map.js')
+const { bounds, elevation } = await import('../src/map/geography.js'), { fresh } = await import('../src/game/game.js')
+const read = (f) => source(f).toString()
 const page = read('index.html'), main = read('main.js')
 
 const A = { x: -88.41, z: -161.35, name: 'Back to the Threejsverse' }, B = { x: 120, z: 40, name: 'Another arch' }
@@ -119,7 +119,7 @@ test('calls before the city stands wait for it, in their order; the file is only
   assert.deepEqual(none.got, { loads: 0, set: [] })
 })
 test('the gate opens and shuts at the call itself, and he is brought out of it on the city’s side', async () => {
-  const gate = await import('../home-gate.js'), { walkable, nearest } = await import('../world.js'), here = { x: gate.homeGate.x, z: gate.homeGate.z }
+  const gate = await import('../src/city/home-gate.js'), { walkable, nearest } = await import('../src/city/world.js'), here = { x: gate.homeGate.x, z: gate.homeGate.z }
   for (const early of [false, true]) {
     const { rome, start } = parts(), p = { ...gate.without(2, 9) }, shown = [], path = []
     let stops = 0
@@ -142,7 +142,7 @@ test('the gate opens and shuts at the call itself, and he is brought out of it o
   }
 })
 test('over the gate it lies before the wall, clear of the opening, and is there from afar and from right below', async () => {
-  const { homeGate, D, within } = await import('../home-gate.js'), { root, home, p } = stage(), there = { x: homeGate.x + 1, z: homeGate.z - 1 }
+  const { homeGate, D, within } = await import('../src/city/home-gate.js'), { root, home, p } = stage(), there = { x: homeGate.x + 1, z: homeGate.z - 1 }
   home.set(A)
   home.set(there)
   assert.equal(root.children.length, 1)

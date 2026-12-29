@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { venues } from '../world.js'
-import { fresh, saveKey } from '../game.js'
+import { venues } from '../src/city/world.js'
+import { fresh, saveKey } from '../src/game/game.js'
 import { mkdir } from 'node:fs/promises'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'

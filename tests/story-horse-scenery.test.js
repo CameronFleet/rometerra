@@ -14,10 +14,10 @@ globalThis.location = { hostname:'localhost',search:'?map='+(process.env.ROME_MA
 const T = await import('three')
 const { city:build } = await import('../art.js'), town = new T.Scene()
 build(town)
-const { yards } = await import('../yards.js'), { elevation } = await import('../geography.js')
+const { yards } = await import('../src/buildings/yards.js'), { elevation } = await import('../src/map/geography.js')
 const { story,places } = await import('../stories/horse/story.js'), { rehearse } = await import('../stories/parts/rehearse.js')
 const { neighbourhood } = await import('../stories/parts/sight.js')
-const { walkable } = await import('../world.js')
+const { walkable } = await import('../src/city/world.js')
 // HORSE_AT='bay:-144,194;path:-395,-168' tries places somewhere else.
 for (const row of (process.env.HORSE_AT || '').split(';').filter(Boolean)) { const [k,p] = row.split(':'), [x,z] = p.split(',').map(Number); Object.assign(places[k],{ x,z }) }
 const { recommended } = await import('./fixtures/stories/parts/bout.js')

@@ -15,7 +15,7 @@ import { bake } from './kit/kit.js'
 import { bench, lamp, P } from './kit/parts.js'
 import insula from './models/insula.js'
 import { pieces as trades } from './trades.mjs'
-import { SHADE, GLOW, SWAY, VERSIONS } from '../../town-mesh.js'
+import { SHADE, GLOW, SWAY, VERSIONS } from '../../src/buildings/town-mesh.js'
 const only = process.env.ONLY?.split(','),
   root = new URL('../../', import.meta.url).pathname
 const LEVEL = { far: 0, mid: 1, near: 2 }

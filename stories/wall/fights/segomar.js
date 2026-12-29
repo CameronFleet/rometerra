@@ -1,7 +1,7 @@
 import { effect } from '../effect.js'
-import { man, createBout, boutSend, boutTick, foeOf, paceOf, onSand } from '../../../bout.js'
-import { STRIDE, calm, isOpen } from '../../../arena.js'
-import { inShape } from '../../../foes.js'
+import { man, createBout, boutSend, boutTick, foeOf, paceOf, onSand } from '../../../src/arena/bout.js'
+import { STRIDE, calm, isOpen } from '../../../src/arena/arena.js'
+import { inShape } from '../../../src/arena/foes.js'
 
 const sets = [
   ['longchop','greatsweep'],

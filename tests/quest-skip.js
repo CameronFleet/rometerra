@@ -1,3 +1,4 @@
+import { sourcePath } from '../tools/source.js'
 // Settings > Testing by real taps: any quest from any save, a step finished, the game put back.
 //   ROME_MAP=2 node tests/quest-skip.js <pictures folder> [new | bout | others | side | laptop | store ...]     ROOT=<another build's folder>
 import { once } from 'node:events'
@@ -7,7 +8,7 @@ const R = process.env.ROOT || new URL('..', import.meta.url).pathname.replace(/\
 const [out = '/tmp', ...parts] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
 process.chdir(R)
-const get = (f) => import(R + '/' + f)
+const get = (f) => import(R + '/' + sourcePath(f, R))
 const { fresh, saveKey } = await get('game.js'), { xpFor } = await get('xp.js'), { saveFile } = await get('mapsave.js'), { sites } = await get('world.js'), { places } = await get('registry.js'), { quests } = await get('quests/index.js'), { regions } = await get('regions.js')
 const { webkit, devices } = await get('node_modules/playwright/index.mjs')
 const server = (await get('server.js')).default

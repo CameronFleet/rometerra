@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { person } from '../art.js'
-import { animate, strikePose } from '../animation.js'
-import { TYPES, baseKit, dressAs, undress, typeOf } from '../gladiator-kit.js'
+import { animate, strikePose } from '../src/graphics/animation.js'
+import { TYPES, baseKit, dressAs, undress, typeOf } from '../src/arena/gladiator-kit.js'
 
 const cost = (a) => { let draws = 0, tris = 0; a.g.traverseVisible((m) => m.isMesh && (draws++, (tris += (m.geometry.index || m.geometry.attributes.position).count / 3))); return [draws, tris] }
 const shapes = (a) => { const l = []; a.g.traverse((m) => m.isMesh && l.push(m, m.geometry, m.visible)); return l }

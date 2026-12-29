@@ -4,8 +4,8 @@
 //   OUT=dir (pictures)
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
-import { fresh, saveKey } from '../game.js'
-import { shops } from '../world.js'
+import { fresh, saveKey } from '../src/game/game.js'
+import { shops } from '../src/city/world.js'
 import { boot, wait, sizes, benign } from './m1-helpers.js'
 const out = process.env.OUT
 if (out) await mkdir(out, { recursive: true })

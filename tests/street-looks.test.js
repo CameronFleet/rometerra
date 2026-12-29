@@ -1,10 +1,11 @@
+import { sourcePath } from '../tools/source.js'
 // Who looks like what in the stories played in the real city: every look named by a street script exists where looks are defined
 // (folk-cast.js, folk-roles.js), nobody has the face of somebody else who matters, and a man fights as he stood there before.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
 await import('../art.js')
-const { DESIGNS, ROLES } = await import('../folk.js'), { sites } = await import('../world.js')
+const { DESIGNS, ROLES } = await import('../src/people/folk.js'), { sites } = await import('../src/city/world.js')
 const { street } = await import('../stories/switch.js'), { playable } = await import('../stories/old.js')
 const stories = (await playable(street)).filter((s) => s.street).map((s) => [s.id, s.street])
 
@@ -60,7 +61,7 @@ test('what he carries and his size go with him into the fight', async () => {
     q.wear(fig) // (on the figure arena-view.js draws, which has no move of its own)
     assert.ok(parts(fig.g) > before, id + ', ' + f.name)
   }
-  const { readFileSync } = await import('node:fs'), read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+  const { readFileSync } = await import('node:fs'), read = (f) => readFileSync(new URL('../' + sourcePath(f), import.meta.url), 'utf8')
   assert.match(read('stories/street.js'), /dress\(fig, i\)/)
   assert.match(read('arena-view.js'), /opts\.dress\?\.\(r, e\.i\)/)
 })

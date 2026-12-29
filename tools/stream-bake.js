@@ -4,7 +4,7 @@ import { bakedFor } from './baked-for.js'
 import { mkdir, writeFile, rm } from 'node:fs/promises'
 import { open, done } from '../tests/stream/lib.js'
 const MIN = Number(process.env.MIN || 48) * 1024, SMALL = Number(process.env.SMALL || 2.6)
-const g = await open({ begin: false, extra: process.env.ROME_MAP === '2' ? '&map=2' : '' }) // (opens a browser: run it through heavy.sh)
+const g = await open({ software: process.env.ROME_SOFTWARE === '1', begin: false, extra: process.env.ROME_MAP === '2' ? '&map=2' : '' }) // (opens a browser: run it through heavy.sh)
 const list = await g.page.evaluate(([MIN, SMALL]) => {
   const uses = new Map(), out = []
   __t.view.scene.traverse((o) => o.geometry && uses.set(o.geometry, (uses.get(o.geometry) || 0) + 1))
