@@ -4,9 +4,15 @@ A browser RPG set in a reimagined ancient Rome, built with JavaScript and Three.
 
 It’s January 49 BC. Caesar has crossed the Rubicon and two rival gangs are collecting tolls in the streets. As Lucius, a courier, you have a list of households to warn. Take the long way through the city and you can investigate a grain shortage, train in the arena or join a chariot race.
 
-[Player guide](PLAYING.md) · [Code map](docs/CODE-MAP.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[Explore the Rometerra catalogue](https://cameronfleet.github.io/rometerra/) · [Player guide](PLAYING.md) · [Code map](docs/CODE-MAP.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
 <img src="screenshots/opening-title.png" width="30%" alt="Rome at the start of the campaign"> <img src="screenshots/phone-hit.png" width="30%" alt="A street encounter"> <img src="screenshots/phone-caldarium.png" width="30%" alt="The hot room of a Roman bathhouse">
+
+## Explore the city
+
+[Browse the catalogue on GitHub Pages](https://cameronfleet.github.io/rometerra/) to inspect 3D models, meet the people of Rome and search animations, quests and places. Try searching for the Colosseum to see how it was built.
+
+The catalogue is also available on [Tiro](https://tirothepa.com/scratch/rometerra/). GitHub Pages serves the static files from the [gh-pages branch](https://github.com/CameronFleet/rometerra/tree/gh-pages).
 
 ## Play locally
 
