@@ -1,5 +1,7 @@
 # Rometerra
 
+[![Tests](https://github.com/CameronFleet/rometerra/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/CameronFleet/rometerra/actions/workflows/tests.yml)
+
 <p align="center">
   <a href="https://vibetropolis.com/?play&amp;at=-62,187,1.5708"><img src="docs/vibetropolis.svg" width="320" alt="Vibetropolis"></a><br>
   <strong><a href="https://vibetropolis.com/?play&amp;at=-62,187,1.5708">Play Rometerra in Vibetropolis →</a></strong><br>
@@ -61,7 +63,20 @@ Repeat the generation step when the city plan or building geometry changes. Serv
 | Controls and rendering | [main/](main/), [view/](view/) and [art/](art/) |
 | Streets and landmarks | [Street tools](tools/street/) and [landmark tools](tools/landmarks/) |
 
-Run `npm test` for the automated suite. The [code map](docs/CODE-MAP.md) explains generated files and how to trace a line to its source. [Development notes](DEVELOPMENT.md) cover additional playtests.
+The [code map](docs/CODE-MAP.md) explains generated files and how to trace a line to its source. [Development notes](DEVELOPMENT.md) cover additional playtests.
+
+## Tests
+
+[GitHub Actions](https://github.com/CameronFleet/rometerra/actions/workflows/tests.yml) runs **Game tests** on every pull request and push to `main`. The badge above shows the latest result on `main`.
+
+To reproduce the check locally, use Node.js 26 and a full Git checkout. Save compatibility tests load older releases from Git history. If you cloned with `--depth`, run `git fetch --unshallow` first.
+
+```sh
+npm ci
+npm test
+```
+
+The suite checks the current city map and reruns the older map’s tests with `ROME_MAP=1`. Browser playtests and checks that require locally generated city files are separate. See [Development notes](DEVELOPMENT.md) and [Build a static site](#build-a-static-site).
 
 ## Contributing
 
