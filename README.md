@@ -1,5 +1,11 @@
 # Rometerra catalogue
 
+<p align="center">
+  <a href="https://vibetropolis.com/?play&amp;at=-62,187,1.5708"><img src="https://raw.githubusercontent.com/CameronFleet/rometerra/main/docs/vibetropolis.svg" width="320" alt="Vibetropolis"></a><br>
+  <strong><a href="https://vibetropolis.com/?play&amp;at=-62,187,1.5708">Play Rometerra in Vibetropolis →</a></strong><br>
+  You’ll arrive facing the tower at 9 Main Thread St. Walk straight through the arch to enter Rome.
+</p>
+
 [Explore the 3D catalogue](https://cameronfleet.github.io/rometerra/) · [Game source and setup](https://github.com/CameronFleet/rometerra#play-locally) · [Player guide](https://github.com/CameronFleet/rometerra/blob/main/PLAYING.md)
 
 It’s January 49 BC. Caesar has crossed the Rubicon, and two rival gangs are collecting tolls in the streets of Rome. You’re Lucius, a courier with a list of households to warn. Take a detour and you might uncover a grain shortage, train in the arena or join a chariot race.
