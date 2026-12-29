@@ -1,0 +1,1 @@
+export default {"plan":"3.4.2-palatine","file":"city-map-3.4.2-palatine-095ef75e.jpg","width":2800,"height":2235,"toPixel":[0.7988587731811697,0,1405.9914407988588,0,0.7988230316585005,1154.245859456291]}

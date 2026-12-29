@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="theme-color" content="#201a18" />
+    <title>Rometerra catalogue</title>
+    <link rel="stylesheet" href="catalog.css?v=923d02d5" />
+  </head>
+  <body>
+    <header>
+      <a id="home" href="#">Rometerra</a>
+      <input id="find" type="search" placeholder="Search everything" aria-label="Search everything" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+    </header>
+    <main id="page" tabindex="-1"><p class="quiet">Opening the catalogue…</p></main>
+    <nav id="tabs" aria-label="Parts of the catalogue"></nav>
+    <dialog id="map" aria-labelledby="mapname">
+      <div class="top"><h2 id="mapname">Map</h2><button id="mapshut" type="button">Close</button></div>
+      <canvas id="chart" tabindex="0" role="application" aria-label="Map. Drag to move it, pinch to zoom."></canvas>
+      <div class="hands"><button id="out" type="button" aria-label="Zoom out">−</button><button id="in" type="button" aria-label="Zoom in">+</button><p id="mapsay" role="status"></p></div>
+    </dialog>
+    <script type="module" src="catalog.js?v=923d02d5"></script>
+  </body>
+</html>
