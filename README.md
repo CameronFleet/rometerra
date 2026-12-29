@@ -69,14 +69,16 @@ The [code map](docs/CODE-MAP.md) explains generated files and how to trace a lin
 
 [GitHub Actions](https://github.com/CameronFleet/rometerra/actions/workflows/tests.yml) runs **Game tests** on every pull request and push to `main`. The badge above shows the latest result on `main`.
 
-To reproduce the check locally, use Node.js 26 and a full Git checkout. Save compatibility tests load older releases from Git history. If you cloned with `--depth`, run `git fetch --unshallow` first.
+To run all checks locally, use Node.js 26 and a full Git checkout. Save compatibility tests load older releases from Git history. If you cloned with `--depth`, run `git fetch --unshallow` first.
 
 ```sh
 npm ci
+npm run webkit
+ROME_MAP=2 node tools/stream-bake.js
 npm test
 ```
 
-The suite checks the current city map and reruns the older map’s tests with `ROME_MAP=1`. Browser playtests and checks that require locally generated city files are separate. See [Development notes](DEVELOPMENT.md) and [Build a static site](#build-a-static-site).
+CI splits the main suite across six Linux runners. A separate job checks the older map with `ROME_MAP=1`. The macOS job generates the city in WebKit and tests the production build. Once you have [generated the city](#build-a-static-site) locally, you can reuse it for `npm test` until the plan or geometry changes. Additional [browser playtests](DEVELOPMENT.md) are optional.
 
 ## Contributing
 
