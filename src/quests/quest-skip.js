@@ -174,6 +174,19 @@ const when = (at) => new Date(at).toLocaleString('en-GB', { day: 'numeric', mont
 export const since = (at, now = Date.now()) => (new Date(at).toDateString() === new Date(now).toDateString() ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : when(at))
 // ctx: { s, p, key, btn, m1, placeOf, stepHint, busy, stop, refresh, save, saved, hud, close, look, back }
 export function questSkip(ctx) {
+  // Sandboxed players can save through their host but cannot keep our separate
+  // recovery copies. Leave Settings usable and never offer a destructive skip.
+  let store, session
+  try {
+    store = globalThis.localStorage
+    session = globalThis.sessionStorage
+  } catch {
+    // Opaque origins throw SecurityError when reading either property.
+  }
+  if (!store || !session) return {
+    panel: () => '<p>Quest testing needs browser storage for a backup and is unavailable here.</p>',
+    act() {},
+  }
   const { s, p, key, btn, m1 } = ctx
   let said = '',
     asking = '' // which question stands: 'back 0', 'back 1' (places) or 'fresh'. The first tap changes nothing yet. (Keep playing comes to lie under the finger, so a double tap is harmless.)
@@ -188,7 +201,7 @@ export function questSkip(ctx) {
   }
   const question = (words, yes, k) => '<div class="skipCopy" role="status"><b>' + words + '</b><div class="actions">' + btn('Keep playing', 'qskip no') + btn(yes, 'qskip ' + k, true) + '</div></div>'
   function html() {
-    const all = copies(localStorage, key)
+    const all = copies(store, key)
     let out = '<p>Start any quest here, or skip through it. Your game is copied first, so you can put it back.</p>'
     for (const copy of all) {
       const k = 'back ' + places.indexOf(copy.place)
@@ -242,21 +255,21 @@ export function questSkip(ctx) {
     if (asking || k === 'no') return show()
     if (k === 'backYes') {
       const place = places[id],
-        copy = place && copyOf(localStorage, key, place)
-      if (copy && !ctx.back(copy.raw, () => dropCopy(localStorage, key, place))) show('There’s no room to put it back. Nothing was changed.')
+        copy = place && copyOf(store, key, place)
+      if (copy && !ctx.back(copy.raw, () => dropCopy(store, key, place))) show('There’s no room to put it back. Nothing was changed.')
       return
     }
     const none = 'There’s no room for a copy of your game, so nothing was changed.'
     if (k === 'freshYes') {
       if (ctx.busy()) return show('Finish or leave the fight first.')
-      if (!ctx.saved() || !keepForFresh(localStorage, key)) return show(none)
-      forgetPlayer(localStorage, sessionStorage, s)
+      if (!ctx.saved() || !keepForFresh(store, key)) return show(none)
+      forgetPlayer(store, session, s)
       ctx.stop()
       return ctx.fresh()
     }
     if (!registry[id]) return
     if (ctx.busy()) return show('Finish or leave the fight first.')
-    if (!ctx.saved() || !keepCopy(localStorage, key)) return show(none)
+    if (!ctx.saved() || !keepCopy(store, key)) return show(none)
     ctx.stop()
     if (k === 'start') startQuest(s, id)
     else if (k === 'step') finishStep(s, id)

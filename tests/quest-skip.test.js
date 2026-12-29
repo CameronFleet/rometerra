@@ -12,7 +12,7 @@ import { great } from '../src/landmarks/great.js'
 import { level } from '../src/player/xp.js'
 import { isTracked } from '../src/quests/quest-pill.js'
 import { regionOf } from '../src/map/regions.js'
-import { inOrder, startQuest, finishStep, finishQuest, beside, copyOf, keepCopy, dropCopy, copyKey, since, freshKey, copies, keepForFresh, replaced, onceOnly, forgetPlayer, phoneThings, begun } from '../src/quests/quest-skip.js'
+import { questSkip, inOrder, startQuest, finishStep, finishQuest, beside, copyOf, keepCopy, dropCopy, copyKey, since, freshKey, copies, keepForFresh, replaced, onceOnly, forgetPlayer, phoneThings, begun } from '../src/quests/quest-skip.js'
 
 const all = Object.keys(quests)
 const past = () => {
@@ -188,4 +188,21 @@ test('a fresh start forgets what a new player is shown, and keeps what belongs t
   const root = new URL('..', import.meta.url)
   for (const f of [...readdirSync(root), ...readdirSync(new URL('src/', root), { recursive: true }).map(f => 'src/' + f)].filter((f) => f.endsWith('.js') && !f.startsWith('build')))
     for (const [, k] of readFileSync(new URL(f, root), 'utf8').matchAll(/'((?:rometerra[.-]|via-sacra-)[a-z-]+)'/g)) assert.ok(known.includes(k) || /^via-sacra-1/.test(k), f + ': ' + k)
+})
+
+test('Settings remains available when a sandbox denies storage and no skip can change the save', (t) => {
+  const prior = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  t.after(() => {
+    if (prior) Object.defineProperty(globalThis, 'localStorage', prior)
+    else delete globalThis.localStorage
+  })
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() { throw new DOMException('Sandboxed', 'SecurityError') },
+  })
+  const skip = questSkip({ saved() { assert.fail('must not mutate the save') } })
+  assert.match(skip.panel(), /unavailable/)
+  assert.doesNotMatch(skip.panel(), /button/)
+  skip.act('freshYes')
+  skip.act('done', 'prologue')
 })
