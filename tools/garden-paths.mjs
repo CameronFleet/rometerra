@@ -2,7 +2,7 @@
 // Again whenever a gate, a lot or a street moves. A path keeps clear of houses, doors, lots, stairs, and of every place where somebody stands; it goes round a steep slope if it can.
 import { writeFile } from 'node:fs/promises'
 process.env.ROME_MAP = '2'
-const { greats, without, within } = await import('../great.js'), W = await import('../world.js'), { elevation } = await import('../geography.js'), { PLAN } = await import('../city-plan.js'), { toLocal } = await import('../streetplan.js'), { nearStair } = await import('../stairs.js')
+const { greats, without, within } = await import('../src/landmarks/great.js'), W = await import('../src/city/world.js'), { elevation } = await import('../src/map/geography.js'), { PLAN } = await import('../src/city/city-plan.js'), { toLocal } = await import('../src/city/streetplan.js'), { nearStair } = await import('../src/terrain/stairs.js')
 const HALF = 1.2, REACH = 170, out = {}, places = Object.values(W.sites).filter((q) => q.type !== 'land'), doors = W.shops.map((o) => [o.x + (o.d / 2 + 1) * Math.sin(o.yaw || 0), o.z + (o.d / 2 + 1) * Math.cos(o.yaw || 0)])
 const street = (x, z) => { const s = W.streetLines.nearestPoint(x, z, 3); return !!s && s.d < 0 }
 for (const o of greats.filter((q) => q.kit)) {

@@ -1,7 +1,7 @@
 import { CylinderGeometry, SphereGeometry } from 'three'
 import { along } from '../parts/along.js'
 import { distance, group, free, shape } from '../parts/props.js'
-import { journey } from '../../roads.js'
+import { journey } from '../../src/map/roads.js'
 import { places } from './story.js'
 import { actions, roads } from './rules.js'
 import { night, colours, sole } from './set.js'

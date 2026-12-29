@@ -13,9 +13,9 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { boot, harness, wait, sizes } from './m1-helpers.js'
-import { saveKey } from '../game.js'
+import { saveKey } from '../src/game/game.js'
 import { quests as reg } from '../quests/index.js'
-import { prereqs } from '../dev-tools.js'
+import { prereqs } from '../src/game/dev-tools.js'
 
 const OUT = process.env.OUT || homedir() + '/tiro/assets/rome-game/questlog'
 mkdirSync(OUT, { recursive: true })

@@ -2,11 +2,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { fresh, restore, replaceSave, finish } from '../game.js'
-import { newJourney, advanceLesson, lessons } from '../tutorial.js'
-import { isTracked, untrack, retrack, choosesQuest, pillState, pillClock, plainHint, OPEN_MS, ON } from '../quest-pill.js'
-import { keepClear, stack } from '../fight-marks.js'
-import * as Q from '../quests.js'
+import { fresh, restore, replaceSave, finish } from '../src/game/game.js'
+import { newJourney, advanceLesson, lessons } from '../src/game/tutorial.js'
+import { isTracked, untrack, retrack, choosesQuest, pillState, pillClock, plainHint, OPEN_MS, ON } from '../src/quests/quest-pill.js'
+import { keepClear, stack } from '../src/arena/fight-marks.js'
+import * as Q from '../src/quests/quests.js'
 import '../quests/index.js'
 
 const again = (s) => restore(JSON.stringify(s), null)
@@ -171,12 +171,12 @@ test('the slim line of every story in the street has room for its name, how far,
 })
 
 test('where there is nothing to do on the spot the line has no empty button; only Stop, while he walks, may stand there all the same', () => {
-  const css = readFileSync(new URL('../quests.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = readFileSync(new URL('../styles/quests.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   const shows = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => /display:(?!\s*none)/.test(body)).flatMap(([, who]) => who.split(',').map((q) => q.trim())).filter((q) => /^\S*\s*#trail\S* #advance/.test(q))
   assert.ok(shows.length >= 3, shows.join(' | '))
   for (const q of shows) assert.ok(q.startsWith('.moving ') || q.includes('#advance:not([hidden])'), q)
 })
 test('the fights bring in every helper of fight-marks.js that they call', async () => {
-  const code = readFileSync(new URL('../arena-view.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''), brought = /import \{([^}]*)\} from '\.\/fight-marks\.js'/.exec(code)[1].split(',').map((q) => q.trim())
-  for (const name of Object.keys(await import('../fight-marks.js'))) if (new RegExp('(?<![.\\w])' + name + '\\(').test(code)) assert.ok(brought.includes(name), name)
+  const code = readFileSync(new URL('../src/arena/arena-view.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''), brought = /import \{([^}]*)\} from '\.\/fight-marks\.js'/.exec(code)[1].split(',').map((q) => q.trim())
+  for (const name of Object.keys(await import('../src/arena/fight-marks.js'))) if (new RegExp('(?<![.\\w])' + name + '\\(').test(code)) assert.ok(brought.includes(name), name)
 })

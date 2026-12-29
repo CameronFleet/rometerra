@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 test('on a stair, near a stair: by squares as by asking every stretch', () => {
   const out = execFileSync(process.execPath, ['--input-type=module', '-e', `
-    const { stairs, onStair, nearStair } = await import('./stairs.js')
+    const { stairs, onStair, nearStair } = await import('./src/terrain/stairs.js')
     const all = (x, z, more) => { let best = null; for (const o of stairs) for (const q of o.segs) {
       const t = (x - q.x) * q.dx + (z - q.z) * q.dz; if (t < -o.half || t > q.l + o.half) continue
       const at = Math.max(0, Math.min(q.l, t)), off = Math.hypot(x - q.x - at * q.dx, z - q.z - at * q.dz)

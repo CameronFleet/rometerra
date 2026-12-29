@@ -1,14 +1,14 @@
 // The city, the arena and the shortcuts must know a story that has replaced a quest.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cityMood } from '../city-mood.js'
-import { fresh } from '../game.js'
-import { fulfilled } from '../quests.js'
-import * as Q from '../quests.js'
+import { cityMood } from '../src/city/city-mood.js'
+import { fresh } from '../src/game/game.js'
+import { fulfilled } from '../src/quests/quests.js'
+import * as Q from '../src/quests/quests.js'
 import { quests } from '../quests/index.js'
 import { bind } from '../stories/old.js'
-import * as SC from '../shortcuts.js'
-import { sliceIds, sliceOver } from '../quests-view.js'
+import * as SC from '../src/map/shortcuts.js'
+import { sliceIds, sliceOver } from '../src/quests/quests-view.js'
 
 const slots = (id, done) => ({ stories: { v: 1, paid: {}, slots: { [id]: { token: 3, data: done ? { done: true } : {}, check: null } } } })
 

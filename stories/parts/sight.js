@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { elevation } from '../../geography.js'
+import { elevation } from '../../src/map/geography.js'
 
 // The town is one draw call for thousands of houses. Its geometry alone
 // has no street positions. Read the nearby instances with their own matrices

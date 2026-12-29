@@ -2,16 +2,16 @@ import './old-stage.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { fresh,restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
+import { fresh,restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
 import { runtime } from '../stories/runtime.js'
 import { registerStories,begin,current,checkpoint,follow,skip } from '../stories/engine.js'
 import { story,places,actions } from '../stories/wall/story.js'
 import { mount } from '../stories/wall/world.js'
 import { bind } from '../stories/old.js'
 import { legacy } from '../stories/wall/convert.js'
-import { safeSpot } from '../arena.js'
-import '../quests.js'
+import { safeSpot } from '../src/arena/arena.js'
+import '../src/quests/quests.js'
 import { encounter } from '../stories/wall/fights/segomar.js'
 const specs=registerStories([story])
 bind(specs[0],story.wages,{wall:true})
@@ -263,8 +263,8 @@ test('the school lens stays inside the yard and the gate lens inside the posts',
 })
 
 import { readFileSync } from 'node:fs'
-import { man,createBout,giveUp,boutTick,foeOf } from '../bout.js'
-import { shapesOf,isOpen } from '../arena.js'
+import { man,createBout,giveUp,boutTick,foeOf } from '../src/arena/bout.js'
+import { shapesOf,isOpen } from '../src/arena/arena.js'
 test('sign in letters, then support either rail and see the chosen names',async()=>{
   const sign=await visit(setup('sign'))
   sign.talk()

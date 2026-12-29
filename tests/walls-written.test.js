@@ -1,10 +1,10 @@
 // The hills' walls written down (walls-written.js) are those that are worked out.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { atOnce } from '../turns.js'
-import { wallSteps } from '../hill-kit.js'
-import { WALLS, packWalls, readWalls } from '../walls-written.js'
-import { PLAN } from '../city-plan.js'
+import { atOnce } from '../src/streaming/turns.js'
+import { wallSteps } from '../src/buildings/hill-kit.js'
+import { WALLS, packWalls, readWalls } from '../src/city/walls-written.js'
+import { PLAN } from '../src/city/city-plan.js'
 const WHITE = [0xffffff, 0xffffff, 0xffffff]
 test('written down and read back, every wall is where it was, to a fifth of a millimetre', { skip: !PLAN }, () => {
   assert.equal(WALLS, null) // (only build.js fills it in)

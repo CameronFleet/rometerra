@@ -4,8 +4,8 @@ import * as T from 'three'
 import {
   sides, soldierGeometry, marchLegs, shieldGeometry, shieldPoses, pilumGeometry,
   targetGeometry, soldierRig, centurionRig, optioRig, drillKit,
-} from '../legion-models.js'
-import { animate, strikePose, gesturePose, throwPilumPose, shieldPose } from '../animation.js'
+} from '../src/arena/legion-models.js'
+import { animate, strikePose, gesturePose, throwPilumPose, shieldPose } from '../src/graphics/animation.js'
 
 const close = (x, y, eps = 1e-6) => assert.ok(Math.abs(x - y) < eps, x + ' differs from ' + y)
 const box = g => new T.Box3().setFromBufferAttribute(g.attributes.position)

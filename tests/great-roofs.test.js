@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { great: greats, roofsBetween, without } = await import('../great.js')
+const { great: greats, roofsBetween, without } = await import('../src/landmarks/great.js')
 
 const look = (o, [u, v], [eu, ev], up) => {
   const a = without(o, u, v), b = without(o, eu, ev), base = o.base

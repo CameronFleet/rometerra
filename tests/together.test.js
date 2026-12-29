@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { onlySeen } from '../thrift.js'
+import { onlySeen } from '../src/game/thrift.js'
 import { person, inOne, still } from '../art.js'
 import { readFileSync } from 'node:fs'
 
@@ -56,7 +56,7 @@ test('what is put away is placed again when it is shown, wherever its parents ha
 })
 
 test('something that comes into a building after it has faded once fades with it, and the picture goes on', async () => {
-  const { fadeGroup } = await import('../thrift.js')
+  const { fadeGroup } = await import('../src/game/thrift.js')
   const T = await import('three'), house = new T.Group(), mesh = () => new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial()), twin = (m) => { const t = new T.Mesh(m.geometry, new T.MeshBasicMaterial()); t.userData.depthTwin = true; m.add(t); return t }
   const wall = mesh(), late = mesh(), keeper = mesh(), shared = late.material
   keeper.userData.person = true
@@ -76,7 +76,7 @@ test('something that comes into a building after it has faded once fades with it
 })
 
 test('someone in a building on a hill stays on its floor when the building has faded: the hill is not added twice', async () => {
-  const { fadeGroup } = await import('../thrift.js'), { rigid } = (await import('../art.js')).kit
+  const { fadeGroup } = await import('../src/game/thrift.js'), { rigid } = (await import('../art.js')).kit
   const house = new T.Group(), him = new T.Mesh(new T.BoxGeometry(), rigid)
   assert.ok(rigid.defines.RIGID_BODY)
   house.add(him)

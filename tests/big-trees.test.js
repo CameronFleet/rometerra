@@ -9,14 +9,14 @@ if (process.env.BIG_CITY) {
   const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : /create.*Gradient/.test(k) ? () => ({ addColorStop() {} }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) })
   globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
   globalThis.location = { search: '?stream=1', href: 'http://x/?stream=1' }
-  const T = await import('three'), art = await import('../art.js'), { planted } = await import('../plants.js'), seen = []
+  const T = await import('three'), art = await import('../art.js'), { planted } = await import('../src/terrain/plants.js'), seen = []
   planted.push = (...a) => (seen.push(...a), Array.prototype.push.apply(planted, a))
   art.city(new T.Scene())
   delete planted.push
-  const { RESERVED, PLOTS, TO_GATES, FRONTS, inFront, beforeFight, FIGHTS, bigTrees } = await import('../big-trees.js'), { PLAN } = await import('../city-plan.js'), { viae } = await import('../viae.js')
-  const { sites, streetLines, shops, opens, walkable } = await import('../world.js'), { water, onFlags, elevation, decks, bounds, aqueducts } = await import('../geography.js'), { stairs } = await import('../stairs.js')
-  const { listPlaces } = await import('../tools/check-places.mjs'), { toLocal } = await import('../streetplan.js'), { spots, greatAt, greats, without } = await import('../great.js'), { small } = await import('../small-gardens.js')
-  const { courses } = await import('../courses.js'), { paths } = await import('../yards.js'), { hides } = await import('../hill-kit.js')
+  const { RESERVED, PLOTS, TO_GATES, FRONTS, inFront, beforeFight, FIGHTS, bigTrees } = await import('../src/terrain/big-trees.js'), { PLAN } = await import('../src/city/city-plan.js'), { viae } = await import('../src/map/viae.js')
+  const { sites, streetLines, shops, opens, walkable } = await import('../src/city/world.js'), { water, onFlags, elevation, decks, bounds, aqueducts } = await import('../src/map/geography.js'), { stairs } = await import('../src/terrain/stairs.js')
+  const { listPlaces } = await import('../tools/check-places.mjs'), { toLocal } = await import('../src/city/streetplan.js'), { spots, greatAt, greats, without } = await import('../src/landmarks/great.js'), { small } = await import('../src/terrain/small-gardens.js')
+  const { courses } = await import('../src/player/courses.js'), { paths } = await import('../src/buildings/yards.js'), { hides } = await import('../src/buildings/hill-kit.js')
   const open = () => { let n = 0; for (let x = Math.ceil(bounds[0]); x < bounds[1]; x += 2) for (let z = Math.ceil(bounds[2]); z < bounds[3]; z += 2) if (walkable(x, z)) n++; return n }, ground = open()
   // (Its own trees: the pines, big now, and the cypresses it adds, come after all that the makers planted.)
   planted.length = 0
@@ -73,10 +73,10 @@ test('no big tree stands in a way, at a place, on a kept lot, in water or in Cic
 test('it is sent to the page, and draws nothing new', async () => {
   assert.ok(publicFiles.has('big-trees.js'))
   const { plan } = await import('../models/hills-far.js')
-  for (const [, k] of readFileSync(new URL('../big-trees.js', import.meta.url), 'utf8').matchAll(/\b((?:pine|cypress)(?:A|B|Slim))\b/g)) assert.ok(plan[k], k)
+  for (const [, k] of readFileSync(new URL('../src/terrain/big-trees.js', import.meta.url), 'utf8').matchAll(/\b((?:pine|cypress)(?:A|B|Slim))\b/g)) assert.ok(plan[k], k)
 })
 test('a crown close to the lens melts, comes back later than it went, and is whole again after a jump', async () => {
-  const { calm } = await import('../hill-view.js')
+  const { calm } = await import('../src/buildings/hill-view.js')
   const pine = () => ({ x: 0, z: 0, faded: false, entry: {}, solo: [{ material: { opacity: 1 } }], big: { low: 10, top: 13, wide: 5 } }), at = (x, y = 11) => ({ x, y, z: 0 })
   // As view.js does it: what is asked for fades in a sixth of a second to 0.3.
   const run = (o, eye, n, dt = 1 / 60) => { const left = []; for (let i = 0; i < n; i++) { calm(o, eye, dt); const k = o.entry.sight?.on ? 0.3 : 1; if (o.entry.sight && !o.close) o.entry.sight.on = false; const g = o.entry.ghost ?? 1; o.entry.ghost = g + Math.sign(k - g) * Math.min(Math.abs(k - g), dt * 4.5); o.faded = o.entry.ghost < 0.999; left.push(o.left) } return left }

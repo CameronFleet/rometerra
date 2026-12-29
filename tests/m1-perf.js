@@ -12,8 +12,8 @@ import { guideOff } from './guide-off.js'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { once } from 'node:events'
-import { fresh, saveKey } from '../game.js'
-import { nearest } from '../world.js'
+import { fresh, saveKey } from '../src/game/game.js'
+import { nearest } from '../src/city/world.js'
 import { frameTimer, measure, lemuresBot, wait } from './m1-helpers.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
@@ -25,7 +25,7 @@ const label = process.env.LABEL || 'after'
 const ms = Number(process.env.MS || 4000)
 await mkdir(out, { recursive: true })
 const url = 'http://127.0.0.1:' + server.address().port
-const m1 = existsSync(new URL('../quests-view.js', import.meta.url))
+const m1 = existsSync(new URL('../src/quests/quests-view.js', import.meta.url))
 const errors = []
 const done = (ids) => Object.fromEntries(ids.map((id) => [id, { at: 20, done: true }]))
 const base = (x, z, more = {}) => ({ ...fresh(), track: 'orders', tips: 255, ...nearest({ x, z }), ...more })

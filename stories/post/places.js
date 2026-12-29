@@ -1,9 +1,9 @@
 // Lazy map adapter. The city can override any anchor with a surveyed floor
 // or interior. A preview uses the same destinations on local display floors.
 import * as T from 'three'
-import { sites, venues, nearest } from '../../world.js'
-import { moved } from '../../places-2.js'
-import { QUAYS } from '../../barge.js'
+import { sites, venues, nearest } from '../../src/city/world.js'
+import { moved } from '../../src/map/places-2.js'
+import { QUAYS } from '../../src/ostia/barge.js'
 
 export const places = {
   forum: sites.flavia, rostra: sites.rostra, basilica: venues.aemilia,

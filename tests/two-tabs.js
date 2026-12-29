@@ -8,12 +8,12 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { types } from '../files.js'
-import { fresh, saveKey as K } from '../game.js'
-import { saveFile } from '../mapsave.js'
-import { nearest, sites } from '../world.js'
-import { places } from '../registry.js'
+import { fresh, saveKey as K } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
+import { nearest, sites } from '../src/city/world.js'
+import { places } from '../src/game/registry.js'
 import { quests } from '../quests/index.js'
-import { stepPlace } from '../quests.js'
+import { stepPlace } from '../src/quests/quests.js'
 
 const here = new URL('../dist/', import.meta.url).pathname, old = process.env.OLD, shots = process.argv[2]
 if (shots) mkdirSync(shots, { recursive: true })

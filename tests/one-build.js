@@ -86,9 +86,9 @@ const errors = []
 console.log('Caddy ' + execFileSync(CADDY, ['version'], { encoding: 'utf8' }).trim() + (PLAIN ? ', the server settings as they are today' : ', the new server settings') + '; builds ' + JSON.stringify(builds))
 const KEY = 'via-sacra-1'
 process.env.ROME_MAP = '1'
-const { fresh } = await import('../game.js')
-const regions = await import('../regions.js'), packSave = regions.packRegions || regions.packSave
-const { savable } = await import('../savespot.js')
+const { fresh } = await import('../src/game/game.js')
+const regions = await import('../src/map/regions.js'), packSave = regions.packRegions || regions.packSave
+const { savable } = await import('../src/player/savespot.js')
 const SAVE = JSON.stringify(savable(packSave({ ...fresh(), gold: 55, serial: 1, played: 10, track: 'orders', tips: 255, x: 150, z: -60, ground: [{ id: 1, k: 'coin', n: 2, x: 152, z: -61, at: 5 }] }, null)))
 // One phone: its own store and cache, kept from page to page.
 async function phone(init) {

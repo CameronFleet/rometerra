@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process'
 const node = (code) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, ROME_MAP: '2' }, cwd: new URL('..', import.meta.url), encoding: 'utf8', maxBuffer: 1e8 }))
 test('under every edge that hangs over lower ground there is a base, down into the ground', () => {
   const { bare, steep } = node(`
-    const { objects } = await import('./world.js'), { elevation } = await import('./geography.js'), { basesOf } = await import('./level-base.js')
+    const { objects } = await import('./src/city/world.js'), { elevation } = await import('./src/map/geography.js'), { basesOf } = await import('./src/terrain/level-base.js')
     const bare = [], steep = []
     for (const o of objects.filter((o) => o.style && !o.landmark)) {
       const list = basesOf(o, elevation), top = elevation(o.x, o.z), c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0)
@@ -27,7 +27,7 @@ test('under every edge that hangs over lower ground there is a base, down into t
   console.log(steep.sort((a, b) => b[1] - a[1]).map((q) => q.join(' ')).join(', '))
 })
 test('their walls are set by the ground under their middle', () => {
-  const art = readFileSync(new URL('../art.js', import.meta.url), 'utf8'), land = readFileSync(new URL('../landscape.js', import.meta.url), 'utf8')
+  const art = readFileSync(new URL('../art.js', import.meta.url), 'utf8'), land = readFileSync(new URL('../src/terrain/landscape.js', import.meta.url), 'utf8')
   assert.match(art, /batch\(g, 0, 0, 0, PLAN \? levelled : material\)/)
   assert.match(art, /levelled\.defines=\{[^}]*LEVEL_BODY:1/)
   assert.match(land, /#ifdef LEVEL_BODY\\nvec2 ownPlace=survey\.xz;survey\.xz=modelMatrix\[3\]\.xz;/)
@@ -42,7 +42,7 @@ test('a building that fades keeps standing level', async () => {
 })
 test('where a cliff stands before a base, the base lies behind all its folds', () => {
   const { behind, before } = node(`
-    const { objects } = await import('./world.js'), { elevation } = await import('./geography.js'), { basesOf } = await import('./level-base.js'), { rockBefore } = await import('./hill-kit.js')
+    const { objects } = await import('./src/city/world.js'), { elevation } = await import('./src/map/geography.js'), { basesOf } = await import('./src/terrain/level-base.js'), { rockBefore } = await import('./src/buildings/hill-kit.js')
     const list = objects.filter((o) => o.style && !o.landmark).flatMap((o) => basesOf(o, elevation, rockBefore)), at = (q) => rockBefore((q.x + q.X) / 2, (q.z + q.Z) / 2, q.nx, q.nz)
     process.stdout.write(JSON.stringify({ behind: list.filter((q) => at(q) !== null).length, before: list.filter((q) => at(q) !== null && q.deep + at(q) < 6).length })); process.exit()`)
   assert.ok(behind > 100)

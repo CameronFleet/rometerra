@@ -3,8 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { story,places } from '../stories/feud/story.js'
-import { journey } from '../roads.js'
-import { walkable } from '../world.js'
+import { journey } from '../src/map/roads.js'
+import { walkable } from '../src/city/world.js'
 
 test('every place is open ground, and the city has a road from each to the next',()=>{
   let from = places.flavia, short = 0
@@ -26,7 +26,7 @@ test('every place is open ground, and the city has a road from each to the next'
   assert.ok(short<150)
 })
 test('the stage grounds hang together: cart and fights have level paving',async()=>{
-  const { elevation } = await import('../geography.js'), { deck } = await import('../landmarks.js')
+  const { elevation } = await import('../src/map/geography.js'), { deck } = await import('../src/landmarks/landmarks.js')
   const high = (x,z)=>elevation(x,z)+deck(x,z)
   for (const k of ['rostra','island','market','street']) for (let i=0;i<32;i++) for (const r of [2,4,6]) {
     const x = Math.round(places[k].x+r*Math.sin(i*Math.PI/16)), z = Math.round(places[k].z+r*Math.cos(i*Math.PI/16))

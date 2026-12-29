@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arena, bounty } from '../boss-data.js'
-import { walkable, route, sites } from '../world.js'
-import { district } from '../geography.js'
-import { fresh, restore } from '../game.js'
-import { equip, totals } from '../kit.js'
+import { arena, bounty } from '../src/arena/boss-data.js'
+import { walkable, route, sites } from '../src/city/world.js'
+import { district } from '../src/map/geography.js'
+import { fresh, restore } from '../src/game/game.js'
+import { equip, totals } from '../src/player/kit.js'
 test('Cacus has a clear arena and the fire pit connects to the Ara Maxima', () => {
   assert.equal(district(arena.x, arena.z), 'Aventinus')
   for (let x = -16; x <= 16; x++) for (let z = -16; z <= 16; z++) assert.ok(walkable(arena.x + x, arena.z + z))
@@ -33,10 +33,10 @@ test('personal seeds always pay and rare kit survives a v2 round trip', () => {
 // ---- Round 14: one citizen can wake Cacus; offline he runs in the browser (boss-data.js localCacus).
 import { readFileSync, existsSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { cacus, vitality, localCacus } from '../boss-data.js'
-import { inShape } from '../foes.js'
-import { strike } from '../brawl.js'
-import { KINDS } from '../foes.js'
+import { cacus, vitality, localCacus } from '../src/arena/boss-data.js'
+import { inShape } from '../src/arena/foes.js'
+import { strike } from '../src/arena/brawl.js'
+import { KINDS } from '../src/arena/foes.js'
 const serverCopy = homedir() + '/little-stalling-server/server/rome-mp/cacus.json'
 test('the server copy of Cacus matches boss-data.js (re-export with tools/export-boss.js)', { skip: !existsSync(serverCopy) }, () => {
   assert.deepEqual(JSON.parse(readFileSync(serverCopy, 'utf8')), JSON.parse(JSON.stringify(cacus)))

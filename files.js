@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { flights } from './flyovers.js'
+import { flights } from './src/audio/flyovers.js'
 export const narration = flights
   .flatMap((f) => [f.audio, f.audio.replace('.mp3', '.m4a')])
   .filter((k) => existsSync(new URL(k, import.meta.url)))

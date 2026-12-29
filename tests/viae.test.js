@@ -2,16 +2,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { known } from './known-faults.js'
-import { city } from '../extent.js'
+import { city } from '../src/map/extent.js'
 import { smaller } from './old-map.js'
-import { viae, named, FACTS, factKey, SERVIAN_GATE, CLASSES, viaAt, lift, locate, milestones, crossings, boards, HEIGHT, byKey } from '../viae.js'
-import { network, traffic, CAPS, KINDS, density, mix, curfew, governor, trafficHour, KEEP } from '../traffic.js'
-import { walkable, nearest, route } from '../world.js'
-import { roadNames } from '../geography.js'
-import { journey } from '../roads.js'
-import { streetStep, cleanViae } from '../viacard.js'
-import { fresh, restore } from '../game.js'
-import { catalogue, filters, streetLabels } from '../map.js'
+import { viae, named, FACTS, factKey, SERVIAN_GATE, CLASSES, viaAt, lift, locate, milestones, crossings, boards, HEIGHT, byKey } from '../src/map/viae.js'
+import { network, traffic, CAPS, KINDS, density, mix, curfew, governor, trafficHour, KEEP } from '../src/city/traffic.js'
+import { walkable, nearest, route } from '../src/city/world.js'
+import { roadNames } from '../src/map/geography.js'
+import { journey } from '../src/map/roads.js'
+import { streetStep, cleanViae } from '../src/map/viacard.js'
+import { fresh, restore } from '../src/game/game.js'
+import { catalogue, filters, streetLabels } from '../src/map/map.js'
 
 const open = (x, z) => walkable(Math.round(x), Math.round(z))
 const seeded = (seed) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
@@ -328,8 +328,8 @@ test('oncoming carts pass without touching; on a one-file roadway one waits and 
 })
 
 test('gates: every arch is named for the Servian gate its road left by in 49 BC, not the Aurelian name', async () => {
-  const { gateNames, gateLabels, SERVIAN_GATES } = await import('../geography.js')
-  const { directory } = await import('../map.js')
+  const { gateNames, gateLabels, SERVIAN_GATES } = await import('../src/map/geography.js')
+  const { directory } = await import('../src/map/map.js')
   const servianNames = ['Capena', 'Collina', 'Esquilina', 'Viminalis', 'Quirinalis', 'Salutaris', 'Sanqualis', 'Fontinalis', 'Ratumena', 'Carmentalis', 'Triumphalis', 'Flumentana', 'Trigemina', 'Raudusculana', 'Naevia', 'Lavernalis', 'Caelimontana', 'Querquetulana', 'Minucia', 'Navalis']
   assert.equal(gateLabels.length, gateNames.length)
   for (const n of gateNames) assert.ok(servianNames.some((s) => SERVIAN_GATES[n][0] === 'Porta ' + s), n)

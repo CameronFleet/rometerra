@@ -2,7 +2,7 @@
 // node tests/roads-shots.js <outdir>   (BASE=https://rometerra.tirothepa.com for the live site)
 import { mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
-import { fresh, saveKey } from '../game.js'
+import { fresh, saveKey } from '../src/game/game.js'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
 let url = process.env.BASE,

@@ -1,8 +1,8 @@
 // The race grounds and small arenas: long stands and round ends from one set of parts, and each place adds what it is known by.
 // What is known and what is guessed: sources/kit-arenas.md. The closed ground is the old one's (kit-arenas.js), so nothing solid
 // leaves the stands, the strip in the middle and the few spots by the ways in.
-import { RING, OUT, COLUMNS, FOUNTAIN } from '../../../ludus.js'
-import { OFF } from '../../../kit-arenas.js'
+import { RING, OUT, COLUMNS, FOUNTAIN } from '../../../src/arena/ludus.js'
+import { OFF } from '../../../src/buildings/kit-arenas.js'
 import { P, dim, pi, sack, hull, rope, fleck } from '../kit/parts.js'
 import { figure, trophy, letters, flatLetters, moneyTable, ox, beak, lyingLion } from '../kit/forum.js'
 const tau = 2 * pi, both = [-1, 1], range = (n) => Array.from({ length: n }, (_, i) => i), { sin, cos, hypot, max, min, round, floor, atan2 } = Math

@@ -1,11 +1,13 @@
-// Where the game's own files lie. Two things are kept apart from the rest: the models and data that tools write (models/), and the
+// Where the game's own files lie. Gameplay modules live in src/<feature>/ and styles in styles/. Also separate are the models and data that tools write (models/), and the
 // three biggest scripts, which are cut into parts by subject (main/, view/, art/; the map of it all is docs/CODE-MAP.md).
 // The finished game knows nothing of this: there every file is whole and has its plain name, byte for byte as before.
 //   node tools/source.js               joins main.js, view.js and art.js anew (build.js, server.js and npm test do it by themselves)
+//   node tools/source.js where game.js     locate a module by its public name
 //   node tools/source.js where main 2740   which part a line of main.js is in
 //   node tools/source.js take main     main.js was changed as a whole (an older branch): puts the changes into its parts
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { join as joinPath } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 const root = new URL('../', import.meta.url), at = (f) => new URL(f, root)
@@ -23,15 +25,39 @@ export function join() {
     if (!existsSync(file) || readFileSync(file, 'utf8') !== text) writeFileSync(file, text)
   }
 }
-const flat = (text) => text.replace(/((?:\.\.?\/)+)models\//g, '$1').replaceAll("'models/' + ", '') // (the second: packed.js)
+// Node imports use source paths. The server and static build share a flat public namespace.
+export const publicName = (path) => path.replace(/^(?:src\/[^/]+|styles|models)\//, '')
+const paths = new Map()
+const features = readdirSync(at('src/'), { withFileTypes: true }).filter(d => d.isDirectory())
+for (const dir of ['styles', ...features.map(d => 'src/' + d.name)]) {
+  for (const file of readdirSync(at(dir + '/'))) {
+    if (!/\.(js|css)$/.test(file)) continue
+    if (paths.has(file) || existsSync(at(file)) || existsSync(at('models/' + file))) throw Error('Duplicate public filename: ' + file)
+    paths.set(file, dir + '/' + file)
+  }
+}
+function flat(text, moved = false) {
+  // A module in src/<feature>/ loses two directory levels in the browser.
+  if (moved) text = text
+    .replace(/new URL\('\.\.\/\.\.\/(?:models\/)?' \+ /g, 'new URL(')
+    .replace(/new URL\('\.\.\/\.\.\/(?!models\/|styles\/)/g, "new URL('")
+    .replace(/(\b(?:from\s*|import\s*(?:\(\s*)?|new URL\(\s*)['"`])\.\.\/(?:\.\.\/|[\w-]+\/)/g, '$1./')
+  return text.replace(/((?:\.\.?\/)+)(?:src\/[\w-]+|styles|models)\//g, '$1')
+}
+// Comparison tools may also open older checkouts with scripts at the root.
+export function sourcePath(file, checkout) {
+  const path = paths.get(file)
+  if (!path) return file
+  return !checkout || existsSync(joinPath(checkout, path)) ? path : file
+}
 // A file as the finished game has it. file: its plain name there.
 export function source(file) {
   const name = file.replace(/\.js$/, '')
   if (PARTED.includes(name)) return Buffer.from(flat(joined(name).toString()))
   if (existsSync(at('models/' + file))) return readFileSync(at('models/' + file))
-  const bytes = readFileSync(at(file))
+  const bytes = readFileSync(at(sourcePath(file)))
   if (!/\.(js|html)$/.test(file) || file.startsWith('node_modules/')) return bytes
-  const text = bytes.toString(), out = flat(text)
+  const text = bytes.toString(), out = flat(text, paths.has(file))
   return out === text ? bytes : Buffer.from(out)
 }
 function where(name, line) {
@@ -70,7 +96,7 @@ function take(name) {
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , what, name, line] = process.argv
-  if (what === 'where') console.log(where(name.replace(/\.js$/, ''), +line))
+  if (what === 'where') console.log(line ? where(name.replace(/\.js$/, ''), +line) : sourcePath(name))
   else if (what === 'take') take(name.replace(/\.js$/, ''))
   else join(), console.log('joined ' + PARTED.map((n) => n + '.js').join(', '))
 }

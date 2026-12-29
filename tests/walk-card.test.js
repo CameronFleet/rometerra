@@ -1,8 +1,8 @@
 // The quest card in the street while he walks to a place picked on the map.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { pickedPlace, walkCard, walkHtml, walkRange } from '../walk-card.js'
+import { source } from '../tools/source.js'
+import { pickedPlace, walkCard, walkHtml, walkRange } from '../src/ui/walk-card.js'
 const pantheon = { key: 'site:pantheon', name: 'Pantheon', x: -100, z: -300 }, flavia = { x: 5, z: 4, name: 'Flavia' }
 test('what is picked: a place, open ground, or the quest itself', () => {
   assert.deepEqual(pickedPlace(pantheon, flavia), { x: -100, z: -300, name: 'Pantheon' })
@@ -31,8 +31,8 @@ test('the words', () => {
   assert.equal(walkRange(210.4), '210 m')
 })
 test('main.js: a button marks, a tap on the street walks; and nothing says Go', async () => {
-  const read = (f) => readFile(new URL('../' + f, import.meta.url), 'utf8'), main = await read('main.js')
+  const read = (f) => source(f).toString(), main = read('main.js')
   assert.match(main, /function travel\(dest, key = null\) \{[^}]*?\n  if \(marks\(dest\)\) return\n[^}]*?\n  stop\(\)/)
   assert.ok(!/function stop\(\) \{[^}]*mapWalk/.test(main), 'the stick does not take the mark away')
-  for (const f of ['main.js', 'journal.js', 'errands-view.js', 'map.js', 'index.html']) assert.ok(!/btn\('Go'|>Go<|Take me there|Walk there|\btap Go\b/i.test(await read(f)), f)
+  for (const f of ['main.js', 'journal.js', 'errands-view.js', 'map.js', 'index.html']) assert.ok(!/btn\('Go'|>Go<|Take me there|Walk there|\btap Go\b/i.test(read(f)), f)
 })

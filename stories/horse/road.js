@@ -1,7 +1,7 @@
 import { along } from '../parts/along.js'
 import { box, distance, free, group, person, V } from '../parts/props.js'
-import { journey } from '../../roads.js'
-import { nearest } from '../../world.js'
+import { journey } from '../../src/map/roads.js'
+import { nearest } from '../../src/city/world.js'
 import { acts, frame, mix, part } from './set.js'
 import { arms, at, bay, groom, handAt, oak, paper, print, rope, tomb } from './cast.js'
 

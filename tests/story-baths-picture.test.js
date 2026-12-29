@@ -11,12 +11,12 @@ import { recommended } from './fixtures/stories/parts/bout.js'
 import { rehearse } from '../stories/parts/rehearse.js'
 import { neighbourhood } from '../stories/parts/sight.js'
 import { group,V,person,free } from '../stories/parts/props.js'
-import { deck } from '../landmarks.js'
-import { elevation } from '../geography.js'
-import { bathOrigin,walkable } from '../world.js'
+import { deck } from '../src/landmarks/landmarks.js'
+import { elevation } from '../src/map/geography.js'
+import { bathOrigin,walkable } from '../src/city/world.js'
 import { balneum,kit } from '../art.js'
-import { draw } from '../thermae.js'
-import { unpack } from '../landmark-view.js'
+import { draw } from '../src/minigames/thermae.js'
+import { unpack } from '../src/landmarks/landmark-view.js'
 
 const floor=(x,z)=>elevation(x,z)+deck(x,z)
 const city=new T.Group()

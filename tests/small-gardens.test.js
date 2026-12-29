@@ -2,15 +2,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 process.env.ROME_MAP = '2'
-await import('../yards.js')
-const { walkable, sites, zones, nearest, route, shops } = await import('../world.js')
+await import('../src/buildings/yards.js')
+const { walkable, sites, zones, nearest, route, shops } = await import('../src/city/world.js')
 function flood() {
   const seen = new Set(['0,12']), todo = [[0, 12]]
   while (todo.length) { const [x, z] = todo.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = x + a + ',' + (z + b); if (!seen.has(k) && walkable(x + a, z + b)) seen.add(k), todo.push([x + a, z + b]) } }
   return seen
 }
-const before = flood(), { small, inSmall, smallCells } = await import('../small-gardens.js'), after = flood()
-const { clearings } = await import('../clearings.js'), { shrines } = await import('../compita.js'), { plan } = await import('../models/gardens-far.js'), { fresh, restore } = await import('../game.js'), { saveFile } = await import('../mapsave.js'), { publicFiles } = await import('../files.js')
+const before = flood(), { small, inSmall, smallCells } = await import('../src/terrain/small-gardens.js'), after = flood()
+const { clearings } = await import('../src/city/clearings.js'), { shrines } = await import('../src/city/compita.js'), { plan } = await import('../models/gardens-far.js'), { fresh, restore } = await import('../src/game/game.js'), { saveFile } = await import('../src/map/mapsave.js'), { publicFiles } = await import('../files.js')
 const out = (o, u, v) => ({ x: o.x + u * o.c + v * o.s, z: o.z - u * o.s + v * o.c }), whole = (q) => ({ x: Math.round(q.x), z: Math.round(q.z) })
 test('a few dozen at most, each light', () => {
   assert.ok(small.length >= 20 && small.length <= 36, small.length + '')

@@ -5,8 +5,8 @@ import { recommended, match } from './fixtures/stories/parts/bout.js'
 import * as T from 'three'
 import { fight } from '../stories/parts/fight.js'
 import { ring } from '../stories/ring.js'
-import { safeSpot, shapesOf } from '../arena.js'
-import { inShape } from '../foes.js'
+import { safeSpot, shapesOf } from '../src/arena/arena.js'
+import { inShape } from '../src/arena/foes.js'
 import { goods } from '../stories/store.js'
 
 test('careful player has to dodge and wins at the recommended level', () => {

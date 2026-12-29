@@ -15,8 +15,9 @@ const server = createServer(async (req, res) => {
     const type = types[file.split('.').pop()] || 'application/octet-stream'
     if (file === 'voice-index.js') return res.writeHead(200, { 'Content-Type': types.js }).end(manifest)
     if (file === 'music-list.js') return res.writeHead(200, { 'Content-Type': types.js }).end(songs)
-    if (!publicFiles.has(file) && !devFiles.has(file) && !/^stream-baked\/[\w-]+\.(bin|json)$/.test(file)) throw Error()
-    const data = publicFiles.has(file) ? source(file) : await readFile(root + file)
+    const scriptOrAsset = publicFiles.has(file) || devFiles.has(file)
+    if (!scriptOrAsset && !/^stream-baked\/[\w-]+\.(bin|json)$/.test(file)) throw Error()
+    const data = scriptOrAsset ? source(file) : await readFile(root + file)
     res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' }).end(data)
   } catch {
     res.writeHead(404).end()

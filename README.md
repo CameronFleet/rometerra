@@ -55,7 +55,8 @@ Repeat the generation step when the city plan or building geometry changes. Serv
 
 | To change | Start here |
 | --- | --- |
-| Game rules and progression | [game.js](game.js) and [progression notes](docs/PROGRESSION.md) |
+| Game modules and styles | [Feature folders](src/) and [stylesheets](styles/) |
+| Game rules and progression | [game.js](src/game/game.js) and [progression notes](docs/PROGRESSION.md) |
 | Stories and dialogue | [stories/](stories/) and [quest guide](docs/QUESTS.md) |
 | Controls and rendering | [main/](main/), [view/](view/) and [art/](art/) |
 | Streets and landmarks | [Street tools](tools/street/) and [landmark tools](tools/landmarks/) |

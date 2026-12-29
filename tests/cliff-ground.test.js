@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 test('the bank behind every cliff is rock, the ground before it is not', () => {
   const q = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
-    await import('./world.js')
-    const { cliffAt } = await import('./ground.js'), { walls } = await import('./retaining.js')
+    await import('./src/city/world.js')
+    const { cliffAt } = await import('./src/terrain/ground.js'), { walls } = await import('./src/terrain/retaining.js')
     const at = (s, back) => { const t = s.l / 2; return cliffAt(s.x + s.dx * t + s.dz * back, s.z + s.dz * t - s.dx * back) }
     const all = walls.filter((w) => w.rock).flatMap((w) => w.segs)
     process.stdout.write(JSON.stringify({ all: all.length, bank: all.filter((s) => at(s, 1.5)).length, lawn: cliffAt(1200, 900) })); process.exit()`], { env: { ...process.env, ROME_MAP: '2' }, cwd: new URL('..', import.meta.url), encoding: 'utf8', maxBuffer: 1e8 }))
@@ -16,7 +16,7 @@ test('the bank behind every cliff is rock, the ground before it is not', () => {
 test('no level strip lies over the last rock of a cliff, which falls away to the ground', () => {
   const q = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
     globalThis.document ??= { createElement: () => ({ getContext: () => null, style: {} }) }
-    const { wallThings } = await import('./hill-kit.js'), { banks, things } = wallThings()
+    const { wallThings } = await import('./src/buildings/hill-kit.js'), { banks, things } = wallThings()
     const ends = things.flatMap((o) => o.parts.filter((p) => p.k === 'cliffEnd')), over = []
     for (const b of banks) {
       const x = b.reduce((n, p) => n + p[0], 0) / 4, z = b.reduce((n, p) => n + p[1], 0) / 4

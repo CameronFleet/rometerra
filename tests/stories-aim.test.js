@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { aim } from './fixtures/stories/aim.js'
 import { doorsSave } from './m2-doors-fixture.js'
 import { mount as mountFight } from '../stories/saturn/fights/sparrow.js'
-import { fighter } from '../brawl.js'
+import { fighter } from '../src/arena/brawl.js'
 import { Group } from 'three'
 
 for (const [w, h] of [[390, 844], [1280, 800]]) test('check route at ' + w, t => {

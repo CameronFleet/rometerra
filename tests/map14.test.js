@@ -2,11 +2,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
-import { fresh } from '../game.js'
-import { catalogue, openView, fitScale, lodTier, tierZoom, shown, filters, streetSpan, drillGround, storyStarts } from '../map.js'
-import { walkable, sites } from '../world.js'
-import { trackedExtra } from '../stories.js'
-import { district } from '../geography.js'
+import { fresh } from '../src/game/game.js'
+import { catalogue, openView, fitScale, lodTier, tierZoom, shown, filters, streetSpan, drillGround, storyStarts } from '../src/map/map.js'
+import { walkable, sites } from '../src/city/world.js'
+import { trackedExtra } from '../src/quests/stories.js'
+import { district } from '../src/map/geography.js'
 
 const unproject = (m, w, h) => [m.x - w / 2 / m.scale, m.x + w / 2 / m.scale, m.z - h / 2 / m.scale, m.z + h / 2 / m.scale]
 test('the map opens centred on Lucius at street level, on a phone and on a desktop', () => {

@@ -1,5 +1,5 @@
-import { fighter } from '../../../brawl.js'
-import { vowModifiers } from '../../../vows.js'
+import { fighter } from '../../../src/arena/brawl.js'
+import { vowModifiers } from '../../../src/quests/vows.js'
 import { encounter } from './round.js'
 import { draw } from './draw.js'
 import { gang } from './gang.js'

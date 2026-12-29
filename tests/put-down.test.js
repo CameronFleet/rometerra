@@ -1,7 +1,7 @@
 // Closed for good inside another page's world, Rome's big arrays and canvases go at once; otherwise nothing is touched.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { forGood, ledger, passing, putDown } from '../put-down.js'
+import { forGood, ledger, passing, putDown } from '../src/streaming/put-down.js'
 const T = await import('three')
 test('every array and canvas once, whoever shares it', () => {
   const scene = new T.Scene(), g = new T.BoxGeometry(), mesh = new T.Mesh(g, new T.MeshBasicMaterial()), many = new T.InstancedMesh(g, new T.MeshBasicMaterial(), 5)

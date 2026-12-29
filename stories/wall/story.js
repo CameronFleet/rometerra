@@ -1,6 +1,6 @@
 import * as wages from './wages.js'
-import { sites, nearest, objects } from '../../world.js'
-import { great, without } from '../../great.js'
+import { sites, nearest, objects } from '../../src/city/world.js'
+import { great, without } from '../../src/landmarks/great.js'
 import { convert, legacy } from './convert.js'
 import { street } from '../switch.js'
 import { script } from './street.js'

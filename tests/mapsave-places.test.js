@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Worker } from 'node:worker_threads'
-import { fresh } from '../game.js'
+import { fresh } from '../src/game/game.js'
 const workers = {}
 for (const r of [1, 2])
   for (const o of [1, 2]) {

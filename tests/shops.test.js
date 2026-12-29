@@ -3,14 +3,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
 const IDS = ['eastpress', 'northviminal', 'westkiln', 'eastkilns', 'westdyers', 'eastshields', 'westferry', 'eastrelay', 'eastgranary']
-const living = (await import('../living.js')).living.filter((l) => IDS.includes(l.id)), { ROUTINES, createRoutines, handOf } = await import('../routines.js')
-const { walkable, route, atWorkshop } = await import('../world.js'), { yards, carve, MILL } = await import('../shop-yards.js')
+const living = (await import('../src/activities/living.js')).living.filter((l) => IDS.includes(l.id)), { ROUTINES, createRoutines, handOf } = await import('../src/people/routines.js')
+const { walkable, route, atWorkshop } = await import('../src/city/world.js'), { yards, carve, MILL } = await import('../src/buildings/shop-yards.js')
 const make = (l) => { const w = createRoutines(l.list, { ...l.ground(), reach: l.reach }); for (const q of w.people) q.size *= 0.93; return w }
 const run = (w, secs, each, about, dt = 1 / 20) => { for (let t = 0; t < secs; t += dt) w.step(dt, about?.(t)), each?.(t) }
 const lot = (id) => living.find((l) => l.id === id), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 
 test('the still figures and the moving parts are taken out of the pieces, and little else', async () => {
-  const { plan } = await import('../models/kit-farms-far.js'), near = (await import('../models/kit-farms-near.js')).take(), { room } = await import('../town-mesh.js')
+  const { plan } = await import('../models/kit-farms-far.js'), near = (await import('../models/kit-farms-near.js')).take(), { room } = await import('../src/buildings/town-mesh.js')
   const kit = room(plan)
   kit.fill('mid', near.mid); kit.fill('near', near.near)
   const gone = carve(kit)
@@ -48,7 +48,7 @@ for (const l of living) test('a quarter of an hour: ' + l.id, () => {
   for (const q of w.people) w.hold(q, (k, ...n) => assert.ok(n.every((v) => v === undefined || Number.isFinite(v)), k))
 })
 test('no street event is set up in a yard', async () => {
-  const { eventSpot } = await import('../civic.js')
+  const { eventSpot } = await import('../src/city/civic.js')
   for (const [id, open] of Object.entries(yards)) for (let u = -14; u <= 14; u++) for (let v = -11; v <= 11; v++) if (open(u, v)) assert.ok(!eventSpot({ x: lot(id).x + u, z: lot(id).z + v }), id + ' ' + [u, v])
 })
 test('the mill: hands on the bar, and Lucius takes an end and gives it back', () => {

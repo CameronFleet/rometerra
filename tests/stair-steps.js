@@ -6,8 +6,8 @@ import { resolve } from 'node:path'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
 const out = resolve(process.argv[2])
-const { fresh, saveKey } = await import('../game.js')
-const { stairs, pointOn } = await import('../stairs.js')
+const { fresh, saveKey } = await import('../src/game/game.js')
+const { stairs, pointOn } = await import('../src/terrain/stairs.js')
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
@@ -71,7 +71,7 @@ try {
     }
   }
   // Taps in the streets: the shop he touches, the paving at his feet, open ground further off.
-  const { homes } = await import('../houses.js'), { walkable } = await import('../world.js')
+  const { homes } = await import('../src/buildings/houses.js'), { walkable } = await import('../src/city/world.js')
   for (const h of homes.filter((h) => h.shop && Math.hypot(h.x - 446, h.z + 268) < 120).slice(0, 5)) {
     const c = Math.cos(h.yaw), n = Math.sin(h.yaw), at = [h.x + n * (h.d / 2 + 6), h.z + c * (h.d / 2 + 6)]
     if (!walkable(Math.round(at[0]), Math.round(at[1]))) continue

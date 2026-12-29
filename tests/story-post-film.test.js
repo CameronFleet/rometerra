@@ -9,8 +9,8 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { crc32, deflateSync } from 'node:zlib'
 import { theatre, stageHit } from '../stories/post/stage.js'
 import { preview } from '../stories/post/stage.js'
-import { stepOut } from '../arena.js'
-import { seeded } from '../foes.js'
+import { stepOut } from '../src/arena/arena.js'
+import { seeded } from '../src/arena/foes.js'
 
 const out = new URL('../../shots/', import.meta.url)
 const shots = Boolean(process.env.POST_SHOTS)

@@ -444,12 +444,12 @@ let game = null
 async function loadGame() {
   if (game) return game
   const [g, b, k, j, w, lem] = await Promise.all([
-    import('../game.js'),
-    import('../brawl.js'),
-    import('../kit.js'),
-    import('../jobs.js'),
-    import('../world.js'),
-    import('../lemures-data.js'),
+    import('../src/game/game.js'),
+    import('../src/arena/brawl.js'),
+    import('../src/player/kit.js'),
+    import('../src/quests/jobs.js'),
+    import('../src/city/world.js'),
+    import('../src/arena/lemures-data.js'),
   ])
   game = { fresh: g.fresh, healing: g.healing, fighter: b.fighter, strike: b.strike, drop: k.drop, collect: k.collect, equipment: k.equipment, jobs: j.jobs, turf: w.turf, lem }
   return game

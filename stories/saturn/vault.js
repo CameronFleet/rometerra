@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { buildVaults } from '../../aerarium-view.js'
-import { plan } from '../../aerarium.js'
+import { buildVaults } from '../../src/landmarks/aerarium-view.js'
+import { plan } from '../../src/landmarks/aerarium.js'
 import { group, actor, free, batches } from './props.js'
 
 const V=(...v)=>new T.Vector3(...v)

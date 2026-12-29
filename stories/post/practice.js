@@ -1,5 +1,5 @@
-import { consume, spare, healing } from '../../game.js'
-import { carried, equip } from '../../kit.js'
+import { consume, spare, healing } from '../../src/game/game.js'
+import { carried, equip } from '../../src/player/kit.js'
 
 export function loan(s, id) {
   if (id === 'meal') return s.meal < healing.bread && !spare(s, 'bread')

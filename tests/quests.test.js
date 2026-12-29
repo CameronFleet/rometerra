@@ -2,15 +2,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import * as Q from '../quests.js'
+import * as Q from '../src/quests/quests.js'
 import { series, register } from '../quests/index.js'
 import { quests as exampleList } from '../quests/example.js'
-import { places } from '../registry.js'
-import { sites, residents } from '../world.js'
-import { items, fresh, restore } from '../game.js'
-import { equipment } from '../kit.js'
-import { skills } from '../game.js'
-import { day } from '../calendar.js'
+import { places } from '../src/game/registry.js'
+import { sites, residents } from '../src/city/world.js'
+import { items, fresh, restore } from '../src/game/game.js'
+import { equipment } from '../src/player/kit.js'
+import { skills } from '../src/game/game.js'
+import { day } from '../src/game/calendar.js'
 
 const factIds = new Set(
   readFileSync(new URL('../FACTS.md', import.meta.url), 'utf8')

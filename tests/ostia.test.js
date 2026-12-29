@@ -2,12 +2,12 @@
 // way or on something else, and what the art draws has the size the plan gives it.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { regions, regionWalkable, regionNearest } from '../regions.js'
-import { route } from '../world.js'
-import { CX, STREETS, BUILDINGS, PROPS, SHIPS, PLACES, SOLIDS, FOLK, FENCES, WALL, blocked, shore } from '../ostia.js'
+import { regions, regionWalkable, regionNearest } from '../src/map/regions.js'
+import { route } from '../src/city/world.js'
+import { CX, STREETS, BUILDINGS, PROPS, SHIPS, PLACES, SOLIDS, FOLK, FENCES, WALL, blocked, shore } from '../src/ostia/ostia.js'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { assemble, BAKED } from '../ostia-mesh.js'
+import { assemble, BAKED } from '../src/ostia/ostia-mesh.js'
 import { publicFiles } from '../files.js'
 const { ostia } = regions
 const open = (x, z) => regionWalkable(ostia, Math.round(x), Math.round(z))

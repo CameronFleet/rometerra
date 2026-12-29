@@ -1,7 +1,7 @@
 // Test-side adapter. The seeded decision pauses are from the lane's check.mjs.
 // They wait for a real viewport tap and never send an arena command.
 import {doorsSave} from '../../tests/m2-doors-fixture.js'
-import {xpFor} from '../../xp.js'
+import {xpFor} from '../../src/player/xp.js'
 
 function seed({x,z}) {
   const save=doorsSave({x,z,motion:'auto'})

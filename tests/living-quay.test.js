@@ -2,10 +2,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const lots = (await import('../living.js')).living.filter((l) => ['emporium', 'moneta'].includes(l.id))
-const { ROUTINES, createRoutines, handOf } = await import('../routines.js')
-const { walkable, nearest } = await import('../world.js')
-const Q = await import('../living-quay.js')
+const lots = (await import('../src/activities/living.js')).living.filter((l) => ['emporium', 'moneta'].includes(l.id))
+const { ROUTINES, createRoutines, handOf } = await import('../src/people/routines.js')
+const { walkable, nearest } = await import('../src/city/world.js')
+const Q = await import('../src/activities/living-quay.js')
 const make = (l) => { const w = createRoutines(l.list, { ...l.ground(), reach: l.reach }); for (const q of w.people) q.size *= 0.93; return w }
 const run = (w, seconds, each, him) => { for (let t = 0; t < seconds; t += 0.05) w.step(0.05, { him }), each?.(t) }
 const city = (l, u, v) => [l.x + u * Math.cos(l.yaw) + v * Math.sin(l.yaw), l.z + v * Math.cos(l.yaw) - u * Math.sin(l.yaw)]

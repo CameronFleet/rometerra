@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { strikePose } from '../../../animation.js'
+import { strikePose } from '../../../src/graphics/animation.js'
 import { station } from '../places.js'
 import { bout, sidestep } from './first.js'
 import { prop, basket, bag, free, figure, rock, sleeve } from '../props.js'

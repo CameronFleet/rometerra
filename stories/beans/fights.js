@@ -1,7 +1,7 @@
 import { PerspectiveCamera, SphereGeometry, CylinderGeometry, Vector3 } from 'three'
-import { shapesOf, safeSpot } from '../../arena.js'
+import { shapesOf, safeSpot } from '../../src/arena/arena.js'
 import { careful } from '../parts/bout.js'
-import { fighter, strike } from '../../brawl.js'
+import { fighter, strike } from '../../src/arena/brawl.js'
 import { fight } from '../parts/fight.js'
 import { neighbourhood } from '../parts/sight.js'
 

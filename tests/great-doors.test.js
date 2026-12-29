@@ -8,7 +8,7 @@ if (process.env.GREAT_DOORS) {
   const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : /create.*Gradient/.test(k) ? () => ({ addColorStop() {} }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) })
   globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), fonts: { load: async () => {}, add() {} } }
   globalThis.fetch = async (url) => ({ ok: true, text: () => readFile(url, 'utf8') })
-  const T = await import('three'), { greats, without, shut } = await import('../great.js'), view = await import('../great-view.js')
+  const T = await import('three'), { greats, without, shut } = await import('../src/landmarks/great.js'), view = await import('../src/landmarks/great-view.js')
   view.buildGreats(new T.Scene(), [], [], () => ({}))
   const waits = []
   let most = 0

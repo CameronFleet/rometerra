@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { great, screened } = await import('../great.js')
+const { great, screened } = await import('../src/landmarks/great.js')
 const at = (o, u, v, y) => ({ x: o.x + u * o.c + v * o.s, y: o.base + y, z: o.z + v * o.c - u * o.s })
 test('outside the forums nothing is held to be hidden', () => {
   const o = great.forumtrajan

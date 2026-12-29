@@ -1,12 +1,12 @@
 // Test only. The map, story runtime, route, save reader and raycasts are
 // the game's. Only the storage and the surrounding UI are local to a run.
 import * as T from 'three'
-import { catalogue } from '../../map.js'
-import { elevation } from '../../geography.js'
-import { journey } from '../../roads.js'
-import { nearest } from '../../world.js'
-import { restore, replaceSave } from '../../game.js'
-import { saveFile } from '../../mapsave.js'
+import { catalogue } from '../../src/map/map.js'
+import { elevation } from '../../src/map/geography.js'
+import { journey } from '../../src/map/roads.js'
+import { nearest } from '../../src/city/world.js'
+import { restore, replaceSave } from '../../src/game/game.js'
+import { saveFile } from '../../src/map/mapsave.js'
 import { registerStory, current } from '../engine.js'
 import { runtime } from '../runtime.js'
 import { viewport } from './props.js'

@@ -8,9 +8,9 @@ const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width
 globalThis.document = { createElement: () => ({ getContext: () => ctx, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
 const T = await import('three')
 const { city, archSites } = await import('../art.js')
-const { shrines } = await import('../monuments.js')
-const { roadwayAt } = await import('../viae.js')
-const { elevation } = await import('../geography.js')
+const { shrines } = await import('../src/landmarks/monuments.js')
+const { roadwayAt } = await import('../src/map/viae.js')
+const { elevation } = await import('../src/map/geography.js')
 const { publicFiles } = await import('../files.js')
 const { readFileSync } = await import('node:fs')
 const { gzipSync } = await import('node:zlib')
@@ -18,7 +18,7 @@ const sent = (name) => gzipSync(source(name + '.js')).length // (as it goes over
 const names = ['gates', 'wall', 'temples', 'farms', 'fountains', 'bridges', 'baths', 'bigbaths', 'tombs', 'arches', 'theatres', 'oneoffs', 'porticoes', 'arenas', 'street']
 const plans = {}
 for (const k of names) plans[k] = (await import(`../models/kit-${k}-far.js`)).plan
-const { GATES, takes: drawn } = await import('../kit-gates.js'), { TABLE, takes: ready } = await import('../kit-fountains.js')
+const { GATES, takes: drawn } = await import('../src/buildings/kit-gates.js'), { TABLE, takes: ready } = await import('../src/buildings/kit-fountains.js')
 const scene = new T.Scene(), out = city(scene)
 scene.updateMatrixWorld(true)
 const mine = [...Object.keys(GATES).filter((id) => drawn({ id })), ...Object.keys(TABLE).filter((id) => ready({ id }))]

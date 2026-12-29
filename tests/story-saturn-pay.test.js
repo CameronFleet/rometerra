@@ -5,9 +5,9 @@ import { registerStory,begin,follow,current } from '../stories/engine.js'
 import { settleOnce } from '../stories/store.js'
 import { awards } from '../stories/saturn/convert.js'
 import { quests } from '../quests/index.js'
-import { advance as oldAct, current as oldStep } from '../quests.js'
-import { fresh,restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
+import { advance as oldAct, current as oldStep } from '../src/quests/quests.js'
+import { fresh,restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
 
 const switches={saturn:true}
 const story=await readStory('saturn')

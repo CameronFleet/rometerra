@@ -2,8 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { STREET, KEEPERS, GUESTS, SHARE } = await import('../folk-street.js'), { DESIGNS, ROLES, roleOf, folk } = await import('../folk.js')
-const { passerShape, keeperLook, castShops, manyOf, sequence } = await import('../folk-crowd.js'), { shops } = await import('../world.js')
+const { STREET, KEEPERS, GUESTS, SHARE } = await import('../src/people/folk-street.js'), { DESIGNS, ROLES, roleOf, folk } = await import('../src/people/folk.js')
+const { passerShape, keeperLook, castShops, manyOf, sequence } = await import('../src/people/folk-crowd.js'), { shops } = await import('../src/city/world.js')
 const all = [...Object.entries(STREET), ...[KEEPERS, GUESTS].flatMap((q) => Object.entries(q).flatMap(([k, v]) => v.map((d, i) => [k + i, d])))]
 test('every figure is whole, stands on the ground and is light enough', () => {
   for (const [name, d] of all) {
@@ -46,8 +46,8 @@ test('a part in a story falls back on the old figure when the old people are ask
 test('every part a story asks for has a look, and falls back on a figure that exists', async () => {
   const { readdirSync, readFileSync, statSync } = await import('node:fs'), root = new URL('../', import.meta.url).pathname, files = []
   const walk = (d) => { for (const n of readdirSync(d)) { const p = d + '/' + n; statSync(p).isDirectory() ? walk(p) : /\.js$/.test(n) && files.push(p) } }
-  walk(root + 'stories'); for (const n of ['cutscene-set.js', 'arena.js']) files.push(root + n)
-  await import('../folk-cast.js'); await import('../folk-roles.js')
+  walk(root + 'stories'); for (const n of ['src/quests/cutscene-set.js', 'src/arena/arena.js']) files.push(root + n)
+  await import('../src/people/folk-cast.js'); await import('../src/people/folk-roles.js')
   const old = [...Object.keys(DESIGNS), 'knot'].join('|'), asked = new Set()
   for (const p of files) for (const [, id] of readFileSync(p, 'utf8').replace(/\bsorted\([^)]*\)/g, '').matchAll(new RegExp(`'((?:${old}):[a-z]+)'`, 'g'))) asked.add(id)
   assert.ok(asked.size > 50, asked.size + ' found')
@@ -56,7 +56,7 @@ test('every part a story asks for has a look, and falls back on a figure that ex
 test('the workers in the buildings: one mesh for all of them, and next to each other never the same head', async () => {
   const pen = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 1 : pen), apply: () => pen, set: () => true })
   globalThis.document ??= { createElement: () => ({ getContext: () => pen, width: 1, height: 1 }) }
-  const { peopleView } = await import('../routines-view.js'), T = await import('three'), root = new T.Group(), folk = peopleView(root)
+  const { peopleView } = await import('../src/people/routines-view.js'), T = await import('three'), root = new T.Group(), folk = peopleView(root)
   const list = Array.from({ length: 12 }, (_, i) => ({ id: 'somewhere-stand-' + i, x: i, z: 0, y: 0, yaw: 0, does: 'wait', stays: true, look: { dress: 'tunic' } }))
   folk.add({ id: 'somewhere', list, reach: 30, open: () => true, floor: () => 0 }); folk.update({ x: 5, z: 0 }, 0, 0.01)
   const m = root.children.find((o) => o.name === 'people tunic'), s = m.geometry.attributes.style.array
@@ -66,7 +66,7 @@ test('the workers in the buildings: one mesh for all of them, and next to each o
 })
 test('the workers in every building: all of them drawn, in a dress that has a head, a trunk, arms and legs', async () => {
   globalThis.innerWidth ??= 393; globalThis.innerHeight ??= 659
-  const { peopleView } = await import('../routines-view.js'), { living } = await import('../living.js'), T = await import('three'), whole = new Set()
+  const { peopleView } = await import('../src/people/routines-view.js'), { living } = await import('../src/activities/living.js'), T = await import('three'), whole = new Set()
   let all = 0
   for (const { id, list } of living) {
     const here = list.filter((q) => q.id); if (!here.length) continue

@@ -1,8 +1,8 @@
 import { fight } from '../parts/fight.js'
 import { box, group, shape } from '../parts/props.js'
 import { CylinderGeometry } from 'three'
-import { MEAL } from '../../bathe.js'
-import { fighter } from '../../brawl.js'
+import { MEAL } from '../../src/activities/bathe.js'
+import { fighter } from '../../src/arena/brawl.js'
 
 export function towel(hand) {
   const roll = group(hand)

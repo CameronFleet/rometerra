@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { actor, batches, free, group } from '../props.js'
-import { distance, nearest, route } from '../../../world.js'
-import { great, without } from '../../../great.js'
+import { distance, nearest, route } from '../../../src/city/world.js'
+import { great, without } from '../../../src/landmarks/great.js'
 import { places } from '../places.js'
 import { documentSlip } from './dust.js'
 

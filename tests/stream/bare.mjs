@@ -1,10 +1,11 @@
+import { sourcePath } from '../../tools/source.js'
 // (By the diet's builder; its own copy lives with that branch.) ROOT=/folder QUERY='&stream=1' LEGS=6 EACH=1 KINDS=1 PACE=45
 // The game in the same headless WebKit with no inspector attached (it keeps copies of what a page downloads). The page drives itself.
 import http from 'node:http'
 import { spawn, execFileSync } from 'node:child_process'
 import { dirname } from 'node:path'
 import { ROOT, webkit, base, foot, wait, load1, sprint, STOPS, frameMeter, frameSum, server } from './bare-lib.mjs'
-const { fresh, saveKey } = await import(ROOT + '/game.js'), { guideOff } = await import('../guide-off.js')
+const { fresh, saveKey } = await import(ROOT + '/' + sourcePath('game.js', ROOT)), { guideOff } = await import('../guide-off.js')
 const legs = +(process.env.LEGS || 6), save = Object.assign(fresh(), { x: -90, z: -430 /* on today's map, whole metres: the game moves it to the bigger one itself */, tips: 255, graduate: true }); delete save.intro
 const inject = `<script>Object.defineProperty(window,'devicePixelRatio',{value:2});localStorage.setItem(${JSON.stringify(saveKey)},${JSON.stringify(JSON.stringify(save))});(${guideOff})();(${frameMeter})();window.addEventListener('error',e=>parent.__err.push(e.message))</script>`
 const outer = `<!doctype html><body style="margin:0;background:#000"><script>window.__err=[]</script><iframe id=f src="/?dev=1&hour=11${process.env.QUERY || ''}" style="width:393px;height:659px;border:0"></iframe><script>

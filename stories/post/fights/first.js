@@ -1,6 +1,6 @@
-import { createQuestFight, questTick, questSend, streetFight, STRIDE, stepOut } from '../../../arena.js'
-import { fighter, strike } from '../../../brawl.js'
-import { inShape } from '../../../foes.js'
+import { createQuestFight, questTick, questSend, streetFight, STRIDE, stepOut } from '../../../src/arena/arena.js'
+import { fighter, strike } from '../../../src/arena/brawl.js'
+import { inShape } from '../../../src/arena/foes.js'
 
 // Two short street encounters separated by the dropped satchel. The first man
 // throws along the charge strip. Only the runner follows the strip himself.

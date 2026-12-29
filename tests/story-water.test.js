@@ -5,10 +5,10 @@ import { story } from '../stories/water/story.js'
 import { registered } from '../stories/index.js'
 import { work } from '../stories/water/rules.js'
 import { doorsSave } from './m2-doors-fixture.js'
-import { restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
-import { walkable } from '../world.js'
-import { canRide, leg } from '../barge.js'
+import { restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
+import { walkable } from '../src/city/world.js'
+import { canRide, leg } from '../src/ostia/barge.js'
 
 const spec = registered.find(q => q.id === 'water') ?? registerStory(story)
 const reload = s => restore(JSON.stringify(saveFile(s)),null)
@@ -168,7 +168,7 @@ test('Skip from each old step preserves paid decisions and cannot pay twice',()=
   }
 })
 
-import { newJourney } from '../tutorial.js'
+import { newJourney } from '../src/game/tutorial.js'
 test('the First Day keeps Go until the crossing is available',()=>{
   for (const intro of [0,3]) {
     const s={...newJourney(),intro}

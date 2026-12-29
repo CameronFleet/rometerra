@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Group } from 'three'
-import { storyNotices } from '../notices.js'
+import { storyNotices } from '../src/ui/notices.js'
 import { runtime } from '../stories/runtime.js'
 import { registerStory } from '../stories/engine.js'
-import { fresh } from '../game.js'
+import { fresh } from '../src/game/game.js'
 import { reed } from './fixtures/stories/play.js'
 
 for (const mode of ['scene', 'ring', 'street', 'hands']) test(mode + ' holds cards, level, new quest and chat until the city returns', async () => {
@@ -36,7 +36,7 @@ for (const mode of ['scene', 'ring', 'street', 'hands']) test(mode + ' holds car
     return { dispose() {} }
   } : undefined })
   assert.equal(r.presentation, mode)
-  const css = readFileSync(new URL('../quests.css', import.meta.url), 'utf8')
+  const css = readFileSync(new URL('../styles/quests.css', import.meta.url), 'utf8')
   const hidden = css.slice(css.indexOf('body:is([data-story=scene]'), css.indexOf('display: none !important;', css.indexOf('body:is([data-story=scene]')))
   assert.ok(hidden.includes('[data-story=' + mode + ']'))
   for (const name of ['#notice', '#stamp', '#questCard', '#trail', '#mpLog', '#radar', '#stick', 'nav', '#dock'])

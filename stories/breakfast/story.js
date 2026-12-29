@@ -1,4 +1,4 @@
-import { nearest } from '../../world.js'
+import { nearest } from '../../src/city/world.js'
 import { actions, skip } from './rules.js'
 import { convert } from './convert.js'
 import { large, lot, stop, world } from './house.js'

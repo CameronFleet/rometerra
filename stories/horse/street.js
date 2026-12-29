@@ -6,7 +6,7 @@
 import { CylinderGeometry, OctahedronGeometry } from 'three'
 import { box, group, person, shape } from '../parts/props.js'
 import { bay, bowl, cloak, dye, groom, oak, pilum, print, shield, straw } from './cast.js'
-import { journey } from '../../roads.js'
+import { journey } from '../../src/map/roads.js'
 import { paths, volleys } from './rules.js'
 
 const at = (x, z, yaw) => ({ x, z, ...(yaw !== undefined && { yaw }) })

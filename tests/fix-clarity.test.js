@@ -3,10 +3,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { residents, sites } from '../world.js'
-import { restore } from '../game.js'
-import { newJourney, lessons, lessonFor, lessonNumber, lessonCount, advanceLesson, deliveries, deliveryLines, beginner } from '../tutorial.js'
-import { noticeQueue, GAP, SHORT } from '../notices.js'
+import { residents, sites } from '../src/city/world.js'
+import { restore } from '../src/game/game.js'
+import { newJourney, lessons, lessonFor, lessonNumber, lessonCount, advanceLesson, deliveries, deliveryLines, beginner } from '../src/game/tutorial.js'
+import { noticeQueue, GAP, SHORT } from '../src/ui/notices.js'
 
 test('every resident has a name, whole-number coordinates, a job and a line; no key twice', () => {
   for (const [id, r] of Object.entries(residents)) {
@@ -19,7 +19,7 @@ test('every resident has a name, whole-number coordinates, a job and a line; no 
     assert.equal(sites[id].job, job)
   }
   // An object literal hides a repeated key (the last one wins), so read the source.
-  const src = readFileSync(new URL('../world.js', import.meta.url), 'utf8')
+  const src = readFileSync(new URL('../src/city/world.js', import.meta.url), 'utf8')
   const block = src.slice(src.indexOf('export const residents = {'), src.indexOf('for (const [id, [name, x, z, job]] of Object.entries(residents))'))
   const keys = [...block.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1])
   assert.equal(keys.length, Object.keys(residents).length, 'repeated: ' + keys.filter((k, i) => keys.indexOf(k) !== i).join(', '))

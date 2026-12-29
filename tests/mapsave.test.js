@@ -7,13 +7,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 process.env.ROME_MAP = '2'
-const { fresh, restore, replaceSave, saveKey } = await import('../game.js')
-const { saveFile, forward, sideOf, indoors } = await import('../mapsave.js')
-const world = await import('../world.js')
-const { regions } = await import('../regions.js')
-const { toLocal, toWorld } = await import('../streetplan.js')
-const { MAP, LIVE } = await import('../extent.js')
-const { turned, unturned, turns, YAW } = await import('../city-turn.js')
+const { fresh, restore, replaceSave, saveKey } = await import('../src/game/game.js')
+const { saveFile, forward, sideOf, indoors } = await import('../src/map/mapsave.js')
+const world = await import('../src/city/world.js')
+const { regions } = await import('../src/map/regions.js')
+const { toLocal, toWorld } = await import('../src/city/streetplan.js')
+const { MAP, LIVE } = await import('../src/map/extent.js')
+const { turned, unturned, turns, YAW } = await import('../src/city/city-turn.js')
 const { walkable, bounds, route } = world
 const root = new URL('..', import.meta.url).pathname
 const dirs = []
@@ -248,7 +248,7 @@ test('from the old palace on the Palatine, where the houses stand now: free grou
   assert.ok(n > 300 && most < 30, n + ' spots, ' + most + ' m at most')
 })
 test('in a great building: every spot he can stand on keeps its place in the building, and so do things dropped there', async () => {
-  const { landmarkPlots } = await import('../landmarks.js'),
+  const { landmarkPlots } = await import('../src/landmarks/landmarks.js'),
     was = builds['de612cb'].world
   const now = [...world.landmarkLots.filter((o) => !landmarkPlots.some((l) => l.kind === o.kind)), ...landmarkPlots]
   const count = {}
@@ -284,7 +284,7 @@ test('in a great building: every spot he can stand on keeps its place in the bui
   assert.ok(count.colosseum.spots > 3300 && count.pantheon.spots > 800, JSON.stringify(count.colosseum))
   console.log('great buildings:', JSON.stringify({ colosseum: count.colosseum, pantheon: count.pantheon, all: Object.values(count).reduce((s, n) => [s[0] + n.spots, s[1] + n.same, s[2] + n.arrival], [0, 0, 0]) }))
   // From the Pantheon's round hall to its round hall, and back to the same spot.
-  const { back } = await import('../mapsave.js')
+  const { back } = await import('../src/map/mapsave.js')
   const [hall, rotunda] = [was, { landmarkLots: now }].map((m) => m.landmarkLots.find((o) => o.kind === 'pantheon'))
   if (rotunda.heart)
     for (let u = -8; u <= 8; u += 2)
@@ -353,8 +353,8 @@ test('a great building laid out again: his place in it if the new floor has it, 
   for (const [x, z] of [[225, 85], [325, 112], [276, 99], [290, 135]]) { const [i, j] = toLocal(small, ...Object.values(indoors({ x, z }, site, small, () => true, () => end))); assert.ok(Math.abs(i) <= 31 && Math.abs(j) <= 26, JSON.stringify([x, z, i, j])) }
 })
 test('a step beside him: where an older build writes the save next to him, he comes back close by, never across a wall', async () => {
-  const { fresh: opened } = await import('../savespot.js') // (the same list in the last builds)
-  const { back } = await import('../mapsave.js')
+  const { fresh: opened } = await import('../src/player/savespot.js') // (the same list in the last builds)
+  const { back } = await import('../src/map/mapsave.js')
   const old = builds['2479a72']
   // How many steps from a to b, up to `most`.
   const steps = (a, b, most) => {
@@ -397,7 +397,7 @@ test('a step beside him: where an older build writes the save next to him, he co
   assert.deepEqual(far, [])
 })
 test('a great building put where open ground was (plan v3.4.2): an older trial save comes out beside it, one made inside stays inside', async () => {
-  const { greatAt } = await import('../great.js')
+  const { greatAt } = await import('../src/landmarks/great.js')
   for (const id of ['curia', 'aemilia', 'arch-severus']) {
     let inside = 0
     for (let x = -110; x <= 80; x++)
@@ -418,7 +418,7 @@ test('a great building put where open ground was (plan v3.4.2): an older trial s
   }
 })
 test('ground that is a cliff now: he comes out at about the height he stood at, if there is any such ground near', async () => {
-  const { elevation } = await import('../geography.js')
+  const { elevation } = await import('../src/map/geography.js')
   const old = builds['2479a72'].world,
     [x0, x1, z0, z1] = old.bounds
   let moved = 0
@@ -514,7 +514,7 @@ test('a fight at the very edge of the map: the file stays one that every build o
   }
 })
 test('a main.js from before the bigger map cannot start with this build (it asks for packSave)', async () => {
-  assert.ok(!('packSave' in (await import('../regions.js'))))
+  assert.ok(!('packSave' in (await import('../src/map/regions.js'))))
 })
 test('very old saves: the first small city, and before the great walls', () => {
   const first = { ...fresh(), x: 3, z: 4 }
@@ -560,7 +560,7 @@ test('a new journey and an import start clean', () => {
   assert.ok(apart(live, { x, z }) < 3)
 })
 test('online, the bigger city has a room of its own', async () => {
-  const { serverUrl, alone, TOGETHER } = await import('../presence.js')
+  const { serverUrl, alone, TOGETHER } = await import('../src/network/presence.js')
   // Until TOGETHER says so, the bigger map opens no connection whatever the address: never /mp2, and never /mp.
   assert.equal(alone, !TOGETHER)
   for (const at of ['https://rometerra.tirothepa.com/', 'https://rometerra.tirothepa.com/?mp=ws://127.0.0.1:5/mp', 'http://127.0.0.1:1/?mp=ws://127.0.0.1:5/mp2']) assert.equal(serverUrl(new URL(at)), TOGETHER ? serverUrl(new URL(at), false) : null)

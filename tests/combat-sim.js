@@ -6,11 +6,11 @@
 //         they land; goes back after 0.35 s as the game sends him; eats at half health. The shape he never sees can
 //         catch him where he stands or where he steps. He taps the stone he means, and never wanders off for luck.
 // npm run combat-sim (N=2000 fights each, seeded). tests/combat.test.js holds looser bounds on fewer fights.
-import { createQuestFight, questTick, questSend, standing, shapesOf, safeSpot, stroll, stepOut, safeBack, streetFight } from '../arena.js'
-import { fighter } from '../brawl.js'
-import { inShape } from '../foes.js'
-import { fresh } from '../game.js'
-import { xpFor } from '../xp.js'
+import { createQuestFight, questTick, questSend, standing, shapesOf, safeSpot, stroll, stepOut, safeBack, streetFight } from '../src/arena/arena.js'
+import { fighter } from '../src/arena/brawl.js'
+import { inShape } from '../src/arena/foes.js'
+import { fresh } from '../src/game/game.js'
+import { xpFor } from '../src/player/xp.js'
 import { dice } from './arena-sim.js'
 
 const tier1 = { weapon: 'indigo', armour: 'hide', shield: 'parma', head: 'cap' }

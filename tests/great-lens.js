@@ -7,10 +7,10 @@ import { resolve } from 'node:path'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
 const out = resolve(process.argv[2]), id = process.argv[3] || 'pantheon', many = +(process.argv[4] || 250), light = process.argv[5] || 'day'
-const { fresh, saveKey } = await import('../game.js')
-const { great, without, within } = await import('../great.js')
-const { walkable } = await import('../world.js')
-const { saveFile } = await import('../mapsave.js')
+const { fresh, saveKey } = await import('../src/game/game.js')
+const { great, without, within } = await import('../src/landmarks/great.js')
+const { walkable } = await import('../src/city/world.js')
+const { saveFile } = await import('../src/map/mapsave.js')
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')

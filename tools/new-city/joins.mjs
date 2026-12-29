@@ -4,8 +4,8 @@
 //   ROME_MAP=2 node tools/new-city/joins.mjs --json     the same for the converter
 // What ends at something is left alone: a front door before it, a great building or its way in, a quest place, a shrine, a
 // gate, a paved square, or the edge of the map.
-const W = await import('../../world.js'), { PLAN } = await import('../../city-plan.js')
-const { elevation, gates } = await import('../../geography.js'), { shrines } = await import('../../compita.js')
+const W = await import('../../src/city/world.js'), { PLAN } = await import('../../src/city/city-plan.js')
+const { elevation, gates } = await import('../../src/map/geography.js'), { shrines } = await import('../../src/city/compita.js')
 const MOST = 80, STEEP = 0.16 // steps; metres up to a metre along
 const key = (x, z) => (x + 4096) * 8192 + z + 4096, roads = PLAN.roads, on = new Map()
 const lay = (pts, half, n) => {

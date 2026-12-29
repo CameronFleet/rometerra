@@ -2,7 +2,7 @@ import { DoubleSide, Vector3 } from 'three'
 import { group, person, gladiator, box, disc, gold, hide, ivory, ink, red, teal, shield, zig, clamp, hand, release } from './props.js'
 import { lettering, bill, ladder } from './letters.js'
 import { grille } from './scenes/gate.js'
-import { animate } from '../../animation.js'
+import { animate } from '../../src/graphics/animation.js'
 import { billFor } from './rules.js'
 
 // Each anchor is in the local frame of the thing being held. The pick and

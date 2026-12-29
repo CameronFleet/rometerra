@@ -3,11 +3,11 @@
 //   PLAN=dir (plan/v1.1)  OUT=dir  node tools/new-city/many-houses.mjs
 import { createServer } from 'node:http'
 import { mkdir, readFile } from 'node:fs/promises'
+import { source } from '../source.js'
 import { extname, join, normalize } from 'node:path'
-import { fileURLToPath } from 'node:url'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
-const root = fileURLToPath(new URL('../../', import.meta.url)), out = process.env.OUT
+const out = process.env.OUT
 if (!process.env.PLAN) throw new Error('PLAN=the plan’s folder')
 const plots = JSON.parse(await readFile(join(process.env.PLAN, 'plots.json')))
 if (out) await mkdir(out, { recursive: true })
@@ -95,7 +95,7 @@ const types = { '.js': 'text/javascript', '.json': 'application/json', '.html': 
 const server = createServer(async (q, a) => {
   const path = new URL(q.url, 'http://x').pathname
   try {
-    const body = path === '/' ? page0 : path === '/many.js' ? many : path === '/plots.json' ? JSON.stringify(plots) : await readFile(join(root, normalize(path)))
+    const body = path === '/' ? page0 : path === '/many.js' ? many : path === '/plots.json' ? JSON.stringify(plots) : source(normalize(path).slice(1))
     a.writeHead(200, { 'content-type': types[extname(path)] || (path === '/' ? 'text/html' : 'application/octet-stream') }).end(body)
   } catch { a.writeHead(404).end() }
 }).listen(0, '127.0.0.1')

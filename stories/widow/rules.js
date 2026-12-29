@@ -1,4 +1,4 @@
-import { connected } from '../../streets.js'
+import { connected } from '../../src/city/streets.js'
 
 // Physical evidence follows the same order after a checkpoint or a drag.
 export const paths = {

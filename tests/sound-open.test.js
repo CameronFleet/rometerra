@@ -9,7 +9,7 @@ class AudioContext {
   createBuffer(_, n) { return { getChannelData: () => new Float32Array(n) } }
   resume() { resumed++; this.state = 'running'; return Promise.resolve() }
 }
-const { score } = await import('../audio.js')
+const { score } = await import('../src/audio/audio.js')
 function open({ sound = true, chrome = true, verse } = {}) {
   made = resumed = 0
   const on = {}

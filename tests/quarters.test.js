@@ -2,9 +2,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { district, bounds } = await import('../geography.js'), { PLAN } = await import('../city-plan.js'), { sites } = await import('../world.js')
+const { district, bounds } = await import('../src/map/geography.js'), { PLAN } = await import('../src/city/city-plan.js'), { sites } = await import('../src/city/world.js')
 await import('../quests/index.js')
-const { places } = await import('../registry.js')
+const { places } = await import('../src/game/registry.js')
 const lot = (id) => PLAN.landmarks.find((q) => q.id === id)
 test('each part of the bigger city has its own name', () => {
   const named = (list, name) => { for (const [what, p] of list) assert.equal(district(p.x, p.z), name, what + ' at ' + Math.round(p.x) + ', ' + Math.round(p.z)) }

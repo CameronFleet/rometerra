@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Group, Mesh, BoxGeometry, PerspectiveCamera } from 'three'
 import { runtime } from '../stories/runtime.js'
-import { fresh, restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
+import { fresh, restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
 import { registerStory, begin, act } from '../stories/engine.js'
 import { reed } from './fixtures/stories/play.js'
 
@@ -192,7 +192,7 @@ test('hint never performs the gesture, held and dragged picks follow the display
 })
 
 test('custom street ring owns taps and clock, reports once, leaves no scenery on retry or exit', async () => {
-  const { questTick, questSend, FOES } = await import('../arena.js')
+  const { questTick, questSend, FOES } = await import('../src/arena/arena.js')
   const outcomes = []
   let ctx, q, ticks = 0, freed = 0, stale
   const story = registerStory(spec('ring', { type: 'fight' }, {
@@ -322,7 +322,7 @@ test('a clearing faces passers inwards on open ground and expires with the visit
   assert.equal(ctx.clearing(at, 3), false)
 })
 
-import { flag } from '../quests.js'
+import { flag } from '../src/quests/quests.js'
 import { titleOf } from '../stories/old.js'
 
 test('title and fee share the step save and neither old nor new work demotes a scriba', async () => {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import * as T from 'three'
-import { fresh } from '../../game.js'
+import { fresh } from '../../src/game/game.js'
 import { inspect } from './frame.mjs'
 import { frameChecks, score } from './score.mjs'
 

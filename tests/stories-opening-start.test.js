@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { fresh, restore } from '../game.js'
-import { newJourney, advanceLesson, lessonFor } from '../tutorial.js'
+import { fresh, restore } from '../src/game/game.js'
+import { newJourney, advanceLesson, lessonFor } from '../src/game/tutorial.js'
 import { opening, blank } from '../stories/opening.js'
 import { playable } from '../stories/old.js'
 import { registerStories, begin, skip } from '../stories/engine.js'
-import { saveFile } from '../mapsave.js'
+import { saveFile } from '../src/map/mapsave.js'
 import { on } from '../stories/switch.js'
 
 const source = { key: 'tab', raw: null }

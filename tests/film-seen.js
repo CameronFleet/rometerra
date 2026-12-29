@@ -6,13 +6,13 @@ import { once } from 'node:events'
 import assert from 'node:assert/strict'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
-const { fresh, saveKey } = await import('../game.js')
-const { saveFile } = await import('../mapsave.js')
+const { fresh, saveKey } = await import('../src/game/game.js')
+const { saveFile } = await import('../src/map/mapsave.js')
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')
 const { quests } = await import('../quests/index.js')
-const { PLACE, insideStep } = await import('../aerarium.js')
+const { PLACE, insideStep } = await import('../src/landmarks/aerarium.js')
 const browser = await webkit.launch(), faults = []
 // A page opened from a save. Begin is tapped by the page itself, as soon as it is there: a tap from here can come after the picture.
 async function open(more) {

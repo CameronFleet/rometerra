@@ -1,7 +1,7 @@
-import { great, without } from '../../great.js'
-import { homes } from '../../houses.js'
-import { toWorld } from '../../streetplan.js'
-import { nearest, sites, walkable } from '../../world.js'
+import { great, without } from '../../src/landmarks/great.js'
+import { homes } from '../../src/buildings/houses.js'
+import { toWorld } from '../../src/city/streetplan.js'
+import { nearest, sites, walkable } from '../../src/city/world.js'
 
 // Use the door after the city's own lot stretch, reflection and rotation.
 // Put the ring on the open side of the threshold. Prefer a broad, usable

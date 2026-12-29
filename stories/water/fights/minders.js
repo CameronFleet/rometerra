@@ -1,4 +1,4 @@
-import { FOES } from '../../../arena.js'
+import { FOES } from '../../../src/arena/arena.js'
 export const minders = {
   title:'The minders', fair:true, bite:0.22, slow:1.42,
   foes:[{ ...FOES.ursus, name:'Bowl minder', max:168, acc:14, hit:3, walk:3.1, first:1900, every:[3300,3700] }],

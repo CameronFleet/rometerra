@@ -1,6 +1,6 @@
 // Where tests/street-shots.js stands: [x, z, yaw, pitch, zoom, light]. In front of a few shops of the Subura and the
 // Forum, down their streets, and above. Worked out from the lots, so they hold in any checkout.
-import { shops } from '../world.js'
+import { shops } from '../src/city/world.js'
 const N = Math.PI
 // Before shop nearest (x, z): `out` metres from its front, the lens beyond him, turned by `turn` from straight on.
 const before = (x, z, turn = 0.3, pitch = 0.16, zoom = 15, light = 'day', out = 2.2) => {

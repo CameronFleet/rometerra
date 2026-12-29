@@ -19,10 +19,10 @@ import {
   regions,
   regionAt,
   servian,
-} from '../geography.js'
-import { objects, sites, venues, walkable, nearest } from '../world.js'
-import { shrines } from '../monuments.js'
-import { SCALE } from '../extent.js'
+} from '../src/map/geography.js'
+import { objects, sites, venues, walkable, nearest } from '../src/city/world.js'
+import { shrines } from '../src/landmarks/monuments.js'
+import { SCALE } from '../src/map/extent.js'
 const PX = 1.5 * SCALE // metres a plan pixel: positions grow with the city, the lots' own sizes do not
 const toPrint = ([x, z]) => [x / PX + 924, z / PX + 756]
 const pairs = (s) =>

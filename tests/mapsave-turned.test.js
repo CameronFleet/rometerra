@@ -7,12 +7,12 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 process.env.ROME_MAP = '2'
-const { restore } = await import('../game.js')
-const { saveFile, keepBefore } = await import('../mapsave.js')
-const { walkable, nearest, route, landmarkLots } = await import('../world.js')
-const { turned, turns, unturned } = await import('../city-turn.js')
-const { toLocal } = await import('../streetplan.js')
-const { greatAt } = await import('../great.js')
+const { restore } = await import('../src/game/game.js')
+const { saveFile, keepBefore } = await import('../src/map/mapsave.js')
+const { walkable, nearest, route, landmarkLots } = await import('../src/city/world.js')
+const { turned, turns, unturned } = await import('../src/city/city-turn.js')
+const { toLocal } = await import('../src/city/streetplan.js')
+const { greatAt } = await import('../src/landmarks/great.js')
 const root = new URL('..', import.meta.url).pathname, dir = mkdtempSync(join(tmpdir(), 'rome-live2-'))
 test.after(() => rmSync(dir, { recursive: true, force: true }))
 execFileSync('sh', ['-c', 'git archive 132e38c -- "*.js" package.json | tar -x -C "$0"', dir], { cwd: root })

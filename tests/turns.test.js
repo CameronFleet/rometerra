@@ -1,7 +1,7 @@
 // The city built in steps (turns.js): the same as all at once, and the steps are really there.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { atOnce, inTurns } from '../turns.js'
+import { atOnce, inTurns } from '../src/streaming/turns.js'
 function* work(out, n = 6) { for (let i = 0; i < n; i++) { out.push(i); const t = performance.now(); while (performance.now() - t < 4); yield } return out.length }
 test('in turns: every step in order, the same answer, and the page gets its turns between', async () => {
   const frames = []

@@ -3,10 +3,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { great, without, floorAt } = await import('../great.js')
-const { objects, walkable, route, nearest } = await import('../world.js')
-const { fresh, restore } = await import('../game.js')
-const { saveFile } = await import('../mapsave.js')
+const { great, without, floorAt } = await import('../src/landmarks/great.js')
+const { objects, walkable, route, nearest } = await import('../src/city/world.js')
+const { fresh, restore } = await import('../src/game/game.js')
+const { saveFile } = await import('../src/map/mapsave.js')
 const { D } = await import('../tools/street/plan/divi.js')
 const o = great.divi
 const near = (u, v) => nearest(without(o, u, v))

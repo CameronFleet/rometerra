@@ -7,15 +7,15 @@ const el = () => ({ style: {}, dataset: {}, classList: { add() {}, remove() {}, 
 const veil = { ...el(), hidden: true }
 globalThis.document = { createElement: el, body: el(), head: el(), querySelector: (k) => (k === '#veil' ? veil : null) }
 Object.assign(globalThis, { innerWidth: 390, innerHeight: 660 })
-const { great, without, within } = await import('../great.js')
-const { createRoutines } = await import('../routines.js')
-const { groundOf } = await import('../routines-lot.js')
-const { walkable, route, flood, nearest } = await import('../world.js')
-const { bathStage } = await import('../bathe.js')
-const { savedAt } = await import('../presence.js')
-const { fresh, restore } = await import('../game.js')
-const { saveFile } = await import('../mapsave.js')
-const { smooth } = await import('../movement.js')
+const { great, without, within } = await import('../src/landmarks/great.js')
+const { createRoutines } = await import('../src/people/routines.js')
+const { groundOf } = await import('../src/people/routines-lot.js')
+const { walkable, route, flood, nearest } = await import('../src/city/world.js')
+const { bathStage } = await import('../src/activities/bathe.js')
+const { savedAt } = await import('../src/network/presence.js')
+const { fresh, restore } = await import('../src/game/game.js')
+const { saveFile } = await import('../src/map/mapsave.js')
+const { smooth } = await import('../src/player/movement.js')
 const curve = (x, z) => { const [r] = curveAt(x, z); return z < -62 && r > 31 && r < 38 } // (the seats: one block to the lens, steps to the feet)
 const { POOL, curveAt } = await import('../tools/street/plan/diocletian.js')
 const run = (w, seconds, each, dt = 1 / 20) => { for (let t = 0; t < seconds; t += dt) w.step(dt), each?.(t) }
@@ -120,7 +120,7 @@ test('from one bath to the other: each pool is its own, and the towel stays behi
   q.bath.end(); assert.ok(!flood.open)
 })
 test('the games there, once let out, are one record with Caracalla’s, and a save keeps it', async () => {
-  const { settle, seen } = await import('../bath-record.js'), s = fresh()
+  const { settle, seen } = await import('../src/activities/bath-record.js'), s = fresh()
   settle(s, 'trigon', { result: 'won', best: 9 }); settle(s, 'trigon', { result: 'lost', best: 3 })
   assert.deepEqual(seen(restore(JSON.stringify(saveFile(s))), 'trigon'), { played: 2, won: 1, best: 9 })
   const w = make()

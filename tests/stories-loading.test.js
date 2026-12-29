@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { fresh } from '../game.js'
+import { fresh } from '../src/game/game.js'
 
 const source = readFileSync(new URL('../stories/old.js', import.meta.url), 'utf8')
 function fixture(t, enabled, failure, transient = false) {

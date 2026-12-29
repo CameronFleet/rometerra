@@ -7,14 +7,14 @@ const el = () => ({ style: {}, dataset: {}, classList: { add() {}, remove() {}, 
 const veil = { ...el(), hidden: true }
 globalThis.document = { createElement: el, body: el(), head: el(), querySelector: (k) => (k === '#veil' ? veil : null) }
 Object.assign(globalThis, { innerWidth: 390, innerHeight: 660 })
-const { lendStage, stations, without, reach } = await import('../lend.js')
-const { walkable, route, nearest } = await import('../world.js')
-const { savedAt, busy } = await import('../presence.js')
-const { fresh, restore } = await import('../game.js')
-const { saveFile } = await import('../mapsave.js')
-const { smooth } = await import('../movement.js')
-const { living } = await import('../living.js')
-const { createRoutines } = await import('../routines.js')
+const { lendStage, stations, without, reach } = await import('../src/activities/lend.js')
+const { walkable, route, nearest } = await import('../src/city/world.js')
+const { savedAt, busy } = await import('../src/network/presence.js')
+const { fresh, restore } = await import('../src/game/game.js')
+const { saveFile } = await import('../src/map/mapsave.js')
+const { smooth } = await import('../src/player/movement.js')
+const { living } = await import('../src/activities/living.js')
+const { createRoutines } = await import('../src/people/routines.js')
 const lotAt = (id) => { const o = living.find((q) => q.id === id); return { ...o, c: Math.cos(o.yaw), s: Math.sin(o.yaw) } }
 const awake = (id) => { const l = living.find((o) => o.id === id), g = l.ground(); return { sim: createRoutines(l.list, { open: g.open, floor: g.floor, reach: g.reach || l.reach, seed: 1 }), base: 0, extra: null } }
 const joint = () => ({ rotation: { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }) } }, position: { x: 0, y: 0, z: 0 } })

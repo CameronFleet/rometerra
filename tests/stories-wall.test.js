@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createBout, man, boutTick } from '../bout.js'
-import { stopHold } from '../bout-view.js'
+import { createBout, man, boutTick } from '../src/arena/bout.js'
+import { stopHold } from '../src/arena/bout-view.js'
 
 test('only a deliberate hold on Lucius in the same unlocked free bout stops it', () => {
   const p = { x: 0, z: 0 }

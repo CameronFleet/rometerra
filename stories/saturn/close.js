@@ -4,7 +4,7 @@ import { mount as sparrow } from './fights/sparrow.js'
 import { makeDust } from './scenes/dust.js'
 import { stand } from './stand.js'
 import { count, dustLine } from './rules.js'
-import { vowModifiers } from '../../vows.js'
+import { vowModifiers } from '../../src/quests/vows.js'
 
 import { applyGoods } from '../store.js'
 

@@ -3,9 +3,9 @@
 // 'muster-drill' (ink2-view.js), which opens Decimus's offer and is won the first time the drill
 // is won (legion.js legionDone). Then the altar of Mars on the Campus teaches the Vow to Mars
 // (docs/PROGRESSION.md §5). Numbers: "Numbers for M2" §4 (6.1).
-import { day } from '../calendar.js'
-import { registerPlace } from '../registry.js'
-import { teachers } from '../vows.js'
+import { day } from '../src/game/calendar.js'
+import { registerPlace } from '../src/game/registry.js'
+import { teachers } from '../src/quests/vows.js'
 import { text, cast } from './text-ink2.js'
 
 const X = text.wiring

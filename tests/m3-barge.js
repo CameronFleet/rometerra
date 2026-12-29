@@ -2,7 +2,7 @@
 // on after a failure.   ONLY=ride,skip   OUT=<folder for pictures>
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { fresh, saveKey } from '../game.js'
+import { fresh, saveKey } from '../src/game/game.js'
 import { guideOff } from './guide-off.js'
 import { wait } from './m1-helpers.js'
 process.env.PORT = '0'
@@ -273,7 +273,7 @@ const cases = {
   // The Doors of Saturn, at a step inside the treasury: only that quest's own panels take him there.
   async doors() {
     const { doorsSave } = await import('./m2-doors-fixture.js')
-    const { quests } = await import('../quests/index.js'), { insideStep } = await import('../aerarium.js')
+    const { quests } = await import('../quests/index.js'), { insideStep } = await import('../src/landmarks/aerarium.js')
     const at = quests.doors.steps.findIndex((q) => insideStep(q))
     assert.ok(at >= 0)
     const base = doorsSave()
@@ -362,7 +362,7 @@ const cases = {
     // Nor from the middle of a duel; once he has given it up, he can go.
     await act(page, 'aboard')
     await settled(page, 'rome')
-    const { challenge } = await import('../brawl.js')
+    const { challenge } = await import('../src/arena/brawl.js')
     const bout = fresh()
     assert.ok(challenge(bout, bout, 0.39))
     await page.evaluate((w) => ((__t.s.track = 'watch'), (__t.s.watch = w), __t.act('aboard')), bout.watch)
@@ -474,7 +474,7 @@ const cases = {
   },
   // The First Day: not yet. And he can always come home.
   async firstday() {
-    const { newJourney } = await import('../tutorial.js')
+    const { newJourney } = await import('../src/game/tutorial.js')
     const page = await open({ ...newJourney(), ...QUAY, intro: undefined }, {})
     await page.evaluate(() => (__t.act('close'), __t.act('spot barge-rome')))
     await wait(1500)

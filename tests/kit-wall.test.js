@@ -3,11 +3,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { places, forms } = await import('../kit-wall.js')
+const { places, forms } = await import('../src/buildings/kit-wall.js')
 const { plan } = await import('../models/kit-wall-far.js')
-const { gateSites, walkable, route, nearest, GATE } = await import('../world.js')
-const { gateNames, elevation, onBridge } = await import('../geography.js')
-const { viae, roadwayAt } = await import('../viae.js')
+const { gateSites, walkable, route, nearest, GATE } = await import('../src/city/world.js')
+const { gateNames, elevation, onBridge } = await import('../src/map/geography.js')
+const { viae, roadwayAt } = await import('../src/map/viae.js')
 await import('../art.js') // (the walls at the arches)
 const things = places(), gates = things.filter((o) => o.gate)
 const inPart = (p, x, z, r = 0) => {

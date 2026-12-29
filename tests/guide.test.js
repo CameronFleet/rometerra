@@ -3,9 +3,9 @@
 // wrong move. Also the guide.js store and trigger.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { create, tick, input, nextHint, firstWhy, help, wrongs, games, defaults } from '../slice-games.js'
-import { readGuide, markSeen, tracker, hintKey, STORE, sameMove, onFirstMove, FIELD_REACH } from '../guide.js'
-import * as ink2 from '../ink2-games.js'
+import { create, tick, input, nextHint, firstWhy, help, wrongs, games, defaults } from '../src/minigames/slice-games.js'
+import { readGuide, markSeen, tracker, hintKey, STORE, sameMove, onFirstMove, FIELD_REACH } from '../src/minigames/guide.js'
+import * as ink2 from '../src/minigames/ink2-games.js'
 
 function seeded(a = 1) {
   return () => {
@@ -287,7 +287,7 @@ test('the guided first move takes nothing but itself', () => {
 
 // Cameron, 24 Dec 2026: the card over the guests' puzzle had "no clear way to dismiss", and the guided move took no other click.
 test('the card always goes away, and any other click ends the guided first move', async () => {
-  const { guide } = await import('../guide-ui.js')
+  const { guide } = await import('../src/minigames/guide-ui.js')
   const made = [], heard = {}, kept = {}
   const element = () => {
     const parts = {}

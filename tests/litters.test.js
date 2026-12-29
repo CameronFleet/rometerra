@@ -1,21 +1,22 @@
+import { sourcePath } from '../tools/source.js'
 // Litters for hire (litters.js), without a browser: who may ride, what it costs, that it is paid once, and where they set him down.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { MAP } from '../extent.js'
-import { fresh, money, restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
-import { newJourney } from '../tutorial.js'
-import { distance, nearest, sites, walkable, zones } from '../world.js'
-import { regionOf } from '../regions.js'
-import { journey } from '../roads.js'
-import { QUAYS } from '../barge.js'
-import { PLACES } from '../ostia.js'
+import { MAP } from '../src/map/extent.js'
+import { fresh, money, restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
+import { newJourney } from '../src/game/tutorial.js'
+import { distance, nearest, sites, walkable, zones } from '../src/city/world.js'
+import { regionOf } from '../src/map/regions.js'
+import { journey } from '../src/map/roads.js'
+import { QUAYS } from '../src/ostia/barge.js'
+import { PLACES } from '../src/ostia/ostia.js'
 import { quests } from '../quests/index.js'
 import { slots } from '../stories/index.js'
-import { rewardRows } from '../done-view.js'
+import { rewardRows } from '../src/ui/done-view.js'
 import { publicFiles } from '../files.js'
-import { STANDS, STOPS, ON_FOOT, bark, litterFare, litterStage, offers, refusal, standLine } from '../litters.js'
+import { STANDS, STOPS, ON_FOOT, bark, litterFare, litterStage, offers, refusal, standLine } from '../src/people/litters.js'
 
 const big = { skip: MAP.version !== 2 && 'the places are the bigger map’s' }
 const open = (gold = 10) => Object.assign(fresh(), { unlocks: ['litters'], gold, asses: 0 })
@@ -136,14 +137,14 @@ test('he is not offered the place he is at, nor anything of the quest he follows
   Object.assign(a.s, { focus: 'q:auction', quests: { ...a.s.quests, auction: { at: 1 } } })
   a.spots[0].open()
   assert.equal(before[0].buttons, before[1].buttons)
-  assert.doesNotMatch(readFileSync(new URL('../litters.js', import.meta.url), 'utf8'), /questGoal|currentGoal|realGoal|placeOf/)
+  assert.doesNotMatch(readFileSync(new URL('../src/people/litters.js', import.meta.url), 'utf8'), /questGoal|currentGoal|realGoal|placeOf/)
 })
 test('the words: three denarii are never counted out on a short ride', () => {
   for (let i = 0; i < 400; i++) assert.doesNotMatch(bark(1), /Three denarii|undefined/)
   assert.ok(publicFiles.has('litters.js'))
 })
 test('main.js: the quay stays first, and a ride is a cut, not a walk', () => {
-  const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+  const read = (f) => readFileSync(new URL('../' + sourcePath(f), import.meta.url), 'utf8')
   assert.match(read('abroad.js'), /rome: \[quaySpot\('rome'\), \.\.\.more\]/)
   assert.match(read('main.js'), /hop: \(at, name, line\) => cross\('rome', at/)
   assert.doesNotMatch(read('quests-view.js'), /litter/i)

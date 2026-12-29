@@ -154,7 +154,7 @@ let path = [],
   person = null,
   noticeTimer
 // A readout for a test on a real phone (stats-panel.js). Without ?stats=1 nothing of it is even fetched.
-const stats = /[?&]stats=1(&|$)/.test(location.search) && (await import('./stats-panel.js').catch(() => null))
+const stats = /[?&]stats=1(&|$)/.test(location.search) && (await import('./src/ui/stats-panel.js').catch(() => null))
 if (stats) stats.meter(), stats.mark('scripts and city numbers')
 if (streaming) await loadBaked()
 let wakeIn = null

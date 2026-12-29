@@ -5,7 +5,7 @@
 // Reports draw calls and triangles for each close-up.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { once } from 'node:events'
-import { fresh, saveKey } from '../game.js'
+import { fresh, saveKey } from '../src/game/game.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')
@@ -169,7 +169,7 @@ async function city(browser, size) {
     let x = tx,
       z = tz
     if (typeof x === 'string') {
-      const { sites } = await import('../world.js')
+      const { sites } = await import('../src/city/world.js')
       ;({ x, z } = sites[x])
     }
     const s = base()

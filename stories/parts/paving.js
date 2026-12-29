@@ -1,6 +1,6 @@
 import { CylinderGeometry, PerspectiveCamera, RingGeometry } from 'three'
-import { dropTele, paintTele, teleProgress } from '../../boss.js'
-import { safeSpot, shapesOf } from '../../arena.js'
+import { dropTele, paintTele, teleProgress } from '../../src/arena/boss.js'
+import { safeSpot, shapesOf } from '../../src/arena/arena.js'
 import { box, distance, free, group, hold, person, project, shape, V, viewport } from './props.js'
 import { radius } from './bout.js'
 

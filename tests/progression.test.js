@@ -188,7 +188,7 @@ test('M2 gear: tiers 0-3 cover every piece, the full iron set is tier 3 at Brawl
   const levels = { 0: 1, 1: 5, 2: 10, 3: 20 }
   for (const g of m2.gear) assert.equal(g.level, levels[g.tier], g.id)
   // Every tier 0-3 item in gear.js is in the table.
-  const tiers = JSON.parse(readFileSync(new URL('../gear.js', import.meta.url), 'utf8').match(/export const tiers = ({[\s\S]*?})\n/)[1].replace(/(\w+):/g, '"$1":').replace(/'U'/g, '"U"').replace(/\/\/.*\n/g, '\n').replace(/,(\s*})/, '$1'))
+  const tiers = JSON.parse(readFileSync(new URL('../src/player/gear.js', import.meta.url), 'utf8').match(/export const tiers = ({[\s\S]*?})\n/)[1].replace(/(\w+):/g, '"$1":').replace(/'U'/g, '"U"').replace(/\/\/.*\n/g, '\n').replace(/,(\s*})/, '$1'))
   for (const [id, t] of Object.entries(tiers)) if (t !== 'U' && t <= 3) assert.ok(m2.gear.some((g) => g.id === id && g.tier === t), id)
 })
 

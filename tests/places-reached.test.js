@@ -5,9 +5,9 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 test('what quests, courses and offerings send him to can be reached', () => {
   const bad = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
-    const w = await import('./world.js'), { decks } = await import('./geography.js'), { courses } = await import('./courses.js')
-    const { crossroads, temples } = await import('./pietas.js'), { drillGround } = await import('./map.js'), { ink2Places } = await import('./quests/ink-and-wax.js')
-    const { arena } = await import('./lemures-data.js'), { arena: fire } = await import('./boss-data.js')
+    const w = await import('./src/city/world.js'), { decks } = await import('./src/map/geography.js'), { courses } = await import('./src/player/courses.js')
+    const { crossroads, temples } = await import('./src/player/pietas.js'), { drillGround } = await import('./src/map/map.js'), { ink2Places } = await import('./quests/ink-and-wax.js')
+    const { arena } = await import('./src/arena/lemures-data.js'), { arena: fire } = await import('./src/arena/boss-data.js')
     const at = w.nearest({ x: 0, z: 12 }), key = (x, z) => x + ',' + z, seen = new Set([key(at.x, at.z)]), todo = [[at.x, at.z]], bad = []
     while (todo.length) { const [x, z] = todo.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = key(x + a, z + b); if (!seen.has(k) && w.walkable(x + a, z + b)) seen.add(k), todo.push([x + a, z + b]) } }
     const near = (p, r) => { const x = Math.round(p.x), z = Math.round(p.z); for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (Math.hypot(i, j) <= r && seen.has(key(x + i, z + j))) return true }

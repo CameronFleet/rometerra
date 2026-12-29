@@ -5,8 +5,8 @@ import { free,actor } from '../props.js'
 import { deskScene } from './desk.js'
 import { fittings } from '../objects.js'
 import { contact } from '../hands.js'
-import { route, nearest } from '../../../world.js'
-import { FIGHTS, FOES } from '../../../arena.js'
+import { route, nearest } from '../../../src/city/world.js'
+import { FIGHTS, FOES } from '../../../src/arena/arena.js'
 
 const V=(...v)=>new T.Vector3(...v)
 const usher = {

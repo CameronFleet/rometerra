@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { person, free } from './parts/props.js'
-import { sites, walkable } from '../world.js'
-import { journey } from '../roads.js'
-import { thingBoxes } from '../room-shot.js'
+import { sites, walkable } from '../src/city/world.js'
+import { journey } from '../src/map/roads.js'
+import { thingBoxes } from '../src/buildings/room-shot.js'
 const { RingGeometry, Mesh, MeshBasicMaterial, Group } = T
 
 // The shared street player. A story with a street script is played in the real city: its people stand in the street as

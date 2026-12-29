@@ -2,7 +2,7 @@
 process.env.ROME_MAP = '2'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-const { objects } = await import('../world.js'), { greats, within } = await import('../great.js')
+const { objects } = await import('../src/city/world.js'), { greats, within } = await import('../src/landmarks/great.js')
 test('no tree or stall stands in a great building', () => {
   const loose = objects.filter((o) => ['stall', 'pot', 'cypress', 'crates', 'standard', 'statue', 'pine'].includes(o.kind))
   assert.ok(loose.length > 20)

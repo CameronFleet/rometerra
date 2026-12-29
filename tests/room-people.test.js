@@ -10,10 +10,10 @@ globalThis.innerHeight ??= 659
 globalThis.document ??= { createElement: () => ({ getContext: () => any, style: {}, width: 1, height: 1 }), body: { classList: { contains: () => false } }, fonts: { load: async () => {}, add() {} } }
 const text = await readFile(new URL('../stream-baked/index.json', import.meta.url), 'utf8').catch(() => null)
 test('everyone in a room has head, body, arms and legs', { skip: !text && 'nothing baked here' }, async () => {
-  const T = await import('three'), { city } = await import('../art.js'), { updateHouses } = await import('../houses-view.js'), { shops } = await import('../world.js'), { toWorld } = await import('../streetplan.js')
+  const T = await import('three'), { city } = await import('../art.js'), { updateHouses } = await import('../src/buildings/houses-view.js'), { shops } = await import('../src/city/world.js'), { toWorld } = await import('../src/city/streetplan.js')
   const was = globalThis.fetch
   globalThis.fetch = async (u) => new Response(await readFile(new URL(u)))
-  const { loadBaked, pieces } = await import('../stream-baked.js')
+  const { loadBaked, pieces } = await import('../src/streaming/stream-baked.js')
   await loadBaked()
   globalThis.fetch = was
   assert.ok(pieces().length > 20)

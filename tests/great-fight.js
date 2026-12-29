@@ -11,10 +11,10 @@ process.env.PORT = '0'
 const now = process.env.ROME_MAP === '1' // today's city
 if (!now) process.env.ROME_MAP = '2'
 const out = resolve(process.argv[2]), lights = (process.argv[3] || 'day,dusk').split(','), where = now ? ['middle'] : (process.argv[4] || 'middle,mouth').split(','), fight = process.argv[5] || 'crew'
-const { fresh, saveKey } = await import('../game.js')
-const { xpFor } = await import('../xp.js')
-const { great, without, within } = await import('../great.js')
-const { saveFile } = await import('../mapsave.js')
+const { fresh, saveKey } = await import('../src/game/game.js')
+const { xpFor } = await import('../src/player/xp.js')
+const { great, without, within } = await import('../src/landmarks/great.js')
+const { saveFile } = await import('../src/map/mapsave.js')
 const { arenaPlay } = await import('./arena-bot.js')
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default

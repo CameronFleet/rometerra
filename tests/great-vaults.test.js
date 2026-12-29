@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.ROME_MAP = '2'
-const { great, ceilings } = await import('../great.js')
-const { cameraBoxes } = await import('../landmark-view.js')
-const { solids, reach, underVaults } = await import('../boom.js')
-const { elevation } = await import('../geography.js')
+const { great, ceilings } = await import('../src/landmarks/great.js')
+const { cameraBoxes } = await import('../src/landmarks/landmark-view.js')
+const { solids, reach, underVaults } = await import('../src/graphics/boom.js')
+const { elevation } = await import('../src/map/geography.js')
 
 const all = Object.values(great).filter((o) => !o.bowl && o.w * o.d < 20000)
 const walls = solids(all.flatMap((o) => cameraBoxes(o, o)), elevation)

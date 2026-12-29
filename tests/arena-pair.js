@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.PORT = '0'
 const out = resolve(process.argv[2])
-const { fresh } = await import('../game.js')
+const { fresh } = await import('../src/game/game.js')
 const { webkit, devices } = await import('playwright')
 const server = (await import('../server.js')).default
 if (!server.listening) await once(server, 'listening')

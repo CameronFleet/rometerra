@@ -3,7 +3,7 @@
 //   ONLY=hang,actor   run some of them
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { fresh, saveKey } from '../game.js'
+import { fresh, saveKey } from '../src/game/game.js'
 import { guideOff } from './guide-off.js'
 import { wait } from './m1-helpers.js'
 process.env.PORT = '0'
@@ -93,7 +93,7 @@ const cases = {
   // 2. What belongs to which world.
   async duel() {
     // A street fight does not come aboard with him (it froze the keys in Ostia).
-    const { challenge } = await import('../brawl.js')
+    const { challenge } = await import('../src/arena/brawl.js')
     const fight = fresh()
     assert.ok(challenge(fight, fight, 0.39))
     const page = await open({ x: fight.x, z: fight.z, track: 'watch', watch: fight.watch })

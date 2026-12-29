@@ -14,7 +14,7 @@ globalThis.location = { hostname:'localhost',search:'?map='+(process.env.ROME_MA
 const T = await import('three')
 const { city:build } = await import('../art.js'), town = new T.Scene()
 build(town)
-const { yards } = await import('../yards.js'), { elevation } = await import('../geography.js')
+const { yards } = await import('../src/buildings/yards.js'), { elevation } = await import('../src/map/geography.js')
 const { story,places } = await import('../stories/hands/story.js'), { rehearse } = await import('../stories/parts/rehearse.js')
 // HANDS_PEN=dx,dz tries the yard somewhere else.
 if (process.env.HANDS_STABLE) { const [x,z] = process.env.HANDS_STABLE.split(',').map(Number); places.stable.x += x; places.stable.z += z }

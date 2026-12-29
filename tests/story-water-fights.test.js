@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { heroAt } from './arena-sim.js'
-import { safeSpot, shapesOf } from '../arena.js'
-import { inShape } from '../foes.js'
+import { safeSpot, shapesOf } from '../src/arena/arena.js'
+import { inShape } from '../src/arena/foes.js'
 import { encounter } from '../stories/water/fights/round.js'
 
 function play(id,skill,seed,level=20) {

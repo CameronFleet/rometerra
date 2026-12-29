@@ -3,12 +3,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 process.env.ROME_MAP = '2'
-const { great, within, without } = await import('../great.js')
-const { walkable, route, sites, objects } = await import('../world.js')
+const { great, within, without } = await import('../src/landmarks/great.js')
+const { walkable, route, sites, objects } = await import('../src/city/world.js')
 const { far } = await import('../models/great-far.js')
-const { fresh, restore } = await import('../game.js')
-const { saveFile } = await import('../mapsave.js')
-const { PLAN } = await import('../city-plan.js')
+const { fresh, restore } = await import('../src/game/game.js')
+const { saveFile } = await import('../src/map/mapsave.js')
+const { PLAN } = await import('../src/city/city-plan.js')
 const o = great.tituspool
 const near = (u, v, r = 1.5) => { const p = without(o, u, v); let best = null; for (let x = Math.floor(p.x - r); x <= p.x + r; x++) for (let z = Math.floor(p.z - r); z <= p.z + r; z++) { const d = Math.hypot(x - p.x, z - p.z); if (walkable(x, z) && d <= r && (!best || d < best.d)) best = { x, z, d } } return best && { x: best.x, z: best.z } }
 const path = (a, b) => { if (a && b && a.x === b.x && a.z === b.z) return []; const q = a && b && route(a, b), e = q?.at(-1); return e && e.x === b.x && e.z === b.z ? q : null }

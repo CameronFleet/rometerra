@@ -1,4 +1,4 @@
-import { inShape } from '../../foes.js'
+import { inShape } from '../../src/arena/foes.js'
 
 // Old Thunder. Pure rules, no DOM and no three.js. Nobody strikes him and he
 // touches nobody: a step aside is the whole of it. Local metres, the gate is

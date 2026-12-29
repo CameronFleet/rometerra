@@ -1,10 +1,10 @@
 // Plays bouts (bout.js) by the hundred with players of several kinds, and prints what it says about the game:
 //   node tests/bout-sim.js [bouts for each line]      tests/bout.test.js holds the numbers that must stay true.
-import { createBout, paceOf, boutTick, boutSend, decide, bothMay, foeOf, isRound, man, STYLES, wayBack, match, mood, CROWD, onSand, deeds, worn, WORTH } from '../bout.js'
-import { shapesOf, gap, CLEAR, safeSpot, safeBack, stepOut, stroll, isOpen, OPEN } from '../arena.js'
-import { inShape } from '../foes.js'
-import { over } from '../bout-types.js'
-import { purse } from '../bout-record.js'
+import { createBout, paceOf, boutTick, boutSend, decide, bothMay, foeOf, isRound, man, STYLES, wayBack, match, mood, CROWD, onSand, deeds, worn, WORTH } from '../src/arena/bout.js'
+import { shapesOf, gap, CLEAR, safeSpot, safeBack, stepOut, stroll, isOpen, OPEN } from '../src/arena/arena.js'
+import { inShape } from '../src/arena/foes.js'
+import { over } from '../src/arena/bout-types.js'
+import { purse } from '../src/arena/bout-record.js'
 
 // react: ms before he sees the red. blind: how often he doesn't. nerve: he waits in the red if there is time. round: he
 // goes for the side of a shield. salute(b): what he does with an opening. calls: he does what they shout for.

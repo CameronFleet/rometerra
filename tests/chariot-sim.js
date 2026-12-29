@@ -1,7 +1,7 @@
 // Many races on the pure rules, for tuning: node tests/chariot-sim.js [races]
-import { create, step, go, dice, DT, COLOURS } from '../chariot.js'
-import { LEVEL, part } from '../chariot.js'
-import * as bots from '../chariot-bots.js'
+import { create, step, go, dice, DT, COLOURS } from '../src/racing/chariot.js'
+import { LEVEL, part } from '../src/racing/chariot.js'
+import * as bots from '../src/racing/chariot-bots.js'
 export function run(seed, make, options = {}) {
   const you = options.you || COLOURS[seed % 4], r = create({ seed, you, ...options }), hand = make(dice(seed + 9999))
   go(r)

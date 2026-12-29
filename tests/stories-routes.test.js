@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh } from '../game.js'
+import { fresh } from '../src/game/game.js'
 import { reed, clay } from './fixtures/stories/dummies.js'
 import { halfway, finish, reload } from './fixtures/stories/route.js'
 import { publicFiles } from '../files.js'

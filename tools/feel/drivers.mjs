@@ -1,7 +1,7 @@
 // These functions run in the test page. Return viewport coordinates or
 // wait for an action. The runner alone sends input through the screen.
 import {doorsSave} from '../../tests/m2-doors-fixture.js'
-import {xpFor} from '../../xp.js'
+import {xpFor} from '../../src/player/xp.js'
 
 export function guide(v,second,T,inShape,safeSpot) {
   const camera=v.view.drawnCamera

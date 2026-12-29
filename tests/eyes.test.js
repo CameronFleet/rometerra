@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { LOOK } from '../boom.js'
+import { LOOK } from '../src/graphics/boom.js'
 const view = readFileSync(new URL('../view.js', import.meta.url), 'utf8')
 const EYES = new Function('return ' + view.match(/const EYES = (\{.*?\})/)[1])()
 // The two controls as they are written, with a small world round them.

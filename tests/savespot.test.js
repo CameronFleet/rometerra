@@ -2,11 +2,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { smaller } from './old-map.js'
-import { shrines } from '../compita.js'
-import { fresh, restore } from '../game.js'
-import { savable, unwall, fresh as opened } from '../savespot.js'
-import { walkable, nearest } from '../world.js'
-import { beginner } from '../tutorial.js'
+import { shrines } from '../src/city/compita.js'
+import { fresh, restore } from '../src/game/game.js'
+import { savable, unwall, fresh as opened } from '../src/player/savespot.js'
+import { walkable, nearest } from '../src/city/world.js'
+import { beginner } from '../src/game/tutorial.js'
 
 const save = (x, z, more = {}) => ({ ...fresh(), x, z, gold: 1800, ...more })
 test('a save parked where a shrine now stands loads, moved to open ground, with everything in it', smaller, () => {

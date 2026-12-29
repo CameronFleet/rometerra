@@ -15,13 +15,13 @@ let seed = 1
 Math.random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
 const T = await import('three')
 const { city } = await import('../art.js')
-const { floorAt } = await import('../great.js')
+const { floorAt } = await import('../src/landmarks/great.js')
 const root = new T.Group()
 city(root)
 root.updateMatrixWorld(true)
 const out = [], at = new T.Vector3()
-const { greats, without } = await import('../great.js')
-const { elevation } = await import('../geography.js')
+const { greats, without } = await import('../src/landmarks/great.js')
+const { elevation } = await import('../src/map/geography.js')
 for (const o of greats) {
   if (!o.people?.length) continue
   // (up: on an upper floor, or in a building nobody enters, whose floor the game does not know)

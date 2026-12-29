@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { route } from '../../world.js'
+import { route } from '../../src/city/world.js'
 import { locate } from './places.js'
 import { figure, free } from './props.js'
 

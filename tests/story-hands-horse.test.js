@@ -4,8 +4,8 @@ import * as T from 'three'
 import { ending,memory,mood,practice,temper } from '../stories/hands/horse.js'
 import { leading,noises } from '../stories/hands/crowd.js'
 import { passenger } from '../stories/hands/laps.js'
-import { create,step,go,part,DT } from '../chariot.js'
-import { good } from '../chariot-bots.js'
+import { create,step,go,part,DT } from '../src/racing/chariot.js'
+import { good } from '../src/racing/chariot-bots.js'
 
 const hands = {
   good:p=>p.arc ? p.u<.85 ? -1 : 1 : p.to<22 ? -1 : 1,

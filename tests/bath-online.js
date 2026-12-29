@@ -5,10 +5,10 @@ import { homedir } from 'node:os'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 process.env.ROME_MAP = '2'
 const [older, out] = process.argv.slice(2)
-const { fresh, saveKey } = await import('../game.js')
-const { great, without } = await import('../great.js')
-const { nearest } = await import('../world.js')
-const { saveFile } = await import('../mapsave.js')
+const { fresh, saveKey } = await import('../src/game/game.js')
+const { great, without } = await import('../src/landmarks/great.js')
+const { nearest } = await import('../src/city/world.js')
+const { saveFile } = await import('../src/map/mapsave.js')
 const { webkit } = await import('playwright')
 const kids = [], serve = (cwd, port) => new Promise((r) => { const k = spawn('node', ['server.js'], { cwd, env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'inherit'] }); kids.push(k); k.stdout.once('data', () => r('http://127.0.0.1:' + port)) })
 const PORTS = [5711, 5712, 5713]

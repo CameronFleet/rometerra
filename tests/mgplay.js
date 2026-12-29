@@ -2,7 +2,7 @@
 // taps or clicks (and keys on desktop) for the turn-based ones, and pointer or
 // key events dispatched in the page for the split-second ones (pouring,
 // beats, herding) where a round trip from Node would be too slow.
-import { reading, escape, weights, N, PEN } from '../minigames.js'
+import { reading, escape, weights, N, PEN } from '../src/minigames/minigames.js'
 
 export const snap = (page) =>
   page.evaluate(() => {

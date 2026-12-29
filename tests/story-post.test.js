@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { story } from '../stories/post/story.js'
 import { current, act, exit, quest, starts, access, goal } from '../stories/post/rules.js'
 import { convert } from '../stories/post/convert.js'
-import { lessons, newJourney, advanceLesson, beginner } from '../tutorial.js'
-import { fresh, restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
+import { lessons, newJourney, advanceLesson, beginner } from '../src/game/tutorial.js'
+import { fresh, restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
 
 function legacyExit(s) {
   const state = convert(s)

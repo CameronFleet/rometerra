@@ -30,8 +30,8 @@ document.body.classList.toggle('still',still)
 import { mount } from './world.js'
 import { story,places } from './story.js'
 import { registerStory,act,checkpoint,begin,current } from '../engine.js'
-import { fresh,craft,restore } from '../../game.js'
-import { saveFile } from '../../mapsave.js'
+import { fresh,craft,restore } from '../../src/game/game.js'
+import { saveFile } from '../../src/map/mapsave.js'
 import { legacy } from './convert.js'
 
 const skip=document.querySelector('button')

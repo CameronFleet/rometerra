@@ -1,9 +1,9 @@
 import './old-stage.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh, restore } from '../game.js'
-import { saveFile } from '../mapsave.js'
-import { complete, tierDignitas, fulfilled } from '../quests.js'
+import { fresh, restore } from '../src/game/game.js'
+import { saveFile } from '../src/map/mapsave.js'
+import { complete, tierDignitas, fulfilled } from '../src/quests/quests.js'
 import { quests } from '../quests/index.js'
 import { readStory, bind, resting, view } from '../stories/old.js'
 import { act, begin, checkpoint, current, follow, registerStory, skip } from '../stories/engine.js'
@@ -107,8 +107,8 @@ test('a later old draw retires the pending strap and its token',()=>{
   assert.equal(s.quests['st-wall'].flags.bout,'draw')
 })
 
-import { freeBouts } from '../bout-view.js'
-import { settle, baseFor } from '../bout-record.js'
+import { freeBouts } from '../src/arena/bout-view.js'
+import { settle, baseFor } from '../src/arena/bout-record.js'
 test('the gate remembers the rent and still pays a separate free bout',()=>{
   let s=fresh()
   assert.equal(freeBouts(s),false)

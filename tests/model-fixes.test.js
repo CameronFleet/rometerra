@@ -2,13 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { person } from '../art.js'
-import { beast, bearerPair } from '../traffic-view.js'
-import { pattern } from '../architecture.js'
-import { obelisk } from '../campus.js'
+import { beast, bearerPair } from '../src/city/traffic-view.js'
+import { pattern } from '../src/buildings/architecture.js'
+import { obelisk } from '../src/minigames/campus.js'
 import {
   animate, beastPose, hoofPose, soleHeight, strikePose, supportAngle, turn,
   walkPose, wheelAngle, wheelHeight,
-} from '../animation.js'
+} from '../src/graphics/animation.js'
 
 const close = (x, y) => assert.ok(Math.abs(x - y) < 1e-6, x + ' differs from ' + y)
 const { PI } = Math

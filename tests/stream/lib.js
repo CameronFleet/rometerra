@@ -4,7 +4,7 @@ import { glMeter, sceneBytes, before, started, processes } from '../m3-meter.js'
 import { guideOff } from '../guide-off.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
-const { fresh, saveKey } = await import('../../game.js')
+const { fresh, saveKey } = await import('../../src/game/game.js')
 const { webkit, devices } = await import('playwright')
 const server = (await import('../../server.js')).default
 if (!server.listening) await once(server, 'listening')

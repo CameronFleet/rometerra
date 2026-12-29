@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { fresh, saveKey } from '../game.js'
-import { zones } from '../world.js'
-import { equip } from '../kit.js'
+import { fresh, saveKey } from '../src/game/game.js'
+import { zones } from '../src/city/world.js'
+import { equip } from '../src/player/kit.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { webkit, devices } = await import('playwright')

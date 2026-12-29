@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { doors,entry,large,open,plan,queue,stop,world } from '../stories/breakfast/house.js'
 import { clear,flow,route } from '../stories/breakfast/flow.js'
-import { great } from '../great.js'
+import { great } from '../src/landmarks/great.js'
 
 let seed = 7
 const dice = ()=>((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)

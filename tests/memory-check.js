@@ -8,7 +8,7 @@
 //   ONLY=walk,...   node tests/memory-check.js
 import assert from 'node:assert/strict'
 
-import { fresh, saveKey } from '../game.js'
+import { fresh, saveKey } from '../src/game/game.js'
 import { guideOff } from './guide-off.js'
 import { boot, sizes, benign } from './m1-helpers.js'
 const only = process.env.ONLY?.split(','), run = (k) => !only || only.includes(k)
