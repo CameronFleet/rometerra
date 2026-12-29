@@ -78,7 +78,7 @@ ROME_MAP=2 node tools/stream-bake.js
 npm test
 ```
 
-CI splits the main suite across six Linux runners. A separate job checks the older map with `ROME_MAP=1`. The macOS job generates the city in WebKit and tests the production build. Once you have [generated the city](#build-a-static-site) locally, you can reuse it for `npm test` until the plan or geometry changes. Additional [browser playtests](DEVELOPMENT.md) are optional.
+CI splits the main suite across six Linux runners. A separate job checks the older map with `ROME_MAP=1`. The city job tests the production build using Chromium software rendering on Linux. Local generation defaults to WebKit. Once you have [generated the city](#build-a-static-site) locally, you can reuse it for `npm test` until the plan or geometry changes. Additional [browser playtests](DEVELOPMENT.md) are optional.
 
 ## Contributing
 

@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         suite: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6, old-map, city]
-    runs-on: ${{ matrix.suite == 'city' && 'macos-15' || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -34,11 +34,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node tools/source.js
-      - name: Generate the city with WebKit
+      - name: Generate the city with software rendering
         if: matrix.suite == 'city'
         run: |
-          npm run webkit
-          ROME_MAP=2 node tools/stream-bake.js
+          PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install --with-deps --only-shell chromium
+          ROME_SOFTWARE=1 ROME_MAP=2 node tools/stream-bake.js
       - name: Run tests
         shell: bash
         env:

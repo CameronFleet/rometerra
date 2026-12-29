@@ -5,7 +5,7 @@ import { guideOff } from '../guide-off.js'
 process.env.PORT = '0'
 process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
 const { fresh, saveKey } = await import('../../src/game/game.js')
-const { webkit, devices } = await import('playwright')
+const { webkit, chromium, devices } = await import('playwright')
 const server = (await import('../../server.js')).default
 if (!server.listening) await once(server, 'listening')
 export const base = 'http://127.0.0.1:' + server.address().port
@@ -57,8 +57,9 @@ const meter = () => {
   }
 }
 const TAIL = '\nwindow.__t={travel,cross,film,stop,get path(){return path},p,s,get view(){return view}}'
-export async function open({ stream = false, at = { x: 0, z: 12 }, extra = '', video = null, begin = true, init, routes, gl = true, hold = false } = {}) {
-  const browser = await webkit.launch()
+export async function open({ software = false, stream = false, at = { x: 0, z: 12 }, extra = '', video = null, begin = true, init, routes, gl = true, hold = false } = {}) {
+  // Linux CI generates city meshes without a GPU. Keep local phone tests on WebKit.
+  const browser = software ? await chromium.launch({ args: ['--use-angle=swiftshader'] }) : await webkit.launch()
   const errors = []
   const ctx = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 393, height: 659 }, deviceScaleFactor: 2, ...(video && { recordVideo: { dir: video, size: { width: 393, height: 659 } } }) })
   const old = before()
