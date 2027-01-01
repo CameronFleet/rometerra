@@ -1,8 +1,11 @@
 // Complete the standalone build for upload. The platform holds the reviewed GameKit integration.
-import {readFile, readdir, writeFile, mkdir} from 'node:fs/promises'
+import {readFile, readdir, writeFile, mkdir, rm} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 const [build] = await readdir('dist/b')
 if (!/^[a-f0-9]{12}$/.test(build)) throw Error('Run npm run build first')
+// The hosted integration removes the manifest link from index.html. Leave
+// the link for that patch, but omit both standalone-only files before upload.
+for (const dir of ['dist', 'dist/b/' + build]) await rm(dir + '/app.webmanifest')
 const list = await readFile('dist/b/' + build + '/music-files.txt', 'utf8')
 await mkdir('dist/music', {recursive:true})
 for (const row of list.trim().split('\n')) {
