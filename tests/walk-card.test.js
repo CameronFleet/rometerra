@@ -30,9 +30,11 @@ test('the words', () => {
   assert.ok(walkHtml(to).includes('id="range"'))
   assert.equal(walkRange(210.4), '210 m')
 })
-test('main.js: a button marks, a tap on the street walks; and nothing says Go', async () => {
-  const read = (f) => source(f).toString(), main = read('main.js')
+test('menu hints can still mark a place while the map and quest offer walks', () => {
+  const main = source('main.js').toString()
   assert.match(main, /function travel\(dest, key = null\) \{[^}]*?\n  if \(marks\(dest\)\) return\n[^}]*?\n  stop\(\)/)
   assert.ok(!/function stop\(\) \{[^}]*mapWalk/.test(main), 'the stick does not take the mark away')
-  for (const f of ['main.js', 'journal.js', 'errands-view.js', 'map.js', 'index.html']) assert.ok(!/btn\('Go'|>Go<|Take me there|Walk there|\btap Go\b/i.test(read(f)), f)
+  assert.ok(main.includes("btn('Walk there'"))
+  assert.ok(main.includes("btn('Go', 'advance'"))
+  assert.doesNotMatch(main, /globalThis\.__go\b/)
 })

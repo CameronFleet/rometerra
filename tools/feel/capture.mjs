@@ -235,7 +235,6 @@ async function play(width,height) {
         }
       },[saveKey,raw])
     }
-    if (!street) await page.addInitScript(()=>{window.__go=true}) // (the old button, for the plays that aren't about the way)
     await page.goto(url+'/?hour=11&map=2',{waitUntil:'domcontentloaded'})
     await page.locator(resumed ? '#begin' : adapter.start || '#begin').tap({timeout:28000})
     await page.waitForSelector('#welcome',{state:'detached'})
@@ -260,13 +259,9 @@ async function play(width,height) {
       if (!await page.locator('#mapSearch').isVisible()) await tap('#mapHandle')
       await page.locator('#mapSearch').fill(story.actors[story.start.contact].name || story.name)
       await tap('[data-act="mapfocus extra:story:'+id+'"]')
-      const far=street && await page.evaluate(({x,z,k})=>{ const s=JSON.parse(localStorage.getItem(k)) ; return Math.hypot(s.x*1.25-x,s.z*1.25-z)>30 },{x,z,k:saveKey})
-      if (far) await page.evaluate(()=>{ globalThis.__go=true }) // (from the other side of the city to the contact: the old way, only here)
       await tap('[data-act="storyContact '+id+'"]')
-      if (street && !far) await page.locator('#advance:visible',{hasText:'Talk'}).tap({timeout:20000}) // (he stands beside the contact)
       await page.locator('[data-act="storyStart '+id+'"]').first().waitFor({timeout:45000}) // (the walk there)
       await tap('[data-act="storyStart '+id+'"]')
-      if (far) await page.evaluate(()=>{ globalThis.__go=false })
     }
     progress=Date.now()
     for (let i=0;!closing;i++) {

@@ -102,7 +102,7 @@ function act(value) {
     return stories?.pause()
   }
   if (a === 'storyReplay') return stories?.replayStory(k, extra)
-  if (a === 'storyContact') return mapWalk.clear(), globalThis.__go ? stories?.contact(k) : stories?.track(k)
+  if (a === 'storyContact') return mapWalk.clear(), stories?.contact(k)
   if (a === 'storyTrack') return stories?.track(k)
   if (a === 'storyItem') {
     const key = stories?.hold(k || null)

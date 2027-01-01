@@ -198,11 +198,10 @@ function stop() {
 }
 // The bigger city's map opens on a walk without ending it: he waits while he looks, and walks on when it shuts.
 const walksOn = (name) => name === 'Map' && grand() && path.length > 0 && !work && !patrol.target
-// A button never walks him away: what it would have walked to is marked instead, and he goes there himself. A tap on the street, a few steps to
-// somebody beside him, a fight and the games' own steps are walks as ever.
+// Indirect actions can mark a distant place. Explicit walks from the map and quest controls start a route.
 let pressed = false
 function marks(dest) {
-  if (!dest || globalThis.__go || !(pressed || dest.mark) || dest.sand || dest.across || page === 'inspect' || inFight() || patrol.target) return false
+  if (!dest || !(pressed || dest.mark) || dest.sand || dest.across || page === 'inspect' || inFight() || patrol.target) return false
   const at = Number.isFinite(dest.x) ? dest : null
   if (!at || (!leg(p, at) && distance(p, at) <= SPOT + 3)) return false
   close()

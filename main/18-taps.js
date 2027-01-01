@@ -40,16 +40,14 @@ document.addEventListener('click', (e) => {
     sound([392], 0.16)
   }
   if (b.dataset.act) {
-    // What is marked from the map's card or its list keeps the map's own name.
-    const n = page !== 'Map' ? null : b.closest('#destination') ? mapShown : b.dataset.act.startsWith('abroad ') ? { ...QUAYS.rome, name: ostiaText.quay.rome.to } : cityMap?.list.find((e) => e.key === b.closest('.mrow')?.dataset.key)
-    const to = pickedPlace(n, currentGoal()), was = mapWalk.now(p)
-    pressed = !/^(target|ride|take)\b/.test(b.dataset.act) && b.id !== 'advance'
+    const fromMap = page === 'Map'
+    pressed = !fromMap && !/^(target|ride|take|advance)\b/.test(b.dataset.act)
     try {
       act(b.dataset.act)
+      if (fromMap && !page && path.length) mapWalk.clear()
     } finally {
       pressed = false
     }
-    if (to && mapWalk.now(p) && mapWalk.now(p) !== was) mapWalk.pick(to), hud()
   }
   if (b.dataset.go) travel(sites[b.dataset.go]) // (somebody's name over his head, in the street)
 })
