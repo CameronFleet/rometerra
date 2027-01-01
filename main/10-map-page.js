@@ -56,7 +56,7 @@ function grandCard(el, n) {
   if (!e || e.act === 'waypoint') waypoint = { x: n.x, z: n.z }
   const line = e ? cardLine(e) : ''
   el.innerHTML = '<button class="mcX" data-act="mapclear" aria-label="Close this card">×</button><strong>' + (e ? e.name : 'Open ground') + '</strong>' + (line ? '<p>' + line + '</p>' : '') +
-    '<small>' + (e ? (e.sub && e.sub !== 'Landmark' ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small>' + btn('Show the way', e && e.act !== 'waypoint' ? e.act : 'waypoint', true) +
+    '<small>' + (e ? (e.sub && e.sub !== 'Landmark' ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small>' + btn('Walk there', e && e.act !== 'waypoint' ? e.act : 'waypoint', true) +
     (e?.key === 'go:circus' ? btn(race.doorWord(), 'circus door', true) : '') // races
 }
 function mapFilters() {
@@ -102,16 +102,14 @@ function mapList() {
         .map(
           (e) =>
             '<div class="mrow' + (cityMap.selected?.key === e.key ? ' sel' : '') + (e.aggressive ? ' hostile' : '') + '" data-key="' + e.key + '"><button class="mname" data-act="mapfocus ' + e.key + '"><span>' + e.name + '<small>' + (e.sub ? e.sub + ' · ' : '') + metres(e) + '</small></span></button>' +
-            '<button class="mgo" data-act="' + walkAct(e) + '" aria-label="Show the way to ' + e.name.replace(/"/g, '') + '">Pin</button></div>',
+            '<button class="mgo" data-act="' + walkAct(e) + '" aria-label="Walk to ' + e.name.replace(/"/g, '') + '">Walk</button></div>',
         )
         .join('') +
       (group.length > capped.length ? '<p class="more">' + (group.length - capped.length) + ' more · search or zoom in</p>' : '')
   }
   el.innerHTML = html || '<p class="more">Nothing matches' + (q ? ' “' + q.replace(/</g, '') + '”' : '') + '</p>'
 }
-let mapShown = null // whose card is open
 function mapCard(n) {
-  mapShown = n
   if (n) rungsOpen(false)
   if (n && document.body.classList.contains('mapUnder')) document.body.classList.remove('mapUnder'), mapDrawer(false) // (the card takes the place of the list)
   const el = $('#destination')
@@ -132,11 +130,11 @@ function mapCard(n) {
     '<div class="mcInfo">' + mapDot(e ? e.f : 'landmark') + '<div><strong>' + (e ? e.name : 'Open ground') + '</strong><small>' +
     (e ? (e.sub ? e.sub + ' · ' : '') : district(n.x, n.z) + ' · ') + metres(n) + '</small></div>' +
     '<button class="mcX" data-act="mapclear" aria-label="Clear selection">×</button></div>' +
-    btn('Show the way', e ? walkAct(e) : 'waypoint', true)
+    btn('Walk there', e ? walkAct(e) : 'waypoint', true)
 }
 // The story he follows, on its goal's pin: what the line over the bottom bar says.
 const storyCard = (e) =>
-  '<button class="mcX" data-act="mapclear" aria-label="Close this card">×</button><strong>' + e.story[0] + '</strong><p>' + e.story[1] + '</p><small>' + (e.name && e.name !== e.story[0] ? e.name + ' · ' : '') + metres(e) + '</small><div class="erC">' + actions(btn('Untrack', 'untrack')) + '</div>'
+  '<button class="mcX" data-act="mapclear" aria-label="Close this card">×</button><strong>' + e.story[0] + '</strong><p>' + e.story[1] + '</p><small>' + (e.name && e.name !== e.story[0] ? e.name + ' · ' : '') + metres(e) + '</small><div class="erC">' + actions((stories?.line?.[2] === 'Go' ? btn('Go', 'advance', true) : '') + btn('Untrack', 'untrack')) + '</div>'
 // The map opened by whichever way while he follows a story: its card, with him and the goal in view above it.
 function storyOnMap() {
   if (page !== 'Map' || !cityMap || !storyLine() || pickedWay()) return false

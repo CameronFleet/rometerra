@@ -60,7 +60,7 @@ function hud() {
   document.body.toggleAttribute('data-story-room', !!room) // (a page or a choice may open there)
   document.body.toggleAttribute('data-story-way', !!room && !stories.atGoal) // (he walks on by himself: the stick and the arrow stay)
   if (mode && mode !== 'street') {
-    const [who, text, ask] = stories.line, verb = ask === 'Go' && !globalThis.__go ? ' ' : ask // (' ': the words, and no button)
+    const [who, text, verb] = stories.line
     const hands = mode === 'hands' && !stories.filming && !room
     $('#storyCaption').hidden = !verb
     $('#storyCaption span').textContent = hands ? text : [who, text].filter(Boolean).join(' · ')
@@ -82,6 +82,7 @@ function hud() {
     $('#questNow').textContent = 'Map'
     $('#questNow').setAttribute('aria-label', 'Show it on the map')
   }
+  $('#advance').toggleAttribute('data-go-step', $('#advance').textContent === 'Go')
   $('#trail').classList.toggle('street', !!stories?.goal && !!stories.street && !headed)
   $('#trail').classList.toggle('here', !!stories?.goal && !!stories.street && stories.atGoal && !headed)
   const ids = stories?.goal || offer || !isTracked(s) ? [] : !s.focus && !s.errand && s.step === 6 && s.track === 'main' ? ['flavia', 'rufus'] : [active]

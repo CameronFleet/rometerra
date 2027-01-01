@@ -120,29 +120,27 @@ health.id = 'health' // a round orb: the red in it falls with his health, the ri
 health.setAttribute('role', 'img')
 document.body.append(health)
 let inMelee = false
-// What the button on the line over the bottom bar does here and now; '' when there is nothing to do on this spot: then the pin and the arrow
-// show the way, and he walks (no "Go": Cameron, 26 Dec 2026). (__go: the play tools still press it to walk.)
+// Go walks to the tracked step. At the destination the button becomes the local action.
 const SPOT = 9
 const verbs = { talk: 'Talk', gather: 'Gather', craft: 'Make', trade: 'Trade' }
 function onSpot() {
-  const far = globalThis.__go ? 'Go' : ''
-  if (stories?.goal) return pickedWay() ? '' : stories.line?.[2] === 'Go' ? far : stories.line?.[2] || ''
   if (pickedWay()) return ''
+  if (stories?.goal) return stories.line?.[2] || ''
   const by = (at) => !!at && Number.isFinite(at.x) && !leg(p, at) && distance(p, at) < SPOT
   const lesson = isTracked(s) && lessonFor(s)
   if (first.live()) return 'Start'
   if (offer && !courseGate()) return 'Track'
   if (early()) return ''
-  if (lesson) return lesson[0] === 'fight' ? 'Train' : !lesson[3] ? 'Help' : by(sites[lesson[3]]) ? 'Talk' : far
-  if (!isTracked(s) || courseGate()) return courseGate() ? far : ''
+  if (lesson) return lesson[0] === 'fight' ? 'Train' : !lesson[3] ? 'Help' : by(sites[lesson[3]]) ? 'Talk' : 'Go'
+  if (!isTracked(s) || courseGate()) return courseGate() ? 'Go' : ''
   if (!s.focus && !s.errand && s.track === 'watch' && s.watch.board) return 'Play'
   const quest = followedQuest(s)
   if (quest) {
     const at = questGoal(s), step = m1.step()
-    return !at || step?.type === 'card' ? 'Continue' : by(at) ? (step?.type === 'talk' ? 'Talk' : step?.type === 'reach' ? '' : 'Begin') : far
+    return !at || step?.type === 'card' ? 'Continue' : by(at) ? (step?.type === 'talk' ? 'Talk' : step?.type === 'reach' ? '' : 'Begin') : 'Go'
   }
   const at = realGoal()
-  return by(at) ? (s.errand ? verbs[at.type] || 'Hand over' : verbs[at.type] || 'Talk') : far
+  return by(at) ? (s.errand ? verbs[at.type] || 'Hand over' : verbs[at.type] || 'Talk') : 'Go'
 }
 let shownSpot = null
 // On the way to the next step of what he follows he doesn't tire.

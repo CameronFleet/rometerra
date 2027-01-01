@@ -1,7 +1,7 @@
 // ROME_MAP=2 node tests/map-taps.js [picture prefix]: the bigger city's map under a finger, on a phone in WebKit.
 // 1 a tapped pin leaves the page where it is, 2 a walk goes on through the map, 3 the quest's flag stands on the spot,
 // 4 Trajan's Column can be tapped wherever it is drawn, 5 every quest's goal is on the map, in Ostia too, 6 an older
-// player's saved settings.
+// player's saved settings. Also check map walks and Go on a tracked story.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { webkit, devices } from 'playwright'
@@ -19,7 +19,7 @@ try {
   delete s.intro
   await page.route(/\/main\.js(\?.*)?$/, async (r) => {
     const res = await r.fetch()
-    await r.fulfill({ response: res, body: (await res.text()).replace('function currentGoal() {', 'function currentGoal() {\n  if (window.__goal) return leg(p, window.__goal) || window.__goal') + '\n;window.__t={p,s,cross,travel,view,get path(){return path},get pending(){return pending},get map(){return cityMap}}' })
+    await r.fulfill({ response: res, body: (await res.text()).replace('function currentGoal() {', 'function currentGoal() {\n  if (window.__goal) return leg(p, window.__goal) || window.__goal') + '\n;window.__t={p,s,act,cross,travel,view,get path(){return path},get pending(){return pending},get map(){return cityMap}}' })
   })
   await page.addInitScript(([k, s]) => { localStorage.setItem(k, JSON.stringify(s)); localStorage.setItem('rometerra.guide', JSON.stringify({ off: true })) }, [saveKey, s])
   await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&hour=11')
@@ -81,7 +81,42 @@ try {
     assert.ok(Math.hypot(now.x - from.x, now.z - from.z) > 1, 'he stands still')
     await page.evaluate(() => __t.travel(null))
   })
+  await check('Walk there and quest Go start routes, and Stop cancels them', async () => {
+    await place(4, 6)
+    const contact = await page.evaluate(() => {
+      const { x, z } = __t.map.list.find(e => e.act === 'storyContact breakfast')
+      return { x, z }
+    })
+    await look(4, 230, 130)
+    const at = await on(230, 130)
+    await page.touchscreen.tap(at.x, at.y)
+    const stopWalk = async () => {
+      await page.waitForFunction(() => !__t.map && __t.path.length > 0, null, { timeout: 5000 })
+      const end = await page.evaluate(() => __t.path.at(-1))
+      await page.locator('#advance').tap({ timeout: 5000 })
+      assert.equal(await page.evaluate(() => __t.path.length), 0)
+      return end
+    }
+    await page.getByRole('button', { name: 'Walk there', exact: true }).tap({ timeout: 5000 })
+    const end = await stopWalk()
+    assert.ok(Math.hypot(end.x - 230, end.z - 130) < 20, JSON.stringify(end))
+    await open()
+    await page.evaluate(() => __t.act('mapfocus extra:story:breakfast'))
+    await page.locator('#destination [data-act="storyContact breakfast"]').tap({ timeout: 5000 })
+    const there = await stopWalk()
+    assert.ok(Math.hypot(there.x - contact.x, there.z - contact.z) < 10, JSON.stringify(there))
+    await page.evaluate(() => __t.act('storyTrack breakfast'))
+    await open()
+    await page.locator('#destination [data-act="advance"]').tap({ timeout: 5000 })
+    const fromCard = await stopWalk()
+    assert.ok(Math.hypot(fromCard.x - contact.x, fromCard.z - contact.z) < 10, JSON.stringify(fromCard))
+    const go = page.locator('#advance', { hasText: /^Go$/ })
+    await go.tap({ timeout: 5000 })
+    const goal = await stopWalk()
+    assert.ok(Math.hypot(goal.x - contact.x, goal.z - contact.z) < 10, JSON.stringify(goal))
+  })
   await check('the quest’s flag stands on the spot', async () => {
+    await page.evaluate(() => __t.act('storyTrack breakfast'))
     for (const [name, x, z] of [['3-here', 0, 12], ['3-near', 90, 60], ['3-far', 330, -190]]) {
       await place(x, z)
       for (const k of [0.1385, 0.9]) {
@@ -94,6 +129,7 @@ try {
       }
     }
   })
+  await page.evaluate(() => __t.act('untrack'))
   await check('Trajan’s Column answers to a tap wherever it is drawn', async () => {
     await place(0, 12)
     const column = await page.evaluate(async () => { const { built, reachOf } = await import('./atlas-names.js'); const o = built.find((o) => o.kind === 'columncourt'); return { x: o.x, z: o.z, south: reachOf(o)[1], tall: o.tall } })

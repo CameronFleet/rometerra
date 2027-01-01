@@ -440,6 +440,7 @@ body.flying > #cutscene {
 }
 /* While he walks the line has Stop on it; in the First Day Go, Train or Help, and the hint in full. */
 .moving #trail[data-state='slim'] #advance,
+#trail[data-state='slim'] #advance:not([hidden])[data-go-step],
 #trail[data-state='slim'].lesson #advance:not([hidden]) { /* (nothing to do on this spot: no button, main.js onSpot) */
   display: block;
 }

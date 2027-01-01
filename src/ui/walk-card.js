@@ -1,5 +1,4 @@
-// A place he has marked, on the map or with any button that names one: the pin, the arrow and the line over the bottom bar show it until he
-// gets there or puts it away. Nobody walks him: he taps the street or uses the stick (Cameron, 26 Dec 2026: "just put a pin on the map").
+// A location hint from a menu stays visible until he arrives, clears it or chooses a map route.
 // The quest he follows is not touched; the line is its own again afterwards.
 export const THERE = 4 // (metres)
 // goal: where the followed quest leads. Marked by him, that is the quest's own pin already, and its line says more.
